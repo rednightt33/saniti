@@ -27,7 +27,7 @@ import { fixtureData } from './data/fixture';
 import { liveData, TerminalError } from './data/live';
 import type { MarketData, Point, Rights } from './data/types';
 import type { Ctx } from './app/context';
-import { $, brokerEnd, foldedAtStart, setCountries, setLogos, spin, store } from './app/context';
+import { $, brokerEnd, chartNote, foldedAtStart, setCountries, setLogos, spin, store } from './app/context';
 import { mark } from './app/perf';
 import { initChart } from './app/chart';
 import { initStats } from './app/stats';
@@ -178,11 +178,9 @@ function lockedPage(lockedData: readonly string[]) {
 function historyNote(M: MarketData) {
   const c = $('chart'); if (!c || !M.history) return;
   const after = dateFormat('en-GB', { day:'2-digit', month:'short', year:'numeric', timeZone:'UTC' }).format(new Date(M.history.after + 'T00:00:00Z')).replace('Sept', 'Sep');
-  const n = document.createElement('div');
-  n.className = 'tf-note history-note';
+  const n = chartNote(c, 'history-note');                    // ERRORS M829: a line of the chart's note stack
   n.textContent = `Last ${M.history.days} days of history (after ${after})`;
   n.title = 'The history this access shows';
-  c.parentElement?.appendChild(n);
 }
 
 /** the charts a build makes are its own (app/life.ts removes them when the page is built again) */

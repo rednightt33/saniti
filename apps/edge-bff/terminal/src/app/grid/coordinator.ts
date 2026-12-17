@@ -160,7 +160,7 @@ export function startGrid() {
     /* ERRORS M767 (A9-08): chart 1's cell width as the frames have theirs (--mc-w), for what follows a chart's width */
     document.documentElement.style.setProperty('--mc-w', grid && c0 ? `${c0.w}px` : '');
     mainSize.textContent = grid ? (c0 ? `.chart-wrap #chart{right:auto!important;bottom:auto!important;width:${c0.w + G.dw}px!important;height:${c0.h}px!important}`
-      : '.chart-wrap #chart{visibility:hidden}') + '.chart-wrap>.tf-note,.chart-wrap .ev-layer{display:none!important}' : '';
+      : '.chart-wrap #chart{visibility:hidden}') + '.chart-wrap>.tf-notes,.chart-wrap>.tf-note,.chart-wrap .ev-layer{display:none!important}' : '';
     ov.innerHTML = ''; ov.style.cssText = `left:${G.x}px;top:${G.y}px;width:${G.w}px;height:${G.h}px`;
     S.frames.forEach(fr => { if (fr) { fr.f.style.display = 'none'; fr.size = null } }); S.cellRects = {};
     for (const c of list) {

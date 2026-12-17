@@ -1,5 +1,19 @@
 # Database changelog
 
+## 2026-12-17 — EXEC-SYNC-15DES SY18: migration 20261216_050 (the hourly candle for visitors and Free, `live_hourly`) applied with the release
+
+The user 2026-12-17: "Deploy semua: push main, pindah live, migrasi 050". Applied after the live site moved to `6151225e`
+(where `live_hourly` is released), so no visitor or Free account held it while it was at preview.
+
+- **Jobs (orc-test-runner, `scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py`, `DATABASE_URL` set for
+  the run and removed, `VAR_REMOVED`):** DRYRUN then APPLY,
+  `verification/edge_multiuser/jobs/migration20261216_050{,_apply}.params.json` and `_dryrun.log`/`_apply.log`; sha256
+  `c1c9f4b4…` (APPLIED.sha256).
+- **Read back (the APPLY job's probes):** `terminal.dataset` of the plan free `{"ids": ["price", "intraday",
+  "live_hourly"]}`, guest `{"ids": ["price", "live_hourly"]}`, paid `{"all": true}` (unchanged); 4 plans; 0 overrides of
+  `terminal.dataset` (the load test's were deleted by its job); 74 capabilities.
+- **From outside:** a visitor's hourly candle of BBCA answered 200 on the live site (RAILWAY_CHANGELOG.md this date).
+
 ## 2026-12-17 — EXEC-SYNC-15DES SY17: the load test's account (rows of `edge_bff.users`, `identities`, overrides and audit; made and taken down by one job)
 
 The user 2026-12-17: "A" (run the load test on the live site now), then, while it ran: "jalankan skrg saja gakpapa, site

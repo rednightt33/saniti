@@ -8980,6 +8980,38 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M830 — Terminal on a phone: the intraday note drawn over the time axis's labels (found 2026-12-17 in look_check11's phone picture; open, asked)
+
+- **Symptom:** `look11_session_phone.png` (390 × 844, 15M): "15M history from 03 Nov 2025 · Data through 15 Dec 2026 16:00
+  WIB" sits on the time axis's "8" and "15" at the plot's foot. The same on the code before this session's changes.
+- **Suspected cause (not verified):** on a phone the notes sit `bottom:40px` from the chart's box (`terminal.css`, M675's
+  phone place), which the time axis's labels reach at that width. Check: measure the note's text boxes against the time
+  axis's on the phone widths of the design system.
+- **Status:** open; asked as SY23 (register).
+
+### M829 — Terminal: the history note and the hourly badge drawn over each other at the chart's top right, for every visitor and Free account on the live site once the hourly candle was released (found 2026-12-17 in the probe after the release's deploy; fixed in `c975ff05`, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** the live site, a visitor on BBCA after the release of `live_hourly`: "Last 730 days of history (after 16 Dec
+  2024)" and "Hourly · prices as of 15:00:00 WIB" printed on the same place, unreadable (scratchpad
+  `flash/after/stored_9000.png`). A Free account on an intraday chart has had the same since 2026-12-16: the history note
+  and "15M history from …" on one place.
+- **Verified cause:** every note of the chart was a `.tf-note` positioned on its own at the chart's top right
+  (`terminal.css` `.tf-note{position:absolute;top:6px;right:…}`), made by three modules: the intraday note (`chart.ts`),
+  the history window of a capped plan (`main.ts` `historyNote`) and the live badge (`liveBar.ts`, its own element on a
+  daily chart; on an intraday chart it joined the intraday note's lines, ERRORS M675, which is why the admin never saw
+  it). Two notes together drew over each other. The admin, who holds every ticker without a history window, was the only
+  one who saw the hourly badge before the release.
+- **General class:** parts placed independently at one place of the screen, each correct alone (KS-08, one thing drawn
+  over another), seen only when two principals' parts meet: here a capped plan's note and a released feature's badge.
+- **Solution (`terminal/src/app/context.ts` `chartNote`):** every note of the chart is a line of one stack (`.tf-notes`,
+  right-aligned, the position moved to the stack; a phone keeps it at the bottom); the three modules make their notes
+  through it; the badge's legend check moves the stack as one; the multi-chart cells hide the stack. Guard:
+  `tests/test_rights_first_paint_browser.py` (a visitor: every note in the stack, no two notes' text over each other),
+  failing on the deployed code (the history note alone).
+- **Status:** fixed on the branch, not deployed; asked for its deploy. Tested by its author only (RECHECK.md).
+- **Lesson:** a release that opens a part to more principals is checked as each of them sees it (a capped plan's own notes
+  and limits beside the new part), not only as the admin who saw it at preview.
+
 ### M828 — EDGE algo: three rule questions from the check round, asked (A6 marks half of all falls, not a third; broker data incomplete in 2016-2020; A5/A6 marks where no members were chosen) (found 2026-12-17 by the check round agents_20261217-edgealgo-r1, findings B-01, B-02, A-03, A-04; OPEN: register UD321-UD323)
 
 - **B-01 (VERIFIED from the stored rows):** A6 marks 64,615 of the 134,112 sessions in a fall (48 %); the rule's text says
@@ -8996,7 +9028,7 @@ in its staleness check.
 - **Lesson for new data:** a threshold described by a share of events is measured on the stored data before it is called
   so; old broker data with a balance gap is named in a rule's assumptions.
 
-### M827 — EDGE algo records: catalog NULL rules, a hysteresis test that read the wrong predecessor, sizes and statuses not measured (found 2026-12-17 by the check round agents_20261217-edgealgo-r1, findings A-05, B-03, B-04, B-05; fixed in `a2260806f`, on the branch; tested by its author only)
+### M827 — EDGE algo records: catalog NULL rules, a hysteresis test that read the wrong predecessor, sizes and statuses not measured (found 2026-12-17 by the check round agents_20261217-edgealgo-r1, findings A-05, B-03, B-04, B-05; fixed in `a2260806f`, in the commit the beta runs since 2026-12-17 (`a867a3e1`) and the live site since 2026-12-17 (`live` `6151225e`, moved by another session's EXEC-SYNC-15DES deploy); tested by its author only)
 
 - **Symptom and cause (VERIFIED):** `Column_Catalog` gave `price_z10`/`price_z20` a NULL rule without the code's "at least
   100 returns of the 120 and a positive SD" (B-05); `test_edge_algo_sql.py` checked a kept member against the last but one
@@ -9009,7 +9041,7 @@ in its staleness check.
   tested on its own (part open: PLAN.md EDGE-ALGO-OPEN).
 - **Lesson for new data:** a catalog NULL rule is written from the code's CASE, not from the intent.
 
-### M826 — EDGE algo: a return of +22,418 % (ATIC, a right issue's wrong terms) and a −48 %/+97 % price glitch (WGSH) entered the correlations (found 2026-12-17 by the check round agents_20261217-edgealgo-r1, findings A-01, A-02; fixed in `a2260806f`, on the branch, not applied; tested by its author only)
+### M826 — EDGE algo: a return of +22,418 % (ATIC, a right issue's wrong terms) and a −48 %/+97 % price glitch (WGSH) entered the correlations (found 2026-12-17 by the check round agents_20261217-edgealgo-r1, findings A-01, A-02; fixed in `a2260806f`, in the commit the beta and the live site run since 2026-12-17 (`live` `6151225e`); its publisher part runs only after the publisher's own upload; tested by its author only)
 
 - **Symptom (VERIFIED):** `edge_algo_day` ATIC 2018-06-25 `ret` +224.18 with no note: `edge_algo_return_basis()` gives the
   right issue CA:rightissue:2670 (ratio 1000:298666, exercise price 1, decision not_carried) a factor of 299.4; the raw
@@ -9027,7 +9059,7 @@ in its staleness check.
   ATIC terms in `idx_event_annotation` (UPDATE_TABLE.md part B, the user's token) and the other consumers of the basis.
 - **Lesson for new data:** a daily return beyond the exchange's widest band is a data error until shown otherwise.
 
-### M825 — EDGE algo page (lab): the legend hid the lines, two lists open at once, a legend and a Members window that did not follow the view, a cut subtitle, a name parted from its value, blank space under a short tab, a grey line with nothing drawn, a gated pick named as chosen (found 2026-12-17 by the check round agents_20261217-edgealgo-r1, findings C-01 to C-09; fixed in `a2260806f`, on the branch; tested by its author only)
+### M825 — EDGE algo page (lab): the legend hid the lines, two lists open at once, a legend and a Members window that did not follow the view, a cut subtitle, a name parted from its value, blank space under a short tab, a grey line with nothing drawn, a gated pick named as chosen (found 2026-12-17 by the check round agents_20261217-edgealgo-r1, findings C-01 to C-09; fixed in `a2260806f`, in the commit the beta runs since 2026-12-17 (`a867a3e1`) and the live site since 2026-12-17 (`live` `6151225e`; a lab page, which the live site does not serve); tested by its author only)
 
 - **Symptom (VERIFIED by the checker with measurements and screenshots, reproduced by the coordinator):** C-01 the lines'
   scale copied the bars' margins, so a legend of 2-3 rows covered up to 90 % of the Absorbers line (KS-08); C-02 the Flow
@@ -9144,7 +9176,7 @@ in its staleness check.
   the same order and a cache smaller than the table), never on an extract that fits in memory; a full read per entity of a
   table stored by date is planned as one pass in storage order.
 
-### M821 — The Terminal paints a ticker and panels it has not decided yet ("Loading MAPI", Flow Timeline, Broker activity), then switches to what the person holds (BBCA, broker data locked) seconds later (found 2026-12-17 by the user on the live site; fixed in `30e36616`, on the branch, not deployed, tested by its author only)
+### M821 — The Terminal paints a ticker and panels it has not decided yet ("Loading MAPI", Flow Timeline, Broker activity), then switches to what the person holds (BBCA, broker data locked) seconds later (found 2026-12-17 by the user on the live site; fixed in `30e36616`, on the live site since 2026-12-17 (`live` `6151225e`), tested by its author only)
 
 - **Symptom (the user's two screenshots, 2026-12-17):** on opening app.edgefinance.id the Terminal shows "MAPI", "Loading
   MAPI", the Flow Timeline with its legend and the Broker activity panel (Broker summary, Top accumulators, Broker
@@ -9217,11 +9249,13 @@ in its staleness check.
   51 of its 60 pictures identical to the pixel, 6 differ by anti-aliasing only, the phone picture by the newest volume
   bars). look_check11 itself stops at line 1590 (R4: the Broker inventory window's chip has no remove button there) on
   the code before this change too: a defect of its own, reported to the user.
-- **Status:** fixed on the branch (`30e36616`), not deployed; to be deployed with M820 and the release of SY18 (the user:
-  "Akan dijalankan nanti bersamaan perbaikan tsb."), with the user's confirmation. Tested by its author only
-  (RECHECK.md).
+- **Status:** fixed; on the beta and the live site since 2026-12-17 (`6151225e`, the user: "Deploy semua: push main, pindah
+  live, migrasi 050"). Measured on the live site after the deploy (a visitor, the probe of the symptom): first visit
+  "Loading" with no ticker at 2.05 s, BBCA with its locks and the chart at 3.1 s (before: "Loading MAPI" from 2.0 s, BBCA
+  at 4.5 s); with panels kept open, BBCA and its locks at 1.24 s, before the chart (2.06 s); the frame read no session
+  (before: four reads). The same probe showed M829. Tested by its author only (RECHECK.md).
 
-### M820 — CI red on `ae193e65` and later (the beta and the live site run `386d848b`): a data set at preview shut every page's lab build on the beta to all but the owner's `*` (found 2026-12-17 reading the CI at the end of the work; fixed in `b5383f93`, on the branch, not deployed, tested by its author only)
+### M820 — CI red on `ae193e65` and later (the beta and the live site run `386d848b`): a data set at preview shut every page's lab build on the beta to all but the owner's `*` (found 2026-12-17 reading the CI at the end of the work; fixed in `b5383f93`, on the live site since 2026-12-17 (`live` `6151225e`), tested by its author only)
 
 - **Symptom:** Backend tests, job edge-bff, runs of `ae193e65` on `main` and `live`: 9 failed of 1,582, all in
   `tests/test_3f_lab_pages.py`: `test_with_the_switch_on_the_lab_build_goes_only_to_the_admin_holding_every_item` (7
@@ -9243,8 +9277,8 @@ in its staleness check.
   `test_a_preview_item_shuts_the_lab_build_only_when_a_build_carries_its_kind` (a preview data set: lab; a preview
   indicator: public), failing without the fix; 119 tests of the release stages, lab pages, preview, public bundles, live
   switch, tab states and live prices pass.
-- **Status:** fixed on the branch; reaches the beta with the next push of `main` (the live site serves no lab build, so
-  moving `live` changes nothing there). Tested by its author only (RECHECK.md).
+- **Status:** fixed; on the beta and the live site since 2026-12-17 (`6151225e`, RAILWAY_CHANGELOG.md; the live site serves
+  no lab build, so it changes nothing there). Tested by its author only (RECHECK.md).
 - **Lesson:** a set of exceptions for a kind belongs in one derived name (`BUILT_KINDS`) that every reader takes, not in
   each reader's own condition.
 

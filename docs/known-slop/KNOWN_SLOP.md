@@ -213,7 +213,7 @@ names what to measure.
   is counted; EXEC-TERMINAL-REFINE R23).
   `verification/terminal_api/terminal_look/countdown_box_check.mjs` (the live label), the Sector check scripts (0 names on
   a dot over 11 sectors at four widths, M578).
-- **Examples.** M787 (the FL51/FL52 boxes at z 60 over the Terminal's windows at 50-59), M783 (the design system's signal matrix: `minmax(0,1fr)` columns narrower than their one-word heads at 390/360), M697 (Reset zoom covered LEADING and other names), M690 (labels over dots, tiles and axis chips), M762 (tick
+- **Examples.** M787 (the FL51/FL52 boxes at z 60 over the Terminal's windows at 50-59), M783 (the design system's signal matrix: `minmax(0,1fr)` columns narrower than their one-word heads at 390/360), M697 (Reset zoom covered LEADING and other names), M690 (labels over dots, tiles and axis chips), M762 (tick M829 (the Terminal's history note and hourly badge at one place, seen once the hourly candle reached visitors).
   labels over the live box), M767 (A9-09 the fold chevron over the axis's top label), M699 (B-01 tooltip behind the window,
   A-04 the selected tile under its neighbours' shadow), M578 (quadrant names on a dot on phones), M576 (44 px touch areas
   overlapping), M580 class 3, M408 (U1 the Loaders box under the pane separators); ledger `check/C1207/C1207-D08`,
@@ -732,6 +732,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M826 | EDGE algo: a +22,418 % return from a right issue's wrong terms and a price glitch entered the correlations | KS-19, KS-22 |
 | M827 | EDGE algo records: catalog NULL rules, a hysteresis test on the wrong predecessor, stale header sizes | KS-29, KS-30 |
 | M828 | EDGE algo rule questions: A6 marks half the falls not a third, old broker data out of balance, marks without a chosen pick | KS-19, KS-30 |
+| M829 | Terminal: the history note and the hourly badge drawn over each other at the chart's top right | KS-08, KS-24 |
+| M830 | Terminal on a phone: the intraday note over the time axis's labels | KS-08, KS-04 |
 
 ### Checker findings with no ERRORS entry
 

@@ -150,6 +150,18 @@ def test_a_visitor_sees_bbca_with_broker_data_locked_from_the_first_paint(live, 
     first = judge(recorded(page, 'visitor'), 'visitor')
     assert first['sym'] == 'BBCA' and first['lockedBroker'] and first['broker'] == 'hidden' and first['flow'] == 'locked', first
     assert page.reads == [], f'the frame read the session itself: {page.reads}'
+    # ERRORS M829: every note of the chart (here the history window of the visitor's plan) is a line of the one stack,
+    # so a second note (the hourly or the 10-minute badge, an intraday note) is drawn under it, never over it
+    frame = next(f for f in page.frames if '/terminal-app/' in f.url)
+    notes = frame.evaluate('''() => {
+      const box = el => { const r = document.createRange(); r.selectNodeContents(el); return [...r.getClientRects()].filter(b => b.width && b.height) };
+      const all = [...document.querySelectorAll('.tf-note')];
+      const over = [];
+      all.forEach((a, i) => all.slice(i + 1).forEach(b => { if (box(a).some(x => box(b).some(y => x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom))) over.push([a.textContent, b.textContent]) }));
+      return { n: all.length, alone: all.filter(n => !n.parentElement?.classList.contains('tf-notes')).map(n => n.textContent), over,
+               history: document.querySelector('.tf-notes > .history-note')?.textContent || '' };
+    }''')
+    assert notes['history'].startswith('Last ') and notes['alone'] == [] and notes['over'] == [], notes
 
 
 def test_a_visitor_with_another_accounts_panels_kept_open_never_sees_the_broker_panel(live, chromium):

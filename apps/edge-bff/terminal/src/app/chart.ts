@@ -1,6 +1,6 @@
 /* Main price chart, compare series and the toolbar groups (reference lines 1137-1384). */
 import type { Ctx } from './context';
-import { $, hasLogos, logoHtml, store } from './context';
+import { $, chartNote, hasLogos, logoHtml, store } from './context';
 import type { Point } from '../data/types';
 import { priceText, recentDecimals } from '../data/priceFormat';
 import { parkHiddenSeries } from '../data/chartTime';
@@ -381,10 +381,8 @@ function intradayMarks(ctx: Ctx, chart: any, series: any[], keys: string[], cont
   if (!keys.length) return;
   const day = (k: string) => dateFormat('en-GB', { day:'2-digit', month:'short', year:'numeric', timeZone:'UTC' }).format(new Date(k.slice(0, 10) + 'T00:00:00Z')).replace('Sept', 'Sep');
   const tf = String(ctx.M.tf || '').toUpperCase(), last = keys[keys.length - 1];
-  const note = document.createElement('div');
-  note.className = 'tf-note';
+  const note = chartNote(container);                          // ERRORS M829: a line of the chart's note stack
   note.textContent = `${tf} history from ${day(keys[0])} · Data through ${day(last)} ${last.slice(11, 16)} WIB`;
   note.title = 'Intraday bars are updated once a day, after the market closes';
-  container.parentElement?.appendChild(note);
   ctx.tfNote = { el:note, head:`${tf} history from ${day(keys[0])}` };   // EXEC-IDX-REDIS-PILOT: the live badge follows the head
 }

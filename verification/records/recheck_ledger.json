@@ -31144,7 +31144,7 @@
     "047f9c4ee"
    ],
    "fix_note": "migration 20261216_100 (not applied): refresh_edge_algo stages the batch's full reads in one statement without index walks (ea_src); edge_algo_ticker reads from it, and a stock not staged (the daily step, a correction) reads its own rows with a bitmap scan from exactly the first stored session its reads need (79 sessions, or 250 at a new month)",
-   "runs_on": "branch",
+   "runs_on": "live",
    "author_test": "tests/test_edge_algo_sql.py 17 passed on a throwaway PostgreSQL 16: the staged and unstaged path write the same rows on eight stocks, the daily window is exactly 79 or 250 sessions (both new tests caught a planted fault); the speed on dev's layout and 2 GB limit measured before the apply",
    "status": "waiting",
    "open_row": "",
@@ -31169,7 +31169,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M826",
-   "runs_on": "branch",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M826",
    "status": "waiting",
    "open_row": "",
@@ -31194,7 +31194,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M826",
-   "runs_on": "branch",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M826",
    "status": "waiting",
    "open_row": "",
@@ -31265,7 +31265,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M827",
-   "runs_on": "branch",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M827",
    "status": "waiting",
    "open_row": "",
@@ -31336,7 +31336,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M827",
-   "runs_on": "branch",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M827",
    "status": "waiting",
    "open_row": "",
@@ -31361,7 +31361,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M827",
-   "runs_on": "branch",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M827",
    "status": "waiting",
    "open_row": "",
@@ -31386,7 +31386,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M827",
-   "runs_on": "branch",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M827",
    "status": "waiting",
    "open_row": "",
@@ -31411,7 +31411,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "branch",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31436,7 +31436,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "branch",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31461,7 +31461,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "branch",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31486,7 +31486,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "branch",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31511,7 +31511,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "branch",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31536,7 +31536,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "branch",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31561,7 +31561,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "branch",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31586,7 +31586,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "branch",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31611,7 +31611,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "branch",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31649,7 +31649,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "live",
    "execution": "EXEC-SYNC-15DES",
    "fix_commits": [
     "b5383f93"
@@ -31674,7 +31674,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "live",
    "execution": "EXEC-SYNC-15DES",
    "fix_commits": [
     "30e36616"
@@ -31699,7 +31699,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "live",
    "execution": "EXEC-SYNC-15DES",
    "fix_commits": [
     "33384b0b"
@@ -31716,6 +31716,31 @@
    "fix_note": "liveCandles.ts badgeText; tests/data/live_candles.test.ts; live_check.mjs pattern",
    "author_test": "terminal vitest live_candles 24 passed",
    "evidence": "EXEC.md register SY14"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-SYNC-15DES",
+   "fix_commits": [
+    "c975ff05"
+   ],
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M829"
+   ],
+   "key": "errors/M829",
+   "finding_id": "M829",
+   "area": "Terminal: catatan grafik bertumpuk (riwayat dan lencana per jam)",
+   "title": "The history note and the hourly badge drawn over each other at the chart's top right",
+   "finding": "After the release of live_hourly on the live site (6151225e), a visitor on BBCA sees 'Last 730 days of history (after 16 Dec 2024)' and 'Hourly · prices as of 15:00:00 WIB' printed on the same place at the chart's top right; a Free account on an intraday chart has the history note over '15M history from ...'.",
+   "recheck_action": "Open the Terminal as a visitor and as Free on D and on 15M during and after market hours (the hourly badge, the history note, the intraday note together), at desktop and phone widths: no two notes' text over each other; a Paid account with the 10-minute badge on 15M (two lines, M675); look for any other part placed on its own at the chart's corners.",
+   "fix_note": "context.ts chartNote: one .tf-notes stack; chart.ts, main.ts historyNote and liveBar.ts make their notes through it; the stack moves as one past the legend; the grid cells hide it",
+   "author_test": "tests/test_rights_first_paint_browser.py (every note in the stack, none over another; fails on the deployed code); terminal vitest 1712; look_check11 pictures compared (the note's place unchanged where one note shows)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M829"
   }
  ]
 }

@@ -65,4 +65,4 @@ html.ml-cell header.tvbar{visibility:hidden!important;position:fixed!important;l
 html.ml-cell .shell,html.ml-cell .workspace,html.ml-cell .main-col{background:transparent!important;border:0!important;box-shadow:none!important}
 html.ml-cell .chart-wrap{position:fixed!important;left:var(--mc-x,0)!important;top:var(--mc-y,0)!important;width:var(--mc-w,600px)!important;height:var(--mc-h,400px)!important;z-index:5;background:var(--surface,#fff);clip-path:inset(0 0 0 var(--mc-dw,41px))}
 html.ml-cell .chart-wrap #chart{inset:0!important}
-html.ml-cell .chart-wrap>.tf-note{display:none!important}
+html.ml-cell .chart-wrap>.tf-notes,html.ml-cell .chart-wrap>.tf-note{display:none!important}
