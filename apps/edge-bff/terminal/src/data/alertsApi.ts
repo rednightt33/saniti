@@ -6,7 +6,10 @@ import { savedClient } from './layoutsApi';
 
 export type Trigger = 'once' | 'bar' | 'bar_close' | 'minute';
 export type AlertTimeframe = '5m' | '15m' | '1h' | '4h' | '1D' | '1W' | '1M';
-export interface Notify { toast: boolean; browser: boolean; email: boolean; sound: null | 'chime' | 'bell' | 'pop' }
+/** a notification schedule (WIB): 24/7, market_hours (IDX sessions, Monday to Friday) or custom days (Monday 1) and hours */
+export interface Schedule { mode: '24/7' | 'market_hours' | 'custom'; days?: number[]; from?: string; to?: string }
+/** an alert's notifications; `schedule`, the alert's own (UD343, ALERTS_MOCKUP box 8), else the account's decides */
+export interface Notify { toast: boolean; browser: boolean; email: boolean; sound: null | 'chime' | 'bell' | 'pop'; schedule?: Schedule }
 export interface DrawingRef { set_id: string; drawing_id: string; level?: number }
 export type Condition =
   | { kind: 'test'; test: Record<string, unknown> }

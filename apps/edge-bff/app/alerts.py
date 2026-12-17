@@ -155,8 +155,8 @@ def normalized_by_worker(got, conditions):
 
 
 def checked_notify(n):
-    if not isinstance(n, dict) or set(n) - {'toast', 'browser', 'email', 'sound'}:
-        raise invalid('notify', 'notify is {"toast": bool, "browser": bool, "email": bool, "sound": null | "chime" | "bell" | "pop"}')
+    if not isinstance(n, dict) or set(n) - {'toast', 'browser', 'email', 'sound', 'schedule'}:
+        raise invalid('notify', 'notify is {"toast": bool, "browser": bool, "email": bool, "sound": null | "chime" | "bell" | "pop", "schedule"?: {...}}')
     out = {}
     for k in ('toast', 'browser', 'email'):
         if not isinstance(n.get(k, False), bool):
@@ -165,7 +165,30 @@ def checked_notify(n):
     if n.get('sound') is not None and n['sound'] not in SOUNDS:
         raise invalid('notify.sound', f'notify.sound is null or one of {", ".join(SOUNDS)}')
     out['sound'] = n.get('sound')
+    # UD343 (ALERTS_MOCKUP box 8, the user 2026-12-17: "ikuti mockup untuk semua item"): an alert's own schedule; without
+    # one, the account's (alert_settings) decides
+    if n.get('schedule') is not None:
+        out['schedule'] = checked_schedule(n['schedule'], 'notify.schedule')
     return out
+
+
+def checked_schedule(s, field='schedule'):
+    """A notification schedule: 24/7, market_hours (IDX sessions, Monday to Friday) or custom days and hours (WIB)."""
+    if not isinstance(s, dict) or s.get('mode') not in ('24/7', 'market_hours', 'custom'):
+        raise invalid(f'{field}.mode', f'{field}.mode is 24/7, market_hours or custom')
+    if s['mode'] != 'custom':
+        return {'mode': s['mode']}
+    days = s.get('days')
+    if not isinstance(days, list) or not days or any(isinstance(d, bool) or d not in range(1, 8) for d in days):
+        raise invalid(f'{field}.days', f'{field}.days lists the days, Monday 1 to Sunday 7')
+    for k in ('from', 'to'):
+        try:
+            dtime.fromisoformat(s.get(k))
+        except (TypeError, ValueError):
+            raise invalid(f'{field}.{k}', f'{field}.{k} is a time HH:MM (Jakarta time)')
+    if dtime.fromisoformat(s['from']) >= dtime.fromisoformat(s['to']):
+        raise invalid(f'{field}.to', f'{field}.to comes after {field}.from')
+    return {'mode': 'custom', 'days': sorted(set(days)), 'from': s['from'], 'to': s['to']}
 
 
 def checked_expiry(v, now=None):
@@ -243,23 +266,7 @@ def checked_settings(body):
     if 'notify' in body:
         out['notify'] = checked_notify(body['notify'])
     if 'schedule' in body:
-        s = body['schedule']
-        if not isinstance(s, dict) or s.get('mode') not in ('24/7', 'market_hours', 'custom'):
-            raise invalid('schedule.mode', 'schedule.mode is 24/7, market_hours or custom')
-        if s['mode'] == 'custom':
-            days = s.get('days')
-            if not isinstance(days, list) or not days or any(isinstance(d, bool) or d not in range(1, 8) for d in days):
-                raise invalid('schedule.days', 'schedule.days lists the days, Monday 1 to Sunday 7')
-            for k in ('from', 'to'):
-                try:
-                    dtime.fromisoformat(s.get(k))
-                except (TypeError, ValueError):
-                    raise invalid(f'schedule.{k}', f'schedule.{k} is a time HH:MM (Jakarta time)')
-            if dtime.fromisoformat(s['from']) >= dtime.fromisoformat(s['to']):
-                raise invalid('schedule.to', 'schedule.to comes after schedule.from')
-            out['schedule'] = {'mode': 'custom', 'days': sorted(set(days)), 'from': s['from'], 'to': s['to']}
-        else:
-            out['schedule'] = {'mode': s['mode']}
+        out['schedule'] = checked_schedule(body['schedule'])
     if 'panel' in body:
         if body['panel'] is not None and body['panel'] not in PANEL_KEYS:
             raise invalid('panel', f'panel is null or one of {", ".join(PANEL_KEYS)}')
@@ -278,33 +285,66 @@ def message_of(alert, values):
     return PLACEHOLDER.sub(one, alert.get('message') or '') or f'{alert["ticker"]}, {alert["timeframe"]} {alert["name"]}'
 
 
-def data_words(timeframe, bar_time, data_date, late):
-    """ERRORS M847 (the design system: every figure says the date of its data; ALERTS_MOCKUP box 10): the data a firing
-    read, in one wording for the shell's toast and browser notification, the email and the Alerts page's Log: "Broker data
-    of Wed 16 Dec" for a Flow condition (the broker data's date), "15m bar of 2026-12-17 10:30" for a price one (the bar,
-    WIB), " · late" when the engine was catching up; "" when the firing names neither."""
+BAR_TIME = re.compile(r'^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?')
+
+
+def data_words(timeframe, bar_time, data_date, late, fired_at=None):
+    """ERRORS M847 (the design system: every figure says the date of its data; ALERTS_MOCKUP box 10, the Alerts page's Log):
+    the data a firing read, in one wording for the shell's toast and browser notification, the email and the Alerts page's
+    Log: "Broker data of Tue 16 Dec" for a Flow condition (the broker data's date), "1D bar of Thu 17 Dec" for a daily or
+    longer bar, "15m bar of 10:30" for an intraday bar of the day it fired ("15m bar of Tue 09 Dec, 10:15" of another day;
+    UD343, the mockup's words), " · late" when the engine was catching up; "" when the firing names neither."""
     late_s = ' · late' if late else ''
     if data_date:
         d = data_date if isinstance(data_date, date) else date.fromisoformat(str(data_date)[:10])
         return f'Broker data of {d.strftime("%a %d %b")}{late_s}'
     if bar_time:
-        return f'{timeframe} bar of {bar_time}{late_s}'
+        m = BAR_TIME.match(str(bar_time))
+        if not m:
+            return f'{timeframe} bar of {bar_time}{late_s}'
+        d = date.fromisoformat(m.group(1))
+        if not m.group(2) or timeframe in ('1D', '1W', '1M'):
+            return f'{timeframe} bar of {d.strftime("%a %d %b")}{late_s}'
+        today = fired_at.astimezone(WIB).date() if fired_at else None
+        return f'{timeframe} bar of {m.group(2) if d == today else d.strftime("%a %d %b") + ", " + m.group(2)}{late_s}'
     return 'late' if late else ''
 
 
 def event_of(row):
     """A log or stream row as the browser reads it: the row with its data words (data_words)."""
-    return {**dict(row), 'data_words': data_words(row['timeframe'], row['bar_time'], row['data_date'], row['late'])}
+    return {**dict(row), 'data_words': data_words(row['timeframe'], row['bar_time'], row['data_date'], row['late'], row.get('fired_at'))}
 
 
-def alert_email(alert, text, fired_at, bar_time, data_date, late):
+TRIGGER_WORDS = {'once': 'Once only', 'bar': 'Once per bar', 'bar_close': 'Once per bar close', 'minute': 'Once per minute'}
+
+
+def alert_email(alert, text, fired_at, bar_time, data_date, late, values=None, origin=''):
+    """An alert's email (ALERTS_MOCKUP box 10, UD343 "ikuti mockup untuk semua item"): the alert's name, its message, a table
+    of what it read (the condition, the close, the value compared, the line, the data's date, the trigger) and a button
+    that opens the Terminal on the ticker; the text part says the same in lines."""
+    v = values or {}
+    num = lambda x: f'{x:,.10g}' if isinstance(x, (int, float)) and not isinstance(x, bool) else (str(x) if x not in (None, '') else None)
     when = fired_at.astimezone(WIB).strftime('%a %d %b %Y, %H:%M WIB')
-    data = data_words(alert['timeframe'], bar_time, data_date, False)
-    lines = [f'{alert["name"]}: {alert["ticker"]}, {alert["timeframe"]}', text, f'Fired {when}.' + (f' {data}.' if data else '')
-             + (' Sent late: the alert engine was catching up.' if late else ''),
-             'Prices are delayed about 10 minutes. Manage this alert in the Terminal or on the Alerts page.']
-    return email_texts._mail(f'EDGE alert: {alert["ticker"]}, {alert["timeframe"]} · {alert["name"]}', lines,
-                             [email_texts.escape(x) for x in lines])
+    data = data_words(alert['timeframe'], bar_time, data_date, False, fired_at)
+    rows = [('Condition', alert['name']), ('Close', num(v.get('close'))),
+            ('Value', num(v.get('value')) if v.get('value') != v.get('close') else None), ('Compared with', num(v.get('target'))),
+            ('Data', data or None), ('Fired', when), ('Trigger', TRIGGER_WORDS.get(alert.get('trigger'), alert.get('trigger')))]
+    rows = [(k, x) for k, x in rows if x]
+    link = f'{origin.rstrip("/")}/terminal?s={alert["ticker"]}' if origin else ''
+    note = ('Sent late: the alert engine was catching up. ' if late else '') + \
+        'Prices are delayed about 10 minutes. Manage this alert in the Terminal or on the Alerts page.'
+    lines = [f'{alert["name"]}: {alert["ticker"]}, {alert["timeframe"]}', text, *[f'{k}: {x}' for k, x in rows],
+             *([f'Open in Terminal: {link}'] if link else []), note]
+    table = ''.join(f'<tr><td style="padding:8px 0;color:#666;border-top:1px solid #eee">{email_texts.escape(k)}</td>'
+                    f'<td style="padding:8px 0;text-align:right;border-top:1px solid #eee">{email_texts.escape(str(x))}</td></tr>' for k, x in rows)
+    html = [f'<strong style="font-size:17px">{email_texts.escape(alert["name"])}</strong><br>'
+            f'<span style="color:#666">{email_texts.escape(alert["ticker"])}, {email_texts.escape(alert["timeframe"])}</span>',
+            email_texts.escape(text),
+            f'<table style="width:100%;border-collapse:collapse;font-size:14px">{table}</table>',
+            *([f'<a href="{email_texts.escape(link)}" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#1a1a1a;'
+               f'color:#fff;text-decoration:none;font-weight:600">Open in Terminal</a>'] if link else []),
+            f'<span style="color:#666;font-size:13px">{email_texts.escape(note)}</span>']
+    return email_texts._mail(f'EDGE alert: {alert["ticker"]}, {alert["timeframe"]} · {alert["name"]}', lines, html)
 
 
 # ---- the store -------------------------------------------------------------------------------------------------------
@@ -331,8 +371,8 @@ def delete_orphans(c, owner, ticker, set_id, drawings):
 class AlertStore:
     """edge_bff.alerts, alert_events, alert_settings; every public statement names the owner."""
 
-    def __init__(self, store, site):
-        self.store, self.site = store, site
+    def __init__(self, store, site, origin=''):
+        self.store, self.site, self.origin = store, site, origin       # origin: the site's address, for the email's link
 
     @contextmanager
     def connect(self):
@@ -376,6 +416,25 @@ class AlertStore:
                     cond = {**cond, 'geometry': geo}
                 conds.append(cond)
         return {**a, 'conditions': conds}
+
+    def drawing_kinds(self, owner, rows):
+        """UD343 (the Alerts page names what an alert watches in words, "Close Crossing trend line"): for each alert, the kind of
+        each drawing its conditions read, by "<set_id>/<drawing_id>" (a drawing no longer saved is left out)."""
+        out, sets = {}, {}
+        with self.connect() as c:
+            for r in rows:
+                for cond in r['conditions']:
+                    if cond.get('kind') != 'drawing':
+                        continue
+                    key = (owner, r['ticker'], cond['drawing']['set_id'])
+                    if key not in sets:
+                        got = c.execute('''SELECT drawings FROM edge_bff.terminal_drawings WHERE owner_key=%s AND ticker=%s
+                            AND set_id=%s''', key).fetchone()
+                        sets[key] = got['drawings'] if got else []
+                    d = next((x for x in sets[key] if isinstance(x, dict) and x.get('id') == cond['drawing']['drawing_id']), None)
+                    if d and isinstance(d.get('kind'), str):
+                        out.setdefault(r['alert_id'], {})[f"{cond['drawing']['set_id']}/{cond['drawing']['drawing_id']}"] = d['kind']
+        return out
 
     def _drawings_held(self, c, owner, a):
         for k, cond in enumerate(a['conditions']):
@@ -576,7 +635,8 @@ class AlertStore:
             text = message_of(a, values)[:2000]
             late, data_date, bar_time = bool(firing.get('late')), firing.get('data_date'), firing.get('bar_time')
             settings = c.execute('SELECT settings FROM edge_bff.alert_settings WHERE owner_key=%s', (a['owner_key'],)).fetchone()
-            open_now = in_schedule(settings['settings'] if settings else {}, now)
+            own = (a['notify'] or {}).get('schedule')                  # UD343: the alert's own schedule, else the account's
+            open_now = in_schedule({'schedule': own} if own else (settings['settings'] if settings else {}), now)
             sent = {}
             if firing.get('log_only'):
                 # a bar that closed more than an hour before (the worker caught up after a restart): the log only, nothing
@@ -590,7 +650,7 @@ class AlertStore:
                     if a['notify'].get(k):
                         sent[k] = 'sent' if open_now else 'muted_schedule'
                 if a['notify'].get('email'):
-                    sent['email'] = self._email(c, a, p, open_now, budget, now, text, bar_time, data_date, late)
+                    sent['email'] = self._email(c, a, p, open_now, budget, now, text, bar_time, data_date, late, values)
             row = c.execute('''INSERT INTO edge_bff.alert_events(alert_id, owner_key, site, firing_id, alert_name, ticker, timeframe,
                     fired_at, bar_time, data_date, late, message, "values", sent)
                     VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING event_id''',
@@ -604,7 +664,7 @@ class AlertStore:
                        Jsonb(firing['state']) if isinstance(firing.get('state'), dict) else None, a['alert_id']))
             return row['event_id']
 
-    def _email(self, c, a, p, open_now, budget, now, text, bar_time, data_date, late):
+    def _email(self, c, a, p, open_now, budget, now, text, bar_time, data_date, late, values=None):
         if not open_now:
             return 'muted_schedule'
         day = now.astimezone(WIB).date()
@@ -621,7 +681,7 @@ class AlertStore:
         to = c.execute('SELECT email FROM edge_bff.users WHERE owner_key=%s', (a['owner_key'],)).fetchone()
         if not to or not to['email']:
             return 'email_failed'
-        enqueue(c, 'alert', to['email'], alert_email(a, text, now, bar_time, data_date, late),
+        enqueue(c, 'alert', to['email'], alert_email(a, text, now, bar_time, data_date, late, values, self.origin),
                 key=f'alert:{a["alert_id"]}:{hashlib.sha256(text.encode()).hexdigest()[:12]}:{now.isoformat()}')
         return 'sent'
 
@@ -716,7 +776,7 @@ class AlertLoop:
 class Alerts:
     def __init__(self, settings, store):
         self.settings = settings
-        self.store = AlertStore(store, settings.site)
+        self.store = AlertStore(store, settings.site, settings.origin)
         self.client = WorkerClient(settings)
         self.loop = None
 
@@ -757,7 +817,9 @@ class Alerts:
             rows = await asyncio.to_thread(store.list, p.owner_key, ticker or None, status or None)
             held = await asyncio.to_thread(store.held, p.owner_key)
             unread = await asyncio.to_thread(store.unread, p.owner_key)
-            return JSONResponse({'alerts': [alert_of(r) for r in rows], 'held': held, 'unread': unread, 'limits': limits(p)})
+            kinds = await asyncio.to_thread(store.drawing_kinds, p.owner_key, rows)
+            return JSONResponse({'alerts': [{**alert_of(r), 'drawing_kinds': kinds.get(r['alert_id'], {})} for r in rows],
+                                 'held': held, 'unread': unread, 'limits': limits(p)})
 
         @app.post('/api/v1/alerts')
         async def create_alert(request: Request, p: Principal = Depends(writer)):

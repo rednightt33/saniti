@@ -3335,17 +3335,21 @@ const alertNotices = (() => {
             else if (sound === "pop") tone(420, 0, 0.09, "triangle", 0.25);
         } catch { /* no audio here */ }
     }
+    const TOAST_ALARM = '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg>';
+    // the date of the data it read (edge-bff's words); a price alert reads the live prices, about 10 minutes behind
+    const dataLine = e => [e.data_words || `Fired ${WIB.format(new Date(e.fired_at))} WIB`, e.data_date ? "" : "~10 min delayed"].filter(Boolean).join(" · ");
     function openChart(e) {
         try { localStorage.setItem("ml.symbol", e.ticker); const tf = { "1D":"D", "1W":"W", "1M":"M" }[e.timeframe] || e.timeframe; if (tf) localStorage.setItem("ml.tf", tf); } catch { /* storage off */ }
         if (shellGo) shellGo("terminal");
     }
     function paint() {
         const more = shown.length - MAX_SHOWN;
+        // UD343 (ALERTS_MOCKUP box 10): the ticker, interval and name, the message, the data it read (a price alert's ~10 min delay)
         box.innerHTML = shown.slice(-MAX_SHOWN).reverse().map(e => `<div class="edge-alert-toast" data-ev="${e.event_id}" role="status">
-            <div class="eat-top"><b>${esc(e.alert_name)}</b><span class="eat-t">${esc(e.ticker)} · ${esc(WIB.format(new Date(e.fired_at)))} WIB</span>
-            <button type="button" class="eat-x" data-x="${e.event_id}" aria-label="Close this notification">×</button></div>
-            <div class="eat-m">${esc(e.message)}</div>${e.data_words ? `<div class="eat-d">${esc(e.data_words)}</div>` : ""}
-            <div class="eat-a"><button type="button" data-open="${e.event_id}">Open chart</button><button type="button" data-log>Log</button></div></div>`).join("")
+            <span class="eat-ic" aria-hidden="true">${TOAST_ALARM}</span><div class="eat-top">${esc(e.ticker)}, ${esc(e.timeframe)} · ${esc(e.alert_name)}</div>
+            <button type="button" class="eat-x" data-x="${e.event_id}" aria-label="Close this notification">×</button>
+            <div class="eat-m">${esc(e.message)}</div>
+            <div class="eat-a"><span class="eat-d">${esc(dataLine(e))}</span><button type="button" data-open="${e.event_id}">Open chart</button></div></div>`).join("")
             + (more > 0 ? `<button type="button" class="edge-alert-more" data-log>+${more} more</button>` : "");
     }
     box.addEventListener("click", ev => {
@@ -3360,7 +3364,7 @@ const alertNotices = (() => {
         if (toast) { shown.push(e); paint(); }
         if (browser && typeof Notification !== "undefined" && Notification.permission === "granted" && (document.hidden || !document.hasFocus())) {
             // ERRORS M847: the notice says the date of the data it read (the server's words, as the toast and the Log)
-            try { const n = new Notification(`${e.alert_name} · ${e.ticker}`, { body:e.data_words ? `${e.message}\n${e.data_words}` : e.message, tag:`edge-alert-${e.event_id}` }); n.onclick = () => { window.focus(); openChart(e); n.close(); }; } catch { /* the browser refused */ }
+            try { const n = new Notification(`${e.ticker}, ${e.timeframe} · ${e.alert_name}`, { body:`${e.message} · ${dataLine(e)}`, tag:`edge-alert-${e.event_id}` }); n.onclick = () => { window.focus(); openChart(e); n.close(); }; } catch { /* the browser refused */ }
         }
         if ((toast || browser) && e.sound) play(e.sound);
     }
@@ -3373,6 +3377,12 @@ const alertNotices = (() => {
         readUnread();
     }
     addEventListener("edge-auth", start);
+    // UD343 (ALERTS_MOCKUP box 8): the alert dialog's ▶ plays the chosen sound (a page's frame of this origin only)
+    addEventListener("message", e => {
+        if (e.origin !== location.origin || e.data?.type !== "edge-alert-sound" || !["chime", "bell", "pop"].includes(e.data.sound)) return;
+        if (![...document.querySelectorAll("iframe.terminal-frame")].some(f => f.contentWindow === e.source)) return;
+        play(e.data.sound);
+    });
     addEventListener("focus", () => { if (source) readUnread(); });
     setInterval(() => { if (source && document.visibilityState === "visible") readUnread(); }, 300000);
     // the Alerts page marked the log read: the dot follows on the next route change

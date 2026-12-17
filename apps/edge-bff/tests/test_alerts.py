@@ -145,10 +145,10 @@ def test_a_firing_is_applied_once_with_its_trigger_schedule_and_log(app, store, 
     log = app.get('/api/v1/alerts/log').json()
     assert log['unread'] == 1 and log['events'][0]['message'] == 'BBRI, 1D at 2,560'
     assert log['events'][0]['sent'] == {'toast': 'sent', 'browser': 'sent'}
-    assert log['events'][0]['data_words'] == '1D bar of 2026-12-17'               # ERRORS M847: the data's date, worded once
+    assert log['events'][0]['data_words'] == '1D bar of Thu 17 Dec'               # ERRORS M847, UD343: the data's date, worded once
     # A8: the stream's row carries what was sent and the sound its alert asks for (the shell plays it with a sent toast)
     row = s.events_after(o, 0)[0]
-    assert A.event_of(row)['data_words'] == '1D bar of 2026-12-17'                 # the stream sends event_of(row)
+    assert A.event_of(row)['data_words'] == '1D bar of Thu 17 Dec'                 # the stream sends event_of(row)
     assert row['sent'] == {'toast': 'sent', 'browser': 'sent'} and row['sound'] == NOTIFY['sound'] and row['ticker'] == 'BBRI'
     # a triggered (once) alert fires no more
     assert s.apply({'firing_id': fid + 'b', 'alert_id': once['alert_id'], 'values': {}}, _star, 60) is None
@@ -216,7 +216,7 @@ def test_a_firing_for_a_bar_closed_over_an_hour_before_goes_to_the_log_only(app,
                     'values': {}}, _star, 60) is not None
     e = app.get('/api/v1/alerts/log').json()['events'][0]
     assert e['late'] is True and e['sent'] == {'toast': 'too_late', 'browser': 'too_late', 'email': 'too_late'}
-    assert e['data_words'] == '1D bar of 2026-12-17T09:05 · late'
+    assert e['data_words'] == '1D bar of Thu 17 Dec · late'
     with store.connect() as c:
         assert c.execute("SELECT count(*) AS n FROM edge_bff.email_outbox WHERE purpose='alert'").fetchone()['n'] == 0
 
@@ -281,11 +281,54 @@ def test_the_data_a_firing_read_is_worded_once_for_every_notice():
     from datetime import date
     assert A.data_words('1D', None, '2026-12-16', False) == 'Broker data of Wed 16 Dec'
     assert A.data_words('1D', None, date(2026, 12, 16), True) == 'Broker data of Wed 16 Dec · late'
-    assert A.data_words('15m', '2026-12-17 10:30', None, False) == '15m bar of 2026-12-17 10:30'
+    # UD343 (the mockup's words): a daily or longer bar by its day; an intraday bar by its time on the day it fired, by its
+    # day and time otherwise
+    fired = datetime(2026, 12, 17, 3, 30, tzinfo=timezone.utc)                       # 10:30 WIB, Thursday 17 Dec
+    assert A.data_words('15m', '2026-12-17 10:30', None, False, fired) == '15m bar of 10:30'
+    assert A.data_words('15m', '2026-12-09T10:15', None, False, fired) == '15m bar of Wed 09 Dec, 10:15'
+    assert A.data_words('1D', '2026-12-16', None, False, fired) == '1D bar of Wed 16 Dec'
     assert A.data_words('1h', None, None, True) == 'late' and A.data_words('1h', None, None, False) == ''
-    mail = A.alert_email({'name': 'BBCA trend line break', 'ticker': 'BBCA', 'timeframe': '15m'}, 'BBCA crossed the line at 9,875',
-                         datetime(2026, 12, 17, 3, 30, tzinfo=timezone.utc), '2026-12-17 10:30', None, False)
-    assert '15m bar of 2026-12-17 10:30.' in mail['text']
-    flow = A.alert_email({'name': 'Net crossing', 'ticker': 'BBCA', 'timeframe': '1D'}, 'Net % 13.4% crossed 12.7%',
+    mail = A.alert_email({'name': 'BBCA trend line break', 'ticker': 'BBCA', 'timeframe': '15m', 'trigger': 'bar'}, 'BBCA crossed the line at 9,875',
+                         fired, '2026-12-17 10:30', None, False, {'close': 9875, 'target': 9860}, 'https://edge.example')
+    # ALERTS_MOCKUP box 10: what it read in a table, a button to the Terminal on the ticker
+    for line in ('Condition: BBCA trend line break', 'Close: 9,875', 'Compared with: 9,860', 'Data: 15m bar of 10:30', 'Trigger: Once per bar',
+                 'Open in Terminal: https://edge.example/terminal?s=BBCA'):
+        assert line in mail['text'], (line, mail['text'])
+    assert '<table' in mail['html'] and 'href="https://edge.example/terminal?s=BBCA"' in mail['html'] and '>Open in Terminal</a>' in mail['html']
+    flow = A.alert_email({'name': 'Net crossing', 'ticker': 'BBCA', 'timeframe': '1D', 'trigger': 'bar'}, 'Net % 13.4% crossed 12.7%',
                          datetime(2026, 12, 17, 10, 30, tzinfo=timezone.utc), None, '2026-12-16', False)
-    assert 'Broker data of Wed 16 Dec.' in flow['text']
+    assert 'Data: Broker data of Wed 16 Dec' in flow['text'] and 'Open in Terminal' not in flow['text']   # no address, no link
+
+
+def test_an_alert_with_its_own_schedule_follows_it_and_one_without_follows_the_account(app, store):
+    """UD343 (ALERTS_MOCKUP box 8): an alert's notifications may carry their own schedule; without one, the account's decides."""
+    s = A.AlertStore(store, 'beta')
+    night = {'mode': 'custom', 'days': [1, 2, 3, 4, 5, 6, 7], 'from': '00:00', 'to': '00:01'}
+    own = app.post('/api/v1/alerts', headers=app.h, json=alert(notify={**NOTIFY, 'email': False, 'schedule': night})).json()
+    assert own['notify']['schedule'] == night
+    bad = app.post('/api/v1/alerts', headers=app.h, json=alert(notify={**NOTIFY, 'schedule': {'mode': 'sometimes'}}))
+    assert bad.status_code == 422 and bad.json()['error']['field'] == 'notify.schedule.mode', bad.text
+    plain = app.post('/api/v1/alerts', headers=app.h, json=alert(notify={**NOTIFY, 'email': False})).json()
+    assert 'schedule' not in plain['notify']
+    noon = datetime(2026, 12, 17, 5, 0, tzinfo=timezone.utc)                         # 12:00 WIB
+    assert s.apply({'firing_id': 'own-1', 'alert_id': own['alert_id'], 'values': {}}, _star, 60, noon) is not None
+    assert s.apply({'firing_id': 'plain-1', 'alert_id': plain['alert_id'], 'values': {}}, _star, 60, noon) is not None
+    sent = {e['alert_id']: e['sent'] for e in app.get('/api/v1/alerts/log').json()['events']}
+    assert sent[own['alert_id']]['toast'] == 'muted_schedule'                         # its own night-only schedule
+    assert sent[plain['alert_id']]['toast'] == 'sent'                                 # the account's 24/7
+
+
+def test_the_list_names_the_kind_of_each_drawing_an_alert_reads(app, store):
+    """UD343 (the Alerts page writes "Close Crossing trend line"): the list gives each drawing condition's kind."""
+    from psycopg.types.json import Jsonb
+    app.post('/api/v1/alerts', headers=app.h, json=alert())                          # an alert first: the owner's key
+    o = owner(store)
+    with store.connect() as c:
+        c.execute("INSERT INTO edge_bff.terminal_drawings(owner_key, ticker, set_id, drawings, schema_version) VALUES (%s, 'BBRI', 'chart', %s, 1) "
+                  "ON CONFLICT (owner_key, ticker, set_id) DO UPDATE SET drawings = EXCLUDED.drawings",
+                  (o, Jsonb([{'id': 'dw_1', 'kind': 'trend-line', 'points': [{'time': '2026-12-01', 'price': 4000}, {'time': '2026-12-10', 'price': 4100}]}])))
+        cond = {'kind': 'drawing', 'subject': {'kind': 'price', 'field': 'close'}, 'op': 'crosses', 'drawing': {'set_id': 'chart', 'drawing_id': 'dw_1'}}
+        c.execute("INSERT INTO edge_bff.alerts(alert_id, owner_key, site, name, ticker, timeframe, conditions, trigger, notify) "
+                  "VALUES (%s,%s,'beta','line','BBRI','1D',%s,'bar',%s)", ('a_' + 'd' * 20, o, Jsonb([cond]), Jsonb(NOTIFY)))
+    got = next(a for a in app.get('/api/v1/alerts').json()['alerts'] if a['alert_id'] == 'a_' + 'd' * 20)
+    assert got['drawing_kinds'] == {'chart/dw_1': 'trend-line'}

@@ -5,6 +5,7 @@
      2. Flow indicators (Net Buy Flow, Net Buy Flow (Line)): hand-written schema (inputs[], style[], compute, title).
    Backend: window.marketLabIndicators.export() / import() carry the saved list as JSON.
    Ported line for line; closure values the reference reassigns are read from ctx. */
+import { floatAt } from '../ui/floatPlace';
 import { A_MARK } from './autoMark';
 import { DEFAULTS, DRAWINGS, F, isN } from '../calc/indicators';
 import { initFlowIndicators } from './flowIndicators';
@@ -573,6 +574,38 @@ export function initIndicators(ctx: Ctx) {
   const CHEV = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg>';
   // EXEC-TERMINAL-ALERTS A6: an alarm clock, the Terminal's thin line icons' style (the user 2026-12-17: not cartoonish)
   const ALARM = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg>';
+  /* UD343 (ALERTS_MOCKUP box 1, the user 2026-12-17: "ikuti mockup untuk semua item"): the row's "…" opens its menu, whose first
+     item is the alert on this indicator, then Settings and Remove */
+  const DOTS = '<svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="15" cy="10" r="1.5"/></svg>';
+  const TRASH = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6h11M8 6V4.5h4V6M6 6l.7 9.5h6.6L14 6"/></svg>';
+  let rowMenu: HTMLElement | null = null;
+  const closeRowMenu = () => { if(!rowMenu || rowMenu.hidden) return; rowMenu.hidden = true; (rowMenu as any).opener?.setAttribute('aria-expanded', 'false') };
+  function openRowMenu(inst, btn: HTMLElement) {
+    if(!rowMenu) {
+      const m = rowMenu = document.createElement('div'); m.className = 'dr-menu ctx ind-menu'; m.setAttribute('role', 'menu'); m.tabIndex = -1; m.hidden = true;
+      document.body.appendChild(m);
+      document.addEventListener('pointerdown', e => { if(m.hidden || m.contains(e.target as Node) || (m as any).opener?.contains(e.target as Node)) return; closeRowMenu() }, true);
+      m.addEventListener('keydown', e => {
+        const items = [...m.querySelectorAll<HTMLElement>('.dr-mi')], k = items.indexOf(document.activeElement as HTMLElement);
+        if(e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeRowMenu(); ((m as any).opener as HTMLElement | null)?.focus() }
+        else if(e.key === 'ArrowDown') { e.preventDefault(); items[(k + 1) % items.length]?.focus() }
+        else if(e.key === 'ArrowUp') { e.preventDefault(); items[(k + items.length - 1) % items.length]?.focus() }
+      });
+      addEventListener('resize', closeRowMenu); addEventListener('scroll', closeRowMenu, true);
+    }
+    const m = rowMenu; m.innerHTML = '';
+    const item = (icon: string, label: string, run: () => void) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'dr-mi'; b.setAttribute('role', 'menuitem');
+      b.innerHTML = icon + '<span></span>'; (b.lastChild as HTMLElement).textContent = label; b.onclick = () => { closeRowMenu(); run() }; m.appendChild(b) };
+    if(Ind.addAlert && (inst.def.reg || inst.def.flow)) {
+      item(ALARM, `Add alert on ${inst.def.title(inst.params)}…`, () => Ind.addAlert?.(`${list.indexOf(inst)}:`));
+      m.appendChild(Object.assign(document.createElement('i'), { className:'dr-msep' }));
+    }
+    item(GEAR, 'Settings…', () => openSettings(inst));
+    item(TRASH, 'Remove', () => userRemove(inst));
+    (m as any).opener = btn; btn.setAttribute('aria-expanded', 'true');
+    m.hidden = false; floatAt(m, btn, { align:'left' });
+    (m.querySelector('.dr-mi') as HTMLElement | null)?.focus({ preventScroll:true });
+  }
   const GEAR = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.6l6.4 3.7v7.4L10 17.4l-6.4-3.7V6.3z"/><circle cx="10" cy="10" r="2.3"/></svg>';
 
   /* ERRORS M845: after every saved change of the chart's indicators, whoever follows them (the alerts on a pane's line read
@@ -825,7 +858,7 @@ export function initIndicators(ctx: Ctx) {
     /* EXEC-TERMINAL-LAYOUTS: a pane indicator's Collapse joins them there too (on a phone the row keeps one line) */
     for(const [act, label] of [['eye', 'Hide or show'], ...(Ind.addAlert && (inst.def.reg || inst.def.flow) ? [['alert', 'Add alert']] : []), ['cfg', 'Settings'], ...(PRESETS ? [['preset', 'Save as preset']] : []), ...(inst.def.box ? [['box', 'Show or hide the box']] : []), ...(inst.def.grow && !inst.def.box ? [['repick', 'Auto: choose the brokers again']] : []), ['del', 'Remove']] as [string, string][]) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'ind-actbtn'; b.textContent = label; b.dataset.act = act;
-      b.onclick = e => { e.stopPropagation(); (inst.row.querySelector(`:scope > [data-act="${act}"]`) as HTMLElement | null)?.click(); if(act !== 'eye') fltClose() };
+      b.onclick = e => { e.stopPropagation(); if(act === 'alert') Ind.addAlert?.(`${list.indexOf(inst)}:`); else (inst.row.querySelector(`:scope > [data-act="${act}"]`) as HTMLElement | null)?.click(); if(act !== 'eye') fltClose() };
       acts.appendChild(b);
     }
     box.appendChild(acts);
@@ -1623,7 +1656,7 @@ export function initIndicators(ctx: Ctx) {
     r.tabIndex = 0;                                         // QA round 3 (round-1 M5): Tab reaches every row, which then shows its buttons
     r.innerHTML = '<span class="ind-k"></span><b></b>'
       + `<button class="ind-eye" type="button" data-act="eye" aria-pressed="true" data-label="Hide" aria-label="Show or hide">${EYE}</button>`
-      + (Ind.addAlert && (inst.def.reg || inst.def.flow) ? `<button class="ind-eye ind-alert" type="button" data-act="alert" data-label="Add alert" aria-label="Add alert on ${inst.def.name}">${ALARM}</button>` : '')
+      + (Ind.addAlert && (inst.def.reg || inst.def.flow) ? `<button class="ind-eye ind-more" type="button" data-act="more" data-label="More" aria-haspopup="menu" aria-expanded="false" aria-label="More for ${inst.def.name}: add an alert, settings, remove">${DOTS}</button>` : '')
       + `<button class="ind-eye ind-cfg" type="button" data-act="cfg" data-label="Settings" aria-label="Settings">${GEAR}</button>`
       + (PRESETS ? `<button class="ind-eye ind-save" type="button" data-act="preset" data-label="Save as preset" aria-label="Save as preset">${BOOKMARK}</button>` : '')
       /* EXEC-INV-AUTO (user 2026-12-07: "display box harus di sebelah indikator name agar mudah mau display box atau tidak"):
@@ -1677,7 +1710,7 @@ export function initIndicators(ctx: Ctx) {
       if(a.dataset.act === 'fold') { setFold(inst, !inst.fold); return }
       if(a.dataset.act === 'eye') { inst.on = !inst.on; refresh(inst); save() }
       else if(a.dataset.act === 'cfg') openSettings(inst)
-      else if(a.dataset.act === 'alert') Ind.addAlert?.(`${list.indexOf(inst)}:`)
+      else if(a.dataset.act === 'more') { if(rowMenu && !rowMenu.hidden && (rowMenu as any).opener === a) closeRowMenu(); else openRowMenu(inst, a) }
       else if(a.dataset.act === 'preset') askPreset(inst)
       else if(a.dataset.act === 'box') setFromBox(inst, { box:inst.params.box === false })
       else if(a.dataset.act === 'repick') repickInst(inst)

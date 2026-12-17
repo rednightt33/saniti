@@ -4,10 +4,13 @@
    is checked by edge-bff and the alert worker, whose refusal is shown under the form naming the field. Every <select> is
    the Terminal's own dropdown (ui/select.ts). Esc closes it and the focus goes back to what opened it. */
 import { alertsApi } from '../data/alertsApi';
-import type { Alert, AlertBody, AlertTimeframe, Condition, Notify, Trigger } from '../data/alertsApi';
+import type { Alert, AlertBody, AlertTimeframe, Condition, Notify, Schedule, Trigger } from '../data/alertsApi';
 import { LINE_GROUPS, OUTPUT_GROUPS, PLACEHOLDERS, PLACEHOLDER_WORDS, CHANNEL_OPS, MOVE_OPS, defaultMessage, drawingCondition, drawingOps, lineCondition, lineName, lineOps, messageOf, messageParts, messageWords, preferred, signalCondition, valueWords } from './alertModel';
 import type { LineOp, MessagePart, OutputKind, Placeholder, Source, Target } from './alertModel';
 import { say } from '../ui/dialogs';
+import { CALENDAR, OP_ICONS, TRIGGER_ICONS, closePicks, pick, pickOpen } from './alertPick';
+import type { PickOpt } from './alertPick';
+import { logoHtml } from './context';
 import { dateFormat, numberFormat } from '../data/intlCache';
 
 export interface AlertSourceOption {
@@ -26,17 +29,25 @@ export interface AlertDialogOpen {
   drawing?: AlertDrawingTarget;          // the drawing the alert reads (the drawing's menu)
   edit?: Alert; notify?: Partial<Notify>; onSaved?: (a: Alert) => void;
   priceNow?: number | null;              // the newest close: a price condition's value opens on it
+  schedule?: Schedule;                   // the account's notification schedule, a new alert's own unless changed (UD343)
 }
 
 export const TIMEFRAMES: { v: AlertTimeframe; t: string }[] = [
   { v: '5m', t: '5 minutes' }, { v: '15m', t: '15 minutes' }, { v: '1h', t: '1 hour' }, { v: '4h', t: '4 hours' },
   { v: '1D', t: 'Daily' }, { v: '1W', t: 'Weekly' }, { v: '1M', t: 'Monthly' }];
+// UD343 (ALERTS_MOCKUP box 6): each trigger with the line that says what it does
 export const TRIGGERS: { v: Trigger; t: string; hint: string }[] = [
-  { v: 'once', t: 'Once only', hint: 'Fires the first time, then stops' },
-  { v: 'bar', t: 'Once per bar', hint: 'At most once on each bar, also while it is forming' },
-  { v: 'bar_close', t: 'Once per bar close', hint: 'When a bar closes with the conditions met' },
-  { v: 'minute', t: 'Once per minute', hint: 'Every minute while the conditions hold' }];
+  { v: 'once', t: 'Once only', hint: 'Fires the first time the condition is met, then stops' },
+  { v: 'bar', t: 'Once per bar', hint: 'At most once in each bar, also while the bar is still open' },
+  { v: 'bar_close', t: 'Once per bar close', hint: 'Only when a bar closes with the condition met' },
+  { v: 'minute', t: 'Once per minute', hint: 'Every minute while the condition stays met' }];
 const EXPIRIES = [['open', 'Open-ended'], ['day', 'End of day'], ['week', '1 week'], ['month', '1 month'], ['date', 'Custom date']] as const;
+// UD343 (ALERTS_MOCKUP box 8): the schedule's three choices
+const SCHEDULES: PickOpt[] = [{ v: '24/7', t: '24/7', side: 'all day' }, { v: 'market_hours', t: 'Market hours', side: 'IDX sessions' },
+  { v: 'custom', t: 'Custom…', side: 'days and hours' }];
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const WIB_END = dateFormat('en-GB', { timeZone: 'Asia/Jakarta', weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const PLAY = '<svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M7 5v10l8-5z"/></svg>';
 const SOUNDS = [['', 'Off'], ['chime', 'Chime'], ['bell', 'Bell'], ['pop', 'Pop']] as const;
 const MAX_CONDITIONS = 5;
 
@@ -85,11 +96,13 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   let tf: AlertTimeframe = o.edit?.timeframe ?? o.timeframe, trigger: Trigger = o.edit?.trigger ?? 'bar';
   let expiry = o.edit?.expires_at ? 'date' : 'open', expDate = o.edit?.expires_at?.slice(0, 10) ?? '';
   let name = o.edit?.name ?? '', nameTouched = !!o.edit, message = o.edit?.message ?? '', messageTouched = !!o.edit;
+  // the account's schedule is shown until the alert is given its own (only a change on the Notifications screen stores one)
   const notify: Notify = { toast: true, browser: true, email: false, sound: 'chime', ...o.notify, ...(o.edit?.notify ?? {}) };
+  if (!o.edit?.notify?.schedule) delete notify.schedule;
 
   const back = document.createElement('div'); back.className = 'idlg-back al-back';
   back.innerHTML = `<div class="idlg al-dlg" role="dialog" aria-modal="true" aria-label="${o.edit ? 'Edit alert' : 'Create alert'}">
-    <div class="idlg-head"><h2>${o.edit ? 'Edit alert on' : 'Create alert on'} <span class="al-sym">${esc(o.ticker)}</span></h2><button class="idlg-x" type="button" aria-label="Close">${XICON}</button></div>
+    <div class="idlg-head"><h2>${o.edit ? 'Edit alert on' : 'Create alert on'} <span class="al-symw">${logoHtml(o.ticker, 'tk-sm')}<span class="al-sym">${esc(o.ticker)}</span></span></h2><button class="idlg-x" type="button" aria-label="Close">${XICON}</button></div>
     <div class="idlg-body al-body"></div>
     <div class="al-err" role="alert" hidden></div>
     <div class="idlg-foot"><span class="sp"></span><button class="idlg-btn" type="button" data-act="cancel">Cancel</button><button class="idlg-btn pri" type="button" data-act="ok">${o.edit ? 'Save' : 'Create'}</button></div></div>`;
@@ -152,7 +165,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     const choices = allowed(c), groups = [...new Map(choices.map(s => [groupOf(s), s.groupLabel ?? s.label])).entries()];
     const outs = choices.filter(s => groupOf(s) === groupOf(src));
     const grpSel = sel(groups.map(([v, t]) => ({ v, t })), groupOf(src), `Condition ${k + 1}: what it reads`, v => {
-      const pick = preferred(choices.filter(s => groupOf(s) === v)); if (pick) { Object.assign(c, blank(pick, c.drawing)); paint() } }, 'al-grp');
+      const top = preferred(choices.filter(s => groupOf(s) === v)); if (top) { Object.assign(c, blank(top, c.drawing)); paint() } }, 'al-grp');
     const kinds = OUTPUT_GROUPS.filter(([kd]) => outs.some(s => s.kind === kd)), outOpts: { v: string; t: string; off?: string | null }[] = [];
     for (const [kd, label] of kinds) {
       if (kinds.length > 1) outOpts.push({ v: `#${label}`, t: `— ${label} —`, off: label });
@@ -164,7 +177,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     box.appendChild(head);
     if (c.drawing) {
       // ERRORS M842: the drawing's condition is the Operator row, as on every other condition
-      box.appendChild(row('Operator', sel(drawingOps(c.drawing.kind).map(x => ({ v: x.op, t: x.label })), c.op, 'Operator', v => { c.op = v; refreshName() })));
+      box.appendChild(row('Operator', pick(drawingOps(c.drawing.kind).map(x => ({ v: x.op, t: x.label, icon: OP_ICONS[x.op] })), c.op, 'Operator', v => { c.op = v; paint() }, 'al-op')));
       const fixed = document.createElement('span'); fixed.className = 'al-fixed';
       // ERRORS M843: the drawing's level now in the unit of the place it is drawn on (a price on the chart, the pane's unit)
       const unit = c.drawing.setId === 'chart' ? 'price' : src.unit;
@@ -184,10 +197,11 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       box.appendChild(row('To', sel(cats.map(x => ({ v: x.key, t: x.label })), c.to, 'To', v => { c.to = v; refreshName() })));
       return box;
     }
-    // a line: the thirteen in three groups (a header option per group), the percent moves off where the unit can be below 0
-    const offered = lineOps(src.source, src.unit), opts: { v: string; t: string; off?: string | null }[] = [];
-    for (const g of LINE_GROUPS) { opts.push({ v: `#${g.label}`, t: `— ${g.label} —`, off: g.label }); for (const x of g.ops) { const m = offered.find(y => y.op === x.op)!; opts.push({ v: x.op, t: x.label, off: m.off }) } }
-    box.appendChild(row('Operator', sel(opts, c.op, 'Operator', v => { c.op = v; paint() })));
+    // a line: the thirteen in three groups (UD343, ALERTS_MOCKUP box 3: each with its icon under its group's name), the percent
+    // moves off where the unit can be below 0, with the reason beside them
+    const offered = lineOps(src.source, src.unit), opts: PickOpt[] = [];
+    for (const g of LINE_GROUPS) { if (g !== LINE_GROUPS[0]) opts.push({ v: `#${g.label}`, t: g.label, head: true }); for (const x of g.ops) { const m = offered.find(y => y.op === x.op)!; opts.push({ v: x.op, t: x.label, icon: OP_ICONS[x.op], off: m.off }) } }
+    box.appendChild(row('Operator', pick(opts, c.op, 'Operator', v => { c.op = v; paint() }, 'al-op')));
     const op = c.op as LineOp;
     if (CHANNEL_OPS.includes(op)) {
       box.appendChild(row('Upper', sideCtl(c.upper, c.upperValue, 'Upper bound', x => { c.upper = x }, x => { c.upperValue = x }, src.unit)));
@@ -205,7 +219,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
      shown in words, each placeholder filled with an example of this alert (its ticker, interval, the close now, the line's
      value, the time); "Edit message" opens its editor, where each placeholder is a chip named in words. What is stored and
      sent stays the template the server fills when the alert fires (app/alerts.py message_of). */
-  let view: 'main' | 'message' = 'main';
+  let view: 'main' | 'message' | 'notify' = 'main';
   const examples = (): Partial<Record<Placeholder, string>> => {
     const c = conds[0], src = c && byId.get(c.src), close = typeof o.priceNow === 'number' && Number.isFinite(o.priceNow) ? valueWords(o.priceNow, 'price') : undefined;
     const target = c?.drawing && typeof c.drawing.now === 'number' ? valueWords(c.drawing.now, c.drawing.setId === 'chart' ? 'price' : src?.unit)
@@ -284,9 +298,70 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     setTimeout(() => { ed.focus(); const q = document.createRange(); q.selectNodeContents(ed); q.collapse(false); const sl = getSelection(); sl?.removeAllRanges(); sl?.addRange(q); keep() }, 0);
   }
 
+  /* UD343 (ALERTS_MOCKUP box 8): the Notifications screen: each channel with what it does, the sound with a try of it, and
+     the alert's own schedule (the account's is the default, app/alerts.py in_schedule); Apply keeps it, Cancel or Esc goes back */
+  let draft: Notify | null = null;
+  const words = (t: AlertTimeframe) => TIMEFRAMES.find(x => x.v === t)?.t ?? t;
+  const notifyWords = (n: Notify) => [n.toast && 'Toast', n.browser && 'Browser', n.email && 'Email', n.sound && 'Sound'].filter(Boolean).join(', ') || 'None';
+  const notifyBtn = document.createElement('button'); notifyBtn.type = 'button'; notifyBtn.className = 'al-msgbtn';
+  notifyBtn.innerHTML = `<span class="al-msgtxt"></span>${CHEV}`; notifyBtn.onclick = () => { draft = { ...notify, ...(notify.schedule ? { schedule: { ...notify.schedule } } : {}) }; view = 'notify'; paint() };
+  function closeNotify(apply: boolean) {
+    if (apply && draft) {
+      const sc = draft.schedule;
+      if (sc?.mode === 'custom' && (!sc.days?.length || !sc.from || !sc.to || sc.from >= sc.to)) {
+        err.textContent = 'Choose at least one day, and a start time before the end time.'; err.hidden = false; return }
+      Object.assign(notify, draft); if (!draft.schedule) delete notify.schedule;
+    }
+    err.hidden = true; draft = null; view = 'main'; paint(); notifyBtn.focus();
+  }
+  function paintNotify() {
+    const n = draft!;
+    head.innerHTML = `<button class="idlg-x al-backbtn" type="button" aria-label="Back to the alert">${BACK}</button><span>Notifications</span>`;
+    head.classList.add('al-subhead'); (head.querySelector('.al-backbtn') as HTMLButtonElement).onclick = () => closeNotify(false);
+    ok.textContent = 'Apply'; body.innerHTML = '';
+    const item = (on: boolean, title: string, hint: string, set: (v: boolean) => void, extra?: HTMLElement) => {
+      const w = document.createElement('div'); w.className = 'al-ntf';
+      const l = document.createElement('label'); l.className = 'al-ntf-l';
+      const c = document.createElement('input'); c.type = 'checkbox'; c.className = 'idlg-cb'; c.checked = on; c.onchange = () => { set(c.checked); paint() };
+      const t = document.createElement('span'); t.innerHTML = '<b></b><span></span>'; (t.firstChild as HTMLElement).textContent = title; (t.lastChild as HTMLElement).textContent = hint;
+      l.append(c, t); w.append(l); if (extra) w.append(extra); body.appendChild(w);
+    };
+    item(n.toast, 'Show toast notification', 'A notice in the corner of any EDGE page you have open.', v => { n.toast = v });
+    item(n.browser, 'Browser notification', 'Shows even when EDGE is in another tab or minimised. Your browser asks once for permission.', v => { n.browser = v });
+    item(n.email, 'Send email', 'To the address of your EDGE account.', v => { n.email = v });
+    let soundRow: HTMLElement | undefined;
+    if (n.sound) {
+      soundRow = document.createElement('div'); soundRow.className = 'al-ntf-x';
+      const tryIt = document.createElement('button'); tryIt.type = 'button'; tryIt.className = 'idlg-btn al-play'; tryIt.innerHTML = PLAY; tryIt.setAttribute('aria-label', 'Play the sound');
+      // the sound is the shell's (static/edge-app.js plays it, as for a firing); the Terminal asks the page it is in
+      tryIt.onclick = () => { try { parent.postMessage({ type: 'edge-alert-sound', sound: n.sound }, location.origin) } catch { /* no page around it */ } };
+      soundRow.append(sel(SOUNDS.filter(([v]) => v).map(([v, t]) => ({ v, t })), n.sound, 'Sound', v => { n.sound = v as Notify['sound'] }, 'al-snd'), tryIt);
+    }
+    item(!!n.sound, 'Play sound', 'Only while an EDGE page is open.', v => { n.sound = v ? 'chime' : null }, soundRow);
+    const sc: Schedule = n.schedule ?? o.schedule ?? { mode: '24/7' };
+    const schedPick = pick(SCHEDULES, sc.mode, 'Schedule', v => {
+      n.schedule = v === 'custom' ? { mode: 'custom', days: sc.days ?? [1, 2, 3, 4, 5], from: sc.from ?? '09:00', to: sc.to ?? '16:00' } : { mode: v as Schedule['mode'] };
+      paint() }, 'al-sched');
+    const schedRow = row('Schedule', schedPick); schedRow.classList.add('al-ntf-sched'); body.appendChild(schedRow);
+    if (sc.mode === 'custom') {
+      const days = document.createElement('div'); days.className = 'al-days'; days.setAttribute('role', 'group'); days.setAttribute('aria-label', 'Days');
+      DAYS.forEach((d, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'al-day'; b.textContent = d;
+        const on = !!sc.days?.includes(i + 1); b.setAttribute('aria-pressed', String(on)); if (on) b.classList.add('on');
+        b.onclick = () => { const set = new Set(sc.days ?? []); if (set.has(i + 1)) set.delete(i + 1); else set.add(i + 1); n.schedule = { ...sc, days: [...set].sort((a, b) => a - b) }; paint() };
+        days.appendChild(b) });
+      const time = (k: 'from' | 'to') => { const t = document.createElement('input'); t.type = 'time'; t.className = 'idlg-in sm al-time'; t.value = sc[k] ?? ''; t.setAttribute('aria-label', k === 'from' ? 'From (WIB)' : 'To (WIB)');
+        t.oninput = () => { n.schedule = { ...(n.schedule ?? sc), [k]: t.value } }; return t };
+      body.append(days, row('Hours (WIB)', time('from'), Object.assign(document.createElement('span'), { className: 'al-unit', textContent: 'to' }), time('to')));
+    }
+    body.appendChild(Object.assign(document.createElement('div'), { className: 'idlg-info', textContent: 'Outside the schedule nothing is sent; the alert still checks and keeps its record.' }));
+  }
+
   function paint() {
+    closePicks();
     if (view === 'message') { paintMessage(); return }
+    if (view === 'notify') { paintNotify(); return }
     head.innerHTML = headHTML; head.classList.remove('al-subhead'); ok.textContent = o.edit ? 'Save' : 'Create'; cancelBtn.textContent = 'Cancel';
+    (head.querySelector('.al-sym') as HTMLElement).textContent = `${o.ticker}, ${words(o.edit?.timeframe ?? tf)}`;
     body.innerHTML = '';
     if (o.edit) {
       // an alert's conditions and interval stay as it was made (7A: it keeps what it reads); its delivery is edited here
@@ -301,28 +376,38 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     // a Flow condition reads daily broker data: the interval is daily and the trigger once or once per bar
     const flow = o.edit ? o.edit.timeframe === '1D' && o.edit.conditions.some(c => JSON.stringify(c).includes('"kind":"flow"')) : flowNow();
     if (flow) { tf = '1D'; if (trigger !== 'once' && trigger !== 'bar') trigger = 'bar' }
-    if (!o.edit) body.appendChild(row('Interval', sel(TIMEFRAMES.map(x => ({ ...x, off: flow && x.v !== '1D' ? 'A Flow condition reads daily broker data' : null })), tf, 'Interval', v => { tf = v as AlertTimeframe })));
-    if (flow) { const n = document.createElement('div'); n.className = 'idlg-info'; n.textContent = 'Checked once a day, when the day’s broker data is in.'; body.appendChild(n) }
-    body.appendChild(row('Trigger', sel(TRIGGERS.map(x => ({ v: x.v, t: x.t, off: flow && x.v !== 'once' && x.v !== 'bar' ? 'Broker data comes once a day' : null })), trigger, 'Trigger', v => { trigger = v as Trigger })));
-    const expSel = sel(EXPIRIES.map(([v, t]) => ({ v, t })), expiry, 'Expiration', v => { expiry = v; paint() });
-    const expRow = row('Expiration', expSel);
+    /* UD343 (ALERTS_MOCKUP boxes 2, 3 and 5): the interval is the chart's ("Same as chart") unless changed; a drawing's is the
+       chart's, fixed (its line is drawn on that chart); a Flow condition's is daily, fixed (daily broker data) */
+    const fixedRow = (label: string, t: string, side: string) => { const f = document.createElement('span'); f.className = 'al-fixed al-fixedbox';
+      f.innerHTML = '<span></span><span class="al-side"></span>'; (f.firstChild as HTMLElement).textContent = t; (f.lastChild as HTMLElement).textContent = side; return row(label, f) };
+    if (!o.edit) {
+      if (conds[0].drawing) { tf = o.timeframe; body.appendChild(fixedRow('Interval', 'Same as chart', words(o.timeframe))) }
+      else if (flow) body.appendChild(fixedRow('Interval', 'Daily', 'broker data'));
+      else body.appendChild(row('Interval', pick([{ v: o.timeframe, t: 'Same as chart', side: words(o.timeframe) },
+        ...TIMEFRAMES.filter(x => x.v !== o.timeframe).map(x => ({ v: x.v, t: x.t }))], tf, 'Interval', v => { tf = v as AlertTimeframe; paint() }, 'al-tf')));
+    }
+    if (flow) { const n = document.createElement('div'); n.className = 'idlg-info'; n.textContent = 'Checked once a day, when the day’s broker data is in. The alert reads this pane as it is set: change the pane’s settings and the alert follows them.'; body.appendChild(n) }
+    // UD343 (ALERTS_MOCKUP boxes 5 and 6): each trigger with its icon and what it does; on daily broker data, why two are not offered
+    body.appendChild(row('Trigger', pick(TRIGGERS.map(x => ({ v: x.v, t: x.t, icon: TRIGGER_ICONS[x.v], hint: flow && x.v === 'bar' ? 'Here: at most once a day' : x.hint,
+      off: flow && x.v !== 'once' && x.v !== 'bar' ? 'Broker data comes once a day' : null })), trigger, 'Trigger', v => { trigger = v as Trigger; paint() }, 'al-trig')));
+    // UD343 (ALERTS_MOCKUP box 6): each expiration with the moment it ends (WIB)
+    const now = new Date(), endOf = (v: string) => { const t = expiryOf(v, expDate, now); return t ? WIB_END.format(new Date(t)).replace(',', '') : '' };
+    const expRow = row('Expiration', pick(EXPIRIES.map(([v, t]) => ({ v, t, side: v === 'open' ? 'No end date' : v === 'date' ? '' : endOf(v), icon: v === 'date' ? CALENDAR : undefined })),
+      expiry, 'Expiration', v => { expiry = v; paint() }, 'al-exp'));
     if (expiry === 'date') { const d = document.createElement('input'); d.type = 'date'; d.className = 'idlg-in'; d.value = expDate; d.setAttribute('aria-label', 'Expiry date'); d.oninput = () => { expDate = d.value }; (expRow.lastChild as HTMLElement).append(d) }
     body.appendChild(expRow);
     body.appendChild(row('Name', nameIn));
     body.appendChild(row('Message', msgBtn));
-    const check = (k: 'toast' | 'browser' | 'email', label: string) => {
-      const l = document.createElement('label'); l.className = 'idlg-lab al-check'; const c = document.createElement('input'); c.type = 'checkbox'; c.className = 'idlg-cb'; c.checked = notify[k];
-      c.onchange = () => { notify[k] = c.checked }; l.append(c, document.createTextNode(label)); return l;
-    };
-    body.appendChild(row('Notify', check('toast', 'Toast'), check('browser', 'Browser'), check('email', 'Email'),
-      sel(SOUNDS.map(([v, t]) => ({ v, t })), notify.sound ?? '', 'Sound', v => { notify.sound = (v || null) as Notify['sound'] }, 'sm')));
+    // UD343 (ALERTS_MOCKUP boxes 2 and 8): the notifications in words, opening their screen
+    const nw = notifyWords(notify); (notifyBtn.firstChild as HTMLElement).textContent = nw; notifyBtn.setAttribute('aria-label', `Notifications: ${nw}. Change them`);
+    body.appendChild(row('Notifications', notifyBtn));
     refreshName(); nameIn.value = name; showMessage();
   }
 
-  const close = () => { document.removeEventListener('keydown', onKey, true); back.remove(); if (opener?.isConnected) opener.focus() };
+  const close = () => { closePicks(); document.removeEventListener('keydown', onKey, true); back.remove(); if (opener?.isConnected) opener.focus() };
   const onKey = (e: KeyboardEvent) => {
-    if (document.querySelector('.cs-pop:not([hidden])')) return;            // an open dropdown handles Esc itself
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (view === 'message') closeMessage(false); else close() }
+    if (document.querySelector('.cs-pop:not([hidden])') || pickOpen()) return;   // an open dropdown or list handles Esc itself
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (view === 'message') closeMessage(false); else if (view === 'notify') closeNotify(false); else close() }
   };
   async function save() {
     err.hidden = true;
@@ -353,8 +438,8 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     const t = e.target as HTMLElement, act = t.closest('[data-act]') as HTMLElement | null;
     if (t.closest('.al-backbtn')) return;                                     // the editor's back (its own handler)
     if (t === back || t.closest('.idlg-x:not(.al-del)')) close();
-    else if (act?.dataset.act === 'cancel') { if (view === 'message') closeMessage(false); else close() }
-    else if (act?.dataset.act === 'ok') { if (view === 'message') closeMessage(true); else save() }
+    else if (act?.dataset.act === 'cancel') { if (view === 'message') closeMessage(false); else if (view === 'notify') closeNotify(false); else close() }
+    else if (act?.dataset.act === 'ok') { if (view === 'message') closeMessage(true); else if (view === 'notify') closeNotify(true); else save() }
   });
   document.addEventListener('keydown', onKey, true);
   if (o.edit) { name = o.edit.name; message = o.edit.message; nameTouched = messageTouched = true }

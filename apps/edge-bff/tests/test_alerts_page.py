@@ -68,7 +68,7 @@ def test_a_firing_reaches_the_open_shell_as_a_toast_with_the_red_dot(settings, s
                 toast = page.locator('.edge-alert-toast', has_text='INTQ breakout')
                 toast.wait_for(timeout=15000)
                 assert 'INTQ at 4,580' in toast.inner_text()
-                assert toast.locator('.eat-d').inner_text() == '1D bar of 2026-12-17'          # ERRORS M847: the data's date
+                assert toast.locator('.eat-d').inner_text() == '1D bar of Thu 17 Dec · ~10 min delayed'          # ERRORS M847: the data's date
                 page.locator('.side-nav button.nav-alerts.has-new').wait_for(timeout=5000)
                 toast.locator('.eat-x').click()
                 assert page.locator('.edge-alert-toast').count() == 0

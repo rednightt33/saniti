@@ -260,7 +260,10 @@ export function initDrawings(ctx: Ctx) {
   const okToRemove = async (ids: readonly string[]) => {
     const n = alertedBy(ids); if(!n) return true;
     const many = ids.length > 1, used = n === 1 ? 'an alert' : `${n} alerts`;
-    const yes = await confirmBox(many ? `These drawings are used in ${used}. Remove them anyway?` : `This drawing is used in ${used}. Remove it anyway?`, 'Remove');
+    // UD343 (ALERTS_MOCKUP box 9): the question, then what removing does
+    const sub = many ? `Removing ${ids.length} drawings deletes the ${n === 1 ? 'alert that uses' : `${n} alerts that use`} them.`
+      : `Removing the drawing from the chart deletes its ${n === 1 ? 'alert' : `${n} alerts`} too.`;
+    const yes = await confirmBox(many ? `These drawings are used in ${used}. Remove them anyway?` : `This drawing is used in ${used}. Remove it anyway?`, 'Remove', true, sub);
     if(yes) setTimeout(() => ctx.alerts?.refresh(), 1500);              // after the set is saved (accountDrawings' pause)
     return yes;
   };
@@ -277,6 +280,16 @@ export function initDrawings(ctx: Ctx) {
   const marks = document.createElement('div'); marks.className = 'dr-alarms'; container.appendChild(marks);
   const ALARM_MARK = '<svg viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg>';
   const TRIG: Record<string, string> = { once:'Once only', bar:'Once per bar', bar_close:'Once per bar close', minute:'Once per minute' };
+  const markTip = document.createElement('div'); markTip.className = 'dr-alarm-tip'; markTip.hidden = true; markTip.setAttribute('role', 'tooltip');
+  document.body.appendChild(markTip);
+  function showMarkTip(b: HTMLElement, text: string) {
+    markTip.innerHTML = '<b></b><span>Click to edit the alert</span>'; (markTip.firstChild as HTMLElement).textContent = text;
+    markTip.hidden = false;
+    const r = b.getBoundingClientRect(), w = markTip.offsetWidth, h = markTip.offsetHeight;
+    markTip.style.left = `${Math.max(8, Math.min(r.right + 6, innerWidth - w - 8))}px`;
+    markTip.style.top = `${Math.max(8, Math.min(r.top + r.height / 2 - h / 2, innerHeight - h - 8))}px`;
+  }
+  function hideMarkTip() { markTip.hidden = true }
   let marksFrame = 0;
   function paintMarks() {
     marksFrame = 0;
@@ -297,8 +310,10 @@ export function initDrawings(ctx: Ctx) {
       const y = y0 + pl.dy;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'dr-alarm'; b.innerHTML = ALARM_MARK;
       b.style.left = `${Math.round(x + lw) - 20}px`; b.style.top = `${Math.round(y) - 9}px`;
-      b.title = `${list.length} alert${list.length > 1 ? 's' : ''} · ${list.map(a => `${a.name} · ${TRIG[a.trigger] ?? a.trigger}`).join('; ')}`;
-      b.setAttribute('aria-label', b.title);
+      const tip = `${list.length} alert${list.length > 1 ? 's' : ''} · ${list.map(a => `${a.name} · ${TRIG[a.trigger] ?? a.trigger}`).join('; ')}`;
+      b.setAttribute('aria-label', `${tip}. Click to edit the alert`);
+      // UD343 (ALERTS_MOCKUP box 1): the summary in a dark card over the mark, not the browser's tooltip
+      b.onpointerenter = () => showMarkTip(b, tip); b.onpointerleave = hideMarkTip; b.onfocus = () => showMarkTip(b, tip); b.onblur = hideMarkTip;
       b.onclick = () => ctx.alerts?.edit(list[0]);                      // ALERTS_MOCKUP box 1: a click opens the edit dialog
       marks.appendChild(b);
     }

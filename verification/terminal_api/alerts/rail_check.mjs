@@ -6,7 +6,8 @@
    Create that does not send the condition built from the form (Close Crossing the value typed), a sideways scroll, or a
    page error, at 1440 and 1152 px wide; and the fixes of the visual check (ERRORS M842-M846): the dialog's two choices, a
    right-click on a line, a line on a pane with its alert, its mark and its follow-up of the pane's settings; and (ERRORS
-   M850, M851) the alarm marks' icons in their circles' middle, the message in words and its chip editor.
+   M850, M851) the alarm marks' icons in their circles' middle, the message in words and its chip editor; and UD343 (the
+   mockups on every item): the legend's ⋯ menu, the choices' lists above the dialog and the Notifications screen.
    Usage (build the Terminal first: cd apps/edge-bff/terminal && npm run build):
      node verification/terminal_api/alerts/rail_check.mjs [OUT]          screenshots in OUT (else a new temporary directory) */
 import { createRequire } from 'node:module';
@@ -144,8 +145,31 @@ try {
       return { grp: txt(d.querySelector('select.al-grp')), out: txt(d.querySelector('select.al-out')), outs: [...(d.querySelector('select.al-out')?.options ?? [])].map(o => o.text),
         labels: [...d.querySelectorAll('.al-cond .al-row > span:first-child')].map(x => x.textContent), fixed: d.querySelector('.al-fixed')?.textContent ?? null,
         oneLine: (() => { const a = d.querySelector('select.al-grp')?.getBoundingClientRect(), b = d.querySelector('select.al-out')?.getBoundingClientRect(); return !!a && !!b && Math.abs(a.top - b.top) < 2 })() } });
-    await page.locator('.ind-alert[aria-label*="KAMA"]').first().evaluate(b => b.click()); await page.waitForTimeout(500);
+    // UD343 (ALERTS_MOCKUP box 1): the legend's ⋯ opens a menu: the alert first, then Settings and Remove
+    await page.locator('.ind-more[aria-label*="KAMA"]').first().evaluate(b => b.click()); await page.waitForTimeout(400);
+    const rowMenu = await page.evaluate(() => [...document.querySelectorAll('.ind-menu:not([hidden]) .dr-mi')].map(e => e.textContent));
+    check('UD343: the legend\'s ⋯ menu offers the alert, Settings and Remove', /^Add alert on Alpha KAMA/.test(rowMenu[0] ?? '') && rowMenu.slice(1).join('|') === 'Settings…|Remove', rowMenu);
+    await page.locator('.ind-menu:not([hidden]) .dr-mi').first().click(); await page.waitForTimeout(500);
     const kama = await state();
+    // UD343 (ALERTS_MOCKUP boxes 5, 6 and 8): each choice a list of options with icon and words, above the dialog; Esc closes
+    // the list only; the Notifications screen holds the four channels and the schedule
+    const pops = {};
+    for (const cls of ['al-trig', 'al-exp']) {
+      await page.locator(`.al-dlg .al-pick.${cls}`).click(); await page.waitForTimeout(250);
+      pops[cls] = await page.evaluate(() => { const p = document.querySelector('.al-pop'), r = p?.getBoundingClientRect(), top = r && document.elementFromPoint(r.x + r.width / 2, r.y + 20);
+        return { opts: [...(p?.querySelectorAll('.al-pop-opt') ?? [])].map(e => e.querySelector('.al-pop-t').textContent), onTop: !!p && p.contains(top), hints: p?.querySelectorAll('.al-pop-h').length ?? 0 } });
+      await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+      pops[cls].dialogStays = !!(await page.$('.al-dlg')) && !(await page.$('.al-pop'));
+    }
+    check('UD343: Trigger and Expiration open their lists above the dialog, with a line per trigger; Esc closes the list and keeps the dialog',
+      pops['al-trig'].opts.join('|') === 'Once only|Once per bar|Once per bar close|Once per minute' && pops['al-trig'].hints === 4 && pops['al-trig'].onTop && pops['al-trig'].dialogStays
+      && pops['al-exp'].opts.length === 5 && pops['al-exp'].onTop && pops['al-exp'].dialogStays, pops);
+    await page.locator('.al-dlg .al-msgbtn').last().click(); await page.waitForTimeout(300);
+    const ntf = await page.evaluate(() => ({ head: document.querySelector('.al-dlg .idlg-head')?.textContent.trim(), items: [...document.querySelectorAll('.al-dlg .al-ntf b')].map(e => e.textContent), sched: !!document.querySelector('.al-dlg .al-pick.al-sched') }));
+    await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+    const back = await page.evaluate(() => !!document.querySelector('.al-dlg .al-cond'));
+    check('UD343: the Notifications screen holds toast, browser, email, sound and the schedule; Esc goes back to the alert',
+      ntf.head === 'Notifications' && ntf.items.join('|') === 'Show toast notification|Browser notification|Send email|Play sound' && ntf.sched && back, { ...ntf, back });
     check('fixes: an Alpha opens on its first signal, the indicator and its output in two choices on one line, the outputs by kind (M844)',
       !!kama && /^Alpha KAMA/.test(kama.grp) && kama.out === 'ENTER LONG' && kama.oneLine && kama.outs[0] === '— Signals —' && kama.outs.includes('— Lines —'), kama);
     await page.screenshot({ path: join(OUT, 'fix_alpha_1440.png') }); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
@@ -181,7 +205,7 @@ try {
           !!pd && /^Institutional vs Retail Net/.test(pd.grp) && pd.out === 'Level' && pd.outs.every(o => !/^—/.test(o)) && /%$/.test(pd.fixed)
           && c?.kind === 'drawing' && /^pane_[0-9a-f]{16}$/.test(c.drawing.set_id) && c.subject.kind === 'flow' && c.subject.metric === 'FL34' && created.at(-1).timeframe === '1D', { pd, c });
         await page.mouse.click(5, 450); await page.waitForTimeout(600);
-        const marks = await page.evaluate(() => [...document.querySelectorAll('.dr-alarm')].map(b => b.title));
+        const marks = await page.evaluate(() => [...document.querySelectorAll('.dr-alarm')].map(b => b.getAttribute('aria-label')));
         check('fixes: the pane line carries its alarm mark (M845)', marks.some(t => /horizontal line/.test(t)), marks);
         // UI_TABLES_LAYOUT L8 (ERRORS M851): every alarm mark's clock in its circle's middle, both ways (the probe's KS-34)
         const off = (await page.evaluate(measure, {})).filter(r => r.cls === 'KS-34');

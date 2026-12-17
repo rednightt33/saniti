@@ -603,6 +603,10 @@ body{font-variant-numeric:tabular-nums}
 .dr-mi:focus-visible{outline-offset:-2px}
 .dr-menu.wide{width:272px}
 .dr-menu.ctx{width:256px;outline:none}
+/* UD343 (ALERTS_MOCKUP box 1): an indicator row's "…" menu, over the page (ui/floatPlace.ts) */
+.dr-menu.ind-menu{position:fixed;z-index:60;left:0;top:0;width:auto;min-width:220px;max-width:min(360px,calc(100vw - 16px))}
+.dr-menu.ind-menu .dr-mi svg{width:16px;height:16px;margin:0 4px}
+.dr-menu.ind-menu .dr-mi span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dr-mi[disabled]{opacity:.4;cursor:not-allowed}
 .dr-mi[disabled]:hover{background:none}
 .dr-msep{height:1px;margin:4px 2px;background:var(--border)}
@@ -1653,6 +1657,8 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
 .lay-dlg.wide{width:min(520px,100%)}
 .lay-dlg h3{margin:0 0 12px;font-size:15px;font-weight:600}
 .lay-dlg p{margin:0 0 14px;line-height:1.45}
+.lay-dlg p.lay-q{margin:0 0 6px;font-size:15px;font-weight:600}
+.lay-dlg p.lay-sub{color:var(--text-2)}
 .lay-in{width:100%;height:36px;padding:0 10px;border:1px solid var(--border-2);border-radius:8px;font:inherit;color:inherit;background:var(--surface);box-sizing:border-box}
 .lay-in:focus{outline:none;border-color:transparent;box-shadow:var(--sel-shadow)}   /* R25: a field's state (rule 8), no blue ring */
 .lay-err{min-height:18px;margin-top:6px;color:var(--down,#e5484d);font-size:12px}
@@ -2268,8 +2274,58 @@ html.fit #invLegend .rp-autosw{padding:0}
 .al-check{font-size:13px;font-weight:500}
 .al-err{margin-top:8px;padding:8px 10px;border-radius:8px;background:#fdecec;color:#b42318;font-size:12.5px;line-height:1.45}
 .al-del{width:28px;height:28px}
+/* UD343 (ALERTS_MOCKUP boxes 2, 3, 5, 6 and 8; the user 2026-12-17: "UD343 ikuti mockup untuk semua item"): the dialog's own
+   choices (app/alertPick.ts): a button with the choice's icon, a list over the page whose options carry an icon, what each
+   does and a value at the right; the selected option ink, as the mockup's menus */
+.al-symw{display:inline-flex;align-items:center;gap:7px;vertical-align:middle}
+.al-symw .tk-sm{margin:0;vertical-align:0}
+.idlg button.idlg-in.al-pick{display:inline-flex;align-items:center;gap:8px;width:min(260px,52vw);min-width:0;max-width:none;padding:0 10px;font:inherit;font-size:13px;font-weight:500;color:var(--text);text-align:left;cursor:pointer}
+.idlg button.idlg-in.al-pick.al-op{width:min(200px,40vw)}
+.al-pick > svg{flex:none;color:var(--text-2)}
+.al-pick-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.al-pick[aria-expanded="true"]{border-color:transparent;box-shadow:var(--sel-shadow)}
+.al-pop{position:fixed;z-index:120;display:flex;flex-direction:column;gap:2px;max-width:min(340px,calc(100vw - 16px));max-height:min(360px,calc(100vh - 16px));overflow:auto;padding:6px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 10px 30px rgba(0,0,0,.14)}
+.al-pop-head{padding:6px 8px 3px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-3)}
+.al-pop-head:not(:first-child){margin-top:4px;border-top:1px solid var(--border);padding-top:8px}
+.al-pop-opt{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:0 8px;border:0;border-radius:6px;background:none;font:inherit;font-size:13px;font-weight:500;color:var(--text);text-align:left;cursor:pointer}
+.al-pop-opt > svg{flex:none;color:var(--text-2)}
+.al-pop-opt:has(.al-pop-h){align-items:flex-start;padding:8px}
+.al-pop-opt:has(.al-pop-h) > svg{margin-top:1px}
+.al-pop-txt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.al-pop-t{white-space:nowrap}
+.al-pop-h{font-size:12px;font-weight:400;line-height:1.4;color:var(--text-3);white-space:normal}
+.al-pop-side{margin-left:auto;padding-left:12px;font-size:12px;font-weight:400;color:var(--text-3);white-space:nowrap}
+.al-pop-opt:hover:not([disabled]),.al-pop-opt:focus-visible{background:var(--hover);outline:none}
+.al-pop-opt.on,.al-pop-opt.on:hover{background:#171717;color:#fff}
+.al-pop-opt.on > svg,.al-pop-opt.on .al-pop-h,.al-pop-opt.on .al-pop-side{color:#cfcfcf}
+.al-pop-opt[disabled]{opacity:.42;cursor:not-allowed}
+/* a choice the alert cannot change (a drawing's interval, a Flow condition's): the mockup's grey box, the reason at its right */
+.al-fixedbox{display:inline-flex;align-items:center;gap:8px;width:min(260px,52vw);height:32px;padding:0 10px;border-radius:8px;background:var(--hover);font-size:13px;font-weight:500;color:var(--text);text-align:left}
+.al-fixedbox > span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.al-side{color:var(--text-3);font-weight:400;white-space:nowrap}
+/* the Notifications screen (ALERTS_MOCKUP box 8): each channel a checkbox with what it does, a line between them */
+.al-ntf{display:flex;flex-direction:column;gap:6px;padding:9px 0}
+.al-ntf + .al-ntf{border-top:1px solid var(--border)}
+.al-ntf-l{display:grid;grid-template-columns:18px minmax(0,1fr);gap:2px 10px;align-items:start;cursor:pointer}
+.al-ntf-l .idlg-cb{margin:2px 0 0}
+.al-ntf-l > span{display:flex;flex-direction:column;gap:2px}
+.al-ntf-l b{font-size:13px;font-weight:600}
+.al-ntf-l span span{font-size:12px;line-height:1.45;color:var(--text-3)}
+.al-ntf-x{display:flex;align-items:center;gap:8px;padding-left:28px}
+.idlg select.idlg-in.al-snd{width:150px;min-width:0}
+.al-play{display:inline-grid;place-items:center;width:32px;height:32px;padding:0}
+.al-ntf-sched{margin-top:4px;border-top:1px solid var(--border)}
+.al-days{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 4px}
+.al-day{height:30px;min-width:42px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font:inherit;font-size:12.5px;font-weight:500;color:var(--text-2);cursor:pointer}
+.al-day.on{background:#171717;border-color:#171717;color:#fff}
+.idlg input.idlg-in.al-time{width:132px}
 /* EXEC-TERMINAL-ALERTS A6: a drawing an alert reads carries an alarm mark at its first point (app/drawings.ts paintMarks) */
 .dr-alarms{position:absolute;inset:0;pointer-events:none;z-index:4}
+/* UD343 (ALERTS_MOCKUP box 1): the mark's summary in a dark card beside it */
+.dr-alarm-tip{position:fixed;z-index:70;max-width:280px;padding:7px 10px;border-radius:8px;background:#171717;color:#fff;font:500 12px/1.35 var(--sans);pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.dr-alarm-tip[hidden]{display:none}
+.dr-alarm-tip b{display:block;font-weight:600}
+.dr-alarm-tip span{display:block;color:#bdbdbd;font-weight:400}
 /* ERRORS M851, UI_TABLES_LAYOUT L8: no padding of its own (a button keeps the browser's 1 px 6 px), so the 12 px clock sits in
    the middle of its 18 px circle */
 .dr-alarm{position:absolute;width:18px;height:18px;display:grid;place-items:center;padding:0;border-radius:9px;background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--border);pointer-events:auto;cursor:pointer}

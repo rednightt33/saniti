@@ -43,10 +43,12 @@ export function askName(title: string, suggest: string, commit: (name: string) =
   });
 }
 
-export function confirmBox(text: string, yes: string, danger = true) {
+/** a question and its two answers; `sub` says what the answer does (UD343, ALERTS_MOCKUP box 9: the question in bold, the
+    consequence under it) */
+export function confirmBox(text: string, yes: string, danger = true, sub?: string) {
   return new Promise<boolean>(resolve => {
     let result = false;
-    const { dlg, close } = modal(`<p>${esc(text)}</p><div class="lay-btns"><button type="button" class="lay-b2" data-x>Cancel</button><button type="button" class="lay-b1${danger ? ' warn' : ''}" data-ok>${esc(yes)}</button></div>`, 'Confirm', () => resolve(result));
+    const { dlg, close } = modal(`${sub ? `<p class="lay-q">${esc(text)}</p><p class="lay-sub">${esc(sub)}</p>` : `<p>${esc(text)}</p>`}<div class="lay-btns"><button type="button" class="lay-b2" data-x>Cancel</button><button type="button" class="lay-b1${danger ? ' warn' : ''}" data-ok>${esc(yes)}</button></div>`, 'Confirm', () => resolve(result));
     (dlg.querySelector('[data-ok]') as HTMLElement).onclick = () => { result = true; close() };
     (dlg.querySelector('[data-x]') as HTMLElement).onclick = close;
     (dlg.querySelector('[data-x]') as HTMLElement).focus();
