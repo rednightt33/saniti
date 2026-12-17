@@ -1914,9 +1914,28 @@ view, beda dikit tdk apa"):** `verification/terminal_api/alerts/ALERTS_MOCKUP.ht
 (`terminal.css`: dialog `.idlg`, menu `.dr-menu`, daftar `.cs-pop`, konfirmasi `.lay-dlg`), angka contoh, diperiksa di
 1440, 1152, 390 dan 360 px tanpa geser ke samping.
 
-**Pertanyaan terbuka (dari mockup v1, register UD326):**
-- Kotak 11: daftar alert di Terminal (tombol alarm di bar atas: alert ticker ini / semua, Edit, Pause, Delete) sebelum
-  Alert Center, agar alert dari indikator tanpa gambar (7A) bisa dilihat, dijeda dan dihapus.
-- Kotak 10: toast alert menetap sampai ditutup; lebih dari 3 digabung menjadi "+N more".
-- Kotak 8: bawaan notifikasi (toast dan browser menyala, email mati; setelan terakhir dipakai lagi).
-- Tinjauan mockup secara umum sebelum rencana eksekusi.
+**Mockup v1 disetujui (user 2026-12-17: "Sudah OK", register UD326):** termasuk toast yang menetap sampai ditutup ("+N
+more" lewat dari 3) dan bawaan notifikasi (toast dan browser menyala, email mati, setelan terakhir dipakai lagi). Daftar
+alert kecil di kotak 11 digantikan oleh panel Alerts di Terminal dan halaman Alerts (di bawah).
+
+**Tambahan cakupan (user 2026-12-17: "Sudah OK, we might as well buat ini sekalian 1. alert own page 2. di sebelah kanan
+terminal - ada fungsi watchlist (ini link ke watchlist page yang sudah ada, yang ada di watchlist page akan appear disini
+vice versa) dan alert page (di nomor 1) 3. suggest panel kanan di terminal appear di mana icon to open those 2 new
+panels", lalu "kasih saya mockup"):**
+- Halaman Alerts sendiri (tab baru EDGE): semua alert akun dan Log, dengan filter, aksi massal, Export CSV.
+- Panel kanan Terminal: panel Watchlist (list yang sama dengan halaman Watchlist, dua arah) dan panel Alerts (Alerts dan
+  Log), di samping Broker activity.
+- Usulan letak ikon: rel ikon tetap 41 px di tepi kanan Terminal (Broker activity, Watchlist, Alerts), menggantikan rel
+  lipat bertuliskan "Broker activity"; panel terbuka di kirinya, klik ikon aktif melipat panel; laci di 1100 px ke bawah
+  seperti sekarang.
+- Mockup: `verification/terminal_api/alerts/TERMINAL_RIGHT_PANELS_MOCKUP.html` (tampilan Terminal) dan
+  `verification/terminal_api/alerts/ALERTS_PAGE_MOCKUP.html` (design system EDGE, terang dan gelap), diperiksa di 1440,
+  1152, 390 dan 360 px tanpa geser ke samping. Usulan di dalamnya yang belum dikonfirmasi: panel terakhir diingat, Log
+  panel 30 hari, log disimpan 90 hari.
+
+**Pertanyaan terbuka (register UD327, UD328):**
+- UD327: harga di panel Watchlist: live (aliran live Terminal kini 8 ticker per halaman, `live_prices.MAX_TICKERS`;
+  satu list sampai 50 ticker, perlu perubahan server) atau harga penutupan harian seperti halaman Watchlist.
+- UD328: tahap rilis tab Alerts: tab baru belum boleh `lab` (`tests/test_live_switch.py` `LAB_TAB_HELD_UNTIL`), jadi tab
+  masuk sebagai `released` dengan go user, tetap di luar `main` sampai siap, atau mekanisme tab lab dibangun dulu.
+- Tinjauan kedua mockup.
