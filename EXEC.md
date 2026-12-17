@@ -23814,6 +23814,17 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
   sebagai pengecualian beralasan), dicabut dan dinonaktifkan sesudah uji. Dibutuhkan sebelum uji beban.
 - Dibangun 2026-12-17 (diuji pembuatnya saja): job uji beban (`0dcb1a24`) dan perbaikan M819 (`c7b2fbf5`: halaman
   membaca hak dataset dari katalog; tanpa ini hanya admin yang pernah mendapat data 10 menit dan candle per jam).
+- SY18 (ditanyakan 2026-12-17 di chat dengan konteks; menahan rilis kedua data dan perbaikan M820 di beta): cara
+  merilis. Usul A: satu rilis sesudah user mengecek di situs live jam bursa hari ini (data 10 menit sejak 09:00 WIB,
+  candle per jam sejak 10:20 WIB, keduanya terlihat oleh admin karena preview): migrasi `20261216_050`, `live` dan
+  `live_hourly` menjadi released di `catalog/releases.json`, perbaikan M820 (`b5383f93`), satu push `main` dan satu
+  pemindahan `live`. B: push `main` untuk M820 sekarang (beta saja), rilis kemudian. C: data 10 menit untuk Paid sekarang,
+  candle per jam sesudah pengecekan. Dibutuhkan hari ini untuk target 2026-12-17.
+- SY19 (ditanyakan 2026-12-17 di chat dengan konteks; tidak menahan rilis): putaran cek subagent pekerjaan ini (aturan 8):
+  49 item menunggu di RECHECK.md (EXEC-SYNC-15DES 16 perbaikan dan 16 fitur, EXEC-IDX-REDIS-PILOT 9 perbaikan dan 8
+  fitur); usul 5 agen per bidang (hak akses dan paket; harga 10 menit dan candle per jam; pemisahan terminal-api dan login
+  database; notifikasi registrasi, uji asap dan perbaikan CI; worker Redis dan peringatan Telegram); model dan tingkat
+  berpikir dipilih user. Usul dijalankan sesudah rilis SY18 agar yang dicek adalah yang dilihat pengguna.
 - SY17 TERJAWAB 2026-12-17 (user: "A"; lalu "Boleh push to main", "dan pemindahan live"; saat uji berjalan: "jalankan
   skrg saja gakpapa, site kt belum ada yg pakai gak usah nunggu bursa close"): beta dan live `386d848b` (perbaikan M819;
   RAILWAY_CHANGELOG.md). Uji beban 1.000 koneksi tahap 2 SELESAI 08:12-08:18 WIB (job `8af7c48a`): 1.000 aliran dibuka,
