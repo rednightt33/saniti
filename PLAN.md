@@ -20,73 +20,7 @@ Aturan:
 
 Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
-## ASSET-DOOR — pintu aset baru untuk EDGE, mulai dari crypto top 600 (arah disetujui 2026-12-17; belum "go")
-
-**Arah user 2026-12-17:** "Arahnya nanti tickers tersebut Akan juga kita tarik harganya melalui TradingView. Akan dibuatkan
-database historical beserta juga dengan real-time price . Untuk digabungkan ke Edge. Saat ini belum ada pintu yang mudah
-untuk menambahkan aset. Kita akan buat pintu ini untuk Edge, yang kemudian nanti kita akan isi juga komoditas, fixed
-income, FX, dan lain sebagainya. But we'll start with crypto first."
-
-**Keputusan user 2026-12-17:** "1A 2B 3A pakai kasta karna harga crypto bisa banyak Starts with Binance > Bybit > Bithumb >
-Kucoin... tidak semua token list on every exchange. 3A / 4 10 tahun kebelakang / 5 months weekly daily 4H 1H 30M 15M 5M /
-6A / ini proses buat table dulu. Sukses adalah ketika kita bisa backfill historical data untuk setipa ticker dengan benar,
-dan sudah ada redis yang update price feed daily. Connect dengan terminal API live dan beta adalah 2 hal yang berbeda."
-- 1A: semua 600 koin masuk, tiap koin diberi label kategori dari tag CMC (stablecoin, tokenized stock, meme, ...).
-- 2B: daftar dibekukan (snapshot CMC), diperbarui manual.
-- 3: harga per koin dari bursa menurut kasta Binance > Bybit > Bithumb > KuCoin > ...; urutan kasta disimpan sebagai data
-  katalog, bukan ditulis di kode (bentuk pastinya: pertanyaan Q1-Q2 di bawah).
-- 4: riwayat 10 tahun ke belakang. 5: timeframe 1M, 1W, 1D, 4H, 1H, 30M, 15M, 5M.
-- 6A: katalog aset dan tabel harga umum untuk semua kelas aset; crypto isi pertama.
-- Lingkup tahap ini: tabel, backfill riwayat yang benar per ticker, Redis price feed. Sambungan ke terminal-api beta dan
-  live adalah dua langkah terpisah di luar tahap ini.
-
-**Fakta terukur 2026-12-17 (sesi ini, probe baca saja):**
-- Daftar: `https://api.coinmarketcap.com/data-api/v3/cryptocurrency/listing` (API situs CMC, tanpa key, tidak resmi;
-  sumber: `scripts/pull_top600.py` dan `app/criteria/market_universe.py` di zip alert-flexibility dari user). HTTP 200, 600
-  koin, peringkat 1-600 utuh, dari 7.672. Tag: 43 stablecoin, 42 tokenized-stock, 52 memes. Ticker tidak unik (FRAX, GUSD,
-  LUSD dua kali): kunci adalah id CMC.
-- Kasta bursa di TradingView (dicocokkan lewat ticker, belum dicek per koin): Binance USDT 362, Bybit USDT 43, Bithumb KRW
-  19, KuCoin USDT 35, OKX/Coinbase 13, hanya agregat `CRYPTO:` 67, tidak ada sama sekali 61 (11 stablecoin, 10 aset
-  ter-token-kan). Pencocokan ticker saja salah untuk sedikitnya 7 koin (mis. ONE: CMC "ONEchain", TradingView "Harmony").
-- Kedalaman riwayat TradingView (sesi anonim, cara yang dipakai `apps/idx-price-cron`), BINANCE:BTCUSDT: 1M/1W/1D sejak
-  listing (2017-08); 4H sejak 2024-01-01 (6.490 bar); 1H dan 30M sejak 2026-01-01; 15M sejak 2026-10-01; 5M sejak
-  2026-11-30 (5.056 bar). Sama untuk Bybit, KuCoin, Bithumb dan `CRYPTO:BTCUSD` pada 1H. Jadi "10 tahun" hanya tercapai
-  untuk 1M/1W/1D; intraday terbatas oleh TradingView.
-- Bithumb diperdagangkan dalam KRW, bukan USD.
-
-**Jawaban user 2026-12-17 atas Q1-Q6:** "B - 67 coin apa saja? / C — Lewati Bithumb, langsung ke KuCoin. / A — Ambil semua
-yang tersedia sekarang, lalu terus ditambah setiap hari ... / A — Live seperti IDX ... / A — Pakai endpoint gratis itu ... /
-B — Disambung: riwayat awal dari bursa lain, lalu pindah ke bursa yang kastanya lebih tinggi. Not untuk pertanyaan nomor 6
-adalah biasa Binance melis koin terakhir. Biasa dia koin-koin harus list di another exchange before they being able to be
-listed on Binance. Jadi untuk setiap ticker yang list di Binance, you might as well check whether historical wise they also
-previously been listed on another exchange."
-- Q1B: hanya harga bursa menurut kasta; tidak memakai `CRYPTO:` agregat. Q2C: Bithumb tidak dipakai (kasta Binance > Bybit >
-  KuCoin > ...). Q3A: ambil kedalaman yang tersedia, lalu bertambah setiap hari (penyimpanan 5M/15M: rancangan tabel).
-  Q4A: Redis live 24 jam seperti `idx-redis-worker`, candle selesai disimpan ke Postgres setiap hari. Q5A: endpoint CMC
-  gratis, hasilnya disimpan sebagai data. Q6B: riwayat disambung; setiap koin dicek di semua bursa kasta, termasuk koin
-  Binance, karena Binance biasanya listing paling akhir.
-- Fakta Q6 (1D, 2026-12-17): HYPE di Binance sejak 2026-09-24, di KuCoin sejak 2024-12-07 (sambungan menambah ~2 tahun);
-  PEPE di Binance, KuCoin, OKX, Bybit mulai hampir bersamaan (2023-05-01 s.d. 05-06).
-- Fakta Q1 tanpa Bithumb: kasta Binance/Bybit/KuCoin/OKX/Coinbase mencakup 465 koin; 74 koin hanya punya `CRYPTO:` agregat
-  (12 stablecoin, 10 aset ter-token-kan Ondo, 9 meme, 43 lainnya; diperdagangkan di Gate 32, MEXC 17, Kraken 10, HTX 4,
-  Bitget 1, DEX saja 9); 61 koin tidak ada di daftar koin TradingView (36 hanya DEX/bursa kecil, 23 tidak ada sama sekali).
-
-**Jawaban user 2026-12-17, putaran 2:** P3: "B — Bursa awal hanya dipakai sampai koin listing di Binance, lalu langsung
-pindah ke Binance (Bybit/KuCoin di tengahnya dilewati). yes". P1: "Gate, Kraken, Bitget, MEXC bisa menjadi alternatif
-juga.. berapa sisanya kalau tidak di perdagangkan disana? Berapa yang hanya ada di DEX, keuarin listnya".
-- Fakta (semua bursa TradingView, dicocokkan lewat ticker, 2026-12-17): Binance/Bybit/KuCoin 449; hanya OKX/Coinbase 16
-  (14 di antaranya juga di Gate/Kraken/Bitget/MEXC); Gate/Kraken/Bitget/MEXC 61; CEX lain saja (Poloniex, HTX, BTSE, ...)
-  15; DEX saja 36; tidak ada di TradingView 23.
-
-**Jawaban user 2026-12-17, putaran 3:** "HTX, crypto com alright / Skip yang tidak ada di tradingview/ hanya ada di DEX."
-- HTX dan Crypto.com masuk kasta. Koin DEX saja (36) dan yang tidak ada di TradingView (23) dilewati.
-- Usulan urutan kasta (menunggu konfirmasi user): Binance > Bybit > KuCoin > OKX > Gate > Kraken > Bitget > MEXC > HTX >
-  Crypto.com > Coinbase. Dengan urutan ini 532 koin dapat harga (Binance 363, Bybit 43, KuCoin 43, Gate 38, Kraken 16,
-  MEXC 13, OKX 7, HTX 5, Bitget 2, Coinbase 1, Crypto.com 1); 68 dilewati (23 tidak di TradingView, 36 DEX saja, 9 hanya
-  di Poloniex/BTSE/Bitrue/WEEX/KCEX: diusulkan dilewati juga).
-- Usulan: daftar CMC 600 tetap disimpan utuh sebagai data sumber; yang dilewati tidak masuk katalog aset. Sebelum dimuat: Part A `ERRORS_AND_SOLUTIONS.md` dan
-`NEW_TABLE_ONBOARDING_PLAN.md` (§12 di bawah). Pencocokan koin CMC ke simbol bursa tidak boleh lewat ticker saja (7 koin
-salah, mis. ONE): dicek dengan nama dan market cap, sisanya dilaporkan.
+## ASSET-DOOR — dipindah ke `EXEC.md` EXEC-ASSET-DOOR (rencana ditulis 2026-12-17, user: "Oke tulis rencana"; menunggu go)
 
 ## MULTI-TIMEFRAME — dipindah ke `EXEC.md` EXEC-MULTI-TIMEFRAME (go user 2026-12-07)
 
