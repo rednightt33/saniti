@@ -3063,26 +3063,6 @@
       ],
       "params": [
         {
-          "key": "show",
-          "type": "enum",
-          "default": "Recent, one per move",
-          "options": [
-            "Recent, one per move",
-            "Active only",
-            "Every pattern"
-          ]
-        },
-        {
-          "key": "direction",
-          "type": "enum",
-          "default": "All",
-          "options": [
-            "All",
-            "Bullish",
-            "Bearish"
-          ]
-        },
-        {
           "key": "textbook_only",
           "type": "boolean",
           "default": false
@@ -3097,7 +3077,18 @@
           ]
         }
       ],
-      "not_accepted": [],
+      "not_accepted": [
+        {
+          "key": "show",
+          "value": "Recent, one per move",
+          "reason": "not read by the calculation module"
+        },
+        {
+          "key": "direction",
+          "value": "All",
+          "reason": "not read by the calculation module"
+        }
+      ],
       "available_for_backtest": true
     }
   ]

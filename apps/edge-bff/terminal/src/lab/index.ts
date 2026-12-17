@@ -649,7 +649,11 @@ F.alpha_smi_mtf = alphaSmiMtf as unknown as typeof F[string];
    C6a). Show: "Recent, one per move" (the three newest of the last 260 bars; a pattern whose bars mostly overlap a newer
    or active one is another reading of the same move), "Active only", "Every pattern". */
 import { scanPatterns, FLAG_V0, FLAG_V0_LOOSE } from '../../../chartpatterns/src/index.ts';
-DEFAULTS.chart_patterns = { show: 'Recent, one per move', direction: 'All', textbook_only: false, profile: 'Strict' };
+/* the formula reads the profile and the Textbook filter; Show and Direction only choose what the drawing shows, so they
+   are the drawing's defaults (CP_VIEW), not the formula's: the Backtest and the Screener record them as not read by the
+   calculation module (backtest-worker scripts/build-registry.mjs) and never probe or offer them */
+DEFAULTS.chart_patterns = { textbook_only: false, profile: 'Strict' };
+const CP_VIEW = { show: 'Recent, one per move', direction: 'All' };
 const cpBars = (B: { O: ArrayLike<any>; H: ArrayLike<any>; L: ArrayLike<any>; C: ArrayLike<any>; V?: ArrayLike<any>; T?: ArrayLike<string> }, s: number, n: number) => {
   const cut = (x: ArrayLike<any> | undefined) => Array.from({ length: n - s }, (_, i) => x && x.length > s + i ? x[s + i] : null);
   const T = B.T && B.T.length >= n ? cut(B.T) as string[] : Array.from({ length: n - s }, (_, i) => 'b' + i);
@@ -684,7 +688,7 @@ const CP_NAME: Record<string, string> = { bullish_flag: 'Bullish Flag', bearish_
 const CP_COLORS = ['#0070f3', '#f5a623', '#7928ca', '#17348c', '#089981', '#e5484d'];
 const STAGE_TXT: Record<string, string> = { forming: 'Forming', awaiting: 'Awaiting breakout', confirmed: 'Breakout confirmed', reached: 'Target reached', failed: 'Failed', expired: 'Expired', ambiguous: 'Closed' };
 DRAWINGS.chart_patterns = (B: Bars, p0: Params) => {
-  const p = { ...DEFAULTS.chart_patterns, ...p0 }, d: any = { marks: [], segments: [], shades: [], patterns: [] }, n = B.C.length;
+  const p: Params = { ...CP_VIEW, ...DEFAULTS.chart_patterns, ...p0 }, d: any = { marks: [], segments: [], shades: [], patterns: [] }, n = B.C.length;
   let s = 0; while (s < n && !Number.isFinite(B.C[s] as number)) s++;
   if (n - s < 30) return d;
   const bars = cpBars(B as any, s, n);
