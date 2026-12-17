@@ -1960,6 +1960,12 @@ maks 25, unlimited di MAIN karna hanya nutuk admin / 2A / 3A / 4B / 5A / 6A / 7B
   diperbarui saat dibangun).
 - UD335 → 8A: panel kanan terakhir diingat; Log panel 30 hari; log disimpan 90 hari.
 
-**Pertanyaan terbuka (register UD336):** detail UD324 yang belum disebut: 25 alert itu dihitung dari alert aktif saja
-atau semua alert (termasuk yang dijeda dan berhenti); batas email per hari (usulan 100); apa yang dilihat tidak login dan
-Free di tab Alerts (tersembunyi, atau terlihat dengan kotak Sign in / upgrade seperti modul lain).
+**UD336 (user 2026-12-17: "1A / 2 kita pakai apa ya sekarang, resend ya, coba cek ada batasnya gimana / 3A"):**
+- 1A: 25 alert dihitung dari semua alert, termasuk yang dijeda dan berhenti.
+- 3A: tidak login dan Free melihat tab Alerts; klik membuka kotak Sign in atau kotak upgrade.
+- 2 (terbuka): email EDGE dikirim lewat Resend (`apps/edge-bff/app/mailer.py`, antrean `edge_bff.email_outbox`, satu
+  antrean untuk kode masuk, MFA dan email lain). Batas Resend (dibaca 2026-12-17 dari resend.com): paket Free 100 email
+  per hari (hari UTC) dan 3.000 per bulan, tanpa kelebihan; Pro USD 20 untuk 50.000 per bulan tanpa batas harian; laju
+  10 permintaan per detik per tim di semua paket; kuota habis = HTTP 429 dan email tidak dikirim. Paket Resend EDGE tidak
+  tercatat di repo. Ditanyakan: paket Resend yang dipakai, dan batas email alert per akun per hari beserta penjaga agar
+  email alert tidak menghabiskan kuota yang juga dipakai kode masuk.

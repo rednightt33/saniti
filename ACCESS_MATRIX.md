@@ -22,7 +22,7 @@ admin (memegang semua hak, kecuali tab hanya-beta dan item tahap lab, yang mati 
 | Terminal, tahap berikutnya (disiapkan, mati sampai go user) | data broker BBCA; Statistics dan Broker activity bisa diklik | sama | - | - |
 | Overview, Sector Analysis | hanya tampilan depan; setiap klik membuka halaman login; hover tetap | sama, setiap klik membuka paywall | penuh | penuh |
 | Watchlist | contoh (LQ45) | contoh | penuh: 20 daftar, 50 ticker | penuh |
-| Alerts (alert di Terminal, panel Alerts, halaman Alerts; user 2026-12-17: "Alert maksimal paid 25, di LIVE maks 25, unlimited di MAIN karna hanya nutuk admin") | tidak ada | tidak ada | paling banyak 25 alert | tanpa batas |
+| Alerts (alert di Terminal, panel Alerts, halaman Alerts; user 2026-12-17: "Alert maksimal paid 25, di LIVE maks 25, unlimited di MAIN karna hanya nutuk admin") | tab terlihat, klik membuka kotak Sign in (UD336 "3A") | tab terlihat, klik membuka kotak upgrade (UD336 "3A") | paling banyak 25 alert, semua dihitung termasuk yang dijeda dan berhenti (UD336 "1A") | tanpa batas |
 | Radar, Screener | contoh; klik membuka halaman login | contoh; klik membuka paywall | penuh (Screener 50 screen tersimpan) | penuh |
 | Backtest | hilang sepenuhnya (tidak di menu, tidak ada kartu) | hilang sepenuhnya | hilang sepenuhnya | penuh |
 | Corporate Actions | kartu Sign in | kotak upgrade | penuh | penuh |
@@ -135,7 +135,7 @@ Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di lua
 | Terminal, Paid | tanpa harga hari ini sebelum penutupan; multi-chart sampai 4 chart (situs live sejak 2026-12-16) | harga tertunda paling lama 10 menit di semua ticker (user 2026-12-16: "bukan live, data kita saat ini maks hanya delay 10 menit") | rilis `live` (tahap lab → preview → released; paket Paid memegangnya lewat `{"all": true}`, tanpa migrasi) sesudah uji beban 1.000 koneksi, dengan go user |
 | Terminal tahap berikutnya | data broker BBCA tertutup | terbuka untuk tidak login dan Free, sesudah go user | migrasi `20261215_054` (ditulis, ditahan sampai go user; tidak ikut promosi) |
 | Radar, Screener | contoh | contoh, klik membuka login atau paywall | langkah 3 |
-| Alerts | belum ada | Paid paling banyak 25 alert, admin tanpa batas (tidak login dan Free tanpa alert: pilihan A yang ditawarkan, angkanya diubah user) | dibangun dalam PLAN.md TERMINAL-ALERTS; hak paket alert dan batasnya lewat migrasi rilis, dengan go user (UD328 A) |
+| Alerts | belum ada | Paid paling banyak 25 alert, admin tanpa batas (semua alert dihitung, termasuk dijeda dan berhenti; tidak login dan Free melihat tab dengan kotak Sign in / upgrade) | dibangun dalam PLAN.md TERMINAL-ALERTS; hak paket alert dan batasnya lewat migrasi rilis, dengan go user (UD328 A) |
 
 Baris yang tidak ada di tabel ini sudah sama.
 
