@@ -2023,16 +2023,12 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .ldb-inv{table-layout:auto}
 /* the × column holds its 20 px button and its 2 px margin whole */
 .ldb-inv th:last-child,.ldb-inv td:last-child{width:22px;padding:0 4px 0 0}
-.ldb-inv tr[data-hl]{cursor:pointer}
-.ldb-inv tr.ldb-hl td{background:var(--hover)}
-.ldb-inv tr.ldb-hl .ldb-b{font-weight:700}
-.ldb-inv tr.ldb-dim td{opacity:.5}
-/* EXEC-FEATURE-ADD-17DEC FA3 (UD411): the Loaders box's rows highlight their cost line as the Broker Inventory box's do (the
-   same row states); the broker is added to Broker Inventory by the small + after its code (a check once it is there) */
-.ldb-ld tr[data-hl]{cursor:pointer}
-.ldb-ld tr.ldb-hl td{background:var(--hover)}
-.ldb-ld tr.ldb-hl .ldb-b{font-weight:700}
-.ldb-ld tr.ldb-dim td{opacity:.5}
+/* EXEC-FEATURE-ADD-17DEC FA3 (UD411): the Loaders box's rows (.ldb-ld) highlight their cost line with the same row states;
+   the broker is added to Broker Inventory by the small + after its code (a check once it is there) */
+.ldb-inv tr[data-hl],.ldb-ld tr[data-hl]{cursor:pointer}
+.ldb-inv tr.ldb-hl td,.ldb-ld tr.ldb-hl td{background:var(--hover)}
+.ldb-inv tr.ldb-hl .ldb-b,.ldb-ld tr.ldb-hl .ldb-b{font-weight:700}
+.ldb-inv tr.ldb-dim td,.ldb-ld tr.ldb-dim td{opacity:.5}
 .ldb-ld .ldb-b{cursor:inherit}
 .ldb-ld td .ldb-b,.ldb-add{vertical-align:middle}
 .ldb-add{position:relative;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:3px;padding:0;border:0;border-radius:4px;background:none;color:var(--text-3);cursor:pointer;line-height:0}
