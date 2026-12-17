@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 120 item
+## Fitur baru menunggu cek pertama: 123 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -145,6 +145,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Skrip uji beban aliran harga | `feature/exec-idx-redis-pilot-load-test-script` | Load test of the live-price streams through the public domain | `e2b5d415` | live |
 | Job uji beban dan akunnya (SY16 A) | `feature/exec-idx-redis-pilot-load-test-job` | The load test job: its own account, the run, the take-down | `0dcb1a24` | live |
 | Terminal: label data tertunda 10 menit (SY14 A) | `feature/exec-sync-15des-sy14-delayed-badge` | The 10-minute data's badge says Delayed 10 min · updated HH:MM WIB | `33384b0b` | live |
+| Bahasa kondisi: operator alert (Crossing dua arah, channel) | `feature/exec-terminal-alerts-a1-operators` | The grammar's crosses (either way) and channel test read as TradingView's Crossing and Entering/Exiting/Inside/Outside Channel | `2e16b74` | branch |
+| Daftar indikator: jenis output untuk menu alert (2A) | `feature/exec-terminal-alerts-a2-output-kinds` | Every indicator and Flow output has its alert kind (value, event, state, category, none) | `2e16b74` | branch |
+| Database: tabel alert dan hak paket alert | `feature/exec-terminal-alerts-a3-migrations` | Migrations 20261217_010 (alerts, log, settings) and 20261217_011 (Terminal alert rights) | `2e16b74` | branch |
 
 ## Menunggu uji ulang: 716 item
 
@@ -1907,9 +1910,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 115 |
 | `accepted` | diterima user apa adanya | 8 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 120 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 123 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 15 |
-| **Total** | | **1215** |
+| **Total** | | **1218** |
 
 Dari 115 baris `open`, 50 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

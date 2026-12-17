@@ -24218,4 +24218,13 @@ Permintaan user 2026-12-17: "Susun rencana eksekusi"; go user 2026-12-17: "Go 1A
 
 **Masih terbuka:** UD337, paket Resend (angka penjaga kuota). Tidak menahan A0-A3; dibutuhkan di A4.
 
-**Kemajuan:** (diisi per tahap: commit, uji, status)
+**Kemajuan:**
+- 2026-12-17 A0-A3 di branch sesi, `2e16b74` (belum dideploy): kontrak `apps/edge-bff/alerts/CONTRACT.md`; A1 `crosses`
+  dan tes `channel` di bahasa kondisi bersama (inti Backtest `conditions.ts`, inti Screener; rekaman tripwire core dan
+  Screener; `validate.ts` tetap menolak keduanya, 1A); A2 jenis output setiap indikator dan Flow
+  (`shared/alert-output-kinds.json`, uji cakupan; langkah di `INDICATOR_BETA_TO_LIVE.md`); A3 migrasi 010 dan 011,
+  ditulis, belum diterapkan. Uji penulis: screener `alert-operators` 9, delapan berkas core 117, backtest-worker grammar 11
+  dan lookahead 14, uji hak edge-bff 21 di PostgreSQL 16 lokal, tripwire OK. Ditemukan saat membangun: FL34, FL56, FL57
+  hanya punya nilai di tanggal broker terakhir (penjaga point-in-time), jadi worker menyimpan nilai terakhirnya untuk
+  persilangan (kontrak 2.4); hak tab halaman Alerts dipisah ke migrasi A8 karena tab butuh entrinya di `releases.json`.
+- Sisa A2 (garis smoothing, sinyal swing I61) dikerjakan sebelum M1.

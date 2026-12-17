@@ -31741,6 +31741,75 @@
    "fix_note": "context.ts chartNote: one .tf-notes stack; chart.ts, main.ts historyNote and liveBar.ts make their notes through it; the stack moves as one past the legend; the grid cells hide it",
    "author_test": "tests/test_rights_first_paint_browser.py (every note in the stack, none over another; fails on the deployed code); terminal vitest 1712; look_check11 pictures compared (the note's place unchanged where one note shows)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M829"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "fix_commits": [
+    "2e16b74"
+   ],
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "key": "feature/exec-terminal-alerts-a1-operators",
+   "finding_id": "A1",
+   "area": "Bahasa kondisi: operator alert (Crossing dua arah, channel)",
+   "title": "The grammar's crosses (either way) and channel test read as TradingView's Crossing and Entering/Exiting/Inside/Outside Channel",
+   "finding": "Check that core compare with crosses is crosses_above or crosses_below on every bar, that core channel() keeps its rule (bounds [min,max] included, bar 0 never true, a missing value false, enters/exits need the bar before), that the grammar binds an EVENT crosses and a CHANNEL test whose per-bar signal and cell equal the core, that crosses is refused against a level the price reads one bar late (Donchian) with its fix, that nothing looks ahead, and that the Screener's own validation still refuses both (decision 1A: the pages do not offer them); the user's words: \"Go 1A 2A\".",
+   "recheck_action": "Run screener tests/core/alert-operators.test.ts, the screener core suite, backtest-worker tests/grammar.test.ts and tests/lookahead.test.ts; read condition.ts bindChannel and the crosses branch of bindCompare; check old Screener and Backtest results are unchanged (the four old ops compute as before).",
+   "fix_note": "backtest core conditions.ts compare/channel; screener core contract.ts, condition.ts, evaluate.ts, validate.ts; tripwire records",
+   "author_test": "screener vitest alert-operators 9 passed, 8 core files 117 passed; backtest-worker grammar 11/11, lookahead 14/14; tripwire OK",
+   "evidence": "EXEC-TERMINAL-ALERTS A1"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "fix_commits": [
+    "2e16b74"
+   ],
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "key": "feature/exec-terminal-alerts-a2-output-kinds",
+   "finding_id": "A2-kinds",
+   "area": "Daftar indikator: jenis output untuk menu alert (2A)",
+   "title": "Every indicator and Flow output has its alert kind (value, event, state, category, none)",
+   "finding": "Check that apps/edge-bff/shared/alert-output-kinds.json gives each output of indRegistry.json and flowRegistry.json the kind its meaning has (a one-bar occurrence is event, a condition that lasts is state, a code that changes is category), that every marker is an event, and that a new indicator cannot ship without its kinds; the user's words: \"2A\" (2026-12-17).",
+   "recheck_action": "Read the kinds of the Alpha outputs (I54-I67, FL53, FL54) against each output's cond text and the Pine alert lists in EXEC.md; run apps/edge-bff/tests/test_alert_output_kinds.py; add a fake output to a registry copy and see the test fail.",
+   "fix_note": "shared/alert-output-kinds.json, tests/test_alert_output_kinds.py",
+   "author_test": "pytest test_alert_output_kinds 2 passed",
+   "evidence": "EXEC-TERMINAL-ALERTS A2"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "fix_commits": [
+    "2e16b74"
+   ],
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "key": "feature/exec-terminal-alerts-a3-migrations",
+   "finding_id": "A3",
+   "area": "Database: tabel alert dan hak paket alert",
+   "title": "Migrations 20261217_010 (alerts, log, settings) and 20261217_011 (Terminal alert rights)",
+   "finding": "Check the three tables (shapes, sizes, indexes for the owner's list, the worker's feed, the log, the purge and the email count; grants to edge_bff_runtime only), and the rights: Paid holds terminal.alerts, 25 alerts (every status counted), 20 alert emails a day; visitors and Free none; the admin's * no number; the user's words: \"Alert maksimal paid 25 ... unlimited di MAIN\", \"1A\", \"Ok limit 20 per hari / orang\".",
+   "recheck_action": "Apply both migrations on a disposable PostgreSQL after the others (tests/conftest.py), read plan_rights.json and ACCESS_MATRIX.md section 2, run test_plan_rights_snapshot.py, test_tab_states.py, test_live_switch.py; check each refuses a second run.",
+   "fix_note": "database/migrations/20261217_010, _011; tests/conftest.py; plan_rights.json; ACCESS_MATRIX.md",
+   "author_test": "pytest rights tests 21 passed on PostgreSQL 16",
+   "evidence": "DATABASE_CHANGELOG.md 2026-12-17 EXEC-TERMINAL-ALERTS A3"
   }
  ]
 }

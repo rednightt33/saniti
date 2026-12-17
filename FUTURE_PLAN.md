@@ -1643,3 +1643,11 @@ untuk seluruh ticker?" Ya: mockup memakai 3 saham dari data sampel; eksekusinya 
 broker (861 saham pada 2026-12-11) di putaran publisher. Saham dengan riwayat broker kurang dari sekitar 120 sesi (baru
 tercatat) atau anggota yang lolos syarat kurang dari 3 (saham sepi) menampilkan alasan "belum tersedia" di tombolnya,
 bukan garis; nilai batasnya ditanyakan saat rencana eksekusi.
+
+## Operator alert di halaman Screener dan Backtest (EXEC-TERMINAL-ALERTS A1, keputusan 1A user 2026-12-17)
+
+- Bahasa kondisi bersama kini punya `crosses` (persilangan dua arah) dan tes `channel` (enters, exits, inside, outside;
+  batas garis atau angka), dipakai alert (`apps/edge-bff/screener/src/core/condition.ts` `bindChannel`; inti Backtest
+  `conditions.ts` `channel`). Halaman Screener dan Backtest belum menawarkannya: `validate.ts` menolak keduanya.
+- Usulan (belum diputuskan): menawarkannya di Screener dan Backtest (form, label, uji golden, gerbang look-ahead untuk
+  Backtest). Ditanyakan ke user bila diminta; user 2026-12-17: "Go 1A 2A" (1A: bukan bagian eksekusi alert).
