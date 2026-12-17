@@ -24445,6 +24445,16 @@ buat draft mockupnya dulu dan kirim ke saya."
   Follower / Absorber juga di dalam badge di ujung garis, badge tetap di dalam plot dan ruang kanan bawaan menyesuaikan lebar
   badge terlebar; nilai di tooltip hijau bila positif dan merah bila negatif; saklar "Tooltip" di baris kontrol (mati: hanya
   garis bidik dan nilai Close di judul).
+- Lanjutan user 2026-12-17: "Gimana caranya kita bisa mendesain agar kalau kita Alt B a section, then the section will be
+  auto zoom in. By the way, opsi untuk collapse broker table bisa dipindahkan ke sebelah kiri sorted by net. Saat ini di
+  sebelah broker ada tulisan buyer, seller, dan sebagainya. Ini seharusnya tidak ada dan hanya di-enable ketika Edge Algo
+  Followers or Absorber di-enable." Mockup versi 11 (artifact yang sama dan berkas HTML; diuji di Chromium tanpa error):
+  Alt+B (atau Pick period) lalu seret langsung memperbesar chart ke bagian itu dengan sedikit ruang di kedua sisi, tabel
+  dan korelasi mengikuti pilihan, tombol "Zoom to pick" dihapus (tidak perlu lagi), "Clear pick" melepas pilihan dan
+  membiarkan zoom, "Reset zoom" menampilkan semuanya; tombol "Hide table / Show table" di kanan baris judul tabel, tepat di
+  kiri catatan urutan; broker pilihan aturan Broker Inventory hanya bertanda A tanpa label, label "Follower" / "Absorber"
+  hanya untuk pilihan EDGE algo. Catatan: di jendela ini Alt+B memperbesar (keputusan user untuk RF24), sedangkan di chart
+  Broker P&L Alt+B membiarkan tampilan (UD324 "1B", RF3); keduanya keputusan user per panel.
 
 **Asumsi (bisa diubah user; tidak mengubah isi permintaan):**
 - RF4: "putih" = tinta tema gelap `--text` (#ededed) dengan teks #111, seperti pemilih Radar di dark mode sekarang.
