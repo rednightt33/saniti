@@ -33643,11 +33643,12 @@
    "errors": [],
    "fix_commits": [
     "d5c6b1b4",
-    "0353f8ba"
+    "0353f8ba",
+    "db778c14"
    ],
    "fix_note": "apps/pattern-worker (new); apps/screener-worker/src/refresh.ts and snapshot.ts (barsOnly), server.ts and thread.ts back to main's; apps/edge-bff/app/pattern_scan.py, config.py, screener.py (worker client address, key, header), store.py (purge), main.py (loop); database/migrations/20261217_020; scripts/provision_edge_bff_login.py; the page's api.ts, app.ts, types.ts; .railway/railway.ts (declared only); CI job pattern-worker",
    "runs_on": "branch",
-   "author_test": "By its author only (a sub-agent): pattern-worker npm test 19 of 19; screener-worker touched suites 89 of 90 (the failure is the session branch's registry hash, df99e10c); edge-bff tests/test_pattern_scan.py 20 of 20 and 9 related files 197 passed on a local Postgres 16; the page tsc, build, vitest 41 of 41, look check 26 of 26",
+   "author_test": "By its author only (a sub-agent): pattern-worker npm test 19 of 19; screener-worker touched suites 89 of 90 (the failure is the session branch's registry hash, df99e10c); edge-bff tests/test_pattern_scan.py 21 of 21 and 9 related files 197 passed on a local Postgres 16; the page tsc, build, vitest 41 of 41, look check 26 of 26",
    "status": "to_check",
    "open_row": "",
    "recheck": [],
