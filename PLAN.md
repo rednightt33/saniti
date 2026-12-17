@@ -20,6 +20,45 @@ Aturan:
 
 Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
+## ASSET-DOOR — pintu aset baru untuk EDGE, mulai dari crypto top 600 (arah disetujui 2026-12-17; belum "go")
+
+**Arah user 2026-12-17:** "Arahnya nanti tickers tersebut Akan juga kita tarik harganya melalui TradingView. Akan dibuatkan
+database historical beserta juga dengan real-time price . Untuk digabungkan ke Edge. Saat ini belum ada pintu yang mudah
+untuk menambahkan aset. Kita akan buat pintu ini untuk Edge, yang kemudian nanti kita akan isi juga komoditas, fixed
+income, FX, dan lain sebagainya. But we'll start with crypto first."
+
+**Keputusan user 2026-12-17:** "1A 2B 3A pakai kasta karna harga crypto bisa banyak Starts with Binance > Bybit > Bithumb >
+Kucoin... tidak semua token list on every exchange. 3A / 4 10 tahun kebelakang / 5 months weekly daily 4H 1H 30M 15M 5M /
+6A / ini proses buat table dulu. Sukses adalah ketika kita bisa backfill historical data untuk setipa ticker dengan benar,
+dan sudah ada redis yang update price feed daily. Connect dengan terminal API live dan beta adalah 2 hal yang berbeda."
+- 1A: semua 600 koin masuk, tiap koin diberi label kategori dari tag CMC (stablecoin, tokenized stock, meme, ...).
+- 2B: daftar dibekukan (snapshot CMC), diperbarui manual.
+- 3: harga per koin dari bursa menurut kasta Binance > Bybit > Bithumb > KuCoin > ...; urutan kasta disimpan sebagai data
+  katalog, bukan ditulis di kode (bentuk pastinya: pertanyaan Q1-Q2 di bawah).
+- 4: riwayat 10 tahun ke belakang. 5: timeframe 1M, 1W, 1D, 4H, 1H, 30M, 15M, 5M.
+- 6A: katalog aset dan tabel harga umum untuk semua kelas aset; crypto isi pertama.
+- Lingkup tahap ini: tabel, backfill riwayat yang benar per ticker, Redis price feed. Sambungan ke terminal-api beta dan
+  live adalah dua langkah terpisah di luar tahap ini.
+
+**Fakta terukur 2026-12-17 (sesi ini, probe baca saja):**
+- Daftar: `https://api.coinmarketcap.com/data-api/v3/cryptocurrency/listing` (API situs CMC, tanpa key, tidak resmi;
+  sumber: `scripts/pull_top600.py` dan `app/criteria/market_universe.py` di zip alert-flexibility dari user). HTTP 200, 600
+  koin, peringkat 1-600 utuh, dari 7.672. Tag: 43 stablecoin, 42 tokenized-stock, 52 memes. Ticker tidak unik (FRAX, GUSD,
+  LUSD dua kali): kunci adalah id CMC.
+- Kasta bursa di TradingView (dicocokkan lewat ticker, belum dicek per koin): Binance USDT 362, Bybit USDT 43, Bithumb KRW
+  19, KuCoin USDT 35, OKX/Coinbase 13, hanya agregat `CRYPTO:` 67, tidak ada sama sekali 61 (11 stablecoin, 10 aset
+  ter-token-kan). Pencocokan ticker saja salah untuk sedikitnya 7 koin (mis. ONE: CMC "ONEchain", TradingView "Harmony").
+- Kedalaman riwayat TradingView (sesi anonim, cara yang dipakai `apps/idx-price-cron`), BINANCE:BTCUSDT: 1M/1W/1D sejak
+  listing (2017-08); 4H sejak 2024-01-01 (6.490 bar); 1H dan 30M sejak 2026-01-01; 15M sejak 2026-10-01; 5M sejak
+  2026-11-30 (5.056 bar). Sama untuk Bybit, KuCoin, Bithumb dan `CRYPTO:BTCUSD` pada 1H. Jadi "10 tahun" hanya tercapai
+  untuk 1M/1W/1D; intraday terbatas oleh TradingView.
+- Bithumb diperdagangkan dalam KRW, bukan USD.
+
+**Pertanyaan terbuka (ditanyakan ke user 2026-12-17):** Q1 jawaban 3 (kasta bursa vs `CRYPTO:` agregat); Q2 mata uang
+Bithumb (KRW); Q3 kedalaman intraday 10 tahun (TradingView tidak memberi); Q4 arti "redis yang update price feed daily";
+Q5 sumber daftar CMC (endpoint tidak resmi); Q6 apakah kasta boleh pindah bursa di tengah riwayat. Sebelum dimuat:
+Part A `ERRORS_AND_SOLUTIONS.md` dan `NEW_TABLE_ONBOARDING_PLAN.md` (§12 di bawah).
+
 ## MULTI-TIMEFRAME — dipindah ke `EXEC.md` EXEC-MULTI-TIMEFRAME (go user 2026-12-07)
 
 ## SECTOR-ANALYSIS — dipindah ke `EXEC.md` EXEC-SECTOR-ANALYSIS (2026-11-26)
