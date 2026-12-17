@@ -1,5 +1,41 @@
 # Railway changelog
 
+## 2026-12-17 — EXEC-TERMINAL-ALERTS M1 (part 2): the new service `alert-worker`, its terminal-api key, the beta's ALERT_WORKER_URL / ALERT_WORKER_KEY
+
+- **The user's words (2026-12-17):** "A" (UD340: the alert worker reads terminal-api with a service account of its own,
+  as UD132 for the Broker P&L worker), answering the question that named the new account row (migration 20261217_012),
+  the new secret on terminal-api and its restart of about a minute; "Go M1" for the service and the beta's settings. The
+  user also noted that alerts will serve the live site later and that the sites read different terminal-apis (verified:
+  the beta reads terminal-api, the live site terminal-api-live; the three shared workers read terminal-api): UD341, asked.
+- **Order (13:0x-13:2x UTC):**
+  1. **Migration 20261217_012** (DATABASE_CHANGELOG.md this date).
+  2. **terminal-api:** variable `TERMINAL_SERVICE_KEY_ALERT_WORKER` added (a new secret, generated in the command, never
+     printed); its redeploy **`ddc1472b`** SUCCESS on the same build (rollback `f9ec3d32`, then remove the variable).
+     terminal-api's code is unchanged; `app/config.py` `SERVICE_ACCOUNT_MIGRATIONS` on `main` names the new migration (it
+     only names a migration in a refusal) and goes with terminal-api's next upload.
+  3. **Service `alert-worker`** created (`bdc23616-da8f-43ae-97db-1ec52416987b`, Railway API `serviceCreate`; `railway add`
+     refused the project token). Variables (names and references only): `ALERT_WORKER_KEY` (its own secret),
+     `TERMINAL_URL` `http://terminal-api.railway.internal:8080`, `TERMINAL_PROXY_KEY`
+     `${{terminal-api.TERMINAL_SERVICE_KEY_ALERT_WORKER}}`, `ALERT_FILE_ORIGIN` `${{backtest-worker.BACKTEST_FILE_ORIGIN}}`,
+     `LIVE_REDIS_URL` (idx-redis-worker's read-only user and Redis's private name, as edge-bff's), `PORT` 8080.
+  4. **alert-worker `198897b5`** SUCCESS 13:17 UTC: CLI upload (`railway up --path-as-root`) of `git archive 4cd5a39` of its
+     Dockerfile's COPY paths with `Dockerfile` and `railway.json` at the root (98 files); start line `alert_worker_started`
+     `live=true eval_seconds=15 refresh_seconds=300`.
+  5. **edge-bff (the beta):** `ALERT_WORKER_URL` `http://alert-worker.railway.internal:8080` and `ALERT_WORKER_KEY`
+     `${{alert-worker.ALERT_WORKER_KEY}}` set together; its redeploy **`3ec0b8c9`** SUCCESS on `0aab91f6` (rollback:
+     remove both variables, or `173b132e`'s state).
+- **Checks (after):** the beta `/version` `0aab91f6`, `/ready` 200, `/terminal` 200; the live site `/version`
+  `6c739f7f` (unchanged). The alert worker logged `alert_feed site="beta" alerts=0` 30 s after the beta's restart (the
+  beta's exchange reaches it with the key). From the private network (orc-test-runner job `cad609ad`, the key as a
+  reference set for the run and removed, `VAR_REMOVED`): terminal-api answered 200 to `GET /reference/brokers` with the
+  alert worker's key; the worker's `/health` `ok`, `live` true, both sites 0 alerts, a cycle every 15 s. Not checked
+  from the session: making an alert as the signed-in admin (the owner's login).
+- **IaC:** `.railway/railway.ts` declares `alert-worker` (its variables), `TERMINAL_SERVICE_KEY_ALERT_WORKER` on
+  terminal-api and the two variables on edge-bff by hand (`config pull --force` rewrites the whole file, M341).
+  `railway config plan` did not run here: the `railway/iac` package refused the CLI as older than 5.42.1 although it is
+  5.90.3 (not investigated further).
+- **Not changed:** edge-bff-live, terminal-api-live (no worker key there), the shared workers' variables.
+
 ## 2026-12-17 — EXEC-TERMINAL-ALERTS M1 (part 1): the beta (`edge-bff`) on `0aab91f6`, screener-worker and backtest-worker; migrations 010 and 011
 
 - **The user's words (2026-12-17):** "Go M1", answering the question that named the five steps (the two migrations, the
@@ -23,8 +59,8 @@
      `registry_version="89c97d480eaef8cc"`, the tripwire's values on `0aab91f6`. Rollback `2c0651da`.
 - **Checks (after):** the beta `/version` `0aab91f6`, `/ready` 200, `/terminal` 200; the live site `/version` `6c739f7f`
   (unchanged). Until the alert worker runs, creating an alert on the beta is refused with edge-bff's "not ready" answer.
-- **Not done yet:** the alert-worker service and the beta's ALERT_WORKER_URL / ALERT_WORKER_KEY (waiting for the
-  user's choice of the key the worker reads terminal-api with, asked 2026-12-17). CI of `0aab91f6` is read at the end.
+- **Then:** the alert-worker service and the beta's ALERT_WORKER_URL / ALERT_WORKER_KEY waited for the user's choice of
+  the key the worker reads terminal-api with (UD340, answered "A"; part 2 above).
 
 ## 2026-12-17 — The beta (`edge-bff`) and the live site (`edge-bff-live`) on `6151225e`: the first paint waits for the person's rights (ERRORS M821), the lab-build gate (M820), the Delayed badge (SY14 A), the release of the 10-minute data and the hourly candle (SY18) with migration `20261216_050`
 

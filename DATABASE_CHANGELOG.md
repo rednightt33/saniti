@@ -1,5 +1,23 @@
 # Database changelog
 
+## 2026-12-17 — EXEC-TERMINAL-ALERTS M1, UD340 A: migration 20261217_012 (the alert-worker's terminal-api service account) applied
+
+The user 2026-12-17: "A" (UD340: the alert worker reads terminal-api with a service account of its own, as the other
+workers, UD132), answering the question that named this migration and the restart of terminal-api with a new key.
+
+- **`20261217_012_terminal_alert_worker_account.sql`:** one row `alert-worker@terminal.local` in `terminal.subscriber`
+  (kind `service`, active, expiring 2100-01-01, no usable password), as 20261206_100 did for the broker-pnl-worker.
+  Operational schema `terminal`: no catalog row, no schema change (DATABASE_SCHEMA.md unchanged). Expand-only;
+  idempotent. terminal-api maps `TERMINAL_SERVICE_KEY_ALERT_WORKER` to it; `apps/terminal-api/app/config.py`
+  `SERVICE_ACCOUNT_MIGRATIONS` names this file (`tests/test_api.py`, 217 passed).
+- **Jobs (orc-test-runner, as above):** DRYRUN and APPLY,
+  `verification/terminal_api/alerts/jobs/migration20261217_012{,_apply}.params.json` and `_dryrun.log`/`_apply.log`;
+  sha256 `0090bb84…`, `JOB_EXIT 0`.
+- **Read back (the APPLY job's probe):** four service accounts, each active to 2100-01-01: alert-worker,
+  backtest-worker, broker-pnl-worker, screener-worker. From the private network (job `cad609ad`,
+  `verification/terminal_api/alerts/jobs/service_key_job.py`): terminal-api answered 200 to `GET /reference/brokers`
+  with the alert worker's key.
+
 ## 2026-12-17 — EXEC-TERMINAL-ALERTS M1: migrations 20261217_010 and 20261217_011 applied on the shared database
 
 The user 2026-12-17: "Go M1", answering the question that named the two migrations first among the five steps of the
