@@ -91,8 +91,11 @@ Also, from the pages and the spec (not up for choice):
   an empty state says what happened and what to do.
 - Light and dark: every page follows the shell's theme key `edge-auth-monitor-theme` (`html.dark` /
   `[data-theme="dark"]`); check both.
-- Widths: 1440, 1152, 390 and 360 px with no sideways scroll; touch targets ≥ 32 px drawn, 44 px to a tap (rule 14); the
-  page scrolls, the shell does not.
+- Widths: 1440, 1152, 390 and 360 px, and every laptop width from 1152 to 1536 px in 32 px steps with 1280 and 1366 (14"
+  and 15.6" screens at 100% zoom; `UI_TABLES_LAYOUT.md` L5 and L8: a control row breaks only between whole groups on one
+  start edge, a sticky head covers what scrolls under it; `node docs/known-slop/probe/slop_probe.mjs <page> --widths
+  laptop`, KNOWN SLOP KS-34), with no sideways scroll; touch targets ≥ 32 px drawn, 44 px to a tap (rule 14); the page
+  scrolls, the shell does not.
 - Sectors (EXEC-REFINE-17DEC RF8/RF13, the user 2026-12-17: UD401 "2A", UD419): each IDX-IC sector has one fixed colour
   everywhere (cards, windows, legends, tables, every page), the token `--sec-<name>` named from the sector's name (lower case,
   every run of other characters one hyphen; `edge-canonical.css`, "sector colours"), falling back to `--text-3`; a page holds

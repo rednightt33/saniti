@@ -130,6 +130,33 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
       const row = [...document.querySelectorAll('.ind-row.in-pane')].find(x => Math.abs(x.getBoundingClientRect().top - m.getBoundingClientRect().top) < 30), k = row.querySelector('.ind-k').getBoundingClientRect(), mb = m.getBoundingClientRect(), bar = document.querySelector('.dr-bar')?.getBoundingClientRect();
       return { dy:+((mb.top + mb.height / 2) - (k.top + k.height / 2)).toFixed(1), row:+(row.getBoundingClientRect().left - mb.right).toFixed(1), bar:bar ? +(mb.left - bar.right).toFixed(1) : 0 } });
     check(`${nm} pane move buttons`, r.move && Math.abs(r.move.dy) <= 1 && r.move.row >= 0 && r.move.bar >= 0, r.move);
+    /* EXEC-REFINE-17DEC RF10 (the user 2026-12-17: "tambah X here to remove indicator. Ensure alignment baik"): Move up,
+       Move down and Remove on one line, their middles within 0.5 px, the same size, border, corners and colours, 2 px
+       apart, each with a 24 px hit at least (a touch screen's 32 px tall), the group clear of the drawing toolbar and of the
+       title's text; Remove takes the indicator off by the legend's path and Ctrl+Z brings it back */
+    r.rf10 = await p.evaluate(() => { const m = [...document.querySelectorAll('.ind-move')].find(x => getComputedStyle(x).opacity === '1'); if (!m) return null;
+      const bs = [...m.querySelectorAll('button')], q = bs.map(x => x.getBoundingClientRect()), cs = bs.map(x => getComputedStyle(x)), hit = bs.map(x => getComputedStyle(x, '::before'));
+      const row = [...document.querySelectorAll('.ind-row.in-pane')].find(x => Math.abs(x.getBoundingClientRect().top - m.getBoundingClientRect().top) < 30), tx = row.querySelector('.ind-k').getBoundingClientRect().left;
+      const bar = m.parentElement.querySelector(':scope > .dr-bar'), br = bar && bar.offsetWidth ? bar.getBoundingClientRect().right : null, mb = m.getBoundingClientRect();
+      return { labels:bs.map(x => x.dataset.label), mids:q.map(x => +(x.top + x.height / 2).toFixed(2)), sizes:q.map(x => [+x.width.toFixed(1), +x.height.toFixed(1)]),
+        gaps:q.slice(1).map((x, k) => +(x.left - q[k].right).toFixed(1)), look:cs.map(c => [c.borderTopWidth, c.borderTopColor, c.borderRadius, c.backgroundColor, c.color].join()),
+        hit:hit.map((h, k) => [+(q[k].width - 2 * parseFloat(getComputedStyle(bs[k]).borderLeftWidth) - parseFloat(h.left) - parseFloat(h.right)).toFixed(1), +(q[k].height - 2 * parseFloat(getComputedStyle(bs[k]).borderTopWidth) - parseFloat(h.top) - parseFloat(h.bottom)).toFixed(1)]),
+        toBar:br === null ? null : +(mb.left - br).toFixed(1), toText:+(tx - mb.right).toFixed(1), del:bs[2]?.dataset.act, aria:bs[2]?.getAttribute('aria-label') } });
+    const R10 = r.rf10, coarse = nm === 'phone';
+    check(`${nm} RF10: Move up, Move down and Remove on one line, middles within 0.5 px, one look, 2 px apart, 24 px hits (32 px tall on a touch screen), clear of the toolbar and the title`,
+      !!R10 && R10.labels.join() === 'Move up,Move down,Remove' && R10.del === 'del' && /^Remove /.test(R10.aria) && Math.max(...R10.mids) - Math.min(...R10.mids) <= 0.5
+        && new Set(R10.sizes.map(String)).size === 1 && new Set(R10.look).size === 1 && R10.gaps.every(g => Math.abs(g - 2) <= 0.5)
+        && R10.hit.every(([w, h]) => w >= 24 && h >= (coarse ? 32 : 24)) && (R10.toBar === null || R10.toBar >= 2) && R10.toText >= 2, R10);
+    if (!coarse) {
+      const n0 = await p.$$eval('.ind-row.in-pane', x => x.length);
+      await p.locator('.ind-move.on button[data-act="del"]').click(); await p.waitForTimeout(400);
+      const n1 = await p.$$eval('.ind-row.in-pane', x => x.length);
+      await p.keyboard.press('Control+z'); await p.waitForTimeout(600);
+      const n2 = await p.$$eval('.ind-row.in-pane', x => x.length);
+      r.rf10del = { n0, n1, n2 };
+      check(`${nm} RF10: Remove takes the pane's indicator off and Ctrl+Z brings it back`, n0 >= 1 && n1 === n0 - 1 && n2 === n0, r.rf10del);
+      await p.mouse.move(rb.x + rb.width / 2, rb.y + rb.height + 30); await p.waitForTimeout(300);   // the pointer back in the pane, as before
+    }
   }
   /* EXEC-QA5-FIX (2026-11-07): an added indicator shows its value on the last candle (a slip once hid every Flow output:
      its "show" flag fell inside a comment, and no other check read the legend's value) */
@@ -758,7 +785,22 @@ for (const [nm, opt] of [['phone', devices['iPhone 13']], ['t768', { viewport:{ 
       await p.keyboard.press('Escape'); await p.waitForTimeout(250);
     }
     check(`C1207-J03 (${nm}, right panel open): Indicators and Events as wide open as closed (0.5 px), nothing after them moved`, Object.values(J.open).every(o => Math.abs(o.w1 - o.w0) <= 0.5 && o.moved.every(d => d <= 0.5)), J.open);
+    /* EXEC-REFINE-17DEC RF23 (the user 2026-12-17: "hilangkan tulisan tersebut. Tapi tetap ensure alignment"; UD413 "Hapus di
+       keduanya"): no "Daily" badge on an intraday chart, under Broker activity nor in the Flow Timeline's head; the panel's
+       title and its date line sit where they sit on D (0.5 px), the title one line inside the head's band, the toolbar's
+       band and the head's the same; the Flow Timeline's title as on D */
+    const heads = () => p.evaluate(() => { const r = e => e ? [e.getBoundingClientRect().left, e.getBoundingClientRect().top, e.getBoundingClientRect().right, e.getBoundingClientRect().bottom].map(v => +v.toFixed(1)) : null;
+      const t = document.querySelector('#brokerPanel .side-title strong'), sub = document.getElementById('rpSub'), sh = document.querySelector('#brokerPanel .side-head'), bar = document.querySelector('.main-col .tvbar');
+      const ft = document.querySelector('#flowHead .flow-title'), lh = t ? parseFloat(getComputedStyle(t).lineHeight) || 16 : 16;
+      return { daily:document.querySelectorAll('.flow-daily').length + [...document.querySelectorAll('#brokerPanel .side-title, #flowHead .flow-title')].filter(e => /\bDaily\b/.test(e.textContent)).length,
+        title:r(t), sub:r(sub), head:r(sh), bar:r(bar), lines:t ? Math.round(t.getBoundingClientRect().height / lh) : null, flowTitle:r(ft) } });
+    J.rf23D = await heads();
     await p.click('[data-timeframe="1h"]'); await p.waitForTimeout(3000); J.tbH = await tb();
+    J.rf23H = await heads();
+    { const D = J.rf23D, H = J.rf23H, same = (a, b) => !!a && !!b && a.every((v, k) => Math.abs(v - b[k]) <= 0.5);
+      check(`RF23 (${nm}, right panel open): no "Daily" badge on 1H; Broker activity's title (one line) and date line where they are on D, inside the head's band, the head on the toolbar's band; the Flow Timeline's title as on D`,
+        H.daily === 0 && D.daily === 0 && H.lines === 1 && same(H.title, D.title) && same(H.sub, D.sub) && H.title[1] >= H.head[1] && H.sub[3] <= H.head[3]
+          && Math.abs(H.head[1] - H.bar[1]) <= 0.5 && Math.abs(H.head[3] - H.bar[3]) <= 0.5 && same(H.flowTitle, D.flowTitle), { D, H }) }
     await p.screenshot({ path:`${SP}/look11_c1207_toolbar_${nm}_1h.png`, clip:{ x:0, y:0, width:opt.viewport.width, height:56 } });
     check(`C1207-J02 (${nm}, right panel open): on D and 1H no toolbar control past the bar's edge, the search box at least 40 px with its icon, no Session lines switch on the bar (UD251)`,
       [J.tbD, J.tbH].every(t => t.over <= 0 && !t.past.length && t.search >= 40 && t.icon && t.ses === true), { D:J.tbD, H1:J.tbH });
@@ -1110,16 +1152,18 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
    the old "Kelompok bawaan ..." sentence is gone. The indicator list (Add indicator) shows each Flow indicator's line whole:
    one line on a desktop, wrapped, never cut, on a phone. UD297 (the owner 2026-12-16, "297 = ok setuju"): on a phone (the
    Terminal's phone width, 640 px and below) the box starts closed, its row says so (aria-expanded false), and opens on a
-   tap; the desktop widths open it as before. */
+   tap. EXEC-REFINE-17DEC RF5 (the user 2026-12-17: "menu penjelasan harus collapse by default"): closed at every width when
+   the dialog opens, its row's small summary shown; a click opens it, then the measures above. */
 for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d1152', { viewport:{ width:1152, height:800 } }], ['phone', devices['iPhone 13']]]) {
   const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('mean ' + nm + ' ' + e.message));
   await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL02', params:{} }])) } });
   await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
   await p.evaluate(() => document.querySelector('.ind-row[data-def="FL02"] [data-act="cfg"]').click()); await p.waitForSelector('.idlg .idlg-mean-tog', { timeout:5000 }).catch(() => {}); await p.waitForTimeout(400);
-  const shutFirst = nm === 'phone';                                    // UD297: closed on a phone until the user opens it
-  const S0 = await p.evaluate(() => ({ open:document.querySelector('.idlg-mean-tog')?.getAttribute('aria-expanded'), hidden:document.querySelector('.idlg-mean-box')?.hidden, w:innerWidth }));
-  check(`FL02 settings (${nm}, ${S0.w} px): "Arti angka ini" ${shutFirst ? 'starts closed on a phone (UD297)' : 'starts open'}`,
-    S0.open === String(!shutFirst) && S0.hidden === shutFirst, S0);
+  const shutFirst = true;                                              // RF5: closed at every width until the user opens it
+  const S0 = await p.evaluate(() => ({ open:document.querySelector('.idlg-mean-tog')?.getAttribute('aria-expanded'), hidden:document.querySelector('.idlg-mean-box')?.hidden, w:innerWidth,
+    summary:(document.querySelector('.idlg-mean-tog small')?.textContent || '').trim(), boxH:document.querySelector('.idlg-mean-box')?.offsetHeight }));
+  check(`FL02 settings (${nm}, ${S0.w} px): "Arti angka ini" starts closed (RF5; UD297 on a phone), its row's summary shown`,
+    S0.open === 'false' && S0.hidden === true && S0.boxH === 0 && S0.summary.length > 0, S0);
   if (shutFirst) { await p.click('.idlg .idlg-mean-tog'); await p.waitForTimeout(150) }
   const M = await p.evaluate(() => {
     const d = document.querySelector('.idlg'), info = d?.querySelector('.idlg-info'), note = d?.querySelector('.idlg-note'), tog = d?.querySelector('.idlg-mean-tog'), box = d?.querySelector('.idlg-mean-box');
@@ -2006,6 +2050,42 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   await q.screenshot({ path:`${SP}/look11_edgealgo_${nm}_na.png` });
   R['edge_algo_na_' + nm] = NA;
   await c2.close();
+}
+/* EXEC-REFINE-17DEC RF21 (the user 2026-12-17 on a 14" screen: "Contoh lain adalah FLOW timeline"; UI_TABLES_LAYOUT.md L8,
+   KNOWN SLOP KS-34): at the laptop widths (less the shell's 56 px rail; 1440 and 1152 too) and on the phone, D and 1H, the
+   right panel open: the Flow Timeline head's lines all start at one left edge (one line, or the designed two: the title,
+   the figures and the chevron, then the filters from the left; three on a phone), the chevron on the first line, every
+   filter on one line where the head has two; the Top N choice and the board of Top brokers and of the Foreign x Domestic
+   map one line, the board at the row's right (EXEC-RP-LOOK R3), at the 280 px panel; the legend's line ends before the
+   chart's notes at the top right (no text over another, L5) */
+for (const [nm, opt] of [...[1152, 1216, 1280, 1366, 1440, 1536].map(W => [`l${W}`, { viewport:{ width:W - 56, height:768 } }]), ['phone', devices['iPhone 13']]]) {
+  const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('rf21 ' + nm + ' ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('rf')) { sessionStorage.setItem('rf', '1'); localStorage.setItem('ml.broker.collapsed', '0'); localStorage.setItem('ml.stats.collapsed', '1') } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
+  for (const tf of ['D', '1h']) {
+    if (tf !== 'D') { const t = await p.$('[data-timeframe="1h"]:not([disabled])'); if (!t || nm === 'phone') break; await t.click(); await p.waitForTimeout(3000) }
+    const F = await p.evaluate(() => {
+      const lines = kids => { const q = kids.filter(k => k.offsetWidth && k.offsetHeight).map(k => ({ k, r:k.getBoundingClientRect() })).sort((a, b) => a.r.top - b.r.top), out = [];
+        for (const x of q) { const l = out.find(l => x.r.top < l.bottom - 1 && l.top < x.r.bottom - 1); if (l) { l.items.push(x); l.left = Math.min(l.left, x.r.left); l.top = Math.min(l.top, x.r.top); l.bottom = Math.max(l.bottom, x.r.bottom) } else out.push({ items:[x], left:x.r.left, top:x.r.top, bottom:x.r.bottom }) }
+        return out };
+      const h = document.getElementById('flowHead'), cs = getComputedStyle(h), cl = h.getBoundingClientRect().left + parseFloat(cs.paddingLeft);
+      // the head's parts, the filters' own buttons in place of their box (a box spans its grid row)
+      const fl = document.getElementById('flowFilters'), parts = [...h.children].filter(k => k !== fl), fb = [...fl.children].filter(k => k.offsetWidth);
+      const L = lines([...parts, ...fb]), col = document.getElementById('flowCollapse'), fL = lines(fb);
+      const rp = ['#accTop', '#fdTop'].map(sel => { const s = document.querySelector(sel); if (!s || !s.offsetWidth) return null; const row = s.parentElement, sel2 = row.querySelector('.rp-sel'), rr = row.getBoundingClientRect();
+        return { sel, lines:lines([...row.children]).length, right:sel2 ? +(rr.right - sel2.getBoundingClientRect().right).toFixed(1) : null, cut:[...s.querySelectorAll('button')].some(x => x.scrollWidth > x.clientWidth + 1), panel:Math.round(document.getElementById('brokerPanel').getBoundingClientRect().width) } }).filter(Boolean);
+      const lg = document.querySelector('.chart-legend'), st = document.querySelector('.chart-wrap > .tf-notes'), sr = st && st.offsetWidth ? st.getBoundingClientRect() : null;
+      const over = sr ? [...lg.querySelectorAll('*')].filter(e => e.offsetWidth && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).map(e => e.getBoundingClientRect()).some(q => q.right > sr.left + 1 && q.left < sr.right && q.bottom > sr.top + 1 && q.top < sr.bottom - 1) : false;
+      return { cls:h.className, n:L.length, lefts:L.map(l => +(l.left - cl).toFixed(1)), colLine:L.findIndex(l => l.items.some(x => x.k === col)), fLines:fL.length, rp, over, drawer:innerWidth <= 1100 };
+    });
+    (R.rf21 ||= {})[`${nm}_${tf}`] = F;
+    check(`RF21 Flow Timeline head (${nm}, ${tf}): every line from the head's left edge, the chevron on the first line, the filters one line where the head has two`,
+      F.lefts.every(x => Math.abs(x) <= 1.5) && F.colLine === 0 && (F.n < 2 || nm === 'phone' || F.fLines === 1), F);
+    if (nm !== 'phone') check(`RF21 right panel (${nm}): Top N and the board one line, the board at the row's right, no button cut; the legend clear of the chart's notes`,
+      (F.drawer || (F.rp.length === 2 && F.rp.every(r => r.lines === 1 && r.right !== null && Math.abs(r.right) <= 1 && !r.cut))) && !F.over, F);   // 1100 px and below: the panel is a drawer
+    if (tf === 'D' && (nm === 'l1280' || nm === 'phone')) { const bb = await p.locator('#flowHead').boundingBox(); await p.screenshot({ path:`${SP}/look11_rf21_flowhead_${nm}.png`, clip:bb }) }
+  }
+  await ctx.close();
 }
 console.log(JSON.stringify(R)); console.log('errs', errs); console.log(bad.length ? 'FAIL\n' + bad.join('\n') : 'PASS');
 await b.close(); close(); process.exit(bad.length || errs.length ? 1 : 0);
