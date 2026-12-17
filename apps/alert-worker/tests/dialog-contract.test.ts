@@ -83,13 +83,12 @@ test('a drawing condition of each kind the dialog offers', () => {
    worker's check accepts, so an indicator the worker does not compute (I68, the lab Chart Patterns) is marked none, never
    offered to be refused; derived from the files, so a new indicator is held to it without a change here.
    KNOWN: TEMPORARY, the gaps found and recorded, each to be closed by its fix (the test fails when one closes, so the list
-   only shrinks): T-05, the category outputs whose categories the registry does not list (the dialog's From/To menus are
-   empty); T-10, VWAP's default anchor Session, which the worker does not offer (an alert on a VWAP as the chart opens it is
-   refused). */
+   only shrinks): A-01 (found by this test), VWAP's default anchor Session, which the worker does not offer (an alert on a
+   VWAP as the chart opens it is refused). T-05 (the category outputs whose categories the registry does not list) was closed
+   by their kinds in the file: a state for a two-valued code, a value for more. */
 import KINDS from '../../edge-bff/shared/alert-output-kinds.json' with { type: 'json' };
 import REG from '../../edge-bff/terminal/src/data/indRegistry.json' with { type: 'json' };
-const KNOWN = new Set(['I09.direction', 'I12.direction', 'I54.direction', 'I58.color_index', 'I59.positive', 'I63.wt1_color', 'I63.wt2_color', // T-05
-  'I43.vwap', 'I43.upper1', 'I43.lower1', 'I43.upper2', 'I43.lower2', 'I43.upper3', 'I43.lower3']);                                        // T-10
+const KNOWN = new Set(['I43.vwap', 'I43.upper1', 'I43.lower1', 'I43.upper2', 'I43.lower2', 'I43.upper3', 'I43.lower3']);   // A-01
 test('every output the dialog offers passes the worker\'s check', () => {
   const cats = new Map<string, string[]>((REG as { id: string; outs: { k: string; categories?: { key: string }[] }[] }[])
     .flatMap(r => r.outs.filter(o => o.categories?.length).map(o => [`${r.id}.${o.k}`, o.categories!.map(c => String(c.key))] as [string, string[]])));
