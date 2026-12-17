@@ -394,9 +394,14 @@ def test_without_the_setting_or_redis_the_route_says_so(settings, store, fake_re
 
 
 def test_the_live_site_answers_404_before_any_session(settings, store, fake_redis):
+    """As the release file stands (kind dataset, id live): at lab the live site has no such route (404 before any
+    session); at preview or released the route asks for a session (401). Every stage on a planted file:
+    test_the_live_sites_answer_follows_the_release_file."""
+    from app import releases
+    want = (404, 'NOT_FOUND') if releases.stage_of('dataset', 'live') == releases.LAB else (401, 'UNAUTHENTICATED')
     with TestClient(create_app(dataclasses.replace(live_of(settings), live_redis_url=URL), store, FakeOrc())) as c:
         r = c.get('/api/v1/live/bars?tf=15m&tickers=BBCA')
-        assert (r.status_code, r.json()['error']['code']) == (404, 'NOT_FOUND')
+        assert (r.status_code, r.json()['error']['code']) == want
 
 
 @pytest.fixture
