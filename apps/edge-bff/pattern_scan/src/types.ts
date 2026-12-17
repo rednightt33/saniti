@@ -27,13 +27,13 @@ export interface Result {
 }
 /** POST /scan and GET /scan/{key}: done with its result, or running with the share of the stocks scanned */
 export type ScanAnswer = { state: 'done'; key: string; result: Result } | { state: 'running'; key: string; progress: number };
-/** GET /bars: one stock's bars, about one year, the newest last (1D a date; 4h, 1h "YYYY-MM-DD HH:MM" WIB) */
+/** GET /bars: one stock's bars, about one year (or from a pattern's start, `from`, when earlier), the newest last (1D a date; 4h, 1h "YYYY-MM-DD HH:MM" WIB) */
 export interface Bars { ticker: string; tf: Tf; t: string[]; o: number[]; h: number[]; l: number[]; c: number[]; v: number[] }
 
 export interface PatternScanApi {
   scan(timeframes: Tf[], profile: Profile): Promise<ScanAnswer>;
   poll(key: string): Promise<ScanAnswer>;
-  bars(ticker: string, tf: Tf): Promise<Bars>;
+  bars(ticker: string, tf: Tf, from?: string | null): Promise<Bars>;
   /** the Terminal's issuer logo list (ticker -> version); {} when it cannot be read (monograms) */
   logos(): Promise<Record<string, string>>;
   logoSrc(ticker: string, version: string): string;

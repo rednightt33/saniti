@@ -415,10 +415,23 @@ export class PatternScans {
   }
 }
 
-/** GET /v1/pattern-bars: one stock's newest CHART_BARS[tf] bars (or what is held), the newest last; keys as the rows'. */
-export function chartBars(ticker: string, tf: PatternTf, tb: TickerBars | undefined): { ticker: string; tf: PatternTf; t: string[]; o: (number | null)[]; h: (number | null)[]; l: (number | null)[]; c: (number | null)[]; v: (number | null)[] } {
+/** /v1/pattern-bars `from`: a bar key as the rows give it ('YYYY-MM-DD', intraday 'YYYY-MM-DD HH:MM') */
+export const BAR_KEY = /^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$/;
+/** bars shown before a pattern's first bar (`from`), so its start is not on the chart's edge */
+export const FROM_PAD = 10;
+/** GET /v1/pattern-bars: one stock's newest CHART_BARS[tf] bars (or what is held), the newest last; keys as the rows'.
+    With `from` (a pattern's t_start) the bars reach back to FROM_PAD bars before it when that is earlier, at most
+    3 x CHART_BARS[tf] (a 1D scan reads 600 bars: a closed pattern kept 30 bars can start past one year back, and was
+    cut at the chart's first bar). */
+export function chartBars(ticker: string, tf: PatternTf, tb: TickerBars | undefined, fromKey: string | null = null): { ticker: string; tf: PatternTf; t: string[]; o: (number | null)[]; h: (number | null)[]; l: (number | null)[]; c: (number | null)[]; v: (number | null)[] } {
   if (!tb || !tb.dates.length) return { ticker, tf, t: [], o: [], h: [], l: [], c: [], v: [] };
-  const n = tb.dates.length, from = Math.max(0, n - CHART_BARS[tf]), B = tb.bars;
+  const n = tb.dates.length, B = tb.bars;
+  let from = Math.max(0, n - CHART_BARS[tf]);
+  if (fromKey) {
+    let i = 0;
+    while (i < n && barKeyOut(tb.dates[i]) < fromKey) i++;
+    from = Math.max(0, n - 3 * CHART_BARS[tf], Math.min(from, i - FROM_PAD));
+  }
   const col = (xs: ArrayLike<number | null | undefined>) => { const out: (number | null)[] = []; for (let i = from; i < n; i++) { const v = xs[i]; out.push(typeof v === 'number' && Number.isFinite(v) ? Number(v.toPrecision(12)) : null) } return out };
   return { ticker, tf, t: tb.dates.slice(from).map(barKeyOut), o: col(B.O), h: col(B.H), l: col(B.L), c: col(B.C), v: col(B.V) };
 }

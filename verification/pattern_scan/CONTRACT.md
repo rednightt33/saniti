@@ -30,6 +30,10 @@ The same shapes for the key a POST gave (`404 NOT_FOUND` for a key the worker do
 posts again).
 
 ### `GET /v1/pattern-bars?ticker=BBCA&tf=1D`
+
+Optional `from` (a pattern's `t_start`, a bar key `YYYY-MM-DD` or `YYYY-MM-DD HH:MM`): the bars reach back to 10 bars
+before it when that is earlier than the usual window, at most three windows (added 2026-12-17: a closed pattern kept 30
+bars can start past the chart's year, and its first anchors fell off the chart). Any other `from` is 422 field `from`.
 One stock's bars for the chart: about one year (1D 250, 4h 500, 1h 1,500 bars, or what the worker holds), the newest last.
 `200 { "ticker", "tf", "t": ["2026-12-14", ...] (1D a date; 4h/1h "YYYY-MM-DD HH:MM" WIB), "o": [], "h": [], "l": [], "c": [],
 "v": [] }`; `404 NOT_FOUND` for a ticker the snapshot does not list.
@@ -114,7 +118,7 @@ The points the sections above leave open, as the worker answers them (the page r
 | `GET /pattern_scan` | the shell | the page `pattern_scan-app` (`page_app`); the tab id is the page's path and folder, as `/broker_pnl` (the shell derives `/<tab>-app/` from it: `tests/test_page_apps_wired.py`, `test_live_switch.py`) |
 | `POST /api/pattern-scan/v1/scan` | `POST /v1/patterns` | CSRF as the Screener's writes; body checked (timeframes, profile) |
 | `GET /api/pattern-scan/v1/scan/{key}` | `GET /v1/patterns/{key}` | key: hex only |
-| `GET /api/pattern-scan/v1/bars?ticker=&tf=` | `GET /v1/pattern-bars` | ticker `[A-Z0-9]{1,12}`, tf one of the three |
+| `GET /api/pattern-scan/v1/bars?ticker=&tf=[&from=]` | `GET /v1/pattern-bars` | ticker `[A-Z0-9]{1,12}`, tf one of the three, `from` a bar key |
 
 Access: the tab `pattern_scan`, the admin on the beta while the tab is not released (`catalog/releases.json` `tabs`).
 Refusals as `{ "error": { "code", "field", "message" } }` naming the fix (AGENTS.md gate rule).

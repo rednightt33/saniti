@@ -727,8 +727,8 @@ Auth (EXEC-MU-ACCOUNTS Phase 3a, CONTRACT.md 8b): every route needs the session 
   worker's `SCREENER_DEADLINE_MS` / 1000. The saved-item limits are constants (`SCREEN_LIMIT` 50, `WATCHLIST_LIMIT`
   50, `screener.py:88, 117` `SCREEN_LIMIT`; since EXEC-WATCHLIST 2A the star fills the first watchlist, so the limit is that list's
   `PER_LIST`, `apps/edge-bff/app/watchlist.py`).
-- **Page and frame**: `/screener` (`main.py:711` `screener`) and `/screener-app/` with its assets (`main.py:815-882` `page_app`) under
-  `SCREENER_CSP` (`apps/edge-bff/app/main.py:158-161`: `connect-src 'self'`) until 2026-12-06; since then under `WATCHLIST_CSP` (the
+- **Page and frame**: `/screener` (`main.py:715` `screener`) and `/screener-app/` with its assets (`main.py:820-887` `page_app`) under
+  `SCREENER_CSP` (`apps/edge-bff/app/main.py:162-165`: `connect-src 'self'`) until 2026-12-06; since then under `WATCHLIST_CSP` (the
   Terminal page's policy: connect-src adds the bucket), because the page shows the Terminal's issuer logos beside its
   tickers (the user: "tambahkan company logo di screener dan backtest"; `src/logos.ts`, `shared/issuer-logos.ts`), whose
   list is a presigned bucket file; the images come from `/api/terminal/v1/logo/<T>` on this origin.

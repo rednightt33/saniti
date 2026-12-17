@@ -47,7 +47,7 @@ const enc = encodeURIComponent;
 export const live: PatternScanApi = {
   scan: (timeframes: Tf[], profile: Profile) => post<ScanAnswer>(`${BASE}/scan`, { timeframes, profile }),
   poll: (key: string) => get<ScanAnswer>(`${BASE}/scan/${enc(key)}`),
-  bars: (ticker: string, tf: Tf) => get<Bars>(`${BASE}/bars?ticker=${enc(ticker)}&tf=${enc(tf)}`),
+  bars: (ticker: string, tf: Tf, from?: string | null) => get<Bars>(`${BASE}/bars?ticker=${enc(ticker)}&tf=${enc(tf)}${from ? `&from=${enc(from)}` : ''}`),
   // the Terminal's issuer logos: the Watchlist's list and images (shared/issuer-logos.ts); a viewer without them sees
   // monograms (the reference answers a presigned URL on the bucket: the page's policy is the Watchlist's, app/main.py)
   logos: () => readIssuerLogos(() => get<{ url: string; sha256: string | null }>('/api/terminal/v1/reference/logos')).catch(() => ({})),
@@ -59,11 +59,13 @@ export const live: PatternScanApi = {
 };
 
 /** the bars of one stock on one timeframe, read once per page (a failed read is asked again next time) */
-export function cachedBars(api: PatternScanApi): (ticker: string, tf: Tf) => Promise<Bars> {
+export function cachedBars(api: PatternScanApi): (ticker: string, tf: Tf, from?: string | null) => Promise<Bars> {
   const kept = new Map<string, Promise<Bars>>();
-  return (ticker, tf) => {
-    const k = `${ticker}|${tf}`;
-    if (!kept.has(k)) kept.set(k, api.bars(ticker, tf).catch(e => { kept.delete(k); throw e }));
+  return (ticker, tf, from = null) => {
+    // `from`: the pattern's first bar, so a pattern that starts past the chart's year is drawn whole (the worker reaches
+    // back to it); one read per stock, timeframe and start
+    const k = `${ticker}|${tf}|${from ?? ''}`;
+    if (!kept.has(k)) kept.set(k, api.bars(ticker, tf, from).catch(e => { kept.delete(k); throw e }));
     return kept.get(k) as Promise<Bars>;
   };
 }

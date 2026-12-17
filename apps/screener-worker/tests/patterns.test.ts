@@ -202,11 +202,20 @@ test('/v1/pattern-bars: one stock\'s newest 250 daily bars, keys as the rows\'; 
   assert.deepEqual(r.body.t, raw.map(x => x[0]));
   assert.deepEqual(r.body.c, raw.map(x => Number((x[4] as number).toPrecision(12))));
   assert.deepEqual(r.body.v, raw.map(() => 1000));
+  // `from` (a pattern's t_start): the bars reach back to FROM_PAD bars before it when that is earlier than the year,
+  // at most 3 x 250; a later start keeps the year
+  const all = doubleRows(), start = all[all.length - 252][0] as string;              // DBL holds 265 bars
+  const back = await call(port, 'GET', `/v1/pattern-bars?ticker=DBL&tf=1D&from=${start}`, undefined, auth(OWNER_A));
+  assert.deepEqual(back.body.t, all.slice(-262).map(x => x[0]), 'from 10 bars before the pattern start');
+  const late = await call(port, 'GET', `/v1/pattern-bars?ticker=DBL&tf=1D&from=${all[all.length - 20][0]}`, undefined, auth(OWNER_A));
+  assert.deepEqual(late.body.t, r.body.t, 'a start inside the year keeps the year');
+  const far = await call(port, 'GET', `/v1/pattern-bars?ticker=DBL&tf=1D&from=1990-01-02`, undefined, auth(OWNER_A));
+  assert.equal(far.body.t.length, Math.min(all.length, 750), 'at most 3 x 250 bars');
   const short = await call(port, 'GET', '/v1/pattern-bars?ticker=SHORT&tf=1D', undefined, auth(OWNER_A));
   assert.equal(short.body.t.length, 30, 'what the worker holds');
   for (const [q, status, code, field] of [['ticker=ZZZZ&tf=1D', 404, 'NOT_FOUND', 'ticker'], ['ticker=IHSG&tf=1D', 404, 'NOT_FOUND', 'ticker'],
     ['ticker=dbl&tf=1D', 422, 'INVALID_INPUT', 'ticker'], ['tf=1D', 422, 'INVALID_INPUT', 'ticker'], ['ticker=DBL&tf=15m', 422, 'INVALID_INPUT', 'tf'],
-    ['ticker=DBL&tf=1h', 400, 'TIMEFRAME_UNAVAILABLE', 'tf']] as [string, number, string, string][]) {
+    ['ticker=DBL&tf=1h', 400, 'TIMEFRAME_UNAVAILABLE', 'tf'], ['ticker=DBL&tf=1D&from=02%2F03%2F2026', 422, 'INVALID_INPUT', 'from']] as [string, number, string, string][]) {
     const x = await call(port, 'GET', `/v1/pattern-bars?${q}`, undefined, auth(OWNER_A));
     assert.equal(x.status, status, q); assert.deepEqual([x.body.error.code, x.body.error.field], [code, field], q);
   }

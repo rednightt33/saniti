@@ -155,6 +155,9 @@ def test_a_done_scan_and_the_bars_are_the_workers_gzip_bytes_with_its_etag(app, 
     b = c.get('/api/pattern-scan/v1/bars?ticker=AAAA&tf=4h')
     assert b.status_code == 200 and b.json() == BARS
     assert worker.calls[-1]['path'] == '/v1/pattern-bars' and worker.calls[-1]['query'] == {'ticker': ['AAAA'], 'tf': ['4h']}
+    # a pattern's start (`from`) goes to the worker as given, so the chart reaches back to a pattern older than its year
+    b = c.get('/api/pattern-scan/v1/bars?ticker=AAAA&tf=4h&from=2026-03-02%2009:00')
+    assert b.status_code == 200 and worker.calls[-1]['query'] == {'ticker': ['AAAA'], 'tf': ['4h'], 'from': ['2026-03-02 09:00']}
     done = c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'})
     assert done.status_code == 200 and done.json() == RESULT
 
@@ -202,7 +205,8 @@ def test_bodies_keys_tickers_and_timeframes_are_refused_by_field_before_the_work
         r = c.get(f'/api/pattern-scan/v1/scan/{key}')
         assert r.status_code == 422 and (r.json()['error']['code'], r.json()['error']['field']) == ('INVALID_INPUT', 'key'), key
     for query, field in (('tf=1D', 'ticker'), ('ticker=bbca&tf=1D', 'ticker'), ('ticker=BBCA', 'tf'), ('ticker=BBCA&tf=15m', 'tf'),
-                         ('ticker=BBCA-W&tf=1D', 'ticker'), ('ticker=' + 'A' * 13 + '&tf=1D', 'ticker')):
+                         ('ticker=BBCA-W&tf=1D', 'ticker'), ('ticker=' + 'A' * 13 + '&tf=1D', 'ticker'),
+                         ('ticker=BBCA&tf=1D&from=02/03/2026', 'from'), ('ticker=BBCA&tf=1D&from=2026-03-02T09:00', 'from')):
         r = c.get(f'/api/pattern-scan/v1/bars?{query}')
         assert r.status_code == 422 and (r.json()['error']['code'], r.json()['error']['field']) == ('INVALID_INPUT', field), query
     assert worker.calls == []

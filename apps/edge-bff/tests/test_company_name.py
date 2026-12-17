@@ -42,8 +42,9 @@ def test_every_page_reads_the_names_through_the_rule():
 
 
 def test_no_page_reads_a_raw_name_field_without_the_rule():
-    # every page app (a folder with its package.json), derived so a new page is covered; the Terminal is not changed
-    for page in sorted(p.parent.name for p in EDGE.glob('*/package.json') if p.parent.name != 'terminal'):
+    # every page app (a folder with its Vite build: vite.config.ts and index.html; a folder with only a package.json is a
+    # library, the chart pattern engine), derived so a new page is covered; the Terminal is not changed
+    for page in sorted(p.parent.name for p in EDGE.glob('*/vite.config.ts') if (p.parent / 'index.html').is_file() and p.parent.name != 'terminal'):
         for p in (EDGE / page / 'src').rglob('*.ts'):
             for n, line in enumerate(p.read_text().splitlines(), 1):
                 if RAW.search(line) and 'companyName(' not in line:

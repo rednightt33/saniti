@@ -76,7 +76,7 @@ import type { FrameDesc } from './intraday.ts';
 import { flowContextOf, groupingsOf, materialize, referenceHash } from './snapshot.ts';
 import type { BuildStats, IndexEntry, SnapshotDesc, SnapshotReference, TickerEntry } from './snapshot.ts';
 import type { BuildTask } from './thread.ts';
-import { PATTERN_TFS, PatternScans, chartBars, patternRequest, refuseUnserved, type PatternAnswer, type PatternTf } from './patterns.ts';
+import { BAR_KEY, PATTERN_TFS, PatternScans, chartBars, patternRequest, refuseUnserved, type PatternAnswer, type PatternTf } from './patterns.ts';
 import { ENGINE_VERSION, REGISTRY_VERSION, SCREENER_REGISTRY_VERSION, checkStartup } from './version.ts';
 
 export const LOADING_RETRY_SECONDS = 5;      // Retry-After while the first snapshot loads (a hint, not a limit)
@@ -765,7 +765,7 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
                          202 {state: running, key, progress}; a timeframe the publication does not serve 400
                          TIMEFRAME_UNAVAILABLE naming it
      GET  /v1/patterns/{key}  the same shapes for a key a POST gave; 404 NOT_FOUND for one this replica does not hold
-     GET  /v1/pattern-bars?ticker=&tf=  one stock's bars for the chart; 404 NOT_FOUND for a ticker the snapshot does not
+     GET  /v1/pattern-bars?ticker=&tf=[&from=]  one stock's bars for the chart (from: a pattern's t_start); 404 NOT_FOUND for a ticker the snapshot does not
                          list
      The scans run in the compute threads in chunks (patterns.ts PatternScans), shared by every caller; the key and the
      owner tag are checked by route() before. */
@@ -788,17 +788,19 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
       const q = new URL(req.url ?? '/', 'http://worker').searchParams, ticker = q.get('ticker') ?? '', tf = q.get('tf') ?? '';
       if (!TICKER.test(ticker)) throw refuse('INVALID_INPUT', 'ticker is 1 to 12 capital letters or digits (right: BBCA; wrong: bbca).', 'ticker');
       if (!(PATTERN_TFS as readonly string[]).includes(tf)) throw refuse('INVALID_INPUT', `tf is one of ${PATTERN_TFS.join(', ')}.`, 'tf');
+      const fromKey = q.get('from');
+      if (fromKey !== null && !BAR_KEY.test(fromKey)) throw refuse('INVALID_INPUT', "from is a pattern's t_start as the rows give it (right: 2026-03-02 or 2026-03-02 09:00; wrong: 02/03/2026).", 'from');
       const s = current;
       if (!s) throw notReady();
       refuseUnserved(s, [tf], 'tf');
       if (!s.desc.rows.some(r => r.ticker === ticker)) throw new HttpError(404, 'NOT_FOUND', `${ticker} is not a listed stock of this publication; look up a listed ticker instead.`, {}, 'ticker');
       let body: ReturnType<typeof chartBars>;
-      if (tf === '1D') body = chartBars(ticker, '1D', materialize(s.desc, s.position.get(ticker) as number));
+      if (tf === '1D') body = chartBars(ticker, '1D', materialize(s.desc, s.position.get(ticker) as number), fromKey);
       else {
         const lease = await frames.acquire(sourcesOf(s, [tf]), deadlineAt);
         try {
           const f = (lease.frames.get(tf) as { desc: FrameDesc }).desc, j = f.tickers.indexOf(ticker);
-          body = chartBars(ticker, tf as PatternTf, j < 0 ? undefined : materialize(f, j));
+          body = chartBars(ticker, tf as PatternTf, j < 0 ? undefined : materialize(f, j), fromKey);
         } finally { lease.release() }
       }
       const json = Buffer.from(JSON.stringify(body));

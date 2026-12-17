@@ -68,7 +68,7 @@ edge-bff computes) selects the owner's lane and budget.
 | `POST /v1/validate` | `{valid, definition_hash, normalized, versions}` or the first refusal |
 | `POST /v1/patterns` | EXEC-CHART-PATTERNS F3: `{timeframes, profile}` -> `200 {state: done, key, result}` (gzip) once every timeframe's scan is held, else `202 {state: running, key, progress}`; `400 TIMEFRAME_UNAVAILABLE` for a timeframe not served |
 | `GET /v1/patterns/{key}` | the same shapes for a key a POST gave; `404 NOT_FOUND` once the scan is no longer held (a new publication, a restart) |
-| `GET /v1/pattern-bars?ticker=&tf=` | one stock's bars for the chart (1D 250, 4h 500, 1h 1,500 at most); `404 NOT_FOUND` for a ticker the publication does not list |
+| `GET /v1/pattern-bars?ticker=&tf=[&from=]` | one stock's bars for the chart (1D 250, 4h 500, 1h 1,500; with `from`, a pattern's start, back to 10 bars before it, at most three times that); `404 NOT_FOUND` for a ticker the publication does not list |
 
 Every computed answer opens with `versions` and `data`, so edge-bff reads `price_data` and `published_at` from the first
 bytes of a gzip answer and relays the rest unparsed.

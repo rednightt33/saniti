@@ -85,7 +85,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     if (!r) { S.chartFor = ''; chart.message(S.result ? 'No pattern matches these filters.' : S.error || 'Screening the market for chart patterns…'); return }
     const k = rowKey(r); if (S.chartFor === k) return; S.chartFor = k;
     chart.message(`Loading ${r.ticker}'s ${r.tf} bars…`, r);
-    bars(r.ticker, r.tf).then(b => { if (S.chartFor === k) chart.show(r, b) },
+    bars(r.ticker, r.tf, r.t_start).then(b => { if (S.chartFor === k) chart.show(r, b) },
       e => { if (S.chartFor === k) chart.message(e instanceof PatternScanError ? e.message : 'The bars could not be read. Try again in a minute.', r) });
   }
   function all(o: { keepScroll?: boolean } = {}) {

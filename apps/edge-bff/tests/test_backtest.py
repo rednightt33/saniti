@@ -1669,12 +1669,15 @@ def test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth
     # (3f: the Terminal and Backtest stages take the release file their page build filters the registries by)
     # (3f round 2: every page stage takes the release file, as every page build applies the filter; and the stages that
     # take another page's source take its tsconfig.json too, CRIT-4, ERRORS M525)
-    assert copied == ['terminal/package.json', 'terminal/package-lock.json', 'shared', 'catalog/releases.json', 'terminal/',
+    # (EXEC-CHART-PATTERNS F4: the Terminal, Backtest and Screener stages take the chart pattern engine the lab module
+    # imports, with its tsconfig.json)
+    assert copied == ['terminal/package.json', 'terminal/package-lock.json', 'shared', 'catalog/releases.json',
+                      'chartpatterns/src', 'chartpatterns/tsconfig.json', 'terminal/',
                       'backtest/package.json', 'backtest/package-lock.json', 'terminal/src', 'screener/src',
                       'terminal/tsconfig.json', 'screener/tsconfig.json', 'shared',
-                      'catalog/releases.json', 'backtest/', 'screener/package.json',
+                      'catalog/releases.json', 'chartpatterns/src', 'chartpatterns/tsconfig.json', 'backtest/', 'screener/package.json',
                       'screener/package-lock.json', 'terminal/src', 'backtest/src', 'terminal/tsconfig.json', 'backtest/tsconfig.json',
-                      'shared', 'catalog/releases.json', 'screener/',
+                      'shared', 'catalog/releases.json', 'chartpatterns/src', 'chartpatterns/tsconfig.json', 'screener/',
                       'radar/package.json',
                       'radar/package-lock.json', 'shared', 'catalog/releases.json', 'radar/', 'overview/package.json',
                       'overview/package-lock.json', 'shared', 'catalog/releases.json',

@@ -20,6 +20,7 @@ SCREENER_NOT_READY with Retry-After, its 504 TIMEOUT, and anything else from it 
 import json
 import logging
 import re
+from urllib.parse import quote
 
 import httpx
 from fastapi import Depends, Request, Response
@@ -36,6 +37,7 @@ TIMEFRAMES = ('1D', '4h', '1h')                     # CONTRACT.md section 2: the
 PROFILES = ('strict', 'loose')
 KEY = re.compile(r'[0-9a-f]{16,64}')                # the worker's scan key (32 hex today); hexadecimal only
 TICKER = re.compile(r'[A-Z0-9]{1,12}')              # terminal-api's ticker rule (contract.ts TICKER)
+BAR_KEY = re.compile(r'\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?')   # a pattern's t_start (the worker's patterns.ts BAR_KEY)
 # The worker's refusals edge-bff passes on, each at its status (CONTRACT.md section 2; the worker's errors.ts). Any other
 # 4xx, a 5xx or an answer that is not JSON is outside its API: 503 PATTERN_SCAN_UNAVAILABLE.
 RELAYED = {'INVALID_INPUT': 422, 'TIMEFRAME_UNAVAILABLE': 400, 'NOT_FOUND': 404, 'DATA_UNAVAILABLE': 424,
@@ -162,10 +164,15 @@ class PatternScan:
         @app.get('/api/pattern-scan/v1/bars')
         async def pattern_scan_bars(request: Request, ticker: str | None = None, tf: str | None = None,
                                     p: Principal = Depends(reader)):
-            """One stock's bars of one timeframe for the chart (about one year), the newest last."""
+            """One stock's bars of one timeframe for the chart (about one year, or from a pattern's start `from` when it
+            is earlier), the newest last."""
             if ticker is None or not TICKER.fullmatch(ticker):
                 raise invalid('ticker', 'ticker is 1 to 12 capital letters or digits (right: BBCA; wrong: bbca).')
             if tf not in TIMEFRAMES:
                 raise invalid('tf', 'tf is one of 1D, 4h, 1h.')
-            return await self.relayed(request, await self.ask('GET', f'/v1/pattern-bars?ticker={ticker}&tf={tf}',
+            start = request.query_params.get('from')
+            if start is not None and not BAR_KEY.fullmatch(start):
+                raise invalid('from', "from is a pattern's t_start as the rows give it (right: 2026-03-02 or 2026-03-02 09:00; wrong: 02/03/2026).")
+            extra = f'&from={quote(start)}' if start is not None else ''
+            return await self.relayed(request, await self.ask('GET', f'/v1/pattern-bars?ticker={ticker}&tf={tf}{extra}',
                                                               p.owner_key))
