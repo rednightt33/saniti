@@ -31144,7 +31144,7 @@
     "047f9c4ee"
    ],
    "fix_note": "migration 20261216_100 (not applied): refresh_edge_algo stages the batch's full reads in one statement without index walks (ea_src); edge_algo_ticker reads from it, and a stock not staged (the daily step, a correction) reads its own rows with a bitmap scan from exactly the first stored session its reads need (79 sessions, or 250 at a new month)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/test_edge_algo_sql.py 17 passed on a throwaway PostgreSQL 16: the staged and unstaged path write the same rows on eight stocks, the daily window is exactly 79 or 250 sessions (both new tests caught a planted fault); the speed on dev's layout and 2 GB limit measured before the apply",
    "status": "waiting",
    "open_row": "",
@@ -31169,7 +31169,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M826",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M826",
    "status": "waiting",
    "open_row": "",
@@ -31194,7 +31194,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M826",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M826",
    "status": "waiting",
    "open_row": "",
@@ -31265,7 +31265,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M827",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M827",
    "status": "waiting",
    "open_row": "",
@@ -31336,7 +31336,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M827",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M827",
    "status": "waiting",
    "open_row": "",
@@ -31361,7 +31361,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M827",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M827",
    "status": "waiting",
    "open_row": "",
@@ -31386,7 +31386,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M827",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M827",
    "status": "waiting",
    "open_row": "",
@@ -31411,7 +31411,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31436,7 +31436,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31461,7 +31461,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31486,7 +31486,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31511,7 +31511,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31536,7 +31536,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31561,7 +31561,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31586,7 +31586,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31611,7 +31611,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31643,6 +31643,104 @@
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M825",
    "from": "fix"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "live",
+   "execution": "EXEC-SYNC-15DES",
+   "fix_commits": [
+    "b5383f93"
+   ],
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M820"
+   ],
+   "key": "errors/M820",
+   "finding_id": "M820",
+   "area": "edge-bff: build lab halaman dan tahap data set",
+   "title": "A data set at preview shut every lab build on the beta to all but '*'",
+   "finding": "CI Backend tests on ae193e65: 9 failed in tests/test_3f_lab_pages.py, ('public', 404) != ('lab', 200): catalog.holds_every_item asked holds_every of every kind, the data sets included, and a kind with a preview item is held only by '*' (UD28), so live and live_hourly at preview shut the lab builds of the Terminal and the Backtest to every admin.access account without '*'.",
+   "recheck_action": "Reproduce on the commit before the fix (a preview data set, an admin.access account holding {\"all\": true} on every family: public build); check the fix gives the lab build, a preview indicator still shuts it, and look for another reader of releases.KINDS that should read BUILT_KINDS.",
+   "fix_note": "releases.BUILT_KINDS (KINDS without SERVED_ONLY_TO_HOLDERS); catalog.holds_every_item reads it",
+   "author_test": "tests/test_3f_lab_pages.py 30 passed (the new test fails without the fix); 119 with releases, preview stage, public bundles, live switch, tab states, live prices",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M820"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "live",
+   "execution": "EXEC-SYNC-15DES",
+   "fix_commits": [
+    "30e36616"
+   ],
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M821"
+   ],
+   "key": "errors/M821",
+   "finding_id": "M821",
+   "area": "EDGE: gambar pertama halaman menunggu hak pengguna",
+   "title": "The Terminal drew MAPI and every panel before it knew the rights, then switched to BBCA with broker data locked",
+   "finding": "The user's two screenshots of the live site (2026-12-17): on opening, the Terminal showed MAPI, Loading MAPI, the Flow Timeline with its legend and the Broker activity panel loading; after a while it became BBCA with the Flow Timeline 'Broker data Locked', no Broker activity panel, intraday buttons and lock marks. Reproduced as a visitor: Loading MAPI from 2.0 s, the rights known at 2.5 s, BBCA drawn at 4.5 s; the frame read the session and guest again.",
+   "recheck_action": "Open the Terminal in EDGE's shell as a visitor (fresh, and with another account's panel folds kept), a Free and a Paid account (fresh and with a kept ticker): no ticker, panel, lock or timeframe button changes once drawn, and the frame reads no session; open the Backtest and every other framed page signed in and as a visitor, sign out and in as another account and after a session ends: the page follows the identity; look for another page that draws a rights-dependent part before the rights.",
+   "fix_note": "A: rights-pending and paintRights at the chosen ticker's /bundle answer, foldedAtStart, shared/opening-ticker.ts (Terminal and Backtest); B: shared/edge-session.ts fromShell (first read only); C: tests/test_rights_first_paint_browser.py",
+   "author_test": "tests/test_rights_first_paint_browser.py 5 passed (5 failed on the code before); terminal vitest 1712, backtest vitest 149, edge-bff browser suites of visitors, account changes and tabs; look_check11 pictures compared before and after",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M821"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "live",
+   "execution": "EXEC-SYNC-15DES",
+   "fix_commits": [
+    "33384b0b"
+   ],
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "key": "feature/exec-sync-15des-sy14-delayed-badge",
+   "finding_id": "SY14",
+   "area": "Terminal: label data tertunda 10 menit (SY14 A)",
+   "title": "The 10-minute data's badge says Delayed 10 min · updated HH:MM WIB",
+   "finding": "Check that the Terminal's badge for the 10-minute data reads 'Delayed 10 min · updated HH:MM WIB' on daily and intraday charts (an intraday chart keeps its note's head before it), 'Live' only without a delay, and that the paused and off texts still show; the user's words: \"SY14 A\".",
+   "recheck_action": "Open the Terminal with the 10-minute data (an account holding terminal.dataset:live) during market hours: the badge's words and time, on D and 15M; the badge with the stream paused.",
+   "fix_note": "liveCandles.ts badgeText; tests/data/live_candles.test.ts; live_check.mjs pattern",
+   "author_test": "terminal vitest live_candles 24 passed",
+   "evidence": "EXEC.md register SY14"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-SYNC-15DES",
+   "fix_commits": [
+    "c975ff05"
+   ],
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M829"
+   ],
+   "key": "errors/M829",
+   "finding_id": "M829",
+   "area": "Terminal: catatan grafik bertumpuk (riwayat dan lencana per jam)",
+   "title": "The history note and the hourly badge drawn over each other at the chart's top right",
+   "finding": "After the release of live_hourly on the live site (6151225e), a visitor on BBCA sees 'Last 730 days of history (after 16 Dec 2024)' and 'Hourly · prices as of 15:00:00 WIB' printed on the same place at the chart's top right; a Free account on an intraday chart has the history note over '15M history from ...'.",
+   "recheck_action": "Open the Terminal as a visitor and as Free on D and on 15M during and after market hours (the hourly badge, the history note, the intraday note together), at desktop and phone widths: no two notes' text over each other; a Paid account with the 10-minute badge on 15M (two lines, M675); look for any other part placed on its own at the chart's corners.",
+   "fix_note": "context.ts chartNote: one .tf-notes stack; chart.ts, main.ts historyNote and liveBar.ts make their notes through it; the stack moves as one past the legend; the grid cells hide it",
+   "author_test": "tests/test_rights_first_paint_browser.py (every note in the stack, none over another; fails on the deployed code); terminal vitest 1712; look_check11 pictures compared (the note's place unchanged where one note shows)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M829"
   }
  ]
 }

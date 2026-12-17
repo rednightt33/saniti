@@ -1191,9 +1191,12 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
 
 /* EXEC-UI-AUDIT-FIX F8: the intraday note (history start, last bar), top right of the plot (clear of the legend, the
    axes and the drawing tools) */
-.tf-note{position:absolute;top:6px;right:calc(var(--ax-r, 0px) + 12px);z-index:3;font-size:11px;color:#7b8798;
-  pointer-events:none;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
-@media(max-width:900px){.tf-note{top:auto;bottom:40px;right:8px;font-size:10px}}
+/* ERRORS M829: every note of the chart is a line of one stack at that place (context.ts chartNote), right-aligned, so
+   the history window, the intraday note and the live badge never draw over each other */
+.tf-notes{position:absolute;top:6px;right:calc(var(--ax-r, 0px) + 12px);z-index:3;display:flex;flex-direction:column;
+  align-items:flex-end;gap:2px;pointer-events:none}
+.tf-note{font-size:11px;color:#7b8798;pointer-events:none;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
+@media(max-width:900px){.tf-notes{top:auto;bottom:40px;right:8px}.tf-note{font-size:10px}}
 /* ERRORS M675: an intraday note with the live badge is two lines, right-aligned, so it never runs left into the legend */
 .tf-note .ln{display:block;text-align:right}.tf-note .sep{font-size:0}
 
@@ -1854,6 +1857,13 @@ select.idlg-in,.side.right select{-webkit-appearance:none;appearance:none;backgr
 .workspace.chart-max > .side,.workspace.chart-max > .side-resize,.workspace.chart-max .side.right,.workspace.chart-max #statsPanel,.workspace.chart-max #brokerPanel,.workspace.chart-max #flowPanel,.workspace.chart-max .flow-grip,.workspace.chart-max .side-rail{display:none !important}
 .pane-max .max-off,.pane-max[data-max-pane]:not([data-max-pane="0"]) .chart-legend{visibility:hidden}
 .workspace.chart-max .main-col,html.fit .workspace.chart-max .main-col{grid-template-rows:46px minmax(200px,1fr) 0}
+/* ERRORS M821: until the page knows what this person holds (main.ts paintRights, at the ticker's /bundle answer), nothing
+   that depends on it is drawn: no side column, Flow Timeline or ticker, and the controls a plan decides keep their place
+   unseen; the chart's column holds the loading ring alone (the same columns as chart-max) */
+body.rights-pending .workspace{grid-template-columns:minmax(0,1fr) !important}
+body.rights-pending .workspace > .side,body.rights-pending .workspace > .side-resize,body.rights-pending #statsPanel,body.rights-pending #brokerPanel,body.rights-pending #flowPanel,body.rights-pending .flow-grip{display:none !important}
+body.rights-pending .main-col,html.fit body.rights-pending .main-col{grid-template-rows:46px minmax(200px,1fr) 0}
+body.rights-pending #symbolPill,body.rights-pending #toggleAddPanel,body.rights-pending #timeframeGroup,body.rights-pending #styleGroup,body.rights-pending #indBtn,body.rights-pending #evBtn,body.rights-pending #rpDrawerBtn,body.rights-pending #modeGroup,body.rights-pending #seriesTabs{visibility:hidden}
 /* user 2026-11-08: a box over the whole Terminal page (placeBox keeps it in the window). EXEC-TERMINAL-REFINE R6: under the
    floating windows (z 50-59) and their dim (49), so an open window is never covered by a box (FL51's and FL52's z 60 drew them
    over the Broker inventory window and its chart) and the box is dimmed with the page behind it; above the page's own layers */

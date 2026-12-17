@@ -1,5 +1,36 @@
 # Database changelog
 
+## 2026-12-17 — EXEC-SYNC-15DES SY18: migration 20261216_050 (the hourly candle for visitors and Free, `live_hourly`) applied with the release
+
+The user 2026-12-17: "Deploy semua: push main, pindah live, migrasi 050". Applied after the live site moved to `6151225e`
+(where `live_hourly` is released), so no visitor or Free account held it while it was at preview.
+
+- **Jobs (orc-test-runner, `scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py`, `DATABASE_URL` set for
+  the run and removed, `VAR_REMOVED`):** DRYRUN then APPLY,
+  `verification/edge_multiuser/jobs/migration20261216_050{,_apply}.params.json` and `_dryrun.log`/`_apply.log`; sha256
+  `c1c9f4b4…` (APPLIED.sha256).
+- **Read back (the APPLY job's probes):** `terminal.dataset` of the plan free `{"ids": ["price", "intraday",
+  "live_hourly"]}`, guest `{"ids": ["price", "live_hourly"]}`, paid `{"all": true}` (unchanged); 4 plans; 0 overrides of
+  `terminal.dataset` (the load test's were deleted by its job); 74 capabilities.
+- **From outside:** a visitor's hourly candle of BBCA answered 200 on the live site (RAILWAY_CHANGELOG.md this date).
+
+## 2026-12-17 — EXEC-SYNC-15DES SY17: the load test's account (rows of `edge_bff.users`, `identities`, overrides and audit; made and taken down by one job)
+
+The user 2026-12-17: "A" (run the load test on the live site now), then, while it ran: "jalankan skrg saja gakpapa, site
+kt belum ada yg pakai gak usah nunggu bursa close". The account is SY16 A ("Akun khusus uji beban").
+
+- **Job (orc-test-runner `8af7c48a`, `scripts/onboarding/loadtest_job.py`, `DATABASE_URL` set for the run and removed,
+  `VAR_REMOVED`):** one transaction made user 5 `loadtest_202612170112` (an address under `.invalid`, the default plan,
+  active, verified), its password identity (scrypt at edge-bff's cost; the password only in the job's memory), the test
+  mark (audit `account.test_mark`) and two overrides with a reason and an end two hours later (`terminal.dataset` the
+  default plan's ids plus `live`, `terminal.live_streams` 1000; audit `account.override` each).
+- **Taken down in the same job (one transaction, committed before the line was printed):** overrides deleted 2,
+  sessions revoked 1, the test mark removed, status `disabled`, each with its audit row. The user row, its identity and
+  the audit rows stay (an account is never deleted; the address is nobody's mailbox).
+- **Read back:** from the job's own transaction (the counts above). The read-only pgweb role has no right on `edge_bff`
+  tables, so no second reader; the overrides would have ended by themselves at 03:12 UTC.
+- **Result of the test:** RAILWAY_CHANGELOG.md this date.
+
 ## 2026-12-17 — EXEC-SYNC-15DES SY15: migration 20261216_051 (the live-price streams an account holds, `terminal.live_streams`) applied
 
 The user 2026-12-17: "Akun khusus uji beban, ok deploy sync dulu", answering the question that named this migration

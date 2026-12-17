@@ -240,8 +240,8 @@
     {"kind": "dataset", "id": "yield", "stage": "released"},
     {"kind": "dataset", "id": "intraday", "stage": "released"},
     {"kind": "dataset", "id": "reference", "stage": "released"},
-    {"kind": "dataset", "id": "live", "stage": "preview"},
-    {"kind": "dataset", "id": "live_hourly", "stage": "preview"}
+    {"kind": "dataset", "id": "live", "stage": "released"},
+    {"kind": "dataset", "id": "live_hourly", "stage": "released"}
   ],
   "tabs": [
     {"id": "terminal", "stage": "released"},

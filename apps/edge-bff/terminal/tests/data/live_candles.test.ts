@@ -138,10 +138,11 @@ describe('what a live change does to the candles', () => {
 
 describe('the badge', () => {
   const at = Date.parse('2026-12-10T03:42:13Z');                     // 10:42:13 WIB
-  it('says live, the delay and the time of the last change', () => {
+  it('says the delay and the time of the last change, and live only without a delay (SY14 A)', () => {
     expect(wibTime(at)).toBe('10:42:13');
-    expect(badgeText({ status:'live', delay:{ BBRI:600 }, changedAt:{ BBRI:at } }, 'BBRI')).toBe('Live · 10 min delay · updated 10:42:13 WIB');
-    expect(badgeText({ status:'live', delay:{ BBRI:600 }, changedAt:{} }, 'BBRI')).toBe('Live · 10 min delay');
+    expect(badgeText({ status:'live', delay:{ BBRI:600 }, changedAt:{ BBRI:at } }, 'BBRI')).toBe('Delayed 10 min · updated 10:42 WIB');
+    expect(badgeText({ status:'live', delay:{ BBRI:600 }, changedAt:{} }, 'BBRI')).toBe('Delayed 10 min');
+    expect(badgeText({ status:'live', delay:{ BBRI:0 }, changedAt:{ BBRI:at } }, 'BBRI')).toBe('Live · updated 10:42:13 WIB');
   });
   it('says paused when the worker or the stream stopped, and nothing for a ticker the stream does not carry', () => {
     expect(badgeText({ status:'retrying', delay:{ BBRI:600 }, changedAt:{ BBRI:at } }, 'BBRI')).toBe('Live data paused · last update 10:42:13 WIB');

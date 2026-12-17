@@ -28,6 +28,24 @@ export const store = {
   set(k: string, v: string) { let was: string | null = null; try{ was = localStorage.getItem(at(k)); localStorage.setItem(at(k),v) }catch(e){ return } if(was !== v) told(k) },
   remove(k: string) { let was: string | null = null; try{ was = localStorage.getItem(at(k)); localStorage.removeItem(at(k)) }catch(e){ return } if(was !== null) told(k) }
 };
+/** ERRORS M821: a side panel's fold when a page starts: the person's own choice (kept), else folded while broker data
+    comes later (a stock whose broker data the principal holds) and open otherwise (broker data locked, a bond, the
+    fixture). One rule for the first paint (main.ts paintRights) and the panels (stats.ts, broker.ts). */
+/** ERRORS M829 (seen on the live site 2026-12-17 after the hourly candle's release: "Last 730 days of history" and
+    "Hourly · prices as of 15:00:00 WIB" drawn over each other): the chart's notes at its top right (the history window,
+    the intraday note, the live badge) are lines of one stack (`.tf-notes`), so two of them never draw over each other,
+    whichever appear together. A new note of the chart is made here, never placed on its own. */
+export function chartNote(container: HTMLElement, cls = ''): HTMLElement {
+  const host = container.parentElement || document.body;
+  let stack = host.querySelector<HTMLElement>(':scope > .tf-notes');
+  if (!stack) { stack = document.createElement('div'); stack.className = 'tf-notes'; host.appendChild(stack) }
+  const note = document.createElement('div');
+  note.className = `tf-note${cls ? ' ' + cls : ''}`;
+  stack.appendChild(note);
+  return note;
+}
+export const foldedAtStart = (side: 'stats' | 'broker', brokerLater: boolean) =>
+  ((side === 'stats' ? store.get('ml.stats.collapsed') : store.get('ml.broker.collapsed')) ?? (brokerLater ? '1' : '0')) === '1';
 
 export const nfCompact = new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:1});
 /** EXEC-QA5-FIX (QA 2026-11-07, S-08): an axis tick keeps two decimals, so 1,250 reads 1.25K, not "1.3K" beside 1.3K */

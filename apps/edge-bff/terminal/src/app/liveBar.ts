@@ -20,9 +20,11 @@
    - Solution B (ERRORS M667): the live bars are drawn only while they join the stored candles (data/liveFeed.ts
      joinPart); a bar after a hole in the feed is not drawn or built and the badge says "Live off · ..." (nothing joins)
      or "Live stopped at ..." (UD226 a: the bars before the hole stay).
-   - The badge: "Live · 10 min delay · updated HH:MM:SS WIB" (paused: "Live data paused · last update ..."), top right of
+   - The badge: "Delayed 10 min · updated HH:MM WIB" (SY14 A; "Live" only without a delay; paused: "Live data paused ·
+     last update ..."), top right of
      the chart (an intraday chart's note keeps its first part, "15M history from ...", before it). */
 import type { Ctx } from './context';
+import { chartNote } from './context';
 import { lifeId, onDispose } from './life';
 import { joinPart, liveFeed, liveKey, type LiveBar } from '../data/liveFeed';
 import { badgeText, planCandles, volumePoint, type CandleChange } from '../data/liveCandles';
@@ -188,7 +190,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
       return;
     }
     if (!text) { own?.remove(); own = null; return }
-    if (!own) { own = document.createElement('div'); own.className = 'tf-note live-note'; host?.appendChild(own) }
+    if (!own) own = chartNote(ctx.container, 'live-note');   // ERRORS M829: under the history note, never over it
     if (own.textContent !== text) own.textContent = text;
     placeNote(own);
   }
@@ -196,7 +198,9 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
      drawn text would meet, it moves under the legend (a phone keeps its place at the bottom of the plot) */
   const legendEl = host?.querySelector('.chart-legend') as HTMLElement | null;
   const textBoxes = (el: Element) => { const r = document.createRange(); r.selectNodeContents(el); return [...r.getClientRects()].filter(b => b.width > 0 && b.height > 0) };
-  function placeNote(el: HTMLElement | null) {
+  function placeNote(note: HTMLElement | null) {
+    // the stack of the chart's notes moves as one (ERRORS M829): the badge's line with the lines above it
+    const el = (note?.closest('.tf-notes') as HTMLElement | null) || note;
     if (!el || !host || !legendEl) return;
     el.style.top = '';
     if (getComputedStyle(el).top === 'auto') return;                   // placed from the bottom (a phone)

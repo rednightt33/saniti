@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=0b7525b5ae1ccbc607b6f63bfcd89de871cd2a82654462ca7ac7e69367c8753a by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=29b82ca40f6fd54fe1819899610dbbd3f52096282484b6837f169a246192c6a4 by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -595,7 +595,54 @@ ${identity}`;
       noteVersion(res);
       return { login: "", ownerKey: null, csrf: "", access: d?.access ?? null, raw: d, guest: true };
     }
+    function asVisitor(visitor) {
+      if (identity && identity !== GUEST_IDENTITY) {
+        fireResets();
+        reloadPage();
+      }
+      const was = lastLogin();
+      if (was && was !== GUEST_IDENTITY) void clearUserState({ keepStampsOf: was });
+      try {
+        areaOf("local")?.setItem(LAST_LOGIN_KEY, GUEST_IDENTITY);
+      } catch {
+      }
+      if (!identity) identity = GUEST_IDENTITY;
+      now = visitor;
+      return visitor;
+    }
+    async function fromShell() {
+      let shell;
+      try {
+        const w = globalThis.window;
+        if (!w || !w.parent || w.parent === w || w.parent.location.origin !== w.location.origin) return null;
+        shell = w.parent.Edge;
+        if (!shell || typeof shell !== "object") return null;
+      } catch {
+        return null;
+      }
+      try {
+        const a = shell.auth;
+        if (a && typeof a === "object" && typeof a.csrf_token === "string" && a.csrf_token) {
+          noteVersionValue(typeof a.access?.version === "string" ? a.access.version : null);
+          return accept(a);
+        }
+        if (!guests || typeof shell.visitorAccess !== "function") return null;
+        const d = await shell.visitorAccess();
+        if (!d || d.visitor !== true) return null;
+        noteVersionValue(typeof d.access?.version === "string" ? d.access.version : null);
+        return asVisitor({ login: "", ownerKey: null, csrf: "", access: d.access ?? null, raw: d, guest: true });
+      } catch (e) {
+        if (e instanceof SessionError) throw e;
+        return null;
+      }
+    }
+    let shellTried = false;
     const session = () => p || (p = (async () => {
+      if (!shellTried) {
+        shellTried = true;
+        const held = await fromShell();
+        if (held) return held;
+      }
       let res;
       try {
         res = await f(SESSION_URL, { credentials: "same-origin" });
@@ -605,21 +652,7 @@ ${identity}`;
       if (!res.ok) {
         const e = await errorOf(res);
         const visitor = res.status === 401 && guests ? await guestRead() : null;
-        if (visitor) {
-          if (identity && identity !== GUEST_IDENTITY) {
-            fireResets();
-            reloadPage();
-          }
-          const was = lastLogin();
-          if (was && was !== GUEST_IDENTITY) void clearUserState({ keepStampsOf: was });
-          try {
-            areaOf("local")?.setItem(LAST_LOGIN_KEY, GUEST_IDENTITY);
-          } catch {
-          }
-          if (!identity) identity = GUEST_IDENTITY;
-          now = visitor;
-          return visitor;
-        }
+        if (visitor) return asVisitor(visitor);
         if (res.status === 401) saySignedOut();
         throw new SessionError(e, accessText(e) || `EDGE answered ${res.status}.`);
       }
@@ -777,6 +810,7 @@ ${identity}`;
           the account falls back to this page's own read. Only before the first read. */
       adopt(from) {
         if (p) return;
+        shellTried = true;
         const mine = (async () => {
           const got = await from();
           if (!got || !got.raw || typeof got.raw !== "object") throw new Error("no session to adopt");

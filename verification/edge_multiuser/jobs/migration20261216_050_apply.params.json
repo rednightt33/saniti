@@ -1,0 +1,28 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20261216_050_edge_bff_live_hourly_release.sql"
+ ],
+ "probes": [
+  [
+   "dataset_rows",
+   null,
+   "SELECT p.plan_key, p.is_default, p.for_guests, c.value::text FROM edge_bff.plans p JOIN edge_bff.plan_capabilities c ON c.plan_key = p.plan_key AND c.capability_key = 'terminal.dataset' ORDER BY 1"
+  ],
+  [
+   "plans",
+   null,
+   "SELECT count(*) FROM edge_bff.plans"
+  ],
+  [
+   "overrides_dataset",
+   null,
+   "SELECT count(*) FROM edge_bff.user_capability_overrides WHERE capability_key = 'terminal.dataset'"
+  ],
+  [
+   "capabilities",
+   null,
+   "SELECT count(*) FROM edge_bff.capabilities"
+  ]
+ ]
+}
