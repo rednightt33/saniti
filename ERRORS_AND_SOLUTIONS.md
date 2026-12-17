@@ -8980,6 +8980,45 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M821 — The Terminal paints a ticker and panels it has not decided yet ("Loading MAPI", Flow Timeline, Broker activity), then switches to what the person holds (BBCA, broker data locked) seconds later (found 2026-12-17 by the user on the live site; open, the fix proposed and waiting for the user's go)
+
+- **Symptom (the user's two screenshots, 2026-12-17):** on opening app.edgefinance.id the Terminal shows "MAPI", "Loading
+  MAPI", the Flow Timeline with its legend and the Broker activity panel (Broker summary, Top accumulators, Broker
+  inventory, Bandar detector) loading; "after a while" it becomes BBCA, the Flow Timeline "Broker data Locked", no Broker
+  activity panel, intraday buttons, lock marks and the drawing tools.
+- **Reproduced (Chromium, a visitor on the live site `386d848b`, 2026-12-17 01:5x UTC, scratchpad `flash/probe.cjs`):**
+  a first visit shows "Loading MAPI" from 2.0 s; the rights are known at about 2.5 s (the three catalogs answered); BBCA is
+  drawn at about 4.5 s. With the panel folds this browser kept (`ml.stats.`, `ml.broker.` open) the panels and "MAPI"
+  show from 0.65 s, the rights at about 1.2 s, BBCA at 2.0 s. The frame reads `/api/v1/auth/session` (401) and
+  `/api/v1/auth/guest` again at 2.12-2.31 s although the shell read both at 1.33-1.59 s.
+- **Verified cause:**
+  1. `apps/edge-bff/terminal/src/main.ts:318-331` `prepare()` paints before any data: the ticker `stored || 'MAPI'` (a
+     fixed default; `ml.symbol` is the account's and was cleared for the visitor), "Loading MAPI", and the side panels by
+     the browser's kept folds, on the shipped markup, which is the full layout of a holder of everything.
+  2. `terminal/src/data/live.ts:370-397` knows the principal's rights after the session and the catalogs and picks the
+     ticker from them (`guess`: the kept ticker, MAPI, the plan's first, the first not locked), but the page applies the
+     rights only when the chart is built (`main.ts` `finish` → `start`), after the ticker list, `/bundle` and the files:
+     about 2 s later on a first visit, 0.8 s on a reload.
+  3. The Terminal's frame does not take the shell's session answer (`shared/edge-session.ts` `adopt` serves chart frames
+     only, and never a visitor), so the rights wait for a second session and guest read.
+- **General class:** a page that paints what depends on who is looking (the ticker, panels, locks, buttons) from shipped
+  markup, browser-kept state or a fixed default before it knows the principal's rights, and corrects it only when its
+  data is drawn. The same mechanism: the Backtest's fixed `'MAPI'` (`backtest/src/state.ts:40,47`, corrected at
+  `app.ts:89` once the stock list is read); the multi-chart grid starting the kept charts before the session answer
+  (PAGE_LOAD_ARCHITECTURE 7a, by design); every page with a locked panel or a per-plan list; any new data with per-plan
+  lists (cross-asset, macro).
+- **Proposed fix (not built; the user's go needed):** (A) the page paints no rights-dependent part before the rights:
+  a neutral loading state without a ticker name and without the panels; as soon as the rights are known (before the
+  data), one step paints the ticker the rights chose, the panels shown, hidden or locked, the lock marks and the buttons,
+  from the same lock functions the chart build uses; the fixed `'MAPI'` leaves the paint (the ticker comes from the same
+  rule as `guess`). (B) the frame takes the shell's session answer (visitor included) instead of reading it again, and the
+  catalogs become first reads of the frame's document, so the rights are known within about 0.1-0.2 s of the frame's
+  start. (C) a browser guard: on every page with rights-dependent parts, a visitor, a Free and a Paid principal see no
+  rights-dependent element change after it was first painted, and the rights are painted within a budget of the rights
+  answer; KNOWN SLOP KS-33.
+- **Status:** OPEN, the proposal sent to the user 2026-12-17 (register EXEC-SYNC-15DES); to be deployed with M820 and the
+  release of SY18 (the user: "Akan dijalankan nanti bersamaan perbaikan tsb.").
+
 ### M820 — CI red on `ae193e65` and later (the beta and the live site run `386d848b`): a data set at preview shut every page's lab build on the beta to all but the owner's `*` (found 2026-12-17 reading the CI at the end of the work; fixed in `b5383f93`, on the branch, not deployed, tested by its author only)
 
 - **Symptom:** Backend tests, job edge-bff, runs of `ae193e65` on `main` and `live`: 9 failed of 1,582, all in
