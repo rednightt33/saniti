@@ -12,7 +12,7 @@ import { customSpan } from './ctx.ts';
 import { adPeriod, audOf, audRange, brSel, rangeOn, rangeRet } from './cards/br.ts';
 import { esc, heat } from './ui.ts';
 import { W } from './words.ts';
-import { addTo, seedSort, seedExtra, basisHead, basisName, choose, closesAll, colOf, customOpt, fileOf, legend, lineChart, railWire, seg, sw, table, tdNum, tdText, tdTicker, XC, type XCustom, type XDef, type XSeries, type XV } from './xv.ts';
+import { addTo, pickOf, isHi, anyHi, chosenOf, dropLine, lineKind, secC, seedSort, seedExtra, basisHead, basisName, choose, closesAll, colOf, customOpt, fileOf, legend, lineChart, railWire, seg, sw, table, tdNum, tdText, tdTicker, type Pick, type XCustom, type XDef, type XSeries, type XV } from './xv.ts';
 /* SECTOR-QA-20261214 (E-02): a stock's days in its status counted from the dates, as the card does (M.statusSessions, capped
    and marked "+" beyond the cap), never the day file's own count raw */
 const daysOf = (x: XV, since: string | null | undefined, days: N | undefined, ab: N | boolean | null | undefined) => {
@@ -35,7 +35,9 @@ function dayStocks(x: XV, names: string[], withCloses = false) {
   for (const sec of names) { const f = withCloses ? fileOf(x.stocks(sec)) : null, cm = f ? closesAll(f, D.dates) : null; D.members(sec).forEach(r => out.push({ ...r, c: cm ? cm.get(r.t) || null : null })) }
   return out;
 }
-const pick1 = (st: { sel: string; extra: string[]; pick: string | null }, x: XV) => (n: string, e: MouseEvent | KeyboardEvent) => { (e.ctrlKey || e.metaKey) ? addTo(st, n) : choose(st, n) && (st.pick = null); x.draw() };
+/** a breadth line's colour: a sector's own (RF8), the market's ink */
+const secB = (D: M.Data, n: string) => (n === D.market ? 'var(--text)' : secC(n));
+const pick1 = (st: Pick & { pick: string | null }, x: XV) => (n: string, e: MouseEvent | KeyboardEvent) => { (e.ctrlKey || e.metaKey) ? addTo(st, n) : choose(st, n) && (st.pick = null); x.draw() };
 /* UD242 A (E-01): the Breadth windows start on the card's main line, the market's "all stocks" too (cards/br.ts brSel); a
    market row can be chosen as the cards allow; its stocks are every stock, once */
 const startSel = (x: XV) => brSel(x.c);
@@ -48,15 +50,15 @@ export const bhWin: XDef = { mode: 'chart', open(x) {
   // SW7 A: the card's Custom period (customSpan on the levels, as cards/br.ts brH) as the window's "Custom" choice, chosen
   const cb = x.c.S.bhP === 'C' && x.c.S.bhR ? customSpan(D, x.c.S.bhR, '6M', { level: true }).s : null;
   const cr: XCustom | null = cb ? { b: Math.max(1, cb.first ?? cb.base), e: cb.last, label: M.rangeLabel(D.dates[Math.max(1, cb.first ?? cb.base)], D.dates[cb.last], D.ref) } : null;
-  const st = { n: x.c.S.bhM === 200 ? 200 : 50, p: cr ? 'C' : PP.includes(x.c.S.bhP) ? x.c.S.bhP : '6M', sel: startSel(x), extra: [] as string[], pick: null as string | null, peekS: null as string | null, ih: !x.c.S.bhHid.includes('__px'), a: 0, b: 0 };
+  const st = pickOf(x, { n: x.c.S.bhM === 200 ? 200 : 50, p: cr ? 'C' : PP.includes(x.c.S.bhP) ? x.c.S.bhP : '6M', sel: startSel(x), extra: [] as string[], pick: null as string | null, peekS: null as string | null, ih: !x.c.S.bhHid.includes('__px'), a: 0, b: 0 });
   st.extra = seedExtra(D, st.sel, x.c.S.bhX);
   if (x.c.S.bhHid.includes(st.sel)) x.off.add('sel');
   const lo = () => (st.p === 'C' && cr ? cr.b : Math.max(1, D.E - D.P(st.p) + 1)), hi = () => (st.p === 'C' && cr ? cr.e : D.E), reset = () => { st.a = lo(); st.b = hi() };
   reset();
   railWire(x, (k, v) => { if (k === 'n') st.n = +v; else { st.p = v; reset() } x.draw() });
-  x.lgClick = id => { if (id === 'right') st.ih = !st.ih; else if (id.startsWith('x:')) addTo(st, id.slice(2)); else return false; return true };
+  x.lgClick = id => { if (id === 'right') st.ih = !st.ih; else if (id.startsWith('x:')) dropLine(st, id.slice(2)); else return false; return true };
   return () => {
-    const ln = (g: string) => M.breadthLine(D.breadth(g), st.n as 50 | 200), lab = `EMA${st.n}`, chosen = [st.sel, ...st.extra];
+    const ln = (g: string) => M.breadthLine(D.breadth(g), st.n as 50 | 200), lab = `EMA${st.n}`, chosen = chosenOf(st);
     x.el.rail.innerHTML = seg('n', 'Above', [['50', 'EMA50'], ['200', 'EMA200']], String(st.n)) + seg('p', W.xv.period, [...PP.map(p => [p, p] as [string, string]), ...customOpt(cr)], st.p);
     x.win.setTitle(W.brH.title, `How many stocks are above their average, against ${D.market} · ${M.dateIn(D.dates[D.E], D.ref)}`);
     const row = (n: string) => { const l = ln(n); return { n, sn: nmB(D, n), v: l[st.b], d5: M.minus(l[st.b], l[st.b - 5]), v0: l[st.a], k: D.members(n).length } };
@@ -65,16 +67,16 @@ export const bhWin: XDef = { mode: 'chart', open(x) {
       cols: [secCol(D, st), { k: 'v', label: () => `Above ${lab}<br>${esc(dl(D, st.b))}`, name: `Above ${lab}`, w: 92, html: r => tdNum(r.v, sh0, false) },
         { k: 'd5', label: 'vs 5<br>sessions', name: 'vs 5 sessions', w: 72, html: r => tdNum(r.d5, q => M.ppx(q, 0) + ' pp') }, { k: 'v0', label: () => `At the start<br>${esc(dl(D, st.a))}`, name: 'At the start', w: 84, html: r => tdNum(r.v0, sh0, false) },
         { k: 'k', label: 'Stocks', w: 58, html: r => tdNum(r.k, q => String(q), false) }],
-      rows: () => D.names.map(row), foot: () => [row(D.market)], on: r => r.n === st.sel, onRow: pick1(st, x),
+      rows: () => D.names.map(row), foot: () => [row(D.market)], on: r => isHi(st, r.n), onRow: pick1(st, x),
       // SECTOR-QA-20261214 (E-07): a row under the pointer previews its sector's line, as the other windows whose chart draws sectors
       onPeek: n => { const v = n && n !== D.market ? n : null; if (st.peekS !== v) { st.peekS = v; x.repaint() } } });
     x.el.cht.textContent = 'Breadth'; x.el.chs.textContent = `% of stocks closing above their ${lab} · ${D.market} on the right`;
-    legend(x, [{ id: 'sel', t: `${nmB(D, st.sel)} (main)` }, ...st.extra.map((n, i) => ({ id: 'x:' + n, t: nmB(D, n), c: XC[i], rm: true })), ...(st.extra.length || st.sel === D.market ? [] : [{ id: 'all', t: W.allShort(D.market), c: '#c3c8d0' }]), { id: 'right', t: `${D.market} (right axis)`, dash: true, on: st.ih }]);
+    legend(x, [{ id: 'sel', t: `${nmB(D, st.sel)} (main)`, c: secB(D, st.sel) }, ...st.extra.map((n, i) => ({ id: 'x:' + n, t: nmB(D, n), c: secB(D, n), rm: true })), ...(st.extra.length || st.sel === D.market ? [] : [{ id: 'all', t: W.allShort(D.market), c: '#c3c8d0' }]), { id: 'right', t: `${D.market} (right axis)`, dash: true, on: st.ih }]);
     lineChart(x, x.el.cv, { id: 'xv-bh', key: `${st.n}|${st.p}`, dates: D.dates, lo: lo(), hi: hi(), noZero: true, fmt: sh0,
       right: st.ih ? { n: D.market, a: D.IH, fmt: v => Math.round(v).toLocaleString('en-US') } : null,
       series: () => { const out: XSeries[] = []; if (!st.extra.length && st.sel !== D.market) out.push({ n: W.allShort(D.market), a: ln(D.market), kind: 'thin', color: '#c3c8d0', lg: 'all' });
-        st.extra.forEach((n, i) => out.push({ n, label: nmB(D, n), a: ln(n), kind: 'col', color: XC[i], lg: 'x:' + n })); if (st.peekS && st.peekS !== st.sel && !st.extra.includes(st.peekS)) out.push({ n: st.peekS, label: D.short(st.peekS), a: ln(st.peekS), kind: 'peek', lg: 'peek' });
-        out.push({ n: st.sel, label: nmB(D, st.sel), a: ln(st.sel), kind: 'sel', lg: 'sel' }); return out },
+        st.extra.forEach((n, i) => out.push({ n, label: nmB(D, n), a: ln(n), kind: lineKind(st, n), color: secB(D, n), lg: 'x:' + n })); if (st.peekS && st.peekS !== st.sel && !st.extra.includes(st.peekS)) out.push({ n: st.peekS, label: D.short(st.peekS), a: ln(st.peekS), kind: 'peek', lg: 'peek' });
+        out.push({ n: st.sel, label: nmB(D, st.sel), a: ln(st.sel), kind: lineKind(st, st.sel), color: secB(D, st.sel), lg: 'sel' }); return out },
       view: (a, b) => { st.a = a; st.b = b; x.draw() },
       click: (s, e) => { if (D.names.includes(s.n)) { (e.ctrlKey || e.metaKey) ? addTo(st, s.n) : choose(st, s.n); x.draw() } } });
     // the stocks' EMA status is the day file's, on the page's date (SW3 1); their return follows the chart's view
@@ -92,7 +94,7 @@ export const bhWin: XDef = { mode: 'chart', open(x) {
 /* ===================== Breadth heatmap table ===================== */
 export const btWin: XDef = { mode: 'table', open(x) {
   // UD242 A (E-11): the card's "% / Stock count" and its sort
-  const D = x.D, st = { sel: startSel(x), extra: [] as string[], pick: null as string | null, c: x.c.S.btC === 'cnt' ? 'cnt' : 'pct' };
+  const D = x.D, st = pickOf(x, { sel: startSel(x), extra: [] as string[], pick: null as string | null, c: x.c.S.btC === 'cnt' ? 'cnt' : 'pct' });
   seedSort(x, 'bt-l', x.c.S.btTS, { k: 'e50', dir: -1 }, k => (k === 'N' ? 'k' : k === 'dl' ? 'de' : ['sn', 'u1', 'u5', 'u21', 'uC', 'e50', 'e200'].includes(k) ? k : null));
   railWire(x, (k, v) => { if (k === 'c') st.c = v; x.draw() });
   return () => {
@@ -110,8 +112,8 @@ export const btWin: XDef = { mode: 'table', open(x) {
     table(x, x.el.lb, { id: 'bt-l', key: r => r.n, def: { k: 'e50', dir: -1 }, note: x.el.ln, cls: 'hm',
       cols: [secCol(D, st, 118), hc('u1', 'Up<br>1D', 'Up 1D'), hc('u5', 'Up<br>1W', 'Up 1W'), hc('u21', 'Up<br>1M', 'Up 1M'), ...(usp ? [{ k: 'uC', label: `Up<br>${uLab}`, name: 'Up ' + uLab, w: 74, html: (r: any) => (uret ? hc('uC', '', '').html(r) : `<td>${ur && ur.state === 'loading' ? '…' : '—'}</td>`) }] : []), hc('e50', '&gt;<br>EMA50', 'Above EMA50'), hc('e200', '&gt;<br>EMA200', 'Above EMA200'),
         { k: 'de', label: 'Δ EMA50<br>1W', name: 'Δ EMA50 1W', w: 70, html: r => tdNum(r.de, q => M.ppx(q, 0) + ' pp') }, { k: 'k', label: 'Stocks', w: 56, html: r => tdNum(r.k, q => String(q), false) }],
-      rows: () => D.names.map(row), foot: () => [row(D.market)], on: r => r.n === st.sel, onRow: pick1(st, x) });
-    const chosen = [st.sel, ...st.extra], rows = dayStocks(x, secsOf(D, chosen)).map(r => ({ ...r, rC: uret ? uret.get(r.t) ?? null : null }));
+      rows: () => D.names.map(row), foot: () => [row(D.market)], on: r => isHi(st, r.n), onRow: pick1(st, x) });
+    const chosen = chosenOf(st), rows = dayStocks(x, secsOf(D, chosen)).map(r => ({ ...r, rC: uret ? uret.get(r.t) ?? null : null }));
     x.el.tbt.textContent = `Stocks in ${chosen.map(n => nmB(D, n)).join(' + ')}`; x.el.tbs.textContent = `${rows.length} · returns and the distance from their EMAs on ${M.dateIn(D.dates[E], D.ref)}`;
     table(x, x.el.tw, { id: 'bt-r', key: r => r.t, def: { k: 'd50', dir: -1 }, note: x.el.tn, search: r => r.t + ' ' + r.n,
       cols: [{ k: 't', label: 'Ticker · name', w: 150, l: true, txt: true, html: tick }, stkSec(D, st),
@@ -125,7 +127,7 @@ export const btWin: XDef = { mode: 'table', open(x) {
 
 /* ===================== Breadth by sector ===================== */
 export const baWin: XDef = { mode: 'table', open(x) {
-  const D = x.D, st = { md: ['ema', 'ihsg', 'pos'].includes(x.c.S.brM) ? x.c.S.brM : 'ema', sel: startSel(x), extra: [] as string[], pick: null as string | null };
+  const D = x.D, st = pickOf(x, { md: ['ema', 'ihsg', 'pos'].includes(x.c.S.brM) ? x.c.S.brM : 'ema', sel: startSel(x), extra: [] as string[], pick: null as string | null });
   railWire(x, (k, v) => { st.md = v; x.draw() });
   return () => {
     const ih5 = M.ret(D.IH, D.E, D.P('1W')), ok = (r: M.Row): boolean | null => (st.md === 'ema' ? (r.e50 == null ? null : r.e50 === 1) : !fin(r.r5d) ? null : st.md === 'ihsg' ? fin(ih5) && (r.r5d as number) > ih5 : (r.r5d as number) > 0);
@@ -138,8 +140,8 @@ export const baWin: XDef = { mode: 'table', open(x) {
       cols: [secCol(D, st), { k: 'v', label: () => `% ${st.md === 'ema' ? 'above EMA50' : st.md === 'ihsg' ? `beat ${esc(D.market)} 5D` : 'up 5D'}`, name: 'Share', w: 190,
           html: r => (fin(r.v) ? `<td class="bar"><span class="bt"><i style="left:0;width:${r.v}%;background:${r.v > 50 ? 'var(--up)' : 'var(--down)'}"></i><s class="half"></s></span><b>${sh0(r.v)}</b></td>` : '<td>—</td>') },
         { k: 'a', label: 'Stocks', w: 70, html: r => `<td>${r.a} of ${r.k}</td>` }],
-      rows: () => D.names.map(row), foot: () => [row(D.market)], on: r => r.n === st.sel, onRow: pick1(st, x) });
-    const chosen = [st.sel, ...st.extra], rows = dayStocks(x, secsOf(D, chosen)).map(r => { const o = ok(r); return { ...r, ok: o == null ? null : o ? 1 : 0, ex: M.minus(r.r5d, ih5) } });
+      rows: () => D.names.map(row), foot: () => [row(D.market)], on: r => isHi(st, r.n), onRow: pick1(st, x) });
+    const chosen = chosenOf(st), rows = dayStocks(x, secsOf(D, chosen)).map(r => { const o = ok(r); return { ...r, ok: o == null ? null : o ? 1 : 0, ex: M.minus(r.r5d, ih5) } });
     x.el.tbt.textContent = `Stocks in ${chosen.map(n => nmB(D, n)).join(' + ')}`; x.el.tbs.textContent = `${rows.filter(r => r.ok === 1).length} of ${rows.filter(r => r.ok != null).length} ${lab}`;
     table(x, x.el.tw, { id: 'ba-r', key: r => r.t, def: { k: 'ok', dir: -1 }, note: x.el.tn, search: r => r.t + ' ' + r.n,
       cols: [{ k: 't', label: 'Ticker · name', w: 150, l: true, txt: true, html: tick }, stkSec(D, st), { k: 'ok', label: 'Counts as', w: 92, l: true, txt: true, html: r => tdText(tag(r.ok == null ? null : r.ok === 1, 'Yes', 'No')) },
@@ -154,14 +156,14 @@ export const bnWin: XDef = { mode: 'table', leftW: 460, open(x) {
   const D = x.D, HL: Record<string, string> = { r1d: '1D', r5d: '1W', r1m: '1M' };
   // SW7 A: the card's Custom range (cards/br.ts adPeriod: every sector file counted) as the window's "Custom" choice, chosen
   const ad = adPeriod(x.c), sp = ad.H === 'C' ? ad.sp : null, cr: XCustom | null = sp ? { b: sp.b, e: sp.e, label: sp.label } : null;
-  const st = { h: cr ? 'C' : ['r1d', 'r5d', 'r1m'].includes(x.c.S.adH) ? x.c.S.adH : 'r1d', sel: startSel(x), extra: [] as string[], pick: null as string | null };
+  const st = pickOf(x, { h: cr ? 'C' : ['r1d', 'r5d', 'r1m'].includes(x.c.S.adH) ? x.c.S.adH : 'r1d', sel: startSel(x), extra: [] as string[], pick: null as string | null });
   railWire(x, (k, v) => { st.h = v; x.draw() });
   const lb = x.el.lb;
   lb.onclick = e => { const r = (e.target as Element).closest('.xv-ar') as HTMLElement | null; if (!r) return; const n = r.dataset.n as string; if (e.ctrlKey || e.metaKey) addTo(st, n); else if (choose(st, n)) st.pick = null; x.draw() };
   lb.onkeydown = e => { const r = (e.target as Element).closest('.xv-ar') as HTMLElement | null; if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); r.dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: e.ctrlKey, metaKey: e.metaKey })) } };
   return () => {
     const C = st.h === 'C' && sp, rr = C ? rangeRet(x.c, sp) : null, cret = rr && rr.state === 'ready' ? rr.ret : null, wait = C && !cret ? (rr && rr.state === 'loading' ? W.rsL.loading : W.rsL.failed) : null;
-    const hz = C ? sp.label : HL[st.h], P = st.h === 'r1d' ? 1 : C ? 0 : D.P(hz), chosen = [st.sel, ...st.extra];
+    const hz = C ? sp.label : HL[st.h], P = st.h === 'r1d' ? 1 : C ? 0 : D.P(hz), chosen = chosenOf(st);
     const cnt = (n: string) => (C ? (cret ? audRange(x.c, n, cret) : { u: 0, f: 0, d: 0, N: 0, of: 0 }) : audOf(x.c, n, st.h as 'r1d' | 'r5d' | 'r1m'));
     x.el.rail.innerHTML = seg('h', W.xv.period, [['r1d', '1D'], ['r5d', '1W'], ['r1m', '1M'], ...customOpt(cr)], st.h);
     x.win.setTitle(W.brN.title, `Stocks up, unchanged and down per sector · ${M.dateIn(D.dates[D.E], D.ref)}`);
@@ -171,10 +173,10 @@ export const bnWin: XDef = { mode: 'table', leftW: 460, open(x) {
     const all = { n: D.market, ...cnt(D.market) } as ReturnType<typeof cnt> & { n: string; series?: boolean };
     if (all.N > 0) rs.unshift(all);
     x.el.ls.textContent = `over ${hz} · ${all.series ? W.brN.den1d : W.brN.den(hz, all.N, all.of)} · ${W.xv.ctrlAdds}`;
-    // the card's bars (cards/br.ts brN) at their own size: the chosen sector ringed in ink, a compared one by its colour
-    lb.innerHTML = `<div class="xv-adr" data-chart>${rs.map(r => { const xi = st.extra.indexOf(r.n), on = r.n === st.sel || xi >= 0, pc = (v: number) => (v / r.N) * 100;
+    // the card's bars (cards/br.ts brN) at their own size: a highlighted sector ringed in ink, another drawn one by its colour (RF13)
+    lb.innerHTML = `<div class="xv-adr" data-chart>${rs.map(r => { const sc = colOf(st, r.n), on = isHi(st, r.n), pc = (v: number) => (v / r.N) * 100;
       const tip = `<b>${esc(r.n)}</b><br>up ${r.u} · unchanged ${r.f} · down ${r.d} of ${r.N} over ${esc(hz)}<br><span class="mut">${esc(W.xv.clickLine)}</span>`;
-      return `<div class="xv-ar${on ? ' on' : ''}${r.n === D.market ? ' all' : ''}" data-n="${esc(r.n)}" role="button" tabindex="0" aria-pressed="${on}" data-tip="${esc(tip)}"${xi >= 0 ? ` style="box-shadow:inset 3px 0 0 ${XC[xi]}"` : ''}><span class="nm">${esc(nmB(D, r.n))}</span><span class="xv-stk3"><i class="u" style="width:${pc(r.u)}%">${pc(r.u) >= 8 ? r.u : ''}</i><i class="f" style="width:${pc(r.f)}%">${pc(r.f) >= 8 ? r.f : ''}</i><i class="d" style="width:${pc(r.d)}%">${pc(r.d) >= 8 ? r.d : ''}</i><s class="half"></s></span><b>${sh0(pc(r.u))}</b></div>` }).join('')}</div>`
+      return `<div class="xv-ar${on ? ' on' : ''}${r.n === D.market ? ' all' : ''}" data-n="${esc(r.n)}" role="button" tabindex="0" aria-pressed="${on}" data-tip="${esc(tip)}"${sc && !on ? ` style="box-shadow:inset 3px 0 0 ${sc}"` : ''}><span class="nm">${esc(nmB(D, r.n))}</span><span class="xv-stk3"><i class="u" style="width:${pc(r.u)}%">${pc(r.u) >= 8 ? r.u : ''}</i><i class="f" style="width:${pc(r.f)}%">${pc(r.f) >= 8 ? r.f : ''}</i><i class="d" style="width:${pc(r.d)}%">${pc(r.d) >= 8 ? r.d : ''}</i><s class="half"></s></span><b>${sh0(pc(r.u))}</b></div>` }).join('')}</div>`
       + `<div class="xv-lgd"><span><i style="background:var(--up)"></i>Up</span><span><i style="background:var(--gray-300,#d4d4d4)"></i>Unchanged</span><span><i style="background:var(--down)"></i>Down</span><span>tick = 50%</span></div>`;
     x.el.ln.hidden = true;
     const per = (a: N[]): N => (C ? M.retAt(a, sp.b, sp.e) : M.ret(a, D.E, P)), ihR = per(D.IH), rows = dayStocks(x, secsOf(D, chosen)).map(r => { const v = (C ? (cret ? cret.get(r.t) ?? null : null) : r[st.h as 'r1d']) as N; return { ...r, v, sg: fin(v) ? (Math.abs(v) < 1e-9 ? 0 : v > 0 ? 1 : -1) : null, vs: M.minus(v, per(D.sec(r.sec))), ex: M.minus(v, ihR) } });
@@ -191,7 +193,7 @@ export const bnWin: XDef = { mode: 'table', leftW: 460, open(x) {
 
 /* ===================== Stock detail ===================== */
 export const bdWin: XDef = { mode: 'table', open(x) {
-  const D = x.D, st = { n: x.c.S.bhM === 200 ? 200 : 50, f: ['up', 'dn'].includes(x.c.S.bdF) ? x.c.S.bdF : 'all', sel: startSel(x), extra: [] as string[], pick: null as string | null };
+  const D = x.D, st = pickOf(x, { n: x.c.S.bhM === 200 ? 200 : 50, f: ['up', 'dn'].includes(x.c.S.bdF) ? x.c.S.bdF : 'all', sel: startSel(x), extra: [] as string[], pick: null as string | null });
   // UD242 A: the card's sort of its stocks and its search
   seedSort(x, 'bd-r', x.c.S.bdS, null); if (x.c.S.bdQ.trim()) { x.q = x.c.S.bdQ.trim().toUpperCase(); x.el.q.value = x.c.S.bdQ }
   railWire(x, (k, v) => { if (k === 'n') st.n = +v; else st.f = v; x.draw() });
@@ -205,8 +207,8 @@ export const bdWin: XDef = { mode: 'table', open(x) {
     table(x, x.el.lb, { id: 'bd-l', key: r => r.n, def: { k: 'p', dir: -1 }, note: x.el.ln,
       cols: [secCol(D, st), { k: 'a', label: 'Above', w: 58, html: r => `<td class="up">${r.a}</td>` }, { k: 'b', label: 'Below', w: 58, html: r => `<td class="down">${r.b}</td>` },
         { k: 'p', label: () => `Above<br>${lab}`, name: 'Above', w: 70, html: r => tdNum(r.p, sh0, false) }, { k: 'md', label: 'Median<br>distance', name: 'Median distance', w: 76, html: r => tdNum(r.md, pctS) }],
-      rows: () => D.names.map(row), foot: () => [row(D.market)], on: r => r.n === st.sel, onRow: pick1(st, x) });
-    const chosen = [st.sel, ...st.extra], all = dayStocks(x, secsOf(D, chosen)).map(r => ({ ...r, ab: ab(r), since: k50 ? r.since50 : r.since200, ...daysOf(x, k50 ? r.since50 : r.since200, k50 ? r.days50 : r.days200, ab(r)) }));
+      rows: () => D.names.map(row), foot: () => [row(D.market)], on: r => isHi(st, r.n), onRow: pick1(st, x) });
+    const chosen = chosenOf(st), all = dayStocks(x, secsOf(D, chosen)).map(r => ({ ...r, ab: ab(r), since: k50 ? r.since50 : r.since200, ...daysOf(x, k50 ? r.since50 : r.since200, k50 ? r.days50 : r.days200, ab(r)) }));
     const rows = all.filter(r => st.f === 'all' || (st.f === 'up' ? r.ab === 1 : r.ab === 0));
     x.el.tbt.textContent = `Stocks in ${chosen.map(n => nmB(D, n)).join(' + ')}`; x.el.tbs.textContent = `${all.filter(r => r.ab === 1).length} of ${all.filter(r => r.ab != null).length} above ${lab} · Days = sessions since the last cross`;
     table(x, x.el.tw, { id: 'bd-r', key: r => r.t, def: { k: k50 ? 'd50' : 'd200', dir: -1 }, note: x.el.tn, search: r => r.t + ' ' + r.n, empty: () => 'No stock in this selection',

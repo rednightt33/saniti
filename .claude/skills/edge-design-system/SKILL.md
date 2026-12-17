@@ -93,6 +93,11 @@ Also, from the pages and the spec (not up for choice):
   `[data-theme="dark"]`); check both.
 - Widths: 1440, 1152, 390 and 360 px with no sideways scroll; touch targets ≥ 32 px drawn, 44 px to a tap (rule 14); the
   page scrolls, the shell does not.
+- Sectors (EXEC-REFINE-17DEC RF8/RF13, the user 2026-12-17: UD401 "2A", UD419): each IDX-IC sector has one fixed colour
+  everywhere (cards, windows, legends, tables, every page), the token `--sec-<name>` named from the sector's name (lower case,
+  every run of other characters one hyphen; `edge-canonical.css`, "sector colours"), falling back to `--text-3`; a page holds
+  no list of sectors. A picked stock on a sector chart is drawn in ink with a dash, never in a sector's colour. In the Sector
+  Analysis windows there is no limit on the coloured lines (the user's exception to the four coloured series below).
 - Charts: up/down colour from the first vs last point; series colours `--c1`…`--c6` in that order; ticks in steps of
   1/2/2.5/5/10; hover = a 1 px `--text-3` line + a `.ctip` card; tile/badge hints = `.ttip`.
 

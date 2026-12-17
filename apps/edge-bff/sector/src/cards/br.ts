@@ -9,6 +9,7 @@ import { axHover, clampWin, dateView, dateZoom, stepDecimals, widen, winTicks, z
 import { putSvg } from '../scat.ts';
 import { morph } from '../morph.ts';
 import { customRange, periodOpts, rangeNote, SEL_SECTOR } from './ov.ts';
+import { secC } from '../sector-colors.ts';
 import { W } from '../words.ts';
 import { legendHtml, wireLegend } from '../../../shared/legend.ts';
 /* a press elsewhere in the card closes its menu: one listener per card, the latest drawing's (SECTOR-QA-20261214: a card keeps
@@ -31,7 +32,8 @@ export function brSet(c: Ctx, v: string) {
   c.redraw();
 }
 const who = (c: Ctx, n: string) => (n === c.D.market ? W.all(c.D.market) : c.D.short(n));
-const BHC = ['var(--c1)', 'var(--c5)', 'var(--c3)', 'var(--c2)'];
+/** RF8 (UD401 "2A"): a breadth line in its sector's own colour (sector-colors.ts), the market's in ink */
+const bhc = (D: M.Data, n: string) => (n === D.market ? 'var(--text)' : secC(n));
 const line = (c: Ctx, g: string, ms: 50 | 200) => M.breadthLine(c.D.breadth(g), ms);
 const rowsOf = (c: Ctx, g: string) => c.D.members(g);
 /** advancers, unchanged and decliners of a group over a horizon: 1D as Feature 08 counts it (= the Overview: each stock
@@ -92,7 +94,7 @@ export const brH: Card = {
     const now = bs[E], d5 = M.minus(now, bs[E - 5]);
     const today = M.dateIn(D.dates[E], D.ref);
     // EXEC-UI-CONSISTENCY decision 10: the shared legend above the chart; a click hides or shows a line (the chart alone drawn again)
-    const legend = legendHtml([{ key: SEL, label: SEL === D.market ? D.market : D.short(SEL), color: 'var(--text)', on: !HID.has(SEL) }, ...XS.map((x, k) => ({ key: x, label: x === D.market ? D.market : D.short(x), color: BHC[k], on: !HID.has(x) })),
+    const legend = legendHtml([{ key: SEL, label: SEL === D.market ? D.market : D.short(SEL), color: bhc(D, SEL), on: !HID.has(SEL) }, ...XS.map(x => ({ key: x, label: x === D.market ? D.market : D.short(x), color: bhc(D, x), on: !HID.has(x) })),
       { key: '__px', label: W.brH.price(D.market), color: 'var(--text-3)', on: !HID.has('__px'), dash: true }], W.brH.legend);
     el.innerHTML = H3(W.brH.title, W.brH.sub(SEL === D.market ? null : D.short(SEL), lab, D.market),
       `<span class="sgrp"><span class="plab">${esc(W.brH.show)}</span><button class="bms" type="button" data-show aria-haspopup="true" aria-expanded="false" aria-label="${esc(W.brH.showAria([SEL, ...XS].map(x => who(c, x))))}"><span class="bmn">${esc(who(c, SEL))}</span>${XS.length ? `<span class="bmc">+${XS.length}</span>` : ''}<svg class="ic ic-sm"><use href="#i-chev"/></svg></button></span>`
@@ -110,7 +112,7 @@ export const brH: Card = {
     pop.className = 'bxp pop'; pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', W.brH.showAria(all.map(x => who(c, x)))); pop.hidden = true;
     pop.innerHTML = `<div class="bxh">${esc(W.brH.showHead(all.length))}</div>${[D.market, ...D.names].map(n => {
       const on = all.includes(n), mn = n === SEL, k = XS.indexOf(n), dis = (!on && full) || (mn && all.length === 1);
-      return `<label class="${dis && !on ? 'dis' : ''}${mn ? ' mn' : ''}"><input type="checkbox" value="${esc(n)}"${on ? ' checked' : ''}${dis ? ' disabled' : ''}><span class="bxn">${esc(who(c, n))}</span><span class="bmb">${mn ? `<span class="bmt">${esc(W.brH.main)}</span>` : on ? `<button type="button" class="bmm" data-m="${esc(n)}">${esc(W.brH.setMain)}</button>` : ''}</span><i class="bsw" style="background:${on ? (mn ? 'var(--text)' : BHC[k]) : 'transparent'}"></i></label>`;
+      return `<label class="${dis && !on ? 'dis' : ''}${mn ? ' mn' : ''}"><input type="checkbox" value="${esc(n)}"${on ? ' checked' : ''}${dis ? ' disabled' : ''}><span class="bxn">${esc(who(c, n))}</span><span class="bmb">${mn ? `<span class="bmt">${esc(W.brH.main)}</span>` : on ? `<button type="button" class="bmm" data-m="${esc(n)}">${esc(W.brH.setMain)}</button>` : ''}</span><i class="bsw" style="background:${on ? bhc(D, n) : 'transparent'}"></i></label>`;
     }).join('')}<div class="bxf">${esc(W.brH.showFoot)}</div>`;
     el.appendChild(pop);
     let offEsc: (() => void) | null = null;
@@ -166,8 +168,8 @@ export const brH: Card = {
         + `<g clip-path="url(#${cid})">` + (HID.has('__px') || !Number.isFinite(plo) ? '' : `<path d="${pth(IH, YP)}" fill="none" stroke="var(--text-3)" stroke-width="1.2" stroke-dasharray="4 3" stroke-linejoin="round"/>`);
       const mk = S.bhMk ? D.dates.indexOf(S.bhMk) : -1;
       if (mk >= z.x0 - 1e-9 && mk <= z.x1 + 1e-9 && bs[mk] != null) { const x = X(mk), y = Y(bs[mk] as number); o += `<line x1="${x}" x2="${x}" y1="4" y2="${B}" stroke="var(--text)"/><line x1="${L}" x2="${R}" y1="${y}" y2="${y}" stroke="var(--text)" stroke-dasharray="3 3"/><circle cx="${x}" cy="${y}" r="4.5" fill="var(--text)" stroke="var(--surface)" stroke-width="1.5"/><text class="ax" x="${L + 4}" y="${y - 5}" style="fill:var(--text);font-weight:700">${(bs[mk] as number).toFixed(1)}%</text>` }
-      o += xs.map((a, k) => (HID.has(XS[k]) ? '' : `<path d="${pth(a, Y)}" fill="none" stroke="${BHC[k]}" stroke-width="1.4" stroke-linejoin="round"/>`)).join('')
-        + (HID.has(SEL) ? '' : `<path d="${pth(bs, Y)}" fill="none" stroke="var(--text)" stroke-width="1.7" stroke-linejoin="round"/>`)
+      o += xs.map((a, k) => (HID.has(XS[k]) ? '' : `<path d="${pth(a, Y)}" fill="none" stroke="${bhc(D, XS[k])}" stroke-width="1.4" stroke-linejoin="round"/>`)).join('')
+        + (HID.has(SEL) ? '' : `<path d="${pth(bs, Y)}" fill="none" stroke="${bhc(D, SEL)}" stroke-width="1.9" stroke-linejoin="round"/>`)
         + `<circle class="hd" r="3.5" fill="var(--text)" stroke="var(--surface)" stroke-width="1.5" display="none"/></g>`
         + picks.map((i, k) => `<text class="ax" data-ax="x" x="${X(i)}" y="${H - 4}" text-anchor="${k === 0 ? 'start' : k === 3 ? 'end' : 'middle'}">${esc(labs[k])}</text>`).join('');
       const sv = putSvg(box, `<svg width="${Wd}" height="${H}" aria-hidden="true">${o}</svg>`);
@@ -200,7 +202,7 @@ export const brH: Card = {
       if (!HID.has(SEL) && bs[i] != null) { vd.setAttribute('cx', String(g.X(i))); vd.setAttribute('cy', String(g.Y(bs[i] as number))); vd.removeAttribute('display') }      // the read-out's first line
       else vd.setAttribute('display', 'none');
       const px = SEL === D.market ? IH : D.sec(SEL), chg = M.retAt(px, v0, i), s2 = (box.querySelector(':scope > svg') as SVGSVGElement).getBoundingClientRect(), ev = { clientX: s2.left + mx, clientY: s2.top + my }, gg = g;
-      tipShow(`<span class="d">${esc(M.dateLabel(D.dates[i], true, true))}</span><div class="r"><i style="background:var(--text)"></i><span>${esc(who(c, SEL))}</span><b>${M.pct(bs[i], 1).replace('+', '')}</b></div>${XS.map((x, k) => `<div class="r"><i style="background:${BHC[k]}"></i><span>${esc(who(c, x))}</span><b>${M.pct(xs[k][i], 1).replace('+', '')}</b></div>`).join('')}<div class="r"><span>${esc(SEL === D.market ? D.market : W.rsL.index(D.short(SEL)))}</span><b>${M.num(px[i])} <span class="${M.cls(chg, 1)}">${M.pct(chg, 1)}</span></b></div>${SEL !== D.market ? `<div class="r"><span>${esc(D.market)}</span><b>${M.num(IH[i])}</b></div>` : ''}<div class="r"><span class="muted">${esc(W.brH.zone(bs[i], hi, lo))}</span></div>`, ev, { left: s2.left + gg.L, top: s2.top + gg.T, right: s2.left + gg.R, bottom: s2.top + gg.B });
+      tipShow(`<span class="d">${esc(M.dateLabel(D.dates[i], true, true))}</span><div class="r"><i style="background:${bhc(D, SEL)}"></i><span>${esc(who(c, SEL))}</span><b>${M.pct(bs[i], 1).replace('+', '')}</b></div>${XS.map((x, k) => `<div class="r"><i style="background:${bhc(D, x)}"></i><span>${esc(who(c, x))}</span><b>${M.pct(xs[k][i], 1).replace('+', '')}</b></div>`).join('')}<div class="r"><span>${esc(SEL === D.market ? D.market : W.rsL.index(D.short(SEL)))}</span><b>${M.num(px[i])} <span class="${M.cls(chg, 1)}">${M.pct(chg, 1)}</span></b></div>${SEL !== D.market ? `<div class="r"><span>${esc(D.market)}</span><b>${M.num(IH[i])}</b></div>` : ''}<div class="r"><span class="muted">${esc(W.brH.zone(bs[i], hi, lo))}</span></div>`, ev, { left: s2.left + gg.L, top: s2.top + gg.T, right: s2.left + gg.R, bottom: s2.top + gg.B });
     };
     // the default view is 0-100 % on the left and the prices in view on the right, exactly: an axis stretched wider is not it
     const yrFull = () => yDef();

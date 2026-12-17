@@ -195,7 +195,7 @@ await step('XW-8 a long list draws only the rows in view and its margin; scrolli
 });
 
 /* ---------- XW-9/10/11: cues, spotlight, Esc ---------- */
-await step('XW-9 XW-10 XW-11 a list wider than its box shows its cue; the legend spotlights; Esc clears the search, then closes', async () => {
+await step('XW-9 XW-10 XW-11 a list wider than its box shows its cue; the legend spotlights; Esc clears the search, then the highlight (RF13), then closes', async () => {
   await open(1152); const bad = [];
   await tab('ov'); await win('hxCard');
   const cue = await page.evaluate(() => [...document.querySelectorAll('.xvw .xv-lb, .xvw .xv-tw')].filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.classList.contains('xs-r')));
@@ -206,8 +206,12 @@ await step('XW-9 XW-10 XW-11 a list wider than its box shows its cue; the legend
   if (!sp.dim || !sp.faded) bad.push(`no spotlight ${JSON.stringify(sp)}`);
   await page.mouse.move(2, 2); await page.fill('.xvw .xv-q input', 'X'); await settle(200); await page.focus('.xvw .xv-q input'); await page.keyboard.press('Escape'); await settle(250);
   if (!(await page.locator('.xvw').count())) bad.push('Esc with a search closed the window');
+  // RF13 (UD402 "3A"): Esc then clears the highlighted sector (the window stays, its line stays), then closes the window
+  await page.focus('.xvw .xv-q input'); await page.keyboard.press('Escape'); await settle(300);
+  if (!(await page.locator('.xvw').count())) bad.push('Esc closed the window while a sector was highlighted');
+  else if (await page.locator('.xvw .xv-lb tbody tr.on').count()) bad.push('Esc did not clear the highlighted sector');
   await page.focus('.xvw .xv-q input'); await page.keyboard.press('Escape'); await settle(400);
-  if (await page.locator('.xvw').count()) bad.push('Esc in an empty search did not close the window');
+  if (await page.locator('.xvw').count()) bad.push('Esc in an empty search with nothing highlighted did not close the window');
   must(!bad.length, bad.join(' | '));
 });
 
