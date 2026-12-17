@@ -3,7 +3,11 @@
   "locked_on": "2026-12-17",
   "user_decision": "Setuju Rekomendasi (2026-12-17): the agent's four recommendations (target 2R; final period July 2025 - December 2026; the fingerprint list drafted by the agent and shown to the user before measuring; the analysis in this session) and the rules proposed with them in README.md",
   "universe": "KOMPAS100 (Stock_List INDEX:555), its 100 members as of 2026-12-16",
-  "timeframes": ["1D", "4h", "1h"],
+  "timeframes": [
+    "1D",
+    "4h",
+    "1h"
+  ],
   "signal": {
     "trigger": "Alpha Price Action BUY (I56) at its defaults (lookback_length 30, break_source High (wick)): break_a = 1 on bar t",
     "candle_1": "the lowest low of the 30 completed bars before t (a tie: the most recent), as the indicator picks it",
@@ -13,13 +17,34 @@
   "entry": "the open of bar t + 1",
   "invalidation_fail": "a bar from the entry bar on whose low is at or below the low of Candle 1",
   "target_success": "a bar from the entry bar on whose high is at or above entry + 2R, R = entry - low of Candle 1",
-  "expiry_bars": { "1D": 20, "4h": 30, "1h": 35, "counted": "from the entry bar, inclusive" },
+  "expiry_bars": {
+    "1D": 20,
+    "4h": 30,
+    "1h": 35,
+    "counted": "from the entry bar, inclusive"
+  },
   "same_bar_target_and_invalidation": "fail",
   "entry_at_or_below_invalidation": "not entered (the setup failed before the entry): counted and reported apart, not a success or a fail",
   "cost_round_trip_pct": 0.4,
   "returns": {
     "forward_return": "close of bar entry + H - 1 over the entry, minus the cost",
-    "horizons_bars": { "1D": [5, 10, 20], "4h": [10, 20, 30], "1h": [7, 14, 35] },
+    "horizons_bars": {
+      "1D": [
+        5,
+        10,
+        20
+      ],
+      "4h": [
+        10,
+        20,
+        30
+      ],
+      "1h": [
+        7,
+        14,
+        35
+      ]
+    },
     "trade_return": "exit at the invalidation, the target or the close of the last bar before expiry, minus the cost"
   },
   "comparator": {
@@ -31,11 +56,41 @@
     "unit": "points above the comparator: success share and returns of the signals minus those of their matched entries"
   },
   "periods": {
-    "final_locked": ["2025-07-01", "2026-12-31"],
+    "final_locked": [
+      "2025-07-01",
+      "2026-12-31"
+    ],
     "final_rule": "not read (no chart, count or outcome) until the claims are locked and the user gives the go for the final test; read once",
-    "train": { "1D": ["2018-01-01", "2025-06-30"], "4h": ["2020-01-01", "2025-06-30"], "1h": ["2023-01-01", "2025-06-30"] },
+    "train": {
+      "1D": [
+        "2018-01-01",
+        "2025-06-30"
+      ],
+      "4h": [
+        "2020-01-01",
+        "2025-06-30"
+      ],
+      "1h": [
+        "2023-01-01",
+        "2025-06-30"
+      ]
+    },
     "train_rule": "a training signal's whole outcome window (entry to expiry or the longest horizon) ends before 2025-07-01"
   },
   "fingerprint": "every value at bar t only (the causal check: data cut at t gives the same value); a pivot only after its confirming bar; another timeframe at its last completed bar; daily broker data of the day before for an intraday bar",
-  "later": "oscillator + candle pattern (piercing, hammer) at a given point as another entry trigger (user 2026-12-17: \"ini nanti untuk kita test later\")"
+  "later": "oscillator + candle pattern (piercing, hammer) at a given point as another entry trigger (user 2026-12-17: \"ini nanti untuk kita test later\")",
+  "version_2": {
+    "locked_on": "2026-12-17",
+    "user_decision": "\"A\" (2026-12-17), to the question: works by the owner's eye as the main label, 2R kept as the trading check. Derived from the owner's answers to the B/O/A movement gallery v3 (signals/pullback/results/boa_gallery_v3.md: the 2R label agreed on 25 of 32, this rule on 29 of 32)",
+    "works_label": "works = within the view window after the entry (from the entry bar), the highest high is at least 10% above the entry AND that rise is at least 2x the fall below the entry before it (the lowest low from the entry bar to the bar of that highest high; no fall below the entry counts as 0)",
+    "view_bars": {
+      "1D": 60,
+      "4h": 90,
+      "1h": 140,
+      "counted": "from the entry bar, inclusive"
+    },
+    "trading_check": "the version 1 rules (2R, the Candle 1 low, the expiry, the cost) stay computed beside works",
+    "comparator": "the version 1 comparator (20 matched random entries per signal) with the works rule applied to them the same way",
+    "train_rule": "a training signal's whole view window ends before 2025-07-01"
+  }
 }

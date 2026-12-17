@@ -99,6 +99,10 @@ BDO, outlier, dan candle sudah menunjukkan sinyal."
   selanjutnya lebih jauh lagi dibanding sekarang yg kau kasih"; "either B atau O harus terjadi dulu sebelum A... B/O terjadi
   bareng A. A yang jadi trigger utama. Stick with that dulu". Hasil (versi 2) dan galeri gerakan: `results/boa_train.md`.
 
+- User 2026-12-17: "A" (label utama works dari mata user, 2R tetap sebagai cek dagang; `LOCK.json` version_2). Hasil versi 3:
+  gate timeframe besar di atas EMA memperburuk B/O/A, di bawah EMA memperbaikinya; terkuat harian O→B+A dengan mingguan di bawah
+  EMA 50 (+13,2 poin works, t 4,45). Rincian: `results/boa_train.md`.
+
 ## Metode langkah demi langkah
 
 | No | Langkah | Siapa | Hasil |

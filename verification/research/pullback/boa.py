@@ -23,6 +23,18 @@ import pandas as pd
 
 FINAL_START, SPAN, N_PA, K_CMP, SEED, COST = '2025-07-01', 30, 30, 20, 20261217, 0.004
 EXPIRY = {'1D': 20, '4h': 30, '1h': 35}
+# LOCK.json version 2 (the user 2026-12-17: "A"): works = the highest high within VIEW bars from the entry bar is >= 10%
+# above the entry and >= 2x the fall below the entry before it; the 2R rules stay as the trading check
+VIEW = {'1D': 60, '4h': 90, '1h': 140}
+WORKS_RISE, WORKS_RATIO = 0.10, 2.0
+WINDOW = {tf: max(EXPIRY[tf], VIEW[tf]) for tf in EXPIRY}   # bars after t a training signal needs
+
+
+def works(H, L, t, entry, tf):
+    """(works, rise, fall before the peak) of an entry at the open of t + 1"""
+    h, l = H[t + 1:t + 1 + VIEW[tf]], L[t + 1:t + 1 + VIEW[tf]]
+    pk = int(np.argmax(h)); rise = h[pk] / entry - 1; fall = max(0.0, 1 - l[:pk + 1].min() / entry)
+    return bool(rise >= WORKS_RISE and rise >= WORKS_RATIO * fall), rise, fall
 HORIZONS = {'1D': (5, 10, 20), '4h': (10, 20, 30), '1h': (7, 14, 35)}
 EMAS = (20, 50, 100, 200)
 HIGHER = {'1D': ('W',), '4h': ('D',), '1h': ('4h', 'D')}
@@ -111,7 +123,7 @@ def setups(d, tf):
     SPAN bars give its class (the order of B, O and A, ties on one bar written with '+'; B or O alone: B→A, B+A, O→A, O+A;
     neither: 'A only', the reference); one signal per Candle 1 (the first break of that pullback, LOCK.json); causal."""
     O_, H, L, C = (d[c].to_numpy(float) for c in ('open', 'high', 'low', 'close'))
-    n = len(d); last_t = n - 1 - EXPIRY[tf]
+    n = len(d); last_t = n - 1 - WINDOW[tf]
     bull = d['alpha_extract.bull'].fillna(0).to_numpy() == 1
     od = d['alpha_volatile.outside_down'].fillna(0).to_numpy() == 1
     first_o = od & ~np.r_[False, od[:-1]]
@@ -146,7 +158,7 @@ def main(ind, market, outdir):
     for p in sorted(glob.glob(f'{ind}/*_1D.csv.gz')):
         tk = os.path.basename(p)[:-len('_1D.csv.gz')]
         d1 = load(p)
-        if len(d1) <= N_PA + EXPIRY['1D'] + 2: print(tk, 'no training data (listed later)'); continue
+        if len(d1) <= N_PA + WINDOW['1D'] + 2: print(tk, 'no training data (listed later)'); continue
         dkeys = d1['key'].to_numpy()
         dtrend = (d1['close'] > d1['alpha_sma_band.sma']).to_numpy()
         gD = gates_of(d1['close'].to_numpy(float))
@@ -162,7 +174,7 @@ def main(ind, market, outdir):
             known4 = np.array([plus(k, 240, ends) for k in k4])
             g4 = gates_of(frames['4h']['close'].to_numpy(float))
         for tf, d in frames.items():
-            if len(d) <= N_PA + EXPIRY[tf] + 2: continue
+            if len(d) <= N_PA + WINDOW[tf] + 2: continue
             keys = d['key'].to_numpy()
             O_, H, L, C = (d[c].to_numpy(float) for c in ('open', 'high', 'low', 'close'))
             atr = d['atr.atr'].to_numpy(float)
@@ -184,7 +196,7 @@ def main(ind, market, outdir):
             sigs, setup_bars = setups(d, tf)
             if not sigs: continue
             quarter = np.array([k[:4] + str((int(k[5:7]) - 1) // 3) for k in keys])
-            last_t = len(d) - 1 - EXPIRY[tf]
+            last_t = len(d) - 1 - WINDOW[tf]
             ok = np.array([i >= N_PA and i <= last_t and i not in setup_bars and np.isfinite(atr[i]) and atr[i] > 0 for i in range(len(d))])
             pools = {}
             for i in np.flatnonzero(ok): pools.setdefault((quarter[i], bool(trend[i])), []).append(i)
@@ -197,17 +209,18 @@ def main(ind, market, outdir):
                     for gname, arr in gsrc[h].items(): row[f'{h}{gname}'] = bool(k >= 0 and arr[k])
                 if not row['not_entered']:
                     lab, ret, fwd = walk(O_, H, L, C, t, s['entry'], s['cut'], tf)
-                    row.update(label=lab, ret=ret, **{f'fwd{j}': v for j, v in enumerate(fwd)})
+                    wk, rise, fall = works(H, L, t, s['entry'], tf)
+                    row.update(label=lab, ret=ret, works=int(wk), rise=rise, fall=fall, **{f'fwd{j}': v for j, v in enumerate(fwd)})
                     r_atr = (s['entry'] - s['cut']) / atr[t] if np.isfinite(atr[t]) and atr[t] > 0 else np.nan
                     pool = pools.get((quarter[t], bool(trend[t])), [])
                     if pool and np.isfinite(r_atr):
                         pick = rng.choice(pool, size=K_CMP, replace=len(pool) < K_CMP)
-                        cl, cr, cf = [], [], []
+                        cl, cr, cf, cw = [], [], [], []
                         for i in pick:
                             e = O_[i + 1]; cut = e - r_atr * atr[i]
                             lab_i, ret_i, fwd_i = walk(O_, H, L, C, i, e, cut, tf)
-                            cl.append(lab_i == 'success'); cr.append(ret_i); cf.append(fwd_i)
-                        row.update(c_success=float(np.mean(cl)), c_ret=float(np.mean(cr)),
+                            cl.append(lab_i == 'success'); cr.append(ret_i); cf.append(fwd_i); cw.append(works(H, L, i, e, tf)[0])
+                        row.update(c_success=float(np.mean(cl)), c_ret=float(np.mean(cr)), c_works=float(np.mean(cw)),
                                    **{f'c_fwd{j}': float(v) for j, v in enumerate(np.mean(cf, axis=0))})
                 rows.append(row)
         print(tk, len(rows), flush=True)
