@@ -1840,7 +1840,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M819` | EDGE algo's full build waits on disk reads: Feature 05 stored by date, read per stock | `55893203e` | branch | M819 | 0 |
+| `errors/M819` | EDGE algo's full build waits on disk reads: Feature 05 stored by date, read per stock | `55893203e`, `047f9c4ee` | branch | M819 | 0 |
 
 ## Hitungan per status
 

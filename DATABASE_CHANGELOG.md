@@ -27,8 +27,10 @@ running; A, the build's read changed for good).
 - **A (`20261216_100_edge_algo_staged_read.sql`, on the branch):** `CREATE OR REPLACE` of `refresh_edge_algo` and
   `edge_algo_ticker` with the definitions of `20261215_100` plus one change: the Regular rows of every stock read from its
   first session are staged in one statement with index walks off (`ea_src`, a temp table of the transaction), and the
-  per-stock function reads its two broker reads from it. No table, column, grant or catalog row changes (the functions'
-  names in `Table_Catalog.related_functions` stay). Tests: `apps/terminal-publisher/tests/test_edge_algo_sql.py` 16 passed
+  per-stock function reads its two broker reads from it; a stock not staged (the daily step, a correction) reads its own
+  rows with a bitmap scan from exactly the window its reads need, 79 sessions or 250 at a new month (2026-12-17, the
+  user: "perluas perbaikan A ke langkah harian juga"). No table, column, grant or catalog row changes (the functions'
+  names in `Table_Catalog.related_functions` stay). Tests: `apps/terminal-publisher/tests/test_edge_algo_sql.py` 17 passed
   on a throwaway PostgreSQL 16. Its speed on dev is measured before the apply (2 GB, cache dropped); the apply waits for
   the user's go.
 

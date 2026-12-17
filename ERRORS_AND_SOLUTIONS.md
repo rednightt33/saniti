@@ -9051,7 +9051,12 @@ in its staleness check.
   `20261216_100_edge_algo_staged_read.sql` (on the branch, not applied): `refresh_edge_algo` stages the Regular rows of every
   stock read from its first session in one statement without index walks (`ea_src`), `edge_algo_ticker` reads from it; the
   rows written are the same (`tests/test_edge_algo_sql.py`, 16 passed, the new test caught a planted wrong read); tested by
-  its author only.
+  its author only
+- **A extended to the daily step (the user 2026-12-17: "perluas perbaikan A ke langkah harian juga"; `047f9c4ee`):** a stock the
+  call did not stage (the daily step, a correction) reads its own rows with a bitmap scan (read ahead, in storage order)
+  from exactly the first stored session its reads go back to: 79 sessions before `from`, or 250 when a new month starts
+  among the new sessions. The first version read 250 every day, three times what a normal day needs. 17 tests passed; a
+  new one locks both windows and caught the planted always-250 read. Tested by its author only.
 - **Solution (as first written):** open, the user's choice (UD320): stop the run and (A) change the full build to read Feature 05 once in
   storage order into a work table ordered by stock, or (B, TEMPORARY) raise the Postgres limit for the build so the table
   stays cached, or (C) let the run go on and stop it before the 07:30 WIB publication. Whatever is chosen, the publisher
