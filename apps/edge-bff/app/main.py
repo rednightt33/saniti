@@ -314,7 +314,7 @@ def create_app(settings=None, store=None, orc=None):
     corp_actions = CorpActions(settings)                # EXEC-CORP-ACTION F4
     broker_pnl = BrokerPnl(settings)                    # EXEC-BROKER-PNL P4
     leaderboard = Leaderboard(settings, overview)       # EXEC-LEADERBOARD (and the Overview files, under leaderboard.view)
-    pattern_scan = PatternScan(settings)                # EXEC-CHART-PATTERNS F3: Pattern Scan, relayed to the screener-worker
+    pattern_scan = PatternScan(settings, store)         # EXEC-CHART-PATTERNS F3, CP55 B-CP57: the pattern-worker, stored results, the hourly scan
     watchlist = Watchlist(settings, store)              # EXEC-WATCHLIST L3
     examples = Examples(store, overview, watchlist.files, sector=sector)   # 3e, the example mode (ERRORS M527)
     support = support_module.Support(settings, store)   # Phase 4, the contact-support panel (the user, 2026-11-22)
@@ -382,6 +382,10 @@ def create_app(settings=None, store=None, orc=None):
         # EXEC-TERMINAL-ALERTS A4: the exchange with the alert-worker (none while ALERT_WORKER_URL is unset)
         if alerts.start_loop(auth.owner_principal):
             started['tasks'].append(asyncio.create_task(alerts.loop.run()))
+        # EXEC-CHART-PATTERNS CP56 (b), CP57: the hourly pattern scan and the port's sending (none without a pattern-worker,
+        # nor where the tab is not served: a lab tab, the beta only)
+        if pattern_scan.start_loop():
+            started['tasks'].append(asyncio.create_task(pattern_scan.loop.run()))
         if settings.housekeeping_enabled:
             started['tasks'].append(asyncio.create_task(housekeeping.run()))
             # Phase 4: a support ticket's Telegram summary not accepted yet is sent again (app/support.py), by the
@@ -478,6 +482,8 @@ def create_app(settings=None, store=None, orc=None):
             backtests.loop.stop()
         if alerts.loop:
             alerts.loop.stop()
+        if pattern_scan.loop:
+            pattern_scan.loop.stop()
         for running in [starter, *started['tasks']]:
             if running:
                 running.cancel()
@@ -511,6 +517,7 @@ def create_app(settings=None, store=None, orc=None):
     app.state.auth = auth                                 # EXEC-MU-ACCOUNTS Phase 1 (tests add routes with need and admin)
     app.state.support = support                           # Phase 4 (tests give its Telegram client a fake transport)
     app.state.notices = notices                           # EXEC-SYNC-15DES (tests give it a fake transport and a clock)
+    app.state.pattern_scan = pattern_scan                 # EXEC-CHART-PATTERNS CP56 (tests drive its loop and its state read)
 
     def error(code, status):
         # EXEC-MU-ACCOUNTS Phase 0 (CONTRACT.md section 3): every refusal in the full shape {code, message, details}
@@ -1053,7 +1060,7 @@ def create_app(settings=None, store=None, orc=None):
     # EXEC-LEADERBOARD: /api/v1/leaderboard (index, file, group, custom; leaderboard.view, the beta only: 404 on the live
     # site, principal.BETA_ONLY_PAGES)
     leaderboard.routes(app, auth)
-    pattern_scan.routes(app, auth)           # EXEC-CHART-PATTERNS F3: /api/pattern-scan/v1 (pattern_scan.view; lab: the beta's admin)
+    pattern_scan.routes(app, auth)           # EXEC-CHART-PATTERNS F3, CP56: /api/pattern-scan/v1 (pattern_scan.view; lab: the beta's admin)
     watchlist.routes(app, auth)              # EXEC-WATCHLIST L3: the lists and the daily file
     # 3e, the example mode (user 2026-11-21; ERRORS M527): /api/v1/examples/<tab>, for <tab>.example, visitors too
     examples.routes(app, auth)

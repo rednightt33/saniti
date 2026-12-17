@@ -1,10 +1,12 @@
 /* EXEC-CHART-PATTERNS F3: the Pattern Scan page (mockup v8, locked by the user "Ok locked"; the user's go 2026-12-17: "Gas
    both."). The market is screened on demand for the chart patterns of the EDGE engine on the timeframes the viewer turns
    on beside the Screen button (1h, 4h, 1D; 4h and 1D by default; Alt+S), with the detection profile of the settings
-   (Strict or Loose); the screener-worker finds them, edge-bff relays them (src/api.ts) and this page draws, filters and
-   sorts them: the filters only hide what the screen found, no score anywhere (the only quality mark is Textbook, CP50).
-   The page opens with a screen of its default timeframes (the worker keeps a screen per publication, so a second viewer
-   reads it at once); the progress shows in the Screen button. */
+   (Strict or Loose); the pattern-worker finds them, edge-bff stores and relays them (src/api.ts) and this page draws,
+   filters and sorts them: the filters only hide what the screen found, no score anywhere (the only quality mark is
+   Textbook, CP50).
+   The page opens with the stored results of its default timeframes (CP56: the hourly scan's or an earlier screen's, kept
+   by edge-bff), then a screen of them, which answers from those results while they are of the newest data, else scans
+   (the progress shows in the Screen button). */
 import { cachedBars, PatternScanError, runScan } from './api.ts';
 import { makeChart } from './chart.ts';
 import { makeHeat } from './heatmap.ts';
@@ -118,11 +120,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
       const res = await runScan(api, tfs, prof, prog, () => my !== S.seq);
       if (!res || my !== S.seq) return;
       const first = !S.result;
-      S.result = res; S.rows = readRows(res.patterns); S.scanned = new Set((Object.keys(res.timeframes) as Tf[]).filter(t => tfs.includes(t)));
-      if (!S.scanned.size) S.scanned = new Set(tfs);
-      S.scannedProfile = res.profile || prof; S.scanAt = new Date(); S.error = '';
-      if (S.F.tf !== 'all' && !S.scanned.has(S.F.tf)) S.F.tf = 'all';
-      S.chartFor = ''; pill(); all();
+      show(res, tfs, prof);
       if (!first) toast(`Screen done: ${tfList(S.scanned)}`);
     } catch (e) {
       const msg = e instanceof PatternScanError ? e.message : 'The screen could not be finished. Try again in a minute.';
@@ -132,6 +130,17 @@ export function start(api: PatternScanApi, root: HTMLElement) {
       if (my === S.seq) { S.busy = false; btn.textContent = 'Screen'; $('bScr').removeAttribute('aria-busy'); dirtyMark() }
       root.setAttribute('aria-busy', 'false'); document.body.dataset.ready = '1';
     }
+  }
+
+  /** a result on the page: its rows, the timeframes it holds, and when its scans ended (CP56: a stored result's own time,
+      the oldest of its timeframes; now when the worker gives none) */
+  function show(res: Result, tfs: Tf[], prof: Profile) {
+    S.result = res; S.rows = readRows(res.patterns); S.scanned = new Set((Object.keys(res.timeframes) as Tf[]).filter(t => tfs.includes(t)));
+    if (!S.scanned.size) S.scanned = new Set(tfs);
+    const ends = Object.values(res.timeframes).map(x => x?.finished_at).filter((x): x is string => !!x).sort();
+    S.scannedProfile = res.profile || prof; S.scanAt = ends.length ? new Date(ends[0]) : new Date(); S.error = '';
+    if (S.F.tf !== 'all' && !S.scanned.has(S.F.tf)) S.F.tf = 'all';
+    S.chartFor = ''; pill(); all();
   }
 
   /* ---------- the settings dialog ---------- */
@@ -190,6 +199,9 @@ export function start(api: PatternScanApi, root: HTMLElement) {
       wireLogos(api.logoSrc);
       api.logos().then(logosArrived).catch(() => {});
       controls(); all();
+      // CP56: the stored results at once (a failed read changes nothing), then the screen
+      const tfs = tfOrder(S.scope), kept = await api.stored(tfs, S.profile).catch(() => null);
+      if (kept && !S.result) show(kept, tfs, S.profile);
       await screen();
     },
     rerender() { chart.redraw() },

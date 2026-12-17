@@ -1,5 +1,6 @@
 /* EXEC-CHART-PATTERNS F3: the shapes the page reads, as verification/pattern_scan/CONTRACT.md section 2 writes them (the
-   screener-worker's answers, relayed by edge-bff's /api/pattern-scan/v1 routes, section 3). The page computes no pattern. */
+   pattern-worker's answers, stored and answered by edge-bff's /api/pattern-scan/v1 routes, section 3). The page computes no
+   pattern. */
 export type Tf = '1D' | '4h' | '1h';
 export type Profile = 'strict' | 'loose';
 export type Stage = 'forming' | 'awaiting' | 'confirmed' | 'reached' | 'failed' | 'expired';
@@ -19,7 +20,8 @@ export interface Row {
   anchors: Anchor[]; lines: Line[];
   value20: number | null; rvol: number | null;
 }
-export interface TfFacts { as_of: string; stocks: number; scanned: number; skipped: { reason: string; count: number }[] }
+/** a timeframe's facts; data_version and finished_at (CP56): the data the scan read and when it ended */
+export interface TfFacts { as_of: string; stocks: number; scanned: number; skipped: { reason: string; count: number }[]; data_version?: string; finished_at?: string | null }
 export interface Result {
   profile: Profile; engine: string; published_at: string;
   timeframes: Partial<Record<Tf, TfFacts>>;
@@ -32,6 +34,9 @@ export interface Bars { ticker: string; tf: Tf; t: string[]; o: number[]; h: num
 
 export interface PatternScanApi {
   scan(timeframes: Tf[], profile: Profile): Promise<ScanAnswer>;
+  /** CP56: the stored results of these timeframes as they are (the hourly scan's or an earlier screen's), null when none is
+      stored; the page shows them when it opens, then screens (which answers from them while they are of the newest data) */
+  stored(timeframes: Tf[], profile: Profile): Promise<Result | null>;
   poll(key: string): Promise<ScanAnswer>;
   bars(ticker: string, tf: Tf, from?: string | null): Promise<Bars>;
   /** the Terminal's issuer logo list (ticker -> version); {} when it cannot be read (monograms) */
