@@ -656,14 +656,13 @@ g.dt{cursor:pointer}
 /* the tables: fixed columns as wide as their header's longest line (a header breaks only where its label says), rows of
    at most two lines, no column resizing (the user 2026-12-13) */
 .xv-t{table-layout:fixed;width:max-content}
-.xv-t th{white-space:nowrap;line-height:1.25;vertical-align:middle;height:40px}.xv-t th.hot{color:var(--text);box-shadow:inset 0 -2px 0 var(--text)}
+.xv-t th{white-space:nowrap;line-height:1.25;vertical-align:middle;height:40px}.xv-t th.hot{color:var(--text);box-shadow:inset 0 -2px 0 var(--text)}   /* the heatmap's chosen horizon or week only (RF6: the stock tables beside it carry no band) */
 /* K9: rows grown to whole rows (xv.ts fitRows; T2) */.xv-t tbody tr:not(.xv-vsp){height:var(--rh)}
 .xv-t td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xv-t th:first-child,.xv-t td:first-child{padding-left:16px}.xv-t th:last-child,.xv-t td:last-child{padding-right:16px}
 .xv-t td.tkc{line-height:1.2}.xv-t td.tkc small{display:block;color:var(--text-3);font-size:11px;overflow:hidden;text-overflow:ellipsis}
 .xv-t .hid{width:0;padding:0!important;border:0}
 .xv-t tfoot td{position:sticky;bottom:0;background:var(--surface);color:var(--text-2);border-top:1px solid var(--border)}
 .xv-t.hm td.hc{border:1px solid var(--surface);background-clip:padding-box!important;border-radius:4px;cursor:pointer}.xv-t.hm tbody td{border-bottom-color:transparent}
-.xv-t td.hcol{background:var(--surface-2)}
 .xv-t .xv-empty{color:var(--text-3)}
 .xv-sw{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:7px;vertical-align:middle}.xv-sw.d{border-top:2px dashed var(--text-3);height:0;background:none!important}
 .xv-qt{display:inline-flex;align-items:center;gap:5px;font-weight:var(--fw-semibold);color:var(--qc)}.xv-qt::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--qc)}
@@ -696,6 +695,8 @@ g.dt{cursor:pointer}
 .xv-pmx{table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:11.5px;margin:4px 16px 0}
 .xv-pmx th{height:30px;padding:0 4px;font-weight:var(--fw-medium);color:var(--text-3);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .xv-pmx th.l{text-align:left;padding-left:0}.xv-pmx th.ha,.xv-pmx th.hb{color:var(--text);font-weight:var(--fw-bold)}
+/* RF14: a column's head sorts the rows (T9): the sorted ones in ink with their mark, which goes under the code where the column is
+   too narrow for both (two lines at most, the columns keep their width) */.xv-pmx th[data-k]{white-space:normal;line-height:1.15;overflow:visible}.xv-pmx th[data-k].on{color:var(--text)}
 .xv-pmx td.mc{height:30px;padding:0;text-align:center;border:1px solid var(--surface);background-clip:padding-box;border-radius:4px;cursor:pointer}
 .xv-pmx td.mc.on{box-shadow:0 3px 8px rgba(0,0,0,.32);position:relative;z-index:1;font-weight:var(--fw-bold)}.xv-pmx td.mc:hover{outline:1.5px solid var(--text-2);outline-offset:-1px}
 /* Rank change's slope chart in its window: the card's (cards/rs.ts rsB) at one size, the chosen and compared lines on */

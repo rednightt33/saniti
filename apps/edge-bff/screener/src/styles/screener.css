@@ -946,6 +946,14 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 :focus-visible{outline:1.5px solid var(--focus-ring);outline-offset:1px}
 .seg{background:var(--surface-2)}
 .seg button.on,.seg button[aria-pressed="true"],.seg button[aria-selected="true"],.seg button[aria-checked="true"]{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--border-2)}
+/* ===== EDGE design system, canonical layer decision 3 in the dark theme (EXEC-REFINE-17DEC RF4, the user 2026-12-17:
+   "dark theme selectornya tdk visible / buat jd fillnya putih? / berlaku untuk semua"), as in
+   .claude/skills/edge-design-system/assets/edge-canonical.css: the selected button of a segmented control fills with the
+   dark theme's ink, its text --surface; outside any layer, so it holds over this page's own light rules
+   (tests/test_seg_selected_dark.py compares it with the system's) ===== */
+:root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]),
+:root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]):hover{
+  background:var(--text);color:var(--surface);box-shadow:none}
 .seg button:focus-visible{outline-offset:-1px}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{opacity:.35}
 input[type=number]:hover::-webkit-inner-spin-button{opacity:.8}

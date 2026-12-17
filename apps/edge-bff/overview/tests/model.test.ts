@@ -71,10 +71,24 @@ describe('stocks, universes and the market map', () => {
   });
     it('defaults to the benchmark list and offers every stock first', () => {
     const U = M.universes(meta);
-    expect(U.map(u => `${u.key}:${u.kind}`)).toEqual(['all:Market', 'INDEX:1:Index', 'KONGLO:2:Group']);
+    // RF25: the IDX sectors with an index code follow, as the meta lists them; a sector without one (Other) is no choice
+    expect(U.map(u => `${u.key}:${u.kind}`)).toEqual(['all:Market', 'INDEX:1:Index', 'KONGLO:2:Group', 'sector:Energy:Sector', 'sector:Financials:Sector']);
     expect(M.defaultUniverse(meta)).toBe('INDEX:1');
     expect(R.filter(M.inUniverse(U[1])).map(r => r.t)).toEqual(['AAAA', 'CCCC']);
     expect(M.defaultUniverse({ ...meta, lists: [] })).toBe(M.ALL);
+  });
+  it('RF25: a sector universe holds the stocks of that sector and is found by its name, full name or index code', () => {
+    const U = M.universes(meta), fin = U.find(u => u.key === 'sector:Financials') as M.Universe;
+    expect(R.filter(M.inUniverse(fin)).map(r => r.t)).toEqual(['AAAA', 'BBBB']);
+    expect(fin.label).toBe('Financials'); expect(fin.find).toContain('IDXFINANCE');
+    const nonCyc = M.universes({ ...meta, stocks: { ...meta.stocks, sector: ['Consumer Non-Cyclicals', 'Financials', 'Energy', 'Other'] }, sectors: [{ name: 'Consumer Non-Cyclicals', index: 'IDXNONCYC' }] });
+    const nc = nonCyc.find(u => u.kind === 'Sector') as M.Universe;
+    expect(nc.label).toBe('Non-Cyc'); expect(`${nc.label} ${nc.find}`.toLowerCase()).toContain('consumer non-cyclicals'); expect(nc.find).toContain('IDXNONCYC');
+    expect([...(nc.members as Set<string>)]).toEqual(['AAAA']);
+  });
+  it('RF8: a sector\'s colour is the design system\'s token named from its name', () => {
+    expect(M.sectorColor('Properties & Real Estate')).toBe('var(--sec-properties-real-estate,var(--text-3))');
+    expect(M.sectorColor('Financials')).toBe('var(--sec-financials,var(--text-3))');
   });
   it('groups sized stocks by sector, weights returns by size and sums foreign net', () => {
     const g = M.mapGroups(R, 'perf', '5D');

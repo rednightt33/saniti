@@ -391,7 +391,7 @@ await step('C2 the Value column ranks within each type; Status sorts Upcoming, R
   must(new Set(seen).size === seen.length, `a type is split by another: ${seen}`);
 });
 
-await step('C4 UI-ENHANCE-BATCH 9, UD248: a column border dragged anywhere over the table\'s height (here among the rows) widens its column (the table scrolls sideways), never sorts; black with a shadow under the pointer; a double-click gives its width back', async () => {
+await step('C4 UI-ENHANCE-BATCH 9, UD248: a column border dragged anywhere over the table\'s height (here among the rows) widens its column (the table scrolls sideways), never sorts; under the pointer a plain 1 px ink line without a shadow (UD404, RF17: #171717 light, #ededed dark); a double-click gives its width back', async () => {
   await open(1440);
   const w = k => page.evaluate(k => Math.round(document.querySelector(`#cols col.c-${k}`).getBoundingClientRect().width), k);
   const before = await w('ev'), sort0 = await page.getAttribute('#tb th[data-sort="ev"]', 'aria-sort');
@@ -402,8 +402,14 @@ await step('C4 UI-ENHANCE-BATCH 9, UD248: a column border dragged anywhere over 
   const y = geo.wrapTop + (geo.wrapBottom - geo.wrapTop) * 0.6;           // among the rows, far below the header
   await page.mouse.move(geo.h.x - 20, y); await page.mouse.move(geo.h.x, y); await settle(150);
   const look = await page.evaluate(([x, y]) => { const el = document.elementFromPoint(x, y), cs = el && getComputedStyle(el, '::after');
-    return { cls:el?.className, cursor:el && getComputedStyle(el).cursor, bg:cs?.backgroundColor, shadow:cs?.boxShadow } }, [geo.h.x, y]);
-  must(look.cls === 'colb-h' && look.cursor === 'col-resize' && look.bg === 'rgb(23, 23, 23)' && /rgba\(0, 0, 0/.test(look.shadow), `the border under the pointer: ${JSON.stringify(look)}`);
+    return { cls:el?.className, cursor:el && getComputedStyle(el).cursor, bg:cs?.backgroundColor, shadow:cs?.boxShadow, w:cs?.width } }, [geo.h.x, y]);
+  must(look.cls === 'colb-h' && look.cursor === 'col-resize' && look.bg === 'rgb(23, 23, 23)' && look.shadow === 'none' && look.w === '1px', `the border under the pointer: ${JSON.stringify(look)}`);
+  { // RF17 in dark: the dark theme's ink, 1 px, no shadow
+    const dk = await page.evaluate(([x, y]) => { const d = document.documentElement, was = [d.className, d.dataset.theme]; d.classList.add('dark'); d.dataset.theme = 'dark';
+      const el = document.elementFromPoint(x, y), cs = el && getComputedStyle(el, '::after'), r = { bg:cs?.backgroundColor, shadow:cs?.boxShadow };
+      d.className = was[0]; if (was[1] == null) delete d.dataset.theme; else d.dataset.theme = was[1]; return r }, [geo.h.x, y]);
+    must(dk.bg === 'rgb(237, 237, 237)' && dk.shadow === 'none', `the border under the pointer in dark: ${JSON.stringify(dk)}`);
+  }
   await page.mouse.down(); await page.mouse.move(geo.h.x + 90, y, { steps: 6 }); await page.mouse.up(); await settle(200);
   const after = await w('ev');
   must(Math.abs(after - before - 90) <= 3, `the column did not follow the drag: ${before} → ${after}`);
@@ -544,6 +550,35 @@ await step('V1 history: all dates, Selected types or All types, read-only lines 
   must(await line.evaluate(e => getComputedStyle(e).backgroundColor) === b0, 'a history line still looks clickable (D14)');
   must(/Cum|Ex|Pay/.test(await line.getAttribute('title') || ''), 'no tooltip on a history line');
   must(sp(await page.locator('#pv .px small').textContent()) === 'Close 27 Nov 26', 'no last close');
+});
+
+await step('RF18 EXEC-REFINE-17DEC: the History panel folds to a 40 px rail (its name upright, the ticker) and the Events card takes the room; the rail opens it again; the fold is kept in this browser; at one column neither control shows', async () => {
+  await open(1440);
+  await search('q', 'AAAA'); await page.click('#tbody tr[data-tk="AAAA"]'); await settle();
+  const w0 = await page.evaluate(() => document.querySelector('#wrap').getBoundingClientRect().width), pv0 = await page.evaluate(() => document.querySelector('#pv').getBoundingClientRect().width);
+  must(await page.locator('#pvRail').isHidden(), 'the rail shows while the panel is open');
+  await page.click('#pv [data-act="pvfold"]'); await settle(200);
+  const g = await page.evaluate(() => { const r = document.querySelector('#pvRail'), b = r.getBoundingClientRect(), pv = document.querySelector('#pv'), ct = document.querySelector('.ca-grid>.ct').getBoundingClientRect();
+    return { pv: getComputedStyle(pv).display, rw: Math.round(b.width), rh: Math.round(b.height), ch: Math.round(ct.height), top: Math.round(b.top - ct.top), txt: [...r.querySelectorAll('span')].map(s => s.textContent), wm: getComputedStyle(r.querySelector('span')).writingMode,
+      focus: document.activeElement === r, store: localStorage.getItem('edge.corp_actions.history'), w: document.querySelector('#wrap').getBoundingClientRect().width } });
+  must(g.pv === 'none' && g.rw === 40 && g.top === 0 && Math.abs(g.rh - g.ch) <= 1, `the folded panel: ${JSON.stringify(g)}`);
+  must(g.txt[0] === 'History' && g.txt[1] === 'AAAA' && g.wm === 'vertical-rl', `the rail's text: ${JSON.stringify(g.txt)} ${g.wm}`);
+  must(g.focus && g.store === 'folded', `the focus or the stored fold: ${JSON.stringify(g)}`);
+  must(g.w - w0 >= pv0 - 40 - 2, `the Events table did not take the room: ${w0} → ${g.w} (panel ${pv0})`);
+  const issues = await layout(); must(!issues.length, issues.slice(0, 4).join('; '));
+  await shot('rf18-folded');
+  // kept on a new visit (the same browser)
+  await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => document.body.dataset.ready); await settle(200);
+  must(await page.locator('#pvRail').isVisible() && await page.locator('#pv').isHidden(), 'the fold was not kept');
+  await page.click('#pvRail'); await settle(200);
+  must(await page.locator('#pv').isVisible() && await page.locator('#pvRail').isHidden(), 'the rail did not open the panel');
+  must(await page.evaluate(() => document.activeElement?.dataset.act === 'pvfold' && localStorage.getItem('edge.corp_actions.history') === null), 'the focus is not on the fold button or the fold is still stored');
+  // one column: the panel stands under the table, open, with neither control, even when the fold is stored
+  await page.click('#pv [data-act="pvfold"]'); await settle(100);
+  await page.setViewportSize({ width: 1100, height: 800 }); await settle(250);
+  must(await page.locator('#pv').isVisible() && await page.locator('#pvRail').isHidden() && await page.locator('#pv [data-act="pvfold"]').isHidden(), 'at one column the panel is folded or a control shows');
+  for (const theme of ['dark']) { await open(1440, theme); await page.click('#pv [data-act="pvfold"]'); await settle(150); must(await page.locator('#pvRail').isVisible(), 'no rail in the dark theme'); const c = await page.evaluate(() => getComputedStyle(document.querySelector('#pvRail .rail-t')).color); must(c === 'rgb(138, 138, 138)', `the rail's label colour in dark: ${c}`); await shot('rf18-folded-dark') }
+  await page.evaluate(() => localStorage.removeItem('edge.corp_actions.history'));
 });
 
 await step('V2 Open in Terminal: the Terminal\'s symbol is set and the shell asked (outside a frame: a toast)', async () => {
