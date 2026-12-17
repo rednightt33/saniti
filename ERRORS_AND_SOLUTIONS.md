@@ -17169,6 +17169,12 @@ in its staleness check.
   its two reruns (a 5 s wait on the phone history). Waves 1 and 2 of EXEC-TERMINAL-REFINE changed nothing the test reads
   between `b1836463` (green) and `b949a4d6` (no file under `apps/edge-bff/static`, `app`, `shared` or `tests`); the re-run of
   the failed job (attempt 2) passed. Root cause still OPEN, as above.
+- **Recurred 2026-12-17 (the third time):** CI on `main` at `6c739f7f` (run 50017524792, edge-bff "Backend tests", 1
+  failed, 1,593 passed, 2 reruns): `test_visual.py::test_responsive_history_details_preferences_and_keyboard[390-844]`
+  ("Add bookmark" not visible in 5 s after Enter on "Remove bookmark" in the phone history). The same commit's run on
+  `live` (50017690196) passed all 1,594. The change of that deploy (the Terminal's first paint and note stack, the framed
+  pages' session) touches no file the AI page's history reads: `shared/edge-session.ts` `fromShell` acts only in a frame,
+  and the AI page is the shell itself. Not re-run. Root cause still OPEN; its check asked as SY25.
 
 ### M509 — CI: edge-bff's suite never ran in GitHub after the fix round, because the runner's OS moved past the pinned Playwright (2026-11-19/20; FIXED in CI, verified by the next run)
 

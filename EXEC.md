@@ -23832,6 +23832,10 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
   ("15M history from ...") menimpa label sumbu waktu (ERRORS M830, terlihat di gambar ponsel look_check11; sudah ada
   sebelum perubahan sesi ini). Usul: catatan di ponsel ditempatkan di atas label sumbu waktu, diukur di lebar ponsel design
   system. Tidak dibangun tanpa kata user.
+- SY25 (ditanyakan 2026-12-17 di chat dengan konteks; tidak menahan apa pun): tes browser halaman AI yang kadang gagal
+  di mesin GitHub (ERRORS M510, muncul ketiga kalinya pada `6c739f7f`; commit yang sama lulus di run `live`). Usul:
+  membuktikan dugaan penyebabnya (fokus dipindah satu bingkai terlambat saat riwayat ponsel dibuka) dengan membaca fokus
+  tepat sebelum Enter di banyak putaran, lalu memperbaiki penyebabnya, bukan menambah pengulangan.
 - SY24 TERJAWAB DAN DIJALANKAN 2026-12-17 (user: "Boleh, push main dan pindah live untuk M829"): beta dan live
   `6c739f7f` (RAILWAY_CHANGELOG.md); dibaca dari luar: dua catatan grafik tersusun, tidak bertumpuk.
 - SY24 (ditanyakan 2026-12-17 di chat dengan konteks; menahan perbaikan M829 di situs): deploy perbaikan M829 (catatan
