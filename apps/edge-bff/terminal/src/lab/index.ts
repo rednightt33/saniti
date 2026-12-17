@@ -655,11 +655,20 @@ const cpBars = (B: { O: ArrayLike<any>; H: ArrayLike<any>; L: ArrayLike<any>; C:
   const T = B.T && B.T.length >= n ? cut(B.T) as string[] : Array.from({ length: n - s }, (_, i) => 'b' + i);
   return { T, O: cut(B.O), H: cut(B.H), L: cut(B.L), C: cut(B.C), V: cut(B.V) };
 };
-const cpScan = (bars: any, profile: string) => scanPatterns(bars, profile === 'Loose' ? FLAG_V0_LOOSE : FLAG_V0);
+/* one scan serves the outputs and the drawing of the same bars (the Terminal asks both): the last scan is kept by the
+   close column it read, its length, its newest close and the profile */
+let cpLast: { C: unknown; n: number; c: unknown; profile: string; res: any } | null = null;
+const cpScan = (bars: any, profile: string, C?: unknown) => {
+  const n = bars.C.length, c = bars.C[n - 1];
+  if (C && cpLast && cpLast.C === C && cpLast.n === n && cpLast.c === c && cpLast.profile === profile) return cpLast.res;
+  const res = scanPatterns(bars, profile === 'Loose' ? FLAG_V0_LOOSE : FLAG_V0);
+  if (C) cpLast = { C, n, c, profile, res };
+  return res;
+};
 F.chart_patterns = def('chart_patterns', ['breakout_up', 'breakout_down'], () => 'HLC', (B: Seg, p) => {
   const up = Array.from({ length: B.N }, () => 0), dn = Array.from({ length: B.N }, () => 0);
   if (B.N < 30) return { breakout_up: up, breakout_down: dn };
-  const res = cpScan(cpBars(B, 0, B.N), p.profile);
+  const res = cpScan(cpBars(B, 0, B.N), p.profile, B.C);
   for (const x of res.patterns as any[]) if (!x.duplicateOf && x.times.confirmed !== null && (!p.textbook_only || x.flags?.textbook)) (x.dir === 1 ? up : dn)[x.times.confirmed] = 1;
   return { breakout_up: up, breakout_down: dn };
 });
@@ -679,7 +688,7 @@ DRAWINGS.chart_patterns = (B: Bars, p0: Params) => {
   let s = 0; while (s < n && !Number.isFinite(B.C[s] as number)) s++;
   if (n - s < 30) return d;
   const bars = cpBars(B as any, s, n);
-  let res; try { res = cpScan(bars, p.profile) } catch { return d }
+  let res; try { res = cpScan(bars, p.profile, s === 0 ? B.C : null) } catch { return d }
   const last = n - 1 - s, ACT = new Set(['forming', 'awaiting', 'confirmed']);
   const span = (x: any) => [x.times.start, x.times.confirmed ?? x.times.outcome ?? last];
   let ps = (res.patterns as any[]).filter(x => !x.duplicateOf && (p.direction === 'All' || (p.direction === 'Bullish') === (x.dir === 1)) && (!p.textbook_only || x.flags?.textbook));
