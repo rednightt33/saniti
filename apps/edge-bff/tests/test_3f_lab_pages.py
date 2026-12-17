@@ -153,6 +153,28 @@ def test_with_the_switch_on_the_lab_build_goes_only_to_the_admin_holding_every_i
         assert [served(c, p) for p, _ in LAB_APPS] == [('lab', 200)] * 2
 
 
+@pytest.mark.parametrize('kind', ['dataset', 'indicator'])
+def test_a_preview_item_shuts_the_lab_build_only_when_a_build_carries_its_kind(settings, store, built, monkeypatch, kind):
+    """ERRORS M820: a data set at preview (`live`, 2026-12-17) shut every lab build to all but '*', since a family value
+    {"all": true} holds no preview item (UD28) and the data sets were counted as carried by the build. They are not
+    (releases.SERVED_ONLY_TO_HOLDERS): a preview data set leaves the lab build to the admin holding every carried item,
+    while a preview item of a kind the build carries (an indicator) still shuts it (fail closed)."""
+    assert set(releases.BUILT_KINDS) == set(releases.KINDS) - releases.SERVED_ONLY_TO_HOLDERS
+    with_lab(monkeypatch, item=('indicator', releases.entries('indicator')[0]['id']))
+    planted = f'm820_{kind}'
+    current = releases.CURRENT
+    items = [{'kind': k, 'id': e['id'], 'stage': e['stage']} for k in releases.KINDS for e in releases.entries(k)
+             if releases.stage_of(k, e['id']) != releases.PREVIEW]
+    tabs = [{'id': t, 'stage': st} for t, st in current.tabs().items()]
+    monkeypatch.setattr(releases, 'CURRENT', releases.Releases(
+        {'schema_version': 1, 'items': items + [{'kind': kind, 'id': planted, 'stage': releases.PREVIEW}], 'tabs': tabs}))
+    every = sorted({f for k in releases.KINDS for f in releases.FAMILIES_OF_KIND[k]})
+    with TestClient(create_app(beta_on(settings), store, FakeOrc())) as c:
+        admin_access_account(c, store, f'm820_{kind}', tuple((f, json.dumps({'all': True})) for f in every))
+        expected = ('lab', 200) if kind in releases.SERVED_ONLY_TO_HOLDERS else ('public', 404)
+        assert [served(c, p) for p, _ in LAB_APPS] == [expected] * 2
+
+
 def test_on_the_live_site_nobody_gets_a_lab_build(settings, store, built):
     with TestClient(create_app(live_of(settings), store, FakeOrc())) as c:
         assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * 2

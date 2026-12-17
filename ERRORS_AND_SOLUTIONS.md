@@ -8980,6 +8980,33 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M820 — CI red on `ae193e65` and later (the beta and the live site run `386d848b`): a data set at preview shut every page's lab build on the beta to all but the owner's `*` (found 2026-12-17 reading the CI at the end of the work; fixed on the branch, not deployed, tested by its author only)
+
+- **Symptom:** Backend tests, job edge-bff, runs of `ae193e65` on `main` and `live`: 9 failed of 1,582, all in
+  `tests/test_3f_lab_pages.py`: `test_with_the_switch_on_the_lab_build_goes_only_to_the_admin_holding_every_item` (7
+  kinds) and `test_a_lab_tab_with_a_lab_build_needs_the_tab_and_every_item` (terminal-app, backtest-app):
+  `('public', 404) != ('lab', 200)`. Reproduced locally on `386d848b`. The runs of `6b9b38b0` were cancelled by the next
+  push; those of `386d848b` were still running when read.
+- **Verified cause:** `catalog.holds_every_item` asked `holds_every` of every kind of `releases.KINDS`, the data sets
+  included; `holds_every` holds no kind that has a preview item unless the principal holds `*` (UD28: `{"all": true}`
+  holds no preview item). `live_hourly` (`ae193e65`) and `live` (`6b9b38b0`) at preview therefore made the data sets
+  unheld for every admin.access account without `*`, and the lab builds of the Terminal and the Backtest went to `*`
+  alone. No build carries a data set (`SERVED_ONLY_TO_HOLDERS`, M818): each is decided by the server at every request.
+- **Impact:** none on users: the live site never serves a lab build, and on the beta the owner holds `*`. An admin
+  account given admin.access without `*` would have got the public build of the beta's pages.
+- **General class:** the class of M818: an exception for the data sets read by some readers of the "what a build
+  carries" rule (the two scans) and not by the others (the lab-build gate).
+- **Solution (the rule's own module):** `releases.BUILT_KINDS`, every kind but those served only to holders, derived from
+  `SERVED_ONLY_TO_HOLDERS`; `catalog.holds_every_item` reads it. A preview item of a kind the build carries (an indicator)
+  still shuts the lab build (fail closed, unchanged). Test:
+  `test_a_preview_item_shuts_the_lab_build_only_when_a_build_carries_its_kind` (a preview data set: lab; a preview
+  indicator: public), failing without the fix; 119 tests of the release stages, lab pages, preview, public bundles, live
+  switch, tab states and live prices pass.
+- **Status:** fixed on the branch; reaches the beta with the next push of `main` (the live site serves no lab build, so
+  moving `live` changes nothing there). Tested by its author only (RECHECK.md).
+- **Lesson:** a set of exceptions for a kind belongs in one derived name (`BUILT_KINDS`) that every reader takes, not in
+  each reader's own condition.
+
 ### M819 — The Terminal decided the 10-minute stream and the hourly candle by `edge.can()` on an item key, which only the admin's `*` ever holds in the page: no Paid, Free or visitor principal would have got them at the release (found 2026-12-17 testing the load test's account; fixed in `c7b2fbf5`, on the live site since 2026-12-17 (`live` `386d848b`), tested by its author only)
 
 - **Symptom:** the session of an account holding `terminal.dataset:live` (by an override) lists `['terminal.multichart',

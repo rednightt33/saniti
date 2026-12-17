@@ -31127,6 +31127,29 @@
    "fix_note": "",
    "author_test": "apps/edge-bff tests/test_loadtest_job.py 2 passed (sign-in on the live site in pre-launch mode, the catalog and the limit, the audit rows, the take-down)",
    "evidence": "EXEC.md EXEC-SYNC-15DES register"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-SYNC-15DES",
+   "fix_commits": [],
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M820"
+   ],
+   "key": "errors/M820",
+   "finding_id": "M820",
+   "area": "edge-bff: build lab halaman dan tahap data set",
+   "title": "A data set at preview shut every lab build on the beta to all but '*'",
+   "finding": "CI Backend tests on ae193e65: 9 failed in tests/test_3f_lab_pages.py, ('public', 404) != ('lab', 200): catalog.holds_every_item asked holds_every of every kind, the data sets included, and a kind with a preview item is held only by '*' (UD28), so live and live_hourly at preview shut the lab builds of the Terminal and the Backtest to every admin.access account without '*'.",
+   "recheck_action": "Reproduce on the commit before the fix (a preview data set, an admin.access account holding {\"all\": true} on every family: public build); check the fix gives the lab build, a preview indicator still shuts it, and look for another reader of releases.KINDS that should read BUILT_KINDS.",
+   "fix_note": "releases.BUILT_KINDS (KINDS without SERVED_ONLY_TO_HOLDERS); catalog.holds_every_item reads it",
+   "author_test": "tests/test_3f_lab_pages.py 30 passed (the new test fails without the fix); 119 with releases, preview stage, public bundles, live switch, tab states, live prices",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M820"
   }
  ]
 }
