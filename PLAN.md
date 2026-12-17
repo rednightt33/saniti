@@ -1813,3 +1813,70 @@ Mockup berikutnya (tab Overview): Momentum horizon vs horizon, Sector × horizon
 untuk bobot dan kontribusi per saham belum dicek; pembangunan di aplikasi menunggu go user.
 
 ## LIVE-SYNC-ACCESS — dipindah ke `EXEC.md` EXEC-SYNC-15DES (nama dari user 2026-12-15: "kita sebut ini EXEC SYNC 15 DES ya")
+
+## TERMINAL-ALERTS — alert ala TradingView di Terminal: indikator, Alpha, Flow dan alat gambar, siap multi-user (disetujui sebagai arah 2026-12-17; belum ada rencana eksekusi, belum "go")
+
+**Permintaan user (2026-12-16):** "Arahnya adalah kita mau membuat alert sama seperti trading view. Yang mana nanti alert
+ini bisa di-trigger sesuai dengan kondisi-kondisi yang mirip dengan trading view." Lampiran: 13 kondisi TradingView
+(Crossing, Crossing Up, Crossing Down, Greater Than, Less Than, Entering/Exiting/Inside/Outside Channel, Moving Up/Down,
+Moving Up/Down %), daftar indikator A-D dengan sumber alertnya, dan screenshot alert trendline. "Coba kamu assess dulu
+untuk saat ini mesin alert akan kita buat dan desain harus sedemikian rupa sehingga alert ini bisa untuk multi-user
+nantinya. Tapi ya kita akan buat di main dulu."
+
+**Keputusan user (2026-12-17), atas penilaian dan pertanyaan dengan konteks:**
+- "1. semua alert termasuk alpha alert - coba propose setiap alpha alert harus ada alert apa saja": versi pertama memuat
+  semua jenis: indikator umum dengan 13 kondisi, Alpha, Flow, alat gambar.
+- "2. Telegram per pengguna (nantinya) notifikasi browser, apps dan email - nanti akan ada alert center page, but that's
+  for later", lalu "A dulu": versi pertama memberi tahu di dalam situs EDGE, lewat notifikasi browser dan email (pengirim
+  email yang sudah ada); Telegram per pengguna dan halaman Alert Center menyusul.
+- "3. It's ok": harga live terlambat sekitar 10 menit (umpan TradingView untuk IDX, `apps/idx-redis-worker/README.md`).
+- "4. Tambahkan juga": sumber "smoothing" yang belum ada di Terminal (MA dan Smoothing BB pada SMA, EMA, RSI, CCI, OBV)
+  ditambahkan ke indikatornya, lewat `INDICATOR_BETA_TO_LIVE.md`.
+- "5. Alert mengikuti gambar kalau gambar dihapus maka ada notif seperti terlampir": alert ikut bila gambarnya digeser;
+  menghapus gambar yang memakai alert meminta konfirmasi ("This drawing is used in an alert. Remove it anyway?", Cancel /
+  Remove) lalu alertnya ikut terhapus; gambar yang punya alert diberi ikon jam.
+- "1A 2A 3A": (1A) I61 Alpha Bullish Price Structure mendapat output "swing high/low terkonfirmasi" seperti I64 (indikator
+  lab, lewat `INDICATOR_BETA_TO_LIVE.md`), supaya alert berbunyi di setiap swing baru, juga bila kelasnya tidak berubah;
+  (2A) trendline dan garis lain diperpanjang ke kanan per bar, seperti yang tampak di grafik (akhir pekan dan libur tidak
+  dihitung); (3A) mesin alert adalah layanan baru `alert-worker` yang memakai rumus Screener, seperti `backtest-worker`.
+
+**Kondisi `main` saat penilaian (`07f2d55`, diperiksa 2026-12-16):**
+- Belum ada alert untuk pengguna; yang ada hanya pesan Telegram operasional untuk admin.
+- Rumus server: inti Screener memegang 67 indikator teknikal (I01-I67), 55 indikator Flow dan 20 pola candle
+  (`apps/edge-bff/screener/src/core/screener-registry.json`); FL49-FL52 belum ada di sana. Bahasa kondisinya dipakai
+  bersama Screener dan Backtest (keputusan user 2026-11-15, `apps/backtest-worker/src/grammar.ts`).
+- Operator yang sudah ada (`apps/edge-bff/screener/src/core/contract.ts:188-199`): gt, lt, ge, le, between, outside
+  (batas angka tetap), crosses_above, crosses_below, dan perubahan dalam N bar (transform `change`, `change_pct`). Belum
+  ada: Crossing dua arah, Entering / Exiting Channel, Inside / Outside Channel dengan batas berupa garis.
+- Harga live: Redis `idx-redis-worker`, 5m, 15m, 1h, 4h, D, sekitar 950 ticker, kanal `idx:live`
+  (`apps/idx-redis-worker/README.md`). Flow: data broker harian, jadi alert Flow dicek sekali sehari setelah data masuk.
+- Gambar disimpan di akun (`edge_bff.terminal_drawings`, `apps/edge-bff/app/drawings.py`) sebagai daftar apa adanya;
+  server tidak membaca bentuknya.
+- Jenis output Alpha (kejadian satu bar, keadaan, kategori, angka) tidak bisa dibaca aman dari teks `cond` registry:
+  `outside_up` I54 tertulis "1 when ..." padahal keadaan; 14 output Alpha berupa kategori atau angka.
+
+**Desain yang disetujui sebagai arah:**
+- Satu bahasa kondisi: operator baru (Crossing dua arah, Entering / Exiting / Inside / Outside Channel dengan batas garis)
+  ditambahkan ke bahasa kondisi bersama, sehingga Screener dan Backtest ikut memilikinya dan gerbang look-ahead mengujinya.
+- `alert-worker` mengecek alert ticker yang candle-nya selesai (harga live) dan alert Flow sesudah data broker harian
+  masuk; alert yang sama (ticker, timeframe, indikator, parameter) dihitung sekali untuk semua pemiliknya.
+- Multi-user sejak awal: tabel alert per pemilik dan tabel riwayat alert berbunyi (migrasi expand-only), hak lewat paket
+  seperti `terminal.drawings`; mulai di tahap `lab` (beta saja).
+- Alert gambar: trend line, ray, horizontal line, horizontal ray (Crossing, Crossing Up, Crossing Down, Greater Than,
+  Less Than); parallel channel, rectangle, price range (kondisi channel); fib retracement (menembus level terpilih);
+  long position (target atau stop tercapai); gambar di panel indikator atau Flow membaca nilai panel itu. Brush, text,
+  arrow dan pola (XABCD, Elliott, H&S) tanpa alert.
+
+**Pertanyaan terbuka (ditanyakan bersama rencana eksekusi):**
+- Daftar alert per indikator Alpha (I54-I67, FL53, FL54) yang diusulkan di chat 2026-12-16, mengikuti kondisi Screener dan
+  Backtest yang sudah disetujui per indikator: belum dikonfirmasi user.
+- Usulan kolom jenis output di registry (kejadian / keadaan / kategori / nilai), supaya menu alert dibentuk dari registry
+  dan indikator baru otomatis mendapat alertnya: belum dikonfirmasi user.
+- Usulan bawaan pemicu alert kejadian "sekali per penutupan bar" (sinyal di bar yang belum selesai bisa hilang lagi):
+  belum dikonfirmasi user.
+- Apakah keputusan 4 juga mencakup Bollinger Bandwidth (Highest Expansion, Lowest Contraction) dan VWAP band 2-3, serta
+  pilihan dan nilai bawaan tiap smoothing.
+- Hak per paket (siapa boleh membuat alert, berapa banyak) dan batas kirim email: diputuskan user, lalu
+  `ACCESS_MATRIX.md`.
+- Operator persen (Moving Up % / Down %) hanya ditawarkan untuk nilai yang selalu positif, diturunkan dari `unit`
+  registry (usulan).
