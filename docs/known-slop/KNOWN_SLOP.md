@@ -857,6 +857,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M871 | Broker inventory window build: axis stretch, cut row, mark past the screen, note wrap, badges past the pane, dates past the data | KS-03, KS-04, KS-08, KS-09, KS-14 |
 | M872 | Two rules for one Domestic shade (the price chart's box and the Broker inventory window) | KS-23 |
 | M873 | The resizable column border and the Terminal divider drew a 3 px line with an 8 px glow | KS-06 |
+| M874 | CI red after the deploy: a mouse word outside tap() in a new Sector legend; six reds of two other executions met on main | KS-24, KS-29 |
 | M880 | Terminal Loaders with Show Sellers listed sellers and drew no lines for them | KS-24 |
 | M881 | FL52's legend said "No value" where its lines had values | KS-21 |
 | M882 | The Loaders legend ran past the window once the sellers had lines | KS-04 |

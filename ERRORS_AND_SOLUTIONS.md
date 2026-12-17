@@ -8980,6 +8980,27 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M874 — CI red on `main` `2ea6301c` (Backend tests, edge-bff job: 7 failed): one from this branch's work, six from the meeting of EXEC-CHART-PATTERNS and EXEC-TERMINAL-ALERTS on `main` (found 2026-12-17 in the CI read at the end of the beta deploy of `0f5d9ee7`; this branch's part fixed in `85d1c5c49` on the branch, not deployed; the six asked of their owners)
+
+- **Symptom:** run `50134956671`, job edge-bff: 7 failed, 1673 passed. Every Backend tests run on `main` from `6e24ba60` to
+  `0f5d9ee7` was cancelled by the next push, so this is the first full run since the two sessions' work met on `main`.
+- **This branch's part (verified):** `tests/test_touch_words.py::test_the_pages_say_tap_on_a_touch_screen`: the Sector Rank
+  change window's legend wrote "Clicked: thicker, in the sector's colour" in `sector/src/xv-rs.ts:115` (REFINE-A, RF8/RF13),
+  not through `tap()` of `shared/touch-words.ts`, so a touch screen read "Clicked". Fix: `W.rsB.picked` with its touch words
+  ("Tapped: …") in `sector/src/words.ts` (`85d1c5c49`); the test and the Sector vitest (172) pass. Class KS-24 (a rule kept on
+  the other paths, not on a new string).
+- **The other six (not this branch's code; owners named):** `test_3f_public_bundles.py` the Alerts page's lab build lacks the
+  planted lab formula (EXEC-TERMINAL-ALERTS M841's lab build); `test_alert_output_kinds.py` I68's outputs `breakout_up`,
+  `breakout_down` have no alert kind in `shared/alert-output-kinds.json` (EXEC-CHART-PATTERNS F4 against EXEC-TERMINAL-ALERTS);
+  `test_decisions_small.py` twice, `/api/pattern-scan/v1/scan` without a `FAMILY_SAMPLE` entry (EXEC-CHART-PATTERNS CP55-CP57);
+  `test_screener.py::test_screener_tab_in_the_browser` (and its reruns) the rail now lists the lab tab "Pattern Scan" for the
+  admin (EXEC-CHART-PATTERNS CP53 B; the ALERTS session's M852 part 3 reported it). Proposed fixes: an alert kind for each I68
+  output (`event`); a `FAMILY_SAMPLE` entry for the pattern-scan family; the browser test's rail list taking the lab tab the
+  admin holds; the Alerts lab build carrying the planted formula. Asked of the user (who owns which fix), not built here.
+- **Status:** this branch's part fixed on the branch, not deployed (its deploy asked); the six open, asked.
+- **Lesson:** a push that cancels the previous run hides the previous commit's reds; the CI read at the end of a work reads
+  the newest full run and names every red, its owner and its fix.
+
 ### M899 — The Broker inventory window and the Leaderboard tiles departed from the agreed mockups in five details (found 2026-12-17 by the coordinator comparing the build with the mockups at the user's request before the beta deploy; fixed in `32a6a215f`, on the beta since `0f5d9ee7`; tested by its author only)
 
 - **Symptom:** the user asked (2026-12-17): "Sebelum nanti kau deploy, pastikan secara visual dan interaksi yang kamu sudah

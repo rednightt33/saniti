@@ -35252,6 +35252,31 @@
    "fix_note": "invWindow.css/ts: segments, heads, investor list, Add list as the mockup, a neutral dash for a broker not on the chart; leaderboard tile side padding 10 px and the words after the figure dropped under 153 px",
    "author_test": "comparison scripts (scratchpad parity/: side by side, computed styles, 25 interactions); look_check11 PASS; Leaderboard check 51/51, refine17 11/11",
    "evidence": "ERRORS_AND_SOLUTIONS.md M899"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M874"
+   ],
+   "fix_commits": [
+    "85d1c5c49"
+   ],
+   "key": "errors/M874",
+   "finding_id": "M874",
+   "area": "Sector Analysis: kata \"Clicked\" di legenda Rank change pada layar sentuh",
+   "title": "The Sector Rank change legend wrote a mouse word outside tap()",
+   "finding": "CI red on main 2ea6301c: tests/test_touch_words.py found \"Clicked: thicker, in the sector's colour\" written in sector/src/xv-rs.ts:115, not through tap() of shared/touch-words.ts.",
+   "recheck_action": "Open the Rank change window on a touch screen and with a mouse: \"Tapped\" and \"Clicked\" each where it belongs; grep the windows built by EXEC-REFINE-17DEC for other mouse words outside tap().",
+   "fix_note": "W.rsB.picked = tap(...) in sector/src/words.ts, read by xv-rs.ts",
+   "author_test": "tests/test_touch_words.py 2 passed; sector vitest 172",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M874"
   }
  ]
 }
