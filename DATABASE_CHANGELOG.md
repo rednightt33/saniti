@@ -1,6 +1,21 @@
 # Database changelog
 
-## 2026-12-17 — EXEC-TERMINAL-ALERTS A3: migrations 20261217_010 (alerts, their log and settings) and 20261217_011 (the Terminal's alert rights) — WRITTEN, NOT APPLIED
+## 2026-12-17 — EXEC-TERMINAL-ALERTS M1: migrations 20261217_010 and 20261217_011 applied on the shared database
+
+The user 2026-12-17: "Go M1", answering the question that named the two migrations first among the five steps of the
+beta deploy (they only add tables and rights; the live site's older code reads none of them).
+
+- **Jobs (orc-test-runner, `scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py`, `DATABASE_URL` set for
+  the run and removed, `VAR_REMOVED`):** DRYRUN `53fc6735`, then APPLY `5a33e2b0`,
+  `verification/terminal_api/alerts/jobs/migration20261217_010_011{,_apply}.params.json` and `_dryrun.log`/`_apply.log`;
+  sha256 `fc434f57…` (010) and `c18031db…` (011), both `JOB_EXIT 0`.
+- **Read back (the APPLY job's probes):** the tables `alerts`, `alert_events`, `alert_settings`; their ten indexes;
+  `edge_bff_runtime` holds SELECT, INSERT, UPDATE, DELETE on the three; the plan `paid` holds `terminal.alerts` true,
+  `terminal.alerts_max` 25, `terminal.alert_emails_day` 20; the visitors' and the default (Free) plan none; `admin`
+  holds `*`; 77 capabilities (74 before), 4 plans.
+- **Postgres memory after the jobs:** 1.67 GB (small writes; the cron drops the cache at :15 and :45).
+
+## 2026-12-17 — EXEC-TERMINAL-ALERTS A3: migrations 20261217_010 (alerts, their log and settings) and 20261217_011 (the Terminal's alert rights) — written (applied in M1, above)
 
 The user 2026-12-17: "Go 1A 2A" (EXEC-TERMINAL-ALERTS); the rights: "Alert maksimal paid 25, di LIVE maks 25, unlimited di
 MAIN karna hanya nutuk admin", "1A" (every alert counted), "Ok limit 20 per hari / orang - ensure ini sifatnya variable
@@ -19,8 +34,7 @@ jadi bisa kita adjust" (register UD324, UD336).
   rewritten from the test database that loads both.
 - **Tests:** the edge-bff test database loads both (`apps/edge-bff/tests/conftest.py`); `test_plan_rights_snapshot.py`,
   `test_tab_states.py`, `test_live_switch.py` pass on a local PostgreSQL 16.
-- **Not applied:** applied on the shared database with the user's confirmation at the first beta deploy (M1, decision
-  2A); the live site's older code reads none of these tables or keys.
+- **Applied:** 2026-12-17 with the user's "Go M1" (entry above); the live site's older code reads none of these tables or keys.
 
 ## 2026-12-17 — EXEC-SYNC-15DES SY18: migration 20261216_050 (the hourly candle for visitors and Free, `live_hourly`) applied with the release
 

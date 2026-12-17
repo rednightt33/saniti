@@ -31722,7 +31722,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "live",
    "execution": "EXEC-SYNC-15DES",
    "fix_commits": [
     "c975ff05"
@@ -31747,7 +31747,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "2e16b74"
@@ -31770,7 +31770,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "2e16b74"
@@ -31793,7 +31793,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "2e16b74"
@@ -31816,7 +31816,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "from": "feature",
    "status": "to_check",
@@ -31840,7 +31840,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "from": "feature",
    "status": "to_check",
@@ -31863,7 +31863,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "from": "feature",
    "status": "to_check",
@@ -31887,7 +31887,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "from": "feature",
    "status": "to_check",
@@ -31910,7 +31910,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "from": "feature",
    "status": "to_check",

@@ -8980,6 +8980,23 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M831 — A partial value of a Railway secret printed in an agent session's output (found 2026-12-17 by the agent itself during EXEC-TERMINAL-ALERTS M1; closed in the session, the rotation is the user's)
+
+- **Symptom:** while checking that the Railway CLI reached the project, `railway variable list --json` of orc-test-runner
+  was piped through `head -c 300` and a sed that hid `"NAME": "value"` pairs. The cut fell inside the fifth value, so
+  its first 22 characters (of `MARKET_AI_ORC_TEST_KEY`) were printed in the session's output. Nothing was written to a
+  file, a commit or any other service.
+- **Root cause (verified, the command in the session):** the redaction matched only whole pairs; a byte cut before the
+  closing quote left a half pair the pattern did not match. Output of a secret-bearing command was shaped by cutting
+  bytes instead of by parsing.
+- **Solution:** a variable list is written to a scratch file (`> file 2>&1`), parsed, and only its names (or, for a
+  reference variable, its `${{service.NAME}}` text) are printed; the file is deleted in the same command. Done for every
+  later read in this session (orc-test-runner, pgweb, backtest-worker, edge-bff).
+- **Status:** closed for the session; the user is told, and rotating `MARKET_AI_ORC_TEST_KEY` (market-ai-orc and
+  orc-test-runner) is the user's choice.
+- **Lesson:** never cut, head or tail the raw output of a command that prints secrets; parse it and print names only
+  (AGENTS.md "Security": redact secrets from logs and terminal output).
+
 ### M830 — Terminal on a phone: the intraday note drawn over the time axis's labels (found 2026-12-17 in look_check11's phone picture; open, asked)
 
 - **Symptom:** `look11_session_phone.png` (390 × 844, 15M): "15M history from 03 Nov 2025 · Data through 15 Dec 2026 16:00

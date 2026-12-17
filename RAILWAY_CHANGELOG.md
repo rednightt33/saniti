@@ -1,5 +1,31 @@
 # Railway changelog
 
+## 2026-12-17 — EXEC-TERMINAL-ALERTS M1 (part 1): the beta (`edge-bff`) on `0aab91f6`, screener-worker and backtest-worker; migrations 010 and 011
+
+- **The user's words (2026-12-17):** "Go M1", answering the question that named the five steps (the two migrations, the
+  new alert-worker service, ALERT_WORKER_URL and ALERT_WORKER_KEY on the beta, the backtest-worker upload, the push of
+  `main`) and what the live site sees (no new screen; the shared screener-worker and backtest-worker take the smoothing
+  settings with defaults that keep every result; UD338's one-time change of internal hashes).
+- **Sync (12:5x UTC):** `main` and `live` `6c739f7f`; the beta and the live site `/version` `6c739f7f`; nothing waiting
+  or building (every service's latest deployment SUCCESS, SKIPPED or SLEEPING); the branch contained `main`
+  (fast-forward, no merge). Tests of the content: Terminal vitest 1,726, edge-bff storage registry 9, rail_check,
+  look_check11 (1 FAIL also on `main`'s build, EXEC.md A6 part 2), the real-data look-ahead check below.
+- **Order:**
+  1. **Migrations 010 and 011** (DATABASE_CHANGELOG.md this date): jobs `53fc6735` (DRYRUN) and `5a33e2b0` (APPLY).
+  2. **Real-data look-ahead check** (AGENTS.md "Backtest look-ahead gate"): BBRI, BBCA, GOTO, COCO, 347 series each,
+     0 leaks (`verification/backtest/lookahead/results_2026-12-17_alerts.json`).
+  3. **`main` `6c739f7f` → `0aab91f6`** (fast-forward, 12:57:23 UTC): **`edge-bff` (the beta) `173b132e`** SUCCESS
+     (rollback: redeploy of `6c739f7f`, its deployment `a1e8eff5` was removed by the new one), **screener-worker
+     `2509c055`** SUCCESS (watch paths of the Screener core and the registries; rollback `fbe7b073`). SKIPPED: the
+     services without a watched path.
+  4. **backtest-worker `7e6d3327`** SUCCESS 12:57 UTC: CLI upload (`railway up --path-as-root`) of `git archive 0aab91f6`
+     of its Dockerfile's COPY paths with the Dockerfile at the root (84 files); start line `engine_version="803fa5e912ffd66d"`
+     `registry_version="89c97d480eaef8cc"`, the tripwire's values on `0aab91f6`. Rollback `2c0651da`.
+- **Checks (after):** the beta `/version` `0aab91f6`, `/ready` 200, `/terminal` 200; the live site `/version` `6c739f7f`
+  (unchanged). Until the alert worker runs, creating an alert on the beta is refused with edge-bff's "not ready" answer.
+- **Not done yet:** the alert-worker service and the beta's ALERT_WORKER_URL / ALERT_WORKER_KEY (waiting for the
+  user's choice of the key the worker reads terminal-api with, asked 2026-12-17). CI of `0aab91f6` is read at the end.
+
 ## 2026-12-17 — The beta (`edge-bff`) and the live site (`edge-bff-live`) on `6151225e`: the first paint waits for the person's rights (ERRORS M821), the lab-build gate (M820), the Delayed badge (SY14 A), the release of the 10-minute data and the hourly candle (SY18) with migration `20261216_050`
 
 - **The user's words (2026-12-17):** "Deploy semua: push main, pindah live, migrasi 050", answering the question that named
