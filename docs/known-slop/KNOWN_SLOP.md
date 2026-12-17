@@ -555,8 +555,13 @@ names what to measure.
   for each control row read how many lines its children occupy and each line's left and right edges against the row's
   content box (every line starts at the same edge, no line holds one group pushed to the far side, a break falls only
   between whole groups); scroll each list under its sticky head and look for any text box of the list inside the band
-  between the head's top and the scroll box's top (none). `UI_TABLES_LAYOUT.md` L5 and L8. The probe's kind for it:
-  EXEC-REFINE-17DEC RF22 (not built yet).
+  between the head's top and the scroll box's top (none). `UI_TABLES_LAYOUT.md` L5 and L8. The probe's kinds for it
+  (EXEC-REFINE-17DEC RF22): `control-row-lines-apart` (a wrapping row of controls whose lines start at different edges),
+  `control-group-split` (a segmented control, a radio group, a tab list or a labelled control on two lines) and
+  `sticky-head-lets-rows-through` (the band from the scroll box's top to a stuck head's bottom changes its pixels while
+  the list scrolls under it, read twice at 40 and 80 px past the stick point); `--widths laptop` runs every width above.
+  Its pair: `probe/fixture.html` section `ks34`, picture `screenshots/ks34-laptop-rows-and-sticky-heads.png`.
+- **Picture.** ![KS-34: a control row that wraps apart, a group split, a head that lets rows through; and the rule](screenshots/ks34-laptop-rows-and-sticky-heads.png)
 - **Examples.** Found by the user 2026-12-17 (EXEC-REFINE-17DEC RF21: the Radar's Candidates head on a 14" screen, and the
   Terminal's Flow Timeline head); its ERRORS entry is written with the fix.
 
