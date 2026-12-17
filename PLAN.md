@@ -1866,8 +1866,19 @@ nantinya. Tapi ya kita akan buat di main dulu."
   Less Than); parallel channel, rectangle, price range (kondisi channel); fib retracement (menembus level terpilih);
   long position (target atau stop tercapai); gambar di panel indikator atau Flow membaca nilai panel itu. Brush, text,
   arrow dan pola (XABCD, Elliott, H&S) tanpa alert.
+- Garis di panel Flow atau indikator (user 2026-12-17, screenshot horizontal line 12,8% di panel FL34 Institutional vs
+  Retail Net: "horizontal ini bisa kita kasih alert apabila spike hijau mengenai line tersebut lho"): alert membaca seri
+  yang digambar panel itu (pengguna memilih seri bila panel menggambar lebih dari satu), dengan 5 kondisi garis; alert
+  Flow dicek sekali sehari sesudah data broker hari itu masuk, juga pada grafik intraday.
+- Pengaturan panel berubah (user 2026-12-17: "Alert mengikuti aturan panel yang baru dong... Kan yang still adalah letak
+  horizontal linenya 12.7% kalau poengaturan yang baru hit 12.7% then alert supposedly triggered right?"): yang tetap
+  adalah letak garisnya; alert membaca panel dengan pengaturannya yang sekarang, jadi `alert-worker` membaca pengaturan
+  panel dari akun, bukan salinan saat alert dibuat.
 
 **Pertanyaan terbuka (ditanyakan bersama rencana eksekusi):**
+- Alert yang dibuat langsung dari indikator tanpa gambar (misalnya "RSI Crossing 70" atau "Close Crossing SMA") saat
+  pengaturan indikatornya diubah: ikut pengaturan baru seperti garis di panel, atau tetap memakai pengaturan saat dibuat
+  (ditanyakan 2026-12-17).
 - Daftar alert per indikator Alpha (I54-I67, FL53, FL54) yang diusulkan di chat 2026-12-16, mengikuti kondisi Screener dan
   Backtest yang sudah disetujui per indikator: belum dikonfirmasi user.
 - Usulan kolom jenis output di registry (kejadian / keadaan / kategori / nilai), supaya menu alert dibentuk dari registry
