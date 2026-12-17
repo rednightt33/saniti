@@ -111,9 +111,11 @@ BDO, outlier, dan candle sudah menunjukkan sinyal."
   konstelasi-konstelasi indikator lainnya yang determine kapan ini works dan ini kapan tidak works. Dimasukkan ke pending
   item aja setelah hal di atas dijalankan"). Pemicu: dijalankan sesudah setup kandidat diukur dan diberi galeri. Catatan
   data: bar 15 menit baru ada sejak November 2025 dan 5 menit sejak Juli 2026, seluruhnya di dalam periode uji akhir yang
-  dikunci (Juli 2025 – Desember 2026). User 2026-12-17: "kita hanya maksimal 1 jam ya. 30 menit dan 15 menit tidak ada."
-  Jadi timeframe terkecil riset ini 1 jam, dan item ini dijalankan sebagai divergence 1 jam sebelum tembus Candle A di 4 jam
-  atau harian (data latihan tersedia sejak 2023).
+  dikunci (Juli 2025 – Desember 2026). User 2026-12-17: "kita hanya maksimal 1 jam ya. 30 menit dan 15 menit tidak ada?"
+  Fakta di dev (`price_stock_idx_intraday`, dicek 2026-12-17 untuk BBRI dan ANTM): 5m sejak 2026-07-13, 15m sejak
+  2025-11-03, 1h sejak 2023-01-02, 4h sejak 2020-01-02; 30m tidak ada. Untuk riset (data latihan sebelum Juli 2025)
+  timeframe terkecil yang bisa dipakai adalah 1 jam, jadi item ini dijalankan sebagai divergence 1 jam sebelum tembus
+  Candle A di 4 jam atau harian.
 
 ## Metode langkah demi langkah
 
