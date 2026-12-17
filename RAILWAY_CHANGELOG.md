@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-17 — EXEC-TERMINAL-ALERTS M1 (part 3): `main` `0aab91f6` → `f56df9c0`, the beta (`edge-bff`) on `f56df9c0`
+
+- **The user's words (2026-12-17):** the permission for "git push origin HEAD:main 2>&1 | tail -1", after the report that
+  named the push (the fixes of the two red CI runs of `0aab91f6`, ERRORS M832 and M833, and the M1 records) and that it
+  restarts the beta once with the same application code.
+- **Sync:** `main` `0aab91f6`, `live` `6c739f7f`; the branch contained `main` (fast-forward).
+- **Result:** **`edge-bff` (the beta) `184ff513`** SUCCESS on `f56df9c0` (watch path: `apps/edge-bff/tests/`; rollback
+  `3ec0b8c9`); screener-worker SKIPPED, every other service SKIPPED. The beta `/version` `f56df9c0`, `/ready` 200,
+  `/terminal` 200; the live site `/version` `6c739f7f` (unchanged). No variable changed.
+
 ## 2026-12-17 — EXEC-TERMINAL-ALERTS M1 (part 2): the new service `alert-worker`, its terminal-api key, the beta's ALERT_WORKER_URL / ALERT_WORKER_KEY
 
 - **The user's words (2026-12-17):** "A" (UD340: the alert worker reads terminal-api with a service account of its own,
