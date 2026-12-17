@@ -8980,27 +8980,36 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M852 — CI on `main` `6e24ba60` (another session's push, EXEC-CHART-PATTERNS): the guide's pointers, the capability count of the two sessions' migrations, and Pattern Scan without a teaser (found 2026-12-17 in the sync before the M3 deploy; two parts fixed in the merge `4e5cb03e`, the third by EXEC-CHART-PATTERNS on its session branch, not deployed)
+### M852 — CI on `main` `6e24ba60` (another session's push, EXEC-CHART-PATTERNS): the guide's pointers, the capability count of the two sessions' migrations, and Pattern Scan without a teaser (found 2026-12-17 in the sync before the M3 deploy; two parts fixed in the merge `4e5cb03e`, the third and a fourth (the alert kinds of I68) by EXEC-CHART-PATTERNS in `a1889131` and `bb234cdf` on its session branch, not deployed)
 
 - **Symptom:** run of `6e24ba60`, Backtest look-ahead gate, job screener-worker: the four `SCREENER_ONBOARDING.md`
   pointers into `apps/edge-bff/app/main.py` not on their symbols (the other session's lines moved them). On the merged code
   (and on `6e24ba60` alone, run in a worktree): `tests/test_plan_catalog.py::test_every_seed_capability_has_a_plain_meaning`
   "assert 80 == 79" and `tests/test_tab_states.py::test_every_tab_with_a_view_has_a_teaser_...` "AssertionError: pattern_scan".
+  (4) Found by EXEC-CHART-PATTERNS in its CI read (the run's job edge-bff was cancelled after 35 minutes by the next push of
+  `main`, the workflow's concurrency, so it showed no result) with the whole edge-bff suite on the merged code: `tests/test_alert_output_kinds.py::test_every_indicator_output_has_a_known_kind_and_no_key_is_stale`
+  "I68 outputs without an alert kind: ['breakout_up', 'breakout_down']".
 - **Root cause (verified, the logs and the migrations):** (1) the guide's pointers, the class of M848; (2) the count pinned 79
   after this branch's `20261217_013` (alerts.view, alerts.teaser); EXEC-CHART-PATTERNS's `20261217_021` adds
   `pattern_scan.view`, each side right alone, 80 together; (3) `pattern_scan.view` has no `pattern_scan.teaser`, which the
   tab test asks of every tab with a view; Pattern Scan is a lab tab (CP53 B: its rail entry goes only to its holders).
+  (4) EXEC-TERMINAL-ALERTS A2 asks an alert kind of every indicator output (`shared/alert-output-kinds.json`, kept by
+  hand); I68 (EXEC-CHART-PATTERNS F4) was added before that file reached the branch, so neither side listed it.
 - **Solution:** (1) and (2) in the merge `4e5cb03e`: the pointers moved to the merged file (the pointer test passes), the count
   80 with both migrations named. (3) not changed here: whether a lab tab needs a teaser (a migration) or the test leaves lab
   tabs out is EXEC-CHART-PATTERNS's decision; told to the user with the M3 report.
-- **Status:** (1), (2) fixed in `4e5cb03e`; (3) fixed by EXEC-CHART-PATTERNS (its CI read of `6e24ba60`, 2026-12-17) on
-  its session branch, not deployed: the test asks the teaser flag of every released tab and, of a lab tab, that no plan
+- **Status:** (1), (2) fixed in `4e5cb03e`; (3) fixed by EXEC-CHART-PATTERNS (its CI read of `6e24ba60`, 2026-12-17) in
+  `a1889131` on its session branch, not deployed: the test asks the teaser flag of every released tab and, of a lab tab, that no plan
   holds its teaser (a lab tab is handed only to the holders of its view, CP53 B, so it has no lock page); the release
   of a lab tab adds `<tab>.teaser` with a forward migration and the user decides who holds it (LIVE_PROMOTION.md section
   3). No migration and no right changed. The author of `6e24ba60` ran the plan-rights snapshot but not
   `test_plan_catalog` nor `test_tab_states` on the merged result: the lesson below is that author's too. Tested by its
   author only (`test_tab_states`, `test_plan_catalog`, `test_lab_tabs`, `test_live_switch`, `test_guest`,
-  `test_plan_rights_snapshot`: 64 passed).
+  `test_plan_rights_snapshot`: 64 passed); RECHECK `errors/M852-3`.
+  (4) fixed in `bb234cdf` (EXEC-CHART-PATTERNS): `I68` `breakout_up` and `breakout_down` are `event` (each is 1 on the
+  session a pattern confirms its breakout, its `cond`); the release filter leaves the lab id out of public builds.
+  Tested by its author only (`test_alert_output_kinds` 3 passed, the Terminal's alert tests 5 passed); RECHECK
+  `errors/M852-4`.
 - **Lesson:** a sync before a deploy runs the tests that pin counts and lists on the merged result, and reads the CI of the
   `main` it merges (M849's class).
 
