@@ -177,7 +177,7 @@ def test_the_proof_builds_keep_each_planted_item_where_it_belongs(tmp_path):
     marked = sorted(m['P'] for part, m in plant['markers'].items() if part not in plant['keyed'])
     assert marked and len(plant['keyed']) >= 1, plant
     assert len(plant['markers']) == len({part for part in plant['markers']}) >= 10 and plant['entries'], plant
-    labs = []
+    labs, formulas = [], []
     for page in pages():
         lab_build = '--mode lab' in json.loads((edge / page / 'package.json').read_text())['scripts']['build']
         for lab in (False, True) if lab_build else (False,):
@@ -204,5 +204,12 @@ def test_the_proof_builds_keep_each_planted_item_where_it_belongs(tmp_path):
             else:
                 labs.append(page)
                 mains = [f for f in (folder / 'assets').glob('index-*.js')]
-                assert len(mains) == 1 and plant['formula'] in mains[0].read_text(), f'{page}: the lab formula is not in the lab build'
-    assert labs == ['backtest', 'terminal'], labs
+                # ERRORS M848/M852 (the Alerts page's lab build, M841): a lab build carries the formulas only when its
+                # configuration takes the lab module (labAlias, as terminal/tests/lab/public-entries.test.mjs derives it); a
+                # lab build of names only (the Alerts page: the lab items' names, no formula) reaches no formula
+                if 'labAlias(' in (edge / page / 'vite.config.ts').read_text():
+                    formulas.append(page)
+                    assert len(mains) == 1 and plant['formula'] in mains[0].read_text(), f'{page}: the lab formula is not in the lab build'
+                else:
+                    assert len(mains) == 1 and leaks(files_of(folder), [plant['formula']]) == [], f'{page}: a lab build of names only carries a formula'
+    assert formulas == ['backtest', 'terminal'] and set(formulas) <= set(labs), (labs, formulas)

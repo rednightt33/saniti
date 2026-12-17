@@ -50,5 +50,8 @@ export const api = {
   settings: () => call<{ settings: Settings }>('GET', `${A}/settings`),
   putSettings: (s: Settings) => call<{ settings: Settings }>('PUT', `${A}/settings`, s),
   csv: (days: number) => `${A}/log.csv?days=${days}`,
+  /** UD343 (ALERTS_PAGE_MOCKUP's head pills): the publication's dates (terminal-api GET /state through edge-bff; it grants
+      no file) */
+  dates: () => call<{ price_through?: string | null; broker_through?: string | null }>('GET', '/api/terminal/v1/state'),
 };
 export type Api = typeof api;

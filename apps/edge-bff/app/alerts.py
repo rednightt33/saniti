@@ -805,8 +805,11 @@ class Alerts:
                 raise invalid(None, 'The body is not JSON an alert can carry.')
 
         def limits(p):
+            # UD343 (ALERTS_PAGE_MOCKUP's foot, "9 of 25 alerts used"): whether a plan sets the count (the admin's '*' reads
+            # only the code's ceiling, ALERTS_HARD: the page says "no limit", the user 2026-12-17 "unlimited di MAIN")
+            own = p.limit(LIMIT_KEY)
             return {'alerts': p.capped(LIMIT_KEY, ALERTS_HARD), 'emails_day': p.limit(EMAIL_KEY),
-                    'conditions': CONDITIONS_MAX}
+                    'conditions': CONDITIONS_MAX, 'plan_limited': isinstance(own, int) and not isinstance(own, bool)}
 
         @app.get('/api/v1/alerts')
         async def list_alerts(ticker: str = '', status: str = '', p: Principal = Depends(reader)):

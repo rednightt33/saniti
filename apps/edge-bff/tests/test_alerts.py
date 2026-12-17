@@ -59,7 +59,7 @@ def test_an_alert_is_made_listed_changed_paused_and_deleted(app):
     assert app.calls[-1]['ticker'] == 'BBRI'                       # the worker read the conditions before it was stored
     listed = app.get('/api/v1/alerts').json()
     assert [x['alert_id'] for x in listed['alerts']] == [a['alert_id']] and listed['held'] == 1
-    assert listed['limits'] == {'alerts': A.ALERTS_HARD, 'emails_day': None, 'conditions': 5}      # the admin: no number
+    assert listed['limits'] == {'alerts': A.ALERTS_HARD, 'emails_day': None, 'conditions': 5, 'plan_limited': False}   # the admin: no number (UD343: "no limit")
     assert app.get('/api/v1/alerts', params={'ticker': 'TLKM'}).json()['alerts'] == []
     r = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'status': 'paused', 'revision': 1})
     assert r.status_code == 200 and r.json()['status'] == 'paused' and r.json()['revision'] == 2

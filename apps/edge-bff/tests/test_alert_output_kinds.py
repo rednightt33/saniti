@@ -20,8 +20,11 @@ def test_every_indicator_output_has_a_known_kind_and_no_key_is_stale():
         assert not missing, f"{i['id']} outputs without an alert kind: {missing}; {FIX}"
         assert set(got) <= set(outs), f"{i['id']}: kinds for outputs it does not have: {sorted(set(got) - set(outs))}"
         assert set(got.values()) <= allowed, f"{i['id']}: unknown kind in {got}"
+        # a marker is an event, unless the whole indicator is none (one the alert worker does not compute, ERRORS T-06:
+        # apps/alert-worker/tests/dialog-contract.test.ts holds the worker to every output offered)
+        whole_none = set(got.values()) == {'none'}
         for o in i['outs']:
-            if o.get('r') == 'marker':
+            if o.get('r') == 'marker' and not whole_none:
                 assert got[o['k']] == 'event', f"{i['id']}.{o['k']} is drawn as a marker (1 on the bar it happens): its kind is event"
     assert set(KINDS['indicators']) <= {i['id'] for i in IND}, 'kinds for an indicator the registry does not have'
 
