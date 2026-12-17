@@ -17293,7 +17293,11 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD328 | (answered 2026-12-17: "5 ya - masukan page interaection md nanti kita sbg design standard untuk kolom yang bisa dirubah gapnya so i dont have to repeat again": the Terminal divider too; written in UI_TABLES_LAYOUT.md T12 and CHART_INTERACTIONS.md C19) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF17: the column resize handle of Corporate Actions becomes a plain 1 px black line without glow; does the Terminal's multi-chart divider, which uses the same thick line with glow, change the same way | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
   | UD329 | (answered 2026-12-17: "6 B": the right panel and its window only) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF11: a click on a Broker inventory pill locks that broker's highlight; one lock shared by the right panel, its window and the Broker Inventory lines on the price chart (A, recommended; today the price chart's box has its own click highlight), or the right panel and its window only (B) | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
   | UD330 | (answered 2026-12-17: by a new screenshot 2026-12-17: the selected card shows a shadow only (R12 as built); R11's room fails on a 14" screen, recorded as RF21) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF1/RF2: the two Radar screenshots carry the words of R11 and R12 (2026-12-15), already on the beta and the live site (CSS read 2026-12-17); were they older screenshots, or is the missing room or the black ring still seen (then a fresh screenshot) | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
-  | UD331 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF15: which option of the mockup for the KPI cards and the table header of the Leaderboard windows Net flow per session and Non-regular value per session (and the p1/b1 cards): A1 design-system tiles, A2 A1 with a percentile line (recommended), A3 one strip; B1 the standard header aligned with the cards (recommended), B2 B1 with units in the head, B3 B1 with a grey band | 2026-12-17 in the chat with context, mockup images from the real page | RF15 of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD331 | (answered 2026-12-17: "Usulan saya: A2 + B1 - pakai ini / Masukan ke EXEC refine.") (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF15: which option of the mockup for the KPI cards and the table header of the Leaderboard windows Net flow per session and Non-regular value per session (and the p1/b1 cards): A1 design-system tiles, A2 A1 with a percentile line (recommended), A3 one strip; B1 the standard header aligned with the cards (recommended), B2 B1 with units in the head, B3 B1 with a grey band | 2026-12-17 in the chat with context, mockup images from the real page | RF15 of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD332 | (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA1: the new legend icon starts picking a period on the chart; afterwards Loaders shows the cost lines of the top 5 buyers, investor All. Does the pick also change the indicator's own settings to Buyers, Top 5, All (kept after), or apply only to that pick; and for Broker Inventory the icon means count from the picked date (it has no cost lines) | 2026-12-17 in the chat with context | FA1 of EXEC-FEATURE-ADD-17DEC | before EXEC-FEATURE-ADD-17DEC is executed |
+  | UD333 | (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA4: two checkboxes in the Broker Inventory box, "Net accum" (brokers whose net in the period is positive) and "Net dist" (negative), both on by default, turning one off hides those brokers' lines; or another meaning | 2026-12-17 in the chat with context | FA4 of EXEC-FEATURE-ADD-17DEC | before EXEC-FEATURE-ADD-17DEC is executed |
+  | UD334 | (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA5: how the split by investor type is switched without a separate menu: a checkbox "Split Dom/Foreign" in the box, each broker then two rows and two lines (AK·F solid, AK·D dashed, the broker's colour), in the box and on the price-chart overlay | 2026-12-17 in the chat with context | FA5 of EXEC-FEATURE-ADD-17DEC | before EXEC-FEATURE-ADD-17DEC is executed |
+  | UD335 | (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA3: the Broker Inventory box on the price chart already highlights a line on a click (Ctrl adds, Esc clears); does it not work on the beta, or was "berlaku juga" meant for the right panel's Broker inventory (already RF11) | 2026-12-17 in the chat with context | FA3 of EXEC-FEATURE-ADD-17DEC | before EXEC-FEATURE-ADD-17DEC is executed |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -24289,4 +24293,47 @@ tidak kejadian lagi di design2 selanjutnya".
 
 **Pertanyaan ke user (register):** UD324-UD329 dijawab 2026-12-17 ("1B", "2A", "3A - benar, tapi garis 4 warna maksimal
 tidak dipakai", "4 boleh", "5 ya - ...", "6 B"); UD330 dijawab dengan screenshot baru (R12 tampil benar; R11 gagal di 14",
-RF21); UD331 (RF15, pilihan dari mockup) ditanyakan 2026-12-17 dengan konteks.
+RF21); UD331 (RF15) dijawab 2026-12-17: "Usulan saya: A2 + B1 - pakai ini / Masukan ke EXEC refine" (kartu KPI design system dengan
+garis persentil, kepala tabel standar sejajar kartu; di kedua jendela dan kartu p1/b1).
+
+## EXEC-FEATURE-ADD-17DEC — tambahan fitur Terminal: Loaders dan Broker Inventory di chart harga (dibuka user 2026-12-17; tahap mengumpulkan item, belum dijalankan)
+
+**Kata-kata user 2026-12-17:** "Confirm lagi jika ada. Jika tidak masukan ini ke EXEC-FEATURE-ADD-17DEC / Confirm karna
+saya akan tambah lagi yang lain" (satu screenshot: kotak Loaders dan kotak Broker Inventory · Price Chart di Terminal,
+dengan garis Broker Inventory di chart harga). Aturan yang sama dengan EXEC-REFINE-17DEC: hanya mengumpulkan; dikerjakan
+sekaligus setelah perintah user.
+
+**FA1. Ikon "pilih di chart" di baris legenda indikator.** Tulisan user: "tambah opsii sebelah icon ini / icon yang apabila
+di click maka langsung bisa select on chart dan langsung display their cost lines loaders buyer (default top 5) investor
+all", "berlaku juga untuk broker inventory overlay".
+- Kode: baris legenda indikator punya mata, gear, preset, kotak, lalu X (`terminal/src/app/indicators.ts:1524-1534`);
+  pilih periode di chart sudah ada sebagai saklar "Select on chart" di kotak dan Alt+B (`app/rangeSelect.ts`,
+  `app/broker.ts:213-232`).
+- Rencana: satu ikon baru sesudah ikon kotak; klik memulai pemilihan periode di chart; sesudah dipilih, Loaders langsung
+  menampilkan garis modal pembeli (Top 5, investor All); Broker Inventory menghitung dari tanggal yang dipilih. Detail:
+  UD332.
+
+**FA2. Bug: Loaders "Show Sellers" tidak menggambar garis di chart.** Tulisan user: "ada bug juga kalua loadersnya seller,
+maka tidak ada line chart di terminal, cek ini isolated bug atau jangan2 ada yang lain juga".
+- Dibaca di kode 2026-12-17 (belum diulang di browser): hanya baris pembeli yang diberi warna garis modal
+  (`app/flowIndicators.ts:395`, `load = j < nl`), jadi dengan Show Sellers (tanpa pembeli) tidak ada garis.
+- Rencana: diulang di beta saat eksekusi; penjual mendapat garis modalnya juga; indikator lain dengan pilihan sisi
+  (Buyers/Sellers/Both) dicek dengan cara yang sama (permintaan user).
+
+**FA3. Klik broker di kotak Loaders menyorot garisnya, Ctrl+klik menambah.** Tulisan user: "add fitur juga, dimana kalua
+mouse klik broker di loaders box, maka bisa highlight that line... CTRL + klik kiri untuk nambah yang di highlight juga",
+"berlaku juga untuk broker inventory".
+- Kode: kotak Broker Inventory · Price Chart sudah punya ini (klik menyorot, klik lagi melepas, Ctrl/Cmd+klik menambah,
+  Esc melepas: `app/flowIndicators.ts:437`, `app/indicators.ts:1155`, `:1373-1385`); kotak Loaders belum.
+- Rencana: kotak Loaders memakai model yang sama untuk garis modalnya; Broker Inventory dicek di beta (UD335).
+
+**FA4. Kotak Broker Inventory: pilihan Net accum, Net dist, atau keduanya.** Tulisan user: "add check box to display juga
+nett accum, net dist or both". Arti: UD333.
+
+**FA5. Broker Inventory dipecah per broker dan jenis investor, tanpa menu terpisah.** Tulisan user: "possible to separate
+between dom or foreign, tapi tanpa menu terpisah di table?", "termasuk di overlaynya juga, saat ini hanya group by broker,
+tidak bisa di pecah by broker and investor type each".
+- Jawaban: bisa; data broker per sisi investor sudah dipakai Flow (broker × sisi investor sejak EXEC-FL-UPDATE, dan
+  anggota EDGE algo); dipastikan saat eksekusi bahwa data harian kotak ini membawa sisi itu. Cara memecah: UD334.
+
+**Pertanyaan ke user (register):** UD332-UD335, ditanyakan 2026-12-17 dengan konteks.
