@@ -989,7 +989,14 @@ html.edge-example .kl:hover::-webkit-scrollbar-thumb{background:color-mix(in srg
 .rc .chip span{color:var(--text-3)}.rc .chip b{font-weight:var(--fw-semibold)}
 .rc .ft{display:flex;align-items:center;gap:var(--s-2);flex-wrap:wrap;margin-top:auto;padding-top:var(--s-4);border-top:1px solid var(--border);min-height:28px}
 .rc .ft .al{font-size:var(--fs-2xs);margin-right:2px}.rc .grow{flex:1}
-.rcsep{grid-column:1/-1;font-size:var(--fs-12);color:var(--text-3);font-weight:var(--fw-semibold);padding-top:var(--s-4)}
+.rcsep{grid-column:1/-1;font-size:var(--fs-12);line-height:var(--lh-base);color:var(--text-3);font-weight:var(--fw-semibold);padding-top:var(--s-4)}
+/* EXEC-REFINE-17DEC RF20 (the user 2026-12-17, two screenshots A = Met All, B = Partly met: "di A perlu gap seperti kotak biru
+   di B"): the first row of cards stands as far below the Candidates head as it does under the "Near misses" band, a gap
+   only (no words): the band's height (its padding and one line) and the grid's row gap, whenever the grid does not open
+   with that band (All, Fully met, the empty card). The Table view's first row sits under its column heads in every Met
+   choice (measured, unchanged) */
+.rcg{--rcsep-band:calc(var(--s-4) + var(--fs-12) * var(--lh-base) + var(--s-6))}
+.rcg:not(:has(>.rcsep:first-child)){padding-top:var(--rcsep-band)}
 
 [data-dmet] .mn{color:var(--text-3);font-weight:var(--fw-regular);margin-left:3px;font-variant-numeric:tabular-nums}[data-dmet] .on .mn{color:inherit}
 
