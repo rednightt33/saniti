@@ -1672,57 +1672,96 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
     await p.mouse.move(2, 2); await p.waitForTimeout(250); F.lineOff = await spotOf(root);
     check(`R3 panel (${nm}): a line pointed in the chart spotlights one broker, leaving restores`, F.lineSpot.on && F.lineSpot.lines.filter(([, so]) => so === 1).length === 1 && restored(F.lineOff), { on:F.lineSpot, off:F.lineOff });
   }
-  /* R5 + R6: the window */
+  /* EXEC-FEATURE-ADD-17DEC FA6 (the user 2026-12-17, "Finalize the HTML"; verification/broker_inventory_window/) and R6: the
+     window. It opens screen wide (at most 1720 px) and as tall as its content in the middle; the close as an area above the
+     lines, two panes of one chart with a border between them that drags as a row (C19), the axes on the right, the titles
+     as badges, the lines ending in badges inside the plot (C20), chips with Both/F/D, "+ Add", "+ EDGE pick", "Pick period"
+     on one row with them; the control row one line with the Tooltip switch at its right; two tables Net accum | Net dist */
   await p.evaluate(() => document.querySelector('.st[data-sec="inv"] .st-pop').click()); await p.waitForTimeout(900);
   const W = '.fw[data-win="inv"]', wroot = W + ' .fw-body';
-  const geo = () => p.evaluate(W => { const w = document.querySelector(W), R = e => e.getBoundingClientRect(), panes = [...w.querySelectorAll('.pw-pane')], svgs = [...w.querySelectorAll('.pw-pane > svg')], chart = w.querySelector('.pw-chart');
-    const next = chart.nextElementSibling && getComputedStyle(chart.nextElementSibling).display !== 'none' ? chart.nextElementSibling : chart.nextElementSibling?.nextElementSibling, wr = R(w);
-    return { panes:panes.length, touch:panes.length === 2 ? +(R(panes[1]).top - R(panes[0]).bottom).toFixed(1) : null, widths:svgs.map(s => +(R(chart).width - R(s).width).toFixed(1)),
-      blank:+(R(next).top - R(svgs.at(-1)).bottom - parseFloat(getComputedStyle(chart).marginBottom)).toFixed(1), fill:+(R(chart).bottom - R(svgs.at(-1)).bottom).toFixed(1),
-      close:!!w.querySelector('.pw-close'), title:w.querySelector('.pw-pt')?.textContent || '', inside:svgs.every(s => R(s).right <= wr.right + 0.5 && R(s).left >= wr.left - 0.5),
+  const geo = () => p.evaluate(W => { const w = document.querySelector(W), R = e => e.getBoundingClientRect(), panes = [...w.querySelectorAll('.iw-pane')], svgs = [...w.querySelectorAll('.iw-pane > svg')], chart = w.querySelector('.iw-chart'), wr = R(w);
+    const split = w.querySelector('.iw-split'), p2 = svgs[1], ends = [...w.querySelectorAll('.iw-end rect')], plotR = R(p2).left + +p2.closest('.iw-pane').dataset.plot.split(',')[1];
+    const ctl = w.querySelector('.iw-ctl'), kids = [...ctl.children].filter(e => e.offsetParent), sw = ctl.querySelector('.iw-tipsw');
+    return { panes:panes.length, widths:svgs.map(s => +(R(chart).right - R(s).right).toFixed(1)), touch:+(R(panes[1]).top - R(panes[0]).bottom).toFixed(1),
+      splitIn:+(R(split).top - R(panes[0]).top).toFixed(1) >= 0 && R(split).bottom <= R(panes[0]).bottom + 0.5,
+      area:!!w.querySelector('.iw-area'), grid1:w.querySelectorAll('.iw-pane[data-p="1"] .iw-grid').length, title:w.querySelector('.iw-pane[data-p="1"] .iw-title')?.textContent || '',
+      title2:w.querySelector('.iw-pane[data-p="2"] .iw-title')?.textContent || '', inside:svgs.every(s => R(s).right <= wr.right + 0.5 && R(s).left >= wr.left - 0.5),
+      win:[Math.round(wr.width), Math.round(wr.height)], screen:[innerWidth, innerHeight], centred:Math.abs((wr.left + wr.right) / 2 - innerWidth / 2) <= 1,
+      ends:ends.length, endsIn:ends.every(e => R(e).right <= plotR + 0.5), endText:[...w.querySelectorAll('.iw-end text')].every(t => R(t).right <= R(t.previousElementSibling).right + 0.5),
+      ctlOne:new Set(kids.map(c => { const b = R(c); return Math.round(b.top + b.height / 2) })).size === 1, swRight:+(R(ctl).right - R(sw).right).toFixed(1),
+      chips:[...w.querySelectorAll('.iw-chip')].map(c => c.dataset.k), chipIn:[...w.querySelectorAll('.iw-chip')].every(c => [...c.children].every(k => R(k).right <= R(c).right + 0.5)),
+      addRow:['add', 'edge', 'pick'].every(a => !!w.querySelector(`.iw-chips [data-act="${a}"]`)), tables:w.querySelectorAll('.iw-t').length,
+      groups:[...w.querySelectorAll('.iw-ghd')].map(g => g.firstChild?.nextSibling?.textContent || g.textContent.split(/\d/)[0]),
       dim:(() => { const d = document.querySelectorAll('.fw-dim'); if (d.length !== 1) return { n:d.length }; const s = getComputedStyle(d[0]); return { n:1, z:+s.zIndex, pe:s.pointerEvents, bg:s.backgroundColor } })(), z:+getComputedStyle(w).zIndex,
-      cols:Object.fromEntries([...w.querySelectorAll('.pw-legend .rp-chip[data-b]')].map(c => [c.dataset.b, c.style.getPropertyValue('--c').trim()])),
-      lineCols:Object.fromEntries([...w.querySelectorAll('path.inv-ln')].map(l => [l.dataset.b, l.getAttribute('stroke')])), sub:w.querySelector('.fw-sub').textContent } }, W);
+      cols:Object.fromEntries([...w.querySelectorAll('.iw-chip')].filter(c => !c.dataset.k.includes('·')).map(c => [c.dataset.k, c.style.getPropertyValue('--c').trim()])),
+      lineCols:Object.fromEntries([...w.querySelectorAll('path.iw-ln')].filter(l => !l.dataset.k.includes('·')).map(l => [l.dataset.k, l.getAttribute('stroke')])), sub:w.querySelector('.fw-sub').textContent,
+      tblSide:(() => { const t = w.querySelector('.iw-tbl'); return t.scrollWidth <= t.clientWidth + 1 })() } }, W);
   F.win = await geo();
-  check(`R5 window (${nm}): the close above the brokers, two panes touching, drawn at the chart's width, down to the table, inside the window; R4 its colours the panel's`,
-    F.win.panes === 2 && Math.abs(F.win.touch) <= 0.5 && F.win.widths.every(x => Math.abs(x) <= 1) && Math.abs(F.win.blank) <= 1 && Math.abs(F.win.fill) <= 1 && F.win.close && /^Close [\d,.]+$/.test(F.win.title) && F.win.inside
-      && same(F.win.cols, F.panel) && same(F.win.lineCols, F.panel), F.win);
+  check(`FA6 window (${nm}): screen wide in the middle, the close an area without grid above the lines, two panes to the chart's right edge inside the window, the border between them inside the upper pane's foot, titles "Close …" and "Net lots · cumulative", the end badges inside the plot with their text, R4 its colours the panel's`,
+    F.win.panes === 2 && F.win.widths.every(x => Math.abs(x) <= 1) && Math.abs(F.win.touch) <= 0.5 && F.win.splitIn && F.win.area && F.win.grid1 === 0 && /^Close [\d,.]+$/.test(F.win.title) && /^Net (lots|value) · (cumulative|per session)$/.test(F.win.title2)
+      && F.win.inside && F.win.win[0] === Math.min(F.win.screen[0] - 32, 1720) && F.win.centred && F.win.win[1] <= F.win.screen[1] - 32 && F.win.endsIn && F.win.endText && same(F.win.cols, F.panel) && same(F.win.lineCols, F.panel), F.win);
+  check(`FA6 controls (${nm}): the chips with "+ Add", "+ EDGE pick", "Pick period" on their row, each chip's parts inside it; the control row one line with the Tooltip switch at its right; two tables Net accum | Net dist, no sideways scroll`,
+    F.win.addRow && F.win.chipIn && F.win.ctlOne && Math.abs(F.win.swRight) <= 1 && F.win.tables === 2 && F.win.tblSide, F.win);
   check(`R6 dim (${nm}): one layer under the window, below its z-index, taking no pointer, the page at 16 % ink`,
     F.win.dim.n === 1 && F.win.dim.z < F.win.z && F.win.dim.pe === 'none' && /rgba\(15, 15, 15, 0\.16\)/.test(F.win.dim.bg), F.win.dim);
-  /* C1 + C7: one hover line through both panes, the value chip on the pane under the pointer, the date chip on the lower one */
-  const P2 = W + ' .pw-pane[data-p="2"]', p2 = await p.locator(P2 + ' > svg').boundingBox();
+  /* the heads: each table's group band, its column header and the window's control row read in the middle of their bands */
+  F.heads = { ghd:await ink(p, W + ' .iw-ghd'), th:await ink(p, W + ' .iw-t thead tr'), sw:await p.evaluate(W => { const t = document.querySelector(W + ' .iw-tipsw .ldb-sw-t'), k = t.querySelector('i'), a = t.getBoundingClientRect(), b = k.getBoundingClientRect();
+    return +((b.top + b.bottom) / 2 - (a.top + a.bottom) / 2).toFixed(2) }, W) };
+  check(`FA6 heads (${nm}): the group band's and the column header's text in the middle of their bands, the Tooltip knob in the middle of its track`,
+    !!F.heads.ghd && Math.abs(F.heads.ghd.above - F.heads.ghd.below) <= 1 && !!F.heads.th && Math.abs(F.heads.th.above - F.heads.th.below) <= 1 && Math.abs(F.heads.sw) <= 0.5, F.heads);
+  /* C1 + C7: one hover line through both panes and the border between them, the value chip on the pane under the pointer
+     (its right axis), the date chip on the lower pane's axis, the close's title on the hovered day */
+  const P2 = W + ' .iw-pane[data-p="2"]', p2 = await p.locator(P2 + ' > svg').boundingBox();
   await p.mouse.move(p2.x + p2.width * .55, p2.y + p2.height * .5); await p.waitForTimeout(250);
-  F.hover = await p.evaluate(W => { const s = [1, 2].map(k => document.querySelector(`${W} .pw-pane[data-p="${k}"] > svg`)), R = e => e.getBoundingClientRect();
+  F.hover = await p.evaluate(W => { const s = [1, 2].map(k => document.querySelector(`${W} .iw-pane[data-p="${k}"] > svg`)), R = e => e.getBoundingClientRect();
     const vl = s.map(v => [...v.querySelectorAll('g.axh line')].find(l => l.getAttribute('x1') === l.getAttribute('x2')));
     return { lines:s.map(v => v.querySelectorAll('g.axh line').length), chips:s.map(v => [...v.querySelectorAll('g.axh text.axc')].map(t => t.textContent)),
       dx:vl.every(Boolean) ? +Math.abs(R(vl[0]).left - R(vl[1]).left).toFixed(1) : null, gap:vl.every(Boolean) ? +(R(vl[1]).top - R(vl[0]).bottom).toFixed(1) : null,
-      at:document.querySelector(W + ' .pw-at')?.textContent || '' } }, W);
-  check(`R5 hover (${nm}): one line through both panes with no gap, the value chip on the lower pane and the date chip on its axis, the legend names the day`,
-    F.hover.lines[0] === 1 && F.hover.lines[1] === 2 && F.hover.chips[0].length === 0 && F.hover.chips[1].length === 2 && F.hover.chips[1].some(t => /^\d\d \w{3} \d\d$/.test(t)) && F.hover.dx <= 0.6 && Math.abs(F.hover.gap) <= 1 && /\d{4}$/.test(F.hover.at), F.hover);
-  /* R3 in the window: a line pointed */
-  const wb2 = Object.keys(F.win.cols)[0];
-  if (wb2) { const lp = await p.evaluate(([W, b]) => { const l = document.querySelector(`${W} path.inv-ln[data-b="${b}"]`), sv = l.ownerSVGElement.getBoundingClientRect(), pt = l.getPointAtLength(l.getTotalLength() * .4); return { x:sv.left + pt.x, y:sv.top + pt.y } }, [W, wb2]);
-    await p.mouse.move(lp.x, lp.y); await p.waitForTimeout(250); F.winSpot = await spotOf(wroot);
-    const cb = await p.locator(`${W} .pw-legend .rp-chip[data-b="${wb2}"]`).boundingBox(); await p.mouse.move(cb.x + 6, cb.y + cb.height / 2); await p.waitForTimeout(200); F.winChip = await spotOf(wroot);
-    await p.mouse.move(2, 2); await p.waitForTimeout(200); F.winOff = await spotOf(wroot);
-    check(`R3 window (${nm}): a line pointed spotlights one broker; its chip pointed spotlights it; leaving restores`,
-      F.winSpot.on && F.winSpot.lines.filter(([, so]) => so === 1).length === 1 && spotOk(F.winChip, wb2) && restored(F.winOff), { line:F.winSpot, chip:F.winChip, off:F.winOff }) }
-  /* C4, C5: the lower pane's Y axis stretches both ways, a double-click gives it back */
-  F.y = await yDrag(p, P2);
-  check(`R5 Y axis (${nm}): a drag down and up both change the scale, a double-click gives it back`, F.y[1] !== F.y[0] && F.y[2] !== F.y[1] && F.y[3] === F.y[0], F.y);
-  /* C2, C8, C5: a wheel zoom glides to its own view (the note, "own view", Reset zoom); the chart behind moving keeps it; Reset follows again */
+      title:document.querySelector(W + ' .iw-pane[data-p="1"] .iw-title')?.textContent || '', tip:!document.querySelector(W + ' .iw-tip').hidden } }, W);
+  check(`FA6 hover (${nm}): one line through both panes with no gap, the value chip on the lower pane and the date chip on its axis, the close's title and the tooltip`,
+    F.hover.lines[0] === 1 && F.hover.lines[1] === 2 && F.hover.chips[0].length === 0 && F.hover.chips[1].length === 2 && F.hover.chips[1].some(t => /^\d\d \w{3} \d\d$/.test(t)) && F.hover.dx <= 0.6 && Math.abs(F.hover.gap) <= 1 && /^Close [\d,.]+$/.test(F.hover.title) && F.hover.tip, F.hover);
+  /* R3 and RF11 in the window: a line pointed spotlights it; a chip clicked locks it (its shadow, no line; its row tr.on with
+     the 6 % blue and the 3 px ink ribbon), the lock holds when the pointer leaves, Esc releases it */
+  const wspot = () => p.evaluate(W => { const w = document.querySelector(W), lines = [...w.querySelectorAll('path.iw-ln')].map(l => [l.dataset.k, +getComputedStyle(l).strokeOpacity, parseFloat(getComputedStyle(l).strokeWidth)]);
+    const ch = [...w.querySelectorAll('.iw-chip')].map(c => { const s = getComputedStyle(c); return [c.dataset.k, +s.opacity, c.classList.contains('lock'), s.boxShadow !== 'none', s.borderTopColor] });
+    const row = w.querySelector('tr.r.on'), td = row?.querySelector('td'), cs = td && getComputedStyle(td);
+    return { lines, ch, row:row ? [row.dataset.k, cs.backgroundColor, cs.boxShadow] : null } }, W);
+  const wb2 = Object.keys(F.win.lineCols)[0];
+  if (wb2) {
+    const lp = await p.evaluate(([W, b]) => { const l = document.querySelector(`${W} path.iw-ln[data-k="${b}"]`), sv = l.ownerSVGElement.getBoundingClientRect(), pt = l.getPointAtLength(l.getTotalLength() * .4); return { x:sv.left + pt.x, y:sv.top + pt.y } }, [W, wb2]);
+    await p.mouse.move(lp.x, lp.y); await p.waitForTimeout(250); F.winSpot = await wspot();
+    await p.mouse.move(2, 2); await p.waitForTimeout(200); F.winOff = await wspot();
+    check(`R3 window (${nm}): a line pointed spotlights one line (others 15 %), leaving restores`,
+      F.winSpot.lines.filter(([, so]) => so === 1).length === 1 && F.winSpot.lines.filter(([, so]) => Math.abs(so - .15) < .01).length === F.winSpot.lines.length - 1 && F.winOff.lines.every(([, so]) => so === 1), { on:F.winSpot.lines, off:F.winOff.lines });
+    await p.locator(`${W} .iw-chip[data-k="${wb2}"] b`).click(); await p.mouse.move(2, 2); await p.waitForTimeout(250); F.lock = await wspot();
+    await p.keyboard.press('Escape'); await p.waitForTimeout(200); F.unlock = await wspot();
+    const lk = F.lock.ch.find(c => c[0] === wb2);
+    check(`RF11 window (${nm}): a chip clicked locks its line (the chip's shadow and no line, the others 40 %), its row tr.on (6 % blue, 3 px ink ribbon), kept when the pointer leaves; Esc releases`,
+      !!lk && lk[2] && lk[3] && lk[1] === 1 && F.lock.ch.filter(c => c[0] !== wb2).every(c => Math.abs(c[1] - .4) < .01) && F.lock.row?.[0] === wb2 && /rgba\(0, 112, 243, 0\.06\)|color\(srgb 0 0\.439\d* 0\.952\d* \/ 0\.06\)/.test(F.lock.row[1]) && /3px 0px 0px 0px inset|inset 3px/.test(F.lock.row[2])
+        && !F.unlock.row && F.unlock.ch.every(c => !c[2] && c[1] === 1), { lock:F.lock, unlock:F.unlock });
+  }
+  /* C4, C5: the lower pane's value axis (at the right) stretches both ways, a double-click gives it back */
+  const yrDrag = async host => { const sb = await p.locator(host + ' > svg').boundingBox(), pl = (await p.evaluate(h => document.querySelector(h).dataset.plot, host)).split(',').map(Number);
+    const ticks = () => p.evaluate(h => [...document.querySelectorAll(h + ' > svg text[data-ax=yr]')].map(t => t.textContent).join(' '), host);
+    const ax = sb.x + pl[1] + 14, ay = sb.y + (pl[2] + pl[3]) / 2, t0 = await ticks();
+    await p.mouse.move(ax, ay); await p.mouse.down(); await p.mouse.move(ax, ay + 60, { steps:8 }); await p.mouse.up(); await glideDone(p); const t1 = await ticks();
+    await p.mouse.move(ax, ay); await p.mouse.down(); await p.mouse.move(ax, ay - 140, { steps:8 }); await p.mouse.up(); await glideDone(p); const t2 = await ticks();
+    await p.mouse.dblclick(ax, ay); await p.waitForTimeout(150); await glideDone(p); return [t0, t1, t2, await ticks()] };
+  F.y = await yrDrag(P2); F.y1 = await yrDrag(W + ' .iw-pane[data-p="1"]');
+  check(`FA6 Y axes (${nm}): the right axis of each pane stretches both ways, a double-click gives it back (C4, C5)`,
+    F.y[1] !== F.y[0] && F.y[2] !== F.y[1] && F.y[3] === F.y[0] && F.y1[1] !== F.y1[0] && F.y1[3] === F.y1[0], { lines:F.y, close:F.y1 });
+  /* C2, C5: a wheel zoom glides to a view of its own (the note, Reset zoom); the chart behind moving leaves it; Reset gives the whole history back */
   const xl = () => p.evaluate(P2 => [...document.querySelectorAll(P2 + ' > svg text[data-ax="x"]')].map(t => t.textContent).join(' '), P2);
   F.x0 = await xl(); await zoomIn(p, P2);
-  const zst = () => p.evaluate(W => { const w = document.querySelector(W), rs = w.querySelector('.pw-pane[data-p="1"] > .zrs'); return { reset:!!rs && !rs.hidden, txt:rs?.textContent || '', note:w.querySelector('.pw-znote').textContent, sub:w.querySelector('.fw-sub').textContent } }, W);
+  const zst = () => p.evaluate(W => { const w = document.querySelector(W), rs = w.querySelector('.iw-pane[data-p="1"] > .zrs'); return { reset:!!rs && !rs.hidden, txt:rs?.textContent || '', note:w.querySelector('.iw-znote').textContent, sub:w.querySelector('.fw-sub').textContent } }, W);
   F.zoom = { ...(await zst()), x:await xl() };
   let free = await p.evaluate(W => { const c = document.querySelector('#chart').getBoundingClientRect(), w = document.querySelector(W).getBoundingClientRect(), n = document.querySelector('#chart').__smoothNav;
     const lw = n ? n.chart.priceScale('left').width() : 120, rw = n ? n.chart.priceScale('right').width() : 80;
     for (let fy = .2; fy < .9; fy += .1) for (let fx = .05; fx < .95; fx += .05) { const x = c.left + c.width * fx, y = c.top + c.height * fy;
       if (x < c.left + lw + 6 || x > c.right - rw - 6 || (x > w.left - 4 && x < w.right + 4 && y > w.top - 4 && y < w.bottom + 4)) continue;
       if (document.elementFromPoint(x, y)?.closest('#chart')) return { x, y } } return null }, W);
-  /* UD339 (the user 2026-12-17: "A Accept as is"): with the live page's rail the chart is 44 px narrower, and at 1152 px the
-     window covers the whole plot beside it; the chart is still reached above the window. A point there counts when, with
-     the pointer on it (the legend's rows widen under a pointer), it is the plot's own canvas, clear of the price scales */
+  /* UD339 (the user 2026-12-17: "A Accept as is"): the chart is still reached above the window; FA6's window is screen wide, so
+     a point above it (or none) */
   if (!free) {
     const above = await p.evaluate(W => { const c = document.querySelector('#chart').getBoundingClientRect(), w = document.querySelector(W).getBoundingClientRect(), n = document.querySelector('#chart').__smoothNav;
       const lw = n ? n.chart.priceScale('left').width() : 120, rw = n ? n.chart.priceScale('right').width() : 80, out = [];
@@ -1736,24 +1775,45 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   if (free) { const r0 = await rng(); await p.mouse.move(free.x, free.y); await p.mouse.wheel(0, -300); await p.waitForTimeout(700); const r1 = await rng();
     await p.mouse.click(free.x, free.y); await p.waitForTimeout(250); await p.mouse.move(2, 2);
     F.behind = { moved:r0 !== r1, open:await p.evaluate(W => !!document.querySelector(W), W), kept:(await zst()).sub === F.zoom.sub } }
-  check(`R5 zoom (${nm}): a wheel zoom gives the window its own view (dates change, a note, "own view", Reset zoom on the upper pane) and keeps it while the chart behind moves`,
-    F.zoom.reset && F.zoom.txt === 'Reset zoom' && /^Zoomed: /.test(F.zoom.note) && / own view /.test(F.zoom.sub) && F.zoom.x !== F.x0 && !!F.behind && F.behind.kept, F.zoom);
-  check(`R6 dim (${nm}): the chart behind stays usable through the dim (a wheel moves it) and a click on it leaves the window open`, !!F.behind && F.behind.moved && F.behind.open, F.behind);
-  await p.locator(W + ' .pw-pane[data-p="1"] > .zrs').click(); await p.waitForTimeout(300); await glideDone(p);
-  F.reset = await zst();
-  check(`R5 Reset zoom (${nm}): the window follows the chart again, no note, the button hidden`, !F.reset.reset && !F.reset.note && / follows chart /.test(F.reset.sub), F.reset);
+  check(`FA6 zoom (${nm}): a wheel zoom gives the window its own view (dates change, a note, Reset zoom on the upper pane) and keeps it while the chart behind moves`,
+    F.zoom.reset && F.zoom.txt === 'Reset zoom' && /^Zoomed: /.test(F.zoom.note) && F.zoom.x !== F.x0 && (!F.behind || F.behind.kept), F.zoom);
+  if (F.behind) check(`R6 dim (${nm}): the chart behind stays usable through the dim (a wheel moves it) and a click on it leaves the window open`, F.behind.moved && F.behind.open, F.behind);
+  await p.locator(W + ' .iw-pane[data-p="1"] > .zrs').click(); await p.waitForTimeout(300); await glideDone(p);
+  F.reset = { ...(await zst()), x:await xl() };
+  check(`FA6 Reset zoom (${nm}): the whole history again, no note, the button hidden`, !F.reset.reset && !/^Zoomed/.test(F.reset.note) && F.reset.x === F.x0, F.reset);
+  /* Alt+B (mockup v11, v13, v14): a period dragged; the view starts at its first session, the lines start there at exactly 0 and
+     end at its last session, the table reads "Pick: …"; Esc clears the pick (the zoom stays) */
+  await p.mouse.move(p2.x + p2.width * .5, p2.y + p2.height * .5); await p.keyboard.press('Alt+KeyB'); await p.waitForTimeout(150);
+  await p.mouse.move(p2.x + p2.width * .35, p2.y + p2.height * .5); await p.mouse.down(); await p.mouse.move(p2.x + p2.width * .5, p2.y + p2.height * .5, { steps:8 }); await p.mouse.move(p2.x + p2.width * .6, p2.y + p2.height * .5, { steps:8 }); await p.mouse.up(); await p.waitForTimeout(400);
+  F.pick = await p.evaluate(W => { const w = document.querySelector(W), sv = w.querySelector('.iw-pane[data-p="2"] svg'), pl = w.querySelector('.iw-pane[data-p="2"]').dataset.plot.split(',').map(Number);
+    const firsts = [...sv.querySelectorAll('path.iw-ln')].map(l => l.getAttribute('d').match(/^M([\d.]+),([\d.]+)/)).map(m => [+m[1], +m[2]]), z = sv.querySelector('line.iw-zero');
+    const band = sv.querySelector('rect.iw-band'), bx = band ? +band.getAttribute('x') + +band.getAttribute('width') : null, lastX = [...sv.querySelectorAll('path.iw-ln')].map(l => +l.getAttribute('d').match(/([\d.]+),[\d.]+$/)[1]);
+    return { L:pl[0], firsts, zero:z ? +z.getAttribute('y1') : null, bandRight:bx, lastX, scope:w.querySelector('.iw-scope').textContent, clear:!w.querySelector('.iw-clear').hidden } }, W);
+  await p.mouse.move(2, 2); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  F.pick.after = await p.evaluate(W => ({ scope:document.querySelector(W + ' .iw-scope').textContent, band:!!document.querySelector(W + ' rect.iw-band') }), W);
+  check(`FA6 Alt+B (${nm}): the view starts at the pick's first session, every line starts there at exactly 0 and ends at the pick's last session, the table reads the pick; Esc clears it`,
+    F.pick.firsts.length > 0 && F.pick.firsts.every(([x, y]) => Math.abs(x - F.pick.L) <= 0.6 && F.pick.zero !== null && Math.abs(y - F.pick.zero) <= 0.6) && F.pick.lastX.every(x => F.pick.bandRight !== null && Math.abs(x - F.pick.bandRight) <= 0.6)
+      && /^Pick: /.test(F.pick.scope) && F.pick.clear && /^View: /.test(F.pick.after.scope) && !F.pick.after.band, F.pick);
+  /* C19: the border between the panes drags as a row (a 1 px black line under the pointer), a double-click gives equal heights back */
+  const sb = await p.locator(W + ' .iw-split').boundingBox(), hs = () => p.evaluate(W => [1, 2].map(k => document.querySelector(`${W} .iw-pane[data-p="${k}"]`).offsetHeight), W);
+  F.split = { h0:await hs() }; await p.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2); await p.waitForTimeout(100);
+  F.split.line = await p.evaluate(W => { const s = getComputedStyle(document.querySelector(W + ' .iw-split'), '::after'); return [s.backgroundColor, s.height, s.boxShadow] }, W);
+  await p.mouse.down(); await p.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2 + 40, { steps:5 }); await p.mouse.up(); F.split.h1 = await hs();
+  await p.mouse.dblclick(sb.x + sb.width / 2, sb.y + sb.height / 2 + 40); await p.waitForTimeout(150); F.split.h2 = await hs(); await p.mouse.move(2, 2);
+  check(`FA6 pane border (${nm}, C19): under the pointer a 1 px black line without a shadow; a drag gives the close more height and the lines less; a double-click gives the default back`,
+    F.split.line[0] === 'rgb(23, 23, 23)' && F.split.line[1] === '1px' && F.split.line[2] === 'none' && F.split.h1[0] > F.split.h0[0] && F.split.h1[1] < F.split.h0[1] && F.split.h2.join() === F.split.h0.join(), F.split);
   /* C13: a resize draws the panes again at the new width */
   const wbox = await p.locator(W).boundingBox(), grip = await p.locator(W + ' .fw-grip').boundingBox();
   await p.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2); await p.mouse.down(); await p.mouse.move(grip.x - 140, grip.y - 60, { steps:6 }); await p.mouse.up(); await p.waitForTimeout(500);
   F.resized = { ...(await geo()), w:Math.round((await p.locator(W).boundingBox()).width) };
-  check(`R5 after a resize (${nm}): the panes at the chart's new width, still down to the table`, F.resized.w !== Math.round(wbox.width) && F.resized.widths.every(x => Math.abs(x) <= 1) && Math.abs(F.resized.blank) <= 1, F.resized);
+  check(`FA6 after a resize (${nm}): the panes at the chart's new width`, F.resized.w !== Math.round(wbox.width) && F.resized.widths.every(x => Math.abs(x) <= 1), F.resized);
   await p.screenshot({ path:`${SP}/look11_refine_inv_${nm}.png`, clip:await p.locator(W).boundingBox() });
-  /* R4: a broker taken off in the window: every other broker keeps its colour, on the window and the panel */
+  /* R4: a line taken off in the window (its red ×): every other line keeps its colour; the panel's list is its own */
   const bOff = Object.keys(F.win.cols)[1];
-  if (bOff) { await p.evaluate(([W, b]) => document.querySelector(`${W} .pw-legend .rp-chip[data-b="${b}"] [data-rm]`).click(), [W, bOff]); await p.waitForTimeout(600);
-    const after = await geo(), panel = await chipCols('#invLegend .rp-chip[data-b]');
-    F.removed = { b:bOff, before:F.win.cols, after:after.cols, panel };
-    check(`R4 a broker taken off (${nm}): the others keep their colours in the window and the panel`, !(bOff in after.cols) && Object.keys(after.cols).every(k => !(k in F.win.cols) || after.cols[k] === F.win.cols[k]) && same(after.cols, panel), F.removed) }
+  if (bOff) { await p.evaluate(([W, b]) => document.querySelector(`${W} .iw-chip[data-k="${b}"] .iw-x`).click(), [W, bOff]); await p.waitForTimeout(600);
+    const after = await geo();
+    F.removed = { b:bOff, before:F.win.cols, after:after.cols };
+    check(`R4 a line taken off (${nm}): the others keep their colours`, !(bOff in after.cols) && Object.keys(after.cols).every(k => !(k in F.win.cols) || after.cols[k] === F.win.cols[k]), F.removed) }
   /* R6 with two windows and a pinned one: still one dim under both; none after the last closes */
   await p.evaluate(() => document.querySelector('.st[data-sec="ir"] .st-pop')?.click()); await p.waitForTimeout(700);
   await p.evaluate(W => document.querySelector(W + ' [data-act=pin]').click(), W); await p.waitForTimeout(150);
