@@ -54,10 +54,28 @@ dan sudah ada redis yang update price feed daily. Connect dengan terminal API li
   untuk 1M/1W/1D; intraday terbatas oleh TradingView.
 - Bithumb diperdagangkan dalam KRW, bukan USD.
 
-**Pertanyaan terbuka (ditanyakan ke user 2026-12-17):** Q1 jawaban 3 (kasta bursa vs `CRYPTO:` agregat); Q2 mata uang
-Bithumb (KRW); Q3 kedalaman intraday 10 tahun (TradingView tidak memberi); Q4 arti "redis yang update price feed daily";
-Q5 sumber daftar CMC (endpoint tidak resmi); Q6 apakah kasta boleh pindah bursa di tengah riwayat. Sebelum dimuat:
-Part A `ERRORS_AND_SOLUTIONS.md` dan `NEW_TABLE_ONBOARDING_PLAN.md` (§12 di bawah).
+**Jawaban user 2026-12-17 atas Q1-Q6:** "B - 67 coin apa saja? / C — Lewati Bithumb, langsung ke KuCoin. / A — Ambil semua
+yang tersedia sekarang, lalu terus ditambah setiap hari ... / A — Live seperti IDX ... / A — Pakai endpoint gratis itu ... /
+B — Disambung: riwayat awal dari bursa lain, lalu pindah ke bursa yang kastanya lebih tinggi. Not untuk pertanyaan nomor 6
+adalah biasa Binance melis koin terakhir. Biasa dia koin-koin harus list di another exchange before they being able to be
+listed on Binance. Jadi untuk setiap ticker yang list di Binance, you might as well check whether historical wise they also
+previously been listed on another exchange."
+- Q1B: hanya harga bursa menurut kasta; tidak memakai `CRYPTO:` agregat. Q2C: Bithumb tidak dipakai (kasta Binance > Bybit >
+  KuCoin > ...). Q3A: ambil kedalaman yang tersedia, lalu bertambah setiap hari (penyimpanan 5M/15M: rancangan tabel).
+  Q4A: Redis live 24 jam seperti `idx-redis-worker`, candle selesai disimpan ke Postgres setiap hari. Q5A: endpoint CMC
+  gratis, hasilnya disimpan sebagai data. Q6B: riwayat disambung; setiap koin dicek di semua bursa kasta, termasuk koin
+  Binance, karena Binance biasanya listing paling akhir.
+- Fakta Q6 (1D, 2026-12-17): HYPE di Binance sejak 2026-09-24, di KuCoin sejak 2024-12-07 (sambungan menambah ~2 tahun);
+  PEPE di Binance, KuCoin, OKX, Bybit mulai hampir bersamaan (2023-05-01 s.d. 05-06).
+- Fakta Q1 tanpa Bithumb: kasta Binance/Bybit/KuCoin/OKX/Coinbase mencakup 465 koin; 74 koin hanya punya `CRYPTO:` agregat
+  (12 stablecoin, 10 aset ter-token-kan Ondo, 9 meme, 43 lainnya; diperdagangkan di Gate 32, MEXC 17, Kraken 10, HTX 4,
+  Bitget 1, DEX saja 9); 61 koin tidak ada di daftar koin TradingView (36 hanya DEX/bursa kecil, 23 tidak ada sama sekali).
+
+**Pertanyaan terbuka (ditanyakan ke user 2026-12-17, putaran 2):** P1 urutan kasta sesudah KuCoin (OKX, Coinbase, Gate,
+MEXC, Kraken, ...?); P2 koin yang tidak punya bursa kasta (harga DEX, atau tanpa harga); P3 aturan sambung (per hari dipakai
+bursa dengan kasta tertinggi yang punya bar hari itu). Sebelum dimuat: Part A `ERRORS_AND_SOLUTIONS.md` dan
+`NEW_TABLE_ONBOARDING_PLAN.md` (§12 di bawah). Pencocokan koin CMC ke simbol bursa tidak boleh lewat ticker saja (7 koin
+salah, mis. ONE): dicek dengan nama dan market cap, sisanya dilaporkan.
 
 ## MULTI-TIMEFRAME — dipindah ke `EXEC.md` EXEC-MULTI-TIMEFRAME (go user 2026-12-07)
 
