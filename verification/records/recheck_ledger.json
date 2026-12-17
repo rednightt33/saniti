@@ -32545,7 +32545,9 @@
     "M883"
    ],
    "fix_commits": [
-    "caf23c729"
+    "caf23c729",
+    "3b2348df7",
+    "2e70d6150"
    ],
    "key": "errors/M883",
    "finding_id": "M883",
@@ -32553,7 +32555,7 @@
    "title": "look_check11 view-move steps passed without moving the view",
    "finding": "The EXEC-TERMINAL-INV-UI \"view moves\" steps wheeled on the Loaders box, not the chart, and passed.",
    "recheck_action": "Run the view-move steps on a build where the wheel cannot move the view: they fail.",
-   "fix_note": "wheel at a free point, check that the view moved",
+   "fix_note": "wheel at a free point and a check that the view moved; then the steps set the chart range keeping the newest candles (the export holds broker sessions only at candles 1297-1410)",
    "author_test": "look_check11",
    "evidence": "ERRORS_AND_SOLUTIONS.md M883; verification/refine17/feature-b.md"
   },

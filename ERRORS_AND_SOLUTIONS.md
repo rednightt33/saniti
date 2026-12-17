@@ -8990,16 +8990,21 @@ in its staleness check.
 - **Status:** fixed on the branch, not deployed; tested by its author only (RECHECK.md).
 - **Lesson:** a pattern over numbered slots covers every number the list can reach (Top 10 plus 5 sellers is 15).
 
-### M883 — look_check11's view-move steps of EXEC-TERMINAL-INV-UI passed without moving the view (found 2026-12-17 by the FEATURE-B builder; fixed in `caf23c729` on the branch, not deployed; tested by its author only)
+### M883 — look_check11's view-move steps of EXEC-TERMINAL-INV-UI passed without moving the view (found 2026-12-17 by the FEATURE-B builder; fixed in `caf23c729`, `3b2348df7` and `2e70d6150` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** the Broker Inventory auto-pick steps "view moves" passed while the chart's view had not moved.
 - **Verified cause:** the wheel was sent at the chart's middle, where the Loaders box stood; the box scrolled, not the
   chart, and the step checked the result without checking that the view had moved.
 - **General class:** a check that passes without doing what it names (KS-29).
 - **Solution:** the wheel at a free point of the chart and a check that the view moved; the right-panel counts follow the
-  rule (5–7) (`caf23c729`).
+  rule (5–7) (`caf23c729`). On the merged branch the coordinator's run with the real BBRI export failed "Auto-pick on again"
+  (box and right panel: the kept broker alone): the wheel at a free point moved the view past the newest candle
+  (1428-3532), then onto 2021-2025, while the export's 112 broker sessions are candles 1297-1410 of 1432, so the rule had no
+  broker to pick (the product right, the step wrong). The steps now set the chart's range, each view keeping the newest
+  candles (`3b2348df7`, `2e70d6150`).
 - **Status:** fixed on the branch; tested by its author only.
-- **Lesson:** a check that acts first asserts that the act happened.
+- **Lesson:** a check that acts first asserts that the act happened, and a check that reads data places its view where the
+  data is.
 
 ### M882 — The Loaders legend ran past the window once the sellers had lines (found 2026-12-17 by the KNOWN SLOP probe of the FEATURE-B builder, never deployed; fixed in `36f10d195` on the branch; tested by its author only)
 

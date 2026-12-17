@@ -2083,7 +2083,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M883` | look_check11 view-move steps passed without moving the view | `caf23c729` | branch | M883 | 0 |
+| `errors/M883` | look_check11 view-move steps passed without moving the view | `caf23c729`, `3b2348df7`, `2e70d6150` | branch | M883 | 0 |
 
 ### Terminal: nama slot b10 pada values() (1)
 
