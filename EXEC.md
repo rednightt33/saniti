@@ -24312,3 +24312,14 @@ Permintaan user 2026-12-17: "Susun rencana eksekusi"; go user 2026-12-17: "Go 1A
   `f56df9c0` (izin user untuk perintah push) memulai ulang beta pada `f56df9c0`, lalu catatan status (`240e342e`; M829
   yang sudah live sejak `6c739f7f` dicatat) dan `alertWorker` di daftar resources railway.ts (`e50dd6f4`, M834). CI `e50dd6f4`
   dibaca sampai selesai: keempat alur hijau. Sisa: M2 (A7-A9), UD337, UD341.
+- 2026-12-17 A7 di branch sesi, `6cf28df6` (belum dideploy; go user 2026-12-17 "Continue to M2"): rute
+  `GET /api/v1/live/quotes` (hak harga live, data harian dan setiap ticker seperti `/api/v1/live/bars`; satu list sekaligus,
+  paling banyak batas keras list; Redis dibaca paling sering sekali per 5 detik per ticker per proses), satu aturan untuk
+  panel Watchlist Terminal dan halaman Watchlist (`shared/live-quote.ts`; WATCHLIST_FORMULAS.md bagian 3): harga live
+  hanya bila harinya sesudah tanggal file, 1D terhadap sesi sebelumnya (Redis, lalu Last file bila tanggalnya sesi itu,
+  selain itu tanpa 1D), tulisan "Delayed 10 min · updated HH:MM WIB" seperti badge Terminal; ditanya setiap 30 detik selama
+  halaman terlihat. Halaman menulis Last dan 1D di tempat. Permintaan user di tengah pekerjaan ("ini perlu ada company logo
+  disampingnya, jalankan sekalian"): setiap simbol di panel Watchlist Terminal memakai logo perusahaan (logo Terminal, atau
+  monogram); tautan halaman Watchlist pindah ke kepala panel agar kaki tetap satu baris. Uji penulis: edge-bff 46 (rute,
+  halaman terbangun dengan kutipan buatan), vitest watchlist, rail_check, look_check11 (1 gagal yang juga gagal di
+  `main`).

@@ -31950,6 +31950,29 @@
    "fix_note": "database/migrations/20261217_012_terminal_alert_worker_account.sql; apps/terminal-api/app/config.py and tests/test_api.py; apps/alert-worker/railway.json and README.md; .railway/railway.ts; Railway: service alert-worker and its variables, TERMINAL_SERVICE_KEY_ALERT_WORKER on terminal-api, ALERT_WORKER_URL / ALERT_WORKER_KEY on edge-bff",
    "author_test": "terminal-api tests 217 passed; migration jobs DRYRUN and APPLY (read back: four service accounts); private-network job cad609ad: terminal-api 200 with the worker's key, the worker's /health ok with both sites; the worker logged the beta's feed; no alert made as the admin (the owner's login)",
    "evidence": "RAILWAY_CHANGELOG.md 2026-12-17 M1 part 2; DATABASE_CHANGELOG.md 2026-12-17 (012)"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "6cf28df6"
+   ],
+   "key": "feature/exec-terminal-alerts-a7-quotes",
+   "finding_id": "A7",
+   "area": "Harga live list: rute quotes, panel Watchlist Terminal, halaman Watchlist",
+   "title": "A list's live quotes (GET /api/v1/live/quotes, shared/live-quote.ts) in the Terminal's Watchlist panel and on the Watchlist page; the panel's company logos",
+   "finding": "Check on the beta with the live prices right: the panel's and the page's Last and 1D follow the live price during the session (about 10 minutes behind), 1D against the close of the session before the quote's day (never across two sessions), the published close kept on and before the published date; 'Delayed 10 min · updated HH:MM WIB' in the panel foot and the page pill; without the right (Free, a visitor, the LQ45 example) the daily closes and no request after the first refusal; a list of 50 in one request; the page's figures written in place (a menu or focus kept), the table re-sorted when sorted by Last or 1D; the panel's symbols with their company logos, centred on the symbol, the monogram where a stock has none; the route's load (one Redis read per ticker per 5 s per process) under many open pages.",
+   "recheck_action": "Open the Terminal's Watchlist panel and the Watchlist page on the beta during market hours with a list of 50; compare Last and 1D with the Terminal's chart of a few stocks; sign in as a Free account and check no quotes are asked after the first 403; run verification/terminal_api/alerts/rail_check.mjs and tests/test_watchlist_page.py.",
+   "fix_note": "apps/edge-bff/app/live_prices.py (quote_of, LiveHub.quotes, the route), shared/live-quote.ts, terminal/src/app/rail.ts and styles/terminal.css, watchlist/src/app.ts, WATCHLIST_FORMULAS.md section 3",
+   "author_test": "edge-bff test_live_prices 30, test_watchlist_page with the built page and made-up quotes, test_watchlist, test_route_table 46 in all; watchlist vitest (live-quote 6); rail_check.mjs (the quote over the published close, the logos centred, the foot one line, 1440 1152 1024 390); look_check11 (1 FAIL also on main's build with the same made-up data); no run against the beta's Redis",
+   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A7"
   }
  ]
 }
