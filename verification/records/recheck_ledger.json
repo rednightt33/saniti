@@ -31904,6 +31904,29 @@
    "fix_note": "terminal/src/app/alertDialog.ts, alerts.ts, alertModel.ts, drawings.ts, indicators.ts, context.ts, main.ts, data/alertsApi.ts, styles/terminal.css; shared/release-filter.mjs",
    "author_test": "tsc --noEmit; terminal vitest 1726 (the 3f coverage and Intl cache guards included); alert-worker dialog-contract test (every condition the dialog builds passes the worker); no browser check run",
    "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A6"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "c454153"
+   ],
+   "key": "feature/exec-terminal-alerts-a6-rail",
+   "finding_id": "A6b",
+   "area": "Terminal: rel kanan, panel Watchlist dan Alerts",
+   "title": "The Terminal's right rail (Broker activity, Watchlist, Alerts) with the Watchlist panel and the Alerts panel (Alerts / Log)",
+   "finding": "Check the right rail against the right-panel mockup: three icons on a 44 px rail at the right edge of the Broker activity panel, the open one marked, a click on the open one folds the panel to the rail and a click on another switches it; the last panel opened is remembered (8A, alerts settings `panel`) and comes back after a reload. Watchlist panel: the list choice (stored as ml.wl.list), Rename and Delete in its menu, '+' adds the ticker on the chart, the table sorts by each column, a row opens its ticker, the foot names the date of the prices ('Prices to <day> - daily close - N of 50') and links to /watchlist; what the Watchlist page holds appears here and the other way round. Alerts panel: Alerts and Log tabs, this ticker or all, each row's Edit, Pause / Resume / Restart and Delete, Log with Mark all read, the red dot and 'N new in Log' on the rail icon, the list refreshed every 60 s while the page is visible. At 1100 px and below the drawer holds the rail too (404 px). No page error; the chart and the Broker activity panel unchanged when the rail is shut. Also: the Broker activity panel unchanged beside the rail (its control rows one line, the market choice at the right; a drag of its edge moves it with the pointer), no column for the rail at 1100 px and below (the chart keeps the screen on a tablet and a phone).",
+   "recheck_action": "Build the Terminal (npm run build), run verification/terminal_api/alerts/rail_check.mjs (stand-ins of /api/v1/alerts and /api/v1/watchlist on made-up data), then open it live against the beta's routes with a real watchlist and alerts; run look_check11.mjs with a BBRI export.",
+   "fix_note": "terminal/src/app/rail.ts, data/watchlistApi.ts, main.ts, styles/terminal.css, app/broker.ts (the panel's own width on a drag or key), app/layouts.ts (ml.wl. not a layout setting), app/alertDialog.ts (price now prefilled); shared/edge-session.ts and static/edge-session.js (key ml.wl.list); look_check11.mjs (the panel's own width, a reachable scroll place); UI_TABLES_LAYOUT.md section 5",
+   "author_test": "tsc --noEmit; terminal vitest 1726; test_storage_registry.py 9; rail_check.mjs on made-up data passes (1440, 1152, 1024 drawer, 390, the 60 px drag) and fails on the builds before its fixes; look_check11.mjs on made-up data: 3 FAIL, of which 'codes in boxes (s1280)' also fails on the origin/main build with the same data and R5 zoom / R6 dim at 1152 wait for UD339; no run with a real BBRI export (none in the session)",
+   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A6 bagian 2"
   }
  ]
 }
