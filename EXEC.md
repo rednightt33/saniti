@@ -23497,6 +23497,14 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     kebawah ... saya mau user tidak perlu scroll down to see the table.. but table bisa di scroll spt kondisi skrg".
     User: "Kasih saya 10 opsi dalam 1 HTML how to display heatmap yang kanan": 10 opsi dikirim (data contoh, di luar Git),
     menunggu pilihan user.
+  - User memilih opsi 2 (2026-12-17: "2. Families, opened on click / tambah opsi tuk collapse and expand all / yang saya SS
+    mungkin perlu dikasih border / also make the heatmap sortable liat page interaction md"). Mockup v4 dikirim: panel
+    keluarga yang bisa dibuka (Expand all / Collapse all; saat dibuka pertama, keluarga dibuka berurutan selama muat),
+    header lengket dengan garis di bawahnya (pengecualian T10 "no line under the header" untuk panel ini, atas permintaan
+    user), urutan T9 (klik menambah kunci, maks. tiga, tanda ▼1/▲2, "Sorted by ... · Clear sort"); tinggi baris atas tetap
+    476 px dan daftar heatmap bergulir di dalam. Catatan v3 lainnya ikut: baris "Last screen" dihapus (pindah ke tooltip
+    pill harga, progres ke tombol Screen), badge Target, Invalidation dan nama pola di chart, arsiran netral biru, riwayat
+    harga sebelum pola (1,4-2× panjang pola), filter jarak jadi dropdown. Data contoh, di luar Git.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
