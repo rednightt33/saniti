@@ -26,6 +26,20 @@ The user 2026-12-17: "alert own page" (the Alerts page), "328 A" (the tab enters
   `ACCESS_MATRIX.md` section 2 rewritten.
 - **Applied:** 2026-12-17 with the user's "Go M2" (entry above).
 
+## 2026-12-17 — EXEC-CHART-PATTERNS: migrations 20261217_020 and 20261217_021 applied on the shared database
+
+The user 2026-12-17: "4 langkah sekaligus." (the beta deploy: the M340 check, the backtest-worker upload, these two
+migrations, the push of `main`).
+
+- **Jobs (orc-test-runner, `scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py`, `DATABASE_URL` set for
+  the run and removed, `VAR_REMOVED`):** DRYRUN `c4a1a552`, then APPLY `a56c7953`,
+  `verification/pattern_scan/jobs/migration20261217_020_021{,_apply}.params.json` and `_dryrun.log`/`_apply.log`; sha256
+  `26dd70c6…` (020) and `e34bddf0…` (021), `JOB_EXIT 0`; both lines added to `database/migrations/APPLIED.sha256`.
+- **Read back (the APPLY job's probes):** `edge_bff.pattern_scan_results` and `pattern_scan_events` with their indexes and
+  sequences; `engine` NOT NULL default `''`; the unique key `pattern_scan_results_version` (timeframe, profile, data
+  version, engine); `edge_bff_runtime` holds SELECT, INSERT, UPDATE, DELETE on both; `pattern_scan.view` a flag without a
+  data scope, held by no plan; 80 capabilities (79 before).
+
 ## 2026-12-17 — EXEC-CHART-PATTERNS CP58 A, CP60 B: migration 20261217_021 (the Pattern Scan capability) and 20261217_020 changed before it is applied — written, not applied
 
 The user 2026-12-17: "Setuju CP58 sampai CP61" (CP58 A: a capability `pattern_scan.view` held by no plan; CP60 B: a stored
