@@ -78,8 +78,13 @@ juga.. berapa sisanya kalau tidak di perdagangkan disana? Berapa yang hanya ada 
   (14 di antaranya juga di Gate/Kraken/Bitget/MEXC); Gate/Kraken/Bitget/MEXC 61; CEX lain saja (Poloniex, HTX, BTSE, ...)
   15; DEX saja 36; tidak ada di TradingView 23.
 
-**Pertanyaan terbuka (putaran 3):** P1 apakah OKX/Coinbase ikut kasta dan urutan Gate/Kraken/Bitget/MEXC; P2 koin DEX saja
-(36) dan CEX lain saja (15): harga DEX/CEX lain atau tanpa harga. Sebelum dimuat: Part A `ERRORS_AND_SOLUTIONS.md` dan
+**Jawaban user 2026-12-17, putaran 3:** "HTX, crypto com alright / Skip yang tidak ada di tradingview/ hanya ada di DEX."
+- HTX dan Crypto.com masuk kasta. Koin DEX saja (36) dan yang tidak ada di TradingView (23) dilewati.
+- Usulan urutan kasta (menunggu konfirmasi user): Binance > Bybit > KuCoin > OKX > Gate > Kraken > Bitget > MEXC > HTX >
+  Crypto.com > Coinbase. Dengan urutan ini 532 koin dapat harga (Binance 363, Bybit 43, KuCoin 43, Gate 38, Kraken 16,
+  MEXC 13, OKX 7, HTX 5, Bitget 2, Coinbase 1, Crypto.com 1); 68 dilewati (23 tidak di TradingView, 36 DEX saja, 9 hanya
+  di Poloniex/BTSE/Bitrue/WEEX/KCEX: diusulkan dilewati juga).
+- Usulan: daftar CMC 600 tetap disimpan utuh sebagai data sumber; yang dilewati tidak masuk katalog aset. Sebelum dimuat: Part A `ERRORS_AND_SOLUTIONS.md` dan
 `NEW_TABLE_ONBOARDING_PLAN.md` (§12 di bawah). Pencocokan koin CMC ke simbol bursa tidak boleh lewat ticker saja (7 koin
 salah, mis. ONE): dicek dengan nama dan market cap, sisanya dilaporkan.
 
