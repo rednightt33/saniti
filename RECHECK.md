@@ -145,7 +145,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Skrip uji beban aliran harga | `feature/exec-idx-redis-pilot-load-test-script` | Load test of the live-price streams through the public domain | `e2b5d415` | live |
 | Job uji beban dan akunnya (SY16 A) | `feature/exec-idx-redis-pilot-load-test-job` | The load test job: its own account, the run, the take-down | `0dcb1a24` | live |
 | Terminal: label data tertunda 10 menit (SY14 A) | `feature/exec-sync-15des-sy14-delayed-badge` | The 10-minute data's badge says Delayed 10 min · updated HH:MM WIB | `33384b0b` | live |
-| Pattern Scan: halaman baru (F3, tahap lab di beta) | `feature/chart-patterns-f3-pattern-scan-page` | The Pattern Scan page (mockup v8, locked): chart of the chosen pattern, Patterns × timeframe, filters, Patterns table, Screen and its settings | `5de4816e`, `edf1f8db`, `3f4f8b05` | branch |
+| Pattern Scan: halaman baru (F3, tahap lab di beta) | `feature/chart-patterns-f3-pattern-scan-page` | The Pattern Scan page (mockup v8, locked): chart of the chosen pattern, Patterns × timeframe, filters, Patterns table, Screen and its settings | `5de4816e`, `edf1f8db`, `3f4f8b05`, `874943ae` | branch |
 
 ## Menunggu uji ulang: 716 item
 

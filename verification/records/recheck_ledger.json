@@ -33299,11 +33299,12 @@
    "fix_commits": [
     "5de4816e",
     "edf1f8db",
-    "3f4f8b05"
+    "3f4f8b05",
+    "874943ae"
    ],
    "fix_note": "apps/edge-bff/pattern_scan (src, tests, look check); shared/chart-zoom.ts, shared/table-fit.ts, sector/src/xv.ts; static/edge-app.js, edge-labels.js; app/main.py; Dockerfile, .dockerignore; catalog/releases.json (pattern_scan lab)",
    "runs_on": "branch",
-   "author_test": "By its author only: pattern_scan vitest 40 of 40 (model, api, the open right edge, bundle, styles); tests/look/check.mjs 26 of 26 steps on the production build with made-up data of 900 stocks (1440, 1152, 390, 360, dark); sector xv and chart-zoom tests 27 of 27; edge-bff tests of the page and the shell (test_pattern_scan_page 3 of 3, test_radar, test_backtest's rail, test_ui_consistency, test_company_name, test_table_rove, test_focus_ring, test_storage_registry) pass; test_live_switch fails on the lab tab by design (LAB_TAB_HELD_UNTIL, asked of the user)",
+   "author_test": "By its author only: pattern_scan vitest 40 of 40 (model, api, the open right edge, bundle, styles); tests/look/check.mjs 26 of 26 steps on the production build with made-up data of 900 stocks (1440, 1152, 390, 360, dark); sector xv and chart-zoom tests 27 of 27; edge-bff tests of the page and the shell (test_pattern_scan_page 3 of 3, test_radar, test_backtest's rail, test_ui_consistency, test_company_name, test_table_rove, test_focus_ring, test_storage_registry) pass; test_live_switch fails on the lab tab by design (LAB_TAB_HELD_UNTIL, asked of the user); the known-slop probe (docs/known-slop/probe) at 1440, 1152, 390, 360: 20 failing rows left, all KS-01 label-wraps of the table's five heads that wrap to two lines as in mockup v8",
    "status": "to_check",
    "open_row": "",
    "recheck": [],
