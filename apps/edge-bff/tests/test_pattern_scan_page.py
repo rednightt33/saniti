@@ -1,8 +1,11 @@
 """EXEC-CHART-PATTERNS F3 (the user's go 2026-12-17: "Gas both."): the Pattern Scan page (apps/edge-bff/pattern_scan ->
 static/pattern_scan-app) and the shell's Pattern Scan tab, as tests/test_watchlist_page.py does for the Watchlist: the page's
 route and policy (the Watchlist's: the Terminal's issuer logos), its stage (catalog/releases.json: at the lab stage the page
-and its assets go to the beta's admin only, never to the live site), the tab after the Leaderboard in the rail with its
-icon, words and route, and in Chromium the tab opening its frame and the frame's edge-nav. The page's own checks are its
+and its assets go to the beta's admin only, never to the live site), the tab at the end of the rail with its icon, words
+and route, and in Chromium the tab opening its frame and the frame's edge-nav. Since EXEC-CHART-PATTERNS CP53 B (the user
+2026-12-17: "membangun dukungan tab lab dulu") a lab tab's entry is the server's (catalog/lab_tabs.json, handed in the
+session answer's lab_tabs to its holders; tests/test_lab_tabs.py), so while the tab is lab the public shell names it
+nowhere and its address answers 404 to everyone but the admin on the beta. The page's own checks are its
 vitest suite and tests/look/check.mjs; its API routes are the relay's (verification/pattern_scan/CONTRACT.md section 3).
 Needs EDGE_TEST_POSTGRES_URL, as the others."""
 import dataclasses
@@ -11,10 +14,10 @@ import os
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main, releases
+from app import lab_tabs, main, releases
 from app.main import create_app
 from conftest import FakeOrc
-from test_beta_live_site import live_of
+from test_beta_live_site import live_of, sign_in_admin
 
 ORIGIN = {'Origin': 'http://testserver'}
 CHROMIUM = os.environ.get('EDGE_TEST_CHROMIUM', '/usr/bin/chromium')
@@ -41,11 +44,14 @@ def frame(monkeypatch, tmp_path):
 
 def test_the_page_its_policy_and_its_stage(settings, store, frame):
     with TestClient(create_app(settings, store, FakeOrc())) as c:
-        assert c.get('/pattern_scan').status_code == 200                           # the shell's route
+        assert c.get('/pattern_scan').status_code == (404 if LAB else 200)          # the shell's route (CP53 B: its holders')
         if LAB:                                                                     # a lab tab: the beta's admin only (3f)
             assert c.get('/pattern_scan-app/').status_code == 404
             assert c.get('/pattern_scan-app/assets/probe-1.js').status_code == 404
         login(c)
+        assert c.get('/pattern_scan').status_code == 200
+        if LAB:                                                                     # its rail entry, handed by the server
+            assert [t['id'] for t in c.get('/api/v1/auth/session').json()['lab_tabs']] == ['pattern_scan']
         page = c.get('/pattern_scan-app/')
         assert page.status_code == 200 and 'Pattern Scan frame' in page.text
         # the Watchlist's policy: no inline script, the bucket only for the logo list (the Terminal's issuer logos)
@@ -56,25 +62,32 @@ def test_the_page_its_policy_and_its_stage(settings, store, frame):
     if LAB:
         live = dataclasses.replace(live_of(settings), environment='local')
         with TestClient(create_app(live, store, FakeOrc())) as c:
-            c.post('/api/v1/auth/sign-in', headers=ORIGIN, json={'login': 'owner', 'password': 'local-test-password'})
+            sign_in_admin(c, store)                                                 # '*' past the second factor
             assert c.get('/pattern_scan-app/').status_code == 404                  # never on the live site, '*' included
+            assert c.get('/pattern_scan').status_code == 404
+            assert c.get('/api/v1/auth/session').json()['lab_tabs'] == []
 
 
-def test_the_shell_names_the_tab_after_the_leaderboard():
+def test_the_tab_is_declared_and_not_named_in_the_shell():
+    """While the tab is lab (CP53 B) its entry is the declaration's (catalog/lab_tabs.json: the name, the user's choice
+    "Pattern Scan", and the rail icon of F3: a pole and its flag over a base line), and no public shell file names it; at
+    its release the entry moves into the shell (LIVE_PROMOTION.md section 3)."""
     page = (main.STATIC / 'index.html').read_text() + (main.STATIC / 'edge-app.js').read_text()
     labels = (main.STATIC / 'edge-labels.js').read_text()
-    assert '"pattern_scan": { nav:"Pattern Scan", frameTitle:"Pattern Scan" }' in labels and '"pattern_scan":"EDGE — Pattern Scan"' in labels
-    assert '[EdgeLabels.leaderboard.nav, "leaderboard"], [EdgeLabels["pattern_scan"].nav, "pattern_scan"]];' in page
-    assert '{path:"/pattern_scan", names:["pattern_scan"], auth:true, title:"pattern_scan"}' in page
-    assert '"/pattern_scan":"pattern_scan"' in page and 'shown === "/pattern_scan" ? element(PatternScanPage,{go})' in page
-    assert 'src: "/pattern_scan-app/", title: EdgeLabels["pattern_scan"].frameTitle' in page
-    assert '"navPattern_scan":' in page                                          # the rail's icon (nav<Key>)
+    if not LAB:
+        assert '"pattern_scan"' in labels and '"pattern_scan"' in page
+        return
+    assert lab_tabs.CURRENT.tabs == [{'id': 'pattern_scan', 'label': 'Pattern Scan', 'icon': [
+        'M3.5 20h17', 'M5 16.5 9.5 5.5', 'M9.5 5.5l9 3.5M9.5 10.5l9 3.5', 'M17 16.5l3-3']}]
+    for text in (page, labels):
+        assert 'pattern_scan' not in text and 'Pattern Scan' not in text
     assert '"pattern_scan"' not in page.split('const OWNER_PAGES = ')[1].split(';')[0]   # its data is the worker's, not terminal-api's
 
 
 def test_the_shell_opens_the_pattern_scan_frame(settings, store, frame):
-    """The real shell in Chromium: the admin's rail ends with Pattern Scan; the tab opens /pattern_scan with the page's frame
-    and title; the page's edge-nav message (Open in Terminal) switches the shell to the Terminal; the address opens it."""
+    """The real shell in Chromium: the admin's rail ends with Pattern Scan (a lab tab: the entry the session answer hands,
+    CP53 B); the tab opens /pattern_scan with the page's frame and title; the page's edge-nav message (Open in Terminal)
+    switches the shell to the Terminal; the address opens it."""
     playwright = pytest.importorskip('playwright.sync_api')
     from test_screener import serve
     local, stop = serve(settings, store)

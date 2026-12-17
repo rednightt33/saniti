@@ -19,7 +19,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .backtest import Backtests
-from . import catalog, live_prices, logs, releases, shell_files, terminal_access
+from . import catalog, lab_tabs, live_prices, logs, releases, shell_files, terminal_access
 from . import pages as page_files
 from .client import OrcClient, OrcError, public_data
 from .config import LIVE, Settings
@@ -718,7 +718,6 @@ def create_app(settings=None, store=None, orc=None):
     @app.get('/sector')                     # EXEC-SECTOR-ANALYSIS S3: the Sector Analysis tab
     @app.get('/corp_actions')               # EXEC-CORP-ACTION F4: the Corporate Actions tab
     @app.get('/broker_pnl')                 # EXEC-BROKER-PNL P4: the Broker P&L tab
-    @app.get('/pattern_scan')               # EXEC-CHART-PATTERNS F3: the Pattern Scan tab (its page: the lab stage, page_app)
     @app.get('/watchlist')
     @app.get('/login')
     @app.get('/register')                   # EXEC-MU-ACCOUNTS Phase 1: the account pages of the shell (contract 12)
@@ -732,6 +731,20 @@ def create_app(settings=None, store=None, orc=None):
     def on_this_site(tab):
         """Whether this site serves a tab's pages: the live site has none of the beta-only tabs (principal.py)."""
         return not (settings.site == LIVE and tab in BETA_ONLY_TABS)
+
+    # EXEC-CHART-PATTERNS CP53 B (the user 2026-12-17: "membangun dukungan tab lab dulu"): the address of a tab declared in
+    # catalog/lab_tabs.json (app/lab_tabs.py; the shell draws it from the session answer's lab_tabs) is the shell's page
+    # for the principals that hold the tab (auth.holds_lab_tab: the admin on the beta) and 404 for everyone else and on
+    # the live site, so the address tells a visitor nothing either. Registered from the declarations, never a list here
+    def lab_tab_address(tab):
+        async def lab_tab_page(request: Request):
+            if releases.tab_stage(tab) == releases.LAB and not auth.holds_lab_tab(await auth.lab_admin(request), tab):
+                return error('NOT_FOUND', 404)
+            return await shell_page(request)
+        app.get(f'/{tab}', name=f'{tab}_lab_tab_page')(lab_tab_page)
+
+    for declared in lab_tabs.ids():
+        lab_tab_address(declared)
 
     @app.get('/monitor')
     async def monitor_page(request: Request):
@@ -827,10 +840,10 @@ def create_app(settings=None, store=None, orc=None):
             # EXEC-LEADERBOARD: a page of a beta-only tab (principal.BETA_ONLY_TABS) is not served on the live site
             if not on_this_site(tab):
                 return False
-            # a lab tab's page carries the tab's code: the admin holding the tab (its own <tab>.view)
+            # a lab tab's page carries the tab's code: the admin holding the tab (its own <tab>.view; the rule the
+            # session answer hands its rail entry by, auth.holds_lab_tab)
             if releases.tab_stage(tab) == releases.LAB:
-                p = await auth.lab_admin(request)
-                return p is not None and p.can(f'{tab}.view')
+                return auth.holds_lab_tab(await auth.lab_admin(request), tab)
             return True
 
         async def lab_build(request):
@@ -1218,7 +1231,11 @@ def create_app(settings=None, store=None, orc=None):
         return {'authenticated': True, 'login': p.username if settings.multiuser else settings.login,
                 'owner_key': p.owner_key,
                 'csrf_token': csrf_token(p.token, settings.session_secret), 'capabilities': capabilities(),
-                'username': p.username, 'access': jsonable_encoder(p.access(ceilings=auth.ceilings))}
+                'username': p.username, 'access': jsonable_encoder(p.access(ceilings=auth.ceilings)),
+                # EXEC-CHART-PATTERNS CP53 B: the rail entries of the lab tabs this principal holds (app/lab_tabs.py; the
+                # admin on the beta only, [] for everyone else), which the shell draws and routes: no lab tab is named in
+                # the public shell
+                'lab_tabs': lab_tabs.held(p, auth.holds_lab_tab)}
 
     def capabilities():
         return {'deep_research': False, 'model_selection': True, 'cancel': True, 'tool_progress': False,

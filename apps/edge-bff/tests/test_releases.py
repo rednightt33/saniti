@@ -127,7 +127,9 @@ def test_every_registry_id_has_an_entry_and_every_entry_names_a_registry_id():
 #   (app/examples.py released_view): the same live deployment.
 # The standing rules stay: an item no worker gates by id is never lab (test_an_item_no_worker_gates_by_id_is_never_lab),
 # nor an item the shipped code names or computes (test_an_item_the_shipped_code_names_is_never_lab), and a released
-# entry's text names no lab item. The tabs keep their own guard (tests/test_live_switch.py LAB_TAB_HELD_UNTIL).
+# entry's text names no lab item. The tabs keep their own guard (tests/test_live_switch.py: a lab tab only with its entry in
+# catalog/lab_tabs.json and named in no public shell file; the hold LAB_TAB_HELD_UNTIL closed by EXEC-CHART-PATTERNS
+# CP53 B, 2026-12-17).
 #
 # Per kind (INDICATOR_BETA_TO_LIVE.md, LIVE_PROMOTION.md section 3):
 # - indicator: may be lab. Its formula goes into terminal/src/lab/index.ts, which only the lab page builds and the
