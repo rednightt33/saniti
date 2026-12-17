@@ -71,9 +71,15 @@ previously been listed on another exchange."
   (12 stablecoin, 10 aset ter-token-kan Ondo, 9 meme, 43 lainnya; diperdagangkan di Gate 32, MEXC 17, Kraken 10, HTX 4,
   Bitget 1, DEX saja 9); 61 koin tidak ada di daftar koin TradingView (36 hanya DEX/bursa kecil, 23 tidak ada sama sekali).
 
-**Pertanyaan terbuka (ditanyakan ke user 2026-12-17, putaran 2):** P1 urutan kasta sesudah KuCoin (OKX, Coinbase, Gate,
-MEXC, Kraken, ...?); P2 koin yang tidak punya bursa kasta (harga DEX, atau tanpa harga); P3 aturan sambung (per hari dipakai
-bursa dengan kasta tertinggi yang punya bar hari itu). Sebelum dimuat: Part A `ERRORS_AND_SOLUTIONS.md` dan
+**Jawaban user 2026-12-17, putaran 2:** P3: "B — Bursa awal hanya dipakai sampai koin listing di Binance, lalu langsung
+pindah ke Binance (Bybit/KuCoin di tengahnya dilewati). yes". P1: "Gate, Kraken, Bitget, MEXC bisa menjadi alternatif
+juga.. berapa sisanya kalau tidak di perdagangkan disana? Berapa yang hanya ada di DEX, keuarin listnya".
+- Fakta (semua bursa TradingView, dicocokkan lewat ticker, 2026-12-17): Binance/Bybit/KuCoin 449; hanya OKX/Coinbase 16
+  (14 di antaranya juga di Gate/Kraken/Bitget/MEXC); Gate/Kraken/Bitget/MEXC 61; CEX lain saja (Poloniex, HTX, BTSE, ...)
+  15; DEX saja 36; tidak ada di TradingView 23.
+
+**Pertanyaan terbuka (putaran 3):** P1 apakah OKX/Coinbase ikut kasta dan urutan Gate/Kraken/Bitget/MEXC; P2 koin DEX saja
+(36) dan CEX lain saja (15): harga DEX/CEX lain atau tanpa harga. Sebelum dimuat: Part A `ERRORS_AND_SOLUTIONS.md` dan
 `NEW_TABLE_ONBOARDING_PLAN.md` (§12 di bawah). Pencocokan koin CMC ke simbol bursa tidak boleh lewat ticker saja (7 koin
 salah, mis. ONE): dicek dengan nama dan market cap, sisanya dilaporkan.
 
