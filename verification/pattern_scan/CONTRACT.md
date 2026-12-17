@@ -150,8 +150,8 @@ Access: the tab `pattern_scan`, the admin on the beta while the tab is not relea
 Refusals as `{ "error": { "code", "field", "message" } }` naming the fix (AGENTS.md gate rule).
 
 As built (`apps/edge-bff/app/pattern_scan.py`; tests `tests/test_pattern_scan.py`): every API route needs
-`pattern_scan.view` (`auth.need`, behind `terminal_access.guard`: the scan and the stored routes read terminal-api's
-`/state`; the scan with CSRF): a lab tab answers 404 NOT_FOUND on the live site, 403 CAPABILITY_REQUIRED to a plan without
+`pattern_scan.view` (`auth.need`, behind `terminal_access.guard` with `relays=False`: the scan and the stored routes read
+terminal-api's `/state` for the data versions only, so no value of it reaches an answer, ERRORS M852; the scan with CSRF): a lab tab answers 404 NOT_FOUND on the live site, 403 CAPABILITY_REQUIRED to a plan without
 it on the beta, and opens for the admin's `*`. edge-bff checks the body (422 `INVALID_INPUT`, field `body`, `timeframes`,
 `profile` or the unknown field), the key (`[0-9a-f]{16,64}`, field `key`), the ticker and tf (fields `ticker`, `tf`) before
 the worker; it answers a finished scan with its own gzip bytes and ETag (the merged result of the timeframes asked, each
