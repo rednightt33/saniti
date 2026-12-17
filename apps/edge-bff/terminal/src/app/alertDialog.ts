@@ -5,9 +5,10 @@
    the Terminal's own dropdown (ui/select.ts). Esc closes it and the focus goes back to what opened it. */
 import { alertsApi } from '../data/alertsApi';
 import type { Alert, AlertBody, AlertTimeframe, Condition, Notify, Trigger } from '../data/alertsApi';
-import { LINE_GROUPS, OUTPUT_GROUPS, PLACEHOLDERS, CHANNEL_OPS, MOVE_OPS, defaultMessage, drawingCondition, drawingOps, lineCondition, lineName, lineOps, preferred, signalCondition, valueWords } from './alertModel';
-import type { LineOp, OutputKind, Source, Target } from './alertModel';
+import { LINE_GROUPS, OUTPUT_GROUPS, PLACEHOLDERS, PLACEHOLDER_WORDS, CHANNEL_OPS, MOVE_OPS, defaultMessage, drawingCondition, drawingOps, lineCondition, lineName, lineOps, messageOf, messageParts, messageWords, preferred, signalCondition, valueWords } from './alertModel';
+import type { LineOp, MessagePart, OutputKind, Placeholder, Source, Target } from './alertModel';
 import { say } from '../ui/dialogs';
+import { dateFormat, numberFormat } from '../data/intlCache';
 
 export interface AlertSourceOption {
   id: string; label: string; source: Source; unit: string | null; kind: OutputKind;
@@ -41,6 +42,9 @@ const MAX_CONDITIONS = 5;
 
 const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
 const XICON = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>';
+const CHEV = '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l5 5-5 5"/></svg>';
+const BACK = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5l-5 5 5 5"/></svg>';
+const WIB_HM = dateFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 /** One condition row of the form (a line, a signal output, or the drawing's). */
 interface CondState {
@@ -197,14 +201,92 @@ export function openAlertDialog(o: AlertDialogOpen): void {
 
   const nameIn = document.createElement('input'); nameIn.className = 'idlg-in al-wide'; nameIn.maxLength = 120; nameIn.setAttribute('aria-label', 'Alert name');
   nameIn.oninput = () => { name = nameIn.value; nameTouched = true };
-  const msgIn = document.createElement('textarea'); msgIn.className = 'idlg-in al-msg'; msgIn.maxLength = 1000; msgIn.rows = 2; msgIn.setAttribute('aria-label', 'Message');
-  msgIn.oninput = () => { message = msgIn.value; messageTouched = true };
+  /* ERRORS M844 (the user 2026-12-17: "di alert box masih ada tulisan {{}}?"; ALERTS_MOCKUP boxes 2 and 7): the message is
+     shown in words, each placeholder filled with an example of this alert (its ticker, interval, the close now, the line's
+     value, the time); "Edit message" opens its editor, where each placeholder is a chip named in words. What is stored and
+     sent stays the template the server fills when the alert fires (app/alerts.py message_of). */
+  let view: 'main' | 'message' = 'main';
+  const examples = (): Partial<Record<Placeholder, string>> => {
+    const c = conds[0], src = c && byId.get(c.src), close = typeof o.priceNow === 'number' && Number.isFinite(o.priceNow) ? valueWords(o.priceNow, 'price') : undefined;
+    const target = c?.drawing && typeof c.drawing.now === 'number' ? valueWords(c.drawing.now, c.drawing.setId === 'chart' ? 'price' : src?.unit)
+      : c && c.target === 'value' && c.value !== '' ? valueWords(Number(c.value), src?.unit) : undefined;
+    return { ticker: o.ticker, interval: tf, close, value: src?.source.kind === 'price' && src.source.field === 'close' ? close : undefined, target,
+      time: WIB_HM.format(new Date()), name: name || autoName() || 'Alert' };
+  };
+  const wordsNow = () => message.trim() ? messageWords(message, examples()) : `${o.ticker}, ${tf} ${name || autoName()}`;
+  const msgBtn = document.createElement('button'); msgBtn.type = 'button'; msgBtn.className = 'al-msgbtn';
+  msgBtn.innerHTML = `<span class="al-msgtxt"></span>${CHEV}`; msgBtn.onclick = () => { view = 'message'; paint() };
+  const showMessage = () => { const w = wordsNow(); (msgBtn.firstChild as HTMLElement).textContent = w; msgBtn.title = w; msgBtn.setAttribute('aria-label', `Edit message: ${w}`) };
   function refreshName() {
     if (!nameTouched) { name = autoName(); nameIn.value = name }
-    if (!messageTouched) { message = defaultMessage(name || 'alert'); msgIn.value = message }
+    if (!messageTouched) message = defaultMessage(name || 'alert');
+    showMessage();
+  }
+  const head = back.querySelector('.idlg-head h2') as HTMLElement, headHTML = head.innerHTML, cancelBtn = back.querySelector('[data-act="cancel"]') as HTMLButtonElement;
+  /** a placeholder in the editor: a chip named in words, kept whole (not editable letter by letter) */
+  const chip = (p: Placeholder) => { const e = document.createElement('span'); e.className = 'al-ph'; e.contentEditable = 'false'; e.dataset.p = p; e.textContent = PLACEHOLDER_WORDS[p]; return e };
+  const fill = (into: DocumentFragment | HTMLElement, parts: readonly MessagePart[]) => { for (const x of parts) into.append('p' in x ? chip(x.p) : document.createTextNode(x.text)) };
+  /** the editor's parts: its text, its chips, a line break for each line the browser made */
+  const partsOf = (n: Node, out: MessagePart[] = []): MessagePart[] => {
+    for (const k of n.childNodes) {
+      if (k.nodeType === 3) out.push({ text: (k.textContent ?? '').replace(/\u00a0/g, ' ') });
+      else if (k instanceof HTMLElement && k.dataset.p) out.push({ p: k.dataset.p as Placeholder });
+      else if (k.nodeName === 'BR') out.push({ text: '\n' });
+      else { if (k.nodeName === 'DIV' && out.length) out.push({ text: '\n' }); partsOf(k, out) }
+    }
+    return out;
+  };
+  let editor: HTMLElement | null = null;
+  function closeMessage(apply: boolean) {
+    if (apply && editor) {
+      const t = messageOf(partsOf(editor)).replace(/\n+$/, '');
+      if (t.length > 1000) { err.textContent = `The message is at most 1,000 characters; this one has ${numberFormat('en-US').format(t.length)}.`; err.hidden = false; return }
+      message = t; messageTouched = true;
+    }
+    err.hidden = true; view = 'main'; editor = null; paint(); msgBtn.focus();
+  }
+  function paintMessage() {
+    head.innerHTML = `<button class="idlg-x al-backbtn" type="button" aria-label="Back to the alert">${BACK}</button><span>Edit message</span>`;
+    head.classList.add('al-subhead');
+    (head.querySelector('.al-backbtn') as HTMLButtonElement).onclick = () => closeMessage(false);
+    ok.textContent = 'Apply'; body.innerHTML = '';
+    const ed = editor = document.createElement('div'); ed.className = 'idlg-in al-msged'; ed.contentEditable = 'true';
+    ed.setAttribute('role', 'textbox'); ed.setAttribute('aria-multiline', 'true'); ed.setAttribute('aria-label', 'Message');
+    fill(ed, messageParts(message));
+    let at: Range | null = null;
+    const keep = () => { const sl = getSelection(); if (sl && sl.rangeCount && ed.contains(sl.anchorNode)) at = sl.getRangeAt(0).cloneRange() };
+    ['keyup', 'mouseup', 'input', 'focus'].forEach(t => ed.addEventListener(t, keep));
+    const put = (parts: readonly MessagePart[]) => {
+      const f = document.createDocumentFragment(); fill(f, parts); const last = f.lastChild;
+      const r = at && ed.contains(at.startContainer) ? at : (() => { const q = document.createRange(); q.selectNodeContents(ed); q.collapse(false); return q })();
+      r.deleteContents(); r.insertNode(f);
+      if (last) { const q = document.createRange(); q.setStartAfter(last); q.collapse(true); const sl = getSelection(); sl?.removeAllRanges(); sl?.addRange(q); at = q.cloneRange() }
+    };
+    // a pasted text keeps its words; a placeholder it carries becomes its chip
+    ed.addEventListener('paste', e => { e.preventDefault(); keep(); put(messageParts(e.clipboardData?.getData('text/plain') ?? '')) });
+    const lab = Object.assign(document.createElement('div'), { className: 'al-lab', textContent: 'Message' });
+    const add = Object.assign(document.createElement('button'), { type: 'button', className: 'idlg-btn al-add', textContent: 'Add placeholder' });
+    add.setAttribute('aria-expanded', 'false');
+    const list = document.createElement('div'); list.className = 'al-phlist'; list.hidden = true; list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', 'Placeholders');
+    const ex = examples();
+    for (const p of PLACEHOLDERS) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'al-phopt'; b.setAttribute('role', 'option');
+      b.innerHTML = '<span></span><span class="al-phx"></span>'; (b.firstChild as HTMLElement).textContent = PLACEHOLDER_WORDS[p]; (b.lastChild as HTMLElement).textContent = ex[p] ?? '';
+      b.onmousedown = e => e.preventDefault();                                  // the editor keeps its caret
+      b.onclick = () => { put([{ p }]); list.hidden = true; add.setAttribute('aria-expanded', 'false'); ed.focus() };
+      list.appendChild(b);
+    }
+    add.onmousedown = e => e.preventDefault();
+    add.onclick = () => { list.hidden = !list.hidden; add.setAttribute('aria-expanded', String(!list.hidden)) };
+    const hint = Object.assign(document.createElement('div'), { className: 'idlg-info',
+      textContent: 'Each placeholder is filled when the alert fires; the values beside them are this alert’s now.' });
+    body.append(lab, ed, add, list, hint);
+    setTimeout(() => { ed.focus(); const q = document.createRange(); q.selectNodeContents(ed); q.collapse(false); const sl = getSelection(); sl?.removeAllRanges(); sl?.addRange(q); keep() }, 0);
   }
 
   function paint() {
+    if (view === 'message') { paintMessage(); return }
+    head.innerHTML = headHTML; head.classList.remove('al-subhead'); ok.textContent = o.edit ? 'Save' : 'Create'; cancelBtn.textContent = 'Cancel';
     body.innerHTML = '';
     if (o.edit) {
       // an alert's conditions and interval stay as it was made (7A: it keeps what it reads); its delivery is edited here
@@ -227,27 +309,20 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     if (expiry === 'date') { const d = document.createElement('input'); d.type = 'date'; d.className = 'idlg-in'; d.value = expDate; d.setAttribute('aria-label', 'Expiry date'); d.oninput = () => { expDate = d.value }; (expRow.lastChild as HTMLElement).append(d) }
     body.appendChild(expRow);
     body.appendChild(row('Name', nameIn));
-    const chips = document.createElement('div'); chips.className = 'al-chips';
-    for (const p of PLACEHOLDERS) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'al-chip'; b.textContent = `{{${p}}}`;
-      b.onclick = () => { const a = msgIn.selectionStart ?? msgIn.value.length, z = msgIn.selectionEnd ?? a; msgIn.setRangeText(`{{${p}}}`, a, z, 'end'); message = msgIn.value; messageTouched = true; msgIn.focus() };
-      chips.appendChild(b);
-    }
-    const msgWrap = document.createElement('div'); msgWrap.className = 'al-msgwrap'; msgWrap.append(msgIn, chips);
-    body.appendChild(row('Message', msgWrap));
+    body.appendChild(row('Message', msgBtn));
     const check = (k: 'toast' | 'browser' | 'email', label: string) => {
       const l = document.createElement('label'); l.className = 'idlg-lab al-check'; const c = document.createElement('input'); c.type = 'checkbox'; c.className = 'idlg-cb'; c.checked = notify[k];
       c.onchange = () => { notify[k] = c.checked }; l.append(c, document.createTextNode(label)); return l;
     };
     body.appendChild(row('Notify', check('toast', 'Toast'), check('browser', 'Browser'), check('email', 'Email'),
       sel(SOUNDS.map(([v, t]) => ({ v, t })), notify.sound ?? '', 'Sound', v => { notify.sound = (v || null) as Notify['sound'] }, 'sm')));
-    refreshName(); nameIn.value = name; msgIn.value = message;
+    refreshName(); nameIn.value = name; showMessage();
   }
 
   const close = () => { document.removeEventListener('keydown', onKey, true); back.remove(); if (opener?.isConnected) opener.focus() };
   const onKey = (e: KeyboardEvent) => {
     if (document.querySelector('.cs-pop:not([hidden])')) return;            // an open dropdown handles Esc itself
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close() }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (view === 'message') closeMessage(false); else close() }
   };
   async function save() {
     err.hidden = true;
@@ -276,9 +351,10 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   }
   back.addEventListener('click', e => {
     const t = e.target as HTMLElement, act = t.closest('[data-act]') as HTMLElement | null;
+    if (t.closest('.al-backbtn')) return;                                     // the editor's back (its own handler)
     if (t === back || t.closest('.idlg-x:not(.al-del)')) close();
-    else if (act?.dataset.act === 'cancel') close();
-    else if (act?.dataset.act === 'ok') save();
+    else if (act?.dataset.act === 'cancel') { if (view === 'message') closeMessage(false); else close() }
+    else if (act?.dataset.act === 'ok') { if (view === 'message') closeMessage(true); else save() }
   });
   document.addEventListener('keydown', onKey, true);
   if (o.edit) { name = o.edit.name; message = o.edit.message; nameTouched = messageTouched = true }

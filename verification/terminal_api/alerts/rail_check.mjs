@@ -5,7 +5,8 @@
    panel's rows or the Alerts panel's list not drawn, no red dot for an unread firing, a dialog taller than the window, a
    Create that does not send the condition built from the form (Close Crossing the value typed), a sideways scroll, or a
    page error, at 1440 and 1152 px wide; and the fixes of the visual check (ERRORS M836-M840): the dialog's two choices, a
-   right-click on a line, a line on a pane with its alert, its mark and its follow-up of the pane's settings.
+   right-click on a line, a line on a pane with its alert, its mark and its follow-up of the pane's settings; and (ERRORS
+   M844, M845) the alarm marks' icons in their circles' middle, the message in words and its chip editor.
    Usage (build the Terminal first: cd apps/edge-bff/terminal && npm run build):
      node verification/terminal_api/alerts/rail_check.mjs [OUT]          screenshots in OUT (else a new temporary directory) */
 import { createRequire } from 'node:module';
@@ -14,6 +15,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { serve } from '../terminal_look/serve.mjs';
+import { measure } from '../../../docs/known-slop/probe/measure.mjs';      // KS-34, KS-35 (ERRORS M844, M845)
 const playwright = (() => {
   const from = [process.env.PLAYWRIGHT_MODULE_DIR, import.meta.url].filter(Boolean);
   try { from.push(join(execSync('npm root -g', { encoding: 'utf8' }).trim(), 'noop.js')) } catch { /* no npm */ }
@@ -159,7 +161,7 @@ try {
     const drw = await state();
     check('fixes: the drawing\'s dialog: Condition (Price, Close) then Operator, its level in the price\'s format (M836, M837)',
       !!drw && drw.labels.join('|') === 'Condition|Operator|Drawing' && drw.grp === 'Price' && drw.out === 'Close' && /^trend line · now \d{1,3}(,\d{3})*$/.test(drw.fixed), drw);
-    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    await page.click('.al-dlg [data-act="ok"]'); await page.waitForTimeout(800);          // created: the chart's mark (L8 below)
     const fp = await page.evaluate(() => { const r = [...document.querySelectorAll('.ind-row')].find(e => /Institutional/.test(e.textContent))?.getBoundingClientRect(); return r ? { x: r.x, y: r.y } : null });
     if (!fp) check('fixes: the FL34 pane is drawn', false, fp);
     else {
@@ -181,6 +183,10 @@ try {
         await page.mouse.click(5, 450); await page.waitForTimeout(600);
         const marks = await page.evaluate(() => [...document.querySelectorAll('.dr-alarm')].map(b => b.title));
         check('fixes: the pane line carries its alarm mark (M839)', marks.some(t => /horizontal line/.test(t)), marks);
+        // UI_TABLES_LAYOUT L8 (ERRORS M845): every alarm mark's clock in its circle's middle, both ways (the probe's KS-34)
+        const off = (await page.evaluate(measure, {})).filter(r => r.cls === 'KS-34');
+        const nMarks = await page.evaluate(() => document.querySelectorAll('.dr-alarm').length);
+        check('fixes: every alarm mark\'s icon in its circle\'s middle within 1 px, on the chart and on the pane (L8, M845)', nMarks >= 2 && !off.length, { nMarks, off });
         await page.locator('.ind-row', { hasText: 'Institutional' }).locator('[data-act="cfg"]').first().evaluate(b => b.click()); await page.waitForTimeout(600);
         const moved = await page.evaluate(() => { const d = document.querySelector('.idlg:not(.al-dlg)'), sel = d && [...d.querySelectorAll('select')].find(x => x.options.length > 1);
           if (!sel) return null; sel.selectedIndex = (sel.selectedIndex + 1) % sel.options.length; sel.dispatchEvent(new Event('change', { bubbles: true })); return sel.value });
@@ -191,6 +197,25 @@ try {
           moved !== null && !!sub && sub.metric === 'FL34' && JSON.stringify(sub.params) !== JSON.stringify(c.subject.params) && p.b.conditions[0].drawing.drawing_id === c.drawing.drawing_id, { moved, p });
       }
     }
+    /* ERRORS M844: the message in words with this alert's values, its editor with placeholders as chips named in words; no
+       template code anywhere in the dialog (the probe's KS-35); what is sent stays the template the server fills */
+    await page.click('#alertBtn'); await page.waitForTimeout(500);
+    const words = await page.evaluate(() => document.querySelector('.al-dlg .al-msgbtn')?.textContent ?? null);
+    const codesMain = (await page.evaluate(measure, { root: '.al-dlg' })).filter(r => r.cls === 'KS-35');
+    await page.click('.al-dlg .al-msgbtn'); await page.waitForTimeout(400);
+    const ed = await page.evaluate(() => ({ head: document.querySelector('.al-dlg .idlg-head h2')?.textContent, chips: [...document.querySelectorAll('.al-msged .al-ph')].map(c => c.textContent) }));
+    const codesEd = (await page.evaluate(measure, { root: '.al-dlg' })).filter(r => r.cls === 'KS-35');
+    await page.keyboard.type(' at '); await page.click('.al-dlg .al-add'); await page.waitForTimeout(200);
+    await page.locator('.al-phopt').nth(2).click(); await page.waitForTimeout(200);        // Close
+    await page.click('.al-dlg [data-act="ok"]'); await page.waitForTimeout(300);           // Apply
+    const after = await page.evaluate(() => ({ head: document.querySelector('.al-dlg .idlg-head h2')?.textContent, words: document.querySelector('.al-dlg .al-msgbtn')?.textContent }));
+    await page.screenshot({ path: join(OUT, 'fix_message_1440.png') });
+    await page.click('.al-dlg [data-act="ok"]'); await page.waitForTimeout(800);            // Create
+    const sent = created.at(-1)?.message;
+    check('fixes: the message in words, its editor with chips in words, no {{code}} shown, the template sent (M844)',
+      /^BBRI, 1D Close Crossing [\d,]+$/.test(words ?? '') && !codesMain.length && !codesEd.length && ed.head === 'Edit message' && ed.chips.join('|') === 'Ticker|Interval'
+      && /^Create alert on/.test(after.head ?? '') && / at [\d,]+$/.test(after.words ?? '') && sent === `{{ticker}}, {{interval}} ${created.at(-1)?.name} at {{close}}`,
+      { words, codesMain, ed, codesEd, after, sent });
     await page.close();
   }
   /* 1100 px and below: no third column (the chart keeps the screen, the toolbar its own width); the drawer holds the rail */

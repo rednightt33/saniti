@@ -158,3 +158,25 @@ export function lineName(c: LineChoice, label?: (s: Source) => string): string {
 /** The message a new alert opens with (placeholders: CONTRACT.md 2.5). */
 export const defaultMessage = (name: string) => `{{ticker}}, {{interval}} ${name}`;
 export const PLACEHOLDERS = ['ticker', 'interval', 'close', 'value', 'target', 'time', 'name'] as const;
+export type Placeholder = typeof PLACEHOLDERS[number];
+/** ERRORS M844 (the user 2026-12-17: "di alert box masih ada tulisan {{}}?"; ALERTS_MOCKUP box 7): each placeholder as the
+    person reads it; the template keeps the server's {{name}} (app/alerts.py message_of fills it when the alert fires) */
+export const PLACEHOLDER_WORDS: Record<Placeholder, string> = { ticker: 'Ticker', interval: 'Interval', close: 'Close', value: 'Source value',
+  target: 'Target value', time: 'Bar time (WIB)', name: 'Alert name' };
+export type MessagePart = { text: string } | { p: Placeholder };
+const PH = new RegExp(`\\{\\{\\s*(${PLACEHOLDERS.join('|')})\\s*\\}\\}`, 'g');
+/** a message template as its parts: the text between the placeholders, and the placeholders (as the server reads them) */
+export function messageParts(t: string): MessagePart[] {
+  const out: MessagePart[] = []; let at = 0;
+  for (const m of t.matchAll(PH)) {
+    if (m.index! > at) out.push({ text: t.slice(at, m.index) });
+    out.push({ p: m[1] as Placeholder }); at = m.index! + m[0].length;
+  }
+  if (at < t.length) out.push({ text: t.slice(at) });
+  return out;
+}
+/** the template of a message's parts (what is stored and sent) */
+export const messageOf = (parts: readonly MessagePart[]): string => parts.map(x => 'p' in x ? `{{${x.p}}}` : x.text).join('');
+/** the message in words: each placeholder its example value, or its word where the dialog has no value for it */
+export const messageWords = (t: string, examples: Partial<Record<Placeholder, string>>): string =>
+  messageParts(t).map(x => 'p' in x ? (examples[x.p] || PLACEHOLDER_WORDS[x.p]) : x.text).join('');

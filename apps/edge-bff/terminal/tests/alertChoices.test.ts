@@ -5,7 +5,7 @@
    - an indicator's outputs open on its first signal, then its first state, category, line (box 4: signals first);
    - a drawing's level is written in the unit of the place it is drawn on (a price rounded, a percent with its sign). */
 import { describe, expect, it } from 'vitest';
-import { OUTPUT_GROUPS, outputLabel, preferred, valueWords } from '../src/app/alertModel';
+import { OUTPUT_GROUPS, PLACEHOLDERS, PLACEHOLDER_WORDS, messageOf, messageParts, messageWords, outputLabel, preferred, valueWords } from '../src/app/alertModel';
 
 describe('the alert dialog choices', () => {
   it('names an output by itself, with the parameters only its own title adds', () => {
@@ -36,4 +36,23 @@ describe('the alert dialog choices', () => {
     expect(valueWords(0.61834, 'ratio')).toBe('0.6183');
     expect(valueWords(Number.NaN, 'price')).toBe('');
   });
+
+  // ERRORS M844 (the user 2026-12-17: "di alert box masih ada tulisan {{}}?"): the message is shown in words, its template kept
+  it('reads a message template as text and placeholders, and writes it back as the server reads it', () => {
+    const t = '{{ticker}}, {{ interval }} Close Crossing 3,440 at {{close}}';
+    const parts = messageParts(t);
+    expect(parts).toEqual([{ p: 'ticker' }, { text: ', ' }, { p: 'interval' }, { text: ' Close Crossing 3,440 at ' }, { p: 'close' }]);
+    expect(messageOf(parts)).toBe('{{ticker}}, {{interval}} Close Crossing 3,440 at {{close}}');
+    expect(messageParts('{{price}} is not a placeholder')).toEqual([{ text: '{{price}} is not a placeholder' }]);   // as app/alerts.py
+    expect(messageParts('')).toEqual([]);
+  });
+
+  it('shows a message in words: each placeholder its example, or its word, never a code', () => {
+    const t = '{{ticker}}, {{interval}} RSI above {{target}} ({{value}}) at {{time}}';
+    const words = messageWords(t, { ticker: 'BBRI', interval: '1D', target: '70' });
+    expect(words).toBe('BBRI, 1D RSI above 70 (Source value) at Bar time (WIB)');
+    expect(words).not.toMatch(/\{\{|\}\}/);
+    expect(PLACEHOLDERS.every(p => PLACEHOLDER_WORDS[p] && !/[{}]/.test(PLACEHOLDER_WORDS[p]))).toBe(true);
+  });
 });
+
