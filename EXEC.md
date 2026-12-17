@@ -24307,4 +24307,6 @@ Permintaan user 2026-12-17: "Susun rencana eksekusi"; go user 2026-12-17: "Go 1A
   `ALERT_WORKER_URL` / `ALERT_WORKER_KEY` di beta (`3ec0b8c9`). Dicek dari jaringan privat: terminal-api menerima kunci
   worker (200), worker sehat dan menerima feed beta. Belum dicek dari sesi: membuat alert sebagai admin yang login. User
   mencatat alert nanti juga melayani situs live dan situs live memakai terminal-api-live: ditanyakan (UD341, sebelum
-  alert ke live). Sisa: M2 (A7-A9), UD337, UD341.
+  alert ke live). CI `0aab91f6` dibaca sampai selesai: 4 alur hijau, 2 merah oleh A2-A4 (penunjuk baris
+  SCREENER_ONBOARDING, ERRORS M832; tiga catatan tabel alert di uji edge-bff, M833), keduanya diperbaiki di branch dan
+  menunggu push `main` berikutnya bersama catatan M1. Sisa: M2 (A7-A9), UD337, UD341.
