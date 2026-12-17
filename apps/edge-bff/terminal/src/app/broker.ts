@@ -309,9 +309,12 @@ export function initBroker(ctx: Ctx) {
   {
     const rz = $('rpResize');
     const setW = w => { rightW = clampR(w); applyRightW() };
+    /* the panel's own width: the aside also holds the rail at its right edge (EXEC-TERMINAL-ALERTS A6, app/rail.ts; the grid
+       column is --right-w plus --rail-w), which a drag or a key must not add to the panel (it jumped 44 px wider) */
+    const ownW = () => rpAside.getBoundingClientRect().width - (parseFloat(getComputedStyle(ws).getPropertyValue('--rail-w')) || 0);
     rz.addEventListener('pointerdown', e => {
       e.preventDefault(); rz.setPointerCapture(e.pointerId);
-      const x0 = e.clientX, w0 = rpAside.getBoundingClientRect().width;
+      const x0 = e.clientX, w0 = ownW();
       ws.classList.add('resizing'); rz.classList.add('active');
       const mv = ev => setW(w0 - (ev.clientX - x0));
       const up = () => { rz.removeEventListener('pointermove', mv); rz.removeEventListener('pointerup', up); rz.removeEventListener('pointercancel', up);
@@ -320,7 +323,7 @@ export function initBroker(ctx: Ctx) {
     });
     rz.addEventListener('dblclick', () => { rightW = 0; applyRightW(); store.set('ml.broker.w','0') });
     rz.addEventListener('keydown', e => {
-      const cur = rpAside.getBoundingClientRect().width;
+      const cur = ownW();
       if(e.key==='ArrowLeft'){ setW(cur+16); e.preventDefault() } else if(e.key==='ArrowRight'){ setW(cur-16); e.preventDefault() }
       else if(e.key==='Home'){ setW(RIGHT_MAX); e.preventDefault() } else if(e.key==='End'){ setW(RIGHT_MIN); e.preventDefault() }
       store.set('ml.broker.w', String(rightW));

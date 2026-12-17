@@ -77,13 +77,15 @@ async function ink(p, sel, i = 0) {
    their column's right edge and the figures to the section's right edge. Narrow (the 316 and 280 px panels, the phone's
    drawer): each label above its segment, the segments on one edge; wide (480 px): label and segment on one line. Now bold
    (600+) and at least 20 px, green above 0 and red below; no text cut, wrapped or outside its box. */
+/* "panel" in these measures is the panel's own width: on the live page the aside also holds the rail of Broker activity,
+   Watchlist and Alerts at its right edge (EXEC-TERMINAL-ALERTS A6, 44 px), which is not the panel's */
 const irTop = p => p.evaluate(() => {
   const body = document.getElementById('irBody'), top = body?.querySelector('.ir-top'); if (!top) return null;
   const R = e => e.getBoundingClientRect(), mid = e => R(e).top + R(e).height / 2, ctls = top.querySelector('.ir-ctls'), stats = top.querySelector('.ir-stats'), c = R(ctls), s = R(stats), b = R(body);
   const labs = [...ctls.querySelectorAll('.ir-lab')], segs = [...ctls.querySelectorAll('.seg')], st = [...stats.querySelectorAll('.ir-st')];
   const now = stats.querySelector('.ir-st-now .ir-stv'), cs = getComputedStyle(now);
   const texts = [...top.querySelectorAll('.ir-lab, .seg button, .ir-stl, .ir-stv')];
-  return { panel:Math.round(R(document.getElementById('brokerPanel')).width), wide:top.classList.contains('wide'), labels:labs.map(l => l.textContent), stl:st.map(e => e.querySelector('.ir-stl').textContent),
+  return { panel:Math.round(R(document.getElementById('brokerPanel')).width - (document.getElementById('rpRail')?.offsetWidth || 0)), wide:top.classList.contains('wide'), labels:labs.map(l => l.textContent), stl:st.map(e => e.querySelector('.ir-stl').textContent),
     topDy:+(s.top - c.top).toFixed(1), botDy:+(s.bottom - c.bottom).toFixed(1), segBot:+(c.bottom - R(segs.at(-1)).bottom).toFixed(1), firstTop:+(Math.min(R(labs[0]).top, R(segs[0]).top) - c.top).toFixed(1),
     statsTop:+(R(st[0]).top - s.top).toFixed(1), statsBot:+(s.bottom - R(st.at(-1)).bottom).toFixed(1),
     rowAlign:[+(mid(st[1]) - mid(segs[0])).toFixed(1), +(mid(st[2]) - mid(segs[1])).toFixed(1), +(mid(st[0]) - (c.top + c.height / 2)).toFixed(1)],
@@ -208,7 +210,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     check('ir section (R1, 316 px panel): the choices beside Now, vs mean and Outside band, labels above the segments, no blank space, Now bold and large', r.ir.shown && irTopOk(r.ir.top, false), r.ir);
     /* the user 2026-12-11 (SS1, red box): no formula line under the Rolling chart (its STD band keeps its line) */
     r.irRow = await p.evaluate(() => { const sub = document.querySelector('#irBody .rp-sub');
-      return { panel:Math.round(document.getElementById('brokerPanel').getBoundingClientRect().width), formula:!!sub && !sub.hidden && sub.getBoundingClientRect().height > 0 } });
+      return { panel:Math.round(document.getElementById('brokerPanel').getBoundingClientRect().width - (document.getElementById('rpRail')?.offsetWidth || 0)), formula:!!sub && !sub.hidden && sub.getBoundingClientRect().height > 0 } });
     check('ir section: no formula line under the Rolling chart', !r.irRow.formula, r.irRow);
     if (r.ir.head) check('ir section heading', Math.abs(r.ir.head.above - r.ir.head.below) <= 1, r.ir.head);
     await p.screenshot({ path:`${SP}/look11_ir.png`, clip:await irSec.boundingBox() });
@@ -242,7 +244,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
 { const ctx = await b.newContext({ viewport:{ width:1440, height:900 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('narrow ' + e.message));
   await p.addInitScript(() => { localStorage.setItem('ml.broker.collapsed', '0'); localStorage.setItem('ml.broker.w', '260') });
   await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
-  R.narrow = await p.evaluate(() => ({ panel:Math.round(document.getElementById('brokerPanel').getBoundingClientRect().width),
+  R.narrow = await p.evaluate(() => ({ panel:Math.round(document.getElementById('brokerPanel').getBoundingClientRect().width - (document.getElementById('rpRail')?.offsetWidth || 0)),
     over:[...document.querySelectorAll('.fdm-row span, .rp-t td, .rp-t th')].filter(e => e.offsetWidth && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent).slice(0, 8) }));
   check('narrow panel cells fit', R.narrow.panel <= 270 && !R.narrow.over.length, R.narrow);
   /* the user 2026-12-11 (SS1, black box), then R1 (UD277): in a tight panel each label above its segment, the segments on one
@@ -585,10 +587,13 @@ for (const [nm, opt] of [['phone', devices['iPhone 13']], ['t768', { viewport:{ 
     if (nm !== 'phone') { const sb = await p.locator('.ind-box[data-def="FL51"] .ldb-scroll').boundingBox(); await p.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2);
       for (let k = 0; k < 3; k++) { await p.mouse.wheel(0, 60); await p.waitForTimeout(120) } await p.waitForTimeout(300);
       J.cut.wheel = await p.$eval('.ind-box[data-def="FL51"] .ldb-scroll', e => e.scrollTop) }
-    J.cut.kept = await p.evaluate(async () => { const e = document.querySelector('.ind-box[data-def="FL51"] .ldb-scroll'); e.scrollTop = 40; await new Promise(r => setTimeout(r, 300)); return e.scrollTop });
+    /* a place the browser can hold: 40 px, or the whole overflow when the box shows all but a few px of its rows (a chart
+       44 px narrower, with the live page's rail, showed a later window of the made-up data and held 28 px at most) */
+    J.cut.at = await p.$eval('.ind-box[data-def="FL51"] .ldb-scroll', e => Math.min(40, e.scrollHeight - e.clientHeight));
+    J.cut.kept = await p.evaluate(async at => { const e = document.querySelector('.ind-box[data-def="FL51"] .ldb-scroll'); e.scrollTop = at; await new Promise(r => setTimeout(r, 300)); return e.scrollTop }, J.cut.at);
   }
   check(`C1207-J04 (${nm}): a Loaders box shorter than its rows ends under a whole row, its table scrolls (wheel) and stays scrolled`,
-    !J.cut.scrolls || (!J.cut.crossing.length && J.cut.kept === 40 && (nm === 'phone' || J.cut.wheel > 0)), J.cut);
+    !J.cut.scrolls || (!J.cut.crossing.length && Math.abs(J.cut.kept - J.cut.at) <= 1 && J.cut.at > 0 && (nm === 'phone' || J.cut.wheel > 0)), J.cut);
   if (nm === 's1280' || nm === 'd1440') {
     const tb = () => p.evaluate(() => { const bar = document.querySelector('.main-col .tvbar'), br = bar.getBoundingClientRect(), s = document.getElementById('symSearch'), sq = s?.getBoundingClientRect(), sv = s?.querySelector('svg')?.getBoundingClientRect();
       return { over:bar.scrollWidth - bar.clientWidth, past:[...bar.children].filter(c => c.offsetWidth && c.getBoundingClientRect().right > br.right + 0.5).map(c => c.id || c.className),
@@ -1399,7 +1404,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
     if (src) for (const [code, val] of WIDEST) { const x = src.cloneNode(true); x.childNodes.forEach(n => { if (n.nodeType === 3) n.textContent = code }); x.querySelector('b').textContent = val;
       leg.appendChild(x); worst.push([code, val, cut(x.querySelector('b')), +R_(x).width.toFixed(1)]); x.remove() }
     const lefts = [...new Set(out.map(c => Math.round(c.left)))];
-    return { panel:Math.round(R_(document.getElementById('brokerPanel')).width), legend:+lr.width.toFixed(1), cols, chips:out, lefts,
+    return { panel:Math.round(R_(document.getElementById('brokerPanel')).width - (document.getElementById('rpRail')?.offsetWidth || 0)), legend:+lr.width.toFixed(1), cols, chips:out, lefts,
       sw:sw && { left:+(sr.left - lr.left).toFixed(1), right:+(sr.right - lr.right).toFixed(1), w:+sr.width.toFixed(1), cut:cut(sw), col:cols[0] }, worst,
       fill:+(cols.reduce((a, b) => a + b, 0) + parseFloat(cs.columnGap) * (cols.length - 1) - lr.width).toFixed(1) };
   }, WIDEST);

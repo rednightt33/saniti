@@ -61,7 +61,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   }
   function open(key?: string, drawing?: AlertDrawingTarget) {
     const all = sources(), pick = key ? all.find(s => s.id === key) ?? all.find(s => s.id.startsWith(key)) : undefined;
-    openAlertDialog({ ticker, timeframe, sources: all, ...(pick ? { source: pick.id } : {}), ...(drawing ? { drawing } : {}), ...(notify ? { notify } : {}),
+    openAlertDialog({ ticker, timeframe, sources: all, priceNow: ctx.closes[ctx.closes.length - 1] ?? null, ...(pick ? { source: pick.id } : {}), ...(drawing ? { drawing } : {}), ...(notify ? { notify } : {}),
       onSaved: () => { refresh() } });
   }
 

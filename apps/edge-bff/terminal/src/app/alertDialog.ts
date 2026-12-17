@@ -20,6 +20,7 @@ export interface AlertDialogOpen {
   source?: string;                       // the option the condition opens on (the legend menu's indicator)
   drawing?: AlertDrawingTarget;          // the drawing the alert reads (the drawing's menu)
   edit?: Alert; notify?: Partial<Notify>; onSaved?: (a: Alert) => void;
+  priceNow?: number | null;              // the newest close: a price condition's value opens on it
 }
 
 export const TIMEFRAMES: { v: AlertTimeframe; t: string }[] = [
@@ -64,7 +65,8 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   const first = (o.source && byId.get(o.source)) || price;
   const blank = (src: AlertSourceOption, drawing?: AlertDrawingTarget): CondState => ({
     src: src.id, op: drawing ? drawingOps(drawing.kind)[0]?.op ?? 'crosses' : src.kind === 'value' ? 'crosses' : '',
-    target: 'value', value: '', upper: 'value', upperValue: '', lower: 'value', lowerValue: '', amount: '', bars: 5,
+    target: 'value', value: src.source.kind === 'price' && src.source.field !== 'volume' && typeof o.priceNow === 'number' && Number.isFinite(o.priceNow) ? o.priceNow : '',
+    upper: 'value', upperValue: '', lower: 'value', lowerValue: '', amount: '', bars: 5,
     way: src.kind === 'state' ? 'starts' : src.kind === 'category' ? 'changes' : 'appears', hold: 3,
     from: '', to: src.categories?.[src.categories.length - 1]?.key ?? '', ...(drawing ? { drawing } : {}) });
   const conds: CondState[] = [blank(first, o.drawing)];
@@ -116,7 +118,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     s.onchange = () => onChange(s.value); return s;
   };
   const num = (v: number | '', label: string, onChange: (v: number | '') => void, cls = 'sm') => {
-    const i = document.createElement('input'); i.type = 'number'; i.className = `idlg-in ${cls}`; i.value = v === '' ? '' : String(v); i.setAttribute('aria-label', label); i.step = 'any';
+    const i = document.createElement('input'); i.type = 'number'; i.className = `idlg-in ${cls}`; i.value = v === '' ? '' : String(v); i.setAttribute('aria-label', label); i.step = 'any'; i.placeholder = 'value';
     i.oninput = () => { onChange(i.value === '' ? '' : Number(i.value)); refreshName() }; return i;
   };
   const row = (label: string, ...ctl: HTMLElement[]) => { const l = document.createElement('div'); l.className = 'idlg-row al-row'; const s = document.createElement('span'); s.textContent = label; const c = document.createElement('span'); c.className = 'idlg-ctl'; c.append(...ctl); l.append(s, c); return l };
