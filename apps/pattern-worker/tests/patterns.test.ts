@@ -1,0 +1,288 @@
+/* EXEC-CHART-PATTERNS F3: Pattern Scan on the worker (src/patterns.ts; verification/pattern_scan/CONTRACT.md section 2)
+   end to end on the screener-worker's fake terminal-api (moved from the screener-worker with the scan, CP55 B): POST /v1/patterns answers 202 with the share scanned, then 200 with the result;
+   the scan is shared by every caller (one scan per timeframe, profile and data); a timeframe the publication does not
+   serve is refused 400 TIMEFRAME_UNAVAILABLE naming it; an unknown key 404; the rows' fields and keep rules on a
+   synthetic stock whose double bottom the engine finds (the series of apps/edge-bff/chartpatterns/tests/reversal.test.ts,
+   SYNTHETIC: no market data); /v1/pattern-bars; an intraday timeframe on its frame; a scan stopped by a publication swap
+   leaves no job in the pool and no thread killed; CP56: each timeframe names its data version (the rule edge-bff reads
+   /state with) and when its scan finished. */
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { ENGINE_VERSION as CP_ENGINE, FLAG_V0, FLAG_V0_LOOSE, scanPatterns } from '../../edge-bff/chartpatterns/src/index.ts';
+import { createApp } from '../src/server.ts';
+import type { WorkerApp } from '../src/server.ts';
+import { DAILY_SCAN_BARS, KEEP_CLOSED_BARS, barKeyOut, dataVersion, patternRows, rvolAt } from '../src/patterns.ts';
+import { SYSTEM } from '../../screener-worker/src/pool.ts';
+import { intradayDoc, startFakeTerminal, universe, walk } from '../../screener-worker/tests/fake-terminal.mjs';
+import { PROXY, auth, call, captureLogs, configFor, until } from './helpers.ts';
+
+const logs = captureLogs();
+const apps: { app: WorkerApp; fake: { close(): Promise<void> } }[] = [];
+after(async () => { for (const o of apps) { await o.app.close(); await o.fake.close() } });
+
+/* the reversal test's DOUBLE path (a decline, two alike bottoms, a close above the neckline, the target reached), after
+   a long quiet base; dates of weekdays ending at the publication's session */
+function closes(): number[] {
+  const c: number[] = [];
+  for (let i = 0; i < 230; i++) c.push(130 + (i % 4 < 2 ? 0.3 : -0.3));
+  let p = 130;
+  for (const [to, n] of [[100, 12], [114, 5], [100.5, 5], [116, 5], [136, 8]] as [number, number][]) { const s = (to - p) / n; for (let i = 1; i <= n; i++) c.push(p + s * i); p = to }
+  return c;
+}
+function doubleRows(): unknown[][] {
+  const cl = closes(), days = walk(1, cl.length).map(r => r[0]);
+  return cl.map((c, i) => { const o = i ? cl[i - 1] : c; return [days[i], o, Math.max(o, c) + 0.2, Math.min(o, c) - 0.2, c, 1000] });
+}
+function publication(extra: Record<string, unknown> = {}, n = 6, bars = 320) {
+  const u = universe(n, bars);
+  u.prices.DBL = doubleRows();
+  u.prices.SHORT = walk(3, 30);                                     // fewer bars than the profile needs
+  u.prices.STALE = walk(5, 300, { last: '2026-08-21' });            // stopped trading before the session
+  u.ref.push(['DBL', 'Double Co', 'stock', 'Financials', 'Banks'], ['SHORT', 'Short history', 'stock', 'Energy', 'Coal'], ['STALE', 'Stale', 'stock', 'Energy', 'Coal']);
+  return { finished_at: '2026-10-27T13:03:23Z', ...u, actions: [], ...extra };
+}
+async function start(pub: Record<string, unknown>, env: Record<string, string> = {}, patterns: { slots?: number; chunk?: number } = { chunk: 2 }) {
+  const fake = await startFakeTerminal({ key: PROXY, publication: pub });
+  const app = createApp(configFor(fake.url, { PATTERN_THREADS: '2', ...env }), { pollMs: 3_600_000, patterns });
+  const port = await app.listen(0, '127.0.0.1');
+  apps.push({ app, fake });
+  await app.refresher.tick();
+  assert.ok(app.state().current, 'snapshot loaded');
+  return { app, port, fake };
+}
+/** POST, then GET until 200: the answers' states and progress in order, and the last answer. */
+async function scan(port: number, body: unknown) {
+  const first = await call(port, 'POST', '/v1/patterns', body, auth());
+  const seen = [first];
+  let last = first;
+  while (last.status === 202) {
+    await new Promise(r => setTimeout(r, 20));
+    last = await call(port, 'GET', `/v1/patterns/${first.body.key}`, undefined, auth());
+    seen.push(last);
+  }
+  return { first, seen, last };
+}
+const FIELDS = ['ticker', 'name', 'sector', 'tf', 'id', 'type', 'dir', 'stage', 'textbook', 'lower_tf', 'box_bars', 'vol_ratio',
+  't_start', 't_seen', 't_complete', 't_confirmed', 't_outcome', 'close', 'breakout', 'target', 'invalidation', 'height',
+  'to_breakout', 'to_target', 'progress', 'rr', 'age_bars', 'anchors', 'lines', 'value20', 'rvol'].sort();
+const near = (a: number | null, b: number | null, eps = 1e-3) => a !== null && b !== null && Math.abs(a - b) <= eps;
+
+let daily: Awaited<ReturnType<typeof start>>;
+before(async () => { daily = await start(publication()) });
+test('a 1D scan: 202 with the share scanned, then 200 with the result; its timeframe block counts every stock', async () => {
+  const { first, seen, last } = await scan(daily.port, { timeframes: ['1D'], profile: 'strict' });
+  assert.equal(first.status, 202, JSON.stringify(first.body));
+  assert.deepEqual(Object.keys(first.body).sort(), ['key', 'progress', 'state']);
+  assert.equal(first.body.state, 'running');
+  assert.match(first.body.key, /^[0-9a-f]{32}$/);
+  const progress = seen.filter(a => a.status === 202).map(a => a.body.progress);
+  assert.ok(progress.every((p, i) => p >= 0 && p < 1 && (i === 0 || p >= progress[i - 1])), `progress ${progress}`);
+  assert.equal(last.status, 200, JSON.stringify(last.body).slice(0, 300));
+  assert.equal(last.headers['content-encoding'], 'gzip');
+  assert.ok(last.headers.etag);
+  const b = last.body;
+  assert.equal(b.state, 'done'); assert.equal(b.key, first.body.key);
+  const r = b.result;
+  assert.deepEqual(Object.keys(r).sort(), ['engine', 'patterns', 'profile', 'published_at', 'timeframes']);
+  assert.equal(r.profile, 'strict'); assert.equal(r.engine, CP_ENGINE); assert.equal(r.published_at, '2026-10-27T13:03:23Z');
+  const cur = daily.app.state().current!, rows = cur.desc.rows;
+  const { finished_at, ...facts } = r.timeframes['1D'];
+  assert.deepEqual(facts, { as_of: '2026-10-27', stocks: rows.length, scanned: rows.length - 2,
+    skipped: [{ reason: 'insufficient_history', count: 1 }, { reason: 'stale', count: 1 }], data_version: dataVersion('1D', cur.files.price, null) });
+  assert.match(finished_at, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/, 'when the scan ended');
+  assert.deepEqual(Object.keys(r.timeframes), ['1D']);
+  assert.ok(r.patterns.every((p: any) => p.tf === '1D'));
+  assert.ok(!r.patterns.some((p: any) => p.ticker === 'SHORT' || p.ticker === 'STALE' || p.ticker === 'IHSG'));
+  for (const p of r.patterns) assert.deepEqual(Object.keys(p).sort(), FIELDS, p.id);
+  assert.ok(logs.events('patterns').some(l => l.status === 'done' && l.timeframe === '1D' && l.chunks > 1), 'split in chunks');
+});
+
+test('the rows: the engine\'s own patterns of the stock, first of each group, active or closed on one of the newest 30 bars, with every field from its bars', async () => {
+  const r = (await scan(daily.port, { timeframes: ['1D'], profile: 'strict' })).last.body.result;
+  const raw = doubleRows(), bars = { T: raw.map(x => x[0] as string), O: raw.map(x => x[1] as number), H: raw.map(x => x[2] as number), L: raw.map(x => x[3] as number), C: raw.map(x => x[4] as number), V: raw.map(x => x[5] as number) };
+  assert.ok(raw.length < DAILY_SCAN_BARS, 'the whole series is scanned');
+  const engine = scanPatterns(bars, FLAG_V0), n = raw.length, last = n - 1;
+  const kept = engine.patterns.filter(p => p.duplicateOf === null && (['forming', 'awaiting', 'confirmed'].includes(p.stage) || (p.times.outcome !== null && p.times.outcome >= n - KEEP_CLOSED_BARS)));
+  const mine = r.patterns.filter((p: any) => p.ticker === 'DBL');
+  assert.deepEqual(mine.map((p: any) => p.id).sort(), kept.map(p => p.id).sort());
+  assert.ok(engine.patterns.some(p => p.duplicateOf !== null || !kept.includes(p)) || kept.length === engine.patterns.length);
+  const want = kept.find(p => p.type === 'double_bottom');
+  assert.ok(want, `the engine finds the double bottom: ${engine.patterns.map(p => `${p.type}:${p.stage}`)}`);
+  const row = mine.find((p: any) => p.id === want.id);
+  const universeRow = daily.app.state().current!.desc.rows.find(x => x.ticker === 'DBL')!;
+  assert.deepEqual({ ticker: row.ticker, name: row.name, sector: row.sector, tf: row.tf, type: row.type, dir: row.dir, stage: row.stage },
+    { ticker: 'DBL', name: 'Double Co', sector: universeRow.sector, tf: '1D', type: 'double_bottom', dir: 1, stage: want.stage === 'ambiguous' ? 'failed' : want.stage });
+  assert.equal(row.t_start, bars.T[want.times.start]); assert.equal(row.t_seen, bars.T[want.times.firstSeen]);
+  assert.equal(row.t_confirmed, bars.T[want.times.confirmed!]);
+  assert.equal(row.t_outcome, want.times.outcome === null ? null : bars.T[want.times.outcome]);
+  const close = bars.C[last];
+  assert.ok(near(row.close, close)); assert.ok(near(row.breakout, want.levels.breakout)); assert.ok(near(row.target, want.levels.target));
+  assert.ok(near(row.invalidation, want.levels.invalidation)); assert.ok(near(row.height, want.levels.height));
+  assert.equal(row.to_breakout, null, 'after the breakout');
+  assert.ok(near(row.to_target, (want.levels.target! - close) / close, 1e-5));
+  assert.ok(near(row.progress, (close - want.levels.breakout) / (want.levels.target! - want.levels.breakout), 1e-5));
+  assert.equal(row.rr, ['forming', 'awaiting', 'confirmed'].includes(row.stage) ? row.rr : null, 'no reward/risk once closed');
+  assert.equal(row.age_bars, last - want.times.confirmed!);
+  assert.deepEqual(row.anchors, [...want.anchors].sort((a, b) => a.index - b.index).map(a => ({ role: a.role, t: bars.T[a.index], price: Math.round(a.price * 1e4) / 1e4, kind: a.kind, provisional: a.provisional })));
+  assert.deepEqual(row.lines.map((l: any) => [l.role, l.a.t, l.b.t]), want.lines.map(l => [l.role, bars.T[l.a.index], bars.T[l.b.index]]));
+  assert.equal(row.value20, universeRow.adv20_idr, 'ADV20 of the universe row (close x volume, newest 20 sessions)');
+  assert.equal(row.rvol, 1, 'a constant volume');
+  assert.equal(row.textbook, want.flags.textbook === true); assert.equal(row.lower_tf, false); assert.equal(row.box_bars, null); assert.equal(row.vol_ratio, null);
+});
+
+test('the row rules on their own: ambiguous is failed, a closed pattern older than the newest 30 bars is left out, a duplicate never shows, the reward/risk before the breakout', () => {
+  const T = Array.from({ length: 100 }, (_, i) => `2026-01-${String(i).padStart(3, '0')}`), C = T.map(() => 100), V = T.map(() => 10);
+  const base = { id: 'x', type: 'double_bottom', dir: 1 as const, scales: [3], anchors: [], lines: [], fingerprint: {}, checks: [], flags: {},
+    levels: { breakout: 110, target: 130, invalidation: 90, height: 20, conditional: true },
+    times: { start: 10, firstSeen: 40, structureComplete: 45, confirmed: null as number | null, outcome: null as number | null },
+    metrics: { close: 100, toBreakout: null, toTarget: null, progress: null, rr: null, ageBars: 0 }, duplicateOf: null as string | null };
+  const stock = { ticker: 'X', name: 'X', sector: null, value20: 5 };
+  const rows = patternRows([
+    { ...base, id: 'a', stage: 'awaiting' },
+    { ...base, id: 'b', stage: 'ambiguous', times: { ...base.times, confirmed: 80, outcome: 80 } },
+    { ...base, id: 'c', stage: 'reached', times: { ...base.times, confirmed: 60, outcome: 69 } },
+    { ...base, id: 'd', stage: 'reached', times: { ...base.times, confirmed: 60, outcome: 70 } },
+    { ...base, id: 'e', stage: 'forming', duplicateOf: 'a' },
+  ] as never, T, C, V, stock, '1D');
+  assert.deepEqual(rows.map(r => [r.id, r.stage]), [['a', 'awaiting'], ['b', 'failed'], ['d', 'reached']]);
+  const a = rows[0];
+  assert.equal(a.to_breakout, 0.1); assert.equal(a.to_target, 0.3); assert.equal(a.rr, 3); assert.equal(a.progress, null);
+  assert.equal(a.age_bars, 99 - 40); assert.equal(a.t_confirmed, null); assert.equal(a.value20, 5); assert.equal(a.rvol, 1);
+  assert.equal(rows[2].progress, -0.5); assert.equal(rows[2].rr, null); assert.equal(rows[2].age_bars, 99 - 60);
+  assert.equal(barKeyOut('2026-12-14T13:00'), '2026-12-14 13:00'); assert.equal(barKeyOut('2026-12-14'), '2026-12-14');
+  assert.equal(rvolAt([...Array(20).fill(10), 30], 20), 3); assert.equal(rvolAt([null, ...Array(19).fill(10), 30], 20), null); assert.equal(rvolAt([1, 2], 1), null);
+});
+
+test('the cache is shared: a second POST and GET read the same scan at once; concurrent POSTs join one scan', async () => {
+  const body = { timeframes: ['1D'], profile: 'strict' };
+  const a = (await scan(daily.port, body)).last;
+  const starts = () => logs.events('patterns_start').filter(l => l.profile === 'strict' && l.timeframe === '1D').length;
+  const before = starts();
+  const b = await call(daily.port, 'POST', '/v1/patterns', body, auth());
+  assert.equal(b.status, 200); assert.equal(b.body.key, a.body.key);
+  assert.ok(b.raw.equals(a.raw), 'the same bytes');
+  const g = await call(daily.port, 'GET', `/v1/patterns/${a.body.key}`, undefined, auth());
+  assert.equal(g.status, 200); assert.equal(g.headers.etag, b.headers.etag);
+  assert.equal(starts(), before, 'no second scan');
+  // the loose profile is another scan; two callers at once join it
+  const [x, y] = await Promise.all([call(daily.port, 'POST', '/v1/patterns', { timeframes: ['1D'], profile: 'loose' }, auth()),
+    call(daily.port, 'POST', '/v1/patterns', { profile: 'loose', timeframes: ['1D'] }, auth())]);
+  assert.equal(x.body.key, y.body.key); assert.notEqual(x.body.key, a.body.key);
+  assert.equal(logs.events('patterns_start').filter(l => l.profile === 'loose').length, 1);
+  const done = (await scan(daily.port, { timeframes: ['1D'], profile: 'loose' })).last;
+  assert.equal(done.body.result.profile, 'loose');
+  const looseFound = scanPatterns({ T: doubleRows().map(r => r[0] as string), O: doubleRows().map(r => r[1] as number), H: doubleRows().map(r => r[2] as number), L: doubleRows().map(r => r[3] as number), C: doubleRows().map(r => r[4] as number), V: doubleRows().map(r => r[5] as number) }, FLAG_V0_LOOSE);
+  assert.ok(done.body.result.patterns.filter((p: any) => p.ticker === 'DBL').length <= looseFound.patterns.length);
+});
+
+test('refusals: a timeframe the publication does not serve 400 TIMEFRAME_UNAVAILABLE naming it; bodies by field; an unknown key 404; the key and the method', async () => {
+  const { port } = daily;
+  const four = await call(port, 'POST', '/v1/patterns', { timeframes: ['1D', '4h'], profile: 'strict' }, auth());
+  assert.equal(four.status, 400);
+  assert.deepEqual([four.body.error.code, four.body.error.field, four.body.error.details], ['TIMEFRAME_UNAVAILABLE', 'timeframes', { timeframes: ['4h'], served: ['1D'] }]);
+  assert.match(four.body.error.message, /4h.*choose among 1D/);
+  for (const [body, field] of [[{ timeframes: [], profile: 'strict' }, 'timeframes'], [{ timeframes: ['1D', '1D'], profile: 'strict' }, 'timeframes'],
+    [{ timeframes: ['15m'], profile: 'strict' }, 'timeframes'], [{ timeframes: '1D', profile: 'strict' }, 'timeframes'], [{ timeframes: ['1D'] }, 'profile'],
+    [{ timeframes: ['1D'], profile: 'tight' }, 'profile'], [{ timeframes: ['1D'], profile: 'strict', score: 1 }, 'score'], [[], 'body']] as [unknown, string][]) {
+    const r = await call(port, 'POST', '/v1/patterns', body, auth());
+    assert.equal(r.status, 422, JSON.stringify(body)); assert.deepEqual([r.body.error.code, r.body.error.field], ['INVALID_INPUT', field], JSON.stringify(r.body));
+  }
+  for (const key of ['0'.repeat(32), 'not-a-key', '']) {
+    const r = await call(port, 'GET', `/v1/patterns/${key}`, undefined, auth());
+    assert.equal(r.status, 404); assert.deepEqual([r.body.error.code, r.body.error.field], ['NOT_FOUND', 'key']);
+  }
+  assert.equal((await call(port, 'GET', '/v1/patterns', undefined, auth())).status, 405);
+  assert.equal((await call(port, 'POST', '/v1/patterns', { timeframes: ['1D'], profile: 'strict' })).status, 401);
+  assert.equal((await call(port, 'GET', '/v1/pattern-bars?ticker=DBL&tf=1D')).status, 401);
+});
+
+test('/v1/pattern-bars: one stock\'s newest 250 daily bars, keys as the rows\'; an unlisted ticker 404; bad inputs by field', async () => {
+  const { port } = daily;
+  const r = await call(port, 'GET', '/v1/pattern-bars?ticker=DBL&tf=1D', undefined, auth());
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const raw = doubleRows().slice(-250);
+  assert.deepEqual(Object.keys(r.body).sort(), ['c', 'h', 'l', 'o', 't', 'tf', 'ticker', 'v']);
+  assert.equal(r.body.ticker, 'DBL'); assert.equal(r.body.tf, '1D');
+  assert.deepEqual(r.body.t, raw.map(x => x[0]));
+  assert.deepEqual(r.body.c, raw.map(x => Number((x[4] as number).toPrecision(12))));
+  assert.deepEqual(r.body.v, raw.map(() => 1000));
+  // `from` (a pattern's t_start): the bars reach back to FROM_PAD bars before it when that is earlier than the year,
+  // at most 3 x 250; a later start keeps the year
+  const all = doubleRows(), start = all[all.length - 252][0] as string;              // DBL holds 265 bars
+  const back = await call(port, 'GET', `/v1/pattern-bars?ticker=DBL&tf=1D&from=${start}`, undefined, auth());
+  assert.deepEqual(back.body.t, all.slice(-262).map(x => x[0]), 'from 10 bars before the pattern start');
+  const late = await call(port, 'GET', `/v1/pattern-bars?ticker=DBL&tf=1D&from=${all[all.length - 20][0]}`, undefined, auth());
+  assert.deepEqual(late.body.t, r.body.t, 'a start inside the year keeps the year');
+  const far = await call(port, 'GET', `/v1/pattern-bars?ticker=DBL&tf=1D&from=1990-01-02`, undefined, auth());
+  assert.equal(far.body.t.length, Math.min(all.length, 750), 'at most 3 x 250 bars');
+  const short = await call(port, 'GET', '/v1/pattern-bars?ticker=SHORT&tf=1D', undefined, auth());
+  assert.equal(short.body.t.length, 30, 'what the worker holds');
+  for (const [q, status, code, field] of [['ticker=ZZZZ&tf=1D', 404, 'NOT_FOUND', 'ticker'], ['ticker=IHSG&tf=1D', 404, 'NOT_FOUND', 'ticker'],
+    ['ticker=dbl&tf=1D', 422, 'INVALID_INPUT', 'ticker'], ['tf=1D', 422, 'INVALID_INPUT', 'ticker'], ['ticker=DBL&tf=15m', 422, 'INVALID_INPUT', 'tf'],
+    ['ticker=DBL&tf=1h', 400, 'TIMEFRAME_UNAVAILABLE', 'tf'], ['ticker=DBL&tf=1D&from=02%2F03%2F2026', 422, 'INVALID_INPUT', 'from']] as [string, number, string, string][]) {
+    const x = await call(port, 'GET', `/v1/pattern-bars?${q}`, undefined, auth());
+    assert.equal(x.status, status, q); assert.deepEqual([x.body.error.code, x.body.error.field], [code, field], q);
+  }
+});
+
+test('an intraday timeframe: the 1h scan runs on its frame (loaded on first use), its keys carry the clock with a space; pattern-bars reads the frame', async () => {
+  const pub = publication();
+  pub.intraday = { '1h': intradayDoc(pub.prices as Record<string, unknown[][]>, '1h', { sessions: 40, per: 5 }) } as never;
+  const w = await start(pub);
+  const { first, last } = await scan(w.port, { timeframes: ['1h', '1D'], profile: 'loose' });
+  assert.equal(first.status, 202);
+  assert.equal(last.status, 200, JSON.stringify(last.body).slice(0, 300));
+  const r = last.body.result;
+  assert.deepEqual(Object.keys(r.timeframes), ['1D', '1h'], 'in the page\'s order');
+  const h = r.timeframes['1h'];
+  assert.match(h.as_of, /^2026-10-27 \d\d:\d\d$/);
+  const cur = w.app.state().current!, rows = cur.desc.rows.length;
+  assert.equal(h.stocks, rows);
+  assert.equal(h.data_version, dataVersion('1h', cur.files.price, cur.intraday['1h'].sha256), 'the intraday file and the price file');
+  assert.notEqual(h.data_version, r.timeframes['1D'].data_version);
+  assert.equal(h.scanned + h.skipped.reduce((a: number, s: any) => a + s.count, 0), rows);
+  assert.ok(h.skipped.some((s: any) => s.reason === 'stale'));
+  for (const p of r.patterns.filter((x: any) => x.tf === '1h')) for (const k of ['t_start', 't_seen']) assert.match(p[k], /^\d{4}-\d\d-\d\d \d\d:\d\d$/);
+  assert.deepEqual(w.app.frames.view().map(v => [v.timeframe, v.users]), [['1h', 0]], 'the frame held, idle after the scan');
+  const b = await call(w.port, 'GET', '/v1/pattern-bars?ticker=T001&tf=1h', undefined, auth());
+  assert.equal(b.status, 200);
+  assert.equal(b.body.t.length, 200, '40 sessions of 5 bars');
+  assert.match(b.body.t[0], /^\d{4}-\d\d-\d\d 09:00$/);
+  assert.equal(b.body.t.at(-1), h.as_of.slice(0, 10) + b.body.t.at(-1).slice(10));
+  const short = await call(w.port, 'GET', '/v1/pattern-bars?ticker=SHORT&tf=1h', undefined, auth());
+  assert.deepEqual([short.status, short.body.t.length], [200, 30 * 5]);
+  // a 4h scan on this publication is refused, naming 4h only
+  const four = await call(w.port, 'POST', '/v1/patterns', { timeframes: ['4h', '1h'], profile: 'loose' }, auth());
+  assert.deepEqual([four.status, four.body.error.details], [400, { timeframes: ['4h'], served: ['1D', '1h'] }]);
+});
+
+test('a scan stopped by a publication swap: its chunks are cancelled in the pool, no thread is killed, its key answers 404 and the next POST scans the new data', async () => {
+  const w = await start(publication({}, 40, 600), {}, { slots: 1, chunk: 1 });
+  const killed = w.app.pool.stats.killed;
+  const first = await call(w.port, 'POST', '/v1/patterns', { timeframes: ['1D'], profile: 'loose' }, auth());
+  assert.equal(first.status, 202);
+  await until(async () => (await call(w.port, 'GET', `/v1/patterns/${first.body.key}`, undefined, auth())).body.progress > 0);
+  // a new publication: other prices, so another snapshot; the old one is retired at once (no version is pinned here)
+  const next = publication({ finished_at: '2026-10-28T13:03:23Z' }, 40, 600);
+  (next.prices as Record<string, unknown[][]>).T000 = walk(999, 600);
+  w.fake.publish(next);
+  await w.app.refresher.tick();
+  assert.equal(w.app.state().current!.finished_at, '2026-10-28T13:03:23Z');
+  const gone = await call(w.port, 'GET', `/v1/patterns/${first.body.key}`, undefined, auth());
+  assert.deepEqual([gone.status, gone.body.error.code, gone.body.error.field], [404, 'NOT_FOUND', 'key']);
+  assert.ok(w.app.patterns.stats.stopped >= 1, 'stopped while it ran');
+  await until(() => !w.app.pool.lanesView()[SYSTEM] && w.app.pool.threads.every(t => !t.busy) && w.app.pool.queued === 0);
+  assert.equal(w.app.pool.stats.killed, killed, 'the cancel flag stopped the chunk, no thread was terminated');
+  assert.ok(w.app.pool.threads.every(t => t.alive));
+  assert.deepEqual(w.app.patterns.view().held, []);
+  assert.equal(w.app.patterns.view().free, 1, 'the slot is back');
+  assert.ok(logs.events('patterns').some(l => l.status === 'stopped'));
+  // the worker serves: the bars of the new publication, then its scan
+  const bars = await call(w.port, 'GET', '/v1/pattern-bars?ticker=T000&tf=1D', undefined, auth());
+  assert.equal(bars.status, 200, JSON.stringify(bars.body).slice(0, 300));
+  const again = await call(w.port, 'POST', '/v1/patterns', { timeframes: ['1D'], profile: 'loose' }, auth());
+  assert.notEqual(again.body.key, first.body.key);
+  w.app.patterns.close();
+  await until(() => !w.app.pool.lanesView()[SYSTEM] && w.app.pool.threads.every(t => !t.busy));
+  assert.equal(w.app.pool.stats.killed, killed);
+});

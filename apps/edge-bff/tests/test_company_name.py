@@ -18,6 +18,7 @@ READERS = {
     'corp_actions/src/model.ts': "name = stock ? companyName(stock[0] ?? null) : null",
     'broker_pnl/src/model.ts': 'name: companyName(s.name ?? null) || s.t',              # EXEC-BROKER-PNL P5 (meta stocks)
     'leaderboard/src/data.ts': 'if (nm) name.set(t, companyName(nm))',                  # EXEC-LEADERBOARD (overview-meta)
+    'pattern_scan/src/model.ts': 'readRows = (rows: Row[]) => rows.map(r => ({ ...r, name: companyName(r.name ?? null) }))',   # EXEC-CHART-PATTERNS F3 (the scan's rows)
     'screener/src/state.ts': 'name:companyName(u.name)',
     'screener/src/preview.ts': 'name:companyName(r.name)',
     'backtest/src/picker.ts': 'const nameOf = (s: Stock) => companyName(s.name)',
@@ -41,8 +42,9 @@ def test_every_page_reads_the_names_through_the_rule():
 
 
 def test_no_page_reads_a_raw_name_field_without_the_rule():
-    # every page app (a folder with its package.json), derived so a new page is covered; the Terminal is not changed
-    for page in sorted(p.parent.name for p in EDGE.glob('*/package.json') if p.parent.name != 'terminal'):
+    # every page app (a folder with its Vite build: vite.config.ts and index.html; a folder with only a package.json is a
+    # library, the chart pattern engine), derived so a new page is covered; the Terminal is not changed
+    for page in sorted(p.parent.name for p in EDGE.glob('*/vite.config.ts') if (p.parent / 'index.html').is_file() and p.parent.name != 'terminal'):
         for p in (EDGE / page / 'src').rglob('*.ts'):
             for n, line in enumerate(p.read_text().splitlines(), 1):
                 if RAW.search(line) and 'companyName(' not in line:

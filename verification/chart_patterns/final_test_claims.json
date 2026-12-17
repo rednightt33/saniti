@@ -1,0 +1,19 @@
+{
+ "what": "EXEC-CHART-PATTERNS step 1.12, CP47 (the user 2026-12-17: \"Daftar panjang\"): the claims of the one-time final test, fixed before the final-test set is read. Read by final_claims.py; a change after the reading voids the test.",
+ "yardstick": "measure_matched.py --mode market --k 20 --seed 11, profile flag-v0-uncalibrated: per breakout, reached (1) or failed (0) minus the share of its 20 matched random entries (the same bar in other stocks, distances in ATR) that reached; excess = the mean, in points.",
+ "datasets": ["idx_1d_300", "idx_4h_200", "idx_1h_300"],
+ "min_n": 30,
+ "rule": "A reading needs at least min_n breakouts with an outcome on a timeframe (each side for a mark). A claim HOLDS when its reading holds on at least 2 of the 3 timeframes, FAILS when it holds on fewer and at least 2 are readable, and is NOT READABLE otherwise. above: excess > 0. below: excess < 0. not_below: the 90% range of the excess does not lie wholly below 0. mark: excess of the `better` side minus the other side > 0.",
+ "claims": [
+  {"id": "K1", "say": "Rectangle turun di atas titik masuk acak", "kind": "above", "types": ["rectangle_down"]},
+  {"id": "K2", "say": "Support breakdown di atas titik masuk acak", "kind": "above", "types": ["support_breakdown"]},
+  {"id": "K3", "say": "Resistance breakout di atas titik masuk acak", "kind": "above", "types": ["resistance_breakout"]},
+  {"id": "K4", "say": "Flag dan pennant naik bertanda volume menyusut lebih baik daripada yang tidak bertanda", "kind": "mark", "types": ["bullish_flag", "bullish_pennant"], "flag": "volumeDriesUp", "better": true},
+  {"id": "K5", "say": "Semua pola digabung tidak di bawah titik masuk acak", "kind": "not_below"},
+  {"id": "K6", "say": "Pecahan sideway tanpa tanda lower timeframe lebih baik daripada yang bertanda", "kind": "mark", "flag": "lowerTimeframe", "better": false},
+  {"id": "K7", "say": "Pola bearish digabung (tanpa rectangle turun dan support breakdown) tidak di bawah titik masuk acak", "kind": "not_below", "dir": -1, "not_types": ["rectangle_down", "support_breakdown"]},
+  {"id": "K8", "say": "Cup and handle di bawah titik masuk acak", "kind": "below", "types": ["cup_and_handle"]},
+  {"id": "K9", "say": "Ascending triangle naik di bawah titik masuk acak", "kind": "below", "types": ["ascending_triangle_up"]},
+  {"id": "K10", "say": "Inverse head and shoulders di bawah titik masuk acak", "kind": "below", "types": ["inverse_head_and_shoulders"]}
+ ]
+}

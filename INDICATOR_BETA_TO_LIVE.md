@@ -140,6 +140,12 @@ All edits are on the session branch; one commit per indicator (or one per batch)
      `backtest/src/core/compare-lag.json` (it derives first valid bar, cost class, narrowing and caps by running the
      formula);
    - then `npm run registry:check` in both. Commit the generated files with their sources (AGENTS.md "Generated files").
+   **A Terminal-only indicator** (EXEC-CHART-PATTERNS CP55 B, the user 2026-12-17: I68 Chart Patterns, "I68 hanya di
+   Terminal"): its registry row carries `"terminal_only": "<why, a sentence>"`; `build-registry.mjs` leaves it out of the
+   Backtest's indicators and lists it under `terminal_only`, so the Screener (built from that artifact) neither offers,
+   probes nor pre-warms it; it has no Screener overlay (step 5 skipped) and no look-ahead case. Measure a formula's cost
+   before it enters the Screener: each publication of the screener-worker computes every registry indicator for every
+   stock (ERRORS M839), and the registry generator runs it thousands of times (M837).
 7. **A unit test of the formula.** The Terminal's page tests run the public build (`@edge-lab` is `none.ts`), so they never
    see a lab formula. Add `terminal/tests/calc/<key>.test.ts` that imports `../../src/lab/index.ts` and checks the
    formula against the reference of Part 0 (known values, the first valid bar, nulls, flat and short series), as the

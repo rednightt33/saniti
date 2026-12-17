@@ -24,6 +24,36 @@ export function gapExtras(med: number[], max: number[], free: number): number[] 
   return extra;
 }
 
+/** UI_TABLES_LAYOUT T1 (section 3, the Sector windows' arithmetic, sector/src/xv.ts until EXEC-CHART-PATTERNS F3) for a table whose text columns read from the left and whose figures read from the right: the extra
+    width of each column that makes the gaps of a typical row equal. A left-aligned column's slack is on its right (it
+    widens the gap after it), a right-aligned one's on its left (the gap before it); `w` the columns' widths, `med` each
+    column's median text width, `left` its alignment, `free` the width left over. A gap no column can widen (a figure
+    followed by a text) keeps its padding; whatever cannot even the gaps out goes to the last column. */
+export function gapExtrasLR(w: number[], med: number[], left: boolean[], free: number, pl: number[] = [], pr: number[] = []): number[] {
+  const n = w.length, extra = Array(n).fill(0) as number[];
+  if (n < 2 || free <= 0) { if (n) extra[n - 1] = Math.max(0, free); return extra }
+  const own = (g: number) => (!left[g + 1] ? g + 1 : left[g] ? g : -1);                 // the column that widens gap g
+  const G = [...Array(n - 1).keys()].filter(g => own(g) >= 0), base = G.map(g => gapAt(w, med, left, g, pl, pr));
+  if (!G.length) { extra[n - 1] = free; return extra }
+  // water-filling: the level T at which the gaps below it take up `free`
+  const srt = [...base].sort((a, b) => a - b); let T = srt[0], left2 = free;
+  for (let i = 0; i < srt.length; i++) { const next = i + 1 < srt.length ? srt[i + 1] : Infinity, cost = (next - srt[i]) * (i + 1);
+    if (cost >= left2) { T = srt[i] + left2 / (i + 1); left2 = 0; break } left2 -= cost; T = next }
+  G.forEach((g, i) => (extra[own(g)] += Math.max(0, T - base[i])));
+  const used = extra.reduce((q, v) => q + v, 0); if (free - used > 0.01) extra[n - 1] += free - used;
+  return extra;
+}
+/** the gap of a typical row between columns g and g + 1: from the end of g's text to the start of g + 1's (paddings `pl`, `pr`) */
+export function gapAt(w: number[], med: number[], left: boolean[], g: number, pl: number[] = [], pr: number[] = []): number {
+  const L = (i: number) => pl[i] || 0, R = (i: number) => pr[i] || 0;
+  return (left[g] ? w[g] - L(g) - med[g] : R(g)) + (left[g + 1] ? L(g + 1) : w[g + 1] - R(g + 1) - med[g + 1]);
+}
+/** the width a table needs for equal gaps: its columns' natural widths plus what lifts every gap a column can widen to the widest */
+export function equalWidth(w: number[], med: number[], left: boolean[], pl: number[] = [], pr: number[] = []): number {
+  const n = w.length, G = [...Array(Math.max(0, n - 1)).keys()].filter(g => !left[g + 1] || left[g]), gs = G.map(g => gapAt(w, med, left, g, pl, pr));
+  const top = gs.length ? Math.max(...gs) : 0;
+  return w.reduce((q, v) => q + v, 0) + gs.reduce((q, v) => q + (top - v), 0);
+}
 /** the browser lays boxes out on a grid of 1/64 px: a height between two of its steps is laid at the lower one, so k rows of
     a height off the grid add up to less than k times it, and a list cut to k times it showed a sliver of the next row
     (EXEC-TERMINAL-REFINE R28, KNOWN SLOP KS-03) */

@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "registry_version": "89c97d480eaef8cc",
+  "registry_version": "e2869279eca9c5a2",
   "generated_by": "apps/backtest-worker/scripts/build-registry.mjs",
   "sources": [
     {
       "file": "apps/edge-bff/terminal/src/data/indRegistry.json",
-      "sha256": "c8ac4b47af1d32ce73321009082a73687695f8a7f112955166a9bac0e3a7707b"
+      "sha256": "e7a628d5467e1b2b111a887b32286b5548a3eb72dc155ebcf3b9868801bfaf1c"
     },
     {
       "file": "apps/edge-bff/terminal/src/calc/indicators.ts",
-      "sha256": "f6d8dd27c8e83d27ef872b154c28dd777f6e83a914eaa7a97139fa232205d535"
+      "sha256": "216765c34df94a9999cd5d22507009b772224978c355b76a54019fd94e5c4298"
     }
   ],
   "indicators": [
@@ -3197,6 +3197,14 @@
       ],
       "not_accepted": [],
       "available_for_backtest": true
+    }
+  ],
+  "terminal_only": [
+    {
+      "id": "I68",
+      "key": "chart_patterns",
+      "name": "Chart Patterns",
+      "reason": "EXEC-CHART-PATTERNS CP55 B (the user 2026-12-17): the Pattern Scan worker scans the patterns of every stock; the Screener and the Backtest read no pattern yet, so this indicator stays a Terminal one."
     }
   ]
 }

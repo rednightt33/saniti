@@ -17327,12 +17327,73 @@ Order of the services (CONTRACT 17, rollback floors):
   | MC21 | (part 1 answered 2026-12-15: "Baru setelah itu, jika tidak ada yang perlu di confirm, deploy ke main", and asked again for the sandbox the first question had not named: "Ikut restart"; part 2 answered 2026-12-16: "Deploy publisher" (asked with the EDGE algo step): terminal-publisher `6dc97c51` from `07f2d554`, RAILWAY_CHANGELOG 2026-12-16 (correction 2026-12-17, ERRORS M824: part 2 had already reached the publisher with the unrecorded upload `10e2031b` of 2026-12-15, whose run rebuilt the four families at 10:08 UTC); part 3, the move of `live`, still open) EXEC-MCAP check round deploys: (1) push `main`: edge-bff beta (the Screener fixes M720, M721, the "mkt" search), screener-worker for beta and live (M718: today a free-float-only publication makes every Screener run answer 500 until the next one; M719), idx-price-cron (M725), CI (M726: the sandbox suite runs for the first time); (2) a terminal-publisher upload (M717: every Overview, Sector, Leaderboard and Broker P&L file rebuilt once, Broker P&L `refresh_feature_09` 1-2 min); (3) moving `live` (D-04: the live Screener page `37ef9a05` still says market cap "waits for shares-outstanding data ... not yet approved" in its quick filter, More filters, "Not available yet", preview and CSV, while its Metric filters already offer it) | 2026-12-15 with context | the fixes reaching the beta, the live site and the daily price job | each deploy with its own confirmation |
   | MC22 | (answered 2026-12-15 "sesuai advice"; the report gave no advice for MC22, so asked again with a recommendation, answered the same day: (a) "Teks terlihat": the reason of a disabled choice as visible text near it, Sector and Screener; (b) "Market cap + Mkt cap": 'Market cap' on every page, 'Mkt cap' only as the narrow column header with the tooltip 'Market cap', the Sector page's 'weight' written 'weight (market cap)' where the figure is a market cap; (c) "Ikuti panduan desain": market cap written as the design system's rupiah ('Rp 8.15T', 'Rp 116.6B', decimals by size) on the Screener, Sector and Overview) EXEC-MCAP check E-03/E-04/E-05 (wording and format, no defect of the figures): (a) a disabled choice whose reason is only a hover tooltip (Sector "Value traded" on an old file, the Screener's disabled quick filters), unreadable on a phone or keyboard: show it as text or keep; (b) one name for market cap ("Market cap" in the Screener filter, "Mkt cap" header, "size: market cap" Overview, "market capitalisation" and "weight" in the Sector page): which wording; (c) the Screener writes 317T / 63.6T / 4.60T (its own style, as Avg value) while Sector and Overview write "Rp 317.00T" (shared rp()): keep or unify | 2026-12-15 with context | the labels and number formats of three pages | none |
   | MC23 | EXEC-MCAP check A-04 (ERRORS M726, open part): the sandbox that runs the model's Python now has a CI job, but 34 of its 60 test files hold root-only isolation tests (an analysis started as a separate slot user), which GitHub's non-root runner skips. Run them in CI with `sudo` (tried on the branch first; the first run may need fixes) or keep them for a root machine (the orc-test-runner) | 2026-12-15 with context | how much of the sandbox's isolation CI proves | none (the non-root part runs from the next push) |
+  | CP1 | EXEC-CHART-PATTERNS: the list of patterns to detect: the 16 of TradingView All Chart Patterns, plus Ascending and Descending Channel or not | 2026-12-14 with context | the engine's scope (F1, F2) | before F2 |
+  | CP2 | (answered 2026-12-14: "CP2 flag, CP6 Sonnet medium, CP8 ok, go F1" = Bullish and Bearish Flag) EXEC-CHART-PATTERNS: the pilot pattern: Double Bottom/Top (clearest rules) or Bullish/Bearish Flag (the user's Bollinger Band fingerprint idea) | 2026-12-14 with context | F1 | before F1 |
+  | CP3 | EXEC-CHART-PATTERNS: the Liquidity filter = average value traded over 20 days (Any, ≥ Rp1B, ≥ Rp10B, ≥ Rp50B) and the Volume filter = the last bar ÷ its 20-bar average (Any, ≥ 1.5×, ≥ 2×), or other measures | 2026-12-14 with context | the screener page and worker (F3) | before F3 |
+  | CP4 | EXEC-CHART-PATTERNS: the Chart Patterns table's sort: click = one column and Shift + click adds (the Sector window mockups) or every click adds (UI_TABLES_LAYOUT.md T9) | 2026-12-14 with context | the screener page (F3) | before F3 |
+  | CP5 | EXEC-CHART-PATTERNS: Screen scans every stock × every timeframe (the draft) or only the filters' choice; the stage names Forming / Awaiting breakout / Breakout confirmed / Target reached / Failed / Expired | 2026-12-14 with context | the scan endpoint and page (F3) | before F3 |
+  | CP6 | (answered 2026-12-14: "CP2 flag, CP6 Sonnet medium, CP8 ok, go F1" = Sonnet medium) EXEC-CHART-PATTERNS: the scout sub-agents' model: Sonnet medium; what "or red" means (for example Sonnet high as a fallback). Verifiers: Opus 5.5 medium (the user 2026-12-14) | 2026-12-14 with context | the pilot (F1) | before the pilot |
+  | CP7 | EXEC-CHART-PATTERNS: the lower-timeframe fingerprint (group K): also computed in the Terminal (the lower timeframe downloaded when a pattern's detail opens) or on the Chart Patterns page only; verifiers also shown the lower-timeframe image | 2026-12-14 with context | F1 fingerprint scope, F4 | before F4 (the verifier part before the pilot) |
+  | CP8 | (answered 2026-12-14: "CP2 flag, CP6 Sonnet medium, CP8 ok, go F1") EXEC-CHART-PATTERNS: the user calibrates each round: about 20 random samples plus the verifiers' disputed cases (pilot and every wave) | 2026-12-14 with context | the accuracy figures (F1, F2) | before the pilot |
+  | CP9 | (answered 2026-12-14: "Analisis kalibrasi Fable 5.2 high." = the calibration analyst is Fable 5.2 high; "CP9 Opus 5.5 medium, CP10 3 putaran, CP11 Workflow, lanjut 1.3" = the code reviewer of step 1.3 is Opus 5.5 medium) EXEC-CHART-PATTERNS: the model and effort of the independent code reviewer (step 1.3) and of the calibration analyst (step 1.10); proposed Opus 5.5 medium and Opus 5.5 high | 2026-12-14 with context | F1 steps 1.3 and 1.10 | before step 1.3 |
+  | CP10 | (answered 2026-12-14: "CP9 Opus 5.5 medium, CP10 3 putaran, CP11 Workflow, lanjut 1.3" = at most 3 tuning rounds) EXEC-CHART-PATTERNS: at most 3 tuning rounds (1.4-1.11) on the training set before the final test, or another cap | 2026-12-14 with context | F1 cost | before step 1.4 |
+  | CP11 | (answered 2026-12-14: "CP9 Opus 5.5 medium, CP10 3 putaran, CP11 Workflow, lanjut 1.3" = through the Workflow tool) EXEC-CHART-PATTERNS: run the scout and verifier rounds through the Workflow tool (deterministic multi-agent orchestration, under 10 agents a round) or one sub-agent at a time from the main session | 2026-12-14 with context | F1 steps 1.6-1.8 | before step 1.6 |
+  | CP12 | (answered 2026-12-14: "CP12 sesuai usulan") EXEC-CHART-PATTERNS: the sample size per pattern (the user 2026-12-14: "untuk setiap pattern, berapa banyak total sampel yang kamu cari?"). Recorded so far: the pilot's trust check, about 40 pictures and about 20 for the user. Proposed for the accuracy figures, per pattern type and direction: about 100 engine candidates a tuning round (precision within about 10 points), about 60 plain windows for the scouts (recall), about 150 in the locked final test (within about 8 points), each judged by 2 verifiers, the user about 20 to 30 a round plus the disputed ones; a rare pattern takes every candidate it has and says its count | 2026-12-14 with context | steps 1.4-1.12 and every wave of F2 (token cost and how exact the figures are) | before step 1.4 |
+  | CP13 | (answered 2026-12-14: "CP 13 tetap laporkan" = reported as a breakdown without a target; built in `958498bf`, tested by its author only) EXEC-CHART-PATTERNS (review R13, ERRORS M835): a bearish flag whose measured target (breakout line minus the pole) is at or below zero, which happens when the pole is taller than the price left: not reported at all (today, MD 03), or reported as a breakdown without a target | 2026-12-14 with context | bearish patterns on stocks that have fallen far (14 signals in 100 stocks) | before step 1.12 |
+  | CP14 | EXEC-CHART-PATTERNS: the independent code review (the user 2026-12-14: "possible untuk tinjauan kode independen dilakukan nanti terakhir saja setelah semua pattern selesai"): one review after all patterns, none per wave (the first review found 14 things before any picture was judged, ERRORS M835), or a short review of each wave's new detector; and the re-check of the 13 fixes of M835 (AGENTS.md rule 8): now, or with that last review | 2026-12-14 with context | F2's cost and when a defect is found | before F2 |
+  | CP15 | (answered 2026-12-14: "Go putaran 1", to the question that defined it as: the engine changed for CP13, round 1 through the Workflow, and the next pattern family built in parallel = option A, the fast lane) EXEC-CHART-PATTERNS: the pace (the user 2026-12-14: "Ini kita baru work on satu pattern, dan sudah sepanjang ini. Total ada lebih dari 16 patterns. Kalau proses seperti ini bakal lama banget dong."). Options: (A) fast lane: the flag round now as the one trust test of the AI judging, then the other detectors built by family (reversal, consolidation, cup) without a stop per step, one combined review round for all patterns, one final test, the agent takes the small decisions and reports at three milestones; (B) page first: every detector and the Chart Patterns page on the beta marked uncalibrated, the user judges on the page, calibration after; (C) as planned, pattern wave by wave with a round each | 2026-12-14 with context | how F1's rest and F2 run | now |
+  | CP16 | (answered 2026-12-14: "Dua langkah per gambar, buat ulang galerinya on top existing galeri (gabung)" = A; and "HTMLnya tolong di edit jadi saya tinggal copy and paste jawaban di akhir saja instead of manually copy and paste 1-1"; built: `gallery.ts`) EXEC-CHART-PATTERNS: what a review picture shows (the user 2026-12-14, on the round-1 gallery, with a drawn example of a flag and its second leg: "Kebanyakan kalau gambar yang kamu kasih, berisi pattern yang belum fully forming ya. Memang intended? Akan lebi mudah kalau kamu kasih yang sudah fully formed/ dianggap formed? atau lebih akurat kalau kita pecah 2, formed dan ongoing?"). Today every picture is cut at the breakout bar on purpose (the judge must not see the result). Options: (A) two steps per picture: first cut at the breakout (ongoing: what the screener shows live), then the bars after it revealed (formed), an answer for each; the accuracy figure stays the ongoing one, the formed answer measures what hindsight changes; (B) formed only (easier, but a judgement that sees the result favours the patterns that worked); (C) as today | 2026-12-14 with context | the user's calibration (step 1.9) and the verifiers' pictures of the next rounds | before the user judges the gallery |
+  | CP17 | (answered 2026-12-14: "Kita akan go WC, tapi tolong catat dulu dan konfirmasi pemahaman saya", read as option C, the reading asked back to the user in the same turn; building waits for the user's go after that) EXEC-CHART-PATTERNS: what the engine accepts as a flag's consolidation. Facts (round 1, training set, `verification/chart_patterns/reports/round1_calibration_analysis.md`): the engine needs four swing points (pole start, pole end, a first low, a second high) before it can report a flag; of the 40 flags the scouts marked on plain charts the strict match finds 4, and 8 of the 20 missed ones broke out after ONE pullback, before a second high existed. Options: (A) a flag needs a visible channel (two highs and two lows; today's rule): fewer and later signals, shapes the verifiers accept more often; (B) one pullback after the pole is enough (pole, one low, breakout above the line from the pole's top): earlier and several times more signals (the analyst's prototype: 932 against 141 in the training set), accuracy unmeasured until built and judged; (C) both, as two named variants the page can filter (channel flag, and tight flag / pullback), each measured apart | 2026-12-14 with context | the flag's tuning round 1 (step 1.11) and whether the one-pullback shape is built into the flag or left out | with the user's gallery answers |
+  | CP18 | (answered 2026-12-15: "Opsi A dan C deh." = the user's eye is the standard for what a flag is, and the page shows two levels: every flag, and a "textbook" mark for the strict standard) EXEC-CHART-PATTERNS: the direction of the flag's tuning round 1, after the user's calibration. Facts: on the 41 gallery pictures cut at the breakout the user accepted 31 of 35 engine candidates as flags, 12 of the 16 both verifiers had refused included, and refused every trap; the verifiers' thresholds (`FLAG_V1_CANDIDATE`) would drop most of what the user accepts; the user's 4 refusals are mostly small poles (about 3 ATR in 3-8 bars). Options: (A) the user's eye is the standard: keep the channel flag's shape rules wide, tighten only what the user refused (the pole's least size), re-brief the verifiers with the user's answers as examples, and put the effort into the quality stage (which flag works); (B) the verifiers' strict textbook standard: adopt FLAG_V1, few and clean flags, most of what the user called a flag is dropped; (C) both as two levels on the page (all flags, and a "textbook" mark) | 2026-12-15 with context | the flag's tuning round 1, the pennant's boundary, the verifiers' brief of the combined round | now |
+  | CP19 | (answered 2026-12-15: "Crypto nanti saja" = A: the four-step study runs on the IDX datasets first) EXEC-CHART-PATTERNS: crypto data for the fingerprint studies (the user 2026-12-15: allowed through the TradingView MCP, 1h or under). Facts: 1h bars of a crypto pair can be paged back (5,000 bars a call, about 7 months), but every call's bars pass through the model's context (no direct write to a file), about 60 thousand tokens a call; the IDX datasets already give 3,000 to 5,000 successful tight flags. Options: (A) not now: run the four-step study on the IDX datasets first, add crypto only if a filter survives and needs an outside check; (B) a small crypto set now (about 10 pairs, 1h, the last 14 months = 2 calls each, pulled by sub-agents that write the files); (C) a large set (30+ pairs, several years): many sub-agents, high cost | 2026-12-15 with context | whether crypto joins the study data | before the four-step study is read |
+  | CP20 | (answered 2026-12-15: "B" = medium: 24 pictures a type, two verifiers on every picture, 4 scouts, the user judges 90; models as decided before) EXEC-CHART-PATTERNS: the size of the combined verification round (every pattern type the engine has: 30 types in 9 groups, the training set of 300 stocks daily, pictures cut at the breakout bar, verifiers briefed with `reports/pattern_standards.md` and the user's own gallery answers as examples). Facts: round 1 (flags only) ran 8 agents on 224 pictures and 120 plain windows; a verifier agent judges about 55 pictures; under the strict profile triple tops and bottoms and the inverted cup have fewer than 10 breakouts and are drawn from the loose profile. Options: (A) small: 16 pictures a type (480) + 48 traps and controls, one verifier, a second on a quarter, no scouts: about 12 agents, the user judges 60; (B) medium: 24 a type (720) + 72, two verifiers on every picture, 4 scouts on 160 plain windows: about 32 agents, the user judges 90; (C) large: 40 a type (1,200) + 120, two verifiers, 6 scouts: about 55 agents, the user judges 120. Models as decided before (verifiers Opus 5.5 medium, scouts Sonnet medium, calibration analyst Fable 5.2 high) unless the user changes them | 2026-12-15 with context | the combined round, then the final test and the code review | now |
+  | CP21 | (answered 2026-12-15: "Tanpa 30 menit" = A: the samples stay daily, 4h and 1h) EXEC-CHART-PATTERNS: 30-minute data (the user 2026-12-15: "tarik juga data 30 menit dan 1 jam untuk memperluas sampling data"). Facts: 1 hour is pulled (300 stocks, since 2023); the database has no 30-minute bars (5m, 15m, 1h, 4h only); 15-minute bars exist only since 2025-11-03, all of it inside the locked final-test period (2025 on), so 30-minute bars built from them have no training data. Options: (A) no 30-minute data; the samples are daily, 4h and 1h; (B) 30-minute bars built from the 15-minute bars as a dataset of its own with its own split by date (for example training to 2026-08, test after), kept apart from the daily final test; (C) crypto 30-minute bars through the TradingView connection (the user put crypto off on 2026-12-15) | 2026-12-15 with context | whether a 30-minute dataset joins the studies | before the tuning round reads more data |
+  | CP22 | (answered 2026-12-15: "1. Yang sekarang dibiarkan (artinya mesin harus jugabisa detect yang existing) While siapkan kita jalankan opsi A untuk detect screenshot A dan B saya tadi." = the cups the engine finds today stay detected, and the gallery of option A sets what the user's two handle shapes need) EXEC-CHART-PATTERNS: how the Cup and Handle is tuned after gallery R2b. Facts: the user marked 10 of 11 cups unsure ("harga yang menembus resistance.. bisa juga di sebut cup and handle") and gave two handle shapes to measure (A a small bowl: its width; B a drift down from the right rim: its depth against the cup's right side). Of 17 cups judged in both galleries, the 2 accepted have handles of 13 and 37 bars, 0.43 and 0.46 of the cup's depth; 11 of the 15 others have handles of 7 bars or fewer. The engine now takes a handle of any length up to half the cup, 8-50% deep. Options: (A) a cup gallery of 24 pictures spread over handle width and depth, both shapes, the user's answers set the thresholds (as for the base); cups below them become a type of their own, "resistance breakout"; (B) thresholds now from the standards and the two accepted pictures (handle at least 10 bars and 10% of the cup, 25-50% deep), no gallery; (C) leave the cup as it is | 2026-12-15 with context | the cup rules of the tuning round | before the tuning round |
+  | CP23 | (answered 2026-12-15: "2. Betul, ini menambah RBR/ DBD - bisa siapkan lagi galerinya if needed," = A, with a gallery) EXEC-CHART-PATTERNS: the reading of the user's "triple top/bottom double top/ bottom malah itu bisa dijadikan kriteria base (apabila sblmnya ada pole)". Proposed reading: after a pole, a correction that touches one level two or three times (tops or bottoms) is a base, named so inside the continuation wave and accepted by the base family beside the sideways rule; the double and triple stay reversal patterns when no pole precedes them. Options: (A) that reading; (B) only name it inside the wave, the base family unchanged; (C) another meaning, the user explains | 2026-12-15 with context | the base rule of the tuning round | before the tuning round |
+  | CP24 | (answered 2026-12-15: "Cup dan nama triangle" = A: the cup's bowl with a small gallery and the triangle names now; the pole's start and the missed rectangles after) EXEC-CHART-PATTERNS: which shape repairs come next (the user 2026-12-15: "Coba kita perbaiki pola lagi"). Open repairs, each from pictures the user or the verifiers already judged: (1) the cup's bowl (verifiers refused most cups for a W, an M or a spike instead of a round bowl; the user's galleries judged the handle, not the bowl); (2) a triangle whose "level" line leans is named ascending or descending though it is symmetrical (a naming error); (3) the pole's start ("titik awal tiang salah", 6 of 36 poles in the user's pole gallery); (4) rectangles the scouts marked and the engine misses (48 of 87 marks; mostly narrow shelves under the size floor) and the widening rectangle the user doubted. Options: (A) 1 and 2 now, 3 and 4 after; (B) all four in one round with one gallery; (C) the user names the pattern | 2026-12-15 with context | the next repair round | before the next repair round |
+  | CP25 | (answered 2026-12-15: "Galeri cup lagi" = A) EXEC-CHART-PATTERNS: what follows the cup's bowl rule (gallery M1, 2026-12-15). Facts: the roundness rule keeps 16 of 17 bowls the user accepted and refuses 5 of 5 refused; but the strict profile (v0) still misses 9 of the 17 accepted for limits this gallery did not ask about (depth under 5 ATR, lips more than 0.15 of the depth apart, a handle deeper than half the cup, a small advance before the left lip), and lowering the fill floor from 0.6 to 0.5 raised the cups from 129 to 446, the added ones not yet seen by the user. Options: (A) one more cup gallery (the added cups and the cups at those four limits), then the pole's start; (B) go on to the pole's start and the missed rectangles now, the cup gallery later | 2026-12-15 with context | which cups the strict profile reports | before the final test list is written |
+  | CP26 | (answered 2026-12-15: "Tiga nama cup" = B) EXEC-CHART-PATTERNS: what the user's "buat another version ... yang mana handle-nya sedikit panjang" (gallery C2, 2026-12-15) asks for. Facts: the engine already reports two names per cup, Cup Breakout (short handle) and Cup and Handle (handle of at least 6 bars and 10% of the cup); in C2 the cups the user accepted outright have handles of 11 to 26 bars and the ones marked "handle terlalu pendek, but OK" 6 to 9 bars, while gallery C1 accepted two handles of 6 and 8 bars. Options: (A) raise the Cup and Handle name to handles of at least 10 bars, 6 to 9 becoming Cup Breakout; (B) three names: Cup Breakout (under 6), Cup and Handle with a short handle (6 to 9), Cup and Handle (10 or more); (C) keep 6 bars, the existing Cup and Handle is that version | 2026-12-15 with context | the cup names | before the final test list is written |
+  | CP27 | (answered 2026-12-15: "Ideally yang seperti INTP harus muncul. Jadi go with 1." = A) EXEC-CHART-PATTERNS: the cup the user drew on INTP, 1 hour, 28 Oct to 16 Nov 2026, is not reported. Facts: the engine reads the same lips, bottom, handle and breakout, but the strict profile refuses it at three limits: depth 4.8 ATR (floor 5), fill 0.45 (floor 0.5; the bottom is one candle's wick), handle 0.54 of the cup's length (cap 0.5). In gallery C2 the shallow group (4.2 to 4.8 ATR) was mixed (1 yes, 2 unsure, 1 no); the fill under 0.5 and a handle over half the cup were never shown. The case lies in the locked final-test period (from 2025-01-01): moving limits to fit it would let the final test leak. Options: (A) a gallery from the training data at these three limits (daily and 1 hour), limits moved by its answers; (B) leave the limits, the case noted | 2026-12-15 with context | which cups the strict profile reports | before the final test list is written |
+  | CP28 | (answered 2026-12-15: "Bollinger bukan menjadi syarat, tapi semacam tools tambahan untuk mendeteksi potensial yang mungkin saat ini terlewat." = no condition; a second way to find poles the swing search misses; its design is CP29) EXEC-CHART-PATTERNS: Bollinger Bands as a condition of a pole (the user 2026-12-15: "Biasa tiang itu dia menembus atau kena upper or lower band dengan cepat ... itu ciri khas tiang"). Facts: the bands are recorded for every pole but decide nothing; on the user's own pole gallery, 11 of the 12 poles accepted have at least 2 closes outside the band on the pole's side, against 2 of the 12 refused (24 pictures, in sample). Options: (A) a condition: a pole has at least 2 closes outside the band; (B) no condition, a "textbook" mark on poles that have it; (C) leave it recorded only | 2026-12-15 with context | which poles (flags, pennants, bases, continuation waves) are reported | before the final test list is written |
+  | CP29 | (answered 2026-12-15: "Ukur dan galeri dulu" = A) EXEC-CHART-PATTERNS: how Bollinger Bands find poles the engine misses (the user 2026-12-15, CP28). Facts: today a pole is found only from swing points (a swing low to a swing high); the bands are recorded, not used. Proposed: a second proposer: a run of bars closing outside the band on one side (at least 2 closes) marks a pole from the lowest low before the run to its highest high, then the same pole checks and the same patterns after it; first step a count of how many such runs the swing search misses and a gallery of them. Options: (A) measure and gallery first, build after the answers; (B) build it directly as a second proposer | 2026-12-15 with context | poles found (flags, pennants, bases, continuation waves) | before the final test list is written |
+  | CP30 | (answered 2026-12-15: "Ya bangun dulu saja, baru nanti kasih galeri lagi" = A, built the same day; gallery B2 sent) EXEC-CHART-PATTERNS: whether and how the Bollinger pole finder is built after gallery B1 (2026-12-15). Facts: of 18 band moves the strict profile misses, the user called 7 a pole, 3 not, 8 unsure (no notes); size, length and steepness do not separate them; at least 3 closes outside the band holds for 5 of the 7 poles, none of the 3 refused and 3 of the 8 unsure (18 pictures, in sample). 69% of all band moves are already found by the strict profile. Options: (A) build it as a second finder of poles with at least 3 closes outside the band, its poles marked "from the band" (never textbook) and passing the same pattern rules after the pole; (B) first a note from the user on why the 8 were unsure, then decide; (C) not built, the band stays recorded | 2026-12-15 with context | poles found (flags, pennants, bases, continuation waves) | before the final test list is written |
+  | CP31 | (answered 2026-12-16: "Galeri tight flag dulu" = B; gallery F1 sent) EXEC-CHART-PATTERNS: what comes after gallery B2 (asked 2026-12-16). Facts: in B2 the user refused no band pole (19 Y, 5 R); 5 of the 6 tight flags shown had a pause of 4-5 bars and all five were R or noted "pola flagnya kurang jelas, but maybe", the one with 12 bars was Y (6 pictures; the least pause is 3 bars today, `tight.minPullbackBars`, for every tight flag). Options: A the missed rectangles (the next item of CP24's order); B a tight-flag gallery by pause length first (swing and band poles), then the floor. Holds back: the order of the next step only. Needed: before the next build. |
+  | CP32 | (answered 2026-12-16: "Beri tanda kualitas" = A, built the same day) EXEC-CHART-PATTERNS: what to do with tight flags whose pause is short (asked 2026-12-16). Facts: galleries B2 and F1 (30 tight flags, in sample): a pause of 7 bars or more was clear in 13 of 13; a pause of 3-6 bars was unclear in 9 of 17 and accepted in the rest; nothing measured separates the short ones; 2,341 of 4,358 confirmed tight flags (daily, training, v0) have a pause of 6 bars or less; no source names a least pause; a tight flag has no quality mark today (only flags and pennants have `textbook`). Options: A keep reporting all and give tight flags with a pause of 7+ bars the quality mark (CP18's two levels); B change nothing, go on to the missed rectangles; C refuse a pause under 7 bars (drops 2,341, about half of which the user would accept). Holds back: the tight flag's rule or mark. Needed: before the page (F3) shows tight flags. |
+  | CP33 | (answered 2026-12-16: "Ya, beri tanda juga" = A, built the same day) EXEC-CHART-PATTERNS: whether a tight flag on a band pole may carry the quality mark (asked 2026-12-16). Facts: CP30 as approved says a band pole's pattern is never textbook; in gallery B2 the user refused none of 24 band poles and in F1 all six band tight flags with a pause of 7+ bars were Y; 51 such tight flags (daily, training, v0) stay unmarked for CP30 alone. Options: A mark them like the others (the mark follows the pause only); B keep CP30 (a band pole's pattern is never marked). Holds back: 51 marks; nothing else. Needed: before the page (F3). |
+  | CP34 | (answered 2026-12-16: "1" = A; diagnosed, gallery L1 sent) EXEC-CHART-PATTERNS: what follows gallery K1 (asked 2026-12-16). Facts: none of the 25 scout marks is a rectangle to the user (0 Y); six are a "sideway channel" the user would have as a remark ("potentially"); four are other named patterns the engine does not report (r05 RBR, r10 flag, r16 DBR, r23 RBD), each with an engine candidate on the same pole that expired or failed, the cause per case not verified. The user approved a support-breakdown / resistance-breakout pattern for later (2026-12-15); a sideways channel is the range such a break leaves. Options: A diagnose the four misses first (per case: which rule ended the candidate), then propose; B design the sideways channel together with the support / resistance break (research first, then a gallery); C neither now, go on to the final-test list. Holds back: the next build. Needed: before the next build. |
+  | CP35 | (answered 2026-12-16: "Rancang sideway channel" = A; research done, draft gallery W1 sent) EXEC-CHART-PATTERNS: what comes after the base length (asked 2026-12-16). Facts: the base may now run to 46 bars; open from the galleries: (a) the sideways channel as a remark (6 pictures of K1, "potentially") with the support-breakdown / resistance-breakout pattern approved for later; (b) the Rally-Base-Drop with a long base, accepted in 2 of 6 pictures of L1; (c) the leg or pole that should start at the start of the whole rally (L1 l22, S1 choice C: beyond the 10 bars of today). Options: A design the sideways channel with the support / resistance break (research, then a gallery); B a gallery of long Rally-Base-Drops; C the pole's start beyond 10 bars. Holds back: the next build. Needed: before the next build. |
+  | CP36 | (answered 2026-12-16: "Bangun harian dulu, tapi untuk yang saya remark tadi bisa di remark as potential sideway lower TF. Lanjut." = A with the short boxes kept and marked; built) EXEC-CHART-PATTERNS: how the sideways channel (with its resistance breakout / support breakdown) enters the engine (asked 2026-12-16). Facts: the second draft (a flat box of 15-60 daily candles, each line touched at least twice, broken on a close) was accepted in 17 of 24 pictures of gallery W2 (13 of 24 in W1); boxes of 29-60 candles 10 Y, 4 R, 0 N; boxes of 15-25 candles 7 Y, 3 N, and all 7 Y carry the note "ya lower TF"; not measured on 4h and 1h. Options: A build it now on the daily chart with a floor near 30 candles, shorter boxes searched on 4h / 1h later; B first a 4h and 1h gallery of the draft, then build for all three; C build now with the 15-candle floor on every timeframe, short daily boxes marked as lower-timeframe. Holds back: the sideways family in the engine. Needed: before it is built. |
+  | CP37 | (answered 2026-12-16: "Opsi C"; galleries D1 and S2 sent) EXEC-CHART-PATTERNS: what comes after the sideways channel on the daily chart (asked 2026-12-16). Facts: the engine now reports 4,088 sideways breaks on the daily training set, 2,421 of them marked "potential sideways of a lower timeframe"; on the 4-hour set it counts 4,102, none judged by eye; open shape items: the Rally-Base-Drop with a long base (2 of 6 accepted), the pole that should start at the start of the whole rally (L1 l22); the quality of every pattern (reached against failed, against a random entry) was last measured before the cups, band poles, long bases and sideways channels were added. Options: A a 4-hour and 1-hour gallery of the sideways channel; B measure every pattern again (quality table); C the two open shape items. Holds back: the next step. Needed: before the next build. |
+  | CP38 | (answered 2026-12-16: "A" = a quality mark, every Rally-Base-Drop still reported; built) EXEC-CHART-PATTERNS: how the base length of a Rally-Base-Drop is used (asked 2026-12-16). Facts: gallery D1, 24 Rally-Base-Drops: base of 21 candles or more 11 Y, 0 R; base of 20 or fewer 2 Y, 11 R; no N at all; the 8 "sangat layak" have bases of 31 to 43 candles. Gallery L1 said the opposite on 6 pictures (31 candles or more: 0 of 4 accepted). Of 417 confirmed Rally-Base-Drops of the training set 83 have a base of 21 candles or more. The mirror, Drop-Base-Rally, and the two continuation bases were not judged by length. Options: A a quality mark on a Rally-Base-Drop whose base has 21 candles or more, every one still reported; B a rule: under 21 candles it is not reported (334 of 417 go); C a second gallery first, with the Drop-Base-Rally beside it. Holds back: the Rally-Base-Drop rule. Needed: before it is built. |
+  | CP39 | (answered 2026-12-16: "B"; gallery N1 sent) EXEC-CHART-PATTERNS: what comes after the two shape items (asked 2026-12-16). Facts: the engine now confirms 26,584 patterns of the pole families and 4,088 sideways breaks on the daily training set; added since the last quality table and not judged by eye: 2,311 patterns from the pole's far start, the cups of the lowered limits, the band poles, the long bases, the sideways channel; the sideways channel was not judged on 4h and 1h; the quality of each pattern (reached against failed, against a random entry) was last measured before all of these. Options: A measure every pattern again (quality table, per period); B a gallery of the patterns the far start added; C the 4-hour and 1-hour gallery of the sideways channel. Holds back: the next step. Needed: before the next build. |
+  | CP40 | (answered 2026-12-17: "Ukur ulang semua pola") EXEC-CHART-PATTERNS: what comes after gallery N1 (asked 2026-12-17). Facts: N1 gave 20 Y, 3 P, 1 R, 0 T of 24, so the pole's far start stays; every shape item the user raised is built; the quality of each pattern (reached against failed, against a random entry, per period) was last measured before the band poles, the long bases, the lowered cup limits, the sideways channel and the far start; the sideways channel was not judged by eye on 4h and 1h. Options: A measure every pattern again (quality table); B the 4-hour and 1-hour gallery of the sideways channel; C both, A first. Holds back: the next step toward the final test. Needed: before the next build. |
+  | CP41 | (answered 2026-12-17: "Perbaiki pola lemah dulu") EXEC-CHART-PATTERNS: what the quality table of 2026-12-17 leads to (asked 2026-12-17). Facts: three types are above a random entry and stable on daily, 4h and 1h (resistance_breakout, support_breakdown, continuation_up); about ten types are below it on all three, most of them bearish (rising_wedge, rally_base_drop, bearish flags, pennants and tight flags); the textbook marks do not raise results in a stable way; all in sample. Options: A go to the final-test list and the one locked final test with the engine as it is; B first show on the page what the table says (a result label per type, nothing removed); C one tuning round on the types below random first (CP10 allows three rounds). Holds back: the final test and the page design. Needed: before the final test. |
+  | CP42 | (answered 2026-12-17: "Pakai daftar baru") EXEC-CHART-PATTERNS: which patterns the tuning round works on (asked 2026-12-17). Facts: against random entries that carry the market's move, the bearish patterns are no longer below (bearish flag -0.5 / +3.6 / +3.6 on daily, 4h, 1h; was -8.0 / -3.0 / -3.0), so their weakness was the yardstick; below such entries on two timeframes or more are cup_and_handle (-6.6 / -6.5 / +6.8), ascending_triangle_up, inverse_head_and_shoulders, bullish_tight_flag, bullish_flag, drop_base_rally and rally_base_rally, most of them by 1 to 3 points. Options: A the round works on the patterns below the market-matched entries (research, what separates reached from failed, a proposal); B the round keeps the list of the driftless table (the bearish patterns); C no tuning, on to the final test. Holds back: the tuning round. Needed: before it starts. |
+  | CP43 | (answered 2026-12-17: "Tambah tanda volume"; built, commit a3ee9311) EXEC-CHART-PATTERNS: what tuning round 1 changes (asked 2026-12-17). Facts: of about 40 measures a pattern, one separates reached from failed on all three timeframes and matches a documented standard: a bullish flag or pennant whose volume falls in the flag (flag +2.6 / +1.9 / +4.3 against -4.5 / -5.6 / -6.1 points over market-matched entries); a Rally-Base-Rally with a strong breakout bar does better (+3.3 / +0.7 / +2.8 against -5.6 / -7.1 / -2.1) with no standard behind it; cup and handle, ascending triangle up and inverse head and shoulders have no stable separator or too few examples; nothing supports a change of a shape rule. Options: A a quality mark "volume dries up" on bullish flags and pennants (never a rule), the rest unchanged; B A and a mark "strong breakout" on Rally-Base-Rally; C no change, the tuning ends, on to the final-test list. Holds back: the end of the tuning round. Needed: before the final test. |
+  | CP44 | (answered 2026-12-17: "Tinjauan kode dulu"; model and effort asked in CP45) EXEC-CHART-PATTERNS: what follows tuning round 1 (asked 2026-12-17). Facts: round 1 of 3 (CP10) found no ground to change a shape rule and added one mark (volume dries up; marked bullish flags and pennants +3.0 / +0.6 / +5.2 against -2.3 / -6.7 / -3.7 unmarked, not stable on the daily check period); every shape item of the user is built; the final test may run once on data from 2025-01-01 and the engine is not tuned on it afterwards; 19 features and marks of the engine wait for a check by an agent other than their author (RECHECK). Options: A the independent code review and re-check first (CP14; the user picks model and effort), then the final-test list; B the final-test list now, the review after the final test; C a second tuning round. Holds back: the final test. Needed: before it. |
+  | CP45 | (answered 2026-12-17: "3 agents opus 5.5 medium"; run through Workflow, the 19 rows and M835 spread over three areas) EXEC-CHART-PATTERNS: the model, the effort and the size of the independent code review (asked 2026-12-17; AGENTS.md rule 8: the user picks them each time). Facts: 19 RECHECK rows of the engine wait (`to_check`), with the fixes of M835; the earlier choice for a code reviewer was Opus 5.5 medium (CP12/CP14); proposed: 6 agents through Workflow, one per area (pole, flag and tight flag with their marks; reversals and triangles; cups; bases; waves and the sideways channel; the engine core, its look-ahead guarantee, the M835 fixes and the measuring scripts' locked period), each given the ledger's original findings, each returning a verdict per item with evidence. Options: A 6 agents Opus 5.5 medium; B 6 agents with another model or effort the user names; C fewer agents on the newest rows only. Holds back: the review, then the final-test list. Needed: before the review starts. |
+  | CP46 | (answered 2026-12-17: "Uji ulang 1 agen": option A, findings 1 and 2 left as they are; model as proposed in the option, Opus 5.5 medium) EXEC-CHART-PATTERNS: two findings of the code review that are the user's choice, and the re-check of the 17 fixes (asked 2026-12-17). Facts: (1) when a triple bottom's first neckline high is above its second, the double bottom on its last two lows breaks out first and is reported; the triple, confirmed a few bars later, is hidden as its duplicate (2 cases on 300 stocks, daily, 2018-2024; the same for a head and shoulders); a signal given cannot be taken back. (2) A sideways box that took in the first break bar can break again 1 to 4 bars later: two signals of one side for one move (380 of 4,088 on the daily training set). (3) The 17 fixes were tested by their author only (rule 8: a re-check runs only with the user's approval and choice of model and effort). Options: A leave 1 and 2 as they are, re-check the 17 fixes with one agent, then the final-test list; B also merge the second sideways break into the first (one signal a move), then the re-check; C no re-check, on to the final-test list. Holds back: the final-test list. Needed: before the final test. |
+  | CP47 | (answered 2026-12-17: "Daftar panjang" = B; the second re-check round was not asked for: the two commits stay tested by their author only) EXEC-CHART-PATTERNS: what the one-time final test claims, and whether the completion of one fix gets a second re-check (asked 2026-12-17). Facts: (1) the final test reads the locked period (2025-01-01 on; daily, 4h, 1h; 300/200/300 stocks) once; a claim written after the figures are seen proves nothing, so the list is fixed before. On the training sets, against random entries that carry the market's move: rectangle_down +11.8/+9.1/+10.3, support_breakdown +3.7/+5.3/+3.6, resistance_breakout +3.4/+0.9/+3.8 points (daily/4h/1h); bullish flags and pennants with the volume mark +3.0/+0.6/+5.2 against -2.3/-6.7/-3.7 without; a sideways break without the lower-timeframe mark stronger than with it (measured on the driftless yardstick only); cup_and_handle, ascending_triangle_up and inverse_head_and_shoulders below on two timeframes. About 35 types are read, so a long list of claims produces chance hits. (2) The re-check `wf_47c74012-d28` found 16 of 17 fixes fixed and one partly (A-DEF-1); its completion (`5328170d`) and the added limit checks (`e7deee55`) are tested by their author only; a second round (the last allowed) needs the user's approval, model and effort. Options for (1): A short list: three claims (the three strong types stay above; the volume mark separates; all patterns together are not below), a claim holds when it has the training direction on at least 2 of 3 timeframes, every other type reported without a claim; B long list: A plus the sideways mark, the bearish types not below, the three weak types below; C no claims, the table only. Options for (2): a second round by one agent on those two commits, or none (recorded as tested by its author only). Proposed: A, and no second round (no signal moves; the daily detections are identical). Holds back: the final test. Needed: before the final test. |
+  | CP48 | (answered 2026-12-17: "Go uji akhir" = A, the definitions as asked) EXEC-CHART-PATTERNS: the go for the one-time final test (asked 2026-12-17). Facts: the list is fixed in `verification/chart_patterns/final_test_claims.json` (10 claims K1-K10, the long list of CP47) and read by `final_claims.py`; on the training sets all 10 hold (they were chosen there). The author's readings of the list, to confirm: a claim holds when its timeframe reading holds on at least 2 of 3 (daily, 4h, 1h), each needing 30 breakouts with an outcome; "above"/"below" = the excess over market-matched random entries is above/below 0; "not below" = its 90% range is not wholly below 0; the bearish claim pools every bearish type except rectangle_down and support_breakdown (claimed apart). The reading cannot be repeated: after it, a change of the engine or of the list makes the period training data. Options: A go; B change a definition first; C wait. Holds back: step 1.12. Needed: before F3. |
+  | CP49 | (answered 2026-12-17: "Simpan sebagai fakta" = A: the mark stays in the output as a plain fact, never shown as a quality mark; on to the design of F3) EXEC-CHART-PATTERNS: what happens to the `volumeDriesUp` mark and what comes next (asked 2026-12-17). Facts: the final test (reports/final_test.md) confirmed 8 of 10 claims; the claim of the volume mark failed (marked against unmarked bullish flags and pennants: daily -4.0 vs +3.1, 4h +4.9 vs -1.6, 1h -0.3 vs +0.4 points; in training +3.4 vs -4.2, -0.3 vs -7.5, +4.9 vs -3.3). The mark is a flag in the engine's output, never a gate; no page shows it yet. Options: A keep it in the output as a plain fact ("volume fell in the flag") and never show it as a quality mark, go on to F3 (the Chart Patterns page); B remove the mark from the engine, then F3; C stop before F3 and discuss the result. Proposed: A. Holds back: how F3 shows marks. Needed: before F3 is designed. |
+  | CP50 | (answered 2026-12-17: "Ok locked", to the question "Mockup v8 final, lalu bangun dengan Textbook saja (tanpa skor)?" = option A, no score, Textbook only; mockup v8 "Pattern Scan" is the design) EXEC-CHART-PATTERNS: a score or conviction on the Chart Patterns page (asked 2026-12-17, the user: "tadi sempet di mention ada skor/ conviction, misalkan tight flag dll - ini ditaruh dimana ya di mockupnya?"). Facts: the mockup has no numeric score; its only quality signal is the Textbook mark (a shape standard by the user's eye; measured, it does not raise results stably). The planned quality score was never earned: the 33-cell profile score and the price/volume indicators did not separate reached from failed (EXEC "belum ada indikator harga/volume yang layak menjadi syarat atau skor flag"), and the volume mark failed the final test (K4). The final test proved type-level facts only (e.g. support breakdown +4.9/+6.1/+2.2 points over market-matched random entries; all patterns +1.8/+2.7/+1.2). Options: A no score, Textbook only (now); B show the final test's type-level evidence in the chart's detail line for the types with a claim; C a new research round for a per-pattern score from data not yet tried (broker flow, lower timeframe, market context), proven only on data after 2026-12-14 since the locked period is used. Proposed: A now, C later. Holds back: the build of F3 (what the page shows). Needed: before F3 is built. |
+  | CP51 | (answered 2026-12-17: "gapapa aktif on every timeframe. Siapkan mockup dulu" = (1) every timeframe, (3) a mockup first; then, after mockup v2, "Gas both." = the drawing of mockup v2 and both F3 and F4 built, F3 first in order of the question) EXEC-CHART-PATTERNS F4: the Chart Patterns indicator of the Terminal (asked 2026-12-17, the user: "Untuk indikator di terminal gimana? Kita tambahkan indikator ini, lalu akan scan pattern yang existing di selected chart terminal. Sudah ready?"). Facts: the engine is ready (36 types, causal, final test read); the Terminal already draws indicator overlays through `DRAWINGS` (labels, marks, segments, whole-bar shades; the Pine indicators use it), so its look is not changed; a scan takes about 0.1 s for 500 bars and 0.3 s for 1,500 (Node, one stock); the engine was validated on 1D, 4h and 1h only; one chart holds 300-400 patterns over 1,500 bars, so what is drawn needs a default; a new indicator enters as lab (beta, admin only, INDICATOR_BETA_TO_LIVE.md). Decisions: (1) timeframes: 1D/4h/1h only, others say "not tested" (proposed) or every timeframe with a note; (2) default drawing: active patterns (forming, awaiting, confirmed) plus the last closed one, with settings Direction All/Bullish/Bearish, Stage, Textbook only, history (proposed); (3) a mockup of the overlay first (proposed) or build directly; (4) order: F3 Pattern Scan first, then F4 (proposed) or F4 first. CP7 (lower-timeframe fingerprint in the Terminal) proposed: not in F4. Holds back: F4. Needed: before F4 starts. |
+  | CP52 | (answered through CP55 B on 2026-12-17: I68 a Terminal indicator only, out of the Screener and Backtest registries; the user had proposed instead a worker of its own for the pattern scan: "Possible nggak untuk pattern scan ini kita buatkan worker sendiri? Jadi screener hanya mengambil result dari worker ini. Jadi ketika screener atau user menggunakan screener, ketikadi dalamnya ada pattern yg mau discan, maka secara otomatis pattern worker (usulan worker baru) secara terpisa hmelakukan scan dan handoff the result to screener page?"; answered with its design and asked as CP55) EXEC-CHART-PATTERNS F4: the Chart Patterns indicator I68 in the Screener and the Backtest (asked 2026-12-17). Facts: I68 is built as a Terminal indicator (lab), and by the standard indicator path (INDICATOR_BETA_TO_LIVE.md Part A) it also entered the Backtest and Screener registries with two signals (breakout up, breakout down; Textbook and Profile settings). Its formula runs the whole pattern engine: about 0.15-0.26 s per stock, where the other indicators take milliseconds. Three costs follow: (1) the screener-worker computes every registry indicator for every stock at each publication (its pre-warm, any stage): about 0.15 s x the stocks more each time, on the worker the live site shares (ERRORS M839; measured 31.6 s for 200 synthetic stocks); (2) a screen with an I68 condition is priced like a cheap indicator, and the whole market takes about 1.5 minutes of compute (M837 "Not covered"); (3) the registry generator, fixed (M837: now about 90 s for I68). The plan has the Backtest as its own later step (F5), and Pattern Scan is the screener for patterns. Options: A I68 a Terminal indicator only until F5: out of the Backtest and Screener registries by a small switch the registry builders derive (no pre-warm, no generator cost); B keep it everywhere and build a per-indicator cost measure (the generator's deterministic work meter) that the pre-warm and the screen planner read (general: later cross-asset and macro formulas too); C keep it everywhere and accept the cost. Proposed: A now, B when F5 starts. Holds back: whether I68 stays in the registries; the tripwire records of the release (INDICATOR_BETA_TO_LIVE.md Part A) and the red test patterns.test.ts "a scan stopped by a publication swap" wait for it. Needed: before any deploy of F4. |
+  | CP53 | (built 2026-12-17 in `e28ecdfc` on the session branch, not deployed: `catalog/lab_tabs.json`, the server hands a lab tab to its holders, Pattern Scan out of the public shell) (answered 2026-12-17: "membangun dukungan tab lab dulu", "B — Bangun dulu dukungan tab \"lab\"" = B, lab-tab support first; asked again before that: the user quoted the proposal "CP53 – jalur tab Pattern Scan ke beta. Usulan saya mengikuti Leaderboard: status \"released\" tetapi hanya tampil di beta. Alternatifnya membangun dukungan tab lab dulu." without choosing) EXEC-CHART-PATTERNS F3: how the Pattern Scan tab reaches the beta (asked 2026-12-17). Facts: the page is built at the lab stage (catalog/releases.json `tabs`), but a tab may not be lab yet: the server does not yet hand a lab tab's rail entry only to those holding it, and the public shell names every tab, so an admin with `*` would see the tab on the live site with a 404 frame; 14 edge-bff tests fail on the session branch for it (test_live_switch.py 2, test_3f_lab_pages.py 12: they read every other tab as released). Options: A build lab-tab support (the rail entry only for principals holding the tab, lab tabs left out of the public shell), then Pattern Scan enters `main` at lab (the beta, the admin only); B as the Leaderboard: stage `released` plus `principal.BETA_ONLY_PAGES` (served on the beta only; ACCESS_MATRIX updated); C keep it off `main` until the release decision. Proposed: B (the existing path, smallest). Holds back: F3 on `main` and the beta. Needed: before the deploy question for F3. |
+  | CP54 | (answered 2026-12-17: "CP54 OK" = the proposals: the scan starts when the page opens, Open in Terminal sets the ticker only, stale stocks skipped, the two-line headers kept; nothing to build) EXEC-CHART-PATTERNS F3: four details of the Pattern Scan page (asked 2026-12-17). Facts: (1) the page starts a scan of 4h + 1D (Strict) as soon as it opens; a scan of the market is about 900 stocks x 2 timeframes on the screener-worker, kept per publication, so later visitors get it at once; (2) "Open TICK in Terminal" sets the ticker only; switching the Terminal to the pattern's timeframe and turning I68 on would rewrite the person's saved Terminal layout; (3) stocks whose data stopped (stale) are skipped, with the reason in the scan's summary; (4) five table headers take two lines, as in mockup v8 (the known-slop probe marks them KS-01). Options per item: (1) keep / wait for the Screen button; (2) ticker only / also timeframe and I68; (3) skip / show with a mark; (4) keep two lines / one line with a wider table. Proposed: keep, ticker only, skip, keep. Holds back: nothing built; the page works either way. Needed: before F3 leaves lab. |
+  | CP55 | (built 2026-12-17 on the session branch, not deployed: `apps/pattern-worker` in `d5c6b1b4`, the scan out of the screener-worker; I68 Terminal-only in `421997f5`, the Screener registry without it in `bc145e88`) (answered 2026-12-17: "B — Worker hanya untuk halaman Pattern Scan; I68 hanya di Terminal." = B; when it computes: "ada 2 type dan 2 design ini disiapkan: ketika pencet screen, atau cron every hourly. Cron every hour, ini issued, bukan user yang klik screener, tapi EDGE yang terbitkan." = both, an on-demand scan when Screen is pressed and an hourly scan EDGE publishes; its details asked as CP56) EXEC-CHART-PATTERNS F3/F4: a pattern worker of its own (asked 2026-12-17, the user's proposal under CP52). Facts: today the Pattern Scan scan runs inside the screener-worker (on its compute threads, one left to the Screener), and I68 sits in the Screener and Backtest registries, so the screener-worker computes the engine at every publication for every stock (ERRORS M839) and in any Screener condition on I68. A pattern worker (a new Railway service) would load the same published bars, run the engine for every stock and timeframe, and keep the rows; the Pattern Scan page and the Screener would read its results; the screener-worker would compute no pattern. A full refresh is about 900 stocks x (1D 600, 4h 500, 1h 1,500 bars): about 8 minutes of one core, 2-4 minutes on 2-4 cores. The same work inside the screener-worker (as built) runs on its threads less one kept for the Screener: with SCREENER_THREADS 2 (the benchmark's choice, verification/screener/BENCHMARK_LOCAL.md; the service's value not read) one thread, so the page's default scan (4h + 1D, about 200-290 s of one core) takes about 3.5-5 minutes on the first open after a publication (the user asked 2026-12-17 whether the initial design was so). Estimates from this machine's per-stock times, not measured on Railway; an incremental scan (only the new bars, the engine is causal) could bring a refresh to seconds, a later engine change. Options: A the pattern worker serves the Pattern Scan page and a new Screener condition "Chart pattern" (type, direction, stage, timeframe, Textbook, within N bars), I68 becomes a Terminal-only indicator (out of the Screener and Backtest registries), the Backtest reads the same worker at F5 (proposed); B the pattern worker serves the Pattern Scan page only, no pattern condition in the Screener yet, I68 Terminal-only; C no new worker (the scan stays in the screener-worker, CP52 B). And when it computes: (1) after each publication, results ready when asked, a fixed cost even unused (proposed); (2) on the first request after a publication, cheaper, the first visitor waits 1-3 minutes. A new service needs the user's go and, for its GitHub connection, the user's own Railway action (ERRORS M514). Holds back: CP52, the tripwire records of F4, the move of the F3 backend. Needed: before F3 or F4 goes further. |
+  | CP56 | (built 2026-12-17 in `0353f8ba`, not deployed: `edge_bff.pattern_scan_results` (migration 20261217_020, not applied), Screen answered from the stored result of the newest data, the hourly scan in edge-bff `PatternScanLoop`) (part answered 2026-12-17: (3) the hourly result published as a file the page reads, Screen answering from it when it is of the newest data, else scanning = yes (the user quoted that proposal); (1) "CP56 bagian 1" = yes, each hourly run scans only the timeframes whose bars changed, on the exchange's days; (2) "Ok A" = A, the hourly run scans Strict only and Loose runs when someone presses Screen with Loose; the same "Ok" read as the go to build CP53 B, CP55 B, CP56 and CP57, answering "dan apakah go?") EXEC-CHART-PATTERNS F3: the two scans of the pattern worker (asked 2026-12-17, after CP55 B and the user's "ketika pencet screen, atau cron every hourly ... EDGE yang terbitkan"). Facts: daily bars change once a day, 4h bars twice, 1h bars each trading hour; a full scan of every stock costs about 2-4 minutes on 2-4 cores (1D about 2 minutes of one core, 4h about 1.5-3, 1h about 4.5); the Detection settings offer Strict and Loose; a Railway service that serves the Screen button can sleep between requests, an hourly job runs on its own schedule. Proposed defaults: (1) each hourly run scans only the timeframes whose bars changed since its last run (no new data, no work), during the exchange's days; (2) it scans the default profile Strict, and Loose runs only when someone presses Screen with Loose; (3) the hourly result is published as a file the page reads when it opens (it survives a restart or a sleep of the worker), and Screen answers from it at once when it is of the newest data, else scans. Holds back: the pattern worker's build. Needed: before the build of CP55 B. |
+  | CP57 | (built 2026-12-17 in `0353f8ba`, not deployed: `edge_bff.pattern_scan_events`, sent signed to `PATTERN_SCAN_EVENT_URL` when set) (answered 2026-12-17: the sharing is built by the session "ALERT ACTIVATION" (EXEC-TERMINAL-ALERTS: alert_events, toast, browser and email notifications; Telegram, Web Push and webhooks later per its CONTRACT.md section 6); "share" means both, a message to the person and a post others see: the port's event carries what both need; built with CP55 B on the go) EXEC-CHART-PATTERNS F3: the port for sharing a scan's patterns (asked 2026-12-17; the user: "also disiapkan port, tidak perlu dibangun sekarang karena sudah ada sesi yang membangunnya. Dimana ketika screen selesai dijalankan, maka pattern-pattern yang user mau akan otomatis bisa di-share nantinya secara otomatis. Ini pekerjaan terpisah, tapi disiapkan saja dulu portnya."). Facts: the sharing itself is built by another session (not named; this session's list of the user's sessions shows none titled for sharing on its first page); each finished scan (the hourly one and a Screen) will have a result file. Proposed port (built with CP55 B, off until a consumer is set): after every finished scan the pattern worker writes a small event beside the result (scan id, timeframes, profile, data date, the result file's name, and the patterns new since the previous scan: newly forming, newly confirmed) and, when a consumer address is configured, sends the same event to it, signed; the choice of "the patterns the user wants" (filters, watchlist) stays with the sharing side, which reads the rows. Questions: which session builds the sharing (its title), and whether "share" means a message to the person (alert, email, Telegram) or a post others see. Holds back: the port's field names only; the port can be built on the proposal and renamed. Needed: before the port is built. |
+  | CP58 | (built 2026-12-17 in `889c9960`: migration 20261217_021, not applied) (answered 2026-12-17: "Setuju CP58 sampai CP61" = A, a migration adds `pattern_scan.view`, held by no plan) EXEC-CHART-PATTERNS F3: the right to open Pattern Scan (asked 2026-12-17). Facts: the page is a lab tab (the admin on the beta only); the accounts database has no `pattern_scan.view` right yet, so only the admin's catch-all `*` opens it and no account can be given it one by one (the database refuses an unknown right). Options: A a migration adds `pattern_scan.view` now, held by no plan (as Corporate Actions and Broker P&L were), so a tester can be given it; B wait until the plan rights of Pattern Scan are decided at its release. Proposed: A. Holds back: nothing for the admin. Needed: before anyone but the admin tests the page. |
+  | CP59 | (recorded 2026-12-17 in `889c9960`: apps/pattern-worker/README.md) (answered 2026-12-17: "Setuju CP58 sampai CP61" = A, the screener-worker's terminal-api key for now) EXEC-CHART-PATTERNS CP55 B: which terminal-api key the pattern worker reads the market data with (asked 2026-12-17). Facts: terminal-api gives each worker its own service account; one for the pattern worker needs a terminal-api change (whole-market reads), a migration row, a new secret and a redeploy of terminal-api, which also serves the live site; reusing the screener-worker's key works at once but its reads are logged under the screener-worker's name. Options: A reuse the screener-worker's key now, its own account later; B its own account now. Proposed: A. Holds back: the first deploy of the pattern worker. Needed: before that deploy. |
+  | CP60 | (built 2026-12-17 in `889c9960`, not deployed) (answered 2026-12-17: "Setuju CP58 sampai CP61" = B, a stored result keyed by the engine version too) EXEC-CHART-PATTERNS CP56: a stored result after a new pattern engine (asked 2026-12-17). Facts: a stored result counts as fresh while the data is unchanged, so after a deploy of a changed engine the old patterns stay until the next data change (within the hour on a trading day). Options: A accept; B a result keyed by the engine version too, so a changed engine scans again at once (one more scan of each timeframe per engine deploy). Proposed: B (the page then never shows patterns of an older engine). Holds back: nothing now. Needed: before the first engine change after release. |
+  | CP61 | (recorded 2026-12-17 in `889c9960`: LIVE_PROMOTION.md section 1a; the SHARED entry at the release) (answered 2026-12-17: "Setuju CP58 sampai CP61" = A, one shared worker as the screener-worker) EXEC-CHART-PATTERNS CP55 B: the pattern worker and the live site (asked 2026-12-17). Facts: while Pattern Scan is lab only the beta uses the worker; when it is released the live site's edge-bff would call a worker that deploys from `main`, not from `live` (scripts/live_branch_services.py lists which services are shared). Options: A one shared worker, listed "shared" as the screener-worker is; B a live copy of the worker deploying from `live`. Proposed: A, as the other workers. Holds back: the release of Pattern Scan. Needed: at its release. |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
   | Part | What remains | Owner | Trigger |
   |---|---|---|---|
-  | Lab tab rail entry (checker SERVE-3, TR-13; FUTURE_PLAN "The shell") | edge-bff hands each lab tab's rail entry (label, path, its own `<tab>-app`) only to principals holding it, and the shell draws and routes it | the lab-gap owner of this execution | before the first tab is set to `lab` in `catalog/releases.json`, held by `LAB_TAB_HELD_UNTIL` in `apps/edge-bff/tests/test_live_switch.py` |
+  | Lab tab rail entry (checker SERVE-3, TR-13; FUTURE_PLAN "The shell"; BUILT 2026-12-17 in `e28ecdfc` on the session branch of EXEC-CHART-PATTERNS, CP53 B, not deployed) | edge-bff hands each lab tab's rail entry (label, path, its own `<tab>-app`) only to principals holding it, and the shell draws and routes it | the lab-gap owner of this execution | before the first tab is set to `lab` in `catalog/releases.json`, held by `LAB_TAB_HELD_UNTIL` in `apps/edge-bff/tests/test_live_switch.py` |
   | CRIT-1's round trip on the real sites (ERRORS M548) | the admin's lab indicator survives the beta, the live Terminal with the same account, and the beta again | the lab-indicator builder | the first lab indicator's beta deploy (`INDICATOR_BETA_TO_LIVE.md` Part A step 12) |
   | A lab Flow indicator that needs a per-id row in shipped code (ERRORS M551, guide "A lab Flow indicator" step 6) | three tables in public or worker code are keyed by FL id: `terminal/src/app/flowIndicators.ts` `SINGLE_SECURITY` (an indicator on lots or a per-share price, hidden on an index page), the Backtest's point-in-time versions (`apps/backtest-worker/src/pit/`: an indicator that reads later data needs one, and the look-ahead gate refuses it without), and the special plots (`flowIndicators.ts`: FL23, FL49, FL51). A lab one needing a row is refused by `test_an_item_the_shipped_code_names_is_never_lab`; without its row it would show on an index page or fail the gate. The fix would derive each table from the registry entry (its unit, a `hindsight` field); not built, not asked | the lab-gap owner of this execution | the user asks for a beta-only Flow indicator of one of these kinds |
   | The stored examples match by kind (ERRORS M552 PV-5) | `app/examples.py` `not_released` and `_names` match bare ids across kinds; three ids are both a Screener metric and a preset. Held by `test_an_id_two_kinds_share_is_held_back_in_both_or_in_neither` (such an id is held back in both kinds or in neither) | the lab-gap owner of this execution | the user wants one of the shared ids at another stage in one kind |
@@ -22798,6 +22859,1630 @@ life global).
 - UD239: go untuk membangun fase 0 dan fase 1 di cabang (deploy beta tiap fase dengan konfirmasi terpisah).
 - UD240: chart utama selalu chart 1, atau chart lain bisa dijadikan utama (misalnya klik kanan "Make main").
 - UD241 (pemicu: sebelum fase 2): batas chart per plan di situs live.
+
+## EXEC-CHART-PATTERNS — mesin chart pattern TypeScript, halaman Chart Patterns (screener), indikator Terminal (rencana dicatat 2026-12-14; belum ada go membangun)
+
+**Kata user (verbatim), 2026-12-14:**
+- Permintaan: "Coba kamu inspek kondisi BFF kita secara spesifik bagian terminal. Karena kita akan menambahkan sebuah
+  indikator yang bisa dipakai di terminal, screener, dan backtest. Indikator yang kita rencanakan untuk ditambahkan
+  adalah indikator chart pattern. Chart pattern ini diderive menggunakan TypeScript engine ... Tugasmu di sini bukan
+  hanya menjadi eksekutor, tapi untuk memprovide advice, sekaligus cara paling efisien how we can carry this out, dan
+  memberikan indikator chart pattern-nya memang benar-benar akurat sebisa mungkin." Bersama tiga dokumen rancangan user
+  (bukan di repo): `RESEARCH_COMPUTE_WORKER_CHART_PATTERN_HANDOFF.md` (MD 01), `FRONTEND_ALL_CHART_PATTERNS_INDICATOR_HANDOFF.md`
+  (MD 02), `CHART_PATTERN_MATHEMATICAL_ENGINE_SPECIFICATION.md` (MD 03), revisi V3 14 Desember 2026.
+- Arah produk: "indikator tersebut seperti yang di screenshot bisa ditambahkan di terminal. Yang kedua adalah page
+  terpisah, yang intinya adalah page ini semacam on-demand screener ... filternya ada filter time frame, filter pattern,
+  filter status dari pattern tersebut ... Mungkin kita bisa mulai dulu dari page yang kedua."
+- Mockup: "Coba kau refer lagi ke HTML terlampir [mockup jendela Sector Analysis], gunakan mockup sesuai denga gambar di
+  Paint" (chart | pattern × timeframe dengan filter timeframe, volume, liquidity, sector; baris filter pattern; tabel);
+  lalu "untuk HTML kita bisa pakai sebagai draft. Tapi tentu belum final ... informasi-informasi yang ada di dalam HTML
+  tersebut bisa kita jadikan acuan ... di backend harus dibentuk apa saja."
+- Akurasi dan sub-agent: "Kamu sebenarnya bisa menilai sendiri kan, Tapi tentu tidak bisa hanya menilai dari data raw.
+  You have to visualize it. Apakah kita bisa menggunakan sub-agents ... sub-agent yang memberikan kandidat ... sub-agent
+  yang memverifikasi apakah secara visual, secara pivot, dan lain-lain, this pattern eligible atau tidak."
+- Model: "Untuk tingkat WPG kita bisa pakai Opus 5,5 medium. Pengintai pakai Sonnet medium or red." (WPG dibaca sebagai
+  verifikator; "or red" belum jelas, CP6.)
+- Sidik jari: "setiap pattern itu pasti exhibit indikator-indikator yang nominalnya pasti sama kalau di normalize.
+  Misalkan flag, dia pasti ciri khasnya Bollinger Band-nya ketembus ke atas, kemudian dia akan turun. Nah, di turun itu
+  kemungkinan di time frame-nya lebih kecil ada flag. ... saya akan menggunakan agent yang strong untuk membentuk draft
+  TypeScript untuk bisa dilakukan scout oleh Sonnet. Kemudian nanti ada lagi sub-agent yang menilai dan mengkalibrasi
+  initial model yang kita buat."
+- Catatan ini: "Draft TypeScript-nya kira-kira nanti output-nya apa. Silakan buat daftar dan rencananya exec MD dulu."
+  Ini go untuk mencatat rencana, belum go untuk membangun (AGENTS.md "Plans": approval to plan is not a command to
+  execute).
+
+**Draft tampilan (bukan final):** mockup HTML v2 dikirim ke user 2026-12-14 (di luar repo, data contoh): header + tombol
+Screen dan Detection settings; atas kiri chart pola terpilih (garis struktur, neckline/batas, target, invalidation, urutan
+tahap); atas kanan matriks pola × timeframe dengan filter Timeframe, Liquidity, Volume, Sector; baris filter Pattern,
+Direction, Stage, To breakout, To target; tabel satu baris per pola. Gayanya mengikuti mockup jendela Sector Analysis
+(`.fw-k`, `.tw`, `.pmx`, `.qt`).
+
+### Kondisi terverifikasi (main `80f12890`, 2026-12-14)
+
+- **Belum ada detektor chart pattern.** Tidak ada zigzag, pivot umum, double top, H&S, triangle, wedge, flag, cup di
+  `apps/` (grep 2026-12-14). Bahan yang ada: pivot k-bar terkonfirmasi k bar kemudian
+  (`apps/edge-bff/backtest/src/core/conditions.ts:222` `bullishDivergence`); swing SMI dan lapisan gambar Terminal
+  (`terminal/src/calc/indicators.ts:975-978` `alpha_divergence`, `DRAWINGS`); struktur HH/HL lab
+  (`terminal/src/lab/index.ts:96`); 20 pola candlestick (`backtest/src/core/candles.ts`, `candle-registry.json`).
+- **Rumus bersama sudah satu file, diimpor langsung.** Terminal, Screener core, Backtest core, screener-worker dan
+  backtest-worker mengimpor `terminal/src/calc/` dan `backtest/src/core/` lewat path relatif (worker: loader
+  `apps/backtest-worker/loader/resolve.mjs`, Dockerfile menyalin folder itu). `engine_version` meng-hash folder itu
+  (`apps/backtest-worker/src/version.ts`). Pola baru di `screener/src/core/transforms.ts` `PATTERNS` otomatis masuk
+  gerbang look-ahead (`apps/backtest-worker/tests/lookahead.test.ts`), `asof.test.ts` dan `lookback.test.ts`.
+- **Mesin di belakang yang relevan:** terminal-publisher (PostgreSQL → bucket `terminal-display`, termasuk
+  `xsection/intraday-{tf}` 1.500 bar terakhir), terminal-api (URL bertanda tangan), screener-worker (TypeScript saat
+  diminta, 2,75 GB, tidur saat sepi), backtest-worker (2 GB), idx-intraday-cron (5m/15m/1h/4h dari TradingView, 17:30
+  WIB), Redis + idx-redis-worker (bar live ±10 menit telat, SSE `/api/v1/live/bars` hanya ke Terminal untuk admin beta).
+- **Data:** tidak ada bar 1m. Kedalaman intraday: 5m sejak Jul 2026, 15m sejak Nov 2025, 1h/4h hampir semua saham sejak
+  Apr 2024 (DATABASE_SCHEMA.md `price_stock_idx_intraday`; BACKTEST_END_TO_END.md §19). Harian sejak 2018-01-02.
+  Screener dan Backtest belum membaca Redis (`BarSource.tail` di `core/barsource.ts` belum disambung).
+- **Terminal:** `lightweight-charts` 5.2.1; garis/arsir indikator lewat `DrawingPrim` (`terminal/src/app/indicators.ts`).
+  Terminal tidak pernah mengimpor `backtest/src/core` (TS memakai impor `.ts`; `allowImportingTsExtensions` tidak ada di
+  tsconfig Terminal): dicek saat fase Terminal.
+- **Benchmark TradingView:** chart pattern bawaan TradingView tidak bisa ditarik lewat konektor TradingView (pencarian
+  skrip standar "Double Bottom" kosong, 2026-12-14). Kunci jawaban dibuat sendiri (bagian Akurasi).
+
+**Kontras dengan MD 01-03 (keputusan rekonsiliasi diusulkan):**
+- Research Compute Worker baru dan bucket riset input/hasil (MD 01): tidak perlu untuk P0. screener-worker sudah menjadi
+  komputasi TypeScript saat diminta yang membaca berkas terbitan publisher; hasil per permintaan dikirim sebagai jawaban
+  worker seperti Screener sekarang.
+- 1m dan 5m (MD 01/02): 1m tidak ada sumbernya; 5m baru ±5 bulan. Ditampilkan sebagai "tidak tersedia/kurang riwayat",
+  bukan "tidak ada pola".
+- Redis dibersihkan saat EOD (MD 01, laporan user): tidak; kunci kedaluwarsa sendiri (TTL 2 hari, `idx_redis_worker.py`).
+  Data live untuk screener menunggu pipeline real time (EXEC-MULTI-TIMEFRAME "Kesiapan real time").
+- Pola sebagai item `lab` (MD 02): `INDICATOR_BETA_TO_LIVE.md` melarang item yang dihitung kode bawaan dengan kuncinya
+  menjadi lab; jalurnya (kind baru, atau released dengan go user) diputuskan di fase 3.
+- Paritas Terminal–Screener intraday: Screener memegang 1.500 bar terakhir, Terminal seluruh seri; pola yang sangat
+  panjang bisa berbeda, ditandai `windowStart`.
+
+### Daftar pola
+
+**16 pola inti** (TradingView All Chart Patterns, aturan per pola di MD 03 §5; ambang angka belum dikalibrasi):
+
+| # | Pola | Arah | Struktur | Target |
+|---|---|---|---|---|
+| 1 | Double Bottom | naik | L-H-L | neckline + kedalaman |
+| 2 | Double Top | turun | H-L-H | neckline − tinggi |
+| 3 | Triple Bottom | naik | L-H-L-H-L | neckline + kedalaman |
+| 4 | Triple Top | turun | H-L-H-L-H | neckline − tinggi |
+| 5 | Inverse Head and Shoulders | naik | bahu-kepala-bahu (lembah) | neckline + jarak kepala |
+| 6 | Head and Shoulders | turun | bahu-kepala-bahu (puncak) | neckline − jarak kepala |
+| 7 | Cup and Handle | naik | bibir-dasar-bibir + pegangan | garis pegangan + kedalaman |
+| 8 | Inverted Cup and Handle | turun | cermin #7 | cermin |
+| 9 | Falling Wedge | naik | 2 garis turun menyempit | garis atas + lebar awal |
+| 10 | Rising Wedge | turun | 2 garis naik menyempit | garis bawah − lebar awal |
+| 11 | Bullish Flag | naik | tiang naik + saluran sejajar turun | garis atas + tiang |
+| 12 | Bearish Flag | turun | tiang turun + saluran sejajar naik | garis bawah − tiang |
+| 13 | Bullish Pennant | naik | tiang naik + segitiga kecil | garis atas + tiang |
+| 14 | Bearish Pennant | turun | tiang turun + segitiga kecil | garis bawah − tiang |
+| 15 | Triangle (ascending, descending, symmetrical) | dua arah | 5 titik, 2 garis menyempit | garis yang ditembus ± lebar awal |
+| 16 | Rectangle | dua arah | 2 garis datar, ≥ 2 sentuhan per sisi | garis yang ditembus ± tinggi |
+
+**Tambahan opsional (CP1):** Ascending Channel dan Descending Channel (saluran sejajar tanpa tiang).
+
+**Urutan usulan (CP2):** pilot #1-2; gelombang 1 #3-6, #15-16; gelombang 2 #9-14; gelombang 3 #7-8; channel bila CP1 ya.
+Semua mulai di harian, ±100 saham paling likuid, lalu intraday.
+
+### Output mesin (draft TypeScript)
+
+Satu modul murni (tanpa jaringan, database, chart, jam sistem), dipakai Terminal, screener-worker dan backtest-worker.
+Nama di bawah logis; ditetapkan terhadap kode saat membangun.
+
+- **Masukan:** bar OHLCV yang sudah selesai satu saham satu timeframe (bentuk `Bars` dan kunci `barKey` yang sudah ada),
+  profil deteksi bervalidasi, cutoff.
+- **Keluaran 1, hasil scan (untuk halaman Chart Patterns dan overlay Terminal):**
+  - `engine`: versi mesin, hash profil.
+  - `input`: ticker, timeframe, bar pertama/terakhir, jumlah bar, cutoff.
+  - `health`: `ok` / `insufficient_history` / `bad_data`, `searchComplete`, alasan bila terpotong anggaran.
+  - `patterns[]`, satu per pola berbeda:
+    - identitas stabil (ticker, timeframe, jenis, kunci bar titik-titik awal), jenis, skala pivot;
+    - arah struktural, arah breakout (bila sudah), tahap `forming | awaiting | confirmed | reached | failed | expired | ambiguous`;
+    - titik (peran, kunci bar, harga, H/L, kapan diketahui, sementara atau tidak);
+    - garis (peran neckline/atas/bawah/tiang/pegangan, dua titik, kemiringan per bar), kurva mangkuk untuk cup;
+    - level: breakout (dua untuk pola dua arah), target (dua sebelum breakout), invalidation, tinggi, tanda kondisional;
+    - waktu: mulai, akhir, pertama terlihat, struktur lengkap, breakout, hasil;
+    - angka halaman: close, ke breakout, ke target, progress, R/R geometris, umur dalam bar;
+    - **sidik jari** (bagian Akurasi): tinggi/ATR, tinggi/harga, lama, simetri, retracement, posisi dan lebar Bollinger
+      Band, volume relatif, tren sebelumnya, residu garis; semuanya dari data sampai bar itu saja;
+    - **pemeriksaan**: setiap aturan dengan nilai, batas, lulus/gagal (mode diagnosis juga menyimpan kandidat yang
+      ditolak dan alasannya).
+- **Keluaran 2, seri sinyal (untuk Screener dan Backtest):** 0/1 per bar, menyala di bar konfirmasi (mis.
+  `double_bottom.breakout_up`, `…structure_complete`), lewat `PATTERNS` di `screener/src/core/transforms.ts`; tidak
+  pernah di bar awal pola.
+- **Bukan dari mesin:** Liquidity (nilai transaksi rata-rata 20 hari) dan Volume (bar terakhir ÷ rata-rata 20 bar)
+  dihitung dari harga yang sudah diterbitkan; coverage per timeframe dari screener-worker.
+- **Alat uji pilot (di luar halaman):** JSON kandidat, gambar standar per kandidat (polos dan bergaris, bar sesudah
+  konfirmasi disembunyikan), lembar penilaian. Data pasar dan gambar tidak masuk Git.
+
+### Akurasi: metode explore dengan sub-agent
+
+Ukuran yang dilaporkan per pola dan per timeframe, terpisah: ketepatan (yang dideteksi benar), kelengkapan (yang dilihat
+manusia tertangkap), waktu dan level (bar konfirmasi, target, garis). Alpha (apakah pola menguntungkan di IDX) diukur
+terpisah nanti di Backtest, sesudah mesin akurat.
+
+| Peran | Siapa | Tugas |
+|---|---|---|
+| Penyusun draft | agent kuat (sesi utama) | menulis mesin TypeScript dan alat uji |
+| Pencari utama | mesin, setelan longgar | mengusulkan kandidat dari data nyata (uji ketepatan) |
+| Pengintai | sub-agent Sonnet medium (CP6) | melihat chart polos, menunjuk pola yang terlihat (uji kelengkapan); memakai sidik jari untuk mencari tempat |
+| Render | kode | gambar standar, ukuran dan skala sama |
+| Verifikator | 2-3 sub-agent Opus 5.5 medium, buta terhadap skor mesin | gambar polos dulu (pola apa), lalu gambar bergaris dengan daftar periksa; Layak / Tidak / Ragu dengan alasan |
+| Cek angka | kode | pivot terkonfirmasi, harga di dalam garis, tinggi/ATR: hal yang bisa dihitung pasti tidak dinilai AI |
+| Juri | kode | suara mayoritas; tidak sepakat → antrean user |
+| Kalibrasi | user | sampel acak dan kasus sengketa; kesepakatan AI–user diukur per pola; pola dengan kesepakatan rendah tidak dinilai AI |
+
+Penangkal: jebakan (potongan tanpa pola, pola nyaris), kontrol positif (screenshot TradingView dari user), set ujian
+akhir dikunci sebelum penyetelan, perbaikan per kelas kesalahan (bukan per chart), sidik jari dibandingkan antara Layak
+dan Tidak untuk kalibrasi kualitas. Pola di dalam pola (flag kecil di timeframe lebih kecil di dalam pullback besar)
+dicatat sebagai hubungan induk-anak antar skala dan timeframe.
+
+### Sidik jari: daftar lengkap (user 2026-12-14: "Coba research lagi, tambahkan sebanyak mungkin.")
+
+Semua dicatat per pola, dihitung dari data sampai bar yang diukur saja (saat struktur lengkap dan saat breakout); tidak
+dipakai sebagai syarat sampai terbukti membedakan Layak dari Bukan di set latihan dan dikonfirmasi di set ujian akhir.
+Rumus indikator memakai registry yang ada (`indRegistry.json`, `flowRegistry.json`, `candle-registry.json`).
+
+- **A. Geometri (mesin):** tinggi ÷ ATR, tinggi ÷ harga (tall/short, Bulkowski), lebar dalam bar dibanding median jenisnya,
+  simetri waktu dan harga, retracement ÷ tiang, kemiringan dinormalisasi, residu sentuhan, jumlah sentuhan, kecepatan
+  menyempit, jarak ke apex, kebulatan dan lama di dasar (cup), panjang dan besar tren sebelumnya, posisi di rentang 52
+  minggu (Bulkowski: yearly price range), jarak ke high/low 52 minggu, gap di bar breakout, kekuatan bar breakout (posisi
+  close dalam bar, badan ÷ rentang), jarak tembus ÷ ATR, jeda bar dari struktur lengkap ke breakout, efisiensi arah tiang.
+- **B. Volatilitas:** ATR I30, NATR I31, StdDev I32, Historical Volatility I33, ADR I34, Bollinger I27/%B I28/Bandwidth
+  I29 (tembus band, persentil lebar), Keltner I11 (squeeze: Bollinger di dalam Keltner), Donchian I10, Alpha Volatile I54.
+- **C. Tren:** SMA I01, EMA I02, WMA I03, HMA I04, KAMA I05, Alpha KAMA I58, ADX I07, Aroon I08, Supertrend I09, Parabolic
+  SAR I12, MACD I06, PPO I25, TRIX I22 (posisi harga terhadap EMA50/200, kemiringan, kekuatan ADX).
+- **D. Momentum:** RSI I13, Stoch RSI I14, Stochastic I15, Williams %R I16, ROC I17, Momentum I18, CCI I19, CMO I20, TSI
+  I21, Ultimate I23, Awesome I24, BOP I26 (divergensi antar titik pola, jenuh beli/jual di titik).
+- **E. Volume:** Volume SMA I35/EMA I36, RVOL I37, PVO I38, Volume ROC I39, OBV I40, PVT I41, VWMA I42, VWAP I43, A/D I44,
+  CMF I45, Chaikin Osc I46, MFI I47, Force Index I48, EOM I49, NVI I50, PVI I51, KVO I52, Market FI I53 (tren volume
+  selama pola dan volume bar breakout: Bulkowski mencatat breakout naik lebih baik dengan volume naik selama pola dan
+  volume breakout besar).
+- **F. Candle di titik penting:** 20 pola candle (`candles.ts`) di titik pola dan bar breakout (mis. hammer di lembah
+  kedua), Inside Bar I55, Price Action I56/I57.
+- **G. Broker dan Flow (khas EDGE; data hari H terbaca mulai H+1):** Broker Inventory FL23, Net Buy Persistence
+  FL12/FL35, Silent Accumulation FL27, Institutional vs Retail FL34, Foreign Strength FL55, Broker Strength FL56,
+  Concentration FL13-FL16/FL38, Buy VWAP dan Implied Cost FL17-FL20/FL39/FL45 (biaya broker besar dibanding neckline),
+  Block Money FL09/FL54, Activity Spike FL32/FL40, Insider FL31, Foreign × Domestic FL49/FL50, Loaders FL51.
+- **H. Konteks pasar:** tren dan rezim IHSG, kekuatan relatif sektor (Sector Analysis), breadth pasar, likuiditas
+  (nilai transaksi 20 hari), kelompok kapitalisasi (EXEC-MCAP), aksi korporasi di dekat pola (`idx_event_annotation`).
+- **I. Multi-timeframe:** pola searah di timeframe lebih besar, tren timeframe lebih besar, hubungan induk-anak.
+- **K. Timeframe lebih kecil di dalam pola (user 2026-12-14: "ada pattern forming di time frame 1 jam. Kita tidak bisa
+  hanya melihat sidik jari indikator di pola 1 jam. Kita perlu melihat sidik jari di pola 15 menit dan sebagainya to
+  validate"):** tangga 1D → 4h, 1h; 4h → 1h, 15m; 1h → 15m, 5m; 15m → 5m; 5m → tidak ada (tidak ada bar 1m). Diukur di
+  bar timeframe kecil yang selesai sebelum atau sama dengan saat ukur (penyejajaran as-of `core/frames.ts`): volume
+  mengering selama konsolidasi, squeeze di timeframe kecil, low yang makin tinggi di dalam konsolidasi, pola kecil di ujung
+  pola besar, kualitas breakout di timeframe kecil (volume, posisi close, gap pembukaan sesi, bertahan di atas VWAP harian,
+  retest). Cakupan: hanya pola sejak data timeframe kecilnya ada (1h/4h sejak Apr 2024, 15m sejak Nov 2025, 5m sejak Jul
+  2026); sebelum itu "tidak tersedia", bukan nol. Dihitung di server (screener-worker memegang 1.500 bar terakhir per
+  timeframe intraday); di Terminal lihat CP7.
+- **J. Baru (perlu dibuat, belum di registry):** efficiency ratio, R² regresi tiang, Hurst exponent, autokorelasi return.
+- **Hanya untuk hasil, tidak untuk deteksi:** throwback dan pullback sesudah breakout (Bulkowski: tanpa throwback hasilnya
+  lebih baik pada 97% jenis pola breakout naik).
+
+Disiplin: banyak ciri dengan sampel kecil memberi temuan palsu; per jenis pola hanya sedikit ciri yang dinaikkan,
+masing-masing dengan bukti set latihan dan konfirmasi set ujian akhir, dicatat di sini.
+
+### Fase
+
+- **F0 — Rencana (bagian ini).** Selesai saat dicatat; menunggu jawaban CP1-CP6 dan go.
+- **F1 — Mesin inti + pilot** (setelah go): pivot multi-skala terkonfirmasi, ATR dan sidik jari, pola #1-2, tahap dan
+  level; tes rumus, tes awalan (hasil dengan data sampai t = hasil penuh yang diketahui sampai t); alat render; pilot ±40
+  gambar (kandidat, jebakan, kontrol), 2 verifikator, sampel kalibrasi user ±20. Letak: `apps/edge-bff/backtest/src/core/`
+  di samping `candles.ts`; perubahan core dicatat di baseline tripwire (`scripts/screener/check_backtest_untouched.mjs`)
+  dengan bagian EXEC ini. Laporan: kesepakatan AI-user, ketepatan, kelengkapan, contoh salah.
+- **F2 — Gelombang pola** (urutan CP2), tiap gelombang dengan putaran verifikasi dan kalibrasi yang sama, set ujian
+  akhir sekali per gelombang.
+- **F3 — Screener:** endpoint scan saat diminta di screener-worker (cutoff, coverage, hasil per pola), Liquidity dan
+  Volume, halaman Chart Patterns dari draft v2 (tab baru `<tab>-app`, EDGE design system, `CHART_INTERACTIONS.md`,
+  `UI_TABLES_LAYOUT.md`, `PAGE_PERFORMANCE.md`); tahap rilis per `LIVE_PROMOTION.md`.
+- **F4 — Terminal:** indikator overlay (Bullish / Bearish / All) dari keluaran 1 lewat lapisan `DRAWINGS`; Terminal tidak
+  diubah tampilannya; `INDICATOR_BETA_TO_LIVE.md`.
+- **F5 — Backtest:** kondisi dari keluaran 2; gerbang look-ahead.
+- Setiap deploy ditanyakan terpisah (AGENTS.md "Deploys").
+
+### Risiko
+- AI menilai AI: ditekan dengan verifikator buta, jebakan, kontrol positif dan kalibrasi user; angka akurasi hanya dari
+  set ujian akhir.
+- Penglihatan AI tertipu skala gambar: semua gambar dirender dengan aturan yang sama.
+- Biaya token sebanding jumlah gambar: pilot kecil, skala penuh dihitung dari pilot.
+- Pola panjang melampaui 1.500 bar intraday Screener: ditandai, tidak diam-diam berbeda.
+- Ambang angka belum dikalibrasi: profil awal ditandai "belum dikalibrasi" sampai set ujian akhir lulus.
+
+### Pertanyaan ke user (register "Pending decisions": CP1-CP6)
+- CP1: daftar 16 pola inti benar; tambah Ascending/Descending Channel?
+- CP2: pilot double bottom/top, atau flag (ciri Bollinger Band paling jelas untuk menguji ide sidik jari)?
+- CP3: Liquidity = rata-rata nilai transaksi 20 hari (Any / ≥ Rp1B / ≥ Rp10B / ≥ Rp50B), Volume = bar terakhir ÷ rata-rata
+  20 bar (Any / ≥ 1.5× / ≥ 2×)?
+- CP4: sort tabel halaman ini: klik = satu kolom + Shift untuk kolom ke-2/3 (mockup Sector terlampir) atau tiap klik
+  menambah kolom (`UI_TABLES_LAYOUT.md` T9)?
+- CP5: tombol Screen memindai semua saham × semua timeframe (draft), atau hanya pilihan filter; nama tahap Forming /
+  Awaiting breakout / Breakout confirmed / Target reached / Failed / Expired.
+- CP7: sidik jari timeframe kecil (K): di Terminal dihitung juga (unduhan timeframe kecil saat detail pola dibuka) atau
+  hanya di halaman Chart Patterns; verifikator juga diberi gambar timeframe kecil?
+- CP8: kalibrasi oleh user: menilai ±20 sampel dan kasus sengketa per putaran (pilot dan tiap gelombang).
+- CP6: pengintai Sonnet medium; arti "or red" (mis. Sonnet high sebagai cadangan)?
+- Go untuk F1.
+
+**Jawaban user dan go F1, 2026-12-14:** "CP2 flag, CP6 Sonnet medium, CP8 ok, go F1", dengan pertanyaan "berarti
+database yang dites adalah database yang ada di railway saja ya? Dan kita akan testing harga ke belakang kan, bukan hanya
+harga latest." Dijawab: ya, PostgreSQL Railway (`Postgres`, satu-satunya database data pasar, dipakai bersama beta dan
+live) dibaca baca-saja lewat pgweb (`verification/terminal_api/pgq.py`; harian final 2018-01-02 s.d. 2026-12-14, dibaca
+2026-12-14), baris yang sama dengan yang diterbitkan publisher (`Daily`, `is_final`); dan ya, seluruh riwayat diputar ulang
+bar demi bar (kausal), dibagi menurut waktu menjadi set latihan dan set ujian akhir yang dikunci. CP7 bagian verifikator
+belum dijawab: default pilot, verifikator melihat gambar timeframe pola saja; gambar timeframe kecil diuji kemudian (data
+1h/4h baru sejak Apr 2024).
+
+**F1 diperjelas:** pilot = Bullish Flag dan Bearish Flag (#11-12), harian, ±100 saham paling likuid (diturunkan dari nilai
+transaksi, bukan daftar), riwayat 2018-sekarang.
+
+### Rencana ujung ke ujung dengan peran agent (user 2026-12-14: "coba sekarang layout plan dari end to end. Karena setiap pekerjaan akan dilakukan dengan tipe agent yang berbeda")
+
+| Langkah | Pelaku | Hasil | Gerbang |
+|---|---|---|---|
+| 1.1 Snapshot data | sesi utama + kode | OHLCV harian 2018-sekarang ±100 saham likuid dari Railway (baca-saja, di luar Git), id snapshot, pembagian latihan / ujian akhir | — |
+| 1.2 Mesin inti + flag | sesi utama (Opus 5.5) | pivot multi-skala, ATR, detektor flag, tahap, level, sidik jari, pemeriksaan; tes rumus dan tes awalan (kausal) | tes lulus |
+| 1.3 Tinjauan kode independen | agent baru (model: CP9) | temuan look-ahead dan geometri | temuan diperbaiki |
+| 1.4 Putar ulang set latihan | kode | kandidat (setelan longgar) | — |
+| 1.5 Render | kode | gambar polos dan bergaris, jebakan, kontrol | — |
+| 1.6 Pengintai | sub-agent Sonnet medium | pola yang terlihat di chart polos (kelengkapan) | — |
+| 1.7 Verifikator | 2 sub-agent Opus 5.5 medium, buta | Layak / Tidak / Ragu + daftar periksa | — |
+| 1.8 Juri dan angka | kode | suara mayoritas, antrean sengketa, ketepatan, kelengkapan | — |
+| 1.9 Kalibrasi | user | ±20 sampel + sengketa di galeri review | kesepakatan AI-user |
+| 1.10 Analis kalibrasi | agent (model: CP9) | kelas kesalahan, sidik jari Layak vs Tidak, usulan aturan per kelas | — |
+| 1.11 Perbaikan | sesi utama | aturan/ambang diubah, ulang 1.4-1.10 (paling banyak 3 putaran, CP10) | — |
+| 1.12 Ujian akhir | kode + verifikator + user | angka akurasi set ujian akhir (sekali) | user setuju |
+| F2 gelombang | sama dengan 1.2-1.12 per gelombang; intraday sesudah harian | angka per pola dan timeframe | user setuju per gelombang |
+| F3 halaman | sesi utama | endpoint screener-worker, halaman Chart Patterns, cek tampilan dan performa | deploy beta dengan konfirmasi; user mencoba |
+| F4 Terminal | sesi utama | overlay Bullish / Bearish / All | deploy beta dengan konfirmasi |
+| F5 Backtest dan alpha | sesi utama + analis (model ditanyakan saat itu) | kondisi Backtest, statistik hasil pola | user |
+| Cek ulang (AGENTS.md aturan 8) | agent pilihan user | verdict per temuan | hanya dengan persetujuan user |
+
+Orkestrasi 1.6-1.8: satu putaran sub-agent per langkah (di bawah 10 agent), lewat alat Workflow hanya bila user memintanya
+(CP11); tanpa itu, sub-agent dijalankan satu per satu dari sesi utama.
+
+**User 2026-12-14: "Ok proceed. Analisis kalibrasi Fable 5.2 high."** (go untuk langkah 1.1 dan 1.2; analis kalibrasi
+langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipindah user ke Fable 5.2.)
+
+### Progres F1
+
+- **1.1 Snapshot data (2026-12-14, selesai).** `verification/chart_patterns/snapshot.py`, baca-saja lewat pgweb: 100 saham
+  biasa dengan rata-rata nilai transaksi tertinggi 250 sesi terakhir (sejak 2025-11-28), seluruh riwayat harian final
+  masing-masing: 169.958 bar, 2018-01-02 s.d. 2026-12-14, id snapshot `62e26e6b91f3abf6`; 0 bar dibuang. Set ujian akhir =
+  pola dengan bar breakout sejak 2025-01-01 (dikunci), sisanya set latihan. Tidak dicakup: saham yang kini tidak likuid atau
+  sudah delisting (universe dipilih dari nilai transaksi terbaru), intraday. Data di `verification/chart_patterns/data/`
+  (di luar Git).
+- **1.2 Mesin inti + flag (2026-12-14, `c02916b`, diuji penyusunnya saja).** `apps/edge-bff/chartpatterns/`:
+  - pivot skala 2, 3, 5, 8 (diketahui `skala` bar kemudian), tampilan swing berselang;
+  - Bullish Flag dan Bearish Flag (cermin): tiang L0-H1, saluran H1-H3 dan L2-L4; L4 = low terendah sesudah H3 sejauh ini
+    (bukan pivot yang menunggu `skala` bar: flag sering breakout 1-2 bar sesudah low terakhir; penyesuaian MD 03 5.12);
+  - tahap forming / awaiting / confirmed / reached / failed / expired / ambiguous; level dibekukan di bar breakout; hasil
+    dinilai mulai bar berikutnya;
+  - 28 angka sidik jari (rumus dari `terminal/src/calc/indicators.ts` `F`, tidak ada rumus ganda) dan daftar pemeriksaan per
+    aturan; `flagSignals` untuk Screener/Backtest;
+  - profil `FLAG_V0` (tebakan awal) dan `FLAG_V0_LOOSE` (jaring lebar pilot), keduanya belum dikalibrasi.
+  - **Letak diubah dari rencana:** folder sendiri, bukan `backtest/src/core`. Alasan: `core` di-hash ke `engine_version`
+    Backtest dan Screener yang live; mesin riset yang berubah tiap putaran tidak boleh menggeser versi itu. Dipindah ke
+    samping `candles.ts` saat disambung (F3), dengan baseline tripwire dicatat saat itu.
+  - Tes: 13 dari 13 (`npm test`; deret sintetis: aturan, cermin, kausalitas dan uji-dirinya). CI: job `chartpatterns` di
+    `backtest-lookahead.yml`.
+  - Data nyata (`replay.ts --profile loose --probe 12`): 100 dari 100 saham sehat, 1.741 pola (216 duplikat satu tiang
+    disembunyikan), 1 detik; uji kausalitas di bar nyata lulus (12 saham, 904 potongan, 37.292 event dibandingkan).
+    Kandidat dengan breakout: set latihan 773, set ujian akhir 309.
+  - Dilihat penyusun (12 deteksi acak set latihan, profil longgar; bukan angka akurasi): sebagian flag kecil terlihat
+    wajar; dua kelas kesalahan sudah tampak dan masuk putaran kalibrasi, tidak ditambal sekarang: (a) titik jangkar di
+    sumbu candle tunggal yang melonjak membuat garis saluran miring tajam; (b) "flag" sesudah tiang sangat panjang yang
+    koreksinya besar dan curam (lebih mirip pembalikan).
+  - Masuk daftar cek (`RECHECK.md`, `feature/chart-patterns-f1-engine`, status `to_check`): langkah 1.3.
+- **User 2026-12-14: "CP12 sesuai usulan, lanjut possible untuk tinjauan kode independen dilakukan nanti terakhir saja
+  setelah semua pattern selesai."** (jumlah sampel sesuai usulan; soal tinjauan di akhir: CP14.)
+- **User 2026-12-14: "CP9 Opus 5.5 medium, CP10 3 putaran, CP11 Workflow, lanjut 1.3".** Peninjau kode 1.3 = Opus 5.5 medium; paling banyak 3 putaran penyetelan; putaran
+  pengintai dan verifikator lewat Workflow.
+- **1.3 Tinjauan kode independen (2026-12-14, selesai; perbaikan `d14da8c0`, diuji penyusunnya saja).** Satu agent Opus 5.5
+  medium, baca-saja, diberi kode dan butir yang harus dipatahkan. 14 temuan (R1-R14, 11 direproduksi dengan probe; ERRORS
+  M835; baris RECHECK `check/CP-REVIEW-20261214/R1`-`R14`): 13 diperbaiki, R13 pertanyaan desain (CP13).
+  - Yang terpenting: kandidat yang sudah forming saat pivot terakhirnya diketahui tidak diumumkan (R1); target ≤ 0 bisa
+    keluar sebelum breakout (R2); uji kausalitas hanya membandingkan sebagian field dan uji-dirinya tidak menjalankan
+    mesin bocor (R4); set ujian akhir "terkunci" ternyata ikut dibaca dan dicetak tiap replay, dan universe dipilih dari
+    periode ujian (R9).
+  - Yang dinyatakan sehat oleh peninjau: tidak ada look-ahead pada sinyal, event, titik, garis, level, pemeriksaan dan
+    sidik jari pola terkonfirmasi (kecuali `scales`, R3); cermin persis; id unik.
+  - Sesudah perbaikan: tes 18 dari 18 (7 gagal di mesin `c02916b`); `replay --probe 100`: 10.013 potongan (longgar) dan
+    2.963 (v0) lulus; probe peninjau sendiri: 0 beda, 0 harga ≤ 0.
+  - **Snapshot diganti (R9):** universe = 100 saham biasa dengan nilai transaksi tertinggi 250 sesi SEBELUM 2025-01-01
+    (sejak 2023-12-11), 192.387 bar, id `621e54305a046d08`. Set latihan = semua bar yang dibaca hasil pola sebelum
+    2025-01-01; di antara dua set = embargo. Angka set ujian tidak lagi ditulis atau dicetak tanpa `--final-test`.
+    Sebelum perbaikan, jumlah dan hasil kandidat set ujian sempat tercetak dan dilaporkan ke user (309): tidak ada aturan
+    atau ambang yang diubah berdasarkan itu, dan universenya kini berbeda.
+  - Aturan baru (kelas data, bukan kalibrasi bentuk): pola dengan lebih dari 20% bar tanpa rentang harga (high = low:
+    tidak ada transaksi) bukan pola (`maxStillShare`); 35 dari 1.082 kandidat lama seperti itu.
+- **1.4-1.5 Bahan putaran 1 (2026-12-14, `sample.ts`, selesai).** Dari set latihan saja (986 kandidat dengan breakout,
+  profil longgar): 100 Bullish Flag + 100 Bearish Flag acak, 12 jebakan (garis kandidat lain ditempel di bagian lain saham
+  yang sama), 12 kontrol (flag sintetis bersih yang dikonfirmasi mesin; bukan bukti akurasi), tiap item dua gambar (polos,
+  bergaris) dipotong di bar breakout, id acak; 120 jendela pengintai 120 bar (separuh acak, separuh di sekitar gerak ≥ 4 ATR
+  dalam 10 bar). 568 gambar di `out/round1/` (di luar Git). Kontrol positif dari screenshot TradingView user belum ada.
+- **User 2026-12-14: "Putaran 1 masih perlu? CP 13 tetap laporkan", lalu "Go putaran 1".** CP13: bearish flag dengan target
+  ≤ 0 tetap dilaporkan tanpa target (`958498bf`: `levels.target` null, `flags.noTarget`; bisa gagal atau kedaluwarsa, tidak
+  pernah "reached"; 43 pola set latihan; tes 18 dari 18; probe 100 saham 9.930 potongan lulus). Jalur cepat (CP15 A):
+  putaran flag sebagai uji kepercayaan AI sekali; pola lain dibangun per keluarga tanpa berhenti per langkah; satu putaran
+  gabungan; keputusan kecil diambil agent dan dicatat; laporan di tiga titik. CP14 memakai default: satu tinjauan kode di
+  akhir, uji ulang perbaikan M835 digabung ke sana.
+- **1.6-1.8 Putaran 1 (2026-12-14, Workflow `wf_93f5d2d3-487`, berjalan):** 2 pengintai Sonnet medium (120 jendela), 6
+  verifikator Opus 5.5 medium (224 item, tiap item 2 verifikator independen, gambar polos dulu lalu bergaris). Bahan
+  dirender ulang dari `958498bf` (set latihan 996 kandidat dengan breakout).
+
+- **F2 keluarga reversal (2026-12-14, `9f4d92a6`, diuji penyusunnya saja; dibangun sambil putaran 1 berjalan, jalur A).**
+  - Inti mesin dipisah dari aturan flag: `core.ts` (putar ulang, tahap, cermin, duplikat, hasil) dan satu berkas per
+    keluarga (`Detector`, ditulis untuk sisi yang breakout ke atas; inti menjalankannya di tampilan cermin untuk sisi lain).
+    Kandidat flag set latihan sama persis dengan `958498bf` (1.698 longgar, 355 v0), kecuali `scales` kini hanya skala
+    yang tiangnya sendiri lolos (62 pola).
+  - `reversal.ts`: Double Bottom/Top (2 pivot + dasar terakhir berjalan, neckline datar), Triple Bottom/Top (4 pivot,
+    neckline = puncak antara yang lebih tinggi), Inverse H&S / H&S (kepala menonjol ≥ `headProminence`, neckline lewat dua
+    puncak, boleh miring). Lima titik dibaca H&S atau triple, tidak pernah keduanya. Wajib ada tren masuk (≥
+    `minPriorTrend` tinggi pola dalam 60 bar) dan dasar pertama adalah low tren itu. Dasar terakhir dan kenaikan
+    sesudahnya masing-masing satu ayunan (`maxInnerRebound`). Satu sinyal per neckline.
+  - Keputusan kecil yang diambil agent (jalur A): ambang awal reversal di `config.ts` (`REVERSAL_V0`, belum dikalibrasi);
+    duplikat reversal dikelompokkan per puncak neckline terakhir, bentuk lima titik menang atas double di dalamnya.
+  - Cacat yang tertangkap pengaman replay saat membangun: neckline miring H&S yang diperpanjang bisa turun ke ≤ 0;
+    diperbaiki di inti untuk semua garis miring (kandidat berakhir saat garisnya keluar dari rentang harga).
+  - Tes 25 dari 25; `replay --probe 100` 9.003 potongan lulus. Set latihan, profil longgar, dengan breakout: double bottom
+    230, double top 259, triple bottom 88, triple top 87, inverse H&S 238, H&S 261. Dilihat penyusun 12 deteksi acak
+    (bukan angka akurasi): bentuk umumnya terbaca; kelas kesalahan yang sama dengan flag tampak lagi (titik di sumbu
+    candle yang melonjak), dan neckline H&S yang sangat curam.
+  - Daftar cek: `feature/chart-patterns-reversal` (`to_check`).
+- **F2 keluarga konsolidasi (2026-12-14, diuji penyusunnya saja; dibangun sambil menunggu kalibrasi user, jalur A).**
+  - `consolidation.ts`: Triangle (ascending, descending, symmetrical), Rectangle, Falling Wedge, Rising Wedge. Dua garis
+    lewat titik ayunan: garis atas (garis breakout) lewat dua puncak terkonfirmasi; garis bawah lewat dua lembah
+    terkonfirmasi (bentuk lima titik) atau lewat satu lembah terkonfirmasi dan low terakhir yang berjalan (bentuk empat
+    titik; low itu baru dihitung setelah bertahan sebanyak bar skalanya dan merupakan kaki turun yang nyata). Bentuk
+    dibaca dari seberapa lebih tinggi/rendah titik kedua tiap garis terhadap titik pertamanya, dalam lebar pola. Target =
+    garis breakout + lebar awal (paling besar rentang pola); invalidation = low terakhir atau garis bawah, mana yang lebih
+    rendah. Satu sinyal per puncak terakhir (bentuk lima titik menang atas empat titik).
+  - Pelajaran putaran 1 flag dipakai di sini sebagai aturan sejak awal, bukan ambang: (1) low yang baru berumur 1-3 bar
+    tidak boleh menentukan garis (`last_low_stood`); (2) garis hanya dipercaya di dekat titik-titiknya: dua titik tiap
+    garis harus merentang minimal `minAnchorSpan` dari panjang pola (kelas "garis tuas" analis, G1); (3) breakout di
+    ujung pertemuan garis bukan breakout (`minOpenWidth`).
+  - Keputusan kecil yang diambil agent (jalur A): (a) satu tipe = satu arah, jadi bentuk dua arah punya dua tipe
+    (`rectangle_up` / `rectangle_down`, `ascending_triangle_up` / `_down`, `descending_triangle_up` / `_down`,
+    `symmetrical_triangle_up` / `_down`; `falling_wedge` naik, `rising_wedge` turun), nama mengikuti bentuk di chart
+    asli; halaman bisa mengelompokkannya per bentuk; (b) ambang awal `CONSOLIDATION_V0` dan `_LOOSE` di `config.ts`,
+    belum dikalibrasi; (c) `Detector.measure` menerima bar yang dibaca (garis bawah di bar itu).
+  - Tiga cacat struktur yang ditemukan penyusun dari 3 × 20 gambar acak set latihan dan diperbaiki sebelum commit:
+    saluran miring terbaca rectangle (kemiringan diukur terhadap rentang titik, yang isinya kemiringan itu sendiri;
+    kini terhadap lebar pola); garis dari dua titik berdekatan diperpanjang ratusan bar; lonjakan-dan-surut terbaca
+    segitiga/wedge (`maxDrift`, dan panjang minimum 12-15 bar). Breakout konsolidasi set latihan 8.479 → 4.506.
+  - Tes 33 dari 33 (8 baru di `consolidation.test.ts`, tiga di antaranya dibuktikan gagal bila aturannya dicabut);
+    `replay --probe 100`: 8.497 potongan lulus, tidak ada level ≤ 0. Set latihan, profil longgar, dengan breakout:
+    rectangle naik 320 / turun 435; ascending triangle naik 312 / turun 589; descending triangle naik 616 / turun 396;
+    symmetrical triangle naik 221 / turun 284; falling wedge 732; rising wedge 601. Flag dan reversal tidak berubah
+    (429 / 567; 230, 259, 88, 87, 238, 261). Bukan angka akurasi: itu tugas putaran verifikasi gabungan.
+  - Belum: Pennant (tiang + segitiga kecil) ikut putaran perbaikan flag, karena memakai geometri flag yang sama dan 118
+    dari 200 kandidat flag putaran 1 justru berbentuk menyempit; Cup and Handle; tumpang-tindih antar keluarga (pivot
+    yang sama bisa terbaca flag dan segitiga) diselesaikan bersama pennant.
+  - Daftar cek: `feature/chart-patterns-consolidation` (`to_check`).
+- **F2 Cup and Handle (2026-12-14, diuji penyusunnya saja; jalur A).**
+  - `cup.ts`: Cup and Handle dan Inverted Cup and Handle (cermin). Bibir kanan = puncak ayunan terkonfirmasi; bibir kiri =
+    puncak ayunan terdekat sebelumnya yang setinggi bibir kanan (ayunan di antaranya adalah isi cangkir, jadi kedua
+    bibir tidak bertetangga di daftar ayunan); dasar = low terendah di antaranya. Syarat: panjang cangkir, kedalaman
+    dalam ATR, kedua bibir setara (`lipTol`), dasar tidak di tepi (`minBottomPos`), isi cangkir (`minFill`), ada kenaikan
+    menuju bibir kiri, pegangan = low terakhir yang berjalan sesudah bibir kanan (mengembalikan 5-60% kedalaman, paling
+    lama `maxHandleRatio` dari panjang cangkir). Breakout = close di atas bibir kanan; target = bibir kanan + kedalaman;
+    invalidation = low pegangan.
+  - Keputusan kecil yang diambil agent: garis breakout datar di tinggi bibir kanan (bukan garis miring pegangan), supaya
+    garisnya ditentukan pivot dan bukan low yang masih bergerak; ambang awal `CUP_V0` / `_LOOSE`, belum dikalibrasi.
+  - Tes 37 dari 37 (4 baru di `cup.test.ts`; tiap seri "bukan cangkir" terbukti menjadi cangkir bila satu aturannya
+    dicabut); `replay --probe 100`: 8.505 potongan lulus. Set latihan, profil longgar, dengan breakout: cup and handle
+    373, inverted 338; keluarga lain tidak berubah. Dilihat penyusun 12 deteksi acak: susunan bibir-dasar-bibir-pegangan
+    benar, tetapi dasar runcing (bentuk V) masih lolos: `cup_fill` belum memisahkan V dari mangkuk, tugas putaran
+    verifikasi gabungan.
+  - Dengan ini 14 dari 16 pola inti punya detektor; sisanya Bullish dan Bearish Pennant (ikut putaran perbaikan flag).
+  - Daftar cek: `feature/chart-patterns-cup` (`to_check`).
+- **1.6-1.8 Putaran 1 selesai (2026-12-14, Workflow `wf_93f5d2d3-487`: 8 agent, 0 gagal; juri `judge.ts`).** Set latihan,
+  profil longgar, 200 kandidat flag dengan breakout + 12 jebakan + 12 kontrol:
+  - Verifikator: 12 dari 12 jebakan ditolak oleh keduanya; kontrol sintetis diterima 19 dari 24 suara; dua verifikator
+    sama pada 188 dari 200 kandidat, berlawanan pada 2 (kappa 0,59).
+  - **Ketepatan mesin (profil longgar): 4 dari 200 layak menurut kedua verifikator (2%), 15 sengketa, 181 tidak layak.**
+    Bullish 4 layak + 12 sengketa dari 100; bearish 0 layak + 3 sengketa dari 100. Kandidat yang juga lolos ambang
+    `FLAG_V0` (dihitung dari sidik jari): 29, di antaranya 1 layak, 8 sengketa, 20 tidak layak.
+  - Alasan menolak (jumlah suara): saluran tidak sejajar, yaitu menyempit atau melebar (318); tiang bukan gerak tajam
+    (234); konsolidasi terlalu besar atau lama dibanding tiang (230); breakout tipis, candle terakhir hanya menyentuh garis
+    (186); garis tidak di puncak/lembah ayunan, termasuk sumbu candle yang melonjak (54); arah konsolidasi searah tiang (35).
+  - Kelengkapan terhadap pengintai (40 tanda di 37 dari 120 jendela; tanda pengintai sendiri belum diverifikasi): profil
+    longgar menemukan 20 dari 40 (14 dengan breakout); `FLAG_V0` 4 dari 40.
+  - Arti: sebagai detektor flag, aturan sekarang belum layak; masalahnya di aturan bentuk (bukan hanya ambang): banyak
+    kandidat sebenarnya segitiga, wedge atau pembalikan. Yang belum diketahui: apakah verifikator terlalu ketat dibanding
+    mata user (kalibrasi 1.9).
+- **1.9 Kalibrasi user (2026-12-14, dikirim):** galeri 41 gambar (4 layak, 15 sengketa, 16 tidak layak acak, 3 kontrol, 3
+  jebakan; tanpa menampilkan vonis AI), jawaban disalin user ke chat.
+  Galeri dibuat ulang dua langkah (CP16 A, `gallery.ts`): 41 gambar yang sama; langkah 1 dipotong di bar breakout (ongoing,
+  dasar angka akurasi), langkah 2 membuka 30 bar sesudahnya dengan garis target dan invalidation (formed, mengukur pengaruh
+  melihat hasil; tidak pernah bar periode ujian akhir); jawaban galeri pertama dipakai sebagai langkah 1; semua jawaban
+  terkumpul di satu kotak dan disalin sekali di akhir.
+- **1.10 Analis kalibrasi (2026-12-14, selesai):** satu agent Fable 5.2 high, baca-saja, set latihan saja. Laporan apa
+  adanya: `verification/chart_patterns/reports/round1_calibration_analysis.md`. Temuan utamanya, dengan angka kunci
+  dihitung ulang oleh sesi utama memakai mesin sendiri (cocok):
+  - Hanya 53 dari 200 kandidat berbentuk saluran sejajar; 118 menyempit (segitiga, pennant, wedge), 17 melebar, 12 datar
+    atau ikut arah tiang. `parallelTol` 0,9 meloloskan semuanya (`flag.ts`, gerbang `parallel`).
+  - Tiga angka yang sudah ada memisahkan penilaian verifikator: `rollback`, `parallel`, `width_to_pole` (ke-19 kandidat
+    layak/sengketa: rollback ≤ 0,45 dan lebar ≤ 0,34; 17 dari 19 parallel ≤ 0,38). Tidak ada angka tiang yang memisahkan.
+  - Profil kandidat `FLAG_V1_CANDIDATE` (`config.ts`: 8 ambang; belum diadopsi): 996 → 141 breakout; dari 200 yang
+    dinilai tersisa 26 = 4 dari 4 layak, 12 dari 15 sengketa, 10 dari 181 tidak layak (ketepatan ketat 2% → 15%, longgar
+    9,5% → 62%, pada sampel yang sama dengan yang dipakai memilih ambang).
+  - Yang hilang ada di geometri, bukan ambang: dari 40 tanda pengintai, pencocokan KETAT (ujung tiang ±2 bar dan breakout
+    di dalam tanda; kini dicetak `judge.ts`) menemukan 4 dengan profil longgar, 0 dengan v0, 0 dengan kandidat v1
+    (pencocokan longgar lama: 20, 4, 4; ia juga menghitung struktur lain di bar yang sama). Sebab dari 20 tanda yang
+    luput: 8 flag breakout sebelum punya puncak saluran kedua (mesin menunggu 4 pivot); 6-7 mati di breakout karena
+    garis bawah ditarik ke "low terakhir" yang baru berumur 1-3 bar; 4 tanpa pivot di ujung tiang; 2 awal tiang.
+  - Angka baru yang diminta analis sudah dicatat mesin di sidik jari flag, tanpa menjadi gerbang (`flag.ts`):
+    `convergence` (parallel bertanda), `last_low_age`, `last_low_stood`, `breakout_thrust_atr`, `pole_speed`,
+    `pole_wick_share`, `pole_prominence`, `pole_skips`, `pole_gap_share`, `pole_still_bars`, `upper_/lower_anchor_span_share`.
+  - Belum bisa disimpulkan: ketepatan v1 di luar sampel; benar-tidaknya verifikator (mereka menolak 5 dari 24 suara
+    kontrol, 4 karena garis menyempit/melebar); apa pun tentang bearish flag (0 layak dari 100).
+  - Putaran perbaikan 1 (langkah 1.11) menunggu kalibrasi user (1.9) dan CP17 (apakah satu koreksi tanpa saluran penuh
+    sudah flag). Tidak ada ambang yang diadopsi sebelum itu.
+- **CP17 dijawab (2026-12-14):** user: "Kita akan go WC, tapi tolong catat dulu dan konfirmasi pemahaman saya." Dibaca
+  sebagai opsi C: flag dideteksi sebagai dua tipe bernama, "flag saluran" (dua puncak dan dua lembah, aturan sekarang)
+  dan "flag ketat" (satu koreksi sesudah tiang), masing-masing diukur akurasi dan sidik jarinya sendiri, dibangun
+  bersama pennant. Pembacaan "WC" = C ditanyakan balik; pembangunan menunggu go user sesudahnya.
+- **Metode, ditanyakan user 2026-12-14** ("Untuk sebuah mesin bisa bekerja, kita harus tahu dulu flag mana yang
+  berhasil. Di antara semua flag-flag yang berhasil, kita ambil kriterianya atau fingerprint. Nah, mesin dilatih dengan
+  cara ini aja. Bener gak ini metode yang kamu lakukan?"). Jawaban yang diberikan, untuk dikonfirmasi user: metodenya
+  dua tahap yang terpisah. (1) Deteksi "apakah ini flag" dinilai dari bentuk oleh verifikator dan user, tidak dari
+  hasilnya: flag yang gagal tetap flag, dan Screener harus menampilkannya sebelum hasilnya diketahui. (2) Kualitas
+  "flag mana yang lebih mungkin berhasil" dicari dengan membandingkan flag yang berhasil DENGAN yang gagal (bukan hanya
+  yang berhasil: ciri yang sama banyaknya di keduanya tidak berguna), dibanding pembanding acak p0, dan harus sepakat di
+  dua periode lalu di set ujian akhir.
+- **User 2026-12-14, sesudah jawaban metode: "Yes, sudah benar."** = pembacaan CP17 sebagai opsi C dan penjelasan metode
+  dua tahap dikonfirmasi; go membangun "flag ketat" (pennant bersama putaran perbaikan flag saluran: batas flag/pennant
+  adalah satu ambang yang sama, "seberapa sejajar", yang menunggu jawaban galeri).
+- **Pola tambahan (user 2026-12-14): "Rally Base Rally (RBR) is one of the four core price-action patterns—alongside
+  Drop Base Rally (DBR), Rally Base Drop (RBD), and Drop Base Drop (DBD). Ini nanti terakhir saja setelah semua pattern
+  sudah fully covered."** Dicatat sebagai keluarga terakhir (sesudah 16 pola inti dan putaran verifikasi gabungannya):
+  RBR, DBR, RBD, DBD (dua kaki searah atau berlawanan dengan sebuah base di antaranya). Belum dirancang.
+- **Sidik jari tiang (user 2026-12-14: kecuraman naik/turun "60-70 derajat", panjang kenaikan, "apakah flagnya sama
+  dengan 1/2 tiang atau 1/3", dan "ADX-nya juga perlu dikalibrasi, dia pakai yang lengthnya berapa").**
+  `verification/chart_patterns/fingerprint_pole.py` (set latihan, 996 flag longgar, pembanding p0, dua periode):
+  - Sudah direkam sebelumnya: `pole_speed` (ATR per bar), `pole_atr`, `pole_pct`, `pole_bars`, `pole_efficiency`;
+    flag terhadap tiang: `rollback` (dalam), `width_to_pole` (lebar), `duration_ratio` (lama). Ditambahkan ke mesin
+    (`flag.ts`, tanpa menjadi gerbang): `pole_pct_per_bar`, `pole_angle_deg` (pole_speed sebagai sudut, konvensi 1 ATR
+    per bar = 45°; sudut di layar bergantung zoom chart), `pole_r2` (kelurusan), `adx7_pole_end`, `adx7_rise_over_pole`.
+  - Tiang mesin sekarang: median 15 bar, 6,0 ATR, 23% harga, 0,45 ATR per bar (1,7% per bar; sudut konvensi 24°, p90
+    44°). Tiang "60-70°" berarti ≥ 1,7 ATR per bar: di atas p90. Tiang mesin lebih panjang dan landai daripada yang
+    dimaksud user (kelas L1 analis: tiang lambat atau mulai terlalu awal).
+  - Kecuraman terhadap hasil: tidak ada hubungan stabil (kuartil tercuram +2 poin di atas p0; +3 / 0 per periode).
+  - Flag ÷ tiang, gerak 20 hari sesudah breakout di atas gerak biasa saham (ATR; 2018-21 / 2022-24): dalam flag 1/3-1/2
+    tiang +0,28 / +0,14, 1/4-1/3 +0,33 / +0,01, ≤ 1/4 +0,41 / −0,86, > 1/2 +0,53 / −0,48; lebar saluran ≤ 1/5 tiang −0,39 /
+    −1,03, 1/5-1/3 +0,38 / +0,23; lama flag 1-2× lama tiang +0,38 / +0,26, > 2× +0,43 / +0,34, < 1× tidak stabil. Dengan
+    ukuran target-sebelum-invalidation, flag yang dangkal/sempit/singkat konsisten di bawah p0 (dalam ≤ 1/4: 7% lawan
+    17%; lebar ≤ 1/5: 4% lawan 16%; lama ≤ 1/2: 14% lawan 21%; kedua periode). Eksploratif, n kecil di tepi (45-87).
+  - ADX per panjang (di ujung tiang): ADX tidak mengikuti kecuraman (korelasi peringkat dengan `pole_speed` −0,04
+    sampai +0,13 di semua panjang); ia mengikuti besar tiang dalam ATR (5: 0,56; 7: 0,64; 10: 0,65; 14: 0,58; 20: 0,45).
+    Kenaikan ADX selama tiang: 5: +11,0; 7: +7,4; 10: +3,5; 14: +1,9; 20: +0,5. Di atas median saham itu sendiri: 84%, 81%,
+    76%, 70%, 66% tiang. Dipilih panjang 7 untuk membaca tiang (ADX 14 hampir tidak bergerak selama tiang ±15 bar);
+    ADX 14 tetap direkam (sama dengan Terminal). Terhadap hasil: ADX tinggi = tiang besar = target jauh (korelasi dengan
+    p0 −0,2); tidak ada keunggulan stabil.
+- **F2 flag ketat (2026-12-14, CP17 opsi C, diuji penyusunnya saja).**
+  - `pole.ts`: tiang dipisah menjadi satu modul bersama (`findPole`, `poleFingerprint`) supaya flag saluran dan flag ketat
+    memakai tiang dan sidik jari tiang yang sama. Kandidat set latihan sesudah pemisahan sama persis dengan sebelumnya
+    (12.271 pola, tiap field).
+  - `tightflag.ts`: `bullish_tight_flag` / `bearish_tight_flag`. Tiang berakhir di puncak ayunan terkonfirmasi; sesudahnya
+    satu koreksi (low terakhir yang berjalan). Garis breakout = tepi turun koreksi itu: garis kuadrat-terkecil dari high
+    sejak puncak tiang sampai low koreksi, dinaikkan sampai tidak ada high di atasnya; ada setelah koreksi minimal
+    `minPullbackBars` bar dan `minRollback` tiang (sebelum itu garisnya = puncak tiang). Garis hanya dipercaya di dekat
+    bar tempat ia dicocokkan (`minAnchorSpan`). Target = garis + tiang; invalidation = low koreksi. `Detector.line` kini
+    menerima tampilan bar (`core.ts`).
+  - Cacat rancangan yang tertangkap tes pertama dan diperbaiki sebelum commit: garis "tangen dari puncak tiang" selalu
+    bertumpu di candle tepat di sebelah puncak (hampir setinggi puncak), jadi keluar datar dan baru ditembus di puncak
+    lama; diganti garis yang dicocokkan ke seluruh high koreksi.
+  - Tes 41 dari 41 (4 baru di `tightflag.test.ts`; `engine.test.ts` kini membaca fixture flag saluran dengan keluarga
+    flag saja, uji kausalitas acak dan uji "tidak ada level ≤ 0" dengan semua keluarga). `replay --probe 100`: 8.359
+    potongan lulus. Set latihan dengan breakout: longgar 2.847 bullish + 3.157 bearish; v0 714 + 801; kandidat v1 1.460 +
+    1.783. Flag saluran tidak berubah (429 / 567).
+  - Tanda pengintai, pencocokan ketat (ujung tiang ±2 bar, breakout di dalam tanda): flag ketat longgar 30 dari 40
+    (flag saluran 4); v0 16; kandidat v1 23. Keyakinan sedang/tinggi: 14 dari 17 (longgar).
+  - Dilihat penyusun 12 deteksi acak (longgar): susunannya benar, tetapi banyak tiang kecil (3 ATR dalam 2-3 bar, satu
+    candle melonjak) dan koreksi 2 bar; ketepatan belum diukur (putaran verifikasi gabungan). Median tiang 12 bar, 0,48
+    ATR per bar; koreksi median 3 bar, 0,41 tiang.
+  - Catatan kepatuhan: satu hitungan bantu sempat memindai semua periode untuk 20 saham dan mencetak tiga JUMLAH flag
+    ketat (termasuk bar set ujian akhir; tanpa pola, tanggal atau hasil). Angka itu tidak dipakai, tidak dicatat, dan
+    tidak ada ambang yang dipilih darinya; hitungan di atas dari `replay.ts` (set latihan saja).
+  - Pennant: bersama putaran perbaikan flag saluran (batasnya = ambang kesejajaran yang menunggu galeri).
+  - Daftar cek: `feature/chart-patterns-tight-flag` (`to_check`).
+- **Profil indikator per fase (user 2026-12-14, dua tangkapan layar tabel "Perubahan indikator antar-fase, profil
+  konseptual" dari ChatGPT: ADX, +DI, -DI, EMA slope, ROC, RSI, SMI, MACD histogram, BB Width, ATR%, Relative Volume di
+  fase Pole, Flag, Breakout; "ATR percentage dll juga liat SS").** Direkam mesin untuk flag saluran dan flag ketat
+  (`pole.ts` `PHASE_SERIES`, `phaseChanges`: per seri tiga perubahan, selama tiang, selama flag, di bar breakout; dilihat
+  dari sisi tiang, jadi untuk bearish +DI dan -DI bertukar dan seri bertanda dibalik; tanpa menjadi gerbang). SMI dibaca
+  dengan TSI registry (rumus di balik "SMI Ergodic"); EMA slope = kemiringan EMA 20 per bar dalam ATR.
+  `verification/chart_patterns/fingerprint_phases.py` (set latihan, profil longgar; 996 flag saluran, 6.004 flag ketat):
+  - Arah sesuai tabel, flag saluran (tiang | flag | breakout): +DI 99 | 97 | 78%; -DI 100 | 79 | 95%; EMA slope 99 | 95 |
+    88%; ROC 98 | 95 | 81%; RSI 100 | 95 | 97%; SMI 98 | 68 | 84%; MACD hist 95 | 95 | 92%; ADX 14 57 | 81 | 43% (ADX 7: 63 | 91 |
+    54%); BB width 71 | 87 | 39%; ATR% 61 | 80 | 56%; RVOL 50 | 72 | 68%. Flag ketat lebih lemah di fase flag dan breakout
+    (koreksinya median 3 bar): mis. SMI 96 | 45 | 68%, BB width 64 | 53 | 47%, ADX 14 53 | 58 | 39%.
+  - Jadi: indikator arah/momentum mengikuti tabel hampir selalu (karena memang turunan harga: tiang naik = RSI naik);
+    indikator volatilitas, volume dan ADX hanya 50-70% di tiang, dan "melebar/menguat lagi di bar breakout" lebih sering
+    salah daripada benar untuk BB width dan ADX (satu bar terlalu pendek).
+  - Mengikuti profil tidak menandai flag yang berhasil: skor profil (33 sel) sepertiga tertinggi, flag saluran: selisih
+    berhasil - p0 = -5 poin (-1 / -9 per periode) lawan sepertiga terendah -1; flag ketat 0 ± 1 di semua kelompok. Per
+    indikator tidak ada yang sepakat di dua periode pada ukuran target; pada gerak 20 hari, hanya "ATR% mengikuti profil"
+    yang positif di kedua periode di kedua tipe (ketat +0,46 / +0,28 lawan +0,19 / -0,07; saluran +0,29 / +0,15 lawan +0,43 /
+    -0,31): satu dari sekitar 24 perbandingan, dicatat untuk diuji ulang, bukan temuan.
+  - Flag ketat keseluruhan (longgar): target tercapai 21% lawan p0 21%; gerak 20 hari +0,25 / +0,01 ATR.
+- **1.9 Kalibrasi user masuk (2026-12-15, galeri dua langkah, 41 gambar; jawaban disimpan apa adanya di bawah).**
+  `R1b v029=Y/Y v041=Y/N v164=Y/N v005=N/N v012=N/N v149=Y/Y v142=Y/N v047=R/R v094=Y/N v165=Y/Y v095=Y/Y v202=Y/N v030=Y/N
+  v188=Y/Y v109=Y/Y v054=Y/N v199=Y/Y v075=N/N v027=Y/N v106=Y/Y v222=Y/R v104=Y/N v091=Y/Y v021=Y/Y v162=N/N v017=Y/N
+  v032=Y/N v028=N/N v171=Y/N v134=Y/Y v121=N/N v082=Y/Y v113=Y/N v124=Y/N v166=Y/N v026=Y/N v046=Y/N v112=Y/N v076=Y/N
+  v105=Y/N v010=Y/Y`
+  - Langkah 1 (dipotong di breakout; ini ukuran "apakah ini flag"): user Ya pada 4 dari 4 yang layak menurut
+    verifikator, 15 dari 15 sengketa, dan 12 dari 16 yang TIDAK layak menurut kedua verifikator. Kontrol sintetis: Ya 3
+    dari 3. Jebakan: 0 dari 3 diterima (2 Bukan, 1 Ragu). Jadi user membedakan (jebakan ditolak), tetapi jauh lebih
+    longgar daripada verifikator: verifikator menolak bentuk yang user terima, termasuk garis yang menyempit
+    (`parallel` 0,73-0,84: v054, v199, v106, v091, v171).
+  - Perkiraan ketepatan mesin longgar menurut mata user: (4 + 15 + 181 × 12/16) / 200 ≈ 77% (rentang kasar 56-91%, karena
+    hanya 16 dari 181 "tidak layak" yang dinilai), bukan 2% (verifikator ketat) atau 9,5% (longgar).
+  - Yang user tolak (4): v012, v075, v028 bertiang kecil (3,0-3,4 ATR dalam 3-8 bar) dan v005 (bearish, koreksi 0,53).
+    Empat contoh terlalu sedikit untuk menetapkan ambang.
+  - Langkah 2 (30 bar sesudah breakout terlihat): dari 31 kandidat yang Ya di langkah 1, 13 tetap Ya. Jawaban langkah 2
+    hampir sama dengan hasilnya: gagal → Bukan 20 dari 24; target tercapai → Ya 6 dari 6. Jadi penilaian "sudah jadi"
+    user adalah penilaian hasil, sesuai pemisahan dua tahap (bentuk, lalu kualitas).
+  - Akibat: ambang `FLAG_V1_CANDIDATE` (dipilih dari jawaban verifikator) TIDAK didukung user dan tidak diadopsi;
+    pemisahan flag/pennant lewat "seberapa sejajar" bukan pembeda di mata user. Keputusan arah putaran perbaikan 1
+    ditanyakan ke user (CP18).
+- **CP18 dijawab (2026-12-15): "Opsi A dan C deh."** Mata user jadi standar bentuk flag (aturan lebar, yang diketatkan
+  hanya yang user tolak), dan halaman menampilkan dua tingkat: semua flag, plus tanda "buku teks" untuk yang memenuhi
+  standar ketat verifikator. `FLAG_V1_CANDIDATE` menjadi calon definisi tanda "buku teks", bukan gerbang.
+- **Arah dari user (2026-12-15): "Keynya ada dalam mendeteksi pole dulu, tapi setelah pole akan ada banyak pattern... bisa
+  rally base rally dll. But its OK, sampai pattern terconfirmasi (achieve or invalidate) maka we do not know which. Yang
+  bisa mungkin dikasih bunch calibrated suggestions of kira2 ini patterns apa."** Dibaca sebagai usulan rancangan
+  (belum ada go membangun): tiang dideteksi lebih dulu sebagai kejadian sendiri; sesudah tiang, mesin menampilkan
+  beberapa kemungkinan pola (flag ketat, flag saluran, pennant, RBR dan lainnya) dengan peluang terkalibrasi dari
+  riwayat, sampai salah satu terkonfirmasi atau gugur. Ditanyakan balik ke user bersama rencana langkah berikutnya.
+- **User 2026-12-15: "Go langkah 1 dan 2"** (1 = perbaiki deteksi tiang, dengan galeri "tiang atau bukan"; 2 = opsi A dan C
+  pada flag, pennant). Lalu, atas pertanyaan sampel: "Tambah jumlah saham dan pakai saja timeframe lain. You're allowed
+  untuk tarik juga data crypto accross timeframe pakai MCP tradingview yang tersedia disini. Kalau crypto harus tarik
+  timeframe 1 jam or underit. If applicable. Boleh lanjut dulu yang tadi kamu kerjakan." Dan alur tahap kualitas yang
+  user rumuskan: flag berhasil dan gagal dari satu periode (min ±500 berhasil), sidik jari pembeda, jadikan filter,
+  validasi di periode lain terhadap tanpa-filter dan titik masuk acak; ditambah uji akhir sekali di data terkunci.
+- **Langkah 2: pennant dan tanda "buku teks" (2026-12-15, `8e20ef53`, diuji penyusunnya saja).**
+  - `flag.ts`: empat titik yang sama dibaca dua cara: flag (saluran) dan pennant (`bullish_pennant` / `bearish_pennant`:
+    garis atas turun, garis bawah naik, lebar menyusut ≥ `pennantMinConverge`, low terakhir sudah bertahan sebanyak bar
+    skalanya). Paling banyak satu yang lolos di breakout; satu sinyal per ujung tiang.
+  - Tanda `flags.textbook` pada flag/pennant yang terkonfirmasi (`Detector.marks`, `config.textbook` = ambang ketat
+    putaran 1): tanda untuk halaman, tidak pernah menjadi gerbang.
+  - Tes 44 dari 44 (3 baru di `pennant.test.ts`); `replay --probe 100`: 8.364 potongan lulus. Set latihan, longgar, dengan
+    breakout: flag 316 bullish (38 buku teks) + 415 bearish (52); pennant 223 bullish (52) + 283 bearish (78). Sebelum
+    pemisahan: 429 + 567 "flag".
+  - Daftar cek: baris `feature/chart-patterns-tight-flag` (commit ditambahkan).
+- **Data tambahan untuk studi (2026-12-15):** `snapshot.py --dataset --timeframe` menulis ke `datasets/<nama>/` (di luar
+  Git), dibaca dengan `CP_DATASET=<nama>`; aturan universe dan pemisahan latih/uji sama dengan pilot (likuiditas di
+  periode latih, `test_from` 2025-01-01). Kedalaman IDX: harian sejak 2018, 4h sejak 2020, 1h sejak 2023.
+  - Ditarik 2026-12-15 (pgweb, baca-saja; ±2,3 juta baris = bacaan besar, cache Postgres dibuang tick otomatis
+    berikutnya; POSTGRES_MEMORY: tidak ada restart): `idx_1d_300` (300 saham, harian, 509.173 baris, snapshot
+    `2c2005795951a7d8`), `idx_4h_200` (200 saham, 4h, 573.200 baris, `e366e75d2e98c437`), `idx_1h_200` (200 saham, 1h,
+    1.212.200 baris, `2261070792b8457d`). Set latihan, longgar, breakout yang mencapai target / gagal (2018-21 | 2022-24):
+    flag ketat 1D 1.184 / 4.098 | 1.090 / 4.554; 4h 956 / 3.143 | 1.694 / 6.357; 1h - | 3.005 / 10.457. Flag saluran 1D 147 / 482 |
+    147 / 485; 4h 106 / 313 | 215 / 632; 1h - | 383 / 916. Pennant 1D 127 / 313 | 95 / 395; 4h 80 / 232 | 139 / 493; 1h - | 214 / 615.
+    Syarat user "min ±500 berhasil per periode": terpenuhi untuk flag ketat di tiap dataset; flag saluran dan pennant
+    hanya bila timeframe digabung, dan periode 2018-21 tetap di bawah 500 (253 dan 207).
+  - Crypto (TradingView MCP, 1h atau lebih kecil): 1h tersedia dan bisa dihalaman mundur (5.000 bar per panggilan ≈ 7
+    bulan), tetapi hasil tiap panggilan lewat konteks model, tidak bisa langsung ke berkas: belum ditarik, ditanyakan
+    ke user (CP19).
+- **Langkah 1: jawaban galeri tiang dan aturan tiang baru (2026-12-15, diuji penyusunnya saja).** Jawaban user apa adanya:
+  `P1 p01=Y p02=S p03=Y p04=N p05=S p06=Y p07=Y p08=N p09=Y p10=Y p11=S p12=Y p13=Y p14=Y p15=S p16=N p17=N p18=Y p19=N p20=R
+  p21=R p22=R p23=R p24=S p25=N p26=N p27=S p28=N p29=Y p30=N p31=N p32=Y p33=R p34=N p35=R p36=N` (12 Ya, 12 Bukan, 6
+  "tiang ada, awal salah", 6 Ragu). Dengan gambar p04, p08, p19, p26, p28, p36 dan kata user: "banyak yang harusnya 'flag'
+  tapi di considered tiang" (kenaikan sesudah penurunan yang lebih besar = "harusnya tiang turun (flag turun)", dan
+  sebaliknya).
+  - Yang membedakan Ya dari Bukan (median): gerak berlawanan sebelum tiang, dalam tiang (60 bar: 1,0 lawan 2,0; 20 bar:
+    0,6 lawan 1,2); besar tiang (7,6 lawan 3,9 ATR); lama (23,5 lawan 7 bar); ADX 7 di ujung tiang (60 lawan 31). Kecuraman
+    dan efisiensi TIDAK: tiang yang diterima lebih landai dan kurang lurus (efisiensi 0,58 lawan 0,92).
+  - Aturan baru di `pole.ts` (`priorMove`, cek `pole_is_not_a_correction`): gerak berlawanan dalam bar sebelum awal tiang
+    (dua kali lama tiang, minimal `priorMoveBars` 20) paling besar `maxPriorMove` tiang. Direkam sebagai
+    `pole_prior_move`. Profil `FLAG_V0` kini mengikuti mata user: `minPoleAtr` 4,5, `maxPoleBars` 35, `minPoleEff` 0,4,
+    `maxPriorMove` 1,5 (di 36 gambar: 12 dari 12 Ya dipertahankan, 9 dari 12 Bukan dibuang; pada sampel yang sama dengan
+    yang dipakai memilih nilainya). Longgar: 3,5 dan 2.
+  - Tes 45 dari 45 (1 baru: pantulan sesudah penurunan lebih besar bukan tiang; terbukti menjadi tiang bila aturannya
+    dicabut). `replay --probe 100` (v0): 8.946 potongan lulus. Set latihan, v0, breakout: flag ketat 892 + 930, flag 72 +
+    84, pennant 72 + 114; longgar: 2.469 + 2.652, 290 + 382, 209 + 267.
+  - Belum: jawaban "S" (titik awal salah, 6 gambar: tiang pendek 2-9 bar) belum punya aturan; set data besar dan studi
+    filter belum diulang dengan aturan tiang baru.
+- **Langkah 3: apa yang terjadi sesudah tiang (user 2026-12-15: "Go langkah 3"; diuji penyusunnya saja).**
+  - `poles.ts` `scanPoles`: tiang sebagai kejadian sendiri, dilaporkan di bar ujungnya menjadi puncak ayunan, dengan
+    pencarian dan cek yang sama dengan flag (`findPole`). Tes 48 dari 48 (3 baru di `poles.test.ts`: tiang = tiang flag
+    ketat yang mengikutinya, kausal di setiap potongan, pantulan sesudah penurunan lebih besar bukan tiang).
+  - `verification/chart_patterns/after_pole.ts` + `.py` (set latihan; profil v0 = tiang menurut mata user): per tiang,
+    hal PERTAMA sesudah ujungnya: breakout flag ketat / flag / pennant, `continued` (close melewati ujung tiang lebih
+    dulu), `collapsed` (mengembalikan lebih dari `maxRollback` tiang lebih dulu), atau tidak ada apa-apa.
+  - Harian 300 saham, 15.458 tiang (2018-21 → 2022-24): flag ketat 28,2 → 28,2%; flag saluran 1,0 → 0,9%; pennant 1,1 →
+    1,1%; lanjut naik tanpa flag 22,1 → 23,4%; runtuh 45,9 → 44,2%; tidak ada 1,7 → 2,2%. 4h 200 saham, 16.688 tiang: 27,3 →
+    30,4%; 0,6 → 0,7%; 0,9 → 1,0%; 22,7 → 22,7%; 46,4 → 43,1%; 2,1 → 2,1%.
+  - Terkalibrasi: dibagi tiga menurut besar tiang, lama tiang, gerak berlawanan sebelumnya dan ADX 7, selisih rata-rata
+    antara porsi di periode bangun dan porsi yang terlihat di periode cek 1,3 poin (terbesar 5,5). Yang menggeser peluang
+    paling jelas: lama tiang (≤ 10 bar: runtuh 61 → 57%, flag ketat 16 → 17%; > 18 bar: runtuh 29 → 32%, flag ketat 40 → 38%).
+  - Hasil breakout di atas tiang (v0): flag ketat mencapai target 15,0 → 11,8% (gagal 66%), flag saluran 13,1 → 10,3%,
+    pennant 20,7 → 12,8%; gerak 20 bar sesudah tiang diketahui +0,39 → +0,06 ATR. Peluang POLA stabil; peluang HASIL tidak.
+  - User 2026-12-15, atas pertanyaan urutan (pecah "runtuh" dulu, atau putaran verifikasi gabungan): "Go with A dulu."
+  - "Runtuh" dipecah (`after_pole.ts` `resolve`: dalam `maxOutcomeBars` sesudah ujung tiang, close pertama melewati UJUNG
+    tiang = `goes_on` (gerak berlanjut: rally-base-rally untuk tiang naik, drop-base-drop untuk tiang turun), melewati
+    AWAL tiang = `undone` (tiang terhapus: rally-base-drop, drop-base-rally), atau tidak keduanya). Harian 300 saham
+    (2018-21 → 2022-24): semua tiang 61,5 → 61,9% berlanjut, 20,2 → 20,5% terhapus, 18,3 → 17,7% tidak keduanya (4h: 62,1 →
+    62,4; 19,9 → 20,7; 17,9 → 16,9). Sesudah runtuh: 40,3 → 37,8% berlanjut, 36,9 → 39,0% terhapus, 22,8 → 23,2% tidak
+    keduanya. Sesudah breakout flag ketat: 66,6 → 68,0% berlanjut, 10,5 → 10,4% terhapus. Tiang naik dan turun hampir
+    sama (60 / 63% berlanjut). Runtuh pada tiang panjang lebih jarang terhapus (25,7 → 28,7%) daripada tiang pendek
+    (41,7 → 44,9%). Menurut dalamnya koreksi (dibaca sesudah kejadian, bukan saran): 0,50-0,62 tiang → 89% berlanjut;
+    0,62-0,80 → 68-70%; 0,80-1,00 → 43-48%.
+  - User 2026-12-15, atas pertanyaan "bangun pola base di mesin sekarang, atau verifikasi gabungan dulu": "A".
+  - **Keluarga base (`base.ts`, diuji penyusunnya saja):** `rally_base_rally`, `drop_base_drop` (lanjutan: kaki searah
+    breakout; breakout = close di atas ujung kaki dan base; target = garis + kaki; invalidation = low base) dan
+    `drop_base_rally`, `rally_base_drop` (pembalikan: kaki berlawanan breakout; base bertahan di atas low kaki; breakout =
+    close di atas high tertinggi base; target = AWAL kaki; invalidation = ujung kaki). Kaki = tiang (`findPole`, cek yang
+    sama); kaki turun dicari sebagai tiang di tampilan terbalik. Base: `minBaseBars` sampai `maxBaseBars` dan paling lama
+    `maxBaseToLeg` × lama kaki, dalam `maxDepth` kaki dari ujung kaki, dan menyamping (`maxBaseEff`: lari lurus dari ujung
+    kaki, bentuk V, bukan base; cacat ini tertangkap tes pertama). `core.ts`: `Detector.alsoOnLows` (detektor juga
+    ditanya saat titik terbaru adalah lembah).
+  - Tes 52 dari 52 (4 baru di `base.test.ts`: RBR dan cerminnya DBD, DBR dan cerminnya RBD, tiga seri "bukan base" yang
+    menjadi pola bila satu aturannya dicabut, kausal di setiap potongan). `replay --probe 100` (v0): 8.562 potongan lulus.
+    Set latihan 100 saham, v0, breakout: RBR 773 (30% mencapai target, 57% gagal), DBD 713 (18%, 61%), DBR 604 (34%, 51%),
+    RBD 550 (33%, 50%). Belum dibanding p0; dilihat penyusun 8 deteksi acak (susunan kaki-base-breakout terbaca benar).
+  - Daftar cek: `feature/chart-patterns-base` (`to_check`).
+  - **Aturan kerja dari user (2026-12-15): "Yg berhasil and tdk mesti di cek panjang basenya. Coba research dulu ideally
+    gimana. Untuk setiap pattern yg mau di tes, harus di jalankan research dulu agar tahu standard industry pattern tsb
+    dikatakan valid gimana."** Sebelum sebuah pola diuji (putaran verifikasi), standar industrinya diriset dan dicatat
+    di `verification/chart_patterns/reports/pattern_standards.md` dengan sumbernya; aturan mesin dan arahan verifikator
+    dibandingkan dengan itu.
+  - **Putaran verifikasi gabungan (putaran 2; user 2026-12-15 "Siapkan rinciannya", lalu "B"; berjalan).** `sample2.ts`:
+    harian 300 saham, set latihan, 28 tipe pola × 24 breakout acak (profil ketat; triple bottom/top dan inverted cup dari
+    profil longgar) = 672 kandidat + 56 jebakan (2 per tipe) + 12 kontrol (flag sintetis) = 740 gambar dipotong di bar
+    breakout, dan 160 chart polos. (Rincian menyebut 30 tipe dan 720 kandidat: salah hitung penyusun; mesin punya 28
+    tipe.) Workflow `wf_f4a70be3-3ac` (peluncuran pertama `wf_81886b1a-b41` gagal seketika tanpa agent: argumen tidak
+    terisi): 4 pengintai Sonnet medium, 14 batch × 2 verifikator Opus 5.5 medium. Arahan verifikator: definisi pola dari
+    `pattern_standards.md`, standar = mata user (10 gambar flag putaran 1 dengan jawaban user sebagai kalibrasi), dan
+    kolom `textbook` terpisah. Sampel user: `gallery2.py`, 90 gambar (3 per tipe + 6 jebakan), satu jawaban per gambar
+    (`R2 wNNN=Y/N/R`), kunci di `out/round2/user_sample_key.json`.
+  - **Jawaban user untuk galeri putaran 2 (2026-12-15), apa adanya:** `R2 w117=Y w009=Y w709=Y w010=Y w280=Y w343=Y w028=R
+    w445=Y w477=Y w252=R w219=R w478=R w318=Y w119=R w157=R w138=R w402=N w722=R w372=Y w389=Y w143=R w572=Y w622=Y w474=Y w740=Y
+    w383=Y w391=R w494=N w341=R w564=Y w659=Y w258=R w241=Y w731=Y w360=Y w667=R w205=R w735=Y w283=Y w277=Y w120=Y w291=Y w085=R
+    w145=R w096=Y w016=Y w147=Y w526=N w171=N w183=N w569=Y w313=R w695=R w178=Y w451=Y w340=Y w460=N w308=N w701=N w025=N w730=N
+    w352=Y w575=Y w410=Y w197=R w571=Y w237=R w715=Y w039=Y w602=Y w620=R w214=Y w202=Y w152=Y w057=Y w691=Y w530=Y w461=R w182=Y
+    w049=Y w348=Y w710=R w136=Y w488=Y w718=Y w172=Y w276=N w401=Y w522=Y w414=Y`. Kata user: "untuk base kebanyakan di remark
+    as ragu karena base terlalu pendek" dan "ideally ukuran base berapa dari tiang/ pole?" (dengan sketsa: base mendatar
+    yang kira-kira sepanjang tiang), dan pada satu Triple Bottom: "harusnya double bottom" (lembah tengah lebih tinggi).
+    - 84 kandidat: 56 Ya (67%), 22 Ragu, 6 Bukan. 6 jebakan: 5 Bukan, 1 Ragu (tidak ada yang diterima).
+    - Per kelompok (Ya dari kandidat): double 6/6, head and shoulders 6/6, pennant 6/6, wedge 6/6, segitiga 16/18, flag 5/6,
+      flag ketat 5/6, rectangle 4/6; LEMAH: base 0/12 (semua Ragu), triple 1/6, cup 1/6.
+    - Base yang diragukan: 3-13 bar, 0,11-0,93 lama kaki (median semua base mesin: 6 bar, 0,45 kaki); juga yang panjangnya
+      hampir sama dengan kaki tetap Ragu bila tidak datar (tinggi base 0,31-0,65 kaki). Jadi "terlalu pendek" dan "tidak
+      datar" belum bisa dipisah dari sampel ini (tidak ada base yang dijawab Ya).
+    - Verifikator lawan user (sementara, 28 dari 32 agent): lebih ketat dari user di wedge (20% layak) dan segitiga (41%),
+      lebih longgar di base (68% layak).
+  - **Hasil putaran 2 (2026-12-15, Workflow `wf_f4a70be3-3ac`: 32 dari 32 agent kembali, 0 gagal; dilanjutkan sekali
+    sesudah kontainer dimulai ulang; 2,9 juta token pada jalan kedua; juri `judge2.py`).** 740 gambar dinilai dua
+    verifikator. Jebakan: ditolak 111 dari 112 suara; kontrol: diterima 23 dari 24 suara. Dua verifikator sama pada 501
+    dari 672 kandidat, berlawanan pada 25 (kappa 0,57).
+    - Ketepatan bentuk semua pola: 308 layak / 209 sengketa / 155 tidak layak dari 672 = 46% ketat, 61% tengah, 77% longgar.
+    - Per kelompok (ketat / longgar): base 67 / 92%; flag 67 / 88%; double 62 / 85%; pennant 56 / 96%; head and shoulders 50 /
+      81%; flag ketat 40 / 71%; rectangle 40 / 73%; segitiga 39 / 75%; triple 29 / 60%; wedge 25 / 58%; cup 23 / 56%.
+      Terlemah per tipe: inverted cup 17 / 42%, ascending triangle turun 17 / 58%, triple top 21 / 42%, wedge 25%.
+    - Alasan penolakan (suara): susunan pola salah 457, proporsi 416, breakout tidak nyata 269, garis tidak di ayunan 250.
+    - Tanda buku teks: dari yang layak, kedua verifikator menyebut buku teks pada double 11 dari 30, base 5 dari 64, flag 3
+      dari 32, pennant 3 dari 27, lainnya 0-3. Tanda mesin (flag/pennant): bertanda → 16 layak, 5 sengketa, 1 tidak; tak
+      bertanda → 43, 24, 7.
+    - Pengintai: 87 tanda di 160 chart, 48 di antaranya rectangle. Ditemukan mesin (kelompok dan arah sama, rentang
+      tumpang-tindih separuh): profil ketat 8 (3 dengan breakout di dalam tanda), longgar 28 (18). Tanda pengintai sendiri
+      tidak diverifikasi dan berat ke rectangle.
+    - User lawan juri (84 kandidat yang user nilai): juri layak → user 28 Ya, 12 Ragu; sengketa → 19 Ya, 9 Ragu; tidak layak
+      → 9 Ya, 1 Ragu, 6 Bukan. Jadi 9 dari 16 yang ditolak kedua verifikator diterima user (verifikator masih lebih ketat
+      di wedge dan segitiga), dan 12 dari 40 yang diterima verifikator diragukan user (hampir semuanya base).
+  - User 2026-12-15, atas pertanyaan aturan base (galeri kecil dulu, atau langsung angka usulan): "A". `base_gallery.ts`:
+    24 base set latihan dari profil longgar (4 kelas lama base terhadap kaki × 3 kelas tinggi base terhadap kaki × 2),
+    dipotong di bar breakout; jawaban Y / N / S (terlalu pendek) / T (tidak datar) / R, satu salinan (`B1 bNN=…`); kunci di
+    `out/base_gallery/key.json`. Dikirim; aturan base disetel dari jawabannya.
+  - **Jawaban galeri base (2026-12-15), apa adanya:** `B1 b01=S b02=S b03=S b04=T b05=S b06=N b07=Y b08=N b09=S b10=S b11=N
+    b12=Y b13=N b14=R b15=N b16=N b17=R b18=Y b19=S b20=S b21=Y b22=Y b23=N b24=S` (5 Ya, 9 terlalu pendek, 1 tidak datar, 7
+    Bukan, 2 Ragu). Kelima base yang diterima berpanjang 11, 12, 14, 28, 28 bar (0,44-2,2 kali lama kaki); yang lain
+    kebanyakan 2-10 bar. Tinggi base tidak menentukan (satu yang diterima setinggi 0,55 kaki). Aturan baru `BASE_V0`:
+    `minBaseBars` 11 (tadinya 3), `maxBaseBars` 30 (tadinya 20), `maxBaseToLeg` 2,5 (tadinya 2). Di 24 gambar: 5 dari 5 Ya
+    dipertahankan, 16 dari 19 lainnya dibuang (pada sampel yang sama dengan yang dipakai memilih nilainya; lima contoh Ya
+    itu sedikit). Tes 54 dari 54 (1 baru: base 8 bar bukan base di profil, base 12 bar ya). Belum dijalankan ulang di data
+    latih; diuji penyusunnya saja.
+  - **Pertanyaan user (2026-12-15, dengan sketsa gelombang A turun / B naik: kaki, lalu garis merah = koreksi, lalu kaki
+    lanjutan): "biasa bentuk wave pergerakan harga adalah seperti terlampir... di garis merah a lot can happen, pattern
+    flag, triangle, dll. kita sudah bisa berhasil detect pole, karna ini adalah pintu masuk patternnya... apakah engine
+    sudah enough to detect this kind of patterns regardless what happen di garis merah?"** Jawaban terukur (`after_pole`,
+    harian 300 saham, v0, set latihan): 9.533 dari 15.458 tiang (62%) berlanjut melewati ujung tiang dalam 60 bar; mesin
+    memberi sinyal pola (flag ketat 33%, base 33%, pennant 4%, flag 3%) pada 52% di antaranya, 48% tanpa sinyal apa pun.
+    Lanjutan sesudah 1-3 bar (7%, tiang yang hanya berjalan terus): 0%; 4-10 bar: 64%; 11-20 bar: 59%; 21-60 bar: 43%.
+    Median koreksi sebelum lanjut 12 bar dan 0,40 tiang (p90: 38 bar, 0,78 tiang). Jadi BELUM: tiap pola bernama punya
+    batas bentuk koreksinya sendiri, dan koreksi yang lebih dalam atau lebih lama dari batas itu tidak punya tipe.
+    Usulan ke user (belum ada go): satu tipe induk "gelombang lanjutan" (tiang, koreksi apa pun yang tidak menghapus
+    tiang, close melewati ujung tiang), dengan pola bernama di dalam koreksinya sebagai label anak.
+  - **Gelombang lanjutan (user 2026-12-15: "boleh, tarik juga data 30 menit dan 1 jam untuk memperluas sampling data."
+    dan "Go gelombang lanjutan"; diuji penyusunnya saja).** `wave.ts`: `continuation_up` / `continuation_down` = tiang
+    (`findPole`, cek yang sama), koreksi berbentuk apa pun selama `wave.minBars` 4 sampai `wave.maxBars` 60 bar yang
+    low-nya tetap di atas awal tiang, lalu close melewati ujung tiang (garis = ujung tiang, level dari pivot). Target =
+    ujung tiang + tiang; invalidation = low koreksi. `engine.ts` mengisi `flags.inside`: tipe pola lain searah yang
+    breakout-nya terkonfirmasi di dalam koreksi (tetap sejak gelombang terkonfirmasi). Tes 57 dari 57 (3 baru di
+    `wave.test.ts`); `replay --probe 60` (harian 300 saham, v0): 5.138 potongan lulus.
+    Harian 300 saham, v0, set latihan: 6.901 gelombang (3.403 naik, 3.498 turun). Di dalam koreksinya: tidak ada pola
+    bernama 51%; flag ketat 24%; base + flag ketat 8%; base 4%; segitiga/rectangle/wedge 3%; sisanya gabungan. Hasil
+    (target = satu tiang lagi): tercapai 2.045, gagal 3.053, kedaluwarsa 1.765. Base dengan aturan baru (≥ 11 bar): RBR
+    575, DBD 809, DBR 617, RBD 384.
+  - Data: `idx_1h_300` ditarik (300 saham, 1 jam, 1.802.513 baris, snapshot `095ff606f10767d0`; pgweb baca-saja; bacaan
+    besar, cache dibuang tick otomatis): 13.330 gelombang lanjutan di set latihan (v0). Data 30 menit: TIDAK ada di
+    database (`price_stock_idx_intraday` memuat 5m, 15m, 1h, 4h); 15m baru ada sejak 2025-11-03, seluruhnya di dalam
+    periode ujian akhir yang terkunci, jadi 30 menit yang dirakit dari 15m tidak punya data latih. Ditanyakan ke user (CP21).
+  - **Analis kalibrasi putaran 2 (Fable 5.2 high, selesai):** laporan apa adanya di
+    `reports/round2_calibration_analysis.md`. Pokoknya: (1) breakout tipis di atas garis bukan kesalahan bagi user
+    (user menerima 18 dari 20 kandidat dengan jarak tembus di bawah 0,2 ATR; verifikator menolak 128 dari 182); (2)
+    "triple" kebanyakan double (dua ekstrem berdekatan atau lembah tengah lebih jauh); (3) cup: mangkuk tidak bulat (W, M,
+    lonjakan), bibir kiri puncak yang lebih rendah di dalam penurunan, pegangan 1-4 bar; `cup_fill` tidak memisahkan;
+    (4) wedge yang dimulai dengan reli lalu jatuh: ditolak verifikator, tetapi dua yang user lihat diterima; (5)
+    rectangle: garis tidak datar sepanjang gambar; user menerima 3 dari 3; (6) ascending/descending triangle yang garis
+    "datar"-nya miring = salah nama (symmetrical), bukan salah deteksi; (7) rectangle yang ditandai pengintai kebanyakan
+    rak sempit di bawah lantai ukuran ATR; ambang tidak memperbaikinya. Usulan perbaikan triple, cup, wedge, flag ketat,
+    rectangle, penamaan segitiga: belum ada yang diadopsi; beberapa bertentangan dengan jawaban user dan ditanyakan.
+  - CP21 dijawab (user 2026-12-15: "Tanpa 30 menit"): sampel tetap harian, 4 jam dan 1 jam. Galeri R2b disiapkan
+    (`gallery2.py --ids ... --tag R2b`, 30 gambar yang diminta analis putaran 2 di §6 laporannya: 7 triple, 8 cup, 3
+    inverted cup, 6 falling wedge, 6 rectangle; jendela pengintai s017, s039, s126, s139 tidak ikut karena tanpa garis
+    mesin). Belum ada aturan yang diubah; putaran perbaikan menunggu jawaban user.
+  - **Jawaban user untuk galeri R2b (2026-12-15), apa adanya:** `R2b w020=Y w118=Y w357=Y w294=Y w686=Y w560=Y w608=Y
+    w245=R w257=R w296=R w407=Y w501=R w603=R w068=R w061=R w159=Y w331=Y w675=Y w079=Y w371=Y w589=Y w694=Y w244=Y
+    w368=Y w274=R w728=Y w504=Y w288=R w448=R w632=R`. Kata user: "1. kebayanakan cup and handle / inverted cnh yang
+    kamu kasih bisa dibilang itu adalah harga yang menembus resistance.. bisa juga di sebut cup and handle, thats why
+    saya put ragu - could also be used as a pattern 2. cup and handle/ inverted bisa lihat juga ke kriteraia SS
+    terlampir A dan B dimana A tipe 1 jaraknya harus dilihat dan B juga, seberapa dalam penurunannya relative to cup
+    bagian kanannya 3. Lalu untuk triple top/bottom double top/ bottom malah itu bisa dijadikan kriteria base (apabila
+    sblmnya ada pole)" (sketsa: A = pegangan berbentuk mangkuk kecil dengan lebarnya ditandai; B = pegangan yang turun
+    miring dari bibir kanan). Hitungan: triple 7 Y dari 7; wedge yang diawali reli 6 Y dari 6; rectangle 5 Y, 1 R (yang
+    melebar, w274); cup 1 Y, 7 R; inverted cup 3 R. Akibatnya usulan analis untuk gerbang triple, aturan wedge dan
+    kedataran rectangle TIDAK dipakai (mata user standarnya, CP18). Cup, kedua galeri digabung (17 gambar, in-sample,
+    sampel kecil): 2 Y punya pegangan 13 dan 37 bar dengan kedalaman 0,43 dan 0,46 dari kedalaman cup; 11 dari 15 yang
+    bukan Y punya pegangan ≤ 7 bar. Belum ada aturan yang diubah; rute kalibrasi cup dan bacaan butir 3 ditanyakan (CP22,
+    CP23).
+  - CP22 dan CP23 dijawab (2026-12-15, kata user di register). `gallery3.ts` (set latihan harian 300 saham, dipotong
+    di candle breakout): `--kind cup` 24 cup dari profil longgar (839 di kolam), 4 kelas lebar pegangan terhadap cup x
+    3 kelas kedalaman x 2, jawaban `C1 c01=Y ...` (Y cup and handle, B hanya tembus resistance, N bukan keduanya, R
+    ragu); kuncinya memuat posisi titik terendah pegangan (sketsa A: di tengah; B: di ujung). `--kind touch` 24 base
+    lanjutan (RBR, DBD) dari pindaian berjaring lebar (base sampai 80 bar dan 6 tiang; 2.322 di kolam) yang menyentuh satu
+    level dua atau tiga kali: sisi x jumlah sentuhan x panjang (dalam aturan sekarang, lebih panjang) x 3, jawaban `T1
+    t01=Y ...` (Y base, N bukan, L terlalu panjang, R ragu). Kunci di `out/gallery3/`. Belum ada aturan mesin yang diubah.
+  - **Jawaban user untuk galeri C1 dan T1 (2026-12-15), apa adanya:** `C1 c01=Y c02=B c03=Y c04=B c05=B c06=Y c07=B
+    c08=R c09=Y c10=Y c11=B c12=Y c13=B c14=B c15=Y c16=Y c17=B c18=B c19=R c20=N c21=Y c22=B c23=Y c24=B` ("untuk next
+    HTML maybe kasih box agar saya bisa comment di pict nya"); `T1 t01=Y t02=Y t03=Y t04=Y t05=Y t06=Y t07=Y t08=Y
+    t09=Y t10=Y t11=N t12=Y t13=Y t14=N t15=Y t16=Y t17=Y t18=Y t19=Y t20=Y t21=Y t22=Y t23=Y t24=Y` ("untuk semuanya
+    yang saya remark Y bisa fall ke base, bisa juga fall ke kaki, koreksi, kaki"). Dua gambar yang user coret: c19 "ini
+    inverted cup and handle, tapi how you draw it salah, lihat garis hitam yang saya draw"; c23 "ini cup and handle, but
+    you drawit wrong, point breakoutnya, lihat yang saya draw hitam".
+  - **Perubahan mesin dari kedua galeri (2026-12-15, jalur cepat CP15; diuji penyusunnya saja):**
+    - Cup, dua nama menurut PANJANG pegangan (kedalaman tidak memisahkan jawaban user: Y 0,15-0,56, B 0,18-0,45):
+      pegangan ≥ 6 bar DAN ≥ 10% panjang cup = `cup_and_handle` / `inverted_cup_and_handle`; lebih pendek =
+      `cup_breakout` / `inverted_cup_breakout` (tipe baru; "yang sekarang dibiarkan": semua yang dulu terdeteksi tetap
+      terdeteksi). Pada gambar yang dinilai: 9 dari 9 Y memenuhi (c23 salah gambar, tidak dihitung), 10 dari 11 B tidak
+      (c18 lolos: 13 bar, 15%); in-sample. Dua draf per cup seperti flag dan pennant.
+    - Cacat 1, akar terverifikasi di c19 (probe atas barnya): `inside_below_lips` membaca seluruh isi cup terhadap bibir
+      yang LEBIH RENDAH, sehingga bar di samping bibir yang lebih tinggi selalu "di atas bibir"; cup yang bibir kanannya
+      lebih rendah dari bibir kiri hampir tidak pernah lolos (bacaan user ditolak dengan alasan itu). Perbaikan: tiap
+      dinding dibaca terhadap bibirnya sendiri (kiri sampai dasar terhadap bibir kiri, dasar sampai kanan terhadap bibir
+      kanan). Kelas: setiap pola yang membandingkan isi dengan dua tepi yang tingginya berbeda (diperiksa: reversal dan
+      consolidation memakai garis sendiri, tidak terkena).
+    - Cacat 2, akar terverifikasi di c23: satu sinyal per BIBIR KANAN, sehingga puncak yang dicapai breakout pertama
+      menjadi "bibir kanan" baru di atas dasar yang sama (bacaan user sudah ada dan terkonfirmasi lebih dulu, pegangan
+      19 bar; galeri menampilkan bacaan kedua). Perbaikan: satu sinyal per DASAR cup dan nama; bacaan yang
+      terkonfirmasi pertama adalah cup-nya, yang lain duplikat. Sesudah perbaikan, bacaan pertama c19 dan c23 = gambar
+      user (bibir kanan lebih awal, pegangan 19 bar).
+    - Base bersentuhan (`base.touch`): base lanjutan (RBR, DBD) yang menyentuh puncak atau dasarnya ≥ 2 kali (bar
+      ekstrem dari 2 bar kiri-kanan, dalam 0,5 ATR dari ekstrem base, ≥ 5 bar dari sentuhan sebelumnya) boleh sampai 45
+      bar, 3,5 tiang dan sedalam 0,6 tiang (aturan biasa: 30 bar, 2,5 tiang, 0,5). Dari jawaban: 22 Y dari 24; dua N
+      adalah yang terpanjang terhadap tiang (4 dan 5,7 tiang; Y tertinggi 3,2). Dengan aturan baru: 20 dari 22 Y
+      terdeteksi, 2 dari 2 N ditolak (in-sample; t18 kedaluwarsa sebelum sentuhan kedua, t22 tepat di batas lama).
+      Lebih panjang dari 45 bar tidak pernah ditunjukkan ke user.
+    - Angka (harian 300 saham, set latihan, v0): cup dulu 103 + 6 terbalik; sekarang cup_and_handle 44 + 2,
+      cup_breakout 75 + 8. RBR 575 -> 857, DBD 809 -> 1.199. Tes 60 dari 60 (3 baru: dua nama dan satu sinyal per
+      dasar; bibir kanan lebih rendah; base 35 bar dengan dua sentuhan, ditolak tanpa jalur sentuhan); `replay --probe
+      60`: 5.088 potongan lulus.
+    - Terbuka: usulan analis lain untuk cup (mangkuk tidak bulat) belum disentuh; penamaan segitiga yang garis datarnya
+      miring dan tanda textbook untuk breakout belum diterapkan; gelombang dan base belum diukur ulang terhadap masuk acak
+      sesudah perubahan ini. `gallery3.ts` kini punya kotak catatan per gambar.
+  - **Semua pola terhadap masuk acak (user 2026-12-15: "Ukur ulang semua pola").** `measure_all.py`, set latihan,
+    profil v0, tiga dataset (harian 300 saham 17.217 breakout; 4 jam 200 saham 19.147; 1 jam 300 saham 32.709); tabel
+    lengkap di `reports/measure_all.md`. Selisih = tercapai - acak (p0 dari close candle breakout), poin persen,
+    harian / 4 jam / 1 jam; tanda + atau - hanya bila kedua periode searah dan rentang 90% tidak memuat nol:
+    - di atas acak di ketiganya: continuation_up +7,4 / +6,2 / +4,3 (+ + +); rectangle_up +6,7 / +11,0 / +10,4 (~ + +);
+      rectangle_down +6,7 / +5,1 / +9,7 (~ ~ +); double_bottom +4,9 / +20,8 / +15,1 (~ ~ +; contoh sedikit).
+    - di atas acak di dua: bullish_tight_flag +1,7 / +3,1 / -0,1; falling_wedge +6,2 / +4,2 / -2,0; rally_base_rally
+      +5,5 / +3,1 / +2,1 (+ ~ ~); descending_triangle_up +7,7 / +4,8 / +3,1 (+ ~ ~).
+    - di bawah acak di ketiganya: rising_wedge -5,7 / -8,4 / -8,0; ascending_triangle_down -6,8 / -9,1 / -8,7;
+      bearish_tight_flag -2,0 / -3,7 / -3,0; continuation_down -3,3 / -2,9 / -1,3; rally_base_drop -7,7 / -8,0 / -3,1.
+    - cup_and_handle dan cup_breakout: contoh terlalu sedikit (44 dan 75 harian) untuk kesimpulan; flag dan pennant
+      bertanda textbook -2,8 / +2,5 / +2,1 (tidak stabil). Semua pola digabung: +0,8 / +0,3 / +0,2.
+    Batas: in-sample; ketiga dataset memuat saham dan tahun yang beririsan (bukan tiga bukti terpisah); sekitar 28
+    tipe dibaca tiga kali sehingga beberapa tanda muncul karena kebetulan; acak tanpa drift, drift pasar belum
+    dikeluarkan (hampir semua pola arah turun di bawah acak dan arah naik di atasnya: belum dipisahkan dari drift itu);
+    23-25% breakout tidak mencapai target maupun invalidation dan tidak masuk hitungan tercapai. Tidak ada aturan yang
+    diubah dari angka ini.
+  - **Tren pasar dipisahkan (user 2026-12-15: "Pisahkan tren pasar").** `measure_matched.py`: tiap breakout mendapat 20
+    masuk acak yang sepadan (arah, target, batas rugi dan jendela 60 bar yang sama), ditarik dua cara: `market` = candle
+    yang SAMA di saham LAIN (jarak dalam ATR saham itu; pengendali tren pasar) dan `stock` = saham yang sama, jauh dari
+    pola (jendelanya tidak menyentuh pola). Tabel lengkap `reports/measure_matched.md`. Percobaan pertama (`near`: saham
+    yang sama dalam 120 bar di sekitar breakout) BIAS dan dibuang: bar sebelum breakout memuat tiang pola itu sendiri,
+    gerakan yang dipilih dengan melihat ke belakang (semua pola sesudah reli jatuh 5-12 poin di bawahnya).
+    Selisih tercapai terhadap masuk sepadan, poin persen, harian / 4 jam / 1 jam; `market` lalu `stock`:
+    - rectangle_down +9,7 / +6,6 / +10,8 dan +10,7 / +11,1 / +11,5 (tanda + di keenamnya);
+    - continuation_down +3,3 / +2,4 / +3,1 dan +6,9 / +8,8 / +5,1 (+ di keenamnya);
+    - drop_base_drop +4,5 / +0,8 / +5,4 dan +7,7 / +6,4 / +7,2;
+    - continuation_up +1,0 / +1,0 / +2,4 dan +3,1 / +2,5 / +3,7 (dari +7,4 / +6,2 / +4,3 terhadap acak tanpa drift:
+      sebagian besar selisih lama adalah drift); hasil rata-rata di atas sepadan +1,29% / +0,66% / +0,31% (`market`);
+    - rectangle_up +0,2 / +4,5 / +5,7 dan +0,1 / +4,9 / +7,1; bearish_tight_flag +1,9 / +1,0 / +0,8 dan +3,8 / +2,6 /
+      +2,1; descending_triangle_down +7,1 / +6,6 / -1,4;
+    - tanpa selisih yang stabil: rally_base_rally (+0,5 / -2,7 / -0,8), bullish_tight_flag, flag dan pennant, wedge
+      (rising_wedge yang "di bawah acak" tadi kini sekitar nol: itu drift), head and shoulders, triangle lain,
+      double_bottom (-9,9 / +5,1 / +5,9); cup: contoh terlalu sedikit.
+    - semua pola digabung: +1,2 / +0,8 / +1,6 (`market`), +3,3 / +3,3 / +3,0 (`stock`).
+    Batas: in-sample; saham dan tahun beririsan antar dataset; banyak tipe dibaca berkali-kali; 20 masuk sepadan per
+    breakout (acak, benih 11). Belum dijelaskan mengapa pola arah turun unggul sesudah drift dikeluarkan. Tidak ada
+    aturan yang diubah.
+  - User 2026-12-15 sesudah pengukuran terhadap masuk sepadan: "Ok, abaikan trend. Coba kita perbaiki pola lagi." =
+    pemisahan tren tidak dilanjutkan dan daftar ujian akhir belum ditulis; pekerjaan kembali ke perbaikan bentuk pola.
+    Pola mana dulu ditanyakan (CP24).
+  - CP24 dijawab (user 2026-12-15: "Cup dan nama triangle"). Dikerjakan:
+    - Nama triangle (`consolidation.ts` `shapeOf`, `config.ts` `levelTol` 0,07, v0 dan loose). Akar (terverifikasi di
+      kode): satu ambang `flatTol` 0,15 dipakai untuk dua hal, "garis ini cukup datar untuk rectangle/triangle" dan
+      "garis ini mendatar sehingga namanya ascending/descending"; garis yang condong 0,07-0,15 ke arah menyempit lolos
+      sebagai "datar" dan triangle-nya dinamai ascending/descending padahal kedua garisnya menyempit. Kini nama
+      ascending/descending hanya bila garis datarnya condong paling banyak `levelTol`; selebihnya symmetrical. Hanya
+      nama yang berubah: tidak ada pola yang ditambah atau hilang. Harian 300 saham, set latihan, v0: total konsolidasi
+      2.247 → 2.247; ascending 343 → 213, descending 459 → 311, symmetrical 260 → 538 (278 berganti nama).
+      Uji: `npm test` 60 dari 60 (pernyataan nama di `consolidation.test.ts`); `replay --probe 60` lolos. Diuji
+      penulisnya saja (RECHECK `feature/chart-patterns-triangle-names`). Nilai 0,07 adalah pilihan agen (separuh
+      `flatTol`), belum dinilai lewat gambar.
+    - Galeri mangkuk cup (`gallery3.ts --kind bowl`, 24 gambar dari 1.146 cup profil loose, keempat nama): 4 kelas
+      kecocokan lengkung (R² parabola pada close di antara dua bibir) × 3 kelas ayunan terbesar di dalam mangkuk
+      terhadap kedalaman × 2. Jawaban `M1 m01=Y …` (Y mangkuk, N bukan, R ragu). Aturan mangkuk belum diubah: menunggu
+      jawaban user; cup yang sekarang terdeteksi tetap harus terdeteksi (CP22).
+  - Galeri mangkuk dijawab (user 2026-12-15): "M1 m01=Y m02=Y m03=Y m04=Y m05=N m06=Y m07=Y m08=Y m09=Y m10=Y m11=Y
+    m12=Y m13=R m14=N m15=Y m16=Y m17=N m18=Y m19=N m20=Y m21=Y m22=R m23=N m24=Y" dan untuk m12 (dengan gambar): "Liat
+    ss saya, neckline mangkuk mulai dari tanda panah hitam" (panah di titik dinding kiri memotong garis bibir kanan).
+    17 Y, 5 N, 2 R (`out/gallery3/answers-bowl.json`). Bacaan:
+    - Kelengkungan (R² parabola) memisahkan: kelima N 0,13-0,39; Y 0,33-0,84, 16 dari 17 di atas 0,4 (m20 0,33); R
+      0,42 dan 0,69. Isi mangkuk tidak memisahkan (Y 0,50-0,67; N 0,57-0,66): lantai isi v0 0,6 menolak 14 dari 17
+      mangkuk yang diterima mata. Posisi dasar tidak menambah apa pun di luar R² (3 N di 0,77-0,78, Y sampai 0,71).
+    - Dibangun (`cup.ts`, `config.ts`): (1) gerbang `bowl_round` = R² parabola pada close dari tepi mangkuk sampai
+      bibir kanan, parabola membuka ke atas; `minBowlR2` v0 0,4, loose 0,3; (2) tepi mangkuk (`rim`): bila bibir kiri
+      lebih tinggi, bar terakhir dinding kiri yang masih mencapai level bibir kanan; panjang, isi, posisi dasar,
+      kelengkungan, perbandingan pegangan dan awal garis neckline diukur dari situ (m12: tepi 15 bar sesudah bibir
+      kiri, sesuai panah user); (3) `minFill` v0 0,6 → 0,5, loose 0,5 → 0,45; `minBottomPos` loose 0,2 → 0,15 (m16,
+      yang diterima user, kini 0,16 dari tepi). Sidik jari baru: `bowl_round`, `rim_after_left_lip`.
+    - Dampak, harian 300 saham, set latihan, v0 (breakout terkonfirmasi, tanpa duplikat): cup_and_handle 44 → 126,
+      cup_breakout 75 → 175, inverted C&H 2 → 85, inverted breakout 8 → 60 (129 → 446). Kenaikan berasal dari lantai
+      isi 0,6 → 0,5; cup tambahan itu belum dinilai mata. Loose: 1.146 → 1.846 sebelum gerbang lengkung berlaku di
+      loose (257 di bawah 0,4).
+    - Uji: `npm test` 62 dari 62 (2 baru di `cup.test.ts`: W ditolak oleh aturannya, cermin; tepi mangkuk dengan
+      potongan kausal); `replay --probe 60` lolos (5.028 potongan). Diuji penulisnya saja (RECHECK
+      `feature/chart-patterns-cup-bowl`).
+    - Batas: ambang 0,4 berasal dari 24 gambar (5 N), in-sample; huruf V lolos kelengkungan dan hanya ditahan lantai
+      isi 0,5 (V tidak ada di galeri); di v0 9 dari 17 mangkuk Y belum ditemukan karena gerbang lain yang tidak
+      ditanyakan galeri ini (kedalaman dalam ATR < 5, beda bibir > 0,15, kedalaman pegangan > 0,5, kenaikan sebelum
+      bibir kiri < 0,5); satu dasar yang dinilai N (m23) masih ditemukan v0 lewat pembacaan bibir yang lain (R² 0,62).
+  - CP25 dijawab (user 2026-12-15: "Galeri cup lagi"). `gallery3.ts --kind cup2`: 24 cup dari profil loose (558 di
+    enam kelompok), 4 per kelompok: tambahan karena lantai isi 0,6 → 0,5; mirip V (isi ≤ 0,53, R² ≥ 0,8); dan yang
+    ditolak v0 oleh SATU batas saja: kedalaman < 5 ATR, beda bibir > 0,15, pegangan lebih dalam dari 0,5, kenaikan
+    sebelum bibir kiri < 0,5. Jawaban `C2 k01=Y …`. Tidak ada aturan yang diubah sebelum jawaban.
+  - Galeri C2 dijawab (user 2026-12-15): "C2 k01=Y k02=R k03=Y k04=Y k05=Y k06=N k07=R k08=R k09=R k10=Y k11=R k12=Y
+    k13=Y k14=Y k15=R k16=Y k17=R k18=Y k19=N k20=Y k21=R k22=N k23=Y k24=R"; catatan: k02 "ini lebih ke break
+    resistance,possible double top.. bukan cup and handle karna hgandle terlalu pendek, but could be."; k08, k09, k11,
+    k15, k17, k24 "handle terlalu pendek, but OK"; k20 "hampir, liat SS saya yang garis merah actually yang benar";
+    k21 "hampir, liat notes" (gambar: "ini adalah handlenya"); k07 (gambar) "mangkuk mulai dari titik X, meski pegangan
+    tetap masih pendek". Umum: "Kalau saya lihat hampir semuanya benar, membentuk sebuah pattern, cupnya sudah benar.
+    Ini sudah bisa kita pakai. Tapi kamu perlu buat another version yang akan bisa juga kita pakai, yang mana
+    handle-nya sedikit panjang." 12 Y, 9 R (7 di antaranya "pegangan pendek, but OK"), 3 N
+    (`out/gallery3/answers-cup2.json`). Bacaan per kelompok (4 gambar masing-masing):
+    - pegangan dalam (0,55-0,59): 3 Y, 1 R-OK → `maxHandleDepth` v0 0,5 → 0,6 (loose 0,7);
+    - kenaikan kecil (0,31-0,48): 2 Y, 2 R → `minPriorAdvance` v0 0,5 → 0,3 (loose 0,2);
+    - mirip V: 2 Y, 2 R-OK, tanpa N → tidak ada aturan khusus V;
+    - tambahan karena isi: 3 Y, 1 N → lantai isi 0,5 tetap;
+    - dangkal (4,2-4,8 ATR): 1 Y, 2 R, 1 N; bibir tidak sejajar (0,19-0,23): 1 Y, 2 R, 1 N → campur, batas tetap.
+    - k20 dan k21: pembacaan yang digambar user (bibir kanan = puncak sebelumnya, pegangan = koreksi sesudahnya) sudah
+      ditemukan mesin sebagai cup_and_handle atas dasar yang sama; galeri menampilkan pembacaan kedua (cup_breakout,
+      puncak berikutnya). Terbuka: cup_breakout sesudah cup_and_handle atas dasar yang sama dianggap duplikat atau
+      tidak. k07: user memilih puncak terdekat sebagai bibir kiri walau 0,27 kedalaman di bawah bibir kanan (di luar
+      lipTol v0 dan loose); tidak diubah.
+    - Pegangan: Y cup_and_handle di C2 berpegangan 11-26 bar; "terlalu pendek, but OK" 6-9 bar; di C1 dua Y
+      berpegangan 6 dan 8 bar. Arti "another version ... handle-nya sedikit panjang" ditanyakan (CP26).
+    - Dampak v0, harian 300 saham, set latihan (breakout terkonfirmasi, termasuk duplikat di ringkasan replay):
+      cup_and_handle 126 → 195, cup_breakout 175 → 238, inverted C&H 85 → 128, inverted breakout 60 → 77.
+      `npm test` 62 dari 62; `replay --probe 60` lolos (5.042 potongan). Diuji penulisnya saja (RECHECK
+      `feature/chart-patterns-cup-bowl`, catatan batas ditambahkan).
+  - CP26 dijawab (user 2026-12-15: "Tiga nama cup"). Dibangun (`cup.ts`, `types.ts`, `config.ts` `longHandleBars`
+    10): tiga nama menurut panjang pegangan, masing-masing dengan versi inverted: `cup_breakout` (pegangan di bawah 6
+    bar atau di bawah 10% panjang mangkuk), `cup_short_handle` (6-9 bar), `cup_and_handle` (10 bar ke atas). Tiga draf
+    per cup dengan gerbang yang saling meniadakan; satu sinyal per dasar dan nama. Harian 300 saham, set latihan, v0,
+    breakout terkonfirmasi: cup_and_handle 155, cup_short_handle 47, cup_breakout 238; inverted 101 / 29 / 77.
+    `npm test` 63 dari 63 (1 baru: tiga nama, cermin, sinyal, potongan kausal); `replay --probe 60` lolos (5.040
+    potongan). Diuji penulisnya saja (RECHECK `feature/chart-patterns-cup-three-names`). Belum: jenis baru belum masuk
+    pengukuran (`measure_all.py`) dan belum ada di halaman mana pun.
+  - User 2026-12-15: "Lanjut titik awal tiang". Keenam jawaban "S" galeri tiang (p02, p05, p11, p15, p24, p27; tiang
+    2-18 bar) tidak disertai tanda di mana awal yang benar. Diperiksa di data: di empat dari enam ada low yang lebih
+    rendah 8-33 bar sebelum awal mesin tanpa high yang melampaui ujung tiang (tiang mesin = kaki terakhir sesudah jeda
+    yang lebih dalam dari `maxPolePause`); di p11 dan p15 tidak ada. Karena aturan pengganti belum bisa diturunkan dari
+    jawaban itu, dibuat galeri pilihan (`gallery3.ts --kind pstart`, 12 gambar: enam "S" itu, dicari lagi lewat
+    tanggal, dan enam tiang pendek lain): tiap chart digambar sampai tiga kali dengan awal A (mesin), B (low terendah
+    10 bar sebelumnya), C (low terendah 35 bar sebelumnya). Jawaban `S1 s01=B …` (A, B, C, X = tidak ada). `pole.ts`
+    belum diubah.
+  - User 2026-12-15 (dengan screenshot INTP 1 jam, 28 Okt - 16 Nov 2026): "lihat SS ini adalah saat INTP sesuai dengan
+    waktu pada screenshot, timeframe 1H.. apakah apabila menggunakan engine yang sudah kita build ini terdetek sebagai
+    cup and handle?" Dijalankan pada `idx_1h_300` (INTP, v0 dan loose): TIDAK terdeteksi. Mesin membaca struktur yang
+    sama (bibir kiri 28 Okt 09:00 5975, dasar 4 Nov 09:00 5375, bibir kanan 9 Nov 09:00 5900, pegangan terendah 11 Nov
+    09:00 5600, breakout 13 Nov 10:00) tetapi v0 menolaknya di tiga batas: kedalaman 4,8 ATR (< 5), isi mangkuk 0,45
+    (< 0,5; dasar adalah satu sumbu candle), panjang pegangan 29 bar = 0,54 panjang mangkuk (> 0,5). Dengan ketiga
+    batas dibuka pembacaan itu muncul sebagai cup_and_handle, target tercapai. Catatan: periode ini berada di set
+    ujian akhir yang dikunci (sejak 2025-01-01); kasus dilihat atas permintaan user, tidak ada aturan yang diubah
+    darinya. Tindak lanjut ditanyakan (CP27).
+  - CP27 dijawab (user 2026-12-15: "Ideally yang seperti INTP harus muncul. Jadi go with 1."). `gallery3.ts --kind
+    cup3`: cup profil loose, set latihan saja, yang ditolak v0 oleh SATU dari tiga batas (kedalaman < 5 ATR, isi < 0,5,
+    pegangan > 0,5 panjang mangkuk), 4 per batas, dua berkas: harian 300 saham (356 di tiga kelompok; jawaban `C3D
+    d01=Y …`) dan 1 jam 300 saham (683; `C3H h01=Y …`). Dipindai langsung di galeri (berkas kandidat loose 1 jam
+    terlalu besar untuk ditulis `replay.ts`: "Invalid string length"; belum diperbaiki). Batas belum diubah.
+  - Galeri awal tiang dijawab (user 2026-12-15): "S1 s01=C s02=C s03=C s04=X s05=C s06=A s07=B s08=C s09=X s10=X s11=A
+    s12=A"; s01, s02, s05, s08 "B dan C"; s03 "A dan C"; s04 "Tidak ada, yang benar yang saya SS" (gambar: tiang =
+    bagian jatuh yang curam saja, bukan pergeseran lambat sesudahnya) (`out/gallery3/answers-pstart.json`). Bacaan:
+    - di kelima gambar yang punya pilihan B (low lebih rendah dalam 10 bar sebelum awal mesin), B diterima (4 kali "B
+      dan C", sekali B) dan A tidak pernah; pilihan C (35 bar) diterima 5 dari 9 kali dan ditolak di s07, s10, s11,
+      s12 tanpa pemisah yang jelas (panjang, tambahan tinggi dan koreksi di dalamnya tumpang tindih); tanpa B, A
+      diterima 3 dari 4 kali (s03, s11, s12; s06 hanya A).
+    - Dibangun (`pole.ts` `findPole`, `config.ts` `poleStartBack` 10): awal tiang pindah ke low terendah dalam 10 bar
+      sebelum swing low awalnya, selama tidak ada high setinggi ujung tiang di antaranya. Satu tempat untuk semua
+      pemakai tiang (flag, pennant, tight flag, base, gelombang lanjutan, `scanPoles`). Syarat tiang (ATR, bar,
+      efisiensi, gerak sebelumnya) dihitung pada tiang yang sudah digeser.
+    - Dampak v0, harian 300 saham, set latihan, breakout terkonfirmasi tanpa duplikat: bullish_flag 130 → 153,
+      bearish_flag 225 → 243, bullish_pennant 162 → 191, bearish_pennant 262 → 285, bullish_tight_flag 1.830 → 1.896,
+      bearish_tight_flag 2.255 → 2.313, rally_base_rally 857 → 878, drop_base_rally 617 → 600, rally_base_drop 384 →
+      376, continuation naik/turun +5 / +28.
+    - Uji: `npm test` 64 dari 64 (1 baru di `poles.test.ts`: awal pindah ke low asal gerak, tidak pindah dengan
+      `poleStartBack` 0 atau 3, potongan kausal); `replay --probe 60` lolos (5.034 potongan). Diuji penulisnya saja
+      (RECHECK `feature/chart-patterns-pole-start`).
+    - Belum: s04 (tiang = bagian curam; "tiang" mesin di sana pergeseran lambat 2,5 ATR yang sudah ditolak v0), s09 dan
+      s10 (X tanpa catatan), dan kapan awal boleh mundur lebih dari 10 bar (pilihan C).
+  - User 2026-12-15: "Mau tanya apakah kamu sudah mengcombine Bollinger Band? Biasa tiang itu dia menembus atau kena
+    upper or lower band dengan cepat. Itu bahkan menembus Nah, itu biasa itu ciri khas tiang." Keadaan: Bollinger
+    direkam di sidik jari tiang (`bb_pctb_pole_max`, `bb_pctb_pole_end`, lebar pita, squeeze) tetapi bukan syarat.
+    Diukur pada 36 jawaban galeri tiang (Bollinger 20, 2; close di luar pita searah tiang, bar di dalam tiang): Ya 11
+    dari 12 punya minimal 2 close di luar pita (yang satu: %b tertinggi 0,87); Bukan 2 dari 12 (minimal 1 close: 4
+    dari 12); "awal salah" 3 dari 6; Ragu 5 dari 6. In-sample, 24 gambar Ya/Bukan. Belum dibangun: ditanyakan (CP28).
+  - CP28 dijawab (user 2026-12-15): "Bollinger bukan menjadi syarat, tapi semacam tools tambahan untuk mendeteksi
+    potensial yang mungkin saat ini terlewat." = bukan gerbang; cara kedua menemukan tiang. Rancangannya ditanyakan
+    (CP29); belum dibangun.
+  - CP29 dijawab (user 2026-12-15: "Ukur dan galeri dulu"). `gallery3.ts --kind bbpole` (harian 300 saham, set
+    latihan; Bollinger 20, 2): "lari pita" = close di luar satu pita, masing-masing paling lama 2 bar sesudah yang
+    sebelumnya, minimal 2; geraknya = dari low terendah 10 bar sebelum close pertama sampai high tertinggi hingga satu
+    bar sesudah close terakhir (dicerminkan untuk pita bawah). Dihitung terhadap tiang mesin (`scanPoles`; "ditemukan"
+    = tiang searah menutupi minimal separuh bar gerak itu): 10.244 lari pita; 7.025 (69%) sudah ditemukan profil
+    ketat, 1.162 (11%) hanya profil loose, 2.057 (20%) tidak ditemukan keduanya. Yang terlewat profil ketat kecil:
+    kuartil ukuran 3,1 / 3,9 / 4,8 ATR (lantai tiang v0 4,5 ATR). Galeri 18 gambar dari 3.219 yang terlewat profil
+    ketat (3 kelas ukuran × 2 arah × 3; 9 "hanya loose", 9 "terlewat"), dengan pita digambar (`render.ts` `bands`).
+    Jawaban `B1 b01=Y …` (Y tiang, N bukan, S awal/ujung salah, R ragu). Mesin tidak diubah.
+  - Galeri B1 dijawab (user 2026-12-15): "B1 b01=R b02=R b03=Y b04=N b05=R b06=R b07=R b08=R b09=Y b10=Y b11=R b12=Y
+    b13=R b14=Y b15=N b16=N b17=Y b18=Y" (7 Y, 8 R, 3 N, tanpa catatan; `out/gallery3/answers-bbpole.json`). Bacaan:
+    ukuran tidak memisahkan (Y 2,6-7,3 ATR; N 2,7-4,1; R 2,7-5,4), begitu juga lama dan kecuraman. Jumlah close di
+    luar pita: minimal 3 pada 5 dari 7 Y, 0 dari 3 N, 3 dari 8 R (18 gambar, in-sample; lemah). Asal: Y 4 "hanya
+    loose" + 3 "terlewat"; N 2 + 1; R 3 + 5. Mesin tidak diubah; cara pakai ditanyakan (CP30).
+  - CP30 dijawab (user 2026-12-15: "Ya bangun dulu saja, baru nanti kasih galeri lagi" = opsi A). Dibangun: pencari
+    tiang kedua `bandPole` di `pole.ts` (config `bandPole`; v0 `{ minCloses: 3, maxGap: 2, startBack: 10, minAtr: 2.5 }`,
+    loose `minCloses` 2; `null` = mati). `findPole` tetap satu pintu untuk semua pemakai (flag, pennant, tight flag,
+    base termasuk tampilan terbalik, wave, `scanPoles`): tiang dari swing dipakai bila lulus semua syaratnya; hanya
+    bila tidak, tiang pita dicoba: berakhir di swing high yang sama, close di luar pita Bollinger sisi tiang (%B > 1
+    pada tampilan) sampai ujung tiang atau satu bar sebelumnya, tiap close paling lama `maxGap` bar sesudah yang
+    sebelumnya, minimal `minCloses`; awal = low terendah `startBack` bar sebelum close pertama (tanpa bar yang
+    mencapai ujung tiang); lantai ukuran sendiri `minAtr`, syarat lama lain tetap (bar, efisiensi, bukan koreksi).
+    Tanda: `data.band`, fingerprint `pole_from_band` / `leg_from_band`, `PoleEvent.band`; tidak pernah `textbook`
+    (`flag.ts marks`). Bollinger bukan syarat tiang (CP28): tiang swing tidak diubah.
+    Temuan saat mengukur (diperbaiki di commit yang sama, CP22 "mesin harus juga bisa detect yang existing"): versi
+    pertama menggeser 224 dari 19.213 pola lama (harian 300 saham, set latihan, v0). Akar masalah terverifikasi
+    (`verification/chart_patterns/band_onoff.ts`): (1) tiang pita ditemukan lebih dulu di skala kecil, sehingga
+    kandidatnya menjadi yang pertama di grupnya (223 pola lama menjadi duplikat); (2) `anchorsKey` flag tidak memuat
+    awal tiang, sehingga kandidat pita menempati kunci kandidat swing yang baru dikenal kemudian (1 flag hilang).
+    Perbaikan di `core.ts` (lapisan pemilik mekanisme, berlaku untuk semua keluarga): kandidat dari tiang pita punya
+    kunci dan id sendiri (`|band`, `:band`) di samping kandidat swing; di satu grup, dari dua yang terkonfirmasi di bar
+    yang sama, tiang swing didahulukan. Sisa: 1 Bearish Flag lama menjadi duplikat pola pita di tiang yang sama yang
+    terkonfirmasi lebih awal (sinyal lebih awal; yang sudah terkonfirmasi tidak pernah kehilangan tempat).
+    Hasil (v0, harian, set latihan; pertama di grupnya dan terkonfirmasi): 19.213 → 19.988; 776 dari tiang pita
+    (continuation_down 295, continuation_up 197, bearish_tight_flag 108, drop_base_drop 58, bullish_tight_flag 41,
+    rally_base_rally 22, bearish_pennant 18, drop_base_rally 12, bearish_flag 9, rally_base_drop 7, bullish_pennant 6,
+    bullish_flag 3). `npm test` 67 dari 67 (3 baru di `poles.test.ts`: dua arah, mati bila dimatikan, lantai sendiri,
+    tiang swing tetap, potongan kausal); `replay --profile v0 --probe 60` lulus (5.038 potongan). Diuji penulisnya
+    saja (RECHECK `feature/chart-patterns-band-pole`). Belum diukur: profil loose, 4 jam dan 1 jam; `measure_all.py`.
+    Galeri B2 (`gallery3.ts --kind bandadd`, 24 pola dari tiang pita: 4 kelompok × 2 arah × 3, pita digambar) dikirim;
+    jawaban `B2 a01=Y …` (Y tiang dan pola layak, T tiangnya bukan tiang, P tiang ya pola bukan, R ragu).
+  - Galeri B2 dijawab (user 2026-12-16): "B2 a01=Y a02=Y a03=Y a04=Y a05=R a06=Y a07=Y a08=Y a09=Y a10=Y a11=Y a12=Y
+    a13=R a14=R a15=Y a16=Y a17=Y a18=R a19=Y a20=Y a21=R a22=Y a23=Y a24=Y"; catatan a05, a17, a23: "pola flagnya
+    kurang jelas, but maybe."; a19: "flagnya kurang jelas, but maybe." (19 Y, 5 R, tidak ada T maupun P;
+    `out/gallery3/answers-bandadd.json`). Bacaan: tidak satu pun tiang pita ditolak, pencari tiang pita tetap seperti
+    dibangun. Yang ragu atau bercatatan mengumpul di tight flag yang jedanya pendek: 5 dari 6 tight flag di galeri
+    berjeda 4-5 bar dan kelimanya R atau "kurang jelas" (a05, a14, a17, a19, a23); satu-satunya yang berjeda 12 bar
+    (a20) Y tanpa catatan. Dugaan (belum diverifikasi, 6 gambar): batas bawah panjang jeda tight flag terlalu rendah
+    untuk semua tight flag, bukan hanya yang dari tiang pita; pemeriksaan yang memastikan: galeri tight flag menurut
+    panjang jeda, tiang swing dan tiang pita. R lain: a13, a18 (drop_base_drop; a13 tiang terkecil 2,5 ATR), a21
+    (continuation_up, koreksi 0,92 tiang). Mesin tidak diubah.
+  - CP31 dijawab (user 2026-12-16: "Galeri tight flag dulu"). Riset yang sudah ada
+    (`verification/chart_patterns/reports/pattern_standards.md` bagian 1): tidak ada sumber yang menetapkan panjang
+    jeda minimum sebuah flag; "one-pullback flag" tidak punya padanan di literatur selain High Tight Flag (jeda 3-5
+    minggu). `gallery3.ts --kind tfpause` (harian 300 saham, set latihan, v0): 4.358 tight flag terkonfirmasi; jeda
+    (bar dari ujung tiang sampai candle breakout) 3-4 bar 905, 5-6 bar 1.436, 7-10 bar 1.233, 11+ bar 784. Galeri F1,
+    24 gambar: 4 kelas jeda × asal tiang (swing, pita) × 3. Jawaban `F1 f01=Y …` (Y flag jelas, K kurang jelas but
+    maybe, N bukan flag, R ragu). Mesin tidak diubah.
+  - Galeri F1 dijawab (user 2026-12-16): "F1 f01=Y f02=Y f03=Y f04=Y f05=Y f06=Y f07=Y f08=Y f09=Y f10=R f11=Y f12=Y
+    f13=Y f14=Y f15=Y f16=Y f17=Y f18=Y f19=Y f20=Y f21=Y f22=N f23=N f24=K" (20 Y, 2 N, 1 K, 1 R, tanpa catatan;
+    `out/gallery3/answers-tfpause.json`). Bacaan: jeda 7 bar atau lebih 12 dari 12 Y; jeda 3-6 bar 8 dari 12 Y (bukan
+    Y: f10 6 bar, f22 5, f23 4, f24 5). Di antara yang pendek, panjang jeda terhadap tiang, kedalaman koreksi, ukuran
+    tiang dan asal tiang (swing 3 bukan-Y dari 6, pita 1 dari 6) tidak memisahkan. Digabung dengan B2 (6 tight flag):
+    jeda sampai 6 bar 9 dari 17 tidak jelas (R, K, N atau bercatatan "kurang jelas"); jeda 7+ bar 0 dari 13. Dugaan B2
+    ("lantai jeda terlalu rendah") tidak terbukti sebagai alasan menolak: separuh yang pendek diterima. Yang terbukti
+    (30 gambar, in-sample): jeda 7+ bar selalu jelas. Mesin tidak diubah; cara pakai ditanyakan (CP32).
+  - CP32 dijawab (user 2026-12-16: "Beri tanda kualitas"). Dibangun: `tightflag.ts marks()`: tanda `textbook` untuk
+    tight flag terkonfirmasi yang jedanya (bar dari ujung tiang sampai candle breakout) minimal
+    `tight.textbookMinPauseBars` (7, v0 dan loose); bukan gerbang, semua tight flag tetap dilaporkan. Tiang dari pita
+    tidak pernah `textbook` (CP30, tidak diubah). Hasil (v0, harian 300 saham, set latihan): 1.966 dari 4.358 tight
+    flag bertanda (bearish 1.145 dari 2.421, bullish 821 dari 1.937); 51 tight flag tiang pita berjeda 7+ bar tidak
+    bertanda karena CP30, padahal di F1 enam dari enam yang seperti itu dinilai Y (terbuka: apakah CP30 dilonggarkan
+    untuk tight flag). `npm test` 68 dari 68 (1 baru di `tightflag.test.ts`); `replay --profile v0 --probe 60` lulus
+    (5.038 potongan). Diuji penulisnya saja (RECHECK `feature/chart-patterns-tight-flag-mark`).
+  - CP33 dijawab (user 2026-12-16: "Ya, beri tanda juga"). `tightflag.ts marks()`: tanda tight flag mengikuti panjang
+    jeda saja, dari tiang swing maupun tiang pita. Flag dan pennant dari tiang pita tetap tidak pernah `textbook`
+    (CP30; jawaban ini hanya tentang tight flag). Yang bertanda menjadi 2.017 dari 4.358 (1.966 + 51; dihitung dari
+    berkas kandidat yang sama, replay tidak diulang karena tanda tidak mengubah deteksi). `npm test` 69 dari 69 (1
+    baru di `poles.test.ts`). Diuji penulisnya saja (baris RECHECK yang sama).
+  - Rectangle yang terlewat (butir terakhir urutan CP24) dimulai 2026-12-16. Riset standar sudah ada
+    (`reports/pattern_standards.md` bagian 3: dua garis mendatar, minimal 2 sentuhan per sisi, minimal 3 minggu; di
+    bawah itu flag). Ukur ulang 48 tanda rectangle para pengintai putaran 2 (tanda model, tidak diverifikasi) terhadap
+    berkas kandidat v0 sekarang (`gallery3.ts --kind rectmiss`): 0 dilaporkan sebagai rectangle dengan breakout di
+    dalam tanda (sampai 5 bar sesudahnya), 23 dilaporkan dengan nama lain (continuation, tight flag, base, triangle,
+    double bottom, cup), 25 tidak dilaporkan sama sekali. Galeri K1: ke-25 yang tidak dilaporkan, daerah tanda
+    digambar sebagai kotak, 8 bar sesudahnya. Jawaban `K1 r01=Y …` (Y rectangle, L pola lain, N bukan pola, R ragu).
+    Mesin tidak diubah.
+  - Galeri K1 dijawab (user 2026-12-16): "K1 r01=L r02=L r03=L r04=L r05=L r06=N r07=N r08=L r09=N r10=L r11=N r12=L
+    r13=N r14=N r15=N r16=L r17=N r18=N r19=N r20=R r21=N r22=N r23=L r24=R r25=R"; catatan r01-r04: "bukan
+    rectangle, tapi lebih ke sideway saja (boleh ditambah ke mesin juga di remark as sideway channel, potentially)";
+    r05: "rally base rally liat SS"; r08, r12: "sideway channel"; r10: "Flag liat SS"; r16: "drop base rally"; r23:
+    "potentially rally base drop" (0 Y, 10 L, 12 N, 3 R; `out/gallery3/answers-rectmiss.json`; dua screenshot yang
+    dicoret: r05 tiang naik, jeda mendatar, breakout; r10 tiang naik, jeda panjang yang turun pelan, breakout).
+    Bacaan: tidak satu pun dari 25 tanda itu rectangle menurut user: mesin tidak melewatkan rectangle di sini dan
+    aturan rectangle tidak diubah (butir "missed rectangles" CP24 selesai tanpa perubahan mesin; "widening rectangle"
+    masih terbuka). Dua hal baru: (1) "sideway channel" (6 gambar) sebagai keterangan, "potentially"; (2) empat pola
+    bernama lain yang tidak dilaporkan (r05 RBR, r10 flag, r16 DBR, r23 RBD). Diagnosa awal (scan dengan `diagnostics`,
+    v0 dan loose): di keempatnya mesin punya kandidat di tiang yang sama yang berakhir `expired` atau `failed`
+    (mis. r10 `rally_base_rally` expired dan `continuation_up` baru lewat garis 53 bar sesudah awal tanda; r16
+    `drop_base_rally` expired); sebab per kasus belum diverifikasi (dugaan: batas panjang jeda dan tiang di bawah
+    lantai ukuran). Mesin tidak diubah; langkah berikut ditanyakan (CP34).
+  - CP34 dijawab (user 2026-12-16: "1" = periksa empat pola). Diagnosa terverifikasi per kasus (scan `diagnostics`,
+    peristiwa dan alasan akhir tiap kandidat; v0 dan loose): tidak ada satu mekanisme bersama.
+    r05 (RBR): tiangnya 4,3 ATR, di bawah lantai v0 4,5 (lantai dari galeri tiang user); profil loose (3,5) menemukan
+    tepat RBR itu, breakout 20 bar sesudah awal tanda; pencari tiang pita tidak berlaku di sana. Tidak diubah (1 kasus).
+    r10 ("flag"): mesin MELAPORKANNYA sebagai `continuation_up` (tiang 15 ATR, jeda 58 bar), terkonfirmasi 5 bar di
+    luar jendela ukur saya (tanda + 5 bar): salah ukur, bukan terlewat; bukan `flag` karena jeda melewati batas flag
+    30 bar. r16 (DBR): kandidat `drop_base_rally` berakhir "base too long" di bar ke-30 (`base.maxBaseBars` 30; base
+    sekitar 42 bar); perpanjangan sampai 46 bar hanya ada untuk base lanjutan yang menyentuh level (CP23).
+    r23 ("potentially" RBD): kandidat `rally_base_drop` berakhir "the leg went on" (harga membuat puncak baru di
+    dalam base): sesuai rancangan; tidak diubah.
+    Kelas r16 diukur (`gallery3.ts --kind longbase`, keluarga base saja, v0, harian, set latihan): bila batas base
+    menjadi 46 bar dan 3,5 kaki (sekarang 30 dan 2,5), yang terkonfirmasi bertambah 196: drop_base_rally 612 → 698,
+    rally_base_drop 383 → 417, rally_base_rally 900 → 942, drop_base_drop 1.260 → 1.294. Galeri L1: 24 dari 196 itu
+    (6 per nama). Jawaban `L1 l01=Y …` (Y layak, P base terlalu panjang, N bukan pola, R ragu). Mesin tidak diubah.
+  - Galeri L1 dijawab (user 2026-12-16): "L1 l01=Y l02=N l03=Y l04=Y l05=Y l06=Y l07=Y l08=Y l09=Y l10=Y l11=R l12=N
+    l13=Y l14=Y l15=Y l16=Y l17=Y l18=Y l19=Y l20=Y l21=Y l22=R l23=Y l24=N"; catatan l06: "bisa, potentially flag
+    juga"; l13: "bisa, potentially flag jg"; l22: "liat SS" (screenshot: kaki digambar dari awal seluruh reli, jauh
+    sebelum awal kaki mesin, lalu base, lalu turun); l24: "Bukan, ini lebih ke flag yang belum jadi/ belum breakout"
+    (19 Y, 3 N, 2 R, tidak ada "base terlalu panjang"; `out/gallery3/answers-longbase.json`). Per nama: RBR 6 Y dari
+    6, DBR 6 dari 6, DBD 5 dari 6, RBD 2 dari 6 (l02 N, l24 N, l11 R, l22 R). Diadopsi: `base.maxBaseBars` 30 → 46 dan
+    `maxBaseToLeg` 2,5 → 3,5 (v0; loose 30 → 46 dan 3 → 3,5), satu aturan untuk keempat nama (mesin dicerminkan: RBD
+    dan DBR satu aturan; 6 gambar per nama terlalu sedikit untuk membedakan). Hasil (v0, harian, set latihan,
+    terkonfirmasi): rally_base_rally 900 → 942, drop_base_drop 1.260 → 1.294, drop_base_rally 612 → 698,
+    rally_base_drop 383 → 417. `npm test` 70 dari 70 (1 baru di `base.test.ts`; tes rute sentuhan memakai batas lama
+    di config tesnya); `replay --profile v0 --probe 60` lulus (5.034 potongan). Diuji penulisnya saja (RECHECK
+    `feature/chart-patterns-base-length`). Terbuka: RBD berbase panjang lemah (2 dari 6); l22 = awal kaki seharusnya
+    awal seluruh reli (butir "awal tiang lebih dari 10 bar" yang masih terbuka).
+  - CP35 dijawab (user 2026-12-16: "Rancang sideway channel"). Riset standar industri (1 agen, web; StockCharts,
+    TradingView, TrendSpider dibaca langsung; Bulkowski dan Darvas hanya cuplikan) dicatat di
+    `verification/chart_patterns/reports/pattern_standards.md` bagian 7: StockCharts menyamakan trading range dengan
+    rectangle, Bulkowski punya "horizontal consolidation region" yang lebih longgar; di bawah 3 minggu = flag;
+    tembus dihitung pada close; target = tinggi rentang; Choppiness Index di atas 61,8 = sideways; tidak ada sumber
+    yang memberi angka lebar rentang, jarak sentuhan, atau batas tembus palsu. RANCANGAN (di `gallery3.ts --kind
+    sideways`, belum di mesin): candle t menembus sebuah sideway channel bila close-nya di atas high tertinggi (atau
+    di bawah low terendah) N candle sebelumnya, untuk N terpanjang dari 60 sampai 15 yang sideways: Choppiness Index
+    N candle itu minimal 61,8 dan gerak bersih close paling banyak 0,35 tinggi kotak; tanpa syarat sentuhan (itu
+    bedanya dari rectangle). Ukuran (harian 300 saham, set latihan): 6.094 tembusan; panjang 15-24 candle 3.409,
+    25-39 1.644, 40-60 1.041; di 2.227 mesin sudah melaporkan pola searah dalam 3 candle (terbanyak continuation,
+    base, cup), di 3.867 tidak ada apa pun. Galeri W1: 24 gambar (3 kelas panjang × 2 arah × ada/tidak ada pola
+    mesin × 2). Jawaban `W1 w01=Y …` (Y sideway dan tembus, K sideway ya tapi kotaknya salah, N bukan sideway, R
+    ragu). Mesin tidak diubah.
+  - Galeri W1 dijawab (user 2026-12-16): "W1 w01=Y w02=N w03=Y w04=Y w05=R w06=N w07=N w08=R w09=Y w10=Y w11=K w12=Y
+    w13=N w14=Y w15=N w16=Y w17=N w18=Y w19=Y w20=Y w21=N w22=N w23=Y w24=Y"; catatan w05: "kotak sideway terlalu
+    pendek"; w10, w14, w18, w19, w20, w23, w24: "bisa sideway sepertinya kalau di cek di timeframe yang lebih
+    rendah"; w11: "liat SS" (screenshot: rentang yang benar lebih lebar dan lebih panjang dari kotak, mencakup puncak
+    dan dasar sebelum kotak; di rentang itu candle terakhir belum menembus); dan: "spertinya kalau sideway adalah
+    seberapa banyak candle menyentuh tapi tidak close di upper/ lower line BEBERAPA KALI. Coba take this into account
+    on top of existing criteria." (13 Y, 8 N, 2 R, 1 K; `out/gallery3/answers-sideways.json`, kunci
+    `key-sideways-w1.json`). Diukur pada 24 gambar itu: sentuhan = candle yang mencapai 0,15 tinggi kotak dari garis
+    (tak ada yang close di luarnya), sentuhan berjarak lebih dari 2 candle dihitung terpisah; "tiap garis minimal 2
+    sentuhan" dipenuhi 9 dari 13 Y dan 3 dari 8 N (in-sample, lemah tapi searah). Rancangan kedua = rancangan pertama
+    + syarat itu: 6.094 → 3.759 tembusan (15-24 candle 1.778, 25-39 1.152, 40-60 829); 1.413 sudah dilaporkan mesin
+    dengan nama lain, 2.346 tidak. Galeri W2 (24 gambar baru, seed 7) dikirim; jawaban `W2 w01=Y …`. Terbuka: kotak
+    yang bersarang di rentang lebih besar (w11) dan sideway pendek yang sebenarnya milik timeframe lebih rendah (7
+    catatan). Mesin tidak diubah.
+  - Galeri W2 dijawab (user 2026-12-16): "W2 w01=Y w02=N w03=N w04=Y w05=Y w06=Y w07=Y w08=R w09=R w10=Y w11=Y w12=Y
+    w13=Y w14=Y w15=Y w16=Y w17=Y w18=N w19=R w20=Y w21=R w22=Y w23=Y w24=Y"; catatan w01, w05, w11, w13, w14, w17,
+    w20, w23, w24: "ya lower TF"; w09: "Masuk ke flag" (17 Y, 3 N, 4 R; `out/gallery3/answers-sideways-w2.json`,
+    kunci `key-sideways-w2.json`). Dibaca: diterima 17 dari 24 (71%) lawan 13 dari 24 (54%) di W1, jadi syarat
+    sentuhan kedua garis menaikkan mutu. Per panjang kotak: 15-25 candle (10 gambar) 7 Y, 3 N, dan ketujuh Y itu
+    bercatatan "ya lower TF"; 29-35 candle (6) 4 Y, 2 R, dua bercatatan "ya lower TF"; 48-60 candle (8) 6 Y, 2 R,
+    tanpa catatan. Semua N ada di kotak 15-25 candle dan tak satu pun punya nama lain dari mesin. w09 (51 candle,
+    mesin: continuation_down) dibaca user sebagai flag. Belum diukur: rancangan di 4 jam dan 1 jam; kotak bersarang
+    (W1 w11). Mesin tidak diubah; langkah berikut ditanyakan (CP36).
+  - CP36 dijawab (user 2026-12-16): "Bangun harian dulu, tapi untuk yang saya remark tadi bisa di remark as potential
+    sideway lower TF. Lanjut." Dibangun: keluarga `sideways` di mesin (`src/sideways.ts`; tipe `resistance_breakout`
+    dan `support_breakdown`; profil `sideways` di `config.ts`: 15-60 candle, Choppiness >= 61,8, selisih close awal
+    dan akhir <= 0,35 tinggi, tiap garis disentuh >= 2 kali, tanda `flags.lowerTimeframe` untuk kotak di bawah 30
+    candle: tanda, bukan syarat). Target = garis + tinggi kotak, batal = garis seberangnya.
+    - Akar selisih dengan rancangan galeri (terverifikasi dengan `sideways_check.ts`): versi pertama (kotak hanya
+      mulai di titik ayun, dan mati saat ada close di luar garis sebelum syarat terpenuhi) menemukan 7 dari 17 gambar
+      Y galeri W2; dengan kotak yang melebar saat ditembus sebelum sah 9 dari 17; dengan kotak yang boleh mulai di
+      candle mana pun 24 dari 24 gambar W2, panjang kotak sama persis (17 Y, 3 N, 4 R).
+    - Kotak yang belum tembus tidak dilaporkan (`core.ts` `quietBeforeBreakout`): tiap candle awal adalah satu
+      kandidat, jadi satu kotak akan terdaftar puluhan kali (115.982 baris pada 300 saham sebelum sakelar ini).
+    - Ukuran, harian 300 saham, set latihan, v0: 4.088 tembusan terkonfirmasi (resistance 2.069, support 2.019;
+      15-24 candle 1.881, 25-39 1.290, 40-60 917); 2.421 bertanda lower TF; 1.515 berjarak <= 3 candle dari pola
+      lain searah yang sudah dilaporkan mesin, 2.573 hanya dilaporkan keluarga ini; 380 menyusul tembusan searah lain
+      dalam 4 candle (rancangan galeri melompati itu). Nasib mentah (bukan bukti mutu, belum ada pembanding acak):
+      tercapai 2.454, gagal 1.233, kedaluwarsa 390, ambigu 11. CP22: 20.184 pola terkonfirmasi lama, 0 hilang, 0
+      berubah. 4 jam 200 saham (hitungan saja, belum dinilai mata): 4.102, 2.465 bertanda. `npm test` 73 dari 73 (3
+      baru, `tests/sideways.test.ts`); `replay --profile v0 --probe 60`: uji sebab-akibat lulus (5.060 potongan).
+    - Terbuka (pemilik: sesi EXEC-CHART-PATTERNS; pemicu: sebelum halaman F3): sideway yang masih berjalan (belum
+      tembus) belum didaftar; tembusan kedua dalam beberapa candle belum digabung; kotak bersarang (W1 w11); penilaian
+      mata 4 jam / 1 jam; tipe baru belum ada di `measure_all.py`; profil loose dan 1 jam belum diukur.
+  - CP37 dijawab (user 2026-12-16: "Opsi C"): dua soal bentuk yang tersisa, galeri dulu, mesin tidak diubah.
+    - Galeri D1 (`gallery3.ts --kind rbdlong`): Rally-Base-Drop terkonfirmasi v0, harian 300 saham, set latihan: 411
+      (tanpa yang sudah tampil di L1), 23 ber-base panjang (> 30 candle atau > 2,5 kaki). 16 panjang + 8 biasa, diacak,
+      untuk memisahkan soal panjang base dari soal nama polanya. Jawaban `D1 d01=Y …` (Y, P base terlalu panjang, N, R).
+    - Galeri S2 (`--kind pstart2`): 6.057 tiang / kaki pola terkonfirmasi punya low lebih rendah sampai 60 candle
+      sebelum awal mesin tanpa high setinggi ujung tiang di antaranya (4.929 lebih dari 20 candle ke belakang). 24
+      gambar (12 keluarga base, 12 flag / tight flag / gelombang), tiap gambar dengan awal A (mesin), B (low lebih
+      rendah terjauh yang geraknya masih berefisiensi >= 0,4, syarat tiang) dan C (low terendah, selurus apa pun).
+      Kunci menyimpan mundur, tambahan tinggi, efisiensi tiap pilihan dan koreksi terdalam di antaranya, agar pemisah
+      yang tidak ketemu di S1 (9 gambar) bisa dicari. Jawaban `S2 s01=B …` (A, B, C, X).
+  - Galeri D1 dijawab (user 2026-12-16, dua gambar): "D1 d01=R d02=Y d03=R d04=R d05=Y d06=R d07=Y d08=R d09=R d10=Y
+    d11=Y d12=R d13=R d14=Y d15=Y d16=R d17=Y d18=Y d19=Y d20=Y d21=R d22=Y d23=R d24=Y"; d01 "liat comment"; d02,
+    d07, d10, d11, d20, d22, d24 "sangat layak"; d19 "sangat layak, bisa juga double top"; d04 "base belum terbentuk.";
+    dan: "ada point yang saya note liat SS saya, jarak dari titik 1 ke titik 2 juga bisa di pertimbangkan, kalau
+    terlalu pendek seperti bukan termasuk pattern. juga ideally spt SS A, dimana ada beberapa titik dalam 1 base"
+    (gambar d01: titik 1 = ujung kaki, titik 2 = puncak base, satu candle sesudahnya; sketsa A: rally, puncak, turun
+    ke dasar pertama sejauh A, beberapa ayunan di dalam base, puncak kedua di dekat garis atas, lalu turun)
+    (`out/gallery3/answers-rbdlong.json`). 13 Y, 11 R, 0 N. Diukur pada 24 gambar itu:
+    - panjang base memisahkan: base >= 21 candle 11 Y, 0 R; base <= 20 candle 2 Y (d17 14 candle, d18 19), 11 R.
+      Kedelapan "sangat layak" ber-base 31-43 candle; kedelapan gambar ber-base biasa semuanya R. Berlawanan arah
+      dengan L1 (RBD ber-base >= 31 candle: 0 dari 4 diterima; 12 dan 19 candle: 2 dari 2); gabungan kedua galeri:
+      >= 21 candle 11 Y dari 15, <= 20 candle 4 Y dari 15.
+    - "beberapa titik dalam 1 base": titik ayun (skala 2) di dalam base >= 6 pada 9 dari 13 Y dan 0 dari 11 R.
+    - "jarak titik 1 ke titik 2" seperti digambar mesin (ujung kaki ke puncak base) tidak memisahkan: 8 dari 13 Y
+      berpuncak base satu candle sesudah ujung kaki (4 di antaranya "sangat layak"), 5 dari 11 R juga.
+    - Di set latihan: rally_base_drop 417, 83 ber-base >= 21 candle. Mesin tidak diubah; cara memakainya ditanyakan
+      (CP38).
+  - Galeri S2 dijawab (user 2026-12-16): "S2 s01=A s02=A s03=A s04=B s05=A s06=B s07=B s08=B s09=A s10=B s11=A s12=B
+    s13=B s14=B s15=B s16=B s17=B s18=B s19=C s20=B s21=C s22=A s23=X s24=B"; s08 "a dan B bisa"; s10 "both bisa"; s12,
+    s14, s15, s16 "a dan B" (`out/gallery3/answers-pstart2.json`). Bacaan (kunci `key-pstart2.json`):
+    - awal jauh yang geraknya tidak lurus (hanya A dan C digambar, 6 gambar): A 4, C 1, dan s15 "B / a dan B" (di
+      gambar itu tidak ada pilihan B; dibaca sebagai pilihan kedua, tidak pasti);
+    - awal jauh yang geraknya masih lurus (pilihan B, 18 gambar): B 13 (5 di antaranya "A juga bisa"), A 3, C 1, X 1.
+      Pemisah: panjang tiang seluruhnya. Sampai 35 candle (11 gambar): B 9, C 1, X 1; lebih dari 35 candle (7): A
+      diterima di semuanya (3 hanya A, 4 "A dan B"). 35 = `maxPoleBars` yang sudah ada.
+    - Dibangun (`pole.ts` `swingPole`, `config.ts` `poleStartFar` true): sesudah aturan 10 candle, awal tiang pindah
+      ke low lebih rendah terjauh (tanpa high setinggi ujung tiang di antaranya) yang geraknya masih berefisiensi >=
+      `minPoleEff` dan tiangnya <= `maxPoleBars`; tiang jauh dipakai bila lulus semua syarat tiang, kalau tidak tiang
+      dekat. Satu tempat untuk flag, pennant, tight flag, base, gelombang lanjutan dan `scanPoles`. `base.ts`: titik
+      `leg_start` kini selalu awal tiang (sebelumnya titik ayun, meski tinggi kaki sudah dihitung dari awal yang
+      digeser: gambar L1 l22).
+    - CP22: versi pertama menghilangkan 71 dari 24.273 pola terkonfirmasi (53 tidak ada lagi; akar terverifikasi
+      dengan `onoff.ts`: syarat yang diukur terhadap tiang, mis. koreksi minimal tight flag, gagal pada tiang yang
+      lebih tinggi). Perbaikan di `core.ts`: keluarga bertiang (`usesPole`) ditanya dua kali, dan kandidat pada awal
+      dekat berdiri di samping kandidat awal jauh (kunci `|near`, id `:near`); bila keduanya terkonfirmasi di candle
+      yang sama, yang awal jauh yang tampil. Sesudahnya 0 hilang; 14 menjadi duplikat atau terkonfirmasi lebih awal
+      pada tiang yang sama.
+    - Dampak v0, harian 300 saham, set latihan (`onoff.ts '{"poleStartFar":false}'`): 24.273 → 26.584 terkonfirmasi
+      tanpa duplikat (tight flag 4.358 → 5.135, gelombang lanjutan 7.426 → 8.139, flag dan pennant 907 → 1.199, base
+      3.352 → 3.881); pada 4.054 dari 24.259 pola yang tetap di candle yang sama, target bergeser (tiang lebih
+      tinggi). Tambahan itu belum dinilai mata. `npm test` 73 dari 73 (`tests/poles.test.ts` diperluas); `replay --profile v0
+      --probe 60`: uji sebab-akibat lulus (5.031 potongan). Diuji penulisnya saja (RECHECK
+      `feature/chart-patterns-pole-far-start`). Belum diukur: profil loose, 4 jam, 1 jam.
+  - CP38 dijawab (user 2026-12-16: "A"): tanda kualitas, bukan syarat. Dibangun (`base.ts` `marks`, `config.ts`
+    `base.textbookMinBars` `{ rally_base_drop: 21 }`, kedua profil): Rally-Base-Drop terkonfirmasi yang base-nya >= 21
+    candle membawa `flags.textbook` true, yang lebih pendek false; tipe base lain tidak bertanda (belum dinilai menurut
+    panjang base; tipe baru cukup ditambah di profil). Deteksi tidak berubah. Harian 300 saham, set latihan, v0: 112
+    dari 500 Rally-Base-Drop bertanda. Pada 24 gambar D1: 11 R semuanya tanpa tanda; 13 Y: 10 bertanda, 2 tidak (d17,
+    d18), 1 tidak lagi tampil sebagai pola pertama di ujung kaki yang sama sesudah aturan awal tiang. Uji:
+    `tests/base.test.ts` 7 dari 7, `npm test` 73 dari 73. Diuji penulisnya saja (RECHECK `feature/chart-patterns-rbd-mark`).
+    Terbuka: Drop-Base-Rally dan dua base lanjutan belum dinilai menurut panjang base; catatan user "beberapa titik
+    dalam 1 base" belum menjadi ukuran sendiri (searah dengan panjang base: 9 dari 13 Y, 0 dari 11 R).
+  - CP39 dijawab (user 2026-12-16: "B"): galeri pola tambahan dari awal tiang yang jauh (`gallery3.ts --kind faradd`,
+    N1): pola terkonfirmasi v0 (keluarga flag, tight flag, base, gelombang lanjutan; harian 300 saham, set latihan)
+    yang tidak punya pola setipe di ujung tiang yang sama bila `poleStartFar` dimatikan: 2.321 (tight flag 778,
+    gelombang 715, base 533, flag dan pennant 295). 24 gambar, 6 per keluarga. Jawaban `N1 n01=Y …` (Y tiang dan pola
+    layak, T awal tiang salah, P tiang ya pola bukan, R ragu). Mesin tidak diubah.
+  - Galeri N1 dijawab (user 2026-12-17): "N1 n01=Y n02=Y n03=Y n04=Y n05=Y n06=Y n07=P n08=Y n09=R n10=P n11=P n12=Y
+    n13=Y n14=Y n15=Y n16=Y n17=Y n18=Y n19=Y n20=Y n21=Y n22=Y n23=Y n24=Y"; "n10: flag too tight"; "n11: flag too
+    tight" (`out/gallery3/answers-faradd.json`). 20 Y, 3 P, 1 R, 0 T: tidak ada awal tiang yang dinilai salah. Per
+    keluarga: flag dan pennant 6 Y dari 6; base 5 Y, 1 R (n09 Rally-Base-Drop); gelombang lanjutan 5 Y, 1 P (n07); tight
+    flag 4 Y, 2 P (n10, n11). Dua tight flag yang ditolak berjeda 5 candle dan sudah tanpa tanda `textbook` (batas tanda:
+    jeda 7 candle atau lebih, CP dari galeri F1); dari 4 tight flag Y, tiga bertanda (jeda 7, 7, 20) dan satu tidak
+    (n04, jeda 4). Mesin tidak diubah: aturan awal tiang jauh tetap, catatan "too tight" sudah tertampung di tanda dua
+    tingkat (CP18). Langkah berikut ditanyakan (CP40).
+  - CP40 dijawab (user 2026-12-17: "Ukur ulang semua pola"). `replay.ts --profile v0` dijalankan ulang di tiga dataset
+    dengan mesin di commit e30c8445, lalu `measure_all.py` (kini membaca setiap tanda kualitas di `flags` terpisah, dengan
+    dan tanpa tanda, diturunkan dari berkas, bukan daftar tipe). Set latihan saja; tabel lengkap `reports/measure_all.md`.
+    Breakout: harian 25.939 (dulu 17.217), 4 jam 28.383, 1 jam 46.763. Selisih terhadap masuk acak, poin persen, harian /
+    4 jam / 1 jam (tanda + atau - hanya bila kedua periode searah dan rentang 90% tidak memuat nol):
+    - di atas acak dan stabil di ketiganya (+ + +): resistance_breakout +6,7 / +3,8 / +6,6; support_breakdown +2,9 /
+      +3,9 / +4,8; continuation_up +5,8 / +4,5 / +3,6.
+    - di atas acak di ketiganya, tanda belum penuh: rectangle_up +6,7 / +10,5 / +10,4 (~ + +); rectangle_down +6,7 / +5,1
+      / +9,7 (~ ~ +); double_bottom +4,9 / +20,8 / +15,1 (~ ~ +); symmetrical_triangle_up +7,9 / +5,1 / +3,4 (+ + ~);
+      rally_base_rally +3,9 / +3,3 / +1,4 (+ ~ ~); cup_short_handle +1,2 / +3,4 / +8,9 (~ ~ +); cup_breakout +2,6 / +3,8 /
+      +0,9 (~ ~ ~); drop_base_rally +2,0 / +1,9 / +0,3 (~ ~ ~).
+    - di bawah acak di ketiganya: rising_wedge -5,7 / -8,4 / -8,0 (- - -); rally_base_drop -8,9 / -8,4 / -3,5 (- - -);
+      ascending_triangle_down -6,8 / -10,8 / -9,6 (~ - -); bearish_tight_flag -3,0 / -3,4 / -3,0 (~ - -);
+      continuation_down -4,8 / -3,4 / -1,7 (~ - -); symmetrical_triangle_down -8,0 / -3,2 / -5,8 (- ~ -); bearish_pennant
+      -7,8 / -7,3 / -1,3 (- - ~); bearish_flag -8,0 / -3,0 / -3,0 (- ~ ~); drop_base_drop -7,3 / -7,6 / -1,3 (~ - ~);
+      head_and_shoulders -2,3 / -12,9 / -2,8 (~ - ~).
+    - berubah arah antar timeframe: cup_and_handle -3,6 / -1,8 / +8,1; falling_wedge +6,2 / +4,2 / -2,0;
+      bullish_tight_flag +0,9 / +1,9 / -0,8; descending_triangle_up +6,8 / +7,4 / -0,6. Semua pola digabung: +0,5 / +0,2
+      / +0,8.
+    - tanda kualitas: sideway tanpa tanda "lower TF" (kotak 30 candle atau lebih) di atas yang bertanda pada
+      resistance_breakout di ketiganya (+11,3 / +5,3 / +7,5 lawan +3,5 / +2,9 / +5,7), pada support_breakdown di 4 jam dan
+      1 jam; tanda textbook tidak menaikkan hasil secara stabil (bullish_tight_flag bertanda -0,4 / +3,6 / -0,4;
+      rally_base_drop bertanda -9,9 / -15,9 / -4,0, tetap di bawah acak). Tanda dibuat dari mata user atas bentuk, bukan
+      dari hasil (metode yang disetujui).
+    Batas: in-sample; tiga dataset beririsan saham dan tahun (bukan tiga bukti terpisah); sekitar 35 tipe dan 18 baris
+    tanda dibaca tiga kali, sebagian tanda muncul kebetulan; acak tanpa drift, drift pasar tidak dikeluarkan (user: "Ok,
+    abaikan trend"); profil loose tidak diukur. Mesin tidak diubah. Langkah berikut ditanyakan (CP41).
+  - CP41 dijawab (user 2026-12-17: "Perbaiki pola lemah dulu"). Langkah pertama: akar "pola turun lemah" diuji dengan
+    `measure_matched.py` di ketiga dataset (berkas kandidat 2026-12-17; tabel `reports/measure_matched.md`): tiap breakout
+    dibanding 20 masuk acak yang memuat gerak pasar (`market`: candle yang sama di saham lain; `stock`: saham yang sama
+    jauh dari pola). Terverifikasi: kelemahan pola turun berasal dari pembanding tanpa drift, bukan dari bentuk. Selisih
+    `market`, harian / 4 jam / 1 jam (dulu terhadap acak tanpa drift): bearish_flag -0,5 / +3,6 / +3,6 (-8,0 / -3,0 /
+    -3,0); bearish_pennant +1,4 / +1,3 / +6,8; bearish_tight_flag +1,1 / +1,3 / +1,1; continuation_down +2,3 / +2,2 /
+    +3,2 (+ + +); drop_base_drop +2,9 / +0,6 / +5,2; rally_base_drop +0,4 / -0,6 / -0,8; rising_wedge -0,4 / -0,2 / -2,2;
+    symmetrical_triangle_down -0,9 / +4,0 / +0,1. Sebaliknya pola naik menyusut: continuation_up -0,4 / -0,5 / +2,1;
+    rally_base_rally -1,1 / -3,1 / +0,3; falling_wedge +0,5 / +0,7 / -0,6.
+    - Tetap di atas pembanding di ketiganya (`market` dan `stock`): support_breakdown +3,7 / +5,3 / +3,6 (+ + +);
+      rectangle_down +11,8 / +9,1 / +10,3 (+ + +); continuation_down; resistance_breakout +3,4 / +0,9 / +3,8 (+ ~ +).
+    - Di bawah pembanding `market` di dua timeframe atau lebih: cup_and_handle -6,6 / -6,5 / +6,8 (- - +);
+      ascending_triangle_up -8,4 / -10,0 / +1,9; inverse_head_and_shoulders -2,3 / -8,4 / -0,6; bullish_tight_flag -1,8 /
+      -0,6 / -0,3; bullish_flag -1,0 / -1,9 / -0,8; drop_base_rally -1,0 / -0,8 / -2,3; rally_base_rally (di atas).
+    Batas: in-sample; tipe dibaca enam kali, sebagian tanda kebetulan. Mesin tidak diubah. Sasaran putaran perbaikan
+    ditanyakan (CP42).
+  - CP42 dijawab (user 2026-12-17: "Pakai daftar baru"). Putaran 1 dari 3 (CP10), pembacaan saja, mesin tidak diubah.
+    Standar industri: `reports/pattern_standards.md` bagian 1 sampai 4 (sudah diriset). Alat: `measure_matched.py --dump`
+    (satu baris per breakout dengan fingerprint; berkas di luar Git) dan `separators.py` (tiap ukuran dibelah di median
+    per dataset; selisih = tercapai - pembanding `market`, paruh bawah lawan atas, harian / 4 jam / 1 jam):
+    - bullish_flag, `volume_consolidation_to_pole` (volume flag dibanding tiang): rendah +2,6 / +1,9 / +4,3, tinggi -4,5 /
+      -5,6 / -6,1; bullish_pennant searah (+2,1 / -1,1 / +8,2 lawan -0,1 / -7,7 / -0,5). Sesuai standar "volume
+      menyusut di flag". Tidak berlaku di tight flag (-2,6 / +0,9 / +0,2 lawan -0,9 / -2,1 / -0,8) dan terbalik di
+      bearish flag.
+    - rally_base_rally, `rsi_at_ref` (kekuatan saat breakout): rendah -5,6 / -7,1 / -2,1, tinggi +3,3 / +0,7 / +2,8,
+      searah di kedua periode di ketiga dataset; `breakout_thrust_atr` searah. Tidak umum: hanya 7 dari 20 tipe searah.
+    - inverse_head_and_shoulders, `neckline_slope`: miring turun +2,5 / -5,1 / +5,3, miring naik -6,9 / -11,7 / -6,3
+      (Bulkowski: leher miring turun sedikit lebih baik); cerminnya di head_and_shoulders tidak terlihat; 115 sampai 206
+      contoh.
+    - cup_and_handle: tidak ada ukuran yang memisahkan secara stabil (gap saat breakout searah tetapi tanpa dasar
+      standar); lemah di harian dan 4 jam, kuat di 1 jam. ascending_triangle_up: 61 sampai 160 contoh, terlalu sedikit.
+      bullish_tight_flag, drop_base_rally: selisih antar paruh 1 sampai 5 poin.
+    Kesimpulan penulis: tidak ada bukti untuk mengubah aturan bentuk; satu ukuran punya dasar standar dan berlaku di
+    satu keluarga (volume flag dan pennant naik). Sekitar 40 ukuran per tipe dibaca: temuan ini petunjuk, bukan hasil.
+    Usulan ditanyakan (CP43).
+  - CP43 dijawab (user 2026-12-17: "Tambah tanda volume"). Dibangun (commit a3ee9311): `flags.volumeDriesUp` pada pola
+    terkonfirmasi yang tipenya disebut profil (`config.volumeDriesUpMax`: bullish_flag 0,7, bullish_pennant 0,7; tipe
+    lain cukup ditambah di profil): true bila volume rata-rata konsolidasi paling banyak 0,7 kali volume tiang (ukuran
+    yang sama dengan fingerprint `volume_consolidation_to_pole`). Tanda saja, bukan aturan. Batas 0,7 pilihan penulis
+    dari pita data latihan (di bawah 0,7: +3,0 / +0,6 / +5,2; 1 atau lebih: -1,9 / -11,3 / -11,7), standar hanya berkata
+    "menyusut". Uji: `npm test` 73 dari 73 (tanda di `tests/pennant.test.ts`); berkas kandidat harian identik dengan
+    sebelum perubahan bila tanda dibuang (46.465 pola, CP22); harian: 209 dari 463 flag dan pennant naik bertanda, tipe
+    lain tidak. Flag dan pennant naik digabung, selisih terhadap pembanding `market`, harian / 4 jam / 1 jam: bertanda
+    +3,0 / +0,6 / +5,2, tidak bertanda -2,3 / -6,7 / -3,7. Per periode: 4 jam dan 1 jam searah di kedua periode; harian
+    terbalik di periode cek (bertanda -3,0, tidak bertanda +0,2; periode bangun +7,7 lawan -4,7): belum stabil di
+    harian. Per tipe terhadap acak tanpa drift di `reports/measure_all.md` (semua baris bertanda "~"). Diuji penulisnya
+    saja (RECHECK `feature/chart-patterns-volume-mark`). Terbuka: profil loose tidak diukur; ujian akhir yang
+    memutuskan apakah tanda ini bertahan. Langkah berikut ditanyakan (CP44).
+  - CP44 dijawab (user 2026-12-17: "Tinjauan kode dulu"). Model, tingkat berpikir dan jumlah agen ditanyakan (CP45);
+    tinjauan belum dimulai.
+  - CP45 dijawab (user 2026-12-17: "3 agents opus 5.5 medium"). Tinjauan kode independen dijalankan lewat Workflow
+    (CP11), 3 agen Opus 5.5 medium. Tafsiran penulis (kecil, dicatat): ketiga agen membagi seluruh 19 baris RECHECK
+    dan perbaikan M835, bukan hanya fitur terbaru: (1) tiang, flag, tight flag, gelombang lanjutan dan tanda-tandanya;
+    (2) pembalikan, segitiga, cup, base; (3) sideway channel, inti mesin (tanpa mengintip masa depan), M835, alat ukur.
+    User sesudahnya: "Ok, lanjut periksa semua".
+  - Tinjauan selesai (run `wf_b2103e3b-7d5`, 2026-12-17; ERRORS M836). 19 temuan, 16 direproduksi; tidak ada yang
+    mengintip masa depan. Putusan per baris fitur: holds 6 (pole-start, tight-flag-mark, cup, cup-names, base,
+    rbd-mark), partly 8, defect 6 (band-pole, volume-mark, wave, reversal, triangle-names, base-touch); M835: 11 beres,
+    R4 dan R9 sebagian, R12 memang dibiarkan. 17 temuan diperbaiki (`86aa5737`, `dd4cb48e`), diuji penulisnya saja;
+    2 menunggu user (CP46). Koreksi catatan: saat keluarga sideways ditambahkan, deteksi keluarga lain tidak berubah,
+    tetapi `flags.inside` gelombang lanjutan kini ikut memuat tipe sideways (klaim "0 berubah" tidak berlaku untuk
+    field itu). Dampak perbaikan pada set latihan (v0): harian 26.584 → 26.640 pola terkonfirmasi, 4 jam 28.746 →
+    28.791, 1 jam 47.501 → 47.663 (tambahan: base dan gelombang dengan panjang tepat di batas); 4 grup segitiga kini
+    melaporkan bacaan lain pada candle yang sama. Tabel `measure_all.md` dan `measure_matched.md` dibuat sebelum
+    perbaikan ini (beda di bawah 0,4% pola). `npm test` 76 dari 76; replay probe lulus dengan tanda ikut dibandingkan.
+  - CP46 dijawab (user 2026-12-17: "Uji ulang 1 agen"): opsi A. Triple bottom di belakang double bottom dan pecahan
+    sideway kedua dibiarkan apa adanya (diterima user). Uji ulang 17 perbaikan: 1 agen lewat Workflow, Opus 5.5 medium
+    (model usulan di opsi yang dipilih; tafsiran penulis, dicatat), menerima temuan asli dari ledger, bukan ringkasan
+    perbaikan.
+  - Uji ulang selesai (run `wf_47c74012-d28`, 2026-12-17; ERRORS M836; ledger diperbarui per baris): 16 dari 17 beres,
+    A-DEF-1 sebagian (titik awal kaki base pada tiang band masih memakai "diketahui sejak" milik swing sebelumnya; 63
+    pola pada data buatan, semuanya base; sinyal tidak bergeser), tidak ada cacat baru. Sisa A-DEF-1 diselesaikan di
+    `5328170d` (deteksi set latihan harian identik, hanya `knownAt` berubah), dan lima pasangan batas lintas kunci yang
+    disebut agen pada C-D5 divalidasi di `e7deee55`; keduanya baru diuji penulisnya. `npm test` 77 dari 77. Putaran
+    uji ulang kedua (paling banyak dua) hanya dengan persetujuan user: ditanyakan sebagai CP47 bersama daftar uji akhir.
+  - CP47 dijawab (user 2026-12-17: "Daftar panjang"): 10 klaim dikunci di `final_test_claims.json` sebelum data
+    terkunci dibaca; `measure_matched.py --final-test` dan `final_claims.py` disiapkan dan dicoba hanya pada set latihan
+    (kesepuluh klaim berlaku di sana, sesuai asalnya; ALL +0,9/+1,0/+2,0 poin di atas titik masuk acak yang ikut pasar).
+    Tafsiran penulis atas daftar (aturan 2 dari 3 timeframe, minimal 30 sampel, arti "tidak di bawah", pola bearish
+    digabung) ditanyakan sebagai CP48 bersama go uji akhir.
+  - CP48 dijawab (user 2026-12-17: "Go uji akhir"). Uji akhir (langkah 1.12) dibaca SEKALI pada 2026-12-17, mesin di
+    `e7deee55`, data 2025-01-01 sampai 2026-12-14; laporan `verification/chart_patterns/reports/final_test.md`.
+    Hasil: 8 klaim berlaku (K1 rectangle turun, K2 support breakdown, K3 resistance breakout, K5 semua pola digabung
+    +1,8/+2,7/+1,2 poin, K6 tanda lower timeframe, K7 pola bearish digabung, K8 cup and handle di bawah, K10 inverse
+    head and shoulders di bawah), 1 gagal (K4: tanda volume menyusut tidak memisahkan flag/pennant naik di luar masa
+    latihan: harian -4,0 vs +3,1, 4 jam +4,9 vs -1,6, 1 jam -0,3 vs +0,4), 1 tidak terbaca (K9 ascending triangle
+    naik: sampel harian 16, 4 jam 25). K3 dan K8 berlaku menurut aturan tetapi rentangnya memuat nol. Sejak pembacaan
+    ini periode 2025-2026 bukan lagi data terkunci: perubahan mesin sesudahnya tidak bisa dibuktikan dengannya. Nasib
+    tanda volume (K4) ditanyakan sebagai CP49.
+  - CP49 dijawab (user 2026-12-17: "Simpan sebagai fakta"): `volumeDriesUp` tetap di keluaran mesin sebagai keterangan
+    netral dan tidak pernah ditampilkan sebagai tanda kualitas; mesin tidak diubah. Lanjut ke rancangan F3.
+  - F3 (halaman Chart Patterns) belum dimulai: CP3, CP4 dan CP5 ditanyakan ulang 2026-12-17 sebagai satu paket usulan
+    (scan hanya timeframe yang dipilih; Liquidity dan Volume seperti CP3; urutan tabel menurut UI_TABLES_LAYOUT T9;
+    semua tipe pola tampil dengan tanda textbook, tanpa klaim kualitas; dibangun di cabang sesi, tanpa deploy). Catatan:
+    sebuah tab baru belum bisa bertahap lab (AGENTS "The live site"), jadi F3 tetap di luar `main` sampai user memutuskan.
+  - Mockup v3 halaman Chart Patterns dikirim (user 2026-12-17: "Kirim dulu mockup desainnya. Pakai page interaction dan
+    lain-lain, sesuaikan dengan Edge design."): dari v2 (draf yang diterima), dengan 36 tipe mesin sebagai 18 bentuk
+    (naik dan turun), timeframe 1h/4h/1D dengan pilihan timeframe yang di-screen, filter Quality (Textbook), tanda Lower TF,
+    volume flag sebagai keterangan netral (CP49), urutan tabel T9 (banyak kolom, bawaan), satu Tab stop (T11), dan
+    interaksi chart C1-C6, C12, C15, C16. Data contoh, di luar Git. Paket CP3-CP5 menunggu jawaban user atas mockup ini.
+  - Catatan user atas mockup v3 (2026-12-17, gambar beranotasi; dikerjakan di mockup v4): baris "Last screen ... Filters
+    below only hide ..." di bawah judul "tidak perlu ada ini"; label Target dan Invalidation di chart diberi badge (contoh
+    gambar user: label berwarna seperti "Target", "Bottom 1", "Rectangle" di TradingView); arsiran pola "jangan warna
+    merah"; chart "perlu more zoom out lagi agar user tahu history pricenya"; panel Patterns × timeframe "terlalu panjang
+    kebawah ... saya mau user tidak perlu scroll down to see the table.. but table bisa di scroll spt kondisi skrg".
+    User: "Kasih saya 10 opsi dalam 1 HTML how to display heatmap yang kanan": 10 opsi dikirim (data contoh, di luar Git),
+    menunggu pilihan user.
+  - User memilih opsi 2 (2026-12-17: "2. Families, opened on click / tambah opsi tuk collapse and expand all / yang saya SS
+    mungkin perlu dikasih border / also make the heatmap sortable liat page interaction md"). Mockup v4 dikirim: panel
+    keluarga yang bisa dibuka (Expand all / Collapse all; saat dibuka pertama, keluarga dibuka berurutan selama muat),
+    header lengket dengan garis di bawahnya (pengecualian T10 "no line under the header" untuk panel ini, atas permintaan
+    user), urutan T9 (klik menambah kunci, maks. tiga, tanda ▼1/▲2, "Sorted by ... · Clear sort"); tinggi baris atas tetap
+    476 px dan daftar heatmap bergulir di dalam. Catatan v3 lainnya ikut: baris "Last screen" dihapus (pindah ke tooltip
+    pill harga, progres ke tombol Screen), badge Target, Invalidation dan nama pola di chart, arsiran netral biru, riwayat
+    harga sebelum pola (1,4-2× panjang pola), filter jarak jadi dropdown. Data contoh, di luar Git.
+  - Catatan user atas v4 (2026-12-17): "add filter by quality di heatmap"; jarak sumbu tanggal ke baris level "too tight";
+    "seberapa panjang chartnya bisa dibuat cukup panjang saja 1 tahun ke belakang also fine"; "kalau saya scroll ke kanan
+    kan dia cukup limited ya. Itu bisa dibuat unlimited aja ke kanannya. Dikosongin nggak apa-apa. Bener-bener pure kayak
+    di bagian terminal"; "Perhatikan juga smoothness, karena saya lihat belum di-apply di HTML-nya." Mockup v5 dikirim:
+    filter Quality (All/Textbook) pindah ke panel heatmap; jarak diperlebar; data chart sekitar satu tahun per timeframe
+    (1D 250, 4h 500, 1h 1.500 bar); ke kanan bebas ke masa depan kosong (minimal 3 bar tetap terlihat), ke kiri berhenti di
+    awal data; geser di tampilan awal pun boleh (seperti Terminal); smooth C15: zoom roda meluncur dan berlapis, drag
+    mengikuti lalu meluncur dengan gesekan, sumbu harga yang menyesuaikan meluncur 50 ms, Reset dan double-click sumbu
+    meluncur balik, reduced motion langsung. Penyimpangan dari C2 (zoom-out berhenti di tanggal data) atas permintaan user.
+  - Catatan user atas v5 (2026-12-17, empat gambar): tampilan awal saat pola diklik "ideally ... seperti screenshot nomor 2.
+    Jadi kita bisa melihat patternnya cukup jelas"; border tabel heatmap seperti header "Price to 17 Dec" Broker P&L
+    (screenshot 4); "kita juga perlu untuk menambah kayak semacam icon, tapi iconnya tidak perlu terlalu kartun. Entah di
+    mana kita bisa tambahkan itu". Mockup v6 dikirim: tampilan awal = pola di tengah (0,8× panjangnya riwayat di kiri, 0,5×
+    ruang kosong di kanan), sumbu harga pada formasi (dari separuh akhir tiang, garis batas, breakout, invalidation; target
+    hanya bila tidak memperlebar sumbu lebih dari 1,3×, selain itu badge target menunggu di tepi plot dengan panah);
+    double-click sumbu harga = semua candle dalam tampilan. Header heatmap: garis atas, garis di bawah tiap timeframe di
+    atas dua kolomnya, garis di bawah header (seperti `#mt thead th` Broker P&L). Ikon: gambar garis 16 px, stroke 1,6,
+    currentColor (gaya sprite EDGE, aturan 9 design system), satu per 18 bentuk dan 7 keluarga, dipakai di baris heatmap,
+    kolom Pattern tabel (berwarna arah, dibalik untuk tipe turun; menggantikan tanda ▲▼ di kolom itu), judul chart dan
+    daftar Pattern. Saat dibangun, ikon-ikon ini masuk sprite `icons.svg` sebagai simbol baru.
+  - Pertanyaan user (2026-12-17): "tadi sempet di mention ada skor/ conviction, misalkan tight flag dll - ini ditaruh dimana
+    ya di mockupnya?" Jawaban: tidak ada skor angka di mockup; satu-satunya tanda kualitas adalah Textbook (badge di bawah
+    nama pola, baris detail chart, filter Quality di heatmap). Skor yang direncanakan ("aturan wajib dulu, skor kualitas
+    kemudian") belum lolos: skor profil 33 sel dan indikator harga/volume tidak memisahkan hasil, tanda volume gagal di uji
+    akhir (K4). Pilihan ditanyakan sebagai CP50.
+  - Catatan user (2026-12-17): "untuk setiap pattern kita harus menulis bahwa ini potential" dan "Di sebelah SumX kiri kita
+    harus taruh logo dari aset tersebut." Mockup v7 dikirim: nama pola yang ditemukan ditulis "Potential ..." di judul
+    chart, badge di chart dan kolom Pattern tabel (heatmap dan daftar filter tetap nama jenis); logo bulat di kiri ticker di
+    judul chart dan di tabel, seperti Watchlist, Radar, Corporate Actions dan Broker P&L (`shared/issuer-logos.ts`; di
+    mockup diganti lingkaran berwarna berhuruf awal karena ticker contoh). Tanda Textbook/Lower TF pindah ke baris kedua sel
+    Pattern dan jarak kolom minimum 10 px agar tabel tetap muat di 1440 px.
+  - User (2026-12-17): "Ok, ini belum alignt horizontally... liat logonya ada di bawah sedikit tidak sejajar dengan teks
+    ticker.. Finalize the design, spot errors dll sebelum proceed." Mockup v8 dikirim sesudah pemeriksaan terukur di browser
+    (skrip di scratchpad, bukan dinilai mata): logo 6,5 px di bawah ticker → 0,8 px (baris judul chart kini flex, rata
+    tengah); badge nama pola menabrak label titik atau badge level di 19 dari 79 pola → 0 (penempatan C10: di atas, di bawah,
+    di samping formasi; badge level menghindari label titik); jarak kolom tabel tidak sama (10-94 px) → 40-41 px (T1: lebar
+    sisa mengisi celah lewat kolom yang sisi bebasnya menghadap celah itu, judul kolom membungkus alih-alih menabrak
+    tetangga, kolom Pattern dibatasi persentil 75 dengan "…" dan judul lengkap di tooltip, "Confirmed ▲" jadi "Confirmed"
+    karena arah sudah di ikon, sel Progress tanpa breakout tetap selebar batangnya); baris terakhir heatmap terpotong 15-23 px
+    saat dibuka semua → 0,2 px (T2), minimal keluarga pertama terbuka; sumbu tanggal yang melewati dua tahun tidak menyebut
+    tahun → Januari ditulis sebagai tahun; nama lengkap emiten di tooltip sel ticker. Lulus: 1440, 1152, 390, 360 px tanpa
+    geser ke samping dan tanpa kontrol terpotong, tema gelap tanpa error, tabel satu Tab stop, dialog Esc mengembalikan fokus,
+    kolom tidak bergeser saat diurutkan, zoom meluncur, kanan terbuka, filter Textbook. Sisa yang diketahui: di 390 px nama
+    keluarga/bentuk di heatmap terpotong "…"; di 1440 px filter heatmap dua baris (Sector di baris kedua).
+  - Nama halaman (user 2026-12-17, ditanya "selain patterns screener, apa nama yang snappy?", dijawab "Pattern Scan"):
+    halaman F3 bernama **Pattern Scan** (judul halaman dan nama tab); mockup v8 diperbarui dengan nama itu.
+  - Desain dikunci (user 2026-12-17: "Ok locked"): mockup v8 Pattern Scan adalah desain F3; CP50 opsi A (tanpa skor,
+    hanya Textbook). Pertanyaan berikutnya user soal indikator Terminal (F4) dicatat sebagai CP51.
+  - Mockup indikator Terminal dikirim (2026-12-17; CP51 "Siapkan mockup dulu"): gambar dari Terminal asli versi lab,
+    dibangun di worktree sementara di scratchpad (tidak di-commit) dengan entri registry I63 "Chart Patterns" (lab), fungsi
+    `DRAWINGS.chart_patterns` yang menjalankan mesin pola pada candle chart, dan harga buatan (ticker contoh SUMX, BULX).
+    Bawaan: pola aktif, satu per gerakan harga (pola aktif yang batangnya sebagian besar tumpang tindih dengan pola lebih
+    baru dianggap bacaan lain gerakan yang sama); badge "Potential ..." berwarna arah; garis struktur, garis breakout,
+    target dan invalidation putus-putus berlabel. Pengaturan: Direction, Show (satu per gerakan / semua aktif / riwayat),
+    Textbook only, profil; lapisan Style: garis, nama, target/invalidation, label pivot (mati). Temuan: mode riwayat
+    menumpuk label (usul: label hanya saat kursor di atas pola, dibangun dengan primitive sendiri); label level dekat tepi
+    kanan bisa terpotong (dipindah ke sebelum candle terakhir; saat dibangun ditempel di tepi kanan).
+  - User (2026-12-17, dengan gambar TradingView "All Chart Patterns"): "Design wise harusnya seperti ini sih ... Coba kamu
+    kasih mockup yang baik. Feel free to sync with the latest kondisi main di terminal so you can get the design correctly.
+    Pakai Edge Design untuk membuatnya ... Perhatiakn page interaction, baca lagi agents MD." Mockup v2 indikator Terminal
+    dikirim: worktree sementara di `origin/main` 6c739f7f (cabang sesi 370 commit di belakang main; belum digabung) dengan
+    mesin pola disalin, entri lab I68, dan `DrawingPrim` Terminal diberi kemampuan menggambar pola (tidak di-commit):
+    area pola tembus pandang, garis dan zigzag, badge nama "Potential ..." berwarna seri EDGE per pola, label titik
+    (Bottom 1/2, Top 1/2, bahu/kepala), target sebagai garis titik-titik dari breakout ke target dengan bendera, invalidation
+    putus-putus; badge saling menghindar (C10; pola aktif dulu); kursor di atas pola: pola lain memudar dan kartu detail;
+    klik menandai, klik lagi atau Esc melepas (C6a); bawaan "Recent, one per move" (tiga pola terbaru, satu per gerakan),
+    pilihan Active only dan Every pattern (pola lama pucat tanpa label sampai disorot). Galeri dengan video interaksi.
+    Catatan untuk pembangunan: kemampuan gambar ini mengubah `apps/edge-bff/terminal/src/app/indicators.ts` (DrawingPrim),
+    jadi cek tampilan Terminal (look_check11) ikut dijalankan; cabang sesi perlu digabung dengan main lebih dulu.
+  - **Go membangun F3 dan F4 (user 2026-12-17: "Gas both.")**, jawaban atas "Tampilan v2 ini cocok, dan Pattern Scan
+    dibangun dulu baru indikator Terminal?". Cabang sesi digabung dengan `origin/main` (bf22a6a3; ERRORS cabang ini
+    M704/M705 menjadi M831/M832 karena main memakai nomor itu; pada penggabungan berikutnya, 2026-12-17, main memakai M831-M834 juga, jadi entri cabang ini M831-M835 menjadi M835-M839). Dibangun di cabang sesi saja; setiap deploy ditanyakan
+    tersendiri (AGENTS.md "Deploys"); tab baru Pattern Scan belum bisa lab, jadi tetap di luar `main` sampai user memutuskan.
+    - **F4 dibangun (indikator Terminal I68 Chart Patterns, tahap lab):** `d0ffa5a3`, `95001602`, `63beeb4b` dan
+      penggabungan berikutnya. Rumus (`terminal/src/lab/index.ts`) memberi dua sinyal kausal, `breakout_up` dan
+      `breakout_down` (1 pada bar breakout terkonfirmasi); gambarnya (DRAWINGS `patterns`, `app/indicators.ts`
+      DrawingPrim) mengikuti mockup v2: area, garis, badge "Potential ...", label titik, target berbendera, invalidation,
+      hover, klik (C6a), Esc. Pengaturan Show dan Direction hanya untuk gambar (bukan parameter rumus). Sesudah CP55 B (2026-12-17)
+      I68 hanya indikator Terminal: baris registrinya `terminal_only`, jadi tidak ada di registri Backtest dan Screener
+      (`421997f5`); sebelumnya gerbang look-ahead lulus untuk I68 di setiap pengaturan. Suite Terminal menemukan tiga
+      pelanggaran aturan Terminal di kode I68 dan satu kebocoran nama lab di registri Backtest publik (ERRORS M840,
+      diperbaiki).
+      - Ditemukan saat membangun: ERRORS M837 (pembuat registri Screener akan berjalan lebih dari 1 jam karena mesin
+        pola mahal; diperbaiki: sinyal bilangan bulat langsung "discrete", Show/Direction keluar dari default rumus;
+        seluruh pembuatan kini sekitar 25 menit di mesin ini, bagian I68 sekitar 90 detik) dan M838 (versi mesin
+        Backtest dan Screener tidak mencakup modul yang diimpor rumus: mesin pola dan `shared/broker-entries.ts`;
+        diperbaiki dan dijaga tes yang menurunkan daftar dari Dockerfile). `alert-worker` (dari main) diberi salinan
+        mesin pola di image-nya; pola pantau screener-worker di `.railway/railway.ts` ditambah folder mesin (belum
+        diterapkan ke layanan: ikut pertanyaan deploy).
+      - Terbuka: CP52 (I68 tetap di Screener dan Backtest atau Terminal saja sampai F5: ERRORS M839, setiap publikasi
+        screener-worker menghitung I68 untuk semua saham). Rekaman tripwire Part A menunggu jawaban itu.
+    - **F3 dibangun (halaman Pattern Scan, tahap lab), oleh dua agen di worktree, digabung ke cabang sesi:** backend
+      `818f5dd0` (rute worker `POST /v1/patterns`, `GET /v1/patterns/{key}`, `GET /v1/pattern-bars`, cache per timeframe
+      dan snapshot, pemindaian di thread komputasi dengan satu thread disisakan untuk Screener; relay edge-bff
+      `app/pattern_scan.py`), halaman `5de4816e`..`ba7635aa` (sub-app `pattern_scan`, mockup v8, cek tampilan 26 langkah
+      lulus di 1440/1152/390/360 dan mode gelap). Ditambahkan saat penggabungan: grafik mengambil bar sejak awal pola
+      (`from`), karena pola yang selesai sampai 30 bar lalu bisa mulai lebih dari setahun ke belakang dan titik awalnya
+      terpotong. Alamat halaman `/pattern_scan` (bukan `/pattern-scan`: beberapa tes dan
+      shell menurunkan alamat dari id tab, yang tidak menerima tanda hubung); rute API tetap `/api/pattern-scan/v1/...`.
+      - Terbuka: CP53 (jalur rilis tab: tab lab belum bisa masuk `main`), CP54 (pemindaian otomatis saat halaman
+        dibuka, tombol Open in Terminal, saham stale dilewati, judul kolom dua baris).
+    - **Go membangun CP53 B, CP55 B, CP56, CP57 (user 2026-12-17: "Ok A", jawaban atas "CP56 bagian 2 pilih A atau B, dan
+      apakah go?"):** dibangun di cabang sesi, belum deploy, diuji pembuatnya saja (RECHECK):
+      - CP53 B dukungan tab lab (`e28ecdfc`, agen di worktree): `catalog/lab_tabs.json`, server memberi entri rel tab lab
+        hanya kepada pemegangnya (admin di beta), Pattern Scan tidak lagi disebut di shell publik.
+      - CP55 B worker pola sendiri (`d5c6b1b4`, agen di worktree): `apps/pattern-worker` memuat bar saja (tanpa pre-warm
+        indikator), pemindaian keluar dari screener-worker; I68 hanya di Terminal (`terminal_only`, `421997f5`), registri
+        Screener dibuat ulang tanpa I68 (`bc145e88`), ERRORS M839 selesai.
+      - CP56 dan CP57 (`0353f8ba`): hasil disimpan di `edge_bff.pattern_scan_results`, scan per jam `PatternScanLoop`
+        (hanya timeframe yang datanya berubah, Strict, sekali per versi data untuk beta dan live), tombol Screen menjawab
+        dari hasil tersimpan bila datanya terbaru; port `edge_bff.pattern_scan_events` (pola baru terbentuk dan baru
+        breakout), dikirim bertanda tangan ke `PATTERN_SCAN_EVENT_URL` bila diisi.
+      - Migrasi `20261217_020` belum diterapkan; layanan Railway `pattern-worker` belum dibuat (langkah dan nama variabel
+        di `apps/pattern-worker/README.md`; membuat dan menghubungkan ke GitHub adalah tindakan user, M514).
+      - Terbuka: CP58 (hak `pattern_scan.view`), CP59 (kunci terminal-api untuk worker pola), CP60 (hasil lama sesudah
+        mesin pola berubah), CP61 (worker pola dan situs live saat rilis).
+    - **Go deploy beta (user 2026-12-17: "4 langkah sekaligus.", jawaban atas pilihan A push `main` saja / B empat langkah):**
+      cek M340, upload backtest-worker, migrasi `20261217_020` dan `021`, fast-forward `main`; hasilnya di
+      RAILWAY_CHANGELOG.md dan DATABASE_CHANGELOG.md.
+  - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
+    d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
+    h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
+    seperti support break"; h04 "bukan cup, ini lebih ke support breakdown. Boleh kita masukan juga later on ke mesin
+    untuk deteksi yang seperti2 ini. Termasuk resistance breakout juga"; h10 "bukan, ini lebih ke support break."
+    (`out/gallery3/answers-cup3-1d.json`, `-1h.json`). 22 Y dari 24; kedua N adalah inverted_cup_breakout (pegangan 3
+    dan 5 bar). Per batas: dangkal 4,1-4,8 ATR 7 Y 1 N; isi 0,45-0,49 7 Y 1 N; pegangan 0,52-0,59 mangkuk 8 Y.
+    - Dibangun (`config.ts`): v0 `minDepthAtr` 5 → 4, `minFill` 0,5 → 0,45, `maxHandleRatio` 0,5 → 0,6 (loose 3,5 /
+      0,4 / 0,7). INTP 1 jam tetap tertolak (isi 0,4476): akar terverifikasi = isi mangkuk dihitung dari close tetapi
+      dibagi kedalaman dari low (sumbu); dasar yang berupa satu sumbu candle membuat semua close tampak dangkal.
+      Perbaikan di `cup.ts`: isi dibagi kedalaman close terendah mangkuk (kedalaman, target dan titik dasar tetap
+      low). INTP kini cup_and_handle, breakout 13 Nov 10:00 (isi 0,55). Catatan kunci: kasus INTP ada di set ujian
+      akhir; perbaikan ukurannya umum, tetapi dipicu kasus itu.
+    - Dampak v0, harian 300 saham, set latihan, breakout terkonfirmasi: cup_and_handle 155 → 286, cup_short_handle 47
+      → 120, cup_breakout 238 → 376; inverted 101 → 314, 29 → 129, 77 → 263 (647 → 1.488). Tambahan itu belum
+      dinilai mata, terutama yang inverted.
+    - Uji: `npm test` 64 dari 64 (tes V diganti: V kini cup, ditolak bila lantai isi 0,6; tes baru sumbu di dasar);
+      `replay --probe 60` lolos (5.031 potongan). Diuji penulisnya saja (RECHECK `feature/chart-patterns-cup-bowl`).
+    - Terbuka: (1) di 1 jam user menyebut pegangan 10-15 bar "gagang pendek" (h05, h09, h12), di harian 12-15 bar
+      tidak: batas nama 6/10 bar mungkin perlu mengikuti timeframe (3 gambar, belum cukup); (2) "support breakdown /
+      resistance breakout" sebagai pola sendiri: disetujui user untuk nanti ("later on"), belum direncanakan.
+  - Riset standar selesai (2026-12-15, tiga sub-agent riset web + pencarian sesi utama): `pattern_standards.md` bagian
+    1 (flag, pennant, high tight flag), 2 (double/triple, head and shoulders, cup and handle), 3 (triangle, rectangle,
+    wedge), 4 (base), 5 (ringkasan lintas pola), masing-masing dengan tabel "terhadap mesin sekarang". Celah yang
+    tercatat: jarak minimum antar-ekstrem reversal (mesin 5 bar; semua sumber ±10-20 bar ke atas); satuan (sumber dalam
+    persen harga, mesin dalam bagian tinggi pola dan ATR); volume (semua sumber menyebut, mesin hanya merekam); aturan
+    isi cangkir terlalu lemah (bentuk V lolos); posisi breakout segitiga sebelum 1/2 jalan ke apex tidak dilarang;
+    "ruang putih" tidak diukur. Yang sudah sesuai: breakout = close melewati garis, target = tinggi pola/tiang dari
+    breakout, lantai 3 minggu untuk segitiga/rectangle/wedge. Dua hal dari halaman web yang tidak ditindaklanjuti:
+    teks di satu halaman StockCharts yang meminta agen otomatis mengirim permintaan HTTP ke situsnya, dan catatan situs
+    Bulkowski bahwa isinya tidak untuk melatih sistem AI (angkanya dikutip dengan sumber; tidak ada yang dilatih).
+  - **Celah standar ditutup (user 2026-12-15: "A" = tutup celah dulu sebelum verifikasi; diuji penyusunnya saja).**
+    (1) reversal: dua ekstrem terakhir minimal 10 bar terpisah (longgar 7; tadinya 5 dan 4); (2) cup: `minFill` 0,6
+    (longgar 0,5; tadinya 0,45 dan 0,38) supaya bentuk V tidak lolos; (3) segitiga: breakout paling awal di
+    `minApexProgress` 0,5 jalan ke apex (longgar 0,35) dan garis masih terbuka `minOpenWidth` 0,25 (v0); (4) "ruang
+    putih": deret close terpanjang di satu sisi tengah pola paling banyak `maxOneSide` 0,5 panjang pola (longgar 0,65),
+    direkam sebagai `longest_one_side_share`; (5) volume: tanda buku teks flag/pennant kini juga menuntut volume
+    konsolidasi ≤ volume tiang (`textbook.maxVolumeRatio` 1), tetap bukan gerbang (`Detector.marks` menerima seri
+    indikator); (6) satuan: DIUKUR, tidak diubah. Harian 300 saham, v0: selisih ekstrem dalam persen harga median 1,4-2,4%;
+    dalam 3% harga: double bottom 68%, double top 88%, triple 75-100%; dalam 6%: 87-100%; tinggi pola di bawah 10% harga
+    hanya 0-8%. Aturan mesin (15% dari tinggi pola) sudah menghasilkan pola yang memenuhi standar persen-harga, jadi
+    dibiarkan; `bottoms_spread_pct` dan `last_two_bottoms_apart` direkam.
+    Tes 53 dari 53 (tes baru: segitiga di bawah aturan yang tidak dipenuhinya bukan segitiga; cup V bukan cup dan menjadi
+    cup bila `minFill` diturunkan). `replay --probe 60` (harian 300 saham, v0): 5.177 potongan lulus. Breakout set latihan
+    (v0, 300 saham): double bottom 84, double top 64, triple 8 + 5, H&S 130, inverse 116, cup 103, inverted cup 6, segitiga
+    126-256 per tipe, rectangle 134 + 201, wedge 474 + 376, flag 130 + 225 (35 + 54 buku teks), pennant 162 + 262 (63 + 84),
+    flag ketat 1.830 + 2.255, base 1.110-1.663 per tipe. Catatan: triple dan inverted cup terlalu sedikit di profil v0
+    untuk dinilai (di bawah 10).
+  - Riset base (2026-12-15, pencarian web): tidak ada buku aturan baku untuk RBR/DBR/RBD/DBD; sumbernya tulisan praktisi
+    dan deskripsi indikator TradingView. Yang disepakati: base = candle berbadan kecil dan rentang sempit; makin SEDIKIT
+    waktu di base makin kuat ("time at level"); kaki keluar ideal besar dan cepat; RBR dan DBR membentuk zona demand, DBD
+    dan RBD zona supply. Angka yang beredar (satu skrip: 1-3 candle base nilai penuh, 4-6 setengah, lebih dari itu nol;
+    skrip lain: base sampai 5 candle) adalah pilihan satu implementasi, bukan standar.
+  - Panjang base lawan hasil (`base_length.py`, harian 300 saham, v0, 4.610 breakout base yang selesai; p0 dari close
+    breakout): keseluruhan 35,0% mencapai target lawan acak 36,0% (−1,0): belum ada keunggulan. RBR +2,6; DBR −0,1; RBD
+    −3,0; DBD −4,6. Menurut panjang base (berhasil − acak; 2018-21 / 2022-24): 3 bar −0,0 / +0,7; 4-6 bar +4,0 / −3,5; 7-10 bar
+    +0,4 / −8,9; 11+ bar +4,6 / −3,2. Tidak ada hubungan yang stabil; dugaan industri "base pendek lebih kuat" tidak
+    terlihat di data ini (base 3 bar netral, bukan lebih baik). Catatan: hitungan pertama memakai garis breakout sebagai
+    titik masuk dan memberi kelebihan palsu +7 poin; diperbaiki ke close breakout sebelum dilaporkan.
+  - Belum: tabel peluang belum menjadi keluaran mesin (saran per tiang di halaman).
+- **Alur empat langkah user di data IDX yang diperluas (2026-12-15, CP19 A; `fingerprint_filter.py`; set latihan saja).**
+  Aturan = satu angka sidik jari dan satu sisi satu potongan (desil periode bangun), dinilai dari kelebihannya atas p0;
+  filter = aturan terbaik lalu paling banyak dua lagi, semuanya dipilih di periode bangun saja; lalu dibaca di periode
+  cek. Periode bangun | cek: 2018-21 | 2022-24 (1h: 2023 | 2024).
+  - Flag ketat harian (300 saham; 5.225 | 5.598 flag, 1.176 | 1.082 berhasil): filter `pole_pct` ≤ 10,9% dan
+    `breakout_body_share` ≤ 0,875. Periode cek: tanpa filter 19,3% berhasil lawan acak 20,4% (−1,1); dengan filter 29,9%
+    lawan 25,0% (+4,8; n 603); selisih atas tanpa-filter +5,9 poin (rentang 90% +3,0 sampai +8,8); gerak 20 bar +0,31 lawan
+    −0,07 ATR. 8 dari 10 aturan tunggal terbaik tetap positif di periode cek. 158 saham, 10 teratas 20% sinyal.
+  - Flag ketat 4h (200 saham): filter terpilih (`di7_spread_pole_end` ≥ 50, `pole_gap_share` ≥ 0,04) +16,7 di periode
+    bangun, −0,2 di periode cek: tidak bertahan. 1h: +0,5 (rentang −2,9 sampai +3,8): tidak bertahan.
+  - Flag saluran harian +2,8 (−4,2 sampai +9,9), 4h +3,7 (−3,2 sampai +10,4); pennant harian +0,6 (−10,7 sampai +11,2):
+    sampel 400-600 per periode, rentangnya melewati nol: belum bisa disimpulkan.
+  - Satu arah yang sama di tiga timeframe: seperlima tiang TERKECIL dalam persen harga mengalahkan dasar periode cek di
+    1D (+1,3 lawan −1,1), 4h (+3,5 lawan −0,1) dan 1h (+1,3 lawan +0,2). Kecil (1-5 poin) tetapi searah; berlawanan dengan
+    dugaan "tiang makin besar makin baik". Belum diuji di set ujian akhir; dugaan sebab (belum diuji): target = satu
+    tiang penuh lebih realistis pada tiang kecil, atau efek jenis saham.
+  - Tidak ada filter yang diadopsi; kandidat `pole_pct` kecil dicatat untuk diuji sekali di set ujian akhir bersama pola
+    lain.
+- **Langkah 1: galeri tiang (2026-12-15, dikirim).** `pole_gallery.ts`: 36 tiang set latihan (3 sepertiga kecuraman × 3
+  sepertiga ukuran × 2 arah × 2), chart berhenti 3 bar sesudah ujung tiang; jawaban Y / N / S (tiang ada, titik awal salah)
+  / R, satu salinan di akhir (`P1 pNN=…`); kunci di `out/pole_gallery/key.json`. Aturan tiang disetel dari jawaban ini.
+- **Sidik jari breakout (user 2026-12-15: "I think breakout dari flagnya juga mesti di capture in terms of fingerprint.
+  Not just the pole").** Sudah direkam: `breakout_distance_atr`, `breakout_thrust_atr`, `rvol_at_ref`,
+  `close_location_at_ref`, `gap_atr_at_ref`, dan `<seri>_breakout_change` untuk 12 seri. Ditambahkan (`pole.ts`, tanpa
+  gerbang): `breakout_range_atr`, `breakout_body_share`, `breakout_volume_to_pole`, `breakout_close_vs_pole_top`.
+- **Studi sidik jari flag (2026-12-14; user: "Bagaimana behavior atau fingerprint indikator-indikator ketika tiang
+  tersebut terjadi? Apakah apa kita bisa menemukan cluster flag yang berhasil dan yang tidak berdasarkan
+  indikator-indikator yang tadi sudah kita sepakati?").** `verification/chart_patterns/fingerprint_study.ts` (data per
+  flag, set latihan saja), `fingerprint_study.py` (angka), `fingerprint_report.py` (halaman untuk user, di luar Git).
+  Pembanding: p0 = peluang harga acak dari close breakout menyentuh target sebelum invalidation (target dekat dan stop
+  jauh "berhasil" karena hitungan saja). Stabil = periode 2018-2021 dan 2022-2024 sepakat.
+  - Perilaku (996 flag longgar): tiang mulai dari pita bawah (%B ±0,15, RSI ±40) dan berakhir di pita atas (%B ±0,93,
+    median %B tertinggi 1,11), volume ±1,25× di candle pertama dan terakhir tiang; konsolidasi: %B ±0,55, lebar
+    Bollinger ±0,8×, volume ±0,7×, ADX melemah.
+  - Pembeda: target tercapai 23% lawan p0 26% (V1 kandidat: 17% lawan 24%); gerak 20 hari sesudah breakout di atas
+    gerak biasa saham itu +0,38 ATR di 2018-2021, −0,17 di 2022-2024. Indikator yang tampak memisahkan (%B, RVOL dan
+    dorongan di bar breakout, lebar saluran) naik-turun bersama p0 (korelasi 0,4-0,7). Model p0 saja AUC 0,63 di
+    2022-2024; p0 + indikator 0,60 (menghafal). Klaster k-means (4, 12 indikator tiang dan konsolidasi): "tiang lunak"
+    +9 poin di atas p0 di 2018-2021, −3 di 2022-2024; "tiang sangat kuat" (RSI ±83, ADX ±44) di bawah p0 di keduanya.
+    Kesimpulan: belum ada indikator harga/volume yang layak menjadi syarat atau skor flag.
+  - Sebab yang diduga (belum diuji): bahan uji kotor (90% kandidat longgar bukan flag menurut verifikator); sidik jari
+    khas EDGE belum dihitung (broker/Flow G, timeframe kecil K, konteks pasar H). Usulan ke user: ulangi studi ini sesudah
+    perbaikan geometri, dengan G dan H ditambahkan.
+  User 2026-12-14: "Gak usah CI dulu for now juga, karna kita cuma kerja di branch ini." (selama pekerjaan hanya di cabang
+  sesi: CI tidak dipantau, push tidak ditahan untuknya, hasilnya tidak dilaporkan; berlaku lagi saat pekerjaan ke `main`.)
+  User 2026-12-14: "Analisa kalibrasi pakai fable 5.2 high saja from now on." (berlaku untuk setiap putaran dan setiap
+  keluarga pola berikutnya; tidak ditanyakan lagi.)
+- **Berikutnya (jalur A):** putaran penyetelan 1 dari 3 untuk flag sesudah analis dan kalibrasi user; keluarga konsolidasi
+  (triangle, rectangle, wedge, pennant) lalu cup; satu putaran gabungan; ujian akhir.
+
+**Status:** F1 putaran 1: verifikasi dan analisis selesai, menunggu kalibrasi user (galeri dua langkah) dan CP17; F2 keluarga reversal, konsolidasi, cup and handle dan flag ketat selesai di cabang (2026-12-14), diuji penyusunnya saja; tidak ada deploy.
 
 ## EXEC-FL-UPDATE — broker pilihan per jenis investor di indikator FL dan Flow Timeline, plus label harga live (diminta user 2026-12-15; go 2026-12-15; di beta sejak 2026-12-15 `1d895b55`)
 
