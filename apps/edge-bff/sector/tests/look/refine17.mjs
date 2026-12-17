@@ -1,6 +1,7 @@
 /* EXEC-REFINE-17DEC (the user 2026-12-17), the Sector page's items as browser steps on the fixture build: RF6 (no band on the
    chosen column of a stock table), RF7/RF12 (the trees sort), RF9 (5D), RF14 (the pair matrix sorts), RF8/RF13 (fixed sector
-   colours and the windows' click model), and the laptop widths of L8 (1152 to 1536 px).
+   colours and the windows' click model), and the laptop widths of L8 (1152 to 1536 px). The follow-up of 2026-12-17: UD421 B
+   (three dark variants of the sector colours) and UD422 B (the Rotation map window's chosen sectors in their own colour).
 
    Usage: npm run build:fixture && node tests/look/refine17.mjs   (CHECK_ONLY=<regex>) */
 import { createRequire } from 'node:module';
@@ -179,11 +180,85 @@ await step('RF8 the Cumulative return card colours a sector by its own colour wh
   must(hl.some(c => /--sec-/.test(c)) && !hl.some(c => c === 'var(--text)' && false), `the pointed line is not in its sector's colour: ${hl.slice(0, 4)}`);
 });
 
-/* ---------- RF8 dark: the sector lines keep the user's colours ---------- */
-await step('RF8 dark theme: the sector tokens resolve to the approved colours (no silent dark variant)', async () => {
+/* ---------- UD421 "B" (the user 2026-12-17): three sectors take a lighter variant in the dark theme only ---------- */
+const UD419 = { financials: '#0070f3', infrastructures: '#17348c', 'properties-real-estate': '#7928ca', energy: '#f5a623', 'consumer-cyclicals': '#d6409f', 'basic-materials': '#a16207',
+  'consumer-non-cyclicals': '#65a30d', healthcare: '#0891b2', industrials: '#475569', technology: '#4f46e5', 'transportation-logistic': '#e8590c' };
+const UD421 = { infrastructures: '#7d9bff', 'properties-real-estate': '#bf7af0', industrials: '#94a3b8' };
+const toks = () => page.evaluate(k => Object.fromEntries(k.map(n => [n, getComputedStyle(document.documentElement).getPropertyValue('--sec-' + n).trim()])), Object.keys(UD419));
+/** a CSS colour as the page resolves it ([r, g, b]) and the WCAG contrast of two of them */
+const rgbOf = css => page.evaluate(c => { const i = document.createElement('i'); i.style.color = c; document.body.appendChild(i); const v = getComputedStyle(i).color; i.remove(); return v.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number) }, css);
+const lum = ([r, g, b]) => [r, g, b].map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) };
+await step('UD421 B the dark theme gives Infrastructures, Properties and Industrials their lighter variant, the light theme keeps the eleven; every sector line drawn in dark reads 3:1 on its card', async () => {
+  await open(1440, 'light');
+  const L = await toks(); const badL = Object.entries(UD419).filter(([k, v]) => L[k] !== v);
+  must(!badL.length, `light tokens changed: ${JSON.stringify(badL.map(([k]) => [k, L[k]]))}`);
   await open(1440, 'dark');
-  const v = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--sec-infrastructures').trim());
-  must(v === '#17348c', `--sec-infrastructures in dark: ${v}`);
+  const D = await toks(), want = { ...UD419, ...UD421 }, badD = Object.entries(want).filter(([k, v]) => D[k] !== v);
+  must(!badD.length, `dark tokens: ${JSON.stringify(badD.map(([k, v]) => [k, D[k], 'want', v]))}`);
+  // every sector line the Cumulative return card draws (all sectors on), against the card's own background
+  const on = page.locator('[data-card=rcCard] .xlg-i[aria-pressed="false"]'); for (let i = await on.count(); i > 0; i--) { await on.first().click(); await settle(120) }
+  const lines = await page.evaluate(() => { const card = document.querySelector('[data-card=rcCard]'); let e = card.querySelector('[data-chart]'), bg = 'rgba(0, 0, 0, 0)';
+    while (e && /rgba\(0, 0, 0, 0\)|transparent/.test(bg)) { bg = getComputedStyle(e).backgroundColor; e = e.parentElement }
+    return { bg, s: [...card.querySelectorAll('[data-chart] svg path')].map(p => [p.getAttribute('stroke') || '', getComputedStyle(p).stroke]).filter(([a]) => /--sec-/.test(a)) } });
+  must(lines.s.length >= 8, `only ${lines.s.length} sector lines drawn`);
+  const bg = lines.bg.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number), low = [];
+  for (const [tok, c] of lines.s) { const v = cr(c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number), bg); if (v < 3) low.push(`${tok} ${v.toFixed(2)}`) }
+  must(!low.length, `under 3:1 on ${lines.bg}: ${low.join(', ')}`);
+});
+
+/* ---------- UD422 "B" (the user 2026-12-17): the Rotation map window's chosen sectors in their own colour ---------- */
+const secTok = n => `var(--sec-${n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')},var(--text-3))`;
+const QTOK = ['var(--up)', 'var(--down)', 'var(--blue)'], isQ = c => QTOK.includes(c) || /^var\(--amber-[45]00/.test(c || '');
+/** the map's dots (heads) and tails, the legend's chips and two quadrant tints' pixels (Leading top right, Lagging bottom left) */
+const rmState = () => page.evaluate(() => {
+  const h = document.querySelector('.xvw .xv-cv'), D = h.__drawn, cv = h.querySelector('canvas'), cx = cv.getContext('2d'), dpr = cv.width / cv.clientWidth;
+  const px = (x, y) => [...cx.getImageData(Math.round(x * dpr), Math.round(y * dpr), 1, 1).data];   // r, g, b, alpha (the canvas is see-through)
+  const P = { L: 70, T: 30, R: h.clientWidth - 16, B: h.clientHeight - 44 };
+  return { dots: D.dots.filter(d => d.tag === 'pt').map(d => ({ n: d.n, r: d.r, fill: d.fill, op: d.op })), tails: D.polys.map(p => ({ n: p.n, c: p.c, w: p.w })),
+    chips: [...document.querySelectorAll('.xvw .xv-lg .lgc')].map(b => ({ t: b.textContent.replace('×', '').trim(), c: getComputedStyle(b.querySelector('i')).backgroundColor })),
+    lead: px(P.R - 2, P.T + 2), lag: px(P.L + 2, P.B - 2) };
+});
+const resolve = css => page.evaluate(c => { const i = document.createElement('i'); i.style.color = c; document.body.appendChild(i); const v = getComputedStyle(i).color; i.remove(); return v }, css);
+async function rmCheck(bad, tag) {
+  const s = await rmState(), big = Math.max(...s.dots.map(d => d.r)), chosen = s.dots.filter(d => d.r > big - 0.5), rest = s.dots.filter(d => d.r <= big - 0.5);
+  if (!chosen.length || !rest.length) bad.push(`${tag}: ${chosen.length} chosen, ${rest.length} other dots`);
+  for (const d of chosen) {
+    if (d.fill !== secTok(d.n)) bad.push(`${tag}: chosen ${d.n} drawn ${d.fill}`);
+    const tl = s.tails.find(p => p.n === d.n); if (tl && tl.c !== d.fill) bad.push(`${tag}: ${d.n}'s tail ${tl.c}, its dot ${d.fill}`);
+  }
+  for (const d of rest) { if (!isQ(d.fill)) bad.push(`${tag}: unchosen ${d.n} drawn ${d.fill}, not its quadrant's colour`); const tl = s.tails.find(p => p.n === d.n); if (tl && tl.c !== d.fill) bad.push(`${tag}: unchosen ${d.n}'s tail ${tl.c}`) }
+  return { s, chosen, rest };
+}
+await step('UD422 B Rotation map window: a chosen sector\'s dot, tail and legend chip take its own colour; the others stay in their quadrant\'s colour, faded; the quadrants\' tints stay; Ctrl adds one in its colour', async () => {
+  await open(1440); await tab('rot');
+  await win('rotA'); const bad = [];
+  const a = await rmCheck(bad, 'opened');
+  // the quadrants' tints as before UD422: Leading --up at 6 %, Lagging --down at 5 % (the canvas pixel holds the colour and its
+  // alpha; at an alpha of 13-15 of 255 the colour is kept to about 1/15, so 12 levels either way)
+  const tint = { lead: [...(await resolve('var(--up)')).match(/\d+/g).slice(0, 3).map(Number), 0.06 * 255], lag: [...(await resolve('var(--down)')).match(/\d+/g).slice(0, 3).map(Number), 0.05 * 255] };
+  for (const k of ['lead', 'lag']) if (a.s[k].some((v, i) => Math.abs(v - tint[k][i]) > (i === 3 ? 2 : 12))) bad.push(`the ${k} quadrant's tint ${a.s[k]} is not ${tint[k].map(Math.round)}`);
+  // each chosen sector's legend chip in its dot's colour (the chips name a sector by its short name: matched by colour)
+  for (const d of a.chosen) { const want = await resolve(secTok(d.n)); if (!a.s.chips.some(c => c.c === want)) bad.push(`no legend chip in ${d.n}'s colour ${want}: ${JSON.stringify(a.s.chips)}`) }
+  // Ctrl adds another sector: highlighted, in its own colour
+  const rows = page.locator('.xvw .xv-lb tbody tr[data-k]'), ks = await rows.evaluateAll(r => r.map(x => x.dataset.k)), add = ks.find(k => !a.chosen.some(d => d.n === k));
+  await rows.nth(ks.indexOf(add)).click({ modifiers: ['Control'] }); await settle(350);
+  const b = await rmCheck(bad, 'after Ctrl'); if (!b.chosen.some(d => d.n === add)) bad.push(`Ctrl did not choose ${add}`);
+  // a stock clicked in the table is marked in the table only: the map's colours do not change (the memory rule of 2026-12-13)
+  const before = JSON.stringify(b.s.dots.map(d => [d.n, d.fill, d.r]));
+  await page.locator('.xvw .xv-tw tbody tr[data-k]').first().click(); await settle(300);
+  if (JSON.stringify((await rmState()).dots.map(d => [d.n, d.fill, d.r])) !== before) bad.push('a stock picked in the table changed the map');
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
+await step('UD422 B dark theme: a chosen Infrastructures dot resolves to its dark variant (UD421), on the map and in the legend', async () => {
+  await open(1440, 'dark'); await tab('rot'); await win('rotA');
+  const rows = page.locator('.xvw .xv-lb tbody tr[data-k]'), ks = await rows.evaluateAll(r => r.map(x => x.dataset.k)), i = ks.indexOf('Infrastructures');
+  must(i >= 0, `no Infrastructures row: ${ks}`);
+  await rows.nth(i).click(); await settle(350);
+  const s = await rmState(), d = s.dots.find(x => x.n === 'Infrastructures');
+  must(d && d.fill === secTok('Infrastructures'), `Infrastructures drawn ${d?.fill}`);
+  must(await resolve(d.fill) === 'rgb(125, 155, 255)', `resolves to ${await resolve(d.fill)}`);
+  must(s.chips.some(c => c.c === 'rgb(125, 155, 255)'), `no legend chip in the dark variant: ${JSON.stringify(s.chips)}`);
 });
 
 /* ---------- laptop widths (RF21 part, L8): the windows and the page ---------- */
