@@ -1,5 +1,16 @@
 # Database changelog
 
+## 2026-12-17 — EXEC-SYNC-15DES SY15: migration 20261216_051 (the live-price streams an account holds, `terminal.live_streams`) applied
+
+The user 2026-12-17: "Akun khusus uji beban, ok deploy sync dulu", answering the question that named this migration
+(it adds the right with 6 on every plan of accounts: nothing changes for anyone) before the code that reads it.
+
+- **Jobs (orc-test-runner, `scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py`, `DATABASE_URL` set for
+  the run and removed):** DRYRUN then APPLY, `verification/edge_multiuser/jobs/migration20261216_051{,_apply}.params.json`
+  and `_dryrun.log`/`_apply.log`; sha256 `e9ca78c2…` (APPLIED.sha256).
+- **Read back:** the limit `terminal.live_streams` (unit streams, "Live price streams"); rows free 6 and paid 6; guest and
+  admin none (a visitor streams nothing; the admin's `*` reads the code's default 6); 0 overrides; 74 capabilities.
+
 ## 2026-12-16 — EXEC-EDGE-ALGO-FLOW step 5: the first full build of `edge_algo_pick`, `edge_algo_member` and `edge_algo_day` on the shared database (a large write)
 
 The user 2026-12-16: "Langsung semua saham", then "B lalu A / once done kembalikan ke awal dan drop cache" (UD320).
@@ -7,7 +18,7 @@ The user 2026-12-16: "Langsung semua saham", then "B lalu A / once done kembalik
   (final daily closes), `idx_event_annotation` (corporate actions), the common stocks of `feature_09_universe()`; rule
   version 1 of migration `20261215_100`. Writer: terminal-publisher mode `edge_algo` (deployment `b3d43083`,
   `refresh_edge_algo(2026-12-15, 'full', NULL, <40 stocks>)` per batch, each its own transaction), 16:42-18:17 UTC.
-- **Time:** the first 40 stocks 40 minutes at 2 GB (the per-stock read waiting on the disk, ERRORS M819); the next 21
+- **Time:** the first 40 stocks 40 minutes at 2 GB (the per-stock read waiting on the disk, ERRORS M822); the next 21
   batches 2.5-3 minutes each with Postgres at 8 GB; 5,555 s for the refresh, 5,717 s for the run with its files.
 - **Read back (pgweb, 2026-12-16 18:19 UTC):** 862 stocks; `edge_algo_pick` 72,877 rows (25,794 `ok`), `edge_algo_member`
   557,739, `edge_algo_day` 1,379,936 (through 2026-12-15); 350 MB with indexes (estimate was 0.6-0.8 GB). Marks: A3 10,412
@@ -17,11 +28,11 @@ The user 2026-12-16: "Langsung semua saham", then "B lalu A / once done kembalik
   2 GB and 4 vCPU on 2026-12-17 00:46-00:47 UTC (RAILWAY_CHANGELOG). Not yet checked: the beta's lab Terminal drawing the
   lines with the admin's login (the user's), the large test (step 7, its own go).
 
-## 2026-12-16 — EXEC-EDGE-ALGO-FLOW: migration 20261216_100 (EDGE algo full build reads Feature 05 once per batch) — WRITTEN, NOT APPLIED; the first full build ran with Postgres at 8 GB for a while (ERRORS M819, M820)
+## 2026-12-16 — EXEC-EDGE-ALGO-FLOW: migration 20261216_100 (EDGE algo full build reads Feature 05 once per batch) — WRITTEN, NOT APPLIED; the first full build ran with Postgres at 8 GB for a while (ERRORS M822, M823)
 
 The user 2026-12-16: "B lalu A / once done kembalikan ke awal dan drop cache" (UD320: B, the limit raised for the build
 running; A, the build's read changed for good).
-- **B (on dev):** the Postgres limit 2 → 8 GB at 17:20 UTC through the per-service limit call (no restart, M820), while the
+- **B (on dev):** the Postgres limit 2 → 8 GB at 17:20 UTC through the per-service limit call (no restart, M823), while the
   publisher's `edge_algo` run (deployment `b3d43083`, started 16:42 UTC) went on: its first 40 stocks took 40 minutes at
   2 GB, the next batches about 3 minutes each. Back to 2 GB and the cache dropped after the run (entry to follow).
 - **A (`20261216_100_edge_algo_staged_read.sql`, on the branch):** `CREATE OR REPLACE` of `refresh_edge_algo` and

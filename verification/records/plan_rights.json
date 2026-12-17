@@ -290,6 +290,11 @@
    "kind": "limit",
    "unit": "layouts"
   },
+  "terminal.live_streams": {
+   "display_name": "Live price streams",
+   "kind": "limit",
+   "unit": "streams"
+  },
   "terminal.megabytes_per_day": {
    "display_name": "Data per day",
    "kind": "limit",
@@ -419,6 +424,7 @@
    "terminal.indicator": {
     "ids": []
    },
+   "terminal.live_streams": 6,
    "terminal.megabytes_per_day": 500,
    "terminal.multichart": true,
    "terminal.tickers": [
@@ -499,6 +505,7 @@
    },
    "terminal.layouts": true,
    "terminal.layouts_max": 50,
+   "terminal.live_streams": 6,
    "terminal.megabytes_per_day": 500,
    "terminal.multichart": true,
    "terminal.presets": true,

@@ -56,7 +56,21 @@ TIMEFRAMES = ('5m', '15m', '1h', '4h', 'D')
 DATASET_OF = {'5m': 'intraday', '15m': 'intraday', '1h': 'intraday', '4h': 'intraday', 'D': 'price'}
 MAX_TICKERS = 8              # the chart's ticker and its compare lines
 MAX_SINCE = 10 ** 10
-MAX_STREAMS_PER_OWNER = 6    # a few browser tabs; each stream is one held connection
+MAX_STREAMS_PER_OWNER = 6    # a few browser tabs; each stream is one held connection: the default without a plan row
+# EXEC-SYNC-15DES SY15 (the user 2026-12-16: "Opsi A"): the number is the plan's terminal.live_streams (migration
+# 20261216_051, 6 on every plan of accounts), so the load test's one account takes an audited override; STREAMS_CEILING is
+# the guarantee no plan or override raises (one process's held connections, CONTRACT.md section 3)
+LIVE_STREAMS = 'terminal.live_streams'
+STREAMS_CEILING = 1000
+
+
+def streams_allowed(p):
+    """The streams this principal may hold at once: its plan's terminal.live_streams (an override's included), at most
+    STREAMS_CEILING; MAX_STREAMS_PER_OWNER without a row (the beta's owner '*', a plan from before 20261216_051)."""
+    value = p.limit(LIVE_STREAMS, MAX_STREAMS_PER_OWNER)
+    if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+        return MAX_STREAMS_PER_OWNER
+    return min(value, STREAMS_CEILING)
 STREAM_SECONDS = 600         # a held connection ends and is made again (a snapshot each time)
 LIMIT_RETRY_SECONDS = 30     # LIVE_STREAMS_LIMIT's Retry-After: a closed tab frees its stream at once (CONTRACT.md section 3)
 PING_SECONDS = 15
@@ -532,8 +546,9 @@ def routes(app, auth, hub):
             terminal_access._dataset(p, caps, DATASET_OF[tf])
             for name in names:
                 terminal_access._ticker(p, caps, name)
-        if hub.open_for(p.owner_key) >= MAX_STREAMS_PER_OWNER:
-            raise Refusal(429, 'LIVE_STREAMS_LIMIT', {'limit': MAX_STREAMS_PER_OWNER, 'retry_after_s': LIMIT_RETRY_SECONDS},
+        allowed = streams_allowed(p)
+        if hub.open_for(p.owner_key) >= allowed:
+            raise Refusal(429, 'LIVE_STREAMS_LIMIT', {'limit': allowed, 'retry_after_s': LIMIT_RETRY_SECONDS},
                           {'Retry-After': str(LIMIT_RETRY_SECONDS)})
         if not hub.connected:
             raise Refusal(503, 'LIVE_UNAVAILABLE')

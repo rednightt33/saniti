@@ -1,15 +1,61 @@
 # Railway changelog
 
+## 2026-12-17 — The beta (`edge-bff`) and the live site (`edge-bff-live`) on `6b9b38b0`: the streams an account holds read from its plan; the 10-minute data at preview (the admin and the load test's account only)
+
+- **The user's words (2026-12-17):** "Akun khusus uji beban, ok deploy sync dulu", answering the question that named the
+  migration `20261216_051`, the push of `main` and the move of `live` with the 10-minute data (`live`) at preview, and
+  the load test's account (SY16 A).
+- **Sync:** `main` and `live` both `ae193e65`, nothing from another session; the beta `b152514b` and the live site
+  `6abcea6e` on it; nothing waiting. Tests of the content: edge-bff 108 + 22 (live prices, releases, preview stage, tab
+  states, routes, live switch, public bundles, plan catalog).
+- **Migration `20261216_051` first (00:5x UTC):** DATABASE_CHANGELOG.md this date.
+- **`main` `ae193e65` → `6b9b38b0`:** `edge-bff` `0fc29044` SUCCESS, `/version` `6b9b38b0`. Other services SKIPPED.
+- **`live` `ae193e65` → `6b9b38b0` (00:52:47 UTC):** the push started the deployment itself, `edge-bff-live` `ec01f731`
+  SUCCESS, `/version` `6b9b38b0`, `/ready` 200; terminal-api-live unchanged.
+- **Read from outside:** `GET /api/v1/live/bars?tf=D&tickers=BBCA` as a visitor 401 (at preview the route asks for a
+  session); `GET /api/v1/live/hourly` 403 `terminal.dataset:live_hourly` (preview); HTTP smoke: `/ready` 200, 68 routes
+  none unexpected, a visitor's BBCA 200; `scripts/live_branch_services.py` 0 problems.
+- **Rollback:** `live` back to `ae193e65`, or edge-bff-live redeploy `6abcea6e`; the migration stays (its rows hold the
+  code's earlier number).
+
+## 2026-12-16 — The beta (`edge-bff`) and the live site (`edge-bff-live`) on `ae193e65`: the hourly candle at preview (the admin only), the live site reads the Redis of the 10-minute prices; telegram-monitor and idx-redis-worker with the silence notice
+
+- **The user's words (2026-12-16):** "Opsi A\nOk deploy sync dulu.", answering the question that named (1) the push of
+  `main` (the beta and telegram-monitor), (2) the upload of idx-redis-worker after telegram-monitor, (3) the preview of the
+  hourly candle on the live site (`live_hourly` at preview, `EDGE_LIVE_REDIS_URL` on edge-bff-live, `live` moved), and
+  the load test's way (SY15 A).
+- **Sync:** `main` and `live` both `2efd0af0`, nothing new from another session; the beta and the live site on
+  `2efd0af0`; nothing waiting on edge-bff, telegram-monitor, idx-redis-worker, edge-bff-live, terminal-api-live. Tests of
+  the content: edge-bff 88 (live prices, releases, preview stage, tab states, routes, live switch, public bundles),
+  telegram-monitor 66, idx-redis-worker 65.
+- **(1) `main` `2efd0af0` → `ae193e65` (17:28 UTC):** `edge-bff` `b152514b` SUCCESS, `/version` `ae193e65`; telegram-monitor
+  `5cd1e209` SUCCESS (the source `IDX_Redis_Watch`). Rollback: edge-bff `6afcae9d`, telegram-monitor its deployment before.
+- **(2) idx-redis-worker (17:38 UTC):** CLI upload of `git archive ae193e65 apps/idx-redis-worker` (`ae193e65` = `main`),
+  deployment `ad98ef4a` SUCCESS: `ready universe=951 daily=951 intraday=908 sockets=56 restored_bars=64602 reader=on`;
+  the silence watch sends nothing outside a session. Rollback: `3f88a261`.
+- **(3) the live site (17:39 UTC):** `EDGE_LIVE_REDIS_URL` set on edge-bff-live with `--skip-deploys`, the beta's
+  template (`redis://edge_live_reader:${{idx-redis-worker.REDIS_READER_PASSWORD}}@${{Redis.RAILWAY_PRIVATE_DOMAIN}}:6379/0`,
+  references only); `live` `2efd0af0` → `ae193e65`: this time the push started the deployment itself, `edge-bff-live`
+  `6abcea6e` SUCCESS, `/version` `ae193e65`, `/ready` 200; terminal-api-live unchanged (no file of `apps/terminal-api`
+  moved). No Redis or live-price warning in the log since its start.
+- **Read from outside:** `GET /api/v1/live/hourly?tickers=BBCA` as a visitor 403 `CAPABILITY_REQUIRED`
+  (`terminal.dataset:live_hourly`, the sign-in words): at preview the admin only; `GET /api/v1/live/bars` 404 (lab).
+  HTTP smoke: `/ready` 200, 68 routes none unexpected, a visitor's BBCA 200, registration closed.
+  `scripts/live_branch_services.py` 0 problems.
+- **IaC:** `.railway/railway.ts` declares edge-bff-live's `EDGE_LIVE_REDIS_URL`; `railway config plan` lists neither
+  site (idx-redis-worker's builder and restart policy, set by its `railway.json`, remain as before).
+- **Rollback:** `live` back to `2efd0af0` (and `EDGE_LIVE_REDIS_URL` removed from edge-bff-live), or edge-bff-live
+  redeploy `a0a3d1e8`.
 ## 2026-12-16/17 — EDGE algo's first full build (EXEC-EDGE-ALGO-FLOW step 5): terminal-publisher in mode `edge_algo`, then back to `daily`; Postgres 2 → 8 → 2 GB (CPU back to 4); the cache dropped
 
 - **The user's words (2026-12-16):** "Langsung semua saham" (the build of every stock, asked with its two uploads), then,
-  when the build waited on the disk (ERRORS M819), "B lalu A / once done kembalikan ke awal dan drop cache" (UD320) and
+  when the build waited on the disk (ERRORS M822), "B lalu A / once done kembalikan ke awal dan drop cache" (UD320) and
   "Terus monitor, jangan sampai tidak ada proses yang berjalan".
 - **Order:**
   1. `TERMINAL_PUBLISH_MODE=edge_algo` (`--skip-deploys`), **terminal-publisher `b3d43083`** SUCCESS 16:40 UTC (a CLI upload
      of `git archive 2efd0af0 apps/terminal-publisher`, tree `5314c9f2`, the same code as `6dc97c51`); Run Now 16:41 UTC.
   2. 17:20 UTC: **Postgres limit 2 → 8 GB** through the per-service limit call (`scripts/set_postgres_memory.py` refused,
-     ERRORS M820): no restart, the run went on.
+     ERRORS M823): no restart, the run went on.
   3. The run ended `done` 18:17 UTC: 862 stocks, 1,379,936 day rows, 72,877 picks, 1,724 files (38.2 MB), 5,717 s, no
      error (DATABASE_CHANGELOG).
   4. `TERMINAL_PUBLISH_MODE=daily`, **terminal-publisher `b7f68fc6`** SUCCESS 18:19 UTC (the same tree; no run started;
@@ -17,7 +63,7 @@
      step 6.8 s and 1.1 s: no new broker session yet, broker data through 2026-12-15).
   5. 18:21 UTC: the cache dropped (`restart_postgres.py --evict-now`): 6.39 → 0.34 GB.
   6. 2026-12-17 00:46 UTC (after about six hours in which this session's worker was down): **Postgres limit 8 → 2 GB**,
-     then 00:47 UTC CPU 24 → 4 (the first call had set it, M820); read back `{cpu: 4, memoryBytes: 2000000000}`,
+     then 00:47 UTC CPU 24 → 4 (the first call had set it, M823); read back `{cpu: 4, memoryBytes: 2000000000}`,
      `railway config plan` shows no Postgres difference, Postgres not restarted, both sites `/ready` 200.
 - **Not changed:** no edge-bff, edge-bff-live, terminal-api or worker deploy; no migration (20261216_100 written, not
   applied).
@@ -89,7 +135,7 @@
 - **Result:** **terminal-publisher `6dc97c51`** SUCCESS 16:30 UTC (rollback `1d46e4bd`). A cron service: the upload
   started no run (its deployment log is empty); schedule `0,30 0,1,12 * * *`, the 12 variable names and nothing staged
   (read back). Local tests on `07f2d554`: 398 passed, 31 skipped (they need a disposable PostgreSQL).
-- **Correction (2026-12-17, ERRORS M821):** the rebuild below did not happen and was not due: the unrecorded upload
+- **Correction (2026-12-17, ERRORS M824):** the rebuild below did not happen and was not due: the unrecorded upload
   `10e2031b` (2026-12-15 07:01 UTC, another session's) already ran the stamp fix, its run at 10:08 UTC rebuilt the four
   families; the runs of 2026-12-16 23:05 and 2026-12-17 00:32 UTC found them `unchanged`.
 - **What its first run changes (as written before the correction):** the Overview, Sector,

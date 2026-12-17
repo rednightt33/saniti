@@ -63,7 +63,7 @@ Feature_05_Foreign_Domestic_Broker_Detail (Regular board)   Price_Stock_Indonesi
 - Manual full build: `TERMINAL_PUBLISH_MODE=edge_algo` (`TERMINAL_TICKERS` for some stocks) with `--skip-deploys`, a CLI
   upload of the code the publisher runs, Run Now, then `daily` again and a second upload (two deploys: the user's go,
   AGENTS.md "Deploys"). A large job: AGENTS.md "Postgres memory after large updates". The first build (2026-12-16) took
-  95 minutes for 862 stocks with Postgres at 8 GB; at 2 GB the per-stock read waited on the disk (ERRORS M819): measure a
+  95 minutes for 862 stocks with Postgres at 8 GB; at 2 GB the per-stock read waited on the disk (ERRORS M822): measure a
   full build on dev's layout and limit before promising a time.
 
 ## 4. Adding an algorithm (A8, ...)
@@ -82,7 +82,7 @@ Order: study and the user's choice first, then the database, the file, the page,
      (units, NULL rule) and the `$check$` count; the header of the migration states the rule in the same words as step 1;
    - `CREATE OR REPLACE FUNCTION public.edge_algo_ticker(...)` with the new block (the whole definition: keep
      `SECURITY DEFINER` where it is, the owner, the grants). Read the broker rows from `ea_src` and the sessions from
-     `ea_s`, as the other blocks do; never a new per-stock read of Feature 05 (ERRORS M819);
+     `ea_s`, as the other blocks do; never a new per-stock read of Feature 05 (ERRORS M822);
    - if the rule of an existing algorithm changes, bump `c_rule` in both functions and `RULE` in `edge_algo.py`: a new
      rule version is a full build, and the old rows stay until it is complete.
    - Test: `apps/terminal-publisher/tests/test_edge_algo_sql.py` (a throwaway PostgreSQL 16:
@@ -127,8 +127,8 @@ A3-A7 as event tests. Until an algorithm passes it stays lab and its text says u
 - Feature 05 is stored in date order (5.75 GB, 47 M rows). A read of one stock's history touches pages all over it: read
   many stocks in one statement (the full build's `ea_src` staging) and a single stock with a bitmap scan over exactly the
   window it needs (79 sessions, 250 at a new month), as `20261216_100` does. Never time a build on an extract that fits
-  in memory (ERRORS M819).
+  in memory (ERRORS M822).
 - The daily step's time is reported by the run's `edge_algo` log line (`seconds=`); the first session of a month is its
   heaviest day.
 - Postgres is limited to 2 GB; changing it is the user's call (`scripts/set_postgres_memory.py`, PLAN.md
-  PG-MEMORY-SCRIPT, ERRORS M820: pass the memory and the CPU together).
+  PG-MEMORY-SCRIPT, ERRORS M823: pass the memory and the CPU together).

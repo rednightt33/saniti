@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M821 — A terminal-publisher upload of 2026-12-15 was recorded nowhere, so the records said MC21 part 2 was not uploaded and this session told the user the next run would rebuild four page families (found 2026-12-17 by the coordinator reading the first daily runs after its upload; closed)
+### M824 — A terminal-publisher upload of 2026-12-15 was recorded nowhere, so the records said MC21 part 2 was not uploaded and this session told the user the next run would rebuild four page families (found 2026-12-17 by the coordinator reading the first daily runs after its upload; closed)
 
 - **Symptom:** after the upload `6dc97c51` (2026-12-16, RAILWAY_CHANGELOG), the user was told its first run would rebuild
   every Overview, Sector, Leaderboard and Broker P&L file once (MC21 part 2, ERRORS M717). The runs of 2026-12-16 23:05 and
@@ -8999,7 +8999,7 @@ in its staleness check.
   upload changes.
 - **Lesson for new data:** none.
 
-### M820 — `scripts/set_postgres_memory.py` cannot change the limit any more: its guards never pass and its plan is never only the memory change (found 2026-12-16 by the coordinator raising the limit for the EDGE algo build, UD320 B; OPEN: PLAN.md)
+### M823 — `scripts/set_postgres_memory.py` cannot change the limit any more: its guards never pass and its plan is never only the memory change (found 2026-12-16 by the coordinator raising the limit for the EDGE algo build, UD320 B; OPEN: PLAN.md)
 
 - **Symptom:** `python3 scripts/set_postgres_memory.py --gb 8` (check only, 17:18 UTC) refused twice over: "a cron runs
   within the margin: postgres-memory-cron (15,45 * * * *)", "the other sessions cannot be read here", and "the plan is not
@@ -9029,7 +9029,7 @@ in its staleness check.
   needed for a change that does not restart (checked by reading the start time back).
 - **Lesson for new data:** none for data. For the work: a change to one setting goes through the call that changes only it.
 
-### M819 — EDGE algo's first full build is far slower than its estimate: the build waits on disk reads (found 2026-12-16 by the coordinator watching the build; OPEN: the user's choice UD320)
+### M822 — EDGE algo's first full build is far slower than its estimate: the build waits on disk reads (found 2026-12-16 by the coordinator watching the build; OPEN: the user's choice UD320)
 
 - **Symptom:** the publisher's run in mode `edge_algo` (deployment `b3d43083`, Run Now 16:41 UTC, the user's "Langsung
   semua saham") had not finished its first batch of 40 stocks after 18 minutes (`edge_algo_day` 0 rows at 17:00 UTC), against
@@ -9047,7 +9047,7 @@ in its staleness check.
   memory. Reads by date (the publisher's daily steps, the daily EDGE algo step reading the last 250 sessions) follow the
   storage order and are not affected the same way.
 - **The user's choice (2026-12-16):** "B lalu A / once done kembalikan ke awal dan drop cache" (UD320). B: the limit set to
-  8 GB at 17:20 UTC without a restart (M820); the run went on, about 3 minutes a batch of 40 from then. A: migration
+  8 GB at 17:20 UTC without a restart (M823); the run went on, about 3 minutes a batch of 40 from then. A: migration
   `20261216_100_edge_algo_staged_read.sql` (on the branch, not applied): `refresh_edge_algo` stages the Regular rows of every
   stock read from its first session in one statement without index walks (`ea_src`), `edge_algo_ticker` reads from it; the
   rows written are the same (`tests/test_edge_algo_sql.py`, 16 passed, the new test caught a planted wrong read); tested by
@@ -9065,6 +9065,23 @@ in its staleness check.
   the same order and a cache smaller than the table), never on an extract that fits in memory; a full read per entity of a
   table stored by date is planned as one pass in storage order.
 ### M818 — CI red on `2efd0af0` (the beta and the live site run it): the public-build scan read the lab data set "live" as a leaked item (found 2026-12-16 glancing at the CI after the promotion; fixed in `b1d785cd`, on the branch, not deployed (tests and a constant), tested by its author only)
+### M819 — The Terminal decided the 10-minute stream and the hourly candle by `edge.can()` on an item key, which only the admin's `*` ever holds in the page: no Paid, Free or visitor principal would have got them at the release (found 2026-12-17 testing the load test's account; fixed in `c7b2fbf5`, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** the session of an account holding `terminal.dataset:live` (by an override) lists `['terminal.multichart',
+  'terminal.view']` as its capabilities; `edge.can('terminal.dataset:live')` in the page is false for it, true only under
+  `*` (`shared/edge-session.ts` `can`: "an item key is false unless `*` is held (use catalog(kind))").
+- **Verified cause:** `terminal/src/data/live.ts` opened the stream with `edge.can(LIVE_CAPABILITY)` (tahap 1, when only
+  the beta's owner held it, which hid the gap) and the hourly candle the same way (`cfa88f4f`). The server's checks were
+  right; the page never asked.
+- **General class:** a page that decides an item right (`<family>:<id>`) with `edge.can()`; a search of the pages found
+  no other.
+- **Solution (the page; the server stays the guarantee):** `lockRules` reads the catalog of kind `dataset` beside the
+  indicator catalogs, and `Locks.dataset(id)` answers; `*` holds every data set without a read. Tests:
+  `terminal/tests/data/dataset_locks.test.ts`; the load test's account checked through `/api/v1/catalog/dataset`.
+- **Status:** fixed on the branch; reaches the sites with the next push of `main` and move of `live`, before any release.
+  Tested by its author only (RECHECK.md).
+
+### M818 — CI red on `2efd0af0` (the beta and the live site run it): the public-build scan read the lab data set "live" as a leaked item (found 2026-12-16 glancing at the CI after the promotion; fixed in `b1d785cd`, on the live site since 2026-12-16 (`live` `ae193e65`), tested by its author only)
 
 - **Symptom:** Backend tests, job edge-bff (branch run of `2efd0af0`): 1 failed of 1,581,
   `tests/test_3f_public_bundles.py::test_no_public_file_carries_a_lab_item_of_the_release_file`, 21 hits such as
@@ -9077,8 +9094,7 @@ in its staleness check.
   reader keeps the old rule.
 - **Solution:** `app/releases.py` `SERVED_ONLY_TO_HOLDERS` (the data sets), read by both scans; a test checks that both live
   routes need their `terminal.dataset` capability, which is what the exception rests on.
-- **Status:** fixed on the branch; reaches `main` and `live` with the next pushes (the edge-bff image changes by a
-  constant only). Tested by its author only (RECHECK.md).
+- **Status:** fixed; on the beta and the live site since 2026-12-16 (`ae193e65`). Tested by its author only (RECHECK.md).
 
 ### M817 — A push of `live` started no deployment: the GitHub push of `2efd0af0` to `live` reached neither live service (found 2026-12-16 at the promotion; worked around the same minute; the cause is Railway's or GitHub's, not seen from here)
 
@@ -9093,7 +9109,7 @@ in its staleness check.
   two minutes of the push is read as this case and handled the same way.
 - **Status:** closed for this promotion; the step is in LIVE_PROMOTION.md.
 
-### M816 — Two smoke scripts of the promotion judged the live site by older rules: the Terminal's text read outside its frame, the examples of a tab the visitor no longer holds, and a Sector click the user's decision now locks (found 2026-12-16 at the promotion; fixed in `d735b7b7`, on the branch, not deployed (scripts run from a session), tested by its author only)
+### M816 — Two smoke scripts of the promotion judged the live site by older rules: the Terminal's text read outside its frame, the examples of a tab the visitor no longer holds, and a Sector click the user's decision now locks (found 2026-12-16 at the promotion; fixed in `d735b7b7`, on the live site since 2026-12-16 (`live` `ae193e65`; scripts run from a session), tested by its author only)
 
 - **Symptom:** `browser_smoke.cjs` printed `shows_bbca: false` while its screenshot showed BBCA's chart;
   `example_smoke.py` failed on `backtest` (a timeout: no example page) and on `sector` ("an internal tab opened the
@@ -10679,7 +10695,7 @@ in its staleness check.
   confirmation); tested by its author only (RECHECK row `agents_20261215-mcap/D-01`).
 - **Lesson:** an identity used to release resources covers every input of what it names.
 
-### M717 — The publisher's stamps fingerprinted a database function by its own body only, so a change inside a function it calls (stock_market_cap) would not rebuild the carried files (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/C-01`; fixed in `69c5df5b`, `7949ba2b`, `2edc3278`, in `main` since 2026-12-15 (`b65aada9`), uploaded first by the terminal-publisher upload `10e2031b` of 2026-12-15 07:01 UTC, which no changelog recorded (its run at 10:08 UTC rebuilt every Overview, Sector, Broker P&L and Leaderboard file; ERRORS M821), again with `6dc97c51` from `07f2d554` on 2026-12-16 (MC21 part 2), whose first runs found every family unchanged; re-check fixed; R3-N1, R3-N2 tested by their author only)
+### M717 — The publisher's stamps fingerprinted a database function by its own body only, so a change inside a function it calls (stock_market_cap) would not rebuild the carried files (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/C-01`; fixed in `69c5df5b`, `7949ba2b`, `2edc3278`, in `main` since 2026-12-15 (`b65aada9`), uploaded first by the terminal-publisher upload `10e2031b` of 2026-12-15 07:01 UTC, which no changelog recorded (its run at 10:08 UTC rebuilt every Overview, Sector, Broker P&L and Leaderboard file; ERRORS M824), again with `6dc97c51` from `07f2d554` on 2026-12-16 (MC21 part 2), whose first runs found every family unchanged; re-check fixed; R3-N1, R3-N2 tested by their author only)
 
 - **Symptom (latent, no wrong file today):** `overview_stock_size` and `feature_08_weight` became one-line wrappers of
   `stock_market_cap` (migrations `20261214_004/005`); the Overview stamp and the Sector `weight_fn` hashed only the

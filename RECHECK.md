@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 116 item
+## Fitur baru menunggu cek pertama: 119 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -139,10 +139,13 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Backtest: jendela seluruh riwayat untuk kartu Flow (UD311) | `feature/ud311-backtest-whole-history-window` | the Backtest page's Flow cards use the whole history | `478ca2cf8` | live |
 | Tahap rilis dataset di releases.json (UD215 A) | `feature/exec-sync-15des-ud215-dataset-stages` | Data sets get release stages (kind dataset), the live prices' stage as data | `b6c18cb5` | live |
 | Candle BBCA per jam untuk pengunjung (SY1b) | `feature/exec-sync-15des-hourly-candle` | Today's daily candle once an hour, more than 10 minutes behind, for a visitor | `b6c18cb5`, `cfa88f4f` | live |
-| Peringatan Telegram: harga tertunda 10 menit berhenti di jam bursa | `feature/exec-idx-redis-pilot-silence-watch` | A Telegram notice when the 10-minute feed falls silent in a session, and when it comes back | `60218abe` | branch |
-| Migrasi rilis candle per jam (ditahan) | `feature/exec-sync-15des-live-hourly-release-migration` | Migration 20261216_050: visitors and Free get live_hourly at its release | `f9f521dc` | branch |
+| Peringatan Telegram: harga tertunda 10 menit berhenti di jam bursa | `feature/exec-idx-redis-pilot-silence-watch` | A Telegram notice when the 10-minute feed falls silent in a session, and when it comes back | `60218abe` | live |
+| Migrasi rilis candle per jam (ditahan) | `feature/exec-sync-15des-live-hourly-release-migration` | Migration 20261216_050: visitors and Free get live_hourly at its release | `f9f521dc` | live |
+| Batas aliran harga per akun sebagai data paket (SY15 A) | `feature/exec-sync-15des-sy15-live-streams-limit` | Live-price streams per account as a right of the plan, terminal.live_streams | `79a387e5` | live |
+| Skrip uji beban aliran harga | `feature/exec-idx-redis-pilot-load-test-script` | Load test of the live-price streams through the public domain | `e2b5d415` | live |
+| Job uji beban dan akunnya (SY16 A) | `feature/exec-idx-redis-pilot-load-test-job` | The load test job: its own account, the run, the take-down | `0dcb1a24` | branch |
 
-## Menunggu uji ulang: 697 item
+## Menunggu uji ulang: 698 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -311,8 +314,9 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Backtest: angka bawaan Flow sama dengan yang dihitung (UD306, UD308) | EXEC-FL-SD-REF | 1 | 1 | 0 | 0 | 0 | 0 |
 | CI: penunjuk baris dan deklarasi Railway (EXEC-SYNC-15DES SY8) | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
 | Harga live: ticker yang diminta halaman (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
-| Uji asap promosi: aturan yang diuji (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 0 | 1 | 0 | 0 |
-| CI: pemindai build publik dan dataset lab (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 0 | 1 | 0 | 0 |
+| Uji asap promosi: aturan yang diuji (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
+| CI: pemindai build publik dan dataset lab (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
+| Terminal: keputusan data 10 menit dan per jam di halaman | EXEC-SYNC-15DES | 1 | 0 | 0 | 1 | 0 | 0 |
 | EDGE algo: bangun penuh membaca data broker | EXEC-EDGE-ALGO-FLOW | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -1828,25 +1832,31 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M816` | Two smoke scripts of the promotion judged the live site by older rules | `d735b7b7` | branch | M816 | 0 |
+| `errors/M816` | Two smoke scripts of the promotion judged the live site by older rules | `d735b7b7` | live | M816 | 0 |
 
 ### CI: pemindai build publik dan dataset lab (EXEC-SYNC-15DES) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M818` | The public-build scan read the lab data set live as a leaked item | `b1d785cd` | branch | M818 | 0 |
+| `errors/M818` | The public-build scan read the lab data set live as a leaked item | `b1d785cd` | live | M818 | 0 |
+
+### Terminal: keputusan data 10 menit dan per jam di halaman (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M819` | The Terminal decided the live data by edge.can() on an item key, true for the admin alone | `c7b2fbf5` | branch | M819 | 0 |
 
 ### EDGE algo: bangun penuh membaca data broker (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M819` | EDGE algo's full build waits on disk reads: Feature 05 stored by date, read per stock | `55893203e`, `047f9c4ee` | branch | M819 | 0 |
+| `errors/M822` | EDGE algo's full build waits on disk reads: Feature 05 stored by date, read per stock | `55893203e`, `047f9c4ee` | branch | M822 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 697 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 698 |
 | `fixed` | diuji ulang agen lain: beres | 226 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 10 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1854,9 +1864,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 110 |
 | `accepted` | diterima user apa adanya | 8 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 116 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 119 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 15 |
-| **Total** | | **1187** |
+| **Total** | | **1191** |
 
 Dari 110 baris `open`, 45 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

@@ -23,6 +23,10 @@ export interface Locks {
   ticker(ticker: string): boolean;
   item(kind: 'indicator' | 'flow_indicator', id: string): boolean;
   feature(capability: string): boolean;
+  /** whether the principal holds a Terminal data set (terminal.dataset:<id>), read from the catalog route (kind dataset,
+      UD215 A): the session answer lists flags only, so edge.can() is true for an item key under '*' alone (ERRORS M819).
+      Optional so a fixture without it holds none. */
+  dataset?(id: string): boolean;
 }
 export type Instrument = [string, string, string, number, InstrumentPlace?];
 
