@@ -1,5 +1,16 @@
 # Database changelog
 
+## 2026-12-17 — EXEC-SYNC-15DES SY15: migration 20261216_051 (the live-price streams an account holds, `terminal.live_streams`) applied
+
+The user 2026-12-17: "Akun khusus uji beban, ok deploy sync dulu", answering the question that named this migration
+(it adds the right with 6 on every plan of accounts: nothing changes for anyone) before the code that reads it.
+
+- **Jobs (orc-test-runner, `scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py`, `DATABASE_URL` set for
+  the run and removed):** DRYRUN then APPLY, `verification/edge_multiuser/jobs/migration20261216_051{,_apply}.params.json`
+  and `_dryrun.log`/`_apply.log`; sha256 `e9ca78c2…` (APPLIED.sha256).
+- **Read back:** the limit `terminal.live_streams` (unit streams, "Live price streams"); rows free 6 and paid 6; guest and
+  admin none (a visitor streams nothing; the admin's `*` reads the code's default 6); 0 overrides; 74 capabilities.
+
 ## 2026-12-16 — EXEC-SYNC-15DES: migrations 20261215_052 (the Backtest for the admin only) and _053 (the default plan's intraday) applied with the promotion of `live`
 
 The user 2026-12-16, answering the question that named the promotion and these two migrations: "Ok, sync with main juga sebelum deploy."

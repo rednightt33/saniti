@@ -1,5 +1,23 @@
 # Railway changelog
 
+## 2026-12-17 — The beta (`edge-bff`) and the live site (`edge-bff-live`) on `6b9b38b0`: the streams an account holds read from its plan; the 10-minute data at preview (the admin and the load test's account only)
+
+- **The user's words (2026-12-17):** "Akun khusus uji beban, ok deploy sync dulu", answering the question that named the
+  migration `20261216_051`, the push of `main` and the move of `live` with the 10-minute data (`live`) at preview, and
+  the load test's account (SY16 A).
+- **Sync:** `main` and `live` both `ae193e65`, nothing from another session; the beta `b152514b` and the live site
+  `6abcea6e` on it; nothing waiting. Tests of the content: edge-bff 108 + 22 (live prices, releases, preview stage, tab
+  states, routes, live switch, public bundles, plan catalog).
+- **Migration `20261216_051` first (00:5x UTC):** DATABASE_CHANGELOG.md this date.
+- **`main` `ae193e65` → `6b9b38b0`:** `edge-bff` `0fc29044` SUCCESS, `/version` `6b9b38b0`. Other services SKIPPED.
+- **`live` `ae193e65` → `6b9b38b0` (00:52:47 UTC):** the push started the deployment itself, `edge-bff-live` `ec01f731`
+  SUCCESS, `/version` `6b9b38b0`, `/ready` 200; terminal-api-live unchanged.
+- **Read from outside:** `GET /api/v1/live/bars?tf=D&tickers=BBCA` as a visitor 401 (at preview the route asks for a
+  session); `GET /api/v1/live/hourly` 403 `terminal.dataset:live_hourly` (preview); HTTP smoke: `/ready` 200, 68 routes
+  none unexpected, a visitor's BBCA 200; `scripts/live_branch_services.py` 0 problems.
+- **Rollback:** `live` back to `ae193e65`, or edge-bff-live redeploy `6abcea6e`; the migration stays (its rows hold the
+  code's earlier number).
+
 ## 2026-12-16 — The beta (`edge-bff`) and the live site (`edge-bff-live`) on `ae193e65`: the hourly candle at preview (the admin only), the live site reads the Redis of the 10-minute prices; telegram-monitor and idx-redis-worker with the silence notice
 
 - **The user's words (2026-12-16):** "Opsi A\nOk deploy sync dulu.", answering the question that named (1) the push of

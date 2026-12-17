@@ -141,8 +141,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Candle BBCA per jam untuk pengunjung (SY1b) | `feature/exec-sync-15des-hourly-candle` | Today's daily candle once an hour, more than 10 minutes behind, for a visitor | `b6c18cb5`, `cfa88f4f` | live |
 | Peringatan Telegram: harga tertunda 10 menit berhenti di jam bursa | `feature/exec-idx-redis-pilot-silence-watch` | A Telegram notice when the 10-minute feed falls silent in a session, and when it comes back | `60218abe` | live |
 | Migrasi rilis candle per jam (ditahan) | `feature/exec-sync-15des-live-hourly-release-migration` | Migration 20261216_050: visitors and Free get live_hourly at its release | `f9f521dc` | live |
-| Batas aliran harga per akun sebagai data paket (SY15 A) | `feature/exec-sync-15des-sy15-live-streams-limit` | Live-price streams per account as a right of the plan, terminal.live_streams | `79a387e5` | branch |
-| Skrip uji beban aliran harga | `feature/exec-idx-redis-pilot-load-test-script` | Load test of the live-price streams through the public domain | `e2b5d415` | branch |
+| Batas aliran harga per akun sebagai data paket (SY15 A) | `feature/exec-sync-15des-sy15-live-streams-limit` | Live-price streams per account as a right of the plan, terminal.live_streams | `79a387e5` | live |
+| Skrip uji beban aliran harga | `feature/exec-idx-redis-pilot-load-test-script` | Load test of the live-price streams through the public domain | `e2b5d415` | live |
 
 ## Menunggu uji ulang: 696 item
 

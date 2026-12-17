@@ -23805,6 +23805,8 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
   alternatif: ±170 akun tes. Dibutuhkan sebelum uji beban.
 - Dibangun 2026-12-16 sesudah deploy (diuji pembuatnya saja): batas aliran sebagai data paket (`79a387e5`, migrasi
   `20261216_051` belum diterapkan) dan skrip uji beban (`e2b5d415`).
+- SY16 TERJAWAB 2026-12-17 (user: "Akun khusus uji beban, ok deploy sync dulu"): satu akun tes khusus uji beban; migrasi
+  `20261216_051` diterapkan; beta dan live `6b9b38b0` dengan data 10 menit (`live`) berstatus preview (RAILWAY_CHANGELOG.md).
 - SY16 (ditanyakan 2026-12-16 di chat dengan konteks; menahan uji beban): akun untuk uji beban. Akun tes pra-peluncuran
   dibuat untuk alamat user sendiri dan kata sandinya disetel user (EXEC-MU-ACCOUNTS); uji beban dari job Railway perlu
   akun yang bisa login sendiri. Usul: satu akun tes khusus uji beban (alamat buatan, ditandai test account lewat audit,
