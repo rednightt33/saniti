@@ -1945,9 +1945,21 @@ panels", lalu "kasih saya mockup"):**
   titik merah kecil di samping jam menggantikan gelembung angka (angkanya di tab Log dan tooltip); tooltip hanya saat
   hover ("Rapikan mockup"). Jam alarm tanpa kaki dipakai juga di ketiga mockup.
 
-**Pertanyaan terbuka (ditanyakan 2026-12-17 atas "anything else yang bisa saya confirm yang masih blm jelas"; register
-UD324, UD329-UD335):** hak per paket dan batas email (UD324, kini sebelum merge ke `main`); data broker yang masuk
-beberapa hari sekaligus (UD329); bar yang terlewat saat worker mati (UD330); perubahan basis harga (split, bonus, rights)
-dan saham disuspensi (UD331); notifikasi browser saat tidak ada tab EDGE terbuka (UD332); bawaan garis smoothing
-(UD333); harga live juga di halaman Watchlist (UD334); usulan kecil di mockup (panel terakhir diingat, Log panel 30 hari,
-log disimpan 90 hari; UD335).
+**Jawaban user 2026-12-17 atas delapan pertanyaan terbuka (ditanyakan dengan konteks): "Alert maksimal paid 25, di LIVE
+maks 25, unlimited di MAIN karna hanya nutuk admin / 2A / 3A / 4B / 5A / 6A / 7B / 8A":**
+- UD324: Paid paling banyak 25 alert di situs live; admin tanpa batas (di beta hanya admin). Tidak login dan Free tanpa
+  alert (pilihan A yang ditawarkan; angkanya diubah user). `ACCESS_MATRIX.md` bagian 1 dan 3 diperbarui.
+- UD329 → 2A: data broker yang masuk beberapa hari sekaligus dicek hari demi hari berurutan; setiap bunyi menyebut tanggal
+  datanya.
+- UD330 → 3A: bar yang terlewat saat `alert-worker` mati dicek saat ia hidup lagi dan dikirim bertanda "late", sampai 1 jam
+  ke belakang; yang lebih lama hanya dicatat.
+- UD331 → 4B: split, bonus, rights issue dan suspensi tidak menjeda alert; alert tetap berjalan.
+- UD332 → 5A: notifikasi browser hanya selama ada tab EDGE terbuka; Web Push menyusul bersama Telegram.
+- UD333 → 6A: garis smoothing baru bawaannya mati.
+- UD334 → 7B: halaman Watchlist ikut harga live (perubahan cakupan halaman Watchlist; `WATCHLIST_FORMULAS.md` ikut
+  diperbarui saat dibangun).
+- UD335 → 8A: panel kanan terakhir diingat; Log panel 30 hari; log disimpan 90 hari.
+
+**Pertanyaan terbuka (register UD336):** detail UD324 yang belum disebut: 25 alert itu dihitung dari alert aktif saja
+atau semua alert (termasuk yang dijeda dan berhenti); batas email per hari (usulan 100); apa yang dilihat tidak login dan
+Free di tab Alerts (tersembunyi, atau terlihat dengan kotak Sign in / upgrade seperti modul lain).
