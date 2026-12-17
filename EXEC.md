@@ -23537,6 +23537,19 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     judul chart dan di tabel, seperti Watchlist, Radar, Corporate Actions dan Broker P&L (`shared/issuer-logos.ts`; di
     mockup diganti lingkaran berwarna berhuruf awal karena ticker contoh). Tanda Textbook/Lower TF pindah ke baris kedua sel
     Pattern dan jarak kolom minimum 10 px agar tabel tetap muat di 1440 px.
+  - User (2026-12-17): "Ok, ini belum alignt horizontally... liat logonya ada di bawah sedikit tidak sejajar dengan teks
+    ticker.. Finalize the design, spot errors dll sebelum proceed." Mockup v8 dikirim sesudah pemeriksaan terukur di browser
+    (skrip di scratchpad, bukan dinilai mata): logo 6,5 px di bawah ticker → 0,8 px (baris judul chart kini flex, rata
+    tengah); badge nama pola menabrak label titik atau badge level di 19 dari 79 pola → 0 (penempatan C10: di atas, di bawah,
+    di samping formasi; badge level menghindari label titik); jarak kolom tabel tidak sama (10-94 px) → 40-41 px (T1: lebar
+    sisa mengisi celah lewat kolom yang sisi bebasnya menghadap celah itu, judul kolom membungkus alih-alih menabrak
+    tetangga, kolom Pattern dibatasi persentil 75 dengan "…" dan judul lengkap di tooltip, "Confirmed ▲" jadi "Confirmed"
+    karena arah sudah di ikon, sel Progress tanpa breakout tetap selebar batangnya); baris terakhir heatmap terpotong 15-23 px
+    saat dibuka semua → 0,2 px (T2), minimal keluarga pertama terbuka; sumbu tanggal yang melewati dua tahun tidak menyebut
+    tahun → Januari ditulis sebagai tahun; nama lengkap emiten di tooltip sel ticker. Lulus: 1440, 1152, 390, 360 px tanpa
+    geser ke samping dan tanpa kontrol terpotong, tema gelap tanpa error, tabel satu Tab stop, dialog Esc mengembalikan fokus,
+    kolom tidak bergeser saat diurutkan, zoom meluncur, kanan terbuka, filter Textbook. Sisa yang diketahui: di 390 px nama
+    keluarga/bentuk di heatmap terpotong "…"; di 1440 px filter heatmap dua baris (Sector di baris kedua).
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
