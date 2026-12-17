@@ -14,7 +14,10 @@
    Every shape needs a decline into it (the highest high of the trendLookback bars before L1 stands at least
    minPriorTrend heights above L1) and L1 to be the low of that stretch. Breakout = a close above the neckline; target =
    the neckline at the breakout bar + targetK x M; invalidation = the last bottom (the right shoulder).
-   One signal per neckline: a Double Bottom whose two points end a five-point shape is that shape's duplicate. */
+   One signal per neckline high: of the shapes that end on it, the one confirmed first is reported and the others name it.
+   A Double Bottom whose two points end a five-point shape is that shape's duplicate when both break out on one bar; when
+   the first neckline high stands above the second, the double breaks out first (its neckline is the lower one) and the
+   five-point shape, confirmed later, is its duplicate: a signal given cannot be taken back (review 2026-12-17). */
 import { check, type Cand, type Detector, type Draft, type Env, type View } from './core.ts';
 import type { Pivot } from './pivots.ts';
 import { mean, num, position52w, ratio, squeeze, viewPctb, viewRsi } from './features.ts';

@@ -100,7 +100,7 @@ export const base: Detector = {
     ];
   },
   over(env, c, v, u) {
-    const k = env.config.base, e = c.pts[1], n = u - e.x, lim = limits(env, c, v, u);
+    const k = env.config.base, e = c.pts[1], n = u - 1 - e.x, lim = limits(env, c, v, u);   // the base's bars were bar u its breakout (baseOf): maxBaseBars is the longest base
     if(n > lim.maxBars || n > lim.maxToLeg * c.data.legBars) return { how: 'expired', reason: 'base too long' };
     if(c.data.kind === 0 && c.x4 >= 0 && (e.p - c.p4) / c.data.P > Math.max(k.maxDepth, k.touch?.maxDepth ?? 0)) return { how: 'failed', reason: 'the base gave back too much of the leg' };
     if(c.data.kind === 1 && v.lo[u] < e.p) return { how: 'failed', reason: 'the leg went on' };
@@ -134,7 +134,7 @@ export const base: Detector = {
      least that many bars (the user 2026-12-16, CP38 "A": every Rally-Base-Drop is reported, the long-based ones marked) */
   marks(env, c, v, _f, ref) {
     const min = env.config.base.textbookMinBars[c.type];
-    return min === undefined ? {} : { textbook: baseOf(c, v, ref).bars >= min };
+    return min === undefined ? {} : { textbook: !c.data.band && baseOf(c, v, ref).bars >= min };   // a band pole's pattern is never textbook (CP30)
   },
   group: c => `${c.data.kind}|${c.pts[1].x}`,
   order: c => [c.firstSeen, -c.pts[0].x],

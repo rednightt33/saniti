@@ -144,14 +144,16 @@ export const cup: Detector = {
     const lastBar = ref - (confirmed ? 1 : 0), third = Math.floor(cupBars / 3), rng = v.hi[ref] - v.lo[ref];
     let before = -Infinity;
     for(let x = Math.max(0, ref - 3); x < ref; x++) before = Math.max(before, v.cl[x]);
+    /* the cup runs from its rim (cupBars is counted from it), and it has two sides (review 2026-12-17) */
+    const rim: number = c.data.rim, sL = mean(rim, rim + third - 1, f.V), sR = mean(C.x - third + 1, C.x, f.V), sides = sL !== null && sR !== null ? (sL + sR) / 2 : null;
     return {
       depth_atr: depth / c.data.atrRef, depth_pct: depth / Math.abs(Math.min(A.p, C.p)), cup_bars: cupBars,
       lips_diff: (C.p - A.p) / depth, bottom_position: c.data.pos, cup_fill: c.data.fill, bowl_round: c.data.round, rim_after_left_lip: c.data.rim - A.x, prior_advance: c.data.prior,
       handle_depth: c.x4 >= 0 ? (C.p - c.p4) / depth : null, handle_bars: ref - C.x, handle_to_cup_bars: (ref - C.x) / cupBars,
       handle_low_age: c.x4 >= 0 ? ref - c.x4 : null,
       /* volume: the bottom third of the cup against its two sides, and the handle against the cup */
-      volume_bottom_to_sides: third >= 1 ? ratio(mean(A.x + third, C.x - third, f.V), mean(A.x, A.x + third - 1, f.V)) : null,
-      volume_handle_to_cup: lastBar > C.x ? ratio(mean(C.x + 1, lastBar, f.V), mean(A.x, C.x, f.V)) : null,
+      volume_bottom_to_sides: third >= 1 ? ratio(mean(rim + third, C.x - third, f.V), sides) : null,
+      volume_handle_to_cup: lastBar > C.x ? ratio(mean(C.x + 1, lastBar, f.V), mean(rim, C.x, f.V)) : null,
       rvol_at_ref: num(f.rvol[ref]), bb_width_ratio: ratio(num(f.bw[ref]), num(f.bw[B.x])), squeeze_at_ref: squeeze(f, ref),
       close_location_at_ref: rng > 0 ? (v.cl[ref] - v.lo[ref]) / rng : null,
       gap_atr_at_ref: ref > 0 && atrAtRef ? (v.op[ref] - v.cl[ref - 1]) / atrAtRef : null,

@@ -59,9 +59,9 @@ if(import.meta.url === `file://${process.argv[1]}`){
     if(r.health.volumeCoverage < 1) health.volume_gaps = (health.volume_gaps ?? 0) + 1;
     for(const p of r.patterns){
       for(const k of ['breakout', 'target', 'invalidation'] as const) if(!(p.levels[k] === null ? k === 'target' : (p.levels[k] as number) > 0)) throw new Error(`replay: ${ticker} ${p.id}: level ${k} is not above zero`);
-      if(p.levels.target === null) noTarget++;
       const { set, refDate } = setOf(p, s.T, testFrom, config.maxOutcomeBars);
       if(set !== want) { other++; continue }
+      if(p.levels.target === null) noTarget++;                            // counted in the wanted set only (review 2026-12-17: it counted the locked period too)
       if(p.duplicateOf) { hidden++; continue }
       rows.push({ ...p, ticker, set, refDate });
       const k = `${set} ${p.type} ${p.times.confirmed !== null ? 'breakout' : 'no-breakout'}`;

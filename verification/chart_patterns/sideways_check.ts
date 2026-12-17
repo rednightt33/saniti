@@ -13,7 +13,7 @@ let total = 0, marked = 0, listed = 0, soonAfter = 0;
 for(const { ticker } of manifest.tickers){
   const st = load(ticker), all = scanPatterns(st, config).patterns as any[];
   const ps = all.filter(p => p.times.confirmed !== null && !p.duplicateOf && setOf(p, st.T, manifest.split.test_from, config.maxOutcomeBars).set === 'train');
-  listed += all.length; by.set(ticker, { T: st.T, ps });
+  listed += all.filter(p => setOf(p, st.T, manifest.split.test_from, config.maxOutcomeBars).set === 'train').length; by.set(ticker, { T: st.T, ps });   // the training set only
   for(const p of ps) if(ps.some(q => q !== p && q.dir === p.dir && p.times.confirmed - q.times.confirmed >= 1 && p.times.confirmed - q.times.confirmed <= 4)) soonAfter++;
   for(const p of ps){ const n = p.fingerprint.box_bars, k = `${p.type} ${n < 25 ? '15-24' : n < 40 ? '25-39' : '40-60'}`; tally[k] = (tally[k] ?? 0) + 1; total++; if(p.flags.lowerTimeframe) marked++ }
 }

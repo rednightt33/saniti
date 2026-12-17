@@ -208,7 +208,11 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
         /* a candidate on a pole the band finder found (pole.ts) is one of its own beside the swings' candidate on the same
            anchors: it never takes that one's place (the swings' pole may only be known later, at a larger scale) */
         const viaBand = draft.data.band === 1, sfx = (viaBand ? '|band' : '') + (draft.data.near === 1 ? '|near' : '');
-        const k = `${det.family}|${v.d}|${draft.anchorsKey}${sfx}`, seen = byAnchors.get(k);
+        const k = `${det.family}|${v.d}|${draft.anchorsKey}${sfx}`;
+        /* the same pole reached as the nearer start by one scale and as the only start by another is one candidate
+           (review 2026-12-17: it was listed twice, as X and X:near) */
+        const twinKey = draft.data.near === 1 ? k.slice(0, -'|near'.length) : `${k}|near`, twin = byAnchors.get(twinKey);
+        const seen = byAnchors.get(k) ?? (twin && twin.data.P === draft.data.P ? twin : undefined);
         /* the scales that found it up to its breakout (or its end): a later one changes nothing known before */
         if(seen) { if(seen.confirmedAt === null && !TERMINAL.has(seen.state) && !seen.scales.includes(scale)) seen.scales.push(scale); continue }
         const c: Cand = { ...draft, id: draft.id + sfx.replaceAll('|', ':'), family: det.family, d: v.d, scale, scales: [scale], x4: -1, p4: NaN, lineAt: -1, state: 'pending', reported: false,
@@ -237,11 +241,13 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
      the band finder found (pole.ts: what the engine reported before that finder keeps its place) and the one on the
      pole's far start before the one on its nearer start, then the family's own
      order; the others of the group name it */
+  /* the last tie-break reads the id after its type name: a change of a NAME never changes which structure is first */
+  const tail = (id: string) => id.slice(id.indexOf(':') + 1);
   const groups = new Map<string, { c: Cand; p: Pattern }[]>();
   for(const x of listed){ const k = `${x.c.family}|${x.c.d}|${detOf.get(x.c.family)!.group(x.c)}`; groups.set(k, [...(groups.get(k) ?? []), x]) }
   for(const g of groups.values()){
     const det = detOf.get(g[0].c.family)!, rank = (x: { c: Cand }) => [x.c.confirmedAt ?? Infinity, x.c.confirmedAt === null ? 0 : x.c.data.band ?? 0, x.c.confirmedAt === null ? 0 : x.c.data.near ?? 0, ...det.order(x.c)];
-    const first = g.slice().sort((a, b) => { const x = rank(a), y = rank(b); for(let i = 0; i < x.length; i++) if(x[i] !== y[i]) return x[i] - y[i]; return a.p.id < b.p.id ? -1 : 1 })[0];
+    const first = g.slice().sort((a, b) => { const x = rank(a), y = rank(b); for(let i = 0; i < x.length; i++) if(x[i] !== y[i]) return x[i] - y[i]; const i = tail(a.p.id), j = tail(b.p.id); return i !== j ? (i < j ? -1 : 1) : a.p.id < b.p.id ? -1 : 1 })[0];
     for(const x of g) x.p.duplicateOf = x === first ? null : first.p.id;
   }
   const patterns = listed.map(x => x.p);

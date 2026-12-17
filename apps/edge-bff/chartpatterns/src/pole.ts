@@ -55,7 +55,9 @@ function bandPole(env: Env, v: View, sw: Pivot[], hi: number): Pole | null {
   let first = -1, closes = 0;
   for(let x = h1.index, last = h1.index + 1; x >= 0 && last - x <= k.maxGap; x--) if(out(x)){ first = last = x; closes++ }
   if(closes < 1) return null;                                             // the last such close is the pole's end or the bar before it
-  let l0: Pivot = { ...(sw[hi - 1] ?? h1), kind: 'L', index: first, price: v.lo[first] };
+  /* the start is no swing point: it is known when the pole's end is (review 2026-12-17: it carried the knownAt of the
+     swing low before it, a bar before its own) */
+  let l0: Pivot = { ...h1, kind: 'L', index: first, price: v.lo[first] };
   for(let x = first - 1, from = Math.max(0, first - k.startBack); x >= from; x--){
     if(v.hi[x] >= h1.price) break;
     if(v.lo[x] < l0.price) l0 = { ...l0, index: x, price: v.lo[x] };

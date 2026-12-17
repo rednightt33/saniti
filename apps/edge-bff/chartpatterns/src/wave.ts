@@ -42,7 +42,7 @@ export const wave: Detector = {
   },
   over(env, c, _v, u) {
     const k = env.config.wave, l0 = c.pts[0], h1 = c.pts[1];
-    if(u - h1.x > k.maxBars) return { how: 'expired', reason: 'correction too long' };
+    if(u - 1 - h1.x > k.maxBars) return { how: 'expired', reason: 'correction too long' };
     if(c.x4 >= 0 && c.p4 <= l0.p) return { how: 'failed', reason: 'the pole is undone' };
     return null;
   },

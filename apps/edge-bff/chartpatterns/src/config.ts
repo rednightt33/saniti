@@ -89,7 +89,7 @@ export interface BaseConfig {
       bisa dijadikan kriteria base (apabila sblmnya ada pole)"; gallery T1: 22 of 24 accepted, the two refused are the
       longest against their leg, 4 and 5.7 legs): with at least minTouches touches of its top or of its bottom (a bar
       that is the extreme of two bars either side, within tolAtr ATR of the base's extreme, minGap bars after the touch
-      before) the base may last maxBaseBars (the breakout by that bar after the leg's end) and maxBaseToLeg legs and go maxDepth of the leg deep (accepted up to 45
+      before) the base may last maxBaseBars bars and maxBaseToLeg legs and go maxDepth of the leg deep (accepted up to 45
       bars, 3.2 legs and 0.57; longer was not shown) */
   touch: { minTouches: number; tolAtr: number; minGap: number; maxBaseBars: number; maxBaseToLeg: number; maxDepth: number };  /** the `textbook` mark of a confirmed base, per pattern type: its base has at least this many bars (a type not named
       carries no mark; never a gate) */
@@ -245,7 +245,7 @@ const CUP_RULES: [keyof CupConfig, number, number, boolean][] = [
   ['minHandleDepth', 0, 1, false], ['maxHandleDepth', 0, 1, false], ['maxHandleRatio', 0, 5, false], ['namedHandleBars', 1, 1000, true], ['namedHandleRatio', 0, 5, false], ['longHandleBars', 1, 1000, true],
 ];
 const CONSOLIDATION_RULES: [keyof ConsolidationConfig, number, number, boolean][] = [
-  ['minHeightAtr', 0, 100, false], ['minBars', 1, 5000, true], ['maxBars', 5, 5000, true], ['flatTol', 0, 5, false], ['maxDrift', 0, 20, false],
+  ['minHeightAtr', 0, 100, false], ['minBars', 1, 5000, true], ['maxBars', 5, 5000, true], ['flatTol', 0, 5, false], ['levelTol', 0, 5, false], ['maxDrift', 0, 20, false],
   ['minConverge', 0, 1, false], ['minOpenWidth', 0, 1, false], ['minAnchorSpan', 0, 1, false], ['minApexProgress', 0, 1, false], ['maxOneSide', 0, 1, false], ['containTol', 0, 1, false], ['minLastLeg', 0, 5, false],
 ];
 const REVERSAL_RULES: [keyof ReversalConfig, number, number, boolean][] = [
@@ -253,6 +253,11 @@ const REVERSAL_RULES: [keyof ReversalConfig, number, number, boolean][] = [
   ['necklineTol', 0, 1, false], ['headProminence', 0.01, 1, false], ['shoulderTol', 0, 2, false], ['maxNeckSlope', 0, 5, false],
   ['minTimeSymmetry', 0, 1, false], ['minSeparation', 1, 500, true], ['maxFormationBars', 5, 5000, true], ['containTol', 0, 1, false], ['maxInnerRebound', 0, 5, false],
 ];
+/** The pattern types a mark can stand on: those its detector sets it for (flag.ts marks, base.ts marks). */
+export const MARK_TYPES = {
+  volumeDriesUp: ['bullish_flag', 'bearish_flag', 'bullish_pennant', 'bearish_pennant'],
+  baseTextbook: ['rally_base_rally', 'drop_base_drop', 'drop_base_rally', 'rally_base_drop'],
+} as const;
 /** The problems of a profile (empty: valid). A scan refuses an invalid profile: no hidden fallback. */
 export function configProblems(c: FlagConfig): string[] {
   const out: string[] = [];
@@ -281,10 +286,20 @@ export function configProblems(c: FlagConfig): string[] {
     const v = c?.base?.[k] as unknown;
     if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`base.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
   }
-  const vd = c?.volumeDriesUpMax as unknown;
-  if(!vd || typeof vd !== 'object' || Object.values(vd as object).some(v => typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 100)) out.push('volumeDriesUpMax: numbers from 0 to 100 per pattern type');
-  const tb = c?.base?.textbookMinBars as unknown;
-  if(!tb || typeof tb !== 'object' || Object.values(tb as object).some(v => typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > 5000)) out.push('base.textbookMinBars: whole numbers from 1 to 5000 per pattern type');
+  for(const [k, lo, hi, int] of [['minTouches', 0, 100, true], ['tolAtr', 0, 100, false], ['minGap', 0, 500, true], ['maxBaseBars', 2, 5000, true], ['maxBaseToLeg', 0, 100, false], ['maxDepth', 0, 1, false]] as [keyof BaseConfig['touch'], number, number, boolean][]){
+    const v = c?.base?.touch?.[k] as unknown;
+    if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`base.touch.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
+  }
+  /* a mark's limits per pattern type: a plain object whose every key is a type its detector marks (a misspelt or a
+     foreign type would silently give no mark) */
+  for(const [name, v, types, lo, hi, int] of [['volumeDriesUpMax', c?.volumeDriesUpMax, MARK_TYPES.volumeDriesUp, 0, 100, false], ['base.textbookMinBars', c?.base?.textbookMinBars, MARK_TYPES.baseTextbook, 1, 5000, true]] as [string, unknown, readonly string[], number, number, boolean][]){
+    if(!v || typeof v !== 'object' || Array.isArray(v) || Object.entries(v as object).some(([k, x]) => !types.includes(k) || typeof x !== 'number' || !Number.isFinite(x) || x < lo || x > hi || (int && !Number.isInteger(x))))
+      out.push(`${name}: ${int ? 'whole numbers' : 'numbers'} from ${lo} to ${hi} per pattern type, of ${types.join(', ')}`);
+  }
+  /* a lower bound above its upper bound finds nothing, silently */
+  for(const [name, lo, hi] of [['wave.minBars <= wave.maxBars', c?.wave?.minBars, c?.wave?.maxBars], ['sideways.minBars <= sideways.maxBars', c?.sideways?.minBars, c?.sideways?.maxBars], ['base.minBaseBars <= base.maxBaseBars', c?.base?.minBaseBars, c?.base?.maxBaseBars],
+    ['consolidation.minBars <= consolidation.maxBars', c?.consolidation?.minBars, c?.consolidation?.maxBars], ['cup.minCupBars <= cup.maxCupBars', c?.cup?.minCupBars, c?.cup?.maxCupBars], ['cup.minHandleDepth <= cup.maxHandleDepth', c?.cup?.minHandleDepth, c?.cup?.maxHandleDepth]] as [string, unknown, unknown][])
+    if(typeof lo === 'number' && typeof hi === 'number' && lo > hi) out.push(name);
   for(const k of ['minBars', 'maxBars'] as const){ const v = c?.wave?.[k] as unknown; if(typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > 5000) out.push(`wave.${k}: a whole number from 1 to 5000`) }
   for(const [k, lo, hi, int] of [['minBars', 2, 5000, true], ['maxBars', 2, 5000, true], ['minChop', 0, 100, false], ['maxDrift', 0, 1, false], ['touchZone', 0, 0.5, false], ['touchGap', 0, 500, true], ['minTouches', 0, 100, true], ['lowerTfBelowBars', 0, 5000, true], ['startBack', 1, 500, true]] as [keyof FlagConfig['sideways'], number, number, boolean][]){
     const v = c?.sideways?.[k] as unknown;

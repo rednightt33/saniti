@@ -31,7 +31,7 @@ NAME = {'bullish_flag': 'Bullish Flag', 'bearish_flag': 'Bearish Flag', 'bullish
         'rectangle_up': 'Rectangle, breakout naik', 'rectangle_down': 'Rectangle, breakout turun', 'falling_wedge': 'Falling Wedge (breakout naik)', 'rising_wedge': 'Rising Wedge (breakout turun)',
         'rally_base_rally': 'Rally-Base-Rally', 'drop_base_drop': 'Drop-Base-Drop', 'drop_base_rally': 'Drop-Base-Rally', 'rally_base_drop': 'Rally-Base-Drop'}
 b64 = lambda f: base64.b64encode((D / 'verify' / f).read_bytes()).decode()
-items = [{'id': i, 'name': NAME[K[i]['type']], 'lines': b64(f'{i}-lines.png'), 'plain': b64(f'{i}-plain.png')} for i in pick]
+items = [{'id': i, 'name': NAME.get(K[i]['type'], K[i]['type'].replace('_', ' ')), 'lines': b64(f'{i}-lines.png'), 'plain': b64(f'{i}-plain.png')} for i in pick]
 html = '''<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Galeri putaran __R__</title>
 <style>body{font:14px/1.5 Inter,system-ui,sans-serif;margin:0;background:#fafafa;color:#1a1a1a}main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
 h1{font-size:20px;margin:0 0 4px}p{color:#6b6b6b;margin:4px 0 12px}.card{background:#fff;border:1px solid #e6e6e6;border-radius:10px;padding:12px}
