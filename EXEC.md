@@ -17286,6 +17286,13 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD321 | (asked 2026-12-17 with context) EDGE algo A6 (Below cost): its threshold, 22 % of the traded value, marks 48 % of all falls (64,615 of 134,112), while the rule says it was "the top third". Keep 0.22, or set the threshold to the share that marks a third of the falls (measured on the stored data, about 0.30 on BBRI) (ERRORS M828, B-01) | 2026-12-17 in the chat with context | nothing (A6 stays lab and unproven) | before A6 leaves lab |
   | UD322 | (asked 2026-12-17 with context) EDGE algo and the old broker data: in 2016-2020 many days' broker buy and sell totals differ (`source_balance_gap`; BBRI 96-137 days a year), so members' flows are slightly off and 6 sessions exceed ±100 %. Keep them, leave the flagged days out of the picks and flows, or start EDGE algo in 2021 (ERRORS M828, B-02, A-03) | 2026-12-17 in the chat with context | nothing | before EDGE algo leaves lab |
   | UD323 | (asked 2026-12-17 with context) EDGE algo A5/A6 marks on sessions whose pick chose nobody (BMAS: 52 marks with no lines): keep them (A5 and A6 choose their own members), or draw a mark only where the pick in force is ok (ERRORS M828, A-04) | 2026-12-17 in the chat with context | nothing | before EDGE algo leaves lab |
+  | UD324 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF3: on the Broker P&L chart a period picked with Alt+B no longer moves the view; should the period buttons (20D, 1M, 3M, 6M, YTD, Custom) also leave the view where it is (A, recommended: the view moves only when the person zooms or presses Reset zoom, which frames the period), or only Alt+B (B: the buttons still frame the new period's last 63 sessions as today) | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD325 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF8/RF13: how a sector keeps its colour (today the Cumulative return card colours by the sector's place among the sectors turned on, the windows by the order a sector was added, the chosen one black): A, recommended, one fixed colour per sector everywhere (card, windows, legends, tables; the design system's six chart colours plus five new ones for the eleven sectors); B, the colour a sector takes when it is turned on is kept until it is turned off | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD326 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF13: the click model of the Sector windows' tables (Cumulative return Period statistics, Relative strength, Stocks and the other windows with the click/Ctrl chooser): a click highlights the sector (adds its line in its colour if absent, the other lines muted) and makes it the sector of the stock table; Ctrl/Cmd+click adds or removes another highlighted sector; a second click on a highlighted sector or Esc clears; the legend chip's x removes a line. Confirm, and whether the limit of four coloured lines (design system) stays | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD327 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF15: the mockup of the KPI cards and the table header of the Leaderboard windows Net flow per session and Non-regular value per session (and the p1/b1 cards): made now, during the gathering (no app code changes), or together with the execution | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD328 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF17: the column resize handle of Corporate Actions becomes a plain 1 px black line without glow; does the Terminal's multi-chart divider, which uses the same thick line with glow, change the same way | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD329 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF11: a click on a Broker inventory pill locks that broker's highlight; one lock shared by the right panel, its window and the Broker Inventory lines on the price chart (A, recommended; today the price chart's box has its own click highlight), or the right panel and its window only (B) | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD330 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF1/RF2: the two Radar screenshots carry the words of R11 and R12 (2026-12-15), already on the beta and the live site (CSS read 2026-12-17); were they older screenshots, or is the missing room or the black ring still seen (then a fresh screenshot) | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -24004,3 +24011,226 @@ Terjawab 2026-12-16: SY6 (user: "boleh" dan "A"): (a) bagian halaman multi-chart
 sama dengan alat gambar. Pertanyaan aslinya: "Multi-chart di halaman Terminal situs live. Hak dan batasnya sudah
 dibangun di server (migrasi `20261215_055`, Free 4 dan Paid 4), tetapi tombol dan grid multi-chart masih hanya ada di
 build lab yang dilihat admin di beta; build publik belum membawanya." Deploy tetap ditanyakan tersendiri.
+
+## EXEC-REFINE-17DEC — perapian modul yang sudah ada, bukan fitur baru (dibuka user 2026-12-17; tahap mengumpulkan item, belum dijalankan)
+
+**Kata-kata user 2026-12-17:** "Now kita akan buat another EXEC - which EXEC ini bukan menambah fitur, tapi untuk refine
+existing. EXEC-REFINE-17DEC / cek SS terlampir dan feel to confirm before saya lanjut ke EXEC lainnya" (19 screenshot).
+Lalu: "Ini jangan langsung dijalankan ya. Ini adalah proses gathering apa yang perlu kamu lakukan. Kita akan gather
+item-item pada setiap exec, baru nanti setelah saya beri perintah, baru kamu lakukan all at once."
+
+**Status:** mengumpulkan item. Tidak ada kode yang dibangun. Semua item EXEC ini (dan EXEC lain yang dikumpulkan user)
+dikerjakan sekaligus setelah perintah user. Setiap item di bawah: tulisan user pada screenshot (apa adanya), keadaan kode
+yang dibaca 2026-12-17 (file:baris), kelasnya, dan rencana. Pertanyaan ke user ada di register (UD324-UD330).
+
+
+**RF1 dan RF2. Radar: jarak di atas kepala tabel saat digulir; kartu terpilih tanpa garis hitam. Sudah dikerjakan.**
+Tulisan user: "kasih a bit padding di kotak merah Ketika scroll header tablenya sudah sampai bawah" dan "Cards juga selected
+state jangan ada border hitam, cukup shadow pop up". Kata-katanya sama dengan R11 dan R12 EXEC-TERMINAL-REFINE (2026-12-15),
+dikerjakan di `7b1728ea2` dan ada di `main` dan `live`. Dibaca 2026-12-17 dari CSS Radar yang dilayani app.edgefinance.id
+dan beta (`/version` keduanya `6c739f7f`, `radar-app/assets/style-N_AV-_lP.css`): `.rc.on,.rc.on:hover{border-color:
+transparent;box-shadow:var(--shadow)}` dan `.ct-head.stuck:before` yang mengecat ruang 20 px di atas kepala yang menempel.
+Jadi screenshot itu kemungkinan screenshot lama. Celah yang belum diuji (dari pembacaan kode): ruang yang dicat hanya selebar
+kepala Candidates; di atas kartu pratinjau yang menempel, baris di atas `.dg` (`.top3`) masih bisa lewat di pita 20 px itu.
+Dicek di browser saat eksekusi; selain itu tidak ada kerja baru (UD330).
+
+**RF3. Broker P&L, jendela saham: Alt+B tidak boleh memperbesar chart ke periode baru.** Tulisan user pada tiga
+screenshot (DSSA): "lihat SS 1 ini adlaah kondisi existing awalnya / Ketika saya alt B series lain, maka auto zoom ke
+series tersebut, yang saya butuhkan tidak auto zoom, tapi kondisinya existing seperti kondisi 1 - which should look like
+spt kondisi 3".
+- Yang terjadi (dibaca dari kode 2026-12-17): Alt+B di atas chart "Big buy and sell days on the price" memilih periode
+  baru dengan dua klik atau satu seret (`broker_pnl/src/app.ts:498-514`, `controls.ts:299-337`); di jendela periode itu
+  menjadi Custom jendela (`windows.ts:538-542`). Setiap ganti periode (Alt+B, tombol 20D-YTD, Custom) menghapus zoom yang
+  disimpan (`LWZ`; `app.ts:52`, `:61`; `windows.ts:44`, `:47`, `:533-536`) dan chart dibangun ulang dengan tampilan bawaan
+  63 sesi terakhir periode (`lw.ts:176-182`); zoom yang disimpan pun dikunci ke periode (`zk` = tanggal awal + panjang,
+  `lw.ts:177`), jadi tampilan pembaca hilang.
+- Kelas: ganti pilihan yang menghapus tempat pembaca (KNOWN SLOP KS-10). Tempat lain dengan mekanisme sama: chart lain di
+  jendela Broker P&L (`windows.ts:357`), chart halaman utama Broker P&L; kartu kecil (`cards.ts:307`) sudah menyimpan
+  zoomnya sendiri.
+- Rencana: ganti periode tidak menggeser tampilan; candle di dalam periode berwarna, di luar abu-abu seperti sekarang;
+  "Reset zoom" membingkai periode yang berlaku. Cakupan tombol periode: pertanyaan UD324.
+
+**RF4. Dark mode: tombol terpilih di pemilih segmen tidak terlihat, di semua halaman.** Tulisan user (halaman Admin, New /
+Done / All): "dark theme selectornya tdk visible / buat jd fillnya putih? / berlaku untuk semua yang seperti SS kotak merah,
+bukan hanya menu ADMIN".
+- Akar (dibaca 2026-12-17): lapisan kanonik design system (`edge-canonical.css:69-71`, keputusan 3) membuat tombol terpilih
+  `--surface` di atas jalur `--surface-2` dengan bayangan `--raise` yang tidak punya versi gelap (`:19`). Di dark mode itu
+  #111111 di atas #161616: tombol terpilih justru lebih gelap dari jalurnya, tersisa garis 1 px #333 dan teks sedikit lebih
+  terang.
+- Halaman yang kena (tombol terpilih tidak terlihat atau lemah di dark): Admin, Corporate Actions, segmen kartu dan jendela
+  Leaderboard, Sector (selain rel jendela), Broker P&L (selain bar atas, bar jendela, pctl), Overview (salinan kanonik),
+  Screener (nilai yang sama ditulis sendiri), Watchlist (`.seg` dan `.seg.gseg`), Backtest (`--sel` di atas `--surface`),
+  dan `.mini-tabs` shell/Monitor. Sudah terlihat: Radar (`radar.css:922`, isi tinta), Leaderboard bar atas dan `.fw-k`, rel
+  jendela Sector, bar Broker P&L. Terminal tidak punya dark mode.
+- Kelas: keadaan terpilih yang hanya dirancang untuk tema terang (KS-06), ditulis ulang per halaman (KS-23).
+- Rencana: di dark mode tombol terpilih setiap pemilih segmen berisi tinta tema gelap (`--text`, #ededed, "putih") dengan
+  teks `--surface` (#111), satu aturan di lapisan kanonik design system (keputusan 3 mendapat versi gelap; showcase dan
+  salinan claude.ai ikut), dan salinan per halaman dihapus supaya semua halaman membaca aturan itu. Tema terang tidak
+  berubah. Dicek di setiap halaman dalam dark mode (kontras teks terpilih minimal 4.5:1, keputusan 12).
+
+**RF5. Kotak "Arti angka ini" tertutup saat dialog dibuka.** Tulisan user (dialog "Broker Inventory · Price Chart"):
+"menu penjelasan harus collapse by default".
+- Kode: dialog setelan indikator `openSettings` (`terminal/src/app/indicators.ts:1641-1684`); kotak `.idlg-mean` terbuka
+  kecuali di layar 640 px ke bawah (`meanShut`, `:1655`), sesuai keputusan UD279 ("Sudah OK pakai A", kotak terbuka saat
+  dialog dibuka; R7 EXEC-TERMINAL-REFINE). Hanya dialog indikator Flow yang punya kotak ini (57 indikator; indikator
+  teknikal dan Pine tidak punya `meaning`).
+- Rencana: tertutup di setiap lebar layar setiap kali dialog dibuka; ringkasan kecil abu-abu di baris tombol tetap tampil.
+  Ini mengubah bagian "terbuka saat dialog dibuka" dari UD279 (pilihan A, kotak buka-tutup, tetap).
+
+**RF6. Sector × horizon: pita abu-abu pada kolom yang dipilih dihapus.** Tulisan user: "Hilangkan kolom highlight kalua
+secotr x horizon di select".
+- Kode: tabel "Stocks in …" di jendela Sector × horizon memberi kelas `hcol` (latar `--surface-2`) pada kolom horizon
+  terpilih `st.h` dan garis tinta di kepalanya (`th.hot`) (`sector/src/xv-ov.ts:176`, `xv.ts:305`,
+  `styles/sector.css:659`, `:666`). Pita itu menandai horizon yang dipilih lewat klik sel (`xv-ov.ts:168`, `:178`), bukan
+  kolom yang diurutkan; karena bawaannya 1M, terlihat seperti kolom urutan yang dikotak.
+- Tempat lain dengan mekanisme sama: jendela Weekly excess return (`xv-rs.ts:159`, kolom minggu terpilih). Versi lama
+  `.fw-tb .hc` (`sector.css:497`) tidak pernah tampil (semua kartu membuka jendela XV).
+- Rencana: pita dan garis kepala di tabel saham kedua jendela dihapus; horizon terpilih tetap terlihat di heatmap kiri.
+
+**RF7 dan RF12. Urutkan di setiap tabel Sector Analysis yang belum bisa diurutkan.** Tulisan user: "add sorted function spt
+yang lain" (tabel kiri jendela Property · market map: Stocks, Weight, 5D vs IHSG) dan "tambah fitur sort, berlaku semua
+yang ada di sector analysis, sub panel yang blm punya fitur ini" (jendela Sector drill-down: Stocks, Return 1M, vs IHSG,
+RS).
+- Kode: tabel jendela dibangun `xv.ts table()` dengan urutan bersama `shared/table-sort.ts` (aturan T9
+  `UI_TABLES_LAYOUT.md`: klik menambah kunci sampai tiga, peringkat dijumlah, catatan "Ranked by … · Clear sort").
+  Yang memakai `nosort` atau tabel buatan tangan: pohon market map `mk-l` (`xv-ov.ts:212`), pohon drill-down `rd-l`
+  (`xv-rs.ts:180`, urutan tetap `:184`), matriks pasangan di jendela (`xv-pm.ts:68-72`, RF14). Kartu Sector drill-down
+  (`cards/rs.ts:259-278`) sudah mengurutkan pohon: sektor menurut kunci, industri di sektor yang terbuka menurut kunci yang
+  sama, jadi itu contohnya.
+- Bukan tabel (urutannya adalah isinya, tidak ikut): slope chart Rank change, ubin Direction and speed (punya saklar
+  Angle/Speed), daftar batang Advancers and decliners dan daftar batang kartu Cumulative return.
+- Rencana: kedua pohon dan matriks memakai `table-sort` (T9), industri ikut urutan di dalam sektornya.
+
+**RF8 dan RF13. Warna sektor tetap, dan klik di tabel menambah serta menyorot garis.** Tulisan user: kartu Cumulative return
+"warna selected line cumulative return samakan dengan original colour of sectors di legend"; jendela Cumulative return
+"apabila sebelumnya line sector blm ada di kotak biru, klik sector di kotak merah akan menambah dan menghighlight (mute
+line sector tidak selected) - warna sector sesuai legend sectornya. Bisa multi select (CTRL + klik kiri)", "berlaku juga
+untuk panel2 lain seperti: relative strenghth, sub panel stocks dll", "yang ada di module sector analysis".
+- Kode (dibaca 2026-12-17):
+  - Kartu: warna dibagi menurut urutan sektor di daftar di antara sektor yang dinyalakan (`cards/ov.ts:46-49`, palet
+    `--c1`…`--c6`, mulai sektor ke-7 putus-putus), jadi menyalakan satu sektor menggeser warna sektor sesudahnya. Sektor
+    yang ditunjuk atau dikunci digambar dengan warnanya bila menyala, selain itu tinta hitam, dan semua garis lain abu-abu
+    (`cards/ov.ts:74-75`; tooltip `:83`). Hal sama: garis saham kartu rsL (`cards/rs.ts:325`).
+  - Jendela: klik baris = sektor utama (garis tinta hitam tebal, `xv.ts:447`, `:517`, `:766`), Ctrl/Cmd+klik = pembanding
+    (paling banyak 4, warna `XC` menurut urutan ditambah, `xv.ts:25`, `:750-753`); klik garis di chart jendela ini
+    mengabaikan Ctrl (`xv-ov.ts:71`), sedangkan Relative return, Breadth history dan Momentum memakai Ctrl.
+  - Jadi satu sektor bisa biru di kartu, merah di jendela dan hitam saat dipilih. Kelas: warna yang mengikuti posisi atau
+    urutan, bukan bendanya (sama dengan R4 EXEC-TERMINAL-REFINE untuk broker, `terminal/src/data/brokerColors.ts`).
+  - Jendela dengan pemilih klik/Ctrl yang sama: Momentum, Sector × horizon, Relative return, Rank change, Weekly excess,
+    Sector · stocks (sektor utama biru `PC[0]`, saham terpilih tinta), Rotation map, Direction and speed, Quadrant changes,
+    Stock momentum quadrant, Beta and correlation, jendela Breadth, Advancers and decliners; varian Ctrl untuk industri:
+    Market map dan Drill-down. Kartu dengan Ctrl: Rotation.
+- Rencana (menunggu UD325 dan UD326): setiap sektor punya satu warna yang sama di kartu, jendela, legenda dan tabel; garis
+  yang ditunjuk atau dipilih memakai warna sektornya, garis lain diredupkan (aturan C16 "spotlight"). Ini mengubah aturan
+  5 checklist jendela Sector (2026-12-13: "click = choose the main sector; Ctrl+click = add/remove").
+
+**RF9. Kartu Cumulative return: periode 5D.** Tulisan user: "tambah timeframe 5D".
+- Kode: pilihan `['1M','3M','YTD','C']` (`cards/ov.ts:55`); 5D tidak butuh data baru (`model.ts:501`: "5D" = 5 sesi dari
+  seri harian yang sama; kartu Pair matrix sudah memakai 5D). Jendelanya punya daftar sendiri `['1M','3M','6M','YTD','1Y']`
+  (`xv-ov.ts:31`, `:39`): kartu di 5D akan membuka jendela di 3M kalau jendela tidak ikut ditambah.
+- Rencana: 5D di kartu dan di jendela, label "5D" (catatan: lima sesi yang sama ditulis "5D" di beberapa tempat dan "1W"
+  di tempat lain; tidak diubah di RF ini kecuali user minta).
+
+**RF10. Terminal: tombol X di samping panah naik-turun panel indikator.** Tulisan user: "tambah X here to remove indicator.
+Ensure alignment baik".
+- Kode: panah `.ind-move` (`terminal/src/app/indicators.ts:1544-1553`, CSS `terminal.css:1601-1605`, tombol 24 px) muncul
+  saat penunjuk ada di panel. Menghapus indikator hari ini: X `.ind-x` di baris judul panel yang baru terlihat saat baris
+  ditunjuk (`indicators.ts:1524-1534`, `:1584` → `userRemove`, bisa di-undo; `terminal.css:490-498`), dan saat chart
+  sempit X itu tersembunyi di balik tombol "Filters" (`terminal.css:1539`).
+- Rencana: tombol X ketiga di grup `.ind-move`, ukuran dan jarak sama dengan panah (24 px, celah 2 px), memanggil
+  `userRemove` (undo tetap); diukur dengan cek tampilan Terminal (`look_check11.mjs`) bahwa ketiganya satu baris dan
+  tengahnya sejajar.
+
+**RF11. Terminal Broker inventory: klik pill mengunci sorotan broker.** Tulisan user: "ini kalau hover, kalau mouse gerak
+maka hilang itu garis yang di highlight, buat pill bisa di klik shg lock highlight line for selected broker".
+- Kode: sorotan saat hover dibangun di R3 EXEC-TERMINAL-REFINE (`terminal/src/app/invSpot.ts`, `broker.ts:609-610`),
+  sementara dan tidak disimpan; klik pill sendiri tidak berbuat apa-apa (`broker.ts:692-697` hanya ×, tanda A dan
+  Auto-pick; jendela pop-out `popout.ts:275-278` sama). Model klik sudah ada di kotak indikator Broker Inventory di chart
+  harga: klik baris mengunci, klik lagi melepas, Ctrl/Cmd+klik menambah, Esc melepas (`indicators.ts:1152-1155`,
+  `:1373-1385`); sorotan panel kanan dan sorotan chart harga terpisah.
+- Rencana: model yang sama untuk pill panel kanan dan jendelanya (klik kunci, klik lagi lepas, Ctrl tambah, Esc lepas;
+  hover tetap menyorot sementara di atas kunci). Satu sorotan bersama panel, jendela dan garis Broker Inventory di chart
+  harga: pertanyaan UD329.
+
+**RF14. Sector pair matrix: urutkan per kolom, banyak kunci.** Tulisan user: "add sort table function column - multi".
+- Kode: jendela (`xv-pm.ts:68-72`) memakai urutan baris kartu (`pairOrder`, `:60`, kunci `S.pqS`) tanpa kontrol;
+  kolom selalu menurut return (spread) atau korelasi rata-rata (`cards/pm.ts:46-50`). Kartu sudah bisa mengurutkan baris
+  dengan satu kolom (`cards/pm.ts:61-90`).
+- Rencana: klik kepala kolom mengurutkan baris menurut nilai kolom itu, banyak kunci (T9: sampai tiga, peringkat
+  dijumlah, "Ranked by … · Clear sort"), kolom tetap di tempatnya; kartu ikut aturan banyak kunci yang sama.
+
+**RF15. Leaderboard, jendela "Net flow per session" dan "Non-regular value per session": kartu KPI dan kepala tabel.**
+Tulisan user: "KPI cards perlu di edit karna masih blm proper (A) kolom header (B) juga - kasi mockup", "berlaku juga untuk
+Non-regular value per session".
+- Kode (dibaca 2026-12-17): kartu 1D/5D/1M `.kpis3 .kpi` dibuat `tiles()` (`leaderboard/src/cards.ts:66-68`) untuk kartu
+  p1 dan b1 dan jendelanya (`windows.ts:202-229`): label 11-12 px abu-abu, nilai 14 px, baris kecil "pctl NN" (b1: "N% of
+  value · pctl NN"); di jendela diberi garis dan sudut 8 px (`leaderboard.css:148-152`, `:278`). Bukan ubin KPI kanonik
+  (`edge-canonical.css:126-135`). Catatan: untuk jendela Sector user memutuskan tanpa kartu KPI (checklist 2026-12-13).
+  Kepala tabel `drawTable` (`leaderboard/src/table.ts:145-147`) berbeda dari kepala `.tbl` bersama: padding 8 px (bukan
+  10), `table-layout:fixed` dengan lebar diukur, bisa dua baris, garis atas dari kotaknya (`leaderboard.css:211-233`).
+- Rencana: mockup lebih dulu (permintaan user); yang dibangun mengikuti pilihan user, di kedua jendela dan di kartu p1/b1
+  yang memakai `tiles()` yang sama. Kapan mockup dibuat: UD327.
+
+**RF16. Leaderboard, jendela "Foreign: non-regular vs Regular board": catatan urutan pindah ke baris pencarian.** Tulisan
+user: "kotak biru bisa di pindah ke kotak merah to ensure good alignment".
+- Kode: baris atas kanan `.fw-tt` berisi `<div></div>` kosong lalu kotak pencarian (`leaderboard/src/windows.ts:324`);
+  catatan "Sorted by size of the non-regular foreign net ↓" adalah `.tnote` di atas tabel (`table.ts:145`, `:171-174`).
+  Jendela p6 memakai susunan kosong yang sama (`windows.ts:257`).
+- Rencana: catatan urutan (dengan Clear sort) mengisi slot kiri baris pencarian, sejajar tengah dengan kotak pencarian, di
+  b6 dan p6; baris catatan di atas tabel hilang. Jendela lain yang slot kirinya berisi judul tidak berubah.
+
+**RF17. Corporate Actions, tabel Events: garis batas kolom terlalu tebal dan berbayang.** Tulisan user: "kolom grid yang
+kotak biru terlalu tebel compare to kolom grid normalnya, dan ada shadow? / buat just normal black line saja".
+- Kode: garis itu pegangan pengubah lebar kolom (UD248) saat ditunjuk atau diseret: `shared/col-borders.css:8`
+  `.colb-h:hover::after,.colb-h.on::after{background:var(--text);box-shadow:0 0 0 1px var(--text),0 0 8px 2px
+  rgba(0,0,0,.22)}`, garis hitam sekitar 3 px dengan cahaya 8 px setinggi tabel; dipakai hanya Corporate Actions
+  (`corp_actions/src/app.ts:146-150`). Tampilan yang sama dipakai pembagi chart multi-chart Terminal
+  (`terminal/src/app/grid/grid.css:18`). Mekanisme lain yang mirip: bayangan kolom Stock yang menempel saat tabel digeser
+  ke samping (`corp_actions.css:145`, `:151`; Sector `sector.css:169`).
+- Rencana: pegangan yang ditunjuk atau diseret menjadi garis hitam 1 px tanpa bayangan. Ikut atau tidaknya pembagi chart
+  Terminal: UD328.
+
+**RF18. Corporate Actions: panel History di kanan bisa dilipat.** Tulisan user: "opsi to coallpse yang saya kotakin merah".
+- Kode: panel `<section class="card pv" id="pv">` (`corp_actions/index.html:70`, `app.ts:222-268`) tanpa tombol lipat;
+  grid halaman `.ca-grid` dua kolom (`corp_actions.css:35-39`), satu kolom di 1180 px ke bawah. Pola lipat yang sudah ada:
+  rel 40 px dengan label tegak di Screener (`screener/src/layout/panes.ts`, `screener.css:713-760`) dan rel 44 px dengan
+  tombol « » di Terminal (`terminal/src/app/broker.ts:260-273`).
+- Rencana: tombol lipat di kepala panel; terlipat, panel menjadi rel tipis dengan label tegak (pola Screener) yang dibuka
+  lagi dengan satu klik, tabel Events melebar; keadaan disimpan di browser (kunci baru didaftarkan di `STORAGE`,
+  `shared/edge-session.ts`). Di lebar satu kolom (1180 px ke bawah) tombolnya tidak tampil.
+
+**RF19. Terminal multi-chart: Sync Symbol tidak menyamakan saham.** Tulisan user: "terminal blm sync across symbol, cek
+lagi fungsi sync across chart" (screenshot: Symbol ON, chart utama BBRI D, chart kedua ANTM 15M).
+- Kode (`terminal/src/app/grid/coordinator.ts`, dibaca 2026-12-17): sinkron berjalan sebagai reaksi perubahan, bukan
+  keadaan yang dijaga. `watch()` (`:288-304`, tiap 250 ms) meneruskan perubahan saham atau timeframe yang dilihatnya antara
+  dua putaran; `syncNow` (`:354-359`) menyamakan sekali saat saklar dinyalakan (pemimpin = chart terpilih). Jalur yang
+  membuat chart berbeda walau Symbol ON (terbaca di kode, belum diulang di browser):
+  1. Ganti saham di chart utama lewat pencarian menulis `ml.symbol` lalu memuat ulang halaman (`search.ts:59`) tanpa lewat
+     kode grid; sesudah muat ulang `watch()` mulai tanpa catatan sebelumnya, jadi tidak ada "perubahan" yang diteruskan,
+     dan chart 2-4 dibangun dari ticker yang tersimpan (`coordinator.ts:123-127`).
+  2. Saat halaman dibuka, saklar yang dipulihkan dari `ml.grid` atau dari layout tidak memanggil `syncNow`.
+  3. Membuka layout memulihkan ticker tiap chart walau layout itu Symbol ON (`:445-457`).
+  4. Chart baru atau chart yang dimunculkan lagi memakai ticker yang diingat (`:130`).
+  5. `ml.grid` (ticker tiap chart dan saklar) satu kunci untuk semua tab Terminal di workspace, tab terakhir yang menulis
+     menang (screenshot user punya tab BBRI dan ANTM).
+  6. Chart yang tersembunyi saat satu chart dimaksimalkan tidak diawasi (`:77`); permintaan menyerah diam-diam sesudah 5
+     kali (`:296`).
+  Interval, Time dan Date range punya celah yang sama (tidak disamakan ulang sesudah muat ulang, buka layout atau chart
+  baru).
+- Kelas: sinkron yang hanya meneruskan peristiwa, bukan menjaga keadaan (KS-11, KS-24).
+- Cek yang memastikan akar: ulang di beta saat eksekusi (Symbol ON, ganti saham chart utama lewat pencarian; muat ulang;
+  buka layout; dua tab workspace).
+- Rencana: setiap saklar sinkron yang menyala dijaga sebagai keadaan: diterapkan sesudah setiap pembangunan (muat ulang,
+  buka layout, chart baru, keluar dari maksimal) dari chart pemimpin; ganti saham chart utama lewat jalur grid; keadaan
+  grid per tab workspace; permintaan yang gagal diberi tahu, tidak menyerah diam-diam.
+
+**Asumsi (bisa diubah user; tidak mengubah isi permintaan):**
+- RF4: "putih" = tinta tema gelap `--text` (#ededed) dengan teks #111, seperti pemilih Radar di dark mode sekarang.
+- RF6: garis tinta di kepala kolom tabel saham ikut hilang bersama pitanya; heatmap kiri tetap menandai horizon terpilih.
+- RF9: labelnya "5D"; "1W" di tempat lain tidak diubah.
+- RF18: pola rel tegak Screener, keadaan lipat disimpan di browser.
+
+**Pertanyaan ke user (register, ditanyakan 2026-12-17 dengan konteks):** UD324 (RF3, tombol periode ikut tidak menggeser
+tampilan), UD325 (RF8/RF13, satu warna tetap per sektor), UD326 (RF13, model klik dan batas garis berwarna), UD327 (RF15,
+mockup sekarang atau saat eksekusi), UD328 (RF17, pembagi chart Terminal ikut), UD329 (RF11, kunci sorotan bersama chart
+harga), UD330 (RF1/RF2, screenshot lama atau masih terlihat).
