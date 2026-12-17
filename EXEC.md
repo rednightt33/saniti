@@ -24475,6 +24475,12 @@ buat draft mockupnya dulu dan kirim ke saya."
   awal pilihan, berhenti di akhirnya, diukur: awal dan ujung garis tepat di kedua batas pita), label broker di ujung garis
   pada akhir pilihan; di luar pilihan hanya harga; tooltip menampilkan nilai broker hanya di dalam pilihan. Asumsi (bisa
   diubah user): sisi kiri pilihan juga tanpa garis, sesuai "awal Alt+B = 0".
+- Lanjutan user 2026-12-17: "Sudah bagus, tinggal one last final touch, which is saat ini yang saya screenshot net akum dan
+  net disk di pen ke bawah. Bisa nggak dipecah jadi 2 kolom saja?" Mockup versi 15 (diuji di Chromium 1536 px: dua kolom
+  727 px, tanpa geser ke samping): Net accum di kiri dan Net dist di kanan, masing-masing dengan kepala kolomnya sendiri
+  dan judul kelompok berwarna (hijau / merah), satu urutan untuk keduanya, garis pemisah tipis di antaranya; di jendela
+  sempit (di bawah 900 px) keduanya bertumpuk; kelompok kosong menulis "No broker in this group"; catatan kaki tidak
+  meninggalkan satu kata sendirian di baris terakhir (`text-wrap: pretty`, KS-01).
 
 **Asumsi (bisa diubah user; tidak mengubah isi permintaan):**
 - RF4: "putih" = tinta tema gelap `--text` (#ededed) dengan teks #111, seperti pemilih Radar di dark mode sekarang.
