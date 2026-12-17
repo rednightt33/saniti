@@ -505,7 +505,9 @@ await step('SN2 the selected stock outside the top N is drawn, marked and labell
   // a faint dot is a stock: a click selects it
   // (one with no full dot within the 14 px a click reaches: a full dot near it is picked first; the page back at its top,
   // the row click having scrolled the chart under the frozen filter bar)
-  await page.evaluate(() => { document.querySelector('.page').scrollTop = 0 }); await settle(150);
+  // (EXEC-REFINE-17DEC RF21: from 1381 px the cost card may span its row, the scatter below it; the scatter is brought to
+  // the middle of the screen rather than the page to its top)
+  await page.evaluate(() => { document.querySelector('.page').scrollTop = 0; document.querySelector('#sc').scrollIntoView({ block: 'center' }) }); await settle(150);
   const s = await plotOf('#sc'), f = await page.evaluate(() => {
     const D = document.querySelector('#sc').__drawn, at = c => [c.x, c.y], full = D.dots.filter(d => d.tag !== 'bgd').map(at);
     const c = D.dots.filter(d => d.tag === 'bgd').find(x => { const [a, b] = at(x); return full.every(([p, q]) => (p - a) ** 2 + (q - b) ** 2 > 196) });
@@ -883,6 +885,8 @@ await step('V1 849 stocks: the body holds a window of rows, the columns as wide 
     w: [...document.querySelectorAll('#mt thead tr:first-child th')].map(t => Math.round(t.getBoundingClientRect().width)).join(',') }));
   const a = await st();
   must(a.count === 851 && a.drawn >= 30 && a.drawn < 120, `rows drawn ${a.drawn}, rowcount ${a.count}`);
+  // the table on the screen (EXEC-REFINE-17DEC RF21: from 1381 px the cards above it may take two rows)
+  await page.evaluate(() => document.querySelector('#stk').scrollIntoView({ block: 'start' })); await settle(200);
   for (const f of [0.5, 1]) {
     await page.evaluate(f => { const w = document.querySelector('#stk .tbl-wrap'); w.scrollTop = (w.scrollHeight - w.clientHeight) * f }, f); await settle(300);
     const b = await st();
