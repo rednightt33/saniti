@@ -141,6 +141,22 @@ when its rows change or the window scrolls or resizes, and its focus never scrol
 agents_20261215-flupdate-r1). A dialog is at most the window's height, its body scrolling (ERRORS M761). Check:
 `verification/terminal_api/terminal_look/flupdate_check.mjs`.
 
+**L8. An icon in a badge sits in its middle, both ways.** The user, 2026-12-17 (the alarm mark of a drawing with an alert,
+3 px right of its circle's middle, ERRORS M845): "masukkan ke page interaction bahwa apabila icon ada di dalam badge, maka
+harus dipastikan alignment horizontally dan vertically". An icon alone in a badge (a box of at most 48 px drawn as a shape:
+a circle or a rounded box with a fill, a border or a shadow; a selected rail button; a mark on a chart; a toast's or a
+window's close) has the middle of what it draws within 1 px of the badge's middle, across and down, in every state the
+badge is drawn (a hover or a selected fill included).
+- How: the badge centres its one child (`display:grid; place-items:center`) with no padding of its own (`padding:0`: a
+  button keeps the browser's own padding, 1 px 6 px in Chromium, unless it is reset) and the icon's drawing is centred in its
+  viewBox (a glyph drawn off its viewBox's middle is moved, not the box).
+- Right: the Terminal's chart mark `.dr-alarm` with `padding:0`, a 12 px icon in an 18 px circle. Wrong: the same mark with
+  the button's own padding (the icon 3 px right, M845); an icon whose drawing sits 1.4 px right of its viewBox's middle in a
+  selected rail button (the shell's Monitor, M845).
+- Check: the known-slop probe, kind `icon-off-centre-in-badge` (`docs/known-slop/probe/measure.mjs`, KS-34): each SVG
+  shape's box on the screen (half its stroke around it) against the badge's box; more than 1 px off on either axis fails.
+  A page's look check runs it with the badge's states drawn (a mark on a chart, a selected button, an open toast).
+
 **L4. Spacing.** Gaps on the 4/8 px rhythm of the design system; equal gaps between equal things (the columns of a grid,
 the cards of a row); a section's title, its chart and its note on one left edge.
 
@@ -200,7 +216,8 @@ swatch by its box), in the table's own pixels while its window scales in. EXEC-S
 
 A new or changed table or window adds browser steps to its page's look check that measure, at two sizes and after a
 resize: the median row's gaps (T1), the last row's cut (T2), the side column's bottom against the chart's (T3), the
-window body's overflow (L2) and no sideways scroll (L5). The pure arithmetic has unit tests
+window body's overflow (L2) and no sideways scroll (L5); a new or changed badge with an icon is measured by the known-slop
+probe's `icon-off-centre-in-badge` in each state it is drawn (L8). The pure arithmetic has unit tests
 (`apps/edge-bff/terminal/tests/data/table_fit.test.ts`). A failure is fixed or reported to the user, never skipped.
 
 ## 5. Where it holds (2026-12-10; 2026-12-12 EXEC-UI-CONSISTENCY)
@@ -230,6 +247,12 @@ Broker P&L, Sector); guarded by `apps/edge-bff/tests/test_ui_consistency.py`.
 | Screener · results table, the Market cap column of Add column (EXEC-MCAP M5-4, 2026-12-14; the default table unchanged) | not measured | not measured | n/a | `tests/smoke/m54_market_cap.mjs` (the column after Avg value, its cells, its sort T9 shared); T1/T2 wait for the Screener's page-wide audit (EXEC-UD188-PANELS) |
 | Terminal · Indicators window (Add indicator), the indicator list (EXEC-TERMINAL-REFINE R7: a Flow row's line is its own sentence of at most 95 characters, whole: one line on a desktop, wrapped on a phone, never cut) | n/a | not measured | n/a | look_check11 "Indicator list" (the line whole at 1440, 1152 and a phone) |
 | Terminal · multi-chart arrangement menu (every build, by right since EXEC-SYNC-15DES SY6; EXEC-TERMINAL-MULTICHART): the picker's rows of arrangements; an arrangement above the plan's number carries the lock mark inside its button, its icon where it is on the other rows | yes (16 px number column, 36 × 30 buttons, 4 px gaps) | yes | yes | `multichart_check.mjs` (every button the same size, 6 columns in line, icons centred); `multichart_rights_check.mjs` (locked rows: the same size, the icon in the same place, the mark inside the button); `look_check11.mjs` (the locked arrangement button's mark in the middle of the button) |
+
+**L8, icons in badges (2026-12-17, the probe's KS-34 kind):** measured on the Terminal (the chart, the alert dialog, the
+right rail with the Watchlist and Alerts panels open, the alarm marks of a drawing and of a line on an indicator's pane), the
+shell's rail (every button drawn selected) and the Alerts page (its tables, the Log, the settings dialog, 1440 to 360).
+Off-centre: the Terminal's alarm mark `.dr-alarm` (3 px across, M845) and the shell's Monitor icon when selected (1.4 px
+across, M845); both open until the user's go (EXEC-TERMINAL-ALERTS register UD345). Every other badge measured is within 1 px.
 
 **Enlarge table (where a window's right panel holds a chart above its table):** "Enlarge table" by the table's search gives
 the table the whole right panel and then reads "Show chart"; the left panel stays; kept while the window is open, not after

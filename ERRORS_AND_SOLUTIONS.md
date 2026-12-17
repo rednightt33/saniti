@@ -8980,6 +8980,44 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M845 — The alarm mark's clock sits 3 px right of its circle's middle (found 2026-12-17 by the user; open, asked UD345)
+
+- **Symptom:** the user (2026-12-17, on the visual check's pictures): "icon jamnya tidak fully center di dalam
+  lingkaran?". Measured in Chromium on the Terminal's build (f98e69cf): the 12 px clock of `.dr-alarm` (the mark of a
+  drawing with an alert, on the price chart and on an indicator's pane) is 3 px right of the 18 px circle's middle, 0 px
+  down (its drawn shapes' box against the circle's).
+- **Root cause (verified, the computed style):** `.dr-alarm` (`terminal/src/styles/terminal.css`) is a `<button>` with
+  `display:grid; place-items:center` but no padding of its own, so it keeps the browser's (1 px 6 px); its content box is
+  6 px wide for a 12 px icon, and the icon overflows to the right. With `padding:0` it sits in the middle (measured: 3 px
+  from each side).
+- **General class:** an icon alone in a badge not in its middle (KS-34). Measured across the alert surfaces and the shell
+  with the new probe kind: one more, the shell's Monitor icon in its selected rail button, 1.4 px right (its glyph drawn
+  off its viewBox's middle); every other badge measured within 1 px (UI_TABLES_LAYOUT.md section 5, L8).
+- **Solution (proposed):** `padding:0` on `.dr-alarm`; the Monitor glyph moved to its viewBox's middle; the user's rule is
+  written as `UI_TABLES_LAYOUT.md` L8 (pointer in `CHART_INTERACTIONS.md` section 4), measured by the known-slop probe's
+  `icon-off-centre-in-badge` (KS-34, its fixture pair and self-test), and the two marks get a step in their look checks.
+- **Status:** open: the rule, the slop class and the probe are recorded; the two fixes wait for the user's go (UD345).
+- **Lesson:** a badge that is a button resets its padding; an icon's place is measured from its drawn shapes, not its box.
+
+### M844 — The alert dialog shows the message's template codes ({{ticker}}) instead of words (found 2026-12-17 by the user; open, asked UD345)
+
+- **Symptom:** the user (2026-12-17): "di alert box masih ada tulisan {{}}?". The Message field of the Terminal's alert
+  dialog opens on "{{ticker}}, {{interval}} Close Crossing 3,440" and its buttons read "{{ticker}}", "{{interval}}",
+  "{{close}}" ... (measured: the probe's `template-code-shown` on the textarea and seven buttons). ALERTS_MOCKUP.html box 2
+  shows the message in words ("BBCA, 15m Crossing trend line") and box 7 its editor with chips and example values.
+- **Root cause (verified, the code):** `terminal/src/app/alertDialog.ts` edits the message as the raw template the server
+  fills (`app/alerts.py` `message_of`): the field holds `defaultMessage(name)` (`alertModel.ts`) and each chip inserts
+  `{{p}}` text; no part of the dialog renders the template in words.
+- **General class:** an internal code shown where the person reads words (KS-35): a template's codes here; an indicator's
+  id ("Indicator · I63") in M835. Measured with the new probe kind on the Alerts page (none) and the shell (none); the
+  dialog is the only place.
+- **Solution (proposed):** the dialog shows the message in words, filled with example values of this alert (its ticker,
+  interval, the close now, the line's value); "Edit message" opens the editor of ALERTS_MOCKUP box 7, where each
+  placeholder is a chip named in words with its example value (Ticker BBCA, Close 9,875) and what is stored stays the
+  template the server fills. This is the Message item of UD343 (the dialog's look against the mockup).
+- **Status:** open, asked (UD345).
+- **Lesson:** what the server stores (a template, an id) is never what the person reads; a dialog renders it in words.
+
 ### M843 — CI red on `main` `fd7e8b76` (Backend tests, edge-bff): the visitor's pinned rights lacked the Alerts lock page of migration 013 (found 2026-12-17 in the CI read at the end of M2; fixed in `e4f9e2ed` on the session branch, not deployed)
 
 - **Symptom:** run `50101971757`, job `edge-bff` (`154475897108`): 1 failed of 1,624 (1 rerun, passed: the bookmark
