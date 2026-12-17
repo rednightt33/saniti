@@ -9143,7 +9143,112 @@ in its staleness check.
 - **Lesson for new data:** the duration of a full build is measured on dev's storage order and memory limit (or a copy with
   the same order and a cache smaller than the table), never on an extract that fits in memory; a full read per entity of a
   table stored by date is planned as one pass in storage order.
-### M819 — The Terminal decided the 10-minute stream and the hourly candle by `edge.can()` on an item key, which only the admin's `*` ever holds in the page: no Paid, Free or visitor principal would have got them at the release (found 2026-12-17 testing the load test's account; fixed in `c7b2fbf5`, on the branch, not deployed, tested by its author only)
+
+### M821 — The Terminal paints a ticker and panels it has not decided yet ("Loading MAPI", Flow Timeline, Broker activity), then switches to what the person holds (BBCA, broker data locked) seconds later (found 2026-12-17 by the user on the live site; fixed in `30e36616`, on the branch, not deployed, tested by its author only)
+
+- **Symptom (the user's two screenshots, 2026-12-17):** on opening app.edgefinance.id the Terminal shows "MAPI", "Loading
+  MAPI", the Flow Timeline with its legend and the Broker activity panel (Broker summary, Top accumulators, Broker
+  inventory, Bandar detector) loading; "after a while" it becomes BBCA, the Flow Timeline "Broker data Locked", no Broker
+  activity panel, intraday buttons, lock marks and the drawing tools.
+- **Reproduced (Chromium, a visitor on the live site `386d848b`, 2026-12-17 01:5x UTC, scratchpad `flash/probe.cjs`):**
+  a first visit shows "Loading MAPI" from 2.0 s; the rights are known at about 2.5 s (the three catalogs answered); BBCA is
+  drawn at about 4.5 s. With the panel folds this browser kept (`ml.stats.`, `ml.broker.` open) the panels and "MAPI"
+  show from 0.65 s, the rights at about 1.2 s, BBCA at 2.0 s. The frame reads `/api/v1/auth/session` (401) and
+  `/api/v1/auth/guest` again at 2.12-2.31 s although the shell read both at 1.33-1.59 s.
+- **Verified cause:**
+  1. `apps/edge-bff/terminal/src/main.ts:318-331` `prepare()` paints before any data: the ticker `stored || 'MAPI'` (a
+     fixed default; `ml.symbol` is the account's and was cleared for the visitor), "Loading MAPI", and the side panels by
+     the browser's kept folds, on the shipped markup, which is the full layout of a holder of everything.
+  2. `terminal/src/data/live.ts:370-397` knows the principal's rights after the session and the catalogs and picks the
+     ticker from them (`guess`: the kept ticker, MAPI, the plan's first, the first not locked), but the page applies the
+     rights only when the chart is built (`main.ts` `finish` → `start`), after the ticker list, `/bundle` and the files:
+     about 2 s later on a first visit, 0.8 s on a reload.
+  3. The Terminal's frame does not take the shell's session answer (`shared/edge-session.ts` `adopt` serves chart frames
+     only, and never a visitor), so the rights wait for a second session and guest read.
+- **General class:** a page that paints what depends on who is looking (the ticker, panels, locks, buttons) from shipped
+  markup, browser-kept state or a fixed default before it knows the principal's rights, and corrects it only when its
+  data is drawn. The same mechanism: the Backtest's fixed `'MAPI'` (`backtest/src/state.ts:40,47`, corrected at
+  `app.ts:89` once the stock list is read); the multi-chart grid starting the kept charts before the session answer
+  (PAGE_LOAD_ARCHITECTURE 7a, by design); every page with a locked panel or a per-plan list; any new data with per-plan
+  lists (cross-asset, macro).
+- **Proposed fix (not built; the user's go needed):** (A) the page paints no rights-dependent part before the rights:
+  a neutral loading state without a ticker name and without the panels; as soon as the rights are known (before the
+  data), one step paints the ticker the rights chose, the panels shown, hidden or locked, the lock marks and the buttons,
+  from the same lock functions the chart build uses; the fixed `'MAPI'` leaves the paint (the ticker comes from the same
+  rule as `guess`). (B) the frame takes the shell's session answer (visitor included) instead of reading it again, and the
+  catalogs become first reads of the frame's document, so the rights are known within about 0.1-0.2 s of the frame's
+  start. (C) a browser guard: on every page with rights-dependent parts, a visitor, a Free and a Paid principal see no
+  rights-dependent element change after it was first painted, and the rights are painted within a budget of the rights
+  answer; KNOWN SLOP KS-33.
+- **Solution as built (`30e36616`; the user's go 2026-12-17: "jalankan ini", option 1: A for the Terminal and the
+  Backtest, B for every page in a frame, C as the guard):**
+  - A, the Terminal: `index.html` ships `<body class="rights-pending">` and no ticker; `terminal.css` keeps the side
+    columns, the Flow Timeline, the ticker and the plan's controls unseen while it is there; `main.ts` `paintRights`
+    draws the ticker, the locks (`lockedPage`, now drawn once a life), a bond, the panels' folds and the timeframes when
+    the chosen ticker's `/bundle` answered (`data/live.ts` `onRights`), and `start` draws the same again from the built
+    page (`rightsOf`). The panels' default fold is one rule (`context.ts` `foldedAtStart`, read by `stats.ts` and
+    `broker.ts`; the first paint folded and the built page opened them before). The loaded ticker takes `guess`'s
+    candidates in its order (the plan's first ticker included), so the ticker drawn first is the one loaded.
+  - A, one rule for the opening ticker: `shared/opening-ticker.ts`, read by the Terminal (`guess`) and the Backtest (the
+    api's `opening`, asked before its first draw; `state.ts` `applyCatalog` keeps that ticker when the catalog lists it).
+  - B: `shared/edge-session.ts` `fromShell`: a page in EDGE's frame takes the shell's session answer (an account's) or
+    visitor answer (a page that allows visitors) on its first read only; the identity checks run on it; any later read
+    asks the server. `static/edge-session.js` rebuilt.
+  - C: `apps/edge-bff/tests/test_rights_first_paint_browser.py` (the real shell, edge-bff and the built Terminal; a
+    visitor, a visitor with another account's panels kept open, Free, Paid fresh and Paid with a kept ticker): no
+    rights-dependent value changes once drawn, drawn before the chart where the ticker is published, the frame reads no
+    session. On the code before it fails in all five (e.g. Paid `sym: MAPI → BBRI`, panels `open → hidden`, timeframes
+    `D → D W M`).
+- **Not built, asked:** the three catalogs as first reads of the frame's document (part of B as proposed). A visitor gets
+  no hint at all (UD199, `auth.holder` None) and the catalog route answers visitors, so `needs_of` names none: building
+  it changes the fail-closed rule of UD199. Asked as SY21 (register).
+- **Tests:** the Terminal's vitest 1,712 and the Backtest's 149 (with new tests of the opening ticker and of the shell
+  adoption: an account, a visitor, a page without visitors, another origin, only the first read, which fails without
+  that guard); edge-bff storage registry, first reads, the guard above and the browser suites of visitors, account
+  changes and tabs (`tests/test_guest_browser.py`, `test_c3c_guest_recheck_browser.py`, `test_c2web_browser.py`,
+  `test_c2_e2e_people.py`, `test_tab_states_browser.py`, `test_3e_*_browser.py`, `test_workspace_tabs_browser.py`,
+  `test_crit1_restore_browser.py`, `test_first_reads.py`): 59 passed, every page built locally.
+- **Measured (local harness, a visitor, 3 loads):** the frame's session reads 2 → 0; the rights drawn 170-220 ms before
+  the chart; the chart's time unchanged locally (no network delay there). On the live site the two reads it saves took
+  about 0.3 s for a visitor (above); measured again on the beta and the live site after the deploy.
+- **Side effect, verified:** on a page with broker data locked the chart's first view now holds 252 sessions (one year,
+  as with the panel open in the user's screenshot) instead of 198: the chart was built while the Statistics panel was
+  still folded and squeezed when it opened (look_check11's `look11_locked_d1440.png` and `_d1280.png`, before and after;
+  51 of its 60 pictures identical to the pixel, 6 differ by anti-aliasing only, the phone picture by the newest volume
+  bars). look_check11 itself stops at line 1590 (R4: the Broker inventory window's chip has no remove button there) on
+  the code before this change too: a defect of its own, reported to the user.
+- **Status:** fixed on the branch (`30e36616`), not deployed; to be deployed with M820 and the release of SY18 (the user:
+  "Akan dijalankan nanti bersamaan perbaikan tsb."), with the user's confirmation. Tested by its author only
+  (RECHECK.md).
+
+### M820 — CI red on `ae193e65` and later (the beta and the live site run `386d848b`): a data set at preview shut every page's lab build on the beta to all but the owner's `*` (found 2026-12-17 reading the CI at the end of the work; fixed in `b5383f93`, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** Backend tests, job edge-bff, runs of `ae193e65` on `main` and `live`: 9 failed of 1,582, all in
+  `tests/test_3f_lab_pages.py`: `test_with_the_switch_on_the_lab_build_goes_only_to_the_admin_holding_every_item` (7
+  kinds) and `test_a_lab_tab_with_a_lab_build_needs_the_tab_and_every_item` (terminal-app, backtest-app):
+  `('public', 404) != ('lab', 200)`. Reproduced locally on `386d848b`. The runs of `6b9b38b0` were cancelled by the next
+  push; those of `386d848b` were still running when read.
+- **Verified cause:** `catalog.holds_every_item` asked `holds_every` of every kind of `releases.KINDS`, the data sets
+  included; `holds_every` holds no kind that has a preview item unless the principal holds `*` (UD28: `{"all": true}`
+  holds no preview item). `live_hourly` (`ae193e65`) and `live` (`6b9b38b0`) at preview therefore made the data sets
+  unheld for every admin.access account without `*`, and the lab builds of the Terminal and the Backtest went to `*`
+  alone. No build carries a data set (`SERVED_ONLY_TO_HOLDERS`, M818): each is decided by the server at every request.
+- **Impact:** none on users: the live site never serves a lab build, and on the beta the owner holds `*`. An admin
+  account given admin.access without `*` would have got the public build of the beta's pages.
+- **General class:** the class of M818: an exception for the data sets read by some readers of the "what a build
+  carries" rule (the two scans) and not by the others (the lab-build gate).
+- **Solution (the rule's own module):** `releases.BUILT_KINDS`, every kind but those served only to holders, derived from
+  `SERVED_ONLY_TO_HOLDERS`; `catalog.holds_every_item` reads it. A preview item of a kind the build carries (an indicator)
+  still shuts the lab build (fail closed, unchanged). Test:
+  `test_a_preview_item_shuts_the_lab_build_only_when_a_build_carries_its_kind` (a preview data set: lab; a preview
+  indicator: public), failing without the fix; 119 tests of the release stages, lab pages, preview, public bundles, live
+  switch, tab states and live prices pass.
+- **Status:** fixed on the branch; reaches the beta with the next push of `main` (the live site serves no lab build, so
+  moving `live` changes nothing there). Tested by its author only (RECHECK.md).
+- **Lesson:** a set of exceptions for a kind belongs in one derived name (`BUILT_KINDS`) that every reader takes, not in
+  each reader's own condition.
+
+### M819 — The Terminal decided the 10-minute stream and the hourly candle by `edge.can()` on an item key, which only the admin's `*` ever holds in the page: no Paid, Free or visitor principal would have got them at the release (found 2026-12-17 testing the load test's account; fixed in `c7b2fbf5`, on the live site since 2026-12-17 (`live` `386d848b`), tested by its author only)
 
 - **Symptom:** the session of an account holding `terminal.dataset:live` (by an override) lists `['terminal.multichart',
   'terminal.view']` as its capabilities; `edge.can('terminal.dataset:live')` in the page is false for it, true only under
@@ -9156,8 +9261,8 @@ in its staleness check.
 - **Solution (the page; the server stays the guarantee):** `lockRules` reads the catalog of kind `dataset` beside the
   indicator catalogs, and `Locks.dataset(id)` answers; `*` holds every data set without a read. Tests:
   `terminal/tests/data/dataset_locks.test.ts`; the load test's account checked through `/api/v1/catalog/dataset`.
-- **Status:** fixed on the branch; reaches the sites with the next push of `main` and move of `live`, before any release.
-  Tested by its author only (RECHECK.md).
+- **Status:** fixed; on the beta and the live site since 2026-12-17 (`386d848b`, RAILWAY_CHANGELOG.md), before any
+  release of the two data sets. Tested by its author only (RECHECK.md).
 
 ### M818 — CI red on `2efd0af0` (the beta and the live site run it): the public-build scan read the lab data set "live" as a leaked item (found 2026-12-16 glancing at the CI after the promotion; fixed in `b1d785cd`, on the live site since 2026-12-16 (`live` `ae193e65`), tested by its author only)
 

@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 119 item
+## Fitur baru menunggu cek pertama: 120 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -143,9 +143,10 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Migrasi rilis candle per jam (ditahan) | `feature/exec-sync-15des-live-hourly-release-migration` | Migration 20261216_050: visitors and Free get live_hourly at its release | `f9f521dc` | live |
 | Batas aliran harga per akun sebagai data paket (SY15 A) | `feature/exec-sync-15des-sy15-live-streams-limit` | Live-price streams per account as a right of the plan, terminal.live_streams | `79a387e5` | live |
 | Skrip uji beban aliran harga | `feature/exec-idx-redis-pilot-load-test-script` | Load test of the live-price streams through the public domain | `e2b5d415` | live |
-| Job uji beban dan akunnya (SY16 A) | `feature/exec-idx-redis-pilot-load-test-job` | The load test job: its own account, the run, the take-down | `0dcb1a24` | branch |
+| Job uji beban dan akunnya (SY16 A) | `feature/exec-idx-redis-pilot-load-test-job` | The load test job: its own account, the run, the take-down | `0dcb1a24` | live |
+| Terminal: label data tertunda 10 menit (SY14 A) | `feature/exec-sync-15des-sy14-delayed-badge` | The 10-minute data's badge says Delayed 10 min · updated HH:MM WIB | `33384b0b` | branch |
 
-## Menunggu uji ulang: 713 item
+## Menunggu uji ulang: 715 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -316,9 +317,11 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Harga live: ticker yang diminta halaman (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
 | Uji asap promosi: aturan yang diuji (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
 | CI: pemindai build publik dan dataset lab (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
-| Terminal: keputusan data 10 menit dan per jam di halaman | EXEC-SYNC-15DES | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: keputusan data 10 menit dan per jam di halaman | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
 | EDGE algo: bangun penuh membaca data broker | EXEC-EDGE-ALGO-FLOW | 1 | 0 | 0 | 1 | 0 | 0 |
 | EDGE algo: pengecekan angka, data mentah, tampilan | EXEC-EDGE-ALGO-FLOW | 15 | 0 | 0 | 15 | 0 | 0 |
+| edge-bff: build lab halaman dan tahap data set | EXEC-SYNC-15DES | 1 | 0 | 0 | 1 | 0 | 0 |
+| EDGE: gambar pertama halaman menunggu hak pengguna | EXEC-SYNC-15DES | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1845,7 +1848,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M819` | The Terminal decided the live data by edge.can() on an item key, true for the admin alone | `c7b2fbf5` | branch | M819 | 0 |
+| `errors/M819` | The Terminal decided the live data by edge.can() on an item key, true for the admin alone | `c7b2fbf5` | live | M819 | 0 |
 
 ### EDGE algo: bangun penuh membaca data broker (1)
 
@@ -1873,11 +1876,23 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261217-edgealgo-r1/C-08` | switch on with no choice: the Default line turns grey, nothing drawn | `a2260806f` | branch | M825 | 0 |
 | `agents_20261217-edgealgo-r1/C-09` | a gated pick named "chosen … sessions"; the reason's count read as today's | `a2260806f` | branch | M825 | 0 |
 
+### edge-bff: build lab halaman dan tahap data set (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M820` | A data set at preview shut every lab build on the beta to all but '*' | `b5383f93` | branch | M820 | 0 |
+
+### EDGE: gambar pertama halaman menunggu hak pengguna (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M821` | The Terminal drew MAPI and every panel before it knew the rights, then switched to BBCA with broker data locked | `30e36616` | branch | M821 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 713 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 715 |
 | `fixed` | diuji ulang agen lain: beres | 226 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 10 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1885,9 +1900,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 115 |
 | `accepted` | diterima user apa adanya | 8 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 119 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 120 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 15 |
-| **Total** | | **1211** |
+| **Total** | | **1214** |
 
 Dari 115 baris `open`, 50 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

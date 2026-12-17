@@ -88,6 +88,10 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
 - **Node-identity guards**: a view change keeps the scatter, the table and the charts as the same elements (Broker
   P&L LU1-LU4).
 - **A load test** for any worker the page asks (20 different asks at once).
+- **A first-paint guard** for a page with parts that depend on what the person holds (KNOWN SLOP KS-33, ERRORS M821):
+  opened in the browser as a visitor, a Free and a Paid principal, no such part changes after it was first drawn, it is
+  drawn before the data where the page can tell it, and the page reads its session once per load (the shell's answer).
+  The Terminal's: `apps/edge-bff/tests/test_rights_first_paint_browser.py`.
 - Before a release of a page: the timings in its record (RAILWAY_CHANGELOG or the EXEC section) with the date.
 
 ## 4. A new page: the checklist

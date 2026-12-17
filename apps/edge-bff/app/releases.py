@@ -64,6 +64,11 @@ KINDS = ('indicator', 'flow_indicator', 'candle_pattern', 'screener_metric', 'sc
 # "live" to ask for it and is refused. The scans of shipped code and public builds leave these kinds out
 # (tests/test_releases.py named_in_code, tests/test_3f_public_bundles.py lab_markers; ERRORS M818).
 SERVED_ONLY_TO_HOLDERS = frozenset({'dataset'})
+# Kinds whose items a page's build carries (their definitions, the lab formulas): every kind but those served only to
+# holders. A lab build goes only to a principal holding every item of these (catalog.holds_every_item); a data set's stage
+# decides nothing there, since no build carries a data set (ERRORS M820: `live` at preview shut every lab build to all but
+# '*', the class of M818, an exception for data sets read by some readers of a rule and not by the others).
+BUILT_KINDS = tuple(k for k in KINDS if k not in SERVED_ONLY_TO_HOLDERS)
 KIND_OF_FAMILY = {
     # the indicator and Flow items of every tab are granted by the Terminal's families (3b follow-up, user decision
     # 2026-11-18; migration 20261118_001 removed backtest/screener.indicator and backtest/screener.flow_indicator)

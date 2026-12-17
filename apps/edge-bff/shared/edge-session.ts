@@ -551,26 +551,68 @@ export function sessionClient(fetchImpl?: typeof fetch) {
     noteVersion(res);
     return { login:'', ownerKey:null, csrf:'', access:d?.access ?? null, raw:d, guest:true };
   }
+  /** the visitor's answer (guestRead's, or the shell's: fromShell) taken as this page's session */
+  function asVisitor(visitor: EdgeSessionInfo): EdgeSessionInfo {
+    // an account whose session ended on this page: the page's memory is that account's, so it reloads as a visitor
+    if (identity && identity !== GUEST_IDENTITY) { fireResets(); reloadPage() }
+    // the visitor is an identity of this browser of its own (3c check C3-6): the state of the account last signed in
+    // here (its mark) goes before the visitor reads or writes any of it, and the visitor's mark is written, so the
+    // next account's sign-in sees a change of identity and clears the visitor's keys (noteIdentity), never adopts them
+    const was = lastLogin();
+    if (was && was !== GUEST_IDENTITY) void clearUserState({ keepStampsOf:was });   // its stamped copies stay for it
+    try { areaOf('local')?.setItem(LAST_LOGIN_KEY, GUEST_IDENTITY) } catch { /* storage off: nothing is kept either */ }
+    if (!identity) identity = GUEST_IDENTITY;
+    now = visitor;
+    return visitor;
+  }
+  /* ERRORS M821 B (the user's go 2026-12-17: "jalankan ini"): a page in EDGE's frame takes the answer the shell already
+     holds instead of reading the session again. The shell starts a page's frame only once its own session read answered
+     (PAGE_LOAD_ARCHITECTURE.md step 3), so that answer is there: an account's (window.Edge.auth, with its token), or, where
+     nobody is signed in and this page allows visitors, the visitor's (window.Edge.visitorAccess, GET /api/v1/auth/guest).
+     The checks of identity run on it as on a read of this page's own (accept, asVisitor). Not in the shell's frame (a page
+     opened alone, a chart frame of the Terminal: its opener is the Terminal page, which adopt serves), another origin,
+     nothing held, or any failure but a refusal of the account: the page reads its own, as before. Only the first read
+     (session below): every later read asks the server. */
+  async function fromShell(): Promise<EdgeSessionInfo | null> {
+    let shell: any;
+    try {
+      const w: any = (globalThis as any).window;
+      if (!w || !w.parent || w.parent === w || w.parent.location.origin !== w.location.origin) return null;
+      shell = w.parent.Edge;
+      if (!shell || typeof shell !== 'object') return null;
+    } catch { return null }                                  // another origin: reading its location throws
+    try {
+      const a = shell.auth;
+      if (a && typeof a === 'object' && typeof a.csrf_token === 'string' && a.csrf_token) {
+        noteVersionValue(typeof a.access?.version === 'string' ? a.access.version : null);
+        return accept(a);
+      }
+      if (!guests || typeof shell.visitorAccess !== 'function') return null;
+      const d: any = await shell.visitorAccess();
+      if (!d || d.visitor !== true) return null;
+      noteVersionValue(typeof d.access?.version === 'string' ? d.access.version : null);
+      return asVisitor({ login:'', ownerKey:null, csrf:'', access:d.access ?? null, raw:d, guest:true });
+    } catch (e) {
+      if (e instanceof SessionError) throw e;                // another account than this page's: refused as a read is
+      return null;
+    }
+  }
+  /* only the page's first read takes the shell's answer: a read after it (a 401 ended the session, a new entitlements
+     version, a CSRF refusal) asks the server, so a stale copy is never taken again */
+  let shellTried = false;
   const session = (): Promise<EdgeSessionInfo> => p ||= (async () => {
+    if (!shellTried) {
+      shellTried = true;
+      const held = await fromShell();
+      if (held) return held;
+    }
     let res: Response;
     try { res = await f(SESSION_URL, { credentials:'same-origin' }) }
     catch { throw new SessionError(null, 'EDGE could not be reached. Check the connection and try again.') }
     if (!res.ok) {
       const e = await errorOf(res);
       const visitor = res.status === 401 && guests ? await guestRead() : null;
-      if (visitor) {
-        // an account whose session ended on this page: the page's memory is that account's, so it reloads as a visitor
-        if (identity && identity !== GUEST_IDENTITY) { fireResets(); reloadPage() }
-        // the visitor is an identity of this browser of its own (3c check C3-6): the state of the account last signed in
-        // here (its mark) goes before the visitor reads or writes any of it, and the visitor's mark is written, so the
-        // next account's sign-in sees a change of identity and clears the visitor's keys (noteIdentity), never adopts them
-        const was = lastLogin();
-        if (was && was !== GUEST_IDENTITY) void clearUserState({ keepStampsOf:was });   // its stamped copies stay for it
-        try { areaOf('local')?.setItem(LAST_LOGIN_KEY, GUEST_IDENTITY) } catch { /* storage off: nothing is kept either */ }
-        if (!identity) identity = GUEST_IDENTITY;
-        now = visitor;
-        return visitor;
-      }
+      if (visitor) return asVisitor(visitor);
       if (res.status === 401) saySignedOut();
       throw new SessionError(e, accessText(e) || `EDGE answered ${res.status}.`);
     }
@@ -712,6 +754,7 @@ export function sessionClient(fetchImpl?: typeof fetch) {
         the account falls back to this page's own read. Only before the first read. */
     adopt(from: () => Promise<{ raw: unknown; version: string | null } | null>) {
       if (p) return;
+      shellTried = true;                                     // its opener's answer, not the shell's (fromShell)
       const mine: Promise<EdgeSessionInfo> = (async () => {
         const got = await from();
         if (!got || !got.raw || typeof got.raw !== 'object') throw new Error('no session to adopt');

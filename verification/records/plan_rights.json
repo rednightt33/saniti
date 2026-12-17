@@ -416,6 +416,7 @@
    "terminal.dataset": {
     "ids": [
      "price",
+     "live_hourly",
      "intraday"
     ]
    },
@@ -445,7 +446,8 @@
    "sector.example": true,
    "terminal.dataset": {
     "ids": [
-     "price"
+     "price",
+     "live_hourly"
     ]
    },
    "terminal.history_days": 730,

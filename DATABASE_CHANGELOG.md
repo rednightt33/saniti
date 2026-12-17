@@ -1,5 +1,22 @@
 # Database changelog
 
+## 2026-12-17 — EXEC-SYNC-15DES SY17: the load test's account (rows of `edge_bff.users`, `identities`, overrides and audit; made and taken down by one job)
+
+The user 2026-12-17: "A" (run the load test on the live site now), then, while it ran: "jalankan skrg saja gakpapa, site
+kt belum ada yg pakai gak usah nunggu bursa close". The account is SY16 A ("Akun khusus uji beban").
+
+- **Job (orc-test-runner `8af7c48a`, `scripts/onboarding/loadtest_job.py`, `DATABASE_URL` set for the run and removed,
+  `VAR_REMOVED`):** one transaction made user 5 `loadtest_202612170112` (an address under `.invalid`, the default plan,
+  active, verified), its password identity (scrypt at edge-bff's cost; the password only in the job's memory), the test
+  mark (audit `account.test_mark`) and two overrides with a reason and an end two hours later (`terminal.dataset` the
+  default plan's ids plus `live`, `terminal.live_streams` 1000; audit `account.override` each).
+- **Taken down in the same job (one transaction, committed before the line was printed):** overrides deleted 2,
+  sessions revoked 1, the test mark removed, status `disabled`, each with its audit row. The user row, its identity and
+  the audit rows stay (an account is never deleted; the address is nobody's mailbox).
+- **Read back:** from the job's own transaction (the counts above). The read-only pgweb role has no right on `edge_bff`
+  tables, so no second reader; the overrides would have ended by themselves at 03:12 UTC.
+- **Result of the test:** RAILWAY_CHANGELOG.md this date.
+
 ## 2026-12-17 — EXEC-SYNC-15DES SY15: migration 20261216_051 (the live-price streams an account holds, `terminal.live_streams`) applied
 
 The user 2026-12-17: "Akun khusus uji beban, ok deploy sync dulu", answering the question that named this migration

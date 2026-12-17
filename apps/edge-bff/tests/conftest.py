@@ -155,6 +155,9 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261215_055_edge_bff_terminal_multichart.sql').read_text())
             # EXEC-SYNC-15DES SY15 ("Opsi A"): the live-price streams an account holds, a right of the plan
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261216_051_edge_bff_live_streams.sql').read_text())
+            # SY18 (the user 2026-12-17: "Akan dijalankan nanti bersamaan perbaikan tsb."): the hourly candle for visitors and
+            # Free with the release of live_hourly, applied after 051 as on dev
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261216_050_edge_bff_live_hourly_release.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:
@@ -324,9 +327,9 @@ def built_pages(request, monkeypatch):
 RIGHTS_CHANGES = ('20261215_052_edge_bff_backtest_admin_only.sql', '20261215_053_edge_bff_default_plan_intraday.sql')
 # A rights change that waits for a go of its own (the Terminal's next stage, the user 2026-12-15: "Sampai saya kasih go
 # nanti"): not in the shared test database and not in the plan snapshot of ACCESS_MATRIX.md until it is applied.
-HELD_CHANGES = ('20261215_054_edge_bff_terminal_next_stage_broker.sql',
-                # the hourly candle for visitors and Free (SY1b, SY13 B): applied with the release of live_hourly only
-                '20261216_050_edge_bff_live_hourly_release.sql')
+HELD_CHANGES = ('20261215_054_edge_bff_terminal_next_stage_broker.sql',)
+# 20261216_050 (the hourly candle for visitors and Free, SY1b, SY13 B) left this list with the release of live_hourly
+# (SY18, the user 2026-12-17: "Akan dijalankan nanti bersamaan perbaikan tsb."): applied like every other migration
 
 
 class rights_changed:

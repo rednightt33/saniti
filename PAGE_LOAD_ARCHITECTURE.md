@@ -71,6 +71,29 @@ the load of the data, whether the service slept or stayed awake and dropped its 
 **Why step 3 still waits for step 2.** The shell decides which page to start, and whether the reader may see it, from
 the session. Starting the frame before the session is known is a decision of its own (register UD199).
 
+**The frame takes the shell's session (ERRORS M821 B, the user's go 2026-12-17: "jalankan ini").** Since step 3 starts a
+frame only after the shell's session read answered, the shell already holds that answer when the page's script runs. A
+page in EDGE's frame (any page that reads its session through `shared/edge-session.ts`) takes it instead of reading
+`/api/v1/auth/session` again: an account's answer (`window.Edge.auth`), or, on a page that allows visitors (the Terminal),
+the visitor's answer of `/api/v1/auth/guest` (`window.Edge.visitorAccess`). The identity checks run on it as on a read of
+the page's own (`fromShell`, `accept`, `asVisitor`). Only the page's first read takes it: any later read (a 401, a new
+entitlements version, a CSRF refusal) asks the server. Another origin, a page opened alone, nothing held or a failure:
+the page reads its own, as before. A chart frame of the multi-chart Terminal still takes chart 1's answer (section 7a B).
+Measured on the live site before the change (a visitor, first visit): the frame's second session and guest reads came
+at 2.12-2.31 s after the shell's at 1.33-1.59 s. `terminal/tests/data/edge_session_adopt.test.ts`,
+`tests/test_rights_first_paint_browser.py` (the Terminal frame reads neither).
+
+**What depends on the person is drawn when the person is known (ERRORS M821 A, KNOWN SLOP KS-33).** A page draws no part
+that depends on what the person holds (a ticker, a panel shown, folded or locked, a lock mark, a plan's buttons) from
+its shipped markup, the browser's kept state or a fixed default. The Terminal ships `<body class="rights-pending">`
+(the side columns, the Flow Timeline, the ticker and the plan's controls unseen, the ring naming no ticker) and draws
+them in one step (`main.ts` `paintRights`) when the ticker the rights chose answered its `/bundle`: the ticker, the data
+sets answered as locked, a bond, the panels' folds (`context.ts` `foldedAtStart`, the panels' own rule) and the
+timeframes; the built page draws the same again. The ticker a page opens on comes from one rule
+(`shared/opening-ticker.ts`: the Terminal and the Backtest). Measured in the browser guard (locally): the rights drawn
+170-220 ms before the chart; on the code before, every case drew a part and then changed it (a visitor's panels open
+then gone, a kept ticker after MAPI, the timeframes D then D W M).
+
 ## 3. Hints: how a read starts with its document
 
 A read whose address the server knows while it writes a document is named in that document as
@@ -228,6 +251,10 @@ read the session again and downloaded its broker files beside its price. Now:
 - **The frame's document waits for the session** (step 3): starting it before the session answers was not chosen (the
   user 2026-12-11, UD199 "Go with option B": the first-read hints only; a signed-out visitor would see a page start to
   load before the sign-in page).
+- **The Terminal's catalogs are not first reads** (ERRORS M821, asked as SY21): the three catalogs the Terminal reads for
+  its rights (`/api/v1/catalog/indicator`, `flow_indicator`, `dataset`) answer a visitor too (`auth.visitor`), so
+  `shell_files.needs_of` finds no capability and names no hint (fail closed), and a visitor gets no hint at all
+  (`auth.holder` is None, UD199). With the shell's session taken (above) they start as soon as the page's script runs.
 - **edge-bff's memory is empty after a restart** (M651 C, UD197: left).
 - **Regions:** the services are in `sfo`, the bucket in `sin`, the readers in Indonesia (M653 item 3, not chosen).
 - **The Terminal's script** (M653 item 6) and item 8 were not chosen.

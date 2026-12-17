@@ -55,7 +55,7 @@ Ditulis oleh `scripts/access_matrix_doc.py --write`; jangan diedit dengan tangan
 
 | Modul (tab) | Tidak login (paket `guest`) | Login tanpa langganan (paket `free`) | Paid (paket `paid`) | Admin (paket `admin`) |
 |---|---|---|---|---|
-| Terminal (`terminal`) | terbatas (Terminal data sets: price; Terminal indicators: tidak ada; Terminal tickers: BBCA) | terbatas (Terminal data sets: price, intraday; Terminal indicators: tidak ada; Terminal tickers: BBCA) | penuh | penuh |
+| Terminal (`terminal`) | terbatas (Terminal data sets: price, live_hourly; Terminal indicators: tidak ada; Terminal tickers: BBCA) | terbatas (Terminal data sets: price, live_hourly, intraday; Terminal indicators: tidak ada; Terminal tickers: BBCA) | penuh | penuh |
 | Backtest (`backtest`) | tidak ada | tidak ada | tidak ada | penuh |
 | Screener (`screener`) | contoh | contoh | penuh | penuh |
 | Watchlist (`watchlist`) | contoh | contoh | penuh | penuh |
@@ -98,7 +98,7 @@ Aturannya (`apps/edge-bff/app/principal.py` `tab_state`): yang pertama dipegang 
 | `terminal.assets` | Other assets | - | - | ya | - |
 | `terminal.charts_max` | Charts at once (charts) | - | 4 | 4 | - |
 | `terminal.compare` | Compare tickers | - | - | ya | - |
-| `terminal.dataset` | Terminal data sets | price | price, intraday | semua | - |
+| `terminal.dataset` | Terminal data sets | price, live_hourly | price, live_hourly, intraday | semua | - |
 | `terminal.drawings` | Chart drawings | - | - | ya | - |
 | `terminal.drawings_max` | Places with drawings (places) | - | - | 5000 | - |
 | `terminal.files_per_hour` | Data files per hour (files) | - | 300 | 300 | - |
@@ -130,9 +130,9 @@ Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di lua
 
 | Modul | Sekarang | Dituju | Ditutup oleh |
 |---|---|---|---|
-| Terminal, Free | harga penutupan BBCA, D/W/M dan intraday (dalam 730 hari); multi-chart sampai 4 chart (situs live sejak 2026-12-16, `2efd0af0`) | ditambah harga BBCA hari ini per jam (user 2026-12-16: "tapi free OK hanya per jam juga") | rilis `live_hourly` (tahap `catalog/releases.json` lab → released) dan migrasi rilis yang memberi paket bawaan `live_hourly`, dengan go user |
-| Terminal, tidak login | harga penutupan BBCA, diperbarui sesudah penutupan | candle hari ini diperbarui per jam, berjeda di atas 10 menit (user: "Ok A saja.") | dibangun 2026-12-16 (`b6c18cb5`, `cfa88f4f`, tahap lab); rilis `live_hourly` dan migrasi rilis yang memberi paket tamu `live_hourly`, dengan go user |
-| Terminal, Paid | tanpa harga hari ini sebelum penutupan; multi-chart sampai 4 chart (situs live sejak 2026-12-16) | harga tertunda paling lama 10 menit di semua ticker (user 2026-12-16: "bukan live, data kita saat ini maks hanya delay 10 menit") | rilis `live` (tahap lab → preview → released; paket Paid memegangnya lewat `{"all": true}`, tanpa migrasi) sesudah uji beban 1.000 koneksi, dengan go user |
+| Terminal, Free | ditutup di kode ini (SY18): harga BBCA hari ini per jam (`live_hourly` released, migrasi `20261216_050`) | sama | belum berjalan di situs: migrasi `20261216_050` di dev, push `main` dan pemindahan `live`, dengan konfirmasi user (user 2026-12-17: "Akan dijalankan nanti bersamaan perbaikan tsb.") |
+| Terminal, tidak login | ditutup di kode ini (SY18): candle hari ini diperbarui per jam, berjeda di atas 10 menit (`live_hourly` released, migrasi `20261216_050`) | sama | belum berjalan di situs: migrasi, push `main` dan pemindahan `live`, dengan konfirmasi user |
+| Terminal, Paid | ditutup di kode ini (SY18): harga tertunda paling lama 10 menit di semua ticker (`live` released; paket Paid memegangnya lewat `{"all": true}`); uji beban 1.000 aliran lolos 2026-12-17 | sama | belum berjalan di situs: push `main` dan pemindahan `live`, dengan konfirmasi user |
 | Terminal tahap berikutnya | data broker BBCA tertutup | terbuka untuk tidak login dan Free, sesudah go user | migrasi `20261215_054` (ditulis, ditahan sampai go user; tidak ikut promosi) |
 | Radar, Screener | contoh | contoh, klik membuka login atau paywall | langkah 3 |
 | Alerts | belum ada | Paid paling banyak 25 alert, admin tanpa batas (semua alert dihitung, termasuk dijeda dan berhenti; tidak login dan Free melihat tab dengan kotak Sign in / upgrade) | dibangun dalam PLAN.md TERMINAL-ALERTS; hak paket alert dan batasnya lewat migrasi rilis, dengan go user (UD328 A) |

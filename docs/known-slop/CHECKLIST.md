@@ -113,3 +113,9 @@ probe's output, the command and its result, file:line). A fail found here and fi
 
 - [ ] **[KS-32]** A mockup goes with a static picture (PNG, and an HTML page of images only), is built on the design
   system's style sheets, and passed the probe (step 0) before it is sent.
+
+## 8. Page load
+
+- [ ] **[KS-33]** Opened as a visitor, a Free and a Paid principal (fresh, and with another account's panel folds kept), no
+  ticker, panel, lock mark or button changes after it was first painted; the page paints nothing that depends on the rights
+  before it knows them, and reads the session once per load (the shell's answer).

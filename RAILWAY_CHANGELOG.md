@@ -1,5 +1,32 @@
 # Railway changelog
 
+## 2026-12-17 — The beta (`edge-bff`) and the live site (`edge-bff-live`) on `386d848b`: the page reads the data sets a principal holds from the catalog (ERRORS M819); the load test job
+
+- **The user's words (2026-12-17):** "A" (SY17: run the load test on the live site now), then "Boleh push to main" and
+  "dan pemindahan live", answering the question that named the push of `main` with the M819 fix and the load test job,
+  and the move of `live` (both data sets still at preview, so no user sees a change).
+- **Sync (01:0x UTC):** `main` and `live` both `6b9b38b0`, the branch contains `main`, nothing from another session;
+  nothing waiting (edge-bff `0fc29044` SUCCESS, orc-test-runner `c177b89e` SUCCESS, the migration job of 051 done).
+  Tests of the content: the Terminal's data-set locks and live candles (vitest), edge-bff live prices and the load test job.
+- **`main` `6b9b38b0` → `386d848b`:** `edge-bff` `01ee73ec` SUCCESS (01:07:26 UTC), `/version` `386d848b`. Other services
+  SKIPPED.
+- **`live` `6b9b38b0` → `386d848b` (01:09:42 UTC):** the push started the deployment itself, `edge-bff-live` `14105ccc`
+  SUCCESS, `/version` `386d848b`, `/ready` 200; terminal-api-live `14d3caca` SKIPPED (unchanged).
+- **Read from outside:** `GET /api/v1/live/bars` as a visitor 401 `UNAUTHENTICATED` (preview asks for a session);
+  `GET /api/v1/live/hourly` 403 `CAPABILITY_REQUIRED` (preview); HTTP smoke: 68 routes, none unexpected, a visitor's BBCA
+  200, registration 403 closed; `scripts/live_branch_services.py` 0 problems.
+- **Rollback:** `live` back to `6b9b38b0`, or edge-bff-live redeploy `ec01f731`.
+- **Load test (SY17 A; the user 2026-12-17, during it: "jalankan skrg saja gakpapa, site kt belum ada yg pakai gak usah
+  nunggu bursa close"):** orc-test-runner job `8af7c48a` (`scripts/onboarding/loadtest_job.py`, params and log
+  `verification/edge_multiuser/jobs/loadtest20261217.*`), 01:12–01:18 UTC (08:12–08:18 WIB, before the market opened),
+  through `https://app.edgefinance.id`: 1,000 streams of `/api/v1/live/bars` (BBCA, D) opened at 50 a second from one
+  account, held 300 s. Opened 1,000, held 1,000, refused 0, connect failures 0, ended early 0, errors 0; the first
+  snapshot p50 0.47 s, p95 0.71 s, max 0.90 s; 19,000 pings (19 a stream, one every 15 s); 0 bars (no trade before the
+  open: the fan-out of bars under trading is not measured). Peaks in the window (Railway metrics, 30 s): edge-bff-live
+  CPU 0.38 vCPU (0.15 before), memory 0.185 GB (0.12 before; 0.18 after, kept by the process); Redis CPU 0.016, memory
+  0.069 GB; terminal-api-live and Postgres unchanged. From outside while held: `/ready` and `/terminal` 0.16–0.40 s.
+  No error line in the edge-bff-live log. `VERDICT OK`, `JOB_EXIT 0`, `VAR_REMOVED`.
+
 ## 2026-12-17 — The beta (`edge-bff`) and the live site (`edge-bff-live`) on `6b9b38b0`: the streams an account holds read from its plan; the 10-minute data at preview (the admin and the load test's account only)
 
 - **The user's words (2026-12-17):** "Akun khusus uji beban, ok deploy sync dulu", answering the question that named the

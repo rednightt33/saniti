@@ -423,7 +423,7 @@ names what to measure.
 - **Detect (measured).** List every path that draws or reads the same value (bundles, workers, routes, draw kinds) and test
   each; a coverage test that derives the paths (`apps/edge-bff/terminal/tests/lab/coverage.test.mjs`).
 - **Examples.** M784 (Shift + wheel pans every zooming chart of the Leaderboard but the rank chart, which keeps its own wheel), M488, M489, M520, M521, M523, M518, M552, M636, M637, M730, M747, M635, M480, M481, M482, M506, M522, M527;
-  ledger `3f/L1`, `3f/B1`, `3f/TR-1`, `a2-3e/wf_0f14e7f0-edd/TL-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`.
+  ledger `3f/L1`, `3f/B1`, `3f/TR-1`, `a2-3e/wf_0f14e7f0-edd/TL-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`. Also found by CI: M820 (the data sets' exception read by the two scans, not by the lab-build gate).
 
 ## E. Access, accounts and services
 
@@ -514,6 +514,32 @@ names what to measure.
   the design system's CSS; run the probe on the mockup before sending it.
 - **Examples.** EXEC-TERMINAL-REFINE R2 (2026-12-15: "HTML interaktif yang tidak bisa diklik di penampil user (dua kali)";
   since then a static picture goes with every mockup). No ERRORS entry.
+## H. Page load
+
+### KS-33 A first paint that the person's rights then change
+
+- **Looks like.** On opening a page the ticker, panels or buttons of a holder of everything (or of the last account, or a
+  fixed default ticker) show while the page loads, and seconds later the page switches to what this person holds: another
+  ticker, a panel gone, a pane locked, lock marks and buttons appearing (M821: "Loading MAPI" with the Flow Timeline and
+  the Broker activity panel, then BBCA with "Broker data Locked" and no broker panel).
+- **Why.** The page paints from its shipped markup, the browser's kept state or a fixed default before it knows the
+  principal's rights, and applies the rights only when its data is drawn; a frame reads the session again instead of
+  taking the shell's answer, so the rights come later still.
+- **Detect (measured).** Open the page in Chromium as a visitor, a Free and a Paid principal (fresh, and with the panel
+  folds of another account kept); record every element that depends on the rights (the ticker text, each panel's shown,
+  hidden or locked state, the lock marks, the timeframe buttons) from the first paint to the drawn data: none may change
+  after it was first painted, and the rights' state is painted within the page's budget of the rights answer. Read the
+  requests: one session read per load (the shell's). The Terminal's guard: `apps/edge-bff/tests/test_rights_first_paint_browser.py`
+  (a recorder in the frame's document, every animation frame and DOM change from the first painted frame).
+- **Examples.** M821 (the Terminal on the live site, 2026-12-17, found by the user).
+- **Code.** M821, `apps/edge-bff/terminal/src/main.ts` `paintRights` (fix `30e36616`): the rights drawn in one step that
+  the first paint and the built page share, so the two cannot differ:
+  ```ts
+  function rightsOf(M: MarketData): Rights {
+    return { symbol:M.symbol, bond:!!M.fixedIncome, locked:M.lockedData || [], brokerLater:!!M.later };
+  }
+  ```
+
 ## Index
 
 Every ERRORS_AND_SOLUTIONS.md entry found or confirmed by a checker, with its classes. "Found or confirmed by a checker"
@@ -701,6 +727,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M807 | Terminal: a pane indicator's open "Filters" button had a blue border on a phone | KS-06 |
 | M808 | Terminal colour list: the keyboard focus on the selected swatch was not seen | KS-06 |
 | M809 | Backtest page: a Flow card showed a baseline of 250 while its run computed 59 | KS-21, KS-23, KS-29 |
+| M821 | Terminal: "Loading MAPI" with the Flow Timeline and the Broker activity panel, then BBCA with broker data locked | KS-33, KS-12 |
 | M825 | EDGE algo page: legend over the lines, two lists open, legend and Members window not following the view, cut subtitle, name parted from its value, blank under a short tab, grey line with nothing drawn, gated pick named | KS-01, KS-02, KS-08, KS-09, KS-11, KS-21 |
 | M826 | EDGE algo: a +22,418 % return from a right issue's wrong terms and a price glitch entered the correlations | KS-19, KS-22 |
 | M827 | EDGE algo records: catalog NULL rules, a hysteresis test on the wrong predecessor, stale header sizes | KS-29, KS-30 |

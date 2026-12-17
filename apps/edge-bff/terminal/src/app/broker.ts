@@ -3,7 +3,7 @@
 import { A_MARK } from './autoMark';
 import type { Ctx } from './context';
 import { askLocked } from './locked';
-import { $, keyOf, minus, nfCompact, pct, row, spin, store, tickCompact, visibleBars } from './context';
+import { $, foldedAtStart, keyOf, minus, nfCompact, pct, row, spin, store, tickCompact, visibleBars } from './context';
 import { closeRangeCalendar, longDay, openRangeCalendar } from '../ui/calendar';
 import { aggregate, avgPrice, fdQuadrant, fdShown, fdSplit, FD_QUADRANTS, SPLIT_LEGEND, splitFill } from '../data/brokerAgg';
 import { atLeast } from '../calc/flow';
@@ -305,7 +305,7 @@ export function initBroker(ctx: Ctx) {
     // the hidden Bandar section gets no ring: nothing would ever replace it
     ['bsBody','accBody','invBody', ...(M.hide.bandar ? [] : ['bdBody'])].forEach(id => { $(id).innerHTML = `<div class="rp-empty">${spin('Loading')}</div>` });
   }
-  setRightCollapsed((store.get('ml.broker.collapsed') ?? (M.later ? '1' : '0')) === '1');
+  setRightCollapsed(foldedAtStart('broker', !!M.later));          // ERRORS M821: main.ts paintRights's rule
   {
     const rz = $('rpResize');
     const setW = w => { rightW = clampR(w); applyRightW() };
