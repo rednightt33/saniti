@@ -382,8 +382,11 @@ for (const w of [1440, 1152, 390, 360]) await step(`R14 the card scatters' selec
    bold with a strong tail, others faded), no opsi 2"): the chosen head large in its quadrant's colour, its name bold, its
    tail strong in that colour, the other sectors faded; no ink dot, no dashed guides and no axis chips while the pointer is
    away. The card and the window draw it by one rule (cards/rot.ts ROT_SEL): their chosen head, name and tail measure the
-   same. Fails on the card of R14 (an ink dot of opsi 2 inside the coloured head, its guides and chips, an ink tail). */
+   same. Fails on the card of R14 (an ink dot of opsi 2 inside the coloured head, its guides and chips, an ink tail).
+   UD422 "B" (the user 2026-12-17): the window's chosen head and tail take the sector's own colour (its token --sec-<name>),
+   the card's keep the quadrant's; size, weight and opacity stay one rule. */
 const QCOL = ['var(--up)', 'var(--down)', 'var(--blue)'], isQ = c => QCOL.includes(c) || /^var\(--amber-[45]00/.test(c || '');
+const secTok = n => `var(--sec-${n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')},var(--text-3))`;
 const chosenOf = (box, id) => page.evaluate(([box, id]) => {
   const h = document.querySelector(box), D = h?.__drawn, s = h?.querySelector(':scope > svg'); if (!D || !s) return { err: 'no drawing' };
   const head = D.dots.filter(d => d.n === id && d.r >= 4), others = D.dots.filter(d => d.n && d.n !== id && /\bpt\b/.test(d.tag || '')), ax = s.querySelector(':scope > g.axh');
@@ -423,7 +426,8 @@ for (const w of [1440, 1152, 390, 360]) await step(`UD288 B the Rotation map car
     const v = await chosenOf('.xvw .xv-cv', id); if (v.err) bad.push(`window: ${v.err}`);
     else {
       const vh = v.head[0];
-      if (v.selo || !vh || Math.abs(vh.r - (hd?.r ?? 0)) > 0.01 || vh.op !== hd?.op || !isQ(vh.fill)) bad.push(`the window's chosen head differs from the card's: ${JSON.stringify(vh)} against ${JSON.stringify(hd)}`);
+      if (v.selo || !vh || Math.abs(vh.r - (hd?.r ?? 0)) > 0.01 || vh.op !== hd?.op) bad.push(`the window's chosen head differs from the card's: ${JSON.stringify(vh)} against ${JSON.stringify(hd)}`);
+      if (vh && vh.fill !== secTok(id)) bad.push(`the window's chosen head is not in its sector's colour (UD422 B): ${vh.fill}, not ${secTok(id)}`);
       const vt = v.tail[0], ct = m.tail[0];
       if (!vt || !ct || vt.w !== ct.w || vt.op !== ct.op || vt.c !== vh?.fill) bad.push(`the window's chosen tail differs from the card's: ${JSON.stringify(vt)} against ${JSON.stringify(ct)}`);
       if (!v.lab.some(l => l.w === '700' && l.mine)) bad.push('the window does not name its chosen sector in bold');

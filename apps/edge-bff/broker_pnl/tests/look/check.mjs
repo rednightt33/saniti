@@ -246,29 +246,46 @@ await step('F7 without broker_pnl_lab.custom (the live site): no Custom on the m
   must(!(await page.locator('.rs-ov').count()), 'Alt+B started on the main page');
 });
 
-/* EXEC-REFINE-17DEC RF3 (UD400 "1B"): a period picked with Alt+B on the page's chart (the beta's lab) leaves the chart where
-   the reader had it (its first and last candle in view within a fifth of a session); "Reset zoom" shows and frames the new
-   period; a period button still opens the new period's own view (Reset hidden). */
+/* EXEC-REFINE-17DEC RF3 (UD400 "1B"): a period picked with Alt+B leaves a chart of the whole history where the reader had it
+   (W5, the stock window). UD423 "B" (the user 2026-12-17): the page's Close and avg cost card draws only its period's candles,
+   so after an Alt+B pick it frames the new period (its default view: the period's first and last candle in view, nothing
+   before the first, Reset zoom hidden), whatever view it had; a period button still opens its own period's view. */
 const viewOf = sel => page.evaluate(s => document.querySelector(s)?._view?.() ?? null, sel);
+const frameOf = sel => page.evaluate(s => document.querySelector(s)?._frame?.() ?? null, sel);
 const sameView = (a, b) => !!a && !!b && a.a === b.a && a.b === b.b && Math.abs(a.fa - b.fa) < 0.2 && Math.abs(a.fb - b.fb) < 0.2;
-await step('F8 Alt+B on the page\'s chart keeps its view (RF3); Reset zoom frames the new period; a period button frames its period', async () => {
-  await open();
-  const v0 = await viewOf('#trap .tr-c'); const b = await box('#trap .tr-c .lw-c');
-  if (SHOTS) await page.locator('#trap').screenshot({ path: join(SHOTS, 'rf3_page_before.png') });
+/** the card frames its period: the first candle (0) and the last (n - 1) in view, at most the half-bar margin before the first */
+const framed = f => !!f && f.from <= 0 && f.from >= -1 && f.to >= f.n - 1;
+const altB = async (b, dx) => {
   const x = b.x + b.width * 0.5, y = b.y + b.height * 0.4;
   await page.mouse.move(x, y); await settle(150); await page.keyboard.press('Alt+KeyB'); await settle(200);
   must(await page.locator('.rs-ov').count() === 1, 'Alt+B did not start on the page');
-  await page.mouse.down(); await page.mouse.move(x + 90, y, { steps: 6 }); await page.mouse.up(); await settle(900);
+  await page.mouse.down(); await page.mouse.move(x + dx, y, { steps: 6 }); await page.mouse.up(); await settle(900);
+};
+await step('F8 Alt+B on the page\'s Close and avg cost card frames the new period (UD423 B), from its default view and from a view the reader moved; a period button frames its period', async () => {
+  await open();
+  const b = await box('#trap .tr-c .lw-c');
+  if (SHOTS) await page.locator('#trap').screenshot({ path: join(SHOTS, 'ud423_page_before.png') });
+  await altB(b, 200);
   must(await page.locator('.seg[data-f="per"] button[data-v="CUS"].on').count() === 1, 'the page is not on its Custom period');
-  const v1 = await viewOf('#trap .tr-c');
-  must(sameView(v0, v1), `the chart moved: ${JSON.stringify(v0)} -> ${JSON.stringify(v1)}`);
-  if (SHOTS) { await page.mouse.move(2, 2); await page.locator('#trap').screenshot({ path: join(SHOTS, 'rf3_page_after.png') }) }
-  must(await page.locator('#trap .lw-rs:not([hidden])').count() === 1, 'Reset zoom is not shown after the Alt+B pick');
-  await page.click('#trap .lw-rs'); await settle(900);
-  const v2 = await viewOf('#trap .tr-c'), pv = sp(await page.locator('.seg[data-f="per"] button[data-v="CUS"]').getAttribute('title') || '');
-  must(!sameView(v1, v2) && await page.locator('#trap .lw-rs[hidden]').count() === 1, `Reset zoom did not frame the period: ${JSON.stringify(v2)} ${pv}`);
+  const f1 = await frameOf('#trap .tr-c');
+  must(framed(f1), `the card does not frame the new period: ${JSON.stringify(f1)}`);
+  if (SHOTS) { await page.mouse.move(2, 2); await page.locator('#trap').screenshot({ path: join(SHOTS, 'ud423_page_after.png') }) }
+  must(await page.locator('#trap .lw-rs[hidden]').count() === 1, 'Reset zoom is shown after the Alt+B pick (the card should be on its default view)');
+  // the reader zooms the card in (wheel over the chart, then rests), so its view is no longer the default; a second pick still frames
+  const b2 = await box('#trap .tr-c .lw-c'); await page.mouse.move(b2.x + b2.width * 0.7, b2.y + b2.height * 0.4);
+  for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, -240); await settle(120) }
+  await settle(600);
+  const z = await frameOf('#trap .tr-c');
+  must(!framed(z) && await page.locator('#trap .lw-rs:not([hidden])').count() === 1, `the wheel did not zoom the card in: ${JSON.stringify(z)}`);
+  // a second pick, inside the zoomed view, makes a shorter period (a pick of the same period redraws nothing)
+  const per = async () => sp(await page.locator('.seg[data-f="per"] button[data-v="CUS"]').getAttribute('title') || ''), per1 = await per();
+  await altB(await box('#trap .tr-c .lw-c'), -70);
+  const f2 = await frameOf('#trap .tr-c'), per2 = await per();
+  must(per2 !== per1, `the second pick did not change the period: ${per2}`);
+  must(framed(f2) && f2.n !== f1.n && await page.locator('#trap .lw-rs[hidden]').count() === 1, `after a zoom, the Alt+B pick kept the view: ${JSON.stringify(f2)} (zoomed ${JSON.stringify(z)})`);
   await seg('per', '20D'); await settle(600);
   must(await page.locator('#trap .lw-rs[hidden]').count() === 1, 'a period button left a kept view (Reset zoom shown)');
+  must(framed(await frameOf('#trap .tr-c')), 'a period button did not frame its period');
 });
 
 /* ---------- R, T: the ribbons and the table ---------- */

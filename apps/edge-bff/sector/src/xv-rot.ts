@@ -1,8 +1,8 @@
 /* EXEC-SECTOR-WINDOWS: the Rotation tab's expand windows (mockup verification/sector/mockups/EDGE_mockup_sector_rot_windows.html,
    the user's decisions in PLAN.md SECTOR-SUBPANEL-WINDOWS 11):
    - Rotation map: the sectors (left), the map with their weekly tails in the card's own selected state, sectors only (the
-     user 2026-12-13: "purely sektor kuadran saja"), the chosen sectors' stocks on the same measures (table; a stock clicked
-     there is marked in the table only);
+     user 2026-12-13: "purely sektor kuadran saja"), a chosen sector's dot and tail in its own colour (UD422 B, 2026-12-17),
+     the chosen sectors' stocks on the same measures (table; a stock clicked there is marked in the table only);
    - Direction and speed: the card's compass tiles at their own size (left), the stocks' moves (right, a table only);
    - Rotation detail: the sectors' quadrant now and before, speed and last change (left), the stocks (right, a table only);
    - Stock momentum quadrant: the stocks per corner (left), the chosen sectors' stocks on 1M x 5D (chart, opsi 2), the stocks
@@ -50,13 +50,17 @@ export const rmWin: XDef = { mode: 'chart', open(x) {
       on: r => isHi(st, r.n), onRow: (n, e) => { (e.ctrlKey || e.metaKey) ? addTo(st, n) : choose(st, n) && (st.pick = null); x.draw() },
       onPeek: n => { if (st.peekS !== n) { st.peekS = n; x.repaint() } } });
     x.el.cht.textContent = `Relative strength × momentum vs ${D.market}`; x.el.chs.textContent = `across = relative strength · up = momentum · tail ${st.tw}W · ${dl(D, E)}`;
-    // the map keeps the card's selected state in the quadrants' colours (the user 2026-12-13); the highlighted sectors are the
-    // large ones (RF13: a click highlights, Ctrl/Cmd adds or removes, a click again or Esc clears)
-    legend(x, [{ id: 'sel', t: D.short(st.sel), c: qc(st.sel) }, ...chosen.filter(n => n !== st.sel).map(n => ({ id: 'x:' + n, t: D.short(n), c: qc(n), rm: true })), { id: 'o', t: 'Other sectors (faded)', c: '#d1d5db' }]);
-    // the card's own selected state (no opsi 2 on this map): each dot in its quadrant's colour; the chosen ones full, larger,
-    // bold and with a strong tail; the others faded (the user 2026-12-13). One rule with the card: cards/rot.ts ROT_SEL (UD288 B)
+    // the map keeps the card's selected state (the user 2026-12-13): the chosen sectors are the large ones (RF13: a click
+    // highlights, Ctrl/Cmd adds or removes, a click again or Esc clears). UD422 "B" (the user 2026-12-17): a chosen sector's
+    // dot, its tail and its legend chip take the sector's own colour (sector-colors.ts, as its swatch in the tables); the
+    // quadrants' tints stay, and the other sectors stay as they were, faded in their quadrant's colour
+    const cOf = (n: string, on: boolean) => (on ? secC(n) : qc(n));
+    legend(x, [{ id: 'sel', t: D.short(st.sel), c: cOf(st.sel, chosen.includes(st.sel)) }, ...chosen.filter(n => n !== st.sel).map(n => ({ id: 'x:' + n, t: D.short(n), c: secC(n), rm: true })), { id: 'o', t: 'Other sectors (faded)', c: '#d1d5db' }]);
+    // the card's own selected state (no opsi 2 on this map): the chosen ones full, larger, bold and with a strong tail in their
+    // sector's colour (UD422 B); the others faded in their quadrant's colour (the user 2026-12-13). Sizes, weights and
+    // opacities: one rule with the card, cards/rot.ts ROT_SEL (UD288 B)
     const ON = ROT_SEL.on, OFF = ROT_SEL.off;
-    const pts = (): XPoint[] => D.names.map(n => { const g = K.rot[n], on = chosen.includes(n), pk = n === st.peekS, c = qc(n), q = qOf(n);
+    const pts = (): XPoint[] => D.names.map(n => { const g = K.rot[n], on = chosen.includes(n), pk = n === st.peekS, c = cOf(n, on), q = qOf(n);
       const tail = Array.from({ length: st.tw }, (_, j) => [g.rs[E - 5 * (st.tw - j)], g.mom[E - 5 * (st.tw - j)]] as [N, N]).filter(t => fin(t[0]) && fin(t[1])) as [number, number][];
       return { n, x: g.rs[E] as number, y: g.mom[E] as number, r: on ? ON.r : 6, fill: c, op: on || pk ? 1 : OFF.op, stroke: 'var(--surface)', sw: on ? ON.sw : 1, label: D.short(n), lc: on ? 'var(--text)' : pk ? 'var(--text-2)' : '#b3b9c2', strong: on, tail, tailOp: on ? ON.tailOp : pk ? 0.55 : OFF.tailOp, ...(on ? { tailW: ON.tailW, tailDot: ON.tailDot } : {}),
         lg: n === st.sel ? 'sel' : on ? 'x:' + n : 'o', tip: `<b>${esc(n)}</b><br>Relative strength ${f2(g.rs[E] as number)}<br>Momentum ${f2(g.mom[E] as number)}<br>${esc(W.quad[q as string] || '—')}<br><span class="mut">${esc(W.xv.clickLine)}</span>` } }).filter(p => fin(p.x) && fin(p.y));

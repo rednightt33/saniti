@@ -58,7 +58,8 @@ function bindToolbar(root: HTMLElement) {
   const tq = $('.tkq[data-pk="tk"]', root); if (tq) wireTkBox(tq, v => setF('tk', v));
 }
 /** the page's Custom period (beta: broker_pnl_lab.custom). EXEC-REFINE-17DEC RF3 (UD400 "1B"): a period picked with Alt+B
-    (`keep`) leaves the page's charts where the reader had them (lw.ts lwCarry); the Custom button frames the new period */
+    (`keep`) leaves the page's charts of the whole history where the reader had them (lw.ts lwCarry); the Close and avg cost
+    card, which draws only its period, frames the new period (UD423 "B", the user 2026-12-17), as the Custom button does */
 function setCustom(r: { from: string; to: string }, keep = false) {
   if (keep) lwCarry(h => !FW || !FW.el.contains(h));
   S.F.per = 'CUS'; S.F.cus = r; for (const z in LWZ) delete LWZ[z]; resetViews(); render(true);
