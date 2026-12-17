@@ -33529,22 +33529,23 @@
    "run": "",
    "finding_id": "CHART-PATTERNS-F4",
    "title": "The Terminal indicator I68 Chart Patterns (lab): the drawing of mockup v2 and the causal breakout signals",
-   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS F4; the user's go 2026-12-17 \"Gas both.\", CP51: every timeframe, mockup v2): (1) on the beta's lab Terminal (admin), Chart Patterns on 1D, 4h, 1h and another timeframe draws each pattern as mockup v2: the area, the lines and zigzag, the name badge 'Potential ...' in a series colour, the point labels (Bottom 1/2, Top 1/2, shoulders, head), the target as a dotted move ending in a flag, the invalidation dashed; no two badges or labels overlap (C10), active patterns first; (2) hover fades the others and shows the card, a click marks a pattern without a popover and a second click or Esc clears it (C6a), zoom, pan and reset keep the drawing on its candles (C2-C5); (3) Show (Recent, one per move / Active only / Every pattern), Direction, Textbook only and Profile change what is drawn as named; (4) the outputs breakout_up and breakout_down are 1 exactly on the bars the engine confirms a breakout of that direction, and cut at t they equal the full series up to t; the Screener and the Backtest offer I68 with Textbook and Profile only; (5) the Terminal's look is otherwise unchanged (look_check11).",
+   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS F4; the user's go 2026-12-17 \"Gas both.\", CP51: every timeframe, mockup v2): (1) on the beta's lab Terminal (admin), Chart Patterns on 1D, 4h, 1h and another timeframe draws each pattern as mockup v2: the area, the lines and zigzag, the name badge 'Potential ...' in a series colour, the point labels (Bottom 1/2, Top 1/2, shoulders, head), the target as a dotted move ending in a flag, the invalidation dashed; no two badges or labels overlap (C10), active patterns first; (2) hover fades the others and shows the card, a click marks a pattern without a popover and a second click or Esc clears it (C6a), zoom, pan and reset keep the drawing on its candles (C2-C5); (3) Show (Recent, one per move / Active only / Every pattern), Direction, Textbook only and Profile change what is drawn as named; (4) the outputs breakout_up and breakout_down are 1 exactly on the bars the engine confirms a breakout of that direction, and cut at t they equal the full series up to t; the Screener and the Backtest do not offer I68 (a Terminal-only indicator, CP55 B: `terminal_only`); (5) the Terminal's look is otherwise unchanged (look_check11).",
    "errors": [],
    "fix_commits": [
     "d0ffa5a3",
     "95001602",
     "63beeb4b",
     "80641b18",
-    "431426d6"
+    "431426d6",
+    "421997f5"
    ],
-   "fix_note": "apps/edge-bff/terminal/src/lab/index.ts (F.chart_patterns, DRAWINGS.chart_patterns), src/app/indicators.ts (DrawingPrim patterns), indRegistry.json I68, releases.json I68 lab, screener-overlay.json I68, the regenerated registries, tests/calc/chart_patterns.test.ts",
+   "fix_note": "apps/edge-bff/terminal/src/lab/index.ts (F.chart_patterns, DRAWINGS.chart_patterns), src/app/indicators.ts (DrawingPrim patterns), indRegistry.json I68, releases.json I68 lab, screener-overlay.json I68, the regenerated registries, tests/calc/chart_patterns.test.ts ; 421997f5: terminal_only (CP55 B), the hover by the pointer, numberFormat, no Alpha group (M840)",
    "runs_on": "branch",
    "author_test": "By its author only: terminal vitest tests/calc/chart_patterns.test.ts 5 of 5, tsc 0 errors; backtest-worker npm test (the look-ahead gate computes I68 at every option: ok); screener registry regenerated (I68 history_class recursive, whole-history); the drawing checked on synthetic data in the real lab build (mockup v2 screenshots and video)",
    "status": "to_check",
    "open_row": "",
    "recheck": [],
-   "recheck_action": "Open the beta Terminal as the admin, add Chart Patterns on several stocks and timeframes; hover, click, Esc, zoom, pan, reset; change each setting; then a Screener condition and a Backtest with I68.",
+   "recheck_action": "Open the beta Terminal as the admin, add Chart Patterns on several stocks and timeframes; hover, click, Esc, zoom, pan, reset; change each setting ; check that the Screener and the Backtest do not offer it.",
    "tested_out_by": "none",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS F4; ERRORS M837, M838",
    "from": "feature",
@@ -33629,6 +33630,60 @@
    "tested_out_by": "none",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS F3",
    "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M840",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal: kode I68 mengikuti aturan Terminal",
+   "run": "",
+   "finding_id": "M840",
+   "title": "I68's Terminal code broke three Terminal rules and its Terminal-only list named a lab item in the public Backtest registry",
+   "finding": "ERRORS M840: the Terminal suite failed on I68: the hover read chart.subscribeCrosshairMove (crosshair_lead), three toLocaleString calls (intl_cache), the Alpha group listed I68 (ind_menu), and the Backtest registry filtered with nothing released named I68 (lab/coverage).",
+   "errors": [
+    "M840"
+   ],
+   "fix_commits": [
+    "421997f5"
+   ],
+   "fix_note": "terminal/src/app/indicators.ts (DrawingPrim pointer listeners, cpNum), indRegistry I68, shared/release-filter.mjs",
+   "runs_on": "branch",
+   "author_test": "By its author only: terminal npx vitest run 1,730 of 1,732 before the release-filter fix, then tests/lab 47 of 47 and the four failing files 35 of 35",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Hover, click and Esc on a pattern with two charts in the Terminal (one following the other); the badge prices; the indicator menu groups; a public build of the Backtest page holds no I68 text.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M840",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M839",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Screener: tidak ada hitungan pola di screener-worker",
+   "run": "",
+   "finding_id": "M839",
+   "title": "Every screener-worker publication would compute the chart-pattern indicator I68 for every stock",
+   "finding": "ERRORS M839: with I68 in the registries, the screener-worker's snapshot build pre-warmed it for every ticker at each publication (31.6 s for 200 synthetic stocks of 600 bars), whatever its stage, on the worker the live site shares; the patterns.test.ts swap test failed for it.",
+   "errors": [
+    "M839"
+   ],
+   "fix_commits": [
+    "421997f5"
+   ],
+   "fix_note": "indRegistry I68 terminal_only; build-registry.mjs; the regenerated registries (the Screener registry without I68)",
+   "runs_on": "branch",
+   "author_test": "By its author only: the regenerated registries hold no I68; the Pattern Scan scan moves to its own worker (CP55 B)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Read the screener-worker registry and snapshot: no I68 series pre-warmed; time a refresh against main.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M839; EXEC CP55 B",
+   "from": "fix",
    "step8_fate": null,
    "step8_key": null
   }

@@ -24326,9 +24326,11 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
       penggabungan berikutnya. Rumus (`terminal/src/lab/index.ts`) memberi dua sinyal kausal, `breakout_up` dan
       `breakout_down` (1 pada bar breakout terkonfirmasi); gambarnya (DRAWINGS `patterns`, `app/indicators.ts`
       DrawingPrim) mengikuti mockup v2: area, garis, badge "Potential ...", label titik, target berbendera, invalidation,
-      hover, klik (C6a), Esc. Pengaturan Show dan Direction hanya untuk gambar (bukan parameter rumus), jadi Screener dan
-      Backtest hanya menawarkan Textbook dan Profile. Masuk ke registri Backtest dan Screener (lab), gerbang look-ahead
-      lulus untuk I68 (`npm test` backtest-worker: "every registry indicator ... every option" ok).
+      hover, klik (C6a), Esc. Pengaturan Show dan Direction hanya untuk gambar (bukan parameter rumus). Sesudah CP55 B (2026-12-17)
+      I68 hanya indikator Terminal: baris registrinya `terminal_only`, jadi tidak ada di registri Backtest dan Screener
+      (`421997f5`); sebelumnya gerbang look-ahead lulus untuk I68 di setiap pengaturan. Suite Terminal menemukan tiga
+      pelanggaran aturan Terminal di kode I68 dan satu kebocoran nama lab di registri Backtest publik (ERRORS M840,
+      diperbaiki).
       - Ditemukan saat membangun: ERRORS M837 (pembuat registri Screener akan berjalan lebih dari 1 jam karena mesin
         pola mahal; diperbaiki: sinyal bilangan bulat langsung "discrete", Show/Direction keluar dari default rumus;
         seluruh pembuatan kini sekitar 25 menit di mesin ini, bagian I68 sekitar 90 detik) dan M838 (versi mesin

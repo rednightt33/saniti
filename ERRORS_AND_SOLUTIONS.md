@@ -8980,7 +8980,29 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M839 — Every screener-worker publication would compute the chart-pattern indicator I68 for every stock, a lab item included, on the worker the live site shares (found 2026-12-17 by a test of the merged Pattern Scan backend; OPEN: asked as CP52)
+### M840 — The Terminal indicator I68 broke three Terminal rules and its Terminal-only listing put a lab name into the public Backtest registry (found 2026-12-17 by the Terminal's own test suite before any deploy; fixed in `421997f5` on the session branch, not deployed, tested by its author only)
+
+- **Symptom:** `npx vitest run` in `apps/edge-bff/terminal` failed five tests after I68 (EXEC-CHART-PATTERNS F4):
+  `crosshair_lead` ("app/indicators.ts listens to the price chart's crosshair; use ctx.onCross"), `intl_cache` (three
+  `toLocaleString` calls in `app/indicators.ts`), `ind_menu` (the Alpha group listed I68), and `lab/coverage` twice (the
+  Backtest registry, filtered with nothing released, still named I68).
+- **Verified root cause:** the author ran the I68 test file and the type check, not the Terminal suite, whose rules
+  hold the shell's conventions: (1) the pattern hover read `chart.subscribeCrosshairMove`, which fires again for a chart
+  that follows another and is the session's (ctx.onCross); (2) the badge and card prices made a formatter per call instead
+  of the cached `numberFormat`; (3) the registry row copied `collections: ["Alpha"]` from an Alpha row, though I68 is not
+  one of the user's Alpha indicators; (4) the new `terminal_only` list of `backtest-registry.json` (CP55 B) was a second
+  list of items the release filter did not know.
+- **Class:** a new indicator's Terminal code and registry row checked by its own test only; a new list of item ids in a
+  file a page imports, outside the release filter's specs.
+- **Solution:** the hover and the click read the pointer on the chart element (`pointermove`, `pointerleave`, `click`,
+  the left price scale's width taken off; the listeners removed when the drawing is detached, which the click listener was
+  not); prices through `numberFormat`; no Alpha group; `shared/release-filter.mjs` filters the `terminal_only` list by its
+  ids as the indicators. The Terminal suite passes (1,732 tests).
+- **Status:** fixed on the session branch, not deployed; tested by its author only (RECHECK).
+- **Lesson (Part D):** a new indicator runs its page's whole suite before it is called built (INDICATOR_BETA_TO_LIVE.md
+  Part A step 9 already says so).
+
+### M839 — Every screener-worker publication would compute the chart-pattern indicator I68 for every stock, a lab item included, on the worker the live site shares (found 2026-12-17 by a test of the merged Pattern Scan backend; decided by the user, CP55 B, and fixed in `421997f5` on the session branch, not deployed, tested by its author only)
 
 - **Symptom:** after the Pattern Scan backend was merged with I68 in the registries, its test "a scan stopped by a
   publication swap" (`apps/screener-worker/tests/patterns.test.ts`) failed on every run: the scan of 40 synthetic stocks
@@ -8994,10 +9016,10 @@ in its staleness check.
 - **Class:** any formula whose run is expensive (the pattern engine, later cross-asset or macro formulas that read many
   series) is paid at every publication by the pre-warm and at every screen by the planner, which prices every indicator
   with one prior (M837 "Not covered"); its release stage does not limit it.
-- **Not fixed yet (the user's decision, CP52):** A I68 stays a Terminal indicator only until F5 (the Backtest step), out of
+- **Decided (CP55 B, the user 2026-12-17: "Worker hanya untuk halaman Pattern Scan; I68 hanya di Terminal"):** I68 left the Backtest and Screener registries (`terminal_only`, INDICATOR_BETA_TO_LIVE.md Part A step 6); a pattern worker of its own scans for Pattern Scan, so the screener-worker computes no pattern. Before that, the options were: A I68 stays a Terminal indicator only until F5 (the Backtest step), out of
   the Screener and Backtest registries (a small derived switch in the registry builders); B a per-indicator cost measure
   from the generator's deterministic work meter, which the pre-warm and the planner read (general, larger); C accept the
-  cost. The test stays red on the session branch until then; nothing deploys from it.
+  cost.
 - **Lesson (Part D):** a formula enters every place the registry reaches (Terminal, Backtest, Screener, its pre-warm, the
   CI generators); before adding an expensive one, its cost is measured where each of those runs it.
 
