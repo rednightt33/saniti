@@ -24,21 +24,24 @@ last close). Three ways to draw them:
 --dump FILE also writes one row a breakout (its type, stage, its matched entries' reach, its fingerprint and marks) for
 the studies of what separates reached from failed; the file holds market data and stays out of Git.
 The marks as in measure_all.py. The final-test period is LOCKED: no matched entry reads a bar on or after test_from.
-In sample: nothing here is the final test."""
+In sample: nothing here is the final test, except with --final-test (EXEC.md step 1.12, CP47): the one reading of the
+final-test candidates (replay.ts --final-test), every bar loaded, the matched entries on the same bars; --split then
+only fills the build and check columns and is given as the first day after the data."""
 import argparse, json, random
 from pathlib import Path
 import numpy as np
 HERE = Path(__file__).resolve().parent
 ap = argparse.ArgumentParser(); ap.add_argument('--dataset', required=True); ap.add_argument('--split', required=True); ap.add_argument('--profile', default='flag-v0-uncalibrated')
-ap.add_argument('--dump', default=None)
+ap.add_argument('--dump', default=None); ap.add_argument('--final-test', action='store_true')
 ap.add_argument('--mode', required=True, choices=['market', 'stock', 'near']); ap.add_argument('--far', type=int, default=400)
 ap.add_argument('--k', type=int, default=20); ap.add_argument('--near', type=int, default=120); ap.add_argument('--seed', type=int, default=11); ap.add_argument('--window', type=int, default=60)
 a = ap.parse_args(); D = HERE / 'datasets' / a.dataset; man = json.loads((D / 'manifest.json').read_text()); test_from = man['split']['test_from']
-doc = json.loads((HERE / 'out' / f"candidates-{man['snapshot_id']}-{a.profile}-train.json").read_text())
+SET = 'test' if a.final_test else 'train'
+doc = json.loads((HERE / 'out' / f"candidates-{man['snapshot_id']}-{a.profile}-{SET}.json").read_text())
 bars = {}
 def stock(t):
     if t not in bars:
-        rows = [r for r in json.loads((D / f'{t}.json').read_text())['rows'] if r[0][:10] < test_from]      # the locked period is never loaded
+        rows = [r for r in json.loads((D / f'{t}.json').read_text())['rows'] if a.final_test or r[0][:10] < test_from]      # the locked period is loaded only by --final-test
         H, L, C = (np.array([r[k] for r in rows], float) for k in (2, 3, 4))
         tr = np.maximum(H - L, np.maximum(np.abs(H - np.roll(C, 1)), np.abs(L - np.roll(C, 1)))); tr[0] = H[0] - L[0]
         atr = np.full(len(C), np.nan); atr[13:] = np.convolve(tr, np.ones(14) / 14, 'valid')                 # a plain 14-bar mean of the true range
@@ -86,7 +89,7 @@ for p in doc['patterns']:
         for x in rnd.sample(pool, a.k):
             s, r = walk(H, L, C, x, d, up, dn); mres += r; won += s == 'reached'; lost += s == 'failed'
     rows.setdefault(p['type'], []).append((p['stage'], won / (won + lost) if won + lost >= 5 else np.nan, res - mres / a.k, p['refDate'] < a.split, res))
-    if a.dump: dump.append({'id': p['id'], 'ticker': p['ticker'], 'type': p['type'], 'stage': p['stage'], 'matched': won / (won + lost) if won + lost >= 5 else None, 'build': p['refDate'] < a.split, 'fingerprint': p['fingerprint'], 'flags': p['flags']})
+    if a.dump: dump.append({'id': p['id'], 'ticker': p['ticker'], 'type': p['type'], 'stage': p['stage'], 'matched': won / (won + lost) if won + lost >= 5 else None, 'build': p['refDate'] < a.split, 'dir': p['dir'], 'fingerprint': p['fingerprint'], 'flags': p['flags']})
 def line(name, R):
     st = np.array([r[0] for r in R]); pm = np.array([r[1] for r in R]); dr = np.array([r[2] for r in R]); b = np.array([r[3] for r in R])
     m = ((st == 'reached') | (st == 'failed')) & ~np.isnan(pm); y = (st == 'reached').astype(float)
@@ -97,7 +100,7 @@ def line(name, R):
     rh = 1.645 * dr.std(ddof=1) / np.sqrt(len(dr)) * 100; f = lambda v: 'n < 30' if np.isnan(v) else f'{v:+.1f}'
     return (f'| {name} | {len(R)} | {y[m].mean() * 100:.1f}% | {pm[m].mean() * 100:.1f}% | {e:+.1f} ({lo:+.1f}..{hi:+.1f}) | {f(eb)} | {f(ec)} | '
             f'{dr.mean() * 100:+.2f}% ({dr.mean() * 100 - rh:+.2f}..{dr.mean() * 100 + rh:+.2f}) | {mark} |')
-print(f'### {a.dataset} ({a.profile}, training set, build before {a.split}, check from it); {sum(len(v) for v in rows.values())} breakouts, {a.k} matched entries each, mode {a.mode}, seed {a.seed}; {skipped} left out (target already passed at the close)\n')
+print(f'### {a.dataset} ({a.profile}, {"FINAL-TEST set, one reading" if a.final_test else "training set"}, build before {a.split}, check from it); {sum(len(v) for v in rows.values())} breakouts, {a.k} matched entries each, mode {a.mode}, seed {a.seed}; {skipped} left out (target already passed at the close)\n')
 print('| type | breakouts | reach | matched | excess, points (90% range) | build | check | result above matched (90% range) | mark |\n|---|---|---|---|---|---|---|---|---|')
 for t in sorted(rows): print(line(t, rows[t]))
 print(line('ALL', [r for v in rows.values() for r in v]))
