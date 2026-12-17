@@ -45,11 +45,11 @@ export const api = {
     name, message: a.message, ticker: a.ticker, timeframe: a.timeframe, conditions: a.conditions, trigger: a.trigger,
     expires_at: a.expires_at, notify: a.notify }),
   bulk: (action: 'pause' | 'resume' | 'delete', ids: string[]) => call<{ changed: number }>('POST', `${A}/bulk`, { action, ids }),
-  log: (days: number) => call<{ events: AlertEvent[]; unread: number }>('GET', `${A}/log?days=${days}`),
+  log: (days: number, before?: number) => call<{ events: AlertEvent[]; unread: number; total?: number; more?: boolean }>('GET', `${A}/log?days=${days}${before ? `&before=${before}` : ''}`),
   read: () => call<{ read: number }>('POST', `${A}/log/read`, {}),
   settings: () => call<{ settings: Settings }>('GET', `${A}/settings`),
   putSettings: (s: Settings) => call<{ settings: Settings }>('PUT', `${A}/settings`, s),
-  csv: (days: number) => `${A}/log.csv?days=${days}`,
+  csv: (days: number, ticker = '') => `${A}/log.csv?days=${days}${ticker ? `&ticker=${encodeURIComponent(ticker)}` : ''}`,
   /** UD343 (ALERTS_PAGE_MOCKUP's head pills): the publication's dates (terminal-api GET /state through edge-bff; it grants
       no file) */
   dates: () => call<{ price_through?: string | null; broker_through?: string | null }>('GET', '/api/terminal/v1/state'),

@@ -75,3 +75,6 @@ tr.read td .nm{font-weight:500;color:var(--text-2)}
 .pop .menu-item .ic{flex:none;color:var(--text-2)}
 .pop .menu-item.danger,.pop .menu-item.danger .ic{color:var(--red)}
 .pop .ic-sp{display:inline-block;width:16px;flex:none}
+.stale{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:8px 12px;border-radius:var(--r-md);background:var(--amber-bg);color:var(--text-2);font-size:var(--fs-sm)}
+.stale .ic{flex:none;color:var(--text-3)}
+.stale span{flex:1}

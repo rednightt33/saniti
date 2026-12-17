@@ -446,9 +446,18 @@ addEventListener("message", e => {
     if (!frames.includes(e.source) || Edge.tabState(e.data?.route) === "absent" || !["terminal", "backtest", "screener", "radar", "overview", "sector", "corp_actions", "broker_pnl", "leaderboard", "watchlist", "alerts"].includes(e.data.route)) return;
     // WORKSPACE-TABS decision 3: a page asked from another page opens in a tab of its own (the tab already showing it,
     // else a new one, else the active tab when 8 are open); the Terminal on the ticker the page has just stored
-    if (wsInUse()) { workspace.link(e.data.route, e.data.route === "terminal" ? storedSymbol() : null); return; }
-    shellGo(e.data.route);
+    if (wsInUse()) workspace.link(e.data.route, e.data.route === "terminal" ? storedSymbol() : null);
+    else shellGo(e.data.route);
+    if (e.data.route === "terminal" && typeof e.data.tf === "string") terminalTf(e.data.tf);
 });
+/* ERRORS P-08: an open Terminal (the active tab's, or the Terminal page's) is asked for an interval; a Terminal opened now
+   reads it from storage (ml.tf) as it loads */
+function terminalTf(tf) {
+    setTimeout(() => {
+        const f = (wsInUse() ? workspace.activeFrame() : null) || document.querySelector(".terminal-page iframe.terminal-frame");
+        try { f?.contentWindow?.postMessage({ source:"edge", type:"tf", tf }, location.origin); } catch { /* not there */ }
+    }, 0);
+}
 function Shell({ route, go, children, chart = false, mobilePanelOpen = false, guest = false }) {
     const viewRecord = currentView;
     // track guest (decision 1 of 2026-11-19): the box the Terminal asks for when the principal does not hold a ticker, an
@@ -3344,6 +3353,7 @@ const alertNotices = (() => {
     function openChart(e) {
         try { localStorage.setItem("ml.symbol", e.ticker); const tf = { "1D":"D", "1W":"W", "1M":"M" }[e.timeframe] || e.timeframe; if (tf) localStorage.setItem("ml.tf", tf); } catch { /* storage off */ }
         if (shellGo) shellGo("terminal");
+        const tfk = { "1D":"D", "1W":"W", "1M":"M" }[e.timeframe] || e.timeframe; if (tfk) terminalTf(tfk);
     }
     function paint() {
         const more = shown.length - MAX_SHOWN;

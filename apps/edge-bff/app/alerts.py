@@ -523,13 +523,26 @@ class AlertStore:
                 WHERE owner_key=%s AND alert_id = ANY(%s) AND status IN ('paused', 'triggered')
                   AND (expires_at IS NULL OR expires_at > now())''', (owner, ids)).rowcount
 
+    @staticmethod
+    def since(days, now=None):
+        """ERRORS P-07: the start of a period of `days` calendar days on the exchange's clock, today included ("Today" is
+        from 00:00 WIB, "7D" the six days before it too), not a rolling count of hours."""
+        today = (now or datetime.now(timezone.utc)).astimezone(WIB).date()
+        return datetime.combine(today - timedelta(days=days - 1), dtime(0, 0), WIB)
+
     def log(self, owner, days, ticker=None, before=None, limit=LOG_PAGE):
         with self.connect() as c:
             return c.execute('''SELECT event_id, alert_id, alert_name, ticker, timeframe, fired_at, bar_time, data_date, late,
                     message, "values", sent, read_at FROM edge_bff.alert_events WHERE owner_key=%s AND site=%s
-                    AND fired_at >= now() - make_interval(days => %s) AND (%s::text IS NULL OR ticker=%s)
+                    AND fired_at >= %s AND (%s::text IS NULL OR ticker=%s)
                     AND (%s::bigint IS NULL OR event_id < %s) ORDER BY event_id DESC LIMIT %s''',
-                             (owner, self.site, days, ticker, ticker, before, before, limit)).fetchall()
+                             (owner, self.site, self.since(days), ticker, ticker, before, before, limit)).fetchall()
+
+    def log_count(self, owner, days, ticker=None):
+        """ERRORS P-02: how many firings the period holds (the Log's foot says how many are shown of them)."""
+        with self.connect() as c:
+            return c.execute('''SELECT count(*) AS n FROM edge_bff.alert_events WHERE owner_key=%s AND site=%s AND fired_at >= %s
+                AND (%s::text IS NULL OR ticker=%s)''', (owner, self.site, self.since(days), ticker, ticker)).fetchone()['n']
 
     def unread(self, owner):
         with self.connect() as c:
@@ -872,19 +885,26 @@ class Alerts:
             if ticker and not TICKER.fullmatch(ticker):
                 raise invalid('ticker', 'ticker is 1 to 12 capital letters or digits')
             rows = await asyncio.to_thread(store.log, p.owner_key, days, ticker or None, before or None)
-            return JSONResponse({'events': jsonable_encoder([event_of(r) for r in rows]), 'unread': await asyncio.to_thread(store.unread, p.owner_key)})
+            # ERRORS P-02: a page of LOG_PAGE rows, the period's total and whether older rows follow (?before=<oldest id>)
+            total = await asyncio.to_thread(store.log_count, p.owner_key, days, ticker or None)
+            return JSONResponse({'events': jsonable_encoder([event_of(r) for r in rows]), 'unread': await asyncio.to_thread(store.unread, p.owner_key),
+                                 'total': total, 'more': len(rows) == LOG_PAGE})
 
         @app.get('/api/v1/alerts/log.csv')
         async def log_csv(days: int = 30, ticker: str = '', p: Principal = Depends(reader)):
             if not 1 <= days <= LOG_DAYS:
                 raise invalid('days', f'days is from 1 to {LOG_DAYS}')
+            if ticker and not TICKER.fullmatch(ticker):
+                raise invalid('ticker', 'ticker is 1 to 12 capital letters or digits')
             rows = await asyncio.to_thread(store.log, p.owner_key, days, ticker or None, None, 10000)
+            # ERRORS P-11: a cell a spreadsheet would read as a formula (=, +, -, @, a tab or a return first) starts with '
+            safe = lambda v: "'" + v if isinstance(v, str) and v[:1] in ('=', '+', '-', '@', '\t', '\r') else v
             out = io.StringIO()
             w = csv.writer(out)
             w.writerow(['time_wib', 'alert', 'ticker', 'timeframe', 'message', 'bar', 'broker_data_date', 'late', 'sent'])
             for r in rows:
-                w.writerow([r['fired_at'].astimezone(WIB).strftime('%Y-%m-%d %H:%M'), r['alert_name'], r['ticker'], r['timeframe'],
-                            r['message'], r['bar_time'] or '', r['data_date'] or '', 'yes' if r['late'] else '',
+                w.writerow([r['fired_at'].astimezone(WIB).strftime('%Y-%m-%d %H:%M'), safe(r['alert_name']), r['ticker'], r['timeframe'],
+                            safe(r['message']), r['bar_time'] or '', r['data_date'] or '', 'yes' if r['late'] else '',
                             ' '.join(f'{k}:{v}' for k, v in sorted((r['sent'] or {}).items()))])
             return Response(out.getvalue(), media_type='text/csv; charset=utf-8',
                             headers={'Content-Disposition': 'attachment; filename="edge-alert-log.csv"', 'Cache-Control': 'no-store'})

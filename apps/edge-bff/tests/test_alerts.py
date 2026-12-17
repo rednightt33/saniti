@@ -394,3 +394,24 @@ def test_a_firing_not_applied_is_handed_again_and_dropped_only_after_tries(app, 
     for _ in range(A.FIRING_TRIES + 1):
         loop.once()
     assert ['H1'] in seen                                # dropped (acknowledged) after FIRING_TRIES failures in a row
+
+
+def test_the_log_counts_calendar_days_in_wib_pages_and_its_csv_is_safe(app, store):
+    # ERRORS P-07: "Today" starts at 00:00 WIB; P-02: a page with the period's total and whether older rows follow;
+    # P-11: the CSV follows the ticker and a cell a spreadsheet reads as a formula starts with '
+    noon = datetime(2026, 12, 17, 5, 0, tzinfo=timezone.utc)                      # 12:00 WIB
+    assert A.AlertStore.since(1, noon) == datetime(2026, 12, 17, 0, 0, tzinfo=A.WIB)
+    assert A.AlertStore.since(7, noon) == datetime(2026, 12, 11, 0, 0, tzinfo=A.WIB)
+    s = A.AlertStore(store, 'beta')
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(name='=HYPERLINK("x")', notify={**NOTIFY, 'email': False})).json()
+    now = datetime.now(timezone.utc)
+    for k in range(3):
+        s.apply({'firing_id': f'p{k}', 'alert_id': a['alert_id'], 'values': {}}, _star, 60, now=now - timedelta(minutes=k))
+    got = app.get('/api/v1/alerts/log?days=1').json()
+    assert got['total'] == 3 and got['more'] is False and len(got['events']) == 3
+    older = app.get(f'/api/v1/alerts/log?days=1&before={min(e["event_id"] for e in got["events"][:2])}').json()['events']
+    assert len(older) == 1
+    csv_text = app.get('/api/v1/alerts/log.csv?days=1&ticker=BBRI').text
+    assert '\'=HYPERLINK' in csv_text and csv_text.count('\n') == 4
+    assert app.get('/api/v1/alerts/log.csv?days=1&ticker=AAAQ').text.count('\n') == 1
+    assert app.get('/api/v1/alerts/log.csv?days=1&ticker=bad!').status_code == 422

@@ -27,7 +27,7 @@ const msg = (e: unknown, dflt: string) => (e instanceof AlertsError ? e.message 
 export function start(api: Api, PAGE: HTMLElement) {
   let alerts: Alert[] = [], limits: Limits | null = null, held = 0, events: AlertEvent[] = [], unread = 0, failed: string | null = null;
   let tab: 'alerts' | 'log' = 'alerts', group: M.Group | 'all' = 'all', ticker = '', kind: M.Kind | '' = '', query = '';
-  let logDays = 7, logTicker = '', logQuery = '', logDir: 1 | -1 = -1, brokerThrough: string | null = null;
+  let logDays = 7, logTicker = '', logQuery = '', logDir: 1 | -1 = -1, brokerThrough: string | null = null, logTotal = 0, logMore = false, stale: string | null = null;
   let sort: SortKey[] = [{ k: 'last', dir: -1 }];
   const picked = new Set<string>();
   const logos = cachedIssuerLogos(), failedLogos = new Set<string>();
@@ -46,7 +46,8 @@ export function start(api: Api, PAGE: HTMLElement) {
   /* ---------- the Terminal ---------- */
   function openTerminal(t: string, tf?: string, open?: string) {
     try { localStorage.setItem('ml.symbol', t); if (tf) localStorage.setItem('ml.tf', M.terminalTf(tf)); if (open) sessionStorage.setItem(OPEN_KEY, open) } catch { /* storage off */ }
-    try { parent.postMessage({ type: 'edge-nav', route: 'terminal' }, location.origin) } catch { /* not framed */ }
+    // ERRORS P-08: the interval goes with the request, so a Terminal tab already open on the ticker takes it too
+    try { parent.postMessage({ type: 'edge-nav', route: 'terminal', ...(tf ? { tf: M.terminalTf(tf) } : {}) }, location.origin) } catch { /* not framed */ }
     if (parent === window) toast(`${esc(t)} is set for the Terminal. Open the Terminal page to see it.`);
   }
 
@@ -54,8 +55,13 @@ export function start(api: Api, PAGE: HTMLElement) {
   async function load() {
     try {
       const [l, g] = await Promise.all([api.list(), api.log(logDays)]);
-      alerts = l.alerts; limits = l.limits; held = l.held ?? l.alerts.length; events = g.events; unread = g.unread; failed = null;
-    } catch (e) { failed = msg(e, 'The alerts could not be read. Try again in a minute.') }
+      alerts = l.alerts; limits = l.limits; held = l.held ?? l.alerts.length; events = g.events; unread = g.unread; failed = null; stale = null;
+      logTotal = g.total ?? g.events.length; logMore = !!g.more;
+    } catch (e) {
+      failed = msg(e, 'The alerts could not be read. Try again in a minute.');
+      // ERRORS P-03: a refresh that fails while alerts are shown says that what is shown may be old
+      if (alerts.length) stale = `Not refreshed at ${M.whenWords(new Date().toISOString())}: ${failed}`;
+    }
     // the broker data's date for the head's pill (a Flow alert reads it); none when it cannot be read: the pill is left out
     try { brokerThrough = (await api.dates()).broker_through || null } catch { brokerThrough = null }
     for (const id of [...picked]) if (!alerts.some(a => a.alert_id === id)) picked.delete(id);
@@ -138,7 +144,7 @@ export function start(api: Api, PAGE: HTMLElement) {
       <input class="inp" data-act="logquery" type="search" placeholder="Search the log" aria-label="Search the log" value="${esc(logQuery)}">
       ${dd('logticker', logTicker || 'All tickers', !!logTicker)}<span class="grow"></span>
       <button class="btn sm ghost" data-act="readall" ${unread ? '' : 'disabled'}>Mark all read</button>
-      <a class="btn sm" href="${esc(api.csv(logDays))}" download>${ic('down')}Export CSV</a></div>`;
+      <a class="btn sm" href="${esc(api.csv(logDays, logTicker))}" download>${ic('down')}Export CSV</a></div>`;
     // an unread firing: a blue dot and its name bold; Sent: the channels that went as icons, what did not as pills
     const sent = (e: AlertEvent) => { const p = M.sentParts(e.sent); return (via(p.went) + p.not.map(n => `<span class="pill${/failed|not sent/i.test(n) ? ' neg' : ''}">${esc(n)}</span>`).join('')) || '—' };
     const body = rows.map(e => `<tr data-ev="${e.event_id}" class="${e.read_at ? 'read' : 'unread'}"><td class="l mono"><span class="ud${e.read_at ? ' read' : ''}"${e.read_at ? '' : ' title="Not read yet"'}></span>${esc(M.whenWords(e.fired_at))}</td>
@@ -147,7 +153,7 @@ export function start(api: Api, PAGE: HTMLElement) {
     const none = `<tr class="norow"><td colspan="6" class="empty">${q || logTicker ? 'No firing matches the search.' : `No alert fired ${logDays === 1 ? 'today' : `in ${logDays === 90 ? 'the 90 days kept' : `${logDays} days`}`}.`}</td></tr>`;
     const mk = logDir < 0 ? '▼' : '▲';
     return `<div class="card tcard">${flt}<div class="tbl-wrap"><table class="tbl o1"><thead><tr><th class="l sort on" data-act="logsort" tabindex="0" aria-sort="${logDir < 0 ? 'descending' : 'ascending'}"><span class="thl">Time (WIB)<span class="arr">${mk}</span></span></th><th class="l">Alert</th><th class="l">Ticker</th><th class="l">Message</th><th class="l">Data of</th><th class="l">Sent</th></tr></thead>
-      <tbody>${rows.length ? body : none}</tbody></table></div><div class="lgd"><span>${rows.length} of ${events.length} in ${logDays === 1 ? 'today' : logDays === 90 ? '90 days' : `${logDays} days`}${DOT}the log is kept for 90 days</span></div></div>`;
+      <tbody>${rows.length ? body : none}</tbody></table></div><div class="lgd"><span>${rows.length} of ${logTicker || q ? `${events.length} loaded` : logTotal} ${logDays === 1 ? 'today' : `in ${logDays === 90 ? '90 days' : `${logDays} days`}`}${DOT}the log is kept for 90 days</span><span class="sp"></span>${logMore ? '<button class="btn sm" data-act="logmore">Show older</button>' : ''}</div></div>`;
   }
   function render() {
     closeMenu();
@@ -157,7 +163,8 @@ export function start(api: Api, PAGE: HTMLElement) {
       return;
     }
     const focus = document.activeElement instanceof HTMLInputElement && /^(query|logquery)$/.test(document.activeElement.dataset.act || '') ? document.activeElement.dataset.act : null;
-    PAGE.innerHTML = head() + tabs() + (tab === 'alerts' ? alertsView() : logView());
+    const staleBar = stale ? `<div class="stale" role="status">${ic('info')}<span>${esc(stale)}</span><button class="btn sm" data-act="retry">Try again</button></div>` : '';
+    PAGE.innerHTML = head() + tabs() + staleBar + (tab === 'alerts' ? alertsView() : logView());
     if (focus) { const q = PAGE.querySelector<HTMLInputElement>(`[data-act=${focus}]`); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length) } }
   }
 
@@ -200,7 +207,11 @@ export function start(api: Api, PAGE: HTMLElement) {
       closeMenu();
       if (k === 'open') openTerminal(a.ticker, a.timeframe);
       else if (k === 'edit') openTerminal(a.ticker, a.timeframe, a.alert_id);
-      else if (k === 'dup') await act(() => api.create(a, `${a.name} (copy)`).then(() => undefined), `Duplicated ${esc(a.name)}`);
+      else if (k === 'dup') {
+        // ERRORS P-06: a copy of an alert whose expiry has passed is made without it (a past expiry is refused), and says so
+        const past = !!a.expires_at && Date.parse(a.expires_at) <= Date.now();
+        await act(() => api.create(past ? { ...a, expires_at: null } : a, `${a.name} (copy)`).then(() => undefined), `Duplicated ${esc(a.name)}${past ? ' without its past expiry' : ''}`);
+      }
       else if (k === 'pause') await act(() => api.patch(a, { status: 'paused' }).then(() => undefined), `Paused ${esc(a.name)}`);
       else if (k === 'resume') await act(() => api.patch(a, { status: 'active' }).then(() => undefined), `${esc(a.name)} is on again`);
       else if (k === 'del') confirmDelete([a]);
@@ -301,6 +312,11 @@ export function start(api: Api, PAGE: HTMLElement) {
         break;
       }
       case 'logsort': logDir = logDir < 0 ? 1 : -1; render(); break;
+      case 'logmore': {
+        const oldest = events.reduce((m, x) => Math.min(m, x.event_id), Infinity);
+        try { const g = await api.log(logDays, oldest); events = [...events, ...g.events]; logMore = !!g.more; render() } catch (err) { toast(esc(msg(err, 'The older rows could not be read. Try again in a minute.'))) }
+        break;
+      }
       case 'bulk': {
         const ids = [...picked], list = alerts.filter(x => picked.has(x.alert_id)), v = el!.dataset.v as 'pause' | 'resume' | 'delete';
         if (v === 'delete') { confirmDelete(list); break }
@@ -317,7 +333,7 @@ export function start(api: Api, PAGE: HTMLElement) {
       case 'days': logDays = +el!.dataset.v!; await reload(); break;
       case 'readall': try { await api.read(); await reload() } catch (err) { toast(esc(msg(err, 'Not marked. Try again in a minute.'))) } break;
       case 'settings': void settingsDialog(); break;
-      case 'new': openTerminal(alerts[0]?.ticker || lastSymbol() || 'IHSG', undefined, 'new'); break;
+      case 'new': openTerminal(lastSymbol() || alerts[0]?.ticker || 'IHSG', undefined, 'new'); break;     // ERRORS P-09: the chart last open
       case 'terminal': openTerminal(lastSymbol() || 'IHSG'); break;
       case 'retry': PAGE.setAttribute('aria-busy', 'true'); await reload(); break;
     }
@@ -328,7 +344,7 @@ export function start(api: Api, PAGE: HTMLElement) {
   // UD343 (ALERTS_PAGE_MOCKUP): Alt+A is New alert, as in the Terminal (the key's place, so Option+A on a Mac works too)
   addEventListener('keydown', e => {
     if (!e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyA' || document.querySelector('.backdrop')) return;
-    e.preventDefault(); closeMenu(); openTerminal(alerts[0]?.ticker || lastSymbol() || 'IHSG', undefined, 'new');
+    e.preventDefault(); closeMenu(); openTerminal(lastSymbol() || alerts[0]?.ticker || 'IHSG', undefined, 'new');
   });
   PAGE.addEventListener('error', e => { const img = e.target; if (img instanceof HTMLImageElement && img.dataset.t) { failedLogos.add(img.dataset.t); img.replaceWith(Object.assign(document.createElement('span'), { className: 'lg mono', textContent: img.dataset.t.slice(0, 2) })) } }, true);
   document.addEventListener('click', e => { if (MENU && !MENU.contains(e.target as Node)) closeMenu() });
