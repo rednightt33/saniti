@@ -585,6 +585,9 @@ export interface CatalogParam {
   integer: boolean;                  // the base type or the derived floor probe (report 6.8 rule b)
   options?: string[];                // the options the screener offers: the base's, narrowed by a decision (P17 a)
   step?: number;
+  /** additive (EXEC-TERMINAL-ALERTS UD338 B'): the outputs it changes, when only some (the smoothing settings of SMA, EMA,
+      RSI, CCI, OBV): a card or a name shows it only where it reads one of them */
+  of?: string[];
 }
 export interface CatalogOutput {
   key: string; shape: Shape; tests: TestFormSpec[];

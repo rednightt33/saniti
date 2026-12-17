@@ -101,7 +101,12 @@
 "RMA",
 "VWMA"
 ],
-"hint": "Moving average of the line (TradingView's smoothing)"
+"hint": "Moving average of the line (TradingView's smoothing)",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
 },
 {
 "k": "ma_length",
@@ -111,7 +116,12 @@
 "ev": "PROPOSED_DEFAULT",
 "min": 1,
 "step": 1,
-"hint": "Bars of the smoothing average and its bands"
+"hint": "Bars of the smoothing average and its bands",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
 },
 {
 "k": "bb_mult",
@@ -122,7 +132,12 @@
 "min": 0.0001,
 "max": 50,
 "step": 0.1,
-"hint": "Width of the bands around the smoothing average, in standard deviations"
+"hint": "Width of the bands around the smoothing average, in standard deviations",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
 }
 ],
 "guides": [],
@@ -234,7 +249,12 @@
 "RMA",
 "VWMA"
 ],
-"hint": "Moving average of the line (TradingView's smoothing)"
+"hint": "Moving average of the line (TradingView's smoothing)",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
 },
 {
 "k": "ma_length",
@@ -244,7 +264,12 @@
 "ev": "PROPOSED_DEFAULT",
 "min": 1,
 "step": 1,
-"hint": "Bars of the smoothing average and its bands"
+"hint": "Bars of the smoothing average and its bands",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
 },
 {
 "k": "bb_mult",
@@ -255,7 +280,12 @@
 "min": 0.0001,
 "max": 50,
 "step": 0.1,
-"hint": "Width of the bands around the smoothing average, in standard deviations"
+"hint": "Width of the bands around the smoothing average, in standard deviations",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
 }
 ],
 "guides": [],
@@ -1090,7 +1120,12 @@
 "RMA",
 "VWMA"
 ],
-"hint": "Moving average of the line (TradingView's smoothing)"
+"hint": "Moving average of the line (TradingView's smoothing)",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
 },
 {
 "k": "ma_length",
@@ -1100,7 +1135,12 @@
 "ev": "PROPOSED_DEFAULT",
 "min": 1,
 "step": 1,
-"hint": "Bars of the smoothing average and its bands"
+"hint": "Bars of the smoothing average and its bands",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
 },
 {
 "k": "bb_mult",
@@ -1111,7 +1151,12 @@
 "min": 0.0001,
 "max": 50,
 "step": 0.1,
-"hint": "Width of the bands around the smoothing average, in standard deviations"
+"hint": "Width of the bands around the smoothing average, in standard deviations",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
 }
 ],
 "guides": [
@@ -1575,7 +1620,12 @@
 "RMA",
 "VWMA"
 ],
-"hint": "Moving average of the line (TradingView's smoothing)"
+"hint": "Moving average of the line (TradingView's smoothing)",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
 },
 {
 "k": "ma_length",
@@ -1585,7 +1635,12 @@
 "ev": "PROPOSED_DEFAULT",
 "min": 1,
 "step": 1,
-"hint": "Bars of the smoothing average and its bands"
+"hint": "Bars of the smoothing average and its bands",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
 },
 {
 "k": "bb_mult",
@@ -1596,7 +1651,12 @@
 "min": 0.0001,
 "max": 50,
 "step": 0.1,
-"hint": "Width of the bands around the smoothing average, in standard deviations"
+"hint": "Width of the bands around the smoothing average, in standard deviations",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
 }
 ],
 "guides": [
@@ -3040,7 +3100,12 @@
 "RMA",
 "VWMA"
 ],
-"hint": "Moving average of the line (TradingView's smoothing)"
+"hint": "Moving average of the line (TradingView's smoothing)",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
 },
 {
 "k": "ma_length",
@@ -3050,7 +3115,12 @@
 "ev": "PROPOSED_DEFAULT",
 "min": 1,
 "step": 1,
-"hint": "Bars of the smoothing average and its bands"
+"hint": "Bars of the smoothing average and its bands",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
 },
 {
 "k": "bb_mult",
@@ -3061,7 +3131,12 @@
 "min": 0.0001,
 "max": 50,
 "step": 0.1,
-"hint": "Width of the bands around the smoothing average, in standard deviations"
+"hint": "Width of the bands around the smoothing average, in standard deviations",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
 }
 ],
 "guides": [],

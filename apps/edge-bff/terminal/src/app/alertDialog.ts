@@ -1,0 +1,265 @@
+/* EXEC-TERMINAL-ALERTS A6 (go user 2026-12-17: "Go 1A 2A"; ALERTS_MOCKUP.html boxes 2-8): the Create / Edit alert
+   dialog, in the indicator settings dialog's look (.idlg). What it can choose comes from the chart (the price fields, each
+   indicator on the chart with each of its outputs, a drawing) and from the outputs' kinds (alertModel.ts); what it sends
+   is checked by edge-bff and the alert worker, whose refusal is shown under the form naming the field. Every <select> is
+   the Terminal's own dropdown (ui/select.ts). Esc closes it and the focus goes back to what opened it. */
+import { alertsApi } from '../data/alertsApi';
+import type { Alert, AlertBody, AlertTimeframe, Condition, Notify, Trigger } from '../data/alertsApi';
+import { LINE_GROUPS, PLACEHOLDERS, CHANNEL_OPS, MOVE_OPS, defaultMessage, drawingCondition, drawingOps, lineCondition, lineName, lineOps, signalCondition } from './alertModel';
+import type { LineOp, OutputKind, Source, Target } from './alertModel';
+import { say } from '../ui/dialogs';
+import { numberFormat } from '../data/intlCache';
+
+export interface AlertSourceOption {
+  id: string; label: string; source: Source; unit: string | null; kind: OutputKind;
+  categories?: { key: string; label: string }[]; flow?: boolean;
+}
+export interface AlertDrawingTarget { setId: string; drawingId: string; kind: string; name: string; now?: number | null; level?: number }
+export interface AlertDialogOpen {
+  ticker: string; timeframe: AlertTimeframe; sources: AlertSourceOption[];
+  source?: string;                       // the option the condition opens on (the legend menu's indicator)
+  drawing?: AlertDrawingTarget;          // the drawing the alert reads (the drawing's menu)
+  edit?: Alert; notify?: Partial<Notify>; onSaved?: (a: Alert) => void;
+}
+
+export const TIMEFRAMES: { v: AlertTimeframe; t: string }[] = [
+  { v: '5m', t: '5 minutes' }, { v: '15m', t: '15 minutes' }, { v: '1h', t: '1 hour' }, { v: '4h', t: '4 hours' },
+  { v: '1D', t: 'Daily' }, { v: '1W', t: 'Weekly' }, { v: '1M', t: 'Monthly' }];
+export const TRIGGERS: { v: Trigger; t: string; hint: string }[] = [
+  { v: 'once', t: 'Once only', hint: 'Fires the first time, then stops' },
+  { v: 'bar', t: 'Once per bar', hint: 'At most once on each bar, also while it is forming' },
+  { v: 'bar_close', t: 'Once per bar close', hint: 'When a bar closes with the conditions met' },
+  { v: 'minute', t: 'Once per minute', hint: 'Every minute while the conditions hold' }];
+const EXPIRIES = [['open', 'Open-ended'], ['day', 'End of day'], ['week', '1 week'], ['month', '1 month'], ['date', 'Custom date']] as const;
+const SOUNDS = [['', 'Off'], ['chime', 'Chime'], ['bell', 'Bell'], ['pop', 'Pop']] as const;
+const MAX_CONDITIONS = 5;
+
+const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
+const XICON = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>';
+
+/** One condition row of the form (a line, a signal output, or the drawing's). */
+interface CondState {
+  src: string; op: string;
+  target: string; value: number | '';                         // 'value' or a source id
+  upper: string; upperValue: number | ''; lower: string; lowerValue: number | '';
+  amount: number | ''; bars: number | '';
+  way: 'appears' | 'starts' | 'holds' | 'changes'; hold: number | ''; from: string; to: string;
+  drawing?: AlertDrawingTarget;
+}
+
+/** The expiry as edge-bff takes it (ISO, null open-ended): End of day is 23:59 WIB of today. */
+export function expiryOf(choice: string, date: string, now = new Date()): string | null {
+  const wib = new Date(now.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
+  if (choice === 'day') return `${wib}T23:59:00+07:00`;
+  if (choice === 'week') return new Date(now.getTime() + 7 * 86400_000).toISOString();
+  if (choice === 'month') { const d = new Date(now); d.setUTCMonth(d.getUTCMonth() + 1); return d.toISOString() }
+  if (choice === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(date)) return `${date}T23:59:00+07:00`;
+  return null;
+}
+
+export function openAlertDialog(o: AlertDialogOpen): void {
+  const opener = document.activeElement as HTMLElement | null;
+  const byId = new Map(o.sources.map(s => [s.id, s]));
+  const price = o.sources.find(s => s.source.kind === 'price' && s.source.field === 'close') ?? o.sources[0];
+  const first = (o.source && byId.get(o.source)) || price;
+  const blank = (src: AlertSourceOption, drawing?: AlertDrawingTarget): CondState => ({
+    src: src.id, op: drawing ? drawingOps(drawing.kind)[0]?.op ?? 'crosses' : src.kind === 'value' ? 'crosses' : '',
+    target: 'value', value: '', upper: 'value', upperValue: '', lower: 'value', lowerValue: '', amount: '', bars: 5,
+    way: src.kind === 'state' ? 'starts' : src.kind === 'category' ? 'changes' : 'appears', hold: 3,
+    from: '', to: src.categories?.[src.categories.length - 1]?.key ?? '', ...(drawing ? { drawing } : {}) });
+  const conds: CondState[] = [blank(first, o.drawing)];
+  const flowNow = () => conds.some(c => byId.get(c.src)?.flow);
+  let tf: AlertTimeframe = o.edit?.timeframe ?? o.timeframe, trigger: Trigger = o.edit?.trigger ?? 'bar';
+  let expiry = o.edit?.expires_at ? 'date' : 'open', expDate = o.edit?.expires_at?.slice(0, 10) ?? '';
+  let name = o.edit?.name ?? '', nameTouched = !!o.edit, message = o.edit?.message ?? '', messageTouched = !!o.edit;
+  const notify: Notify = { toast: true, browser: true, email: false, sound: 'chime', ...o.notify, ...(o.edit?.notify ?? {}) };
+
+  const back = document.createElement('div'); back.className = 'idlg-back al-back';
+  back.innerHTML = `<div class="idlg al-dlg" role="dialog" aria-modal="true" aria-label="${o.edit ? 'Edit alert' : 'Create alert'}">
+    <div class="idlg-head"><h2>${o.edit ? 'Edit alert on' : 'Create alert on'} <span class="al-sym">${esc(o.ticker)}</span></h2><button class="idlg-x" type="button" aria-label="Close">${XICON}</button></div>
+    <div class="idlg-body al-body"></div>
+    <div class="al-err" role="alert" hidden></div>
+    <div class="idlg-foot"><span class="sp"></span><button class="idlg-btn" type="button" data-act="cancel">Cancel</button><button class="idlg-btn pri" type="button" data-act="ok">${o.edit ? 'Save' : 'Create'}</button></div></div>`;
+  document.body.appendChild(back);
+  const body = back.querySelector('.al-body') as HTMLElement, err = back.querySelector('.al-err') as HTMLElement, ok = back.querySelector('[data-act="ok"]') as HTMLButtonElement;
+
+  const labelOf = (s: Source) => o.sources.find(x => JSON.stringify(x.source) === JSON.stringify(s))?.label ?? (s.kind === 'price' ? s.field : s.kind === 'indicator' ? s.indicator : s.metric);
+  const targetOf = (id: string, v: number | ''): Target | undefined => id === 'value' ? (v === '' ? undefined : { value: Number(v) }) : byId.get(id)?.source;
+  /** the grammar condition of a row (null with what is missing) */
+  function conditionOf(c: CondState, k: number): { cond?: Condition; name?: string; missing?: string } {
+    const src = byId.get(c.src);
+    if (!src) return { missing: `condition ${k + 1}: choose what it reads` };
+    if (c.drawing) return { cond: drawingCondition(src.source, c.op, c.drawing.setId, c.drawing.drawingId, c.drawing.level) as Condition,
+      name: `${src.label} ${drawingOps(c.drawing.kind).find(x => x.op === c.op)?.label ?? c.op} ${c.drawing.name}` };
+    if (src.kind === 'event' || src.kind === 'state' || src.kind === 'category') {
+      if (c.way === 'changes') {
+        if (!c.to) return { missing: `condition ${k + 1}: choose the category it changes to` };
+        const keys = (src.categories ?? []).map(x => x.key), to = src.categories?.find(x => x.key === c.to)?.label ?? c.to;
+        return { cond: signalCondition({ source: src.source, way: 'changes', from: c.from || null, to: c.to, keys }) as Condition,
+          name: `${src.label} changes ${c.from ? `from ${src.categories?.find(x => x.key === c.from)?.label ?? c.from} ` : ''}to ${to}` };
+      }
+      if (c.way === 'holds') return { cond: signalCondition({ source: src.source, way: 'holds', bars: Number(c.hold) || 1 }) as Condition, name: `${src.label} holds for ${c.hold} bars` };
+      return { cond: signalCondition({ source: src.source, way: c.way }) as Condition, name: `${src.label} ${c.way === 'starts' ? 'starts' : 'appears'}` };
+    }
+    const op = c.op as LineOp, choice = { source: src.source, op, target: targetOf(c.target, c.value), upper: targetOf(c.upper, c.upperValue),
+      lower: targetOf(c.lower, c.lowerValue), amount: Number(c.amount), bars: Number(c.bars) };
+    if (CHANNEL_OPS.includes(op) && (!choice.upper || !choice.lower)) return { missing: `condition ${k + 1}: give the channel's upper and lower bound` };
+    if (MOVE_OPS.includes(op) && (c.amount === '' || !(Number(c.bars) >= 1))) return { missing: `condition ${k + 1}: give the amount and the number of bars` };
+    if (!CHANNEL_OPS.includes(op) && !MOVE_OPS.includes(op) && !choice.target) return { missing: `condition ${k + 1}: give the value or the line it is compared with` };
+    return { cond: lineCondition(choice) as Condition, name: lineName(choice, labelOf) };
+  }
+  const autoName = () => conds.map((c, k) => conditionOf(c, k).name).filter(Boolean).join(' AND ');
+
+  const sel = (opts: { v: string; t: string; off?: string | null }[], value: string, label: string, onChange: (v: string) => void, cls = '') => {
+    const s = document.createElement('select'); s.className = `idlg-in ${cls}`.trim(); s.setAttribute('aria-label', label);
+    for (const x of opts) { const op = new Option(x.t, x.v, false, x.v === value); if (x.off) { op.disabled = true; op.title = x.off } s.add(op) }
+    s.onchange = () => onChange(s.value); return s;
+  };
+  const num = (v: number | '', label: string, onChange: (v: number | '') => void, cls = 'sm') => {
+    const i = document.createElement('input'); i.type = 'number'; i.className = `idlg-in ${cls}`; i.value = v === '' ? '' : String(v); i.setAttribute('aria-label', label); i.step = 'any';
+    i.oninput = () => { onChange(i.value === '' ? '' : Number(i.value)); refreshName() }; return i;
+  };
+  const row = (label: string, ...ctl: HTMLElement[]) => { const l = document.createElement('div'); l.className = 'idlg-row al-row'; const s = document.createElement('span'); s.textContent = label; const c = document.createElement('span'); c.className = 'idlg-ctl'; c.append(...ctl); l.append(s, c); return l };
+  /** a bound: a number, or a line of the chart with the same scale */
+  const sideCtl = (id: string, v: number | '', label: string, setId: (x: string) => void, setV: (x: number | '') => void, unit: string | null) => {
+    const lines = o.sources.filter(s => s.kind === 'value' && s.id !== undefined && (s.unit === unit || (unit === 'price' && s.source.kind === 'price')));
+    const wrap = document.createElement('span'); wrap.className = 'idlg-ctl';
+    wrap.append(sel([{ v: 'value', t: 'Value' }, ...lines.map(s => ({ v: s.id, t: s.label }))], id, label, x => { setId(x); paint() }));
+    if (id === 'value') wrap.append(num(v, `${label} value`, setV));
+    return wrap;
+  };
+
+  function condBlock(c: CondState, k: number): HTMLElement {
+    const box = document.createElement('div'); box.className = 'al-cond';
+    const src = byId.get(c.src) ?? price;
+    if (k > 0) { const and = document.createElement('div'); and.className = 'al-and'; and.textContent = 'AND'; box.appendChild(and) }
+    // what it reads: a drawing's subject is a price field (or the line of the pane the drawing is on)
+    const choices = (c.drawing ? o.sources.filter(s => s.kind === 'value') : o.sources).map(s => ({ v: s.id, t: s.label }));
+    const srcSel = sel(choices, c.src, `Condition ${k + 1}: what it reads`, v => { Object.assign(c, blank(byId.get(v)!, c.drawing)); paint() }, 'al-wide');
+    const head = row(k === 0 ? 'Condition' : `Condition ${k + 1}`, srcSel);
+    if (k > 0) { const x = document.createElement('button'); x.type = 'button'; x.className = 'idlg-x al-del'; x.setAttribute('aria-label', `Remove condition ${k + 1}`); x.innerHTML = XICON; x.onclick = () => { conds.splice(k, 1); paint() }; (head.lastChild as HTMLElement).append(x) }
+    box.appendChild(head);
+    if (c.drawing) {
+      box.appendChild(row('Condition', sel(drawingOps(c.drawing.kind).map(x => ({ v: x.op, t: x.label })), c.op, 'Condition', v => { c.op = v; refreshName() })));
+      const fixed = document.createElement('span'); fixed.className = 'al-fixed';
+      fixed.textContent = `${c.drawing.name}${c.drawing.level !== undefined ? ` ${c.drawing.level}` : ''}${typeof c.drawing.now === 'number' && Number.isFinite(c.drawing.now) ? ` · now ${numberFormat('en-US', { maximumFractionDigits: 4 }).format(c.drawing.now)}` : ''}`;
+      box.appendChild(row('Drawing', fixed));
+      return box;
+    }
+    if (src.kind === 'event') { box.appendChild(row('Signal', Object.assign(document.createElement('span'), { className: 'al-fixed', textContent: 'Appears (fires on the bar it appears)' }))); return box }
+    if (src.kind === 'state') {
+      const ways = sel([{ v: 'starts', t: 'Starts' }, { v: 'holds', t: 'Holds for' }], c.way, 'State', v => { c.way = v as CondState['way']; paint() });
+      box.appendChild(row('State', ways, ...(c.way === 'holds' ? [num(c.hold, 'bars', v => { c.hold = v }), Object.assign(document.createElement('span'), { className: 'al-unit', textContent: 'bars' })] : [])));
+      return box;
+    }
+    if (src.kind === 'category') {
+      const cats = src.categories ?? [];
+      box.appendChild(row('From', sel([{ v: '', t: 'Any' }, ...cats.map(x => ({ v: x.key, t: x.label }))], c.from, 'From', v => { c.from = v; refreshName() })));
+      box.appendChild(row('To', sel(cats.map(x => ({ v: x.key, t: x.label })), c.to, 'To', v => { c.to = v; refreshName() })));
+      return box;
+    }
+    // a line: the thirteen in three groups (a header option per group), the percent moves off where the unit can be below 0
+    const offered = lineOps(src.source, src.unit), opts: { v: string; t: string; off?: string | null }[] = [];
+    for (const g of LINE_GROUPS) { opts.push({ v: `#${g.label}`, t: `— ${g.label} —`, off: g.label }); for (const x of g.ops) { const m = offered.find(y => y.op === x.op)!; opts.push({ v: x.op, t: x.label, off: m.off }) } }
+    box.appendChild(row('Operator', sel(opts, c.op, 'Operator', v => { c.op = v; paint() })));
+    const op = c.op as LineOp;
+    if (CHANNEL_OPS.includes(op)) {
+      box.appendChild(row('Upper', sideCtl(c.upper, c.upperValue, 'Upper bound', x => { c.upper = x }, x => { c.upperValue = x }, src.unit)));
+      box.appendChild(row('Lower', sideCtl(c.lower, c.lowerValue, 'Lower bound', x => { c.lower = x }, x => { c.lowerValue = x }, src.unit)));
+    } else if (MOVE_OPS.includes(op)) {
+      box.appendChild(row('By', num(c.amount, 'amount', v => { c.amount = v }), Object.assign(document.createElement('span'), { className: 'al-unit', textContent: op.endsWith('pct') ? '%' : 'points' })));
+      box.appendChild(row('Within', num(c.bars, 'bars', v => { c.bars = v }), Object.assign(document.createElement('span'), { className: 'al-unit', textContent: 'bars' })));
+    } else box.appendChild(row('Value', sideCtl(c.target, c.value, 'Compared with', x => { c.target = x }, x => { c.value = x }, src.unit)));
+    return box;
+  }
+
+  const nameIn = document.createElement('input'); nameIn.className = 'idlg-in al-wide'; nameIn.maxLength = 120; nameIn.setAttribute('aria-label', 'Alert name');
+  nameIn.oninput = () => { name = nameIn.value; nameTouched = true };
+  const msgIn = document.createElement('textarea'); msgIn.className = 'idlg-in al-msg'; msgIn.maxLength = 1000; msgIn.rows = 2; msgIn.setAttribute('aria-label', 'Message');
+  msgIn.oninput = () => { message = msgIn.value; messageTouched = true };
+  function refreshName() {
+    if (!nameTouched) { name = autoName(); nameIn.value = name }
+    if (!messageTouched) { message = defaultMessage(name || 'alert'); msgIn.value = message }
+  }
+
+  function paint() {
+    body.innerHTML = '';
+    if (o.edit) {
+      // an alert's conditions and interval stay as it was made (7A: it keeps what it reads); its delivery is edited here
+      const fixed = Object.assign(document.createElement('span'), { className: 'al-fixed', textContent: `${o.edit.name} · ${TIMEFRAMES.find(x => x.v === o.edit!.timeframe)?.t ?? o.edit.timeframe}` });
+      body.appendChild(row('Conditions', fixed));
+    } else conds.forEach((c, k) => body.appendChild(condBlock(c, k)));
+    if (!o.edit && !conds[0].drawing && conds.length < MAX_CONDITIONS) {
+      const add = document.createElement('button'); add.type = 'button'; add.className = 'idlg-btn al-add'; add.textContent = 'Add condition';
+      add.title = 'Another condition that must be met on the same bar'; add.onclick = () => { conds.push(blank(price)); paint() };
+      body.appendChild(add);
+    }
+    // a Flow condition reads daily broker data: the interval is daily and the trigger once or once per bar
+    const flow = o.edit ? o.edit.timeframe === '1D' && o.edit.conditions.some(c => JSON.stringify(c).includes('"kind":"flow"')) : flowNow();
+    if (flow) { tf = '1D'; if (trigger !== 'once' && trigger !== 'bar') trigger = 'bar' }
+    if (!o.edit) body.appendChild(row('Interval', sel(TIMEFRAMES.map(x => ({ ...x, off: flow && x.v !== '1D' ? 'A Flow condition reads daily broker data' : null })), tf, 'Interval', v => { tf = v as AlertTimeframe })));
+    if (flow) { const n = document.createElement('div'); n.className = 'idlg-info'; n.textContent = 'Checked once a day, when the day’s broker data is in.'; body.appendChild(n) }
+    body.appendChild(row('Trigger', sel(TRIGGERS.map(x => ({ v: x.v, t: x.t, off: flow && x.v !== 'once' && x.v !== 'bar' ? 'Broker data comes once a day' : null })), trigger, 'Trigger', v => { trigger = v as Trigger })));
+    const expSel = sel(EXPIRIES.map(([v, t]) => ({ v, t })), expiry, 'Expiration', v => { expiry = v; paint() });
+    const expRow = row('Expiration', expSel);
+    if (expiry === 'date') { const d = document.createElement('input'); d.type = 'date'; d.className = 'idlg-in'; d.value = expDate; d.setAttribute('aria-label', 'Expiry date'); d.oninput = () => { expDate = d.value }; (expRow.lastChild as HTMLElement).append(d) }
+    body.appendChild(expRow);
+    body.appendChild(row('Name', nameIn));
+    const chips = document.createElement('div'); chips.className = 'al-chips';
+    for (const p of PLACEHOLDERS) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'al-chip'; b.textContent = `{{${p}}}`;
+      b.onclick = () => { const a = msgIn.selectionStart ?? msgIn.value.length, z = msgIn.selectionEnd ?? a; msgIn.setRangeText(`{{${p}}}`, a, z, 'end'); message = msgIn.value; messageTouched = true; msgIn.focus() };
+      chips.appendChild(b);
+    }
+    const msgWrap = document.createElement('div'); msgWrap.className = 'al-msgwrap'; msgWrap.append(msgIn, chips);
+    body.appendChild(row('Message', msgWrap));
+    const check = (k: 'toast' | 'browser' | 'email', label: string) => {
+      const l = document.createElement('label'); l.className = 'idlg-lab al-check'; const c = document.createElement('input'); c.type = 'checkbox'; c.className = 'idlg-cb'; c.checked = notify[k];
+      c.onchange = () => { notify[k] = c.checked }; l.append(c, document.createTextNode(label)); return l;
+    };
+    body.appendChild(row('Notify', check('toast', 'Toast'), check('browser', 'Browser'), check('email', 'Email'),
+      sel(SOUNDS.map(([v, t]) => ({ v, t })), notify.sound ?? '', 'Sound', v => { notify.sound = (v || null) as Notify['sound'] }, 'sm')));
+    refreshName(); nameIn.value = name; msgIn.value = message;
+  }
+
+  const close = () => { document.removeEventListener('keydown', onKey, true); back.remove(); if (opener?.isConnected) opener.focus() };
+  const onKey = (e: KeyboardEvent) => {
+    if (document.querySelector('.cs-pop:not([hidden])')) return;            // an open dropdown handles Esc itself
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close() }
+  };
+  async function save() {
+    err.hidden = true;
+    if (o.edit) {
+      if (expiry === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(expDate)) { err.textContent = 'Choose the expiry date.'; err.hidden = false; return }
+      ok.disabled = true;
+      try {
+        const a = await alertsApi.patch(o.edit.alert_id, { name: (name || o.edit.name).slice(0, 120), message, trigger, expires_at: expiryOf(expiry, expDate), notify }, o.edit.revision);
+        close(); say('Alert saved.'); o.onSaved?.(a);
+      } catch (e: any) { err.textContent = e?.message || 'The alert was not saved. Try again in a minute.'; err.hidden = false; ok.disabled = false }
+      return;
+    }
+    const built = conds.map(conditionOf), missing = built.find(b => b.missing);
+    if (missing) { err.textContent = `${missing.missing[0].toUpperCase()}${missing.missing.slice(1)}.`; err.hidden = false; return }
+    if (expiry === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(expDate)) { err.textContent = 'Choose the expiry date.'; err.hidden = false; return }
+    const body: AlertBody = { name: (name || autoName() || 'Alert').slice(0, 120), message, ticker: o.ticker, timeframe: tf, conditions: built.map(b => b.cond!),
+      trigger, expires_at: expiryOf(expiry, expDate), notify };
+    if (notify.browser && typeof Notification !== 'undefined' && Notification.permission === 'default') { try { await Notification.requestPermission() } catch { /* the browser refused to ask */ } }
+    ok.disabled = true;
+    try {
+      const a = await alertsApi.create(body);
+      close(); say('Alert created.'); o.onSaved?.(a);
+    } catch (e: any) {
+      err.textContent = e?.message || 'The alert was not saved. Try again in a minute.'; err.hidden = false; ok.disabled = false;
+    }
+  }
+  back.addEventListener('click', e => {
+    const t = e.target as HTMLElement, act = t.closest('[data-act]') as HTMLElement | null;
+    if (t === back || t.closest('.idlg-x:not(.al-del)')) close();
+    else if (act?.dataset.act === 'cancel') close();
+    else if (act?.dataset.act === 'ok') save();
+  });
+  document.addEventListener('keydown', onKey, true);
+  if (o.edit) { name = o.edit.name; message = o.edit.message; nameTouched = messageTouched = true }
+  paint();
+  (back.querySelector('select, input') as HTMLElement | null)?.focus();
+}

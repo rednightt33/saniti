@@ -33,6 +33,9 @@ export interface ScreenerParam {
   narrowing: Narrowing[];
   cost_class?: CostClass;            // integer parameters: how the compute grows with the value (decides the cap)
   cost_review?: { reason: string; reviewed: string };   // a class lowered to O(N) with its reviewed reason (overlay cost_reviews)
+  /** the outputs it changes, when only some (the smoothing settings, EXEC-TERMINAL-ALERTS UD338 B'): a name or a card shows
+      it only where one of them is read; every reference still states it (normalization unchanged) */
+  of?: string[];
 }
 /** Units the scaling and shift probes derive (report 6.8): a price level (comparable with close), a price change, a
     volume level or quantity, a product of price and volume, dimensionless (percent, ratio, index), other (EOM, MFI-BW). */
@@ -445,6 +448,7 @@ export function catalogIndicator(ind: ScreenerIndicator, opts: ParamOptions): Ca
       ...(p.min !== undefined ? { min: p.min } : {}), ...(max !== undefined ? { max } : {}),
       exclusive_min: p.exclusive_min, integer: p.integer,
       ...(p.options ? { options: p.options } : {}), ...(p.step !== undefined ? { step: p.step } : {}),
+      ...(p.of ? { of: p.of } : {}),
     };
   });
   const outputs: CatalogOutput[] = ind.outputs.map(o => ({

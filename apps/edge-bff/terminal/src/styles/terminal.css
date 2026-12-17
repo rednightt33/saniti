@@ -2229,3 +2229,28 @@ html.fit #invLegend .rp-autosw{padding:0}
 :is(.fl-search,.ind-search,.lay-in[type=search],.pw-search,#seriesSearch):is(:focus,:focus-visible),
 .side :is(.fl-search,.ind-search,.pw-search):is(:focus,:focus-visible),
 .idlg :is(.fl-search,.ind-search):is(:focus,:focus-visible){outline:none;border-color:transparent;box-shadow:var(--sel-shadow)}
+/* EXEC-TERMINAL-ALERTS A6 (ALERTS_MOCKUP.html boxes 2-8): the Create / Edit alert dialog (app/alertDialog.ts), in the
+   indicator settings dialog's look; a condition is a box of rows, an AND between boxes, the message's placeholders as
+   chips, a refusal under the form */
+.al-dlg{width:min(520px,calc(100vw - 24px))}
+.al-sym{font-weight:600;color:var(--text-2)}
+.al-body{display:flex;flex-direction:column;gap:6px}
+.al-cond{position:relative;border:1px solid var(--border);border-radius:10px;padding:2px 12px}
+.al-and{position:absolute;top:-9px;left:12px;padding:0 6px;background:var(--surface);font-size:11px;font-weight:600;color:var(--text-3)}
+.al-row{min-height:48px}
+.al-row>.idlg-ctl{flex-wrap:wrap;justify-content:flex-end}
+.idlg-in.al-wide{width:min(260px,52vw)}
+.al-fixed{font-size:13px;color:var(--text-2);text-align:right}
+.al-unit{font-size:12.5px;color:var(--text-3)}
+.al-add{align-self:flex-start;margin:4px 0 6px}
+.al-msgwrap{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.idlg-in.al-msg{width:min(300px,56vw);height:auto;min-height:56px;padding:8px 12px;resize:vertical;line-height:1.4}
+.al-chips{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:min(300px,56vw)}
+.al-chip{height:24px;padding:0 8px;border:1px solid var(--border);border-radius:12px;font:500 11.5px var(--sans);color:var(--text-2);background:var(--surface)}
+.al-chip:hover{background:var(--hover);color:var(--text)}
+.al-check{font-size:13px;font-weight:500}
+.al-err{margin-top:8px;padding:8px 10px;border-radius:8px;background:#fdecec;color:#b42318;font-size:12.5px;line-height:1.45}
+.al-del{width:28px;height:28px}
+/* EXEC-TERMINAL-ALERTS A6: a drawing an alert reads carries an alarm mark at its first point (app/drawings.ts paintMarks) */
+.dr-alarms{position:absolute;inset:0;pointer-events:none;z-index:4}
+.dr-alarm{position:absolute;width:18px;height:18px;display:grid;place-items:center;border-radius:9px;background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--border);pointer-events:auto;cursor:pointer}

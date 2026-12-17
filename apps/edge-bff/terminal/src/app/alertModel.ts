@@ -6,6 +6,7 @@
    (CONTRACT.md 2.1 `drawing`). The worker checks and normalizes what is sent; the dialog never decides a rule the server
    holds. */
 import KINDS from '../../../shared/alert-output-kinds.json' with { type: 'json' };
+import { numberFormat } from '../data/intlCache';
 
 export type PriceField = 'close' | 'high' | 'low' | 'open' | 'volume';
 export type Source =
@@ -109,7 +110,7 @@ export function drawingCondition(subject: Source, op: string, setId: string, dra
 
 /* ---- names and messages ------------------------------------------------------------------------------------------ */
 
-const fmtNum = (v: number) => Number.isInteger(v) ? v.toLocaleString('en-US') : v.toLocaleString('en-US', { maximumFractionDigits: 6 });
+const fmtNum = (v: number) => numberFormat('en-US', { maximumFractionDigits: 6 }).format(v);
 /** A source's words: "Close", "RSI (14, close) RSI", "FL34 value"; `label` names an indicator with its parameters (7A). */
 export function sourceWords(s: Source, label?: (s: Source) => string): string {
   if (s.kind === 'price') return s.field[0].toUpperCase() + s.field.slice(1);
