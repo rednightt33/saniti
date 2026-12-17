@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 80 item
+## Fitur baru menunggu cek pertama: 61 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -86,27 +86,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta) | `feature/terminal-multichart` | Terminal multi-chart: charts 2-4 as chart frames, arrangement picker, toolbar on the selected chart, Sync across charts, Maximise, Change interval | `2ca88231`, `72ea8de8` | beta |
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta) | `feature/terminal-multichart-layout-grid` | Terminal multi-chart: a saved layout holds the grid (arrangement, Sync switches, every chart's ticker, the settings of charts 2-4) | `230f19c6` | beta |
 | Delapan scatter (Terminal, Broker P&L, Leaderboard, Sector) di canvas dengan opsi B: luncuran 350 ms, angka sumbu memudar, titik membesar | `feature/smooth-scatter` | Opsi B on the eight scatters, card and window each (canvas, 350 ms ease-out, fading axis numbers, growing dots) | `84e56444` | beta |
-| Mesin chart pattern: inti bersama dan keluarga reversal (double, triple, head and shoulders, dua sisi) | `feature/chart-patterns-reversal` | The engine's shared core (core.ts) and the reversal family (reversal.ts) | `9f4d92a6` | branch |
-| Mesin chart pattern: keluarga konsolidasi (triangle, rectangle, wedge) dan angka baru sidik jari flag | `feature/chart-patterns-consolidation` | The consolidation family (consolidation.ts) and the flag fingerprint's round-1 figures | `4f93acf6`, `a58064b5` | branch |
-| Mesin chart pattern: Cup and Handle dan Inverted Cup and Handle | `feature/chart-patterns-cup` | Cup and Handle and its inverse (cup.ts) | `6de30593` | branch |
-| Mesin chart pattern: flag ketat, modul tiang bersama, sidik jari kecuraman dan ADX 7 | `feature/chart-patterns-tight-flag` | The tight flag (tightflag.ts), the shared pole (pole.ts) and the pole figures | `667de939`, `2eac9518`, `1a78012d`, `18febbfe`, `8e20ef53`, `dff32cf4`, `0497791b` | branch |
-| Mesin chart pattern: keluarga base (RBR, DBD, DBR, RBD) | `feature/chart-patterns-base` | The base family (base.ts) | `621c7034`, `c27398cf`, `02119bb3` | branch |
-| Mesin chart pattern: gelombang lanjutan (tiang, koreksi apa pun, lanjut) | `feature/chart-patterns-wave` | The continuation wave (wave.ts) and flags.inside (engine.ts) | `5569c0b2` | branch |
-| Mesin chart pattern: cup (dua nama, dinding per bibir, satu sinyal per dasar) | `feature/chart-patterns-cup-names` | Cup Breakout beside Cup and Handle; each wall read against its own lip; one signal per bottom and name (cup.ts) | `36e5402a` | branch |
-| Mesin chart pattern: base lanjutan yang menyentuh satu level dua atau tiga kali | `feature/chart-patterns-base-touch` | The touch route of the continuation base (base.ts baseTouches, limits; config base.touch) | `36e5402a` | branch |
-| Mesin chart pattern: nama triangle (ascending, descending, symmetrical) | `feature/chart-patterns-triangle-names` | Triangle naming by levelTol (consolidation.ts shapeOf; config consolidation.levelTol) | `f69bd55c` | branch |
-| Mesin chart pattern: mangkuk cup (kelengkungan dan tepi mangkuk) | `feature/chart-patterns-cup-bowl` | The cup's bowl: roundness gate and the rim (cup.ts bowlR2, rim; config cup.minBowlR2, minFill) | `9d737bfd`, `047e8d76`, `7ab1133a` | branch |
-| Mesin chart pattern: tiga nama cup menurut panjang pegangan | `feature/chart-patterns-cup-three-names` | Three cup names by the handle (cup.ts gates; config cup.longHandleBars; types cup_short_handle) | `df72ad17` | branch |
-| Mesin chart pattern: titik awal tiang | `feature/chart-patterns-pole-start` | The pole starts at the lower low within poleStartBack bars (pole.ts findPole; config poleStartBack) | `49aa8b53` | branch |
-| Mesin chart pattern: pencari tiang Bollinger | `feature/chart-patterns-band-pole` | A second pole finder from closes outside the Bollinger band (pole.ts bandPole; config bandPole; core.ts candidates of their own) | `430af1a3` | branch |
-| Mesin chart pattern: tanda kualitas tight flag | `feature/chart-patterns-tight-flag-mark` | The textbook mark of a tight flag: a pause of at least tight.textbookMinPauseBars (tightflag.ts marks) | `b49fd51d`, `1f81f598` | branch |
-| Mesin chart pattern: batas panjang base | `feature/chart-patterns-base-length` | A base may run to 46 bars and 3.5 legs (config base.maxBaseBars, maxBaseToLeg; both profiles) | `cf3fa75a` | branch |
-| Mesin chart pattern: sideway channel | `feature/chart-patterns-sideways` | The sideways channel family: Resistance Breakout and Support Breakdown, with the lower-timeframe mark (sideways.ts; core.ts quietBeforeBreakout) | `551b0666` | branch |
-| Mesin chart pattern: awal tiang di awal seluruh gerak | `feature/chart-patterns-pole-far-start` | The pole starts at the furthest lower low from which the move keeps the pole's efficiency and bars (config poleStartFar); the candidate on the nearer start is kept beside it | `8dca0e4d` | branch |
-| Mesin chart pattern: tanda kualitas Rally-Base-Drop | `feature/chart-patterns-rbd-mark` | The textbook mark of a confirmed Rally-Base-Drop whose base has 21 bars or more (config base.textbookMinBars) | `e30c8445` | branch |
-| Mesin chart pattern: tanda volume menyusut flag dan pennant naik | `feature/chart-patterns-volume-mark` | The volumeDriesUp mark of a confirmed bullish flag or pennant whose consolidation volume is at most 0.7 of its pole's (config volumeDriesUpMax) | `a3ee9311` | branch |
 
-## Menunggu uji ulang: 593 item
+## Menunggu uji ulang: 596 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -232,7 +213,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek SECTOR-QA-20261214: menunggu keputusan user (UD244: cara membandingkan sektor dengan sentuhan) | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Cek SECTOR-QA-20261214: menunggu keputusan user (UD245: satu berhenti Tab per tabel (roving tabindex)) | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Sector Analysis: kolom Sector di lima jendela Breadth tidak bisa diurutkan | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Mesin chart pattern (pilot flag): temuan tinjauan kode independen langkah 1.3 | EXEC-CHART-PATTERNS | 14 | 0 | 0 | 14 | 0 | 0 |
+| Mesin chart pattern: temuan tinjauan kode independen 2026-12-17 | EXEC-CHART-PATTERNS | 17 | 0 | 0 | 16 | 1 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1413,40 +1394,43 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `M700` | The Sector column of the Breadth windows did not sort (rows lacked the shown name) | `8d6da210` | beta | M700 | 0 |
 
-### Mesin chart pattern (pilot flag): temuan tinjauan kode independen langkah 1.3 (14)
+### Mesin chart pattern: temuan tinjauan kode independen 2026-12-17 (17)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/CP-REVIEW-20261214/R1` | A new candidate that was already forming during its catch-up is never reported while it forms (engine.ts step | `d14da8c` | branch | M704 | 0 |
-| `check/CP-REVIEW-20261214/R2` | A price at or below zero leaves the detector | `d14da8c0`, `958498bf` | branch | M704 | 0 |
-| `check/CP-REVIEW-20261214/R3` | `scales` of a confirmed pattern kept growing when a larger scale found the same anchors after the breakout | `d14da8c` | branch | M704 | 0 |
-| `check/CP-REVIEW-20261214/R4` | The causality test, its self-test and the replay probe compared events, levels and signals only | `d14da8c` | branch | M704 | 0 |
-| `check/CP-REVIEW-20261214/R5` | Two gates could never fail (`pole_upper_line_not_rising`, `upper_drift`) | `d14da8c` | branch | M704 | 0 |
-| `check/CP-REVIEW-20261214/R6` | A reported candidate whose rules fail at the last bar (`pending`) is dropped from `patterns` while the comment | `d14da8c` | branch | M704 | 0 |
-| `check/CP-REVIEW-20261214/R7` | Fingerprint figures `rsi_pole_end` and `position_52w` were raw for a bearish flag while %B, close location and | `d14da8c` | branch | M704 | 0 |
-| `check/CP-REVIEW-20261214/R8` | The fingerprint used ATR(14) while the detector used config.atrLength. | `d14da8c` | branch | M704 | 0 |
-| `check/CP-REVIEW-20261214/R9` | The locked final-test set was read on every replay (per-set outcome counts printed, test patterns written to o | `d14da8c` | branch | M704 | 0 |
-| `check/CP-REVIEW-20261214/R10` | render.ts with hideAfter before the last low still drew the channel lines built from it, and the price range a | `d14da8c` | branch | M704 | 0 |
-| `check/CP-REVIEW-20261214/R11` | Bad input passed silently | `d14da8c` | branch | M704 | 0 |
-| `check/CP-REVIEW-20261214/R12` | Through the pole-start skip a later flag's pole can start at an earlier flag's pole start and contain it | `d14da8c` | branch | M704 | 0 |
-| `check/CP-REVIEW-20261214/R13` | The refusal 'target at or below zero' removes real bearish breakdowns (14 signals on the mirrored series absen | `958498bf` | branch | M704 | 0 |
-| `check/CP-REVIEW-20261214/R14` | `channel_low_2.provisional` stayed true for an unconfirmed pattern that had already failed or expired. | `d14da8c` | branch | M704 | 0 |
+| `check/wf_b2103e3b-7d5/A-DEF-1` | A band pole's start is built as { ...sw[hi-1], index: first, price }, so it keeps knownAt from the swing low before the pole. That pivot can lie well before the band start, so the start anchor's knownAt can come before its own bar. base.ts:78 copies a pivot's knownAt the same way. | `86aa5737` | branch | M705 | 0 |
+| `check/wf_b2103e3b-7d5/A-DEF-2` | base.marks gives textbook to a base on a band pole. CP30 says a band pole's pattern is never textbook, and CP33 relaxed that for tight flags only. The base mark (CP38) has no !c.data.band check, while flag.ts:116 has one. | `86aa5737` | branch | M705 | 0 |
+| `check/wf_b2103e3b-7d5/A-DEF-3` | The wave's correction length is counted two ways. The gate is correction_bars = u-1-h1.x >= minBars (inclusive), but over() expires at u-h1.x > maxBars. A correction of exactly maxBars bars is therefore expired, and the longest one accepted is maxBars-1, against config.ts:107 'the correction lasts m | `86aa5737` | branch | M705 | 0 |
+| `check/wf_b2103e3b-7d5/A-DEF-4` | configProblems validates only the values of volumeDriesUpMax. A key that names no pattern type, an array, or a type whose detector never sets the mark (tight flag, wave, base) is accepted and gives silently no mark. | `86aa5737` | branch | M705 | 0 |
+| `check/wf_b2103e3b-7d5/A-DEF-5` | The near draft is keyed '\|near'. When another scale later proposes the same near pole as its main draft (because the far start fails there), it gets the plain key, so the same pattern is listed twice: X and X:near, with identical anchors. Ids stay unique and the group dedups the signal, but inventor | `86aa5737` | branch | M705 | 0 |
+| `check/wf_b2103e3b-7d5/B-D2` | consolidation.levelTol is missing from CONSOLIDATION_RULES, so configProblems never validates it. A NaN, negative or non-number value is accepted and silently changes the triangle names in shapeOf. | `86aa5737` | branch | M705 | 0 |
+| `check/wf_b2103e3b-7d5/B-D3` | base.touch (minTouches, tolAtr, minGap, maxBaseBars, maxBaseToLeg, maxDepth) is not validated at all, and neither is touch itself being present. Invalid values reach base.ts limits()/over() silently. | `86aa5737` | branch | M705 | 0 |
+| `check/wf_b2103e3b-7d5/B-D4` | Off by one against 'a base may run to 46 bars and 3.5 legs'. over() expires when n = u - legEnd > maxBaseBars (or > maxBaseToLeg x legBars), but the base at the breakout bar u is u-1-legEnd bars (baseOf). So the longest base that can confirm is 45 bars (and 3.5 x leg - 1). | `86aa5737` | branch | M705 | 0 |
+| `check/wf_b2103e3b-7d5/B-D5` | The last tie-break of a group is the id string, which begins with the type name. A pure naming change (levelTol) can therefore change which of two structures confirmed on the same bar is the group's first, and so which anchors and levels carry the signal. | `86aa5737` | branch | M705 | 0 |
+| `check/wf_b2103e3b-7d5/B-D6` | The gallery consumer's NAME map lacks cup_breakout, inverted_cup_breakout, cup_short_handle and inverted_cup_short_handle (and continuation / sideways types), and it is indexed directly with NAME[K[i]['type']] (line 33). | `86aa5737` | branch | M705 | 0 |
+| `check/wf_b2103e3b-7d5/B-D7` | Fingerprint volume figures still measure from the left lip where the rim is meant. volume_bottom_to_sides takes third = floor(cupBars/3) with the rim-based cupBars but starts at A.x, and its denominator is the left side only, although the comment says 'two sides'. volume_handle_to_cup averages A.x.. | `86aa5737` | branch | M705 | 0 |
+| `check/wf_b2103e3b-7d5/B-D8` | base.textbookMinBars values are validated but its keys are not checked against PATTERN_TYPES, so a misspelt type is accepted and the mark silently disappears. | `86aa5737` | branch | M705 | 0 |
+| `check/wf_b2103e3b-7d5/C-D1` | knownBy (the one definition the look-ahead gate compares) leaves out flags, apart from targetPassedAtConfirmation. So the CI gate and replay --probe cannot catch a look-ahead in a mark (textbook, lowerTimeframe, volumeDriesUp, inside, noTarget). This contradicts M704 R4's claim that every field of a | `86aa5737` | branch | M705 | 0 |
+| `check/wf_b2103e3b-7d5/C-D2` | Without --final-test, replay prints without_target, a count over the test and embargo sets too (noTarget++ runs before the set filter at line 64), and health.volume_gaps over the whole series including the locked period (line 59). | `86aa5737`, `dd4cb48e` | branch | M705 | 0 |
+| `check/wf_b2103e3b-7d5/C-D3` | listed += all.length counts every sideways pattern of the whole series, locked period included, and line 20 prints it as all_listed_with_unbroken without any --final-test flag. | `86aa5737` | branch | M705 | 0 |
+| `check/wf_b2103e3b-7d5/C-D4` | Adding the sideways family changes the output of another family: a continuation wave's flags.inside now lists resistance_breakout and support_breakdown. Detections stay, as CP22 requires, but the author's '0 berubah' (20,184 patterns unchanged) does not hold for this field. | - | bukan kode | M705 | 0 |
+| `check/wf_b2103e3b-7d5/C-D5` | configProblems checks the sideways bounds one key at a time, never against each other. minBars > maxBars is accepted, and the scan then silently finds no sideways pattern. wave.minBars > maxBars is accepted too. | `86aa5737` | branch | M705 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 593 |
-| `fixed` | diuji ulang agen lain: beres | 196 |
-| `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 596 |
+| `fixed` | diuji ulang agen lain: beres | 207 |
+| `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 10 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
-| `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 0 |
-| `open` | belum diperbaiki | 105 |
+| `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 1 |
+| `open` | belum diperbaiki | 107 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 80 |
-| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 6 |
-| **Total** | | **998** |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 61 |
+| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 25 |
+| **Total** | | **1017** |
 
-Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
+Dari 107 baris `open`, 42 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

@@ -8980,6 +8980,63 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M705 — Chart pattern engine before the final test: 19 findings of the independent code review (found 2026-12-17 by three reviewers, run `wf_b2103e3b-7d5`; 17 fixed in `86aa5737` and `dd4cb48e` on the session branch, not deployed; tested by its author only; 2 wait for the user, CP46)
+
+- **Symptom:** the engine at `a3ee9311` (apps/edge-bff/chartpatterns, research stage, used by no page or worker) passed its
+  73 tests and the replay's causality probe. Three reviewers (Opus 5.5 medium, read-only, the user's choice 2026-12-17:
+  "3 agents opus 5.5 medium"; areas pole/flag/wave, reversal/triangle/cup/base, sideways/core/harness) checked the 19
+  feature rows of RECHECK and the fixes of M704. No look-ahead was found in any detector or mark (cut-against-full probes
+  on synthetic series, every family, both profiles). They found 19 things, 16 reproduced by a probe; one changes which
+  pattern is reported, the rest are minor. Each is a row `check/wf_b2103e3b-7d5/<agent>-<id>` of the RECHECK ledger with
+  the checker's words.
+- **Verified root causes, by mechanism (the class, not the instance):**
+  1. *A profile value the validator does not know* (A-DEF-4, B-D2, B-D3, B-D8, C-D5): `configProblems` listed its keys
+     by hand, so a value added later (levelTol, base.touch, a mark's map of pattern types) or a relation between two
+     values (a lower bound above its upper bound) was never checked, and a wrong profile silently found nothing or
+     renamed patterns. *Fix:* the mark maps are checked against the types their detector marks (`MARK_TYPES`), the
+     touch base and levelTol are validated, every min/max pair is compared. Same mechanism elsewhere: any future
+     per-type map or bound; the test `review.test.ts` holds one case of each kind.
+  2. *A length limit counted from a different bar than the length it limits* (A-DEF-3, B-D4): the wave's correction and
+     the base are counted to the bar before the breakout, their limit was compared with the count to the breakout bar,
+     so the longest allowed length could never confirm (46 bars meant 45). *Fix:* both limits read the same count. The
+     flag, the tight flag and the sideways box already did; the reversal's and the triangle's limits bound the whole
+     formation, breakout bar included, as their text says. Effect on the training sets (v0): 57, 48 and 165 more
+     confirmed patterns on daily, 4h and 1h (bases and waves), none lost.
+  3. *An anchor that is no swing point kept another point's `knownAt`* (A-DEF-1): a band pole's start carried the
+     knownAt of the swing low before it, a bar before its own (186 of 11,047 synthetic patterns; no signal moved).
+     *Fix:* it is known when the pole's end is.
+  4. *A mark's rule decided for one family, not applied to the next* (A-DEF-2): a band pole's pattern is never textbook
+     (CP30), the base's mark (CP38) did not ask. *Fix:* asked.
+  5. *One candidate reached by two routes listed twice* (A-DEF-5): the nearer pole start kept beside the far one
+     (CP22) was listed again when another scale proposed it as its only start. *Fix:* a draft whose twin exists joins it.
+  6. *A tie-break that read a name* (B-D5): two structures of one group confirmed on one bar were ordered by their id,
+     which starts with the type name, so a naming threshold decided whose anchors carry the signal. *Fix:* the id is read
+     after its type name. On the training sets 4 triangle groups now report the other reading of the same bar.
+  7. *The look-ahead definition listed its fields* (C-D1; the unfixed part of M704 R4): `knownBy` did not compare the
+     marks, so a mark that read a later bar would have passed the gate (no mark did). *Fix:* every flag except the
+     reason of a later end is compared; the probe on 60 real stocks passes with them (5,032 cuts).
+  8. *A count taken before the set filter* (C-D2, C-D3; the unfixed part of M704 R9): `without_target`, `volume_gaps`
+     and `all_listed_with_unbroken` counted patterns or bars of the locked period. *Fix:* counted in the wanted set only.
+     The figures reported to the user never used these three counts.
+  9. *Figures of a fingerprint measured from the wrong start* (B-D7), *a display map that lagged the types* (B-D6): fixed
+     (the cup's volume figures run from the rim; a type without a display name shows its type).
+- **Not changed, with the reason:** B-D1 (a triple bottom or a head and shoulders whose first neckline high stands above
+  the second is hidden behind the double that broke out first; 2 cases in the daily training set of 300 stocks): a
+  signal given cannot be taken back, so the choice is the user's (CP46); only the header of reversal.ts was corrected.
+  C-D6 (a second sideways break 1 to 4 bars after the first): already an open item, now in CP46. C-D4 (a wave's
+  `flags.inside` lists sideways breaks since that family exists): the field works as written; the claim "0 changed" of
+  the sideways build is corrected (detections unchanged, this field gains the new types).
+- **Checks:** `npm test` 76 of 76 (`tests/review.test.ts` new); replay `--probe 60` on idx_1d_300 passes; the three
+  training sets replayed before and after: every confirmed first-of-group pattern is still there at the same bar with the
+  same levels (26,583 of 26,584; 28,743 of 28,746; 47,498 of 47,501), the others are the 4 triangle groups above and
+  twins merged.
+- **Status:** 17 fixed on the session branch, tested by their author only (RECHECK rows `check/wf_b2103e3b-7d5/*`,
+  waiting); 2 open with the user (CP46). The M704 rows were tested out by this run: 11 fixed, R4 and R9 partly (their
+  rest is C-D1, C-D2, C-D3 above), R12 kept by design.
+- **Lesson (Part D):** a list written by hand (validated keys, compared fields, display names) falls behind the thing it
+  lists; derive it from the type or compare everything and name the exceptions. A limit and the length it limits are
+  counted by one function.
+
 ### M704 — Chart pattern engine, first build: 14 findings of the independent review before any picture was judged (found 2026-12-14 by the reviewer of EXEC-CHART-PATTERNS step 1.3; fixed in `d14da8c0` and `958498bf` on the session branch, not deployed; tested by its author only)
 
 - **Symptom:** the engine of `c02916b` (apps/edge-bff/chartpatterns, research stage, used by no page or worker) passed its
