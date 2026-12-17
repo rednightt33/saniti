@@ -26143,6 +26143,14 @@ Permintaan user 2026-12-17: "Susun rencana eksekusi"; go user 2026-12-17: "Go 1A
   Alerts 5, edge-bff 274 + tes paket/tab, `rail_check.mjs` 35 PASS, self-test probe. Dua merah gabungan diperbaiki di merge
   (M852: penunjuk baris, jumlah hak 80); satu merah milik EXEC-CHART-PATTERNS dibiarkan dan dilaporkan (tab lab Pattern
   Scan tanpa teaser, M852 bagian 3).
+- 2026-12-17 M3 (user 2026-12-17: "A" untuk UD345, sesudah "Perbaiki semua 7"): push `main` `6e24ba60` → `a7f743ce`
+  (fast-forward), beta (`edge-bff` `e3a45e20`) SUCCESS; layanan lain tidak dideploy; situs live tetap `6c739f7f`. Dicek dari
+  luar: `/version`, halaman dan rute; file yang dilayani beta memuat editor pesan, `padding:0` tanda alert, ikon Monitor
+  yang ditengahkan dan baris tanggal data di toast. Deploy beta `6e24ba60` sesi lain (`9c1edf97`) ikut dicatat
+  (RAILWAY_CHANGELOG). ERRORS M841-M852 diperbarui (di beta sejak `a7f743ce`), ledger `runs_on` beta. Belum dicek dari sesi:
+  halaman sebagai admin yang login, toast dan email dari alert sungguhan. Sisa: UD343 (beda tampilan lain), UD344 (Flow
+  Timeline), UD337 (Resend), UD341 (worker live), M852 bagian 3 (milik EXEC-CHART-PATTERNS), re-check dengan persetujuan
+  user (RECHECK.md: 21 baris alert menunggu).
 
 ## EXEC-REFINE-17DEC — perapian modul yang sudah ada, bukan fitur baru (dibuka user 2026-12-17; dijalankan sejak 2026-12-17 dengan go user, di branch sesi)
 

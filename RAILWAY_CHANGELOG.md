@@ -1,5 +1,25 @@
 # Railway changelog
 
+## 2026-12-17 — EXEC-TERMINAL-ALERTS M3: the beta (`edge-bff`) on `a7f743ce` (the visual check's fixes M841-M847, the user's findings M850, M851, CI fixes M848, M849, M852); another session's beta deploy of `6e24ba60` recorded
+
+- **The user's words (2026-12-17):** "A", answering UD345 ("bangun keduanya dulu, lalu deploy semuanya ke beta": the two fixes
+  of the alarm icon and the message, then the beta deploy of every fix, M3; the question named the push of `main` that
+  redeploys only the beta and that the live site sees nothing new), after "Perbaiki semua 7" (UD342 A).
+- **Sync:** `main` had moved to `6e24ba60` (EXEC-CHART-PATTERNS, 197 commits); the beta already ran it: **`edge-bff`
+  `9c1edf97` SUCCESS on `6e24ba60`** (2026-12-17 18:03 UTC, that session's deploy, not recorded here before; this line records
+  it). Merged into the session branch (`4e5cb03e`, both sides kept; this branch's ERRORS M835-M845 renumbered M841-M851 first).
+  Nothing waiting or building; the push a fast-forward of `6e24ba60`; only `edge-bff` (the beta) watches the changed paths
+  (the live site's service deploys from branch `live`). Tests of the merged result: Terminal vitest 1,738, the Alerts page's 5, edge-bff 274
+  plus the plan and tab tests (one red of the other execution, M852 part 3), rail_check 35 PASS, the probe's self-test.
+- **Order:** **`main` `6e24ba60` → `a7f743ce`** (fast-forward): **`edge-bff` (the beta) `e3a45e20`** SUCCESS (rollback `9c1edf97`
+  on `6e24ba60`). No migration. No other service deployed.
+- **Checks (after):** the beta `/version` `a7f743ce`; `/ready`, `/terminal`, `/alerts`, `/alerts-app/`, `/terminal-app/` 200;
+  `/api/v1/alerts` 401 without a session; `/alerts-app/lab/assets/lab-probe.svg` 404 to a visitor (the lab build is the
+  admin's); the served Terminal holds the message editor ("Edit message", "Add placeholder") and `.dr-alarm{...padding:0...}`,
+  the served shell the centred Monitor glyph and the toast's data line. The live site stays `6c739f7f`. Not checked from the
+  session: the pages as the signed-in admin, a real firing's toast and email.
+- **Rollback:** redeploy `9c1edf97` (`6e24ba60`) on `edge-bff`.
+
 ## 2026-12-17 — EXEC-TERMINAL-ALERTS M2: the beta (`edge-bff`) on `28d6f79c` (A7 live list prices and logos, A8 the Alerts page and the alert notifications, A9 the documents); migration 013
 
 - **The user's words (2026-12-17):** "Go M2", answering the question that named the database update for the Alerts tab
