@@ -24308,8 +24308,41 @@ Permintaan user 2026-12-17: "Susun rencana eksekusi"; go user 2026-12-17: "Go 1A
   worker (200), worker sehat dan menerima feed beta. Belum dicek dari sesi: membuat alert sebagai admin yang login. User
   mencatat alert nanti juga melayani situs live dan situs live memakai terminal-api-live: ditanyakan (UD341, sebelum
   alert ke live). CI `0aab91f6` dibaca sampai selesai: 4 alur hijau, 2 merah oleh A2-A4 (penunjuk baris
-  SCREENER_ONBOARDING, ERRORS M832; tiga catatan tabel alert di uji edge-bff, M833), keduanya diperbaiki di branch dan
-  menunggu push `main` berikutnya bersama catatan M1. Sisa: M2 (A7-A9), UD337, UD341.
+  SCREENER_ONBOARDING, ERRORS M832; tiga catatan tabel alert di uji edge-bff, M833), keduanya diperbaiki; push `main`
+  `f56df9c0` (izin user untuk perintah push) memulai ulang beta pada `f56df9c0`, lalu catatan status (`240e342e`; M829
+  yang sudah live sejak `6c739f7f` dicatat) dan `alertWorker` di daftar resources railway.ts (`e50dd6f4`, M834). CI `e50dd6f4`
+  dibaca sampai selesai: keempat alur hijau. Sisa: M2 (A7-A9), UD337, UD341.
+- 2026-12-17 A7 di branch sesi, `6cf28df6` (belum dideploy; go user 2026-12-17 "Continue to M2"): rute
+  `GET /api/v1/live/quotes` (hak harga live, data harian dan setiap ticker seperti `/api/v1/live/bars`; satu list sekaligus,
+  paling banyak batas keras list; Redis dibaca paling sering sekali per 5 detik per ticker per proses), satu aturan untuk
+  panel Watchlist Terminal dan halaman Watchlist (`shared/live-quote.ts`; WATCHLIST_FORMULAS.md bagian 3): harga live
+  hanya bila harinya sesudah tanggal file, 1D terhadap sesi sebelumnya (Redis, lalu Last file bila tanggalnya sesi itu,
+  selain itu tanpa 1D), tulisan "Delayed 10 min · updated HH:MM WIB" seperti badge Terminal; ditanya setiap 30 detik selama
+  halaman terlihat. Halaman menulis Last dan 1D di tempat. Permintaan user di tengah pekerjaan ("ini perlu ada company logo
+  disampingnya, jalankan sekalian"): setiap simbol di panel Watchlist Terminal memakai logo perusahaan (logo Terminal, atau
+  monogram); tautan halaman Watchlist pindah ke kepala panel agar kaki tetap satu baris. Uji penulis: edge-bff 46 (rute,
+  halaman terbangun dengan kutipan buatan), vitest watchlist, rail_check, look_check11 (1 gagal yang juga gagal di
+  `main`).
+- 2026-12-17 A8 di branch sesi, `849bb92e` (belum dideploy): halaman Alerts (`apps/edge-bff/alerts`, mockup halaman):
+  tab Alerts (hitungan status, filter ticker, jenis dan pencarian, tabel terurut, bar aksi massal dengan konfirmasi yang
+  menyebut nama alert, menu baris: Open chart, Edit dan New lewat satu dialog Terminal, Duplicate, Pause/Resume, Delete,
+  pemakaian batas paket) dan Log (rentang, tanda belum dibaca, data yang dibaca, saluran terkirim, Mark all read, CSV),
+  Notification settings (bawaan, jadwal, izin browser). Shell: tab Alerts sesudah Leaderboard, dan di setiap halaman
+  aliran bunyi akun: toast sampai ditutup (tiga, "+N more"), notifikasi browser selama EDGE terbuka dan tidak dilihat,
+  bunyi alert (dibuat browser), titik merah di tab. Migrasi `20261217_013` (`alerts.view` untuk paket yang membuat alert,
+  `alerts.teaser` untuk tidak login dan Free; ditulis, belum diterapkan); releases.json `released` (UD328 A, menunggu go
+  M2). Uji penulis: vitest halaman, `page_check.mjs`, uji shell (toast dari bunyi sungguhan), uji tab, rilis, paket dan
+  daftar wiring.
+- 2026-12-17 A9 di branch sesi: `ALERTS_RULES.md` (setiap kondisi, pemicu, batas dan jalur data, bahasa Indonesia
+  sederhana), CONTRACT.md bagian 4, 5 dan 7, `UI_TABLES_LAYOUT.md` (tabel halaman Alerts), `PAGE_PERFORMANCE.md` aturan 1
+  (kutipan live), `ACCESS_MATRIX.md` (bagian 2 ditulis ulang, baris selisih Alerts), DATABASE_CHANGELOG (013 ditulis).
+  `RAILWAY_CHANGELOG.md` dan `.railway/railway.ts` diperbarui saat deploy M2.
+- 2026-12-17 M2 (go user 2026-12-17: "Go M2"): migrasi `20261217_013` diterapkan (DRYRUN lalu APPLY, dibaca balik:
+  `alerts.view` paid, `alerts.teaser` free dan guest), push `main` `e50dd6f4` → `28d6f79c`: beta (`edge-bff` `e4ae0aa5`)
+  menjalankan A7, A8 dan A9; layanan lain dilewati. Dicek dari luar: halaman dan rute baru ada; situs live tetap
+  `6c739f7f`. Belum dicek dari sesi: halaman sebagai admin yang login, toast, bunyi dan notifikasi browser dari alert
+  sungguhan. Sisa: UD337 (paket Resend), UD341 (satu worker atau per situs sebelum alert ke live), rilis ke live atas
+  permintaan user, cek oleh agen lain (RECHECK.md, dengan persetujuan user).
 
 ## EXEC-SIGNAL-ENGINE — mesin sinyal per saham di Postgres terpisah; angle pertama price action × Broker Strength (rencana 2026-12-13; menunggu go user)
 

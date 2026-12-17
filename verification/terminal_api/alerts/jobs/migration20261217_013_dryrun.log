@@ -1,0 +1,9 @@
+Starting Container
+JOB_DECLARED db_long_job
+MIG DRYRUN 20261217_013_edge_bff_alerts_tab.sql sha256=7e922776ea49391e383325caa1c0a13d00f6a6365e724da264176984b7ce629e
+MIG DRYRUN_BODY_OK 20261217_013_edge_bff_alerts_tab.sql
+OUT {"q": "tab_rights", "ms": 1, "part": 0, "rows": [["free", true, false, "alerts.teaser"], ["guest", false, true, "alerts.teaser"], ["paid", false, false, "alerts.view"]]}
+OUT {"q": "capabilities", "ms": 1, "part": 0, "rows": [[79]]}
+OUT {"q": "alert_rights", "ms": 1, "part": 0, "rows": [["paid"]]}
+JOB_DONE MIGRATION DRYRUN
+JOB_EXIT 0

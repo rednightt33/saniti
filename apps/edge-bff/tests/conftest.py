@@ -161,6 +161,7 @@ def database():
             # EXEC-TERMINAL-ALERTS A3: the alerts, their log and settings; the alerts as a right of the plan (UD324, UD336)
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261217_010_edge_bff_alerts.sql').read_text())
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261217_011_edge_bff_alert_rights.sql').read_text())
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261217_013_edge_bff_alerts_tab.sql').read_text())   # A8: the Alerts tab
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:

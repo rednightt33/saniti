@@ -158,6 +158,20 @@ COPY catalog/releases.json /build/catalog/releases.json
 COPY watchlist/ ./
 RUN npm run build
 
+# EXEC-TERMINAL-ALERTS A8 (the user 2026-12-17: "alert own page"): the Alerts page (alerts/, TypeScript + Vite, the
+# approved ALERTS_PAGE_MOCKUP.html) is built here into its dist/ and copied into static/alerts-app. Its data is
+# /api/v1/alerts (app/alerts.py); it reads the Terminal's indicator and Flow registries for the names of what an alert
+# watches (released items only: the release filter).
+FROM node:22-slim AS alerts
+WORKDIR /build/alerts
+COPY alerts/package.json alerts/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY shared /build/shared
+COPY catalog/releases.json /build/catalog/releases.json
+COPY terminal/src/data/indRegistry.json terminal/src/data/flowRegistry.json /build/terminal/src/data/
+COPY alerts/ ./
+RUN npm run build
+
 # EXEC-MU-ACCOUNTS Phase 4 (the user, 2026-11-22: "1A, 2B, 3A"): the admin page of the beta (admin/, TypeScript + Vite)
 # is built here into its dist/ and copied into static/admin-app; edge-bff serves its files to the beta's admin only
 # (app/main.py page_app admin_only) and its data from /api/v1/admin/* (app/admin.py). The build output is not kept in git.
@@ -196,6 +210,7 @@ COPY --from=corp_actions /build/static/corp_actions-app ./static/corp_actions-ap
 COPY --from=broker_pnl /build/static/broker_pnl-app ./static/broker_pnl-app
 COPY --from=leaderboard /build/static/leaderboard-app ./static/leaderboard-app
 COPY --from=watchlist /build/watchlist/dist ./static/watchlist-app
+COPY --from=alerts /build/alerts/dist ./static/alerts-app
 COPY --from=admin /build/admin/dist ./static/admin-app
 RUN useradd --uid 10001 --create-home edge && chmod -R a+rX /app/app /app/catalog /app/screener /app/static
 USER edge

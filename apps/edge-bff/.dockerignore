@@ -46,6 +46,10 @@ watchlist/node_modules
 watchlist/tests
 watchlist/dist*
 static/watchlist-app
+alerts/node_modules
+alerts/tests
+alerts/dist*
+static/alerts-app
 admin/node_modules
 admin/tests
 admin/dist*

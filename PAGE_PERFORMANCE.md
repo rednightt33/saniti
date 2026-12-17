@@ -35,7 +35,9 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
 ## 2. Rules
 
 1. **Data comes prepared.** A page reads files the publisher wrote (by sha256, cached by the browser) or answers a
-   worker computes from memory (screener-worker, broker-pnl-worker, backtest-worker). It never asks PostgreSQL per user
+   worker computes from memory (screener-worker, broker-pnl-worker, backtest-worker); a list's live quotes come from
+   Redis, each ticker read at most once per 5 s per process whatever the number of pages (`/api/v1/live/quotes`,
+   EXEC-TERMINAL-ALERTS A7), and the pages write the new figures in place. It never asks PostgreSQL per user
    request for its figures. A computation over many stocks runs in a worker, not on terminal-api's database
    (EXEC-BROKER-PNL BP-SVC: 9 of 20 refused through PostgreSQL, 20 of 20 answered by the worker).
 2. **Independent reads start together; CPU work leaves the request's event loop.** A server route that needs several

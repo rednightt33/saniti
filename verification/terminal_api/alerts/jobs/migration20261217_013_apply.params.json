@@ -1,0 +1,23 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20261217_013_edge_bff_alerts_tab.sql"
+ ],
+ "probes": [
+  [
+   "tab_rights",
+   null,
+   "SELECT p.plan_key, p.is_default, p.for_guests, c.capability_key FROM edge_bff.plan_capabilities c JOIN edge_bff.plans p USING (plan_key) WHERE c.capability_key IN ('alerts.view','alerts.teaser') ORDER BY 1, 4"
+  ],
+  [
+   "capabilities",
+   null,
+   "SELECT count(*) FROM edge_bff.capabilities"
+  ],
+  [
+   "alert_rights",
+   null,
+   "SELECT plan_key FROM edge_bff.plan_capabilities WHERE capability_key = 'terminal.alerts' ORDER BY 1"
+  ]
+ ]
+}

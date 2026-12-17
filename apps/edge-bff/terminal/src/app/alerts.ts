@@ -83,5 +83,20 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   ctx.Ind.addAlert = (key?: string) => open(key);
   refresh();
   const edit = (a: Alert) => openAlertDialog({ ticker, timeframe: a.timeframe, sources: sources(), edit: a, onSaved: () => { refresh() } });
+  /* EXEC-TERMINAL-ALERTS A8: the Alerts page's New alert and Edit open this dialog (one dialog for both pages) through the
+     session key edge-alert-open ('new' or an alert's id), read at the start and when the page sets it while this Terminal
+     is already open (a storage event of the tab's frames). Taken only on the alert's own ticker: when the page also
+     changed the ticker, the Terminal built again on it takes the key. */
+  const OPEN_KEY = 'edge-alert-open';
+  const takeOpen = () => {
+    let v: string | null = null;
+    try { v = sessionStorage.getItem(OPEN_KEY) } catch { return }
+    if (!v) return;
+    const take = () => { try { sessionStorage.removeItem(OPEN_KEY) } catch { /* storage off */ } };
+    if (v === 'new') { take(); open(); return }
+    alertsApi.get(v).then(a => { if (a.ticker === ticker) { take(); edit(a) } }, () => take());
+  };
+  setTimeout(takeOpen, 0);
+  addEventListener('storage', e => { if (e.key === OPEN_KEY && e.newValue) setTimeout(takeOpen, 300) });
   return { open, edit, byDrawing: () => alertsByDrawing(alerts, ticker), refresh, onChange: fn => { watchers.push(fn) } };
 }

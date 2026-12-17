@@ -456,10 +456,15 @@ class AlertStore:
                 AND (%s::bigint[] IS NULL OR event_id = ANY(%s))''', (owner, self.site, ids, ids)).rowcount
 
     def events_after(self, owner, after):
+        """The firings after `after` for the stream (the shell's notifications, A8), each with the sound its alert asks for
+        now (the alert's notify.sound; null when the alert is gone or plays none); the shell plays it only with a toast or a
+        browser notification that was sent (the schedule decided those here, apply)."""
         with self.connect() as c:
-            return c.execute('''SELECT event_id, alert_id, alert_name, ticker, timeframe, fired_at, bar_time, data_date, late,
-                    message, sent FROM edge_bff.alert_events WHERE owner_key=%s AND site=%s AND event_id > %s
-                    ORDER BY event_id LIMIT 20''', (owner, self.site, after)).fetchall()
+            return c.execute('''SELECT e.event_id, e.alert_id, e.alert_name, e.ticker, e.timeframe, e.fired_at, e.bar_time,
+                    e.data_date, e.late, e.message, e.sent, a.notify->>'sound' AS sound
+                    FROM edge_bff.alert_events e LEFT JOIN edge_bff.alerts a ON a.alert_id = e.alert_id AND a.owner_key = e.owner_key
+                    WHERE e.owner_key=%s AND e.site=%s AND e.event_id > %s
+                    ORDER BY e.event_id LIMIT 20''', (owner, self.site, after)).fetchall()
 
     def last_event(self, owner):
         with self.connect() as c:

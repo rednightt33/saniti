@@ -52,6 +52,10 @@ const stub = async (page, created) => {
     if (u.pathname === '/api/v1/alerts') return r.fulfill({ json: { alerts: [ALERT], held: 1, unread: 1, limits: { alerts: 1000, emails_day: null, conditions: 5 } } });
     return r.fulfill({ json: {} });
   });
+  /* A7: the list's live quotes: BBRI on a later day than the published prices (its change against the published close
+     of 16 Dec, the session it links to), BBCA none (its published close stays) */
+  await page.route('**/api/v1/live/quotes**', r => r.fulfill({ json: { live: true, worker: null, quotes: [
+    { t: 'BBRI', day: '2026-12-17', c: 4250, st: 'live', prev_day: '2026-12-16', prev_c: null, at_ms: Date.UTC(2026, 11, 17, 7, 35), delay_s: 600 }] } }));
   await page.route('**/api/v1/watchlist/**', r => {
     const u = new URL(r.request().url());
     if (u.pathname.endsWith('/lists')) return r.fulfill({ json: { lists: [{ id: 'wl_1', name: 'Banks', position: 0, indicators: null, tickers: [{ ticker: 'BBRI', position: 0 }, { ticker: 'BBCA', position: 1 }, { ticker: 'BMRI', position: 2 }] }], limits: [{ name: 'tickers', value: 50, unit: 'stocks', rule: 'at most 50 stocks in one list' }] } });
@@ -84,7 +88,16 @@ try {
     const wlLook = await page.evaluate(() => { const sel = document.querySelector('#wlView .rl-sel'), foot = document.querySelector('#wlView .rl-foot span'), cs = sel && getComputedStyle(sel);
       const g = document.createRange(); if (foot) g.selectNodeContents(foot); const tops = foot ? new Set([...g.getClientRects()].filter(q => q.width > 0).map(q => Math.round(q.top))).size : 0;
       return { sub: document.querySelector('#wlView .rl-sub').textContent, selH: cs && Math.round(parseFloat(cs.height)), selFont: cs && cs.fontSize, footLines: tops, foot: foot?.textContent } });
-    check(`${width}: the list's count against the plan's limit in the title, the Terminal's select, the foot on one line with the date of the prices`, wlLook.sub === 'Banks · 3 of 50 stocks' && wlLook.selH === 28 && wlLook.selFont === '12px' && wlLook.footLines === 1 && /^Prices to Wed 16 Dec · daily close$/.test(wlLook.foot), wlLook);
+    check(`${width}: the list's count against the plan's limit in the title, the Terminal's select, the foot on one line with the live quotes' delay and time`, wlLook.sub === 'Banks · 3 of 50 stocks' && wlLook.selH === 28 && wlLook.selFont === '12px' && wlLook.footLines === 1 && /^Delayed 10 min · updated 14:35 WIB$/.test(wlLook.foot), wlLook);
+    /* A7: a quote over the published close (BBRI 4,250, +50 against 16 Dec's 4,200), the published close where there is none
+       (BBCA); the user 2026-12-17 ("ini perlu ada company logo disampingnya"): each symbol with its logo or monogram, in the
+       middle of the symbol's line */
+    const rowsNow = await page.evaluate(() => [...document.querySelectorAll('#wlView tbody tr')].map(tr => { const tds = tr.querySelectorAll('td'), lg = tds[0].querySelector('.tk-logo, .tk-mono'), b = tds[0].querySelector('b');
+      const mid = (e) => { const q = e.getBoundingClientRect(); return q.top + q.height / 2 };
+      return { t: tr.dataset.t, last: tds[1].textContent, chg: tds[2].textContent, logo: !!lg, dy: lg && b ? +(mid(lg) - mid(b)).toFixed(1) : null, oneLine: tds[0].getBoundingClientRect().height < 34 } }));
+    const bbri = rowsNow.find(r => r.t === 'BBRI'), bbca = rowsNow.find(r => r.t === 'BBCA');
+    check(`${width}: a live quote over the published close and its change against the session it links to; the published close where there is no quote`, bbri?.last === '4,250' && bbri?.chg === '+50' && bbca?.last === '9,800' && bbca?.chg === '−49', rowsNow);
+    check(`${width}: every symbol with its company logo (or monogram) beside it, in the middle of its line, the cell one line`, rowsNow.length === 3 && rowsNow.every(r => r.logo && r.dy !== null && Math.abs(r.dy) <= 1 && r.oneLine), rowsNow);
     await page.screenshot({ path: join(OUT, `rail_${width}_watchlist.png`) });
     await page.click('#rpRail [data-view="alerts"]'); await page.waitForTimeout(800);
     const al = await page.evaluate(() => ({ items: document.querySelectorAll('#alView .al-item').length, sub: document.querySelector('#alView .rl-sub').textContent }));
