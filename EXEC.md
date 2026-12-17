@@ -24462,6 +24462,13 @@ buat draft mockupnya dulu dan kirim ke saya."
   sorotan; saat ditunjuk, garis putus-putus mendatar di penunjuk dengan nilainya sebagai chip gelap di sumbu kanan (harga
   atau net menurut panel) dan tanggal sebagai chip gelap di sumbu tanggal (aturan C1 `CHART_INTERACTIONS.md`); tooltip
   selalu di atas sumbu tanggal sehingga tidak menutup chip tanggal.
+- Lanjutan user 2026-12-17: "ini ada kesalahan nih ... the beginning of the Alt B section adalah harusnya 0. Tapi kalau kamu
+  lihat di screenshot yang saya kirim, ada gap di sebelah kiri nih" (A). Penyebab di mockup: zoom Alt+B memberi ruang kiri
+  4 % sebelum awal pilihan, dan garis dijumlah dari awal tampilan, jadi garis mulai dari 0 di tepi kiri, bukan di awal
+  pilihan; titik pertama pun sudah berisi net hari itu. Mockup versi 13 (diuji di Chromium): tampilan Alt+B mulai tepat di
+  awal pilihan (ruang hanya di kanan); garis kumulatif bernilai tepat 0 di sesi pertama tampilan dan menjumlah sesudahnya
+  (semua garis mulai di garis nol, diukur), dan Net di tabel dihitung dengan cara yang sama sehingga sama dengan ujung
+  garis. Untuk eksekusi: aturan "garis mulai 0 di sesi pertama tampilan atau pilihan" berlaku juga untuk jendela asli.
 
 **Asumsi (bisa diubah user; tidak mengubah isi permintaan):**
 - RF4: "putih" = tinta tema gelap `--text` (#ededed) dengan teks #111, seperti pemilih Radar di dark mode sekarang.
