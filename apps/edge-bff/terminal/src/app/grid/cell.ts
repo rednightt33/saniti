@@ -26,7 +26,9 @@ export function cellBoot() {
   const opener = (() => { try { return (window.parent as any).__mcEdge || null } catch { return null } })();
   if (opener) edge.adopt(async () => { const s = await opener.session(); return s && !s.guest ? { raw:s.raw, version:opener.version } : null });
   document.documentElement.classList.add('ml-cell');
+  /* EXEC-REFINE-17DEC RF19: `ts=1` says the address's timeframe is the one Sync Interval holds every chart to, so it wins
+     over the chart's stored one (coordinator.ts frameSrc); else the stored one wins, the address's is a new chart's */
   const tf = P.get('tf');
-  if (tf && TF_LIST.includes(tf) && !store.get('ml.tf')) { store.set('ml.tf', tf); OWN.add('ml.tf') }
+  if (tf && TF_LIST.includes(tf) && (P.get('ts') === '1' ? store.get('ml.tf') !== tf : !store.get('ml.tf'))) { store.set('ml.tf', tf); OWN.add('ml.tf') }
   if (!document.getElementById('mc-size')) { const st = document.createElement('style'); st.id = 'mc-size'; document.head.appendChild(st) }
 }
