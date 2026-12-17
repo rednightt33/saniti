@@ -1,0 +1,56 @@
+/* EXEC-TERMINAL-ALERTS A8: the Alerts page's look, as ALERTS_PAGE_MOCKUP.html ("Sudah OK"): the EDGE design system's spec
+   and canonical layer first (as Corporate Actions), then this page's own rules (unlayered, so they win). */
+@import './spec-v1.2.css';
+@import './edge-canonical.css';
+
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font, Inter, system-ui, sans-serif)}
+.page{max-width:1360px;margin:0 auto;padding:var(--s-8, 24px) var(--s-8, 24px) 48px;box-sizing:border-box}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.head h1{margin:0}
+.head p{margin:4px 0 0}
+.head .actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tabs{margin-bottom:12px}
+.tabs .newn{margin-left:6px}
+.bar1{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.bar1 .sp{flex:1}
+.bar1 select.inp.sm{height:28px;max-width:180px}
+.srch{display:inline-flex;align-items:center;gap:6px;color:var(--text-3)}
+.srch .inp{width:200px}
+.bulk{display:flex;align-items:center;gap:8px;padding:8px 12px;margin-bottom:12px}
+.bulk b{margin-right:8px}
+.tcard{overflow:hidden}
+.tbl td.l,.tbl th.l{text-align:left}
+.tbl td.chk,.tbl th.chk{width:28px;text-align:center;padding-right:0}
+.tbl td.act,.tbl th.act{width:36px;text-align:right}
+.tbl td.nm b{display:block;font-weight:600;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tbl td.nm .sub{display:block;font-size:12px;color:var(--text-3);max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tbl td.stk{white-space:nowrap}
+.tbl td.stk .stkw{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+.tbl td.stk .lg{width:18px;height:18px;flex:none;border-radius:50%;object-fit:contain;background:#fff;box-shadow:0 0 0 1px var(--border)}
+.tbl td.stk .lg.mono{display:inline-grid;place-items:center;background:var(--text);color:var(--surface);font-size:7.5px;font-weight:700;box-shadow:none}
+.tbl td.msg{max-width:420px;white-space:normal}
+.tbl td.snds{white-space:nowrap;color:var(--text-2)}
+.tbl .snd{display:inline-grid;place-items:center;width:20px}
+.tbl tbody tr[data-id]{cursor:pointer}
+.tbl tbody tr.unread td:first-child{box-shadow:inset 2px 0 0 var(--red)}
+.tbl tr.norow td.empty{text-align:center;padding:24px;color:var(--text-3)}
+.lgd{display:flex;align-items:center;gap:12px;padding:8px 12px;border-top:1px solid var(--border);font-size:12px;color:var(--text-3)}
+.lgd .sp{flex:1}
+.note{font-size:12px;margin:10px 2px 0}
+.lnk{background:none;border:0;padding:0;color:var(--text);text-decoration:underline;cursor:pointer;font:inherit}
+.pop{position:fixed;z-index:60;min-width:160px}
+.backdrop{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgba(0,0,0,.28);padding:16px;box-sizing:border-box}
+.dialog{width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto}
+.fs{border:0;padding:0;margin:0 0 16px}
+.fs legend{font-weight:600;margin-bottom:8px}
+.ck{display:flex;align-items:center;gap:8px;min-height:28px}
+.days{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 0}
+.custom .field{display:inline-flex;flex-direction:column;margin-right:12px}
+.perm{margin:8px 0 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:none;align-items:center;gap:12px;z-index:80}
+.toast.show{display:flex}
+@media (max-width: 640px){
+  .page{padding:16px 12px 40px}
+  .srch .inp{width:140px}
+  .tbl td.nm b,.tbl td.nm .sub{max-width:200px}
+}
