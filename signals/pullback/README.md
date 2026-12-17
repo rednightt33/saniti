@@ -72,6 +72,28 @@ seperti apa. Dan end up-nya akan seperti apa nanti."
   masing-masing) dikirim ke user.
 - Draf daftar ciri fingerprint untuk ditinjau sebelum diukur: `FINGERPRINT_LIST.md`.
 
+## Keluarga B/O/A: BDO, outlier, tembus Candle A (user 2026-12-17)
+
+User 2026-12-17 (dengan chart SRTG harian dan 1 jam): "Sebenarnya data ini bukan data pullback sih. Tapi ini data kayak
+semacam rally ... untuk memfilter pertama-tama I think kamu harus mencari dulu poin di mana BDO itu trigger dan ada outlier
+dan pisahkan ketika either BDO dan outlier ini terjadi, mana yang ketika sebelum BDO dan outlier tersebut terjadi, candle
+break titik candle A dan menghasilkan good return. Jadi ini kayak arsiran juga. Bisa aja BDO terjadi duluan, kemudian
+outlier, begitupun sebaliknya. Dan bisa candle itu break sebelum BDO trigger, atau setelah BDO trigger tapi sebelum outlier
+terjadi." Lalu: "Ini bisa setup rally harga jatuh terlalu dalam di time frame kecil. Tapi di time frame besar ini bisa jadi
+hanya 2 candle merah. The point adalah mencari tahu kapan indikator trigger ini works dan kapan tidak. Jadi kalau kamu
+apply fitur trend, mungkin harus di-apply di fitur trend time frame yang lebih besar. Atau misalkan bisa apply juga gate,
+misalkan di time frame yang lebih besar sudah break EMA tertentu, while at the same time di time frame yang lebih kecil,
+BDO, outlier, dan candle sudah menunjukkan sinyal."
+
+- B = Alpha Extract label BULL; O = titik merah Alpha Volatile di bawah pita (candle pertama tiap rangkaian); A = tembus
+  Candle A (Alpha Price Action BUY).
+- Data latihan harian (hitungan saja): 2.368 B, 1.623 O, 6.746 A; median O datang 2 candle sebelum B. Urutan dalam ±30
+  candle: O→B→A 566, O→A→B 507, A→B→O 148, B→O→A 105, A→O→B 78, B→A→O 72 (1 jam: 1.665, 956, 344, 323, 409, 145).
+- Usulan agent (menunggu "go"): beli di open sesudah kejadian terakhir dari ketiganya; jarak maksimal 30 candle (lookback
+  Candle A); tanpa filter tren di timeframe sinyal; tren dan gate dari timeframe lebih besar (1 jam → 4 jam dan harian,
+  4 jam → harian, harian → mingguan dari candle minggu terakhir yang selesai): close di atas EMA 20/50/100/200 dan baru
+  tembus EMA itu (dalam 5 candle timeframe besar); data dulu, galeri untuk urutan yang unggul.
+
 ## Metode langkah demi langkah
 
 | No | Langkah | Siapa | Hasil |
