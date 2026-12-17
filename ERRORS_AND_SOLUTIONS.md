@@ -8980,6 +8980,82 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M898 — Broker P&L page: the Stocks table box cuts its last row by 10 px at 1152 px (found 2026-12-17 by the FOLLOW-P builder's KNOWN SLOP probe; already on `a9e9a8236`; OPEN: asked as UD441)
+
+- **Symptom:** the probe's KS-03 row on `#stk div.tbl-wrap` at 1152 px, light and dark: the box's foot inside a row.
+- **Suspected cause (not verified):** the same mechanism as M895: the box is a flex share (`broker_pnl.css:225`
+  `.dg1 .tbl-wrap{flex:1 1 auto;min-height:0}`) sized by `sizeTable` (`broker_pnl/src/app.ts:293-296`) to the window, never
+  fitted to whole rows. Its rows are windowed (`vPaint`), so the shared `fitList` needs its `total`/`setRow` form. Check:
+  measure the box against its row pitch at 1152-1536 px after the fit.
+- **General class:** a list box that takes its layout's room without being fitted to whole rows (KS-03, KS-05); M895 was
+  the same on Corporate Actions.
+- **Status:** open; asked whether to fix it now or in the next refine round (UD441).
+
+### M897 — `shared/table-fit.ts` `listMetrics` left a sideways scrollbar out of a list's frame (found 2026-12-17 by the FOLLOW-P builder, latent; fixed in `773e3b355` on the branch, not deployed; tested by its author only)
+
+- **Verified cause:** `listMetrics` counted the box's borders only (`fr`), so a fitted list that also scrolls sideways ended
+  in its last row by the bar's height (the page's 4 px bar in a desktop browser); headless Chromium hides scrollbars, so no
+  check saw it. Corporate Actions (M895) had worked around it in its own `fitRows`.
+- **General class:** a cut row (KS-03) from a room measured without a part the browser draws (KS-05).
+- **Solution:** `listMetrics` adds the box's height less its client height and borders (2 px or more) to `fr`, so
+  `fillList`, `fitList` and `shareLists` keep whole rows in every list that scrolls both ways (Terminal `instRetail.ts`,
+  `popout.ts`, `algo/edgeAlgo.ts`, Leaderboard `table.ts`, Broker P&L `windows.ts`, Corporate Actions); Corporate Actions'
+  `fitRows` reads it instead of its own term (`773e3b355`).
+- **Status:** fixed on the branch; Corporate Actions look check 74/74, vitest Terminal 1794, Leaderboard 97, Broker P&L
+  175, Corporate Actions 68; tested by its author only.
+- **Lesson:** a check of whole rows shows the scrollbars (`ignoreDefaultArgs: ['--hide-scrollbars']`).
+
+### M896 — Corporate Actions: Period ranges across two years ended in "…" (found 2026-12-17 by REFINE-A's probe, fixed with the user's UD426 A; fixed in `3da2bab65` on the branch, not deployed; tested by its author only)
+
+- **Verified cause:** `corp_actions.css:145` `col.c-per` was 128 px (since `5a69dcb05`), under the format's widest lines
+  (137 and 164 px plus 16 px padding).
+- **General class:** text cut (KS-01); the page's look check read the head and the key dates only (KS-29).
+- **Solution:** 180 px; the table's min-width 1112 → 1164 px; Stock to Status keep their widths (`3da2bab65`).
+- **Status:** fixed on the branch; tested by its author only. Other second lines that still end in "…" are asked (UD435).
+- **Lesson:** a fixed column's width is set from its format's widest line, measured in the page's font.
+
+### M895 — Corporate Actions: the Events table's last row cut inside its sideways scroller (found 2026-12-17 by REFINE-A's probe, fixed with the user's UD426 A; fixed in `3da2bab65` and `773e3b355` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the box's foot inside a row: 23 px at 1184-1536 px, 3 px at 1152 px (on `15090ccfa`).
+- **Verified cause:** `corp_actions.css:110` `.ct-body` a flex share and `:140` `.tbl-wrap` a grid item: the box took the
+  card's room and nothing fitted it to rows.
+- **General class:** KS-03, KS-05; the sideways scrollbar part is M897.
+- **Solution:** `app.ts` `fitRows` (the shared `fillList`, again after each drawing, Show more, a column-width change and
+  any change of the card's or box's size) (`3da2bab65`); the scrollbar term moved into the shared helper (`773e3b355`).
+- **Status:** fixed on the branch; look check 74/74 (21 new UD426 steps: 1152-1536 px, light and dark, scrollbars hidden
+  and shown); tested by its author only.
+
+### M892 — Live and asset checks read the removed Broker inventory window and panel classes (found 2026-12-17 by the FOLLOW-T builder; fixed in `f6f540d06` on the branch, not deployed; tested by its author only)
+
+- **Verified cause:** FA6 replaced the window (`.pw-*`, an investor select) and the panel's crosshair; four checks still
+  read the old DOM: `popout_live_check.py:110-129`, `assets_check/inv_hover.mjs`, `panels_live_check.py:165-170`,
+  `bs_side_live_check.py:123`. `inv_hover.mjs` ran on `mock_server.py`, which no longer starts on Python 3.12+.
+- **General class:** a change on one path, its checks left on the old one (KS-24); a check that cannot fail on what it
+  names (KS-30).
+- **Solution:** the checks read `.iw-*` and `g.axh`; `inv_hover.mjs` runs on `serve.mjs` and gives a verdict (PASS)
+  (`f6f540d06`). The live checks need the deployed terminal-api and were not run.
+- **Status:** fixed on the branch; tested by its author only.
+
+### M891 — White text on the light palette colours of a line's end badge (C20), about 2:1 on #f5a623 (found 2026-12-17 by the FEATURE-A builder, the user's UD427 A; fixed in `b981484c9` and `23baf5cfe` on the branch, not deployed; tested by its author only)
+
+- **Verified cause:** C20 said white text on a Foreign/Both badge; the light palette colours read under 4.5:1 with it.
+- **General class:** text under the design system's contrast (KS-06).
+- **Solution:** one rule, `data/brokerAgg.ts` `badgeInk`: white or the ink (#171717), whichever reads the higher contrast,
+  read by `app/indicators.ts` (the axis badges and code tags of FL23, FL51, FL52) and `app/invWindow.ts` (the window's end
+  badges) (`b981484c9`, `23baf5cfe`). 24 of the 25 palette colours reach 4.5:1; #d6409f reaches neither (the ink 4.35:1),
+  asked (UD437).
+- **Status:** fixed on the branch; look_check11 reads the colours as drawn (pixels); tested by its author only.
+
+### M890 — Broker inventory window: every end badge drew its text grey (#8f8f8f, 1.05-2.36:1) (found 2026-12-17 by the FOLLOW-T builder; on the FA6 build too, never deployed; fixed in `23baf5cfe` on the branch; tested by its author only)
+
+- **Verified cause:** `styles/invWindow.css:37` `.iw-svg text{fill:var(--text-3)}` overrides the `fill` attribute the code
+  sets on SVG text (a CSS rule wins over a presentation attribute). FEATURE-A's look check read the attribute, so it passed.
+- **General class:** a colour read from the code, not as drawn (KS-06, KS-29).
+- **Solution:** the text colour as an inline style; a unit test refuses a `fill` attribute on the window's text; look_check11
+  reads the computed colours and the badge pixels (`23baf5cfe`, `04275ce42`). No other page has the pattern (searched).
+- **Status:** fixed on the branch; tested by its author only.
+- **Lesson:** a check of a colour reads the colour as drawn (computed style or pixels), never the attribute the code set.
+
 ### M884 — Terminal `Indicators.values()` named slot b10 "b10" instead of its broker code (found 2026-12-17 by the FEATURE-B builder of EXEC-FEATURE-ADD-17DEC; fixed in `b19638724` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** with ten or more Loaders lines, the eleventh line's exported name read "b10", not its broker's code.

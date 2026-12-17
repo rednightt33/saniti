@@ -296,15 +296,19 @@ UD249 "1A 2B", changed by UD251; EXEC-TERMINAL-MULTICHART decisions 5 and 6):
 "Pakai B4"; then "Badge pakai B4... ini masukan ke page interaction nanti buat consistency"): where a broker's line is split
 into its Foreign and Domestic clients (Broker Inventory on the price chart, the Broker inventory panel and window, any later
 chart that splits a series by investor type), the Foreign (or Both) line is solid in the broker's own colour and its
-end badge is filled with that colour, its text white or dark (`--text` ink) by whichever reads 4.5:1 on that colour (the
-user 2026-12-17, UD427 "A": dark on the light palette colours such as #f5a623, white on the dark ones); the Domestic line is dashed in a lighter shade of the same colour and its
+end badge is filled with that colour, its text white or dark (the ink, #171717), whichever reads the higher contrast on its
+fill (UD427 A, the user 2026-12-17: dark text on the light palette colours, white on the dark ones; at least 4.5:1, design
+system decision 12, wherever either can: of the palettes only #d6409f reaches neither, the ink 4.35:1, asked as UD437); the
+Domestic line is dashed in a lighter shade of the same colour and its
 badge is filled with that lighter shade, dark text (contrast at least 4.5:1, design system decision 12). The lighter shade
 may not equal another broker's colour of the palette on the same chart. The badge reads the broker's code and the side
 ("AK·F", "AK·D"); one line for all clients reads the code alone. In the code for Broker Inventory · Price Chart (EXEC-FEATURE-ADD-17DEC
 FA5: the rule in `terminal/src/data/brokerAgg.ts` `splitEntries`, `splitName`, `splitShade`, drawn by `app/flowIndicators.ts`
 and `app/indicators.ts`; look_check11 "FA5") and the Broker inventory window (FA6: `app/invWindow.ts`, the same
-`splitShade` since `e6347d7a8`, ERRORS M872); the right panel's chips do not split. The text colour by contrast (UD427 A)
-is built by EXEC-REFINE-17DEC's follow-up FOLLOW-T (until then white text reads about 1.9:1 on `#f5a623`).
+`splitShade` since `e6347d7a8`, ERRORS M872); the right panel's chips do not split. The text rule's one home is
+`terminal/src/data/brokerAgg.ts` `badgeInk`, read by `app/indicators.ts` (the axis badges and the code tags of FL23, FL51,
+FL52) and `app/invWindow.ts` (the window's end badges, an inline style: a fill attribute loses to the window's
+`.iw-svg text` rule, ERRORS M890). Checked as drawn: look_check11 FA5 and FA6 (pixels).
 
 ## 3. How a chart uses the module
 

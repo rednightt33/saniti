@@ -798,6 +798,13 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M882 | The Loaders legend ran past the window once the sellers had lines | KS-04 |
 | M883 | look_check11's view-move steps passed without moving the view | KS-29 |
 | M884 | `Indicators.values()` named slot b10 "b10" | KS-24 |
+| M890 | Broker inventory window: a CSS rule overrode the SVG text fill, every end badge's text grey | KS-06, KS-29 |
+| M891 | White text on the light palette colours of a line's end badge | KS-06 |
+| M892 | Live and asset checks read the removed Broker inventory window and panel classes | KS-24, KS-30 |
+| M895 | Corporate Actions: the Events table's last row cut inside its sideways scroller | KS-03, KS-05 |
+| M896 | Corporate Actions: Period ranges across two years ended in "…" | KS-01, KS-29 |
+| M897 | `shared/table-fit.ts` left a sideways scrollbar out of a list's frame | KS-03, KS-05 |
+| M898 | Broker P&L page: the Stocks table box cuts its last row by 10 px at 1152 px (open, UD441) | KS-03, KS-05 |
 
 ### Checker findings with no ERRORS entry
 

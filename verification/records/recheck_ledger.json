@@ -32842,6 +32842,251 @@
    "fix_note": "",
    "author_test": "inv_window.test.ts 20; look_check11 FA6 block at 1440 and 1152; probe 0 rows; widths 1152-1536",
    "evidence": "EXEC.md EXEC-FEATURE-ADD-17DEC FA6; verification/refine17/feature-a.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M890"
+   ],
+   "fix_commits": [
+    "23baf5cfe",
+    "04275ce42"
+   ],
+   "key": "errors/M890",
+   "finding_id": "M890",
+   "area": "Terminal: teks badge jendela Broker inventory",
+   "title": "Window end badges drew grey text",
+   "finding": "Every end badge in the Broker inventory window drew its text grey #8f8f8f (1.05-2.36:1): a CSS rule overrode the SVG fill attribute.",
+   "recheck_action": "Open the window with many lines at 1152-1536 px, light and dark: each badge text dark or white as UD427 A says, read as drawn (computed style and pixels); look for any SVG text whose fill a CSS rule overrides.",
+   "fix_note": "text colour as an inline style; a unit test refuses a fill attribute",
+   "author_test": "inv_window tests; look_check11 pixels of each badge",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M890; verification/refine17/follow-t.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M891"
+   ],
+   "fix_commits": [
+    "b981484c9",
+    "23baf5cfe"
+   ],
+   "key": "errors/M891",
+   "finding_id": "M891",
+   "area": "Terminal: teks badge garis putih/gelap menurut kontras",
+   "title": "Badge text by contrast (UD427 A)",
+   "finding": "White text on a Foreign/Both end badge read about 2:1 on #f5a623 (C20 said white).",
+   "recheck_action": "Every palette colour on the price chart (FL23, FL51, FL52 badges and code tags) and in the window: the text the higher contrast of white and the ink; #d6409f the one under 4.5:1 (UD437).",
+   "fix_note": "badgeInk in data/brokerAgg.ts read by indicators.ts and invWindow.ts",
+   "author_test": "unit tests for every palette colour; look_check11 FA5/FA6 pixels",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M891; verification/refine17/follow-t.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M892"
+   ],
+   "fix_commits": [
+    "f6f540d06"
+   ],
+   "key": "errors/M892",
+   "finding_id": "M892",
+   "area": "Cek: skrip yang membaca jendela lama",
+   "title": "Checks read the removed window classes",
+   "finding": "popout_live_check.py, inv_hover.mjs, panels_live_check.py and bs_side_live_check.py read the old Broker inventory window and panel crosshair classes.",
+   "recheck_action": "Run each updated check on the beta after the deploy: it passes on the new window and fails on a build without it.",
+   "fix_note": "the checks read .iw-* and g.axh; inv_hover.mjs on serve.mjs",
+   "author_test": "selectors evaluated on the stand-in; inv_hover.mjs PASS",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M892; verification/refine17/follow-t.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M895",
+    "M896"
+   ],
+   "fix_commits": [
+    "3da2bab65",
+    "773e3b355"
+   ],
+   "key": "errors/M895",
+   "finding_id": "M895",
+   "area": "Corporate Actions: baris terakhir tabel Events",
+   "title": "Events table last row cut",
+   "finding": "The Events table box ended inside a row: 23 px at 1184-1536 px, 3 px at 1152 px (REFINE-A probe; UD426 A).",
+   "recheck_action": "The Events table at 1152-1536 px, light and dark, scrollbars shown, after a fold, a narrower window, Show more, the search note and a widened column: whole rows; Period ranges across two years whole.",
+   "fix_note": "fitRows with the shared fillList; Period column 180 px",
+   "author_test": "corp_actions look check 74/74 (21 UD426 steps, scrollbars shown)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M895, M896; verification/refine17/follow-p.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M897"
+   ],
+   "fix_commits": [
+    "773e3b355"
+   ],
+   "key": "errors/M897",
+   "finding_id": "M897",
+   "area": "Tabel: scrollbar mendatar dihitung (table-fit)",
+   "title": "listMetrics counts a sideways scrollbar",
+   "finding": "shared/table-fit.ts listMetrics counted borders only, so a fitted list that scrolls sideways ended 4 px into its last row (latent; found by FOLLOW-P).",
+   "recheck_action": "Every fitList/fillList user with scrollbars shown (Terminal Inst vs Retail, Broker inventory window, EDGE algo; Leaderboard windows; Broker P&L windows; Corporate Actions): whole rows when the list also scrolls sideways.",
+   "fix_note": "fr adds the sideways scrollbar (2 px or more)",
+   "author_test": "corp_actions look 74/74; vitest terminal 1794, leaderboard 97, broker_pnl 175",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M897"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "45f02386f"
+   ],
+   "key": "feature/refine17-ud421",
+   "finding_id": "UD421",
+   "area": "Warna sektor di mode gelap",
+   "title": "Dark variants of three sector colours",
+   "finding": "UD421 B: in dark mode Infrastructures #7d9bff, Properties #bf7af0, Industrials #94a3b8; light unchanged; every sector at least 3:1 on the dark surfaces.",
+   "recheck_action": "Sector Analysis and the Overview at 1152-1536 px, light and dark: the three sectors' lines and swatches in their dark variant, the others unchanged.",
+   "fix_note": "",
+   "author_test": "test_sector_colors.py (all eleven on dark --surface and --bg)",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC UD421; verification/refine17/follow-p.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "b0f28b3a6"
+   ],
+   "key": "feature/refine17-ud422",
+   "finding_id": "UD422",
+   "area": "Sector Analysis: Rotation map, titik terpilih berwarna sektor",
+   "title": "Rotation map window: chosen dots in sector colour",
+   "finding": "UD422 B: the window's chosen sectors' dots, tails and legend chips in their sector colour; quadrant tints and unchosen dots unchanged; the click model unchanged.",
+   "recheck_action": "Choose one and several sectors on the Rotation map window: their dots, tails and chips in the sector colour; a stock picked in the table marked there only.",
+   "fix_note": "",
+   "author_test": "sector look refine17 14/14, zoom_hover 13/13, windows 16/16",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC UD422; verification/refine17/follow-p.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "7856a388d"
+   ],
+   "key": "feature/refine17-ud423",
+   "finding_id": "UD423",
+   "area": "Broker P&L: kartu biaya membingkai periode baru",
+   "title": "Close and avg cost card frames the new period after Alt+B",
+   "finding": "UD423 B: after an Alt+B pick the Close and avg cost card frames the new period (no blank sessions, Reset zoom hidden); the other charts keep their view.",
+   "recheck_action": "Zoom the charts, pick a period with Alt+B: the cost card frames the new period, the others keep their view; the stock window's charts keep theirs.",
+   "fix_note": "",
+   "author_test": "broker_pnl look check 129/129 (F8 rewritten, fails on the old code)",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC UD423; verification/refine17/follow-p.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "0cee09f62"
+   ],
+   "key": "feature/refine17-ud424",
+   "finding_id": "UD424",
+   "area": "Terminal multi-chart: setelan chart 2-4 per tab",
+   "title": "Charts 2-4 settings per workspace tab",
+   "finding": "UD424 B: charts 2-4 settings under mc.<tab>.<k>. in a workspace tab, started from the shared mc.<k>. the first time; the Terminal alone keeps mc.<k>.; a dropped tab's settings deleted; saved layouts read the tab's own.",
+   "recheck_action": "Two workspace tabs with different chart 2 settings, reload both; the Terminal alone; a layout saved in one tab opened in the other; an existing user's settings kept on first open.",
+   "fix_note": "",
+   "author_test": "multichart_sync.test.ts 7 new; multichart_sync_check path 7 (14 items); multichart_check, multichart_rights_check",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC UD424; verification/refine17/follow-t.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "62eec6b15",
+    "14f6edf29"
+   ],
+   "key": "feature/refine17-ud428",
+   "finding_id": "UD428",
+   "area": "Terminal: pilihan EDGE algo sebagai Both",
+   "title": "EDGE algo picks added as Both",
+   "finding": "UD428 B: Followers and Absorbers add each member as one Both line, tagged; a broker drawn on any side counts as drawn; a member on both sides added once (lab only).",
+   "recheck_action": "In the lab build, Followers and Absorbers in the window: each member one Both line with its tag, none twice.",
+   "fix_note": "",
+   "author_test": "inv_window tests; lab look_check11 block",
+   "evidence": "EXEC.md EXEC-FEATURE-ADD-17DEC UD428; verification/refine17/follow-t.md"
   }
  ]
 }
