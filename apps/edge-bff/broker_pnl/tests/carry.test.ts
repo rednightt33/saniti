@@ -1,7 +1,7 @@
 /* EXEC-REFINE-17DEC RF3 (the user 2026-12-17: "Ketika saya alt B series lain, maka auto zoom ke series tersebut, yang saya
    butuhkan tidak auto zoom"; UD400 "1B"): a chart's view read by its dates before an Alt+B pick lands on the same dates in
    the chart of the new period (src/carry.ts; lw.ts lwCarry). The gesture is checked in the browser (tests/look/check.mjs
-   F8, the page's card; W5, the stock window). */
+   W5, the stock window; F8, the page's Close and avg cost card, which frames the new period instead since UD423 "B"). */
 import { describe, expect, it } from 'vitest';
 import { carriedRange, viewDates } from '../src/carry.ts';
 
