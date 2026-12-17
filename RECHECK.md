@@ -143,7 +143,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Migrasi rilis candle per jam (ditahan) | `feature/exec-sync-15des-live-hourly-release-migration` | Migration 20261216_050: visitors and Free get live_hourly at its release | `f9f521dc` | live |
 | Batas aliran harga per akun sebagai data paket (SY15 A) | `feature/exec-sync-15des-sy15-live-streams-limit` | Live-price streams per account as a right of the plan, terminal.live_streams | `79a387e5` | live |
 | Skrip uji beban aliran harga | `feature/exec-idx-redis-pilot-load-test-script` | Load test of the live-price streams through the public domain | `e2b5d415` | live |
-| Job uji beban dan akunnya (SY16 A) | `feature/exec-idx-redis-pilot-load-test-job` | The load test job: its own account, the run, the take-down | `0dcb1a24` | branch |
+| Job uji beban dan akunnya (SY16 A) | `feature/exec-idx-redis-pilot-load-test-job` | The load test job: its own account, the run, the take-down | `0dcb1a24` | live |
 
 ## Menunggu uji ulang: 697 item
 
@@ -316,7 +316,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Harga live: ticker yang diminta halaman (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
 | Uji asap promosi: aturan yang diuji (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
 | CI: pemindai build publik dan dataset lab (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
-| Terminal: keputusan data 10 menit dan per jam di halaman | EXEC-SYNC-15DES | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: keputusan data 10 menit dan per jam di halaman | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1843,7 +1843,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M819` | The Terminal decided the live data by edge.can() on an item key, true for the admin alone | `c7b2fbf5` | branch | M819 | 0 |
+| `errors/M819` | The Terminal decided the live data by edge.can() on an item key, true for the admin alone | `c7b2fbf5` | live | M819 | 0 |
 
 ## Hitungan per status
 

@@ -1,0 +1,2 @@
+{"origin": "https://app.edgefinance.id", "streams": 1000, "hold_s": 300, "open_per_s": 50, "ticker": "BBCA", "tf": "D",
+ "reason": "SY17 A, the user 2026-12-17: \"A\" (EXEC-IDX-REDIS-PILOT tahap 2 load test of the live-price streams)"}
