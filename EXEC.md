@@ -26074,3 +26074,8 @@ Permintaan user 2026-12-17: "Susun rencana eksekusi"; go user 2026-12-17: "Go 1A
 - 2026-12-17 nomor ERRORS cabang ini M835-M845 diberi nomor baru M841-M851 (`main` sudah memakai M835-M840 dari
   EXEC-CHART-PATTERNS, bertemu saat sinkron sebelum deploy M3; aturan AGENTS "an id taken twice renumbered"). Commit cabang ini
   sebelum perubahan nomor ini (`19a5da6c` sampai `30d35486`) menyebut nomor lama: M835 = M841, ..., M845 = M851.
+- 2026-12-17 sinkron sebelum M3: `main` maju ke `6e24ba60` (EXEC-CHART-PATTERNS, 197 commit, beta sudah menjalankannya),
+  digabung ke branch (`4e5cb03e`, kedua sisi dipertahankan). Tes terkait pada hasil gabungan: Terminal vitest 1738, halaman
+  Alerts 5, edge-bff 274 + tes paket/tab, `rail_check.mjs` 35 PASS, self-test probe. Dua merah gabungan diperbaiki di merge
+  (M852: penunjuk baris, jumlah hak 80); satu merah milik EXEC-CHART-PATTERNS dibiarkan dan dilaporkan (tab lab Pattern
+  Scan tanpa teaser, M852 bagian 3).
