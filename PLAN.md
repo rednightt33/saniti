@@ -1974,3 +1974,50 @@ maks 25, unlimited di MAIN karna hanya nutuk admin / 2A / 3A / 4B / 5A / 6A / 7B
   alert seluruh EDGE berhenti untuk hari itu sebelum menyentuh kuota Resend, agar kode masuk dan MFA selalu terkirim;
   alert yang tidak dikirim lewat email tetap muncul sebagai toast dan notifikasi browser, dan Log mencatat "Email not
   sent: daily limit". Angka penjaganya mengikuti paket Resend EDGE, yang belum diketahui (register UD337).
+
+### Rencana eksekusi (draft untuk review, 2026-12-17; diperiksa dari kode `main` `6151225`; belum "go")
+
+Permintaan user 2026-12-17: "Susun rencana eksekusi". Setelah "go", bagian ini pindah ke `EXEC.md` sebagai
+EXEC-TERMINAL-ALERTS. Semua pekerjaan di branch sesi; tidak ada deploy tanpa konfirmasi user per deploy (AGENTS.md
+"Deploys").
+
+**Bentuk sistem (dari kode yang ada):**
+- edge-bff memegang tabel dan rute, seperti Backtest: worker privat tanpa Postgres, dipanggil edge-bff dengan kunci
+  (`apps/edge-bff/app/backtest.py`, `BACKTEST_WORKER_URL`/`_KEY`).
+- `alert-worker` (layanan baru, TypeScript) memakai inti Screener untuk rumus dan kondisi (`apps/edge-bff/screener/src/core`,
+  seperti `apps/backtest-worker/src/grammar.ts`), membaca riwayat harga lewat terminal-api (`apps/backtest-worker/src/terminal.ts`)
+  dan harga live dari Redis `idx-redis-worker` dengan user baca-saja (`EDGE_LIVE_REDIS_URL`, D-1 A), mengambil daftar
+  alert dari edge-bff dan mengirim setiap bunyi kembali ke edge-bff.
+- edge-bff menulis Log, mengantrekan email lewat antrean yang ada (`apps/edge-bff/app/mailer.py` `enqueue`, Resend, daftar
+  supresi), menegakkan batas paket, dan mengirim bunyi ke halaman yang terbuka lewat SSE (seperti `/api/v1/live/bars`).
+
+**Tahap:**
+
+| Tahap | Isi | File utama | Uji |
+|---|---|---|---|
+| A0 Kontrak | `apps/edge-bff/alerts/CONTRACT.md`: bentuk alert (kondisi dalam bahasa kondisi bersama; acuan gambar atau panel; indikator dengan parameter tersimpan, 7A/B), pemicu, kedaluwarsa, Log, rute publik dan rute worker, batas; baris `to_check` di `verification/records/recheck_ledger.json` per fitur (aturan UD125) | kontrak, ledger | `scripts/tests/test_recheck_ledger.py` |
+| A1 Bahasa kondisi | operator baru di inti Screener: Crossing dua arah, Entering / Exiting / Inside / Outside Channel dengan batas garis atau angka; Moving Up/Down (%) lewat `change`/`change_pct` dalam N bar; operator % hanya untuk satuan selalu positif (6A, dari `unit`) | `screener/src/core/contract.ts`, `condition.ts`, `validate.ts`, inti Backtest `conditions.ts` | gerbang look-ahead (`apps/backtest-worker/tests/lookahead.test.ts` mengambil operator dari registri), golden Screener (tambahan saja) |
+| A2 Registri | kolom jenis output (kejadian / keadaan / kategori / nilai) di `indRegistry.json` dan `flowRegistry.json`, diturunkan ke `screener-registry.json` (2A); I61 mendapat `confirmed_high` / `confirmed_low` (lab, `INDICATOR_BETA_TO_LIVE.md` Part A); garis smoothing (MA dan Smoothing BB) pada SMA, EMA, RSI, CCI, OBV, bawaan mati (4B, 6A): indikator rilis berubah, jadi tripwire, golden dan cek look-ahead data nyata | `terminal/src/data/*.json`, `calc/indicators.ts`, `lab/index.ts`, `screener/scripts/build-screener-registry.mjs` | uji calc per indikator, registri, look-ahead, `look_check11.mjs` |
+| A3 Database | migrasi expand-only: `edge_bff.alerts`, `alert_events` (Log; dibersihkan setelah 90 hari, 8A), `alert_settings` (notifikasi, jadwal, panel terakhir); migrasi hak paket: hak alert, maks 25 alert (semua dihitung, 1A), maks 20 email per hari (variabel paket), Paid; admin `*` tanpa batas | `database/migrations/2026MMDD_*`, `DATABASE_SCHEMA.md`, `DATABASE_CHANGELOG.md` | uji migrasi edge-bff, `test_plan_rights_snapshot.py`, `ACCESS_MATRIX.md` |
+| A4 Rute edge-bff | `/api/v1/alerts` (buat, ubah, jeda, lanjut, salin, hapus, massal), `/log` (baca, tandai dibaca, CSV), `/stream` (SSE), pengaturan notifikasi; rute privat worker; batas 25 dan 20 email (beta: admin tanpa batas); penjaga kuota Resend bersama (angka dari UD337); gambar yang dihapus lewat `PUT /terminal/drawings` menghapus alertnya di server juga (keputusan 5 dijamin backend, bukan hanya dialog) | `apps/edge-bff/app/alerts.py`, `main.py`, `drawings.py`, `mailer.py` | uji rute, batas, penolakan (aturan "Gates and evidence": pesan menyebut batas dan cara memperbaiki) |
+| A5 alert-worker | langganan Redis `idx:live`; kelompok (ticker, timeframe, seri) dihitung sekali; pemicu Once only / per bar / per bar close / per minute; kedaluwarsa WIB; bar terlewat sampai 1 jam dikirim "late" (3A); Flow hari demi hari dengan tanggal datanya (2A); gambar: trend line per bar (2A), ray, horizontal line/ray, channel, rectangle, price range, fib, long position; garis panel membaca pengaturan panel sekarang; indikator membaca parameter tersimpan | `apps/alert-worker/src/*` | uji pemicu dan geometri, replay bar rekaman (angka buatan), uji "nilai di t hanya membaca data sampai t" |
+| A6 Terminal | dialog alert (mockup v1), tombol Alert (`Alt + A`), menu legend, menu klik kanan gambar, ikon jam di gambar, konfirmasi hapus di semua jalan hapus; rel kanan + panel Watchlist + panel Alerts, laci di 1100 px ke bawah (mockup panel kanan) | `terminal/src/app/*`, `index.html`, `styles/terminal.css`, `shared/edge-session.ts` (kunci penyimpanan baru) | `look_check11.mjs` (setiap judul, saklar, baris kontrol baru), cek ukur `CHART_INTERACTIONS.md` / `UI_TABLES_LAYOUT.md` (L7, T2, T4, T9), `tests/test_storage_registry.py` |
+| A7 Harga live list | rute kutipan live ringan untuk sampai 50 ticker (harga terakhir dan perubahan, bukan seluruh bar; `MAX_TICKERS` 8 tetap untuk grafik); panel Watchlist dan halaman Watchlist memakai harga live (UD327 A, UD334 B) | `apps/edge-bff/app/live_prices.py`, `watchlist/src/*`, `WATCHLIST_FORMULAS.md` | uji rute, uji beban, `test_watchlist_formulas_doc.py`, `PAGE_PERFORMANCE.md` |
+| A8 Halaman Alerts dan shell | sub-app `apps/edge-bff/alerts` (design system, mockup halaman), entri rel shell, tab `released` di `catalog/releases.json` (UD328 A), kotak Sign in / upgrade untuk tidak login dan Free (3A); toast, notifikasi browser, bunyi dan jadwal di shell untuk semua halaman | `apps/edge-bff/alerts/*`, `static/index.html`, `static/edge-labels.js`, `catalog/releases.json` | `tests/test_live_switch.py`, `test_ui_consistency.py`, `test_table_rove.py`, cek tampilan 1440/1152/390/360 terang dan gelap |
+| A9 Dokumen | `ALERTS_RULES.md` (setiap kondisi, pemicu, batas dan jalur data dalam bahasa Indonesia sederhana dengan contoh), `ACCESS_MATRIX.md`, `RAILWAY_CHANGELOG.md`, `.railway/railway.ts`, daftar kepatuhan `CHART_INTERACTIONS.md` / `UI_TABLES_LAYOUT.md`, `PAGE_PERFORMANCE.md` | dokumen | uji dokumen yang ada |
+| A10 Cek | uji terarah tiap tahap (CI menjalankan suite penuh); `docs/known-slop/CHECKLIST.md` dan probe sebelum cek sub-agent; cek sub-agent dan cek ulang hanya dengan persetujuan user, model dan tingkat berpikir pilihan user (AGENTS.md aturan 8) | | |
+
+**Deploy (setiap langkah dengan konfirmasi user):**
+1. Migrasi di database bersama (dev), expand-only: situs live yang memakai kode lama tidak terpengaruh.
+2. Layanan Railway baru `alert-worker`: membuat layanan atau menghubungkan repo adalah tindakan akun (ERRORS M514), jadi
+   dilakukan user, atau diunggah lewat CLI seperti backtest-worker; variabelnya (kunci worker, URL terminal-api, Redis
+   baca-saja) dicatat namanya saja.
+3. Push `main`: beta (edge-bff) menerima semuanya; CI dibaca sampai selesai setelah push dan merahnya dilaporkan.
+4. Situs live hanya atas permintaan user (`LIVE_PROMOTION.md`, `scripts/live_diff.py --sites`).
+
+**Masih terbuka:**
+- UD337: paket Resend (angka penjaga kuota). Tidak menahan A0-A3.
+- Usulan, perlu jawaban: operator baru A1 hanya di bahasa kondisi dan alert; menampilkannya di halaman Screener dan
+  Backtest bukan bagian eksekusi ini.
+- Usulan, perlu jawaban: deploy beta dua kali: M1 sesudah A0-A6 (alert bekerja dari Terminal, toast dan Log) dan M2
+  sesudah A7-A9 (halaman Alerts, panel Watchlist dan harga live), atau sekali di akhir.
