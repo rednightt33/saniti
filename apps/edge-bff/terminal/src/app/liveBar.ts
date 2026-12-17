@@ -20,7 +20,8 @@
    - Solution B (ERRORS M667): the live bars are drawn only while they join the stored candles (data/liveFeed.ts
      joinPart); a bar after a hole in the feed is not drawn or built and the badge says "Live off · ..." (nothing joins)
      or "Live stopped at ..." (UD226 a: the bars before the hole stay).
-   - The badge: "Live · 10 min delay · updated HH:MM:SS WIB" (paused: "Live data paused · last update ..."), top right of
+   - The badge: "Delayed 10 min · updated HH:MM WIB" (SY14 A; "Live" only without a delay; paused: "Live data paused ·
+     last update ..."), top right of
      the chart (an intraday chart's note keeps its first part, "15M history from ...", before it). */
 import type { Ctx } from './context';
 import { lifeId, onDispose } from './life';

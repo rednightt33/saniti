@@ -23824,6 +23824,21 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
   sebagai pengecualian beralasan), dicabut dan dinonaktifkan sesudah uji. Dibutuhkan sebelum uji beban.
 - Dibangun 2026-12-17 (diuji pembuatnya saja): job uji beban (`0dcb1a24`) dan perbaikan M819 (`c7b2fbf5`: halaman
   membaca hak dataset dari katalog; tanpa ini hanya admin yang pernah mendapat data 10 menit dan candle per jam).
+- SY20 TERJAWAB 2026-12-17 (user: "jalankan ini", atas opsi 1: A untuk Terminal dan Backtest, B untuk semua halaman
+  dalam bingkai, C sebagai penjaga): dibangun di branch `30e36616`, diuji pembuatnya saja (ERRORS M821, RECHECK.md); deploy
+  bersama M820, label SY14 dan rilis SY18, dengan konfirmasi user. Bagian B "katalog dibaca bersama dokumen" tidak dibangun
+  dan ditanyakan sebagai SY21.
+- SY14 TERJAWAB 2026-12-17 (user: "SY14 A"): label data 10 menit menjadi "Delayed 10 min · updated HH:MM WIB" ("Live"
+  hanya bila tanpa jeda), dibangun di branch (`liveCandles.ts` `badgeText`, tesnya, `live_check.mjs`); deploy bersama M821.
+- SY22 (ditanyakan 2026-12-17 di chat dengan konteks; tidak menahan apa pun): teks lain di lencana yang sama masih
+  menyebut "Live" untuk data tertunda: "Live data paused · last update HH:MM:SS WIB" (aliran berhenti), "Live off · ..."
+  dan "Live stopped at ..." (bar tidak menyambung). Usul: diseragamkan menjadi "Delayed data paused · ...", "Delayed
+  prices off · ...", "Delayed prices stopped at ...". Tidak dibangun tanpa kata user.
+- SY21 (ditanyakan 2026-12-17 di chat dengan konteks; tidak menahan apa pun): tiga katalog hak Terminal
+  (`/api/v1/catalog/indicator`, `flow_indicator`, `dataset`) sebagai petunjuk baca-awal dokumen bingkai. Pengunjung tidak
+  pernah diberi petunjuk (UD199, aturan tertutup) dan rute katalog terbuka untuk pengunjung, jadi membangunnya mengubah
+  aturan UD199. Dengan B, katalog sudah diminta begitu skrip halaman berjalan; sisa hematnya kecil (waktu unduh dan urai
+  skrip). Usul: tidak dibangun sekarang; diukur lagi di beta sesudah deploy.
 - SY20 (ditanyakan 2026-12-17 di chat dengan konteks, atas laporan user dengan dua tangkapan layar; menahan deploy M820
   dan rilis SY18 yang menunggu perbaikan ini): perbaikan ERRORS M821 (Terminal menggambar "MAPI" dan semua panel sebelum
   tahu hak pengguna, lalu berganti). Usul: (A) tidak menggambar apa pun yang bergantung pada hak sebelum hak diketahui;

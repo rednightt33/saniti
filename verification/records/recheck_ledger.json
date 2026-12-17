@@ -31668,6 +31668,31 @@
    "fix_note": "releases.BUILT_KINDS (KINDS without SERVED_ONLY_TO_HOLDERS); catalog.holds_every_item reads it",
    "author_test": "tests/test_3f_lab_pages.py 30 passed (the new test fails without the fix); 119 with releases, preview stage, public bundles, live switch, tab states, live prices",
    "evidence": "ERRORS_AND_SOLUTIONS.md M820"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-SYNC-15DES",
+   "fix_commits": [
+    "30e36616"
+   ],
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M821"
+   ],
+   "key": "errors/M821",
+   "finding_id": "M821",
+   "area": "EDGE: gambar pertama halaman menunggu hak pengguna",
+   "title": "The Terminal drew MAPI and every panel before it knew the rights, then switched to BBCA with broker data locked",
+   "finding": "The user's two screenshots of the live site (2026-12-17): on opening, the Terminal showed MAPI, Loading MAPI, the Flow Timeline with its legend and the Broker activity panel loading; after a while it became BBCA with the Flow Timeline 'Broker data Locked', no Broker activity panel, intraday buttons and lock marks. Reproduced as a visitor: Loading MAPI from 2.0 s, the rights known at 2.5 s, BBCA drawn at 4.5 s; the frame read the session and guest again.",
+   "recheck_action": "Open the Terminal in EDGE's shell as a visitor (fresh, and with another account's panel folds kept), a Free and a Paid account (fresh and with a kept ticker): no ticker, panel, lock or timeframe button changes once drawn, and the frame reads no session; open the Backtest and every other framed page signed in and as a visitor, sign out and in as another account and after a session ends: the page follows the identity; look for another page that draws a rights-dependent part before the rights.",
+   "fix_note": "A: rights-pending and paintRights at the chosen ticker's /bundle answer, foldedAtStart, shared/opening-ticker.ts (Terminal and Backtest); B: shared/edge-session.ts fromShell (first read only); C: tests/test_rights_first_paint_browser.py",
+   "author_test": "tests/test_rights_first_paint_browser.py 5 passed (5 failed on the code before); terminal vitest 1712, backtest vitest 149, edge-bff browser suites of visitors, account changes and tabs; look_check11 pictures compared before and after",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M821"
   }
  ]
 }

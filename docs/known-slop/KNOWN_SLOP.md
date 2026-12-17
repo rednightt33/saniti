@@ -529,8 +529,16 @@ names what to measure.
   folds of another account kept); record every element that depends on the rights (the ticker text, each panel's shown,
   hidden or locked state, the lock marks, the timeframe buttons) from the first paint to the drawn data: none may change
   after it was first painted, and the rights' state is painted within the page's budget of the rights answer. Read the
-  requests: one session read per load (the shell's).
+  requests: one session read per load (the shell's). The Terminal's guard: `apps/edge-bff/tests/test_rights_first_paint_browser.py`
+  (a recorder in the frame's document, every animation frame and DOM change from the first painted frame).
 - **Examples.** M821 (the Terminal on the live site, 2026-12-17, found by the user).
+- **Code.** M821, `apps/edge-bff/terminal/src/main.ts` `paintRights` (fix `30e36616`): the rights drawn in one step that
+  the first paint and the built page share, so the two cannot differ:
+  ```ts
+  function rightsOf(M: MarketData): Rights {
+    return { symbol:M.symbol, bond:!!M.fixedIncome, locked:M.lockedData || [], brokerLater:!!M.later };
+  }
+  ```
 
 ## Index
 

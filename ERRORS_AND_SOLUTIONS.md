@@ -9144,7 +9144,7 @@ in its staleness check.
   the same order and a cache smaller than the table), never on an extract that fits in memory; a full read per entity of a
   table stored by date is planned as one pass in storage order.
 
-### M821 — The Terminal paints a ticker and panels it has not decided yet ("Loading MAPI", Flow Timeline, Broker activity), then switches to what the person holds (BBCA, broker data locked) seconds later (found 2026-12-17 by the user on the live site; open, the fix proposed and waiting for the user's go)
+### M821 — The Terminal paints a ticker and panels it has not decided yet ("Loading MAPI", Flow Timeline, Broker activity), then switches to what the person holds (BBCA, broker data locked) seconds later (found 2026-12-17 by the user on the live site; fixed in `30e36616`, on the branch, not deployed, tested by its author only)
 
 - **Symptom (the user's two screenshots, 2026-12-17):** on opening app.edgefinance.id the Terminal shows "MAPI", "Loading
   MAPI", the Flow Timeline with its legend and the Broker activity panel (Broker summary, Top accumulators, Broker
@@ -9180,8 +9180,46 @@ in its staleness check.
   start. (C) a browser guard: on every page with rights-dependent parts, a visitor, a Free and a Paid principal see no
   rights-dependent element change after it was first painted, and the rights are painted within a budget of the rights
   answer; KNOWN SLOP KS-33.
-- **Status:** OPEN, the proposal sent to the user 2026-12-17 (register EXEC-SYNC-15DES); to be deployed with M820 and the
-  release of SY18 (the user: "Akan dijalankan nanti bersamaan perbaikan tsb.").
+- **Solution as built (`30e36616`; the user's go 2026-12-17: "jalankan ini", option 1: A for the Terminal and the
+  Backtest, B for every page in a frame, C as the guard):**
+  - A, the Terminal: `index.html` ships `<body class="rights-pending">` and no ticker; `terminal.css` keeps the side
+    columns, the Flow Timeline, the ticker and the plan's controls unseen while it is there; `main.ts` `paintRights`
+    draws the ticker, the locks (`lockedPage`, now drawn once a life), a bond, the panels' folds and the timeframes when
+    the chosen ticker's `/bundle` answered (`data/live.ts` `onRights`), and `start` draws the same again from the built
+    page (`rightsOf`). The panels' default fold is one rule (`context.ts` `foldedAtStart`, read by `stats.ts` and
+    `broker.ts`; the first paint folded and the built page opened them before). The loaded ticker takes `guess`'s
+    candidates in its order (the plan's first ticker included), so the ticker drawn first is the one loaded.
+  - A, one rule for the opening ticker: `shared/opening-ticker.ts`, read by the Terminal (`guess`) and the Backtest (the
+    api's `opening`, asked before its first draw; `state.ts` `applyCatalog` keeps that ticker when the catalog lists it).
+  - B: `shared/edge-session.ts` `fromShell`: a page in EDGE's frame takes the shell's session answer (an account's) or
+    visitor answer (a page that allows visitors) on its first read only; the identity checks run on it; any later read
+    asks the server. `static/edge-session.js` rebuilt.
+  - C: `apps/edge-bff/tests/test_rights_first_paint_browser.py` (the real shell, edge-bff and the built Terminal; a
+    visitor, a visitor with another account's panels kept open, Free, Paid fresh and Paid with a kept ticker): no
+    rights-dependent value changes once drawn, drawn before the chart where the ticker is published, the frame reads no
+    session. On the code before it fails in all five (e.g. Paid `sym: MAPI → BBRI`, panels `open → hidden`, timeframes
+    `D → D W M`).
+- **Not built, asked:** the three catalogs as first reads of the frame's document (part of B as proposed). A visitor gets
+  no hint at all (UD199, `auth.holder` None) and the catalog route answers visitors, so `needs_of` names none: building
+  it changes the fail-closed rule of UD199. Asked as SY21 (register).
+- **Tests:** the Terminal's vitest 1,712 and the Backtest's 149 (with new tests of the opening ticker and of the shell
+  adoption: an account, a visitor, a page without visitors, another origin, only the first read, which fails without
+  that guard); edge-bff storage registry, first reads, the guard above and the browser suites of visitors, account
+  changes and tabs (`tests/test_guest_browser.py`, `test_c3c_guest_recheck_browser.py`, `test_c2web_browser.py`,
+  `test_c2_e2e_people.py`, `test_tab_states_browser.py`, `test_3e_*_browser.py`, `test_workspace_tabs_browser.py`,
+  `test_crit1_restore_browser.py`, `test_first_reads.py`): 59 passed, every page built locally.
+- **Measured (local harness, a visitor, 3 loads):** the frame's session reads 2 → 0; the rights drawn 170-220 ms before
+  the chart; the chart's time unchanged locally (no network delay there). On the live site the two reads it saves took
+  about 0.3 s for a visitor (above); measured again on the beta and the live site after the deploy.
+- **Side effect, verified:** on a page with broker data locked the chart's first view now holds 252 sessions (one year,
+  as with the panel open in the user's screenshot) instead of 198: the chart was built while the Statistics panel was
+  still folded and squeezed when it opened (look_check11's `look11_locked_d1440.png` and `_d1280.png`, before and after;
+  51 of its 60 pictures identical to the pixel, 6 differ by anti-aliasing only, the phone picture by the newest volume
+  bars). look_check11 itself stops at line 1590 (R4: the Broker inventory window's chip has no remove button there) on
+  the code before this change too: a defect of its own, reported to the user.
+- **Status:** fixed on the branch (`30e36616`), not deployed; to be deployed with M820 and the release of SY18 (the user:
+  "Akan dijalankan nanti bersamaan perbaikan tsb."), with the user's confirmation. Tested by its author only
+  (RECHECK.md).
 
 ### M820 — CI red on `ae193e65` and later (the beta and the live site run `386d848b`): a data set at preview shut every page's lab build on the beta to all but the owner's `*` (found 2026-12-17 reading the CI at the end of the work; fixed in `b5383f93`, on the branch, not deployed, tested by its author only)
 
