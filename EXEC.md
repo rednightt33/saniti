@@ -23481,6 +23481,10 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     tanda volume (K4) ditanyakan sebagai CP49.
   - CP49 dijawab (user 2026-12-17: "Simpan sebagai fakta"): `volumeDriesUp` tetap di keluaran mesin sebagai keterangan
     netral dan tidak pernah ditampilkan sebagai tanda kualitas; mesin tidak diubah. Lanjut ke rancangan F3.
+  - F3 (halaman Chart Patterns) belum dimulai: CP3, CP4 dan CP5 ditanyakan ulang 2026-12-17 sebagai satu paket usulan
+    (scan hanya timeframe yang dipilih; Liquidity dan Volume seperti CP3; urutan tabel menurut UI_TABLES_LAYOUT T9;
+    semua tipe pola tampil dengan tanda textbook, tanpa klaim kualitas; dibangun di cabang sesi, tanpa deploy). Catatan:
+    sebuah tab baru belum bisa bertahap lab (AGENTS "The live site"), jadi F3 tetap di luar `main` sampai user memutuskan.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
