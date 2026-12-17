@@ -540,6 +540,26 @@ names what to measure.
   }
   ```
 
+### KS-34 A layout measured only at the listed widths: control rows that wrap apart and sticky heads that let rows through on a laptop
+
+- **Looks like.** On a 14" laptop at 100% zoom (a width between 1152 and 1536 px) a head's controls wrap wherever the browser
+  breaks them: one group alone at the right of a line, the next line starting at the left, half-empty lines (the Radar's
+  Candidates head: Met, Table/Cards, search and All stocks on one line at the right, Sort alone on a second, the legend on a
+  third); a sticky head grown taller than the room painted behind it, so rows of the list show between its controls and the
+  column heads; a bar of title, figures and filters that drops its filters to a right-aligned line of their own (the
+  Terminal's Flow Timeline head).
+- **Why.** Pages are measured at 1440 and 1152 px and the phone widths, not in between; a flex row with `flex-wrap` and
+  `margin-left:auto` groups breaks at whatever width the content meets; a sticky head's covering band is sized for the one
+  line of controls it had when it was built.
+- **Detect (measured).** Open the page at every width from 1152 to 1536 px in 32 px steps, with 1280 and 1366, at 100% zoom:
+  for each control row read how many lines its children occupy and each line's left and right edges against the row's
+  content box (every line starts at the same edge, no line holds one group pushed to the far side, a break falls only
+  between whole groups); scroll each list under its sticky head and look for any text box of the list inside the band
+  between the head's top and the scroll box's top (none). `UI_TABLES_LAYOUT.md` L5 and L8. The probe's kind for it:
+  EXEC-REFINE-17DEC RF22 (not built yet).
+- **Examples.** Found by the user 2026-12-17 (EXEC-REFINE-17DEC RF21: the Radar's Candidates head on a 14" screen, and the
+  Terminal's Flow Timeline head); its ERRORS entry is written with the fix.
+
 ## Index
 
 Every ERRORS_AND_SOLUTIONS.md entry found or confirmed by a checker, with its classes. "Found or confirmed by a checker"

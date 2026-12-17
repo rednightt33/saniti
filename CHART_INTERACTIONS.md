@@ -260,8 +260,11 @@ visible price range is not drawn (as the library's label).
 **C19. Borders between charts and the legend line of a multi-chart Terminal.** The user, 2026-12-14 (UD247 "2A", UD246,
 UD249 "1A 2B", changed by UD251; EXEC-TERMINAL-MULTICHART decisions 5 and 6):
 - A border between two charts is dragged to make the charts beside it larger or smaller; a chart stops at 120 px. Under the
-  pointer and while dragged it is a black line with a soft shadow (TradingView's border in blue was the model; the user:
-  "Kita bordernya warna hitam saja dengan shadow"); a double-click makes that row or column of charts equal again. The
+  pointer and while dragged it is a 1 px black line without a shadow (TradingView's border in blue was the model; the user
+  first chose "Kita bordernya warna hitam saja dengan shadow", then on 2026-12-17, UD328, the same line as a table's
+  resizable column border, UI_TABLES_LAYOUT.md T12: "ya - masukan page interaction md nanti kita sbg design standard untuk
+  kolom yang bisa dirubah gapnya"; not yet in the code: EXEC-REFINE-17DEC RF17, `terminal/src/app/grid/grid.css:18`); a
+  double-click makes that row or column of charts equal again. The
   shares are kept per arrangement in the browser (`ml.grid`) and in a saved layout's grid (`sizes`).
 - Each chart's legend line ends with the hovered candle's change against the candle before it, signed and coloured
   ("+15 (+0.53%)"), on every chart and timeframe. Chart 1 says "Main" as a badge, white on black, without the legend's

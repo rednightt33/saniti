@@ -17286,13 +17286,14 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD321 | (asked 2026-12-17 with context) EDGE algo A6 (Below cost): its threshold, 22 % of the traded value, marks 48 % of all falls (64,615 of 134,112), while the rule says it was "the top third". Keep 0.22, or set the threshold to the share that marks a third of the falls (measured on the stored data, about 0.30 on BBRI) (ERRORS M828, B-01) | 2026-12-17 in the chat with context | nothing (A6 stays lab and unproven) | before A6 leaves lab |
   | UD322 | (asked 2026-12-17 with context) EDGE algo and the old broker data: in 2016-2020 many days' broker buy and sell totals differ (`source_balance_gap`; BBRI 96-137 days a year), so members' flows are slightly off and 6 sessions exceed ±100 %. Keep them, leave the flagged days out of the picks and flows, or start EDGE algo in 2021 (ERRORS M828, B-02, A-03) | 2026-12-17 in the chat with context | nothing | before EDGE algo leaves lab |
   | UD323 | (asked 2026-12-17 with context) EDGE algo A5/A6 marks on sessions whose pick chose nobody (BMAS: 52 marks with no lines): keep them (A5 and A6 choose their own members), or draw a mark only where the pick in force is ok (ERRORS M828, A-04) | 2026-12-17 in the chat with context | nothing | before EDGE algo leaves lab |
-  | UD324 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF3: on the Broker P&L chart a period picked with Alt+B no longer moves the view; should the period buttons (20D, 1M, 3M, 6M, YTD, Custom) also leave the view where it is (A, recommended: the view moves only when the person zooms or presses Reset zoom, which frames the period), or only Alt+B (B: the buttons still frame the new period's last 63 sessions as today) | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
-  | UD325 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF8/RF13: how a sector keeps its colour (today the Cumulative return card colours by the sector's place among the sectors turned on, the windows by the order a sector was added, the chosen one black): A, recommended, one fixed colour per sector everywhere (card, windows, legends, tables; the design system's six chart colours plus five new ones for the eleven sectors); B, the colour a sector takes when it is turned on is kept until it is turned off | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
-  | UD326 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF13: the click model of the Sector windows' tables (Cumulative return Period statistics, Relative strength, Stocks and the other windows with the click/Ctrl chooser): a click highlights the sector (adds its line in its colour if absent, the other lines muted) and makes it the sector of the stock table; Ctrl/Cmd+click adds or removes another highlighted sector; a second click on a highlighted sector or Esc clears; the legend chip's x removes a line. Confirm, and whether the limit of four coloured lines (design system) stays | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
-  | UD327 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF15: the mockup of the KPI cards and the table header of the Leaderboard windows Net flow per session and Non-regular value per session (and the p1/b1 cards): made now, during the gathering (no app code changes), or together with the execution | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
-  | UD328 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF17: the column resize handle of Corporate Actions becomes a plain 1 px black line without glow; does the Terminal's multi-chart divider, which uses the same thick line with glow, change the same way | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
-  | UD329 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF11: a click on a Broker inventory pill locks that broker's highlight; one lock shared by the right panel, its window and the Broker Inventory lines on the price chart (A, recommended; today the price chart's box has its own click highlight), or the right panel and its window only (B) | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
-  | UD330 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF1/RF2: the two Radar screenshots carry the words of R11 and R12 (2026-12-15), already on the beta and the live site (CSS read 2026-12-17); were they older screenshots, or is the missing room or the black ring still seen (then a fresh screenshot) | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD324 | (answered 2026-12-17: "1B": only a period picked with Alt+B leaves the view; the period buttons keep framing the new period as today) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF3: on the Broker P&L chart a period picked with Alt+B no longer moves the view; should the period buttons (20D, 1M, 3M, 6M, YTD, Custom) also leave the view where it is (A, recommended: the view moves only when the person zooms or presses Reset zoom, which frames the period), or only Alt+B (B: the buttons still frame the new period's last 63 sessions as today) | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD325 | (answered 2026-12-17: "2A": one fixed colour per sector everywhere, five new colours added to the design system (shown to the user before the build)) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF8/RF13: how a sector keeps its colour (today the Cumulative return card colours by the sector's place among the sectors turned on, the windows by the order a sector was added, the chosen one black): A, recommended, one fixed colour per sector everywhere (card, windows, legends, tables; the design system's six chart colours plus five new ones for the eleven sectors); B, the colour a sector takes when it is turned on is kept until it is turned off | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD326 | (answered 2026-12-17: "3A - benar, tapi garis 4 warna maksimal tidak dipakai": the click model as asked, no limit on the coloured lines in the Sector windows) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF13: the click model of the Sector windows' tables (Cumulative return Period statistics, Relative strength, Stocks and the other windows with the click/Ctrl chooser): a click highlights the sector (adds its line in its colour if absent, the other lines muted) and makes it the sector of the stock table; Ctrl/Cmd+click adds or removes another highlighted sector; a second click on a highlighted sector or Esc clears; the legend chip's x removes a line. Confirm, and whether the limit of four coloured lines (design system) stays | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD327 | (answered 2026-12-17: "4 boleh": the mockup made and sent 2026-12-17 (A1-A3, B1-B3; recommended A2+B1); the choice is UD331) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF15: the mockup of the KPI cards and the table header of the Leaderboard windows Net flow per session and Non-regular value per session (and the p1/b1 cards): made now, during the gathering (no app code changes), or together with the execution | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD328 | (answered 2026-12-17: "5 ya - masukan page interaection md nanti kita sbg design standard untuk kolom yang bisa dirubah gapnya so i dont have to repeat again": the Terminal divider too; written in UI_TABLES_LAYOUT.md T12 and CHART_INTERACTIONS.md C19) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF17: the column resize handle of Corporate Actions becomes a plain 1 px black line without glow; does the Terminal's multi-chart divider, which uses the same thick line with glow, change the same way | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD329 | (answered 2026-12-17: "6 B": the right panel and its window only) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF11: a click on a Broker inventory pill locks that broker's highlight; one lock shared by the right panel, its window and the Broker Inventory lines on the price chart (A, recommended; today the price chart's box has its own click highlight), or the right panel and its window only (B) | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD330 | (answered 2026-12-17: by a new screenshot 2026-12-17: the selected card shows a shadow only (R12 as built); R11's room fails on a 14" screen, recorded as RF21) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF1/RF2: the two Radar screenshots carry the words of R11 and R12 (2026-12-15), already on the beta and the live site (CSS read 2026-12-17); were they older screenshots, or is the missing room or the black ring still seen (then a fresh screenshot) | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD331 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF15: which option of the mockup for the KPI cards and the table header of the Leaderboard windows Net flow per session and Non-regular value per session (and the p1/b1 cards): A1 design-system tiles, A2 A1 with a percentile line (recommended), A3 one strip; B1 the standard header aligned with the cards (recommended), B2 B1 with units in the head, B3 B1 with a grey band | 2026-12-17 in the chat with context, mockup images from the real page | RF15 of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -24032,7 +24033,8 @@ dan beta (`/version` keduanya `6c739f7f`, `radar-app/assets/style-N_AV-_lP.css`)
 transparent;box-shadow:var(--shadow)}` dan `.ct-head.stuck:before` yang mengecat ruang 20 px di atas kepala yang menempel.
 Jadi screenshot itu kemungkinan screenshot lama. Celah yang belum diuji (dari pembacaan kode): ruang yang dicat hanya selebar
 kepala Candidates; di atas kartu pratinjau yang menempel, baris di atas `.dg` (`.top3`) masih bisa lewat di pita 20 px itu.
-Dicek di browser saat eksekusi; selain itu tidak ada kerja baru (UD330).
+Dicek di browser saat eksekusi; selain itu tidak ada kerja baru (UD330). Screenshot baru user 2026-12-17 (tampilan Cards)
+menunjukkan kartu terpilih hanya dengan bayangan (R12 seperti dibangun); jarak R11 gagal di layar 14" (RF21).
 
 **RF3. Broker P&L, jendela saham: Alt+B tidak boleh memperbesar chart ke periode baru.** Tulisan user pada tiga
 screenshot (DSSA): "lihat SS 1 ini adlaah kondisi existing awalnya / Ketika saya alt B series lain, maka auto zoom ke
@@ -24048,7 +24050,10 @@ spt kondisi 3".
   jendela Broker P&L (`windows.ts:357`), chart halaman utama Broker P&L; kartu kecil (`cards.ts:307`) sudah menyimpan
   zoomnya sendiri.
 - Rencana: ganti periode tidak menggeser tampilan; candle di dalam periode berwarna, di luar abu-abu seperti sekarang;
-  "Reset zoom" membingkai periode yang berlaku. Cakupan tombol periode: pertanyaan UD324.
+  "Reset zoom" membingkai periode yang berlaku.
+- Keputusan user 2026-12-17 (UD324): "1B". Hanya periode yang dipilih dengan Alt+B (di jendela dan di halaman utama) yang
+  membiarkan tampilan di tempatnya; tombol 20D-YTD dan Custom tetap membingkai 63 sesi terakhir periode baru seperti
+  sekarang.
 
 **RF4. Dark mode: tombol terpilih di pemilih segmen tidak terlihat, di semua halaman.** Tulisan user (halaman Admin, New /
 Done / All): "dark theme selectornya tdk visible / buat jd fillnya putih? / berlaku untuk semua yang seperti SS kotak merah,
@@ -24123,6 +24128,12 @@ untuk panel2 lain seperti: relative strenghth, sub panel stocks dll", "yang ada 
 - Rencana (menunggu UD325 dan UD326): setiap sektor punya satu warna yang sama di kartu, jendela, legenda dan tabel; garis
   yang ditunjuk atau dipilih memakai warna sektornya, garis lain diredupkan (aturan C16 "spotlight"). Ini mengubah aturan
   5 checklist jendela Sector (2026-12-13: "click = choose the main sector; Ctrl+click = add/remove").
+- Keputusan user 2026-12-17: UD325 "2A" (satu warna tetap per sektor di semua tempat; design system mendapat lima warna
+  baru untuk sebelas sektor, nilainya ditunjukkan ke user sebagai contoh warna sebelum dibangun) dan UD326 "3A - benar,
+  tapi garis 4 warna maksimal tidak dipakai": klik baris menyorot sektor (garisnya muncul dengan warnanya bila belum ada,
+  garis lain diredupkan) dan menjadikannya sektor tabel saham; Ctrl/Cmd+klik menambah atau melepas sektor yang disorot;
+  klik lagi sektor yang disorot atau Esc melepas; × di chip legenda membuang garis; tanpa batas jumlah garis berwarna di
+  jendela Sector (pengecualian dari aturan design system "paling banyak empat seri berwarna", atas keputusan user).
 
 **RF9. Kartu Cumulative return: periode 5D.** Tulisan user: "tambah timeframe 5D".
 - Kode: pilihan `['1M','3M','YTD','C']` (`cards/ov.ts:55`); 5D tidak butuh data baru (`model.ts:501`: "5D" = 5 sesi dari
@@ -24151,6 +24162,8 @@ maka hilang itu garis yang di highlight, buat pill bisa di klik shg lock highlig
 - Rencana: model yang sama untuk pill panel kanan dan jendelanya (klik kunci, klik lagi lepas, Ctrl tambah, Esc lepas;
   hover tetap menyorot sementara di atas kunci). Satu sorotan bersama panel, jendela dan garis Broker Inventory di chart
   harga: pertanyaan UD329.
+- Keputusan user 2026-12-17 (UD329): "6 B". Kunci hanya di panel kanan dan jendelanya; sorotan klik kotak indikator Broker
+  Inventory di chart harga tetap sendiri seperti sekarang.
 
 **RF14. Sector pair matrix: urutkan per kolom, banyak kunci.** Tulisan user: "add sort table function column - multi".
 - Kode: jendela (`xv-pm.ts:68-72`) memakai urutan baris kartu (`pairOrder`, `:60`, kunci `S.pqS`) tanpa kontrol;
@@ -24170,6 +24183,14 @@ Non-regular value per session".
   10), `table-layout:fixed` dengan lebar diukur, bisa dua baris, garis atas dari kotaknya (`leaderboard.css:211-233`).
 - Rencana: mockup lebih dulu (permintaan user); yang dibangun mengikuti pilihan user, di kedua jendela dan di kartu p1/b1
   yang memakai `tiles()` yang sama. Kapan mockup dibuat: UD327.
+- UD327 dijawab "4 boleh"; mockup dibuat dan dikirim 2026-12-17 (di dalam halaman Leaderboard asli, data contoh buatan
+  `tests/fixture/make.mjs`, 1440 px dan 1280 px; berkas di scratchpad sesi, tidak masuk Git). Diukur di halaman sekarang:
+  tabel kanan mulai 3 px lebih tinggi dari kartu kiri (y 124 lawan 127: `.fw-r` padding 10 px, `.fw-l` 14 px,
+  `leaderboard.css:261-262`), garis di atas dan di bawah kepala (`.tw` `border-top`, `:211`), jarak sel 8 px. Opsi: A1 kartu
+  KPI design system (label dengan kata, angka 20 px, "Percentile 23 · past year"), A2 A1 dengan garis persentil 0-100
+  bertanda 10 dan 90, A3 satu strip tanpa kotak; B1 kepala standar sejajar kartu (hanya garis bawah, 10 px, segitiga
+  kecil), B2 B1 dengan satuan di kepala dan sel tanpa "Rp", B3 B1 dengan pita abu-abu. Usulan: A2 + B1 (tanpa teks
+  terpotong di 1280 px, diukur). Pilihan user: UD331.
 
 **RF16. Leaderboard, jendela "Foreign: non-regular vs Regular board": catatan urutan pindah ke baris pencarian.** Tulisan
 user: "kotak biru bisa di pindah ke kotak merah to ensure good alignment".
@@ -24189,6 +24210,9 @@ kotak biru terlalu tebel compare to kolom grid normalnya, dan ada shadow? / buat
   ke samping (`corp_actions.css:145`, `:151`; Sector `sector.css:169`).
 - Rencana: pegangan yang ditunjuk atau diseret menjadi garis hitam 1 px tanpa bayangan. Ikut atau tidaknya pembagi chart
   Terminal: UD328.
+- Keputusan user 2026-12-17 (UD328): "5 ya - masukan page interaection md nanti kita sbg design standard untuk kolom yang
+  bisa dirubah gapnya so i dont have to repeat again". Pembagi chart multi-chart Terminal ikut. Standarnya ditulis
+  2026-12-17 di `UI_TABLES_LAYOUT.md` T12 dan `CHART_INTERACTIONS.md` C19 (kodenya menyusul di eksekusi).
 
 **RF18. Corporate Actions: panel History di kanan bisa dilipat.** Tulisan user: "opsi to coallpse yang saya kotakin merah".
 - Kode: panel `<section class="card pv" id="pv">` (`corp_actions/index.html:70`, `app.ts:222-268`) tanpa tombol lipat;
@@ -24224,13 +24248,45 @@ lagi fungsi sync across chart" (screenshot: Symbol ON, chart utama BBRI D, chart
   buka layout, chart baru, keluar dari maksimal) dari chart pemimpin; ganti saham chart utama lewat jalur grid; keadaan
   grid per tab workspace; permintaan yang gagal diberi tahu, tidak menyerah diam-diam.
 
+**RF20. Radar, tampilan Cards: jarak di atas baris kartu pertama.** Tulisan user (dua screenshot: A = Met All, B = Partly
+met): "di A perlu gap seperti kotak biru di B" (kotak yang ditandai: pita "Near misses · all but one condition met").
+- Kode (dibaca 2026-12-17): grid kartu `.cgrid{padding:0 var(--s-7) var(--s-7)}` tanpa jarak atas
+  (`radar/src/styles/radar.css:766`), jadi baris kartu pertama menempel ke kepala; di B ruang itu datang dari pita
+  `.rcsep` (`radar.css:992`, `app.ts:341`).
+- Rencana: jarak di atas baris kartu pertama sama dengan pita `.rcsep`, di setiap pilihan Met; tampilan Table dicek
+  dengan cara yang sama.
+
+**RF21. Tata letak yang rusak di layar 14" (100% zoom): Radar dan Flow Timeline, dan halaman lain yang sama.** Tulisan
+user: "tampilan radar Ketika screen 14" / 100% zoom / Bad alignment / Nanti sembari jalankan EXEC cek lagi ada yg spt ini
+atau tidak / Contoh lain adalah FLOW timeline spt SS dibawah / Ini harus dimasukan ke page interaction dan SLOP MD to ensure
+tidak kejadian lagi di design2 selanjutnya".
+- Yang terlihat: kepala Candidates Radar terpecah tiga baris (Met, Table/Cards, pencarian dan All stocks rata kanan; Sort
+  sendirian di baris kedua; legenda di baris ketiga) dan baris tabel terlihat di antara kontrol dan kepala kolom saat
+  digulir (jarak R11 tidak menutup kepala yang lebih tinggi); kepala Flow Timeline Terminal (judul dan tiga angka di satu
+  baris, filter Broker, EDGE algo, Board, Investor, By type turun ke baris sendiri yang rata kanan).
+- Kelas: halaman diukur di 1440 dan 1152 px saja, tidak di antaranya (KNOWN SLOP KS-34, ditambahkan 2026-12-17).
+- Akar belum diukur (cek saat eksekusi, di setiap lebar 1152-1536 px dengan langkah 32 px, 1280 dan 1366): baris kontrol
+  `flex-wrap` yang pecah di mana saja, dan pita penutup kepala lengket yang ukurannya untuk satu baris.
+- Rencana: semua halaman EDGE diukur di lebar itu (permintaan user: "cek lagi ada yg spt ini atau tidak"); setiap baris
+  kontrol diberi titik pecah yang dirancang (kelompok utuh, satu rata), setiap kepala lengket menutup pitanya di setiap
+  lebar; Terminal ikut untuk kepala Flow Timeline (diminta user).
+
+**RF22. Standar ke dokumen interaksi dan KNOWN SLOP.** Permintaan user pada RF17 (UD328) dan RF21.
+- Ditulis 2026-12-17 (dokumen saja, tanpa kode): `UI_TABLES_LAYOUT.md` T12 (garis kolom yang bisa diubah lebarnya: hitam
+  1 px tanpa bayangan), L5 (lebar 1152-1536 px dengan langkah 32 px, 1280, 1366) dan aturan baru L8 (baris kontrol pecah
+  hanya di antara kelompok utuh dengan satu rata; kepala lengket menutup pitanya); `CHART_INTERACTIONS.md` C19 (pembagi
+  chart sama dengan T12); KNOWN SLOP kelas KS-34 dan baris checklist-nya, lebar checklist ikut.
+- Saat eksekusi: jenis probe KNOWN SLOP untuk KS-34 (`probe/measure.mjs`, pasangan di `fixture.html`, `selftest.mjs`),
+  baris lebar di design system (`.claude/skills/edge-design-system/SKILL.md`, "Widths") dan salinan claude.ai-nya, dan
+  entri ERRORS RF17 dan RF21 dengan baris indeks KNOWN SLOP-nya.
+
 **Asumsi (bisa diubah user; tidak mengubah isi permintaan):**
 - RF4: "putih" = tinta tema gelap `--text` (#ededed) dengan teks #111, seperti pemilih Radar di dark mode sekarang.
 - RF6: garis tinta di kepala kolom tabel saham ikut hilang bersama pitanya; heatmap kiri tetap menandai horizon terpilih.
 - RF9: labelnya "5D"; "1W" di tempat lain tidak diubah.
 - RF18: pola rel tegak Screener, keadaan lipat disimpan di browser.
+- RF20: jarak saja, tanpa tulisan baru (bukan judul "Fully met" di atas kartu pertama).
 
-**Pertanyaan ke user (register, ditanyakan 2026-12-17 dengan konteks):** UD324 (RF3, tombol periode ikut tidak menggeser
-tampilan), UD325 (RF8/RF13, satu warna tetap per sektor), UD326 (RF13, model klik dan batas garis berwarna), UD327 (RF15,
-mockup sekarang atau saat eksekusi), UD328 (RF17, pembagi chart Terminal ikut), UD329 (RF11, kunci sorotan bersama chart
-harga), UD330 (RF1/RF2, screenshot lama atau masih terlihat).
+**Pertanyaan ke user (register):** UD324-UD329 dijawab 2026-12-17 ("1B", "2A", "3A - benar, tapi garis 4 warna maksimal
+tidak dipakai", "4 boleh", "5 ya - ...", "6 B"); UD330 dijawab dengan screenshot baru (R12 tampil benar; R11 gagal di 14",
+RF21); UD331 (RF15, pilihan dari mockup) ditanyakan 2026-12-17 dengan konteks.

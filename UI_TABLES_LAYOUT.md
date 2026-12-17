@@ -144,8 +144,26 @@ agents_20261215-flupdate-r1). A dialog is at most the window's height, its body 
 **L4. Spacing.** Gaps on the 4/8 px rhythm of the design system; equal gaps between equal things (the columns of a grid,
 the cards of a row); a section's title, its chart and its note on one left edge.
 
-**L5. Widths.** 1440, 1152, 390 and 360 px (design system), and the window sizes a user drags to: no sideways scroll, no
-control cut, no text over another.
+**L5. Widths.** 1440, 1152, 390 and 360 px (design system), every width from 1152 to 1536 px in 32 px steps with 1280 and
+1366 (laptops of 14" and 15.6" at 100% zoom, L8; the user 2026-12-17), and the window sizes a user drags to: no sideways
+scroll, no control cut, no text over another.
+
+**L8. Laptop widths: a control row breaks only between whole groups, and a sticky head covers what scrolls under it.** The
+user, 2026-12-17 (EXEC-REFINE-17DEC RF21, on the Radar's Candidates head and the Terminal's Flow Timeline head seen on a 14"
+screen at 100% zoom): "Bad alignment", "Nanti sembari jalankan EXEC cek lagi ada yg spt ini atau tidak", "Ini harus
+dimasukan ke page interaction dan SLOP MD to ensure tidak kejadian lagi di design2 selanjutnya".
+- A row of controls (a card's or a pane's head: title, figures, segments, search, selects, sort) that does not fit on one
+  line breaks only between whole groups, and the lines it makes keep one alignment: no group alone at the right of an
+  otherwise empty line, no line that starts at another edge than the line above it. Where the groups do not fit, the row
+  breaks where it was designed to (for example the filters as one second line under the title, from the left; a group that
+  folds into a menu), never wherever the browser happens to wrap.
+- A sticky head (a card head, a column head, a control bar) covers the whole band between itself and the top of its scroll
+  box at every width, however many lines it takes: no row of the list shows between its controls and its column heads, nor
+  above them.
+- Check: every width of L5 from 1152 to 1536 px, light and dark: the lines of each control row (how many, their left and
+  right edges, the blank space on each) and, scrolled, no text of the list inside a sticky head's band (KNOWN SLOP KS-34).
+  Not yet measured on every page: EXEC-REFINE-17DEC RF21 measures every page and fixes what it finds; the probe's kind for
+  it comes with RF22.
 
 **T10. Heat tables are tiles.** The user, 2026-12-13 (EXEC-SMOOTH-ALL: "SS1 ... Rapihkan", "3 - buat seperti module sector
 analysis - tab overview - panel sector x horizon"): a table whose cells carry a heat colour draws them as tiles, as Sector ×
@@ -171,9 +189,12 @@ table kolomnya applicable tuk di resize)"):
 - A table's columns are resizable only where the user approved it for that table; the list below (section 5, "resizable
   columns") names them. A table without that approval has fixed columns (T1 sets its gaps).
 - On such a table a column's width is changed by dragging its border anywhere over the table's visible height, the header
-  included, not by a handle in the header alone. Under the pointer and while dragged the border is a black line with a soft
-  shadow (as the multi-chart Terminal's borders between charts, CHART_INTERACTIONS.md C19); a double-click gives the column
-  its default width back; a drag never sorts.
+  included, not by a handle in the header alone. Under the pointer and while dragged the border is a 1 px black line
+  without a shadow (the user, 2026-12-17, UD328: "ya - masukan page interaction md nanti kita sbg design standard untuk
+  kolom yang bisa dirubah gapnya so i dont have to repeat again", replacing UD248's soft shadow, which the user found "terlalu
+  tebel ... dan ada shadow"); the multi-chart Terminal's borders between charts look the same (CHART_INTERACTIONS.md C19); a
+  double-click gives the column its default width back; a drag never sorts. Not yet in the code: EXEC-REFINE-17DEC RF17
+  (`shared/col-borders.css:8` still draws about 3 px with an 8 px glow).
 - Helper: `shared/col-borders.ts` (and `.css`): one layer of handles in the table's scroll box, sticky at its top, on each
   column's right edge as the header cell is drawn.
 - Check: `corp_actions/tests/look/check.mjs` C4 (the border dragged among the rows, far below the header; its look under
