@@ -54,7 +54,7 @@ export const LAPTOP = [...Array.from({ length:13 }, (_, k) => 1152 + 32 * k), 12
 export async function stickyBands(page, o = {}) {
   const heads = await page.evaluate(root => {
     const scope = root ? document.querySelector(root) : document.body; if (!scope) return [];
-    const out = [];
+    const out = []; let boxes = 0;
     [...scope.querySelectorAll('*')].forEach(el => {
       const s = getComputedStyle(el);
       if (s.position !== 'sticky' || s.top === 'auto' || !el.offsetWidth || !el.offsetHeight) return;
@@ -62,12 +62,12 @@ export async function stickyBands(page, o = {}) {
       for (let a = el.parentElement; a; a = a.parentElement) { const t = getComputedStyle(a); if (/(auto|scroll)/.test(t.overflowY) && a.scrollHeight > a.clientHeight + 1) { box = a; break } }
       const doc = !box, sc = box || document.scrollingElement;
       if (doc && sc.scrollHeight <= innerHeight + 1) return;
-      el.dataset.ks34 = String(out.length); if (box) box.dataset.ks34box = String(out.length);
+      el.dataset.ks34 = String(out.length); if (box && !box.dataset.ks34box) box.dataset.ks34box = String(boxes++);   // one id per box (it may hold several heads)
       const was = sc.scrollTop; sc.scrollTop = 0;
       const top0 = el.getBoundingClientRect().top - (doc ? 0 : box.getBoundingClientRect().top + box.clientTop);
       sc.scrollTop = was;
       const max = sc.scrollHeight - (doc ? innerHeight : box.clientHeight);
-      out.push({ i:out.length, doc, top0, max, was, stickTop:parseFloat(s.top) || 0, name:el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/)[0] : '') });
+      out.push({ i:out.length, b:box ? box.dataset.ks34box : null, doc, top0, max, was, stickTop:parseFloat(s.top) || 0, name:el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/)[0] : '') });
     });
     return out;
   }, o.root || null);
@@ -77,19 +77,22 @@ export async function stickyBands(page, o = {}) {
     if (at[1] - at[0] < 8) continue;
     const shots = [];
     for (const y of at) {
-      const g = await page.evaluate(([i, doc, y]) => {
-        const el = document.querySelector(`[data-ks34="${i}"]`), box = doc ? null : document.querySelector(`[data-ks34box="${i}"]`);
+      const g = await page.evaluate(([i, bi, doc, y]) => {
+        const el = document.querySelector(`[data-ks34="${i}"]`), box = doc ? null : document.querySelector(`[data-ks34box="${bi}"]`);
         if (box) box.scrollIntoView({ block:'nearest' });   // a box below the fold is brought into view first
         (box || document.scrollingElement).scrollTop = y;
+        /* the band reaches what the head holds below its own box too (a copy of the column heads hung under it) */
         return new Promise(ok => requestAnimationFrame(() => setTimeout(() => { const r = el.getBoundingClientRect(), b = box ? box.getBoundingClientRect() : { top:0 };
-          ok({ left:r.left, top:r.top, width:r.width, bottom:r.bottom, boxTop:box ? b.top + box.clientTop : 0 }) }, 120)));
-      }, [h.i, h.doc, y]);
+          const below = Math.max(r.bottom, ...[...el.querySelectorAll('*')].filter(k => k.offsetWidth && k.offsetHeight && getComputedStyle(k).visibility === 'visible').map(k => k.getBoundingClientRect())
+            .filter(q => q.left < r.right && q.right > r.left && q.top <= r.bottom + 2).map(q => q.bottom));
+          ok({ left:r.left, top:r.top, width:r.width, bottom:below, boxTop:box ? b.top + box.clientTop : 0 }) }, 120)));
+      }, [h.i, h.b, h.doc, y]);
       // whole pixel rows inside the band (a fractional edge would take in a row of the list's pixels below the head)
       const vp = page.viewportSize(), y0 = Math.ceil(Math.max(0, g.boxTop)), y1 = Math.floor(Math.min(vp.height, g.bottom)) - 1, x0 = Math.ceil(Math.max(0, g.left)), x1 = Math.floor(Math.min(vp.width, g.left + g.width));
       if (y1 - y0 < 1 || x1 - x0 < 1) break;                                                       // the band is not on the screen
       shots.push({ g, png:await page.screenshot({ clip:{ x:x0, y:y0, width:x1 - x0, height:y1 - y0 } }) });
     }
-    await page.evaluate(([i, doc, y]) => { (doc ? document.scrollingElement : document.querySelector(`[data-ks34box="${i}"]`)).scrollTop = y }, [h.i, h.doc, h.was]);
+    await page.evaluate(([bi, doc, y]) => { const sc = doc ? document.scrollingElement : document.querySelector(`[data-ks34box="${bi}"]`); if (sc) sc.scrollTop = y }, [h.b, h.doc, h.was]);
     if (shots.length < 2) continue;
     const [a, b] = shots;
     if (Math.abs(a.g.top - b.g.top) > 0.5 || Math.abs(a.g.bottom - b.g.bottom) > 0.5) continue;   // not stuck: it scrolled with the list

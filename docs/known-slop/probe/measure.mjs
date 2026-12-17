@@ -199,8 +199,11 @@ export function measure(opts = {}) {
   const linesOf = kids => {
     const q = kids.map(k => ({ k, r:k.getBoundingClientRect() })).filter(x => x.r.width > 0 && x.r.height > 0).sort((a, b) => a.r.top - b.r.top);
     const out = [];
-    for (const x of q) { const l = out.find(l => Math.abs((l.top + l.bottom) / 2 - (x.r.top + x.r.bottom) / 2) < Math.min(l.h, x.r.height) / 2);
-      if (l) { l.items.push(x); l.left = Math.min(l.left, x.r.left); l.right = Math.max(l.right, x.r.right) } else out.push({ items:[x], top:x.r.top, bottom:x.r.bottom, h:x.r.height, left:x.r.left, right:x.r.right }) }
+    // one flex line: the items' heights overlap (a line's items share its cross axis, whatever their alignment); the next
+    // line starts below the previous one's tallest item
+    for (const x of q) { const l = out.find(l => x.r.top < l.bottom - 1 && l.top < x.r.bottom - 1);
+      if (l) { l.items.push(x); l.left = Math.min(l.left, x.r.left); l.right = Math.max(l.right, x.r.right); l.top = Math.min(l.top, x.r.top); l.bottom = Math.max(l.bottom, x.r.bottom) }
+      else out.push({ items:[x], top:x.r.top, bottom:x.r.bottom, left:x.r.left, right:x.r.right }) }
     return out;
   };
   for (const el of all) {
@@ -217,9 +220,11 @@ export function measure(opts = {}) {
     const s = getComputedStyle(g);
     if (!s.display.includes('flex') || s.flexDirection.startsWith('column')) continue;
     const kids = [...g.children].filter(visible).filter(inFlow);
-    // a labelled control (its label and its control) is one group too
-    const group = g.matches('.seg,[role="radiogroup"],[role="tablist"]') || (kids.length >= 2 && kids.some(isCtl)
-      && kids.every(k => k.matches('button,select,input:not([type="hidden"]),label,.lbl,.seg,[role="radiogroup"],[role="tablist"]')));
+    /* a labelled control (its label and its control) is one group too; a row of chips or of buttons alone (a legend, quick
+       picks, templates) is a list that may wrap, not a group */
+    const lab = k => k.matches('label,.lbl') || (!isCtl(k) && !k.children.length && !!textOf(k));
+    const group = g.matches('.seg,[role="radiogroup"],[role="tablist"]') || (kids.length >= 2 && kids.length <= 3 && kids.some(lab) && kids.some(isCtl)
+      && kids.every(k => lab(k) || k.matches('button,select,input:not([type="hidden"]),.seg,[role="radiogroup"],[role="tablist"]')));
     if (!group || kids.length < 2) continue;
     const lines = linesOf(kids);
     if (lines.length > 1) add('KS-34', 'control-group-split', 'fail', g, lines.length, lines.map(l => l.items.map(x => textOf(x.k).slice(0, 12)).join(' ')).join(' / '));
