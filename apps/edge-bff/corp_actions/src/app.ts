@@ -163,11 +163,10 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     if (!x) return;                                   // the page's frame was emptied (a later callback of the observer)
     x.style.height = ''; x.style.maxHeight = '';
     if (phone() || !x.getClientRects().length) { trs().forEach(r => (r.style.height = '')); return }
-    const cs = getComputedStyle(x), fr = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
-    const h = x.getBoundingClientRect().height, sb = Math.max(0, x.offsetHeight - x.clientHeight - fr), m = listMetrics(x);
-    if (m.head + m.first + m.n * m.row + m.fr + sb <= h + 0.01) return;
-    fillList(x, h - sb);
-    x.style.height = parseFloat(x.style.height) + sb + 'px';
+    // listMetrics counts the sideways scrollbar in the frame (shared/table-fit.ts, ERRORS M897), so the room is the box's
+    const h = x.getBoundingClientRect().height, m = listMetrics(x);
+    if (m.head + m.first + m.n * m.row + m.fr <= h + 0.01) return;
+    fillList(x, h);
   }
   let fitQ = 0;
   const fitSoon = () => { if (!fitQ) fitQ = requestAnimationFrame(() => { fitQ = 0; fitRows() }) };
