@@ -33,16 +33,22 @@ function cell(r: Row, k: string): string {
   }
   return '<td></td>';
 }
-/** the ink of a cell: its text and its small graphics (a logo, a glyph, a tag, a bar), not its boxes */
+/** the ink of a cell: its text and its small graphics (a logo, a glyph, a tag, a bar), not its boxes; a text cut with "…"
+    is measured as shown, by its box (UI_TABLES_LAYOUT T1) */
 const rg = typeof document !== 'undefined' ? document.createRange() : null;
-function ink(el: Element): number {
+const cut = (e: Element) => (e as HTMLElement).scrollWidth > (e as HTMLElement).clientWidth + 1 && getComputedStyle(e).textOverflow === 'ellipsis';
+export function ink(el: Element): number {
   let lo = Infinity, hi = -Infinity;
   const add = (q: DOMRect) => { if (q.width > 0) { lo = Math.min(lo, q.left); hi = Math.max(hi, q.right) } };
-  const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT); let nd: Node | null;
-  while ((nd = tw.nextNode())) {
-    if (nd.nodeType === 3) { if (nd.textContent?.trim()) { rg!.selectNodeContents(nd); add(rg!.getBoundingClientRect()) } }
-    else if ((nd as Element).matches('svg,.slg,.tag,.pb>i,.qd')) add((nd as Element).getBoundingClientRect());
-  }
+  const walk = (n: Node) => {
+    for (const c of n.childNodes) {
+      if (c.nodeType === 3) { if (c.textContent?.trim()) { rg!.selectNodeContents(c); add(rg!.getBoundingClientRect()) } continue }
+      if (c.nodeType !== 1) continue;
+      const e = c as Element;
+      if (e.matches('svg,.slg,.tag,.pb>i,.qd') || cut(e)) add(e.getBoundingClientRect()); else walk(e);
+    }
+  };
+  walk(el);
   return hi > lo ? hi - lo : 0;
 }
 
@@ -70,19 +76,24 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
      room for the widest sort mark); the width left over goes into the gaps so that a typical row shows equal gaps */
   function fit() {
     const W = tw.clientWidth; if (!W || !t.tBodies[0]) return;
+    // measured at the cells' natural widths: no column cut by the widths of a former fit
+    t.querySelector(':scope > colgroup')?.remove(); t.style.tableLayout = 'auto'; t.style.width = 'auto';
     const drawn = [...t.tBodies[0].rows].filter(r => !r.classList.contains('vsp'));
     if (!drawn.length) { t.querySelector(':scope > colgroup')?.remove(); t.style.tableLayout = ''; t.style.width = ''; return }
     const n = COLS.length, left = COLS.map(c => !!c.l), pl = COLS.map((_, i) => (i === 0 ? EDGE : PADX)), pr = COLS.map((_, i) => (i === n - 1 ? EDGE : PADX));
     const ths = [...(t.tHead as HTMLTableSectionElement).rows[0].cells];
     const cx = (fit as any).c || ((fit as any).c = document.createElement('canvas').getContext('2d'));
-    const hw = ths.map(h => { cx.font = getComputedStyle(h).font; const label = (h.firstChild?.textContent || '').replace(/\u00ad/g, ''), all = cx.measureText(label).width;
-      const words = label.split(/[\s\u00ad-]+/).map((x: string) => cx.measureText(x).width); return Math.ceil(all <= 36 ? all : Math.max(...words, all / 2 + 4)) + 16 });
+    // a head breaks at a space or its soft hyphen ("Invali-dation"): it needs its longest word, or half its text, and the
+    // room of the widest sort mark (" ▼3", T9)
+    const hw = ths.map(h => { cx.font = getComputedStyle(h).font; const raw = h.firstChild?.textContent || '', all = cx.measureText(raw.replace(/\u00ad/g, '')).width;
+      const words = raw.split(/[\s\u00ad]+/).map((x: string) => cx.measureText(x).width + (/\u00ad/.test(raw) ? 6 : 0)); return Math.ceil(all <= 36 ? all : Math.max(...words, all / 2 + 4)) + 16 });
     const sample = drawn.slice(0, 200), ws = COLS.map((_, i) => sample.map(r => ink(r.cells[i])));
     const med = ws.map(v => median(v)), max = ws.map((v, i) => { const s = [...v].sort((a, b) => a - b), cap = COLS[i].k === 'pat' || COLS[i].k === 'tk' ? s[Math.floor(s.length * 0.9)] : Infinity; return Math.ceil(Math.max(hw[i], Math.min(cap, s[s.length - 1] ?? 0))) });
     const w = max.map((m, i) => m + pl[i] + pr[i]), sum = w.reduce((a, b) => a + b, 0);
     const ex = W - sum > 0.5 ? gapExtrasLR(w, med, left, W - sum, pl, pr) : w.map(() => 0);
     widths = w.map((v, i) => v + ex[i]); extras = ex;
-    tw.dataset.eq = W + 0.5 >= equalWidth(w, med, left, pl, pr) ? '1' : '0';      // whether equal gaps fit (the look check reads it)
+    // whether equal gaps fit, and whether the columns fit at all (narrower, the table scrolls sideways in its box): the look check reads them
+    tw.dataset.eq = W + 0.5 >= equalWidth(w, med, left, pl, pr) ? '1' : '0'; tw.dataset.fits = W + 0.5 >= sum ? '1' : '0';
     apply();
   }
   function apply() {

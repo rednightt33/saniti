@@ -169,7 +169,8 @@ table.pmx th[tabindex]:focus-visible{outline:2px solid var(--focus-ring);outline
 .df{display:flex;justify-content:flex-end;gap:8px;padding:10px 18px;border-top:1px solid var(--border)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--gray-900);color:var(--gray-50);padding:8px 14px;border-radius:var(--r-pill);font-size:12px;z-index:var(--z-toast);box-shadow:var(--shadow-lg);max-width:calc(100vw - 32px)}
 
-@media (max-width:1139px){.top{grid-template-columns:minmax(0,1fr);height:auto}.top>.pn{height:auto}#cvw{flex:none;height:360px}.mxw{flex:none;max-height:420px}}
+/* the mockup's 1139 px less the shell's rail (56 px): a screen of 1152 px keeps the two columns, as the mockup at that width */
+@media (max-width:1083px){.top{grid-template-columns:minmax(0,1fr);height:auto}.top>.pn{height:auto}#cvw{flex:none;height:360px}.mxw{flex:none;max-height:420px}}
 @media (max-width:640px){
   .pg{padding:var(--s-8) var(--s-6) 40px}.fw-k{gap:8px 12px}.fw-k .g{flex-wrap:wrap}.seg{overflow-x:auto;max-width:100%}
   table.pmx col.nm{width:40%}.prow{grid-template-columns:1fr}.ph .srch{flex:1 1 200px}.srch input{width:100%}

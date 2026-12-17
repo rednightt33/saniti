@@ -118,8 +118,12 @@ export function makeChart(E: ChartEls) {
     const x0 = X(end);
     for (const [p, lab0, c, k] of lvl) {
       const y = Y(p), out = y < T || y > B, above = y < T, lab = out ? lab0 + (above ? ' ↑' : ' ↓') : lab0, w = bw(lab), x = R - 4 - w;
-      const tries = (out ? [0, 1, 2, 3, 4].map(n => (above ? T + 11 + 20 * n : B - 11 - 20 * n)) : [-12, 12, -32, 32, -52, 52, -72, 72].map(d => y + d)).map(cy => [x, cy] as [number, number]);
-      const at = placeBox(tries, w, 18, occ, plot) || [x, Math.max(T + 10, Math.min(B - 10, tries[0][1]))];
+      // just above its line, else just below, else further away (every 20 px of the plot); one that fits nowhere is left out
+      // (C10: its line stays and the line under the chart gives its value)
+      const steps = Array.from({ length: Math.ceil((B - T) / 20) + 1 }, (_, n) => n);
+      const tries = (out ? steps.map(n => (above ? T + 11 + 20 * n : B - 11 - 20 * n)) : [-12, 12, ...steps.slice(1).flatMap(n => [-12 - 20 * n, 12 + 20 * n])].map(d => y + d)).map(cy => [x, cy] as [number, number]);
+      const at = placeBox(tries, w, 18, occ, plot);
+      if (!at) { if (!out) o += `<g class="ser" data-s="${k}"><line x1="${f(Math.max(L, Math.min(R, x0)))}" x2="${R}" y1="${f(y)}" y2="${f(y)}" stroke="${c}" stroke-width="1.2" stroke-dasharray="5 4"/></g>`; continue }
       occ.push([at[0], at[1] - 9, at[0] + w, at[1] + 9]);
       o += out ? `<g class="ser" data-s="${k}"><title>${esc(lab0)} is ${above ? 'above' : 'below'} the view</title>${bdg(at[0], at[1], w, c, lab, ' opacity=".9"')}</g>`
         : `<g class="ser" data-s="${k}"><line x1="${f(Math.max(L, Math.min(R, x0)))}" x2="${R}" y1="${f(y)}" y2="${f(y)}" stroke="${c}" stroke-width="1.2" stroke-dasharray="5 4"/>${bdg(at[0], at[1], w, c, lab)}</g>`;
@@ -141,6 +145,8 @@ export function makeChart(E: ChartEls) {
     svg.querySelectorAll<SVGGElement>('.ser').forEach(e => { const k = e.dataset.s || ''; e.classList.toggle('hid', s.hid.has(k)); e.classList.toggle('hot', s.spot === k) });
     s.ax = axHover(svg, [L, R]);
     host.dataset.drawMs = (performance.now() - t0).toFixed(1);
+    // the view as drawn, for the look check (written once per drawing)
+    host.dataset.view = [i0, i1, lo, hi].map(v => v.toFixed(3)).join(','); host.dataset.last = String(s.last); host.dataset.auto = s.yAuto ? '1' : '0';
     showHover();
   }
 
