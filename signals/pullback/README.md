@@ -103,7 +103,7 @@ BDO, outlier, dan candle sudah menunjukkan sinyal."
   gate timeframe besar di atas EMA memperburuk B/O/A, di bawah EMA memperbaikinya; terkuat harian O→B+A dengan mingguan di bawah
   EMA 50 (+13,2 poin works, t 4,45). Rincian: `results/boa_train.md`.
 
-## Label versi 3 dari user (2026-12-17, pemahaman agent menunggu konfirmasi)
+## Label versi 3 dari user (2026-12-17, dikonfirmasi user: "Benar"; `LOCK.json` version_3)
 
 Jawaban galeri kandidat (apa adanya): `CAND1D c01=Y c02=Y c03=N c04=Y c05=Y c06=Y c07=N c08=N c09=N c10=N c11=N c12=N`;
 `CAND4H f01=Y f02=Y f03=N f04=Y f05=Y f06=N f07=N f08=N f09=N f10=Y f11=N f12=Y f13=Y f14=N f15=N f16=Y`;
@@ -113,7 +113,7 @@ mana yang pada akhirnya achieve 2R tanpa previously close di bawah risk, dan men
 works dan yg tidak / Works : eventually close diatas or = Reward terlepas berapa lama kemudian / Tidak: close dibawah arsiran
 abu terbawah (we call it risk) / Paham gak maksud saya".
 
-Pemahaman agent (ditanyakan ke user): works = sesudah entri ada close ≥ reward (entri + 2R) tanpa close di bawah risk (low
+Pemahaman agent (dikonfirmasi user 2026-12-17: "Benar", diterapkan ketat): works = sesudah entri ada close ≥ reward (entri + 2R) tanpa close di bawah risk (low
 Candle 1) sebelumnya, tanpa batas waktu; tidak = close di bawah risk lebih dulu; wick tidak dihitung; yang belum mencapai
 keduanya sampai akhir data latihan disisihkan. Aturan close ini cocok dengan 37 dari 44 jawaban galeri (label 2R lama 26 dari
 44); rincian `results/candidates_gallery_answers.csv`.

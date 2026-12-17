@@ -92,5 +92,13 @@
     "trading_check": "the version 1 rules (2R, the Candle 1 low, the expiry, the cost) stay computed beside works",
     "comparator": "the version 1 comparator (20 matched random entries per signal) with the works rule applied to them the same way",
     "train_rule": "a training signal's whole view window ends before 2025-07-01"
+  },
+  "version_3": {
+    "locked_on": "2026-12-17",
+    "user_decision": "\"Benar\" (2026-12-17), to the agent's reading of the user's rule: \"memfilter mana yang pada akhirnya achieve 2R tanpa previously close di bawah risk ... Works : eventually close diatas or = Reward terlepas berapa lama kemudian / Tidak: close dibawah arsiran abu terbawah (we call it risk)\", applied strictly (whichever line a close reaches first). 37 of the 44 candidate-gallery answers agree with it (the 2R label of version 1: 26).",
+    "label": "works = after the entry (the open after the Candle A break), a close at or above reward (entry + 2 x (entry - risk)) before any close below risk (the low of Candle 1), with no time limit; tidak = a close below risk first; only closes count, not wicks",
+    "unresolved": "a signal with neither by the end of the data read (the training data: before 2025-07-01; the final test: its own end) is set aside and counted apart",
+    "comparator": "the condition-matched comparator (boa_cmp2.py: same stock, timeframe, year, price structure, Stochastic oversold, depth and volatility terciles) with this rule: risk at the same distance in ATR, reward at 2R",
+    "replaces": "the works label of version_2 as the main label; version 1 (2R with wicks and an expiry) and version 2 stay computed beside it"
   }
 }
