@@ -24399,6 +24399,15 @@ buat draft mockupnya dulu dan kirim ke saya."
   yang sama (garis 1 px yang menghitam saat ditunjuk dan ditarik); tinggi jendela tetap, chart dan tabel bertukar tinggi,
   tabel menggulir di kotaknya; klik ganda kembali; tabel dilipat menyembunyikan batas itu. Diuji di Chromium (jendela 832,
   chart 380 lalu 256 dan 432, tanpa error). Aturan C19 diperluas untuk batas chart dan tabel.
+- Lanjutan user 2026-12-17: "Add option untuk menghilangkan broker di tabel ini. Mungkin kalau kita hover ada tombol X yang
+  bisa diklik maybe ya, somehow. Kemudian ini adalah tampilan maksimal di sebelah kanan. Kalau kamu lihat, tidak bisa lagi
+  hover ke kanan lebih jauh. While yang saya mau harus bisa di hover kanan lebih jauh. Seperti kira-kira screenshot
+  terlampir" (screenshot chart harga Terminal dengan ruang kosong di kanan sesi terakhir). Mockup versi 7: tombol × di ujung
+  baris tabel yang muncul saat baris ditunjuk (juga lewat Tab), membuang broker dari tabel, chip dan chart; chart menyisakan
+  ruang kosong sesudah sesi terakhir (sekitar 4 % tampilan saat dibuka) dan bisa digeser lebih jauh ke kanan sampai 10 sesi
+  terakhir tersisa, tanggal ke depan tertulis di sumbu, garis bidik ikut ke sana tanpa tooltip (tidak ada data); tabel
+  tetap dihitung sampai sesi terakhir. Aturan yang sama dengan chart harga Terminal (ruang kanan) dicek di
+  `CHART_INTERACTIONS.md` saat eksekusi.
 
 **Asumsi (bisa diubah user; tidak mengubah isi permintaan):**
 - RF4: "putih" = tinta tema gelap `--text` (#ededed) dengan teks #111, seperti pemilih Radar di dark mode sekarang.
