@@ -9,6 +9,9 @@
 - **Result:** **`edge-bff` (the beta) `184ff513`** SUCCESS on `f56df9c0` (watch path: `apps/edge-bff/tests/`; rollback
   `3ec0b8c9`); screener-worker SKIPPED, every other service SKIPPED. The beta `/version` `f56df9c0`, `/ready` 200,
   `/terminal` 200; the live site `/version` `6c739f7f` (unchanged). No variable changed.
+- **Recorded here (another session's deploy, not in this changelog):** **`edge-bff-live` `1f9f86e7`** SUCCESS on
+  `6c739f7f` (branch `live`, 09:10:57 UTC), the move of `live` from `6151225e` to that session's records commit, which
+  carries the fix of ERRORS M829 (`c975ff05`); `verification/records/deployed_commits.json` names it since M1 part 1.
 
 ## 2026-12-17 — EXEC-TERMINAL-ALERTS M1 (part 2): the new service `alert-worker`, its terminal-api key, the beta's ALERT_WORKER_URL / ALERT_WORKER_KEY
 

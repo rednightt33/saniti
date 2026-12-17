@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M833 — CI red on `main` `0aab91f6` (Backend tests, edge-bff): three records of the alert tables missing (found 2026-12-17 in the CI run read at the end of M1; fixed on the branch)
+### M833 — CI red on `main` `0aab91f6` (Backend tests, edge-bff): three records of the alert tables missing (found 2026-12-17 in the CI run read at the end of M1; fixed in `b527981`, on the beta since `f56df9c0`)
 
 - **Symptom:** run `50058131996`, job `edge-bff`: 3 failed of 1,610. `test_contract_records.py`: CONTRACT section 10
   "Account deletion" did not name `edge_bff.alerts`, `alert_events`, `alert_settings`; `test_beta_live_site.py`: the
@@ -8991,13 +8991,13 @@ in its staleness check.
 - **Solution:** the deletion procedure names the three tables (delete by owner key;
   `verification/edge_multiuser/access_tiers/CONTRACT.md` section 10), the purge test names `alert_events`, the
   capability count is 77 with its migration named. The three files pass locally (52 tests with `test_alerts.py`).
-- **Status:** fixed on the session branch; reaches `main` with its next push. Nothing deployed was wrong: the tests pin
+- **Status:** fixed; on `main` and the beta since `f56df9c0` (2026-12-17). Nothing deployed was wrong: the tests pin
   records, the code ran as built.
 - **Lesson:** a new owner-keyed table, purge or capability runs `test_contract_records.py`, `test_beta_live_site.py`
   and `test_plan_catalog.py` before the push (with M832: a change of a shared core runs the suites of every service that
   copies it).
 
-### M832 — CI red on `main` `0aab91f6`: six line pointers of SCREENER_ONBOARDING.md stale after the smoothing settings (found 2026-12-17 in the CI run read at the end of M1; fixed on the branch)
+### M832 — CI red on `main` `0aab91f6`: six line pointers of SCREENER_ONBOARDING.md stale after the smoothing settings (found 2026-12-17 in the CI run read at the end of M1; fixed in `c0688ca`, on the beta since `f56df9c0`)
 
 - **Symptom:** the `Backtest look-ahead gate` run `50058131882` on `0aab91f6` failed in its `screener-worker` job, one test
   of 194: `onboarding_pointers.test.ts` "every line pointer of SCREENER_ONBOARDING.md names one file, existing lines, and
@@ -9011,7 +9011,7 @@ in its staleness check.
 - **Solution:** the six pointers moved and the two ambiguous ones spelled with their full path
   (`apps/edge-bff/screener/src/core/registry.ts:220`, `:435`; `contract.ts:789`; `registry.ts:211`;
   `contract.ts:732-741`); the test passes locally (2 of 2).
-- **Status:** fixed on the session branch; reaches `main` with its next push (no service deploys from this file).
+- **Status:** fixed; on `main` and the beta since `f56df9c0` (2026-12-17); the CI run of `f56df9c0` is the check.
 - **Lesson:** a change of a Screener core file runs `apps/screener-worker/tests/onboarding_pointers.test.ts` (with
   `--import ../backtest-worker/loader/register.mjs`) before it is pushed.
 
@@ -9041,7 +9041,7 @@ in its staleness check.
   axis's on the phone widths of the design system.
 - **Status:** open; asked as SY23 (register).
 
-### M829 — Terminal: the history note and the hourly badge drawn over each other at the chart's top right, for every visitor and Free account on the live site once the hourly candle was released (found 2026-12-17 in the probe after the release's deploy; fixed in `c975ff05`, on the branch, not deployed, tested by its author only)
+### M829 — Terminal: the history note and the hourly badge drawn over each other at the chart's top right, for every visitor and Free account on the live site once the hourly candle was released (found 2026-12-17 in the probe after the release's deploy; fixed in `c975ff05`, on the live site since `6c739f7f`, tested by its author only)
 
 - **Symptom:** the live site, a visitor on BBCA after the release of `live_hourly`: "Last 730 days of history (after 16 Dec
   2024)" and "Hourly · prices as of 15:00:00 WIB" printed on the same place, unreadable (scratchpad
