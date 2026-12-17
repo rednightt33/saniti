@@ -17906,6 +17906,10 @@ Tambahan 2026-12-17 (UD421 B, tabel jawaban user "UD421 B ... jalankan ini dulu"
 (Infrastructures #7d9bff, Properties #bf7af0, Industrials #94a3b8) di satu blok gelap lapisan kanonik dan salinannya
 (FOLLOW-P `45f02386f`; `tests/test_sector_colors.py` mengukur kesebelasnya di permukaan gelap); SKILL.md dan showcase
 menyebutnya.
+**Salinan claude.ai dibangun ulang 2026-12-17** (README langkah 3, sesudah `0f5d9ee7` sampai di `main`): versi artifact
+`1797534713-9299` (55 berkas dari `tools/build_artifact.py`, atas `1797434438-51ce` yang belum diubah siapa pun), membawa RF4
+(tombol terpilih segmen di mode gelap), RF8/RF13 dan UD421 (token sektor beserta nilai gelapnya), lebar laptop di SKILL.md
+dan standar C19, C20, T12, L9, L10 terbaru. Berkas yang dibuat halaman sendiri tidak dikirim.
 ## EXEC-FL51-TITLE — judul indikator Flow menulis sisi dari pilihan registry (ERRORS M540; disetujui 2026-11-23)
 
 User 2026-11-23: "M540 masukan exec untuk diperbaiki." Masalah (ERRORS M540, terverifikasi di kode): judul indikator Flow
@@ -26194,7 +26198,7 @@ sesi (`fa611f648`, `9bdc6c5d8`, `e7be24e25`, `2ad861082`; satu bentrok di SKILL.
   semua halaman yang disentuh; pytest edge-bff 126, dokumen rumus, ledger, KNOWN SLOP, status catatan.
 - Bagian terbuka (pemilik: agen utama sesi ini; pemicu: deploy beta pekerjaan ini): RF20, pita kepala tabel Radar
   RF1/RF2 dicek di beta dengan daftar asli (tidak muncul di data buatan); RF4, `.ws-tabs` Backtest di mode gelap belum diukur
-  (bukan `.seg`); salinan claude.ai design system dibangun ulang setelah RF4/RF8 dan SKILL.md (README langkah 3).
+  (bukan `.seg`); salinan claude.ai design system dibangun ulang (selesai 2026-12-17, versi `1797534713-9299`).
 - Pertanyaan ke user: UD421-UD425 (register), pilihan yang dibuat pembangun dan bisa diubah user.
 - **Keputusan user 2026-12-17 atas UD421-UD432** (tabel user: "UD421 B, UD422 B, UD423 B, UD424 B, UD425 A, UD426 A,
   UD427 A, UD428 B, UD429 A, UD430 A, UD431 A, UD432 D", lalu "jalankan ini dulu": dikerjakan sebelum deploy beta):
