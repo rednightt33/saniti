@@ -1882,6 +1882,7 @@ signal-signal yang proven succeed. Perhatikan ini..." (handoff fingerprint dan c
 `signals/pullback/LOCK.json`. Untuk diuji nanti (user 2026-12-17): "Oscilator + candle pattern pada titik tertentu juga
 bisa jadi trigger entry.. piercing, hammer ini nanti untuk kita test later." Tertunda (user 2026-12-17): divergence di
 timeframe lebih kecil (15 menit / 5 menit) sebelum tembus Candle A 1 jam sebagai kandidat pemicu, sesudah setup kandidat
-diukur dan diberi galeri; data 15 menit / 5 menit seluruhnya di periode uji akhir (`signals/pullback/README.md`, Item
+diukur dan diberi galeri; user 2026-12-17: "kita hanya maksimal 1 jam ya. 30 menit dan 15 menit tidak ada", jadi
+dijalankan sebagai divergence 1 jam sebelum tembus Candle A 4 jam atau harian (`signals/pullback/README.md`, Item
 tertunda). Terbuka: pilihan saham bila KOMPAS100 bukan
 yang dimaksud ("IDX 100" tidak ada di database). Halaman EDGE belum direncanakan.

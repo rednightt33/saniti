@@ -111,8 +111,9 @@ BDO, outlier, dan candle sudah menunjukkan sinyal."
   konstelasi-konstelasi indikator lainnya yang determine kapan ini works dan ini kapan tidak works. Dimasukkan ke pending
   item aja setelah hal di atas dijalankan"). Pemicu: dijalankan sesudah setup kandidat diukur dan diberi galeri. Catatan
   data: bar 15 menit baru ada sejak November 2025 dan 5 menit sejak Juli 2026, seluruhnya di dalam periode uji akhir yang
-  dikunci (Juli 2025 – Desember 2026); versi yang bisa diriset di data latihan adalah divergence 1 jam sebelum tembus
-  Candle A 4 jam atau harian. Ditanyakan ke user saat item ini dimulai.
+  dikunci (Juli 2025 – Desember 2026). User 2026-12-17: "kita hanya maksimal 1 jam ya. 30 menit dan 15 menit tidak ada."
+  Jadi timeframe terkecil riset ini 1 jam, dan item ini dijalankan sebagai divergence 1 jam sebelum tembus Candle A di 4 jam
+  atau harian (data latihan tersedia sejak 2023).
 
 ## Metode langkah demi langkah
 
