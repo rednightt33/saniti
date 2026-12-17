@@ -14,6 +14,10 @@ test('a profile: marks per type, the touch base, the naming tolerance and min ag
   for(const t of [{ ...FLAG_V0.base.touch, maxDepth: NaN }, { ...FLAG_V0.base.touch, maxBaseBars: -1 }, { ...FLAG_V0.base.touch, tolAtr: 'x' }, undefined]) assert.ok(bad({ base: { ...FLAG_V0.base, touch: t } }));
   for(const v of [NaN, -5]) assert.ok(bad({ consolidation: { ...FLAG_V0.consolidation, levelTol: v } }));
   assert.ok(bad({ sideways: { ...FLAG_V0.sideways, minBars: 70, maxBars: 60 } }) && bad({ wave: { minBars: 9, maxBars: 4 } }));
+  /* across keys: a mark or a second limit the first limit makes unreachable */
+  for(const o of [{ tight: { ...FLAG_V0.tight, textbookMinPauseBars: 200 } }, { base: { ...FLAG_V0.base, textbookMinBars: { rally_base_drop: 100 } } }, { sideways: { ...FLAG_V0.sideways, lowerTfBelowBars: 5 } },
+    { base: { ...FLAG_V0.base, touch: { ...FLAG_V0.base.touch, maxBaseBars: 5 } } }, { reversal: { ...FLAG_V0.reversal, minSeparation: 200 } }]) assert.ok(bad(o), JSON.stringify(o));
+  assert.ok(!bad({ sideways: { ...FLAG_V0.sideways, lowerTfBelowBars: 0 } }));
 });
 
 /* the wave fixture of wave.test.ts: a quiet start, a pole of 30 to 130, a correction of k bars down to 125, then up */

@@ -300,6 +300,12 @@ export function configProblems(c: FlagConfig): string[] {
   for(const [name, lo, hi] of [['wave.minBars <= wave.maxBars', c?.wave?.minBars, c?.wave?.maxBars], ['sideways.minBars <= sideways.maxBars', c?.sideways?.minBars, c?.sideways?.maxBars], ['base.minBaseBars <= base.maxBaseBars', c?.base?.minBaseBars, c?.base?.maxBaseBars],
     ['consolidation.minBars <= consolidation.maxBars', c?.consolidation?.minBars, c?.consolidation?.maxBars], ['cup.minCupBars <= cup.maxCupBars', c?.cup?.minCupBars, c?.cup?.maxCupBars], ['cup.minHandleDepth <= cup.maxHandleDepth', c?.cup?.minHandleDepth, c?.cup?.maxHandleDepth]] as [string, unknown, unknown][])
     if(typeof lo === 'number' && typeof hi === 'number' && lo > hi) out.push(name);
+  /* the same across keys (re-check 2026-12-17): a mark or a second limit that the first limit makes unreachable */
+  const baseMax = Math.max(Number(c?.base?.maxBaseBars), Number(c?.base?.touch?.maxBaseBars));
+  for(const [name, lo, hi] of [['base.minBaseBars <= base.touch.maxBaseBars', c?.base?.minBaseBars, c?.base?.touch?.maxBaseBars], ['reversal.minSeparation <= reversal.maxFormationBars', c?.reversal?.minSeparation, c?.reversal?.maxFormationBars],
+    ['tight.textbookMinPauseBars <= maxConsolBars', c?.tight?.textbookMinPauseBars, c?.maxConsolBars], ['sideways.lowerTfBelowBars: 0 (no mark) or above sideways.minBars', c?.sideways?.lowerTfBelowBars === 0 ? undefined : c?.sideways?.minBars, Number(c?.sideways?.lowerTfBelowBars) - 1],
+    ...Object.entries(c?.base?.textbookMinBars && typeof c.base.textbookMinBars === 'object' ? c.base.textbookMinBars : {}).map(([t, v]) => [`base.textbookMinBars.${t} <= the longest base`, v, baseMax])] as [string, unknown, unknown][])
+    if(typeof lo === 'number' && typeof hi === 'number' && lo > hi) out.push(name);
   for(const k of ['minBars', 'maxBars'] as const){ const v = c?.wave?.[k] as unknown; if(typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > 5000) out.push(`wave.${k}: a whole number from 1 to 5000`) }
   for(const [k, lo, hi, int] of [['minBars', 2, 5000, true], ['maxBars', 2, 5000, true], ['minChop', 0, 100, false], ['maxDrift', 0, 1, false], ['touchZone', 0, 0.5, false], ['touchGap', 0, 500, true], ['minTouches', 0, 100, true], ['lowerTfBelowBars', 0, 5000, true], ['startBack', 1, 500, true]] as [keyof FlagConfig['sideways'], number, number, boolean][]){
     const v = c?.sideways?.[k] as unknown;
