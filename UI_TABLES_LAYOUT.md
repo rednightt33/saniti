@@ -167,8 +167,10 @@ dimasukan ke page interaction dan SLOP MD to ensure tidak kejadian lagi di desig
   above them.
 - Check: every width of L5 from 1152 to 1536 px, light and dark: the lines of each control row (how many, their left and
   right edges, the blank space on each) and, scrolled, no text of the list inside a sticky head's band (KNOWN SLOP KS-34).
-  Not yet measured on every page: EXEC-REFINE-17DEC RF21 measures every page and fixes what it finds; the probe's kind for
-  it comes with RF22.
+  Measured by `node docs/known-slop/probe/slop_probe.mjs <page> --widths laptop` (kinds `control-row-lines-apart`,
+  `control-group-split`, `sticky-head-lets-rows-through`; EXEC-REFINE-17DEC RF22, `f0315eb41`, `252e40787`). EXEC-REFINE-17DEC
+  RF21 measured Terminal, Radar, Broker P&L, Watchlist, Screener, Backtest, the shell, Sector, Leaderboard, Overview,
+  Corporate Actions and Admin and fixed what it found (ERRORS M862-M869, M855); the Alerts page did not exist yet.
 
 **L9. One typeface: Inter, on every page and every mockup.** The user, 2026-12-17 (on the mockups of EXEC-REFINE-17DEC
 RF24: "Remember font harus INTER-- masukan jugananti ke page interaection dan SLOP MD"): every EDGE page loads Inter
@@ -205,8 +207,8 @@ table kolomnya applicable tuk di resize)"):
   without a shadow (the user, 2026-12-17, UD404: "ya - masukan page interaction md nanti kita sbg design standard untuk
   kolom yang bisa dirubah gapnya so i dont have to repeat again", replacing UD248's soft shadow, which the user found "terlalu
   tebel ... dan ada shadow"); the multi-chart Terminal's borders between charts look the same (CHART_INTERACTIONS.md C19); a
-  double-click gives the column its default width back; a drag never sorts. Not yet in the code: EXEC-REFINE-17DEC RF17
-  (`shared/col-borders.css:8` still draws about 3 px with an 8 px glow).
+  double-click gives the column its default width back; a drag never sorts. In the code since EXEC-REFINE-17DEC RF17
+  (`shared/col-borders.css`, `61f4a63f6`; the Terminal divider `304d02806`; ERRORS M852).
 - Helper: `shared/col-borders.ts` (and `.css`): one layer of handles in the table's scroll box, sticky at its top, on each
   column's right edge as the header cell is drawn.
 - Check: `corp_actions/tests/look/check.mjs` C4 (the border dragged among the rows, far below the header; its look under
@@ -258,7 +260,8 @@ Broker P&L, Sector); guarded by `apps/edge-bff/tests/test_ui_consistency.py`.
 | Broker P&L · window tables (the stock window's two, the cost, inventory and depth windows; EXEC-TERMINAL-REFINE R24, 2026-12-16) | not measured | yes (`fitList` after each drawing, on a change of the room: the split dragged, Enlarge table, a fold, a resize; and after a search or a group opened or closed; they cut their last row by 4-34 px before) | n/a | `check.mjs` R24 (1440, 1152, 390: at first, the split dragged, enlarged, a group toggled) |
 | Leaderboard · window tables (every window, EXEC-TERMINAL-REFINE R24, 2026-12-16) | not measured | yes (`fitList` with the table's own row height for its spacers, after each order, search and change of the room; they cut their last row by 2-34 px before) | n/a | `check.mjs` R24 (1440, 1152, 390, after a sort and a resize); T9 multiple |
 | Leaderboard · panel tables | not measured | yes since R24 (the same table code as the windows) but not measured by a step | not measured | — |
-| Sector · the 22 expand windows' tables (`apps/edge-bff/sector/src/xv.ts` `table`) | yes (text left, figures right: `gapExtrasLR`) | yes (a list that scrolls grows its rows, at most 1.5×, to whole rows: `fitRows`, after each drawing and resize; SECTOR-QA-20261214 A-06, D-05, ERRORS M692) | n/a | `tests/look/windows.mjs` XW-2 to XW-4 (T2 in XW-2/3), XW-8; T9 multiple |
+| Sector · the 22 expand windows' tables (`apps/edge-bff/sector/src/xv.ts` `table`) | yes (text left, figures right: `gapExtrasLR`) | yes (a list that scrolls grows its rows, at most 1.5×, to whole rows: `fitRows`, after each drawing and resize; SECTOR-QA-20261214 A-06, D-05, ERRORS M692) | n/a | `tests/look/windows.mjs` XW-2 to XW-4 (T2 in XW-2/3), XW-8; T9 multiple, the Market map and Drill-down trees (industries under their sector) and the pair matrix heads too since EXEC-REFINE-17DEC RF7/RF12/RF14 (`tests/look/refine17.mjs`) |
+| Terminal · Broker inventory window tables, Net accum and Net dist side by side, stacked when they do not fit (EXEC-FEATURE-ADD-17DEC FA6) | yes | yes (the box ends on a whole row, 1152 × 720 included; ERRORS M871 b) | yes | look_check11 "FA6"; T9 multiple; selected row `tr.on`; × on hover |
 | Overview, Sector cards, Watchlist, Corporate Actions, Screener, Backtest tables | not measured | not measured | n/a | — |
 | Screener · results table, the Market cap column of Add column (EXEC-MCAP M5-4, 2026-12-14; the default table unchanged) | not measured | not measured | n/a | `tests/smoke/m54_market_cap.mjs` (the column after Avg value, its cells, its sort T9 shared); T1/T2 wait for the Screener's page-wide audit (EXEC-UD188-PANELS) |
 | Terminal · Indicators window (Add indicator), the indicator list (EXEC-TERMINAL-REFINE R7: a Flow row's line is its own sentence of at most 95 characters, whole: one line on a desktop, wrapped on a phone, never cut) | n/a | not measured | n/a | look_check11 "Indicator list" (the line whole at 1440, 1152 and a phone) |

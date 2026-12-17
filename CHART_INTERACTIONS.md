@@ -234,7 +234,11 @@ R3, 2026-12-15: a chip, a window row or a line spotlights its broker; `apps/edge
 by look_check11 R3); the other legends (`shared/legend.ts`, Opsi 1 grey fill today) follow
 on the user's word (SW5 1: "the Sector windows only for now"). The click of decision 10 holds in the Sector windows since
 SECTOR-QA-20261214 B-09 (one rule in `xv.ts`: a window's own items first, × removes a compared sector; any other item
-naming a series hides or shows it, the last shown stays, a colour key is no button; the plot keeps its room).
+naming a series hides or shows it, the last shown stays, a colour key is no button; the plot keeps its room). Since
+EXEC-REFINE-17DEC RF13 (the user 2026-12-17, UD402 "3A ... garis 4 warna maksimal tidak dipakai"), a click on a sector in a
+Sector window highlights it (the others fade), Ctrl/Cmd+click adds or removes one, a click on empty space clears; Esc clears
+a picked stock first, then the highlight, then closes the window; each sector keeps its own colour (`--sec-<name>`, UD401),
+with no limit on the coloured lines there (`sector/src/xv.ts`, `eda4d2258`, `66a77311d`; look `tests/look/refine17.mjs`).
 
 **C17. Live movement.** A mark that follows a live price moves to its new value by a glide of 250 ms that slows at its
 end (cubic ease-out; the user 2026-12-11, of ten movements shown side by side: "Opsi 2 ya"), never by a jump, a bounce
@@ -263,7 +267,7 @@ UD249 "1A 2B", changed by UD251; EXEC-TERMINAL-MULTICHART decisions 5 and 6):
   pointer and while dragged it is a 1 px black line without a shadow (TradingView's border in blue was the model; the user
   first chose "Kita bordernya warna hitam saja dengan shadow", then on 2026-12-17, UD404, the same line as a table's
   resizable column border, UI_TABLES_LAYOUT.md T12: "ya - masukan page interaction md nanti kita sbg design standard untuk
-  kolom yang bisa dirubah gapnya"; not yet in the code: EXEC-REFINE-17DEC RF17, `terminal/src/app/grid/grid.css:18`); a
+  kolom yang bisa dirubah gapnya"; in the code since EXEC-REFINE-17DEC RF17, `terminal/src/app/grid/grid.css`, `304d02806`); a
   double-click makes that row or column of charts equal again.
 - A border between two panes of one chart (the close above the brokers in the Broker inventory window, any chart of
   stacked panes) is the same thing for rows (the user, 2026-12-17, EXEC-FEATURE-ADD-17DEC FA6: "Ini kalau kita klik, maka
@@ -294,7 +298,9 @@ badge is filled with that lighter shade, dark text (contrast at least 4.5:1, des
 may not equal another broker's colour of the palette on the same chart. The badge reads the broker's code and the side
 ("AK·F", "AK·D"); one line for all clients reads the code alone. In the code for Broker Inventory · Price Chart (EXEC-FEATURE-ADD-17DEC
 FA5: the rule in `terminal/src/data/brokerAgg.ts` `splitEntries`, `splitName`, `splitShade`, drawn by `app/flowIndicators.ts`
-and `app/indicators.ts`; look_check11 "FA5"); not yet in the Broker inventory panel and window (EXEC-FEATURE-ADD-17DEC FA6).
+and `app/indicators.ts`; look_check11 "FA5") and the Broker inventory window (FA6: `app/invWindow.ts`, the same
+`splitShade` since `e6347d7a8`, ERRORS M872); the right panel's chips do not split. Open (asked, EXEC-FEATURE-ADD-17DEC FA6):
+white text on a Foreign/Both badge reads under 4.5:1 on the light palette colours (about 1.9:1 on `#f5a623`).
 
 ## 3. How a chart uses the module
 
@@ -352,7 +358,7 @@ chips). "—" = the chart has no such interaction.
 | Terminal · Institutional vs Retail panel | module, `home` (follows the main chart), ↻ | yes, tooltip; follows the crosshair (C8) | — | — |
 | Terminal · Institutional vs Retail window | module, `home` (the period), per pane; C14 B: a drag picks a range, Shift + drag, a sideways scroll and the scrollbar move; Reset in the readout line | yes, no tooltip (the pane titles and the readout line read the day); X chip on the bottom pane | clicked day: band + dotted line through the three panes; picked range: blue band; the tables follow both; a broker row does not mark the chart | yes, three |
 | Terminal · Broker inventory panel | module, `home`, ↻ | yes; follows the crosshair (C8) | — | — |
-| Terminal · Broker inventory window (EXEC-TERMINAL-REFINE R5, 2026-12-15) | module, `home` (the chart's view: it follows the chart, C8; zoomed or stretched, its own view with a note), per pane, C15; Reset zoom on the upper pane | yes, no tooltip (the chips' figures and the close's title read the day); X chip on the lower pane; follows the crosshair (C8) | — (a chip, a row or a line pointed spotlights its broker, C16) | yes, two: the close, the brokers |
+| Terminal · Broker inventory window (EXEC-FEATURE-ADD-17DEC FA6, 2026-12-17, the final mockup; replaced R5's) | module per pane (C4 both value axes, C15), its own view (the whole history by default, it no longer follows the main chart's view), Alt+B picks a period and zooms to start at it with lines from 0, Reset zoom | yes, with a switch to hide the tooltip; the crosshair synced with the main chart both ways (C8) | a chip, a row or a line pointed spotlights its broker (C16); a pill click locks it, shared with the right panel (RF11) | yes, two (the close as an area without grid, the brokers), the border between them and the one above the tables dragged as rows (C19); end badges C20 |
 | Terminal · Foreign × Domestic map panel | module, `home`, ↻ above the map, C15a (canvas) | yes, no tooltip (R7) | — | — |
 | Terminal · Foreign × Domestic window | module, `home`, Reset above the map, C15a (canvas) | yes | point ↔ row both ways; the selected point as opsi 2 (C6a) | — |
 | Terminal · Stats (drawdown, volatility, relative performance, distributions) | — | line and tooltip, no chips | — | — |

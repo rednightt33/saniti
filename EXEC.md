@@ -17325,6 +17325,17 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD418 | (answered 2026-12-17: "Tidak, pemilih saja": only the "Sector" section in the Market map picker; no click from Sector Performance, no industries) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF25: besides a "Sector" section in the Market map picker, should (A) a click on a sector name in the Sector Performance card set the Market map to that sector, and (B) the picker also offer the industries under each sector; recommended A yes, B later | 2026-12-17 in the chat with context | RF25 of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
   | UD419 | (answered 2026-12-17: "Setuju, jalankan": the eleven colours as shown, the Overview's Sector Performance card too) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF8/RF13: the eleven fixed sector colours (Financials #0070f3, Infra #17348c, Property #7928ca, Energy #f5a623 from the design system; Cons. Cyc #d6409f, Basic Mat. #a16207, Non-Cyc #65a30d, Health #0891b2, Industrials #475569, Tech #4f46e5, Transport #e8590c new), shown as a swatch; and whether the Overview's Sector Performance card takes the same colours (recommended) | 2026-12-17 in the chat with context, swatch image | RF8/RF13 of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
   | UD420 | (answered 2026-12-17: "Setuju, jalankan": the two EXECs of 2026-12-17 only, two sub-agents each) (asked 2026-12-17 with context) The scope of "review all EXEC ... proceed all at once": the two EXECs gathered on 2026-12-17 (EXEC-REFINE-17DEC RF3-RF25, EXEC-FEATURE-ADD-17DEC FA1-FA6), two sub-agents each; the older EXECs still open in EXEC.md (EXEC-TERMINAL-REFINE leftovers, EXEC-FL-SD-REF and others) not included | 2026-12-17 in the chat with context | the start of both EXECs | before the build starts |
+  | UD421 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF8/RF13 (UD401, UD419), the sector colours in dark mode: three of the eleven colours read under 3:1 on the dark surface: Infrastructures #17348c 1.71, Properties #7928ca 2.67, Industrials #475569 2.49 (measured by the REFINE-A builder). Options: A keep the colours as chosen; B a lighter variant in dark only (#7d9bff, #bf7af0, #94a3b8), light mode unchanged | 2026-12-17 in the chat with context | the dark look of three sectors' lines and swatches | before the live release of the Sector colours |
+  | UD422 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF8/RF13, the Rotation map window: its map and legend keep the four quadrant colours (the user's 2026-12-13 exception) while its table's swatches now take the sector colours. Options: A as built; B the map's chosen dots take the sector colour too | 2026-12-17 in the chat with context | one window's dot colours | before the live release |
+  | UD423 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF3 (UD400 1B), Broker P&L: after a period is picked with Alt+B the charts keep their view; the Close and avg cost card draws only its period, so sessions before the new period show blank until Reset zoom. Options: A as built; B that card alone frames the new period after a pick | 2026-12-17 in the chat with context | the cost card's view after Alt+B | before the live release |
+  | UD424 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF19, Terminal multi-chart: the arrangement (ml.grid) is now each workspace tab's own; the settings of charts 2-4 (mc.<k>.*) are still shared by every workspace tab. Options: A as built; B those settings per tab too (a migration of the stored keys) | 2026-12-17 in the chat with context | whether two workspace tabs can hold different chart 2-4 settings | none; when the user wants per-tab chart settings |
+  | UD425 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF21 (ERRORS M865), Broker P&L at 1381-1480 px: the Close and avg cost card now takes its own row (the layout already used below 1380 px), so every row of its list shows. Options: A as built; B another layout for that width range (to be drawn) | 2026-12-17 in the chat with context | the page layout on 14-15 inch screens | before the live release |
+  | UD426 | (asked 2026-12-17 with context) Corporate Actions (found by REFINE-A's probe, already on 15090ccfa, not caused by this work): the Period column's text is cut and the table's last row is cut inside its sideways scroller at 1440 and 1152 px. Options: A fix it in the next refine round; B leave it | 2026-12-17 in the chat with context | a KNOWN SLOP KS-01/KS-03 defect on Corporate Actions | the next refine round |
+  | UD427 | (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA6, the Broker inventory window's badges: C20 says white text on a Foreign/Both badge, which reads about 1.9:1 on the amber palette colour #f5a623 (KS-06 names 4.5:1). Options: A dark text on the light palette colours, white on the dark ones (by contrast); B white everywhere as C20 says | 2026-12-17 in the chat with context | the readability of some end badges (also FA5 on the price chart) | before the live release of FA5/FA6 |
+  | UD428 | (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA6, EDGE algo picks in the window: the mockup said Followers and Absorbers are 'added as Both'; the builder adds each member on its own side (F or D), because an EDGE algo member is one broker on one investor side (EDGE_ALGO.md section 1). Options: A on its own side as built; B as Both | 2026-12-17 in the chat with context | which line an EDGE algo pick draws (lab only today) | before EDGE algo leaves the lab |
+  | UD429 | (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA6, the window's own view and line list: it no longer follows the main chart's visible range (the whole history by default, the crosshair still synced both ways); its lines are seeded from the right panel, a broker picked elsewhere joins, Auto-pick's later additions do not, a line removed in the window stays in the panel; Corr. always reads net lots (value on an index); a double-click in the plot does not reset (an axis double-click or Reset zoom does, C5). Options: A as built; B name what should follow the panel or the main chart | 2026-12-17 in the chat with context | how the window and the panel stay in step | before the live release of FA6 |
+  | UD430 | (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA2/FA3, Loaders on the price chart: (a) its legend is now its title alone, like FL52's, because with sellers' lines the values ran 147 px past a 1152 px window (M882; alternative: keep the values and cut them); (b) a click on a Loaders broker highlights its line, so the older click 'add to Broker Inventory' (user 2026-11-08) moved to a small + after the code. Options: A both as built; B name which to change | 2026-12-17 in the chat with context | the Loaders legend and the click on a broker | before the live release |
+  | UD431 | (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA2/FA4: (a) a seller's cost line is its average buy price in the period, so a seller that bought nothing has no line; (b) a line whose net is exactly 0 is listed under 'Flat' and shows only while both Net accum and Net dist are on. Options: A both as built; B another rule | 2026-12-17 in the chat with context | what the sellers' lines and a zero net show | before the live release |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -17807,6 +17818,14 @@ branch sesi (versi `1797434409-4627` untuk 53 berkas, lalu indeks `1797434438-51
 signal matrix; user 2026-12-15: "masukkan R19-R21 ke exec refine juga") dan R25 (user 2026-12-16, UD292: "yes, ini penting for
 consistency": aturan 11 dan 13 kini menjangkau cincin fokus keyboard Terminal), serta semua perubahan sejak bangunan pertama.
 Berkas yang dibuat halaman sendiri (`tokens.css`, `manifest.json`, `api/`) tidak dikirim (aturan tipe artifact).
+
+**Perubahan 2026-12-17 (EXEC-REFINE-17DEC, di branch sesi):** (1) keputusan 3 mendapat versi gelap: tombol terpilih
+segmen diisi tinta `--text` dengan teks `--surface`, juga saat hover (RF4, user: dark mode "tidak kelihatan"; asumsi RF4
+dicatat di EXEC-REFINE-17DEC); empat halaman yang membawa spec v1.2 menyalin aturan itu persis (`tests/test_seg_selected_dark.py`);
+(2) sebelas token warna sektor `--sec-<name>` dengan satu aturan nama (RF8/RF13, UD401 "2A", UD419 "Setuju, jalankan"), Sector
+Analysis dan Overview memakainya, saham pilihan bertinta dengan garis putus; (3) SKILL.md: lebar laptop 1152-1536 px dan
+`--widths laptop` (RF21/RF22, L8, KS-34) serta aturan warna sektor. Salinan claude.ai dibangun ulang sesudah perubahan ini
+sampai di `main` (README langkah 3; bagian terbuka EXEC-REFINE-17DEC).
 ## EXEC-FL51-TITLE — judul indikator Flow menulis sisi dari pilihan registry (ERRORS M540; disetujui 2026-11-23)
 
 User 2026-11-23: "M540 masukan exec untuk diperbaiki." Masalah (ERRORS M540, terverifikasi di kode): judul indikator Flow
@@ -24364,6 +24383,25 @@ catatan ERRORS, ledger, KNOWN SLOP dan EXEC disatukan agen utama sesudah penggab
 - FEATURE-A (EXEC-FEATURE-ADD-17DEC): FA6 dan RF11.
 - FEATURE-B (EXEC-FEATURE-ADD-17DEC): FA1-FA5.
 
+**Hasil eksekusi (2026-12-17, di branch sesi, belum di-deploy).** Keempat subagent selesai; laporannya
+`verification/refine17/refine-a.md`, `refine-b.md`, `feature-a.md`, `feature-b.md`. Cabang `refine17/*` digabung ke branch
+sesi (`fa611f648`, `9bdc6c5d8`, `e7be24e25`, `2ad861082`; satu bentrok di SKILL.md, kedua sisi dipertahankan), lalu `origin/main`
+`e50dd6f4` (`3a277d539`). Semua perbaikan baru diuji pembuatnya sendiri (RECHECK.md: 25 baris `waiting`, 12 fitur
+`to_check`).
+- Selesai: RF3 (M861), RF4 (M850), RF5, RF6 (M856), RF7/RF12/RF14 (M853), RF8/RF13 (M851), RF9, RF10, RF15 (M855), RF16
+  (M857), RF17 (M852, garis kolom dan pembagi chart Terminal), RF18, RF19 (M860), RF20 (M868), RF21 (M862-M867, M869), RF22,
+  RF23, RF25 (M854). RF5 mengubah UD279 (bagian "Arti angka ini" kini tertutup di semua lebar, permintaan user RF5).
+- RF21 lebar laptop: Terminal, Radar, Broker P&L, Screener diperbaiki; Watchlist, Backtest, shell/Monitor, Sector,
+  Leaderboard, Overview, Corporate Actions, Admin tanpa temuan selain M855; halaman Alerts belum ada.
+- Ditambah agen utama saat menggabung: M869 (subjudul Statistics terpotong, `6e5cf5e04`); M872 (dua aturan warna Domestik
+  disatukan, `e6347d7a8`); catatan `shared/col-borders.ts`; baris STORAGE `ml.grid` per tab.
+- Bagian terbuka (pemilik: agen utama sesi ini; pemicu: deploy beta pekerjaan ini): RF20, pita kepala tabel Radar
+  RF1/RF2 dicek di beta dengan daftar asli (tidak muncul di data buatan); RF4, `.ws-tabs` Backtest di mode gelap belum diukur
+  (bukan `.seg`); salinan claude.ai design system dibangun ulang setelah RF4/RF8 dan SKILL.md (README langkah 3).
+- Pertanyaan ke user: UD421-UD425 (register), pilihan yang dibuat pembangun dan bisa diubah user.
+- Ditemukan, tidak diubah (sudah ada di `15090ccfa`): probe KNOWN SLOP melihat teks kolom Period Corporate Actions terpotong
+  dan baris terakhir tabelnya terpotong di dalam penggulung samping (1440 dan 1152 px). Dimasukkan sebagai UD426.
+
 **RF1 dan RF2. Radar: jarak di atas kepala tabel saat digulir; kartu terpilih tanpa garis hitam. Sudah dikerjakan.**
 Tulisan user: "kasih a bit padding di kotak merah Ketika scroll header tablenya sudah sampai bawah" dan "Cards juga selected
 state jangan ada border hitam, cukup shadow pop up". Kata-katanya sama dengan R11 dan R12 EXEC-TERMINAL-REFINE (2026-12-15),
@@ -24927,3 +24965,18 @@ buat draft mockupnya dulu dan kirim ke saya."
   (`popout.ts:232`) diperbaiki sebagai bagian dari FA6; RF11 (kunci sorotan pill) dan FA3/FA5 (Split, Net accum/dist)
   dibangun bersama karena satu panel; aturan dokumen yang ditulis selama desain (C19, C20, T12, L7, L8, L9, KS-34, KS-35)
   diterapkan; cek tampilan Terminal dan probe KNOWN SLOP di lebar 1152-1536 px.
+
+**Hasil eksekusi (2026-12-17, di branch sesi, belum di-deploy).** Laporan `verification/refine17/feature-a.md` dan
+`feature-b.md`; penggabungan lihat EXEC-REFINE-17DEC.
+- Selesai: FA1, FA2 (bug, M880; dicek: FL01-FL05, FL08, FL13, FL32, FL33 menggambar sisi Sell), FA3, FA4, FA5, FA6 (jendela
+  baru `terminal/src/app/invWindow.ts`, `data/invWindow.ts`), RF11. Cacat saat membangun: M871, M881-M884. Satu aturan
+  warna Domestik untuk kotak chart harga dan jendela (M872).
+- M870 (harga tidak sampai kiri di jendela ANTM 1H): penyebab di EXEC (`popout.ts:232`) tidak terbukti; pada intraday
+  jendela membaca baris harian yang sama. Dugaan: harga ANTM dimulai sesudah data brokernya. Bagian jendela selesai (satu
+  pembaca harga, jendela menyebut di mana harga mulai). Bagian terbuka (pemilik: agen utama; pemicu: deploy beta): bandingkan
+  tanggal harga pertama dan tanggal broker pertama ANTM di beta.
+- Calc dan registry Flow tidak berubah: Screener dan Backtest tidak membaca hal baru (`apps/screener-worker/src/version.ts:37`).
+- Cek lama yang membaca jendela lama: `verification/terminal_api/popout_live_check.py:110-129` dan
+  `verification/terminal_api/assets_check/inv_hover.mjs` (kelas `.pw-*`); pemilik agen utama, sebelum ronde cek berikutnya:
+  diperbarui ke `.iw-*` atau dipensiunkan.
+- Pertanyaan ke user: UD427-UD431 (register).

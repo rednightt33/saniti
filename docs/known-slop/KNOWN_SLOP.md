@@ -772,6 +772,32 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M828 | EDGE algo rule questions: A6 marks half the falls not a third, old broker data out of balance, marks without a chosen pick | KS-19, KS-30 |
 | M829 | Terminal: the history note and the hourly badge drawn over each other at the chart's top right | KS-08, KS-24 |
 | M830 | Terminal on a phone: the intraday note over the time axis's labels | KS-08, KS-04 |
+| M850 | Dark theme: the selected button of a segmented control could not be seen on most pages | KS-06, KS-23 |
+| M851 | Sector colours followed position or order, not the sector; picked stocks took sector colours | KS-23, KS-24 |
+| M852 | The resizable column border and the Terminal divider drew a 3 px line with an 8 px glow | KS-06 |
+| M853 | Sector Analysis window trees and pair matrix could not be sorted | KS-24 |
+| M854 | Market Overview: the Market map picker offered no sector | KS-24 |
+| M855 | Leaderboard tiles and window table heads of their own beside the design system's | KS-23 |
+| M856 | Sector Analysis: a grey band on the chosen column read as a sort box | KS-06 |
+| M857 | Leaderboard: a sort note on its own line beside an empty slot | KS-02 |
+| M860 | Terminal multi-chart: Sync Symbol and Interval forwarded events instead of holding a state | KS-11, KS-24 |
+| M861 | Broker P&L: a period picked with Alt+B re-zoomed the charts | KS-10 |
+| M862 | Terminal Flow Timeline head wrapped apart at laptop widths | KS-34 |
+| M863 | Radar Candidates head wrapped apart at laptop widths | KS-34 |
+| M864 | Terminal right panel: Top N and the board wrapped the board alone to the far right | KS-34 |
+| M865 | Broker P&L cost card hid its list at 1384-1480 px | KS-03, KS-05 |
+| M866 | Screener results filter cut at 1184-1248 px: a container query aimed at its own container | KS-01, KS-29 |
+| M867 | Terminal legend drawn under the chart's notes on 1H at 1184-1366 px | KS-08 |
+| M868 | Radar Cards: the first row touched the Candidates head under All and Fully met | KS-02 |
+| M869 | Terminal Statistics subtitle cut at every width with both panels open | KS-01 |
+| M870 | Broker inventory window: the close stopped short of the broker lines without saying why | KS-14 |
+| M871 | Broker inventory window build: axis stretch, cut row, mark past the screen, note wrap, badges past the pane, dates past the data | KS-03, KS-04, KS-08, KS-09, KS-14 |
+| M872 | Two rules for one Domestic shade (the price chart's box and the Broker inventory window) | KS-23 |
+| M880 | Terminal Loaders with Show Sellers listed sellers and drew no lines for them | KS-24 |
+| M881 | FL52's legend said "No value" where its lines had values | KS-21 |
+| M882 | The Loaders legend ran past the window once the sellers had lines | KS-04 |
+| M883 | look_check11's view-move steps passed without moving the view | KS-29 |
+| M884 | `Indicators.values()` named slot b10 "b10" | KS-24 |
 
 ### Checker findings with no ERRORS entry
 

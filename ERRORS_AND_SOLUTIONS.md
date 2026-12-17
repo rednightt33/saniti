@@ -8980,6 +8980,264 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M884 — Terminal `Indicators.values()` named slot b10 "b10" instead of its broker code (found 2026-12-17 by the FEATURE-B builder of EXEC-FEATURE-ADD-17DEC; fixed in `b19638724` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** with ten or more Loaders lines, the eleventh line's exported name read "b10", not its broker's code.
+- **Verified cause:** the slot pattern `/^b\d$/` in `app/indicators.ts` `values()` took one digit only.
+- **General class:** a name read from slot keys by a pattern that covered the counts seen so far (KS-24, one path of
+  several).
+- **Solution:** `/^b\d+$/` (`b19638724`). No checker reads b10 today.
+- **Status:** fixed on the branch, not deployed; tested by its author only (RECHECK.md).
+- **Lesson:** a pattern over numbered slots covers every number the list can reach (Top 10 plus 5 sellers is 15).
+
+### M883 — look_check11's view-move steps of EXEC-TERMINAL-INV-UI passed without moving the view (found 2026-12-17 by the FEATURE-B builder; fixed in `caf23c729` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the Broker Inventory auto-pick steps "view moves" passed while the chart's view had not moved.
+- **Verified cause:** the wheel was sent at the chart's middle, where the Loaders box stood; the box scrolled, not the
+  chart, and the step checked the result without checking that the view had moved.
+- **General class:** a check that passes without doing what it names (KS-29).
+- **Solution:** the wheel at a free point of the chart and a check that the view moved; the right-panel counts follow the
+  rule (5–7) (`caf23c729`).
+- **Status:** fixed on the branch; tested by its author only.
+- **Lesson:** a check that acts first asserts that the act happened.
+
+### M882 — The Loaders legend ran past the window once the sellers had lines (found 2026-12-17 by the KNOWN SLOP probe of the FEATURE-B builder, never deployed; fixed in `36f10d195` on the branch; tested by its author only)
+
+- **Symptom:** Top 3 Both with Show Sellers: six values in the legend, the hovered row 147 px past a 1152 px window.
+- **Verified cause:** FL51's legend listed every line's value; FA2 gave the sellers lines too.
+- **General class:** text that grows with its list leaves its row (KS-04).
+- **Solution:** FL51's legend is its title alone, as FL52's (the user 2026-12-07: "terlalu panjang"); the box lists the lines
+  and their values (`36f10d195`). Asked as an open choice (EXEC-FEATURE-ADD-17DEC, FA2 O1).
+- **Status:** fixed on the branch; tested by its author only.
+- **Lesson:** a legend that names every line grows with the lines; where a box lists them, the box takes that role.
+
+### M881 — FL52's legend said "No value: nothing to measure here" on candles where its lines had values (found 2026-12-17 by the FEATURE-B builder; fixed in `b19638724` and `36f10d195` on the branch, not deployed; tested by its author only)
+
+- **Verified cause:** the title-alone legend (the user 2026-12-07) returns no value text, so the note ran and fell to its
+  generic last line (`app/flowIndicators.ts`, the legend note).
+- **General class:** a message chosen by the absence of a value that is absent on purpose (KS-21, a wrong or missing
+  explanation).
+- **Solution:** no note where a line has a value (`b19638724`; FL51 too, `36f10d195`).
+- **Status:** fixed on the branch; tested by its author only.
+
+### M880 — Terminal Loaders with Show Sellers drew no cost lines (found 2026-12-17 by the user, EXEC-FEATURE-ADD-17DEC FA2; fixed in `b19638724` on the branch, not deployed; tested by its author only)
+
+- **Symptom (the user's screenshot):** Loaders with Show Sellers listed the sellers in its box and drew no line for them.
+- **Verified cause:** the Terminal drew `calc/flow.ts:950` FL51's lines, the loaders' only (`T.rows.slice(0, nl)`), and
+  coloured loader rows only (`app/flowIndicators.ts:395`, `load = j < nl`); audit U19 had written "Sellers lists none" as a
+  rule.
+- **General class:** a box that lists rows and a chart that draws "their" lines from another list (KS-24). Checked for the
+  other sided indicators: FL01–FL05, FL08, FL13, FL32 and FL33 draw their Sell output (test
+  `tests/data/feature_add_17dec.test.ts`).
+- **Solution:** FL51's lines are built from the box's own rows, each row its cost line; `LOADER_COLORS` 10 → 15 colours;
+  `calc/flow.ts` and the registry unchanged, so the Screener and the Backtest read nothing new (`b19638724`). A seller that
+  bought nothing in the period has no average buy price and no line (asked, FA2 O4).
+- **Status:** fixed on the branch, not deployed; tested by its author only (4 tests fail with the fix reverted).
+- **Lesson:** what a box lists and what the chart draws for it come from one list.
+
+### M872 — Two rules for one Domestic shade: the price chart's box (FA5) and the Broker inventory window (FA6) were built with their own (found 2026-12-17 by the coordinator merging EXEC-FEATURE-ADD-17DEC, never deployed; fixed in `e6347d7a8` on the branch; tested by its author only)
+
+- **Verified cause:** two builders worked at once; FEATURE-B wrote `splitShade` in `data/brokerAgg.ts` (from 40 % white,
+  dark text at 4.5:1), FEATURE-A `lightShade` in `data/invWindow.ts` (from 45 %, the same contrast, 48 RGB from the chart's
+  other colours). The same broker's Domestic line could take two shades on two surfaces.
+- **General class:** one rule written twice (KS-23).
+- **Solution:** one `splitShade(hex, others)` in `data/brokerAgg.ts`; `data/invWindow.ts` reads it (`e6347d7a8`). The
+  test's `INV_PALETTE.map(splitShade)` now passes no index as `others`.
+- **Status:** fixed on the branch; terminal vitest 1781 passed; tested by its author only.
+- **Lesson:** builders working at once are told which helper is shared before they write one; the merge looks for twins.
+
+### M871 — Broker inventory window (FA6): six defects found by its builder while building (found 2026-12-17 by the FEATURE-A builder's KNOWN SLOP probe and look check, never deployed; fixed in `f11aeb0f5` on the branch; tested by its author only)
+
+- **Parts:** (a) the left value zone aliased to the right axis fought the module's glide: the right axis never stretched
+  and a double-click glided for ever (C4/C5); (b) the table box cut a row at 1152 × 720 (KS-03); (c) an absolutely placed
+  sort mark counted as a pop past the screen (KS-04); (d) the note line's wrap moved the chart (KS-09); (e) 13 end badges ran
+  past the pane's top (KS-08); (f) a view past the data threw on its dates (KS-14).
+- **Solution:** `f11aeb0f5`.
+- **Status:** fixed on the branch; tested by its author only.
+- **Lesson:** a chart with a single value axis gives the shared chart module no other axis zone.
+
+### M870 — Broker inventory window: the close did not reach the left while the broker lines did (ANTM, 1H; found 2026-12-17 by the user, EXEC-FEATURE-ADD-17DEC FA6; the window part fixed in `e09786970` on the branch, not deployed; the data check OPEN: EXEC-FEATURE-ADD-17DEC FA6)
+
+- **Symptom (the user's screenshot):** in the window the close started later than the broker lines.
+- **Cause: not confirmed.** The path EXEC named (`popout.ts:232` preferring intraday closes) reads the same full daily price
+  rows on an intraday chart (`data/live.ts:497`, `:632`, `:642`; the whole price pack is served for any timeframe,
+  `terminal-api/app/main.py:1121-1123`): on made-up data the old window's close starts at the first broker session on D
+  and 1H. Suspected: ANTM's published prices start after its broker data. Check: compare ANTM's first price date with its
+  first broker date on the beta (no database read was made by the builder).
+- **Solution (window part):** one daily-close reader (`data/invWindow.ts` `dailyCloses`) for the window and the panel's
+  Auto-pick, closes matched to broker sessions by date, and the window says where the close starts when it starts after
+  the first session in view (KS-14: a line that stops short says why) (`e09786970`).
+- **Status:** window part fixed on the branch; the data check is open, owned by EXEC-FEATURE-ADD-17DEC FA6, triggered by the
+  beta deploy of this work.
+
+### M869 — Terminal Statistics subtitle cut at every width with both panels open (found 2026-12-17 by the REFINE-B builder's laptop sweep, RF21; fixed in `6e5cf5e04` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** "241 sessions · 09 Dec 2025 – 10 Dec 2026" in mono 10.5 px ended in "…" in the 280 px panel.
+- **Verified cause:** `app/stats.ts:281` wrote four-digit years whatever the room.
+- **General class:** text cut (KS-01).
+- **Solution:** where the four-digit years do not fit, two-digit ones ("09 Dec 25"); the full dates stay in the title
+  (`6e5cf5e04`).
+- **Status:** fixed on the branch; tested by its author only.
+
+### M868 — Radar Cards: the first row of cards touched the Candidates head under All and Fully met (found 2026-12-17 by the user, EXEC-REFINE-17DEC RF20; fixed in `273d19fe5` on the branch, not deployed; tested by its author only)
+
+- **Verified cause:** the live grid `.rcg` had no top padding; only the Near misses band gave room (38 px under Partly met,
+  0 px under All and Fully met). `.cgrid`, named in EXEC, is unused.
+- **General class:** spacing kept by one case only (KS-02).
+- **Solution:** the band's height as the grid's top padding when the grid does not open with the band (`273d19fe5`).
+- **Status:** fixed on the branch; tested by its author only. The RF1/RF2 sticky-head band did not reproduce on made-up
+  data, before or after: the beta with real lists is the remaining check (EXEC-REFINE-17DEC RF20).
+
+### M867 — Terminal legend drawn under the chart's notes on 1H at 1184–1366 px (found 2026-12-17 by the REFINE-B builder's laptop sweep, RF21; fixed in `595b73b80` on the branch, not deployed; tested by its author only)
+
+- **Verified cause:** the legend had no right edge; the notes' stack sits at the top right.
+- **General class:** one thing drawn over another (KS-08).
+- **Solution:** the legend ends before the notes (`595b73b80`).
+- **Status:** fixed on the branch; tested by its author only.
+
+### M866 — Screener results filter cut at 1184–1248 px (found 2026-12-17 by the REFINE-B builder's laptop sweep, RF21; fixed in `dbcb6d69f` on the branch, not deployed; tested by its author only)
+
+- **Verified cause:** the results pane is the container its own `@container` rules read, so its column rules never applied
+  there.
+- **General class:** text cut (KS-01) behind a rule that looked tested (KS-29).
+- **Solution:** the children span the base columns (`dbcb6d69f`).
+- **Status:** fixed on the branch; tested by its author only.
+- **Lesson:** a container query never styles the container itself.
+
+### M865 — Broker P&L cost card hid its list at 1384–1480 px (found 2026-12-17 by the REFINE-B builder's laptop sweep, RF21; fixed in `dbcb6d69f` and `f02f4e453` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the Close and avg cost card showed 3 of its 8 rows.
+- **Verified cause:** the 620 px card in the row of three stacked its chart over the list inside the fixed 452 px row
+  (`overflow:hidden`).
+- **General class:** a cut row and blank space decided by the card's width alone (KS-03, KS-05).
+- **Solution:** the card spans its row at those widths, the layout it already used below 1380 px (`dbcb6d69f`; the look
+  check's SN2 and V1 scroll their part on screen, `f02f4e453`). Asked as an open choice (EXEC-REFINE-17DEC RF21).
+- **Status:** fixed on the branch; tested by its author only.
+- **Lesson:** a mode chosen by a card's width must fit the height its row gives it.
+
+### M864 — Terminal right panel: Top N and the board wrapped the board alone to the far right (found 2026-12-17 by the REFINE-B builder's laptop sweep, RF21; fixed in `595b73b80` on the branch, not deployed; tested by its author only)
+
+- **Verified cause:** 258 px needed in a 251 px row (the 280 px panel under 1400 px) with `margin-left:auto`.
+- **General class:** a control row broken apart at laptop widths (KS-34).
+- **Solution:** one line, the Top N buttons sharing the rest (`595b73b80`).
+- **Status:** fixed on the branch; tested by its author only.
+
+### M863 — Radar Candidates head wrapped apart at laptop widths (found 2026-12-17 by the user, EXEC-REFINE-17DEC RF21; fixed in `dbcb6d69f` on the branch, not deployed; tested by its author only)
+
+- **Verified cause:** a container breakpoint (1220 px) put the controls beside the title whatever they needed.
+- **General class:** KS-34.
+- **Solution:** `fitCtHead` by the head's own need: the controls on one line, or under the title from the left
+  (`dbcb6d69f`).
+- **Status:** fixed on the branch; tested by its author only.
+
+### M862 — Terminal Flow Timeline head wrapped apart at laptop widths (found 2026-12-17 by the user, EXEC-REFINE-17DEC RF21; fixed in `595b73b80` and `12f59430a` on the branch, not deployed; tested by its author only)
+
+- **Verified cause:** `flex-wrap:wrap` with a right-pushed filter group, checked only at 1440 and 1152 px.
+- **General class:** KS-34.
+- **Solution:** `fitFlowHead`: one line, or a designed two lines (three on a phone) (`595b73b80`, `12f59430a`).
+- **Status:** fixed on the branch; tested by its author only.
+- **Lesson:** a head with right-pushed groups gets a designed break, measured at every laptop width.
+
+### M861 — Broker P&L: a period picked with Alt+B re-zoomed the charts (found 2026-12-17 by the user, EXEC-REFINE-17DEC RF3; fixed in `e8a239061` on the branch, not deployed; tested by its author only)
+
+- **Verified cause:** every period change cleared the stored views (`app.ts:52`, `:61`; `windows.ts:44`, `:47`,
+  `:533-536`), and a stored view was keyed to its period (`lw.ts:177`).
+- **General class:** a view the reader set, lost when the subject changes (KS-10).
+- **Solution:** each chart's view carried over an Alt+B pick by its dates (`src/carry.ts`, `lwCarry`); Reset zoom frames the
+  period in force; the period buttons and Custom frame the new period as before (UD400 "1B") (`e8a239061`).
+- **Status:** fixed on the branch; tested by its author only (look check F8 and W5 fail without it). Open choice: the Close
+  and avg cost card draws only its period, so after a pick earlier sessions show blank until Reset zoom (EXEC-REFINE-17DEC
+  RF3).
+
+### M860 — Terminal multi-chart: Sync Symbol and Interval left the charts apart (found 2026-12-17 by the user, EXEC-REFINE-17DEC RF19; fixed in `7387b0cad` on the branch, not deployed; tested by its author only)
+
+- **Symptom (the user's screenshot):** Symbol on, chart 1 BBRI D, chart 2 ANTM 15M.
+- **Verified cause:** `grid/coordinator.ts` `watch()` passed on changes seen between two ticks and held no state; six paths
+  changed a chart without such a change (all six reproduced on the old code, 6 of 7 check items red).
+- **General class:** a switch kept as forwarded events instead of a held state (KS-11, KS-24).
+- **Solution:** `grid/syncState.ts`: one lead held at every tick over every chart of the arrangement, hidden charts
+  included; new and reloaded charts start on it; Time and Date range re-align after a rebuild or when Maximise ends; a
+  request a chart cannot take shows a toast; `ml.grid` per workspace tab (`tabs`, by the frame's `data-tab`) (`7387b0cad`).
+- **Status:** fixed on the branch; tested by its author only (`multichart_sync.test.ts` 15, `multichart_sync_check.mjs` 10).
+  Charts 2–4's own settings (`mc.<k>.`) are still shared across workspace tabs (EXEC-REFINE-17DEC RF19).
+- **Lesson:** a sync switch is a state held after every build, not an event to forward; list every path that changes the
+  synced value, reloads included.
+
+### M857 — Leaderboard: a sort note on its own line beside an empty slot (found 2026-12-17 by the user, EXEC-REFINE-17DEC RF16; fixed in `2ff6d083c` on the branch, not deployed; tested by its author only)
+
+- **Verified cause:** `windows.ts:257`, `:324` left an empty `<div>` in the search row and `table.ts:145` put the note above
+  the table.
+- **General class:** blank space beside a part placed elsewhere (KS-02).
+- **Solution:** `TableSpec.noteIn`: the b6 and p6 sort note in the search row's slot, Clear sort there (`2ff6d083c`).
+- **Status:** fixed on the branch; tested by its author only.
+
+### M856 — Sector Analysis: a grey band on the chosen column of the stock tables read as a sort box (found 2026-12-17 by the user, EXEC-REFINE-17DEC RF6; fixed in `eda4d2258` on the branch, not deployed; tested by its author only)
+
+- **Verified cause:** `xv-ov.ts:176`, `xv-rs.ts:159` (`hcol`, `th.hot`).
+- **Solution:** removed; the heatmap keeps its mark of the chosen horizon or week (`eda4d2258`).
+- **Status:** fixed on the branch; tested by its author only.
+
+### M855 — Leaderboard p1/b1 tiles and window table heads were not the design system's (found 2026-12-17 by the user, EXEC-REFINE-17DEC RF15; fixed in `2ff6d083c` on the branch, not deployed; tested by its author only)
+
+- **Verified cause:** `cards.ts:66-68` drew tiles of their own; `drawTable` heads had 8 px padding and a line above
+  (`leaderboard.css:211-233`), the right column 3 px higher than the left (`:261-262`).
+- **General class:** a component of its own beside the design system's (KS-23).
+- **Solution:** one `tiles()` for the card and the window (A2: percentile line, ticks at 10 and 90, a dot); the B1 head on
+  every Leaderboard window table, its top level with the left column (127 px = 127 px) (`2ff6d083c`).
+- **Status:** fixed on the branch; tested by its author only.
+
+### M854 — Market Overview: the Market map picker offered no sector (found 2026-12-17 by the user, EXEC-REFINE-17DEC RF25; fixed in `9356e93d3` on the branch, not deployed; tested by its author only)
+
+- **Verified cause:** `overview/src/model.ts:85-87` built the choices from the publisher's stock lists only, though the meta
+  held the sectors.
+- **General class:** one path of several (KS-24).
+- **Solution:** a Sector section built from `meta.sectors` that have an index code ("financi", "Financials" and
+  "IDXFINANCE" each find Financials) (`9356e93d3`); OVERVIEW_FORMULAS.md updated.
+- **Status:** fixed on the branch; tested by its author only.
+
+### M853 — Sector Analysis tables that could not be sorted (found 2026-12-17 by the user, EXEC-REFINE-17DEC RF7, RF12, RF14; fixed in `eda4d2258` on the branch, not deployed; tested by its author only)
+
+- **Verified cause:** the window trees were `nosort` (`xv-ov.ts:212`, `xv-rs.ts:180`) and the pair matrix window drew a
+  static head (`xv-pm.ts:68-72`).
+- **Solution:** a tree order for the shared window table (`treeOrder`: industries under their sector), multi-key sort on
+  the Market map and Drill-down trees and the pair matrix heads, the sort mark under the code so no column moves
+  (`eda4d2258`).
+- **Status:** fixed on the branch; tested by its author only.
+- **Lesson:** T9 covers trees and matrices too.
+
+### M852 — The resizable column border drew a 3 px line with an 8 px glow (found 2026-12-17 by the user, EXEC-REFINE-17DEC RF17, UD404; fixed in `61f4a63f6` and, for the Terminal divider, `304d02806` on the branch, not deployed; tested by its author only)
+
+- **Verified cause:** `shared/col-borders.css:8` and the Terminal's `grid/grid.css:18`.
+- **Solution:** a plain 1 px `--text` line, no shadow (T12, C19); the drag area unchanged (`61f4a63f6`, `304d02806`).
+- **Status:** fixed on the branch; tested by its author only.
+
+### M851 — Sector colours followed position or order, not the sector; picked stocks took sector colours (found 2026-12-17 by the user, EXEC-REFINE-17DEC RF8/RF13; fixed in `eda4d2258`, `9356e93d3` and `66a77311d` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** one sector blue on the card, red in a window, black when chosen; the Overview's Sector Performance coloured
+  best and worst by rank.
+- **Verified cause:** `cards/ov.ts:46-49` (palette by order among the sectors on), `xv.ts:25` `XC` by order added and ink
+  for the main one, `overview/src/app.ts` `PAL` by rank; the picked-stock colours (`xv.ts:26`) equalled sector colours.
+- **General class:** a colour given by place instead of by the thing (the class of the Terminal's broker colours, R4).
+- **Solution:** eleven design-system tokens `--sec-<name>` and one name rule (`sector/src/sector-colors.ts`, Overview
+  `sectorColor`), the windows' click model of UD402, picked stocks in ink with dashes (`eda4d2258`, `9356e93d3`,
+  `66a77311d`).
+- **Status:** fixed on the branch; tested by its author only. Three colours read under 3:1 on the dark surface (asked,
+  EXEC-REFINE-17DEC RF8/RF13).
+- **Lesson:** colour the thing, not its place.
+
+### M850 — Dark theme: the selected button of a segmented control could not be seen on most pages (found 2026-12-17 by the user, EXEC-REFINE-17DEC RF4; fixed in `5b8740ede` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** Admin New/Done/All and every page's period buttons showed no selected state in dark.
+- **Verified cause:** design-system decision 3 (`edge-canonical.css:69-71`) paints `--surface` with `--raise`, which has no
+  dark value: #111 on a #161616 track; the Overview, Screener, Watchlist and Backtest carried light-only copies; the shell's
+  mini tabs used `--sel` on `--hover`.
+- **General class:** a state without its dark value (KS-06), copied by the pages that embed the system (KS-23).
+- **Solution:** one dark rule in the canonical layer (ink fill, `--surface` text, hover too), carried verbatim by the four
+  pages that embed spec v1.2 and checked by `tests/test_seg_selected_dark.py`; the shell's mini tabs the same
+  (`5b8740ede`). Radar and the Terminal untouched.
+- **Status:** fixed on the branch; tested by its author only (`verification/refine17/seg_dark.mjs`, 9 pages, both themes).
+- **Lesson:** a state token needs its dark value; a page that copies the system carries a tested copy.
+
 ### M834 — CI red on `main` `240e342e` (Backend tests, railway-cli-scope): the new alert-worker declared in railway.ts but not in its resources list (found 2026-12-17 in the CI read at the end of M1; fixed in `16b7918`, not deployed)
 
 - **Symptom:** `scripts/tests/test_railway_ts_patterns.py::test_every_declared_resource_is_in_the_resources_list`:
