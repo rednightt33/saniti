@@ -246,6 +246,31 @@ await step('F7 without broker_pnl_lab.custom (the live site): no Custom on the m
   must(!(await page.locator('.rs-ov').count()), 'Alt+B started on the main page');
 });
 
+/* EXEC-REFINE-17DEC RF3 (UD400 "1B"): a period picked with Alt+B on the page's chart (the beta's lab) leaves the chart where
+   the reader had it (its first and last candle in view within a fifth of a session); "Reset zoom" shows and frames the new
+   period; a period button still opens the new period's own view (Reset hidden). */
+const viewOf = sel => page.evaluate(s => document.querySelector(s)?._view?.() ?? null, sel);
+const sameView = (a, b) => !!a && !!b && a.a === b.a && a.b === b.b && Math.abs(a.fa - b.fa) < 0.2 && Math.abs(a.fb - b.fb) < 0.2;
+await step('F8 Alt+B on the page\'s chart keeps its view (RF3); Reset zoom frames the new period; a period button frames its period', async () => {
+  await open();
+  const v0 = await viewOf('#trap .tr-c'); const b = await box('#trap .tr-c .lw-c');
+  if (SHOTS) await page.locator('#trap').screenshot({ path: join(SHOTS, 'rf3_page_before.png') });
+  const x = b.x + b.width * 0.5, y = b.y + b.height * 0.4;
+  await page.mouse.move(x, y); await settle(150); await page.keyboard.press('Alt+KeyB'); await settle(200);
+  must(await page.locator('.rs-ov').count() === 1, 'Alt+B did not start on the page');
+  await page.mouse.down(); await page.mouse.move(x + 90, y, { steps: 6 }); await page.mouse.up(); await settle(900);
+  must(await page.locator('.seg[data-f="per"] button[data-v="CUS"].on').count() === 1, 'the page is not on its Custom period');
+  const v1 = await viewOf('#trap .tr-c');
+  must(sameView(v0, v1), `the chart moved: ${JSON.stringify(v0)} -> ${JSON.stringify(v1)}`);
+  if (SHOTS) { await page.mouse.move(2, 2); await page.locator('#trap').screenshot({ path: join(SHOTS, 'rf3_page_after.png') }) }
+  must(await page.locator('#trap .lw-rs:not([hidden])').count() === 1, 'Reset zoom is not shown after the Alt+B pick');
+  await page.click('#trap .lw-rs'); await settle(900);
+  const v2 = await viewOf('#trap .tr-c'), pv = sp(await page.locator('.seg[data-f="per"] button[data-v="CUS"]').getAttribute('title') || '');
+  must(!sameView(v1, v2) && await page.locator('#trap .lw-rs[hidden]').count() === 1, `Reset zoom did not frame the period: ${JSON.stringify(v2)} ${pv}`);
+  await seg('per', '20D'); await settle(600);
+  must(await page.locator('#trap .lw-rs[hidden]').count() === 1, 'a period button left a kept view (Reset zoom shown)');
+});
+
 /* ---------- R, T: the ribbons and the table ---------- */
 await step('R1 the ribbons hide and show the Charts and the Stocks', async () => {
   await open();
@@ -1517,10 +1542,21 @@ await step('W5 Alt+B in the stock window reads the date under the pointer (D-01)
   await page.mouse.move(x + 1, y); await page.mouse.move(x, y); await settle(150);
   const tag = sp(await page.locator('.rs-t span').textContent());
   must(tag.startsWith(crossDate), `Alt+B reads "${tag}", the crosshair "${crossDate}" (D-01)`);
+  const v0 = await viewOf('.fw .fw-c1');
   await page.mouse.down(); await page.mouse.move(x + 120, y, { steps: 6 }); await page.mouse.up(); await settle(700);
   must(!(await page.locator('.rs-ov').count()), 'the picker stayed');
   must(await page.locator('.fw .wper button[data-v="CUS"].on').count() === 1, 'the window is not on its Custom period');
   must(new RegExp('^' + crossDate).test(await text('.fw .fw-pv')), `the period starts ${await text('.fw .fw-pv')}, not on ${crossDate}`);
+  // RF3 (UD400 "1B"): the window's chart stays where the reader had it; Reset zoom shows and frames the new period
+  const v1 = await viewOf('.fw .fw-c1');
+  must(sameView(v0, v1), `the window's chart moved: ${JSON.stringify(v0)} -> ${JSON.stringify(v1)} (RF3)`);
+  if (SHOTS) await page.locator('.fw .fw-c1').screenshot({ path: join(SHOTS, 'rf3_window_after.png') });
+  must(await page.locator('.fw .fw-c1 .lw-rs:not([hidden])').count() === 1, 'Reset zoom is not shown after the Alt+B pick (RF3)');
+  await page.click('.fw .fw-c1 .lw-rs'); await settle(900);
+  must(!sameView(v1, await viewOf('.fw .fw-c1')) && await page.locator('.fw .fw-c1 .lw-rs[hidden]').count() === 1, 'Reset zoom did not frame the new period (RF3)');
+  // a period button frames its period as before (UD400 B): no kept view, Reset zoom hidden
+  await page.click('.fw .wper button[data-v="6M"]'); await settle(700);
+  must(await page.locator('.fw .fw-c1 .lw-rs[hidden]').count() === 1, 'the 6M button left a kept view (RF3, UD400 B)');
   await page.keyboard.press('Alt+KeyB'); await settle(150); await page.keyboard.press('Escape'); await settle(150);
   must(!(await page.locator('.rs-ov').count()) && await page.locator('.fw').count() === 1, 'Escape closed the window behind the picker');
 });
