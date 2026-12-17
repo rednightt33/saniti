@@ -554,7 +554,7 @@ names what to measure.
   half its stroke around it) against the badge's middle; more than 1 px off on either axis fails. Run it with each state of
   the badge drawn (a selected button, a mark on a chart, an open toast).
 - **Examples.** M845 (the Terminal's `.dr-alarm`; the shell's Monitor icon selected).
-- **Code.** M845, `apps/edge-bff/terminal/src/styles/terminal.css`: the mark centres its one child and has no padding of its own:
+- **Code.** M845, `apps/edge-bff/terminal/src/styles/terminal.css` (fix `fe9e81e8`): the mark centres its one child and has no padding of its own:
   ```css
   .dr-alarm{width:18px;height:18px;display:grid;place-items:center;padding:0;border-radius:9px;/* ... */}
   ```
@@ -572,9 +572,13 @@ names what to measure.
   id: read every label a page derives from a registry with the lab items on (the beta's admin) and off, against the
   registry's names.
 - **Examples.** M844 (the Terminal's alert dialog), M835 (the Alerts page's names of lab indicators).
-- **Code.** M844 (proposed): the dialog renders the message with example values of this alert, and its editor shows each
-  placeholder as a chip named in words with its value; what is sent stays the template (`app/alerts.py` `message_of`
-  fills it when the alert fires).
+- **Code.** M844, `apps/edge-bff/terminal/src/app/alertModel.ts` (fix `fe9e81e8`): the dialog shows the template in words, each
+  placeholder its example value or its word; the editor shows each as a chip named in words, and what is sent stays the
+  template (`app/alerts.py` `message_of` fills it when the alert fires):
+  ```ts
+  export const messageWords = (t: string, examples: Partial<Record<Placeholder, string>>): string =>
+    messageParts(t).map(x => 'p' in x ? (examples[x.p] || PLACEHOLDER_WORDS[x.p]) : x.text).join('');
+  ```
 - **Picture.** ![KS-35: a message field with {{ticker}} and a {{close}} button; right: the message in words, Close 4,310](screenshots/ks35-template-code-shown.png)
 
 ## Index

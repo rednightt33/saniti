@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M845 — The alarm mark's clock sits 3 px right of its circle's middle (found 2026-12-17 by the user; open, asked UD345)
+### M845 — The alarm mark's clock sits 3 px right of its circle's middle (found 2026-12-17 by the user; fixed in `fe9e81e8` on the session branch, not deployed, UD345 "A")
 
 - **Symptom:** the user (2026-12-17, on the visual check's pictures): "icon jamnya tidak fully center di dalam
   lingkaran?". Measured in Chromium on the Terminal's build (f98e69cf): the 12 px clock of `.dr-alarm` (the mark of a
@@ -8993,13 +8993,15 @@ in its staleness check.
 - **General class:** an icon alone in a badge not in its middle (KS-34). Measured across the alert surfaces and the shell
   with the new probe kind: one more, the shell's Monitor icon in its selected rail button, 1.4 px right (its glyph drawn
   off its viewBox's middle); every other badge measured within 1 px (UI_TABLES_LAYOUT.md section 5, L8).
-- **Solution (proposed):** `padding:0` on `.dr-alarm`; the Monitor glyph moved to its viewBox's middle; the user's rule is
+- **Solution:** `padding:0` on `.dr-alarm`; the Monitor glyph moved to its viewBox's middle; the user's rule is
   written as `UI_TABLES_LAYOUT.md` L8 (pointer in `CHART_INTERACTIONS.md` section 4), measured by the known-slop probe's
-  `icon-off-centre-in-badge` (KS-34, its fixture pair and self-test), and the two marks get a step in their look checks.
-- **Status:** open: the rule, the slop class and the probe are recorded; the two fixes wait for the user's go (UD345).
+  `icon-off-centre-in-badge` (KS-34, its fixture pair and self-test), and both are measured: `rail_check.mjs` (every alarm mark) and `tests/test_shell_badges.py` (every rail button selected).
+- **Status:** fixed in `fe9e81e8` on the session branch (not deployed): `.dr-alarm` padding 0, the Monitor glyph moved; tested by
+  its author only (`rail_check.mjs` measures every alarm mark with the probe's KS-34 kind; `tests/test_shell_badges.py` draws
+  every rail button selected, fails on the code before the fix); re-check waiting.
 - **Lesson:** a badge that is a button resets its padding; an icon's place is measured from its drawn shapes, not its box.
 
-### M844 — The alert dialog shows the message's template codes ({{ticker}}) instead of words (found 2026-12-17 by the user; open, asked UD345)
+### M844 — The alert dialog shows the message's template codes ({{ticker}}) instead of words (found 2026-12-17 by the user; fixed in `fe9e81e8` on the session branch, not deployed, UD345 "A")
 
 - **Symptom:** the user (2026-12-17): "di alert box masih ada tulisan {{}}?". The Message field of the Terminal's alert
   dialog opens on "{{ticker}}, {{interval}} Close Crossing 3,440" and its buttons read "{{ticker}}", "{{interval}}",
@@ -9011,11 +9013,13 @@ in its staleness check.
 - **General class:** an internal code shown where the person reads words (KS-35): a template's codes here; an indicator's
   id ("Indicator · I63") in M835. Measured with the new probe kind on the Alerts page (none) and the shell (none); the
   dialog is the only place.
-- **Solution (proposed):** the dialog shows the message in words, filled with example values of this alert (its ticker,
+- **Solution:** the dialog shows the message in words, filled with example values of this alert (its ticker,
   interval, the close now, the line's value); "Edit message" opens the editor of ALERTS_MOCKUP box 7, where each
   placeholder is a chip named in words with its example value (Ticker BBCA, Close 9,875) and what is stored stays the
   template the server fills. This is the Message item of UD343 (the dialog's look against the mockup).
-- **Status:** open, asked (UD345).
+- **Status:** fixed in `fe9e81e8` on the session branch (not deployed): the message in words and its chip editor; tested by its
+  author only (`tests/alertChoices.test.ts`, `rail_check.mjs`: the words, the chips, no `{{code}}` in the dialog or its
+  editor, the template sent); re-check waiting.
 - **Lesson:** what the server stores (a template, an id) is never what the person reads; a dialog renders it in words.
 
 ### M843 — CI red on `main` `fd7e8b76` (Backend tests, edge-bff): the visitor's pinned rights lacked the Alerts lock page of migration 013 (found 2026-12-17 in the CI read at the end of M2; fixed in `e4f9e2ed` on the session branch, not deployed)

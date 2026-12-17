@@ -32194,6 +32194,56 @@
    "fix_note": "app/alerts.py data_words and event_of (log and stream rows, email); static/edge-app.js toast .eat-d and notification body; alerts page dataOf shows the server's words",
    "author_test": "tests/test_alerts.py (data_words, the log row, the email words), tests/test_alerts_page.py (the toast's 1D bar of 2026-12-17), page_check.mjs 28 PASS",
    "evidence": "ERRORS_AND_SOLUTIONS.md M841; EXEC.md EXEC-TERMINAL-ALERTS, the visual check of 2026-12-17"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "fix_commits": [
+    "fe9e81e8"
+   ],
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M844"
+   ],
+   "key": "errors/M844",
+   "finding_id": "M844",
+   "area": "Terminal: pesan alert",
+   "title": "The alert dialog shows the message's template codes ({{ticker}}) instead of words",
+   "finding": "The user (2026-12-17): 'di alert box masih ada tulisan {{}}?'. The Message field of the Terminal's alert dialog opens on '{{ticker}}, {{interval}} Close Crossing 3,440' and its buttons read '{{ticker}}', '{{interval}}', '{{close}}' ...",
+   "recheck_action": "Open the alert dialog from the toolbar, a legend, a drawing and a pane line, and Edit from the Alerts page: the message in words with this alert's values, its editor with chips in words (add, delete, paste a {{close}}, Esc, Cancel, Apply), the probe's template-code-shown on the dialog and its editor; let the alert fire on the beta: the toast and email read the filled message.",
+   "fix_note": "alertDialog.ts message preview (al-msgbtn) and Edit message editor (al-msged, al-ph chips, al-phlist); alertModel PLACEHOLDER_WORDS, messageParts, messageOf, messageWords; terminal.css",
+   "author_test": "terminal tests/alertChoices.test.ts; rail_check.mjs (the words, the chips, no {{code}}, the template sent)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M844; EXEC.md EXEC-TERMINAL-ALERTS, UD345"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "fix_commits": [
+    "fe9e81e8"
+   ],
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M845"
+   ],
+   "key": "errors/M845",
+   "finding_id": "M845",
+   "area": "Ikon di dalam badge",
+   "title": "The alarm mark's clock sits 3 px right of its circle's middle",
+   "finding": "The user (2026-12-17): 'icon jamnya tidak fully center di dalam lingkaran?'. Measured: the 12 px clock of .dr-alarm 3 px right of its 18 px circle's middle (the button's own padding); the shell's Monitor icon 1.4 px right when its rail button is selected.",
+   "recheck_action": "Measure every badge with an icon on the Terminal (alarm marks on the chart and panes, rail buttons selected, dialogs' closes), the shell's rail (each button selected) and the pages' marks with the probe's icon-off-centre-in-badge, at 1440 and 390, light and dark.",
+   "fix_note": ".dr-alarm padding 0 (terminal.css); the shell's navMonitor glyph moved to its box's middle (static/edge-app.js)",
+   "author_test": "rail_check.mjs (every alarm mark, KS-34); tests/test_shell_badges.py (every rail button selected; fails on the code before the fix)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M845; EXEC.md EXEC-TERMINAL-ALERTS, UD345"
   }
  ]
 }

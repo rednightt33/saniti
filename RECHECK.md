@@ -158,7 +158,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Halaman Alerts | `feature/exec-terminal-alerts-a8-page` | The Alerts page (apps/edge-bff/alerts): the Alerts table, the Log, the notification settings, Edit and New through the Terminal's dialog | `849bb92e` | beta |
 | Notifikasi alert di shell | `feature/exec-terminal-alerts-a8-notices` | The shell's alert notifications on every page: toast, browser notification, sound, the Alerts tab's red dot | `849bb92e` | beta |
 
-## Menunggu uji ulang: 723 item
+## Menunggu uji ulang: 725 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -341,6 +341,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: alert garis di panel indikator | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
 | Terminal: klik kanan gambar | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
 | Notifikasi alert: tanggal data | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: pesan alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Ikon di dalam badge | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1950,11 +1952,23 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M841` | Alert toast and browser notification do not say the date of the data the firing read | `f98e69cf` | branch | M841 | 0 |
 
+### Terminal: pesan alert (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M844` | The alert dialog shows the message's template codes ({{ticker}}) instead of words | `fe9e81e8` | branch | M844 | 0 |
+
+### Ikon di dalam badge (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M845` | The alarm mark's clock sits 3 px right of its circle's middle | `fe9e81e8` | branch | M845 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 723 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 725 |
 | `fixed` | diuji ulang agen lain: beres | 226 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 10 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1964,7 +1978,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 132 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 15 |
-| **Total** | | **1234** |
+| **Total** | | **1236** |
 
 Dari 115 baris `open`, 50 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

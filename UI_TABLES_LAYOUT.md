@@ -251,8 +251,10 @@ Broker P&L, Sector); guarded by `apps/edge-bff/tests/test_ui_consistency.py`.
 **L8, icons in badges (2026-12-17, the probe's KS-34 kind):** measured on the Terminal (the chart, the alert dialog, the
 right rail with the Watchlist and Alerts panels open, the alarm marks of a drawing and of a line on an indicator's pane), the
 shell's rail (every button drawn selected) and the Alerts page (its tables, the Log, the settings dialog, 1440 to 360).
-Off-centre: the Terminal's alarm mark `.dr-alarm` (3 px across, M845) and the shell's Monitor icon when selected (1.4 px
-across, M845); both open until the user's go (EXEC-TERMINAL-ALERTS register UD345). Every other badge measured is within 1 px.
+Off-centre before the fix: the Terminal's alarm mark `.dr-alarm` (3 px across) and the shell's Monitor icon when selected
+(1.4 px across), both fixed in `fe9e81e8` (M845) and measured since: `verification/terminal_api/alerts/rail_check.mjs` (every alarm
+mark, chart and pane) and `apps/edge-bff/tests/test_shell_badges.py` (every rail button drawn selected). Every other badge
+measured is within 1 px.
 
 **Enlarge table (where a window's right panel holds a chart above its table):** "Enlarge table" by the table's search gives
 the table the whole right panel and then reads "Show chart"; the left panel stays; kept while the window is open, not after
