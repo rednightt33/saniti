@@ -24481,6 +24481,13 @@ buat draft mockupnya dulu dan kirim ke saya."
   dan judul kelompok berwarna (hijau / merah), satu urutan untuk keduanya, garis pemisah tipis di antaranya; di jendela
   sempit (di bawah 900 px) keduanya bertumpuk; kelompok kosong menulis "No broker in this group"; catatan kaki tidak
   meninggalkan satu kata sendirian di baris terakhir (`text-wrap: pretty`, KS-01).
+- Lanjutan user 2026-12-17: "perlu something to emphasize that this is a column title or a table title. Kemudian net akum
+  dan net disk saat ini bukan hanya broker kan nantinya, tapi akan juga dipecah by investor type. Misalkan AKF dan lain
+  sebagainya?" Jawaban: ya, setiap baris adalah satu garis (broker Both, atau broker·F / broker·D), dan kelompoknya menurut
+  net baris itu sendiri, jadi satu broker bisa di kedua tabel (sama dengan keputusan FA5 per baris). Mockup versi 16 (diuji
+  di Chromium): judul tabel berupa pita berwarna (hijau tipis untuk Net accum, merah tipis untuk Net dist) dengan titik
+  warna, nama, jumlah baris sebagai pil, dan keterangan "net bought / net sold in the period"; contoh DX dipecah: DX·F di
+  Net accum, DX·D di Net dist.
 
 **Asumsi (bisa diubah user; tidak mengubah isi permintaan):**
 - RF4: "putih" = tinta tema gelap `--text` (#ededed) dengan teks #111, seperti pemilih Radar di dark mode sekarang.
