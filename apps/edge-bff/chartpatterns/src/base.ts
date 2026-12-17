@@ -74,8 +74,9 @@ export const base: Detector = {
     const bad = staticChecks.find(x => !x.pass);
     if(bad) return [{ refused: bad.rule, anchors }];
     const type = NAMES[kind][v.d === 1 ? 0 : 1], pivot = sw[m - 1 - 1 - 2 * pole.skips],
-      /* the leg starts where the pole does (a band pole's start, or a start pole.ts moved back, is no swing point) */
-      start = { ...pivot, index: pole.l0.index, price: kind === 0 ? pole.l0.price : -pole.l0.price };
+      /* the leg starts where the pole does (a band pole's start, or a start pole.ts moved back, is no swing point):
+         it is known when the pole's start is, not when the swing before it was (re-check 2026-12-17) */
+      start = { ...pivot, index: pole.l0.index, price: kind === 0 ? pole.l0.price : -pole.l0.price, knownAt: pole.l0.knownAt };
     return [{ id: `${type}:${name(start.index)}:${name(last.index)}`, type, anchorsKey: `${kind}|${anchors.join('|')}`,
       pts: [{ role: 'leg_start', x: start.index, p: start.price, kind: start.kind, knownAt: start.knownAt }, { role: 'leg_end', x: last.index, p: last.price, kind: last.kind, knownAt: last.knownAt }],
       runRole: 'base_low', data: { kind, P: pole.P, legBars: pole.poleBars, atrRef: pole.atrRef, eff: pole.eff, prior: pole.prior, band: pole.band, lvl: NaN, minBars: env.config.base.minBaseBars }, staticChecks } satisfies Draft];

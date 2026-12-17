@@ -33,3 +33,26 @@ test('the look-ahead definition compares the marks of a confirmed pattern', () =
   const r = scanPatterns(fromPath(6), FLAG_V0), t = Math.max(0, ...r.patterns.map(p => p.times.confirmed ?? 0)), k = knownBy(r, t);
   assert.ok(k.confirmed.length > 0 && k.confirmed.every(p => 'flags' in p && !('deadReason' in (p as any).flags)), JSON.stringify(k.confirmed.length));
 });
+
+/* re-check 2026-12-17 (wf_47c74012-d28, A-DEF-1): no point of any pattern of any family is known before its own bar.
+   Made-up bars: stretches of drift up, down and flat, so every family proposes. */
+function drifting(seed: number, n: number) {
+  let s = seed >>> 0; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296 };
+  const B = { T: [] as string[], O: [] as number[], H: [] as number[], L: [] as number[], C: [] as number[], V: [] as number[] };
+  let p = 100, drift = 0, left = 0, vol = 1;
+  for(let i = 0; i < n; i++){
+    if(left-- <= 0){ const k = r(); drift = k < 0.25 ? 0.012 + r() * 0.02 : k < 0.5 ? -(0.012 + r() * 0.02) : (r() - 0.5) * 0.004; left = 3 + Math.floor(r() * 15); vol = Math.abs(drift) > 0.01 ? 2 : 0.7 }
+    const o = p; p = Math.max(5, p * (1 + drift + (r() - 0.5) * 0.02));
+    B.T.push('b' + String(i).padStart(4, '0')); B.O.push(o); B.C.push(p); B.H.push(Math.max(o, p) * (1 + r() * 0.008)); B.L.push(Math.min(o, p) * (1 - r() * 0.008)); B.V.push(Math.round(1000 * vol * (0.5 + r())));
+  }
+  return B;
+}
+test('every family: a point of a pattern is never known before its own bar', () => {
+  const early: string[] = []; let band = 0, n = 0;
+  for(let s = 1; s <= 40; s++) for(const p of scanPatterns(drifting(s * 7919, 400), FLAG_V0).patterns){
+    n++; if(p.id.includes(':band')) band++;
+    for(const a of p.anchors) if(a.knownAt < a.index) early.push(`${p.id} ${a.role} ${a.index} known ${a.knownAt}`);
+  }
+  assert.ok(n > 500 && band > 0, `${n} patterns, ${band} on a band pole`);
+  assert.deepEqual(early, []);
+});
