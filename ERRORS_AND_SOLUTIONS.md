@@ -8980,6 +8980,26 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M842 — CI red on `main` `fd7e8b76` (Backtest look-ahead gate, screener-worker): four line pointers of SCREENER_ONBOARDING.md into edge-bff's main.py stale after the Alerts page (found 2026-12-17 in the CI read at the end of M2; fixed on the session branch, its push to `main` asked)
+
+- **Symptom:** run `50101971919`, job `screener-worker` (`154475891858`), `tests/onboarding_pointers.test.ts`:
+  "`screeners.routes` is not on the first cited line of apps/edge-bff/app/main.py:1027", and the same for `main.py:708`
+  `screener`, `main.py:812-878` `page_app`, `main.py:157-160` `SCREENER_CSP`. The runs of `28d6f79c` were cancelled by
+  this push, so `fd7e8b76` is the first red one; the beta runs `28d6f79c`, whose code is not wrong (the test pins a guide).
+- **Root cause (verified, the log and the diff):** A8 (`849bb92e`) added lines to `apps/edge-bff/app/main.py` (the
+  Alerts page's folder, route and policy), which moved the four cited lines by 3 to 5. The pointer test was not run:
+  M832's lesson named "a Screener core file", while the guide also points into edge-bff, the publisher and other services.
+- **General class:** a guide with line pointers into files of other services goes stale on any change of a cited file
+  (M370, M467, M616, M674, M729, M770, M811, M832 and this one; UD227 asks the user for a check that runs by itself before
+  a push, still open).
+- **Solution:** the four pointers moved to their symbols' lines (`main.py:1032`, `:711`, `:816-882`, `:160-163`); the
+  pointer test passes locally (2 of 2, with the backtest-worker loader).
+- **Status:** fixed on the session branch; on `main` with the user's go (no service watches the guide, so the push
+  deploys nothing).
+- **Lesson:** before a push, a change of any file that `SCREENER_ONBOARDING.md` cites (not only the Screener core) runs
+  `apps/screener-worker/tests/onboarding_pointers.test.ts`; `git diff --name-only origin/main | xargs -I{} grep -l {}
+  SCREENER_ONBOARDING.md` shows whether one is cited.
+
 ### M841 — Alert toast and browser notification do not say the date of the data the firing read (found 2026-12-17 in the visual check against the first alert mockups, the user's request; open, asked UD342)
 
 - **Symptom:** the shell's toast reads "ANTM trend line break · ANTM · 23:38 WIB · ANTM at 2,560": the time is when
