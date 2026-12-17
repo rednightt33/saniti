@@ -3,15 +3,13 @@
    on what was just built, at the design system's widths, before a check round. It measures the UI classes of
    KNOWN_SLOP.md that need no knowledge of the page (measure.mjs): KS-01 text cut or wrapped, KS-02 blank space (look),
    KS-03 a list's last row cut, KS-04 something past the screen, KS-06 a blue state line or a native checkbox, KS-08 text
-   over text, KS-34 a control row whose lines start at different edges or a group of controls split across lines; then
-   each sticky head is scrolled under (KS-34: what scrolls must not show in the band above it or through it, stickyBands);
-   then it walks the focus with Tab and measures each focus mark (KS-06: blue, or a ring and an outline at once).
+   over text, KS-36 an icon off its badge's middle, KS-37 a template's codes shown, KS-38 a control row whose lines start at different edges or a group of controls split across lines; then each sticky head is scrolled under (KS-38: what scrolls must not show in the band above it or through it, stickyBands); then it walks the focus with Tab and measures each focus mark (KS-06: blue, or a ring and an outline at once).
    It is a first pass, not the page's look check: a page's own rules (equal gaps, whole rows beside a chart, its states)
    are measured by that page's check (UI_TABLES_LAYOUT.md section 4, CHART_INTERACTIONS.md).
 
    Usage: node docs/known-slop/probe/slop_probe.mjs <url or html file> [options]
      --widths 1440,1152,390,360   the widths (390 and below as a phone: touch, mobile); default these four; `laptop` is
-                                  every width from 1152 to 1536 px in 32 px steps with 1280 and 1366 (KS-34, L5)
+                                  every width from 1152 to 1536 px in 32 px steps with 1280 and 1366 (KS-36, L5)
      --root <css>                 measure this part only (a dialog, a window, a panel)
      --frame <css>                a box that stands for the screen (the self-test's fixture); default the window
      --click <css>                click this before measuring (repeat for a sequence: open a menu, then a dialog)
@@ -21,7 +19,7 @@
      --terminal                   the Terminal: its own blue keyboard focus outline is its look (design system rule 11:
                                   decisions 12-14 do not reach it), reported as 'look'; a blue selected or open state
                                   still fails
-     --no-sticky                  skip the sticky heads' band (KS-34 stickyBands: it scrolls the page)
+     --no-sticky                  skip the sticky heads' band (KS-36 stickyBands: it scrolls the page)
      --json <file>                write every row as JSON
      --strict                     exit 1 on 'look' rows too
    Exit 1 when a 'fail' row is found (a measured defect of a class); 'look' rows are facts to judge, printed with their px.
@@ -41,10 +39,10 @@ export function loadPlaywright() {
 }
 
 const SIZES = { 1440:[1440, 900], 1152:[1152, 720], 390:[390, 844], 360:[360, 740] };
-/** the laptop widths of KS-34 (UI_TABLES_LAYOUT.md L5, L8: 14" and 15.6" screens at 100% zoom) */
+/** the laptop widths of KS-36 (UI_TABLES_LAYOUT.md L5, L9: 14" and 15.6" screens at 100% zoom) */
 export const LAPTOP = [...Array.from({ length:13 }, (_, k) => 1152 + 32 * k), 1280, 1366].filter((w, i, a) => a.indexOf(w) === i).sort((a, b) => a - b);
 
-/* KS-34 (EXEC-REFINE-17DEC RF22; UI_TABLES_LAYOUT.md L8): a sticky head covers the band between itself and the top of its
+/* KS-36 (EXEC-REFINE-17DEC RF22; UI_TABLES_LAYOUT.md L9): a sticky head covers the band between itself and the top of its
    scroll box, and what it holds, at every width, however many lines it takes. Each sticky head of the part measured is
    scrolled under twice while it stays stuck (40 and 80 px past where it sticks, as far as its box scrolls); the pixels of
    the band from the top of its scroll box to the head's bottom, across the head's width, are read both times: rows that
@@ -62,12 +60,12 @@ export async function stickyBands(page, o = {}) {
       for (let a = el.parentElement; a; a = a.parentElement) { const t = getComputedStyle(a); if (/(auto|scroll)/.test(t.overflowY) && a.scrollHeight > a.clientHeight + 1) { box = a; break } }
       const doc = !box, sc = box || document.scrollingElement;
       if (doc && sc.scrollHeight <= innerHeight + 1) return;
-      el.dataset.ks34 = String(out.length); if (box && !box.dataset.ks34box) box.dataset.ks34box = String(boxes++);   // one id per box (it may hold several heads)
+      el.dataset.ks36 = String(out.length); if (box && !box.dataset.ks36box) box.dataset.ks36box = String(boxes++);   // one id per box (it may hold several heads)
       const was = sc.scrollTop; sc.scrollTop = 0;
       const top0 = el.getBoundingClientRect().top - (doc ? 0 : box.getBoundingClientRect().top + box.clientTop);
       sc.scrollTop = was;
       const max = sc.scrollHeight - (doc ? innerHeight : box.clientHeight);
-      out.push({ i:out.length, b:box ? box.dataset.ks34box : null, doc, top0, max, was, stickTop:parseFloat(s.top) || 0, name:el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/)[0] : '') });
+      out.push({ i:out.length, b:box ? box.dataset.ks36box : null, doc, top0, max, was, stickTop:parseFloat(s.top) || 0, name:el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/)[0] : '') });
     });
     return out;
   }, o.root || null);
@@ -78,7 +76,7 @@ export async function stickyBands(page, o = {}) {
     const shots = [];
     for (const y of at) {
       const g = await page.evaluate(([i, bi, doc, y]) => {
-        const el = document.querySelector(`[data-ks34="${i}"]`), box = doc ? null : document.querySelector(`[data-ks34box="${bi}"]`);
+        const el = document.querySelector(`[data-ks36="${i}"]`), box = doc ? null : document.querySelector(`[data-ks36box="${bi}"]`);
         if (box) box.scrollIntoView({ block:'nearest' });   // a box below the fold is brought into view first
         (box || document.scrollingElement).scrollTop = y;
         /* the band reaches what the head holds below its own box too (a copy of the column heads hung under it) */
@@ -92,7 +90,7 @@ export async function stickyBands(page, o = {}) {
       if (y1 - y0 < 1 || x1 - x0 < 1) break;                                                       // the band is not on the screen
       shots.push({ g, png:await page.screenshot({ clip:{ x:x0, y:y0, width:x1 - x0, height:y1 - y0 } }) });
     }
-    await page.evaluate(([bi, doc, y]) => { const sc = doc ? document.scrollingElement : document.querySelector(`[data-ks34box="${bi}"]`); if (sc) sc.scrollTop = y }, [h.b, h.doc, h.was]);
+    await page.evaluate(([bi, doc, y]) => { const sc = doc ? document.scrollingElement : document.querySelector(`[data-ks36box="${bi}"]`); if (sc) sc.scrollTop = y }, [h.b, h.doc, h.was]);
     if (shots.length < 2) continue;
     const [a, b] = shots;
     if (Math.abs(a.g.top - b.g.top) > 0.5 || Math.abs(a.g.bottom - b.g.bottom) > 0.5) continue;   // not stuck: it scrolled with the list
@@ -106,9 +104,9 @@ export async function stickyBands(page, o = {}) {
       for (let i = 0; i < A.data.length; i += 4) if (Math.abs(A.data[i] - B.data[i]) + Math.abs(A.data[i + 1] - B.data[i + 1]) + Math.abs(A.data[i + 2] - B.data[i + 2]) > 30) { n++; ys.add(Math.floor(i / 4 / A.width)) }
       return { n, rows:ys.size };
     }, [a.png.toString('base64'), b.png.toString('base64')]);
-    if (diff.n >= 12 && diff.rows >= 2) rows.push({ cls:'KS-34', kind:'sticky-head-lets-rows-through', level:'fail', at:h.name, text:`band ${Math.round(a.g.bottom - a.g.boxTop)} px over ${Math.round(a.g.width)} px`, px:Math.round(a.g.top - a.g.boxTop) });
+    if (diff.n >= 12 && diff.rows >= 2) rows.push({ cls:'KS-36', kind:'sticky-head-lets-rows-through', level:'fail', at:h.name, text:`band ${Math.round(a.g.bottom - a.g.boxTop)} px over ${Math.round(a.g.width)} px`, px:Math.round(a.g.top - a.g.boxTop) });
   }
-  await page.evaluate(() => { for (const e of document.querySelectorAll('[data-ks34],[data-ks34box]')) { delete e.dataset.ks34; delete e.dataset.ks34box } });
+  await page.evaluate(() => { for (const e of document.querySelectorAll('[data-ks36],[data-ks36box]')) { delete e.dataset.ks36; delete e.dataset.ks36box } });
   return rows;
 }
 

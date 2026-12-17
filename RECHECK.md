@@ -186,7 +186,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal multi-chart: setelan chart 2-4 per tab | `feature/refine17-ud424` | Charts 2-4 settings per workspace tab | `0cee09f62` | branch |
 | Terminal: pilihan EDGE algo sebagai Both | `feature/refine17-ud428` | EDGE algo picks added as Both | `62eec6b15`, `14f6edf29` | branch |
 
-## Menunggu uji ulang: 749 item
+## Menunggu uji ulang: 758 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -363,6 +363,14 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | edge-bff: build lab halaman dan tahap data set | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
 | EDGE: gambar pertama halaman menunggu hak pengguna | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
 | Terminal: catatan grafik bertumpuk (riwayat dan lencana per jam) | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
+| Halaman Alerts: nama indikator lab di beta | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: dialog alert gambar | EXEC-TERMINAL-ALERTS | 2 | 0 | 0 | 2 | 0 | 0 |
+| Terminal: dialog alert, pilihan sumber | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: alert garis di panel indikator | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: klik kanan gambar | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Notifikasi alert: tanggal data | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: pesan alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Ikon di dalam badge | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
 | Halaman: tombol terpilih (segmented) di mode gelap | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 | Sector Analysis: warna sektor dan model klik jendela | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 | Tabel dan Terminal: garis batas kolom yang bisa digeser | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
@@ -1968,23 +1976,72 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M829` | The history note and the hourly badge drawn over each other at the chart's top right | `c975ff05` | live | M829 | 0 |
 
+### Halaman Alerts: nama indikator lab di beta (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M841` | The Alerts page names an alert on a lab indicator by its id, under the wrong kind, on the beta | `f98e69cf` | branch | M841 | 0 |
+
+### Terminal: dialog alert gambar (2)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M842` | Two rows labelled Condition in the alert dialog of a drawing | `f98e69cf` | branch | M842 | 0 |
+| `errors/M843` | A drawing's current value shown with four decimals in the alert dialog (now 3,779.5044) | `f98e69cf` | branch | M843 | 0 |
+
+### Terminal: dialog alert, pilihan sumber (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M844` | The alert dialog's source choice cuts the output's name for a long indicator title | `f98e69cf` | branch | M844 | 0 |
+
+### Terminal: alert garis di panel indikator (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M845` | An alert on a line drawn on an indicator or Flow pane cannot be made from the Terminal | `f98e69cf` | branch | M845 | 0 |
+
+### Terminal: klik kanan gambar (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M846` | Right-click on a drawing that is not selected offers no Add alert | `f98e69cf` | branch | M846 | 0 |
+
+### Notifikasi alert: tanggal data (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M847` | Alert toast and browser notification do not say the date of the data the firing read | `f98e69cf` | branch | M847 | 0 |
+
+### Terminal: pesan alert (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M850` | The alert dialog shows the message's template codes ({{ticker}}) instead of words | `fe9e81e8` | branch | M850 | 0 |
+
+### Ikon di dalam badge (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M851` | The alarm mark's clock sits 3 px right of its circle's middle | `fe9e81e8` | branch | M851 | 0 |
+
 ### Halaman: tombol terpilih (segmented) di mode gelap (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M850` | Dark theme: the selected segment could not be seen | `5b8740ede` | branch | M850 | 0 |
+| `errors/M858` | Dark theme: the selected segment could not be seen | `5b8740ede` | branch | M858 | 0 |
 
 ### Sector Analysis: warna sektor dan model klik jendela (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M851` | Sector colours followed position, not the sector; picked stocks took sector colours | `eda4d2258`, `9356e93d3`, `66a77311d` | branch | M851 | 0 |
+| `errors/M859` | Sector colours followed position, not the sector; picked stocks took sector colours | `eda4d2258`, `9356e93d3`, `66a77311d` | branch | M859 | 0 |
 
 ### Tabel dan Terminal: garis batas kolom yang bisa digeser (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M852` | Column border drawn 3 px with a glow | `61f4a63f6`, `304d02806` | branch | M852 | 0 |
+| `errors/M873` | Column border drawn 3 px with a glow | `61f4a63f6`, `304d02806` | branch | M873 | 0 |
 
 ### Sector Analysis: urutkan tabel pohon dan matriks pasangan (1)
 
@@ -2152,7 +2209,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 749 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 758 |
 | `fixed` | diuji ulang agen lain: beres | 253 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 13 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2162,7 +2219,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 160 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 35 |
-| **Total** | | **1338** |
+| **Total** | | **1347** |
 
 Dari 112 baris `open`, 47 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

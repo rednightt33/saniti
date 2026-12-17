@@ -578,7 +578,9 @@ export function initIndicators(ctx: Ctx) {
   const ALARM = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg>';
   const GEAR = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.6l6.4 3.7v7.4L10 17.4l-6.4-3.7V6.3z"/><circle cx="10" cy="10" r="2.3"/></svg>';
 
-  const save = () => store.set(KEY, JSON.stringify(withParked(list.map(i => ({ def:i.def.id, params:i.params, style:i.style, on:i.on, base:i.base, ...(i.fold ? { fold:true } : {}), ...(i.pid ? { pid:i.pid } : {}) })), parked)));
+  /* ERRORS M845: after every saved change of the chart's indicators, whoever follows them (the alerts on a pane's line read
+     the pane as it is set now: app/alerts.ts) */
+  const save = () => { store.set(KEY, JSON.stringify(withParked(list.map(i => ({ def:i.def.id, params:i.params, style:i.style, on:i.on, base:i.base, ...(i.fold ? { fold:true } : {}), ...(i.pid ? { pid:i.pid } : {}) })), parked))); (Ind.saved || []).forEach(f => f()) };
   const defaults = (fields, over?) => Object.fromEntries(fields.filter(f => f.kind !== 'fixed' && f.kind !== 'button' && (f.kind !== 'color' || f.def !== undefined)).map(f => [f.key, over && over[f.key] !== undefined ? over[f.key] : f.def]));
 
   /* EXEC-TERMINAL-LAYOUTS (user 2026-11-06: "kalau misalkan user menambahkan indikator di bawah, saya mau untuk ditambahkan
@@ -2226,7 +2228,10 @@ export function initIndicators(ctx: Ctx) {
      line, titleParams) */
   Ind.alertSources = () => list.filter(i => (i.def.reg && !i.def.flow) || i.def.flow).flatMap(i => {
     const outs = ((i.outs || i.def.reg?.outs || []) as any[]).filter(o => o && o.k && !o.hidden);
+    /* ERRORS M844: the indicator (uid, its title without an output's extras) and the pane it is drawn in (pid, a sub pane's
+       drawings are its set pane_<pid>, ERRORS M845), so the dialog chooses the indicator, then its output */
     return outs.map(o => ({ key:`${list.indexOf(i)}:${o.k}`, output:o.k, label:o.label || o.k, title:i.def.title(i.params, (k: string) => k === o.k),
+      base:i.def.title(i.params), uid:i.uid, pid:i.pid || null,
       reg:i.def.flow ? null : i.def.reg, flowId:i.def.flow ? i.def.id : null, params:{ ...i.params } }));
   });
   const askPreset = inst => {

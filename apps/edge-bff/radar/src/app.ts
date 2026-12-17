@@ -20,7 +20,7 @@ const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document)
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as unknown as T[];
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 /* EXEC-REFINE-17DEC RF21 (the user 2026-12-17 on a 14" screen: "tampilan radar Ketika screen 14\" / 100% zoom / Bad
-   alignment"; UI_TABLES_LAYOUT.md L8, KNOWN SLOP KS-34): the Candidates head holds its title group and its controls on one
+   alignment"; UI_TABLES_LAYOUT.md L9, KNOWN SLOP KS-36): the Candidates head holds its title group and its controls on one
    line where both fit (ct-one), else the controls as one line under the title from the left (ct-two; on a phone they wrap,
    every line from the left). Before, from a card of 1220 px the controls stood beside the title and wrapped wherever the
    browser broke them: Met, Table / Cards and the search at the right, Sort alone on a second line (1280-1504 px). Measured

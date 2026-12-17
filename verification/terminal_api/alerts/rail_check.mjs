@@ -4,7 +4,9 @@
    no rail at the right edge, a panel that does not open from its icon or does not fold back to the rail, the Watchlist
    panel's rows or the Alerts panel's list not drawn, no red dot for an unread firing, a dialog taller than the window, a
    Create that does not send the condition built from the form (Close Crossing the value typed), a sideways scroll, or a
-   page error, at 1440 and 1152 px wide.
+   page error, at 1440 and 1152 px wide; and the fixes of the visual check (ERRORS M842-M846): the dialog's two choices, a
+   right-click on a line, a line on a pane with its alert, its mark and its follow-up of the pane's settings; and (ERRORS
+   M850, M851) the alarm marks' icons in their circles' middle, the message in words and its chip editor.
    Usage (build the Terminal first: cd apps/edge-bff/terminal && npm run build):
      node verification/terminal_api/alerts/rail_check.mjs [OUT]          screenshots in OUT (else a new temporary directory) */
 import { createRequire } from 'node:module';
@@ -13,6 +15,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { serve } from '../terminal_look/serve.mjs';
+import { measure } from '../../../docs/known-slop/probe/measure.mjs';      // KS-34, KS-35 (ERRORS M850, M851)
 const playwright = (() => {
   const from = [process.env.PLAYWRIGHT_MODULE_DIR, import.meta.url].filter(Boolean);
   try { from.push(join(execSync('npm root -g', { encoding: 'utf8' }).trim(), 'noop.js')) } catch { /* no npm */ }
@@ -114,6 +117,105 @@ try {
     const sent = created.at(-1);
     check(`${width}: Create sends Close Crossing 4300 on the daily bars, once per bar`, !!sent && JSON.stringify(sent.conditions) === JSON.stringify([{ kind: 'test', test: { kind: 'event', within: 1, signal: { lhs: { kind: 'price', field: 'close' }, op: 'crosses', rhs: { value: 4300 } } } }])
       && sent.timeframe === '1D' && sent.trigger === 'bar' && sent.name === 'Close Crossing 4,300', sent);
+    await page.close();
+  }
+  /* ERRORS M842-M846 (the visual check of 2026-12-17 against ALERTS_MOCKUP.html, UD342 "Perbaiki semua 7"), at 1440 with
+     RSI, Alpha KAMA and FL34 on the chart and an account list that keeps what is created:
+     - the condition reads the indicator, then its output (M844): an Alpha opens on its first signal, the outputs by kind;
+     - a right-click on a line not chosen before offers its alert (M846); the drawing's dialog has one Condition row and an
+       Operator row (M842), its level in the price's format (M843);
+     - a horizontal line on the FL34 pane offers its alert, which reads the pane's series and keeps the pane's set, and
+       carries its alarm mark (M845); a change of the pane's settings sends the alert the new series (M845). */
+  { const page = await browser.newPage({ viewport: { width: 1440, height: 900 } }), created = [], patched = [], list = [ALERT];
+    page.on('pageerror', e => errors.push(`fixes: ${e}`));
+    await page.addInitScript(() => { if (!sessionStorage.getItem('fx')) { sessionStorage.setItem('fx', '1'); localStorage.setItem('ml.broker.collapsed', '1');
+      localStorage.setItem('ml.ind.v1', JSON.stringify([{ def: 'rsi', params: {} }, { def: 'alpha_kama', params: {} }, { def: 'FL34', params: {} }])) } });
+    await stub(page, created);
+    await page.route('**/api/v1/alerts**', r => {
+      const u = new URL(r.request().url()), m = r.request().method();
+      if (u.pathname === '/api/v1/alerts' && m === 'POST') { const b = JSON.parse(r.request().postData()); created.push(b); const a = { ...ALERT, ...b, alert_id: `a_${String(list.length + 1).padStart(20, '0')}` }; list.push(a); return r.fulfill({ status: 201, json: a }) }
+      if (u.pathname === '/api/v1/alerts') return r.fulfill({ json: { alerts: list, held: list.length, unread: 0, limits: { alerts: 1000, emails_day: null, conditions: 5 } } });
+      if (m === 'PATCH') { const id = u.pathname.split('/').pop(), b = JSON.parse(r.request().postData()); patched.push({ id, b }); const a = list.find(x => x.alert_id === id); if (a) Object.assign(a, b, { revision: a.revision + 1 }); return r.fulfill({ json: a ?? {} }) }
+      return r.fallback();
+    });
+    await page.goto(s.origin + '/terminal-app/'); await page.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout: 30000 }); await page.waitForTimeout(2500);
+    const state = () => page.evaluate(() => { const d = document.querySelector('.al-dlg'); if (!d) return null;
+      const txt = x => x?.options[x.selectedIndex]?.text ?? null;
+      return { grp: txt(d.querySelector('select.al-grp')), out: txt(d.querySelector('select.al-out')), outs: [...(d.querySelector('select.al-out')?.options ?? [])].map(o => o.text),
+        labels: [...d.querySelectorAll('.al-cond .al-row > span:first-child')].map(x => x.textContent), fixed: d.querySelector('.al-fixed')?.textContent ?? null,
+        oneLine: (() => { const a = d.querySelector('select.al-grp')?.getBoundingClientRect(), b = d.querySelector('select.al-out')?.getBoundingClientRect(); return !!a && !!b && Math.abs(a.top - b.top) < 2 })() } });
+    await page.locator('.ind-alert[aria-label*="KAMA"]').first().evaluate(b => b.click()); await page.waitForTimeout(500);
+    const kama = await state();
+    check('fixes: an Alpha opens on its first signal, the indicator and its output in two choices on one line, the outputs by kind (M844)',
+      !!kama && /^Alpha KAMA/.test(kama.grp) && kama.out === 'ENTER LONG' && kama.oneLine && kama.outs[0] === '— Signals —' && kama.outs.includes('— Lines —'), kama);
+    await page.screenshot({ path: join(OUT, 'fix_alpha_1440.png') }); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    const cv = await page.evaluate(() => { const c = [...document.querySelectorAll('canvas')].map(c => c.getBoundingClientRect()).sort((a, b) => b.width * b.height - a.width * a.height)[0]; return { x: c.x, y: c.y, w: c.width, h: c.height } });
+    await page.mouse.move(cv.x + cv.w * 0.4, cv.y + cv.h * 0.3); await page.keyboard.press('Alt+KeyT'); await page.waitForTimeout(200);
+    await page.mouse.click(cv.x + cv.w * 0.35, cv.y + cv.h * 0.35); await page.waitForTimeout(150); await page.mouse.click(cv.x + cv.w * 0.75, cv.y + cv.h * 0.2); await page.waitForTimeout(400);
+    await page.keyboard.press('Escape'); await page.mouse.click(5, 450); await page.waitForTimeout(300);
+    const mx = cv.x + cv.w * 0.55, my = cv.y + cv.h * 0.275;
+    await page.mouse.move(mx - 20, my + 3); await page.mouse.move(mx, my); await page.waitForTimeout(200); await page.mouse.click(mx, my, { button: 'right' }); await page.waitForTimeout(400);
+    const items = await page.evaluate(() => [...document.querySelectorAll('.dr-menu.ctx:not([hidden]) .dr-mi span')].map(e => e.textContent));
+    check('fixes: a right-click on a line not chosen before offers its alert first (M846)', items[0] === 'Add alert on trend line…' && items.includes('Remove 1 drawing'), items);
+    await page.locator('.dr-menu.ctx:not([hidden]) .dr-mi', { hasText: 'Add alert' }).first().click(); await page.waitForTimeout(500);
+    const drw = await state();
+    check('fixes: the drawing\'s dialog: Condition (Price, Close) then Operator, its level in the price\'s format (M842, M843)',
+      !!drw && drw.labels.join('|') === 'Condition|Operator|Drawing' && drw.grp === 'Price' && drw.out === 'Close' && /^trend line · now \d{1,3}(,\d{3})*$/.test(drw.fixed), drw);
+    await page.click('.al-dlg [data-act="ok"]'); await page.waitForTimeout(800);          // created: the chart's mark (L8 below)
+    const fp = await page.evaluate(() => { const r = [...document.querySelectorAll('.ind-row')].find(e => /Institutional/.test(e.textContent))?.getBoundingClientRect(); return r ? { x: r.x, y: r.y } : null });
+    if (!fp) check('fixes: the FL34 pane is drawn', false, fp);
+    else {
+      const hx = fp.x + 600, hy = fp.y + 55;
+      await page.mouse.move(hx, hy); await page.keyboard.press('Alt+KeyH'); await page.waitForTimeout(300); await page.mouse.click(hx, hy); await page.waitForTimeout(400);
+      await page.keyboard.press('Escape'); await page.mouse.click(5, 450); await page.waitForTimeout(300);
+      await page.mouse.move(hx + 90, hy + 3); await page.mouse.move(hx + 100, hy); await page.waitForTimeout(200); await page.mouse.click(hx + 100, hy, { button: 'right' }); await page.waitForTimeout(400);
+      const pi = await page.evaluate(() => [...document.querySelectorAll('.dr-menu.ctx:not([hidden]) .dr-mi span')].map(e => e.textContent));
+      check('fixes: a line on the FL34 pane offers its alert (M845)', pi[0] === 'Add alert on horizontal line…', pi);
+      if (pi[0] === 'Add alert on horizontal line…') {
+        await page.locator('.dr-menu.ctx:not([hidden]) .dr-mi', { hasText: 'Add alert' }).first().click(); await page.waitForTimeout(500);
+        const pd = await state();
+        await page.screenshot({ path: join(OUT, 'fix_pane_dialog_1440.png') });
+        await page.click('.al-dlg [data-act="ok"]'); await page.waitForTimeout(900);
+        const c = created.at(-1)?.conditions?.[0];
+        check('fixes: the pane line\'s alert reads the pane\'s series (FL34 Level) and keeps the pane\'s set, daily (M845)',
+          !!pd && /^Institutional vs Retail Net/.test(pd.grp) && pd.out === 'Level' && pd.outs.every(o => !/^—/.test(o)) && /%$/.test(pd.fixed)
+          && c?.kind === 'drawing' && /^pane_[0-9a-f]{16}$/.test(c.drawing.set_id) && c.subject.kind === 'flow' && c.subject.metric === 'FL34' && created.at(-1).timeframe === '1D', { pd, c });
+        await page.mouse.click(5, 450); await page.waitForTimeout(600);
+        const marks = await page.evaluate(() => [...document.querySelectorAll('.dr-alarm')].map(b => b.title));
+        check('fixes: the pane line carries its alarm mark (M845)', marks.some(t => /horizontal line/.test(t)), marks);
+        // UI_TABLES_LAYOUT L8 (ERRORS M851): every alarm mark's clock in its circle's middle, both ways (the probe's KS-34)
+        const off = (await page.evaluate(measure, {})).filter(r => r.cls === 'KS-34');
+        const nMarks = await page.evaluate(() => document.querySelectorAll('.dr-alarm').length);
+        check('fixes: every alarm mark\'s icon in its circle\'s middle within 1 px, on the chart and on the pane (L8, M851)', nMarks >= 2 && !off.length, { nMarks, off });
+        await page.locator('.ind-row', { hasText: 'Institutional' }).locator('[data-act="cfg"]').first().evaluate(b => b.click()); await page.waitForTimeout(600);
+        const moved = await page.evaluate(() => { const d = document.querySelector('.idlg:not(.al-dlg)'), sel = d && [...d.querySelectorAll('select')].find(x => x.options.length > 1);
+          if (!sel) return null; sel.selectedIndex = (sel.selectedIndex + 1) % sel.options.length; sel.dispatchEvent(new Event('change', { bubbles: true })); return sel.value });
+        const okb = page.locator('.idlg:not(.al-dlg) [data-act="ok"]').first(); if (await okb.count()) await okb.click();
+        await page.waitForTimeout(1800);
+        const p = patched.at(-1), sub = p?.b?.conditions?.[0]?.subject;
+        check('fixes: a change of the pane\'s settings sends its alert the pane\'s series as now set, the line kept (M845)',
+          moved !== null && !!sub && sub.metric === 'FL34' && JSON.stringify(sub.params) !== JSON.stringify(c.subject.params) && p.b.conditions[0].drawing.drawing_id === c.drawing.drawing_id, { moved, p });
+      }
+    }
+    /* ERRORS M850: the message in words with this alert's values, its editor with placeholders as chips named in words; no
+       template code anywhere in the dialog (the probe's KS-35); what is sent stays the template the server fills */
+    await page.click('#alertBtn'); await page.waitForTimeout(500);
+    const words = await page.evaluate(() => document.querySelector('.al-dlg .al-msgbtn')?.textContent ?? null);
+    const codesMain = (await page.evaluate(measure, { root: '.al-dlg' })).filter(r => r.cls === 'KS-35');
+    await page.click('.al-dlg .al-msgbtn'); await page.waitForTimeout(400);
+    const ed = await page.evaluate(() => ({ head: document.querySelector('.al-dlg .idlg-head h2')?.textContent, chips: [...document.querySelectorAll('.al-msged .al-ph')].map(c => c.textContent) }));
+    const codesEd = (await page.evaluate(measure, { root: '.al-dlg' })).filter(r => r.cls === 'KS-35');
+    await page.keyboard.type(' at '); await page.click('.al-dlg .al-add'); await page.waitForTimeout(200);
+    await page.locator('.al-phopt').nth(2).click(); await page.waitForTimeout(200);        // Close
+    await page.click('.al-dlg [data-act="ok"]'); await page.waitForTimeout(300);           // Apply
+    const after = await page.evaluate(() => ({ head: document.querySelector('.al-dlg .idlg-head h2')?.textContent, words: document.querySelector('.al-dlg .al-msgbtn')?.textContent }));
+    await page.screenshot({ path: join(OUT, 'fix_message_1440.png') });
+    await page.click('.al-dlg [data-act="ok"]'); await page.waitForTimeout(800);            // Create
+    const sent = created.at(-1)?.message;
+    check('fixes: the message in words, its editor with chips in words, no {{code}} shown, the template sent (M850)',
+      /^BBRI, 1D Close Crossing [\d,]+$/.test(words ?? '') && !codesMain.length && !codesEd.length && ed.head === 'Edit message' && ed.chips.join('|') === 'Ticker|Interval'
+      && /^Create alert on/.test(after.head ?? '') && / at [\d,]+$/.test(after.words ?? '') && sent === `{{ticker}}, {{interval}} ${created.at(-1)?.name} at {{close}}`,
+      { words, codesMain, ed, codesEd, after, sent });
     await page.close();
   }
   /* 1100 px and below: no third column (the chart keeps the screen, the toolbar its own width); the drawer holds the rail */

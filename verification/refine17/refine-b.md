@@ -85,11 +85,11 @@ scratchpad (outside Git). Every fix below was tested by its author only.
   heads in every Met choice (unchanged).
 - RF1/RF2's open gap checked in the browser: at every scroll position from the stick point on (4 px steps), nothing of
   the page shows in the 20 px band above the stuck preview card, above the stuck head, or between them (Cards and, with
-  longer made-up lists, Table); the probe's sticky band (KS-34) is clean too. No change needed.
+  longer made-up lists, Table); the probe's sticky band (KS-36) is clean too. No change needed.
 - Tests: `npx vitest run` 8 passed, 1 skipped; check3 RB-1/RD-1/RD-2 (1440-360), RD-4, RD-9, RD-12 ok on the made-up files.
 
 ### RF21 the 14" sweep (done for the pages listed; Alerts not applicable)
-Measured with the KNOWN SLOP probe (KS-34 rows, KS-04, KS-01, KS-08 and the sticky bands) at every width 1152-1536 px in
+Measured with the KNOWN SLOP probe (KS-36 rows, KS-04, KS-01, KS-08 and the sticky bands) at every width 1152-1536 px in
 32 px steps with 1280 and 1366, less the shell's 56 px rail, 100% zoom. Found and fixed at the layout level:
 - Terminal Flow Timeline head (the user's example; root cause `.flow-head{flex-wrap:wrap}` with `.flow-filters{margin-left:
   auto}`, `terminal.css:309`, `:315`): filters alone on a second line at the right (1184-1376), the chevron alone at the left
@@ -115,7 +115,7 @@ Measured with the KNOWN SLOP probe (KS-34 rows, KS-04, KS-01, KS-08 and the stic
 - Screener: the results filter's words cut at 1184-1248 ("Filter these results"): the results pane is the container its
   footer's `@container` rules read, so its own column rules there never applied and the filter sat in a 110-126 px column.
   The filter and the tools now span the five base columns (184 px at least).
-- Watchlist, Backtest, the shell (its Monitor, the one-file preview): no KS-34 row, no sticky band letting rows through,
+- Watchlist, Backtest, the shell (its Monitor, the one-file preview): no KS-36 row, no sticky band letting rows through,
   nothing past the screen. Alerts: `apps/edge-bff/alerts` holds only CONTRACT.md (the page is not built yet): not
   applicable.
 - Judged, not changed: Broker P&L table heads wrapping to two lines (the page's design, `app.ts` `nb()` keeps a date on one
@@ -133,9 +133,9 @@ Measured with the KNOWN SLOP probe (KS-34 rows, KS-04, KS-01, KS-08 and the stic
   (`sticky-head-lets-rows-through`: the band from the scroll box's top to the stuck head's bottom, and what the head holds
   below it, read twice at 40 and 80 px past the stick point; at least 12 changed pixels on 2 rows; pixels, not hit-testing,
   since a covering band can be a pseudo-element the pointer goes through) and `--widths laptop`; `fixture.html` section
-  `ks34` (wrong and right), `selftest.mjs` entry, picture `screenshots/ks34-laptop-rows-and-sticky-heads.png` (45 KB, crop
-  of the fixture). KNOWN_SLOP.md KS-34 names the kinds and links the picture (the Index left to the main agent).
-- `.claude/skills/edge-design-system/SKILL.md` widths line: the laptop widths per L5/L8 and the probe command.
+  `ks36` (wrong and right), `selftest.mjs` entry, picture `screenshots/ks36-laptop-rows-and-sticky-heads.png` (45 KB, crop
+  of the fixture). KNOWN_SLOP.md KS-36 names the kinds and links the picture (the Index left to the main agent).
+- `.claude/skills/edge-design-system/SKILL.md` widths line: the laptop widths per L5/L9 and the probe command.
 - Tests: `node docs/known-slop/probe/selftest.mjs`: every planted slop found, every right side clean;
   `pytest scripts/tests/test_known_slop.py`: 5 passed.
 
@@ -170,7 +170,7 @@ Measured with the KNOWN SLOP probe (KS-34 rows, KS-04, KS-01, KS-08 and the stic
 - `git diff --check`: clean.
 
 ## KNOWN SLOP checklist (what I built)
-- KS-34: pass after the fixes (the sweep above; Watchlist, Backtest, shell clean). KS-35: not touched (pages already load Inter).
+- KS-36: pass after the fixes (the sweep above; Watchlist, Backtest, shell clean). KS-37: not touched (pages already load Inter).
 - KS-01: pass for the new and changed parts (RF10 labels, Flow head, Screener filter fixed); `#statsRange` fail, open (not mine).
 - KS-02: pass (the Top N rows fill their row; the Flow head's chevron on the first line; Broker P&L row spans).
 - KS-03: Broker P&L cost card's cut list fixed (dbcb6d69f). KS-04: no sideways scroll at any laptop width on the swept pages.
@@ -183,7 +183,7 @@ Measured with the KNOWN SLOP probe (KS-34 rows, KS-04, KS-01, KS-08 and the stic
   boxes per resize. KS-23/KS-24: RF19 every path, RF3 page and window, RF23 both heads, RF21 chart and asset heads.
 - KS-29: the new tests were run red against the old code (RF19 browser check 6 red; Broker P&L F8 and W5 red).
 - KS-30: CHART_INTERACTIONS.md C19 and UI_TABLES_LAYOUT.md T12 still say "not yet in the code: RF17" for the Terminal
-  divider, and L8 "the probe's kind for it comes with RF22" (see Needs). KS-31: open parts listed below.
+  divider, and L9 "the probe's kind for it comes with RF22" (see Needs). KS-31: open parts listed below.
 - KS-14 to KS-22, KS-25 to KS-28, KS-32, KS-33: not applicable (no figures, data, access or mockups changed).
 
 ## Proposed ERRORS entries
@@ -199,12 +199,12 @@ Measured with the KNOWN SLOP probe (KS-34 rows, KS-04, KS-01, KS-08 and the stic
   Class KS-10.
 - **M862 Terminal Flow Timeline head wrapped apart at laptop widths (RF21).** Cause: `flex-wrap:wrap` with a right-pushed
   filter group; checked only at 1440 and 1152. Solution: `fitFlowHead` one/two/three designed lines (595b73b80, 12f59430a).
-  Lesson: a head with right-pushed groups gets a designed break, measured at every laptop width. Class KS-34.
+  Lesson: a head with right-pushed groups gets a designed break, measured at every laptop width. Class KS-36.
 - **M863 Radar Candidates head wrapped apart at laptop widths (RF21).** Cause: a container breakpoint (1220 px) put the
-  controls beside the title whatever they needed. Solution: `fitCtHead` by the head's own need (dbcb6d69f). Class KS-34.
+  controls beside the title whatever they needed. Solution: `fitCtHead` by the head's own need (dbcb6d69f). Class KS-36.
 - **M864 Terminal right panel: Top N and the board wrapped the board alone to the far right (RF21).** Cause: 258 px needed in
   a 251 px row (the 280 px panel under 1400 px), `margin-left:auto`. Solution: one line, the Top N buttons sharing the rest
-  (595b73b80). Class KS-34.
+  (595b73b80). Class KS-36.
 - **M865 Broker P&L cost card hid its list at 1384-1480 px (RF21).** Cause: the 620 px card in the row of three stacked its
   chart over the list inside the fixed 452 px row (`overflow:hidden`). Solution: the card spans the row there (dbcb6d69f).
   Lesson: a mode chosen by the card's width must fit the height the row gives it. Classes KS-03, KS-05.
@@ -233,8 +233,8 @@ Measured with the KNOWN SLOP probe (KS-34 rows, KS-04, KS-01, KS-08 and the stic
    (no new key), then `node shared/build-shell.mjs` and `static/edge-session.js`.
 2. `CHART_INTERACTIONS.md` C19 and `UI_TABLES_LAYOUT.md` T12: drop "not yet in the code: EXEC-REFINE-17DEC RF17
    (`terminal/src/app/grid/grid.css:18`)" for the Terminal divider (done in 304d02806; the Corporate Actions column border is
-   REFINE-A's). L8: "the probe's kind for it comes with RF22" is done (`--widths laptop`, the three kinds). `CHECKLIST.md`
-   KS-34 line may name `slop_probe.mjs --widths laptop`.
+   REFINE-A's). L9: "the probe's kind for it comes with RF22" is done (`--widths laptop`, the three kinds). `CHECKLIST.md`
+   KS-36 line may name `slop_probe.mjs --widths laptop`.
 3. KNOWN_SLOP.md Index rows for M860-M869 with the classes above; ERRORS_AND_SOLUTIONS.md entries; RECHECK ledger rows; EXEC.md:
    RF5 changes UD279 (record it), RF3/RF19/RF20/RF21/RF22/RF23 done.
 4. The design system's claude.ai copy (`.claude/skills/edge-design-system/README.md` step 3) after the SKILL.md widths line.
@@ -259,10 +259,10 @@ Measured with the KNOWN SLOP probe (KS-34 rows, KS-04, KS-01, KS-08 and the stic
 - 7387b0cad EXEC-REFINE-17DEC RF19: Sync across charts held as a state; the grid's state per workspace tab
 - e8a239061 EXEC-REFINE-17DEC RF3: Broker P&L, a period picked with Alt+B leaves the charts where the reader had them
 - 273d19fe5 EXEC-REFINE-17DEC RF20: Radar Cards, the first row of cards below the head by the Near misses band's height
-- f0315eb41 EXEC-REFINE-17DEC RF22: the KS-34 probe kinds and the laptop widths in the design system
+- f0315eb41 EXEC-REFINE-17DEC RF22: the KS-36 probe kinds and the laptop widths in the design system
 - 595b73b80 EXEC-REFINE-17DEC RF21: the Terminal at the laptop widths (Flow Timeline head, right panel rows, legend and notes)
 - dbcb6d69f EXEC-REFINE-17DEC RF21: Radar, Broker P&L and Screener at the laptop widths
-- 252e40787 EXEC-REFINE-17DEC RF22: KS-34 probe refinements from the RF21 sweep
+- 252e40787 EXEC-REFINE-17DEC RF22: KS-36 probe refinements from the RF21 sweep
 - 12f59430a EXEC-REFINE-17DEC RF21: the Flow Timeline head's one line measured by its parts' widths
 - f02f4e453 EXEC-REFINE-17DEC RF21: Broker P&L look check SN2 and V1 bring their part on screen
 - (this report)

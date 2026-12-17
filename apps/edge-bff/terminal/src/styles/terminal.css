@@ -317,7 +317,7 @@ input:where(:not([type=checkbox],[type=radio],[type=range],[type=color],[type=fi
    instead of running off the screen past an overflow the page cannot scroll; a button's words stay on one line */
 .flow-filters{flex-wrap:wrap;justify-content:flex-end;min-width:0;max-width:100%;row-gap:6px}
 .flow-filters .fl-btn{white-space:nowrap}
-/* EXEC-REFINE-17DEC RF21 (UI_TABLES_LAYOUT.md L8, KS-34): app/flow.ts fitFlowHead measures the head as one line (fh-one) and
+/* EXEC-REFINE-17DEC RF21 (UI_TABLES_LAYOUT.md L9, KS-36): app/flow.ts fitFlowHead measures the head as one line (fh-one) and
    lays it out on the designed two lines (fh-two) where that does not fit: the title, the figures, a note and the chevron
    on the first, the filters as one line under the title from the left (never a group alone at the far side, never the
    chevron alone). Grid areas keep each part in its place, whatever is hidden (a note, the filters of a locked chart) */
@@ -1442,7 +1442,7 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
 .fdm-now{gap:6px;flex-wrap:wrap}
 .fdm-now .tag{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* QA round 4 (L3): one line at 260 px */
 #fdBoard,#accBoard,.bs-ctl #bsInv{margin-left:auto}   /* EXEC-RP-LOOK R3: the market (and investor) choice at the row's right, as the map */
-/* EXEC-REFINE-17DEC RF21 (UI_TABLES_LAYOUT.md L8, KS-34): the Top N choice and the board of Top brokers and of the Foreign x
+/* EXEC-REFINE-17DEC RF21 (UI_TABLES_LAYOUT.md L9, KS-36): the Top N choice and the board of Top brokers and of the Foreign x
    Domestic map stay one line in the narrow panel (280 px under a 1400 px window, 260 px dragged; they need 258 px): the
    board at the row's right (R3), the Top N buttons sharing what is left where their own widths do not fit. They wrapped
    the board alone to a second line at the far right at every laptop width up to 1440 px */
@@ -2287,20 +2287,38 @@ html.fit #invLegend .rp-autosw{padding:0}
 .al-row{min-height:48px}
 .al-row>.idlg-ctl{flex-wrap:wrap;justify-content:flex-end}
 .idlg-in.al-wide{width:min(260px,52vw)}
+/* ERRORS M844: what a condition reads in two choices, the indicator then its output (ALERTS_MOCKUP boxes 2-4) */
+/* (as specific as the dialog's own select rule, `.idlg select.idlg-in:not(.sm)`, whose auto width let a long title push the
+   output under it) */
+.idlg select.idlg-in.al-grp{width:min(200px,40vw);min-width:0;max-width:none}
+.idlg select.idlg-in.al-out{width:min(136px,28vw);min-width:0;max-width:none}
 .al-fixed{font-size:13px;color:var(--text-2);text-align:right}
 .al-unit{font-size:12.5px;color:var(--text-3)}
 .al-add{align-self:flex-start;margin:4px 0 6px}
-.al-msgwrap{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
-.idlg-in.al-msg{width:min(300px,56vw);height:auto;min-height:56px;padding:8px 12px;resize:vertical;line-height:1.4}
-.al-chips{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:min(300px,56vw)}
-.al-chip{height:24px;padding:0 8px;border:1px solid var(--border);border-radius:12px;font:500 11.5px var(--sans);color:var(--text-2);background:var(--surface)}
-.al-chip:hover{background:var(--hover);color:var(--text)}
+/* ERRORS M850 (ALERTS_MOCKUP boxes 2 and 7): the message in words, opening its editor; in the editor each placeholder is a
+   chip named in words, and the list to add one shows this alert's value beside each */
+.al-msgbtn{display:flex;align-items:center;gap:4px;max-width:min(300px,56vw);min-height:32px;padding:0;border:0;background:none;font:inherit;font-size:13px;color:var(--text);cursor:pointer}
+.al-msgtxt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.al-msgbtn svg{flex:none;color:var(--text-3)}
+.al-msgbtn:hover .al-msgtxt{text-decoration:underline}
+.al-lab{margin-top:4px;font-size:12.5px;color:var(--text-3)}
+.idlg-in.al-msged{display:block;width:100%;height:auto;min-height:96px;padding:8px 12px;line-height:28px;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}
+.al-ph{display:inline-block;height:22px;margin:0 2px;padding:0 7px;border-radius:6px;background:var(--hover);font-size:12px;font-weight:500;line-height:22px;color:var(--text);user-select:all}
+.al-phlist{display:flex;flex-direction:column;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:var(--sel-shadow, 0 4px 14px rgba(0,0,0,.08))}
+.al-phlist[hidden]{display:none}
+.al-phopt{display:flex;align-items:center;justify-content:space-between;gap:16px;height:32px;padding:0 10px;border:0;border-radius:6px;background:none;font:inherit;font-size:13px;color:var(--text);cursor:pointer;text-align:left}
+.al-phopt:hover{background:var(--hover)}
+.al-phx{color:var(--text-3);font-variant-numeric:tabular-nums}
+.idlg-head h2.al-subhead{display:flex;align-items:center;gap:4px}
+.al-backbtn{flex:none;margin:0 0 0 -6px}
 .al-check{font-size:13px;font-weight:500}
 .al-err{margin-top:8px;padding:8px 10px;border-radius:8px;background:#fdecec;color:#b42318;font-size:12.5px;line-height:1.45}
 .al-del{width:28px;height:28px}
 /* EXEC-TERMINAL-ALERTS A6: a drawing an alert reads carries an alarm mark at its first point (app/drawings.ts paintMarks) */
 .dr-alarms{position:absolute;inset:0;pointer-events:none;z-index:4}
-.dr-alarm{position:absolute;width:18px;height:18px;display:grid;place-items:center;border-radius:9px;background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--border);pointer-events:auto;cursor:pointer}
+/* ERRORS M851, UI_TABLES_LAYOUT L8: no padding of its own (a button keeps the browser's 1 px 6 px), so the 12 px clock sits in
+   the middle of its 18 px circle */
+.dr-alarm{position:absolute;width:18px;height:18px;display:grid;place-items:center;padding:0;border-radius:9px;background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--border);pointer-events:auto;cursor:pointer}
 /* EXEC-TERMINAL-ALERTS A6 (TERMINAL_RIGHT_PANELS_MOCKUP.html): the rail at the right edge (live) and its Watchlist and
    Alerts panels. The right column is the panel plus the rail; folded, the rail alone (app/rail.ts) */
 .workspace.has-rail{--rail-w:44px}

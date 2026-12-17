@@ -8,7 +8,7 @@ on what was just built, fixes what it finds, and only then starts the sub-agents
 sub-agents get this list and the classes too, so a known slop is reported with its class.
 
 **How.** Every line is a measurement, not a look: a screenshot that "looks fine" is not a check (`UI_TABLES_LAYOUT.md`).
-Widths: 1440, 1152, 390, 360 px, every width from 1152 to 1536 px in 32 px steps with 1280 and 1366 (KS-34), the panel's own width (the Terminal's right panel: 316 px), and after a resize. Light and
+Widths: 1440, 1152, 390, 360 px, every width from 1152 to 1536 px in 32 px steps with 1280 and 1366 (KS-36), the panel's own width (the Terminal's right panel: 316 px), and after a resize. Light and
 dark. Use the longest real values (the longest name, the largest figure) and the emptiest (no data, one bar). Skip a part
 that the work does not touch, and say so in the report.
 
@@ -18,22 +18,22 @@ probe's output, the command and its result, file:line). A fail found here and fi
 
 ## 0. First pass with the probe (UI)
 
-- [ ] **[KS-01] [KS-02] [KS-03] [KS-04] [KS-06] [KS-08]** Run `node docs/known-slop/probe/slop_probe.mjs <page or build>`
+- [ ] **[KS-01] [KS-02] [KS-03] [KS-04] [KS-06] [KS-08] [KS-34] [KS-35]** Run `node docs/known-slop/probe/slop_probe.mjs <page or build>`
   on every page the work changed: once as it opens, once per new state (`--click` the button that opens a pop, a dialog,
   a window), once with `--dark`, and for a panel at its own width (`--root` the panel). Exit 0, no FAIL row; every `look`
   row judged against the layout the user chose and named in the report.
 
 ## 1. Layout and look
 
-- [ ] **[KS-36]** Work drawn from an agreed mockup is compared with it before its deploy: the mockup and the build at the
+- [ ] **[KS-38]** Work drawn from an agreed mockup is compared with it before its deploy: the mockup and the build at the
   same screen width (the build inside the shell's frame) side by side; each shared control's size, font, colour,
   background, border and radius read in both; every list and pop opened in both; every interaction the mockup's notes list
   run on the build. A difference is fixed or kept with the user's decision named.
-- [ ] **[KS-35]** Every page and every mockup draws its text in Inter: `document.fonts.check('12px Inter')` true and an
-  Inter font face `loaded` before any screenshot; a mockup file embeds the woff2 (`UI_TABLES_LAYOUT.md` L9).
-- [ ] **[KS-34]** At every width from 1152 to 1536 px (32 px steps, with 1280 and 1366), 100% zoom: each control row breaks
+- [ ] **[KS-37]** Every page and every mockup draws its text in Inter: `document.fonts.check('12px Inter')` true and an
+  Inter font face `loaded` before any screenshot; a mockup file embeds the woff2 (`UI_TABLES_LAYOUT.md` L10).
+- [ ] **[KS-36]** At every width from 1152 to 1536 px (32 px steps, with 1280 and 1366), 100% zoom: each control row breaks
   only between whole groups and its lines share one edge (no group alone at the far side of a line, no half-empty line);
-  each list scrolled under its sticky head shows no row inside the head's band (`UI_TABLES_LAYOUT.md` L8).
+  each list scrolled under its sticky head shows no row inside the head's band (`UI_TABLES_LAYOUT.md` L9).
 - [ ] **[KS-01]** Every new label, column head, figure, button, tab and placeholder reads whole on one line at every width
   and the smallest panel; a sentence does not leave one or two words alone on its last line; a "…" only where the page's
   rule ends a long name with it, never on a figure or a head.
@@ -59,6 +59,13 @@ probe's output, the command and its result, file:line). A fail found here and fi
   band above the plot); tooltips above their window; the layer of a shape that must hide something.
 - [ ] **[KS-09]** A zoom, a hover and a pick move no part of the card or the chart by more than 0.5 px; an open mark does
   not change a button's size.
+
+- [ ] **[KS-34]** Every icon alone in a badge (a round mark on a chart, a selected rail button, a toast's or a window's
+  close) has its drawing's middle within 1 px of the badge's middle, across and down, in each state the badge is drawn
+  (`UI_TABLES_LAYOUT.md` L8; the probe's `icon-off-centre-in-badge`); a badge that is a button has `padding:0`.
+- [ ] **[KS-35]** No template code (`{{ticker}}`), internal id (`I63`, `FL34`) or key reaches a text, a field's value or a
+  placeholder the person reads: a message is shown in words with example values, a series by its name (the probe's
+  `template-code-shown`; an id by reading every label the page derives from a registry, the lab items included).
 
 ## 2. Interaction and page state
 

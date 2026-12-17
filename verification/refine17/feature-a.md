@@ -115,8 +115,8 @@ has the shadow and no line (C6a). Files: `app/invSpot.ts` (the lock, `lockByClic
 ## KNOWN SLOP checklist
 
 - 0 probe: pass (0 rows; see above; the probe's measure run on the window and its pops at 1440 and 1152, light and dark).
-- KS-35 Inter: pass (`document.fonts.check('12px Inter')` true before every screenshot; badges measured with Inter).
-- KS-34 laptop widths: pass (widths sweep; the chips wrap as whole groups from the left edge; one control row).
+- KS-37 Inter: pass (`document.fonts.check('12px Inter')` true before every screenshot; badges measured with Inter).
+- KS-36 laptop widths: pass (widths sweep; the chips wrap as whole groups from the left edge; one control row).
 - KS-01 one line: pass (probe; th and bands measured; the note line is one line, its texts shortened to fit 1120 px).
 - KS-02 blank space: pass (the window takes its content's height; the table box ends on a row).
 - KS-03 whole rows: fail found and fixed (`f11aeb0f5`: at 1152 × 720 the table box cut a row by 18 px; the chart now takes

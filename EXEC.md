@@ -17304,6 +17304,10 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD339 | (answered 2026-12-17: "A Accept as is": the rail stays beside the panel, the chart 44 px narrower; look_check11 R5/R6 also find the chart above the window, a point counted only when the plot's canvas is under the pointer) (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS A6: with the right rail (44 px beside the Broker activity panel, as the right-panel mockup) the chart is 44 px narrower while the panel is open. On a 1152 px screen the Broker inventory window opened from the panel (720 px, placed left of the panel) now covers the whole chart plot beside it; before, a strip of about 44 px stayed free to its right (look_check11 R5 zoom and R6 dim at 1152 find no free chart point, synthetic data). The chart stays reachable above the window and the window moves. Options: A accept (the check also looks above the window), B open the panel's windows narrower on screens under 1200 px so a strip of chart stays beside them, C the rail over the panel's edge instead of beside it (the panel 44 px narrower inside) | 2026-12-17 in the chat with context | nothing (the branch); the two look_check11 steps stay red until answered | before M1 (the beta deploy) |
   | UD340 | (answered 2026-12-17: "A": the alert worker's own terminal-api service account; migration 20261217_012 applied, the key on terminal-api, the worker and the beta's two settings set, RAILWAY_CHANGELOG M1 part 2) (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS M1: the key the new alert-worker reads terminal-api with (price history files). Found while deploying: the workers read terminal-api with a service account of their own (EXEC-MU-RUNTIME T1; the user chose the same for the Broker P&L worker, UD132 "B: buat kunci khusus dulu"), which for alert-worker needs one new terminal account row (migration 20261217_012, expand-only) and a new secret variable on terminal-api (TERMINAL_SERVICE_KEY_ALERT_WORKER, which restarts terminal-api, about a minute: the beta's Terminal data and the shared workers' reads pause), neither named in the M1 question. Options: A own service account (as UD132), B the EDGE gateway key (no terminal-api change; the worker gets the gateway's wider access and its reads count on the gateway's account) | 2026-12-17 in the chat with context | the alert-worker service and the beta's ALERT_WORKER_URL / ALERT_WORKER_KEY (M1 steps 2 and 3) | now |
   | UD341 | (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS, when alerts reach the live site: the user noted (2026-12-17) "alert ini akan juga nanti serve live site" and that the two sites read different terminal-apis (verified: the beta's edge-bff reads terminal-api, edge-bff-live reads terminal-api-live; backtest-worker, screener-worker and broker-pnl-worker still read terminal-api for both sites with their own keys, terminal-api-live holds no worker key, SY8 "pekerja menyusul"). The alert worker is built to serve both sites (each site's alerts apart, apps/alert-worker/src/sites.ts) and edge-bff already accepts an alert-worker-live for the live site (config.py backend_hosts). Options: A one alert-worker for both sites reading terminal-api, as the other workers today; B alert-worker-live of its own reading terminal-api-live (its own key there, a restart of terminal-api-live) | 2026-12-17 in the chat with context | nothing now (M1 is the beta only) | before alerts go to the live site (M2 or its release) |
+  | UD342 | (answered 2026-12-17: "Perbaiki semua 7": A, all seven fixed on the session branch; M846 as its fix, A: a right-click selects the drawing under the pointer; the beta deploy M3 with the user's go) (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS, the visual check of `main` against the first two mockups (the user 2026-12-17: "verify visually kondisi main dengan mockup yang pertama kali dibuat"; report `LAPORAN_VISUAL_ALERTS.html` sent in the chat): seven findings that differ from the approved mockups in what they do, not only in look, ERRORS M841-M847: M841 the Alerts page names a lab indicator's alert by its id (no lab build); M842 two rows labelled "Condition" in a drawing's dialog; M843 a drawing's value with four decimals; M844 the source choice cuts the output's name; M845 no alert on a line drawn on an indicator or Flow pane (box 5, approved, unbuilt) nor the pane settings follow-up; M846 a right-click on an unselected drawing offers no alert (options: A the right-click selects the drawing under the pointer, as TradingView; B keep: click first); M847 the toast and the browser notification do not say the date of the data the firing read. Options: A fix all seven (M846 as answered) on the session branch, checked with the look checks, then a beta deploy (M3) with the user's go; B fix some (which); C later | 2026-12-17 in the chat with context | the fixes of M841-M847 | before the alerts are released to the live site |
+  | UD343 | (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS, the same visual check: differences of look from the approved mockups that change no behaviour. Terminal dialog: browser selects without icons, descriptions under the triggers or end dates beside the expirations; the message a text field with {{code}} placeholders (the mockup: an "Edit message" screen with chips and example values); the notifications one compact row without descriptions or a sound preview, and the schedule in the Alerts page's settings for the whole account (the mockup: per alert); the alarm mark small with the browser's tooltip; the delete confirm without its second sentence; the indicator entry an alarm icon on the legend row (the mockup: an item of its "…" menu); the email plain paragraphs without its table and button; the toast dark. Alerts page: no "Broker data to …" pill; New alert without Alt+A; the line under a name its kind and series (the mockup: the condition in words); search on the right; browser selects; the admin's use "7 of 1000 alerts used" (UD324: the admin unlimited on the beta; 1000 is the code's ceiling); the Log's unread mark a red bar (the mockup: a blue dot, unread names bold), its bar times raw ("1h bar of 2026-12-17 11:00"), its channels in words, no log search; the row menu without its title and icons; the empty state's main button New alert (the mockup: Open Terminal). Options: A follow the mockup in every item; B keep as built; C per item (which) | 2026-12-17 in the chat with context | the look of the dialog, the toast, the email and the Alerts page | before the alerts are released to the live site |
+  | UD344 | (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS, ERRORS M845's open part: a line drawn on the **Flow Timeline** (the panel under the chart: net buy and sell per day of the chosen brokers, boards and investor type, and its cumulative line) offers no alert, because no series of it exists that the alert worker can compute (the worker computes the registry's indicators and Flow indicators; the Flow Timeline is drawn by the Terminal itself, app/flow.ts). Lines on the indicator panes, FL34 included (the user's example), have alerts since `f98e69cf`. Options: A make the Flow Timeline's series computable by the worker (its net and cumulative for the timeline's filters, a new Flow series with the look-ahead gate) so its lines get alerts; B keep the Flow Timeline without alerts (draw the same line on a Flow indicator pane instead) | 2026-12-17 in the chat with context | alerts on Flow Timeline lines | before the alerts are released to the live site |
+  | UD345 | (answered 2026-12-17: "A": both fixes built now and deployed to the beta with the seven fixes in M3; the Message item of UD343 answered by it) (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS, the user's two findings on the visual check's pictures (2026-12-17: "di alert box masih ada tulisan {{}}? kemudian icon jamnya tidak fully center di dalam lingkaran?", recorded as slop: ERRORS M850, M851, KNOWN_SLOP KS-35, KS-34; the rule written as UI_TABLES_LAYOUT.md L8). The fixes, not built: M851 `padding:0` on the Terminal's alarm mark (3 px off) and the shell's Monitor glyph moved to its middle (1.4 px off), each with a look-check step; M850 the alert dialog's message in words with example values and its "Edit message" editor with chips named in words (ALERTS_MOCKUP box 7; the Message item of UD343). Options: A build both now and deploy them with the seven fixes in M3; B M851 now, M850 with UD343's answer; C later | 2026-12-17 in the chat with context | the two fixes and the M3 deploy's content | before the M3 deploy |
   | UD400 | (answered 2026-12-17: "1B": only a period picked with Alt+B leaves the view; the period buttons keep framing the new period as today) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF3: on the Broker P&L chart a period picked with Alt+B no longer moves the view; should the period buttons (20D, 1M, 3M, 6M, YTD, Custom) also leave the view where it is (A, recommended: the view moves only when the person zooms or presses Reset zoom, which frames the period), or only Alt+B (B: the buttons still frame the new period's last 63 sessions as today) | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
   | UD401 | (answered 2026-12-17: "2A": one fixed colour per sector everywhere, five new colours added to the design system (shown to the user before the build)) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF8/RF13: how a sector keeps its colour (today the Cumulative return card colours by the sector's place among the sectors turned on, the windows by the order a sector was added, the chosen one black): A, recommended, one fixed colour per sector everywhere (card, windows, legends, tables; the design system's six chart colours plus five new ones for the eleven sectors); B, the colour a sector takes when it is turned on is kept until it is turned off | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
   | UD402 | (answered 2026-12-17: "3A - benar, tapi garis 4 warna maksimal tidak dipakai": the click model as asked, no limit on the coloured lines in the Sector windows) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF13: the click model of the Sector windows' tables (Cumulative return Period statistics, Relative strength, Stocks and the other windows with the click/Ctrl chooser): a click highlights the sector (adds its line in its colour if absent, the other lines muted) and makes it the sector of the stock table; Ctrl/Cmd+click adds or removes another highlighted sector; a second click on a highlighted sector or Esc clears; the legend chip's x removes a line. Confirm, and whether the limit of four coloured lines (design system) stays | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
@@ -17896,7 +17900,7 @@ segmen diisi tinta `--text` dengan teks `--surface`, juga saat hover (RF4, user:
 dicatat di EXEC-REFINE-17DEC); empat halaman yang membawa spec v1.2 menyalin aturan itu persis (`tests/test_seg_selected_dark.py`);
 (2) sebelas token warna sektor `--sec-<name>` dengan satu aturan nama (RF8/RF13, UD401 "2A", UD419 "Setuju, jalankan"), Sector
 Analysis dan Overview memakainya, saham pilihan bertinta dengan garis putus; (3) SKILL.md: lebar laptop 1152-1536 px dan
-`--widths laptop` (RF21/RF22, L8, KS-34) serta aturan warna sektor. Salinan claude.ai dibangun ulang sesudah perubahan ini
+`--widths laptop` (RF21/RF22, L9, KS-36) serta aturan warna sektor. Salinan claude.ai dibangun ulang sesudah perubahan ini
 sampai di `main` (README langkah 3; bagian terbuka EXEC-REFINE-17DEC).
 Tambahan 2026-12-17 (UD421 B, tabel jawaban user "UD421 B ... jalankan ini dulu"): tiga token sektor punya nilai mode gelap
 (Infrastructures #7d9bff, Properties #bf7af0, Industrials #94a3b8) di satu blok gelap lapisan kanonik dan salinannya
@@ -26092,6 +26096,53 @@ Permintaan user 2026-12-17: "Susun rencana eksekusi"; go user 2026-12-17: "Go 1A
   `6c739f7f`. Belum dicek dari sesi: halaman sebagai admin yang login, toast, bunyi dan notifikasi browser dari alert
   sungguhan. Sisa: UD337 (paket Resend), UD341 (satu worker atau per situs sebelum alert ke live), rilis ke live atas
   permintaan user, cek oleh agen lain (RECHECK.md, dengan persetujuan user).
+- 2026-12-17 cek visual `main` (fd7e8b76; beta 28d6f79c, isi halaman sama) terhadap dua mockup pertama (user 2026-12-17:
+  "once done (part terakhir) tugasmu adalah verify visually kondisi main dengan mockup yang pertama kali dibuat"; mockup
+  `ALERTS_MOCKUP.html` kotak 1-11 dan `ALERTS_PAGE_MOCKUP.html` dari lampiran user). Dipotret dari kode `main` dengan data
+  buatan: halaman Alerts di dalam shell (server lokal, database tes; terang dan gelap, tab Alerts dan Log, aksi massal,
+  konfirmasi, menu baris, toast Undo, pengaturan, keadaan kosong, toast alert di halaman lain) dan Terminal dengan server
+  pengganti (tombol Alert, legend, dialog harga, indikator, Alpha, Flow dan gambar, menu klik kanan, tanda jam, konfirmasi
+  hapus, panel Alerts); email dari `alert_email`. Laporan dengan gambar berdampingan dikirim di chat
+  (`LAPORAN_VISUAL_ALERTS.html`, tidak di Git). Tujuh temuan yang berbeda dalam perilaku: ERRORS M841-M847, terbuka,
+  ditanyakan (UD342; pemilik: eksekusi ini; pemicu: jawaban user). Perbedaan tampilan saja: UD343. Yang sesuai mockup
+  tercatat di laporan per kotak.
+- 2026-12-17 perbaikan tujuh temuan cek visual di branch sesi, `f98e69cf` (belum dideploy; go user 2026-12-17: "Perbaiki
+  semua 7", UD342 A, M846 sebagai perbaikannya): M841 halaman Alerts punya build lab untuk admin di beta (nama dan jenis
+  indikator lab benar); M842 baris "Operator" di dialog gambar; M843 nilai garis dalam satuan tempatnya ("now 3,780");
+  M844 pilihan sumber jadi dua (indikator lalu output, output dikelompokkan Signals / States / Categories / Lines, Alpha
+  dibuka pada sinyal pertamanya); M845 garis di pane indikator (mis. FL34) bisa diberi alert lewat klik kanan, tanda jamnya
+  di pane, dan alertnya ikut pengaturan pane (PATCH sesudah pengaturan berubah); garis Flow Timeline belum (UD344); M846
+  klik kanan langsung memilih gambar; M847 tanggal data yang dibaca alert di toast, notifikasi browser, email dan Log
+  (satu kalimat dari edge-bff, `data_words`). Juga: penunjuk baris SCREENER_ONBOARDING ke `main.py` diperbarui lagi
+  (M848, CI merah `fd7e8b76`; `10fdd4f5`). Uji penulis saja: edge-bff 276 tes terkait, Terminal vitest 1730, halaman
+  Alerts vitest 5, `rail_check.mjs` dengan tujuh cek baru (lulus), `page_check.mjs` 28 PASS, `look_check11` satu gagal yang
+  juga gagal pada build lama (codes in boxes, s1280), tes penunjuk screener-worker. Tujuh baris ledger `waiting`
+  (RECHECK.md). Sisa: deploy beta M3 dengan konfirmasi user, UD343 (beda tampilan), UD344, UD337, UD341.
+- 2026-12-17 temuan user pada gambar cek visual (user 2026-12-17: "di alert box masih ada tulisan {{}}? kemudian icon
+  jamnya tidak fully center di dalam lingkaran? catat sebagai slop Dan masukkan ke page interaction bahwa apabila icon ada
+  di dalam batch, maka harus dipastikan alignment horizontally dan vertically."): diukur di Chromium, keduanya benar (jam
+  tanda alert 3 px ke kanan karena padding bawaan tombol; kode {{...}} di kotak Message dan tujuh tombolnya). Dicatat:
+  ERRORS M850, M851; KNOWN_SLOP KS-34 (ikon tidak di tengah badge) dan KS-35 (kode internal tampil ke pengguna), baris
+  indeks, dua baris CHECKLIST, dua jenis ukur baru di probe (`icon-off-centre-in-badge`, `template-code-shown`) dengan
+  pasangan fixture, self-test lulus, dua gambar. Aturan user ditulis sebagai `UI_TABLES_LAYOUT.md` L8 (aturan tata letak,
+  dibaca bersama standar interaksi chart sebelum setiap desain; penunjuk di `CHART_INTERACTIONS.md` bagian 4 untuk tanda
+  di chart). Probe dijalankan di Terminal (chart, dialog, rel kanan, tanda alert), shell (setiap tombol rel dipilih) dan
+  halaman Alerts: selain tanda alert, ikon Monitor di rel shell 1,4 px ke kanan saat dipilih; lainnya dalam 1 px. Perbaikan
+  belum dibangun: ditanyakan (UD345).
+- 2026-12-17 perbaikan M851 dan M850 di branch sesi, `fe9e81e8` (UD345 "A"): tanda alert tanpa padding (jam di tengah lingkaran),
+  ikon Monitor di rel shell digeser ke tengah kotaknya; dialog alert menampilkan pesan sebagai kalimat dengan contoh nilai
+  alert ini dan "Edit message" membuka editor dengan placeholder berupa chip bernama (mockup kotak 7; bagian Message dari
+  UD343 terjawab). Uji penulis saja: Terminal vitest 1732, `rail_check.mjs` 35 PASS (ikon tanda alert diukur dengan KS-34,
+  pesan tanpa kode {{...}}), `tests/test_shell_badges.py` (gagal pada kode lama), `look_check11` satu gagal lama yang sama.
+  Dua baris ledger `waiting`. Sisa: deploy M3 (beta), UD343 (sisa beda tampilan), UD344, UD337, UD341.
+- 2026-12-17 nomor ERRORS cabang ini M835-M845 diberi nomor baru M841-M851 (`main` sudah memakai M835-M840 dari
+  EXEC-CHART-PATTERNS, bertemu saat sinkron sebelum deploy M3; aturan AGENTS "an id taken twice renumbered"). Commit cabang ini
+  sebelum perubahan nomor ini (`19a5da6c` sampai `30d35486`) menyebut nomor lama: M835 = M841, ..., M845 = M851.
+- 2026-12-17 sinkron sebelum M3: `main` maju ke `6e24ba60` (EXEC-CHART-PATTERNS, 197 commit, beta sudah menjalankannya),
+  digabung ke branch (`4e5cb03e`, kedua sisi dipertahankan). Tes terkait pada hasil gabungan: Terminal vitest 1738, halaman
+  Alerts 5, edge-bff 274 + tes paket/tab, `rail_check.mjs` 35 PASS, self-test probe. Dua merah gabungan diperbaiki di merge
+  (M852: penunjuk baris, jumlah hak 80); satu merah milik EXEC-CHART-PATTERNS dibiarkan dan dilaporkan (tab lab Pattern
+  Scan tanpa teaser, M852 bagian 3).
 
 ## EXEC-REFINE-17DEC — perapian modul yang sudah ada, bukan fitur baru (dibuka user 2026-12-17; dijalankan sejak 2026-12-17 dengan go user, di branch sesi)
 
@@ -26121,8 +26172,8 @@ catatan ERRORS, ledger, KNOWN SLOP dan EXEC disatukan agen utama sesudah penggab
 sesi (`fa611f648`, `9bdc6c5d8`, `e7be24e25`, `2ad861082`; satu bentrok di SKILL.md, kedua sisi dipertahankan), lalu `origin/main`
 `e50dd6f4` (`3a277d539`). Semua perbaikan baru diuji pembuatnya sendiri (RECHECK.md: 24 baris `waiting`, 12 fitur
 `to_check`).
-- Selesai: RF3 (M861), RF4 (M850), RF5, RF6 (M856), RF7/RF12/RF14 (M853), RF8/RF13 (M851), RF9, RF10, RF15 (M855), RF16
-  (M857), RF17 (M852, garis kolom dan pembagi chart Terminal), RF18, RF19 (M860), RF20 (M868), RF21 (M862-M867, M869), RF22,
+- Selesai: RF3 (M861), RF4 (M858), RF5, RF6 (M856), RF7/RF12/RF14 (M853), RF8/RF13 (M859), RF9, RF10, RF15 (M855), RF16
+  (M857), RF17 (M873, garis kolom dan pembagi chart Terminal), RF18, RF19 (M860), RF20 (M868), RF21 (M862-M867, M869), RF22,
   RF23, RF25 (M854); RF21 tanpa M869. RF5 mengubah UD279 (bagian "Arti angka ini" kini tertutup di semua lebar, permintaan user RF5).
 - RF21 lebar laptop: Terminal, Radar, Broker P&L, Screener diperbaiki; Watchlist, Backtest, shell/Monitor, Sector,
   Leaderboard, Overview, Corporate Actions, Admin tanpa temuan selain M855; halaman Alerts belum ada.
@@ -26161,11 +26212,16 @@ sesi (`fa611f648`, `9bdc6c5d8`, `e7be24e25`, `2ad861082`; satu bentrok di SKILL.
     10 px di 1152 px; UD441). Pertanyaan baru: UD433-UD441.
   - Cek pada hasil gabungan: vitest Terminal 1794, Corporate Actions 68, Leaderboard 97, Broker P&L 175; look check
     Corporate Actions 74/74, Leaderboard 51/51, Broker P&L 129/129, look_check11 PASS sesudah perubahan alat bersama.
+  - **Nomor yang dipakai dua kali (sinkron dengan `main` `a7f743ce`, aturan AGENTS "an id taken twice renumbered"):** sesi
+    EXEC-TERMINAL-ALERTS di `main` sudah memakai ERRORS M850-M852, KNOWN SLOP KS-34/KS-35 dan UI_TABLES_LAYOUT L8; nomor
+    cabang ini diganti: M850 → M858, M851 → M859, M852 → M873; KS-34 → KS-36 (lebar laptop), KS-35 → KS-37 (Inter),
+    KS-36 → KS-38 (sama dengan mockup); L8 → L9 (lebar laptop), L9 → L10 (Inter); fixture probe `ks34` → `ks36` dan
+    gambarnya. Commit cabang sebelum penggantian ini menyebut nomor lama.
   - **Cek 1:1 dengan mockup (permintaan user 2026-12-17: "Sebelum nanti kau deploy, pastikan secara visual dan interaksi
     yang kamu sudah build 1:1 atau sama dengan mockup yang tadi sudah kita agree"):** mockup final FA6, mockup v2 FA5 dan
     mockup RF15 dirender berdampingan dengan hasil build pada lebar yang sama; gaya terhitung setiap kontrol dibaca; semua
     daftar dan pop dibuka; 25 interaksi dari catatan mockup FA6 dijalankan pada build (semua sama). Lima beda diperbaiki
-    (ERRORS M899, `32a6a215f`, `d1e9fcb33`); tombol kepala jendela ditanyakan (UD442). Kelas baru KNOWN SLOP KS-36.
+    (ERRORS M899, `32a6a215f`, `d1e9fcb33`); tombol kepala jendela ditanyakan (UD442). Kelas baru KNOWN SLOP KS-38.
   - Sinkron dengan `main` `fd7e8b76` (EXEC-TERMINAL-ALERTS A7-A9 dan M2, beta pada `28d6f79c`; `1f4332719`): halaman Alerts
     baru membawa salinan lapisan kanonik yang lama; disamakan (`81eb74877`, RF4 dan UD421; page_check Alerts 28 PASS).
     Bagian terbuka (pemilik agen utama, sebelum ronde cek): sapuan lebar laptop RF21 untuk halaman Alerts, yang belum ada
@@ -26412,7 +26468,7 @@ tidak kejadian lagi di design2 selanjutnya".
   sendirian di baris kedua; legenda di baris ketiga) dan baris tabel terlihat di antara kontrol dan kepala kolom saat
   digulir (jarak R11 tidak menutup kepala yang lebih tinggi); kepala Flow Timeline Terminal (judul dan tiga angka di satu
   baris, filter Broker, EDGE algo, Board, Investor, By type turun ke baris sendiri yang rata kanan).
-- Kelas: halaman diukur di 1440 dan 1152 px saja, tidak di antaranya (KNOWN SLOP KS-34, ditambahkan 2026-12-17).
+- Kelas: halaman diukur di 1440 dan 1152 px saja, tidak di antaranya (KNOWN SLOP KS-36, ditambahkan 2026-12-17).
 - Akar belum diukur (cek saat eksekusi, di setiap lebar 1152-1536 px dengan langkah 32 px, 1280 dan 1366): baris kontrol
   `flex-wrap` yang pecah di mana saja, dan pita penutup kepala lengket yang ukurannya untuk satu baris.
 - Rencana: semua halaman EDGE diukur di lebar itu (permintaan user: "cek lagi ada yg spt ini atau tidak"); setiap baris
@@ -26421,10 +26477,10 @@ tidak kejadian lagi di design2 selanjutnya".
 
 **RF22. Standar ke dokumen interaksi dan KNOWN SLOP.** Permintaan user pada RF17 (UD404) dan RF21.
 - Ditulis 2026-12-17 (dokumen saja, tanpa kode): `UI_TABLES_LAYOUT.md` T12 (garis kolom yang bisa diubah lebarnya: hitam
-  1 px tanpa bayangan), L5 (lebar 1152-1536 px dengan langkah 32 px, 1280, 1366) dan aturan baru L8 (baris kontrol pecah
+  1 px tanpa bayangan), L5 (lebar 1152-1536 px dengan langkah 32 px, 1280, 1366) dan aturan baru L9 (baris kontrol pecah
   hanya di antara kelompok utuh dengan satu rata; kepala lengket menutup pitanya); `CHART_INTERACTIONS.md` C19 (pembagi
-  chart sama dengan T12); KNOWN SLOP kelas KS-34 dan baris checklist-nya, lebar checklist ikut.
-- Saat eksekusi: jenis probe KNOWN SLOP untuk KS-34 (`probe/measure.mjs`, pasangan di `fixture.html`, `selftest.mjs`),
+  chart sama dengan T12); KNOWN SLOP kelas KS-36 dan baris checklist-nya, lebar checklist ikut.
+- Saat eksekusi: jenis probe KNOWN SLOP untuk KS-36 (`probe/measure.mjs`, pasangan di `fixture.html`, `selftest.mjs`),
   baris lebar di design system (`.claude/skills/edge-design-system/SKILL.md`, "Widths") dan salinan claude.ai-nya, dan
   entri ERRORS RF17 dan RF21 dengan baris indeks KNOWN SLOP-nya.
 
@@ -26573,8 +26629,8 @@ buat draft mockupnya dulu dan kirim ke saya."
 - Lanjutan user 2026-12-17: "Badge pakai B4... ini masukan ke page interaction nanti buat consistency. Also HTML bisa dibuat
   interaktif? Remember font harus INTER-- masukan jugananti ke page interaection dan SLOP MD". Ditulis hari itu:
   `CHART_INTERACTIONS.md` C20 (garis yang dipecah per jenis investor: Foreign/Both penuh dan badge terisi warna broker,
-  Domestic putus-putus dan badge warna lebih muda, kontras minimal 4.5:1), `UI_TABLES_LAYOUT.md` L9 (Inter di setiap
-  halaman dan mockup, mockup menyematkan woff2), KNOWN SLOP KS-35 dan baris checklist-nya. Mockup interaktif dibuat dengan
+  Domestic putus-putus dan badge warna lebih muda, kontras minimal 4.5:1), `UI_TABLES_LAYOUT.md` L10 (Inter di setiap
+  halaman dan mockup, mockup menyematkan woff2), KNOWN SLOP KS-37 dan baris checklist-nya. Mockup interaktif dibuat dengan
   Inter tersemat (diuji di Chromium: Inter `loaded`, tanpa error konsol; Alt+B dan seret, urut banyak kunci, Both/F/D,
   tambah broker, kunci sorotan) dan dikirim sebagai berkas HTML dan artifact claude.ai pribadi milik user.
 - Lanjutan user 2026-12-17: "Size wise tidak sama seperti current broker inventory sub panel.. cek lagi deh. design disini
@@ -26590,7 +26646,7 @@ buat draft mockupnya dulu dan kirim ke saya."
   pilihan Alt+B). Mockup O1 yang bisa dipakai dikirim (berkas HTML dan artifact pribadi, 720 × 620, bisa diubah ukurannya,
   Inter tersemat, data contoh buatan; diuji di Chromium tanpa error konsol): chip dengan pilihan Both / Foreign / Domestic
   di tombol kecil, tambah broker dengan jenis investornya, zoom roda di penunjuk, geser, klik ganda kembali; Alt+B dan seret
-  memilih periode, Zoom to pick, Clear pick, Reset zoom di pojok chart (baris kontrol tetap satu baris, L8); hover
+  memilih periode, Zoom to pick, Clear pick, Reset zoom di pojok chart (baris kontrol tetap satu baris, L9); hover
   menampilkan nilai setiap garis; kunci sorotan (klik, Ctrl+klik, Esc); tabel berkelompok Net accum / Net dist dengan
   kolom Net, High, Low, Avg buy, vs close, Buy days, Corr., urut banyak kunci (T9); Lot/Value dan Cumulative/Daily. Yang
   dibangun nanti mengikuti mockup ini, dengan data asli dan aturan zoom bersama (C15).
@@ -26734,7 +26790,7 @@ buat draft mockupnya dulu dan kirim ke saya."
   contoh buatan; README di folder yang sama) dan sebagai artifact pribadi user. Saat eksekusi: dibangun di jendela dan
   panel kanan Terminal (`terminal/src/app/popout.ts`, `broker.ts`, `invSpot.ts`) di atas data asli; bug garis harga
   (`popout.ts:232`) diperbaiki sebagai bagian dari FA6; RF11 (kunci sorotan pill) dan FA3/FA5 (Split, Net accum/dist)
-  dibangun bersama karena satu panel; aturan dokumen yang ditulis selama desain (C19, C20, T12, L7, L8, L9, KS-34, KS-35)
+  dibangun bersama karena satu panel; aturan dokumen yang ditulis selama desain (C19, C20, T12, L7, L9, L10, KS-36, KS-37)
   diterapkan; cek tampilan Terminal dan probe KNOWN SLOP di lebar 1152-1536 px.
 
 **Hasil eksekusi (2026-12-17, di branch sesi, belum di-deploy).** Laporan `verification/refine17/feature-a.md` dan

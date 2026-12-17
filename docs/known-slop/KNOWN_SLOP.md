@@ -540,7 +540,48 @@ names what to measure.
   }
   ```
 
-### KS-34 A layout measured only at the listed widths: control rows that wrap apart and sticky heads that let rows through on a laptop
+### KS-34 An icon not in the middle of its badge
+
+- **Looks like.** The clock in the round alarm mark of a drawing with an alert sits to the right of the circle's middle
+  (M851: 3 px in an 18 px circle); an icon in a selected rail button drawn a little to one side (the shell's Monitor,
+  1.4 px). The user, 2026-12-17: "icon jamnya tidak fully center di dalam lingkaran?" and the rule ("apabila icon ada di
+  dalam badge, maka harus dipastikan alignment horizontally dan vertically", `UI_TABLES_LAYOUT.md` L8).
+- **Why.** A badge that is a `<button>` keeps the browser's own padding (1 px 6 px in Chromium) unless it is reset, so a
+  small badge's content box is narrower than its icon and the icon overflows to one side; or the icon's own drawing is off
+  its viewBox's middle, so a box that is centred still shows it aside. The box is checked, not what is drawn.
+- **Detect (measured).** The probe's `icon-off-centre-in-badge`: for an icon alone in a box of at most 48 px drawn as a
+  shape (rounded, with a fill, a border or a shadow), the middle of its drawn shapes (each SVG shape's box on the screen,
+  half its stroke around it) against the badge's middle; more than 1 px off on either axis fails. Run it with each state of
+  the badge drawn (a selected button, a mark on a chart, an open toast).
+- **Examples.** M851 (the Terminal's `.dr-alarm`; the shell's Monitor icon selected).
+- **Code.** M851, `apps/edge-bff/terminal/src/styles/terminal.css` (fix `fe9e81e8`): the mark centres its one child and has no padding of its own:
+  ```css
+  .dr-alarm{width:18px;height:18px;display:grid;place-items:center;padding:0;border-radius:9px;/* ... */}
+  ```
+- **Picture.** ![KS-34: a 12 px clock 3 px right of its 18 px circle's middle; right: in the middle, padding 0](screenshots/ks34-icon-off-centre-in-badge.png)
+
+### KS-35 An internal code shown where the person reads words
+
+- **Looks like.** The alert dialog's Message field reads "{{ticker}}, {{interval}} Close Crossing 3,440" and its buttons
+  "{{close}}" (M850, the user: "di alert box masih ada tulisan {{}}?"); the Alerts page names an alert "Indicator · I63"
+  instead of "Alpha · Alpha Stochastic" (M841).
+- **Why.** The page shows what the server stores or the code keys on (a template the server fills, a registry id) because
+  the form edits that value directly, or because the table that turns the key into words leaves some keys out (the lab
+  items of a public build).
+- **Detect (measured).** The probe's `template-code-shown`: a `{{name}}` in a text, a field's value or its placeholder. An
+  id: read every label a page derives from a registry with the lab items on (the beta's admin) and off, against the
+  registry's names.
+- **Examples.** M850 (the Terminal's alert dialog), M841 (the Alerts page's names of lab indicators).
+- **Code.** M850, `apps/edge-bff/terminal/src/app/alertModel.ts` (fix `fe9e81e8`): the dialog shows the template in words, each
+  placeholder its example value or its word; the editor shows each as a chip named in words, and what is sent stays the
+  template (`app/alerts.py` `message_of` fills it when the alert fires):
+  ```ts
+  export const messageWords = (t: string, examples: Partial<Record<Placeholder, string>>): string =>
+    messageParts(t).map(x => 'p' in x ? (examples[x.p] || PLACEHOLDER_WORDS[x.p]) : x.text).join('');
+  ```
+- **Picture.** ![KS-35: a message field with {{ticker}} and a {{close}} button; right: the message in words, Close 4,310](screenshots/ks35-template-code-shown.png)
+
+### KS-36 A layout measured only at the listed widths: control rows that wrap apart and sticky heads that let rows through on a laptop
 
 - **Looks like.** On a 14" laptop at 100% zoom (a width between 1152 and 1536 px) a head's controls wrap wherever the browser
   breaks them: one group alone at the right of a line, the next line starting at the left, half-empty lines (the Radar's
@@ -555,17 +596,17 @@ names what to measure.
   for each control row read how many lines its children occupy and each line's left and right edges against the row's
   content box (every line starts at the same edge, no line holds one group pushed to the far side, a break falls only
   between whole groups); scroll each list under its sticky head and look for any text box of the list inside the band
-  between the head's top and the scroll box's top (none). `UI_TABLES_LAYOUT.md` L5 and L8. The probe's kinds for it
+  between the head's top and the scroll box's top (none). `UI_TABLES_LAYOUT.md` L5 and L9. The probe's kinds for it
   (EXEC-REFINE-17DEC RF22): `control-row-lines-apart` (a wrapping row of controls whose lines start at different edges),
   `control-group-split` (a segmented control, a radio group, a tab list or a labelled control on two lines) and
   `sticky-head-lets-rows-through` (the band from the scroll box's top to a stuck head's bottom changes its pixels while
   the list scrolls under it, read twice at 40 and 80 px past the stick point); `--widths laptop` runs every width above.
-  Its pair: `probe/fixture.html` section `ks34`, picture `screenshots/ks34-laptop-rows-and-sticky-heads.png`.
-- **Picture.** ![KS-34: a control row that wraps apart, a group split, a head that lets rows through; and the rule](screenshots/ks34-laptop-rows-and-sticky-heads.png)
+  Its pair: `probe/fixture.html` section `ks36`, picture `screenshots/ks36-laptop-rows-and-sticky-heads.png`.
+- **Picture.** ![KS-36: a control row that wraps apart, a group split, a head that lets rows through; and the rule](screenshots/ks36-laptop-rows-and-sticky-heads.png)
 - **Examples.** Found by the user 2026-12-17 (EXEC-REFINE-17DEC RF21: the Radar's Candidates head on a 14" screen, and the
   Terminal's Flow Timeline head); its ERRORS entry is written with the fix.
 
-### KS-35 Text in a font other than Inter
+### KS-37 Text in a font other than Inter
 
 - **Looks like.** A mockup or a page whose text is drawn in the system font (Arial, Helvetica, Segoe UI, DejaVu) because
   Inter was named in the CSS but never loaded: the letters are wider or narrower than on EDGE, figures no longer line up
@@ -574,11 +615,11 @@ names what to measure.
   to load it from, so the browser falls back without a sign.
 - **Detect (measured).** In the browser before any screenshot: `await document.fonts.ready`, then
   `document.fonts.check('12px Inter')` is true and a `FontFace` named Inter has status `loaded`; a mockup embeds
-  `apps/edge-bff/static/fonts/inter-latin-wght-normal.woff2` as a data URI (`UI_TABLES_LAYOUT.md` L9).
+  `apps/edge-bff/static/fonts/inter-latin-wght-normal.woff2` as a data URI (`UI_TABLES_LAYOUT.md` L10).
 - **Examples.** Found by the user 2026-12-17 on the static mockups of EXEC-FEATURE-ADD-17DEC FA6 (they named Inter without
   loading it). No ERRORS entry (a mockup, no page shipped).
 
-### KS-36 A build that departs from the mockup the user agreed
+### KS-38 A build that departs from the mockup the user agreed
 
 - **Looks like.** The built page or window is close to the agreed mockup but not the same: a control drawn with the page's
   own older component (a bordered segment where the mockup has a grey track with the chosen one raised white), a smaller
@@ -792,19 +833,21 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M830 | Terminal on a phone: the intraday note over the time axis's labels | KS-08, KS-04 |
 | M835 | Chart pattern engine, first build: a state on the catch-up clock hid a change, a rule applied at one moment of a pattern's life, a causality check that compared only the fields its author named | KS-18, KS-24, KS-29 |
 | M836 | Chart pattern engine before the final test: a validator listing keys by hand, a length limit counted from another bar, an anchor with another point's knownAt, a mark's rule not applied to the next family, a tie-break that read a name | KS-18, KS-22, KS-23, KS-24 |
-| M850 | Dark theme: the selected button of a segmented control could not be seen on most pages | KS-06, KS-23 |
-| M851 | Sector colours followed position or order, not the sector; picked stocks took sector colours | KS-23, KS-24 |
-| M852 | The resizable column border and the Terminal divider drew a 3 px line with an 8 px glow | KS-06 |
+| M841 | The Alerts page names an alert on a lab indicator by its id, under the wrong kind, on the beta | KS-35 |
+| M850 | The alert dialog shows the message's template codes ({{ticker}}) instead of words | KS-35 |
+| M851 | The alarm mark's clock sits 3 px right of its circle's middle | KS-34 |
 | M853 | Sector Analysis window trees and pair matrix could not be sorted | KS-24 |
 | M854 | Market Overview: the Market map picker offered no sector | KS-24 |
 | M855 | Leaderboard tiles and window table heads of their own beside the design system's | KS-23 |
 | M856 | Sector Analysis: a grey band on the chosen column read as a sort box | KS-06 |
 | M857 | Leaderboard: a sort note on its own line beside an empty slot | KS-02 |
+| M858 | Dark theme: the selected button of a segmented control could not be seen on most pages | KS-06, KS-23 |
+| M859 | Sector colours followed position or order, not the sector; picked stocks took sector colours | KS-23, KS-24 |
 | M860 | Terminal multi-chart: Sync Symbol and Interval forwarded events instead of holding a state | KS-11, KS-24 |
 | M861 | Broker P&L: a period picked with Alt+B re-zoomed the charts | KS-10 |
-| M862 | Terminal Flow Timeline head wrapped apart at laptop widths | KS-34 |
-| M863 | Radar Candidates head wrapped apart at laptop widths | KS-34 |
-| M864 | Terminal right panel: Top N and the board wrapped the board alone to the far right | KS-34 |
+| M862 | Terminal Flow Timeline head wrapped apart at laptop widths | KS-36 |
+| M863 | Radar Candidates head wrapped apart at laptop widths | KS-36 |
+| M864 | Terminal right panel: Top N and the board wrapped the board alone to the far right | KS-36 |
 | M865 | Broker P&L cost card hid its list at 1384-1480 px | KS-03, KS-05 |
 | M866 | Screener results filter cut at 1184-1248 px: a container query aimed at its own container | KS-01, KS-29 |
 | M867 | Terminal legend drawn under the chart's notes on 1H at 1184-1366 px | KS-08 |
@@ -813,6 +856,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M870 | Broker inventory window: the close stopped short of the broker lines without saying why | KS-14 |
 | M871 | Broker inventory window build: axis stretch, cut row, mark past the screen, note wrap, badges past the pane, dates past the data | KS-03, KS-04, KS-08, KS-09, KS-14 |
 | M872 | Two rules for one Domestic shade (the price chart's box and the Broker inventory window) | KS-23 |
+| M873 | The resizable column border and the Terminal divider drew a 3 px line with an 8 px glow | KS-06 |
 | M880 | Terminal Loaders with Show Sellers listed sellers and drew no lines for them | KS-24 |
 | M881 | FL52's legend said "No value" where its lines had values | KS-21 |
 | M882 | The Loaders legend ran past the window once the sellers had lines | KS-04 |
@@ -825,7 +869,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M896 | Corporate Actions: Period ranges across two years ended in "…" | KS-01, KS-29 |
 | M897 | `shared/table-fit.ts` left a sideways scrollbar out of a list's frame | KS-03, KS-05 |
 | M898 | Broker P&L page: the Stocks table box cuts its last row by 10 px at 1152 px (open, UD441) | KS-03, KS-05 |
-| M899 | The Broker inventory window and the Leaderboard tiles departed from the agreed mockups in five details | KS-36, KS-07 |
+| M899 | The Broker inventory window and the Leaderboard tiles departed from the agreed mockups in five details | KS-38, KS-07 |
 
 ### Checker findings with no ERRORS entry
 

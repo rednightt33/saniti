@@ -2176,8 +2176,8 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
     R.ud428 = U;
   }
   await ctx.close() }
-/* EXEC-REFINE-17DEC RF21 (the user 2026-12-17 on a 14" screen: "Contoh lain adalah FLOW timeline"; UI_TABLES_LAYOUT.md L8,
-   KNOWN SLOP KS-34): at the laptop widths (less the shell's 56 px rail; 1440 and 1152 too) and on the phone, D and 1H, the
+/* EXEC-REFINE-17DEC RF21 (the user 2026-12-17 on a 14" screen: "Contoh lain adalah FLOW timeline"; UI_TABLES_LAYOUT.md L9,
+   KNOWN SLOP KS-36): at the laptop widths (less the shell's 56 px rail; 1440 and 1152 too) and on the phone, D and 1H, the
    right panel open: the Flow Timeline head's lines all start at one left edge (one line, or the designed two: the title,
    the figures and the chevron, then the filters from the left; three on a phone), the chevron on the first line, every
    filter on one line where the head has two; the Top N choice and the board of Top brokers and of the Foreign x Domestic

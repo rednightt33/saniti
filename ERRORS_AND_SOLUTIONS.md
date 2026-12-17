@@ -8995,7 +8995,7 @@ in its staleness check.
 - **Verified cause:** the builders reused the page's existing components and tokens (the Terminal's `.seg`, `--text-3`)
   and checked against the rules, not against the mockup; (e) the RF15 mockup was drawn at 1400 px for the window, without
   the EDGE shell's 56 px rail, so the real tile is 6 px narrower (176 px) and the 153.3 px sentence wrapped.
-- **General class:** a build that departs from the agreed mockup (KS-36, new), through a control of the page's own beside
+- **General class:** a build that departs from the agreed mockup (KS-38, new), through a control of the page's own beside
   the mockup's (KS-07).
 - **Solution (`32a6a215f`, `d1e9fcb33`):** the window's segments, heads, investor list and Add list as the mockup
   (`terminal/src/styles/invWindow.css`, `app/invWindow.ts`); a broker not on the chart a neutral dash (it has no colour
@@ -9007,7 +9007,7 @@ in its staleness check.
 - **Status:** fixed on the branch; look_check11 PASS, Leaderboard check 51/51 and refine17 11/11, the comparison scripts
   (scratchpad `parity/`); tested by its author only.
 - **Lesson:** a mockup the user agreed is a check of its own before the deploy: side by side at the same width, the
-  build in the shell's frame, each control's computed look and the mockup's interaction list (KS-36).
+  build in the shell's frame, each control's computed look and the mockup's interaction list (KS-38).
 
 ### M898 — Broker P&L page: the Stocks table box cuts its last row by 10 px at 1152 px (found 2026-12-17 by the FOLLOW-P builder's KNOWN SLOP probe; already on `a9e9a8236`; OPEN: asked as UD441)
 
@@ -9231,14 +9231,14 @@ in its staleness check.
 ### M864 — Terminal right panel: Top N and the board wrapped the board alone to the far right (found 2026-12-17 by the REFINE-B builder's laptop sweep, RF21; fixed in `595b73b80` on the branch, not deployed; tested by its author only)
 
 - **Verified cause:** 258 px needed in a 251 px row (the 280 px panel under 1400 px) with `margin-left:auto`.
-- **General class:** a control row broken apart at laptop widths (KS-34).
+- **General class:** a control row broken apart at laptop widths (KS-36).
 - **Solution:** one line, the Top N buttons sharing the rest (`595b73b80`).
 - **Status:** fixed on the branch; tested by its author only.
 
 ### M863 — Radar Candidates head wrapped apart at laptop widths (found 2026-12-17 by the user, EXEC-REFINE-17DEC RF21; fixed in `dbcb6d69f` on the branch, not deployed; tested by its author only)
 
 - **Verified cause:** a container breakpoint (1220 px) put the controls beside the title whatever they needed.
-- **General class:** KS-34.
+- **General class:** KS-36.
 - **Solution:** `fitCtHead` by the head's own need: the controls on one line, or under the title from the left
   (`dbcb6d69f`).
 - **Status:** fixed on the branch; tested by its author only.
@@ -9246,7 +9246,7 @@ in its staleness check.
 ### M862 — Terminal Flow Timeline head wrapped apart at laptop widths (found 2026-12-17 by the user, EXEC-REFINE-17DEC RF21; fixed in `595b73b80` and `12f59430a` on the branch, not deployed; tested by its author only)
 
 - **Verified cause:** `flex-wrap:wrap` with a right-pushed filter group, checked only at 1440 and 1152 px.
-- **General class:** KS-34.
+- **General class:** KS-36.
 - **Solution:** `fitFlowHead`: one line, or a designed two lines (three on a phone) (`595b73b80`, `12f59430a`).
 - **Status:** fixed on the branch; tested by its author only.
 - **Lesson:** a head with right-pushed groups gets a designed break, measured at every laptop width.
@@ -9318,13 +9318,13 @@ in its staleness check.
 - **Status:** fixed on the branch; tested by its author only.
 - **Lesson:** T9 covers trees and matrices too.
 
-### M852 — The resizable column border drew a 3 px line with an 8 px glow (found 2026-12-17 by the user, EXEC-REFINE-17DEC RF17, UD404; fixed in `61f4a63f6` and, for the Terminal divider, `304d02806` on the branch, not deployed; tested by its author only)
+### M873 — The resizable column border drew a 3 px line with an 8 px glow (found 2026-12-17 by the user, EXEC-REFINE-17DEC RF17, UD404; fixed in `61f4a63f6` and, for the Terminal divider, `304d02806` on the branch, not deployed; tested by its author only)
 
 - **Verified cause:** `shared/col-borders.css:8` and the Terminal's `grid/grid.css:18`.
 - **Solution:** a plain 1 px `--text` line, no shadow (T12, C19); the drag area unchanged (`61f4a63f6`, `304d02806`).
 - **Status:** fixed on the branch; tested by its author only.
 
-### M851 — Sector colours followed position or order, not the sector; picked stocks took sector colours (found 2026-12-17 by the user, EXEC-REFINE-17DEC RF8/RF13; fixed in `eda4d2258`, `9356e93d3` and `66a77311d` on the branch, not deployed; tested by its author only)
+### M859 — Sector colours followed position or order, not the sector; picked stocks took sector colours (found 2026-12-17 by the user, EXEC-REFINE-17DEC RF8/RF13; fixed in `eda4d2258`, `9356e93d3` and `66a77311d` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** one sector blue on the card, red in a window, black when chosen; the Overview's Sector Performance coloured
   best and worst by rank.
@@ -9338,7 +9338,7 @@ in its staleness check.
   EXEC-REFINE-17DEC RF8/RF13).
 - **Lesson:** colour the thing, not its place.
 
-### M850 — Dark theme: the selected button of a segmented control could not be seen on most pages (found 2026-12-17 by the user, EXEC-REFINE-17DEC RF4; fixed in `5b8740ede` on the branch, not deployed; tested by its author only)
+### M858 — Dark theme: the selected button of a segmented control could not be seen on most pages (found 2026-12-17 by the user, EXEC-REFINE-17DEC RF4; fixed in `5b8740ede` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** Admin New/Done/All and every page's period buttons showed no selected state in dark.
 - **Verified cause:** design-system decision 3 (`edge-canonical.css:69-71`) paints `--surface` with `--raise`, which has no
@@ -9351,6 +9351,204 @@ in its staleness check.
 - **Status:** fixed on the branch; tested by its author only (`verification/refine17/seg_dark.mjs`, 9 pages, both themes).
 - **Lesson:** a state token needs its dark value; a page that copies the system carries a tested copy.
 
+### M852 — CI on `main` `6e24ba60` (another session's push, EXEC-CHART-PATTERNS): the guide's pointers, the capability count of the two sessions' migrations, and Pattern Scan without a teaser (found 2026-12-17 in the sync before the M3 deploy; two parts fixed in the merge `4e5cb03e`, one part the other execution's)
+
+- **Symptom:** run of `6e24ba60`, Backtest look-ahead gate, job screener-worker: the four `SCREENER_ONBOARDING.md`
+  pointers into `apps/edge-bff/app/main.py` not on their symbols (the other session's lines moved them). On the merged code
+  (and on `6e24ba60` alone, run in a worktree): `tests/test_plan_catalog.py::test_every_seed_capability_has_a_plain_meaning`
+  "assert 80 == 79" and `tests/test_tab_states.py::test_every_tab_with_a_view_has_a_teaser_...` "AssertionError: pattern_scan".
+- **Root cause (verified, the logs and the migrations):** (1) the guide's pointers, the class of M848; (2) the count pinned 79
+  after this branch's `20261217_013` (alerts.view, alerts.teaser); EXEC-CHART-PATTERNS's `20261217_021` adds
+  `pattern_scan.view`, each side right alone, 80 together; (3) `pattern_scan.view` has no `pattern_scan.teaser`, which the
+  tab test asks of every tab with a view; Pattern Scan is a lab tab (CP53 B: its rail entry goes only to its holders).
+- **Solution:** (1) and (2) in the merge `4e5cb03e`: the pointers moved to the merged file (the pointer test passes), the count
+  80 with both migrations named. (3) not changed here: whether a lab tab needs a teaser (a migration) or the test leaves lab
+  tabs out is EXEC-CHART-PATTERNS's decision; told to the user with the M3 report.
+- **Status:** (1), (2) fixed in `4e5cb03e`; (3) open, EXEC-CHART-PATTERNS's (owner: that execution; trigger: its CI read).
+- **Lesson:** a sync before a deploy runs the tests that pin counts and lists on the merged result, and reads the CI of the
+  `main` it merges (M849's class).
+
+### M851 — The alarm mark's clock sits 3 px right of its circle's middle (found 2026-12-17 by the user; fixed in `fe9e81e8` on the session branch, not deployed, UD345 "A")
+
+- **Symptom:** the user (2026-12-17, on the visual check's pictures): "icon jamnya tidak fully center di dalam
+  lingkaran?". Measured in Chromium on the Terminal's build (f98e69cf): the 12 px clock of `.dr-alarm` (the mark of a
+  drawing with an alert, on the price chart and on an indicator's pane) is 3 px right of the 18 px circle's middle, 0 px
+  down (its drawn shapes' box against the circle's).
+- **Root cause (verified, the computed style):** `.dr-alarm` (`terminal/src/styles/terminal.css`) is a `<button>` with
+  `display:grid; place-items:center` but no padding of its own, so it keeps the browser's (1 px 6 px); its content box is
+  6 px wide for a 12 px icon, and the icon overflows to the right. With `padding:0` it sits in the middle (measured: 3 px
+  from each side).
+- **General class:** an icon alone in a badge not in its middle (KS-34). Measured across the alert surfaces and the shell
+  with the new probe kind: one more, the shell's Monitor icon in its selected rail button, 1.4 px right (its glyph drawn
+  off its viewBox's middle); every other badge measured within 1 px (UI_TABLES_LAYOUT.md section 5, L8).
+- **Solution:** `padding:0` on `.dr-alarm`; the Monitor glyph moved to its viewBox's middle; the user's rule is
+  written as `UI_TABLES_LAYOUT.md` L8 (pointer in `CHART_INTERACTIONS.md` section 4), measured by the known-slop probe's
+  `icon-off-centre-in-badge` (KS-34, its fixture pair and self-test), and both are measured: `rail_check.mjs` (every alarm mark) and `tests/test_shell_badges.py` (every rail button selected).
+- **Status:** fixed in `fe9e81e8` on the session branch (not deployed): `.dr-alarm` padding 0, the Monitor glyph moved; tested by
+  its author only (`rail_check.mjs` measures every alarm mark with the probe's KS-34 kind; `tests/test_shell_badges.py` draws
+  every rail button selected, fails on the code before the fix); re-check waiting.
+- **Lesson:** a badge that is a button resets its padding; an icon's place is measured from its drawn shapes, not its box.
+
+### M850 — The alert dialog shows the message's template codes ({{ticker}}) instead of words (found 2026-12-17 by the user; fixed in `fe9e81e8` on the session branch, not deployed, UD345 "A")
+
+- **Symptom:** the user (2026-12-17): "di alert box masih ada tulisan {{}}?". The Message field of the Terminal's alert
+  dialog opens on "{{ticker}}, {{interval}} Close Crossing 3,440" and its buttons read "{{ticker}}", "{{interval}}",
+  "{{close}}" ... (measured: the probe's `template-code-shown` on the textarea and seven buttons). ALERTS_MOCKUP.html box 2
+  shows the message in words ("BBCA, 15m Crossing trend line") and box 7 its editor with chips and example values.
+- **Root cause (verified, the code):** `terminal/src/app/alertDialog.ts` edits the message as the raw template the server
+  fills (`app/alerts.py` `message_of`): the field holds `defaultMessage(name)` (`alertModel.ts`) and each chip inserts
+  `{{p}}` text; no part of the dialog renders the template in words.
+- **General class:** an internal code shown where the person reads words (KS-35): a template's codes here; an indicator's
+  id ("Indicator · I63") in M841. Measured with the new probe kind on the Alerts page (none) and the shell (none); the
+  dialog is the only place.
+- **Solution:** the dialog shows the message in words, filled with example values of this alert (its ticker,
+  interval, the close now, the line's value); "Edit message" opens the editor of ALERTS_MOCKUP box 7, where each
+  placeholder is a chip named in words with its example value (Ticker BBCA, Close 9,875) and what is stored stays the
+  template the server fills. This is the Message item of UD343 (the dialog's look against the mockup).
+- **Status:** fixed in `fe9e81e8` on the session branch (not deployed): the message in words and its chip editor; tested by its
+  author only (`tests/alertChoices.test.ts`, `rail_check.mjs`: the words, the chips, no `{{code}}` in the dialog or its
+  editor, the template sent); re-check waiting.
+- **Lesson:** what the server stores (a template, an id) is never what the person reads; a dialog renders it in words.
+
+### M849 — CI red on `main` `fd7e8b76` (Backend tests, edge-bff): the visitor's pinned rights lacked the Alerts lock page of migration 013 (found 2026-12-17 in the CI read at the end of M2; fixed in `e4f9e2ed` on the session branch, not deployed)
+
+- **Symptom:** run `50101971757`, job `edge-bff` (`154475897108`): 1 failed of 1,624 (1 rerun, passed: the bookmark
+  browser test, not this work). `tests/test_guest.py::test_a_visitor_reads_bbca_and_the_whole_ticker_list_and_is_refused_another_ticker`:
+  "At index 0 diff: 'alerts.teaser' != 'backtest.example'".
+- **Root cause (verified, the log and the migration):** `20261217_013` (A8, UD336 3A) gives the visitors' plan
+  `alerts.teaser`; the test pins a visitor's capability list in full. The author ran the plan, tab and page tests
+  (test_plan_catalog, test_live_switch, test_alerts_page) but not test_guest, which is in the full suite CI runs.
+- **General class:** a change of a plan's rights pinned by tests outside the ones named after the change (M833 the same:
+  the capability count; the beta's and live site's tests, the access matrix snapshot).
+- **Solution:** the visitor's list names `alerts.teaser` with its migration; `tests/test_guest.py` 17 passed.
+- **Status:** fixed in `e4f9e2ed` on the session branch (not deployed); nothing deployed was wrong (the test pins a record, the
+  rights are as decided).
+- **Lesson:** a migration that changes a plan's rights runs every test that names a neighbouring capability
+  (`grep -rln "corp_actions.teaser" apps/edge-bff/tests`: the lists pinned in full), not only the tests named after it.
+
+### M848 — CI red on `main` `fd7e8b76` (Backtest look-ahead gate, screener-worker): four line pointers of SCREENER_ONBOARDING.md into edge-bff's main.py stale after the Alerts page (found 2026-12-17 in the CI read at the end of M2; fixed in `10fdd4f5` and `f98e69cf` on the session branch, not deployed, its push to `main` asked)
+
+- **Symptom:** run `50101971919`, job `screener-worker` (`154475891858`), `tests/onboarding_pointers.test.ts`:
+  "`screeners.routes` is not on the first cited line of apps/edge-bff/app/main.py:1027", and the same for `main.py:708`
+  `screener`, `main.py:812-878` `page_app`, `main.py:157-160` `SCREENER_CSP`. The runs of `28d6f79c` were cancelled by
+  this push, so `fd7e8b76` is the first red one; the beta runs `28d6f79c`, whose code is not wrong (the test pins a guide).
+- **Root cause (verified, the log and the diff):** A8 (`849bb92e`) added lines to `apps/edge-bff/app/main.py` (the
+  Alerts page's folder, route and policy), which moved the four cited lines by 3 to 5. The pointer test was not run:
+  M832's lesson named "a Screener core file", while the guide also points into edge-bff, the publisher and other services.
+- **General class:** a guide with line pointers into files of other services goes stale on any change of a cited file
+  (M370, M467, M616, M674, M729, M770, M811, M832 and this one; UD227 asks the user for a check that runs by itself before
+  a push, still open).
+- **Solution:** the four pointers moved to their symbols' lines (`main.py:1033`, `:712`, `:817-883`, `:161-164`, after the
+  line M841's lab build added too); the pointer test passes locally (2 of 2, with the backtest-worker loader), run again
+  after each change of `main.py` in this work, as the lesson below says.
+- **Status:** fixed on the session branch; on `main` with the user's go (no service watches the guide, so the push
+  deploys nothing).
+- **Lesson:** before a push, a change of any file that `SCREENER_ONBOARDING.md` cites (not only the Screener core) runs
+  `apps/screener-worker/tests/onboarding_pointers.test.ts`; `git diff --name-only origin/main | xargs -I{} grep -l {}
+  SCREENER_ONBOARDING.md` shows whether one is cited.
+
+### M847 — Alert toast and browser notification do not say the date of the data the firing read (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
+
+- **Symptom:** the shell's toast reads "ANTM trend line break · ANTM · 23:38 WIB · ANTM at 2,560": the time is when
+  the alert fired, not the bar or the broker data it read. The browser notification shows the name, the ticker and the
+  message only. ALERTS_MOCKUP.html box 10: "Bar 10:30 WIB · ~10 min delayed" for a price alert, "Broker data of Thu 17
+  Dec" for a Flow alert; the design system: every figure says the date of its data.
+- **Root cause (verified, the code):** `apps/edge-bff/static/edge-app.js:3308-3312` (the toast) and `:3326` (the
+  notification) write `fired_at` and `message` only, though each stream row carries `bar_time`, `data_date` and `late`
+  (`app/alerts.py` `events_after`); the Alerts page's Log already words them (`alerts/src/model.ts` `dataOf`).
+- **General class:** a notice that shows a figure without the date of its data, wherever a firing is shown (toast,
+  browser notification, email: `app/alerts.py` `alert_email` writes "Bar 2026-12-17 10:30", raw).
+- **Solution (proposed):** the toast and the notification say the data's date with the Log's words (one wording for the
+  three places), the email too.
+- **Status:** fixed in `f98e69cf` on the session branch (not deployed): `app/alerts.py` `data_words`, `event_of`; tested by its
+  author only (`tests/test_alerts.py`, `tests/test_alerts_page.py` the toast's "1D bar of 2026-12-17", `page_check.mjs`);
+  re-check waiting.
+- **Lesson:** a new surface that shows a firing reuses the one wording of its data date.
+
+### M846 — Right-click on a drawing that is not selected offers no "Add alert on …" (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
+
+- **Symptom:** right-clicking a trend line drawn and left alone shows "Reset chart view, Remove 1 drawing, Remove 4
+  indicators"; "Add alert on trend line…" appears only after the line is clicked first. ALERTS_MOCKUP.html box 1: a
+  right-click on the drawing.
+- **Root cause (verified, the code):** `apps/edge-bff/terminal/src/app/drawings.ts:734-742` (`openCtx`) offers the alert
+  for exactly one selected drawing; the right-click handler (`:759-766`) does not select the drawing under the pointer.
+- **General class:** a menu that reads the selection, not the object under the pointer (every drawing action of the
+  right-click menu).
+- **Solution (proposed, the user's call):** a right-click on a drawing selects it before the menu opens, as TradingView
+  does; or keep the selection first.
+- **Status:** fixed in `f98e69cf` on the session branch (not deployed): `drawings.ts` `pickHovered` on the price chart, the panes
+  and the Flow Timeline; tested by its author only (`rail_check.mjs` "a right-click on a line not chosen before offers its
+  alert first"); re-check waiting.
+
+### M845 — An alert on a line drawn on an indicator or Flow pane cannot be made from the Terminal (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
+
+- **Symptom:** a horizontal line drawn on the FL34 pane, selected and right-clicked, shows the main chart's menu ("Reset
+  chart view", "Remove drawings" off); there is no "Add alert on horizontal line…". ALERTS_MOCKUP.html box 5, approved in
+  the plan (EXEC-TERMINAL-ALERTS: "gambar di panel indikator atau Flow membaca nilai panel itu"; the user 2026-12-17:
+  "horizontal ini bisa kita kasih alert apabila spike hijau mengenai line tersebut", "Alert mengikuti aturan panel yang
+  baru").
+- **Root cause (verified, the code):** `drawings.ts:738` reads only the main chart's drawings (`dm`), not the panes'
+  (`hosts`) nor the Flow Timeline's; the dialog has no subject choice of the pane's series; nothing sends the new subject
+  when a pane's settings change (`apps/edge-bff/alerts/CONTRACT.md` 2.1: `PATCH /api/v1/alerts/{id}`; no such call in
+  `terminal/src`). edge-bff and the alert worker accept `pane_<hex>` and `flow` sets (`alert-worker/src/conditions.ts:187`).
+- **General class:** an approved part of A6 left unbuilt and not listed as open (AGENTS.md Findings and fixes, rule 1).
+- **Solution (proposed):** the pane's and the Flow Timeline's drawing menus offer the alert (the subject is the pane's
+  series, chosen when it draws more than one), and a change of the pane's settings sends the new subject to its alerts.
+- **Status:** fixed in `f98e69cf` on the session branch (not deployed) for the indicators' panes (the menu, the mark, the follow-up
+  of the pane's settings); tested by its author only (`rail_check.mjs`: a line on the FL34 pane, its alert's set and series,
+  its mark, the PATCH after a settings change); re-check waiting. Open part: a line on the **Flow Timeline** has no series
+  the worker can compute, so it gets no alert; asked as UD344 (EXEC-TERMINAL-ALERTS register).
+
+### M844 — The alert dialog's source choice cuts the output's name for a long indicator title (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
+
+- **Symptom:** "Alpha KAMA (89, 0.66, 0.0645, T3," shows the same for the KAMA line, ENTER LONG and Colour state;
+  "Institutional vs Retail Net (Regular, 2…" for every FL34 output. The user cannot see which output is chosen.
+  ALERTS_MOCKUP.html box 4: the indicator and its output in two choices, the outputs grouped by kind.
+- **Root cause (verified, the code):** `terminal/src/app/alertDialog.ts:140` one select of every series of every
+  indicator, each labelled "<title with parameters> · <output>", in a fixed-width field; the output comes last.
+- **General class:** a label whose distinguishing part is at its end, in a field narrower than its longest choice
+  (design system rule 8: a choice that does not fit ends in "…"; here the part cut is the one that matters).
+- **Solution (proposed):** two choices, the indicator then its output (grouped Signals, States, Lines), as the mockup.
+- **Status:** fixed in `f98e69cf` on the session branch (not deployed): two choices (`al-grp`, `al-out`), `outputLabel`, `preferred`;
+  tested by its author only (`tests/alertChoices.test.ts`, `rail_check.mjs` "an Alpha opens on its first signal"); re-check
+  waiting.
+
+### M843 — A drawing's current value shown with four decimals in the alert dialog ("now 3,779.5044") (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
+
+- **Symptom:** the dialog of a trend line alert reads "trend line · now 3,779.5044"; ALERTS_MOCKUP.html box 2: "now
+  9,860".
+- **Root cause (verified, the code):** `alertDialog.ts:147` formats the value with `maximumFractionDigits: 4` whatever
+  the place the drawing is on.
+- **General class:** a value shown without its unit's format (a price, a percent of a pane, a ratio).
+- **Solution (proposed):** the value in the format of its unit: prices as prices (`shared/fmt.ts` `price`), a pane's
+  value in the pane's unit.
+- **Status:** fixed in `f98e69cf` on the session branch (not deployed): `alertModel.ts` `valueWords`; tested by its author only
+  (`tests/alertChoices.test.ts`, `rail_check.mjs` "now 3,780"); re-check waiting.
+
+### M842 — Two rows labelled "Condition" in the alert dialog of a drawing (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
+
+- **Symptom:** the drawing's dialog shows "Condition: Close" and under it "Condition: Crossing"; the other dialogs label
+  the second row "Operator".
+- **Root cause (verified, the code):** `alertDialog.ts:141` and `:145` both call `row('Condition', …)`.
+- **Solution (proposed):** the second row "Operator", as the other dialogs.
+- **Status:** fixed in `f98e69cf` on the session branch (not deployed); tested by its author only (`rail_check.mjs` "the drawing's dialog:
+  Condition (Price, Close) then Operator"); re-check waiting.
+
+### M841 — The Alerts page names an alert on a lab indicator by its id, under the wrong kind, on the beta (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
+
+- **Symptom:** an alert on I63 (Alpha Stochastic, stage lab) reads "Indicator · I63"; it should read "Alpha · Alpha
+  Stochastic", and the kind filter "Alpha" misses it. The same for I61–I67 and FL53–FL57 (their names).
+- **Root cause (verified, the code and the build):** `apps/edge-bff/alerts/vite.config.ts` builds the page with
+  `releaseFilter({ lab: false })` only, so the registries it bundles hold no lab item (the built file has no "I63");
+  `app/main.py:894` serves it without a lab build, while the Terminal (`TERMINAL_LAB_APP`) and the Backtest
+  (`BACKTEST_LAB_APP`) give the admin on the beta a lab build. The admin makes alerts on lab indicators there.
+- **General class:** a page that names catalog items from the registries with a public build only, beside a page that
+  lets the admin use lab items (check: every page_app without a lab build that bundles a registry).
+- **Solution (proposed):** a lab build of the Alerts page for the admin on the beta (`page_app(…, 'ALERTS_LAB_APP')`,
+  the Dockerfile's `dist-lab`), as the Backtest.
+- **Status:** fixed in `f98e69cf` on the session branch (not deployed): `alerts/vite.config.ts` lab mode, `ALERTS_LAB_APP`; tested by its
+  author only (the lab, bundle, image and built-page tests, the real lab build served whole to the owner; the lab build holds
+  I63 and the public one does not); re-check waiting (RECHECK.md).
 ### M840 — The Terminal indicator I68 broke three Terminal rules and its Terminal-only listing put a lab name into the public Backtest registry (found 2026-12-17 by the Terminal's own test suite before any deploy; fixed in `421997f5` on the session branch, not deployed, tested by its author only)
 
 - **Symptom:** `npx vitest run` in `apps/edge-bff/terminal` failed five tests after I68 (EXEC-CHART-PATTERNS F4):

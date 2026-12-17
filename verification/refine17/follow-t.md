@@ -144,8 +144,8 @@ Screenshots (scratchpad, not committed; the BBRI ones hold market data): `/tmp/c
   EDGE pick menu open; the panel opened by storage, which the CLI probe cannot do): 0 fail; 2 `look` rows KS-02
   "blank right of controls" on the chips row (412 and 427 px): the FA6 chips row as built, its width the number of lines;
   not changed by this work.
-- KS-35 Inter: no new text element; look_check11's Inter checks pass.
-- KS-01 / KS-34: the only new words (the EDGE pick menu) are shorter than before; the lab check reads them whole.
+- KS-37 Inter: no new text element; look_check11's Inter checks pass.
+- KS-01 / KS-36: the only new words (the EDGE pick menu) are shorter than before; the lab check reads them whole.
 - KS-06 (text 4.5:1): pass but one colour asked (#d6409f, 4.35:1; Open 1); M890 found and fixed (grey text).
 - KS-08: the badges keep their place and stacking (unchanged); look_check11 FA5/FA6 pass.
 - KS-11 / KS-24: UD424 every path that reads or writes a chart's settings (the frame's store, frameSrc, tfOf, a layout

@@ -148,14 +148,30 @@ agents_20261215-flupdate-r1). A dialog is at most the window's height, its body 
   line, its description under it); a label in a chip or a badge is measured and the chip or badge grows to hold it. Check:
   every text box inside a card, pop, chip or badge ends inside that box's content edge at every width (KNOWN SLOP KS-04).
 
+**L8. An icon in a badge sits in its middle, both ways.** The user, 2026-12-17 (the alarm mark of a drawing with an alert,
+3 px right of its circle's middle, ERRORS M851): "masukkan ke page interaction bahwa apabila icon ada di dalam badge, maka
+harus dipastikan alignment horizontally dan vertically". An icon alone in a badge (a box of at most 48 px drawn as a shape:
+a circle or a rounded box with a fill, a border or a shadow; a selected rail button; a mark on a chart; a toast's or a
+window's close) has the middle of what it draws within 1 px of the badge's middle, across and down, in every state the
+badge is drawn (a hover or a selected fill included).
+- How: the badge centres its one child (`display:grid; place-items:center`) with no padding of its own (`padding:0`: a
+  button keeps the browser's own padding, 1 px 6 px in Chromium, unless it is reset) and the icon's drawing is centred in its
+  viewBox (a glyph drawn off its viewBox's middle is moved, not the box).
+- Right: the Terminal's chart mark `.dr-alarm` with `padding:0`, a 12 px icon in an 18 px circle. Wrong: the same mark with
+  the button's own padding (the icon 3 px right, M851); an icon whose drawing sits 1.4 px right of its viewBox's middle in a
+  selected rail button (the shell's Monitor, M851).
+- Check: the known-slop probe, kind `icon-off-centre-in-badge` (`docs/known-slop/probe/measure.mjs`, KS-34): each SVG
+  shape's box on the screen (half its stroke around it) against the badge's box; more than 1 px off on either axis fails.
+  A page's look check runs it with the badge's states drawn (a mark on a chart, a selected button, an open toast).
+
 **L4. Spacing.** Gaps on the 4/8 px rhythm of the design system; equal gaps between equal things (the columns of a grid,
 the cards of a row); a section's title, its chart and its note on one left edge.
 
 **L5. Widths.** 1440, 1152, 390 and 360 px (design system), every width from 1152 to 1536 px in 32 px steps with 1280 and
-1366 (laptops of 14" and 15.6" at 100% zoom, L8; the user 2026-12-17), and the window sizes a user drags to: no sideways
+1366 (laptops of 14" and 15.6" at 100% zoom, L9; the user 2026-12-17), and the window sizes a user drags to: no sideways
 scroll, no control cut, no text over another.
 
-**L8. Laptop widths: a control row breaks only between whole groups, and a sticky head covers what scrolls under it.** The
+**L9. Laptop widths: a control row breaks only between whole groups, and a sticky head covers what scrolls under it.** The
 user, 2026-12-17 (EXEC-REFINE-17DEC RF21, on the Radar's Candidates head and the Terminal's Flow Timeline head seen on a 14"
 screen at 100% zoom): "Bad alignment", "Nanti sembari jalankan EXEC cek lagi ada yg spt ini atau tidak", "Ini harus
 dimasukan ke page interaction dan SLOP MD to ensure tidak kejadian lagi di design2 selanjutnya".
@@ -168,18 +184,18 @@ dimasukan ke page interaction dan SLOP MD to ensure tidak kejadian lagi di desig
   box at every width, however many lines it takes: no row of the list shows between its controls and its column heads, nor
   above them.
 - Check: every width of L5 from 1152 to 1536 px, light and dark: the lines of each control row (how many, their left and
-  right edges, the blank space on each) and, scrolled, no text of the list inside a sticky head's band (KNOWN SLOP KS-34).
+  right edges, the blank space on each) and, scrolled, no text of the list inside a sticky head's band (KNOWN SLOP KS-36).
   Measured by `node docs/known-slop/probe/slop_probe.mjs <page> --widths laptop` (kinds `control-row-lines-apart`,
   `control-group-split`, `sticky-head-lets-rows-through`; EXEC-REFINE-17DEC RF22, `f0315eb41`, `252e40787`). EXEC-REFINE-17DEC
   RF21 measured Terminal, Radar, Broker P&L, Watchlist, Screener, Backtest, the shell, Sector, Leaderboard, Overview,
   Corporate Actions and Admin and fixed what it found (ERRORS M862-M869, M855); the Alerts page did not exist yet.
 
-**L9. One typeface: Inter, on every page and every mockup.** The user, 2026-12-17 (on the mockups of EXEC-REFINE-17DEC
+**L10. One typeface: Inter, on every page and every mockup.** The user, 2026-12-17 (on the mockups of EXEC-REFINE-17DEC
 RF24: "Remember font harus INTER-- masukan jugananti ke page interaection dan SLOP MD"): every EDGE page loads Inter
 (`apps/edge-bff/static/fonts/`, the design system's rule 1) and every HTML mockup sent to the user carries Inter itself
 (the woff2 of that folder embedded as a data URI, since a mockup file has no server), so no text falls back to the system
 font. Check: in the browser `document.fonts.check('12px Inter')` is true and a font face named Inter has status `loaded`
-before the screenshot (KNOWN SLOP KS-35).
+before the screenshot (KNOWN SLOP KS-37).
 
 **T10. Heat tables are tiles.** The user, 2026-12-13 (EXEC-SMOOTH-ALL: "SS1 ... Rapihkan", "3 - buat seperti module sector
 analysis - tab overview - panel sector x horizon"): a table whose cells carry a heat colour draws them as tiles, as Sector ×
@@ -210,7 +226,7 @@ table kolomnya applicable tuk di resize)"):
   kolom yang bisa dirubah gapnya so i dont have to repeat again", replacing UD248's soft shadow, which the user found "terlalu
   tebel ... dan ada shadow"); the multi-chart Terminal's borders between charts look the same (CHART_INTERACTIONS.md C19); a
   double-click gives the column its default width back; a drag never sorts. In the code since EXEC-REFINE-17DEC RF17
-  (`shared/col-borders.css`, `61f4a63f6`; the Terminal divider `304d02806`; ERRORS M852).
+  (`shared/col-borders.css`, `61f4a63f6`; the Terminal divider `304d02806`; ERRORS M873).
 - Helper: `shared/col-borders.ts` (and `.css`): one layer of handles in the table's scroll box, sticky at its top, on each
   column's right edge as the header cell is drawn.
 - Check: `corp_actions/tests/look/check.mjs` C4 (the border dragged among the rows, far below the header; its look under
@@ -237,7 +253,8 @@ swatch by its box), in the table's own pixels while its window scales in. EXEC-S
 
 A new or changed table or window adds browser steps to its page's look check that measure, at two sizes and after a
 resize: the median row's gaps (T1), the last row's cut (T2), the side column's bottom against the chart's (T3), the
-window body's overflow (L2) and no sideways scroll (L5). The pure arithmetic has unit tests
+window body's overflow (L2) and no sideways scroll (L5); a new or changed badge with an icon is measured by the known-slop
+probe's `icon-off-centre-in-badge` in each state it is drawn (L8). The pure arithmetic has unit tests
 (`apps/edge-bff/terminal/tests/data/table_fit.test.ts`). A failure is fixed or reported to the user, never skipped.
 
 ## 5. Where it holds (2026-12-10; 2026-12-12 EXEC-UI-CONSISTENCY)
@@ -272,6 +289,14 @@ Broker P&L, Sector); guarded by `apps/edge-bff/tests/test_ui_consistency.py`.
 | Screener · results table, the Market cap column of Add column (EXEC-MCAP M5-4, 2026-12-14; the default table unchanged) | not measured | not measured | n/a | `tests/smoke/m54_market_cap.mjs` (the column after Avg value, its cells, its sort T9 shared); T1/T2 wait for the Screener's page-wide audit (EXEC-UD188-PANELS) |
 | Terminal · Indicators window (Add indicator), the indicator list (EXEC-TERMINAL-REFINE R7: a Flow row's line is its own sentence of at most 95 characters, whole: one line on a desktop, wrapped on a phone, never cut) | n/a | not measured | n/a | look_check11 "Indicator list" (the line whole at 1440, 1152 and a phone) |
 | Terminal · multi-chart arrangement menu (every build, by right since EXEC-SYNC-15DES SY6; EXEC-TERMINAL-MULTICHART): the picker's rows of arrangements; an arrangement above the plan's number carries the lock mark inside its button, its icon where it is on the other rows | yes (16 px number column, 36 × 30 buttons, 4 px gaps) | yes | yes | `multichart_check.mjs` (every button the same size, 6 columns in line, icons centred); `multichart_rights_check.mjs` (locked rows: the same size, the icon in the same place, the mark inside the button); `look_check11.mjs` (the locked arrangement button's mark in the middle of the button) |
+
+**L8, icons in badges (2026-12-17, the probe's KS-34 kind):** measured on the Terminal (the chart, the alert dialog, the
+right rail with the Watchlist and Alerts panels open, the alarm marks of a drawing and of a line on an indicator's pane), the
+shell's rail (every button drawn selected) and the Alerts page (its tables, the Log, the settings dialog, 1440 to 360).
+Off-centre before the fix: the Terminal's alarm mark `.dr-alarm` (3 px across) and the shell's Monitor icon when selected
+(1.4 px across), both fixed in `fe9e81e8` (M851) and measured since: `verification/terminal_api/alerts/rail_check.mjs` (every alarm
+mark, chart and pane) and `apps/edge-bff/tests/test_shell_badges.py` (every rail button drawn selected). Every other badge
+measured is within 1 px.
 
 **Enlarge table (where a window's right panel holds a chart above its table):** "Enlarge table" by the table's search gives
 the table the whole right panel and then reads "Show chart"; the left panel stays; kept while the window is open, not after

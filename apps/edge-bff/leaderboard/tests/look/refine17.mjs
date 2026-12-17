@@ -2,7 +2,7 @@
    tests/look/serve.mjs (made-up files): RF15 (UD407 "A2 + B1": the p1 and b1 tiles, on the cards and in the windows, are
    design-system KPI tiles with a percentile line; every window's table head is the standard one, its top on the left
    column's), RF16 (the sort note of a window whose search row has no title stands in that row), RF4 (the selected segment in
-   dark) and the laptop widths of L8.
+   dark) and the laptop widths of L9.
 
    Usage: npm run build && node tests/look/refine17.mjs */
 import { createRequire } from 'node:module';
@@ -89,7 +89,7 @@ for (const theme of ['dark', 'light']) await step(`RF4 (${theme}): every selecte
   for (const [tab, id] of [['who', 'p1'], ['blk', 'b1'], ['blk', 'b6']]) { await openWin(tab, id); check(id, await read()); await page.keyboard.press('Escape'); await page.waitForTimeout(250) }
   must(!bad.length, bad.slice(0, 5).join(' | '));
 });
-for (const w of [1152, 1280, 1366, 1440, 1536]) await step(`L8 at ${w} px (the shell's frame 56 px narrower): no sideways scroll; a card's head controls inside it, no segmented control broken inside; the windows' filter rows the same`, async () => {
+for (const w of [1152, 1280, 1366, 1440, 1536]) await step(`L9 at ${w} px (the shell's frame 56 px narrower): no sideways scroll; a card's head controls inside it, no segmented control broken inside; the windows' filter rows the same`, async () => {
   await open(w); const bad = [];
   const scan = where => page.evaluate(where => { const out = []; if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`${where}: the page scrolls sideways`);
     for (const s of document.querySelectorAll('.seg')) { if (!s.getClientRects().length) continue; const tops = new Set([...s.querySelectorAll('button')].map(b => Math.round(b.getBoundingClientRect().top))); if (tops.size > 1) out.push(`${where}: a segmented control broke inside (${s.textContent.trim().slice(0, 24)})`) }

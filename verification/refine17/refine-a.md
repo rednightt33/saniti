@@ -113,9 +113,9 @@ proposed below. Every fix was tested by its author only.
   when `data/` is absent, so the look check runs anywhere.
 
 ### 12. Laptop widths (1152, 1280, 1366, 1440, 1536; the page 56 px narrower in the shell)
-- Sector (cards and every window), Leaderboard (cards, p1/b1/b6 windows), Overview (cards, picker): steps L8 in their
+- Sector (cards and every window), Leaderboard (cards, p1/b1/b6 windows), Overview (cards, picker): steps L9 in their
   `tests/look/refine17.mjs`, all pass. Corporate Actions and Admin: `verification/refine17/l8_probe.mjs`, all pass (the
-  History head at 1280 breaks into two lines that start at one edge, allowed by L8). The one failure found during the build
+  History head at 1280 breaks into two lines that start at one edge, allowed by L9). The one failure found during the build
   (the narrow Leaderboard card tiles cutting their 20 px figure) was fixed in RF15's commit.
 
 ## Tests run (author only)
@@ -141,8 +141,8 @@ proposed below. Every fix was tested by its author only.
   on the base commit or by design (corp actions Period column and table KS-03/KS-01 inside its sideways scroller, identical
   on `15090ccfa`; b6's Sector column ellipsis is the page's rule for that column; the Sector windows' two-line heads are
   designed). Not mine to fix; corp actions' rows are listed under "noticed".
-- KS-35 Inter: pages load Inter from /fonts (unchanged). Pass.
-- KS-34: pass (item 12).
+- KS-37 Inter: pages load Inter from /fonts (unchanged). Pass.
+- KS-36: pass (item 12).
 - KS-01: pass on new text (tiles wrap/shrink; picker items; rail text upright).
 - KS-04: pass (picker inside the window at every width; windows inside the screen).
 - KS-06: pass (RF4 measured; no blue line added; fold button and rail keep the focus ring rule).
@@ -158,21 +158,21 @@ proposed below. Every fix was tested by its author only.
   palette; refine17 look steps assert the new behaviour).
 - KS-30: OVERVIEW_FORMULAS.md and LEADERBOARD_FORMULAS.md updated with their tests. Pass.
 
-## Proposed ERRORS entries (M850-M859)
-- **M850 Dark theme: the selected button of a segmented control could not be seen on most pages (RF4).** Symptom: Admin
+## Proposed ERRORS entries (M858-M859)
+- **M858 Dark theme: the selected button of a segmented control could not be seen on most pages (RF4).** Symptom: Admin
   New/Done/All and every page's period buttons in dark showed no selected state. Cause: design-system decision 3
   (`edge-canonical.css:69-71`) paints `--surface` + `--raise` (no dark version): #111 on a #161616 track; the pages that
   carry spec v1.2 copied light-only rules (Overview, Screener, Watchlist, Backtest), the shell's mini tabs used `--sel` on
   `--hover`. Solution: one dark rule in the canonical layer (ink fill, `--surface` text, hover too), carried verbatim by the
   four embedding pages, mini tabs the same; commit 5b8740ede. Lesson: a state token needs its dark value; a page that copies
   the system carries a tested copy.
-- **M851 Sector colours followed position or order, not the sector (RF8/RF13).** Symptom: one sector blue on the card, red
+- **M859 Sector colours followed position or order, not the sector (RF8/RF13).** Symptom: one sector blue on the card, red
   in a window, black when chosen; Overview Sector Performance coloured best/worst by rank. Cause: `cards/ov.ts:46-49`
   (palette by order among the sectors on), `xv.ts:25` `XC` by order added and ink for the main one, `overview/src/app.ts`
   `PAL` by rank. Also the picked-stock colours `xv.ts:26` equalled sector colours. Solution: eleven design-system tokens and
   one name rule; the windows' click model of UD402; picked stocks in ink with dashes; commits eda4d2258, 9356e93d3,
   66a77311d. Lesson: colour the thing, not its place (same class as the Terminal's broker colours, R4).
-- **M852 The resizable column border drew a 3 px line with an 8 px glow (RF17, UD404).** Cause `shared/col-borders.css:8`.
+- **M873 The resizable column border drew a 3 px line with an 8 px glow (RF17, UD404).** Cause `shared/col-borders.css:8`.
   Solution: 1 px `--text`, no shadow (T12); commit 61f4a63f6. The Terminal divider is REFINE-B's.
 - **M853 Sector Analysis tables that could not be sorted (RF7, RF12, RF14).** Cause: the window trees were `nosort`
   (`xv-ov.ts:212`, `xv-rs.ts:180`) and the pair matrix window drew a static head (`xv-pm.ts:68-72`). Solution: a tree order
@@ -191,7 +191,7 @@ proposed below. Every fix was tested by its author only.
 ## Proposed re-check ledger rows
 - `feature/refine17-rf4`, `-rf6`, `-rf7-rf12`, `-rf8-rf13`, `-rf9`, `-rf14`, `-rf15`, `-rf16`, `-rf17`, `-rf18`, `-rf25`,
   `-laptop-widths-refine-a`: status `to_check`, finding = the item's text in EXEC-REFINE-17DEC, fix_commits as above,
-  where = the beta once merged. For the defects above (M850-M857): status `waiting`, tested by the author with the tests
+  where = the beta once merged. For the defects above (M858-M857): status `waiting`, tested by the author with the tests
   listed.
 
 ## Needs from others

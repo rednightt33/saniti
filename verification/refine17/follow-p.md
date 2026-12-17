@@ -76,7 +76,7 @@ The Leaderboard's copy of the canonical layer changed with the others (the copie
   CA-V1 reads the key dates), so the cut looked covered (KS-29). The new steps read every Period line.
 - Probe (`slop_probe.mjs --widths laptop --tabs 0 --no-sticky`, light and dark): base 60 failing rows (the table box at
   every width, the Period figures at every width) → 4, none of them the Events table: `main#view` at 1152 (the page's own
-  scroll at one column, also on the base: 22.5 px there) and the History head `.cbar.h2` at 1184-1248 (KS-34, also on the
+  scroll at one column, also on the base: 22.5 px there) and the History head `.cbar.h2` at 1184-1248 (KS-36, also on the
   base). Phones 390 and 360, light and dark: one failing row per theme, `main#view` at 390 (the page's own scroll cutting a
   card; the phone layout is not changed by this work: `fitRows` fits nothing there). Both judged below (Open). REFINE-A's `verification/refine17/l8_probe.mjs corp_actions`: all 10 ok.
 
@@ -114,8 +114,8 @@ view.
 ## KNOWN SLOP checklist (the lines that apply)
 - Step 0 probe: run on the three pages changed (see above). Fail rows left: the page's own scroll and the History head
   (pre-existing, Open), the Sector windows' designed two-line heads. Pass for what this work drew.
-- KS-35 Inter: the pages load Inter from /fonts (unchanged). Pass.
-- KS-34: Corporate Actions at every laptop width light and dark: the table's rows and controls pass; the History head's
+- KS-37 Inter: the pages load Inter from /fonts (unchanged). Pass.
+- KS-36: Corporate Actions at every laptop width light and dark: the table's rows and controls pass; the History head's
   split at 1184-1248 is pre-existing (Open). Sector window: pass.
 - KS-01: Period lines whole at every width (UD426 steps). The other two-line cells' second lines that end in "…" are
   listed in Open. Pass for what was asked.
@@ -221,8 +221,8 @@ view.
    Status out of the table box on a 1181 px page (ca-check1 V-1). Options: A leave them; B widen them and let Status move
    past the edge; C let those second lines wrap to a third line (rows become taller).
 4. **Corporate Actions, History head at 1184-1248 px (pre-existing).** In the narrow History panel (244 px) "History · 5"
-   and the Selected types / All types switch fall on two lines (probe KS-34 control-group-split; REFINE-A judged the break
-   at 1280 allowed by L8). Options: A leave it; B a shorter switch there (for example "Selected / All").
+   and the Selected types / All types switch fall on two lines (probe KS-36 control-group-split; REFINE-A judged the break
+   at 1280 allowed by L9). Options: A leave it; B a shorter switch there (for example "Selected / All").
 5. **The probe's page-level rows.** The probe reads the page's own scroll box (`main#view`) as a list: at 1152 px (one
    column, the 680 px Events card taller than a 720 px window) and on a 390 px phone (cards in the page's scroll) the
    window's edge cuts a row. Judged not a list's foot (the page scrolls; also on the base). Not changed.

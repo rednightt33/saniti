@@ -849,7 +849,7 @@ html.edge-example .kl:hover::-webkit-scrollbar-thumb{background:color-mix(in srg
 .ct-r .sortg{display:flex;align-items:center;gap:var(--s-4)}.ct-r .seg button{white-space:nowrap}
 /* wide card: one row (title group | search + filters + sort). Narrower: title row, then toolbar row. */
 @container (min-width:1220px){.ct-head{grid-template-columns:1fr auto;grid-template-areas:"l r"}}
-/* EXEC-REFINE-17DEC RF21 (KS-34, L8): app.ts fitCtHead decides it by the head's own need (the card's 1220 px was not it:
+/* EXEC-REFINE-17DEC RF21 (KS-36, L9): app.ts fitCtHead decides it by the head's own need (the card's 1220 px was not it:
    the controls wrapped apart beside the title from 1280 to 1504 px): ct-measure lays both groups out at their natural
    width, ct-one puts them on one line, ct-two the controls under the title from the left */
 .ct-head.ct-measure{grid-template-columns:max-content max-content;grid-template-areas:"l r"}

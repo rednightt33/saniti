@@ -7,5 +7,5 @@ Its data is made up by a seeded generator in the page (no market data); the tick
 real ones.
 
 The build of FA6 follows this page for the look and the interactions, on the real data and the shared chart module
-(`CHART_INTERACTIONS.md` C1, C4, C15, C19, C20; `UI_TABLES_LAYOUT.md` T5, T9, T12, L7, L8, L9). A copy is also kept as the
+(`CHART_INTERACTIONS.md` C1, C4, C15, C19, C20; `UI_TABLES_LAYOUT.md` T5, T9, T12, L7, L9, L10). A copy is also kept as the
 user's private claude.ai artifact "Broker inventory window mockup".

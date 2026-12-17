@@ -1,6 +1,6 @@
 /* EXEC-REFINE-17DEC (the user 2026-12-17), the Sector page's items as browser steps on the fixture build: RF6 (no band on the
    chosen column of a stock table), RF7/RF12 (the trees sort), RF9 (5D), RF14 (the pair matrix sorts), RF8/RF13 (fixed sector
-   colours and the windows' click model), and the laptop widths of L8 (1152 to 1536 px). The follow-up of 2026-12-17: UD421 B
+   colours and the windows' click model), and the laptop widths of L9 (1152 to 1536 px). The follow-up of 2026-12-17: UD421 B
    (three dark variants of the sector colours) and UD422 B (the Rotation map window's chosen sectors in their own colour).
 
    Usage: npm run build:fixture && node tests/look/refine17.mjs   (CHECK_ONLY=<regex>) */
@@ -261,8 +261,8 @@ await step('UD422 B dark theme: a chosen Infrastructures dot resolves to its dar
   must(s.chips.some(c => c.c === 'rgb(125, 155, 255)'), `no legend chip in the dark variant: ${JSON.stringify(s.chips)}`);
 });
 
-/* ---------- laptop widths (RF21 part, L8): the windows and the page ---------- */
-for (const w of [1152, 1280, 1366, 1440, 1536]) await step(`L8 at ${w} px: no sideways scroll, the cards' control rows break between whole groups, no text out of its box; every window inside the screen with its rail's groups whole`, async () => {
+/* ---------- laptop widths (RF21 part, L9): the windows and the page ---------- */
+for (const w of [1152, 1280, 1366, 1440, 1536]) await step(`L9 at ${w} px: no sideways scroll, the cards' control rows break between whole groups, no text out of its box; every window inside the screen with its rail's groups whole`, async () => {
   await open(w); const bad = [];   // the page in the shell: 56 px narrower than the screen
   for (const t of TABS) { await tab(t);
     const m = await page.evaluate(() => { const out = []; if (document.documentElement.scrollWidth > innerWidth + 1) out.push('page scrolls sideways');

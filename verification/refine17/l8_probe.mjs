@@ -1,4 +1,4 @@
-/* EXEC-REFINE-17DEC item 12 (RF21's part on REFINE-A's pages, UI_TABLES_LAYOUT L8, KNOWN SLOP KS-34): a page's fixture build at the
+/* EXEC-REFINE-17DEC item 12 (RF21's part on REFINE-A's pages, UI_TABLES_LAYOUT L9, KNOWN SLOP KS-36): a page's fixture build at the
    laptop widths 1152, 1280, 1366, 1440 and 1536 px (the page in the shell, 56 px narrower), light and dark: no sideways scroll,
    no control group (.tgrp, .seg, .stchk, the head's actions) broken inside, every control row (.cbar, .bar) broken only into lines
    that start at one edge, no control text cut. Usage: npm run build:fixture in the page, then
@@ -24,7 +24,7 @@ for (const w of [1152, 1280, 1366, 1440, 1536]) for (const th of ['light', 'dark
   const p = await ctx.newPage();
   await p.goto(`http://localhost:${srv.address().port}${base}?${q}${th === 'dark' ? '&theme=dark' : ''}`); await p.waitForTimeout(2200);
   if (page_ === 'admin' && await p.locator('input').count()) { await p.fill('input', '123456'); await p.keyboard.press('Enter'); await p.waitForTimeout(1500) }
-  const r = await p.evaluate(() => { const out = [];   // a row of lines that start at one edge is a designed break (L8)
+  const r = await p.evaluate(() => { const out = [];   // a row of lines that start at one edge is a designed break (L9)
     if (document.documentElement.scrollWidth > innerWidth + 1) out.push('sideways ' + (document.documentElement.scrollWidth - innerWidth));
     for (const g of document.querySelectorAll('.tgrp, .seg, .stchk, .head .actions, .bar')) { if (!g.getClientRects().length) continue; const kids = [...g.children].filter(k => k.getClientRects().length && getComputedStyle(k).position !== 'absolute'); const tops = new Set(kids.map(k => Math.round(k.getBoundingClientRect().top + k.getBoundingClientRect().height / 2))); if (tops.size > 1 && !g.matches('.bar')) out.push(`group broke inside: ${g.className} "${g.textContent.trim().slice(0, 30)}"`) }
     for (const row of document.querySelectorAll('.cbar, .bar')) { if (!row.getClientRects().length) continue; const kids = [...row.children].filter(k => k.getClientRects().length && k.getBoundingClientRect().width > 0); const L = [];

@@ -1,6 +1,6 @@
 /* EXEC-REFINE-17DEC (the user 2026-12-17), the Market Overview's items as browser steps on the fixture build (made-up files,
    tests/fixture/make.mjs, when no saved rehearsal files exist): RF25 the Market map picker's Sector section (UD418), RF8 the
-   fixed sector colours of Sector Performance (UD419), RF4 the selected segment in dark, and the laptop widths of L8.
+   fixed sector colours of Sector Performance (UD419), RF4 the selected segment in dark, and the laptop widths of L9.
 
    Usage: npm run build:fixture && node tests/look/refine17.mjs */
 import { createRequire } from 'node:module';
@@ -86,7 +86,7 @@ for (const theme of ['light', 'dark']) await step(`RF4 (${theme}) every selected
   const want = theme === 'dark' ? ['rgb(237, 237, 237)', 'rgb(17, 17, 17)'] : ['rgb(255, 255, 255)', 'rgb(23, 23, 23)'];
   must(m.every(([b, c]) => b === want[0] && c === want[1]), JSON.stringify(m.slice(0, 4)));
 });
-for (const w of [1152, 1280, 1366, 1440, 1536]) await step(`L8 at ${w} px (the shell's frame 56 px narrower): no sideways scroll; each card head's controls inside it, no segmented control broken inside; the picker inside the window`, async () => {
+for (const w of [1152, 1280, 1366, 1440, 1536]) await step(`L9 at ${w} px (the shell's frame 56 px narrower): no sideways scroll; each card head's controls inside it, no segmented control broken inside; the picker inside the window`, async () => {
   await open(w - 56); const bad = await page.evaluate(() => { const out = []; if (document.documentElement.scrollWidth > innerWidth + 1) out.push('page scrolls sideways');
     for (const s of document.querySelectorAll('.seg')) { if (!s.getClientRects().length) continue; const tops = new Set([...s.querySelectorAll('button')].map(b => Math.round(b.getBoundingClientRect().top))); if (tops.size > 1) out.push(`a segmented control broke inside (${s.textContent.trim().slice(0, 20)})`) }
     for (const c of document.querySelectorAll('.card')) { const b = c.getBoundingClientRect(); for (const e of c.querySelectorAll('button, .seg, h3, h2')) { const r = e.getBoundingClientRect(); if (r.width && (r.right > b.right + 1 || r.left < b.left - 1)) out.push(`"${e.textContent.trim().slice(0, 20)}" leaves its card`) } }

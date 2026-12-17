@@ -62,8 +62,8 @@ export function sumOverDays(net: ArrayLike<number>, length: number | null, dayOf
   return out;
 }
 
-/* EXEC-REFINE-17DEC RF21 (the user 2026-12-17 on a 14" screen: "Contoh lain adalah FLOW timeline"; UI_TABLES_LAYOUT.md L8,
-   KNOWN SLOP KS-34): a Flow Timeline head (the chart's and each added asset's) is one line where its title, figures,
+/* EXEC-REFINE-17DEC RF21 (the user 2026-12-17 on a 14" screen: "Contoh lain adalah FLOW timeline"; UI_TABLES_LAYOUT.md L9,
+   KNOWN SLOP KS-36): a Flow Timeline head (the chart's and each added asset's) is one line where its title, figures,
    filters and chevron fit, else two designed lines: the title, the figures and the chevron on the first, the filters as
    one line under the title from the left. It wrapped wherever the browser broke it: the filters alone on a line pushed to
    the right (1152-1376 px), or the chevron alone at the left of a second line (1408-1472 px). Decided by measuring the
