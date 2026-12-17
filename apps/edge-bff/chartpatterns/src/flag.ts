@@ -111,7 +111,9 @@ export const flag: Detector = {
     /* volume falls in the flag (every source says so, none makes it a rule: here it is part of the mark, no gate) */
     const volume = ratio(mean(h1.x + 1, Math.max(h1.x + 1, ref - 1), f.V), mean(l0.x + 1, h1.x, f.V));
     /* a pole the band finder found is never textbook (CP30) */
-    return { textbook: !c.data.band && (h1.p - Math.min(l2.p, c.p4)) / P <= k.maxRollback && wRef / P <= k.maxWidthRatio && consol <= k.maxConsolBars
+    /* volume dries up (CP43): per pattern type the profile names, the same ratio at most its limit; no type named, no mark */
+    const dry = env.config.volumeDriesUpMax[c.type];
+    return { ...(dry === undefined ? {} : { volumeDriesUp: volume !== null && volume <= dry }), textbook: !c.data.band && (h1.p - Math.min(l2.p, c.p4)) / P <= k.maxRollback && wRef / P <= k.maxWidthRatio && consol <= k.maxConsolBars
       && consol / c.data.poleBars <= k.maxDurationRatio && P / c.data.atrRef >= k.minPoleAtr
       && typeof a === 'number' && a > 0 && (v.cl[ref] - c.B) / a >= k.minBreakoutAtr
       && volume !== null && volume <= k.maxVolumeRatio

@@ -48,6 +48,13 @@ test('a channel against the pole stays a flag; the textbook mark follows the str
   assert.deepEqual([none[0].id, none[0].times.confirmed, none[0].flags.textbook], [f[0].id, f[0].times.confirmed, false]);
   assert.deepEqual([all[0].id, all[0].times.confirmed, all[0].flags.textbook], [f[0].id, f[0].times.confirmed, true]);
   assert.ok(!r.patterns.some(p => p.times.confirmed === null && 'textbook' in p.flags), 'no mark before a breakout');
+  /* the volume mark (CP43): on the types the profile names, by the profile's limit; it gates nothing, no other type has it */
+  assert.equal(typeof f[0].flags.volumeDriesUp, 'boolean');
+  const vd = (m: Record<string, number>) => confirmed(scanPatterns(B, { ...ONLY, volumeDriesUpMax: m })).map(p => [p.id, p.times.confirmed, p.flags.volumeDriesUp]);
+  assert.deepEqual(vd({ bullish_flag: 100 }), [[f[0].id, f[0].times.confirmed, true]]);
+  assert.deepEqual(vd({ bullish_flag: 0 }), [[f[0].id, f[0].times.confirmed, false]]);
+  assert.deepEqual(vd({ bearish_flag: 100 }), [[f[0].id, f[0].times.confirmed, undefined]]);
+  assert.ok(!r.patterns.some(p => p.times.confirmed === null && 'volumeDriesUp' in p.flags), 'no volume mark before a breakout');
 });
 
 test('causal: a scan of the bars so far gives what the full scan fixes by then, at every cut', () => {

@@ -53,6 +53,9 @@ export interface Pattern {
     /** a confirmed sideways channel shorter than the profile's `sideways.lowerTfBelowBars`: potentially a sideways
         channel of a lower timeframe (the user 2026-12-16, CP36) */
     lowerTimeframe?: boolean;
+    /** a confirmed flag or pennant of a type the profile's `volumeDriesUpMax` names: the consolidation's average
+        volume is at most that share of the pole's (the user 2026-12-17, CP43: a mark from results, never a rule) */
+    volumeDriesUp?: boolean;
     /** a confirmed continuation wave: the types of the other patterns confirmed inside its correction, same direction */
     inside?: string[] };
 }

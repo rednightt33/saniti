@@ -9,7 +9,7 @@ engine that changes every round must not move the version of the live Backtest a
 | file | what |
 |---|---|
 | `src/core.ts` | the shared causal replay and life cycle (forming, awaiting, confirmed, reached / failed / expired / ambiguous), the mirror view, duplicates, the result |
-| `src/flag.ts` | Bullish Flag, Bearish Flag |
+| `src/flag.ts` | Bullish Flag, Bearish Flag; the `textbook` mark and the `volumeDriesUp` mark (per type of the profile's `volumeDriesUpMax`) |
 | `src/tightflag.ts` | Bullish / Bearish Tight Flag: a pole and one pullback, the breakout line fitted to the pullback's highs; the `textbook` mark = a pause of 7 bars or more |
 | `src/pole.ts` | the pole shared by the flags: the search for its start and its fingerprint (steepness, straightness, ADX 7 and 14, the consolidation against it); the start moves back to a lower low within 10 bars before its swing low (where the move began); a second finder (`bandPole`, config `bandPole`): where the swings give no pole, a move with at least 3 closes outside its Bollinger band is one, marked `pole_from_band` and never textbook; with `poleStartFar` the start moves on to the furthest lower low from which the move keeps `minPoleEff` and `maxPoleBars` (gallery S2), and core.ts keeps the candidate on the nearer start beside it (`:near`) |
 | `src/base.ts` | Rally-Base-Rally, Drop-Base-Drop, Drop-Base-Rally, Rally-Base-Drop: a leg (a pole), a sideways base, a breakout that goes on or undoes the leg; a continuation base that touches one level twice may be longer and deeper (`base.touch`); `flags.textbook` on the types `base.textbookMinBars` names (a Rally-Base-Drop whose base has 21 bars or more) |

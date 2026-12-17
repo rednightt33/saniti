@@ -142,6 +142,11 @@ export interface FlagConfig {
   parallelTol: number;
   /** a pennant: the upper line falls, the lower rises, and the width shrinks over the channel by at least this share */
   pennantMinConverge: number;
+  /** the `volumeDriesUp` mark of a confirmed flag or pennant, per pattern type (never a gate): the consolidation's
+      average volume is at most this share of the pole's. Tuning round 1 (the user 2026-12-17, CP43): bullish flags and
+      pennants at or under 0.7 stood above market-matched entries on daily, 4h and 1h, those above it below; not seen
+      on the bearish types (in sample) */
+  volumeDriesUpMax: Record<string, number>;
   /** the strict standard behind the `textbook` mark of a confirmed flag or pennant (the first round's verifiers';
       the user 2026-12-15, CP18: a mark on the page, not a rule of detection). minBreakoutAtr: the breakout close
       stands this many ATR beyond the line. A pennant is not held to parallelTol and flatTol */
@@ -202,6 +207,7 @@ export const FLAG_V0: FlagConfig = {
      and none of the 3 refused; the accepted ones ran from 2.6 ATR */
   bandPole: { minCloses: 3, maxGap: 2, startBack: 10, minAtr: 2.5 },
   maxRollback: 0.5, maxWidthRatio: 0.5, flatTol: 0.1, requireDrift: true, parallelTol: 0.5, pennantMinConverge: 0.3,
+  volumeDriesUpMax: { bullish_flag: 0.7, bullish_pennant: 0.7 },
   textbook: { maxRollback: 0.45, parallelTol: 0.4, maxWidthRatio: 0.4, flatTol: 0.05, maxConsolBars: 25, maxDurationRatio: 2.5, minPoleAtr: 3.5, minBreakoutAtr: 0.2, maxVolumeRatio: 1 },
   containTol: 0.1, minLastLeg: 0.4, maxConsolBars: 30, maxDurationRatio: 3, maxStillShare: 0.2,
   breakoutBufferAtr: 0, targetK: 1, maxOutcomeBars: 60, diagnostics: false, maxRejections: 5000,
@@ -275,6 +281,8 @@ export function configProblems(c: FlagConfig): string[] {
     const v = c?.base?.[k] as unknown;
     if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`base.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
   }
+  const vd = c?.volumeDriesUpMax as unknown;
+  if(!vd || typeof vd !== 'object' || Object.values(vd as object).some(v => typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 100)) out.push('volumeDriesUpMax: numbers from 0 to 100 per pattern type');
   const tb = c?.base?.textbookMinBars as unknown;
   if(!tb || typeof tb !== 'object' || Object.values(tb as object).some(v => typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > 5000)) out.push('base.textbookMinBars: whole numbers from 1 to 5000 per pattern type');
   for(const k of ['minBars', 'maxBars'] as const){ const v = c?.wave?.[k] as unknown; if(typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > 5000) out.push(`wave.${k}: a whole number from 1 to 5000`) }
