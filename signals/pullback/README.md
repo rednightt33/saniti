@@ -89,7 +89,19 @@ seperti apa. Dan end up-nya akan seperti apa nanti."
   (EXEC-SIGNAL-ENGINE) dan halaman sinyal EDGE: per saham yang ter-trigger hari ini, jenis sinyal, timeframe, fakta
   historis jenisnya, tanda kualitas bila ada, titik batal (low Candle 1) dan target. Halaman itu rencana terpisah.
 
-## Yang dikunci sebelum mengukur (usulan agent 2026-12-17, menunggu keputusan user)
+## Yang dikunci sebelum mengukur (dikunci 2026-12-17, `LOCK.json`)
+
+User 2026-12-17: "Setuju Rekomendasi" atas empat rekomendasi (target 2R; periode uji akhir Juli 2025 – Desember 2026;
+daftar ciri fingerprint disusun agent dan ditunjukkan ke user sebelum mengukur; analisis di sesi ini) beserta aturan yang
+diusulkan bersamanya (di bawah). Aturan lengkap yang dipakai kode: `LOCK.json`. Tambahan agent saat mengunci: entri yang
+open-nya sudah di bawah titik batal dihitung "tidak masuk" (dilaporkan terpisah), dan sinyal latihan hanya yang seluruh
+jendela hasilnya selesai sebelum 1 Juli 2025.
+
+User 2026-12-17 (untuk diuji nanti): "Oscilator + candle pattern pada titik tertentu juga bisa jadi trigger entry..
+piercing, hammer ini nanti untuk kita test later." EDGE sudah punya 20 pola candle di Backtest
+(`apps/edge-bff/backtest/src/core/candles.ts`).
+
+Usulan yang disetujui:
 
 - **Entri:** open bar berikutnya sesudah bar tembus Candle A. Biaya 0,4% pulang-pergi.
 - **Gagal (invalidation):** harga menyentuh low Candle 1 lebih dulu.

@@ -1877,7 +1877,8 @@ go with IDX 100". Rincian dan status: `signals/pullback/README.md` (library: tek
 handoff "AI + mata manusia" (riset standar, aturan kausal, galeri Y/N, ukur vs entri acak yang dicocokkan, tinjauan
 independen, klaim dikunci, uji akhir sekali). User 2026-12-17: "kita harus mengambil semua fingerprint dari
 signal-signal yang proven succeed. Perhatikan ini..." (handoff fingerprint dan contoh galeri:
-`signals/pullback/METHOD_FINGERPRINT.md`). Terbuka: label hasil (target berhasil, batal, kedaluwarsa), periode uji akhir
-yang dikunci, daftar ciri fingerprint (`chartpatterns/src/features.ts` yang dirujuk handoff tidak ada di repo ini),
-model analisis (handoff: Fable 5.2 high), dan pilihan saham bila KOMPAS100 bukan yang dimaksud ("IDX 100" tidak ada di
-database). Halaman EDGE belum direncanakan.
+`signals/pullback/METHOD_FINGERPRINT.md`). User 2026-12-17: "Setuju Rekomendasi": target 2R, periode uji akhir Juli
+2025 – Desember 2026, daftar ciri disusun agent dan ditunjukkan dulu, analisis di sesi ini; aturan dikunci di
+`signals/pullback/LOCK.json`. Untuk diuji nanti (user 2026-12-17): "Oscilator + candle pattern pada titik tertentu juga
+bisa jadi trigger entry.. piercing, hammer ini nanti untuk kita test later." Terbuka: pilihan saham bila KOMPAS100 bukan
+yang dimaksud ("IDX 100" tidak ada di database). Halaman EDGE belum direncanakan.
