@@ -280,7 +280,10 @@ describe('UD427 A: a C20 badge\'s text, white or the ink by contrast', () => {
     expect(endLabels.match(/badgeInk\(/g)?.length).toBe(2);                     // updateAllViews (the axis) and draw (the tags)
     expect(endLabels).not.toMatch(/ink:\s*pt\.o\.dom/);                       // the side no longer picks the text
     const ends = win.slice(win.indexOf('the end badges (C20)'), win.indexOf('the end badges (C20)') + 2500);
-    expect(ends).toMatch(/<text[^`]*fill="\$\{badgeInk\(stroke\(e\.l\)\)\}"/);
+    /* ERRORS M890: as an inline style; a fill attribute loses to the window's `.iw-svg text{fill:...}` rule
+       (styles/invWindow.css), so no text of the window's svgs may carry one */
+    expect(ends).toMatch(/<text[^`]*style="fill:\$\{badgeInk\(stroke\(e\.l\)\)\}"/);
+    expect(win).not.toMatch(/<(text|tspan)\b[^>`]*\sfill="/);
     expect(ends).not.toMatch(/fill="\$\{[^}]*'#fff'/);
   });
 });

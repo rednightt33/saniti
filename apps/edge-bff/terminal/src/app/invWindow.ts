@@ -244,7 +244,9 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
     s2 += '</g>';
     /* the end badges (C20): in the room after the last session, or at the plot's right edge when the view ends earlier; the
        text white or the ink by contrast with the badge's fill (UD427 A, data/brokerAgg.ts badgeInk: a Domestic shade and the
-       light palette colours take the ink) */
+       light palette colours take the ink). ERRORS M890: the text's colour is an inline style, not a fill attribute: the
+       window's `.iw-svg text{fill:var(--text-3)}` (styles/invWindow.css) beats an svg presentation attribute, so every
+       badge read grey #8f8f8f (1.3:1 to 2.4:1 on the palette) whatever the attribute said */
     R.leftOut = 0;
     if (ends.length) {
       const keepI = fitLabels(ends.map(e => e.v), g2.P.T + 7, g2.P.B - 7), kept = keepI.map(k => ends[k]); R.leftOut = ends.length - kept.length;
@@ -252,7 +254,7 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
       const bx = room ? Math.min(endX + 12, Rx - bw - 2) : Rx - bw - 2, ys = stackLabels(kept.map(e => e.y0), g2.P.T + 7, g2.P.B - 7);
       kept.forEach((e, j) => { const y = ys[j], tg = lineTag(e.l), on = !A.size || A.has(e.k);
         s2 += `<g class="iw-end${on && A.size ? ' on' : ''}" data-k="${e.k}"><path class="iw-lead" d="M${endX.toFixed(1)},${e.y0.toFixed(1)}L${(bx - 6).toFixed(1)},${y.toFixed(1)}L${bx.toFixed(1)},${y.toFixed(1)}" stroke="${stroke(e.l)}"/>`
-          + `<rect x="${bx.toFixed(1)}" y="${(y - 7).toFixed(1)}" width="${bws[j].toFixed(1)}" height="14" rx="3" fill="${stroke(e.l)}"/><text x="${(bx + 5).toFixed(1)}" y="${(y + 3.6).toFixed(1)}" fill="${badgeInk(stroke(e.l))}">${esc(e.k)}${tg ? `<tspan dx="5" class="iw-btag">${tg}</tspan>` : ''}</text></g>` });
+          + `<rect x="${bx.toFixed(1)}" y="${(y - 7).toFixed(1)}" width="${bws[j].toFixed(1)}" height="14" rx="3" fill="${stroke(e.l)}"/><text x="${(bx + 5).toFixed(1)}" y="${(y + 3.6).toFixed(1)}" style="fill:${badgeInk(stroke(e.l))}">${esc(e.k)}${tg ? `<tspan dx="5" class="iw-btag">${tg}</tspan>` : ''}</text></g>` });
     }
     /* the date axis: first and last labels inside the plot (mockup v3), the room after the data dated too */
     const xt = Math.max(2, Math.floor((Rx - L) / 110));
