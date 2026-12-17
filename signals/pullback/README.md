@@ -37,14 +37,57 @@ Alpha Stochastic, Alpha Volatile, Alpha SMA Band.
 
 User 2026-12-17: "kita harus mengambil semua fingerprint dari signal-signal yang proven succeed. Perhatikan ini..." dan
 handoff "Fingerprint, memisahkan sinyal yang berhasil dari yang gagal dengan data", plus dua contoh galeri. Teks lengkap,
-format galeri dan catatan penerapan: `METHOD_FINGERPRINT.md`. Urutan kerja:
+format galeri dan catatan penerapan: `METHOD_FINGERPRINT.md`. Alur lengkap dan hasil akhirnya: bagian "Metode langkah demi langkah" dan "Hasil akhir" di bawah.
 
-1. Kunci label hasil, periode uji akhir dan pembanding (di bawah), sebelum ciri mana pun dilihat.
-2. Definisi pullback per indikator (riset standar) dan detektor kausal; uji potong-di-t.
-3. Galeri bentuk per timeframe (dipotong di candle sinyal); jawaban user mengatur definisi dan ambang.
-4. Fingerprint semua kejadian di data latihan: per ciri dan kelompok, proporsi berhasil, poin di atas pembanding,
-   stabilitas (tahun, timeframe, cermin, likuid/kurang likuid), jumlah ciri yang dicoba dicatat.
-5. Satu putaran tuning, klaim dikunci (JSON), "go uji akhir" dari user, uji akhir sekali.
+## Fase 1b: semua indikator EDGE (2026-12-17)
+
+User 2026-12-17: "Kamu juga perlu tarik kayaknya semua indikator yang tersedia di Edge untuk 100 stiker tersebut untuk
+semua time frame. Ini seharusnya berguna untuk cari fingerprintnya. Kemudian boleh list down kira-kira metode kita akan
+seperti apa. Dan end up-nya akan seperti apa nanti."
+
+- Dihitung dengan kode EDGE sendiri, setelan bawaan (`verification/research/pullback/compute_all.ts`):
+  - 67 indikator harga Terminal (I01-I67, termasuk semua Alpha), setiap output, di 1D, 4h dan 1h. Alpha SMI
+    Multitimeframe dihitung di timeframe barnya sendiri; timeframe lain digabung belakangan, masing-masing pada saat ia
+    sudah diketahui.
+  - 46 indikator Flow (data broker, jadi hanya harian) lewat jalur Backtest, dengan klasifikasi broker saat ini
+    (`IDX_Broker_Profile`), sisi beli dan jual, dan Broker Strength (FL56) untuk empat kursi (Institusi/Ritel ×
+    Asing/Domestik; FL57 juga per kelompok). Tidak ikut: FL18, FL19, FL20, FL23, FL44, FL45, FL51, FL52 (memilih broker
+    atau titik awal dengan data sesudahnya; di Backtest perlu tanggal awal), FL31 (butuh data insider), FL49 dan FL50
+    (tampilan Terminal saja, tidak ada di registry Screener). Output pita referensi (di atas/di bawah band) tidak ikut
+    karena garis referensinya mati di setelan bawaan; pita bisa diturunkan dari nilainya sendiri.
+- Data broker: `IDX_Broker_Summary` 100 saham sejak 2018 sampai 2026-12-15, 10.427.025 baris
+  (`verification/research/pullback/export_broker.py`), hanya dibaca, tidak masuk Git.
+- Hasil: harian 187.528 bar × 310 kolom; 4 jam 300.078 bar × 220 kolom; 1 jam 607.856 bar × 220 kolom (sekitar 1 GB
+  gzip, di luar Git). Tidak ada indikator yang gagal dihitung.
+- Uji kausal (aturan 1 handoff, `causality_check.py`): 6 saham (BBRI, GOTO, ANTM, TLKM, AMMN, BUVA) × 3 timeframe ×
+  potongan di 35/55/75/90% data, 310 kolom, 37.141.890 nilai dibandingkan: **0 kolom** membaca data sesudah titik potong.
+
+## Metode langkah demi langkah
+
+| No | Langkah | Siapa | Hasil |
+|---|---|---|---|
+| 1 | Kunci aturan main: label hasil (berhasil, gagal, kedaluwarsa), periode uji akhir, pembanding | user memutuskan | aturan tertulis sebelum ciri apa pun dilihat |
+| 2 | Definisi pullback per indikator Alpha (riset standar), dalam tren naik, lalu pemicu tembus Candle A | agent | detektor kausal per jenis sinyal dan timeframe |
+| 3 | Galeri bentuk per timeframe (format contoh user, dipotong di candle sinyal) | user menilai Y/N | definisi dan ambang dikoreksi; jenis sinyal yang "benar" |
+| 4 | Kumpulkan semua kejadian di data latihan, satu gerakan satu sinyal | agent | tabel kejadian per jenis × timeframe |
+| 5 | Fingerprint setiap kejadian: semua kolom di atas pada bar sinyal, konteks timeframe lain dan IHSG pada saat diketahui, likuiditas | agent | sekitar 300 ciri per kejadian |
+| 6 | Label otomatis dan poin di atas pembanding per horizon | agent | hasil tiap kejadian |
+| 7 | Fakta per jenis sinyal: apakah jenis itu sendiri mengungguli entri acak, di berapa dari 100 saham | agent | tabel jenis sinyal |
+| 8 | Ciri yang memisahkan berhasil dari gagal: per ciri, kelompok kuantil, proporsi berhasil, poin di atas pembanding, stabilitas (tahun, timeframe, cermin sisi jual, likuid/kurang likuid), jumlah percobaan dicatat; model pohon (XGBoost) hanya sebagai pemeriksa | agent | daftar pendek ciri yang besar dan stabil |
+| 9 | Satu putaran tuning: ciri yang lolos ditanyakan dengan konteks dan angka | user memutuskan | ciri yang dibawa ke klaim |
+| 10 | Kunci klaim (file JSON) dan "go uji akhir" | user | klaim yang bisa digugurkan |
+| 11 | Uji akhir sekali di periode terkunci; laporan apa adanya | agent | berlaku, gagal, atau tidak terbaca per klaim |
+| 12 | Keputusan per ciri: skor, syarat, fakta netral, atau dibuang | user | isi sinyal untuk produk |
+
+## Hasil akhir (yang diharapkan)
+
+- Per jenis sinyal pullback (misalnya "Potential pullback Alpha Stochastic + tembus Candle A", harian atau 1 jam): fakta
+  yang terbukti di periode terkunci, contohnya "+x poin di atas entri acak dalam 10 hari, berlaku di y dari 100 saham".
+- Ciri fingerprint yang lolos uji akhir menjadi tanda kualitas atau syarat; yang gagal menjadi fakta netral atau dibuang.
+  Pelajaran chart pattern: kemungkinan besar yang terbukti hanya fakta per jenis sinyal, bukan skor per sinyal.
+- Masuk ke library sinyal (INDY, BSPA, K3, pullback) dan, sesudah rencananya disetujui, ke mesin sinyal
+  (EXEC-SIGNAL-ENGINE) dan halaman sinyal EDGE: per saham yang ter-trigger hari ini, jenis sinyal, timeframe, fakta
+  historis jenisnya, tanda kualitas bila ada, titik batal (low Candle 1) dan target. Halaman itu rencana terpisah.
 
 ## Yang dikunci sebelum mengukur (usulan agent 2026-12-17, menunggu keputusan user)
 
