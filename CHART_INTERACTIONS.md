@@ -266,7 +266,7 @@ UD249 "1A 2B", changed by UD251; EXEC-TERMINAL-MULTICHART decisions 5 and 6):
   kolom yang bisa dirubah gapnya"; not yet in the code: EXEC-REFINE-17DEC RF17, `terminal/src/app/grid/grid.css:18`); a
   double-click makes that row or column of charts equal again.
 - A border between two panes of one chart (the close above the brokers in the Broker inventory window, any chart of
-  stacked panes) is the same thing for rows (the user, 2026-12-17, EXEC-REFINE-17DEC RF24: "Ini kalau kita klik, maka
+  stacked panes) is the same thing for rows (the user, 2026-12-17, EXEC-FEATURE-ADD-17DEC FA6: "Ini kalau kita klik, maka
   fungsinya sama seperti melebarkan atau mengecilkan kolom. Cuma bedanya ini row"): it can be grabbed over the window's
   whole width, the value axis included; under the pointer and while dragged it is the same 1 px black line without a shadow
   (T12 of `UI_TABLES_LAYOUT.md`), the pointer a row-resize cursor; the drag gives one pane more height and the other less
@@ -293,7 +293,7 @@ end badge is filled with that colour, white text; the Domestic line is dashed in
 badge is filled with that lighter shade, dark text (contrast at least 4.5:1, design system decision 12). The lighter shade
 may not equal another broker's colour of the palette on the same chart. The badge reads the broker's code and the side
 ("AK·F", "AK·D"); one line for all clients reads the code alone. Not yet in the code: EXEC-FEATURE-ADD-17DEC FA5 and
-EXEC-REFINE-17DEC RF24.
+EXEC-FEATURE-ADD-17DEC FA6.
 
 ## 3. How a chart uses the module
 

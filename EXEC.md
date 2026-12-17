@@ -17300,10 +17300,10 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD335 | (answered 2026-12-17: "FA3 ini sudah fungsi you're right.. tambah keterangannya saja agar user aware of this function": a visible hint in the box) (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA3: the Broker Inventory box on the price chart already highlights a line on a click (Ctrl adds, Esc clears); does it not work on the beta, or was "berlaku juga" meant for the right panel's Broker inventory (already RF11) | 2026-12-17 in the chat with context | FA3 of EXEC-FEATURE-ADD-17DEC | before EXEC-FEATURE-ADD-17DEC is executed |
   | UD336 | (answered 2026-12-17: "Pakai B4": Domestic's badge in a lighter shade of the broker's colour, Foreign filled; the grouped table of mockup v2 not objected to) (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA5: the badge at a line's end with Split Dom / Foreign on: B1 Foreign filled, Domestic outlined (recommended), B2 both filled with F/D, B3 code filled + a side chip (F black, D grey), B4 Domestic in a lighter shade; and whether the grouped table of mockup v2 is right | 2026-12-17 in the chat with context, mockup v2 | FA5 of EXEC-FEATURE-ADD-17DEC | before EXEC-FEATURE-ADD-17DEC is executed |
   | UD337 | (answered 2026-12-17: "Hapus di keduanya": the badge goes from the Flow Timeline head too) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF23: the same "Daily" badge stands in the Flow Timeline head on an intraday chart (app/flow.ts:196, app/assets.ts:431); remove it there too, or only under Broker activity as asked | 2026-12-17 in the chat with context | RF23 of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
-  | UD338 | (answered 2026-12-17: "Coba kasih O1, korelasi A... Kasih benera fully functional ketika nanti sudah jadi": correlation A (the broker's daily net against the day's price change)) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF24: the Broker inventory window mockup: is the draft right (chips with Both/F/D and no All investors menu, line-end labels, Alt+B pick with the table following it, grouped Net accum/dist), which correlation (A, recommended: the broker's daily net against the day's price change; B: the cumulative position against the price level, which trends make high), and the extra columns vs close and Buy days | 2026-12-17 in the chat with context, mockup image | RF24 of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
-  | UD339 | (answered 2026-12-17: "Coba kasih O1": two tidy panes) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF24: the layout of the Broker inventory window's chart at its real size 720 x 620: O1 two tidy panes (recommended when the price is read with its figures), O2 merged with the close on a grey right axis, O3 merged with the close as a shaded background (recommended when the focus is the brokers), O4 a thin price strip above the brokers; and UD338 (draft, correlation A or B) still open | 2026-12-17 in the chat with context, options image | RF24 of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
-  | UD340 | (answered 2026-12-17: "price as area alright tanpa grid line dibelakangnya": C, the close as an area, no grid lines behind it) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF24: how the Close pane and the Net lots pane are told apart: A a 22 px gap with a full-width divider (recommended), B a shaded price pane, C the close as an area, D the close as columns (the mockup switches between them live) | 2026-12-17 in the chat with context, options image and the working mockup | RF24 of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
-  | UD341 | (answered 2026-12-17: the Broker Inventory rule adds the next buyer and seller each click (3 + 2 becomes 4 + 3); Followers and Absorbers kept, each pick labelled beside its A; the design not yet called final) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF24: which EDGE rules the "+ EDGE pick" button offers in the Broker inventory window: the Broker Inventory Auto-pick rule (3 buyers most in step with the price + 2 largest sellers), EDGE algo Followers (A1) and Absorbers (A2), as in mockup v8, or other or fewer; and whether the design is final | 2026-12-17 in the chat with context, mockup v8 | RF24 of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD338 | (answered 2026-12-17: "Coba kasih O1, korelasi A... Kasih benera fully functional ketika nanti sudah jadi": correlation A (the broker's daily net against the day's price change)) (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA6 (was EXEC-REFINE-17DEC RF24): the Broker inventory window mockup: is the draft right (chips with Both/F/D and no All investors menu, line-end labels, Alt+B pick with the table following it, grouped Net accum/dist), which correlation (A, recommended: the broker's daily net against the day's price change; B: the cumulative position against the price level, which trends make high), and the extra columns vs close and Buy days | 2026-12-17 in the chat with context, mockup image | FA6 of EXEC-FEATURE-ADD-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD339 | (answered 2026-12-17: "Coba kasih O1": two tidy panes) (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA6 (was EXEC-REFINE-17DEC RF24): the layout of the Broker inventory window's chart at its real size 720 x 620: O1 two tidy panes (recommended when the price is read with its figures), O2 merged with the close on a grey right axis, O3 merged with the close as a shaded background (recommended when the focus is the brokers), O4 a thin price strip above the brokers; and UD338 (draft, correlation A or B) still open | 2026-12-17 in the chat with context, options image | FA6 of EXEC-FEATURE-ADD-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD340 | (answered 2026-12-17: "price as area alright tanpa grid line dibelakangnya": C, the close as an area, no grid lines behind it) (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA6 (was EXEC-REFINE-17DEC RF24): how the Close pane and the Net lots pane are told apart: A a 22 px gap with a full-width divider (recommended), B a shaded price pane, C the close as an area, D the close as columns (the mockup switches between them live) | 2026-12-17 in the chat with context, options image and the working mockup | FA6 of EXEC-FEATURE-ADD-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD341 | (answered 2026-12-17: the Broker Inventory rule adds the next buyer and seller each click (3 + 2 becomes 4 + 3); Followers and Absorbers kept, each pick labelled beside its A; the design not yet called final) (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA6 (was EXEC-REFINE-17DEC RF24): which EDGE rules the "+ EDGE pick" button offers in the Broker inventory window: the Broker Inventory Auto-pick rule (3 buyers most in step with the price + 2 largest sellers), EDGE algo Followers (A1) and Absorbers (A2), as in mockup v8, or other or fewer; and whether the design is final | 2026-12-17 in the chat with context, mockup v8 | FA6 of EXEC-FEATURE-ADD-17DEC | before EXEC-REFINE-17DEC is executed |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -24303,7 +24303,86 @@ hilangkan tulisan tersebut. Tapi tetap ensure alignment, dengan yang lain." (scr
 - Keputusan user 2026-12-17 (UD337): "Hapus di keduanya". Lencana "Daily" juga dihapus dari kepala Flow Timeline (chart
   utama dan panel aset); kepala Flow Timeline tetap sejajar (judul, angka, filter), diukur di cek tampilan yang sama.
 
-**RF24. Broker inventory (panel kanan dan jendelanya): dirapikan supaya berguna sendiri.** Kata-kata user 2026-12-17 (dua
+**RF24. Dipindah ke EXEC-FEATURE-ADD-17DEC FA6.** Kata-kata user 2026-12-17: "Finalize the HTML. Ini masuk ke EXEC feature
+tambahakan tadi, bukan refine. Karena ini fitur cukup heavy." Seluruh catatan RF24 (kata-kata user, temuan kode, 16 versi
+mockup, keputusan UD338-UD341) ada di FA6.
+
+**Asumsi (bisa diubah user; tidak mengubah isi permintaan):**
+- RF4: "putih" = tinta tema gelap `--text` (#ededed) dengan teks #111, seperti pemilih Radar di dark mode sekarang.
+- RF6: garis tinta di kepala kolom tabel saham ikut hilang bersama pitanya; heatmap kiri tetap menandai horizon terpilih.
+- RF9: labelnya "5D"; "1W" di tempat lain tidak diubah.
+- RF18: pola rel tegak Screener, keadaan lipat disimpan di browser.
+- RF20: jarak saja, tanpa tulisan baru (bukan judul "Fully met" di atas kartu pertama).
+
+**Pertanyaan ke user (register):** UD324-UD329 dijawab 2026-12-17 ("1B", "2A", "3A - benar, tapi garis 4 warna maksimal
+tidak dipakai", "4 boleh", "5 ya - ...", "6 B"); UD330 dijawab dengan screenshot baru (R12 tampil benar; R11 gagal di 14",
+RF21); UD331 (RF15) dijawab 2026-12-17: "Usulan saya: A2 + B1 - pakai ini / Masukan ke EXEC refine" (kartu KPI design system dengan
+garis persentil, kepala tabel standar sejajar kartu; di kedua jendela dan kartu p1/b1).
+
+## EXEC-FEATURE-ADD-17DEC — tambahan fitur Terminal: Loaders dan Broker Inventory di chart harga (dibuka user 2026-12-17; tahap mengumpulkan item, belum dijalankan)
+
+**Kata-kata user 2026-12-17:** "Confirm lagi jika ada. Jika tidak masukan ini ke EXEC-FEATURE-ADD-17DEC / Confirm karna
+saya akan tambah lagi yang lain" (satu screenshot: kotak Loaders dan kotak Broker Inventory · Price Chart di Terminal,
+dengan garis Broker Inventory di chart harga). Aturan yang sama dengan EXEC-REFINE-17DEC: hanya mengumpulkan; dikerjakan
+sekaligus setelah perintah user.
+
+**FA1. Ikon "pilih di chart" di baris legenda indikator.** Tulisan user: "tambah opsii sebelah icon ini / icon yang apabila
+di click maka langsung bisa select on chart dan langsung display their cost lines loaders buyer (default top 5) investor
+all", "berlaku juga untuk broker inventory overlay".
+- Kode: baris legenda indikator punya mata, gear, preset, kotak, lalu X (`terminal/src/app/indicators.ts:1524-1534`);
+  pilih periode di chart sudah ada sebagai saklar "Select on chart" di kotak dan Alt+B (`app/rangeSelect.ts`,
+  `app/broker.ts:213-232`).
+- Rencana: satu ikon baru sesudah ikon kotak; klik memulai pemilihan periode di chart; sesudah dipilih, Loaders langsung
+  menampilkan garis modal pembeli (Top 5, investor All); Broker Inventory menghitung dari tanggal yang dipilih. Detail:
+  UD332.
+
+**FA2. Bug: Loaders "Show Sellers" tidak menggambar garis di chart.** Tulisan user: "ada bug juga kalua loadersnya seller,
+maka tidak ada line chart di terminal, cek ini isolated bug atau jangan2 ada yang lain juga".
+- Dibaca di kode 2026-12-17 (belum diulang di browser): hanya baris pembeli yang diberi warna garis modal
+  (`app/flowIndicators.ts:395`, `load = j < nl`), jadi dengan Show Sellers (tanpa pembeli) tidak ada garis.
+- Rencana: diulang di beta saat eksekusi; penjual mendapat garis modalnya juga; indikator lain dengan pilihan sisi
+  (Buyers/Sellers/Both) dicek dengan cara yang sama (permintaan user).
+
+**FA3. Klik broker di kotak Loaders menyorot garisnya, Ctrl+klik menambah.** Tulisan user: "add fitur juga, dimana kalua
+mouse klik broker di loaders box, maka bisa highlight that line... CTRL + klik kiri untuk nambah yang di highlight juga",
+"berlaku juga untuk broker inventory".
+- Kode: kotak Broker Inventory · Price Chart sudah punya ini (klik menyorot, klik lagi melepas, Ctrl/Cmd+klik menambah,
+  Esc melepas: `app/flowIndicators.ts:437`, `app/indicators.ts:1155`, `:1373-1385`); kotak Loaders belum.
+- Rencana: kotak Loaders memakai model yang sama untuk garis modalnya; Broker Inventory dicek di beta (UD335).
+
+**FA4. Kotak Broker Inventory: pilihan Net accum, Net dist, atau keduanya.** Tulisan user: "add check box to display juga
+nett accum, net dist or both". Arti: UD333.
+
+**FA5. Broker Inventory dipecah per broker dan jenis investor, tanpa menu terpisah.** Tulisan user: "possible to separate
+between dom or foreign, tapi tanpa menu terpisah di table?", "termasuk di overlaynya juga, saat ini hanya group by broker,
+tidak bisa di pecah by broker and investor type each".
+- Jawaban: bisa; data broker per sisi investor sudah dipakai Flow (broker × sisi investor sejak EXEC-FL-UPDATE, dan
+  anggota EDGE algo); dipastikan saat eksekusi bahwa data harian kotak ini membawa sisi itu. Cara memecah: UD334.
+
+**Keputusan user 2026-12-17:** "FA1 permanen, FA4 benar, FA5 setuju, FA3 ini sudah fungsi you're right.. tambah keterangannya
+saja agar user aware of this function. Also minta FA5 mockup how it wud looks like."
+- FA1 (UD332): pilihan di chart lewat ikon mengubah setelan indikator itu sendiri (Loaders: Buyers, Top 5, investor All)
+  dan tetap tersimpan; Broker Inventory menghitung dari tanggal yang dipilih.
+- FA3 (UD335): kotak Broker Inventory sudah bisa (dicek user); yang ditambah keterangan yang terlihat di kotak ("Click a
+  broker to highlight its line · Ctrl+click adds · Esc clears"), dan kotak Loaders mendapat fitur dan keterangan yang sama.
+- FA4 (UD333): dua kotak centang Net accum (net periode positif) dan Net dist (negatif), keduanya menyala sejak awal;
+  mematikan satu menyembunyikan garis kelompok itu di kotak dan di chart.
+- FA5 (UD334): satu kotak centang "Split Dom / Foreign" di kotak; menyala, setiap broker menjadi dua baris dan dua garis
+  dengan warna broker (Foreign garis penuh, label terisi; Domestic putus-putus, label bergaris tepi), di kotak dan chart
+  harga. Mockup dikirim 2026-12-17 (statis, gaya kotak Terminal `.ldb-*`, data contoh buatan; berkas di scratchpad
+  sesi). Asumsi di mockup: dengan Split menyala, saringan FA4 berlaku per baris (sisi yang net-nya negatif disembunyikan
+  di "Net accum" saja); Split mati, per broker. Auto-pick tetap memilih broker, sisinya dipecah.
+- Lanjutan user 2026-12-17: "Mockup perli di group by net dist dan net accum di tablenya agar tahu mana yang dist mana yang
+  akum / also badge brokernnya ada pilihan apa saja". Mockup versi 2 dikirim: tabel dikelompokkan "Net accum · n" dan
+  "Net dist · n" (baris kelompok seperti kotak Loaders), masing-masing urut dari net terbesar; Split menyala, satu broker
+  bisa di dua kelompok (sisi per baris); keterangan FA3 di kaki kotak. Pilihan badge di ujung garis (Split menyala): B1
+  Foreign terisi, Domestic bergaris tepi (usulan, mengikuti garis penuh/putus-putus); B2 sama-sama terisi dengan huruf
+  F/D; B3 kode terisi + chip sisi (F hitam, D abu-abu); B4 Domestic warna broker yang lebih muda. Pilihan user: UD336.
+- Keputusan user 2026-12-17 (UD336): "Pakai B4". Badge Foreign terisi warna broker, badge Domestic warna broker yang lebih
+  muda (teks gelap supaya terbaca); tabel berkelompok versi 2 dipakai. Saat eksekusi kontras teks badge muda diukur (minimal
+  4.5:1, keputusan 12 design system) dan warna mudanya tidak boleh sama dengan warna broker lain di palet.
+
+**FA6. Broker inventory (panel kanan dan jendelanya) sebagai fitur penuh (dipindah dari EXEC-REFINE-17DEC RF24, user 2026-12-17: "Ini masuk ke EXEC feature tambahakan tadi, bukan refine. Karena ini fitur cukup heavy"; desain final).** Kata-kata user 2026-12-17 (dua
 screenshot jendela Broker inventory ANTM, 1H): "panel ini sebenarnya bisa berdiri sendiri karena ini cukup useful. Tapi
 effort kita sekarang men-treat ini sebagai panel di bawah terminal, yang mana fungsi-fungsinya tidak actually useful ...
 Pertama, in terms of the price, tidak sama sampai ke kiri. While broker inventory-nya muncul dari 2016 ke belakang. Tidak ada
@@ -24488,78 +24567,10 @@ buat draft mockupnya dulu dan kirim ke saya."
   di Chromium): judul tabel berupa pita berwarna (hijau tipis untuk Net accum, merah tipis untuk Net dist) dengan titik
   warna, nama, jumlah baris sebagai pil, dan keterangan "net bought / net sold in the period"; contoh DX dipecah: DX·F di
   Net accum, DX·D di Net dist.
-
-**Asumsi (bisa diubah user; tidak mengubah isi permintaan):**
-- RF4: "putih" = tinta tema gelap `--text` (#ededed) dengan teks #111, seperti pemilih Radar di dark mode sekarang.
-- RF6: garis tinta di kepala kolom tabel saham ikut hilang bersama pitanya; heatmap kiri tetap menandai horizon terpilih.
-- RF9: labelnya "5D"; "1W" di tempat lain tidak diubah.
-- RF18: pola rel tegak Screener, keadaan lipat disimpan di browser.
-- RF20: jarak saja, tanpa tulisan baru (bukan judul "Fully met" di atas kartu pertama).
-
-**Pertanyaan ke user (register):** UD324-UD329 dijawab 2026-12-17 ("1B", "2A", "3A - benar, tapi garis 4 warna maksimal
-tidak dipakai", "4 boleh", "5 ya - ...", "6 B"); UD330 dijawab dengan screenshot baru (R12 tampil benar; R11 gagal di 14",
-RF21); UD331 (RF15) dijawab 2026-12-17: "Usulan saya: A2 + B1 - pakai ini / Masukan ke EXEC refine" (kartu KPI design system dengan
-garis persentil, kepala tabel standar sejajar kartu; di kedua jendela dan kartu p1/b1).
-
-## EXEC-FEATURE-ADD-17DEC — tambahan fitur Terminal: Loaders dan Broker Inventory di chart harga (dibuka user 2026-12-17; tahap mengumpulkan item, belum dijalankan)
-
-**Kata-kata user 2026-12-17:** "Confirm lagi jika ada. Jika tidak masukan ini ke EXEC-FEATURE-ADD-17DEC / Confirm karna
-saya akan tambah lagi yang lain" (satu screenshot: kotak Loaders dan kotak Broker Inventory · Price Chart di Terminal,
-dengan garis Broker Inventory di chart harga). Aturan yang sama dengan EXEC-REFINE-17DEC: hanya mengumpulkan; dikerjakan
-sekaligus setelah perintah user.
-
-**FA1. Ikon "pilih di chart" di baris legenda indikator.** Tulisan user: "tambah opsii sebelah icon ini / icon yang apabila
-di click maka langsung bisa select on chart dan langsung display their cost lines loaders buyer (default top 5) investor
-all", "berlaku juga untuk broker inventory overlay".
-- Kode: baris legenda indikator punya mata, gear, preset, kotak, lalu X (`terminal/src/app/indicators.ts:1524-1534`);
-  pilih periode di chart sudah ada sebagai saklar "Select on chart" di kotak dan Alt+B (`app/rangeSelect.ts`,
-  `app/broker.ts:213-232`).
-- Rencana: satu ikon baru sesudah ikon kotak; klik memulai pemilihan periode di chart; sesudah dipilih, Loaders langsung
-  menampilkan garis modal pembeli (Top 5, investor All); Broker Inventory menghitung dari tanggal yang dipilih. Detail:
-  UD332.
-
-**FA2. Bug: Loaders "Show Sellers" tidak menggambar garis di chart.** Tulisan user: "ada bug juga kalua loadersnya seller,
-maka tidak ada line chart di terminal, cek ini isolated bug atau jangan2 ada yang lain juga".
-- Dibaca di kode 2026-12-17 (belum diulang di browser): hanya baris pembeli yang diberi warna garis modal
-  (`app/flowIndicators.ts:395`, `load = j < nl`), jadi dengan Show Sellers (tanpa pembeli) tidak ada garis.
-- Rencana: diulang di beta saat eksekusi; penjual mendapat garis modalnya juga; indikator lain dengan pilihan sisi
-  (Buyers/Sellers/Both) dicek dengan cara yang sama (permintaan user).
-
-**FA3. Klik broker di kotak Loaders menyorot garisnya, Ctrl+klik menambah.** Tulisan user: "add fitur juga, dimana kalua
-mouse klik broker di loaders box, maka bisa highlight that line... CTRL + klik kiri untuk nambah yang di highlight juga",
-"berlaku juga untuk broker inventory".
-- Kode: kotak Broker Inventory · Price Chart sudah punya ini (klik menyorot, klik lagi melepas, Ctrl/Cmd+klik menambah,
-  Esc melepas: `app/flowIndicators.ts:437`, `app/indicators.ts:1155`, `:1373-1385`); kotak Loaders belum.
-- Rencana: kotak Loaders memakai model yang sama untuk garis modalnya; Broker Inventory dicek di beta (UD335).
-
-**FA4. Kotak Broker Inventory: pilihan Net accum, Net dist, atau keduanya.** Tulisan user: "add check box to display juga
-nett accum, net dist or both". Arti: UD333.
-
-**FA5. Broker Inventory dipecah per broker dan jenis investor, tanpa menu terpisah.** Tulisan user: "possible to separate
-between dom or foreign, tapi tanpa menu terpisah di table?", "termasuk di overlaynya juga, saat ini hanya group by broker,
-tidak bisa di pecah by broker and investor type each".
-- Jawaban: bisa; data broker per sisi investor sudah dipakai Flow (broker × sisi investor sejak EXEC-FL-UPDATE, dan
-  anggota EDGE algo); dipastikan saat eksekusi bahwa data harian kotak ini membawa sisi itu. Cara memecah: UD334.
-
-**Keputusan user 2026-12-17:** "FA1 permanen, FA4 benar, FA5 setuju, FA3 ini sudah fungsi you're right.. tambah keterangannya
-saja agar user aware of this function. Also minta FA5 mockup how it wud looks like."
-- FA1 (UD332): pilihan di chart lewat ikon mengubah setelan indikator itu sendiri (Loaders: Buyers, Top 5, investor All)
-  dan tetap tersimpan; Broker Inventory menghitung dari tanggal yang dipilih.
-- FA3 (UD335): kotak Broker Inventory sudah bisa (dicek user); yang ditambah keterangan yang terlihat di kotak ("Click a
-  broker to highlight its line · Ctrl+click adds · Esc clears"), dan kotak Loaders mendapat fitur dan keterangan yang sama.
-- FA4 (UD333): dua kotak centang Net accum (net periode positif) dan Net dist (negatif), keduanya menyala sejak awal;
-  mematikan satu menyembunyikan garis kelompok itu di kotak dan di chart.
-- FA5 (UD334): satu kotak centang "Split Dom / Foreign" di kotak; menyala, setiap broker menjadi dua baris dan dua garis
-  dengan warna broker (Foreign garis penuh, label terisi; Domestic putus-putus, label bergaris tepi), di kotak dan chart
-  harga. Mockup dikirim 2026-12-17 (statis, gaya kotak Terminal `.ldb-*`, data contoh buatan; berkas di scratchpad
-  sesi). Asumsi di mockup: dengan Split menyala, saringan FA4 berlaku per baris (sisi yang net-nya negatif disembunyikan
-  di "Net accum" saja); Split mati, per broker. Auto-pick tetap memilih broker, sisinya dipecah.
-- Lanjutan user 2026-12-17: "Mockup perli di group by net dist dan net accum di tablenya agar tahu mana yang dist mana yang
-  akum / also badge brokernnya ada pilihan apa saja". Mockup versi 2 dikirim: tabel dikelompokkan "Net accum · n" dan
-  "Net dist · n" (baris kelompok seperti kotak Loaders), masing-masing urut dari net terbesar; Split menyala, satu broker
-  bisa di dua kelompok (sisi per baris); keterangan FA3 di kaki kotak. Pilihan badge di ujung garis (Split menyala): B1
-  Foreign terisi, Domestic bergaris tepi (usulan, mengikuti garis penuh/putus-putus); B2 sama-sama terisi dengan huruf
-  F/D; B3 kode terisi + chip sisi (F hitam, D abu-abu); B4 Domestic warna broker yang lebih muda. Pilihan user: UD336.
-- Keputusan user 2026-12-17 (UD336): "Pakai B4". Badge Foreign terisi warna broker, badge Domestic warna broker yang lebih
-  muda (teks gelap supaya terbaca); tabel berkelompok versi 2 dipakai. Saat eksekusi kontras teks badge muda diukur (minimal
-  4.5:1, keputusan 12 design system) dan warna mudanya tidak boleh sama dengan warna broker lain di palet.
+- Final (user 2026-12-17: "Finalize the HTML"): mockup versi 16 adalah desainnya, disimpan di
+  `verification/broker_inventory_window/EDGE_mockup_broker_inventory_window_final.html` (satu halaman, Inter tersemat, data
+  contoh buatan; README di folder yang sama) dan sebagai artifact pribadi user. Saat eksekusi: dibangun di jendela dan
+  panel kanan Terminal (`terminal/src/app/popout.ts`, `broker.ts`, `invSpot.ts`) di atas data asli; bug garis harga
+  (`popout.ts:232`) diperbaiki sebagai bagian dari FA6; RF11 (kunci sorotan pill) dan FA3/FA5 (Split, Net accum/dist)
+  dibangun bersama karena satu panel; aturan dokumen yang ditulis selama desain (C19, C20, T12, L7, L8, L9, KS-34, KS-35)
+  diterapkan; cek tampilan Terminal dan probe KNOWN SLOP di lebar 1152-1536 px.
