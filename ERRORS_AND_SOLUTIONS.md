@@ -8980,6 +8980,24 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M832 — CI red on `main` `0aab91f6`: six line pointers of SCREENER_ONBOARDING.md stale after the smoothing settings (found 2026-12-17 in the CI run read at the end of M1; fixed on the branch)
+
+- **Symptom:** the `Backtest look-ahead gate` run `50058131882` on `0aab91f6` failed in its `screener-worker` job, one test
+  of 194: `onboarding_pointers.test.ts` "every line pointer of SCREENER_ONBOARDING.md names one file, existing lines, and
+  the symbol written next to it": `registry.ts:217` (twice) and `registry.ts:432` name no single file, `contract.ts:786`,
+  `registry.ts:208` and `contract.ts:729-738` three lines above their symbols. The other jobs passed.
+- **Root cause (verified, the run's log and the files):** EXEC-TERMINAL-ALERTS A2 (`90a8a1e`, UD338) added the `of` field
+  to `ScreenerParam` (`apps/edge-bff/screener/src/core/registry.ts`) and `CatalogParam`
+  (`apps/edge-bff/screener/src/core/contract.ts`), three lines above the cited symbols, after the pointers had been moved
+  for `738e9cc`; the pointer test lives in the screener-worker suite, which the author did not run (only the Screener's
+  own suites).
+- **Solution:** the six pointers moved and the two ambiguous ones spelled with their full path
+  (`apps/edge-bff/screener/src/core/registry.ts:220`, `:435`; `contract.ts:789`; `registry.ts:211`;
+  `contract.ts:732-741`); the test passes locally (2 of 2).
+- **Status:** fixed on the session branch; reaches `main` with its next push (no service deploys from this file).
+- **Lesson:** a change of a Screener core file runs `apps/screener-worker/tests/onboarding_pointers.test.ts` (with
+  `--import ../backtest-worker/loader/register.mjs`) before it is pushed.
+
 ### M831 — A partial value of a Railway secret printed in an agent session's output (found 2026-12-17 by the agent itself during EXEC-TERMINAL-ALERTS M1; closed in the session, the rotation is the user's)
 
 - **Symptom:** while checking that the Railway CLI reached the project, `railway variable list --json` of orc-test-runner
