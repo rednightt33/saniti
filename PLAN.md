@@ -1877,19 +1877,33 @@ nantinya. Tapi ya kita akan buat di main dulu."
 - Alert yang dibuat langsung dari indikator tanpa gambar (misalnya "RSI(14) Crossing 70" atau "Close Crossing SMA(20)";
   ditanyakan 2026-12-17 dengan konteks, user: "B"): alert menyimpan indikator dan parameternya saat dibuat, seperti
   TradingView, dan tidak berubah bila pengaturan indikator di grafik diubah; versi baru dibuat sebagai alert baru.
-  Turunannya (belum dikonfirmasi user): nama alert memuat parameternya, dan menghapus indikator dari grafik tidak menghapus
-  alert seperti itu.
+  Turunannya (user 2026-12-17, jawaban 7: "7A"): nama alert memuat parameternya, dan menghapus indikator dari grafik tidak
+  menghapus alert seperti itu.
 
-**Pertanyaan terbuka (ditanyakan bersama rencana eksekusi):**
-- Daftar alert per indikator Alpha (I54-I67, FL53, FL54) yang diusulkan di chat 2026-12-16, mengikuti kondisi Screener dan
-  Backtest yang sudah disetujui per indikator: belum dikonfirmasi user.
-- Usulan kolom jenis output di registry (kejadian / keadaan / kategori / nilai), supaya menu alert dibentuk dari registry
-  dan indikator baru otomatis mendapat alertnya: belum dikonfirmasi user.
-- Usulan bawaan pemicu alert kejadian "sekali per penutupan bar" (sinyal di bar yang belum selesai bisa hilang lagi):
-  belum dikonfirmasi user.
-- Apakah keputusan 4 juga mencakup Bollinger Bandwidth (Highest Expansion, Lowest Contraction) dan VWAP band 2-3, serta
-  pilihan dan nilai bawaan tiap smoothing.
-- Hak per paket (siapa boleh membuat alert, berapa banyak) dan batas kirim email: diputuskan user, lalu
-  `ACCESS_MATRIX.md`.
-- Operator persen (Moving Up % / Down %) hanya ditawarkan untuk nilai yang selalu positif, diturunkan dari `unit`
-  registry (usulan).
+**Jawaban user 2026-12-17 atas tujuh pertanyaan terbuka (ditanyakan dengan konteks): "1A 2A 3B (bis di setting spt SS
+terlampir) 4B 5A 6A 7A"**, dengan lima screenshot dialog alert TradingView (Notifications, Edit message, Message,
+Expiration, Trigger):
+- 1A: daftar alert per indikator Alpha (I54-I67, FL53, FL54) seperti usulan di chat 2026-12-16: semua kondisi Screener dan
+  Backtest yang sudah disetujui per indikator, 13 kondisi umum pada garis-garisnya, dan sinyal swing terkonfirmasi I61 (1A
+  sebelumnya).
+- 2A: registry indikator mendapat kolom jenis output (kejadian / keadaan / kategori / nilai); menu alert dibentuk dari
+  kolom itu, sehingga indikator baru otomatis mendapat alertnya.
+- 3B: pemicu bawaan "Once per bar"; pengguna memilih di dialog seperti TradingView: Once only (sekali saat kondisi
+  terpenuhi), Once per bar, Once per bar close, Once per minute (selama kondisi tetap terpenuhi).
+- 4B: keputusan 4 hanya smoothing (MA dan Smoothing BB pada SMA, EMA, RSI, CCI, OBV); Bollinger Bandwidth Highest Expansion
+  / Lowest Contraction dan VWAP band 2-3 tidak ditambahkan.
+- 5A: hak per paket dan batas email diputuskan sebelum alert keluar dari lab (register EXEC-MU-ACCOUNTS "Pending
+  decisions", UD324); selama lab hanya admin di beta.
+- 6A: Moving Up % / Down % hanya ditawarkan untuk nilai yang selalu positif, diturunkan dari satuan (`unit`) registry.
+- 7A: lihat butir alert dari indikator di atas.
+
+**Dialog alert (dari screenshot user 2026-12-17):** Trigger (empat pilihan di atas), Expiration (Open-ended, End of day,
+1 week, 1 month, Custom date), Message (Alert name, Message dengan teks bawaan seperti "LQ45, 15 Crossing trendline", Add
+placeholder), Notifications. Turunan yang diusulkan, belum dikonfirmasi user: pemicu yang ditawarkan mengikuti seberapa
+sering sumbernya diperbarui (alert Flow diperbarui sekali sehari, jadi Once per bar dan Once per minute di sana sama
+dengan sekali per hari); placeholder diambil dari isi alert (ticker, timeframe, harga, nilai indikator, waktu).
+
+**Pertanyaan terbuka:**
+- Pilihan Notifications di screenshot (Notify in app, Show toast notification, Send email, Webhook URL, Play sound, Send
+  plain text, Notification schedule) dibanding keputusan "A dulu" (di dalam situs, browser, email): mana yang masuk versi
+  pertama (ditanyakan 2026-12-17, register UD325).
