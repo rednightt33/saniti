@@ -17302,6 +17302,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD337 | (answered 2026-12-17: "Hapus di keduanya": the badge goes from the Flow Timeline head too) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF23: the same "Daily" badge stands in the Flow Timeline head on an intraday chart (app/flow.ts:196, app/assets.ts:431); remove it there too, or only under Broker activity as asked | 2026-12-17 in the chat with context | RF23 of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
   | UD338 | (answered 2026-12-17: "Coba kasih O1, korelasi A... Kasih benera fully functional ketika nanti sudah jadi": correlation A (the broker's daily net against the day's price change)) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF24: the Broker inventory window mockup: is the draft right (chips with Both/F/D and no All investors menu, line-end labels, Alt+B pick with the table following it, grouped Net accum/dist), which correlation (A, recommended: the broker's daily net against the day's price change; B: the cumulative position against the price level, which trends make high), and the extra columns vs close and Buy days | 2026-12-17 in the chat with context, mockup image | RF24 of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
   | UD339 | (answered 2026-12-17: "Coba kasih O1": two tidy panes) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF24: the layout of the Broker inventory window's chart at its real size 720 x 620: O1 two tidy panes (recommended when the price is read with its figures), O2 merged with the close on a grey right axis, O3 merged with the close as a shaded background (recommended when the focus is the brokers), O4 a thin price strip above the brokers; and UD338 (draft, correlation A or B) still open | 2026-12-17 in the chat with context, options image | RF24 of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD340 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF24: how the Close pane and the Net lots pane are told apart: A a 22 px gap with a full-width divider (recommended), B a shaded price pane, C the close as an area, D the close as columns (the mockup switches between them live) | 2026-12-17 in the chat with context, options image and the working mockup | RF24 of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -24351,6 +24352,24 @@ buat draft mockupnya dulu dan kirim ke saya."
   menampilkan nilai setiap garis; kunci sorotan (klik, Ctrl+klik, Esc); tabel berkelompok Net accum / Net dist dengan
   kolom Net, High, Low, Avg buy, vs close, Buy days, Corr., urut banyak kunci (T9); Lot/Value dan Cumulative/Daily. Yang
   dibangun nanti mengikuti mockup ini, dengan data asli dan aturan zoom bersama (C15).
+- Lanjutan user 2026-12-17 (tiga screenshot mockup O1): "Tinggal ditambahkan fungsi di broker yang saya screenshot nomor 1
+  untuk di-add fungsi untuk menutup tabelnya atau bisa buka. Kemudian ingat, by default adalah ketika user klik expand, atau
+  open broker summary in a window, by default sudah auto resize ya, jadi user tidak perlu repot-repot untuk meresize lagi.
+  Pindahkan angka yang saya kotakin warna merah dan seterusnya ke y-axis legend di sebelah kanan. Masalah lainnya adalah
+  saat ini belum ada chart interaction. Kalau kita klik price chart, yang kotak warna biru, kita tidak bisa membesarkan atau
+  mengecilkan. Seharusnya fitur ini ada. Sudah ada kan di page interaction? Masalah lain adalah jarak antara close dengan
+  net loads kumulatif terlalu tight ... Bisa kamu suggest cara agar kita bisa pisahkan ini, entah grid line yang di bawah
+  dipertebal, atau diberikan gap, atau mungkin price line-nya instead of kita kasih line, mungkin kita bisa pakai column
+  chart dan lain sebagainya. Ditambah juga dengan padding yang cukup meaningful antara harga dengan net loss kumulatif."
+- Mockup O1 versi 2 (artifact yang sama dan berkas HTML; diuji di Chromium tanpa error): tabel broker bisa dilipat dan dibuka
+  (tombol ▾ di judulnya, jendela mengecil atau membesar mengikutinya); jendela dibuka seukuran isinya (sampai tinggi layar)
+  tanpa perlu diubah ukurannya (aturan ukuran jendela checklist Sector 2026-12-13, nomor 10, untuk semua jendela yang dibuka);
+  angka sumbu net pindah ke sumbu kanan, badge di kolom sesudahnya dengan garis penghubung tipis; sumbu Y setiap panel bisa
+  ditarik untuk meregang atau menyempit, klik ganda di sumbu kembali (aturan C4 `CHART_INTERACTIONS.md`; tabel bagian 5
+  mencatat jendela ini "per pane" sudah punya, sedangkan user tidak bisa meregang panel harga: dicek di beta saat eksekusi
+  dan dicatat sebagai cacat bila benar); jarak antarpanel dan empat cara memisahkan: A celah 22 px dengan garis pemisah
+  (usulan), B panel harga berlatar abu-abu, C harga sebagai bidang, D harga sebagai kolom; judul panel tebal. Pilihan user:
+  UD340.
 
 **Asumsi (bisa diubah user; tidak mengubah isi permintaan):**
 - RF4: "putih" = tinta tema gelap `--text` (#ededed) dengan teks #111, seperti pemilih Radar di dark mode sekarang.
