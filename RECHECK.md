@@ -186,7 +186,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal multi-chart: setelan chart 2-4 per tab | `feature/refine17-ud424` | Charts 2-4 settings per workspace tab | `0cee09f62` | branch |
 | Terminal: pilihan EDGE algo sebagai Both | `feature/refine17-ud428` | EDGE algo picks added as Both | `62eec6b15`, `14f6edf29` | branch |
 
-## Menunggu uji ulang: 748 item
+## Menunggu uji ulang: 749 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -392,6 +392,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek: skrip yang membaca jendela lama | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 | Corporate Actions: baris terakhir tabel Events | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 | Tabel: scrollbar mendatar dihitung (table-fit) | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal dan Leaderboard: sama 1:1 dengan mockup yang disetujui | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2141,11 +2142,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M897` | listMetrics counts a sideways scrollbar | `773e3b355` | branch | M897 | 0 |
 
+### Terminal dan Leaderboard: sama 1:1 dengan mockup yang disetujui (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M899` | The Broker inventory window and the Leaderboard tiles departed from the agreed mockups | `32a6a215f`, `d1e9fcb33` | branch | M899 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 748 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 749 |
 | `fixed` | diuji ulang agen lain: beres | 253 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 13 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2155,7 +2162,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 160 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 35 |
-| **Total** | | **1337** |
+| **Total** | | **1338** |
 
 Dari 112 baris `open`, 47 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

@@ -8980,6 +8980,35 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M899 — The Broker inventory window and the Leaderboard tiles departed from the agreed mockups in five details (found 2026-12-17 by the coordinator comparing the build with the mockups at the user's request before the beta deploy; fixed in `32a6a215f` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the user asked (2026-12-17): "Sebelum nanti kau deploy, pastikan secara visual dan interaksi yang kamu sudah
+  build 1:1 atau sama dengan mockup yang tadi sudah kita agree." Side by side at 1440 px with
+  `verification/broker_inventory_window/EDGE_mockup_broker_inventory_window_final.html` (FA6), FA5 mockup v2 and the RF15
+  A2 + B1 mockup: (a) the window's Lot/Value and Cumulative/Daily were the Terminal's bordered segments, the mockup's a grey
+  track with the chosen one raised white; (b) its table heads 11 px in #8f8f8f, the mockup's 12 px in #6b6b6b; (c) the
+  investor list (Both ▾) two lines per choice, the mockup's one; (d) the Add list's Both/F/D a bordered segment, and every
+  broker not on the chart drawn with one shared colour (the next free one), the mockup's each broker's colour; (e) the
+  Leaderboard tiles' "Percentile N of the past year" on two lines at 1440 px, the mockup's one line. FA5's box and RF15's
+  table heads matched; 23 of the window's 25 interactions of the mockup's notes passed at once, the other two were the
+  comparison script's own errors (the Add list's rows are not buttons; the mockup itself writes "per session").
+- **Verified cause:** the builders reused the page's existing components and tokens (the Terminal's `.seg`, `--text-3`)
+  and checked against the rules, not against the mockup; (e) the RF15 mockup was drawn at 1400 px for the window, without
+  the EDGE shell's 56 px rail, so the real tile is 6 px narrower (176 px) and the 153.3 px sentence wrapped.
+- **General class:** a build that departs from the agreed mockup (KS-36, new), through a control of the page's own beside
+  the mockup's (KS-07).
+- **Solution (`32a6a215f`, `d1e9fcb33`):** the window's segments, heads, investor list and Add list as the mockup
+  (`terminal/src/styles/invWindow.css`, `app/invWindow.ts`); a broker not on the chart a neutral dash (it has no colour
+  yet); the Leaderboard tile's side padding 10 px so the sentence fits whole at 1440 px, the words after the figure dropped
+  only under 153 px with the sentence in the tile's title (`leaderboard/src/cards.ts`, `words.ts`, `leaderboard.css`;
+  LEADERBOARD_FORMULAS.md). Kept, with the user's decisions: the window's own view and double-click rule (UD429 A), EDGE
+  algo picks as Both (UD428 B), the badge text by contrast (UD427 A); the window frame's buttons (pin, dock, close) are the
+  Terminal's shared window frame, where the mockup drew an expand and a close button (asked, UD442).
+- **Status:** fixed on the branch; look_check11 PASS, Leaderboard check 51/51 and refine17 11/11, the comparison scripts
+  (scratchpad `parity/`); tested by its author only.
+- **Lesson:** a mockup the user agreed is a check of its own before the deploy: side by side at the same width, the
+  build in the shell's frame, each control's computed look and the mockup's interaction list (KS-36).
+
 ### M898 — Broker P&L page: the Stocks table box cuts its last row by 10 px at 1152 px (found 2026-12-17 by the FOLLOW-P builder's KNOWN SLOP probe; already on `a9e9a8236`; OPEN: asked as UD441)
 
 - **Symptom:** the probe's KS-03 row on `#stk div.tbl-wrap` at 1152 px, light and dark: the box's foot inside a row.

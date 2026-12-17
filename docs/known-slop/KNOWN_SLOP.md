@@ -578,6 +578,24 @@ names what to measure.
 - **Examples.** Found by the user 2026-12-17 on the static mockups of EXEC-FEATURE-ADD-17DEC FA6 (they named Inter without
   loading it). No ERRORS entry (a mockup, no page shipped).
 
+### KS-36 A build that departs from the mockup the user agreed
+
+- **Looks like.** The built page or window is close to the agreed mockup but not the same: a control drawn with the page's
+  own older component (a bordered segment where the mockup has a grey track with the chosen one raised white), a smaller
+  or lighter table head, a list item on two lines where the mockup has one, a sentence that wraps where the mockup keeps it
+  on one line, a swatch colour the mockup does not show. Each alone looks small; together the page is not the one the user
+  approved.
+- **Why.** The builder reuses the page's existing components and tokens and checks the build against the rules, not
+  against the mockup; a mockup drawn at a width the real page does not give (the EDGE shell's 56 px rail left out) hides
+  a wrap until the real page shows it.
+- **Detect (measured).** Before the deploy of anything drawn from an agreed mockup (the user 2026-12-17: "Sebelum nanti kau
+  deploy, pastikan secara visual dan interaksi yang kamu sudah build 1:1 atau sama dengan mockup yang tadi sudah kita
+  agree"): render the mockup and the build at the same screen width, the build inside the shell's frame; put the two
+  screenshots side by side; read the computed size, font size, weight, colour, background, border and radius of each
+  control both have; open each list and pop in both; run every interaction the mockup's notes list on the build and record
+  pass or fail. A difference is fixed, or kept only with the user's decision named.
+- **Examples.** ERRORS M899 (EXEC-FEATURE-ADD-17DEC FA6 window, EXEC-REFINE-17DEC RF15 tiles).
+
 ## Index
 
 Every ERRORS_AND_SOLUTIONS.md entry found or confirmed by a checker, with its classes. "Found or confirmed by a checker"
@@ -807,6 +825,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M896 | Corporate Actions: Period ranges across two years ended in "…" | KS-01, KS-29 |
 | M897 | `shared/table-fit.ts` left a sideways scrollbar out of a list's frame | KS-03, KS-05 |
 | M898 | Broker P&L page: the Stocks table box cuts its last row by 10 px at 1152 px (open, UD441) | KS-03, KS-05 |
+| M899 | The Broker inventory window and the Leaderboard tiles departed from the agreed mockups in five details | KS-36, KS-07 |
 
 ### Checker findings with no ERRORS entry
 

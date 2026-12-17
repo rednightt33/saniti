@@ -25,6 +25,10 @@ probe's output, the command and its result, file:line). A fail found here and fi
 
 ## 1. Layout and look
 
+- [ ] **[KS-36]** Work drawn from an agreed mockup is compared with it before its deploy: the mockup and the build at the
+  same screen width (the build inside the shell's frame) side by side; each shared control's size, font, colour,
+  background, border and radius read in both; every list and pop opened in both; every interaction the mockup's notes list
+  run on the build. A difference is fixed or kept with the user's decision named.
 - [ ] **[KS-35]** Every page and every mockup draws its text in Inter: `document.fonts.check('12px Inter')` true and an
   Inter font face `loaded` before any screenshot; a mockup file embeds the woff2 (`UI_TABLES_LAYOUT.md` L9).
 - [ ] **[KS-34]** At every width from 1152 to 1536 px (32 px steps, with 1280 and 1366), 100% zoom: each control row breaks

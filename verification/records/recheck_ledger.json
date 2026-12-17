@@ -35001,6 +35001,32 @@
    "fix_note": "",
    "author_test": "inv_window tests; lab look_check11 block",
    "evidence": "EXEC.md EXEC-FEATURE-ADD-17DEC UD428; verification/refine17/follow-t.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M899"
+   ],
+   "fix_commits": [
+    "32a6a215f",
+    "d1e9fcb33"
+   ],
+   "key": "errors/M899",
+   "finding_id": "M899",
+   "area": "Terminal dan Leaderboard: sama 1:1 dengan mockup yang disetujui",
+   "title": "The Broker inventory window and the Leaderboard tiles departed from the agreed mockups",
+   "finding": "Side by side at 1440 px with the agreed mockups: the window's segments were the Terminal's bordered ones (mockup: a grey track, the chosen one raised white), its table heads 11 px #8f8f8f (mockup 12 px #6b6b6b), the investor list two lines per choice (mockup one), the Add list's Both/F/D bordered and every broker not on the chart one shared colour; the Leaderboard tiles' \"Percentile N of the past year\" on two lines at 1440 px (mockup one line).",
+   "recheck_action": "Render the FA6 final mockup, FA5 mockup v2 and the RF15 mockup and the build at the same width (the build in the shell's frame), side by side; read each shared control's computed look; open every list and pop; run every interaction of the FA6 mockup's notes on the build; at 1152-1536 px the tile sentence on one line or its short form, never cut.",
+   "fix_note": "invWindow.css/ts: segments, heads, investor list, Add list as the mockup, a neutral dash for a broker not on the chart; leaderboard tile side padding 10 px and the words after the figure dropped under 153 px",
+   "author_test": "comparison scripts (scratchpad parity/: side by side, computed styles, 25 interactions); look_check11 PASS; Leaderboard check 51/51, refine17 11/11",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M899"
   }
  ]
 }
