@@ -80,7 +80,7 @@ Kept: every pattern whose stage is `forming`, `awaiting` or `confirmed` at the n
 
 | Route | Relays to | Notes |
 |---|---|---|
-| `GET /pattern-scan` | the shell | the page `pattern-scan-app` (`page_app`) |
+| `GET /pattern_scan` | the shell | the page `pattern_scan-app` (`page_app`); the tab id is the page's path and folder, as `/broker_pnl` (the shell derives `/<tab>-app/` from it: `tests/test_page_apps_wired.py`, `test_live_switch.py`) |
 | `POST /api/pattern-scan/v1/scan` | `POST /v1/patterns` | CSRF as the Screener's writes; body checked (timeframes, profile) |
 | `GET /api/pattern-scan/v1/scan/{key}` | `GET /v1/patterns/{key}` | key: hex only |
 | `GET /api/pattern-scan/v1/bars?ticker=&tf=` | `GET /v1/pattern-bars` | ticker `[A-Z0-9]{1,12}`, tf one of the three |
@@ -88,7 +88,7 @@ Kept: every pattern whose stage is `forming`, `awaiting` or `confirmed` at the n
 Access: the tab `pattern_scan`, the admin on the beta while the tab is not released (`catalog/releases.json` `tabs`).
 Refusals as `{ "error": { "code", "field", "message" } }` naming the fix (AGENTS.md gate rule).
 
-## 4. The page (`apps/edge-bff/pattern_scan/`, base `/pattern-scan-app/`)
+## 4. The page (`apps/edge-bff/pattern_scan/`, base `/pattern_scan-app/`)
 
 Mockup v8 (`EDGE_mockup_pattern_scan_v8.html`, the user's design, locked) made with the shared modules, not the mockup's
 own code: `shared/chart-zoom.ts` (`dateZoom`, `axHover`, the reset control; C1-C6, C12, C15 smooth; the right edge open as

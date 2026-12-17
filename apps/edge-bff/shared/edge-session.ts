@@ -73,7 +73,7 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'edge-active-run', match:'exact', area:'local', kind:'user', cache:true, where:'shell (legacy)', what:'an older running question; removed on load' },
   { key:'edge-active-run', match:'exact', area:'session', kind:'user', cache:true, where:'shell (legacy)', what:'an older running question; removed on load' },
   // the Terminal (terminal/src): a chart's content and the account's saved things are the user's; panel sizes are the browser's
-  { key:'ml.symbol', match:'exact', area:'local', kind:'user', sync:true, where:'Terminal, Backtest, Screener, Radar, Overview, Watchlist, Sector Analysis, Corporate Actions, Broker P&L, Leaderboard', what:'the ticker the Terminal opens on' },
+  { key:'ml.symbol', match:'exact', area:'local', kind:'user', sync:true, where:'Terminal, Backtest, Screener, Radar, Overview, Watchlist, Sector Analysis, Corporate Actions, Broker P&L, Leaderboard, Pattern Scan', what:'the ticker the Terminal opens on' },
   { key:'ml.tf', match:'exact', area:'local', kind:'user', sync:true, cap:'terminal.view', where:'Terminal (layout)', what:'timeframe' },
   { key:'ml.tfs', match:'exact', area:'local', kind:'browser', where:'Terminal', what:'timeframes the data offered' },
   { key:'ml.fi.metric', match:'exact', area:'local', kind:'user', sync:true, cap:'terminal.view', where:'Terminal (layout)', what:'bond yield or price' },
@@ -128,7 +128,7 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'scr.colorder', match:'exact', area:'local', kind:'browser', where:'Screener', what:'column order' },
   // the Watchlist (watchlist/src)
   { key:'edge.watchlist.view', match:'exact', area:'local', kind:'user', sync:true, cap:'watchlist.view', where:'Watchlist', what:'the open list id and Table or Cards' },
-  { key:'edge.watchlist.logos', match:'exact', area:'local', kind:'user', cache:true, where:'Watchlist, Radar, Corporate Actions, Broker P&L, Screener, Backtest, the shell (a new tab\'s search)', what:'issuer logo list (12 hours; a reference file the plan reads, so it leaves with the account: re-check R1-17; shared/issuer-logos.ts)' },
+  { key:'edge.watchlist.logos', match:'exact', area:'local', kind:'user', cache:true, where:'Watchlist, Radar, Corporate Actions, Broker P&L, Screener, Backtest, Pattern Scan, the shell (a new tab\'s search)', what:'issuer logo list (12 hours; a reference file the plan reads, so it leaves with the account: re-check R1-17; shared/issuer-logos.ts)' },
   // the Radar (radar/src)
   { key:'edge.radar.view', match:'exact', area:'local', kind:'browser', where:'Radar', what:'Candidates shown as Table or Cards (EXEC-RADAR-VIEW)' },
   // the Broker P&L (broker_pnl/src)

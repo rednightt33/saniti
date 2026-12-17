@@ -65,6 +65,7 @@ Ditulis oleh `scripts/access_matrix_doc.py --write`; jangan diedit dengan tangan
 | Corporate Actions (`corp_actions`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | penuh | penuh |
 | Broker P&L (`broker_pnl`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | terkunci (kotak upgrade) | penuh |
 | Leaderboard (`leaderboard`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | tidak ada (hanya beta) | tidak ada (hanya beta) |
+| pattern_scan (`pattern_scan`) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) |
 | admin (`admin`) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) |
 | Monitor (`monitor`) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) |
 
@@ -134,6 +135,7 @@ Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di lua
 | Terminal, Paid | harga tertunda paling lama 10 menit di semua ticker (`live` released; paket Paid memegangnya lewat `{"all": true}`); uji beban 1.000 aliran lolos 2026-12-17 | sama | berlaku di situs live sejak 2026-12-17 (`6151225e`) |
 | Terminal tahap berikutnya | data broker BBCA tertutup | terbuka untuk tidak login dan Free, sesudah go user | migrasi `20261215_054` (ditulis, ditahan sampai go user; tidak ikut promosi) |
 | Radar, Screener | contoh | contoh, klik membuka login atau paywall | langkah 3 |
+| Pattern Scan (`pattern_scan`, EXEC-CHART-PATTERNS F3, tahap lab) | halaman dan asetnya hanya untuk admin di beta (`page_app`, tahap lab); di situs live 404 untuk siapa pun. Entri rel, rute dan kata-katanya ada di shell publik, jadi admin yang memegang `*` melihat tab itu di rel situs live dengan bingkai 404 (`tests/test_live_switch.py` `LAB_TAB_HELD_UNTIL`) | belum diputuskan user (hak per paket, dan kapan rilis) | keputusan user (pertanyaan terbuka F3) |
 
 Baris yang tidak ada di tabel ini sudah sama.
 

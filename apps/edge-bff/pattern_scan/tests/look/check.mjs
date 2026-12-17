@@ -252,6 +252,7 @@ await step('P1 a row selected redraws two rows\' marks only (node identity) and 
   const s = await timed(() => document.querySelector('#t th[data-k="c"]').click());
   must(s <= 100, `a sort took ${s.toFixed(0)} ms`);
   must(await page.evaluate(() => document.querySelectorAll('#t tbody tr[data-k]').length) <= 120, 'over 160 rows and every row drawn (PAGE_PERFORMANCE rule 4)');
+  note.push(`P1: a row selected ${ms.toFixed(0)} ms, the Direction filter ${f.toFixed(0)} ms, a sort ${s.toFixed(0)} ms (to the second frame)`);
 });
 
 /* ---------- H: Patterns × timeframe ---------- */
