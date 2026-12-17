@@ -24474,7 +24474,11 @@ sesi (`fa611f648`, `9bdc6c5d8`, `e7be24e25`, `2ad861082`; satu bentrok di SKILL.
     mendatar dihitung di `shared/table-fit.ts` untuk semua daftar). Masih terbuka: M898 (tabel Stocks Broker P&L terpotong
     10 px di 1152 px; UD441). Pertanyaan baru: UD433-UD441.
   - Cek pada hasil gabungan: vitest Terminal 1794, Corporate Actions 68, Leaderboard 97, Broker P&L 175; look check
-    Corporate Actions 74/74 sesudah perubahan alat bersama.
+    Corporate Actions 74/74, Leaderboard 51/51, Broker P&L 129/129, look_check11 PASS sesudah perubahan alat bersama.
+  - Sinkron dengan `main` `fd7e8b76` (EXEC-TERMINAL-ALERTS A7-A9 dan M2, beta pada `28d6f79c`; `1f4332719`): halaman Alerts
+    baru membawa salinan lapisan kanonik yang lama; disamakan (`81eb74877`, RF4 dan UD421; page_check Alerts 28 PASS).
+    Bagian terbuka (pemilik agen utama, sebelum ronde cek): sapuan lebar laptop RF21 untuk halaman Alerts, yang belum ada
+    saat REFINE-B menyapu.
 - Ditemukan, tidak diubah (sudah ada di `15090ccfa`): probe KNOWN SLOP melihat teks kolom Period Corporate Actions terpotong
   dan baris terakhir tabelnya terpotong di dalam penggulung samping (1440 dan 1152 px). Dimasukkan sebagai UD426.
 
