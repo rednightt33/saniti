@@ -76,6 +76,37 @@ Kept: every pattern whose stage is `forming`, `awaiting` or `confirmed` at the n
 | `value20` | mean of close x volume over the newest 20 daily sessions (Rp), the same for every timeframe of a stock |
 | `rvol` | the newest bar's volume / the mean of the 20 bars before it, on the row's timeframe |
 
+### As built (the worker, `apps/screener-worker/src/patterns.ts`; tests `tests/patterns.test.ts`)
+The points the sections above leave open, as the worker answers them (the page reads them so):
+- `key`: 32 lowercase hex, of the scans of the timeframes asked; each timeframe's scan is keyed by (timeframe, the
+  snapshot's sid and, for 4h/1h, the frame's file and session, profile, chartpatterns `ENGINE_VERSION`, the profile's
+  `configHash`). A request's timeframes are put in the page's order (1D, 4h, 1h), so `["4h","1D"]` and `["1D","4h"]` are
+  one key, and `result.timeframes` lists them in that order. The body takes no other field (422 `INVALID_INPUT` naming it);
+  a bad `timeframes` or `profile` is 422 `INVALID_INPUT` with that field.
+- The bars scanned: `1D` each stock's newest 600 daily bars; `4h`/`1h` every bar the frame holds (its `window_bars`).
+  `as_of`: `1D` the publication's session; `4h`/`1h` the frame's newest bar key.
+- `skipped[].reason` (sorted): `stale` (its last daily bar is before the session: a suspended stock is not scanned on any
+  timeframe), `no_bars` (no bar of the timeframe), `insufficient_history`, `bad_data` (the engine's `health.status`),
+  `engine_error` (the engine threw on that stock; logged), `scan_failed` (its chunk failed three times). `stocks` =
+  `scanned` + the skipped counts = the listed stocks of the snapshot.
+- Figures: prices (`close`, levels, anchors, lines) rounded to 4 decimals, ratios (`to_*`, `progress`, `rr`, `vol_ratio`,
+  `rvol`) to 6; `value20` is the universe row's ADV20 (the Screener's: SMA20 of close x volume at the session). `close`,
+  `to_*`, `progress`, `rr` and `age_bars` are read at the newest bar, also for a closed pattern; `rr` "before or at the
+  breakout" = stage `forming`, `awaiting` or `confirmed`; `vol_ratio` on every type ending `_flag` or `_pennant` (the tight
+  flags too); `t` of a line end outside the bars is null.
+- Life: a scan runs in the compute threads in chunks of about 2.5 s (the pool's system lane, at most SCREENER_THREADS - 1
+  chunks at once, so one thread stays with the screens). A new publication stops the running scans of the older snapshot
+  and drops its finished ones when that snapshot is retired: their key answers `404 NOT_FOUND` (field `key`) and the page
+  posts again. At most 12 finished scans are kept (the least recently used go first). A scan that failed (its frame not
+  loaded within 5 minutes: `503 SCREENER_NOT_READY`; a broken file: `424 DATA_INTEGRITY`) answers that error to its key
+  until a POST starts it again.
+- `/v1/pattern-bars`: a listed stock with no bar of the timeframe answers 200 with empty lists; a ticker the publication
+  does not list as a stock (IHSG included) `404 NOT_FOUND` (field `ticker`); a timeframe it does not serve `400
+  TIMEFRAME_UNAVAILABLE` (field `tf`); a malformed ticker or tf 422 `INVALID_INPUT`; a frame still loading `503
+  SCREENER_NOT_READY` with Retry-After (retry). Values to 12 significant digits, `v` null where the volume is missing.
+- `400 TIMEFRAME_UNAVAILABLE`: `{ "code", "field": "timeframes" | "tf", "message", "details": { "timeframes": [the ones not
+  served], "served": [...] } }`.
+
 ## 3. edge-bff routes (same origin, session cookie)
 
 | Route | Relays to | Notes |
@@ -87,6 +118,16 @@ Kept: every pattern whose stage is `forming`, `awaiting` or `confirmed` at the n
 
 Access: the tab `pattern_scan`, the admin on the beta while the tab is not released (`catalog/releases.json` `tabs`).
 Refusals as `{ "error": { "code", "field", "message" } }` naming the fix (AGENTS.md gate rule).
+
+As built (`apps/edge-bff/app/pattern_scan.py`; tests `tests/test_pattern_scan.py`): every API route needs
+`pattern_scan.view` (`auth.need`; the scan with CSRF): a lab tab answers 404 NOT_FOUND on the live site, 403
+CAPABILITY_REQUIRED to a plan without it on the beta, and opens for the admin's `*`. edge-bff checks the body (422
+`INVALID_INPUT`, field `body`, `timeframes`, `profile` or the unknown field), the key (`[0-9a-f]{16,64}`, field `key`), the
+ticker and tf (fields `ticker`, `tf`) before the worker; relays the worker's answers at their status (200 and 202; its gzip
+bytes and ETag) and its refusals `TIMEFRAME_UNAVAILABLE` 400, `NOT_FOUND` 404, `INVALID_INPUT` 422, `DATA_*` 424 as it gave
+them, `SCREENER_NOT_READY` 503 with Retry-After, `TIMEOUT` 504; anything else from it is 503 `PATTERN_SCAN_UNAVAILABLE`;
+without a screener-worker configured every route is 503 `PATTERN_SCAN_DISABLED`. The page polls `GET .../scan/{key}`
+while it gets 202 and posts the scan again on 404.
 
 ## 4. The page (`apps/edge-bff/pattern_scan/`, base `/pattern-scan-app/`)
 

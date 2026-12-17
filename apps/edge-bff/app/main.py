@@ -43,6 +43,7 @@ from .sector import Sector
 from .corp_actions import CorpActions
 from .broker_pnl import BrokerPnl
 from .leaderboard import Leaderboard
+from .pattern_scan import PatternScan
 from .watchlist import Watchlist
 from .radar import Radar
 from .examples import Examples
@@ -309,6 +310,7 @@ def create_app(settings=None, store=None, orc=None):
     corp_actions = CorpActions(settings)                # EXEC-CORP-ACTION F4
     broker_pnl = BrokerPnl(settings)                    # EXEC-BROKER-PNL P4
     leaderboard = Leaderboard(settings, overview)       # EXEC-LEADERBOARD (and the Overview files, under leaderboard.view)
+    pattern_scan = PatternScan(settings)                # EXEC-CHART-PATTERNS F3: Pattern Scan, relayed to the screener-worker
     watchlist = Watchlist(settings, store)              # EXEC-WATCHLIST L3
     examples = Examples(store, overview, watchlist.files, sector=sector)   # 3e, the example mode (ERRORS M527)
     support = support_module.Support(settings, store)   # Phase 4, the contact-support panel (the user, 2026-11-22)
@@ -491,6 +493,7 @@ def create_app(settings=None, store=None, orc=None):
         await corp_actions.aclose()
         await broker_pnl.aclose()
         await leaderboard.aclose()
+        await pattern_scan.aclose()
         await watchlist.aclose()
         await support.aclose()
         await notices.aclose()
@@ -1044,6 +1047,7 @@ def create_app(settings=None, store=None, orc=None):
     # EXEC-LEADERBOARD: /api/v1/leaderboard (index, file, group, custom; leaderboard.view, the beta only: 404 on the live
     # site, principal.BETA_ONLY_PAGES)
     leaderboard.routes(app, auth)
+    pattern_scan.routes(app, auth)           # EXEC-CHART-PATTERNS F3: /api/pattern-scan/v1 (pattern_scan.view; lab: the beta's admin)
     watchlist.routes(app, auth)              # EXEC-WATCHLIST L3: the lists and the daily file
     # 3e, the example mode (user 2026-11-21; ERRORS M527): /api/v1/examples/<tab>, for <tab>.example, visitors too
     examples.routes(app, auth)

@@ -15,7 +15,9 @@
    EXEC-MULTI-TIMEFRAME F3: a builder also builds one intraday frame (task `frame`: the `intraday-{tf}` file read as
    every file is, then intraday.ts buildFrame); a compute thread holds the frames frames.ts installs (install_frame
    {sid: its key, desc, engine}; drop {sid} removes a snapshot or a frame) as FrameViews, and a run, counts or preview
-   task names the frames it reads (task.frames: timeframe -> key). */
+   task names the frames it reads (task.frames: timeframe -> key).
+   EXEC-CHART-PATTERNS F3: a `patterns` task is one chunk of a Pattern Scan (patterns.ts runPatternChunk: the chart
+   pattern engine on each stock's bars of the snapshot or of one frame; the cancel flag is read between stocks). */
 import '@edge-lab';                         // the lab formulas' one registration point (loader/resolve.mjs, 3f TR-2)
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
 import type { PresetDefinition } from '../../edge-bff/screener/src/core/catalog.ts';
@@ -33,6 +35,8 @@ import type { OptionalFile, PublicationState, ReadFile, SnapshotDesc, SnapshotRe
 import { decodeBrokerDay } from './broker.ts';
 import { FrameView, buildFrame } from './intraday.ts';
 import type { FrameDesc } from './intraday.ts';
+import { runPatternChunk } from './patterns.ts';
+import type { PatternTask } from './patterns.ts';
 import type { BrokerStore } from './broker.ts';
 
 /** P4: the broker days of one build (refresh.ts brokerPlan): read (from the disk cache or a granted URL), carried from
@@ -51,7 +55,7 @@ export interface DigestTask { kind: 'digest'; desc: SnapshotDesc }
 /** EXEC-MULTI-TIMEFRAME F3: one intraday frame from its file (url '' when the disk cache holds it), through session
     `through`, of the stocks the snapshot lists (`known`). */
 export interface FrameTask { kind: 'frame'; name: string; file: FileEntry; through: string; known: string[] }
-export type Task = RunTask | CountsTask | PreviewTask | BuildTask | PrewarmTask | DigestTask | FrameTask;
+export type Task = RunTask | CountsTask | PreviewTask | BuildTask | PrewarmTask | DigestTask | FrameTask | PatternTask;
 
 export interface ThreadData { role: 'compute' | 'builder'; name: string; env: ThreadEnv; terminal: Omit<TerminalOptions, 'fetch' | 'log'> | null; flag: Int32Array }
 export type ToThread =
@@ -146,6 +150,8 @@ function start(d: ThreadData): void {
       case 'digest': return { digest: snapshotDigest(task.desc) };
       case 'run': case 'counts': return runTask(task, snapshot(task.sid), d.env, cancelled, frameViews(task.frames));
       case 'preview': return runPreview(task, snapshot(task.sid), d.env, frameViews(task.frames));
+      // EXEC-CHART-PATTERNS F3: one chunk of a Pattern Scan (patterns.ts), on the snapshot or one installed frame
+      case 'patterns': return runPatternChunk(task, snapshot(task.sid), task.frame ? frameViews({ [task.tf]: task.frame })!.get(task.tf) : undefined, cancelled);
       case 'counts_list': {
         // each definition on its own; a failure is that entry's error, the others are still counted (8.6)
         const snap = snapshot(task.sid), views = frameViews(task.frames), out: CountsEntryOut[] = [], observe: RunOutcome['observe'] = [];
