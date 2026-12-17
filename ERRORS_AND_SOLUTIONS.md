@@ -8980,6 +8980,96 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M841 — Alert toast and browser notification do not say the date of the data the firing read (found 2026-12-17 in the visual check against the first alert mockups, the user's request; open, asked UD342)
+
+- **Symptom:** the shell's toast reads "ANTM trend line break · ANTM · 23:38 WIB · ANTM at 2,560": the time is when
+  the alert fired, not the bar or the broker data it read. The browser notification shows the name, the ticker and the
+  message only. ALERTS_MOCKUP.html box 10: "Bar 10:30 WIB · ~10 min delayed" for a price alert, "Broker data of Thu 17
+  Dec" for a Flow alert; the design system: every figure says the date of its data.
+- **Root cause (verified, the code):** `apps/edge-bff/static/edge-app.js:3308-3312` (the toast) and `:3326` (the
+  notification) write `fired_at` and `message` only, though each stream row carries `bar_time`, `data_date` and `late`
+  (`app/alerts.py` `events_after`); the Alerts page's Log already words them (`alerts/src/model.ts` `dataOf`).
+- **General class:** a notice that shows a figure without the date of its data, wherever a firing is shown (toast,
+  browser notification, email: `app/alerts.py` `alert_email` writes "Bar 2026-12-17 10:30", raw).
+- **Solution (proposed):** the toast and the notification say the data's date with the Log's words (one wording for the
+  three places), the email too.
+- **Status:** open, asked (UD342).
+- **Lesson:** a new surface that shows a firing reuses the one wording of its data date.
+
+### M840 — Right-click on a drawing that is not selected offers no "Add alert on …" (found 2026-12-17 in the visual check against the first alert mockups, the user's request; open, asked UD342)
+
+- **Symptom:** right-clicking a trend line drawn and left alone shows "Reset chart view, Remove 1 drawing, Remove 4
+  indicators"; "Add alert on trend line…" appears only after the line is clicked first. ALERTS_MOCKUP.html box 1: a
+  right-click on the drawing.
+- **Root cause (verified, the code):** `apps/edge-bff/terminal/src/app/drawings.ts:734-742` (`openCtx`) offers the alert
+  for exactly one selected drawing; the right-click handler (`:759-766`) does not select the drawing under the pointer.
+- **General class:** a menu that reads the selection, not the object under the pointer (every drawing action of the
+  right-click menu).
+- **Solution (proposed, the user's call):** a right-click on a drawing selects it before the menu opens, as TradingView
+  does; or keep the selection first.
+- **Status:** open, asked (UD342).
+
+### M839 — An alert on a line drawn on an indicator or Flow pane cannot be made from the Terminal (found 2026-12-17 in the visual check against the first alert mockups, the user's request; open, asked UD342)
+
+- **Symptom:** a horizontal line drawn on the FL34 pane, selected and right-clicked, shows the main chart's menu ("Reset
+  chart view", "Remove drawings" off); there is no "Add alert on horizontal line…". ALERTS_MOCKUP.html box 5, approved in
+  the plan (EXEC-TERMINAL-ALERTS: "gambar di panel indikator atau Flow membaca nilai panel itu"; the user 2026-12-17:
+  "horizontal ini bisa kita kasih alert apabila spike hijau mengenai line tersebut", "Alert mengikuti aturan panel yang
+  baru").
+- **Root cause (verified, the code):** `drawings.ts:738` reads only the main chart's drawings (`dm`), not the panes'
+  (`hosts`) nor the Flow Timeline's; the dialog has no subject choice of the pane's series; nothing sends the new subject
+  when a pane's settings change (`apps/edge-bff/alerts/CONTRACT.md` 2.1: `PATCH /api/v1/alerts/{id}`; no such call in
+  `terminal/src`). edge-bff and the alert worker accept `pane_<hex>` and `flow` sets (`alert-worker/src/conditions.ts:187`).
+- **General class:** an approved part of A6 left unbuilt and not listed as open (AGENTS.md Findings and fixes, rule 1).
+- **Solution (proposed):** the pane's and the Flow Timeline's drawing menus offer the alert (the subject is the pane's
+  series, chosen when it draws more than one), and a change of the pane's settings sends the new subject to its alerts.
+- **Status:** open, asked (UD342).
+
+### M838 — The alert dialog's source choice cuts the output's name for a long indicator title (found 2026-12-17 in the visual check against the first alert mockups, the user's request; open, asked UD342)
+
+- **Symptom:** "Alpha KAMA (89, 0.66, 0.0645, T3," shows the same for the KAMA line, ENTER LONG and Colour state;
+  "Institutional vs Retail Net (Regular, 2…" for every FL34 output. The user cannot see which output is chosen.
+  ALERTS_MOCKUP.html box 4: the indicator and its output in two choices, the outputs grouped by kind.
+- **Root cause (verified, the code):** `terminal/src/app/alertDialog.ts:140` one select of every series of every
+  indicator, each labelled "<title with parameters> · <output>", in a fixed-width field; the output comes last.
+- **General class:** a label whose distinguishing part is at its end, in a field narrower than its longest choice
+  (design system rule 8: a choice that does not fit ends in "…"; here the part cut is the one that matters).
+- **Solution (proposed):** two choices, the indicator then its output (grouped Signals, States, Lines), as the mockup.
+- **Status:** open, asked (UD342).
+
+### M837 — A drawing's current value shown with four decimals in the alert dialog ("now 3,779.5044") (found 2026-12-17 in the visual check against the first alert mockups, the user's request; open, asked UD342)
+
+- **Symptom:** the dialog of a trend line alert reads "trend line · now 3,779.5044"; ALERTS_MOCKUP.html box 2: "now
+  9,860".
+- **Root cause (verified, the code):** `alertDialog.ts:147` formats the value with `maximumFractionDigits: 4` whatever
+  the place the drawing is on.
+- **General class:** a value shown without its unit's format (a price, a percent of a pane, a ratio).
+- **Solution (proposed):** the value in the format of its unit: prices as prices (`shared/fmt.ts` `price`), a pane's
+  value in the pane's unit.
+- **Status:** open, asked (UD342).
+
+### M836 — Two rows labelled "Condition" in the alert dialog of a drawing (found 2026-12-17 in the visual check against the first alert mockups, the user's request; open, asked UD342)
+
+- **Symptom:** the drawing's dialog shows "Condition: Close" and under it "Condition: Crossing"; the other dialogs label
+  the second row "Operator".
+- **Root cause (verified, the code):** `alertDialog.ts:141` and `:145` both call `row('Condition', …)`.
+- **Solution (proposed):** the second row "Operator", as the other dialogs.
+- **Status:** open, asked (UD342).
+
+### M835 — The Alerts page names an alert on a lab indicator by its id, under the wrong kind, on the beta (found 2026-12-17 in the visual check against the first alert mockups, the user's request; open, asked UD342)
+
+- **Symptom:** an alert on I63 (Alpha Stochastic, stage lab) reads "Indicator · I63"; it should read "Alpha · Alpha
+  Stochastic", and the kind filter "Alpha" misses it. The same for I61–I67 and FL53–FL57 (their names).
+- **Root cause (verified, the code and the build):** `apps/edge-bff/alerts/vite.config.ts` builds the page with
+  `releaseFilter({ lab: false })` only, so the registries it bundles hold no lab item (the built file has no "I63");
+  `app/main.py:894` serves it without a lab build, while the Terminal (`TERMINAL_LAB_APP`) and the Backtest
+  (`BACKTEST_LAB_APP`) give the admin on the beta a lab build. The admin makes alerts on lab indicators there.
+- **General class:** a page that names catalog items from the registries with a public build only, beside a page that
+  lets the admin use lab items (check: every page_app without a lab build that bundles a registry).
+- **Solution (proposed):** a lab build of the Alerts page for the admin on the beta (`page_app(…, 'ALERTS_LAB_APP')`,
+  the Dockerfile's `dist-lab`), as the Backtest.
+- **Status:** open, asked (UD342).
+
 ### M834 — CI red on `main` `240e342e` (Backend tests, railway-cli-scope): the new alert-worker declared in railway.ts but not in its resources list (found 2026-12-17 in the CI read at the end of M1; fixed in `16b7918`, on the beta since `28d6f79c`)
 
 - **Symptom:** `scripts/tests/test_railway_ts_patterns.py::test_every_declared_resource_is_in_the_resources_list`:
