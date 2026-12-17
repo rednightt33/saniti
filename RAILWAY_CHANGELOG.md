@@ -1,5 +1,35 @@
 # Railway changelog
 
+## 2026-12-17 — The beta (`edge-bff`) and the live site (`edge-bff-live`) on `6151225e`: the first paint waits for the person's rights (ERRORS M821), the lab-build gate (M820), the Delayed badge (SY14 A), the release of the 10-minute data and the hourly candle (SY18) with migration `20261216_050`
+
+- **The user's words (2026-12-17):** "Deploy semua: push main, pindah live, migrasi 050", answering the question that named
+  option A (the fixes M820 and M821, the badge, the release of `live` and `live_hourly`, migration 050 after the move of
+  `live`) and what the live site would see.
+- **Sync (08:4x UTC):** `main` `a867a3e1`, `live` `386d848b`, the branch containing both; nothing waiting (edge-bff
+  `579b56da` SUCCESS on `a867a3e1`, edge-bff-live `14105ccc` SUCCESS on `386d848b`, orc-test-runner idle). Named and
+  recorded here: **another session's push of `main` to `a867a3e1`** (EDGE algo, 20 commits) deployed the beta at
+  04:44:47 UTC (`579b56da`), not recorded in this changelog. Tests of the merged content: the Terminal's vitest 1,712, the
+  Backtest's 149, edge-bff 219 (releases, live prices, tab states, plan catalog, preview, live switch, lab pages, public
+  bundles, load test job, and the site tests naming the data sets) and 59 browser tests (the first-paint guard, visitors,
+  account changes, tabs).
+- **`main` `a867a3e1` → `6151225e`:** `edge-bff` `6b89415c` SUCCESS, `/version` `6151225e`, `/ready` 200; the frame's
+  document ships `rights-pending`.
+- **`live` `386d848b` → `6151225e`:** the push started the deployment itself, `edge-bff-live` `ad9876c2` SUCCESS,
+  `/version` `6151225e`, `/ready` 200. Also moved with it: the other session's EDGE algo commits (on edge-bff, lab files
+  only: not served on the live site; the publisher's files deploy by CLI upload; migration `20261216_100` was applied on
+  dev already).
+- **Migration `20261216_050` after the move:** DATABASE_CHANGELOG.md this date.
+- **Read from outside, after the migration:** a visitor's `GET /api/v1/live/hourly?tickers=BBCA` 200 (today's candle as
+  of 15:00 WIB, the next at 16:20 WIB), `?tickers=BBRI` 403 `terminal.tickers` (not in the guest plan); `GET
+  /api/v1/live/bars` 401 for a visitor (an account's). The Terminal opened as a visitor (scratchpad `flash/probe_after.cjs`,
+  the same probe as before the change): first visit, "Loading" with no ticker at 2.05 s, BBCA with broker data locked and
+  the chart at 3.1 s (before: "Loading MAPI" from 2.0 s, BBCA at 4.5 s); a browser with panels kept open: BBCA and its
+  locks drawn at 1.24 s before the chart (2.06 s); the frame read no session (before: two session and two guest reads).
+- **Seen in that probe:** the history note and the hourly badge drawn over each other at the chart's top right (ERRORS
+  M829, fixed on the branch, not deployed).
+- **Rollback:** `live` back to `386d848b` (edge-bff-live `14105ccc`), `main`'s beta to `579b56da`; migration 050's
+  rollback block (the two plans without `live_hourly`).
+
 ## 2026-12-17 — The beta (`edge-bff`) and the live site (`edge-bff-live`) on `386d848b`: the page reads the data sets a principal holds from the catalog (ERRORS M819); the load test job
 
 - **The user's words (2026-12-17):** "A" (SY17: run the load test on the live site now), then "Boleh push to main" and

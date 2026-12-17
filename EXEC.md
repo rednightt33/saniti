@@ -23828,6 +23828,17 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
   dalam bingkai, C sebagai penjaga): dibangun di branch `30e36616`, diuji pembuatnya saja (ERRORS M821, RECHECK.md); deploy
   bersama M820, label SY14 dan rilis SY18, dengan konfirmasi user. Bagian B "katalog dibaca bersama dokumen" tidak dibangun
   dan ditanyakan sebagai SY21.
+- SY23 (ditanyakan 2026-12-17 di chat dengan konteks; tidak menahan apa pun): di ponsel, catatan intraday Terminal
+  ("15M history from ...") menimpa label sumbu waktu (ERRORS M830, terlihat di gambar ponsel look_check11; sudah ada
+  sebelum perubahan sesi ini). Usul: catatan di ponsel ditempatkan di atas label sumbu waktu, diukur di lebar ponsel design
+  system. Tidak dibangun tanpa kata user.
+- SY24 (ditanyakan 2026-12-17 di chat dengan konteks; menahan perbaikan M829 di situs): deploy perbaikan M829 (catatan
+  riwayat dan lencana per jam bertumpuk untuk setiap pengunjung dan Free di situs live): push `main` (beta) dan pemindahan
+  `live`; tanpa migrasi.
+- SY18 TERJAWAB DAN DIJALANKAN 2026-12-17 (user: "Deploy semua: push main, pindah live, migrasi 050"): beta dan live
+  `6151225e` (M820, M821, SY14, rilis `live` dan `live_hourly`), migrasi `20261216_050` sesudah `live` pindah
+  (RAILWAY_CHANGELOG.md, DATABASE_CHANGELOG.md). Dibaca dari luar: candle per jam BBCA untuk pengunjung 200. Ditemukan
+  sesudahnya: ERRORS M829 (catatan riwayat dan lencana per jam bertumpuk), diperbaiki di branch, deploy-nya ditanyakan.
 - SY14 TERJAWAB 2026-12-17 (user: "SY14 A"): label data 10 menit menjadi "Delayed 10 min · updated HH:MM WIB" ("Live"
   hanya bila tanpa jeda), dibangun di branch (`liveCandles.ts` `badgeText`, tesnya, `live_check.mjs`); deploy bersama M821.
 - SY22 (ditanyakan 2026-12-17 di chat dengan konteks; tidak menahan apa pun): teks lain di lencana yang sama masih

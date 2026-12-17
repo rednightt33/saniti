@@ -129,9 +129,9 @@ Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di lua
 
 | Modul | Sekarang | Dituju | Ditutup oleh |
 |---|---|---|---|
-| Terminal, Free | ditutup di kode ini (SY18): harga BBCA hari ini per jam (`live_hourly` released, migrasi `20261216_050`) | sama | belum berjalan di situs: migrasi `20261216_050` di dev, push `main` dan pemindahan `live`, dengan konfirmasi user (user 2026-12-17: "Akan dijalankan nanti bersamaan perbaikan tsb.") |
-| Terminal, tidak login | ditutup di kode ini (SY18): candle hari ini diperbarui per jam, berjeda di atas 10 menit (`live_hourly` released, migrasi `20261216_050`) | sama | belum berjalan di situs: migrasi, push `main` dan pemindahan `live`, dengan konfirmasi user |
-| Terminal, Paid | ditutup di kode ini (SY18): harga tertunda paling lama 10 menit di semua ticker (`live` released; paket Paid memegangnya lewat `{"all": true}`); uji beban 1.000 aliran lolos 2026-12-17 | sama | belum berjalan di situs: push `main` dan pemindahan `live`, dengan konfirmasi user |
+| Terminal, Free | harga BBCA hari ini per jam (`live_hourly` released, migrasi `20261216_050`) | sama | berlaku di situs live sejak 2026-12-17 (`6151225e`, migrasi diterapkan; user: "Deploy semua: push main, pindah live, migrasi 050") |
+| Terminal, tidak login | candle hari ini diperbarui per jam, berjeda di atas 10 menit (`live_hourly` released, migrasi `20261216_050`) | sama | berlaku di situs live sejak 2026-12-17 (`6151225e`; dibaca dari luar: candle BBCA 200, BBRI 403) |
+| Terminal, Paid | harga tertunda paling lama 10 menit di semua ticker (`live` released; paket Paid memegangnya lewat `{"all": true}`); uji beban 1.000 aliran lolos 2026-12-17 | sama | berlaku di situs live sejak 2026-12-17 (`6151225e`) |
 | Terminal tahap berikutnya | data broker BBCA tertutup | terbuka untuk tidak login dan Free, sesudah go user | migrasi `20261215_054` (ditulis, ditahan sampai go user; tidak ikut promosi) |
 | Radar, Screener | contoh | contoh, klik membuka login atau paywall | langkah 3 |
 
