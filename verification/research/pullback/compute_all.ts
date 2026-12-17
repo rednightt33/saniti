@@ -2,8 +2,10 @@
    kayaknya semua indikator yang tersedia di Edge untuk 100 stiker tersebut untuk semua time frame. Ini seharusnya berguna
    untuk cari fingerprintnya"), computed with EDGE's own code at each indicator's defaults:
    - the 67 price indicators of the Terminal's registry (I01-I67, the lab ones included through the loader), every output,
-     on each timeframe (1D, 4h, 1h); Alpha SMI Multitimeframe on the bars' own timeframe only (its other timeframes are
-     joined later by the research, each at the time it is known);
+     on each timeframe (1D, 4h, 1h); Alpha SMI Multitimeframe (I67; the user 2026-12-17: "Gunakan juga alpha
+     multitimeframe SMA, tarik aja dulu datanya") with its three timeframes (1h, 4h, daily) read as the Terminal reads
+     them (app/indicators.ts mtfInput: the chart's close keys, the session ends of the market's IHSG bars and the stock's
+     own, each other timeframe at its last bar known by the chart bar's close);
    - on the daily bars only (broker data is daily), the Flow indicators the Backtest offers (the Screener registry's
      Terminal-computed FL ids that need no other data: apps/backtest-worker/tests/lookahead/flow-helpers.ts), every
      output, through the Backtest's own path (seriesOfRef), with the current broker classification (IDX_Broker_Profile)
@@ -14,6 +16,7 @@
    exported files; nothing is written to the repository (market data stays out of Git).
      node --experimental-strip-types --no-warnings --import ../../../apps/backtest-worker/loader/register.mjs \
        compute_all.ts DATA_DIR PROFILE_JSON OUT_DIR [TICKER...]
+   MARKET=<dir holding IHSG/d1.json, i_4h.json, i_1h.json> gives the market's session ends (without it, the stock's own).
    With CUT=0.55 (a fraction) the bars are cut first, for the causal check (causality_check.py). */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,6 +27,8 @@ import type { BrokerColumns } from '../../../apps/edge-bff/backtest/src/core/dat
 import { onPriceBasis } from '../../../apps/edge-bff/backtest/src/core/datafile.ts';
 import { FLOWS } from '../../../apps/backtest-worker/tests/lookahead/flow-helpers.ts';
 import { installBacktestGrammar, seriesOfRef } from '../../../apps/backtest-worker/src/grammar.ts';
+import { closeKey, knownKeys, sessionEnds } from '../../../apps/edge-bff/terminal/src/calc/mtf.ts';
+import type { FrameBars, MtfInput } from '../../../apps/edge-bff/terminal/src/calc/mtf.ts';
 
 installBacktestGrammar();
 type Doc = { columns: string[]; rows: unknown[][] };
@@ -72,23 +77,40 @@ const cell = (v: unknown) => v === null || v === undefined ? '' : typeof v === '
 const failed: string[] = [];
 let files = 0, ncols = 0;
 const tickers = (ONLY.length ? ONLY : fs.readdirSync(DATA)).sort();
+const TFS = [['d1.json', '1D', 'daily'], ['i_4h.json', '4h', '4h'], ['i_1h.json', '1h', '1h']] as const;
+const toBars = (R: unknown[][]) => ({ T: R.map(r => String(r[0])), O: R.map(r => Number(r[1])), H: R.map(r => Number(r[2])), L: R.map(r => Number(r[3])),
+  C: R.map(r => Number(r[4])), V: R.map(r => Number(r[5])) });
+const MARKET = process.env.MARKET;
+const marketKeys: Record<string, string[]> = {};
+if (MARKET) for (const [file, , name] of TFS) { const f = path.join(MARKET, 'IHSG', file); if (fs.existsSync(f)) marketKeys[name] = read(f).rows.map(r => String(r[0])) }
 for (const t of tickers) {
-  for (const [file, tf] of [['d1.json', '1D'], ['i_4h.json', '4h'], ['i_1h.json', '1h']] as const) {
-    const p = path.join(DATA, t, file);
-    if (!fs.existsSync(p)) continue;
-    // CUT (a fraction): the causal check (handoff rule 1) computes the same on the bars cut at floor(N x CUT) and the broker
-    // rows up to that bar's day; causality_check.py compares every value before the cut with the full run's
-    const R0 = read(p).rows, R = CUT ? R0.slice(0, Math.floor(R0.length * CUT)) : R0; if (!R.length) continue;
-    const B = { T: R.map(r => String(r[0])), O: R.map(r => Number(r[1])), H: R.map(r => Number(r[2])), L: R.map(r => Number(r[3])),
-      C: R.map(r => Number(r[4])), V: R.map(r => Number(r[5])) };
+  const full: Record<string, unknown[][]> = {};
+  for (const [file, , name] of TFS) { const f = path.join(DATA, t, file); if (fs.existsSync(f)) full[name] = read(f).rows }
+  for (const [, tf, name] of TFS) {
+    if (!full[name]?.length) continue;
+    // CUT (a fraction): the causal check (handoff rule 1) computes the same on the bars cut at floor(N x CUT), the other
+    // timeframes' bars known by then and the broker rows up to that bar's day; causality_check.py compares every value
+    // before the cut with the full run's
+    const R0 = full[name], R = CUT ? R0.slice(0, Math.floor(R0.length * CUT)) : R0; if (!R.length) continue;
+    const B = toBars(R);
+    // the multi-timeframe input as the Terminal builds it (app/indicators.ts: MTF_BASE, MTF_ENDS, mtfClose, mtfInput)
+    const ends = name === 'daily' ? undefined : sessionEnds(name, marketKeys[name] ?? [], B.T);
+    const close = name === 'daily' ? B.T.map(d => d + '~') : B.T.map(k => closeKey(k, name, ends!.get(k.slice(0, 10))));
+    const frames: Record<string, FrameBars> = {};
+    for (const [, , other] of TFS) {
+      if (other === name || !full[other]?.length) continue;
+      let fr = toBars(full[other]);
+      if (CUT) { const known = knownKeys(fr.T, other, ends ?? new Map()), upTo = close[close.length - 1], k = known.filter(x => x <= upTo).length;
+        fr = { T: fr.T.slice(0, k), O: fr.O.slice(0, k), H: fr.H.slice(0, k), L: fr.L.slice(0, k), C: fr.C.slice(0, k), V: fr.V.slice(0, k) } }
+      frames[other] = fr;
+    }
+    const mtf: MtfInput = { base: name, close, ends, frames };
     const cols: Record<string, ArrayLike<unknown>> = {};
     for (const r of REG) {
-      const params = r.key === 'alpha_smi_mtf' ? { ...DEFAULTS[r.key], tf1: 'daily', tf2: 'daily', tf3: 'daily' } : { ...DEFAULTS[r.key] };
       try {
-        const out = F[r.key](B as never, params);
+        const out = F[r.key]((r.key === 'alpha_smi_mtf' ? { ...B, mtf } : B) as never, { ...DEFAULTS[r.key] });
         for (const [o, s] of Object.entries(out)) {
           if (o.startsWith('_') || !s || typeof (s as ArrayLike<unknown>).length !== 'number') continue;
-          if (r.key === 'alpha_smi_mtf' && !/^smi1(_|$)/.test(o)) continue;   // smi2/smi3 repeat smi1 on the own frame
           cols[`${r.key}.${o}`] = s as ArrayLike<unknown>;
         }
       } catch (e) { failed.push(`${t} ${tf} ${r.id}: ${(e as Error).message.slice(0, 120)}`) }

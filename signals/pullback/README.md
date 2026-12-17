@@ -62,6 +62,16 @@ seperti apa. Dan end up-nya akan seperti apa nanti."
 - Uji kausal (aturan 1 handoff, `causality_check.py`): 6 saham (BBRI, GOTO, ANTM, TLKM, AMMN, BUVA) × 3 timeframe ×
   potongan di 35/55/75/90% data, 310 kolom, 37.141.890 nilai dibandingkan: **0 kolom** membaca data sesudah titik potong.
 
+## Fase 2 dimulai (2026-12-17)
+
+- Alpha SMI Multitimeframe dihitung sungguhan dengan 3 timeframe (1 jam, 4 jam, harian), dengan cara yang sama seperti
+  Terminal membacanya (user 2026-12-17: "Gunakan juga alpha multitimeframe SMA, tarik aja dulu datanya"; di EDGE yang ada
+  hanya Alpha SMI Multitimeframe, I67). Jam tutup sesi diambil dari bar IHSG. Uji potong diulang: 332 kolom, 40.625.238
+  nilai, 0 yang membaca data sesudahnya.
+- Jenis sinyal (draf 1) dan jumlahnya di data latihan: `PULLBACK_TYPES.md`. Galeri bentuk harian dan 1 jam (16 gambar
+  masing-masing) dikirim ke user.
+- Draf daftar ciri fingerprint untuk ditinjau sebelum diukur: `FINGERPRINT_LIST.md`.
+
 ## Metode langkah demi langkah
 
 | No | Langkah | Siapa | Hasil |
