@@ -24379,6 +24379,17 @@ buat draft mockupnya dulu dan kirim ke saya."
   label tanggal pertama dan terakhir tetap di dalam chart. Ditemukan saat menguji: garis bidik (crosshair) menangkap klik
   sehingga celah tidak bisa ditarik; di mockup diberi `pointer-events="none"`; aturan yang sama dicek di kode saat
   eksekusi (elemen hias tidak boleh menangkap klik).
+- Lanjutan user 2026-12-17 (tiga screenshot): "Ini adalah tampilan ketika pertama kali HTML dibuka. While the actual size
+  harusnya seperti pada screenshot nomor 2. Lihat screenshot nomor 3. Ketika kita collapse table, maka seharusnya chart dan
+  netloads memenuhi bagian broker table sehingga memperluas view. Dan kalau kamu lihat sebenarnya di bagian chart saya
+  sudah sempat zoom ini nih, tapi lihat netloads-nya tidak mulai dari 0. Seharusnya kan mulai dari 0 karena mengikuti
+  area-area yang di zoom. Lalu pindahkan pick period kotak biru ke sebelah add button."
+- Mockup versi 4 (artifact yang sama dan berkas HTML; diuji di Chromium 1536 × 864 tanpa error): jendela dibuka selebar
+  layar (paling lebar 1720 px) dan setinggi isinya (paling tinggi layar); tabel dilipat, chart memenuhi ruang tabel (tinggi
+  jendela tetap); garis net kumulatif dijumlah dari sesi pertama yang terlihat, jadi mulai dari 0 di setiap zoom atau geser
+  (seperti aturan jendela sekarang "zooming moves the start"); tombol Pick period di baris chip, sesudah + Add. Catatan
+  untuk eksekusi: lebar bawaan 720 × 620 di `popout.ts:26` diganti aturan ini (lebar layar, tinggi isi), sesuai aturan
+  ukuran jendela checklist Sector nomor 10.
 
 **Asumsi (bisa diubah user; tidak mengubah isi permintaan):**
 - RF4: "putih" = tinta tema gelap `--text` (#ededed) dengan teks #111, seperti pemilih Radar di dark mode sekarang.
