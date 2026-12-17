@@ -11,6 +11,8 @@ Per type, the breakouts that are not duplicates and have a target the breakout b
 - result: the mean result of every breakout in percent of the entry price, entry at the breakout bar's close: + the
   distance to the target when reached, - the distance to the invalidation when failed (or when both fell in one bar),
   the close of the last bar of its window when neither came. A driftless walk gives 0.
+After the table, every type that carries a quality mark (a boolean of `flags`, read from the file, such as `textbook`
+or `lowerTimeframe`) is read apart with and without it.
 A type is marked: "+" when the excess is above 0 in both periods and its 90% range is above 0; "-" when it is below 0
 in both and the range is below 0; "~" otherwise (no stable difference). In-sample: nothing here is the final test."""
 import argparse, json
@@ -34,7 +36,7 @@ for p in doc['patterns']:
         if t['outcome'] is None: continue
         res = p['dir'] * (close(p['ticker'], t['outcome']) - c) / c
     else: res = up / c if p['stage'] == 'reached' else -dn / c
-    rows.setdefault(p['type'], []).append((p['stage'], dn / (up + dn), res, p['refDate'] < a.split, bool(p['flags'].get('textbook'))))
+    rows.setdefault(p['type'], []).append((p['stage'], dn / (up + dn), res, p['refDate'] < a.split, {k: v for k, v in p['flags'].items() if isinstance(v, bool)}))
 def line(name, R):
     st = np.array([r[0] for r in R]); p0 = np.array([r[1] for r in R]); res = np.array([r[2] for r in R]); b = np.array([r[3] for r in R])
     m = (st == 'reached') | (st == 'failed'); y = (st == 'reached').astype(float)
@@ -51,6 +53,9 @@ def line(name, R):
 print(f'### {a.dataset} ({a.profile}, training set, build before {a.split}, check from it); {sum(len(v) for v in rows.values())} breakouts, {skipped} left out (target already passed at the close)\n')
 print('| type | breakouts | reach | random | excess, points (90% range) | build | check | no outcome | mean result | mark |\n|---|---|---|---|---|---|---|---|---|---|')
 for t in sorted(rows): print(line(t, rows[t]))
-tb = [r for t in rows if 'flag' in t or 'pennant' in t for r in rows[t] if r[4]]
-if tb: print(line('flags and pennants with the textbook mark', tb))
+marked = []
+for t in sorted(rows):
+    for k in sorted({k for r in rows[t] for k in r[4]}):
+        for v in (True, False): marked.append(line(f'{t}, {k} {"yes" if v else "no"}', [r for r in rows[t] if r[4].get(k) is v]))
 print(line('ALL', [r for v in rows.values() for r in v]))
+if marked: print('\nBy quality mark (a mark is never a rule: both rows are reported patterns):\n\n| type, mark | breakouts | reach | random | excess, points (90% range) | build | check | no outcome | mean result | mark |\n|---|---|---|---|---|---|---|---|---|---|\n' + '\n'.join(marked))
