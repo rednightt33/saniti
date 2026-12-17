@@ -466,6 +466,14 @@ svg{display:block;flex:none}
 /* Terpilih */
 .seg{background:var(--surface-2)}
 .seg button.on,.seg button[aria-pressed="true"],.seg button[aria-selected="true"],.seg button[aria-checked="true"]{background:var(--surface);color:var(--text);box-shadow:var(--raise)}
+/* ===== EDGE design system, canonical layer decision 3 in the dark theme (EXEC-REFINE-17DEC RF4, the user 2026-12-17:
+   "dark theme selectornya tdk visible / buat jd fillnya putih? / berlaku untuk semua"), as in
+   .claude/skills/edge-design-system/assets/edge-canonical.css: the selected button of a segmented control fills with the
+   dark theme's ink, its text --surface; outside any layer, so it holds over this page's own light rules
+   (tests/test_seg_selected_dark.py compares it with the system's) ===== */
+:root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]),
+:root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]):hover{
+  background:var(--text);color:var(--surface);box-shadow:none}
 .tbl tbody tr.on td{background:var(--pick)}
 .tbl tbody tr.on td:first-child{box-shadow:inset 3px 0 0 var(--text)}
 /* Hover */
