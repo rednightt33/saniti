@@ -24455,6 +24455,13 @@ buat draft mockupnya dulu dan kirim ke saya."
   kiri catatan urutan; broker pilihan aturan Broker Inventory hanya bertanda A tanpa label, label "Follower" / "Absorber"
   hanya untuk pilihan EDGE algo. Catatan: di jendela ini Alt+B memperbesar (keputusan user untuk RF24), sedangkan di chart
   Broker P&L Alt+B membiarkan tampilan (UD324 "1B", RF3); keduanya keputusan user per panel.
+- Lanjutan user 2026-12-17: "Bagaimana cara menghilangkan outby yang sudah di-selected previously? Dengan cara mengklik
+  escape. But in this case, it doesn't work. Kemudian, tidak ada Y state label di tanggal ketika kita hover ke area. We need
+  to add it as well." Mockup versi 12 (artifact yang sama dan berkas HTML; diuji di Chromium tanpa error): Esc berurutan
+  membatalkan pilihan yang sedang dibuat, menutup daftar yang terbuka, melepas periode Alt+B (zoom tetap), lalu melepas
+  sorotan; saat ditunjuk, garis putus-putus mendatar di penunjuk dengan nilainya sebagai chip gelap di sumbu kanan (harga
+  atau net menurut panel) dan tanggal sebagai chip gelap di sumbu tanggal (aturan C1 `CHART_INTERACTIONS.md`); tooltip
+  selalu di atas sumbu tanggal sehingga tidak menutup chip tanggal.
 
 **Asumsi (bisa diubah user; tidak mengubah isi permintaan):**
 - RF4: "putih" = tinta tema gelap `--text` (#ededed) dengan teks #111, seperti pemilih Radar di dark mode sekarang.
