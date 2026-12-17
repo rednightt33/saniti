@@ -42,7 +42,7 @@ function baseOf(c: Cand, v: View, u: number) {
 export function baseTouches(c: Cand, v: View, u: number, k: { tolAtr: number; minGap: number }) {
   const e = c.pts[1].x, tol = k.tolAtr * c.data.atrRef; let top = v.hi[e], bot = Infinity;
   for(let x = e + 1; x < u; x++){ if(v.hi[x] > top) top = v.hi[x]; if(v.lo[x] < bot) bot = v.lo[x] }
-  const count = (a: number[], lvl: number, sg: number) => { let n = 0, last = -Infinity;
+  const count = (a: ArrayLike<number>, lvl: number, sg: number) => { let n = 0, last = -Infinity;
     for(let x = e; x < u; x++){
       let ext = Math.abs(a[x] - lvl) <= tol;
       for(let j = Math.max(e, x - 2); ext && j <= Math.min(u - 1, x + 2); j++) if(sg * (a[j] - a[x]) > 0) ext = false;

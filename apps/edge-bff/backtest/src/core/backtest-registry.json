@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "registry_version": "1ad987acb792159a",
+  "registry_version": "d9115ce6e039f445",
   "generated_by": "apps/backtest-worker/scripts/build-registry.mjs",
   "sources": [
     {
       "file": "apps/edge-bff/terminal/src/data/indRegistry.json",
-      "sha256": "9c80eea6cb374e5f9cb1bb980e648c33a7bc7a5f84b808e498bb032448b8200d"
+      "sha256": "809db8c617370d3db2b1b7f028656e4bb6f127db3cc0d61405d4e8e578369f10"
     },
     {
       "file": "apps/edge-bff/terminal/src/calc/indicators.ts",
-      "sha256": "5427110cca44df6ec3b46dbb48360088a92491180327b64f860ece15f8b646ce"
+      "sha256": "0f67094a89603a6e050ddf3c103d33027dab547fe1af667731a992768bbfaf5c"
     }
   ],
   "indicators": [
@@ -3040,6 +3040,61 @@
             "daily"
           ],
           "reads_timeframe": true
+        }
+      ],
+      "not_accepted": [],
+      "available_for_backtest": true
+    },
+    {
+      "id": "I68",
+      "key": "chart_patterns",
+      "name": "Chart Patterns",
+      "category": "Pattern",
+      "function": "F.chart_patterns",
+      "inputs": [
+        "H",
+        "L",
+        "C"
+      ],
+      "price_input": "close",
+      "outputs": [
+        "breakout_up",
+        "breakout_down"
+      ],
+      "params": [
+        {
+          "key": "show",
+          "type": "enum",
+          "default": "Recent, one per move",
+          "options": [
+            "Recent, one per move",
+            "Active only",
+            "Every pattern"
+          ]
+        },
+        {
+          "key": "direction",
+          "type": "enum",
+          "default": "All",
+          "options": [
+            "All",
+            "Bullish",
+            "Bearish"
+          ]
+        },
+        {
+          "key": "textbook_only",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "key": "profile",
+          "type": "enum",
+          "default": "Strict",
+          "options": [
+            "Strict",
+            "Loose"
+          ]
         }
       ],
       "not_accepted": [],

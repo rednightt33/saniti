@@ -635,3 +635,88 @@ export function alphaSmiMtf(B: Bars, p0: Params = {}): Record<string, Series> {
 }
 DEFAULTS.alpha_smi_mtf = SMI_MTF_DEFAULTS;
 F.alpha_smi_mtf = alphaSmiMtf as unknown as typeof F[string];
+
+/* ==== EXEC-CHART-PATTERNS F4 (the user 2026-12-17: "Gas both.", after the Terminal mockup v2): I68 Chart Patterns, lab ====
+   The EDGE pattern engine (apps/edge-bff/chartpatterns: 36 types, causal bar by bar, final test read 2026-12-17) on the
+   chart's candles. Every pattern is named "Potential ..." (the user 2026-12-17: "untuk setiap pattern kita harus menulis
+   bahwa ini potential").
+   Causal outputs (the Screener and the Backtest; the look-ahead gate): breakout_up and breakout_down, 1 on the bar a
+   pattern of that direction confirms its breakout (the engine's `times.confirmed`, known at that bar's close, the engine's
+   knownBy property), else 0; a reading the engine hides as a duplicate of another (`duplicateOf`) is not counted.
+   The Terminal's drawing (DRAWINGS `patterns`, never an output; drawn by app/indicators.ts DrawingPrim): the area, the
+   lines and zigzag, the name and the points (Bottom 1, Head ...) as badges, the target as a dotted measured move ending in a
+   flag, the invalidation as a dashed level; hover lifts one pattern with a card, a click marks it (CHART_INTERACTIONS
+   C6a). Show: "Recent, one per move" (the three newest of the last 260 bars; a pattern whose bars mostly overlap a newer
+   or active one is another reading of the same move), "Active only", "Every pattern". */
+import { scanPatterns, FLAG_V0, FLAG_V0_LOOSE } from '../../../chartpatterns/src/index.ts';
+DEFAULTS.chart_patterns = { show: 'Recent, one per move', direction: 'All', textbook_only: false, profile: 'Strict' };
+const cpBars = (B: { O: ArrayLike<any>; H: ArrayLike<any>; L: ArrayLike<any>; C: ArrayLike<any>; V?: ArrayLike<any>; T?: ArrayLike<string> }, s: number, n: number) => {
+  const cut = (x: ArrayLike<any> | undefined) => Array.from({ length: n - s }, (_, i) => x && x.length > s + i ? x[s + i] : null);
+  const T = B.T && B.T.length >= n ? cut(B.T) as string[] : Array.from({ length: n - s }, (_, i) => 'b' + i);
+  return { T, O: cut(B.O), H: cut(B.H), L: cut(B.L), C: cut(B.C), V: cut(B.V) };
+};
+const cpScan = (bars: any, profile: string) => scanPatterns(bars, profile === 'Loose' ? FLAG_V0_LOOSE : FLAG_V0);
+F.chart_patterns = def('chart_patterns', ['breakout_up', 'breakout_down'], () => 'HLC', (B: Seg, p) => {
+  const up = Array.from({ length: B.N }, () => 0), dn = Array.from({ length: B.N }, () => 0);
+  if (B.N < 30) return { breakout_up: up, breakout_down: dn };
+  const res = cpScan(cpBars(B, 0, B.N), p.profile);
+  for (const x of res.patterns as any[]) if (!x.duplicateOf && x.times.confirmed !== null && (!p.textbook_only || x.flags?.textbook)) (x.dir === 1 ? up : dn)[x.times.confirmed] = 1;
+  return { breakout_up: up, breakout_down: dn };
+});
+const CP_NAME: Record<string, string> = { bullish_flag: 'Bullish Flag', bearish_flag: 'Bearish Flag', bullish_pennant: 'Bullish Pennant', bearish_pennant: 'Bearish Pennant',
+  bullish_tight_flag: 'Bullish Tight Flag', bearish_tight_flag: 'Bearish Tight Flag', double_bottom: 'Double Bottom', double_top: 'Double Top', triple_bottom: 'Triple Bottom', triple_top: 'Triple Top',
+  inverse_head_and_shoulders: 'Inverse Head and Shoulders', head_and_shoulders: 'Head and Shoulders', ascending_triangle_up: 'Ascending Triangle', ascending_triangle_down: 'Ascending Triangle',
+  descending_triangle_up: 'Descending Triangle', descending_triangle_down: 'Descending Triangle', symmetrical_triangle_up: 'Symmetrical Triangle', symmetrical_triangle_down: 'Symmetrical Triangle',
+  rectangle_up: 'Rectangle', rectangle_down: 'Rectangle', falling_wedge: 'Falling Wedge', rising_wedge: 'Rising Wedge', cup_and_handle: 'Cup and Handle', inverted_cup_and_handle: 'Inverted Cup and Handle',
+  cup_breakout: 'Cup Breakout', inverted_cup_breakout: 'Inverted Cup Breakout', cup_short_handle: 'Cup with Short Handle', inverted_cup_short_handle: 'Inverted Cup with Short Handle',
+  rally_base_rally: 'Rally-Base-Rally', drop_base_drop: 'Drop-Base-Drop', drop_base_rally: 'Drop-Base-Rally', rally_base_drop: 'Rally-Base-Drop', continuation_up: 'Continuation Up', continuation_down: 'Continuation Down',
+  resistance_breakout: 'Resistance Breakout', support_breakdown: 'Support Breakdown' };
+/* EDGE's series colours (--c1 ... --c6), the ones that do not read as up or down first */
+const CP_COLORS = ['#0070f3', '#f5a623', '#7928ca', '#17348c', '#089981', '#e5484d'];
+const STAGE_TXT: Record<string, string> = { forming: 'Forming', awaiting: 'Awaiting breakout', confirmed: 'Breakout confirmed', reached: 'Target reached', failed: 'Failed', expired: 'Expired', ambiguous: 'Closed' };
+DRAWINGS.chart_patterns = (B: Bars, p0: Params) => {
+  const p = { ...DEFAULTS.chart_patterns, ...p0 }, d: any = { marks: [], segments: [], shades: [], patterns: [] }, n = B.C.length;
+  let s = 0; while (s < n && !Number.isFinite(B.C[s] as number)) s++;
+  if (n - s < 30) return d;
+  const bars = cpBars(B as any, s, n);
+  let res; try { res = cpScan(bars, p.profile) } catch { return d }
+  const last = n - 1 - s, ACT = new Set(['forming', 'awaiting', 'confirmed']);
+  const span = (x: any) => [x.times.start, x.times.confirmed ?? x.times.outcome ?? last];
+  let ps = (res.patterns as any[]).filter(x => !x.duplicateOf && (p.direction === 'All' || (p.direction === 'Bullish') === (x.dir === 1)) && (!p.textbook_only || x.flags?.textbook));
+  if (p.show === 'Active only') ps = ps.filter(x => ACT.has(x.stage));
+  if (p.show !== 'Every pattern') {
+    /* one per move: a pattern whose bars mostly overlap one kept already is another reading of the same move (active and newer first) */
+    ps.sort((a, b) => (ACT.has(b.stage) ? 1 : 0) - (ACT.has(a.stage) ? 1 : 0) || span(b)[1] - span(a)[1]);
+    const one: any[] = [];
+    for (const x of ps) { const [a0, a1] = span(x); if (!one.some(y => { const [b0, b1] = span(y); return Math.min(a1, b1) - Math.max(a0, b0) > 0.4 * Math.min(a1 - a0, b1 - b0) })) one.push(x) }
+    ps = p.show === 'Active only' ? one : one.filter(x => span(x)[1] > last - 260).slice(0, 3);
+  }
+  ps.sort((a, b) => span(a)[0] - span(b)[0]);
+  ps.forEach((x, k) => {
+    const up = x.dir === 1, col = CP_COLORS[k % CP_COLORS.length], I = (i: number) => s + i, an = [...x.anchors].sort((a: any, b: any) => a.index - b.index);
+    const end = x.times.confirmed ?? Math.min(last, x.times.outcome ?? last), br = x.lines.find((l: any) => l.role === 'neckline' || (up ? l.role === 'upper' : l.role === 'lower')) || x.lines.find((l: any) => l.role !== 'pole');
+    const at = (l: any, i: number) => l.b.index === l.a.index ? l.a.price : l.a.price + (l.b.price - l.a.price) / (l.b.index - l.a.index) * (i - l.a.index), upper = x.lines.find((l: any) => l.role === 'upper'), lower = x.lines.find((l: any) => l.role === 'lower');
+    const fe = Math.min(end, Math.max(...an.map((a: any) => a.index)));
+    let fill: number[][];
+    if (upper && lower) { const f0 = Math.min(upper.a.index, lower.a.index); fill = [[I(f0), at(upper, f0)], [I(fe), at(upper, fe)], [I(fe), at(lower, fe)], [I(f0), at(lower, f0)]] }
+    else if (/tight_flag|continuation_/.test(x.type)) fill = [];   // a pole and one pullback: lines only, no area
+    else if (/_base_/.test(x.type)) { const e0 = an.find((a: any) => a.role === 'leg_end'), b0 = an.find((a: any) => a.role === 'base_low');
+      fill = e0 && b0 ? [[I(e0.index), e0.price], [I(fe), e0.price], [I(fe), b0.price], [I(e0.index), b0.price]] : [] }
+    else { const z = an.filter((a: any) => !/pole_start|leg_start/.test(a.role)).map((a: any) => [I(a.index), a.price]); fill = br ? [...z, [I(fe), at(br, fe)], [z[0][0], at(br, z[0][0] - s)]] : z }
+    const stage = ACT.has(x.stage) ? '' : ' · ' + ({ reached: 'target reached', failed: 'failed', expired: 'expired', ambiguous: 'closed' } as any)[x.stage];
+    const lines = x.lines.map((l: any) => ({ i0: I(l.a.index), v0: l.a.price, i1: I(Math.max(l.b.index, l.role === 'pole' ? l.b.index : fe)), v1: l.role === 'pole' ? l.b.price : at(l, Math.max(l.b.index, fe)), dash: l.role === 'pole' }));
+    const zig = an.filter((a: any) => !/pole_start|leg_start/.test(a.role)).map((a: any) => [I(a.index), a.price]);
+    /* the points TradingView names: the bottoms or tops of a double or triple, the shoulders and the head */
+    const pts: any[] = [], fam = /double|triple/.test(x.type) ? 'ext' : /head_and_shoulders/.test(x.type) ? 'hs' : '';
+    if (fam) { const ext = an.filter((a: any) => /extreme|shoulder|head|low_|^l/.test(a.role) ? true : false).filter((a: any) => (a.kind === 'L') === (x.type.includes('bottom') || x.type.startsWith('inverse')));
+      const word = x.type.includes('bottom') || x.type.startsWith('inverse') ? 'Bottom' : 'Top', hs = ['Left shoulder', 'Head', 'Right shoulder'];
+      ext.forEach((a: any, j: number) => pts.push({ i: I(a.index), v: a.price, label: fam === 'hs' ? hs[j] ?? '' : `${word} ${j + 1}`, below: a.kind === 'L' })) }
+    const L = x.levels, bx = I(end), act = ACT.has(x.stage);
+    d.patterns.push({ g: k, name: 'Potential ' + (CP_NAME[x.type] || x.type), suffix: stage, dir: x.dir, color: col, closed: !act, quietAll: p.show === 'Every pattern', stage: STAGE_TXT[x.stage], textbook: !!x.flags?.textbook,
+      fill, lines, zig, pts, top: Math.max(...an.map((a: any) => a.price), ...(upper ? [at(upper, fe)] : [])), bottom: Math.min(...an.map((a: any) => a.price), ...(lower ? [at(lower, fe)] : [])),
+      mid: ((fill[0] || zig[0] || [I(fe)])[0] + I(fe)) / 2, breakout: x.times.confirmed !== null ? { i: bx, v: L.breakout } : null,
+      target: L.target !== null ? { i: bx, v0: L.breakout, v1: L.target } : null, inval: { i: bx, v: L.invalidation },
+      info: { breakout: L.breakout, target: L.target, inval: L.invalidation, close: bars.C[last] } });
+  });
+  return d;
+};

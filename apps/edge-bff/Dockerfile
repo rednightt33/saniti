@@ -10,6 +10,8 @@ COPY shared /build/shared
 # 3f (CONTRACT.md 8 "Lab code"): the page build filters the registries by release stage (shared/release-filter.mjs) and
 # stops without the release file; it builds the public page and the admin's lab page (static/terminal-app-lab)
 COPY catalog/releases.json /build/catalog/releases.json
+# EXEC-CHART-PATTERNS F4: the lab module imports the chart pattern engine
+COPY chartpatterns/src /build/chartpatterns/src
 COPY terminal/ ./
 RUN npm run build
 
@@ -31,6 +33,8 @@ COPY screener/tsconfig.json /build/screener/tsconfig.json
 COPY shared /build/shared
 # 3f: the release file the page build filters by (shared/release-filter.mjs); dist/ is the public page, dist-lab/ the lab page
 COPY catalog/releases.json /build/catalog/releases.json
+# EXEC-CHART-PATTERNS F4: the lab module imports the chart pattern engine
+COPY chartpatterns/src /build/chartpatterns/src
 COPY backtest/ ./
 RUN npm run build
 
@@ -52,6 +56,8 @@ COPY backtest/tsconfig.json /build/backtest/tsconfig.json
 COPY shared /build/shared
 # 3f: the release file the page build filters the registries by (shared/release-filter.mjs, fail closed; checker B4)
 COPY catalog/releases.json /build/catalog/releases.json
+# EXEC-CHART-PATTERNS F4: the lab module imports the chart pattern engine
+COPY chartpatterns/src /build/chartpatterns/src
 COPY screener/ ./
 RUN npm run build
 

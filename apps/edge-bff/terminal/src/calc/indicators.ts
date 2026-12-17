@@ -327,6 +327,9 @@ export interface Drawing {
     style?: 'label'; price?: number; textColor?: string; size?: 'tiny' | 'small' | 'normal' | 'large' }[];
   segments?: { i0: number; v0: number; i1: number; v1: number; layer: string; color: string; width?: number; dash?: boolean; ray?: boolean }[];
   shades?: { i0: number; i1: number; layer: string; color: string }[];
+  /** EXEC-CHART-PATTERNS F4: whole chart patterns (area, lines, badges, target, invalidation, the card's figures), drawn and
+      hit-tested by app/indicators.ts DrawingPrim; their layers are area, lines, names, points and levels */
+  patterns?: any[];
 }
 export const DRAWINGS: Record<string, (B: Bars, p: Params) => Drawing> = {};
 

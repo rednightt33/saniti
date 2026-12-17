@@ -6447,5 +6447,131 @@
 "info": "SMI (%K 10, %D 3, EMA 3) dihitung di tiga timeframe pilihan (5m, 15m, 1h, 4h atau harian; bawaan 1h, 4h, harian) dan ditampilkan di chart mana pun: timeframe yang lebih besar dibaca pada bar terakhirnya yang sudah selesai, yang lebih kecil memakai bar terakhirnya di dalam candle chart. Screener dan Backtest: tiap SMI Overbought/Oversold, SMI +1 dan +2 keduanya, ketiganya, dan SMI +1 memotong SMI +2 di atas OB / di bawah OS. Terjemahan skrip Pine user 'Nic - SMI V4 (Custom Timeframe)'.",
 "display": "Tiga garis SMI dan EMA-nya dengan gradasi Overbought/Oversold di panel terpisah",
 "position": "Separate indicator pane"
+},
+{
+"id": "I68",
+"cat": "Pattern",
+"collections": [
+"Alpha"
+],
+"name": "Chart Patterns",
+"key": "chart_patterns",
+"short": "Chart Patterns",
+"req": "HLC",
+"zone": "overlay",
+"unit": "price",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "breakout_up",
+"label": "Bullish pattern breakout",
+"r": "marker",
+"role": "marker_dots",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 on the session a bullish chart pattern (flag, triangle, double bottom, cup, base and the others of the EDGE engine) confirms its breakout with a close beyond its line, else 0.",
+"colors": [
+"#089981"
+],
+"marker": {
+"shape": "arrowUp",
+"position": "belowBar"
+}
+},
+{
+"k": "breakout_down",
+"label": "Bearish pattern breakdown",
+"r": "marker",
+"role": "marker_dots",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 on the session a bearish chart pattern confirms its breakdown with a close beyond its line, else 0.",
+"colors": [
+"#e5484d"
+],
+"marker": {
+"shape": "arrowDown",
+"position": "aboveBar"
+}
+}
+],
+"params": [
+{
+"k": "show",
+"label": "Show",
+"type": "enum",
+"def": "Recent, one per move",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Recent, one per move",
+"Active only",
+"Every pattern"
+],
+"hint": "Which patterns the chart draws; the outputs count every confirmed breakout"
+},
+{
+"k": "direction",
+"label": "Direction",
+"type": "enum",
+"def": "All",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"All",
+"Bullish",
+"Bearish"
+]
+},
+{
+"k": "textbook_only",
+"label": "Textbook only",
+"type": "boolean",
+"def": false,
+"ev": "PROPOSED_DEFAULT"
+},
+{
+"k": "profile",
+"label": "Detection profile",
+"type": "enum",
+"def": "Strict",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Strict",
+"Loose"
+]
+}
+],
+"layers": [
+{
+"k": "area",
+"label": "Pattern area",
+"on": true
+},
+{
+"k": "lines",
+"label": "Pattern lines",
+"on": true
+},
+{
+"k": "names",
+"label": "Pattern names",
+"on": true
+},
+{
+"k": "points",
+"label": "Point labels (Bottom 1, Head ...)",
+"on": true
+},
+{
+"k": "levels",
+"label": "Target and invalidation",
+"on": true
+}
+],
+"guides": [],
+"fill": null,
+"tip": "Pola chart (triangle, rectangle, double bottom, flag, cup, base dan lainnya) yang sedang terbentuk atau sudah breakout, dengan target dan invalidation.",
+"info": "Mesin pola EDGE (36 tipe) membaca candle chart ini bar demi bar. Setiap pola ditulis Potential: bentuk dari harga, bukan kepastian. Arahkan kursor ke pola untuk detailnya; klik untuk menandainya. Diuji pada 1D, 4h dan 1h; aktif di semua timeframe."
 }
 ]
