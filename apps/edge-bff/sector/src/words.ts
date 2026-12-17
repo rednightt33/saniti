@@ -179,6 +179,7 @@ export const W = {
   },
   rsB: {
     title: 'Rank change', up: 'Up 3+ places', down: 'Down 3+ places',
+    picked: tap("Clicked: thicker, in the sector's colour", "Tapped: thicker, in the sector's colour"),
     sub: (n: number, d: string, m: string) => `Rank by ${n}D return vs ${m} · since ${d}`,
     popTitle: 'Compare with a date', pick: 'Pick a date.', before: 'Pick a date before the date shown.',
     starts: (d: string) => `Data starts ${d}. Pick a later date.`,
