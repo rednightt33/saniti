@@ -1933,13 +1933,21 @@ panels", lalu "kasih saya mockup"):**
   1152, 390 dan 360 px tanpa geser ke samping. Usulan di dalamnya yang belum dikonfirmasi: panel terakhir diingat, Log
   panel 30 hari, log disimpan 90 hari.
 
-**Pertanyaan terbuka (register UD327, UD328):**
-- UD327: harga di panel Watchlist: live (aliran live Terminal kini 8 ticker per halaman, `live_prices.MAX_TICKERS`;
-  satu list sampai 50 ticker, perlu perubahan server) atau harga penutupan harian seperti halaman Watchlist.
-- UD328: tahap rilis tab Alerts: tab baru belum boleh `lab` (`tests/test_live_switch.py` `LAB_TAB_HELD_UNTIL`), jadi tab
-  masuk sebagai `released` dengan go user, tetap di luar `main` sampai siap, atau mekanisme tab lab dibangun dulu.
+**Keputusan user 2026-12-17 ("327 A / 328 A"), ditanyakan dengan konteks:**
+- UD327 A: panel Watchlist memakai harga live (~10 menit tertunda), jadi aliran live edge-bff harus melayani sampai 50
+  ticker satu list (sekarang 8, `apps/edge-bff/app/live_prices.py` `MAX_TICKERS`): perubahan server.
+- UD328 A: tab Alerts dibangun di branch dan masuk `main` sekaligus sebagai `released`, dengan go user; tidak ada tahap
+  lab untuk tab ini. Akibatnya UD324 (hak per paket, batas email) dibutuhkan sebelum merge ke `main`, bukan sebelum
+  keluar dari lab.
 - Tinjauan kedua mockup: dijawab user 2026-12-17 ("Sudah baik, cuma icon yang saya screenshot sepertinya perlu di-refine
   lagi. Supaya tidak terlalu seperti kartun."): ikon rel kanan diganti garis tipis seukuran ikon rel alat gambar kiri
   (28 px, garis 1,3): Broker activity tiga batang, Watchlist mata (sama dengan menu kiri EDGE), Alerts jam alarm tanpa kaki;
-  gelembung angka diganti titik merah kecil (angkanya di tab Log dan tooltip). Jam alarm tanpa kaki dipakai juga di
-  ketiga mockup.
+  titik merah kecil di samping jam menggantikan gelembung angka (angkanya di tab Log dan tooltip); tooltip hanya saat
+  hover ("Rapikan mockup"). Jam alarm tanpa kaki dipakai juga di ketiga mockup.
+
+**Pertanyaan terbuka (ditanyakan 2026-12-17 atas "anything else yang bisa saya confirm yang masih blm jelas"; register
+UD324, UD329-UD335):** hak per paket dan batas email (UD324, kini sebelum merge ke `main`); data broker yang masuk
+beberapa hari sekaligus (UD329); bar yang terlewat saat worker mati (UD330); perubahan basis harga (split, bonus, rights)
+dan saham disuspensi (UD331); notifikasi browser saat tidak ada tab EDGE terbuka (UD332); bawaan garis smoothing
+(UD333); harga live juga di halaman Watchlist (UD334); usulan kecil di mockup (panel terakhir diingat, Log panel 30 hari,
+log disimpan 90 hari; UD335).
