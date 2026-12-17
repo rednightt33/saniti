@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M840 — The Terminal indicator I68 broke three Terminal rules and its Terminal-only listing put a lab name into the public Backtest registry (found 2026-12-17 by the Terminal's own test suite before any deploy; fixed in `421997f5` on the session branch, not deployed, tested by its author only)
+### M840 — The Terminal indicator I68 broke three Terminal rules and its Terminal-only listing put a lab name into the public Backtest registry (found 2026-12-17 by the Terminal's own test suite before any deploy; fixed in `421997f5` on `main` and the beta since `6e24ba60` (2026-12-17), tested by its author only)
 
 - **Symptom:** `npx vitest run` in `apps/edge-bff/terminal` failed five tests after I68 (EXEC-CHART-PATTERNS F4):
   `crosshair_lead` ("app/indicators.ts listens to the price chart's crosshair; use ctx.onCross"), `intl_cache` (three
@@ -9005,11 +9005,11 @@ in its staleness check.
   the left price scale's width taken off; the listeners removed when the drawing is detached, which the click listener was
   not); prices through `numberFormat`; no Alpha group; `shared/release-filter.mjs` filters the `terminal_only` list by its
   ids as the indicators. The Terminal suite passes (1,732 tests).
-- **Status:** fixed on the session branch, not deployed; tested by its author only (RECHECK).
+- **Status:** fixed on `main` and the beta since `6e24ba60` (2026-12-17); tested by its author only (RECHECK).
 - **Lesson (Part D):** a new indicator runs its page's whole suite before it is called built (INDICATOR_BETA_TO_LIVE.md
   Part A step 9 already says so).
 
-### M839 — Every screener-worker publication would compute the chart-pattern indicator I68 for every stock, a lab item included, on the worker the live site shares (found 2026-12-17 by a test of the merged Pattern Scan backend; decided by the user, CP55 B, and fixed in `421997f5` on the session branch, not deployed, tested by its author only)
+### M839 — Every screener-worker publication would compute the chart-pattern indicator I68 for every stock, a lab item included, on the worker the live site shares (found 2026-12-17 by a test of the merged Pattern Scan backend; decided by the user, CP55 B, and fixed in `421997f5` on `main` and the beta since `6e24ba60` (2026-12-17), tested by its author only)
 
 - **Symptom:** after the Pattern Scan backend was merged with I68 in the registries, its test "a scan stopped by a
   publication swap" (`apps/screener-worker/tests/patterns.test.ts`) failed on every run: the scan of 40 synthetic stocks
@@ -9030,7 +9030,7 @@ in its staleness check.
 - **Lesson (Part D):** a formula enters every place the registry reaches (Terminal, Backtest, Screener, its pre-warm, the
   CI generators); before adding an expensive one, its cost is measured where each of those runs it.
 
-### M838 — The workers' engine versions missed modules their formulas import: the chart-pattern engine of I68 and the flow indicators' broker-list rule (found 2026-12-17 by the agent building the Pattern Scan backend; fixed in `63beeb4b` on the session branch, not deployed, tested by its author only)
+### M838 — The workers' engine versions missed modules their formulas import: the chart-pattern engine of I68 and the flow indicators' broker-list rule (found 2026-12-17 by the agent building the Pattern Scan backend; fixed in `63beeb4b` on `main` and the beta since `6e24ba60` (2026-12-17), tested by its author only)
 
 - **Symptom:** the backtest-worker's `engine_version` and the screener-worker's `screener_engine` are hashes over the files
   their `src/version.ts` lists, and every result cache is keyed on them. The lab indicator I68 (EXEC-CHART-PATTERNS F4)
@@ -9051,11 +9051,11 @@ in its staleness check.
   hand. Both versions change at the next deploy of each worker, which empties their result caches once.
 - **Also:** the new `alert-worker` (from `main`, EXEC-TERMINAL-ALERTS) loads the lab module too, and its image did not copy
   the engine (`check_image_imports.mjs`: 18 modules missing); its Dockerfile copies it since the merge `80641b18`.
-- **Status:** fixed on the session branch, not deployed; tested by its author only (RECHECK).
+- **Status:** fixed on `main` and the beta since `6e24ba60` (2026-12-17); tested by its author only (RECHECK).
 - **Lesson (Part D):** a hash that stands for "the code that decides an answer" is derived from the code that runs (the
   import graph of the start command), not listed; what it leaves out on purpose is named with the reason.
 
-### M837 — The Screener registry generator would take over an hour with the chart-pattern indicator I68, and the registry check in CI as long (found 2026-12-17 while adding I68; fixed in `63beeb4b` on the session branch, not deployed, tested by its author only)
+### M837 — The Screener registry generator would take over an hour with the chart-pattern indicator I68, and the registry check in CI as long (found 2026-12-17 while adding I68; fixed in `63beeb4b` on `main` and the beta since `6e24ba60` (2026-12-17), tested by its author only)
 
 - **Symptom:** `npm run registry` in `apps/edge-bff/screener` was stopped after 900 s with I68 (EXEC-CHART-PATTERNS F4)
   in the registries; the committed check (`tests/core/registry-check.test.mjs`, two runs at once under a 25-minute
@@ -9084,11 +9084,11 @@ in its staleness check.
   a bar), I68 costs about 65 µs a bar, so its first screen is planned as cheap and the whole market (about 1.33 M daily
   bars) takes about 1.5 minutes of compute; and every publication pre-warms it for every stock (ERRORS M839); asked as
   CP52 (register).
-- **Status:** fixed on the session branch, not deployed; tested by its author only (RECHECK).
+- **Status:** fixed on `main` and the beta since `6e24ba60` (2026-12-17); tested by its author only (RECHECK).
 - **Lesson (Part D):** a probe that runs a formula thousands of times decides what it can from the cheap runs first; a
   setting that only changes a drawing is not a parameter of the formula.
 
-### M836 — Chart pattern engine before the final test: 19 findings of the independent code review (found 2026-12-17 by three reviewers, run `wf_b2103e3b-7d5`; 17 fixed in `86aa5737` and `dd4cb48e` on the session branch, not deployed; re-checked 2026-12-17 by run `wf_47c74012-d28`: 16 fixed, 1 partly and completed in `5328170d`, that completion tested by its author only; 2 accepted by the user, CP46)
+### M836 — Chart pattern engine before the final test: 19 findings of the independent code review (found 2026-12-17 by three reviewers, run `wf_b2103e3b-7d5`; 17 fixed in `86aa5737` and `dd4cb48e` on `main` and the beta since `6e24ba60` (2026-12-17); re-checked 2026-12-17 by run `wf_47c74012-d28`: 16 fixed, 1 partly and completed in `5328170d`, that completion tested by its author only; 2 accepted by the user, CP46)
 
 - **Symptom:** the engine at `a3ee9311` (apps/edge-bff/chartpatterns, research stage, used by no page or worker) passed its
   73 tests and the replay's causality probe. Three reviewers (Opus 5.5 medium, read-only, the user's choice 2026-12-17:
@@ -9138,7 +9138,7 @@ in its staleness check.
   training sets replayed before and after: every confirmed first-of-group pattern is still there at the same bar with the
   same levels (26,583 of 26,584; 28,743 of 28,746; 47,498 of 47,501), the others are the 4 triangle groups above and
   twins merged.
-- **Status:** 17 fixed on the session branch. Re-check (rule 8, the user 2026-12-17: "Uji ulang 1 agen"; run
+- **Status:** 17 fixed; on `main` and the beta since `6e24ba60` (2026-12-17). Re-check (rule 8, the user 2026-12-17: "Uji ulang 1 agen"; run
   `wf_47c74012-d28`, 1 agent Opus 5.5 medium, the original findings from the ledger, probes re-run and new ones): 16
   fixed, A-DEF-1 partly (pole.ts fixed, but base.ts still gave the leg start of a base on a band pole the knownAt of an
   earlier swing: 63 of the probe's patterns, all bases; no signal moves). Completed in `5328170d` (base.ts takes the pole
@@ -9153,7 +9153,7 @@ in its staleness check.
   lists; derive it from the type or compare everything and name the exceptions. A limit and the length it limits are
   counted by one function.
 
-### M835 — Chart pattern engine, first build: 14 findings of the independent review before any picture was judged (found 2026-12-14 by the reviewer of EXEC-CHART-PATTERNS step 1.3; fixed in `d14da8c0` and `958498bf` on the session branch, not deployed; tested by its author only)
+### M835 — Chart pattern engine, first build: 14 findings of the independent review before any picture was judged (found 2026-12-14 by the reviewer of EXEC-CHART-PATTERNS step 1.3; fixed in `d14da8c0` and `958498bf` on `main` and the beta since `6e24ba60` (2026-12-17); tested by its author only)
 
 - **Symptom:** the engine of `c02916b` (apps/edge-bff/chartpatterns, research stage, used by no page or worker) passed its
   own 13 tests and the replay's causality probe, and its author's look at 12 detections. The independent reviewer
@@ -9193,7 +9193,7 @@ in its staleness check.
   (`958498bf`); R2's gate became a null target. **Not covered:** R12 is kept by design (one signal per pole end). Before the fix the
   replay printed final-test counts and outcomes (in this session's reports to the user: 309 test candidates with a
   breakout): no rule or threshold was changed on them, and the snapshot and its universe have changed since.
-- **Status:** every part fixed or decided, in `d14da8c0` and `958498bf` on the session branch, not deployed; tested by its
+- **Status:** every part fixed or decided, in `d14da8c0` and `958498bf` on `main` and the beta since `6e24ba60` (2026-12-17); tested by its
   author only (RECHECK rows `check/CP-REVIEW-20261214/R1` to `R14`).
 - **Lesson for new data:** none for data. For a check: compare the whole of what must not change, and prove the check
   with a mutant.
@@ -16666,8 +16666,8 @@ in its staleness check.
     catalogs to every principal.
   - SERVE-3, TR-13 (high once a lab tab exists): a lab tab's rail entry, route, frame wrapper and words are in the public
     shell, and `auth/config` names it on the live site.
-    *Built 2026-12-17 (EXEC-CHART-PATTERNS CP53 B, the user: "membangun dukungan tab lab dulu"), in `e28ecdfc` on the
-    session branch `claude/clever-dijkstra-2od7tz`, not deployed, tested by its author only:* a lab tab is declared in
+    *Built 2026-12-17 (EXEC-CHART-PATTERNS CP53 B, the user: "membangun dukungan tab lab dulu"), in `e28ecdfc`, on `main`
+    and the beta since `6e24ba60` (2026-12-17), tested by its author only:* a lab tab is declared in
     `catalog/lab_tabs.json`, edge-bff hands its rail entry only to the principals holding it (`lab_tabs` in the session
     answer), the shell draws and routes it, and no public shell file names it; `LAB_TAB_HELD_UNTIL` is closed.
   - Optional: SERVE-2 (the lab files' private cache after sign-out), SERVE-4 (the Terminal's worker has no error

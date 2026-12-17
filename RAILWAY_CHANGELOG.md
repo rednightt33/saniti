@@ -1,5 +1,40 @@
 # Railway changelog
 
+## 2026-12-17 — EXEC-CHART-PATTERNS: the beta (`edge-bff`) on `6e24ba60` (F3 Pattern Scan as a lab tab, F4 I68 in the Terminal only, CP53 B lab tabs, CP55 B the pattern-worker's code, CP56-CP61); backtest-worker uploaded; migrations 020 and 021
+
+- **The user's words (2026-12-17):** "Siapkan deploy ke beta, lakukan sync terlebih dahulu.", then "Oke, sync to main
+  dulu." and, asked whether only `main` or the four steps (the M340 check, the backtest-worker upload, migrations 020 and
+  021, the push of `main`), "4 langkah sekaligus.". Before it: the visual check against the agreed mockups (Pattern Scan
+  v8 at 1384 and 390 px, the Terminal I68 mockup v2) that the user asked for.
+- **Sync:** `origin/main` `fd7e8b76` merged into the session branch (`c8559387`, EXEC-TERMINAL-ALERTS A7-A9 kept with
+  this work); the beta `/version` `28d6f79c`, the live site `6c739f7f`; nothing WAITING or BUILDING. Tests of the merged
+  result: edge-bff (lab tabs, live switch, releases, Pattern Scan backend and page, alerts, route table, plan rights,
+  deploy records), scripts/tests (ledger, record status, known slop, railway.ts patterns, access matrix, generated
+  files), pattern-worker 19/19, screener-worker (patterns, config, version, image, pointers), alert-worker 37/37,
+  backtest-worker with the look-ahead gate (only the heap test red, as on `main`), the Terminal's vitest, tsc of four
+  apps, the image imports of four workers.
+- **Order:**
+  1. **M340:** `scripts/restart_postgres.py` (check mode): no user run (edge jobs 0, orc turns 0).
+  2. **backtest-worker `24450fde`** SUCCESS 18:00 UTC: CLI upload (`railway up --path-as-root`) of `git archive c82063e4`
+     of the paths its Dockerfile copies; its start log `engine_version="018b65f978611638"
+     registry_version="e2869279eca9c5a2"`, the tripwire's record (`backtest_worker_baseline.json`). Rollback: `7e6d3327`.
+  3. **Migrations 20261217_020 and 20261217_021** (DATABASE_CHANGELOG.md this date): jobs `c4a1a552` (DRYRUN) and
+     `a56c7953` (APPLY) on orc-test-runner, `JOB_EXIT 0`, the variable removed.
+  4. **`main` `fd7e8b76` → `6e24ba60`** (fast-forward, 18:03 UTC): **`edge-bff` (the beta) `9c1edf97`** SUCCESS (rollback
+     `e4ae0aa5` on `28d6f79c`), **screener-worker `6bf853cc`** SUCCESS (its image copies `chartpatterns/src`; rollback
+     `2509c055`). SKIPPED: every other GitHub-connected service.
+- **Checks (after):** the beta `/version` `6e24ba60`, `/ready` ready, `/terminal` and `/alerts` 200; without a session
+  `/pattern_scan` and `/pattern_scan-app/` 404 (the lab tab is handed only to the admin on the beta) and
+  `/api/pattern-scan/v1/stored` 401. The live site `/version` `6c739f7f` (unchanged), its `/pattern_scan`,
+  `/pattern_scan-app/` and `/api/pattern-scan/v1/stored` 404. Not checked from the session: the page signed in as the
+  admin (the owner's login).
+- **Not changed:** edge-bff-live, terminal-api, terminal-api-live, alert-worker; no variable. **pattern-worker does not
+  exist yet:** creating it is the user's own action (ERRORS M514, fields in `apps/pattern-worker/README.md`); until it
+  runs and the beta has `PATTERN_WORKER_URL` / `PATTERN_WORKER_KEY` (a deploy, asked separately), the Pattern Scan page
+  shows edge-bff's 503 `PATTERN_SCAN_DISABLED` message and the hourly loop does not start
+  (`app/pattern_scan.py` `start_loop`). `.railway/railway.ts` screener-worker watch
+  paths (`chartpatterns/src`) are declared, not applied.
+
 ## 2026-12-17 — EXEC-TERMINAL-ALERTS M2: the beta (`edge-bff`) on `28d6f79c` (A7 live list prices and logos, A8 the Alerts page and the alert notifications, A9 the documents); migration 013
 
 - **The user's words (2026-12-17):** "Go M2", answering the question that named the database update for the Alerts tab
