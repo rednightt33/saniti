@@ -79,12 +79,14 @@ export function fitFlowHead(head: HTMLElement | null) {
     if (!head.isConnected || !head.offsetWidth) return;
     const was = head.classList.contains('fh-two') ? 2 : head.classList.contains('fh-three') ? 3 : 1;
     head.classList.remove('fh-two', 'fh-three'); head.classList.add('fh-one');
-    const over = head.scrollWidth - head.clientWidth, cs = getComputedStyle(head), gap = parseFloat(cs.columnGap) || 0;
-    // the first line of two: the parts other than the filters, side by side, with the head's padding
-    const first = [...head.children].filter(k => !k.classList.contains('flow-filters') && (k as HTMLElement).offsetWidth) as HTMLElement[];
-    const need1 = first.reduce((w, k) => w + k.getBoundingClientRect().width, 0) + gap * Math.max(0, first.length - 1) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+    // the parts' natural widths side by side with the head's padding: all of them (one line), and all but the filters
+    // (the first line of two); scrollWidth is no measure here, it is never below the box's own width
+    const cs = getComputedStyle(head), gap = parseFloat(cs.columnGap) || 0, pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+    const shown = [...head.children].filter(k => (k as HTMLElement).offsetWidth) as HTMLElement[];
+    const width = (ks: HTMLElement[]) => ks.reduce((w, k) => w + k.getBoundingClientRect().width + (parseFloat(getComputedStyle(k).marginLeft) || 0) * (k.classList.contains('flow-filters') ? 0 : 1), 0) + gap * Math.max(0, ks.length - 1) + pad;
+    const needAll = width(shown), need1 = width(shown.filter(k => !k.classList.contains('flow-filters')));
     head.classList.remove('fh-one');
-    const n = over <= -FH_SPARE ? 1 : need1 + FH_SPARE <= head.offsetWidth ? 2 : 3;
+    const room = head.clientWidth, n = needAll + FH_SPARE <= room ? 1 : need1 + FH_SPARE <= room ? 2 : 3;
     if (n > 1) head.classList.add(n === 2 ? 'fh-two' : 'fh-three');
     if (n !== was) head.dispatchEvent(new Event('fh-change'));
   };
