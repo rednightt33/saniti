@@ -1880,5 +1880,8 @@ signal-signal yang proven succeed. Perhatikan ini..." (handoff fingerprint dan c
 `signals/pullback/METHOD_FINGERPRINT.md`). User 2026-12-17: "Setuju Rekomendasi": target 2R, periode uji akhir Juli
 2025 – Desember 2026, daftar ciri disusun agent dan ditunjukkan dulu, analisis di sesi ini; aturan dikunci di
 `signals/pullback/LOCK.json`. Untuk diuji nanti (user 2026-12-17): "Oscilator + candle pattern pada titik tertentu juga
-bisa jadi trigger entry.. piercing, hammer ini nanti untuk kita test later." Terbuka: pilihan saham bila KOMPAS100 bukan
+bisa jadi trigger entry.. piercing, hammer ini nanti untuk kita test later." Tertunda (user 2026-12-17): divergence di
+timeframe lebih kecil (15 menit / 5 menit) sebelum tembus Candle A 1 jam sebagai kandidat pemicu, sesudah setup kandidat
+diukur dan diberi galeri; data 15 menit / 5 menit seluruhnya di periode uji akhir (`signals/pullback/README.md`, Item
+tertunda). Terbuka: pilihan saham bila KOMPAS100 bukan
 yang dimaksud ("IDX 100" tidak ada di database). Halaman EDGE belum direncanakan.

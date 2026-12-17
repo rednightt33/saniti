@@ -103,6 +103,17 @@ BDO, outlier, dan candle sudah menunjukkan sinyal."
   gate timeframe besar di atas EMA memperburuk B/O/A, di bawah EMA memperbaikinya; terkuat harian O→B+A dengan mingguan di bawah
   EMA 50 (+13,2 poin works, t 4,45). Rincian: `results/boa_train.md`.
 
+## Item tertunda (user 2026-12-17)
+
+- **Divergence di timeframe lebih kecil sebelum tembus Candle A** (user 2026-12-17: "kalau di time frame misalkan 1 jam dia
+  sudah break candle A, tapi di time frame di bawahnya misalkan 15 menit atau 5 menit. Sebelum di time frame 1 jam break
+  candle A terdeteksi divergence, ini bisa juga dijadikan salah satu kandidat signal trigger yang bisa kita cek terhadap
+  konstelasi-konstelasi indikator lainnya yang determine kapan ini works dan ini kapan tidak works. Dimasukkan ke pending
+  item aja setelah hal di atas dijalankan"). Pemicu: dijalankan sesudah setup kandidat diukur dan diberi galeri. Catatan
+  data: bar 15 menit baru ada sejak November 2025 dan 5 menit sejak Juli 2026, seluruhnya di dalam periode uji akhir yang
+  dikunci (Juli 2025 – Desember 2026); versi yang bisa diriset di data latihan adalah divergence 1 jam sebelum tembus
+  Candle A 4 jam atau harian. Ditanyakan ke user saat item ini dimulai.
+
 ## Metode langkah demi langkah
 
 | No | Langkah | Siapa | Hasil |
