@@ -21,6 +21,8 @@ last close). Three ways to draw them:
 - excess = the pattern's reach - its own matched entries' reach, per pattern (those whose matched entries have at
   least 5 with an outcome), with a 90% range, and apart in the build and the check period;
 - result: the pattern's mean result minus its matched entries' mean result, percent of the entry price.
+--dump FILE also writes one row a breakout (its type, stage, its matched entries' reach, its fingerprint and marks) for
+the studies of what separates reached from failed; the file holds market data and stays out of Git.
 The marks as in measure_all.py. The final-test period is LOCKED: no matched entry reads a bar on or after test_from.
 In sample: nothing here is the final test."""
 import argparse, json, random
@@ -28,6 +30,7 @@ from pathlib import Path
 import numpy as np
 HERE = Path(__file__).resolve().parent
 ap = argparse.ArgumentParser(); ap.add_argument('--dataset', required=True); ap.add_argument('--split', required=True); ap.add_argument('--profile', default='flag-v0-uncalibrated')
+ap.add_argument('--dump', default=None)
 ap.add_argument('--mode', required=True, choices=['market', 'stock', 'near']); ap.add_argument('--far', type=int, default=400)
 ap.add_argument('--k', type=int, default=20); ap.add_argument('--near', type=int, default=120); ap.add_argument('--seed', type=int, default=11); ap.add_argument('--window', type=int, default=60)
 a = ap.parse_args(); D = HERE / 'datasets' / a.dataset; man = json.loads((D / 'manifest.json').read_text()); test_from = man['split']['test_from']
@@ -52,6 +55,7 @@ def walk(H, L, C, i, d, up, dn):
         if hitI: return 'failed', -dn
     return 'expired', d * (C[i + a.window] - c) / c
 rnd = random.Random(a.seed); rows = {}; skipped = 0
+dump = []
 for p in doc['patterns']:
     t, Lv = p['times'], p['levels']
     if t['confirmed'] is None or p['duplicateOf'] or Lv['target'] is None or p['stage'] not in ('reached', 'failed', 'expired', 'ambiguous'): continue
@@ -82,6 +86,7 @@ for p in doc['patterns']:
         for x in rnd.sample(pool, a.k):
             s, r = walk(H, L, C, x, d, up, dn); mres += r; won += s == 'reached'; lost += s == 'failed'
     rows.setdefault(p['type'], []).append((p['stage'], won / (won + lost) if won + lost >= 5 else np.nan, res - mres / a.k, p['refDate'] < a.split, res))
+    if a.dump: dump.append({'id': p['id'], 'ticker': p['ticker'], 'type': p['type'], 'stage': p['stage'], 'matched': won / (won + lost) if won + lost >= 5 else None, 'build': p['refDate'] < a.split, 'fingerprint': p['fingerprint'], 'flags': p['flags']})
 def line(name, R):
     st = np.array([r[0] for r in R]); pm = np.array([r[1] for r in R]); dr = np.array([r[2] for r in R]); b = np.array([r[3] for r in R])
     m = ((st == 'reached') | (st == 'failed')) & ~np.isnan(pm); y = (st == 'reached').astype(float)
@@ -96,3 +101,4 @@ print(f'### {a.dataset} ({a.profile}, training set, build before {a.split}, chec
 print('| type | breakouts | reach | matched | excess, points (90% range) | build | check | result above matched (90% range) | mark |\n|---|---|---|---|---|---|---|---|---|')
 for t in sorted(rows): print(line(t, rows[t]))
 print(line('ALL', [r for v in rows.values() for r in v]))
+if a.dump: Path(a.dump).write_text(json.dumps(dump))
