@@ -142,7 +142,7 @@ agents_20261215-flupdate-r1). A dialog is at most the window's height, its body 
 `verification/terminal_api/terminal_look/flupdate_check.mjs`.
 
 **L8. An icon in a badge sits in its middle, both ways.** The user, 2026-12-17 (the alarm mark of a drawing with an alert,
-3 px right of its circle's middle, ERRORS M845): "masukkan ke page interaction bahwa apabila icon ada di dalam badge, maka
+3 px right of its circle's middle, ERRORS M851): "masukkan ke page interaction bahwa apabila icon ada di dalam badge, maka
 harus dipastikan alignment horizontally dan vertically". An icon alone in a badge (a box of at most 48 px drawn as a shape:
 a circle or a rounded box with a fill, a border or a shadow; a selected rail button; a mark on a chart; a toast's or a
 window's close) has the middle of what it draws within 1 px of the badge's middle, across and down, in every state the
@@ -151,8 +151,8 @@ badge is drawn (a hover or a selected fill included).
   button keeps the browser's own padding, 1 px 6 px in Chromium, unless it is reset) and the icon's drawing is centred in its
   viewBox (a glyph drawn off its viewBox's middle is moved, not the box).
 - Right: the Terminal's chart mark `.dr-alarm` with `padding:0`, a 12 px icon in an 18 px circle. Wrong: the same mark with
-  the button's own padding (the icon 3 px right, M845); an icon whose drawing sits 1.4 px right of its viewBox's middle in a
-  selected rail button (the shell's Monitor, M845).
+  the button's own padding (the icon 3 px right, M851); an icon whose drawing sits 1.4 px right of its viewBox's middle in a
+  selected rail button (the shell's Monitor, M851).
 - Check: the known-slop probe, kind `icon-off-centre-in-badge` (`docs/known-slop/probe/measure.mjs`, KS-34): each SVG
   shape's box on the screen (half its stroke around it) against the badge's box; more than 1 px off on either axis fails.
   A page's look check runs it with the badge's states drawn (a mark on a chart, a selected button, an open toast).
@@ -252,7 +252,7 @@ Broker P&L, Sector); guarded by `apps/edge-bff/tests/test_ui_consistency.py`.
 right rail with the Watchlist and Alerts panels open, the alarm marks of a drawing and of a line on an indicator's pane), the
 shell's rail (every button drawn selected) and the Alerts page (its tables, the Log, the settings dialog, 1440 to 360).
 Off-centre before the fix: the Terminal's alarm mark `.dr-alarm` (3 px across) and the shell's Monitor icon when selected
-(1.4 px across), both fixed in `fe9e81e8` (M845) and measured since: `verification/terminal_api/alerts/rail_check.mjs` (every alarm
+(1.4 px across), both fixed in `fe9e81e8` (M851) and measured since: `verification/terminal_api/alerts/rail_check.mjs` (every alarm
 mark, chart and pane) and `apps/edge-bff/tests/test_shell_badges.py` (every rail button drawn selected). Every other badge
 measured is within 1 px.
 

@@ -189,11 +189,11 @@ export function measure(opts = {}) {
     }
   }
 
-  /* KS-34 (ERRORS M845, the user 2026-12-17: "apabila icon ada di dalam badge, maka harus dipastikan alignment horizontally
+  /* KS-34 (ERRORS M851, the user 2026-12-17: "apabila icon ada di dalam badge, maka harus dipastikan alignment horizontally
      dan vertically"): an icon alone in a badge (a box of at most 48 px drawn as a shape: rounded with a fill, a border or a
      shadow) sits in its middle on both axes. The icon's drawn box is its shapes' (each SVG shape's box on the screen, half
      its stroke around it), so an icon whose own drawing is off its viewBox is caught too, as is a default button padding
-     that pushes it aside (M845: 3 px). More than 1 px off on either axis fails. */
+     that pushes it aside (M851: 3 px). More than 1 px off on either axis fails. */
   for (const el of all) {
     if (el instanceof SVGElement) continue;
     const r = el.getBoundingClientRect(), s = getComputedStyle(el);
@@ -210,7 +210,7 @@ export function measure(opts = {}) {
       add('KS-34', 'icon-off-centre-in-badge', 'fail', el, Math.max(Math.abs(dx), Math.abs(dy)), `${textOf(el)} (dx ${r1(dx)}, dy ${r1(dy)})`);
   }
 
-  /* KS-35 (ERRORS M844, the user 2026-12-17: "di alert box masih ada tulisan {{}}?"): a template's codes ({{ticker}}) shown
+  /* KS-35 (ERRORS M850, the user 2026-12-17: "di alert box masih ada tulisan {{}}?"): a template's codes ({{ticker}}) shown
      where the person reads words: in a text, a field's value or its placeholder. */
   const CODE = /\{\{\s*[\w.]+\s*\}\}/;
   for (const el of all) {

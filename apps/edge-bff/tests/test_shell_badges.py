@@ -1,4 +1,4 @@
-"""ERRORS M845, UI_TABLES_LAYOUT.md L8 (the user 2026-12-17: "apabila icon ada di dalam badge, maka harus dipastikan
+"""ERRORS M851, UI_TABLES_LAYOUT.md L8 (the user 2026-12-17: "apabila icon ada di dalam badge, maka harus dipastikan
 alignment horizontally dan vertically"): every icon of the shell's rail sits in the middle of its button when the button is
 drawn selected (its badge: a rounded box with a fill), within 1 px across and down. Measured with the known-slop probe's
 own kind (docs/known-slop/probe/measure.mjs, KS-34: each SVG shape's box on the screen against the badge's), each button

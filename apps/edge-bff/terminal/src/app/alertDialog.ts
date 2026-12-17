@@ -13,11 +13,11 @@ import { dateFormat, numberFormat } from '../data/intlCache';
 export interface AlertSourceOption {
   id: string; label: string; source: Source; unit: string | null; kind: OutputKind;
   categories?: { key: string; label: string }[]; flow?: boolean;
-  /* ERRORS M838: the dialog chooses the indicator (group, 'price' for the price fields), then its output (outLabel);
+  /* ERRORS M844: the dialog chooses the indicator (group, 'price' for the price fields), then its output (outLabel);
      pid: the pane an indicator is drawn in (null on the price chart) */
   group?: string; groupLabel?: string; outLabel?: string; pid?: string | null;
 }
-/** A drawing an alert reads (its set: chart, flow or pane_<pid>); subjects: the options its condition can read (ERRORS M839:
+/** A drawing an alert reads (its set: chart, flow or pane_<pid>); subjects: the options its condition can read (ERRORS M845:
     a pane's lines for a drawing on that pane), every value option when not given */
 export interface AlertDrawingTarget { setId: string; drawingId: string; kind: string; name: string; now?: number | null; level?: number; subjects?: string[] }
 export interface AlertDialogOpen {
@@ -71,7 +71,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   const byId = new Map(o.sources.map(s => [s.id, s]));
   const price = o.sources.find(s => s.source.kind === 'price' && s.source.field === 'close') ?? o.sources[0];
   const groupOf = (s: AlertSourceOption) => s.group ?? s.id;
-  /* a drawing's condition reads what its place offers (on a pane, that pane's lines: ERRORS M839) */
+  /* a drawing's condition reads what its place offers (on a pane, that pane's lines: ERRORS M845) */
   const allowed = (c: { drawing?: AlertDrawingTarget }) => o.sources.filter(s => c.drawing ? s.kind === 'value' && (!c.drawing.subjects || c.drawing.subjects.includes(s.id)) : true);
   const first = (o.source && byId.get(o.source)) || (o.drawing?.subjects?.length ? byId.get(o.drawing.subjects[0]) : undefined) || price;
   const blank = (src: AlertSourceOption, drawing?: AlertDrawingTarget): CondState => ({
@@ -137,7 +137,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   const sideCtl = (id: string, v: number | '', label: string, setId: (x: string) => void, setV: (x: number | '') => void, unit: string | null) => {
     const lines = o.sources.filter(s => s.kind === 'value' && s.id !== undefined && (s.unit === unit || (unit === 'price' && s.source.kind === 'price')));
     const wrap = document.createElement('span'); wrap.className = 'idlg-ctl';
-    // a line by its output first (ERRORS M838: the part that tells two lines apart is not the part a narrow field cuts)
+    // a line by its output first (ERRORS M844: the part that tells two lines apart is not the part a narrow field cuts)
     wrap.append(sel([{ v: 'value', t: 'Value' }, ...lines.map(s => ({ v: s.id, t: s.group && s.group !== 'price' && s.groupLabel ? `${s.outLabel ?? s.label} · ${s.groupLabel}` : s.label }))], id, label, x => { setId(x); paint() }));
     if (id === 'value') wrap.append(num(v, `${label} value`, setV));
     return wrap;
@@ -147,7 +147,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     const box = document.createElement('div'); box.className = 'al-cond';
     const src = byId.get(c.src) ?? price;
     if (k > 0) { const and = document.createElement('div'); and.className = 'al-and'; and.textContent = 'AND'; box.appendChild(and) }
-    /* what it reads (ERRORS M838, ALERTS_MOCKUP boxes 2-4): the indicator (or Price), then its output, the outputs by kind
+    /* what it reads (ERRORS M844, ALERTS_MOCKUP boxes 2-4): the indicator (or Price), then its output, the outputs by kind
        (Signals, States, Categories, Lines) when it has more than one; a drawing's subject is what its place offers */
     const choices = allowed(c), groups = [...new Map(choices.map(s => [groupOf(s), s.groupLabel ?? s.label])).entries()];
     const outs = choices.filter(s => groupOf(s) === groupOf(src));
@@ -163,10 +163,10 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     if (k > 0) { const x = document.createElement('button'); x.type = 'button'; x.className = 'idlg-x al-del'; x.setAttribute('aria-label', `Remove condition ${k + 1}`); x.innerHTML = XICON; x.onclick = () => { conds.splice(k, 1); paint() }; (head.lastChild as HTMLElement).append(x) }
     box.appendChild(head);
     if (c.drawing) {
-      // ERRORS M836: the drawing's condition is the Operator row, as on every other condition
+      // ERRORS M842: the drawing's condition is the Operator row, as on every other condition
       box.appendChild(row('Operator', sel(drawingOps(c.drawing.kind).map(x => ({ v: x.op, t: x.label })), c.op, 'Operator', v => { c.op = v; refreshName() })));
       const fixed = document.createElement('span'); fixed.className = 'al-fixed';
-      // ERRORS M837: the drawing's level now in the unit of the place it is drawn on (a price on the chart, the pane's unit)
+      // ERRORS M843: the drawing's level now in the unit of the place it is drawn on (a price on the chart, the pane's unit)
       const unit = c.drawing.setId === 'chart' ? 'price' : src.unit;
       fixed.textContent = `${c.drawing.name}${c.drawing.level !== undefined ? ` ${c.drawing.level}` : ''}${typeof c.drawing.now === 'number' && Number.isFinite(c.drawing.now) ? ` · now ${valueWords(c.drawing.now, unit)}` : ''}`;
       box.appendChild(row('Drawing', fixed));
@@ -201,7 +201,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
 
   const nameIn = document.createElement('input'); nameIn.className = 'idlg-in al-wide'; nameIn.maxLength = 120; nameIn.setAttribute('aria-label', 'Alert name');
   nameIn.oninput = () => { name = nameIn.value; nameTouched = true };
-  /* ERRORS M844 (the user 2026-12-17: "di alert box masih ada tulisan {{}}?"; ALERTS_MOCKUP boxes 2 and 7): the message is
+  /* ERRORS M850 (the user 2026-12-17: "di alert box masih ada tulisan {{}}?"; ALERTS_MOCKUP boxes 2 and 7): the message is
      shown in words, each placeholder filled with an example of this alert (its ticker, interval, the close now, the line's
      value, the time); "Edit message" opens its editor, where each placeholder is a chip named in words. What is stored and
      sent stays the template the server fills when the alert fires (app/alerts.py message_of). */

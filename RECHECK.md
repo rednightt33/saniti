@@ -1919,50 +1919,50 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M835` | The Alerts page names an alert on a lab indicator by its id, under the wrong kind, on the beta | `f98e69cf` | branch | M835 | 0 |
+| `errors/M841` | The Alerts page names an alert on a lab indicator by its id, under the wrong kind, on the beta | `f98e69cf` | branch | M841 | 0 |
 
 ### Terminal: dialog alert gambar (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M836` | Two rows labelled Condition in the alert dialog of a drawing | `f98e69cf` | branch | M836 | 0 |
-| `errors/M837` | A drawing's current value shown with four decimals in the alert dialog (now 3,779.5044) | `f98e69cf` | branch | M837 | 0 |
+| `errors/M842` | Two rows labelled Condition in the alert dialog of a drawing | `f98e69cf` | branch | M842 | 0 |
+| `errors/M843` | A drawing's current value shown with four decimals in the alert dialog (now 3,779.5044) | `f98e69cf` | branch | M843 | 0 |
 
 ### Terminal: dialog alert, pilihan sumber (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M838` | The alert dialog's source choice cuts the output's name for a long indicator title | `f98e69cf` | branch | M838 | 0 |
+| `errors/M844` | The alert dialog's source choice cuts the output's name for a long indicator title | `f98e69cf` | branch | M844 | 0 |
 
 ### Terminal: alert garis di panel indikator (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M839` | An alert on a line drawn on an indicator or Flow pane cannot be made from the Terminal | `f98e69cf` | branch | M839 | 0 |
+| `errors/M845` | An alert on a line drawn on an indicator or Flow pane cannot be made from the Terminal | `f98e69cf` | branch | M845 | 0 |
 
 ### Terminal: klik kanan gambar (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M840` | Right-click on a drawing that is not selected offers no Add alert | `f98e69cf` | branch | M840 | 0 |
+| `errors/M846` | Right-click on a drawing that is not selected offers no Add alert | `f98e69cf` | branch | M846 | 0 |
 
 ### Notifikasi alert: tanggal data (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M841` | Alert toast and browser notification do not say the date of the data the firing read | `f98e69cf` | branch | M841 | 0 |
+| `errors/M847` | Alert toast and browser notification do not say the date of the data the firing read | `f98e69cf` | branch | M847 | 0 |
 
 ### Terminal: pesan alert (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M844` | The alert dialog shows the message's template codes ({{ticker}}) instead of words | `fe9e81e8` | branch | M844 | 0 |
+| `errors/M850` | The alert dialog shows the message's template codes ({{ticker}}) instead of words | `fe9e81e8` | branch | M850 | 0 |
 
 ### Ikon di dalam badge (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M845` | The alarm mark's clock sits 3 px right of its circle's middle | `fe9e81e8` | branch | M845 | 0 |
+| `errors/M851` | The alarm mark's clock sits 3 px right of its circle's middle | `fe9e81e8` | branch | M851 | 0 |
 
 ## Hitungan per status
 

@@ -33,7 +33,7 @@ type Kinds = { indicators: Record<string, Record<string, OutputKind>>; flows: Re
   units: { indicators: Record<string, string>; flows: Record<string, string> } };
 const K = KINDS as unknown as Kinds;
 
-/** ERRORS M838 (ALERTS_MOCKUP box 4): an indicator's outputs as the dialog lists them, by kind (signals first: an Alpha's
+/** ERRORS M844 (ALERTS_MOCKUP box 4): an indicator's outputs as the dialog lists them, by kind (signals first: an Alpha's
     alert is its signal unless the user picks a line). */
 export const OUTPUT_GROUPS: readonly [Exclude<OutputKind, 'none'>, string][] = [['event', 'Signals'], ['state', 'States'], ['category', 'Categories'], ['value', 'Lines']];
 const KIND_ORDER = new Map<string, number>(OUTPUT_GROUPS.map(([k], i) => [k, i]));
@@ -43,7 +43,7 @@ export function preferred<T extends { kind: OutputKind }>(outs: readonly T[]): T
 }
 /** An output's name beside its indicator's: the output itself ("ENTER LONG"), with what its own title adds to the
     indicator's (a smoothing line's "(SMA, 14, 2)"), so the part that tells two outputs apart comes first and is never the
-    part a narrow field cuts (ERRORS M838). */
+    part a narrow field cuts (ERRORS M844). */
 export function outputLabel(label: string, title: string, base: string): string {
   if (title === base || title.endsWith(label) && title.slice(0, -label.length).trim().replace(/[·\s]+$/, '') === base) return label;
   const open = base.endsWith(')') ? base.slice(0, -1) : null;
@@ -53,7 +53,7 @@ export function outputLabel(label: string, title: string, base: string): string 
   }
   return `${label} · ${title}`;
 }
-/** A value in its series' unit, as the dialog shows a drawing's level now (ERRORS M837): a price rounded with thousands
+/** A value in its series' unit, as the dialog shows a drawing's level now (ERRORS M843): a price rounded with thousands
     commas, a percent with at most two decimals and its % sign, any other at most two decimals (four below 1). */
 export function valueWords(v: number, unit: string | null | undefined): string {
   if (!Number.isFinite(v)) return '';
@@ -159,7 +159,7 @@ export function lineName(c: LineChoice, label?: (s: Source) => string): string {
 export const defaultMessage = (name: string) => `{{ticker}}, {{interval}} ${name}`;
 export const PLACEHOLDERS = ['ticker', 'interval', 'close', 'value', 'target', 'time', 'name'] as const;
 export type Placeholder = typeof PLACEHOLDERS[number];
-/** ERRORS M844 (the user 2026-12-17: "di alert box masih ada tulisan {{}}?"; ALERTS_MOCKUP box 7): each placeholder as the
+/** ERRORS M850 (the user 2026-12-17: "di alert box masih ada tulisan {{}}?"; ALERTS_MOCKUP box 7): each placeholder as the
     person reads it; the template keeps the server's {{name}} (app/alerts.py message_of fills it when the alert fires) */
 export const PLACEHOLDER_WORDS: Record<Placeholder, string> = { ticker: 'Ticker', interval: 'Interval', close: 'Close', value: 'Source value',
   target: 'Target value', time: 'Bar time (WIB)', name: 'Alert name' };

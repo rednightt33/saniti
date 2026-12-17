@@ -279,7 +279,7 @@ def message_of(alert, values):
 
 
 def data_words(timeframe, bar_time, data_date, late):
-    """ERRORS M841 (the design system: every figure says the date of its data; ALERTS_MOCKUP box 10): the data a firing
+    """ERRORS M847 (the design system: every figure says the date of its data; ALERTS_MOCKUP box 10): the data a firing
     read, in one wording for the shell's toast and browser notification, the email and the Alerts page's Log: "Broker data
     of Wed 16 Dec" for a Flow condition (the broker data's date), "15m bar of 2026-12-17 10:30" for a price one (the bar,
     WIB), " · late" when the engine was catching up; "" when the firing names neither."""

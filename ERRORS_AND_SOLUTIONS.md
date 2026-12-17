@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M845 — The alarm mark's clock sits 3 px right of its circle's middle (found 2026-12-17 by the user; fixed in `fe9e81e8` on the session branch, not deployed, UD345 "A")
+### M851 — The alarm mark's clock sits 3 px right of its circle's middle (found 2026-12-17 by the user; fixed in `fe9e81e8` on the session branch, not deployed, UD345 "A")
 
 - **Symptom:** the user (2026-12-17, on the visual check's pictures): "icon jamnya tidak fully center di dalam
   lingkaran?". Measured in Chromium on the Terminal's build (f98e69cf): the 12 px clock of `.dr-alarm` (the mark of a
@@ -9001,7 +9001,7 @@ in its staleness check.
   every rail button selected, fails on the code before the fix); re-check waiting.
 - **Lesson:** a badge that is a button resets its padding; an icon's place is measured from its drawn shapes, not its box.
 
-### M844 — The alert dialog shows the message's template codes ({{ticker}}) instead of words (found 2026-12-17 by the user; fixed in `fe9e81e8` on the session branch, not deployed, UD345 "A")
+### M850 — The alert dialog shows the message's template codes ({{ticker}}) instead of words (found 2026-12-17 by the user; fixed in `fe9e81e8` on the session branch, not deployed, UD345 "A")
 
 - **Symptom:** the user (2026-12-17): "di alert box masih ada tulisan {{}}?". The Message field of the Terminal's alert
   dialog opens on "{{ticker}}, {{interval}} Close Crossing 3,440" and its buttons read "{{ticker}}", "{{interval}}",
@@ -9011,7 +9011,7 @@ in its staleness check.
   fills (`app/alerts.py` `message_of`): the field holds `defaultMessage(name)` (`alertModel.ts`) and each chip inserts
   `{{p}}` text; no part of the dialog renders the template in words.
 - **General class:** an internal code shown where the person reads words (KS-35): a template's codes here; an indicator's
-  id ("Indicator · I63") in M835. Measured with the new probe kind on the Alerts page (none) and the shell (none); the
+  id ("Indicator · I63") in M841. Measured with the new probe kind on the Alerts page (none) and the shell (none); the
   dialog is the only place.
 - **Solution:** the dialog shows the message in words, filled with example values of this alert (its ticker,
   interval, the close now, the line's value); "Edit message" opens the editor of ALERTS_MOCKUP box 7, where each
@@ -9022,7 +9022,7 @@ in its staleness check.
   editor, the template sent); re-check waiting.
 - **Lesson:** what the server stores (a template, an id) is never what the person reads; a dialog renders it in words.
 
-### M843 — CI red on `main` `fd7e8b76` (Backend tests, edge-bff): the visitor's pinned rights lacked the Alerts lock page of migration 013 (found 2026-12-17 in the CI read at the end of M2; fixed in `e4f9e2ed` on the session branch, not deployed)
+### M849 — CI red on `main` `fd7e8b76` (Backend tests, edge-bff): the visitor's pinned rights lacked the Alerts lock page of migration 013 (found 2026-12-17 in the CI read at the end of M2; fixed in `e4f9e2ed` on the session branch, not deployed)
 
 - **Symptom:** run `50101971757`, job `edge-bff` (`154475897108`): 1 failed of 1,624 (1 rerun, passed: the bookmark
   browser test, not this work). `tests/test_guest.py::test_a_visitor_reads_bbca_and_the_whole_ticker_list_and_is_refused_another_ticker`:
@@ -9038,7 +9038,7 @@ in its staleness check.
 - **Lesson:** a migration that changes a plan's rights runs every test that names a neighbouring capability
   (`grep -rln "corp_actions.teaser" apps/edge-bff/tests`: the lists pinned in full), not only the tests named after it.
 
-### M842 — CI red on `main` `fd7e8b76` (Backtest look-ahead gate, screener-worker): four line pointers of SCREENER_ONBOARDING.md into edge-bff's main.py stale after the Alerts page (found 2026-12-17 in the CI read at the end of M2; fixed in `10fdd4f5` and `f98e69cf` on the session branch, not deployed, its push to `main` asked)
+### M848 — CI red on `main` `fd7e8b76` (Backtest look-ahead gate, screener-worker): four line pointers of SCREENER_ONBOARDING.md into edge-bff's main.py stale after the Alerts page (found 2026-12-17 in the CI read at the end of M2; fixed in `10fdd4f5` and `f98e69cf` on the session branch, not deployed, its push to `main` asked)
 
 - **Symptom:** run `50101971919`, job `screener-worker` (`154475891858`), `tests/onboarding_pointers.test.ts`:
   "`screeners.routes` is not on the first cited line of apps/edge-bff/app/main.py:1027", and the same for `main.py:708`
@@ -9051,7 +9051,7 @@ in its staleness check.
   (M370, M467, M616, M674, M729, M770, M811, M832 and this one; UD227 asks the user for a check that runs by itself before
   a push, still open).
 - **Solution:** the four pointers moved to their symbols' lines (`main.py:1033`, `:712`, `:817-883`, `:161-164`, after the
-  line M835's lab build added too); the pointer test passes locally (2 of 2, with the backtest-worker loader), run again
+  line M841's lab build added too); the pointer test passes locally (2 of 2, with the backtest-worker loader), run again
   after each change of `main.py` in this work, as the lesson below says.
 - **Status:** fixed on the session branch; on `main` with the user's go (no service watches the guide, so the push
   deploys nothing).
@@ -9059,7 +9059,7 @@ in its staleness check.
   `apps/screener-worker/tests/onboarding_pointers.test.ts`; `git diff --name-only origin/main | xargs -I{} grep -l {}
   SCREENER_ONBOARDING.md` shows whether one is cited.
 
-### M841 — Alert toast and browser notification do not say the date of the data the firing read (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
+### M847 — Alert toast and browser notification do not say the date of the data the firing read (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
 
 - **Symptom:** the shell's toast reads "ANTM trend line break · ANTM · 23:38 WIB · ANTM at 2,560": the time is when
   the alert fired, not the bar or the broker data it read. The browser notification shows the name, the ticker and the
@@ -9077,7 +9077,7 @@ in its staleness check.
   re-check waiting.
 - **Lesson:** a new surface that shows a firing reuses the one wording of its data date.
 
-### M840 — Right-click on a drawing that is not selected offers no "Add alert on …" (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
+### M846 — Right-click on a drawing that is not selected offers no "Add alert on …" (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
 
 - **Symptom:** right-clicking a trend line drawn and left alone shows "Reset chart view, Remove 1 drawing, Remove 4
   indicators"; "Add alert on trend line…" appears only after the line is clicked first. ALERTS_MOCKUP.html box 1: a
@@ -9092,7 +9092,7 @@ in its staleness check.
   and the Flow Timeline; tested by its author only (`rail_check.mjs` "a right-click on a line not chosen before offers its
   alert first"); re-check waiting.
 
-### M839 — An alert on a line drawn on an indicator or Flow pane cannot be made from the Terminal (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
+### M845 — An alert on a line drawn on an indicator or Flow pane cannot be made from the Terminal (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
 
 - **Symptom:** a horizontal line drawn on the FL34 pane, selected and right-clicked, shows the main chart's menu ("Reset
   chart view", "Remove drawings" off); there is no "Add alert on horizontal line…". ALERTS_MOCKUP.html box 5, approved in
@@ -9111,7 +9111,7 @@ in its staleness check.
   its mark, the PATCH after a settings change); re-check waiting. Open part: a line on the **Flow Timeline** has no series
   the worker can compute, so it gets no alert; asked as UD344 (EXEC-TERMINAL-ALERTS register).
 
-### M838 — The alert dialog's source choice cuts the output's name for a long indicator title (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
+### M844 — The alert dialog's source choice cuts the output's name for a long indicator title (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
 
 - **Symptom:** "Alpha KAMA (89, 0.66, 0.0645, T3," shows the same for the KAMA line, ENTER LONG and Colour state;
   "Institutional vs Retail Net (Regular, 2…" for every FL34 output. The user cannot see which output is chosen.
@@ -9125,7 +9125,7 @@ in its staleness check.
   tested by its author only (`tests/alertChoices.test.ts`, `rail_check.mjs` "an Alpha opens on its first signal"); re-check
   waiting.
 
-### M837 — A drawing's current value shown with four decimals in the alert dialog ("now 3,779.5044") (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
+### M843 — A drawing's current value shown with four decimals in the alert dialog ("now 3,779.5044") (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
 
 - **Symptom:** the dialog of a trend line alert reads "trend line · now 3,779.5044"; ALERTS_MOCKUP.html box 2: "now
   9,860".
@@ -9137,7 +9137,7 @@ in its staleness check.
 - **Status:** fixed in `f98e69cf` on the session branch (not deployed): `alertModel.ts` `valueWords`; tested by its author only
   (`tests/alertChoices.test.ts`, `rail_check.mjs` "now 3,780"); re-check waiting.
 
-### M836 — Two rows labelled "Condition" in the alert dialog of a drawing (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
+### M842 — Two rows labelled "Condition" in the alert dialog of a drawing (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
 
 - **Symptom:** the drawing's dialog shows "Condition: Close" and under it "Condition: Crossing"; the other dialogs label
   the second row "Operator".
@@ -9146,7 +9146,7 @@ in its staleness check.
 - **Status:** fixed in `f98e69cf` on the session branch (not deployed); tested by its author only (`rail_check.mjs` "the drawing's dialog:
   Condition (Price, Close) then Operator"); re-check waiting.
 
-### M835 — The Alerts page names an alert on a lab indicator by its id, under the wrong kind, on the beta (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
+### M841 — The Alerts page names an alert on a lab indicator by its id, under the wrong kind, on the beta (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
 
 - **Symptom:** an alert on I63 (Alpha Stochastic, stage lab) reads "Indicator · I63"; it should read "Alpha · Alpha
   Stochastic", and the kind filter "Alpha" misses it. The same for I61–I67 and FL53–FL57 (their names).

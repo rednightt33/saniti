@@ -29,7 +29,7 @@ from test_3f_public_bundles import missing
 from test_auth_flows import on  # noqa: F401 - the fixture `on` (the switch on)
 from test_phase3a_gates import override, paid_user
 
-LAB_APPS = (('terminal-app', main.TERMINAL_CSP), ('backtest-app', main.BACKTEST_CSP), ('alerts-app', main.WATCHLIST_CSP))   # alerts: ERRORS M835
+LAB_APPS = (('terminal-app', main.TERMINAL_CSP), ('backtest-app', main.BACKTEST_CSP), ('alerts-app', main.WATCHLIST_CSP))   # alerts: ERRORS M841
 # the pages edge-bff serves (main.py <TAB>_APP, each a /<tab>-app/): a tab of the release file is a page, or a capability
 # domain the shell shows without a page of its own (Phase 4's support.send: the rail's Contact support dialog), which
 # test_live_switch.py holds to its live switch. Derived from main, so a new page or a new page-less domain needs no list
@@ -280,7 +280,7 @@ LAB_PROBE = re.search(r"export const LAB_PROBE = '([\w.-]+)';", (Path(main.__fil
 REAL_BUILDS = {'TERMINAL_APP': (main.TERMINAL_APP,), 'TERMINAL_LAB_APP': (main.TERMINAL_LAB_APP,),
                'BACKTEST_APP': (main.BACKTEST_APP, main.STATIC.parent / 'backtest' / 'dist'),
                'BACKTEST_LAB_APP': (main.BACKTEST_LAB_APP, main.STATIC.parent / 'backtest' / 'dist-lab'),
-               # ERRORS M835: the Alerts page names what an alert watches from the registries, lab items included for the admin
+               # ERRORS M841: the Alerts page names what an alert watches from the registries, lab items included for the admin
                'ALERTS_APP': (main.ALERTS_APP, main.STATIC.parent / 'alerts' / 'dist'),
                'ALERTS_LAB_APP': (main.ALERTS_LAB_APP, main.STATIC.parent / 'alerts' / 'dist-lab')}
 # the pages whose script starts a Web Worker (its file named by the script, under the same assets)

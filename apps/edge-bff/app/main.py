@@ -153,7 +153,7 @@ WATCHLIST_APP = STATIC / 'watchlist-app'
 # EXEC-TERMINAL-ALERTS A8 (the user 2026-12-17: "alert own page"; UD328 A, released): the built Alerts page
 # (apps/edge-bff/alerts -> static/alerts-app); its data is /api/v1/alerts on this origin and the Terminal's logos
 ALERTS_APP = STATIC / 'alerts-app'
-ALERTS_LAB_APP = STATIC / 'alerts-app-lab'                    # ERRORS M835: the lab items' names, the beta's admin only
+ALERTS_LAB_APP = STATIC / 'alerts-app-lab'                    # ERRORS M841: the lab items' names, the beta's admin only
 # EXEC-MU-ACCOUNTS Phase 4 (the user, 2026-11-22: "1A, 2B, 3A"): the built admin page (apps/edge-bff/admin ->
 # static/admin-app), the /admin frame on the beta; its files go to the admin only (page_app admin_only), its data come
 # from /api/v1/admin/* behind the page's own code step (app/admin.py)
@@ -892,7 +892,7 @@ def create_app(settings=None, store=None, orc=None):
     page_app('broker_pnl-app', 'BROKER_PNL_APP', 'broker_pnl')        # EXEC-BROKER-PNL P4
     page_app('leaderboard-app', 'LEADERBOARD_APP', 'leaderboard')     # EXEC-LEADERBOARD (beta only)
     page_app('watchlist-app', 'WATCHLIST_APP', 'watchlist')
-    page_app('alerts-app', 'ALERTS_APP', 'alerts', 'ALERTS_LAB_APP')  # EXEC-TERMINAL-ALERTS A8; lab build ERRORS M835
+    page_app('alerts-app', 'ALERTS_APP', 'alerts', 'ALERTS_LAB_APP')  # EXEC-TERMINAL-ALERTS A8; lab build ERRORS M841
     page_app('admin-app', 'ADMIN_APP', 'admin', admin_only=True)
 
     # EXEC-TERMINAL-API T4 (user 2026-10-25: "edge-bff meneruskan /api/terminal/... ke terminal-api --> OK"): the owner's

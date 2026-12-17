@@ -61,7 +61,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
     }
     return out;
   }
-  /* what a drawing's condition can read (ERRORS M839): on the price chart a price field or a line drawn on the price scale
+  /* what a drawing's condition can read (ERRORS M845): on the price chart a price field or a line drawn on the price scale
      (an overlay); on an indicator's pane (set pane_<pid>) that pane's lines */
   const subjectsOf = (all: AlertSourceOption[], setId: string) => all.filter(s => s.kind === 'value' && (setId.startsWith('pane_')
     ? s.pid === setId.slice(5) : (s.source.kind === 'price' && s.source.field !== 'volume') || (!s.pid && s.unit === 'price')));
@@ -88,7 +88,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
     e.preventDefault(); open();
   });
   ctx.Ind.addAlert = (key?: string) => open(key);
-  /* ERRORS M839, the user 2026-12-17 ("Alert mengikuti aturan panel yang baru ... yang still adalah letak horizontal
+  /* ERRORS M845, the user 2026-12-17 ("Alert mengikuti aturan panel yang baru ... yang still adalah letak horizontal
      linenya"): an alert on a line drawn on an indicator's pane reads the pane as it is set. After the pane's settings
      change, each such alert gets the pane's series with its new settings (CONTRACT.md 2.1: PATCH with the new conditions,
      which edge-bff and the worker check again); the line and its level stay. A pane that is gone, or no longer draws the

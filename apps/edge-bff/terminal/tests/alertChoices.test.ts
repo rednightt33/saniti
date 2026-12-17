@@ -1,4 +1,4 @@
-/* ERRORS M837, M838 (the visual check of 2026-12-17 against ALERTS_MOCKUP.html, UD342 "Perbaiki semua 7"): what the
+/* ERRORS M843, M844 (the visual check of 2026-12-17 against ALERTS_MOCKUP.html, UD342 "Perbaiki semua 7"): what the
    alert dialog shows of a condition's source and of a drawing's level, from app/alertModel.ts (pure, no DOM).
    - the output's own name comes first, so a field too narrow for "Alpha KAMA (89, 0.66, 0.0645, T3, 3, 14, 20)" still
      tells ENTER LONG from the KAMA line, and a smoothing line keeps the parameters its own title adds;
@@ -37,7 +37,7 @@ describe('the alert dialog choices', () => {
     expect(valueWords(Number.NaN, 'price')).toBe('');
   });
 
-  // ERRORS M844 (the user 2026-12-17: "di alert box masih ada tulisan {{}}?"): the message is shown in words, its template kept
+  // ERRORS M850 (the user 2026-12-17: "di alert box masih ada tulisan {{}}?"): the message is shown in words, its template kept
   it('reads a message template as text and placeholders, and writes it back as the server reads it', () => {
     const t = '{{ticker}}, {{ interval }} Close Crossing 3,440 at {{close}}';
     const parts = messageParts(t);

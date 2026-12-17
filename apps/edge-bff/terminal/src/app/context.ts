@@ -135,7 +135,7 @@ export interface IndSurface {
       dialog opened on an indicator's first output (alerts.ts; the legend row's alarm button) */
   alertSources?: () => { key: string; output: string; label: string; title: string; base: string; uid: number; pid: string | null; reg: any | null; flowId: string | null; params: Record<string, unknown> }[];
   addAlert?: (instKey?: string) => void;
-  saved?: (() => void)[];                 // called after every saved change of the indicators (ERRORS M839)
+  saved?: (() => void)[];                 // called after every saved change of the indicators (ERRORS M845)
 }
 
 export interface HistEntry { undo(): void; redo(): void }

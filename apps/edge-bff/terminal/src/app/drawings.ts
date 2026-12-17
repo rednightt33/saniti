@@ -283,7 +283,7 @@ export function initDrawings(ctx: Ctx) {
     const m = ctx.alerts?.byDrawing(); marks.innerHTML = '';
     if(!m || !m.size) return;
     let lw = 0; try { lw = chart.priceScale('left').width() || 0 } catch(e) { /* no left scale */ }   // the plot starts after the left axis
-    /* the price chart's drawings, and (ERRORS M839) each indicator pane's, on its own series below the pane's top */
+    /* the price chart's drawings, and (ERRORS M845) each indicator pane's, on its own series below the pane's top */
     const top = container.getBoundingClientRect().top;
     const places: { set: string; m: any; series: any; dy: number }[] = [{ set:'chart', m:dm, series:candle, dy:0 }];
     for(const h of paneHosts.values() as Iterable<any>) {
@@ -733,7 +733,7 @@ export function initDrawings(ctx: Ctx) {
   menuEl.className = 'dr-menu ctx'; menuEl.tabIndex = -1; menuEl.hidden = true; menuEl.setAttribute('role', 'menu'); menuEl.setAttribute('aria-label', 'Chart actions');
   wrap.appendChild(menuEl);
   const closeCtx = () => { menuEl.hidden = true };
-  /* ERRORS M840 (ALERTS_MOCKUP box 1: "Klik kanan gambar"): a right-click on a drawing makes it the one chosen before the menu
+  /* ERRORS M846 (ALERTS_MOCKUP box 1: "Klik kanan gambar"): a right-click on a drawing makes it the one chosen before the menu
      opens, as TradingView does, so the menu is that drawing's (its alert, its removal); the pointer's drawing is the
      library's hovered one. A right-click away from any drawing keeps the choice as it is. */
   function pickHovered(mgrs: any[]) {
@@ -751,13 +751,13 @@ export function initDrawings(ctx: Ctx) {
     m.onclick = () => { into.hidden = true; run() }; into.appendChild(m);
   }
   function openCtx(x: number, y: number) {
-    /* the drawings chosen on the price chart and (ERRORS M839) on the indicators' panes, each with the set it is kept in */
+    /* the drawings chosen on the price chart and (ERRORS M845) on the indicators' panes, each with the set it is kept in */
     const owners = [{ m:dm, set:'chart' }, ...[...paneHosts.values()].map((h: any) => ({ m:h.m, set:`pane_${h.inst.pid}` }))];
     const chosen = owners.flatMap(o => o.m.selection().map((id: string) => ({ o, d:o.m.get(id) }))).filter(c => c.d);
     const sel = chosen.length, all = dm.drawings().length, n = sel || all, ind = (volCtl.removed || volCtl.absent ? 0 : 1) + Ind.count();
     menuEl.innerHTML = '';
     // EXEC-TERMINAL-ALERTS A6 (ALERTS_MOCKUP box 1): one drawing chosen that an alert can read: its alert first; a line on an
-    // indicator's pane reads that pane (ERRORS M839, ALERTS_MOCKUP box 5)
+    // indicator's pane reads that pane (ERRORS M845, ALERTS_MOCKUP box 5)
     const one = sel === 1 ? chosen[0] : null;
     if(one && ctx.alerts && drawingOps(one.d.kind).length && !drawLocked) {
       const d = one.d, name = DRAWING_NAMES[d.kind] ?? 'drawing';
@@ -822,7 +822,7 @@ export function initDrawings(ctx: Ctx) {
       e.preventDefault(); closeCtx(); menus.forEach(m => m.close(false));
       const fdm = host.m;
       if(fdm && fdm.tool()){ fdm.setTool(null); syncTool(null); return }      // C5 on the Flow chart too
-      if(fdm) pickHovered([fdm]);                                               // ERRORS M840, as on the price chart
+      if(fdm) pickHovered([fdm]);                                               // ERRORS M846, as on the price chart
       const el = menu();
       el.innerHTML = ''; ctxItem(iconReset, 'Reset chart view', '', true, resetFlow, el);
       if(fdm){                                                // EXEC-TERMINAL-FRESH: the Flow chart's own drawings
@@ -876,7 +876,7 @@ export function initDrawings(ctx: Ctx) {
   function paneManager(host: PaneHost, series: any) {
     const m = new LibAny.DrawingManager(paneChart, series, { magnet:'off', stayInDrawingMode:false });
     m.on('change', () => { if(!(host as any).pressed) (host as any).queue() });
-    m.on('change', queueMarks);                                         // ERRORS M839: its lines' alarm marks
+    m.on('change', queueMarks);                                         // ERRORS M845: its lines' alarm marks
     m.on('tool', (k: any) => { if(!k && !dm.tool() && !flowArmed()) syncTool(null) });
     m.on('selection', syncRemove);
     m.on('textEdit', (d: any, at: any) => {

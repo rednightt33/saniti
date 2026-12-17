@@ -19,7 +19,7 @@ const ENTRIES = pages().flatMap(page => pageEntries(page, { aliases: labAlias({ 
 /** the pages built twice, public and lab (their build script has a --mode lab build) */
 const LAB_PAGES = pages().filter(page => JSON.parse(fs.readFileSync(path.join(EDGE, page, 'package.json'), 'utf8')).scripts.build.includes('--mode lab'));
 /** of those, the pages that compute with the lab formulas (their build resolves '@edge-lab', labAlias); the others' lab build
-    differs only by the lab items of the registries they name (the Alerts page, ERRORS M835) */
+    differs only by the lab items of the registries they name (the Alerts page, ERRORS M841) */
 const FORMULA_PAGES = LAB_PAGES.filter(page => /labAlias\(/.test(fs.readFileSync(path.join(EDGE, page, 'vite.config.ts'), 'utf8')));
 const labOf = (entry, lab) => reachable(path.join(EDGE, entry), { aliases: labAlias({ lab }) }).filter(m => m.startsWith(LAB_DIR));
 

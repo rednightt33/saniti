@@ -145,7 +145,7 @@ def test_a_firing_is_applied_once_with_its_trigger_schedule_and_log(app, store, 
     log = app.get('/api/v1/alerts/log').json()
     assert log['unread'] == 1 and log['events'][0]['message'] == 'BBRI, 1D at 2,560'
     assert log['events'][0]['sent'] == {'toast': 'sent', 'browser': 'sent'}
-    assert log['events'][0]['data_words'] == '1D bar of 2026-12-17'               # ERRORS M841: the data's date, worded once
+    assert log['events'][0]['data_words'] == '1D bar of 2026-12-17'               # ERRORS M847: the data's date, worded once
     # A8: the stream's row carries what was sent and the sound its alert asks for (the shell plays it with a sent toast)
     row = s.events_after(o, 0)[0]
     assert A.event_of(row)['data_words'] == '1D bar of 2026-12-17'                 # the stream sends event_of(row)
@@ -276,7 +276,7 @@ def test_the_log_is_purged_after_90_days(app, store):
 
 
 def test_the_data_a_firing_read_is_worded_once_for_every_notice():
-    """ERRORS M841 (the design system: every figure says the date of its data; ALERTS_MOCKUP box 10): the toast, the browser
+    """ERRORS M847 (the design system: every figure says the date of its data; ALERTS_MOCKUP box 10): the toast, the browser
     notification, the email and the Log say which data a firing read, in the same words (app/alerts.py data_words)."""
     from datetime import date
     assert A.data_words('1D', None, '2026-12-16', False) == 'Broker data of Wed 16 Dec'

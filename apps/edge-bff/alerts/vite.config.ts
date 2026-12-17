@@ -19,7 +19,7 @@ function classicScriptAtEnd(): Plugin {
     }
   };
 }
-/* ERRORS M835 (the visual check of 2026-12-17, UD342 "Perbaiki semua 7"): the page names what an alert watches from the
+/* ERRORS M841 (the visual check of 2026-12-17, UD342 "Perbaiki semua 7"): the page names what an alert watches from the
    registries, so a build without the lab items named an alert on a lab indicator by its id ("Indicator · I63") on the
    beta, where the admin makes alerts on them in the Terminal's lab build. As the Backtest: the public build (dist/,
    base /alerts-app/) carries released items only; --mode lab keeps every item, into dist-lab/, which edge-bff serves at

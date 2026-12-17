@@ -294,7 +294,7 @@ zoomSync(host);                                                // after a drawin
 ## 4. Checks
 
 A mark drawn on a chart as a badge with an icon (the alarm mark of a drawing or a pane's line that has an alert) follows
-`UI_TABLES_LAYOUT.md` L8: the icon in the badge's middle within 1 px, across and down (the user 2026-12-17, ERRORS M845).
+`UI_TABLES_LAYOUT.md` L8: the icon in the badge's middle within 1 px, across and down (the user 2026-12-17, ERRORS M851).
 
 A new or changed chart adds browser steps to its page's look check for C1-C5 at least (the model: Sector's
 `apps/edge-bff/sector/tests/look/zoom_hover.mjs` A1-A10, run on seven charts in light and dark), and C6-C8 where they apply

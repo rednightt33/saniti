@@ -2241,7 +2241,7 @@ html.fit #invLegend .rp-autosw{padding:0}
 .al-row{min-height:48px}
 .al-row>.idlg-ctl{flex-wrap:wrap;justify-content:flex-end}
 .idlg-in.al-wide{width:min(260px,52vw)}
-/* ERRORS M838: what a condition reads in two choices, the indicator then its output (ALERTS_MOCKUP boxes 2-4) */
+/* ERRORS M844: what a condition reads in two choices, the indicator then its output (ALERTS_MOCKUP boxes 2-4) */
 /* (as specific as the dialog's own select rule, `.idlg select.idlg-in:not(.sm)`, whose auto width let a long title push the
    output under it) */
 .idlg select.idlg-in.al-grp{width:min(200px,40vw);min-width:0;max-width:none}
@@ -2249,7 +2249,7 @@ html.fit #invLegend .rp-autosw{padding:0}
 .al-fixed{font-size:13px;color:var(--text-2);text-align:right}
 .al-unit{font-size:12.5px;color:var(--text-3)}
 .al-add{align-self:flex-start;margin:4px 0 6px}
-/* ERRORS M844 (ALERTS_MOCKUP boxes 2 and 7): the message in words, opening its editor; in the editor each placeholder is a
+/* ERRORS M850 (ALERTS_MOCKUP boxes 2 and 7): the message in words, opening its editor; in the editor each placeholder is a
    chip named in words, and the list to add one shows this alert's value beside each */
 .al-msgbtn{display:flex;align-items:center;gap:4px;max-width:min(300px,56vw);min-height:32px;padding:0;border:0;background:none;font:inherit;font-size:13px;color:var(--text);cursor:pointer}
 .al-msgtxt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2270,7 +2270,7 @@ html.fit #invLegend .rp-autosw{padding:0}
 .al-del{width:28px;height:28px}
 /* EXEC-TERMINAL-ALERTS A6: a drawing an alert reads carries an alarm mark at its first point (app/drawings.ts paintMarks) */
 .dr-alarms{position:absolute;inset:0;pointer-events:none;z-index:4}
-/* ERRORS M845, UI_TABLES_LAYOUT L8: no padding of its own (a button keeps the browser's 1 px 6 px), so the 12 px clock sits in
+/* ERRORS M851, UI_TABLES_LAYOUT L8: no padding of its own (a button keeps the browser's 1 px 6 px), so the 12 px clock sits in
    the middle of its 18 px circle */
 .dr-alarm{position:absolute;width:18px;height:18px;display:grid;place-items:center;padding:0;border-radius:9px;background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--border);pointer-events:auto;cursor:pointer}
 /* EXEC-TERMINAL-ALERTS A6 (TERMINAL_RIGHT_PANELS_MOCKUP.html): the rail at the right edge (live) and its Watchlist and

@@ -161,7 +161,7 @@ One pure module, used by the worker (the firing) and the Terminal (the dialog's 
   `bar_time`, `data_date` (Flow), `late`, `message`, `values` jsonb, `sent` jsonb (toast, browser, email: sent |
   muted_schedule | email_limit | email_failed), `read_at`. Purged after 90 days (UD335 8A) by edge-bff's hourly
   housekeeping. Every row the log route and the stream send carries `data_words`, the data the firing read in one wording
-  ("Broker data of Wed 16 Dec", "15m bar of 2026-12-17 10:30", " · late"; `app/alerts.py` `data_words`, ERRORS M841),
+  ("Broker data of Wed 16 Dec", "15m bar of 2026-12-17 10:30", " · late"; `app/alerts.py` `data_words`, ERRORS M847),
   which the toast, the browser notification, the email and the page's Log show as given.
 - `edge_bff.alert_settings`: per owner: default notify, the schedule (`24/7`, `market_hours`, or custom days and hours),
   the last right panel opened.

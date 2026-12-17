@@ -161,7 +161,7 @@ RUN npm run build
 # EXEC-TERMINAL-ALERTS A8 (the user 2026-12-17: "alert own page"): the Alerts page (alerts/, TypeScript + Vite, the
 # approved ALERTS_PAGE_MOCKUP.html) is built here into its dist/ and copied into static/alerts-app. Its data is
 # /api/v1/alerts (app/alerts.py); it reads the Terminal's indicator and Flow registries for the names of what an alert
-# watches: the public build (dist/) released items only (the release filter); the lab build (dist-lab/, ERRORS M835) every
+# watches: the public build (dist/) released items only (the release filter); the lab build (dist-lab/, ERRORS M841) every
 # item, for the admin on the beta (static/alerts-app-lab, app/main.py page_app).
 FROM node:22-slim AS alerts
 WORKDIR /build/alerts

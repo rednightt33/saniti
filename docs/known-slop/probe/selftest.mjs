@@ -23,9 +23,9 @@ const PLANTED = {
   // R23: a label over a row the list shows and a clamp that paints its later lines over the next text are caught; rows
   // scrolled out of the list and the lines a clamp with its overflow hidden cuts are not drawn, so they are not text over text
   ks08b:['KS-08', ['text-over-text'], 'ks08-clipped-text.png'],
-  // ERRORS M845 (the user 2026-12-17): an icon alone in a badge in its middle on both axes
+  // ERRORS M851 (the user 2026-12-17): an icon alone in a badge in its middle on both axes
   ks34:['KS-34', ['icon-off-centre-in-badge'], 'ks34-icon-off-centre-in-badge.png'],
-  // ERRORS M844 (the user 2026-12-17): a template's codes where the person reads words
+  // ERRORS M850 (the user 2026-12-17): a template's codes where the person reads words
   ks35:['KS-35', ['template-code-shown'], 'ks35-template-code-shown.png'],
 };
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
