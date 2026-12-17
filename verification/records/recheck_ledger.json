@@ -26223,17 +26223,19 @@
    "errors": [
     "M705"
    ],
-   "open_row": "EXEC.md EXEC-CHART-PATTERNS, Pending decisions CP46",
+   "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M705; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
-   "fix_commits": [],
-   "fix_note": "Only the header of reversal.ts now says what the engine does (commit 86aa5737); the behaviour waits for the user (CP46)",
-   "runs_on": "none",
-   "status": "open",
-   "author_test": ""
+   "fix_commits": [
+    "86aa5737"
+   ],
+   "fix_note": "Only the header of reversal.ts now says what the engine does (commit 86aa5737); the behaviour waits for the user (CP46) Accepted by the user as it is (2026-12-17, CP46: \"Uji ulang 1 agen\", option A).",
+   "runs_on": "branch",
+   "status": "accepted",
+   "author_test": "not a fix: accepted as it is"
   },
   {
    "key": "check/wf_b2103e3b-7d5/B-D2",
@@ -26545,17 +26547,17 @@
    "errors": [
     "M705"
    ],
-   "open_row": "EXEC.md EXEC-CHART-PATTERNS, Pending decisions CP46",
+   "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M705; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
    "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "status": "open",
-   "author_test": ""
+   "fix_note": "Accepted by the user as it is (2026-12-17, CP46: \"Uji ulang 1 agen\", option A).",
+   "runs_on": "not_code",
+   "status": "accepted",
+   "author_test": "not a fix: accepted as it is"
   }
  ]
 }
