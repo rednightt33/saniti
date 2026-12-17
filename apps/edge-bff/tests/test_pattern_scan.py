@@ -679,3 +679,23 @@ def test_the_migration_grants_the_runtime_role_its_work_and_the_housekeeping_pur
     assert 'pattern_scan_events' in store_module.PURGES
     assert store.purge('pattern_scan_events', 100) == 1
     assert rows_of(database, "SELECT count(*) FROM edge_bff.pattern_scan_events")[0][0] == 1
+
+
+def test_the_settings_the_worker_and_the_port_need_are_checked(settings):
+    """PATTERN_WORKER_URL / PATTERN_WORKER_KEY and PATTERN_SCAN_EVENT_URL / PATTERN_SCAN_EVENT_KEY are set together or not
+    at all, each key at least 32 characters; the consumer's address is http(s) with a host and no credentials (the worker's
+    address is held to the site's private pattern-worker outside local by config.backend_problem, the other workers' rule).
+    Each error names the variable, never its value."""
+    ok = dataclasses.replace(settings, pattern_worker_url='http://pattern-worker.railway.internal:8080', pattern_worker_key=KEY,
+                             pattern_scan_event_url='https://consumer.example/pattern-events', pattern_scan_event_key=EVENT_KEY)
+    ok.validate()
+    for over, words in (({'pattern_worker_key': ''}, 'PATTERN_WORKER_URL and PATTERN_WORKER_KEY are set together'),
+                        ({'pattern_worker_key': 'short'}, 'PATTERN_WORKER_KEY must be at least 32'),
+                        ({'pattern_scan_event_key': ''}, 'PATTERN_SCAN_EVENT_URL and PATTERN_SCAN_EVENT_KEY are set together'),
+                        ({'pattern_scan_event_key': 'short'}, 'PATTERN_SCAN_EVENT_KEY must be at least 32'),
+                        ({'pattern_scan_event_url': 'ftp://consumer.example/x'}, 'PATTERN_SCAN_EVENT_URL must be an http or https'),
+                        ({'pattern_scan_event_url': 'https://u:p@consumer.example/x'}, 'must not hold a user name or password'),
+                        ({'pattern_scan_event_url': '${{consumer.URL}}'}, 'did not resolve')):
+        with pytest.raises(ValueError, match=words) as e:
+            dataclasses.replace(ok, **over).validate()
+        assert KEY not in str(e.value) and EVENT_KEY not in str(e.value)
