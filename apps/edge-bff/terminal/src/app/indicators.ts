@@ -1490,6 +1490,10 @@ export function initIndicators(ctx: Ctx) {
            a growing broker list names no broker values in its legend. FL52 lists its brokers in its box, so its legend is
            the title alone; FL23 (no box) names its brokers with their A mark (Keep), without values; its Total keeps its value */
         if(inst.def.grow && pt.o.k !== 'total') return inst.def.box || !many ? '' : `<span style="color:${s.color === '#171717' ? 'var(--text)' : s.color}"><i class="ind-ok">${pt.o.label}</i>${am}</span>`;
+        /* EXEC-FEATURE-ADD-17DEC FA2: Loaders (FL51) lists its brokers in its box too, sellers now as well (up to 15 lines),
+           so its legend is its title alone, as FL52's (the user 2026-12-07: "tidak perlu ada value indicatornya karna akan
+           terlalu panjang"): six values of Top 3 Both ran the hovered row 147 px past a 1152 px window (KS-04) */
+        if(inst.def.box && inst.raw?._labels && pt.o.k !== 'total') return '';
         if(late) return many && inst.raw?._labels?.includes(partKey(pt)) ? `<span style="color:${s.color === '#171717' ? 'var(--text)' : s.color}"><i class="ind-ok">${pt.o.label}</i>${am}</span>` : '';
         const prev = inst.disp[pt.o.k][i - 1];
         const c = pt.kind === 'marker' ? (v === 1 ? s.color : 'var(--text-3)') : pt.o.quad ? quadColor(s, pt.o, v) : pt.kind === 'strip' || pt.kind === 'cells' || pt.kind === 'bubble' ? (v >= 0 ? s.color : s.color2) : pt.kind === 'seg' || pt.kind === 'dots' ? (dir && dir[i] === -1 ? s.color2 : s.color)

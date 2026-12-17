@@ -790,9 +790,10 @@ export function initFlowIndicators(ctx: Ctx) {
       note:(i: number, raw: any, p: any) => {
         const R = ctx.flowRows, empty = emptyChoice(p);
         if (empty) return empty;
-        /* FL52's legend is its title alone (its box lists the brokers, the user 2026-12-07): on a candle where its lines have
-           values there is nothing to explain (EXEC-FEATURE-ADD-17DEC: it read "No value: nothing to measure here" there) */
-        if (brokerLines && ownAxis && Array.isArray(raw?._labels) && raw._labels.some((_: string, j: number) => raw[SLOTS[j]]?.[i] != null)) return '';
+        /* FL51's and FL52's legend is their title alone (their box lists the brokers, the user 2026-12-07; FL51 since
+           EXEC-FEATURE-ADD-17DEC FA2): on a candle where their lines have values there is nothing to explain (FL52's read
+           "No value: nothing to measure here" there) */
+        if (brokerLines && Array.isArray(raw?._labels) && raw._labels.some((_: string, j: number) => raw[SLOTS[j]]?.[i] != null)) return '';
         /* FA4: every line hidden by the box's Net accum and Net dist */
         if (brokerLines && ownAxis && Array.isArray(raw?._labels) && !raw._labels.length && raw._hiddenN)
           return p?.accum === false && p?.dist === false ? 'Net accum and Net dist are both off' : `No broker ${p?.accum === false ? 'distributing (net below 0)' : 'accumulating (net above 0)'} in this period`;

@@ -60,6 +60,12 @@ describe('FA2: Loaders draws a cost line for every row it lists, the sellers too
     expect(outs.length).toBeGreaterThanOrEqual(raw._labels.length);
     expect(outs.every((o: any) => !o.hidden)).toBe(true);
   });
+  it('its legend is its title alone where the lines have values (the box lists them, as FL52\'s), and says why where none has', () => {
+    const p = P({ side:'both', top:'3' }), raw = def('FL51').compute(p);
+    expect(def('FL51').note(N - 1, raw, p)).toBe('');
+    const q = P({ side:'sell', top:'3', start:DATES[0], end:DATES[N - 1] }), sellers = def('FL51').compute(q);
+    expect(def('FL51').note(N - 1, sellers, q)).toBe('');                              // BB's cost line has a value
+  });
   it('a seller that bought nothing has no cost, so no line and "—" in its row (DD), never a 0 line', () => {
     const p = P({ side:'sell', top:'5' }), raw = def('FL51').compute(p), j = raw._labels.indexOf('DD');
     expect(j).toBeGreaterThanOrEqual(0);
