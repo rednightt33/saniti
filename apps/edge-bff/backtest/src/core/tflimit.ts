@@ -8,7 +8,8 @@
      timeframe items the same way (UD179 A, allow `timeframe`), so switching one off never hides a timeframe the plan
      does not allow. A condition that reads the broker data, or a daily-only reference, reads daily, and so counts as
      daily.
-   The universe and its filters (price, ADV20, sectors, metric filters) choose no timeframe and are not counted.
+   The universe's filters (price, ADV20, sectors) choose no timeframe and are not counted; a metric filter on an
+   indicator that reads timeframes counts them as a condition does (the Screener's validate.ts; ERRORS M730).
    The refusal names the timeframes with the conditions that read each, the one that went over, and the way out, with a
    right and a wrong example built from the definition itself (AGENTS.md "Gates and evidence").
    Pure module, read by both workers' validators (screener core validate.ts, backtest-worker validate.ts). */

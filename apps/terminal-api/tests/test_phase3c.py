@@ -40,6 +40,25 @@ def owner(key='u_000000000000000000000001', capabilities=None):
 FREE = owner()                                     # the free plan: BBCA, daily price, 730 days
 
 
+def at(text):
+    return int(dt.datetime.fromisoformat(text + '+00:00').timestamp())
+
+
+def iso(seconds):
+    return dt.datetime.fromtimestamp(seconds, dt.timezone.utc).isoformat()
+
+
+BARS_OLD = [at('2023-01-03T02:00:00'), at('2024-11-17T16:55:00'), at('2024-11-17T17:00:00'), at('2026-10-30T08:55:00')]
+BARS_NEW = [at('2026-11-02T02:00:00'), at('2026-11-17T09:00:00')]
+
+
+def bars_doc(part, times):
+    n = len(times)
+    return {'schema_version': 1, 'dataset': 'intraday', 'ticker': 'BBCA', 'timeframe': '5m', 'part': part,
+            'units': {'t': 'bar open time, seconds since 1970-01-01 UTC'}, 'columns': ['t', 'o', 'h', 'l', 'c', 'v'],
+            't': times, 'o': [1.0] * n, 'h': [2.0] * n, 'l': [0.5] * n, 'c': [1.5] * n, 'v': list(range(n))}
+
+
 def gz(doc):
     raw = json.dumps(doc, separators=(',', ':')).encode()
     body = gzip.compress(raw, compresslevel=9, mtime=0)
@@ -86,10 +105,16 @@ class CutBucket(FakeBucket):
             'events': {'data_through': '2026-11-17T10:00:00Z', 'files': ev}}},
             'BBRI': {'window': {'first_year': 2023, 'last_year': 2026},
                      'datasets': {'price': {'data_through': THROUGH, 'files': price}}}}
-        self.manifests['BBCA']['intraday'] = {'5m': {'files': {'current': {
-            'key': 'v1/intraday/BBCA/5m-2026-11.json.gz', 'sha256': 'e' * 64, 'bytes': 900, 'rows': 10}},
-            'first': '2026-11-01T02:00:00+00:00', 'last': '2026-11-17T09:00:00+00:00', 'rows': 10,
-            'bars_per_year': 16017}}
+        # EXEC-SYNC-15DES: an intraday series as the publisher writes it (archive, then the current period; `t` the
+        # bar's open in UTC seconds, the exchange 7 hours ahead). BARS_OLD holds the two bars either side of the
+        # window's start on the exchange's clock: 16:55 UTC on 2024-11-17 is still that day in Jakarta (outside the last
+        # 730 days counted from 2026-11-17), 17:00 UTC is 00:00 of 2024-11-18 there (inside)
+        archive = self.put('v1/intraday/BBCA/5m-archive', bars_doc('archive', BARS_OLD), iso(BARS_OLD[0]), iso(BARS_OLD[-1]))
+        current = self.put('v1/intraday/BBCA/5m-2026-11', bars_doc('2026-11', BARS_NEW), iso(BARS_NEW[0]), iso(BARS_NEW[-1]))
+        self.manifests['BBCA']['intraday'] = {'5m': {
+            'files': {'archive': archive, 'current': current}, 'period': 'month', 'current': '2026-11',
+            'first': iso(BARS_OLD[0]), 'last': iso(BARS_NEW[-1]), 'rows': len(BARS_OLD) + len(BARS_NEW),
+            'bars_per_year': 16017, 'timezone': 'Asia/Jakarta', 'utc_offset_seconds': 25200}}
 
     def put(self, name, doc, first=None, last=None):
         body, sha = gz(doc)
@@ -97,7 +122,7 @@ class CutBucket(FakeBucket):
         self.objects[key] = body
         cols = doc['columns']
         return {'key': key, 'sha256': sha, 'bytes': len(body), 'rows': len(doc[cols[0]]),
-                'first': first or doc['d'][0], 'last': last or doc['d'][-1]}
+                'first': first or doc[cols[0]][0], 'last': last or doc[cols[0]][-1]}
 
     def manifest(self, ticker):
         return self.manifests.get(ticker)
@@ -224,7 +249,9 @@ def test_a_free_owner_is_refused_on_every_second_path_and_nothing_is_counted():
     assert r.status_code == 400 and r.json()['error'] == 'use_published_files'
 
 
-def test_a_paid_owner_with_every_dataset_but_a_cap_gets_cuts_and_no_intraday():
+def test_a_paid_owner_with_every_dataset_but_a_cap_gets_cuts_and_its_intraday_bars_cut_to_the_same_window():
+    """EXEC-SYNC-15DES (the user 2026-12-15: a Free account's intraday timeframes): the window is one rule, so the asked
+    timeframe's bars are one cut too, by the bar's day on the exchange's clock; never the published files."""
     client, store, bucket = make()
     h = owner(capabilities=caps(tickers='*', datasets='*'))
     r = client.post(f'{API}/bundle', headers=h, json={'ticker': 'BBCA', 'datasets': ['price', 'broker', 'events'],
@@ -232,10 +259,73 @@ def test_a_paid_owner_with_every_dataset_but_a_cap_gets_cuts_and_no_intraday():
     assert r.status_code == 200, r.text
     d = r.json()['datasets']
     assert all([f['pack'] for f in d[n]['files']] == ['cut'] for n in ('price', 'broker', 'events'))
-    assert d['intraday']['locked'] and d['intraday']['capability'] == 'terminal.history_days' and d['intraday']['reason']
-    assert 'url' not in json.dumps(d['intraday'])
-    assert client.get(f'{API}/manifest/BBCA', headers=h).json()['intraday'] == {'locked': True,
-                                                                                'capability': 'terminal.history_days'}
+    bars = d['intraday']
+    kept = BARS_OLD[2:] + BARS_NEW                                   # from 00:00 of 2024-11-18 on the exchange's clock
+    assert [(f['part'], f['pack'], f['rows']) for f in bars['files']] == [('cut', 'cut', len(kept))]
+    assert bars['first'] == iso(kept[0]) and bars['last'] == iso(kept[-1]) and bars['rows'] == len(kept)
+    assert bars['cut'] == d['price']['cut'] == {'history_days': 730, 'after': '2024-11-17'}
+    assert bars['utc_offset_seconds'] == 25200 and bars['bars_per_year'] == 16017 and bars['timeframe'] == '5m'
+    assert 'amazonaws' not in json.dumps(bars) and 'v1/intraday' not in json.dumps(bars)     # no published file
+    entry = bars['files'][0]
+    assert entry['url'] == f'{API}/cut/BBCA/intraday?sha256={entry["sha256"]}&timeframe=5m'
+    listed = client.get(f'{API}/manifest/BBCA', headers=h).json()['intraday']['5m']
+    assert listed['cut'] == bars['cut'] and listed['rows'] is None and listed['last'] == iso(BARS_NEW[-1])
+    assert listed['first'] == '2024-11-17T17:00:00+00:00'            # the window's first instant, not the series'
+    assert store.access == []                                         # the cuts are counted when served
+    got = client.get(entry['url'], headers=h)
+    assert got.status_code == 200 and hashlib.sha256(got.content).hexdigest() == entry['sha256']
+    doc = json.loads(gzip.decompress(got.content))
+    assert doc['t'] == kept and doc['columns'] == ['t', 'o', 'h', 'l', 'c', 'v'] and len(doc['c']) == len(kept)
+    assert doc['cut'] == {'history_days': 730, 'after': '2024-11-17', 'through': '2026-11-17'}
+    assert [(a['key'], a['dataset'], a['files']) for a in store.access] == [(f'cut/BBCA/intraday-5m/730/{entry["sha256"]}', 'intraday', 1)]
+    # the same bytes for the same sources (the browser's cache by sha256), and one build
+    assert client.post(f'{API}/bundle', headers=h, json={'ticker': 'BBCA', 'datasets': [], 'timeframe': '5m'}
+                       ).json()['datasets']['intraday']['files'][0]['sha256'] == entry['sha256']
+    # a shorter window keeps fewer bars; a plan without the dataset is refused; the timeframe goes with intraday only
+    week = owner(capabilities=caps(datasets='*', history_days=7))
+    short = client.post(f'{API}/bundle', headers=week, json={'ticker': 'BBCA', 'datasets': [], 'timeframe': '5m'}
+                        ).json()['datasets']['intraday']
+    assert short['rows'] == 1 and short['first'] == short['last'] == iso(BARS_NEW[-1])
+    refused(client.get(entry['url'], headers=FREE), 'terminal.dataset:intraday')
+    for url in (f'{API}/cut/BBCA/intraday?sha256={"a" * 64}', f'{API}/cut/BBCA/price?sha256={"a" * 64}&timeframe=5m'):
+        r = client.get(url, headers=h)
+        assert r.status_code == 400 and r.json()['error'] == 'invalid_request' and 'Right:' in r.json()['message']
+    assert client.get(f'{API}/cut/BBCA/intraday?sha256={"a" * 64}&timeframe=1h', headers=h).json()['error'] == 'no_rows_in_window'
+    # a timeframe the ticker has not: no file, as for a plan without a cap
+    assert client.post(f'{API}/bundle', headers=h, json={'ticker': 'BBCA', 'datasets': [], 'timeframe': '1h'}
+                       ).json()['datasets']['intraday']['files'] == []
+    # a series that cannot be cut (no clock, or a file that is not the one announced) is locked with its reason, never
+    # served whole
+    series = bucket.manifests['BBCA']['intraday']['5m']
+    clock = series.pop('utc_offset_seconds')
+    locked = client.post(f'{API}/bundle', headers=h, json={'ticker': 'BBCA', 'datasets': [], 'timeframe': '5m'}
+                         ).json()['datasets']['intraday']
+    assert locked['locked'] and locked['capability'] == 'terminal.history_days' and 'utc_offset_seconds' in locked['reason']
+    assert 'url' not in json.dumps(locked)
+    assert client.get(f'{API}/manifest/BBCA', headers=h).json()['intraday']['5m'] == {
+        'locked': True, 'capability': 'terminal.history_days'}
+    r = client.get(entry['url'], headers=h)
+    assert r.status_code == 503 and r.json()['error'] == 'cut_unavailable'
+    series['utc_offset_seconds'] = clock
+    series['files']['current'] = {**series['files']['current'], 'sha256': 'e' * 64}
+    assert client.post(f'{API}/bundle', headers=owner(capabilities=caps(datasets='*', history_days=30)),
+                       json={'ticker': 'BBCA', 'datasets': [], 'timeframe': '5m'}).json()['datasets']['intraday']['locked']
+
+
+def test_a_plan_without_a_cap_still_gets_the_published_intraday_files():
+    client, store, bucket = make()
+    h = owner(capabilities=caps(tickers='*', datasets='*', history_days=None))
+    bars = client.post(f'{API}/bundle', headers=h, json={'ticker': 'BBCA', 'datasets': [], 'timeframe': '5m'}
+                       ).json()['datasets']['intraday']
+    assert [f['part'] for f in bars['files']] == ['archive', 'current'] and 'cut' not in bars
+    assert bars['rows'] == len(BARS_OLD) + len(BARS_NEW)
+
+
+def test_the_rest_of_a_capped_paid_owner():
+    client, store, bucket = make()
+    h = owner(capabilities=caps(tickers='*', datasets='*'))
+    r = client.post(f'{API}/bundle', headers=h, json={'ticker': 'BBCA', 'datasets': ['price', 'broker', 'events'],
+                                                      'packs': True})
     assert r.json()['expires_in_seconds'] == 0 and store.access == []      # the cuts are counted when served
     refused(client.post(f'{API}/files', headers=h, json={'ticker': 'BBCA', 'dataset': 'events'}), 'terminal.history_days')
 
@@ -320,7 +410,7 @@ def test_the_cut_route_takes_n_from_the_header_only_and_refuses_what_it_cannot_s
     for headers in (GATEWAY, owner(capabilities=ADMIN_CAPS), owner(capabilities=caps(history_days=None))):
         r = client.get(entry['url'], headers=headers)
         assert r.status_code == 404 and r.json()['error'] == 'no_cut' and 'Example:' in r.json()['message']
-    assert client.get(f'{API}/cut/BBCA/intraday?sha256={"a" * 64}',
+    assert client.get(f'{API}/cut/BBCA/yields?sha256={"a" * 64}',
                       headers=owner(capabilities=caps(datasets='*'))).json()['error'] == 'unknown_dataset'
     # a file that cannot be cut correctly is refused with its reason, never served whole
     m = bucket.manifests['BBCA']
@@ -586,3 +676,35 @@ def test_owner_rows_on_a_real_server_are_made_once_under_concurrent_first_use():
         with store.tx() as c:
             c.execute('DELETE FROM terminal.subscriber WHERE edge_owner_key = %s', (key,))
         store.close()
+
+
+# ---- FUTURE_PLAN EDGE-ALGO-FLOW: the EDGE algo parts of /bundle (lab: the unlimited caller only) -----------------------
+ALGO = {'rule': 1, 'through': THROUGH, 'from': '2025-01-01',
+        'status': {'state': 'ok', 'from': '2026-11-02', 'sessions': 250, 'followers': 11, 'absorbers': 15},
+        'parts': {'recent': {'key': 'v1/algo/BBCA/recent.json.gz', 'sha256': 'c' * 64, 'bytes': 12_000, 'rows': 470},
+                  'older': {'key': 'v1/algo/BBCA/older.json.gz', 'sha256': 'd' * 64, 'bytes': 40_000, 'rows': 1500}},
+        'older_digest': 'e' * 64}
+
+
+def test_the_edge_algo_parts_go_to_the_admin_only_and_are_counted_with_the_bundle():
+    client, store, bucket = make()
+    bucket.manifests['BBCA']['algo'] = ALGO
+    admin = owner(capabilities=ADMIN_CAPS)
+    r = client.post(f'{API}/bundle', headers=admin, json={'ticker': 'BBCA', 'datasets': ['price'], 'algo': True})
+    assert r.status_code == 200, r.text
+    a = r.json()['datasets']['algo']
+    assert [(f['part'], f['rows'], f['sha256']) for f in a['files']] == [('recent', 470, 'c' * 64), ('older', 1500, 'd' * 64)]
+    assert a['status']['state'] == 'ok' and a['through'] == THROUGH and a['from'] == '2025-01-01' and a['rule'] == 1
+    assert 'older_digest' not in a and all(f['url'] for f in a['files'])
+    assert store.access[-1]['files'] == len(r.json()['datasets']['price']['files']) + 2   # the price files and the two parts
+    # without `algo` nothing changes; a plan that is not * is told the lab lock, never a file or a status
+    assert 'algo' not in client.post(f'{API}/bundle', headers=admin, json={'ticker': 'BBCA', 'datasets': ['price']}).json()['datasets']
+    paid = owner(capabilities=caps(tickers='*', datasets='*', history_days=None))
+    locked = client.post(f'{API}/bundle', headers=paid, json={'ticker': 'BBCA', 'datasets': ['price'], 'algo': True}).json()['datasets']['algo']
+    assert locked == {'locked': True, 'capability': 'terminal.edge_algo',
+                      'reason': "EDGE algo is a lab feature: the administrator's beta only, until it is released"}
+    # a ticker without the parts (not a common stock, not built yet) answers no file
+    del bucket.manifests['BBCA']['algo']
+    none = client.post(f'{API}/bundle', headers=admin, json={'ticker': 'BBCA', 'datasets': ['price'], 'algo': True}).json()
+    assert none['datasets']['algo'] == {'rule': None, 'through': None, 'from': None, 'status': None, 'files': []}
+    assert client.post(f'{API}/bundle', headers=admin, json={'ticker': 'BBCA', 'algo': 'yes'}).status_code == 400

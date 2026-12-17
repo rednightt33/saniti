@@ -13,6 +13,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { F } from '../../edge-bff/terminal/src/calc/indicators.ts';
+import { probeMtf } from '../../edge-bff/terminal/src/calc/mtf.ts';
 import * as TF from '../../edge-bff/terminal/src/calc/flow.ts';
 import FLOW_REG from '../../edge-bff/terminal/src/data/flowRegistry.json' with { type: 'json' };
 import { REGISTRY, ValidationError, resolveParams } from '../../edge-bff/backtest/src/core/registry.ts';
@@ -83,6 +84,25 @@ test('self-test: a centred moving average (it reads the next bars) is caught', (
   assert.match(leak(centred) ?? '', /cut/);
 });
 
+/* EXEC-ALPHA-SMI-MTF: a formula whose parameters name timeframes it reads runs with the stand-in frames derived from the
+   bars it is given (calc/mtf.ts probeMtf): cut at t, its frames are cut at t too, so a value that reads a later day's
+   intraday bar shows as a leak */
+const MTF = new Set(REGISTRY.indicators.filter(r => r.params.some(p => p.reads_timeframe)).map(r => r.key));
+/* The intraday history is shorter than the daily one (EXEC.md UD176: about 105 sessions of 5m bars per stock against the
+   daily bars since 2018), so the stand-in intraday frames start at day INTRADAY_FROM, after the first cut: a series that
+   starts with them (an intraday SMI and its flags) changes there and the gate cuts there (ERRORS M712). The day is
+   fixed, not a share of the bars, so a cut run and the full run hold the same frames up to the cut. */
+const INTRADAY_FROM = 200;
+const gateMtf = (b: ReturnType<typeof bars>) => {
+  const m = probeMtf(b), frames: typeof m.frames = {};
+  for (const [tf, f] of Object.entries(m.frames)) {
+    const skip = Math.min(b.C.length, INTRADAY_FROM) * f.T.length / Math.max(1, b.C.length);   // PROBE_SPLIT bars a day
+    const cut = (a: ArrayLike<number>) => Array.from(a).slice(skip);
+    frames[tf] = { T: f.T.slice(skip), O: cut(f.O), H: cut(f.H), L: cut(f.L), C: cut(f.C) };
+  }
+  return { ...m, frames };
+};
+const formula = (key: string) => MTF.has(key) ? (b: ReturnType<typeof bars>, p: Record<string, unknown>) => F[key]({ ...b, mtf: gateMtf(b) } as never, p) : F[key];
 test('every registry indicator (53 released and any at the lab stage): defaults, short, long and extreme numbers, every option', () => {
   const leaks: string[] = [], cover = new Coverage(); let runs = 0;
   // every registry indicator has its formula in this process (a lab one through loader/register.mjs): `safely` below
@@ -93,7 +113,7 @@ test('every registry indicator (53 released and any at the lab stage): defaults,
   const dead: string[] = [];
   for (const r of REGISTRY.indicators) {
     try {
-      const out = F[r.key](bars(A, N), resolveParams(r, {})) as Record<string, unknown> | null;
+      const out = formula(r.key)(bars(A, N), resolveParams(r, {})) as Record<string, unknown> | null;
       const finite = Object.values(out ?? {}).some(a => a != null && typeof (a as ArrayLike<unknown>).length === 'number'
         && Array.from(a as ArrayLike<unknown>).some(x => num(x) !== null));
       if (!finite) dead.push(`${r.id}: no finite value at its defaults`);
@@ -113,7 +133,7 @@ test('every registry indicator (53 released and any at the lab stage): defaults,
       let params: Record<string, unknown>;
       try { params = resolveParams(r, v) } catch { continue }
       runs++;
-      const l = leak(n => safely(() => F[r.key](bars(A, n), params)), CUTS, N, [cover, r.id]);
+      const l = leak(n => safely(() => formula(r.key)(bars(A, n), params)), CUTS, N, [cover, r.id]);
       if (l) leaks.push(`${r.id} ${JSON.stringify(v)}: ${l}`);
     }
   }
@@ -267,12 +287,16 @@ test('Flow FL01-FL52 with every option: only the Terminal hindsight group reads 
   const leaking = new Set<string>(), cover = new Coverage(); let runs = 0;
   for (const r of (FLOW_REG as { indicators: { id: string; params: { key: string; kind: string; options?: unknown[] }[] }[] }).indicators) {
     const variants: Record<string, unknown>[] = [{}];
-    for (const q of r.params as { key: string; kind: string; options?: unknown[]; default?: unknown; min?: number; max?: number }[]) {
+    for (const q of r.params as { key: string; kind: string; options?: unknown[]; default?: unknown; min?: number; max?: number; when?: Record<string, unknown[]> }[]) {
       const opts = q.kind === 'select' ? (q.options ?? []).map(o => Array.isArray(o) ? o[0] : o) : q.kind === 'bool' ? [true, false] : q.kind === 'multi' ? (q.options ?? []).map(o => [Array.isArray(o) ? o[0] : o])
         // check of steps 2-3 (2026-11-23, F3): a window, a baseline or a Top N at other values than its default, as the
         // technical part varies its numbers (a leak may show only at a longer window); capped by the fixture's length
         : q.kind === 'int' || q.kind === 'num' ? numericVariants(q) : [];
-      for (const v of opts) variants.push({ [q.key]: v });
+      /* EXEC-FL-SD-REF: a number shown only with another parameter's choice (`when`: the Reference line's look-backs) is
+         varied with that choice made (its first), else it changes nothing and the gate sees none of its values (the
+         Standard deviation over 120 sessions has none on this fixture, whose broker days have gaps; over 5 it has) */
+      const shown = q.when ? Object.fromEntries(Object.entries(q.when).map(([k, vs]) => [k, vs[0]])) : {};
+      for (const v of opts) variants.push({ ...shown, [q.key]: v });
     }
     for (const v of variants) {
       runs++;

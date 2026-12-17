@@ -53,8 +53,9 @@ this folder is the source, the artifact follows it.
     (`.btn.primary.ready`). Shortcuts show as `<kbd>` inside the button (hidden on phones) with `aria-keyshortcuts`.
 11. **Terminal** (`apps/edge-bff/terminal`) has its own older look and the user's rule "Terminal jangan disentuh": it is
     not a model for new pages and is not restyled, except its states: since 2026-11-26 its selected (focus) state and
-    its Add-button hover are the model the Backtest and the Screener follow (VISUAL-STATES). Decisions 12-14 do not
-    reach it either.
+    its Add-button hover are the model the Backtest and the Screener follow (VISUAL-STATES). Decisions 12 and 14 do not
+    reach it; decision 13 (the keyboard's grey ring) does since 2026-12-16 (the user, UD292: "yes, ini penting for
+    consistency"; EXEC-TERMINAL-REFINE R25): one rule in its `terminal.css` owns the ring, its fields keep their own state.
 12. **Contrast** (the user 2026-11-27, UD73 "4A"): text reads at least 4.5:1. `--text-3` is `#6b6b6b` light (`--gray-600`)
     and `#8a8a8a` dark, 4.5:1 or more on every surface token; a tag's text on its tint takes the tag ink (`--green-tag`,
     `--red-tag`, `--blue-tag`, `--amber-tag`), never `--green`/`--red`, which stay the colours of up and down figures.
@@ -64,7 +65,8 @@ this folder is the source, the artifact follows it.
     turns `--focus-ring` transparent under `"pointer"`), and a page's own focus mark draws with `var(--focus-ring)`, an
     outline or an inset box-shadow, so a button given the focus back after a window closed with the mouse shows nothing.
     Fields never take the ring (rule 8). A focusable SVG chart item takes no browser outline when clicked (the canonical
-    `svg :is([tabindex],[role="button"]):focus` rule; ERRORS M658).
+    `svg :is([tabindex],[role="button"]):focus` rule; ERRORS M658). The Terminal takes this rule too (rule 11, UD292): its
+    entry imports the same module, its `--focus-ring` is its own `--text-3`, and one `:focus-visible` rule draws the ring.
 14. **Touch** (the user 2026-11-27, UD72 "3A"): on a touch screen (`pointer: coarse`) the small shared controls (`.seg`
     buttons, `.tog`, `.iconbtn`, `.btn.sm`/`.xs`, a pill that is a button, `.switch`) take a 44 × 44 px hit area, an
     invisible box around them, with no change of look or layout; where controls stand closer than 44 px the row sets

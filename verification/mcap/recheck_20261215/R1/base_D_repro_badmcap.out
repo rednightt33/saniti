@@ -1,0 +1,31 @@
+TAP version 13
+# {"ts":"2026-12-15T03:38:27.835Z","level":"warn","event":"broker_classes_unavailable","error":"DataError","code":"DATA_MISSING","message":"The brokers reference: terminal-api answered 404 (unknown_reference)."}
+# {"ts":"2026-12-15T03:38:27.837Z","level":"warn","event":"stock_lists_unavailable","error":"DataError","code":"DATA_MISSING","message":"The stock_lists reference: terminal-api answered 404 (unknown_reference)."}
+# {"ts":"2026-12-15T03:38:28.120Z","level":"info","event":"terminal_file","thread":"builder","what":"The actions cross-sectional file","bytes":178,"ms":21,"cached":false}
+# {"ts":"2026-12-15T03:38:28.121Z","level":"info","event":"terminal_file","thread":"builder","what":"The mcap cross-sectional file","bytes":190,"ms":21,"cached":false}
+# {"ts":"2026-12-15T03:38:28.122Z","level":"info","event":"terminal_file","thread":"builder","what":"The price cross-sectional file","bytes":20211,"ms":42,"cached":false}
+# {"ts":"2026-12-15T03:38:28.919Z","level":"info","event":"swap","data_version":"2765efd3c7f4a95dd95ae9aa49d0ed7606095d905cf194b22affc2b9bd23c5db","published_at":"2026-10-27T13:03:23Z","sid":"2765efd3c7f4a95dd95ae9aa49d0ed76:4f53cda18c2baa0c:d591f5f6b9ef9b91:-:ec47b118daa69cc5","previous":null,"grace_s":600}
+# {"ts":"2026-12-15T03:38:28.919Z","level":"info","event":"refresh","published_at":"2026-10-27T13:03:23Z","broker_days":{"window":0,"loaded":0,"carried":0,"cached":0,"granted":0,"missing":0,"bytes":0,"first":null,"last":null,"read":0,"rows":0,"dropped_tickers":0,"dropped_rows":0,"store_bytes":86},"files":3,"bytes":20579,"cached":[],"granted":["price","actions","mcap"],"grant_ms":7,"grants":1,"download_ms":43,"decode_ms":69,"downloaded_bytes":20579,"tickers":7,"stocks":6,"bars":2100,"dropped_rows":0,"no_price":0,"actions":0,"pinned_series":235,"pinned_skipped":2,"pinned_skipped_first":[{"ref":"ichi.a","reason":"presets.ichi.conditions[0].test.pattern.type: ichimoku_above is not available: Ichimoku is not among the 53 indicators yet: it comes with a later release of the indicator list."},{"ref":"ichi.b","reason":"presets.ichi.conditions[1].test.signal.pattern.type: ichimoku_tk_cross is not available: Ichimoku is not among the 53 indicators yet: it comes with a later release of the indicator list."}],"market_cap":6,"check_ms":17,"data_version":"2765efd3c7f4a95dd95ae9aa49d0ed7606095d905cf194b22affc2b9bd23c5db","orphans":0,"defaults_ms":376,"snapshot_digest":"965553874984af78623098a3088b046e383231d08d23976e31cf07fcd750ae06","install_ms":3,"presets_ms":39,"catalog_bytes":471797,"universe_bytes":2003,"ms":1104,"rss":282279936}
+# S0 finished_at 2026-10-27T13:03:23Z price_data 2765efd3
+# {"ts":"2026-12-15T03:38:28.980Z","level":"warn","event":"broker_classes_unavailable","error":"DataError","code":"DATA_MISSING","message":"The brokers reference: terminal-api answered 404 (unknown_reference)."}
+# {"ts":"2026-12-15T03:38:28.981Z","level":"warn","event":"stock_lists_unavailable","error":"DataError","code":"DATA_MISSING","message":"The stock_lists reference: terminal-api answered 404 (unknown_reference)."}
+# {"ts":"2026-12-15T03:38:29.271Z","level":"info","event":"terminal_file","thread":"builder","what":"The actions cross-sectional file","bytes":178,"ms":17,"cached":false}
+# {"ts":"2026-12-15T03:38:29.272Z","level":"info","event":"terminal_file","thread":"builder","what":"The mcap cross-sectional file","bytes":191,"ms":18,"cached":false}
+# {"ts":"2026-12-15T03:38:29.273Z","level":"info","event":"terminal_file","thread":"builder","what":"The price cross-sectional file","bytes":20274,"ms":41,"cached":false}
+# {"ts":"2026-12-15T03:38:29.275Z","level":"error","event":"REFRESH_FAILED","published_at":"2026-10-28T13:03:23Z","broker_days":{"window":0,"loaded":0,"carried":0,"cached":0,"granted":0,"missing":0,"bytes":0,"first":null,"last":null},"files":3,"bytes":20643,"cached":[],"granted":["price","actions","mcap"],"grant_ms":2,"grants":1,"error":"DataError","code":"DATA_INTEGRITY","message":"The mcap file's row 1 has market_cap -5, not a positive number or null.","field":"mcap","details":null,"integrity_failures":1,"keeping_previous":true,"retry_in_ms":3600000,"ms":301}
+# S1 finished_at 2026-10-27T13:03:23Z price_data 2765efd3 outcome "failed_keeping_previous"
+# Subtest: invalid optional mcap file blocks a refresh that has newer prices
+ok 1 - invalid optional mcap file blocks a refresh that has newer prices
+  ---
+  duration_ms: 1570.757698
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2004.023099

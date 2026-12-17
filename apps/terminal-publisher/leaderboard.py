@@ -58,6 +58,8 @@ import math
 import re
 from pathlib import Path
 
+import fnstamp
+
 SCHEMA = 1
 DAY_SESSIONS = 20                  # the newest broker dates leaderboard-day sums over (its longest window)
 WINDOWS = (1, 5, 10, 20)           # the windows of the 20-date aggregate (broker dates)
@@ -84,7 +86,7 @@ MAINTAINED_BY = ('daily', 'backfill', 'leaderboard')
 USES_BASIS = True                  # publisher.publish_page passes the run's broker basis decisions (run_basis)
 BASIS_SINCE = '2025-01-02'         # the oldest ex date whose decision a nonreg row may need (as broker_pnl.BASIS_SINCE)
 READS_PAGES = ('overview',)        # publisher.publish_page passes page_entry and page_read for these families
-UNAVAILABLE = 'overview_stock_size or Feature 05 not created'
+UNAVAILABLE = 'stock_traded_value_20d or Feature 05 not created'
 
 F01 = 'public."Feature_01_Stock_Daily"'
 F05 = 'public."Feature_05_Foreign_Domestic_Broker_Detail"'
@@ -94,7 +96,7 @@ UNIVERSE = 'public."IDX_Stock_Universe"'
 STOCK_SET = f'(SELECT "Ticker" FROM {UNIVERSE} WHERE "Security Type" = \'stock\')'   # the Overview's universe
 MARKET = "(SELECT e.ticker FROM public.\"Feature_Index_Entity\" AS e WHERE e.entity_kind = 'MARKET')"   # IHSG
 
-PROBE_SQL = ("SELECT to_regprocedure('public.overview_stock_size(date)') IS NOT NULL "
+PROBE_SQL = ("SELECT to_regprocedure('public.stock_traded_value_20d(date)') IS NOT NULL "
              "AND to_regclass('public.\"Feature_05_Foreign_Domestic_Broker_Detail\"') IS NOT NULL")
 BROKER_DATE_SQL = f'SELECT max(trade_date)::text FROM {F05}'
 # the newest %s broker dates up to the newest: a backward skip scan of the trade_date index (each step one max() below
@@ -108,7 +110,7 @@ SESSIONS_SQL = ('WITH RECURSIVE d(trade_date, n) AS ('
 PRICE_DATE_SQL = (f"SELECT max(p.date)::text FROM {PRICE} AS p WHERE p.ticker = {MARKET} AND p.timeframe = 'Daily' "
                   'AND p.is_final')
 # what the main part of the stamp reads besides the dates (one statement): the newest finished broker round, the broker
-# profile, the stocks, the index lists' members, the size function, Feature 01 at the broker date
+# profile, the stocks, the index lists' members, the traded-value function, Feature 01 at the broker date
 STAMP_SQL = ("SELECT (SELECT max(finished_at)::text FROM public.\"Monitoring_Stockbit_Update\" WHERE mode = 'APPLY' "
              "AND status = 'SUCCESS'), "
              "(SELECT md5(coalesce(string_agg(broker_code || ':' || coalesce(broker_name, '') || ':' || coalesce(broker_type, '') "
@@ -118,7 +120,7 @@ STAMP_SQL = ("SELECT (SELECT max(finished_at)::text FROM public.\"Monitoring_Sto
              'WHERE "Security Type" = \'stock\'), '
              '(SELECT md5(coalesce(string_agg(list_key || \':\' || "Ticker", \',\' ORDER BY list_key, "Ticker"), \'\')) '
              'FROM public."Stock_List_Member"), '
-             "(SELECT md5(prosrc) FROM pg_proc WHERE oid = to_regprocedure('public.overview_stock_size(date)')), "
+             + fnstamp.closure_sql(['stock_traded_value_20d']) + ', '   # with what it calls (ERRORS M717)
              "(SELECT md5(coalesce(string_agg(ticker || ':' || coalesce(close::text, '') || ':' || coalesce(return_1d_pct::text, '') "
              "|| ':' || coalesce(return_5d_pct::text, '') || ':' || coalesce(return_20d_pct::text, ''), ',' ORDER BY ticker), '')) "
              f'FROM {F01} WHERE date = %s AND ticker IN {STOCK_SET})')
@@ -142,7 +144,9 @@ LISTS_SQL = ('SELECT l.code, l.name, l.last_seen_at::date::text, '
 # Feature 01 at the broker date: the close and returns the flow figures pair with (decision 2, D-01)
 DAY_SQL = (f'SELECT ticker, close::float8, return_1d_pct::float8, return_5d_pct::float8, return_20d_pct::float8 FROM {F01} '
            f'WHERE date = %s AND ticker IN {STOCK_SET}')
-SIZE_SQL = 'SELECT ticker, size_value, size_basis FROM public.overview_stock_size(%s)'
+# EXEC-MCAP M5-1 (MC11 "2A"): the liquidity measure has its own function; overview_stock_size is the Overview's tile size,
+# which turns to market cap (M5-2), and the gate and card B5 need traded value, not size (migration 20261214_003)
+SIZE_SQL = 'SELECT ticker, value_20d FROM public.stock_traded_value_20d(%s)'
 # the 20 newest broker dates of Feature 05, Regular board, summed per stock and broker for every window (one statement;
 # the trade_date index, about 420,000 rows on dev, [E4]). A window's sum is NULL when the broker has no row in it.
 _W = {n: f'%(d{n})s' for n in WINDOWS}
@@ -200,7 +204,7 @@ MEANS = {
                    'Nego + Cash tab picks from leaderboard-nonreg\'s sessions) is answered over its whole range (UD153)',
         'windows': 'the broker dates each window sums over (from, to, sessions)',
         'close, r1d, r5d, r1m': 'Feature 01 at broker_date: the final close and the returns over 1, 5 and 20 price sessions (%)',
-        'size': 'the 20-session average value traded at broker_date (overview_stock_size, Rp)',
+        'size': 'the 20-session average value traded at broker_date (stock_traded_value_20d, Rp): liquidity, not market cap',
         'industry': 'IDX_Stock_Universe.Industry (null for Undefined): the Universe picker\'s Industry group',
         'value_<w>': 'Rp: the sum of every Regular buy value over the window (the value traded); w = 1d, 5d, 10d, 1m',
         'fnet_<w>': 'Rp: foreign clients\' buy minus sell over the window; Domestic is minus this',
@@ -757,7 +761,7 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
     params = {f'd{n}': day_sessions[-n] if len(day_sessions) >= n else day_sessions[0] for n in WINDOWS}
     figures = window_figures(stream(WINDOW_SQL, params), classes)
     f01 = {r[0]: r[1:] for r in stream(DAY_SQL, (broker_date,))}
-    sizes = {t: v for t, v, _ in stream(SIZE_SQL, (broker_date,))}
+    sizes = {t: v for t, v in stream(SIZE_SQL, (broker_date,))}
     day = day_doc(broker_date, price_date, main[2], day_sessions, stocks, f01, sizes, figures, zs, z_through, z_note,
                   profile, lists_block(run), industry, nonreg={r[1] for r in rows})
     notes = []

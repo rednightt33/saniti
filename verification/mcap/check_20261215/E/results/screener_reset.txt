@@ -1,0 +1,6 @@
+Mid on {"qf":"Market Cap Mid","count":"15","capIcon":1,"capOn":"ficon "}
+after Reset universe {"qf":"Market Cap All","count":"94","capIcon":0,"capOn":null}
+fields after reset   0
+after Clear all {"qf":"Market Cap All","count":"94","capIcon":0,"capOn":null}
+fields after Clear all   0
+after page Reset {"qf":"Market Cap All","count":"94","capIcon":0,"capOn":null}

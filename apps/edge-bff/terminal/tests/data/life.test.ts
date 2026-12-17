@@ -117,7 +117,7 @@ describe('a build of the page is a life', () => {
     expect(main).toMatch(/trackLives\(\);\s*shipPage\(\);/);                    // kept before boot changes <html> (edge-rail)
     expect(sw).toMatch(/disposeLife\(\); liveCtx = null;\s*restorePage\(EMBEDDING\);/);
     expect(sw).not.toMatch(/document\.body\.(innerHTML|className)\s*=/);       // not <body> alone (the defect)
-    expect(main).toMatch(/const EMBEDDING = \['edge-rail'\];/);
+    expect(main).toMatch(/const EMBEDDING = \['edge-rail','ml-cell'\];/);
   });
 
   /* the class of the defect: a state on <html> a new part adds is decided here, rebuilt by the new life (put back as
@@ -135,16 +135,39 @@ describe('a build of the page is a life', () => {
     // the shared modules the Terminal loads that put a state on <html> (the smooth navigation's drag cursor)
     for (const m of readFileSync(join(src, '../../shared/smooth-nav.ts'), 'utf8').matchAll(/documentElement\.(?:classList\.(?:add|remove|toggle)|style\.setProperty|setAttribute|dataset\.)\(?'([\w-]+)'/g)) found.add(m[1]);
     const REBUILT: Record<string, string> = {
-      'ml-full': 'full screen (ui/fullscreen.ts): off after a reload, its panels open as stored',
+      'ml-full': 'full screen (ui/fullscreen.ts): set again from ml.full at every start (ERRORS M679), its panels stored as they were',
       'ind-filters-off': 'the indicator filters (drawings.ts): set again from ml.ind.filters at every start',
       'ind-narrow': 'the narrow legend (indicators.ts narrowCheck): measured again at every start',
       '--ax-l': 'the axis widths (flow.ts syncAxisWidths): set again at the first range change', '--ax-r': 'as --ax-l', '--lab-l': 'as --ax-l',
       'fit': 'shipped on <html>; the fixture build alone removes it, and it never switches',
-      'nav-grab': 'the cursor of a chart drag (shared/smooth-nav.ts, with nav-ns, nav-ew, nav-box-on): on for a held button only, off at its release'
+      'nav-grab': 'the cursor of a chart drag (shared/smooth-nav.ts, with nav-ns, nav-ew, nav-box-on): on for a held button only, off at its release',
+      'mc-drag-v': 'the cursor of a drag of a border between charts (app/grid/coordinator.ts, with mc-drag-h; UD247): on for a held button only, off at its release',
+      '--mc-w': "chart 1's cell width in a multi-chart Terminal (app/grid/coordinator.ts place, ERRORS M767): set again by the new life's grid (startGrid starts with an empty key, so its first place() writes it)"
     };
-    const CARRIED = ['edge-rail'];
+    const CARRIED = ['edge-rail', 'ml-cell'];         // ml-cell: a chart frame of a multi-chart Terminal (EXEC-TERMINAL-MULTICHART)
     expect([...found].sort()).toEqual([...Object.keys(REBUILT), ...CARRIED].sort());
     const main = readFileSync(join(src, 'main.ts'), 'utf8');
     expect(main).toContain(`const EMBEDDING = ${JSON.stringify(CARRIED).replace(/"/g, "'")};`);
+    /* EXEC-TERMINAL-REFINE R25 (UD292): a page-long module's attribute on <html> (shared/focus-modality.ts, loaded before
+       trackLives) is kept by restorePage (life.ts PAGE_ATTRS), as its listeners outlive every life */
+    const life = await import('../../src/app/life');
+    const fm = readFileSync(join(src, '../../shared/focus-modality.ts'), 'utf8');
+    const attr = 'data-' + /MODALITY = '([\w-]+)'/.exec(fm)![1];
+    expect(fm).toMatch(/root\.dataset\[MODALITY\]/);
+    expect(life.PAGE_ATTRS).toEqual([attr]);
+    expect(main.indexOf("import '../../shared/focus-modality.ts';")).toBeGreaterThan(-1);
+    expect(main.indexOf("import '../../shared/focus-modality.ts';")).toBeLessThan(main.indexOf('trackLives();'));
+  });
+
+  it('keeps the kind of the last input over a switch (R25: the keyboard ring stays keyboard-only)', async () => {
+    const life = await import('../../src/app/life');
+    const root = document.documentElement as unknown as FakeEl;
+    for (const n of root.getAttributeNames()) root.removeAttribute(n);
+    root.setAttribute('class', 'fit'); life.shipPage();
+    root.setAttribute('data-modality', 'pointer'); root.setAttribute('data-x', '1');
+    life.restorePage();
+    expect(Object.fromEntries(root.attributes.map(a => [a.name, a.value]))).toEqual({ class:'fit', 'data-modality':'pointer' });
+    root.removeAttribute('data-modality'); life.restorePage();         // none yet: none after
+    expect(root.getAttribute('data-modality')).toBe(null);
   });
 });

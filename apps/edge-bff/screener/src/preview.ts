@@ -10,7 +10,7 @@ import { CandlestickSeries, ColorType, createChart, createSeriesMarkers, LineSer
 import { legendHtml, wireLegend } from '../../shared/legend.ts';
 import type { PerfPeriod, PreviewResponse } from './core/contract.ts';
 import { PERF_PERIODS } from './core/contract.ts';
-import { esc, fmtValue, pts, sectorTag, timeText } from './format.ts';
+import { capText, compact, esc, fmtValue, pts, sectorTag, timeText } from './format.ts';
 import { cls, int, pct, price } from '../../shared/fmt.ts';
 import { headLogo, logo } from './logos.ts';   // the issuer logo of the head and the lookup (the user 2026-12-06)
 import { IC, ico } from './icons.ts';
@@ -35,6 +35,14 @@ import { sameVersions } from './api/boot-cache.ts';
 import { tap } from '../../shared/touch-words.ts';   // UD81: touch words on a touch screen
 import { cardTf, screenedTf, screenWords } from './timeframes.ts';
 import { chartTime, chartTimeOrder } from '../../shared/bar-time.ts';
+import { CAP_ENTRY, capOn } from './cap-filter.ts';
+
+/** what has no data yet, as the catalog says it now (EXEC-MCAP M5-4: market cap and index membership only while the
+    catalog does not offer them; the user 2026-12-14: free float is not offered yet) */
+const noDataNote = () => {
+  const a = ['Fundamentals', ...(capOn() ? [] : ['market cap']), ...(ctx.catalog?.stock_lists?.availability === 'AVAILABLE' ? [] : ['index membership']), 'free float', 'listing board', 'special notation'];
+  return `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]} are not available yet; they are shown disabled with their reason.`;
+};
 
 const $ = (id: string) => document.getElementById(id)!;
 let chart: IChartApi | null = null;
@@ -205,10 +213,19 @@ export function renderDetails() {
       return `<div title="${esc(tip)}"><i class="cdot" style="background:${colorOf(c)}"></i><span>${esc(condText(e, c, screenedTf(c)))}${fd}</span><b>${esc(txt)}${x?.remark ? ` ${ico(IC.warn, 's')}` : ''}</b>${mark}</div>`;
     }).join('')}</div>` : '';
   // Fundamentals: drawn from the catalog, only the fundamentals it offers as AVAILABLE (user 2026-11-07, "bagian fundamental
-  // hapus saja"; EXEC-SCREENER-TIDY). None is available today, so the section is not drawn; it comes back by itself, with
-  // the catalog's labels, once a fundamental has data. The preview answer carries no fundamental value yet: "—".
+  // hapus saja"; EXEC-SCREENER-TIDY): the section comes back by itself, with the catalog's labels, once a fundamental has
+  // data. A fundamental that names its universe row field (EXEC-MCAP M5-4: market cap, `cap`) shows the stock's value from
+  // its /universe row (the run's row for market cap too); one without a value at this publication, or another
+  // fundamental the preview answer does not carry: "—".
   const fundamentals = (ctx.catalog?.fundamentals || []).filter(f => f.availability === 'AVAILABLE');
-  const facts = fundamentals.length ? `<div class="sec-title">Fundamentals</div><div class="facts">${fundamentals.map(f => `<div title="${esc(T.noFundamentalValue)}"><span>${esc(ctx.byKey.get(f.id)?.label || f.id)}</span><b>—</b></div>`).join('')}</div>` : '';
+  // (the one fundamental with a value today is market cap, the rows' cap: cap-filter.ts owns it; a fundamental that gets a
+  // source of its own joins here with its row field)
+  const factOf = (f: typeof fundamentals[number]) => {
+    const e = ctx.byKey.get(f.id), mine = f.id === CAP_ENTRY, v = mine ? row?.market_cap ?? urow?.cap ?? null : null;
+    if (v != null && Number.isFinite(v)) return `<div title="${esc(e?.desc || '')}"><span>${esc(e?.label || f.id)}</span><b>${esc(capText(v))}</b></div>`;
+    return `<div title="${esc(mine ? T.noFundamentalHere : T.noFundamentalValue)}"><span>${esc(e?.label || f.id)}</span><b>—</b></div>`;
+  };
+  const facts = fundamentals.length ? `<div class="sec-title">Fundamentals</div><div class="facts">${fundamentals.map(factOf).join('')}</div>` : '';
   const view = S.pvView === 'perf'
     ? (a ? perfCard(tk, a) : `<div class="pcard">${PV.error ? `<p class="note down" role="alert">${esc(PV.error)} ${pvRetry}</p>` : spin(`Loading ${esc(tk)}`)}</div>`)
     : `<div><div class="legend" id="dLegend">${a ? legend(a) : ''}</div><div id="dChart" style="position:relative">${a ? '' : PV.error ? `<div class="pv-err note down" role="alert">${esc(PV.error)} ${pvRetry}</div>` : `<span class="ml-boot">${spin(`Loading ${esc(tk)}`)}</span>`}</div></div>`;
@@ -296,7 +313,7 @@ function renderMethod(): string {
   return `${ctxBox}${bandar}
     <div class="sec"><h6>How conditions work</h6><p class="note" style="margin:0">${esc(methodText(d?.evaluation_date || '—'))}</p></div>
     <div class="sec"><h6>Data</h6><div class="facts"><div><span>Evaluation date</span><b>${esc(d?.evaluation_date || '—')}</b></div><div><span>Prices through</span><b>${esc(d?.price_through || '—')}</b></div><div><span>Broker data through</span><b>${esc(brokerDataText(d))}</b></div><div><span>Published</span><b>${esc(timeText(d?.published_at))}</b></div><div><span>Listings</span><b>${int(ctx.universe?.rows.length)}</b></div></div>${refresh ? `<p class="note">${esc(refresh)}</p>` : ''}
-      <p class="note" style="margin:0">Fundamentals, market cap, index membership, listing board and special notation have no data yet; they are shown disabled with their reason.</p></div>
+      <p class="note" style="margin:0">${esc(noDataNote())}</p></div>
     ${limits ? `<div class="sec"><h6>Limits</h6>${limits}</div>` : ''}
     <div class="sec"><h6>Preset sources</h6>${[['Stockbit & Ajaib screeners', 'Bandarmology, valuation and technical categories'], ['Mark Minervini', 'Trend template'], ['Joel Greenblatt', 'Magic Formula: earnings yield + return on capital'], ['Benjamin Graham', 'Defensive investor: P/E × P/B < 22.5'], ['Joseph Piotroski', 'F-score, 9 binary tests'], ['William O’Neil', 'CANSLIM (loosened for IDX)']].map(([x, y]) => `<div class="src"><b>${x}</b><small>${y}</small></div>`).join('')}</div>`;
 }

@@ -206,6 +206,16 @@ def test_workspace_tabs_on_the_beta_in_the_browser(beta):
             assert page.inner_text('.ws-toast') == f'{MAX_TABS} tabs are open. Close one to open another.'
             assert len(tabs()) == MAX_TABS
 
+            # EXEC-TERMINAL-REFINE R8 (the user 2026-12-15: logos in Recently opened, "jangan sampai sangat lambat"): a
+            # Terminal entry shows its issuer's logo only at a version of the logo list this browser already holds; the test
+            # API publishes no list, so the Terminal entries keep the Terminal icon, in the 16 px box every chip has, and
+            # ask no image (the list is never read for an icon, PAGE_PERFORMANCE.md rule 7)
+            chips = page.evaluate('''() => [...document.querySelectorAll('.ws-ntp .ws-rc')].map(b => { const ic = b.querySelector('.ws-ic').getBoundingClientRect();
+                return { t:b.innerText, img:!!b.querySelector('img'), svg:!!b.querySelector('.ws-ic svg'), ic:[ic.width, ic.height], h:b.getBoundingClientRect().height } })''')
+            assert any('Terminal' in c['t'] for c in chips), chips
+            assert all(not c['img'] and c['svg'] and c['ic'] == [16, 16] and c['h'] == 30 for c in chips), chips
+            assert not [u for u in logo_asks if '?v=' in u], logo_asks
+
             # Alt+W closes the active tab (a new tab, no page): the five pages stay loaded
             page.keyboard.press('Alt+w')
             page.wait_for_function('n => document.querySelectorAll(".ws-tab").length === n', arg=MAX_TABS - 1)

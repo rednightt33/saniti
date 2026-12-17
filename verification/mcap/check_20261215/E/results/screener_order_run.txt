@@ -1,0 +1,3 @@
+fields 100 300 | min field valid: false | group title: · 1–300T | universe count: 62
+run lists: 62 instruments | qf: Market Cap 1–300T | icon title: Market cap 1–300T
+Mkt cap cells in the run (first 40): ["296T","272T","261T","249T","226T","225T","222T","221T","220T","215T","208T","201T","185T","171T","170T","154T","150T","137T","129T","127T","118T","116T","116T","113T","111T"]

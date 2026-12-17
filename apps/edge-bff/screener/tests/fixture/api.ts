@@ -22,10 +22,10 @@ import { isScreenerError } from '../../src/core/errors.ts';
 import { METRICS_CATALOG } from '../../src/core/catalog.ts';
 import type { MetricDefinition } from '../../src/core/catalog.ts';
 import { availabilityMap, definitionHash, presetAvailability, presetDefinitions } from '../../src/core/validate.ts';
-import { indicatorDepth, resolveFlowParams } from '../../src/core/flowmetrics.ts';
+import { catalogParams, indicatorDepth, refDepths } from '../../src/core/flowmetrics.ts';
 import type { FlowBindContext } from '../../src/core/flowmetrics.ts';
 import { DAYS, IHSG, LISTINGS, T as TK } from './data.ts';
-import { CAP_BUDGET_MS, FIXTURE_WINDOW_BARS, LIMITS as L, fixtureBarsPerYear, groupingsOf, normalize, preview as pv, run as runDef, stockListsBlock, universeRows, type FixtureData, type Market, type Tk } from './engine.ts';
+import { CAP_BUDGET_MS, FIXTURE_WINDOW_BARS, LIMITS as L, fixtureBarsPerYear, fixtureIndex, groupingsOf, normalize, preview as pv, run as runDef, stockListsBlock, universeRows, type FixtureData, type Market, type Tk } from './engine.ts';
 import { FIXTURE_STOCK_LISTS } from './stock-lists.ts';
 import { BROKER_SESSIONS, BROKER_WINDOW, FLOW_CTX } from './broker.ts';
 import { STOCK_LISTS_REASONS } from '../../../../screener-worker/src/stocklists.ts';
@@ -77,14 +77,15 @@ function catalogMetric(x: MetricDefinition, a: { availability: Availability; rea
     (metricsOf). */
 function buildFlowMetrics(): CatalogMetric[] {
   return METRICS_CATALOG.metrics.filter(x => x.flow).map(x => {
-    const f = x.flow!, defaults = resolveFlowParams(f, undefined, 'catalog', BROKER_SESSIONS);
+    const f = x.flow!, defaults = catalogParams(f, BROKER_SESSIONS);   // as the worker's catalog (EXEC-FL-SD-REF)
     let depth: number | null = null;
     if (!f.requires) try { depth = indicatorDepth(f, f.default_output, defaults) } catch { depth = null }
+    const rd = f.requires ? null : refDepths(f, BROKER_SESSIONS);   // EXEC-FL-SD-REF, as the worker's catalog
     const version = (f as { version?: string }).version;
     return { ...catalogMetric(x, { availability:'AVAILABLE', reason:null }),
       flow:{ family:f.family, place:f.place, tip:f.tip, unit:f.unit, ...(f.collections?.length ? { collections:f.collections } : {}), outputs:f.outputs, default_output:f.default_output,
         params:f.params.map(p => p.key in defaults ? { ...p, default:defaults[p.key] } : p), adv_floor:f.adv_floor, needs_classification:f.needs_classification,
-        ...(version ? { version } : {}), depth, sessions:BROKER_SESSIONS } } as CatalogMetric;
+        ...(version ? { version } : {}), depth, sessions:BROKER_SESSIONS, ...(rd ? { ref_depth:rd } : {}) } } as CatalogMetric;
   });
 }
 const FLOW_METRICS: Map<string, CatalogMetric> = (() => {
@@ -161,6 +162,8 @@ export interface FixtureOpts {
       it: the catalog block REQUIRES_DATA with the worker's reason, a list filter refused METRIC_UNAVAILABLE) or a broken
       one (the reason of an unreadable file) */
   stockLists?: 'fixture' | 'none' | 'broken';
+  /** EXEC-MCAP M5-4: a publication that carries the mcap file (engine.ts fixtureCap; the page's main.ts `?mcap=1`) */
+  mcap?: boolean;
   /** EXEC-MULTI-TIMEFRAME F4: the intraday timeframes the catalog lists (as edge-bff passes them on for the admin on the
       beta, a lab one with its `release`), for the page's timeframe controls. The fixture has no intraday bars: a screen
       that reads one is refused METRIC_UNAVAILABLE by the fixture's worker core, as a publication without the file is. */
@@ -181,11 +184,11 @@ export function fixtureApi(opts: FixtureOpts = {}): ScreenerApi & { market: Mark
   const flow: FlowBindContext = { ...FLOW_CTX, ...window };
   const lists = opts.stockLists === 'none' ? { reason:STOCK_LISTS_REASONS.not_indexed } : opts.stockLists === 'broken' ? { reason:STOCK_LISTS_REASONS.unreadable } : FIXTURE_STOCK_LISTS;
   const intraday = opts.intradayBars && opts.timeframes ? opts.timeframes.map(x => x.timeframe) : undefined;
-  const fx: FixtureData = { flow, groupings:groupingsOf(m), lists, ...(intraday ? { intraday } : {}) };
+  const fx: FixtureData = { flow, groupings:groupingsOf(m), lists, ...(intraday ? { intraday } : {}), ...(opts.mcap ? { mcap:true } : {}) };
   const timeframes = opts.timeframes && opts.intradayBars
     ? opts.timeframes.map(x => ({ ...x, through:m.evalDate, bars_per_year:fixtureBarsPerYear(x.timeframe), window_bars:FIXTURE_WINDOW_BARS }))
     : opts.timeframes;
-  const avail = availabilityMap({}, METRICS_CATALOG, undefined, flow);
+  const avail = availabilityMap(fixtureIndex(fx), METRICS_CATALOG, undefined, flow);
   const versions = (): Versions => ({ screener_engine:'0a1b2c3d4e5f6071', registry:R.registry_version, screener_registry:R.screener_registry_version, price_data:'fixture-' + String(pub).padStart(58, '0'), flow_data:'fixture-flow-' + '0'.repeat(51) });
   // the broker data ends a session before the prices (broker.ts): a flow value carries its own date (P10 a)
   const data = () => ({ evaluation_date:m.evalDate, price_through:m.evalDate, flow_through:BROKER_WINDOW.last, broker_behind_sessions:1, broker_window:{ ...window },

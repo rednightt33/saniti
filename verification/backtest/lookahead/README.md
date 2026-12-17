@@ -122,3 +122,13 @@ morning 1h bar the same (15m and 5m runs); on a 5m run the 15:45 15m and 1h bars
 condition, 1,000 Monte Carlo paths) runs in 85 ms plus 51 ms for the result, heap 62 MB, result 0.66 MB of JSON (72 KB
 gzip); a portfolio of 12 on 5m 471 ms plus 97 ms, heap 125 MB, 1.34 MB (330 KB gzip); a portfolio of 4 on 1h over 18
 months 74 ms plus 45 ms, 0.46 MB (114 KB gzip). The result limit on dev is 32 MiB (BACKTEST_MAX_RESULT_BYTES).
+
+## 2026-12-17, the release head of EXEC-TERMINAL-ALERTS M1 (smoothing lines, I61 confirmed swings)
+
+`results_2026-12-17_alerts.json`: BBRI, BBCA, GOTO, COCO, 2023-01-02 to 2026-12-16 (912 to 943 bars, 25,689 to 91,882
+broker rows), with the broker basis, on the head that adds the smoothing lines of SMA, EMA, RSI, CCI and OBV (UD338
+"Option B prime") and I61's confirmed swings (1A): 347 series per stock (242 indicator outputs, the 17 new ones among
+them, 8 price action, 20 candles, 4 grammar tests, 57 Flow A-C, 16 point-in-time), **0 leaks** on the four. The 118
+refusals per stock are the same on `main` `6c739f7` run on the same export (BBRI compared: no refusal only on either
+side): Flow outputs drawn only with an option the default leaves off, added since 2026-11-26 by other executions. COCO
+799 sessions off the price basis without the factors, 0 with them; the other three 0.

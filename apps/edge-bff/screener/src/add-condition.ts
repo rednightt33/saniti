@@ -20,8 +20,9 @@ import type { ConditionDef, ParamValue, SavedItem } from './core/contract.ts';
 import { esc } from './format.ts';
 import { IC, ico } from './icons.ts';
 import { ctx, entryOf, S, ui } from './state.ts';
-import { defaultParams, depthHint, flowBudget, flowSessions, GHEAD, GORD, isFlowType, matches, optionText, paramError, rangeText, type Entry, type EntryParam, type Opt } from './entries.ts';
-import { cardErrors, displayUnit, fromWire, newCard, newCardId, optOf, syncMetric, toWire, type Card } from './forms.ts';
+import { defaultParams, depthHint, entrySearch, flowBudget, flowSessions, GHEAD, GORD, isFlowType, optionText, paramError, rangeText, shownParams, type Entry, type EntryParam, type Opt } from './entries.ts';
+import { searchIndex, searchRank } from '../../shared/indicator-search.ts';
+import { cardErrors, displayUnit, fromWire, newCard, newCardId, optOf, syncMetric, toWire, type Card, cardReads } from './forms.ts';
 import { closeDialog, dialog, toast, toastAction } from './dialogs.ts';
 import { defaultOp, fieldHint, fieldMax, isSignal, measureOf, measuresFor, offersOperators, OP_WORDS, opFieldUnit, operatorTitle, opsFor, opText, plainOffered, secondOptions, seriesList, signalText, testOf, testsFor, withCmp, withMeasure, withTest, type OpState } from './operators.ts';
 import { sideOf } from './texts.ts';
@@ -51,7 +52,7 @@ export function ruleOf(e: Entry): Rule {
   if (!r) {
     r = { opt:e.def.opt, value:e.def.value, value2:e.def.value2, within:e.def.within, params:defaultParams(e) as Params };
     // an indicator with no condition of its own (a flow output of lots per transaction, P5c) opens on the operator
-    if (!e.opts.some(o => !o.disabled) && offersOperators(e.ops, e)) { r.op = defaultOp(e.ops!, e, undefined, r.params); r.opt = OP_OPT }
+    if (!e.opts.some(o => !o.disabled && !o.pin) && offersOperators(e.ops, e)) { r.op = defaultOp(e.ops!, e, undefined, r.params); r.opt = OP_OPT }   // a Reference line condition is not its own (EXEC-FL-SD-REF)
     RULE.set(e.key, r);
   }
   return r;
@@ -113,7 +114,7 @@ export interface AddItem {
       keduanya"): shown only while the list is browsed by group, never in a search, On the screen or a sort by name */
   copy?: true;
 }
-const paramsText = (e: Entry) => e.params.length ? e.params.map(p => `${p.label || p.key} ${optionText(p, p.default)}`).join(' · ') : 'No parameters';
+const paramsText = (e: Entry) => { const ps = shownParams(e, defaultParams(e)); return ps.length ? ps.map(p => `${p.label || p.key} ${optionText(p, p.default)}`).join(' · ') : 'No parameters' };
 /** a saved metric's card: its own test on its catalog entry (null when the entry is not in this catalog) */
 function metricCard(m: SavedItem): { c: Card; e: Entry | null } | null {
   const test = (m.definition as { test?: unknown }).test; if (!test) return null;
@@ -161,15 +162,19 @@ export function groupsOf(): { g: string; label: string; n: number }[] {
 export function listItems(q: string, g: string, sort: Sort): AddItem[] {
   const n = q.trim().toLowerCase(), on = screenSigs();
   // a collection's copies only while the list is browsed by group: a search, On the screen and a sort by name list an entry once
-  let items = itemsAll().filter(it => !it.copy || (!n && g !== ON_SCREEN && sort === 'group'))
-    .filter(it => !n || (it.entry && it.kind === 'ind' ? matches(it.entry, n) : it.label.toLowerCase().includes(n)));
+  let items = itemsAll().filter(it => !it.copy || (!n && g !== ON_SCREEN && sort === 'group'));
+  /* EXEC-TERMINAL-REFINE R18 (the user 2026-12-15): the search shared with the Terminal and the Backtest
+     (shared/indicator-search.ts, entries.ts entryFields); a saved metric by its name. The best matches first (exact,
+     initials, the start of a word, the group, one typing slip, the description), then the order chosen */
+  const rank = n ? new Map(items.map(it => [it, searchRank(it.entry && it.kind === 'ind' ? entrySearch(it.entry) : searchIndex({ name:it.label }), n)])) : null;
+  if (rank) items = items.filter(it => rank.get(it)! > 0);
   if (g === ON_SCREEN) items = items.filter(it => it.ok && on.has(itemSig(it)));
   else if (g === MY) items = items.filter(it => it.kind === 'metric');
   else items = items.filter(it => it.kind === 'ind');
   const gi = new Map(groupsOf().map((x, i) => [x.g, i])), okFirst = (a: AddItem, b: AddItem) => Number(b.ok) - Number(a.ok);
   // a stable sort: inside a group the catalog's own order stays
-  items.sort((a, b) => sort === 'group' ? ((gi.get(a.group) ?? 99) - (gi.get(b.group) ?? 99)) || okFirst(a, b)
-    : okFirst(a, b) || (sort === 'za' ? b.label.localeCompare(a.label) : a.label.localeCompare(b.label)));
+  items.sort((a, b) => (rank ? rank.get(a)! - rank.get(b)! : 0) || (sort === 'group' ? ((gi.get(a.group) ?? 99) - (gi.get(b.group) ?? 99)) || okFirst(a, b)
+    : okFirst(a, b) || (sort === 'za' ? b.label.localeCompare(a.label) : a.label.localeCompare(b.label))));
   return items;
 }
 
@@ -294,8 +299,10 @@ function boxesOf(e: Entry, i: number): Box[] {
   const words = (B: Box[]) => B.map(b => ({ ...b, name:tw(b.name), def:tw(b.def), unit:tw(b.unit), ...(b.hint !== undefined ? { hint:tw(b.hint) } : {}) }));
   const d2 = !r.op && twoLines(o) ? newCard(e, [], { opt:r.opt }).second : null;
   // a list's checkbox group is a group of its own labels, never inside one label (a label names one control)
-  for (const p of e.params) out.push({ name:p.label || p.key, control:paramControl(e, p, i, c.params[p.key], p.default, false, er[`p.${p.key}`]), unit:'', def:optionText(p, p.default), changed:String(c.params[p.key]) !== String(p.default), thr:false, group:p.type === 'multi' });
-  if (d2) for (const p of e.params) out.push({ name:`2nd ${p.label || p.key}`, control:paramControl(e, p, i, c.second[p.key], d2[p.key], true, er[`p2.${p.key}`]), unit:'', def:optionText(p, d2[p.key]), changed:String(c.second[p.key]) !== String(d2[p.key]), thr:false });
+  // EXEC-FL-SD-REF: the fields the card shows (entries.ts shownParams: not the Reference line a condition sets, nor a number
+  // of a line that is not chosen)
+  for (const p of shownParams(e, c.params, cardReads(e, c))) out.push({ name:p.label || p.key, control:paramControl(e, p, i, c.params[p.key], p.default, false, er[`p.${p.key}`]), unit:'', def:optionText(p, p.default), changed:String(c.params[p.key]) !== String(p.default), thr:false, group:p.type === 'multi' });
+  if (d2) for (const p of shownParams(e, c.second, cardReads(e, c))) out.push({ name:`2nd ${p.label || p.key}`, control:paramControl(e, p, i, c.second[p.key], d2[p.key], true, er[`p2.${p.key}`]), unit:'', def:optionText(p, d2[p.key]), changed:String(c.second[p.key]) !== String(d2[p.key]), thr:false });
   // EXEC-MULTI-TIMEFRAME F4: lengths count the bars of the row's timeframe (sessions on daily)
   const wu = withinUnit(cardTf(c));
   if (r.op && e.ops) { out.push(...opBoxes(e, r.op, i, er, c.params as Params, wu, tw)); return words(out) }
@@ -320,7 +327,7 @@ function opBoxes(e: Entry, op: OpState, i: number, er: Record<string, string>, p
   const numIn = (f: string, label: string, v: number | '', attrs = '') => `<input class="inp" type="number" step="any" ${attrs} data-ao="${f}" data-ai="${i}" value="${esc(v)}" style="--n:${String(v).length}" aria-label="${esc(tw(label))} for ${esc(e.label)}"${bad('o.' + f)}>`;
   // the lines the setup draws (a flow indicator's Buy and Sell follow its Side), and the one chosen
   const outs = seriesList(e, params).filter(x => x.drawn || x.key === op.output);
-  if (seriesList(e, params).length > 1) out.push({ name:'Line', control:sel('output', 'Line', outs.map(x => ({ v:x.key, t:x.label })), op.output), unit:'', def:'', changed:false, thr:true, hint:'' });
+  if (seriesList(e, params).filter(x => !x.ref).length > 1) out.push({ name:'Line', control:sel('output', 'Line', outs.map(x => ({ v:x.key, t:x.label })), op.output), unit:'', def:'', changed:false, thr:true, hint:'' });
   // a pattern's 0/1 signal takes no measure (OPERATORS.md section 4, type F): no Measure box with one choice in it
   const signal = isSignal(e);
   if (!signal) out.push({ name:'Measure', control:sel('measure', 'Measure', [...(plainOffered(ops, e, op.output, params) ? [{ v:'none', t:'The value itself' }] : []), ...measuresFor(ops, e, op.output, params).map(x => ({ v:x.fn, t:x.label }))], op.measure, m?.help), unit:'', def:'', changed:false, thr:true, hint:'' });
@@ -418,7 +425,8 @@ export function resetRule(e: Entry) {
 const firstSentence = (t: string) => (t.match(/^.*?[.!?](\s|$)/)?.[0] ?? t).trim();
 /** a group's heading before its first row when the list is sorted by group (the Terminal's "TREND 12") */
 function bandHtml(i: number): string {
-  const it = W.items[i]; if (!it || W.sort !== 'group' || W.g === ON_SCREEN || W.g === MY) return '';
+  // a search lists the best matches first (R18): no group headings, as in the Terminal's Indicators window
+  const it = W.items[i]; if (!it || W.sort !== 'group' || W.g === ON_SCREEN || W.g === MY || W.q.trim()) return '';
   if (i > 0 && W.items[i - 1].group === it.group) return '';
   const n = W.items.filter(x => x.group === it.group).length;
   return `<div class="qsec" data-sec="${esc(it.group)}" aria-hidden="true">${esc(GHEAD(it.group))}<span>${n}</span></div>`;

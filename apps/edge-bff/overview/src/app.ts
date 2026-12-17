@@ -3,7 +3,7 @@
    overview-series, the newest overview-day) and computes nothing of its own: src/model.ts picks the rows of the user's
    universe, period and metric. The state lives in the URL hash, as in the design. */
 import { OverviewError, cached } from './api.ts';
-import { lockOnly } from '../../shared/example-view.ts';
+import { coverOnly } from '../../shared/example-view.ts';
 import { tap } from '../../shared/touch-words.ts';
 import { earlyRead, newestListed } from '../../shared/early-read.ts';
 import { legendHtml, wireLegend } from '../../shared/legend.ts';   // EXEC-UI-CONSISTENCY decision 10: the one chart legend
@@ -62,17 +62,11 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
     history.replaceState(null, '', '#' + p.toString());
   };
   const pl = (p: string) => (p === 'C' ? 'Custom' : p);     // a period's name in a label
-  /* 3e, the example mode (the user, 2026-11-21: "semuanya clickable ... kalau user klik 5D, 1M, atau custom, ataupun
-     filter yang sifatnya adalah time frame, baru diarahkan ke paywall. atau diarahkan ke login"): a control of a time
-     choice (a group whose key is in TIME_KEYS: its data-k, or the key bind() registers for its id) and the date picker
-     ask for the shell's box; the index and group filter, the map's measure, the EMA and a stock (to the Terminal) work */
+  /* 3e, the example mode. EXEC-SYNC-15DES step 3 (the user 2026-12-15: "Hanya cover depan, klik apapun ... paywall/login
+     page - hover state tetap aktif") replaces the rule of 2026-11-21 (everything clickable but the time controls): the
+     example is a cover; every press asks for the shell's box, hover and scrolling stay (shared/example-view.ts) */
   const groupKey = new Map<string, string>();
-  const timeControl = (el: Element) => {
-    if (el.closest('#datebtn, #datepop')) return true;
-    const g = el.closest('.seg') as HTMLElement | null, k = g ? g.dataset.k || groupKey.get(g.id) : undefined;
-    return !!k && TIME_KEYS.has(k);
-  };
-  if (opts.example) lockOnly({ source: 'overview', name: 'Market Overview', locked: timeControl });
+  if (opts.example) coverOnly({ source: 'overview', name: 'Market Overview' });
 
   let toastT = 0;
   const toast = (m: string) => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = window.setTimeout(() => (t.hidden = true), 3200) };

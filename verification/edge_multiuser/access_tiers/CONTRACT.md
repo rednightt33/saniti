@@ -820,6 +820,14 @@ is built, checked, and deployed on its own.
 - **Saved-item caps:** `min(p.limit(key, HARD), HARD)`, where HARD is today's constant and stays the storage
   guarantee. New limit capabilities: `terminal.layouts_max`, `terminal.presets_max`, `terminal.drawings_max`,
   `screener.saved_items`, `backtest.queued_jobs`. `limits()` and the answers report the principal's own numbers.
+  Since migration `20261215_055` (EXEC-TERMINAL-MULTICHART step 1.6; the user 2026-12-15: "free 4, paid 4") the
+  same rule holds the charts of a multi-chart layout: the flag `terminal.multichart` and the limit
+  `terminal.charts_max`, HARD `layouts.CHARTS_MAX` (4). A grid without the flag is refused by the plan
+  (`CAPABILITY_REQUIRED` or `PLAN_EXPIRED`); more charts than the plan's number is `LIMIT_REACHED`.
+  The page follows the same two keys since EXEC-SYNC-15DES SY6 (the user 2026-12-16: "boleh", "A";
+  `terminal/src/app/grid/rights.ts`): without the flag one chart and the arrangement button locked (EDGE's box: sign
+  in for a visitor, upgrade for an account), an arrangement above the plan's number locked in the picker; a save
+  names a grid only while the page shows the grid the plan holds.
   - The paid seed gets today's values (decision D6).
   - The capability check comes before the limit (a free plan has no row).
   - A plan lowered below what a user already holds keeps reads; new items are refused (decision D5).
@@ -1101,7 +1109,9 @@ today.
     the ticker quotas before it builds cuts, but logs no row for them.
   - "Beyond the window": `/files` still grants a yearly file that lies entirely inside the window (its `first` after
     the window start); packs, older yearly files and the events `all` file are refused.
-  - Intraday bars are not cut: under a history cap `/bundle` answers them locked with `terminal.history_days`.
+  - Intraday bars are cut by the same window (EXEC-SYNC-15DES, 2026-12-15; before, they were locked under a history
+    cap): `/bundle` answers the asked timeframe as one cut, read from `GET /cut/<TICKER>/intraday?sha256=&timeframe=`;
+    a bar's day is read on the exchange's clock. A series that cannot be cut is locked with `terminal.history_days`.
   - A lone owner header, a header that breaks a rule, or `admin: true` with any limit is 400 with the field named.
   - Admin owner: the gateway's limits, counted on the owner's own row.
   - The page's downloads: `rack.ts` `credentialsFor(url)` sends the session cookie to a same-origin URL (the cut and
@@ -1461,9 +1471,11 @@ today.
   | `edge_bff.watchlist_items` | `owner_key` | delete (the Screener's star rows too) |
   | `edge_bff.terminal_layouts`, `edge_bff.indicator_presets`, `edge_bff.terminal_drawings` | `owner_key` | delete |
   | `edge_bff.user_preferences` | `owner_key` | delete |
+  | `edge_bff.alerts`, `edge_bff.alert_events`, `edge_bff.alert_settings` (EXEC-TERMINAL-ALERTS, migration 20261217_010) | `owner_key` | delete (an alert's log has no foreign key to its alert, so the log rows go by their own owner key; the 90-day purge removes older ones anyway) |
   | `edge_bff.sessions` | `owner_key`, `user_id` | revoked first (every site), then deleted with the account |
   | `edge_bff.users` (and by cascade `identities`, `email_codes`, `mfa_totp`, `mfa_recovery_codes`, `user_capability_overrides`, `subscriptions`) | `user_id` | delete last, in the same transaction as the rows above |
   | `edge_bff.support_tickets` (and `support_attachments`, by its cascade; Phase 4, the contact-support panel) | `user_id` | deleted with the `users` row (ON DELETE CASCADE); another account's ticket that this account marked done as an admin keeps its row and `done_by_user_id`, a plain number that names no row once the account is gone (pseudonymous, as `admin_audit`'s ids; section 1, R1-42). Outside EDGE's stores: each ticket's email in the admins' mailboxes (the message, its images, the sender's address) and its Telegram summary (section 18) stay where they were sent; the admin deletes them by hand when the account asks for its deletion |
+  | `edge_bff.admin_notices` (EXEC-SYNC-15DES, the admins' notice of a registration) | `user_id` | deleted with the `users` row (ON DELETE CASCADE); the row holds no name or address (its email and Telegram text are read from `users` when sent), a daily digest row names no account (a date and a count), and every row is purged 90 days after it was written. The admins' email of the notice carries the name and the address; it is an `email_outbox` row to the admins (its payload nulled after the send, the row purged after 30 days) |
   | `edge_bff.email_outbox` | `to_email` | delete the address's rows (the 24 h purge does it for an address with no account, the 30-day purge for every row sent, failed, expired or suppressed) |
   | `edge_bff.email_suppression` | `email` | kept: the address and the reason only (`email`, `reason`, `at`), so a bounce or complaint keeps protecting the sender (R2-27, the user's "ok rekomendasi", 2026-11-19) |
   | `edge_bff.admin_audit` | `actor_user_id`, `target_user_id` | kept: the ids name no row once the account is gone (pseudonymous, never rewritten; section 1) |

@@ -365,7 +365,9 @@ const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions",
 // 3e (CONTRACT 8b, "every tab is always shown"): an owner page is left out only where the session says its data cannot be
 // read at all (capabilities[r] false: no terminal-api); a visitor sees it too, and a tab the principal cannot open shows
 // LockedTabPage
-const navShown = ([, r]) => Edge.offers(r) && (!OWNER_PAGES.includes(r) || Edge.auth?.capabilities?.[r] !== false);
+// EXEC-SYNC-15DES step 3 (the user 2026-12-15, migration 20261215_051): a tab is in the rail when the principal opens
+// it, sees its example or holds its lock page (Edge.tabState); a tab it holds nothing of is absent for it
+const navShown = ([, r]) => Edge.tabState(r) !== "absent" && (!OWNER_PAGES.includes(r) || Edge.auth?.capabilities?.[r] !== false);
 // the tab of a workspace path, its name in the rail, and whether the principal may open it (<tab>.view)
 const TAB_PATHS = {"/terminal":"terminal", "/backtest":"backtest", "/screener":"screener", "/radar":"radar",
     "/overview":"overview", "/sector":"sector", "/corp_actions":"corp_actions", "/broker_pnl":"broker_pnl", "/leaderboard":"leaderboard", "/watchlist":"watchlist", "/monitor":"monitor"};
@@ -416,7 +418,7 @@ const wsLink = {
 addEventListener("message", e => {
     if (e.origin !== location.origin || e.data?.type !== "edge-nav" || !shellGo) return;
     const frames = [...document.querySelectorAll("iframe.terminal-frame")].map(f => f.contentWindow);
-    if (!frames.includes(e.source) || !["terminal", "backtest", "screener", "radar", "overview", "sector", "corp_actions", "broker_pnl", "leaderboard", "watchlist"].includes(e.data.route)) return;
+    if (!frames.includes(e.source) || Edge.tabState(e.data?.route) === "absent" || !["terminal", "backtest", "screener", "radar", "overview", "sector", "corp_actions", "broker_pnl", "leaderboard", "watchlist"].includes(e.data.route)) return;
     // WORKSPACE-TABS decision 3: a page asked from another page opens in a tab of its own (the tab already showing it,
     // else a new one, else the active tab when 8 are open); the Terminal on the ticker the page has just stored
     if (wsInUse()) { workspace.link(e.data.route, e.data.route === "terminal" ? storedSymbol() : null); return; }
@@ -570,6 +572,21 @@ Edge.offers("monitor") && element(Button, { kind: "ghost", icon: "spark", onClic
 
 /* EXEC-OVERVIEW QA (user 2026-11-15: "1B"): the pages of the left menu, for a phone, where that menu is hidden. The same
    list and rule (nav, navShown); closes on a choice, a tap outside or Escape; arrows move between the pages */
+/* ERRORS M611 (UD208, the user 2026-12-14: "Selidiki"): a shell overlay (a dialog such as the lock box, a menu) can be
+   open while the focus or the pointer is still in a page: every page runs in a same-origin frame (the Terminal's
+   multi-chart frames inside its own), and a key or a click there never reaches the top document. Measured: the lock box
+   opened from the Terminal had the focus still in the frame in 5 of 30 opens when it showed, and Escape typed there
+   left it open. An overlay listens through onAllDocuments: the top document and every same-origin frame document,
+   nested ones too, again when a frame loads a new document while the overlay is open. Returns the function that
+   removes every listener. */
+function onAllDocuments(type, handler) {
+ const docs = new Set(), frames = new Set();
+ const reload = e => { try { add(e.currentTarget.contentDocument); } catch { /* another origin */ } };
+ const watch = f => { if (!frames.has(f)) { frames.add(f); f.addEventListener("load", reload); } try { add(f.contentDocument); } catch { /* another origin */ } };
+ const add = doc => { if (!doc || docs.has(doc)) return; docs.add(doc); doc.addEventListener(type, handler); for (const f of doc.querySelectorAll("iframe")) watch(f); };
+ add(document);
+ return () => { for (const d of docs) d.removeEventListener(type, handler); for (const f of frames) f.removeEventListener("load", reload); docs.clear(); frames.clear(); };
+}
 function PagesMenu({ route, go, close, trigger }) {
  const view = currentView, menu = (view.refs.menu ??= { current: null });
  onLifecycle(view, "dismiss", () => {
@@ -581,9 +598,9 @@ function PagesMenu({ route, go, close, trigger }) {
      if (!items.length) return;
      e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
    };
-   document.addEventListener("pointerdown", outside); document.addEventListener("keydown", key);
+   const off = [onAllDocuments("pointerdown", outside), onAllDocuments("keydown", key)];   // ERRORS M611: a page's frame too
    requestAnimationFrame(() => (menu.current?.querySelector('[aria-current="page"]') || menu.current?.querySelector("button"))?.focus());
-   return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", key); };
+   return () => off.forEach(f => f());
  }, []);
  return element("div", { ref: menu, className: "pages-menu", role: "menu", "aria-label": EdgeLabels.shell.pagesMenu },
    nav.filter(navShown).map(([label, r]) => { const active = route === "monitor" ? label === "Monitor" : route === r;
@@ -597,9 +614,9 @@ function AccountMenu({signOut,close,trigger,openSettings,openSecurity,openAdmin}
  onLifecycle(view,"dismiss",()=>{
    const outside=e=>{if(!menu.current?.contains(e.target)&&!trigger.current?.contains(e.target))close(false);};
    const key=e=>{if(e.key==="Escape"){e.preventDefault();close();}};
-   document.addEventListener("pointerdown",outside);document.addEventListener("keydown",key);
+   const off=[onAllDocuments("pointerdown",outside),onAllDocuments("keydown",key)];   // ERRORS M611: a page's frame too
    requestAnimationFrame(()=>menu.current?.querySelector("button")?.focus());
-   return()=>{document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",key);};
+   return()=>off.forEach(f=>f());
  },[]);
  return element("div",{ref:menu,className:"account-menu",role:"menu"},
    // EXEC-UI-1015C (phone): settings left the phone header and opens here
@@ -619,7 +636,11 @@ function DialogShell({ title, description, close, children, className = "", retu
         closeRef.current();
         return;
     } if (e.key !== "Tab" || !dialog.current)
-        return; const focusable = Array.from(dialog.current.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')); if (!focusable.length) {
+        return; if (e.target?.ownerDocument && e.target.ownerDocument !== document) {   // ERRORS M611: Tab in a page's frame
+        e.preventDefault();
+        (dialog.current.querySelector("[data-dialog-initial-focus]") ?? dialog.current).focus();
+        return;
+    } const focusable = Array.from(dialog.current.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')); if (!focusable.length) {
         e.preventDefault();
         dialog.current.focus();
         return;
@@ -630,7 +651,7 @@ function DialogShell({ title, description, close, children, className = "", retu
     else if (!e.shiftKey && document.activeElement === last) {
         e.preventDefault();
         first.focus();
-    } }; document.addEventListener("keydown", onKey); requestAnimationFrame(() => { const initial = dialog.current?.querySelector("[data-dialog-initial-focus]"); (initial ?? dialog.current)?.focus(); }); return () => { document.removeEventListener("keydown", onKey); requestAnimationFrame(() => { (returnFocusRef?.current ?? previousFocus)?.focus(); }); }; }, []);
+    } }; const offKey = onAllDocuments("keydown", onKey); requestAnimationFrame(() => { const initial = dialog.current?.querySelector("[data-dialog-initial-focus]"); (initial ?? dialog.current)?.focus(); }); return () => { offKey(); requestAnimationFrame(() => { (returnFocusRef?.current ?? previousFocus)?.focus(); }); }; }, []);
     return element("div", { className: "dialog-backdrop", onMouseDown: e => { if (e.target === e.currentTarget)
             close(); } },
         element("div", { className: `dialog ${className}`, role: "dialog", "aria-modal": "true", "aria-labelledby": "dialog-title", "aria-describedby": "dialog-description", tabIndex: -1, ref: dialog },
@@ -1905,8 +1926,8 @@ function EdgeModelSelector(){
   onLifecycle(view,"outside",()=>{
     if(!open)return;
     const close=event=>{if(event.type==="keydown"?event.key==="Escape":!anchor.current?.contains(event.target))setOpen(false);};
-    document.addEventListener("mousedown",close);document.addEventListener("keydown",close);
-    return ()=>{document.removeEventListener("mousedown",close);document.removeEventListener("keydown",close);};
+    const off=[onAllDocuments("mousedown",close),onAllDocuments("keydown",close)];   // ERRORS M611: a page's frame too
+    return ()=>off.forEach(f=>f());
   },[open]);
   const data=edgeModels.data;
   if(!data){
@@ -3112,7 +3133,7 @@ function App() {
     // WORKSPACE-TABS: whether this site shows the tabs (auth/config workspace_tabs)
     const workspaceTabs=initialValue(viewRecord,"workspaceTabs",()=>false);
     onLifecycle(viewRecord,"config",()=>{let live=true;Edge.config().then(c=>{if(live){updateValue(viewRecord,"open",c.multiuser);updateValue(viewRecord,"prelaunch",c.prelaunch===true);updateValue(viewRecord,"guests",c.guests===true);updateValue(viewRecord,"workspaceTabs",c.workspaceTabs===true);}});return()=>{live=false;};},[]);
-    onLifecycle(viewRecord,"auth",()=>{const sync=()=>{updateValue(viewRecord,"authenticated",Boolean(Edge.auth));updateValue(viewRecord,"accessVersion",Edge.auth?.access?.version ?? null);};addEventListener("edge-auth",sync);Promise.all([Edge.session(),Edge.config()]).then(()=>{sync();updateValue(viewRecord,"checked",true);});return()=>removeEventListener("edge-auth",sync);},[]);
+    onLifecycle(viewRecord,"auth",()=>{const sync=()=>{updateValue(viewRecord,"authenticated",Boolean(Edge.auth));updateValue(viewRecord,"accessVersion",Edge.auth?.access?.version ?? null);};addEventListener("edge-auth",sync);Promise.all([Edge.session(),Edge.config()]).then(([,c])=>!Edge.auth&&c?.guests===true?Edge.visitorAccess():null).then(()=>{sync();updateValue(viewRecord,"checked",true);});return()=>removeEventListener("edge-auth",sync);},[]);
     const path = initialValue(viewRecord, "path", currentPath), setPath = next => updateValue(viewRecord, "path", next);
     // which account page shows, or null for a workspace page: a session that waits for the authenticator (access.next
     // "mfa") always shows /mfa; signed in, the account pages lead to the workspace; an `open` page needs registration
@@ -3209,8 +3230,15 @@ function App() {
     if (!checked) return element("div",{className:"auth-page"},"Checking session…");
     // track guest: a visitor without an account on the Terminal page, where the site has guests; 3e: every other tab of
     // the rail shows the sign-in page in its place (LockedTabPage), the rail kept; an account page asks to sign in
-    if (!authenticated && guests && TAB_PATHS[path] && Edge.offers(TAB_PATHS[path]))
-        return path === "/terminal" ? element(TerminalPage,{go,guest:true}) : element(ExampleTabPage,{go,route:TAB_PATHS[path],guest:true});
+    // EXEC-SYNC-15DES step 3: by what the visitor's plan holds of the tab (Edge.tabState): its lock page (the card
+    // "Sign in"), its example, or nothing: the address of a tab that is absent for the visitor shows the Terminal
+    const moveTo = target => { queueMicrotask(() => { if (routeLocation().pathname === target) return;
+        routeHistory.replaceState({}, "", target); wsCause = "go"; setPath(target); setLoc(target); }); return element("div",{className:"auth-page"},EdgeLabels.pages.loading); };
+    if (!authenticated && guests && TAB_PATHS[path]) { const state = Edge.tabState(TAB_PATHS[path]);
+        if (path === "/terminal" && state !== "absent") return element(TerminalPage,{go,guest:true});
+        if (state === "locked") return element(LockedTabPage,{go,route:TAB_PATHS[path],guest:true});
+        if (state === "example" || state === "open") return element(ExampleTabPage,{go,route:TAB_PATHS[path],guest:true});
+        if (path !== "/terminal" && Edge.tabState("terminal") !== "absent") return moveTo("/terminal"); }
     const mode = authMode();
     if (!authenticated || mode !== null) return element(AuthPage,{mode:mode || "login",go,key:mode || "login"});
     // signed in on an account page (a reload at /login): the account's landing page (re-check R2-14)
@@ -3223,8 +3251,11 @@ function App() {
     // render before the tabs are mounted (their effect runs after it): a page frame drawn here would load the page twice
     const wsMode = wsWanted && tab && tab !== "monitor", wsTab = wsMode && workspace ? workspace.activeTab() : null;
     if (wsTab && wsTab.page === "new") return element(WorkspacePage,{go,route:""});
-    if (tab && Edge.offers(tab) && Array.isArray(Edge.auth?.access?.capabilities) && !Edge.can(`${tab}.view`))
-        return element(ExampleTabPage,{go,route:tab});
+    // EXEC-SYNC-15DES step 3: a tab the account holds nothing of is absent: its address shows the landing page
+    const state = tab ? Edge.tabState(tab) : "open";
+    if (tab && state === "absent" && landing() !== shown) return moveTo(landing());
+    if (tab && state === "locked") return element(LockedTabPage,{go,route:tab});
+    if (tab && state === "example") return element(ExampleTabPage,{go,route:tab});
     if (wsMode) return element(WorkspacePage,{go,route:tab});
     return shown === "/terminal" ? element(TerminalPage,{go}) : shown === "/backtest" ? element(BacktestPage,{go}) : shown === "/screener" ? element(ScreenerPage,{go}) : shown === "/radar" ? element(RadarPage,{go}) : shown === "/overview" ? element(OverviewPage,{go}) : shown === "/sector" ? element(SectorPage,{go}) : shown === "/corp_actions" ? element(CorpActionsPage,{go}) : shown === "/broker_pnl" ? element(BrokerPnlPage,{go}) : shown === "/leaderboard" ? element(LeaderboardPage,{go}) : shown === "/watchlist" ? element(WatchlistPage,{go}) : shown === "/admin" ? element(AdminPage,{go}) : Edge.offers("monitor") ? element(Monitor,{go}) : element(TerminalPage,{go});
 }

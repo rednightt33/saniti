@@ -3,26 +3,28 @@
    search, columns, sort, pagination, selection and bulk bar, empty states. Changed (report 9.2): real values with cell
    tooltips (evaluation date, event date, bars ago, NA reason, cell remark); a row's remarks (P4) as one badge on the
    ticker's top-right corner, the Sector column only when chosen in "Add column" (EXEC-SCREENER-QUICK-UI, user
-   2026-11-25; the Remark column before it); Mkt cap (no data) is not a column since v21: it is listed with its reason under "Not available yet"; the default tie-break is ADV20; pagination
+   2026-11-25; the Remark column before it); Market cap (EXEC-MCAP M5-4) a column of "Add column" too, after Avg value,
+   from the row's market_cap (offered while the catalog offers the cap entry); the default tie-break is market cap, then
+   ADV20 (the prototype's, as the core's screen.ts); pagination
    returns to page 1 only when the row set or its order changes; rows are keyboard-reachable; aria-sort on sortable
    headers; the watchlist is the server's (P12 a). Sort, page, search, near toggle and CSV never call the server. */
 import type { Cell } from './core/contract.ts';
-import { esc, fmtValue, nf, sectorTag, slug } from './format.ts';
+import { capText, compact, esc, fmtValue, nf, sectorTag, slug } from './format.ts';
 import { cls, pct, price } from '../../shared/fmt.ts';
 import { IC, ico } from './icons.ts';
 import { activeCards, ctx, DEFAULT_SORT, entryOf, evalDate, freshUniverse, S, ui, type Row, type SortKey, type TableSort } from './state.ts';
-import { sortClick, sortMark, sortNote } from '../../shared/table-sort.ts';
-import { condText, isCustom, optOf, paramSummary, shortName, shortParts, shortPv, type Card } from './forms.ts';
+import { orderRows, sortClick, sortMark, sortNote } from '../../shared/table-sort.ts';
+import { condText, isCustom, optOf, paramSummary, shortName, shortParts, shortPv, type Card, cardReads } from './forms.ts';
 import { onBuilderClick } from './builder.ts';
 import { cellTitle, chg1dBreakText, extraCellView, extraColumnTitle, flowDateShown, rowRemarkLabel, rowRemarkTitle, sideOf, staleValueText, T } from './texts.ts';
-import { formatOfOpt, formatOfSide } from './entries.ts';
+import { formatOfOpt, formatOfSide, shownParams } from './entries.ts';
 import { pageCardOf, screenedCards } from './run.ts';
 import { colorOf } from './builder.ts';
 import { csvText, metaOf } from './csv.ts';
 import { toast } from './dialogs.ts';
 import { spin } from '../../terminal/src/ui/spin.ts';
 import { ApiFailure } from './api/types.ts';
-import { availableColumns, chosenColumns, extraCell, extraSortKey, shownColumns, shownLocal, type ExtraColumnDef } from './extra-columns.ts';
+import { availableColumns, chosenColumns, extraCell, extraSortKey, localHeader, shownColumns, shownLocal, type ExtraColumnDef } from './extra-columns.ts';
 import { applyTable } from './layout/table.ts';
 import { layoutHooks } from './layout/prefs.ts';
 import { afterPress } from './press.ts';
@@ -51,6 +53,7 @@ function rowVal(r: Row, key: string): number | string | null {
     case 'last': return r.last;
     case 'd1': return r.chg_1d_pct;
     case 'adv': return r.adv20_idr;
+    case 'cap': return r.market_cap;
   }
   const id = key.slice(2);
   if (id.startsWith('x:')) return extraSortKey(r.ticker, id.slice(2));    // an extra column (extra-columns.ts)
@@ -58,33 +61,31 @@ function rowVal(r: Row, key: string): number | string | null {
   return cellKey(cellOf(r, id), c ? kindOfCard(c) : undefined);
 }
 /** the shown rows in the table's sort (EXEC-UI-CONSISTENCY 1A: one key or more, in order, shared/table-sort.ts; none =
-    DEFAULT_SORT): matches always above near rows; a missing value last in both directions; ties by ADV20 descending,
-    then ticker (report 6.9; the prototype's market-cap tie-break has no data). The order of the keys and the clicks are
+    DEFAULT_SORT): matches always above near rows; a missing value last in both directions; ties by market cap
+    descending, then ADV20 descending, then ticker (report 6.9, the prototype's tie-break; EXEC-MCAP M5-4: the core's
+    screen.ts orders the result rows the same way; without market caps ADV20 alone). The order of the keys and the clicks are
     the shared rule's; only how a row's value is read (and a missing one placed) is the table's own. */
 export function sortRows(list: Row[], sort: TableSort): Row[] {
   const keys = sort.length ? sort : DEFAULT_SORT;
-  return [...list].sort((a, b) => {
+  // two keys or more add their ranks (orderRows, UD250); matches stay above near rows in every key's ranks, so in the sum
+  return orderRows(list, keys, (a, b, { k, dir }) => {
     if ((a.status === 'match') !== (b.status === 'match')) return a.status === 'match' ? -1 : 1;
-    for (const { k, dir } of keys) {
-      const x = rowVal(a, k), y = rowVal(b, k);
-      if (x === y) continue;
-      if (x == null) return 1; if (y == null) return -1;
-      const c = (typeof x === 'string' ? x.localeCompare(y as string) : x - (y as number)) * dir;
-      if (c) return c;
-    }
-    const av = (b.adv20_idr ?? -Infinity) - (a.adv20_idr ?? -Infinity);
-    return av || a.ticker.localeCompare(b.ticker);
-  });
+    const x = rowVal(a, k), y = rowVal(b, k);
+    if (x === y) return 0;
+    if (x == null) return 1; if (y == null) return -1;
+    return (typeof x === 'string' ? x.localeCompare(y as string) : x - (y as number)) * dir;
+  // EXEC-MCAP M5-4: ties by market cap, then ADV20, then ticker (both missing: NaN, falsy, the next key decides)
+  }, (a, b) => ((b.market_cap ?? -Infinity) - (a.market_cap ?? -Infinity)) || ((b.adv20_idr ?? -Infinity) - (a.adv20_idr ?? -Infinity)) || a.ticker.localeCompare(b.ticker));
 }
-/** a column's name in the "Sorted by" line */
+/** a column's name in the "Ranked by" line */
 function sortLabel(k: string): string {
-  const fixed: Record<string, string> = { match:'Met', sym:'Symbol', last:'Last', d1:'1D', adv:'Avg value' };
+  const fixed: Record<string, string> = { match:'Met', sym:'Symbol', last:'Last', d1:'1D', adv:'Avg value', cap:localHeader('local:cap') };
   if (fixed[k]) return fixed[k];
   if (k.startsWith('c:x:')) { const d = availableColumns().find(x => x.id === k.slice(4)); return d ? d.short || d.label : 'Column' }
   const c = screenedCards().find(x => x.id === k.slice(2));
   return c ? shortParts(entryOf(c), c).base : 'Column';
 }
-/** T9 as the Leaderboard's tables: "Sorted by Last ↓, then 1D ↓ · Clear sort" with two keys or more, "Clear sort" alone
+/** T9 as the Leaderboard's tables: "Ranked by Last ↓ + 1D ↓ · Clear sort" with two keys or more, "Clear sort" alone
     with one (its header mark names it) */
 function sortLine(): string {
   if (!S.sort.length) return '';
@@ -173,15 +174,18 @@ export function renderResults() {
   const logicTxt = lg === 'all' ? 'all' : lg === 'any' ? 'any' : 'at least ' + (R?.run?.need ?? S.atLeast);
   const watchOk = ctx.watch != null;
   // a disabled star or bulk button says why: the watchlist is loading, or it could not be loaded (and how to fix)
-  const watchNo = watchOk ? '' : `disabled title="${esc(ctx.watchError ? `Watchlist unavailable: ${ctx.watchError}` : 'Loading your watchlist…')}"`;
-  $('bulk').innerHTML = S.sel.size ? `<div class="bulk"><strong>${S.sel.size} selected</strong><span class="sp"></span><button class="btn sm" data-act="watchsel" ${watchNo}>${ico(IC.plus, 's')}Add to Watchlist</button><button class="btn sm" data-act="send" disabled title="${esc(T.sendPhase)}">${ico(IC.send, 's')}Send to Backtest</button><button class="btn sm" data-act="csvsel">${ico(IC.dl, 's')}Export CSV</button><button class="btn sm" data-act="clearsel">Clear selection</button></div>` : '';
+  // MC22 a (the user 2026-12-15: "Teks terlihat"): the reasons of the disabled bulk buttons as visible text after them
+  const watchWhy = watchOk ? '' : ctx.watchError ? `Watchlist unavailable: ${ctx.watchError}` : 'Loading your watchlist…';
+  const watchNo = watchOk ? '' : 'disabled aria-describedby="bulkWhy"';
+  const bulkWhy = `<span class="note bulk-why" id="bulkWhy">${esc([watchWhy, T.sendPhase].filter(Boolean).join(' · '))}</span>`;
+  $('bulk').innerHTML = S.sel.size ? `<div class="bulk"><strong>${S.sel.size} selected</strong><span class="sp"></span><button class="btn sm" data-act="watchsel" ${watchNo}>${ico(IC.plus, 's')}Add to Watchlist</button><button class="btn sm" data-act="send" disabled aria-describedby="bulkWhy">${ico(IC.send, 's')}Send to Backtest</button><button class="btn sm" data-act="csvsel">${ico(IC.dl, 's')}Export CSV</button><button class="btn sm" data-act="clearsel">Clear selection</button>${bulkWhy}</div>` : '';
   const busy = ctx.running ? `<span class="sbox">${spin(ctx.preparing ? T.preparingShort : T.running)}</span>` : '';
   const out = ctx.stale && R ? `<span class="pill t-warning" title="The screen changed since this result. Press Screen now to update the table.">${T.outOfDate}</span>` : '';
   const warns = (R?.run?.warnings || []).filter(w => w.code !== 'NO_PRUNING_FOR_ANY').map(w => `<span class="pill t-warning" title="${esc(w.message)}">${esc(w.code === 'PRICE_BREAKS_IN_RESULT' ? 'Price breaks shown' : w.code === 'FLOW_LAGGED' ? 'Flow lags price' : w.code)}</span>`).join('');
   const metaL = !R ? `<strong>…</strong><small class="muted">${ctx.runError ? '' : T.loadingResults}</small>${busy}`
     : `<strong>${screen ? `${nf(m.length)} match${m.length === 1 ? '' : 'es'}` : `${nf(R.eligible)} instruments`}</strong><small class="muted">${screen ? `meet ${logicTxt} of ${conds.length} condition${conds.length > 1 ? 's' : ''} · ${nf(R.eligible)} in universe` : 'in the universe · pick a preset to screen them'}${S.q ? ` · filtered by “${esc(S.q)}”` : ''}</small>
       ${screen ? `<span class="stats"><span>Near misses <b>${nf(near.length)}</b></span></span>` : ''}${out}${warns}${busy}${rows.length ? sortLine() : ''}`;
-  const nx = chosenColumns().length, showSector = shownLocal().includes('local:sector');
+  const nx = chosenColumns().length, showSector = shownLocal().includes('local:sector'), showCap = shownLocal().includes('local:cap');
   const colBtn = `<button type="button" class="btn sm colbtn" data-act="cols" aria-haspopup="dialog" aria-controls="colPop" aria-expanded="${!$('colPop').hidden}"><span class="colbtn-ic" aria-hidden="true">${ico(IC.cols, 's')}<i>+</i></span>Add column${nx ? ` <span class="count">${nx}</span>` : ''}</button>`;
   const nmInfo = `<button type="button" class="nm-info" aria-label="What are near misses?" aria-describedby="nmTip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${IC.info}</svg></button>`;
   const metaR = `${colBtn}${screen ? `<label><span class="sw"><input type="checkbox" id="nearT" ${S.nearMiss ? 'checked' : ''}><span></span></span>Near misses</label>${nmInfo}` : ''}${S.preview ? '' : `<button class="btn sm" data-act="pvopen">${ico(IC.eye, 's')}Show preview</button>`}`;
@@ -194,13 +198,13 @@ export function renderResults() {
   if (ctx.preparing && (!R || !rows.length)) body = `<div class="empty prep">${spin(T.preparing)}<span class="prep-note">${T.preparingNote}</span></div>`;
   else if (ctx.runError && (!R || !rows.length)) body = `<div class="empty" role="alert"><strong>The screen could not run</strong>${esc(ctx.runError)}<div class="acts"><button class="btn sm" data-act="retry">${ico(IC.reset, 's')}${T.retry}</button></div></div>`;
   else if (!R) body = `<div class="empty">${spin(T.loadingResults)}</div>`;
-  else if (rows.length) body = `${resNote ? `<div class="res-body">${resNote}` : ''}<div class="tbl-wrap"><table class="res"><thead><tr><th class="l" style="width:34px"><span><input type="checkbox" id="selAll" ${allSel ? 'checked' : ''} aria-label="Select visible rows"></span></th><th class="l" style="width:54px"><span>Watch</span></th>${th('sym', 'Symbol', 'l')}<th class="l"><span>Company</span></th>${showSector ? '<th class="l"><span>Sector</span></th>' : ''}${th('last', 'Last')}${th('d1', '1D')}${th('adv', 'Avg value', '', 'Average daily traded value over 20 sessions, in billions of rupiah (Rp B)')}${conds.length ? th('match', 'Met', '', 'Conditions met') : ''}${conds.map(c => {
+  else if (rows.length) body = `${resNote ? `<div class="res-body">${resNote}` : ''}<div class="tbl-wrap"><table class="res"><thead><tr><th class="l" style="width:34px"><span><input type="checkbox" id="selAll" ${allSel ? 'checked' : ''} aria-label="Select visible rows"></span></th><th class="l" style="width:54px"><span>Watch</span></th>${th('sym', 'Symbol', 'l')}<th class="l"><span>Company</span></th>${showSector ? '<th class="l"><span>Sector</span></th>' : ''}${th('last', 'Last')}${th('d1', '1D')}${th('adv', 'Avg value', '', 'Average daily traded value over 20 sessions, in billions of rupiah (Rp B)')}${showCap ? th('cap', localHeader('local:cap'), '', 'Market cap at the evaluation date: close × shares outstanding (T = trillion, B = billion rupiah)') : ''}${conds.length ? th('match', 'Met', '', 'Conditions met') : ''}${conds.map(c => {
       const e = entryOf(c), pv = shortPv(e, c), cus = e && isCustom(e, c) ? 'cus' : '';
       // a card with parameters (not a My metric, whose parameters are its own) gets the editor chip, only when the page
       // has this same condition (pageCardOf: same id, entry and form; a preset reuses ids, QA M1)
       // every indicator with parameters, a flow one too (its lists, dates and broker codes have fields in the box; user
       // 2026-11-08: "Klik 5 maka harusnya yang nongol adalah seperti versi simple moving average")
-      const ed = !!(e && e.params.length && pageCardOf(c)), lb = pv || (ed ? e!.params.map(p => String(c.params[p.key])).join('/') : '');
+      const ed = !!(e && e.params.length && pageCardOf(c)), lb = pv || (ed ? shownParams(e!, c.params, cardReads(e, c)).map(p => String(c.params[p.key])).join('/') : '');   // EXEC-FL-SD-REF: the fields the card shows
       const chip = ed ? `<button type="button" class="pvchip ${cus}" data-pedit="${esc(c.id)}" aria-haspopup="dialog" aria-expanded="false" aria-label="Change parameters: ${esc(paramSummary(e!, c.params))}"><span class="pv ${cus}">${esc(lb)}</span></button>` : '';
       const sp = shortParts(e, c), ctf = screenedTf(c);
       // EXEC-MULTI-TIMEFRAME F4: a column on an intraday timeframe names it beside the indicator
@@ -210,7 +214,7 @@ export function renderResults() {
       <tbody>${pr.map(r => {
         const w = ctx.watch?.has(r.ticker) ?? false, nearRow = r.status === 'near';
         return `<tr data-tk="${esc(r.ticker)}" tabindex="0" class="${nearRow ? 'near' : ''} ${S.pick === r.ticker && S.preview ? 'on' : ''}${r.stale ? ' stale' : ''}" aria-selected="${S.pick === r.ticker && S.preview}"><td class="l"><input type="checkbox" data-sel="${esc(r.ticker)}" ${S.sel.has(r.ticker) ? 'checked' : ''} aria-label="Select ${esc(r.ticker)}"></td><td class="l"><button class="watch-dot ${w ? 'on' : ''}" data-watch="${esc(r.ticker)}" ${watchOk ? `title="${w ? `In Watchlist — ${tap('click', 'tap')} to remove` : 'Add to Watchlist'}"` : watchNo} aria-label="${w ? 'Remove ' + esc(r.ticker) + ' from' : 'Add ' + esc(r.ticker) + ' to'} Watchlist" aria-pressed="${w}">${ico(w ? IC.check : IC.plus, 's')}</button></td>
-          ${symbolTd(r, conds.length)}<td class="l co" title="${esc(r.name || '')}">${esc(r.name || '')}</td>${showSector ? `<td class="l">${sectorTag(r.sector)}</td>` : ''}${lastTd(r)}${d1Td(r)}<td title="Rp ${r.adv20_idr == null ? '—' : nf(r.adv20_idr / 1e9, 1) + ' billion'} a session (20-session average)">${r.adv20_idr == null ? '—' : nf(r.adv20_idr / 1e9, 1) + 'B'}</td>
+          ${symbolTd(r, conds.length)}<td class="l co" title="${esc(r.name || '')}">${esc(r.name || '')}</td>${showSector ? `<td class="l">${sectorTag(r.sector)}</td>` : ''}${lastTd(r)}${d1Td(r)}<td title="Rp ${r.adv20_idr == null ? '—' : nf(r.adv20_idr / 1e9, 1) + ' billion'} a session (20-session average)">${r.adv20_idr == null ? '—' : nf(r.adv20_idr / 1e9, 1) + 'B'}</td>${showCap ? `<td title="${r.market_cap == null ? 'No market cap for this stock' : `Market cap ${capText(r.market_cap)}`}">${capText(r.market_cap)}</td>` : ''}
           ${conds.length ? `<td><span class="dots">${conds.map(c => `<i class="${cellOf(r, c.id)?.status === 'pass' ? 'y' : ''}" style="--c:${colorOf(c)}"></i>`).join('')}</span> <b style="margin-left:4px">${r.met}/${conds.length}</b></td>` : ''}${conds.map(c => cellHtml(r, c)).join('')}${xdefs.map(d => extraTd(r, d)).join('')}</tr>`;
       }).join('')}</tbody></table></div>${resNote ? '</div>' : ''}
     <div class="tbl-foot"><span>Showing ${nf((S.page - 1) * S.perPage + 1)}–${nf(Math.min(S.page * S.perPage, rows.length))} of ${nf(rows.length)}</span><div class="acts"><label style="display:flex;align-items:center;gap:6px">Rows per page<select class="sel" id="perPage">${[10, 25, 50, 100].map(n => `<option value="${n}" ${n === S.perPage ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button class="iconbtn sm" data-pg="-1" ${S.page === 1 ? 'disabled' : ''} title="Previous page" aria-label="Previous page">${ico(IC.left, 's')}</button><span>${S.page} / ${pages}</span><button class="iconbtn sm" data-pg="1" ${S.page === pages ? 'disabled' : ''} title="Next page" aria-label="Next page">${ico(IC.right, 's')}</button></div></div>`;

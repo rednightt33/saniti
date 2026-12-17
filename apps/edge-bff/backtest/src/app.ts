@@ -11,7 +11,7 @@ import { needsFlow } from './reg.ts';
 import { applyCatalog, edits, S } from './state.ts';
 import { applyTheme, bindFocusEscape, bindLayout, bindTheme, initResize, restorePanel } from './layout.ts';
 import { bindHeader, setDataNote } from './header.ts';
-import { screenerCatalogFailed, setScreenerCatalog } from './grammar.ts';
+import { backtestCatalogArrived, screenerCatalogFailed, setScreenerCatalog } from './grammar.ts';
 import { refreshCondWin } from './condwin.ts';
 import { bindMenuClose, bindViewSeg, renderBuilder } from './builder.ts';
 import { bindSignals, bindTicker, initPriceChart, refreshSignals } from './signals.ts';
@@ -55,6 +55,12 @@ export async function boot(api: BacktestApi, opts: BootOptions = {}) {
   let early: Catalog | undefined;
   try { early = await within(asked, QUICK_MS) } catch (e) { failed(e); return }
   if (early) { setEnv(api, early); setDataNote(api.texts.dataNote(CAT)); applyCatalog(opts.portfolio) }
+  /* ERRORS M821: the ticker the page opens on is one the session holds (the Terminal's rule, before anything draws a
+     ticker); a page that cannot tell keeps its default. The catalog keeps it when it lists it (state.ts applyCatalog). */
+  if (!early) {
+    const first = await (api.opening?.() ?? Promise.resolve(undefined)).catch(() => undefined);
+    if (first && first !== S.ticker) { S.ticker = first; if (S.mode === 'single') S.sigTicker = first }
+  }
   // the shown ticker's prices (and its broker data when a flow card needs it) start now; the first render waits for
   // them only QUICK_MS, so the page is drawn at once and the chart fills in (signals.ts prepare)
   const tk = S.sigTicker, bars = load(tk, false, needsFlow()).then(() => needsFlow() ? load(tk, true) : undefined);
@@ -81,6 +87,7 @@ function catalogArrived(api: BacktestApi, cat: Catalog) {
   const untouched = edits.n === 0, ticker = S.ticker;
   setEnv(api, cat);
   setDataNote(api.texts.dataNote(CAT));
+  backtestCatalogArrived();                                // its Flow numbers over the Screener's (UD306, UD308)
   refreshCondWin();                                        // what the Backtest can read comes with this catalog
   if (untouched) applyCatalog();
   else {

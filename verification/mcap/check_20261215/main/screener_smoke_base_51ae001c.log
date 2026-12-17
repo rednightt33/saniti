@@ -1,0 +1,64 @@
+FAIL boot: first paint is the layout with rings, then results
+ok   late data: rings while waiting, the page answers to input
+FAIL gate: a preset sends nothing, marks the table out of date; Screen now runs it once
+FAIL preset run: matches, per-card pass counts, cell tooltips
+ok   five edits give no run; Screen now gives exactly one (latest wins)
+ok   shortcuts: Ctrl+Enter in a number field screens what it shows (the 350 ms debounce applied first); Alt+S from the page
+ok   typing a number, then one click on each Screen now control runs the screen once
+ok   touch: a tap on Screen now after typing runs the screen once
+ok   refused in place: between with value > value2, a fraction in an integer parameter
+ok   a worker refusal names its card and is not sent again until the card changes
+FAIL Add a condition is the one way to add: every door opens it, no detailed browser, timeframe shown not chosen, add / remove / Undo, a wrong threshold refused, no run
+ok   Add a condition sets the parameters too (user 2026-11-06, option A): Length 50 is added as a Custom card, a wrong Length is refused, a label click adds nothing
+ok   Flow chip and Operator… (user 2026-11-08): a flow chip in the results header opens the same box as SMA's; a builder card offers Operator… and it opens Add a condition with the operator panel
+ok   Add a condition marks no row until the arrow keys move (user 2026-11-08: "Hoverstate hanya untuk mouse")
+FAIL Add a condition: more than two blue boxes go behind Customize with their count; Escape closes the panel only; Reset, Done; every row one height
+ok   Operators (P3): "Operator…" opens Customize with Measure and Test from the catalog; percentile, K of N and rank run and show their cells
+FAIL Patterns (QA of unit C items 1-3): a candlestick names its side on its row, card and column; "Operator…" on a pattern counts the sessions it is detected (window tests only: no measure, no threshold), in words on its card, column and cells; the search finds a group by its heading and a side
+FAIL Customize at 1440, 1100 and 390 px (QA of unit C item 4): no select of the panel cuts its chosen option, and the panel stays inside the list (no sideways scroll)
+FAIL Flow (P5c): a flow indicator with its Terminal parameters (a board list, whole numbers), session fields with their broker-data hint, a too-deep operator refused by the worker on its card; cells and the preview name the broker data date
+ok   Flow without broker data (QA5 unit B item 5): a stock without broker data reads n/a with its reason; while the broker data loads a flow screen is refused on its card
+ok   Why it passed at 1100 and 390 px: the broker data date line wraps inside its column (QA5 D1)
+ok   P17: VWAP opens as Custom at anchor Week, without a Default chip, and runs
+ok   slow run: old rows stay, marked out of date, with the ring
+ok   NOT_READY with Retry-After, then ready; BUSY retried
+ok   preview: the ring while a new ticker loads, never the previous candles
+ok   typed text survives a redraw (ERRORS M373): the lookup keeps what is typed while a preview answer redraws the panel; Enter still picks and empties it
+ok   picking the stock already shown empties the lookup (ERRORS M374)
+ok   preview of a service still behind the table: one re-run, then the reason and Retry (M3)
+ok   extra columns: picker, catalog format, own request lane, numeric sort, reorder, remove
+FAIL P4: stale and price-break stocks hidden by default, shown with remarks
+ok   active filter icons: each opens More filters at its own group, the list of filters stays closed (EXEC-ALPHA-GROUP)
+ok   disabled with reason: board, market cap, free float, notation, fundamentals
+FAIL CSV export: name, metadata, current sort
+FAIL CSV of an out-of-date table: the name it was screened under (M2)
+ok   saved screens: save, list, reload, delete with confirmation
+ok   My metric: save from a custom card, add it from Add a condition (My metrics)
+ok   watchlist through the API, kept after reload
+ok   cached paint: a second open of the same publication gets 304s and runs nothing
+ok   cached paint, then a newer publication: the drawing is replaced and "Updating…" goes
+ok   no IndexedDB: the page works without its cache
+ok   a run answer newer than the catalog: the catalog is asked again
+ok   Index and Group: the pickers beside Sector and Industry, each list with its name, stocks and definition; search; include and exclude; the chips; no run before Screen now
+ok   Index and Group: a run on the worker carries the lists, its rows are in both, and a saved screen keeps them after a reload
+ok   Index and Group without the lists: the quick filter disabled with the reason, listed under Not available yet, no picker in More filters, the rest runs
+ok   keyboard: "/" opens Add a condition, Enter adds, rows open the preview, Escape closes
+ok   markup in names is rendered as text only
+ok   prototype behaviours kept: repick, preset toast count, local universe count, More filters at its group, drawer trap, preview actions, bandar thresholds
+ok   phone width: no horizontal page scroll
+longest main-thread task of the page: 77 ms (preview: the ring while a new ticker loads, never the previous candles); with the fixture's own compute: 475 ms (preview of a service still behind the table: one re-run, then the reason and Retry (M3))
+
+12 failure(s):
+[boot: first paint is the layout with rings, then results] data line missing: MARKET INTELLIGENCE
+[gate: a preset sends nothing, marks the table out of date; Screen now runs it once] the previous table was replaced before Screen now
+[preset run: matches, per-card pass counts, cell tooltips] no match line
+[Add a condition is the one way to add: every door opens it, no detailed browser, timeframe shown not chosen, add / remove / Undo, a wrong threshold refused, no run] an empty threshold was not refused with the card's message
+[Add a condition: more than two blue boxes go behind Customize with their count; Escape closes the panel only; Reset, Done; every row one height] rows are not one height, a settings cell overflows, or a row shows more than two boxes: {"h":[71],"over":3,"bad":0}
+[Patterns (QA of unit C items 1-3): a candlestick names its side on its row, card and column; "Operator…" on a pattern counts the sessions it is detected (window tests only: no measure, no threshold), in words on its card, column and cells; the search finds a group by its heading and a side] the columns do not name the windows and the side: [{"t":"","title":""},{"t":"Watch","title":""},{"t":"Symbol","title":"Sort"},{"t":"Company","title":""},{"t":"Last","title":"Sort"},{"t":"1D","title":"Sort"},{"t":"Avg value","title":"Average daily traded value over 20 sessions, in billions of rupiah (Rp B)"},{"t":"Met ▼","title":"Conditions met"},{"t":"Breakout above prior N-session high 1 of 20 20","title":"Breakout above prior N-session high (20): Detected on at least 1 of the last 20 sessions · default parameters: Sessions 20"},{"t":"Bullish Marubozu ever 30 10/3/10/1/90","title":"Bullish pattern: read as a sign that the price may rise.\nBullish Marubozu (none, 10, 3, 10, 1, 90): Detected at least once in the last 30 sessions · default parameters: Prior trend measured by none · Trend sessions 10 · Minimum range (ticks) 3 · Average body of (sessions) 10 · Long body (x average) 1 · Body at least (% of range) 90"}]
+[Customize at 1440, 1100 and 390 px (QA of unit C item 4): no select of the panel cuts its chosen option, and the panel stays inside the list (no sideways scroll)] broker inventory at 1440 px: a select cuts its option, or the panel leaves the list: {"cut":[{"text":"Top-K holders (largest inventory)","w":150,"need":226},{"text":"c · Inventory ÷ traded value of the lookback (%)","w":150,"need":308}],"sideways":false,"inside":true}
+[Flow (P5c): a flow indicator with its Terminal parameters (a board list, whole numbers), session fields with their broker-data hint, a too-deep operator refused by the worker on its card; cells and the preview name the broker data date] N does not take the broker sessions held with the hint of what the setup leaves: Net Buy Persistence · Cohort
+[P4: stale and price-break stocks hidden by default, shown with remarks] P4 chips missing: Active filtersRpPxTrdBrkAvg value ≥ Rp 1BPrice ≥ Rp 50Stale shown 2HidePrice breaks shown 2HideIn universe 94 of 94
+[CSV export: name, metadata, current sort] csv name: untitled-screen-2026-10-23.csv
+[CSV of an out-of-date table: the name it was screened under (M2)] an out-of-date table exported under the pending name: untitled-screen-2026-10-23.csv
+[long tasks] the page blocked the main thread for 77 ms in "preview: the ring while a new ticker loads, never the previous candles" (limit 50 ms)
+rc 1

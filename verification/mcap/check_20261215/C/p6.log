@@ -1,0 +1,8 @@
+Starting Container
+OUT {"q": "c5_weight_fn_fingerprint_inputs", "ms": 5, "part": 0, "rows": [["feature_08_weight", 285, true, false, "d50d377f4793bc09e0715d8899709ebe"], ["overview_stock_size", 97, true, false, "c92044bc9b3f37ce497a4fa30212a332"], ["stock_market_cap", 784, false, false, "5ebc48d2948b51a12b8101ce25690cc9"]]}
+OUT {"q": "c5_mcap_rows_by_source_1214", "ms": 6, "part": 0, "rows": [["TV_DAILY", 808]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0
+JOB_DECLARED db_long_job
+OUT {"q": "c5_readers_of_size_fn", "ms": 6, "part": 0, "rows": []}
+OUT {"q": "c5_readers_of_size_fn_views", "ms": 169, "part": 0, "rows": []}

@@ -7,7 +7,7 @@
      - a bar of a stored session (storage wins) changes nothing;
      - a new session (or a new 15M bar) builds the page again, keeping the view at the newest candles, timed;
      - while the user holds the mouse down no build happens; after it, one does;
-     - the badge says Live, 10 min delay and the time; a stream that ends with the worker stopped says paused;
+     - the badge says Delayed 10 min and the time (SY14 A); a stream that ends with the worker stopped says paused;
      - a weekly chart's newest candle is its week of stored and live sessions, and a change rebuilds it in place;
      - the countdown to the newest candle's close (the bar's end plus the feed's delay) stands under its price on the
        axis as one box, counts down each second without drawing a candle again, and is gone for a closed bar;
@@ -158,7 +158,7 @@ async function axisBlock(p, y) {
     return { runs, height, label, width:c.width, filled:height ? +(filled / height).toFixed(2) : 0, inkRows:ink };
   }, [png.toString('base64'), label]);
 }
-const BADGE = /^Live · 10 min delay · updated \d\d:\d\d:\d\d WIB$/;
+const BADGE = /^Delayed 10 min · updated \d\d:\d\d WIB$/;
 
 /* ---- 1. daily ---- */
 {
@@ -307,7 +307,7 @@ if (ixCut.BBRI?.length) {
   const eq = s0.candles.every((c, k) => { const r = ixCut.BBRI[k]; return c.time === key(r) && same(c.open, r[1]) && same(c.high, r[2]) && same(c.low, r[3]) && same(c.close, r[4]) });
   R.m15 = { n:s0.n, liveBars:ixCut.BBRI.length, first:s0.candles[0], last:s0.candles.at(-1), badge:s0.badge };
   check('15M: the live session\'s bars are the stored ones (1:1 with storage)', eq, R.m15);
-  check('15M: the badge keeps the note\'s head', /^15M history from .+ · Live · 10 min delay · updated \d\d:\d\d:\d\d WIB$/.test(s0.badge || ''), s0.badge);
+  check('15M: the badge keeps the note\'s head', /^15M history from .+ · Delayed 10 min · updated \d\d:\d\d WIB$/.test(s0.badge || ''), s0.badge);
   await p.screenshot({ path:join(SP, 'live_15m.png') });
   const lastRow = ixCut.BBRI.at(-1);
   const up = { ...M15('BBRI', lastRow, 'live'), h:lastRow[2] + 100, c:lastRow[2] + 90 };

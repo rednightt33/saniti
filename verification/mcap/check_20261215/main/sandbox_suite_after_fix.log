@@ -1,0 +1,30 @@
+........................................................................ [  7%]
+........................................................................ [ 15%]
+........................................................................ [ 23%]
+........................................................................ [ 31%]
+.........................
+TEST_E_MEASUREMENTS {"input_files": 4, "input_rows": 1688000, "input_bytes": 13798788, "analysis_peak_rss_mb": 387.9, "analysis_cpu_seconds": 2.391, "peak_intermediate_bytes": 17883136, "duckdb_memory_limit_mb": 256, "validator_peak_rss_mb": 484.0, "validator_cpu_seconds": 5.852, "wall_seconds": 7.1, "values_checked": 844}
+............................................... [ 38%]
+........................................................................ [ 46%]
+........................................................................ [ 54%]
+........................................................................ [ 62%]
+........................................................................ [ 69%]
+........................................................................ [ 77%]
+........................................................................ [ 85%]
+........................................................................ [ 93%]
+.................................................................        [100%]
+=============================== warnings summary ===============================
+../../../../../var/tmp/sbxv/venv/lib/python3.13/site-packages/starlette/testclient.py:51
+  /var/tmp/sbxv/venv/lib/python3.13/site-packages/starlette/testclient.py:51: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+tests/test_supporting_data.py::test_a_bundle_dataset_comes_back_as_one_file_of_its_approved_ranges
+tests/test_supporting_data.py::test_an_xlsx_gets_a_sheet_for_each_input_its_rows_do_not_cover
+tests/test_supporting_data.py::test_an_xlsx_gets_a_sheet_for_each_input_its_rows_do_not_cover
+tests/test_supporting_data.py::test_an_xlsx_gets_a_sheet_for_each_input_its_rows_do_not_cover
+tests/test_supporting_data.py::test_an_xlsx_gets_a_sheet_for_each_input_its_rows_do_not_cover
+  /home/user/saniti/apps/market-python-sandbox/app/dataneed_service.py:1503: DeprecationWarning: fetch_arrow_table() is deprecated, use to_arrow_table() instead.
+    [[str(f) for f in files], *params]).fetch_arrow_table()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+929 passed, 6 warnings in 565.65s (0:09:25)

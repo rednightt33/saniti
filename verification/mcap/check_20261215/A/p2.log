@@ -1,0 +1,17 @@
+OUT {"q": "tvdaily_dates", "ms": 18, "part": 0, "rows": [["TV_DAILY", "2026-12-14", "2026-12-14", 808], ["TV_FQ_HISTORY", "2026-11-02", "2026-12-11", 22634], ["TV_FY_HISTORY", "2026-11-02", "2026-12-11", 764]]}
+OUT {"q": "shares_overview", "ms": 188, "part": 0, "rows": [["DAILY", "2026-12-14", 808, 808, "2026-12-14", "2026-12-14", 0, 706], ["FQ", "2026-12-14", 21981, 795, "2018-03-31", "2026-10-31", 0, 0], ["FY", "2026-12-14", 10829, 812, "2000-12-31", "2026-06-30", 0, 6631]]}
+OUT {"q": "shares_multiversion_keys", "ms": 24, "part": 0, "rows": []}
+JOB_DECLARED db_long_job
+OUT {"q": "shares_identical_consecutive_versions", "ms": 34, "part": 0, "rows": [[0]]}
+OUT {"q": "shares_daily_unique_day", "ms": 4, "part": 0, "rows": [["2026-12-14", 808, 808, 808, 808]]}
+Starting Container
+OUT {"q": "daily_vs_shares_mismatch", "ms": 762, "part": 0, "rows": [[808, 0, 0, 0, "8.60656074E-12"]]}
+OUT {"q": "daily_ff_mismatch", "ms": 9, "part": 0, "rows": [[808, 103, 0]]}
+OUT {"q": "daily_rows_without_snapshot", "ms": 4, "part": 0, "rows": [[0]]}
+OUT {"q": "viol_2021_2022", "ms": 2608, "part": 0, "rows": [[0, 0, 0, 0, 0, 0, 334102]]}
+OUT {"q": "viol_2023_2024", "ms": 1588, "part": 0, "rows": [[0, 0, 0, 0, 0, 0, 385741]]}
+OUT {"q": "viol_2025_2026", "ms": 324, "part": 0, "rows": [[0, 0, 0, 0, 808, 0, 415362]]}
+OUT {"q": "rows_before_2021", "ms": 1, "part": 0, "rows": [["2018-01-02"]]}
+OUT {"q": "mcap_older_2021_2022_counts", "ms": 325, "part": 0, "rows": [[2018, 105918, 97195, 80070], [2019, 119886, 110741, 93901], [2020, 130577, 119735, 102326]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

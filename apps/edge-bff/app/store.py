@@ -13,6 +13,8 @@ from .accounts import purge_codes, purge_pending
 from .config import BETA
 from .mailer import purge_hook_events, purge_outbox
 from .throttle import purge as purge_throttle
+from .notices import purge_notices
+from .alerts import purge_alert_events
 from .support import purge_support_images
 
 TERMINAL = {'FINISHED', 'FAILED', 'INTERRUPTED'}
@@ -75,6 +77,9 @@ class Store:
                 # so an edge-bff with the switch on started before them is not ready rather than refusing each one
                 c.execute('SELECT binding_hash FROM edge_bff.email_codes LIMIT 0')
                 c.execute('SELECT registration_client_hash FROM edge_bff.users LIMIT 0')
+                # EXEC-SYNC-15DES (migration 20261215_050): every registration writes its admins' notice there; without
+                # the table a registration would still pass (notices.record) but tell nobody, so it is not ready
+                c.execute('SELECT telegram_sent_at FROM edge_bff.admin_notices LIMIT 0')
             # Phase 4, the contact-support panel (migration 20261122_001): every message is kept there, on either site
             c.execute('SELECT telegram_sent_at FROM edge_bff.support_tickets LIMIT 0')
             c.execute('SELECT sha256 FROM edge_bff.support_attachments LIMIT 0')
@@ -443,4 +448,8 @@ PURGE_BATCH = 500
 # the used email codes and the handled webhook deliveries go after 30 days (accounts.purge_codes, mailer.purge_hook_events);
 # Phase 4 (the user, 2026-11-22: "2B"): a support ticket's images 90 days after it is marked done (support.purge_support_images)
 PURGES = {'sessions': purge_sessions, 'throttle': purge_throttle, 'pending': purge_pending, 'outbox': purge_outbox,
-          'codes': purge_codes, 'hook_events': purge_hook_events, 'support_images': purge_support_images}
+          'codes': purge_codes, 'hook_events': purge_hook_events, 'support_images': purge_support_images,
+          # EXEC-SYNC-15DES: an admins' notice 90 days after it was written (notices.purge_notices)
+          'notices': purge_notices,
+          # EXEC-TERMINAL-ALERTS (UD335 8A): an alert's log row 90 days after it fired (alerts.purge_alert_events)
+          'alert_events': purge_alert_events}

@@ -5,10 +5,11 @@
    reference has its Universe select: the picker is a card of its own, the reference's first row keeps its Max positions
    and its second row (Rank candidates by, Min. avg value) is the reference's (review PG-4). */
 import type { Card } from './api/types.ts';
-import { BROKER_CODES, CAT, STOCKS, catalogReady } from './env.ts';
+import { CAT, STOCKS, catalogReady } from './env.ts';
+import { bindBrokerField, brokerFieldHtml } from './brokerfield.ts';
 import { $, COLORS, esc, fmtD, fmtMoney, ico, OPS, parseMoney, pctf, toast } from './format.ts';
 import { cls, num, rp } from '../../shared/fmt.ts';
-import { CAT_LABEL, CATALOG, catOf, condReady, LEVEL_LINES, opLabel, REG, REG_BY, regReady, sideLbl, switchedOn, withinLimit } from './reg.ts';
+import { CAT_LABEL, CATALOG, catOf, condReady, LEVEL_LINES, opLabel, REG, REG_BY, regReady, regShown, sideLbl, switchedOn, withinLimit } from './reg.ts';
 import { edits, EXIT_TEMPLATES, mkCond, S, TEMPLATES } from './state.ts';
 import { condName, drawLanes, getLastSig, inRange, refreshSignals } from './signals.ts';
 import { BX, setExpanded, setPanel } from './layout.ts';
@@ -92,7 +93,7 @@ export const renderBuilder = () => {
   b.querySelectorAll('.bs').forEach((sec: HTMLElement) => { const n = +sec.dataset.step, nav = document.createElement('div'); nav.className = 'stepnav';
     nav.innerHTML = (n>1?`<button class="btn" data-go="${n-1}">← ${STEPS[n-2]}</button>`:'<span></span>') + (n<5?`<button class="btn" data-go="${n+1}">${STEPS[n]} →</button>`:'<span></span>'); sec.appendChild(nav) });
   b.querySelectorAll('[data-go]').forEach((x: HTMLElement) => x.onclick = () => goStep(+x.dataset.go));
-  bindBuilder(); bindPicker(); bindDesign(b); renderNav();
+  bindBuilder(); bindPicker(); bindBrokerField(); bindDesign(b); renderNav();
 };
 const STEP_META = [['Universe','<path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/><circle cx="12" cy="12" r="9"/>'],['Entry','<path d="M5 12h14M13 6l6 6-6 6"/>'],['Exit','<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'],['Sizing','<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>'],['Costs','<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>']];
 export const goStep = (n: number) => { S.step = n; $('builder').querySelectorAll('.bs').forEach((x: HTMLElement) => x.classList.toggle('on', +x.dataset.step===n)); $('builder').scrollTop = 0; renderNav() };
@@ -165,10 +166,10 @@ export const condCard = (c: Card, i: number) => {
   if(c.type==='test'){ const e = entryOf(c), why = !e ? (SC.state === 'ready' ? 'Not in the catalog of this account.' : 'Loading the catalog…') : refusalOf(e);
     return open + head(`<span class="tag ${C.group}">${C.group==='tech'?'Technical':C.group==='flow'?'Flow':'Price'}</span>`) + `<span class="cf-stat" id="cf-${c.id}"></span><div class="cond-b"><div class="regrule">${esc(testName(c))}</div>
     <div class="cond-f"><span>${why ? `<span class="pill warn">Not in backtest</span> ${esc(why)}` : esc(onTimeframe(C.desc, cardTf(c)))}</span><button class="btn sm" data-ws="${c.id}">Edit in workspace</button></div></div></div>` }
-  if(c.type==='reg') return open + head(`<span class="tag tech">${esc(CAT_LABEL[REG_BY[c.ind].cat]||REG_BY[c.ind].cat)}</span>`) + `<span class="cf-stat" id="cf-${c.id}" hidden></span><div class="cond-b"><div class="regrule">${esc(sideLbl(REG_BY[c.ind],c.lhs))} <b>${OPS[c.op]}</b> ${esc(sideLbl(REG_BY[c.ind],c.rhs))}</div><div class="regpar">${REG_BY[c.ind].p.filter(x=>x.t!=='fixed').map(x=>`<span>${esc(x.l)} <b>${esc(String(c.p[x.k]))}</b></span>`).join('')}</div>
+  if(c.type==='reg') return open + head(`<span class="tag tech">${esc(CAT_LABEL[REG_BY[c.ind].cat]||REG_BY[c.ind].cat)}</span>`) + `<span class="cf-stat" id="cf-${c.id}" hidden></span><div class="cond-b"><div class="regrule">${esc(sideLbl(REG_BY[c.ind],c.lhs))} <b>${OPS[c.op]}</b> ${esc(sideLbl(REG_BY[c.ind],c.rhs))}</div><div class="regpar">${regShown(REG_BY[c.ind], c).map(x=>`<span>${esc(x.l)} <b>${esc(String(c.p[x.k]))}</b></span>`).join('')}</div>
     <div class="cond-f"><span>${regReady(c.ind)?esc(onTimeframe(C.desc, cardTf(c))):'<span class="pill warn">Not calculated</span> ignored on Run'}</span><button class="btn sm" data-ws="${c.id}">Edit in workspace</button></div></div></div>`;
   const lc = c as any;
-  const ctf = cardTf(c), params = C.params.map(([k,l0]) => { const l = l0==='Days' && C.group!=='flow' && ctf!==DAILY ? `Bars (${esc(ctf)})` : l0; return k==='broker' ? `<label class="fld"><span>${l}</span><select class="sel inp sm" data-c="${c.id}" data-p="${k}">${brokerOptions(lc[k])}</select></label>` : `<label class="fld"><span>${l}</span><input class="inp sm" type="number" step="${k==='k'?0.5:1}" data-c="${c.id}" data-p="${k}" value="${lc[k]}"></label>` }).join('');
+  const ctf = cardTf(c), params = C.params.map(([k,l0]) => { const l = l0==='Days' && C.group!=='flow' && ctf!==DAILY ? `Bars (${esc(ctf)})` : l0; return k==='broker' ? `<label class="fld"><span>${l}</span>${brokerFieldHtml(String(lc[k] ?? ''), `data-c="${c.id}" data-p="${k}"`, l, 'inp sm')}</label>` : `<label class="fld"><span>${l}</span><input class="inp sm" type="number" step="${k==='k'?0.5:1}" data-c="${c.id}" data-p="${k}" value="${lc[k]}"></label>` }).join('');
   const op = `<label class="fld op"><span>Condition</span><select class="sel inp sm" data-c="${c.id}" data-p="op">${C.ops.map(o=>`<option value="${o}" ${o===lc.op?'selected':''}>${opLabel(c,o)}</option>`).join('')}</select></label>`;
   const val = C.noVal ? '' : `<label class="fld"><span>Value${C.unit?` (${C.unit})`:''}</span><input class="inp sm" type="number" step="${C.unit==='×'?0.1:1}" data-c="${c.id}" data-p="val" value="${lc.val}"></label>`;
   return open + head(`<span class="tag ${C.group}">${C.group==='tech'?'Technical':C.group==='flow'?'Flow':'Price'}</span>`) + `<span class="cf-stat" id="cf-${c.id}"></span><div class="cond-b">${C.params.length?`<div class="cg cg-p">${params}</div>`:''}<div class="cg cg-op ${C.noVal?'nv':''}">${op}${val}</div><div class="cond-f"><span>${condReady(c)?onTimeframe(C.desc, ctf):flowNote(c)}</span></div></div></div>`;
@@ -195,8 +196,6 @@ const bindDesign = (b: HTMLElement) => {
 const LOADING = (what: string) => `<option disabled>Loading ${what}…</option>`;
 const tickerOptions = () => catalogReady() ? STOCKS().map(t=>`<option ${t===S.ticker?'selected':''}>${esc(t)}</option>`).join('')
   : `<option selected>${esc(S.ticker)}</option>${LOADING('tickers')}`;
-const brokerOptions = (cur: string) => catalogReady() ? BROKER_CODES().map(b=>`<option ${b===cur?'selected':''}>${esc(b)}</option>`).join('')
-  : `<option selected>${esc(cur)}</option>${LOADING('brokers')}`;
 const setPath = (path: string, v: unknown) => { const ks = path.split('.'); let o: any = S; ks.slice(0,-1).forEach(k=>o=o[k]); o[ks.at(-1)] = v };
 const bindBuilder = () => {
   const b = $('builder');

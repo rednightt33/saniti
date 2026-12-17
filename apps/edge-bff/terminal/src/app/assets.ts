@@ -18,7 +18,7 @@ import { followerEcho } from './crosshairLead';
 import { $, brokerEnd, cls, hasLogos, logoHtml, keyOf, onLogos, rupiah, spin, store } from './context';
 import { countedCandles, cumulativeFrom, FLOW_CUMULATIVE_FROM } from './flow';
 import type { AssetBar, Bar, Combo, Instrument } from '../data/types';
-import { barDecimals, priceText } from '../data/priceFormat';
+import { priceText, recentDecimals } from '../data/priceFormat';
 import { UNIT } from '../data/timeframe';
 import { anchorTimeScale } from '../data/chartTime';
 import { askLocked, LockedData, lockMark, lockWord, type LockedItem } from './locked';
@@ -174,7 +174,7 @@ export function initAssets(ctx: Ctx) {
   // a bond's yield keeps its own figures in Return mode (a yield is not rebased to a return)
   /* EXEC-TERMINAL-LOOK 2: an added asset's default ticks follow its own prices, with thousands separators (a share 1,320) */
   const decOf = new WeakMap<object, number>();
-  const assetDecimals = (a: Asset) => { let d = decOf.get(a.bars); if (d == null) { d = barDecimals(a.bars as any[], 2); decOf.set(a.bars, d) } return d };
+  const assetDecimals = (a: Asset) => { let d = decOf.get(a.bars); if (d == null) { d = recentDecimals(a.bars as any[], 2); decOf.set(a.bars, d) } return d };   // ERRORS M682: recent prices
   const priceFormat = (a: Asset): any => ret() && !a.bond ? ctx.formatMode()
     : a.opts.minTick === 'default' ? (a.bond ? { type:'price', precision:3, minMove:.001 }
       : { type:'custom', minMove:10 ** -assetDecimals(a), formatter:(v: number) => priceText(v, assetDecimals(a)) })
@@ -653,8 +653,9 @@ export function initAssets(ctx: Ctx) {
     const hasCum = Number.isFinite(p.cumArr[i]);
     p.netBadge.applyOptions({ price:Math.round(p.net[i]), axisLabelVisible:true, axisLabelColor:p.net[i] >= 0 ? '#089981' : '#f23645' });
     p.cumBadge.applyOptions(hasCum ? { price:Math.round(p.cumArr[i]), axisLabelVisible:cumOn() } : { axisLabelVisible:false });
-    tip.innerHTML = `<b>${a.ticker}</b> &nbsp; Net <b class="${cls(p.net[i])}">${rupiah(p.net[i])}</b>`
-      + (cumOn() && hasCum ? ` &nbsp; Cumulative <b>${rupiah(p.cumArr[i])}</b>` : '');
+    /* EXEC-TERMINAL-REFINE R19: each label with its figure one unit, so a narrow pane wraps the line between them */
+    tip.innerHTML = `<b>${a.ticker}</b> &nbsp; <span class="lg-i">Net <b class="${cls(p.net[i])}">${rupiah(p.net[i])}</b></span>`
+      + (cumOn() && hasCum ? ` &nbsp; <span class="lg-i">Cumulative <b>${rupiah(p.cumArr[i])}</b></span>` : '');
   }
 
   /* the asset panes move with the chart: time range (both ways), crosshair, the cumulative line's start, the totals */

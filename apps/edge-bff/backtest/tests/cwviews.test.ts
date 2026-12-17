@@ -22,8 +22,10 @@ let es: Entry[];
 beforeAll(async () => { es = entriesOf(await screenerCatalog() as CatalogResponse) });
 
 describe('the Alpha collection of the registries', () => {
-  it('is the ten indicators the user chose: I54, I56 to I62, FL53 and FL54 (FL55 and FL56 are not in it)', () => {
-    expect(ALPHA.sort()).toEqual(['FL53', 'FL54', 'I54', 'I56', 'I57', 'I58', 'I59', 'I60', 'I61', 'I62']);
+  // EXEC-ALPHA-STOCHASTIC (2026-12-14): I63-I66 join the group (the plan's "collections: [\"Alpha\"]", the user's go);
+  // EXEC-ALPHA-SMI-MTF (2026-12-14): I67 Alpha SMI Multitimeframe, the same series' fifth indicator
+  it('is the fifteen Alpha indicators: I54, I56 to I67, FL53 and FL54 (FL55 and FL56 are not in it)', () => {
+    expect(ALPHA.sort()).toEqual(['FL53', 'FL54', 'I54', 'I56', 'I57', 'I58', 'I59', 'I60', 'I61', 'I62', 'I63', 'I64', 'I65', 'I66', 'I67']);
   });
 });
 

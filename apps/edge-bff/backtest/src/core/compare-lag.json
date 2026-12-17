@@ -18,10 +18,16 @@
   },
   "price_levels": {
     "I01": [
-      "sma"
+      "sma",
+      "smooth_ma",
+      "smooth_upper",
+      "smooth_lower"
     ],
     "I02": [
-      "ema"
+      "ema",
+      "smooth_ma",
+      "smooth_upper",
+      "smooth_lower"
     ],
     "I03": [
       "wma"
@@ -82,6 +88,16 @@
     "I61": [
       "swing_high",
       "swing_low"
+    ],
+    "I64": [
+      "swing_high",
+      "swing_low",
+      "developing_price"
+    ],
+    "I65": [
+      "sma",
+      "upper",
+      "lower"
     ]
   }
 }

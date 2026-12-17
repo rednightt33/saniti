@@ -15,13 +15,18 @@ import type { Bars, Num, Out, Params } from '../../../terminal/src/calc/indicato
 import type { FlowData } from './flow.ts';
 import type { BasisAction, BrokerColumns } from './datafile.ts';
 import { brokerNet, rollingSum, top5Accumulation } from './flow.ts';
-import { ValidationError, indicator, resolveParams } from './registry.ts';
+import { ValidationError, indicator, readsTimeframes, resolveParams } from './registry.ts';
 import { projectSignal } from './frames.ts';
 import type { Frames } from './frames.ts';
-import { DAILY, atLeast, isTimeframe } from './timekey.ts';
+import { DAILY, afterSession, atLeast, isTimeframe } from './timekey.ts';
 import lagDoc from './compare-lag.json' with { type: 'json' };
 
-export type Op = 'gt' | 'lt' | 'crosses_above' | 'crosses_below';
+/** EXEC-TERMINAL-ALERTS A1 (go user 2026-12-17: "Go 1A 2A"): `crosses` is a cross either way (TradingView's
+    "Crossing"), offered to the grammar's EVENT and the alerts; the legacy indicator conditions keep OPS. */
+export type Op = 'gt' | 'lt' | 'crosses_above' | 'crosses_below' | 'crosses';
+/** EXEC-TERMINAL-ALERTS A1: a series against a channel (TradingView's Entering / Exiting / Inside / Outside Channel). */
+export type ChannelOp = 'enters' | 'exits' | 'inside' | 'outside';
+export const CHANNEL_OPS: readonly ChannelOp[] = ['enters', 'exits', 'inside', 'outside'];
 export interface Side { type: 'price' | 'output' | 'value'; output?: string; value?: number }
 export interface IndicatorCondition { id: string; enabled?: boolean; timeframe?: string; kind: 'indicator'; indicator: string; params?: Params; lhs: Side; op: Op; rhs: Side }
 export interface PriceActionCondition { id: string; enabled?: boolean; timeframe?: string; kind: 'price_action'; type: string; params?: Params; op?: string; value?: number }
@@ -47,6 +52,9 @@ export interface CalcMeta {
       and on a frame's own Calc. A condition of another timeframe is computed on that frame and put on these bars as of
       (conditionSeries). */
   frames?: Frames;
+  /** EXEC-ALPHA-SMI-MTF: a daily run's other timeframes of the ticker, for the formulas that read them only (Calc
+      withFrames); `frames` stays the intraday run's mark */
+  readFrames?: Frames;
 }
 /** What the grammar noted while it read the ticker's broker data (EXEC-BACKTEST-REVAMP P3; the engine turns it into the
     run's FLOW_* warnings for the period and the trades' flags): the most sessions a Flow series read before its bar
@@ -104,8 +112,22 @@ export class Calc {
   out(key: string, params: Params): Out {
     const id = key + JSON.stringify(params);
     let o = this.memo.get(id);
-    if (!o) { o = F[key](this.bars, params); this.memo.set(id, o) }
+    if (!o) { const tfs = readsTimeframes(key, params); o = F[key](tfs.length ? this.withFrames(tfs) : this.bars, params); this.memo.set(id, o) }
     return o;
+  }
+  /** EXEC-ALPHA-SMI-MTF (UD252, UD255 A, UD256 A): the bars of a formula that reads other timeframes, with `mtf`
+      (terminal calc/mtf.ts): this Calc's timeframe, when each bar's close is known and each named timeframe's bars, from
+      the frames the run loaded (frames.ts; a timeframe not loaded or not published has none and gives no value). A Calc
+      without frames is daily, its closes known after each session. The formula puts each value on these bars as of their
+      close, the rule of frames.ts (backtest-worker tests/mtf_align.test.ts). */
+  withFrames(tfs: readonly string[]): Bars {
+    const fr = this.meta.frames ?? this.meta.readFrames, dates = this.meta.dates ?? [], base = fr?.base ?? DAILY, frames: Record<string, unknown> = {};
+    for (const tf of tfs) {
+      if (tf === base) continue;
+      const c = fr?.calc(tf);
+      if (c && c.meta.dates) frames[tf] = { T: c.meta.dates, O: c.bars.O, H: c.bars.H, L: c.bars.L, C: c.bars.C };
+    }
+    return { ...this.bars, T: dates as string[], mtf: { base, close: fr?.close ?? dates.map(afterSession), ends: fr?.ends, frames } } as Bars;
   }
   flowSeries(key: string, make: () => Float64Array): Float64Array {
     let s = this.flowMemo.get(key);
@@ -121,7 +143,32 @@ export function compare(a: Series, op: Op, b: Series | null, v: number, n: numbe
     const x = val(a, 0, i), y = val(b, v, i);
     if (Number.isNaN(x) || Number.isNaN(y)) continue;
     const px = val(a, 0, i - 1), py = val(b, v, i - 1);
-    r[i] = op === 'gt' ? +(x > y) : op === 'lt' ? +(x < y) : op === 'crosses_above' ? +(px <= py && x > y) : +(px >= py && x < y);
+    r[i] = op === 'gt' ? +(x > y) : op === 'lt' ? +(x < y) : op === 'crosses_above' ? +(px <= py && x > y)
+      : op === 'crosses_below' ? +(px >= py && x < y) : +((px <= py && x > y) || (px >= py && x < y));
+  }
+  return r;
+}
+
+/** EXEC-TERMINAL-ALERTS A1: `a` against the channel between `upper` and `lower` (each a series, or null for the constant
+    uv / lv) on every bar, with compare's rules: bar 0 never true; a missing value on the bar (and, for enters and exits,
+    on the bar before) false. The channel is [min(upper, lower), max(upper, lower)], both bounds included, so bounds
+    given the other way round, or crossing each other, never make an empty channel. inside: a inside it; outside: a
+    above or below it; enters: inside on the bar and outside on the bar before; exits: the other way. */
+export function channel(a: Series, op: ChannelOp, upper: Series | null, uv: number, lower: Series | null, lv: number, n: number): Signal {
+  const r = new Uint8Array(n);
+  const where = (i: number): number => {                     // 1 inside, 0 outside, -1 a value missing
+    const x = val(a, 0, i), u = val(upper, uv, i), l = val(lower, lv, i);
+    if (Number.isNaN(x) || Number.isNaN(u) || Number.isNaN(l)) return -1;
+    return x >= Math.min(u, l) && x <= Math.max(u, l) ? 1 : 0;
+  };
+  for (let i = 1; i < n; i++) {
+    const now = where(i);
+    if (now < 0) continue;
+    if (op === 'inside') { r[i] = +(now === 1); continue }
+    if (op === 'outside') { r[i] = +(now === 0); continue }
+    const before = where(i - 1);
+    if (before < 0) continue;
+    r[i] = op === 'enters' ? +(now === 1 && before === 0) : +(now === 0 && before === 1);
   }
   return r;
 }

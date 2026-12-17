@@ -1,0 +1,520 @@
+{
+ "version": 1,
+ "shaped_stocks": [
+  "ADMR",
+  "ADRO",
+  "AMMN",
+  "AMRT",
+  "ANTM",
+  "ARTO",
+  "ASII",
+  "BBCA",
+  "BBNI",
+  "BBRI",
+  "BMRI",
+  "BREN",
+  "BRMS",
+  "BRPT",
+  "BUMI",
+  "CUAN",
+  "DEWA",
+  "DSSA",
+  "GOTO",
+  "INCO",
+  "JECX",
+  "MDKA",
+  "MEDC",
+  "PGAS",
+  "PTRO",
+  "RAJA",
+  "TINS",
+  "TLKM",
+  "TPIA",
+  "UNTR",
+  "WIFI"
+ ],
+ "algos": {
+  "A3": {
+   "5": {
+    "events": 3701,
+    "control": 121947,
+    "event_mean": -0.18287824456816112,
+    "control_mean": 0.13085556087727257,
+    "effect": -0.3137338054454337,
+    "ci95_month": [
+     -0.6749648834883122,
+     0.0996648147028195
+    ],
+    "placebo_p": 0.9751243781094527,
+    "halves": {
+     "first": {
+      "effect": -0.5237159662033565,
+      "events": 1253
+     },
+     "second": {
+      "effect": -0.20619541930071555,
+      "events": 2448
+     }
+    },
+    "stocks_above_control": [
+     150,
+     378
+    ],
+    "shaped_stocks": {
+     "events": 394,
+     "mean": 0.4733012853117204
+    }
+   },
+   "10": {
+    "events": 2896,
+    "control": 121700,
+    "event_mean": -0.2566502332263034,
+    "control_mean": 0.3489837169627329,
+    "effect": -0.6056339501890363,
+    "ci95_month": [
+     -1.2478425182540853,
+     0.08750873309548948
+    ],
+    "placebo_p": 1.0,
+    "halves": {
+     "first": {
+      "effect": -0.99181270415412,
+      "events": 971
+     },
+     "second": {
+      "effect": -0.4111457512629338,
+      "events": 1925
+     }
+    },
+    "stocks_above_control": [
+     140,
+     341
+    ],
+    "shaped_stocks": {
+     "events": 318,
+     "mean": 1.2131425853215045
+    },
+    "placebo_p_holm": 1.0,
+    "pass": false
+   },
+   "20": {
+    "events": 2581,
+    "control": 121060,
+    "event_mean": -0.19909826670886,
+    "control_mean": 0.9606983356716132,
+    "effect": -1.159796602380473,
+    "ci95_month": [
+     -1.9899320359000239,
+     -0.16004289706762723
+    ],
+    "placebo_p": 1.0,
+    "halves": {
+     "first": {
+      "effect": -1.185739065288435,
+      "events": 859
+     },
+     "second": {
+      "effect": -1.1543721310173516,
+      "events": 1722
+     }
+    },
+    "stocks_above_control": [
+     133,
+     324
+    ],
+    "shaped_stocks": {
+     "events": 282,
+     "mean": 1.1912692987200961
+    }
+   }
+  },
+  "A4": {
+   "5": {
+    "events": 334,
+    "control": 126088,
+    "event_mean": 0.030653172667031374,
+    "control_mean": 0.12540960569114346,
+    "effect": -0.09475643302411207,
+    "ci95_month": [
+     -0.991343357350841,
+     0.6360669382363887
+    ],
+    "placebo_p": 0.5522388059701493,
+    "halves": {
+     "first": {
+      "effect": -1.0561394891040694,
+      "events": 97
+     },
+     "second": {
+      "effect": 0.30012805751089994,
+      "events": 237
+     }
+    },
+    "stocks_above_control": [
+     15,
+     42
+    ],
+    "shaped_stocks": {
+     "events": 26,
+     "mean": -2.3649362247873906
+    }
+   },
+   "10": {
+    "events": 280,
+    "control": 125833,
+    "event_mean": 0.04384859264538548,
+    "control_mean": 0.34983855946838566,
+    "effect": -0.30598996682300017,
+    "ci95_month": [
+     -1.4654652652895201,
+     0.9644755280315856
+    ],
+    "placebo_p": 0.6766169154228856,
+    "halves": {
+     "first": {
+      "effect": -1.9647191226843894,
+      "events": 82
+     },
+     "second": {
+      "effect": 0.37557649303379104,
+      "events": 198
+     }
+    },
+    "stocks_above_control": [
+     9,
+     29
+    ],
+    "shaped_stocks": {
+     "events": 20,
+     "mean": -2.2285388374536965
+    },
+    "placebo_p_holm": 1.0,
+    "pass": false
+   },
+   "20": {
+    "events": 263,
+    "control": 125176,
+    "event_mean": -0.5770666872680041,
+    "control_mean": 0.9765784138431624,
+    "effect": -1.5536451011111665,
+    "ci95_month": [
+     -3.176150175161226,
+     0.08685934497407044
+    ],
+    "placebo_p": 0.8805970149253731,
+    "halves": {
+     "first": {
+      "effect": -3.0461922713237675,
+      "events": 79
+     },
+     "second": {
+      "effect": -0.9481559778695896,
+      "events": 184
+     }
+    },
+    "stocks_above_control": [
+     9,
+     16
+    ],
+    "shaped_stocks": {
+     "events": 20,
+     "mean": -1.033941852464215
+    }
+   }
+  },
+  "A5": {
+   "5": {
+    "events": 1122,
+    "control": 125234,
+    "event_mean": 0.480862560600038,
+    "control_mean": 0.12198147202171927,
+    "effect": 0.35888108857831874,
+    "ci95_month": [
+     -0.31396534704484175,
+     0.8094779841957044
+    ],
+    "placebo_p": 0.20398009950248755,
+    "halves": {
+     "first": {
+      "effect": 0.4897262969824169,
+      "events": 370
+     },
+     "second": {
+      "effect": 0.2947596492317571,
+      "events": 752
+     }
+    },
+    "stocks_above_control": [
+     74,
+     161
+    ],
+    "shaped_stocks": {
+     "events": 84,
+     "mean": 2.198451632321255
+    }
+   },
+   "10": {
+    "events": 894,
+    "control": 124984,
+    "event_mean": 1.0670242340139047,
+    "control_mean": 0.33772315223181965,
+    "effect": 0.7293010817820851,
+    "ci95_month": [
+     -0.2693406790367757,
+     1.7577398387140297
+    ],
+    "placebo_p": 0.1691542288557214,
+    "halves": {
+     "first": {
+      "effect": 1.0997753007278757,
+      "events": 292
+     },
+     "second": {
+      "effect": 0.5479044424493547,
+      "events": 602
+     }
+    },
+    "stocks_above_control": [
+     55,
+     113
+    ],
+    "shaped_stocks": {
+     "events": 66,
+     "mean": 2.2924852344913464
+    },
+    "placebo_p_holm": 0.845771144278607,
+    "pass": false
+   },
+   "20": {
+    "events": 787,
+    "control": 124345,
+    "event_mean": 2.5384067269270485,
+    "control_mean": 0.9341545299673262,
+    "effect": 1.6042521969597223,
+    "ci95_month": [
+     0.25615499446994217,
+     3.0658252440820304
+    ],
+    "placebo_p": 0.014925373134328358,
+    "halves": {
+     "first": {
+      "effect": 1.3283696438282369,
+      "events": 259
+     },
+     "second": {
+      "effect": 1.7285605384637657,
+      "events": 528
+     }
+    },
+    "stocks_above_control": [
+     35,
+     83
+    ],
+    "shaped_stocks": {
+     "events": 62,
+     "mean": 4.3588547638802835
+    }
+   }
+  },
+  "A6": {
+   "5": {
+    "events": 21546,
+    "control": 64525,
+    "event_mean": 0.13638310820067268,
+    "control_mean": 0.1908717485004804,
+    "effect": -0.05448864029980771,
+    "ci95_month": [
+     -0.43334421385685296,
+     0.35400050010212425
+    ],
+    "placebo_p": 1.0,
+    "halves": {
+     "first": {
+      "effect": 0.2299902130584367,
+      "events": 7773
+     },
+     "second": {
+      "effect": -0.20263836695590573,
+      "events": 13773
+     }
+    },
+    "stocks_above_control": [
+     370,
+     773
+    ],
+    "shaped_stocks": {
+     "events": 708,
+     "mean": 0.6445182403056623
+    }
+   },
+   "10": {
+    "events": 15329,
+    "control": 64391,
+    "event_mean": 0.5165574573917353,
+    "control_mean": 0.3500632987659175,
+    "effect": 0.1664941586258178,
+    "ci95_month": [
+     -0.5544467139400098,
+     0.9355015894299733
+    ],
+    "placebo_p": 0.7960199004975125,
+    "halves": {
+     "first": {
+      "effect": 0.500074560374655,
+      "events": 5516
+     },
+     "second": {
+      "effect": -0.001569520076144082,
+      "events": 9813
+     }
+    },
+    "stocks_above_control": [
+     384,
+     760
+    ],
+    "shaped_stocks": {
+     "events": 516,
+     "mean": 1.012250336580239
+    },
+    "placebo_p_holm": 1.0,
+    "pass": false
+   },
+   "20": {
+    "events": 12349,
+    "control": 64045,
+    "event_mean": 0.8518128280329239,
+    "control_mean": 0.7565071954669281,
+    "effect": 0.09530563256599578,
+    "ci95_month": [
+     -0.934064538125206,
+     0.9805717553141243
+    ],
+    "placebo_p": 0.26865671641791045,
+    "halves": {
+     "first": {
+      "effect": 0.36715704707541014,
+      "events": 4450
+     },
+     "second": {
+      "effect": -0.015257025128934454,
+      "events": 7899
+     }
+    },
+    "stocks_above_control": [
+     395,
+     748
+    ],
+    "shaped_stocks": {
+     "events": 423,
+     "mean": 1.1597588347836556
+    }
+   }
+  },
+  "A7": {
+   "5": {
+    "events": 2258,
+    "control": 125964,
+    "event_mean": -0.11956899658185771,
+    "control_mean": 0.12546938364093216,
+    "effect": -0.24503838022278987,
+    "ci95_month": [
+     -0.6342441834176774,
+     0.27641077296171024
+    ],
+    "placebo_p": 0.8905472636815921,
+    "halves": {
+     "first": {
+      "effect": -0.36739201356032003,
+      "events": 791
+     },
+     "second": {
+      "effect": -0.17931366692153444,
+      "events": 1467
+     }
+    },
+    "stocks_above_control": [
+     134,
+     312
+    ],
+    "shaped_stocks": {
+     "events": 206,
+     "mean": 0.10530510200870045
+    }
+   },
+   "10": {
+    "events": 2253,
+    "control": 125712,
+    "event_mean": -0.13710405694106867,
+    "control_mean": 0.3473534684324537,
+    "effect": -0.4844575253735224,
+    "ci95_month": [
+     -1.0404130454161633,
+     0.15255209230359235
+    ],
+    "placebo_p": 0.9104477611940298,
+    "halves": {
+     "first": {
+      "effect": -0.09094931783314172,
+      "events": 791
+     },
+     "second": {
+      "effect": -0.6957707518978283,
+      "events": 1462
+     }
+    },
+    "stocks_above_control": [
+     130,
+     311
+    ],
+    "shaped_stocks": {
+     "events": 206,
+     "mean": 1.575284971902909
+    },
+    "placebo_p_holm": 1.0,
+    "pass": false
+   },
+   "20": {
+    "events": 2096,
+    "control": 125059,
+    "event_mean": -0.2699595059096698,
+    "control_mean": 0.9764406641614736,
+    "effect": -1.2464001700711433,
+    "ci95_month": [
+     -2.0134442804021218,
+     -0.3803888004640732
+    ],
+    "placebo_p": 0.9900497512437811,
+    "halves": {
+     "first": {
+      "effect": -0.9572130740179536,
+      "events": 737
+     },
+     "second": {
+      "effect": -1.394126630537076,
+      "events": 1359
+     }
+    },
+    "stocks_above_control": [
+     126,
+     301
+    ],
+    "shaped_stocks": {
+     "events": 192,
+     "mean": 1.7245453905706167
+    }
+   }
+  }
+ },
+ "lines": {
+  "A1": {
+   "picks": 22775,
+   "median_diff_vs_foreign": -0.0038415012433681284,
+   "share_more_than_foreign": 0.4893084522502744
+  },
+  "A2": {
+   "picks": 22483,
+   "median_diff_vs_foreign": 0.44741475310144574,
+   "share_more_than_foreign": 0.8302272828359205
+  }
+ }
+}

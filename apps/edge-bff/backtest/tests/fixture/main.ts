@@ -8,6 +8,8 @@
    that routes those answers (a refused read: monograms); without either the fixture has no logo list (as the design
    reference), every ticker shows its monogram and no image is asked. */
 import '../../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
+import '../../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
+import '../../../shared/broker-row.css';   // EXEC-TERMINAL-REFINE R9: a broker row as every add-broker menu shows it
 import '../../src/styles/backtest.css';
 import '../../../terminal/src/styles/spin.css';
 import '../../src/styles/design.css';

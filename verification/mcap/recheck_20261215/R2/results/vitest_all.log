@@ -1,0 +1,123 @@
+
+ RUN  v3.2.4 /home/user/saniti/apps/edge-bff/screener
+
+ ✓ tests/core/flow.test.ts (24 tests) 26643ms
+   ✓ catalog (P5_FLOW.md section 2) > holds one generated entry per FL of flowRegistry.json (its name, family, unit, tip, outputs and parameters), the Screener's versions as flow-kinds.json states them, then the Screener's own entries; FL31 and ksei_net REQUIRES_DATA  2639ms
+   ✓ catalog (P5_FLOW.md section 2) > every FL output has its kind in flow-kinds.json (the build fails without one), with the ADV floor flags of EXEC.md  20516ms
+   ✓ parity with the Terminal (P5_FLOW.md section 5) > every FL the Terminal computes as it is, at its default parameters, equals computeFlow called the Terminal's way, bit for bit, on every candle of every stock (FL34 at the last broker date only, its guard)  610ms
+   ✓ parameter refusals (P5_FLOW.md section 1) > a select or switch whose every option gives the same values (the Terminal's "Plot") is display-only, derived by the generator's probe: not a condition parameter, refused if sent, its default used; one that changes a value (FL34 "Change line vs") stays (QA unit B, QA5)  2500ms
+ ✓ tests/core/oracle.test.ts (2 tests) 13807ms
+   ✓ whole screens equal an independent brute-force reading of the rules (semantic review oracle) > for 240 random definitions: cold, pre-warmed, pruned and exhaustive runs all equal the oracle  13796ms
+ ✓ tests/core/lookback.test.ts (44 tests) 9302ms
+   ✓ a window-class pattern reads exactly its stated window > breakdown: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  344ms
+   ✓ a window-class pattern reads exactly its stated window > volspike: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  321ms
+   ✓ a window-class pattern reads exactly its stated window > macross: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  397ms
+   ✓ a window-class pattern reads exactly its stated window > squeeze: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  330ms
+   ✓ a window-class pattern reads exactly its stated window > stoch_cross_in_zone: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  396ms
+   ✓ a window-class pattern reads exactly its stated window > new_high: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  855ms
+   ✓ a window-class pattern reads exactly its stated window > hammer: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  443ms
+   ✓ a window-class pattern reads exactly its stated window > hanging_man: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  418ms
+   ✓ a window-class pattern reads exactly its stated window > bullish_marubozu: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  344ms
+   ✓ a window-class pattern reads exactly its stated window > bearish_marubozu: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  392ms
+   ✓ a window-class pattern reads exactly its stated window > bullish_harami: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  341ms
+   ✓ a window-class pattern reads exactly its stated window > bearish_harami: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  383ms
+   ✓ a window-class pattern reads exactly its stated window > piercing_line: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  348ms
+   ✓ a window-class pattern reads exactly its stated window > dark_cloud_cover: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  303ms
+   ✓ a window-class pattern reads exactly its stated window > evening_star: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  326ms
+   ✓ a window-class pattern reads exactly its stated window > three_white_soldiers: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  374ms
+   ✓ a window-class pattern reads exactly its stated window > three_black_crows: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  344ms
+ ✓ tests/core/registry-cost.test.mjs (13 tests) 8237ms
+   ✓ cost probe: work, not time > classes a window loop O(N·n), also over an internal intermediate array or through reduce, and a running or recursive kernel O(N)  1628ms
+   ✓ cost probe: work, not time > measures the same work, to the character, when every clock jumps at random (a noisy clock cannot flip a class)  3594ms
+   ✓ cost probe: work, not time > runs only below the optimizing compiler, whose block counts depend on when it takes over  492ms
+   ✓ cost probe: work, not time > stops the build, naming the numbers, when the growth is between the classes  509ms
+   ✓ cost probe: work, not time > refuses lengths too close to tell the classes apart: a window loop at a large default would come out O(N)  628ms
+   ✓ cost probe: work, not time > stops when the measured code was compiled before the meter started (V8 gives it no block counts)  552ms
+   ✓ a lowered cost_class needs a reviewed reason (the probe does not count work inside built-ins) > refuses a lowering the probe derives (a window inside built-ins measures O(N)) with the rule, the fix and a right and a wrong example; the right one passes, a raise needs nothing  821ms
+ ✓ tests/page/flow.test.ts (21 tests) 8707ms
+   ✓ every flow condition the page offers is one the core accepts, and reads back > every measure x test x comparison on every drawn output, at the catalog setup  4537ms
+   ✓ the broker sessions at the boundary: the page's hint against the worker's own depth probe (the worker is the authority) > at any other setup the page never blocks what the worker takes (a select, a capped baseline or a run limit makes the hint wrong)  2723ms
+ ✓ tests/core/flow-screener.test.ts (13 tests) 5267ms
+   ✓ the anchor N sessions back (FL18, FL19, FL20, FL44, FL45; decisions D, E) > equals computeFlow on the candles up to each session with the anchor N sessions before it, bit for bit; missing before N sessions of data  2772ms
+   ✓ the anchored series is computed only where a screen reads it (P5b cost) > resolved under a reach R, it holds the full series' value on the last R + 1 sessions (to the last with broker data), and the full series' first value when one of them has none  397ms
+   ✓ the anchored series is computed only where a screen reads it (P5b cost) > a screen's cells equal the full computation's, test by test: a value, a cross within 3, K of N, a streak, local operators, a percentile, a moving average (the whole history)  407ms
+   ✓ FL23 screener version (decision B): series a, b, c, Top-K holders, lookback, the count of holders that moved > series a and b of named brokers equal the Terminal's Broker Inventory (cumulative from the lookback's first session, and daily) summed in their order, bit for bit  459ms
+   ✓ FL23 screener version (decision B): series a, b, c, Top-K holders, lookback, the count of holders that moved > Top-K holders: the K brokers with the largest positive inventory over the lookback (ties by code); series c the holders' inventory as a percent of the lookback's traded value; the count of holders that rose or fell by at least the amount  847ms
+ ✓ tests/page/flow-qa5.test.ts (14 tests) 3333ms
+   ✓ the fixture's broker data is the same in every engine (20-question test, item A) > does not depend on the engine's sort: data built under another sort algorithm is identical  1854ms
+ ✓ tests/core/evaluate.test.ts (15 tests) 2485ms
+   ✓ parity with the backtest core (conditionSeries[at]) on 200 tickers > gt, lt, crosses_above and crosses_below at the evaluation bar equal the Backtest's, cell for cell  2423ms
+ ✓ tests/core/screen.test.ts (14 tests) 2011ms
+   ✓ precomputed and dynamic are the same call at two times (report 6.7) > a pre-warmed snapshot and an empty cache give identical rows, cells and counts; only the source differs  484ms
+   ✓ presets on the synthetic market > every available preset runs; Minervini prunes and still equals its exhaustive run  313ms
+   ✓ the snapshot's declared series > pre-warming the declared series makes the default cards of rising, vs-MA and the Donchian prior band snapshot lookups  996ms
+ ✓ tests/page/fixture-units.test.ts (1 test) 1635ms
+   ✓ the fixture answers with the core's Cell.unit > for every condition of every fixture preset and of the extra columns: equal to the real core, on every cell and summary  915ms
+ ✓ tests/core/asof.test.ts (3 tests) 1628ms
+   ✓ every series a condition reads is causal: its value at a bar never reads a later bar > the 76 registry outputs at their start parameters and the declared derived series  1163ms
+   ✓ every series a condition reads is causal: its value at a bar never reads a later bar > every pattern signal at its catalog defaults (a candlestick pattern that fires on no ticker there also at its settings' limits and options)  320ms
+ ✓ tests/core/old-formulas.test.ts (14 tests) 1468ms
+ ✓ tests/page/operators.test.ts (7 tests) 1308ms
+   ✓ every operator the page offers is one the worker accepts, and reads back > measures x tests on RSI, MACD (two lines, a second series), SMA (a price level) and OBV (a volume-type line)  650ms
+ ✓ tests/page/plain-words.test.ts (8 tests) 1139ms
+   ✓ the catalog a user reads is plain words > on a Phase 1 publication (no cross-sectional file): metrics, fundamentals, indicators, presets and their reasons  450ms
+   ✓ the catalog a user reads is plain words > the page modules' own sentences (tooltips, notes, labels) name no decision, plan, flow or Feature id and no part of the service  566ms
+ ✓ tests/core/golden-grammar.test.mjs (1 test) 1764ms
+   ✓ golden grammar (EXEC-BACKTEST-REVAMP P0.1) > every offered test form and every preset gives the frozen result  1763ms
+ ✓ tests/page/pattern-operators.test.ts (11 tests) 958ms
+ ✓ tests/core/registry.test.ts (25 tests) 872ms
+   ✓ probes on the synthetic series (report 6.8) > scaling: price levels, price changes, volume levels and quantities, products and dimensionless outputs  548ms
+ ✓ tests/page/screen-gate.test.ts (23 tests) 1119ms
+ ✓ tests/page/bar-words.test.ts (11 tests) 837ms
+ ✓ tests/page/candles.test.ts (5 tests) 912ms
+ ✓ tests/core/candles.test.ts (6 tests) 1063ms
+   ✓ a screen tests a pattern on the bar, within N sessions, and inside the operators, as the core's signal says > state (on the evaluated bar) and event within N sessions  630ms
+ ✓ tests/page/timeframes.test.ts (10 tests) 758ms
+ ✓ tests/page/market-cap.test.ts (13 tests) 788ms
+ ✓ tests/page/add-condition.test.ts (15 tests) 736ms
+ ✓ tests/page/values.test.ts (37 tests) 743ms
+   ✓ the format comes from the catalog, never from the wire unit (ERRORS M355) > on the fixture catalog: every offered extra column has a format that is not raw, and the percent ones read %  671ms
+ ✓ tests/page/category-pick.test.ts (5 tests) 812ms
+ ✓ tests/page/extra-columns-core.test.ts (3 tests) 807ms
+ ✓ tests/page/stock-lists.test.ts (11 tests) 847ms
+ ✓ tests/page/qa-fixes.test.ts (4 tests) 804ms
+ ✓ tests/core/plan.test.ts (10 tests) 790ms
+   ✓ runPlan: pruned output = exhaustive output = brute force (property test) > for 600 random definitions over ALL, ANY and AT LEAST with 1-20 conditions  661ms
+ ✓ tests/page/refusals.test.ts (28 tests) 807ms
+   ✓ a saved screen's counts entry (POST counts) is worded on that screen's own cards > names the saved screen's card (not the page's, not its place in the request) and the fix  755ms
+ ✓ tests/core/operators.test.ts (31 tests) 679ms
+ ✓ tests/core/flow-lag.test.ts (19 tests) 410ms
+ ✓ tests/core/mapping.test.ts (3 tests) 409ms
+ ✓ tests/core/metrics.test.ts (7 tests) 462ms
+   ✓ series() > explicit defaults hit the same key and give bit-identical tails, for all 60 indicators and 122 outputs  445ms
+ ✓ tests/core/transforms.test.ts (21 tests) 226ms
+ ✓ tests/page/forms.test.ts (829 tests) 226ms
+ ✓ tests/core/params.test.ts (61 tests) 203ms
+ ✓ tests/core/evaluate-primitives.test.ts (6 tests) 126ms
+ ✓ tests/core/flow-basis.test.ts (20 tests) 116ms
+ ✓ tests/page/example.test.ts (3 tests) 84ms
+ ✓ tests/core/validate.test.ts (24 tests) 82ms
+ ✓ tests/core/not-series.test.ts (12 tests) 79ms
+ ✓ tests/page/workspace-tabs.test.ts (24 tests) 29ms
+ ✓ tests/bundle/bundle.test.mjs (35 tests) 99ms
+ ✓ tests/core/stock-lists.test.ts (10 tests) 24ms
+ ✓ tests/core/catalog.test.ts (8 tests) 44ms
+ ✓ tests/page/logos.test.ts (11 tests) 32ms
+ ✓ tests/page/page.test.ts (21 tests) 37ms
+ ✓ tests/core/timeframe.test.ts (17 tests) 62ms
+ ✓ tests/page/quick-ui.test.ts (4 tests) 10ms
+ ✓ tests/page/not-series-refusals.test.ts (3 tests) 10ms
+ ✓ tests/core/contract.test.ts (8 tests) 7ms
+ ✓ tests/page/chg1d-kinds.test.ts (4 tests) 9ms
+ ✓ tests/page/time-text.test.ts (4 tests) 8ms
+ ✓ tests/core/universe.test.ts (14 tests) 12ms
+ ✓ tests/core/pricecheck.test.ts (7 tests) 5ms
+ ✓ tests/core/xsection.test.ts (6 tests) 5ms
+ ✓ tests/core/match.test.ts (5 tests) 4ms
+ ✓ tests/page/company-name.test.ts (1 test) 3ms
+ ✓ tests/core/reach.test.mjs (10 tests) 266383ms
+   ✓ history class on real prices (UD36) > every output the registry classes window reads no bar before its window, on every stock and cut  10205ms
+   ✓ history class on real prices (UD36) > catches every output the reach probe moved out of window, read as window  10886ms
+   ✓ history class on real prices (UD36) > the reach probe on the synthetic shapes: SMA, Donchian and Price Action keep their window; the last swing low does not  553ms
+   ✓ effective windows on real prices (UD55) > beyond its window every output reads the full history's value within 0.1 % of its magnitude, on every stock and cut, at every measured setting  201516ms
+   ✓ effective windows on real prices (UD55) > a planted unadjusted split moves every output by more than 0.1 % of its magnitude only inside its window  43149ms

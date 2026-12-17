@@ -1,0 +1,12 @@
+Starting Container
+OUT {"q": "catalog", "ms": 1, "part": 0, "rows": [[["corporate_action_on_price_grid", "corporate_action_payout", "corporate_action_price_basis", "enqueue_feature04_equity_price_row()", "overview_stock_size(date)", "validate_idx_optional_volume()", "stock_traded_value_20d(date)", "stock_market_cap(date)"]]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0
+JOB_DECLARED db_long_job
+MIG APPLY 20261214_004_overview_size_market_cap.sql sha256=03208595c04b527269d30b98d909bd175573989b6acc0a61504145493043dfb8
+MIG APPLY 20261214_005_sector_weight_market_cap.sql sha256=c80652f5ca118e399646a1b8f2cb35b2245334fce5f99a303f848087f63b1477
+OUT {"q": "bodies", "ms": 1, "part": 0, "rows": [["feature_08_weight", "d50d377f4793bc09e0715d8899709ebe"], ["overview_stock_size", "c92044bc9b3f37ce497a4fa30212a332"], ["stock_market_cap", "5ebc48d2948b51a12b8101ce25690cc9"], ["stock_traded_value_20d", "8d4257378d620c389f04d5c2391563a4"]]}
+OUT {"q": "latest", "ms": 1, "part": 0, "rows": [["2026-12-14"]]}
+OUT {"q": "grants", "ms": 1, "part": 0, "rows": [["pgweb_reader", true, true, true], ["terminal_market_reader", true, true, true]]}
+OUT {"q": "sizes_1214", "ms": 26, "part": 0, "rows": [[820, "market_cap", "market_cap", "8535"]]}
+OUT {"q": "weights_1214", "ms": 26, "part": 0, "rows": [[820, "market_cap", "8535"]]}

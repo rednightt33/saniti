@@ -29,7 +29,7 @@ describe('the Leaderboard tables sort with the shared rule', () => {
     expect(sortMark([{ k: 'net', dir: -1 }], 'net')).toBe(' ▼');
     expect(sortMark([{ k: 'net', dir: -1 }, { k: 't', dir: 1 }], 't')).toBe(' ▲2');
     expect(sortMark([{ k: 'net', dir: -1 }], 'v')).toBe('');
-    expect(sortNote([{ k: 'net', dir: -1 }, { k: 't', dir: 1 }], k => ({ net: 'Net 5D', t: 'Ticker' } as Record<string, string>)[k])).toBe('Sorted by Net 5D ↓, then Ticker ↑');
+    expect(sortNote([{ k: 'net', dir: -1 }, { k: 't', dir: 1 }], k => ({ net: 'Net 5D', t: 'Ticker' } as Record<string, string>)[k])).toBe('Ranked by Net 5D ↓ + Ticker ↑');
   });
   it('the page keeps no copy of the rule, the mark or the note', () => {
     expect(table).toMatch(/import \{ sortClick, sortMark, sortNote, type SortKey \} from '\.\.\/\.\.\/shared\/table-sort\.ts'/);

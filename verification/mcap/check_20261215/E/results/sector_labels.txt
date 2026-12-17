@@ -1,0 +1,62 @@
+tab:ov 
+   Tile size = market capitalisation · colour = 5D return − IHSG · grouped by industry · the strongest sector this week until you lock one
+   [data-tip] <b>Industrials industry B</b><br>4 stocks · Rp 316.14T · 5D vs IHSG (weighted) +6.0 pp
+   [data-tip] <b>XOCQ</b> PT Contoh XOCQ Tbk<br>Industrials industry B<br>5D +6.89% · vs IHSG +7.23 pp<br>Market capitalisation Rp 177.99T
+   [data-tip] <b>XMCQ</b> PT Contoh XMCQ Tbk<br>Industrials industry B<br>5D +4.19% · vs IHSG +4.53 pp<br>Market capitalisation Rp 126.50T
+   [data-tip] <b>XPCK</b> PT Contoh XPCK Tbk<br>Industrials industry B<br>5D +4.42% · vs IHSG +4.76 pp<br>Market capitalisation Rp 7.90T
+   [data-tip] <b>XNCK</b> PT Contoh XNCK Tbk<br>Industrials industry B<br>5D +0.97% · vs IHSG +1.31 pp<br>Market capitalisation Rp 3.75T
+   [data-tip] <b>Industrials industry A</b><br>5 stocks · Rp 48.18T · 5D vs IHSG (weighted) −2.7 pp
+   [data-tip] <b>XKCQ</b> PT Contoh XKCQ Tbk<br>Industrials industry A<br>5D −8.10% · vs IHSG −7.76 pp<br>Market capitalisation Rp 20.02T
+   [data-tip] <b>XLCK</b> PT Contoh XLCK Tbk<br>Industrials industry A<br>5D +0.43% · vs IHSG +0.77 pp<br>Market capitalisation Rp 11.80T
+   [data-tip] <b>XICQ</b> PT Contoh XICQ Tbk<br>Industrials industry A<br>5D +0.54% · vs IHSG +0.88 pp<br>Market capitalisation Rp 9.87T
+   [data-tip] <b>XJCK</b> PT Contoh XJCK Tbk<br>Industrials industry A<br>5D +3.29% · vs IHSG +3.63 pp<br>Market capitalisation Rp 3.29T
+   [data-tip] <b>XNEW</b> PT Contoh Baru Tbk<br>Industrials industry A<br>5D −2.21% · vs IHSG −1.87 pp<br>Market capitalisation Rp 3.19T
+win:rcCard 
+   Basket weighted by market capitalisation: −1.5% · official index −9.3%
+   Weight
+win:mkCard 
+   Weight
+   Value traded
+   size = weight (market capitalisation) · colour = 5D − IHSG
+   9 of 9 · Basket weighted by market capitalisation: +4.5% · official index +1.2%
+   Weight in
+tab:rs 
+   Return since 25 Aug · the 10 largest by weight · the strongest sector this week until you lock one
+win:rsD 
+   Weight in
+win:rsL 
+   9 · the 10 largest by weight · in view 25 Aug – 17 Nov · Basket weighted by market capitalisation: −1.5% · official index −9.3%
+   Weight
+win:rsA 
+   9 · in view 10 Nov – 17 Nov · Basket weighted by market capitalisation: +4.5% · official index +1.2%
+   Weight
+tab:rot 
+   Dot = stock · across = 1M − IHSG, up = 5D − IHSG (pp) · size = weight · green = 5D above IHSG
+   [data-tip] <b>XOCQ</b> · Leading<br>PT Contoh XOCQ Tbk<br>1M +5.14% · vs IHSG +6.38 pp<br>5D +6.89% · vs IHSG +7.23 pp<br>Market capitalisation Rp 177.
+   [data-tip] <b>XMCQ</b> · Improving<br>PT Contoh XMCQ Tbk<br>1M −4.63% · vs IHSG −3.39 pp<br>5D +4.19% · vs IHSG +4.53 pp<br>Market capitalisation Rp 12
+   [data-tip] <b>XKCQ</b> · Lagging<br>PT Contoh XKCQ Tbk<br>1M −14.45% · vs IHSG −13.21 pp<br>5D −8.10% · vs IHSG −7.76 pp<br>Market capitalisation Rp 20
+   [data-tip] <b>XLCK</b> · Leading<br>PT Contoh XLCK Tbk<br>1M −0.46% · vs IHSG +0.78 pp<br>5D +0.43% · vs IHSG +0.77 pp<br>Market capitalisation Rp 11.8
+   [data-tip] <b>XICQ</b> · Improving<br>PT Contoh XICQ Tbk<br>1M −2.46% · vs IHSG −1.22 pp<br>5D +0.54% · vs IHSG +0.88 pp<br>Market capitalisation Rp 9.
+   [data-tip] <b>XPCK</b> · Leading<br>PT Contoh XPCK Tbk<br>1M +6.34% · vs IHSG +7.58 pp<br>5D +4.42% · vs IHSG +4.76 pp<br>Market capitalisation Rp 7.90
+   [data-tip] <b>XNCK</b> · Improving<br>PT Contoh XNCK Tbk<br>1M −5.32% · vs IHSG −4.08 pp<br>5D +0.97% · vs IHSG +1.31 pp<br>Market capitalisation Rp 3.
+   [data-tip] <b>XJCK</b> · Leading<br>PT Contoh XJCK Tbk<br>1M +2.91% · vs IHSG +4.15 pp<br>5D +3.29% · vs IHSG +3.63 pp<br>Market capitalisation Rp 3.29
+   [data-tip] <b>XNEW</b> · Weakening<br>PT Contoh Baru Tbk<br>1M +1.14% · vs IHSG +2.38 pp<br>5D −2.21% · vs IHSG −1.87 pp<br>Market capitalisation Rp 3.
+win:rotC 
+   across = 1M − IHSG, up = 5D − IHSG (pp) · size = weight
+   size = weight
+   Weight
+win:pmM 
+   22 stocks · Baskets weighted by market capitalisation: A − B −8.33 pp · official indexes A − B +0.62 pp
+   Weight
+   [title] Share of the spread = the stock's return × its weight at the start, A positive and B negative; the shares add up to the two baskets' A − B
+win:pmR 
+   22 stocks · in view 2 Jun – 17 Nov · Baskets weighted by market capitalisation: A − B −19.03 pp · official indexes A − B +4.42 pp
+   Weight
+win:pmT 
+   β = move per 1% IHSG move · corr = how closely they move · size = weight
+   size = weight
+   Weight
+win:pmS 
+   20 stocks · over 1M · Baskets weighted by market capitalisation: A − B +9.00 pp · official indexes A − B +4.95 pp
+   Weight
+   [title] Share of the gap = the stock's return × its weight at the start, the leader positive and the laggard negative; the shares add up to the bask

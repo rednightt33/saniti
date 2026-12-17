@@ -28,8 +28,8 @@ import { runPreview } from './preview.ts';
 import type { PreviewTask } from './preview.ts';
 import { CancelledRun, isCancelled, runTask } from './run.ts';
 import type { CountsEntryOut, CountsTask, RunOutcome, RunTask, ThreadEnv } from './run.ts';
-import { PHASE1_FILES, ThreadSnapshot, buildSnapshot, prewarmChunk, snapshotDigest } from './snapshot.ts';
-import type { PublicationState, ReadFile, SnapshotDesc, SnapshotReference } from './snapshot.ts';
+import { OPTIONAL_FILES, ThreadSnapshot, buildSnapshot, prewarmChunk, snapshotDigest } from './snapshot.ts';
+import type { OptionalFile, PublicationState, ReadFile, SnapshotDesc, SnapshotReference } from './snapshot.ts';
 import { decodeBrokerDay } from './broker.ts';
 import { FrameView, buildFrame } from './intraday.ts';
 import type { FrameDesc } from './intraday.ts';
@@ -40,7 +40,7 @@ import type { BrokerStore } from './broker.ts';
 export interface BrokerBuild { read: { name: string; date: string; file: FileEntry }[]; carry: string[]; from: BrokerStore | null; missing: number }
 export interface BuildTask {
   kind: 'build';
-  files: Record<ReadFile, FileEntry>;
+  files: Record<ReadFile, FileEntry> & Partial<Record<OptionalFile, FileEntry>>;   // + the optional files indexed (EXEC-MCAP M5-4)
   broker: BrokerBuild;
   ref: SnapshotReference; state: PublicationState;       // P5a: with the brokers' classification when it was read
   engine: { screener_engine: string; registry: string; screener_registry: string };
@@ -108,17 +108,28 @@ function start(d: ThreadData): void {
       case 'build': {
         if (!client) throw new Error('build: this thread has no terminal client');
         const t0 = performance.now();
-        // every file of the worker's one file list (snapshot.ts PHASE1_FILES), decoded by name into the build's input,
+        // every file of the worker's one file list (snapshot.ts PHASE1_FILES, and OPTIONAL_FILES when indexed), decoded by name into the build's input,
         // and beside them the broker days to read (P4), each checked as soon as it is read
         const b = task.broker;
+        // EXEC-MCAP M5-4: and the optional files the refresh found indexed (snapshot.ts OPTIONAL_FILES), by name
+        // re-check agents_20261215-mcap-r1 R1 (D-02 part 2): an optional file that cannot be read (download, gzip, sha256)
+        // is left out with its reason, as one refused by its content check is; a required file still fails the build
+        const unreadable: { file: string; reason: string }[] = [];
+        const optional = new Set<string>(OPTIONAL_FILES);
+        const all = Object.keys(task.files) as (ReadFile | OptionalFile)[];
+        const read = await Promise.all(all.map(n => client.file(task.files[n] as FileEntry, `The ${n} cross-sectional file`, n).then(r => r, (e: unknown) => {
+          if (!optional.has(n)) throw e;
+          unreadable.push({ file: n, reason: (e instanceof Error ? e.message : String(e)).slice(0, 300) }); return null;
+        })));
+        const names = all.filter((_, k) => read[k] !== null);
         const [got, days] = await Promise.all([
-          Promise.all(PHASE1_FILES.map(n => client.file(task.files[n], `The ${n} cross-sectional file`, n))),
+          Promise.resolve(read.filter((r): r is NonNullable<typeof r> => r !== null)),
           Promise.all(b.read.map(async r => decodeBrokerDay((await client.file(r.file, `The ${r.name} cross-sectional file`, r.name)).doc, r.name, r.file.sha256))),
         ]);
-        const byName = <T>(f: (k: number) => T) => Object.fromEntries(PHASE1_FILES.map((n, k) => [n, f(k)])) as Record<ReadFile, T>;
+        const byName = <T>(f: (k: number) => T) => Object.fromEntries(names.map((n, k) => [n, f(k)])) as Record<ReadFile, T> & Partial<Record<OptionalFile, T>>;
         const t1 = performance.now();
         if (b.carry.length && !b.from) throw new Error('build: broker days to carry without the held store');
-        const built = await buildSnapshot({ ...byName(k => got[k].doc), ref: task.ref, state: task.state, engine: task.engine,
+        const built = await buildSnapshot({ ...byName(k => got[k].doc), ref: task.ref, state: task.state, engine: task.engine, fileShas: byName(k => (task.files[names[k]] as FileEntry).sha256), unreadable,
           tailLength: task.tailLength, capBudgetMs: d.env.capBudgetMs, withinMax: d.env.withinMax, presets: task.presets,
           broker: { days, carry: b.carry.length ? { from: b.from as BrokerStore, names: b.carry } : null, missing: b.missing } });
         return { ...built, cached: byName(k => got[k].cached), download_ms: Math.round(t1 - t0), decode_ms: Math.round(performance.now() - t1), downloads: client.stats.downloads, download_bytes: client.stats.download_bytes };

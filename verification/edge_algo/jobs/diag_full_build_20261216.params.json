@@ -1,0 +1,51 @@
+{
+ "mode": "APPLY",
+ "migrations": [],
+ "probes": [
+  [
+   "activity_1",
+   null,
+   "SELECT pid, usename, application_name, state, wait_event_type, wait_event, date_trunc('second', now() - query_start) AS running, date_trunc('second', now() - xact_start) AS in_tx, left(regexp_replace(query, '\\s+', ' ', 'g'), 140) AS query FROM pg_stat_activity WHERE state <> 'idle' AND pid <> pg_backend_pid() AND backend_type = 'client backend' ORDER BY query_start"
+  ],
+  [
+   "sleep_1",
+   null,
+   "SELECT pg_sleep(4)"
+  ],
+  [
+   "activity_2",
+   null,
+   "SELECT pid, usename, application_name, state, wait_event_type, wait_event, date_trunc('second', now() - query_start) AS running, date_trunc('second', now() - xact_start) AS in_tx, left(regexp_replace(query, '\\s+', ' ', 'g'), 140) AS query FROM pg_stat_activity WHERE state <> 'idle' AND pid <> pg_backend_pid() AND backend_type = 'client backend' ORDER BY query_start"
+  ],
+  [
+   "sleep_2",
+   null,
+   "SELECT pg_sleep(4)"
+  ],
+  [
+   "activity_3",
+   null,
+   "SELECT pid, usename, application_name, state, wait_event_type, wait_event, date_trunc('second', now() - query_start) AS running, date_trunc('second', now() - xact_start) AS in_tx, left(regexp_replace(query, '\\s+', ' ', 'g'), 140) AS query FROM pg_stat_activity WHERE state <> 'idle' AND pid <> pg_backend_pid() AND backend_type = 'client backend' ORDER BY query_start"
+  ],
+  [
+   "waiting_locks",
+   null,
+   "SELECT pid, locktype, mode, relation::regclass::text, classid, objid FROM pg_locks WHERE NOT granted"
+  ],
+  [
+   "advisory_held",
+   null,
+   "SELECT pid, classid, objid, mode, granted FROM pg_locks WHERE locktype = 'advisory'"
+  ],
+  [
+   "db_io",
+   null,
+   "SELECT blks_read, blks_hit, temp_files, pg_size_pretty(temp_bytes) AS temp FROM pg_stat_database WHERE datname = current_database()"
+  ],
+  [
+   "edge_algo_rows",
+   null,
+   "SELECT (SELECT count(*) FROM public.edge_algo_day) AS days, (SELECT count(*) FROM public.edge_algo_pick) AS picks"
+  ]
+ ]
+}

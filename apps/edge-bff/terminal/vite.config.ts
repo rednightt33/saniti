@@ -1,4 +1,5 @@
 import { defineConfig, type Plugin } from 'vite';
+import { fileURLToPath } from 'node:url';
 import { labAlias, labProbe, releaseFilter } from '../shared/release-filter.mjs';
 
 /* The reference page inlines lightweight-charts-drawing 0.6.2 with one change: its accent colour "#1e53e5" is "#171717"
@@ -49,7 +50,10 @@ export function terminalConfig({ lab = false } = {}) {
     plugins: [releaseFilter({ lab }), drawingInk(), classicScriptAtEnd(), labProbe({ lab })],
     // the Web Worker's bundle takes only these (checker L1): the same filter, so the worker carries no lab item either
     worker: { plugins: () => [releaseFilter({ lab })] },
-    resolve: { alias: labAlias({ lab }) },
+    /* '@edge-lab-algo' (FUTURE_PLAN EDGE-ALGO-FLOW): the EDGE algo of the Flow Timeline (app/algo/), the lab build only, apart
+       from '@edge-lab': the workers import '@edge-lab' in Node for its formulas (apps/backtest-worker/loader), and a page
+       module (its stylesheet, the DOM) must not reach them */
+    resolve: { alias: { ...labAlias({ lab }), '@edge-lab-algo': fileURLToPath(new URL(lab ? './src/app/algo/index.ts' : './src/lab/none.ts', import.meta.url)) } },
     optimizeDeps: { exclude: ['lightweight-charts-drawing'] },
     build: { outDir: lab ? '../static/terminal-app-lab' : '../static/terminal-app', emptyOutDir: true, assetsDir: 'assets',
              sourcemap: false, target: 'es2022', cssCodeSplit: false, rollupOptions: { output: { format: 'iife' as const, inlineDynamicImports: true } } },

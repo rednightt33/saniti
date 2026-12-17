@@ -117,8 +117,9 @@ try:
         page.dispatch_event('.fw[data-win="bs"]', 'pointerdown'); page.click('.fw[data-win="bs"] tbody tr[data-b]:nth-child(2)'); page.wait_for_timeout(300)
         page.dispatch_event('.fw[data-win="inv"]', 'pointerdown')
         report['after_pick'] = {'window': page.evaluate(chips, '.fw[data-win=inv]'), 'panel': page.evaluate(chips, '#invLegend')}
-        # crosshair: hovering the window chart moves the main chart's crosshair (its legend date)
-        box = page.locator('.fw[data-win="inv"] .pw-svg').bounding_box()
+        # crosshair: hovering the window chart moves the main chart's crosshair (its legend date); since EXEC-TERMINAL-REFINE R5
+        # the window draws two panes (the close above the brokers): the brokers' pane
+        box = page.locator('.fw[data-win="inv"] .pw-pane[data-p="2"] .pw-svg').bounding_box()
         page.mouse.move(box['x'] + box['width'] * .6, box['y'] + box['height'] / 2); page.wait_for_timeout(300)
         report['cross'] = {'window_at': J("document.querySelector('.fw[data-win=inv] .pw-at')?.textContent"), 'panel_date': J("document.querySelector('#invBody .rp-invdate')?.textContent")}
         page.screenshot(path=str(out / 'pop-three.png'))

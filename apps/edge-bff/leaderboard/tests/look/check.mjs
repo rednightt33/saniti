@@ -51,8 +51,9 @@ const step = async (name, fn) => {
   if (SHOTS && page) await page.screenshot({ path: join(SHOTS, name.split(' ')[0] + '.png') }).catch(() => {});
 };
 const must = (ok, msg) => { if (!ok) throw new Error(msg) };
-/* C15: a zoom, a reset and a throw glide; after the wait, also until no chart says it still glides (data-glide) */
-const settle = async (ms = 250) => { await page.waitForTimeout(ms); await page.waitForFunction(() => !document.querySelector('[data-glide]'), null, { timeout: 4000 }).catch(() => {}); await page.waitForTimeout(150) };   // a card drawn again at its new height after the last frame
+/* C15: a zoom, a reset and a throw glide; after the wait, also until no chart says it still glides (data-glide) and no axis
+   still fades its numbers (data-fade, EXEC-SMOOTH-SCATTER) */
+const settle = async (ms = 250) => { await page.waitForTimeout(ms); await page.waitForFunction(() => !document.querySelector('[data-glide],[data-fade]'), null, { timeout: 4000 }).catch(() => {}); await page.waitForTimeout(150) };   // a card drawn again at its new height after the last frame
 const text = s => page.locator(s).first().innerText().catch(() => '');
 const count = s => page.locator(s).count();
 const noSideways = async () => { const o = await page.evaluate(() => { const v = document.getElementById('view'); return { sw: v.scrollWidth, cw: v.clientWidth, bw: document.documentElement.scrollWidth, ww: innerWidth } }); must(o.sw <= o.cw + 1 && o.bw <= o.ww + 1, `sideways scroll ${JSON.stringify(o)}`) };
@@ -182,7 +183,7 @@ await step('S1 a window table sorts by its header (and Enter), with aria-sort an
   const v = await page.locator('.fw-r tbody tr[data-t] td:nth-child(3)').evaluateAll(t => t.map(x => +x.textContent.replace(/,/g, '')));
   must(v.every((x, i) => !i || v[i - 1] >= x), `close not sorted ${v.slice(0, 5)}`);
   await page.focus('.fw-r th[data-k="ss"]'); await page.keyboard.press('Enter'); await settle(200);
-  must(/Sorted by .* then/.test(await text('.fw-r .tnote')), 'no two-key note');
+  must(/Ranked by .* \+ /.test(await text('.fw-r .tnote')), 'no two-key note');
 });
 await step('S2 a window search filters, and no match names the query (D-18)', async () => {
   await open(); await page.click('#card-f1 .fwx'); await settle(800);
@@ -366,7 +367,9 @@ await step('ZA1 UD188: a scatter (f4) and a per-session chart (p1) widen their y
     must(host, `${sel}: no zoom host`);
     const H = '[data-za1]', pl = (await page.locator(H).getAttribute('data-plot')).split(',').map(Number), sv = await page.locator(H + ' > svg').boundingBox();
     const ax = sv.x + pl[0] - 14, ay = sv.y + (pl[2] + pl[3]) / 2;
-    const ys = () => page.evaluate(() => { const sv = document.querySelector('[data-za1] > svg'), o = sv.getBoundingClientRect(); return JSON.stringify([...sv.querySelectorAll('text[data-ax="yl"]')].map(t => [t.textContent, Math.round(t.getBoundingClientRect().top - o.top)])) });
+    // a scatter on a canvas (EXEC-SMOOTH-SCATTER) gives its y labels in host.__drawn; a date chart in its svg
+    const ys = () => page.evaluate(() => { const h = document.querySelector('[data-za1]'); if (h.__drawn) return JSON.stringify(h.__drawn.ticks.y.filter(k => k[2] > 0.98).map(k => [k[1], Math.round(k[3])]).sort((a, b) => a[1] - b[1]));
+      const sv = h.querySelector(':scope > svg'), o = sv.getBoundingClientRect(); return JSON.stringify([...sv.querySelectorAll('text[data-ax="yl"]')].map(t => [t.textContent, Math.round(t.getBoundingClientRect().top - o.top)])) });
     const rs = () => page.evaluate(() => { const b = document.querySelector('[data-za1] > .zrs'); return !!b && !b.hidden });
     const d = await ys(), r0 = await rs();
     await page.mouse.move(ax, ay); await page.mouse.down(); await page.mouse.move(ax, ay + 70, { steps: 8 }); await page.mouse.up(); await settle(300);
@@ -463,11 +466,15 @@ await step('C6 the b4 and b5 windows draw without overview-stocks (F06)', async 
 for (const [w, theme] of [[1280, 'dark'], [390, 'light']]) {
   await step(`C7 Flow at ${w} ${theme}: axis labels apart (D08), treemap labels inside their tiles (D07), muted dots dim in dark (D06)`, async () => {
     await open(w, theme);
-    const o = await page.evaluate(() => { const t = [...document.querySelectorAll('#card-f4 svg text[data-ax=x]')].map(x => x.getBoundingClientRect()); let k = 0; for (let i = 1; i < t.length; i++) if (t[i].left < t[i - 1].right) k++; return k });
+    // EXEC-SMOOTH-SCATTER: the scatter is a canvas; its x labels are read from what it drew (host.__drawn), measured by the
+    // canvas' own font
+    const o = await page.evaluate(() => { const h = document.querySelector('#sc-f4'), d = h.__drawn, c = document.createElement('canvas').getContext('2d'); c.font = `10.5px ${getComputedStyle(h).fontFamily}`;
+      const t = d.texts.filter(x => d.ticks.x.some(k => k[1] === x.t && k[2] > 0.98)).map(x => { const w = c.measureText(x.t).width; return { left: x.x - w / 2, right: x.x + w / 2 } }).sort((a, b) => a.left - b.left);
+      let k = 0; for (let i = 1; i < t.length; i++) if (t[i].left < t[i - 1].right) k++; return k });
     must(o === 0, `${o} x labels of f4 overlap`);
     const c = await page.evaluate(() => { let k = 0; document.querySelectorAll('svg.tm g.tl').forEach(g => { const r = g.querySelector('rect').getBoundingClientRect(); g.querySelectorAll('text').forEach(t => { const b = t.getBoundingClientRect(); if (b.right > r.right + 0.5 || b.bottom > r.bottom + 0.5) k++ }) }); return k });
     must(c === 0, `${c} treemap labels pass their tile`);
-    const lum = await page.evaluate(() => { const m = getComputedStyle(document.querySelector('#card-f4 circle.dt.mute')).fill.match(/[\d.]+/g).map(Number); const v = m.slice(-3).map(x => (x > 1 ? x / 255 : x)); return (v[0] + v[1] + v[2]) / 3 });
+    const lum = await page.evaluate(() => { const f = document.querySelector('#sc-f4').__drawn.dots.find(d => d.fill === 'var(--lb-dim)').fill, i = document.createElement('i'); i.style.color = f; document.body.appendChild(i); const m = getComputedStyle(i).color.match(/[\d.]+/g).map(Number); i.remove(); const v = m.slice(-3).map(x => (x > 1 ? x / 255 : x)); return (v[0] + v[1] + v[2]) / 3 });
     must(theme === 'dark' ? lum < 0.3 : lum > 0.7, `muted dot lightness ${lum.toFixed(2)} in ${theme}`);
   });
 }
@@ -489,28 +496,30 @@ await step('U1 the treemap: a selected tile has no border, only a shadow, drawn 
   const far = tiles.find(x => rows.indexOf(x) > 12) ?? tiles[tiles.length - 1];
   await page.click(`.fw .tl[data-t="${far}"]`); await settle(900);
   const r = await page.evaluate(t => { const tr = document.querySelector(`.fw .fw-r tbody tr[data-t="${t}"]`), tw = document.querySelector('.fw .fw-r .tw'); if (!tr) return null; const a = tr.getBoundingClientRect(), b = tw.getBoundingClientRect(), c = getComputedStyle(tr.cells[0]); return { on: tr.classList.contains('on'), inView: a.top >= b.top && a.bottom <= b.bottom + 1, ribbon: c.boxShadow, h: a.height } }, far);
-  must(r && r.on && r.inView && /inset/.test(r.ribbon) && Math.round(r.h) === 36, `the row of a clicked tile ${JSON.stringify(r)}`);
+  // the row is 36 px (T5), grown at most 1.5x so the window's table shows whole rows (T2, EXEC-TERMINAL-REFINE R24)
+  must(r && r.on && r.inView && /inset/.test(r.ribbon) && r.h >= 35.5 && r.h <= 54, `the row of a clicked tile ${JSON.stringify(r)}`);
 });
 await step('U2 the scatters (UI-ENHANCE-BATCH 2, 7): f4 marks its selected dot as opsi 2 on the card (filled, guides from the axes stopping at the dot, chips held); p5 and b3 mark none on the card, opsi 2 in their window', async () => {
   await open();
-  const dot = s => page.evaluate(s => { const c = [...document.querySelectorAll(s + ' circle.dt:not(.mute)')][2] ?? document.querySelector(s + ' circle.dt'); c.closest('.card')?.scrollIntoView({ block: 'center' }); const b = c.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, t: c.dataset.t } }, s);
-  const opt2 = s => page.evaluate(s => { const g = document.querySelector(s + ' .selg'), c = g?.querySelector('circle.self'); if (!c) return null;
-    const cx = +c.getAttribute('cx'), cy = +c.getAttribute('cy'), ls = [...g.querySelectorAll('line.hvl')].map(l => [+l.getAttribute('x1'), +l.getAttribute('y1'), +l.getAttribute('x2'), +l.getAttribute('y2')]);
-    const chips = [...document.querySelectorAll(s + ' > svg g.axh text.axc')].map(t => t.textContent);
+  // EXEC-SMOOTH-SCATTER: the dots are on a canvas: their places are read from what it drew (host.__drawn, canvas px)
+  const dot = s => page.evaluate(s => { const h = document.querySelector(s), ds = h.__drawn.dots.filter(d => d.fill !== 'var(--lb-dim)' && d.fill !== 'var(--text)'), c = ds[2] ?? h.__drawn.dots[0]; h.closest('.card')?.scrollIntoView({ block: 'center' }); const b = h.querySelector('canvas.ssc').getBoundingClientRect(); return { x: b.x + c.x, y: b.y + c.y, t: c.n } }, s);
+  const opt2 = s => page.evaluate(s => { const h = document.querySelector(s), c = h.__drawn.dots.find(d => d.fill === 'var(--text)'); if (!c) return null;
+    const cx = c.x, cy = c.y, ls = [...h.querySelectorAll(':scope > svg g.axh line')].map(l => [+l.getAttribute('x1'), +l.getAttribute('y1'), +l.getAttribute('x2'), +l.getAttribute('y2')]);
+    const chips = [...h.querySelectorAll(':scope > svg g.axh text.axc')].map(t => t.textContent);
     const stops = ls.length === 2 && ls.every(l => Math.abs(l[0] - l[2]) < 0.6 ? Math.abs(Math.min(l[1], l[3]) - cy) < 0.6 : Math.abs(Math.max(l[0], l[2]) - cx) < 0.6);
-    return { ring: !!g.querySelector('.selm:not(.pkm)'), fill: getComputedStyle(c).fill, stops, chips: chips.length } }, s);
+    return { ring: h.__drawn.dots.some(d => d.fill === 'none'), stops, chips: chips.length } }, s);
   let d = await dot('#sc-f4'); await page.mouse.click(d.x, d.y); await page.mouse.move(5, 5); await settle(200);
   let m = await opt2('#sc-f4');
   must(m && !m.ring && m.stops && m.chips >= 2, 'f4 card: not opsi 2 (filled dot, guides stopping at it, two chips): ' + JSON.stringify(m));
   for (const [tb, id] of [['who', 'p5'], ['blk', 'b3']]) {
     await tab(tb); d = await dot(`#sc-${id}`); await page.mouse.click(d.x, d.y); await settle(150);
     must(await page.evaluate(() => document.querySelector('#openT').disabled === false), `${id}: the click did not select`);
-    must(await page.evaluate(id => document.querySelector(`#sc-${id} .selg`).innerHTML, id) === '', `${id}: a selected mark is drawn on the card`);
+    must(await page.evaluate(id => !document.querySelector(`#sc-${id}`).__drawn.dots.some(d => d.fill === 'var(--text)'), id), `${id}: a selected mark is drawn on the card`);
     await page.click(`#card-${id} .fwx`); await settle(500);
     if (await count('.xw') === 1) {
       await page.mouse.move(5, 5); await settle(150);
       m = await opt2(`#wsc-${id}`);
-      const dbg = await page.evaluate(id => ({ sel: document.querySelector('#openT')?.title, selg: document.querySelector(`#wsc-${id} .selg`)?.innerHTML.slice(0, 120), dots: document.querySelectorAll(`#wsc-${id} circle.dt`).length, picked: document.querySelector('.xw .fw-tab tr.on')?.dataset.t }), id);
+      const dbg = await page.evaluate(id => ({ sel: document.querySelector('#openT')?.title, dots: document.querySelector(`#wsc-${id}`)?.__drawn?.dots.length, picked: document.querySelector('.xw .fw-tab tr.on')?.dataset.t }), id);
       must(m && m.stops && m.chips >= 2, `${id} window: not opsi 2: ` + JSON.stringify({ m, dbg, d }));
       // UI-ENHANCE-BATCH 4: a zoom of the window's scatter lists only the stocks in its view, Reset zoom lists them all
       const before = await count('.xw .fw-tab tbody tr');
@@ -565,6 +574,58 @@ await step('U5 UI-ENHANCE-BATCH 1, 3, 5, 6, 10: the rank chart zooms with the wh
   must(ol.style === 'none' || /rgba\(0, 0, 0, 0\)|transparent/.test(ol.c) || ol.w === '0px', 'a clicked sector draws an outline: ' + JSON.stringify(ol));
   await page.keyboard.press('Escape'); await settle(300);
 });
+/* EXEC-TERMINAL-REFINE R13 (the user 2026-12-15: "shift + scroll = horizontal scroll"; CHART_INTERACTIONS C2, C3): on the
+   rank chart Shift + wheel, and a sideways swipe, move along the ranks and keep the span; zoomed out to the whole universe it
+   stays; the plain wheel still zooms */
+await step('R13 the rank chart: Shift + wheel and a sideways swipe move along the ranks with the span kept; the wheel still zooms', async () => {
+  await open(); await tab('flow'); await page.click('#card-f2 .fwx'); await settle(700);
+  const span = () => page.evaluate(() => { const n = [...document.querySelectorAll('.xw .dist .dax text[data-ax="x"]')].map(t => +t.textContent.slice(1)); return [n[0], n[n.length - 1], n.length] });
+  const sv = await page.locator('.xw .dist svg').boundingBox(); await page.mouse.move(sv.x + sv.width * 0.3, sv.y + sv.height * 0.4);
+  const full = await span();
+  await page.keyboard.down('Shift'); await page.mouse.wheel(0, 300); await page.keyboard.up('Shift'); await settle(300);
+  must(JSON.stringify(await span()) === JSON.stringify(full) && await page.evaluate(() => document.querySelector('.xw .dist .zrs').hidden), 'Shift + wheel moved the whole universe');
+  for (let k = 0; k < 6; k++) { await page.mouse.wheel(0, -200); await settle(40) } await settle(300);
+  const z = await span(); must(z[1] - z[0] < full[1] - full[0], `the wheel did not zoom: ${JSON.stringify([full, z])}`);
+  await page.keyboard.down('Shift'); for (let k = 0; k < 3; k++) { await page.mouse.wheel(0, 200); await settle(40) } await page.keyboard.up('Shift'); await settle(300);
+  const m = await span(); must(m[0] > z[0] && Math.abs((m[1] - m[0]) - (z[1] - z[0])) <= 10, `Shift + wheel did not move along the ranks with the span kept: ${JSON.stringify([z, m])}`);
+  await page.mouse.wheel(-200, 0); await settle(300);
+  const b = await span(); must(b[0] < m[0] && Math.abs((b[1] - b[0]) - (m[1] - m[0])) <= 10, `a sideways swipe did not move back along the ranks: ${JSON.stringify([m, b])}`);
+  await page.keyboard.press('Escape'); await settle(300);
+});
+/* EXEC-TERMINAL-REFINE R17 (the user 2026-12-15: "module leader board yang ada table di dalamnya tapi diatasnya ada chart ...
+   tambahkan fitur enlarge table seperti yang ada di sector analysis"): every window whose right panel holds a chart above its
+   table (the seven rank windows) has "Enlarge table" by the table's search: the table takes the whole right panel and the
+   button reads "Show chart"; the left panel stays; kept across the window's redraws, not after it closes */
+const RANKW = [['flow', 'f1'], ['flow', 'f2'], ['flow', 'f3'], ['flow', 'f5'], ['flow', 'f6'], ['who', 'p4'], ['blk', 'b2']];
+for (const w of [1440, 1152, 390]) await step(`R17 the rank windows: Enlarge table gives the table the right panel, Show chart gives the chart back (${w})`, async () => {
+  await open(w); const bad = [];
+  const geo = () => page.evaluate(() => { const r = q => document.querySelector(q)?.getBoundingClientRect(), R = r('.xw .fw-r'), T = r('.xw .fw-tab'), H = r('.xw .fw-tt'), L = r('.xw .fw-l'), b = document.querySelector('.xw #fw-big');
+    return { R: R && [R.top, R.bottom], T: T && [T.top, T.bottom], H: H && H.top, L: L && [L.width, L.height], chart: !!document.querySelector('.xw .fw-dist'), btn: b?.textContent, pressed: b?.getAttribute('aria-pressed'), bIn: !!b && b.getBoundingClientRect().right <= R.right + 0.5, side: document.documentElement.scrollWidth > innerWidth + 1 } });
+  for (const [t, id] of RANKW) {
+    await tab(t); await page.click(`#card-${id} .fwx`); await settle(700);
+    const a = await geo();
+    if (!a.chart || a.btn !== 'Enlarge table' || a.pressed !== 'false' || !a.bIn) { bad.push(`${id}: before ${JSON.stringify(a)}`); await page.keyboard.press('Escape'); await settle(300); continue }
+    await page.click('.xw #fw-big'); await settle(300);
+    const b = await geo();
+    if (b.chart || b.btn !== 'Show chart' || b.pressed !== 'true') bad.push(`${id}: enlarged ${JSON.stringify(b)}`);
+    if (w >= 1000 && (b.H - b.R[0] > 16 || Math.abs(b.T[1] - a.T[1]) > 1)) bad.push(`${id}: the table does not fill the right panel (${JSON.stringify([a, b])})`);
+    if (Math.abs(b.L[0] - a.L[0]) > 1 || (w >= 1000 && Math.abs(b.L[1] - a.L[1]) > 1)) bad.push(`${id}: the left panel changed (${JSON.stringify([a.L, b.L])})`);
+    if (b.side) bad.push(`${id}: sideways scroll`);
+    if (await page.evaluate(() => document.activeElement?.id) !== 'fw-big') bad.push(`${id}: the focus left the button`);
+    if (id === 'f2') { await page.locator('.xw .fw-k .seg button').nth(1).click(); await settle(400); const c = await geo(); if (c.chart || c.btn !== 'Show chart') bad.push(`${id}: a window control redrew the chart back ${JSON.stringify(c)}`) }
+    await page.click('.xw #fw-big'); await settle(400);
+    const d = await geo(); if (!d.chart || d.btn !== 'Enlarge table' || !(await count('.xw .dist svg'))) bad.push(`${id}: Show chart ${JSON.stringify(d)}`);
+    await page.click('.xw #fw-big'); await settle(200); await page.keyboard.press('Escape'); await settle(300);
+    await page.click(`#card-${id} .fwx`); await settle(600);
+    const e = await geo(); if (!e.chart || e.btn !== 'Enlarge table') bad.push(`${id}: kept after the window closed ${JSON.stringify(e)}`);
+    await page.keyboard.press('Escape'); await settle(300);
+  }
+  // a window with its chart beside the table (not above it) has no such button
+  await tab('flow'); await page.click('#card-f4 .fwx'); await settle(600);
+  if (await count('.xw #fw-big')) bad.push('f4: an Enlarge table in a window without a chart above its table');
+  await page.keyboard.press('Escape'); await settle(300);
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
 await step('U3 the per-session charts: the legend above, a click hides a series; a clicked day is marked and its window row follows both ways', async () => {
   await open(); await tab('who');
   const lg = await page.evaluate(() => { const s = document.querySelector('#ss-p1'), l = s.previousElementSibling; return { ok: l.classList.contains('xlg'), n: l.querySelectorAll('.xlg-i').length, above: l.getBoundingClientRect().bottom <= s.getBoundingClientRect().top + 1 } });
@@ -585,7 +646,7 @@ await step('U4 sort, sectors, windows and fields: the shared mark and note, a se
   await page.click('#card-spnet th[data-k="n5"]'); await settle(150);
   must(/^\s*Clear sort\s*$/.test(await text('#card-spnet .tnote')) && /▼$/.test((await text('#card-spnet th[data-k="n5"]')).trim()), 'one key: no Clear sort or no ▼');
   await page.click('#card-spnet th[data-k="nv5"]'); await settle(150);
-  must(/Sorted by .*↓, then .*↓ · Clear sort/.test(await text('#card-spnet .tnote')) && /▼2$/.test((await text('#card-spnet th[data-k="nv5"]')).trim()), 'two keys: no note or no rank');
+  must(/Ranked by .*↓ \+ .*↓ · Clear sort/.test(await text('#card-spnet .tnote')) && /▼2$/.test((await text('#card-spnet th[data-k="nv5"]')).trim()), 'two keys: no note or no rank');
   await page.click('#card-spnet .tnote [data-clr]'); await settle(150);
   const sec = await page.locator('#card-p2 g.sr[data-sec]').nth(1).getAttribute('data-sec');
   await page.click(`#card-p2 g.sr[data-sec="${sec}"] text.sl`); await settle(200);
@@ -618,25 +679,31 @@ await step('M1 390 px: every tab without sideways scroll, a window fits', async 
 /* ---------- K, L, R: check C1207 (2026-12-07): the tables, the windows' keyboard, the filter bar ---------- */
 const tabOf = id => Object.keys(IDS).find(t => IDS[t].includes(id));
 const LONG = ['f4', 'p5', 'p6', 'spnet', 'spcons', 'b3', 'b4', 'b5', 'b6'];
-/** where the focus is: inside the window or not, and a table row's index (its place under the spacer of the rows above) */
-const inWin = () => page.evaluate(() => { const e = document.activeElement, tr = e?.matches?.('tbody tr[data-t]') ? e : null; return { inside: !!e?.closest('.fw'), i: tr ? Math.round((tr.getBoundingClientRect().top - tr.parentElement.getBoundingClientRect().top) / tr.offsetHeight) : null, tag: `${e?.tagName}.${e?.className}` } });
-await step('K1 Tab walks the rows of every long window table and never leaves the window; a far scroll keeps the focus inside (C1207-D04, E03, F05)', async () => {
+/** where the focus is: inside the window or not, and a table row's index (its place under the spacer of the rows above; the
+    row's height as laid out: a row grown to whole rows, R24, is 37.55 px, and offsetHeight's 38 put row 42 at 41.5) */
+const inWin = () => page.evaluate(() => { const e = document.activeElement, tr = e?.matches?.('tbody tr[data-t]') ? e : null; return { inside: !!e?.closest('.fw'), i: tr ? Math.round((tr.getBoundingClientRect().top - tr.parentElement.getBoundingClientRect().top) / tr.getBoundingClientRect().height) : null, tag: `${e?.tagName}.${e?.className}` } });
+/* UD245 A (the user 2026-12-14: "4A", one Tab stop per table on every EDGE page; UI_TABLES_LAYOUT T11): the arrow keys walk a
+   table's rows, a Tab leaves the table and the focus stays inside the window (it walked the rows by Tab before) */
+await step('K1 the arrow keys walk the rows of every long window table and never leave the window; Tab leaves the table, not the window; a far scroll keeps the focus inside (C1207-D04, E03, F05; UD245 A)', async () => {
   for (const w of [1440, 390]) {
     await open(w); let cur = 'flow';
     for (const id of LONG) {
       const t = tabOf(id); if (t !== cur) { await tab(t); cur = t }
       await page.click(`#card-${id} .fwx`); await settle(700);
       await page.focus('.fw .fw-r tbody tr[data-t]');
-      const total = await page.evaluate(() => { const tw = document.querySelector('.fw .fw-r .tw'), sp = [...tw.querySelectorAll('tbody tr.sp')].map(x => x.offsetHeight), rows = tw.querySelectorAll('tbody tr[data-t]'); return Math.round((sp[0] + sp[1]) / rows[0].offsetHeight) + rows.length });
+      const total = await page.evaluate(() => { const tw = document.querySelector('.fw .fw-r .tw'), sp = [...tw.querySelectorAll('tbody tr.sp')].map(x => x.getBoundingClientRect().height), rows = tw.querySelectorAll('tbody tr[data-t]'); return Math.round((sp[0] + sp[1]) / rows[0].getBoundingClientRect().height) + rows.length });
       let last = 0;
-      for (let k = 1; k <= Math.min(60, total); k++) {                          // past the last row the window's Tab cycle wraps
-        await page.keyboard.press('Tab');
+      for (let k = 1; k <= Math.min(60, total - 1); k++) {
+        await page.keyboard.press('ArrowDown'); await settle(40);
         const a = await inWin();
-        must(a.inside, `${w} ${id}: Tab ${k} left the window for ${a.tag}`);
-        if (last === total - 1) break;
-        must(a.i !== null && +a.i === last + 1, `${w} ${id}: Tab ${k} went to ${a.tag} (row ${a.i}) after row ${last}`);
+        must(a.inside, `${w} ${id}: ↓ ${k} left the window for ${a.tag}`);
+        must(a.i !== null && +a.i === last + 1, `${w} ${id}: ↓ ${k} went to ${a.tag} (row ${a.i}) after row ${last}`);
         last = +a.i;
       }
+      await page.keyboard.press('Tab'); await settle(40);
+      const out = await inWin();
+      must(out.inside && out.i === null, `${w} ${id}: Tab from a row went to ${out.tag} (row ${out.i}), not out of the table inside the window`);
+      await page.keyboard.press('Shift+Tab'); await settle(40);
       await page.evaluate(() => { const tw = document.querySelector('.fw .fw-r .tw'); tw.scrollTop = tw.scrollHeight });
       await settle(150);
       must((await inWin()).inside, `${w} ${id}: a far scroll dropped the focus out of the window`);
@@ -716,6 +783,39 @@ for (const w of [1440, 1280, 390]) {
     must(seen >= 20 && !fails.length, `${seen} tables; ${fails.slice(0, 6).join('; ')}`);
   });
 }
+/* EXEC-TERMINAL-REFINE R24 (UI_TABLES_LAYOUT T2, the user 2026-12-10: whole rows; found by sub-agent S3 2026-12-15): every
+   window's table shows whole rows only: the lowest row in view ends on its box's foot (±0.5 px, the foot read from the box's
+   own edges: clientHeight rounds to a whole pixel), at its top, after a sort and after the screen is resized. The boxes took
+   a flex share of the window and cut their last row by 2-34 px (measured 2026-12-16 at 1440, 1152, 390 before the fix) */
+const T2 = () => page.evaluate(() => [...document.querySelectorAll('.fw .tw')].filter(tw => tw.querySelector('tbody tr[data-t]') && tw.scrollHeight > tw.clientHeight + 1).map(tw => {
+  const r = tw.getBoundingClientRect(), foot = r.bottom - (tw.offsetHeight - tw.clientHeight - tw.clientTop), th = tw.querySelector('thead').getBoundingClientRect();
+  const seen = [...tw.querySelectorAll('tbody tr[data-t]')].map(x => x.getBoundingClientRect()).filter(x => x.top < foot - 0.5 && x.bottom > th.bottom + 0.5);
+  return seen.length ? +(Math.max(...seen.map(x => x.bottom)) - foot).toFixed(2) : null }));
+for (const w of [1440, 1152, 390]) await step(`R24 every window table shows whole rows: its last row in view ends on the box's foot, after a sort and a resize too (${w})`, async () => {
+  const bad = [];
+  await open(w);
+  for (const t of ['flow', 'who', 'blk']) {
+    if (t !== 'flow') await tab(t);
+    for (const id of IDS[t]) {
+      await page.click(`#card-${id} .fwx`); await settle(700);
+      if (id === 'p2' || id === 'p3') { await page.locator('.fw-l [data-sec]').first().click(); await settle(500) }
+      const a = await T2();
+      if (a.some(c => c === null || Math.abs(c) > 0.5)) bad.push(`${id}: ${a.join(' ')} px`);
+      if (a.length && w !== 390) {
+        await page.locator('.fw .fw-r th.sort:not(.l)').first().click(); await settle(200);
+        const b = await T2(); if (b.some(c => c === null || Math.abs(c) > 0.5)) bad.push(`${id} after a sort: ${b.join(' ')} px`);
+      }
+      if (a.length && (id === 'f1' || id === 'p1' || id === 'b4')) {
+        const vp = page.viewportSize(); await page.setViewportSize({ width: vp.width, height: vp.height - 77 }); await settle(500);
+        const c = await T2(); if (c.some(x => x === null || Math.abs(x) > 0.5)) bad.push(`${id} after a resize: ${c.join(' ')} px`);
+        await page.setViewportSize(vp); await settle(400);
+      }
+      await page.keyboard.press('Escape'); await settle(200);
+    }
+  }
+  must(!bad.length, bad.slice(0, 8).join('; '));
+});
+
 await step('R1 at 390 and 800 px every window table scrolls in its own box: the rows in view are drawn at its top, middle and end, and a sort takes <= 100 ms (C1207-F01)', async () => {
   const fails = [];
   for (const w of [390, 800]) {
@@ -732,7 +832,7 @@ await step('R1 at 390 and 800 px every window table scrolls in its own box: the 
           await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); await settle(60);
           const v = await page.evaluate(() => {
             const tw = document.querySelector('.fw .fw-r .tw'), r = tw.getBoundingClientRect(), top = Math.max(r.top + 40, 0), bot = Math.min(r.bottom, innerHeight);
-            const rows = [...tw.querySelectorAll('tbody tr[data-t]')], sp = [...tw.querySelectorAll('tbody tr.sp')].map(x => x.offsetHeight), rh = rows[0]?.offsetHeight || 40;
+            const rows = [...tw.querySelectorAll('tbody tr[data-t]')], sp = [...tw.querySelectorAll('tbody tr.sp')].map(x => x.getBoundingClientRect().height), rh = rows[0]?.getBoundingClientRect().height || 40;
             const total = Math.round((sp[0] + sp[1]) / rh) + rows.length;
             return { total, own: tw.scrollHeight > tw.clientHeight + 1, vis: rows.filter(x => { const b = x.getBoundingClientRect(); return b.bottom > top && b.top < bot }).length, need: Math.max(0, Math.min(total, Math.floor((bot - top) / rh))), last: Math.max(-1, ...rows.map(x => Math.round((x.getBoundingClientRect().top - x.parentElement.getBoundingClientRect().top) / rh))) };
           });

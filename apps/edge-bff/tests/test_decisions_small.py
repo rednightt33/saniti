@@ -379,8 +379,9 @@ def plan_principal(grants):
 def test_the_shown_attributes_are_the_screener_catalogs_row_entries():
     """One definition: the Screener catalog's universe entries that name their /universe row field (the worker's
     tests/shown.test.ts holds them to the rows it answers); the user's list: last price, 1-day change, average traded
-    value, history bars, index membership."""
-    assert catalog.SHOWN_ATTRIBUTES == {'last', 'chg_1d_pct', 'adv20_idr', 'bars', 'index_membership'}
+    value, history bars, index membership; EXEC-MCAP M5-4 (2026-12-14): market cap, which every result row and /universe
+    row now carry (`market_cap`, `cap`), so by the same rule it is not gated by id (asked of the user, register MC13)."""
+    assert catalog.SHOWN_ATTRIBUTES == {'last', 'chg_1d_pct', 'adv20_idr', 'bars', 'index_membership', 'cap'}
     metrics = json.loads(catalog.SCREENER_METRICS.read_text())['metrics']
     assert catalog.SHOWN_ATTRIBUTES == {m['id'] for m in metrics if m['kind'] == 'universe' and 'row' in m}
     assert catalog.SHOWN_ATTRIBUTES <= {e['id'] for e in releases.entries('screener_metric')}

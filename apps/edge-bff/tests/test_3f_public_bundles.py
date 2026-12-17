@@ -52,9 +52,12 @@ def missing(reason):
 
 def lab_markers():
     """What would name a lab item in a file: the id of every lab item of the release file, and for a lab indicator the
-    formula key its registry entries give it (the formula map is keyed by it)."""
+    formula key its registry entries give it (the formula map is keyed by it); a kind the server hands out only to its
+    holders (releases.SERVED_ONLY_TO_HOLDERS, the data sets) is no leak (ERRORS M818)."""
     marks = set()
     for kind in releases.KINDS:
+        if kind in releases.SERVED_ONLY_TO_HOLDERS:        # a data set: served only through a server check (UD215 A)
+            continue
         for e in releases.entries(kind):
             if e['stage'] == releases.LAB:
                 marks.add(e['id'])

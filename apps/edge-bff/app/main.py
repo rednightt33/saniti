@@ -30,6 +30,7 @@ from .layouts import Layouts
 from .monitor import ModelCatalog, run_refusal, visible as visible_models
 from .auth_flows import AuthFlows, ended_here
 from .mailer import EmailSender
+from .alerts import Alerts
 from .preferences import Preferences
 from .shell_files import ShellFiles
 from .presets import Presets
@@ -45,6 +46,7 @@ from .leaderboard import Leaderboard
 from .watchlist import Watchlist
 from .radar import Radar
 from .examples import Examples
+from . import notices as notices_module
 from . import support as support_module
 from .admin import Admin
 from .screener import MESSAGES as SCREENER_MESSAGES, Screeners
@@ -300,6 +302,7 @@ def create_app(settings=None, store=None, orc=None):
     layouts = Layouts(settings, store)
     presets = Presets(settings, store)
     drawings = Drawings(settings, store)
+    alerts = Alerts(settings, store)                     # EXEC-TERMINAL-ALERTS A4
     radar = Radar(settings)
     overview = Overview(settings)                       # EXEC-OVERVIEW O4
     sector = Sector(settings)                           # EXEC-SECTOR-ANALYSIS S3
@@ -309,6 +312,7 @@ def create_app(settings=None, store=None, orc=None):
     watchlist = Watchlist(settings, store)              # EXEC-WATCHLIST L3
     examples = Examples(store, overview, watchlist.files, sector=sector)   # 3e, the example mode (ERRORS M527)
     support = support_module.Support(settings, store)   # Phase 4, the contact-support panel (the user, 2026-11-22)
+    notices = notices_module.Notices(settings, store)    # EXEC-SYNC-15DES: what the admins are told about an account
     # EXEC-MU-ACCOUNTS beta/live: the AI loop claims only the runs this site queued (config.py EDGE_SITE)
     worker.claim = functools.partial(store.claim, site=settings.site)
     housekeeping = Housekeeping(settings, store)        # ERRORS R2-33: the hourly purges, their own task
@@ -329,6 +333,7 @@ def create_app(settings=None, store=None, orc=None):
     # ERRORS R2-37: every password derivation and Pwned Passwords call runs on this pool, apart from the database's
     password_work = PasswordWork()
     flows = AuthFlows(settings, store, auth, throttle, sender, password_work=password_work)
+    flows.notices = notices
     # Phase 4, the admin page (CONTRACT 10; the user, 2026-11-22: "1A 2A 3A", "1A, 2B, 3A"): the beta only, the code step
     admin = Admin(settings, store, flows, support, session_cookie)
     # EXEC-TERMINAL-SPEED step 5: one pooled HTTP client to terminal-api, made on first use and closed at shutdown
@@ -356,7 +361,7 @@ def create_app(settings=None, store=None, orc=None):
         async def warm_pages():
             await asyncio.sleep(page_files.WARM_DELAY_S)
             try:
-                owner = await asyncio.to_thread(auth.owner_principal, settings.owner)
+                owner = await asyncio.to_thread(auth.owner_principal, auth.configured_owner())
             except Exception as e:
                 startup_log.warning(json.dumps({'event': 'page_files_warm_skipped', 'error': type(e).__name__}))
                 return
@@ -368,6 +373,9 @@ def create_app(settings=None, store=None, orc=None):
             started['tasks'].append(asyncio.create_task(worker.run()))
         if settings.backtest_loop_enabled and backtests.loop:
             started['tasks'].append(asyncio.create_task(backtests.loop.run()))
+        # EXEC-TERMINAL-ALERTS A4: the exchange with the alert-worker (none while ALERT_WORKER_URL is unset)
+        if alerts.start_loop(auth.owner_principal):
+            started['tasks'].append(asyncio.create_task(alerts.loop.run()))
         if settings.housekeeping_enabled:
             started['tasks'].append(asyncio.create_task(housekeeping.run()))
             # Phase 4: a support ticket's Telegram summary not accepted yet is sent again (app/support.py), by the
@@ -383,6 +391,12 @@ def create_app(settings=None, store=None, orc=None):
                 await support.retry_telegram()
             except Exception as e:                          # noqa: BLE001 - logged by its class; the loop goes on
                 logging.getLogger('edge_bff.support').warning(json.dumps({'event': 'support_retry_failed',
+                                                                          'error': type(e).__name__}))
+            try:
+                # EXEC-SYNC-15DES: the day's registration summary when due, and the notices Telegram has not accepted
+                await notices.turn()
+            except Exception as e:                          # noqa: BLE001 - logged by its class; the loop goes on
+                logging.getLogger('edge_bff.notices').warning(json.dumps({'event': 'notice_turn_failed',
                                                                           'error': type(e).__name__}))
 
     async def start_up():
@@ -456,6 +470,8 @@ def create_app(settings=None, store=None, orc=None):
         housekeeping.stop()
         if backtests.loop:
             backtests.loop.stop()
+        if alerts.loop:
+            alerts.loop.stop()
         for running in [starter, *started['tasks']]:
             if running:
                 running.cancel()
@@ -477,6 +493,7 @@ def create_app(settings=None, store=None, orc=None):
         await leaderboard.aclose()
         await watchlist.aclose()
         await support.aclose()
+        await notices.aclose()
         await sender.aclose()
         password_work.close()
 
@@ -486,6 +503,7 @@ def create_app(settings=None, store=None, orc=None):
     app.state.auth_flows, app.state.email_sender = flows, sender
     app.state.auth = auth                                 # EXEC-MU-ACCOUNTS Phase 1 (tests add routes with need and admin)
     app.state.support = support                           # Phase 4 (tests give its Telegram client a fake transport)
+    app.state.notices = notices                           # EXEC-SYNC-15DES (tests give it a fake transport and a clock)
 
     def error(code, status):
         # EXEC-MU-ACCOUNTS Phase 0 (CONTRACT.md section 3): every refusal in the full shape {code, message, details}
@@ -1013,6 +1031,8 @@ def create_app(settings=None, store=None, orc=None):
     presets.routes(app, auth)
     # EXEC-DRAW-PANES (user 2026-11-07: "semua gambar harus di simpan di akun EDGE"): the Terminal's drawings, /api/v1/terminal/drawings
     drawings.routes(app, auth)
+    # EXEC-TERMINAL-ALERTS A4: the alerts, their log and settings, /api/v1/alerts (terminal.alerts)
+    alerts.routes(app, auth)
     # EXEC-RADAR R6, EXEC-OVERVIEW O4: /api/v1/radar and /api/v1/overview (index and files), the owner's only
     radar.routes(app, auth)
     overview.routes(app, auth)

@@ -9,6 +9,8 @@ import doc from './backtest-registry.json' with { type: 'json' };
 export interface RegistryParam {
   key: string; type: 'integer' | 'number' | 'enum' | 'boolean'; default: unknown;
   min?: number; max?: number; step?: number; options?: string[]; workbook_default?: unknown;
+  /** EXEC-ALPHA-SMI-MTF: the value names a timeframe whose bars the formula reads (calc/mtf.ts) */
+  reads_timeframe?: boolean;
 }
 export interface RegistryIndicator {
   id: string; key: string; name: string; category: string; function: string; inputs: string[];
@@ -26,6 +28,35 @@ export const BY_ID: Record<string, RegistryIndicator> = Object.fromEntries(REGIS
 /** Content hash of the two sources the registry is built from (indRegistry.json and indicators.ts), written by the
     generator; the worker re-checks it against the files at start, so a stale artifact cannot run. */
 export const REGISTRY_VERSION: string = REGISTRY.registry_version;
+const BY_KEY: Record<string, RegistryIndicator> = Object.fromEntries(REGISTRY.indicators.map(r => [r.key, r]));
+/** EXEC-ALPHA-SMI-MTF (UD252): the timeframes an indicator's parameters name for it to read (its `reads_timeframe`
+    parameters, the value given or the default), each once; none for every other indicator. */
+/** EXEC-ALPHA-SMI-MTF (UD252, UD257 A): every timeframe the indicators referenced anywhere in a condition read through
+    their parameters (an indicator condition, or an indicator reference {kind: 'indicator', indicator, params} inside a
+    Screener-form test), with its place in the request; the loader loads those bars and the plan's timeframe limit counts
+    them (tflimit.ts). */
+export function indicatorTimeframes(node: unknown, place: string, out: { timeframe: string; place: string }[] = []): { timeframe: string; place: string }[] {
+  // an explicit stack, not recursion: a request nested thousands of levels deep is read like a flat one (ERRORS M524)
+  const stack: [unknown, string][] = [[node, place]];
+  while (stack.length) {
+    const [x, at] = stack.pop()!;
+    if (Array.isArray(x)) { for (let i = x.length - 1; i >= 0; i--) stack.push([x[i], `${at}[${i}]`]); continue }
+    if (x === null || typeof x !== 'object') continue;
+    const o = x as Record<string, unknown>, r = o.kind === 'indicator' && typeof o.indicator === 'string' ? BY_ID[o.indicator] : undefined;
+    if (r) for (const q of r.params) if (q.reads_timeframe)
+      out.push({ timeframe: String((o.params as Record<string, unknown> | undefined)?.[q.key] ?? q.default), place: `${at}.params.${q.key}` });
+    const keys = Object.keys(o);
+    for (let i = keys.length - 1; i >= 0; i--) { const v = o[keys[i]]; if (v !== null && typeof v === 'object') stack.push([v, `${at}.${keys[i]}`]) }
+  }
+  return out;
+}
+/** Whether a resolved series reads other timeframes anywhere in its reference (never pinned in a daily snapshot). */
+export const readsFrames = (ref: unknown): boolean => indicatorTimeframes(ref, '').length > 0;
+export function readsTimeframes(key: string, params: Params): string[] {
+  const r = BY_KEY[key];
+  if (!r) return [];
+  return [...new Set(r.params.filter(q => q.reads_timeframe).map(q => String(params[q.key] ?? q.default)))];
+}
 
 export class ValidationError extends Error {
   code: string; field: string;

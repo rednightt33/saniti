@@ -10,6 +10,9 @@ const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? o
 const QW = { Leading: 'Leading', Weakening: 'Weakening', Lagging: 'Lagging', Improving: 'Improving' } as const;
 /** a phone or tablet: the hints say tap, not hover, point or Ctrl click (check 1 MX-8); one source for every page (UD81) */
 import { TOUCH, tap } from '../../shared/touch-words.ts';
+/** EXEC-MCAP MC22 b (the user 2026-12-15: "Market cap + Mkt cap"): a weight is named with its basis wherever the page says
+    "weight", from the file's own label (meta.weight_label: "market cap"), never written here */
+export const byWeight = (label: string) => `weight (${label})`;
 export { TOUCH };
 /** the single-sector cards' sector until one is locked */
 const AUTO = 'the strongest sector this week until you lock one';
@@ -66,7 +69,7 @@ export const W = {
   },
   sort: {
     tip: tap('Click to sort · again to reverse · a third time to remove · click other columns to add sort levels (up to 3)', 'Tap to sort · again to reverse · a third time to remove · tap other columns to add sort levels (up to 3)'),
-    by: (levels: string[]) => `Sorted by ${levels.join(', then ')}`, clear: 'Clear sort',
+    by: (levels: string[]) => `Ranked by ${levels.join(' + ')}`, clear: 'Clear sort',
     byName: 'Sort by sector name', byCol: (h: string) => `Sort by ${h}`,
   },
   search: {
@@ -131,6 +134,7 @@ export const W = {
     topLeft: 'Top left', bottomRight: 'Bottom right',
     turnUp,
     foot: (corner: string | null, hid: boolean) => `Top right = up on both · ${corner ? `${corner.toLowerCase()} = turning up` : 'horizons of the same length'}` + (hid ? tap(' · point at a dot for names not shown', ' · tap a dot for names not shown') : ''),
+    hidHint: tap(' · point at a dot for names not shown', ' · tap a dot for names not shown'),
     dTitle: (x: string, y: string) => `${x} vs ${y} by sector`, dSub: (x: string, y: string) => `Horizontal ${x} · vertical ${y}`,
     read: (corner: string | null) => `Each dot = a sector placed at its return over the horizontal horizon (across) and the vertical horizon (up). Top right = up on both. ${turnUp(corner)}`,
     ex: (n: string, x: number | null, y: number | null, X: string, Y: string, q: string) => `${n} is ${pct(x, 1)} over ${X} and ${pct(y, 1)} over ${Y} (“${q}”); the ${Y} return is ${(y ?? 0) - (x ?? 0) >= 0 ? 'higher' : 'lower'} than the ${X} return`,
@@ -152,6 +156,8 @@ export const W = {
     empty: (s: string) => `No stock of ${s} has a weight and a 5D return on this date.`,
     gTip: (n: number, w: string, v: string, m: string) => `${plural(n, 'stock')} · ${w} · 5D vs ${m} (weighted) ${v}`,
     unclassified: 'Unclassified',
+    // EXEC-MCAP M5-3: the reason a disabled "Value traded" choice shows (a publication before the traded value was in it)
+    noTv: 'Value traded is not in this publication yet: the next publisher run adds it',
     dTitle: (s: string) => `${s} · industries`, dSub: (n: number) => `${plural(n, 'stock')} · 5D, weighted`,
     read: (w: string, m: string) => `Tile size = ${w}; colour = 5D return − ${m}. Weight share = the industry's part of the sector's weight; its 5D return is weighted the same way.`,
     ex: (n: string, sh: number | null, r5: number | null, x: number | null, top: string, tr: number | null, m: string) => `${n} takes ${sh == null ? '—' : sh.toFixed(1) + '%'} of the sector's weight; it moved ${pct(r5, 1)} in 5D (${pp(x)} vs ${m}), led by ${top} at ${pct(tr, 1)}`,
@@ -215,14 +221,14 @@ export const W = {
   },
   rsL: {
     title: (s: string) => `${s} · stocks`,
-    sub: (d: string, locked: boolean) => `Return since ${d} · the 10 largest by weight` + (locked ? '' : ` · ${AUTO}`),
+    sub: (d: string, locked: boolean, wl: string) => `Return since ${d} · the 10 largest by ${byWeight(wl)}` + (locked ? '' : ` · ${AUTO}`),
     foot: 'top/bottom 2 coloured',
     loading: 'Loading the stocks’ daily closes…',
     missing: (ex: boolean) => (ex ? 'The stock lines are not part of the example. Sign in or upgrade to see them.' : 'The stock lines of this sector are not published yet. They appear after the next sector update.'),
     failed: 'The stock lines could not be read. Try again in a minute.',
     none: (s: string) => `No stock of ${s} has daily closes for this period.`,
     index: (s: string) => `${s} index`, legend: 'Lines on the chart',
-    dTitle: (s: string) => `${s} · the 10 largest by weight`, dSub: 'The stocks drawn in the chart',
+    dTitle: (s: string, wl: string) => `${s} · the 10 largest by ${byWeight(wl)}`, dSub: 'The stocks drawn in the chart',
     read: 'Lines = each stock’s cumulative return from the start date, from its daily closes; the dashed line is the sector index. 5D vs sector = stock 5D − sector index 5D.',
     ex: (n: string, r5: number | null, vs: number | null) => `${n} moved ${pct(r5, 1)} in 5D, ${pp(vs)} vs its sector index, so it ${(vs ?? 0) >= 0 ? 'led' : 'lagged'} the sector over the week`,
   },
@@ -238,6 +244,7 @@ export const W = {
     reading: (x: number, y: number) => `Relative strength ${x.toFixed(2)} · momentum ${y.toFixed(2)}`,
     clickPin: tap('Click to lock the sector', 'Tap to lock the sector'), aria: 'Rotation map of the sectors', tlAria: 'Quadrant timeline of the sectors',
     foot: (hid: boolean) => tap(`Click a dot to lock the sector · ${hid ? 'point at a dot for names not shown' : 'point at a dot for its values'}`, 'Tap a dot to lock the sector and read its values'),
+    hidHint: tap(' · names not shown: point at a dot', ''),
     noData: 'Not enough sessions for the rotation map on this date. Pick a later date.',
     stripLabel: (d: string, lvl: string, chg: string, tl: boolean, short = false) => `${d} · ${lvl} · ${chg}` + (short ? '' : ` over ${tl ? 'the period' : 'the tail'}`),
     stripAria: (m: string) => `${m} weekly close; ${tap('click', 'tap')} a week to set the map date`,
@@ -254,7 +261,7 @@ export const W = {
     sub: (nw: number, d: string) => `The move on the map over ${nw === 1 ? 'the week' : nw + ' weeks'} to ${d} · 0–90° = strengthening`,
     tip: (deg: string, sp: string, nw: number) => `Direction ${deg}° · speed ${sp} over ${nw}W`,
     deltas: (dx: string, dy: string) => `Δ strength ${dx} · Δ momentum ${dy}`,
-    click: tap('Click to highlight · Ctrl or Cmd click to add', 'Tap to highlight'),
+    click: tap('Click to highlight · Ctrl or Cmd click to add', 'Tap to highlight · long press to add'),
     foot: 'Arrow = the move on the map; length = speed; 0° = strength rising, 90° = momentum rising',
     dTitle: 'Direction and speed', dSub: (nw: number, d: string) => `The move over ${plural(nw, 'week')} to ${d}`,
     read: '0° = relative strength rising only, 90° = momentum rising only, 180° and 270° = falling; speed = the length of the move on the map.',
@@ -267,15 +274,15 @@ export const W = {
     ago: (h: string) => `${h} ago`, prev: (pl: string) => `Previous (${pl} ago)`,
     qoTip: 'Leading > Improving > Weakening > Lagging', poTip: (d: string) => `Quadrant on ${d}`,
     spTip: (pk: number) => `Distance moved on the map over ${pk} sessions`, liTip: 'Sorted by the date of the last quadrant change',
-    rowTip: tap('Click to highlight on the map · Ctrl or Cmd click to add', 'Tap to highlight on the map'),
+    rowTip: tap('Click to highlight on the map · Ctrl or Cmd click to add', 'Tap to highlight on the map · long press to add'),
     defOrder: 'Order: momentum change over 3 sessions (default)',
-    highlighted: (n: number) => `${n} highlighted on the map`, hint: tap('Click a sector to highlight it on the map (Ctrl or Cmd click to add)', 'Tap a sector to highlight it on the map'),
+    highlighted: (n: number) => `${n} highlighted on the map`, hint: tap('Click a sector to highlight it on the map (Ctrl or Cmd click to add)', 'Tap a sector to highlight it on the map (long press to add)'),
     // check 1 MX-8: a window shows no map
-    selected: (n: number) => `${n} selected`, rowTipWin: tap('Click to choose · Ctrl or Cmd click to add', 'Tap to choose'),
+    selected: (n: number) => `${n} selected`, rowTipWin: tap('Click to choose · Ctrl or Cmd click to add', 'Tap to choose · long press to add'),
     speedFoot: (pk: number) => `Speed = distance moved in ${pk} sessions`,
     cw: 'Clockwise', skip: 'Skipped or reversed',
     // the window (C1, user 2026-11-27): a list of the sectors beside their quadrant changes, or all the card's columns
-    sectors: 'Sectors', nowShort: 'Now', hintC1: tap('Click to choose · Ctrl or Cmd click to add', 'Tap to choose'),
+    sectors: 'Sectors', nowShort: 'Now', hintC1: tap('Click to choose · Ctrl or Cmd click to add', 'Tap to choose · long press to add'),
     changes: 'Changes', allCols: 'All columns', allTitle: 'All sectors',
     allSub: (pl: string, pk: number) => `Quadrant now vs ${pl} ago · speed = distance moved on the map in ${pk} sessions`,
     readAll: (pk: number) => `The card's table with every column: the quadrant at the map date and the chosen sessions earlier, the speed (distance moved on the map in ${pk} sessions) and the last change of quadrant. Choose a sector for its quadrant changes.`,
@@ -288,7 +295,7 @@ export const W = {
   },
   rotC: {
     title: (s: string) => `${s} · stock momentum quadrant`, rel: 'Relative to', secIndex: 'Sector index',
-    sub: (bn: string, asOf: string | null) => `Dot = stock · across = 1M − ${bn}, up = 5D − ${bn} (pp) · size = weight · green = 5D above ${bn}` + (asOf ? ` · as of ${asOf}, the page's date (stock returns are the day's)` : ''),
+    sub: (bn: string, asOf: string | null, wl: string) => `Dot = stock · across = 1M − ${bn}, up = 5D − ${bn} (pp) · size = ${byWeight(wl)} · green = 5D above ${bn}` + (asOf ? ` · as of ${asOf}, the page's date (stock returns are the day's)` : ''),
     index: (s: string) => `${s} index`, xAxis: (bn: string) => `1M vs ${bn}`, yAxis: (bn: string) => `5D vs ${bn}`,
     beyond: 'Beyond the axis range: drawn hollow at the edge', aria: (s: string) => `Stock momentum quadrant of ${s}`,
     none: (s: string) => `No stock of ${s} has a 1M and a 5D return on this date.`,
@@ -448,20 +455,27 @@ export const W = {
   xv: {
     drag: tap('Drag to resize · double-click for the first size', 'Drag to resize · double-tap for the first size'),
     enlarge: 'Enlarge table', showChart: 'Show chart',
-    clickLine: tap('Click = choose · Ctrl or Cmd click = compare', 'Tap = choose'),
-    zoomIndustry: tap('Click = zoom into the industry · Ctrl or Cmd click = add', 'Tap = zoom into the industry'),
+    clickLine: tap('Click = choose · Ctrl or Cmd click = compare', 'Tap = choose · long press = compare'),
+    zoomIndustry: tap('Click = zoom into the industry · Ctrl or Cmd click = add', 'Tap = zoom into the industry · long press = add'),
     noStocks: 'The stocks of this sector are not published yet.',
     exampleStocks: 'The stocks are not part of the example. Sign in or upgrade to see them.',
-    ctrlAdds: tap('click = choose · Ctrl or Cmd click = compare', 'tap = choose'),
-    cellAdds: tap('click a cell = sector + horizon · Ctrl or Cmd click adds', 'tap a cell = sector + horizon'),
-    indAdds: tap('click = show · Ctrl or Cmd click adds an industry', 'tap = show'),
+    ctrlAdds: tap('click = choose · Ctrl or Cmd click = compare', 'tap = choose · long press = compare'),
+    cellAdds: tap('click a cell = sector + horizon · Ctrl or Cmd click adds', 'tap a cell = sector + horizon · long press adds'),
+    indAdds: tap('click = show · Ctrl or Cmd click adds an industry', 'tap = show · long press adds an industry'),
     inView: (n: number, all: number) => `${n} of ${all} in the chart's view`,
     nOf: (n: number, all: number) => `${n} of ${all}`,
     basket: (lab: string, r: string, ix: string) => `Basket weighted by ${lab}: ${r} · official index ${ix}`,
+    noValue: 'No value here: the stock has no price for one end of this range or day',
+    chartKeys: '← → move the dates, + − zoom, 0 the full view',
+    fewer: (n: number, w: number) => `From ${n} of ${w} daily returns: the stock has no close on the other days of the window (listed later or not traded)`,
+    fewerNote: (k: number) => ` · * ${k === 1 ? '1 stock' : k + ' stocks'} with fewer returns`,
+    basketMany: (lab: string, parts: string) => `Baskets weighted by ${lab}: ${parts}`,
+    basketOne: (n: string, r: string, ix: string) => `${n} ${r} (official ${ix})`,
+    basketPair: (lab: string, r: string, ix: string) => `Baskets weighted by ${lab}: A − B ${r} · official indexes A − B ${ix}`,
     dayWeights: (d: string) => `weights of ${d} (the history comes with the next publication)`,
     pick: tap('Click = select · again or Esc clears', 'Tap = select · again clears'),
-    weekAdds: tap('click a cell = sector + week · Ctrl or Cmd click adds', 'tap a cell = sector + week'),
-    openAdds: tap('click = choose / open · Ctrl or Cmd click adds an industry', 'tap = choose / open'),
+    weekAdds: tap('click a cell = sector + week · Ctrl or Cmd click adds', 'tap a cell = sector + week · long press adds'),
+    openAdds: tap('click = choose / open · Ctrl or Cmd click adds an industry', 'tap = choose / open · long press adds an industry'),
     rsLine: (p: string, m: string) => `RS = 1–99 rank of the ${p} return vs ${m} among all stocks`,
     pairCell: tap('click a cell = open the pair (row = A, column = B)', 'tap a cell = open the pair (row = A, column = B)'),
     pairOpen: tap('Click = open this pair', 'Tap = open this pair'),

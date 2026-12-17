@@ -1,0 +1,31 @@
+Starting Container
+JOB_DECLARED db_long_job
+OUT {"phase": "limits", "open_files": 1048576}
+OUT {"phase": "account", "user_id": 5, "username": "loadtest_202612170112", "streams": 1000}
+OUT {"phase": "signed_in"}
+OUT {"phase": "opening", "started": 50, "opened": 50}
+OUT {"phase": "opening", "started": 100, "opened": 100}
+OUT {"phase": "opening", "started": 150, "opened": 150}
+OUT {"phase": "opening", "started": 200, "opened": 200}
+OUT {"phase": "opening", "started": 250, "opened": 250}
+OUT {"phase": "opening", "started": 300, "opened": 300}
+OUT {"phase": "opening", "started": 350, "opened": 350}
+OUT {"phase": "opening", "started": 400, "opened": 400}
+OUT {"phase": "opening", "started": 450, "opened": 450}
+OUT {"phase": "opening", "started": 500, "opened": 500}
+OUT {"phase": "opening", "started": 550, "opened": 550}
+OUT {"phase": "opening", "started": 600, "opened": 600}
+OUT {"phase": "opening", "started": 650, "opened": 650}
+OUT {"phase": "opening", "started": 700, "opened": 700}
+OUT {"phase": "opening", "started": 750, "opened": 750}
+OUT {"phase": "opening", "started": 800, "opened": 800}
+OUT {"phase": "opening", "started": 850, "opened": 850}
+OUT {"phase": "opening", "started": 900, "opened": 900}
+OUT {"phase": "opening", "started": 950, "opened": 950}
+OUT {"phase": "opening", "started": 1000, "opened": 1000}
+OUT {"phase": "taken_down", "overrides_deleted": 2, "sessions_revoked": 1, "status": "disabled"}
+JOB_DONE
+JOB_EXIT 0
+OUT {"phase": "done", "opened": 1000, "held": 1000, "no_snapshot": 0, "pings": 19000, "bars": 0, "refused": {}, "connect_failed": {}, "ended_early": {}, "errors": {}, "asked": 1000, "hold_s": 300, "first_snapshot_s": {"p50": 0.469, "p95": 0.711, "max": 0.897}}
+VERDICT OK
+OUT {"phase": "ran", "seconds": 319}

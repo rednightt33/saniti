@@ -78,3 +78,9 @@ jobs:
       - name: Screener timeframe smoke
         working-directory: apps/edge-bff/screener
         run: node tests/smoke/f4_timeframes.mjs
+      # EXEC-MCAP M5-4: the market cap filter (buckets, Min / Max), its chip and count, the Add column's Market cap column
+      # and its sort, the CSV column, and all of it off with its reason on a publication without market caps; reads
+      # the smoke build of the step above
+      - name: Screener market cap smoke
+        working-directory: apps/edge-bff/screener
+        run: node tests/smoke/m54_market_cap.mjs

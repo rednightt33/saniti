@@ -4,7 +4,8 @@
    box and Reset zoom; the per-session charts of Participants and Nego + Cash zoom their sessions as every EDGE date chart
    (D-24 made p1 and b1 alike; C1207-E02: both now hover and zoom, the wheel zooms only inside the chart). A selection
    redraws only the selected stock's layer (PAGE_PERFORMANCE rule 3). */
-import { atAxis, axHover, chase, reducedMotion, wheelZoom, dateView, dateZoom, isFullWin, clampWin, scatterView, scatterZoom, winTicks, stepDecimals, type AxLayer, type DWin, type Win } from '../../shared/chart-zoom.ts';
+import { atAxis, atRest, axHover, chase, reducedMotion, wheelPx, wheelZoom, dateView, dateZoom, isFullWin, clampWin, scatterView, scatterZoom, winTicks, stepDecimals, EASE_MS, type AxLayer, type DWin, type Win } from '../../shared/chart-zoom.ts';
+import { smoothClear, smoothDraw, smoothRepaint, type Ink } from '../../shared/smooth-scatter.ts';
 import { cls, dDay, dShort, esc, fin, MINUS, rp, rpAxis } from './fmt.ts';
 import { legendHtml, wireLegend, type LegendItem } from '../../shared/legend.ts';
 import { squarify } from './model.ts';
@@ -15,11 +16,13 @@ export const sizeOf = (el: Element): [number, number] => { const r = el.getBound
 
 /* ============================== text widths and label room ============================== */
 let ctx2d: CanvasRenderingContext2D | null | undefined, family = '';
+const TW = new Map<string, number>();
 /** a label's width in px at `px` and `weight`, measured with the page's own font (an estimate per character where no
     canvas exists, as in the unit tests: wide enough to never under-measure the page's digits and capitals) */
 export function textW(t: string, px: number, weight = 400): number {
   if (ctx2d === undefined) { try { ctx2d = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null; family = ctx2d ? getComputedStyle(document.body).fontFamily : '' } catch { ctx2d = null } }
-  if (ctx2d) { ctx2d.font = `${weight} ${px}px ${family || 'sans-serif'}`; return ctx2d.measureText(t).width }
+  if (ctx2d) { const k = `${weight} ${px}|${t}`; let w = TW.get(k); if (w !== undefined) return w;    // once per text (SMOOTH-SCATTER-PERF)
+    ctx2d.font = `${weight} ${px}px ${family || 'sans-serif'}`; w = ctx2d.measureText(t).width; if (TW.size > 20000) TW.clear(); TW.set(k, w); return w }
   return [...t].reduce((a, c) => a + px * (/[0-9]/.test(c) ? 0.62 : /[A-Z%×]/.test(c) ? 0.72 : /[.,:;' ]/.test(c) ? 0.32 : 0.6), 0);
 }
 /** the ticks whose labels stand apart on an axis (C1207-D08: "−1B", "0" and "+1B" of the symmetric-log axis ran into one
@@ -101,97 +104,104 @@ const liveScatters = () => { for (const el of [...SCATTERS.keys()]) if (!el.isCo
 /** the selection moved: every drawn scatter redraws its marker layer only */
 export const scattersSelect = () => liveScatters().forEach(s => s.sel());
 export const scatterPeek = (host: HTMLElement, t: string | null) => SCATTERS.get(host)?.peek(t) ?? false;
+/* EXEC-SMOOTH-SCATTER (opsi B, go 2026-12-14): the picture is drawn on a canvas (shared/smooth-scatter.ts): the grid moves
+   with the dots, the axis numbers fade, the dots grow a little as the view zooms in, a zoom glides 350 ms (EASE_MS). The svg
+   above it keeps only the crosshair and the axis chips. */
+const DOT: Record<Dot['tone'], string> = { up: 'var(--up)', down: 'var(--down)', mute: 'var(--lb-dim)', nv: 'var(--navy)' };
 export function drawScatter(host: HTMLElement, o: ScatterSpec) {
   host.querySelector(':scope > svg')?.remove();
   const [w, h] = sizeOf(host), L = 56, Rr = 12, T = 10, B = 40, iw = w - L - Rr, ih = h - T - B;
   const z = scatterView(o.id, o.key, o.F), plot = { L, R: L + iw, T, B: T + ih };
-  let P: (Dot & { px: number; py: number })[] = [], ax: AxLayer | null = null, sx: AxLayer | null = null, peekT: string | null = null;
+  let P: (Dot & { px: number; py: number })[] = [], ax: AxLayer | null = null, sx: AxLayer | null = null, peekT: string | null = null, sv: SVGSVGElement | null = null;
   let tip = host.querySelector(':scope > .ctip') as HTMLElement | null;
   if (!tip) { tip = document.createElement('div'); tip.className = 'ctip'; tip.hidden = true; host.appendChild(tip) }
-  const X = (v: number) => L + ((v - z.x0) / (z.x1 - z.x0)) * iw, Y = (v: number) => T + ih - ((v - z.y0) / (z.y1 - z.y0)) * ih;
-  function paint() {
-    const full = isFullWin(z, o.F), cid = `cl-${o.id}`;
-    let s = `<svg class="scv" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><defs><clipPath id="${cid}"><rect x="${L}" y="${T}" width="${iw}" height="${ih}"/></clipPath></defs>`;
+  // a tick's label as the axis wrote it (a fading tick keeps its own)
+  const xl = new Map<number, string>(), yl = new Map<number, string>();
+  function picture(k: Ink) {
+    const full = isFullWin(z, o.F), X = k.X, Y = k.Y;
     const yt = full ? o.yTicks.filter(([v]) => v >= z.y0 && v <= z.y1) : winTicks(z.y0, z.y1, 4).out.map(v => [v, o.yChip(v)] as [number, string]);
     const xt = spaceTicks(full ? o.xTicks.filter(([v]) => v >= z.x0 && v <= z.x1) : winTicks(z.x0, z.x1, 4).out.map(v => [v, o.xChip(v)] as [number, string]), X, t => textW(t, 10.5));
-    for (const [v, lb] of yt) { const y = Y(v); s += `<line x1="${L}" x2="${L + iw}" y1="${y}" y2="${y}" stroke="var(--chart-grid)"/><text class="ax" data-ax="yl" x="${L - 6}" y="${y + 3.5}" text-anchor="end">${esc(lb)}</text>` }
-    for (const [v, lb] of xt) { const x = X(v); s += `<text class="ax" data-ax="x" x="${x}" y="${T + ih + 15}" text-anchor="middle">${esc(lb)}</text>` }
-    s += `<g clip-path="url(#${cid})">`;
-    for (const v of o.refX ?? []) s += `<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${T + ih}" stroke="var(--chart-base)"/>`;
-    for (const v of o.refY ?? []) s += `<line x1="${L}" x2="${L + iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--chart-base)"/>`;
-    for (const v of o.refYDash ?? []) s += `<line x1="${L}" x2="${L + iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--chart-base)" stroke-dasharray="4 3"/>`;
+    yt.forEach(([v, t]) => yl.set(v, t)); xt.forEach(([v, t]) => xl.set(v, t));
+    k.axis('y', { ticks: yt.map(t => t[0]), fmt: v => yl.get(v) ?? o.yChip(v), at: L - 6, grid: 'var(--chart-grid)' });
+    k.axis('x', { ticks: xt.map(t => t[0]), fmt: v => xl.get(v) ?? o.xChip(v), at: T + ih + 15 });
     P = o.dots.filter(d => full || (d.x >= z.x0 && d.x <= z.x1 && d.y >= z.y0 && d.y <= z.y1)).map(d => ({ ...d, px: X(Math.max(z.x0, Math.min(z.x1, d.x))), py: Y(Math.max(z.y0, Math.min(z.y1, d.y))) }));
-    const order = (d: Dot) => (d.tone === 'mute' ? 0 : 1);
-    for (const d of P.slice().sort((a, b) => order(a) - order(b))) s += `<circle class="dt ${d.tone}" data-t="${esc(d.t)}" cx="${d.px.toFixed(1)}" cy="${d.py.toFixed(1)}" r="${d.r.toFixed(1)}"/>`;
-    // labels: the marked dots, then (zoomed in) every dot in view, never over another label (UD169, the user 2026-12-09:
-    // "zoom in seharusnya reveal zoomed in tickers": the grey dots get their ticker too, the marked and the larger first)
-    const boxes: Box[] = [];
-    const rank = (d: Dot) => (d.label ? 2 : 0) + (d.tone !== 'mute' ? 1 : 0);
-    const want = full ? P.filter(d => d.label) : P.slice().sort((a, b) => rank(b) - rank(a) || b.r - a.r).slice(0, 120);
-    for (const d of want) {
-      const b = placeLabel(d.px, d.py, d.r, textW(d.t, 10.5, 600) + 2, { L, R: L + iw, T, B: T + ih }, boxes); if (!b) continue;
-      boxes.push(b); s += `<text class="lbl" data-t="${esc(d.t)}" x="${b[0].toFixed(1)}" y="${(b[1] + 9).toFixed(1)}">${esc(d.t)}</text>`;
-    }
-    s += `</g>`;
-    if (o.quads) s += `<text class="qd" x="${L + 4}" y="${T + ih - 6}">${esc(o.quads[0])}</text><text class="qd" x="${L + iw - 4}" y="${T + ih - 6}" text-anchor="end">${esc(o.quads[1])}</text>`;
-    s += `<text class="axt" x="${L + iw / 2}" y="${h - 4}" text-anchor="middle">${esc(o.xTitle)}</text><text class="axt" transform="rotate(-90 12 ${T + ih / 2})" x="12" y="${T + ih / 2}" text-anchor="middle">${esc(o.yTitle)}</text>`;
-    host.insertAdjacentHTML('afterbegin', s + '<g class="selg"></g></svg>');
-    host.querySelectorAll(':scope > svg').forEach((x, i) => { if (i) x.remove() });
-    const sv = host.querySelector(':scope > svg') as SVGSVGElement;
-    ax = axHover(sv, [L, L + iw]); sx = axHover(sv, [L, L + iw]);
-    drawSel();
-    o.onView?.(full ? null : new Set(P.map(d => d.t)));
-  }
-  /** the selected dot (UI-ENHANCE-BATCH items 2 and 7, the user 2026-12-12: "opsi 2" and "Option A — Garis berhenti di
-      titik"): filled in ink, a dashed line from each axis to the dot (none past it), its values held as chips on both
-      axes (C6); a search's peek keeps its dashed ring */
-  function drawSel() {
-    const g = host.querySelector(':scope > svg > g.selg'); if (!g) return;
-    let s = ''; sx?.hide();
+    const order = (d: Dot) => (d.tone === 'mute' ? 0 : 1), boxes: Box[] = [], labelled = new Set<string>();
+    k.clip(() => {
+      for (const v of o.refX ?? []) k.line(X(v), T, X(v), T + ih, { c: 'var(--chart-base)' });
+      for (const v of o.refY ?? []) k.line(L, Y(v), L + iw, Y(v), { c: 'var(--chart-base)' });
+      for (const v of o.refYDash ?? []) k.line(L, Y(v), L + iw, Y(v), { c: 'var(--chart-base)', dash: [4, 3] });
+      for (const d of P.slice().sort((a, b) => order(a) - order(b))) k.dot(d.px, d.py, k.r(d.r), { fill: DOT[d.tone], op: d.tone === 'mute' ? 0.85 : 1, stroke: 'var(--surface)', sw: 1, sop: 1, n: d.t, tag: 'dt ' + d.tone });
+      // labels: the marked dots, then (zoomed in) every dot in view, never over another label (UD169, the user 2026-12-09:
+      // "zoom in seharusnya reveal zoomed in tickers": the grey dots get their ticker too, the marked and the larger first)
+      const rank = (d: Dot) => (d.label ? 2 : 0) + (d.tone !== 'mute' ? 1 : 0);
+      const want = full ? P.filter(d => d.label) : P.slice().sort((a, b) => rank(b) - rank(a) || b.r - a.r).slice(0, 120);
+      for (const d of want) {
+        const b = placeLabel(d.px, d.py, k.r(d.r), textW(d.t, 10.5, 600) + 2, plot, boxes); if (!b) continue;
+        boxes.push(b); labelled.add(d.t); k.text(d.t, b[0], b[1] + 9, { c: 'var(--text)', font: '600 10.5px', halo: 3, tag: 'lbl' });
+      }
+    });
+    if (o.quads) { k.text(o.quads[0], L + 4, T + ih - 6, { font: '10.5px' }); k.text(o.quads[1], L + iw - 4, T + ih - 6, { font: '10.5px', a: 'end' }) }
+    k.text(o.xTitle, L + iw / 2, h - 4, { a: 'middle', font: '600 11px', c: 'var(--text-2)' });
+    k.vtext(o.yTitle, 12, T + ih / 2, { font: '600 11px', c: 'var(--text-2)' });
+    /* the selected dot (UI-ENHANCE-BATCH items 2 and 7, the user 2026-12-12: "opsi 2" and "Option A — Garis berhenti di
+       titik"): filled in ink, a dashed line from each axis to the dot (the hover layer's, with its chips); a search's peek
+       keeps its dashed ring; their labels where none is drawn */
     const t = o.mark === false ? null : o.sel(), d = t ? P.find(x => x.t === t) : null;
-    if (d) {
-      s += `<line class="hvl" x1="${L}" x2="${d.px.toFixed(1)}" y1="${d.py.toFixed(1)}" y2="${d.py.toFixed(1)}"/><line class="hvl" x1="${d.px.toFixed(1)}" x2="${d.px.toFixed(1)}" y1="${d.py.toFixed(1)}" y2="${T + ih}"/>`
-        + `<circle class="self" cx="${d.px.toFixed(1)}" cy="${d.py.toFixed(1)}" r="${Math.max(4.5, d.r).toFixed(1)}"/>`;
-      sx?.show({ chips: [{ ax: 'yl', x: L - 6, y: d.py + 3.5, a: 'end', t: o.yChip(d.y) }, { ax: 'x', x: d.px, y: T + ih + 15, a: 'middle', t: o.xChip(d.x) }] });
-    }
+    if (d) k.dot(d.px, d.py, Math.max(4.5, k.r(d.r)), { fill: 'var(--text)', stroke: 'var(--surface)', sw: 1.5, n: d.t, tag: 'self' });
     const pk = peekT ? P.find(x => x.t === peekT) : null;
-    if (pk) s += `<circle class="selm pkm" cx="${pk.px.toFixed(1)}" cy="${pk.py.toFixed(1)}" r="${Math.max(5, pk.r + 1.5).toFixed(1)}"/>`;
+    if (pk) { k.ctx.setLineDash([3, 2]); k.dot(pk.px, pk.py, Math.max(5, k.r(pk.r) + 1.5), { stroke: 'var(--text)', sw: 2, n: pk.t, tag: 'selm pkm' }); k.ctx.setLineDash([]) }
     for (const m of [...new Set([d, pk])]) {
-      if (!m || host.querySelector(`:scope > svg text.lbl[data-t="${CSS.escape(m.t)}"]`)) continue;
+      if (!m || labelled.has(m.t)) continue;
       // the picked stock's label: the same four places as every label (C1207-F10), right above the dot if none is free
-      const b = placeLabel(m.px, m.py, m.r + 1, textW(m.t, 10.5, 600) + 2, { L, R: L + iw, T, B: T + ih }, []) ?? [m.px + m.r + 3, m.py - m.r - 11, 0, 11];
-      s += `<text class="lbl sell" x="${b[0].toFixed(1)}" y="${(b[1] + 9).toFixed(1)}">${esc(m.t)}</text>`;
+      const b = placeLabel(m.px, m.py, k.r(m.r) + 1, textW(m.t, 10.5, 600) + 2, plot, []) ?? [m.px + m.r + 3, m.py - m.r - 11, 0, 11];
+      k.text(m.t, b[0], b[1] + 9, { c: 'var(--text)', font: '600 10.5px', halo: 3, tag: 'lbl sell' });
     }
-    g.innerHTML = s;
   }
+  function paint() {
+    if (!sv || !sv.isConnected) {
+      host.insertAdjacentHTML('afterbegin', `<svg class="scv" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"></svg>`);
+      sv = host.querySelector(':scope > svg') as SVGSVGElement;
+      ax = axHover(sv, [L, L + iw]); sx = axHover(sv, [L, L + iw]);
+    }
+    smoothDraw(host, sv, w, h, plot, z, o.F, picture);
+    selChips();
+    // the window's list follows the view once it rests (SMOOTH-SCATTER-PERF: filtered every frame, it cost the frame)
+    if (o.onView) atRest(host, () => o.onView!(isFullWin(z, o.F) ? null : new Set(P.map(d => d.t))));
+  }
+  /** the selected dot's guides and chips (its exact figures), held while the pointer is away */
+  function selChips() {
+    sx?.hide();
+    const t = o.mark === false ? null : o.sel(), d = t ? P.find(x => x.t === t) : null; if (!d) return;
+    sx?.show({ lines: [[L, d.py, d.px, d.py], [d.px, d.py, d.px, T + ih]], chips: [{ ax: 'yl', x: L - 6, y: d.py + 3.5, a: 'end', t: o.yChip(d.y) }, { ax: 'x', x: d.px, y: T + ih + 15, a: 'middle', t: o.xChip(d.x) }] });
+  }
+  const drawSel = () => { if (!sv) return; smoothRepaint(host); selChips() };
   function peek(t: string | null): boolean {
     peekT = t; if (!t) { drawSel(); return true }
     const d = o.dots.find(x => x.t === t); if (!d) { peekT = null; drawSel(); return false }
-    if (!(d.x >= z.x0 && d.x <= z.x1 && d.y >= z.y0 && d.y <= z.y1)) { z.x0 = o.F.x0; z.x1 = o.F.x1; z.y0 = o.F.y0; z.y1 = o.F.y1; again() }
+    if (!(d.x >= z.x0 && d.x <= z.x1 && d.y >= z.y0 && d.y <= z.y1)) { z.x0 = o.F.x0; z.x1 = o.F.x1; z.y0 = o.F.y0; z.y1 = o.F.y1; paint() }
     else drawSel();
     return true;
   }
   const near = (mx: number, my: number) => { let b: typeof P[0] | null = null, bd = 196; for (const d of P) { const q = (d.px - mx) ** 2 + (d.py - my) ** 2; if (q < bd) { bd = q; b = d } } return b };
-  const again = () => { host.querySelector(':scope > svg')?.remove(); paint() };
   SCATTERS.set(host, { sel: drawSel, peek });
-  if (!o.dots.length) { host.classList.add('nodata'); return }
+  if (!o.dots.length) { host.classList.add('nodata'); smoothClear(host); return }
   host.classList.remove('nodata');
   paint();
   scatterZoom(host, {
-    z, F: o.F, svg: () => host.querySelector(':scope > svg') as SVGSVGElement | null, plot: () => plot, paint: () => { again(); if (tip) tip.hidden = true }, reset: W.resetZoom, box: true,
+    z, F: o.F, svg: () => sv, plot: () => plot, paint: () => { paint(); if (tip && !tip.hidden) tip.hidden = true }, reset: W.resetZoom, box: true, ease: EASE_MS,
     hover: (mx, my) => {
       const vx = z.x0 + ((mx - L) / iw) * (z.x1 - z.x0), vy = z.y0 + ((T + ih - my) / ih) * (z.y1 - z.y0);
       sx?.hide();
       ax?.show({ lines: [[mx, T, mx, T + ih], [L, my, L + iw, my]], chips: [{ ax: 'yl', x: L - 6, y: my + 3.5, a: 'end', t: o.yChip(vy) }, { ax: 'x', x: mx, y: T + ih + 15, a: 'middle', t: o.xChip(vx) }] });
-      const d = near(mx, my); if (!d || !tip) { if (tip) tip.hidden = true; return false }
-      tip.innerHTML = d.tip; tip.hidden = false;
+      const d = near(mx, my); if (!d || !tip) { if (tip && !tip.hidden) tip.hidden = true; return false }
+      if ((tip as HTMLElement & { __h?: string }).__h !== d.tip) { tip.innerHTML = d.tip; (tip as HTMLElement & { __h?: string }).__h = d.tip } if (tip.hidden) tip.hidden = false;
       const tw = tip.offsetWidth, th = tip.offsetHeight;
       tip.style.left = Math.max(0, Math.min(w - tw, d.px > w / 2 ? d.px - tw - 12 : d.px + 12)) + 'px'; tip.style.top = Math.max(0, Math.min(h - th, d.py - 20)) + 'px';
       return true;
     },
-    leave: () => { ax?.hide(); if (tip) tip.hidden = true; drawSel() },
+    leave: () => { ax?.hide(); if (tip && !tip.hidden) tip.hidden = true; selChips() },
   });
-  host.onclick = e => { const sv = host.querySelector(':scope > svg') as SVGSVGElement | null; if (!sv) return; const b = sv.getBoundingClientRect(), d = near(e.clientX - b.left, e.clientY - b.top); if (d) o.pick(d.t) };
+  host.onclick = e => { if (!sv) return; const b = sv.getBoundingClientRect(), d = near(e.clientX - b.left, e.clientY - b.top); if (d) o.pick(d.t) };
 }
 /** ticks of a symmetric log axis of rupiah (sign × log10(1 + |v| ÷ 1B)) */
 export const symlog = (v: number) => Math.sign(v) * Math.log10(1 + Math.abs(v) / 1e9);
@@ -340,7 +350,7 @@ export function drawSessions(host: HTMLElement, o: SessSpec) {
     tip.innerHTML = `<span class="d">${esc(dDay(o.dates[i]))}</span>${rows.map(([a, b, c, col]) => `<div class="r"><span>${col ? `<i style="background:${col}"></i>` : ''}${esc(a)}</span><b class="${c}">${esc(b)}</b></div>`).join('')}`;
     tip.hidden = false; const tw = tip.offsetWidth; tip.style.left = Math.max(0, Math.min(w - tw, x > w / 2 ? x - tw - 10 : x + 10)) + 'px'; tip.style.top = T + 'px';
   }
-  const leave = () => { last = null; lastY = null; ax?.hide(); if (tip) tip.hidden = true };
+  const leave = () => { last = null; lastY = null; ax?.hide(); if (tip && !tip.hidden) tip.hidden = true };
   /** the selected day drawn again (a click here or a row of the window's table): the mark's layer only */
   const mark = () => { const g = svg?.querySelector('g.dsel'); if (g) g.innerHTML = dayMark() };
   paint();
@@ -462,6 +472,14 @@ export function drawDist(host: HTMLElement, o: DistSpec) {
   svg.addEventListener('wheel', e => {
     e.preventDefault();
     const b = svg.getBoundingClientRect(), fr = Math.max(0, Math.min(1, (e.clientX - b.left - L) / iw)), a0 = Z.t0 ?? Z.z0, a1 = Z.t1 ?? Z.z1, span = a1 - a0;
+    /* EXEC-TERMINAL-REFINE R13 (the user 2026-12-15: "shift + scroll = horizontal scroll"; C2, C3): Shift + wheel, or a
+       trackpad's sideways swipe, moves along the ranks by the pixels turned and keeps the span (the shared module's measure,
+       as dateZoom); at the whole universe there is nowhere to move */
+    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+      const st = (wheelPx(e) * span) / Math.max(1, iw), [m0, m1] = clampWin(a0 + st, a1 + st, 0, n);
+      if (m0 !== a0 || m1 !== a1) glide(m0, m1);
+      hover(at(e), e.clientY - b.top); return;
+    }
     const ns = Math.max(MIN, Math.min(n, span * wheelZoom(e))), c = a0 + fr * span;
     let t0 = c - fr * ns, t1 = t0 + ns;
     if (t0 < 0) { t1 -= t0; t0 = 0 } if (t1 > n) { t0 = Math.max(0, t0 - (t1 - n)); t1 = n }

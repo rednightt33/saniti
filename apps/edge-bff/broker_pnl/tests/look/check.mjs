@@ -78,8 +78,9 @@ const step = async (name, fn) => {
   try { await fn(); if (errs.length) throw new Error('console: ' + errs.join(' | ')); done.push(`ok   ${name}`) } catch (e) { fails.push(`${name}: ${e.message.split('\n')[0]}`); done.push(`FAIL ${name}`) }
 };
 const must = (ok, msg) => { if (!ok) throw new Error(msg) };
-/* C15: a zoom, a reset and a throw glide; after the wait, also until no chart says it still glides (data-glide) */
-const settle = async (ms = 250) => { await page.waitForTimeout(ms); await page.waitForFunction(() => !document.querySelector('[data-glide]'), null, { timeout: 4000 }).catch(() => {}); await page.waitForTimeout(150) };   // a card drawn again at its new height after the last frame
+/* C15: a zoom, a reset and a throw glide; after the wait, also until no chart says it still glides (data-glide) and no axis
+   still fades its numbers (data-fade, EXEC-SMOOTH-SCATTER) */
+const settle = async (ms = 250) => { await page.waitForTimeout(ms); await page.waitForFunction(() => !document.querySelector('[data-glide],[data-fade]'), null, { timeout: 4000 }).catch(() => {}); await page.waitForTimeout(150) };   // a card drawn again at its new height after the last frame
 const sp = t => String(t || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
 const shot = async name => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}.png`) }) };
 const text = async sel => sp(await page.locator(sel).first().textContent());
@@ -412,7 +413,9 @@ await step('SC1 the scatter: crosshair, chips, wheel zoom, pan, reset (SC-01..SC
    shows), a drag up narrows it, a double-click gives the default back (Reset hides) */
 const widenY = async sel => {
   const p = await plotOf(sel), ax = p.b.x + p.L - 14, ay = p.b.y + (p.T + p.B) / 2;
-  const ys = () => page.evaluate(sel => { const sv = document.querySelector(sel + ' > svg'), o = sv.getBoundingClientRect(); return JSON.stringify([...sv.querySelectorAll('text[data-ax="yl"]')].map(t => [t.textContent, Math.round(t.getBoundingClientRect().top - o.top)])) }, sel);
+  // a scatter on a canvas (EXEC-SMOOTH-SCATTER) gives its y labels in host.__drawn (fully shown, top to bottom); a date chart in its svg
+  const ys = () => page.evaluate(sel => { const h = document.querySelector(sel); if (h.__drawn) return JSON.stringify(h.__drawn.ticks.y.filter(k => k[2] > 0.98).map(k => [k[1], Math.round(k[3])]).sort((a, b) => a[1] - b[1]));
+    const sv = h.querySelector(':scope > svg'), o = sv.getBoundingClientRect(); return JSON.stringify([...sv.querySelectorAll('text[data-ax="yl"]')].map(t => [t.textContent, Math.round(t.getBoundingClientRect().top - o.top)])) }, sel);
   const rs = () => page.evaluate(sel => { const b = document.querySelector(sel + ' > .zrs'); return !!b && !b.hidden }, sel);
   const d = await ys(), r0 = await rs();
   await page.mouse.move(ax, ay); await page.mouse.down(); await page.mouse.move(ax, ay + 70, { steps: 8 }); await page.mouse.up(); await settle(300);
@@ -432,7 +435,7 @@ await step('ZA1 UD188: the depth scatter and the inventory chart widen their y a
 });
 await step('SC2 a drag at full view selects nothing (D-04); a click on a dot selects its stock', async () => {
   await open();
-  const s = await plotOf('#sc'), dots = await page.evaluate(() => [...document.querySelectorAll('#sc svg circle[r="3.6"]')].map(c => [+c.getAttribute('cx'), +c.getAttribute('cy')]));
+  const s = await plotOf('#sc'), dots = await page.evaluate(() => document.querySelector('#sc').__drawn.dots.filter(d => d.tag === 'dt').map(d => [d.x, d.y]));
   must(dots.length > 1, 'no dots');
   const before = await sel(), [dx, dy] = dots[0];
   await page.mouse.move(s.b.x + dx - 40, s.b.y + dy); await page.mouse.down(); await page.mouse.move(s.b.x + dx, s.b.y + dy, { steps: 6 }); await page.mouse.up(); await settle(300);
@@ -442,8 +445,10 @@ await step('SC2 a drag at full view selects nothing (D-04); a click on a dot sel
 });
 
 /* ---------- SN: UD130, Depth vs size shows the largest stocks (the user 2026-12-06: "Top 30 / 100 / Semua") ---------- */
-const dots = sel0 => page.evaluate(s => ({ full: [...document.querySelectorAll(`${s} circle[data-t]:not(.bgd):not(.selm)`)].map(c => c.dataset.t), faint: [...document.querySelectorAll(`${s} circle.bgd`)].map(c => c.dataset.t),
-  labels: [...document.querySelectorAll(`${s} text.lbl`)].map(t => t.textContent), sel: document.querySelector(`${s} circle.selm`)?.dataset.t ?? null, pressed: [...document.querySelectorAll('[data-top] button[aria-pressed="true"]')].map(b => b.dataset.v) }), sel0);
+/* EXEC-SMOOTH-SCATTER: the scatter is a canvas; what it drew is read from host.__drawn (shared/smooth-scatter.ts), its marks
+   named as the svg's classes were (dt, bgd, selm, lbl, lbl faint, lbl sell) */
+const dots = sel0 => page.evaluate(s => { const d = document.querySelector(s).__drawn; return { full: d.dots.filter(x => x.tag === 'dt').map(x => x.n), faint: d.dots.filter(x => x.tag === 'bgd').map(x => x.n),
+  labels: d.texts.filter(x => /^lbl/.test(x.tag || '')).map(x => x.t), sel: d.dots.find(x => x.tag === 'selm')?.n ?? null, pressed: [...document.querySelectorAll('[data-top] button[aria-pressed="true"]')].map(b => b.dataset.v) } }, sel0);
 await step('SN1 Top 30 by default: the 30 largest losses in full and labelled where they fit, the rest faint; the choice is kept for the next visit', async () => {
   await open(1440, 'light', { query: 'many=60', wait: 1200 });
   const d = await dots('#sc');
@@ -470,16 +475,16 @@ await step('SN2 the selected stock outside the top N is drawn, marked and labell
   await page.click(`#mt tr[data-t="${out}"] td:nth-child(3)`); await settle(500);
   const d = await dots('#sc');
   must(d.sel === out && d.full.length === 30 && d.labels.includes(out), `the selected ${out} is not drawn and labelled: ${JSON.stringify(d.labels.slice(0, 3))}`);
-  must(await page.locator(`#sc circle[data-t="${out}"][r="5"]`).count() === 1, 'the selected stock is not marked');
+  must(await page.evaluate(out => document.querySelector('#sc').__drawn.dots.filter(d => d.n === out && d.tag === 'selm').length, out) === 1, 'the selected stock is not marked');
   await shot('sn2-selected-outside');
   // a faint dot is a stock: a click selects it
   // (one with no full dot within the 14 px a click reaches: a full dot near it is picked first; the page back at its top,
   // the row click having scrolled the chart under the frozen filter bar)
   await page.evaluate(() => { document.querySelector('.page').scrollTop = 0 }); await settle(150);
   const s = await plotOf('#sc'), f = await page.evaluate(() => {
-    const at = c => [+c.getAttribute('cx'), +c.getAttribute('cy')], full = [...document.querySelectorAll('#sc circle[data-t]:not(.bgd)')].map(at);
-    const c = [...document.querySelectorAll('#sc circle.bgd')].find(x => { const [a, b] = at(x); return full.every(([p, q]) => (p - a) ** 2 + (q - b) ** 2 > 196) });
-    return c ? [c.dataset.t, ...at(c)] : null;
+    const D = document.querySelector('#sc').__drawn, at = c => [c.x, c.y], full = D.dots.filter(d => d.tag !== 'bgd').map(at);
+    const c = D.dots.filter(d => d.tag === 'bgd').find(x => { const [a, b] = at(x); return full.every(([p, q]) => (p - a) ** 2 + (q - b) ** 2 > 196) });
+    return c ? [c.n, ...at(c)] : null;
   });
   if (f) { await page.mouse.click(s.b.x + f[1], s.b.y + f[2]); await settle(500); must(await sel() === f[0], `a click on the faint ${f[0]} selected ${await sel()}`) }
   await page.click('#depth .fwx'); await settle(800);
@@ -510,14 +515,14 @@ await step('LU1 a row pick and a dot click move the selection only: the table an
   await page.click(`#mt tr[data-t="${t}"] td:nth-child(3)`); await settle(400);
   await mustKeep(keep, 'a row pick');
   must(await sel() === t && await page.locator('#mt tbody tr.on').count() === 1, 'the row is not the one marked');
-  must(await page.evaluate(() => document.querySelector('#sc circle.selm')?.dataset.t) === t, 'the scatter marker did not move to the row\'s stock');
+  must(await page.evaluate(() => document.querySelector('#sc').__drawn.dots.find(d => d.tag === 'selm')?.n) === t, 'the scatter marker did not move to the row\'s stock');
   must((await text('#trap h3')).startsWith(t), 'the cost card did not follow');
   // a dot of the scatter: the same light update
   await page.evaluate(() => { document.querySelector('.page').scrollTop = 0 }); await settle(100);
-  const s = await plotOf('#sc'), d = await page.evaluate(t0 => { const c = [...document.querySelectorAll('#sc circle[r="3.6"]')].find(x => x.dataset.t !== t0); return c ? [c.dataset.t, +c.getAttribute('cx'), +c.getAttribute('cy')] : null }, t);
+  const s = await plotOf('#sc'), d = await page.evaluate(t0 => { const c = document.querySelector('#sc').__drawn.dots.find(x => x.tag === 'dt' && x.n !== t0); return c ? [c.n, c.x, c.y] : null }, t);
   await page.mouse.click(s.b.x + d[1], s.b.y + d[2]); await settle(400);
   await mustKeep(keep, 'a dot click');
-  must(await sel() === d[0] && await page.evaluate(() => document.querySelector('#sc circle.selm')?.dataset.t) === d[0], `the dot click selected ${await sel()}, not ${d[0]}`);
+  must(await sel() === d[0] && await page.evaluate(() => document.querySelector('#sc').__drawn.dots.find(d => d.tag === 'selm')?.n) === d[0], `the dot click selected ${await sel()}, not ${d[0]}`);
 });
 await step('LU2 the rails: a collapse and an expand draw nothing again (the charts, the scatter and the table are the same nodes)', async () => {
   await open(1440, 'light', { query: 'many=40', wait: 1200 });
@@ -609,7 +614,7 @@ await step('Z2 the depth window fills the page; a box there zooms the chart and 
 /* ---------- UD188 (the user 2026-12-10): Depth vs size's labels, its window's selection, the big-day arrows ---------- */
 await step('DS1 UD188: the card labels its top N only (as before UD169); the window labels the faint dots too; a row picked in the window carries a crosshair with its figures on both axes; a dot pressed there scrolls its row into view', async () => {
   await open(1440, 'light', { query: 'many=400', wait: 1500 });
-  const lab = s => page.evaluate(s => ({ top: document.querySelectorAll(`${s} > svg text.lbl:not(.faint)`).length, faint: document.querySelectorAll(`${s} > svg text.lbl.faint`).length }), s);
+  const lab = s => page.evaluate(s => { const T = document.querySelector(s).__drawn.texts; return { top: T.filter(x => /^lbl/.test(x.tag || '') && !/faint/.test(x.tag)).length, faint: T.filter(x => x.tag === 'lbl faint').length } }, s);
   const card = await lab('#sc');
   must(card.top > 0 && card.faint === 0, 'the card labels faint dots: ' + JSON.stringify(card));
   await page.click('#depth .fwx'); await settle(1200);
@@ -619,9 +624,9 @@ await step('DS1 UD188: the card labels its top N only (as before UD169); the win
   const t = await page.evaluate(() => [...document.querySelectorAll('.fw table[data-tb="depth"] tbody tr[data-id]')][5].dataset.id);
   await page.click(`.fw table[data-tb="depth"] tbody tr[data-id="${t}"] td:nth-child(3)`); await settle(300);
   await page.mouse.move(5, 5); await settle(150);
-  const cr = await page.evaluate(t => { const sv = document.querySelector('#scW > svg'), d = sv.querySelector(`circle.selm[data-t="${t}"]`), g = sv.querySelector('g.axh');
+  const cr = await page.evaluate(t => { const sv = document.querySelector('#scW > svg'), d = document.querySelector('#scW').__drawn.dots.find(x => x.tag === 'selm' && x.n === t), g = sv.querySelector('g.axh');
     const ls = [...g.querySelectorAll('line')].map(l => [+l.getAttribute('x1'), +l.getAttribute('y1'), +l.getAttribute('x2'), +l.getAttribute('y2')]), ch = [...g.querySelectorAll('text.axc')].map(x => x.textContent);
-    return { cx: d ? +d.getAttribute('cx') : null, cy: d ? +d.getAttribute('cy') : null, ls, ch } }, t);
+    return { cx: d ? d.x : null, cy: d ? d.y : null, ls, ch } }, t);
   const row = await page.evaluate(t => [...document.querySelectorAll(`.fw table[data-tb="depth"] tbody tr[data-id="${t}"] td`)].map(x => x.textContent.trim()), t);
   must(cr.cx != null && cr.ls.length === 2 && cr.ls.some(l => Math.abs(l[0] - cr.cx) < 0.6 && Math.abs(l[2] - cr.cx) < 0.6) && cr.ls.some(l => Math.abs(l[1] - cr.cy) < 0.6 && Math.abs(l[3] - cr.cy) < 0.6), 'no crosshair through the row\'s dot: ' + JSON.stringify(cr));
   must(cr.ch.length === 2 && row.some(c => c.replace(/\s/g, '') && cr.ch[1] && c.includes(cr.ch[1].replace('+', '').replace('−', ''))), 'the X chip is not the row\'s depth: ' + JSON.stringify({ ch: cr.ch, row }));
@@ -630,7 +635,7 @@ await step('DS1 UD188: the card labels its top N only (as before UD169); the win
   await shot('ds1-row-cross');
   // a dot pressed: its row in view, marked
   const far = await page.evaluate(() => { const trs = [...document.querySelectorAll('.fw table[data-tb="depth"] tbody tr[data-id]')]; return trs[trs.length - 3].dataset.id });
-  const at = await page.evaluate(t => { const d = document.querySelector(`#scW > svg circle[data-t="${t}"]`), b = document.querySelector('#scW > svg').getBoundingClientRect(); return d ? [b.left + +d.getAttribute('cx'), b.top + +d.getAttribute('cy')] : null }, far);
+  const at = await page.evaluate(t => { const d = document.querySelector('#scW').__drawn.dots.find(x => x.n === t), b = document.querySelector('#scW > svg').getBoundingClientRect(); return d ? [b.left + d.x, b.top + d.y] : null }, far);
   must(!!at, 'the last row\'s dot is not drawn: ' + far);
   await page.mouse.click(at[0], at[1]); await settle(700);
   const vis = await page.evaluate(() => { const tr = document.querySelector('.fw table[data-tb="depth"] tbody tr.on'), sc = tr?.closest('.fw-tw'); if (!tr || !sc) return null;
@@ -723,7 +728,7 @@ await step('K4 arrows and Enter select a stock of the table: its row in view wit
   await tagNodes(['#sc > svg', '#mt']);
   await page.focus('#mt th[data-k="t"]');
   // a stock of the scatter's faint dots (outside the top 30): the search brings its marker
-  const T = await page.evaluate(() => [...document.querySelectorAll('#sc circle.bgd')].map(c => c.dataset.t).sort().pop());
+  const T = await page.evaluate(() => document.querySelector('#sc').__drawn.dots.filter(d => d.tag === 'bgd').map(d => d.n).sort().pop());
   await page.keyboard.press(T[0].toLowerCase()); await page.keyboard.type(T.slice(1).toLowerCase()); await settle(150);
   const first = await text('.sp-row.on .sp-t');
   await page.keyboard.press('ArrowDown'); await settle(80); await page.keyboard.press('ArrowUp'); await settle(80);
@@ -733,7 +738,7 @@ await step('K4 arrows and Enter select a stock of the table: its row in view wit
   must(!(await palette().count()), 'Enter left the search open');
   must(await sel() === T && await page.evaluate(() => document.activeElement?.dataset.t) === T, `the table selected ${await sel()} with the focus on ${await page.evaluate(() => document.activeElement?.dataset.t)}`);
   must(await page.evaluate(t => { const r = document.querySelector(`#mt tr[data-t="${t}"]`).getBoundingClientRect(), w = document.querySelector('#stk .tbl-wrap').getBoundingClientRect(); return r.top >= w.top && r.bottom <= w.bottom + 1 }, T), 'the row is not in view');
-  must(await page.evaluate(() => document.querySelector('#sc circle.selm')?.dataset.t) === T && (await text('#trap h3')).startsWith(T), 'the scatter marker or the cards did not follow');
+  must(await page.evaluate(() => document.querySelector('#sc').__drawn.dots.find(d => d.tag === 'selm')?.n) === T && (await text('#trap h3')).startsWith(T), 'the scatter marker or the cards did not follow');
   await mustKeep(['#sc > svg', '#mt'], 'a pick from the search');
   // the mouse: a row clicked
   await page.keyboard.press('Control+KeyK'); await settle(150);
@@ -1105,7 +1110,7 @@ await step('UF1 the Universe filter: three groups from the data with counts and 
   must(JSON.stringify([...r].sort()) === '["AAAA","BBBB"]', 'the table: ' + r.join(' '));
   must(/^2 sectors · IDX30/.test(await text('.tb .unc')), 'no chip: ' + await text('.tb .unq'));
   must(JSON.stringify(await calls()) === JSON.stringify(c0), 'the filter asked the server');
-  must(await page.locator('#sc circle[data-t]:not(.selm)').count() <= 2, 'the scatter did not follow');
+  must(await page.evaluate(() => document.querySelector('#sc').__drawn.dots.filter(d => d.n && d.tag !== 'selm').length) <= 2, 'the scatter did not follow');
   await shot('uf1-chip');
   await page.click('.tb .unx'); await settle(600);
   must((await rows()).length === all && !(await page.locator('.tb .unc').count()), 'the clear button did not list every stock again');
@@ -1558,7 +1563,7 @@ await step('E2 a stock that cannot be read: its cards say so with Try again (D-1
 /* ---------- CK: the fix round of check C1207 (2026-12-07) ---------- */
 const view = () => page.evaluate(() => ({ rows: document.querySelectorAll('#mt tbody tr[data-t]').length, pend: !!document.querySelector('#mt.pend'),
   head: document.querySelector('#stk .ttl-s')?.textContent ?? '', rail: document.querySelector('.crl[data-c="stocks"] .rc')?.textContent ?? '',
-  dots: document.querySelectorAll('#sc svg circle').length, trap: document.querySelector('#trap .card-h h3')?.textContent ?? '', nt: document.querySelector('.tb .nt')?.textContent ?? '',
+  dots: document.querySelector('#sc')?.__drawn?.dots.length ?? 0, trap: document.querySelector('#trap .card-h h3')?.textContent ?? '', nt: document.querySelector('.tb .nt')?.textContent ?? '',
   sel: document.querySelector('#mt tbody tr.on')?.dataset.t ?? null }));
 await step('CK1 C1207-H02, H04: while a period is read the table, the scatter and the cards keep their figures, marked pending, with the selection; then the new ones, the selection kept', async () => {
   await open(1440, 'light', { query: 'fileslow=700', wait: 1800 });
@@ -1603,7 +1608,7 @@ await step('CK4 C1207-H04: the depth window keeps its list and scatter, marked p
   await page.click('#depth .fwx[data-fw="depth"]'); await settle(600);
   const n0 = await page.locator('.fw table[data-tb="depth"] tbody tr[data-id]').count();
   await page.click('.fw .fw-k .seg[data-f="per"] button[data-v="1M"]'); await settle(200);
-  const mid = await page.evaluate(() => ({ rows: document.querySelectorAll('.fw table[data-tb="depth"] tbody tr[data-id]').length, pend: !!document.querySelector('.fw .fw-c.pend'), dots: document.querySelectorAll('#scW svg circle').length, sub: document.querySelector('.fw .fw-dt span')?.textContent ?? '' }));
+  const mid = await page.evaluate(() => ({ rows: document.querySelectorAll('.fw table[data-tb="depth"] tbody tr[data-id]').length, pend: !!document.querySelector('.fw .fw-c.pend'), dots: document.querySelector('#scW')?.__drawn?.dots.length ?? 0, sub: document.querySelector('.fw .fw-dt span')?.textContent ?? '' }));
   must(n0 > 0 && mid.rows > 0 && mid.pend && mid.dots > 0 && /while 1M is read/.test(mid.sub), 'the depth window while 1M was read: ' + JSON.stringify(mid));
   await settle(1200);
   must(!(await page.locator('.fw .fw-c.pend').count()) && /1M/.test(await text('.fw .fw-dt span')), 'the depth window after 1M: ' + await text('.fw .fw-dt span'));
@@ -1693,7 +1698,7 @@ await step('CK10 C1207-G04: a stock whose broker basis is open in the period is 
 
 /* ---------- UC: EXEC-UI-CONSISTENCY (the user's decisions of 2026-12-12) ---------- */
 const lefts = sel => page.$$eval(sel, t => t.map(x => Math.round(x.getBoundingClientRect().left)).join(','));
-await step('UC1 1A sort (T9, multiple): ranked marks, aria-sort, the columns never move, "Sorted by … · Clear sort", the third click takes a key out', async () => {
+await step('UC1 1A sort (T9, multiple): ranked marks, aria-sort, the columns never move, "Ranked by … · Clear sort", the third click takes a key out', async () => {
   await open();
   must(await text('#mt th[data-k="unr"] .sar') === '▲' && !(await page.locator('#stk .snote').count()), 'the default order shows no mark, or a note');
   const l0 = await lefts('#mt thead th');
@@ -1701,7 +1706,7 @@ await step('UC1 1A sort (T9, multiple): ranked marks, aria-sort, the columns nev
   must(await text('#mt th[data-k="chg"] .sar') === '▼1' && await text('#mt th[data-k="netL"] .sar') === '▼2' && await text('#mt th[data-k="t"] .sar') === '▲3', 'the marks are not ranked');
   must(await page.getAttribute('#mt th[data-k="t"]', 'aria-sort') === 'ascending' && await page.getAttribute('#mt th[data-k="unr"]', 'aria-sort') === 'none' && !(await text('#mt th[data-k="unr"] .sar')), 'aria-sort, or an unsorted header shows a mark');
   must(await lefts('#mt thead th') === l0, 'a sort moved the columns');
-  must(/^Sorted by .+ ↓, then .+ ↓, then Ticker · name ↑ · Clear sort$/.test(await text('#stk .snote')), 'the note: ' + await text('#stk .snote'));
+  must(/^Ranked by .+ ↓ \+ .+ ↓ \+ Ticker · name ↑ · Clear sort$/.test(await text('#stk .snote')), 'the note: ' + await text('#stk .snote'));
   await page.click('#mt th[data-k="netL"]'); await settle(150); await page.click('#mt th[data-k="netL"]'); await settle(150);
   must(!(await text('#mt th[data-k="netL"] .sar')) && await text('#mt th[data-k="t"] .sar') === '▲2', 'the third click did not take the key out');
   await shot('uc1-sort');
@@ -1741,6 +1746,91 @@ await step('UC3 10 legends and S fields: the inventory legend above its chart to
     const f = await page.evaluate(s => { const w = getComputedStyle(document.querySelector(s)), i = getComputedStyle(document.querySelector(`${s} input`)); return { wb: w.borderTopColor, ws: w.boxShadow, wo: w.outlineStyle, ib: i.borderTopWidth, is: i.boxShadow, io: i.outlineStyle } }, field);
     must(/rgba\(0, 0, 0, 0\)|transparent/.test(f.wb) && f.ws !== 'none' && !/ 0px 0px 0px [1-9]/.test(f.ws) && f.wo === 'none' && f.ib === '0px' && f.is === 'none' && f.io === 'none', `${field}: ${JSON.stringify(f)}`);
   }
+});
+
+/* EXEC-TERMINAL-REFINE R15 (the user 2026-12-15: "top border grid di stocks table module broker PNL agar sama seperti table
+   radar", "2 mengikuti 1 in terms of column top border"): a straight 1 px rule across the Stocks card above its column heads,
+   which stays above them while the table scrolls */
+for (const theme of ['light', 'dark']) for (const w of [1440, 1152, 390]) await step(`R15 the Stocks table: a 1 px rule across the card over its column heads, kept while it scrolls (${w} ${theme})`, async () => {
+  await open(w, theme);
+  // the rule is an inset 1 px line along the top of every cell of the heads' first row (it takes no height: a border on the
+  // scroll box cut the last row of the card's fixed height by 1 px at 390 and 360, the KNOWN SLOP probe's KS-03)
+  const m = () => page.evaluate(() => { const tw = document.querySelector('#stk .tbl-wrap'), card = document.querySelector('#stk'), ths = [...document.querySelectorAll('#mt thead tr:first-child th')], a = tw.getBoundingClientRect(), c = card.getBoundingClientRect();
+    const line = th => { const s = getComputedStyle(th).boxShadow; return /inset/.test(s) && / 0px 1px 0px 0px inset|0px 1px 0px 0px inset/.test(s) && !/rgba\(0, 0, 0, 0\)/.test(s) };
+    const l = ths[0].getBoundingClientRect(), r = ths[ths.length - 1].getBoundingClientRect();
+    return { all: ths.every(line), shadow: getComputedStyle(ths[0]).boxShadow, wrapBorder: getComputedStyle(tw).borderTopWidth, edges: [Math.round(l.left - a.left), Math.round(Math.max(0, a.right - r.right - (tw.offsetWidth - tw.clientWidth)))], cardEdges: [Math.round(a.left - c.left), Math.round(c.right - a.right)], head: Math.round(l.top - a.top) } });
+  const a = await m();
+  must(a.all && a.wrapBorder === '0px' && a.edges.every(e => e <= 1) && a.cardEdges.every(e => e >= 0 && e <= 1) && Math.abs(a.head) <= 1, `the rule: ${JSON.stringify(a)}`);
+  await page.evaluate(() => { document.querySelector('#stk .tbl-wrap').scrollTop = 300 }); await settle(150);
+  const b = await m(); must(Math.abs(b.head) <= 1, `scrolled, the heads left the rule: ${JSON.stringify(b)}`);
+  // scrolled sideways (a narrow screen), the sticky first column keeps its line too
+  await page.evaluate(() => { document.querySelector('#stk .tbl-wrap').scrollLeft = 240; document.querySelector('#stk .tbl-wrap').dispatchEvent(new Event('scroll')) }); await settle(150);
+  const c = await m(); must(c.all, `scrolled sideways, a head lost the rule: ${JSON.stringify(c)}`);
+});
+/* EXEC-TERMINAL-REFINE R16 (the user 2026-12-15: "tambahkan fitur untuk enlarge table on both of these table", "refer saja ke
+   sub panel di sector analysis"): each table of the stock window has "Enlarge table" at the right of its tools; pressed, the
+   table takes the whole right panel, the other folds to its title, the chart at the left stays, the button reads "Show both"
+   (one width: nothing beside it moves); "Show both", or unfolding the other, gives both back */
+for (const w of [1440, 1152, 390]) await step(`R16 the stock window: Enlarge table on each table, the other folds, the chart stays; Show both (${w})`, async () => {
+  await open(w, 'light', { hash: '#/stock/AAAA', wait: 1800 });
+  const g = () => page.evaluate(() => { const R = document.querySelector('.fw-r').getBoundingClientRect(), L = document.querySelector('.fw-l').getBoundingClientRect(), sp = document.querySelector('.fw-split');
+    return { R: [R.top, R.bottom, R.right], L: [Math.round(L.width), Math.round(L.height)], split: !!sp && !sp.hidden, side: document.documentElement.scrollWidth > innerWidth + 1,
+      t: [...document.querySelectorAll('.fw-r .fw-rs')].map(x => { const r = x.getBoundingClientRect(), b = x.querySelector('.fw-big'), bt = b && b.offsetParent ? b.getBoundingClientRect() : null, ti = x.querySelector('.fw-dt b').getBoundingClientRect();
+        return { top: r.top, bot: r.bottom, folded: x.classList.contains('cx'), label: b ? [...b.children].find(c => getComputedStyle(c).visibility === 'visible')?.textContent : null, pressed: b?.getAttribute('aria-pressed'), bw: bt ? Math.round(bt.width) : 0, bIn: !!bt && bt.right <= R.right + 0.5, row: bt ? Math.abs(bt.top - ti.top) < 14 : null } }) } });
+  const bad = [], a = await g();
+  if (a.t.length !== 2 || a.t.some(t => t.label !== 'Enlarge table' || t.pressed !== 'false' || !t.bIn) || !a.split) bad.push(`at first ${JSON.stringify(a)}`);
+  if (w >= 1152 && a.t.some(t => !t.row)) bad.push(`the tools left the title's row ${JSON.stringify(a.t)}`);
+  for (const [i, k] of [[0, 'L'], [1, 'M']]) {
+    await page.click(`#fw-big-${k}`); await settle(250);
+    const b = await g(), me = b.t[i], other = b.t[1 - i];
+    if (me.folded || !other.folded || b.split || me.label !== 'Show both' || me.pressed !== 'true') bad.push(`${k} enlarged ${JSON.stringify(b)}`);
+    // the two take the panel's height together, the folded one its title only: no room left between or under them
+    const [p0, p1] = b.t; if (w >= 1000 && (p0.top - b.R[0] > 20 || b.R[1] - p1.bot > 20 || Math.abs(p1.top - p0.bot) > 2 || other.bot - other.top > 64)) bad.push(`${k} does not fill the right panel ${JSON.stringify(b)}`);
+    if (me.bw !== a.t[i].bw) bad.push(`${k}: the button changed width ${a.t[i].bw} -> ${me.bw}`);
+    if (w >= 1152 && !me.row) bad.push(`${k}: the tools left the title's row when pressed`);
+    if (b.L[0] !== a.L[0] || (w >= 1000 && b.L[1] !== a.L[1])) bad.push(`${k}: the chart at the left changed ${JSON.stringify([a.L, b.L])}`);
+    if (b.side) bad.push(`${k}: sideways scroll`);
+    await page.click(`#fw-big-${k}`); await settle(250);
+    const c = await g(); if (c.t.some(t => t.folded || t.label !== 'Enlarge table') || !c.split) bad.push(`${k}: Show both ${JSON.stringify(c.t)}`);
+  }
+  // unfolding the folded table gives both back; the keyboard presses the button
+  await page.click('#fw-big-L'); await settle(200); await page.locator('.fw-r .fw-rs').nth(1).locator('.fw-cx').click(); await settle(200);
+  const d = await g(); if (d.t.some(t => t.folded || t.label !== 'Enlarge table')) bad.push(`unfolding the other ${JSON.stringify(d.t)}`);
+  await page.focus('#fw-big-M'); await page.keyboard.press('Enter'); await settle(200);
+  const e = await g(); if (!e.t[0].folded || e.t[1].label !== 'Show both' || await page.evaluate(() => document.activeElement?.id) !== 'fw-big-M') bad.push(`Enter ${JSON.stringify(e.t)}`);
+  await page.keyboard.press('Enter'); await settle(200);
+  must(!bad.length, bad.slice(0, 5).join(' | '));
+});
+
+/* EXEC-TERMINAL-REFINE R24 (UI_TABLES_LAYOUT T2, the user 2026-12-10: whole rows; found by sub-agent S3 2026-12-15): each
+   table of a window shows whole rows only: the lowest row in view ends on its box's foot (±0.5 px, the foot read from the
+   box's own edges), the stock window's two tables at first, after the split between them is dragged, with one enlarged and
+   after a group is opened; the cost and depth windows too. The boxes took a flex share and cut their last row by 5-34 px
+   (measured 2026-12-16 at 1440, 1152, 390 before the fix) */
+const T2 = () => page.evaluate(() => [...document.querySelectorAll('.fw .fw-tw')].filter(tw => tw.offsetParent && tw.scrollHeight > tw.clientHeight + 1).map(tw => {
+  const r = tw.getBoundingClientRect(), foot = r.bottom - (tw.offsetHeight - tw.clientHeight - tw.clientTop), th = tw.querySelector('thead').getBoundingClientRect();
+  const seen = [...tw.querySelectorAll('tbody tr')].filter(x => x.getClientRects().length).map(x => x.getBoundingClientRect()).filter(x => x.top < foot - 0.5 && x.bottom > th.bottom + 0.5);
+  return `${tw.querySelector('table').dataset.tb}:${seen.length ? +(Math.max(...seen.map(x => x.bottom)) - foot).toFixed(2) : 'none'}` }));
+const cutOf = a => a.filter(x => { const v = +x.split(':')[1]; return !Number.isFinite(v) || Math.abs(v) > 0.5 });
+for (const w of [1440, 1152, 390]) await step(`R24 the windows' tables show whole rows: at first, after the split is dragged, enlarged, a group opened (${w})`, async () => {
+  const bad = [], at = async what => { const a = await T2(); if (cutOf(a).length) bad.push(`${what}: ${cutOf(a).join(' ')} px`); return a };
+  await open(w, 'light', { hash: '#/stock/AAAA', wait: 1800 });
+  const a = await at('stock'); if (w !== 390 && a.length < 2) bad.push(`stock: ${a.length} scrolling tables (${a.join(' ')})`);
+  if (w !== 390) {
+    const sp = await page.locator('.fw .fw-split').boundingBox();
+    await page.mouse.move(sp.x + sp.width / 2, sp.y + sp.height / 2); await page.mouse.down(); await page.mouse.move(sp.x + sp.width / 2, sp.y + sp.height / 2 + 57, { steps: 4 }); await page.mouse.up(); await settle(300);
+    await at('stock, the split dragged');
+    await page.click('#fw-big-M'); await settle(300); await at('stock, the second enlarged'); await page.click('#fw-big-M'); await settle(300);
+  }
+  const g = page.locator('.fw table[data-tb="stockL"] tbody tr.fw-gr').first();
+  if (await g.count()) { await g.click(); await settle(300); await at('stock, a group toggled'); await g.click(); await settle(200) }
+  await page.keyboard.press('Escape'); await settle(300);
+  for (const [fw, btn] of [['trap', '#trap .fwx[data-fw="trap"]'], ['depth', '.fwx[data-fw="depth"]']]) {
+    await open(w, 'light', { query: 'many=40', wait: 1200 });
+    await page.click(btn); await settle(1100);
+    await at(fw);
+  }
+  must(!bad.length, bad.slice(0, 8).join('; '));
 });
 
 await ctx?.close(); await browser.close(); local.srv.close();

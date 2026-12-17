@@ -48,6 +48,13 @@ export async function serve(DATA, TICKER) {
   /* 3e (the Terminal's lock prompts): LOCK.on answers the session with a principal that holds only the served ticker
      (terminal.tickers), and /bundle with broker and events locked, as the guest plan's are on the live site */
   const LOCK = { on:false };
+  const ALGO = { as:null, locked:false, none:false };       // FUTURE_PLAN EDGE-ALGO-FLOW (the /bundle algo answer)
+  /* EXEC-SYNC-15DES step 3 (multi-chart by right): WHO.access answers the session as an account that holds exactly that
+     access ({ capabilities, limits }); WHO.guest answers it 401 and GET /api/v1/auth/guest with that access, as a visitor
+     without an account is answered on the live site (apps/edge-bff/app/main.py get_guest). Both null: the answers below.
+     WHO.locked names data sets /bundle answers as locked for that principal, as terminal-api does for a plan without
+     them (`intraday`: an asked timeframe is {locked, capability terminal.dataset:intraday} and carries no files) */
+  const WHO = { access:null, guest:null, locked:[] };
   /* EXEC-IDX-REDIS-PILOT tahap 1 (1.5, live_check.mjs): LIVE.on answers the session as the beta's owner (`*`: the live
      prices are a lab item, UD215) and serves a stand-in of edge-bff's live stream GET /api/v1/live/bars
      (apps/edge-bff/app/live_prices.py): a snapshot of LIVE.bars of the asked timeframe and tickers from `since`, then what
@@ -64,6 +71,10 @@ export async function serve(DATA, TICKER) {
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x'), path = decodeURIComponent(url.pathname);
     const json = (o, status = 200) => { res.writeHead(status, { 'Content-Type':'application/json' }); res.end(JSON.stringify(o)) };
+    if (path === '/api/v1/auth/session' && WHO.guest) return json({ error:{ code:'UNAUTHENTICATED', message:'Sign in to continue.' } }, 401);
+    if (path === '/api/v1/auth/guest') return WHO.guest ? json({ authenticated:false, visitor:true, login:'', owner_key:null, csrf_token:'', username:null,
+      access:{ version:'look-guest', owner_key:null, ...WHO.guest } }) : json({ error:{ code:'NOT_FOUND', message:'Not found' } }, 404);
+    if (path === '/api/v1/auth/session' && WHO.access) return json({ csrf_token:'t', login:'look', access:{ version:'look-who', ...WHO.access } });
     if (path === '/api/v1/auth/session' && LIVE.on) return json({ csrf_token:'t', login:'look', access:{ capabilities:['*'], version:'look-live' } });
     if (path === '/api/v1/live/bars') {
       if (!LIVE.on) return json({ error:{ code:'NOT_FOUND', message:'Not found' } }, 404);
@@ -80,7 +91,8 @@ export async function serve(DATA, TICKER) {
     if (path === '/api/v1/auth/session') return json(LOCK.on ? { csrf_token:'t', login:'look', access:{ capabilities:['terminal.view', 'terminal.tickers', 'terminal.dataset'],
       limits:{ 'terminal.tickers':[TICKER] }, version:'look-locked' } } : { csrf_token:'t', login:'look' });
     /* EXEC-TERMINAL-LAYOUTS: an in-memory stand-in of edge-bff's /api/v1/terminal/layouts (apps/edge-bff/app/layouts.py):
-       revision, conflicts, names unique, opened order; writes need the CSRF header */
+       revision, conflicts, names unique, opened order; writes need the CSRF header. EXEC-TERMINAL-MULTICHART step 1.5: a
+       layout's grid as the beta keeps it (a save without `grid` leaves it, null clears it; the list carries none) */
     /* EXEC-DRAW-PANES: an in-memory stand-in of /api/v1/terminal/drawings (apps/edge-bff/app/drawings.py): sets per
        ticker and place, revisions, the ticker and set rules; DRAWINGS.down = true answers 503 DRAWINGS_NOT_READY */
     const drw = path.match(/^\/api\/v1\/terminal\/drawings(?:\/([^/]+)\/([^/]+))?$/);
@@ -126,7 +138,7 @@ export async function serve(DATA, TICKER) {
     }
     const lay = path.match(/^\/api\/v1\/terminal\/layouts(?:\/(lay_[0-9a-f]{32}))?$/);
     if (lay) {
-      const id = lay[1], meta = r => { const { state, ...m } = r; return m }, err = (code, status, extra = {}) => json({ error:{ code, message:code, ...extra } }, status);
+      const id = lay[1], meta = r => { const { state, grid, ...m } = r; return m }, err = (code, status, extra = {}) => json({ error:{ code, message:code, ...extra } }, status);
       if (req.method !== 'GET' && req.headers['x-csrf-token'] !== 't') return err('CSRF', 403);
       let body = {}; if (req.method === 'PUT' || req.method === 'PATCH') { let t = ''; for await (const c of req) t += c; body = JSON.parse(t || '{}') }
       const now = new Date(Date.now() + LAYOUTS.tick++).toISOString(), row = id && LAYOUTS.rows.get(id);
@@ -138,31 +150,43 @@ export async function serve(DATA, TICKER) {
       const name = String(body.name || '').trim();
       if ([...LAYOUTS.rows.values()].some(r => r.name === name && r.layout_id !== id)) return err('NAME_TAKEN', 409, { field:'name', message:'Another layout has this name: choose another name.' });
       if (body.revision == null) { if (row) return err('REVISION_CONFLICT', 409, { details:{ revision:row.revision } });
-        const r = { layout_id:id, name, summary:body.summary || '', schema_version:1, favorite:false, revision:1, created_at:now, updated_at:now, opened_at:now, state:body.state };
+        const r = { layout_id:id, name, summary:body.summary || '', schema_version:1, favorite:false, revision:1, created_at:now, updated_at:now, opened_at:now, state:body.state, grid:body.grid ?? null };
         LAYOUTS.rows.set(id, r); return json(r, 201) }
       if (!row) return err('NOT_FOUND', 404);
       if (row.revision !== body.revision) return err('REVISION_CONFLICT', 409, { details:{ revision:row.revision } });
-      Object.assign(row, { name, state:body.state, summary:body.summary || '', revision:row.revision + 1, updated_at:now, opened_at:now }); return json(row);
+      Object.assign(row, { name, state:body.state, summary:body.summary || '', revision:row.revision + 1, updated_at:now, opened_at:now, ...('grid' in body ? { grid:body.grid } : {}) }); return json(row);
     }
     const ref = path.match(/^\/api\/terminal\/v1\/reference\/(\w+)$/);
     if (ref && REFS[ref[1]]) { const key = `/bucket/ref/${ref[1]}`; files.set(key, REFS[ref[1]]); return json({ url:origin + key, sha256:sha(REFS[ref[1]]), bytes:REFS[ref[1]].length, rows:1 }) }
     if (path === '/api/terminal/v1/bundle' && req.method === 'POST') {
       let body = ''; for await (const c of req) body += c;
-      const { ticker, datasets, timeframe } = JSON.parse(body), out = {};
+      const { ticker, datasets, timeframe, algo } = JSON.parse(body), out = {};
+      /* FUTURE_PLAN EDGE-ALGO-FLOW: with "algo": true, the ticker's EDGE algo parts from algo_<TICKER>_recent.json and
+         _older.json in DATA (the publisher's documents: edge_algo.py parts), as terminal-api answers them (datasets.algo).
+         ALGO.as serves another ticker's parts (a stock whose pick is not ok), ALGO.locked the lab lock, ALGO.none no file */
+      if (algo) {
+        const t = ALGO.as || ticker, doc = n => existsSync(join(DATA, `algo_${t}_${n}.json`)) ? JSON.parse(readFileSync(join(DATA, `algo_${t}_${n}.json`), 'utf8')) : null;
+        const recent = ALGO.none ? null : doc('recent'), older = recent && doc('older');
+        if (ALGO.locked) out.algo = { locked:true, capability:'terminal.edge_algo', reason:"EDGE algo is a lab feature: the administrator's beta only, until it is released" };
+        else if (!recent) out.algo = { rule:null, through:null, from:null, status:null, files:[] };
+        else out.algo = { rule:recent.rule, through:recent.through, from:recent.part.from, status:recent.status, files:[['recent', recent], ['older', older]].filter(([, d]) => d)
+          .map(([part, d]) => { const b = gz(d), key = `/bucket/algo/${t}/${part}`; files.set(key, b); return { part, url:origin + key, sha256:sha(b), bytes:b.length, rows:d.days.d.length } }) };
+      }
       /* EXEC-TERMINAL-SESSION-TOGGLE: intraday bars from ix_<TICKER>_<tf>.json (rows [t UTC seconds, o, h, l, c, v]),
          as terminal-api answers them (datasets.intraday and the ticker's timeframes), so the look check and the
          timeframe timing run on an intraday chart */
       const tfs = {};
       for (const tf of ['5m', '15m', '1h', '4h']) { const rows = load(`ix_${ticker}_${tf}.json`);
         if (rows?.length) tfs[tf] = { first:new Date(rows[0][0] * 1000).toISOString().slice(0, 10), last:new Date(rows.at(-1)[0] * 1000).toISOString().slice(0, 10), rows:rows.length, bars_per_year:{ '5m':16017, '15m':5652, '1h':1766, '4h':504 }[tf] } }
-      if (timeframe && tfs[timeframe]) {
+      if (timeframe && WHO.locked.includes('intraday')) out.intraday = { timeframe, locked:true, capability:'terminal.dataset:intraday' };
+      else if (timeframe && tfs[timeframe]) {
         const rows = load(`ix_${ticker}_${timeframe}.json`), doc = { schema_version:1, dataset:'intraday', ticker, timeframe, columns:['t', 'o', 'h', 'l', 'c', 'v'], ...columnar(rows, ['t', 'o', 'h', 'l', 'c', 'v']) };
         const b = gz(doc), key = `/bucket/intraday/${ticker}/${timeframe}`; files.set(key, b);
         out.intraday = { utc_offset_seconds:25200, bars_per_year:tfs[timeframe].bars_per_year, first:tfs[timeframe].first, last:tfs[timeframe].last,
           files:[{ part:'all', url:origin + key, sha256:sha(b), bytes:b.length, rows:rows.length }] };
       }
       for (const d of datasets) {
-        if (LOCK.on && (d === 'broker' || d === 'events')) { out[d] = { locked:true, capability:`terminal.dataset:${d}` }; continue }
+        if ((LOCK.on && (d === 'broker' || d === 'events')) || WHO.locked.includes(d)) { out[d] = { locked:true, capability:`terminal.dataset:${d}` }; continue }
         if (d === 'price') { const p = pricePack(ticker); if (!p) { out[d] = { files:[], data_through:null }; continue }
           const key = `/bucket/price/${ticker}`; files.set(key, p.body);
           out[d] = { data_through:p.through, first_year:2025, files:[{ pack:'price', url:origin + key, sha256:sha(p.body), bytes:p.body.length, rows:p.rows }] }; continue }
@@ -198,5 +222,5 @@ export async function serve(DATA, TICKER) {
   await new Promise(ok => server.listen(0, '127.0.0.1', ok));
   origin = `http://127.0.0.1:${server.address().port}`;
 
-  return { origin, close:() => { LIVE.drop(); server.close() }, layouts:LAYOUTS, presets:PRESETS, drawings:DRAWINGS, lock:LOCK, live:LIVE };
+  return { origin, close:() => { LIVE.drop(); server.close() }, layouts:LAYOUTS, presets:PRESETS, drawings:DRAWINGS, lock:LOCK, live:LIVE, algo:ALGO, who:WHO };
 }

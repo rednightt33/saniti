@@ -282,8 +282,15 @@ def reconcile(res, capital=None, request=None, lot=None):
         check('whole_lots', not lb, lot=lot, bad=len(lb), first=lb[:3])
     else:
         ND['whole_lots'] = 'lot size not found in the code (lot_size())'
-    seq = [t['trade_id'] for t in T if not (idx[t['entry_date']] == idx[t['signal_date']] + 1 <= idx[t['exit_date']] and t['bars_held'] >= 1)]
-    check('entry_next_calendar_day_after_signal', not seq, bad=len(seq), first=seq[:3])   # engine.ts: orders[kj + 1]
+    # engine.ts: orders[kj + 1]. An intraday run (CONTRACT.md 14.4, EXEC-MULTI-TIMEFRAME): the next calendar bar (the next
+    # session's first when the signal is the session's last), or, when the stock has no bar there, its own next bar of
+    # the signal's session (never carried to another session); whether the stock had a bar in between is not in the
+    # payload (intraday_beta_check.py reads it from the database)
+    intraday = (request or {}).get('timeframe') not in (None, 'daily')
+    nxt = (lambda t: idx[t['entry_date']] == idx[t['signal_date']] + 1
+           or (intraday and idx[t['entry_date']] > idx[t['signal_date']] + 1 and t['entry_date'][:10] == t['signal_date'][:10]))
+    seq = [t['trade_id'] for t in T if not (nxt(t) and idx[t['entry_date']] <= idx[t['exit_date']] and t['bars_held'] >= 1)]
+    check('entry_next_calendar_day_after_signal', not seq, bad=len(seq), first=seq[:3])
     check('no_entry_on_first_day', all(idx[t['entry_date']] > 0 for t in T))
 
     entries = res['events']['entries']

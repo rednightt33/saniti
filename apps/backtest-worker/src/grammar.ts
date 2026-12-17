@@ -32,6 +32,7 @@ import { ScreenerError } from '../../edge-bff/screener/src/core/errors.ts';
 import { resolveSeries } from '../../edge-bff/screener/src/core/metrics.ts';
 import type { ResolvedSeries, TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
 import { FLOW_BY_ID, indicatorDepth, readsFlow, seriesKeyOf } from '../../edge-bff/screener/src/core/flowmetrics.ts';
+import { parseEntry, withCode } from '../../edge-bff/shared/broker-entries.ts';
 import type { FlowBindContext, TickerFlow } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import type { FlowParamValue } from '../../edge-bff/screener/src/core/contract.ts';
 import { basisDistorted } from './basis.ts';
@@ -247,13 +248,16 @@ function tickerFlow(c: Calc, traded = false): TickerFlow | undefined {
       const key = JSON.parse(k) as unknown[], e = key.length === 3 ? FLOW_BY_ID[key[1] as string] : undefined;
       if (!e || e.compute !== 'terminal' || !ctx) return undefined;
       const params = key[2] as Record<string, FlowParamValue>, lists = namedLists(e, params);
-      const starts = [...new Set(lists.flatMap(l => l.codes.map(firstIn)).filter((j): j is number => j !== undefined && j > 0))].sort((x, y) => x - y);
+      /* EXEC-FL-UPDATE: an entry may carry its investor type ("AK:F") or name a group ("@inst:D", the classification's
+         brokers, as FL34's lists: no first row of its own); a broker's first row is its code's */
+      const codeOf = (x: string) => parseEntry(x)?.code;
+      const starts = [...new Set(lists.flatMap(l => l.codes.map(x => { const c = codeOf(x); return c === undefined ? undefined : firstIn(c) })).filter((j): j is number => j !== undefined && j > 0))].sort((x, y) => x - y);
       if (!starts.length) return undefined;
       const bounds = [0, ...starts, ctx.dates.length];
       let out: FlowOut | undefined;
       for (let s0 = 0; s0 + 1 < bounds.length; s0++) {
         const a0 = bounds[s0], b0 = bounds[s0 + 1], q: Record<string, unknown> = { ...params };
-        for (const { key: lk, codes } of lists) q[lk] = codes.map(code => (firstIn(code) ?? -1) <= a0 ? code : NOT_YET + code);
+        for (const { key: lk, codes } of lists) q[lk] = codes.map(x => { const c = codeOf(x); return c === undefined || (firstIn(c) ?? -1) <= a0 ? x : withCode(x, NOT_YET + c) });
         const r = computeFlow(e.id, ctx, q as never);
         if (!out) out = Object.fromEntries(Object.entries(r).map(([sk, v]) => [sk, Array.from(v)]));
         else for (const [sk, v] of Object.entries(r)) if (out[sk]) for (let j = a0; j < b0; j++) out[sk][j] = v[j];

@@ -3,9 +3,9 @@
    timeline and IHSG strip, direction and speed, rotation detail and the stock momentum quadrant of one sector. */
 import * as M from '../model.ts';
 import { calc, shown, type Card, type Ctx, type Detail } from '../ctx.ts';
-import { $, $$, H3, SEG, esc, footNow, footSet, selEsc, sortLine, sortTh, sortWire, onSeg, termTool, textW, tipHide, tipShow, wireTool } from '../ui.ts';
+import { $, $$, H3, SEG, esc, footNow, footSet, footView, longestOf, selEsc, sortLine, sortTh, sortWire, onSeg, termTool, textW, tipHide, tipShow, wireTool } from '../ui.ts';
 import { SEL_SECTOR } from './ov.ts';
-import { axisTicks, plotClip, putSvg, scatter } from '../scat.ts';
+import { axisTicks, hotWire, putSvg, scatter, type Ink } from '../scat.ts';
 import { axHover, stepDecimals, winTicks } from '../../../shared/chart-zoom.ts';
 import { W } from '../words.ts';
 
@@ -13,6 +13,13 @@ import { W } from '../words.ts';
 const QC: Record<M.Quad, string> = { Leading: 'var(--up)', Weakening: 'var(--amber-400)', Lagging: 'var(--down)', Improving: 'var(--blue)' };
 const QT: Record<M.Quad, string> = { Leading: 'var(--green-tag)', Weakening: 'var(--amber-tag)', Lagging: 'var(--red-tag)', Improving: 'var(--blue-tag)' };
 const QB: Record<M.Quad, string> = { Leading: 'color-mix(in srgb,var(--up) 7%,transparent)', Weakening: 'color-mix(in srgb,var(--amber-400) 8%,transparent)', Lagging: 'color-mix(in srgb,var(--down) 6%,transparent)', Improving: 'color-mix(in srgb,var(--blue) 6%,transparent)' };
+/** UD288 B (the owner 2026-12-16: "288 = B") and the owner's rule for the Rotation map window (2026-12-13: "its card's own
+    selected state (quadrant colours, chosen sector large and bold with a strong tail, others faded), no opsi 2"): how a
+    chosen sector and the others look on the Rotation map, one rule for the card (rotA) and its window (xv-rot.ts rmWin).
+    Chosen: the head `r` px in its quadrant's colour, a `sw` px ring of the surface, the name bold (`weight`), the tail `tailW`
+    px at `tailOp` with `tailDot` px weekly points, in the head's colour. Once a sector is chosen the others fade: the head to
+    `op`, the tail to `tailOp`, the name to `labelOp`. No ink dot, guides or chips (opsi 2) on this map. */
+export const ROT_SEL = { on: { r: 9, sw: 2, weight: 700, tailW: 2, tailOp: 0.95, tailDot: 2.4 }, off: { op: 0.28, tailOp: 0.1, labelOp: 0.3 } } as const;
 export const rotQ = (q: M.Quad | null) => (q ? `<span class="rq" style="--c:${QC[q]};--t:${QT[q]}">${esc(W.quad[q])}</span>` : '—');
 /** the 52 weekly points of the strip and the timeline: every 5 sessions back from the date */
 const weekly = (E: number) => Array.from({ length: 52 }, (_, j) => E - 5 * (51 - j)).filter(i => i >= 0);
@@ -43,15 +50,6 @@ function multi(c: Ctx, nm: string, add: boolean) {
   if (s.has(nm)) S.pin = nm; else if (!s.size && S.pin === nm) S.pin = null;
   c.redraw();
 }
-const smooth = (P: number[][]) => {
-  if (P.length < 3) return P.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
-  let d = `M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;
-  for (let i = 0; i < P.length - 1; i++) {
-    const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2, k = 12;
-    d += `C${(p1[0] + (p2[0] - p0[0]) / k).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / k).toFixed(1)},${(p2[0] - (p3[0] - p1[0]) / k).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / k).toFixed(1)},${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
-  }
-  return d;
-};
 
 /* ===================== the rotation map (logic.js L378-421, timeline L443-462, IHSG strip L466-485) ===================== */
 export const rotA: Card = {
@@ -64,7 +62,7 @@ export const rotA: Card = {
     el.innerHTML = H3(W.rot.title, V === 'map' ? W.rot.sub(D.market, dl(K), TW) : W.rot.subTl(M.rangeLabel(D.dates[wk[0]], D.dates[D.E], D.ref), dl(K)),
       SEG('v', '', [['map', W.rot.map], ['tl', W.rot.timeline]], V) + (V === 'map' ? SEG('t', W.rot.tail, [[4, '4W'], [8, '8W'], [12, '12W']], TW) : '')
       + `<button class="ihq${S.rotIh ? ' on' : ''}" type="button" data-ih aria-pressed="${S.rotIh}" title="${esc(W.rot.ihTip(S.rotIh, D.market))}">${esc(D.market)}</button>`, c.win ? null : 'rotA')
-      + `<div class="tb"><div class="ihc" data-strip></div><div class="rrg${V === 'tl' && !tlFill(c) ? ' tlh' : ''}" data-chart${V === 'tl' && !tlFill(c) && el.dataset.tlh ? ` style="--tlh:${el.dataset.tlh}px"` : ''}></div></div><div class="lgd">${V === 'map' ? `<span data-foot>${footNow(el, W.rot.foot(false))}</span>` : `<span class="qlg">${M.QUADS.map(q => `<span><i style="background:${QC[q]}"></i>${esc(W.quad[q])}</span>`).join('')}</span>`}<span class="sp"></span><button type="button" class="dchip" data-tip="${esc(esc(W.rot.formulaTip(D.market)))}" aria-label="${esc(W.rot.formula + ': ' + W.rot.formulaTip(D.market))}"><i></i>${esc(W.rot.formula)}</button></div>`;
+      + `<div class="tb"><div class="ihc" data-strip></div><div class="rrg${V === 'tl' && !tlFill(c) ? ' tlh' : ''}" data-chart${V === 'tl' && !tlFill(c) && el.dataset.tlh ? ` style="--tlh:${el.dataset.tlh}px"` : ''}></div></div><div class="lgd">${V === 'map' ? `<span data-foot>${footNow(el, W.rot.foot(false))}</span>${footView(el, longestOf(W.rot.hidHint + ` · ${W.zoom.inView(D.names.length + 1, D.names.length + 1, W.mm.what)}`))}` : `<span class="qlg">${M.QUADS.map(q => `<span><i style="background:${QC[q]}"></i>${esc(W.quad[q])}</span>`).join('')}</span>`}<span class="sp"></span><button type="button" class="dchip" data-tip="${esc(esc(W.rot.formulaTip(D.market)))}" aria-label="${esc(W.rot.formula + ': ' + W.rot.formulaTip(D.market))}"><i></i>${esc(W.rot.formula)}</button></div>`;
     onSeg(el, 'v', v => { S.rotV = v; c.redraw() });
     onSeg(el, 't', v => { S.rotT = +v; c.redraw() });
     ($('[data-ih]', el) as HTMLElement).onclick = () => { S.rotIh = !S.rotIh; c.redraw() };
@@ -83,55 +81,81 @@ export const rotA: Card = {
       // W4 (handoff v2 1B): the map draws for its zoom window, kept per card and per window until the date, the tail or
       // the readings change. A corner names the quadrant it lies in, so a zoomed window never names a quadrant it does not show
       scatter(box, { id: 'rot' + (c.win ? ':w' : ''), key: `${K}|${TW}|${T.map(t => t.nm + ':' + t.p.map(p => p[0] + ',' + p[1]).join(' ')).join(';')}`, F, plot: { L, R, T: Tp, B }, xBase: B + 16,
-        fx: v => v.toFixed(2), fy: v => v.toFixed(2), sel: () => { const t = T.find(q => q.nm === S.pin); if (!t || sel.length) return null; const l = LST(t); return { x: l[0], y: l[1] } }, draw: (z, full) => {
+        // UD288 B: the chosen sector is drawn by ROT_SEL (as the window), not by the scatter's opsi 2 (no `sel`: no ink dot,
+        // guides or chips)
+        fx: v => v.toFixed(2), fy: v => v.toFixed(2), draw: (z, full) => {
       const X = (v: number) => L + ((v - z.x0) / (z.x1 - z.x0)) * (R - L), Y = (v: number) => B - ((v - z.y0) / (z.y1 - z.y0)) * (B - Tp);
-      const cx = Math.max(L, Math.min(R, X(100))), cy = Math.max(Tp, Math.min(B, Y(100))), clip = plotClip({ L, R, T: Tp, B });
       const qOf = (x: number, y: number): M.Quad => (x >= 100 ? (y >= 100 ? 'Leading' : 'Weakening') : y >= 100 ? 'Improving' : 'Lagging'), named = new Set<string>();
-      const corners = ([[z.x1, z.y1, R - 8, Tp + 16, 'end', full], [z.x1, z.y0, R - 8, B - 8, 'end', true], [z.x0, z.y0, L + 8, B - 8, 'start', true], [z.x0, z.y1, L + 8, Tp + 16, 'start', true]] as [number, number, number, number, string, boolean][])
+      const corners = ([[z.x1, z.y1, R - 8, Tp + 16, 'end', full], [z.x1, z.y0, R - 8, B - 8, 'end', true], [z.x0, z.y0, L + 8, B - 8, 'start', true], [z.x0, z.y1, L + 8, Tp + 16, 'start', true]] as [number, number, number, number, 'start' | 'end', boolean][])
         .map(([vx, vy, x, y, an, ok]) => ({ t: qOf(vx, vy), x, y, an, ok })).filter(q => q.ok && !named.has(q.t) && named.add(q.t));
       const fmt = (st: number) => (v: number) => v.toFixed(st ? Math.max(1, stepDecimals(st)) : 1);
       const xt = full ? { v: Wd < 420 ? [100 - dx * 0.5, 100, 100 + dx * 0.5] : [100 - dx * 0.66, 100 - dx * 0.33, 100, 100 + dx * 0.33, 100 + dx * 0.66], f: fmt(0) } : (w => ({ v: w.out, f: fmt(w.st) }))(winTicks(z.x0, z.x1, Wd < 420 ? 3 : 4));
       const yt = full ? { v: [100 - dy * 0.66, 100, 100 + dy * 0.66], f: fmt(0) } : (w => ({ v: w.out, f: fmt(w.st) }))(winTicks(z.y0, z.y1, 3));
-      let o = clip.defs + `<rect x="${cx}" y="${Tp}" width="${R - cx}" height="${cy - Tp}" fill="${QB.Leading}"/><rect x="${cx}" y="${cy}" width="${R - cx}" height="${B - cy}" fill="${QB.Weakening}"/><rect x="${L}" y="${cy}" width="${cx - L}" height="${B - cy}" fill="${QB.Lagging}"/><rect x="${L}" y="${Tp}" width="${cx - L}" height="${cy - Tp}" fill="${QB.Improving}"/>`
-        + (X(100) >= L && X(100) <= R ? `<line x1="${cx}" x2="${cx}" y1="${Tp}" y2="${B}" stroke="var(--chart-base)"/>` : '') + (Y(100) >= Tp && Y(100) <= B ? `<line x1="${L}" x2="${R}" y1="${cy}" y2="${cy}" stroke="var(--chart-base)"/>` : '')
-        + corners.map(({ t, x, y, an }) => `<text class="qn" x="${x}" y="${y}" text-anchor="${an}" fill="${QT[t]}">${esc(W.quad[t].toUpperCase())}</text>`).join('')
-        + xt.v.map(v => `<text class="ax" data-ax="x" x="${X(v)}" y="${B + 16}" text-anchor="middle">${xt.f(v)}</text>`).join('')
-        + yt.v.map(v => `<text class="ax" data-ax="yl" x="${L - 6}" y="${Y(v) + 3.5}" text-anchor="end">${yt.f(v)}</text>`).join('')
-        + `<text class="ax t" x="${(L + R) / 2}" y="${Hh - 6}" text-anchor="middle">${esc(W.rot.xAxis)} →</text><text class="ax t" transform="translate(13,${(Tp + B) / 2}) rotate(-90)" text-anchor="middle">${esc(W.rot.yAxis)} →</text>`;
-      const op = TW > 4 ? 0.3 : 0.6, lk = !!S.pin && !sel.length;
-      o += `<g clip-path="${clip.ref}">`;
-      T.forEach(t => {
-        const pk = t.nm === S.pin && !sel.length, q = t.q as M.Quad, col = pk ? 'var(--text)' : QC[q] || 'var(--text-3)', P = t.p.map(p => [X(p[0]), Y(p[1])]);
-        o += `<g class="tl${pk ? ' pk' : ''}${sel.includes(t.nm) ? ' on2' : ''}" data-n="${esc(t.nm)}" style="--op:${pk ? 1 : op}"><path d="${smooth(P)}" fill="none" stroke="${col}" stroke-width="${pk ? 2.2 : 1.6}" stroke-linecap="round"/>`
-          + t.p.slice(0, -1).map((p, j) => `<circle cx="${P[j][0].toFixed(1)}" cy="${P[j][1].toFixed(1)}" r="${pk ? 2.4 : 2}" fill="${col}" data-tip="${esc(`<b>${esc(D.short(t.nm))}</b> · ${esc(W.rot.weekEnding(dl(p[2])))}<br>${esc(W.quad[Kc.q[t.nm][p[2]] as M.Quad] || '—')}<br>${esc(W.rot.reading(p[0], p[1]))}`)}"/>`).join('') + '</g>';
-      });
+      /* the chosen sectors: those highlighted in the Rotation detail (Ctrl adds), else the locked one; `any`: one is chosen,
+         so the others fade (ROT_SEL) */
+      const op = TW > 4 ? 0.3 : 0.6, lk = !!S.pin && !sel.length, chosen = sel.length ? sel : S.pin ? [S.pin] : [], on = (nm: string) => chosen.includes(nm), any = chosen.length > 0;
+      const ON = ROT_SEL.on, OFF = ROT_SEL.off;
       const inWin = (t: typeof T[0]) => LST(t)[0] >= z.x0 - 1e-9 && LST(t)[0] <= z.x1 + 1e-9 && LST(t)[1] >= z.y0 - 1e-9 && LST(t)[1] <= z.y1 + 1e-9;
-      const heads = T.filter(inWin).map(t => ({ ...t, x: X(LST(t)[0]), y: Y(LST(t)[1]) })), placed: any[] = [], hidden: string[] = [], hit = (p: any, q: any) => p.l < q.r && q.l < p.r && p.t < q.b && q.t < p.b;
-      const labs = heads.map(h => {
-        const w = textW(D.short(h.nm), '600 11px Inter, sans-serif') + 4, hh = 13;
-        for (const [l, t] of [[h.x + 8, h.y - hh / 2], [h.x - 8 - w, h.y - hh / 2], [h.x - w / 2, h.y - 9 - hh], [h.x - w / 2, h.y + 9], [h.x + 7, h.y - 7 - hh], [h.x + 7, h.y + 7], [h.x - 7 - w, h.y - 7 - hh], [h.x - 7 - w, h.y + 7]]) {
-          const r = { l, t, r: l + w, b: t + hh };
-          if (l < L || r.r > R || t < Tp || r.b > B) continue;
-          if (placed.some(p => hit(p, r)) || heads.some(q => hit({ l: q.x - 6, r: q.x + 6, t: q.y - 6, b: q.y + 6 }, r))) continue;
-          placed.push(r); return { h, r };
-        }
-        hidden.push(h.nm); return { h, r: null as any };
-      });
-      heads.forEach(h => {
-        const pk = h.nm === S.pin, q = h.q as M.Quad;
-        o += `<g class="pt${pk ? ' pk' : ''}${sel.includes(h.nm) ? ' on2' : ''}" data-n="${esc(h.nm)}" role="button" tabindex="0" aria-label="${esc(h.nm)}" data-tip="${esc(`<b>${esc(h.nm)}</b> · ${esc(W.quad[q] || '—')}<br>${esc(W.rot.reading(LST(h)[0], LST(h)[1]))}<br><span class="muted">${esc(W.rot.clickPin)}</span>`)}">${pk ? `<circle class="hal" cx="${h.x.toFixed(1)}" cy="${h.y.toFixed(1)}" r="16" fill="${QC[q]}" fill-opacity=".18"/>` : ''}<circle class="v" cx="${h.x.toFixed(1)}" cy="${h.y.toFixed(1)}" r="${pk ? 9 : 5.5}" fill="${QC[q] || 'var(--text-3)'}" stroke="var(--surface)" stroke-width="1.5"/></g>`;
-      });
-      labs.forEach(({ h, r }) => { if (r) o += `<text data-n="${esc(h.nm)}" class="lb${h.nm === S.pin ? ' b' : ''}${sel.includes(h.nm) ? ' on2' : ''}" x="${(r.l + 2).toFixed(1)}" y="${(r.t + 10).toFixed(1)}">${esc(D.short(h.nm))}</text>` });
-      putSvg(box, `<svg width="${Wd}" height="${Hh}" role="img" aria-label="${esc(W.rot.aria)}">${o}</g></svg>`);
+      const heads = T.filter(inWin).map(t => ({ ...t, x: X(LST(t)[0]), y: Y(LST(t)[1]) }));
+      /* EXEC-SMOOTH-SCATTER: the svg keeps the targets (each trail's weekly points with their hints, each head with its role,
+         name, hint and keys), transparent; the canvas draws */
+      let o = '';
+      T.forEach(t => { o += `<g class="tl" data-n="${esc(t.nm)}">` + t.p.slice(0, -1).map(p => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="4" fill="transparent" data-tip="${esc(`<b>${esc(D.short(t.nm))}</b> · ${esc(W.rot.weekEnding(dl(p[2])))}<br>${esc(W.quad[Kc.q[t.nm][p[2]] as M.Quad] || '—')}<br>${esc(W.rot.reading(p[0], p[1]))}`)}"/>`).join('') + '</g>' });
+      heads.forEach(h => { const pk = h.nm === S.pin, q = h.q as M.Quad;
+        o += `<g class="pt${pk ? ' pk' : ''}${sel.includes(h.nm) ? ' on2' : ''}" data-n="${esc(h.nm)}" role="button" tabindex="0" aria-label="${esc(h.nm)}" aria-pressed="${on(h.nm)}" data-tip="${esc(`<b>${esc(h.nm)}</b> · ${esc(W.quad[q] || '—')}<br>${esc(W.rot.reading(LST(h)[0], LST(h)[1]))}<br><span class="muted">${esc(W.rot.clickPin)}</span>`)}"><circle class="v" cx="${h.x.toFixed(1)}" cy="${h.y.toFixed(1)}" r="${on(h.nm) ? ON.r + 1 : 8}" fill="transparent"/></g>` });
+      putSvg(box, `<svg width="${Wd}" height="${Hh}" role="img" aria-label="${esc(W.rot.aria)}">${o}</svg>`);
       box.classList.toggle('lk', lk); box.classList.toggle('sl', sel.length > 0);
-      footSet(el, W.rot.foot(hidden.length > 0) + (full ? '' : ` · ${W.zoom.inView(heads.length, T.length, W.mm.what)}`));
+      const ink = (k: Ink) => {
+        const cx = Math.max(L, Math.min(R, X(100))), cy = Math.max(Tp, Math.min(B, Y(100)));
+        k.rect(cx, Tp, R - cx, cy - Tp, { fill: QB.Leading }); k.rect(cx, cy, R - cx, B - cy, { fill: QB.Weakening }); k.rect(L, cy, cx - L, B - cy, { fill: QB.Lagging }); k.rect(L, Tp, cx - L, cy - Tp, { fill: QB.Improving });
+        if (X(100) >= L && X(100) <= R) k.line(cx, Tp, cx, B, { c: 'var(--chart-base)' });
+        if (Y(100) >= Tp && Y(100) <= B) k.line(L, cy, R, cy, { c: 'var(--chart-base)' });
+        corners.forEach(({ t, x, y, an }) => k.text(W.quad[t].toUpperCase(), x, y, { a: an, font: '700 10.5px', ls: 0.63, c: QT[t], tag: 'qn' }));
+        k.axis('x', { ticks: xt.v, fmt: xt.f, at: B + 16 });
+        k.axis('y', { ticks: yt.v, fmt: yt.f, at: L - 6 });
+        k.text(`${W.rot.xAxis} →`, (L + R) / 2, Hh - 6, { a: 'middle', font: '700 11.5px', c: 'var(--text)' });
+        k.vtext(`${W.rot.yAxis} →`, 13, (Tp + B) / 2, { font: '700 11.5px', c: 'var(--text)' });
+        const hot = box.dataset.hot;
+        // a head under the pointer shows its tail alone (the locked sector's too fades meanwhile); a highlight of the detail
+        // keeps its tails
+        const tOp = (nm: string) => (sel.length ? (on(nm) ? ON.tailOp : OFF.tailOp) : hot ? (nm === hot ? 1 : OFF.tailOp) : any ? (on(nm) ? ON.tailOp : OFF.tailOp) : op);
+        const pOp = (nm: string) => (any && !on(nm) ? OFF.op : 1);
+        const lOp = (nm: string) => (any && !on(nm) ? OFF.labelOp : 1);
+        k.clip(() => {
+          // the chosen tails last, over the faded ones; each in its sector's quadrant colour (UD288 B: as the window)
+          [...T].sort((p, q) => Number(on(p.nm)) - Number(on(q.nm))).forEach(t => {
+            const pk = on(t.nm), q = t.q as M.Quad, col = QC[q] || 'var(--text-3)', P = t.p.map(p => [X(p[0]), Y(p[1])] as [number, number]), a = tOp(t.nm);
+            k.poly(P, { c: col, w: pk ? ON.tailW : 1.6, op: a, smooth: 12, n: t.nm });
+            P.slice(0, -1).forEach(([x, y]) => k.dot(x, y, pk ? ON.tailDot : 2, { fill: col, op: a }));
+          });
+          // the labels: eight places by each head, clear of the other labels and heads
+          type Bx = { l: number; t: number; r: number; b: number };
+          const placed: Bx[] = [], hidden: string[] = [], hit = (p: Bx, q: Bx) => p.l < q.r && q.l < p.r && p.t < q.b && q.t < p.b;
+          // each head's radius (a chosen one is large, ROT_SEL): a name keeps 2.5 px from its own head and clear of every head
+          const hr = (nm: string) => k.r(on(nm) ? ON.r : 5.5), fnt = (nm: string) => (on(nm) ? `${ON.weight} 11px` : '600 11px');
+          // the chosen sectors' names are placed first, so they always show
+          const labs = [...heads].sort((p, q) => Number(on(q.nm)) - Number(on(p.nm))).map(h => {
+            const w = k.textW(D.short(h.nm), fnt(h.nm)) + 4, hh = 13, r = hr(h.nm);
+            for (const [l, t] of [[h.x + r + 2.5, h.y - hh / 2], [h.x - r - 2.5 - w, h.y - hh / 2], [h.x - w / 2, h.y - r - 3.5 - hh], [h.x - w / 2, h.y + r + 3.5], [h.x + r + 1.5, h.y - r - 1.5 - hh], [h.x + r + 1.5, h.y + r + 1.5], [h.x - r - 1.5 - w, h.y - r - 1.5 - hh], [h.x - r - 1.5 - w, h.y + r + 1.5]]) {
+              const bx: Bx = { l, t, r: l + w, b: t + hh };
+              if (l < L || bx.r > R || t < Tp || bx.b > B) continue;
+              if (placed.some(p => hit(p, bx)) || heads.some(q => { const qr = hr(q.nm) + 0.5; return hit({ l: q.x - qr, r: q.x + qr, t: q.y - qr, b: q.y + qr }, bx) })) continue;
+              placed.push(bx); return { h, bx };
+            }
+            hidden.push(h.nm); return { h, bx: null as Bx | null };
+          });
+          // the chosen heads last, over the faded ones
+          [...heads].sort((p, q) => Number(on(p.nm)) - Number(on(q.nm))).forEach(h => { const pk = on(h.nm), q = h.q as M.Quad; k.dot(h.x, h.y, hr(h.nm), { fill: QC[q] || 'var(--text-3)', op: pOp(h.nm), stroke: 'var(--surface)', sw: pk ? ON.sw : 1.5, sop: 1, n: h.nm, tag: pk ? 'pt pk' : 'pt' }) });
+          labs.forEach(({ h, bx }) => { if (bx) k.text(D.short(h.nm), bx.l + 2, bx.t + 10, { font: fnt(h.nm), c: 'var(--text)', halo: 3, op: lOp(h.nm), tag: 'lb' }) });
+          footSet(el, W.rot.foot(false), (hidden.length > 0 ? W.rot.hidHint : '') + (full ? '' : ` · ${W.zoom.inView(heads.length, T.length, W.mm.what)}`));
+        });
+      };
       $$('.pt', box).forEach(g => {
         g.onclick = () => pick(c, g.dataset.n as string);
         g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(c, g.dataset.n as string) } };
-        g.onmouseenter = () => { box.classList.add('hv'); $$('.tl', box).forEach(t => t.classList.toggle('on', t.dataset.n === g.dataset.n)) };
-        g.onmouseleave = () => { box.classList.remove('hv'); $$('.tl.on', box).forEach(t => t.classList.remove('on')) };
       });
-      return heads.map(h => [h.x, h.y] as [number, number]);
+      hotWire(box, '.pt');
+      return { dots: heads.map(h => [h.x, h.y] as [number, number]), ink };
       } });
     });
   },
@@ -252,6 +276,7 @@ export const rotD: Card = {
       }).join('')}</div><div class="lgd"><span>${esc(W.rotD.foot)}</span>${sel.length ? `<span class="sp"></span><span>${esc(W.rotB.highlighted(sel.length))} · <button class="clr" type="button" data-clear>${esc(W.rotB.clear)}</button></span>` : ''}</div>`;
     onSeg(el, 'w', x => { S.cmpW = +x; c.redraw() });
     onSeg(el, 's', x => { S.cmpS = x; c.redraw() });
+    el.dataset.cmp = '';                       // UD244 A: a long press adds here (ui.ts initLongPress)
     $$('.cpi', el).forEach(t => {
       t.onclick = e => multi(c, t.dataset.n as string, e.ctrlKey || e.metaKey);
       t.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); multi(c, t.dataset.n as string, e.ctrlKey || e.metaKey) } };
@@ -322,6 +347,7 @@ export const rotB: Card = {
       + `</tbody></table></div><div class="lgd">${sortLine(SK, k => (LAB as Record<string, string>)[k] || k, W.rotB.defOrder)}<span>${sel.length ? `${esc(W.rotB.highlighted(sel.length))} · <button class="clr" type="button" data-clear>${esc(W.rotB.clear)}</button> · ` : esc(W.rotB.hint) + ' · '}${esc(W.rotB.speedFoot(pk))}</span></div>`;
     onSeg(el, 'p', v => { S.rotP = +v; c.redraw() });
     sortWire(el, SK, k => { S.rotS = k; c.redraw() }, { def: DEF, text: k => k === 'sn', sel: 'th[data-k]' });
+    el.dataset.cmp = '';                       // UD244 A: a long press adds here (ui.ts initLongPress)
     $$('tbody tr', el).forEach(r => {
       r.onclick = e => multi(c, r.dataset.n as string, e.ctrlKey || e.metaKey);
       r.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === r) { e.preventDefault(); multi(c, r.dataset.n as string, e.ctrlKey || e.metaKey) } };
@@ -361,6 +387,7 @@ function rbWindow(el: HTMLElement, c: Ctx, rows: RbRow[], prev: string) {
     + rows.map(r => `<tr class="${sel.includes(r.nm) ? 'on' : ''}" data-n="${esc(r.nm)}" role="button" tabindex="0" aria-pressed="${sel.includes(r.nm)}" title="${esc(W.rotB.rowTipWin)}"><td class="l"><span class="sym">${esc(r.sn)}</span></td><td class="l">${rotQ(r.q)}</td><td>${r.sp == null ? '—' : r.sp.toFixed(2)}</td></tr>`).join('')
     + `</tbody></table></div></div>`;
   onSeg(el, 'p', v => { S.rotP = +v; c.redraw() });
+  el.dataset.cmp = '';                       // UD244 A: a long press adds here (ui.ts initLongPress)
   $$('.c1-list tbody tr, .c1-chip', el).forEach(r => {
     r.onclick = e => c1Pick(c, r.dataset.n as string, e.ctrlKey || e.metaKey, sel);
     r.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === r && r.tagName === 'TR') { e.preventDefault(); c1Pick(c, r.dataset.n as string, e.ctrlKey || e.metaKey, sel) } };
@@ -385,7 +412,7 @@ export const rotC: Card = {
     const D = c.D, S = c.S, { nm, st, bn } = quadStocks(c);
     // EXEC-UI-CONSISTENCY 3A: the selected stock is marked on the chart and opens in the Terminal from the title row
     const pick = st.some(x => x.t === S.rqT) ? S.rqT : null;
-    el.innerHTML = H3(W.rotC.title(D.short(nm)), W.rotC.sub(bn, mapDate(c) === D.E ? null : M.dateIn(D.dates[D.E], D.ref)), termTool(pick) + SEG('b', W.rotC.rel, [['ih', D.market], ['sec', W.rotC.secIndex]], S.rotBm), c.win ? null : 'rotC')
+    el.innerHTML = H3(W.rotC.title(D.short(nm)), W.rotC.sub(bn, mapDate(c) === D.E ? null : M.dateIn(D.dates[D.E], D.ref), D.weightLabel), termTool(pick) + SEG('b', W.rotC.rel, [['ih', D.market], ['sec', W.rotC.secIndex]], S.rotBm), c.win ? null : 'rotC')
       // user 2026-11-27 (V9): the two legend lines under the chart are gone; the counts are in the window's table, the dot's
       // size and colour in the subtitle and each dot's hint
       + `<div class="tb"><div class="qdp" data-chart></div></div>`;
@@ -403,8 +430,11 @@ export const rotC: Card = {
       // W4 (handoff v2 1B): the chart draws for its zoom window, kept per card and per window until the sector, the
       // benchmark or the stocks' values change. At full view a stock beyond the axis range stays hollow at the edge; in a
       // zoomed window only the stocks inside it are drawn (the window is a view, never a filter: the table keeps them all)
+      // the selected stock's radius and place as this drawing puts it (its dots clamp to the edge and may keep to a band less
+      // than the plot: the scatter's plain map of the window would put the ink dot elsewhere)
+      let selAt: { r: number; at: [number, number] } | null = null;
       scatter(box, { id: 'rq' + (c.win ? ':w' : ''), key: `${nm}|${S.rotBm}|${st.map(x => x.t + x.x + ',' + x.y).join(';')}`, F, plot: { L, R, T, B }, xBase: B + 18,
-        fx: v => M.pct(v, 1), fy: v => M.pct(v, 1), sel: () => { const q = S.rqT ? st.find(x => x.t === S.rqT) : null; return q ? { x: q.x, y: q.y } : null }, draw: (z, full) => {
+        fx: v => M.pp(v, 1), fy: v => M.pp(v, 1), sel: () => { const q = S.rqT ? st.find(x => x.t === S.rqT) : null; return q ? { x: q.x, y: q.y, ...(selAt ?? {}) } : null }, draw: (z, full) => {
       const { x0, x1, y0, y1 } = z, inW = (q: typeof st[0]) => q.x >= x0 - 1e-9 && q.x <= x1 + 1e-9 && q.y >= y0 - 1e-9 && q.y <= y1 + 1e-9;
       const vis = full ? st : st.filter(inW), rsBox = { l: R - 96, t: T, r: R, b: T + 30 };
       // the dots' band: the whole plot, or the plot less a 14 px strip (and the largest dot's radius) at its top and bottom,
@@ -446,36 +476,56 @@ export const rotC: Card = {
         Tp = T + pad; Bp = B - pad; cy = Y(0);
         QN = QDEF.map(([t, right, upper]) => { const x = right ? R - 4 : L + 4, y = upper ? T + 11 : B - 3, an = right ? 'end' : 'start'; return { t, x, y, an, box: nameBox(t, x, y, an), h: 0 } });
       }
-      let o = `<line x1="${cx}" x2="${cx}" y1="${Tp}" y2="${Bp}" stroke="var(--chart-base)"/><line x1="${L}" x2="${R}" y1="${cy}" y2="${cy}" stroke="var(--chart-base)"/>`
-        + (xtk => xtk.v.filter(v => X(v) > L + 14 && X(v) < R - 18).map(v => `<line x1="${X(v)}" x2="${X(v)}" y1="${B}" y2="${B + 4}" stroke="var(--border-2)"/><text class="ax" data-ax="x" x="${X(v)}" y="${B + 18}" text-anchor="middle">${xtk.f(v)}</text>`).join(''))(axisTicks(x0, x1, Wd < 420 ? 3 : 4, full, () => M.ticks(x0, x1, Wd < 420 ? 3 : 6))) + `<line x1="${L}" x2="${R}" y1="${B}" y2="${B}" stroke="var(--border)"/>`
-        + (ytk => ytk.v.map(v => `<text class="ax" data-ax="yl" x="${L - 6}" y="${Y(v) + 3.5}" text-anchor="end">${ytk.f(v)}</text>`).join(''))(axisTicks(y0, y1, 4, full, () => M.ticks(y0, y1, 4)))
-        + `<text class="ax t" x="${(L + R) / 2}" y="${B + 36}" text-anchor="middle">${esc(W.rotC.xAxis(bn))} →</text><text class="ax t" transform="translate(13,${(T + B) / 2}) rotate(-90)" text-anchor="middle">${esc(W.rotC.yAxis(bn))} →</text>`;
-      const out = (s: typeof st[0]) => s.x < x0 || s.x > x1 || s.y < y0 || s.y > y1, clip = plotClip({ L, R, T, B });
-      if (!full) o = clip.defs + o + `<g clip-path="${clip.ref}">`;
-      [...vis].sort((p, q) => (q.w ?? 0) - (p.w ?? 0)).forEach(s => {
+      const out = (s: typeof st[0]) => s.x < x0 || s.x > x1 || s.y < y0 || s.y > y1;
+      const xtk = axisTicks(x0, x1, Wd < 420 ? 3 : 4, full, () => M.ticks(x0, x1, Wd < 420 ? 3 : 6)), ytk = axisTicks(y0, y1, 4, full, () => M.ticks(y0, y1, 4));
+      const byW = [...vis].sort((p, q) => (q.w ?? 0) - (p.w ?? 0));
+      /* EXEC-SMOOTH-SCATTER: the svg keeps each stock as a transparent target (its role, name, hint and keys); the canvas draws */
+      let o = '';
+      byW.forEach(s => {
         const ob = out(s);
         const tip = `<b>${esc(s.t)}</b> · ${esc(W.quad[s.q])}<br>${esc(s.n || '')}<br>1M ${M.pct(s.r1m)} · ${esc(W.vs(bn))} ${M.pp(s.x)}<br>5D ${M.pct(s.r5d)} · ${esc(W.vs(bn))} ${M.pp(s.y)}<br>${esc(W.cap(D.weightLabel))} ${esc(M.weightText(D.weightBasis, s.w))}${ob ? `<br><span class="muted">${esc(W.rotC.beyond)}</span>` : ''}`;
-        // a dot beyond the axis range is drawn hollow at the edge (defect: outliers clamped without a marker)
-        o += `<g class="dt${s.t === S.rqT ? ' on' : ''}" data-t="${esc(s.t)}" role="button" tabindex="0" aria-label="${esc(s.t)}" data-tip="${esc(tip)}"><circle class="v" cx="${X(s.x).toFixed(1)}" cy="${Y(s.y).toFixed(1)}" r="${rr(s).toFixed(1)}" ${ob ? `fill="var(--surface)" stroke="${s.y >= 0 ? 'var(--up)' : 'var(--down)'}" stroke-width="1.6"` : `fill="${s.y >= 0 ? 'var(--up)' : 'var(--down)'}" fill-opacity=".88" stroke="var(--surface)" stroke-width="1"`}/></g>`;
+        o += `<g class="dt${s.t === S.rqT ? ' on' : ''}" data-t="${esc(s.t)}" role="button" tabindex="0" aria-label="${esc(s.t)}" data-tip="${esc(tip)}"><circle class="v" cx="${X(s.x).toFixed(1)}" cy="${Y(s.y).toFixed(1)}" r="${Math.max(6, rr(s) + 1).toFixed(1)}" fill="transparent"/></g>`;
       });
-      // the quadrant names are drawn over the dots with a halo, and the stock names keep clear of them
-      o += QN.map(q => `<text class="qn" x="${q.x}" y="${q.y}" text-anchor="${q.an}">${esc(W.quad[q.t].toUpperCase())}</text>`).join('');
-      const boxes: any[] = QN.map(q => q.box);
-      [...vis].sort((p, q) => (q.w ?? 0) - (p.w ?? 0)).slice(0, 8).filter(s => s.t !== S.rqT).forEach(s => {
-        const x = X(s.x), y = Y(s.y), r = rr(s), w = textW(s.t, '600 11px Inter, sans-serif') + 4, h = 13;
-        for (const [dx, dy] of [[r + 3, -h / 2], [-r - 3 - w, -h / 2], [-w / 2, -r - 2 - h], [-w / 2, r + 2], [r + 2, -r - h], [r + 2, r], [-r - 2 - w, -r - h], [-r - 2 - w, r]]) {
-          const b = { l: x + dx, t: y + dy, r: x + dx + w, b: y + dy + h };
-          // a name keeps 3 px from another name or a quadrant's name, its halo included (check 2 RP2-2: HEAL and SIDO touched)
-          if (b.l < L || b.r > R || b.t < T || b.b > B || boxes.some(o2 => b.l < o2.r + 3 && o2.l < b.r + 3 && b.t < o2.b + 2 && o2.t < b.b + 2)) continue;
-          boxes.push(b); o += `<text class="lb" x="${(b.l + 2).toFixed(1)}" y="${(b.t + 10).toFixed(1)}">${esc(s.t)}</text>`; return;
-        }
-      });
+      putSvg(box, `<svg width="${Wd}" height="${H}" role="img" aria-label="${esc(W.rotC.aria(D.short(nm)))}">${o}</svg>`);
       const hs = S.rqT ? vis.find(s => s.t === S.rqT) : null;
-      if (hs) {
-        const x = X(hs.x), y = Y(hs.y), r = rr(hs) + 3, col = hs.y >= 0 ? 'var(--up)' : 'var(--down)', lw = textW(hs.t, '700 12px Inter, sans-serif'), lft = x + r + 10 + lw > R;
-        o += `<circle cx="${x}" cy="${y}" r="${r + 7}" fill="${col}" fill-opacity=".18" pointer-events="none"/><circle class="dts" pointer-events="none" cx="${x}" cy="${y}" r="${r}" fill="${col}" stroke="var(--surface)" stroke-width="1.2"/><text class="lb b" pointer-events="none" text-anchor="${lft ? 'end' : 'start'}" x="${lft ? x - r - 10 : x + r + 10}" y="${y + 4}">${esc(hs.t)}</text>`;
-      }
-      putSvg(box, `<svg width="${Wd}" height="${H}" role="img" aria-label="${esc(W.rotC.aria(D.short(nm)))}">${o}${full ? '' : '</g>'}</svg>`);
+      selAt = hs ? { r: rr(hs), at: [X(hs.x), Y(hs.y)] } : null;
+      const ink = (k: Ink) => {
+        k.line(cx, Tp, cx, Bp, { c: 'var(--chart-base)' }); k.line(L, cy, R, cy, { c: 'var(--chart-base)' });
+        k.axis('x', { ticks: xtk.v, fmt: xtk.f, at: B + 18, mark: [4, 'var(--border-2)'], keep: px => px > L + 14 && px < R - 18 });
+        k.line(L, B + 0.5, R, B + 0.5, { c: 'var(--border)' });
+        k.axis('y', { ticks: ytk.v, fmt: ytk.f, at: L - 6 });
+        k.text(`${W.rotC.xAxis(bn)} →`, (L + R) / 2, B + 36, { a: 'middle', font: '700 11.5px', c: 'var(--text)' });
+        k.vtext(`${W.rotC.yAxis(bn)} →`, 13, (T + B) / 2, { font: '700 11.5px', c: 'var(--text)' });
+        const body = () => {
+          // a dot beyond the axis range is drawn hollow at the edge (defect: outliers clamped without a marker); the selected
+          // stock is drawn once, in ink at its own size, by the scatter (scat.ts, opsi 2; EXEC-TERMINAL-REFINE R14)
+          byW.forEach(s => { if (s === hs) return;
+            const col = s.y >= 0 ? 'var(--up)' : 'var(--down)', r = k.r(rr(s));
+            if (out(s)) k.dot(X(s.x), Y(s.y), r, { fill: 'var(--surface)', stroke: col, sw: 1.6, n: s.t, tag: 'dt' });
+            else k.dot(X(s.x), Y(s.y), r, { fill: col, op: 0.88, stroke: 'var(--surface)', sw: 1, sop: 1, n: s.t, tag: 'dt' });
+          });
+          // the quadrant names are drawn over the dots with a halo, and the stock names keep clear of them
+          QN.forEach(q => k.text(W.quad[q.t].toUpperCase(), q.x, q.y, { a: q.an as 'start' | 'end', font: '600 10.5px', ls: 0.4, c: 'var(--text-3)', halo: 4, tag: 'qn' }));
+          const boxes: { l: number; t: number; r: number; b: number }[] = QN.map(q => q.box);
+          // the selected stock's name first, placed as every name (no larger dot, halo or bold name: R14)
+          [...(hs ? [hs] : []), ...byW.slice(0, 8).filter(s => s !== hs)].forEach(s => {
+            const x = X(s.x), y = Y(s.y), r = s === hs ? Math.max(4.5, k.r(rr(s))) : k.r(rr(s)), w = k.textW(s.t, '600 11px') + 4, h = 13;
+            for (const [dx, dy] of [[r + 3, -h / 2], [-r - 3 - w, -h / 2], [-w / 2, -r - 2 - h], [-w / 2, r + 2], [r + 2, -r - h], [r + 2, r], [-r - 2 - w, -r - h], [-r - 2 - w, r]]) {
+              const b = { l: x + dx, t: y + dy, r: x + dx + w, b: y + dy + h };
+              // a name keeps 3 px from another name or a quadrant's name, its halo included (check 2 RP2-2: HEAL and SIDO touched)
+              if (b.l < L || b.r > R || b.t < T || b.b > B || boxes.some(o2 => b.l < o2.r + 3 && o2.l < b.r + 3 && b.t < o2.b + 2 && o2.t < b.b + 2)) continue;
+              // C10 (SECTOR-QA-20261214 C-02): a name never covers another stock's dot; one with no free place is left out
+              if (byW.some(q => q !== s && Math.hypot(Math.max(b.l, Math.min(X(q.x), b.r)) - X(q.x), Math.max(b.t, Math.min(Y(q.y), b.b)) - Y(q.y)) < k.r(rr(q)))) continue;
+              // nor the Reset zoom button's corner while zoomed
+              if (!full && b.l < rsBox.r && rsBox.l < b.r && b.t < rsBox.b && rsBox.t < b.b) continue;
+              boxes.push(b); k.text(s.t, b.l + 2, b.t + 10, { font: '600 11px', c: 'var(--text)', halo: 3, tag: s === hs ? 'lb b' : 'lb' }); return;
+            }
+            // the selected stock keeps its name where no place is free: right of its dot (left of it at the plot's right edge)
+            if (s === hs) { const lft = x + r + 3 + w > R; boxes.push({ l: lft ? x - r - 3 - w : x + r + 3, t: y - h / 2, r: lft ? x - r - 3 : x + r + 3 + w, b: y + h / 2 }); k.text(s.t, lft ? x - r - 3 - w + 2 : x + r + 5, y + 3.5, { font: '600 11px', c: 'var(--text)', halo: 3, tag: 'lb b' }) }
+          });
+        };
+        if (full) body(); else k.clip(body);
+      };
       const choose = (t: string) => {
         S.rqT = S.rqT === t ? null : t; c.redraw();
       };
@@ -483,7 +533,7 @@ export const rotC: Card = {
         d.onclick = (e: MouseEvent) => { e.stopPropagation(); choose(d.dataset.t as string) };
         d.onkeydown = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(d.dataset.t as string) } };
       });
-      return vis.map(q => [X(q.x), Y(q.y)] as [number, number]);
+      return { dots: vis.map(q => [X(q.x), Y(q.y)] as [number, number]), ink };
       } });
     });
   },

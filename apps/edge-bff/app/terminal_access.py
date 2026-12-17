@@ -107,9 +107,10 @@ BUSY, BUSY_LANES = 'busy', ('account', 'all')
 DATASET_IDS = DATASETS + (INTRADAY, REFERENCE)
 # GET /history/<name> reads the dataset of the same name
 HISTORY_DATASETS = ('price', 'broker')
-# the datasets terminal-api cuts to the last N days (GET /cut/<TICKER>/<dataset>; CONTRACT.md 8b D2 = A; terminal-api's
-# cut route takes the dated datasets of /bundle, not intraday)
-CUT_DATASETS = DATASETS
+# the datasets terminal-api cuts to the last N days (GET /cut/<TICKER>/<dataset>; CONTRACT.md 8b D2 = A): the dated
+# datasets of /bundle and, EXEC-SYNC-15DES, a ticker's intraday bars (?timeframe=<tf>; terminal-api cut.py
+# make_intraday_cut: the same window, by the bar's day on the exchange's clock)
+CUT_DATASETS = DATASETS + (INTRADAY,)
 # terminal-api's quota names (app/quota.py check); the plan's limit of each is the capability terminal.<name>. terminal-api
 # takes each as an integer from 1 to QUOTA_MAX (history_per_hour too, which no plan sets: its default stays)
 QUOTA = ('tickers_per_hour', 'tickers_per_day', 'files_per_hour', 'megabytes_per_day')

@@ -9,8 +9,10 @@
    the meta names the price date), ?retfail=1 (the returns file read refused until window.__healRet()), ?cleared=<T> (T's broker rows clear as one board: the group of every side nets to 0), ?quiet=<B> (broker B without a row in any period), window.__bundles (a stock answer the check hands in, by ticker), ?nolists=1 (a meta without its index lists), ?fileslow=<ms> (the period files and the Custom answer wait: check C1207-H03, H04). window.__nav
    records the shell navigations the page asks for. */
 import '../../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
+import '../../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 import '../../src/styles/broker_pnl.css';
 import '../../../shared/broker-picker.css';
+import '../../../shared/broker-row.css';   // EXEC-TERMINAL-REFINE R9: a broker row as every add-broker menu shows it
 import { start } from '../../src/app.ts';
 import { LWREG } from '../../src/lw.ts';
 import { PnlError } from '../../src/api.ts';

@@ -1,0 +1,84 @@
+{
+ "_note": "EXEC-TERMINAL-MULTICHART step 1.5 (20261214_003_edge_bff_terminal_layouts_grid.sql; the user 2026-12-14: \"go fase 0 dan 1\", \"lanjut simpan susunan multi-chart ke layout server\"). Run with scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py <this file> <log> database/migrations/<the file>. Probes named expect_err_* must print ERR; every other probe must print OUT.",
+ "mode": "DRYRUN",
+ "migrations": [
+  "20261214_003_edge_bff_terminal_layouts_grid.sql"
+ ],
+ "probes": [
+  [
+   "grid_column",
+   null,
+   "SELECT a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull, a.atthasdef FROM pg_attribute a WHERE a.attrelid = 'edge_bff.terminal_layouts'::regclass AND a.attname IN ('state', 'grid') AND NOT a.attisdropped ORDER BY 1"
+  ],
+  [
+   "grid_constraints",
+   null,
+   "SELECT conname, convalidated, pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'edge_bff.terminal_layouts'::regclass AND conname LIKE 'terminal\\_layouts\\_grid%' ORDER BY 1"
+  ],
+  [
+   "layouts_and_grids",
+   null,
+   "SELECT count(*) AS layouts, count(grid) AS with_grid FROM edge_bff.terminal_layouts"
+  ],
+  [
+   "runtime_grants",
+   null,
+   "SELECT string_agg(a.privilege_type, ',' ORDER BY a.privilege_type) FROM pg_class c CROSS JOIN LATERAL aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a WHERE c.oid = 'edge_bff.terminal_layouts'::regclass AND a.grantee = 'edge_bff_runtime'::regrole"
+  ],
+  [
+   "other_grantees",
+   null,
+   "SELECT CASE WHEN a.grantee = 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END, string_agg(a.privilege_type, ',' ORDER BY a.privilege_type) FROM pg_class c CROSS JOIN LATERAL aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a WHERE c.oid = 'edge_bff.terminal_layouts'::regclass AND a.grantee <> c.relowner AND a.grantee <> 'edge_bff_runtime'::regrole GROUP BY 1 ORDER BY 1"
+  ],
+  [
+   "comments",
+   null,
+   "SELECT a.attname, col_description(a.attrelid, a.attnum) IS NOT NULL FROM pg_attribute a WHERE a.attrelid = 'edge_bff.terminal_layouts'::regclass AND a.attname IN ('state', 'grid') AND NOT a.attisdropped ORDER BY 1"
+  ],
+  [
+   "as_runtime_insert_without_naming_grid",
+   "edge_bff_runtime",
+   "INSERT INTO edge_bff.terminal_layouts (layout_id, owner_key, name, state, summary, schema_version) VALUES ('lay_000000000000000000000000000000a1', 'dryrun-probe', 'One chart', '{\"ml.tf\": \"D\"}'::jsonb, 'D · 0 indicators', 1) RETURNING grid IS NULL AS grid_is_null, revision"
+  ],
+  [
+   "as_runtime_insert_grid",
+   "edge_bff_runtime",
+   "INSERT INTO edge_bff.terminal_layouts (layout_id, owner_key, name, state, summary, schema_version, grid) VALUES ('lay_000000000000000000000000000000a2', 'dryrun-probe', 'Two charts', '{\"ml.tf\": \"D\"}'::jsonb, '2 charts · D · 0 indicators', 1, '{\"v\": 1, \"a\": \"2v\", \"sync\": {\"crosshair\": true}, \"cells\": {\"0\": {\"s\": \"BBRI\"}, \"1\": {\"s\": \"BBCA\", \"state\": {\"ml.tf\": \"1h\"}}}}'::jsonb) RETURNING grid->>'a' AS arrangement, grid->'cells'->'1'->>'s' AS chart_2"
+  ],
+  [
+   "as_runtime_replace_without_naming_grid_keeps_it",
+   "edge_bff_runtime",
+   "UPDATE edge_bff.terminal_layouts SET state = '{\"ml.tf\": \"W\"}'::jsonb, revision = revision + 1, updated_at = now() WHERE owner_key = 'dryrun-probe' AND layout_id = 'lay_000000000000000000000000000000a2' RETURNING grid->>'a' AS arrangement, revision"
+  ],
+  [
+   "as_runtime_grid_at_the_ceiling",
+   "edge_bff_runtime",
+   "UPDATE edge_bff.terminal_layouts SET grid = jsonb_build_object('x', repeat('x', 200695)) WHERE owner_key = 'dryrun-probe' AND layout_id = 'lay_000000000000000000000000000000a2' RETURNING octet_length(grid::text)"
+  ],
+  [
+   "expect_err_grid_over_the_ceiling",
+   "edge_bff_runtime",
+   "UPDATE edge_bff.terminal_layouts SET grid = jsonb_build_object('x', repeat('x', 200696)) WHERE owner_key = 'dryrun-probe' AND layout_id = 'lay_000000000000000000000000000000a2' RETURNING octet_length(grid::text)"
+  ],
+  [
+   "expect_err_grid_not_object",
+   "edge_bff_runtime",
+   "UPDATE edge_bff.terminal_layouts SET grid = '[1]'::jsonb WHERE owner_key = 'dryrun-probe' AND layout_id = 'lay_000000000000000000000000000000a2' RETURNING 1"
+  ],
+  [
+   "as_runtime_clear_grid",
+   "edge_bff_runtime",
+   "UPDATE edge_bff.terminal_layouts SET grid = NULL WHERE owner_key = 'dryrun-probe' AND layout_id = 'lay_000000000000000000000000000000a2' RETURNING grid IS NULL"
+  ],
+  [
+   "as_runtime_delete_probe_rows",
+   "edge_bff_runtime",
+   "WITH d AS (DELETE FROM edge_bff.terminal_layouts WHERE owner_key = 'dryrun-probe' RETURNING 1) SELECT count(*) FROM d"
+  ],
+  [
+   "expect_err_truncate",
+   "edge_bff_runtime",
+   "TRUNCATE edge_bff.terminal_layouts"
+  ]
+ ]
+}

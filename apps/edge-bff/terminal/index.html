@@ -6,7 +6,7 @@
   <title>Market Lab · TradingView-like</title>
 <link href="/fonts/inter-400-600.css" rel="stylesheet">
 </head>
-<body>
+<body class="rights-pending">
   <main class="shell">
 
 
@@ -103,7 +103,7 @@
       <div class="main-col">
     <header class="tvbar" aria-label="Trading toolbar">
       <div class="symbol-pill" id="symbolPill" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Change symbol" title="Change symbol (Ctrl K)">
-        <span id="symText">MAPI</span>
+        <span id="symText"></span>
         <span class="exchange">IDX</span>
       </div>
       <button class="add-series-btn" id="toggleAddPanel" title="Add series" aria-label="Add series">+</button>
@@ -174,6 +174,7 @@
               <div class="fl" id="flBroker"></div>
               <div class="fl" id="flBoard"></div>
               <div class="fl" id="flInvestor"></div>
+              <div class="fl fl-bytype" id="flByType"></div>
               <button class="fl-reset" id="flReset" hidden>Reset</button>
             </div>
             <button class="flow-collapse" id="flowCollapse" type="button" aria-expanded="true" aria-controls="flowBody" aria-label="Collapse Flow Timeline" title="Collapse Flow Timeline">

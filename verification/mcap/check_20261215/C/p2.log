@@ -1,0 +1,9 @@
+Starting Container
+JOB_DECLARED db_long_job
+OUT {"q": "c2_weight_eq", "ms": 228, "part": 0, "rows": [["2025-10-01", 788, 788, 788, 0, 0, "market_cap"], ["2026-12-11", 790, 790, 790, 0, 0, "market_cap"], ["2026-12-14", 820, 820, 820, 0, 0, "market_cap"]]}
+OUT {"q": "c1_overview_rows", "ms": 49, "part": 0, "rows": [[832, 832, 820, 808, 24, 12, 24, 12, "AEGS,BAIK,BATR,BRRC,EMMI,GRPH,HBAT,JELI,KAQI,KKES,KLIN,LMAX,LOPI,MSIE,NINE,PIPA,PJHB,PPRI,SICO,SPRE,TGUK,TOOL,WBSA,XCIS"]]}
+OUT {"q": "c3_mcap_xsection", "ms": 203, "part": 0, "rows": [[820, 820, 0, 717, 0, 0, 1.0269, 100.0, 0, 24, 705, 0, "8535.0"]]}
+OUT {"q": "c3_mcap_vs_fn", "ms": 63, "part": 0, "rows": [[820, 820, 820, 3, "ASII=44.197,BBCA=37.770,BBRI=44.608,GOTO=82.013,TLKM=48.134"]]}
+ERR {"q": "c2_shares_sum", "error": "UndefinedColumn: column \"d\" does not exist\nLINE 9: ...AS n_sectors, count(*) AS n_pairs, count(DISTINCT d) AS date...\n                                                             ^"}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

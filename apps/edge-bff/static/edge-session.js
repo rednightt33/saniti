@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=f68b9cfc52d83b78a29a8014e5b051727503f30e1ee1df13485b607816c92ea1 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=0f128b988f215531b87cf798ee515193bb32bc10716604de0a32e9ec69f59278 by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -106,6 +106,13 @@ var EdgeSession = (() => {
     { key: "ml.flow.filters", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "Flow Timeline filters" },
     { key: "ml.flow.cum", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "Flow Timeline cumulative line" },
     { key: "ml.flow.collapsed", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline folded" },
+    { key: "ml.full", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "full screen on, kept across a timeframe switch and a reload (ERRORS M679)" },
+    { key: "ml.wl.list", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "the list the Watchlist panel shows (EXEC-TERMINAL-ALERTS A6)" },
+    { key: "ml.chart.max", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "the pane a double click gave the whole chart (the price pane or an indicator's), kept across a timeframe switch and a reload (ERRORS M754)" },
+    // EXEC-SYNC-15DES SY6: the grid is an account's (the plan's right), and it names the tickers of charts 2-4 and their
+    // indicators: a sign-out or another user clears it; a saved layout holds the copy that follows the account
+    { key: "ml.grid", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (multi-chart)", what: "the chart arrangement, the selected chart, Maximise, Sync across charts and the tickers of charts 2-4 (EXEC-TERMINAL-MULTICHART)" },
+    { key: "mc.", match: "prefix", area: "local", kind: "user", cache: true, where: "Terminal (multi-chart)", what: "the settings of charts 2-4, each under mc.<k>. (EXEC-TERMINAL-MULTICHART)" },
     { key: "ml.flow.h", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline height" },
     { key: "ml.flow.ratio", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline height share" },
     { key: "ml.layout.", match: "prefix", area: "local", kind: "user", cache: true, where: "Terminal", what: "the open saved layout, its autosave and base" },
@@ -542,6 +549,9 @@ var EdgeSession = (() => {
     } catch {
       v = null;
     }
+    noteVersionValue(v);
+  }
+  function noteVersionValue(v) {
     if (!v || v === entitlements) return;
     const first = entitlements === null;
     entitlements = v;
@@ -586,7 +596,54 @@ ${identity}`;
       noteVersion(res);
       return { login: "", ownerKey: null, csrf: "", access: d?.access ?? null, raw: d, guest: true };
     }
+    function asVisitor(visitor) {
+      if (identity && identity !== GUEST_IDENTITY) {
+        fireResets();
+        reloadPage();
+      }
+      const was = lastLogin();
+      if (was && was !== GUEST_IDENTITY) void clearUserState({ keepStampsOf: was });
+      try {
+        areaOf("local")?.setItem(LAST_LOGIN_KEY, GUEST_IDENTITY);
+      } catch {
+      }
+      if (!identity) identity = GUEST_IDENTITY;
+      now = visitor;
+      return visitor;
+    }
+    async function fromShell() {
+      let shell;
+      try {
+        const w = globalThis.window;
+        if (!w || !w.parent || w.parent === w || w.parent.location.origin !== w.location.origin) return null;
+        shell = w.parent.Edge;
+        if (!shell || typeof shell !== "object") return null;
+      } catch {
+        return null;
+      }
+      try {
+        const a = shell.auth;
+        if (a && typeof a === "object" && typeof a.csrf_token === "string" && a.csrf_token) {
+          noteVersionValue(typeof a.access?.version === "string" ? a.access.version : null);
+          return accept(a);
+        }
+        if (!guests || typeof shell.visitorAccess !== "function") return null;
+        const d = await shell.visitorAccess();
+        if (!d || d.visitor !== true) return null;
+        noteVersionValue(typeof d.access?.version === "string" ? d.access.version : null);
+        return asVisitor({ login: "", ownerKey: null, csrf: "", access: d.access ?? null, raw: d, guest: true });
+      } catch (e) {
+        if (e instanceof SessionError) throw e;
+        return null;
+      }
+    }
+    let shellTried = false;
     const session = () => p || (p = (async () => {
+      if (!shellTried) {
+        shellTried = true;
+        const held = await fromShell();
+        if (held) return held;
+      }
       let res;
       try {
         res = await f(SESSION_URL, { credentials: "same-origin" });
@@ -596,26 +653,17 @@ ${identity}`;
       if (!res.ok) {
         const e = await errorOf(res);
         const visitor = res.status === 401 && guests ? await guestRead() : null;
-        if (visitor) {
-          if (identity && identity !== GUEST_IDENTITY) {
-            fireResets();
-            reloadPage();
-          }
-          const was = lastLogin();
-          if (was && was !== GUEST_IDENTITY) void clearUserState({ keepStampsOf: was });
-          try {
-            areaOf("local")?.setItem(LAST_LOGIN_KEY, GUEST_IDENTITY);
-          } catch {
-          }
-          if (!identity) identity = GUEST_IDENTITY;
-          now = visitor;
-          return visitor;
-        }
+        if (visitor) return asVisitor(visitor);
         if (res.status === 401) saySignedOut();
         throw new SessionError(e, accessText(e) || `EDGE answered ${res.status}.`);
       }
       noteVersion(res);
-      const d = await res.json().catch(() => ({}));
+      return accept(await res.json().catch(() => ({})));
+    })().catch((e) => {
+      p = null;
+      throw e;
+    }));
+    function accept(d) {
       const owner = d?.owner_key ?? d?.access?.owner_key;
       const s = {
         login: String(d?.login || ""),
@@ -646,10 +694,7 @@ ${identity}`;
       if (!identity) identity = id;
       now = s;
       return s;
-    })().catch((e) => {
-      p = null;
-      throw e;
-    }));
+    }
     const changed = (message = "Another EDGE account signed in on this browser. Reload the page to continue as that account.") => new Response(JSON.stringify({ error: { code: "USER_CHANGED", message, details: {} } }), { status: 401, headers: { "Content-Type": "application/json" } });
     async function send(url, init = {}, retried = false, expected = identity) {
       const method = String(init.method || "GET").toUpperCase();
@@ -758,6 +803,30 @@ ${identity}`;
       forget() {
         invalidate();
         identity = "";
+      },
+      /** ERRORS M703 (the user's go 2026-12-14, item B): a page opened by a page of the same origin that already reads the
+          session (chart 2-4 of the multi-chart Terminal, a frame of chart 1's page) takes its opener's answer instead of
+          reading it again. `from` gives that answer's body and the entitlements version it carried, or null (a visitor: the
+          page reads its own). The checks of identity run on it as on a read of this page's own; any failure but a refusal of
+          the account falls back to this page's own read. Only before the first read. */
+      adopt(from) {
+        if (p) return;
+        shellTried = true;
+        const mine = (async () => {
+          const got = await from();
+          if (!got || !got.raw || typeof got.raw !== "object") throw new Error("no session to adopt");
+          noteVersionValue(got.version);
+          return accept(got.raw);
+        })().catch((e) => {
+          if (p === mine) p = null;
+          if (e instanceof SessionError) throw e;
+          return session();
+        });
+        p = mine;
+      },
+      /** the entitlements version the last answer carried (a frame adopting this page's session takes it with it) */
+      get version() {
+        return entitlements;
       }
     };
   }

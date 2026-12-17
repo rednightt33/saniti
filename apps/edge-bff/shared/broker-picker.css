@@ -29,9 +29,9 @@
 .bpk-r{display:flex;align-items:center;gap:6px;min-height:30px;padding:0 12px 0 4px}
 .bpk-r:hover{background:var(--hover)}
 .bpk-r.dim{opacity:.5}
-.bpk-nm{display:flex;align-items:center;justify-content:flex-start;gap:10px;flex:1;min-width:0;height:28px;padding:0 8px;border:0;border-radius:var(--r-md);background:none;font:inherit;font-size:12.5px;color:var(--text-2);text-align:left;cursor:pointer}
-.bpk-nm b{width:28px;flex:none;color:var(--text);font-weight:650}
-.bpk-nm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* R9: the broker inside the row is the shared row (shared/broker-row.css .brow, brokerRow); the button keeps its height */
+.bpk-nm{justify-content:flex-start;flex:1;height:28px;border:0;background:none;font-family:inherit;color:var(--text);text-align:left;cursor:pointer}
+.bpk-nm.brow{padding:0 6px;border-radius:var(--r-md)}
 .bpk-sd{height:22px;padding:0 8px;border:1px solid var(--border);border-radius:999px;background:var(--surface);font:inherit;font-size:11.5px;color:var(--text-2);cursor:pointer;flex:none}
 .bpk-sd:hover:not(:disabled){border-color:var(--text-3)}
 .bpk-sd[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--surface)}
@@ -49,6 +49,7 @@
 .bpk-note{font-size:11px;color:var(--text-3);padding:0 12px 6px}
 .bpk-f{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:10px 12px;flex:none}
 .bpk :focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}
+.bpk .bpk-q input:focus-visible{outline:none}   /* rule 8: a field takes no ring; its box shows the focus (.bpk-q:focus-within) */
 @media (max-width:640px){
   .bpk-b{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
   .bpk-l{border-right:0;border-bottom:1px solid var(--border)}

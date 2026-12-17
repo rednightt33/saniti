@@ -1,0 +1,5 @@
+{"mode": "DRYRUN", "migrations": ["20261214_003_stock_traded_value_20d.sql"],
+ "probes": [["same_as_overview_size", null, "SELECT count(*) AS n, count(*) FILTER (WHERE t.value_20d IS DISTINCT FROM s.size_value) AS differ FROM public.stock_traded_value_20d(DATE '2026-12-14') AS t FULL JOIN public.overview_stock_size(DATE '2026-12-14') AS s USING (ticker)"],
+            ["publisher_role", "terminal_market_reader", "SELECT count(*), round(sum(value_20d)) FROM public.stock_traded_value_20d(DATE '2026-12-11')"],
+            ["timing", null, "EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM public.stock_traded_value_20d(DATE '2026-12-14')"],
+            ["bbca", null, "SELECT ticker, round(value_20d) FROM public.stock_traded_value_20d(DATE '2026-12-14') WHERE ticker IN ('BBCA','TLKM')"]]}

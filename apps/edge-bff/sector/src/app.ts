@@ -4,10 +4,10 @@
    Breadth heatmap table's "Up <range>" column, UD83-UD84) and draws the five tabs of the user's final prototype with them. The viewer's choices
    live in the address (as the Overview's); nothing is kept in the browser's storage. */
 import { FILE, SectorError, cached } from './api.ts';
-import { lockOnly } from '../../shared/example-view.ts';
+import { coverOnly } from '../../shared/example-view.ts';
 import * as M from './model.ts';
 import { calc, cloneState, DEFAULT_STATE, TABS, type Card, type Ctx, type State, type StocksState, type TabKey } from './ctx.ts';
-import { $, $$, DOT, esc, escTop, initTips, scrollCues, selTop, tipHide, closeRange } from './ui.ts';
+import { $, $$, DOT, esc, escTop, initTips, initLongPress, scrollCues, selTop, tipHide, closeRange } from './ui.ts';
 import { closeWindow, openWindow, windowOpen } from './windows.ts';
 import { fitTouch } from './touch.ts';
 import { dayDates as pickable, open, stocksFile } from './loader.ts';
@@ -18,6 +18,7 @@ import { pmM, pmR, pmS, pmT } from './cards/pm.ts';
 import { brA, brD, brH, brN, brT } from './cards/br.ts';
 import type { Day, Meta, SectorApi, SectorIndex, Series, StocksFile } from './types.ts';
 import { W } from './words.ts';
+import { morphing } from './morph.ts';
 
 export const CARDS: Card[] = [rcCard, mmCard, hxCard, mkCard, rsD, rsB, rsL, rsW, rsA, rotA, rotD, rotB, rotC, pmM, pmR, pmT, pmS, brH, brT, brA, brN, brD];
 /* the grid of each tab (final/click_inventory.md: the prototype's layout at 1440 px; one column on a phone, D01) */
@@ -28,10 +29,9 @@ const LAYOUT: Record<TabKey, string> = {
   pm: '<div class="g-pm"><div data-slot="pmM"></div><div data-slot="pmR"></div><div data-slot="pmT"></div><div data-slot="pmS"></div></div>',
   br: '<div class="g-br"><div data-slot="brH"></div><div data-slot="brT"></div><div data-slot="brA"></div><div data-slot="brN"></div><div data-slot="brD"></div></div>',
 };
-/* decision J (UD66): in the example every control but the five tabs asks for the shell's sign-in or upgrade box, as a click
-   on a locked control of the Overview's example does; hover and scrolling stay */
-const CONTROL = 'button, select, input, a[href], [role=button], [role=tab], [data-n], [data-t], [data-a], [data-k], [data-tg], [data-term], .bz, .ihc, .fwx';
-export const exampleLocked = (el: Element) => !!el.closest(CONTROL) && !el.closest('#tabs [role=tab]') && !el.closest('.dchip');
+/* The example is a cover (EXEC-SYNC-15DES step 3, the user 2026-12-15: "Hanya cover depan, klik apapun ... paywall/login
+   page - hover state tetap aktif"; it replaces decision J's five switching tabs): every press asks for the shell's sign-in
+   or upgrade box (shared/example-view.ts coverOnly); hover and scrolling stay */
 
 type PageCtx = Ctx & { alive: boolean };
 export function start(api: SectorApi, view: HTMLElement, opts: { example?: boolean } = {}) {
@@ -39,7 +39,7 @@ export function start(api: SectorApi, view: HTMLElement, opts: { example?: boole
   let index: SectorIndex, meta: Meta, series: Series, day: Day, D: M.Data;
   const S: State = cloneState(DEFAULT_STATE);
   if (!example) readHash(S);
-  if (example) lockOnly({ source: 'sector', name: W.page.title, locked: exampleLocked });
+  if (example) coverOnly({ source: 'sector', name: W.page.title });
 
   let toastT = 0;
   const toast = (m: string) => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = window.setTimeout(() => (t.hidden = true), 3200) };
@@ -101,6 +101,7 @@ export function start(api: SectorApi, view: HTMLElement, opts: { example?: boole
     el.classList.add('card', 'tc', ...card.cls.split(' ')); el.dataset.card = card.id;
     const scroll = $$('[data-scroll]', el).map(x => ({ t: x.scrollTop, l: x.scrollLeft, k: x.dataset.scrollKey || '', end: x.scrollWidth > x.clientWidth + 1 && x.scrollLeft + x.clientWidth >= x.scrollWidth - 1 }));
     const a = document.activeElement as HTMLElement | null, focus = a && el.contains(a) ? focusKey(a) : null;
+    morphing(el);       // SECTOR-QA-20261214 (J-03, J-05): the drawing keeps the card's tables, rows, rails and buttons (morph.ts)
     try { card.render(el, c) } catch (e) { console.error(e); el.innerHTML = `<div class="cv-empty pad">${esc(W.err.card)}</div>` }
     $$('[data-scroll]', el).forEach((x, i) => {
       const s = scroll[i]; if (!s || s.k !== (x.dataset.scrollKey || '')) return;
@@ -264,7 +265,7 @@ export function start(api: SectorApi, view: HTMLElement, opts: { example?: boole
         addEventListener('pagehide', () => { try { parent.document.removeEventListener('pointerdown', close) } catch { /* the shell is gone */ } });
       } catch { /* another origin */ }
     }
-    initTips();
+    initTips(); initLongPress();
     scrollCues($('.bar1'));
     // the touch areas are measured again where the page stopped scrolling: the tab bar stays over it (check 2 MX2-4)
     let st = 0;

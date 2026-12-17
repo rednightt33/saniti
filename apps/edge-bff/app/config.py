@@ -60,6 +60,28 @@ def count_of(name):
 # service keeps its behaviour.
 BETA, LIVE = 'beta', 'live'
 SITES = (BETA, LIVE)
+
+
+def backend_hosts(service, site):
+    """The Railway private names a site may reach one of its backends by (EXEC-SYNC-15DES SY8, the user 2026-12-16:
+    "Pisah terminal-api sekarang, pekerja menyusul"): the shared service `<service>` or the site's own
+    `<service>-<site>` (the live site's terminal-api is terminal-api-live). Derived from the site's name, so a backend
+    split for a site later needs no code change, and a site can never be pointed at another site's own service."""
+    return (f'{service}.railway.internal', f'{service}-{site}.railway.internal')
+
+
+def backend_problem(url, service, site):
+    """None when `url` is http to one of backend_hosts(service, site); else what is wrong and how to fix it."""
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname
+    except ValueError:
+        host, parts = None, None
+    if parts is not None and parts.scheme == 'http' and host in backend_hosts(service, site):
+        return None
+    allowed = ' or '.join(f'http://{h}:<port>' for h in backend_hosts(service, site))
+    return (f'must use the Railway private {service} endpoint of this site ({allowed}), never a public domain nor '
+            f'another site\'s service. Example: http://{backend_hosts(service, site)[0]}:8080')
 # Track guest (verification/edge_multiuser/fix_round/guest.md): the upgrade contact the upgrade box shows
 # (EDGE_UPGRADE_CONTACT, decision D7: "segera hadir" and the contact; empty: the box says the contact comes soon). One
 # line of plain text, at most 200 characters (an address, a link or a phone number), shown as text.
@@ -163,6 +185,14 @@ class Settings:
     # key; both empty = the Broker P&L page's aggregate and Custom queries go to terminal-api as before (app/broker_pnl.py)
     broker_pnl_worker_url: str = ''
     broker_pnl_worker_key: str = field(default='', repr=False)
+    # EXEC-TERMINAL-ALERTS A4 (apps/edge-bff/alerts/CONTRACT.md): the private alert-worker and its shared key (both empty =
+    # alerts cannot be made: 503 ALERTS_NOT_READY); every ALERT_EXCHANGE_SECONDS edge-bff hands it this site's active
+    # alerts and collects their firings. EDGE_ALERT_EMAIL_BUDGET: the alert emails every account together may receive in a
+    # day (WIB), the shared guard below the Resend quota the sign-in codes and MFA also use (register UD337); a variable.
+    alert_worker_url: str = ''
+    alert_worker_key: str = field(default='', repr=False)
+    alert_exchange_seconds: float = 10.0
+    alert_email_budget: int = 60
     # EXEC-IDX-REDIS-PILOT tahap 1 (D-1 A, the user 2026-12-10): the Redis idx-redis-worker writes, read with the worker's
     # read-only user (redis://<user>:<password>@<host>.railway.internal:<port>/0, app/live_prices.py); empty = no live bar
     live_redis_url: str = field(default='', repr=False)
@@ -301,6 +331,10 @@ class Settings:
                 screener_timeout_seconds=float(os.environ.get('SCREENER_TIMEOUT_SECONDS', '0')),
                 broker_pnl_worker_url=os.environ.get('BROKER_PNL_WORKER_URL', '').strip().rstrip('/'),
                 broker_pnl_worker_key=os.environ.get('BROKER_PNL_WORKER_KEY', ''),
+                alert_worker_url=os.environ.get('ALERT_WORKER_URL', '').strip().rstrip('/'),
+                alert_worker_key=os.environ.get('ALERT_WORKER_KEY', ''),
+                alert_exchange_seconds=float(os.environ.get('ALERT_EXCHANGE_SECONDS', '10')),
+                alert_email_budget=int(os.environ.get('EDGE_ALERT_EMAIL_BUDGET', '60')),
                 live_redis_url=os.environ.get('EDGE_LIVE_REDIS_URL', '').strip(),
                 admin_owners=admin_owners_of(os.environ.get('EDGE_ADMIN_OWNERS'), required('EDGE_OWNER'),
                                              switch_of('EDGE_MULTIUSER')),
@@ -410,10 +444,8 @@ class Settings:
                                  'EDGE_ORC_URL: that key may read every owner\'s conversations (CONTRACT 16, 3c check '
                                  'C3-15). Remove both variables from this service; the beta keeps them')
         else:
-            host = urlsplit(self.orc_url).hostname
-            if self.environment != 'local' and (host != 'market-ai-orc.railway.internal'
-                                                or urlsplit(self.orc_url).scheme != 'http'):
-                raise ValueError('EDGE_ORC_URL must use the existing Railway private Orc endpoint')
+            if self.environment != 'local' and (problem := backend_problem(self.orc_url, 'market-ai-orc', self.site)):
+                raise ValueError(f'EDGE_ORC_URL must use the existing Railway private Orc endpoint: it {problem}')
         if self.environment != 'local' and urlsplit(self.database_url).username != 'edge_bff_login':
             raise ValueError('EDGE_DATABASE_URL requires the dedicated edge_bff_login')
         if urlsplit(self.origin).path not in ('', '/') or not urlsplit(self.origin).hostname:
@@ -432,29 +464,37 @@ class Settings:
         if self.terminal_proxy_key and len(self.terminal_proxy_key) < 32:
             raise ValueError('TERMINAL_PROXY_KEY must be at least 32 characters')
         if self.terminal_url and self.environment != 'local' and (
-                urlsplit(self.terminal_url).hostname != 'terminal-api.railway.internal'
-                or urlsplit(self.terminal_url).scheme != 'http'):
-            raise ValueError('EDGE_TERMINAL_URL must use the Railway private terminal-api endpoint')
+                problem := backend_problem(self.terminal_url, 'terminal-api', self.site)):
+            raise ValueError(f'EDGE_TERMINAL_URL must use the Railway private terminal-api endpoint: it {problem}')
         if bool(self.backtest_worker_url) != bool(self.backtest_worker_key):
             raise ValueError('BACKTEST_WORKER_URL and BACKTEST_WORKER_KEY are set together or not at all')
         if self.backtest_worker_key and len(self.backtest_worker_key) < 32:
             raise ValueError('BACKTEST_WORKER_KEY must be at least 32 characters')
         if self.backtest_worker_url and self.environment != 'local' and (
-                urlsplit(self.backtest_worker_url).hostname != 'backtest-worker.railway.internal'
-                or urlsplit(self.backtest_worker_url).scheme != 'http'):
-            raise ValueError('BACKTEST_WORKER_URL must use the Railway private backtest-worker endpoint')
+                problem := backend_problem(self.backtest_worker_url, 'backtest-worker', self.site)):
+            raise ValueError(f'BACKTEST_WORKER_URL must use the Railway private backtest-worker endpoint: it {problem}')
         if self.backtest_worker_url and self.backtest_timeout_seconds <= 0:
             raise ValueError('BACKTEST_TIMEOUT_SECONDS is required with BACKTEST_WORKER_URL')
         if self.backtest_worker_url and self.backtest_max_result_bytes < 1:
             raise ValueError('BACKTEST_MAX_RESULT_BYTES is required with BACKTEST_WORKER_URL')
+        if bool(self.alert_worker_url) != bool(self.alert_worker_key):
+            raise ValueError('ALERT_WORKER_URL and ALERT_WORKER_KEY are set together or not at all')
+        if self.alert_worker_key and len(self.alert_worker_key) < 32:
+            raise ValueError('ALERT_WORKER_KEY must be at least 32 characters')
+        if self.alert_worker_url and self.environment != 'local' and (
+                problem := backend_problem(self.alert_worker_url, 'alert-worker', self.site)):
+            raise ValueError(f'ALERT_WORKER_URL must use the Railway private alert-worker endpoint: it {problem}')
+        if not 1 <= self.alert_exchange_seconds <= 300:
+            raise ValueError('ALERT_EXCHANGE_SECONDS is from 1 to 300')
+        if self.alert_email_budget < 0:
+            raise ValueError('EDGE_ALERT_EMAIL_BUDGET is a whole number of at least 0 (0 = no alert email)')
         if bool(self.screener_worker_url) != bool(self.screener_worker_key):
             raise ValueError('SCREENER_WORKER_URL and SCREENER_WORKER_KEY are set together or not at all')
         if self.screener_worker_key and len(self.screener_worker_key) < 32:
             raise ValueError('SCREENER_WORKER_KEY must be at least 32 characters')
         if self.screener_worker_url and self.environment != 'local' and (
-                urlsplit(self.screener_worker_url).hostname != 'screener-worker.railway.internal'
-                or urlsplit(self.screener_worker_url).scheme != 'http'):
-            raise ValueError('SCREENER_WORKER_URL must use the Railway private screener-worker endpoint')
+                problem := backend_problem(self.screener_worker_url, 'screener-worker', self.site)):
+            raise ValueError(f'SCREENER_WORKER_URL must use the Railway private screener-worker endpoint: it {problem}')
         if self.screener_worker_url and not 1 <= self.screener_timeout_seconds <= 3600:
             raise ValueError('SCREENER_TIMEOUT_SECONDS is required with SCREENER_WORKER_URL (the worker deadline, 1 s to 3600 s)')
         if bool(self.broker_pnl_worker_url) != bool(self.broker_pnl_worker_key):
@@ -462,9 +502,8 @@ class Settings:
         if self.broker_pnl_worker_key and len(self.broker_pnl_worker_key) < 32:
             raise ValueError('BROKER_PNL_WORKER_KEY must be at least 32 characters')
         if self.broker_pnl_worker_url and self.environment != 'local' and (
-                urlsplit(self.broker_pnl_worker_url).hostname != 'broker-pnl-worker.railway.internal'
-                or urlsplit(self.broker_pnl_worker_url).scheme != 'http'):
-            raise ValueError('BROKER_PNL_WORKER_URL must use the Railway private broker-pnl-worker endpoint')
+                problem := backend_problem(self.broker_pnl_worker_url, 'broker-pnl-worker', self.site)):
+            raise ValueError(f'BROKER_PNL_WORKER_URL must use the Railway private broker-pnl-worker endpoint: it {problem}')
         if self.live_redis_url and (problem := live_redis_problem(self.live_redis_url, self.environment)):
             raise ValueError(f'EDGE_LIVE_REDIS_URL {problem}')
         if self.backtest_queued_per_owner < 1:

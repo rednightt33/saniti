@@ -23,6 +23,10 @@ export interface Locks {
   ticker(ticker: string): boolean;
   item(kind: 'indicator' | 'flow_indicator', id: string): boolean;
   feature(capability: string): boolean;
+  /** whether the principal holds a Terminal data set (terminal.dataset:<id>), read from the catalog route (kind dataset,
+      UD215 A): the session answer lists flags only, so edge.can() is true for an item key under '*' alone (ERRORS M819).
+      Optional so a fixture without it holds none. */
+  dataset?(id: string): boolean;
 }
 export type Instrument = [string, string, string, number, InstrumentPlace?];
 
@@ -51,6 +55,14 @@ export interface LateBroker { combos: Combo[]; flowFrom: number; flowTo: number;
 /** an insider transaction of the events file: its date and signed value (BUY +, SELL −; IDR) */
 export interface InsiderTx { d: string; value: number }
 
+/** FUTURE_PLAN EDGE-ALGO-FLOW (lab): the ticker's EDGE algo parts as /bundle {"algo": true} answers them (terminal-api
+    datasets.algo): the parts to read and the newest pick's state, or a lock (not the admin) */
+export interface AlgoRef {
+  locked?: boolean; capability?: string; reason?: string; rule?: number | null; through?: string | null; from?: string | null;
+  status?: { state: 'ok' | 'short_history' | 'few_members' | 'none'; reason?: string; from?: string; sessions?: number;
+             followers?: number; absorbers?: number } | null;
+  files?: { part: 'recent' | 'older'; url: string; sha256: string; bytes: number; rows: number }[];
+}
 export interface MarketData {
   mode: 'fixture' | 'live';
   symbol: string;
@@ -138,5 +150,20 @@ export interface MarketData {
       (Statistics) and an added asset on the candles again with their live bars. Absent without the live feed. */
   live?: { tf: string; offset: number; storedLast: string; daily?: PriceRowLike[];
            ihsg: () => Promise<Point[]>; asset: (ticker: string) => Promise<AssetBar[]> };
+  /** FUTURE_PLAN EDGE-ALGO-FLOW (lab build only): the EDGE algo parts of the ticker (app/algo) */
+  algo?: AlgoRef;
 }
 export interface PriceRowLike { d: string; o: number; h: number; l: number; c: number; v: number | null }
+
+/** ERRORS M821: what the page draws before its data from what the person holds (main.ts paintRights): the ticker the
+    rights chose, a bond, the data sets the server answered as locked for it, whether its broker data comes after the
+    chart (the panels' default fold: context.ts foldedAtStart), and, from the ticker's /bundle, its timeframes and the
+    one the chart will show */
+export interface Rights {
+  symbol: string;
+  bond: boolean;
+  locked: readonly string[];
+  brokerLater: boolean;
+  timeframes?: string[];
+  tf?: Timeframe;
+}
