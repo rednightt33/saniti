@@ -1844,5 +1844,41 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   R['edge_algo_na_' + nm] = NA;
   await c2.close();
 }
+/* EXEC-REFINE-17DEC RF21 (the user 2026-12-17 on a 14" screen: "Contoh lain adalah FLOW timeline"; UI_TABLES_LAYOUT.md L8,
+   KNOWN SLOP KS-34): at the laptop widths (less the shell's 56 px rail; 1440 and 1152 too) and on the phone, D and 1H, the
+   right panel open: the Flow Timeline head's lines all start at one left edge (one line, or the designed two: the title,
+   the figures and the chevron, then the filters from the left; three on a phone), the chevron on the first line, every
+   filter on one line where the head has two; the Top N choice and the board of Top brokers and of the Foreign x Domestic
+   map one line, the board at the row's right (EXEC-RP-LOOK R3), at the 280 px panel; the legend's line ends before the
+   chart's notes at the top right (no text over another, L5) */
+for (const [nm, opt] of [...[1152, 1216, 1280, 1366, 1440, 1536].map(W => [`l${W}`, { viewport:{ width:W - 56, height:768 } }]), ['phone', devices['iPhone 13']]]) {
+  const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('rf21 ' + nm + ' ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('rf')) { sessionStorage.setItem('rf', '1'); localStorage.setItem('ml.broker.collapsed', '0'); localStorage.setItem('ml.stats.collapsed', '1') } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
+  for (const tf of ['D', '1h']) {
+    if (tf !== 'D') { const t = await p.$('[data-timeframe="1h"]:not([disabled])'); if (!t || nm === 'phone') break; await t.click(); await p.waitForTimeout(3000) }
+    const F = await p.evaluate(() => {
+      const lines = kids => { const q = kids.filter(k => k.offsetWidth && k.offsetHeight).map(k => ({ k, r:k.getBoundingClientRect() })).sort((a, b) => a.r.top - b.r.top), out = [];
+        for (const x of q) { const l = out.find(l => x.r.top < l.bottom - 1 && l.top < x.r.bottom - 1); if (l) { l.items.push(x); l.left = Math.min(l.left, x.r.left); l.top = Math.min(l.top, x.r.top); l.bottom = Math.max(l.bottom, x.r.bottom) } else out.push({ items:[x], left:x.r.left, top:x.r.top, bottom:x.r.bottom }) }
+        return out };
+      const h = document.getElementById('flowHead'), cs = getComputedStyle(h), cl = h.getBoundingClientRect().left + parseFloat(cs.paddingLeft);
+      // the head's parts, the filters' own buttons in place of their box (a box spans its grid row)
+      const fl = document.getElementById('flowFilters'), parts = [...h.children].filter(k => k !== fl), fb = [...fl.children].filter(k => k.offsetWidth);
+      const L = lines([...parts, ...fb]), col = document.getElementById('flowCollapse'), fL = lines(fb);
+      const rp = ['#accTop', '#fdTop'].map(sel => { const s = document.querySelector(sel); if (!s || !s.offsetWidth) return null; const row = s.parentElement, sel2 = row.querySelector('.rp-sel'), rr = row.getBoundingClientRect();
+        return { sel, lines:lines([...row.children]).length, right:sel2 ? +(rr.right - sel2.getBoundingClientRect().right).toFixed(1) : null, cut:[...s.querySelectorAll('button')].some(x => x.scrollWidth > x.clientWidth + 1), panel:Math.round(document.getElementById('brokerPanel').getBoundingClientRect().width) } }).filter(Boolean);
+      const lg = document.querySelector('.chart-legend'), st = document.querySelector('.chart-wrap > .tf-notes'), sr = st && st.offsetWidth ? st.getBoundingClientRect() : null;
+      const over = sr ? [...lg.querySelectorAll('*')].filter(e => e.offsetWidth && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).map(e => e.getBoundingClientRect()).some(q => q.right > sr.left + 1 && q.left < sr.right && q.bottom > sr.top + 1 && q.top < sr.bottom - 1) : false;
+      return { cls:h.className, n:L.length, lefts:L.map(l => +(l.left - cl).toFixed(1)), colLine:L.findIndex(l => l.items.some(x => x.k === col)), fLines:fL.length, rp, over, drawer:innerWidth <= 1100 };
+    });
+    (R.rf21 ||= {})[`${nm}_${tf}`] = F;
+    check(`RF21 Flow Timeline head (${nm}, ${tf}): every line from the head's left edge, the chevron on the first line, the filters one line where the head has two`,
+      F.lefts.every(x => Math.abs(x) <= 1.5) && F.colLine === 0 && (F.n < 2 || nm === 'phone' || F.fLines === 1), F);
+    if (nm !== 'phone') check(`RF21 right panel (${nm}): Top N and the board one line, the board at the row's right, no button cut; the legend clear of the chart's notes`,
+      (F.drawer || (F.rp.length === 2 && F.rp.every(r => r.lines === 1 && r.right !== null && Math.abs(r.right) <= 1 && !r.cut))) && !F.over, F);   // 1100 px and below: the panel is a drawer
+    if (tf === 'D' && (nm === 'l1280' || nm === 'phone')) { const bb = await p.locator('#flowHead').boundingBox(); await p.screenshot({ path:`${SP}/look11_rf21_flowhead_${nm}.png`, clip:bb }) }
+  }
+  await ctx.close();
+}
 console.log(JSON.stringify(R)); console.log('errs', errs); console.log(bad.length ? 'FAIL\n' + bad.join('\n') : 'PASS');
 await b.close(); close(); process.exit(bad.length || errs.length ? 1 : 0);

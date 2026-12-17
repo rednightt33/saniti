@@ -16,7 +16,7 @@ import { ColorBoxHost } from './colorPicker';
 import { draggable } from './draggable';
 import { followerEcho } from './crosshairLead';
 import { $, brokerEnd, cls, hasLogos, logoHtml, keyOf, onLogos, rupiah, spin, store } from './context';
-import { countedCandles, cumulativeFrom, FLOW_CUMULATIVE_FROM } from './flow';
+import { countedCandles, cumulativeFrom, fitFlowHead, FLOW_CUMULATIVE_FROM } from './flow';
 import type { AssetBar, Bar, Combo, Instrument } from '../data/types';
 import { priceText, recentDecimals } from '../data/priceFormat';
 import { UNIT } from '../data/timeframe';
@@ -435,6 +435,7 @@ export function initAssets(ctx: Ctx) {
         <button class="flow-collapse" type="button" aria-expanded="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5l4 4 4-4"/></svg></button>
       </div>
       <div class="flow-wrap af-wrap"><div class="flow-chart af-chart"></div><div class="flow-tip af-tip"></div></div>`;
+    fitFlowHead(el.querySelector('.af-head') as HTMLElement);   // RF21: the asset's head as the chart's (one line or the designed two)
     const host = el.querySelector('.af-chart') as HTMLElement;
     const fc = L.createChart(host, {
       autoSize:true,
