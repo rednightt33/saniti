@@ -8980,6 +8980,22 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M843 — CI red on `main` `fd7e8b76` (Backend tests, edge-bff): the visitor's pinned rights lacked the Alerts lock page of migration 013 (found 2026-12-17 in the CI read at the end of M2; fixed in `e4f9e2ed` on the session branch, not deployed)
+
+- **Symptom:** run `50101971757`, job `edge-bff` (`154475897108`): 1 failed of 1,624 (1 rerun, passed: the bookmark
+  browser test, not this work). `tests/test_guest.py::test_a_visitor_reads_bbca_and_the_whole_ticker_list_and_is_refused_another_ticker`:
+  "At index 0 diff: 'alerts.teaser' != 'backtest.example'".
+- **Root cause (verified, the log and the migration):** `20261217_013` (A8, UD336 3A) gives the visitors' plan
+  `alerts.teaser`; the test pins a visitor's capability list in full. The author ran the plan, tab and page tests
+  (test_plan_catalog, test_live_switch, test_alerts_page) but not test_guest, which is in the full suite CI runs.
+- **General class:** a change of a plan's rights pinned by tests outside the ones named after the change (M833 the same:
+  the capability count; the beta's and live site's tests, the access matrix snapshot).
+- **Solution:** the visitor's list names `alerts.teaser` with its migration; `tests/test_guest.py` 17 passed.
+- **Status:** fixed in `e4f9e2ed` on the session branch (not deployed); nothing deployed was wrong (the test pins a record, the
+  rights are as decided).
+- **Lesson:** a migration that changes a plan's rights runs every test that names a neighbouring capability
+  (`grep -rln "corp_actions.teaser" apps/edge-bff/tests`: the lists pinned in full), not only the tests named after it.
+
 ### M842 — CI red on `main` `fd7e8b76` (Backtest look-ahead gate, screener-worker): four line pointers of SCREENER_ONBOARDING.md into edge-bff's main.py stale after the Alerts page (found 2026-12-17 in the CI read at the end of M2; fixed in `10fdd4f5` and `f98e69cf` on the session branch, not deployed, its push to `main` asked)
 
 - **Symptom:** run `50101971919`, job `screener-worker` (`154475891858`), `tests/onboarding_pointers.test.ts`:
