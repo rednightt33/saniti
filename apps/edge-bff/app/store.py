@@ -14,6 +14,7 @@ from .config import BETA
 from .mailer import purge_hook_events, purge_outbox
 from .throttle import purge as purge_throttle
 from .notices import purge_notices
+from .alerts import purge_alert_events
 from .support import purge_support_images
 
 TERMINAL = {'FINISHED', 'FAILED', 'INTERRUPTED'}
@@ -449,4 +450,6 @@ PURGE_BATCH = 500
 PURGES = {'sessions': purge_sessions, 'throttle': purge_throttle, 'pending': purge_pending, 'outbox': purge_outbox,
           'codes': purge_codes, 'hook_events': purge_hook_events, 'support_images': purge_support_images,
           # EXEC-SYNC-15DES: an admins' notice 90 days after it was written (notices.purge_notices)
-          'notices': purge_notices}
+          'notices': purge_notices,
+          # EXEC-TERMINAL-ALERTS (UD335 8A): an alert's log row 90 days after it fired (alerts.purge_alert_events)
+          'alert_events': purge_alert_events}

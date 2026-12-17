@@ -1,0 +1,242 @@
+"""EXEC-TERMINAL-ALERTS A4 (go user 2026-12-17: "Go 1A 2A"; apps/edge-bff/alerts/CONTRACT.md): the alerts, their log and
+settings at /api/v1/alerts, the limits, the firings the worker hands back, and the drawings' rule (decision 5)."""
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import alerts as A
+from app.main import create_app
+from conftest import FakeOrc
+
+ORIGIN = {'Origin': 'http://testserver'}
+LINE = {'id': 'd1', 'type': 'trend-line', 'points': [{'time': '2026-10-01', 'price': 58.6}, {'time': '2026-11-03', 'price': 61.2}]}
+RSI_CROSS = {'kind': 'test', 'test': {'kind': 'event', 'within': 1, 'signal': {'lhs': {'kind': 'indicator', 'indicator': 'I13', 'output': 'rsi'},
+                                                                              'op': 'crosses', 'rhs': {'value': 70}}}}
+ON_LINE = {'kind': 'drawing', 'subject': {'kind': 'price', 'field': 'close'}, 'op': 'crosses', 'drawing': {'set_id': 'chart', 'drawing_id': 'd1'}}
+NOTIFY = {'toast': True, 'browser': True, 'email': True, 'sound': 'chime'}
+
+
+def alert(**o):
+    return {'name': 'RSI (14, close) Crossing 70', 'message': '{{ticker}}, {{interval}} at {{close}}', 'ticker': 'BBRI',
+            'timeframe': '1D', 'conditions': [RSI_CROSS], 'trigger': 'bar', 'expires_at': None, 'notify': NOTIFY, **o}
+
+
+@pytest.fixture
+def app(settings, store, monkeypatch):
+    monkeypatch.setattr(A.WorkerClient, 'ready', property(lambda self: True))
+    calls = []
+
+    def validate(self, a):
+        calls.append(a)
+        bad = next((k for k, c in enumerate(a['conditions']) if c.get('kind') == 'test' and c['test'].get('kind') == 'nope'), None)
+        if bad is not None:
+            raise A.failure('INVALID_CONDITION', 422, f'conditions[{bad}].test.kind', 'kind must be value, state, event, channel or window.')
+        return {'ok': True, 'reads_flow': False, 'conditions': a['conditions']}
+    monkeypatch.setattr(A.WorkerClient, 'validate', validate)
+    with TestClient(create_app(settings, store, FakeOrc())) as c:
+        r = c.post('/api/v1/auth/sign-in', headers=ORIGIN, json={'login': 'owner', 'password': 'local-test-password'})
+        assert r.status_code == 200, r.text
+        c.h = {**ORIGIN, 'X-CSRF-Token': r.json()['csrf_token']}
+        c.calls = calls
+        with store.connect() as conn:
+            conn.execute('DELETE FROM edge_bff.alerts'); conn.execute('DELETE FROM edge_bff.alert_events')
+            conn.execute('DELETE FROM edge_bff.alert_settings'); conn.execute('DELETE FROM edge_bff.terminal_drawings')
+        yield c
+
+
+def owner(store):
+    with store.connect() as c:
+        return c.execute('SELECT owner_key FROM edge_bff.alerts LIMIT 1').fetchone()['owner_key']
+
+
+def test_an_alert_is_made_listed_changed_paused_and_deleted(app):
+    r = app.post('/api/v1/alerts', headers=app.h, json=alert())
+    assert r.status_code == 201, r.text
+    a = r.json()
+    assert a['alert_id'].startswith('a_') and a['status'] == 'active' and a['revision'] == 1 and a['notify'] == NOTIFY
+    assert app.calls[-1]['ticker'] == 'BBRI'                       # the worker read the conditions before it was stored
+    listed = app.get('/api/v1/alerts').json()
+    assert [x['alert_id'] for x in listed['alerts']] == [a['alert_id']] and listed['held'] == 1
+    assert listed['limits'] == {'alerts': A.ALERTS_HARD, 'emails_day': None, 'conditions': 5}      # the admin: no number
+    assert app.get('/api/v1/alerts', params={'ticker': 'TLKM'}).json()['alerts'] == []
+    r = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'status': 'paused', 'revision': 1})
+    assert r.status_code == 200 and r.json()['status'] == 'paused' and r.json()['revision'] == 2
+    assert app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'status': 'active', 'revision': 1}).status_code == 409
+    r = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'name': 'Renamed', 'trigger': 'once', 'revision': 2})
+    assert r.status_code == 200 and r.json()['name'] == 'Renamed' and r.json()['status'] == 'paused' and r.json()['trigger'] == 'once'
+    assert len(app.calls) == 2                                      # a new trigger is read by the worker again
+    r = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'status': 'active', 'notify': {**NOTIFY, 'email': False}})
+    assert r.status_code == 200 and r.json()['status'] == 'active' and r.json()['notify']['email'] is False and len(app.calls) == 2
+    assert app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'ticker': 'TLKM'}).json()['error']['field'] == 'ticker'
+    assert app.delete(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h).status_code == 204
+    assert app.get(f'/api/v1/alerts/{a["alert_id"]}').status_code == 404
+
+
+def test_refusals_name_the_field_and_the_fix(app):
+    def code(body):
+        r = app.post('/api/v1/alerts', headers=app.h, json=body)
+        return r.status_code, r.json()['error'].get('field')
+    assert code(alert(ticker='bbri')) == (422, 'ticker')
+    assert code(alert(timeframe='2h')) == (422, 'timeframe')
+    assert code(alert(trigger='always')) == (422, 'trigger')
+    assert code(alert(conditions=[])) == (422, 'conditions')
+    assert code(alert(conditions=[RSI_CROSS] * 6)) == (422, 'conditions')
+    assert code(alert(conditions=[{'kind': 'other'}])) == (422, 'conditions[0].kind')
+    assert code(alert(conditions=[{'kind': 'test', 'test': {'kind': 'nope'}}])) == (422, 'conditions[0].test.kind')
+    assert code(alert(expires_at='2020-01-01T00:00:00+07:00')) == (422, 'expires_at')
+    assert code(alert(expires_at='2030-01-01T00:00:00')) == (422, 'expires_at')     # no offset
+    assert code(alert(notify={**NOTIFY, 'sound': 'siren'})) == (422, 'notify.sound')
+    assert code({**alert(), 'colour': 'red'}) == (422, 'colour')
+    # a drawing condition needs its drawing saved on the ticker
+    assert code(alert(conditions=[ON_LINE])) == (422, 'conditions[0].drawing')
+
+
+def test_the_alerts_of_a_drawing_go_with_it_from_any_client(app):
+    assert app.put('/api/v1/terminal/drawings/BBRI/chart', headers=app.h, json={'drawings': [LINE, {**LINE, 'id': 'd2'}]}).status_code == 201
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[ON_LINE])).json()
+    b = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[{**ON_LINE, 'drawing': {'set_id': 'chart', 'drawing_id': 'd2'}}])).json()
+    keep = app.post('/api/v1/alerts', headers=app.h, json=alert()).json()
+    # d1 removed by a save of the set: its alert goes, d2's and the indicator's stay
+    assert app.put('/api/v1/terminal/drawings/BBRI/chart', headers=app.h, json={'drawings': [{**LINE, 'id': 'd2'}], 'revision': 1}).status_code == 200
+    ids = {x['alert_id'] for x in app.get('/api/v1/alerts').json()['alerts']}
+    assert ids == {b['alert_id'], keep['alert_id']}
+    # the whole set deleted: d2's alert goes too
+    assert app.delete('/api/v1/terminal/drawings/BBRI/chart', headers=app.h).status_code == 204
+    assert {x['alert_id'] for x in app.get('/api/v1/alerts').json()['alerts']} == {keep['alert_id']}
+    assert a['alert_id'] not in ids
+
+
+def test_the_plans_number_counts_every_alert_paused_and_stopped_included(app, store):
+    s = A.AlertStore(store, 'beta')
+    app.post('/api/v1/alerts', headers=app.h, json=alert())
+    second = app.post('/api/v1/alerts', headers=app.h, json=alert()).json()
+    app.patch(f'/api/v1/alerts/{second["alert_id"]}', headers=app.h, json={'status': 'paused'})
+    with pytest.raises(A.LayoutError) as e:
+        s.create(owner(store), A.checked_alert(alert()), 2)
+    assert e.value.status == 403 and e.value.error['code'] == 'LIMIT_REACHED'
+
+
+def test_a_firing_is_applied_once_with_its_trigger_schedule_and_log(app, store, monkeypatch):
+    s = A.AlertStore(store, 'beta')
+    once = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='once', notify={**NOTIFY, 'email': False})).json()
+    o = owner(store)
+    p = lambda key: app.app.state.auth.owner_principal(key) if hasattr(app.app.state, 'auth') else _star(key)
+    fid = 'f-' + once['alert_id'] + '-2026-12-17'
+    first = s.apply({'firing_id': fid, 'alert_id': once['alert_id'], 'bar_time': '2026-12-17', 'late': False,
+                     'values': {'close': 2560, 'value': 71.2, 'target': 70, 'time': '17 Dec'}}, _star, 60)
+    assert first is not None
+    assert s.apply({'firing_id': fid, 'alert_id': once['alert_id'], 'values': {}}, _star, 60) is None     # a repeat writes nothing
+    got = app.get(f'/api/v1/alerts/{once["alert_id"]}').json()
+    assert got['status'] == 'triggered' and got['last_fired_at']
+    log = app.get('/api/v1/alerts/log').json()
+    assert log['unread'] == 1 and log['events'][0]['message'] == 'BBRI, 1D at 2,560'
+    assert log['events'][0]['sent'] == {'toast': 'sent', 'browser': 'sent'}
+    # a triggered (once) alert fires no more
+    assert s.apply({'firing_id': fid + 'b', 'alert_id': once['alert_id'], 'values': {}}, _star, 60) is None
+    assert app.post('/api/v1/alerts/log/read', headers=app.h, json={}).json() == {'read': 1}
+    assert app.get('/api/v1/alerts/log').json()['unread'] == 0
+    csv = app.get('/api/v1/alerts/log.csv')
+    assert csv.status_code == 200 and csv.text.splitlines()[0].startswith('time_wib,alert,ticker') and 'BBRI' in csv.text
+    # outside the owner's schedule: logged, not sent
+    assert app.put('/api/v1/alerts/settings', headers=app.h, json={'schedule': {'mode': 'custom', 'days': [7], 'from': '01:00', 'to': '01:30'}}).status_code == 200
+    bar = app.post('/api/v1/alerts', headers=app.h, json=alert(notify={**NOTIFY, 'email': False})).json()
+    s.apply({'firing_id': 'x1', 'alert_id': bar['alert_id'], 'values': {}}, _star, 60,
+            now=datetime(2026, 12, 17, 3, tzinfo=timezone.utc))                     # a Thursday, 10:00 WIB
+    assert app.get('/api/v1/alerts/log').json()['events'][0]['sent'] == {'toast': 'muted_schedule', 'browser': 'muted_schedule'}
+
+
+class _P:
+    def __init__(self, emails=None, alerts=True):
+        self.emails, self.alerts = emails, alerts
+
+    def can(self, key):
+        return self.alerts
+
+    def limit(self, key, default=None):
+        return self.emails if key == A.EMAIL_KEY else default
+
+
+def _star(key):
+    return _P()
+
+
+def test_email_limits_per_person_and_for_everyone_and_a_lapsed_plan(app, store):
+    s = A.AlertStore(store, 'beta')
+    with store.connect() as c:
+        c.execute("UPDATE edge_bff.users SET email='owner@example.com' WHERE owner_key=(SELECT owner_key FROM edge_bff.users ORDER BY user_id LIMIT 1)")
+        c.execute('DELETE FROM edge_bff.email_outbox')
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert()).json()
+    when = datetime(2026, 12, 17, 3, tzinfo=timezone.utc)
+    sent = []
+    for k in range(4):
+        s.apply({'firing_id': f'e{k}', 'alert_id': a['alert_id'], 'values': {}}, lambda key: _P(emails=2), 60, now=when + timedelta(minutes=k))
+    for e in app.get('/api/v1/alerts/log').json()['events']:
+        sent.append(e['sent']['email'])
+    assert sorted(sent) == ['email_limit', 'email_limit', 'sent', 'sent']           # 2 a day for this plan
+    with store.connect() as c:
+        assert c.execute("SELECT count(*) AS n FROM edge_bff.email_outbox WHERE purpose='alert'").fetchone()['n'] == 2
+    # the shared guard below the Resend quota: everyone's alert emails of the day
+    s.apply({'firing_id': 'g1', 'alert_id': a['alert_id'], 'values': {}}, _star, 2, now=when + timedelta(minutes=9))
+    assert app.get('/api/v1/alerts/log').json()['events'][0]['sent']['email'] == 'email_limit'
+    # the admin (no number): sent while the budget allows
+    s.apply({'firing_id': 'g2', 'alert_id': a['alert_id'], 'values': {}}, _star, 60, now=when + timedelta(minutes=10))
+    assert app.get('/api/v1/alerts/log').json()['events'][0]['sent']['email'] == 'sent'
+    # a plan that no longer holds alerts: logged, nothing sent
+    s.apply({'firing_id': 'g3', 'alert_id': a['alert_id'], 'values': {}}, lambda key: _P(alerts=False), 60, now=when + timedelta(minutes=11))
+    assert app.get('/api/v1/alerts/log').json()['events'][0]['sent'] == {'toast': 'plan_ended', 'browser': 'plan_ended', 'email': 'plan_ended'}
+
+
+def test_the_loop_hands_the_feed_when_it_changed_applies_firings_and_acknowledges_them(app, settings, store):
+    app.put('/api/v1/terminal/drawings/BBRI/chart', headers=app.h, json={'drawings': [LINE]})
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[ON_LINE], notify={**NOTIFY, 'email': False})).json()
+    seen = []
+
+    class Client:
+        def exchange(self, site, alerts, version, acks):
+            seen.append((alerts, list(acks)))
+            if len(seen) == 1:
+                return {'firings': [{'firing_id': 'L1', 'alert_id': a['alert_id'], 'values': {'close': 61}}],
+                        'states': {a['alert_id']: {'last_bar': '2026-12-17'}}}
+            return {'firings': []}
+    loop = A.AlertLoop(settings, A.AlertStore(store, 'beta'), Client(), _star)
+    loop.once()
+    loop.once()
+    first, second = seen
+    assert first[0] and first[0][0]['alert_id'] == a['alert_id'] and first[0][0]['conditions'][0]['geometry'] == LINE
+    assert second == (None, ['L1'])                    # unchanged feed: not handed again; the firing acknowledged
+    assert len(app.get('/api/v1/alerts/log').json()['events']) == 1
+    with store.connect() as c:
+        assert c.execute('SELECT state FROM edge_bff.alerts WHERE alert_id=%s', (a['alert_id'],)).fetchone()['state'] == {'last_bar': '2026-12-17'}
+    # an expired alert stops and leaves the feed
+    with store.connect() as c:
+        c.execute("UPDATE edge_bff.alerts SET expires_at=now()-interval '1 minute'")
+    loop.once()
+    assert app.get(f'/api/v1/alerts/{a["alert_id"]}').json()['status'] == 'expired' and seen[-1][0] == []
+
+
+def test_settings_and_their_refusals(app):
+    r = app.put('/api/v1/alerts/settings', headers=app.h, json={'schedule': {'mode': 'market_hours'}, 'panel': 'watchlist'})
+    assert r.status_code == 200 and r.json()['settings'] == {'schedule': {'mode': 'market_hours'}, 'panel': 'watchlist'}
+    assert app.put('/api/v1/alerts/settings', headers=app.h, json={'panel': 'news'}).status_code == 422
+    assert app.put('/api/v1/alerts/settings', headers=app.h, json={'schedule': {'mode': 'custom', 'days': [1], 'from': '16:00', 'to': '09:00'}}).json()['error']['field'] == 'schedule.to'
+    assert app.get('/api/v1/alerts/settings').json()['settings']['panel'] == 'watchlist'
+
+
+def test_without_the_worker_nothing_is_made(settings, store):
+    with TestClient(create_app(settings, store, FakeOrc())) as c:
+        r = c.post('/api/v1/auth/sign-in', headers=ORIGIN, json={'login': 'owner', 'password': 'local-test-password'})
+        h = {**ORIGIN, 'X-CSRF-Token': r.json()['csrf_token']}
+        r = c.post('/api/v1/alerts', headers=h, json=alert())
+        assert r.status_code == 503 and r.json()['error']['code'] == 'ALERTS_NOT_READY'
+
+
+def test_the_log_is_purged_after_90_days(app, store):
+    s = A.AlertStore(store, 'beta')
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(notify={**NOTIFY, 'email': False})).json()
+    s.apply({'firing_id': 'old', 'alert_id': a['alert_id'], 'values': {}}, _star, 60, now=datetime.now(timezone.utc) - timedelta(days=91))
+    s.apply({'firing_id': 'new', 'alert_id': a['alert_id'], 'values': {}}, _star, 60)
+    with store.connect() as c:
+        assert A.purge_alert_events(c, 100) == 1
+        assert [r['firing_id'] for r in c.execute('SELECT firing_id FROM edge_bff.alert_events').fetchall()] == ['new']

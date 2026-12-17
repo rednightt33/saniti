@@ -63,6 +63,8 @@ CREATE TABLE edge_bff.alert_events (
     alert_id text NOT NULL,
     owner_key text NOT NULL,
     site text NOT NULL CHECK (site IN ('beta', 'live')),
+    -- the worker's id of the firing: a firing handed again (its acknowledgement lost) is written once
+    firing_id text NOT NULL CHECK (char_length(firing_id) BETWEEN 1 AND 120),
     alert_name text NOT NULL CHECK (char_length(alert_name) BETWEEN 1 AND 120),
     ticker text NOT NULL CHECK (ticker ~ '^[A-Z0-9]{1,12}$'),
     timeframe text NOT NULL,
@@ -76,6 +78,7 @@ CREATE TABLE edge_bff.alert_events (
     read_at timestamptz
 );
 -- the page reads one owner's log, newest first; the shell counts its unread rows; the housekeeping deletes by age
+CREATE UNIQUE INDEX alert_events_firing ON edge_bff.alert_events (owner_key, firing_id);
 CREATE INDEX alert_events_owner ON edge_bff.alert_events (owner_key, fired_at DESC);
 CREATE INDEX alert_events_unread ON edge_bff.alert_events (owner_key) WHERE read_at IS NULL;
 CREATE INDEX alert_events_age ON edge_bff.alert_events (fired_at);

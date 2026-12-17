@@ -12,14 +12,14 @@ change with it in the same commit.
 | Part | Owns | Never does |
 |---|---|---|
 | edge-bff (`app/alerts.py`) | the tables (section 4), the public routes (section 5), the plan limits, the log, the email outbox rows, the stream to open pages | compute a condition |
-| alert-worker (`apps/alert-worker`, private) | evaluating every active alert on new bars: the shared condition grammar (`apps/edge-bff/screener/src/core`), drawing geometry (`apps/edge-bff/shared/alert-geometry.ts`), triggers, expiry | read or write PostgreSQL; send an email; know a person |
+| alert-worker (`apps/alert-worker`, private) | evaluating the active alerts it was handed on new bars: the shared condition grammar (`apps/edge-bff/screener/src/core`), drawing geometry (`apps/edge-bff/shared/alert-geometry.ts`), triggers | read or write PostgreSQL; reach edge-bff; send an email; know a person |
 | Terminal (`apps/edge-bff/terminal`) | the dialog, the entry points, the rail and the Watchlist and Alerts panels | decide a limit (the server answers) |
 | Alerts page (`apps/edge-bff/alerts`) | the full list, bulk actions, the log, CSV | |
 | shell (`static/index.html`) | the toast, the browser notification, the sound, on any EDGE page | |
 
 The worker follows the backtest worker's pattern (`apps/backtest-worker`): market data only through terminal-api and
 its presigned files, live bars from the Redis of `idx-redis-worker` with the read-only user (`EDGE_LIVE_REDIS_URL`,
-D-1 A), and a private HTTP API towards edge-bff guarded by a key (`ALERT_WORKER_URL`, `ALERT_WORKER_KEY`).
+D-1 A), and a private HTTP API that edge-bff calls with a key (`ALERT_WORKER_URL`, `ALERT_WORKER_KEY`; section 5).
 
 ## 2. An alert
 
@@ -77,8 +77,8 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
   rule holds from any client.
 
   A line on a pane follows the pane's settings (user 2026-12-17): the alert stores the pane's series as it is set
-  (`subject`), and the Terminal sends the new subject (`PATCH /api/v1/alerts/{id}`, `subject` only) whenever the pane's
-  settings change; the line's level stays.
+  (`subject`), and the Terminal sends the new subject whenever the pane's
+  settings change (`PATCH /api/v1/alerts/{id}` with the new conditions); the line's level stays.
 
 ### 2.2 Triggers
 
@@ -154,18 +154,19 @@ Public (session; writes with the CSRF header, the `/api/v1/terminal/layouts` way
 |---|---|
 | `GET /api/v1/alerts?ticker=&status=` | the account's alerts and its limits |
 | `POST /api/v1/alerts` | create (403 LIMIT_REACHED at the plan's number, naming it) |
-| `GET/PUT/PATCH/DELETE /api/v1/alerts/{id}` | read, replace, change (status, subject, name), delete |
+| `GET/PATCH/DELETE /api/v1/alerts/{id}` | read; change any field but the ticker (the dialog's Save, a pause or resume; a change of conditions, timeframe or trigger is read by the worker first and starts the alert afresh); delete |
 | `POST /api/v1/alerts/bulk` | pause, resume, delete many |
 | `GET /api/v1/alerts/log?days=&ticker=`, `POST /api/v1/alerts/log/read`, `GET /api/v1/alerts/log.csv` | the log |
 | `GET /api/v1/alerts/stream` | server-sent events of the account's firings, for the shell's toast, browser notification and sound |
 | `GET/PUT /api/v1/alerts/settings` | notification defaults, schedule, last panel |
 
-Private, worker to edge-bff (key in a header, never logged):
+Private, edge-bff to the alert-worker (the backtest worker's way: edge-bff is the client, the worker reaches nothing;
+the key in `x-alert-worker-key`, never logged):
 
 | Route | Does |
 |---|---|
-| `GET /internal/alerts/feed?since=` | every active alert in evaluation form: conditions with drawings resolved to their current geometry, grouped by (ticker, timeframe) |
-| `POST /internal/alerts/fired` | firings `{alert_id, bar_time, data_date?, late, values}`; edge-bff applies the trigger state, the schedule, the email limits, writes the log, queues the email and pushes the stream |
+| `POST /v1/validate` `{ticker, timeframe, conditions}` | `{ok: true, reads_flow, conditions}` (normalized), or `{ok: false, error: {code, field, message}}` naming the fix; edge-bff refuses the alert with it (422 INVALID_CONDITION) |
+| `POST /v1/exchange` `{site, version, alerts \| null, acks}` | every ALERT_EXCHANGE_SECONDS: the site's active alerts in evaluation form when they changed (`version`; drawing conditions carry the drawing as saved now), the firing ids applied since the last call; answers `{firings: [{firing_id, alert_id, bar_time, data_date?, late, values, state?}], states: {alert_id: state}, resend?}`. edge-bff applies each firing once (unique `firing_id`); the worker hands a firing again until it is acknowledged; `resend` asks for the full feed (a restarted worker) |
 
 ## 6. Limits and email
 

@@ -30,6 +30,7 @@ from .layouts import Layouts
 from .monitor import ModelCatalog, run_refusal, visible as visible_models
 from .auth_flows import AuthFlows, ended_here
 from .mailer import EmailSender
+from .alerts import Alerts
 from .preferences import Preferences
 from .shell_files import ShellFiles
 from .presets import Presets
@@ -301,6 +302,7 @@ def create_app(settings=None, store=None, orc=None):
     layouts = Layouts(settings, store)
     presets = Presets(settings, store)
     drawings = Drawings(settings, store)
+    alerts = Alerts(settings, store)                     # EXEC-TERMINAL-ALERTS A4
     radar = Radar(settings)
     overview = Overview(settings)                       # EXEC-OVERVIEW O4
     sector = Sector(settings)                           # EXEC-SECTOR-ANALYSIS S3
@@ -371,6 +373,9 @@ def create_app(settings=None, store=None, orc=None):
             started['tasks'].append(asyncio.create_task(worker.run()))
         if settings.backtest_loop_enabled and backtests.loop:
             started['tasks'].append(asyncio.create_task(backtests.loop.run()))
+        # EXEC-TERMINAL-ALERTS A4: the exchange with the alert-worker (none while ALERT_WORKER_URL is unset)
+        if alerts.start_loop(auth.owner_principal):
+            started['tasks'].append(asyncio.create_task(alerts.loop.run()))
         if settings.housekeeping_enabled:
             started['tasks'].append(asyncio.create_task(housekeeping.run()))
             # Phase 4: a support ticket's Telegram summary not accepted yet is sent again (app/support.py), by the
@@ -465,6 +470,8 @@ def create_app(settings=None, store=None, orc=None):
         housekeeping.stop()
         if backtests.loop:
             backtests.loop.stop()
+        if alerts.loop:
+            alerts.loop.stop()
         for running in [starter, *started['tasks']]:
             if running:
                 running.cancel()
@@ -1024,6 +1031,8 @@ def create_app(settings=None, store=None, orc=None):
     presets.routes(app, auth)
     # EXEC-DRAW-PANES (user 2026-11-07: "semua gambar harus di simpan di akun EDGE"): the Terminal's drawings, /api/v1/terminal/drawings
     drawings.routes(app, auth)
+    # EXEC-TERMINAL-ALERTS A4: the alerts, their log and settings, /api/v1/alerts (terminal.alerts)
+    alerts.routes(app, auth)
     # EXEC-RADAR R6, EXEC-OVERVIEW O4: /api/v1/radar and /api/v1/overview (index and files), the owner's only
     radar.routes(app, auth)
     overview.routes(app, auth)
