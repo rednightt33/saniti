@@ -1,5 +1,19 @@
 # Database changelog
 
+## 2026-12-17 — EXEC-TERMINAL-ALERTS A8: migration 20261217_013 (the Alerts tab's rights) — WRITTEN, NOT APPLIED
+
+The user 2026-12-17: "alert own page" (the Alerts page), "328 A" (the tab enters `main` released with the user's go) and
+"3A" (UD336: a visitor and a Free account see the tab with the Sign in / upgrade box).
+
+- **`20261217_013_edge_bff_alerts_tab.sql`:** the capabilities `alerts.view` (flag: the page opens) and `alerts.teaser`
+  (flag: the tab's lock page); `alerts.view` for every plan holding `terminal.alerts` (today Paid), `alerts.teaser` for the
+  visitors' and the default plan when they hold neither; derived from the rows, refuses a second run, verify block,
+  rollback in a comment. Expand-only: the live site's older code reads no new key.
+- **Tests:** the edge-bff test database loads it (`tests/conftest.py`); `test_tab_states.py`, `test_live_switch.py`,
+  `test_plan_catalog.py` (79 capabilities), `test_plan_rights_snapshot.py` (snapshot rewritten) on a local PostgreSQL 16;
+  `ACCESS_MATRIX.md` section 2 rewritten.
+- **Not applied:** with the user's go for M2 (the beta deploy of A7-A9).
+
 ## 2026-12-17 — EXEC-TERMINAL-ALERTS M1, UD340 A: migration 20261217_012 (the alert-worker's terminal-api service account) applied
 
 The user 2026-12-17: "A" (UD340: the alert worker reads terminal-api with a service account of its own, as the other

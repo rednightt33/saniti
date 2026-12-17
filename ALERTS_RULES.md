@@ -1,0 +1,141 @@
+# Aturan Alert EDGE
+
+Dokumen ini menjelaskan, dalam bahasa sederhana, **semua aturan alert** di EDGE: kondisi apa saja yang bisa dipakai,
+kapan alert berbunyi, batasnya, dan dari mana datanya. Kontrak teknisnya ada di `apps/edge-bff/alerts/CONTRACT.md`;
+dokumen ini adalah penjelasannya untuk dibaca orang (EXEC-TERMINAL-ALERTS A9). Angka contoh di bawah adalah contoh, bukan
+data pasar.
+
+## 1. Gambaran besar
+
+- Alert dibuat di **Terminal** (tombol Alert atau Alt + A, tombol jam di baris indikator, atau klik kanan pada gambar)
+  dan dikelola di **panel Alerts** di sisi kanan Terminal dan di **halaman Alerts** (tab Alerts di menu kiri).
+- Yang memeriksa alert adalah layanan **alert-worker**. Setiap **15 detik** ia membaca setiap alert aktif terhadap bar
+  harga saham itu (riwayat yang diterbitkan plus harga live), lalu menghitung kondisinya dengan **rumus yang sama** dengan
+  Screener dan Backtest (bahasa kondisi bersama). Satu (saham, interval) dihitung sekali untuk semua alert yang membacanya.
+- Saat kondisi terpenuhi, worker mengirim "bunyi" ke edge-bff. edge-bff menulis **Log**, mengirim **toast** dan
+  **notifikasi browser** ke halaman EDGE yang terbuka, **bunyi** (bila dipilih), dan **email** (bila dipilih dan masih
+  di bawah batas).
+- **Harga live tertunda sekitar 10 menit** dari bursa (data kita), sama dengan candle live Terminal. Alert harga bisa
+  berbunyi paling cepat sekitar 10 menit sesudah harga itu terjadi di bursa.
+- Alert **Flow** (data broker) membaca data broker yang sudah **terbit** (biasanya sore/malam sesudah ronde broker),
+  bukan harga live.
+
+## 2. Tiga belas kondisi
+
+Setiap kondisi membaca satu **garis** (harga Close/Open/High/Low, satu output indikator, satu output Flow, atau garis
+gambar) dan membandingkannya dengan **angka** atau **garis lain**.
+
+**Silang dan banding (5):**
+1. **Crossing**: garis melintasi target, ke atas atau ke bawah. Contoh: Close melintasi 4.300 → berbunyi pada bar yang
+   Close-nya pindah sisi dari bar sebelumnya.
+2. **Crossing Up**: melintasi ke atas saja (bar sebelumnya di bawah atau sama, bar ini di atas).
+3. **Crossing Down**: melintasi ke bawah saja.
+4. **Greater Than**: lebih besar dari target pada bar ini.
+5. **Less Than**: lebih kecil dari target pada bar ini.
+
+**Channel (4)** dengan batas atas dan bawah (angka atau garis, mis. Bollinger Upper dan Lower):
+6. **Entering Channel**: dari luar masuk ke dalam channel.
+7. **Exiting Channel**: dari dalam keluar.
+8. **Inside Channel**: berada di dalam channel pada bar ini.
+9. **Outside Channel**: berada di luar channel pada bar ini.
+
+**Gerakan (4)** dalam N bar:
+10. **Moving Up**: naik paling sedikit X (satuan garisnya) dalam N bar. Contoh: RSI naik 10 dalam 5 bar.
+11. **Moving Down**: turun paling sedikit X dalam N bar.
+12. **Moving Up %**: naik paling sedikit X% dalam N bar.
+13. **Moving Down %**: turun paling sedikit X% dalam N bar.
+
+**Moving Up % dan Moving Down %** hanya ditawarkan untuk garis yang **tidak pernah di bawah nol** (harga, volume, RSI,
+dst.; keputusan user 6A). Untuk garis yang bisa negatif (mis. net buy Flow, MACD) dialog menonaktifkannya dan menyebut
+alasannya, karena persen dari angka negatif atau nol tidak bermakna.
+
+**Jenis output menentukan bentuk kondisi** (keputusan 2A; `apps/edge-bff/shared/alert-output-kinds.json`):
+- **nilai** (harga, RSI, MACD, net Flow…): 13 kondisi di atas;
+- **kejadian** (sinyal Alpha seperti "ENTER LONG", swing terkonfirmasi I61): **Appears**, berbunyi pada bar sinyal itu
+  muncul;
+- **keadaan** (mis. Oversold, Overbought): **Starts** (bar pertama keadaan itu) atau **Holds for N bars** (sudah N bar);
+- **kategori** (mis. fase): **From … To …** (berganti dari satu kategori ke kategori lain).
+
+Sampai **5 kondisi** dalam satu alert; semuanya harus terpenuhi pada bar yang sama (AND).
+
+**Garis smoothing** (MA dan Smoothing BB pada SMA, EMA, RSI, CCI, OBV; keputusan 4B, mati di chart secara bawaan, 6A)
+bisa dipilih sebagai garis alert seperti output lain. Pengaturannya (jenis MA, panjang, pengali BB) disebut di nama alert
+hanya bila garis smoothing dibaca (UD338 "Option B prime").
+
+**Parameter indikator disimpan bersama alert** (keputusan 7A): mengubah pengaturan indikator di chart sesudahnya tidak
+mengubah alert yang sudah dibuat. Nama bawaan alert memuat parameternya, mis. "RSI (14, close) Crossing 70".
+
+## 3. Alert pada gambar
+
+Garis dan bentuk yang digambar di chart bisa menjadi target (klik kanan gambar → "Add alert on …"):
+- **Garis tren, ray, extended line**: harganya di setiap bar mengikuti kemiringan garis, **diperpanjang per bar**
+  (keputusan 2A). Ray dimulai dari titik pertamanya.
+- **Garis horizontal, horizontal ray**: harganya tetap.
+- **Parallel channel, rectangle, price range**: dua sisinya (atas, bawah); rectangle dan price range hanya di antara
+  kedua waktunya kecuali diperpanjang.
+- **Fib retracement**: harga level yang dipilih.
+- **Long/short position**: target dan stop.
+- Garis yang digambar di **pane indikator** (mis. pane Flow) mengikuti pengaturan pane itu: bila pengaturan pane
+  berubah, alert membaca garis pada nilai yang baru (kata user: "Alert mengikuti aturan panel yang baru").
+
+**Alert mengikuti gambarnya:** menggeser gambar menggeser alertnya. Menghapus gambar yang dipakai alert bertanya dulu
+("This drawing is used in an alert. Remove it anyway?") dan, bila diteruskan, ikut menghapus alertnya. Gambar yang dipakai
+alert diberi tanda jam. Sebaliknya, menghapus alert **tidak** menghapus gambarnya, dan Log-nya tetap ada.
+
+## 4. Kapan berbunyi (Trigger) dan kedaluwarsa
+
+- **Once only**: sekali, lalu alert berhenti (status "Triggered · stopped").
+- **Once per bar** (bawaan): paling banyak sekali per bar, segera saat kondisi terpenuhi di bar berjalan.
+- **Once per bar close**: hanya saat bar ditutup dan kondisinya masih terpenuhi.
+- **Once per minute**: paling banyak sekali per menit selama kondisi terpenuhi.
+- Alert **Flow** hanya interval harian (1D) dan hanya Once only atau Once per bar, karena data broker harian.
+- **Expiration**: Open-ended, End of day, 1 week, 1 month, atau tanggal sendiri (jam Jakarta). Sesudah lewat, status
+  "Stopped · expired"; untuk menyalakannya lagi, beri tanggal yang lebih jauh (Edit).
+- **Bar terlewat** (worker restart atau deploy): bar yang terlewat diperiksa saat worker kembali dan dikirim dengan tanda
+  **late** sampai **1 jam** ke belakang; yang lebih lama hanya dicatat di Log, tidak dikirim (keputusan 3A).
+- **Data broker beberapa hari sekaligus** (data terlambat, backfill): alert Flow diperiksa **hari demi hari** sesuai urutan,
+  setiap bunyi diberi tanggal datanya (keputusan 2A).
+- **Aksi korporasi** (split, bonus, rights) dan suspensi: alert **tetap berjalan** (keputusan 4B). Garis yang digambar
+  pada skala harga lama tidak disesuaikan otomatis.
+
+## 5. Notifikasi
+
+- **Toast** di halaman EDGE yang terbuka (semua halaman, bukan hanya Terminal): tetap tampil sampai ditutup, paling
+  banyak tiga, sisanya "+N more" (kotak 10 mockup). Tombolnya: Open chart dan Log.
+- **Notifikasi browser**: hanya selama ada tab EDGE terbuka (keputusan 5A), dan muncul bila tab itu sedang tidak dilihat.
+  Izinnya diminta dari browser (tombol Allow di Notification settings, atau saat menyimpan alert dengan pilihan browser).
+- **Bunyi**: Chime, Bell, atau Pop, dimainkan bersama toast atau notifikasi browser yang terkirim. Dibuat oleh browser
+  sendiri (tanpa file suara).
+- **Email**: lewat antrean email EDGE yang sama dengan kode masuk (Resend), dengan batas di bagian 6.
+- **Jadwal** (Notification settings): 24/7, Market hours (Senin–Jumat, jam bursa, waktu Jakarta), atau Custom (hari dan
+  jam sendiri). Di luar jadwal alert **tetap diperiksa**, tetapi yang berbunyi hanya dicatat di Log sebagai **Muted**.
+- **Titik merah** di tab Alerts (menu kiri) dan di ikon Alerts pada rel kanan Terminal selama ada bunyi yang belum dibaca.
+
+## 6. Batas
+
+- **Jumlah alert**: Paid paling banyak **25** per akun, dihitung dari **semua** alert termasuk yang dijeda dan berhenti
+  (keputusan 1A). Admin (beta) tanpa batas. Angka ini hak paket (`terminal.alerts_max`), jadi diubah lewat data paket,
+  tanpa mengubah kode.
+- **Email alert**: Paid paling banyak **20 per orang per hari** (hari Jakarta), hak paket `terminal.alert_emails_day`,
+  berlaku di situs live; admin tanpa batas. Bunyi di atas batas tetap muncul sebagai toast dan notifikasi browser, dan Log
+  mencatat "Email not sent: daily limit".
+- **Penjaga kuota bersama**: email alert seluruh EDGE berhenti untuk hari itu sebelum menyentuh kuota Resend (variabel
+  `EDGE_ALERT_EMAIL_BUDGET` di edge-bff, sekarang 60 sehari), agar kode masuk dan MFA selalu terkirim. Angka akhirnya
+  menunggu paket Resend EDGE (register UD337).
+- **Log** disimpan **90 hari** (keputusan 8A); panel Alerts di Terminal menampilkan 30 hari terakhir.
+- **Siapa melihat apa**: Paid membuat alert dan membuka halaman Alerts; tidak login dan Free melihat tab Alerts dengan
+  kotak Sign in / upgrade (keputusan 3A); `ACCESS_MATRIX.md`.
+
+## 7. Harga live di Watchlist (A7)
+
+Panel Watchlist di Terminal dan halaman Watchlist menampilkan harga live daftar akun (tertunda sekitar 10 menit) di atas
+penutupan harian. Aturannya ada di `WATCHLIST_FORMULAS.md` bagian 3.
+
+## 8. Jalur data (siapa membaca apa)
+
+| Bagian | Membaca | Menulis |
+|---|---|---|
+| Terminal (dialog, panel) | `/api/v1/alerts` (edge-bff) | alert lewat edge-bff, yang meminta alert-worker memeriksa kondisinya dulu |
+| alert-worker | bar terbitan terminal-api (akun layanannya sendiri, UD340 A), harga live Redis (user baca-saja), daftar alert dari edge-bff | bunyi ke edge-bff |
+| edge-bff | tabel `edge_bff.alerts`, `alert_events`, `alert_settings` | Log, antrean email, aliran ke halaman terbuka |
+| Halaman Alerts, toast shell | `/api/v1/alerts`, `/api/v1/alerts/stream` | jeda, lanjut, hapus, pengaturan |

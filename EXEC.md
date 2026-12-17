@@ -24323,3 +24323,17 @@ Permintaan user 2026-12-17: "Susun rencana eksekusi"; go user 2026-12-17: "Go 1A
   monogram); tautan halaman Watchlist pindah ke kepala panel agar kaki tetap satu baris. Uji penulis: edge-bff 46 (rute,
   halaman terbangun dengan kutipan buatan), vitest watchlist, rail_check, look_check11 (1 gagal yang juga gagal di
   `main`).
+- 2026-12-17 A8 di branch sesi, `849bb92e` (belum dideploy): halaman Alerts (`apps/edge-bff/alerts`, mockup halaman):
+  tab Alerts (hitungan status, filter ticker, jenis dan pencarian, tabel terurut, bar aksi massal dengan konfirmasi yang
+  menyebut nama alert, menu baris: Open chart, Edit dan New lewat satu dialog Terminal, Duplicate, Pause/Resume, Delete,
+  pemakaian batas paket) dan Log (rentang, tanda belum dibaca, data yang dibaca, saluran terkirim, Mark all read, CSV),
+  Notification settings (bawaan, jadwal, izin browser). Shell: tab Alerts sesudah Leaderboard, dan di setiap halaman
+  aliran bunyi akun: toast sampai ditutup (tiga, "+N more"), notifikasi browser selama EDGE terbuka dan tidak dilihat,
+  bunyi alert (dibuat browser), titik merah di tab. Migrasi `20261217_013` (`alerts.view` untuk paket yang membuat alert,
+  `alerts.teaser` untuk tidak login dan Free; ditulis, belum diterapkan); releases.json `released` (UD328 A, menunggu go
+  M2). Uji penulis: vitest halaman, `page_check.mjs`, uji shell (toast dari bunyi sungguhan), uji tab, rilis, paket dan
+  daftar wiring.
+- 2026-12-17 A9 di branch sesi: `ALERTS_RULES.md` (setiap kondisi, pemicu, batas dan jalur data, bahasa Indonesia
+  sederhana), CONTRACT.md bagian 4, 5 dan 7, `UI_TABLES_LAYOUT.md` (tabel halaman Alerts), `PAGE_PERFORMANCE.md` aturan 1
+  (kutipan live), `ACCESS_MATRIX.md` (bagian 2 ditulis ulang, baris selisih Alerts), DATABASE_CHANGELOG (013 ditulis).
+  `RAILWAY_CHANGELOG.md` dan `.railway/railway.ts` diperbarui saat deploy M2.
