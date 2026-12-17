@@ -97,7 +97,7 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'ml.chart.max', match:'exact', area:'local', kind:'browser', where:'Terminal', what:'the pane a double click gave the whole chart (the price pane or an indicator\'s), kept across a timeframe switch and a reload (ERRORS M754)' },
   // EXEC-SYNC-15DES SY6: the grid is an account's (the plan's right), and it names the tickers of charts 2-4 and their
   // indicators: a sign-out or another user clears it; a saved layout holds the copy that follows the account
-  { key:'ml.grid', match:'exact', area:'local', kind:'user', cache:true, where:'Terminal (multi-chart)', what:'the chart arrangement, the selected chart, Maximise, Sync across charts and the tickers of charts 2-4 (EXEC-TERMINAL-MULTICHART)' },
+  { key:'ml.grid', match:'exact', area:'local', kind:'user', cache:true, where:'Terminal (multi-chart)', what:'the chart arrangement, the selected chart, Maximise, Sync across charts and the tickers of charts 2-4 (EXEC-TERMINAL-MULTICHART); each workspace tab its own under `tabs`, by the tab id, the last written also at the top (EXEC-REFINE-17DEC RF19)' },
   { key:'mc.', match:'prefix', area:'local', kind:'user', cache:true, where:'Terminal (multi-chart)', what:'the settings of charts 2-4, each under mc.<k>. (EXEC-TERMINAL-MULTICHART)' },
   { key:'ml.flow.h', match:'exact', area:'local', kind:'user', cache:true, where:'Terminal (layout)', what:'Flow Timeline height' },
   { key:'ml.flow.ratio', match:'exact', area:'local', kind:'user', cache:true, where:'Terminal (layout)', what:'Flow Timeline height share' },
