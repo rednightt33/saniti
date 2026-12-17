@@ -1866,3 +1866,14 @@ tidak terkunci; (1) >= 20 sinyal dan >= 8 kejadian terpisah; edge user; (2) rata
 kebetulan <= 10%; (6) median > 0; (4) positif di >= 2 periode (2019-2021, 2022-2023, 2024-2026); (5) tanpa trade terbaik
 tetap > 0; (7) dengan cut loss di low candle A: R rata-rata >= 0,3 dan payoff >= 1,5. Hasil 74 saham: 6.165 aturan ->
 157 aturan di 20 saham. User 2026-12-14: likuiditas "5M oke", kejadian terpisah "tetap 8 Ok". Spesifikasi lengkap aturan: `signals/bspa/RULE.md`.
+
+## PULLBACK-SIGNALS — library sinyal dan strategi pullback teknikal untuk halaman sinyal EDGE (disetujui arahnya 2026-12-17; riset fase 1)
+
+User 2026-12-17: "melalui chat ini kita akan build library of signal yang 3 di atas, tadi sudah kita lock"; "Timeframe
+daily perlu dipakai. Jadi nanti arahnya kita akan buat another page di Edge yang isinya adalah signal-signal yang
+ke-trigger berdasarkan karakteristik saham tersebut ... untuk fase pertama kita akan mencari sebuah baseline case yang
+mana kalau kita apply di baseline case, kepada most of the stocks, maka it's work. Untuk seluruh saham pilihan, kita bisa
+go with IDX 100". Rincian dan status: `signals/pullback/README.md` (library: teknikal INDY, BSPA, K3, pullback). Metode:
+handoff "AI + mata manusia" (riset standar, aturan kausal, galeri Y/N, ukur vs entri acak yang dicocokkan, tinjauan
+independen, klaim dikunci, uji akhir sekali). Terbuka: periode uji akhir yang dikunci, aturan keluar, dan pilihan
+saham bila KOMPAS100 bukan yang dimaksud ("IDX 100" tidak ada di database). Halaman EDGE belum direncanakan.
