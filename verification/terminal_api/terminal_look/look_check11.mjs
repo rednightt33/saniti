@@ -484,9 +484,11 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   check('Broker Inventory box: 3 after two removals, shorter, fitted', I.inv3.rows === 3 && I.inv3.h < I.inv5.h && I.inv5.gap <= 2 && I.inv3.gap <= 2, I);
   /* the view moves (zoomed out): the rule's brokers of the new view are added; the ones taken off are not */
   /* EXEC-FEATURE-ADD-17DEC: the wheel on a point of the price pane that no box covers (the boxes grew with FA3-FA5; at the
-     chart's middle the wheel scrolled the Loaders box, so the view never moved and these steps passed without it) */
+     chart's middle the wheel scrolled the Loaders box, so the view never moved and these steps passed without it). The point
+     is sought from the right: a zoom keeps the point under the pointer, so a point at the left zoomed the view out past the
+     newest candle into empty dates (1428-3532 on a 1435-candle export), where the rule found no broker of the view */
   const freeSpot = () => p.evaluate(() => { const c = document.querySelector('#chart').getBoundingClientRect(), boxes = [...document.querySelectorAll('.ind-box:not([hidden])')].map(b => b.getBoundingClientRect());
-    for (const fy of [0.55, 0.7, 0.4]) for (let fx = 0.12; fx <= 0.8; fx += 0.04) { const x = c.left + c.width * fx, y = c.top + c.height * fy;
+    for (const fy of [0.55, 0.7, 0.4]) for (let fx = 0.8; fx >= 0.12; fx -= 0.04) { const x = c.left + c.width * fx, y = c.top + c.height * fy;
       if (!boxes.some(r => x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 4 && y <= r.bottom + 4) && document.elementFromPoint(x, y)?.closest('#chart')) return { x, y } } return null });
   const cb = await p.locator('#chart').boundingBox(), spot = await freeSpot(); await p.mouse.move(spot.x, spot.y);
   I.viewBefore = await p.evaluate(() => JSON.stringify(document.querySelector('#chart').__smoothNav?.chart.timeScale().getVisibleLogicalRange()));
