@@ -32387,31 +32387,6 @@
    "recheck": [],
    "tested_out_by": "none",
    "runs_on": "branch",
-   "execution": "EXEC-REFINE-17DEC",
-   "from": "fix",
-   "status": "waiting",
-   "errors": [
-    "M869"
-   ],
-   "fix_commits": [
-    "6e5cf5e04"
-   ],
-   "key": "errors/M869",
-   "finding_id": "M869",
-   "area": "Terminal: subjudul Statistics terpotong",
-   "title": "Statistics subtitle cut",
-   "finding": "\"241 sessions · 09 Dec 2025 – 10 Dec 2026\" ended in \"…\" in the 280 px panel at every width with both panels open (found by the RF21 sweep).",
-   "recheck_action": "The Statistics panel at 1152-1536 px (32 px steps, 1280, 1366), light and dark with both panels open, on D and 1H: the subtitle whole.",
-   "fix_note": "two-digit years where four do not fit; the full dates in its title",
-   "author_test": "terminal tsc and vitest 1781; look_check11 on the merged build",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M869; verification/refine17/refine-b.md"
-  },
-  {
-   "run": "",
-   "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
-   "runs_on": "branch",
    "execution": "EXEC-FEATURE-ADD-17DEC",
    "from": "fix",
    "status": "waiting",

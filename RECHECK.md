@@ -167,7 +167,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: Split Dom / Foreign | `feature/refine17-fa5` | Split Dom / Foreign lines and B4 badges | `b19638724` | branch |
 | Terminal: jendela Broker inventory baru | `feature/refine17-fa6` | The Broker inventory window as the final mockup | `e09786970`, `f11aeb0f5`, `d71dacc8c` | branch |
 
-## Menunggu uji ulang: 741 item
+## Menunggu uji ulang: 740 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -361,7 +361,6 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Screener: filter hasil terpotong | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 | Terminal: legenda di bawah catatan grafik (1H) | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 | Radar: jarak baris kartu pertama | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
-| Terminal: subjudul Statistics terpotong | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 | Terminal: jendela Broker inventory (cacat saat dibangun) | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 | Terminal: satu aturan warna garis Domestik | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 | Terminal: Loaders Show Sellers tanpa garis biaya | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
@@ -2043,12 +2042,6 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M868` | Radar Cards touched the Candidates head under All and Fully met | `273d19fe5` | branch | M868 | 0 |
 
-### Terminal: subjudul Statistics terpotong (1)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `errors/M869` | Statistics subtitle cut | `6e5cf5e04` | branch | M869 | 0 |
-
 ### Terminal: jendela Broker inventory (cacat saat dibangun) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
@@ -2095,7 +2088,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 741 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 740 |
 | `fixed` | diuji ulang agen lain: beres | 226 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 10 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2105,7 +2098,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 141 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 15 |
-| **Total** | | **1261** |
+| **Total** | | **1260** |
 
 Dari 115 baris `open`, 50 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

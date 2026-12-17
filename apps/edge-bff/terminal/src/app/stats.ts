@@ -273,16 +273,12 @@ export function initStats(ctx: Ctx) {
     const [a,b] = visRange(); renderSeasonality(a,b);
   };
 
-  const shortDate = (d: string, year: '2-digit' | 'numeric' = 'numeric') => dateFormat('en-GB',{day:'2-digit',month:'short',year,timeZone:'UTC'}).format(new Date(d.slice(0,10)+'T00:00:00Z')).replace('Sept', 'Sep');
+  const shortDate = (d: string) => dateFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(d.slice(0,10)+'T00:00:00Z')).replace('Sept', 'Sep');
   const renderStats = () => {
     if(ws.classList.contains('left-collapsed')) return;
     const [a,b] = visRange();
     // EXEC-TERMINAL-1026C C1 (user 2026-10-26: "date covered ... tanggal berapa sampai tanggal berapa"): live shows the dates
-    /* ERRORS M869 (EXEC-REFINE-17DEC RF21, KS-01): the subtitle ended in "…" in the 280 px panel; where the four-digit years
-       do not fit it takes two-digit ones ("09 Dec 25"), the full dates staying in its title */
-    const range = (y: '2-digit' | 'numeric') => `${b-a+1} ${U.many}` + (ctx.M.mode === 'live' ? ` · ${shortDate(dates[a], y)} – ${shortDate(ctx.endDates[b], y)}` : '');
-    const sr = $('statsRange'); sr.textContent = range('numeric');
-    if (sr.scrollWidth > sr.clientWidth + 0.5) sr.textContent = range('2-digit');
+    $('statsRange').textContent = `${b-a+1} ${U.many}` + (ctx.M.mode === 'live' ? ` · ${shortDate(dates[a])} – ${shortDate(ctx.endDates[b])}` : '');
     $('statsRange').title = `Visible range: ${dates[a]} → ${dates[b]}`;
 
     /* 1 · Return distribution */

@@ -9075,14 +9075,17 @@ in its staleness check.
 - **Status:** window part fixed on the branch; the data check is open, owned by EXEC-FEATURE-ADD-17DEC FA6, triggered by the
   beta deploy of this work.
 
-### M869 — Terminal Statistics subtitle cut at every width with both panels open (found 2026-12-17 by the REFINE-B builder's laptop sweep, RF21; fixed in `6e5cf5e04` on the branch, not deployed; tested by its author only)
+### M869 — Terminal Statistics subtitle cut at every width with both panels open (found 2026-12-17 by the REFINE-B builder's laptop sweep, RF21; OPEN: asked as UD432)
 
-- **Symptom:** "241 sessions · 09 Dec 2025 – 10 Dec 2026" in mono 10.5 px ended in "…" in the 280 px panel.
-- **Verified cause:** `app/stats.ts:281` wrote four-digit years whatever the room.
+- **Symptom:** "241 sessions · 09 Dec 2025 – 10 Dec 2026" in mono 10.5 px ends in "…" in the Statistics head.
+- **Verified cause:** the head holds the title column, the "Overview" select and the collapse button on one line; the
+  subtitle's column is 111 px wide at 1152-1366 px and 143 px at 1440-1536 px (measured on the merged build with the BBRI
+  export), and the text needs about 230 px (`app/stats.ts:281`, `terminal.css:270` `text-overflow:ellipsis`).
 - **General class:** text cut (KS-01).
-- **Solution:** where the four-digit years do not fit, two-digit ones ("09 Dec 25"); the full dates stay in the title
-  (`6e5cf5e04`).
-- **Status:** fixed on the branch; tested by its author only.
+- **Tried and taken back:** two-digit years where four do not fit (`6e5cf5e04`) still ended in "…" at every laptop width
+  ("180 sessions · 13 Mar 26 – 10 Dec 26" in 111 px); reverted, since it changed the text without fixing the cut.
+- **Status:** open; the shape of the fix is the user's (a second line in the head, a shorter text, or the select moved):
+  asked as UD432 (EXEC-REFINE-17DEC register).
 
 ### M868 — Radar Cards: the first row of cards touched the Candidates head under All and Fully met (found 2026-12-17 by the user, EXEC-REFINE-17DEC RF20; fixed in `273d19fe5` on the branch, not deployed; tested by its author only)
 

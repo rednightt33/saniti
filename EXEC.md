@@ -17336,6 +17336,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD429 | (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA6, the window's own view and line list: it no longer follows the main chart's visible range (the whole history by default, the crosshair still synced both ways); its lines are seeded from the right panel, a broker picked elsewhere joins, Auto-pick's later additions do not, a line removed in the window stays in the panel; Corr. always reads net lots (value on an index); a double-click in the plot does not reset (an axis double-click or Reset zoom does, C5). Options: A as built; B name what should follow the panel or the main chart | 2026-12-17 in the chat with context | how the window and the panel stay in step | before the live release of FA6 |
   | UD430 | (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA2/FA3, Loaders on the price chart: (a) its legend is now its title alone, like FL52's, because with sellers' lines the values ran 147 px past a 1152 px window (M882; alternative: keep the values and cut them); (b) a click on a Loaders broker highlights its line, so the older click 'add to Broker Inventory' (user 2026-11-08) moved to a small + after the code. Options: A both as built; B name which to change | 2026-12-17 in the chat with context | the Loaders legend and the click on a broker | before the live release |
   | UD431 | (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA2/FA4: (a) a seller's cost line is its average buy price in the period, so a seller that bought nothing has no line; (b) a line whose net is exactly 0 is listed under 'Flat' and shows only while both Net accum and Net dist are on. Options: A both as built; B another rule | 2026-12-17 in the chat with context | what the sellers' lines and a zero net show | before the live release |
+  | UD432 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF21 (ERRORS M869), the Terminal's Statistics head: its subtitle ("180 sessions · 13 Mar 2026 – 10 Dec 2026") ends in "…" at every laptop width because the head keeps the title, the one-choice "Overview" select and the collapse button on one line (the subtitle's room 111 px at 1152-1366 px, 143 px at 1440-1536 px; the text needs about 230 px). Options: A the subtitle on two lines ("180 sessions" / the dates), the head 13 px taller; B the dates only ("13 Mar – 10 Dec 2026"), the session count in the title's tooltip; C the select moved under the head; D leave it cut (the full range in its tooltip, as today) | 2026-12-17 in the chat with context | the Statistics head's subtitle | before the next Terminal refine round |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -24386,15 +24387,20 @@ catatan ERRORS, ledger, KNOWN SLOP dan EXEC disatukan agen utama sesudah penggab
 **Hasil eksekusi (2026-12-17, di branch sesi, belum di-deploy).** Keempat subagent selesai; laporannya
 `verification/refine17/refine-a.md`, `refine-b.md`, `feature-a.md`, `feature-b.md`. Cabang `refine17/*` digabung ke branch
 sesi (`fa611f648`, `9bdc6c5d8`, `e7be24e25`, `2ad861082`; satu bentrok di SKILL.md, kedua sisi dipertahankan), lalu `origin/main`
-`e50dd6f4` (`3a277d539`). Semua perbaikan baru diuji pembuatnya sendiri (RECHECK.md: 25 baris `waiting`, 12 fitur
+`e50dd6f4` (`3a277d539`). Semua perbaikan baru diuji pembuatnya sendiri (RECHECK.md: 24 baris `waiting`, 12 fitur
 `to_check`).
 - Selesai: RF3 (M861), RF4 (M850), RF5, RF6 (M856), RF7/RF12/RF14 (M853), RF8/RF13 (M851), RF9, RF10, RF15 (M855), RF16
   (M857), RF17 (M852, garis kolom dan pembagi chart Terminal), RF18, RF19 (M860), RF20 (M868), RF21 (M862-M867, M869), RF22,
-  RF23, RF25 (M854). RF5 mengubah UD279 (bagian "Arti angka ini" kini tertutup di semua lebar, permintaan user RF5).
+  RF23, RF25 (M854); RF21 tanpa M869. RF5 mengubah UD279 (bagian "Arti angka ini" kini tertutup di semua lebar, permintaan user RF5).
 - RF21 lebar laptop: Terminal, Radar, Broker P&L, Screener diperbaiki; Watchlist, Backtest, shell/Monitor, Sector,
   Leaderboard, Overview, Corporate Actions, Admin tanpa temuan selain M855; halaman Alerts belum ada.
-- Ditambah agen utama saat menggabung: M869 (subjudul Statistics terpotong, `6e5cf5e04`); M872 (dua aturan warna Domestik
-  disatukan, `e6347d7a8`); catatan `shared/col-borders.ts`; baris STORAGE `ml.grid` per tab.
+- Ditambah agen utama saat menggabung: M872 (dua aturan warna Domestik disatukan, `e6347d7a8`); catatan
+  `shared/col-borders.ts`; baris STORAGE `ml.grid` per tab; langkah tampilan look_check11 yang memindah view (M883,
+  `3b2348df7`, `2e70d6150`). M869 (subjudul Statistics terpotong) belum selesai: tahun dua digit dicoba lalu dibatalkan
+  (tetap terpotong di kolom 111-143 px); bentuk perbaikannya ditanyakan (UD432).
+- Cek pada hasil gabungan: terminal tsc dan vitest 1781, build public dan lab; look_check11 PASS dengan ekspor BBRI (tanpa
+  error halaman); vitest broker_pnl 175, sector 171, leaderboard 97, corp_actions 68, overview 30, admin 15, radar 9; build
+  semua halaman yang disentuh; pytest edge-bff 126, dokumen rumus, ledger, KNOWN SLOP, status catatan.
 - Bagian terbuka (pemilik: agen utama sesi ini; pemicu: deploy beta pekerjaan ini): RF20, pita kepala tabel Radar
   RF1/RF2 dicek di beta dengan daftar asli (tidak muncul di data buatan); RF4, `.ws-tabs` Backtest di mode gelap belum diukur
   (bukan `.seg`); salinan claude.ai design system dibangun ulang setelah RF4/RF8 dan SKILL.md (README langkah 3).
