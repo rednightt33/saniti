@@ -383,6 +383,10 @@
    "x12_os": "event",
    "x12_os_up": "event",
    "x12_os_down": "event"
+  },
+  "I68": {
+   "breakout_up": "event",
+   "breakout_down": "event"
   }
  },
  "flows": {
