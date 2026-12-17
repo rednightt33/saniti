@@ -23485,6 +23485,11 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     (scan hanya timeframe yang dipilih; Liquidity dan Volume seperti CP3; urutan tabel menurut UI_TABLES_LAYOUT T9;
     semua tipe pola tampil dengan tanda textbook, tanpa klaim kualitas; dibangun di cabang sesi, tanpa deploy). Catatan:
     sebuah tab baru belum bisa bertahap lab (AGENTS "The live site"), jadi F3 tetap di luar `main` sampai user memutuskan.
+  - Mockup v3 halaman Chart Patterns dikirim (user 2026-12-17: "Kirim dulu mockup desainnya. Pakai page interaction dan
+    lain-lain, sesuaikan dengan Edge design."): dari v2 (draf yang diterima), dengan 36 tipe mesin sebagai 18 bentuk
+    (naik dan turun), timeframe 1h/4h/1D dengan pilihan timeframe yang di-screen, filter Quality (Textbook), tanda Lower TF,
+    volume flag sebagai keterangan netral (CP49), urutan tabel T9 (banyak kolom, bawaan), satu Tab stop (T11), dan
+    interaksi chart C1-C6, C12, C15, C16. Data contoh, di luar Git. Paket CP3-CP5 menunggu jawaban user atas mockup ini.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
