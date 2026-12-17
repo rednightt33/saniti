@@ -8980,6 +8980,19 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M834 — CI red on `main` `240e342e` (Backend tests, railway-cli-scope): the new alert-worker declared in railway.ts but not in its resources list (found 2026-12-17 in the CI read at the end of M1; fixed in `16b7918`, not deployed)
+
+- **Symptom:** `scripts/tests/test_railway_ts_patterns.py::test_every_declared_resource_is_in_the_resources_list`:
+  "declared in .railway/railway.ts but not in its resources list (a config apply deletes them): ['alertWorker']".
+- **Root cause (verified, the run's log and the file):** M1 part 2 declared `const alertWorker = service(...)` by hand
+  and left it out of the `resources` array; a `railway config apply` would then delete the running service. The test
+  was not run locally (the author ran the terminal-api, ledger and record tests).
+- **Solution:** `alertWorker` added to the resources list; `test_railway_ts_patterns.py` 9 passed,
+  `test_railway_cli_scope.py` and `test_railway_reference_consumers.py` pass. Nothing applied: no `config apply` ran.
+- **Status:** fixed in the file; no service reads it.
+- **Lesson:** a service added to `.railway/railway.ts` by hand goes into its `resources` list in the same edit, and
+  `scripts/tests/test_railway_*.py` run before the push.
+
 ### M833 — CI red on `main` `0aab91f6` (Backend tests, edge-bff): three records of the alert tables missing (found 2026-12-17 in the CI run read at the end of M1; fixed in `b527981`, on the beta since `f56df9c0`)
 
 - **Symptom:** run `50058131996`, job `edge-bff`: 3 failed of 1,610. `test_contract_records.py`: CONTRACT section 10
