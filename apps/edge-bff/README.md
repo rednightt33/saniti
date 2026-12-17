@@ -1142,8 +1142,10 @@ visible changes. With the switch on, access comes from data, never from code (CO
   the line to add.
 - **Tab stages:** the file's `tabs` list gives each tab its stage; an unlisted tab is `lab`. A tab is the first part
   of a capability key or a page of the shell.
-  - On the live site a lab tab's keys are refused to everyone, the admin's `*` included, and its rail entry is
-    hidden (`hidden_tabs`). The beta keeps it.
+  - On the live site a lab tab's keys are refused to everyone, the admin's `*` included. The beta keeps it for the
+    admin. No public file names a lab tab (auth/config, the shell's files): its rail entry is declared in
+    `catalog/lab_tabs.json` and handed in the session answer's `lab_tabs` to its holders only (`app/lab_tabs.py`;
+    EXEC-CHART-PATTERNS CP53 B), and its address `/<tab>` answers 404 to everyone else.
   - `tests/test_live_switch.py` fails when a tab has no entry.
   - How work moves from the beta to the live site: `LIVE_PROMOTION.md` and `scripts/live_diff.py`.
 - **Catalog route:** `GET /api/v1/catalog/{kind}` lists the entries the principal holds. The page module reads it with

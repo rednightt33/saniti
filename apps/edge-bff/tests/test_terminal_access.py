@@ -575,7 +575,9 @@ def test_the_proxy_key_and_the_terminal_headers_live_in_one_builder():
             # a header name written as a string (a comment or a docstring may name it)
             assert not re.search(r'''['"]x-terminal-(?:proxy|capabilities)''', text, re.I), path.name
     callers = {p.name for p in APP.glob('*.py') if '/api/terminal/v1/' in p.read_text() and 'terminal_url' in p.read_text()}
-    assert callers == {'main.py', 'pages.py', 'broker_pnl.py'}      # + EXEC-BROKER-PNL P4 (aggregate, stock, custom)
+    # + EXEC-BROKER-PNL P4 (aggregate, stock, custom); + EXEC-CHART-PATTERNS CP56 (pattern_scan.py: GET /state with the
+    # site owner's headers, for the stored results' data versions)
+    assert callers == {'main.py', 'pages.py', 'broker_pnl.py', 'pattern_scan.py'}
     for name in callers:
         assert 'terminal_access.headers(' in (APP / name).read_text(), name
 

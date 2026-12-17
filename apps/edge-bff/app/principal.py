@@ -564,8 +564,19 @@ class Auth:
         refused there, '*' included). Never raises: a visitor, a pending or an ended session gets None."""
         if self.settings.site == LIVE:
             return None
-        p = await self.holder(request)
-        return p if p is not None and p.can(ADMIN_ACCESS) else None
+        return self.lab_admin_of(await self.holder(request))
+
+    def lab_admin_of(self, p):
+        """lab_admin's rule for a principal already resolved (the session answer's): `p` when it holds admin.access past
+        the second factor on the beta, else None."""
+        ok = self.settings.site != LIVE and p is not None and p.mfa_ok and p.can(ADMIN_ACCESS)
+        return p if ok else None
+
+    def holds_lab_tab(self, p, tab):
+        """Whether the principal is served the lab tab `tab` (EXEC-CHART-PATTERNS CP53 B): its page app (main.py
+        page_app), its address and its rail entry (the session answer's lab_tabs, app/lab_tabs.py): the admin on the
+        beta (lab_admin_of) holding the tab's own <tab>.view. Never anyone on the live site, the admin's '*' included."""
+        return self.lab_admin_of(p) is not None and p.can(f'{tab}.view')
 
     def session_token(self, request):
         """The request's session token as signed_in reads it ('' when it carries none)."""

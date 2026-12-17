@@ -118,6 +118,10 @@ export const APPROVED_BY = {
   'apps/edge-bff/terminal/src/lab': 'release (--record-release)',
   [FLOW_REGISTRY]: 'release (--record-release)',
   [SCREENER]: 'Screener (--record-screener)',
+  // ERRORS M838: modules the formulas import (the chart-pattern engine of the lab indicator I68; the flow indicators'
+  // broker-list rule) are formula code, released with the indicators that use them
+  'apps/edge-bff/chartpatterns/src': 'release (--record-release)',
+  'apps/edge-bff/shared/broker-entries.ts': 'release (--record-release)',
 };
 const ARTIFACT = 'apps/edge-bff/backtest/src/core/backtest-registry.json';
 

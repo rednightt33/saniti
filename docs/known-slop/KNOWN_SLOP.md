@@ -775,6 +775,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M828 | EDGE algo rule questions: A6 marks half the falls not a third, old broker data out of balance, marks without a chosen pick | KS-19, KS-30 |
 | M829 | Terminal: the history note and the hourly badge drawn over each other at the chart's top right | KS-08, KS-24 |
 | M830 | Terminal on a phone: the intraday note over the time axis's labels | KS-08, KS-04 |
+| M835 | Chart pattern engine, first build: a state on the catch-up clock hid a change, a rule applied at one moment of a pattern's life, a causality check that compared only the fields its author named | KS-18, KS-24, KS-29 |
+| M836 | Chart pattern engine before the final test: a validator listing keys by hand, a length limit counted from another bar, an anchor with another point's knownAt, a mark's rule not applied to the next family, a tie-break that read a name | KS-18, KS-22, KS-23, KS-24 |
 | M841 | The Alerts page names an alert on a lab indicator by its id, under the wrong kind, on the beta | KS-35 |
 | M850 | The alert dialog shows the message's template codes ({{ticker}}) instead of words | KS-35 |
 | M851 | The alarm mark's clock sits 3 px right of its circle's middle | KS-34 |

@@ -197,7 +197,10 @@ window.EdgeLabels = {
     backtest:"EDGE — Backtest", screener:"EDGE — Screener", radar:"EDGE — Radar",
     overview:"EDGE — Overview", sector:"EDGE — Sector Analysis", "corp_actions":"EDGE — Corporate Actions", "broker_pnl":"EDGE — Broker P&L", leaderboard:"EDGE — Leaderboard", watchlist:"EDGE — Watchlist", alerts:"EDGE — Alerts", admin:"EDGE — Admin",
     register:"EDGE — Create Account", verify:"EDGE — Enter Code", forgot:"EDGE — Forgot Password",
-    reset:"EDGE — New Password", mfa:"EDGE — Authenticator" },
+    reset:"EDGE — New Password", mfa:"EDGE — Authenticator",
+    // EXEC-CHART-PATTERNS CP53 B: a lab tab's page; {name} its name, which the server hands with its entry (a lab tab's
+    // words are in no public file: apps/edge-bff/catalog/lab_tabs.json)
+    tab:"EDGE — {name}" },
   // track guest (decision 1 of 2026-11-19, the user: "ketika dia klik ticker selain bbca maka akan keluar pop up box to
   // login (jika belum login) dan jika sudah login maka akan keluar pop up box (to upgrade plan)"): the box the Terminal
   // opens for a ticker, an indicator or a feature the principal does not hold ({name}: the item). Without an account:

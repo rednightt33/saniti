@@ -20,6 +20,30 @@
 - **Not changed:** edge-bff-live, terminal-api, terminal-api-live, alert-worker, backtest-worker, screener-worker; no
   variable.
 
+## 2026-12-17 — EXEC-CHART-PATTERNS CP55 B: the service `pattern-worker` declared in `.railway/railway.ts` (not created, nothing applied)
+
+- **The user's words (2026-12-17):** CP55 "B — Worker hanya untuk halaman Pattern Scan; I68 hanya di Terminal"; CP56
+  "Ok A" (read as the go to build CP53 B, CP55 B, CP56 and CP57).
+- **Declared only:** `patternWorker` (`pattern-worker`) in `.railway/railway.ts` and its resources list: GitHub
+  `rednightt33/saniti`, branch `main`, root `/`, Dockerfile `apps/pattern-worker/Dockerfile`, Wait for CI off (as the
+  screener-worker), watch paths every path its image copies (`scripts/tests/test_railway_ts_patterns.py`), healthcheck
+  `/ready` (300 s), one replica, restart ALWAYS, sleeps when idle, 2 GB (proposed, not measured), its variables as
+  `preserve()`. **No Railway call was made:** the service does not exist, so `railway config plan` shows it to create until
+  it is. Creating it and connecting it to GitHub is the user's own action (ERRORS M514); every deploy and the edge-bff
+  variables wait for the user's go (AGENTS.md "Deploys").
+- **To set when it is created (names only, never values):** on `pattern-worker`: `PATTERN_WORKER_KEY` (a new secret),
+  `TERMINAL_URL`, `TERMINAL_PROXY_KEY` (a reference to a terminal-api service key: its own needs a terminal-api change,
+  asked), `PATTERN_FILE_ORIGIN`, `PATTERN_THREADS`, `PATTERN_THREAD_HEAP_MB`, `PATTERN_DOWNLOAD_CONCURRENCY`,
+  `PATTERN_DOWNLOAD_RETRIES`, `PATTERN_RETRY_BASE_MS`, `PATTERN_HTTP_TIMEOUT_MS`, `PATTERN_DEADLINE_MS`,
+  `PATTERN_SCANS_KEEP`, `PATTERN_MAX_FILE_BYTES`, `PATTERN_MAX_INFLATED_BYTES`, `PATTERN_MAX_REFRESH_BYTES`,
+  `PATTERN_MAX_REQUEST_BYTES`, optionally `PATTERN_CACHE_DIR` and `PATTERN_CACHE_DIR_BYTES` (proposed values:
+  `apps/pattern-worker/README.md` "Configuration"); on `edge-bff` (the beta): `PATTERN_WORKER_URL`
+  (`http://pattern-worker.railway.internal:8080`) and `PATTERN_WORKER_KEY` (a reference to the worker's), and, once a
+  consumer exists, `PATTERN_SCAN_EVENT_URL` and `PATTERN_SCAN_EVENT_KEY`. `edge-bff`'s `env` block in this file gets them
+  when they are set (`railway config pull`).
+- **The screener-worker** keeps its service as it is: the Pattern Scan routes left its code (its server and thread are
+  again `main`'s), and its image still copies the chart pattern engine for the lab indicator I68.
+
 ## 2026-12-17 — EXEC-TERMINAL-ALERTS M1 (part 3): `main` `0aab91f6` → `f56df9c0`, the beta (`edge-bff`) on `f56df9c0`
 
 - **The user's words (2026-12-17):** the permission for "git push origin HEAD:main 2>&1 | tail -1", after the report that

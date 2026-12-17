@@ -1323,7 +1323,11 @@ def test_the_image_builds_the_screener_page_beside_the_sources_it_imports():
         'COPY terminal/tsconfig.json /build/terminal/tsconfig.json', 'COPY backtest/tsconfig.json /build/backtest/tsconfig.json',
         'COPY shared /build/shared',
         # 3f (checker B4): the release file the page build filters the registries by
-        'COPY catalog/releases.json /build/catalog/releases.json', 'COPY screener/ ./', 'RUN npm run build']
+        'COPY catalog/releases.json /build/catalog/releases.json',
+        # EXEC-CHART-PATTERNS F4: the lab module (imported through the Backtest core) imports the chart pattern engine,
+        # copied with its tsconfig.json
+        'COPY chartpatterns/src /build/chartpatterns/src', 'COPY chartpatterns/tsconfig.json /build/chartpatterns/tsconfig.json',
+        'COPY screener/ ./', 'RUN npm run build']
     assert 'COPY --from=screener /build/screener/dist ./static/screener-app\n' in text
     root = Path(__file__).resolve().parents[1].resolve()
     page = root / 'screener'

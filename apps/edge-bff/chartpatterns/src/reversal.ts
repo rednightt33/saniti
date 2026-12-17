@@ -1,0 +1,199 @@
+/* EXEC-CHART-PATTERNS: the reversal family, six patterns from three shapes (rule sheets MD 03 sections 5.1 to 5.6,
+   adapted). Written for the side that breaks UP (bottoms); core.ts runs it on the mirrored view for the tops.
+
+   - Double Bottom: swing low L1, swing high H2 (two confirmed pivots), then the second bottom = the lowest low after H2
+     so far. Neckline = H2's high, level. Height M = neckline - the lower bottom.
+   - Triple Bottom: L1, H2, L3, H4 (four confirmed pivots), then the third bottom running. Neckline = the higher of H2
+     and H4, level. M = neckline - the lowest bottom.
+   - Inverse Head and Shoulders: the same five points with L3, the head, clearly below both shoulders. Neckline = the line
+     through H2 and H4 (it may slope). M = the neckline at the head's bar - the head.
+   Five points are a Head and Shoulders when the middle low is below the first by at least headProminence of the height,
+   else a Triple Bottom: one shape never reads as both.
+   The last bottom is one swing down from the last neckline high, and the rise from it to the breakout is one swing (a
+   rebound or a pullback of more than maxInnerRebound of the height inside either makes a further bottom).
+   Every shape needs a decline into it (the highest high of the trendLookback bars before L1 stands at least
+   minPriorTrend heights above L1) and L1 to be the low of that stretch. Breakout = a close above the neckline; target =
+   the neckline at the breakout bar + targetK x M; invalidation = the last bottom (the right shoulder).
+   One signal per neckline high: of the shapes that end on it, the one confirmed first is reported and the others name it.
+   A Double Bottom whose two points end a five-point shape is that shape's duplicate when both break out on one bar; when
+   the first neckline high stands above the second, the double breaks out first (its neckline is the lower one) and the
+   five-point shape, confirmed later, is its duplicate: a signal given cannot be taken back (review 2026-12-17). */
+import { check, type Cand, type Detector, type Draft, type Env, type View } from './core.ts';
+import type { Pivot } from './pivots.ts';
+import { mean, num, position52w, ratio, squeeze, viewPctb, viewRsi } from './features.ts';
+import type { PatternType } from './types.ts';
+
+const NAMES: Record<string, [PatternType, PatternType]> = {             // [breaks up, breaks down (the mirror)]
+  double: ['double_bottom', 'double_top'], triple: ['triple_bottom', 'triple_top'], hs: ['inverse_head_and_shoulders', 'head_and_shoulders'],
+};
+const SHAPES = ['double', 'triple', 'hs'];
+const shapeOf = (c: Cand) => SHAPES[c.data.shape];
+/** the neckline in view prices: level for a double and a triple, the line through the two highs for a head and shoulders */
+const neck = (c: Cand) => {
+  const s = shapeOf(c);
+  if(s === 'double') return (_x: number) => c.pts[1].p;
+  if(s === 'triple') { const N = Math.max(c.pts[1].p, c.pts[3].p); return (_x: number) => N }
+  const a = c.pts[1], b = c.pts[3], m = (b.p - a.p) / (b.x - a.x);
+  return (x: number) => a.p + m * (x - a.x);
+};
+/** the bottoms (view lows) in time order, the running last one included when it exists */
+const lows = (c: Cand) => { const out = c.pts.filter(p => p.kind === 'L').map(p => ({ x: p.x, p: p.p })); if(c.x4 >= 0) out.push({ x: c.x4, p: c.p4 }); return out };
+const height = (c: Cand) => {
+  const s = shapeOf(c), N = neck(c);
+  if(s === 'hs') return N(c.pts[2].x) - c.pts[2].p;
+  return N(0) - Math.min(...lows(c).map(l => l.p));
+};
+
+function context(env: Env, v: View, l1: Pivot, upTo: number) {
+  const from = Math.max(0, l1.index - env.config.reversal.trendLookback);
+  let high = -Infinity, low = Infinity;
+  for(let x = from; x < l1.index; x++) high = Math.max(high, v.hi[x]);
+  for(let x = from; x <= upTo; x++) if(x !== l1.index) low = Math.min(low, v.lo[x]);
+  return { priorHigh: high, otherLow: low, bars: l1.index - from };
+}
+
+export const reversal: Detector = {
+  family: 'reversal',
+  propose(env, v, sw, _t) {
+    const r = env.config.reversal, m = sw.length, out: ReturnType<Detector['propose']> = [];
+    if(m < 2 || sw[m - 1].kind !== 'H') return out;
+    const name = (i: number) => env.key(i) ?? String(i);
+    const point = (role: string, p: Pivot) => ({ role, x: p.index, p: p.price, kind: p.kind, knownAt: p.knownAt });
+    /* the first bottom is the low of the decline: of the lookback before it and of the bars up to the first neckline high
+       (a head, or a later bottom a little lower, comes after that) */
+    const common = (l1: Pivot, firstHigh: Pivot, M0: number) => {
+      const a = num(env.atr[l1.index]), ctx = context(env, v, l1, firstHigh.index);
+      return { a, checks: a !== null && a > 0 && M0 > 0 && ctx.bars >= 5 ? [
+        check('height_atr', M0 / a, '>=', r.minHeightAtr),
+        check('prior_trend', (ctx.priorHigh - l1.price) / M0, '>=', r.minPriorTrend),
+        check('first_bottom_is_extreme', (l1.price - ctx.otherLow) / M0, '<=', 0),
+      ] : null, prior: ctx.priorHigh };
+    };
+    /* double: the last two points */
+    {
+      const h2 = sw[m - 1], l1 = sw[m - 2], M0 = h2.price - l1.price, anchors = [l1.index, h2.index], c = common(l1, h2, M0);
+      if(!c.checks) out.push({ refused: 'double: no height, no ATR or no history before the first bottom', anchors });
+      else {
+        const bad = c.checks.find(x => !x.pass);
+        if(bad) out.push({ refused: 'double: ' + bad.rule, anchors });
+        else {
+          const type = NAMES.double[v.d === 1 ? 0 : 1];
+          out.push({ id: `${type}:${name(l1.index)}:${name(h2.index)}`, type, anchorsKey: `double|${l1.index}|${h2.index}`,
+            pts: [point('extreme_1', l1), point('neckline', h2)], runRole: 'extreme_2',
+            data: { shape: 0, atrRef: c.a as number, priorHigh: c.prior }, staticChecks: c.checks } satisfies Draft);
+        }
+      }
+    }
+    /* triple or head and shoulders: the last four points */
+    if(m >= 4){
+      const h4 = sw[m - 1], l3 = sw[m - 2], h2 = sw[m - 3], l1 = sw[m - 4], anchors = [l1.index, h2.index, l3.index, h4.index];
+      const slope = (h4.price - h2.price) / (h4.index - h2.index), neckAt = (x: number) => h2.price + slope * (x - h2.index);
+      const Mhs = neckAt(l3.index) - l3.price, isHead = Mhs > 0 && (l1.price - l3.price) / Mhs >= r.headProminence;
+      const N = Math.max(h2.price, h4.price), M0 = isHead ? Mhs : N - Math.min(l1.price, l3.price), c = common(l1, h2, M0);
+      const shape = isHead ? 'hs' : 'triple';
+      if(!c.checks) out.push({ refused: shape + ': no height, no ATR or no history before the first bottom', anchors });
+      else {
+        const span = h4.index - h2.index;
+        const own = isHead ? [
+          check('neckline_slope', Math.abs(slope) * span / M0, '<=', r.maxNeckSlope),
+          check('left_shoulder_below_neckline', (l1.price - neckAt(l1.index)) / M0, '<', 0),
+        ] : [
+          check('first_two_bottoms_alike', Math.abs(l1.price - l3.price) / M0, '<=', r.extremumTol),
+          check('neckline_highs_alike', Math.abs(h2.price - h4.price) / M0, '<=', r.necklineTol),
+        ];
+        const checks = c.checks.concat(own), bad = checks.find(x => !x.pass);
+        if(bad) out.push({ refused: shape + ': ' + bad.rule, anchors });
+        else {
+          const type = NAMES[shape][v.d === 1 ? 0 : 1], roles = isHead ? ['shoulder_left', 'neckline_1', 'head', 'neckline_2'] : ['extreme_1', 'neckline_1', 'extreme_2', 'neckline_2'];
+          out.push({ id: `${type}:${name(l1.index)}:${name(h2.index)}:${name(l3.index)}:${name(h4.index)}`, type, anchorsKey: `${shape}|${anchors.join('|')}`,
+            pts: [l1, h2, l3, h4].map((p, i) => point(roles[i], p)), runRole: isHead ? 'shoulder_right' : 'extreme_3',
+            data: { shape: isHead ? 2 : 1, atrRef: c.a as number, priorHigh: c.prior }, staticChecks: checks } satisfies Draft);
+        }
+      }
+    }
+    return out;
+  },
+  line: (c, x) => neck(c)(x),
+  gates(env, c, v, u) {
+    const r = env.config.reversal, s = shapeOf(c), M = height(c), ls = lows(c), first = c.pts[0], last = ls[ls.length - 1];
+    let still = 0, above = 0; const N = neck(c), tol = r.containTol * M;
+    for(let x = first.x; x <= u; x++) if(v.hi[x] === v.lo[x]) still++;
+    for(let x = c.pts[1].x + 1; x < u; x++) if(x !== c.pts[c.pts.length - 1].x && v.cl[x] > N(x) + tol) above++;
+    /* the last bottom is ONE swing down from the last neckline high: a low, a rebound and a lower low after it are two
+       bottoms (a double read that way is a triple, and the five-point candidate reads it) */
+    let rebound = 0, low = Infinity; const from = c.pts[c.pts.length - 1].x;
+    for(let x = from + 1; x < c.x4; x++){ low = Math.min(low, v.lo[x]); rebound = Math.max(rebound, v.hi[x] - low) }
+    /* and the rise from it is one swing too: a rally and a fall back of that size after the last bottom make a further
+       bottom (the next shape reads it) */
+    let pullback = 0, high = -Infinity;
+    for(let x = c.x4; x <= u; x++){ high = Math.max(high, v.hi[x]); pullback = Math.max(pullback, high - v.lo[x]) }
+    const out = [
+      check('height_positive', M, '>', 0),
+      check('last_leg_is_one_swing', M > 0 ? rebound / M : 0, '<=', r.maxInnerRebound),
+      check('rise_from_last_bottom_is_one_swing', M > 0 ? (pullback - (v.hi[c.x4] - v.lo[c.x4])) / M : 0, '<=', r.maxInnerRebound),
+      check('closes_above_neckline', above, '<=', 0),
+      check('bars_without_range', still / (u - first.x + 1), '<=', env.config.maxStillShare),
+    ];
+    if(s === 'hs'){
+      const head = c.pts[2], left = head.x - first.x, right = last.x - head.x;
+      out.push(
+        check('head_below_right_shoulder', (last.p - head.p) / M, '>=', r.headProminence),
+        check('shoulders_alike', Math.abs(first.p - last.p) / M, '<=', r.shoulderTol),
+        check('time_symmetry', Math.min(left, right) / Math.max(left, right), '>=', r.minTimeSymmetry),
+      );
+    } else {
+      const ps = ls.map(l => l.p);
+      out.push(
+        check('bottoms_alike', (Math.max(...ps) - Math.min(...ps)) / M, '<=', r.extremumTol),
+        check('bottoms_apart', last.x - ls[ls.length - 2].x, '>=', r.minSeparation),
+      );
+    }
+    return out;
+  },
+  over(env, c, _v, u) {
+    const r = env.config.reversal;
+    if(u - c.pts[0].x > r.maxFormationBars) return { how: 'expired', reason: 'formation too long' };
+    if(c.x4 < 0) return null;
+    const M = height(c);
+    if(shapeOf(c) === 'hs') { if((c.p4 - c.pts[2].p) / M < r.headProminence) return { how: 'failed', reason: 'right shoulder too close to the head' } }
+    else { const before = Math.min(...c.pts.filter(p => p.kind === 'L').map(p => p.p)); if((before - c.p4) / M > r.extremumTol) return { how: 'failed', reason: 'last bottom too far below the others' } }
+    return null;
+  },
+  measure: c => ({ M: height(c), I: c.p4 }),
+  lines(c, end) {
+    const N = neck(c), a = c.pts[1];
+    return [{ role: 'neckline', a: [a.x, N(a.x)], b: [end, N(end)] }];
+  },
+  fingerprint(_env, c, v, f, ref) {
+    const d = c.d, M = height(c), ls = lows(c), first = c.pts[0], last = ls[ls.length - 1], confirmed = c.confirmedAt !== null;
+    const atrAtRef = num(f.atr[ref]), rng = v.hi[ref] - v.lo[ref], around = (x: number) => mean(Math.max(0, x - 1), x + 1 <= ref ? x + 1 : x, f.V);
+    const e50 = num(f.ema50[first.x]), e50b = first.x >= 10 ? num(f.ema50[first.x - 10]) : null;
+    const rsi1 = viewRsi(f, d, first.x), rsiN = viewRsi(f, d, last.x), half = Math.floor((ref - first.x) / 2);
+    return {
+      height_atr: M / c.data.atrRef, height_pct: M / Math.abs(first.p), width_bars: last.x - first.x, bars_since_last_bottom: ref - last.x,
+      prior_trend: (c.data.priorHigh - first.p) / M,
+      bottoms_spread: (Math.max(...ls.map(l => l.p)) - Math.min(...ls.map(l => l.p))) / M,
+      /* the same spread as the literature states it, in percent of the price ("lows within 3%") */
+      bottoms_spread_pct: (Math.max(...ls.map(l => l.p)) - Math.min(...ls.map(l => l.p))) / Math.abs(first.p),
+      last_two_bottoms_apart: ls.length >= 2 ? ls[ls.length - 1].x - ls[ls.length - 2].x : null,
+      last_vs_first_bottom: (last.p - first.p) / M,
+      time_symmetry: ls.length >= 3 ? Math.min(ls[1].x - first.x, last.x - ls[1].x) / Math.max(ls[1].x - first.x, last.x - ls[1].x) : null,
+      neckline_slope: shapeOf(c) === 'hs' ? (c.pts[3].p - c.pts[1].p) / M : 0,
+      /* seen from the breakout side: a higher RSI at the last bottom than at the first is the classic divergence */
+      rsi_first_bottom: rsi1, rsi_last_bottom: rsiN, rsi_divergence: rsi1 !== null && rsiN !== null ? rsiN - rsi1 : null,
+      bb_pctb_last_bottom: viewPctb(f, d, last.x),
+      volume_last_to_first_bottom: ratio(around(last.x), around(first.x)),
+      volume_late_to_early: half >= 1 ? ratio(mean(first.x + half + 1, ref - (confirmed ? 1 : 0), f.V), mean(first.x, first.x + half, f.V)) : null,
+      bb_width_ratio: ratio(num(f.bw[ref]), num(f.bw[first.x])), squeeze_at_ref: squeeze(f, ref),
+      rvol_at_ref: num(f.rvol[ref]), close_location_at_ref: rng > 0 ? (v.cl[ref] - v.lo[ref]) / rng : null,
+      gap_atr_at_ref: ref > 0 && atrAtRef ? (v.op[ref] - v.cl[ref - 1]) / atrAtRef : null,
+      breakout_distance_atr: confirmed && atrAtRef ? (v.cl[ref] - c.B) / atrAtRef : null,
+      trend_vs_ema50_atr: e50 !== null ? d * ((d * first.p) - e50) / c.data.atrRef : null,
+      ema50_slope_atr: e50 !== null && e50b !== null ? d * (e50 - e50b) / c.data.atrRef : null,
+      adx_first_bottom: num(f.adx[first.x]),
+      position_52w: position52w(f, d, v.cl[ref], ref),
+    };
+  },
+  group: c => String(c.pts[c.pts.length - 1].x),                         // the neckline's last high: a double's H2 is a five-point shape's H4
+  order: c => [-c.pts.length, c.firstSeen],
+};

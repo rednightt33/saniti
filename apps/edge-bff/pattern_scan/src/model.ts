@@ -1,0 +1,319 @@
+/* EXEC-CHART-PATTERNS F3: the Pattern Scan page's pure part (the tests' target): the catalogue of the engine's 36 types as
+   18 shapes in 7 families with their glyphs, the filters, the heatmap's counts, the table's order, the chart's default view
+   and its date axis, and the formats (shared/fmt.ts; design system rule 7). No DOM here. The page computes no pattern: every
+   figure is the worker's (verification/pattern_scan/CONTRACT.md section 2). */
+import { companyName } from '../../shared/company-name.ts';
+import { num, pct, price, rp } from '../../shared/fmt.ts';
+import type { SortKey } from '../../shared/table-sort.ts';
+import type { Dir, Row, Stage, Tf } from './types.ts';
+
+export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+
+/* ---------- the catalogue (mockup v8: the engine's 36 types, apps/edge-bff/chartpatterns PATTERN_TYPES) ---------- */
+export const FAMS = ['Flag and pennant', 'Continuation', 'Base', 'Sideways channel', 'Triangle and rectangle', 'Reversal', 'Cup'] as const;
+export interface Shape { s: string; n: string; f: number; up: [string, string]; dn: [string, string] }
+/** each shape with its up type and its down type: [the engine's type, its name] */
+export const SHAPES: Shape[] = [
+  { s: 'flag', n: 'Flag', f: 0, up: ['bullish_flag', 'Bullish Flag'], dn: ['bearish_flag', 'Bearish Flag'] },
+  { s: 'pen', n: 'Pennant', f: 0, up: ['bullish_pennant', 'Bullish Pennant'], dn: ['bearish_pennant', 'Bearish Pennant'] },
+  { s: 'tfl', n: 'Tight flag', f: 0, up: ['bullish_tight_flag', 'Bullish Tight Flag'], dn: ['bearish_tight_flag', 'Bearish Tight Flag'] },
+  { s: 'cw', n: 'Continuation wave', f: 1, up: ['continuation_up', 'Continuation Up'], dn: ['continuation_down', 'Continuation Down'] },
+  { s: 'bc', n: 'Base, continues', f: 2, up: ['rally_base_rally', 'Rally-Base-Rally'], dn: ['drop_base_drop', 'Drop-Base-Drop'] },
+  { s: 'brv', n: 'Base, reverses', f: 2, up: ['drop_base_rally', 'Drop-Base-Rally'], dn: ['rally_base_drop', 'Rally-Base-Drop'] },
+  { s: 'sw', n: 'Sideways break', f: 3, up: ['resistance_breakout', 'Resistance Breakout'], dn: ['support_breakdown', 'Support Breakdown'] },
+  { s: 'asc', n: 'Ascending triangle', f: 4, up: ['ascending_triangle_up', 'Ascending Triangle'], dn: ['ascending_triangle_down', 'Ascending Triangle'] },
+  { s: 'desc', n: 'Descending triangle', f: 4, up: ['descending_triangle_up', 'Descending Triangle'], dn: ['descending_triangle_down', 'Descending Triangle'] },
+  { s: 'sym', n: 'Symmetrical triangle', f: 4, up: ['symmetrical_triangle_up', 'Symmetrical Triangle'], dn: ['symmetrical_triangle_down', 'Symmetrical Triangle'] },
+  { s: 'rect', n: 'Rectangle', f: 4, up: ['rectangle_up', 'Rectangle'], dn: ['rectangle_down', 'Rectangle'] },
+  { s: 'wedge', n: 'Wedge', f: 4, up: ['falling_wedge', 'Falling Wedge'], dn: ['rising_wedge', 'Rising Wedge'] },
+  { s: 'dbl', n: 'Double bottom / top', f: 5, up: ['double_bottom', 'Double Bottom'], dn: ['double_top', 'Double Top'] },
+  { s: 'tpl', n: 'Triple bottom / top', f: 5, up: ['triple_bottom', 'Triple Bottom'], dn: ['triple_top', 'Triple Top'] },
+  { s: 'hs', n: 'Head and shoulders', f: 5, up: ['inverse_head_and_shoulders', 'Inverse Head and Shoulders'], dn: ['head_and_shoulders', 'Head and Shoulders'] },
+  { s: 'ch', n: 'Cup and handle', f: 6, up: ['cup_and_handle', 'Cup and Handle'], dn: ['inverted_cup_and_handle', 'Inverted Cup and Handle'] },
+  { s: 'cb', n: 'Cup breakout', f: 6, up: ['cup_breakout', 'Cup Breakout'], dn: ['inverted_cup_breakout', 'Inverted Cup Breakout'] },
+  { s: 'csh', n: 'Cup, short handle', f: 6, up: ['cup_short_handle', 'Cup with Short Handle'], dn: ['inverted_cup_short_handle', 'Inverted Cup with Short Handle'] },
+];
+export interface Pat { k: string; n: string; d: Dir; s: string; f: number; g: string }
+export const PATTERNS: Pat[] = SHAPES.flatMap(sh => ([[sh.up, 1], [sh.dn, -1]] as const).map(([[k, n], d]) => ({ k, n, d: d as Dir, s: sh.s, f: sh.f, g: FAMS[sh.f] })));
+export const PBY: Record<string, Pat> = Object.fromEntries(PATTERNS.map(p => [p.k, p]));
+export const SBY: Record<string, Shape> = Object.fromEntries(SHAPES.map(s => [s.s, s]));
+export const ALL_TYPES = () => new Set(PATTERNS.map(p => p.k));
+/** a type the catalogue does not know yet (a newer engine) is shown by its own words, never dropped */
+export const patOf = (type: string, dir: Dir): Pat => PBY[type] || { k: type, n: type.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()), d: dir, s: '', f: -1, g: '' };
+/** the user 2026-12-17: every pattern found is named as a potential one ("Potential Rally-Base-Drop"), in the table, the
+    chart's title and its badge; the heatmap and the pattern list name the kinds, so they keep the plain names */
+export const pname = (r: Pick<Row, 'type' | 'dir'>) => 'Potential ' + patOf(r.type, r.dir).n;
+
+/* a glyph per shape (the up type's drawing; 16 px, stroke 1.6, currentColor); a down type whose shape is the mirror (a top, a
+   bearish flag) is drawn flipped; a family by its first shape's */
+export const GLYPH: Record<string, string> = {
+  flag: 'M2 14 6 3M6 3l7 3M6 7.5l7 3', pen: 'M2 14 6 3M6 3l7 4M6 10l7-3', tfl: 'M2 14 7 4l3 3 4-5', cw: 'M1 14 5 5l2 3 2-2 2 3 4-7',
+  bc: 'M1 14 5 8l2 1 2-1 2 .5L15 2', brv: 'M1 2 5 9l2 1 2-1 2 .5L15 3', sw: 'M1 5h11M1 11h11M4 9.5 6 6.5l2 3M12 7.5 15 2',
+  asc: 'M2 4h11M2 13 13 5', desc: 'M2 3 13 11M2 12h11', sym: 'M2 2 14 7.5M2 13 14 8', rect: 'M2 4h11M2 12h11M3 11l2-6 3 6 3-6', wedge: 'M2 2 14 9M2 8 14 11',
+  dbl: 'M1 3 4 12 8 6 12 12 15 3', tpl: 'M1 3 3 12 6 6 8 12 10 6 12 12 15 3', hs: 'M1 3 4 9 6 6 8 13 10 6 12 9 15 3',
+  ch: 'M1 4Q6 16 11 4L13 6.5 15 3.5', cb: 'M1 5Q6 16 11 5L15 1', csh: 'M1 4Q6 16 11 4L12.5 5.5 15 2',
+};
+export const FAMG = ['flag', 'cw', 'bc', 'sw', 'sym', 'dbl', 'ch'];
+export const FLIP = new Set(['flag', 'pen', 'tfl', 'cw', 'bc', 'brv', 'wedge', 'dbl', 'tpl', 'hs', 'ch', 'cb', 'csh']);
+export const glyph = (sh: string, d: Dir, cls = '') => GLYPH[sh]
+  ? `<svg class="pgl${cls ? ' ' + cls : ''}" viewBox="0 0 16 16" aria-hidden="true"${d === -1 && FLIP.has(sh) ? ' style="transform:scaleY(-1)"' : ''}><path d="${GLYPH[sh]}"/></svg>` : '';
+/** a pattern's glyph in its direction's colour (the table, the chart's title, the pattern list) */
+export const pglyph = (p: Pick<Pat, 's' | 'd'>) => `<span class="pgw ${p.d === 1 ? 'u' : 'd'}" title="${p.d === 1 ? 'Breaks up' : 'Breaks down'}">${glyph(p.s, p.d)}</span>`;
+
+/* ---------- timeframes and stages ---------- */
+export const TFS: { k: Tf; n: string }[] = [{ k: '1h', n: '1h' }, { k: '4h', n: '4h' }, { k: '1D', n: '1D' }];
+/** the timeframes in the page's order (1h, 4h, 1D) */
+export const tfOrder = (set: Iterable<Tf>) => { const s = new Set(set); return TFS.map(t => t.k).filter(k => s.has(k)) };
+export const tfList = (set: Iterable<Tf>) => tfOrder(set).join(', ');
+export const STAGES: Record<Stage, { n: string; act: boolean; c: string }> = {
+  forming: { n: 'Forming', act: true, c: 'q-forming' }, awaiting: { n: 'Awaiting', act: true, c: 'q-await' },
+  confirmed: { n: 'Confirmed', act: true, c: 'q-conf' }, reached: { n: 'Reached', act: false, c: 'q-hit' },
+  failed: { n: 'Failed', act: false, c: 'q-fail' }, expired: { n: 'Expired', act: false, c: 'q-exp' },
+};
+export const STAGE_ORDER: Stage[] = ['forming', 'awaiting', 'confirmed', 'reached', 'failed', 'expired'];
+/** the stage's word: "Confirmed" without an arrow (the direction is the glyph's); a failure before any breakout "Failed early" */
+export const stageWord = (r: Pick<Row, 'stage' | 't_confirmed'>) => (r.stage === 'failed' && !r.t_confirmed ? 'Failed early' : (STAGES[r.stage]?.n ?? r.stage));
+export const stageTag = (r: Pick<Row, 'stage' | 't_confirmed'>) => `<span class="qt ${STAGES[r.stage]?.c ?? ''}"><i class="qd"></i>${esc(stageWord(r))}</span>`;
+
+/* ---------- the filters (they only hide what the scan found) ---------- */
+export const LIQ: [string, string, number][] = [['all', 'Any', 0], ['1b', '≥ 1B', 1e9], ['10b', '≥ 10B', 1e10], ['50b', '≥ 50B', 5e10]];
+export const VOL: [string, string, number][] = [['all', 'Any', 0], ['15', '≥ 1.5×', 1.5], ['2', '≥ 2×', 2]];
+export const DIRS: [string, string][] = [['all', 'All'], ['bull', 'Bullish'], ['bear', 'Bearish']];
+export const STG: [string, string][] = [['act', 'Active'], ['forming', 'Forming'], ['awaiting', 'Awaiting'], ['confirmed', 'Confirmed'], ['closed', 'Closed']];
+export const QUAL: [string, string][] = [['all', 'All'], ['tb', 'Textbook']];
+export const NEAR: [string, string][] = [['all', 'Any'], ['3', '≤ 3%'], ['5', '≤ 5%']];
+export const TGT: [string, string][] = [['0', 'Any'], ['5', '≥ 5%'], ['10', '≥ 10%'], ['20', '≥ 20%']];
+export interface Filters { tf: 'all' | Tf; liq: string; vol: string; sec: string; pats: Set<string>; dir: string; st: string; q_: string; near: string; tgt: string; q: string }
+export const defaultFilters = (): Filters => ({ tf: 'all', liq: 'all', vol: 'all', sec: 'all', pats: ALL_TYPES(), dir: 'all', st: 'act', q_: 'all', near: 'all', tgt: '0', q: '' });
+const thr = (list: [string, string, number][], k: string) => (list.find(x => x[0] === k) || list[0])[2];
+/** whether a row passes the filters; `o` leaves some out (the heatmap counts every timeframe, pattern and direction) */
+export function match(r: Row, F: Filters, o: { noTf?: boolean; noPat?: boolean; noDir?: boolean } = {}): boolean {
+  const act = STAGES[r.stage]?.act ?? false;
+  if (F.st === 'act' && !act) return false;
+  if (F.st === 'closed' && act) return false;
+  if (F.st !== 'act' && F.st !== 'closed' && r.stage !== F.st) return false;
+  if (!o.noTf && F.tf !== 'all' && r.tf !== F.tf) return false;
+  if (!o.noPat && !F.pats.has(r.type)) return false;
+  if (!o.noDir && ((F.dir === 'bull' && r.dir !== 1) || (F.dir === 'bear' && r.dir !== -1))) return false;
+  if (F.q_ === 'tb' && !r.textbook) return false;
+  const lv = thr(LIQ, F.liq); if (lv > 0 && !((r.value20 ?? -1) >= lv)) return false;
+  const vv = thr(VOL, F.vol); if (vv > 0 && !((r.rvol ?? -1) >= vv)) return false;
+  if (F.sec !== 'all' && r.sector !== F.sec) return false;
+  if (F.near !== 'all' && !((r.stage === 'forming' || r.stage === 'awaiting') && r.to_breakout != null && Math.abs(r.to_breakout) <= +F.near / 100)) return false;
+  if (+F.tgt > 0 && act && !(r.to_target != null && r.dir * r.to_target * 100 >= +F.tgt)) return false;
+  if (F.q) { const q = F.q.toUpperCase(); if (!r.ticker.startsWith(q) && !(r.name || '').toUpperCase().includes(q)) return false }
+  return true;
+}
+/** the sectors of a result, A to Z */
+export const sectorsOf = (rows: Row[]) => [...new Set(rows.map(r => r.sector).filter((s): s is string => !!s))].sort((a, b) => a.localeCompare(b));
+/** the rows as the page reads them: every company name through the one display rule (UD71) */
+export const readRows = (rows: Row[]) => rows.map(r => ({ ...r, name: companyName(r.name ?? null) }));
+
+/* ---------- the heatmap: patterns × timeframe ---------- */
+/** counts by `type|tf` */
+export function counts(rows: Row[]): Map<string, number> {
+  const c = new Map<string, number>();
+  for (const r of rows) { const k = `${r.type}|${r.tf}`; c.set(k, (c.get(k) || 0) + 1) }
+  return c;
+}
+export const shapeN = (c: Map<string, number>, sh: Shape, tf: Tf, d: Dir) => c.get(`${sh[d === 1 ? 'up' : 'dn'][0]}|${tf}`) || 0;
+export const famShapes = (f: number) => SHAPES.filter(s => s.f === f);
+export const famN = (c: Map<string, number>, f: number, tf: Tf, d: Dir) => famShapes(f).reduce((a, s) => a + shapeN(c, s, tf, d), 0);
+/** a tile's shade: 16 % to 74 % of its direction's colour by its share of the largest count (white text past 46 %) */
+export const shade = (n: number, max: number) => Math.round(16 + 58 * n / Math.max(1, max));
+/** the heatmap's sort keys: 'name', or '<tf>|<1|-1>' */
+export const heatValue = (c: Map<string, number>, k: string, name: string, n: (tf: Tf, d: Dir) => number): string | number => {
+  if (k === 'name') return name;
+  const [tf, d] = k.split('|'); return n(tf as Tf, +d as Dir);
+};
+
+/* ---------- the table ---------- */
+export interface Col { k: string; h: string; l?: boolean; text?: boolean; v(r: Row): string | number | null }
+const absOrNull = (v: number | null) => (v == null ? null : Math.abs(v));
+export const COLS: Col[] = [
+  { k: 'tk', h: 'Ticker · name', l: true, text: true, v: r => r.ticker },
+  { k: 'tf', h: 'TF', l: true, v: r => TFS.findIndex(t => t.k === r.tf) },
+  { k: 'pat', h: 'Pattern', l: true, text: true, v: r => patOf(r.type, r.dir).n },
+  { k: 'stage', h: 'Stage', l: true, v: r => STAGE_ORDER.indexOf(r.stage) },
+  { k: 'c', h: 'Close', v: r => r.close },
+  { k: 'b', h: 'Breakout', v: r => r.breakout },
+  { k: 'tob', h: 'To breakout', v: r => (r.stage === 'forming' || r.stage === 'awaiting' ? absOrNull(r.to_breakout) : null) },
+  { k: 't', h: 'Target', v: r => r.target },
+  { k: 'tot', h: 'To target', v: r => (r.to_target == null ? null : r.dir * r.to_target) },
+  { k: 'i', h: 'Invali­dation', v: r => r.invalidation },
+  { k: 'prog', h: 'Progress', v: r => r.progress },
+  { k: 'age', h: 'Age bars', v: r => r.age_bars },
+  { k: 'val', h: 'Value 20D', v: r => r.value20 },
+  { k: 'rvol', h: 'Volume ÷ 20 bars', v: r => r.rvol },
+];
+export const COL: Record<string, Col> = Object.fromEntries(COLS.map(c => [c.k, c]));
+export const colName = (k: string) => (COL[k]?.h ?? k).replace(/\u00ad/g, '');
+/** one key's comparison (shared/table-sort.ts orderRows): a missing value goes last whatever the direction */
+export function cmpKey(a: Row, b: Row, { k, dir }: SortKey): number {
+  const c = COL[k]; if (!c) return 0;
+  const va = c.v(a), vb = c.v(b);
+  if (va == null || vb == null) return va == null && vb == null ? 0 : va == null ? 1 : -1;
+  return (c.text ? String(va).localeCompare(String(vb)) : (va as number) - (vb as number)) * dir;
+}
+/** the default order: new breakouts first, then closest to the breakout (the closed ones: reached, failed, expired, newest first) */
+const PRI: Record<Stage, number> = { confirmed: 0, awaiting: 1, forming: 2, reached: 0, failed: 1, expired: 2 };
+export function defaultCmp(a: Row, b: Row): number {
+  const p = PRI[a.stage] - PRI[b.stage]; if (p) return p;
+  const pre = a.stage === 'awaiting' || a.stage === 'forming';
+  const x = pre ? Math.abs(a.to_breakout ?? Infinity) - Math.abs(b.to_breakout ?? Infinity) : a.age_bars - b.age_bars;
+  if (x) return x;
+  return a.ticker.localeCompare(b.ticker) || a.tf.localeCompare(b.tf) || a.id.localeCompare(b.id);
+}
+/** the row's key in the page (a pattern id is stable within a publication, per stock and timeframe) */
+export const rowKey = (r: Pick<Row, 'ticker' | 'tf' | 'id'>) => `${r.ticker}|${r.tf}|${r.id}`;
+
+/* ---------- formats (shared/fmt.ts) ---------- */
+export const fPrice = (v: number | null | undefined) => price(v);
+/** a fraction as a signed percent with one decimal: 0.052 -> "+5.2%" */
+export const fPct = (v: number | null | undefined, d = 1) => (v == null || !Number.isFinite(v) ? '—' : pct(v * 100, d));
+export const fRp = (v: number | null | undefined) => rp(v);
+export const fTimes = (v: number | null | undefined, d = 1) => (v == null || !Number.isFinite(v) ? '—' : num(v, d) + '×');
+export const upDown = (v: number | null | undefined) => (v == null || v === 0 ? '' : v > 0 ? 'up' : 'dn');
+
+/* ---------- bar keys and the date axis ---------- */
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export interface BarTime { d: Date; h: string | null }
+/** a bar key ("2026-12-14", or "2026-12-14 13:00" WIB) as its day (UTC midnight) and its time of day */
+export function parseKey(k: string): BarTime {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2}))?/.exec(k || '');
+  if (!m) return { d: new Date(NaN), h: null };
+  return { d: new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])), h: m[4] ?? null };
+}
+export const dayLab = (d: Date) => (isNaN(+d) ? '—' : `${DOW[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]}`);
+/** "Mon 14 Dec" (1D) or "Mon 14 Dec 13:00" (4h, 1h) */
+export const barLab = (t: BarTime) => dayLab(t.d) + (t.h ? ' ' + t.h : '');
+export const keyLab = (k: string | null | undefined) => (k ? barLab(parseKey(k)) : '—');
+const nextWeekday = (d: Date) => { const n = new Date(d); do n.setUTCDate(n.getUTCDate() + 1); while (n.getUTCDay() === 0 || n.getUTCDay() === 6); return n };
+/** the sessions' times of day of an intraday series, read from its newest bars (1D: none) */
+export function slotsOf(keys: string[]): string[] {
+  const s = new Set<string>(); for (let i = Math.max(0, keys.length - 60); i < keys.length; i++) { const h = parseKey(keys[i]).h; if (h) s.add(h) }
+  return [...s].sort();
+}
+/** the time of bar i, the empty future included (after the last bar: the next sessions, weekends skipped; holidays are not
+    known, so a date far in the future is the sessions' count, not a calendar promise) */
+export function timeAt(keys: string[], slots: string[], i: number): BarTime {
+  const last = keys.length - 1;
+  if (i <= last) return parseKey(keys[Math.max(0, Math.round(i))]);
+  const t = parseKey(keys[last]); let d = t.d, si = t.h ? Math.max(0, slots.indexOf(t.h)) : 0;
+  const per = Math.max(1, slots.length);
+  for (let k = last; k < Math.round(i); k++) { si++; if (si >= per) { si = 0; d = nextWeekday(d) } }
+  return { d, h: slots.length ? slots[si] : null };
+}
+export interface Tick { i: number; x: number; lab: string; yr: boolean }
+/** the date axis: a label every day, week, two weeks, month or quarter by the span (a year's first month names the year),
+    through the empty future too, at least 56 px apart and 18 px inside the plot */
+export function dateTicks(keys: string[], slots: string[], i0: number, i1: number, X: (i: number) => number, L: number, R: number): Tick[] {
+  const bpd = Math.max(1, slots.length), days = (i1 - i0) / bpd;
+  const unit = days > 400 ? 'm3' : days > 160 ? 'm' : days > 50 ? 'w2' : days > 20 ? 'w' : 'd';
+  const out: Tick[] = []; let lastK = '';
+  for (let i = Math.max(0, Math.ceil(i0)); i <= Math.floor(i1); i++) {
+    const tm = timeAt(keys, slots, i), d = tm.d; if (isNaN(+d)) continue;
+    if (slots.length && tm.h !== slots[0]) continue;
+    const key = unit === 'm3' ? `${d.getUTCFullYear()}-${Math.floor(d.getUTCMonth() / 3)}` : unit === 'm' ? `${d.getUTCFullYear()}-${d.getUTCMonth()}`
+      : unit === 'w2' ? String(Math.floor(+d / 864e5 / 14)) : unit === 'w' ? String(Math.floor((+d / 864e5 + 3) / 7)) : d.toISOString().slice(0, 10);
+    if (key === lastK) continue; lastK = key;
+    const x = X(i); if (x < L + 18 || x > R - 18) continue;
+    const yr = (unit === 'm3' || unit === 'm') && d.getUTCMonth() === 0;
+    const lab = unit === 'm3' || unit === 'm' ? (yr ? String(d.getUTCFullYear()) : MON[d.getUTCMonth()]) : `${d.getUTCDate()} ${MON[d.getUTCMonth()]}`;
+    if (out.length && x - out[out.length - 1].x < 56) { if (yr && !out[out.length - 1].yr) out.pop(); else continue }
+    out.push({ i, x, lab, yr });
+  }
+  return out;
+}
+
+/* ---------- the pattern on its bars ---------- */
+export interface Geo {
+  /** anchors on the bars' indices (x), in bar order */
+  an: { x: number; p: number; lab: string; prov: boolean; kind: 'H' | 'L'; role: string }[];
+  lines: { role: string; xa: number; pa: number; xb: number; pb: number }[];
+  /** the breakout line (the neckline, else the upper line of a pattern that breaks up, the lower of one that breaks down) */
+  brk: { xa: number; pa: number; xb: number; pb: number } | null;
+  xStart: number; xForm: number; xEnd: number; last: number;
+  xSeen: number | null; xComplete: number | null; xConf: number | null; xOut: number | null;
+}
+const ROLE_LAB: Record<string, string> = { pole_start: 'P0', pole_end: 'P1', leg_end: 'Leg', shoulder_left: 'LS', head: 'H', shoulder_right: 'RS', lip_left: 'L', bottom: 'B', lip_right: 'R' };
+/** an anchor's short label: the engine's role ("extreme_2" of a bottom: B2, of a top: T2; a neckline point: none) */
+export function anchorLabel(role: string, kind: 'H' | 'L'): string {
+  if (ROLE_LAB[role] !== undefined) return ROLE_LAB[role];
+  const m = /^extreme_(\d+)$/.exec(role); if (m) return (kind === 'L' ? 'B' : 'T') + m[1];
+  if (/^neckline/.test(role) || /^leg_start/.test(role)) return '';
+  const n = /_(\d+)$/.exec(role); return n ? n[1] : '';
+}
+/** a line's price at bar x */
+export const lineAt = (l: { xa: number; pa: number; xb: number; pb: number }, x: number) => (l.xb === l.xa ? l.pa : l.pa + (l.pb - l.pa) * (x - l.xa) / (l.xb - l.xa));
+/** the pattern placed on its bars by the bar keys (a key the bars do not hold is left out) */
+export function geoOf(r: Row, keys: string[]): Geo {
+  const ix = new Map<string, number>(); keys.forEach((k, i) => ix.set(k, i));
+  const at = (k: string | null) => (k != null && ix.has(k) ? ix.get(k) as number : null);
+  const an = r.anchors.map(a => ({ x: at(a.t), p: a.price, lab: anchorLabel(a.role, a.kind), prov: !!a.provisional, kind: a.kind, role: a.role }))
+    .filter(a => a.x != null).sort((a, b) => (a.x as number) - (b.x as number)) as Geo['an'];
+  const lines = r.lines.map(l => ({ role: l.role, xa: at(l.a.t), pa: l.a.price, xb: at(l.b.t), pb: l.b.price })).filter(l => l.xa != null && l.xb != null) as Geo['lines'];
+  const brk = lines.find(l => l.role === 'neckline') || lines.find(l => l.role === (r.dir === 1 ? 'upper' : 'lower')) || null;
+  const last = keys.length - 1, x0 = an.length ? an[0].x : (at(r.t_start) ?? last);
+  // the formation after its pole or leg: from the second anchor when the first opens a move
+  const xForm = an.length > 1 && /^(pole_start|leg_start)$/.test(an[0].role) ? an[1].x : x0;
+  const xEnd = Math.min(last, an.length ? an[an.length - 1].x : last);
+  return { an, lines, brk: brk ? { xa: brk.xa, pa: brk.pa, xb: brk.xb, pb: brk.pb } : null, xStart: Math.min(x0, at(r.t_start) ?? x0), xForm, xEnd, last,
+    xSeen: at(r.t_seen), xComplete: at(r.t_complete), xConf: at(r.t_confirmed), xOut: at(r.t_outcome) };
+}
+
+/* ---------- the chart's default view (the user 2026-12-17) ---------- */
+/** the dates: the pattern from its first point, 0.8 of its length of history before it and 0.5 of empty future after the
+    newest bar (a pattern runs to the newest bar, so its length is the first point to the newest bar; at least 20 bars) */
+export function homeX(g: Pick<Geo, 'xStart' | 'last'>): [number, number] {
+  const sp = Math.max(20, g.last - g.xStart);
+  return [Math.max(-0.5, g.xStart - 0.8 * sp), g.last + 0.5 + 0.5 * sp];
+}
+export interface Lv { breakout: number | null; target: number | null; invalidation: number | null }
+/** the prices: the formation (its bars from the second half of the pole or leg on, its lines, the breakout and the
+    invalidation); the target too when it widens the axis by at most 1.3 times (else its badge waits at the plot's edge);
+    8 % of room above and below */
+export function homeY(g: Geo, lo: number[], hi: number[], lv: Lv): [number, number] {
+  const p0 = Math.max(0, Math.round(g.xForm - 0.5 * Math.max(0, g.xForm - g.xStart)));
+  let a = Infinity, b = -Infinity;
+  for (let i = p0; i <= g.last; i++) { if (Number.isFinite(lo[i])) a = Math.min(a, lo[i]); if (Number.isFinite(hi[i])) b = Math.max(b, hi[i]) }
+  const xs = [g.xForm, g.xEnd];
+  for (const l of g.lines) if (l.role !== 'pole') for (const x of xs) { const v = lineAt(l, x); if (Number.isFinite(v)) { a = Math.min(a, v); b = Math.max(b, v) } }
+  for (const v of [lv.breakout, lv.invalidation]) if (v != null && Number.isFinite(v)) { a = Math.min(a, v); b = Math.max(b, v) }
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return [0, 1];
+  if (lv.target != null && Number.isFinite(lv.target)) { const a2 = Math.min(a, lv.target), b2 = Math.max(b, lv.target); if (b2 - a2 <= 1.3 * (b - a)) { a = a2; b = b2 } }
+  const pad = (b - a) * 0.08 || Math.abs(b) * 0.02 || 1;
+  return [a - pad, b + pad];
+}
+/** the prices of the candles in a window of bars (6 % of room): a double-click on the price axis fits every candle in view */
+export function fitY(lo: number[], hi: number[], i0: number, i1: number): [number, number] | null {
+  let a = Infinity, b = -Infinity;
+  for (let i = Math.max(0, Math.floor(i0)); i <= Math.min(lo.length - 1, Math.ceil(i1)); i++) { if (Number.isFinite(lo[i])) a = Math.min(a, lo[i]); if (Number.isFinite(hi[i])) b = Math.max(b, hi[i]) }
+  if (!Number.isFinite(a)) return null;
+  const pad = (b - a) * 0.06 || Math.abs(b) * 0.02 || 1;
+  return [a - pad, b + pad];
+}
+/** the limits of the view: the dates from just before the first bar, at most 1.4 times the bars wide (the right end open:
+    chart-zoom openRight); the prices three of the data's spans beyond it either way (CHART_INTERACTIONS C4) */
+export function limits(lo: number[], hi: number[]): { x0: number; x1: number; y0: number; y1: number } {
+  const n = lo.length, all = fitY(lo, hi, 0, n - 1) || [0, 1], sp = all[1] - all[0];
+  const x0 = -0.5 - n * 0.05;
+  return { x0, x1: x0 + Math.max(30, n * 1.4), y0: all[0] - 3 * sp, y1: all[1] + 3 * sp };
+}
+
+/* ---------- labels on the plot (CHART_INTERACTIONS C10) ---------- */
+export type Box = [number, number, number, number];
+export const overlaps = (q: Box, occ: Box[], m = 2) => occ.some(o => Math.min(q[2], o[2]) - Math.max(q[0], o[0]) > -m && Math.min(q[3], o[3]) - Math.max(q[1], o[1]) > -m);
+/** the first of `tries` (a box's left and middle) where a w × h box stays inside `plot` and covers nothing of `occ`; null when
+    none fits */
+export function placeBox(tries: [number, number][], w: number, h: number, occ: Box[], plot: Box): [number, number] | null {
+  for (const [x, cy] of tries) {
+    const q: Box = [x, cy - h / 2, x + w, cy + h / 2];
+    if (q[0] >= plot[0] + 2 && q[2] <= plot[2] - 2 && q[1] >= plot[1] + 1 && q[3] <= plot[3] - 1 && !overlaps(q, occ)) return [x, cy];
+  }
+  return null;
+}
+
+/* ---------- summaries ---------- */
+export const stocksOf = (rows: Row[]) => new Set(rows.map(r => r.ticker)).size;
+export const plural = (n: number, one: string, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;

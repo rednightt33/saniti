@@ -150,6 +150,11 @@
    "kind": "flag",
    "unit": null
   },
+  "pattern_scan.view": {
+   "display_name": "Pattern Scan",
+   "kind": "flag",
+   "unit": null
+  },
   "radar.example": {
    "display_name": "Radar example",
    "kind": "flag",
