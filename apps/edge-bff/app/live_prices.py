@@ -77,6 +77,13 @@ PING_SECONDS = 15
 RECHECK_SECONDS = 60         # the session is read again this often, never on every bar
 WORKER_EVERY_SECONDS = 10    # the worker's heartbeat is read once for every stream
 SNAPSHOT_BARS = 400          # a ticker's newest bars in a snapshot (2 days of 5m bars are about 200)
+# EXEC-TERMINAL-ALERTS A7 (UD327 A, UD334 B): a list's quotes (GET /api/v1/live/quotes): a ticker's newest daily bar and the
+# one it links to, read from Redis at most once per QUOTE_SECONDS in a process whatever the number of pages asking; the
+# page asks again every QUOTE_POLL_SECONDS while it is seen (apps/edge-bff/shared/live-quote.ts). At most the hard limit
+# of a watchlist (app/watchlist.py PER_LIST), so a whole list is one request.
+QUOTE_SECONDS = 5
+QUOTE_MEMO_MAX = 5000        # tickers memoised at most (the market has about 950); past it the memo starts again
+WIB_OFFSET_S = 7 * 3600      # a bar's day on the exchange's clock (WIB, UTC+7, no daylight saving)
 RETRY_MS = 2000
 BACKOFF_START_SECONDS = 1
 BACKOFF_MAX_SECONDS = 30
@@ -128,6 +135,38 @@ def link(value):
         return int(value) if isinstance(value, str) and value.isdigit() else None
     except ValueError:
         return None
+
+
+def wib_day(seconds):
+    """The day (YYYY-MM-DD) a bar that opens at `seconds` (Unix) belongs to on the exchange's clock."""
+    return time.strftime('%Y-%m-%d', time.gmtime(int(seconds) + WIB_OFFSET_S))
+
+
+def _int_or_none(value):
+    try:
+        number = int(float(value))
+    except (TypeError, ValueError):
+        return None
+    return number if number >= 0 else None
+
+
+def quote_of(ticker, newest, older):
+    """A ticker's quote from its newest daily bar (b, fields) and the bar before it in Redis (b, fields) or None:
+    {t, day, c, st, prev_day, prev_c, at_ms, delay_s}. prev_day is the day of the bar the newest one links to (its p);
+    prev_c that bar's close only when Redis still holds that very bar (Redis keeps two days, so after a weekend it may be
+    gone: the page then takes the published close when its date is prev_day, shared/live-quote.ts). None when the newest
+    bar is not a whole bar (bar_of_hash)."""
+    b, fields = newest
+    bar = bar_of_hash('D', ticker, b, fields)
+    if bar is None:
+        return None
+    prev_b, prev_c = bar['p'], None
+    if older is not None and prev_b is not None and older[0] == prev_b:
+        before = bar_of_hash('D', ticker, older[0], older[1])
+        prev_c = before['c'] if before else None
+    return {'t': ticker, 'day': wib_day(b), 'c': bar['c'], 'st': bar['st'],
+            'prev_day': wib_day(prev_b) if prev_b is not None else None, 'prev_c': prev_c,
+            'at_ms': _int_or_none(fields.get('received_at_ms')), 'delay_s': _int_or_none(fields.get('feed_delay_s'))}
 
 
 def bar_of_message(item):
@@ -384,6 +423,33 @@ class LiveHub:
         bars = [memo['bars'][t] for t in tickers if memo['bars'].get(t)]
         return {'tf': 'D', 'as_of': cut, 'next_at': cut + HOURLY_STEP_SECONDS + HOURLY_LAG_SECONDS, 'bars': bars}
 
+    async def quotes(self, tickers, now=None):
+        """The quote of each ticker (quote_of), in the order asked, the tickers without a daily bar left out. A ticker
+        is read from Redis at most once per QUOTE_SECONDS (two round trips for the ones due, without MULTI)."""
+        now = time.monotonic() if now is None else now
+        memo = getattr(self, '_quotes', None)
+        if memo is None or len(memo) > QUOTE_MEMO_MAX:
+            memo = self._quotes = {}
+        due = [t for t in tickers if t not in memo or now - memo[t][0] >= QUOTE_SECONDS]
+        if due:
+            client = self._client()
+            async with client.pipeline(transaction=False) as pipe:
+                for ticker in due:
+                    pipe.zrevrangebyscore(index_key('D', ticker), '+inf', '-inf', start=0, num=2)
+                opens = await pipe.execute()
+            wanted = [(t, [int(float(b)) for b in members]) for t, members in zip(due, opens)]
+            keys = [(t, b) for t, bs in wanted for b in bs]
+            rows = {}
+            if keys:
+                async with client.pipeline(transaction=False) as pipe:
+                    for ticker, b in keys:
+                        pipe.hgetall(bar_key('D', ticker, b))
+                    rows = dict(zip(keys, await pipe.execute()))
+            for ticker, bs in wanted:
+                found = [(b, rows.get((ticker, b))) for b in bs]
+                memo[ticker] = (now, quote_of(ticker, found[0], found[1] if len(found) > 1 else None) if found else None)
+        return [memo[t][1] for t in tickers if memo.get(t) and memo[t][1]]
+
     # ---- the subscriber ---------------------------------------------------------------------------------------------
     async def run(self):
         backoff = BACKOFF_START_SECONDS
@@ -474,8 +540,9 @@ class LiveHub:
             self.unregister(stream)
 
 
-def tickers_of(raw):
-    """The comma list of the request: each a ticker of terminal-api's rule, in order, without repeats; else 422."""
+def tickers_of(raw, most=MAX_TICKERS):
+    """The comma list of the request: each a ticker of terminal-api's rule, in order, without repeats, 1 to `most` of
+    them; else 422."""
     names = []
     for part in (raw or '').split(','):
         name = part.strip()
@@ -483,7 +550,7 @@ def tickers_of(raw):
             raise terminal_access.invalid('tickers')
         if name not in names:
             names.append(name)
-    if not 1 <= len(names) <= MAX_TICKERS:
+    if not 1 <= len(names) <= most:
         raise terminal_access.invalid('tickers')
     return names
 
@@ -531,6 +598,30 @@ def routes(app, auth, hub):
             raise Refusal(503, 'LIVE_UNAVAILABLE') from None
         age = max(60, min(HOURLY_STEP_SECONDS, body['next_at'] - now))
         return JSONResponse(body, headers={'Cache-Control': f'private, max-age={age}'})
+
+    from .watchlist import PER_LIST as quote_tickers   # a whole list in one request (its hard limit)
+
+    @app.get('/api/v1/live/quotes')
+    async def live_quotes(tickers: str = '', p: Principal = Depends(gate)):
+        """EXEC-TERMINAL-ALERTS A7 (UD327 A, UD334 B): the quotes of a list (quote_of) for the Terminal's Watchlist panel
+        and the Watchlist page, for the principal holding the live prices (the same gate as /api/v1/live/bars: the
+        capability, its stage, the daily data set and each ticker). Without it the pages keep the published daily
+        closes. One JSON answer, no stream: the page asks again every QUOTE_POLL_SECONDS while it is seen."""
+        if hub is None:
+            raise Refusal(404, 'NOT_FOUND')
+        names = tickers_of(tickers, quote_tickers)
+        if not terminal_access.admin(p):
+            caps = terminal_access.capabilities(p)
+            terminal_access._dataset(p, caps, DATASET_OF['D'])
+            for name in names:
+                terminal_access._ticker(p, caps, name)
+        try:
+            quotes = await hub.quotes(names)
+        except Exception as e:                           # noqa: BLE001 - Redis away: the page keeps the daily closes
+            log.warning(json.dumps({'event': 'live_quotes_read_failed', 'error': type(e).__name__}))
+            raise Refusal(503, 'LIVE_UNAVAILABLE') from None
+        return JSONResponse({'quotes': quotes, 'live': hub.connected, 'worker': hub.worker},
+                            headers={'Cache-Control': f'private, max-age={QUOTE_SECONDS}'})
 
     @app.get('/api/v1/live/bars')
     async def live_bars(tf: str = '', tickers: str = '', since: int = 0, p: Principal = Depends(gate)):
