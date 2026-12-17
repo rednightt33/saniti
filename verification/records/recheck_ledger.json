@@ -31810,6 +31810,53 @@
    "fix_note": "database/migrations/20261217_010, _011; tests/conftest.py; plan_rights.json; ACCESS_MATRIX.md",
    "author_test": "pytest rights tests 21 passed on PostgreSQL 16",
    "evidence": "DATABASE_CHANGELOG.md 2026-12-17 EXEC-TERMINAL-ALERTS A3"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "57227ac",
+    "01a08c9"
+   ],
+   "key": "feature/exec-terminal-alerts-a4-edge-bff",
+   "finding_id": "A4",
+   "area": "edge-bff: rute alert, batas paket, email, log",
+   "title": "edge-bff /api/v1/alerts: create, edit, pause, delete, bulk, log, CSV, read marks, stream, settings; firings applied once; email limits",
+   "finding": "Check every route answers only its owner (two-user walk), refuses with the field and the fix, counts every alert against the plan's 25 (\"Alert maksimal paid 25 ... unlimited di MAIN\"), applies a firing once by its id with the trigger (once -> triggered), the schedule (muted_schedule), the per-person email limit (20 a day, a plan number: \"ensure ini sifatnya variable\") and the shared budget, a lapsed plan (plan_ended), a log-only firing (too_late, nothing sent, UD330 3A); a drawing's alerts go with it from any client (decision 5); the log purged after 90 days (8A); validate carries a drawing condition's geometry and only a condition's own fields are stored.",
+   "recheck_action": "Run tests/test_alerts.py, test_two_users_every_route.py, test_drawings.py on a disposable PostgreSQL with migrations 010/011; read app/alerts.py apply and _email against CONTRACT.md sections 5 and 6; try a PUT of the drawings set without a drawing and check its alert is gone.",
+   "fix_note": "apps/edge-bff/app/alerts.py, main.py, drawings.py, store.py, config.py; scripts/provision_edge_bff_login.py; tests/test_alerts.py, test_two_users_every_route.py",
+   "author_test": "pytest test_alerts.py 12, test_two_users_every_route.py, test_drawings.py: 35 passed on PostgreSQL 16 local",
+   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A4"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "01a08c9"
+   ],
+   "key": "feature/exec-terminal-alerts-a5-alert-worker",
+   "finding_id": "A5",
+   "area": "alert-worker: mesin alert (kondisi, gambar, pemicu, bar live)",
+   "title": "apps/alert-worker: the alerts read every 15 s on published and live bars with the shared grammar; the drawing geometry; the triggers",
+   "finding": "Check a test condition reads the same as the Screener/Backtest grammar (crosses either way, channel), a drawing condition follows the drawing per bar (trend line extended per bar, 2A; channel, rectangle, fib level, long/short target and stop), the triggers (once, once per bar, once per bar close, once per minute: 3B), the first reading fires nothing closed, late within 60 minutes and log-only beyond (3A), Flow alerts day by day with their data date (2A), current-only Flow values against the stored value (CONTRACT 2.4), a live bar joined only by its links (no series with a hole), no look-ahead, the exchange's resend/acks, the key on every route but /health, the image holds every module it loads.",
+   "recheck_action": "cd apps/alert-worker && npm test; read src/engine.ts against CONTRACT.md 2.2-2.4 and src/live.ts against terminal/src/data/liveFeed.ts joinCheck; feed a drawing alert whose geometry moves and check it fires on the new line; cut the bars at several points and compare each bar's signal.",
+   "fix_note": "apps/alert-worker/*; apps/edge-bff/shared/alert-geometry.ts; apps/edge-bff/app/alerts.py (with_geometry, normalized_by_worker, log_only); .github/workflows/backtest-lookahead.yml",
+   "author_test": "node --test alert-worker 32 passed (geometry 7, engine 7, conditions 5, live 4, loop 4, server 4, image 1); edge-bff 35 passed",
+   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A5"
   }
  ]
 }

@@ -24227,4 +24227,21 @@ Permintaan user 2026-12-17: "Susun rencana eksekusi"; go user 2026-12-17: "Go 1A
   dan lookahead 14, uji hak edge-bff 21 di PostgreSQL 16 lokal, tripwire OK. Ditemukan saat membangun: FL34, FL56, FL57
   hanya punya nilai di tanggal broker terakhir (penjaga point-in-time), jadi worker menyimpan nilai terakhirnya untuk
   persilangan (kontrak 2.4); hak tab halaman Alerts dipisah ke migrasi A8 karena tab butuh entrinya di `releases.json`.
+- 2026-12-17 A4 di branch sesi, `57227ac` (belum dideploy): rute `/api/v1/alerts` di edge-bff (buat, ubah, jeda, hapus,
+  massal, log, CSV, tanda dibaca, stream, setelan), batas paket (25 alert, semua status dihitung; 20 email sehari per
+  orang, angka paket; anggaran email bersama `EDGE_ALERT_EMAIL_BUDGET` 60, UD337 masih terbuka), firing diterapkan sekali
+  per id, loop pertukaran dengan worker, alert sebuah gambar ikut terhapus bersama gambarnya dari klien mana pun, log
+  dihapus setelah 90 hari. Uji penulis: pytest 35 lulus (alerts, dua pengguna tiap rute, drawings) di PostgreSQL 16 lokal.
+- 2026-12-17 A5 di branch sesi, `01a08c9` (belum dideploy): layanan baru `apps/alert-worker` (README di sana). Membaca
+  setiap alert tiap 15 detik di bar terbitan terminal-api dan bar live Redis yang disambung lewat tautannya (aturan
+  Terminal: tanpa lubang); kondisi tes lewat bahasa bersama dan pembacaan Backtest (`seriesOfRef`), kondisi gambar lewat
+  `shared/alert-geometry.ts` (garis diperpanjang per bar, 2A; channel, kotak, level fib, target/stop posisi); pemicu
+  once/bar/bar close/minute (3B), terlambat sampai 60 menit `late`, lebih lama hanya log (3A), Flow hari demi hari (2A),
+  nilai Flow current-only dibanding nilai tersimpan (kontrak 2.4). edge-bff kini mengirim geometri gambar saat validasi,
+  menyimpan hanya field kondisi itu sendiri, dan menulis firing log-only tanpa mengirim. Uji penulis: alert-worker 32
+  lulus, edge-bff 35 lulus; job CI `alert-worker`. Ditemukan saat membangun: (1) katalog Screener membatasi bentuk
+  perbandingan per output (mis. RSI melawan angka memakai tes `value`, bukan `state`), jadi dialog A6 harus membangun
+  bentuk yang ditawarkan katalog; channel dicek sebagai dua sisinya dengan bentuk itu; (2) tujuh indikator Flow yang memilih
+  broker dengan data sesudahnya (FL18, FL19, FL20, FL23, FL44, FL45, FL51) dibaca dalam versi point-in-time seperti di
+  Backtest, dengan parameter tanggal jangkar/mulai; FL52 diarahkan ke FL23; FL49 dan FL50 ditolak (kontrak 2.4).
 - Sisa A2 (garis smoothing, sinyal swing I61) dikerjakan sebelum M1.
