@@ -1963,9 +1963,14 @@ maks 25, unlimited di MAIN karna hanya nutuk admin / 2A / 3A / 4B / 5A / 6A / 7B
 **UD336 (user 2026-12-17: "1A / 2 kita pakai apa ya sekarang, resend ya, coba cek ada batasnya gimana / 3A"):**
 - 1A: 25 alert dihitung dari semua alert, termasuk yang dijeda dan berhenti.
 - 3A: tidak login dan Free melihat tab Alerts; klik membuka kotak Sign in atau kotak upgrade.
-- 2 (terbuka): email EDGE dikirim lewat Resend (`apps/edge-bff/app/mailer.py`, antrean `edge_bff.email_outbox`, satu
-  antrean untuk kode masuk, MFA dan email lain). Batas Resend (dibaca 2026-12-17 dari resend.com): paket Free 100 email
-  per hari (hari UTC) dan 3.000 per bulan, tanpa kelebihan; Pro USD 20 untuk 50.000 per bulan tanpa batas harian; laju
-  10 permintaan per detik per tim di semua paket; kuota habis = HTTP 429 dan email tidak dikirim. Paket Resend EDGE tidak
-  tercatat di repo. Ditanyakan: paket Resend yang dipakai, dan batas email alert per akun per hari beserta penjaga agar
-  email alert tidak menghabiskan kuota yang juga dipakai kode masuk.
+- 2: email EDGE dikirim lewat Resend (`apps/edge-bff/app/mailer.py`, antrean `edge_bff.email_outbox`, satu antrean untuk
+  kode masuk, MFA dan email lain). Batas Resend (dibaca 2026-12-17 dari resend.com): paket Free 100 email per hari (hari
+  UTC) dan 3.000 per bulan, tanpa kelebihan; Pro USD 20 untuk 50.000 per bulan tanpa batas harian; laju 10 permintaan per
+  detik per tim; kuota habis = HTTP 429 dan email tidak dikirim. Keputusan user 2026-12-17 (pilihan A yang ditawarkan):
+  "Ok limit 20 per hari / orang - ensure ini sifatnya variable jadi bisa kita adjust. - ini berlaku di LIVE - di MAIN which
+  untuk saya, tidak usah ada limit." Jadi: email alert paling banyak 20 per orang per hari di situs live, sebagai angka
+  hak paket (seperti `terminal.drawings_max` dan batas Watchlist), sehingga diubah dengan mengganti angka paket tanpa
+  mengubah kode; admin tanpa batas, jadi beta (hanya admin) tanpa batas. Penjaga kuota bersama (bagian pilihan A): email
+  alert seluruh EDGE berhenti untuk hari itu sebelum menyentuh kuota Resend, agar kode masuk dan MFA selalu terkirim;
+  alert yang tidak dikirim lewat email tetap muncul sebagai toast dan notifikasi browser, dan Log mencatat "Email not
+  sent: daily limit". Angka penjaganya mengikuti paket Resend EDGE, yang belum diketahui (register UD337).
