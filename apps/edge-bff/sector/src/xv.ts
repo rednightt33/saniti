@@ -778,9 +778,11 @@ export function treemap(x: XV, box: HTMLElement, o: { id: string; key: string; a
    when absent) and makes it the stock table's; Ctrl/Cmd+click adds or removes another highlighted sector; a click on a
    highlighted sector, or Esc, clears the highlight; the × of a legend chip takes a line away. */
 export interface Pick { sel: string; extra: string[]; hl: string[] }
-/** a window's pick, registered for Esc (the card's chosen sector highlighted, its compared ones drawn) */
+/** a window's pick, registered for Esc. It opens on the card's sector (the stock table's) and its compared ones drawn; the
+    sector is highlighted only when the page has it locked (a choice of the viewer, S.pin), so a window opened on the
+    default (the strongest sector) has nothing highlighted and Esc closes it at once */
 export function pickOf<T extends { sel: string; extra: string[] }>(x: XV, st: T): T & Pick {
-  const p = st as T & Pick; if (!Array.isArray(p.hl)) p.hl = [p.sel]; x.pk = p; return p;
+  const p = st as T & Pick; if (!Array.isArray(p.hl)) p.hl = x.c.S.pin && x.c.S.pin === p.sel ? [p.sel] : []; x.pk = p; return p;
 }
 /** whether a sector is highlighted */
 export const isHi = (st: Pick, n: string) => st.hl.includes(n);

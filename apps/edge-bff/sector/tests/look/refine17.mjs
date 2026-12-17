@@ -187,8 +187,8 @@ await step('RF8 dark theme: the sector tokens resolve to the approved colours (n
 });
 
 /* ---------- laptop widths (RF21 part, L8): the windows and the page ---------- */
-for (const w of [1152, 1280, 1366, 1440, 1536]) await step(`L8 at ${w} px: no sideways scroll, the cards' control rows break between whole groups, no text out of its box`, async () => {
-  await open(w + 56); const bad = [];
+for (const w of [1152, 1280, 1366, 1440, 1536]) await step(`L8 at ${w} px: no sideways scroll, the cards' control rows break between whole groups, no text out of its box; every window inside the screen with its rail's groups whole`, async () => {
+  await open(w); const bad = [];   // the page in the shell: 56 px narrower than the screen
   for (const t of TABS) { await tab(t);
     const m = await page.evaluate(() => { const out = []; if (document.documentElement.scrollWidth > innerWidth + 1) out.push('page scrolls sideways');
       for (const h of document.querySelectorAll('.tabp:not([hidden]) [data-card] .card-h, .tabp:not([hidden]) [data-card] .h3')) {
@@ -196,6 +196,14 @@ for (const w of [1152, 1280, 1366, 1440, 1536]) await step(`L8 at ${w} px: no si
         const segs = [...h.querySelectorAll('.seg')]; for (const s of segs) { const tops = new Set([...s.querySelectorAll('button')].map(b => Math.round(b.getBoundingClientRect().top))); if (tops.size > 1) out.push(`a segmented control broke inside (${s.textContent.trim().slice(0, 20)})`) } }
       return out });
     bad.push(...m.map(x => `${t}: ${x}`));
+    // every window of the tab: inside the screen, its filter rail's groups whole (a label with its control), its head rows
+    for (const c of await cardsOf(t)) { await win(c);
+      const g = await page.evaluate(() => { const out = [], w = document.querySelector('.xvw'); if (!w) return ['no window']; const r = w.getBoundingClientRect();
+        if (r.left < -0.5 || r.right > innerWidth + 0.5 || r.top < -0.5 || r.bottom > innerHeight + 0.5) out.push('outside the screen');
+        for (const grp of w.querySelectorAll('.xv-rail .g')) { const tops = new Set([...grp.querySelectorAll(':scope > .plab, :scope > .seg, :scope > .seg > button, :scope > button')].map(e => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2))); if (tops.size > 1) out.push(`a rail group broke inside (${grp.textContent.trim().slice(0, 24)})`) }
+        for (const h of w.querySelectorAll('.xv-h')) for (const e of h.children) { const a = e.getBoundingClientRect(), b = h.getBoundingClientRect(); if (a.width && (a.right > b.right + 1 || a.left < b.left - 1)) out.push(`"${e.textContent.trim().slice(0, 20)}" leaves its head`) }
+        return out });
+      bad.push(...g.map(x => `${c}: ${x}`)); await closeWin() }
   }
   must(!bad.length, bad.slice(0, 6).join(' | '));
 });
