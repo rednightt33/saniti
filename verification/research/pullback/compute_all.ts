@@ -83,6 +83,36 @@ const toBars = (R: unknown[][]) => ({ T: R.map(r => String(r[0])), O: R.map(r =>
 const MARKET = process.env.MARKET;
 const marketKeys: Record<string, string[]> = {};
 if (MARKET) for (const [file, , name] of TFS) { const f = path.join(MARKET, 'IHSG', file); if (fs.existsSync(f)) marketKeys[name] = read(f).rows.map(r => String(r[0])) }
+/* WEEKLY=1: weekly bars from the daily ones (ISO weeks; key the week's last session, O the first open, H the highest
+   high, L the lowest low, C the last close, V the sum), every price indicator but the multi-timeframe SMI (it reads
+   intraday frames), written as <T>_1W.csv.gz. A weekly value is known at its week's last session: the research reads it
+   from the next week on. */
+if (process.env.WEEKLY) {
+  for (const t of tickers) {
+    const f = path.join(DATA, t, 'd1.json'); if (!fs.existsSync(f)) continue;
+    const W: (string | number)[][] = [];
+    let wk = '';
+    for (const r of read(f).rows as (string | number)[][]) {
+      const d = new Date(String(r[0]) + 'T00:00:00Z'), day = (d.getUTCDay() + 6) % 7, mon = new Date(d.getTime() - day * 86400000).toISOString().slice(0, 10);
+      if (mon !== wk) { wk = mon; W.push([r[0], r[1], r[2], r[3], r[4], r[5]]) }
+      else { const w = W[W.length - 1]; w[0] = r[0]; w[2] = Math.max(Number(w[2]), Number(r[2])); w[3] = Math.min(Number(w[3]), Number(r[3])); w[4] = r[4]; w[5] = Number(w[5]) + Number(r[5]) }
+    }
+    const B = toBars(W), cols: Record<string, ArrayLike<unknown>> = {};
+    for (const r of REG) {
+      if (r.key === 'alpha_smi_mtf') continue;
+      try { for (const [o, s] of Object.entries(F[r.key](B as never, { ...DEFAULTS[r.key] }))) if (!o.startsWith('_') && s && typeof (s as ArrayLike<unknown>).length === 'number') cols[`${r.key}.${o}`] = s as ArrayLike<unknown> }
+      catch (e) { failed.push(`${t} 1W ${r.id}: ${(e as Error).message.slice(0, 120)}`) }
+    }
+    const names = Object.keys(cols);
+    const lines = ['key,open,high,low,close,volume,' + names.join(',')];
+    for (let i = 0; i < W.length; i++) lines.push([B.T[i], B.O[i], B.H[i], B.L[i], B.C[i], B.V[i], ...names.map(n => cell(cols[n][i]))].join(','));
+    fs.writeFileSync(path.join(OUT, `${t}_1W.csv.gz`), zlib.gzipSync(lines.join('\n'), { level: 6 }));
+    files++;
+  }
+  console.log(`wrote ${files} weekly files`);
+  if (failed.length) { console.log(`failed (${failed.length}):`); for (const f of failed) console.log('  ' + f) }
+  process.exit(0);
+}
 for (const t of tickers) {
   const full: Record<string, unknown[][]> = {};
   for (const [file, , name] of TFS) { const f = path.join(DATA, t, file); if (fs.existsSync(f)) full[name] = read(f).rows }
