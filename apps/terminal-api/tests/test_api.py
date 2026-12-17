@@ -1245,7 +1245,7 @@ def test_railway_declares_the_healthcheck_and_a_key_variable_for_every_service_a
                 r"\('([a-z0-9-]+)@" + re_.escape(SERVICE_DOMAIN) + r"',[^\n]*\n[^\n]*'service'\)", block)):
             made.setdefault(m.group(1), path.name)
     services = sorted(made)
-    assert services == ['backtest-worker', 'broker-pnl-worker', 'screener-worker']
+    assert services == ['alert-worker', 'backtest-worker', 'broker-pnl-worker', 'screener-worker']   # alert-worker: UD340 A
     assert made == SERVICE_ACCOUNT_MIGRATIONS
     for name in services:
         assert f'{service_variable(name)}: preserve()' in body, name

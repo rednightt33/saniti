@@ -1471,6 +1471,7 @@ today.
   | `edge_bff.watchlist_items` | `owner_key` | delete (the Screener's star rows too) |
   | `edge_bff.terminal_layouts`, `edge_bff.indicator_presets`, `edge_bff.terminal_drawings` | `owner_key` | delete |
   | `edge_bff.user_preferences` | `owner_key` | delete |
+  | `edge_bff.alerts`, `edge_bff.alert_events`, `edge_bff.alert_settings` (EXEC-TERMINAL-ALERTS, migration 20261217_010) | `owner_key` | delete (an alert's log has no foreign key to its alert, so the log rows go by their own owner key; the 90-day purge removes older ones anyway) |
   | `edge_bff.sessions` | `owner_key`, `user_id` | revoked first (every site), then deleted with the account |
   | `edge_bff.users` (and by cascade `identities`, `email_codes`, `mfa_totp`, `mfa_recovery_codes`, `user_capability_overrides`, `subscriptions`) | `user_id` | delete last, in the same transaction as the rows above |
   | `edge_bff.support_tickets` (and `support_attachments`, by its cascade; Phase 4, the contact-support panel) | `user_id` | deleted with the `users` row (ON DELETE CASCADE); another account's ticket that this account marked done as an admin keeps its row and `done_by_user_id`, a plain number that names no row once the account is gone (pseudonymous, as `admin_audit`'s ids; section 1, R1-42). Outside EDGE's stores: each ticket's email in the admins' mailboxes (the message, its images, the sender's address) and its Telegram summary (section 18) stay where they were sent; the admin deletes them by hand when the account asks for its deletion |
