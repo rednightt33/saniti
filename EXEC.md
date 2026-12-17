@@ -17299,6 +17299,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD334 | (answered 2026-12-17: "FA5 setuju" and "minta FA5 mockup how it wud looks like": the checkbox Split Dom / Foreign; mockup sent 2026-12-17) (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA5: how the split by investor type is switched without a separate menu: a checkbox "Split Dom/Foreign" in the box, each broker then two rows and two lines (AK·F solid, AK·D dashed, the broker's colour), in the box and on the price-chart overlay | 2026-12-17 in the chat with context | FA5 of EXEC-FEATURE-ADD-17DEC | before EXEC-FEATURE-ADD-17DEC is executed |
   | UD335 | (answered 2026-12-17: "FA3 ini sudah fungsi you're right.. tambah keterangannya saja agar user aware of this function": a visible hint in the box) (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA3: the Broker Inventory box on the price chart already highlights a line on a click (Ctrl adds, Esc clears); does it not work on the beta, or was "berlaku juga" meant for the right panel's Broker inventory (already RF11) | 2026-12-17 in the chat with context | FA3 of EXEC-FEATURE-ADD-17DEC | before EXEC-FEATURE-ADD-17DEC is executed |
   | UD336 | (answered 2026-12-17: "Pakai B4": Domestic's badge in a lighter shade of the broker's colour, Foreign filled; the grouped table of mockup v2 not objected to) (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA5: the badge at a line's end with Split Dom / Foreign on: B1 Foreign filled, Domestic outlined (recommended), B2 both filled with F/D, B3 code filled + a side chip (F black, D grey), B4 Domestic in a lighter shade; and whether the grouped table of mockup v2 is right | 2026-12-17 in the chat with context, mockup v2 | FA5 of EXEC-FEATURE-ADD-17DEC | before EXEC-FEATURE-ADD-17DEC is executed |
+  | UD337 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF23: the same "Daily" badge stands in the Flow Timeline head on an intraday chart (app/flow.ts:196, app/assets.ts:431); remove it there too, or only under Broker activity as asked | 2026-12-17 in the chat with context | RF23 of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -24284,6 +24285,17 @@ tidak kejadian lagi di design2 selanjutnya".
 - Saat eksekusi: jenis probe KNOWN SLOP untuk KS-34 (`probe/measure.mjs`, pasangan di `fixture.html`, `selftest.mjs`),
   baris lebar di design system (`.claude/skills/edge-design-system/SKILL.md`, "Widths") dan salinan claude.ai-nya, dan
   entri ERRORS RF17 dan RF21 dengan baris indeks KNOWN SLOP-nya.
+
+**RF23. Terminal panel kanan: tulisan "Daily" di bawah "Broker activity" dihapus, kepala tetap sejajar.** Kata-kata user
+2026-12-17: "Ini masukkan ke exec refine, di mana ada tulisan daily. Di bawah tulisan broker activity. Perintahnya adalah
+hilangkan tulisan tersebut. Tapi tetap ensure alignment, dengan yang lain." (screenshot: ANTM 1H, kepala panel kanan).
+- Kode (dibaca 2026-12-17): pada chart intraday `main.ts:248-250` menyisipkan `<span class="flow-daily">Daily</span>`
+  sesudah judul `#brokerPanel .side-title strong` (EXEC-INTRADAY-FEATURES C4); kepala panel yang sempit membuatnya turun
+  ke baris sendiri di antara judul dan baris "ANTM · 15 Dec 2026", sehingga kepala panel tidak sejajar dengan baris
+  toolbar (CSS `terminal.css:1175`).
+- Rencana: lencana itu tidak disisipkan lagi di panel kanan; kepala panel (judul dan baris tanggal) sejajar dengan baris
+  toolbar di setiap timeframe, diukur dengan `look_check11.mjs` (judul satu baris, tengahnya pada pita kepala). Lencana yang
+  sama di kepala Flow Timeline (`app/flow.ts:196`, `app/assets.ts:431`) tidak disentuh kecuali user minta (UD337).
 
 **Asumsi (bisa diubah user; tidak mengubah isi permintaan):**
 - RF4: "putih" = tinta tema gelap `--text` (#ededed) dengan teks #111, seperti pemilih Radar di dark mode sekarang.
