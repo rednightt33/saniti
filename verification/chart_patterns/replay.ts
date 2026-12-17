@@ -56,7 +56,8 @@ if(import.meta.url === `file://${process.argv[1]}`){
     if(s.dropped) throw new Error(`replay: ${ticker} has ${s.dropped} bars without four sound prices; the snapshot must be looked at before it is replayed`);
     const r = scanFlags(s, config);
     health[r.health.status] = (health[r.health.status] ?? 0) + 1;
-    if(r.health.volumeCoverage < 1) health.volume_gaps = (health.volume_gaps ?? 0) + 1;
+    /* stocks with a bar without volume, among the bars of the wanted set only (review 2026-12-17: it read the whole series) */
+    if(s.T.some((d, i) => (d.slice(0, 10) >= testFrom) === FINAL && !Number.isFinite(s.V[i]))) health.volume_gaps = (health.volume_gaps ?? 0) + 1;
     for(const p of r.patterns){
       for(const k of ['breakout', 'target', 'invalidation'] as const) if(!(p.levels[k] === null ? k === 'target' : (p.levels[k] as number) > 0)) throw new Error(`replay: ${ticker} ${p.id}: level ${k} is not above zero`);
       const { set, refDate } = setOf(p, s.T, testFrom, config.maxOutcomeBars);
