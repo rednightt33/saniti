@@ -30,12 +30,12 @@
 .iw-ctl .iw-tipsw{margin-left:auto}
 .iw-chart{position:relative;flex:none;user-select:none}
 .iw-chart.picking .iw-pane{cursor:col-resize}
-.iw-pane{position:relative}
+.iw-pane{position:relative;margin-left:20px}   /* LEFT in app/invWindow.ts: the "0" in this margin, outside the panes */
+.iw-z0{position:absolute;left:0;width:15px;text-align:right;font:10.5px/14px var(--sans);color:var(--text-3);pointer-events:none}.iw-z0[hidden]{display:none}
 .iw-pane[data-p="2"]>.zrs{display:none}
 .iw-svg{display:block}
 .iw-svg text{font:10.5px var(--sans);fill:var(--text-3)}
 .iw-svg .iw-ax{fill:var(--text-3);font-variant-numeric:tabular-nums}
-.iw-svg .iw-z0{fill:var(--text-3)}
 .iw-title rect{fill:var(--sel)}.iw-title text{fill:var(--text-2);font-weight:500}.iw-title .iw-tv{fill:var(--text);font-weight:600}
 .iw-area{fill:var(--text);fill-opacity:.08;stroke:none}
 .iw-close{fill:none;stroke:var(--text);stroke-width:1.3}
@@ -59,7 +59,7 @@
 .iw-tip .up{color:var(--up)}.iw-tip .down{color:var(--down)}
 .iw-clear{position:absolute;top:1px;z-index:4;height:22px;padding:0 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font:500 11.5px/20px var(--sans);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .iw-clear:hover{background:var(--hover)}.iw-clear[hidden]{display:none}
-.iw-znote{flex:none;min-height:16px;font-size:11px;color:var(--text-3);padding:2px 0 0;text-wrap:pretty}
+.iw-znote{flex:none;height:18px;font-size:11px;line-height:16px;color:var(--text-3);padding:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* one line: the chart's height never follows the note */
 .iw-chrs{flex:none;height:9px;position:relative;cursor:row-resize;touch-action:none}
 .iw-chrs::after{content:"";position:absolute;left:0;right:0;top:4px;height:1px;background:var(--border)}
 .iw-chrs:hover::after,.iw-chrs.on::after{background:var(--text)}
@@ -75,19 +75,19 @@
 .iw-tg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
 .iw-col{min-width:0}.iw-col+.iw-col{border-left:1px solid var(--border);padding-left:24px}
 @container (max-width:900px){.iw-tg2{grid-template-columns:1fr}.iw-col+.iw-col{border-left:0;padding-left:0}}
-.iw-ghd{display:flex;align-items:center;gap:8px;margin:6px 0 2px;padding:6px 10px;border-radius:6px;font-size:12.5px;font-weight:600;color:var(--text)}
+.iw-ghd{display:flex;align-items:center;gap:8px;margin:6px 0 2px;padding:5px 10px 7px;border-radius:6px;font-size:12.5px;font-weight:600;color:var(--text)}
 .iw-ghd .iw-dot{width:8px;height:8px;border-radius:50%;flex:none}
 .iw-ghd .iw-n{font-size:11px;font-weight:600;border-radius:999px;padding:0 7px;line-height:18px}
 .iw-ghd small{font-weight:400;color:var(--text-3);font-size:11px;margin-left:auto;white-space:nowrap}
 .iw-ghd.acc{background:color-mix(in srgb,var(--up) 8%,transparent)}.iw-ghd.acc .iw-dot{background:var(--up)}.iw-ghd.acc .iw-n{background:color-mix(in srgb,var(--up) 16%,transparent);color:var(--green)}
 .iw-ghd.dst{background:color-mix(in srgb,var(--down) 7%,transparent)}.iw-ghd.dst .iw-dot{background:var(--down)}.iw-ghd.dst .iw-n{background:color-mix(in srgb,var(--down) 14%,transparent);color:var(--red)}
 .iw-t{width:100%;border-collapse:collapse;font-size:12px}
-.iw-t th{position:sticky;top:0;z-index:1;background:var(--surface);font-weight:500;font-size:11px;color:var(--text-3);text-align:right;padding:0 7px;height:28px;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none}
+.iw-t th{position:sticky;top:0;z-index:1;background:var(--surface);font-weight:500;font-size:11px;color:var(--text-3);text-align:right;padding:0 14px 2px 4px;height:28px;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none}
 .iw-t th:hover,.iw-t th.on{color:var(--text)}
-.iw-t th .iw-mk{display:inline-block;min-width:1.6em;font-size:9px;margin-left:2px;text-align:left}   /* T9: room for " ▼3", so a click never moves a column */
-.iw-t th.l .iw-mk{min-width:1.6em}
-.iw-t td{text-align:right;padding:0 7px;height:26px;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--text-2)}
-.iw-t .l{text-align:left}
+.iw-t th .iw-mk{display:inline-block;width:12px;margin-right:-12px;font-size:9px;text-align:left}   /* T9: the mark in the cell's right padding (room for "▼3"), so a click never moves a column; T7: the label right-aligned as its figures */
+.iw-t th.l .iw-mk{margin:0 0 0 2px;width:auto}
+.iw-t td{text-align:right;padding:0 14px 0 4px;height:26px;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--text-2)}
+.iw-t .l{text-align:left;padding-left:2px}
 .iw-t td.l b{color:var(--text);font-weight:600}
 .iw-t td.up{color:var(--up)}.iw-t td.down{color:var(--down)}
 .iw-t td .iw-sw{margin-right:6px;vertical-align:middle}
