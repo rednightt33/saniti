@@ -140,6 +140,11 @@ side with more room cut to it (its rows scroll, its buttons stay), kept inside t
 when its rows change or the window scrolls or resizes, and its focus never scrolls the page (ERRORS M760, check round
 agents_20261215-flupdate-r1). A dialog is at most the window's height, its body scrolling (ERRORS M761). Check:
 `verification/terminal_api/terminal_look/flupdate_check.mjs`.
+- No text leaves its card, pop, chip or badge (the user, 2026-12-17, on the Broker inventory mockup's "+ EDGE pick" menu whose
+  descriptions ran past its card: "jangan sampai ada teks yang keluar dari cards, ini masukkan ke page interaction, dan slope
+  MD"): a pop is as wide as its longest line allows within the window, and a longer line wraps inside it (a title on one
+  line, its description under it); a label in a chip or a badge is measured and the chip or badge grows to hold it. Check:
+  every text box inside a card, pop, chip or badge ends inside that box's content edge at every width (KNOWN SLOP KS-04).
 
 **L4. Spacing.** Gaps on the 4/8 px rhythm of the design system; equal gaps between equal things (the columns of a grid,
 the cards of a row); a section's title, its chart and its note on one left edge.

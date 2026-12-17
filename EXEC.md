@@ -24437,6 +24437,14 @@ buat draft mockupnya dulu dan kirim ke saya."
   pilihan, teks muat di kotak; daftar dibuka dengan aturan Broker Inventory 3 Buyer + 2 Seller (tanda A dan label), setiap
   klik aturan itu menambah pembeli dan penjual berikutnya (4 + 3, 5 + 4 ...); Followers dan Absorbers menambah tiga anggota
   dengan label Follower / Absorber di samping tanda A (di chip dan tabel). UD341 dijawab dengan ini.
+- Lanjutan user 2026-12-17: "Masukkan juga ya nanti, jangan sampai ada teks yang keluar dari cards, ini masukkan ke page
+  interaction, dan slope MD. Also, batch yang saya maksud juga di tambahkan di sebelah badge ini" (label broker di ujung
+  garis), lalu "kalau positif maka hijau merah negatif" dan "tambahkan toggle untuk hide tooltip agar hover tidak terhalang
+  tooltip". Ditulis: `UI_TABLES_LAYOUT.md` L7 (tidak ada teks keluar dari kartu, pop, chip atau badge) dan contoh baru di
+  KNOWN SLOP KS-04. Mockup versi 10 (artifact yang sama dan berkas HTML; diuji di Chromium tanpa error): label Buyer / Seller /
+  Follower / Absorber juga di dalam badge di ujung garis, badge tetap di dalam plot dan ruang kanan bawaan menyesuaikan lebar
+  badge terlebar; nilai di tooltip hijau bila positif dan merah bila negatif; saklar "Tooltip" di baris kontrol (mati: hanya
+  garis bidik dan nilai Close di judul).
 
 **Asumsi (bisa diubah user; tidak mengubah isi permintaan):**
 - RF4: "putih" = tinta tema gelap `--text` (#ededed) dengan teks #111, seperti pemilih Radar di dark mode sekarang.
