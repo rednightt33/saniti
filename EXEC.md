@@ -23514,6 +23514,17 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     awal data; geser di tampilan awal pun boleh (seperti Terminal); smooth C15: zoom roda meluncur dan berlapis, drag
     mengikuti lalu meluncur dengan gesekan, sumbu harga yang menyesuaikan meluncur 50 ms, Reset dan double-click sumbu
     meluncur balik, reduced motion langsung. Penyimpangan dari C2 (zoom-out berhenti di tanggal data) atas permintaan user.
+  - Catatan user atas v5 (2026-12-17, empat gambar): tampilan awal saat pola diklik "ideally ... seperti screenshot nomor 2.
+    Jadi kita bisa melihat patternnya cukup jelas"; border tabel heatmap seperti header "Price to 17 Dec" Broker P&L
+    (screenshot 4); "kita juga perlu untuk menambah kayak semacam icon, tapi iconnya tidak perlu terlalu kartun. Entah di
+    mana kita bisa tambahkan itu". Mockup v6 dikirim: tampilan awal = pola di tengah (0,8× panjangnya riwayat di kiri, 0,5×
+    ruang kosong di kanan), sumbu harga pada formasi (dari separuh akhir tiang, garis batas, breakout, invalidation; target
+    hanya bila tidak memperlebar sumbu lebih dari 1,3×, selain itu badge target menunggu di tepi plot dengan panah);
+    double-click sumbu harga = semua candle dalam tampilan. Header heatmap: garis atas, garis di bawah tiap timeframe di
+    atas dua kolomnya, garis di bawah header (seperti `#mt thead th` Broker P&L). Ikon: gambar garis 16 px, stroke 1,6,
+    currentColor (gaya sprite EDGE, aturan 9 design system), satu per 18 bentuk dan 7 keluarga, dipakai di baris heatmap,
+    kolom Pattern tabel (berwarna arah, dibalik untuk tipe turun; menggantikan tanda ▲▼ di kolom itu), judul chart dan
+    daftar Pattern. Saat dibangun, ikon-ikon ini masuk sprite `icons.svg` sebagai simbol baru.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
