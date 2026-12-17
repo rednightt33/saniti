@@ -701,6 +701,10 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M807 | Terminal: a pane indicator's open "Filters" button had a blue border on a phone | KS-06 |
 | M808 | Terminal colour list: the keyboard focus on the selected swatch was not seen | KS-06 |
 | M809 | Backtest page: a Flow card showed a baseline of 250 while its run computed 59 | KS-21, KS-23, KS-29 |
+| M825 | EDGE algo page: legend over the lines, two lists open, legend and Members window not following the view, cut subtitle, name parted from its value, blank under a short tab, grey line with nothing drawn, gated pick named | KS-01, KS-02, KS-08, KS-09, KS-11, KS-21 |
+| M826 | EDGE algo: a +22,418 % return from a right issue's wrong terms and a price glitch entered the correlations | KS-19, KS-22 |
+| M827 | EDGE algo records: catalog NULL rules, a hysteresis test on the wrong predecessor, stale header sizes | KS-29, KS-30 |
+| M828 | EDGE algo rule questions: A6 marks half the falls not a third, old broker data out of balance, marks without a chosen pick | KS-19, KS-30 |
 
 ### Checker findings with no ERRORS entry
 
