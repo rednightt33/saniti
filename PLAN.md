@@ -1875,5 +1875,9 @@ ke-trigger berdasarkan karakteristik saham tersebut ... untuk fase pertama kita 
 mana kalau kita apply di baseline case, kepada most of the stocks, maka it's work. Untuk seluruh saham pilihan, kita bisa
 go with IDX 100". Rincian dan status: `signals/pullback/README.md` (library: teknikal INDY, BSPA, K3, pullback). Metode:
 handoff "AI + mata manusia" (riset standar, aturan kausal, galeri Y/N, ukur vs entri acak yang dicocokkan, tinjauan
-independen, klaim dikunci, uji akhir sekali). Terbuka: periode uji akhir yang dikunci, aturan keluar, dan pilihan
-saham bila KOMPAS100 bukan yang dimaksud ("IDX 100" tidak ada di database). Halaman EDGE belum direncanakan.
+independen, klaim dikunci, uji akhir sekali). User 2026-12-17: "kita harus mengambil semua fingerprint dari
+signal-signal yang proven succeed. Perhatikan ini..." (handoff fingerprint dan contoh galeri:
+`signals/pullback/METHOD_FINGERPRINT.md`). Terbuka: label hasil (target berhasil, batal, kedaluwarsa), periode uji akhir
+yang dikunci, daftar ciri fingerprint (`chartpatterns/src/features.ts` yang dirujuk handoff tidak ada di repo ini),
+model analisis (handoff: Fable 5.2 high), dan pilihan saham bila KOMPAS100 bukan yang dimaksud ("IDX 100" tidak ada di
+database). Halaman EDGE belum direncanakan.
