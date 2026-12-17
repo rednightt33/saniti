@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M820 — CI red on `ae193e65` and later (the beta and the live site run `386d848b`): a data set at preview shut every page's lab build on the beta to all but the owner's `*` (found 2026-12-17 reading the CI at the end of the work; fixed on the branch, not deployed, tested by its author only)
+### M820 — CI red on `ae193e65` and later (the beta and the live site run `386d848b`): a data set at preview shut every page's lab build on the beta to all but the owner's `*` (found 2026-12-17 reading the CI at the end of the work; fixed in `b5383f93`, on the branch, not deployed, tested by its author only)
 
 - **Symptom:** Backend tests, job edge-bff, runs of `ae193e65` on `main` and `live`: 9 failed of 1,582, all in
   `tests/test_3f_lab_pages.py`: `test_with_the_switch_on_the_lab_build_goes_only_to_the_admin_holding_every_item` (7
