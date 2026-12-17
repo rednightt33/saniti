@@ -145,6 +145,9 @@ def test_a_firing_is_applied_once_with_its_trigger_schedule_and_log(app, store, 
     log = app.get('/api/v1/alerts/log').json()
     assert log['unread'] == 1 and log['events'][0]['message'] == 'BBRI, 1D at 2,560'
     assert log['events'][0]['sent'] == {'toast': 'sent', 'browser': 'sent'}
+    # A8: the stream's row carries what was sent and the sound its alert asks for (the shell plays it with a sent toast)
+    row = s.events_after(o, 0)[0]
+    assert row['sent'] == {'toast': 'sent', 'browser': 'sent'} and row['sound'] == NOTIFY['sound'] and row['ticker'] == 'BBRI'
     # a triggered (once) alert fires no more
     assert s.apply({'firing_id': fid + 'b', 'alert_id': once['alert_id'], 'values': {}}, _star, 60) is None
     assert app.post('/api/v1/alerts/log/read', headers=app.h, json={}).json() == {'read': 1}

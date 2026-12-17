@@ -257,6 +257,8 @@ const paths = {
     // EXEC-LEADERBOARD: the Leaderboard icon (a podium: the ranked places, in the rail's outline)
     navLeaderboard: element(fragment, null, element("path", { d: "M3.5 20h17" }), element("path", { d: "M9 20V8.5h6V20" }), element("path", { d: "M3.5 20v-7H9M15 20v-4.5h5.5V20" }), element("path", { d: "M12 3.5v2" })),
     // EXEC-WATCHLIST L5: the Watchlist icon of the design (the eye, i-watch)
+    // EXEC-TERMINAL-ALERTS A8: the Alerts tab, the alarm clock of the Terminal's right rail (TERMINAL_RIGHT_PANELS_MOCKUP.html)
+    navAlerts: element(fragment, null, element("circle", { cx: "12", cy: "13", r: "6.5" }), element("path", { d: "M12 10v3.2l2.2 1.4M5.6 6.8l2.3-2.1M18.4 6.8l-2.3-2.1" })),
     navWatchlist: element(fragment, null, element("path", { d: "M2.5 12S6.2 5.5 12 5.5 21.5 12 21.5 12 17.8 18.5 12 18.5 2.5 12 2.5 12z" }), element("circle", { cx: "12", cy: "12", r: "3" })),
     // EXEC-RADAR R7: the Radar icon of R10 (user 2026-11-14: "Untuk icon sudah oke")
     navRadar: element(fragment, null, element("path", { d: "M4 4a16 16 0 0 1 16 16" }), element("path", { d: "M4 10.5a9.5 9.5 0 0 1 9.5 9.5" }), element("path", { d: "M4 20 13 11" }), element("circle", { cx: "16.3", cy: "8.2", r: "1.3" }), element("circle", { cx: "4", cy: "20", r: ".6" })),
@@ -357,10 +359,10 @@ function SectionTitle({ children, action }) { return element("div", { className:
 // EDGE backtest (CONTRACT.md section 10): the Backtest tab next to Terminal; EXEC-SCREENER: the Screener tab next to Backtest
 // EXEC-OVERVIEW O4 (decision 7, 2026-11-15: "OK"): the Overview tab first in the rail; EXEC-WATCHLIST L5: Watchlist after it;
 // EXEC-SECTOR-ANALYSIS S3 (the user's go 2026-11-26): Sector Analysis right after Overview
-const nav = [[EdgeLabels.overview.nav, "overview"], [EdgeLabels.sector.nav, "sector"], [EdgeLabels.watchlist.nav, "watchlist"], ["Monitor", "monitor"], [EdgeLabels.terminal.nav, "terminal"], [EdgeLabels.backtest.nav, "backtest"], [EdgeLabels.screener.nav, "screener"], [EdgeLabels.radar.nav, "radar"], [EdgeLabels["corp_actions"].nav, "corp_actions"], [EdgeLabels["broker_pnl"].nav, "broker_pnl"], [EdgeLabels.leaderboard.nav, "leaderboard"]];
+const nav = [[EdgeLabels.overview.nav, "overview"], [EdgeLabels.sector.nav, "sector"], [EdgeLabels.watchlist.nav, "watchlist"], ["Monitor", "monitor"], [EdgeLabels.terminal.nav, "terminal"], [EdgeLabels.backtest.nav, "backtest"], [EdgeLabels.screener.nav, "screener"], [EdgeLabels.radar.nav, "radar"], [EdgeLabels["corp_actions"].nav, "corp_actions"], [EdgeLabels["broker_pnl"].nav, "broker_pnl"], [EdgeLabels.leaderboard.nav, "leaderboard"], [EdgeLabels.alerts.nav, "alerts"]];   // EXEC-TERMINAL-ALERTS A8: Alerts last
 // EXEC-RADAR R7, EXEC-OVERVIEW O4: an owner page shows only when the session says its data can be read
 // (/api/v1/auth/session capabilities)
-const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions", "broker_pnl", "leaderboard"];
+const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions", "broker_pnl", "leaderboard", "alerts"];
 // live checker S1: a tab this site does not offer (the live site: the Monitor) is never in the rail (Edge.offers).
 // 3e (CONTRACT 8b, "every tab is always shown"): an owner page is left out only where the session says its data cannot be
 // read at all (capabilities[r] false: no terminal-api); a visitor sees it too, and a tab the principal cannot open shows
@@ -370,7 +372,7 @@ const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions",
 const navShown = ([, r]) => Edge.tabState(r) !== "absent" && (!OWNER_PAGES.includes(r) || Edge.auth?.capabilities?.[r] !== false);
 // the tab of a workspace path, its name in the rail, and whether the principal may open it (<tab>.view)
 const TAB_PATHS = {"/terminal":"terminal", "/backtest":"backtest", "/screener":"screener", "/radar":"radar",
-    "/overview":"overview", "/sector":"sector", "/corp_actions":"corp_actions", "/broker_pnl":"broker_pnl", "/leaderboard":"leaderboard", "/watchlist":"watchlist", "/monitor":"monitor"};
+    "/overview":"overview", "/sector":"sector", "/corp_actions":"corp_actions", "/broker_pnl":"broker_pnl", "/leaderboard":"leaderboard", "/watchlist":"watchlist", "/alerts":"alerts", "/monitor":"monitor"};
 /* EXEC-CHART-PATTERNS CP53 B (the user 2026-12-17: "membangun dukungan tab lab dulu"): a tab at the lab stage is named
    nowhere in this public file. The server hands its entry, as data, to the principals that hold it (the session answer's
    lab_tabs: the admin on the beta; apps/edge-bff/app/lab_tabs.py, catalog/lab_tabs.json): its id, its name (label), its
@@ -441,7 +443,7 @@ const wsLink = {
 addEventListener("message", e => {
     if (e.origin !== location.origin || e.data?.type !== "edge-nav" || !shellGo) return;
     const frames = [...document.querySelectorAll("iframe.terminal-frame")].map(f => f.contentWindow);
-    if (!frames.includes(e.source) || Edge.tabState(e.data?.route) === "absent" || !["terminal", "backtest", "screener", "radar", "overview", "sector", "corp_actions", "broker_pnl", "leaderboard", "watchlist"].includes(e.data.route)) return;
+    if (!frames.includes(e.source) || Edge.tabState(e.data?.route) === "absent" || !["terminal", "backtest", "screener", "radar", "overview", "sector", "corp_actions", "broker_pnl", "leaderboard", "watchlist", "alerts"].includes(e.data.route)) return;
     // WORKSPACE-TABS decision 3: a page asked from another page opens in a tab of its own (the tab already showing it,
     // else a new one, else the active tab when 8 are open); the Terminal on the ticker the page has just stored
     if (wsInUse()) { workspace.link(e.data.route, e.data.route === "terminal" ? storedSymbol() : null); return; }
@@ -567,7 +569,7 @@ Edge.offers("monitor") && element(Button, { kind: "ghost", icon: "spark", onClic
                 element("span", { className: "side-stats-chev" }, statsOpen ? "«" : "»"), element("span", { className: "side-stats-label" }, "Statistics")),
             slim && route === "terminal" && element("span", { className: "side-sep", "aria-hidden": true }),
             railNav().filter(navShown).map(([label, r]) => { const active = route === "monitor" ? label === "Monitor" : route === r;
-            return element("button", { key: label, type: "button", "aria-current": active ? "page" : undefined, "aria-label": label, "data-tip": label, className: `nav-${r} ${active ? "active" : ""}`,
+            return element("button", { key: label, type: "button", "aria-current": active ? "page" : undefined, "aria-label": label, "data-tip": label, className: `nav-${r} ${active ? "active" : ""}${r === "alerts" && alertNotices.unread() > 0 ? " has-new" : ""}`,
                 onClick: e => wsInUse() && slim && !guest && r !== "monitor" ? wsRail(r, e.ctrlKey || e.metaKey) : go(r) },
                 element(Icon, { name: navIcon(r), size: 22 })); }),
             slim && element("div", { className: "side-actions" },
@@ -1400,6 +1402,13 @@ function WatchlistPage({ go }) {
     return element(Shell, { route: "watchlist", go: go, chart: true },
         element("main", { className: "terminal-page" },
             element("iframe", { className: "terminal-frame", src: "/watchlist-app/", title: EdgeLabels.watchlist.frameTitle })));
+}
+// EXEC-TERMINAL-ALERTS A8 (the user 2026-12-17: "alert own page"): the Alerts page (/alerts-app/, built from
+// apps/edge-bff/alerts) in the same kind of same-origin frame; its data is /api/v1/alerts (alerts.view)
+function AlertsPage({ go }) {
+    return element(Shell, { route: "alerts", go: go, chart: true },
+        element("main", { className: "terminal-page" },
+            element("iframe", { className: "terminal-frame", src: "/alerts-app/", title: EdgeLabels.alerts.frameTitle })));
 }
 // EXEC-MU-ACCOUNTS Phase 4 (the user, 2026-11-22: "1A, 2B, 3A"): the admin page of the beta is its own page
 // (/admin-app/, built from apps/edge-bff/admin, whose files edge-bff serves to the admin only) in the same kind of
@@ -3143,6 +3152,7 @@ const ROUTES = [
     {path:"/broker_pnl", names:["broker_pnl"], auth:true, title:"broker_pnl"},
     {path:"/leaderboard", names:["leaderboard"], auth:true, title:"leaderboard"},
     {path:"/watchlist", names:["watchlist"], auth:true, title:"watchlist"},
+    {path:"/alerts", names:["alerts"], auth:true, title:"alerts"},
     // Phase 4: the admin page of the beta (main.py /admin; the live site answers 404); opened by admin.access
     {path:"/admin", names:["admin"], auth:true, title:"admin", needs:"admin.access"},
     {path:"/login", names:["login","/"], auth:false, mode:"login", title:"signIn"},
@@ -3169,7 +3179,7 @@ function App() {
     onLifecycle(viewRecord,"config",()=>{let live=true;Edge.config().then(c=>{if(live){updateValue(viewRecord,"open",c.multiuser);updateValue(viewRecord,"prelaunch",c.prelaunch===true);updateValue(viewRecord,"guests",c.guests===true);updateValue(viewRecord,"workspaceTabs",c.workspaceTabs===true);}});return()=>{live=false;};},[]);
     // EXEC-CHART-PATTERNS CP53 B: the address read before the session was (currentPath above) took a lab tab's address
     // for the sign-in page, as its route comes with the session (labRoutes); with the session the address is read again
-    onLifecycle(viewRecord,"auth",()=>{const sync=()=>{updateValue(viewRecord,"authenticated",Boolean(Edge.auth));updateValue(viewRecord,"accessVersion",Edge.auth?.access?.version ?? null);updateValue(viewRecord,"path",p=>p==="/login"&&currentPath()!=="/login"?currentPath():p);};addEventListener("edge-auth",sync);Promise.all([Edge.session(),Edge.config()]).then(([,c])=>!Edge.auth&&c?.guests===true?Edge.visitorAccess():null).then(()=>{sync();updateValue(viewRecord,"checked",true);});return()=>removeEventListener("edge-auth",sync);},[]);
+    onLifecycle(viewRecord,"auth",()=>{const sync=()=>{alertNotices.start();updateValue(viewRecord,"authenticated",Boolean(Edge.auth));updateValue(viewRecord,"accessVersion",Edge.auth?.access?.version ?? null);updateValue(viewRecord,"path",p=>p==="/login"&&currentPath()!=="/login"?currentPath():p);};addEventListener("edge-auth",sync);Promise.all([Edge.session(),Edge.config()]).then(([,c])=>!Edge.auth&&c?.guests===true?Edge.visitorAccess():null).then(()=>{sync();updateValue(viewRecord,"checked",true);});return()=>removeEventListener("edge-auth",sync);},[]);
     const path = initialValue(viewRecord, "path", currentPath), setPath = next => updateValue(viewRecord, "path", next);
     // which account page shows, or null for a workspace page: a session that waits for the authenticator (access.next
     // "mfa") always shows /mfa; signed in, the account pages lead to the workspace; an `open` page needs registration
@@ -3293,8 +3303,81 @@ function App() {
     if (tab && state === "locked") return element(LockedTabPage,{go,route:tab});
     if (tab && state === "example") return element(ExampleTabPage,{go,route:tab});
     if (wsMode) return element(WorkspacePage,{go,route:tab});
-    return shown === "/terminal" ? element(TerminalPage,{go}) : shown === "/backtest" ? element(BacktestPage,{go}) : shown === "/screener" ? element(ScreenerPage,{go}) : shown === "/radar" ? element(RadarPage,{go}) : shown === "/overview" ? element(OverviewPage,{go}) : shown === "/sector" ? element(SectorPage,{go}) : shown === "/corp_actions" ? element(CorpActionsPage,{go}) : shown === "/broker_pnl" ? element(BrokerPnlPage,{go}) : shown === "/leaderboard" ? element(LeaderboardPage,{go}) : shown === "/watchlist" ? element(WatchlistPage,{go}) : shown === "/admin" ? element(AdminPage,{go}) : routeOf(shown)?.lab ? element(LabTabPage,{go,tab:routeOf(shown).lab}) : Edge.offers("monitor") ? element(Monitor,{go}) : element(TerminalPage,{go});
+    return shown === "/terminal" ? element(TerminalPage,{go}) : shown === "/backtest" ? element(BacktestPage,{go}) : shown === "/screener" ? element(ScreenerPage,{go}) : shown === "/radar" ? element(RadarPage,{go}) : shown === "/overview" ? element(OverviewPage,{go}) : shown === "/sector" ? element(SectorPage,{go}) : shown === "/corp_actions" ? element(CorpActionsPage,{go}) : shown === "/broker_pnl" ? element(BrokerPnlPage,{go}) : shown === "/leaderboard" ? element(LeaderboardPage,{go}) : shown === "/watchlist" ? element(WatchlistPage,{go}) : shown === "/alerts" ? element(AlertsPage,{go}) : shown === "/admin" ? element(AdminPage,{go}) : routeOf(shown)?.lab ? element(LabTabPage,{go,tab:routeOf(shown).lab}) : Edge.offers("monitor") ? element(Monitor,{go}) : element(TerminalPage,{go});
 }
+
+// EXEC-TERMINAL-ALERTS A8 (the user 2026-12-17: "1A" toast, browser notification, email, sound and a schedule; UD332 "5A":
+// browser notifications only while an EDGE tab is open; UD326 box 10: a toast stays until closed, "+N more" past three):
+// the alerts' notifications on every page of the shell. One stream per open EDGE tab (GET /api/v1/alerts/stream, the
+// account's firings as edge-bff wrote them); what each firing may send was decided there (the alert's choices, the
+// schedule: a muted one is logged and shown nowhere). The Alerts tab carries a red dot while a firing is unread.
+const alertNotices = (() => {
+    let source = null, unread = 0, ctx = null, shown = [];
+    const MAX_SHOWN = 3, box = document.createElement("div");
+    box.className = "edge-alert-toasts"; box.setAttribute("aria-live", "polite"); box.setAttribute("role", "region"); box.setAttribute("aria-label", "Alert notifications");
+    document.body.appendChild(box);
+    const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]);
+    const WIB = new Intl.DateTimeFormat("en-GB", { timeZone:"Asia/Jakarta", hour:"2-digit", minute:"2-digit", hourCycle:"h23" });
+    const dot = () => document.querySelectorAll(".side-nav .nav-alerts, .mobile-pages .nav-alerts").forEach(b => b.classList.toggle("has-new", unread > 0));
+    const readUnread = () => fetch("/api/v1/alerts", { credentials:"same-origin", headers:{ accept:"application/json" } })
+        .then(r => r.ok ? r.json() : null).then(d => { if (d && typeof d.unread === "number") { unread = d.unread; dot(); } }).catch(() => {});
+    // the three sounds, made by the browser (no file): chime two rising tones, bell one ringing tone, pop a short click
+    function play(sound) {
+        try {
+            ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+            if (ctx.state === "suspended") ctx.resume().catch(() => {});
+            const tone = (freq, at, len, type = "sine", gain = 0.18) => {
+                const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
+                o.type = type; o.frequency.setValueAtTime(freq, t); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+                o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + len + 0.02); };
+            if (sound === "chime") { tone(880, 0, 0.35); tone(1318.5, 0.16, 0.5); }
+            else if (sound === "bell") { tone(660, 0, 1.2); tone(1320, 0, 0.8, "sine", 0.06); }
+            else if (sound === "pop") tone(420, 0, 0.09, "triangle", 0.25);
+        } catch { /* no audio here */ }
+    }
+    function openChart(e) {
+        try { localStorage.setItem("ml.symbol", e.ticker); const tf = { "1D":"D", "1W":"W", "1M":"M" }[e.timeframe] || e.timeframe; if (tf) localStorage.setItem("ml.tf", tf); } catch { /* storage off */ }
+        if (shellGo) shellGo("terminal");
+    }
+    function paint() {
+        const more = shown.length - MAX_SHOWN;
+        box.innerHTML = shown.slice(-MAX_SHOWN).reverse().map(e => `<div class="edge-alert-toast" data-ev="${e.event_id}" role="status">
+            <div class="eat-top"><b>${esc(e.alert_name)}</b><span class="eat-t">${esc(e.ticker)} · ${esc(WIB.format(new Date(e.fired_at)))} WIB${e.late ? " · late" : ""}</span>
+            <button type="button" class="eat-x" data-x="${e.event_id}" aria-label="Close this notification">×</button></div>
+            <div class="eat-m">${esc(e.message)}</div>
+            <div class="eat-a"><button type="button" data-open="${e.event_id}">Open chart</button><button type="button" data-log>Log</button></div></div>`).join("")
+            + (more > 0 ? `<button type="button" class="edge-alert-more" data-log>+${more} more</button>` : "");
+    }
+    box.addEventListener("click", ev => {
+        const t = ev.target.closest("button"); if (!t) return;
+        if (t.dataset.x) { shown = shown.filter(e => String(e.event_id) !== t.dataset.x); paint(); }
+        else if (t.dataset.open) { const e = shown.find(x => String(x.event_id) === t.dataset.open); if (e) { shown = shown.filter(x => x !== e); paint(); openChart(e); } }
+        else if (t.hasAttribute("data-log")) { shown = []; paint(); if (shellGo) shellGo("alerts"); }
+    });
+    function fired(e) {
+        const sent = e.sent || {}, toast = sent.toast === "sent", browser = sent.browser === "sent";
+        unread += 1; dot();
+        if (toast) { shown.push(e); paint(); }
+        if (browser && typeof Notification !== "undefined" && Notification.permission === "granted" && (document.hidden || !document.hasFocus())) {
+            try { const n = new Notification(`${e.alert_name} · ${e.ticker}`, { body:e.message, tag:`edge-alert-${e.event_id}` }); n.onclick = () => { window.focus(); openChart(e); n.close(); }; } catch { /* the browser refused */ }
+        }
+        if ((toast || browser) && e.sound) play(e.sound);
+    }
+    function start() {
+        const on = !!Edge.auth && Edge.can("terminal.alerts");
+        if (!on) { if (source) { source.close(); source = null; } shown = []; paint(); unread = 0; dot(); return; }
+        if (source) return;
+        source = new EventSource("/api/v1/alerts/stream", { withCredentials:true });
+        source.addEventListener("fired", m => { try { fired(JSON.parse(m.data)); } catch { /* a broken line is skipped */ } });
+        readUnread();
+    }
+    addEventListener("edge-auth", start);
+    addEventListener("focus", () => { if (source) readUnread(); });
+    setInterval(() => { if (source && document.visibilityState === "visible") readUnread(); }, 300000);
+    // the Alerts page marked the log read: the dot follows on the next route change
+    addEventListener("popstate", () => { if (source) readUnread(); });
+    return { start, readUnread, dot, unread: () => unread };
+})();
 
 refresh();
 })();

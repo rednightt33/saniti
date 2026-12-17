@@ -165,8 +165,9 @@ One pure module, used by the worker (the firing) and the Terminal (the dialog's 
   the last right panel opened.
 - Plan rights (`20261217_011`): `terminal.alerts` (make alerts), `terminal.alerts_max` (Paid 25, every alert counted,
   UD336 1A) and `terminal.alert_emails_day` (Paid 20; a number of the plan, so it changes without code). The admin's `*`
-  holds the flag without a number, so the beta has no cap (user 2026-12-17). The Alerts page's tab rights (`alerts.view`
-  for Paid, `alerts.teaser` for a visitor and a Free account, UD336 3A) come with the page (A8).
+  holds the flag without a number, so the beta has no cap (user 2026-12-17). The Alerts page's tab rights (`20261217_013`,
+  A8): `alerts.view` for every plan holding `terminal.alerts` (Paid), `alerts.teaser` for the visitors' and the default
+  plan (UD336 3A), derived from the rows.
 
 ## 5. Routes
 
@@ -179,7 +180,7 @@ Public (session; writes with the CSRF header, the `/api/v1/terminal/layouts` way
 | `GET/PATCH/DELETE /api/v1/alerts/{id}` | read; change any field but the ticker (the dialog's Save, a pause or resume; a change of conditions, timeframe or trigger is read by the worker first and starts the alert afresh); delete |
 | `POST /api/v1/alerts/bulk` | pause, resume, delete many |
 | `GET /api/v1/alerts/log?days=&ticker=`, `POST /api/v1/alerts/log/read`, `GET /api/v1/alerts/log.csv` | the log |
-| `GET /api/v1/alerts/stream` | server-sent events of the account's firings, for the shell's toast, browser notification and sound |
+| `GET /api/v1/alerts/stream` | server-sent events of the account's firings (`event: fired`, the log row with `sent` and the alert's `sound`), for the shell's toast, browser notification and sound (`static/edge-app.js` alertNotices: a toast for `sent.toast` = sent, a browser notification for `sent.browser` = sent while EDGE is not seen, the sound with either) |
 | `GET/PUT /api/v1/alerts/settings` | notification defaults, schedule, last panel |
 
 Private, edge-bff to the alert-worker (the backtest worker's way: edge-bff is the client, the worker reaches nothing;
@@ -206,3 +207,11 @@ geometry, timeframe, trigger) stays the same, edge-bff's when it changed or the 
 - Emails go through the existing outbox (`app/mailer.py` `enqueue`, purpose `alert`), so the suppression list, retries
   and the Resend webhook apply as to every EDGE email.
 - Browser notifications only while an EDGE tab is open (UD332 5A); Web Push, Telegram and webhooks come later.
+
+## 7. The pages (A6, A8)
+
+- The Terminal: the dialog, the entry points and the right rail's Alerts panel (A6).
+- The Alerts page (`apps/edge-bff/alerts`, A8): the account's alerts and log, the notification settings; New alert and Edit
+  open the Terminal's one dialog through the session key `edge-alert-open` (`shared/edge-session.ts` STORAGE).
+- Every page of the shell: the toast, the browser notification, the sound and the red dot of the Alerts tab.
+- The plain-language rules for people: `ALERTS_RULES.md` (repository root).

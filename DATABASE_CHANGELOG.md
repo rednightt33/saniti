@@ -1,5 +1,31 @@
 # Database changelog
 
+## 2026-12-17 — EXEC-TERMINAL-ALERTS M2: migration 20261217_013 applied on the shared database
+
+The user 2026-12-17: "Go M2", answering the question that named this migration (the Alerts tab: Paid opens the page, a
+visitor and a Free account see the tab with the Sign in / upgrade box; the live site's older code reads none of it).
+
+- **Jobs (orc-test-runner, `scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py`, `DATABASE_URL` set for
+  the run and removed, `VAR_REMOVED`):** DRYRUN `dfce88f1`, then APPLY `5764d377`,
+  `verification/terminal_api/alerts/jobs/migration20261217_013{,_apply}.params.json` and `_dryrun.log`/`_apply.log`;
+  sha256 `7e922776…`, `JOB_EXIT 0`.
+- **Read back (the APPLY job's probes):** `alerts.view` held by `paid` (the one plan holding `terminal.alerts`);
+  `alerts.teaser` by `free` (the default plan) and `guest`; 79 capabilities (77 before).
+
+## 2026-12-17 — EXEC-TERMINAL-ALERTS A8: migration 20261217_013 (the Alerts tab's rights) — written (applied in M2, above)
+
+The user 2026-12-17: "alert own page" (the Alerts page), "328 A" (the tab enters `main` released with the user's go) and
+"3A" (UD336: a visitor and a Free account see the tab with the Sign in / upgrade box).
+
+- **`20261217_013_edge_bff_alerts_tab.sql`:** the capabilities `alerts.view` (flag: the page opens) and `alerts.teaser`
+  (flag: the tab's lock page); `alerts.view` for every plan holding `terminal.alerts` (today Paid), `alerts.teaser` for the
+  visitors' and the default plan when they hold neither; derived from the rows, refuses a second run, verify block,
+  rollback in a comment. Expand-only: the live site's older code reads no new key.
+- **Tests:** the edge-bff test database loads it (`tests/conftest.py`); `test_tab_states.py`, `test_live_switch.py`,
+  `test_plan_catalog.py` (79 capabilities), `test_plan_rights_snapshot.py` (snapshot rewritten) on a local PostgreSQL 16;
+  `ACCESS_MATRIX.md` section 2 rewritten.
+- **Applied:** 2026-12-17 with the user's "Go M2" (entry above).
+
 ## 2026-12-17 — EXEC-CHART-PATTERNS CP56, CP57: migration 20261217_020 (Pattern Scan's stored results and the port's events) — written, not applied
 
 The user 2026-12-17: CP55 "B — Worker hanya untuk halaman Pattern Scan"; CP56 "Hasil cron diterbitkan sebagai file yang

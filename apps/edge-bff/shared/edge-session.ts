@@ -96,6 +96,7 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'ml.flow.collapsed', match:'exact', area:'local', kind:'user', cache:true, where:'Terminal (layout)', what:'Flow Timeline folded' },
   { key:'ml.full', match:'exact', area:'local', kind:'browser', where:'Terminal', what:'full screen on, kept across a timeframe switch and a reload (ERRORS M679)' },
   { key:'ml.wl.list', match:'exact', area:'local', kind:'browser', where:'Terminal', what:'the list the Watchlist panel shows (EXEC-TERMINAL-ALERTS A6)' },
+  { key:'edge-alert-open', match:'exact', area:'session', kind:'browser', where:'Alerts page, Terminal', what:'the alert dialog the Terminal opens next: new or an alert id (EXEC-TERMINAL-ALERTS A8)' },
   { key:'ml.chart.max', match:'exact', area:'local', kind:'browser', where:'Terminal', what:'the pane a double click gave the whole chart (the price pane or an indicator\'s), kept across a timeframe switch and a reload (ERRORS M754)' },
   // EXEC-SYNC-15DES SY6: the grid is an account's (the plan's right), and it names the tickers of charts 2-4 and their
   // indicators: a sign-out or another user clears it; a saved layout holds the copy that follows the account

@@ -91,6 +91,7 @@ jobs:
         run: |
           (cd terminal && npm ci && npm run build)
           (cd watchlist && npm ci && npm run build)
+          (cd alerts && npm ci && npm run build)
           (cd backtest && npm ci && npm run build)
           (cd screener && npm ci && npm run build)
           (cd radar && npm ci && npm run build)
@@ -142,6 +143,9 @@ jobs:
         run: npm ci && npm run build && npx vitest run
       - name: Watchlist (typecheck, build, tests)
         working-directory: apps/edge-bff/watchlist
+        run: npm ci && npm run build && npx vitest run
+      - name: Alerts page (typecheck, build, tests; EXEC-TERMINAL-ALERTS A8)
+        working-directory: apps/edge-bff/alerts
         run: npm ci && npm run build && npx vitest run
       - name: Admin page (typecheck, build, tests; Phase 4)
         working-directory: apps/edge-bff/admin

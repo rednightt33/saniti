@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 138 item
+## Fitur baru menunggu cek pertama: 141 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -163,6 +163,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Screener: tidak ada hitungan pola di screener-worker | `errors/M839` | Every screener-worker publication would compute the chart-pattern indicator I68 for every stock | `421997f5` | branch |
 | Tab tahap lab: entri rel dari server (CP53 B), Pattern Scan keluar dari shell publik | `feature/chart-patterns-cp53-lab-tabs` | Lab-tab support: the server hands a lab tab's rail entry to its holders, the shell draws and routes it, and no public shell file names a lab tab | `e28ecdfc` | branch |
 | Pattern Scan: pattern-worker, hasil tersimpan, scan per jam, port | `feature/chart-patterns-cp55-pattern-worker` | The pattern-worker (CP55 B), the stored results and the hourly scan (CP56), the port (CP57) | `d5c6b1b4`, `0353f8ba`, `db778c14` | branch |
+| Harga live list: rute quotes, panel Watchlist Terminal, halaman Watchlist | `feature/exec-terminal-alerts-a7-quotes` | A list's live quotes (GET /api/v1/live/quotes, shared/live-quote.ts) in the Terminal's Watchlist panel and on the Watchlist page; the panel's company logos | `6cf28df6` | beta |
+| Halaman Alerts | `feature/exec-terminal-alerts-a8-page` | The Alerts page (apps/edge-bff/alerts): the Alerts table, the Log, the notification settings, Edit and New through the Terminal's dialog | `849bb92e` | beta |
+| Notifikasi alert di shell | `feature/exec-terminal-alerts-a8-notices` | The shell's alert notifications on every page: toast, browser notification, sound, the Alerts tab's red dot | `849bb92e` | beta |
 
 ## Menunggu uji ulang: 719 item
 
@@ -1928,9 +1931,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 112 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 138 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 141 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 35 |
-| **Total** | | **1286** |
+| **Total** | | **1289** |
 
 Dari 112 baris `open`, 47 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

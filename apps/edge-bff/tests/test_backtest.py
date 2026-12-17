@@ -1687,6 +1687,8 @@ def test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth
                       'catalog/releases.json', 'broker_pnl/', 'leaderboard/package.json', 'leaderboard/package-lock.json', 'shared',
                       'catalog/releases.json', 'leaderboard/', 'pattern_scan/package.json', 'pattern_scan/package-lock.json', 'shared',
                       'catalog/releases.json', 'pattern_scan/', 'watchlist/package.json', 'watchlist/package-lock.json', 'shared', 'catalog/releases.json', 'watchlist/',
+                      'alerts/package.json', 'alerts/package-lock.json', 'shared', 'catalog/releases.json',
+                      'terminal/src/data/indRegistry.json', 'terminal/src/data/flowRegistry.json', 'alerts/',   # EXEC-TERMINAL-ALERTS A8
                       'admin/package.json', 'admin/package-lock.json', 'shared', 'catalog/releases.json', 'admin/',
                       'requirements.txt', 'app', 'catalog', 'screener/src/core/screener-metrics.json', 'static']
     # the copied sources, the files at the top of each copied folder (configuration, package files, index.html, the app's

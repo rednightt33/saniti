@@ -15,6 +15,16 @@
    "kind": "flag",
    "unit": null
   },
+  "alerts.teaser": {
+   "display_name": "Alerts locked card",
+   "kind": "flag",
+   "unit": null
+  },
+  "alerts.view": {
+   "display_name": "Alerts",
+   "kind": "flag",
+   "unit": null
+  },
   "backtest.candle_pattern": {
    "display_name": "Backtest candle patterns",
    "kind": "items",
@@ -418,6 +428,7 @@
    "*": true
   },
   "free": {
+   "alerts.teaser": true,
    "broker_pnl.teaser": true,
    "corp_actions.teaser": true,
    "leaderboard.teaser": true,
@@ -452,6 +463,7 @@
    "watchlist.example": true
   },
   "guest": {
+   "alerts.teaser": true,
    "broker_pnl.teaser": true,
    "corp_actions.teaser": true,
    "leaderboard.teaser": true,
@@ -476,6 +488,7 @@
    "watchlist.example": true
   },
   "paid": {
+   "alerts.view": true,
    "broker_pnl.teaser": true,
    "corp_actions.view": true,
    "monitor.example": true,

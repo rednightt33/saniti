@@ -1,5 +1,25 @@
 # Railway changelog
 
+## 2026-12-17 — EXEC-TERMINAL-ALERTS M2: the beta (`edge-bff`) on `28d6f79c` (A7 live list prices and logos, A8 the Alerts page and the alert notifications, A9 the documents); migration 013
+
+- **The user's words (2026-12-17):** "Go M2", answering the question that named the database update for the Alerts tab
+  (migration 20261217_013), the push of `main` that redeploys only the beta, and that the live site sees nothing new.
+- **Sync:** `main` `e50dd6f4`, `live` `6c739f7f`; the beta `/version` `f56df9c0`, the live site `6c739f7f`; nothing waiting or
+  building (edge-bff's latest SKIPPED on the records commit, edge-bff-live `1f9f86e7` SUCCESS); the branch contained `main`
+  (fast-forward). Tests of the content: edge-bff (live prices, the Watchlist and Alerts pages, the tab, release, plan and
+  wiring lists, the shell's toast from a real firing), the Watchlist and Alerts pages' vitest, the Terminal's 1,727,
+  rail_check, page_check, look_check11 (1 FAIL also on `main`'s build with the same made-up data).
+- **Order:**
+  1. **Migration 20261217_013** (DATABASE_CHANGELOG.md this date): jobs `dfce88f1` (DRYRUN) and `5764d377` (APPLY).
+  2. **`main` `e50dd6f4` → `28d6f79c`** (fast-forward): **`edge-bff` (the beta) `e4ae0aa5`** SUCCESS (rollback `184ff513` on
+     `f56df9c0`). SKIPPED: every other service (screener-worker `46fce344`; no watched path changed).
+- **Checks (after):** the beta `/version` `28d6f79c`, `/ready`, `/terminal`, `/alerts`, `/alerts-app/`, `/watchlist-app/`
+  200; `/api/v1/live/quotes`, `/api/v1/alerts`, `/api/v1/alerts/stream` 401 without a session (the routes are there); the
+  shell's script holds the alert stream. The live site `/version` `6c739f7f` (unchanged). Not checked from the session:
+  the pages signed in as the admin (the owner's login), a real alert's toast, sound and browser notification.
+- **Not changed:** edge-bff-live, terminal-api, terminal-api-live, alert-worker, backtest-worker, screener-worker; no
+  variable.
+
 ## 2026-12-17 — EXEC-CHART-PATTERNS CP55 B: the service `pattern-worker` declared in `.railway/railway.ts` (not created, nothing applied)
 
 - **The user's words (2026-12-17):** CP55 "B — Worker hanya untuk halaman Pattern Scan; I68 hanya di Terminal"; CP56

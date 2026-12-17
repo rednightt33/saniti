@@ -33745,6 +33745,75 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "6cf28df6"
+   ],
+   "key": "feature/exec-terminal-alerts-a7-quotes",
+   "finding_id": "A7",
+   "area": "Harga live list: rute quotes, panel Watchlist Terminal, halaman Watchlist",
+   "title": "A list's live quotes (GET /api/v1/live/quotes, shared/live-quote.ts) in the Terminal's Watchlist panel and on the Watchlist page; the panel's company logos",
+   "finding": "Check on the beta with the live prices right: the panel's and the page's Last and 1D follow the live price during the session (about 10 minutes behind), 1D against the close of the session before the quote's day (never across two sessions), the published close kept on and before the published date; 'Delayed 10 min · updated HH:MM WIB' in the panel foot and the page pill; without the right (Free, a visitor, the LQ45 example) the daily closes and no request after the first refusal; a list of 50 in one request; the page's figures written in place (a menu or focus kept), the table re-sorted when sorted by Last or 1D; the panel's symbols with their company logos, centred on the symbol, the monogram where a stock has none; the route's load (one Redis read per ticker per 5 s per process) under many open pages.",
+   "recheck_action": "Open the Terminal's Watchlist panel and the Watchlist page on the beta during market hours with a list of 50; compare Last and 1D with the Terminal's chart of a few stocks; sign in as a Free account and check no quotes are asked after the first 403; run verification/terminal_api/alerts/rail_check.mjs and tests/test_watchlist_page.py.",
+   "fix_note": "apps/edge-bff/app/live_prices.py (quote_of, LiveHub.quotes, the route), shared/live-quote.ts, terminal/src/app/rail.ts and styles/terminal.css, watchlist/src/app.ts, WATCHLIST_FORMULAS.md section 3",
+   "author_test": "edge-bff test_live_prices 30, test_watchlist_page with the built page and made-up quotes, test_watchlist, test_route_table 46 in all; watchlist vitest (live-quote 6); rail_check.mjs (the quote over the published close, the logos centred, the foot one line, 1440 1152 1024 390); look_check11 (1 FAIL also on main's build with the same made-up data); no run against the beta's Redis",
+   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A7"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "849bb92e"
+   ],
+   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A8",
+   "key": "feature/exec-terminal-alerts-a8-page",
+   "finding_id": "A8a",
+   "area": "Halaman Alerts",
+   "title": "The Alerts page (apps/edge-bff/alerts): the Alerts table, the Log, the notification settings, Edit and New through the Terminal's dialog",
+   "finding": "Check against ALERTS_PAGE_MOCKUP.html: the status counts, ticker, kind (Price, Indicator, Alpha, Flow, Drawing) and search filters; the sortable table (T9) with 36 px rows; ticking rows shows the bulk bar (Pause, Resume, Delete with a confirm naming the alerts, Clear selection) and Undo after a pause; a row opens the Terminal at its ticker and interval; the row menu (Open chart, Edit opens the Terminal's dialog on that alert, Duplicate, Pause/Resume/Restart, Delete); the plan's use ('N of 25 alerts used' for Paid); the Log with Today/7D/30D/All, the unread mark, 'Data of' (bar or broker date, late), what was sent (Muted, Email failed), Mark all read and Export CSV; the notification settings (defaults, schedule 24/7 / Market hours / Custom, the browser's permission); the empty state; a visitor and a Free account see the lock page (alerts.teaser); 1440, 1152, 390, 360, light and dark.",
+   "recheck_action": "Build the page (cd apps/edge-bff/alerts && npm run build), run verification/terminal_api/alerts/page_check.mjs, then on the beta as the admin: make alerts in the Terminal, open Alerts, use every control above, and Edit/New from the page.",
+   "fix_note": "apps/edge-bff/alerts/* (index.html, src/app.ts, api.ts, model.ts, styles), app/main.py (route, files, CSP, session tab), Dockerfile, .dockerignore, backend-tests.yml, catalog/releases.json, migration 20261217_013, terminal/src/app/alerts.ts (edge-alert-open)",
+   "author_test": "alerts vitest 5 (model, bundle); page_check.mjs on made-up alerts (1440, 1152, 390, 360 dark, no page error); edge-bff tab, release, plan, wiring and shell tests (test_alerts_page, test_tab_states, test_live_switch, test_plan_catalog, test_page_apps_wired, test_radar, test_sector, test_watchlist_page, test_backtest); no run on the beta"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "849bb92e"
+   ],
+   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A8",
+   "key": "feature/exec-terminal-alerts-a8-notices",
+   "finding_id": "A8b",
+   "area": "Notifikasi alert di shell",
+   "title": "The shell's alert notifications on every page: toast, browser notification, sound, the Alerts tab's red dot",
+   "finding": "Check on the beta with a firing: a toast on any EDGE page (Terminal, Watchlist, Overview…) with the alert's name, ticker, time (WIB) and message, staying until closed, three at most and '+N more', Open chart and Log working; the browser notification only while EDGE is open and not seen, after the permission was allowed; the alert's sound (Chime, Bell, Pop) with a toast or notification that went; nothing shown for a firing out of the schedule (logged Muted); the red dot on the Alerts tab and the Terminal rail's Alerts icon while unread, gone after Mark all read; one stream per open tab, ended at sign-out.",
+   "recheck_action": "On the beta as the admin: make an alert on a moving stock with toast, browser and a sound; watch it fire on a page other than the Terminal, in a background tab, and outside a custom schedule; run tests/test_alerts_page.py.",
+   "fix_note": "static/edge-app.js (alertNotices, the Alerts tab), static/index.html (styles), static/edge-labels.js, app/alerts.py events_after (the sound)",
+   "author_test": "tests/test_alerts_page.py: a firing written by AlertStore.apply reaches the open shell as a toast with the red dot, a muted one shows nothing (Chromium); test_alerts 12; no run on the beta, no browser notification or sound heard"
   }
  ]
 }
