@@ -16659,6 +16659,10 @@ in its staleness check.
     catalogs to every principal.
   - SERVE-3, TR-13 (high once a lab tab exists): a lab tab's rail entry, route, frame wrapper and words are in the public
     shell, and `auth/config` names it on the live site.
+    *Built 2026-12-17 (EXEC-CHART-PATTERNS CP53 B, the user: "membangun dukungan tab lab dulu"), in `e28ecdfc` on the
+    session branch `claude/clever-dijkstra-2od7tz`, not deployed, tested by its author only:* a lab tab is declared in
+    `catalog/lab_tabs.json`, edge-bff hands its rail entry only to the principals holding it (`lab_tabs` in the session
+    answer), the shell draws and routes it, and no public shell file names it; `LAB_TAB_HELD_UNTIL` is closed.
   - Optional: SERVE-2 (the lab files' private cache after sign-out), SERVE-4 (the Terminal's worker has no error
     handler), CAT-5 (a released entry's text naming a lab item), L11 (the live smoke's lab probe).
 - **Round 2 (2026-11-21; workflow `wf_e359fe58-c17`, four finder lenses and a completeness critic, every agent at

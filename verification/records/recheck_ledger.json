@@ -4229,13 +4229,14 @@
    "errors": [],
    "fix_commits": [
     "f9853cd5",
-    "f1242690"
+    "f1242690",
+    "e28ecdfc"
    ],
    "fix_note": "f9853cd5 (auth/config), f1242690 (public shell files derived)",
-   "runs_on": "live",
+   "runs_on": "branch",
    "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS \"Carried open parts\": Lab tab rail entry (owner: lab-gap owner; trigger: before the first tab is lab, LAB_TAB_HELD_UNTIL)",
+   "status": "waiting",
+   "open_row": "EXEC.md EXEC-MU-ACCOUNTS \"Carried open parts\": Lab tab rail entry (owner: lab-gap owner; trigger: before the first tab is lab, LAB_TAB_HELD_UNTIL) -- built 2026-12-17 in e28ecdfc (EXEC-CHART-PATTERNS CP53 B: catalog/lab_tabs.json, the server hands a lab tab to its holders), on the session branch, tested by its author only",
    "recheck": [],
    "recheck_action": "Test out f1242690: plant a lab tab id in static/edge-boot.js, test_no_lab_tab_is_named_in_the_public_shell must fail; settle the rail-entry row before the first lab tab",
    "tested_out_by": "wf_c72ae04c-a73 terminal-shell: auth/config part (mutation red); derived PUBLIC_SHELL part none",
@@ -4604,13 +4605,14 @@
    "errors": [],
    "fix_commits": [
     "33c84c1f",
-    "f9853cd5"
+    "f9853cd5",
+    "e28ecdfc"
    ],
    "fix_note": "33c84c1f (cache half), f9853cd5 (auth/config)",
-   "runs_on": "live",
+   "runs_on": "branch",
    "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS \"Carried open parts\": Lab tab rail entry (owner: lab-gap owner; trigger: before the first tab is lab, LAB_TAB_HELD_UNTIL)",
+   "status": "waiting",
+   "open_row": "EXEC.md EXEC-MU-ACCOUNTS \"Carried open parts\": Lab tab rail entry (owner: lab-gap owner; trigger: before the first tab is lab, LAB_TAB_HELD_UNTIL) -- built 2026-12-17 in e28ecdfc (EXEC-CHART-PATTERNS CP53 B: catalog/lab_tabs.json, the server hands a lab tab to its holders), on the session branch, tested by its author only",
    "recheck": [],
    "recheck_action": "Names half: as 3f/SERVE-3 (rail entry row; test out the derived public shell files)",
    "tested_out_by": "wf_e359fe58-c17 tests-records-ci (cache half); wf_c72ae04c-a73 terminal-shell SERVE-3 (auth/config)",
@@ -5343,13 +5345,14 @@
    "errors": [],
    "fix_commits": [
     "f9853cd5",
-    "f1242690"
+    "f1242690",
+    "e28ecdfc"
    ],
    "fix_note": "f9853cd5, f1242690",
-   "runs_on": "live",
+   "runs_on": "branch",
    "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS \"Carried open parts\": Lab tab rail entry (owner: lab-gap owner; trigger: before the first tab is lab, LAB_TAB_HELD_UNTIL)",
+   "status": "waiting",
+   "open_row": "EXEC.md EXEC-MU-ACCOUNTS \"Carried open parts\": Lab tab rail entry (owner: lab-gap owner; trigger: before the first tab is lab, LAB_TAB_HELD_UNTIL) -- built 2026-12-17 in e28ecdfc (EXEC-CHART-PATTERNS CP53 B: catalog/lab_tabs.json, the server hands a lab tab to its holders), on the session branch, tested by its author only",
    "recheck": [],
    "recheck_action": "As 3f/SERVE-3",
    "tested_out_by": "wf_c72ae04c-a73 terminal-shell SERVE-3 (built part)",
@@ -7690,13 +7693,14 @@
    "errors": [],
    "fix_commits": [
     "f9853cd5",
-    "f1242690"
+    "f1242690",
+    "e28ecdfc"
    ],
    "fix_note": "f9853cd5 (original part); f1242690 (public shell files derived from index.html and static/edge-*.js)",
-   "runs_on": "live",
+   "runs_on": "branch",
    "author_test": "",
    "status": "waiting",
-   "open_row": "EXEC.md Carried open parts: 'Lab tab rail entry (checker SERVE-3, TR-13)', triggered before the first lab tab, held by LAB_TAB_HELD_UNTIL",
+   "open_row": "EXEC.md Carried open parts: 'Lab tab rail entry (checker SERVE-3, TR-13)', triggered before the first lab tab, held by LAB_TAB_HELD_UNTIL -- built 2026-12-17 in e28ecdfc (EXEC-CHART-PATTERNS CP53 B: catalog/lab_tabs.json, the server hands a lab tab to its holders), on the session branch, tested by its author only",
    "recheck": [],
    "recheck_action": "Add a script to static/index.html, and plant a lab tab id in edge-boot.js. test_no_lab_tab_is_named_in_the_public_shell must see and refuse both. The rail-entry part stays carried until the first lab tab.",
    "tested_out_by": "none for round 1",
