@@ -23505,6 +23505,15 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     476 px dan daftar heatmap bergulir di dalam. Catatan v3 lainnya ikut: baris "Last screen" dihapus (pindah ke tooltip
     pill harga, progres ke tombol Screen), badge Target, Invalidation dan nama pola di chart, arsiran netral biru, riwayat
     harga sebelum pola (1,4-2× panjang pola), filter jarak jadi dropdown. Data contoh, di luar Git.
+  - Catatan user atas v4 (2026-12-17): "add filter by quality di heatmap"; jarak sumbu tanggal ke baris level "too tight";
+    "seberapa panjang chartnya bisa dibuat cukup panjang saja 1 tahun ke belakang also fine"; "kalau saya scroll ke kanan
+    kan dia cukup limited ya. Itu bisa dibuat unlimited aja ke kanannya. Dikosongin nggak apa-apa. Bener-bener pure kayak
+    di bagian terminal"; "Perhatikan juga smoothness, karena saya lihat belum di-apply di HTML-nya." Mockup v5 dikirim:
+    filter Quality (All/Textbook) pindah ke panel heatmap; jarak diperlebar; data chart sekitar satu tahun per timeframe
+    (1D 250, 4h 500, 1h 1.500 bar); ke kanan bebas ke masa depan kosong (minimal 3 bar tetap terlihat), ke kiri berhenti di
+    awal data; geser di tampilan awal pun boleh (seperti Terminal); smooth C15: zoom roda meluncur dan berlapis, drag
+    mengikuti lalu meluncur dengan gesekan, sumbu harga yang menyesuaikan meluncur 50 ms, Reset dan double-click sumbu
+    meluncur balik, reduced motion langsung. Penyimpangan dari C2 (zoom-out berhenti di tanggal data) atas permintaan user.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
