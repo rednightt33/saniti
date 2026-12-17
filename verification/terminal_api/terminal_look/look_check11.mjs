@@ -483,25 +483,24 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   await p.screenshot({ path:`${SP}/look11_inv_fl52_user3.png`, clip:await p.locator('.ind-box[data-def="FL52"]').boundingBox() });
   check('Broker Inventory box: 3 after two removals, shorter, fitted', I.inv3.rows === 3 && I.inv3.h < I.inv5.h && I.inv5.gap <= 2 && I.inv3.gap <= 2, I);
   /* the view moves (zoomed out): the rule's brokers of the new view are added; the ones taken off are not */
-  /* EXEC-FEATURE-ADD-17DEC: the wheel on a point of the price pane that no box covers (the boxes grew with FA3-FA5; at the
-     chart's middle the wheel scrolled the Loaders box, so the view never moved and these steps passed without it). The point
-     is sought from the right: a zoom keeps the point under the pointer, so a point at the left zoomed the view out past the
-     newest candle into empty dates (1428-3532 on a 1435-candle export), where the rule found no broker of the view */
-  const freeSpot = () => p.evaluate(() => { const c = document.querySelector('#chart').getBoundingClientRect(), boxes = [...document.querySelectorAll('.ind-box:not([hidden])')].map(b => b.getBoundingClientRect());
-    for (const fy of [0.55, 0.7, 0.4]) for (let fx = 0.8; fx >= 0.12; fx -= 0.04) { const x = c.left + c.width * fx, y = c.top + c.height * fy;
-      if (!boxes.some(r => x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 4 && y <= r.bottom + 4) && document.elementFromPoint(x, y)?.closest('#chart')) return { x, y } } return null });
-  const cb = await p.locator('#chart').boundingBox(), spot = await freeSpot(); await p.mouse.move(spot.x, spot.y);
+  /* EXEC-FEATURE-ADD-17DEC and ERRORS M883: the view is moved through the chart's own range (before, the wheel at the
+     chart's middle scrolled the Loaders box and the view never moved, so these steps passed without it; then a wheel at a
+     free point moved the view past the newest candle or onto years with no broker rows: the BBRI export holds 112 broker
+     sessions, 2026-06-02 to 2026-11-09, at price candles 1297-1410 of 1432, where the rule has no broker to pick). Each
+     view keeps the newest candles, so it holds broker sessions whatever the export's length */
+  const setView = (lo, hi) => p.evaluate(([lo, hi]) => { const ts = document.querySelector('#chart').__smoothNav?.chart.timeScale(); const r = ts.getVisibleLogicalRange();
+    ts.setVisibleLogicalRange({ from:r.to - lo, to:r.to - hi }) }, [lo, hi]);
+  const cb = await p.locator('#chart').boundingBox();
   I.viewBefore = await p.evaluate(() => JSON.stringify(document.querySelector('#chart').__smoothNav?.chart.timeScale().getVisibleLogicalRange()));
-  for (let k = 0; k < 4; k++) { await p.mouse.wheel(0, 400); await p.waitForTimeout(80) }
+  await setView(400, 0);                                                    // zoomed out: 400 candles to the newest
   await p.mouse.move(cb.x + cb.width + 40, cb.y + 10); await p.waitForTimeout(1400); I.box2 = await invBox();
   I.viewAfter = await p.evaluate(() => JSON.stringify(document.querySelector('#chart').__smoothNav?.chart.timeScale().getVisibleLogicalRange()));
-  check('the wheel moved the view (the steps below read a new view)', I.viewBefore !== I.viewAfter, { before:I.viewBefore, after:I.viewAfter, spot });
+  check('the view moved (the steps below read a new view)', I.viewBefore !== I.viewAfter, { before:I.viewBefore, after:I.viewAfter });
   check('after the view moves: the kept broker stays, the ones taken off are not added again, at most 10', I.box2.rows.some(r => r.code === kept && !r.auto)
     && !I.box2.rows.some(r => gone.includes(r.code)) && I.box2.rows.length >= 3 && I.box2.rows.length <= 10, { gone, kept, box2:I.box2.rows.map(r => r.code) });
   /* Auto-pick off: the list stays as it is when the view moves; on: the kept broker first and the rule's of the view */
   await p.click('.ind-box[data-def="FL52"] .ldb-sw[data-act="autooff"]'); await p.waitForTimeout(400); I.frozen = await invBox(); I.swOff = await swOf('FL52', 'Auto-pick');
-  { const s2 = await freeSpot(); await p.mouse.move(s2.x, s2.y) }
-  for (let k = 0; k < 6; k++) { await p.mouse.wheel(0, -400); await p.waitForTimeout(80) }
+  await setView(150, 0);                                                    // zoomed in again, the newest candles kept
   await p.mouse.move(cb.x + cb.width + 40, cb.y + 10); await p.waitForTimeout(1400); I.frozenMoved = await invBox();
   /* the same brokers (the grouped table orders them by their net, which follows the view: FA4) */
   check('Auto-pick off: the switch shows off and the list does not follow the view', I.swOff?.on === 'false' && I.frozenMoved.rows.map(r => r.code).sort().join() === I.frozen.rows.map(r => r.code).sort().join(),
@@ -553,8 +552,8 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   check('right panel: Keep fades the A (UD170), × leaves one fewer', I.panelKeep.marks[I.panelKeep.codes.indexOf(pk)] === null && I.panelKeep.kept[I.panelKeep.codes.indexOf(pk)] === true && I.panelKeep.marks.filter(Boolean).length === I.panel.n - 1 && I.panelUser.n === I.panel.n - 1, I);
   /* Auto-pick off: the panel does not follow the view; on again: the kept broker first, the rule's of the view after it */
   await p.click('#invLegend .rp-autosw'); await p.waitForTimeout(300); I.panelOff = await panel();
-  const cb2 = await p.locator('#chart').boundingBox(); await p.mouse.move(cb2.x + cb2.width * 0.6, cb2.y + cb2.height * 0.85);   // under the boxes
-  for (let k = 0; k < 8; k++) { await p.mouse.wheel(0, -400); await p.waitForTimeout(80) }     // zoomed in on an earlier stretch
+  const cb2 = await p.locator('#chart').boundingBox();
+  await setView(90, 15);                                                    // an earlier stretch that still holds broker sessions
   await p.mouse.move(cb2.x + cb2.width + 40, cb2.y + 10); await p.waitForTimeout(1400); I.panelOffMoved = await panel();
   check('right panel Auto-pick off: the switch off, the list as it was after the view moved', I.panelOff.auto?.on === 'false' && I.panelOffMoved.codes.join() === I.panelUser.codes.join(),
     { off:I.panelOff.auto, before:I.panelUser.codes, after:I.panelOffMoved.codes });
