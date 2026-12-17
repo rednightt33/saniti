@@ -1,7 +1,9 @@
 /* Card 1: the universe (the prototype's renderUniverse, scopeChips, QF, usec, renderPop, renderDrawer), on the wire
    universe of report 8.5. Kept: Sector and Industry (lists and counts from catalog.groupings, unclassified stocks
    counted apart, P15), Liquidity (ADV20 ≥ Rp B and price ≥ Rp; defaults 1 B and 50). Shown disabled with their reason
-   (P11 a): Board, Market cap, Free float, Special notation (off, its chip removed). New (P4): the chips
+   (P11 a): Board, Free float, Special notation (off, its chip removed). Market cap (EXEC-MCAP M5-4, cap-filter.ts): Min
+   and Max in Rp T and the prototype's buckets, one metric filter on the catalog's cap entry, offered when the catalog
+   says the publication carries it, disabled with the catalog's reason otherwise. New (P4): the chips
    "Traded on E" and "No price break or anomaly", on by default, each naming how many tickers it hides. One rule for
    "Clear all" and both liquidity clears: back to the documented defaults (report 9.2).
    EXEC-SCREENER-STOCK-LISTS (user 2026-11-09, option 1A): Index and Group (konglomerasi) beside Sector and Industry, from
@@ -25,6 +27,8 @@ import { layoutHooks, wide } from './layout/prefs.ts';
 import { afterPress } from './press.ts';
 import { keepField } from './keep-field.ts';
 import { baseTfHtml } from './timeframes.ts';
+import { bucketOf, bucketTitle, CAP_BUCKETS, CAP_ENTRY, CAP_NOTE, capIndex, capOn, capRangeOf, capRangeText, capReason, capVal, isCapCard, toggleBucket, withCapRange } from './cap-filter.ts';
+import { refuse } from './refuse.ts';
 
 const $ = (id: string) => document.getElementById(id)!;
 const FRESH = freshUniverse();
@@ -98,10 +102,10 @@ export function universeEdited(u = S.universe): boolean {
    list, a history floor: set by a saved screen) opens the list of every filter in full, with its remove (×) or Hide
    button, as before. */
 const ICON_OF: Record<string, string> = { sectors_in:'Sec', sectors_out:'−Sec', industries_in:'Ind', industries_out:'−Ind',
-  indices_in:LIST_TEXT.INDEX.icon, indices_out:'−' + LIST_TEXT.INDEX.icon, groups_in:LIST_TEXT.KONGLO.icon, groups_out:'−' + LIST_TEXT.KONGLO.icon, include_unclassified:'Unc', adv:'Rp', price:'Px', min_history_bars:'Hist', tickers:'Tkr', traded:'Trd', breaks:'Brk' };
+  indices_in:LIST_TEXT.INDEX.icon, indices_out:'−' + LIST_TEXT.INDEX.icon, groups_in:LIST_TEXT.KONGLO.icon, groups_out:'−' + LIST_TEXT.KONGLO.icon, include_unclassified:'Unc', adv:'Rp', price:'Px', cap:'Cap', min_history_bars:'Hist', tickers:'Tkr', traded:'Trd', breaks:'Brk' };
 /** the More filters group (layout/filters.ts FKEYS) that sets an active filter, or null when none does */
 const GROUP_OF_FILTER: Record<string, FKey> = { sectors_in:'sector', sectors_out:'sector', include_unclassified:'sector', industries_in:'industry',
-  industries_out:'industry', indices_in:'index', indices_out:'index', groups_in:'group', groups_out:'group', adv:'liq', price:'liq', traded:'quality', breaks:'quality' };
+  industries_out:'industry', indices_in:'index', indices_out:'index', groups_in:'group', groups_out:'group', adv:'liq', price:'liq', cap:'cap', traded:'quality', breaks:'quality' };
 export function filterGroup(key: string): FKey | null {
   const g = GROUP_OF_FILTER[key] ?? (/^f\d+$/.test(key) ? 'metric' : null);
   return g && shownFKeys().includes(g) ? g : null;
@@ -139,7 +143,9 @@ function scopeChips(): { html: string; removable: number; texts: string[] } {
   if (U.price_min != null) add('Price ≥', `Rp ${nf(U.price_min)}`, U.price_min === UNIVERSE_DEFAULTS.price_min ? null : 'price', 'Last close. Default Rp 50.', 'price');
   if (U.min_history_bars != null) add('History ≥', `${nf(U.min_history_bars)} sessions`, 'min_history_bars');
   if (U.tickers?.length) add('Tickers', U.tickers.length > 3 ? `${U.tickers.length} stocks` : U.tickers.join(', '), 'tickers');
-  U.filters.forEach((f, i) => add('Filter', condText(ctx.byKey.get(f.entry || ''), f), 'f' + i));
+  // EXEC-MCAP M5-4: the market-cap card is the Market cap chip (its group in More filters); the others are Filter chips
+  const ci = capIndex(U.filters);
+  U.filters.forEach((f, i) => i === ci ? add('Market cap', capVal(U.filters), 'f' + i, CAP_NOTE, 'cap') : add('Filter', condText(ctx.byKey.get(f.entry || ''), f), 'f' + i));
   const h = hidden(), E = ctx.catalog?.data.evaluation_date || null;
   if (U.traded_on_eval_date) add(chipTraded(E), h ? `hides ${h.stale}` : '', 'traded', 'Hides stale stocks (no trade on the evaluation date). Remove to list them with a remark.');
   else { out.push(`<span class="fchip off" title="Stale stocks are listed with a remark">Stale shown <b>${h ? h.stale : ''}</b><button class="link" data-uhide="traded" style="margin-left:4px">Hide</button></span>`); icon('traded', `Stale stocks shown${h ? ` (${h.stale})` : ''}`, '', 'off') }
@@ -158,17 +164,18 @@ const QF: QFDef[] = [
   // unless a list filter is set (it must stay reachable to be removed)
   ['index', 'Index', u => listsOn() || listsSet(u) ? listVal(u) : 'No data', listsSet, () => !ctx.catalog || listsOn() || listsSet(S.universe) ? null : listsReason()],
   ['sector', 'Sector', sectorVal, u => !!(u.sectors_in?.length || u.sectors_out?.length || u.industries_in?.length || u.industries_out?.length)],
-  ['cap', 'Market Cap', () => 'No data', () => false, T.noCap],
+  // EXEC-MCAP M5-4: with data once the catalog offers the cap entry; disabled with its reason while it does not, unless a
+  // market-cap filter is set (it must stay reachable to be removed)
+  ['cap', 'Market cap', u => capOn() || capIndex(u.filters) >= 0 ? capVal(u.filters) : 'No data', u => capIndex(u.filters) >= 0, () => !ctx.catalog || capOn() || capIndex(S.universe.filters) >= 0 ? null : capReason()],
   ['liq', 'Liquidity', u => `ADV ≥ Rp ${nf(advB(u) ?? 0, (advB(u) ?? 0) % 1 ? 1 : 0)}B`, u => !isDefaultLiq(u)],
   ['board', 'Board', () => 'No data', () => false, T.noBoard],
 ];
 
-/** the prototype's market-cap buckets (CAPB, IDR T), shown disabled: market cap has no data (EXEC-MCAP) */
-const CAPB: [string, string][] = [['Mega', '≥ 200T'], ['Big', '50–200T'], ['Mid', '10–50T'], ['Small', '1–10T'], ['Micro', '< 1T']];
 
 const metricOpts = (cur: string | null) => {
-  // a flow indicator is a condition (read at its own broker data date, with its setup), not a universe filter
-  const list = byGroup(ctx.entries.filter(e => e.kind !== 'indicator' && !e.flow && e.opts.some(o => o.kind === 'value')));
+  // a flow indicator is a condition (read at its own broker data date, with its setup), not a universe filter; market cap
+  // is set in its own group (EXEC-MCAP M5-4), listed here only for a card that already names it
+  const list = byGroup(ctx.entries.filter(e => e.kind !== 'indicator' && !e.flow && e.opts.some(o => o.kind === 'value') && (e.key !== CAP_ENTRY || cur === CAP_ENTRY)));
   const groups = [...new Set(list.map(e => e.group))];
   return `${cur ? '' : '<option value="" selected disabled>Pick a metric…</option>'}` + groups.map(g => `<optgroup label="${esc(g)}">${list.filter(e => e.group === g)
     .map(e => `<option value="${esc(e.key)}" ${e.key === cur ? 'selected' : ''} ${e.available ? '' : `disabled title="${esc(e.reason || '')}"`}>${esc(e.label)}${e.available ? '' : ' — no data'}</option>`).join('')}</optgroup>`).join('');
@@ -183,7 +190,7 @@ function usec(k: string): string {
     case 'board': return `<div class="k">Listing board <small>· no data</small></div><div class="chips">${['Main', 'Development'].map(b => `<button class="chip" disabled title="${esc(T.noBoard)}">${b}</button>`).join('')}</div><div class="note">${esc(T.noBoard)}</div>`;
     case 'liq': {
       const ab = advB(U);
-      return `<div class="k">Liquidity & price</div><div class="mini3"><label class="fld"><span>Avg value ≥ Rp B</span><input class="inp" type="number" step="any" min="0" data-u="adv" value="${ab ?? ''}" placeholder="any"></label><label class="fld"><span>Price ≥ Rp</span><input class="inp" type="number" min="0" data-u="price" value="${U.price_min ?? ''}" placeholder="any"></label><label class="fld" title="${esc(T.noFreeFloat)}"><span>Free float ≥ %</span><input class="inp" type="number" disabled placeholder="no data" aria-label="Free float: no data"></label></div>`;
+      return `<div class="k">Liquidity & price</div><div class="mini3"><label class="fld"><span>Avg value ≥ Rp B</span><input class="inp" type="number" step="any" min="0" data-u="adv" value="${ab ?? ''}" placeholder="any"></label><label class="fld"><span>Price ≥ Rp</span><input class="inp" type="number" min="0" data-u="price" value="${U.price_min ?? ''}" placeholder="any"></label><label class="fld" title="${esc(T.noFreeFloat)}"><span>Free float ≥ %</span><input class="inp" type="number" disabled placeholder="not yet" aria-label="Free float: not offered yet"></label></div>`;
     }
     case 'sector': {
       const g = grouping('sector');
@@ -193,15 +200,20 @@ function usec(k: string): string {
           return `<button class="chip ${st}" data-sector="${esc(v.value)}" aria-pressed="${st ? 'true' : 'false'}" aria-label="${esc(v.value)}: ${st === 'on' ? 'included' : st === 'ex' ? 'excluded' : 'no filter'}">${esc(v.value)} <small>${nf(v.tickers)}</small></button>`; }).join('')}</div>
         ${g.unclassified ? `<label class="chk" title="An include filter (sector or industry) keeps a stock without that classification only when this is on; an exclude filter never drops it."><input type="checkbox" data-u="include_unclassified" ${U.include_unclassified ? 'checked' : ''}>Unclassified (${nf(g.unclassified)}): keep them with an include filter</label>` : ''}`;
     }
-    // the prototype's buckets (CAPB) stay visible, disabled with the reason; their bounds are still open (P11)
-    case 'cap': return `<div class="k">Market cap <small>· no data</small></div><div class="mini2"><input class="inp" disabled placeholder="Min" aria-label="Min market cap: no data"><input class="inp" disabled placeholder="Max" aria-label="Max market cap: no data"></div><div class="chips">${CAPB.map(([b, r]) => `<button class="chip" disabled title="${esc(`${b} (${r}, the prototype's bounds). ${T.noCap}`)}">${b}</button>`).join('')}</div><div class="note">${esc(T.noCap)}</div>`;
+    // EXEC-MCAP M5-4 (MC7: the prototype's bounds): Min and Max in Rp T and the buckets, one metric filter (cap-filter.ts);
+    // without the catalog's cap entry the same fields, disabled with its reason (a set filter stays removable by its chip)
+    case 'cap': {
+      const r = capRangeOf(U.filters), on = capOn(), b = bucketOf(r), why = on ? '' : capReason();
+      const dis = on ? '' : `disabled title="${esc(why)}"`;
+      return `<div class="k">Market cap <small data-capsum>· ${on ? (capIndex(U.filters) >= 0 ? esc(capRangeText(r)) : 'all sizes') : 'no data'}</small></div><div class="mini2"><label class="fld"><span>Min Rp T</span><input class="inp" type="number" step="any" min="0" data-u="capmin" value="${r.min ?? ''}" placeholder="any" ${dis}></label><label class="fld"><span>Max Rp T</span><input class="inp" type="number" step="any" min="0" data-u="capmax" value="${r.max ?? ''}" placeholder="any" ${dis}></label></div><div class="chips">${CAP_BUCKETS.map(x => `<button class="chip ${b === x.name ? 'on' : ''}" data-capb="${x.name}" aria-pressed="${b === x.name}" title="${esc(on ? bucketTitle(x) : `${bucketTitle(x)}. ${why}`)}" ${on ? '' : 'disabled'}>${x.name} <small>${esc(capRangeText(x))}</small></button>`).join('')}</div><div class="note">${esc(on ? CAP_NOTE : why)}</div>`;
+    }
     case 'industry': {
       const g = grouping('industry');
       if (!g) return '';
       return `<div class="k">Industries <small>· ${U.industries_in?.length ? U.industries_in.length + ' selected' : 'all'}</small></div><div class="indlist">${g.values.map(v => `<label class="chk"><input type="checkbox" data-tog="industries_in" data-v="${esc(v.value)}" ${U.industries_in?.includes(v.value) ? 'checked' : ''}>${esc(v.value)} <span class="muted">${nf(v.tickers)}</span></label>`).join('')}${g.unclassified ? `<span class="note">Unclassified: ${nf(g.unclassified)}</span>` : ''}</div>`;
     }
     case 'metric': {
-      const rows = U.filters.map((f, i) => filterRow(f, i)).join('');
+      const ci = capIndex(U.filters), rows = U.filters.map((f, i) => i === ci ? '' : filterRow(f, i)).join('');   // market cap: its own group
       const pend = pendingFilter ? `<div class="frow"><select class="sel" data-fnew aria-label="Metric">${metricOpts(null)}</select><span></span><span></span><button class="iconbtn sm" data-act="fcancel" title="Cancel" aria-label="Cancel">${ico(IC.x, 's')}</button></div>` : '';
       return `<div class="k">Metric filters <small>· value tests applied before any condition</small></div>${rows}${pend}<div><button class="btn sm" data-act="addfund">${ico(IC.plus, 's')}Add metric filter</button></div>`;
     }
@@ -266,6 +278,17 @@ export function updateUniverseLight() {
   // the open popover's Clear follows an edit made in it (the prototype left it as it was when the popover opened)
   const qc = document.querySelector('#pop [data-uqclear]') as HTMLButtonElement | null, q = QF.find(x => x[0] === S.pop);
   if (qc && q) qc.disabled = !q[3](S.universe);
+  // EXEC-MCAP M5-4: the market-cap group follows a typed bound (its bucket chips and the range in its heading)
+  const cr = capRangeOf(S.universe.filters), cb = bucketOf(cr), cset = capIndex(S.universe.filters) >= 0;
+  document.querySelectorAll<HTMLElement>('[data-capb]').forEach(el => { const on = el.dataset.capb === cb; el.classList.toggle('on', on); el.setAttribute('aria-pressed', String(on)) });
+  if (capOn()) document.querySelectorAll<HTMLElement>('[data-capsum]').forEach(el => { el.textContent = `· ${cset ? capRangeText(cr) : 'all sizes'}` });
+  // EXEC-MCAP check D-03: both bound fields show the range applied (a field whose number was refused gives way to it once
+  // the other one applies), except the field being typed in
+  document.querySelectorAll<HTMLInputElement>('[data-u="capmin"],[data-u="capmax"]').forEach(el => {
+    if (el === document.activeElement) return;
+    const v = el.dataset.u === 'capmin' ? cr.min : cr.max;
+    el.value = v == null ? '' : String(v); el.setCustomValidity('');
+  });
   // the dialog's group list follows the edit; the industry list follows the sectors
   const dr = $('drawerHost').querySelector('.drawer');
   if (dr) { const nav = dr.querySelector('.fnav'); if (nav) nav.outerHTML = fnavHtml(); FKEYS.forEach(k => dr.querySelector(`.dsec[data-k="${k}"]`)?.classList.toggle('unset', !!unsetClass(k))); scopeIndustries(dr); spy(dr) }
@@ -273,7 +296,7 @@ export function updateUniverseLight() {
 }
 
 /** the control a re-render replaces, found again by its data attributes (focus stays on it for keyboard users) */
-const FOCUS_KEYS = ['u', 'sector', 'list', 'lsearch', 'tog', 'f', 'fdel', 'uqclear', 'act'] as const;
+const FOCUS_KEYS = ['u', 'sector', 'list', 'lsearch', 'tog', 'f', 'fdel', 'uqclear', 'capb', 'act'] as const;
 function focusSel(a: Element | null): string | null {
   if (!(a instanceof HTMLElement)) return null;
   const d = a.dataset, k = FOCUS_KEYS.find(x => d[x] != null);
@@ -305,6 +328,7 @@ const QCLEAR: Record<string, (u: UState) => void> = {
   sector:u => { u.sectors_in = []; u.sectors_out = []; u.industries_in = []; u.industries_out = []; u.include_unclassified = false },
   liq:u => { u.adv20_min_idr = FRESH.adv20_min_idr; u.price_min = FRESH.price_min },
   index:u => { u.indices_in = []; u.indices_out = []; u.groups_in = []; u.groups_out = [] },
+  cap:u => { u.filters = u.filters.filter(f => !isCapCard(f)) },
 };
 export function renderPop() {
   const el = $('pop');
@@ -337,8 +361,8 @@ export function renderDrawer() {
   const h = $('drawerHost');
   if (!S.drawer) { h.innerHTML = ''; return }
   // EXEC-SCREENER-V21: a centred dialog; the groups with data, in the reference order, with a group list that follows the
-  // scroll (layout/filters.ts). Index, board, market cap, free float and special notation have no data: they are listed
-  // with their reasons under "Not available yet" in the filter bar.
+  // scroll (layout/filters.ts). Board, free float and special notation have no data (index and market cap while the
+  // catalog does not offer them): they are listed with their reasons under "Not available yet" in the filter bar.
   const body = () => `<div class="drawer-wrap" data-dwrap><aside class="drawer ${drawerClass()}" role="dialog" aria-modal="true" aria-label="More filters"><div class="drawer-h"><div style="flex:1"><strong>More filters</strong><small>Who is eligible before any condition runs. Indicator tests live in the Screen builder.</small></div><button class="iconbtn sm" data-act="drawerclose" title="Close" aria-label="Close">${ico(IC.x)}</button></div>
     ${fnavHtml()}<div class="drawer-b">${shownFKeys().map(k => `<div class="dsec ${unsetClass(k)}" data-k="${k}" id="f-${k}">${k === 'industry' ? usec(k).replace('</small></div>', `</small>${indScopeHtml()}</div>`) : usec(k)}</div>`).join('')}</div>
     <div class="drawer-f"><button class="btn" data-act="resetU">${ico(IC.reset, 's')}Reset universe</button><span class="note" style="align-self:center" data-ucount>${uCountTxt()}</span><button class="btn primary" data-act="drawerclose">Done</button></div></aside></div>`;
@@ -390,10 +414,11 @@ export function onUniverseClick(b: HTMLElement): boolean {
   if (d.flist !== undefined) { setFlist(!flistOpen); return true }
   if (d.fopen) { setFlist(false); openDrawerAt(d.fopen); return true }
   // EXEC-SCREENER-V21: on a wide screen a quick filter opens More filters at its group (reference layout.js 616-626)
-  if (d.qf) { if (wide() && (d.qf === 'sector' || d.qf === 'liq' || d.qf === 'index') && layoutHooks.openFiltersAt(d.qf)) return true; openPop(d.qf); return true }
+  if (d.qf) { if (wide() && (d.qf === 'sector' || d.qf === 'liq' || d.qf === 'index' || d.qf === 'cap') && layoutHooks.openFiltersAt(d.qf)) return true; openPop(d.qf); return true }
   if (d.na != null) { toggleNa(b); return true }
   if (d.act === 'uopen') { setFiltersFolded(false); return true }
   if (d.uqclear) { QCLEAR[d.uqclear]?.(U); edit(); return true }
+  if (d.capb) { U.filters = toggleBucket(U.filters, d.capb); edit(); return true }
   if (d.sector) {
     const s = d.sector; U.sectors_in ||= []; U.sectors_out ||= [];
     if (U.sectors_in.includes(s)) { U.sectors_in = U.sectors_in.filter(x => x !== s); U.sectors_out.push(s) }
@@ -448,10 +473,24 @@ export function onUniverseField(el: HTMLInputElement | HTMLSelectElement): boole
   if (d.u) {
     if (el.type === 'checkbox') { (U as any)[d.u] = (el as HTMLInputElement).checked; edit(); return true }
     const raw = el.value.trim(), v = raw === '' ? null : Number(raw);
-    if (v != null && (!Number.isFinite(v) || v < 0)) { el.setCustomValidity('Enter a number ≥ 0, or leave empty for any.'); el.reportValidity(); return true }
+    if (v != null && (!Number.isFinite(v) || v < 0)) { refuse(el, 'Enter a number ≥ 0, or leave empty for any.'); return true }
     el.setCustomValidity('');
     if (d.u === 'adv') { const idr = v == null ? null : Math.round(v * 1e9); if (U.adv20_min_idr === idr) return true; U.adv20_min_idr = idr }
     else if (d.u === 'price') { if (U.price_min === v) return true; U.price_min = v }
+    else if (d.u === 'capmin' || d.u === 'capmax') {
+      // EXEC-MCAP M5-4: the market-cap range (Rp T) is the pair of fields as typed, not one field against the stored other
+      // bound (check D-03/E-01: a Min refused against the old Max applies once the Max typed next makes the pair valid);
+      // a pair with the Min above the Max is refused at the field just edited
+      const r = capRangeOf(U.filters), other = el.closest('.mini2')?.querySelector<HTMLInputElement>(`[data-u="${d.u === 'capmin' ? 'capmax' : 'capmin'}"]`);
+      const oraw = other?.value.trim() ?? '', on = oraw === '' ? null : Number(oraw);
+      const ob = other == null || (on != null && (!Number.isFinite(on) || on < 0)) ? (d.u === 'capmin' ? r.max : r.min) : on;
+      const next = d.u === 'capmin' ? { min:v, max:ob } : { min:ob, max:v };
+      if (next.min != null && next.max != null && next.min > next.max) { refuse(el, 'The Min is above the Max.'); return true }
+      other?.setCustomValidity('');
+      if (next.min === r.min && next.max === r.max) return true;
+      U.filters = withCapRange(U.filters, next);
+      edit('universe-light'); return true;   // the field keeps its typing; updateUniverseLight syncs the buckets
+    }
     edit('universe-light'); return true;
   }
   if (d.fnew != null) {
@@ -471,7 +510,7 @@ export function onUniverseField(el: HTMLInputElement | HTMLSelectElement): boole
     }
     if (k === 'op') { f.opt = el.value; edit(); return true }
     const v = el.value === '' ? '' : Number(el.value);
-    if (v === '' || !Number.isFinite(v)) { el.setCustomValidity('Enter a number.'); el.reportValidity(); return true }
+    if (v === '' || !Number.isFinite(v)) { refuse(el, 'Enter a number.'); return true }
     el.setCustomValidity('');
     if ((f as any)[k] === v) return true;
     (f as any)[k] = v; edit('universe-light'); return true;

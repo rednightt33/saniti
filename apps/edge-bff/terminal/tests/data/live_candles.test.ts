@@ -138,10 +138,11 @@ describe('what a live change does to the candles', () => {
 
 describe('the badge', () => {
   const at = Date.parse('2026-12-10T03:42:13Z');                     // 10:42:13 WIB
-  it('says live, the delay and the time of the last change', () => {
+  it('says the delay and the time of the last change, and live only without a delay (SY14 A)', () => {
     expect(wibTime(at)).toBe('10:42:13');
-    expect(badgeText({ status:'live', delay:{ BBRI:600 }, changedAt:{ BBRI:at } }, 'BBRI')).toBe('Live · 10 min delay · updated 10:42:13 WIB');
-    expect(badgeText({ status:'live', delay:{ BBRI:600 }, changedAt:{} }, 'BBRI')).toBe('Live · 10 min delay');
+    expect(badgeText({ status:'live', delay:{ BBRI:600 }, changedAt:{ BBRI:at } }, 'BBRI')).toBe('Delayed 10 min · updated 10:42 WIB');
+    expect(badgeText({ status:'live', delay:{ BBRI:600 }, changedAt:{} }, 'BBRI')).toBe('Delayed 10 min');
+    expect(badgeText({ status:'live', delay:{ BBRI:0 }, changedAt:{ BBRI:at } }, 'BBRI')).toBe('Live · updated 10:42:13 WIB');
   });
   it('says paused when the worker or the stream stopped, and nothing for a ticker the stream does not carry', () => {
     expect(badgeText({ status:'retrying', delay:{ BBRI:600 }, changedAt:{ BBRI:at } }, 'BBRI')).toBe('Live data paused · last update 10:42:13 WIB');
@@ -252,5 +253,58 @@ describe('the feed', () => {
     f.chart('15m', 'BBRI');
     expect(f.store.bars('D', 'BBRI').length).toBe(0);
     f.stop();
+  });
+});
+
+// EXEC-SYNC-15DES SY1b (the user 2026-12-15: "Ok A saja."): today's daily candle once an hour for a visitor.
+describe('the hourly candle', () => {
+  const hourlyGateway = (answers: { status: number; body?: unknown }[]) => {
+    const calls: string[] = [], sleeps: number[] = [];
+    let k = 0;
+    const fetch = vi.fn(async (url: string) => {
+      calls.push(url);
+      const a = answers[Math.min(k++, answers.length - 1)];
+      return new Response(a.body === undefined ? '' : JSON.stringify(a.body), { status:a.status, headers:{ 'Content-Type':'application/json' } });
+    });
+    const sleep = vi.fn(async (ms: number) => { sleeps.push(ms); await new Promise(r => setTimeout(r, 1)) });
+    return { fetch, sleep, calls, sleeps };
+  };
+  it('asks the hourly route for the tickers the principal holds only, takes the candle, and asks again at next_at', async () => {
+    const now = Date.parse('2026-12-10T05:25:00Z');
+    const asOf = Date.parse('2026-12-10T05:00:00Z') / 1000;
+    const g = hourlyGateway([{ status:200, body:{ tf:'D', as_of:asOf, next_at:asOf + 4800, bars:[wire('D', 'BBCA', '2026-12-10T02:00:00Z', 9100, asOf)] } }]);
+    const f = new LiveFeed({ fetch:g.fetch as any, sleep:g.sleep, now:() => now });
+    f.setMode(true);
+    f.setHolds(t => t === 'BBCA');                                    // a visitor's plan: BBCA only, no IHSG
+    const seen: number[] = [];
+    f.onBars(b => seen.push(...b.map(x => x.c)));
+    f.chart('D', 'BBCA');
+    await f.ready(1000); await settle();
+    expect(g.calls[0]).toBe('/api/v1/live/hourly?tickers=BBCA');      // never IHSG: it would be refused
+    expect(seen).toEqual([9100]);
+    expect(f.state.hourly).toEqual({ asOf, nextAt:asOf + 4800 });
+    expect(g.sleeps[0]).toBeGreaterThanOrEqual((asOf + 4800) * 1000 - now);   // the next ask at next_at, not before
+    expect(badgeText(f.state, 'BBCA')).toBe(`Hourly · prices as of ${wibTime(asOf * 1000)} WIB`);
+    f.chart('15m', 'BBCA');                                           // an intraday chart: no hourly candle
+    expect(f.state.status).toBe('off');
+    f.stop();
+  });
+  it('stops for good on a refusal, and holds a stream to the tickers the principal holds too', async () => {
+    const g = hourlyGateway([{ status:404 }]);
+    const f = new LiveFeed({ fetch:g.fetch as any, sleep:g.sleep });
+    f.setMode(true);
+    f.chart('D', 'BBCA');
+    await f.ready(1000); await settle();
+    expect(f.state.status).toBe('off');
+    f.chart('D', 'BBCA');
+    await settle();
+    expect(g.fetch).toHaveBeenCalledTimes(1);
+    const s = hourlyGateway([{ status:403 }]);
+    const streamed = new LiveFeed({ fetch:s.fetch as any, sleep:s.sleep });
+    streamed.setHolds(t => t === 'BBCA');                              // Free at the release: BBCA only
+    streamed.chart('D', 'BBCA');
+    await settle();
+    expect(s.calls[0]).toMatch(/^\/api\/v1\/live\/bars\?tf=D&tickers=BBCA&since=\d+$/);
+    streamed.stop();
   });
 });

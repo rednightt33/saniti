@@ -1553,19 +1553,21 @@
         "value"
       ],
       "unit": "IDR",
-      "formula": "close x shares outstanding on the same split basis",
-      "interpretation": "Company size.",
-      "misuse": "Shares must be on the price's split basis; the plan for the shares-outstanding data still waits for approval.",
-      "evidence": "report APPENDIX C.3; verification/screener/audit/fundamentals_universe.md section 3.1 (#1)",
+      "formula": "close x shares outstanding at the evaluation date (TradingView's share count; for a stock without a trade that day, its last close within 20 sessions)",
+      "interpretation": "Company size: how much the market values the whole company.",
+      "misuse": "A size, not liquidity (that is the average value traded). A stock without a share count at TradingView has no market cap and fails a market-cap filter.",
+      "evidence": "EXEC.md EXEC-MCAP M5-4; verification/mcap/M0.md; publisher.py xsection_mcap_doc",
       "requires": {
-        "file": "fundamentals",
+        "file": "mcap",
         "columns": [
-          "cap"
+          "market_cap"
         ]
       },
       "decision": null,
       "applies_to": null,
-      "unavailable_reason": "Market cap waits for its shares-outstanding data (planned, not yet approved) and a decision on its size buckets."
+      "unavailable_reason": "Market cap is published with the daily prices, from the first publication that carries it.",
+      "row": "cap",
+      "short": "Mkt cap"
     },
     {
       "id": "pe",

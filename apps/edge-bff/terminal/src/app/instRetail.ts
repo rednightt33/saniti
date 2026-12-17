@@ -24,6 +24,7 @@ import { sortClick, sortMark, sortNote, sortRows, type SortKey } from '../../../
 
 const WINDOWS = [20, 40, 60] as const;
 const SD_LEN = 120;                                   // FL34's default STD look-back (flowRegistry.json FL34 sd_len)
+const OUT_N = 20;                                     // R1 (UD277): "Outside band N of 20", the last 20 candles up to Now
 const INST = 'Institutional-heavy', RETAIL = 'Retail-heavy';
 const UP = '#089981', DOWN = '#f23645', UP_FADED = '#9fd5cb', DOWN_FADED = '#f8b2b8', INST_C = '#3861e8', RET_C = '#df8a1e';
 const GRID = '#f0f0f0', AXIS = '#d4d4d4';
@@ -113,33 +114,63 @@ export function initInstRetail(ctx: Ctx) {
 
   /* ---- the section: FL34 rolling over the candles in view ---- */
   /* CHK1210-A5-5 (PAGE_PERFORMANCE rule 3): a view change redraws the figures, never the controls */
+  /* EXEC-TERMINAL-REFINE R1 (UD277, the user 2026-12-15, "Opsi 3b": "We'll go with opsi 3 ... Tapi tanpa yang saya kotakin
+     hitam. Dengan catatan, tulisan di kotak merah, angkanya kita bold dan besarkan juga."): the two choices on the left and,
+     beside them, a column of three figures (the user's red box): Now (FL34 on the last candle in view, bold and large, green
+     when institutional brokers lead and red when retail brokers do), vs mean (how many standard deviations Now is from the
+     mean of the 120 sessions before it, the STD band's middle) and Outside band (how many of the last 20 candles up to Now
+     were outside that band: the solid bars of STD band). The headline sentence under them is gone (the user's black box);
+     the lead's words and the date are in the figure's colour and its tooltip, and the chart's hover reads any day. The same
+     figures in both displays (Rolling and STD band): they describe the value, not the drawing, so switching the display
+     moves nothing. No blank space beside or under the choices (UI_TABLES_LAYOUT.md T3): both columns are as tall as the
+     taller and spread their rows over it, the segments stretch to the column, and the layout follows the panel's width
+     (fitTop): a wide panel keeps the labels left of the segments on one edge and sets Now beside two rows of label and
+     figure; a narrower one (the 316 px default, 280 px on smaller screens, the phone's drawer) puts each label above its
+     segment and the three figures under one another. */
   let ctlKey = '';
+  const STATS = `<div class="ir-stats" role="group" aria-label="FL34 on the last candle in view">`
+    + `<div class="ir-st ir-st-now"><span class="ir-stl">Now</span><b class="ir-stv">—</b></div>`
+    + `<div class="ir-st"><span class="ir-stl">vs mean</span><b class="ir-stv">—</b></div>`
+    + `<div class="ir-st"><span class="ir-stl">Outside band</span><b class="ir-stv">—</b></div></div>`;
   const shell = () => {
-    if (!body!.querySelector(':scope > .ir-ctls')) { body!.innerHTML = '<div class="ir-ctls"></div><div class="ir-out"></div>'; ctlKey = '' }
+    if (!body!.querySelector(':scope > .ir-top')) { body!.innerHTML = `<div class="ir-top"><div class="ir-ctls"></div>${STATS}</div><div class="ir-out"></div>`; ctlKey = '' }
     return body!.querySelector('.ir-out') as HTMLElement;
   };
-  const controls = (ctl: string) => { shell(); if (ctl !== ctlKey) { body!.querySelector('.ir-ctls')!.innerHTML = ctl; ctlKey = ctl; wireSection() } stackCtls() };
-  /* the user 2026-12-11 (SS1, black box): "kalau dibuat tight akan 2 row spt itu, tapi kalau normal buat saja jadi 1 row":
-     both choices on one line while the panel is wide enough; when they wrap, each on its own row with the labels one width,
-     so the two segments start on one edge. Decided on the labels' own widths, so a row never flips back and forth. */
-  let ctlW = -1;
-  const stackCtls = () => {
-    const c = body!.querySelector(':scope > .ir-ctls') as HTMLElement | null; if (!c) return;
-    ctlW = c.clientWidth; c.classList.remove('stacked');
-    const k = [...c.children] as HTMLElement[];
-    c.classList.toggle('stacked', k.length > 1 && k.some(e => Math.abs(e.offsetTop - k[0].offsetTop) > 1));
+  const controls = (ctl: string) => { shell(); if (ctl !== ctlKey) { body!.querySelector('.ir-ctls')!.innerHTML = ctl; ctlKey = ctl; wireSection(); fitTop() } };
+  /* the wide layout while the segments keep their own width beside the labels and the figures; else the narrow one. Decided
+     on the wide layout's own widths, so it never flips back and forth (the user 2026-12-11, SS1: "kalau dibuat tight akan 2
+     row ..., tapi kalau normal buat saja jadi 1 row"; R1 keeps two rows and fills the room beside them) */
+  let topW = -1;
+  const fitTop = () => {
+    const top = body!.querySelector(':scope > .ir-top') as HTMLElement | null; if (!top) return;
+    topW = top.clientWidth; top.classList.add('wide');
+    const over = top.scrollWidth > top.clientWidth + 1 || [...top.querySelectorAll('.seg, .ir-stats')].some(e => e.scrollWidth > e.clientWidth + 1);
+    top.classList.toggle('wide', !over);
   };
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { const c = body!.querySelector(':scope > .ir-ctls') as HTMLElement | null; if (c && c.clientWidth !== ctlW) stackCtls() }).observe(body!);
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { const t = body!.querySelector(':scope > .ir-top') as HTMLElement | null; if (t && t.clientWidth !== topW) fitTop() }).observe(body!);
+  /* the three figures, written only when they change (PAGE_PERFORMANCE rule 3: a view change touches what shows it) */
+  const put = (el: HTMLElement, k: 'textContent' | 'className', v: string) => { if (el[k] !== v) el[k] = v };
+  const putTip = (el: HTMLElement, v: string) => { if (el.dataset.tip !== v) el.dataset.tip = v };
+  function stats(lv: number | null, z: number | null, out: number | null, n: number, at: string) {
+    const cells = [...body!.querySelectorAll('.ir-stats .ir-st')] as HTMLElement[]; if (cells.length !== 3) return;
+    const [nv, zv, ov] = cells.map(e => e.querySelector('.ir-stv') as HTMLElement);
+    put(nv, 'textContent', lv === null ? '—' : pctText(lv)); put(nv, 'className', `ir-stv ${lv === null ? '' : cls1(lv)}`.trim());
+    put(zv, 'textContent', z === null ? '—' : `${z < 0 ? '−' : z > 0 ? '+' : ''}${Math.abs(z).toFixed(1)} SD`);
+    put(ov, 'textContent', out === null ? '—' : `${out} of ${n}`);
+    putTip(cells[0], lv === null ? `Now|FL34 ${st.w}${U} on the last candle in view` : `Now · ${at}|FL34 ${st.w}${U} ${pctText(lv)}: ${lead(lv)}`);
+    putTip(cells[1], `vs mean|How far Now is from the mean of the ${SD_LEN} ${UNITS} before it, in standard deviations (the STD band's middle; its edges are ±1 SD)`);
+    putTip(cells[2], `Outside band|How many of the last ${n} ${UNITS} up to Now were outside the band, mean ± 1 SD of the ${SD_LEN} ${UNITS} before each (the solid bars of STD band)`);
+  }
   function drawSection() { const t0 = performance.now(); drawSection0(); body!.dataset.drawMs = (performance.now() - t0).toFixed(1) }
   function drawSection0() {
     const msg = why();
     /* the user 2026-12-10: "ini filter mesti di tambah label": each choice named on its row */
     controls(`<div class="rp-ctl ir-ctl"><span class="ir-lab">${ROLL}</span>${seg('w', String(st.w), WINDOWS.map(n => [String(n), `${n}${U}`] as [string, string]), ROLL)}</div>`
       + `<div class="rp-ctl ir-ctl"><span class="ir-lab">Display</span>${seg('view', st.view, [['rolling', 'Rolling'], ['std', 'STD band']], 'Display')}</div>`);
-    ($('irHint') as HTMLElement).textContent = `FL34 · ${st.w}${U}${st.view === 'std' ? ' · STD' : ''}`;
+    { const h = $('irHint') as HTMLElement, t = `FL34 · ${st.w}${U}${st.view === 'std' ? ' · STD' : ''}`; if (h.textContent !== t) { h.textContent = t; h.title = t } }   // R1: the whole hint on a narrow panel
     const out = shell();
-    if (msg || lastBroker() < 0) { out.innerHTML = `<div class="rp-empty">${msg || 'No broker data for this ticker.'}</div>`; S.geo = null; return }
-    if (!out.querySelector(':scope > .ir-plot')) out.innerHTML = '<div class="ir-now"></div><div class="ir-plot own-tip"></div><div class="ir-note"></div><div class="rp-sub"><span class="ir-subt"></span></div>';
+    if (msg || lastBroker() < 0) { out.innerHTML = `<div class="rp-empty">${msg || 'No broker data for this ticker.'}</div>`; S.geo = null; stats(null, null, null, OUT_N, ''); return }
+    if (!out.querySelector(':scope > .ir-plot')) out.innerHTML = '<div class="ir-plot own-tip"></div><div class="ir-note"></div><div class="rp-sub"><span class="ir-subt"></span></div>';
     const lb = lastBroker();
     S.F = { x0:-0.5, x1:lb + 0.5, y0:S.F ? S.F.y0 : -1, y1:S.F ? S.F.y1 : 1 };
     if (S.follow || !S.z) { const v = viewWin(); S.z = { ...v, y0:S.z ? S.z.y0 : -1, y1:S.z ? S.z.y1 : 1 } }
@@ -165,11 +196,13 @@ export function initInstRetail(ctx: Ctx) {
     if (S.yAuto) { z.y0 = -m; z.y1 = m; S.F!.y0 = -100; S.F!.y1 = 100; S.lastY = [-m, m] }
     S.autoNow = [-m, m];
     let last = -1; for (let i = k1; i >= k0; i--) if (v[i] !== null) { last = i; break }
-    const now = out.querySelector('.ir-now') as HTMLElement;
-    if (last < 0) now.innerHTML = '<span>No broker data in these candles.</span>';
+    /* R1: Now, vs mean and Outside band on the last candle in view with a value (the band of FL34's own earlier candles,
+       computed whatever the display) */
+    if (last < 0) stats(null, null, null, OUT_N, '');
     else { const lv = v[last] as number, up = o.upper[last], lo = o.lower[last];
-      const sd = std && up !== null && lo !== null && up - lo > 0 ? (() => { const zz = +((lv - (up + lo) / 2) / ((up - lo) / 2)).toFixed(1); return ` · ${zz < 0 ? '−' : zz > 0 ? '+' : ''}${Math.abs(zz).toFixed(1)} SD from its mean` })() : '';
-      now.innerHTML = `<b class="${cls1(lv)}">${pctText(lv)}</b><span>${lead(lv)} · ${endDay(last)}${sd}</span>` }
+      const zz = up !== null && lo !== null && (up as number) - (lo as number) > 0 ? +((lv - ((up as number) + (lo as number)) / 2) / (((up as number) - (lo as number)) / 2)).toFixed(1) : null;
+      let n = 0, outN = 0; for (let i = last; i >= 0 && n < OUT_N; i--) { const bi = o.band[i]; if (bi === null || bi === undefined) continue; n++; if ((bi as number) < 2) outN++ }
+      stats(lv, zz, n ? outN : null, n || OUT_N, endDay(last)) }
     const W = Math.max(200, host.clientWidth), H = 168, L = 48, R = W - 4,   /* L: room for a hover chip such as "+11.3%" */ T = 8, B = H - 20, sp = z.x1 - z.x0, bw = (R - L) / sp, X = (i: number) => L + (i - z.x0) / sp * (R - L);
     const y = (x: number) => T + (1 - (x - z.y0) / (z.y1 - z.y0)) * (B - T), y0 = y(0), tk = winTicks(z.y0, z.y1, 4), dec = stepDecimals(tk.st);
     const color = (i: number) => { const x = v[i] as number, bi = o.band[i]; return !std || bi === null ? (x >= 0 ? UP : DOWN) : [UP, DOWN, UP_FADED, DOWN_FADED][bi as number] };

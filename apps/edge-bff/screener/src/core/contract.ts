@@ -67,7 +67,9 @@ export interface DataStatus {
       code, name, domicile), for the flow indicators' broker list; absent when the publication has none */
   brokers?: BrokerRef[];
 }
-export interface BrokerRef { code: string; name: string; type?: string }
+/** cls (additive, EXEC-TERMINAL-REFINE R9): the broker's class of IDX_Broker_Profile (classification: Institutional-heavy,
+    Retail-heavy, Mixed, Niche), the dot of its row in the page's broker picker; absent where the file names none */
+export interface BrokerRef { code: string; name: string; type?: string; cls?: string }
 /** EXEC-SCREENER-FLOW-CANDLES P4 (user 2026-11-07, K1 window 60 sessions; verification/screener/P4_BROKER_DAYS.md
     section 3): the loaded broker days, oldest and newest, how many, and whether every day of the publication's window
     (its newest 60 indexed broker days) is loaded; complete is false while days still wait for a follow-up refresh. A
@@ -393,15 +395,17 @@ export interface Cell {
   remark_dates?: string[];
 }
 export type RowStatus = 'match' | 'near';
-/** A result row: matches and near rows only (report 8.5). board and market_cap are always null ("no data", FACT: no
-    source exists). near = !match && need >= 2 && met == need - 1, the one rule for table, preview and CSV (6.9).
+/** A result row: matches and near rows only (report 8.5). board is always null ("no data", FACT: no source exists);
+    market_cap the stock's market cap since EXEC-MCAP M5-4 (null without the mcap file or a value). near = !match && need >= 2 && met == need - 1, the one rule for table, preview and CSV (6.9).
     remarks (EXEC-PRICE-DISTORTION D-1: "badge baris hanya bila ada sel baris itu yang jendelanya melewati patahan, atau
     tanggal patahan sama dengan bar terakhir"): STALE always; a PRICE_BREAK remark only when one of the row's cells
     crossed its date (its remark_dates name it) or the date falls on the row's last bar (the first bar on or after it is
     the last; the 1D change crosses it); the preview's remarks follow the same rule; GET /universe rows keep every remark
     (the chips count them). */
 export interface ResultRow {
-  ticker: string; name: string | null; sector: string | null; industry: string | null; board: null; market_cap: null;
+  ticker: string; name: string | null; sector: string | null; industry: string | null; board: null;
+  /** EXEC-MCAP M5-4: the stock's market cap (Rp) at the evaluation date (the mcap file); null without one */
+  market_cap: number | null;
   last: number | null; chg_1d_pct: number | null; adv20_idr: number | null; last_bar_date: string; stale: boolean;
   remarks: RowRemark[];
   status: RowStatus; met: number; need: number; na_count: number; cells: Cell[];
@@ -635,11 +639,11 @@ export const PATTERN_SIDES: readonly PatternSide[] = ['bullish', 'bearish'];
 export interface CatalogFlow {
   family: string; place: string; tip: string | null; unit: string;
   collections?: string[];   // additive (EXEC-ALPHA-GROUP): the groups the pickers also list it in (flowRegistry.json)
-  outputs: { key: string; kind: unknown; label?: string }[]; default_output: string;   // label: the Terminal's words (additive, EXEC-ALPHA-GROUP)
-  params: { key: string; label: string; kind: string; status?: string; options?: unknown[]; default?: unknown; min?: number | null; max?: number | null; text?: string; condition: boolean; screener?: boolean }[];
+  outputs: { key: string; kind: unknown; label?: string; ref?: { of: string; test: 'above' | 'below' | 'out' } }[]; default_output: string;   // label: the Terminal's words (additive, EXEC-ALPHA-GROUP); ref: a reference test (additive, EXEC-FL-SD-REF)
+  params: { key: string; label: string; kind: string; status?: string; options?: unknown[]; default?: unknown; min?: number | null; max?: number | null; text?: string; condition: boolean; screener?: boolean; when?: Record<string, string[]>; lines?: Record<string, string>; bands?: string[] }[];   // when, lines, bands: the reference line's (additive, EXEC-FL-SD-REF)
   adv_floor: boolean; needs_classification: boolean;
   version?: 'terminal' | 'screener';
-  depth: number | null; sessions: number;
+  depth: number | null; sessions: number; ref_depth?: Record<string, number | null>;   // ref_depth: the sessions each Reference line choice reads at the defaults (additive, EXEC-FL-SD-REF)
 }
 /** Session counts of 1M, 3M, 6M and 1Y (P23 a: 21/63/126/252), from screener-metrics.json. */
 export type Periods = Record<PerfPeriod, number>;
@@ -715,6 +719,10 @@ export interface StockListsBlock { availability: 'AVAILABLE' | 'REQUIRES_DATA'; 
 export interface UniverseRow {
   ticker: string; name: string | null; sector: string | null; industry: string | null;
   last: number | null; chg_1d_pct: number | null; adv20_idr: number | null;
+  /** EXEC-MCAP M5-4 (additive): market cap (Rp) at the evaluation date from the publication's mcap file, named by its
+      metric id (cap) as every universe attribute is (last, adv20_idr, bars); null without one; absent from a worker
+      before it (read as null) */
+  cap?: number | null;
   first_bar: string; last_bar: string; bars: number; stale: boolean; remarks: RowRemark[];
   indices?: string[]; groups?: string[];
 }

@@ -1,0 +1,7 @@
+Starting Container
+JOB_DECLARED db_long_job
+MIG APPLY 20261215_001_feature_08_catalog_market_cap.sql sha256=affbc26371a1678330ac07648fdd2c313b4fd5e6fb81bfc26c4d493ad39e026d
+OUT {"q": "active", "ms": 1, "part": 0, "rows": [["index_level", "v2", "Starts at 100 on the group's first date (2021-01-25), not comparable as a level "], ["ret_1d_w", "v2", "Weighted by full market capitalisation, not free-float capitalisation: it can di"], ["weight_basis", "v2", "NULL when no member has a market cap on the date (a stock without a TradingView "], ["weight_sum", "v2", "Not free-float capitalisation and not traded value; a member without a market ca"]]}
+OUT {"q": "table", "ms": 1, "part": 0, "rows": [[["refresh_feature_08_day(date)", "feature_08_weight(date)", "stock_market_cap(date)"], "weights (market capitalisation since 2026-12-15: feature_08_weight = stock_market_cap, every date recomputed), the weigh"]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

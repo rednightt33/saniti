@@ -136,6 +136,11 @@ CONTRACT.md section 8b "3c in detail"; code `app/entitlements.py` (the headers),
   `{"locked": true, "capability": "terminal.dataset:<id>"}` (no url, sha or rows); the asked intraday timeframe likewise
   (`intraday`).
 - `/files`, `/history/price|broker`, `/manifest/{t}`: the ticker and the dataset.
+- `/bundle` with `"algo": true` (FUTURE_PLAN EDGE-ALGO-FLOW, the lab Terminal): `datasets.algo` = `{rule, through, from,
+  status, files: [{part: recent|older, url, sha256, bytes, rows}]}` from the manifest's `algo` (terminal-publisher
+  `edge_algo.py`), counted with the bundle; a ticker without them answers no file. Lab: only a caller whose plan is not
+  limited (no owner header, or an owner holding `*`) gets them; any other gets `{locked, capability terminal.edge_algo,
+  reason}` and no file (`main.py` `ALGO_LOCK`). `algo` must be a JSON boolean.
 - `/reference/{name}` (re-check R2-32, `app/refcut.py`; decision 1 of 2026-11-19, track guest: "user tetap bisa search
   ticker"): with the dataset `reference` the published file, as before. Without it the plan's own copy, built from the
   published file server-side, read from each file's own columns: a file keyed by `ticker` that only names its
@@ -200,7 +205,14 @@ days.
   dataset, N, data_through, source sha256s), at most 64 MB.
 - A file that cannot be cut correctly (a list without a date rule, unequal columns, bytes unlike the manifest) is never
   served whole: `/bundle` answers it `{locked, capability terminal.history_days, reason}` and `/cut` 503
-  `cut_unavailable`. Intraday bars are not cut: under a cap they are locked with `terminal.history_days`.
+  `cut_unavailable`.
+- Intraday bars are cut by the same window (EXEC-SYNC-15DES, 2026-12-15): under a cap `/bundle` answers the asked
+  timeframe as one cut (`intraday.files` one entry, `part` and `pack` "cut", `GET /cut/<TICKER>/intraday?sha256=<hex>&timeframe=<tf>`)
+  with the cut's own `first`, `last`, `rows` and `cut {history_days, after}`. The window counts back from the day of the
+  series' last bar; a bar's day is read on the exchange's clock (the series' `utc_offset_seconds`). A series whose
+  manifest entry names no clock or no last bar, or whose file is not the one announced, is locked with
+  `terminal.history_days` and its reason, never served whole. `/state` `intraday` (the cross-sectional files) stays
+  null for a capped owner.
 - `/files` grants only files that lie entirely after the window start (manifest `first`); a pack, an older yearly file
   or the events `all` file is refused. `/history` is refused for a range that starts on or before the window start. The
   manifest lists only the files `/files` would grant.

@@ -82,6 +82,16 @@
     "I61": [
       "swing_high",
       "swing_low"
+    ],
+    "I64": [
+      "swing_high",
+      "swing_low",
+      "developing_price"
+    ],
+    "I65": [
+      "sma",
+      "upper",
+      "lower"
     ]
   }
 }

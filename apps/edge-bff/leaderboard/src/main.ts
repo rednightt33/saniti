@@ -4,6 +4,7 @@ import '../../shared/focus-modality.ts';   // UD75: the focus ring follows the l
 import '../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 import './styles/leaderboard.css';
 import '../../shared/broker-picker.css';   // UD162: the shared broker picker's look
+import '../../shared/broker-row.css';   // EXEC-TERMINAL-REFINE R9: a broker row as every add-broker menu shows it
 import '../../shared/expand-window.css';   // EXEC-UI-CONSISTENCY 4: the one expand window's frame
 import '../../shared/legend.css';          // EXEC-UI-CONSISTENCY 10: the one chart legend
 import { start } from './app.ts';

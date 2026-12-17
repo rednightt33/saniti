@@ -154,39 +154,98 @@ def test_ci_runs_orc_conversation_ownership_against_postgres():
 
 # EXEC-MCAP MC8 (the user 2026-12-14: "MC8 tambahkan CI"; ERRORS M678). The package test above reads package.json files
 # only, so a Python service's suites (apps/<folder>/**/test_*.py) could sit in no workflow unseen: idx-price-cron, the
-# daily price job every price Feature depends on, was one of 13. Each folder still unrun is held here with its reason
-# and its owner row; the list may only shrink (a folder that a workflow now runs, or that is gone, must leave it).
+# daily price job every price Feature depends on, was one of 13; the nine other active ones followed (MC9, "MC9 layanan
+# lain sekarang"). Only the deleted services stay unrun; the list may only shrink (a folder that a workflow now runs, or
+# that is gone, must leave it).
 LEGACY = 'service deleted 2026-09-26 (PROJECT_CONTEXT.md, "Deleted on 2026-09-26"); its code is kept for history only'
-OPEN_M678 = 'OPEN: ERRORS M678 part 2, EXEC.md register MC9 (asked 2026-12-14): its suites are not yet in a workflow'
 PYTHON_UNRUN = {
     'apps/market-ai-backend': LEGACY,
     'apps/market-analytics-worker': LEGACY,
     'apps/market-query-sandbox': LEGACY,
-    'apps/ai-data-coverage': OPEN_M678,
-    'apps/feature-01-worker': OPEN_M678,
-    'apps/fixed-income-price-cron': OPEN_M678,
-    'apps/market-audit-store': OPEN_M678,
-    'apps/market-sql-governor': OPEN_M678,
-    'apps/market-web-governor': OPEN_M678,
-    'apps/stockbit-broker-backfill': OPEN_M678,
-    'apps/stockbit-updater': OPEN_M678,
-    'apps/telegram-trigger': OPEN_M678,
 }
+
+
+def python_test_files():
+    """The tracked Python test files of the apps folders (pytest's default names: test_*.py, *_test.py), as paths from
+    the repository root. A name only containing "test_" (app/backtest_validation.py) is not one (check A-04)."""
+    return sorted(str(p.relative_to(ROOT)) for p in tracked('apps/*.py')
+                  if re.fullmatch(r'test_\w*\.py|\w*_test\.py', p.name))
 
 
 def python_test_folders():
     """The apps folders that hold a tracked Python test file, at any depth."""
-    return sorted({'/'.join(p.relative_to(ROOT).parts[:2]) for p in tracked('apps/*test_*.py')})
+    return sorted({'/'.join(f.split('/')[:2]) for f in python_test_files()})
+
+
+SUBSET = {'-m', '-k', '--deselect', '--lf', '--last-failed', '--ignore-glob', '--collect-only', '--co'}   # pick a part, or run none
+
+
+def picks_a_part(word):
+    """a pytest option that leaves tests out or runs none: those of SUBSET, with its value after `=` or attached (`-mfoo`,
+    `-kfoo`; re-check agents_20261215-mcap-r1 R5-N3)"""
+    return word.split('=', 1)[0] in SUBSET or (word[:2] in ('-m', '-k') and len(word) > 2 and not word.startswith('--'))
+
+
+def runs_for_real(line):
+    """the line runs pytest as a command whose failure fails the step: not an echo of it, not `|| true` after it"""
+    cmd = re.sub(r'^\s*-?\s*run:\s*', '', line).strip()
+    return not re.match(r'(echo|printf)\b', cmd) and not re.search(r'\|\|\s*(true|:)\b', cmd)
+
+
+def pytest_selections(steps):
+    """The tracked test files each workflow step that runs pytest selects (check A-04, ERRORS M726): its path arguments
+    (relative to the step's directory) or, with none, its whole directory; less its --ignore paths. A command that picks
+    tests by marker or name (-m, -k, --deselect, --lf) selects nothing here: a subset is not the suite."""
+    files = python_test_files()
+    chosen = set()
+    for _, _, d, text in steps:
+        for line in text.splitlines():
+            if 'pytest' not in line or 'pip install' in line or not d or not runs_for_real(line):
+                continue
+            words = line.split()[line.split().index(next(w for w in line.split() if 'pytest' in w)) + 1:]
+            if any(picks_a_part(w) for w in words):
+                continue
+            ignored = {str((ROOT / d / w.split('=', 1)[1]).resolve().relative_to(ROOT)) for w in words
+                       if w.startswith('--ignore=')}
+            paths = [w for w in words if not w.startswith('-') and (ROOT / d / w.split('::')[0]).exists()]
+            roots = [str((ROOT / d / w.split('::')[0]).resolve().relative_to(ROOT)) for w in paths] or [d]
+            chosen |= {f for f in files for r in roots if (f == r or f.startswith(r.rstrip('/') + '/'))
+                       and not any(f == i or f.startswith(i + '/') for i in ignored)}
+    return chosen
 
 
 def runs_pytest_in(folder, steps):
-    return any(d and (d == folder or d.startswith(folder + '/')) and 'pytest' in text for _, _, d, text in steps)
+    """Every tracked test file of the folder is selected by some step (not only a step that mentions pytest there)."""
+    mine = [f for f in python_test_files() if f.startswith(folder + '/')]
+    chosen = pytest_selections(steps)
+    return bool(mine) and all(f in chosen for f in mine)
+
+
+def test_a_marker_subset_or_one_file_does_not_count_as_the_suite():
+    """check A-04: generated-files.yml runs `pytest -m generated_file` in market-python-sandbox; that step selects none
+    of its files, and a step naming one file selects that file only"""
+    folder = 'apps/market-python-sandbox'
+    mine = [f for f in python_test_files() if f.startswith(folder + '/')]
+    assert len(mine) > 2
+    assert pytest_selections([('x', 'j', folder, 'python -m pytest -m generated_file -q -rs')]) == set()
+    assert pytest_selections([('x', 'j', folder, f'python -m pytest -q {mine[0].split("/", 2)[2]}')]) == {mine[0]}
+    assert pytest_selections([('x', 'j', folder, 'python -m pytest -q -p no:cacheprovider')]) >= set(mine)
+    # R5-N3: attached and other partial forms, a step that cannot fail, an echo
+    for line in ('python -m pytest -mgenerated_file', 'python -m pytest -kfoo', 'python -m pytest --collect-only',
+                 'python -m pytest --co', 'python -m pytest --ignore-glob=tests/x*', 'python -m pytest -q || true',
+                 'echo "python -m pytest tests"', '      - run: echo pytest'):
+        assert pytest_selections([('x', 'j', folder, line)]) == set(), line
+    assert 'apps/market-python-sandbox/app/backtest_validation.py' not in python_test_files()
 
 
 def test_every_python_service_with_tests_is_run_by_a_workflow():
     folders = python_test_folders()
     assert 'apps/idx-price-cron' in folders and 'apps/telegram-monitor' in folders and len(folders) >= 15, folders
     steps = list(every_step())
+    chosen = pytest_selections(steps)
+    missing = [f for f in python_test_files() if f not in chosen and '/'.join(f.split('/')[:2]) not in PYTHON_UNRUN]
+    assert missing == [], (f'no workflow step runs these test files: {missing}: run the folder\'s whole suite (no -m/-k, '
+                           'no file list that leaves one out) in backend-tests.yml')
     unrun = [f for f in folders if not runs_pytest_in(f, steps) and f not in PYTHON_UNRUN]
     assert unrun == [], (f'no workflow step runs pytest in {unrun}: add a job with `working-directory` set to the folder '
                          'and `python -m pytest` to backend-tests.yml (a Postgres service when its tests need one), as '

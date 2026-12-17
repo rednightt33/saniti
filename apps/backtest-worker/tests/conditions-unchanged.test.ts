@@ -13,6 +13,10 @@
    Recorded again on 2026-11-15 for EXEC-BACKTEST-REVAMP K5 a (user "K9 B / yg lain ok": price against an output the
    Screener's lag probe marks reads its prior bar, ERRORS M451): exactly the eight Donchian price comparisons changed
    (I10 upper gt and crosses_above, lower lt and crosses_below, at both parameter sets); every other digest is the same.
+   Recorded again on 2026-12-15 for UD261 (the user: "Perbaiki 261"; ERRORS M741): exactly 46 Stochastic (I14) and
+   Stochastic RSI (I15) conditions changed, where %K and %D average a window of equal values (100 or 0) and now read it
+   exactly instead of TA-Lib's residue (k > d on 100 against 99.99999999999997 was true); every other digest is the same,
+   and the cases of the indicators the golden does not hold (I54 and later) were not added.
    Record again only for a deliberate change of an existing condition, with its own approval:
      CONDITIONS_GOLDEN=record node --experimental-strip-types --import ./loader/register.mjs --test tests/conditions-unchanged.test.ts
    (from apps/backtest-worker). */

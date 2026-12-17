@@ -4,9 +4,12 @@
    scripts/build_flow_registry.py); the numbers come from calc/flow.ts on the raw broker rows the worker sends
    (ctx.flowRows). Rules of the spreadsheet that need the chart: the default anchor and Broker Inventory's start are the
    first visible candle; "days" are the chart's candles (user 2026-10-30: "2-3 OK"). */
+import { entryLabel, isTyped, listOfParams } from '../../../shared/broker-entries';
 import { A_MARK } from './autoMark';
-import { REF_SKIP, addRefLines, refOutputs } from '../data/refLine';
-import { boardIndex, classBrokers, computeFlow, defaultInventoryBrokers, fdParts, investorIndex, loadersTable, type FlowContext, type FlowRows, type InsiderRow, type LoaderRow } from '../calc/flow';
+import { addRefLines, refOutputs } from '../data/refLine';
+import { boardIndex, classBrokers, computeFlow, defaultInventoryBrokers, fdParts, flowFacts, investorIndex, loadersTable, refKeysOf, type FlowContext, type FlowRows, type InsiderRow, type LoaderRow } from '../calc/flow';
+import { fdShown } from '../calc/fd';
+import { FLOW_TEXTS, meaningParas } from '../data/flowMeaning';
 import { FD_QUADRANTS } from '../data/brokerAgg';
 import { fdPct } from './fdMap';
 import { sideWord } from '../data/sideWord';
@@ -16,6 +19,7 @@ import { nfCompact, rupiah, visibleBars } from './context';
 import { longDay } from '../ui/calendar';
 import * as spec from '../data/specFormat';
 import { INV_COLORS } from './broker';
+import { brokerColor } from '../data/brokerColors';
 import { autoOn, drawnList, growOf, isAuto, isKept } from '../data/invPick';
 import { LIST_MAX } from '../calc/invPick';
 import { markerOnCandles, onCandles } from '../data/timeframe';
@@ -139,8 +143,9 @@ const MEASURE_TEXT: Record<string, string> = { gross_buy:'Gross buy', gross_sell
 /** one side of FL46 in short: "Gross buy · Top 3 · Foreign" */
 export function ratioSideText(p: any, pre: string): string {
   const scope = p[pre + 'scope'] ?? 'all', inv = p[pre + 'investors'], brd = p[pre + 'boards'];
-  const who = scope === 'topn' ? `Top ${p[pre + 'top'] ?? 3}` : scope === 'selected' ? ((p[pre + 'brokers'] || []).join(', ') || 'no broker') : 'all';
-  return [MEASURE_TEXT[p[pre + 'measure']] || 'Gross buy', who, Array.isArray(inv) && inv.length === 1 ? inv[0] : '', Array.isArray(brd) && brd.length && brd.length < 3 ? brd.join('+') : '']
+  const list = p[pre + 'brokers'], typed = scope === 'selected' && isTyped(list);
+  const who = scope === 'topn' ? `Top ${p[pre + 'top'] ?? 3}` : scope === 'selected' ? ((list || []).map(entryLabel).join(', ') || 'no broker') : 'all';
+  return [MEASURE_TEXT[p[pre + 'measure']] || 'Gross buy', who, !typed && Array.isArray(inv) && inv.length === 1 ? inv[0] : '', Array.isArray(brd) && brd.length && brd.length < 3 ? brd.join('+') : '']
     .filter(Boolean).join(' · ');
 }
 /** FL46 Flow Ratio's gates (to-do 20, user 2026-11-05; AGENTS.md "Gates and evidence": the rule is shown in the dialog,
@@ -217,7 +222,9 @@ export function initFlowIndicators(ctx: Ctx) {
     let v = brokerFree.get(r.id);
     if (v === undefined) {
       const p = Object.fromEntries(r.params.filter(q => q.default !== undefined).map(q => [q.key, q.default]));
-      v = Object.values(computeFlow(r.id, probe, p)).some((a: any) => Array.isArray(a) && a.some(x => x !== null));
+      /* an internal array (FL19's and FL20's `_noPos`, all 0 on the probe) is not a value: counted, it made FL19 and FL20
+         read as broker-free, so their legend never said "no net position" or "Loading broker data" (EXEC-TERMINAL-REFINE R7) */
+      v = Object.entries(computeFlow(r.id, probe, p)).some(([k, a]: [string, any]) => !k.startsWith('_') && Array.isArray(a) && a.some(x => x !== null));
       brokerFree.set(r.id, v);
     }
     return v;
@@ -324,7 +331,7 @@ export function initFlowIndicators(ctx: Ctx) {
       : v === 'top3_net_buy_20' ? defaultInventoryBrokers(context().rows) : [];
 
   const tokenLabel = (v: string) => v.startsWith('class:') ? v.slice(6) : v === 'top3_net_buy_20' ? 'Top 3 net buyers, last 20'
-    : v in GROW_CAP ? 'Auto: 4 movers + 3 net sellers of the period' : v;
+    : v in GROW_CAP ? 'Auto: 3 movers + 2 net sellers of the period' : v;
   const per = tf === 'W' ? 'weekly' : tf === 'M' ? 'monthly' : 'daily';
   /* a candle is a "day" (user 2026-10-30: "2-3 OK"); on weekly and monthly charts the words follow the candle (Reviewer B,
      B2, B3: "Rolling weeks (1 = daily)", "Average Daily Value · 20W") */
@@ -334,13 +341,18 @@ export function initFlowIndicators(ctx: Ctx) {
      says buyers or sellers ("Top 3 net sellers"); without one the Rank says who ("Top 3 net sellers" = rank Net sell) */
   const scopeText = (p: any, sided: boolean) => {
     if (p.scope === 'all') return 'All brokers';
-    if (p.scope === 'selected') return Array.isArray(p.brokers) && p.brokers.length ? (p.brokers.length <= 3 ? p.brokers.join(', ') : `${p.brokers.length} brokers`) : 'no broker';
+    /* EXEC-FL-UPDATE: a typed list names each broker with its type ("AK F, BK D") */
+    if (p.scope === 'selected') return Array.isArray(p.brokers) && p.brokers.length ? (p.brokers.length <= 3 ? p.brokers.map(entryLabel).join(', ') : `${p.brokers.length} brokers`) : 'no broker';
     const gross = p.rank === 'gross_buy' || p.rank === 'gross_sell';
     const one = Number(p.top) === 1, pl = (w: string) => one ? w.replace(/s$/, '') : w;     // QA Q7: "Top 1 net buyer"
     if (sided) return `Top ${p.top} ${gross ? 'gross' : 'net'} ${p.side === 'sell' ? pl('sellers') : p.side === 'both' ? (one ? 'buyer & seller' : 'buyers & sellers') : pl('buyers')}`;
     return `Top ${p.top} ${pl(p.rank === 'gross_buy' ? 'gross buyers' : p.rank === 'net_sell' ? 'net sellers' : 'net buyers')}`;
   };
-  const filterText = (p: any) => [p.investors && p.investors.length === 1 ? p.investors[0] : '', p.boards && p.boards.length < 3 ? p.boards.join('+') : '']
+  /* a typed list's brokers carry their types (the Investor type row does not apply to it) */
+  /* ERRORS M764 (A3-03): the list whose types the grid follows, FL57's chosen list included: the rule of calc/flow.ts,
+     shared/broker-entries.ts listOfParams (moved there with EXEC-TERMINAL-REFINE R7's change of calc/flow.ts) */
+  const listOf = listOfParams;
+  const filterText = (p: any) => [p.investors && p.investors.length === 1 && !isTyped(listOf(p)) ? p.investors[0] : '', p.boards && p.boards.length < 3 ? p.boards.join('+') : '']
     .filter(Boolean).join(' · ');
 
   /* EXEC-FLOW-NEW-3 (user 2026-11-08: "ketika indikator ini ditambahkan maka ada floating box di dalam chart"; "oke A"):
@@ -422,7 +434,7 @@ export function initFlowIndicators(ctx: Ctx) {
       const mark = isAuto(l, b) ? `<button type="button" class="ldb-am" data-keep="${esc(b)}" aria-label="${esc(b)} was added automatically: keep it" title="Added automatically. Click to keep ${esc(b)} on your list">${A_MARK}</button>`
         : isKept(l, b) ? `<button type="button" class="ldb-am is-kept" data-unkeep="${esc(b)}" aria-label="${esc(b)} was kept: give it back to Auto-pick" title="Kept from Auto-pick (faded A). Click to give it back to Auto-pick">${A_MARK}</button>` : '';
       const hl = ctx.invHL?.has(b);
-      return `<tr data-hl="${esc(b)}" class="${hl ? 'ldb-hl' : ctx.invHL?.size ? 'ldb-dim' : ''}" title="Click to highlight ${esc(b)} on the chart (Ctrl+click: add)"><td><span class="ldb-b" style="--c:${INV_COLORS[j]}">${esc(b)}</span>${mark}</td><td class="${last === null ? '' : last >= 0 ? 'up' : 'down'}">${last === null ? '—' : sg(last)}</td>
+      return `<tr data-hl="${esc(b)}" class="${hl ? 'ldb-hl' : ctx.invHL?.size ? 'ldb-dim' : ''}" title="Click to highlight ${esc(b)} on the chart (Ctrl+click: add)"><td><span class="ldb-b" style="--c:${brokerColor(b)}">${esc(b)}</span>${mark}</td><td class="${last === null ? '' : last >= 0 ? 'up' : 'down'}">${last === null ? '—' : sg(last)}</td>
         <td class="${d5 === null ? '' : d5 >= 0 ? 'up' : 'down'}">${d5 === null ? '—' : sg(d5)}</td><td><button type="button" class="ldb-x ldb-rm" data-rmb="${esc(b)}" aria-label="Take ${esc(b)} off this list" title="Take ${esc(b)} off this list">×</button></td></tr>` }).join('');
     return head + `<div class="ldb-scroll"><table class="ldb-t ldb-inv"><colgroup><col class="c-b"><col><col><col class="c-x"></colgroup><thead><tr><th>Broker</th><th title="Net position since the start date (the date in the head)">Net</th><th title="Change over the last 5 candles">5D</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
   };
@@ -488,26 +500,27 @@ export function initFlowIndicators(ctx: Ctx) {
     };
     /* UD186 (the user 2026-12-10, a table of 28 indicators, Bar and Average): bars in their line's colour, a Sell bar down,
        the reference line and its contrast (data/refLine.ts refOutputs) */
-    const refKeys = byKey.ref ? r.outputs.filter(k => !REF_SKIP.has(k)) : [];
+    const refKeys = refKeysOf(r.id);                       // calc/flow.ts: every indicator with the parameter `ref` (one derivation)
+    /* EXEC-FL-SD-REF: a Reference line that offers a band (Standard deviation) draws a lower line too */
+    const refBand = !!((byKey.ref as any)?.bands?.length);
     const paramDefaults = Object.fromEntries(r.params.map(q => [q.key, q.default]));
     /* the outputs with the reference line, its contrast and the Sell bar down (data/refLine.ts refOutputs) */
-    const withRef = (list: any[], p?: any) => refOutputs(list, { refKeys, p:p ?? paramDefaults, ink:!!(r as any).bar_ink, fmt:F.fmt });
+    const withRef = (list: any[], p?: any) => refOutputs(list, { refKeys, p:p ?? paramDefaults, ink:!!(r as any).bar_ink, fmt:F.fmt, band:refBand });
     /* on an index: the indicator's own note, else (a Lot choice offered on a stock) that Lot is not offered here */
     const hasLot = r.params.some(q => q.kind === 'select' && (q.options || []).some(o => o[0] === 'lot'));
     const note0 = ctx.M.index ? INDEX_NOTE[r.id] || (hasLot ? ' Pada indeks (IHSG) tanpa pilihan Lot: lot berbagai saham tidak bisa dijumlahkan.' : '') : '';
-    /* EXEC-QA5-FIX (QA 2026-11-07, Q1, F2-08): a default cohort of the day's largest net buyers leans every reading with a
-       direction to the buy side (FL11 was positive on 200 of 200 days); said wherever the registry's defaults pick that
-       cohort, derived from them */
-    const cohortNote = r.unit !== 'price' && byKey.rank?.default === 'net_buy' && (byKey.scope ? byKey.scope.default === 'topn' : !!byKey.top)
-      ? ' Kelompok bawaan: N pembeli bersih terbesar setiap hari; ukuran yang punya arah (net, selisih, rasio beli/jual) karena itu condong ke sisi beli, jadi bandingkan besar-kecilnya antar hari.' : '';
-    const note = note0 + cohortNote;
+    /* EXEC-TERMINAL-REFINE R7 (UD281 A, the user 2026-12-15: "Setuju A hapus"): the sentence about the default cohort
+       ("Kelompok bawaan: N pembeli bersih terbesar setiap hari; ...", EXEC-QA5-FIX Q1) is gone: each definition says its
+       default itself (and the sentence was wrong for FL20 and FL45, whose brokers are fixed from the anchor). The
+       frequency and index notes are a small note of their own under the definition, not a fourth sentence. */
+    const note = [note0.trim(), r.needs_frequency ? 'Membutuhkan jumlah transaksi (frekuensi) di file broker.' : ''].filter(Boolean).join(' ');
     /* EXEC-ALPHA-INDICATORS: areas between two outputs (registry `fills`, as indRegistry.json's: a net line's zones
        above and below 0), following the indicator's fill switch */
     const fills = Array.isArray((r as any).fills) && (r as any).fills.length ? (r as any).fills : null;
-    const tip0 = r.tip;                                  // FL23, FL52: the registry says the 3 + 2 rule (EXEC-TERMINAL-INV-UI)
+    const tip0 = r.tip;                                  // the definition (EXEC-TERMINAL-REFINE R7: at most three sentences)
     const reg = { key:r.id, id:r.id, name:r.name, short:r.name, zone:r.place === 'pane' ? 'panel' : 'overlay', unit:r.unit, outs:withRef(outs(plotDefault)),
       /* FL50's parts are signed shares: their 0 is drawn (domestic above, foreign below = domestic absorbing) */
-      guides:levels.length || !r.outputs.some(k => PART_COLORS[k]) ? levels : [0], levelsParam:!!byKey.levels, fill:null, fills, tip:tip0 + note, info:tip0 + note + (r.needs_frequency ? ' Membutuhkan jumlah transaksi (frekuensi) di file broker.' : ''), flow:true, place:r.place };
+      guides:levels.length || !r.outputs.some(k => PART_COLORS[k]) ? levels : [0], levelsParam:!!byKey.levels, fill:null, fills, tip:note ? `${tip0} ${note}` : tip0, info:tip0, note, flow:true, place:r.place };
     /* a field that only applies to one broker scope is shown only with it (audit I8: "Brokers: None" beside Top-N); FL46's
        numerator and denominator each have their own scope (num_scope, den_scope) */
     const scopeKey = (key: string) => { const pre = key.replace(/(brokers|top|rank|ranking)$/, ''); return r.params.some(q => q.key === pre + 'scope') ? pre + 'scope' : null };
@@ -532,15 +545,28 @@ export function initFlowIndicators(ctx: Ctx) {
       const when = (q as any).when as Record<string, string[]> | undefined;
       const base: any = { key:q.key, label:relabel(q.label), hint:[q.status === 'PROPOSED' ? 'Proposed default' : '', rule ?? ''].filter(Boolean).join(' ') || undefined,
         ...(when ? { when:(p: any) => Object.entries(when).every(([k, vs]) => vs.includes(String(p[k] ?? byKey[k]?.default))) } : {}),
-        ...(/(^|_)(top|rank|ranking)$/.test(q.key) ? topnOnly(q.key) : {}), ...((q as any).replaces ? { replaces:(q as any).replaces } : {}) };
+        ...(/(^|_)(top|rank|ranking)$/.test(q.key) ? topnOnly(q.key) : {}), ...((q as any).replaces ? { replaces:(q as any).replaces } : {}),
+        /* EXEC-FL-SD-REF: a field named after another field's choice (registry `label_by`: the contrast switch reads "outside the
+           band" while the Reference line is Standard deviation) */
+        ...((q as any).label_by ? { labelOf:(p: any) => { for (const [k, m] of Object.entries((q as any).label_by as Record<string, Record<string, string>>)) {
+          const w = m[String(p[k] ?? byKey[k]?.default)]; if (w) return relabel(w) } return relabel(q.label) } } : {}) };
       switch (q.kind) {
         case 'select': { const os = optionsOf(q), def = os.some(o => o[0] === q.default) ? q.default : os[0]?.[0];
           return { ...base, kind:'select', options:os.map(o => o[0]), allOptions:(q.options || []).map(o => o[0]), labels:Object.fromEntries(os.map(o => [o[0], o[1]])), def } }
         case 'multi': {
           const isBoard = q.key.endsWith('boards'), all = isBoard ? ctx.BOARDS : ctx.INVESTORS;
-          return { ...base, kind:'multi', def:q.default, options:() => all, all:() => all.map(x => x.id), title:isBoard ? 'Board' : 'Investor' };
+          /* EXEC-FL-UPDATE (UD267 = A): while a Selected scope's list (FL57: its chosen list) is in use, each broker carries
+             its own type, so the Investor type row is not shown; it stays for Top N and All */
+          const pre = q.key.endsWith('investors') ? q.key.slice(0, -'investors'.length) : null, sc = pre !== null ? byKey[pre + 'scope'] : undefined;
+          const typedSel = pre !== null && (sc && (sc.options || []).some(o => o[0] === 'selected') && (byKey[pre + 'brokers'] as any)?.typed ? (p: any) => (p[pre + 'scope'] ?? sc.default) === 'selected'
+            : (byKey.list as any)?.typed && byKey.group && pre === '' ? (p: any) => (p.group ?? byKey.group.default) === 'list' : null);
+          const w0 = base.when;
+          return { ...base, ...(typedSel ? { when:(p: any) => !typedSel(p) && (!w0 || w0(p)) } : {}), kind:'multi', def:q.default, options:() => all, all:() => all.map(x => x.id), title:isBoard ? 'Board' : 'Investor' };
         }
         case 'brokers': { const k = scopeKey(q.key), g = groupOf(q.key); return { ...base, kind:'brokers', def:q.default, max:q.max ?? undefined, resolve:brokersOf, tokenLabel,
+          /* EXEC-FL-UPDATE: a list whose brokers carry their investor type (box A, app/brokerTypePicker.ts); its legacy
+             codes take the type of the Investor type row of the same prefix */
+          ...((q as any).typed ? { typed:true, invKey:q.key.replace(/(brokers|list)$/, 'investors') } : {}),
           ...(q.default === 'auto_c' || q.default === 'panel' ? { freezeToken:q.default } : {}),
           /* EXEC-INV-AUTO, EXEC-TERMINAL-INV-UI: FL23's and FL52's token stays a token (no saved broker): the list drawn
              is the saved and the added brokers, read at every computation (`grow`) */
@@ -587,6 +613,10 @@ export function initFlowIndicators(ctx: Ctx) {
       id:r.id, name:r.name, reg, multi:true, flow:true, single:SINGLE_SECURITY.has(r.id), viewBound, zeroLabel, paneFilters, inputs, style:[], fill:null, fills,
       /* the brokers' codes are written at the end of their lines (user 2026-11-08), not on the axis */
       endLabels:brokerLines || r.id === 'FL23',   // FL23 too (the user 2026-12-07: the code at the line's end, its value on the axis)
+      /* EXEC-TERMINAL-REFINE R4: a broker line of Broker Inventory (FL23, FL52) in its broker's colour, as the right panel's
+         (data/brokerColors.ts): the slot's colour is only its default (app/indicators.ts refreshMulti); FL51's cost lines keep
+         their own colours */
+      invColors:r.id === 'FL23' || (brokerLines && ownAxis),
       /* EXEC-DQ-SIZE: what the colours and the height mean, always on the legend row */
       /* user 2026-11-11: the four colours first, the session's reading after them; no Flat, no height note */
       ...(r.unit === 'quadrant' ? { key:(col: ((v: number) => string) | null) => ([[0, 'Both accumulate'], [2, 'Foreign absorbs'], [1, 'Domestic absorbs'], [3, 'Both leave']] as [number, string][])
@@ -630,6 +660,9 @@ export function initFlowIndicators(ctx: Ctx) {
         delete q.brokers_auto;
         noLot(q);
         if (usesInsider(r) && insiderState !== 'ready') return {};      // QA F2-03: no "Rp 0" while the events are missing
+        /* EXEC-FL-SD-REF: the reference line is drawn from the values as the chart shows them (addRefLines below, after the
+           candles and the "No trades" rule), so computeFlow is not asked for its reference outputs (the Screener's) */
+        if (refKeys.length) q.ref = 'off';
         const o: any = toCandles(r.id === 'FL52' && Array.isArray(q.brokers) && q.brokers.length > LIST_MAX
           ? inventoryInChunks(q.brokers, part => computeFlow(r.id, context(), { ...q, brokers:part })) : computeFlow(r.id, context(), q), r.place === 'marker');
         /* EXEC-DQ-SIZE: the bar's height, from the same parts the quadrant is read from (calc/flow.ts fdParts) */
@@ -722,6 +755,49 @@ export function initFlowIndicators(ctx: Ctx) {
         if (r.id === 'FL34') { const a = new Set(brokersOf(p.inst)); if (brokersOf(p.retail).some(b => a.has(b))) return 'A broker cannot be in both the institutional and the retail list.' }
         { const mx = byKey.brokers?.max; if (mx && !byKey.scope && Array.isArray(p.brokers) && p.brokers.length > mx) return `Choose up to ${mx} brokers.` }
         return '';
+      },
+      /* EXEC-TERMINAL-REFINE R7 (UD279 A): "Arti angka ini", the settings dialog's sentences for the choices made, read on
+         the latest candle with a value (data/flowMeaning.ts fills the registry's templates). `drawn` says which outputs the
+         Style tab draws now (a change line's sentence only while it is drawn). The head names the ticker and the date read;
+         with no value yet, the legend's reason. */
+      meaning(p0: any, raw: any, drawn?: (k: string) => boolean): { head: string; paras: string[]; empty: string } {
+        const p = noLot({ ...p0 }), N0 = ctx.dates.length;
+        /* the output read: the registry texts' `main` (scripts/build_flow_registry.py READING), a sided reading's side, a
+           broker line's first slot (no indicator id written here: a lab one would be published, tests/test_releases.py) */
+        const TX = FLOW_TEXTS[r.id] || { list:'', meaning:{} }, how = TX.how ?? 'cohort';
+        const main = TX.main === 'lines' ? SLOTS[0] : how === 'sided' || how === 'spike' ? (p.side === 'sell' ? 'sell' : 'buy') : TX.main ?? 'value';
+        const series = (k: string): any[] => Array.isArray(raw?.[k]) ? raw[k] : [];
+        const lastOf = (a: any[]) => { for (let i = Math.min(a.length, N0) - 1; i >= 0; i--) if (a[i] !== null && a[i] !== undefined && Number.isFinite(a[i])) return i; return -1 };
+        /* no position on the newest candle with broker data (Implied Cost's line ends there): its own template says so */
+        const lastB = ctx.brokerEnd >= 0 ? Math.min(ctx.brokerEnd, N0 - 1) : N0 - 1, noPos = !!TX.meaning.nopos && !!raw?._noPos?.[lastB];
+        let i = noPos ? lastB : lastOf(series(main));
+        if (i < 0 && p.side === 'both') i = lastOf(series('sell'));          // Side Both: the Sell line when the Buy line has none
+        if (i < 0 && how === 'loaders' && raw?._box?.rows?.length) i = lastB;      // Loaders: the box, whatever its cost lines
+        const head0 = isBrokerFree(r) || usesInsider(r) ? 'data sampai' : 'data broker sampai';
+        if (i < 0 || (how === 'loaders' && !raw?._box?.rows?.length)) {
+          const why = (this as any).note(lastB, raw, p0) as string;
+          return { head:'', paras:[], empty:`Belum ada nilai untuk pilihan ini${why ? `: ${why}` : ''}.` };
+        }
+        const iso = (k: number) => (ctx.endDates?.[k] || ctx.dates[k] || '').slice(0, 10), t = DAY ? DAY.dayOf[i] : i;
+        /* the parameters the computation used: the anchor or start that follows the view as it last settled */
+        const q: any = { ...p }, start = startOf(p, p0);
+        if (byKey.anchor && (q.anchor === 'view' || q.anchor == null)) q.anchor = start ?? firstVisible();
+        const fmtOf = (k: string) => { const o = withRef(outs(fixedPlot ?? (['hist', 'line', 'strip', 'cells'].includes(p.plot) ? plotOf(p.plot) : plotDefault), p), p).find((x: any) => x.k === k);
+          return (o?.fmt as ((v: number) => string) | undefined) ?? F.fmt };
+        const fd = how === 'quadrant' && t >= 0 ? (() => { const { x, y } = fdParts(context(), q); return x[t] === null || y[t] === null ? null : fdShown(x[t]!, y[t]!) })() : null;
+        const B = ctx.M.broker?.dates || [];
+        const paras = meaningParas({ id:r.id, unit:r.unit, p:q, tf:DAY ? 'D' : (tf as 'D' | 'W' | 'M'), date:iso(i), day:longDay,
+          value:k => { const a = series(k), v = a[i]; return v === null || v === undefined || !Number.isFinite(v) ? null : v },
+          /* as the legend writes it: a line on the price in the price's decimals, a broker line in lots or Rupiah */
+          fmt:(k, v) => (brokerLines || r.id === 'FL23' ? ((p.unit ?? byKey.unit?.default) === 'value' || ctx.M.index ? spec.idr : spec.compact)
+            : r.place === 'price' && r.unit === 'price' && ctx.priceText ? ctx.priceText : fmtOf(k))(v),
+          facts:side => t >= 0 && ctx.flowRows ? flowFacts(r.id, TX.facts ?? 'cohort', context(), q, t, side) : {},
+          anchor:byKey.anchor ? q.anchor : null, lastDate:B[B.length - 1] || null,
+          start:byKey.start ? start : null, end:byKey.end ? endOf(p, p0) : null, drawn,
+          lines:(raw?._labels || []).map((e: string, j: number) => ({ entry:e, v:series(SLOTS[j])[i] ?? null })),
+          box:raw?._box ? { rows:raw._box.rows, share:raw._box.share, nl:raw._box.nl ?? 0 } : null,
+          price:v => ctx.priceText ? ctx.priceText(v) : spec.indicator(v), fd, noPos });
+        return { head:`${ctx.SYMBOL} · ${head0} ${longDay(iso(i))}`, paras, empty:paras.length ? '' : 'Belum ada nilai untuk pilihan ini.' };
       },
       /* a ratio's neutral line is 1, an imbalance's 0 (FL48 "Show as"; verification 2026-11-05): the default guide follows */
       guidesFor:(p: any, lv: number[]) => p && p.form === 'ratio' && lv.length === 1 && lv[0] === 0 ? [1] : lv,

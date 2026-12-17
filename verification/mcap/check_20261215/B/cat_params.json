@@ -1,0 +1,106 @@
+{
+ "mode": "APPLY",
+ "migrations": [],
+ "probes": [
+  [
+   "f08_active",
+   null,
+   "SELECT version, count(*), count(*) FILTER (WHERE is_active) FROM public.\"Feature_Catalog\" WHERE feature_table = 'Feature_08_Group_Daily' GROUP BY 1 ORDER BY 1"
+  ],
+  [
+   "f08_active_rows",
+   null,
+   "SELECT feature_column, version, semantic_review_status, point_in_time_safe FROM public.\"Feature_Catalog\" WHERE feature_table = 'Feature_08_Group_Daily' AND is_active ORDER BY 1"
+  ],
+  [
+   "f08_active_old_text",
+   null,
+   "SELECT feature_column, version, (definition || ' ' || calculation || ' ' || coalesce(source_columns::text,'') || ' ' || analytical_interpretation || ' ' || recommended_use || ' ' || misuse_warning || ' ' || coalesce(null_rule,'') || ' ' || coalesce(dependency_rule,'') || ' ' || coalesce(historical_metadata_warning,'')) ~* '(traded.value|adv20|overview_stock_size|value_20d|close x volume)' AS names_traded_value FROM public.\"Feature_Catalog\" WHERE feature_table = 'Feature_08_Group_Daily' AND is_active AND (definition || ' ' || calculation || ' ' || coalesce(source_columns::text,'') || ' ' || analytical_interpretation || ' ' || recommended_use || ' ' || misuse_warning || ' ' || coalesce(null_rule,'') || ' ' || coalesce(dependency_rule,'') || ' ' || coalesce(historical_metadata_warning,'')) ~* '(traded.value|adv20|overview_stock_size|value_20d|close x volume)'"
+  ],
+  [
+   "f08_active_text_all",
+   null,
+   "SELECT feature_column, version, left(definition, 200), left(calculation, 200), left(misuse_warning, 160) FROM public.\"Feature_Catalog\" WHERE feature_table = 'Feature_08_Group_Daily' AND is_active AND feature_column IN ('weight_basis','weight_sum','ret_1d_w','index_level','members','sector')"
+  ],
+  [
+   "f08_columns",
+   null,
+   "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='Feature_08_Group_Daily'"
+  ],
+  [
+   "f08_column_catalog",
+   null,
+   "SELECT column_name, left(definition, 220) FROM public.\"Column_Catalog\" WHERE table_name = 'Feature_08_Group_Daily' AND (definition ~* '(traded.value|adv20|overview_stock_size|value_20d)' OR column_name IN ('weight_basis','weight_sum'))"
+  ],
+  [
+   "f08_column_catalog_n",
+   null,
+   "SELECT (SELECT count(*) FROM public.\"Column_Catalog\" WHERE table_name = 'Feature_08_Group_Daily'), (SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='Feature_08_Group_Daily'), (SELECT count(*) FROM public.\"Column_Catalog\" c WHERE table_name = 'Feature_08_Group_Daily' AND NOT EXISTS (SELECT 1 FROM information_schema.columns i WHERE i.table_schema='public' AND i.table_name=c.table_name AND i.column_name=c.column_name))"
+  ],
+  [
+   "f08_table_catalog",
+   null,
+   "SELECT left(definition, 700), left(update_rule, 500), related_functions FROM public.\"Table_Catalog\" WHERE table_name = 'Feature_08_Group_Daily'"
+  ],
+  [
+   "table_catalog_other_traded",
+   null,
+   "SELECT table_name FROM public.\"Table_Catalog\" WHERE (definition ~* 'overview_stock_size' OR update_rule ~* 'overview_stock_size') AND table_name <> 'Feature_08_Group_Daily' LIMIT 10"
+  ],
+  [
+   "fn_src_refs",
+   null,
+   "SELECT proname, pg_get_function_identity_arguments(oid) FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND prosrc ~ '(overview_stock_size|feature_08_weight|stock_traded_value_20d|stock_market_cap)' ORDER BY 1"
+  ],
+  [
+   "fn_comments",
+   null,
+   "SELECT proname, left(obj_description(oid, 'pg_proc'), 160) FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND proname IN ('overview_stock_size','feature_08_weight','stock_market_cap','stock_traded_value_20d')"
+  ],
+  [
+   "pit_mc_history_start",
+   null,
+   "SELECT min(date), count(*) FROM public.\"Price_Stock_Indonesia_IDX\" WHERE market_cap IS NOT NULL AND timeframe='Daily' AND is_final AND ticker='BBCA'"
+  ],
+  [
+   "bbca_1214",
+   null,
+   "SELECT (SELECT market_cap FROM public.stock_market_cap(DATE '2026-12-14') WHERE ticker='BBCA'), (SELECT size_value FROM public.overview_stock_size(DATE '2026-12-14') WHERE ticker='BBCA'), (SELECT size_basis FROM public.overview_stock_size(DATE '2026-12-14') WHERE ticker='BBCA'), (SELECT count(*) FROM public.overview_stock_size(DATE '2026-12-14')), (SELECT count(*) FROM public.overview_stock_size(DATE '2026-12-14') s WHERE s.ticker IN (SELECT \"Ticker\" FROM public.\"IDX_Stock_Universe\" WHERE \"Security Type\"='stock')), (SELECT count(*) FROM public.\"IDX_Stock_Universe\" WHERE \"Security Type\"='stock')"
+  ],
+  [
+   "groups_members_no_weight",
+   null,
+   "SELECT group_kind, group_name, count(*), min(date), max(date) FROM public.\"Feature_08_Group_Daily\" WHERE members > 0 AND weight_sum IS NULL GROUP BY 1,2 ORDER BY 3 DESC"
+  ],
+  [
+   "null_level_with_weight",
+   null,
+   "SELECT count(*), count(*) FILTER (WHERE ret_1d_w IS NOT NULL) FROM public.\"Feature_08_Group_Daily\" WHERE index_level IS NULL AND weight_sum IS NOT NULL"
+  ],
+  [
+   "null_level_members_weight_groups",
+   null,
+   "SELECT group_kind, group_name, count(*), min(date), max(date) FROM public.\"Feature_08_Group_Daily\" WHERE index_level IS NULL AND weight_sum IS NOT NULL GROUP BY 1,2 ORDER BY 3 DESC LIMIT 10"
+  ],
+  [
+   "ce_members",
+   null,
+   "SELECT min(date), max(date), count(*) FILTER (WHERE members>0) FROM public.\"Feature_08_Group_Daily\" WHERE group_name='Consumer Electronics'"
+  ],
+  [
+   "f08_market_weight_vs_stock_market_cap",
+   null,
+   "SELECT g.date, g.weight_sum, (SELECT sum(c.market_cap) FROM public.stock_market_cap(g.date) c WHERE c.ticker IN (SELECT \"Ticker\" FROM public.\"IDX_Stock_Universe\" WHERE \"Security Type\"='stock')) FROM public.\"Feature_08_Group_Daily\" g WHERE g.group_kind='MARKET' AND g.date IN (DATE '2026-12-14', DATE '2024-03-13', DATE '2022-05-09')"
+  ],
+  [
+   "sector_sum_vs_market",
+   null,
+   "SELECT date, sum(weight_sum) FILTER (WHERE group_kind='SECTOR'), max(weight_sum) FILTER (WHERE group_kind='MARKET'), sum(weight_sum) FILTER (WHERE group_kind='INDUSTRY') FROM public.\"Feature_08_Group_Daily\" WHERE date IN (DATE '2026-12-14', DATE '2024-03-13', DATE '2022-05-09') GROUP BY 1 ORDER BY 1"
+  ],
+  [
+   "f08_latest_dates_tail",
+   null,
+   "SELECT date, count(*), count(*) FILTER (WHERE weight_basis='market_cap') FROM public.\"Feature_08_Group_Daily\" WHERE date >= DATE '2026-12-07' GROUP BY 1 ORDER BY 1"
+  ]
+ ]
+}

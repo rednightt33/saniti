@@ -1,0 +1,240 @@
+{
+ "agent": "A",
+ "findings": [
+  {
+   "id": "A-01",
+   "area": "M3 history (m3_history_job.py): split invariance of the market cap at period boundaries",
+   "title": "A single wrong share-count period of 15-50 % (or exactly 50 %) is not rejected, so market cap halves for a quarter after a 2:1 split (ALDO, ASDM, SONA) or a bonus (SGER)",
+   "severity": "major",
+   "status": "VERIFIED",
+   "what_is_wrong": "TradingView leaves the quarter right after some splits/bonuses on the pre-split share basis while its neighbours are re-based. The M3 job accepts such a period: period_checks compares our cap with TradingView's own market_cap_basic_fq_h, which was derived from the same wrong count, so it passes; share_spikes (m3_history_job.py:104-122) only flags a count that deviates MORE than 50 % (strict >) from both neighbours, so a ratio of 0.526 (SGER) or exactly 0.500 (ALDO, ASDM, SONA) is kept. The stored market cap then halves at the period end and stays halved for the quarter, with price continuous. This is the M677 mechanism (a wrong period that passes TradingView's own check) with a threshold gap.",
+   "expected": "market_cap continuous across a split/bonus (split-invariant, as the column comment 'Unchanged by splits' and EXEC-MCAP promise); a share-count period that disagrees with both agreeing neighbours is left NULL, not used.",
+   "actual": "ALDO (split 1:2 ex 2024-07-08): 2024-09-27 close 430, cap 1.161T (2.70bn shares); 2024-09-30 close 462 (+7.4 %), cap 0.624T (1.35bn); stays on 1.35bn to 2024-12-30. ASDM (split ex 2023-12-12): 2023-12-28 cap 178.9bn, 2024-01-02 92.2bn, back to 188.9bn on 2024-04-01. SONA (split ex 2024-01-03): 2024-06-28 306.4bn, 2024-07-01 612.7bn (the Q1-2024 count 331.2m vs 662.4m either side). SGER (bonus 10:9 ex 2022-06-30, period end the same day): 2022-06-29 cap 4.722T, 2022-06-30 2.547T (x0.539 with close x1.025); FQ 2022-06-30 and FQ/FY 2022-12-31 hold 7.436bn vs 14.13bn neighbours. Scan of IDX_Shares_History FQ since 2018: 31 periods of 26 tickers are single dips (neighbours within 10 %, deviation 15-50 % inclusive of 50 %) covering 1,475 price rows with a market cap (others in the list, e.g. HOPE, REAL, SLIS, LPCK 2025-12-31 x0.522, SLIS 2026-06-30 x0.530, WIFI, are SUSPECTED: same pattern, not individually tied to a corporate action).",
+   "evidence": [
+    "verification/mcap/check_20261215/A/p13.log (ALDO/SONA/ASDM prices and idx_event_annotation splits)",
+    "verification/mcap/check_20261215/A/p6.log (SGER share rows, prices, bonus 10:9; BPFI)",
+    "verification/mcap/check_20261215/A/p11.log (spike_counts 80/52/26; spike_list)",
+    "verification/mcap/check_20261215/A/p12.log (spike_effect: 31 periods, 26 tickers, 1,475 rows; spike_detail)",
+    "verification/mcap/m3_history_job.py:104-122 share_spikes, lines 66-90 period_checks",
+    "reproduction: share_spikes([14127752257, 7435662047, 14130160416, ...]) returns set(); [2700713744, 1350356872, 2700713744, ...] returns set(); [100, 49, 100, 100] is caught (run in this check, output in the run transcript)",
+    "ERRORS_AND_SOLUTIONS.md M677 (the same mechanism for >50 %)"
+   ],
+   "repro_steps": [
+    "Run probes p12/p13 through scripts/onboarding/run_job.sh (migration_job.py, APPLY, probes only).",
+    "In apps/idx-price-cron: PYTHONPATH=. python3 -c \"import sys; sys.path.insert(0,'../../verification/mcap'); import m3_history_job as m; ...\" with an FQ series [2.70e9, 1.35e9, 2.70e9, 2.70e9]; share_spikes returns an empty set."
+   ],
+   "suspected_root_cause": "share_spikes uses strict >0.5 against both neighbours; the per-period check against TradingView's market_cap_basic is not independent of the share count; no check against the split/bonus ex-dates of idx_event_annotation / corporate_action_price_basis (an independent source that names exactly these re-basing dates).",
+   "general_class": "A value derived from two series of one source where one series is on a mixed basis around a corporate action; the check used the source's own derived value (not independent) and a threshold that excludes the exact split ratios (0.5, 0.2).",
+   "proposed_fix_layer": "History job (m3_history_job.py): reject a period whose count is within a tolerance of prev/next*(split factor) or deviates >=15 % from two agreeing neighbours, and cross-check with corporate_action_price_basis; then re-run M3 for the affected tickers with the user's go (a large update; only non-TV_DAILY rows are rewritten). Add the 0.5 / 0.526 cases to verification/mcap/test_m3_history_job.py."
+  },
+  {
+   "id": "A-02",
+   "area": "idx-price-cron M2 (price_update.py attach_market_values)",
+   "title": "attach_market_values is documented 'never raises' but raises on malformed quote values, and its call is outside any try, so one bad TradingView value aborts the whole daily price run",
+   "severity": "major",
+   "status": "VERIFIED",
+   "what_is_wrong": "Only fetch() is inside try (price_update.py:1062-1065). The per-stock loop (daily_market_values, history_rows) is not. Original check (6) says a failed quote never fails the price run. The call at price_update.py:1646 sits before bulk_upsert_prices and outside the try at line 1713, so an exception there propagates to main_with_session_audit (except BaseException, line 1769): no prices are written for any of the ~900 symbols, and the recovery run reads the same quote again.",
+   "expected": "any exception in the market-value step leaves the market columns NULL (and is logged) while the candles are written.",
+   "actual": "Reproduced with fetch stubbed (attach_market_values([row], date(2026,12,14), False, fetch=...)): total_shares_outstanding_calculated=1e30 -> decimal.InvalidOperation (quantize in daily_market_values); float_shares_outstanding=1e300 -> InvalidOperation; regular_close_time=1e20, or fiscal_period_end_fq_h=[1e20] or [-1e20] -> OverflowError (datetime.fromtimestamp, math.isfinite is true); fiscal_period_end_fq_h=5 (a scalar instead of a list) -> TypeError 'int' object is not iterable. Malformed strings/lists/NaN/bool/tiny values are handled. The likelihood of such values from TradingView is unknown (M677 shows its fundamentals can be wrong; a scalar-instead-of-list is the most plausible); the blast radius is the daily price job every price Feature depends on.",
+   "evidence": [
+    "apps/idx-price-cron/price_update.py:941-1000 (daily_market_values, history_rows), 1055-1080 (attach_market_values), 1646 (call), 1713-1719 and 1765-1770 (handlers)",
+    "reproduction run in this check (cases huge_shares, huge_float, huge_regular_close_time, huge_period_end, neg_period_end, int_hist raised; output in the run transcript)",
+    "apps/idx-price-cron/test_price_mcap.py:110 test_a_failed_quote_leaves_null_values_and_never_raises covers only a raising fetch"
+   ],
+   "repro_steps": [
+    "cd apps/idx-price-cron; python3 -c \"import price_update as pu; from datetime import date; r={'ticker':'X','tradingview_symbol':'IDX:X','security_type':'stock','close':pu.Decimal('100')}; q={'regular_close_time':1797213600,'regular_close':100,'total_shares_outstanding_calculated':1e30}; pu.attach_market_values([r],date(2026,12,14),False,fetch=lambda s,d:{'IDX:X':q})\" -> InvalidOperation"
+   ],
+   "suspected_root_cause": "The 'never raises' guard wraps the network fetch only, not the parsing; _amount accepts any finite positive number and _session_date/history_rows trust timestamp range and list shape.",
+   "general_class": "A best-effort enrichment step guarded at its I/O call but not at its parsing, in a job whose primary write must not depend on it.",
+   "proposed_fix_layer": "price_update.py: wrap the per-stock loop (or the whole body after fetch) of attach_market_values in try/except per stock (value left NULL, reason 'bad_value', ticker in examples); add the malformed cases to test_price_mcap.py."
+  },
+  {
+   "id": "A-03",
+   "area": "Documentation / decision premise MC15 (DOSS, Consumer Electronics)",
+   "title": "DOSS is not among the stocks without a market cap: it has a TV_DAILY market cap on 2026-12-14; only its history is missing. The records say it has no TradingView share count",
+   "severity": "minor",
+   "status": "VERIFIED",
+   "what_is_wrong": "EXEC.md:8364 and MC15 (EXEC.md:17210), DATABASE_CHANGELOG.md:25 and SECTOR_FORMULAS.md:108,176 state that DOSS has no TradingView share count, so no market cap and no weight, and that Consumer Electronics therefore shows no line (MC15 'A' was decided on that premise). On 2026-12-14 DOSS has market_cap 215,625,000,000 (TV_DAILY, 1,725,000,000 shares, shares_field total_shares_outstanding_calculated, close 125). TradingView now returns market_cap_calc 217,350,000,000 at close 126. What is missing is DOSS's FQ/FY history (IDX_Shares_History holds one DAILY row and no FQ/FY), so Consumer Electronics has no level before 2026-12-14, and Feature_08_Group_Daily has weight_sum 215.6bn, members 1, level NULL on 2026-12-14 (first point).",
+   "expected": "records describe the data: DOSS lacks market-cap history, not a share count; the user's MC15 choice presented with the true premise (from 2026-12-14 the industry gets a line starting that day).",
+   "actual": "The 25 stocks without a market cap named in OVERVIEW_FORMULAS.md reconcile as 24 final stock rows on 2026-12-14 without cap (AEGS, BAIK, BATR, BRRC, EMMI, GRPH, HBAT, JELI, KAQI, KKES, KLIN, LMAX, LOPI, MSIE, NINE, PIPA, PJHB, PPRI, SICO, SPRE, TGUK, TOOL, WBSA, XCIS) + XSPI (traded in the 20-session window, no cap), i.e. stock_market_cap's window: 25. DOSS is not in it. The document itself names only 3 of the 25 (AEGS, BAIK, BATR 'dan 22 lainnya'). Per date without cap: 2026-12-08 54, 12-09 53, 12-10 53, 12-11 55, 12-14 24 (the 30 stocks with a cap on 12-14 and none on 12-11 are stocks with no TradingView history, DOSS among them). DOSS had no cap on 12-08..12-11 (4 of the 5 last dates).",
+   "evidence": [
+    "verification/mcap/check_20261215/A/p8.log (per_date, nocap_1214, nocap_all5, doss, doss_shares, fn_vs_rows)",
+    "verification/mcap/check_20261215/A/p9.log (f08_ce, nocap_window20 = 25, list incl. XSPI)",
+    "verification/mcap/check_20261215/A/p14.log (daily_only = 30)",
+    "TradingView MCP get-symbol-data-batch IDX:DOSS market_cap_calc 217350000000 close 126 (2026-12-15 session)",
+    "EXEC.md:8364, 17210; DATABASE_CHANGELOG.md:25; SECTOR_FORMULAS.md:108,176; OVERVIEW_FORMULAS.md:143"
+   ],
+   "repro_steps": [
+    "Probe p8 'doss' and 'doss_shares'; probe p9 'f08_ce'."
+   ],
+   "suspected_root_cause": "The F08 backfill readback counted Consumer Electronics days without a level over history (465 days since 2025) and the explanation attributed it to a missing share count instead of the missing history (the share count existed from the first daily run).",
+   "general_class": "A data gap described by its cause from memory of the M0 coverage instead of read from the row (history missing vs current missing).",
+   "proposed_fix_layer": "Records: correct the four places, and tell the user that MC15's 'no line' holds only for dates before 2026-12-14; decide whether the line starting 2026-12-14 is acceptable."
+  },
+  {
+   "id": "A-04",
+   "area": "M678 fix (CI coverage guard)",
+   "title": "The Python-folder guard counts market-python-sandbox as run although CI runs only 2 of its 60 test files (the generated_file-marked ones)",
+   "severity": "major",
+   "status": "VERIFIED",
+   "what_is_wrong": "test_every_python_service_with_tests_is_run_by_a_workflow (apps/edge-bff/tests/test_cdb_ci_coverage.py:177-186) treats a folder as run when any workflow step with that working-directory contains the text 'pytest' (runs_pytest_in, line 173-174). For apps/market-python-sandbox the only such step is generated-files.yml:75-90, which runs `python -m pytest -m generated_file -q -rs`. The folder holds 60 tests/test_*.py files, 2 of which carry the generated_file mark; the other 58 (the sandbox that runs model-written Python) run in no workflow. The guard passes (6 passed locally), so M678's class (suites in no workflow) is reported closed while one remains.",
+   "expected": "every tracked Python test suite of an apps folder runs in some workflow (or is listed with a reason in PYTHON_UNRUN); a -m marker subset does not count.",
+   "actual": "backend-tests.yml has no market-python-sandbox job; grep of all workflows: only generated-files.yml:75. pytest.ini testpaths=tests with 60 test files.",
+   "evidence": [
+    "apps/edge-bff/tests/test_cdb_ci_coverage.py:161-186",
+    "PYTHONPATH n/a: `cd apps/edge-bff && python3 -m pytest -q --noconftest tests/test_cdb_ci_coverage.py` -> 6 passed",
+    "grep -n market-python-sandbox .github/workflows/*.yml -> only generated-files.yml:75,80",
+    "git ls-files apps/market-python-sandbox | grep '/test_' | wc -l = 60; files containing generated_file = 2",
+    "apps/market-python-sandbox/pytest.ini"
+   ],
+   "repro_steps": [
+    "grep -n 'pytest' .github/workflows/generated-files.yml; git ls-files 'apps/market-python-sandbox/**test_*.py' | wc -l"
+   ],
+   "suspected_root_cause": "runs_pytest_in is text-based ('pytest' in step text) and ignores -m/-k selectors and explicit file lists; the glob apps/*test_*.py also matches non-tests (apps/market-python-sandbox/app/backtest_validation.py) and ignores *_test.py names.",
+   "general_class": "A coverage guard satisfied by any mention of the runner, not by the whole suite being run.",
+   "proposed_fix_layer": "Guard test: exclude steps with -m/-k/explicit files from 'run' (or compare the files a step selects with the tracked ones); add a backend-tests.yml job for market-python-sandbox (requirements-dev.txt) or list it in PYTHON_UNRUN with a reason and a trigger. Note the first run may be red (other suites needed fixes at MC9)."
+  },
+  {
+   "id": "A-05",
+   "area": "History market cap at a corporate action (BPFI 2022-01-31)",
+   "title": "One-day -32 % market cap dip at the BPFI bonus ex-date, inherited from TradingView's own bar",
+   "severity": "nit",
+   "status": "SUSPECTED",
+   "what_is_wrong": "BPFI (bonus 2:1, ex 2022-01-31): close 916.67 (01-28), 623.33 (01-31), 870 (02-02); market cap 2.451T, 1.667T, 2.326T with the same share count (2,673,995,220). TradingView's own OHLCV bar for 2022-01-31 is c=623.333645 (h 753, l 610, volume 3.34M), so the stored close and the market cap carry TradingView's bar; market cap = stored close x shares for every row.",
+   "expected": "cap continuous across the ex-date.",
+   "actual": "dip of 32 % on one session, recovered the next.",
+   "evidence": [
+    "verification/mcap/check_20261215/A/p5.log, p6.log (bpfi_prices, bpfi_shares, bpfi_ca)",
+    "TradingView MCP get-ohlcv IDX:BPFI 2022-01-26..2022-02-04 (bar 2022-01-31 c=623.333645)"
+   ],
+   "repro_steps": [
+    "Probe p6 bpfi_prices; TradingView MCP get-ohlcv for IDX:BPFI."
+   ],
+   "suspected_root_cause": "Price basis of the ex-date bar on TradingView (a bar adjusted twice); a price-table matter that the market cap inherits. Confirmation would need the raw IDX price of 2022-01-31 (not available in this check).",
+   "general_class": "Derived value inherits an anomalous source bar.",
+   "proposed_fix_layer": "Price data (UPDATE_TABLE.md part C), not the market-cap job."
+  }
+ ],
+ "checked_ok": [
+  {
+   "what": "CHECK constraints: both Price_Stock_Indonesia_IDX checks exist, are convalidated, and no row violates them; IDX_Shares_History checks all validated",
+   "evidence": [
+    "verification/mcap/check_20261215/A/p1.log (constraints, shares_constraints)",
+    "verification/mcap/check_20261215/A/p2.log viol_2021_2022 / viol_2023_2024 / viol_2025_2026: 0 value-without-source, 0 non-positive cap, 0 free float outside (0,100], over 1,135,205 rows 2021-2026; p1 violations_in_recent 0"
+   ]
+  },
+  {
+   "what": "No market cap without market_cap_source (and free float without its source), both directions",
+   "evidence": [
+    "verification/mcap/check_20261215/A/p2.log viol_* a=0,c=0"
+   ]
+  },
+  {
+   "what": "Daily rows: all 808 TV_DAILY rows (2026-12-14, only TV_DAILY date) have market_cap = close x DAILY shares_outstanding (0 differ by >1 IDR), close = the snapshot's regular close (0 differ), cap within 8.6e-12 relative of TradingView market_cap_calc, free float = float/shares x100 within 0.00011 (0 differ; 103 rows have no float), each with a DAILY IDX_Shares_History row",
+   "evidence": [
+    "verification/mcap/check_20261215/A/p2.log (daily_vs_shares_mismatch, daily_ff_mismatch, daily_rows_without_snapshot, tvdaily_dates)"
+   ]
+  },
+  {
+   "what": "History never overwrites TV_DAILY: TV_DAILY exists only on 2026-12-14 (808 rows); history sources FQ/FY are on earlier dates only; the M3 UPDATE is guarded by market_cap_source IS DISTINCT FROM 'TV_DAILY' (m3_history_job.py write_stock) and by test_a_daily_value_is_never_planned_over",
+   "evidence": [
+    "verification/mcap/check_20261215/A/p2.log tvdaily_dates",
+    "verification/mcap/m3_history_job.py write_stock",
+    "local run: test_m3_history_job.py 7 passed"
+   ]
+  },
+  {
+   "what": "History arithmetic: on 2022-09-15, 2024-06-14 and 2026-12-11 every stored cap equals stored close x the share count in force (FQ wins a tie, latest period end <= date); 0 mismatches of 651, 727, 781 rows; no FQ-sourced row on an FY pick or reverse",
+   "evidence": [
+    "verification/mcap/check_20261215/A/p10.log"
+   ]
+  },
+  {
+   "what": "Split/bonus invariance at the ex-date: of 107 split/bonus/reverse-split events 2021-01-04..2026-12-14 (corporate_action_price_basis), 96 have a cap on both sessions around the ex-date and 94 are continuous (cap ratio = stored close ratio, i.e. no share-count step; the stored closes are split-adjusted). Exceptions: SGER 2022-06-30 (A-01) and BPFI 2022-01-31 (A-05). 11 events have no cap on one side (BBRM, MEGA 2022, EDGE, RCCC, PUDP, BEEF x2, KLAS 2024, FISH, CNMA, PPGL: refused/no-history/no-share stocks; not testable). Five examples: BBCA 2021-10-13 x5 (cap ratio 1.028 = close ratio), BMRI 2023-04-04 x2 (0.988), DSSA 2026-04-09 x25 (1.164 = close ratio, a real move), RAJA 2026-07-16 x5 (0.951), PBSA 2026-10-14 x2 (0.909)",
+   "evidence": [
+    "verification/mcap/check_20261215/A/p5.log, p5_rows.json"
+   ]
+  },
+  {
+   "what": "Spot check of 20 stocks (7 large, 7 mid, 6 small by cap rank on 2026-12-14; 13 on 2022-09-15, 5 on 2024-06-14, 2 on 2026-12-14): TradingView OHLCV close equals the stored close for all 20 (BBRI 4610, DCII 37800, TLKM 4500, CASA 805, UNVR 4600, ISAT 1793.75, GGRP 605, WIIM 725, ROTI 1285, NICL 103, BACA 140, IKBI 216, ICON 86; SMIL 171, MSJA 270, BABY 187, ZATA 7, MAXI 50; AADI 9075, YOII 58). For 19 stocks (BBRI..YOII) TradingView's current market_cap_calc / close gives the same share count as the stored 2026-12-14 cap / close (ratio 1.00000 for all 19; AADI included)",
+   "evidence": [
+    "verification/mcap/check_20261215/A/p7.log, p7_rows.json",
+    "TradingView MCP get-symbol-data-batch and get-ohlcv calls of this check (transcript)"
+   ]
+  },
+  {
+   "what": "Check (4): narrowed Feature 01 trigger is AFTER INSERT OR UPDATE OF ticker,date,close,volume,ingestion_time WHEN ingestion_time IS NOT NULL (exact text of 20261214_001); the daily upsert SETs those columns for every row; M3's UPDATE sets only the four market columns; production: Feature 01 queue of 2026-12-14 holds 856 DONE (M0b) and M3 left the queue unchanged; local DB test test_the_feature_01_queue_follows_the_columns_it_reads_only passes",
+   "evidence": [
+    "verification/mcap/check_20261215/A/p1.log trigger",
+    "verification/mcap/M0.md M0b",
+    "local run: apps/idx-price-cron 54 passed (test_price_mcap*.py, test_price_update.py, test_price_no_trade_db.py) on a scratch PostgreSQL 16, none skipped"
+   ]
+  },
+  {
+   "what": "Check (1) recovery and close change: production recovery run 2026-12-14 23:03 UTC (06:03 WIB 12-15) for update_for_date 2026-12-14 left market_cap_symbols 808, free_float_symbols 705, lost []; the DB still holds 808 TV_DAILY. Local test test_a_recovery_without_values_keeps_them_and_a_changed_close_drops_the_market_cap passes. A quote of another session / differing close gives NULL (tests, first run 0 other_session, 0 close_differs)",
+   "evidence": [
+    "verification/mcap/check_20261215/A/p15.log",
+    "P+p2.log",
+    "apps/idx-price-cron/price_update.py:789-798 MARKET_UPDATES"
+   ]
+  },
+  {
+   "what": "Check (5) Telegram line: market_cap_line counts rows of the date with a cap and free float and lists only tickers that had a cap on their previous stored session and none now (never-covered stocks are not listed); the first run had lost [] and the 24 uncovered stocks were not named. telegram-monitor suite 59 passed locally",
+   "evidence": [
+    "apps/telegram-monitor/telegram_monitor.py:1349-1360, 204",
+    "apps/idx-price-cron/price_update.py:1083-1113 market_monitoring",
+    "verification/mcap/check_20261215/A/p15.log (market_cap_lost_list [])"
+   ]
+  },
+  {
+   "what": "Check (6) for a failed fetch: attach_market_values catches an exception of fetch and leaves NULLs (test_a_failed_quote_leaves_null_values_and_never_raises); store_market_step failure leaves the prices (test_a_failing_market_step_leaves_the_prices_and_null_counts). The parsing gap is A-02",
+   "evidence": [
+    "apps/idx-price-cron/test_price_mcap.py:110",
+    "apps/idx-price-cron/test_price_mcap_db.py:157"
+   ]
+  },
+  {
+   "what": "Check (4) of the task: stocks with a final close and no market cap on the last 5 market dates: 2026-12-14 24, 12-11 55, 12-10 53, 12-09 53, 12-08 54; 24 have none on all 5 dates (the same 24); stock_market_cap(2026-12-14) returns 820 = 808 + 12 carried within the 20-session window, 24 final stocks dropped, 0 stale carried; 25 with XSPI traded in the window (the Overview's 25)",
+   "evidence": [
+    "verification/mcap/check_20261215/A/p8.log, p9.log"
+   ]
+  },
+  {
+   "what": "M678 fix: backend-tests.yml job idx-price-cron (PostgreSQL 16 service, PRICE_TEST_POSTGRES_URL, runs the whole folder and verification/mcap/test_m3_history_job.py); nine MC9 jobs present; PYTHON_UNRUN holds only the three deleted services; guard test passes (6 passed). Gap: A-04",
+   "evidence": [
+    ".github/workflows/backend-tests.yml:241-268 and the jobs after it",
+    "apps/edge-bff/tests/test_cdb_ci_coverage.py:161-186"
+   ]
+  },
+  {
+   "what": "IDX_Shares_History has no duplicate versions: every key has one version (fetched_on 2026-12-14 only), 0 consecutive identical versions, one DAILY row per ticker per day (808)",
+   "evidence": [
+    "verification/mcap/check_20261215/A/p2.log shares_overview, shares_multiversion_keys, shares_identical_consecutive_versions, shares_daily_unique_day"
+   ]
+  },
+  {
+   "what": "Join of history to daily (12-11 -> 12-14): of 774 stocks with both, 577 are within 1 bp of the same implied share count, 99 differ >1 %, 39 differ >5 % (the MC10 population: MSKY 0.2, CASH 1.70, SINI 1.68, PACK 1.62, BAJA 1.50, BRNA 1.39, ...): matches the recorded decision MC10, no new class",
+   "evidence": [
+    "verification/mcap/check_20261215/A/p14.log"
+   ]
+  }
+ ],
+ "cannot_tell": [
+  {
+   "what": "Check (3), history vs TradingView's own quarter/year-end market cap (market_cap_basic_fq_h/_fy_h) and the share count in force in 2022/2024",
+   "why": "The TradingView MCP offers prices and market_cap_calc (current) only; fundamentals and the history fields are dropped. Verified instead: closes equal on 20 stock-dates, today's share count equal for 19 stocks, internal arithmetic exact. Share-count steps between history and today (BBRI 0.9925/0.9966, ROTI 0.94, MSJA 0.872, BABY 0.915, NICL 0.9085, WIIM 0.9885, UNVR 1.0044, BACA 0.355 in 2022) are plausible treasury/rights changes but cannot be confirmed. The job's own per-period check (dry run 848373fa) is the only evidence: max deviation of accepted stocks within 1 %, and A-01 shows that check is not independent."
+  },
+  {
+   "what": "Check (2) 'adds a version only when TradingView's history changes' on production data",
+   "why": "IDX_Shares_History has a single fetch day (2026-12-14); the version rule is only demonstrated by test_share_history_keeps_one_version_per_change (passes) and by 0 duplicate versions. The first real test is the 2026-12-15 17:00 WIB run (re-read the table after it)."
+  },
+  {
+   "what": "The 2026-12-15 17:00 WIB daily run (a second TV_DAILY date) and the Telegram message text as sent",
+   "why": "Not yet run at the time of this check (latest price date 2026-12-14); the message text was checked in code and tests only."
+  },
+  {
+   "what": "Whether mid-quarter share changes (rights issues, MC10) distort other history dates beyond the recorded 39",
+   "why": "A recorded decision (MC10 'biarkan'); not tested beyond the 12-11 -> 12-14 boundary and the 107 ex-date events."
+  }
+ ]
+}

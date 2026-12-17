@@ -3,7 +3,7 @@
    corp_actions-events file (types.ts) and compute nothing else: every figure is the file's (CORP_ACTION_FORMULAS.md). */
 import { companyName } from '../../shared/company-name.ts';
 import { MINUS, num as fixed, pct, price } from '../../shared/fmt.ts';          // rule 7 (EXEC-UI-CONSISTENCY decision 7)
-import { sortClick } from '../../shared/table-sort.ts';                   // T9 multiple (UI-ENHANCE-BATCH 8)
+import { orderRows, sortClick } from '../../shared/table-sort.ts';                   // T9 multiple (UI-ENHANCE-BATCH 8)
 import type { CorpDoc, N, S } from './types.ts';
 import { W } from './words.ts';
 
@@ -352,20 +352,14 @@ const blank = (x: Key) => x == null || x === '';
     newest key date, then the ticker */
 export function sortRows(rows: Ev[], keys: Sort | Sort[]): Ev[] {
   const ks = shownSort(Array.isArray(keys) ? keys : [keys]);
-  const dec = rows.map(e => ({ e, k: ks.map(s => SORTK[s.k](e)) }));
-  dec.sort((A, B) => {
-    for (let i = 0; i < ks.length; i++) {
-      const x = A.k[i], y = B.k[i];
-      if (blank(x) || blank(y)) { if (!(blank(x) && blank(y))) return blank(x) ? 1 : -1; continue }
-      let c: number;
-      if (typeof x === 'object' && typeof y === 'object') { if (x!.g !== y!.g) return x!.g - y!.g; c = x!.v - y!.v }
-      else c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y));
-      if (c) return c * ks[i].dir;
-    }
-    const a = A.e, b = B.e;
-    return a.d < b.d ? 1 : a.d > b.d ? -1 : a.t < b.t ? -1 : a.t > b.t ? 1 : a.i - b.i;
-  });
-  return dec.map(x => x.e);
+  const dec = rows.map(e => ({ e, k: Object.fromEntries(ks.map(s => [s.k, SORTK[s.k](e)])) as Record<string, Key> }));
+  // two keys or more add their ranks (orderRows, UD250)
+  return orderRows(dec, ks, (A, B, s) => {
+    const x = A.k[s.k], y = B.k[s.k];
+    if (blank(x) || blank(y)) return blank(x) && blank(y) ? 0 : blank(x) ? 1 : -1;
+    if (typeof x === 'object' && typeof y === 'object') { if (x!.g !== y!.g) return x!.g - y!.g; return (x!.v - y!.v) * s.dir }
+    return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y))) * s.dir;
+  }, ({ e: a }, { e: b }) => (a.d < b.d ? 1 : a.d > b.d ? -1 : a.t < b.t ? -1 : a.t > b.t ? 1 : a.i - b.i)).map(x => x.e);
 }
 
 /* ---------- counts, history ---------- */

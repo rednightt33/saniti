@@ -50,10 +50,10 @@ export function terminalConfig({ lab = false } = {}) {
     plugins: [releaseFilter({ lab }), drawingInk(), classicScriptAtEnd(), labProbe({ lab })],
     // the Web Worker's bundle takes only these (checker L1): the same filter, so the worker carries no lab item either
     worker: { plugins: () => [releaseFilter({ lab })] },
-    /* '@edge-lab-page' (EXEC-TERMINAL-MULTICHART): the lab code of the page itself (the multi-chart Terminal, app/grid/),
-       apart from '@edge-lab': the workers import '@edge-lab' in Node for its formulas (apps/backtest-worker/loader), and a
-       page module (its stylesheet, the DOM) must not reach them */
-    resolve: { alias: { ...labAlias({ lab }), '@edge-lab-page': fileURLToPath(new URL(lab ? './src/app/grid/index.ts' : './src/lab/none.ts', import.meta.url)) } },
+    /* '@edge-lab-algo' (FUTURE_PLAN EDGE-ALGO-FLOW): the EDGE algo of the Flow Timeline (app/algo/), the lab build only, apart
+       from '@edge-lab': the workers import '@edge-lab' in Node for its formulas (apps/backtest-worker/loader), and a page
+       module (its stylesheet, the DOM) must not reach them */
+    resolve: { alias: { ...labAlias({ lab }), '@edge-lab-algo': fileURLToPath(new URL(lab ? './src/app/algo/index.ts' : './src/lab/none.ts', import.meta.url)) } },
     optimizeDeps: { exclude: ['lightweight-charts-drawing'] },
     build: { outDir: lab ? '../static/terminal-app-lab' : '../static/terminal-app', emptyOutDir: true, assetsDir: 'assets',
              sourcemap: false, target: 'es2022', cssCodeSplit: false, rollupOptions: { output: { format: 'iife' as const, inlineDynamicImports: true } } },

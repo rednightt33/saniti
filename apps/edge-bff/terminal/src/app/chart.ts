@@ -1,6 +1,6 @@
 /* Main price chart, compare series and the toolbar groups (reference lines 1137-1384). */
 import type { Ctx } from './context';
-import { $, hasLogos, logoHtml, store } from './context';
+import { $, chartNote, hasLogos, logoHtml, store } from './context';
 import type { Point } from '../data/types';
 import { priceText, recentDecimals } from '../data/priceFormat';
 import { parkHiddenSeries } from '../data/chartTime';
@@ -322,32 +322,17 @@ const SESSION_KEY = 'ml.session.lines';
 const sessionLinesOn = () => store.get(SESSION_KEY) !== '0';
 const SESSION_ICON = '<svg class="pt-ico" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">'
   + '<path d="M8 1.5v13" stroke-dasharray="2 2"/><path d="M3.5 5v6M12.5 4v7"/></svg>';
-/** the Session lines switch as the toolbar shows it (`id` the pill's, `inputId` its checkbox's): the multi-chart's toolbar
-    switch for charts 2-4 is the same (app/grid/coordinator.ts, UD249 2B) */
-export function sessionPillEl(id: string, inputId: string, on: boolean): HTMLLabelElement {
-  const pill = document.createElement('label');
-  pill.className = 'pill-toggle ses-pill'; pill.id = id;
-  pill.title = 'Show or hide the line at the start of each trading day';
-  /* C1207-J02: on a full toolbar (app/toolbarFit.ts, tb-fit3) the words give way to a mark of a line between two days */
-  pill.innerHTML = SESSION_ICON + '<span class="pt-label">Session lines</span><span class="toggle t02"><input type="checkbox" id="' + inputId + '" role="switch"'
-    + (on ? ' checked' : '') + ' aria-label="Session lines"><span class="track"></span><span class="thumb"></span></span>';
-  return pill;
-}
-function sessionPill(set: (on: boolean) => void) {
-  const search = $('symSearch'); if (!search || $('sessionPill')) return;
-  const pill = sessionPillEl('sessionPill', 'tglSession', sessionLinesOn());
-  search.before(pill);
-  (pill.querySelector('input') as HTMLInputElement).addEventListener('change', e => set((e.target as HTMLInputElement).checked));
-}
-/* UD249 2B (the user 2026-12-14: "jika yang di display ada multi-chart, maka Saklar 2B dua-duanya"): with several charts
-   shown, each chart's legend line also has its own switch (flow.ts, after the candle's change); off a timeframe with
-   session lines (D, W, M) there is none */
+/* UD249 2B, changed by UD251 (the user 2026-12-14: the toolbar's switch "sudah tidak perlu ada lagi di atas", the legend's
+   "dipindah ... di sebelah tanggal 2026 agar tidak geser kiri dan ke kanan akibat perubahan percentage"; "Opsi A — saklar
+   tidak ditampilkan di 4H"): the Session lines switch is in each chart's legend line only, right after the date, with one
+   chart or several; on 5M, 15M and 1H only (4H draws its lines only zoomed in, so a switch there seemed broken; D, W and M
+   have none) */
 export function legendSessionSwitch(ctx: Ctx): HTMLElement | null {
-  const sl = ctx.sessionLines; if (!sl) return null;
+  const sl = ctx.sessionLines; if (!sl || String(ctx.M.tf || '').toUpperCase() === '4H') return null;
   let el = ctx.legendSwitch;
   if (!el) {
     el = document.createElement('label'); el.className = 'lg-ses'; el.title = 'Session lines: the line at the start of each trading day';
-    el.innerHTML = SESSION_ICON + '<span class="toggle t02"><input type="checkbox" role="switch" aria-label="Session lines"><span class="track"></span><span class="thumb"></span></span>';
+    el.innerHTML = SESSION_ICON + '<span class="toggle t02"><input type="checkbox" id="tglSession" role="switch" aria-label="Session lines"><span class="track"></span><span class="thumb"></span></span>';
     const box = el.querySelector('input') as HTMLInputElement;
     box.addEventListener('change', () => sl.set(box.checked));
     el.addEventListener('pointerdown', e => e.stopPropagation());
@@ -386,22 +371,18 @@ function intradayMarks(ctx: Ctx, chart: any, series: any[], keys: string[], cont
     }
   }
   series.forEach(s => { const l = new SessionLines(); lines.push(l); s.attachPrimitive(l) });
-  /* one way to switch: the toolbar's switch, the legend's (UD249 2B) and the multi-chart's toolbar switch all call this */
+  /* the legend's switch (UD251) calls this */
   const set = (on: boolean) => {
     if (on) store.remove(SESSION_KEY); else store.set(SESSION_KEY, '0');
     linesOn = on; lines.forEach(l => l.req?.());
-    const pill = document.getElementById('tglSession') as HTMLInputElement | null; if (pill && pill.checked !== on) pill.checked = on;
     const lg = ctx.legendSwitch?.querySelector('input') as HTMLInputElement | null | undefined; if (lg && lg.checked !== on) lg.checked = on;
   };
   ctx.sessionLines = { on:() => linesOn, set };
-  sessionPill(set);
   if (!keys.length) return;
   const day = (k: string) => dateFormat('en-GB', { day:'2-digit', month:'short', year:'numeric', timeZone:'UTC' }).format(new Date(k.slice(0, 10) + 'T00:00:00Z')).replace('Sept', 'Sep');
   const tf = String(ctx.M.tf || '').toUpperCase(), last = keys[keys.length - 1];
-  const note = document.createElement('div');
-  note.className = 'tf-note';
+  const note = chartNote(container);                          // ERRORS M829: a line of the chart's note stack
   note.textContent = `${tf} history from ${day(keys[0])} · Data through ${day(last)} ${last.slice(11, 16)} WIB`;
   note.title = 'Intraday bars are updated once a day, after the market closes';
-  container.parentElement?.appendChild(note);
   ctx.tfNote = { el:note, head:`${tf} history from ${day(keys[0])}` };   // EXEC-IDX-REDIS-PILOT: the live badge follows the head
 }

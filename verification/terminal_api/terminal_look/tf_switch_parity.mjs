@@ -66,7 +66,7 @@ for (const tf of ['15m', 'D', '1h', 'D', '15m', 'D']) {
   await B.p.waitForFunction(() => window.__flowAll === true, null, { timeout:60000 });
   const flow = Date.now() - t0;
   const reloaded = await B.p.evaluate(() => performance.getEntriesByType('navigation').length && !performance.getEntriesByName('terminal:timeframe drawn').length);
-  const pill = await B.p.evaluate(() => { const e = document.getElementById('sessionPill'); return e ? !!e.offsetWidth : false });
+  const pill = await B.p.evaluate(() => { const e = document.querySelector('#flowTip .lg-ses'); return e ? !!e.offsetWidth : false });   // UD251: in the legend line
   times.push({ tf, drawn_ms:drawn, flow_ms:flow, in_place:!reloaded, pill });
   await B.p.waitForTimeout(400);
 }
@@ -75,10 +75,10 @@ const after = await census(B.p); const afterCtl = await controls(B.p);
 // the pill switch on 15m: off hides, kept in storage, on again
 await B.p.click('#timeframeGroup button[data-timeframe="15m"]');
 await B.p.waitForFunction(() => performance.getEntriesByName('terminal:timeframe drawn').length, null, { timeout:60000 }); await B.p.waitForTimeout(500);
-await B.p.click('#sessionPill .toggle'); await B.p.waitForTimeout(200);
+await B.p.click('#flowTip .lg-ses .toggle'); await B.p.waitForTimeout(200);
 const pillOff = await B.p.evaluate(() => ({ checked:document.getElementById('tglSession').checked, stored:localStorage.getItem('ml.session.lines') }));
 await B.p.click('#timeframeGroup button[data-timeframe="1h"]');
-await B.p.waitForFunction(() => document.getElementById('sessionPill') && performance.getEntriesByName('terminal:timeframe drawn').length, null, { timeout:60000 }); await B.p.waitForTimeout(500);
+await B.p.waitForFunction(() => document.querySelector('#flowTip .lg-ses') && performance.getEntriesByName('terminal:timeframe drawn').length, null, { timeout:60000 }); await B.p.waitForTimeout(500);
 const pillKept = await B.p.evaluate(() => document.getElementById('tglSession').checked);
 /* ERRORS M563 re-check: one state on <html> per case, a switch in place, then a reload of the same stored state */
 const htmlCases = {}, bad = [];

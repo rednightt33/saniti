@@ -125,21 +125,54 @@ def test_with_the_switch_on_the_lab_build_goes_only_to_the_admin_holding_every_i
     with_lab(monkeypatch, item=(kind, item))
     with TestClient(create_app(beta_on(settings), store, FakeOrc())) as c:
         user = admin_access_account(c, store, f'ops_{kind}')
+        # the account is a paid one: a kind its plan holds whole ({"all": true}, the data sets since UD215 A; a limited
+        # terminal.dataset beside the Backtest is refused by the database's data_scope guard) holds the lab item from
+        # the start, read from the recorded plans (verification/records/plan_rights.json)
+        rights = json.loads((Path(main.__file__).parents[3] / 'verification/records/plan_rights.json').read_text())['rights']['paid']
+        whole = all(rights.get(f) == {'all': True} for f in releases.FAMILIES_OF_KIND[kind])
         listed = [e['id'] for e in c.get(f'/api/v1/catalog/{kind}').json()['entries']]
-        assert item not in listed                                                   # the catalogs hide the lab item
-        assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * 2         # and so does the page
         others = sorted({f for k in releases.KINDS if k != kind for f in releases.FAMILIES_OF_KIND[k]})
-        for family in others:
-            override(store, user['user_id'], family, json.dumps({'all': True}))       # every item of every other kind
-        assert item not in [e['id'] for e in c.get(f'/api/v1/catalog/{kind}').json()['entries']]
-        assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * 2
-        for family in releases.FAMILIES_OF_KIND[kind]:
-            override(store, user['user_id'], family, json.dumps({'all': True}))       # and every item of this kind
+        if whole:
+            assert item in listed                                                   # held whole by the plan
+            assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * 2     # one kind whole opens nothing
+            for family in others:
+                override(store, user['user_id'], family, json.dumps({'all': True}))
+        else:
+            assert item not in listed                                               # the catalogs hide the lab item
+            assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * 2     # and so does the page
+            for family in others:
+                override(store, user['user_id'], family, json.dumps({'all': True}))   # every item of every other kind
+            assert item not in [e['id'] for e in c.get(f'/api/v1/catalog/{kind}').json()['entries']]
+            assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * 2
+            for family in releases.FAMILIES_OF_KIND[kind]:
+                override(store, user['user_id'], family, json.dumps({'all': True}))   # and every item of this kind
         assert item in [e['id'] for e in c.get(f'/api/v1/catalog/{kind}').json()['entries']]
         assert [served(c, p) for p, _ in LAB_APPS] == [('lab', 200)] * 2
     with TestClient(create_app(beta_on(settings), store, FakeOrc())) as c:
         sign_in_admin(c, store)                                                     # user #1, '*'
         assert [served(c, p) for p, _ in LAB_APPS] == [('lab', 200)] * 2
+
+
+@pytest.mark.parametrize('kind', ['dataset', 'indicator'])
+def test_a_preview_item_shuts_the_lab_build_only_when_a_build_carries_its_kind(settings, store, built, monkeypatch, kind):
+    """ERRORS M820: a data set at preview (`live`, 2026-12-17) shut every lab build to all but '*', since a family value
+    {"all": true} holds no preview item (UD28) and the data sets were counted as carried by the build. They are not
+    (releases.SERVED_ONLY_TO_HOLDERS): a preview data set leaves the lab build to the admin holding every carried item,
+    while a preview item of a kind the build carries (an indicator) still shuts it (fail closed)."""
+    assert set(releases.BUILT_KINDS) == set(releases.KINDS) - releases.SERVED_ONLY_TO_HOLDERS
+    with_lab(monkeypatch, item=('indicator', releases.entries('indicator')[0]['id']))
+    planted = f'm820_{kind}'
+    current = releases.CURRENT
+    items = [{'kind': k, 'id': e['id'], 'stage': e['stage']} for k in releases.KINDS for e in releases.entries(k)
+             if releases.stage_of(k, e['id']) != releases.PREVIEW]
+    tabs = [{'id': t, 'stage': st} for t, st in current.tabs().items()]
+    monkeypatch.setattr(releases, 'CURRENT', releases.Releases(
+        {'schema_version': 1, 'items': items + [{'kind': kind, 'id': planted, 'stage': releases.PREVIEW}], 'tabs': tabs}))
+    every = sorted({f for k in releases.KINDS for f in releases.FAMILIES_OF_KIND[k]})
+    with TestClient(create_app(beta_on(settings), store, FakeOrc())) as c:
+        admin_access_account(c, store, f'm820_{kind}', tuple((f, json.dumps({'all': True})) for f in every))
+        expected = ('lab', 200) if kind in releases.SERVED_ONLY_TO_HOLDERS else ('public', 404)
+        assert [served(c, p) for p, _ in LAB_APPS] == [expected] * 2
 
 
 def test_on_the_live_site_nobody_gets_a_lab_build(settings, store, built):

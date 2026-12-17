@@ -108,6 +108,24 @@ VISITOR = 'visitor'
 GUEST_CLIENT_LABEL = b'edge_bff.guest_client\x00'
 
 
+# EXEC-SYNC-15DES step 3 (the user 2026-12-15; migration 20261215_051): what a principal sees of a tab is the first of
+# these it holds: <tab>.view opens it, <tab>.example shows its stored example, <tab>.teaser keeps its rail entry and
+# shows the lock page (sign in for a visitor, upgrade for an account); holding none, the tab is absent for it. '*' is
+# never read as a teaser (live_view): the admin opens the tabs its site has and is shown no advertisement for the rest.
+TEASER = '.teaser'
+OPEN, EXAMPLE, LOCKED, ABSENT = 'open', 'example', 'locked', 'absent'
+
+
+def tab_state(p, tab):
+    """What principal `p` sees of `tab` (the rule the shell applies to the access it is sent, static/edge-app.js
+    tabState; tests/test_tab_states.py holds the two equal)."""
+    if p.can(f'{tab}.view'):
+        return OPEN
+    if p.can(f'{tab}.example'):
+        return EXAMPLE
+    return LOCKED if tab + TEASER in p.capabilities and p.can(tab + TEASER) else ABSENT
+
+
 def beta_only(key):
     """Whether the live site never holds this capability key (module docstring): a key of a BETA_ONLY_TABS tab, an admin
     right, a key of a tab at the lab stage (releases.tab_stage; a tab the release file does not list is lab: the user,
@@ -116,6 +134,10 @@ def beta_only(key):
     list is lab)."""
     family, sep, item = (key or '').partition(':')
     tab = family.split('.', 1)[0]
+    if not sep and family == tab + TEASER:
+        # the lock page of a tab the release file lists as released is the live site's to show, also for a page that
+        # itself stays on the beta (the Leaderboard's card, EXEC-SYNC-15DES); a tab the file does not list is never named
+        return not (releases.TAB.fullmatch(tab) and releases.tab_stage(tab) != LAB)
     if tab in BETA_ONLY_TABS or family in ADMIN_RIGHT_CAPABILITIES:
         return True
     if releases.TAB.fullmatch(tab) and releases.tab_stage(tab) == LAB:
@@ -323,7 +345,8 @@ def live_view(p, flags=()):
     edge_bff.capabilities of kind flag) that is not beta-only (so the page shows the tabs the site has, never the
     Monitor); its limits without them; mfa_ok and the grants as they are (the second factor is the account's own); a
     version of its own, so an open page reads the session again when the view changes."""
-    held = flags if EVERYTHING in p.capabilities else p.capabilities
+    # '*' is every flag but a teaser: a tab the live site does not open for the admin is absent, not advertised
+    held = (k for k in flags if not k.endswith(TEASER)) if EVERYTHING in p.capabilities else p.capabilities
     capabilities = frozenset(k for k in held if k != EVERYTHING and not beta_only(k))
     raw = json.dumps([p.version, sorted(capabilities), LIVE], separators=(',', ':')).encode()
     return dataclasses.replace(p, capabilities=capabilities, live=True,

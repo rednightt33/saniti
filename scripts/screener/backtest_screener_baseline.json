@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "about": "The approved state of apps/edge-bff/screener/src/core for scripts/screener/check_backtest_untouched.mjs (ERRORS M716): the tripwire passes a Screener core that differs from origin/main only while its content hash is screener_tree and, while the Backtest core and worker are the base's, the versions are these. Recorded after the release record and before the core and worker records; a further Screener core change needs a new record.",
+  "base_commit": "9938ff025355ab5ab6edc2ed38824d0030e60552",
+  "recorded_on": "696d8ef56617c011c6a39e979b665be3b1824045",
+  "recorded_at": "2026-12-15",
+  "engine_version": "eb4fc36a21ad5df6",
+  "base_engine_version": "66718cf389a72494",
+  "registry_version": "1ad987acb792159a",
+  "base_registry_version": "1ad987acb792159a",
+  "screener_tree": "af60f800b8c55a8c8f16256e60a8cf91b7213beead063cd249d86aa09cf3a1bf",
+  "screener_files": 25,
+  "exec": {
+    "section": "EXEC-FL-SD-REF",
+    "decision": "Screener and Backtest: \"ya, termasuk diatas percentile dan average line juga\"; contrast \"atas bawah\"; the candle counted: \"tidak\"; UD282: \"Pakai 1 SD 120 sesi\", \"Pertahankan pita FL34\"; wave 2: \"gelombang 2 juga siapkan setelah gelombang 1 selesai\"",
+    "date": "2026-12-15"
+  },
+  "note": "Wave 2 S6 on top of wave 1 (EXEC-TERMINAL-REFINE R9 contract.ts BrokerRef.cls; R7 Flow texts, flowFacts, listOf; recorded before as its own Screener record): the Reference line tests as Flow outputs (screener-registry.json rebuilt: refOutputsOf; flowmetrics.ts the line stated only while chosen, its look-backs capped like the baseline on the test read, catalogParams, refDepths, the test refused without its line, FL34 guard; flowprobe.ts probeLength counts a when-parameter only with its choice; contract.ts and registry.ts additive types)"
+}

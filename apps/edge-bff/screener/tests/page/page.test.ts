@@ -14,7 +14,7 @@ import { remarkCsv, remarkText, T } from '../../src/texts.ts';
 import { cardOfField, sortOfWire, wireSort, type Row } from '../../src/state.ts';
 import type { Card } from '../../src/forms.ts';
 
-const row = (ticker: string, over: Partial<Row> = {}): Row => ({ ticker, name:ticker + ' Tbk', sector:'Financials', industry:'Banks', last:1000, chg_1d_pct:1.5, adv20_idr:2e9,
+const row = (ticker: string, over: Partial<Row> = {}): Row => ({ ticker, name:ticker + ' Tbk', sector:'Financials', industry:'Banks', last:1000, chg_1d_pct:1.5, adv20_idr:2e9, market_cap:null,
   status:'match', met:1, need:1, remarks:[], cells:[], stale:false, last_bar_date:'2026-10-27', ...over });
 
 describe('CSV export (csv.ts, report 9.6)', () => {
@@ -35,10 +35,11 @@ describe('CSV export (csv.ts, report 9.6)', () => {
     const text = csvText([r], [{ id:'a', text:'RSI (7) < 30' }, { id:'b', text:'SMA 50' }],
       metaOf('My screen', null, { evaluation_date:'2026-10-27', published_at:'2026-10-27T13:03:23Z', versions:{ price_data:'p'.repeat(64), registry:'r'.repeat(16), screener_registry:'s'.repeat(16) } }));
     const lines = text.trim().split('\n');
-    expect(lines.slice(0, 8)).toEqual(['# Screen,My screen', '# evaluation_date,2026-10-27', '# published_at,2026-10-27T13:03:23Z', `# price_data_version,${'p'.repeat(64)}`,
-      `# registry_version,${'r'.repeat(16)}`, `# screener_registry_version,${'s'.repeat(16)}`, '# definition_hash,', '# market cap,not available']);
-    expect(lines[8].split(',').slice(0, 10)).toEqual(['Symbol', 'Name', 'Sector', 'Industry', 'Last', '1D %', 'Avg value 20D (Rp B)', 'Status', 'Met (m/n)', 'Remark']);
-    expect(lines[9]).toBe("XMPL,'=evil,Financials,Banks,1000,1.5,2,match,1/2,PRICE_BREAK unadjusted STOCK_SPLIT 2026-10-01,27.4,pass,,,PRICE_BREAK_IN_LOOKBACK,,na,,,INSUFFICIENT_HISTORY");
+    // EXEC-MCAP M5-4: no "# market cap" line any more; a Market cap (Rp B) column after the average value (empty: none)
+    expect(lines.slice(0, 7)).toEqual(['# Screen,My screen', '# evaluation_date,2026-10-27', '# published_at,2026-10-27T13:03:23Z', `# price_data_version,${'p'.repeat(64)}`,
+      `# registry_version,${'r'.repeat(16)}`, `# screener_registry_version,${'s'.repeat(16)}`, '# definition_hash,']);
+    expect(lines[7].split(',').slice(0, 11)).toEqual(['Symbol', 'Name', 'Sector', 'Industry', 'Last', '1D %', 'Avg value 20D (Rp B)', 'Market cap (Rp B)', 'Status', 'Met (m/n)', 'Remark']);
+    expect(lines[8]).toBe("XMPL,'=evil,Financials,Banks,1000,1.5,2,,match,1/2,PRICE_BREAK unadjusted STOCK_SPLIT 2026-10-01,27.4,pass,,,PRICE_BREAK_IN_LOOKBACK,,na,,,INSUFFICIENT_HISTORY");
   });
 });
 

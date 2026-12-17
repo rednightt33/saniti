@@ -113,11 +113,12 @@ export function badgeText(s: LiveState, ticker: string, refusal: JoinRefusal | n
     : joinedLast                                                             // UD226 (a): drawn up to the hole
       ? `Live stopped at ${storedDay(joinedLast)} · live feed missed bars; back after the next price update`
       : 'Live off · live feed missed bars; back after the next price update';
+  if (s.status === 'live' && s.hourly) return `Hourly · prices as of ${wibTime(s.hourly.asOf * 1000)} WIB`;   // SY1b
   if (s.status === 'live') {
-    const parts = ['Live'];
-    if (delay != null && delay > 0) parts.push(`${Math.round(delay / 60)} min delay`);
-    if (when) parts.push(`updated ${when} WIB`);
-    return parts.join(' · ');
+    /* SY14 A (the user 2026-12-17: "SY14 A"; asked with "bukan live, data kita saat ini maks hanya delay 10 menit"): data
+       held back by the feed's delay is not called live: "Delayed 10 min · updated HH:MM WIB"; without a delay, "Live" */
+    if (delay != null && delay > 0) return `Delayed ${Math.round(delay / 60)} min${when ? ` · updated ${when.slice(0, 5)} WIB` : ''}`;
+    return `Live${when ? ` · updated ${when} WIB` : ''}`;
   }
   if (s.status === 'paused' || s.status === 'retrying') return `Live data paused${when ? ` · last update ${when} WIB` : ''}`;
   return null;                                                               // off, or connecting before the first answer

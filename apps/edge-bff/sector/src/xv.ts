@@ -15,7 +15,7 @@ import { cloneState, type Ctx, type State, type StocksState } from './ctx.ts';
 import { $, $$, esc, na, scrollCues, sortLine, sortTh, sortWire, tipHide, tipShow } from './ui.ts';
 import { W } from './words.ts';
 import { openExpandWindow, type ExpandWindow } from '../../shared/expand-window.ts';
-import { axHover, dateView, dateZoom, scatterView, scatterZoom, winTicks, stepDecimals, zoomSync, EASE_MS, type AxLayer, type DWin, type Win, type Plot } from '../../shared/chart-zoom.ts';
+import { atRest, axHover, dateView, dateZoom, scatterView, scatterZoom, winTicks, stepDecimals, zoomSync, viewMoving, EASE_MS, type AxLayer, type DWin, type Win, type Plot } from '../../shared/chart-zoom.ts';
 import { smoothClear, smoothDraw, smoothRepaint, type Ink } from '../../shared/smooth-scatter.ts';
 import { morph, morphOne, morphing } from './morph.ts';
 import type { StocksFile } from './types.ts';
@@ -581,7 +581,7 @@ function fresh(id: string, z: object, tell: () => void, isFull: (told: any) => b
 }
 
 /* ===================== a scatter (scatterZoom): labels that never overlap, the selection as opsi 2 or the card's own ===================== */
-export interface XPoint { n: string; x: number; y: number; r: number; fill: string; op?: number; stroke?: string; sw?: number; label?: string; lc?: string; strong?: boolean; tail?: [number, number][]; tailOp?: number; tailC?: string; lg?: string; tip?: string; data?: any }
+export interface XPoint { n: string; x: number; y: number; r: number; fill: string; op?: number; stroke?: string; sw?: number; label?: string; lc?: string; strong?: boolean; tail?: [number, number][]; tailOp?: number; tailC?: string; /** the tail's width and its points' radius (else 2 and 2.4 strong, 1.1 and 1.6 not) */ tailW?: number; tailDot?: number; lg?: string; tip?: string; data?: any }
 export interface XScatOpts {
   id: string; key: string; points(): XPoint[];
   cx?: number; cy?: number; quads?: [string, string, string, string]; xt: string; yt: string;
@@ -597,7 +597,14 @@ export function scatterChart(x: XV, box: HTMLElement, o: XScatOpts) {
   if (!Wd || !H) return;
   const pts0 = o.points();
   // B-09: a series hidden in the legend is not drawn and cannot be pointed at; the view keeps every point's range (no jump)
-  const shown = () => o.points().filter(p => !p.lg || !x.off.has(p.lg));
+  /* SMOOTH-SCATTER-PERF: while the view moves (a glide, a drag) the points are the same: they are built once (their tips'
+     text included) and kept until the view rests; at rest every paint builds them again (a legend, a pick) */
+  let kept: XPoint[] | null = null;
+  const shown = () => { if (kept && viewMoving(box)) return kept;
+    const v = o.points().filter(p => !p.lg || !x.off.has(p.lg)); kept = viewMoving(box) ? v : null; return v };
+  const bk = box as HTMLElement & { __unkeep?: () => void; __unkeepOn?: boolean };
+  bk.__unkeep = () => { kept = null };
+  if (!bk.__unkeepOn) { bk.__unkeepOn = true; const un = () => bk.__unkeep?.(); box.addEventListener('glideend', un); box.addEventListener('dragend', un) }
   const xs = pts0.flatMap(p => [p.x, ...(p.tail || []).map(t => t[0])]).concat(o.cx ?? []), ys = pts0.flatMap(p => [p.y, ...(p.tail || []).map(t => t[1])]).concat(o.cy ?? []);
   if (!xs.length) { box.querySelector(':scope > svg')?.remove(); smoothClear(box); return }
   let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
@@ -642,8 +649,8 @@ export function scatterChart(x: XV, box: HTMLElement, o: XScatOpts) {
     const hit = (p: XPoint) => lgOn(x, p.lg);
     k.clip(() => {
       for (const p of pts.filter(q => q.tail)) { const op = Math.min(1, (p.tailOp ?? 0.5) * (x.hl ? (hit(p) ? 1.6 : 0.2) : 1)), c = p.tailC || p.fill;
-        k.poly([...p.tail!.map(t => [X(t[0]), Y(t[1])] as [number, number]), [X(p.x), Y(p.y)]], { c, w: p.strong ? 2 : 1.1, op });
-        p.tail!.forEach(t => k.dot(X(t[0]), Y(t[1]), p.strong ? 2.4 : 1.6, { fill: c, op })) }
+        k.poly([...p.tail!.map(t => [X(t[0]), Y(t[1])] as [number, number]), [X(p.x), Y(p.y)]], { c, w: p.tailW ?? (p.strong ? 2 : 1.1), op, n: p.n });
+        p.tail!.forEach(t => k.dot(X(t[0]), Y(t[1]), p.tailDot ?? (p.strong ? 2.4 : 1.6), { fill: c, op })) }
       dots = []; const labs: M.LabelIn[] = [], labP: XPoint[] = [];
       for (const p of pts) {
         if (sel && p.n === sel.n) continue;                 // the selection is drawn once, in ink at its own size (opsi 2)
@@ -663,7 +670,8 @@ export function scatterChart(x: XV, box: HTMLElement, o: XScatOpts) {
     ax?.show({ lines: [[P.L, Y, X - r, Y], [X, Y + r, X, P.B]], chips: [{ ax: 'yl', x: P.L - 6, y: Y + 3.5, a: 'end', t: o.fy(sel.y) }, { ax: 'x', x: X, y: P.B + 16, a: 'middle', t: o.fx(sel.x) }] }) };
   draw();
   let vt = 0;
-  const tell = () => { clearTimeout(vt); vt = window.setTimeout(() => { const full = z.x0 <= F.x0 + 1e-9 && z.x1 >= F.x1 - 1e-9 && z.y0 <= F.y0 + 1e-9 && z.y1 >= F.y1 - 1e-9; TOLD.set(o.id, full ? null : { ...z }); o.view?.(full ? null : { ...z }) }, 140) };
+  // the table follows the view once it rests (a table drawn in the middle of a glide cost a frame)
+  const tell = () => { clearTimeout(vt); vt = window.setTimeout(() => atRest(box, () => { const full = z.x0 <= F.x0 + 1e-9 && z.x1 >= F.x1 - 1e-9 && z.y0 <= F.y0 + 1e-9 && z.y1 >= F.y1 - 1e-9; TOLD.set(o.id, full ? null : { ...z }); o.view?.(full ? null : { ...z }) }), 140) };
   // the dot under a point (svg px): the nearest within 14 px, or within its own radius and 3 px
   const nearAt = (mx: number, my: number) => { let best: { p: XPoint; x: number; y: number } | null = null, bd = 196;
     for (const d of dots) { const q = (d.x - mx) ** 2 + (d.y - my) ** 2; if (q < Math.max(bd, (d.p.r + 3) ** 2)) { bd = q; best = d } } return best };
@@ -718,7 +726,7 @@ export function treemap(x: XV, box: HTMLElement, o: { id: string; key: string; a
   };
   draw();
   let vt = 0;
-  const tell = () => { clearTimeout(vt); vt = window.setTimeout(() => { const full = z.x0 <= 1e-9 && z.x1 >= o.ar - 1e-9 && z.y0 <= 1e-9 && z.y1 >= 1 - 1e-9; TOLD.set(o.id, full ? null : { ...z }); o.view?.(full ? null : { ...z }) }, 140) };
+  const tell = () => { clearTimeout(vt); vt = window.setTimeout(() => atRest(box, () => { const full = z.x0 <= 1e-9 && z.x1 >= o.ar - 1e-9 && z.y0 <= 1e-9 && z.y1 >= 1 - 1e-9; TOLD.set(o.id, full ? null : { ...z }); o.view?.(full ? null : { ...z }) }), 140) };
   scatterZoom(box, { z, F, plot: () => P as Plot, svg: () => box.querySelector(':scope > svg') as SVGSVGElement | null, paint: () => { draw(); tell() }, reset: W.zoom.reset,
     hover: (mx, my) => {
       hovXY = [mx, my]; near = null; nearG = null;
@@ -757,14 +765,19 @@ export const seedExtra = (D: M.Data, sel: string, list: readonly (string | null 
 export function choose(st: { sel: string; extra: string[] }, n: string) { if (n === st.sel) return false; st.extra = st.extra.filter(q => q !== n); st.sel = n; return true }
 export const colOf = (st: { sel: string; extra: string[] }, n: string) => (n === st.sel ? 'var(--text)' : st.extra.includes(n) ? XC[st.extra.indexOf(n)] : null);
 /** a segmented control of the rail (data-rail, its value in data-v) */
-export const seg = (key: string, label: string, opts: ([string, string] | [string, string, string])[], on: string) =>
-  `<span class="g"><span class="plab">${esc(label)}</span><div class="seg sm" role="group" aria-label="${esc(label)}" data-rail="${esc(key)}">${opts.map(([v, t, tip]) => `<button type="button" data-v="${esc(v)}"${tip ? ` title="${esc(tip)}"` : ''}${v === on ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}>${esc(t)}</button>`).join('')}</div></span>`;
+/** a choice of the rail: [value, text, tip?, disabled?]. A disabled choice says why in visible text beside the group (EXEC-MCAP
+    MC22 a, the user 2026-12-15: "Teks terlihat": a tip alone is not read on a phone or with a keyboard), tied to the
+    button by aria-describedby; an enabled choice's tip stays a tip */
+export const seg = (key: string, label: string, opts: ([string, string] | [string, string, string] | [string, string, string, boolean])[], on: string) => {
+  const why = opts.filter(o => o[3] && o[2]).map(o => o[2] as string), wid = `segwhy-${key}`;
+  return `<span class="g"><span class="plab">${esc(label)}</span><div class="seg sm" role="group" aria-label="${esc(label)}" data-rail="${esc(key)}">${opts.map(([v, t, tip, off]) => `<button type="button" data-v="${esc(v)}"${tip && !off ? ` title="${esc(tip)}"` : ''}${off ? ` disabled${tip ? ` aria-describedby="${wid}"` : ''}` : ''}${v === on ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}>${esc(t)}</button>`).join('')}</div>${why.length ? `<span class="seg-why" id="${wid}">${esc(why.join(' · '))}</span>` : ''}</span>`;
+};
 /** SW7 A (the user 2026-12-13: "A - jalankan"): a card on a Custom range opens its window on that range, as a "Custom" choice
     of the window's rail, chosen; `cr` the range as the card resolves it (null: the card is on a preset, no such choice) */
 export interface XCustom { b: number; e: number; label: string }
 export const customOpt = (cr: XCustom | null): [string, string, string][] => (cr ? [['C', W.range.custom, cr.label]] : []);
 export function railWire(x: XV, set: (k: string, v: string) => void) {
-  x.el.rail.onclick = e => { const b = (e.target as Element).closest('[data-rail] button') as HTMLElement | null; if (!b) return; const k = (b.parentElement as HTMLElement).dataset.rail as string;
+  x.el.rail.onclick = e => { const b = (e.target as Element).closest('[data-rail] button') as HTMLElement | null; if (!b || (b as HTMLButtonElement).disabled) return; const k = (b.parentElement as HTMLElement).dataset.rail as string;
     $$('button', b.parentElement as HTMLElement).forEach(q => { q.classList.toggle('on', q === b); q.setAttribute('aria-pressed', String(q === b)) }); set(k, b.dataset.v as string) };
 }
 /** a stock file's state as a line under a table that waits for it */

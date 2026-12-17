@@ -1,7 +1,7 @@
 // EXEC-UD188-PANELS, UI_TABLES_LAYOUT.md (the user 2026-12-10: equal column gaps, whole rows, no blank space): the arithmetic of
 // shared/table-fit.ts. The rendered result is measured by the Terminal look check (look_check11.mjs, the UD188 steps).
 import { describe, expect, it } from 'vitest';
-import { gapExtras, median, rowFit, shareHeights } from '../../../shared/table-fit';
+import { gapExtras, LAYOUT_STEP, median, onGrid, rowFit, shareHeights } from '../../../shared/table-fit';
 
 describe('equal gaps between the columns of a typical row', () => {
   const gaps = (med: number[], max: number[], free: number) => {
@@ -29,9 +29,28 @@ describe('equal gaps between the columns of a typical row', () => {
 describe('whole rows and lists that fill a height', () => {
   it('a list shows whole rows only, stretched to fill its height, at most 1.5x', () => {
     const f = rowFit(200, 26, 24, 14);
-    expect(Number.isInteger(f.k)).toBe(true); expect(f.height).toBeCloseTo(200, 9); expect(f.rh).toBeGreaterThanOrEqual(24); expect(f.rh).toBeLessThanOrEqual(36);
+    expect(Number.isInteger(f.k)).toBe(true); expect(f.rh).toBeGreaterThanOrEqual(24); expect(f.rh).toBeLessThanOrEqual(36);
+    // EXEC-TERMINAL-REFINE R28: the stretched row is on the layout's 1/64 px grid, so k of them add up to the height given
+    // and never more (a list cut to k times an off-grid height showed a sliver of the next row); the room left is under a pixel
+    expect(Number.isInteger(f.rh / LAYOUT_STEP)).toBe(true);
+    expect(f.height).toBeCloseTo(26 + f.k * f.rh, 9); expect(f.height).toBeLessThanOrEqual(200); expect(200 - f.height).toBeLessThan(f.k * LAYOUT_STEP + 1e-9);
     // three rows in a tall box: 1.5x and no more (a short list does not stretch to absurd rows)
     const s = rowFit(400, 26, 24, 3); expect(s.k).toBe(3); expect(s.rh).toBe(36);
+  });
+  it('R28: a border-collapse table: the first row holds half the header border; a list fitted to its rows counts it', () => {
+    // the header 21.5 px (half of its 1 px bottom border), the first row 26.5, the others 26 (Chromium, measured 2026-12-16):
+    // a box exactly as tall as five rows shows five, natural, not four stretched (offsetHeight read 22 and 27: one row too few)
+    const f = rowFit(21.5 + 0.5 + 26 * 5, 21.5, 26, 20, 0.5);
+    expect(f.k).toBe(5); expect(f.rh).toBe(26); expect(f.height).toBe(152);
+    // a taller box: the rows grow, the first one's half border inside its height
+    const g = rowFit(300, 21.5, 26, 20, 0.5);
+    expect(g.k).toBe(10); expect(g.rh).toBe(onGrid((300 - 21.5) / 10)); expect(g.height).toBeLessThanOrEqual(300);
+    // a stretch smaller than the first row's own extra keeps the rows natural
+    const h = rowFit(21.5 + 0.5 + 26 * 5 + 1, 21.5, 26, 20, 0.5); expect(h.rh).toBe(26); expect(h.height).toBe(152);
+  });
+  it('R28: 1.5x of a row on the grid stays on the grid', () => {
+    const r = 37.109375, f = rowFit(1000, 30, r, 3);
+    expect(f.rh).toBeLessThanOrEqual(r * 1.5); expect(Number.isInteger(f.rh / LAYOUT_STEP)).toBe(true);
   });
   it('two lists share a height: each its need when it is short, the long one the rest', () => {
     expect(shareHeights([100, 500], 400)).toEqual([100, 300]);

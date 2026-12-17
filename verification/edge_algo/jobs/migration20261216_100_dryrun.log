@@ -1,0 +1,14 @@
+Starting Container
+JOB_DECLARED db_long_job
+MIG DRYRUN 20261216_100_edge_algo_staged_read.sql sha256=d944c2913d9b8ae778d878dbf96a0296e06703edda9dd2dc05c64b59dedfa546
+OUT {"q": "catalog", "ms": 7, "part": 0, "rows": [["price_z10", "A4, A6: the 10-session log price move over (the population S", "NULL without 120 sessions, with a missing return in the last 10, with fewer than 100 retur"], ["price_z20", "A5: the 20-session log price move over (the population SD of", "NULL without 120 sessions, with a missing return in the last 20, with fewer than 100 retur"], ["ret_note", "basis (the corporate-action basis of the span is uncertain),", "NULL on an ordinary session."]]}
+OUT {"q": "user_runs", "ms": 2, "part": 0, "rows": [[0, 0]]}
+MIG DRYRUN_BODY_OK 20261216_100_edge_algo_staged_read.sql
+OUT {"q": "functions", "ms": 7, "part": 0, "rows": [["edge_algo_ticker(text,date,date)", false, "postgres", "31ef6d5707a874aadca785609a2ab94a"], ["refresh_edge_algo(date,text,jsonb,text[])", true, "postgres", "53ea25f43e26b0002989c0f74d8cbe6b"]]}
+OUT {"q": "staged_code", "ms": 2, "part": 0, "rows": [[true, true, true]]}
+OUT {"q": "note_check", "ms": 7, "part": 0, "rows": [["CHECK (((ret_note IS NULL) OR (ret_note = ANY (ARRAY['basis'::text, 'move'::text, 'limit'::text, 'none'::text]))))"]]}
+OUT {"q": "grants", "ms": 1, "part": 0, "rows": [[true, true, false, false]]}
+OUT {"q": "refresher_daily_one", "ms": 6022, "part": 0, "rows": [[1, 2054]]}
+OUT {"q": "atic_after", "ms": 2, "part": 0, "rows": [["2018-06-22", 0.06140350877192979, null], ["2018-06-25", null, "move"], ["2018-06-26", 0.01098901098901095, null]]}
+JOB_DONE MIGRATION DRYRUN
+JOB_EXIT 0

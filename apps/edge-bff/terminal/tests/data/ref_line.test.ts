@@ -1,7 +1,8 @@
 // UD186 (the user 2026-12-10): the reference line of the listed Flow indicators (data/refLine.ts), against values by hand:
 // the Average of the last n values and the rolling Percentile, each reading the candle and the ones before it only.
 import { describe, expect, it } from 'vitest';
-import { CONTRAST, CONTRAST_GREY, addRefLines, aboveLine, percentileOfLast, refOf, refOutputs } from '../../src/data/refLine';
+import { CONTRAST, CONTRAST_GREY, addRefLines, percentileOfLast, refOf, refOutputs } from '../../src/data/refLine';
+import { REF_TESTS, computeFlow, flowRows, pastBand, refKeysOf, refRead, type FlowContext } from '../../src/calc/flow';
 import { plotKeyOf } from '../../src/data/plotKey';
 import { FLOW_REG } from '../../src/app/flowIndicators';
 
@@ -23,7 +24,9 @@ describe('reference line', () => {
     expect(percentileOfLast(x, 3, 50).slice(4, 8)).toEqual([null, null, null, 6]);
   });
   it('above the line, and the lines added to each drawn series; a later value never moves an earlier line', () => {
-    expect(aboveLine([1, 5, null, 3], [2, 2, 2, null])).toEqual([0, 1, null, 0]);   // UD188: before its line a value is not above it
+    // UD188: at or below its line, and before the line exists, a value is not above it; without a value, nothing
+    const h: any = { v:[1, 5, null, 3, 1] }; addRefLines(h, { ref:'avg', ref_avg:2 }, ['v']);
+    expect(h.v_hit).toEqual([0, 1, null, 0, 0]);
     const o: any = { buy:[1, 2, 3, 4, 10], sell:[4, 3, 2, 1, 1] };
     addRefLines(o, { ref:'avg', ref_avg:2 }, ['buy', 'sell']);
     expect(o.buy_ref).toEqual([null, 1.5, 2.5, 3.5, 7]);
@@ -99,5 +102,107 @@ describe('the 28 indicators of UD186', () => {
     expect(q.replaces).toEqual({ from:'avg', value:'avg' });
     expect(by.FL14.params.find((x: any) => x.key === 'ref_avg').default).toBe(10);
     expect(by.FL14.params.some((x: any) => x.key === 'avg')).toBe(false);
+  });
+});
+
+/* EXEC-FL-SD-REF (the user 2026-12-15): the third choice, Standard deviation: two lines at the mean ± k SD (population) of
+   the n values BEFORE the candle (the candle itself not counted: "tidak"), defaults 1 SD over 120 sessions (UD282: "Pakai 1
+   SD 120 sesi"), the contrast on both sides ("atas bawah"); and the outputs the Screener and the Backtest test */
+describe('the Standard deviation reference line', () => {
+  const pop = (v: number[]) => { const m = v.reduce((a, b) => a + b, 0) / v.length; return [m, Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length)] };
+  it('the choice: k and the look-back from the settings, 1 SD over 120 sessions by default, bad numbers take them', () => {
+    expect(refOf({ ref:'sd', ref_sd:1.5, ref_sd_len:60 })).toEqual({ kind:'sd', n:60, q:0, k:1.5 });
+    expect(refOf({ ref:'sd' })).toEqual({ kind:'sd', n:120, q:0, k:1 });
+    expect(refOf({ ref:'sd', ref_sd:-2, ref_sd_len:'x' })).toEqual({ kind:'sd', n:120, q:0, k:1 });
+    for (const id of FLOW_REG.indicators.filter(r => r.params.some(q => q.key === 'ref')).map(r => r.id)) {
+      const by = Object.fromEntries(FLOW_REG.indicators.find(r => r.id === id)!.params.map(q => [q.key, q as any]));
+      expect(by.ref.options.map((o: any) => o[0]), id).toEqual(['off', 'avg', 'pctl', 'sd']);
+      expect([by.ref_sd.default, by.ref_sd_len.default, by.ref_sd.when, by.ref_sd_len.when], id).toEqual([1, 120, { ref:['sd'] }, { ref:['sd'] }]);
+      // the choice and its numbers reach the Screener and the Backtest; the Plot and the contrast colour only draw
+      for (const k of ['ref', 'ref_avg', 'ref_pct', 'ref_window', 'ref_sd', 'ref_sd_len']) expect(by[k].terminal_only, `${id} ${k}`).toBeUndefined();
+      expect(by.ref_color.terminal_only, id).toBe(true);
+      expect(by.ref_color.when, id).toEqual({ ref:['avg', 'pctl', 'sd'] });
+    }
+  });
+  it('the band reads the n values before the candle, never the candle itself; the first n candles have none', () => {
+    const x = [1, 2, 3, 4, 100, 3];
+    const r = refRead(x, { kind:'sd', n:4, q:0, k:1 }), [m, sd] = pop([1, 2, 3, 4]);
+    expect(r.line.slice(0, 4)).toEqual([null, null, null, null]);
+    expect(r.line[4]).toBeCloseTo(m + sd, 12); expect(r.lower![4]).toBeCloseTo(m - sd, 12);
+    // the candle (100) is not in its own band: the band of t = 5 holds it, t = 4's does not
+    const [m5, sd5] = pop([2, 3, 4, 100]);
+    expect(r.line[5]).toBeCloseTo(m5 + sd5, 12);
+    expect([r.above[4], r.below[4], r.out![4]]).toEqual([1, 0, 1]);
+    expect([r.above[5], r.below[5], r.out![5]]).toEqual([0, 0, 0]);
+    expect(r.above.slice(0, 4)).toEqual([null, null, null, null]);
+  });
+  it('k widens the band; a gap starts the look-back again; a later value never moves an earlier band', () => {
+    const x = [5, 7, 6, 8, 9, 4, 7, 30, null, 1, 2, 3, 2];
+    const one = refRead(x, { kind:'sd', n:3, q:0, k:1 }), two = refRead(x, { kind:'sd', n:3, q:0, k:2 });
+    for (let t = 3; t < 8; t++) { const [m, sd] = pop(x.slice(t - 3, t) as number[]);
+      expect(one.line[t]).toBeCloseTo(m + sd, 12); expect(two.line[t]).toBeCloseTo(m + 2 * sd, 12); expect(two.lower![t]).toBeCloseTo(m - 2 * sd, 12) }
+    // a candle without a value still has the band of the three before it (nothing to test there); after the gap the
+    // look-back waits for three values again
+    expect(one.line[8]).toBeCloseTo(pop([4, 7, 30])[0] + pop([4, 7, 30])[1], 12); expect(one.above[8]).toBeNull();
+    expect(one.line.slice(9, 12)).toEqual([null, null, null]);
+    expect(one.line[12]).not.toBeNull();
+    const later = refRead([...x.slice(0, 12), 1e6], { kind:'sd', n:3, q:0, k:1 });
+    expect(later.line.slice(0, 12)).toEqual(one.line.slice(0, 12));
+    // FL34's own band is the same formula at k = 1 (its outputs did not change)
+    expect(pastBand(x, 3).upper).toEqual(one.line);
+  });
+  it('both sides: above the upper line, below the lower line, and outside on either side; a constant series is inside', () => {
+    const x = [10, 12, 11, 13, 40, -20, 12, null];
+    const r = refRead(x, { kind:'sd', n:4, q:0, k:1 });
+    expect([r.above[4], r.below[4], r.out![4]]).toEqual([1, 0, 1]);
+    // t = 5 reads 12, 11, 13, 40: -20 is far below
+    expect([r.above[5], r.below[5], r.out![5]]).toEqual([0, 1, 1]);
+    expect([r.above[7], r.below[7], r.out![7]]).toEqual([null, null, null]);
+    const flat = refRead([3, 3, 3, 3, 3], { kind:'sd', n:3, q:0, k:1 });
+    expect([flat.out![3], flat.out![4]]).toEqual([0, 0]);
+    // the Terminal's contrast: 1 outside (either side), 0 inside and before the band, null without a value
+    const o: any = { value:x }; addRefLines(o, { ref:'sd', ref_sd:1, ref_sd_len:4 }, ['value']);
+    expect(o.value_hit).toEqual([0, 0, 0, 0, 1, 1, 0, null]);
+    expect(o.value_ref[4]).toBeCloseTo(r.line[4]!, 12); expect(o.value_lo[4]).toBeCloseTo(r.lower![4]!, 12);
+  });
+  it('Average and Percentile read as before (the candle included) and give the same above and below', () => {
+    const x = [1, 2, 3, 4, 10, null, 2];
+    const a = refRead(x, { kind:'avg', n:2, q:0 });
+    expect(a.line).toEqual([null, 1.5, 2.5, 3.5, 7, null, null]);
+    expect(a.above).toEqual([null, 1, 1, 1, 1, null, null]); expect(a.below).toEqual([null, 0, 0, 0, 0, null, null]);
+    expect(a.out).toBeNull();
+    const o: any = { x }; addRefLines(o, { ref:'avg', ref_avg:2 }, ['x']);
+    expect(o.x_hit).toEqual(x.map((v, t) => v === null ? null : a.above[t] ?? 0));   // the Terminal's contrast is the same test
+  });
+  it('the legend: "+1 SD (120)" and "−1 SD (120)" in one colour; the lower line always there, hidden until the band is chosen', () => {
+    const fmt = (v: number) => String(v), one = [{ k:'value', r:'histogram' }];
+    const on = refOutputs(one, { refKeys:['value'], p:{ ref:'sd', ref_sd:1, ref_sd_len:120, ref_color:true }, ink:true, fmt, band:true });
+    const k = Object.fromEntries(on.map(x => [x.k, x]));
+    expect([k.value_ref.label, k.value_lo.label, k.value_lo.bandOf, k.value_ref.hidden, k.value_lo.hidden]).toEqual(['+1 SD (120)', '−1 SD (120)', 'value_ref', false, false]);
+    expect([k.value.paletteFrom, k.value.paletteLabels, k.value_hit.label]).toEqual(['value_hit', ['Inside the band', 'Outside the band'], 'Outside the band']);
+    expect(refOutputs(one, { refKeys:['value'], p:{ ref:'sd', ref_sd:2.5, ref_sd_len:60 }, ink:true, fmt, band:true }).find(x => x.k === 'value_ref').label).toBe('+2.5 SD (60)');
+    const avg = refOutputs(one, { refKeys:['value'], p:{ ref:'avg', ref_avg:20 }, ink:true, fmt, band:true });
+    expect(avg.find(x => x.k === 'value_lo').hidden).toBe(true);
+    expect(refOutputs(one, { refKeys:['value'], p:{ ref:'avg', ref_avg:20 }, ink:true, fmt }).some(x => x.k === 'value_lo')).toBe(false);
+    // a new choice rebuilds the series (the lines' labels and the lower line's visibility)
+    expect(plotKeyOf(avg)).not.toBe(plotKeyOf(on));
+  });
+  it('computeFlow answers the tests of each series against the chosen line (the Screener\'s and the Backtest\'s), none while it is off', () => {
+    const D = Array.from({ length:30 }, (_, k) => new Date(Date.UTC(2026, 0, 5 + k)).toISOString().slice(0, 10));
+    const rows = D.flatMap((d, k) => [{ d, b:'AA', i:'Domestic', m:'Regular', bv:1e6 * (1 + (k % 4)), sv:5e5, bl:10 + (k % 4), sl:5, bf:1, sf:1 },
+      { d, b:'BB', i:'Foreign', m:'Regular', bv:3e5, sv:9e5 + 1e5 * (k % 3), bl:3, sl:9 + (k % 3), bf:1, sf:1 }]);
+    const at = new Map(D.map((d, k) => [d, k]));
+    const c: FlowContext = { rows:flowRows(rows, D.length, d => at.get(d) ?? -1), dates:D, close:D.map(() => 100), volume:D.map(() => 1e3), insider:[], classification:{} };
+    expect(refKeysOf('FL07')).toEqual(['value']); expect(refKeysOf('FL01')).toEqual(['buy', 'sell']); expect(refKeysOf('FL23')).toEqual([]);
+    expect(Object.keys(computeFlow('FL07', c, {})).sort()).toEqual(['value']);
+    for (const [p, tests] of [[{ ref:'avg', ref_avg:5 }, ['above', 'below']], [{ ref:'pctl', ref_pct:80, ref_window:5 }, ['above', 'below']],
+      [{ ref:'sd', ref_sd:1, ref_sd_len:6 }, [...REF_TESTS]]] as [any, string[]][]) {
+      const o = computeFlow('FL07', c, p), r = refRead(o.value, refOf(p)!);
+      expect(Object.keys(o).sort(), p.ref).toEqual(['value', ...tests.map(t => 'value_' + t)].sort());
+      expect(o.value_above).toEqual(r.above); expect(o.value_below).toEqual(r.below);
+      if (p.ref === 'sd') expect(o.value_out).toEqual(r.out);
+    }
+    // a sided indicator: each side its own tests
+    expect(Object.keys(computeFlow('FL03', c, { side:'both', ref:'sd' })).filter(k => k.includes('_')).sort()).toEqual(['buy_above', 'buy_below', 'buy_out', 'sell_above', 'sell_below', 'sell_out']);
   });
 });

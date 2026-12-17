@@ -7,6 +7,7 @@ import type * as LWC from 'lightweight-charts';
 import type { Bar, Combo, CompareSpec, Instrument, MarketData, Point, VolumePoint } from '../data/types';
 import { fromChart } from '../data/chartTime';
 import { numberFormat } from '../data/intlCache';
+import { idr } from '../data/specFormat';
 import { onEveryDispose } from './life';
 import type { Nav, Range } from './smoothNav';
 
@@ -27,6 +28,24 @@ export const store = {
   set(k: string, v: string) { let was: string | null = null; try{ was = localStorage.getItem(at(k)); localStorage.setItem(at(k),v) }catch(e){ return } if(was !== v) told(k) },
   remove(k: string) { let was: string | null = null; try{ was = localStorage.getItem(at(k)); localStorage.removeItem(at(k)) }catch(e){ return } if(was !== null) told(k) }
 };
+/** ERRORS M821: a side panel's fold when a page starts: the person's own choice (kept), else folded while broker data
+    comes later (a stock whose broker data the principal holds) and open otherwise (broker data locked, a bond, the
+    fixture). One rule for the first paint (main.ts paintRights) and the panels (stats.ts, broker.ts). */
+/** ERRORS M829 (seen on the live site 2026-12-17 after the hourly candle's release: "Last 730 days of history" and
+    "Hourly · prices as of 15:00:00 WIB" drawn over each other): the chart's notes at its top right (the history window,
+    the intraday note, the live badge) are lines of one stack (`.tf-notes`), so two of them never draw over each other,
+    whichever appear together. A new note of the chart is made here, never placed on its own. */
+export function chartNote(container: HTMLElement, cls = ''): HTMLElement {
+  const host = container.parentElement || document.body;
+  let stack = host.querySelector<HTMLElement>(':scope > .tf-notes');
+  if (!stack) { stack = document.createElement('div'); stack.className = 'tf-notes'; host.appendChild(stack) }
+  const note = document.createElement('div');
+  note.className = `tf-note${cls ? ' ' + cls : ''}`;
+  stack.appendChild(note);
+  return note;
+}
+export const foldedAtStart = (side: 'stats' | 'broker', brokerLater: boolean) =>
+  ((side === 'stats' ? store.get('ml.stats.collapsed') : store.get('ml.broker.collapsed')) ?? (brokerLater ? '1' : '0')) === '1';
 
 export const nfCompact = new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:1});
 /** EXEC-QA5-FIX (QA 2026-11-07, S-08): an axis tick keeps two decimals, so 1,250 reads 1.25K, not "1.3K" beside 1.3K */
@@ -38,7 +57,8 @@ export const visibleBars = (r: { from: number; to: number } | null, N: number): 
 /** QA round 3 (one minus sign): a negative figure on the page takes the minus sign "−", never the hyphen "-"; text that
     already holds a hyphen-minus before a figure is turned the same way */
 export const minus = (s: string) => s.replace(/(^|[\s(>:=~≤≥|])-(?=\d|Rp|\.\d)/g, '$1−');
-export const rupiah = (n: number) => (n<0?'−':'')+'Rp '+nfCompact.format(Math.abs(n));
+/** EXEC-TERMINAL-REFINE R10 (UD280): the one rupiah short form of the Terminal (data/specFormat.ts idr), "Rp 774.3M" */
+export const rupiah = (n: number) => idr(n);
 export const keyOf = (t: any): string | null => typeof t === 'string' ? t
   : typeof t === 'number' ? fromChart(t)                    // an intraday candle (data/chartTime.ts)
   : (t && typeof t === 'object' ? `${t.year}-${String(t.month).padStart(2,'0')}-${String(t.day).padStart(2,'0')}` : null);
@@ -257,6 +277,8 @@ export interface Ctx {
 
 export interface BrokerShared {
   invSel: Set<string>; max: number; colors: string[];   // the brokers drawn in Broker inventory (panel and window)
+  /** EXEC-TERMINAL-REFINE R4: a broker's colour, its own whatever its place in the list (data/brokerColors.ts) */
+  color(b: string): string;
   pick(b: string): void;                                // highlight a broker and add it to Broker inventory
   changed(): void;                                      // after invSel changed: the panel and the windows redraw
   listen(fn: () => void): void;                         // a window's redraw (also on new broker data)

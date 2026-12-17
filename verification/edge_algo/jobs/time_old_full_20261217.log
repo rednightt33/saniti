@@ -1,0 +1,6 @@
+Starting Container
+JOB_DECLARED db_long_job
+OUT {"q": "old_full_PTPP", "ms": 295442, "part": 0, "rows": [[1, 2110, 292259]]}
+OUT {"q": "old_full_PTPS", "ms": 42973, "part": 0, "rows": [[1, 754, 39940]]}
+JOB_EXIT 0
+JOB_DONE MIGRATION DRYRUN

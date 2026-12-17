@@ -21,6 +21,7 @@ from fastapi.testclient import TestClient
 from app import releases
 from app.catalog import SCREENER_METRICS, SHOWN_ATTRIBUTES
 from app.main import create_app
+from app import live_prices, terminal_access
 from app.releases import KIND_OF_FAMILY, KINDS, ReleaseFileError, Releases, stage_of
 from conftest import FakeOrc
 from test_edge import login
@@ -74,6 +75,10 @@ def registry_ids():
         # the intraday timeframes (EXEC-MULTI-TIMEFRAME): their registry is the database, read by the publisher at run
         # time (no file lists them), so the release file's own ids stand for it, each of the form the workers read
         'timeframe': intraday_timeframes(),
+        # the Terminal's data sets (UD215 A, EXEC-IDX-REDIS-PILOT tahap 2): terminal_access.DATASET_IDS, the ids
+        # terminal-api serves, and the live prices' own (app/live_prices.py CAPABILITY)
+        'dataset': list(terminal_access.DATASET_IDS) + [c.partition(':')[2] for c in (live_prices.CAPABILITY,
+                                                                                    live_prices.HOURLY_CAPABILITY)],
     }
 
 
@@ -270,6 +275,11 @@ def own_definition(kind, item_id, key):
     return None
 
 
+# releases.SERVED_ONLY_TO_HOLDERS: the kinds a page may name (what it rests on: test_the_live_route_needs_its_data_sets_
+# capability below)
+SERVED_ONLY_TO_HOLDERS = releases.SERVED_ONLY_TO_HOLDERS
+
+
 def named_in_code(current, preview_home=False):
     """{(kind, id): [files]} of the release file's items the shipped code names (the comment above): by the id, or by
     the item's own registry key (key_aliases) as a quoted literal or a property (terminal/src/lab/index.ts registers a
@@ -284,6 +294,8 @@ def named_in_code(current, preview_home=False):
     aliases = key_aliases()
     found = {}
     for kind in KINDS:
+        if kind in SERVED_ONLY_TO_HOLDERS:
+            continue
         for e in current.entries(kind):
             i = e['id']
             patterns = [re.compile(rf'\b{re.escape(i)}\b' if re.search(r'\d', i) else rf'[\'"`]{re.escape(i)}[\'"`]')]
@@ -519,7 +531,8 @@ def test_an_id_two_kinds_share_is_held_back_in_both_or_in_neither():
         if any(x['id'] == e['id'] for x in current.entries(k2))})
     assert shared, 'no id is listed under two kinds: the rule has nothing to hold (remove it with the carried part)'
     data = all_released()
-    data['items'] = [{**it, 'stage': 'preview'} if (it['kind'], it['id']) == ('screener_preset', shared[0]) else it
+    holder = next(k for k in KINDS if any(e['id'] == shared[0] for e in current.entries(k)))   # e.g. broker: a dataset
+    data['items'] = [{**it, 'stage': 'preview'} if (it['kind'], it['id']) == (holder, shared[0]) else it
                      for it in data['items']]
     assert held_back_in_one_kind_only(Releases(data)) == [shared[0]]                       # the guard's self-test
     found = held_back_in_one_kind_only(current)
@@ -558,15 +571,16 @@ def test_kind_of_family_covers_every_item_family_of_section_8a():
         'backtest.candle_pattern': 'candle_pattern', 'screener.candle_pattern': 'candle_pattern',
         'screener.metric': 'screener_metric', 'screener.preset': 'screener_preset',
         'broker_pnl.criterion': 'broker_pnl_criterion',
-        'backtest.timeframe': 'timeframe', 'screener.timeframe': 'timeframe'}
+        'backtest.timeframe': 'timeframe', 'screener.timeframe': 'timeframe',
+        'terminal.dataset': 'dataset'}                              # UD215 A (2026-12-16): the data sets' stages as data
     assert set(KIND_OF_FAMILY.values()) == set(KINDS)
-    # every item family the seed names (8a "Capability rows", less the four of 20261118_001), terminal.dataset and
-    # monitor.model excepted (they have no release stage: data sets and models, not catalog items)
+    # every item family the seed names (8a "Capability rows", less the four of 20261118_001), monitor.model excepted (a
+    # model has no release stage); terminal.dataset has one since UD215 A (2026-12-16)
     seeded = {'terminal.indicator', 'terminal.flow_indicator', 'terminal.dataset', 'backtest.candle_pattern',
               'screener.candle_pattern', 'screener.metric', 'screener.preset', 'monitor.model',
               'broker_pnl.criterion',                     # 20261206_050 (EXEC-BROKER-PNL)
               'backtest.timeframe', 'screener.timeframe'}  # 20261207_051 (EXEC-MULTI-TIMEFRAME)
-    assert seeded - set(KIND_OF_FAMILY) == {'terminal.dataset', 'monitor.model'}
+    assert seeded - set(KIND_OF_FAMILY) == {'monitor.model'}
     assert set(KIND_OF_FAMILY) - seeded == set()
 
 
@@ -772,3 +786,23 @@ def test_switch_off_sign_in_through_the_real_principal(settings, store):
         login(c)
         assert entries_of(c, 'flow_indicator') == releases.entries('flow_indicator')
         assert entries_of(c, 'indicator') == releases.entries('indicator')            # '*': every entry, a lab one too
+
+
+def test_the_live_route_needs_its_data_sets_capability(settings, store):
+    """What SERVED_ONLY_TO_HOLDERS rests on: /api/v1/live/bars depends on auth.need('terminal.dataset:live') (its
+    dependency carries edge_need, principal.Auth.need), so a page that names "live" gets no bar without the right."""
+    from fastapi.routing import APIRoute
+    from app.main import create_app
+    from conftest import FakeOrc
+    app = create_app(settings, store, FakeOrc())
+    route = next(r for r in app.routes if isinstance(r, APIRoute) and r.path == '/api/v1/live/bars')
+
+    def needs(dependant):
+        out = {getattr(dependant.call, 'edge_need', None)}
+        for d in dependant.dependencies:
+            out |= needs(d)
+        return out
+    assert 'terminal.dataset:live' in needs(route.dependant)
+    hourly = next(r for r in app.routes if isinstance(r, APIRoute) and r.path == '/api/v1/live/hourly')
+    assert 'terminal.dataset:live_hourly' in needs(hourly.dependant)
+    assert set(SERVED_ONLY_TO_HOLDERS) <= set(KINDS)

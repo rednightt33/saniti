@@ -9,9 +9,9 @@
      in the chart's view (table). */
 import * as M from './model.ts';
 import { calc, shown } from './ctx.ts';
-import { mapDate } from './cards/rot.ts';
+import { mapDate, ROT_SEL } from './cards/rot.ts';
 import { esc } from './ui.ts';
-import { W } from './words.ts';
+import { W, byWeight } from './words.ts';
 import { addTo, seedSort, seedExtra, choose, colOf, legend, qTag, QC, railWire, scatterChart, seg, stocksOf, sw, table, tdNum, tdText, tdTicker, XC, type XDef, type XPoint, type XV } from './xv.ts';
 
 type N = M.N;
@@ -52,10 +52,11 @@ export const rmWin: XDef = { mode: 'chart', open(x) {
     x.el.cht.textContent = `Relative strength × momentum vs ${D.market}`; x.el.chs.textContent = `across = relative strength · up = momentum · tail ${st.tw}W · ${dl(D, E)}`;
     legend(x, [{ id: 'sel', t: D.short(st.sel), c: qc(st.sel) }, ...st.extra.map(n => ({ id: 'x:' + n, t: D.short(n), c: qc(n), rm: true })), { id: 'o', t: 'Other sectors (faded)', c: '#d1d5db' }]);
     // the card's own selected state (no opsi 2 on this map): each dot in its quadrant's colour; the chosen ones full, larger,
-    // bold and with a strong tail; the others faded (the user 2026-12-13)
+    // bold and with a strong tail; the others faded (the user 2026-12-13). One rule with the card: cards/rot.ts ROT_SEL (UD288 B)
+    const ON = ROT_SEL.on, OFF = ROT_SEL.off;
     const pts = (): XPoint[] => D.names.map(n => { const g = K.rot[n], on = chosen.includes(n), pk = n === st.peekS, c = qc(n), q = qOf(n);
       const tail = Array.from({ length: st.tw }, (_, j) => [g.rs[E - 5 * (st.tw - j)], g.mom[E - 5 * (st.tw - j)]] as [N, N]).filter(t => fin(t[0]) && fin(t[1])) as [number, number][];
-      return { n, x: g.rs[E] as number, y: g.mom[E] as number, r: on ? 9 : 6, fill: c, op: on || pk ? 1 : 0.28, stroke: 'var(--surface)', sw: on ? 2 : 1, label: D.short(n), lc: on ? 'var(--text)' : pk ? 'var(--text-2)' : '#b3b9c2', strong: on, tail, tailOp: on ? 0.95 : pk ? 0.55 : 0.1,
+      return { n, x: g.rs[E] as number, y: g.mom[E] as number, r: on ? ON.r : 6, fill: c, op: on || pk ? 1 : OFF.op, stroke: 'var(--surface)', sw: on ? ON.sw : 1, label: D.short(n), lc: on ? 'var(--text)' : pk ? 'var(--text-2)' : '#b3b9c2', strong: on, tail, tailOp: on ? ON.tailOp : pk ? 0.55 : OFF.tailOp, ...(on ? { tailW: ON.tailW, tailDot: ON.tailDot } : {}),
         lg: n === st.sel ? 'sel' : on ? 'x:' + n : 'o', tip: `<b>${esc(n)}</b><br>Relative strength ${f2(g.rs[E] as number)}<br>Momentum ${f2(g.mom[E] as number)}<br>${esc(W.quad[q as string] || '—')}<br><span class="mut">${esc(W.xv.clickLine)}</span>` } }).filter(p => fin(p.x) && fin(p.y));
     scatterChart(x, x.el.cv, { id: 'xv-rm', key: `${st.tw}|${E}`, points: pts, cx: 100, cy: 100, quads: [W.quad.Leading, W.quad.Weakening, W.quad.Lagging, W.quad.Improving], xt: `Relative strength (100 = moving with ${D.market})`, yt: 'Momentum (100 = steady)', fx: v => v.toFixed(1), fy: v => v.toFixed(1),
       sel: () => null, click: (p, e) => { (e.ctrlKey || e.metaKey) ? addTo(st, p.n) : choose(st, p.n) && (st.pick = null); x.draw() } });
@@ -154,8 +155,8 @@ export const rqWin: XDef = { mode: 'chart', open(x) {
       rows: () => D.names.map(n => { const ps = ptsOf(n); return { n, ub: ps.filter(p => p.x >= 0 && p.y >= 0).length, u5: ps.filter(p => p.x < 0 && p.y >= 0).length, u1: ps.filter(p => p.x >= 0 && p.y < 0).length, db: ps.filter(p => p.x < 0 && p.y < 0).length, r5: M.minus(M.ret(D.sec(n), D.E, wk), M.ret(D.IH, D.E, wk)) } }),
       on: r => r.n === st.sel, onRow: (n, e) => { (e.ctrlKey || e.metaKey) ? addTo(st, n) : choose(st, n) && (st.pick = null); st.inView = null; x.draw() } });
     const all = chosen.flatMap(ptsOf);
-    x.el.cht.textContent = 'Stocks on 1M × 5D'; x.el.chs.textContent = `across = 1M − ${bn}, up = 5D − ${bn} (pp) · size = weight`;
-    legend(x, [{ id: 'u', t: `5D above ${bn}`, c: 'var(--up)' }, { id: 'd', t: `5D below ${bn}`, c: 'var(--down)' }, ...st.extra.map((n, i) => ({ id: 'x:' + n, t: D.short(n), c: XC[i], rm: true })), { id: 'sz', t: 'size = weight', c: '#d4d4d4', nt: true }]);
+    x.el.cht.textContent = 'Stocks on 1M × 5D'; x.el.chs.textContent = `across = 1M − ${bn}, up = 5D − ${bn} (pp) · size = ${byWeight(D.weightLabel)}`;
+    legend(x, [{ id: 'u', t: `5D above ${bn}`, c: 'var(--up)' }, { id: 'd', t: `5D below ${bn}`, c: 'var(--down)' }, ...st.extra.map((n, i) => ({ id: 'x:' + n, t: D.short(n), c: XC[i], rm: true })), { id: 'sz', t: `size = ${byWeight(D.weightLabel)}`, c: '#d4d4d4', nt: true }]);
     // C-09: the 8 largest stocks are named, as on the card (a weight over 6 % named none on a sector of 100 stocks)
     const big = new Set([...all].sort((p, q) => q.w - p.w).slice(0, 8).map(p => p.t));
     const tipOf = (p: typeof all[0]) => `<b>${esc(p.t)}</b> · ${esc(p.n)} · ${esc(D.short(p.sec))}<br>1M vs ${esc(bn)} ${esc(M.pp(p.x, 1))}<br>5D vs ${esc(bn)} ${esc(M.pp(p.y, 1))}<br><span class="mut">${esc(W.xv.pick)}</span>`;

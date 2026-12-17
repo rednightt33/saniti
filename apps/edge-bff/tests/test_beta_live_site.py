@@ -449,7 +449,8 @@ def test_a_purge_another_instance_runs_is_skipped_and_every_purge_is_bounded(sto
     # The retention decided 2026-11-19 ("a", 30 days; track decisions) adds the used email codes and the webhook
     # deliveries as two more entries (tests/test_decisions_small.py holds them to the same bound)
     # Phase 4 (the user's "2B", 2026-11-22): a support ticket's images 90 days after it is marked done
-    assert set(PURGES) == {'sessions', 'throttle', 'pending', 'outbox', 'codes', 'hook_events', 'support_images'}
+    # EXEC-SYNC-15DES step 5: the notices to the admins, 90 days after they were written (app/notices.py)
+    assert set(PURGES) == {'sessions', 'throttle', 'pending', 'outbox', 'codes', 'hook_events', 'support_images', 'notices'}
     db(store, "INSERT INTO edge_bff.email_outbox(idempotency_key, purpose, to_email, status, sent_at, created_at) "
               "SELECT 'k' || g, 'register', 'gone' || g || '@example.com', 'sent', now() - interval '2 days', "
               "now() - interval '2 days' FROM generate_series(1, 7) g")

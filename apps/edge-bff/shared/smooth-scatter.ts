@@ -54,14 +54,15 @@ export interface Ink {
   line(x1: number, y1: number, x2: number, y2: number, o: { c: string; w?: number; dash?: number[]; op?: number }): void;
   rect(x: number, y: number, w: number, h: number, o: { fill?: string; op?: number; stroke?: string; sw?: number; rx?: number }): void;
   /** `smooth`: a curve through the points (its tension divisor, 6 for Catmull-Rom; true = 6) */
-  poly(pts: [number, number][], o: { c: string; w?: number; op?: number; smooth?: boolean | number }): void;
+  /** `n`: the item the line belongs to (a sector's tail: the browser checks read it from host.__drawn) */
+  poly(pts: [number, number][], o: { c: string; w?: number; op?: number; smooth?: boolean | number; n?: string }): void;
   text(t: string, x: number, y: number, o?: TextOpt): void;
   /** the text rotated a quarter turn left around (x, y) (a y axis' title) */
   vtext(t: string, x: number, y: number, o?: TextOpt): void;
 }
 /** what the last frame drew, for the browser checks (a canvas has no elements to read): a tick is [value, label, opacity, px];
     a text keeps its canvas font and letter spacing (a check measures its box), `seq` the order things were drawn in */
-export interface Drawn { dots: { x: number; y: number; r: number; fill: string; n?: string; tag?: string; seq: number }[]; texts: { t: string; x: number; y: number; a: Align; op: number; tag?: string; font: string; ls: number; seq: number }[]; ticks: { x: [number, string, number, number][]; y: [number, string, number, number][] } ; /** axis labels a hover chip covers: not painted (SECTOR-QA K6), listed for the checks */ covered?: { t: string; x: number; y: number; a: Align; font: string; ax: 'x' | 'y' }[] }
+export interface Drawn { dots: { x: number; y: number; r: number; fill: string; op: number; n?: string; tag?: string; seq: number }[]; /** the lines drawn (a tail), with their colour, width and opacity */ polys: { n?: string; c: string; w: number; op: number; seq: number }[]; texts: { t: string; x: number; y: number; a: Align; op: number; tag?: string; font: string; ls: number; seq: number }[]; ticks: { x: [number, string, number, number][]; y: [number, string, number, number][] } ; /** axis labels a hover chip covers: not painted (SECTOR-QA K6), listed for the checks */ covered?: { t: string; x: number; y: number; a: Align; font: string; ax: 'x' | 'y' }[] }
 
 const FADE_TAU = 140;
 const GROW_CAP = 7 / 3.4;
@@ -81,6 +82,15 @@ function colour(css: string): string {
 let family = '';
 const famOf = (host: HTMLElement) => family || (family = getComputedStyle(host).fontFamily || 'Inter, system-ui, sans-serif');
 let measure: CanvasRenderingContext2D | null = null;
+/* SMOOTH-SCATTER-PERF: a text's width depends only on its font and its letters: measured once, not every frame of a glide
+   (measuring every label and tick label each frame took a large part of a frame's script on a slow machine) */
+const WIDTHS = new Map<string, number>();
+export function widthOf(fontCss: string, t: string): number {
+  const k = fontCss + '|' + t; let w = WIDTHS.get(k); if (w !== undefined) return w;
+  if (!measure) measure = document.createElement('canvas').getContext('2d');
+  const m = measure as CanvasRenderingContext2D; if (m.font !== fontCss) m.font = fontCss; w = m.measureText(t).width;
+  if (WIDTHS.size > 20000) WIDTHS.clear(); WIDTHS.set(k, w); return w;
+}
 
 interface Layer {
   cv: HTMLCanvasElement; ctx: CanvasRenderingContext2D; W: number; H: number; dpr: number;
@@ -90,6 +100,8 @@ interface Layer {
   chips: Map<object, { x: number; y: number; width: number; height: number; ax: string }[]>; boxes: { a: 'x' | 'y'; k: string; x0: number; y0: number; x1: number; y1: number }[]; hidSig: string;
 }
 const LAYERS = new WeakMap<HTMLElement, Layer>();
+/** the host's picture is a canvas of this module (its svg is then an overlay of hit targets and the hover layer only) */
+export const onCanvas = (host: HTMLElement) => { const L = LAYERS.get(host); return !!L && L.cv.parentElement === host };
 
 /** the canvas of a host, made once and sized to (W, H) at the device's pixel ratio; placed at (left, top) in the host */
 function layerOf(host: HTMLElement, W: number, H: number, left: number, top: number): Layer {
@@ -119,10 +131,15 @@ function layerOf(host: HTMLElement, W: number, H: number, left: number, top: num
     while an axis' numbers still fade. Returns what it drew (for the browser checks: host.__drawn). */
 export function smoothDraw(host: HTMLElement, sv: SVGSVGElement | null, W: number, H: number, P: Plot, z: Win, home: Win, fn: (k: Ink) => void): Drawn {
   let left = 0, top = 0;
-  if (sv) { const hb = host.getBoundingClientRect(), sb = sv.getBoundingClientRect(), sc = hb.width && host.offsetWidth ? hb.width / host.offsetWidth : 1;
+  /* SMOOTH-SCATTER-PERF: the overlay's place in the host is read once per overlay and size, not every frame of a glide (two
+     reads of the layout a frame made a slower machine drop frames) */
+  const at0 = (host as any).__ovAt as { sv: SVGSVGElement; W: number; H: number; left: number; top: number } | undefined;
+  if (sv && at0 && at0.sv === sv && at0.W === W && at0.H === H) { left = at0.left; top = at0.top }
+  else if (sv) { const hb = host.getBoundingClientRect(), sb = sv.getBoundingClientRect(), sc = hb.width && host.offsetWidth ? hb.width / host.offsetWidth : 1;
     left = (sb.left - hb.left) / sc - host.clientLeft; top = (sb.top - hb.top) / sc - host.clientTop;
     // the overlay above the canvas: both positioned, the svg later in the box (the Reset button and a tip after both)
-    if (getComputedStyle(sv).position === 'static') sv.style.position = 'relative' }
+    if (getComputedStyle(sv).position === 'static') sv.style.position = 'relative';
+    (host as any).__ovAt = { sv, W, H, left, top } }
   const L = layerOf(host, W, H, left, top);
   // the canvas just before the svg in the box, so the svg (and what follows it) paints over it
   if (sv && sv.parentElement === host && L.cv.nextSibling !== sv) host.insertBefore(L.cv, sv);
@@ -156,7 +173,7 @@ function paintLayer(host: HTMLElement, L: Layer, self: boolean): Drawn {
   L.last = now; L.moving = false; L.boxes = [];
   const ctx = L.ctx, fam = famOf(host);
   ctx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0); ctx.clearRect(0, 0, L.W, L.H); ctx.globalAlpha = 1; ctx.setLineDash([]);
-  const drawn: Drawn = { dots: [], texts: [], ticks: { x: [], y: [] }, covered: [] };
+  const drawn: Drawn = { dots: [], polys: [], texts: [], ticks: { x: [], y: [] }, covered: [] };
   let seq = 0;      // the drawing order of the dots and texts (what lies over what)
   const X = (v: number) => P.L + ((v - z.x0) / (z.x1 - z.x0)) * (P.R - P.L), Y = (v: number) => P.T + (1 - (v - z.y0) / (z.y1 - z.y0)) * (P.B - P.T);
   const kz = Math.sqrt(Math.max(1e-9, ((home.x1 - home.x0) / Math.max(1e-12, z.x1 - z.x0)) * ((home.y1 - home.y0) / Math.max(1e-12, z.y1 - z.y0))));
@@ -188,7 +205,7 @@ function paintLayer(host: HTMLElement, L: Layer, self: boolean): Drawn {
     ctx, W: L.W, H: L.H, P, z, X, Y,
     r: r => Math.min(r * g, Math.max(r, 7)),
     c: colour, font,
-    textW(t, spec = '10.5px') { if (!measure) measure = document.createElement('canvas').getContext('2d'); const m = measure as CanvasRenderingContext2D; m.font = font(spec); return m.measureText(t).width },
+    textW(t, spec = '10.5px') { return widthOf(font(spec), t) },
     axis(a, o) {
       const span = o.span || (a === 'x' ? [P.T, P.B] : [P.L, P.R]);
       for (const { v, a: al } of fadeOf(a, o.ticks)) {
@@ -203,9 +220,9 @@ function paintLayer(host: HTMLElement, L: Layer, self: boolean): Drawn {
         if (!labels) { ctx.globalAlpha = 1; continue }
         if (o.mark && a === 'x') { ctx.globalAlpha = al; ctx.strokeStyle = colour(o.mark[1]); ctx.beginPath(); ctx.moveTo(Math.round(p) + 0.5, P.B); ctx.lineTo(Math.round(p) + 0.5, P.B + o.mark[0]); ctx.stroke() }
         const t = o.fmt(v), al2 = a === 'x' ? (o.align ? o.align(v) : 'middle') : 'end', bx = a === 'x' ? p : o.at, by = a === 'x' ? o.at : p + (o.dy ?? 3.5);
-        setText({ font: o.font }); const tw = ctx.measureText(t).width, l = al2 === 'end' ? bx - tw : al2 === 'middle' ? bx - tw / 2 : bx;
+        const tw = widthOf(font(o.font || '10.5px'), t), l = al2 === 'end' ? bx - tw : al2 === 'middle' ? bx - tw / 2 : bx;
         const b = { a, k: (+v.toPrecision(10)).toString(), x0: l, y0: by - 9, x1: l + tw, y1: by + 2 }; L.boxes.push(b);
-        if (!covered(L, b)) text(t, bx, by, { c: o.c, font: o.font, a: al2, op: al }); else drawn.covered!.push({ t, x: bx, y: by, a: al2, font: ctx.font, ax: a });
+        if (!covered(L, b)) text(t, bx, by, { c: o.c, font: o.font, a: al2, op: al }); else { setText({ font: o.font }); drawn.covered!.push({ t, x: bx, y: by, a: al2, font: ctx.font, ax: a }) }
         drawn.ticks[a].push([v, t, al, p]);
         ctx.globalAlpha = 1;
       }
@@ -215,7 +232,7 @@ function paintLayer(host: HTMLElement, L: Layer, self: boolean): Drawn {
       if (!(r > 0)) return; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
       if (o.fill) { ctx.globalAlpha = o.op ?? 1; ctx.fillStyle = colour(o.fill); ctx.fill() }
       if (o.stroke && (o.sw ?? 1) > 0) { ctx.globalAlpha = o.sop ?? o.op ?? 1; ctx.strokeStyle = colour(o.stroke); ctx.lineWidth = o.sw ?? 1; ctx.stroke() }
-      ctx.globalAlpha = 1; drawn.dots.push({ x, y, r, fill: o.fill || 'none', n: o.n, tag: o.tag, seq: seq++ });
+      ctx.globalAlpha = 1; drawn.dots.push({ x, y, r, fill: o.fill || 'none', op: o.op ?? 1, n: o.n, tag: o.tag, seq: seq++ });
     },
     line(x1, y1, x2, y2, o) { ctx.globalAlpha = o.op ?? 1; ctx.strokeStyle = colour(o.c); ctx.lineWidth = o.w ?? 1; ctx.setLineDash(o.dash || []); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1 },
     rect(x, y, w, h, o) {
@@ -233,6 +250,7 @@ function paintLayer(host: HTMLElement, L: Layer, self: boolean): Drawn {
           ctx.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / q, p1[1] + (p2[1] - p0[1]) / q, p2[0] - (p3[0] - p1[0]) / q, p2[1] - (p3[1] - p1[1]) / q, p2[0], p2[1]) }
       } else for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
       ctx.stroke(); ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+      drawn.polys.push({ n: o.n, c: o.c, w: o.w ?? 1, op: o.op ?? 1, seq: seq++ });
     },
     text,
     vtext(t, x, y, o = {}) { ctx.save(); ctx.translate(x, y); ctx.rotate(-Math.PI / 2); text(t, 0, 0, { a: 'middle', ...o }); ctx.restore() },
@@ -242,7 +260,8 @@ function paintLayer(host: HTMLElement, L: Layer, self: boolean): Drawn {
   (host as any).__drawn = drawn;
   // a fade still running draws the same picture again next frame, by itself
   cancelAnimationFrame(L.raf); L.raf = 0;
-  if (L.moving) { host.dataset.fade = '1'; L.raf = requestAnimationFrame(() => { L.raf = 0; if (host.isConnected && L.cv.isConnected) paintLayer(host, L, true); else delete host.dataset.fade }) }
-  else delete host.dataset.fade;
+  // SMOOTH-SCATTER-PERF: the attribute written only when it changes (a write each frame restyled the card)
+  if (L.moving) { if (host.dataset.fade !== '1') host.dataset.fade = '1'; L.raf = requestAnimationFrame(() => { L.raf = 0; if (host.isConnected && L.cv.isConnected) paintLayer(host, L, true); else delete host.dataset.fade }) }
+  else if (host.dataset.fade != null) delete host.dataset.fade;
   return drawn;
 }

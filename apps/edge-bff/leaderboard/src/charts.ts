@@ -4,7 +4,7 @@
    box and Reset zoom; the per-session charts of Participants and Nego + Cash zoom their sessions as every EDGE date chart
    (D-24 made p1 and b1 alike; C1207-E02: both now hover and zoom, the wheel zooms only inside the chart). A selection
    redraws only the selected stock's layer (PAGE_PERFORMANCE rule 3). */
-import { atAxis, axHover, chase, reducedMotion, wheelZoom, dateView, dateZoom, isFullWin, clampWin, scatterView, scatterZoom, winTicks, stepDecimals, EASE_MS, type AxLayer, type DWin, type Win } from '../../shared/chart-zoom.ts';
+import { atAxis, atRest, axHover, chase, reducedMotion, wheelPx, wheelZoom, dateView, dateZoom, isFullWin, clampWin, scatterView, scatterZoom, winTicks, stepDecimals, EASE_MS, type AxLayer, type DWin, type Win } from '../../shared/chart-zoom.ts';
 import { smoothClear, smoothDraw, smoothRepaint, type Ink } from '../../shared/smooth-scatter.ts';
 import { cls, dDay, dShort, esc, fin, MINUS, rp, rpAxis } from './fmt.ts';
 import { legendHtml, wireLegend, type LegendItem } from '../../shared/legend.ts';
@@ -16,11 +16,13 @@ export const sizeOf = (el: Element): [number, number] => { const r = el.getBound
 
 /* ============================== text widths and label room ============================== */
 let ctx2d: CanvasRenderingContext2D | null | undefined, family = '';
+const TW = new Map<string, number>();
 /** a label's width in px at `px` and `weight`, measured with the page's own font (an estimate per character where no
     canvas exists, as in the unit tests: wide enough to never under-measure the page's digits and capitals) */
 export function textW(t: string, px: number, weight = 400): number {
   if (ctx2d === undefined) { try { ctx2d = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null; family = ctx2d ? getComputedStyle(document.body).fontFamily : '' } catch { ctx2d = null } }
-  if (ctx2d) { ctx2d.font = `${weight} ${px}px ${family || 'sans-serif'}`; return ctx2d.measureText(t).width }
+  if (ctx2d) { const k = `${weight} ${px}|${t}`; let w = TW.get(k); if (w !== undefined) return w;    // once per text (SMOOTH-SCATTER-PERF)
+    ctx2d.font = `${weight} ${px}px ${family || 'sans-serif'}`; w = ctx2d.measureText(t).width; if (TW.size > 20000) TW.clear(); TW.set(k, w); return w }
   return [...t].reduce((a, c) => a + px * (/[0-9]/.test(c) ? 0.62 : /[A-Z%×]/.test(c) ? 0.72 : /[.,:;' ]/.test(c) ? 0.32 : 0.6), 0);
 }
 /** the ticks whose labels stand apart on an axis (C1207-D08: "−1B", "0" and "+1B" of the symmetric-log axis ran into one
@@ -156,7 +158,6 @@ export function drawScatter(host: HTMLElement, o: ScatterSpec) {
     }
   }
   function paint() {
-    const full = isFullWin(z, o.F);
     if (!sv || !sv.isConnected) {
       host.insertAdjacentHTML('afterbegin', `<svg class="scv" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"></svg>`);
       sv = host.querySelector(':scope > svg') as SVGSVGElement;
@@ -164,7 +165,8 @@ export function drawScatter(host: HTMLElement, o: ScatterSpec) {
     }
     smoothDraw(host, sv, w, h, plot, z, o.F, picture);
     selChips();
-    o.onView?.(full ? null : new Set(P.map(d => d.t)));
+    // the window's list follows the view once it rests (SMOOTH-SCATTER-PERF: filtered every frame, it cost the frame)
+    if (o.onView) atRest(host, () => o.onView!(isFullWin(z, o.F) ? null : new Set(P.map(d => d.t))));
   }
   /** the selected dot's guides and chips (its exact figures), held while the pointer is away */
   function selChips() {
@@ -186,18 +188,18 @@ export function drawScatter(host: HTMLElement, o: ScatterSpec) {
   host.classList.remove('nodata');
   paint();
   scatterZoom(host, {
-    z, F: o.F, svg: () => sv, plot: () => plot, paint: () => { paint(); if (tip) tip.hidden = true }, reset: W.resetZoom, box: true, ease: EASE_MS,
+    z, F: o.F, svg: () => sv, plot: () => plot, paint: () => { paint(); if (tip && !tip.hidden) tip.hidden = true }, reset: W.resetZoom, box: true, ease: EASE_MS,
     hover: (mx, my) => {
       const vx = z.x0 + ((mx - L) / iw) * (z.x1 - z.x0), vy = z.y0 + ((T + ih - my) / ih) * (z.y1 - z.y0);
       sx?.hide();
       ax?.show({ lines: [[mx, T, mx, T + ih], [L, my, L + iw, my]], chips: [{ ax: 'yl', x: L - 6, y: my + 3.5, a: 'end', t: o.yChip(vy) }, { ax: 'x', x: mx, y: T + ih + 15, a: 'middle', t: o.xChip(vx) }] });
-      const d = near(mx, my); if (!d || !tip) { if (tip) tip.hidden = true; return false }
-      tip.innerHTML = d.tip; tip.hidden = false;
+      const d = near(mx, my); if (!d || !tip) { if (tip && !tip.hidden) tip.hidden = true; return false }
+      if ((tip as HTMLElement & { __h?: string }).__h !== d.tip) { tip.innerHTML = d.tip; (tip as HTMLElement & { __h?: string }).__h = d.tip } if (tip.hidden) tip.hidden = false;
       const tw = tip.offsetWidth, th = tip.offsetHeight;
       tip.style.left = Math.max(0, Math.min(w - tw, d.px > w / 2 ? d.px - tw - 12 : d.px + 12)) + 'px'; tip.style.top = Math.max(0, Math.min(h - th, d.py - 20)) + 'px';
       return true;
     },
-    leave: () => { ax?.hide(); if (tip) tip.hidden = true; selChips() },
+    leave: () => { ax?.hide(); if (tip && !tip.hidden) tip.hidden = true; selChips() },
   });
   host.onclick = e => { if (!sv) return; const b = sv.getBoundingClientRect(), d = near(e.clientX - b.left, e.clientY - b.top); if (d) o.pick(d.t) };
 }
@@ -348,7 +350,7 @@ export function drawSessions(host: HTMLElement, o: SessSpec) {
     tip.innerHTML = `<span class="d">${esc(dDay(o.dates[i]))}</span>${rows.map(([a, b, c, col]) => `<div class="r"><span>${col ? `<i style="background:${col}"></i>` : ''}${esc(a)}</span><b class="${c}">${esc(b)}</b></div>`).join('')}`;
     tip.hidden = false; const tw = tip.offsetWidth; tip.style.left = Math.max(0, Math.min(w - tw, x > w / 2 ? x - tw - 10 : x + 10)) + 'px'; tip.style.top = T + 'px';
   }
-  const leave = () => { last = null; lastY = null; ax?.hide(); if (tip) tip.hidden = true };
+  const leave = () => { last = null; lastY = null; ax?.hide(); if (tip && !tip.hidden) tip.hidden = true };
   /** the selected day drawn again (a click here or a row of the window's table): the mark's layer only */
   const mark = () => { const g = svg?.querySelector('g.dsel'); if (g) g.innerHTML = dayMark() };
   paint();
@@ -470,6 +472,14 @@ export function drawDist(host: HTMLElement, o: DistSpec) {
   svg.addEventListener('wheel', e => {
     e.preventDefault();
     const b = svg.getBoundingClientRect(), fr = Math.max(0, Math.min(1, (e.clientX - b.left - L) / iw)), a0 = Z.t0 ?? Z.z0, a1 = Z.t1 ?? Z.z1, span = a1 - a0;
+    /* EXEC-TERMINAL-REFINE R13 (the user 2026-12-15: "shift + scroll = horizontal scroll"; C2, C3): Shift + wheel, or a
+       trackpad's sideways swipe, moves along the ranks by the pixels turned and keeps the span (the shared module's measure,
+       as dateZoom); at the whole universe there is nowhere to move */
+    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+      const st = (wheelPx(e) * span) / Math.max(1, iw), [m0, m1] = clampWin(a0 + st, a1 + st, 0, n);
+      if (m0 !== a0 || m1 !== a1) glide(m0, m1);
+      hover(at(e), e.clientY - b.top); return;
+    }
     const ns = Math.max(MIN, Math.min(n, span * wheelZoom(e))), c = a0 + fr * span;
     let t0 = c - fr * ns, t1 = t0 + ns;
     if (t0 < 0) { t1 -= t0; t0 = 0 } if (t1 > n) { t0 = Math.max(0, t0 - (t1 - n)); t1 = n }

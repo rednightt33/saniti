@@ -41,7 +41,9 @@ describe('catalog (P5_FLOW.md section 2)', () => {
       // the registry's outputs and parameters as they are, except where the Screener's version replaces them (P5b)
       const outputs = sv?.replace_outputs ? Object.keys(k.indicators[r.id].outputs) : r.outputs.filter((o: string) => !(r.terminal_only_outputs || []).includes(o));
       const keys = [...r.params.filter((p: any) => !p.terminal_only).flatMap((p: any) => sv?.replace?.[p.key] ? sv.replace[p.key].map(key) : [p.key]), ...(sv?.add || []).map(key)];
-      expect([r.id, f.outputs.map(o => o.key), f.default_output, f.params.map(p => p.key)]).toEqual([r.id, outputs, outputs[0], keys]);
+      // EXEC-FL-SD-REF: then the Reference line's tests, derived from its `ref` parameter (tests/core/flow-ref.test.ts)
+      const tests = G.refOutputsOf(r, f.params, outputs).map((o: any) => o.key);
+      expect([r.id, f.outputs.map(o => o.key), f.default_output, f.params.map(p => p.key)]).toEqual([r.id, [...outputs, ...tests], outputs[0], keys]);
       for (const p of f.params) {
         expect([r.id, p.key, p.condition]).toEqual([r.id, p.key, !['levels', 'button', 'fixed'].includes(p.kind) && !p.display_only]);
         if (!p.screener) expect([r.id, p]).toEqual([r.id, { ...r.params.find((q: any) => q.key === p.key), condition: p.condition, ...(p.display_only ? { display_only: true } : {}) }]);
@@ -54,7 +56,7 @@ describe('catalog (P5_FLOW.md section 2)', () => {
       ['FL44', 'anchored'], ['FL45', 'anchored'], ['fnet', 'foreign_net'], ['ksei_net', 'none']]);
     expect(FLOWS.filter(f => f.current_only).map(f => f.id)).toEqual(['FL34']);
     expect((REG as any).indicators.filter((r: any) => r.terminal_only).map((r: any) => r.id)).toEqual(['FL49', 'FL50', 'FL51', 'FL52']);
-    expect([FLOW_BY_ID.FL14.outputs.map(o => o.key), FLOW_BY_ID.FL14.params.some(p => p.key === 'avg'), FLOW_BY_ID.FL49]).toEqual([['asym'], false, undefined]);
+    expect([FLOW_BY_ID.FL14.outputs.map(o => o.key), FLOW_BY_ID.FL14.params.some(p => p.key === 'avg'), FLOW_BY_ID.FL49]).toEqual([['asym', 'asym_above', 'asym_below', 'asym_out'], false, undefined]);
     // maxima derived from the broker window: the anchor at most the window less its own candle, a lookback the window
     expect(FLOW_BY_ID.FL18.params.find(p => p.key === 'anchor_sessions')).toMatchObject({ kind: 'int', min: 1, max: 59, default: 20, condition: true, screener: true });
     expect([FLOW_BY_ID.FL23.params.find(p => p.key === 'lookback')!.max, FLOW_BY_ID.fnet.params.find(p => p.key === 'window')!.max]).toEqual([60, 60]);
@@ -132,12 +134,14 @@ describe('parity with the Terminal (P5_FLOW.md section 5)', () => {
       // FL08, FL09 and FL21 at 60 - 1, FL37 at 60 - 20
       const p = resolveFlowParams(f, undefined, 'f', 60), d = flowDefaults(f.id);
       for (const q of f.params) if (!q.condition) delete d[q.key];
-      // a Terminal-only option (user 2026-11-08 "A": FL14's average line) is no parameter here
-      for (const q of ((REG as any).indicators.find((r: any) => r.id === f.id)?.params || [])) if (q.terminal_only) delete d[q.key];
+      // a Terminal-only option (user 2026-11-08 "A": FL14's average line) is no parameter here; the Reference line's are
+      // stated only while a line is chosen (EXEC-FL-SD-REF, tests/core/flow-ref.test.ts)
+      for (const q of ((REG as any).indicators.find((r: any) => r.id === f.id)?.params || [])) if (q.terminal_only || q.key === 'ref' || q.when?.ref) delete d[q.key];
       const capped = { FL08: 59, FL09: 59, FL21: 59, FL37: 40 } as Record<string, number>;
       expect([f.id, p]).toEqual([f.id, capped[f.id] ? { ...d, baseline: capped[f.id] } : d]);
       // a sided indicator draws its sell line with side sell (its buy line at the default side buy)
-      const refs = f.outputs.map(o => ({ output: o.key, params: producedOutputs(f.id, p).includes(o.key) ? {} : { side: o.key } }));
+      // (the Reference line's tests need a line chosen: tests/core/flow-ref.test.ts)
+      const refs = f.outputs.filter(o => !o.ref).map(o => ({ output: o.key, params: producedOutputs(f.id, p).includes(o.key) ? {} : { side: o.key } }));
       for (const x of refs) {
         const r = resolveFlow({ kind: 'flow', metric: f.id, output: x.output, params: x.params as never }, 'f', { flow: FLOW_CTX });
         for (const id of WITH_DATA) {
@@ -179,8 +183,27 @@ describe('parameter refusals (P5_FLOW.md section 1)', () => {
     expect(R({ metric: 'FL24', params: { boards: ['Regular', 'Regular'] } })!.code).toBe('INVALID_CONDITION');
     expect(R({ metric: 'FL24', params: { boards: ['Tunai'] } })).toMatchObject({ code: 'INVALID_CONDITION', details: { allowed: ['Regular', 'Nego', 'Cash'] } });
     expect(R({ metric: 'FL23', params: { holders: 'selected', brokers: ['YP', 'AK', 'CC', 'DX', 'KK', 'LG'] } })!.message).toMatch(/a list of at most 5 broker codes/);
-    expect(R({ metric: 'FL11', params: { scope: 'selected', brokers: ['YP', 'YP'] } })!.message).toMatch(/is a list of broker codes, each once/);
+    /* EXEC-FL-UPDATE (UD267 = A): a Selected scope's list takes typed entries and groups (shared/broker-entries.ts); the
+       refusal names the broker, the rule and a right example */
+    expect(R({ metric: 'FL11', params: { scope: 'selected', brokers: ['YP', 'YP'] } })!.message).toMatch(/names YP twice: each broker or group once.*right: \["AK:FD"\]/);
+    expect(R({ metric: 'FL11', params: { scope: 'selected', brokers: ['YP:F', 'AK:D'] } })).toBeNull();
+    expect(R({ metric: 'FL11', params: { scope: 'selected', brokers: ['@inst:F', '@retail:D'] } })).toBeNull();
+    expect(R({ metric: 'FL11', params: { scope: 'selected', brokers: ['@inst:F', 'AK:D'] } })!.message).toMatch(/both brokers and groups.*right:/);
+    expect(R({ metric: 'FL11', params: { scope: 'selected', brokers: ['YP:X'] } })!.code).toBe('INVALID_CONDITION');
     expect(R({ metric: 'FL01', params: { scope: 'selected', brokers: ['yp'] } })!.code).toBe('INVALID_CONDITION');
+    // ERRORS M757 (A2-03): a typed list given as a string gets the list rule, not the old codes-only wording
+    expect(R({ metric: 'FL11', params: { scope: 'selected', brokers: 'AK:F' as never } })!.message).toMatch(/is a list of brokers \(right: \["AK:F", "BK:D"\]; wrong: "AK"\)/);
+    /* ERRORS M757 (A2-02): with the published broker list in the binding (the Screener worker's), a broker outside it is
+       refused naming the entry, as the Backtest refuses it, instead of a value of 0; typed and legacy entries alike */
+    const known = { ...FLOW_CTX, brokers:['YP', 'AK'] };
+    const bind = (params: Record<string, unknown>) => code(() => resolveFlow({ kind: 'flow', metric: 'FL11', params: params as never }, 'f', { flow: known }));
+    for (const brokers of [['YP:F', 'ZZZZ:D'], ['ZZZZ'], ['QQ']]) {
+      const r = bind({ scope: 'selected', brokers })!;
+      expect([r.code, r.field]).toEqual(['INVALID_CONDITION', `f.params.brokers[${brokers.length - 1}]`]);
+      expect(r.message).toMatch(/is not a broker of the published broker list; choose a code the Brokers list offers \(right: "YP" or "YP:F"; wrong: "/);
+    }
+    for (const brokers of [['YP:F', 'AK:D'], ['@inst:F'], ['YP']]) expect(bind({ scope: 'selected', brokers })).toBeNull();
+    expect(code(() => resolveFlow({ kind: 'flow', metric: 'FL11', params: { scope: 'selected', brokers: ['QQ'] } as never }, 'f', { flow: FLOW_CTX }))).toBeNull();   // no list known: the page's shape check only
     expect(R({ metric: 'FL18', params: { anchor_sessions: 60 } })).toMatchObject({ code: 'PARAM_OUT_OF_RANGE', field: 'definition.conditions[0].test.metric.params.anchor_sessions', details: { min: 1, max: 59, integer: true } });
     expect(R({ metric: 'FL24', params: { nope: 1 } })).toMatchObject({ code: 'INVALID_CONDITION', field: 'definition.conditions[0].test.metric.params.nope' });
   });
@@ -216,7 +239,7 @@ describe('parameter refusals (P5_FLOW.md section 1)', () => {
     expect(FLOW_BY_ID.FL07.params.find(q => q.key === 'denom')!.condition).toBe(true);
   });
   it('refuses an output the indicator does not give at its parameters (a side; the Terminal\'s FL23 lines), and selected brokers without a broker (FL23\'s holders too)', () => {
-    expect(R({ metric: 'FL24', output: 'buy' })).toMatchObject({ code: 'INVALID_CONDITION', field: 'definition.conditions[0].test.metric.output', details: { allowed: ['value'] } });
+    expect(R({ metric: 'FL24', output: 'buy' })).toMatchObject({ code: 'INVALID_CONDITION', field: 'definition.conditions[0].test.metric.output', details: { allowed: ['value', 'value_above', 'value_below', 'value_out'] } });
     expect(R({ metric: 'FL01', output: 'sell' })).toMatchObject({ code: 'INVALID_CONDITION', field: 'definition.conditions[0].test.metric.params.side' });
     expect(R({ metric: 'FL01', output: 'sell', params: { side: 'both' } })).toBe(null);
     expect(R({ metric: 'FL23' })).toBe(null);

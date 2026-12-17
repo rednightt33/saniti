@@ -11357,7 +11357,10 @@ html .app .ws-q input,html .app .ws-q input:focus,html .app .ws-q input:focus-vi
 .ws-chips{display:flex;flex-wrap:wrap;gap:6px}
 .ws-rc{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);font:500 12.5px/normal var(--sans);cursor:pointer;box-shadow:none}
 .ws-rc:hover{box-shadow:var(--shadow);border-color:transparent}
-.ws-rc .ws-ic,.ws-rc .ws-ic svg{width:14px;height:14px}
+/* EXEC-TERMINAL-REFINE R8: a 16 px icon box on every chip, a Terminal entry's issuer logo or the page's 14 px icon in it,
+   so a logo that comes or fails moves nothing */
+.ws-rc .ws-ic{width:16px;height:16px}.ws-rc .ws-ic svg{width:14px;height:14px}
+.ws-rc-logo{display:block;width:16px;height:16px;border-radius:50%;object-fit:contain;background:#fff;border:1px solid var(--border);box-sizing:border-box}
 .ws-rc b{font-weight:600}
 .ws-ago{color:var(--text-3);font-weight:400;font-size:11.5px}
 .ws-none{font-size:12.5px;color:var(--text-3)}

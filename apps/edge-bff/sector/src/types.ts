@@ -28,6 +28,8 @@ export interface Series {
 /** 3.3 sector-day-YYYY-MM-DD */
 export interface DayStocks {
   i: number[]; close: N[]; volume: N[]; r1d: N[]; r5d: N[]; r1m: N[]; r3m: N[]; weight: N[];
+  /** EXEC-MCAP M5-3: the stock's 20-session average traded value (stock_traded_value_20d); absent in older files */
+  value_20d?: N[];
   above_ema50: (0 | 1 | null)[]; above_ema200: (0 | 1 | null)[];
   d_ema50: N[]; d_ema200: N[]; days50: N[]; days200: N[]; since50: (string | null)[]; since200: (string | null)[];
 }

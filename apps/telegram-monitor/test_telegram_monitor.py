@@ -28,6 +28,9 @@ from telegram_monitor import (
     parse_redis_check,
     REDIS_CHECK_SOURCE,
     SUPPORTED_SOURCES,
+    REDIS_WATCH_SOURCE,
+    build_redis_watch_message,
+    parse_redis_watch,
 )
 
 
@@ -1036,6 +1039,95 @@ class BrokerBasisReportTests(unittest.TestCase):
         self.assertIn("UPDATE_TABLE.md bagian C", parts[-1])
 
 
+class EdgeAccountTests(unittest.TestCase):
+    """EXEC-SYNC-15DES (the user, 2026-12-15): edge-bff's notices about an account (a registration, the day's
+    registrations), source EDGE_Account, opened by edge-bff's own secret and accepted in one fixed shape."""
+    ID = "account-7"
+
+    def details(self, **overrides):
+        return {"notice_id": 7, "site": "live", "kind": "registration", "username": "ana_putri", "date": "2026-12-15",
+                "count": 1, "total": 12, **overrides}
+
+    def test_a_registration_and_a_days_summary_are_read_and_worded(self):
+        import telegram_monitor as tm
+        notice = tm.parse_edge_account(self.ID, self.details())
+        text = tm.build_account_message(notice)
+        for part in ("Akun baru terdaftar (situs live)", "ana_putri", "2026-12-15", "Total akun aktif: 12"):
+            self.assertIn(part, text)
+        digest = tm.parse_edge_account(self.ID, self.details(kind="registration_digest", username="", count=31,
+                                                             date="2026-12-14"))
+        text = tm.build_account_message(digest)
+        for part in ("Ringkasan pendaftaran 2026-12-14", "Akun baru hari itu: 31", "Total akun aktif: 12"):
+            self.assertIn(part, text)
+
+    def test_anything_else_is_refused(self):
+        import telegram_monitor as tm
+        for execution_id, details in (
+            ("account-8", self.details()),                                   # another notice's number
+            ("support-7", self.details()),
+            (self.ID, self.details(notice_id="7")),
+            (self.ID, self.details(notice_id=True)),
+            (self.ID, self.details(site="prod")),
+            (self.ID, self.details(kind="payment")),
+            (self.ID, self.details(username="Ana Putri")),
+            (self.ID, self.details(username="ana@example.com")),             # an address never comes here
+            (self.ID, self.details(kind="registration_digest")),             # a summary names no account
+            (self.ID, self.details(date="15-12-2026")),
+            (self.ID, self.details(date="2026-02-30")),
+            (self.ID, self.details(count=0)),
+            (self.ID, self.details(count=2)),                                # one registration is one account
+            (self.ID, self.details(count=True)),
+            (self.ID, self.details(total=-1)),
+            (self.ID, self.details(total="12")),
+            (self.ID, {**self.details(), "email": "ana@example.com"}),
+            (self.ID, {k: v for k, v in self.details().items() if k != "total"}),
+            (self.ID, None),
+        ):
+            with self.subTest(execution_id=execution_id, details=details):
+                with self.assertRaises(ValueError):
+                    tm.parse_edge_account(execution_id, details)
+
+    def test_the_monitor_sends_it_once_per_notice(self):
+        import telegram_monitor as tm
+        sent, claims = [], {}
+
+        class Conn:
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        def claim(connection, source, execution_id):
+            if (source, execution_id) in claims:
+                return "duplicate", claims[(source, execution_id)]
+            claims[(source, execution_id)] = len(claims) + 1
+            return "claimed", claims[(source, execution_id)]
+
+        monitor = TelegramMonitor.__new__(TelegramMonitor)
+        monitor.database_url, monitor.token, monitor.chat_id = "postgresql://unused", "t", "c"
+        monitor.send_message = lambda token, chat, text, *a: sent.append(text) or len(sent)
+        saved = tm.psycopg.connect, tm.claim_delivery, tm.mark_sent
+        tm.psycopg.connect = lambda *a, **k: Conn()
+        tm.claim_delivery, tm.mark_sent = claim, lambda c, log_id, ids: None
+        try:
+            self.assertEqual(monitor.notify(tm.ACCOUNT_SOURCE, self.ID, self.details())[0], "sent")
+            self.assertEqual(monitor.notify(tm.ACCOUNT_SOURCE, self.ID, self.details())[0], "duplicate")
+        finally:
+            tm.psycopg.connect, tm.claim_delivery, tm.mark_sent = saved
+        self.assertEqual(len(sent), 1)
+        self.assertIn("Akun baru terdaftar", sent[0])
+
+    def test_edge_bffs_secret_opens_it_and_the_main_secret_does_not(self):
+        import telegram_monitor as tm
+        self.assertIn(tm.ACCOUNT_SOURCE, tm.SUPPORTED_SOURCES)
+        self.assertEqual(tm.EDGE_BFF_SOURCES, {tm.SUPPORT_SOURCE, tm.ACCOUNT_SOURCE})
+        own = tm.secret_opens("support-secret", "main-secret", "support-secret")
+        main = tm.secret_opens("main-secret", "main-secret", "support-secret")
+        self.assertTrue(own(tm.ACCOUNT_SOURCE) and own(tm.SUPPORT_SOURCE))
+        self.assertFalse(own(tm.POSTGRES_RESTART_SOURCE))
+        self.assertFalse(main(tm.ACCOUNT_SOURCE) or main(tm.SUPPORT_SOURCE))
+        self.assertTrue(main(tm.POSTGRES_RESTART_SOURCE))
+        self.assertIsNone(tm.secret_opens("support-secret", "main-secret", ""))      # unset: the source is closed
+
+
 class EdgeSupportTests(unittest.TestCase):
     """Phase 4, the contact-support panel (the user, 2026-11-22): edge-bff's summary of each support message, in a fixed
     shape, opened by its own secret only (apps/edge-bff/app/support.py telegram_details)."""
@@ -1167,3 +1259,42 @@ class EdgeSupportTests(unittest.TestCase):
             server.shutdown()
             server.server_close()
         self.assertIsNone(tm.secret_opens("sécret", "main-secret", "support-secret"))  # not ASCII: refused, no error
+
+
+
+class RedisWatchTests(unittest.TestCase):
+    """EXEC-IDX-REDIS-PILOT tahap 2: idx-redis-worker's watch notice (idx_redis_worker.watch_details), fixed shape only."""
+
+    RUN = "idx-redis-watch-silent-2026-12-16-1001"
+
+    @staticmethod
+    def details(**over):
+        return {"event": "silent", "at": "2026-12-16 10:01:01", "last_frame": "10:00:00", "silent_s": 61,
+                "sockets_open": 17, "sockets_planned": 18, "reconnects": 3, **over}
+
+    def test_the_source_is_open(self):
+        self.assertIn(REDIS_WATCH_SOURCE, SUPPORTED_SOURCES)
+
+    def test_a_silence_and_its_end_read_in_plain_words(self):
+        text = build_redis_watch_message(parse_redis_watch(self.RUN, self.details()))
+        self.assertIn("berhenti di jam bursa", text)
+        self.assertIn("sejak 10:00:00 WIB (sekitar 1 menit)", text)
+        self.assertIn("17 dari 18 koneksi TradingView terbuka, 3 sambung ulang", text)
+        back = build_redis_watch_message(parse_redis_watch("idx-redis-watch-resumed-2026-12-16-1005",
+                                                           self.details(event="resumed", at="2026-12-16 10:05:31",
+                                                                        last_frame="10:05:30", silent_s=1)))
+        self.assertIn("mengalir lagi", back)
+        self.assertIn("Data terakhir 10:05:30 WIB", back)
+
+    def test_anything_else_is_refused(self):
+        for execution_id, details in (
+                ("idx-redis-watch-silent-2026-12-16", self.details()),                  # no time in the id
+                ("idx-redis-watch-gone-2026-12-16-1001", self.details(event="gone")),     # an unknown event
+                ("idx-redis-watch-resumed-2026-12-16-1001", self.details()),              # the id and the event differ
+                (self.RUN, self.details(at="2026-12-16 10:02:01")),                      # the id and the time differ
+                (self.RUN, self.details(last_frame="10:00")),
+                (self.RUN, self.details(silent_s=-1)), (self.RUN, self.details(sockets_open=True)),
+                (self.RUN, {**self.details(), "url": "http://x"}),                       # an extra field
+                (self.RUN, "silent")):
+            with self.assertRaises(ValueError, msg=(execution_id, details)):
+                parse_redis_watch(execution_id, details)

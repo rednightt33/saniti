@@ -135,6 +135,13 @@ export interface FlowRegistryParam {
       Terminal's display options, "Plot"; build-screener-registry.mjs displayOnlyParams): condition false, refused if
       sent, computeFlow takes its default */
   display_only?: boolean;
+  /** EXEC-FL-UPDATE (UD267 = A): a broker list whose entries may carry their investor type ("AK:F") or name a group
+      ("@inst:D"), shared/broker-entries.ts (the Flow registry's `typed`) */
+  typed?: boolean;
+  /** EXEC-FL-SD-REF: a field shown only with another field's choices (flowRegistry.json `when`: the reference line's
+      numbers), and, on the reference line's choice `ref`, each line's words in a condition and the choices that are a band */
+  when?: Record<string, string[]>;
+  lines?: Record<string, string>; bands?: string[];
 }
 /** An output's kind (flow-kinds.json): a letter of OPERATORS.md section 4, {kind, unit}, or by a select parameter (whose
     options may again follow another select parameter, FL23's value by series, then by unit). */
@@ -156,6 +163,10 @@ export interface FlowRegistryOutput {
   /** the Terminal's own words for the output (flowRegistry.json draw[key].label), absent where it names none */
   label?: string;
   reads?: FlowRead[]; reads_from?: 'depth' | 'window_start'; reads_probe?: 'measured' | 'cannot_tell';
+  /** EXEC-FL-SD-REF: a reference test (build-screener-registry.mjs refOutputsOf, computeFlow's `<of>_<test>`): 1 where the
+      series `of` is above its reference line, below it, or outside a band, 0 where not, missing until the line exists;
+      given only while the parameter `ref` names a line (`out` a band) */
+  ref?: { of: string; test: 'above' | 'below' | 'out' };
 }
 export interface FlowRegistryEntry {
   id: string; name: string; family: string; unit: string; place: string; tip: string | null; needs_frequency: boolean;

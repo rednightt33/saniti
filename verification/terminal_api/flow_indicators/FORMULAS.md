@@ -28,7 +28,16 @@ Later the Screener and the Backtest use the same module on the same raw data.
   window add the rows of its candles with data.
 - **Ratio**: null when the denominator is 0 or null. A sum that needs `bf`/`sf` is null when a row in it has none.
 - **Cohort** (the broker group an indicator measures):
-  - `Selected brokers`: the chosen broker codes.
+  - `Selected brokers`: the chosen broker codes. **Typed list** (EXEC-FL-UPDATE, the user 2026-12-15, UD267 = A,
+    UD268 = B; `apps/edge-bff/shared/broker-entries.ts`): an entry may carry its investor type (`AK:F`, `AK:D`, `AK:FD`)
+    or name a group (`@inst:F`, `@retail:FD`: the brokers the current classification calls Institutional-heavy or
+    Retail-heavy, as FL34's lists); a list holds brokers or groups, each once. A member counts only the rows of its own
+    investor types (on the chosen boards). In a typed list the Investor type row does not apply: the investors of the
+    market totals (the denominators of FL03, FL04, FL05, FL13, FL14, FL38, and of FL07, FL11, FL21 with the filter's
+    denominator) are the types the list holds (all `F` = the foreign market, a mix = both). A concentration (FL13, FL14,
+    FL38) counts each member as one participant. A legacy list (codes only) reads as before: each code takes the
+    Investor type row, and its typed form (`toTyped`) gives the same numbers (tests/calc/flow_typed.test.ts). The same
+    entries name FL23's and FL52's lines (one line per entry, a group the sum of its brokers) and FL57's chosen list.
   - `All brokers`: every broker (only where the scope offers it).
   - `Top-N cohort` (user decisions B3, B4, "Top 3 for all"): at each candle `t`, the brokers are ranked by their score
     over the indicator's window ending at `t`, with the filter; score = net buy `Σ(bv-sv)` (default), gross buy `Σbv`,
@@ -54,6 +63,24 @@ Later the Screener and the Backtest use the same module on the same raw data.
 - **Z-score** (U1, FL37): `z = (x - M) / SD` over the same non-null history as the percentile (the `baseline` candles
   before `t`, ready under the same rule); `M` its mean, `SD` its sample standard deviation (`n - 1`, as Feature_06
   `stddev_samp`); null with fewer than 2 values or `SD = 0`.
+- **Reference line** (UD186, the user 2026-12-10; EXEC-FL-SD-REF, the user 2026-12-15; `calc/flow.ts` `refOf`, `refRead`):
+  every indicator whose registry entry has the parameter `ref` (`scripts/build_flow_registry.py` `ref_params`, 28 today),
+  for each of its own series (its outputs other than `change`, `upper`, `lower`, `band`, `zero`). **Average** (`ref_avg`
+  n, default 20; FL14 10): the mean of the last n values up to `t`, `t` included. **Percentile** (`ref_pct` q, default 90,
+  over `ref_window` n, default 40): the q-th percentile of the last n values up to `t`, `t` included, linear between the
+  closest ranks (Excel `PERCENTILE.INC`). **Standard deviation** (`ref_sd` k, default 1, over `ref_sd_len` n, default 120;
+  UD282 "Pakai 1 SD 120 sesi"): two lines, `M ± k x SD` of the n values BEFORE `t` (`t` itself not counted: the user,
+  "tidak"), `M` their mean, `SD` their population standard deviation (`n`), the formula of FL34's STD band (`pastBand`,
+  its k = 1); a value is outside the band when it is above `M + k SD` or below `M - k SD` beyond the float tolerance
+  `1e-9 x max(1, |M|)` (a constant series is inside its zero-width band). Every line is null until n values (a band: n
+  values before `t`) without a gap are there; a gap starts the count again. Where each value stands, the outputs
+  `computeFlow` adds while a line is chosen (the Screener's and the Backtest's conditions "Above the Average line",
+  "Below the Percentile line", "Outside the SD band", ...): `<series>_above` (1 above the line, a band's upper line),
+  `<series>_below` (1 below the line, a band's lower line), and for a band `<series>_out` (1 outside on either side), 0
+  where not, null where the value or the line is missing. The Terminal draws the line (a band: `+k SD (n)` and `−k SD (n)`
+  in one colour) and, with the contrast switch, every candle above the line, or outside the band on either side ("atas
+  bawah"), in the contrast colour and the others grey; it reads the values as the chart shows them (after the "No trades"
+  rule), the Screener and the Backtest `computeFlow`'s.
 - **Default anchor** (FL18-FL20, FL23): the first visible candle; the values follow the chart's view.
 - **Defaults**: a parameter the caller leaves out takes its default in the registry (`flowRegistry.json`, from
   `Parameter_Terminal`), never a fallback inside a formula (`computeFlow`; Reviewer A, A4).

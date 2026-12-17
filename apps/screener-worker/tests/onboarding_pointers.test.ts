@@ -23,7 +23,7 @@ test('every line pointer of SCREENER_ONBOARDING.md names one file, existing line
   assert.deepEqual(pointerProblems(text, files, read), []);
 });
 
-test('the pointer check fails on each kind of drift (a line that moved under its symbol, a bare pointer after another file, a line past the end, an ambiguous name, a renamed symbol)', () => {
+test('the pointer check fails on each kind of drift (a line that moved under its symbol, a bare pointer after another file, a line past the end, an ambiguous name, a renamed symbol, no symbol, a symbol only in a comment or inside a longer name)', () => {
   const files = ['apps/a/src/server.ts', 'apps/b/src/server.ts', 'apps/a/src/pool.ts', 'apps/a/src/data.ts'];
   const code: Record<string, string[]> = {
     'apps/a/src/server.ts': ['// a', 'export function compute() {', '  return 1;', '}', 'const pinned = 1;', ''],
@@ -47,18 +47,24 @@ test('the pointer check fails on each kind of drift (a line that moved under its
     // a section forgets the files the section before it named
     ['## 1\n\n`apps/b/src/server.ts:2`\n\n## 2\n\n`server.ts:2`\n', /`server\.ts:2`: names no single file/],
     ['## 1\n\n`apps/a/src/server.ts:5` `pinnedSeries`\n', /`pinnedSeries` is not on the first cited line of apps\/a\/src\/server\.ts:5 \(apps\/a\/src\/server\.ts no longer has it\)/],
+    // UD262 A, rc1215b B5-01/B5-03 (ERRORS M748): a pointer without a symbol, a symbol only in a comment of the range, a
+    // symbol that is only part of a longer name
+    ['## 1\n\n`apps/a/src/pool.ts:2`\n', /`apps\/a\/src\/pool\.ts:2`: no symbol beside it/],
+    ['## 1\n\n`apps/a/src/server.ts:1` `a`\n', /`a` is not on the first cited line of apps\/a\/src\/server\.ts:1/],
+    ['## 1\n\n`apps/a/src/server.ts:2` `comp`\n', /`comp` is not on the first cited line of apps\/a\/src\/server\.ts:2/],
   ];
   for (const [text, want] of cases) {
     const p = pointerProblems(text, files, read);
     assert.ok(p.some(x => want.test(x)), `${want}: ${p.join('; ') || 'no problem found'}`);
   }
   // a short name is the file its section named last, and the symbol is checked in that file
-  assert.deepEqual(pointerProblems('## 1\n\n`apps/b/src/server.ts:2` and `server.ts:2` `other`\n', files, read), []);
+  assert.deepEqual(pointerProblems('## 1\n\n`apps/b/src/server.ts:2` `other` and `server.ts:2` `other`\n', files, read), []);
   assert.match(pointerProblems('## 1\n\n`apps/b/src/server.ts:2` and `server.ts:2` `compute`\n', files, read).join(), /`compute` is not on the first cited line of apps\/b\/src\/server\.ts:2/);
   // with no file named in the section, the symbol next to it picks the one file whose cited line holds it
   assert.deepEqual(pointerProblems('## 1\n\n`server.ts:2` `compute`\n', files, read), []);
-  // a symbol read after one pointer is not also the symbol of the next one
-  assert.deepEqual(pointerProblems('## 1\n\n`apps/a/src/pool.ts:2` `lanes`, `apps/a/src/server.ts:5`\n', files, read), []);
+  // a symbol read after one pointer is not also the symbol of the next one (which then has none)
+  assert.deepEqual(pointerProblems('## 1\n\n`apps/a/src/pool.ts:2` `lanes`, `apps/a/src/server.ts:5`\n', files, read).map(x => x.replace(/^.*? `apps/, '`apps')),
+    ['`apps/a/src/server.ts:5`: no symbol beside it: write the name of the code it cites right after it (`apps/a/src/server.ts:5` `name`), so a move of that code is seen']);
   // a code fence is not prose: a span inside it is not a pointer
   assert.deepEqual(pointerProblems('## 1\n\n```\n`apps/a/src/pool.ts:99`\n```\n', files, read), []);
 });

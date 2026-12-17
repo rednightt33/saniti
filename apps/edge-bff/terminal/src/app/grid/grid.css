@@ -1,5 +1,5 @@
 /* EXEC-TERMINAL-MULTICHART: the grid (app/grid/coordinator.ts) and a chart frame (html.ml-cell, app/grid/cell.ts).
-   Lab build only. The Terminal's own classes are kept: the menu is .lay-menu, its switches .lay-switch. */
+   The Terminal's own classes are kept: the menu is .lay-menu, its switches .lay-switch. */
 
 /* ---- the main page: the frames' layer, the dividers and the selected chart, the menu ---- */
 .mc-frames{position:fixed;inset:0;z-index:29;pointer-events:none}
@@ -37,6 +37,13 @@ html.mc-drag-h,html.mc-drag-h *{cursor:row-resize!important;user-select:none!imp
 .mc-lay:hover{background:var(--hover)}
 .mc-lay.on{background:var(--text);color:var(--surface)}
 .mc-lay svg{display:block}
+/* EXEC-SYNC-15DES SY6 (the user 2026-12-16: "A"): without terminal.multichart the button is shown locked (dimmed, the
+   lock word in its tooltip and name) and opens the shell's box; an arrangement above the plan's number of charts is
+   dimmed with the lock mark at its corner and opens the box too */
+.mc-btn[data-lock] .mc-ic,.mc-btn[data-lock] .mc-chev{color:var(--text-3)}
+.mc-lay[data-lock]{position:relative;color:var(--text-3)}
+.mc-lay[data-lock] .tk-lock{position:absolute;right:1px;bottom:1px;display:grid;line-height:0;background:var(--surface);border-radius:3px}
+.mc-lay[data-lock] .tk-lock svg{width:9px;height:9px}
 .mc-menu .lay-msg{padding:6px 10px 4px}
 
 /* ---- "Change interval" ---- */
@@ -58,4 +65,4 @@ html.ml-cell header.tvbar{visibility:hidden!important;position:fixed!important;l
 html.ml-cell .shell,html.ml-cell .workspace,html.ml-cell .main-col{background:transparent!important;border:0!important;box-shadow:none!important}
 html.ml-cell .chart-wrap{position:fixed!important;left:var(--mc-x,0)!important;top:var(--mc-y,0)!important;width:var(--mc-w,600px)!important;height:var(--mc-h,400px)!important;z-index:5;background:var(--surface,#fff);clip-path:inset(0 0 0 var(--mc-dw,41px))}
 html.ml-cell .chart-wrap #chart{inset:0!important}
-html.ml-cell .chart-wrap>.tf-note{display:none!important}
+html.ml-cell .chart-wrap>.tf-notes,html.ml-cell .chart-wrap>.tf-note{display:none!important}
