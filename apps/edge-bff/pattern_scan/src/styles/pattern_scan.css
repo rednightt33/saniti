@@ -107,6 +107,7 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .mxw{flex:1;min-height:0;overflow:auto;padding:0 12px}
 table.pmx{table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:11.5px;width:100%;background:none}
 table.pmx col.nm{width:38%}
+@media (max-width:1300px){table.pmx col.nm{width:42%}}   /* the families' names whole in a narrower panel (KS-01) */
 table.pmx th{height:24px;padding:0 4px;font-weight:500;color:var(--text-3);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0;background:none;user-select:none}
 table.pmx thead th{position:sticky;background:var(--surface);z-index:2}
 table.pmx thead tr.tf th{top:0;height:24px;box-shadow:inset 0 1px 0 var(--border-2)}
@@ -171,8 +172,10 @@ table.pmx th[tabindex]:focus-visible{outline:2px solid var(--focus-ring);outline
 
 /* the mockup's 1139 px less the shell's rail (56 px): a screen of 1152 px keeps the two columns, as the mockup at that width */
 @media (max-width:1083px){.top{grid-template-columns:minmax(0,1fr);height:auto}.top>.pn{height:auto}#cvw{flex:none;height:360px}.mxw{flex:none;max-height:420px}}
+/* a phone: the families' names whole (KS-01): their glyph and their count of shapes give way */
+@media (max-width:400px){table.pmx tr.fr th.l svg.pgl,table.pmx tr.fr th.l .fc{display:none}}
 @media (max-width:640px){
   .pg{padding:var(--s-8) var(--s-6) 40px}.fw-k{gap:8px 12px}.fw-k .g{flex-wrap:wrap}.seg{overflow-x:auto;max-width:100%}
-  table.pmx col.nm{width:40%}.prow{grid-template-columns:1fr}.ph .srch{flex:1 1 200px}.srch input{width:100%}
+  table.pmx col.nm{width:47%}table.pmx thead tr.ud th{padding:0 1px}table.pmx thead .ar{min-width:0}.mxw{padding:0 8px}.prow{grid-template-columns:1fr}.ph .srch{flex:1 1 200px}.srch input{width:100%}
   .head .actions{gap:8px}
 }
