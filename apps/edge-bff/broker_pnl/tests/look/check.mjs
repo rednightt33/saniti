@@ -246,6 +246,48 @@ await step('F7 without broker_pnl_lab.custom (the live site): no Custom on the m
   must(!(await page.locator('.rs-ov').count()), 'Alt+B started on the main page');
 });
 
+/* EXEC-REFINE-17DEC RF3 (UD400 "1B"): a period picked with Alt+B leaves a chart of the whole history where the reader had it
+   (W5, the stock window). UD423 "B" (the user 2026-12-17): the page's Close and avg cost card draws only its period's candles,
+   so after an Alt+B pick it frames the new period (its default view: the period's first and last candle in view, nothing
+   before the first, Reset zoom hidden), whatever view it had; a period button still opens its own period's view. */
+const viewOf = sel => page.evaluate(s => document.querySelector(s)?._view?.() ?? null, sel);
+const frameOf = sel => page.evaluate(s => document.querySelector(s)?._frame?.() ?? null, sel);
+const sameView = (a, b) => !!a && !!b && a.a === b.a && a.b === b.b && Math.abs(a.fa - b.fa) < 0.2 && Math.abs(a.fb - b.fb) < 0.2;
+/** the card frames its period: the first candle (0) and the last (n - 1) in view, at most the half-bar margin before the first */
+const framed = f => !!f && f.from <= 0 && f.from >= -1 && f.to >= f.n - 1;
+const altB = async (b, dx) => {
+  const x = b.x + b.width * 0.5, y = b.y + b.height * 0.4;
+  await page.mouse.move(x, y); await settle(150); await page.keyboard.press('Alt+KeyB'); await settle(200);
+  must(await page.locator('.rs-ov').count() === 1, 'Alt+B did not start on the page');
+  await page.mouse.down(); await page.mouse.move(x + dx, y, { steps: 6 }); await page.mouse.up(); await settle(900);
+};
+await step('F8 Alt+B on the page\'s Close and avg cost card frames the new period (UD423 B), from its default view and from a view the reader moved; a period button frames its period', async () => {
+  await open();
+  const b = await box('#trap .tr-c .lw-c');
+  if (SHOTS) await page.locator('#trap').screenshot({ path: join(SHOTS, 'ud423_page_before.png') });
+  await altB(b, 200);
+  must(await page.locator('.seg[data-f="per"] button[data-v="CUS"].on').count() === 1, 'the page is not on its Custom period');
+  const f1 = await frameOf('#trap .tr-c');
+  must(framed(f1), `the card does not frame the new period: ${JSON.stringify(f1)}`);
+  if (SHOTS) { await page.mouse.move(2, 2); await page.locator('#trap').screenshot({ path: join(SHOTS, 'ud423_page_after.png') }) }
+  must(await page.locator('#trap .lw-rs[hidden]').count() === 1, 'Reset zoom is shown after the Alt+B pick (the card should be on its default view)');
+  // the reader zooms the card in (wheel over the chart, then rests), so its view is no longer the default; a second pick still frames
+  const b2 = await box('#trap .tr-c .lw-c'); await page.mouse.move(b2.x + b2.width * 0.7, b2.y + b2.height * 0.4);
+  for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, -240); await settle(120) }
+  await settle(600);
+  const z = await frameOf('#trap .tr-c');
+  must(!framed(z) && await page.locator('#trap .lw-rs:not([hidden])').count() === 1, `the wheel did not zoom the card in: ${JSON.stringify(z)}`);
+  // a second pick, inside the zoomed view, makes a shorter period (a pick of the same period redraws nothing)
+  const per = async () => sp(await page.locator('.seg[data-f="per"] button[data-v="CUS"]').getAttribute('title') || ''), per1 = await per();
+  await altB(await box('#trap .tr-c .lw-c'), -70);
+  const f2 = await frameOf('#trap .tr-c'), per2 = await per();
+  must(per2 !== per1, `the second pick did not change the period: ${per2}`);
+  must(framed(f2) && f2.n !== f1.n && await page.locator('#trap .lw-rs[hidden]').count() === 1, `after a zoom, the Alt+B pick kept the view: ${JSON.stringify(f2)} (zoomed ${JSON.stringify(z)})`);
+  await seg('per', '20D'); await settle(600);
+  must(await page.locator('#trap .lw-rs[hidden]').count() === 1, 'a period button left a kept view (Reset zoom shown)');
+  must(framed(await frameOf('#trap .tr-c')), 'a period button did not frame its period');
+});
+
 /* ---------- R, T: the ribbons and the table ---------- */
 await step('R1 the ribbons hide and show the Charts and the Stocks', async () => {
   await open();
@@ -480,7 +522,9 @@ await step('SN2 the selected stock outside the top N is drawn, marked and labell
   // a faint dot is a stock: a click selects it
   // (one with no full dot within the 14 px a click reaches: a full dot near it is picked first; the page back at its top,
   // the row click having scrolled the chart under the frozen filter bar)
-  await page.evaluate(() => { document.querySelector('.page').scrollTop = 0 }); await settle(150);
+  // (EXEC-REFINE-17DEC RF21: from 1381 px the cost card may span its row, the scatter below it; the scatter is brought to
+  // the middle of the screen rather than the page to its top)
+  await page.evaluate(() => { document.querySelector('.page').scrollTop = 0; document.querySelector('#sc').scrollIntoView({ block: 'center' }) }); await settle(150);
   const s = await plotOf('#sc'), f = await page.evaluate(() => {
     const D = document.querySelector('#sc').__drawn, at = c => [c.x, c.y], full = D.dots.filter(d => d.tag !== 'bgd').map(at);
     const c = D.dots.filter(d => d.tag === 'bgd').find(x => { const [a, b] = at(x); return full.every(([p, q]) => (p - a) ** 2 + (q - b) ** 2 > 196) });
@@ -858,6 +902,8 @@ await step('V1 849 stocks: the body holds a window of rows, the columns as wide 
     w: [...document.querySelectorAll('#mt thead tr:first-child th')].map(t => Math.round(t.getBoundingClientRect().width)).join(',') }));
   const a = await st();
   must(a.count === 851 && a.drawn >= 30 && a.drawn < 120, `rows drawn ${a.drawn}, rowcount ${a.count}`);
+  // the table on the screen (EXEC-REFINE-17DEC RF21: from 1381 px the cards above it may take two rows)
+  await page.evaluate(() => document.querySelector('#stk').scrollIntoView({ block: 'start' })); await settle(200);
   for (const f of [0.5, 1]) {
     await page.evaluate(f => { const w = document.querySelector('#stk .tbl-wrap'); w.scrollTop = (w.scrollHeight - w.clientHeight) * f }, f); await settle(300);
     const b = await st();
@@ -1517,10 +1563,21 @@ await step('W5 Alt+B in the stock window reads the date under the pointer (D-01)
   await page.mouse.move(x + 1, y); await page.mouse.move(x, y); await settle(150);
   const tag = sp(await page.locator('.rs-t span').textContent());
   must(tag.startsWith(crossDate), `Alt+B reads "${tag}", the crosshair "${crossDate}" (D-01)`);
+  const v0 = await viewOf('.fw .fw-c1');
   await page.mouse.down(); await page.mouse.move(x + 120, y, { steps: 6 }); await page.mouse.up(); await settle(700);
   must(!(await page.locator('.rs-ov').count()), 'the picker stayed');
   must(await page.locator('.fw .wper button[data-v="CUS"].on').count() === 1, 'the window is not on its Custom period');
   must(new RegExp('^' + crossDate).test(await text('.fw .fw-pv')), `the period starts ${await text('.fw .fw-pv')}, not on ${crossDate}`);
+  // RF3 (UD400 "1B"): the window's chart stays where the reader had it; Reset zoom shows and frames the new period
+  const v1 = await viewOf('.fw .fw-c1');
+  must(sameView(v0, v1), `the window's chart moved: ${JSON.stringify(v0)} -> ${JSON.stringify(v1)} (RF3)`);
+  if (SHOTS) await page.locator('.fw .fw-c1').screenshot({ path: join(SHOTS, 'rf3_window_after.png') });
+  must(await page.locator('.fw .fw-c1 .lw-rs:not([hidden])').count() === 1, 'Reset zoom is not shown after the Alt+B pick (RF3)');
+  await page.click('.fw .fw-c1 .lw-rs'); await settle(900);
+  must(!sameView(v1, await viewOf('.fw .fw-c1')) && await page.locator('.fw .fw-c1 .lw-rs[hidden]').count() === 1, 'Reset zoom did not frame the new period (RF3)');
+  // a period button frames its period as before (UD400 B): no kept view, Reset zoom hidden
+  await page.click('.fw .wper button[data-v="6M"]'); await settle(700);
+  must(await page.locator('.fw .fw-c1 .lw-rs[hidden]').count() === 1, 'the 6M button left a kept view (RF3, UD400 B)');
   await page.keyboard.press('Alt+KeyB'); await settle(150); await page.keyboard.press('Escape'); await settle(150);
   must(!(await page.locator('.rs-ov').count()) && await page.locator('.fw').count() === 1, 'Escape closed the window behind the picker');
 });

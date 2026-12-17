@@ -18,7 +18,8 @@ export const storeWatch = new Set<(k: string) => void>();
 const told = (k: string) => storeWatch.forEach(fn => { try { fn(k) } catch(e) {} });
 /* EXEC-TERMINAL-MULTICHART: chart 2, 3 or 4 of a multi-chart Terminal keeps its own settings (indicators, timeframe,
    chart type ...) under its own prefix (`mc.<k>.`, set by the lab code at boot), so the charts never overwrite each other;
-   a few settings stay shared (the indicator window's favourites and size, the timeframes the data offers) */
+   a few settings stay shared (the indicator window's favourites and size, the timeframes the data offers). UD424 B: in a
+   workspace tab the prefix is the tab's own, `mc.<tab>.<k>.` (app/grid/cell.ts cellBoot, grid/syncState.ts cellSpace) */
 let SPACE = '';
 const SHARED_KEYS = new Set(['ml.ind.favs', 'ml.ind.box', 'ml.ind.navw', 'ml.tfs']);
 export function setStoreSpace(prefix: string) { SPACE = prefix }
@@ -133,8 +134,9 @@ export interface IndSurface {
   defName?: (defId: string) => string | null;
   /** EXEC-TERMINAL-ALERTS A6: every output of every indicator on the chart, for the alert dialog (indicators.ts), and the
       dialog opened on an indicator's first output (alerts.ts; the legend row's alarm button) */
-  alertSources?: () => { key: string; output: string; label: string; title: string; reg: any | null; flowId: string | null; params: Record<string, unknown> }[];
+  alertSources?: () => { key: string; output: string; label: string; title: string; base: string; uid: number; pid: string | null; reg: any | null; flowId: string | null; params: Record<string, unknown> }[];
   addAlert?: (instKey?: string) => void;
+  saved?: (() => void)[];                 // called after every saved change of the indicators (ERRORS M845)
 }
 
 export interface HistEntry { undo(): void; redo(): void }

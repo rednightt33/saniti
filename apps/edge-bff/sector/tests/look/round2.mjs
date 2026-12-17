@@ -79,7 +79,8 @@ const win = async (card, w, tag = '') => {
   await page.locator(`[data-card=${card}] .fwx`).first().click(); await settle(700);
   if (SHOTS) await page.screenshot({ path: join(SHOTS, `${card}${tag}-${w}.png`) });
 };
-const closeWin = async () => { await page.keyboard.press('Escape'); await settle(250) };
+// the window's close button (RF13: a first Esc clears the highlighted sector, as it clears a picked stock, then closes)
+const closeWin = async () => { await page.mouse.move(2, 2); const x = page.locator('.xvw .xw-x').first(); if (await x.count()) await x.click(); else await page.keyboard.press('Escape'); await settle(250) };
 /** the window's frame: no part outside the screen, no sideways page scroll, no cut text in its tables */
 const winFrame = () => page.evaluate(() => {
   const out = [], fw = document.querySelector('.swin'), r = fw.getBoundingClientRect();

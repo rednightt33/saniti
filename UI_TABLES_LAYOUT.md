@@ -48,7 +48,9 @@ Rows may grow a little (at most 1.5 times their natural height) to fill the spac
 - Wrong: a fixed `max-height` in px (174 px cut the fifth row of the Institutional vs Retail list), or a list that
   takes `flex:1` of whatever is left (its height is not a multiple of the row height).
 - The list box's own borders are not a row's room: the helpers add them (`listMetrics` `fr`; EXEC-IR-TIDY, a bordered list
-  cut its last row by 1 px).
+  cut its last row by 1 px). Nor is a sideways scrollbar: a list that scrolls both ways takes the bar's height off its room
+  (a desktop browser draws the page's 4 px bar; headless Chromium hides it, so a check shows it with
+  `ignoreDefaultArgs: ['--hide-scrollbars']`; Corporate Actions, UD426 A, ERRORS M895, M897).
 - A list whose room its layout gives (a flex share, a split the viewer drags, a window resized) takes `fitList(list)`
   after each drawing and each change of that room: the room as laid out, then `fillList`; a list whose rows all fit keeps
   them. A list that draws only the rows in view (spacer rows) names its rows and sizes them itself (`fitList(list, { rows,
@@ -140,12 +142,60 @@ side with more room cut to it (its rows scroll, its buttons stay), kept inside t
 when its rows change or the window scrolls or resizes, and its focus never scrolls the page (ERRORS M760, check round
 agents_20261215-flupdate-r1). A dialog is at most the window's height, its body scrolling (ERRORS M761). Check:
 `verification/terminal_api/terminal_look/flupdate_check.mjs`.
+- No text leaves its card, pop, chip or badge (the user, 2026-12-17, on the Broker inventory mockup's "+ EDGE pick" menu whose
+  descriptions ran past its card: "jangan sampai ada teks yang keluar dari cards, ini masukkan ke page interaction, dan slope
+  MD"): a pop is as wide as its longest line allows within the window, and a longer line wraps inside it (a title on one
+  line, its description under it); a label in a chip or a badge is measured and the chip or badge grows to hold it. Check:
+  every text box inside a card, pop, chip or badge ends inside that box's content edge at every width (KNOWN SLOP KS-04).
+
+**L8. An icon in a badge sits in its middle, both ways.** The user, 2026-12-17 (the alarm mark of a drawing with an alert,
+3 px right of its circle's middle, ERRORS M851): "masukkan ke page interaction bahwa apabila icon ada di dalam badge, maka
+harus dipastikan alignment horizontally dan vertically". An icon alone in a badge (a box of at most 48 px drawn as a shape:
+a circle or a rounded box with a fill, a border or a shadow; a selected rail button; a mark on a chart; a toast's or a
+window's close) has the middle of what it draws within 1 px of the badge's middle, across and down, in every state the
+badge is drawn (a hover or a selected fill included).
+- How: the badge centres its one child (`display:grid; place-items:center`) with no padding of its own (`padding:0`: a
+  button keeps the browser's own padding, 1 px 6 px in Chromium, unless it is reset) and the icon's drawing is centred in its
+  viewBox (a glyph drawn off its viewBox's middle is moved, not the box).
+- Right: the Terminal's chart mark `.dr-alarm` with `padding:0`, a 12 px icon in an 18 px circle. Wrong: the same mark with
+  the button's own padding (the icon 3 px right, M851); an icon whose drawing sits 1.4 px right of its viewBox's middle in a
+  selected rail button (the shell's Monitor, M851).
+- Check: the known-slop probe, kind `icon-off-centre-in-badge` (`docs/known-slop/probe/measure.mjs`, KS-34): each SVG
+  shape's box on the screen (half its stroke around it) against the badge's box; more than 1 px off on either axis fails.
+  A page's look check runs it with the badge's states drawn (a mark on a chart, a selected button, an open toast).
 
 **L4. Spacing.** Gaps on the 4/8 px rhythm of the design system; equal gaps between equal things (the columns of a grid,
 the cards of a row); a section's title, its chart and its note on one left edge.
 
-**L5. Widths.** 1440, 1152, 390 and 360 px (design system), and the window sizes a user drags to: no sideways scroll, no
-control cut, no text over another.
+**L5. Widths.** 1440, 1152, 390 and 360 px (design system), every width from 1152 to 1536 px in 32 px steps with 1280 and
+1366 (laptops of 14" and 15.6" at 100% zoom, L9; the user 2026-12-17), and the window sizes a user drags to: no sideways
+scroll, no control cut, no text over another.
+
+**L9. Laptop widths: a control row breaks only between whole groups, and a sticky head covers what scrolls under it.** The
+user, 2026-12-17 (EXEC-REFINE-17DEC RF21, on the Radar's Candidates head and the Terminal's Flow Timeline head seen on a 14"
+screen at 100% zoom): "Bad alignment", "Nanti sembari jalankan EXEC cek lagi ada yg spt ini atau tidak", "Ini harus
+dimasukan ke page interaction dan SLOP MD to ensure tidak kejadian lagi di design2 selanjutnya".
+- A row of controls (a card's or a pane's head: title, figures, segments, search, selects, sort) that does not fit on one
+  line breaks only between whole groups, and the lines it makes keep one alignment: no group alone at the right of an
+  otherwise empty line, no line that starts at another edge than the line above it. Where the groups do not fit, the row
+  breaks where it was designed to (for example the filters as one second line under the title, from the left; a group that
+  folds into a menu), never wherever the browser happens to wrap.
+- A sticky head (a card head, a column head, a control bar) covers the whole band between itself and the top of its scroll
+  box at every width, however many lines it takes: no row of the list shows between its controls and its column heads, nor
+  above them.
+- Check: every width of L5 from 1152 to 1536 px, light and dark: the lines of each control row (how many, their left and
+  right edges, the blank space on each) and, scrolled, no text of the list inside a sticky head's band (KNOWN SLOP KS-36).
+  Measured by `node docs/known-slop/probe/slop_probe.mjs <page> --widths laptop` (kinds `control-row-lines-apart`,
+  `control-group-split`, `sticky-head-lets-rows-through`; EXEC-REFINE-17DEC RF22, `f0315eb41`, `252e40787`). EXEC-REFINE-17DEC
+  RF21 measured Terminal, Radar, Broker P&L, Watchlist, Screener, Backtest, the shell, Sector, Leaderboard, Overview,
+  Corporate Actions and Admin and fixed what it found (ERRORS M862-M869, M855); the Alerts page did not exist yet.
+
+**L10. One typeface: Inter, on every page and every mockup.** The user, 2026-12-17 (on the mockups of EXEC-REFINE-17DEC
+RF24: "Remember font harus INTER-- masukan jugananti ke page interaection dan SLOP MD"): every EDGE page loads Inter
+(`apps/edge-bff/static/fonts/`, the design system's rule 1) and every HTML mockup sent to the user carries Inter itself
+(the woff2 of that folder embedded as a data URI, since a mockup file has no server), so no text falls back to the system
+font. Check: in the browser `document.fonts.check('12px Inter')` is true and a font face named Inter has status `loaded`
+before the screenshot (KNOWN SLOP KS-37).
 
 **T10. Heat tables are tiles.** The user, 2026-12-13 (EXEC-SMOOTH-ALL: "SS1 ... Rapihkan", "3 - buat seperti module sector
 analysis - tab overview - panel sector x horizon"): a table whose cells carry a heat colour draws them as tiles, as Sector ×
@@ -171,9 +221,12 @@ table kolomnya applicable tuk di resize)"):
 - A table's columns are resizable only where the user approved it for that table; the list below (section 5, "resizable
   columns") names them. A table without that approval has fixed columns (T1 sets its gaps).
 - On such a table a column's width is changed by dragging its border anywhere over the table's visible height, the header
-  included, not by a handle in the header alone. Under the pointer and while dragged the border is a black line with a soft
-  shadow (as the multi-chart Terminal's borders between charts, CHART_INTERACTIONS.md C19); a double-click gives the column
-  its default width back; a drag never sorts.
+  included, not by a handle in the header alone. Under the pointer and while dragged the border is a 1 px black line
+  without a shadow (the user, 2026-12-17, UD404: "ya - masukan page interaction md nanti kita sbg design standard untuk
+  kolom yang bisa dirubah gapnya so i dont have to repeat again", replacing UD248's soft shadow, which the user found "terlalu
+  tebel ... dan ada shadow"); the multi-chart Terminal's borders between charts look the same (CHART_INTERACTIONS.md C19); a
+  double-click gives the column its default width back; a drag never sorts. In the code since EXEC-REFINE-17DEC RF17
+  (`shared/col-borders.css`, `61f4a63f6`; the Terminal divider `304d02806`; ERRORS M873).
 - Helper: `shared/col-borders.ts` (and `.css`): one layer of handles in the table's scroll box, sticky at its top, on each
   column's right edge as the header cell is drawn.
 - Check: `corp_actions/tests/look/check.mjs` C4 (the border dragged among the rows, far below the header; its look under
@@ -200,7 +253,8 @@ swatch by its box), in the table's own pixels while its window scales in. EXEC-S
 
 A new or changed table or window adds browser steps to its page's look check that measure, at two sizes and after a
 resize: the median row's gaps (T1), the last row's cut (T2), the side column's bottom against the chart's (T3), the
-window body's overflow (L2) and no sideways scroll (L5). The pure arithmetic has unit tests
+window body's overflow (L2) and no sideways scroll (L5); a new or changed badge with an icon is measured by the known-slop
+probe's `icon-off-centre-in-badge` in each state it is drawn (L8). The pure arithmetic has unit tests
 (`apps/edge-bff/terminal/tests/data/table_fit.test.ts`). A failure is fixed or reported to the user, never skipped.
 
 ## 5. Where it holds (2026-12-10; 2026-12-12 EXEC-UI-CONSISTENCY)
@@ -215,6 +269,7 @@ Broker P&L, Sector); guarded by `apps/edge-bff/tests/test_ui_consistency.py`.
 | Terminal · Foreign × Domestic window, session table | yes | yes | yes | look_check11 FD steps (UD188) |
 | Terminal · EDGE algo Members window, Followers, Absorbers and Style switch tables (lab on the beta, FUTURE_PLAN EDGE-ALGO-FLOW, 2026-12-15: the broker's name inside the member's cell, so one column reads from the left; fewer columns in a narrow window) | yes (`shared/table-fit.ts` `equalGaps`) | yes (`fillList`, after each drawing and resize) | yes (the first open fits the window to its rows) | look_check11 "EDGE algo Members" steps (1440, 1152, 390; after a resize) |
 | Terminal · EDGE algo Members window, Corr. break (A4), Below cost (A6) and Valley (A7) tables (lab, UD309, 2026-12-16: one tab per mark that is on; the tabs become a list of choices when they do not fit the window; the members named under each session, two in a narrow window, six in a wide one) | yes (`equalGaps`) | yes (rows of different heights: the rows that fit whole, each given the same extra, at most half its height, `edgeAlgo.ts` `fitRows`) | yes (as above) | look_check11 "EDGE algo Members, A4, A6, A7" steps (1440, 1152, 390; with BUMI's parts for A4) |
+| Terminal · the price chart's Loaders box and Broker Inventory box (FL51, FL52; EXEC-FEATURE-ADD-17DEC FA3-FA5, 2026-12-17: rows grouped Top N loaders / net sellers and Net accum / Net dist / Flat; a row highlights its line; the hint under the table takes the box's width and never sets it, L7) | yes (8 px cell padding, the Loaders table's) | yes (C1207-J04: a capped box ends under a whole row) | yes (the box is its content's size; no blank space right of the table, natural and dragged to 415 px) | look_check11 "inv" and "FA1"-"FA5" steps (the hint inside the box, each phrase whole, its last line not one or two words alone; the checkbox row one line); no sort (T9 n/a) |
 | Terminal · right panel, Broker summary and the other panel tables | not measured | not measured | n/a | — |
 | Terminal · right rail's Watchlist panel (Symbol, Last, Chg, Chg%) and Alerts panel (list and Log), EXEC-TERMINAL-ALERTS A6, 2026-12-17 | not measured | not measured (the list scrolls in the panel) | n/a | `verification/terminal_api/alerts/rail_check.mjs` (the rail at the right edge, each panel from its icon and back to the rail, rows drawn, the title's count against the plan's limit, the foot on one line, no sideways scroll, at 1440 and 1152; at 1024 and 390 no column for the rail and the drawer 404 px with the rail); look_check11 for the Broker activity panel beside it; T9: the Watchlist header sorts one column at a time (single) |
 | Alerts page · Alerts table and Log table (EXEC-TERMINAL-ALERTS A8, 2026-12-17; the design system's `.tbl`, 36 px rows or two-line rows of the name and what it watches) | yes (the shared `.tbl` padding) | yes (the page scrolls; the table scrolls sideways inside its card on a phone) | yes (fits again on a resize) | `verification/terminal_api/alerts/page_check.mjs` (1440, 1152, 390, 360 dark: no sideways scroll of the page, rows at least 36 px, the bulk bar, the menu and the dialogs inside the window); T9: every header of the Alerts table sorts (multiple, `shared/table-sort.ts`) |
@@ -225,13 +280,23 @@ Broker P&L, Sector); guarded by `apps/edge-bff/tests/test_ui_consistency.py`.
 | Broker P&L · window tables (the stock window's two, the cost, inventory and depth windows; EXEC-TERMINAL-REFINE R24, 2026-12-16) | not measured | yes (`fitList` after each drawing, on a change of the room: the split dragged, Enlarge table, a fold, a resize; and after a search or a group opened or closed; they cut their last row by 4-34 px before) | n/a | `check.mjs` R24 (1440, 1152, 390: at first, the split dragged, enlarged, a group toggled) |
 | Leaderboard · window tables (every window, EXEC-TERMINAL-REFINE R24, 2026-12-16) | not measured | yes (`fitList` with the table's own row height for its spacers, after each order, search and change of the room; they cut their last row by 2-34 px before) | n/a | `check.mjs` R24 (1440, 1152, 390, after a sort and a resize); T9 multiple |
 | Leaderboard · panel tables | not measured | yes since R24 (the same table code as the windows) but not measured by a step | not measured | — |
-| Sector · the 22 expand windows' tables (`apps/edge-bff/sector/src/xv.ts` `table`) | yes (text left, figures right: `gapExtrasLR`) | yes (a list that scrolls grows its rows, at most 1.5×, to whole rows: `fitRows`, after each drawing and resize; SECTOR-QA-20261214 A-06, D-05, ERRORS M692) | n/a | `tests/look/windows.mjs` XW-2 to XW-4 (T2 in XW-2/3), XW-8; T9 multiple |
-| Overview, Sector cards, Watchlist, Corporate Actions, Screener, Backtest tables | not measured | not measured | n/a | — |
+| Sector · the 22 expand windows' tables (`apps/edge-bff/sector/src/xv.ts` `table`) | yes (text left, figures right: `gapExtrasLR`) | yes (a list that scrolls grows its rows, at most 1.5×, to whole rows: `fitRows`, after each drawing and resize; SECTOR-QA-20261214 A-06, D-05, ERRORS M692) | n/a | `tests/look/windows.mjs` XW-2 to XW-4 (T2 in XW-2/3), XW-8; T9 multiple, the Market map and Drill-down trees (industries under their sector) and the pair matrix heads too since EXEC-REFINE-17DEC RF7/RF12/RF14 (`tests/look/refine17.mjs`) |
+| Terminal · Broker inventory window tables, Net accum and Net dist side by side, stacked when they do not fit (EXEC-FEATURE-ADD-17DEC FA6) | yes | yes (the box ends on a whole row, 1152 × 720 included; ERRORS M871 b) | yes | look_check11 "FA6"; T9 multiple; selected row `tr.on`; × on hover |
+| Corporate Actions · the Events table (UD426 A, 2026-12-17) | not measured (fixed column widths, the Period column 180 px, ERRORS M896) | yes (`app.ts` `fitRows`: the room less the sideways scrollbar, `fillList`; after each drawing and change of its room; ERRORS M895) | n/a | `corp_actions/tests/look/check.mjs` "UD426" (1152-1536 px, light and dark, scrollbars hidden and shown; after a fold, a narrower window, the search note, a widened column); T9 multiple; T12 resizable |
+| Overview, Sector cards, Watchlist, Screener, Backtest tables | not measured | not measured | n/a | — |
 | Pattern Scan · Patterns table (EXEC-CHART-PATTERNS F3, lab on the beta, 2026-12-17: four text columns, then figures; over 160 rows only the rows in view drawn) | yes (`gapExtrasLR`, a text cut with "…" measured as shown; at a 1440 px screen the gaps of Breakout, Age bars and Volume ÷ 20 bars are 3-15 px wider, set by their heads with the room of the sort mark; narrower than its columns, at 1152 px and on a phone, the table scrolls sideways in its box) | yes (5 to 12 rows of 44 px under its head) | n/a | `pattern_scan/tests/look/check.mjs` T1, T9, T11 (1440, 1152, 390, 360, dark); T9 multiple |
 | Pattern Scan · Patterns × timeframe (the heatmap: tiles T10, families opened on a click) | n/a (tiles) | yes (`fitList` in the panel's room, after each drawing and a resize) | yes (the panel's height is the chart's) | `check.mjs` T1 (T2 of the heatmap), H1; T9 multiple |
 | Screener · results table, the Market cap column of Add column (EXEC-MCAP M5-4, 2026-12-14; the default table unchanged) | not measured | not measured | n/a | `tests/smoke/m54_market_cap.mjs` (the column after Avg value, its cells, its sort T9 shared); T1/T2 wait for the Screener's page-wide audit (EXEC-UD188-PANELS) |
 | Terminal · Indicators window (Add indicator), the indicator list (EXEC-TERMINAL-REFINE R7: a Flow row's line is its own sentence of at most 95 characters, whole: one line on a desktop, wrapped on a phone, never cut) | n/a | not measured | n/a | look_check11 "Indicator list" (the line whole at 1440, 1152 and a phone) |
 | Terminal · multi-chart arrangement menu (every build, by right since EXEC-SYNC-15DES SY6; EXEC-TERMINAL-MULTICHART): the picker's rows of arrangements; an arrangement above the plan's number carries the lock mark inside its button, its icon where it is on the other rows | yes (16 px number column, 36 × 30 buttons, 4 px gaps) | yes | yes | `multichart_check.mjs` (every button the same size, 6 columns in line, icons centred); `multichart_rights_check.mjs` (locked rows: the same size, the icon in the same place, the mark inside the button); `look_check11.mjs` (the locked arrangement button's mark in the middle of the button) |
+
+**L8, icons in badges (2026-12-17, the probe's KS-34 kind):** measured on the Terminal (the chart, the alert dialog, the
+right rail with the Watchlist and Alerts panels open, the alarm marks of a drawing and of a line on an indicator's pane), the
+shell's rail (every button drawn selected) and the Alerts page (its tables, the Log, the settings dialog, 1440 to 360).
+Off-centre before the fix: the Terminal's alarm mark `.dr-alarm` (3 px across) and the shell's Monitor icon when selected
+(1.4 px across), both fixed in `fe9e81e8` (M851) and measured since: `verification/terminal_api/alerts/rail_check.mjs` (every alarm
+mark, chart and pane) and `apps/edge-bff/tests/test_shell_badges.py` (every rail button drawn selected). Every other badge
+measured is within 1 px.
 
 **Enlarge table (where a window's right panel holds a chart above its table):** "Enlarge table" by the table's search gives
 the table the whole right panel and then reads "Show chart"; the left panel stays; kept while the window is open, not after

@@ -45,6 +45,64 @@ const { origin, close, lock:LOCK, algo:ALGO } = await serve(DATA, 'BBRI');
 const b = await chromium.launch(); const errs = [], R = {}, bad = [];
 const check = (name, ok, got) => { if (!ok) bad.push(`${name}: ${JSON.stringify(got)}`) };
 
+/* UD427 A (the user 2026-12-17): a C20 badge's text is white on a dark fill and the ink on a light one, by contrast. The
+   ideal text of a fill (WCAG contrast with white and with the ink #171717, the higher wins: apps/edge-bff/terminal/src/data/
+   brokerAgg.ts badgeInk), and the tone of the text drawn inside each badge of a colour in a part of the screen, read from the
+   pixels: a badge is a run of at least 9 pixel rows each holding 6 or more pixels of its fill (a row through a short code
+   such as "BB" keeps few: the letters take most of it), and its columns those
+   where at least half of the run's rows are of its fill (the widest group of them, gaps of 3 px or less: a line of the
+   same colour crossing those rows fills a column in 1-3 rows only, and the text's letters leave a column half filled);
+   inside it (2 px in from its edges) a pixel lighter than the fill is white text, a darker one is the ink. */
+const wcag = h => { const v = h.match(/[0-9a-f]{2}/gi).map(x => parseInt(x, 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] };
+const wcagRatio = (a, b2) => { const x = wcag(a), y = wcag(b2); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) };
+const idealInk = fill => wcagRatio(fill, '#ffffff') >= wcagRatio(fill, '#171717') ? '#ffffff' : '#171717';
+async function badgeTones(p, clip, cols) {
+  const png = await p.screenshot({ clip });
+  return p.evaluate(async ([data, cols]) => {
+    const img = new Image(); img.src = 'data:image/png;base64,' + data; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const W = c.width, H = c.height, d = g.getImageData(0, 0, W, H).data, L = k => 0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2];
+    return cols.map(hex => {
+      const q = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), fl = 0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2];
+      const is = k => Math.abs(d[k] - q[0]) + Math.abs(d[k + 1] - q[1]) + Math.abs(d[k + 2] - q[2]) <= 6;
+      const rows = []; for (let y = 0; y < H; y++) { let n = 0, x0 = W, x1 = -1; for (let x = 0; x < W; x++) if (is((y * W + x) * 4)) { n++; x0 = Math.min(x0, x); x1 = Math.max(x1, x) } rows.push(n >= 6 ? [x0, x1] : null) }
+      const out = [];
+      for (let y = 0; y < H; y++) { if (!rows[y]) continue; let e = y; while (e + 1 < H && rows[e + 1]) e++;
+        if (e - y + 1 >= 9) {
+          const full = []; for (let x = 0; x < W; x++) { let n = 0; for (let yy = y; yy <= e; yy++) if (is((yy * W + x) * 4)) n++; if (n * 2 >= e - y + 1) full.push(x) }
+          let best = [0, -1]; for (let i = 0, a = 0; i < full.length; i++) { if (i && full[i] - full[i - 1] > 4) a = i; if (full[i] - full[a] > best[1] - best[0]) best = [full[a], full[i]] }
+          if (best[1] - best[0] < 12) { y = e; continue }
+          const x0 = best[0] + 2, x1 = best[1] - 2; let lighter = 0, darker = 0, lo = 255, hi = 0;
+          for (let yy = y + 2; yy <= e - 2; yy++) for (let x = x0; x <= x1; x++) { const k = (yy * W + x) * 4; if (is(k)) continue; const l = L(k); lo = Math.min(lo, l); hi = Math.max(hi, l); if (l > fl + 20) lighter++; else if (l < fl - 20) darker++ }
+          out.push({ y, h:e - y + 1, x:[best[0], best[1]], lighter, darker, lo:Math.round(lo), hi:Math.round(hi) }) }
+        y = e }
+      return { hex, badges:out };
+    });
+  }, [png.toString('base64'), cols]);
+}
+/* the same reading inside boxes the page gives (an svg badge's rect, page coordinates): [{ hex, x, y, width, height }] */
+async function boxTones(p, boxes) {
+  const out = [];
+  for (const bx of boxes) {
+    const png = await p.screenshot({ clip:{ x:bx.x, y:bx.y, width:bx.width, height:bx.height } });
+    out.push(await p.evaluate(async ([data, hex]) => {
+      const img = new Image(); img.src = 'data:image/png;base64,' + data; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      const W = c.width, H = c.height, d = g.getImageData(0, 0, W, H).data, L = k => 0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2];
+      const q = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), fl = 0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2];
+      let lighter = 0, darker = 0, lo = 255, hi = 0;
+      for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) { const k = (y * W + x) * 4; if (Math.abs(d[k] - q[0]) + Math.abs(d[k + 1] - q[1]) + Math.abs(d[k + 2] - q[2]) <= 6) continue;
+        const l = L(k); lo = Math.min(lo, l); hi = Math.max(hi, l); if (l > fl + 20) lighter++; else if (l < fl - 20) darker++ }
+      return { hex, badges:[{ h:H, lighter, darker, lo:Math.round(lo), hi:Math.round(hi) }] };
+    }, [png.toString('base64'), bx.hex]));
+  }
+  return out;
+}
+/* white text: mostly lighter pixels, some near white; the ink: mostly darker, some near #171717 (a grey #8f8f8f text, M890,
+   reaches neither: its pixels stop at 143) */
+const toneOk = (fill, t) => t.badges.length > 0 && t.badges.every(x => idealInk(fill) === '#ffffff' ? x.lighter >= 15 && x.darker * 4 <= x.lighter && x.hi >= 200
+  : x.darker >= 15 && x.lighter * 4 <= x.darker && x.lo <= 90);
+
 /* the ink of a band: space from its top line to the first dark pixel row and from the last one to its bottom line */
 async function ink(p, sel, i = 0) {
   const el = (await p.$$(sel))[i]; if (!el) return null;
@@ -130,6 +188,33 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
       const row = [...document.querySelectorAll('.ind-row.in-pane')].find(x => Math.abs(x.getBoundingClientRect().top - m.getBoundingClientRect().top) < 30), k = row.querySelector('.ind-k').getBoundingClientRect(), mb = m.getBoundingClientRect(), bar = document.querySelector('.dr-bar')?.getBoundingClientRect();
       return { dy:+((mb.top + mb.height / 2) - (k.top + k.height / 2)).toFixed(1), row:+(row.getBoundingClientRect().left - mb.right).toFixed(1), bar:bar ? +(mb.left - bar.right).toFixed(1) : 0 } });
     check(`${nm} pane move buttons`, r.move && Math.abs(r.move.dy) <= 1 && r.move.row >= 0 && r.move.bar >= 0, r.move);
+    /* EXEC-REFINE-17DEC RF10 (the user 2026-12-17: "tambah X here to remove indicator. Ensure alignment baik"): Move up,
+       Move down and Remove on one line, their middles within 0.5 px, the same size, border, corners and colours, 2 px
+       apart, each with a 24 px hit at least (a touch screen's 32 px tall), the group clear of the drawing toolbar and of the
+       title's text; Remove takes the indicator off by the legend's path and Ctrl+Z brings it back */
+    r.rf10 = await p.evaluate(() => { const m = [...document.querySelectorAll('.ind-move')].find(x => getComputedStyle(x).opacity === '1'); if (!m) return null;
+      const bs = [...m.querySelectorAll('button')], q = bs.map(x => x.getBoundingClientRect()), cs = bs.map(x => getComputedStyle(x)), hit = bs.map(x => getComputedStyle(x, '::before'));
+      const row = [...document.querySelectorAll('.ind-row.in-pane')].find(x => Math.abs(x.getBoundingClientRect().top - m.getBoundingClientRect().top) < 30), tx = row.querySelector('.ind-k').getBoundingClientRect().left;
+      const bar = m.parentElement.querySelector(':scope > .dr-bar'), br = bar && bar.offsetWidth ? bar.getBoundingClientRect().right : null, mb = m.getBoundingClientRect();
+      return { labels:bs.map(x => x.dataset.label), mids:q.map(x => +(x.top + x.height / 2).toFixed(2)), sizes:q.map(x => [+x.width.toFixed(1), +x.height.toFixed(1)]),
+        gaps:q.slice(1).map((x, k) => +(x.left - q[k].right).toFixed(1)), look:cs.map(c => [c.borderTopWidth, c.borderTopColor, c.borderRadius, c.backgroundColor, c.color].join()),
+        hit:hit.map((h, k) => [+(q[k].width - 2 * parseFloat(getComputedStyle(bs[k]).borderLeftWidth) - parseFloat(h.left) - parseFloat(h.right)).toFixed(1), +(q[k].height - 2 * parseFloat(getComputedStyle(bs[k]).borderTopWidth) - parseFloat(h.top) - parseFloat(h.bottom)).toFixed(1)]),
+        toBar:br === null ? null : +(mb.left - br).toFixed(1), toText:+(tx - mb.right).toFixed(1), del:bs[2]?.dataset.act, aria:bs[2]?.getAttribute('aria-label') } });
+    const R10 = r.rf10, coarse = nm === 'phone';
+    check(`${nm} RF10: Move up, Move down and Remove on one line, middles within 0.5 px, one look, 2 px apart, 24 px hits (32 px tall on a touch screen), clear of the toolbar and the title`,
+      !!R10 && R10.labels.join() === 'Move up,Move down,Remove' && R10.del === 'del' && /^Remove /.test(R10.aria) && Math.max(...R10.mids) - Math.min(...R10.mids) <= 0.5
+        && new Set(R10.sizes.map(String)).size === 1 && new Set(R10.look).size === 1 && R10.gaps.every(g => Math.abs(g - 2) <= 0.5)
+        && R10.hit.every(([w, h]) => w >= 24 && h >= (coarse ? 32 : 24)) && (R10.toBar === null || R10.toBar >= 2) && R10.toText >= 2, R10);
+    if (!coarse) {
+      const n0 = await p.$$eval('.ind-row.in-pane', x => x.length);
+      await p.locator('.ind-move.on button[data-act="del"]').click(); await p.waitForTimeout(400);
+      const n1 = await p.$$eval('.ind-row.in-pane', x => x.length);
+      await p.keyboard.press('Control+z'); await p.waitForTimeout(600);
+      const n2 = await p.$$eval('.ind-row.in-pane', x => x.length);
+      r.rf10del = { n0, n1, n2 };
+      check(`${nm} RF10: Remove takes the pane's indicator off and Ctrl+Z brings it back`, n0 >= 1 && n1 === n0 - 1 && n2 === n0, r.rf10del);
+      await p.mouse.move(rb.x + rb.width / 2, rb.y + rb.height + 30); await p.waitForTimeout(300);   // the pointer back in the pane, as before
+    }
   }
   /* EXEC-QA5-FIX (2026-11-07): an added indicator shows its value on the last candle (a slip once hid every Flow output:
      its "show" flag fell inside a comment, and no other check read the legend's value) */
@@ -382,7 +467,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     const t = s.querySelector('.ldb-sw-t').getBoundingClientRect(), k = s.querySelector('.ldb-sw-t i').getBoundingClientRect();
     return { on:s.getAttribute('aria-checked'), role:s.getAttribute('role'), track:[+t.width.toFixed(1), +t.height.toFixed(1)], knob:[+k.width.toFixed(1), +k.height.toFixed(1)], dy:+((k.top + k.height / 2) - (t.top + t.height / 2)).toFixed(2) } }, [def, text]);
   const invBox = () => p.evaluate(() => { const box = document.querySelector('.ind-box[data-def="FL52"]'), mid = e => { const q = e.getBoundingClientRect(); return q.top + q.height / 2 };
-    const rows = [...box.querySelectorAll('.ldb-t tbody tr')].map(tr => { const b = tr.querySelector('.ldb-b'), am = tr.querySelector('.ldb-am:not(.is-kept)'), km = tr.querySelector('.ldb-am.is-kept'), q = am?.getBoundingClientRect();
+    const rows = [...box.querySelectorAll('.ldb-t tbody tr[data-hl]')].map(tr => { const b = tr.querySelector('.ldb-b'), am = tr.querySelector('.ldb-am:not(.is-kept)'), km = tr.querySelector('.ldb-am.is-kept'), q = am?.getBoundingClientRect();
       return { code:b?.textContent, col:b ? getComputedStyle(b).getPropertyValue('--c').trim() : null, auto:!!am, size:q ? [Math.round(q.width), Math.round(q.height)] : null, txt:am ? (am.querySelector('svg circle') && am.querySelector('svg path') ? 'A' : am.textContent) : null,
         round:am ? getComputedStyle(am).borderRadius : null, dy:am ? +(mid(am) - mid(b)).toFixed(2) : null, hl:tr.classList.contains('ldb-hl'), dim:tr.classList.contains('ldb-dim'), kept:!!km, keptOp:km ? +getComputedStyle(km).opacity : null } });
     const h1 = box.querySelector('.ldb-h1'), h2 = box.querySelector('.ldb-h2'), x = h1?.querySelector('.ldb-x'), hr = box.querySelector('.ldb-head').getBoundingClientRect();
@@ -439,7 +524,9 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     && !!I.axis1 && I.axis1[0] >= 40 && I.axis1.slice(1).every(n => n < 10), { cols, axis0:I.axis0, axis1:I.axis1 });
   /* Keep, ×, the view moved */
   const kept = I.box0.rows[1].code;
-  await p.click('.ind-box[data-def="FL52"] tbody tr:nth-child(2) .ldb-am'); await p.waitForTimeout(300); I.box1 = await invBox();
+  /* EXEC-FEATURE-ADD-17DEC FA4: the grouped table keeps the kept row where its net puts it, under the pointer: the pointer
+     leaves before the faded A is read (its hover shows it whole) */
+  await p.click(`.ind-box[data-def="FL52"] tbody tr[data-hl="${kept}"] .ldb-am`); await p.mouse.move(5, 5); await p.waitForTimeout(300); I.box1 = await invBox();
   check('Keep: a click on the A keeps the broker (its A faded, UD170; the others keep theirs)', I.box1.rows.length === 5 && I.box1.rows.find(r => r.code === kept)?.auto === false
     && I.box1.rows.find(r => r.code === kept)?.kept === true && I.box1.rows.find(r => r.code === kept)?.keptOp < 0.5 && I.box1.rows.filter(r => r.auto).length === 4, I.box1.rows);
   // UD170 (the user 2026-12-09): the faded A clicked again gives the broker back to Auto-pick; a third click keeps it again
@@ -448,27 +535,39 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     && !I.box1back.rows.some(r => r.kept) && I.box1back.rows.length === 5, I.box1back.rows);
   await p.click(`.ind-box[data-def="FL52"] tbody tr .ldb-am[data-keep="${kept}"]`); await p.waitForTimeout(300); I.box1 = await invBox();
   const gone = [];
-  for (let k = 0; k < 2; k++) { const c = await p.evaluate(kp => [...document.querySelectorAll('.ind-box[data-def="FL52"] tbody tr')].find(tr => tr.querySelector('.ldb-b').textContent !== kp)?.querySelector('[data-rmb]')?.dataset.rmb, kept);
+  for (let k = 0; k < 2; k++) { const c = await p.evaluate(kp => [...document.querySelectorAll('.ind-box[data-def="FL52"] tbody tr[data-hl]')].find(tr => tr.querySelector('.ldb-b').textContent !== kp)?.querySelector('[data-rmb]')?.dataset.rmb, kept);
     gone.push(c); await p.click(`.ind-box[data-def="FL52"] [data-rmb="${c}"]`); await p.waitForTimeout(250) }
   I.inv3 = await fit('FL52');
   await p.screenshot({ path:`${SP}/look11_inv_fl52_user3.png`, clip:await p.locator('.ind-box[data-def="FL52"]').boundingBox() });
   check('Broker Inventory box: 3 after two removals, shorter, fitted', I.inv3.rows === 3 && I.inv3.h < I.inv5.h && I.inv5.gap <= 2 && I.inv3.gap <= 2, I);
   /* the view moves (zoomed out): the rule's brokers of the new view are added; the ones taken off are not */
-  const cb = await p.locator('#chart').boundingBox(); await p.mouse.move(cb.x + cb.width * 0.5, cb.y + cb.height * 0.4);
-  for (let k = 0; k < 4; k++) { await p.mouse.wheel(0, 400); await p.waitForTimeout(80) }
+  /* EXEC-FEATURE-ADD-17DEC and ERRORS M883: the view is moved through the chart's own range (before, the wheel at the
+     chart's middle scrolled the Loaders box and the view never moved, so these steps passed without it; then a wheel at a
+     free point moved the view past the newest candle or onto years with no broker rows: the BBRI export holds 112 broker
+     sessions, 2026-06-02 to 2026-11-09, at price candles 1297-1410 of 1432, where the rule has no broker to pick). Each
+     view keeps the newest candles, so it holds broker sessions whatever the export's length */
+  const setView = (lo, hi) => p.evaluate(([lo, hi]) => { const ts = document.querySelector('#chart').__smoothNav?.chart.timeScale(); const r = ts.getVisibleLogicalRange();
+    ts.setVisibleLogicalRange({ from:r.to - lo, to:r.to - hi }) }, [lo, hi]);
+  const cb = await p.locator('#chart').boundingBox();
+  I.viewBefore = await p.evaluate(() => JSON.stringify(document.querySelector('#chart').__smoothNav?.chart.timeScale().getVisibleLogicalRange()));
+  await setView(400, 0);                                                    // zoomed out: 400 candles to the newest
   await p.mouse.move(cb.x + cb.width + 40, cb.y + 10); await p.waitForTimeout(1400); I.box2 = await invBox();
+  I.viewAfter = await p.evaluate(() => JSON.stringify(document.querySelector('#chart').__smoothNav?.chart.timeScale().getVisibleLogicalRange()));
+  check('the view moved (the steps below read a new view)', I.viewBefore !== I.viewAfter, { before:I.viewBefore, after:I.viewAfter });
   check('after the view moves: the kept broker stays, the ones taken off are not added again, at most 10', I.box2.rows.some(r => r.code === kept && !r.auto)
     && !I.box2.rows.some(r => gone.includes(r.code)) && I.box2.rows.length >= 3 && I.box2.rows.length <= 10, { gone, kept, box2:I.box2.rows.map(r => r.code) });
   /* Auto-pick off: the list stays as it is when the view moves; on: the kept broker first and the rule's of the view */
   await p.click('.ind-box[data-def="FL52"] .ldb-sw[data-act="autooff"]'); await p.waitForTimeout(400); I.frozen = await invBox(); I.swOff = await swOf('FL52', 'Auto-pick');
-  await p.mouse.move(cb.x + cb.width * 0.5, cb.y + cb.height * 0.4);
-  for (let k = 0; k < 6; k++) { await p.mouse.wheel(0, -400); await p.waitForTimeout(80) }
+  await setView(150, 0);                                                    // zoomed in again, the newest candles kept
   await p.mouse.move(cb.x + cb.width + 40, cb.y + 10); await p.waitForTimeout(1400); I.frozenMoved = await invBox();
-  check('Auto-pick off: the switch shows off and the list does not follow the view', I.swOff?.on === 'false' && I.frozenMoved.rows.map(r => r.code).join() === I.frozen.rows.map(r => r.code).join(),
+  /* the same brokers (the grouped table orders them by their net, which follows the view: FA4) */
+  check('Auto-pick off: the switch shows off and the list does not follow the view', I.swOff?.on === 'false' && I.frozenMoved.rows.map(r => r.code).sort().join() === I.frozen.rows.map(r => r.code).sort().join(),
     { sw:I.swOff, before:I.frozen.rows.map(r => r.code), after:I.frozenMoved.rows.map(r => r.code) });
   await p.click('.ind-box[data-def="FL52"] .ldb-sw[data-act="repick"]'); await p.waitForTimeout(400); I.box3 = await invBox();
-  check('Auto-pick on again: the kept broker first, the rule\'s 5 of the view after it, marked A', I.box3.rows[0]?.code === kept && !I.box3.rows[0].auto
-    && I.box3.rows.length >= 5 && I.box3.rows.length <= 6 && I.box3.rows.slice(1).every(r => r.auto) && I.box3.sws[0].on === 'true', I.box3.rows);
+  /* EXEC-FEATURE-ADD-17DEC FA4: the box's table is grouped Net accum / Net dist, each from its largest net, so the kept broker
+     is where its net puts it (the list's own order stays: the lines and the right panel) */
+  check('Auto-pick on again: the kept broker (no A) and the rule\'s 5 of the view, marked A', I.box3.rows.some(r => r.code === kept && !r.auto)
+    && I.box3.rows.length >= 5 && I.box3.rows.length <= 6 && I.box3.rows.filter(r => r.code !== kept).every(r => r.auto) && I.box3.sws[0].on === 'true', I.box3.rows);
   /* the legend's box button */
   const leg = def => p.evaluate(d => { const r = document.querySelector(`.ind-row[data-def="${d}"]`); if (!r) return null; const acts = [...r.querySelectorAll(':scope > [data-act]')].map(x => x.dataset.act);
     const bx = r.querySelector(':scope > [data-act="box"]'), del = r.querySelector(':scope > [data-act="del"]'), mid = e => { const q = e.getBoundingClientRect(); return q.top + q.height / 2 };
@@ -479,7 +578,8 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   I.legText = await p.evaluate(() => document.querySelector('.ind-row[data-def="FL52"] > b')?.textContent.replace(/\s+/g, ' ').trim() ?? null);
   await p.screenshot({ path:`${SP}/look11_inv_legend.png`, clip:{ x:row51.x - 4, y:row51.y - 30, width:Math.min(900, row51.width + 220), height:row51.height + 60 } });
   for (const d of ['FL51', 'FL52']) { const L = I.leg[d], k = L.acts.indexOf('box');
-    check(`${d} legend: a box button before Remove (after Settings and Save as preset), on the row's line, pressed while shown`, k > 0 && L.acts[k + 1] === 'del' && k > L.acts.indexOf('cfg')
+    /* EXEC-FEATURE-ADD-17DEC FA1: the pick button sits between the box button and Remove */
+    check(`${d} legend: a box button, then the pick button, before Remove (after Settings and Save as preset), on the row's line, pressed while shown`, k > 0 && L.acts[k + 1] === 'pick' && L.acts[k + 2] === 'del' && k > L.acts.indexOf('cfg')
       && L.pressed === 'true' && L.label === 'Hide the box' && Math.abs(L.dy) <= 0.5 && L.shown, L) }
   /* the user 2026-12-07 (SS: "hilangkan yang saya kotakin, tidak perlu ada value indicatornya"): FL52's legend is its title
      alone, no broker and no value (the box lists them) */
@@ -499,25 +599,26 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
       overlap:chips.some(c => chips.some(d => c !== d && (() => { const m = c.querySelector('.rp-am')?.getBoundingClientRect(), r = d.getBoundingClientRect(); return !!m && m.left < r.right && m.right > r.left && m.top < r.bottom && m.bottom > r.top })())),
       auto:a ? { role:a.getAttribute('role'), on:a.getAttribute('aria-checked'), text:a.textContent.trim(), after:!last || a.getBoundingClientRect().top >= last.getBoundingClientRect().top - 1 } : null } });
   I.panel = await panel(); await p.screenshot({ path:`${SP}/look11_inv_panel.png`, clip:await inv.boundingBox() });
-  check('right panel Broker inventory: the rule\'s 5 chips, each with a drawn A (9 x 9, right of the code, in the value\'s line, inside the chip\'s width, over no other chip), no note under the chart, no value cut, the Auto-pick switch (on) after the chips',
-    I.panel.n === 5 && I.panel.marks.every(m => m && m[0] === 9 && m[1] === 9 && Math.abs(m[2]) <= 0.5 && m[3] && m[4] === 'A' && m[5] === '50%' && m[6]) && !I.panel.overlap && !I.panel.clipped && !I.panel.note
+  /* the view moved above (zoomed out and in): the panel holds the rule's brokers of the views it read, 5 and up to its 7 */
+  check('right panel Broker inventory: the rule\'s chips (5, up to 7 after the view moved), each with a drawn A (9 x 9, right of the code, in the value\'s line, inside the chip\'s width, over no other chip), no note under the chart, no value cut, the Auto-pick switch (on) after the chips',
+    I.panel.n >= 5 && I.panel.n <= 7 && I.panel.marks.every(m => m && m[0] === 9 && m[1] === 9 && Math.abs(m[2]) <= 0.5 && m[3] && m[4] === 'A' && m[5] === '50%' && m[6]) && !I.panel.overlap && !I.panel.clipped && !I.panel.note
     && I.panel.auto?.role === 'switch' && I.panel.auto.on === 'true' && I.panel.auto.text === 'Auto-pick' && I.panel.auto.after, I.panel);
   const pk = I.panel.codes[2];
   await p.click('#invLegend .rp-chip:nth-child(3) .rp-am'); await p.waitForTimeout(300); I.panelKeep = await panel();
   await p.click('#invLegend .rp-chip:nth-child(5) [data-rm]', { force:true }); await p.waitForTimeout(300); I.panelUser = await panel();
   await p.screenshot({ path:`${SP}/look11_inv_panel_user.png`, clip:await inv.boundingBox() });
-  check('right panel: Keep fades the A (UD170), × leaves 4', I.panelKeep.marks[I.panelKeep.codes.indexOf(pk)] === null && I.panelKeep.kept[I.panelKeep.codes.indexOf(pk)] === true && I.panelKeep.marks.filter(Boolean).length === 4 && I.panelUser.n === 4, I);
+  check('right panel: Keep fades the A (UD170), × leaves one fewer', I.panelKeep.marks[I.panelKeep.codes.indexOf(pk)] === null && I.panelKeep.kept[I.panelKeep.codes.indexOf(pk)] === true && I.panelKeep.marks.filter(Boolean).length === I.panel.n - 1 && I.panelUser.n === I.panel.n - 1, I);
   /* Auto-pick off: the panel does not follow the view; on again: the kept broker first, the rule's of the view after it */
   await p.click('#invLegend .rp-autosw'); await p.waitForTimeout(300); I.panelOff = await panel();
-  const cb2 = await p.locator('#chart').boundingBox(); await p.mouse.move(cb2.x + cb2.width * 0.6, cb2.y + cb2.height * 0.85);   // under the boxes
-  for (let k = 0; k < 8; k++) { await p.mouse.wheel(0, -400); await p.waitForTimeout(80) }     // zoomed in on an earlier stretch
+  const cb2 = await p.locator('#chart').boundingBox();
+  await setView(90, 15);                                                    // an earlier stretch that still holds broker sessions
   await p.mouse.move(cb2.x + cb2.width + 40, cb2.y + 10); await p.waitForTimeout(1400); I.panelOffMoved = await panel();
   check('right panel Auto-pick off: the switch off, the list as it was after the view moved', I.panelOff.auto?.on === 'false' && I.panelOffMoved.codes.join() === I.panelUser.codes.join(),
     { off:I.panelOff.auto, before:I.panelUser.codes, after:I.panelOffMoved.codes });
   await p.click('#invLegend .rp-autosw'); await p.waitForTimeout(300); I.panelBack = await panel();
   await p.screenshot({ path:`${SP}/look11_inv_panel_moved.png`, clip:await inv.boundingBox() });
   check('right panel Auto-pick on again: the kept broker first (no A), the rule\'s brokers of the view after it with their A',
-    I.panelBack.auto?.on === 'true' && I.panelBack.codes[0] === pk && I.panelBack.marks[0] === null && I.panelBack.n >= 5 && I.panelBack.n <= 6 && I.panelBack.marks.slice(1).every(Boolean), I.panelBack);
+    I.panelBack.auto?.on === 'true' && I.panelBack.codes[0] === pk && I.panelBack.marks[0] === null && I.panelBack.n >= 5 && I.panelBack.n <= 7 && I.panelBack.marks.slice(1).every(Boolean), I.panelBack);
   await ctx.close() }
 /* EXEC-TERMINAL-INV-UI: FL23 in its pane, the rule's 5 lines ("3 ya": the same rule as the box and the panel), its
    legend's circled A and its row's Auto */
@@ -553,6 +654,148 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   await at(); I.reopened = await row(); I.reopenedParams = await saved();
   check('FL23: converted once: after a reload the kept broker is still saved (no A), the others marked A', !!I.reopened && I.reopened.labels[0] === kb && !I.reopened.marks.some(m => m[0] === kb)
     && Array.isArray(I.reopenedParams.brokers) && I.reopenedParams.brokers.includes(kb), { row:I.reopened, params:I.reopenedParams });
+  await ctx.close() }
+/* EXEC-FEATURE-ADD-17DEC (the user 2026-12-17; UD408-UD412; AGENTS.md "EDGE Terminal look": a new icon, checkbox row and
+   hint enter the check):
+   - FA1: FL51's and FL52's legend rows have a pick button after the box button (20 px face, a 24 px target: a point 1.5 px
+     outside its face still hits it), its tooltip inside the window; a click starts the pick on the chart; a drag sets
+     Loaders to the period, Buyers, Top 5, every investor, cost lines on (UD408, kept after a reload) and Broker Inventory
+     to count from the first day;
+   - FA2: Loaders with Show Sellers draws a cost line for every seller that bought (its colour's pixels on the price pane);
+   - FA3: a click on a Loaders row highlights its line (the others faded), Ctrl+click adds one, Esc clears; both boxes end
+     with the hint, inside the box (never wider than it), each phrase whole, its last line not one or two words alone;
+   - FA4: Broker Inventory's checkboxes Net accum, Net dist, Split Dom / Foreign in one line under the head, ink boxes
+     (accent-color the text colour); the table grouped Net accum / Net dist; Net accum off leaves no row with a net above 0
+     and no line of one on the chart;
+   - FA5: Split Dom / Foreign gives each broker a Foreign and a Domestic row (·F, ·D), the Domestic key dashed in a lighter
+     shade of the Foreign one (lighter, dark text on it at 4.5:1 or more), the badges of both on the price axis, and the hint's
+     second line. */
+{ const ctx = await b.newContext({ viewport:{ width:1440, height:1300 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('fa17 ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('fa')) { sessionStorage.setItem('fa', '1'); localStorage.setItem('ml.broker.collapsed', '0');
+    localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL51', params:{ lines:true } }, { def:'FL52', params:{} }])) } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 });
+  await p.waitForFunction(() => document.querySelector('.ind-box[data-def="FL52"] tr[data-hl]') && document.querySelector('.ind-box[data-def="FL51"] tr[data-hl]'), null, { timeout:60000 }).catch(() => {}); await p.waitForTimeout(1500);
+  const A = R.fa17 = {};
+  const params = d => p.evaluate(d => window.marketLabIndicators.list().find(i => i.def === d)?.params, d);
+  const values = d => p.evaluate(d => { const i = window.marketLabIndicators.list().find(x => x.def === d); return Object.fromEntries(Object.entries(i?.values || {}).filter(([k]) => /^b\d+$/.test(k)).map(([k, a]) => [k, a.filter(v => v !== null && v !== undefined).length])) }, d);
+  const rows = d => p.evaluate(d => [...document.querySelectorAll(`.ind-box[data-def="${d}"] tbody tr`)].map(tr => tr.classList.contains('ldb-grp') ? { grp:tr.textContent.trim() }
+    : { hl:tr.dataset.hl, code:tr.querySelector('.ldb-b')?.textContent, c:getComputedStyle(tr.querySelector('.ldb-b')).getPropertyValue('--c').trim(), on:tr.classList.contains('ldb-hl'), dim:tr.classList.contains('ldb-dim'),
+        dom:tr.querySelector('.ldb-b').classList.contains('is-dom'), net:tr.children[1]?.textContent.trim() }), d);
+  /* the price pane's pixels of each colour (a line or a badge drawn in it) */
+  const paneInk = async cols => { const r = await p.evaluate(() => { const q = document.querySelector('#chart table tr').getBoundingClientRect(); return { x:q.left, y:q.top, width:q.width, height:q.height } });
+    const png = await p.screenshot({ clip:r });
+    return p.evaluate(async ([data, cols]) => { const img = new Image(); img.src = 'data:image/png;base64,' + data; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
+      const rgb = s => { const t = document.createElement('canvas').getContext('2d'); t.fillStyle = s; t.fillRect(0, 0, 1, 1); return t.getImageData(0, 0, 1, 1).data };
+      return cols.map(s => { const q = rgb(s); let n = 0; for (let k = 0; k < d.length; k += 4) if (Math.abs(d[k] - q[0]) + Math.abs(d[k + 1] - q[1]) + Math.abs(d[k + 2] - q[2]) < 24) n++; return n }) }, [png.toString('base64'), cols]) };
+  /* a drag across the price pane under the boxes (the range tool's layer takes it) */
+  const dragPick = async (f0, f1) => { const cb = await p.locator('#chart').boundingBox(), y = cb.y + Math.min(cb.height - 40, (await p.evaluate(() => (document.querySelector('#chart').__smoothNav?.chart.panes()[0]?.getHeight?.() ?? 600))) - 30);
+    await p.mouse.move(cb.x + cb.width * f0, y); await p.mouse.down(); await p.mouse.move(cb.x + cb.width * f1, y, { steps:6 }); await p.mouse.up(); await p.waitForTimeout(1500) };
+  /* FA1: the legend's pick button */
+  const leg = await p.locator('.ind-row[data-def="FL51"]').boundingBox(); await p.mouse.move(leg.x + 20, leg.y + leg.height / 2); await p.waitForTimeout(300);
+  A.pickBtn = await p.evaluate(() => { const b = document.querySelector('.ind-row[data-def="FL51"] > [data-act="pick"]'), q = b.getBoundingClientRect(), mid = q.top + q.height / 2;
+    const hit = x => document.elementFromPoint(x, mid)?.closest('[data-act]')?.dataset.act;
+    const label = b.dataset.label, c = document.createElement('canvas').getContext('2d'); c.font = '500 11px Inter'; const tw = c.measureText(label).width + 16, cx = q.left + q.width / 2;
+    return { w:Math.round(q.width), h:Math.round(q.height), label, aria:b.getAttribute('aria-label'), hitL:hit(q.left - 1.5), hitR:hit(q.right - 0.5 + 1.5), tipIn:cx - tw / 2 >= 0 && cx + tw / 2 <= innerWidth,
+      svg:b.querySelector('svg')?.getAttribute('stroke-width'), size:[b.querySelector('svg')?.getAttribute('width'), b.querySelector('svg')?.getAttribute('height')] } });
+  await p.mouse.move(A.pickBtn ? leg.x + 20 : 0, leg.y + leg.height / 2);
+  { const pb = await p.locator('.ind-row[data-def="FL51"] > [data-act="pick"]').boundingBox(); await p.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2); await p.waitForTimeout(350);
+    await p.screenshot({ path:`${SP}/look11_fa1_pick_tip.png`, clip:{ x:Math.max(0, pb.x - 200), y:Math.max(0, pb.y - 40), width:420, height:70 } }) }
+  check('FA1: the pick button, 20 px with a 24 px target, the line icons\' style (16 px, stroke 1.6), its tooltip inside the window', !!A.pickBtn && A.pickBtn.w === 20 && A.pickBtn.h === 20
+    && A.pickBtn.hitL === 'pick' && A.pickBtn.hitR === 'pick' && A.pickBtn.tipIn && A.pickBtn.svg === '1.6' && A.pickBtn.size.join() === '16,16' && !!A.pickBtn.label && A.pickBtn.aria === A.pickBtn.label, A.pickBtn);
+  await p.click('.ind-row[data-def="FL51"] > [data-act="pick"]'); await p.waitForTimeout(300);
+  A.layer = await p.evaluate(() => !!document.querySelector('.rs-layer'));
+  await dragPick(0.45, 0.7);
+  A.fl51 = await params('FL51'); A.fl51rows = await rows('FL51'); A.fl51vals = await values('FL51');
+  A.fl51sw = await p.evaluate(() => document.querySelector('.ind-box[data-def="FL51"] .ldb-sw')?.getAttribute('aria-checked'));
+  check('FA1 Loaders: the pick sets the period, Buyers, Top 5, every investor, cost lines on (UD408), the box lists the 5 loaders with their 5 lines, Select on chart on',
+    A.layer && /^\d{4}-\d{2}-\d{2}$/.test(A.fl51?.start) && /^\d{4}-\d{2}-\d{2}$/.test(A.fl51?.end) && A.fl51.side === 'load' && String(A.fl51.top) === '5' && A.fl51.lines === true
+    && JSON.stringify(A.fl51.investors) === '["Foreign","Domestic"]' && A.fl51rows.filter(r => r.hl).length === 5 && /Top 5 loaders/.test(A.fl51rows[0]?.grp)
+    && Object.values(A.fl51vals).filter(n => n > 0).length === 5 && A.fl51sw === 'true', { fl51:A.fl51, rows:A.fl51rows, vals:A.fl51vals, sw:A.fl51sw });
+  await p.reload(); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(3000);
+  A.fl51kept = await params('FL51');
+  check('FA1 Loaders: the settings the pick set are kept (a reload)', A.fl51kept?.side === 'load' && String(A.fl51kept.top) === '5' && A.fl51kept.start === A.fl51.start && A.fl51kept.lines === true, A.fl51kept);
+  await p.locator('.ind-row[data-def="FL52"]').hover(); await p.waitForTimeout(200);
+  await p.click('.ind-row[data-def="FL52"] > [data-act="pick"]'); await p.waitForTimeout(300); await dragPick(0.5, 0.8);
+  A.fl52 = await params('FL52'); A.fl52when = await p.evaluate(() => document.querySelector('.ind-box[data-def="FL52"] .ldb-when')?.textContent);
+  check('FA1 Broker Inventory: the pick sets its start date (the box counts from it)', /^\d{4}-\d{2}-\d{2}$/.test(A.fl52?.start) && !!A.fl52when && !/view/.test(A.fl52when), { start:A.fl52?.start, when:A.fl52when });
+  /* FA2: Show Sellers draws the sellers' cost lines */
+  await p.selectOption('.ind-box[data-def="FL51"] select[data-param="side"]', 'sell'); await p.waitForTimeout(800);
+  await p.selectOption('.ind-box[data-def="FL51"] select[data-param="top"]', '3'); await p.waitForTimeout(800);
+  A.sell = await rows('FL51'); A.sellVals = await values('FL51'); await p.mouse.move(5, 5); await p.waitForTimeout(300);
+  A.sellInk = await paneInk(A.sell.filter(r => r.hl && r.c).map(r => r.c));
+  await p.screenshot({ path:`${SP}/look11_fa2_sellers.png`, clip:await p.evaluate(() => { const r = document.querySelector('#chart').getBoundingClientRect(); return { x:r.left, y:r.top, width:r.width, height:Math.min(r.height, 760) } }) });
+  /* its legend is its title alone (the box lists the brokers and their costs, as FL52's): no broker code on the row */
+  { const pb2 = await p.locator('#chart').boundingBox(); await p.mouse.move(pb2.x + pb2.width * 0.3, pb2.y + 20); await p.waitForTimeout(250) }
+  A.leg51 = await p.evaluate(() => document.querySelector('.ind-row[data-def="FL51"] > b')?.textContent.trim() ?? null);
+  check('FA2: Loaders\' legend is its title alone (no broker code or cost: the box lists them, 15 lines would run past the window)', A.leg51 !== null && !A.sell.some(r => r.hl && A.leg51.includes(r.hl)) && !/\d,\d{3}/.test(A.leg51), A.leg51);
+  check('FA2: Loaders, Show Sellers: each seller listed with its line colour, its cost line drawn (values and its colour\'s pixels on the price pane)',
+    A.sell.filter(r => r.hl).length >= 1 && A.sell.filter(r => r.hl).every(r => !!r.c) && Object.values(A.sellVals).filter(n => n > 0).length >= 1 && A.sellInk.some(n => n >= 30), { rows:A.sell, vals:A.sellVals, ink:A.sellInk });
+  /* FA3: highlight in the Loaders box */
+  const lr = A.sell.filter(r => r.hl);
+  await p.selectOption('.ind-box[data-def="FL51"] select[data-param="side"]', 'both'); await p.waitForTimeout(800);
+  const both = (await rows('FL51')).filter(r => r.hl);
+  await p.click(`.ind-box[data-def="FL51"] tr[data-hl="${both[0].hl}"] .ldb-b`); await p.waitForTimeout(300); A.hl1 = (await rows('FL51')).filter(r => r.hl);
+  await p.click(`.ind-box[data-def="FL51"] tr[data-hl="${both[3].hl}"] td:nth-child(3)`, { modifiers:['Control'] }); await p.waitForTimeout(300); A.hl2 = (await rows('FL51')).filter(r => r.hl);
+  await p.mouse.move(5, 5); await p.waitForTimeout(200);
+  await p.screenshot({ path:`${SP}/look11_fa3_loaders_hl.png`, clip:await p.evaluate(() => { const r = document.querySelector('#chart').getBoundingClientRect(); return { x:r.left, y:r.top, width:r.width, height:Math.min(r.height, 760) } }) });
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300); A.hlEsc = (await rows('FL51')).filter(r => r.hl);
+  const on = R => R.filter(r => r.on).map(r => r.hl).join(), dims = R => R.filter(r => r.dim).length;
+  check('FA3: a click on a Loaders row highlights its line (the others faded), Ctrl+click adds one, Esc clears', on(A.hl1) === both[0].hl && dims(A.hl1) === both.length - 1
+    && on(A.hl2) === [both[0].hl, both[3].hl].join() && dims(A.hl2) === both.length - 2 && !on(A.hlEsc) && !dims(A.hlEsc), { hl1:on(A.hl1), hl2:on(A.hl2), esc:on(A.hlEsc), lr:lr.length });
+  /* the hint in both boxes */
+  const hint = d => p.evaluate(d => { const box = document.querySelector(`.ind-box[data-def="${d}"]`), h = box?.querySelector('.ldb-hint'); if (!h) return null; const br = box.getBoundingClientRect(), hr = h.getBoundingClientRect();
+    const spans = [...h.querySelectorAll('span')], tops = [...new Set(spans.map(s => Math.round(s.getBoundingClientRect().top)))].sort((a, b) => a - b), last = tops.at(-1);
+    const lastWords = spans.filter(s => Math.round(s.getBoundingClientRect().top) === last).map(s => s.textContent).join(' ').trim().split(/\s+/).filter(w => w !== '·').length;
+    const tbl = box.querySelector('.ldb-t').getBoundingClientRect();
+    return { text:h.textContent, inside:hr.left >= br.left - 0.5 && hr.right <= br.right + 0.5, notWider:Math.round(hr.width) <= Math.round(br.width), spansWhole:spans.every(s => s.getClientRects().length === 1),
+      cut:h.scrollWidth > h.clientWidth + 0.5, lines:tops.length, lastWords, color:getComputedStyle(h).color, sameWidthAsTable:Math.abs(hr.width - tbl.width) <= 6 } }, d);
+  A.hint51 = await hint('FL51'); A.hint52 = await hint('FL52');
+  for (const [d, H] of [['FL51', A.hint51], ['FL52', A.hint52]])
+    check(`FA3 ${d} box: the hint (UD411) inside the box, no wider than it, each phrase whole, its last line not one or two words alone, text grey --text-2`, !!H
+      && H.text.startsWith('Click a broker to highlight its line · Ctrl+click adds · Esc clears') && H.inside && H.notWider && H.spansWhole && !H.cut && (H.lines === 1 || H.lastWords >= 3)
+      && H.color === 'rgb(102, 102, 102)', H);
+  /* FA4: the checkbox row and the groups */
+  const flt = () => p.evaluate(() => { const row = document.querySelector('.ind-box[data-def="FL52"] .ldb-flt'); if (!row) return null; const mid = e => { const q = e.getBoundingClientRect(); return Math.round(q.top + q.height / 2) };
+    const ls = [...row.querySelectorAll('label')], box = document.querySelector('.ind-box[data-def="FL52"]').getBoundingClientRect();
+    return { texts:ls.map(l => l.textContent.trim()), on:ls.map(l => l.querySelector('input').checked), lines:new Set(ls.map(mid)).size, accent:getComputedStyle(ls[0].querySelector('input')).accentColor,
+      inside:ls.every(l => l.getBoundingClientRect().right <= box.right + 0.5), cut:ls.some(l => l.scrollWidth > l.clientWidth + 0.5) } });
+  A.flt = await flt(); A.groups0 = await rows('FL52');
+  await p.screenshot({ path:`${SP}/look11_fa4_box.png`, clip:await p.locator('.ind-box[data-def="FL52"]').boundingBox() });
+  check('FA4: Net accum, Net dist and Split Dom / Foreign in one line under the head, on, on, off, ink boxes, whole, inside the box', !!A.flt && A.flt.texts.join() === 'Net accum,Net dist,Split Dom / Foreign'
+    && A.flt.on.join() === 'true,true,false' && A.flt.lines === 1 && A.flt.accent === 'rgb(23, 23, 23)' && A.flt.inside && !A.flt.cut, A.flt);
+  const grpOf = R => R.filter(r => r.grp).map(r => r.grp.replace(/ · \d+$/, ''));
+  check('FA4: the table grouped Net accum then Net dist (as present), each row\'s net of its group\'s sign', grpOf(A.groups0).every(g => ['Net accum', 'Net dist', 'Flat'].includes(g))
+    && grpOf(A.groups0).length >= 1 && (() => { let g = ''; return A.groups0.every(r => { if (r.grp) { g = r.grp; return true } return g.startsWith('Net accum') ? r.net.startsWith('+') : g.startsWith('Net dist') ? r.net.startsWith('−') : true }) })(), A.groups0);
+  await p.click('.ind-box[data-def="FL52"] input[data-param="accum"]'); await p.waitForTimeout(800);
+  A.distOnly = await rows('FL52'); A.distVals = await values('FL52');
+  check('FA4: Net accum off: no row with a net above 0, no Net accum group, as many lines as rows', !A.distOnly.some(r => r.net?.startsWith('+')) && !grpOf(A.distOnly).includes('Net accum')
+    && Object.values(A.distVals).filter(n => n > 0).length === A.distOnly.filter(r => r.hl).length, { rows:A.distOnly, vals:A.distVals });
+  await p.click('.ind-box[data-def="FL52"] input[data-param="accum"]'); await p.waitForTimeout(800);
+  /* FA5: Split Dom / Foreign */
+  await p.click('.ind-box[data-def="FL52"] input[data-param="split"]'); await p.waitForTimeout(1000);
+  A.split = await rows('FL52'); A.splitFlt = await flt(); A.hintSplit = await hint('FL52'); await p.mouse.move(5, 5); await p.waitForTimeout(300);
+  const pairs = {}; for (const r of A.split.filter(r => r.hl)) { const [code, side] = r.hl.split(':'); (pairs[code] ??= {})[side] = r }
+  const lum = h => { const v = h.match(/[0-9a-f]{2}/gi).map(x => parseInt(x, 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] };
+  const ratio = (a, b2) => { const x = lum(a), y = lum(b2); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) };
+  A.shades = Object.entries(pairs).filter(([, v]) => v.F && v.D).map(([code, v]) => ({ code, F:v.F.c, D:v.D.c, lighter:lum(v.D.c) > lum(v.F.c), ink:+ratio(v.D.c, '#171717').toFixed(2), dash:v.D.dom && !v.F.dom, words:[v.F.code, v.D.code] }));
+  A.splitInk = await paneInk(A.shades.map(x => x.D));
+  /* UD427 A: every Foreign and Domestic line's badge on the price axis, and its code's tag in the pane, has the text of its
+     fill's higher contrast (white on a dark colour, the ink on a light one and on every Domestic shade) */
+  { const parts = await p.evaluate(() => { const tr = document.querySelector('#chart table tr'), r = e => { const q = e.getBoundingClientRect(); return { x:q.left, y:q.top, width:q.width, height:q.height } };
+      return { pane:r(tr.children[1]), axis:r(tr.lastElementChild) } });
+    const fills = [...new Set(A.shades.flatMap(x => [x.F, x.D]).map(c => c.toLowerCase()))].filter(c => /^#[0-9a-f]{6}$/.test(c));
+    A.tones = { axis:await badgeTones(p, parts.axis, fills), pane:await badgeTones(p, parts.pane, fills) };
+    A.tones.ideal = Object.fromEntries(fills.map(c => [c, idealInk(c)])) }
+  check('UD427 A: on the price chart each split line\'s axis badge and code tag reads its fill\'s higher-contrast text (white on dark colours, the ink on light ones and on every Domestic shade); a badge and a tag read for each colour',
+    A.shades.length >= 1 && A.tones.axis.every(t => toneOk(t.hex, t)) && A.tones.pane.filter(t => t.badges.length).every(t => toneOk(t.hex, t))
+      && A.tones.pane.some(t => t.badges.length) && A.shades.every(x => A.tones.ideal[x.D.toLowerCase()] === '#171717'), A.tones);
+  await p.screenshot({ path:`${SP}/look11_fa5_split.png`, clip:await p.evaluate(() => { const r = document.querySelector('#chart').getBoundingClientRect(); return { x:r.left, y:r.top, width:r.width, height:Math.min(r.height, 760) } }) });
+  await p.screenshot({ path:`${SP}/look11_fa5_split_box.png`, clip:await p.locator('.ind-box[data-def="FL52"]').boundingBox() });
+  check('FA5: Split Dom / Foreign: each broker a Foreign and a Domestic row (·F, ·D), the Domestic key dashed in a lighter shade (dark text 4.5:1 or more), drawn on the price pane',
+    A.shades.length >= 1 && A.shades.every(x => x.lighter && x.ink >= 4.5 && x.F !== x.D && x.dash && x.words[0].endsWith('·F') && x.words[1].endsWith('·D')) && A.splitInk.every(n => n >= 30) && A.splitFlt.lines === 1,
+    { shades:A.shades, ink:A.splitInk, flt:A.splitFlt });
+  check('FA5: the hint\'s second line says what the solid and the dashed lines are, inside the box', !!A.hintSplit && /Solid line = Foreign clients · dashed = Domestic clients$/.test(A.hintSplit.text) && A.hintSplit.inside && A.hintSplit.notWider && !A.hintSplit.cut, A.hintSplit);
   await ctx.close() }
 /* Check C1207 (2026-12-07; AGENTS.md "EDGE Terminal look": a box, a control row, the toolbar):
    - J01: FL51's and FL52's boxes on their default places on a phone (390 px), at 768 and at 1280 x 800 with the right panel
@@ -611,7 +854,22 @@ for (const [nm, opt] of [['phone', devices['iPhone 13']], ['t768', { viewport:{ 
       await p.keyboard.press('Escape'); await p.waitForTimeout(250);
     }
     check(`C1207-J03 (${nm}, right panel open): Indicators and Events as wide open as closed (0.5 px), nothing after them moved`, Object.values(J.open).every(o => Math.abs(o.w1 - o.w0) <= 0.5 && o.moved.every(d => d <= 0.5)), J.open);
+    /* EXEC-REFINE-17DEC RF23 (the user 2026-12-17: "hilangkan tulisan tersebut. Tapi tetap ensure alignment"; UD413 "Hapus di
+       keduanya"): no "Daily" badge on an intraday chart, under Broker activity nor in the Flow Timeline's head; the panel's
+       title and its date line sit where they sit on D (0.5 px), the title one line inside the head's band, the toolbar's
+       band and the head's the same; the Flow Timeline's title as on D */
+    const heads = () => p.evaluate(() => { const r = e => e ? [e.getBoundingClientRect().left, e.getBoundingClientRect().top, e.getBoundingClientRect().right, e.getBoundingClientRect().bottom].map(v => +v.toFixed(1)) : null;
+      const t = document.querySelector('#brokerPanel .side-title strong'), sub = document.getElementById('rpSub'), sh = document.querySelector('#brokerPanel .side-head'), bar = document.querySelector('.main-col .tvbar');
+      const ft = document.querySelector('#flowHead .flow-title'), lh = t ? parseFloat(getComputedStyle(t).lineHeight) || 16 : 16;
+      return { daily:document.querySelectorAll('.flow-daily').length + [...document.querySelectorAll('#brokerPanel .side-title, #flowHead .flow-title')].filter(e => /\bDaily\b/.test(e.textContent)).length,
+        title:r(t), sub:r(sub), head:r(sh), bar:r(bar), lines:t ? Math.round(t.getBoundingClientRect().height / lh) : null, flowTitle:r(ft) } });
+    J.rf23D = await heads();
     await p.click('[data-timeframe="1h"]'); await p.waitForTimeout(3000); J.tbH = await tb();
+    J.rf23H = await heads();
+    { const D = J.rf23D, H = J.rf23H, same = (a, b) => !!a && !!b && a.every((v, k) => Math.abs(v - b[k]) <= 0.5);
+      check(`RF23 (${nm}, right panel open): no "Daily" badge on 1H; Broker activity's title (one line) and date line where they are on D, inside the head's band, the head on the toolbar's band; the Flow Timeline's title as on D`,
+        H.daily === 0 && D.daily === 0 && H.lines === 1 && same(H.title, D.title) && same(H.sub, D.sub) && H.title[1] >= H.head[1] && H.sub[3] <= H.head[3]
+          && Math.abs(H.head[1] - H.bar[1]) <= 0.5 && Math.abs(H.head[3] - H.bar[3]) <= 0.5 && same(H.flowTitle, D.flowTitle), { D, H }) }
     await p.screenshot({ path:`${SP}/look11_c1207_toolbar_${nm}_1h.png`, clip:{ x:0, y:0, width:opt.viewport.width, height:56 } });
     check(`C1207-J02 (${nm}, right panel open): on D and 1H no toolbar control past the bar's edge, the search box at least 40 px with its icon, no Session lines switch on the bar (UD251)`,
       [J.tbD, J.tbH].every(t => t.over <= 0 && !t.past.length && t.search >= 40 && t.icon && t.ses === true), { D:J.tbD, H1:J.tbH });
@@ -963,16 +1221,18 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
    the old "Kelompok bawaan ..." sentence is gone. The indicator list (Add indicator) shows each Flow indicator's line whole:
    one line on a desktop, wrapped, never cut, on a phone. UD297 (the owner 2026-12-16, "297 = ok setuju"): on a phone (the
    Terminal's phone width, 640 px and below) the box starts closed, its row says so (aria-expanded false), and opens on a
-   tap; the desktop widths open it as before. */
+   tap. EXEC-REFINE-17DEC RF5 (the user 2026-12-17: "menu penjelasan harus collapse by default"): closed at every width when
+   the dialog opens, its row's small summary shown; a click opens it, then the measures above. */
 for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d1152', { viewport:{ width:1152, height:800 } }], ['phone', devices['iPhone 13']]]) {
   const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('mean ' + nm + ' ' + e.message));
   await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL02', params:{} }])) } });
   await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
   await p.evaluate(() => document.querySelector('.ind-row[data-def="FL02"] [data-act="cfg"]').click()); await p.waitForSelector('.idlg .idlg-mean-tog', { timeout:5000 }).catch(() => {}); await p.waitForTimeout(400);
-  const shutFirst = nm === 'phone';                                    // UD297: closed on a phone until the user opens it
-  const S0 = await p.evaluate(() => ({ open:document.querySelector('.idlg-mean-tog')?.getAttribute('aria-expanded'), hidden:document.querySelector('.idlg-mean-box')?.hidden, w:innerWidth }));
-  check(`FL02 settings (${nm}, ${S0.w} px): "Arti angka ini" ${shutFirst ? 'starts closed on a phone (UD297)' : 'starts open'}`,
-    S0.open === String(!shutFirst) && S0.hidden === shutFirst, S0);
+  const shutFirst = true;                                              // RF5: closed at every width until the user opens it
+  const S0 = await p.evaluate(() => ({ open:document.querySelector('.idlg-mean-tog')?.getAttribute('aria-expanded'), hidden:document.querySelector('.idlg-mean-box')?.hidden, w:innerWidth,
+    summary:(document.querySelector('.idlg-mean-tog small')?.textContent || '').trim(), boxH:document.querySelector('.idlg-mean-box')?.offsetHeight }));
+  check(`FL02 settings (${nm}, ${S0.w} px): "Arti angka ini" starts closed (RF5; UD297 on a phone), its row's summary shown`,
+    S0.open === 'false' && S0.hidden === true && S0.boxH === 0 && S0.summary.length > 0, S0);
   if (shutFirst) { await p.click('.idlg .idlg-mean-tog'); await p.waitForTimeout(150) }
   const M = await p.evaluate(() => {
     const d = document.querySelector('.idlg'), info = d?.querySelector('.idlg-info'), note = d?.querySelector('.idlg-note'), tog = d?.querySelector('.idlg-mean-tog'), box = d?.querySelector('.idlg-mean-box');
@@ -1525,57 +1785,96 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
     await p.mouse.move(2, 2); await p.waitForTimeout(250); F.lineOff = await spotOf(root);
     check(`R3 panel (${nm}): a line pointed in the chart spotlights one broker, leaving restores`, F.lineSpot.on && F.lineSpot.lines.filter(([, so]) => so === 1).length === 1 && restored(F.lineOff), { on:F.lineSpot, off:F.lineOff });
   }
-  /* R5 + R6: the window */
+  /* EXEC-FEATURE-ADD-17DEC FA6 (the user 2026-12-17, "Finalize the HTML"; verification/broker_inventory_window/) and R6: the
+     window. It opens screen wide (at most 1720 px) and as tall as its content in the middle; the close as an area above the
+     lines, two panes of one chart with a border between them that drags as a row (C19), the axes on the right, the titles
+     as badges, the lines ending in badges inside the plot (C20), chips with Both/F/D, "+ Add", "+ EDGE pick", "Pick period"
+     on one row with them; the control row one line with the Tooltip switch at its right; two tables Net accum | Net dist */
   await p.evaluate(() => document.querySelector('.st[data-sec="inv"] .st-pop').click()); await p.waitForTimeout(900);
   const W = '.fw[data-win="inv"]', wroot = W + ' .fw-body';
-  const geo = () => p.evaluate(W => { const w = document.querySelector(W), R = e => e.getBoundingClientRect(), panes = [...w.querySelectorAll('.pw-pane')], svgs = [...w.querySelectorAll('.pw-pane > svg')], chart = w.querySelector('.pw-chart');
-    const next = chart.nextElementSibling && getComputedStyle(chart.nextElementSibling).display !== 'none' ? chart.nextElementSibling : chart.nextElementSibling?.nextElementSibling, wr = R(w);
-    return { panes:panes.length, touch:panes.length === 2 ? +(R(panes[1]).top - R(panes[0]).bottom).toFixed(1) : null, widths:svgs.map(s => +(R(chart).width - R(s).width).toFixed(1)),
-      blank:+(R(next).top - R(svgs.at(-1)).bottom - parseFloat(getComputedStyle(chart).marginBottom)).toFixed(1), fill:+(R(chart).bottom - R(svgs.at(-1)).bottom).toFixed(1),
-      close:!!w.querySelector('.pw-close'), title:w.querySelector('.pw-pt')?.textContent || '', inside:svgs.every(s => R(s).right <= wr.right + 0.5 && R(s).left >= wr.left - 0.5),
+  const geo = () => p.evaluate(W => { const w = document.querySelector(W), R = e => e.getBoundingClientRect(), panes = [...w.querySelectorAll('.iw-pane')], svgs = [...w.querySelectorAll('.iw-pane > svg')], chart = w.querySelector('.iw-chart'), wr = R(w);
+    const split = w.querySelector('.iw-split'), p2 = svgs[1], ends = [...w.querySelectorAll('.iw-end rect')], plotR = R(p2).left + +p2.closest('.iw-pane').dataset.plot.split(',')[1];
+    const ctl = w.querySelector('.iw-ctl'), kids = [...ctl.children].filter(e => e.offsetParent), sw = ctl.querySelector('.iw-tipsw');
+    return { panes:panes.length, widths:svgs.map(s => +(R(chart).right - R(s).right).toFixed(1)), touch:+(R(panes[1]).top - R(panes[0]).bottom).toFixed(1),
+      splitIn:+(R(split).top - R(panes[0]).top).toFixed(1) >= 0 && R(split).bottom <= R(panes[0]).bottom + 0.5,
+      area:!!w.querySelector('.iw-area'), grid1:w.querySelectorAll('.iw-pane[data-p="1"] .iw-grid').length, title:w.querySelector('.iw-pane[data-p="1"] .iw-title')?.textContent || '',
+      title2:w.querySelector('.iw-pane[data-p="2"] .iw-title')?.textContent || '', inside:svgs.every(s => R(s).right <= wr.right + 0.5 && R(s).left >= wr.left - 0.5),
+      win:[Math.round(wr.width), Math.round(wr.height)], screen:[innerWidth, innerHeight], centred:Math.abs((wr.left + wr.right) / 2 - innerWidth / 2) <= 1,
+      ends:ends.length, endsIn:ends.every(e => R(e).right <= plotR + 0.5), endText:[...w.querySelectorAll('.iw-end text')].every(t => R(t).right <= R(t.previousElementSibling).right + 0.5),
+      ctlOne:new Set(kids.map(c => { const b = R(c); return Math.round(b.top + b.height / 2) })).size === 1, swRight:+(R(ctl).right - R(sw).right).toFixed(1),
+      chips:[...w.querySelectorAll('.iw-chip')].map(c => c.dataset.k), chipIn:[...w.querySelectorAll('.iw-chip')].every(c => [...c.children].every(k => R(k).right <= R(c).right + 0.5)),
+      addRow:['add', 'edge', 'pick'].every(a => !!w.querySelector(`.iw-chips [data-act="${a}"]`)), tables:w.querySelectorAll('.iw-t').length,
+      groups:[...w.querySelectorAll('.iw-ghd')].map(g => g.firstChild?.nextSibling?.textContent || g.textContent.split(/\d/)[0]),
       dim:(() => { const d = document.querySelectorAll('.fw-dim'); if (d.length !== 1) return { n:d.length }; const s = getComputedStyle(d[0]); return { n:1, z:+s.zIndex, pe:s.pointerEvents, bg:s.backgroundColor } })(), z:+getComputedStyle(w).zIndex,
-      cols:Object.fromEntries([...w.querySelectorAll('.pw-legend .rp-chip[data-b]')].map(c => [c.dataset.b, c.style.getPropertyValue('--c').trim()])),
-      lineCols:Object.fromEntries([...w.querySelectorAll('path.inv-ln')].map(l => [l.dataset.b, l.getAttribute('stroke')])), sub:w.querySelector('.fw-sub').textContent } }, W);
+      cols:Object.fromEntries([...w.querySelectorAll('.iw-chip')].filter(c => !c.dataset.k.includes('·')).map(c => [c.dataset.k, c.style.getPropertyValue('--c').trim()])),
+      lineCols:Object.fromEntries([...w.querySelectorAll('path.iw-ln')].filter(l => !l.dataset.k.includes('·')).map(l => [l.dataset.k, l.getAttribute('stroke')])), sub:w.querySelector('.fw-sub').textContent,
+      tblSide:(() => { const t = w.querySelector('.iw-tbl'); return t.scrollWidth <= t.clientWidth + 1 })() } }, W);
   F.win = await geo();
-  check(`R5 window (${nm}): the close above the brokers, two panes touching, drawn at the chart's width, down to the table, inside the window; R4 its colours the panel's`,
-    F.win.panes === 2 && Math.abs(F.win.touch) <= 0.5 && F.win.widths.every(x => Math.abs(x) <= 1) && Math.abs(F.win.blank) <= 1 && Math.abs(F.win.fill) <= 1 && F.win.close && /^Close [\d,.]+$/.test(F.win.title) && F.win.inside
-      && same(F.win.cols, F.panel) && same(F.win.lineCols, F.panel), F.win);
+  check(`FA6 window (${nm}): screen wide in the middle, the close an area without grid above the lines, two panes to the chart's right edge inside the window, the border between them inside the upper pane's foot, titles "Close …" and "Net lots · cumulative", the end badges inside the plot with their text, R4 its colours the panel's`,
+    F.win.panes === 2 && F.win.widths.every(x => Math.abs(x) <= 1) && Math.abs(F.win.touch) <= 0.5 && F.win.splitIn && F.win.area && F.win.grid1 === 0 && /^Close [\d,.]+$/.test(F.win.title) && /^Net (lots|value) · (cumulative|per session)$/.test(F.win.title2)
+      && F.win.inside && F.win.win[0] === Math.min(F.win.screen[0] - 32, 1720) && F.win.centred && F.win.win[1] <= F.win.screen[1] - 32 && F.win.endsIn && F.win.endText && same(F.win.cols, F.panel) && same(F.win.lineCols, F.panel), F.win);
+  check(`FA6 controls (${nm}): the chips with "+ Add", "+ EDGE pick", "Pick period" on their row, each chip's parts inside it; the control row one line with the Tooltip switch at its right; two tables Net accum | Net dist, no sideways scroll`,
+    F.win.addRow && F.win.chipIn && F.win.ctlOne && Math.abs(F.win.swRight) <= 1 && F.win.tables === 2 && F.win.tblSide, F.win);
   check(`R6 dim (${nm}): one layer under the window, below its z-index, taking no pointer, the page at 16 % ink`,
     F.win.dim.n === 1 && F.win.dim.z < F.win.z && F.win.dim.pe === 'none' && /rgba\(15, 15, 15, 0\.16\)/.test(F.win.dim.bg), F.win.dim);
-  /* C1 + C7: one hover line through both panes, the value chip on the pane under the pointer, the date chip on the lower one */
-  const P2 = W + ' .pw-pane[data-p="2"]', p2 = await p.locator(P2 + ' > svg').boundingBox();
+  /* the heads: each table's group band, its column header and the window's control row read in the middle of their bands */
+  F.heads = { ghd:await ink(p, W + ' .iw-ghd'), th:await ink(p, W + ' .iw-t thead tr'), sw:await p.evaluate(W => { const t = document.querySelector(W + ' .iw-tipsw .ldb-sw-t'), k = t.querySelector('i'), a = t.getBoundingClientRect(), b = k.getBoundingClientRect();
+    return +((b.top + b.bottom) / 2 - (a.top + a.bottom) / 2).toFixed(2) }, W) };
+  check(`FA6 heads (${nm}): the group band's and the column header's text in the middle of their bands, the Tooltip knob in the middle of its track`,
+    !!F.heads.ghd && Math.abs(F.heads.ghd.above - F.heads.ghd.below) <= 1 && !!F.heads.th && Math.abs(F.heads.th.above - F.heads.th.below) <= 1 && Math.abs(F.heads.sw) <= 0.5, F.heads);
+  /* C1 + C7: one hover line through both panes and the border between them, the value chip on the pane under the pointer
+     (its right axis), the date chip on the lower pane's axis, the close's title on the hovered day */
+  const P2 = W + ' .iw-pane[data-p="2"]', p2 = await p.locator(P2 + ' > svg').boundingBox();
   await p.mouse.move(p2.x + p2.width * .55, p2.y + p2.height * .5); await p.waitForTimeout(250);
-  F.hover = await p.evaluate(W => { const s = [1, 2].map(k => document.querySelector(`${W} .pw-pane[data-p="${k}"] > svg`)), R = e => e.getBoundingClientRect();
+  F.hover = await p.evaluate(W => { const s = [1, 2].map(k => document.querySelector(`${W} .iw-pane[data-p="${k}"] > svg`)), R = e => e.getBoundingClientRect();
     const vl = s.map(v => [...v.querySelectorAll('g.axh line')].find(l => l.getAttribute('x1') === l.getAttribute('x2')));
     return { lines:s.map(v => v.querySelectorAll('g.axh line').length), chips:s.map(v => [...v.querySelectorAll('g.axh text.axc')].map(t => t.textContent)),
       dx:vl.every(Boolean) ? +Math.abs(R(vl[0]).left - R(vl[1]).left).toFixed(1) : null, gap:vl.every(Boolean) ? +(R(vl[1]).top - R(vl[0]).bottom).toFixed(1) : null,
-      at:document.querySelector(W + ' .pw-at')?.textContent || '' } }, W);
-  check(`R5 hover (${nm}): one line through both panes with no gap, the value chip on the lower pane and the date chip on its axis, the legend names the day`,
-    F.hover.lines[0] === 1 && F.hover.lines[1] === 2 && F.hover.chips[0].length === 0 && F.hover.chips[1].length === 2 && F.hover.chips[1].some(t => /^\d\d \w{3} \d\d$/.test(t)) && F.hover.dx <= 0.6 && Math.abs(F.hover.gap) <= 1 && /\d{4}$/.test(F.hover.at), F.hover);
-  /* R3 in the window: a line pointed */
-  const wb2 = Object.keys(F.win.cols)[0];
-  if (wb2) { const lp = await p.evaluate(([W, b]) => { const l = document.querySelector(`${W} path.inv-ln[data-b="${b}"]`), sv = l.ownerSVGElement.getBoundingClientRect(), pt = l.getPointAtLength(l.getTotalLength() * .4); return { x:sv.left + pt.x, y:sv.top + pt.y } }, [W, wb2]);
-    await p.mouse.move(lp.x, lp.y); await p.waitForTimeout(250); F.winSpot = await spotOf(wroot);
-    const cb = await p.locator(`${W} .pw-legend .rp-chip[data-b="${wb2}"]`).boundingBox(); await p.mouse.move(cb.x + 6, cb.y + cb.height / 2); await p.waitForTimeout(200); F.winChip = await spotOf(wroot);
-    await p.mouse.move(2, 2); await p.waitForTimeout(200); F.winOff = await spotOf(wroot);
-    check(`R3 window (${nm}): a line pointed spotlights one broker; its chip pointed spotlights it; leaving restores`,
-      F.winSpot.on && F.winSpot.lines.filter(([, so]) => so === 1).length === 1 && spotOk(F.winChip, wb2) && restored(F.winOff), { line:F.winSpot, chip:F.winChip, off:F.winOff }) }
-  /* C4, C5: the lower pane's Y axis stretches both ways, a double-click gives it back */
-  F.y = await yDrag(p, P2);
-  check(`R5 Y axis (${nm}): a drag down and up both change the scale, a double-click gives it back`, F.y[1] !== F.y[0] && F.y[2] !== F.y[1] && F.y[3] === F.y[0], F.y);
-  /* C2, C8, C5: a wheel zoom glides to its own view (the note, "own view", Reset zoom); the chart behind moving keeps it; Reset follows again */
+      title:document.querySelector(W + ' .iw-pane[data-p="1"] .iw-title')?.textContent || '', tip:!document.querySelector(W + ' .iw-tip').hidden } }, W);
+  check(`FA6 hover (${nm}): one line through both panes with no gap, the value chip on the lower pane and the date chip on its axis, the close's title and the tooltip`,
+    F.hover.lines[0] === 1 && F.hover.lines[1] === 2 && F.hover.chips[0].length === 0 && F.hover.chips[1].length === 2 && F.hover.chips[1].some(t => /^\d\d \w{3} \d\d$/.test(t)) && F.hover.dx <= 0.6 && Math.abs(F.hover.gap) <= 1 && /^Close [\d,.]+$/.test(F.hover.title) && F.hover.tip, F.hover);
+  /* R3 and RF11 in the window: a line pointed spotlights it; a chip clicked locks it (its shadow, no line; its row tr.on with
+     the 6 % blue and the 3 px ink ribbon), the lock holds when the pointer leaves, Esc releases it */
+  const wspot = () => p.evaluate(W => { const w = document.querySelector(W), lines = [...w.querySelectorAll('path.iw-ln')].map(l => [l.dataset.k, +getComputedStyle(l).strokeOpacity, parseFloat(getComputedStyle(l).strokeWidth)]);
+    const ch = [...w.querySelectorAll('.iw-chip')].map(c => { const s = getComputedStyle(c); return [c.dataset.k, +s.opacity, c.classList.contains('lock'), s.boxShadow !== 'none', s.borderTopColor] });
+    const row = w.querySelector('tr.r.on'), td = row?.querySelector('td'), cs = td && getComputedStyle(td);
+    return { lines, ch, row:row ? [row.dataset.k, cs.backgroundColor, cs.boxShadow] : null } }, W);
+  const wb2 = Object.keys(F.win.lineCols)[0];
+  if (wb2) {
+    const lp = await p.evaluate(([W, b]) => { const l = document.querySelector(`${W} path.iw-ln[data-k="${b}"]`), sv = l.ownerSVGElement.getBoundingClientRect(), pt = l.getPointAtLength(l.getTotalLength() * .4); return { x:sv.left + pt.x, y:sv.top + pt.y } }, [W, wb2]);
+    await p.mouse.move(lp.x, lp.y); await p.waitForTimeout(250); F.winSpot = await wspot();
+    await p.mouse.move(2, 2); await p.waitForTimeout(200); F.winOff = await wspot();
+    check(`R3 window (${nm}): a line pointed spotlights one line (others 15 %), leaving restores`,
+      F.winSpot.lines.filter(([, so]) => so === 1).length === 1 && F.winSpot.lines.filter(([, so]) => Math.abs(so - .15) < .01).length === F.winSpot.lines.length - 1 && F.winOff.lines.every(([, so]) => so === 1), { on:F.winSpot.lines, off:F.winOff.lines });
+    await p.locator(`${W} .iw-chip[data-k="${wb2}"] b`).click(); await p.mouse.move(2, 2); await p.waitForTimeout(250); F.lock = await wspot();
+    await p.keyboard.press('Escape'); await p.waitForTimeout(200); F.unlock = await wspot();
+    const lk = F.lock.ch.find(c => c[0] === wb2);
+    check(`RF11 window (${nm}): a chip clicked locks its line (the chip's shadow and no line, the others 40 %), its row tr.on (6 % blue, 3 px ink ribbon), kept when the pointer leaves; Esc releases`,
+      !!lk && lk[2] && lk[3] && lk[1] === 1 && F.lock.ch.filter(c => c[0] !== wb2).every(c => Math.abs(c[1] - .4) < .01) && F.lock.row?.[0] === wb2 && /rgba\(0, 112, 243, 0\.06\)|color\(srgb 0 0\.439\d* 0\.952\d* \/ 0\.06\)/.test(F.lock.row[1]) && /3px 0px 0px 0px inset|inset 3px/.test(F.lock.row[2])
+        && !F.unlock.row && F.unlock.ch.every(c => !c[2] && c[1] === 1), { lock:F.lock, unlock:F.unlock });
+  }
+  /* C4, C5: the lower pane's value axis (at the right) stretches both ways, a double-click gives it back */
+  const yrDrag = async host => { const sb = await p.locator(host + ' > svg').boundingBox(), pl = (await p.evaluate(h => document.querySelector(h).dataset.plot, host)).split(',').map(Number);
+    const ticks = () => p.evaluate(h => [...document.querySelectorAll(h + ' > svg text[data-ax=yr]')].map(t => t.textContent).join(' '), host);
+    const ax = sb.x + pl[1] + 14, ay = sb.y + (pl[2] + pl[3]) / 2, t0 = await ticks();
+    await p.mouse.move(ax, ay); await p.mouse.down(); await p.mouse.move(ax, ay + 60, { steps:8 }); await p.mouse.up(); await glideDone(p); const t1 = await ticks();
+    await p.mouse.move(ax, ay); await p.mouse.down(); await p.mouse.move(ax, ay - 140, { steps:8 }); await p.mouse.up(); await glideDone(p); const t2 = await ticks();
+    await p.mouse.dblclick(ax, ay); await p.waitForTimeout(150); await glideDone(p); return [t0, t1, t2, await ticks()] };
+  F.y = await yrDrag(P2); F.y1 = await yrDrag(W + ' .iw-pane[data-p="1"]');
+  check(`FA6 Y axes (${nm}): the right axis of each pane stretches both ways, a double-click gives it back (C4, C5)`,
+    F.y[1] !== F.y[0] && F.y[2] !== F.y[1] && F.y[3] === F.y[0] && F.y1[1] !== F.y1[0] && F.y1[3] === F.y1[0], { lines:F.y, close:F.y1 });
+  /* C2, C5: a wheel zoom glides to a view of its own (the note, Reset zoom); the chart behind moving leaves it; Reset gives the whole history back */
   const xl = () => p.evaluate(P2 => [...document.querySelectorAll(P2 + ' > svg text[data-ax="x"]')].map(t => t.textContent).join(' '), P2);
   F.x0 = await xl(); await zoomIn(p, P2);
-  const zst = () => p.evaluate(W => { const w = document.querySelector(W), rs = w.querySelector('.pw-pane[data-p="1"] > .zrs'); return { reset:!!rs && !rs.hidden, txt:rs?.textContent || '', note:w.querySelector('.pw-znote').textContent, sub:w.querySelector('.fw-sub').textContent } }, W);
+  const zst = () => p.evaluate(W => { const w = document.querySelector(W), rs = w.querySelector('.iw-pane[data-p="1"] > .zrs'); return { reset:!!rs && !rs.hidden, txt:rs?.textContent || '', note:w.querySelector('.iw-znote').textContent, sub:w.querySelector('.fw-sub').textContent } }, W);
   F.zoom = { ...(await zst()), x:await xl() };
   let free = await p.evaluate(W => { const c = document.querySelector('#chart').getBoundingClientRect(), w = document.querySelector(W).getBoundingClientRect(), n = document.querySelector('#chart').__smoothNav;
     const lw = n ? n.chart.priceScale('left').width() : 120, rw = n ? n.chart.priceScale('right').width() : 80;
     for (let fy = .2; fy < .9; fy += .1) for (let fx = .05; fx < .95; fx += .05) { const x = c.left + c.width * fx, y = c.top + c.height * fy;
       if (x < c.left + lw + 6 || x > c.right - rw - 6 || (x > w.left - 4 && x < w.right + 4 && y > w.top - 4 && y < w.bottom + 4)) continue;
       if (document.elementFromPoint(x, y)?.closest('#chart')) return { x, y } } return null }, W);
-  /* UD339 (the user 2026-12-17: "A Accept as is"): with the live page's rail the chart is 44 px narrower, and at 1152 px the
-     window covers the whole plot beside it; the chart is still reached above the window. A point there counts when, with
-     the pointer on it (the legend's rows widen under a pointer), it is the plot's own canvas, clear of the price scales */
+  /* UD339 (the user 2026-12-17: "A Accept as is"): the chart is still reached above the window; FA6's window is screen wide, so
+     a point above it (or none) */
   if (!free) {
     const above = await p.evaluate(W => { const c = document.querySelector('#chart').getBoundingClientRect(), w = document.querySelector(W).getBoundingClientRect(), n = document.querySelector('#chart').__smoothNav;
       const lw = n ? n.chart.priceScale('left').width() : 120, rw = n ? n.chart.priceScale('right').width() : 80, out = [];
@@ -1589,24 +1888,68 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   if (free) { const r0 = await rng(); await p.mouse.move(free.x, free.y); await p.mouse.wheel(0, -300); await p.waitForTimeout(700); const r1 = await rng();
     await p.mouse.click(free.x, free.y); await p.waitForTimeout(250); await p.mouse.move(2, 2);
     F.behind = { moved:r0 !== r1, open:await p.evaluate(W => !!document.querySelector(W), W), kept:(await zst()).sub === F.zoom.sub } }
-  check(`R5 zoom (${nm}): a wheel zoom gives the window its own view (dates change, a note, "own view", Reset zoom on the upper pane) and keeps it while the chart behind moves`,
-    F.zoom.reset && F.zoom.txt === 'Reset zoom' && /^Zoomed: /.test(F.zoom.note) && / own view /.test(F.zoom.sub) && F.zoom.x !== F.x0 && !!F.behind && F.behind.kept, F.zoom);
-  check(`R6 dim (${nm}): the chart behind stays usable through the dim (a wheel moves it) and a click on it leaves the window open`, !!F.behind && F.behind.moved && F.behind.open, F.behind);
-  await p.locator(W + ' .pw-pane[data-p="1"] > .zrs').click(); await p.waitForTimeout(300); await glideDone(p);
-  F.reset = await zst();
-  check(`R5 Reset zoom (${nm}): the window follows the chart again, no note, the button hidden`, !F.reset.reset && !F.reset.note && / follows chart /.test(F.reset.sub), F.reset);
+  check(`FA6 zoom (${nm}): a wheel zoom gives the window its own view (dates change, a note, Reset zoom on the upper pane) and keeps it while the chart behind moves`,
+    F.zoom.reset && F.zoom.txt === 'Reset zoom' && /^Zoomed: /.test(F.zoom.note) && F.zoom.x !== F.x0 && (!F.behind || F.behind.kept), F.zoom);
+  if (F.behind) check(`R6 dim (${nm}): the chart behind stays usable through the dim (a wheel moves it) and a click on it leaves the window open`, F.behind.moved && F.behind.open, F.behind);
+  await p.locator(W + ' .iw-pane[data-p="1"] > .zrs').click(); await p.waitForTimeout(300); await glideDone(p);
+  F.reset = { ...(await zst()), x:await xl() };
+  check(`FA6 Reset zoom (${nm}): the whole history again, no note, the button hidden`, !F.reset.reset && !/^Zoomed/.test(F.reset.note) && F.reset.x === F.x0, F.reset);
+  /* Alt+B (mockup v11, v13, v14): a period dragged; the view starts at its first session, the lines start there at exactly 0 and
+     end at its last session, the table reads "Pick: …"; Esc clears the pick (the zoom stays) */
+  await p.mouse.move(p2.x + p2.width * .5, p2.y + p2.height * .5); await p.keyboard.press('Alt+KeyB'); await p.waitForTimeout(150);
+  await p.mouse.move(p2.x + p2.width * .35, p2.y + p2.height * .5); await p.mouse.down(); await p.mouse.move(p2.x + p2.width * .5, p2.y + p2.height * .5, { steps:8 }); await p.mouse.move(p2.x + p2.width * .6, p2.y + p2.height * .5, { steps:8 }); await p.mouse.up(); await p.waitForTimeout(400);
+  F.pick = await p.evaluate(W => { const w = document.querySelector(W), sv = w.querySelector('.iw-pane[data-p="2"] svg'), pl = w.querySelector('.iw-pane[data-p="2"]').dataset.plot.split(',').map(Number);
+    const firsts = [...sv.querySelectorAll('path.iw-ln')].map(l => l.getAttribute('d').match(/^M([\d.]+),([\d.]+)/)).map(m => [+m[1], +m[2]]), z = sv.querySelector('line.iw-zero');
+    const band = sv.querySelector('rect.iw-band'), bx = band ? +band.getAttribute('x') + +band.getAttribute('width') : null, lastX = [...sv.querySelectorAll('path.iw-ln')].map(l => +l.getAttribute('d').match(/([\d.]+),[\d.]+$/)[1]);
+    return { L:pl[0], firsts, zero:z ? +z.getAttribute('y1') : null, bandRight:bx, lastX, scope:w.querySelector('.iw-scope').textContent, clear:!w.querySelector('.iw-clear').hidden } }, W);
+  await p.mouse.move(2, 2); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  F.pick.after = await p.evaluate(W => ({ scope:document.querySelector(W + ' .iw-scope').textContent, band:!!document.querySelector(W + ' rect.iw-band') }), W);
+  check(`FA6 Alt+B (${nm}): the view starts at the pick's first session, every line starts there at exactly 0 and ends at the pick's last session, the table reads the pick; Esc clears it`,
+    F.pick.firsts.length > 0 && F.pick.firsts.every(([x, y]) => Math.abs(x - F.pick.L) <= 0.6 && F.pick.zero !== null && Math.abs(y - F.pick.zero) <= 0.6) && F.pick.lastX.every(x => F.pick.bandRight !== null && Math.abs(x - F.pick.bandRight) <= 0.6)
+      && /^Pick: /.test(F.pick.scope) && F.pick.clear && /^View: /.test(F.pick.after.scope) && !F.pick.after.band, F.pick);
+  /* C19: the border between the panes drags as a row (a 1 px black line under the pointer), a double-click gives equal heights back */
+  const sb = await p.locator(W + ' .iw-split').boundingBox(), hs = () => p.evaluate(W => [1, 2].map(k => document.querySelector(`${W} .iw-pane[data-p="${k}"]`).offsetHeight), W);
+  F.split = { h0:await hs() }; await p.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2); await p.waitForTimeout(100);
+  F.split.line = await p.evaluate(W => { const s = getComputedStyle(document.querySelector(W + ' .iw-split'), '::after'); return [s.backgroundColor, s.height, s.boxShadow] }, W);
+  await p.mouse.down(); await p.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2 + 40, { steps:5 }); await p.mouse.up(); F.split.h1 = await hs();
+  await p.mouse.dblclick(sb.x + sb.width / 2, sb.y + sb.height / 2 + 40); await p.waitForTimeout(150); F.split.h2 = await hs(); await p.mouse.move(2, 2);
+  check(`FA6 pane border (${nm}, C19): under the pointer a 1 px black line without a shadow; a drag gives the close more height and the lines less; a double-click gives the default back`,
+    F.split.line[0] === 'rgb(23, 23, 23)' && F.split.line[1] === '1px' && F.split.line[2] === 'none' && F.split.h1[0] > F.split.h0[0] && F.split.h1[1] < F.split.h0[1] && F.split.h2.join() === F.split.h0.join(), F.split);
   /* C13: a resize draws the panes again at the new width */
   const wbox = await p.locator(W).boundingBox(), grip = await p.locator(W + ' .fw-grip').boundingBox();
   await p.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2); await p.mouse.down(); await p.mouse.move(grip.x - 140, grip.y - 60, { steps:6 }); await p.mouse.up(); await p.waitForTimeout(500);
   F.resized = { ...(await geo()), w:Math.round((await p.locator(W).boundingBox()).width) };
-  check(`R5 after a resize (${nm}): the panes at the chart's new width, still down to the table`, F.resized.w !== Math.round(wbox.width) && F.resized.widths.every(x => Math.abs(x) <= 1) && Math.abs(F.resized.blank) <= 1, F.resized);
+  check(`FA6 after a resize (${nm}): the panes at the chart's new width`, F.resized.w !== Math.round(wbox.width) && F.resized.widths.every(x => Math.abs(x) <= 1), F.resized);
   await p.screenshot({ path:`${SP}/look11_refine_inv_${nm}.png`, clip:await p.locator(W).boundingBox() });
-  /* R4: a broker taken off in the window: every other broker keeps its colour, on the window and the panel */
+  /* UD427 A: each end badge's text is its fill's higher-contrast one (white or the ink #171717; under 4.5:1 only on the
+     palette colour asked, #d6409f); the first line turned Domestic (its Both/F/D list) ends in a light shade with the ink.
+     Read as drawn: the computed fills (ERRORS M890: the window's `.iw-svg text` rule beat the text's fill attribute, so an
+     attribute read here said white or ink while every badge drew grey #8f8f8f) and the pixels of the lines' pane */
+  const ends = () => p.evaluate(W => { const hex = c => '#' + c.match(/\d+/g).slice(0, 3).map(v => (+v).toString(16).padStart(2, '0')).join('');
+    return [...document.querySelectorAll(W + ' .iw-end')].map(g => [g.dataset.k, hex(getComputedStyle(g.querySelector('rect')).fill), hex(getComputedStyle(g.querySelector('text')).fill)]) }, W);
+  const endOk = e => e.length > 0 && e.every(([, f, t]) => t === idealInk(f) && (wcagRatio(f, t) >= 4.5 || f.toLowerCase() === '#d6409f'));
+  await p.mouse.move(2, 2); await p.waitForTimeout(300);                  // no line pointed (C16 fades the others' badges)
+  F.ends0 = await ends();
+  const k0 = Object.keys(F.win.cols)[0];
+  await p.evaluate(([W, k]) => document.querySelector(`${W} .iw-chip[data-k="${k}"] .iw-side`).click(), [W, k0]); await p.waitForTimeout(250);
+  await p.evaluate(() => document.querySelector('.iw-pside [data-s="D"]')?.click()); await p.waitForTimeout(700);
+  await p.mouse.move(2, 2); await p.waitForTimeout(300);
+  F.ends1 = await ends();
+  F.endTones = await boxTones(p, await p.evaluate(W => { const hex = c => '#' + c.match(/\d+/g).slice(0, 3).map(v => (+v).toString(16).padStart(2, '0')).join('');
+    return [...document.querySelectorAll(W + ' .iw-end rect')].map(r => { const q = r.getBoundingClientRect(); return { hex:hex(getComputedStyle(r).fill), x:q.left, y:q.top, width:q.width, height:q.height } }) }, W));
+  const dEnd = F.ends1.find(([k]) => k === `${k0}·D`);
+  check(`UD427 A FA6 window (${nm}): each end badge's text is white on a dark fill and the ink on a light one (the higher contrast, 4.5:1 or more but the colour asked), as computed and in the pixels; a Domestic line's badge a light shade with the ink`,
+    endOk(F.ends0) && endOk(F.ends1) && !!dEnd && dEnd[2] === '#171717' && wcagRatio(dEnd[1], '#171717') >= 4.5
+      && F.endTones.length === F.ends1.length && F.endTones.every(t => toneOk(t.hex, t)), { before:F.ends0, domestic:F.ends1, tones:F.endTones });
+  await p.screenshot({ path:`${SP}/look11_ud427_window_${nm}.png`, clip:await p.locator(W + ' .iw-pane[data-p="2"]').boundingBox() }).catch(() => {});
+  await p.evaluate(([W, k]) => document.querySelector(`${W} .iw-chip[data-k="${k}·D"] .iw-side`)?.click(), [W, k0]); await p.waitForTimeout(250);
+  await p.evaluate(() => document.querySelector('.iw-pside [data-s="B"]')?.click()); await p.waitForTimeout(700);
+  /* R4: a line taken off in the window (its red ×): every other line keeps its colour; the panel's list is its own */
   const bOff = Object.keys(F.win.cols)[1];
-  if (bOff) { await p.evaluate(([W, b]) => document.querySelector(`${W} .pw-legend .rp-chip[data-b="${b}"] [data-rm]`).click(), [W, bOff]); await p.waitForTimeout(600);
-    const after = await geo(), panel = await chipCols('#invLegend .rp-chip[data-b]');
-    F.removed = { b:bOff, before:F.win.cols, after:after.cols, panel };
-    check(`R4 a broker taken off (${nm}): the others keep their colours in the window and the panel`, !(bOff in after.cols) && Object.keys(after.cols).every(k => !(k in F.win.cols) || after.cols[k] === F.win.cols[k]) && same(after.cols, panel), F.removed) }
+  if (bOff) { await p.evaluate(([W, b]) => document.querySelector(`${W} .iw-chip[data-k="${b}"] .iw-x`).click(), [W, bOff]); await p.waitForTimeout(600);
+    const after = await geo();
+    F.removed = { b:bOff, before:F.win.cols, after:after.cols };
+    check(`R4 a line taken off (${nm}): the others keep their colours`, !(bOff in after.cols) && Object.keys(after.cols).every(k => !(k in F.win.cols) || after.cols[k] === F.win.cols[k]), F.removed) }
   /* R6 with two windows and a pinned one: still one dim under both; none after the last closes */
   await p.evaluate(() => document.querySelector('.st[data-sec="ir"] .st-pop')?.click()); await p.waitForTimeout(700);
   await p.evaluate(W => document.querySelector(W + ' [data-act=pin]').click(), W); await p.waitForTimeout(150);
@@ -1799,6 +2142,75 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   await q.screenshot({ path:`${SP}/look11_edgealgo_${nm}_na.png` });
   R['edge_algo_na_' + nm] = NA;
   await c2.close();
+}
+/* UD428 B (the user 2026-12-17, the table of UD421-UD432; EXEC-FEATURE-ADD-17DEC FA6, the final mockup's "added as Both"):
+   in the Broker inventory window, "+ EDGE pick" EDGE algo Followers and then Absorbers each add up to three members as
+   Both lines (the code alone, "Both ▾"), tagged Follower or Absorber, no broker twice (one drawn on any side counts as
+   drawn); the menu says so. The lab build with stand-in EDGE algo parts in DATA (as the EDGE algo block above); else it
+   says why it did not run. */
+{ const ctx = await b.newContext({ viewport:{ width:1440, height:900 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('ud428 ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('u')) { sessionStorage.setItem('u', '1'); localStorage.setItem('ml.broker.collapsed', '0') } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 });
+  const lab = await p.evaluate(() => !!document.querySelector('#flEdge'));
+  const data = lab && await p.waitForFunction(() => document.querySelector('#flowChart').__edgeAlgo?.state().data, null, { timeout:15000 }).then(() => true, () => false);
+  if (!lab || !data) R.ud428 = lab ? 'no stand-in EDGE algo parts in DATA (the EDGE algo block says so)' : 'not in this build (public)';
+  else {
+    await p.waitForFunction(() => document.querySelector('#invBody .inv-plot svg path.inv-ln'), null, { timeout:60000 }).catch(() => {}); await p.waitForTimeout(1200);
+    await p.evaluate(() => document.querySelector('.st[data-sec="inv"] .st-pop').click()); await p.waitForSelector('.fw[data-win="inv"] .iw-chip', { timeout:15000 }).catch(() => {});
+    const W = '.fw[data-win="inv"]', U = {};
+    const chips = () => p.evaluate(W => [...document.querySelectorAll(W + ' .iw-chip')].map(c => ({ k:c.dataset.k, tag:c.querySelector('.iw-tag')?.textContent || '', side:c.querySelector('.iw-side')?.textContent.trim() || '' })), W);
+    U.before = await chips();
+    for (const k of ['fol', 'abs']) {
+      await p.evaluate(W => document.querySelector(W + ' .iw-chips [data-act="edge"]').click(), W); await p.waitForTimeout(300);
+      U[k + 'Menu'] = await p.evaluate(k => { const b = document.querySelector(`.iw-pedge [data-e="${k}"]`); return { item:b ? b.querySelector('small')?.textContent : null, off:!!b?.disabled, note:document.querySelector('.iw-pedge .iw-mnote')?.textContent || null } }, k);
+      await p.evaluate(k => document.querySelector(`.iw-pedge [data-e="${k}"]`)?.click(), k); await p.waitForTimeout(1200);
+      U[k] = await chips(); U[k + 'Note'] = await p.evaluate(W => document.querySelector(W + ' .iw-znote')?.textContent || '', W);
+    }
+    await p.screenshot({ path:`${SP}/look11_ud428_edge_pick.png`, clip:await p.locator(W).boundingBox() }).catch(() => {});
+    const added = (from, to, tag) => to.filter(c => !from.some(x => x.k === c.k)).map(c => ({ ...c, want:tag }));
+    U.fAdded = added(U.before, U.fol, 'Follower'); U.aAdded = added(U.fol, U.abs, 'Absorber');
+    const codes = U.abs.map(c => c.k.split('·')[0]);
+    check('UD428 B FA6 window (lab): EDGE algo Followers and then Absorbers add up to three members each as Both lines (the code alone, "Both ▾"), tagged, no broker twice; the menu says "added as Both"',
+      U.fAdded.length >= 1 && U.fAdded.length <= 3 && U.aAdded.length >= 1 && U.aAdded.length <= 3 && [...U.fAdded, ...U.aAdded].every(c => !c.k.includes('·') && c.side === 'Both ▾' && c.tag === c.want)
+        && new Set(codes).size === codes.length && /each added as Both$/.test(U.folMenu.item || '') && /each added as Both$/.test(U.absMenu.item || '') && /Followers and Absorbers add their members on Both too/.test(U.folMenu.note || ''), U);
+    R.ud428 = U;
+  }
+  await ctx.close() }
+/* EXEC-REFINE-17DEC RF21 (the user 2026-12-17 on a 14" screen: "Contoh lain adalah FLOW timeline"; UI_TABLES_LAYOUT.md L9,
+   KNOWN SLOP KS-36): at the laptop widths (less the shell's 56 px rail; 1440 and 1152 too) and on the phone, D and 1H, the
+   right panel open: the Flow Timeline head's lines all start at one left edge (one line, or the designed two: the title,
+   the figures and the chevron, then the filters from the left; three on a phone), the chevron on the first line, every
+   filter on one line where the head has two; the Top N choice and the board of Top brokers and of the Foreign x Domestic
+   map one line, the board at the row's right (EXEC-RP-LOOK R3), at the 280 px panel; the legend's line ends before the
+   chart's notes at the top right (no text over another, L5) */
+for (const [nm, opt] of [...[1152, 1216, 1280, 1366, 1440, 1536].map(W => [`l${W}`, { viewport:{ width:W - 56, height:768 } }]), ['phone', devices['iPhone 13']]]) {
+  const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('rf21 ' + nm + ' ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('rf')) { sessionStorage.setItem('rf', '1'); localStorage.setItem('ml.broker.collapsed', '0'); localStorage.setItem('ml.stats.collapsed', '1') } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
+  for (const tf of ['D', '1h']) {
+    if (tf !== 'D') { const t = await p.$('[data-timeframe="1h"]:not([disabled])'); if (!t || nm === 'phone') break; await t.click(); await p.waitForTimeout(3000) }
+    const F = await p.evaluate(() => {
+      const lines = kids => { const q = kids.filter(k => k.offsetWidth && k.offsetHeight).map(k => ({ k, r:k.getBoundingClientRect() })).sort((a, b) => a.r.top - b.r.top), out = [];
+        for (const x of q) { const l = out.find(l => x.r.top < l.bottom - 1 && l.top < x.r.bottom - 1); if (l) { l.items.push(x); l.left = Math.min(l.left, x.r.left); l.top = Math.min(l.top, x.r.top); l.bottom = Math.max(l.bottom, x.r.bottom) } else out.push({ items:[x], left:x.r.left, top:x.r.top, bottom:x.r.bottom }) }
+        return out };
+      const h = document.getElementById('flowHead'), cs = getComputedStyle(h), cl = h.getBoundingClientRect().left + parseFloat(cs.paddingLeft);
+      // the head's parts, the filters' own buttons in place of their box (a box spans its grid row)
+      const fl = document.getElementById('flowFilters'), parts = [...h.children].filter(k => k !== fl), fb = [...fl.children].filter(k => k.offsetWidth);
+      const L = lines([...parts, ...fb]), col = document.getElementById('flowCollapse'), fL = lines(fb);
+      const rp = ['#accTop', '#fdTop'].map(sel => { const s = document.querySelector(sel); if (!s || !s.offsetWidth) return null; const row = s.parentElement, sel2 = row.querySelector('.rp-sel'), rr = row.getBoundingClientRect();
+        return { sel, lines:lines([...row.children]).length, right:sel2 ? +(rr.right - sel2.getBoundingClientRect().right).toFixed(1) : null, cut:[...s.querySelectorAll('button')].some(x => x.scrollWidth > x.clientWidth + 1), panel:Math.round(document.getElementById('brokerPanel').getBoundingClientRect().width) } }).filter(Boolean);
+      const lg = document.querySelector('.chart-legend'), st = document.querySelector('.chart-wrap > .tf-notes'), sr = st && st.offsetWidth ? st.getBoundingClientRect() : null;
+      const over = sr ? [...lg.querySelectorAll('*')].filter(e => e.offsetWidth && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).map(e => e.getBoundingClientRect()).some(q => q.right > sr.left + 1 && q.left < sr.right && q.bottom > sr.top + 1 && q.top < sr.bottom - 1) : false;
+      return { cls:h.className, n:L.length, lefts:L.map(l => +(l.left - cl).toFixed(1)), colLine:L.findIndex(l => l.items.some(x => x.k === col)), fLines:fL.length, rp, over, drawer:innerWidth <= 1100 };
+    });
+    (R.rf21 ||= {})[`${nm}_${tf}`] = F;
+    check(`RF21 Flow Timeline head (${nm}, ${tf}): every line from the head's left edge, the chevron on the first line, the filters one line where the head has two`,
+      F.lefts.every(x => Math.abs(x) <= 1.5) && F.colLine === 0 && (F.n < 2 || nm === 'phone' || F.fLines === 1), F);
+    if (nm !== 'phone') check(`RF21 right panel (${nm}): Top N and the board one line, the board at the row's right, no button cut; the legend clear of the chart's notes`,
+      (F.drawer || (F.rp.length === 2 && F.rp.every(r => r.lines === 1 && r.right !== null && Math.abs(r.right) <= 1 && !r.cut))) && !F.over, F);   // 1100 px and below: the panel is a drawer
+    if (tf === 'D' && (nm === 'l1280' || nm === 'phone')) { const bb = await p.locator('#flowHead').boundingBox(); await p.screenshot({ path:`${SP}/look11_rf21_flowhead_${nm}.png`, clip:bb }) }
+  }
+  await ctx.close();
 }
 console.log(JSON.stringify(R)); console.log('errs', errs); console.log(bad.length ? 'FAIL\n' + bad.join('\n') : 'PASS');
 await b.close(); close(); process.exit(bad.length || errs.length ? 1 : 0);

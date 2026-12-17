@@ -35,8 +35,9 @@ describe('words of the page', () => {
     expect([terminalTf('1D'), terminalTf('1W'), terminalTf('15m')]).toEqual(['D', 'W', '15m']);
   });
   it("names a log row's data and its channels", () => {
-    expect(dataOf({ data_date: '2026-12-16', bar_time: null, timeframe: '1D', late: false })).toBe('Broker data of Wed 16 Dec');
-    expect(dataOf({ data_date: null, bar_time: '2026-12-17 10:00', timeframe: '1h', late: true })).toBe('1h bar of 2026-12-17 10:00 · late');
+    // the server words it (app/alerts.py data_words, tests/test_alerts.py); the page shows it as given
+    expect(dataOf({ data_words: 'Broker data of Wed 16 Dec' })).toBe('Broker data of Wed 16 Dec');
+    expect(dataOf({ data_words: '' })).toBe('—');
     expect(sentWords({ toast: 'sent', browser: 'sent', email: 'email_failed' })).toBe('Toast, Browser · Email failed');
     expect(sentWords({ toast: 'muted_schedule', browser: 'muted_schedule' })).toBe('Muted');
     expect(sentWords({})).toBe('—');

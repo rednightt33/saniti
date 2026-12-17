@@ -64,10 +64,11 @@ def test_a_firing_reaches_the_open_shell_as_a_toast_with_the_red_dot(settings, s
                     owner = c.execute("SELECT owner_key FROM edge_bff.sessions ORDER BY created_at DESC LIMIT 1").fetchone()['owner_key']
                 aid = put_alert(store, owner)
                 s = A.AlertStore(store, 'beta')
-                assert s.apply({'firing_id': 'f1', 'alert_id': aid, 'values': {'close': 4580}}, lambda k: _Can(), 60) is not None
+                assert s.apply({'firing_id': 'f1', 'alert_id': aid, 'bar_time': '2026-12-17', 'values': {'close': 4580}}, lambda k: _Can(), 60) is not None
                 toast = page.locator('.edge-alert-toast', has_text='INTQ breakout')
                 toast.wait_for(timeout=15000)
                 assert 'INTQ at 4,580' in toast.inner_text()
+                assert toast.locator('.eat-d').inner_text() == '1D bar of 2026-12-17'          # ERRORS M847: the data's date
                 page.locator('.side-nav button.nav-alerts.has-new').wait_for(timeout=5000)
                 toast.locator('.eat-x').click()
                 assert page.locator('.edge-alert-toast').count() == 0

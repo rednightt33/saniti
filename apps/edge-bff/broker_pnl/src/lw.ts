@@ -13,6 +13,7 @@ import * as M from './model.ts';
 import { bgName, GCOLV, grpLine, grpSet } from './groups.ts';
 const esc = M.esc;
 import { W } from './words.ts';
+import { carriedRange, viewDates, type Carried } from './carry.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as T[];
@@ -26,12 +27,29 @@ export function hexA(h: string, a: number): string {
   const n = parseInt(s, 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }
 /* ---- the registry: every chart drawn, so a redrawing removes the ones it replaces (D-16) ---- */
-interface Reg { host: HTMLElement; remove(): void }
+interface Reg { host: HTMLElement; remove(): void; view?(): { zid: string; at: Carried } | null }
 export const LWREG = new Set<Reg>();
 /** remove every chart drawn inside `root` (before its DOM is replaced) and every chart no longer in the page */
 export function lwDrop(root?: Element | null) { LWREG.forEach(c => { if (!document.body.contains(c.host) || (root && root.contains(c.host))) c.remove() }) }
 /** the stored views of the charts (per ticker and period; ':s' a card's), only while the viewer changed them (2B) */
 export const LWZ: Record<string, { k: string; r: { from: number; to: number } }> = {};
+/* EXEC-REFINE-17DEC RF3 (the user 2026-12-17: "Ketika saya alt B series lain, maka auto zoom ke series tersebut, yang saya
+   butuhkan tidak auto zoom"; UD400 "1B"): a period picked with Alt+B leaves every chart it redraws where the reader had it.
+   Before the redraw each chart's view is taken by its dates (the session at each edge and how far past it), and the chart
+   of the same id drawn next opens on those dates in its new period: the candles of the period coloured, the others grey as
+   before, "Reset zoom" shown and framing the period now in force (its default view, the period's last 63 sessions). The
+   period buttons and Custom still open the new period's default view (UD400 B). One mechanism for the page's card and
+   both windows' charts (KNOWN SLOP KS-10).
+   UD423 "B" (the user 2026-12-17): a chart that draws only its period's candles (`hist: false`, the page's Close and avg cost
+   card) frames the new period after an Alt+B pick instead: kept, its view showed the sessions before the new period blank
+   until Reset zoom. It gives no view to carry, so it opens on its default view (the new period, its last 63 sessions; the
+   page's Custom period is at most the 3M period's length, so the whole of it); the charts of the whole history keep theirs */
+const CARRY: Record<string, Carried> = {};
+/** take the view of every chart drawn whose host `inside` accepts, for the charts drawn next (lwChart reads it once) */
+export function lwCarry(inside: (host: HTMLElement) => boolean) {
+  LWREG.forEach(c => { if (!document.body.contains(c.host) || !inside(c.host)) return; const v = c.view?.(); if (v) CARRY[v.zid] = v.at });
+}
+
 
 export interface LwPos { key: string; avg: number; st: string; side: string; fixed?: boolean; name?: string; col?: string }
 export interface LwOpts {
@@ -49,7 +67,7 @@ export interface Lw {
 const NONE: Lw = { hi() {}, sel() {}, mark() {}, pickBar() {}, remove() {}, yOf: () => null, onView() {}, alive: () => false };
 const LBL = { buy: W.lw.day.buy, sell: W.lw.day.sell };
 type RS = { rect(): { left: number; top: number; width: number; height: number }; dAt(cx: number): number | null; xOf(d: number): number };
-export type RsHost = HTMLElement & { _rs?: RS };
+export type RsHost = HTMLElement & { _rs?: RS; _view?: () => Carried | null; _frame?: () => { from: number; to: number; n: number } | null };
 
 export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts = {}): Lw {
   const { prep, s0, W: n } = c, lots = o.lots !== false, hist = o.hist !== false, showLg = o.legend !== false, small = !!o.small, cost = o.cost !== false;
@@ -66,6 +84,10 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
   const C = { up: cssv('--up'), down: cssv('--down'), text: cssv('--text'), t3: cssv('--text-3'), grid: cssv('--border'), surf: cssv('--surface'), navy: cssv('--navy'),
     uw: cssv('--gray-500'), pf: cssv('--up'), d: cssv('--side-d'), f: cssv('--side-f'), hl: hexA(cssv('--amber-300'), 0.6) };
   const G = 20, XB = 20, ph = lots ? Math.max(70, Math.round((h - XB) * 0.24)) : 0, SD = new Set<number>(o.bar ?? []);
+  // RF3: the zoom's id and key (the period: its first session and length), and a view carried over an Alt+B pick (a chart of
+  // the whole history only: UD423 B)
+  const zid = c.t + (hist ? '' : ':p') + (small ? ':s' : ''), zk = prep.dates[s0] + ':' + n, L00 = hist ? s0 : 0;
+  { const cv = CARRY[zid]; delete CARRY[zid]; const r = hist && cv && carriedRange(prep.dates, cv, s0 - L00); if (r) LWZ[zid] = { k: zk, r } }
   host.classList.add('lwh'); host.classList.toggle('sm', small); host.style.width = w + 'px'; host.style.height = h + 'px';
   host.innerHTML = `<div class="lw-c" style="left:${G}px;width:${w - G}px;height:${h - XB}px"></div><div class="lw-lg"${showLg ? '' : ' hidden'}></div>${lots ? `<div class="lw-pt" style="top:${h - XB - ph + 4}px"></div><div class="lw-flat" role="note"${flat ? '' : ' hidden'}><span>${W.lw.netsOut}</span></div>` : ''}
     <span class="lw-yt" style="top:${(h - XB - ph) / 2}px">${W.lw.price}</span>${lots ? `<span class="lw-yt" style="top:${h - XB - ph / 2}px">${W.lw.netLots}</span>` : ''}<span class="lw-xt">${W.lw.date}</span>
@@ -86,9 +108,16 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
       crosshair: { mode: CrosshairMode.Normal }, localization: { locale: 'en-US' },
     });
   } catch { host.innerHTML = `<div class="tc-empty">${W.lw.noLib}</div>`; return NONE }
-  const inst: Reg & { alive: boolean } = { host, alive: true, remove() { if (!inst.alive) return; inst.alive = false; LWREG.delete(inst); try { ch.remove() } catch { /* gone */ } } };
+  const dates = () => { const v = ch.timeScale().getVisibleLogicalRange(); return v ? viewDates(prep.dates, v, s0 - L00) : null };
+  const inst: Reg & { alive: boolean } = { host, alive: true, remove() { if (!inst.alive) return; inst.alive = false; LWREG.delete(inst); try { ch.remove() } catch { /* gone */ } },
+    // UD423 B: a chart of its period alone gives no view to carry (it frames the new period)
+    view() { const at = hist ? dates() : null; return at ? { zid, at } : null } };
   const live = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => { if (inst.alive) f(...a) };
   LWREG.add(inst);
+  host._view = dates;                                               // RF3: the view by its dates (tests/look/check.mjs W5, F8)
+  // UD423 B: the view as the chart's logical range and the period's number of sessions (the period's first candle is 0 on a
+  // chart of its period alone; tests/look/check.mjs F8)
+  host._frame = () => { const v = ch.timeScale().getVisibleLogicalRange(); return v ? { from: v.from - L00, to: v.to - L00, n } : null };
   const pf = { type: 'custom' as const, formatter: (v: number) => M.fPx(v), minMove: 1 };
   const hasO = !!prep.ohlc, N = prep.dates.length;
   const cs = (hasO ? ch.addSeries(CandlestickSeries, { priceScaleId: 'left', upColor: C.up, downColor: C.down, wickUpColor: C.up, wickDownColor: C.down, borderVisible: false, priceFormat: pf, priceLineVisible: false, lastValueVisible: true })
@@ -100,7 +129,7 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
   const OH = OHA.slice(s0, s0 + n);
   cs.setData(hist ? OHA.map((x, d) => (d >= s0 && d < s0 + n || !hasClose(d) ? x : hasO ? { ...x, color: dim, borderColor: dim, wickColor: dim } : { ...x, color: dim })) : OH);
   if (!hasO) host.classList.add('lw-closeonly');
-  const L0 = hist ? s0 : 0;                                            // the logical index of the period's first bar
+  const L0 = L00;                                                      // the logical index of the period's first bar
   cs.priceScale().applyOptions({ scaleMargins: { top: showLg ? 0.12 : 0.06, bottom: 0.06 }, entireTextOnly: true });
   // the average-cost lines: from where the close last crossed the cost to the last day (never in the autoscale, 2E)
   const LS = new Map<ISeriesApi<'Line'>, LwPos>();
@@ -174,7 +203,7 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
   };
   requestAnimationFrame(live(placeTitles)); setTimeout(live(placeTitles), 60);
   // the default view: the last 63 sessions of the period (2B); a view the viewer changed is kept per ticker and period
-  const ts = ch.timeScale(), zid = c.t + (hist ? '' : ':p') + (small ? ':s' : ''), zk = prep.dates[s0] + ':' + n, zr = LWZ[zid];
+  const ts = ch.timeScale(), zr = LWZ[zid];
   const pr = { from: L0 + Math.max(0, n - 63) - 0.5, to: L0 + n - 1 + (small ? 5 : 3) };
   const view0 = () => { if (zr && zr.k === zk) ts.setVisibleLogicalRange(zr.r); else ts.setVisibleLogicalRange(pr) };
   view0(); requestAnimationFrame(live(view0));

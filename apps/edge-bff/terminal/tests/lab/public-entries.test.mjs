@@ -18,6 +18,9 @@ const NONE = `${LAB_DIR}none.ts`;
 const ENTRIES = pages().flatMap(page => pageEntries(page, { aliases: labAlias({ lab: false }) }));
 /** the pages built twice, public and lab (their build script has a --mode lab build) */
 const LAB_PAGES = pages().filter(page => JSON.parse(fs.readFileSync(path.join(EDGE, page, 'package.json'), 'utf8')).scripts.build.includes('--mode lab'));
+/** of those, the pages that compute with the lab formulas (their build resolves '@edge-lab', labAlias); the others' lab build
+    differs only by the lab items of the registries they name (the Alerts page, ERRORS M841) */
+const FORMULA_PAGES = LAB_PAGES.filter(page => /labAlias\(/.test(fs.readFileSync(path.join(EDGE, page, 'vite.config.ts'), 'utf8')));
 const labOf = (entry, lab) => reachable(path.join(EDGE, entry), { aliases: labAlias({ lab }) }).filter(m => m.startsWith(LAB_DIR));
 
 describe('3f: no public entry reaches a lab formula', () => {
@@ -27,8 +30,11 @@ describe('3f: no public entry reaches a lab formula', () => {
   });
 
   it('the pages with a lab build register the lab module first, and the lab build reaches it (the self-test)', () => {
-    expect(LAB_PAGES).toEqual(['backtest', 'terminal']);
-    for (const page of LAB_PAGES) {
+    expect(FORMULA_PAGES).toEqual(['backtest', 'terminal']);
+    for (const page of LAB_PAGES.filter(p => !FORMULA_PAGES.includes(p))) {     // a lab build of names only reaches no formula
+      for (const entry of pageEntries(page, { aliases: labAlias({ lab: true }) })) expect(labOf(entry, true), entry).toEqual([]);
+    }
+    for (const page of FORMULA_PAGES) {
       const [entry] = pageEntries(page, { aliases: labAlias({ lab: false }) });
       const first = fs.readFileSync(path.join(EDGE, entry), 'utf8').match(/^import\s+['"]([^'"]+)['"]/m);
       expect(first?.[1], entry).toBe('@edge-lab');

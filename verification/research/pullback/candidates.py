@@ -5,7 +5,9 @@ the same direction in every sub-period, in both liquidity halves and on the mirr
 category (no cut-off chosen here). Training data only. Per candidate: signals, stocks, works and the 2R check against both
 comparators (version 1 and the same condition), the sub-periods, the stocks above the comparator, a t value per stock, and
 the same candidate on the mirrored prices (no Flow there).
-  python3 -I candidates.py FP_DIR FP_MIRROR_DIR OUT_CSV"""
+  python3 -I candidates.py FP_DIR FP_MIRROR_DIR OUT_CSV
+With relabel_features.py's output as FP_DIR the label is LOCK.json version 3 (works by the first close at 2R before the risk
+line) and both comparator columns are the condition-matched one."""
 import math, sys
 import numpy as np
 import pandas as pd
@@ -43,6 +45,9 @@ def stats(S, tf):
         per.append(f'{100 * x.mean():+.1f}' if len(x) >= 10 else 'n<10')
     return {'n': len(S), 'stocks': S['_ticker'].nunique(), 'works%': 100 * S['_works'].mean(), 'cmp_same_condition%': 100 * S['_c2_works'].mean(),
             'd_same_condition_pp': 100 * d2.mean(), 'cmp_v1%': 100 * S['_c_works'].mean(), 'd_v1_pp': 100 * d1.mean(),
+            # with LOCK.json version 3 (reward 2R, risk 1R, decided by the first close): the expected result per signal in R,
+            # works x 2 - tidak x 1 = 3 x works - 1 (before costs), for the signals and for their comparator
+            'expect_R': 3 * S['_works'].mean() - 1, 'cmp_expect_R': 3 * S['_c2_works'].mean() - 1,
             '2R_success%': 100 * (S['_label'] == 'success').mean(), '2R_ret%': 100 * S['_ret'].mean(), '2R_cmp_ret%': 100 * S['_c_ret'].mean(),
             'stocks_pos%': 100 * (sm[cnt[sm.index] >= 3] > 0).mean() if (cnt >= 3).any() else np.nan, 'periods': ' / '.join(per), 't_stock': t}
 

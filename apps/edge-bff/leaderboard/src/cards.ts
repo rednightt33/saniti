@@ -63,13 +63,20 @@ function scatterBody(id: string, el: HTMLElement) {
 }
 
 /* ---------------- p1 and b1: the per-session charts ---------------- */
-function tiles(rows: [string, string, string, string][]) {
-  return `<div class="kpis3">${rows.map(([lb, v, c, s]) => `<div class="kpi"><span>${esc(lb)}</span><b class="${c}">${esc(v)}</b>${s ? `<small>${esc(s)}</small>` : ''}</div>`).join('')}</div>`;
+/* EXEC-REFINE-17DEC RF15 (the user 2026-12-17, UD407 "A2 + B1"): the 1D, 5D and 1M tiles of p1 and b1, on the card and in its
+   window, are design-system KPI tiles: the period with its words ("1D last session"), the figure at 20 px, a line under it
+   where the tile has one (b1's share of value), and the percentile as a line from 0 to 100 with ticks at 10 and 90 and a
+   dot at the tile's percentile, named under it ("Percentile 23 of the past year") */
+export interface Tile { k: string; sub: string; v: string; c: string; extra: string; pc: number | null }
+export function tiles(rows: Tile[]) {
+  return `<div class="kpis3 kt3">${rows.map(t => `<div class="kt"><span class="lb"><b>${esc(t.k)}</b><span class="w">${esc(t.sub)}</span></span><span class="v ${t.c}">${esc(t.v)}</span>${t.extra ? `<span class="s">${esc(t.extra)}</span>` : ''}`
+    + `<span class="pb" role="img" aria-label="${esc(W.p1.pctlAria(t.pc == null ? '—' : String(t.pc)))}"><i style="left:10%"></i><i style="left:90%"></i>${t.pc == null ? '' : `<u style="left:${Math.max(0, Math.min(100, t.pc))}%"></u>`}</span>`
+    + `<span class="pl" title="${esc(W.p1.pctlAria(t.pc == null ? '—' : String(t.pc)))}">${W.p1.pctlLine(t.pc == null ? '—' : String(t.pc))}</span></div>`).join('')}</div>`;
 }
 export function p1Data() {
   const ser = P.p1Series(); if (typeof ser === 'string') return ser;
   const E = ser.dates.length - 1, n = +P.wOf('p1');
-  const tl = (['1', '5', '20'] as const).map(w => { const k = +w, v = sumRange(ser.net, E - k + 1, E), pc = pctlSeries(ser.net, E, k); return [W.p1.tiles[w], rp(v, true), cls(v), fin(pc) ? W.p1.pctl(int(pc)) : W.p1.pctl('—')] as [string, string, string, string] });
+  const tl = (['1', '5', '20'] as const).map((w): Tile => { const k = +w, v = sumRange(ser.net, E - k + 1, E), pc = pctlSeries(ser.net, E, k); return { k: W.p1.tiles[w], sub: W.p1.tileSub[w], v: rp(v, true), c: cls(v), extra: '', pc: fin(pc) ? +int(pc) : null } });
   const a = Math.max(0, E - n + 1), dates = ser.dates.slice(a), net = ser.net.slice(a);
   let run = 0; const runL = net.map(v => (run += fin(v) ? v : 0));
   const b = C.base(), ih = dates.map(d => { const i = b.ihsg.dates.indexOf(d); return i < 0 ? null : b.ihsg.close[i] });
@@ -92,9 +99,9 @@ export function b1Data() {
   const reg = r.sessions.map(d => { const i = b.flow.dates.indexOf(d); return i < 0 ? null : b.flow.turnover[i] });
   const tot = r.sessions.map((_, i) => all.nego[i] + all.cash[i]), mtot = r.sessions.map((_, i) => mk.nego[i] + mk.cash[i]);
   const share = (v: Num, m: Num, rv: Num): Num => (fin(v) && fin(m) && fin(rv) && m + rv > 0 ? (v / (m + rv)) * 100 : null);
-  const tl = (['1', '5', '20'] as const).map(w => {
+  const tl = (['1', '5', '20'] as const).map((w): Tile => {
     const k = +w, v = sumRange(tot, E - k + 1, E), sh = share(v, sumRange(mtot, E - k + 1, E), fullSum(reg, E, k)), pc = pctlSeries(tot, E, k);
-    return [W.p1.tiles[w], rp(v), '', `${fin(sh) ? W.b1.tile(pctNz(sh, 1, false)) : '—'} · ${W.p1.pctl(fin(pc) ? int(pc) : '—')}`] as [string, string, string, string];
+    return { k: W.p1.tiles[w], sub: W.p1.tileSub[w], v: rp(v), c: '', extra: fin(sh) ? W.b1.tile(pctNz(sh, 1, false)) : '—', pc: fin(pc) ? +int(pc) : null };
   });
   const a = Math.max(0, E - n + 1), dates = r.sessions.slice(a, E + 1);
   const ih = dates.map(d => { const i = b.ihsg.dates.indexOf(d); return i < 0 ? null : b.ihsg.close[i] });
