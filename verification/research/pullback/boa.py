@@ -3,10 +3,10 @@ Sekarang kamu jalankan dulu pengukuran yang kamu tadi propose"). Every row from 
 signals/pullback/LOCK.json) is dropped before anything is read.
 - events on the signal timeframe: B = Alpha Extract bull = 1; O = the first bar of each run of Alpha Volatile
   outside_down = 1; A = Alpha Price Action BUY break_a = 1 (its Candle 1 low the invalidation);
-- a setup completes on bar t when the last of its events happens there and all of them lie within SPAN bars (the
-  Candle A lookback, 30): classes are the order of B, O and A (ties written with '+'), B+A without O, O+A without B, and
-  A alone (no B or O in the span); one setup per class and Candle A break (its first completion);
-- entry at the open of t + 1; outcome by LOCK.json (fail at the Candle 1 low, success at entry + 2R, expiry 20 / 30 / 35
+- a setup is a Candle A break on bar t with B and/or O at or before t within SPAN bars (the Candle A lookback, 30;
+  the user 2026-12-17: B or O before A or on A's bar, A the trigger); classes are the order (ties written with '+'),
+  'A only' the reference; one signal per Candle 1 (LOCK.json);
+- entry at the open of t + 1 (the bar after A); outcome by LOCK.json (fail at the Candle 1 low, success at entry + 2R, expiry 20 / 30 / 35
   bars, the same bar both: fail, cost 0.4%); a gap through a level fills at the open;
 - comparator (LOCK.json): 20 random bars per signal of the same stock and timeframe, same calendar quarter and daily trend
   state (the last completed daily close vs its SMA 50), not a setup bar, the same rules with the invalidation at the
@@ -106,7 +106,10 @@ def walk(O, H, L, C, t, entry, cut, tf):
 
 
 def setups(d, tf):
-    """completed setups per class, causal: on bar t, the events up to t"""
+    """Setups on the Candle A breaks (the user 2026-12-17: "either B atau O harus terjadi dulu sebelum A... B/O terjadi
+    bareng A. A yang jadi trigger utama. Stick with that dulu"): on a break bar t, the latest B and O at or before t within
+    SPAN bars give its class (the order of B, O and A, ties on one bar written with '+'; B or O alone: B→A, B+A, O→A, O+A;
+    neither: 'A only', the reference); one signal per Candle 1 (the first break of that pullback, LOCK.json); causal."""
     O_, H, L, C = (d[c].to_numpy(float) for c in ('open', 'high', 'low', 'close'))
     n = len(d); last_t = n - 1 - EXPIRY[tf]
     bull = d['alpha_extract.bull'].fillna(0).to_numpy() == 1
@@ -114,29 +117,24 @@ def setups(d, tf):
     first_o = od & ~np.r_[False, od[:-1]]
     brk = d['price_action_buy.break_a'].fillna(0).to_numpy() == 1
     brk[:N_PA] = False
-    lastB = lastO = lastA = -10**9
-    used, out, setup_bars = set(), [], set()
+    lastB = lastO = -10**9
+    seen_c1, out, setup_bars = set(), [], set()
     for t in range(n):
         if bull[t]: lastB = t
         if first_o[t]: lastO = t
-        if brk[t]: lastA = t
-        if not (bull[t] or first_o[t] or brk[t]) or t - lastA > SPAN or t > last_t: continue
-        hasB, hasO = t - lastB <= SPAN and lastB <= t, t - lastO <= SPAN and lastO <= t
-        ev = [('A', lastA)] + ([('B', lastB)] if hasB else []) + ([('O', lastO)] if hasO else [])
-        if max(x for _, x in ev) != t or max(x for _, x in ev) - min(x for _, x in ev) > SPAN: continue
-        if hasB and hasO:
-            ev.sort(key=lambda e: (e[1], 'OBA'.index(e[0])))
-            cls = ev[0][0]
-            for (k0, t0), (k1, t1) in zip(ev, ev[1:]): cls += ('+' if t1 == t0 else '→') + k1
-        elif hasB: cls = 'B+A only'
-        elif hasO: cls = 'O+A only'
-        else: cls = 'A only'
-        if (cls, lastA) in used: continue
-        used.add((cls, lastA)); setup_bars.add(t)
-        c1 = candle1(L, lastA)
-        entry, cut = O_[t + 1], L[lastA - c1]
-        out.append({'cls': cls, 't': t, 'tA': lastA, 'tB': lastB if hasB else -1, 'tO': lastO if hasO else -1, 'c1': c1,
-                    'entry': entry, 'cut': cut})
+        if not brk[t] or t > last_t: continue
+        c1 = candle1(L, t)
+        if not any(H[t - i] > H[t - c1] for i in range(c1 + 1, N_PA + 1)) or (t - c1) in seen_c1: continue
+        seen_c1.add(t - c1)
+        hasB, hasO = t - lastB <= SPAN, t - lastO <= SPAN
+        ev = [('A', t)] + ([('B', lastB)] if hasB else []) + ([('O', lastO)] if hasO else [])
+        ev.sort(key=lambda e: (e[1], 'OBA'.index(e[0])))
+        cls = ev[0][0]
+        for (k0, t0), (k1, t1) in zip(ev, ev[1:]): cls += ('+' if t1 == t0 else '→') + k1
+        if cls == 'A': cls = 'A only'
+        setup_bars.add(t)
+        out.append({'cls': cls, 't': t, 'tA': t, 'tB': lastB if hasB else -1, 'tO': lastO if hasO else -1, 'c1': c1,
+                    'entry': O_[t + 1], 'cut': L[t - c1]})
     return out, setup_bars
 
 

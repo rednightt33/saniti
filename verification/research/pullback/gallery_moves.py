@@ -30,6 +30,20 @@ HIGH_WORD = {'W': 'mingguan', 'D': 'harian', '4h': '4 jam'}
 CTX = {'1D': 'W', '4h': 'D', '1h': 'D'}
 
 
+_ADV = {}
+def tradable(ind, r, tf):
+    """the BSPA tradability gate the user approved there ("5M oke"), here for the gallery only: the 20-day average
+    value of the last daily bar known at the signal >= Rp 5 bn, and the entry bar not locked (high > low)"""
+    if r.ticker not in _ADV:
+        d = pd.read_csv(f'{ind}/{r.ticker}_1D.csv.gz', usecols=['key', 'close', 'volume'])
+        _ADV[r.ticker] = (d['key'].to_numpy(), (d['close'] * d['volume']).rolling(20).mean().to_numpy())
+    keys, adv = _ADV[r.ticker]
+    k = np.searchsorted(keys, r.key[:10], side='right' if tf == '1D' else 'left') - 1
+    if k < 0 or not adv[k] >= 5e9: return False
+    d = load(f'{ind}/{r.ticker}_{tf}.csv.gz')
+    return d['high'].iloc[int(r.t) + 1] > d['low'].iloc[int(r.t) + 1]
+
+
 def pick(sig, tf, rng, ind):
     g = sig[(sig.tf == tf) & (sig.not_entered == 0) & sig.label.notna()]
     big = g['cls'].value_counts(); g = g[g['cls'].isin(big[big >= 50].index)]   # orders with a readable sample only
@@ -38,8 +52,9 @@ def pick(sig, tf, rng, ind):
         pool = g[g.label == lab].sample(frac=1, random_state=int(rng.integers(1 << 31)))
         for _, r in pool.iterrows():
             if r.ticker in used: continue
-            if sum(1 for x in out if x.cls == r.cls) >= 2: continue
+            if sum(1 for x in out if x.cls == r.cls) >= 3: continue
             if int(r.t) + VIEW[tf] > length(ind, r.ticker, tf) - 1: continue
+            if not tradable(ind, r, tf): continue
             out.append(r); used.add(r.ticker)
             if sum(1 for x in out if x.label == lab) == k: break
     return [out[i] for i in rng.permutation(len(out))]
@@ -89,7 +104,7 @@ def context(r, tf):
 INTRO = ("__N__ gambar dari data harga nyata periode latihan (tanpa nama saham, tanggal atau harga), kali ini LENGKAP dengan "
          "gerakan sesudah entri. Huruf di bawah candle: B = label BULL Alpha Extract (BDO), O = outlier Alpha Volatile (titik merah "
          "di bawah pita), A = candle tembus Candle A (segitiga ungu; garis hitam = level Candle A, titik biru = Candle 1). Garis "
-         "putus-putus abu = entri (open candle berikutnya sesudah kejadian terakhir); garis abu tebal = harga entri; merah putus-putus "
+         "putus-putus abu = entri (open candle sesudah A; B/O terjadi sebelum A atau di candle A); garis abu tebal = harga entri; merah putus-putus "
          "= titik batal (low Candle 1); hijau putus-putus = target 2R; area abu muda = jendela aturan 2R (__EXP__ candle), sesudahnya gerakan lanjutan sampai __VIEW__ candle sesudah entri. Judul menyebut "
          "urutannya dan posisi timeframe besar terhadap EMA. Nilai gerakannya sendiri: apakah ini gerakan yang Anda anggap works? "
          "Bila tidak atau ragu, tulis alasannya.")

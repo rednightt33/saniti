@@ -94,6 +94,11 @@ BDO, outlier, dan candle sudah menunjukkan sinyal."
   4 jam → harian, harian → mingguan dari candle minggu terakhir yang selesai): close di atas EMA 20/50/100/200 dan baru
   tembus EMA itu (dalam 5 candle timeframe besar); data dulu, galeri untuk urutan yang unggul.
 
+- User 2026-12-17 sesudah hasil pertama: "Yes, jadi tugasmu adalah kamu melempar kepada saya mana movement yang kira-kira
+  saya deem works, mana yang tidak agar terlebih dahulu kita bisa tahu mana yang dicari"; "Saya perlu lihat movement
+  selanjutnya lebih jauh lagi dibanding sekarang yg kau kasih"; "either B atau O harus terjadi dulu sebelum A... B/O terjadi
+  bareng A. A yang jadi trigger utama. Stick with that dulu". Hasil (versi 2) dan galeri gerakan: `results/boa_train.md`.
+
 ## Metode langkah demi langkah
 
 | No | Langkah | Siapa | Hasil |
