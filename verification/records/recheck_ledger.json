@@ -33618,11 +33618,13 @@
    "run": "",
    "finding_id": "CHART-PATTERNS-F3-BACKEND",
    "title": "The Pattern Scan backend: the screener-worker scan routes and the edge-bff relay",
-   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS F3, verification/pattern_scan/CONTRACT.md): POST /v1/patterns answers 202 with progress then 200 with the result; one scan per timeframe, snapshot and profile shared by every owner; the scan leaves a thread to the Screener; rows equal the engine's output (stage, levels, anchors, the keep rule: active plus closed in the newest 30 bars); stale stocks skipped with a reason; a publication swap stops a running scan cleanly; /v1/pattern-bars gives about one year and the pattern's start; edge-bff: session, CSRF, origin, the tab's capability, the live site 404 while lab, field checks before the worker, refusals relayed.",
+   "finding": "Superseded in part by CP55 B (2026-12-17): the scan moved from the screener-worker to apps/pattern-worker (row feature/chart-patterns-cp55-pattern-worker); this row checks what stayed of it. Check (EXEC.md EXEC-CHART-PATTERNS F3, verification/pattern_scan/CONTRACT.md): POST /v1/patterns answers 202 with progress then 200 with the result; one scan per timeframe, snapshot and profile shared by every owner; the scan leaves a thread to the Screener; rows equal the engine's output (stage, levels, anchors, the keep rule: active plus closed in the newest 30 bars); stale stocks skipped with a reason; a publication swap stops a running scan cleanly; /v1/pattern-bars gives about one year and the pattern's start; edge-bff: session, CSRF, origin, the tab's capability, the live site 404 while lab, field checks before the worker, refusals relayed.",
    "errors": [],
    "fix_commits": [
     "818f5dd0",
-    "431426d6"
+    "431426d6",
+    "d5c6b1b4",
+    "0353f8ba"
    ],
    "fix_note": "apps/screener-worker/src/patterns.ts, server.ts, thread.ts, errors.ts; apps/edge-bff/app/pattern_scan.py; tests ; 431426d6: /v1/pattern-bars and the relay take from (a pattern's t_start)",
    "runs_on": "branch",
@@ -33644,12 +33646,15 @@
    "run": "",
    "finding_id": "M840",
    "title": "I68's Terminal code broke three Terminal rules and its Terminal-only list named a lab item in the public Backtest registry",
-   "finding": "ERRORS M840: the Terminal suite failed on I68: the hover read chart.subscribeCrosshairMove (crosshair_lead), three toLocaleString calls (intl_cache), the Alpha group listed I68 (ind_menu), and the Backtest registry filtered with nothing released named I68 (lab/coverage).",
+   "finding": "ERRORS M840: the Terminal suite failed on I68: the hover read chart.subscribeCrosshairMove (crosshair_lead), three toLocaleString calls (intl_cache), the Alpha group listed I68 (ind_menu), and the Backtest registry filtered with nothing released named I68 (lab/coverage). Same mechanism: test_page_apps_wired, test_company_name (the engine folder taken for a page), test_backtest, test_screener (the stages' COPY lines), test_3f_public_bundles (the proof copy without the engine) failed after F4.",
    "errors": [
     "M840"
    ],
    "fix_commits": [
-    "421997f5"
+    "421997f5",
+    "431426d6",
+    "5e1ced82",
+    "3cfb618f"
    ],
    "fix_note": "terminal/src/app/indicators.ts (DrawingPrim pointer listeners, cpNum), indRegistry I68, shared/release-filter.mjs",
    "runs_on": "branch",

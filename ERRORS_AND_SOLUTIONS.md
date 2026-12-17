@@ -8992,6 +8992,13 @@ in its staleness check.
   of the cached `numberFormat`; (3) the registry row copied `collections: ["Alpha"]` from an Alpha row, though I68 is not
   one of the user's Alpha indicators; (4) the new `terminal_only` list of `backtest-registry.json` (CP55 B) was a second
   list of items the release filter did not know.
+- **Same mechanism, the edge-bff image tests (found while merging, 2026-12-17):** the engine folder F4 added to the page
+  stages broke the tests that read those stages and the folders of `apps/edge-bff`: `test_page_apps_wired.py` and
+  `test_company_name.py` took every folder with a `package.json` for a page (the engine is a library), `test_backtest.py`
+  and `test_screener.py` expected the stages' COPY lines without the engine and its `tsconfig.json` (CRIT-4, M525: a
+  copied source needs its configuration), `test_3f_public_bundles.py` copied the pages without the libraries they import.
+  Fixed in `431426d6`, `5e1ced82` and `3cfb618f`: a page is a folder with its Vite build, the libraries a page imports are
+  derived (a `package.json` without a page build), `chartpatterns/tsconfig.json` added and copied.
 - **Class:** a new indicator's Terminal code and registry row checked by its own test only; a new list of item ids in a
   file a page imports, outside the release filter's specs.
 - **Solution:** the hover and the click read the pointer on the chart element (`pointermove`, `pointerleave`, `click`,
