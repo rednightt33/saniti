@@ -23814,6 +23814,13 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
   sebagai pengecualian beralasan), dicabut dan dinonaktifkan sesudah uji. Dibutuhkan sebelum uji beban.
 - Dibangun 2026-12-17 (diuji pembuatnya saja): job uji beban (`0dcb1a24`) dan perbaikan M819 (`c7b2fbf5`: halaman
   membaca hak dataset dari katalog; tanpa ini hanya admin yang pernah mendapat data 10 menit dan candle per jam).
+- SY20 (ditanyakan 2026-12-17 di chat dengan konteks, atas laporan user dengan dua tangkapan layar; menahan deploy M820
+  dan rilis SY18 yang menunggu perbaikan ini): perbaikan ERRORS M821 (Terminal menggambar "MAPI" dan semua panel sebelum
+  tahu hak pengguna, lalu berganti). Usul: (A) tidak menggambar apa pun yang bergantung pada hak sebelum hak diketahui;
+  begitu hak diketahui (sebelum data), satu langkah menggambar ticker pilihan hak, panel tampil/tersembunyi/terkunci,
+  tanda kunci dan tombol; "MAPI" tetap dihapus dari tampilan awal; (B) bingkai halaman memakai jawaban sesi milik shell
+  (pengunjung juga) dan katalog dibaca bersama dokumennya; (C) penjaga browser untuk setiap halaman dengan bagian yang
+  bergantung hak (KS-33). Cakupan yang ditanyakan: Terminal saja, atau Terminal dan Backtest, plus B untuk semua halaman.
 - Jawaban user 2026-12-17 atas SY18, UD214, SY14 dan SY19: "Benarkan M820 / UD214 - A / SY14 A / SY19 nanti ... Akan
   dijalankan nanti bersamaan perbaikan tsb. Perhatiakn page performance juga." Dibaca: M820 dideploy bersama perbaikan
   layar Terminal yang berganti saat dibuka (laporan user di pesan yang sama, dengan dua tangkapan layar); rilis SY18
