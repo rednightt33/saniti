@@ -45,6 +45,42 @@ const { origin, close, lock:LOCK, algo:ALGO } = await serve(DATA, 'BBRI');
 const b = await chromium.launch(); const errs = [], R = {}, bad = [];
 const check = (name, ok, got) => { if (!ok) bad.push(`${name}: ${JSON.stringify(got)}`) };
 
+/* UD427 A (the user 2026-12-17): a C20 badge's text is white on a dark fill and the ink on a light one, by contrast. The
+   ideal text of a fill (WCAG contrast with white and with the ink #171717, the higher wins: apps/edge-bff/terminal/src/data/
+   brokerAgg.ts badgeInk), and the tone of the text drawn inside each badge of a colour in a part of the screen, read from the
+   pixels: a badge is a run of at least 9 pixel rows each holding 12 or more pixels of its fill, and its columns those
+   where at least half of the run's rows are of its fill (the widest group of them, gaps of 3 px or less: a line of the
+   same colour crossing those rows fills a column in 1-3 rows only, and the text's letters leave a column half filled);
+   inside it (2 px in from its edges) a pixel lighter than the fill is white text, a darker one is the ink. */
+const wcag = h => { const v = h.match(/[0-9a-f]{2}/gi).map(x => parseInt(x, 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] };
+const wcagRatio = (a, b2) => { const x = wcag(a), y = wcag(b2); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) };
+const idealInk = fill => wcagRatio(fill, '#ffffff') >= wcagRatio(fill, '#171717') ? '#ffffff' : '#171717';
+async function badgeTones(p, clip, cols) {
+  const png = await p.screenshot({ clip });
+  return p.evaluate(async ([data, cols]) => {
+    const img = new Image(); img.src = 'data:image/png;base64,' + data; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const W = c.width, H = c.height, d = g.getImageData(0, 0, W, H).data, L = k => 0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2];
+    return cols.map(hex => {
+      const q = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), fl = 0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2];
+      const is = k => Math.abs(d[k] - q[0]) + Math.abs(d[k + 1] - q[1]) + Math.abs(d[k + 2] - q[2]) <= 6;
+      const rows = []; for (let y = 0; y < H; y++) { let n = 0, x0 = W, x1 = -1; for (let x = 0; x < W; x++) if (is((y * W + x) * 4)) { n++; x0 = Math.min(x0, x); x1 = Math.max(x1, x) } rows.push(n >= 12 ? [x0, x1] : null) }
+      const out = [];
+      for (let y = 0; y < H; y++) { if (!rows[y]) continue; let e = y; while (e + 1 < H && rows[e + 1]) e++;
+        if (e - y + 1 >= 9) {
+          const full = []; for (let x = 0; x < W; x++) { let n = 0; for (let yy = y; yy <= e; yy++) if (is((yy * W + x) * 4)) n++; if (n * 2 >= e - y + 1) full.push(x) }
+          let best = [0, -1]; for (let i = 0, a = 0; i < full.length; i++) { if (i && full[i] - full[i - 1] > 4) a = i; if (full[i] - full[a] > best[1] - best[0]) best = [full[a], full[i]] }
+          if (best[1] - best[0] < 12) { y = e; continue }
+          const x0 = best[0] + 2, x1 = best[1] - 2; let lighter = 0, darker = 0;
+          for (let yy = y + 2; yy <= e - 2; yy++) for (let x = x0; x <= x1; x++) { const k = (yy * W + x) * 4; if (is(k)) continue; const l = L(k); if (l > fl + 20) lighter++; else if (l < fl - 20) darker++ }
+          out.push({ y, h:e - y + 1, x:[best[0], best[1]], lighter, darker }) }
+        y = e }
+      return { hex, badges:out };
+    });
+  }, [png.toString('base64'), cols]);
+}
+const toneOk = (fill, t) => t.badges.length > 0 && t.badges.every(x => idealInk(fill) === '#ffffff' ? x.lighter >= 15 && x.darker * 4 <= x.lighter : x.darker >= 15 && x.lighter * 4 <= x.darker);
+
 /* the ink of a band: space from its top line to the first dark pixel row and from the last one to its bottom line */
 async function ink(p, sel, i = 0) {
   const el = (await p.$$(sel))[i]; if (!el) return null;
@@ -722,6 +758,16 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   const ratio = (a, b2) => { const x = lum(a), y = lum(b2); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) };
   A.shades = Object.entries(pairs).filter(([, v]) => v.F && v.D).map(([code, v]) => ({ code, F:v.F.c, D:v.D.c, lighter:lum(v.D.c) > lum(v.F.c), ink:+ratio(v.D.c, '#171717').toFixed(2), dash:v.D.dom && !v.F.dom, words:[v.F.code, v.D.code] }));
   A.splitInk = await paneInk(A.shades.map(x => x.D));
+  /* UD427 A: every Foreign and Domestic line's badge on the price axis, and its code's tag in the pane, has the text of its
+     fill's higher contrast (white on a dark colour, the ink on a light one and on every Domestic shade) */
+  { const parts = await p.evaluate(() => { const tr = document.querySelector('#chart table tr'), r = e => { const q = e.getBoundingClientRect(); return { x:q.left, y:q.top, width:q.width, height:q.height } };
+      return { pane:r(tr.children[1]), axis:r(tr.lastElementChild) } });
+    const fills = [...new Set(A.shades.flatMap(x => [x.F, x.D]).map(c => c.toLowerCase()))].filter(c => /^#[0-9a-f]{6}$/.test(c));
+    A.tones = { axis:await badgeTones(p, parts.axis, fills), pane:await badgeTones(p, parts.pane, fills) };
+    A.tones.ideal = Object.fromEntries(fills.map(c => [c, idealInk(c)])) }
+  check('UD427 A: on the price chart each split line\'s axis badge and code tag reads its fill\'s higher-contrast text (white on dark colours, the ink on light ones and on every Domestic shade); a badge and a tag read for each colour',
+    A.shades.length >= 1 && A.tones.axis.every(t => toneOk(t.hex, t)) && A.tones.pane.filter(t => t.badges.length).every(t => toneOk(t.hex, t))
+      && A.tones.pane.some(t => t.badges.length) && A.shades.every(x => A.tones.ideal[x.D.toLowerCase()] === '#171717'), A.tones);
   await p.screenshot({ path:`${SP}/look11_fa5_split.png`, clip:await p.evaluate(() => { const r = document.querySelector('#chart').getBoundingClientRect(); return { x:r.left, y:r.top, width:r.width, height:Math.min(r.height, 760) } }) });
   await p.screenshot({ path:`${SP}/look11_fa5_split_box.png`, clip:await p.locator('.ind-box[data-def="FL52"]').boundingBox() });
   check('FA5: Split Dom / Foreign: each broker a Foreign and a Domestic row (·F, ·D), the Domestic key dashed in a lighter shade (dark text 4.5:1 or more), drawn on the price pane',
@@ -1853,6 +1899,21 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   F.resized = { ...(await geo()), w:Math.round((await p.locator(W).boundingBox()).width) };
   check(`FA6 after a resize (${nm}): the panes at the chart's new width`, F.resized.w !== Math.round(wbox.width) && F.resized.widths.every(x => Math.abs(x) <= 1), F.resized);
   await p.screenshot({ path:`${SP}/look11_refine_inv_${nm}.png`, clip:await p.locator(W).boundingBox() });
+  /* UD427 A: each end badge's text is its fill's higher-contrast one (white or the ink #171717; under 4.5:1 only on the
+     palette colour asked, #d6409f); the first line turned Domestic (its Both/F/D list) ends in a light shade with the ink */
+  const ends = () => p.evaluate(W => [...document.querySelectorAll(W + ' .iw-end')].map(g => [g.dataset.k, g.querySelector('rect').getAttribute('fill'), g.querySelector('text').getAttribute('fill')]), W);
+  const endOk = e => e.length > 0 && e.every(([, f, t]) => t === idealInk(f) && (wcagRatio(f, t) >= 4.5 || f.toLowerCase() === '#d6409f'));
+  F.ends0 = await ends();
+  const k0 = Object.keys(F.win.cols)[0];
+  await p.evaluate(([W, k]) => document.querySelector(`${W} .iw-chip[data-k="${k}"] .iw-side`).click(), [W, k0]); await p.waitForTimeout(250);
+  await p.evaluate(() => document.querySelector('.iw-pside [data-s="D"]')?.click()); await p.waitForTimeout(700);
+  F.ends1 = await ends();
+  const dEnd = F.ends1.find(([k]) => k === `${k0}·D`);
+  check(`UD427 A FA6 window (${nm}): each end badge's text is white on a dark fill and the ink on a light one (the higher contrast, 4.5:1 or more but the colour asked); a Domestic line's badge a light shade with the ink`,
+    endOk(F.ends0) && endOk(F.ends1) && !!dEnd && dEnd[2] === '#171717' && wcagRatio(dEnd[1], '#171717') >= 4.5, { before:F.ends0, domestic:F.ends1 });
+  await p.screenshot({ path:`${SP}/look11_ud427_window_${nm}.png`, clip:await p.locator(W + ' .iw-pane[data-p="2"]').boundingBox() }).catch(() => {});
+  await p.evaluate(([W, k]) => document.querySelector(`${W} .iw-chip[data-k="${k}·D"] .iw-side`)?.click(), [W, k0]); await p.waitForTimeout(250);
+  await p.evaluate(() => document.querySelector('.iw-pside [data-s="B"]')?.click()); await p.waitForTimeout(700);
   /* R4: a line taken off in the window (its red ×): every other line keeps its colour; the panel's list is its own */
   const bOff = Object.keys(F.win.cols)[1];
   if (bOff) { await p.evaluate(([W, b]) => document.querySelector(`${W} .iw-chip[data-k="${b}"] .iw-x`).click(), [W, bOff]); await p.waitForTimeout(600);
@@ -2052,6 +2113,39 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   R['edge_algo_na_' + nm] = NA;
   await c2.close();
 }
+/* UD428 B (the user 2026-12-17, the table of UD421-UD432; EXEC-FEATURE-ADD-17DEC FA6, the final mockup's "added as Both"):
+   in the Broker inventory window, "+ EDGE pick" EDGE algo Followers and then Absorbers each add up to three members as
+   Both lines (the code alone, "Both ▾"), tagged Follower or Absorber, no broker twice (one drawn on any side counts as
+   drawn); the menu says so. The lab build with stand-in EDGE algo parts in DATA (as the EDGE algo block above); else it
+   says why it did not run. */
+{ const ctx = await b.newContext({ viewport:{ width:1440, height:900 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('ud428 ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('u')) { sessionStorage.setItem('u', '1'); localStorage.setItem('ml.broker.collapsed', '0') } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 });
+  const lab = await p.evaluate(() => !!document.querySelector('#flEdge'));
+  const data = lab && await p.waitForFunction(() => document.querySelector('#flowChart').__edgeAlgo?.state().data, null, { timeout:15000 }).then(() => true, () => false);
+  if (!lab || !data) R.ud428 = lab ? 'no stand-in EDGE algo parts in DATA (the EDGE algo block says so)' : 'not in this build (public)';
+  else {
+    await p.waitForFunction(() => document.querySelector('#invBody .inv-plot svg path.inv-ln'), null, { timeout:60000 }).catch(() => {}); await p.waitForTimeout(1200);
+    await p.evaluate(() => document.querySelector('.st[data-sec="inv"] .st-pop').click()); await p.waitForSelector('.fw[data-win="inv"] .iw-chip', { timeout:15000 }).catch(() => {});
+    const W = '.fw[data-win="inv"]', U = {};
+    const chips = () => p.evaluate(W => [...document.querySelectorAll(W + ' .iw-chip')].map(c => ({ k:c.dataset.k, tag:c.querySelector('.iw-tag')?.textContent || '', side:c.querySelector('.iw-side')?.textContent.trim() || '' })), W);
+    U.before = await chips();
+    for (const k of ['fol', 'abs']) {
+      await p.evaluate(W => document.querySelector(W + ' .iw-chips [data-act="edge"]').click(), W); await p.waitForTimeout(300);
+      U[k + 'Menu'] = await p.evaluate(k => { const b = document.querySelector(`.iw-pedge [data-e="${k}"]`); return { item:b ? b.querySelector('small')?.textContent : null, off:!!b?.disabled, note:document.querySelector('.iw-pedge .iw-mnote')?.textContent || null } }, k);
+      await p.evaluate(k => document.querySelector(`.iw-pedge [data-e="${k}"]`)?.click(), k); await p.waitForTimeout(1200);
+      U[k] = await chips(); U[k + 'Note'] = await p.evaluate(W => document.querySelector(W + ' .iw-znote')?.textContent || '', W);
+    }
+    await p.screenshot({ path:`${SP}/look11_ud428_edge_pick.png`, clip:await p.locator(W).boundingBox() }).catch(() => {});
+    const added = (from, to, tag) => to.filter(c => !from.some(x => x.k === c.k)).map(c => ({ ...c, want:tag }));
+    U.fAdded = added(U.before, U.fol, 'Follower'); U.aAdded = added(U.fol, U.abs, 'Absorber');
+    const codes = U.abs.map(c => c.k.split('·')[0]);
+    check('UD428 B FA6 window (lab): EDGE algo Followers and then Absorbers add up to three members each as Both lines (the code alone, "Both ▾"), tagged, no broker twice; the menu says "added as Both"',
+      U.fAdded.length >= 1 && U.fAdded.length <= 3 && U.aAdded.length >= 1 && U.aAdded.length <= 3 && [...U.fAdded, ...U.aAdded].every(c => !c.k.includes('·') && c.side === 'Both ▾' && c.tag === c.want)
+        && new Set(codes).size === codes.length && /each added as Both$/.test(U.folMenu.item || '') && /each added as Both$/.test(U.absMenu.item || '') && /Followers and Absorbers add their members on Both too/.test(U.folMenu.note || ''), U);
+    R.ud428 = U;
+  }
+  await ctx.close() }
 /* EXEC-REFINE-17DEC RF21 (the user 2026-12-17 on a 14" screen: "Contoh lain adalah FLOW timeline"; UI_TABLES_LAYOUT.md L8,
    KNOWN SLOP KS-34): at the laptop widths (less the shell's 56 px rail; 1440 and 1152 too) and on the phone, D and 1H, the
    right panel open: the Flow Timeline head's lines all start at one left edge (one line, or the designed two: the title,
