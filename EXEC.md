@@ -24308,5 +24308,7 @@ Permintaan user 2026-12-17: "Susun rencana eksekusi"; go user 2026-12-17: "Go 1A
   worker (200), worker sehat dan menerima feed beta. Belum dicek dari sesi: membuat alert sebagai admin yang login. User
   mencatat alert nanti juga melayani situs live dan situs live memakai terminal-api-live: ditanyakan (UD341, sebelum
   alert ke live). CI `0aab91f6` dibaca sampai selesai: 4 alur hijau, 2 merah oleh A2-A4 (penunjuk baris
-  SCREENER_ONBOARDING, ERRORS M832; tiga catatan tabel alert di uji edge-bff, M833), keduanya diperbaiki di branch dan
-  menunggu push `main` berikutnya bersama catatan M1. Sisa: M2 (A7-A9), UD337, UD341.
+  SCREENER_ONBOARDING, ERRORS M832; tiga catatan tabel alert di uji edge-bff, M833), keduanya diperbaiki; push `main`
+  `f56df9c0` (izin user untuk perintah push) memulai ulang beta pada `f56df9c0`, lalu catatan status (`240e342e`; M829
+  yang sudah live sejak `6c739f7f` dicatat) dan `alertWorker` di daftar resources railway.ts (`e50dd6f4`, M834). CI `e50dd6f4`
+  dibaca sampai selesai: keempat alur hijau. Sisa: M2 (A7-A9), UD337, UD341.
