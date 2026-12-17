@@ -3,7 +3,7 @@
    on what was just built, at the design system's widths, before a check round. It measures the UI classes of
    KNOWN_SLOP.md that need no knowledge of the page (measure.mjs): KS-01 text cut or wrapped, KS-02 blank space (look),
    KS-03 a list's last row cut, KS-04 something past the screen, KS-06 a blue state line or a native checkbox, KS-08 text
-   over text; then it walks the focus with Tab and measures each focus mark (KS-06: blue, or a ring and an outline at once).
+   over text, KS-34 an icon off its badge's middle, KS-35 a template's codes shown; then it walks the focus with Tab and measures each focus mark (KS-06: blue, or a ring and an outline at once).
    It is a first pass, not the page's look check: a page's own rules (equal gaps, whole rows beside a chart, its states)
    are measured by that page's check (UI_TABLES_LAYOUT.md section 4, CHART_INTERACTIONS.md).
 

@@ -540,6 +540,47 @@ names what to measure.
   }
   ```
 
+### KS-34 An icon not in the middle of its badge
+
+- **Looks like.** The clock in the round alarm mark of a drawing with an alert sits to the right of the circle's middle
+  (M851: 3 px in an 18 px circle); an icon in a selected rail button drawn a little to one side (the shell's Monitor,
+  1.4 px). The user, 2026-12-17: "icon jamnya tidak fully center di dalam lingkaran?" and the rule ("apabila icon ada di
+  dalam badge, maka harus dipastikan alignment horizontally dan vertically", `UI_TABLES_LAYOUT.md` L8).
+- **Why.** A badge that is a `<button>` keeps the browser's own padding (1 px 6 px in Chromium) unless it is reset, so a
+  small badge's content box is narrower than its icon and the icon overflows to one side; or the icon's own drawing is off
+  its viewBox's middle, so a box that is centred still shows it aside. The box is checked, not what is drawn.
+- **Detect (measured).** The probe's `icon-off-centre-in-badge`: for an icon alone in a box of at most 48 px drawn as a
+  shape (rounded, with a fill, a border or a shadow), the middle of its drawn shapes (each SVG shape's box on the screen,
+  half its stroke around it) against the badge's middle; more than 1 px off on either axis fails. Run it with each state of
+  the badge drawn (a selected button, a mark on a chart, an open toast).
+- **Examples.** M851 (the Terminal's `.dr-alarm`; the shell's Monitor icon selected).
+- **Code.** M851, `apps/edge-bff/terminal/src/styles/terminal.css` (fix `fe9e81e8`): the mark centres its one child and has no padding of its own:
+  ```css
+  .dr-alarm{width:18px;height:18px;display:grid;place-items:center;padding:0;border-radius:9px;/* ... */}
+  ```
+- **Picture.** ![KS-34: a 12 px clock 3 px right of its 18 px circle's middle; right: in the middle, padding 0](screenshots/ks34-icon-off-centre-in-badge.png)
+
+### KS-35 An internal code shown where the person reads words
+
+- **Looks like.** The alert dialog's Message field reads "{{ticker}}, {{interval}} Close Crossing 3,440" and its buttons
+  "{{close}}" (M850, the user: "di alert box masih ada tulisan {{}}?"); the Alerts page names an alert "Indicator · I63"
+  instead of "Alpha · Alpha Stochastic" (M841).
+- **Why.** The page shows what the server stores or the code keys on (a template the server fills, a registry id) because
+  the form edits that value directly, or because the table that turns the key into words leaves some keys out (the lab
+  items of a public build).
+- **Detect (measured).** The probe's `template-code-shown`: a `{{name}}` in a text, a field's value or its placeholder. An
+  id: read every label a page derives from a registry with the lab items on (the beta's admin) and off, against the
+  registry's names.
+- **Examples.** M850 (the Terminal's alert dialog), M841 (the Alerts page's names of lab indicators).
+- **Code.** M850, `apps/edge-bff/terminal/src/app/alertModel.ts` (fix `fe9e81e8`): the dialog shows the template in words, each
+  placeholder its example value or its word; the editor shows each as a chip named in words, and what is sent stays the
+  template (`app/alerts.py` `message_of` fills it when the alert fires):
+  ```ts
+  export const messageWords = (t: string, examples: Partial<Record<Placeholder, string>>): string =>
+    messageParts(t).map(x => 'p' in x ? (examples[x.p] || PLACEHOLDER_WORDS[x.p]) : x.text).join('');
+  ```
+- **Picture.** ![KS-35: a message field with {{ticker}} and a {{close}} button; right: the message in words, Close 4,310](screenshots/ks35-template-code-shown.png)
+
 ## Index
 
 Every ERRORS_AND_SOLUTIONS.md entry found or confirmed by a checker, with its classes. "Found or confirmed by a checker"
@@ -736,6 +777,9 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M830 | Terminal on a phone: the intraday note over the time axis's labels | KS-08, KS-04 |
 | M835 | Chart pattern engine, first build: a state on the catch-up clock hid a change, a rule applied at one moment of a pattern's life, a causality check that compared only the fields its author named | KS-18, KS-24, KS-29 |
 | M836 | Chart pattern engine before the final test: a validator listing keys by hand, a length limit counted from another bar, an anchor with another point's knownAt, a mark's rule not applied to the next family, a tie-break that read a name | KS-18, KS-22, KS-23, KS-24 |
+| M841 | The Alerts page names an alert on a lab indicator by its id, under the wrong kind, on the beta | KS-35 |
+| M850 | The alert dialog shows the message's template codes ({{ticker}}) instead of words | KS-35 |
+| M851 | The alarm mark's clock sits 3 px right of its circle's middle | KS-34 |
 
 ### Checker findings with no ERRORS entry
 

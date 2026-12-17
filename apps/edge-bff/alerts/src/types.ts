@@ -11,6 +11,7 @@ export interface Alert {
 export interface AlertEvent {
   event_id: number; alert_id: string; alert_name: string; ticker: string; timeframe: string; fired_at: string;
   bar_time: string | null; data_date: string | null; late: boolean; message: string; sent: Record<string, string>; read_at: string | null;
+  data_words: string;                    // the data the firing read, worded by edge-bff (ERRORS M847)
 }
 export interface Limits { alerts: number; emails_day: number | null; conditions: number }
 export interface Schedule { mode: '24/7' | 'market_hours' | 'custom'; days?: number[]; from?: string; to?: string }

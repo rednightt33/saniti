@@ -169,7 +169,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Pattern Scan: hasil tersimpan mengikuti versi mesin pola | `feature/chart-patterns-cp60-engine-freshness` | A stored Pattern Scan result is fresh only while its data and its engine are the newest (CP60 B) | `889c9960` | beta |
 | Pattern Scan: hak pattern_scan.view | `feature/chart-patterns-cp58-capability` | The capability pattern_scan.view, held by no plan (CP58 A) | `889c9960` | beta |
 
-## Menunggu uji ulang: 719 item
+## Menunggu uji ulang: 728 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -346,6 +346,14 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | edge-bff: build lab halaman dan tahap data set | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
 | EDGE: gambar pertama halaman menunggu hak pengguna | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
 | Terminal: catatan grafik bertumpuk (riwayat dan lencana per jam) | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
+| Halaman Alerts: nama indikator lab di beta | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: dialog alert gambar | EXEC-TERMINAL-ALERTS | 2 | 0 | 0 | 2 | 0 | 0 |
+| Terminal: dialog alert, pilihan sumber | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: alert garis di panel indikator | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: klik kanan gambar | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Notifikasi alert: tanggal data | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: pesan alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Ikon di dalam badge | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1921,11 +1929,60 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M829` | The history note and the hourly badge drawn over each other at the chart's top right | `c975ff05` | live | M829 | 0 |
 
+### Halaman Alerts: nama indikator lab di beta (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M841` | The Alerts page names an alert on a lab indicator by its id, under the wrong kind, on the beta | `f98e69cf` | branch | M841 | 0 |
+
+### Terminal: dialog alert gambar (2)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M842` | Two rows labelled Condition in the alert dialog of a drawing | `f98e69cf` | branch | M842 | 0 |
+| `errors/M843` | A drawing's current value shown with four decimals in the alert dialog (now 3,779.5044) | `f98e69cf` | branch | M843 | 0 |
+
+### Terminal: dialog alert, pilihan sumber (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M844` | The alert dialog's source choice cuts the output's name for a long indicator title | `f98e69cf` | branch | M844 | 0 |
+
+### Terminal: alert garis di panel indikator (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M845` | An alert on a line drawn on an indicator or Flow pane cannot be made from the Terminal | `f98e69cf` | branch | M845 | 0 |
+
+### Terminal: klik kanan gambar (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M846` | Right-click on a drawing that is not selected offers no Add alert | `f98e69cf` | branch | M846 | 0 |
+
+### Notifikasi alert: tanggal data (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M847` | Alert toast and browser notification do not say the date of the data the firing read | `f98e69cf` | branch | M847 | 0 |
+
+### Terminal: pesan alert (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M850` | The alert dialog shows the message's template codes ({{ticker}}) instead of words | `fe9e81e8` | branch | M850 | 0 |
+
+### Ikon di dalam badge (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M851` | The alarm mark's clock sits 3 px right of its circle's middle | `fe9e81e8` | branch | M851 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 719 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 728 |
 | `fixed` | diuji ulang agen lain: beres | 253 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 13 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1935,7 +1992,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 143 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 35 |
-| **Total** | | **1291** |
+| **Total** | | **1300** |
 
 Dari 112 baris `open`, 47 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

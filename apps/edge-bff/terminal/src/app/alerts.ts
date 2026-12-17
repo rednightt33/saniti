@@ -10,7 +10,7 @@ import { alertsApi, alertsByDrawing } from '../data/alertsApi';
 import type { Alert, AlertTimeframe, Notify } from '../data/alertsApi';
 import { openAlertDialog } from './alertDialog';
 import type { AlertDrawingTarget, AlertSourceOption } from './alertDialog';
-import { kindOf } from './alertModel';
+import { kindOf, outputLabel, preferred } from './alertModel';
 import type { Source } from './alertModel';
 import type { Ctx } from './context';
 import FLOW_REG from '../data/flowRegistry.json';
@@ -46,7 +46,8 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   alertsApi.settings().then(s => { const n = (s.settings as { notify?: Partial<Notify> }).notify; if (n && typeof n === 'object') notify = n }, () => {});
 
   function sources(): AlertSourceOption[] {
-    const out: AlertSourceOption[] = PRICE.map(([s, label]) => ({ id: `price:${s.field}`, label, source: s, unit: s.field === 'volume' ? 'raw_volume' : 'price', kind: 'value' }));
+    const out: AlertSourceOption[] = PRICE.map(([s, label]) => ({ id: `price:${s.field}`, label, source: s, unit: s.field === 'volume' ? 'raw_volume' : 'price', kind: 'value',
+      group: 'price', groupLabel: 'Price', outLabel: label, pid: null }));
     for (const x of ctx.Ind.alertSources?.() ?? []) {
       const params = Object.fromEntries(Object.entries(x.params).filter(([, v]) => v !== undefined));
       const source: Source = x.flowId ? { kind: 'flow', metric: x.flowId, output: x.output, params } : { kind: 'indicator', indicator: x.reg.id, output: x.output, params };
@@ -55,13 +56,19 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
       const o = x.reg?.outs?.find((y: any) => y.k === x.output);
       const label = x.title.endsWith(x.label) || x.label === x.title ? x.title : `${x.title} · ${x.label}`;
       out.push({ id: x.key, label, source, kind, unit: x.flowId ? FLOW_UNIT[x.flowId] ?? null : x.reg?.unit ?? null, flow: !!x.flowId,
+        group: `ind:${x.uid}`, groupLabel: x.base, outLabel: outputLabel(x.label, x.title, x.base), pid: x.pid,
         ...(Array.isArray(o?.categories) ? { categories: o.categories.map((c: any) => ({ key: String(c.key), label: String(c.label) })) } : {}) });
     }
     return out;
   }
+  /* what a drawing's condition can read (ERRORS M845): on the price chart a price field or a line drawn on the price scale
+     (an overlay); on an indicator's pane (set pane_<pid>) that pane's lines */
+  const subjectsOf = (all: AlertSourceOption[], setId: string) => all.filter(s => s.kind === 'value' && (setId.startsWith('pane_')
+    ? s.pid === setId.slice(5) : (s.source.kind === 'price' && s.source.field !== 'volume') || (!s.pid && s.unit === 'price')));
   function open(key?: string, drawing?: AlertDrawingTarget) {
-    const all = sources(), pick = key ? all.find(s => s.id === key) ?? all.find(s => s.id.startsWith(key)) : undefined;
-    openAlertDialog({ ticker, timeframe, sources: all, priceNow: ctx.closes[ctx.closes.length - 1] ?? null, ...(pick ? { source: pick.id } : {}), ...(drawing ? { drawing } : {}), ...(notify ? { notify } : {}),
+    const all = sources(), pick = key ? all.find(s => s.id === key) ?? preferred(all.filter(s => s.id.startsWith(key))) : undefined;
+    const target = drawing ? { ...drawing, subjects: subjectsOf(all, drawing.setId).map(s => s.id) } : undefined;
+    openAlertDialog({ ticker, timeframe, sources: all, priceNow: ctx.closes[ctx.closes.length - 1] ?? null, ...(pick ? { source: pick.id } : {}), ...(target ? { drawing: target } : {}), ...(notify ? { notify } : {}),
       onSaved: () => { refresh() } });
   }
 
@@ -81,6 +88,33 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
     e.preventDefault(); open();
   });
   ctx.Ind.addAlert = (key?: string) => open(key);
+  /* ERRORS M845, the user 2026-12-17 ("Alert mengikuti aturan panel yang baru ... yang still adalah letak horizontal
+     linenya"): an alert on a line drawn on an indicator's pane reads the pane as it is set. After the pane's settings
+     change, each such alert gets the pane's series with its new settings (CONTRACT.md 2.1: PATCH with the new conditions,
+     which edge-bff and the worker check again); the line and its level stay. A pane that is gone, or no longer draws the
+     series the alert reads, leaves the alert as it is. */
+  let followTimer: ReturnType<typeof setTimeout> | undefined;
+  const sameSeries = (a: Source, b: Record<string, unknown>) => a.kind === b.kind && (a.kind === 'indicator' ? a.indicator === b.indicator
+    : a.kind === 'flow' ? a.metric === b.metric : false) && (a as { output?: string }).output === b.output;
+  async function followPanes() {
+    const now = sources();
+    let patched = 0;
+    for (const a of alerts) {
+      if (a.ticker !== ticker) continue;
+      let changed = false;
+      const conditions = a.conditions.map(c => {
+        if (c.kind !== 'drawing' || !c.drawing.set_id.startsWith('pane_')) return c;
+        const pid = c.drawing.set_id.slice(5), subject = c.subject as Record<string, unknown>;
+        const cur = now.find(s => s.pid === pid && s.kind === 'value' && sameSeries(s.source, subject));
+        if (!cur || JSON.stringify(cur.source) === JSON.stringify(subject)) return c;
+        changed = true; return { ...c, subject: cur.source };
+      });
+      if (!changed) continue;
+      try { await alertsApi.patch(a.alert_id, { conditions: conditions as Alert['conditions'] }, a.revision); patched++ } catch { /* refused or gone: read again below */ }
+    }
+    if (patched) refresh();
+  }
+  (ctx.Ind.saved ||= []).push(() => { clearTimeout(followTimer); followTimer = setTimeout(followPanes, 600) });
   refresh();
   const edit = (a: Alert) => openAlertDialog({ ticker, timeframe: a.timeframe, sources: sources(), edit: a, onSaved: () => { refresh() } });
   /* EXEC-TERMINAL-ALERTS A8: the Alerts page's New alert and Edit open this dialog (one dialog for both pages) through the

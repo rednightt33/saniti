@@ -23,6 +23,13 @@
   .lab{flex:0 0 78px;color:var(--text-2);font-size:12px}
   .seg button{white-space:nowrap}
   .num{font-weight:600;font-variant-numeric:tabular-nums}
+  /* KS-34: an 18 px round mark with a 12 px icon; the wrong one keeps the button's default padding */
+  .mark{width:18px;height:18px;display:grid;place-items:center;border-radius:9px;background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--border);border:0;cursor:pointer;padding:0 0 0 6px}  /* a padding the icon does not fit beside */
+  .mark.flush{padding:0}
+  .note{font-size:11px;color:var(--text-3)}
+  /* KS-35 */
+  .msg{width:200px;height:44px;font:inherit;font-size:12px}
+  .msgv{font-size:12px}
   /* KS-01 */
   .headline{font-size:13px;line-height:1.4;width:268px}
   .ell{display:block;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -189,6 +196,25 @@
       <div class="clamp cut">Net buy of the five largest brokers over 20 sessions above its 120-session band, on the Regular board only</div>
       <div class="val">Value 12</div>
     </div>
+  </div>
+</section>
+<section class="pair" id="ks34">
+  <div class="side wrong"><div class="cap">KS-34 an icon off its badge's middle</div>
+    <div class="row"><button class="mark" type="button" aria-label="1 alert"><svg viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg></button><span class="note">a padding pushes it 3 px right</span></div>
+  </div>
+  <div class="side right"><div class="cap">The icon in the middle, both axes</div>
+    <div class="row"><button class="mark flush" type="button" aria-label="1 alert"><svg viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg></button><span class="note">padding 0, the grid centres it</span></div>
+  </div>
+</section>
+
+<section class="pair" id="ks35">
+  <div class="side wrong"><div class="cap">KS-35 a template's codes shown</div>
+    <div class="panel"><div class="row"><span class="lab">Message</span><textarea class="msg" aria-label="Message">{{ticker}}, {{interval}} Close crossing 4,300</textarea></div>
+    <div class="row end"><button class="btn sm">{{close}}</button></div></div>
+  </div>
+  <div class="side right"><div class="cap">Its words, with example values</div>
+    <div class="panel"><div class="row"><span class="lab">Message</span><span class="msgv">AAAQ, 1D Close crossing 4,300</span></div>
+    <div class="row end"><button class="btn sm">Close <span class="num">4,310</span></button></div></div>
   </div>
 </section>
 <script>

@@ -242,7 +242,7 @@ const paths = {
         element("path", { d: "M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" })),
     spark: element("path", { d: "m3 16 4-5 4 3 5-8 5 3" }), filter: element("path", { d: "M3 5h18l-7 8v6l-4 2v-8Z" }),
     // EXEC-NAV-LEFT (user 2026-11-09, icon set 2; Screener the funnel): the pages' icons in the left menu
-    navMonitor: element(fragment, null, element("path", { d: "M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z" }), element("path", { d: "M18.5 15l.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8z" })),
+    navMonitor: element(fragment, null, element("path", { d: "M10.9 3.4l1.8 4.2L16.9 9.4l-4.2 1.8L10.9 15.4l-1.8-4.2L4.9 9.4l4.2-1.8z" }), element("path", { d: "M17.4 15.4l.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8z" })),   // ERRORS M851: drawn in the middle of its 24 px box (it was 1.1 right, 0.4 up)
     navTerminal: element(fragment, null, element("rect", { x: "3", y: "4", width: "18", height: "16", rx: "2" }), element("path", { d: "M6.5 15.5l3.5-4 3 2.5 4.5-6" })),
     navBacktest: element(fragment, null, element("circle", { cx: "12", cy: "13", r: "7.5" }), element("path", { d: "M12 9.5V13l2.5 1.5M9.5 3h5M12 3v2.5" })),
     navScreener: element("path", { d: "M4 5h16l-6 7.5V19l-4 1.5v-8z" }),
@@ -3342,9 +3342,9 @@ const alertNotices = (() => {
     function paint() {
         const more = shown.length - MAX_SHOWN;
         box.innerHTML = shown.slice(-MAX_SHOWN).reverse().map(e => `<div class="edge-alert-toast" data-ev="${e.event_id}" role="status">
-            <div class="eat-top"><b>${esc(e.alert_name)}</b><span class="eat-t">${esc(e.ticker)} · ${esc(WIB.format(new Date(e.fired_at)))} WIB${e.late ? " · late" : ""}</span>
+            <div class="eat-top"><b>${esc(e.alert_name)}</b><span class="eat-t">${esc(e.ticker)} · ${esc(WIB.format(new Date(e.fired_at)))} WIB</span>
             <button type="button" class="eat-x" data-x="${e.event_id}" aria-label="Close this notification">×</button></div>
-            <div class="eat-m">${esc(e.message)}</div>
+            <div class="eat-m">${esc(e.message)}</div>${e.data_words ? `<div class="eat-d">${esc(e.data_words)}</div>` : ""}
             <div class="eat-a"><button type="button" data-open="${e.event_id}">Open chart</button><button type="button" data-log>Log</button></div></div>`).join("")
             + (more > 0 ? `<button type="button" class="edge-alert-more" data-log>+${more} more</button>` : "");
     }
@@ -3359,7 +3359,8 @@ const alertNotices = (() => {
         unread += 1; dot();
         if (toast) { shown.push(e); paint(); }
         if (browser && typeof Notification !== "undefined" && Notification.permission === "granted" && (document.hidden || !document.hasFocus())) {
-            try { const n = new Notification(`${e.alert_name} · ${e.ticker}`, { body:e.message, tag:`edge-alert-${e.event_id}` }); n.onclick = () => { window.focus(); openChart(e); n.close(); }; } catch { /* the browser refused */ }
+            // ERRORS M847: the notice says the date of the data it read (the server's words, as the toast and the Log)
+            try { const n = new Notification(`${e.alert_name} · ${e.ticker}`, { body:e.data_words ? `${e.message}\n${e.data_words}` : e.message, tag:`edge-alert-${e.event_id}` }); n.onclick = () => { window.focus(); openChart(e); n.close(); }; } catch { /* the browser refused */ }
         }
         if ((toast || browser) && e.sound) play(e.sound);
     }

@@ -145,8 +145,10 @@ def test_a_firing_is_applied_once_with_its_trigger_schedule_and_log(app, store, 
     log = app.get('/api/v1/alerts/log').json()
     assert log['unread'] == 1 and log['events'][0]['message'] == 'BBRI, 1D at 2,560'
     assert log['events'][0]['sent'] == {'toast': 'sent', 'browser': 'sent'}
+    assert log['events'][0]['data_words'] == '1D bar of 2026-12-17'               # ERRORS M847: the data's date, worded once
     # A8: the stream's row carries what was sent and the sound its alert asks for (the shell plays it with a sent toast)
     row = s.events_after(o, 0)[0]
+    assert A.event_of(row)['data_words'] == '1D bar of 2026-12-17'                 # the stream sends event_of(row)
     assert row['sent'] == {'toast': 'sent', 'browser': 'sent'} and row['sound'] == NOTIFY['sound'] and row['ticker'] == 'BBRI'
     # a triggered (once) alert fires no more
     assert s.apply({'firing_id': fid + 'b', 'alert_id': once['alert_id'], 'values': {}}, _star, 60) is None
@@ -214,6 +216,7 @@ def test_a_firing_for_a_bar_closed_over_an_hour_before_goes_to_the_log_only(app,
                     'values': {}}, _star, 60) is not None
     e = app.get('/api/v1/alerts/log').json()['events'][0]
     assert e['late'] is True and e['sent'] == {'toast': 'too_late', 'browser': 'too_late', 'email': 'too_late'}
+    assert e['data_words'] == '1D bar of 2026-12-17T09:05 · late'
     with store.connect() as c:
         assert c.execute("SELECT count(*) AS n FROM edge_bff.email_outbox WHERE purpose='alert'").fetchone()['n'] == 0
 
@@ -270,3 +273,19 @@ def test_the_log_is_purged_after_90_days(app, store):
     with store.connect() as c:
         assert A.purge_alert_events(c, 100) == 1
         assert [r['firing_id'] for r in c.execute('SELECT firing_id FROM edge_bff.alert_events').fetchall()] == ['new']
+
+
+def test_the_data_a_firing_read_is_worded_once_for_every_notice():
+    """ERRORS M847 (the design system: every figure says the date of its data; ALERTS_MOCKUP box 10): the toast, the browser
+    notification, the email and the Log say which data a firing read, in the same words (app/alerts.py data_words)."""
+    from datetime import date
+    assert A.data_words('1D', None, '2026-12-16', False) == 'Broker data of Wed 16 Dec'
+    assert A.data_words('1D', None, date(2026, 12, 16), True) == 'Broker data of Wed 16 Dec · late'
+    assert A.data_words('15m', '2026-12-17 10:30', None, False) == '15m bar of 2026-12-17 10:30'
+    assert A.data_words('1h', None, None, True) == 'late' and A.data_words('1h', None, None, False) == ''
+    mail = A.alert_email({'name': 'BBCA trend line break', 'ticker': 'BBCA', 'timeframe': '15m'}, 'BBCA crossed the line at 9,875',
+                         datetime(2026, 12, 17, 3, 30, tzinfo=timezone.utc), '2026-12-17 10:30', None, False)
+    assert '15m bar of 2026-12-17 10:30.' in mail['text']
+    flow = A.alert_email({'name': 'Net crossing', 'ticker': 'BBCA', 'timeframe': '1D'}, 'Net % 13.4% crossed 12.7%',
+                         datetime(2026, 12, 17, 10, 30, tzinfo=timezone.utc), None, '2026-12-16', False)
+    assert 'Broker data of Wed 16 Dec.' in flow['text']
