@@ -8980,6 +8980,22 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M819 — The Terminal decided the 10-minute stream and the hourly candle by `edge.can()` on an item key, which only the admin's `*` ever holds in the page: no Paid, Free or visitor principal would have got them at the release (found 2026-12-17 testing the load test's account; fixed in `c7b2fbf5`, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** the session of an account holding `terminal.dataset:live` (by an override) lists `['terminal.multichart',
+  'terminal.view']` as its capabilities; `edge.can('terminal.dataset:live')` in the page is false for it, true only under
+  `*` (`shared/edge-session.ts` `can`: "an item key is false unless `*` is held (use catalog(kind))").
+- **Verified cause:** `terminal/src/data/live.ts` opened the stream with `edge.can(LIVE_CAPABILITY)` (tahap 1, when only
+  the beta's owner held it, which hid the gap) and the hourly candle the same way (`cfa88f4f`). The server's checks were
+  right; the page never asked.
+- **General class:** a page that decides an item right (`<family>:<id>`) with `edge.can()`; a search of the pages found
+  no other.
+- **Solution (the page; the server stays the guarantee):** `lockRules` reads the catalog of kind `dataset` beside the
+  indicator catalogs, and `Locks.dataset(id)` answers; `*` holds every data set without a read. Tests:
+  `terminal/tests/data/dataset_locks.test.ts`; the load test's account checked through `/api/v1/catalog/dataset`.
+- **Status:** fixed on the branch; reaches the sites with the next push of `main` and move of `live`, before any release.
+  Tested by its author only (RECHECK.md).
+
 ### M818 — CI red on `2efd0af0` (the beta and the live site run it): the public-build scan read the lab data set "live" as a leaked item (found 2026-12-16 glancing at the CI after the promotion; fixed in `b1d785cd`, on the live site since 2026-12-16 (`live` `ae193e65`), tested by its author only)
 
 - **Symptom:** Backend tests, job edge-bff (branch run of `2efd0af0`): 1 failed of 1,581,

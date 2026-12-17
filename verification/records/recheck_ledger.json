@@ -31079,6 +31079,54 @@
    "fix_note": "",
    "author_test": "the SSE event parser on a split stream; no run yet",
    "evidence": "EXEC.md EXEC-SYNC-15DES register, 2026-12-16"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-SYNC-15DES",
+   "fix_commits": [
+    "c7b2fbf5"
+   ],
+   "recheck_action": "Sign in as a Free and a Paid account and as a visitor on a build with live and live_hourly released and granted, and check the Terminal opens the 10-minute stream (Paid) and the hourly candle (Free, visitor) on its own; look in every page for another edge.can() of an item key.",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M819"
+   ],
+   "key": "errors/M819",
+   "finding_id": "M819",
+   "area": "Terminal: keputusan data 10 menit dan per jam di halaman",
+   "title": "The Terminal decided the live data by edge.can() on an item key, true for the admin alone",
+   "finding": "A session holding terminal.dataset:live by an override lists only flags as capabilities; terminal/src/data/live.ts opened the stream with edge.can(LIVE_CAPABILITY) and the hourly candle with edge.can(HOURLY_CAPABILITY), both false for anyone but '*'.",
+   "fix_note": "lockRules reads the catalog of kind dataset; Locks.dataset(id)",
+   "author_test": "terminal tests/data/dataset_locks.test.ts 2 passed, 55 with the lock and live-feed tests; the build",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M819"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-SYNC-15DES",
+   "fix_commits": [
+    "0dcb1a24"
+   ],
+   "recheck_action": "",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "key": "feature/exec-idx-redis-pilot-load-test-job",
+   "finding_id": "EXEC-IDX-REDIS-PILOT-T2-LOADJOB",
+   "area": "Job uji beban dan akunnya (SY16 A)",
+   "title": "The load test job: its own account, the run, the take-down",
+   "finding": "A checker checks scripts/onboarding/loadtest_job.py: the account is made in one transaction with its audit rows and the trigger of 20261119_070 satisfied, under .invalid (nobody's mailbox), on the default plan; its two overrides end within two hours even if the job dies; the take-down runs whatever the test does (an exception, a refusal) and leaves the account disabled, unmarked, without overrides and sessions; the password, a cookie and the address are never printed or stored outside the process.",
+   "fix_note": "",
+   "author_test": "apps/edge-bff tests/test_loadtest_job.py 2 passed (sign-in on the live site in pre-launch mode, the catalog and the limit, the audit rows, the take-down)",
+   "evidence": "EXEC.md EXEC-SYNC-15DES register"
   }
  ]
 }

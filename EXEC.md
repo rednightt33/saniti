@@ -23812,6 +23812,12 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
   akun yang bisa login sendiri. Usul: satu akun tes khusus uji beban (alamat buatan, ditandai test account lewat audit,
   kata sandi dibuat di dalam job dan tidak pernah tercetak, `terminal.dataset` `live` dan `terminal.live_streams` 1000
   sebagai pengecualian beralasan), dicabut dan dinonaktifkan sesudah uji. Dibutuhkan sebelum uji beban.
+- Dibangun 2026-12-17 (diuji pembuatnya saja): job uji beban (`0dcb1a24`) dan perbaikan M819 (`c7b2fbf5`: halaman
+  membaca hak dataset dari katalog; tanpa ini hanya admin yang pernah mendapat data 10 menit dan candle per jam).
+- SY17 (ditanyakan 2026-12-17 di chat dengan konteks; menahan rilis data 10 menit dan UD214): menjalankan uji beban di
+  situs live: 1.000 aliran selama 5 menit dari satu akun khusus yang dibuat, diberi pengecualian beralasan, lalu langsung
+  dinonaktifkan oleh job yang sama; dan deploy perbaikan M819 (push `main`, pindah `live`; pengguna tidak melihat
+  perubahan karena kedua data masih preview).
 - SY14 (ditanyakan 2026-12-16 di chat dengan konteks; tidak menahan apa pun): label di halaman masih "Live · 10 min delay"
   untuk data tertunda 10 menit; usul diganti agar tidak menyebut "live" (mis. "Delayed 10 min · updated HH:MM WIB"),
   menunggu kata user.
