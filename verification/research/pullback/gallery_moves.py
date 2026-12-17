@@ -17,12 +17,20 @@ from boa import load, EXPIRY, N_PA
 from gallery import HTML
 
 SEED, MIX = 20261218, {'success': 6, 'fail': 6, 'expired': 4}
+# the bars shown after the entry (the user 2026-12-17: "Saya perlu lihat movement selanjutnya lebih jauh lagi dibanding
+# sekarang yg kau kasih"): three times the daily expiry, four times the 1-hour one (about 20 sessions); the 2R rule's own
+# window stays shaded. A signal is shown only when all these bars lie in the training data.
+VIEW = {'1D': 60, '4h': 90, '1h': 140}
+_LEN = {}
+def length(ind, tk, tf):
+    if (tk, tf) not in _LEN: _LEN[(tk, tf)] = len(load(f'{ind}/{tk}_{tf}.csv.gz'))
+    return _LEN[(tk, tf)]
 UP, DOWN = '#26a69a', '#ef5350'
 HIGH_WORD = {'W': 'mingguan', 'D': 'harian', '4h': '4 jam'}
 CTX = {'1D': 'W', '4h': 'D', '1h': 'D'}
 
 
-def pick(sig, tf, rng):
+def pick(sig, tf, rng, ind):
     g = sig[(sig.tf == tf) & (sig.not_entered == 0) & sig.label.notna()]
     big = g['cls'].value_counts(); g = g[g['cls'].isin(big[big >= 50].index)]   # orders with a readable sample only
     out, used = [], set()
@@ -31,6 +39,7 @@ def pick(sig, tf, rng):
         for _, r in pool.iterrows():
             if r.ticker in used: continue
             if sum(1 for x in out if x.cls == r.cls) >= 2: continue
+            if int(r.t) + VIEW[tf] > length(ind, r.ticker, tf) - 1: continue
             out.append(r); used.add(r.ticker)
             if sum(1 for x in out if x.label == lab) == k: break
     return [out[i] for i in rng.permutation(len(out))]
@@ -41,7 +50,7 @@ def chart(d, r, tf):
     t, tA, c1 = int(r.t), int(r.tA), int(r.c1)
     a = next((i for i in range(c1 + 1, N_PA + 1) if H[tA - i] > H[tA - c1]), c1 + 1)
     first = min(x for x in (tA - a, int(r.tB), int(r.tO)) if x >= 0)
-    lo, hi = max(0, first - 15), min(len(d) - 1, t + EXPIRY[tf])
+    lo, hi = max(0, first - 20), min(len(d) - 1, t + VIEW[tf])
     x = np.arange(lo, hi + 1)
     fig = plt.figure(figsize=(12.8, 7.6), dpi=100)
     ax = fig.add_axes([0.01, 0.03, 0.98, 0.94])
@@ -52,7 +61,7 @@ def chart(d, r, tf):
     span = np.nanmax(H[lo:hi + 1]) - np.nanmin(L[lo:hi + 1])
     entry, cut = float(r.entry), float(r.cut)
     tgt = entry + 2 * (entry - cut)
-    ax.axvspan(t + 0.5, hi + 0.5, color='#f5f5f5', lw=0, zorder=0)
+    ax.axvspan(t + 0.5, min(hi, t + EXPIRY[tf]) + 0.5, color='#ececec', lw=0, zorder=0)
     ax.axvline(t + 0.5, color='#888888', ls='--', lw=1)
     ax.hlines(H[tA - a], tA - a, tA, color='#111111', lw=2)
     ax.plot([tA - c1], [L[tA - c1]], 'o', color='#1e6fff', ms=9)
@@ -81,7 +90,7 @@ INTRO = ("__N__ gambar dari data harga nyata periode latihan (tanpa nama saham, 
          "gerakan sesudah entri. Huruf di bawah candle: B = label BULL Alpha Extract (BDO), O = outlier Alpha Volatile (titik merah "
          "di bawah pita), A = candle tembus Candle A (segitiga ungu; garis hitam = level Candle A, titik biru = Candle 1). Garis "
          "putus-putus abu = entri (open candle berikutnya sesudah kejadian terakhir); garis abu tebal = harga entri; merah putus-putus "
-         "= titik batal (low Candle 1); hijau putus-putus = target 2R; area abu muda = jendela hasil (__EXP__ candle). Judul menyebut "
+         "= titik batal (low Candle 1); hijau putus-putus = target 2R; area abu muda = jendela aturan 2R (__EXP__ candle), sesudahnya gerakan lanjutan sampai __VIEW__ candle sesudah entri. Judul menyebut "
          "urutannya dan posisi timeframe besar terhadap EMA. Nilai gerakannya sendiri: apakah ini gerakan yang Anda anggap works? "
          "Bila tidak atau ragu, tulis alasannya.")
 
@@ -92,13 +101,13 @@ if __name__ == '__main__':
     rng = np.random.default_rng(SEED)
     for tf, tag, word in (('1D', 'BOA1D', 'harian'), ('1h', 'BOA1H', '1jam')):
         items, key = [], {}
-        for k, r in enumerate(pick(sig, tf, rng), 1):
+        for k, r in enumerate(pick(sig, tf, rng, ind), 1):
             d = load(f'{ind}/{r.ticker}_{tf}.csv.gz')
             iid = f'{"d" if tf == "1D" else "h"}{k:02d}'
             items.append({'id': iid, 'dir': f'{r.cls} · {context(r, tf)}', 'img': chart(d, r, tf)})
             key[iid] = {'ticker': r.ticker, 'key': r.key, 'cls': r.cls, 'label': r.label, 'ret': round(float(r.ret), 4)}
         html = (HTML.replace('__TITLE__', f'Galeri gerakan B/O/A ({"harian" if tf == "1D" else "1 jam"})')
-                .replace('__INTRO__', INTRO.replace('__N__', str(len(items))).replace('__EXP__', str(EXPIRY[tf])))
+                .replace('__INTRO__', INTRO.replace('__N__', str(len(items))).replace('__EXP__', str(EXPIRY[tf])).replace('__VIEW__', str(VIEW[tf])))
                 .replace('__QUESTION__', 'Lihat gerakan sesudah entri: apakah ini gerakan yang Anda anggap works?')
                 .replace('Ya, pullback<kbd>1</kbd>', 'Works<kbd>1</kbd>').replace('Bukan<kbd>2</kbd>', 'Tidak<kbd>2</kbd>')
                 .replace("'pb-g1-'", "'boa-g1-'").replace('__ITEMS__', json.dumps(items)).replace('__TAG__', tag))
