@@ -23478,6 +23478,13 @@ ulang, DATABASE_CHANGELOG 2026-12-16); (2) deploy telegram-monitor (sudah 2026-1
 sekitar 1,2-1,8 jam, lalu cache Postgres dibuang (boleh 3 saham dulu); (6) deploy beta (edge-bff) dengan tujuh pilihan
 (sudah 2026-12-16, `07f2d554`); (7) uji besar (UD275, UD309, sekitar 47 juta baris).
 
+**Pengecekan 2026-12-17 (go user: "jalankan pengecekan integritas angka ... 3 agents sonnet 5.5 high, temuan kamu yg verifikasi
+dan betulkan, setelah itu jalankan 4 dan 5"):** check round `agents_20261217-edgealgo-r1`; angka cocok dengan data mentah;
+perbaikan ERRORS M825-M827 (`a2260806f`), pertanyaan UD321-UD323 (M828), sisa di PLAN.md EDGE-ALGO-OPEN; uji besar tahap 1
+(`verification/edge_algo/large_test/REPORT_v1.md`): tidak ada yang lulus. Deploy 2026-12-17 ("Jalankan ketiganya"): migrasi
+`20261216_100` diterapkan di dev, beta `a867a3e1`, publisher membangun ulang 89 saham lalu kembali `daily` (`13c88cdf`)
+(RAILWAY_CHANGELOG 2026-12-17). Panduan menambah algoritma: `EDGE_ALGO.md`.
+
 **Urutan deploy yang wajib (dibaca dari kode 2026-12-15 saat penggabungan):** build lab Terminal selalu mengirim
 `"algo": true` ke `/bundle` (`data/live.ts`, `algoHooks.algo` dipasang oleh `app/algo/index.ts`; `labHooks` sejak penggabungan `main` 2026-12-16), sedangkan terminal-api
 yang berjalan menolak kolom yang tidak dikenalnya (`extra='forbid'`, `BundleRequest`). Jadi push `main` yang membawa

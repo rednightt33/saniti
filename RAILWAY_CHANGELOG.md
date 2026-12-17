@@ -1,5 +1,28 @@
 # Railway changelog
 
+## 2026-12-17 — EDGE algo fixes (check round agents_20261217-edgealgo-r1): migration 20261216_100 on dev, the beta (`edge-bff`) on `a867a3e1`, terminal-publisher rebuilt 89 stocks then back on `daily`; the live site on `386d848b` (another session's move, recorded here)
+
+- **The user's go (2026-12-17):** "Jalankan ketiganya", answering "Boleh saya jalankan ketiga langkah deploy ini?" (the
+  migration with the recompute of 89 stocks, the publisher upload, the push of `main` to the beta; the live site not moved).
+- **Before (04:40 UTC):** `main` and `live` `386d848b` (another session's push and move at 01:07-01:09 UTC, not in this file
+  when read: edge-bff `01ee73ec`, **`edge-bff-live` `14105ccc`** SUCCESS 01:09:42 UTC on `386d848b`); terminal-publisher
+  `b7f68fc6` (daily); no deployment waiting or building; no user run; broker data through 2026-12-15.
+- **Order:**
+  1. Migration `20261216_100_edge_algo_staged_read.sql`: DRYRUN `migration20261216_100_dryrun` (ATIC 2018-06-25 became
+     `move` in the rolled-back recompute), APPLY 04:43 UTC (DATABASE_CHANGELOG).
+  2. **`main` `386d848b` → `a867a3e1`** (fast-forward, 04:44:44 UTC): **`edge-bff` (the beta) `579b56da`** SUCCESS (rollback
+     `01ee73ec`); screener-worker `cdadb6de` SKIPPED. The beta `/version` `a867a3e1`.
+  3. terminal-publisher: `TERMINAL_TICKERS=<the 89 stocks with a stored move beyond ±35 %>` and `TERMINAL_PUBLISH_MODE=edge_algo`
+     (`--skip-deploys`), **`deab725b`** SUCCESS 04:46 UTC (a CLI upload of `git archive a867a3e1 apps/terminal-publisher`, tree
+     `36d6dd37`); Run Now (the session's worker was down between 04:47 and 07:09 UTC; the run started 07:10): 89 stocks
+     refreshed in 274 s (149,852 sessions), 862 stocks' files rewritten (528 changed, 6.7 MB), `done` 405 s, no error. Then
+     `daily` again, `TERMINAL_TICKERS` removed, **`13c88cdf`** SUCCESS 07:17 UTC (the same tree, no run started).
+  4. The cache dropped (`--evict-now`).
+- **Checks (after):** `edge_algo_day` holds no return beyond ±35 % (142 sessions of 89 stocks now `move`, ATIC 2018-06-25
+  among them); 862 stocks, 1,379,936 day rows. The beta `/ready` 200, the live site `/ready` 200 on `386d848b`. Not checked
+  from the session: the beta as the admin (the owner's login).
+- **Not changed:** the live site (`386d848b`), terminal-api, the workers; no variable left changed on the publisher.
+
 ## 2026-12-17 — The beta (`edge-bff`) and the live site (`edge-bff-live`) on `6b9b38b0`: the streams an account holds read from its plan; the 10-minute data at preview (the admin and the load test's account only)
 
 - **The user's words (2026-12-17):** "Akun khusus uji beban, ok deploy sync dulu", answering the question that named the

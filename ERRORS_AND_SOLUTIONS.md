@@ -8996,7 +8996,7 @@ in its staleness check.
 - **Lesson for new data:** a threshold described by a share of events is measured on the stored data before it is called
   so; old broker data with a balance gap is named in a rule's assumptions.
 
-### M827 — EDGE algo records: catalog NULL rules, a hysteresis test that read the wrong predecessor, sizes and statuses not measured (found 2026-12-17 by the check round agents_20261217-edgealgo-r1, findings A-05, B-03, B-04, B-05; fixed in `a2260806f`, on the branch; tested by its author only)
+### M827 — EDGE algo records: catalog NULL rules, a hysteresis test that read the wrong predecessor, sizes and statuses not measured (found 2026-12-17 by the check round agents_20261217-edgealgo-r1, findings A-05, B-03, B-04, B-05; fixed in `a2260806f`, on the beta since 2026-12-17 (`a867a3e1`), migration applied; tested by its author only)
 
 - **Symptom and cause (VERIFIED):** `Column_Catalog` gave `price_z10`/`price_z20` a NULL rule without the code's "at least
   100 returns of the 120 and a positive SD" (B-05); `test_edge_algo_sql.py` checked a kept member against the last but one
@@ -9009,7 +9009,7 @@ in its staleness check.
   tested on its own (part open: PLAN.md EDGE-ALGO-OPEN).
 - **Lesson for new data:** a catalog NULL rule is written from the code's CASE, not from the intent.
 
-### M826 — EDGE algo: a return of +22,418 % (ATIC, a right issue's wrong terms) and a −48 %/+97 % price glitch (WGSH) entered the correlations (found 2026-12-17 by the check round agents_20261217-edgealgo-r1, findings A-01, A-02; fixed in `a2260806f`, on the branch, not applied; tested by its author only)
+### M826 — EDGE algo: a return of +22,418 % (ATIC, a right issue's wrong terms) and a −48 %/+97 % price glitch (WGSH) entered the correlations (found 2026-12-17 by the check round agents_20261217-edgealgo-r1, findings A-01, A-02; fixed in `a2260806f`, on the beta since 2026-12-17 (`a867a3e1`), migration 20261216_100 applied on dev and 89 stocks recomputed; tested by its author only)
 
 - **Symptom (VERIFIED):** `edge_algo_day` ATIC 2018-06-25 `ret` +224.18 with no note: `edge_algo_return_basis()` gives the
   right issue CA:rightissue:2670 (ratio 1000:298666, exercise price 1, decision not_carried) a factor of 299.4; the raw
@@ -9027,7 +9027,7 @@ in its staleness check.
   ATIC terms in `idx_event_annotation` (UPDATE_TABLE.md part B, the user's token) and the other consumers of the basis.
 - **Lesson for new data:** a daily return beyond the exchange's widest band is a data error until shown otherwise.
 
-### M825 — EDGE algo page (lab): the legend hid the lines, two lists open at once, a legend and a Members window that did not follow the view, a cut subtitle, a name parted from its value, blank space under a short tab, a grey line with nothing drawn, a gated pick named as chosen (found 2026-12-17 by the check round agents_20261217-edgealgo-r1, findings C-01 to C-09; fixed in `a2260806f`, on the branch; tested by its author only)
+### M825 — EDGE algo page (lab): the legend hid the lines, two lists open at once, a legend and a Members window that did not follow the view, a cut subtitle, a name parted from its value, blank space under a short tab, a grey line with nothing drawn, a gated pick named as chosen (found 2026-12-17 by the check round agents_20261217-edgealgo-r1, findings C-01 to C-09; fixed in `a2260806f`, on the beta since 2026-12-17 (`a867a3e1`); tested by its author only)
 
 - **Symptom (VERIFIED by the checker with measurements and screenshots, reproduced by the coordinator):** C-01 the lines'
   scale copied the bars' margins, so a legend of 2-3 rows covered up to 90 % of the Absorbers line (KS-08); C-02 the Flow
@@ -9143,7 +9143,7 @@ in its staleness check.
 - **Lesson for new data:** the duration of a full build is measured on dev's storage order and memory limit (or a copy with
   the same order and a cache smaller than the table), never on an extract that fits in memory; a full read per entity of a
   table stored by date is planned as one pass in storage order.
-### M819 — The Terminal decided the 10-minute stream and the hourly candle by `edge.can()` on an item key, which only the admin's `*` ever holds in the page: no Paid, Free or visitor principal would have got them at the release (found 2026-12-17 testing the load test's account; fixed in `c7b2fbf5`, on the branch, not deployed, tested by its author only)
+### M819 — The Terminal decided the 10-minute stream and the hourly candle by `edge.can()` on an item key, which only the admin's `*` ever holds in the page: no Paid, Free or visitor principal would have got them at the release (found 2026-12-17 testing the load test's account; fixed in `c7b2fbf5`, on the live site and the beta since 2026-12-17 (`386d848b`, the other session's move, recorded by EXEC-EDGE-ALGO-FLOW's deploy), tested by its author only)
 
 - **Symptom:** the session of an account holding `terminal.dataset:live` (by an override) lists `['terminal.multichart',
   'terminal.view']` as its capabilities; `edge.can('terminal.dataset:live')` in the page is false for it, true only under

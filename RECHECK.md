@@ -143,7 +143,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Migrasi rilis candle per jam (ditahan) | `feature/exec-sync-15des-live-hourly-release-migration` | Migration 20261216_050: visitors and Free get live_hourly at its release | `f9f521dc` | live |
 | Batas aliran harga per akun sebagai data paket (SY15 A) | `feature/exec-sync-15des-sy15-live-streams-limit` | Live-price streams per account as a right of the plan, terminal.live_streams | `79a387e5` | live |
 | Skrip uji beban aliran harga | `feature/exec-idx-redis-pilot-load-test-script` | Load test of the live-price streams through the public domain | `e2b5d415` | live |
-| Job uji beban dan akunnya (SY16 A) | `feature/exec-idx-redis-pilot-load-test-job` | The load test job: its own account, the run, the take-down | `0dcb1a24` | branch |
+| Job uji beban dan akunnya (SY16 A) | `feature/exec-idx-redis-pilot-load-test-job` | The load test job: its own account, the run, the take-down | `0dcb1a24` | live |
 
 ## Menunggu uji ulang: 713 item
 
@@ -316,9 +316,9 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Harga live: ticker yang diminta halaman (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
 | Uji asap promosi: aturan yang diuji (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
 | CI: pemindai build publik dan dataset lab (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
-| Terminal: keputusan data 10 menit dan per jam di halaman | EXEC-SYNC-15DES | 1 | 0 | 0 | 1 | 0 | 0 |
-| EDGE algo: bangun penuh membaca data broker | EXEC-EDGE-ALGO-FLOW | 1 | 0 | 0 | 1 | 0 | 0 |
-| EDGE algo: pengecekan angka, data mentah, tampilan | EXEC-EDGE-ALGO-FLOW | 15 | 0 | 0 | 15 | 0 | 0 |
+| Terminal: keputusan data 10 menit dan per jam di halaman | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
+| EDGE algo: bangun penuh membaca data broker | EXEC-EDGE-ALGO-FLOW | 1 | 0 | 1 | 0 | 0 | 0 |
+| EDGE algo: pengecekan angka, data mentah, tampilan | EXEC-EDGE-ALGO-FLOW | 15 | 0 | 15 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1845,33 +1845,33 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M819` | The Terminal decided the live data by edge.can() on an item key, true for the admin alone | `c7b2fbf5` | branch | M819 | 0 |
+| `errors/M819` | The Terminal decided the live data by edge.can() on an item key, true for the admin alone | `c7b2fbf5` | live | M819 | 0 |
 
 ### EDGE algo: bangun penuh membaca data broker (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M822` | EDGE algo's full build waits on disk reads: Feature 05 stored by date, read per stock | `55893203e`, `047f9c4ee` | branch | M822 | 0 |
+| `errors/M822` | EDGE algo's full build waits on disk reads: Feature 05 stored by date, read per stock | `55893203e`, `047f9c4ee` | beta | M822 | 0 |
 
 ### EDGE algo: pengecekan angka, data mentah, tampilan (15)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261217-edgealgo-r1/A-01` | ATIC 2018-06-25 stores ret +224.18 (a right issue factor 299.4, terms 1000:298666 at 1) | `a2260806f` | branch | M826 | 0 |
-| `agents_20261217-edgealgo-r1/A-02` | WGSH 2026-03-31/04-01 −48 % then +97 % without a note (a wrong close) | `a2260806f` | branch | M826 | 0 |
-| `agents_20261217-edgealgo-r1/A-05` | the migration header and catalog statuses outlived the build (not applied yet, sizes, index rows) | `a2260806f` | branch | M827 | 0 |
-| `agents_20261217-edgealgo-r1/B-03` | header size estimates stale (1.9 M day rows, 110 k picks, 1.5-3 M members) | `a2260806f` | branch | M827 | 0 |
-| `agents_20261217-edgealgo-r1/B-04` | the hysteresis test reads ok[-2], not the pick just before, and could pass with no member kept | `a2260806f` | branch | M827 | 0 |
-| `agents_20261217-edgealgo-r1/B-05` | Column_Catalog NULL rule of price_z10/price_z20 leaves out 100 returns of 120 and SD > 0 | `a2260806f` | branch | M827 | 0 |
-| `agents_20261217-edgealgo-r1/C-01` | the Flow legend covers the EDGE lines (up to 90 % of Absorbers at 1152x800) | `a2260806f` | branch | M825 | 0 |
-| `agents_20261217-edgealgo-r1/C-02` | with the EDGE pop open, opening Board/Broker/Investor leaves both open | `a2260806f` | branch | M825 | 0 |
-| `agents_20261217-edgealgo-r1/C-03` | the legend keeps its value when only the last candle in view moves | `a2260806f` | branch | M825 | 0 |
-| `agents_20261217-edgealgo-r1/C-04` | the Members window "Follows chart" does not follow the chart | `a2260806f` | branch | M825 | 0 |
-| `agents_20261217-edgealgo-r1/C-05` | the Members subtitle is cut with "…" at 540-660 px | `a2260806f` | branch | M825 | 0 |
-| `agents_20261217-edgealgo-r1/C-06` | on a phone a legend name wraps away from its value | `a2260806f` | branch | M825 | 0 |
-| `agents_20261217-edgealgo-r1/C-07` | 180 px blank under a short Members tab | `a2260806f` | branch | M825 | 0 |
-| `agents_20261217-edgealgo-r1/C-08` | switch on with no choice: the Default line turns grey, nothing drawn | `a2260806f` | branch | M825 | 0 |
-| `agents_20261217-edgealgo-r1/C-09` | a gated pick named "chosen … sessions"; the reason's count read as today's | `a2260806f` | branch | M825 | 0 |
+| `agents_20261217-edgealgo-r1/A-01` | ATIC 2018-06-25 stores ret +224.18 (a right issue factor 299.4, terms 1000:298666 at 1) | `a2260806f` | beta | M826 | 0 |
+| `agents_20261217-edgealgo-r1/A-02` | WGSH 2026-03-31/04-01 −48 % then +97 % without a note (a wrong close) | `a2260806f` | beta | M826 | 0 |
+| `agents_20261217-edgealgo-r1/A-05` | the migration header and catalog statuses outlived the build (not applied yet, sizes, index rows) | `a2260806f` | beta | M827 | 0 |
+| `agents_20261217-edgealgo-r1/B-03` | header size estimates stale (1.9 M day rows, 110 k picks, 1.5-3 M members) | `a2260806f` | beta | M827 | 0 |
+| `agents_20261217-edgealgo-r1/B-04` | the hysteresis test reads ok[-2], not the pick just before, and could pass with no member kept | `a2260806f` | beta | M827 | 0 |
+| `agents_20261217-edgealgo-r1/B-05` | Column_Catalog NULL rule of price_z10/price_z20 leaves out 100 returns of 120 and SD > 0 | `a2260806f` | beta | M827 | 0 |
+| `agents_20261217-edgealgo-r1/C-01` | the Flow legend covers the EDGE lines (up to 90 % of Absorbers at 1152x800) | `a2260806f` | beta | M825 | 0 |
+| `agents_20261217-edgealgo-r1/C-02` | with the EDGE pop open, opening Board/Broker/Investor leaves both open | `a2260806f` | beta | M825 | 0 |
+| `agents_20261217-edgealgo-r1/C-03` | the legend keeps its value when only the last candle in view moves | `a2260806f` | beta | M825 | 0 |
+| `agents_20261217-edgealgo-r1/C-04` | the Members window "Follows chart" does not follow the chart | `a2260806f` | beta | M825 | 0 |
+| `agents_20261217-edgealgo-r1/C-05` | the Members subtitle is cut with "…" at 540-660 px | `a2260806f` | beta | M825 | 0 |
+| `agents_20261217-edgealgo-r1/C-06` | on a phone a legend name wraps away from its value | `a2260806f` | beta | M825 | 0 |
+| `agents_20261217-edgealgo-r1/C-07` | 180 px blank under a short Members tab | `a2260806f` | beta | M825 | 0 |
+| `agents_20261217-edgealgo-r1/C-08` | switch on with no choice: the Default line turns grey, nothing drawn | `a2260806f` | beta | M825 | 0 |
+| `agents_20261217-edgealgo-r1/C-09` | a gated pick named "chosen … sessions"; the reason's count read as today's | `a2260806f` | beta | M825 | 0 |
 
 ## Hitungan per status
 

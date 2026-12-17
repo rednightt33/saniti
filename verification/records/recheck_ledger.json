@@ -31085,7 +31085,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "live",
    "execution": "EXEC-SYNC-15DES",
    "fix_commits": [
     "c7b2fbf5"
@@ -31110,7 +31110,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "live",
    "execution": "EXEC-SYNC-15DES",
    "fix_commits": [
     "0dcb1a24"
@@ -31144,7 +31144,7 @@
     "047f9c4ee"
    ],
    "fix_note": "migration 20261216_100 (not applied): refresh_edge_algo stages the batch's full reads in one statement without index walks (ea_src); edge_algo_ticker reads from it, and a stock not staged (the daily step, a correction) reads its own rows with a bitmap scan from exactly the first stored session its reads need (79 sessions, or 250 at a new month)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/test_edge_algo_sql.py 17 passed on a throwaway PostgreSQL 16: the staged and unstaged path write the same rows on eight stocks, the daily window is exactly 79 or 250 sessions (both new tests caught a planted fault); the speed on dev's layout and 2 GB limit measured before the apply",
    "status": "waiting",
    "open_row": "",
@@ -31169,7 +31169,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M826",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M826",
    "status": "waiting",
    "open_row": "",
@@ -31194,7 +31194,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M826",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M826",
    "status": "waiting",
    "open_row": "",
@@ -31265,7 +31265,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M827",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M827",
    "status": "waiting",
    "open_row": "",
@@ -31336,7 +31336,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M827",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M827",
    "status": "waiting",
    "open_row": "",
@@ -31361,7 +31361,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M827",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M827",
    "status": "waiting",
    "open_row": "",
@@ -31386,7 +31386,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M827",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M827",
    "status": "waiting",
    "open_row": "",
@@ -31411,7 +31411,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31436,7 +31436,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31461,7 +31461,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31486,7 +31486,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31511,7 +31511,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31536,7 +31536,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31561,7 +31561,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31586,7 +31586,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
@@ -31611,7 +31611,7 @@
     "a2260806f"
    ],
    "fix_note": "see ERRORS M825",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "the checker's reproduction rerun on the fixed build; tests named in ERRORS M825",
    "status": "waiting",
    "open_row": "",
