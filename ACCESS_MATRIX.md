@@ -141,7 +141,7 @@ Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di lua
 | Terminal, Paid | harga tertunda paling lama 10 menit di semua ticker (`live` released; paket Paid memegangnya lewat `{"all": true}`); uji beban 1.000 aliran lolos 2026-12-17 | sama | berlaku di situs live sejak 2026-12-17 (`6151225e`) |
 | Terminal tahap berikutnya | data broker BBCA tertutup | terbuka untuk tidak login dan Free, sesudah go user | migrasi `20261215_054` (ditulis, ditahan sampai go user; tidak ikut promosi) |
 | Radar, Screener | contoh | contoh, klik membuka login atau paywall | langkah 3 |
-| Alerts | beta (`main` `0aab91f6`): hak alert dan batasnya diterapkan (migrasi `20261217_011`, 2026-12-17, M1); tab halaman Alerts (`alerts.view` Paid, `alerts.teaser` tidak login dan Free, migrasi `20261217_013`) ditulis di branch, belum diterapkan; situs live belum menampilkan alert | Paid paling banyak 25 alert, admin tanpa batas (semua alert dihitung, termasuk dijeda dan berhenti; tidak login dan Free melihat tab dengan kotak Sign in / upgrade) | M2 (beta, dengan go user) lalu rilis ke live atas permintaan user (UD328 A, UD341) |
+| Alerts | beta (`main` `0aab91f6`): hak alert dan batasnya diterapkan (migrasi `20261217_011`, 2026-12-17, M1); tab halaman Alerts (`alerts.view` Paid, `alerts.teaser` tidak login dan Free, migrasi `20261217_013`) diterapkan 2026-12-17 (M2), beta pada `28d6f79c`; situs live belum menampilkan alert | Paid paling banyak 25 alert, admin tanpa batas (semua alert dihitung, termasuk dijeda dan berhenti; tidak login dan Free melihat tab dengan kotak Sign in / upgrade) | M2 (beta, dengan go user) lalu rilis ke live atas permintaan user (UD328 A, UD341) |
 
 Baris yang tidak ada di tabel ini sudah sama.
 

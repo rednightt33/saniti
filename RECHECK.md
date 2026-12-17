@@ -154,9 +154,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: dialog alert, pintu masuk, konfirmasi hapus gambar | `feature/exec-terminal-alerts-a6-dialog` | The Create / Edit alert dialog, the toolbar Alert button (Alt + A), the legend alarm button, the drawing menu item, the removal confirm and the alarm marks | `90a8a1e` | beta |
 | Terminal: rel kanan, panel Watchlist dan Alerts | `feature/exec-terminal-alerts-a6-rail` | The Terminal's right rail (Broker activity, Watchlist, Alerts) with the Watchlist panel and the Alerts panel (Alerts / Log) | `c454153` | beta |
 | Alert worker di Railway: akun terminal-api, variabel, beta | `feature/exec-terminal-alerts-m1-wiring` | The alert-worker service, its own terminal-api service account (migration 20261217_012) and the beta's ALERT_WORKER_URL / ALERT_WORKER_KEY | `4cd5a39` | beta |
-| Harga live list: rute quotes, panel Watchlist Terminal, halaman Watchlist | `feature/exec-terminal-alerts-a7-quotes` | A list's live quotes (GET /api/v1/live/quotes, shared/live-quote.ts) in the Terminal's Watchlist panel and on the Watchlist page; the panel's company logos | `6cf28df6` | branch |
-| Halaman Alerts | `feature/exec-terminal-alerts-a8-page` | The Alerts page (apps/edge-bff/alerts): the Alerts table, the Log, the notification settings, Edit and New through the Terminal's dialog | `849bb92e` | branch |
-| Notifikasi alert di shell | `feature/exec-terminal-alerts-a8-notices` | The shell's alert notifications on every page: toast, browser notification, sound, the Alerts tab's red dot | `849bb92e` | branch |
+| Harga live list: rute quotes, panel Watchlist Terminal, halaman Watchlist | `feature/exec-terminal-alerts-a7-quotes` | A list's live quotes (GET /api/v1/live/quotes, shared/live-quote.ts) in the Terminal's Watchlist panel and on the Watchlist page; the panel's company logos | `6cf28df6` | beta |
+| Halaman Alerts | `feature/exec-terminal-alerts-a8-page` | The Alerts page (apps/edge-bff/alerts): the Alerts table, the Log, the notification settings, Edit and New through the Terminal's dialog | `849bb92e` | beta |
+| Notifikasi alert di shell | `feature/exec-terminal-alerts-a8-notices` | The shell's alert notifications on every page: toast, browser notification, sound, the Alerts tab's red dot | `849bb92e` | beta |
 
 ## Menunggu uji ulang: 716 item
 

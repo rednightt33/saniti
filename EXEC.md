@@ -24337,3 +24337,9 @@ Permintaan user 2026-12-17: "Susun rencana eksekusi"; go user 2026-12-17: "Go 1A
   sederhana), CONTRACT.md bagian 4, 5 dan 7, `UI_TABLES_LAYOUT.md` (tabel halaman Alerts), `PAGE_PERFORMANCE.md` aturan 1
   (kutipan live), `ACCESS_MATRIX.md` (bagian 2 ditulis ulang, baris selisih Alerts), DATABASE_CHANGELOG (013 ditulis).
   `RAILWAY_CHANGELOG.md` dan `.railway/railway.ts` diperbarui saat deploy M2.
+- 2026-12-17 M2 (go user 2026-12-17: "Go M2"): migrasi `20261217_013` diterapkan (DRYRUN lalu APPLY, dibaca balik:
+  `alerts.view` paid, `alerts.teaser` free dan guest), push `main` `e50dd6f4` → `28d6f79c`: beta (`edge-bff` `e4ae0aa5`)
+  menjalankan A7, A8 dan A9; layanan lain dilewati. Dicek dari luar: halaman dan rute baru ada; situs live tetap
+  `6c739f7f`. Belum dicek dari sesi: halaman sebagai admin yang login, toast, bunyi dan notifikasi browser dari alert
+  sungguhan. Sisa: UD337 (paket Resend), UD341 (satu worker atau per situs sebelum alert ke live), rilis ke live atas
+  permintaan user, cek oleh agen lain (RECHECK.md, dengan persetujuan user).

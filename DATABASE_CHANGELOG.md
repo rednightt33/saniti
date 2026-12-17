@@ -1,6 +1,18 @@
 # Database changelog
 
-## 2026-12-17 — EXEC-TERMINAL-ALERTS A8: migration 20261217_013 (the Alerts tab's rights) — WRITTEN, NOT APPLIED
+## 2026-12-17 — EXEC-TERMINAL-ALERTS M2: migration 20261217_013 applied on the shared database
+
+The user 2026-12-17: "Go M2", answering the question that named this migration (the Alerts tab: Paid opens the page, a
+visitor and a Free account see the tab with the Sign in / upgrade box; the live site's older code reads none of it).
+
+- **Jobs (orc-test-runner, `scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py`, `DATABASE_URL` set for
+  the run and removed, `VAR_REMOVED`):** DRYRUN `dfce88f1`, then APPLY `5764d377`,
+  `verification/terminal_api/alerts/jobs/migration20261217_013{,_apply}.params.json` and `_dryrun.log`/`_apply.log`;
+  sha256 `7e922776…`, `JOB_EXIT 0`.
+- **Read back (the APPLY job's probes):** `alerts.view` held by `paid` (the one plan holding `terminal.alerts`);
+  `alerts.teaser` by `free` (the default plan) and `guest`; 79 capabilities (77 before).
+
+## 2026-12-17 — EXEC-TERMINAL-ALERTS A8: migration 20261217_013 (the Alerts tab's rights) — written (applied in M2, above)
 
 The user 2026-12-17: "alert own page" (the Alerts page), "328 A" (the tab enters `main` released with the user's go) and
 "3A" (UD336: a visitor and a Free account see the tab with the Sign in / upgrade box).
@@ -12,7 +24,7 @@ The user 2026-12-17: "alert own page" (the Alerts page), "328 A" (the tab enters
 - **Tests:** the edge-bff test database loads it (`tests/conftest.py`); `test_tab_states.py`, `test_live_switch.py`,
   `test_plan_catalog.py` (79 capabilities), `test_plan_rights_snapshot.py` (snapshot rewritten) on a local PostgreSQL 16;
   `ACCESS_MATRIX.md` section 2 rewritten.
-- **Not applied:** with the user's go for M2 (the beta deploy of A7-A9).
+- **Applied:** 2026-12-17 with the user's "Go M2" (entry above).
 
 ## 2026-12-17 — EXEC-TERMINAL-ALERTS M1, UD340 A: migration 20261217_012 (the alert-worker's terminal-api service account) applied
 
