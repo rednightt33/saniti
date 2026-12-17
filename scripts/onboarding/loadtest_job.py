@@ -100,8 +100,19 @@ def take_down(url, user_id, reason):
     return {'overrides_deleted': len(gone), 'sessions_revoked': revoked, 'status': 'disabled'}
 
 
+def open_files(wanted):
+    """Raise this process's limit of open files to `wanted` (within the hard limit): each stream is one socket."""
+    import resource
+    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    target = wanted if hard == resource.RLIM_INFINITY else min(wanted, hard)
+    if soft < target:
+        resource.setrlimit(resource.RLIMIT_NOFILE, (target, hard))
+    return resource.getrlimit(resource.RLIMIT_NOFILE)[0]
+
+
 def main():
     p = json.load(open('params.json'))
+    print('OUT ' + json.dumps({'phase': 'limits', 'open_files': open_files(int(p.get('streams', 1000)) + 256)}), flush=True)
     url, origin = os.environ['DATABASE_URL'], str(p['origin']).rstrip('/')
     reason = str(p.get('reason') or 'EXEC-IDX-REDIS-PILOT load test')
     streams = int(p.get('streams', 1000))
