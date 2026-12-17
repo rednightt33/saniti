@@ -31757,7 +31757,7 @@
     "2e16b74"
    ],
    "from": "feature",
-   "status": "to_check",
+   "status": "checked",
    "errors": [],
    "key": "feature/exec-terminal-alerts-a1-operators",
    "finding_id": "A1",
@@ -31767,7 +31767,7 @@
    "recheck_action": "Run screener tests/core/alert-operators.test.ts, the screener core suite, backtest-worker tests/grammar.test.ts and tests/lookahead.test.ts; read condition.ts bindChannel and the crosses branch of bindCompare; check old Screener and Backtest results are unchanged (the four old ops compute as before).",
    "fix_note": "backtest core conditions.ts compare/channel; screener core contract.ts, condition.ts, evaluate.ts, validate.ts; tripwire records",
    "author_test": "screener vitest alert-operators 9 passed, 8 core files 117 passed; backtest-worker grammar 11/11, lookahead 14/14; tripwire OK",
-   "evidence": "EXEC-TERMINAL-ALERTS A1"
+   "evidence": "EXEC-TERMINAL-ALERTS A1; checked in agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, on 743a3ce1; journals in the session scratchpad check_run/): agent T: ['ops.test.ts (T/): crosses/crosses_above/crosses_below on [9,10,11,10,9,10,10,11] vs 10 = 00101001 / 00100001 / 00001000 (a touch counts as the cross on the next bar that is strictly past; value equal on two bars handled; gap over the line fires; first bar never fires)', 'channel [10..20] on 5,10,15,20,25,20,15,10,5,10: enters 0100010001, exits 0000100010, inside 0111011101, outside 0000100010; bounds included; bar 0 never true; a jump over the channel is neither enter nor exit (close  Findings rows check/agents_20261217-alerts/*"
   },
   {
    "run": "",
@@ -31780,7 +31780,7 @@
     "2e16b74"
    ],
    "from": "feature",
-   "status": "to_check",
+   "status": "checked",
    "errors": [],
    "key": "feature/exec-terminal-alerts-a2-output-kinds",
    "finding_id": "A2-kinds",
@@ -31790,7 +31790,7 @@
    "recheck_action": "Read the kinds of the Alpha outputs (I54-I67, FL53, FL54) against each output's cond text and the Pine alert lists in EXEC.md; run apps/edge-bff/tests/test_alert_output_kinds.py; add a fake output to a registry copy and see the test fail.",
    "fix_note": "shared/alert-output-kinds.json, tests/test_alert_output_kinds.py",
    "author_test": "pytest test_alert_output_kinds 2 passed",
-   "evidence": "EXEC-TERMINAL-ALERTS A2"
+   "evidence": "EXEC-TERMINAL-ALERTS A2; checked in agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, on 743a3ce1; journals in the session scratchpad check_run/): agent T: ['pytest tests/test_alert_output_kinds.py: 1 FAILED, 2 passed: I68 (Chart Patterns, in indRegistry.json) outputs breakout_up, breakout_down have no kind', \"kinds.test.ts (T/): every event/state/category output of I54-I67 run on 600 made-up bars through the dialog's own Appears condition: see T-01 for the outputs whose consecutive 1s or 1-after-missing are not fired\", 'cats.test.ts: 8 category outputs have no categories in the registry (T-05)'] Notes: The guard test that should stop a ne Findings rows check/agents_20261217-alerts/*"
   },
   {
    "run": "",
@@ -31803,7 +31803,7 @@
     "2e16b74"
    ],
    "from": "feature",
-   "status": "to_check",
+   "status": "checked",
    "errors": [],
    "key": "feature/exec-terminal-alerts-a3-migrations",
    "finding_id": "A3",
@@ -31813,7 +31813,7 @@
    "recheck_action": "Apply both migrations on a disposable PostgreSQL after the others (tests/conftest.py), read plan_rights.json and ACCESS_MATRIX.md section 2, run test_plan_rights_snapshot.py, test_tab_states.py, test_live_switch.py; check each refuses a second run.",
    "fix_note": "database/migrations/20261217_010, _011; tests/conftest.py; plan_rights.json; ACCESS_MATRIX.md",
    "author_test": "pytest rights tests 21 passed on PostgreSQL 16",
-   "evidence": "DATABASE_CHANGELOG.md 2026-12-17 EXEC-TERMINAL-ALERTS A3"
+   "evidence": "DATABASE_CHANGELOG.md 2026-12-17 EXEC-TERMINAL-ALERTS A3; checked in agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, on 743a3ce1; journals in the session scratchpad check_run/): agent P: ['Read 20261217_010/011/013: three tables, indexes cover owner list, worker feed, log, unread, age purge and email count; grants only to edge_bff_runtime with a verify block; each refuses a second run (preflight)', \"plan_rights.json: paid holds terminal.alerts true, terminal.alerts_max 25, terminal.alert_emails_day 20, alerts.view; guest and free hold only alerts.teaser; admin '*' no number (list route returns limits emails_day None, alerts ALERTS_HARD 1000, test_alerts.py:62)\", \"ACCESS Findings rows check/agents_20261217-alerts/*"
   },
   {
    "run": "",
@@ -31823,7 +31823,7 @@
    "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "from": "feature",
-   "status": "to_check",
+   "status": "checked",
    "errors": [],
    "fix_commits": [
     "57227ac",
@@ -31837,7 +31837,7 @@
    "recheck_action": "Run tests/test_alerts.py, test_two_users_every_route.py, test_drawings.py on a disposable PostgreSQL with migrations 010/011; read app/alerts.py apply and _email against CONTRACT.md sections 5 and 6; try a PUT of the drawings set without a drawing and check its alert is gone.",
    "fix_note": "apps/edge-bff/app/alerts.py, main.py, drawings.py, store.py, config.py; scripts/provision_edge_bff_login.py; tests/test_alerts.py, test_two_users_every_route.py",
    "author_test": "pytest test_alerts.py 12, test_two_users_every_route.py, test_drawings.py: 35 passed on PostgreSQL 16 local",
-   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A4"
+   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A4; checked in agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, on 743a3ce1; journals in the session scratchpad check_run/): agent D: ['pytest tests/test_alerts.py tests/test_alerts_page.py tests/test_drawings.py tests/test_two_users_every_route.py on its own PostgreSQL 16 (port 55499): 38 passed in 275 s (the shared cluster on 55432 gave 37 errors from two checkers creating the cluster-wide role edge_bff_runtime at once; not a code defect)', \"AlertStore.apply read at alerts.py:559-605: idempotent by (owner_key, firing_id); once -> triggered; schedule gives muted_schedule; log_only gives too_late; plan_ended; email li Findings rows check/agents_20261217-alerts/*"
   },
   {
    "run": "",
@@ -31847,7 +31847,7 @@
    "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "from": "feature",
-   "status": "to_check",
+   "status": "checked",
    "errors": [],
    "fix_commits": [
     "01a08c9"
@@ -31860,7 +31860,7 @@
    "recheck_action": "cd apps/alert-worker && npm test; read src/engine.ts against CONTRACT.md 2.2-2.4 and src/live.ts against terminal/src/data/liveFeed.ts joinCheck; feed a drawing alert whose geometry moves and check it fires on the new line; cut the bars at several points and compare each bar's signal.",
    "fix_note": "apps/alert-worker/*; apps/edge-bff/shared/alert-geometry.ts; apps/edge-bff/app/alerts.py (with_geometry, normalized_by_worker, log_only); .github/workflows/backtest-lookahead.yml",
    "author_test": "node --test alert-worker 32 passed (geometry 7, engine 7, conditions 5, live 4, loop 4, server 4, image 1); edge-bff 35 passed",
-   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A5"
+   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A5; checked in agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, on 743a3ce1; journals in the session scratchpad check_run/): agent T: ['alert-worker npm test: 37 passed', 'weekly.test.ts: 1W bar_close never fires (T-02); monthly same mechanism', 'once.test.ts: a once alert is used up by a log-only catch-up firing (T-04)', 'fl34.test.ts: drawing condition on FL34 reads the hindsight series, no stored prev (T-03)', 'flowgap.test.ts: missing broker day leaves null, next day cross/change false (T-07)', 'geo.test.ts: intraday future point placed wrongly (T-08)', 'pos.test.ts: target/stop hit repeats every bar (T-09)', 'dlg Findings rows check/agents_20261217-alerts/*"
   },
   {
    "run": "",
@@ -31870,7 +31870,7 @@
    "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "from": "feature",
-   "status": "to_check",
+   "status": "checked",
    "errors": [],
    "fix_commits": [
     "738e9cc",
@@ -31884,7 +31884,7 @@
    "recheck_action": "npx vitest run tests/calc/smoothing.test.ts tests/data/spec_format.test.ts in terminal; screener tests/core/alert-operators, registry, metrics, validate, stock-lists and tests/page; backtest-worker hash-golden, engine; open the beta Terminal with RSI, switch the smoothing MA on and off and read the legend; npm run tripwire in apps/edge-bff/screener.",
    "fix_note": "terminal/src/calc/indicators.ts, lab/index.ts, data/indRegistry.json, data/specFormat.ts, app/indicators.ts; screener core condition.ts, registry.ts, contract.ts, overlay, registry; screener page entries.ts, forms.ts and callers; backtest page reg.ts, builder.ts, condwin.ts; tripwire records",
    "author_test": "terminal vitest 1726, screener page 1433 and targeted core 158, backtest-worker hash/engine/registry 50, alert-worker 37, tripwire OK",
-   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan, UD338"
+   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan, UD338; checked in agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, on 743a3ce1; journals in the session scratchpad check_run/): agent T: ['la.test.ts (T/): 239 indicator outputs (every kind except none, smoothing lines and I61 confirmed_high/low included) read on 520 made-up bars and again with the bars cut at 300/380/450/500: the last 12 bars before each cut are identical (0 outputs differ): no look-ahead', 'terminal vitest tests/calc/smoothing + data/spec_format: 18 passed', 'dialog-contract/ops: smoothing lines accepted as subjects (existing dialog-contract test passes)'] Notes: No defect found in the smoothing lines, Findings rows check/agents_20261217-alerts/*"
   },
   {
    "run": "",
@@ -31894,7 +31894,7 @@
    "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "from": "feature",
-   "status": "to_check",
+   "status": "checked",
    "errors": [],
    "fix_commits": [
     "90a8a1e"
@@ -31907,7 +31907,7 @@
    "recheck_action": "Build the Terminal (npm run build), open it live against a stand-in of /api/v1/alerts, make an alert from each of the three ways, remove a drawing with an alert by each path, run look_check11.mjs with a BBRI export (not run by the author: no export in the session).",
    "fix_note": "terminal/src/app/alertDialog.ts, alerts.ts, alertModel.ts, drawings.ts, indicators.ts, context.ts, main.ts, data/alertsApi.ts, styles/terminal.css; shared/release-filter.mjs",
    "author_test": "tsc --noEmit; terminal vitest 1726 (the 3f coverage and Intl cache guards included); alert-worker dialog-contract test (every condition the dialog builds passes the worker); no browser check run",
-   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A6"
+   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A6; checked in agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, on 743a3ce1; journals in the session scratchpad check_run/): agent I: [\"Ran every way in (toolbar, Alt+A, legend alarm RSI/KAMA/FL34, trend-line and fib right-click, pane line right-click, session key edge-alert-open 'new' and alert id) with my own scripts in I/ and read the stub's POST/PATCH bodies; rail_check.mjs 9/9 'fixes' PASS; vitest alertChoices 5/5\", 'operators crossing/up/down/gt/lt/channel/moving%/moving, empty-value and server 422/429/500/abort refusals shown under form, 5 conditions + remove, Flow forces Daily and disables triggers, expiry opt Findings rows check/agents_20261217-alerts/*"
   },
   {
    "run": "",
@@ -31917,7 +31917,7 @@
    "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "from": "feature",
-   "status": "to_check",
+   "status": "checked",
    "errors": [],
    "fix_commits": [
     "c454153"
@@ -31930,7 +31930,7 @@
    "recheck_action": "Build the Terminal (npm run build), run verification/terminal_api/alerts/rail_check.mjs (stand-ins of /api/v1/alerts and /api/v1/watchlist on made-up data), then open it live against the beta's routes with a real watchlist and alerts; run look_check11.mjs with a BBRI export.",
    "fix_note": "terminal/src/app/rail.ts, data/watchlistApi.ts, main.ts, styles/terminal.css, app/broker.ts (the panel's own width on a drag or key), app/layouts.ts (ml.wl. not a layout setting), app/alertDialog.ts (price now prefilled); shared/edge-session.ts and static/edge-session.js (key ml.wl.list); look_check11.mjs (the panel's own width, a reachable scroll place); UI_TABLES_LAYOUT.md section 5",
    "author_test": "tsc --noEmit; terminal vitest 1726; test_storage_registry.py 9; rail_check.mjs on made-up data passes (1440, 1152, 1024 drawer, 390, the 60 px drag) and fails on the builds before its fixes; look_check11.mjs on made-up data: 1 FAIL, 'codes in boxes (s1280)', which also fails on the origin/main build with the same data (R5 zoom / R6 dim at 1152 pass since UD339 A: the chart reached above the window); no run with a real BBRI export (none in the session)",
-   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A6 bagian 2"
+   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A6 bagian 2; checked in agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, on 743a3ce1; journals in the session scratchpad check_run/): agent R: ['rail_check.mjs on made-up data: all PASS at 1440, 1152, 1024 drawer (404 px) and 390; no page error', \"R/t8.mjs: Watchlist panel sort on all 4 columns both ways, '+' posts the chart ticker, Rename and Delete via the menu send PATCH/DELETE and the panel redraws (empty state after delete); foot 'Delayed 10 min · updated 14:35 WIB'\", \"R/t5.mjs: remembered panel 'alerts' comes back after reload (panel open); Alerts rows Edit/Pause|Restart/Delete; badge dot and Log unread count after the 6 Findings rows check/agents_20261217-alerts/*"
   },
   {
    "run": "",
@@ -31940,7 +31940,7 @@
    "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "from": "feature",
-   "status": "to_check",
+   "status": "checked",
    "errors": [],
    "fix_commits": [
     "4cd5a39"
@@ -31953,7 +31953,7 @@
    "recheck_action": "Sign in to the beta as the admin, make an alert on a stock that moves (a price crossing near the last close, once per bar), watch the toast and the Log; read terminal.usage_hour for alert-worker@terminal.local; restart alert-worker and check the Log holds each firing once.",
    "fix_note": "database/migrations/20261217_012_terminal_alert_worker_account.sql; apps/terminal-api/app/config.py and tests/test_api.py; apps/alert-worker/railway.json and README.md; .railway/railway.ts; Railway: service alert-worker and its variables, TERMINAL_SERVICE_KEY_ALERT_WORKER on terminal-api, ALERT_WORKER_URL / ALERT_WORKER_KEY on edge-bff",
    "author_test": "terminal-api tests 217 passed; migration jobs DRYRUN and APPLY (read back: four service accounts); private-network job cad609ad: terminal-api 200 with the worker's key, the worker's /health ok with both sites; the worker logged the beta's feed; no alert made as the admin (the owner's login)",
-   "evidence": "RAILWAY_CHANGELOG.md 2026-12-17 M1 part 2; DATABASE_CHANGELOG.md 2026-12-17 (012)"
+   "evidence": "RAILWAY_CHANGELOG.md 2026-12-17 M1 part 2; DATABASE_CHANGELOG.md 2026-12-17 (012); checked in agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, on 743a3ce1; journals in the session scratchpad check_run/): agent D: [\"migration 20261217_012 read; terminal-api tests/test_api.py -k 'service or account': 14 passed; alert-worker unit tests 37 passed (node --test tests/*.test.ts)\", 'edge-bff config.py:512-521 requires ALERT_WORKER_URL/KEY together, key >= 32, a private Railway host; railway.ts alert-worker declares only ALERT_FILE_ORIGIN, ALERT_WORKER_KEY, LIVE_REDIS_URL, PORT, TERMINAL_PROXY_KEY, TERMINAL_URL (names), no sleepApplication, one replica (apps/alert-worker/railway.json), so the loop and ca Findings rows check/agents_20261217-alerts/*"
   },
   {
    "key": "feature/chart-patterns-f1-engine",
@@ -33754,7 +33754,7 @@
    "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "from": "feature",
-   "status": "to_check",
+   "status": "checked",
    "errors": [],
    "fix_commits": [
     "6cf28df6"
@@ -33767,7 +33767,7 @@
    "recheck_action": "Open the Terminal's Watchlist panel and the Watchlist page on the beta during market hours with a list of 50; compare Last and 1D with the Terminal's chart of a few stocks; sign in as a Free account and check no quotes are asked after the first 403; run verification/terminal_api/alerts/rail_check.mjs and tests/test_watchlist_page.py.",
    "fix_note": "apps/edge-bff/app/live_prices.py (quote_of, LiveHub.quotes, the route), shared/live-quote.ts, terminal/src/app/rail.ts and styles/terminal.css, watchlist/src/app.ts, WATCHLIST_FORMULAS.md section 3",
    "author_test": "edge-bff test_live_prices 30, test_watchlist_page with the built page and made-up quotes, test_watchlist, test_route_table 46 in all; watchlist vitest (live-quote 6); rail_check.mjs (the quote over the published close, the logos centred, the foot one line, 1440 1152 1024 390); look_check11 (1 FAIL also on main's build with the same made-up data); no run against the beta's Redis",
-   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A7"
+   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A7; checked in agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, on 743a3ce1; journals in the session scratchpad check_run/): agent R: ['tests/test_live_prices.py 26 passed; watchlist tests/live-quote.test.ts 5 passed', 'R/t4.mjs real-time: poll every ~30 s; 0 requests while the page is hidden, 1 immediately when visible again; after a 503 the next try is 60 s later (not 30); after 401 no further request in 65 s+', \"app/live_prices.py:153-175 quote_of and :426-452 quotes: D bar opens at WIB midnight (idx_redis_worker.py:227,1039), wib_day adds 7 h so the day is right; Redis TTL 2 days from first write so Friday's bar i Findings rows check/agents_20261217-alerts/*"
   },
   {
    "run": "",
@@ -33777,12 +33777,12 @@
    "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "from": "feature",
-   "status": "to_check",
+   "status": "checked",
    "errors": [],
    "fix_commits": [
     "849bb92e"
    ],
-   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A8",
+   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A8; checked in agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, on 743a3ce1; journals in the session scratchpad check_run/): agent P: ['page_check.mjs (copied run) PASS at 1440, 1152, 390, 360 dark, no page error', 'my stateful harness P/ui.mjs, ui2.mjs: status counts, kind filter (Alpha/Indicator/Flow/Price/Drawing), search, every header sort (multiple, rank sum by design), bulk bar + Undo, row menu, row click/Edit/New storage keys, Log periods, settings dialog, empty state, 403/401/500/503 first-load errors', \"known-slop probe at the four widths: only KS-02 'look' rows; pytest test_alerts, test_alerts_page, test_3f_ Findings rows check/agents_20261217-alerts/*",
    "key": "feature/exec-terminal-alerts-a8-page",
    "finding_id": "A8a",
    "area": "Halaman Alerts",
@@ -33800,12 +33800,12 @@
    "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "from": "feature",
-   "status": "to_check",
+   "status": "checked",
    "errors": [],
    "fix_commits": [
     "849bb92e"
    ],
-   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A8",
+   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A8; checked in agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, on 743a3ce1; journals in the session scratchpad check_run/): agent D: ['tests/test_alerts_page.py passed (toast, red dot, muted shows nothing, Chromium)', 'es_probe.mjs (my folder) in Chromium: a stream that ends (as at 240 s) with no event seen reconnects with NO Last-Event-ID (headers [null,null,null]); a 503 on reconnect leaves readyState 2 CLOSED for good', \"edge-app.js:3314-3392 alertNotices has no onerror handler and start() returns when 'source' is set, so a closed source is never reopened\", 'found: D-04 (stream dies on one 5xx), D-06 (gap on the 2 Findings rows check/agents_20261217-alerts/*",
    "key": "feature/exec-terminal-alerts-a8-notices",
    "finding_id": "A8b",
    "area": "Notifikasi alert di shell",
@@ -33868,15 +33868,23 @@
   {
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "agents_20261217-alerts",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-17",
+     "evidence": "agent P: [\"Lab build (dist-lab at /alerts-app/lab/): I63 -> 'Alpha · Alpha Stochastic', I66 -> 'Alpha · Alpha ATR Score', FL55 -> 'Flow · Foreign Strength'; Alpha filter finds I63 and I66, Flow filter finds FL55 (P/ui.mjs lab)\", \"Public build keeps 'Indicator · I63' / 'Flow · FL55' (ids, no lab names): the public bundle holds no lab names\", 'apps/edge-bff/app/main.py:861-876: the lab index is served only when whole and lab_admin holds every item; test_3f_lab_pages passes (404 to others)'] Notes: Not run against the beta (no login). FL53-FL57 and I61-I67 names come from the same registries; spot-checked I63, I66, FL55 only. No other page checked for the same pattern."
+    }
+   ],
+   "tested_out_by": "agents_20261217-alerts (5 agents Sonnet 5.5 medium)",
    "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "f98e69cf"
    ],
    "from": "fix",
-   "status": "waiting",
+   "status": "fixed",
    "errors": [
     "M841"
    ],
@@ -33893,15 +33901,23 @@
   {
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "agents_20261217-alerts",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-17",
+     "evidence": "agent I: ['trend line, fib and pane lines (RSI, FL34): rows Condition|Operator|Drawing in dlgState (p6, p13, p16)'] Notes: Only trend line, fib, horizontal line on two panes reached; ray/channel/rectangle/long position not reached."
+    }
+   ],
+   "tested_out_by": "agents_20261217-alerts (5 agents Sonnet 5.5 medium)",
    "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "f98e69cf"
    ],
    "from": "fix",
-   "status": "waiting",
+   "status": "fixed",
    "errors": [
     "M842"
    ],
@@ -33918,15 +33934,23 @@
   {
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "agents_20261217-alerts",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-17",
+     "evidence": "agent I: [\"trend line 'now 3,780', fib 'now 3,759', RSI pane line 'now 47.57', FL34 pane '10.47%' (p6/p13/p16); placeholder list 'Target value10.47%'\"] Notes: No long decimals; message example uses the same words."
+    }
+   ],
+   "tested_out_by": "agents_20261217-alerts (5 agents Sonnet 5.5 medium)",
    "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "f98e69cf"
    ],
    "from": "fix",
-   "status": "waiting",
+   "status": "fixed",
    "errors": [
     "M843"
    ],
@@ -33943,15 +33967,23 @@
   {
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "agents_20261217-alerts",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-17",
+     "evidence": "agent I: ['KAMA, RSI, FL34 open as two selects on one line (p1); output chosen readable (ENTER LONG, Level); compared-with select for a long smoothing line is cut inside the control (p19) but its output name comes first; 1152 and 1440 ok'] Notes: Group select shows only the start of a long Alpha title by design; remaining visual problems are I-06 (390 px)."
+    }
+   ],
+   "tested_out_by": "agents_20261217-alerts (5 agents Sonnet 5.5 medium)",
    "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "f98e69cf"
    ],
    "from": "fix",
-   "status": "waiting",
+   "status": "fixed",
    "errors": [
     "M844"
    ],
@@ -33968,11 +34000,20 @@
   {
    "run": "",
    "open_row": "EXEC.md EXEC-TERMINAL-ALERTS register UD344 (the Flow Timeline part)",
-   "recheck": [],
-   "tested_out_by": "none",
-   "runs_on": "beta",
+   "recheck": [
+    {
+     "run": "agents_20261217-alerts",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-17",
+     "evidence": "agent T: ['pane.test.ts: worker accepts set_id pane_<16hex> with an RSI subject and a horizontal line; crosses/above/below equal the test condition (33/16/17 firings on made-up bars)', 'fl34.test.ts: the same on an FL34 (current-only) subject does not follow CONTRACT 2.4: values on all earlier bars are read, no prev stored (T-03)', 'Terminal side (right-click menu on a pane, mark, PATCH after settings change) not driven by me'] Notes: Worker half works for indicator panes; for a Flow current-only subject (FL34, the case named in the finding) the reading differs from the contract."
+    }
+   ],
+   "tested_out_by": "agents_20261217-alerts (5 agents Sonnet 5.5 medium)",
+   "runs_on": "branch",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
+    "034d9525",
     "f98e69cf"
    ],
    "from": "fix",
@@ -33986,22 +34027,30 @@
    "title": "An alert on a line drawn on an indicator or Flow pane cannot be made from the Terminal",
    "finding": "A horizontal line drawn on the FL34 pane, selected and right-clicked, shows the main chart's menu ('Reset chart view', 'Remove drawings' off); there is no 'Add alert on horizontal line…'. Nothing sends the new subject when a pane's settings change.",
    "recheck_action": "On the beta as the admin: a horizontal line on the FL34 pane and on an RSI pane, right-click, Add alert, Create; the alarm mark on the pane; change the pane's settings: the alert's conditions read the new settings (Alerts page, its Edit); the worker accepts it and fires when the series crosses the line; move and remove the line (the confirm). Lines on the Flow Timeline: no alert offered (UD344).",
-   "fix_note": "drawings.ts openCtx across the chart and the panes (set pane_<pid>), marks on panes, pane managers repaint the marks; alerts.ts subjectsOf and followPanes (PATCH conditions after a saved change, Ind.saved); indicators.ts save calls Ind.saved",
-   "author_test": "rail_check.mjs: the FL34 pane line offers its alert, its set and series, its mark, the PATCH after a settings change",
+   "fix_note": "drawings.ts openCtx across the chart and the panes (set pane_<pid>), marks on panes, pane managers repaint the marks; alerts.ts subjectsOf and followPanes (PATCH conditions after a saved change, Ind.saved); indicators.ts save calls Ind.saved; after agents_20261217-alerts (partly): T-03, a drawing on a current-only Flow pane (ERRORS M900)",
+   "author_test": "rail_check.mjs: the FL34 pane line offers its alert, its set and series, its mark, the PATCH after a settings change; the part fixed after the round by its author only (alert-worker tests, tests/test_alerts.py)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M845; EXEC.md EXEC-TERMINAL-ALERTS, the visual check of 2026-12-17"
   },
   {
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "agents_20261217-alerts",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-17",
+     "evidence": "agent I: [\"Right-click on a trend line never clicked: menu starts 'Add alert on trend line…' and has Remove 1 drawing (p6); same on RSI and FL34 pane lines (p16); the click on the menu then 'Remove 1 drawing' asks the confirm\"] Notes: Flow Timeline and two-drawings selection not tested."
+    }
+   ],
+   "tested_out_by": "agents_20261217-alerts (5 agents Sonnet 5.5 medium)",
    "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "f98e69cf"
    ],
    "from": "fix",
-   "status": "waiting",
+   "status": "fixed",
    "errors": [
     "M846"
    ],
@@ -34018,11 +34067,20 @@
   {
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
-   "runs_on": "beta",
+   "recheck": [
+    {
+     "run": "agents_20261217-alerts",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-17",
+     "evidence": "agent D: [\"data_words run: 1D bar -> '1D bar of 2026-12-17'; Flow -> 'Broker data of Wed 16 Dec · late'; toast (.eat-d), browser body, Log (dataOf) and stream all use event_of -> data_words (alerts.py:281-298): same words in three places; test_alerts_page checks the toast\", \"email: alert_email() calls data_words(..., late=False) and adds ' Sent late: the alert engine was catching up.' (alerts.py:300-309): different words from ' · late' that the recheck_action asks for\", \"intraday: data_words('15m','2026-12-17T10:30',...) prints '15m bar of 2026-12-17T10:30' (raw T), the docstring promises '2026-12-17 10:30'\"] Notes: the date of the data now reaches all four places; the late wording and the intraday time format differ (D-10, low)"
+    }
+   ],
+   "tested_out_by": "agents_20261217-alerts (5 agents Sonnet 5.5 medium)",
+   "runs_on": "branch",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
+    "034d9525",
     "f98e69cf"
    ],
    "from": "fix",
@@ -34036,22 +34094,30 @@
    "title": "Alert toast and browser notification do not say the date of the data the firing read",
    "finding": "The shell's toast reads 'ANTM trend line break · ANTM · 23:38 WIB · ANTM at 2,560': the time is when the alert fired, not the bar or the broker data it read. The browser notification shows the name, the ticker and the message only.",
    "recheck_action": "Let a price alert and a Flow alert fire on the beta: the toast, the browser notification (EDGE in another tab), the email and the Log say the bar (price) or the broker data's date (Flow), the same words in the four places, ' · late' when late.",
-   "fix_note": "app/alerts.py data_words and event_of (log and stream rows, email); static/edge-app.js toast .eat-d and notification body; alerts page dataOf shows the server's words",
-   "author_test": "tests/test_alerts.py (data_words, the log row, the email words), tests/test_alerts_page.py (the toast's 1D bar of 2026-12-17), page_check.mjs 28 PASS",
+   "fix_note": "app/alerts.py data_words and event_of (log and stream rows, email); static/edge-app.js toast .eat-d and notification body; alerts page dataOf shows the server's words; after agents_20261217-alerts (partly): D-10, the email's late words and intraday time (ERRORS M902)",
+   "author_test": "tests/test_alerts.py (data_words, the log row, the email words), tests/test_alerts_page.py (the toast's 1D bar of 2026-12-17), page_check.mjs 28 PASS; the part fixed after the round by its author only (alert-worker tests, tests/test_alerts.py)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M847; EXEC.md EXEC-TERMINAL-ALERTS, the visual check of 2026-12-17"
   },
   {
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "agents_20261217-alerts",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-17",
+     "evidence": "agent I: [\"message in words 'BBRI, 1D Close Crossing 4,300', editor chips in words, add placeholder, paste ' {{close}} at {{ time }}' becomes chips, Backspace, Esc back (edits dropped), Cancel, Apply, template sent; known-slop probe on dialog and editor has no KS-35 row (p9, p10)\"] Notes: One leftover: the Bar time example prints a date too (I-09)."
+    }
+   ],
+   "tested_out_by": "agents_20261217-alerts (5 agents Sonnet 5.5 medium)",
    "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "fe9e81e8"
    ],
    "from": "fix",
-   "status": "waiting",
+   "status": "fixed",
    "errors": [
     "M850"
    ],
@@ -34068,15 +34134,23 @@
   {
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "agents_20261217-alerts",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-17",
+     "evidence": "agent R: [\"rail_check.mjs 'every alarm mark's icon in its circle's middle within 1 px' PASS\", \"R/t6.mjs: the known-slop probe (KS-34 icon-off-centre-in-badge) returns zero rows for the rail's three states at 1440 and 1152 and in the 1024 drawer\", 'tests/test_shell_badges.py passes'] Notes: Not looked at: the shell's Monitor icon on pages other than the Terminal."
+    }
+   ],
+   "tested_out_by": "agents_20261217-alerts (5 agents Sonnet 5.5 medium)",
    "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "fe9e81e8"
    ],
    "from": "fix",
-   "status": "waiting",
+   "status": "fixed",
    "errors": [
     "M851"
    ],
@@ -34089,6 +34163,1321 @@
    "fix_note": ".dr-alarm padding 0 (terminal.css); the shell's navMonitor glyph moved to its box's middle (static/edge-app.js)",
    "author_test": "rail_check.mjs (every alarm mark, KS-34); tests/test_shell_badges.py (every rail button selected; fails on the code before the fix)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M851; EXEC.md EXEC-TERMINAL-ALERTS, UD345"
+  },
+  {
+   "key": "check/agents_20261217-alerts/T-01",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Mesin alert (worker)",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-T-01",
+   "title": "'Appears' on an event output misses an event that is 1 on two bars in a row, and an event that comes right after a missing bar",
+   "finding": "agents_20261217-alerts, agent T, T-01, high, apps/edge-bff/terminal/src/app/alertModel.ts:113-114 (signalCondition: event crosses_above 0.5, within 1); apps/alert-worker/src/conditions.ts (compare crosses needs a present previous bar, bar 0 forced to 0 at line ~252): 'Appears' on an event output misses an event that is 1 on two bars in a row, and an event that comes right after a missing bar. Symptom: Dialog: pick an event output (for example I55 inside bar 'ib'), way Appears, Once per bar. On made-up bars I55.ib is 1 on 101 bars; the alert's signal is 1 on only 96: every bar after the first of a run of inside bars does not fire. I56.break_a / I57.break_a / I57.break_b: 2 events each right after a missing (null) bar do not fire. Same for I56.break_1, I57.break_1, I59.bull, I59.bear, I63.x_above_ob, I63.x_below_os, I63.x_ob_or_os, I65.leave_any (consecutive 1s). Run kinds.test.ts. Evidence: kinds.test.ts output: I55.ib ones=101 appearsFire=96 consecutive1=5; I56.break_a ones=19 appearsFire=17 nullBefore1=2; I57.break_a ones=30 appearsFire=28; I63.x_ob_or_os ones=41 appearsFire=31; I65.leave_any ones=31 appearsFire=25",
+   "errors": [
+    "M900"
+   ],
+   "fix_commits": [
+    "034d9525"
+   ],
+   "fix_note": "ERRORS M900",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M900 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M900; check_run/journal_T.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/T-02",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Mesin alert (worker)",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-T-02",
+   "title": "Once per bar close on a weekly or monthly chart never sends (the bar is judged closed days late, then passed over or log-only)",
+   "finding": "agents_20261217-alerts, agent T, T-02, high, apps/alert-worker/src/market.ts:94-98 (periodRows: closeMs null until the period has ended, then the last session's close); engine.ts:93-98 (age = now - closeMs, CATCH_UP_MS / LOG_ONLY_MS): Once per bar close on a weekly or monthly chart never sends (the bar is judged closed days late, then passed over or log-only). Symptom: Alert on 1W with trigger 'Once per bar close', the conditions true on the week's last bar. The weekly bar is treated as still forming until Monday 00:00 WIB, then its close is taken as Friday 16:30, 55 hours before: older than the 24 h catch-up, so it is passed over and the alert never fires. On 1M a month ending midweek is closed at 00:00 of the 1st, 7.5 h after its last session: log-only, nothing sent. Evidence: weekly.test.ts: at Fri 16:31 bar_close []; at Mon 00:05 and Mon 09:00 bar_close [] (bar, once also [] because seen advanced); earlier week shown as '2025-01-13 late LOGONLY'.",
+   "errors": [
+    "M900"
+   ],
+   "fix_commits": [
+    "034d9525"
+   ],
+   "fix_note": "ERRORS M900",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M900 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M900; check_run/journal_T.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/T-03",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Mesin alert (worker)",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-T-03",
+   "title": "A drawing alert on a current-only Flow output (FL34, FL56, FL57) reads today's classification on every earlier bar, not the stored value of CONTRACT 2.4",
+   "finding": "agents_20261217-alerts, agent T, T-03, medium, apps/alert-worker/src/conditions.ts: readCondition drawing branch calls series(cond.subject) without the resolved series, so currentOnlyIn/currentOnlySeries (lines ~163-170) are skipped: A drawing alert on a current-only Flow output (FL34, FL56, FL57) reads today's classification on every earlier bar, not the stored value of CONTRACT 2.4. Symptom: Line drawn on the FL34 pane, alert 'crosses'. Worker reads FL34 on all past bars with today's broker classification, no stored previous value; the crossing is judged on a series that is re-written whenever the classification changes (a value on day t uses data up to today). The same subject in a test condition is read only at the newest data date with the stored previous value. Evidence: fl34.test.ts: drawing subject values on the last 4 bars are all non-null (-2.10,-1.37,-0.64,-1.01), prev stored {}; the test condition gives null,null,null,-1.01 and stores prev.",
+   "errors": [
+    "M900"
+   ],
+   "fix_commits": [
+    "034d9525"
+   ],
+   "fix_note": "ERRORS M900",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M900 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M900; check_run/journal_T.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/T-04",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Mesin alert (worker)",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-T-04",
+   "title": "A 'Once only' alert is used up by a log-only catch-up firing after an outage and nothing is sent",
+   "finding": "agents_20261217-alerts, agent T, T-04, medium, apps/alert-worker/src/engine.ts:68-70,95-98 (fire sets done for once, even when log_only); apps/edge-bff/app/alerts.py:601 (status triggered for every once firing): A 'Once only' alert is used up by a log-only catch-up firing after an outage and nothing is sent. Symptom: The worker was down more than an hour; the alert's earlier bar had its conditions true. On restart the old bar fires as log-only (nothing sent), 'once' marks the alert triggered, and the real, current hit is never read. Evidence: once.test.ts: trigger once, state seen=09:00, now 12:00: firings ['09:05 late=true logonly=true'] only (the live bar 11:55 is not read).",
+   "errors": [
+    "M901"
+   ],
+   "fix_commits": [
+    "034d9525"
+   ],
+   "fix_note": "ERRORS M901",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M901 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M901; check_run/journal_T.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/T-05",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Mesin alert (worker)",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-T-05",
+   "title": "Eight category outputs are offered with empty From/To lists, so no alert can be made on them",
+   "finding": "agents_20261217-alerts, agent T, T-05, medium, apps/edge-bff/shared/alert-output-kinds.json (category) vs terminal/src/data/indRegistry.json outs without categories; apps/edge-bff/terminal/src/app/alertDialog.ts:181-186; alerts.ts:60: Eight category outputs are offered with empty From/To lists, so no alert can be made on them. Symptom: I09.direction, I12.direction, I54.direction, I58.color_index, I59.positive, I63.wt1_color, I63.wt2_color have kind 'category' but their registry output has no 'categories'; the dialog's From/To menus are empty and Create says to choose the category. The worker would also refuse such a category_change. (Read from code and data; not driven in a browser.) Evidence: cats.test.ts lines 'category kind but registry has no categories'; I12.direction check: 'category_change reads an indicator output coded in categories ... I12.direction has none'.",
+   "errors": [
+    "M908"
+   ],
+   "fix_commits": [
+    "3cabddab"
+   ],
+   "fix_note": "ERRORS M908",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M908 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M908; check_run/journal_T.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/T-06",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Mesin alert (worker)",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-T-06",
+   "title": "A new indicator (I68 Chart Patterns) shipped without alert kinds; the guard test is red on the frozen code",
+   "finding": "agents_20261217-alerts, agent T, T-06, low, apps/edge-bff/shared/alert-output-kinds.json; tests/test_alert_output_kinds.py:20: A new indicator (I68 Chart Patterns) shipped without alert kinds; the guard test is red on the frozen code. Symptom: pytest tests/test_alert_output_kinds.py fails: I68 outputs breakout_up, breakout_down have no kind. kindOf then returns 'none', so no alert is offered on I68 (silently). Evidence: pytest output: 1 failed, 2 passed.",
+   "errors": [
+    "M908"
+   ],
+   "fix_commits": [
+    "9aa68870"
+   ],
+   "fix_note": "ERRORS M908",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M908 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M908; check_run/journal_T.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/T-07",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Mesin alert (worker)",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-T-07",
+   "title": "A Flow alert cannot fire a cross or a change on the day after a missing broker day",
+   "finding": "agents_20261217-alerts, agent T, T-07, medium, apps/alert-worker/src/engine.ts:73-85 and conditions.ts compare (prev must be present); market.ts frame has price bars with null Flow on a missing day: A Flow alert cannot fire a cross or a change on the day after a missing broker day. Symptom: A stock whose broker data is missing for one day: the Flow value is null on that bar and the next data day's 'crosses' / Moving Up/Down (change over 1 bar) is false because the previous bar is missing; the move is lost. Evidence: flowgap.test.ts: 2019-11-29 dataDay 0 value null; change-1-bar signal around the gap '11100' (the 12-02 bar is 0).",
+   "errors": [
+    "M900"
+   ],
+   "fix_commits": [
+    "034d9525"
+   ],
+   "fix_note": "ERRORS M900",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M900 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M900; check_run/journal_T.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/T-08",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Mesin alert (worker)",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-T-08",
+   "title": "On intraday charts a trend line whose point lies after the last candle is placed on the wrong bar, so the line the worker reads differs from the chart",
+   "finding": "agents_20261217-alerts, agent T, T-08, medium, apps/edge-bff/shared/alert-geometry.ts:60-70 barIndexOf (days*perDay, at least 1; ignores the time of day of the last bar and of the point): On intraday charts a trend line whose point lies after the last candle is placed on the wrong bar, so the line the worker reads differs from the chart. Symptom: 5m chart, last bar 09:20; a point drawn at 15:00 the same day is placed on bar last+1 (should be about last+66); a point at the first bar of the next day is placed at last+perDay even when part of today is still to come. The line's slope and every later value are wrong. Evidence: geo.test.ts: 2025-01-08T15:00 -> 25, 2025-01-09T09:00 -> 34 with last = 24 and perDay 10 (true index of the latter 30). Daily keys: only weekends are skipped, a holiday counts as a bar (suspicion, chart behaviour not checked).",
+   "errors": [
+    "M900"
+   ],
+   "fix_commits": [
+    "034d9525"
+   ],
+   "fix_note": "ERRORS M900",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M900 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M900; check_run/journal_T.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/T-09",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Mesin alert (worker)",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-T-09",
+   "title": "Target Hit / Stop Hit on a position is a state: it fires on every bar while the high is above the target (or the low below the stop), and after the position's drawn end",
+   "finding": "agents_20261217-alerts, agent T, T-09, medium, apps/alert-worker/src/conditions.ts (position branch of readCondition, loop 'signal[i] = above ? h >= lv : l <= lv'): Target Hit / Stop Hit on a position is a state: it fires on every bar while the high is above the target (or the low below the stop), and after the position's drawn end. Symptom: Long position, target 110: the signal is 000111111000 on closes 100,101,103,109,111,112,113,112,109,96,94,93 (highs +1); with Once per bar the alert fires on each of 6 bars. The position drawn over bars 1-5 still reads bars 6+. Evidence: pos.test.ts: target_hit 000111111000, stop_hit 000000000111.",
+   "errors": [
+    "M900"
+   ],
+   "fix_commits": [
+    "034d9525"
+   ],
+   "fix_note": "ERRORS M900",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M900 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M900; check_run/journal_T.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/D-01",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Pengiriman alert (edge-bff, shell)",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-D-01",
+   "title": "A firing is acknowledged and lost when applying it fails once (a database hiccup)",
+   "finding": "agents_20261217-alerts, agent D, D-01, high, apps/edge-bff/app/alerts.py:686-692 (except Exception ... then self.acks.append unconditionally): A firing is acknowledged and lost when applying it fails once (a database hiccup). Symptom: The worker hands a firing; edge-bff's apply raises (connection reset, deadlock, restart of PostgreSQL); the firing id is still appended to acks, the worker deletes it, and the person gets no toast, no email and no Log row. The worker's own state already says the bar fired, so it never fires again for that bar. Evidence: D/test_d_probe.py::test_transient_apply_failure_loses_firing: apply raises OperationalError once; the second exchange carries acks ['F1'] and edge_bff.alert_events holds 0 rows for F1 (printed: ACKS [[], ['F1']] LOG_ROWS_FOR_F1 0). Fix: ack only after a successful apply or a None (duplicate/gone alert); leave a transient error unacked (the worker resends, apply is idempotent).",
+   "errors": [
+    "M901"
+   ],
+   "fix_commits": [
+    "034d9525"
+   ],
+   "fix_note": "ERRORS M901",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M901 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M901; check_run/journal_D.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/D-02",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Pengiriman alert (edge-bff, shell)",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-D-02",
+   "title": "On the beta no alert email is ever sent, yet the Log says the email was sent",
+   "finding": "agents_20261217-alerts, agent D, D-02, high, apps/edge-bff/app/main.py:398-399 (sender.run only if settings.multiuser and settings.email_enabled), app/config.py:422 (beta must be multiuser false), alerts.py:624-628: On the beta no alert email is ever sent, yet the Log says the email was sent. Symptom: With the beta's settings (EDGE_SITE=beta forces EDGE_MULTIUSER=false) an alert with email on gets sent['email']='sent' in the Log and an outbox row with purpose 'alert' that stays 'pending' forever; the M1 check 'its email sent once within the day's limit' cannot pass on the beta. If the admin has no users row with an email the Log says 'email_failed' instead. Evidence: D/test_d_probe.py::test_beta_email_never_leaves with beta settings: alert_events.sent {'email':'sent',...}, email_outbox [{'status':'pending'}] after 8 s (test fixtures also run no loops, so the proof of 'never' is main.py:398 and config.py:422; not run against the real beta). Fix: start the sender on the beta for purpose 'alert' (log mode is fine there) or say 'queued' and show the outbox's final state.",
+   "errors": [
+    "M909"
+   ],
+   "fix_commits": [],
+   "fix_note": "ERRORS M909 (open)",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "To verify on the beta: an alert with email on; its outbox row sent by the live site's sender (the outbox is shared). Then recorded as working, or the sender started on the beta.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M909; check_run/journal_D.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/D-03",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Pengiriman alert (edge-bff, shell)",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-D-03",
+   "title": "A firing that waited hours (edge-bff down or slow) is shown, mailed and sounded as fresh",
+   "finding": "agents_20261217-alerts, agent D, D-03, medium, alerts.py:559 (now = datetime.now) and 574-575; engine.ts:94-95 and 114-118 (live-bar firings never late); sites.ts PENDING_MAX holds up to 5000 firings with no age limit: A firing that waited hours (edge-bff down or slow) is shown, mailed and sounded as fresh. Symptom: A live-bar firing seen by the worker at 10:00 and applied at 13:00 gets fired_at 13:00, late=false, a toast, a sound and an email with no 'late'; the schedule is judged at 13:00 not 10:00. Only closed bars older than 5 min get late (1 h: log only). Evidence: D/test_d_probe.py::test_stale_pending_firing_is_reported_as_fresh: firing with state.at 3 h old -> fired_at = now, late False, sent toast/browser 'sent'. Fix: the worker adds fired_ms; apply uses it for fired_at, late and log_only.",
+   "errors": [
+    "M901"
+   ],
+   "fix_commits": [
+    "034d9525"
+   ],
+   "fix_note": "ERRORS M901",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M901 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M901; check_run/journal_D.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/D-04",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Pengiriman alert (edge-bff, shell)",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-D-04",
+   "title": "The shell's alert stream dies for good after one non-200 answer (every deploy of edge-bff can do it)",
+   "finding": "agents_20261217-alerts, agent D, D-04, high, apps/edge-bff/static/edge-app.js:3376-3390 (alertNotices.start: 'if (source) return', no onerror, no reopen): The shell's alert stream dies for good after one non-200 answer (every deploy of edge-bff can do it). Symptom: When edge-bff restarts (a push to main redeploys the beta) the open page's EventSource reconnects, gets 502/503 from the proxy, and per the browser's rules goes CLOSED and never retries. From then no toast, notification, sound or red-dot update arrives until the page is reloaded or the person signs in again. Same with a 401 when the session expires. Evidence: D/es_probe.mjs in Chromium: connection 3 answered 503 -> log ['open','error rs=0','error rs=2'], readyState 2 after 12 s. Fix: onerror: if readyState is CLOSED close, null the source and reopen with a back-off (and replay with Last-Event-ID kept by hand).",
+   "errors": [
+    "M901"
+   ],
+   "fix_commits": [
+    "034d9525"
+   ],
+   "fix_note": "ERRORS M901",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M901 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M901; check_run/journal_D.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/D-05",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Pengiriman alert (edge-bff, shell)",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-D-05",
+   "title": "A 'once' alert that fires out of the schedule or over the email limit is spent and never notifies",
+   "finding": "agents_20261217-alerts, agent D, D-05, medium, alerts.py:571-580 and the UPDATE at 595-597 (status set to triggered whatever was sent): A 'once' alert that fires out of the schedule or over the email limit is spent and never notifies. Symptom: With a market_hours or custom schedule, a once alert crossing at 17:00 WIB becomes 'triggered'; toast, browser and email are logged 'Muted' and nothing is shown or sent when the schedule opens; the person only finds it in the Log. Same for the email limit. Evidence: code read; tests/test_alerts.py asserts the muted row but not what happens to a once alert (a design question for the owner, not verified on the beta)",
+   "errors": [
+    "M909"
+   ],
+   "fix_commits": [],
+   "fix_note": "ERRORS M909 (open)",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "The user's decision (EXEC register UD346): is a once alert that fires out of its schedule or over the email limit spent?",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M909; check_run/journal_D.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/D-06",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Pengiriman alert (edge-bff, shell)",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-D-06",
+   "title": "A firing made during the 240 s stream reconnect is not delivered to a tab that has seen no event yet",
+   "finding": "agents_20261217-alerts, agent D, D-06, medium, alerts.py:798-806 (last = last_event(...) when no header), 817-829 (pings carry no id, no retry: field): A firing made during the 240 s stream reconnect is not delivered to a tab that has seen no event yet. Symptom: The stream ends every 240 s; the browser reconnects after about 3 s. Until the tab has received its first firing it holds no event id, so the reconnect sends no Last-Event-ID and the server starts from 'now'; a firing in those seconds gives no toast, notification or sound (it stays in the Log). About 1% of firings for a tab with no earlier event, more when the proxy drops the stream. Evidence: D/test_d_probe.py: reconnect without header after a firing -> NO_LAST_EVENT_ID_RECONNECT_GOT_FIRED False, with Last-Event-ID -> True; es_probe.mjs: Last-Event-ID headers [null,null,null] in Chromium. Fix: send 'id: <last>' on the first line and on pings, and 'retry: 1000'.",
+   "errors": [
+    "M901"
+   ],
+   "fix_commits": [
+    "034d9525"
+   ],
+   "fix_note": "ERRORS M901",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M901 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M901; check_run/journal_D.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/D-07",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Pengiriman alert (edge-bff, shell)",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-D-07",
+   "title": "Two open tabs both play the sound and both toast; several devices each notify",
+   "finding": "agents_20261217-alerts, agent D, D-07, low, edge-app.js:3359-3366 fired(), 3391: Two open tabs both play the sound and both toast; several devices each notify. Symptom: Every open tab (and device) with a stream plays the chime and shows the toast; the browser notification is deduplicated by its tag only inside one browser. Unread count and Mark all read sync only on focus/route change. Evidence: code read; not run with two tabs",
+   "errors": [
+    "M902"
+   ],
+   "fix_commits": [
+    "034d9525"
+   ],
+   "fix_note": "ERRORS M902",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M902 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M902; check_run/journal_D.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/D-08",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Pengiriman alert (edge-bff, shell)",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-D-08",
+   "title": "After sleep or a long disconnect the page replays every missed firing as toasts with sounds",
+   "finding": "agents_20261217-alerts, agent D, D-08, low, alerts.py:477-486, 817-829; edge-app.js fired(): After sleep or a long disconnect the page replays every missed firing as toasts with sounds. Symptom: With a Last-Event-ID, events_after returns 20 per poll with no age limit: a laptop reopened after lunch shows the backlog, one sound each. Evidence: code read",
+   "errors": [
+    "M902"
+   ],
+   "fix_commits": [
+    "034d9525"
+   ],
+   "fix_note": "ERRORS M902",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M902 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M902; check_run/journal_D.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/D-09",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Pengiriman alert (edge-bff, shell)",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-D-09",
+   "title": "The shared email budget is 60 a day for all people together (EDGE_ALERT_EMAIL_BUDGET default) while a Paid person has 20",
+   "finding": "agents_20261217-alerts, agent D, D-09, low, app/config.py:212, 364; alerts.py:617-620: The shared email budget is 60 a day for all people together (EDGE_ALERT_EMAIL_BUDGET default) while a Paid person has 20. Symptom: Three Paid people at their own limit use the whole day's budget; the fourth person's emails read 'Email not sent: daily limit' though they sent none. Evidence: code read; the budget is a variable (value on the beta not read)",
+   "errors": [
+    "M909"
+   ],
+   "fix_commits": [],
+   "fix_note": "ERRORS M909 (open)",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "The user's decision (EXEC register UD347): the shared email budget per day (EDGE_ALERT_EMAIL_BUDGET, 60) against 20 per Paid person.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M909; check_run/journal_D.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/D-10",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Pengiriman alert (edge-bff, shell)",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-D-10",
+   "title": "The email words the late flag and the intraday bar differently from the toast and Log",
+   "finding": "agents_20261217-alerts, agent D, D-10, low, alerts.py:281-292, 300-309: The email words the late flag and the intraday bar differently from the toast and Log. Symptom: Toast/Log: '1D bar of 2026-12-17 · late'; email: '... Sent late: the alert engine was catching up.'. Intraday shows '15m bar of 2026-12-17T10:30' (raw T) though the docstring says '2026-12-17 10:30'. Evidence: python -c with A.data_words / A.alert_email (output in the journal's M847 item)",
+   "errors": [
+    "M902"
+   ],
+   "fix_commits": [
+    "034d9525"
+   ],
+   "fix_note": "ERRORS M902",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M902 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M902; check_run/journal_D.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/D-11",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Pengiriman alert (edge-bff, shell)",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-D-11",
+   "title": "If Redis is unreachable the worker silently reads published bars only: live price alerts stop firing until the bar is published, and nothing says so",
+   "finding": "agents_20261217-alerts, agent D, D-11, medium, market.ts:57-65 (catch sets stamp ':nolive'), server.ts /health shows live as the configuration only: If Redis is unreachable the worker silently reads published bars only: live price alerts stop firing until the bar is published, and nothing says so. Symptom: A price alert on a forming bar does not fire during a Redis outage (up to 5 min of stale files plus the publish lag); /health still shows ok and last_cycle failed 0. Evidence: code read (suspicion, not run against a broken Redis)",
+   "errors": [
+    "M902"
+   ],
+   "fix_commits": [
+    "034d9525"
+   ],
+   "fix_note": "ERRORS M902",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M902 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M902; check_run/journal_D.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/I-01",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Dialog alert Terminal",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-I-01",
+   "title": "Saving the Edit dialog (e.g. only the sound or name changed) wipes the alert's worker state and turns a stopped alert back on",
+   "finding": "agents_20261217-alerts, agent I, I-01, high, apps/edge-bff/terminal/src/app/alertDialog.ts:333 (patch sends trigger and expires_at always); apps/edge-bff/app/alerts.py:432-440: Saving the Edit dialog (e.g. only the sound or name changed) wipes the alert's worker state and turns a stopped alert back on. Symptom: Open Edit on an alert (Alerts page Edit, or alarm mark), change only the sound/name, Save. The dialog always PATCHes name, message, trigger, expires_at, notify. The server treats 'trigger' or 'expires_at' present as a change of what is evaluated: it sets state='{}' (the per-bar de-dup memory) and, for a triggered/expired alert, status back to 'active'. So a 'Once only' alert that already fired fires again after a rename; a 'Once per bar' alert can fire a second time on the same bar. Evidence: Ran my pytest (pyt/test_i_edit.py, real AlertStore on test Postgres): alert with state {last_bar} and status triggered, PATCH with the exact dialog body (only sound changed) -> 200, state became {} and status 'active'. Browser stub: PATCH body for a name-only edit contained trigger+expires_at.",
+   "errors": [
+    "M903"
+   ],
+   "fix_commits": [
+    "034d9525"
+   ],
+   "fix_note": "ERRORS M903",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M903 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M903; check_run/journal_I.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/I-02",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Dialog alert Terminal",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-I-02",
+   "title": "Double-click on Create makes two alerts while the browser notification permission is still 'default' (first use)",
+   "finding": "agents_20261217-alerts, agent I, I-02, high, apps/edge-bff/terminal/src/app/alertDialog.ts:343-344: Double-click on Create makes two alerts while the browser notification permission is still 'default' (first use). Symptom: With Notification.permission 'default' and Notification on, click Create twice (or dblclick). The Create button is only disabled after `await Notification.requestPermission()` returns, so the second click runs save() again: two POSTs, two alerts, duplicate firings. With permission already granted/denied the second click is blocked (1 POST). Evidence: p8.mjs: default permission (stubbed prompt 1.5 s): dblclick Create -> 2 POSTs; granted/denied -> 1 POST.",
+   "errors": [
+    "M903"
+   ],
+   "fix_commits": [
+    "09073a22"
+   ],
+   "fix_note": "ERRORS M903",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M903 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M903; check_run/journal_I.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/I-03",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Dialog alert Terminal",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-I-03",
+   "title": "Removing an indicator silently deletes the alerts of its pane's drawings (no confirmation)",
+   "finding": "agents_20261217-alerts, agent I, I-03, high, apps/edge-bff/terminal/src/app/indicators.ts:2172,2241 (paneDraw.forget); apps/edge-bff/app/drawings.py:131-150: Removing an indicator silently deletes the alerts of its pane's drawings (no confirmation). Symptom: Put FL34 on the chart, draw a horizontal line on its pane, Add alert on it, then remove FL34 from its legend (or 'Remove N indicators' in the chart menu). No confirm appears; the Terminal sends DELETE /api/v1/terminal/drawings/BBRI/pane_<pid>, and the server's delete_orphans deletes every alert of that set. Decision 5 says removing a drawing an alert reads asks first on every way; this way does not. Undo brings the indicator and line back but not the alert. Evidence: p7.mjs: after clicking the legend's delete button: confirm shown = none; requests = ['DELETE /api/v1/terminal/drawings/BBRI/pane_171de65c7d8b5cf4'].",
+   "errors": [
+    "M905"
+   ],
+   "fix_commits": [
+    "09073a22"
+   ],
+   "fix_note": "ERRORS M905",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M905 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M905; check_run/journal_I.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/I-04",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Dialog alert Terminal",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-I-04",
+   "title": "Edit silently moves the alert's expiry",
+   "finding": "agents_20261217-alerts, agent I, I-04, medium, apps/edge-bff/terminal/src/app/alertDialog.ts:86 (expDate = expires_at.slice(0,10), UTC) and :333: Edit silently moves the alert's expiry. Symptom: Edit an alert that has a '1 week' / '1 month' / end-of-day expiry and Save with nothing changed about expiry: the dialog shows 'Custom date', with the UTC date of the stored time, and saves date+23:59 WIB. Example: stored 2026-12-24T18:30Z (25 Dec 01:30 WIB) was saved as 2026-12-24T23:59+07:00 (about 25 hours earlier). Any edit shortens or shifts the expiry. Evidence: p5.mjs: alert expires_at 2026-12-24T18:30:00Z, rename only -> PATCH expires_at '2026-12-24T23:59:00+07:00'.",
+   "errors": [
+    "M903"
+   ],
+   "fix_commits": [
+    "09073a22"
+   ],
+   "fix_note": "ERRORS M903",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M903 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M903; check_run/journal_I.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/I-05",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Dialog alert Terminal",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-I-05",
+   "title": "The alert dialog does not trap Tab: focus leaves the modal dialog to the page behind it",
+   "finding": "agents_20261217-alerts, agent I, I-05, medium, apps/edge-bff/terminal/src/app/alertDialog.ts:322-326,359 (only Escape handled): The alert dialog does not trap Tab: focus leaves the modal dialog to the page behind it. Symptom: Open the dialog (aria-modal=true), press Tab 17 times: after Create the focus goes to the page behind (body, then 'Open statistics panel', symbol pill...). Typing/Enter there acts on the chart while the dialog stays open. Shift+Tab from the first field does the same backwards. Enter inside a field does not create either. Evidence: p11.mjs tab order printout: ... Cancel, Create, BODY, 'Open statistics panel' (inDlg=false).",
+   "errors": [
+    "M904"
+   ],
+   "fix_commits": [
+    "09073a22"
+   ],
+   "fix_note": "ERRORS M904",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M904 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M904; check_run/journal_I.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/I-06",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Dialog alert Terminal",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-I-06",
+   "title": "At 390 px wide the Value / bound number fields are pushed outside the dialog and cut",
+   "finding": "agents_20261217-alerts, agent I, I-06, medium, apps/edge-bff/terminal/src/styles/terminal.css (.al-cond .al-row / .idlg-ctl): At 390 px wide the Value / bound number fields are pushed outside the dialog and cut. Symptom: Open the dialog at 390 px: the condition box is narrower than its rows; the 'Compared with value' input sticks out 62 px (the 5-condition case 56-59 px) and the body scrolls sideways by 74-77 px. The value the user must type is half hidden. Group and output selects stack, 'Condition' label overlaps. At 1152 the 5-condition case also wraps 'Condition 3' onto two lines and puts the X on its own line, and the probe reports placeholder-cut on the empty value inputs. Evidence: p10.mjs: 390x844 main: overflowX 74, over=['Compared with value:62']; five: 6 fields over. Screenshot out/p10_390_main.png. 1152 five: probe KS-01 sentence-wraps-an-orphan x4, placeholder-cut x2.",
+   "errors": [
+    "M904"
+   ],
+   "fix_commits": [
+    "09073a22"
+   ],
+   "fix_note": "ERRORS M904",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M904 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M904; check_run/journal_I.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/I-07",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Dialog alert Terminal",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-I-07",
+   "title": "What is sent differs from the name shown for decimal bars",
+   "finding": "agents_20261217-alerts, agent I, I-07, medium, apps/edge-bff/terminal/src/app/alertDialog.ts:114,120; apps/edge-bff/terminal/src/app/alertModel.ts lineCondition/signalCondition (Math.round, Math.max(1,..)); alertDialog.ts:341 slice(0,120): What is sent differs from the name shown for decimal bars. Symptom: In a movement condition type 2.5 in Within: the name says 'Moving Down 5 in 2.5 bars' but the condition sent has bars 3 (rounded). Same for 'Holds for N bars' (name uses the typed number, the condition Math.round, 0 becomes 1). Also a name over 120 characters (five conditions) is cut at 120 on send. Evidence: p3.mjs: 'moving down -5 bars 2.5' => name '... in 2.5 bars', args {bars:3}.",
+   "errors": [
+    "M903"
+   ],
+   "fix_commits": [
+    "09073a22"
+   ],
+   "fix_note": "ERRORS M903",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M903 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M903; check_run/journal_I.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/I-08",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Dialog alert Terminal",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-I-08",
+   "title": "Alt+A does not open the dialog on a Mac (Option+A types 'å')",
+   "finding": "agents_20261217-alerts, agent I, I-08, low, apps/edge-bff/terminal/src/app/alerts.ts:86: Alt+A does not open the dialog on a Mac (Option+A types 'å'). Symptom: alerts.ts tests e.key.toLowerCase()==='a'; every other Alt shortcut (Alt+B, Alt+R, drawings) uses e.code. A keydown with key 'å', code 'KeyA', altKey opens nothing. Evidence: p12.mjs: key 'a' opens, key 'å' does not.",
+   "errors": [
+    "M904"
+   ],
+   "fix_commits": [
+    "09073a22"
+   ],
+   "fix_note": "ERRORS M904",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M904 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M904; check_run/journal_I.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/I-09",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Dialog alert Terminal",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-I-09",
+   "title": "The 'Bar time (WIB)' example shows a date and a time ('18/12/2026, 02:15')",
+   "finding": "agents_20261217-alerts, agent I, I-09, low, apps/edge-bff/terminal/src/app/alertDialog.ts:47; apps/edge-bff/terminal/src/data/intlCache.ts dateFormat: The 'Bar time (WIB)' example shows a date and a time ('18/12/2026, 02:15'). Symptom: In the Edit message editor's Add placeholder list, and in the message in words if it holds {{time}}, the example is '18/12/2026, 02:15' although the code asks for hours and minutes only. intlCache.dateFormat adds numeric day, month, year when the options name no date part, so WIB_HM prints a date as well. Evidence: p9.mjs and p16.mjs placeholder list: 'Bar time (WIB)18/12/2026, 02:15'.",
+   "errors": [
+    "M904"
+   ],
+   "fix_commits": [
+    "09073a22"
+   ],
+   "fix_note": "ERRORS M904",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M904 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M904; check_run/journal_I.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/I-10",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Dialog alert Terminal",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-I-10",
+   "title": "A line can be compared with itself (Crossing RSI with RSI), an alert that can never fire",
+   "finding": "agents_20261217-alerts, agent I, I-10, low, apps/edge-bff/terminal/src/app/alertDialog.ts:138 (sideCtl lines include the source's own id): A line can be compared with itself (Crossing RSI with RSI), an alert that can never fire. Symptom: RSI > Operator Crossing > 'Compared with' lists 'RSI · RSI (14, close)' itself; Create sends lhs == rhs. Evidence: p3.mjs 'cross self?' sent lhs and rhs the same indicator output.",
+   "errors": [
+    "M904"
+   ],
+   "fix_commits": [
+    "09073a22"
+   ],
+   "fix_note": "ERRORS M904",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M904 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M904; check_run/journal_I.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/I-11",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Dialog alert Terminal",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-I-11",
+   "title": "Click outside the dialog closes it and drops everything typed, without a word",
+   "finding": "agents_20261217-alerts, agent I, I-11, low, apps/edge-bff/terminal/src/app/alertDialog.ts:355: Click outside the dialog closes it and drops everything typed, without a word. Symptom: Build a 3-condition alert, click the dimmed page by accident: the dialog closes and nothing is kept (also Esc). Evidence: p11.mjs: backdrop click with typed value closes.",
+   "errors": [
+    "M903"
+   ],
+   "fix_commits": [
+    "09073a22"
+   ],
+   "fix_note": "ERRORS M903",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M903 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M903; check_run/journal_I.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/I-12",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Dialog alert Terminal",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-I-12",
+   "title": "A Fibonacci alert is fixed on the 0.618 level and its name does not say so",
+   "finding": "agents_20261217-alerts, agent I, I-12, low, apps/edge-bff/terminal/src/app/drawings.ts:764-765: A Fibonacci alert is fixed on the 0.618 level and its name does not say so. Symptom: Right-click a fib retracement > Add alert: the dialog shows 'fib retracement 0.618' with no way to choose another level; the name is 'Close Crossing fib retracement'. Evidence: p13.mjs: sent drawing.level 0.618; name without level.",
+   "errors": [
+    "M904"
+   ],
+   "fix_commits": [
+    "09073a22"
+   ],
+   "fix_note": "ERRORS M904",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M904 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M904; check_run/journal_I.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/R-01",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Rail kanan Terminal dan harga live",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-R-01",
+   "title": "Log tab shows an old log while the rail says 'N new in Log'",
+   "finding": "agents_20261217-alerts, agent R, R-01, medium, apps/edge-bff/terminal/src/app/rail.ts:206-207 (loadAlerts reloads the log only if tab==='log') and :255-256 (paintAlerts uses cached events when non-empty; the tab click handler at :194-195 does not fetch): Log tab shows an old log while the rail says 'N new in Log'. Symptom: Open the Alerts panel, click Log (it loads), go back to the Alerts tab, let a firing happen. After the 60 s refresh the red dot and the Log tab's count show 1, but clicking Log still lists only the old events (the new firing is missing) until the next refresh while the Log tab is open. Reproduced in R/t5.mjs: after the poll 'badge after poll' = visible, count 1; 'log tab 2' still lists only ev1. Evidence: R/t5.mjs output: log tab 1 = [ev1]; after unread=1 and 62 s: badge visible, log tab 2 = [ev1] only",
+   "errors": [
+    "M906"
+   ],
+   "fix_commits": [
+    "09073a22"
+   ],
+   "fix_note": "ERRORS M906",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M906 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M906; check_run/journal_R.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/R-02",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Rail kanan Terminal dan harga live",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-R-02",
+   "title": "Tooltip 'Alerts · N new in Log' is written on the Broker activity icon",
+   "finding": "agents_20261217-alerts, agent R, R-02, low, apps/edge-bff/terminal/src/app/rail.ts:198: Tooltip 'Alerts · N new in Log' is written on the Broker activity icon. Symptom: With the Alerts panel open and an unread firing, hovering the Broker activity icon says 'Alerts · 1 new in Log' and the Alerts icon says 'Alerts'. The wrong text stays after switching panel. Evidence: R/t7.mjs: tips = broker='Alerts · 1 new in Log', watchlist='Watchlist', alerts='Alerts'",
+   "errors": [
+    "M906"
+   ],
+   "fix_commits": [
+    "09073a22"
+   ],
+   "fix_note": "ERRORS M906",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M906 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M906; check_run/journal_R.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/R-03",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Rail kanan Terminal dan harga live",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-R-03",
+   "title": "'Restart' on an expired alert always fails",
+   "finding": "agents_20261217-alerts, agent R, R-03, medium, apps/edge-bff/terminal/src/app/rail.ts:238 (label and action for every non-active status) vs apps/edge-bff/app/alerts.py:420-423: 'Restart' on an expired alert always fails. Symptom: An alert with status Stopped · expired shows Edit / Restart / Delete. Restart sends status active; the server refuses it ('this alert expired: give it a later expiry (edit it) to turn it on again') and the panel shows that as an error line. Only a triggered-once alert can be restarted by this button. Evidence: R/t5.mjs: row 'Exp|Edit/Restart/Delete', click sends PATCH {status:'active',revision:2}; server code path alerts.py:420-423 raises invalid(status). Server refusal read from code, not run.",
+   "errors": [
+    "M906"
+   ],
+   "fix_commits": [
+    "09073a22"
+   ],
+   "fix_note": "ERRORS M906",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M906 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M906; check_run/journal_R.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/R-04",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Rail kanan Terminal dan harga live",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-R-04",
+   "title": "Live figures stay on screen with no sign they are stale after the live prices stop",
+   "finding": "agents_20261217-alerts, agent R, R-04, low, apps/edge-bff/terminal/src/app/rail.ts:127 (onOff callback), apps/edge-bff/watchlist/src/app.ts:185, shared/live-quote.ts:62-65: Live figures stay on screen with no sign they are stale after the live prices stop. Symptom: After 401/403/404 the panel clears its quote map but does not repaint, so the live Last/Chg and 'Delayed 10 min · updated 14:35 WIB' stay until something else repaints, then switch to the published close. After 503 or a down stream the old live quotes stay indefinitely (retry every 60 s) with 'Delayed 10 min' and the old updated time; the route's 'live' flag is ignored by the page. The Watchlist page has the same onOff without a repaint. Evidence: R/t4.mjs: after 401 and 65 s the rows still show BBRI 4,250 and the Delayed foot; during 503 the foot is unchanged",
+   "errors": [
+    "M906"
+   ],
+   "fix_commits": [
+    "09073a22"
+   ],
+   "fix_note": "ERRORS M906",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M906 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M906; check_run/journal_R.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/P-01",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Halaman Alerts",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-P-01",
+   "title": "A ticker filter outlives its option: the table is empty while the select reads 'All tickers'",
+   "finding": "agents_20261217-alerts, agent P, P-01, medium, apps/edge-bff/alerts/src/app.ts:78-79 (shown), :112-113 and :126 (select built from the current rows; `ticker`/`logTicker` never reset): A ticker filter outlives its option: the table is empty while the select reads 'All tickers'. Symptom: Alerts tab: pick ticker BBBQ, delete BBBQ's only alert (row menu, Delete). The select snaps back to 'All tickers' but the table says 'No alert matches the filters' and every other alert is hidden. Same on the Log tab: pick a ticker in 7D, switch to Today where that ticker has no firing: select shows All tickers, body says 'No alert fired today'. Only 'Clear filters' (Alerts tab) fixes it; the Log has none. Evidence: P/ui.mjs session 1 printed FAIL {val:'',label:'All tickers',body:'No alert matches the filters. Clear filters'}; session 4 printed 'log ticker CCCQ then Today: select=All tickers body=No alert fired today.'",
+   "errors": [
+    "M907"
+   ],
+   "fix_commits": [
+    "9aa68870"
+   ],
+   "fix_note": "ERRORS M907",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M907 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M907; check_run/journal_P.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/P-02",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Halaman Alerts",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-P-02",
+   "title": "The Log shows at most 200 rows but its footer says 'N of N' and there is no way to page",
+   "finding": "agents_20261217-alerts, agent P, P-02, medium, apps/edge-bff/app/alerts.py:459 (LOG_PAGE=200 default) and :774-780 (route passes no limit); apps/edge-bff/alerts/src/app.ts:126-127 (footer, `events.length`): The Log shows at most 200 rows but its footer says 'N of N' and there is no way to page. Symptom: An account with more than 200 firings in the chosen period sees the newest 200; the tab count, 'Showing' footer and 'N of N in 90 days' all read 200 and nothing says rows are missing. The page never sends `before`. Evidence: Code read: store.log(limit=LOG_PAGE) from the route; app.ts uses api.log(days) only. Not run against 200+ rows (data size not built).",
+   "errors": [
+    "M907"
+   ],
+   "fix_commits": [
+    "4ac16866"
+   ],
+   "fix_note": "ERRORS M907",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M907 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M907; check_run/journal_P.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/P-03",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Halaman Alerts",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-P-03",
+   "title": "A failed 60 s refresh is silent: stale alerts stay on screen with no notice",
+   "finding": "agents_20261217-alerts, agent P, P-03, medium, apps/edge-bff/alerts/src/app.ts:48-52 (load sets `failed`), :133 (render shows `failed` only when `!alerts.length`): A failed 60 s refresh is silent: stale alerts stay on screen with no notice. Symptom: Open Alerts, let the server (or the session) fail; at the next refresh the page keeps the old list and shows no error, no 'last read' time. Only the first load shows 'The alerts could not be shown'. With a firing that arrives while the read fails, the user sees nothing new and is never told. Evidence: P/ui2.mjs with a fake clock: after fastForward(61s) with GET answering 500: 'failed refresh made calls 2; page text has error: false; rows still 5'.",
+   "errors": [
+    "M907"
+   ],
+   "fix_commits": [
+    "4ac16866"
+   ],
+   "fix_note": "ERRORS M907",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M907 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M907; check_run/journal_P.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/P-04",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Halaman Alerts",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-P-04",
+   "title": "Bulk Pause/Resume/Delete act on ticked rows that a filter has hidden",
+   "finding": "agents_20261217-alerts, agent P, P-04, medium, apps/edge-bff/alerts/src/app.ts:99-101 (bar counts `picked.size`), :207-214 (bulk uses all `picked`): Bulk Pause/Resume/Delete act on ticked rows that a filter has hidden. Symptom: Tick two rows, then filter to another ticker: the bulk bar still says '2 selected', one visible row, and Delete's confirm names the two hidden alerts ('B alpha, E trig'); Pause/Resume act on them too. The selection is not cleared or limited to what is shown. Evidence: P/ui.mjs session 2: 'bulk bar while filtered to CCCQ: 2 selected ... visible rows [\"C flow\"]'; 'confirm text: Delete 2 alerts? B alpha, E trig.'",
+   "errors": [
+    "M907"
+   ],
+   "fix_commits": [
+    "9aa68870"
+   ],
+   "fix_note": "ERRORS M907",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M907 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M907; check_run/journal_P.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/P-05",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Halaman Alerts",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-P-05",
+   "title": "Bulk Resume says 'Turned on N alerts' for stopped (expired) alerts the server does not turn on",
+   "finding": "agents_20261217-alerts, agent P, P-05, medium, apps/edge-bff/alerts/src/app.ts:210-212 (count = status !== 'active', ignores the `changed` the server returns) vs apps/edge-bff/app/alerts.py:453-455 (status IN ('paused','triggered') AND not expired): Bulk Resume says 'Turned on N alerts' for stopped (expired) alerts the server does not turn on. Symptom: Tick an expired alert ('Stopped · expired') and press Resume: toast 'Turned on 1 alert', but nothing changed (the server only resumes paused or triggered alerts that have not expired) and no reason is given. The single-row Restart does explain ('give it a later expiry'). Evidence: Server SQL read; the UI toast reproduced on the stand-in (P/ui.mjs: 'bulk resume on an expired alert toast: Turned on 1 alert'); the stand-in answered changed=1 so the real mismatch is by code, not run.",
+   "errors": [
+    "M907"
+   ],
+   "fix_commits": [
+    "9aa68870"
+   ],
+   "fix_note": "ERRORS M907",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M907 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M907; check_run/journal_P.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/P-06",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Halaman Alerts",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-P-06",
+   "title": "Duplicate of an expired alert fails with a field name and no way forward",
+   "finding": "agents_20261217-alerts, agent P, P-06, low, apps/edge-bff/alerts/src/api.ts:42-45 (create sends a.expires_at), app.ts:~176 (dup): Duplicate of an expired alert fails with a field name and no way forward. Symptom: Row menu > Duplicate on a 'Stopped · expired' alert: toast 'expires_at is in the future (pick a later date, or open-ended)'. The page offers no date picker; the copy sends the old expires_at. Likewise a name over 113 characters fails after '(copy)' is added. Evidence: P/ui.mjs session 3: 'duplicate expired toast: expires_at is in the future (pick a later date, or open-ended)'",
+   "errors": [
+    "M907"
+   ],
+   "fix_commits": [
+    "4ac16866"
+   ],
+   "fix_note": "ERRORS M907",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M907 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M907; check_run/journal_P.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/P-07",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Halaman Alerts",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-P-07",
+   "title": "Log 'Today' is the last 24 hours, not today (WIB)",
+   "finding": "agents_20261217-alerts, agent P, P-07, medium, apps/edge-bff/app/alerts.py:462 (fired_at >= now() - make_interval(days => days)); app.ts:21 (LOG_DAYS [1,'Today']): Log 'Today' is the last 24 hours, not today (WIB). Symptom: The Today button, 'No alert fired today' and the footer 'in today' read the last 24 h: a firing at 23:00 yesterday shows under Today with the label 'Wed 16 Dec 23:00' while the Alerts list writes 'Today HH:MM' by WIB calendar day. CSV 'Today' is the same. Evidence: Code read; not run (needs a row 24 h back in a real database).",
+   "errors": [
+    "M907"
+   ],
+   "fix_commits": [
+    "4ac16866"
+   ],
+   "fix_note": "ERRORS M907",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M907 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M907; check_run/journal_P.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/P-08",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Halaman Alerts",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-P-08",
+   "title": "'Open chart' / a row click does not apply the alert's interval when a Terminal tab for that ticker is already open",
+   "finding": "agents_20261217-alerts, agent P, P-08, medium, apps/edge-bff/alerts/src/app.ts:41-45 (openTerminal), apps/edge-bff/shared/workspace-tabs.ts:733-736 (link: hit -> activate only), terminal/src/main.ts:101 (ml.tf read at build): 'Open chart' / a row click does not apply the alert's interval when a Terminal tab for that ticker is already open. Symptom: With workspace tabs, a Terminal tab on BBCA at 1D is open; on Alerts click a BBCA alert made on 1W. The shell only activates the existing BBCA tab, which stays on 1D: the page's `ml.tf` is written but the Terminal reads it only when it is built (no storage listener for ml.tf). It also rewrites ml.tf for the next build of every other tab. Evidence: Code read only; the full shell with tabs was not run (marked suspicion confirmed by code, not by browser).",
+   "errors": [
+    "M907"
+   ],
+   "fix_commits": [
+    "4ac16866"
+   ],
+   "fix_note": "ERRORS M907",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M907 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M907; check_run/journal_P.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/P-09",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Halaman Alerts",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-P-09",
+   "title": "'New alert' opens the Terminal on the newest alert's ticker, overwriting the last chart",
+   "finding": "agents_20261217-alerts, agent P, P-09, low, apps/edge-bff/alerts/src/app.ts:~233 (`alerts[0]?.ticker || lastSymbol()`): 'New alert' opens the Terminal on the newest alert's ticker, overwriting the last chart. Symptom: Page's New alert writes ml.symbol = the ticker of the first alert in the list (newest created) and only falls back to the last chart when there are no alerts, so the user's last-viewed ticker is lost and the new-alert dialog is on an unrelated ticker. Evidence: P/ui.mjs session 3: 'new storage: [\"AAAQ\",\"new\"]' where the last chart was set by earlier rows (the stand-in alerts[0] is AAAQ).",
+   "errors": [
+    "M907"
+   ],
+   "fix_commits": [
+    "4ac16866"
+   ],
+   "fix_note": "ERRORS M907",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M907 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M907; check_run/journal_P.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/P-10",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Halaman Alerts",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-P-10",
+   "title": "'N of 25 alerts used' counts this site's alerts; the cap counts every site",
+   "finding": "agents_20261217-alerts, agent P, P-10, low, apps/edge-bff/alerts/src/app.ts:110 (used); apps/edge-bff/app/alerts.py:351-353 and :385-392 (held ignores site) vs :345-350 (list filters site): 'N of 25 alerts used' counts this site's alerts; the cap counts every site. Symptom: The foot reads alerts.length (site-scoped list) while create() refuses at the owner's total across beta and live (`held`, which the list answer also returns and the page ignores). An account with alerts on both sites reads '9 of 25' and is refused. Evidence: Code read; not reproduced (needs both sites).",
+   "errors": [
+    "M907"
+   ],
+   "fix_commits": [
+    "9aa68870"
+   ],
+   "fix_note": "ERRORS M907",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M907 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M907; check_run/journal_P.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/P-11",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Halaman Alerts",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-P-11",
+   "title": "Export CSV ignores the Log's ticker filter and writes names unguarded",
+   "finding": "agents_20261217-alerts, agent P, P-11, low, apps/edge-bff/alerts/src/app.ts:127 (href has days only); alerts.py:783-797: Export CSV ignores the Log's ticker filter and writes names unguarded. Symptom: With a ticker chosen in the Log, Export CSV still exports every ticker of the period. Alert names/messages starting with = + - @ are written raw (spreadsheet formula injection into the user's own export). Evidence: Code read; href seen on the stand-in: '/api/v1/alerts/log.csv?days=1'.",
+   "errors": [
+    "M907"
+   ],
+   "fix_commits": [
+    "4ac16866"
+   ],
+   "fix_note": "ERRORS M907",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M907 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M907; check_run/journal_P.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/P-12",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Halaman Alerts",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-P-12",
+   "title": "Page differs from ALERTS_PAGE_MOCKUP.html: no 'Broker data to ...' pill, no Alt+A on New alert",
+   "finding": "agents_20261217-alerts, agent P, P-12, low, apps/edge-bff/alerts/src/app.ts:62-68 vs verification/terminal_api/alerts/ALERTS_PAGE_MOCKUP.html:787-791: Page differs from ALERTS_PAGE_MOCKUP.html: no 'Broker data to ...' pill, no Alt+A on New alert. Symptom: Mockup header has 'Prices live · ~10 min delayed' plus 'Broker data to Tue 16 Dec' and a New alert button with Alt+A (aria-keyshortcuts, kbd). The page shows only the prices pill (broker date appears only in a tooltip) and no shortcut, while the empty state tells users to press Alt + A in the Terminal. Evidence: grep for 'Alt'/'keyshortcut' in alerts/src: only the empty-state text. Probe measure.mjs at 1440/1152/390/360 shows only KS-02 look rows on the tabs strip (layout choice).",
+   "errors": [
+    "M907"
+   ],
+   "fix_commits": [
+    "9aa68870"
+   ],
+   "fix_note": "ERRORS M907",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M907 Status (the tests named there)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M907; check_run/journal_P.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261217-alerts/A-01",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Dialog alert dan worker",
+   "run": "agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, the user's \"Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium\", on 743a3ce1; journals in the session scratchpad check_run/journal_<T|D|I|R|P>.json)",
+   "finding_id": "agents_20261217-alerts-A-01",
+   "title": "VWAP with its registry default anchor Session, as the chart opens it, is offered by the alert dialog and refused by the worker",
+   "finding": "agents_20261217-alerts, agent A, A-01, medium, apps/edge-bff/screener/src/core/registry.ts resolveScreenerParams; apps/alert-worker/tests/dialog-contract.test.ts: VWAP with its registry default anchor Session, as the chart opens it, is offered by the alert dialog and refused by the worker. Symptom: checkConditions on {indicator I43, output vwap, params {}} refuses: anchor \"Session\" is not offered (use one of Week, Month, Quarter, Year) Evidence: the main agent's guard test (every output the dialog offers passes the worker's check), run on 9aa68870",
+   "errors": [
+    "M908"
+   ],
+   "fix_commits": [],
+   "fix_note": "ERRORS M908 (open)",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "The Screener's parameter narrowing (resolveScreenerParams) to offer a one-stock reading the base options (VWAP Session), with the look-ahead gate; then KNOWN in dialog-contract.test.ts emptied.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M908; apps/alert-worker/tests/dialog-contract.test.ts",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

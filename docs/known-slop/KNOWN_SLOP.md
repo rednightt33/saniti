@@ -780,6 +780,16 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M841 | The Alerts page names an alert on a lab indicator by its id, under the wrong kind, on the beta | KS-35 |
 | M850 | The alert dialog shows the message's template codes ({{ticker}}) instead of words | KS-35 |
 | M851 | The alarm mark's clock sits 3 px right of its circle's middle | KS-34 |
+| M900 | The alert engine read some conditions differently from the chart | KS-14, KS-16, KS-17 |
+| M901 | Firings that were lost, misdated or never arrived | KS-22, KS-24 |
+| M902 | Alert notices repeated in every tab, worded apart, or silent about a broken live source | KS-21, KS-23 |
+| M903 | The alert dialog's Save and Create changed what the person did not change | KS-11, KS-15, KS-22 |
+| M904 | The alert dialog's keyboard, narrow layout and words | KS-01, KS-07, KS-21 |
+| M905 | Removing an indicator deleted the alerts of its pane's lines without asking | KS-24 |
+| M906 | The Terminal's right rail showed an old Log, a tooltip on the wrong icon, a Restart that fails, stale live prices | KS-10, KS-11, KS-21 |
+| M907 | The Alerts page: filters, bulk actions, the Log's period and paging, and its way to the chart | KS-11, KS-21, KS-22 |
+| M908 | Outputs the alert dialog offered that no alert could be made on | KS-22, KS-24 |
+| M909 | Alert emails on the beta, and two rules of sending the person decides | KS-27 |
 
 ### Checker findings with no ERRORS entry
 

@@ -8980,6 +8980,96 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M900 — The alert engine read some conditions differently from the chart (found 2026-12-17 by check round agents_20261217-alerts, T-01, T-02, T-03, T-07, T-08, T-09; fixed in `034d9525`, not deployed; tested by its author only)
+
+- **Symptom:** checker T (5 agents Sonnet 5.5 medium on `743a3ce1`, the user's "Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium"): "Appears" on an event output missed an event on two bars in a row and one after a missing bar (I55.ib 101 events, 96 fired) (T-01); "Once per bar close" on 1W never sent and a 1M bar ending mid-week was logged only (T-02); a line on the FL34 pane read today's broker classification on every past bar (T-03); a Flow cross or change could not fire the day after a missing broker day (T-07); on intraday charts a trend-line point after the last candle landed on the wrong bar (15:00 the same day one bar on, the next day's open a day of bars out) (T-08); Target Hit and Stop Hit fired on every bar beyond the level (six firings) (T-09).
+- **Root cause (verified):** T-01: the dialog wrote "appears" as a cross above 0.5 (`alertModel.ts` signalCondition), which needs a 0 before each 1; T-02: `market.ts` periodRows held the newest week open until Monday 00:00 and dated it with Friday's close, 55 hours, past the 24-hour catch-up bound; T-03: the drawing branch of `conditions.ts` readCondition read its subject without its resolved series, so the current-only rule (CONTRACT 2.4) was skipped; T-07: a Flow series is null on a session without broker data and a cross needs the bar before; T-08: `alert-geometry.ts` barIndexOf counted whole days of bars after the last bar, ignoring the times of day; T-09: the position branch compared the high or low with the level on every bar.
+- **General class:** a rule of the reading ported from the chart without the chart's own assumptions (the event's 0/1 shape, the period's end, the session's times, the data days) (KS-17, KS-16, KS-14).
+- **Solution:** T-01: "appears" is the output on this bar (state over 0.5), and the worker reads an alert stored the old way the new way (`appearsOf`, from `shared/alert-output-kinds.json`); T-02: the newest week or month closes at its last weekday's close, else at the period's end dated then; T-03: the drawing's subject resolved as a test's side; T-07: a Flow value on a session without broker data is the last one known (only the past); T-08: a point after the last intraday bar lands on the bar of its time of day (the times of a full session, the lunch break as it is); T-09: a hit is the first bar the level is reached after the entry.
+- **Status:** fixed in `034d9525`, not deployed; tested by its author only (alert-worker `npm test` 41 of 41: new tests of each part; the dialog contract test). One part open: a position's drawn end is not known to the geometry (the drawing keeps it elsewhere), so the level is read to the newest bar; with the first-touch rule it fires once (EXEC open parts, trigger: the next alerts engine round).
+- **Lesson:** a reading that copies the chart copies its assumptions too: test it on the edges the chart handles (two events in a row, a missing day, the end of a period, a point after the last bar).
+
+### M901 — Firings that were lost, misdated or never arrived (found 2026-12-17 by check round agents_20261217-alerts, D-01, D-03, D-04, D-06, T-04; fixed in `034d9525`, not deployed; tested by its author only)
+
+- **Symptom:** checker D: a firing whose apply failed once (a database hiccup) was acknowledged and lost, no Log row, no toast, never fired again (D-01, reproduced); a firing that waited hours (edge-bff down) was dated and sounded as fresh (D-03); one 502 on reconnect (an edge-bff deploy) closed the shell's EventSource for good until a reload (D-04, Chromium); a firing made in the 240 s reconnect gap was lost for a tab that had seen no event (D-06); checker T: after an outage a log-only catch-up firing used up a "once only" alert and the real hit was never read (T-04).
+- **Root cause (verified):** D-01: `AlertLoop.once` appended every firing id to the acknowledgements, applied or not; D-03: `apply` dated the row with its own clock; D-04: `edge-app.js` had no error handler and `start()` returned while a dead source was kept; D-06: the stream sent no id before its first firing, so the browser reconnected without Last-Event-ID and read "from now"; T-04: the engine's `fire` and edge-bff's status update spent a once alert on any firing.
+- **General class:** an acknowledgement, a date or a reconnection taken from the step that sends instead of the step that did the work (KS-22, KS-24).
+- **Solution:** D-01: acknowledged only when applied, or after FIRING_TRIES failures in a row (logged as dropped); D-03: the worker's `detected_at` dates the firing, late after 5 minutes, logged only after an hour; D-04: the shell reopens the stream after 3 s doubling to a minute; D-06: the stream names the newest firing at its start and in every ping, and a reopened stream sends it as `?last=`; T-04: a log-only firing does not spend a once alert (worker and edge-bff).
+- **Status:** fixed in `034d9525`, not deployed; tested by its author only (`tests/test_alerts.py` new tests of D-01, D-03, T-04; `tests/test_alerts_page.py` a 502 on the stream in Chromium and a firing in the gap reaching the toast; alert-worker engine tests).
+- **Lesson:** acknowledge what was done, date what happened when it happened, and test the path back after a failure, not only the path that works.
+
+### M902 — Alert notices repeated in every tab, worded apart, or silent about a broken live source (found 2026-12-17 by check round agents_20261217-alerts, D-07, D-08, D-10, D-11; fixed in `034d9525`, not deployed; tested by its author only)
+
+- **Symptom:** checker D: two open tabs each sounded and toasted (D-07); after a sleep every missed firing replayed with a sound each (D-08); the email worded the late flag and the intraday bar time apart from the toast and the Log (D-10); a Redis outage was swallowed and /health still looked fine while live price alerts stopped (D-11, code read).
+- **Root cause (verified):** D-07, D-08: every tab's `fired()` played the sound and showed a notification for each event; D-10: the email built its data line with late off; D-11: `market.ts` caught the live read's error and marked the stamp only.
+- **General class:** one notice rule written per tab or per channel instead of once (KS-23, KS-21).
+- **Solution:** one tab speaks (a Web Lock; every tab still toasts); after a gap the sound at most every 3 s and a browser notification every 5 s; the email's data line from `data_words` with the late flag, as the toast and the Log; /health's `live_source` says when the live source last answered and failed, and the log says so once a minute.
+- **Status:** fixed in `034d9525`, not deployed; tested by its author only (`tests/test_alerts.py`, `tests/test_alerts_page.py`, alert-worker tests).
+- **Lesson:** a notice is one event to the person, whatever the number of tabs or the time it waited.
+
+### M903 — The alert dialog's Save and Create changed what the person did not change (found 2026-12-17 by check round agents_20261217-alerts, I-01, I-02, I-04, I-07, I-11; fixed in `034d9525` (the server part of I-01) and `09073a22`, not deployed; tested by its author only)
+
+- **Symptom:** checker I: saving a rename or a sound wiped the alert's worker state and turned a stopped alert back on, so a once alert could fire again (I-01, reproduced on the real store); a double click on Create made two alerts while the browser asked for its notification permission (I-02); Edit moved a stored expiry by a day (2026-12-24T18:30Z became 23:59 WIB the 24th) (I-04); a decimal number of bars was sent rounded but named as typed (I-07); a click outside the dialog dropped everything typed (I-11).
+- **Root cause (verified):** I-01: the dialog sends the whole form and the server's `patch` counted every field sent as a change; I-02: the button was disabled after the awaited permission prompt; I-04: the expiry date was the UTC date of the stored moment, saved again as 23:59 WIB; I-07: the bars field took any number; I-11: the backdrop closed the dialog unconditionally.
+- **General class:** a save that takes the form as the change, or a guard placed after the wait it should cover (KS-22, KS-15, KS-11).
+- **Solution:** the server compares each field sent with the stored one and only a real change resets the state or runs a stopped alert again; one save at a time, the button off before the prompt; the expiry read in WIB and sent back as stored unless its date changes; a number of bars is whole in the field and the name; a click outside a changed dialog keeps it.
+- **Status:** fixed in `034d9525` and `09073a22`, not deployed; tested by its author only (`tests/test_alerts.py` a plain edit keeps the state and the stop; Terminal tests and `rail_check.mjs`).
+- **Lesson:** send and count only what changed; disable before you wait.
+
+### M904 — The alert dialog's keyboard, narrow layout and words (found 2026-12-17 by check round agents_20261217-alerts, I-05, I-06, I-08, I-09, I-10, I-12; fixed in `09073a22`, not deployed; tested by its author only)
+
+- **Symptom:** checker I: Tab left the modal for the page behind it and Enter in a field did nothing (I-05); at 390 px the value fields stood about 62 px out of the dialog and the body scrolled sideways (I-06); Alt+A did not open the dialog on a Mac (I-08); the "Bar time (WIB)" example printed a date with the time (I-09); a line could be compared with itself, an alert that never fires (I-10); a fib alert was fixed at 0.618 and its name did not say so (I-12).
+- **Root cause (verified):** I-05: the dialog's key handler took Escape only; I-06: the rows kept label and controls on one line with fixed widths; I-08: the shortcut tested `e.key` ("å" on a Mac), every other Alt shortcut `e.code`; I-09: `dateFormat` adds the date parts when the options name none, as toLocaleDateString does; I-10: the target list took every line of the unit; I-12: the name left out the level.
+- **General class:** the dialog's own keyboard, layout and words beside the Terminal's shared ones (KS-01, KS-07, KS-21).
+- **Solution:** Tab and Shift+Tab cycle in the dialog, Enter takes the screen's button; under 520 px a row's label goes above its controls, which shrink first; Alt+A by `KeyA`; `intlCache.timeFormat` (tested against toLocaleTimeString); the condition's own line is not offered as its target; the fib level in the name.
+- **Status:** fixed in `09073a22`, not deployed; tested by its author only (Terminal vitest 1739, `intl_cache.test.ts`, `rail_check.mjs`).
+- **Lesson:** a dialog is a modal: its keys, its narrow width and its words are checked like any page's.
+
+### M905 — Removing an indicator deleted the alerts of its pane's lines without asking (found 2026-12-17 by check round agents_20261217-alerts, I-03; fixed in `09073a22`, not deployed; tested by its author only)
+
+- **Symptom:** checker I: removing an indicator sent DELETE of its pane's drawing set and the server's orphan rule deleted their alerts, with no confirm; Undo brought the lines back, not the alerts.
+- **Root cause (verified):** the confirm of decision 5 (ALERTS_MOCKUP box 9) was put on the drawing's own removal paths (`drawings.ts` okToRemove) only; the indicator's removal (`indicators.ts` userRemove) removes its pane's drawings by another path.
+- **General class:** a gate on one path, its sibling path left out (KS-24).
+- **Solution:** `userRemove` asks first when the pane's lines have alerts (the alerts module tells it how many: `Ind.alertsOnPane`), in the words of the drawing's confirm, and reads the alerts again after.
+- **Status:** fixed in `09073a22`, not deployed; tested by its author only (Terminal vitest; the confirm's path read).
+- **Lesson:** every path that removes a thing an alert reads goes through the same question.
+
+### M906 — The Terminal's right rail showed an old Log, a tooltip on the wrong icon, a Restart that fails, stale live prices (found 2026-12-17 by check round agents_20261217-alerts, R-01, R-02, R-03, R-04; fixed in `09073a22`, not deployed; tested by its author only)
+
+- **Symptom:** checker R: the Log tab listed old events while the rail said "N new in Log" (R-01); the tooltip "Alerts · N new in Log" was written on the Broker activity icon (R-02); Restart on an expired alert always failed (R-03); after a 401, 403, 404 or 503 the live Last and "Delayed 10 min · updated" stayed on screen, in the rail and on the Watchlist page (R-04).
+- **Root cause (verified):** R-01: `loadAlerts` read the log only when the Log tab was open and the tab repainted from its cache; R-02: `[data-view="alerts"] .tip` also matched the panel, which carries data-view; R-03: the row offered Restart for every stopped status and the server refuses an expired one; R-04: `shared/live-quote.ts` kept the last quotes after a failed answer and the off callback did not repaint.
+- **General class:** a view's state not re-read when its subject changes, a selector broader than its element (KS-11, KS-10, KS-21).
+- **Solution:** the Log is read again when the unread count changes; the tooltip from the rail's own button; an expired alert offers "Edit expiry"; a failed or off live answer hands an empty set and the rail and the Watchlist page repaint on the published closes.
+- **Status:** fixed in `09073a22`, not deployed; tested by its author only (`watchlist/tests/live-quote.test.ts` a failed answer, Terminal vitest, `rail_check.mjs`).
+- **Lesson:** a figure that may be old says so or goes; a selector names its element.
+
+### M907 — The Alerts page: filters, bulk actions, the Log's period and paging, and its way to the chart (found 2026-12-17 by check round agents_20261217-alerts, P-01, P-02, P-03, P-04, P-05, P-06, P-07, P-08, P-09, P-10, P-11, P-12; fixed in `9aa68870` and `4ac16866`, not deployed; tested by its author only)
+
+- **Symptom:** checker P: a ticker filter outlived its choice (P-01); the Log stopped at 200 rows with "N of N" and no paging (P-02); a failed refresh was silent (P-03); bulk actions acted on ticked rows a filter hid (P-04); bulk Resume said "Turned on N" for expired alerts the server does not turn on (P-05); Duplicate of an expired alert failed with a field name (P-06); Log "Today" was the last 24 hours (P-07); Open chart did not change the interval of an open Terminal tab (P-08); New alert overwrote the last chart's ticker (P-09); the use line counted this site, the cap both (P-10); Export CSV ignored the ticker filter and wrote names unguarded (P-11); the page missed the mockup's broker pill and Alt+A (P-12).
+- **Root cause (verified):** the page kept filter, selection and period state apart from what the data and the server count (P-01, P-04, P-05, P-07, P-10), wrote the foot from what it held (P-02), showed a refresh failure only without data (P-03), copied an expiry already past (P-06), sent no interval with the request to the shell (P-08), took the newest alert's ticker first (P-09), and the CSV route took neither the ticker nor a formula guard (P-11).
+- **General class:** a page's own state or count beside the one the server and the data hold (KS-11, KS-22, KS-21).
+- **Solution:** with UD343 (`9aa68870`): the filters dropped when their choice goes, a bulk action on the rows shown, Resume's count from the server with the expired ones named, the use line from `held`, the pill and Alt+A; then (`4ac16866`): the Log pages with its total, a stale notice with Try again, a copy without a past expiry, calendar days in WIB, the interval sent with Open chart and pressed by an open Terminal, New alert on the chart last open, the CSV by ticker with a formula guard.
+- **Status:** fixed in `9aa68870` and `4ac16866`, not deployed; tested by its author only (`page_check.mjs` at four widths and dark, `tests/test_alerts.py` the Log's days, paging and CSV, the page's vitest).
+- **Lesson:** a page's counts and periods come from where the limits are counted.
+
+### M908 — Outputs the alert dialog offered that no alert could be made on (found 2026-12-17 by check round agents_20261217-alerts, T-05, T-06, A-01; T-06 fixed in `9aa68870` and T-05 in `3cabddab`, not deployed; A-01 open; tested by their author only)
+
+- **Symptom:** checker T: eight category outputs (I09, I12, I54 direction, I58 color_index, I59 positive, I63 wt1_color, wt2_color) were offered with empty From/To lists (T-05); I68 Chart Patterns shipped with no alert kind and its guard test was red (T-06). The main agent's guard test (A-01): VWAP with its registry default anchor Session, as the chart opens it, is refused by the worker ("use one of Week, Month, Quarter, Year").
+- **Root cause (verified):** T-05: their kind was category but the registry lists no categories for them; T-06: a new lab indicator the worker does not compute (I68) entered the registry without a kind; A-01: the worker binds through the Screener's parameter narrowing (`screener/src/core/registry.ts` resolveScreenerParams), which offers VWAP's anchors without Session.
+- **General class:** the dialog's offer and the worker's acceptance kept apart (KS-24, KS-22).
+- **Solution:** I68's outputs are none (the worker does not run the pattern engine); the eight listless codes are a state (two values) or a value (more); `apps/alert-worker/tests/dialog-contract.test.ts` holds every output the dialog offers to the worker's check, derived from the kinds file, with the open gap A-01 named until fixed.
+- **Status:** T-05 and T-06 fixed, tested by their author only; A-01 open: the fix is a change of the Screener's shared narrowing for a one-stock reading (the Backtest and the Screener read it too, the look-ahead gate); EXEC open parts, trigger: the next alerts engine round, before alerts reach the live site.
+- **Lesson:** derive what a dialog offers from what its reader accepts, and test the two together.
+
+### M909 — Alert emails on the beta, and two rules of sending the person decides (found 2026-12-17 by check round agents_20261217-alerts, D-02, D-05, D-09; open: D-02 to verify on the beta, D-05 and D-09 asked (EXEC register UD346, UD347))
+
+- **Symptom:** checker D: on a beta app alone no alert email is sent while the Log says "sent" (D-02, reproduced in a test: the outbox row stays pending); a once alert that fires out of its schedule or over the email limit is spent and notifies nobody (D-05, code read); the shared email budget is 60 a day for everyone together while a Paid person may have 20 (D-09).
+- **Root cause (verified):** D-02: the email sender runs only where multiuser is on (`main.py`), the beta runs with it off (`config.py`); the outbox is one table both sites share (`mailer.py` claim), so on Railway the live site's sender drains the beta's rows, not verified yet; "sent" is written when the email is queued. D-05: the status update spends a once alert whatever was sent. D-09: `EDGE_ALERT_EMAIL_BUDGET` defaults to 60.
+- **General class:** two sites judged by one side's view (KS-27).
+- **Solution:** none yet: D-02 is to be checked on the beta (an alert with email on, its outbox row sent by the live site's sender), then either recorded as working or the sender started on the beta; D-05 and D-09 are the user's (register UD346, UD347).
+- **Status:** open.
+- **Lesson:** a shared table's worker is one site's: say which site does the work, and check it there.
+
 ### M852 — CI on `main` `6e24ba60` (another session's push, EXEC-CHART-PATTERNS): the guide's pointers, the capability count of the two sessions' migrations, and Pattern Scan without a teaser (found 2026-12-17 in the sync before the M3 deploy; two parts fixed in the merge `4e5cb03e`, one part the other execution's)
 
 - **Symptom:** run of `6e24ba60`, Backtest look-ahead gate, job screener-worker: the four `SCREENER_ONBOARDING.md`
@@ -9017,6 +9107,7 @@ in its staleness check.
 - **Status:** fixed in `fe9e81e8` (on the beta since `a7f743ce`): `.dr-alarm` padding 0, the Monitor glyph moved; tested by
   its author only (`rail_check.mjs` measures every alarm mark with the probe's KS-34 kind; `tests/test_shell_badges.py` draws
   every rail button selected, fails on the code before the fix); re-check waiting.
+- **Re-check:** agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, on `743a3ce1`): fixed (agent R: every alarm mark's icon within 1 px of its circle's middle, the KS-34 probe clean).
 - **Lesson:** a badge that is a button resets its padding; an icon's place is measured from its drawn shapes, not its box.
 
 ### M850 — The alert dialog shows the message's template codes ({{ticker}}) instead of words (found 2026-12-17 by the user; fixed in `fe9e81e8` on the beta since `a7f743ce`, UD345 "A")
@@ -9038,6 +9129,7 @@ in its staleness check.
 - **Status:** fixed in `fe9e81e8` (on the beta since `a7f743ce`): the message in words and its chip editor; tested by its
   author only (`tests/alertChoices.test.ts`, `rail_check.mjs`: the words, the chips, no `{{code}}` in the dialog or its
   editor, the template sent); re-check waiting.
+- **Re-check:** agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, on `743a3ce1`): fixed (agent I: the message in words, the editor's chips; the leftover, the bar time example with a date, is ERRORS M904 I-09, fixed in `09073a22`).
 - **Lesson:** what the server stores (a template, an id) is never what the person reads; a dialog renders it in words.
 
 ### M849 — CI red on `main` `fd7e8b76` (Backend tests, edge-bff): the visitor's pinned rights lacked the Alerts lock page of migration 013 (found 2026-12-17 in the CI read at the end of M2; fixed in `e4f9e2ed` on the beta since `a7f743ce`)
@@ -9093,6 +9185,7 @@ in its staleness check.
 - **Status:** fixed in `f98e69cf` (on the beta since `a7f743ce`): `app/alerts.py` `data_words`, `event_of`; tested by its
   author only (`tests/test_alerts.py`, `tests/test_alerts_page.py` the toast's "1D bar of 2026-12-17", `page_check.mjs`);
   re-check waiting.
+- **Re-check:** agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, on `743a3ce1`): partly (agent D: the email's late words and its intraday time differed, D-10); that part fixed in `034d9525` (ERRORS M902), tested by its author only.
 - **Lesson:** a new surface that shows a firing reuses the one wording of its data date.
 
 ### M846 — Right-click on a drawing that is not selected offers no "Add alert on …" (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the beta since `a7f743ce`, UD342 "Perbaiki semua 7")
@@ -9109,6 +9202,7 @@ in its staleness check.
 - **Status:** fixed in `f98e69cf` (on the beta since `a7f743ce`): `drawings.ts` `pickHovered` on the price chart, the panes
   and the Flow Timeline; tested by its author only (`rail_check.mjs` "a right-click on a line not chosen before offers its
   alert first"); re-check waiting.
+- **Re-check:** agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, on `743a3ce1`): fixed (agent I: a right-click on a line not chosen offers its alert first).
 
 ### M845 — An alert on a line drawn on an indicator or Flow pane cannot be made from the Terminal (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the beta since `a7f743ce`, UD342 "Perbaiki semua 7")
 
@@ -9128,6 +9222,7 @@ in its staleness check.
   of the pane's settings); tested by its author only (`rail_check.mjs`: a line on the FL34 pane, its alert's set and series,
   its mark, the PATCH after a settings change); re-check waiting. Open part: a line on the **Flow Timeline** has no series
   the worker can compute, so it gets no alert; asked as UD344 (EXEC-TERMINAL-ALERTS register).
+- **Re-check:** agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, on `743a3ce1`): partly (agent T: a line on a Flow current-only pane read today's classification on every bar, T-03); that part fixed in `034d9525` (ERRORS M900), tested by its author only.
 
 ### M844 — The alert dialog's source choice cuts the output's name for a long indicator title (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the beta since `a7f743ce`, UD342 "Perbaiki semua 7")
 
@@ -9142,6 +9237,7 @@ in its staleness check.
 - **Status:** fixed in `f98e69cf` (on the beta since `a7f743ce`): two choices (`al-grp`, `al-out`), `outputLabel`, `preferred`;
   tested by its author only (`tests/alertChoices.test.ts`, `rail_check.mjs` "an Alpha opens on its first signal"); re-check
   waiting.
+- **Re-check:** agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, on `743a3ce1`): fixed (agent I: the indicator and its output in two choices on one line).
 
 ### M843 — A drawing's current value shown with four decimals in the alert dialog ("now 3,779.5044") (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the beta since `a7f743ce`, UD342 "Perbaiki semua 7")
 
@@ -9154,6 +9250,7 @@ in its staleness check.
   value in the pane's unit.
 - **Status:** fixed in `f98e69cf` (on the beta since `a7f743ce`): `alertModel.ts` `valueWords`; tested by its author only
   (`tests/alertChoices.test.ts`, `rail_check.mjs` "now 3,780"); re-check waiting.
+- **Re-check:** agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, on `743a3ce1`): fixed (agent I: the levels in the place's unit, no long decimals).
 
 ### M842 — Two rows labelled "Condition" in the alert dialog of a drawing (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the beta since `a7f743ce`, UD342 "Perbaiki semua 7")
 
@@ -9163,6 +9260,7 @@ in its staleness check.
 - **Solution (proposed):** the second row "Operator", as the other dialogs.
 - **Status:** fixed in `f98e69cf` (on the beta since `a7f743ce`); tested by its author only (`rail_check.mjs` "the drawing's dialog:
   Condition (Price, Close) then Operator"); re-check waiting.
+- **Re-check:** agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, on `743a3ce1`): fixed (agent I: trend line, fib and pane lines show Condition, Operator, Drawing).
 
 ### M841 — The Alerts page names an alert on a lab indicator by its id, under the wrong kind, on the beta (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the beta since `a7f743ce`, UD342 "Perbaiki semua 7")
 
@@ -9179,6 +9277,7 @@ in its staleness check.
 - **Status:** fixed in `f98e69cf` (on the beta since `a7f743ce`): `alerts/vite.config.ts` lab mode, `ALERTS_LAB_APP`; tested by its
   author only (the lab, bundle, image and built-page tests, the real lab build served whole to the owner; the lab build holds
   I63 and the public one does not); re-check waiting (RECHECK.md).
+- **Re-check:** agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, on `743a3ce1`): fixed (agent P: the lab build names I63 "Alpha · Alpha Stochastic", the Alpha filter finds it).
 ### M840 — The Terminal indicator I68 broke three Terminal rules and its Terminal-only listing put a lab name into the public Backtest registry (found 2026-12-17 by the Terminal's own test suite before any deploy; fixed in `421997f5` on the beta since `6e24ba60` (that session's deploy, recorded with M3), tested by its author only)
 
 - **Symptom:** `npx vitest run` in `apps/edge-bff/terminal` failed five tests after I68 (EXEC-CHART-PATTERNS F4):
