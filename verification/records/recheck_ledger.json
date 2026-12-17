@@ -31857,6 +31857,53 @@
    "fix_note": "apps/alert-worker/*; apps/edge-bff/shared/alert-geometry.ts; apps/edge-bff/app/alerts.py (with_geometry, normalized_by_worker, log_only); .github/workflows/backtest-lookahead.yml",
    "author_test": "node --test alert-worker 32 passed (geometry 7, engine 7, conditions 5, live 4, loop 4, server 4, image 1); edge-bff 35 passed",
    "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A5"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "738e9cc",
+    "90a8a1e"
+   ],
+   "key": "feature/exec-terminal-alerts-a2-smoothing-i61",
+   "finding_id": "A2b",
+   "area": "Indikator: garis smoothing SMA/EMA/RSI/CCI/OBV, swing I61, alert satu saham",
+   "title": "Smoothing outputs on I01, I02, I13, I19, I40 (scoped settings, UD338 B'); I61 confirmed swings; the one-stock binding",
+   "finding": "Check the smoothing lines (MA of the line over Smoothing Length by Smoothing Type; bands at plus and minus StdDev times the population standard deviation) against TradingView's \"SMA + Bollinger Bands\", drawn off by default (6A), and their settings named only where a smoothing line is read: the Terminal legend reads \"RSI (14, close)\" until a smoothing line is shown, the Screener's and Backtest's RSI cards show no smoothing field (UD338 \"Option B prime\"); I61 confirmed_high/low are 1 on the bar a swing is confirmed (\"1A\"); the alert worker binds a test for one stock (BindContext.oneStock) and the Screener and Backtest still refuse what they refused; saved screens and backtest requests with these indicators are reviewed/recomputed once (their hashes change).",
+   "recheck_action": "npx vitest run tests/calc/smoothing.test.ts tests/data/spec_format.test.ts in terminal; screener tests/core/alert-operators, registry, metrics, validate, stock-lists and tests/page; backtest-worker hash-golden, engine; open the beta Terminal with RSI, switch the smoothing MA on and off and read the legend; npm run tripwire in apps/edge-bff/screener.",
+   "fix_note": "terminal/src/calc/indicators.ts, lab/index.ts, data/indRegistry.json, data/specFormat.ts, app/indicators.ts; screener core condition.ts, registry.ts, contract.ts, overlay, registry; screener page entries.ts, forms.ts and callers; backtest page reg.ts, builder.ts, condwin.ts; tripwire records",
+   "author_test": "terminal vitest 1726, screener page 1433 and targeted core 158, backtest-worker hash/engine/registry 50, alert-worker 37, tripwire OK",
+   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan, UD338"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "90a8a1e"
+   ],
+   "key": "feature/exec-terminal-alerts-a6-dialog",
+   "finding_id": "A6a",
+   "area": "Terminal: dialog alert, pintu masuk, konfirmasi hapus gambar",
+   "title": "The Create / Edit alert dialog, the toolbar Alert button (Alt + A), the legend alarm button, the drawing menu item, the removal confirm and the alarm marks",
+   "finding": "Check the dialog against ALERTS_MOCKUP.html boxes 1-8: the thirteen conditions in three groups with Moving Up % off and its reason on a signed unit (6A), Appears / Starts / Holds for N bars / From-To by the output's kind (2A), up to five AND conditions, Interval (a Flow condition forces Daily and offers Once only / Once per bar), Trigger default Once per bar (3B), Expiration (Open-ended, End of day, 1 week, 1 month, Custom date), the default name with the parameters read (7A), placeholder chips, notifications; a refusal shown under the form naming the field; Esc and the focus back; the drawing's menu item with \"now <value>\"; \"This drawing is used in an alert. Remove it anyway?\" on the toolbar trash, both right-click menus and Delete/Backspace (decision 5); the alarm mark at a drawing's first point opening the edit dialog.",
+   "recheck_action": "Build the Terminal (npm run build), open it live against a stand-in of /api/v1/alerts, make an alert from each of the three ways, remove a drawing with an alert by each path, run look_check11.mjs with a BBRI export (not run by the author: no export in the session).",
+   "fix_note": "terminal/src/app/alertDialog.ts, alerts.ts, alertModel.ts, drawings.ts, indicators.ts, context.ts, main.ts, data/alertsApi.ts, styles/terminal.css; shared/release-filter.mjs",
+   "author_test": "tsc --noEmit; terminal vitest 1726 (the 3f coverage and Intl cache guards included); alert-worker dialog-contract test (every condition the dialog builds passes the worker); no browser check run",
+   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A6"
   }
  ]
 }

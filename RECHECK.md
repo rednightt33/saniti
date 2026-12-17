@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 125 item
+## Fitur baru menunggu cek pertama: 127 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -150,6 +150,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Database: tabel alert dan hak paket alert | `feature/exec-terminal-alerts-a3-migrations` | Migrations 20261217_010 (alerts, log, settings) and 20261217_011 (Terminal alert rights) | `2e16b74` | branch |
 | edge-bff: rute alert, batas paket, email, log | `feature/exec-terminal-alerts-a4-edge-bff` | edge-bff /api/v1/alerts: create, edit, pause, delete, bulk, log, CSV, read marks, stream, settings; firings applied once; email limits | `57227ac`, `01a08c9` | branch |
 | alert-worker: mesin alert (kondisi, gambar, pemicu, bar live) | `feature/exec-terminal-alerts-a5-alert-worker` | apps/alert-worker: the alerts read every 15 s on published and live bars with the shared grammar; the drawing geometry; the triggers | `01a08c9` | branch |
+| Indikator: garis smoothing SMA/EMA/RSI/CCI/OBV, swing I61, alert satu saham | `feature/exec-terminal-alerts-a2-smoothing-i61` | Smoothing outputs on I01, I02, I13, I19, I40 (scoped settings, UD338 B'); I61 confirmed swings; the one-stock binding | `738e9cc`, `90a8a1e` | branch |
+| Terminal: dialog alert, pintu masuk, konfirmasi hapus gambar | `feature/exec-terminal-alerts-a6-dialog` | The Create / Edit alert dialog, the toolbar Alert button (Alt + A), the legend alarm button, the drawing menu item, the removal confirm and the alarm marks | `90a8a1e` | branch |
 
 ## Menunggu uji ulang: 716 item
 
@@ -1912,9 +1914,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 115 |
 | `accepted` | diterima user apa adanya | 8 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 125 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 127 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 15 |
-| **Total** | | **1220** |
+| **Total** | | **1222** |
 
 Dari 115 baris `open`, 50 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
