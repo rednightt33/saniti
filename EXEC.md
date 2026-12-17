@@ -17304,6 +17304,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD339 | (answered 2026-12-17: "Coba kasih O1": two tidy panes) (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA6 (was EXEC-REFINE-17DEC RF24): the layout of the Broker inventory window's chart at its real size 720 x 620: O1 two tidy panes (recommended when the price is read with its figures), O2 merged with the close on a grey right axis, O3 merged with the close as a shaded background (recommended when the focus is the brokers), O4 a thin price strip above the brokers; and UD338 (draft, correlation A or B) still open | 2026-12-17 in the chat with context, options image | FA6 of EXEC-FEATURE-ADD-17DEC | before EXEC-REFINE-17DEC is executed |
   | UD340 | (answered 2026-12-17: "price as area alright tanpa grid line dibelakangnya": C, the close as an area, no grid lines behind it) (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA6 (was EXEC-REFINE-17DEC RF24): how the Close pane and the Net lots pane are told apart: A a 22 px gap with a full-width divider (recommended), B a shaded price pane, C the close as an area, D the close as columns (the mockup switches between them live) | 2026-12-17 in the chat with context, options image and the working mockup | FA6 of EXEC-FEATURE-ADD-17DEC | before EXEC-REFINE-17DEC is executed |
   | UD341 | (answered 2026-12-17: the Broker Inventory rule adds the next buyer and seller each click (3 + 2 becomes 4 + 3); Followers and Absorbers kept, each pick labelled beside its A; the design not yet called final) (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA6 (was EXEC-REFINE-17DEC RF24): which EDGE rules the "+ EDGE pick" button offers in the Broker inventory window: the Broker Inventory Auto-pick rule (3 buyers most in step with the price + 2 largest sellers), EDGE algo Followers (A1) and Absorbers (A2), as in mockup v8, or other or fewer; and whether the design is final | 2026-12-17 in the chat with context, mockup v8 | FA6 of EXEC-FEATURE-ADD-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD342 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF25: besides a "Sector" section in the Market map picker, should (A) a click on a sector name in the Sector Performance card set the Market map to that sector, and (B) the picker also offer the industries under each sector; recommended A yes, B later | 2026-12-17 in the chat with context | RF25 of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -24306,6 +24307,28 @@ hilangkan tulisan tersebut. Tapi tetap ensure alignment, dengan yang lain." (scr
 **RF24. Dipindah ke EXEC-FEATURE-ADD-17DEC FA6.** Kata-kata user 2026-12-17: "Finalize the HTML. Ini masuk ke EXEC feature
 tambahakan tadi, bukan refine. Karena ini fitur cukup heavy." Seluruh catatan RF24 (kata-kata user, temuan kode, 16 versi
 mockup, keputusan UD338-UD341) ada di FA6.
+
+**RF25. Market Overview: Market map bisa disaring per sektor, seperti Sector Performance.** Kata-kata user 2026-12-17 (dua
+screenshot: Market map dengan pencarian "financi" di pemilih LQ45 Index yang tidak menemukan apa-apa, dan kartu Sector
+Performance): "Market overview dibagi menjadi banyak ya. Ada financial, non-KYC, basic material ... Tapi index all group saat
+ini masih belum bisa memfilter sektor-sektor tersebut di bagian market map. Boleh cek bagaimana saat ini sektor performance
+dibuat secara khusus. Performance misalkan financial ini diambil dari indeks mana ... user tahu di sektor performance
+financial saat ini yang paling better. Tapi dia nggak bisa filter market map financial."
+- Dibaca 2026-12-17:
+  - Sector Performance memakai penutupan 11 indeks sektor resmi IDX (IDXFINANCE, IDXNONCYC, IDXBASIC, ...; daftar
+    `Feature_Index_Entity` jenis SECTOR, `apps/terminal-publisher/overview.py:72` `SECTORS_SQL`): return kumulatif indeks
+    dari titik awal periode (`OVERVIEW_FORMULAS.md` bagian 9, contoh IDXFINANCE 60D −8,7 %).
+  - Pemilih Market map hanya berisi Market (All stocks), Index dan Group dari daftar saham publisher (`meta.lists`,
+    `overview/src/model.ts:85-87`, menu `app.ts:298-311`); sektor tidak pernah menjadi pilihan, jadi "financi" tidak
+    ketemu. Peta sudah mengelompokkan kotak per sektor saham (kolom Sector universe, IDX-IC) dan file meta sudah membawa
+    daftar sektor dengan kode indeksnya (`types.ts:7` `sectors: {name, index}`).
+  - Catatan angka: warna kelompok di peta adalah rata-rata saham di peta ditimbang market cap (bagian 7), sedangkan Sector
+    Performance adalah indeks resmi IDX; untuk periode yang sama angkanya dekat tetapi tidak harus sama.
+- Kelas: pilihan saring yang diambil dari satu daftar (daftar saham publisher), padahal halaman yang sama punya
+  pengelompokan lain (sektor) yang tidak ikut ditawarkan (KS-24).
+- Rencana: bagian "Sector" di pemilih Market map, 11 sektor dari data (nama pendek seperti di Sector Performance, nama
+  panjang dan kode indeks juga bisa dicari: "financi", "Financials", "IDXFINANCE"), anggotanya saham yang sektornya itu,
+  jumlah saham di kanan seperti pilihan lain; tanpa daftar yang ditulis di kode. Pilihan lanjutan: UD342.
 
 **Asumsi (bisa diubah user; tidak mengubah isi permintaan):**
 - RF4: "putih" = tinta tema gelap `--text` (#ededed) dengan teks #111, seperti pemilih Radar di dark mode sekarang.
