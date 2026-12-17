@@ -48,7 +48,8 @@ const check = (name, ok, got) => { if (!ok) bad.push(`${name}: ${JSON.stringify(
 /* UD427 A (the user 2026-12-17): a C20 badge's text is white on a dark fill and the ink on a light one, by contrast. The
    ideal text of a fill (WCAG contrast with white and with the ink #171717, the higher wins: apps/edge-bff/terminal/src/data/
    brokerAgg.ts badgeInk), and the tone of the text drawn inside each badge of a colour in a part of the screen, read from the
-   pixels: a badge is a run of at least 9 pixel rows each holding 12 or more pixels of its fill, and its columns those
+   pixels: a badge is a run of at least 9 pixel rows each holding 6 or more pixels of its fill (a row through a short code
+   such as "BB" keeps few: the letters take most of it), and its columns those
    where at least half of the run's rows are of its fill (the widest group of them, gaps of 3 px or less: a line of the
    same colour crossing those rows fills a column in 1-3 rows only, and the text's letters leave a column half filled);
    inside it (2 px in from its edges) a pixel lighter than the fill is white text, a darker one is the ink. */
@@ -64,22 +65,43 @@ async function badgeTones(p, clip, cols) {
     return cols.map(hex => {
       const q = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), fl = 0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2];
       const is = k => Math.abs(d[k] - q[0]) + Math.abs(d[k + 1] - q[1]) + Math.abs(d[k + 2] - q[2]) <= 6;
-      const rows = []; for (let y = 0; y < H; y++) { let n = 0, x0 = W, x1 = -1; for (let x = 0; x < W; x++) if (is((y * W + x) * 4)) { n++; x0 = Math.min(x0, x); x1 = Math.max(x1, x) } rows.push(n >= 12 ? [x0, x1] : null) }
+      const rows = []; for (let y = 0; y < H; y++) { let n = 0, x0 = W, x1 = -1; for (let x = 0; x < W; x++) if (is((y * W + x) * 4)) { n++; x0 = Math.min(x0, x); x1 = Math.max(x1, x) } rows.push(n >= 6 ? [x0, x1] : null) }
       const out = [];
       for (let y = 0; y < H; y++) { if (!rows[y]) continue; let e = y; while (e + 1 < H && rows[e + 1]) e++;
         if (e - y + 1 >= 9) {
           const full = []; for (let x = 0; x < W; x++) { let n = 0; for (let yy = y; yy <= e; yy++) if (is((yy * W + x) * 4)) n++; if (n * 2 >= e - y + 1) full.push(x) }
           let best = [0, -1]; for (let i = 0, a = 0; i < full.length; i++) { if (i && full[i] - full[i - 1] > 4) a = i; if (full[i] - full[a] > best[1] - best[0]) best = [full[a], full[i]] }
           if (best[1] - best[0] < 12) { y = e; continue }
-          const x0 = best[0] + 2, x1 = best[1] - 2; let lighter = 0, darker = 0;
-          for (let yy = y + 2; yy <= e - 2; yy++) for (let x = x0; x <= x1; x++) { const k = (yy * W + x) * 4; if (is(k)) continue; const l = L(k); if (l > fl + 20) lighter++; else if (l < fl - 20) darker++ }
-          out.push({ y, h:e - y + 1, x:[best[0], best[1]], lighter, darker }) }
+          const x0 = best[0] + 2, x1 = best[1] - 2; let lighter = 0, darker = 0, lo = 255, hi = 0;
+          for (let yy = y + 2; yy <= e - 2; yy++) for (let x = x0; x <= x1; x++) { const k = (yy * W + x) * 4; if (is(k)) continue; const l = L(k); lo = Math.min(lo, l); hi = Math.max(hi, l); if (l > fl + 20) lighter++; else if (l < fl - 20) darker++ }
+          out.push({ y, h:e - y + 1, x:[best[0], best[1]], lighter, darker, lo:Math.round(lo), hi:Math.round(hi) }) }
         y = e }
       return { hex, badges:out };
     });
   }, [png.toString('base64'), cols]);
 }
-const toneOk = (fill, t) => t.badges.length > 0 && t.badges.every(x => idealInk(fill) === '#ffffff' ? x.lighter >= 15 && x.darker * 4 <= x.lighter : x.darker >= 15 && x.lighter * 4 <= x.darker);
+/* the same reading inside boxes the page gives (an svg badge's rect, page coordinates): [{ hex, x, y, width, height }] */
+async function boxTones(p, boxes) {
+  const out = [];
+  for (const bx of boxes) {
+    const png = await p.screenshot({ clip:{ x:bx.x, y:bx.y, width:bx.width, height:bx.height } });
+    out.push(await p.evaluate(async ([data, hex]) => {
+      const img = new Image(); img.src = 'data:image/png;base64,' + data; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      const W = c.width, H = c.height, d = g.getImageData(0, 0, W, H).data, L = k => 0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2];
+      const q = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), fl = 0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2];
+      let lighter = 0, darker = 0, lo = 255, hi = 0;
+      for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) { const k = (y * W + x) * 4; if (Math.abs(d[k] - q[0]) + Math.abs(d[k + 1] - q[1]) + Math.abs(d[k + 2] - q[2]) <= 6) continue;
+        const l = L(k); lo = Math.min(lo, l); hi = Math.max(hi, l); if (l > fl + 20) lighter++; else if (l < fl - 20) darker++ }
+      return { hex, badges:[{ h:H, lighter, darker, lo:Math.round(lo), hi:Math.round(hi) }] };
+    }, [png.toString('base64'), bx.hex]));
+  }
+  return out;
+}
+/* white text: mostly lighter pixels, some near white; the ink: mostly darker, some near #171717 (a grey #8f8f8f text, M890,
+   reaches neither: its pixels stop at 143) */
+const toneOk = (fill, t) => t.badges.length > 0 && t.badges.every(x => idealInk(fill) === '#ffffff' ? x.lighter >= 15 && x.darker * 4 <= x.lighter && x.hi >= 200
+  : x.darker >= 15 && x.lighter * 4 <= x.darker && x.lo <= 90);
 
 /* the ink of a band: space from its top line to the first dark pixel row and from the last one to its bottom line */
 async function ink(p, sel, i = 0) {
@@ -1900,17 +1922,25 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   check(`FA6 after a resize (${nm}): the panes at the chart's new width`, F.resized.w !== Math.round(wbox.width) && F.resized.widths.every(x => Math.abs(x) <= 1), F.resized);
   await p.screenshot({ path:`${SP}/look11_refine_inv_${nm}.png`, clip:await p.locator(W).boundingBox() });
   /* UD427 A: each end badge's text is its fill's higher-contrast one (white or the ink #171717; under 4.5:1 only on the
-     palette colour asked, #d6409f); the first line turned Domestic (its Both/F/D list) ends in a light shade with the ink */
-  const ends = () => p.evaluate(W => [...document.querySelectorAll(W + ' .iw-end')].map(g => [g.dataset.k, g.querySelector('rect').getAttribute('fill'), g.querySelector('text').getAttribute('fill')]), W);
+     palette colour asked, #d6409f); the first line turned Domestic (its Both/F/D list) ends in a light shade with the ink.
+     Read as drawn: the computed fills (ERRORS M890: the window's `.iw-svg text` rule beat the text's fill attribute, so an
+     attribute read here said white or ink while every badge drew grey #8f8f8f) and the pixels of the lines' pane */
+  const ends = () => p.evaluate(W => { const hex = c => '#' + c.match(/\d+/g).slice(0, 3).map(v => (+v).toString(16).padStart(2, '0')).join('');
+    return [...document.querySelectorAll(W + ' .iw-end')].map(g => [g.dataset.k, hex(getComputedStyle(g.querySelector('rect')).fill), hex(getComputedStyle(g.querySelector('text')).fill)]) }, W);
   const endOk = e => e.length > 0 && e.every(([, f, t]) => t === idealInk(f) && (wcagRatio(f, t) >= 4.5 || f.toLowerCase() === '#d6409f'));
+  await p.mouse.move(2, 2); await p.waitForTimeout(300);                  // no line pointed (C16 fades the others' badges)
   F.ends0 = await ends();
   const k0 = Object.keys(F.win.cols)[0];
   await p.evaluate(([W, k]) => document.querySelector(`${W} .iw-chip[data-k="${k}"] .iw-side`).click(), [W, k0]); await p.waitForTimeout(250);
   await p.evaluate(() => document.querySelector('.iw-pside [data-s="D"]')?.click()); await p.waitForTimeout(700);
+  await p.mouse.move(2, 2); await p.waitForTimeout(300);
   F.ends1 = await ends();
+  F.endTones = await boxTones(p, await p.evaluate(W => { const hex = c => '#' + c.match(/\d+/g).slice(0, 3).map(v => (+v).toString(16).padStart(2, '0')).join('');
+    return [...document.querySelectorAll(W + ' .iw-end rect')].map(r => { const q = r.getBoundingClientRect(); return { hex:hex(getComputedStyle(r).fill), x:q.left, y:q.top, width:q.width, height:q.height } }) }, W));
   const dEnd = F.ends1.find(([k]) => k === `${k0}·D`);
-  check(`UD427 A FA6 window (${nm}): each end badge's text is white on a dark fill and the ink on a light one (the higher contrast, 4.5:1 or more but the colour asked); a Domestic line's badge a light shade with the ink`,
-    endOk(F.ends0) && endOk(F.ends1) && !!dEnd && dEnd[2] === '#171717' && wcagRatio(dEnd[1], '#171717') >= 4.5, { before:F.ends0, domestic:F.ends1 });
+  check(`UD427 A FA6 window (${nm}): each end badge's text is white on a dark fill and the ink on a light one (the higher contrast, 4.5:1 or more but the colour asked), as computed and in the pixels; a Domestic line's badge a light shade with the ink`,
+    endOk(F.ends0) && endOk(F.ends1) && !!dEnd && dEnd[2] === '#171717' && wcagRatio(dEnd[1], '#171717') >= 4.5
+      && F.endTones.length === F.ends1.length && F.endTones.every(t => toneOk(t.hex, t)), { before:F.ends0, domestic:F.ends1, tones:F.endTones });
   await p.screenshot({ path:`${SP}/look11_ud427_window_${nm}.png`, clip:await p.locator(W + ' .iw-pane[data-p="2"]').boundingBox() }).catch(() => {});
   await p.evaluate(([W, k]) => document.querySelector(`${W} .iw-chip[data-k="${k}·D"] .iw-side`)?.click(), [W, k0]); await p.waitForTimeout(250);
   await p.evaluate(() => document.querySelector('.iw-pside [data-s="B"]')?.click()); await p.waitForTimeout(700);
