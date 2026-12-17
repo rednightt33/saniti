@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { describeConfig, loadConfig } from '../src/config.ts';
-import { ENGINE_VERSION, REPO_ROOT, checkStartup, engineVersion } from '../src/version.ts';
+import { ENGINE_SOURCES, ENGINE_VERSION, REPO_ROOT, checkStartup, engineVersion } from '../src/version.ts';
 import { PRESETS } from '../../edge-bff/screener/src/core/catalog.ts';
 import { SOURCES } from '../../edge-bff/screener/src/core/registry.ts';
 import { KEY, PROXY, envFor } from './helpers.ts';
@@ -47,13 +47,12 @@ test('screener_engine is a content hash of the files that decide a number, and o
   assert.notEqual(engineVersion(REPO_ROOT, '23'), ENGINE_VERSION, 'another Node major is another engine');
   // a copy of the sources with one byte changed in the screener core hashes differently
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-'));
-  // 3f TR-2 (2026-11-22, a stated reason): the lab formulas the worker registers are a source too
-  for (const d of ['apps/edge-bff/screener/src/core', 'apps/screener-worker/src', 'apps/edge-bff/backtest/src/core', 'apps/edge-bff/terminal/src/calc', 'apps/edge-bff/terminal/src/lab']) fs.cpSync(path.join(REPO_ROOT, d), path.join(tmp, d), { recursive: true });
-  fs.mkdirSync(path.join(tmp, 'apps/backtest-worker/src'), { recursive: true });
-  fs.copyFileSync(path.join(REPO_ROOT, 'apps/backtest-worker/src/terminal.ts'), path.join(tmp, 'apps/backtest-worker/src/terminal.ts'));
-  // P5a: the flow registry decides the flow indicators' defaults
-  fs.mkdirSync(path.join(tmp, 'apps/edge-bff/terminal/src/data'), { recursive: true });
-  fs.copyFileSync(path.join(REPO_ROOT, 'apps/edge-bff/terminal/src/data/flowRegistry.json'), path.join(tmp, 'apps/edge-bff/terminal/src/data/flowRegistry.json'));
+  // a copy of every source the version lists (ENGINE_SOURCES; ERRORS M838: derived from the list, whose coverage of the
+  // modules the image loads tests/version-sources.test.ts holds, instead of a second list here)
+  for (const [entry] of ENGINE_SOURCES) {
+    fs.mkdirSync(path.dirname(path.join(tmp, entry)), { recursive: true });
+    fs.cpSync(path.join(REPO_ROOT, entry), path.join(tmp, entry), { recursive: true });
+  }
   assert.equal(engineVersion(tmp), ENGINE_VERSION, 'the same files give the same version wherever they are');
   fs.appendFileSync(path.join(tmp, 'apps/edge-bff/terminal/src/data/flowRegistry.json'), ' ');
   assert.notEqual(engineVersion(tmp), ENGINE_VERSION, 'a changed flow registry is another engine');
@@ -61,6 +60,14 @@ test('screener_engine is a content hash of the files that decide a number, and o
   fs.appendFileSync(path.join(tmp, 'apps/edge-bff/terminal/src/lab/index.ts'), ' ');
   assert.notEqual(engineVersion(tmp), ENGINE_VERSION, 'a changed lab formula is another engine');
   fs.copyFileSync(path.join(REPO_ROOT, 'apps/edge-bff/terminal/src/lab/index.ts'), path.join(tmp, 'apps/edge-bff/terminal/src/lab/index.ts'));
+  // ERRORS M838: the chart-pattern engine (the lab indicator I68) and the flow indicators' broker-list rule
+  for (const rel of ['apps/edge-bff/chartpatterns/src/engine.ts', 'apps/edge-bff/shared/broker-entries.ts']) {
+    const before = fs.readFileSync(path.join(tmp, rel));
+    fs.appendFileSync(path.join(tmp, rel), ' ');
+    assert.notEqual(engineVersion(tmp), ENGINE_VERSION, rel);
+    fs.writeFileSync(path.join(tmp, rel), before);
+  }
+  assert.equal(engineVersion(tmp), ENGINE_VERSION);
   fs.appendFileSync(path.join(tmp, 'apps/edge-bff/screener/src/core/match.ts'), '\n');
   assert.notEqual(engineVersion(tmp), ENGINE_VERSION);
   fs.rmSync(tmp, { recursive: true, force: true });

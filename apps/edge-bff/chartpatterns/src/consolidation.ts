@@ -1,0 +1,195 @@
+/* EXEC-CHART-PATTERNS: the consolidation family, two lines that hold the price between them (rule sheets MD 03
+   sections 5.9, 5.10, 5.15 and 5.16, adapted): Triangle (ascending, descending, symmetrical), Rectangle, Falling Wedge
+   and Rising Wedge. Written for the side that breaks UP; core.ts runs it on the mirrored view for the breakdowns.
+
+   The upper line (the breakout line) runs through two confirmed swing highs. The lower line has two forms:
+   - five points: swing low, swing high, swing low, swing high (four confirmed pivots), then the last low running. The
+     lower line runs through the two confirmed lows; the last low stays above it;
+   - four points: swing high, swing low, swing high (three confirmed pivots), then the last low running. The lower line
+     runs through the confirmed low and the last low, which counts only once it has stood for the scale's bars and is a
+     real leg down (round 1 of the flag: a "last low" that is one to three bars old makes lines that fit nothing).
+   The pattern's size Z is its width where it is known from pivots alone: the upper line above the confirmed low
+   between the two highs, at that low's bar (the range of the points would call a steep channel level: its range is
+   mostly its own slope). The shape is read from how much higher or lower each line's second point is than its first,
+   as a share of Z, in the view:
+     rectangle            both level
+     ascending triangle   highs level, lows rising
+     descending triangle  highs falling, lows level
+     symmetrical triangle highs falling, lows rising
+     falling wedge        both falling, and the lines converge (the width shrinks by at least minConverge)
+   Highs that rise, lows that fall under level highs, or a line that moves by more than maxDrift widths (a spike and
+   its fade, a steep trend) are none of these. Mirrored, an ascending triangle that breaks
+   down is the view's descending one, and the view's falling wedge is a Rising Wedge that breaks down: the names below
+   are the real chart's, and every type has one direction.
+   A line is trusted only near its points: each line's two points span at least minAnchorSpan of the pattern's length
+   at the breakout (two points close together, drawn on for a hundred bars, are a lever, not a line), and the lines are
+   still apart there (at least minOpenWidth of the width at the first bar: a breakout at the apex is none).
+   Breakout = a close above the upper line; height M = the width between the lines at the pattern's first bar, at most
+   the pattern's range; target = the line at the breakout bar + targetK x M; invalidation = the lower of the last low
+   and the lower line at that bar (the last low alone where the line has left the price range).
+   One signal per last high: the four-point reading of a five-point pattern is its duplicate. */
+import { check, type Cand, type Detector, type Draft, type View } from './core.ts';
+import type { Pivot } from './pivots.ts';
+import { mean, num, position52w, ratio, squeeze, viewRsi } from './features.ts';
+import type { PatternType } from './types.ts';
+
+const SHAPES = ['rectangle', 'ascending', 'descending', 'symmetrical', 'wedge'] as const;
+type Shape = typeof SHAPES[number];
+const NAMES: Record<Shape, [PatternType, PatternType]> = {              // [breaks up, breaks down (the mirror)]
+  rectangle: ['rectangle_up', 'rectangle_down'], ascending: ['ascending_triangle_up', 'descending_triangle_down'],
+  descending: ['descending_triangle_up', 'ascending_triangle_down'], symmetrical: ['symmetrical_triangle_up', 'symmetrical_triangle_down'],
+  wedge: ['falling_wedge', 'rising_wedge'],
+};
+/** the shape of two lines by their drifts (the second point above the first, as a share of Z; + rises in the view), or
+    null. A wedge must also converge (the gates measure that on the widths).
+    The NAME of a triangle (round 2, 2026-12-15: both verifiers called 33 of 62 ascending or descending triangles
+    symmetrical, their "level" line leaning; the user accepted them as triangles, so it is a naming error): beside a
+    line that is not level, the other is the level line of an ascending or descending triangle only within levelTol;
+    leaning TOWARDS the first by more (the two converge from both sides) the triangle is symmetrical. Leaning away it
+    keeps its name. What is found does not change, and two level lines stay a rectangle. */
+export function shapeOf(du: number, dl: number, flatTol: number, maxDrift: number, levelTol = flatTol): Shape | null {
+  const flat = (x: number) => Math.abs(x) <= flatTol;
+  if(Math.abs(du) > maxDrift || Math.abs(dl) > maxDrift) return null;
+  if(flat(du)) return flat(dl) ? 'rectangle' : dl > flatTol ? (du < -levelTol ? 'symmetrical' : 'ascending') : null;
+  if(du > flatTol) return null;
+  return flat(dl) ? (dl > levelTol ? 'symmetrical' : 'descending') : dl > flatTol ? 'symmetrical' : 'wedge';
+}
+const geom = (c: Cand) => {
+  const five = c.data.layout === 0, hi1 = c.pts[five ? 1 : 0], hi2 = c.pts[five ? 3 : 2], first = c.pts[0];
+  const mU = (hi2.p - hi1.p) / (hi2.x - hi1.x), lineU = (x: number) => hi1.p + mU * (x - hi1.x);
+  /* the lower line: through the two confirmed lows, or through the confirmed low and the running last low */
+  const lowA = five ? c.pts[0] : c.pts[1], lowB = five ? c.pts[2] : (c.x4 >= 0 ? { x: c.x4, p: c.p4 } : null);
+  const mL = lowB ? (lowB.p - lowA.p) / (lowB.x - lowA.x) : NaN, lineL = (x: number) => lowA.p + mL * (x - lowA.x);
+  const Z = c.data.Z, w0 = lineU(first.x) - lineL(first.x);
+  return { five, first, hi1, hi2, lowA, lowB, mU, mL, lineU, lineL, Z, w0, du: (hi2.p - hi1.p) / Z, dl: lowB ? (lowB.p - lowA.p) / Z : NaN };
+};
+
+/** the longest run of bars, from the pattern's first bar to the bar before u, whose close stays on one side of the
+    middle between the two lines (white space: a pattern price does not cross is two lines around nothing) */
+function oneSide(g: ReturnType<typeof geom>, v: View, u: number): number {
+  let run = 0, best = 0, side = 0;
+  for(let x = g.first.x; x < u; x++){ const s = v.cl[x] >= (g.lineU(x) + g.lineL(x)) / 2 ? 1 : -1; run = s === side ? run + 1 : 1; side = s; if(run > best) best = run }
+  return best;
+}
+
+export const consolidation: Detector = {
+  family: 'consolidation',
+  propose(env, v, sw, _t) {
+    const k = env.config.consolidation, m = sw.length, out: ReturnType<Detector['propose']> = [];
+    if(m < 3 || sw[m - 1].kind !== 'H') return out;
+    const name = (i: number) => env.key(i) ?? String(i);
+    const point = (role: string, p: Pivot) => ({ role, x: p.index, p: p.price, kind: p.kind, knownAt: p.knownAt });
+    const hi2 = sw[m - 1], lo = sw[m - 2], hi1 = sw[m - 3];
+    const mU = (hi2.price - hi1.price) / (hi2.index - hi1.index), lineU = (x: number) => hi1.price + mU * (x - hi1.index);
+    for(const layout of [0, 1]){
+      if(layout === 0 && m < 4) continue;
+      const first = layout === 0 ? sw[m - 4] : hi1, anchors = (layout === 0 ? [first, hi1, lo, hi2] : [hi1, lo, hi2]).map(p => p.index);
+      const Z = lineU(lo.index) - lo.price;
+      const a = num(env.atr[first.index]), span = hi2.index - first.index, tag = layout === 0 ? 'five points' : 'four points';
+      if(!(Z > 0) || a === null || !(a > 0)) { out.push({ refused: `${tag}: no size or no ATR at the first point`, anchors }); continue }
+      const du = (hi2.price - hi1.price) / Z, dl = layout === 0 ? (lo.price - first.price) / Z : NaN;
+      const mL = layout === 0 ? (lo.price - first.price) / (lo.index - first.index) : NaN;
+      const lineL = (x: number) => first.price + mL * (x - first.index), tol = k.containTol * Z;
+      let above = 0, below = 0;
+      for(let x = first.index; x <= hi2.index; x++){
+        if(x !== hi1.index && x !== hi2.index && v.cl[x] > lineU(x) + tol) above++;
+        if(layout === 0 && v.cl[x] < lineL(x) - tol) below++;
+      }
+      /* five points: the shape is fixed by four pivots. Four points: the lower line still moves with the last low, so
+         every shape the upper line allows is a candidate of its own, and at most one of them fits at the breakout */
+      const shapes: Shape[] = layout === 0 ? [shapeOf(du, dl, k.flatTol, k.maxDrift, k.levelTol)].filter((s): s is Shape => s !== null)
+        : Math.abs(du) <= k.flatTol ? ['rectangle', du < -k.levelTol ? 'symmetrical' : 'ascending'] : du < -k.flatTol && du >= -k.maxDrift ? ['descending', 'symmetrical', 'wedge'] : [];
+      if(!shapes.length) { out.push({ refused: `${tag}: the highs rise, the lows fall under level highs, or a line moves too far`, anchors }); continue }
+      const w0 = lineU(first.index) - lineL(first.index), wEnd = lineU(hi2.index) - lineL(hi2.index);
+      const checks = [
+        check('size_atr', Z / a, '>=', k.minHeightAtr), check('formation_bars', span, '>=', k.minBars),
+        check('closes_above_upper_line', above, '<=', 0),
+        ...(layout === 0 ? [check('closes_below_lower_line', below, '<=', 0), check('open_at_last_high', w0 > 0 ? wEnd / w0 : 0, '>=', k.minOpenWidth),
+          ...(shapes[0] === 'wedge' ? [check('converges', w0 > 0 ? wEnd / w0 : Infinity, '<=', 1 - k.minConverge)] : [])] : []),
+      ];
+      const bad = checks.find(x => !x.pass);
+      if(bad) { out.push({ refused: `${tag}: ${bad.rule}`, anchors }); continue }
+      for(const shape of shapes){
+        const type = NAMES[shape][v.d === 1 ? 0 : 1];
+        out.push({ id: `${type}:${anchors.map(name).join(':')}`, type, anchorsKey: `${shape}|${anchors.join('|')}`,
+          pts: layout === 0 ? [point('low_1', first), point('high_1', hi1), point('low_2', lo), point('high_2', hi2)] : [point('high_1', hi1), point('low_1', lo), point('high_2', hi2)],
+          runRole: layout === 0 ? 'low_3' : 'low_2', data: { layout, shape: SHAPES.indexOf(shape), Z, atrRef: a }, staticChecks: checks } satisfies Draft);
+      }
+    }
+    return out;
+  },
+  line: (c, x) => geom(c).lineU(x),
+  gates(env, c, v, u) {
+    const k = env.config.consolidation, g = geom(c), tol = k.containTol * g.Z;
+    if(!g.lowB || c.x4 < 0) return [check('last_low', 0, '>=', 1)];
+    let below = 0, still = 0;
+    for(let x = g.first.x; x <= u; x++){ if(v.cl[x] < g.lineL(x) - tol) below++; if(v.hi[x] === v.lo[x]) still++ }
+    const shape = shapeOf(g.du, g.dl, k.flatTol, k.maxDrift, k.levelTol), open = g.w0 > 0 ? (g.lineU(u) - g.lineL(u)) / g.w0 : 0, len = u - g.first.x;
+    return [
+      check('shape_holds', shape === SHAPES[c.data.shape] ? 1 : 0, '>=', 1),
+      check('open_at_last_bar', open, '>=', k.minOpenWidth),
+      /* a triangle's breakout comes after at least minApexProgress of the way to the apex (1 - the width left) */
+      ...(shape === 'ascending' || shape === 'descending' || shape === 'symmetrical' ? [check('breakout_not_too_early', 1 - open, '>=', k.minApexProgress)] : []),
+      check('price_fills_the_pattern', oneSide(g, v, u) / Math.max(1, len), '<=', k.maxOneSide),
+      ...(shape === 'wedge' ? [check('converges', open, '<=', 1 - k.minConverge)] : []),
+      check('upper_anchor_span', (g.hi2.x - g.hi1.x) / len, '>=', k.minAnchorSpan),
+      check('lower_anchor_span', (g.lowB.x - g.lowA.x) / len, '>=', k.minAnchorSpan),
+      check('closes_below_lower_line', below, '<=', 0),
+      check('last_low_above_lower_line', (g.lineL(c.x4) - c.p4) / g.Z, '<=', k.containTol),
+      /* four points: the last low carries the lower line, so it must be a swing (stood for the scale's bars) and a leg */
+      ...(g.five ? [] : [check('last_low_stood', u - c.x4, '>=', c.scale), check('last_leg', (g.hi2.p - c.p4) / g.Z, '>=', k.minLastLeg)]),
+      check('bars_without_range', still / (len + 1), '<=', env.config.maxStillShare),
+    ];
+  },
+  over(env, c, v, u) {
+    const k = env.config.consolidation, g = geom(c);
+    if(u - g.first.x > k.maxBars) return { how: 'expired', reason: 'formation too long' };
+    if((g.hi2.x - g.hi1.x) / (u - g.first.x) < k.minAnchorSpan) return { how: 'expired', reason: 'the breakout line\'s points are too far back' };
+    if(g.five && v.cl[u] < g.lineL(u) - k.containTol * g.Z) return { how: 'failed', reason: 'close below the lower line' };
+    if(g.five && g.lineU(u) - g.lineL(u) <= 0) return { how: 'expired', reason: 'the lines met' };
+    return null;
+  },
+  measure(c, u) {
+    /* the lower line counts while it is a price (above zero on the real chart): a falling wedge's can leave the range */
+    const g = geom(c), has = g.lowB !== null, at = has ? g.lineL(u) : NaN, low = has && c.d * at > 0 ? at : Infinity;
+    const floor = Math.min(g.lowA.p, c.x4 >= 0 ? c.p4 : Infinity, g.five ? c.pts[2].p : Infinity), range = Math.max(g.hi1.p, g.hi2.p) - floor;
+    return { M: has && g.w0 > 0 ? Math.min(g.w0, range) : range, I: Math.min(c.x4 >= 0 ? c.p4 : g.lowA.p, low) };
+  },
+  lines(c, end) {
+    const g = geom(c), out: ReturnType<Detector['lines']> = [{ role: 'upper', a: [g.first.x, g.lineU(g.first.x)], b: [end, g.lineU(end)] }];
+    if(g.lowB) out.push({ role: 'lower', a: [g.first.x, g.lineL(g.first.x)], b: [end, g.lineL(end)] });
+    return out;
+  },
+  fingerprint(_env, c, v, f, ref) {
+    const d = c.d, g = geom(c), confirmed = c.confirmedAt !== null, has = g.lowB !== null, atrAtRef = num(f.atr[ref]);
+    const w0 = has ? g.w0 : null, wEnd = has ? g.lineU(ref) - g.lineL(ref) : null, len = Math.max(1, ref - g.first.x);
+    /* the bar the two lines meet, when they converge */
+    const apex = has && g.mL > g.mU ? g.first.x + (w0 as number) / (g.mL - g.mU) : null;
+    const lastBar = ref - (confirmed ? 1 : 0), half = Math.floor((lastBar - g.first.x) / 2), rng = v.hi[ref] - v.lo[ref];
+    const back = Math.max(0, g.first.x - 60), e50 = num(f.ema50[g.first.x]);
+    let before = -Infinity;
+    for(let x = Math.max(0, ref - 3); x < ref; x++) before = Math.max(before, v.cl[x]);
+    return {
+      size_atr: g.Z / c.data.atrRef, size_pct: g.Z / Math.abs(g.lowA.p), formation_bars: ref - g.first.x, points: g.five ? 5 : 4,
+      upper_drift: g.du, lower_drift: has ? g.dl : null, convergence: has && (w0 as number) > 0 ? 1 - (wEnd as number) / (w0 as number) : null,
+      width_end_to_start: ratio(wEnd, w0),
+      longest_one_side_share: has ? oneSide(g, v, ref) / len : null,
+      upper_anchor_span_share: (g.hi2.x - g.hi1.x) / len, lower_anchor_span_share: g.lowB ? (g.lowB.x - g.lowA.x) / len : null, apex_progress: apex !== null && apex > g.first.x ? (ref - g.first.x) / (apex - g.first.x) : null,
+      last_low_to_lower_line: has && c.x4 >= 0 ? (c.p4 - g.lineL(c.x4)) / g.Z : null,
+      last_low_age: c.x4 >= 0 ? ref - c.x4 : null,
+      /* the move into the pattern: the close at its first bar against the close 60 bars before, in sizes, seen from the
+         breakout side (+ = the pattern continues that move) */
+      prior_move: g.first.x > back ? (v.cl[g.first.x] - v.cl[back]) / g.Z : null,
+      trend_vs_ema50_atr: e50 !== null ? d * (d * v.cl[g.first.x] - e50) / c.data.atrRef : null,
+      volume_late_to_early: half >= 1 ? ratio(mean(g.first.x + half + 1, lastBar, f.V), mean(g.first.x, g.first.x + half, f.V)) : null,
+      rvol_at_ref: num(f.rvol[ref]), bb_width_ratio: ratio(num(f.bw[ref]), num(f.bw[g.first.x])), squeeze_at_ref: squeeze(f, ref),
+      close_location_at_ref: rng > 0 ? (v.cl[ref] - v.lo[ref]) / rng : null,
+      gap_atr_at_ref: ref > 0 && atrAtRef ? (v.op[ref] - v.cl[ref - 1]) / atrAtRef : null,
+      breakout_distance_atr: confirmed && atrAtRef ? (v.cl[ref] - c.B) / atrAtRef : null,
+      breakout_thrust_atr: confirmed && atrAtRef && ref >= 1 ? (v.cl[ref] - before) / atrAtRef : null,
+      adx_at_ref: num(f.adx[ref]), rsi_at_ref: viewRsi(f, d, ref), position_52w: position52w(f, d, v.cl[ref], ref),
+    };
+  },
+  group: c => String(c.pts[c.pts.length - 1].x),
+  order: c => [c.data.layout, c.firstSeen],
+};

@@ -29,7 +29,12 @@ const rel = file => path.relative(path.resolve(root, '../..'), file).split(path.
 export async function build() {
   const source = JSON.parse(fs.readFileSync(REGISTRY_SRC, 'utf8'));
   const { DEFAULTS, F } = await import(CALC_SRC);
-  const indicators = source.map(r => {
+  /* EXEC-CHART-PATTERNS CP55 B (the user 2026-12-17: "Worker hanya untuk halaman Pattern Scan; I68 hanya di Terminal"): a row
+     with `terminal_only` (its reason, a sentence) is a Terminal indicator only: it stays out of the Backtest and, built
+     from this artifact, the Screener (no condition, no pre-warm, no probe), and is listed below with its reason */
+  const terminalOnly = source.filter(r => r.terminal_only !== undefined);
+  for (const r of terminalOnly) if (typeof r.terminal_only !== 'string' || !r.terminal_only.trim()) throw new Error(`${r.id}: terminal_only is the reason it stays out of the Backtest and the Screener, a sentence`);
+  const indicators = source.filter(r => r.terminal_only === undefined).map(r => {
     if (!F[r.key]) throw new Error(`${r.id} ${r.key}: no function in the calculation module`);
     const defaults = DEFAULTS[r.key] || {};
     const params = [], notAccepted = [];
@@ -56,6 +61,7 @@ export async function build() {
     generated_by: 'apps/backtest-worker/scripts/build-registry.mjs',
     sources: [{ file: rel(REGISTRY_SRC), sha256: sha256(REGISTRY_SRC) }, { file: rel(CALC_SRC), sha256: sha256(CALC_SRC) }],
     indicators,
+    terminal_only: terminalOnly.map(r => ({ id: r.id, key: r.key, name: r.name, reason: r.terminal_only })),
   };
 }
 

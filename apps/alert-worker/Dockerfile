@@ -16,6 +16,7 @@ COPY apps/edge-bff/screener/scripts/build-screener-registry.mjs ./apps/edge-bff/
 COPY apps/edge-bff/backtest/src/core ./apps/edge-bff/backtest/src/core
 COPY apps/edge-bff/terminal/src/calc ./apps/edge-bff/terminal/src/calc
 COPY apps/edge-bff/terminal/src/lab ./apps/edge-bff/terminal/src/lab
+COPY apps/edge-bff/chartpatterns/src ./apps/edge-bff/chartpatterns/src
 COPY apps/edge-bff/terminal/src/data/indRegistry.json ./apps/edge-bff/terminal/src/data/indRegistry.json
 COPY apps/edge-bff/terminal/src/data/flowRegistry.json ./apps/edge-bff/terminal/src/data/flowRegistry.json
 # the weekly and monthly candles: the Terminal's own rule (aggregateRows)

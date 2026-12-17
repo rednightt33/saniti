@@ -1,0 +1,11 @@
+{
+  "name": "edge-chartpatterns",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "description": "EDGE chart pattern engine (EXEC-CHART-PATTERNS F1, research stage): one pure TypeScript module for the Terminal, the Screener and the Backtest. Not wired into any page or worker yet; profiles are uncalibrated.",
+  "engines": { "node": ">=22.6" },
+  "scripts": {
+    "test": "node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../../backtest-worker/loader/register.mjs --test tests/*.test.ts"
+  }
+}

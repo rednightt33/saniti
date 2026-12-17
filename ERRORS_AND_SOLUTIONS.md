@@ -9322,6 +9322,224 @@ in its staleness check.
 - **Status:** fixed on the branch; tested by its author only (`verification/refine17/seg_dark.mjs`, 9 pages, both themes).
 - **Lesson:** a state token needs its dark value; a page that copies the system carries a tested copy.
 
+### M840 — The Terminal indicator I68 broke three Terminal rules and its Terminal-only listing put a lab name into the public Backtest registry (found 2026-12-17 by the Terminal's own test suite before any deploy; fixed in `421997f5` on the session branch, not deployed, tested by its author only)
+
+- **Symptom:** `npx vitest run` in `apps/edge-bff/terminal` failed five tests after I68 (EXEC-CHART-PATTERNS F4):
+  `crosshair_lead` ("app/indicators.ts listens to the price chart's crosshair; use ctx.onCross"), `intl_cache` (three
+  `toLocaleString` calls in `app/indicators.ts`), `ind_menu` (the Alpha group listed I68), and `lab/coverage` twice (the
+  Backtest registry, filtered with nothing released, still named I68).
+- **Verified root cause:** the author ran the I68 test file and the type check, not the Terminal suite, whose rules
+  hold the shell's conventions: (1) the pattern hover read `chart.subscribeCrosshairMove`, which fires again for a chart
+  that follows another and is the session's (ctx.onCross); (2) the badge and card prices made a formatter per call instead
+  of the cached `numberFormat`; (3) the registry row copied `collections: ["Alpha"]` from an Alpha row, though I68 is not
+  one of the user's Alpha indicators; (4) the new `terminal_only` list of `backtest-registry.json` (CP55 B) was a second
+  list of items the release filter did not know.
+- **Same mechanism, the edge-bff image tests (found while merging, 2026-12-17):** the engine folder F4 added to the page
+  stages broke the tests that read those stages and the folders of `apps/edge-bff`: `test_page_apps_wired.py` and
+  `test_company_name.py` took every folder with a `package.json` for a page (the engine is a library), `test_backtest.py`
+  and `test_screener.py` expected the stages' COPY lines without the engine and its `tsconfig.json` (CRIT-4, M525: a
+  copied source needs its configuration), `test_3f_public_bundles.py` copied the pages without the libraries they import.
+  Fixed in `431426d6`, `5e1ced82` and `3cfb618f`: a page is a folder with its Vite build, the libraries a page imports are
+  derived (a `package.json` without a page build), `chartpatterns/tsconfig.json` added and copied.
+- **Class:** a new indicator's Terminal code and registry row checked by its own test only; a new list of item ids in a
+  file a page imports, outside the release filter's specs.
+- **Solution:** the hover and the click read the pointer on the chart element (`pointermove`, `pointerleave`, `click`,
+  the left price scale's width taken off; the listeners removed when the drawing is detached, which the click listener was
+  not); prices through `numberFormat`; no Alpha group; `shared/release-filter.mjs` filters the `terminal_only` list by its
+  ids as the indicators. The Terminal suite passes (1,732 tests).
+- **Status:** fixed on the session branch, not deployed; tested by its author only (RECHECK).
+- **Lesson (Part D):** a new indicator runs its page's whole suite before it is called built (INDICATOR_BETA_TO_LIVE.md
+  Part A step 9 already says so).
+
+### M839 — Every screener-worker publication would compute the chart-pattern indicator I68 for every stock, a lab item included, on the worker the live site shares (found 2026-12-17 by a test of the merged Pattern Scan backend; decided by the user, CP55 B, and fixed in `421997f5` on the session branch, not deployed, tested by its author only)
+
+- **Symptom:** after the Pattern Scan backend was merged with I68 in the registries, its test "a scan stopped by a
+  publication swap" (`apps/screener-worker/tests/patterns.test.ts`) failed on every run: the scan of 40 synthetic stocks
+  ended before the swap. Measured: one refresh of the snapshot took 31.6 s for 200 synthetic stocks of 600 bars.
+- **Verified root cause:** the snapshot build pre-warms every indicator of the registry at its start setting for every
+  ticker (`apps/screener-worker/src/snapshot.ts:405-408`, `INDICATORS` x `startParams`), whatever its release stage (the
+  worker does not read `releases.json`; edge-bff gates the items). I68's formula costs about 0.15-0.26 s a stock (the
+  pattern engine scans bar by bar), the others milliseconds; so I68 adds about 0.15 s x the stocks to every publication
+  (about 2-4 minutes of compute for the market, estimated, not measured on real data), on the screener-worker that the
+  live site uses too.
+- **Class:** any formula whose run is expensive (the pattern engine, later cross-asset or macro formulas that read many
+  series) is paid at every publication by the pre-warm and at every screen by the planner, which prices every indicator
+  with one prior (M837 "Not covered"); its release stage does not limit it.
+- **Decided (CP55 B, the user 2026-12-17: "Worker hanya untuk halaman Pattern Scan; I68 hanya di Terminal"):** I68 left the Backtest and Screener registries (`terminal_only`, INDICATOR_BETA_TO_LIVE.md Part A step 6); a pattern worker of its own scans for Pattern Scan, so the screener-worker computes no pattern. Before that, the options were: A I68 stays a Terminal indicator only until F5 (the Backtest step), out of
+  the Screener and Backtest registries (a small derived switch in the registry builders); B a per-indicator cost measure
+  from the generator's deterministic work meter, which the pre-warm and the planner read (general, larger); C accept the
+  cost.
+- **Lesson (Part D):** a formula enters every place the registry reaches (Terminal, Backtest, Screener, its pre-warm, the
+  CI generators); before adding an expensive one, its cost is measured where each of those runs it.
+
+### M838 — The workers' engine versions missed modules their formulas import: the chart-pattern engine of I68 and the flow indicators' broker-list rule (found 2026-12-17 by the agent building the Pattern Scan backend; fixed in `63beeb4b` on the session branch, not deployed, tested by its author only)
+
+- **Symptom:** the backtest-worker's `engine_version` and the screener-worker's `screener_engine` are hashes over the files
+  their `src/version.ts` lists, and every result cache is keyed on them. The lab indicator I68 (EXEC-CHART-PATTERNS F4)
+  computes with `apps/edge-bff/chartpatterns/src`, which neither list holds: a change of the engine would change a
+  Screener or Backtest answer while the version, and the cached answers, stayed the same.
+- **Verified root cause:** the lists were written by hand. Deriving the modules each image's start command loads
+  (`scripts/check_image_imports.mjs`, from the Dockerfile) and comparing them with the lists found 22 modules outside:
+  the 17 files of the chart-pattern engine, `apps/edge-bff/shared/broker-entries.ts` (imported by `calc/flow.ts` and the
+  Screener core's `flowmetrics.ts` since ERRORS M764: it parses the broker lists of FL57, so it decides a number; a gap
+  of the same mechanism that was already there), and three that decide no number (the loader, the registry start-up
+  check `build-registry.mjs`, and `indRegistry.json`, which `registry_version` covers beside the engine version).
+- **Class:** any module a formula imports from outside the listed folders (a shared helper, a new engine, a data file),
+  in either worker; also the planned cross-asset and macro formulas once they import a module of their own.
+- **Solution:** both lists add `apps/edge-bff/chartpatterns/src` and `apps/edge-bff/shared/broker-entries.ts`;
+  `scripts/engine_version_coverage.mjs` derives the loaded modules from each Dockerfile and returns those no source
+  covers and no entry of `NOT_ANSWERS` (the three above, each with why) names; `backtest-worker/tests/version.test.ts`
+  and `screener-worker/tests/version-sources.test.ts` fail on them, so a new import is caught without a list kept by
+  hand. Both versions change at the next deploy of each worker, which empties their result caches once.
+- **Also:** the new `alert-worker` (from `main`, EXEC-TERMINAL-ALERTS) loads the lab module too, and its image did not copy
+  the engine (`check_image_imports.mjs`: 18 modules missing); its Dockerfile copies it since the merge `80641b18`.
+- **Status:** fixed on the session branch, not deployed; tested by its author only (RECHECK).
+- **Lesson (Part D):** a hash that stands for "the code that decides an answer" is derived from the code that runs (the
+  import graph of the start command), not listed; what it leaves out on purpose is named with the reason.
+
+### M837 — The Screener registry generator would take over an hour with the chart-pattern indicator I68, and the registry check in CI as long (found 2026-12-17 while adding I68; fixed in `63beeb4b` on the session branch, not deployed, tested by its author only)
+
+- **Symptom:** `npm run registry` in `apps/edge-bff/screener` was stopped after 900 s with I68 (EXEC-CHART-PATTERNS F4)
+  in the registries; the committed check (`tests/core/registry-check.test.mjs`, two runs at once under a 25-minute
+  limit) would not have passed in CI either.
+- **Verified root cause (measured, scratchpad profile of the generator for I68 alone):** one run of I68's formula costs
+  about 0.26 s on 4,000 bars (the engine scans bar by bar), the other formulas milliseconds. The generator derives each
+  output's history fields by running the formula about 2,000 times per setting (the start setting: 1,983 runs, 568 s),
+  almost all in the effective-window probe (cuts and twelve planted split sizes on nine shapes and eight real-price
+  fixtures), and it probes every option of every select and switch: with I68's four (Show, Direction, Textbook,
+  Profile) seven settings, about 70 minutes. Two causes: (1) Show and Direction were in the formula's defaults although
+  only the drawing reads them, so the Backtest and the Screener took them for parameters of the signal and probed them;
+  (2) the probe ran its cuts and breaks for an output whose values are whole numbers, which the probe's own rule makes
+  'discrete' (no window) whatever those runs show.
+- **Class:** a formula whose single run is expensive (a whole-history scan such as the pattern engine; later
+  cross-asset or macro formulas that read many series) multiplied by the probes' fixed run counts; a display-only
+  setting declared as a formula default (it enters every registry and every probe).
+- **Solution:** (1) the formula's defaults keep only what it reads (`textbook_only`, `profile`); Show and Direction are
+  the drawing's own defaults (`CP_VIEW`), so `build-registry.mjs` records them as not read by the calculation module and
+  the Screener hides them (derived, the existing rule, as I37); (2) `effectiveProbe` first runs each shape's and each
+  real fixture's full history and returns 'discrete' for its outputs when all of them are whole numbers there; one
+  fractional value runs the whole probe as before. Every other indicator of the regenerated registry is identical to the
+  committed one except `formula_version` (the registry hash, which I68's row moves); I68's part of the build is now about
+  400 runs (about 90 s); the whole build took 25 minutes on this machine. `tests/core/effective-discrete.test.mjs` holds
+  the rule on a flag, a count, a value fractional on one real fixture only, and a flag beside an average.
+- **Not covered, open:** the Screener's runtime: a screen prices a condition with one prior for every indicator (5.96 ns
+  a bar), I68 costs about 65 µs a bar, so its first screen is planned as cheap and the whole market (about 1.33 M daily
+  bars) takes about 1.5 minutes of compute; and every publication pre-warms it for every stock (ERRORS M839); asked as
+  CP52 (register).
+- **Status:** fixed on the session branch, not deployed; tested by its author only (RECHECK).
+- **Lesson (Part D):** a probe that runs a formula thousands of times decides what it can from the cheap runs first; a
+  setting that only changes a drawing is not a parameter of the formula.
+
+### M836 — Chart pattern engine before the final test: 19 findings of the independent code review (found 2026-12-17 by three reviewers, run `wf_b2103e3b-7d5`; 17 fixed in `86aa5737` and `dd4cb48e` on the session branch, not deployed; re-checked 2026-12-17 by run `wf_47c74012-d28`: 16 fixed, 1 partly and completed in `5328170d`, that completion tested by its author only; 2 accepted by the user, CP46)
+
+- **Symptom:** the engine at `a3ee9311` (apps/edge-bff/chartpatterns, research stage, used by no page or worker) passed its
+  73 tests and the replay's causality probe. Three reviewers (Opus 5.5 medium, read-only, the user's choice 2026-12-17:
+  "3 agents opus 5.5 medium"; areas pole/flag/wave, reversal/triangle/cup/base, sideways/core/harness) checked the 19
+  feature rows of RECHECK and the fixes of M835. No look-ahead was found in any detector or mark (cut-against-full probes
+  on synthetic series, every family, both profiles). They found 19 things, 16 reproduced by a probe; one changes which
+  pattern is reported, the rest are minor. Each is a row `check/wf_b2103e3b-7d5/<agent>-<id>` of the RECHECK ledger with
+  the checker's words.
+- **Verified root causes, by mechanism (the class, not the instance):**
+  1. *A profile value the validator does not know* (A-DEF-4, B-D2, B-D3, B-D8, C-D5): `configProblems` listed its keys
+     by hand, so a value added later (levelTol, base.touch, a mark's map of pattern types) or a relation between two
+     values (a lower bound above its upper bound) was never checked, and a wrong profile silently found nothing or
+     renamed patterns. *Fix:* the mark maps are checked against the types their detector marks (`MARK_TYPES`), the
+     touch base and levelTol are validated, every min/max pair is compared. Same mechanism elsewhere: any future
+     per-type map or bound; the test `review.test.ts` holds one case of each kind.
+  2. *A length limit counted from a different bar than the length it limits* (A-DEF-3, B-D4): the wave's correction and
+     the base are counted to the bar before the breakout, their limit was compared with the count to the breakout bar,
+     so the longest allowed length could never confirm (46 bars meant 45). *Fix:* both limits read the same count. The
+     flag, the tight flag and the sideways box already did; the reversal's and the triangle's limits bound the whole
+     formation, breakout bar included, as their text says. Effect on the training sets (v0): 57, 48 and 165 more
+     confirmed patterns on daily, 4h and 1h (bases and waves), none lost.
+  3. *An anchor that is no swing point kept another point's `knownAt`* (A-DEF-1): a band pole's start carried the
+     knownAt of the swing low before it, a bar before its own (186 of 11,047 synthetic patterns; no signal moved).
+     *Fix:* it is known when the pole's end is.
+  4. *A mark's rule decided for one family, not applied to the next* (A-DEF-2): a band pole's pattern is never textbook
+     (CP30), the base's mark (CP38) did not ask. *Fix:* asked.
+  5. *One candidate reached by two routes listed twice* (A-DEF-5): the nearer pole start kept beside the far one
+     (CP22) was listed again when another scale proposed it as its only start. *Fix:* a draft whose twin exists joins it.
+  6. *A tie-break that read a name* (B-D5): two structures of one group confirmed on one bar were ordered by their id,
+     which starts with the type name, so a naming threshold decided whose anchors carry the signal. *Fix:* the id is read
+     after its type name. On the training sets 4 triangle groups now report the other reading of the same bar.
+  7. *The look-ahead definition listed its fields* (C-D1; the unfixed part of M835 R4): `knownBy` did not compare the
+     marks, so a mark that read a later bar would have passed the gate (no mark did). *Fix:* every flag except the
+     reason of a later end is compared; the probe on 60 real stocks passes with them (5,032 cuts).
+  8. *A count taken before the set filter* (C-D2, C-D3; the unfixed part of M835 R9): `without_target`, `volume_gaps`
+     and `all_listed_with_unbroken` counted patterns or bars of the locked period. *Fix:* counted in the wanted set only.
+     The figures reported to the user never used these three counts.
+  9. *Figures of a fingerprint measured from the wrong start* (B-D7), *a display map that lagged the types* (B-D6): fixed
+     (the cup's volume figures run from the rim; a type without a display name shows its type).
+- **Not changed, with the reason:** B-D1 (a triple bottom or a head and shoulders whose first neckline high stands above
+  the second is hidden behind the double that broke out first; 2 cases in the daily training set of 300 stocks): a
+  signal given cannot be taken back, so the choice is the user's (CP46); only the header of reversal.ts was corrected.
+  C-D6 (a second sideways break 1 to 4 bars after the first): already an open item, now in CP46. C-D4 (a wave's
+  `flags.inside` lists sideways breaks since that family exists): the field works as written; the claim "0 changed" of
+  the sideways build is corrected (detections unchanged, this field gains the new types).
+- **Checks:** `npm test` 76 of 76 (`tests/review.test.ts` new); replay `--probe 60` on idx_1d_300 passes; the three
+  training sets replayed before and after: every confirmed first-of-group pattern is still there at the same bar with the
+  same levels (26,583 of 26,584; 28,743 of 28,746; 47,498 of 47,501), the others are the 4 triangle groups above and
+  twins merged.
+- **Status:** 17 fixed on the session branch. Re-check (rule 8, the user 2026-12-17: "Uji ulang 1 agen"; run
+  `wf_47c74012-d28`, 1 agent Opus 5.5 medium, the original findings from the ledger, probes re-run and new ones): 16
+  fixed, A-DEF-1 partly (pole.ts fixed, but base.ts still gave the leg start of a base on a band pole the knownAt of an
+  earlier swing: 63 of the probe's patterns, all bases; no signal moves). Completed in `5328170d` (base.ts takes the pole
+  start's knownAt; a test that no point of any family is known before its own bar; the agent's probe now 0 of 15,477;
+  daily training candidates identical except knownAt): tested by its author only, row `check/wf_b2103e3b-7d5/A-DEF-1`
+  stays `partly` until the user approves a second round. Same mechanism named by the agent under C-D5 (five more limit
+  pairs across keys that a profile could set unreachable) is validated in `e7deee55` (author only). Left as it is, by
+  design: the replay's per-stock health status counts the whole series (C-D2 note; a status, not a pattern figure). No
+  new defect found; `npm test` 77 of 77. B-D1 and C-D6 accepted by the user as they are (CP46, option A). The M835 rows were tested out by this run: 11 fixed, R4 and R9 partly (their
+  rest is C-D1, C-D2, C-D3 above), R12 kept by design.
+- **Lesson (Part D):** a list written by hand (validated keys, compared fields, display names) falls behind the thing it
+  lists; derive it from the type or compare everything and name the exceptions. A limit and the length it limits are
+  counted by one function.
+
+### M835 — Chart pattern engine, first build: 14 findings of the independent review before any picture was judged (found 2026-12-14 by the reviewer of EXEC-CHART-PATTERNS step 1.3; fixed in `d14da8c0` and `958498bf` on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** the engine of `c02916b` (apps/edge-bff/chartpatterns, research stage, used by no page or worker) passed its
+  own 13 tests and the replay's causality probe, and its author's look at 12 detections. The independent reviewer
+  (Opus 5.5 medium, read-only, given the code and the points to break) found 14 things, 11 of them reproduced by a probe:
+  - **R1** (major, VERIFIED): A new candidate that was already forming during its catch-up is never reported while it forms (engine.ts step: the stage did not change on the live bar, so `seen` was skipped). Loose profile: 251 of 1,181 confirmed patterns confirmed straight from the unreported forming state; 2 of 21 forming or awaiting candidates absent from `patterns` at the last bar. Signals unaffected; the forming inventory, firstSeen and the events were wrong. *Fix:* on a live bar an unreported candidate whose rules pass is announced even when its stage did not change.
+  - **R2** (major, VERIFIED): A price at or below zero leaves the detector: the conditional target of an unconfirmed bearish pattern skipped the refusal that ran only at the breakout. 30 of 1,957 patterns carried a negative levels.target (BUMI -83.8, CUAN -564). *Fix:* a gate `target_above_zero` on every bar (a pattern whose target is not above zero is never reported); the replay refuses any level at or below zero.
+  - **R3** (minor (a look-ahead in one field), VERIFIED): `scales` of a confirmed pattern kept growing when a larger scale found the same anchors after the breakout: 15 differences between a prefix scan and the full scan (ANTM [2,3] vs [2,3,5]). *Fix:* scales frozen once the pattern is confirmed or ended.
+  - **R4** (major (the gate had no teeth for most fields), VERIFIED): The causality test, its self-test and the replay probe compared events, levels and signals only: a leak in the fingerprint (mutant m1) or in the checks (m3) passed. The self-test edited a copy of honest events by hand and never ran a leaking engine. *Fix:* src/causal.ts knownBy: the one definition both checks compare (every field of a confirmed pattern); cuts at the breakout + 1 and + 7; a self-test with five mutants of the real engine.
+  - **R5** (minor, VERIFIED): Two gates could never fail (`pole_upper_line_not_rising`, `upper_drift`): `pole_top_is_extreme` already forces the second high at or below the pole's end, so flatTol did nothing for the breakout line, contrary to config.ts. *Fix:* the two gates removed; flatTol documented as the far line's limit.
+  - **R6** (minor, VERIFIED): A reported candidate whose rules fail at the last bar (`pending`) is dropped from `patterns` while the comment said reported candidates are kept (1 case at the last bar in 100 stocks). *Fix:* the contract written down (types.ts, engine.ts): `patterns` lists what passes at the last bar or reached a stage; the candidate's last event says `pending`.
+  - **R7** (note, VERIFIED): Fingerprint figures `rsi_pole_end` and `position_52w` were raw for a bearish flag while %B, close location and gap were seen from the pole's side (819 mirrored pairs). *Fix:* both oriented (100 - x, 1 - x); ADX documented as the formula's own.
+  - **R8** (minor, read from code): The fingerprint used ATR(14) while the detector used config.atrLength. *Fix:* one ATR series for both.
+  - **R9** (major (harness), VERIFIED): The locked final-test set was read on every replay (per-set outcome counts printed, test patterns written to out/), 12 training patterns had their outcome bar after test_from, and the universe was chosen on 2025-11-28 to 2026-12-14, inside the test period. *Fix:* replay writes and counts the training set only unless --final-test; training = every bar the result reads is before test_from, else embargo; the universe = the 250 sessions before test_from (new snapshot 621e54305a046d08).
+  - **R10** (minor (harness), VERIFIED): render.ts with hideAfter before the last low still drew the channel lines built from it, and the price range always included the breakout level. *Fix:* a line or level is drawn only when every anchor it uses is at or before the cut.
+  - **R11** (minor, VERIFIED): Bad input passed silently: duplicate or reversed keys, a missing or short volume column (TypeError), NaN volume with health ok; replay.ts dropped bad bars silently. *Fix:* keys must be unique and in time order, columns of one length (bad_data otherwise); health.volumeCoverage; the replay refuses a stock with a dropped bar.
+  - **R12** (note, VERIFIED): Through the pole-start skip a later flag's pole can start at an earlier flag's pole start and contain it: 22 pairs of non-duplicate signals share a pole start (loose; v0 has 0). *Fix:* kept by design: one signal per pole END; a later consolidation on an extended pole is its own pattern (EXEC.md); the verifiers and the analyst judge such pairs.
+  - **R13** (note, VERIFIED): The refusal 'target at or below zero' removes real bearish breakdowns (14 signals on the mirrored series absent from the original): the spec as written, a design question. *Fix:* none: asked of the user (CP13).
+  - **R14** (minor, read from code): `channel_low_2.provisional` stayed true for an unconfirmed pattern that had already failed or expired. *Fix:* false once the pattern has ended.
+- **Root cause (VERIFIED by the reviewer's probes and, for each fix, by a test that fails on `c02916b` and passes on
+  `d14da8c0`):** three mechanisms. (1) A candidate has two clocks, the bars it reads while it catches up and the bars
+  it is announced on, and a state written on the first clock hid a change on the second (R1). (2) A rule was applied at
+  one moment of a pattern's life instead of at every moment a figure leaves the detector: the zero-target refusal only
+  at the breakout (R2), the scales and the provisional flag never frozen (R3, R14), one ATR for the gates and another for
+  the fingerprint (R8). (3) The causality check compared what its author thought of (events, levels, signals), not
+  everything a result fixes, and its self-test never ran a leaking engine (R4); the pilot's "locked" set was a label, not a
+  lock (R9).
+- **Class:** any detector of this engine (the 14 patterns still to build share the replay, the catch-up, the stages, the
+  result contract and the harness), and any check that names the fields it compares.
+- **Solution:** per finding above. For the class: `src/causal.ts` `knownBy` is the one definition of "fixed by bar t" (the
+  whole confirmed pattern; a new field is compared without anyone listing it) and the self-test runs five mutants; the
+  replay writes and counts the training set only unless `--final-test`, with an embargo between the sets and the universe
+  chosen on training-period data; the replay refuses a level at or below zero or a stock with a dropped bar.
+- **Checks:** `apps/edge-bff/chartpatterns` tests 18 of 18 (7 fail on `c02916b`'s engine: R1, R2, R3, R7, R11, R14 and the
+  bars-without-range rule); replay `--probe 100`: 10,013 cuts (loose) and 2,963 (v0) pass on the new snapshot
+  `621e54305a046d08`; the reviewer's own strong.ts and pos.ts on `d14da8c0`: 0 differences, 0 prices at or below zero.
+- **R13 decided (the user 2026-12-14, CP13: "tetap laporkan"):** such a breakdown is reported without a target
+  (`958498bf`); R2's gate became a null target. **Not covered:** R12 is kept by design (one signal per pole end). Before the fix the
+  replay printed final-test counts and outcomes (in this session's reports to the user: 309 test candidates with a
+  breakout): no rule or threshold was changed on them, and the snapshot and its universe have changed since.
+- **Status:** every part fixed or decided, in `d14da8c0` and `958498bf` on the session branch, not deployed; tested by its
+  author only (RECHECK rows `check/CP-REVIEW-20261214/R1` to `R14`).
+- **Lesson for new data:** none for data. For a check: compare the whole of what must not change, and prove the check
+  with a mutant.
+
 ### M834 — CI red on `main` `240e342e` (Backend tests, railway-cli-scope): the new alert-worker declared in railway.ts but not in its resources list (found 2026-12-17 in the CI read at the end of M1; fixed in `16b7918`, on the beta since `28d6f79c`)
 
 - **Symptom:** `scripts/tests/test_railway_ts_patterns.py::test_every_declared_resource_is_in_the_resources_list`:
@@ -16790,6 +17008,10 @@ in its staleness check.
     catalogs to every principal.
   - SERVE-3, TR-13 (high once a lab tab exists): a lab tab's rail entry, route, frame wrapper and words are in the public
     shell, and `auth/config` names it on the live site.
+    *Built 2026-12-17 (EXEC-CHART-PATTERNS CP53 B, the user: "membangun dukungan tab lab dulu"), in `e28ecdfc` on the
+    session branch `claude/clever-dijkstra-2od7tz`, not deployed, tested by its author only:* a lab tab is declared in
+    `catalog/lab_tabs.json`, edge-bff hands its rail entry only to the principals holding it (`lab_tabs` in the session
+    answer), the shell draws and routes it, and no public shell file names it; `LAB_TAB_HELD_UNTIL` is closed.
   - Optional: SERVE-2 (the lab files' private cache after sign-out), SERVE-4 (the Terminal's worker has no error
     handler), CAT-5 (a released entry's text naming a lab item), L11 (the live smoke's lab probe).
 - **Round 2 (2026-11-21; workflow `wf_e359fe58-c17`, four finder lenses and a completeness critic, every agent at

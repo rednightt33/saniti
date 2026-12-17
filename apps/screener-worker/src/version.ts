@@ -26,7 +26,7 @@ import { IMPLEMENTED_PATTERNS, IMPLEMENTED_TRANSFORMS } from '../../edge-bff/scr
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(HERE, '../../..');
 /** [directory or file from the repository root, the names it covers] */
-const ENGINE_SOURCES: [string, RegExp][] = [
+export const ENGINE_SOURCES: [string, RegExp][] = [
   ['apps/edge-bff/screener/src/core', /\.(ts|json)$/],
   ['apps/screener-worker/src', /\.ts$/],
   ['apps/edge-bff/backtest/src/core', /\.(ts|json)$/],
@@ -36,6 +36,12 @@ const ENGINE_SOURCES: [string, RegExp][] = [
   // P5a: the flow indicators' registry decides their defaults (calc/flow.ts flowDefaults)
   ['apps/edge-bff/terminal/src/data/flowRegistry.json', /\.json$/],
   ['apps/backtest-worker/src/terminal.ts', /\.ts$/],
+  // ERRORS M838: modules the formulas import from outside these folders decide a number too: the chart-pattern engine
+  // (the lab indicator I68) and the broker-list rule of the flow indicators (calc/flow.ts, FL57; screener core
+  // flowmetrics.ts). tests/version.test.ts derives the modules the image's start command loads and fails on one no source
+  // covers, unless NOT_ANSWERS says why
+  ['apps/edge-bff/chartpatterns/src', /\.ts$/],
+  ['apps/edge-bff/shared/broker-entries.ts', /\.ts$/],
 ];
 /** SOURCES roles the image does not carry: the oracle mapping is read at build time only (registry.ts SOURCES). */
 const BUILD_ONLY = new Set(['oracle']);

@@ -1,0 +1,171 @@
+/* EXEC-CHART-PATTERNS F3: the Patterns table (mockup v8; UI_TABLES_LAYOUT.md T1 equal gaps with text columns on the left,
+   shared/table-fit.ts gapExtrasLR; T2 whole rows; T5 the selected row; T9 sortable heads, several keys by default,
+   shared/table-sort.ts; T11 one Tab stop, shared/table-rove.ts). PAGE_PERFORMANCE rule 4: over 160 rows only the rows in view
+   (and a margin) are drawn, the column widths and the scroll height kept; rule 3: a selection changes two rows' classes, a
+   scroll draws the window's rows, a sort the body (the widths stay: they follow the set of rows, not its order). */
+import { equalWidth, gapExtrasLR, median } from '../../shared/table-fit.ts';
+import { orderRows, sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';
+import { cmpKey, COL, colName, COLS, defaultCmp, esc, fPct, fPrice, fRp, fTimes, patOf, pglyph, pname, rowKey, stageTag, stocksOf, upDown } from './model.ts';
+import { logo } from './logos.ts';
+import type { Row } from './types.ts';
+
+const VIRT = () => ((globalThis as any).__PS_VIRT as number) || 160, MARGIN = 20, RH = 44, EDGE = 16, PADX = 6;
+const tags = (r: Row) => (r.textbook ? '<span class="tag tb" title="Meets the strict published standard of this pattern">Textbook</span>' : '')
+  + (r.lower_tf ? `<span class="tag ltf" title="A box of ${r.box_bars ?? '—'} bars: it may read as a sideways channel on a lower timeframe">Lower TF</span>` : '');
+function cell(r: Row, k: string): string {
+  switch (k) {
+    case 'tk': { const sub = [r.name, r.sector].filter(Boolean).join(' · '); return `<td class="l" title="${esc([r.ticker, r.name, r.sector].filter(Boolean).join(' · '))}"><div class="tkc">${logo(r.ticker, 24)}<div><b>${esc(r.ticker)}</b><small>${esc(sub)}</small></div></div></td>` }
+    case 'tf': return `<td class="l">${esc(r.tf)}</td>`;
+    case 'pat': { const tg = tags(r); return `<td class="l${tg ? ' two' : ''}" title="${esc(pname(r))}">${pglyph(patOf(r.type, r.dir))}${esc(pname(r))}${tg ? `<small class="tgl">${tg}</small>` : ''}</td>` }
+    case 'stage': return `<td class="l">${stageTag(r)}</td>`;
+    case 'c': return `<td>${fPrice(r.close)}</td>`;
+    case 'b': return `<td>${fPrice(r.breakout)}</td>`;
+    case 'tob': return r.stage === 'forming' || r.stage === 'awaiting' ? `<td>${fPct(r.to_breakout)}</td>` : '<td class="mut">passed</td>';
+    case 't': return r.target == null ? '<td class="mut" title="The engine gives no target for this pattern">—</td>' : `<td>${fPrice(r.target)}</td>`;
+    case 'tot': return `<td class="${upDown(r.to_target)}">${fPct(r.to_target)}</td>`;
+    case 'i': return r.invalidation == null ? '<td class="mut">—</td>' : `<td>${fPrice(r.invalidation)}</td>`;
+    // "—" keeps the bar's width (the user 2026-12-17)
+    case 'prog': return r.progress == null ? '<td title="No breakout yet"><span class="pb"><span class="pv mut">—</span><i></i></span></td>'
+      : `<td><span class="pb"><span class="pv">${Math.round(r.progress * 100)}%</span><i><b style="width:${(Math.max(0, Math.min(1, r.progress)) * 100).toFixed(1)}%"></b></i></span></td>`;
+    case 'age': return `<td title="${r.t_confirmed ? 'Bars since the breakout' : 'Bars since first seen'}">${r.age_bars}</td>`;
+    case 'val': return `<td>${fRp(r.value20)}</td>`;
+    case 'rvol': return `<td>${fTimes(r.rvol)}</td>`;
+  }
+  return '<td></td>';
+}
+/** the ink of a cell: its text and its small graphics (a logo, a glyph, a tag, a bar), not its boxes; a text cut with "…"
+    is measured as shown, by its box (UI_TABLES_LAYOUT T1) */
+const rg = typeof document !== 'undefined' ? document.createRange() : null;
+const cut = (e: Element) => (e as HTMLElement).scrollWidth > (e as HTMLElement).clientWidth + 1 && getComputedStyle(e).textOverflow === 'ellipsis';
+export function ink(el: Element): number {
+  let lo = Infinity, hi = -Infinity;
+  const add = (q: DOMRect) => { if (q.width > 0) { lo = Math.min(lo, q.left); hi = Math.max(hi, q.right) } };
+  const walk = (n: Node) => {
+    for (const c of n.childNodes) {
+      if (c.nodeType === 3) { if (c.textContent?.trim()) { rg!.selectNodeContents(c); add(rg!.getBoundingClientRect()) } continue }
+      if (c.nodeType !== 1) continue;
+      const e = c as Element;
+      if (e.matches('svg,.slg,.tag,.pb>i,.qd') || cut(e)) add(e.getBoundingClientRect()); else walk(e);
+    }
+  };
+  walk(el);
+  return hi > lo ? hi - lo : 0;
+}
+
+export interface TableHooks { select(r: Row, how: 'click' | 'key'): void; sortChanged(): void }
+export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElement, count: HTMLElement, foot: HTMLElement, hooks: TableHooks) {
+  let rows: Row[] = [], keys: SortKey[] = [], sel: string | null = null, setSig = '', widths: number[] | null = null, extras: number[] | null = null, virt = false, i0 = 0, i1 = 0, empty = '';
+  const sorted = (all: Row[]) => (keys.length ? orderRows(all, keys, cmpKey, defaultCmp) : all.slice().sort(defaultCmp));
+  const head = () => `<thead><tr>${COLS.map(c => { const i = keys.findIndex(x => x.k === c.k), m = sortMark(keys, c.k);
+    return `<th class="${c.l ? 'l' : ''}${i >= 0 ? ' on' : ''}" data-k="${c.k}" tabindex="0" aria-sort="${i < 0 ? 'none' : keys[i].dir < 0 ? 'descending' : 'ascending'}" title="Sort by ${esc(colName(c.k))}">${esc(c.h)}<span class="ar" aria-hidden="true">${m.trim()}</span></th>` }).join('')}</tr></thead>`;
+  const rowHtml = (r: Row) => { const k = rowKey(r), on = k === sel; return `<tr data-k="${esc(k)}" tabindex="0" class="${on ? 'on' : ''}" aria-selected="${on}">${COLS.map(c => cell(r, c.k)).join('')}</tr>` };
+  const spacer = (h: number) => (h > 0 ? `<tr class="vsp" aria-hidden="true"><td colspan="${COLS.length}" style="height:${h}px"></td></tr>` : '');
+  const headH = () => (t.tHead as HTMLElement | null)?.getBoundingClientRect().height || 40;
+  function range(): [number, number] {
+    if (!virt) return [0, rows.length - 1];
+    const top = Math.max(0, tw.scrollTop - headH()), a = Math.max(0, Math.floor(top / RH) - MARGIN), b = Math.min(rows.length - 1, Math.ceil((top + tw.clientHeight) / RH) + MARGIN);
+    return [a, b];
+  }
+  function body() {
+    [i0, i1] = range();
+    const html = spacer(i0 * RH) + rows.slice(i0, i1 + 1).map(rowHtml).join('') + spacer((rows.length - 1 - i1) * RH);
+    let tb = t.tBodies[0]; if (!tb) { tb = document.createElement('tbody'); t.appendChild(tb) }
+    tb.innerHTML = html;
+  }
+  /* T1: every column at least as wide as its widest cell and its header (a header wraps rather than widen its column, with
+     room for the widest sort mark); the width left over goes into the gaps so that a typical row shows equal gaps */
+  function fit() {
+    const W = tw.clientWidth; if (!W || !t.tBodies[0]) return;
+    // measured at the cells' natural widths: no column cut by the widths of a former fit
+    t.querySelector(':scope > colgroup')?.remove(); t.style.tableLayout = 'auto'; t.style.width = 'auto';
+    const drawn = [...t.tBodies[0].rows].filter(r => !r.classList.contains('vsp'));
+    if (!drawn.length) { t.querySelector(':scope > colgroup')?.remove(); t.style.tableLayout = ''; t.style.width = ''; return }
+    const n = COLS.length, left = COLS.map(c => !!c.l), pl = COLS.map((_, i) => (i === 0 ? EDGE : PADX)), pr = COLS.map((_, i) => (i === n - 1 ? EDGE : PADX));
+    const ths = [...(t.tHead as HTMLTableSectionElement).rows[0].cells];
+    const cx = (fit as any).c || ((fit as any).c = document.createElement('canvas').getContext('2d'));
+    // a head breaks at a space or its soft hyphen ("Invali-dation"): it needs its longest word, or half its text, and the
+    // room of the widest sort mark (" ▼3", T9)
+    const hw = ths.map(h => { cx.font = getComputedStyle(h).font; const raw = h.firstChild?.textContent || '', all = cx.measureText(raw.replace(/\u00ad/g, '')).width;
+      const words = raw.split(/[\s\u00ad]+/).map((x: string) => cx.measureText(x).width + (/\u00ad/.test(raw) ? 6 : 0)); return Math.ceil(all <= 36 ? all : Math.max(...words, all / 2 + 4)) + 16 });
+    const sample = drawn.slice(0, 200), ws = COLS.map((_, i) => sample.map(r => ink(r.cells[i])));
+    const med = ws.map(v => median(v)), max = ws.map((v, i) => { const s = [...v].sort((a, b) => a - b), cap = COLS[i].k === 'pat' || COLS[i].k === 'tk' ? s[Math.floor(s.length * 0.9)] : Infinity; return Math.ceil(Math.max(hw[i], Math.min(cap, s[s.length - 1] ?? 0))) });
+    const w = max.map((m, i) => m + pl[i] + pr[i]), sum = w.reduce((a, b) => a + b, 0);
+    const ex = W - sum > 0.5 ? gapExtrasLR(w, med, left, W - sum, pl, pr) : w.map(() => 0);
+    widths = w.map((v, i) => v + ex[i]); extras = ex;
+    // whether equal gaps fit, and whether the columns fit at all (narrower, the table scrolls sideways in its box): the look check reads them
+    tw.dataset.eq = W + 0.5 >= equalWidth(w, med, left, pl, pr) ? '1' : '0'; tw.dataset.fits = W + 0.5 >= sum ? '1' : '0';
+    apply();
+  }
+  function apply() {
+    if (!widths) return;
+    t.querySelector(':scope > colgroup')?.remove();
+    const cg = document.createElement('colgroup'); cg.innerHTML = widths.map(x => `<col style="width:${x.toFixed(2)}px">`).join(''); t.prepend(cg);
+    t.style.tableLayout = 'fixed'; t.style.width = widths.reduce((a, b) => a + b, 0).toFixed(2) + 'px';
+    // a head stays out of the gap its column holds (it wraps instead): a text column's gap is on its right, a figure's on its left
+    const ths = t.tHead ? [...t.tHead.rows[0].cells] : [];
+    ths.forEach((h, i) => { const l = !!COLS[i].l, e = extras?.[i] || 0;
+      h.style.paddingLeft = ((i === 0 ? EDGE : PADX) + (l ? 0 : e)).toFixed(2) + 'px'; h.style.paddingRight = ((i === COLS.length - 1 ? EDGE : PADX) + (l ? e : 0)).toFixed(2) + 'px' });
+  }
+  /* T2: whole rows, 5 to 12 of them (the rows are 44 px, the head as laid out) */
+  function height() {
+    const k = Math.max(5, Math.min(12, rows.length)), sb = tw.offsetHeight - tw.clientHeight;
+    tw.style.height = rows.length ? (headH() + k * RH + Math.max(0, sb)) + 'px' : '';
+  }
+  let rq = 0;
+  tw.addEventListener('scroll', () => { if (!virt || rq) return; rq = requestAnimationFrame(() => { rq = 0; const [a, b] = range(); if (a !== i0 || b !== i1) { body(); apply() } }) }, { passive: true });
+  t.addEventListener('click', e => {
+    const th = (e.target as Element).closest('th[data-k]') as HTMLElement | null;
+    if (th) { sort(th.dataset.k as string); return }
+    const tr = (e.target as Element).closest('tr[data-k]') as HTMLElement | null; if (!tr) return;
+    const r = rows.find(x => rowKey(x) === tr.dataset.k); if (r) { mark(rowKey(r)); hooks.select(r, 'click') }
+  });
+  t.addEventListener('keydown', e => { const th = (e.target as Element).closest('th[data-k]') as HTMLElement | null; if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sort(th.dataset.k as string) } });
+  // the arrow keys (shared/table-rove.ts) move the focus between the rows: the row reached is drawn
+  t.addEventListener('focusin', e => { const tr = e.target as HTMLElement; if (tr.tagName !== 'TR' || !tr.dataset.k || tr.dataset.k === sel || document.documentElement.dataset.modality === 'pointer') return;
+    const r = rows.find(x => rowKey(x) === tr.dataset.k); if (r) { mark(rowKey(r)); hooks.select(r, 'key') } });
+  function sort(k: string) {
+    keys = sortClick(keys, k, !!COL[k]?.text);
+    rows = sorted(rows); t.querySelector(':scope > thead')?.remove(); t.insertAdjacentHTML('afterbegin', head()); body(); apply(); notes(); tw.scrollTop = 0;
+    (t.querySelector(`th[data-k="${k}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
+    hooks.sortChanged();
+  }
+  function notes() {
+    const lab = (k: string) => colName(k);
+    hint.innerHTML = keys.length > 1 ? `${esc(sortNote(keys, lab))} · <button class="lnk" type="button" data-clr>Clear sort</button>`
+      : keys.length ? `Sorted by ${esc(lab(keys[0].k))} ${keys[0].dir > 0 ? '↑' : '↓'} · <button class="lnk" type="button" data-clr>Clear sort</button>`
+      : 'Default order: new breakouts first, then closest to the breakout. Click headers to sort by up to three columns; a second click turns one round, a third takes it out.';
+    const c = hint.querySelector('[data-clr]') as HTMLButtonElement | null; if (c) c.onclick = () => { keys = []; rows = sorted(rows); t.querySelector(':scope > thead')?.remove(); t.insertAdjacentHTML('afterbegin', head()); body(); apply(); notes(); hooks.sortChanged() };
+  }
+  /** T5: the selected row marked (two rows' classes change; the others stay the same elements) */
+  function mark(k: string | null) {
+    sel = k;
+    t.querySelectorAll('tbody tr.on').forEach(tr => { if ((tr as HTMLElement).dataset.k !== k) { tr.classList.remove('on'); tr.setAttribute('aria-selected', 'false') } });
+    const tr = k ? t.querySelector(`tbody tr[data-k="${CSS.escape(k)}"]`) : null; if (tr) { tr.classList.add('on'); tr.setAttribute('aria-selected', 'true') }
+  }
+  /** T5: a row chosen from elsewhere is brought into view, two rows under the head (a glide over a short way) */
+  function reveal(k: string) {
+    const i = rows.findIndex(x => rowKey(x) === k); if (i < 0) return;
+    const top = i * RH, vis = tw.clientHeight - headH();
+    if (top >= tw.scrollTop && top + RH <= tw.scrollTop + vis) return;
+    const to = Math.max(0, top - 2 * RH), far = Math.abs(tw.scrollTop - to) > 2 * tw.clientHeight;
+    tw.scrollTo({ top: to, behavior: far || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+  /** new rows (a filter, a new scan): the body and, when the set changed, the widths; `keepScroll` keeps the list where it is */
+  function set(all: Row[], selected: string | null, opts: { empty?: string; keepScroll?: boolean } = {}) {
+    rows = sorted(all); sel = selected; virt = rows.length > VIRT();
+    const sig = rows.length + '|' + rows.map(rowKey).sort().join(',').length + '|' + rows.slice(0, 50).map(rowKey).sort().join(',');
+    empty = opts.empty || '';
+    if (!t.tHead) t.insertAdjacentHTML('afterbegin', head());
+    if (!opts.keepScroll) tw.scrollTop = 0;
+    body();
+    const ns = stocksOf(rows);
+    count.textContent = rows.length ? `${rows.length.toLocaleString('en-US')} pattern${rows.length === 1 ? '' : 's'} on ${ns.toLocaleString('en-US')} stock${ns === 1 ? '' : 's'} · click a row to draw it` : '';
+    if (!rows.length) { foot.innerHTML = empty; widths = null; t.querySelector(':scope > colgroup')?.remove(); t.style.width = ''; t.style.tableLayout = ''; tw.style.height = ''; setSig = ''; tw.hidden = !!empty; notes(); return }
+    tw.hidden = false;
+    foot.textContent = 'Breakout and target are geometry from the pattern\'s height, not a forecast. Textbook = meets the strict published standard of its pattern; Lower TF = a sideways box short enough to read as a channel on a lower timeframe. Neither is a filter unless chosen. Value 20D = average value traded a day; Volume = last bar ÷ its 20-bar average.';
+    if (sig !== setSig || !widths) { setSig = sig; fit() } else apply();
+    height(); notes();
+  }
+  if (typeof ResizeObserver !== 'undefined') { let w0 = 0; new ResizeObserver(() => { if (tw.clientWidth !== w0) { w0 = tw.clientWidth; fit(); height() } }).observe(tw) }
+  return { set, mark, reveal, rows: () => rows, keys: () => keys, refit: () => { fit(); height() }, first: () => rows[0] ?? null };
+}

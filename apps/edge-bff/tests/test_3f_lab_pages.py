@@ -207,8 +207,11 @@ def test_a_tab_at_the_lab_stage_is_served_to_the_admin_on_the_beta_only(settings
     prefix = f'{tab}-app'
     with TestClient(create_app(settings, store, FakeOrc())) as c:
         assert tab_statuses(c, prefix) == (404, 404)                                    # a visitor
-        others = [t for t in releases.CURRENT.tabs() if t != tab and t in PAGE_TABS]
-        assert all(c.get(f'/{t}-app/').status_code == 200 for t in others)              # the released tabs as before
+        # the released tabs as before; another tab at the lab stage (CP53 B: a lab tab may be on main, e.g. Pattern Scan)
+        # stays shut to a visitor too, so "released" is read from the stages, not assumed of every other tab
+        others = [t for t, st in releases.CURRENT.tabs().items() if t != tab and t in PAGE_TABS]
+        assert all(c.get(f'/{t}-app/').status_code == (200 if releases.tab_stage(t) == releases.RELEASED else 404)
+                   for t in others)
         login(c)
         assert tab_statuses(c, prefix) == (200, 200)
         asset = c.get(f'/{prefix}/assets/index-public01.js')
@@ -220,18 +223,24 @@ def test_a_tab_at_the_lab_stage_is_served_to_the_admin_on_the_beta_only(settings
         assert r.status_code == 200, r.text
         assert tab_statuses(c, prefix) == (404, 404)
     with TestClient(create_app(beta_on(settings), store, FakeOrc())) as c:
-        # CS-1: admin.access without the tab's own <tab>.view is not served the tab; with it, it is
-        user = admin_access_account(c, store, f'ops_{tab}', ((f'{tab}.view', 'false'),))
+        # CS-1: admin.access without the tab's own <tab>.view is not served the tab; with it, it is. A tab whose view the
+        # capability catalog does not list is held by '*' alone: admin.access is not served it, and no override can name
+        # it (the database refuses a key it does not list). Pattern Scan's view is listed since EXEC-CHART-PATTERNS CP58 A
+        # (migration 20261217_021, held by no plan)
+        catalogued = bool(db(store, 'SELECT 1 FROM edge_bff.capabilities WHERE capability_key = %s', f'{tab}.view'))
+        user = admin_access_account(c, store, f'ops_{tab}', ((f'{tab}.view', 'false'),) if catalogued else ())
         assert tab_statuses(c, prefix) == (404, 404)
-        db(store, 'DELETE FROM edge_bff.user_capability_overrides WHERE user_id = %s AND capability_key = %s',
-           user['user_id'], f'{tab}.view')                                         # the plan's own <tab>.view again
-        # a tab no plan holds (as corp_actions was, UD97 "B", until 20261205_050) stays shut to admin.access alone, so the plan's
-        # holding is read from the session, not assumed; for such a tab an override granting the view opens it
-        held = f'{tab}.view' in c.get('/api/v1/auth/session').json()['access']['capabilities']
-        if not held:
-            assert tab_statuses(c, prefix) == (404, 404)
-            override(store, user['user_id'], f'{tab}.view', 'true')
-        assert tab_statuses(c, prefix) == (200, 200)
+        if catalogued:
+            db(store, 'DELETE FROM edge_bff.user_capability_overrides WHERE user_id = %s AND capability_key = %s',
+               user['user_id'], f'{tab}.view')                                     # the plan's own <tab>.view again
+            # a tab no plan holds (as corp_actions was, UD97 "B", until 20261205_050) stays shut to admin.access alone, so
+            # the plan's holding is read from the session, not assumed; for such a tab an override granting the view
+            # opens it
+            held = f'{tab}.view' in c.get('/api/v1/auth/session').json()['access']['capabilities']
+            if not held:
+                assert tab_statuses(c, prefix) == (404, 404)
+                override(store, user['user_id'], f'{tab}.view', 'true')
+            assert tab_statuses(c, prefix) == (200, 200)
     with TestClient(create_app(beta_on(settings), store, FakeOrc())) as c:
         r = c.post('/api/v1/auth/sign-in', headers=ORIGIN, json={'login': 'owner', 'password': 'local-test-password'})
         assert r.status_code == 403 and r.json()['error']['code'] == 'MFA_REQUIRED', r.text

@@ -116,12 +116,18 @@ def pages():
     return sorted(d.name for d in EDGE.iterdir() if (d / 'vite.config.ts').is_file() and (d / 'index.html').is_file())
 
 
+def libraries():
+    """The libraries a page imports: each other folder of apps/edge-bff holding a package.json without a page build (the
+    chart pattern engine, chartpatterns/, which the lab module imports since EXEC-CHART-PATTERNS F4)."""
+    return sorted(d.name for d in EDGE.iterdir() if (d / 'package.json').is_file() and d.name not in pages())
+
+
 def copy_of_edge(dest):
-    """A copy of the pages' sources, shared/ and catalog/ (every file git tracks or would track) under dest/apps/edge-bff,
-    each page's node_modules linked to the repository's."""
+    """A copy of the pages' sources, the libraries they import, shared/ and catalog/ (every file git tracks or would
+    track) under dest/apps/edge-bff, each page's node_modules linked to the repository's."""
     repo = EDGE.parents[1]
     names = subprocess.run(['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--',
-                            *[f'apps/edge-bff/{d}' for d in (*pages(), 'shared', 'catalog')]],
+                            *[f'apps/edge-bff/{d}' for d in (*pages(), *libraries(), 'shared', 'catalog')]],
                            cwd=repo, capture_output=True, check=True).stdout.decode().split('\0')
     for rel in filter(None, names):
         if (repo / rel).is_file():

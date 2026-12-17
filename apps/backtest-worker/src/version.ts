@@ -29,6 +29,11 @@ export const SOURCES: [entry: string, pattern: RegExp][] = [
   ['apps/edge-bff/terminal/src/data/flowRegistry.json', /\.json$/],
   // EXEC-BACKTEST-REVAMP P1: the Screener's grammar computes the conditions of kind 'test' (grammar.ts)
   ['apps/edge-bff/screener/src/core', /\.(ts|json)$/],
+  // ERRORS M838: modules the formulas import from outside these folders decide a number too: the chart-pattern engine
+  // (the lab indicator I68) and the broker-list rule of the flow indicators (calc/flow.ts, FL57). tests/version.test.ts
+  // derives the modules the image's start command loads and fails on one no source covers, unless NOT_ANSWERS says why
+  ['apps/edge-bff/chartpatterns/src', /\.ts$/],
+  ['apps/edge-bff/shared/broker-entries.ts', /\.ts$/],
 ];
 
 const sha256 = (b: Buffer | string) => crypto.createHash('sha256').update(b).digest('hex');

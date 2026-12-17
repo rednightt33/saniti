@@ -19,7 +19,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .backtest import Backtests
-from . import catalog, live_prices, logs, releases, shell_files, terminal_access
+from . import catalog, lab_tabs, live_prices, logs, releases, shell_files, terminal_access
 from . import pages as page_files
 from .client import OrcClient, OrcError, public_data
 from .config import LIVE, Settings
@@ -43,6 +43,7 @@ from .sector import Sector
 from .corp_actions import CorpActions
 from .broker_pnl import BrokerPnl
 from .leaderboard import Leaderboard
+from .pattern_scan import PatternScan
 from .watchlist import Watchlist
 from .radar import Radar
 from .examples import Examples
@@ -147,6 +148,10 @@ BROKER_PNL_APP = STATIC / 'broker_pnl-app'
 # "Untuk leaderboard cukup di beta dulu for now"; principal.BETA_ONLY_PAGES); its data comes from /api/v1/leaderboard and
 # /api/v1/overview on this origin (app/leaderboard.py), so the Overview's policy (connect-src 'self')
 LEADERBOARD_APP = STATIC / 'leaderboard-app'
+# EXEC-CHART-PATTERNS F3 (the user's go 2026-12-17: "Gas both."): the built Pattern Scan page (apps/edge-bff/pattern_scan
+# -> static/pattern_scan-app), the tab's frame; its data comes from /api/pattern-scan/v1 on this origin and it shows the
+# Terminal's issuer logos (their list is a presigned URL on the bucket), so the Watchlist's policy
+PATTERN_SCAN_APP = STATIC / 'pattern_scan-app'
 # EXEC-WATCHLIST L5 (user go 2026-11-16): the built Watchlist page (apps/edge-bff/watchlist -> static/watchlist-app), the
 # Watchlist tab's frame; its lists come from /api/v1/watchlist/lists and its figures from /api/v1/watchlist (file)
 WATCHLIST_APP = STATIC / 'watchlist-app'
@@ -312,6 +317,7 @@ def create_app(settings=None, store=None, orc=None):
     corp_actions = CorpActions(settings)                # EXEC-CORP-ACTION F4
     broker_pnl = BrokerPnl(settings)                    # EXEC-BROKER-PNL P4
     leaderboard = Leaderboard(settings, overview)       # EXEC-LEADERBOARD (and the Overview files, under leaderboard.view)
+    pattern_scan = PatternScan(settings, store)         # EXEC-CHART-PATTERNS F3, CP55 B-CP57: the pattern-worker, stored results, the hourly scan
     watchlist = Watchlist(settings, store)              # EXEC-WATCHLIST L3
     examples = Examples(store, overview, watchlist.files, sector=sector)   # 3e, the example mode (ERRORS M527)
     support = support_module.Support(settings, store)   # Phase 4, the contact-support panel (the user, 2026-11-22)
@@ -379,6 +385,10 @@ def create_app(settings=None, store=None, orc=None):
         # EXEC-TERMINAL-ALERTS A4: the exchange with the alert-worker (none while ALERT_WORKER_URL is unset)
         if alerts.start_loop(auth.owner_principal):
             started['tasks'].append(asyncio.create_task(alerts.loop.run()))
+        # EXEC-CHART-PATTERNS CP56 (b), CP57: the hourly pattern scan and the port's sending (none without a pattern-worker,
+        # nor where the tab is not served: a lab tab, the beta only)
+        if pattern_scan.start_loop():
+            started['tasks'].append(asyncio.create_task(pattern_scan.loop.run()))
         if settings.housekeeping_enabled:
             started['tasks'].append(asyncio.create_task(housekeeping.run()))
             # Phase 4: a support ticket's Telegram summary not accepted yet is sent again (app/support.py), by the
@@ -475,6 +485,8 @@ def create_app(settings=None, store=None, orc=None):
             backtests.loop.stop()
         if alerts.loop:
             alerts.loop.stop()
+        if pattern_scan.loop:
+            pattern_scan.loop.stop()
         for running in [starter, *started['tasks']]:
             if running:
                 running.cancel()
@@ -494,6 +506,7 @@ def create_app(settings=None, store=None, orc=None):
         await corp_actions.aclose()
         await broker_pnl.aclose()
         await leaderboard.aclose()
+        await pattern_scan.aclose()
         await watchlist.aclose()
         await support.aclose()
         await notices.aclose()
@@ -507,6 +520,7 @@ def create_app(settings=None, store=None, orc=None):
     app.state.auth = auth                                 # EXEC-MU-ACCOUNTS Phase 1 (tests add routes with need and admin)
     app.state.support = support                           # Phase 4 (tests give its Telegram client a fake transport)
     app.state.notices = notices                           # EXEC-SYNC-15DES (tests give it a fake transport and a clock)
+    app.state.pattern_scan = pattern_scan                 # EXEC-CHART-PATTERNS CP56 (tests drive its loop and its state read)
 
     def error(code, status):
         # EXEC-MU-ACCOUNTS Phase 0 (CONTRACT.md section 3): every refusal in the full shape {code, message, details}
@@ -634,7 +648,7 @@ def create_app(settings=None, store=None, orc=None):
         # EXEC-ASK-BRANCH: the side chat frames EDGE inside EDGE, so only EDGE's own pages may frame it (another site
         # still cannot; frame-ancestors 'self' keeps the clickjacking guard). Re-check R2-19: the shell has no inline
         # script (static/edge-boot.js, static/edge-app.js), so script-src is 'self' alone, and form-action is 'self'
-        response.headers['Content-Security-Policy'] = TERMINAL_CSP if request.url.path.startswith('/terminal-app/') else BACKTEST_CSP if request.url.path.startswith('/backtest-app/') else WATCHLIST_CSP if request.url.path.startswith(('/watchlist-app/', '/radar-app/', '/corp_actions-app/', '/broker_pnl-app/', '/screener-app/', '/alerts-app/')) else SCREENER_CSP if request.url.path.startswith(('/overview-app/', '/sector-app/', '/admin-app/', '/leaderboard-app/')) else SHELL_CSP
+        response.headers['Content-Security-Policy'] = TERMINAL_CSP if request.url.path.startswith('/terminal-app/') else BACKTEST_CSP if request.url.path.startswith('/backtest-app/') else WATCHLIST_CSP if request.url.path.startswith(('/watchlist-app/', '/radar-app/', '/corp_actions-app/', '/broker_pnl-app/', '/screener-app/', '/pattern_scan-app/', '/alerts-app/')) else SCREENER_CSP if request.url.path.startswith(('/overview-app/', '/sector-app/', '/admin-app/', '/leaderboard-app/')) else SHELL_CSP
         return response
 
     # ERRORS R2-25: added last, so it is the outermost middleware: an exception no handler expected is answered 503
@@ -728,6 +742,20 @@ def create_app(settings=None, store=None, orc=None):
     def on_this_site(tab):
         """Whether this site serves a tab's pages: the live site has none of the beta-only tabs (principal.py)."""
         return not (settings.site == LIVE and tab in BETA_ONLY_TABS)
+
+    # EXEC-CHART-PATTERNS CP53 B (the user 2026-12-17: "membangun dukungan tab lab dulu"): the address of a tab declared in
+    # catalog/lab_tabs.json (app/lab_tabs.py; the shell draws it from the session answer's lab_tabs) is the shell's page
+    # for the principals that hold the tab (auth.holds_lab_tab: the admin on the beta) and 404 for everyone else and on
+    # the live site, so the address tells a visitor nothing either. Registered from the declarations, never a list here
+    def lab_tab_address(tab):
+        async def lab_tab_page(request: Request):
+            if releases.tab_stage(tab) == releases.LAB and not auth.holds_lab_tab(await auth.lab_admin(request), tab):
+                return error('NOT_FOUND', 404)
+            return await shell_page(request)
+        app.get(f'/{tab}', name=f'{tab}_lab_tab_page')(lab_tab_page)
+
+    for declared in lab_tabs.ids():
+        lab_tab_address(declared)
 
     @app.get('/monitor')
     async def monitor_page(request: Request):
@@ -823,10 +851,10 @@ def create_app(settings=None, store=None, orc=None):
             # EXEC-LEADERBOARD: a page of a beta-only tab (principal.BETA_ONLY_TABS) is not served on the live site
             if not on_this_site(tab):
                 return False
-            # a lab tab's page carries the tab's code: the admin holding the tab (its own <tab>.view)
+            # a lab tab's page carries the tab's code: the admin holding the tab (its own <tab>.view; the rule the
+            # session answer hands its rail entry by, auth.holds_lab_tab)
             if releases.tab_stage(tab) == releases.LAB:
-                p = await auth.lab_admin(request)
-                return p is not None and p.can(f'{tab}.view')
+                return auth.holds_lab_tab(await auth.lab_admin(request), tab)
             return True
 
         async def lab_build(request):
@@ -890,6 +918,7 @@ def create_app(settings=None, store=None, orc=None):
     page_app('corp_actions-app', 'CORP_ACTIONS_APP', 'corp_actions')  # EXEC-CORP-ACTION F4
     page_app('broker_pnl-app', 'BROKER_PNL_APP', 'broker_pnl')        # EXEC-BROKER-PNL P4
     page_app('leaderboard-app', 'LEADERBOARD_APP', 'leaderboard')     # EXEC-LEADERBOARD (beta only)
+    page_app('pattern_scan-app', 'PATTERN_SCAN_APP', 'pattern_scan')  # EXEC-CHART-PATTERNS F3
     page_app('watchlist-app', 'WATCHLIST_APP', 'watchlist')
     page_app('alerts-app', 'ALERTS_APP', 'alerts')                    # EXEC-TERMINAL-ALERTS A8
     page_app('admin-app', 'ADMIN_APP', 'admin', admin_only=True)
@@ -1049,6 +1078,7 @@ def create_app(settings=None, store=None, orc=None):
     # EXEC-LEADERBOARD: /api/v1/leaderboard (index, file, group, custom; leaderboard.view, the beta only: 404 on the live
     # site, principal.BETA_ONLY_PAGES)
     leaderboard.routes(app, auth)
+    pattern_scan.routes(app, auth)           # EXEC-CHART-PATTERNS F3, CP56: /api/pattern-scan/v1 (pattern_scan.view; lab: the beta's admin)
     watchlist.routes(app, auth)              # EXEC-WATCHLIST L3: the lists and the daily file
     # 3e, the example mode (user 2026-11-21; ERRORS M527): /api/v1/examples/<tab>, for <tab>.example, visitors too
     examples.routes(app, auth)
@@ -1213,7 +1243,11 @@ def create_app(settings=None, store=None, orc=None):
         return {'authenticated': True, 'login': p.username if settings.multiuser else settings.login,
                 'owner_key': p.owner_key,
                 'csrf_token': csrf_token(p.token, settings.session_secret), 'capabilities': capabilities(),
-                'username': p.username, 'access': jsonable_encoder(p.access(ceilings=auth.ceilings))}
+                'username': p.username, 'access': jsonable_encoder(p.access(ceilings=auth.ceilings)),
+                # EXEC-CHART-PATTERNS CP53 B: the rail entries of the lab tabs this principal holds (app/lab_tabs.py; the
+                # admin on the beta only, [] for everyone else), which the shell draws and routes: no lab tab is named in
+                # the public shell
+                'lab_tabs': lab_tabs.held(p, auth.holds_lab_tab)}
 
     def capabilities():
         return {'deep_research': False, 'model_selection': True, 'cancel': True, 'tool_progress': False,
