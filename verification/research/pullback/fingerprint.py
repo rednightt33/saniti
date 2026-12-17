@@ -188,6 +188,21 @@ def build(ind, market, sig):
             fl[~ok] = np.nan
             f = pd.concat([f, fl], axis=1)
             f['liq_log_adv20'] = np.where(ok, np.log10(np.maximum(adv20[np.clip(kd, 0, None)], 1)), np.nan)
+            # the flow's path into Candle A (the user 2026-12-17: "perhatikan indikator institutional versus individual FL.
+            # Perhatikan value tersebut ketika di posisi candle A dan bandingkan dengan value sebelum candle A ... -40 ...
+            # 5 candle sebelumnya adalah minus 45 ... value sebelumnya ternyata -50 artinya ada perbaikan dr sisi flow juga /
+            # bisa juga kebaikan kalo ternyata sudah diatas: value candle A 20, 5 candle sblm A 15, 8 candle sblm A 10"):
+            # on the daily bar known at A (the day itself for 1D, the session before intraday) against 5 and 8 daily bars
+            # before; FL34 Institutional vs Retail Net, and Broker Strength (FL56, its four seats) the same way
+            for fc in [c for c in d1.columns if c in ('FL34.value', 'FL56.value') or c.startswith('FL56[')]:
+                raw = pd.to_numeric(d1[fc], errors='coerce').to_numpy(float)
+                k0 = np.clip(kd, 0, None); k5 = kd - 5; k8 = kd - 8
+                v0 = raw[k0]; v5 = np.where(k5 >= 0, raw[np.clip(k5, 0, None)], np.nan); v8 = np.where(k8 >= 0, raw[np.clip(k8, 0, None)], np.nan)
+                up = (v0 > v5) & (v5 > v8)
+                lab = np.where(np.isnan(v0) | np.isnan(v5) | np.isnan(v8) | ~ok, None,
+                               np.where(up, np.where(v0 >= 0, 'membaik_positif', 'membaik_negatif'), np.where(v0 >= 0, 'tidak_membaik_positif', 'tidak_membaik_negatif')))
+                f[f'flowpath:{fc}'] = lab
+                f[f'flowpath:{fc}:delta8_adv'] = np.where(ok, (v0 - v8) / np.maximum(adv20[k0], 1), np.nan)
             f['price_log'] = np.log10(d['close'].to_numpy(float)[t])
             ihk = np.searchsorted(ih['key'].to_numpy(), d1['key'].to_numpy()[np.clip(kd, 0, None)], side='right') - 1
             for c in ('ihsg_vs_sma50', 'ihsg_vs_sma200', 'ihsg_ret20', 'ihsg_ret60'): f[c] = np.where(ok, ih[c].to_numpy()[ihk], np.nan)
@@ -220,7 +235,7 @@ def build(ind, market, sig):
             f['shape_bars_O_to_A'] = np.where(g['tO'].to_numpy() >= 0, t - g['tO'].to_numpy(), np.nan)
             f['cls'] = g['cls'].to_numpy()
             for c in [c for c in g.columns if 'EMA' in c]: f[f'gate:{c}'] = g[c].astype(str).to_numpy()
-            for c in ('ticker', 'tf', 'key', 'works', 'c_works', 'label', 'ret', 'c_ret'): f[f'_{c}'] = g[c].to_numpy()
+            for c in ('ticker', 'tf', 'key', 'works', 'c_works', 'label', 'ret', 'c_ret') + (('c2_works', 'c2_level') if 'c2_works' in g.columns else ()): f[f'_{c}'] = g[c].to_numpy()
             rows.append(f)
         print(tk, flush=True)
     return pd.concat(rows, ignore_index=True)
@@ -246,10 +261,15 @@ def groups_of(x):
     except ValueError: return None, False
 
 
+CMPCOL = '_' + os.environ.get('CMP', 'c_works')
+
+
 def analyse(F, out):
     eff, grp = [], []
     for tf, A in F.groupby('_tf'):
         A = A[A['cls'] != 'A only'].copy()          # the B/O/A signals (B or O before or on A)
+        A = A[A[CMPCOL].notna()]
+        A['_c_works'] = A[CMPCOL]
         A['_d'] = A['_works'] - A['_c_works']
         liq_med = A['liq_log_adv20'].median()
         feats = [c for c in A.columns if not c.startswith('_')]
@@ -291,8 +311,9 @@ def analyse(F, out):
     E['tfs_same'] = [f"{int(sum(np.sign(o.effect_pp) == np.sign(r.effect_pp) for o in base[(base.name == bn) & (base.tf != r.tf) & (~base.categorical)].itertuples()))}/"
                      f"{int(((base.name == bn) & (base.tf != r.tf) & (~base.categorical)).sum())}"
                      if not r.categorical else '-' for r, bn in zip(E.itertuples(), base['name'])]
-    E.to_csv(f'{out}/effects.csv', index=False)
-    pd.DataFrame(grp).to_csv(f'{out}/groups.csv', index=False)
+    tag = '' if CMPCOL == '_c_works' else '_' + CMPCOL[1:]
+    E.to_csv(f'{out}/effects{tag}.csv', index=False)
+    pd.DataFrame(grp).to_csv(f'{out}/groups{tag}.csv', index=False)
     return E
 
 
