@@ -23,6 +23,8 @@ URL = os.environ.get('PUBLISHER_TEST_POSTGRES_URL')
 pytestmark = pytest.mark.skipif(not URL, reason='PUBLISHER_TEST_POSTGRES_URL is not set (a throwaway Postgres)')
 MIGRATIONS = Path(__file__).resolve().parents[3] / 'database/migrations'
 EDGE = MIGRATIONS / '20261215_100_edge_algo.sql'
+# ERRORS M822: the staged read of the full build replaces the two functions of 20261215_100; the tests run the newest
+STAGED = MIGRATIONS / '20261216_100_edge_algo_staged_read.sql'
 CORP = ('20261130_002_corporate_action_payout.sql', '20261130_003_corporate_action_dates_and_statuses.sql')
 
 
@@ -142,6 +144,8 @@ def db():
     text = EDGE.read_text()
     conn.execute(between(text, 'TABLES'))
     conn.execute(between(text, 'FUNCTIONS'))
+    conn.execute(between(STAGED.read_text(), 'TABLES'))
+    conn.execute(between(STAGED.read_text(), 'FUNCTIONS'))
     yield conn
     conn.close()
     with psycopg.connect(URL, autocommit=True) as admin:
@@ -280,9 +284,16 @@ def test_followers_move_with_the_price_and_absorbers_against_it(db, world):
     assert ab == {(b, i) for b, i, beta in BETAS if beta < 0}
     # a noise member may join on a chance Corr. of 0.10, never above the real ones
     assert len([r for r in m if r[1] == 'F']) <= 15 and all(r[5] < 0.5 for r in m if r[1] == 'F' and r[4] > 10)
-    # a member under |Corr.| 0.10 is one the previous pick held (it stays down to 0.05 within rank 22)
-    prev = {(r[1], r[2], r[3]) for r in member_rows(db, 'FOLO') if r[0] == ok[-2][0]}
-    assert all((r[1], r[2], r[3]) in prev for r in m if r[1] in 'FA' and abs(r[5]) < 0.10)
+    # a member under |Corr.| 0.10 is one the pick just before held (it stays down to 0.05 within rank 22), on every pick:
+    # the predecessor is the pick before it whatever its status (check round agents_20261217-edgealgo-r1 B-04, KS-29)
+    allm = member_rows(db, 'FOLO')
+    kept = 0
+    for k in range(1, len(ps)):
+        prev = {(r[1], r[2], r[3]) for r in allm if r[0] == ps[k - 1][0]}
+        now = [r for r in allm if r[0] == ps[k][0] and r[1] in 'FA']
+        assert all((r[1], r[2], r[3]) in prev for r in now if abs(r[5]) < 0.10), ps[k][0]
+        kept += sum(1 for r in now if abs(r[5]) < 0.10)
+    assert kept > 0, 'no member was kept by the 0.05 rule: the test would hold nothing'
     assert all(r[5] >= 0.05 for r in m if r[1] == 'F') and all(r[5] <= -0.05 for r in m if r[1] == 'A')
     ranks = [r[4] for r in m if r[1] == 'F']
     assert ranks == list(range(1, len(ranks) + 1))
@@ -429,6 +440,8 @@ def test_daily_does_nothing_before_the_first_full_build(db):
             c.execute(universe_sql())
             c.execute(between(EDGE.read_text(), 'TABLES'))
             c.execute(between(EDGE.read_text(), 'FUNCTIONS'))
+            c.execute(between(STAGED.read_text(), 'TABLES'))
+            c.execute(between(STAGED.read_text(), 'FUNCTIONS'))
             closes, rets, tvs = market(9, n=40)
             put(c, 'ONEX', closes, members(9, rets, tvs, BETAS[:5]))
             assert refresh(c, D[39]) == []
@@ -593,3 +606,71 @@ def test_the_publisher_reads_the_new_columns_into_both_parts(db, world):
     # the two Corr. and the pick on a marked session only; z on every session it is computed
     assert all((r[16] is None) == (not r[20]) and (r[17] is None) == (not r[20]) for r in rows.values())
     assert sum(r[19] is not None for r in rows.values()) > 100
+
+
+def test_the_full_build_stages_its_stocks_in_one_read_and_writes_what_a_stock_reading_its_own_rows_writes(db, world):
+    """ERRORS M822: a full build reads the Regular rows of every stock of the call in one statement (ea_src) instead of one
+    index walk per stock; a stock the call did not stage (a correction from its first session, here) reads its own rows.
+    Both write the same rows, for every kind of stock the world holds (the plain market, an uncertain basis and a dividend,
+    the fall with A3-A7 marks, a dividend in the fall, broker prices on another basis, the valley, a new listing)."""
+    names = ['FOLO', 'DIVI', 'FALL', 'DVFL', 'BASF', 'VALL', 'NEWL', 'NOIS']
+    staged = {t: (day_rows(db, t), picks(db, t), member_rows(db, t)) for t in names}
+    regular = {t: db.execute('SELECT count(*) FROM public."Feature_05_Foreign_Domestic_Broker_Detail" '
+                             "WHERE ticker = %s AND market_board = 'Regular' AND trade_date <= %s", (t, D[-1])).fetchone()[0]
+               for t in names}
+    # the full build of two stocks: ea_src holds every Regular row of both, read before either stock is computed
+    with db.transaction():
+        db.execute("SELECT count(*) FROM public.refresh_edge_algo(%s, 'full', NULL, %s)", (D[-1], ['FOLO', 'FALL']))
+        held = dict(db.execute('SELECT ticker, count(*) FROM ea_src GROUP BY 1').fetchall())
+    assert held == {'FOLO': regular['FOLO'], 'FALL': regular['FALL']}
+    for t in names:
+        same(day_rows(db, t), staged[t][0])
+        # a correction from the stock's first session: the daily path, nothing staged (ea_todo.d is a date), the stock
+        # read by edge_algo_ticker itself and rebuilt from its first session
+        first = db.execute('SELECT min(trade_date) FROM public.edge_algo_day WHERE ticker = %s', (t,)).fetchone()[0]
+        with db.transaction():
+            got = db.execute("SELECT ticker, changed_from FROM public.refresh_edge_algo(%s, 'daily', %s::jsonb, %s)",
+                             (D[-1], '{"%s": "%s"}' % (t, first.isoformat()), [t])).fetchall()
+            assert db.execute('SELECT count(*) FROM ea_src WHERE ticker <> %s', (t,)).fetchone()[0] == 0
+        assert got == [(t, first)], got
+        same(day_rows(db, t), staged[t][0])
+        same(picks(db, t), staged[t][1])
+        same(member_rows(db, t), staged[t][2])
+
+
+
+def test_the_daily_step_reads_exactly_the_window_its_reads_go_back_to(db, world):
+    """ERRORS M822, extended to the daily step (the user 2026-12-17: "perluas perbaikan A ke langkah harian juga"): a stock
+    the call did not stage reads its own broker rows from exactly the first stored session its reads go back to: 79
+    sessions before `from` when the new sessions stay in the month of the last stored one, 250 when a new month starts
+    among them (a pick). A wider read is the regression this locks (the first version read 250 every day); a narrower one
+    would change the rows written, which the comparison catches."""
+    assert D[283] == dt.date(2024, 2, 1) and D[304] == dt.date(2024, 3, 1)
+    for frm, through, back in ((D[290], D[295], 79), (D[300], D[305], 250)):
+        stored = [r[0] for r in db.execute('SELECT trade_date FROM public.edge_algo_day WHERE ticker = %s AND trade_date < %s '
+                                           'ORDER BY 1 DESC', ('FOLO', frm)).fetchall()]
+        before = day_rows(db, 'FOLO', through)
+        with db.transaction(force_rollback=True):
+            got = db.execute("SELECT ticker, changed_from FROM public.refresh_edge_algo(%s, 'daily', %s::jsonb, %s)",
+                             (through, '{"FOLO": "%s"}' % frm.isoformat(), ['FOLO'])).fetchall()
+            assert got == [('FOLO', frm)], got
+            lo, n = db.execute("SELECT min(trade_date), count(DISTINCT trade_date) FROM ea_src WHERE ticker = 'FOLO'").fetchone()
+            assert lo == stored[back - 1], (frm, through, lo, stored[back - 1])
+            assert n == back + D.index(through) - D.index(frm) + 1, n
+            same(day_rows(db, 'FOLO', through), before)
+
+
+def test_a_move_beyond_the_widest_daily_band_has_no_return(db, world):
+    """Check round agents_20261217-edgealgo-r1 A-01, A-02: a session whose (adjusted) move is beyond IDX's widest daily
+    auto-rejection band (35 %) has no return and the note 'move': a wrong close (here the close halves for one session and
+    comes back) is left out of every Corr. and fit instead of entering them as -50 % and +100 %; a 30 % move stays."""
+    closes, rows = list(world['closes']), world['rows']
+    closes[150] = round(closes[149] * 0.5 / tick(closes[149] * 0.5)) * tick(closes[149] * 0.5)
+    closes[200] = round(closes[199] * 1.3 / tick(closes[199] * 1.3)) * tick(closes[199] * 1.3)
+    put(db, 'GLCH', closes, rows)
+    refresh(db, D[-1], 'full', tickers=['GLCH'])
+    got = dict((r[0], r[1:]) for r in db.execute(
+        'SELECT trade_date, ret, ret_note FROM public.edge_algo_day WHERE ticker = %s AND trade_date IN (%s, %s, %s)',
+        ('GLCH', D[150], D[151], D[200])).fetchall())
+    assert got[D[150]] == (None, 'move') and got[D[151]] == (None, 'move'), got
+    assert got[D[200]][1] in (None, 'limit') and abs(got[D[200]][0] - (closes[200] / closes[199] - 1)) < 1e-9, got

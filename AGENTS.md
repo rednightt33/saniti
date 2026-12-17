@@ -13,6 +13,11 @@ indicator end to end) and §3.2 (its one-page checklist) and `LIVE_PROMOTION.md`
 switches) and §4 (the steps of a promotion). An item on the live site for the admin only follows its Part C (the
 `preview` stage, user 2026-11-23).
 
+Before adding, changing or removing an EDGE algo algorithm (the Terminal's Flow Timeline lines A1-A7: the `edge_algo_*`
+tables and functions, `apps/terminal-publisher/edge_algo.py`, `apps/edge-bff/terminal/src/app/algo/`), read `EDGE_ALGO.md`
+and update it in the same commit (user 2026-12-17: "kalo ada algo baru, might need to check it as well how to add it jadi
+gampang kalo mau tambah hal baru. buat docs mdnya as reference").
+
 Before changing the backtest (`apps/edge-bff/backtest`, `apps/backtest-worker`, `apps/edge-bff/app/backtest.py`, or the
 publisher files and terminal-api routes it reads), read `BACKTEST_END_TO_END.md` (the flow from PostgreSQL to the page)
 and `apps/edge-bff/backtest/CONTRACT.md` (its rules).

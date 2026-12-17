@@ -73,6 +73,27 @@
   site (idx-redis-worker's builder and restart policy, set by its `railway.json`, remain as before).
 - **Rollback:** `live` back to `2efd0af0` (and `EDGE_LIVE_REDIS_URL` removed from edge-bff-live), or edge-bff-live
   redeploy `a0a3d1e8`.
+## 2026-12-16/17 — EDGE algo's first full build (EXEC-EDGE-ALGO-FLOW step 5): terminal-publisher in mode `edge_algo`, then back to `daily`; Postgres 2 → 8 → 2 GB (CPU back to 4); the cache dropped
+
+- **The user's words (2026-12-16):** "Langsung semua saham" (the build of every stock, asked with its two uploads), then,
+  when the build waited on the disk (ERRORS M822), "B lalu A / once done kembalikan ke awal dan drop cache" (UD320) and
+  "Terus monitor, jangan sampai tidak ada proses yang berjalan".
+- **Order:**
+  1. `TERMINAL_PUBLISH_MODE=edge_algo` (`--skip-deploys`), **terminal-publisher `b3d43083`** SUCCESS 16:40 UTC (a CLI upload
+     of `git archive 2efd0af0 apps/terminal-publisher`, tree `5314c9f2`, the same code as `6dc97c51`); Run Now 16:41 UTC.
+  2. 17:20 UTC: **Postgres limit 2 → 8 GB** through the per-service limit call (`scripts/set_postgres_memory.py` refused,
+     ERRORS M823): no restart, the run went on.
+  3. The run ended `done` 18:17 UTC: 862 stocks, 1,379,936 day rows, 72,877 picks, 1,724 files (38.2 MB), 5,717 s, no
+     error (DATABASE_CHANGELOG).
+  4. `TERMINAL_PUBLISH_MODE=daily`, **terminal-publisher `b7f68fc6`** SUCCESS 18:19 UTC (the same tree; no run started;
+     rollback not needed: the code is the same). The scheduled runs of 23:05 and 00:32 UTC ran `daily` (`done`, EDGE algo
+     step 6.8 s and 1.1 s: no new broker session yet, broker data through 2026-12-15).
+  5. 18:21 UTC: the cache dropped (`restart_postgres.py --evict-now`): 6.39 → 0.34 GB.
+  6. 2026-12-17 00:46 UTC (after about six hours in which this session's worker was down): **Postgres limit 8 → 2 GB**,
+     then 00:47 UTC CPU 24 → 4 (the first call had set it, M823); read back `{cpu: 4, memoryBytes: 2000000000}`,
+     `railway config plan` shows no Postgres difference, Postgres not restarted, both sites `/ready` 200.
+- **Not changed:** no edge-bff, edge-bff-live, terminal-api or worker deploy; no migration (20261216_100 written, not
+  applied).
 
 ## 2026-12-16 — The live site on `2efd0af0` (`37ef9a05` → `2efd0af0`, 880 commits) with a terminal-api of its own (`terminal-api-live`); the beta (`edge-bff`) on `2efd0af0` first; migrations 052 and 053
 
@@ -112,6 +133,74 @@
 - **IaC:** `.railway/railway.ts` declares `terminal-api-live`'s healthcheck; `railway config plan` lists neither live
   service (the drift of other services, listed in the entry of `terminal-api-live`'s source, remains).
 
+## 2026-12-16 — The beta on `2efd0af0` (another session's push of `main`, EXEC-SYNC-15DES SY1b and UD215 A), carrying this session's `07f2d554`
+
+- Read 2026-12-16 16:35 UTC while merging `main` into this session's branch: `main` `07f2d554` → `2efd0af0` (pushed by
+  the EXEC-SYNC-15DES session about 16:30 UTC: its merge of `07f2d554`, the data-set stages UD215 A and the hourly candle
+  SY1b); **`edge-bff` (the beta) `6afcae9d`** SUCCESS 16:30:33 UTC on `2efd0af0` (rollback `00909eab` on `07f2d554`);
+  screener-worker `e2b01e20` SKIPPED. The beta `/version` `2efd0af0`; the live site `37ef9a05`. That push cancelled the
+  CI runs of `07f2d554` still running (Backend tests, Generated files, the look-ahead gate: `cancel-in-progress` per
+  branch); the runs of `2efd0af0` cover its code. The deploy's go and checks are that session's (EXEC.md
+  EXEC-SYNC-15DES); this entry records only what runs, so deployed_commits.json and the record statuses follow it.
+
+## 2026-12-16 — terminal-publisher uploaded from `07f2d554`: the EDGE algo step (EXEC-EDGE-ALGO-FLOW step 4) and the EXEC-MCAP stamp fix (MC21 part 2, ERRORS M717); no run started
+
+- **The user's go (2026-12-16):** "Deploy publisher", answering "Boleh saya deploy terminal-publisher sekarang?" asked
+  with what the upload carries: (1) the EDGE algo step (nothing is built by the daily mode before the first full build,
+  its own go), (2) MC21 part 2 (ERRORS M717: the first run rebuilds every Overview, Sector, Leaderboard and Broker P&L
+  file once, `refresh_feature_09` about 1-2 minutes; the same numbers).
+- **Before (16:28 UTC):** terminal-publisher **`1d46e4bd`** SUCCESS (a redeploy of 2026-12-15 23:04 UTC of the upload
+  `10e2031b` of 07:01 UTC by the EXEC-MCAP session, not recorded in this file; its last run ended `done`, none running);
+  `TERMINAL_PUBLISH_MODE=daily`, `TERMINAL_RUN_TIMES_WIB=07:30,19:00`. No publisher code on any branch is missing from
+  `07f2d554` (the merge base of every remote branch with a publisher change holds it; `claude/project-thread-k91bfk`'s
+  October commits are older history). No deployment waiting or building in the project. Migration `20261215_100` applied
+  the same day (DATABASE_CHANGELOG): `terminal_publisher_login` holds `edge_algo_refresher` (EXECUTE of
+  `refresh_edge_algo`) and reads the three tables.
+- **How:** a clean `git archive 07f2d554 apps/terminal-publisher` (its tree `5314c9f2`) in the scratchpad, then
+  `railway up <dir>/apps/terminal-publisher --path-as-root -p <project> -e <dev> -s <service id> --detach` (the CLI with
+  `RAILWAY_TOKEN` unset, ERRORS M589); not waiting for CI (the user's rule of 2026-12-16).
+- **Result:** **terminal-publisher `6dc97c51`** SUCCESS 16:30 UTC (rollback `1d46e4bd`). A cron service: the upload
+  started no run (its deployment log is empty); schedule `0,30 0,1,12 * * *`, the 12 variable names and nothing staged
+  (read back). Local tests on `07f2d554`: 398 passed, 31 skipped (they need a disposable PostgreSQL).
+- **Correction (2026-12-17, ERRORS M824):** the rebuild below did not happen and was not due: the unrecorded upload
+  `10e2031b` (2026-12-15 07:01 UTC, another session's) already ran the stamp fix, its run at 10:08 UTC rebuilt the four
+  families; the runs of 2026-12-16 23:05 and 2026-12-17 00:32 UTC found them `unchanged`.
+- **What its first run changes (as written before the correction):** the Overview, Sector,
+  Leaderboard and Broker P&L files rebuilt once (their stamps now cover the functions their functions call, M717), the
+  same numbers; the EDGE algo step calls `refresh_edge_algo(<broker date>, 'daily')`, which builds nothing before the
+  first full build (DRYRUN `3d9059e3`: 0 stocks in 1.2 s), so no EDGE algo file is written and the beta's lab Terminal
+  still answers "Not available".
+- **What the live site sees:** the same pages and numbers (the rebuilt files are re-made, not changed); the Sector
+  weight label "market cap" that was waiting on this upload (EXEC-MCAP).
+- **Not changed:** no edge-bff, edge-bff-live, terminal-api or worker deploy, no variable, no migration, no publisher run
+  started, no Postgres restart.
+
+## 2026-12-16 — The beta on `07f2d554`: wave 3 of EXEC-TERMINAL-REFINE, the Backtest's Flow numbers as run (UD310, UD311), UD313, UD314, EDGE algo A4/A6/A7 code (lab, no data yet); screener-worker and backtest-worker
+
+- **The user's go (2026-12-16):** "Ok setuju. Kerjakan ini dulu then jalankan gelombang 3", answering the open questions
+  UD310-UD318 (build UD310, UD311, UD313 and UD314 first, then deploy wave 3 to the beta). Deployed without waiting for
+  CI, by the user's rule of the same day ("Tidak ada menunggu CI untuk deploy ya ... Menunggu result CI tidak harus
+  dilakukan untuk mengizinkan deployment"); CI read to its end in parallel.
+- **Before (16:13 UTC):** `main` `34d9e667`; **`edge-bff` (the beta) `ec135c2c`** on `34d9e667`; screener-worker
+  `99489537` (`a80f89f6` SKIPPED); backtest-worker `ba67b501` on `cbdf6e02`; terminal-api `f9ec3d32`; edge-bff-live on
+  `37ef9a05`. No deployment waiting or building; `main` had no commit this session lacked (fast-forward).
+- **Order:**
+  1. **`main` `34d9e667` → `07f2d554`** (fast-forward of the session branch, 16:14:23 UTC): **`edge-bff` (the beta)
+     `00909eab`** SUCCESS (rollback `ec135c2c`), **screener-worker `fbe7b073`** SUCCESS (watch path
+     `apps/edge-bff/backtest/src/core/contract.ts`; rollback `99489537`). SKIPPED: the services without a watched path.
+  2. **backtest-worker `2c0651da`** SUCCESS 16:14 UTC: CLI upload (`railway up --path-as-root`, `RAILWAY_TOKEN` unset) of
+     `git archive 07f2d554` of its Dockerfile's COPY paths with the Dockerfile at its path and at the root (84 files),
+     not waiting for the look-ahead gate; start line `engine_version="bd0fc82da4ceaed8"`
+     `registry_version="1ad987acb792159a"`, the values the tripwire approves on `07f2d554`. Change: the catalog publishes
+     each Flow number a run fills (`filled`) beside the whole-history default (ERRORS M809). Rollback: `ba67b501`.
+- **Checks (after):** the beta `/version` `07f2d554`, `/ready` 200, `/terminal` 200; the live site `/version` `37ef9a05`.
+  Not checked from the session: the beta as its signed-in admin (the owner's login). CI on `07f2d554`: read to its end
+  after the deploy (below).
+- **Not changed:** edge-bff-live (branch `live` `37ef9a05`), terminal-api (`f9ec3d32`: no change of this session since
+  its upload of `e41804537`; `main`'s EXEC-SYNC-15DES changes `08d58a68` and `6a43a888` stay undeployed, that session's
+  steps, ERRORS M779),
+  terminal-publisher (its EDGE algo step waits for the migration and the user's go), telegram-monitor, broker-pnl-worker;
+  no variable; migration `20261215_100_edge_algo.sql` not applied.
 ## 2026-12-16 — `terminal-api-live` source connected by the user; its first deployment `2efba47b` (branch `live`, the old code)
 
 - **The user (2026-12-16):** connected the source in the dashboard as asked, and "saya set ram dan memory 7 GB".

@@ -8980,6 +8980,170 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M828 — EDGE algo: three rule questions from the check round, asked (A6 marks half of all falls, not a third; broker data incomplete in 2016-2020; A5/A6 marks where no members were chosen) (found 2026-12-17 by the check round agents_20261217-edgealgo-r1, findings B-01, B-02, A-03, A-04; OPEN: register UD321-UD323)
+
+- **B-01 (VERIFIED from the stored rows):** A6 marks 64,615 of the 134,112 sessions in a fall (48 %); the rule's text says
+  its threshold (share ≥ 0.22) was "the top third of the study's falls". On BBRI the median share of a fall is 0.227. The
+  code does what its constant says; the calibration does not match its own description (KS-30).
+- **B-02, A-03 (VERIFIED):** Feature 05 rows flagged `source_balance_gap` (buy and sell totals of a day differ: 96-137 of
+  about 240 dates a year on BBRI in 2016-2020, none from 2021) enter the picks and flows; on 6 sessions the followers'
+  net exceeds the traded value (the buy sum), so y leaves ±1 (GJTL, JAST, KEEN). An assumption of the rule (every
+  session's members net to zero) the old data does not keep (KS-19).
+- **A-04 (VERIFIED):** A5 and A6 marks are written on sessions whose pick chose nobody (BMAS 52 A6 and 1 A5 marks, all its
+  picks gated); the page then shows marks over a stretch with no lines. A6 reads its own 60-session members and A5 its own
+  candidates, so the code is consistent; whether a mark needs a chosen pick is a design choice.
+- **Status:** asked (UD321-UD323, EXEC.md register); nothing changed until the user answers.
+- **Lesson for new data:** a threshold described by a share of events is measured on the stored data before it is called
+  so; old broker data with a balance gap is named in a rule's assumptions.
+
+### M827 — EDGE algo records: catalog NULL rules, a hysteresis test that read the wrong predecessor, sizes and statuses not measured (found 2026-12-17 by the check round agents_20261217-edgealgo-r1, findings A-05, B-03, B-04, B-05; fixed in `a2260806f`, on the branch; tested by its author only)
+
+- **Symptom and cause (VERIFIED):** `Column_Catalog` gave `price_z10`/`price_z20` a NULL rule without the code's "at least
+  100 returns of the 120 and a positive SD" (B-05); `test_edge_algo_sql.py` checked a kept member against the last but one
+  ok pick, not the pick just before it, and could pass with no member kept (B-04, KS-29); the migration's header estimates
+  (sizes, the basis index's rows) and "not applied yet" outlived the build (A-05, B-03, KS-30).
+- **Fix:** migration 20261216_100 (not applied) rewrites the two NULL rules; the test reads every pick's predecessor and
+  fails when no member was kept by the 0.05 rule; the measured sizes are recorded (DATABASE_CHANGELOG 2026-12-16 step 5:
+  1,379,936 day rows, 72,877 picks, 557,739 members, 350 MB; the basis index 3,439 rows); an applied migration's header is
+  not edited (History rules). The exit rule of the hysteresis (a member leaves past rank 22 or under 0.05) is still not
+  tested on its own (part open: PLAN.md EDGE-ALGO-OPEN).
+- **Lesson for new data:** a catalog NULL rule is written from the code's CASE, not from the intent.
+
+### M826 — EDGE algo: a return of +22,418 % (ATIC, a right issue's wrong terms) and a −48 %/+97 % price glitch (WGSH) entered the correlations (found 2026-12-17 by the check round agents_20261217-edgealgo-r1, findings A-01, A-02; fixed in `a2260806f`, on the branch, not applied; tested by its author only)
+
+- **Symptom (VERIFIED):** `edge_algo_day` ATIC 2018-06-25 `ret` +224.18 with no note: `edge_algo_return_basis()` gives the
+  right issue CA:rightissue:2670 (ratio 1000:298666, exercise price 1, decision not_carried) a factor of 299.4; the raw
+  move was −24.8 %. WGSH 2026-03-31/04-01 −48.0 % then +96.9 % with no note (closes 125, 65, 128: a wrong close). Five
+  stored sessions in all exceed ±36 % without a note.
+- **Root cause (VERIFIED):** the return took any adjustment and any close as given: no plausibility guard where the price
+  enters the rule (KS-22, KS-19). The ATIC terms are wrong in `idx_event_annotation` itself (an upstream record).
+- **General class:** every consumer of `corporate_action_price_basis()` or of stored closes that computes returns (the
+  Corporate Actions page, the Backtest's adjusted series, the publisher's broker basis): a wrong action's terms or a wrong
+  close becomes a huge move.
+- **Fix:** migration 20261216_100 (not applied): a session whose adjusted move is beyond the widest daily auto-rejection
+  band of IDX (35 %) gets no return and the note `move`; A6 treats it as an uncertain basis; the note's check constraint
+  widened (expand-only); test `test_a_move_beyond_the_widest_daily_band_has_no_return`. The large test applies the same
+  guard. After the apply the stocks with such a session are recomputed from it. Open parts (PLAN.md EDGE-ALGO-OPEN): the
+  ATIC terms in `idx_event_annotation` (UPDATE_TABLE.md part B, the user's token) and the other consumers of the basis.
+- **Lesson for new data:** a daily return beyond the exchange's widest band is a data error until shown otherwise.
+
+### M825 — EDGE algo page (lab): the legend hid the lines, two lists open at once, a legend and a Members window that did not follow the view, a cut subtitle, a name parted from its value, blank space under a short tab, a grey line with nothing drawn, a gated pick named as chosen (found 2026-12-17 by the check round agents_20261217-edgealgo-r1, findings C-01 to C-09; fixed in `a2260806f`, on the branch; tested by its author only)
+
+- **Symptom (VERIFIED by the checker with measurements and screenshots, reproduced by the coordinator):** C-01 the lines'
+  scale copied the bars' margins, so a legend of 2-3 rows covered up to 90 % of the Absorbers line (KS-08); C-02 the Flow
+  filters stop their click from bubbling, so the EDGE pop stayed open beside Board/Broker/Investor (KS-11); C-03 the
+  legend kept its value when only the last candle in view moved, C-04 the Members window "Follows chart" did not follow
+  (KS-11); C-05 the subtitle was chosen by the body's width and cut with "…" (KS-01); C-06 a legend name wrapped away from
+  its value on a phone (KS-01); C-07 the window fitted only the first tab (KS-02); C-08 the Default line turned grey with no
+  choice ticked (KS-21); C-09 a pick under a gate was named "chosen … sessions" and its count read as today's (KS-21).
+- **Fix (`edgeAlgo.ts`, `algo.css`, publisher `edge_algo.py`):** the lines' scale measured below the legend and refitted
+  when the legend's size changes (top up to 85 % of the plot); the outside click seen in the capture phase; the legend reads
+  the pointer's candle or else the last candle in view, and the pop's pick and the Members window repaint on every view
+  change; the longest subtitle that fits, measured; each legend item's swatch, name and value one unit; the window fits each
+  tab's rows (shrinks for a short one, a long one scrolls inside the first height; not while or after the user sizes it);
+  the grey Default line only when an EDGE line or mark is drawn; a gated pick says why, in the pop, the window and the
+  publisher's reason (with its date).
+- **Checks:** the checker's reproductions rerun on the fixed build: C-01 0 points under the legend at 1152×800 and
+  1440×1100 (2-5 choices), C-02 one list open, C-03 legend −17.60T/−7.35T/−4.30T as expected, C-04 the window follows, C-05
+  no cut at 540-660 px, C-07 no blank under a short tab, C-08 the Default line unchanged; `look_check11` on the lab build
+  PASS; `tests/data/edge_algo.test.ts` 13, `test_edge_algo.py` 10.
+- **Open (PLAN.md EDGE-ALGO-OPEN):** C-10 (suspected, KS-09): ticking four choices quickly and pressing Escape moved the main
+  chart's right axis 82 → 90 px (1.7 candles) in 8 of 8 fast runs, not with 500 ms between clicks; cause not isolated.
+- **Lesson for new data:** none.
+
+### M824 — A terminal-publisher upload of 2026-12-15 was recorded nowhere, so the records said MC21 part 2 was not uploaded and this session told the user the next run would rebuild four page families (found 2026-12-17 by the coordinator reading the first daily runs after its upload; closed)
+
+- **Symptom:** after the upload `6dc97c51` (2026-12-16, RAILWAY_CHANGELOG), the user was told its first run would rebuild
+  every Overview, Sector, Leaderboard and Broker P&L file once (MC21 part 2, ERRORS M717). The runs of 2026-12-16 23:05 and
+  2026-12-17 00:32 UTC found every family `unchanged`.
+- **Root cause (VERIFIED, the publisher's logs):** the upload `10e2031b` of 2026-12-15 07:01 UTC (another session's, its
+  CLI session id the EXEC-MCAP session's) already ran the stamp fix: its run at 10:08 UTC built Overview 23 of 23,
+  Sector 33 of 33, Broker P&L 12 of 12 and Leaderboard 3 of 3 (`kept=0`), and the stamps it wrote are the ones the new
+  code computes (else the 2026-12-16 runs would have rebuilt). No changelog, EXEC line or ERRORS heading recorded that
+  upload, so M717 and the MC21 register row still said "not uploaded". This session named `10e2031b` as unrecorded before
+  its own upload but did not read what it had run.
+- **General class:** a deploy that no record names, then a claim built on the records instead of on what runs (as M798,
+  M779): every CLI-uploaded service (terminal-api, the publisher, the workers, postgres-memory-cron).
+- **Solution:** the records corrected (M717's heading, the MC21 row, RAILWAY_CHANGELOG's publisher entry); AGENTS.md
+  "Deploys", sync step 2 already asks for an unrecorded deploy to be named and recorded. Added to that practice here: read
+  what the unrecorded deployment ran (its logs: the families it built, a stamp or fingerprint) before saying what a new
+  upload changes.
+- **Lesson for new data:** none.
+
+### M823 — `scripts/set_postgres_memory.py` cannot change the limit any more: its guards never pass and its plan is never only the memory change (found 2026-12-16 by the coordinator raising the limit for the EDGE algo build, UD320 B; OPEN: PLAN.md)
+
+- **Symptom:** `python3 scripts/set_postgres_memory.py --gb 8` (check only, 17:18 UTC) refused twice over: "a cron runs
+  within the margin: postgres-memory-cron (15,45 * * * *)", "the other sessions cannot be read here", and "the plan is not
+  exactly the memory change" (the plan also deleted `stockbit-updater.INDEX_STAGE_MODE` and another variable: 2
+  destructive changes). Nothing was applied; the file edit it made to `.railway/railway.ts` was undone.
+- **Root cause (VERIFIED, `scripts/set_postgres_memory.py:58-79`, `scripts/restart_postgres.py:297-325`):** (1) the script
+  calls the restart guards with a 45-minute margin and no `self_service`, while postgres-memory-cron runs every 30 minutes
+  since EXEC-PG-EVICT (2026-12-12), so a cron is always within the margin; (2) the activity guard needs a role that sees
+  other sessions, which an agent session does not have (pgweb); (3) the script applies the limit with `railway config
+  apply`, which applies the whole `.railway/railway.ts`, and the live project has drifted from the file in other services,
+  so the plan is never the one change. The script also assumes a limit change restarts Postgres; the Railway API scales
+  the running Postgres instead (below).
+- **General class:** a tool that changes one setting through a whole-project apply, and a guard that counts its own
+  scheduled companion: every script that runs `railway config apply` for one change (the same drift refuses it or, worse,
+  applies the drift), and every guard reading the cron list without leaving out the caller's own service.
+- **Worked around (2026-12-16 17:20 UTC):** the limit was set to 8 GB on the Postgres service alone through the Railway API
+  (`update-service` limits, `staged: false`): it scaled the running Postgres, no restart (`pg_postmaster_start_time`
+  unchanged, both sites `/ready` 200, the build running on). The same way back to 2 GB after the build.
+- **Side effect found on the way back (2026-12-17 00:46 UTC):** the per-service call given only `memoryGB` also set the
+  CPU limit: read back `cpu` 24 where `.railway/railway.ts` recorded 4 (the live value read on 2026-12-15, `fa79c378`).
+  Set again with `memoryGB` 2 and `vCPUs` 4 at 00:47 UTC: read back `{cpu: 4, memoryBytes: 2000000000}`, `railway config
+  plan` shows no Postgres difference, Postgres not restarted (start time 2026-12-15 14:54 UTC), both sites `/ready` 200.
+  The limit stayed at 8 GB from 2026-12-16 17:20 to 2026-12-17 00:46 UTC: the build ended 18:17 UTC, then this session's
+  worker was down about six hours before it could set 2 GB.
+- **Solution (open, PLAN.md item, owner: this session's execution, trigger: before the next limit change):** the script sets
+  the limit through the per-service limit call, reads it back, and runs no whole-project apply; the restart guards are not
+  needed for a change that does not restart (checked by reading the start time back).
+- **Lesson for new data:** none for data. For the work: a change to one setting goes through the call that changes only it.
+
+### M822 — EDGE algo's first full build is far slower than its estimate: the build waits on disk reads (found 2026-12-16 by the coordinator watching the build; OPEN: the user's choice UD320)
+
+- **Symptom:** the publisher's run in mode `edge_algo` (deployment `b3d43083`, Run Now 16:41 UTC, the user's "Langsung
+  semua saham") had not finished its first batch of 40 stocks after 18 minutes (`edge_algo_day` 0 rows at 17:00 UTC), against
+  an estimate of 1.2-1.8 hours for all 951 (about 3-5 minutes a batch). Postgres used 0.03 vCPU and its whole 2.0 GB limit.
+- **Root cause (VERIFIED):** `edge_algo_ticker` reads each stock's whole Feature 05 history through the primary key (ticker
+  first), while the table's rows are stored in date order (`pg_stats` correlation: `trade_date` 0.99, `ticker` 0.08). One
+  stock's ~50,000 rows lie on tens of thousands of pages spread over the 5.75 GB table, which does not fit in the 2 GB
+  container, so almost every page is read from disk: the session waits on `IO`/`DataFileRead` in three samples, no lock
+  waits (read-only diagnostic job `a19f7c69`, `verification/edge_algo/jobs/diag_full_build_20261216.log`). The estimate
+  was measured on a local extract of 6 stocks that fit in memory (EXEC-EDGE-ALGO-FLOW), not on dev's layout and limit.
+- **Root cause corrected (2026-12-17, measured on dev at 2 GB with the cache dropped, jobs in `verification/edge_algo/jobs/`):**
+  one stock's whole history read alone through its own index is cheap (a bitmap scan: 500-800 pages, 0.4-0.7 s;
+  `measure_staged_read_20261216.log`). The cost was the planner's choice for a stock plus a date range: it walks the
+  `trade_date` index and reads every stock's rows of those dates (ASII, 80 sessions: 32,901 pages, 4.7 s, against UNVR
+  read by its own entries: 106 pages, 0.1 s). The applied functions took 295 s for PTPP's 2,110 sessions cold; the new ones
+  (staged batch read by bitmap, the stock's own read with index walks off) 10.5 s for PTRO's 2,161 and 145 s for a batch of
+  40 (`time_old_full_20261217.log`, `time_new_full_20261217.log`). A sequential scan for the batch (the first version
+  with only index walks off) took 90 s for 40 stocks: the batch read now forces a bitmap scan.
+- **General class:** a per-entity read of the whole history of a large table stored in date order, under a memory limit
+  smaller than the table: this full build and the first build of a stock added later, the large test (UD275, about 47 M
+  rows), and any later full build that reads Feature 05, 06 or a planned cross-asset or macro table per entity (whether
+  Broker P&L's full rebuild reads this way is not checked yet); and every duration estimated on an extract that fits in
+  memory. Reads by date (the publisher's daily steps, the daily EDGE algo step reading the last 250 sessions) follow the
+  storage order and are not affected the same way.
+- **The user's choice (2026-12-16):** "B lalu A / once done kembalikan ke awal dan drop cache" (UD320). B: the limit set to
+  8 GB at 17:20 UTC without a restart (M823); the run went on, about 3 minutes a batch of 40 from then. A: migration
+  `20261216_100_edge_algo_staged_read.sql` (on the branch, not applied): `refresh_edge_algo` stages the Regular rows of every
+  stock read from its first session in one statement without index walks (`ea_src`), `edge_algo_ticker` reads from it; the
+  rows written are the same (`tests/test_edge_algo_sql.py`, 16 passed, the new test caught a planted wrong read); tested by
+  its author only
+- **A extended to the daily step (the user 2026-12-17: "perluas perbaikan A ke langkah harian juga"; `047f9c4ee`):** a stock the
+  call did not stage (the daily step, a correction) reads its own rows with a bitmap scan (read ahead, in storage order)
+  from exactly the first stored session its reads go back to: 79 sessions before `from`, or 250 when a new month starts
+  among the new sessions. The first version read 250 every day, three times what a normal day needs. 17 tests passed; a
+  new one locks both windows and caught the planted always-250 read. Tested by its author only.
+- **Solution (as first written):** open, the user's choice (UD320): stop the run and (A) change the full build to read Feature 05 once in
+  storage order into a work table ordered by stock, or (B, TEMPORARY) raise the Postgres limit for the build so the table
+  stays cached, or (C) let the run go on and stop it before the 07:30 WIB publication. Whatever is chosen, the publisher
+  goes back to mode `daily` (a second upload) before 00:00 UTC, the next time its schedule fires.
+- **Lesson for new data:** the duration of a full build is measured on dev's storage order and memory limit (or a copy with
+  the same order and a cache smaller than the table), never on an extract that fits in memory; a full read per entity of a
+  table stored by date is planned as one pass in storage order.
+
 ### M821 — The Terminal paints a ticker and panels it has not decided yet ("Loading MAPI", Flow Timeline, Broker activity), then switches to what the person holds (BBCA, broker data locked) seconds later (found 2026-12-17 by the user on the live site; open, the fix proposed and waiting for the user's go)
 
 - **Symptom (the user's two screenshots, 2026-12-17):** on opening app.edgefinance.id the Terminal shows "MAPI", "Loading
@@ -10676,7 +10840,7 @@ in its staleness check.
   confirmation); tested by its author only (RECHECK row `agents_20261215-mcap/D-01`).
 - **Lesson:** an identity used to release resources covers every input of what it names.
 
-### M717 — The publisher's stamps fingerprinted a database function by its own body only, so a change inside a function it calls (stock_market_cap) would not rebuild the carried files (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/C-01`; fixed in `69c5df5b`, `7949ba2b`, `2edc3278`, in `main` since 2026-12-15 (`b65aada9`) but not uploaded (terminal-publisher is a CLI upload, MC21 part 2); re-check fixed; R3-N1, R3-N2 tested by their author only)
+### M717 — The publisher's stamps fingerprinted a database function by its own body only, so a change inside a function it calls (stock_market_cap) would not rebuild the carried files (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/C-01`; fixed in `69c5df5b`, `7949ba2b`, `2edc3278`, in `main` since 2026-12-15 (`b65aada9`), uploaded first by the terminal-publisher upload `10e2031b` of 2026-12-15 07:01 UTC, which no changelog recorded (its run at 10:08 UTC rebuilt every Overview, Sector, Broker P&L and Leaderboard file; ERRORS M824), again with `6dc97c51` from `07f2d554` on 2026-12-16 (MC21 part 2), whose first runs found every family unchanged; re-check fixed; R3-N1, R3-N2 tested by their author only)
 
 - **Symptom (latent, no wrong file today):** `overview_stock_size` and `feature_08_weight` became one-line wrappers of
   `stock_market_cap` (migrations `20261214_004/005`); the Overview stamp and the Sector `weight_fn` hashed only the

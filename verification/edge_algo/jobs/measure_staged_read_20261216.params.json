@@ -1,0 +1,61 @@
+{
+ "mode": "APPLY",
+ "migrations": [],
+ "probes": [
+  [
+   "memory_note",
+   null,
+   "SELECT pg_postmaster_start_time(), now()"
+  ],
+  [
+   "daily_one_stock_index_ASII",
+   null,
+   "EXPLAIN (ANALYZE, BUFFERS, TIMING OFF) SELECT f.ticker, f.trade_date, f.broker, f.investor_type, f.buy_value, f.sell_value, f.buy_lots, f.sell_lots FROM public.\"Feature_05_Foreign_Domestic_Broker_Detail\" AS f WHERE f.ticker = 'ASII' AND f.market_board = 'Regular' AND f.trade_date >= DATE '2026-08-26' AND f.trade_date <= DATE '2026-12-15'"
+  ],
+  [
+   "per_stock_PBSA",
+   null,
+   "EXPLAIN (ANALYZE, BUFFERS, TIMING OFF) SELECT f.ticker, f.trade_date, f.broker, f.investor_type, f.buy_value, f.sell_value, f.buy_lots, f.sell_lots FROM public.\"Feature_05_Foreign_Domestic_Broker_Detail\" AS f WHERE f.ticker = 'PBSA' AND f.market_board = 'Regular' AND f.trade_date <= DATE '2026-12-15'"
+  ],
+  [
+   "per_stock_PCAR",
+   null,
+   "EXPLAIN (ANALYZE, BUFFERS, TIMING OFF) SELECT f.ticker, f.trade_date, f.broker, f.investor_type, f.buy_value, f.sell_value, f.buy_lots, f.sell_lots FROM public.\"Feature_05_Foreign_Domestic_Broker_Detail\" AS f WHERE f.ticker = 'PCAR' AND f.market_board = 'Regular' AND f.trade_date <= DATE '2026-12-15'"
+  ],
+  [
+   "per_stock_PDES",
+   null,
+   "EXPLAIN (ANALYZE, BUFFERS, TIMING OFF) SELECT f.ticker, f.trade_date, f.broker, f.investor_type, f.buy_value, f.sell_value, f.buy_lots, f.sell_lots FROM public.\"Feature_05_Foreign_Domestic_Broker_Detail\" AS f WHERE f.ticker = 'PDES' AND f.market_board = 'Regular' AND f.trade_date <= DATE '2026-12-15'"
+  ],
+  [
+   "index_walks_off",
+   null,
+   "SELECT set_config('enable_indexscan', 'off', true)"
+  ],
+  [
+   "daily_one_stock_bitmap_UNVR",
+   null,
+   "EXPLAIN (ANALYZE, BUFFERS, TIMING OFF) SELECT f.ticker, f.trade_date, f.broker, f.investor_type, f.buy_value, f.sell_value, f.buy_lots, f.sell_lots FROM public.\"Feature_05_Foreign_Domestic_Broker_Detail\" AS f WHERE f.ticker = 'UNVR' AND f.market_board = 'Regular' AND f.trade_date >= DATE '2026-08-26' AND f.trade_date <= DATE '2026-12-15'"
+  ],
+  [
+   "staged_40",
+   null,
+   "EXPLAIN (ANALYZE, BUFFERS, TIMING OFF) SELECT f.ticker, f.trade_date, f.broker, f.investor_type, f.buy_value, f.sell_value, f.buy_lots, f.sell_lots FROM public.\"Feature_05_Foreign_Domestic_Broker_Detail\" AS f WHERE f.ticker = ANY (ARRAY['ISAT','ISEA','ISSP','ITIC','ITMA','ITMG','JARR','JAST','JATI','JAWA','JAYA','JECC','JECX','JELI','JGLE','JIHD','JKON','JPFA','JRPT','JSMR','JSPT','JTPE','KAEF','KAQI','KBAG','KBLI','KBLM','KBLV','KDSI','KDTN','KEEN','KEJU','KETR','KICI','KIJA','KING','KINO','KIOS','KJEN','KKES']) AND f.market_board = 'Regular' AND f.trade_date <= DATE '2026-12-15' ORDER BY f.ticker, f.trade_date"
+  ],
+  [
+   "index_walks_on",
+   null,
+   "SELECT set_config('enable_indexscan', 'on', true)"
+  ],
+  [
+   "daily_all_stocks_80_sessions",
+   null,
+   "EXPLAIN (ANALYZE, BUFFERS, TIMING OFF) SELECT count(*) FROM public.\"Feature_05_Foreign_Domestic_Broker_Detail\" AS f WHERE f.market_board = 'Regular' AND f.trade_date >= DATE '2026-08-26' AND f.trade_date <= DATE '2026-12-15'"
+  ],
+  [
+   "month_start_all_stocks_250_sessions",
+   null,
+   "EXPLAIN (ANALYZE, BUFFERS, TIMING OFF) SELECT count(*) FROM public.\"Feature_05_Foreign_Domestic_Broker_Detail\" AS f WHERE f.market_board = 'Regular' AND f.trade_date >= DATE '2025-12-01' AND f.trade_date <= DATE '2026-12-15'"
+  ]
+ ]
+}

@@ -76,8 +76,18 @@ SIDE = {'Foreign': 'F', 'Domestic': 'D'}
 UNDER_SHOWN = 6
 FIRST, LAST = '0001-01-01', '9999-12-31'
 # the button's words when the newest pick is not ok (the Terminal shows them as they are: plain English)
-REASONS = {'short_history': 'Needs 120 sessions of broker data before a pick; {sessions} so far.',
-           'few_members': 'Fewer than 3 members followed the price over the last {sessions} sessions ({followers}).'}
+# (the pick's own counts, named with its date: the stock has more sessions since, check round agents_20261217-edgealgo-r1 C-09)
+REASONS = {'short_history': 'Needs 120 sessions of broker data before a pick; the pick of {date} had {sessions}. '
+                            'The next pick is on the first session of next month.',
+           'few_members': 'Fewer than 3 members followed the price over the {sessions} sessions before the pick of {date} '
+                          '({followers}).'}
+MONTHS = ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')
+
+
+def dmy(iso):
+    """'2026-12-01' -> '01 Dec 2026' (the Terminal's date format)"""
+    y, m, d = str(iso)[:10].split('-')
+    return f'{d} {MONTHS[int(m) - 1]} {y}'
 
 
 def available(conn):
@@ -119,7 +129,7 @@ def status_of(row):
     out = {'state': state, 'from': valid_from, 'sessions': sessions, 'followers': followers, 'absorbers': absorbers,
            'window': [wfrom, wto] if wfrom else None}
     if state != 'ok':
-        out['reason'] = REASONS.get(state, 'Not available.').format(sessions=sessions, followers=followers)
+        out['reason'] = REASONS.get(state, 'Not available.').format(sessions=sessions, followers=followers, date=dmy(valid_from))
     return out
 
 

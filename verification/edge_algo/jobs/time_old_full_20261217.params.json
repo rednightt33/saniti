@@ -1,0 +1,16 @@
+{
+ "mode": "DRYRUN",
+ "migrations": [],
+ "probes": [
+  [
+   "old_full_PTPP",
+   null,
+   "SELECT count(*) AS stocks, sum(sessions) AS sessions, sum(milliseconds) AS ms FROM public.refresh_edge_algo(DATE '2026-12-15', 'full', NULL, ARRAY['PTPP'])"
+  ],
+  [
+   "old_full_PTPS",
+   null,
+   "SELECT count(*) AS stocks, sum(sessions) AS sessions, sum(milliseconds) AS ms FROM public.refresh_edge_algo(DATE '2026-12-15', 'full', NULL, ARRAY['PTPS'])"
+  ]
+ ]
+}

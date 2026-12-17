@@ -28,6 +28,77 @@ The user 2026-12-17: "Akun khusus uji beban, ok deploy sync dulu", answering the
 - **Read back:** the limit `terminal.live_streams` (unit streams, "Live price streams"); rows free 6 and paid 6; guest and
   admin none (a visitor streams nothing; the admin's `*` reads the code's default 6); 0 overrides; 74 capabilities.
 
+## 2026-12-16 — EXEC-EDGE-ALGO-FLOW step 5: the first full build of `edge_algo_pick`, `edge_algo_member` and `edge_algo_day` on the shared database (a large write)
+
+The user 2026-12-16: "Langsung semua saham", then "B lalu A / once done kembalikan ke awal dan drop cache" (UD320).
+- **Source:** `Feature_05_Foreign_Domestic_Broker_Detail` (Regular board, 2016 to 2026-12-15), `Price_Stock_Indonesia_IDX`
+  (final daily closes), `idx_event_annotation` (corporate actions), the common stocks of `feature_09_universe()`; rule
+  version 1 of migration `20261215_100`. Writer: terminal-publisher mode `edge_algo` (deployment `b3d43083`,
+  `refresh_edge_algo(2026-12-15, 'full', NULL, <40 stocks>)` per batch, each its own transaction), 16:42-18:17 UTC.
+- **Time:** the first 40 stocks 40 minutes at 2 GB (the per-stock read waiting on the disk, ERRORS M822); the next 21
+  batches 2.5-3 minutes each with Postgres at 8 GB; 5,555 s for the refresh, 5,717 s for the run with its files.
+- **Read back (pgweb, 2026-12-16 18:19 UTC):** 862 stocks; `edge_algo_pick` 72,877 rows (25,794 `ok`), `edge_algo_member`
+  557,739, `edge_algo_day` 1,379,936 (through 2026-12-15); 350 MB with indexes (estimate was 0.6-0.8 GB). Marks: A3 10,412
+  sessions, A5 3,057, A4 854, A6 64,615, A7 2,472. The run's own count: 862 refreshed, 435 whose last pick is not
+  available (short history or fewer than 3 followers), 1,724 files (two parts a stock, 38.2 MB), no error.
+- **After:** the publisher back on `daily` (`b7f68fc6`); the cache dropped (6.39 → 0.34 GB, 18:21 UTC); the limit back to
+  2 GB and 4 vCPU on 2026-12-17 00:46-00:47 UTC (RAILWAY_CHANGELOG). Not yet checked: the beta's lab Terminal drawing the
+  lines with the admin's login (the user's), the large test (step 7, its own go).
+
+## 2026-12-16 — EXEC-EDGE-ALGO-FLOW: migration 20261216_100 (EDGE algo full build reads Feature 05 once per batch) — WRITTEN, NOT APPLIED; the first full build ran with Postgres at 8 GB for a while (ERRORS M822, M823)
+
+The user 2026-12-16: "B lalu A / once done kembalikan ke awal dan drop cache" (UD320: B, the limit raised for the build
+running; A, the build's read changed for good).
+- **B (on dev):** the Postgres limit 2 → 8 GB at 17:20 UTC through the per-service limit call (no restart, M823), while the
+  publisher's `edge_algo` run (deployment `b3d43083`, started 16:42 UTC) went on: its first 40 stocks took 40 minutes at
+  2 GB, the next batches about 3 minutes each. Back to 2 GB and the cache dropped after the run (entry to follow).
+- **A (`20261216_100_edge_algo_staged_read.sql`, on the branch):** `CREATE OR REPLACE` of `refresh_edge_algo` and
+  `edge_algo_ticker` with the definitions of `20261215_100` plus one change: the Regular rows of every stock read from its
+  first session are staged in one statement with index walks off (`ea_src`, a temp table of the transaction), and the
+  per-stock function reads its two broker reads from it; a stock not staged (the daily step, a correction) reads its own
+  rows with a bitmap scan from exactly the window its reads need, 79 sessions or 250 at a new month (2026-12-17, the
+  user: "perluas perbaikan A ke langkah harian juga"). No table, column, grant or catalog row changes (the functions'
+  names in `Table_Catalog.related_functions` stay). Tests: `apps/terminal-publisher/tests/test_edge_algo_sql.py` 17 passed
+  on a throwaway PostgreSQL 16. Its speed on dev is measured before the apply (2 GB, cache dropped); the apply waits for
+  the user's go.
+
+## 2026-12-16 — EXEC-EDGE-ALGO-FLOW: migration 20261215_100 (EDGE algo tables, functions and refresher role) applied on the shared database (expand only)
+
+The user 2026-12-16: "Terapkan migrasi", answering "Boleh saya terapkan migrasi EDGE algo di database dev sekarang?" (the
+first of the four EDGE algo steps, each with its own go: migration, publisher deploy, first full build, large test).
+
+- **Before (16:21 UTC, 23:21 WIB):** pgweb read: no `edge_algo_*` table, no role `edge_algo_refresher`, no catalog row;
+  the preflight's needs present (`Feature_05_Foreign_Domestic_Broker_Detail.buy_lots`/`sell_lots`,
+  `corporate_action_price_basis()`, `feature_09_universe()`, roles `terminal_market_reader`, `pgweb_reader`,
+  `terminal_publisher_login`; Feature 05 owned by `postgres`, the job's user). No deployment waiting or building
+  (edge-bff `00909eab`, screener-worker `fbe7b073`, the runner's last job ended). terminal-publisher runs code without
+  the EDGE algo step (its upload predates `cbdf6e02`), so nothing calls the new function.
+- **DRYRUN** job `3d9059e3` (orc-test-runner, `scripts/onboarding/migration_job.py`, one transaction, rolled back): body
+  OK, its own preflight and `$check$` blocks passed, 15 probes; under `edge_algo_refresher`,
+  `refresh_edge_algo(2026-12-15, 'daily')` before any build returned 0 stocks in 1.2 s (nothing is built by the daily mode
+  before the first full build).
+- **APPLY** job `5af23d3c`, 2026-12-16 16:24-16:25 UTC (a first start at 16:24:17 stopped at the runner check with
+  `DEPLOYMENT_LIST_FAILED`, a transient answer of the Railway CLI: the same list read fine by hand seconds later; nothing
+  started). `DATABASE_URL` removed from the runner after each job (`VAR_REMOVED`). sha256 `b356fa6b…`
+  `20261215_100_edge_algo.sql` (`database/migrations/APPLIED.sha256`).
+- **Read back after APPLY (the same job, read-only, and pgweb):**
+  - `edge_algo_pick` 16 columns, `edge_algo_member` 9, `edge_algo_day` 34; 0 rows each; indexes: the three primary keys
+    and `edge_algo_day_basis_idx`;
+  - SELECT on the three tables: `terminal_market_reader`, `pgweb_reader` (and `terminal_publisher_login` through them);
+    none for `market_ai_sql_reader` (refused: "permission denied for table edge_algo_day") or PUBLIC; no role may write;
+  - EXECUTE: `refresh_edge_algo` (SECURITY DEFINER, owner `postgres`) only by `edge_algo_refresher`, held by
+    `terminal_publisher_login`; `terminal_market_reader` refused ("permission denied for function refresh_edge_algo");
+    `edge_algo_return_basis` and `edge_algo_tag` by the two readers; `edge_algo_ticker` by nobody but its owner;
+  - role `edge_algo_refresher` NOLOGIN, its one member `terminal_publisher_login`;
+  - catalog: 3 `Table_Catalog` rows (Derived, PARTIAL), 59 `Column_Catalog` rows;
+  - no user run (`edge_bff.jobs` 0, orc turns 0) before and after; no other client statement active.
+- **The sites after it:** the beta (`07f2d554`) and the live site (`37ef9a05`) answer `/ready` 200. The beta's lab
+  Terminal still answers EDGE algo "Not available" until the publisher with the EDGE algo step is deployed and the first
+  full build has run (each its own go). `scripts/provision_terminal_logins.py` accepts the publisher login's new role
+  (`optional_groups`, ERRORS M806).
+- Not a large write (empty tables; Postgres memory 0.34 GB before and after; no restart). `DATABASE_SCHEMA.md`: the three
+  tables are written by the daily schema refresh (`database-schema-docs.yml`, 18:17 UTC; a large read, ERRORS M350), not
+  by hand. Logs: `verification/edge_algo/jobs/migration20261215_100_{dryrun,apply}.log`.
 ## 2026-12-16 — EXEC-SYNC-15DES: migrations 20261215_052 (the Backtest for the admin only) and _053 (the default plan's intraday) applied with the promotion of `live`
 
 The user 2026-12-16, answering the question that named the promotion and these two migrations: "Ok, sync with main juga sebelum deploy."
