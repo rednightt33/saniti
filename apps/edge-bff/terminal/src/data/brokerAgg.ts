@@ -131,6 +131,19 @@ export function contrast(a: string, b: string): number {
 }
 /** the dark text of a light badge (the design system's ink, --text) */
 export const SPLIT_INK = '#171717';
+/** the light text of a dark badge */
+export const BADGE_WHITE = '#ffffff';
+/** UD427 A (the user 2026-12-17, the table of UD421-UD432): the text of a line's end badge (C20) on its fill, chosen by
+    contrast: white on a dark fill, the ink (SPLIT_INK) on a light one, whichever reads the higher (the one that reads 4.5:1
+    or more, design system decision 12, where either does: no colour lets both). Before, every Foreign or Both badge had
+    white text, about 2:1 on the amber palette colour #f5a623. A Domestic badge's lighter shade (splitShade) always takes
+    the ink. The one rule of every C20 badge (KS-23): the price chart's axis badges and line tags (app/indicators.ts
+    EndLabels: FL23, FL51, FL52) and the Broker inventory window's (app/invWindow.ts). A fill that is not a #rgb or #rrggbb
+    colour keeps white, as before */
+export function badgeInk(fill: string): string {
+  if (!/^#(?:[0-9a-f]{3}){1,2}$/i.test(fill)) return BADGE_WHITE;
+  return contrast(fill, BADGE_WHITE) >= contrast(fill, SPLIT_INK) ? BADGE_WHITE : SPLIT_INK;
+}
 /** C20 (UD412 B4): the Domestic line's colour, a lighter shade of its broker's colour: the colour mixed with white, from
     60 % colour, lightened until the dark text on its badge reads at 4.5:1 or more (design system decision 12) and it stands
     at least 48 (RGB distance) from every other colour of the chart (`others`). The one rule of the shade: the price chart's

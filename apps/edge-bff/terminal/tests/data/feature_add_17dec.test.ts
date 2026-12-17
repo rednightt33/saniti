@@ -4,7 +4,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { INV_VIEW_INPUTS, LOADER_COLORS, hlHint, initFlowIndicators } from '../../src/app/flowIndicators';
 import { INV_PALETTE } from '../../src/data/brokerColors';
-import { SPLIT_INK, contrast, luminance, netGroup, netGroups, netShown, splitEntries, splitName, splitShade } from '../../src/data/brokerAgg';
+import { BADGE_WHITE, SPLIT_INK, badgeInk, contrast, luminance, netGroup, netGroups, netShown, splitEntries, splitName, splitShade } from '../../src/data/brokerAgg';
 import { computeFlow, flowRows, loadersTable, type FlowContext } from '../../src/calc/flow';
 import REG from '../../src/data/flowRegistry.json';
 
@@ -236,5 +236,51 @@ describe('data/brokerAgg.ts: the split and group rules', () => {
     const g = netGroups([{ net:2 }, { net:-9 }, { net:0 }, { net:7 }, { net:-1 }]);
     expect(g.map(x => [x.group, x.rows.map(r => r.net)])).toEqual([['accum', [7, 2]], ['dist', [-9, -1]], ['flat', [0]]]);
     expect(netGroups([])).toEqual([]);
+  });
+});
+
+/* UD427 A (the user 2026-12-17, the table of UD421-UD432): a line's end badge (C20) has dark text on a light fill and white
+   on a dark one, whichever reads the higher contrast; one rule (data/brokerAgg.ts badgeInk) for every place a C20 badge is
+   drawn. Before, a Foreign or Both badge always had white text: 2.03:1 on #f5a623. */
+describe('UD427 A: a C20 badge\'s text, white or the ink by contrast', () => {
+  /* the one palette colour where neither reads 4.5:1 (white 4.12, the ink 4.35): asked of the user (FOLLOW-T report, Open);
+     the badge takes the better of the two. A colour listed here that reads 4.5:1 fails, so the list goes with a new palette */
+  const BELOW: Record<string, number> = { '#d6409f':4.35 };
+  const best = (c: string) => Math.max(contrast(c, BADGE_WHITE), contrast(c, SPLIT_INK));
+  it('every palette colour (Broker Inventory and Loaders): the text of the higher contrast, 4.5:1 or more but the one asked', () => {
+    for (const c of [...INV_PALETTE, ...LOADER_COLORS]) {
+      const ink = badgeInk(c), got = contrast(c, ink);
+      expect(got, c).toBeCloseTo(best(c), 9);
+      if (BELOW[c] !== undefined) { expect(got, c).toBeLessThan(4.5); expect(+got.toFixed(2), c).toBe(BELOW[c]) }
+      else expect(got, c).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(Object.keys(BELOW).every(c => INV_PALETTE.includes(c) || LOADER_COLORS.includes(c))).toBe(true);
+  });
+  it('the light colours take the ink (the amber #f5a623 at 8.85:1, not white at 2.03:1), the dark ones white', () => {
+    expect(badgeInk('#f5a623')).toBe(SPLIT_INK);
+    expect(contrast('#f5a623', badgeInk('#f5a623'))).toBeGreaterThan(8.8);
+    expect(['#12a594', '#0891b2', '#ca8a04', '#65a30d'].map(badgeInk)).toEqual([SPLIT_INK, SPLIT_INK, SPLIT_INK, SPLIT_INK]);
+    expect(['#0070f3', '#7928ca', '#e11d48', '#57534e', '#1e3a8a', '#171717', '#000'].map(badgeInk)).toEqual(Array(7).fill(BADGE_WHITE));
+    expect(['#ffffff', '#fff', '#FFF6E0'].map(badgeInk)).toEqual([SPLIT_INK, SPLIT_INK, SPLIT_INK]);
+  });
+  it('a Domestic badge (its lighter shade, any palette colour and any other colours on the chart) keeps the ink at 4.5:1 or more', () => {
+    for (const c of [...INV_PALETTE, ...LOADER_COLORS]) for (const others of [[], INV_PALETTE, LOADER_COLORS]) {
+      const s = splitShade(c, others);
+      expect(badgeInk(s), `${c} ${s}`).toBe(SPLIT_INK);
+      expect(contrast(s, SPLIT_INK), `${c} ${s}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+  it('a fill that is not a hex colour keeps white, as before', () => {
+    expect(['rgba(0,0,0,.3)', '', 'red', '#12345', '#ggg'].map(badgeInk)).toEqual(Array(5).fill(BADGE_WHITE));
+  });
+  it('one rule for every C20 badge: the price chart\'s axis badges and line tags and the Broker inventory window read badgeInk, no white of their own', () => {
+    const src = import.meta.glob(['../../src/app/indicators.ts', '../../src/app/invWindow.ts'], { query:'?raw', import:'default', eager:true }) as Record<string, string>;
+    const ind = Object.entries(src).find(([f]) => f.endsWith('/indicators.ts'))![1], win = Object.entries(src).find(([f]) => f.endsWith('/invWindow.ts'))![1];
+    const endLabels = ind.slice(ind.indexOf('class EndLabels'), ind.indexOf('class EndLabels') + 6000);
+    expect(endLabels.match(/badgeInk\(/g)?.length).toBe(2);                     // updateAllViews (the axis) and draw (the tags)
+    expect(endLabels).not.toMatch(/ink:\s*pt\.o\.dom/);                       // the side no longer picks the text
+    const ends = win.slice(win.indexOf('the end badges (C20)'), win.indexOf('the end badges (C20)') + 2500);
+    expect(ends).toMatch(/<text[^`]*fill="\$\{badgeInk\(stroke\(e\.l\)\)\}"/);
+    expect(ends).not.toMatch(/fill="\$\{[^}]*'#fff'/);
   });
 });

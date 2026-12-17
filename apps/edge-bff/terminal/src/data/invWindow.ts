@@ -138,7 +138,7 @@ export const stretch = ([lo, hi]: readonly number[], r0: number, r1: number): [n
 
 /* ---------------------------------------------------------------- colours (C20, B4) --------------------------------- */
 /* the one shade rule lives in data/brokerAgg.ts (FA5 and FA6 read it, KS-23) */
-export { contrast, SPLIT_INK as INK } from './brokerAgg';
+export { badgeInk, contrast, SPLIT_INK as INK } from './brokerAgg';
 /** a Domestic line's colour (C20, UD412 "Pakai B4"): brokerAgg's splitShade, apart from the chart's other colours */
 export const lightShade = (c: string, others: readonly string[] = []) => splitShade(c, others);
 
