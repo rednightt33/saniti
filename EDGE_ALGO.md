@@ -63,8 +63,10 @@ Feature_05_Foreign_Domestic_Broker_Detail (Regular board)   Price_Stock_Indonesi
 - Manual full build: `TERMINAL_PUBLISH_MODE=edge_algo` (`TERMINAL_TICKERS` for some stocks) with `--skip-deploys`, a CLI
   upload of the code the publisher runs, Run Now, then `daily` again and a second upload (two deploys: the user's go,
   AGENTS.md "Deploys"). A large job: AGENTS.md "Postgres memory after large updates". The first build (2026-12-16) took
-  95 minutes for 862 stocks with Postgres at 8 GB; at 2 GB the per-stock read waited on the disk (ERRORS M822): measure a
-  full build on dev's layout and limit before promising a time.
+  95 minutes for 862 stocks with Postgres at 8 GB; at 2 GB the applied functions took 43-295 s a stock (ERRORS M822: the
+  planner walked the `trade_date` index for one stock's date range). Migration `20261216_100` (written) measured 145 s for a
+  batch of 40 at 2 GB with the cache dropped (about 50 minutes for every stock). Measure a full build on dev's layout and
+  limit before promising a time.
 
 ## 4. Adding an algorithm (A8, ...)
 
