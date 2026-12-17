@@ -1,4 +1,4 @@
-/* ERRORS M834 (2026-12-17): a worker's engine version is a hash over the files its version.ts lists, and the list was
+/* ERRORS M838 (2026-12-17): a worker's engine version is a hash over the files its version.ts lists, and the list was
    written by hand. A formula that imported a module outside it (the lab indicator I68 the chart-pattern engine in
    apps/edge-bff/chartpatterns; the flow indicators shared/broker-entries.ts, ERRORS M764) changed an answer while the
    version, and every cache keyed on it, stayed the same. This derives the modules the image's start command loads

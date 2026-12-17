@@ -47,7 +47,7 @@ test('screener_engine is a content hash of the files that decide a number, and o
   assert.notEqual(engineVersion(REPO_ROOT, '23'), ENGINE_VERSION, 'another Node major is another engine');
   // a copy of the sources with one byte changed in the screener core hashes differently
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-'));
-  // a copy of every source the version lists (ENGINE_SOURCES; ERRORS M834: derived from the list, whose coverage of the
+  // a copy of every source the version lists (ENGINE_SOURCES; ERRORS M838: derived from the list, whose coverage of the
   // modules the image loads tests/version-sources.test.ts holds, instead of a second list here)
   for (const [entry] of ENGINE_SOURCES) {
     fs.mkdirSync(path.dirname(path.join(tmp, entry)), { recursive: true });
@@ -60,7 +60,7 @@ test('screener_engine is a content hash of the files that decide a number, and o
   fs.appendFileSync(path.join(tmp, 'apps/edge-bff/terminal/src/lab/index.ts'), ' ');
   assert.notEqual(engineVersion(tmp), ENGINE_VERSION, 'a changed lab formula is another engine');
   fs.copyFileSync(path.join(REPO_ROOT, 'apps/edge-bff/terminal/src/lab/index.ts'), path.join(tmp, 'apps/edge-bff/terminal/src/lab/index.ts'));
-  // ERRORS M834: the chart-pattern engine (the lab indicator I68) and the flow indicators' broker-list rule
+  // ERRORS M838: the chart-pattern engine (the lab indicator I68) and the flow indicators' broker-list rule
   for (const rel of ['apps/edge-bff/chartpatterns/src/engine.ts', 'apps/edge-bff/shared/broker-entries.ts']) {
     const before = fs.readFileSync(path.join(tmp, rel));
     fs.appendFileSync(path.join(tmp, rel), ' ');

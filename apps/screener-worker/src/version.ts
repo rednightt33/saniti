@@ -36,7 +36,7 @@ export const ENGINE_SOURCES: [string, RegExp][] = [
   // P5a: the flow indicators' registry decides their defaults (calc/flow.ts flowDefaults)
   ['apps/edge-bff/terminal/src/data/flowRegistry.json', /\.json$/],
   ['apps/backtest-worker/src/terminal.ts', /\.ts$/],
-  // ERRORS M834: modules the formulas import from outside these folders decide a number too: the chart-pattern engine
+  // ERRORS M838: modules the formulas import from outside these folders decide a number too: the chart-pattern engine
   // (the lab indicator I68) and the broker-list rule of the flow indicators (calc/flow.ts, FL57; screener core
   // flowmetrics.ts). tests/version.test.ts derives the modules the image's start command loads and fails on one no source
   // covers, unless NOT_ANSWERS says why

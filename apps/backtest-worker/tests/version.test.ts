@@ -22,8 +22,8 @@ function tree(): string {
   put('apps/edge-bff/terminal/src/data/flowRegistry.json', '{}');
   put('apps/edge-bff/screener/src/core/condition.ts', 'f');
   put('apps/edge-bff/screener/src/core/screener-metrics.json', '{}');
-  put('apps/edge-bff/chartpatterns/src/engine.ts', 'h');          // ERRORS M834: the chart-pattern engine (I68)
-  put('apps/edge-bff/shared/broker-entries.ts', 'i');             // ERRORS M834: the flow indicators' broker-list rule
+  put('apps/edge-bff/chartpatterns/src/engine.ts', 'h');          // ERRORS M838: the chart-pattern engine (I68)
+  put('apps/edge-bff/shared/broker-entries.ts', 'i');             // ERRORS M838: the flow indicators' broker-list rule
   return root;
 }
 
@@ -32,7 +32,7 @@ test('the sources are the core, the worker, the Terminal calculation module, the
   // as the calculation module does, so they are a source too
   assert.deepEqual(SOURCES.map(([e]) => e), ['apps/edge-bff/backtest/src/core', 'apps/backtest-worker/src', 'apps/edge-bff/terminal/src/calc',
     'apps/edge-bff/terminal/src/lab', 'apps/edge-bff/terminal/src/data/flowRegistry.json', 'apps/edge-bff/screener/src/core',
-    // changed with ERRORS M834 (2026-12-17, a stated reason): modules the formulas import outside these folders, derived
+    // changed with ERRORS M838 (2026-12-17, a stated reason): modules the formulas import outside these folders, derived
     // from the image's start command by the last test of this file
     'apps/edge-bff/chartpatterns/src', 'apps/edge-bff/shared/broker-entries.ts']);
   const files = sourceFiles();
@@ -60,7 +60,7 @@ test('a change in any source, a subfolder included, changes engine_version; a fi
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-test('every module the start command loads is a source of engine_version or decides no number (ERRORS M834)', async () => {
+test('every module the start command loads is a source of engine_version or decides no number (ERRORS M838)', async () => {
   // derived from the Dockerfile (scripts/engine_version_coverage.mjs): a formula that imports a module outside SOURCES
   // (the chart-pattern engine of I68, shared/broker-entries.ts of the flow indicators) would change an answer while
   // engine_version, and every cache keyed on it, stays the same

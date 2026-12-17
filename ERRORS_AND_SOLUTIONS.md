@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M835 — Every screener-worker publication would compute the chart-pattern indicator I68 for every stock, a lab item included, on the worker the live site shares (found 2026-12-17 by a test of the merged Pattern Scan backend; OPEN: asked as CP52)
+### M839 — Every screener-worker publication would compute the chart-pattern indicator I68 for every stock, a lab item included, on the worker the live site shares (found 2026-12-17 by a test of the merged Pattern Scan backend; OPEN: asked as CP52)
 
 - **Symptom:** after the Pattern Scan backend was merged with I68 in the registries, its test "a scan stopped by a
   publication swap" (`apps/screener-worker/tests/patterns.test.ts`) failed on every run: the scan of 40 synthetic stocks
@@ -8993,7 +8993,7 @@ in its staleness check.
   live site uses too.
 - **Class:** any formula whose run is expensive (the pattern engine, later cross-asset or macro formulas that read many
   series) is paid at every publication by the pre-warm and at every screen by the planner, which prices every indicator
-  with one prior (M833 "Not covered"); its release stage does not limit it.
+  with one prior (M837 "Not covered"); its release stage does not limit it.
 - **Not fixed yet (the user's decision, CP52):** A I68 stays a Terminal indicator only until F5 (the Backtest step), out of
   the Screener and Backtest registries (a small derived switch in the registry builders); B a per-indicator cost measure
   from the generator's deterministic work meter, which the pre-warm and the planner read (general, larger); C accept the
@@ -9001,7 +9001,7 @@ in its staleness check.
 - **Lesson (Part D):** a formula enters every place the registry reaches (Terminal, Backtest, Screener, its pre-warm, the
   CI generators); before adding an expensive one, its cost is measured where each of those runs it.
 
-### M834 — The workers' engine versions missed modules their formulas import: the chart-pattern engine of I68 and the flow indicators' broker-list rule (found 2026-12-17 by the agent building the Pattern Scan backend; fixed in `63beeb4b` on the session branch, not deployed, tested by its author only)
+### M838 — The workers' engine versions missed modules their formulas import: the chart-pattern engine of I68 and the flow indicators' broker-list rule (found 2026-12-17 by the agent building the Pattern Scan backend; fixed in `63beeb4b` on the session branch, not deployed, tested by its author only)
 
 - **Symptom:** the backtest-worker's `engine_version` and the screener-worker's `screener_engine` are hashes over the files
   their `src/version.ts` lists, and every result cache is keyed on them. The lab indicator I68 (EXEC-CHART-PATTERNS F4)
@@ -9026,7 +9026,7 @@ in its staleness check.
 - **Lesson (Part D):** a hash that stands for "the code that decides an answer" is derived from the code that runs (the
   import graph of the start command), not listed; what it leaves out on purpose is named with the reason.
 
-### M833 — The Screener registry generator would take over an hour with the chart-pattern indicator I68, and the registry check in CI as long (found 2026-12-17 while adding I68; fixed in `63beeb4b` on the session branch, not deployed, tested by its author only)
+### M837 — The Screener registry generator would take over an hour with the chart-pattern indicator I68, and the registry check in CI as long (found 2026-12-17 while adding I68; fixed in `63beeb4b` on the session branch, not deployed, tested by its author only)
 
 - **Symptom:** `npm run registry` in `apps/edge-bff/screener` was stopped after 900 s with I68 (EXEC-CHART-PATTERNS F4)
   in the registries; the committed check (`tests/core/registry-check.test.mjs`, two runs at once under a 25-minute
@@ -9053,18 +9053,18 @@ in its staleness check.
   the rule on a flag, a count, a value fractional on one real fixture only, and a flag beside an average.
 - **Not covered, open:** the Screener's runtime: a screen prices a condition with one prior for every indicator (5.96 ns
   a bar), I68 costs about 65 µs a bar, so its first screen is planned as cheap and the whole market (about 1.33 M daily
-  bars) takes about 1.5 minutes of compute; and every publication pre-warms it for every stock (ERRORS M835); asked as
+  bars) takes about 1.5 minutes of compute; and every publication pre-warms it for every stock (ERRORS M839); asked as
   CP52 (register).
 - **Status:** fixed on the session branch, not deployed; tested by its author only (RECHECK).
 - **Lesson (Part D):** a probe that runs a formula thousands of times decides what it can from the cheap runs first; a
   setting that only changes a drawing is not a parameter of the formula.
 
-### M832 — Chart pattern engine before the final test: 19 findings of the independent code review (found 2026-12-17 by three reviewers, run `wf_b2103e3b-7d5`; 17 fixed in `86aa5737` and `dd4cb48e` on the session branch, not deployed; re-checked 2026-12-17 by run `wf_47c74012-d28`: 16 fixed, 1 partly and completed in `5328170d`, that completion tested by its author only; 2 accepted by the user, CP46)
+### M836 — Chart pattern engine before the final test: 19 findings of the independent code review (found 2026-12-17 by three reviewers, run `wf_b2103e3b-7d5`; 17 fixed in `86aa5737` and `dd4cb48e` on the session branch, not deployed; re-checked 2026-12-17 by run `wf_47c74012-d28`: 16 fixed, 1 partly and completed in `5328170d`, that completion tested by its author only; 2 accepted by the user, CP46)
 
 - **Symptom:** the engine at `a3ee9311` (apps/edge-bff/chartpatterns, research stage, used by no page or worker) passed its
   73 tests and the replay's causality probe. Three reviewers (Opus 5.5 medium, read-only, the user's choice 2026-12-17:
   "3 agents opus 5.5 medium"; areas pole/flag/wave, reversal/triangle/cup/base, sideways/core/harness) checked the 19
-  feature rows of RECHECK and the fixes of M831. No look-ahead was found in any detector or mark (cut-against-full probes
+  feature rows of RECHECK and the fixes of M835. No look-ahead was found in any detector or mark (cut-against-full probes
   on synthetic series, every family, both profiles). They found 19 things, 16 reproduced by a probe; one changes which
   pattern is reported, the rest are minor. Each is a row `check/wf_b2103e3b-7d5/<agent>-<id>` of the RECHECK ledger with
   the checker's words.
@@ -9091,10 +9091,10 @@ in its staleness check.
   6. *A tie-break that read a name* (B-D5): two structures of one group confirmed on one bar were ordered by their id,
      which starts with the type name, so a naming threshold decided whose anchors carry the signal. *Fix:* the id is read
      after its type name. On the training sets 4 triangle groups now report the other reading of the same bar.
-  7. *The look-ahead definition listed its fields* (C-D1; the unfixed part of M831 R4): `knownBy` did not compare the
+  7. *The look-ahead definition listed its fields* (C-D1; the unfixed part of M835 R4): `knownBy` did not compare the
      marks, so a mark that read a later bar would have passed the gate (no mark did). *Fix:* every flag except the
      reason of a later end is compared; the probe on 60 real stocks passes with them (5,032 cuts).
-  8. *A count taken before the set filter* (C-D2, C-D3; the unfixed part of M831 R9): `without_target`, `volume_gaps`
+  8. *A count taken before the set filter* (C-D2, C-D3; the unfixed part of M835 R9): `without_target`, `volume_gaps`
      and `all_listed_with_unbroken` counted patterns or bars of the locked period. *Fix:* counted in the wanted set only.
      The figures reported to the user never used these three counts.
   9. *Figures of a fingerprint measured from the wrong start* (B-D7), *a display map that lagged the types* (B-D6): fixed
@@ -9118,13 +9118,13 @@ in its staleness check.
   stays `partly` until the user approves a second round. Same mechanism named by the agent under C-D5 (five more limit
   pairs across keys that a profile could set unreachable) is validated in `e7deee55` (author only). Left as it is, by
   design: the replay's per-stock health status counts the whole series (C-D2 note; a status, not a pattern figure). No
-  new defect found; `npm test` 77 of 77. B-D1 and C-D6 accepted by the user as they are (CP46, option A). The M831 rows were tested out by this run: 11 fixed, R4 and R9 partly (their
+  new defect found; `npm test` 77 of 77. B-D1 and C-D6 accepted by the user as they are (CP46, option A). The M835 rows were tested out by this run: 11 fixed, R4 and R9 partly (their
   rest is C-D1, C-D2, C-D3 above), R12 kept by design.
 - **Lesson (Part D):** a list written by hand (validated keys, compared fields, display names) falls behind the thing it
   lists; derive it from the type or compare everything and name the exceptions. A limit and the length it limits are
   counted by one function.
 
-### M831 — Chart pattern engine, first build: 14 findings of the independent review before any picture was judged (found 2026-12-14 by the reviewer of EXEC-CHART-PATTERNS step 1.3; fixed in `d14da8c0` and `958498bf` on the session branch, not deployed; tested by its author only)
+### M835 — Chart pattern engine, first build: 14 findings of the independent review before any picture was judged (found 2026-12-14 by the reviewer of EXEC-CHART-PATTERNS step 1.3; fixed in `d14da8c0` and `958498bf` on the session branch, not deployed; tested by its author only)
 
 - **Symptom:** the engine of `c02916b` (apps/edge-bff/chartpatterns, research stage, used by no page or worker) passed its
   own 13 tests and the replay's causality probe, and its author's look at 12 detections. The independent reviewer

@@ -1,4 +1,4 @@
-/* The effective-window probe's discrete shortcut (build-screener-registry.mjs effectiveProbe; ERRORS M833): an output
+/* The effective-window probe's discrete shortcut (build-screener-registry.mjs effectiveProbe; ERRORS M837): an output
    whose values on every shape's and every real fixture's full history are whole numbers is 'discrete' at once, without
    the cuts and the planted breaks (about 1,800 runs of the formula per configuration, which the chart-pattern engine, at
    about 0.26 s a run, cannot pay); one fractional value on any of them takes the whole probe, as before. The results of

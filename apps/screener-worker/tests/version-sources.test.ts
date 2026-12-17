@@ -1,4 +1,4 @@
-/* ERRORS M834: screener_engine covers every module the start command loads that decides a number of an answer. The
+/* ERRORS M838: screener_engine covers every module the start command loads that decides a number of an answer. The
    list of sources in src/version.ts (ENGINE_SOURCES) is checked against the modules derived from the Dockerfile's start
    command (scripts/engine_version_coverage.mjs), so a formula that imports a module outside it (the chart-pattern engine
    of the lab indicator I68, shared/broker-entries.ts of the flow indicators) cannot change an answer while

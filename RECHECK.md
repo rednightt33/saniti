@@ -155,8 +155,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: rel kanan, panel Watchlist dan Alerts | `feature/exec-terminal-alerts-a6-rail` | The Terminal's right rail (Broker activity, Watchlist, Alerts) with the Watchlist panel and the Alerts panel (Alerts / Log) | `c454153` | branch |
 | Pattern Scan: halaman baru (F3, tahap lab di beta) | `feature/chart-patterns-f3-pattern-scan-page` | The Pattern Scan page (mockup v8, locked): chart of the chosen pattern, Patterns × timeframe, filters, Patterns table, Screen and its settings | `5de4816e`, `edf1f8db`, `3f4f8b05`, `874943ae` | branch |
 | Terminal: indikator Chart Patterns (I68, lab) — gambar, interaksi, sinyal untuk Screener dan Backtest | `feature/chart-patterns-f4-terminal-indicator` | The Terminal indicator I68 Chart Patterns (lab): the drawing of mockup v2 and the causal breakout signals | `d0ffa5a3`, `95001602`, `63beeb4b`, `80641b18`, `431426d6` | branch |
-| Screener: pembuat registri dengan rumus mahal (I68) | `errors/M833` | The Screener registry generator would take over an hour with the chart-pattern indicator I68 | `63beeb4b` | branch |
-| Backtest dan Screener: versi mesin mencakup modul yang diimpor rumus | `errors/M834` | The workers' engine versions missed modules their formulas import (chart-pattern engine, shared/broker-entries.ts) | `63beeb4b`, `80641b18` | branch |
+| Screener: pembuat registri dengan rumus mahal (I68) | `errors/M837` | The Screener registry generator would take over an hour with the chart-pattern indicator I68 | `63beeb4b` | branch |
+| Backtest dan Screener: versi mesin mencakup modul yang diimpor rumus | `errors/M838` | The workers' engine versions missed modules their formulas import (chart-pattern engine, shared/broker-entries.ts) | `63beeb4b`, `80641b18` | branch |
 | Pattern Scan: rute worker dan relay edge-bff | `feature/chart-patterns-f3-pattern-scan-backend` | The Pattern Scan backend: the screener-worker scan routes and the edge-bff relay | `818f5dd0`, `431426d6` | branch |
 
 ## Menunggu uji ulang: 716 item

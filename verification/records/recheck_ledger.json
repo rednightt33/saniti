@@ -31948,7 +31948,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "recheck_action": "",
-   "evidence": "EXEC.md EXEC-CHART-PATTERNS; apps/edge-bff/chartpatterns/README.md; checked in CP-REVIEW-20261214 (1 reviewer Opus 5.5 medium, 2026-12-14, on c02916b, read-only; its probes in the session scratchpad review/: strong.ts, eng.ts, pos.ts, mirror*.ts, inputs.ts, gates.ts, render.ts, the mutants eng_m1-m3): 14 findings R1-R14, each a row of its own (check/CP-REVIEW-20261214/R..); ERRORS M831",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS; apps/edge-bff/chartpatterns/README.md; checked in CP-REVIEW-20261214 (1 reviewer Opus 5.5 medium, 2026-12-14, on c02916b, read-only; its probes in the session scratchpad review/: strong.ts, eng.ts, pos.ts, mirror*.ts, inputs.ts, gates.ts, render.ts, the mutants eng_m1-m3): 14 findings R1-R14, each a row of its own (check/CP-REVIEW-20261214/R..); ERRORS M835",
    "from": "feature"
   },
   {
@@ -31960,7 +31960,7 @@
    "title": "A new candidate that was already forming during its catch-up is never reported while it forms (engine.ts step",
    "finding": "CP-REVIEW-20261214, the reviewer, R1, major, VERIFIED: A new candidate that was already forming during its catch-up is never reported while it forms (engine.ts step: the stage did not change on the live bar, so `seen` was skipped). Loose profile: 251 of 1,181 confirmed patterns confirmed straight from the unreported forming state; 2 of 21 forming or awaiting candidates absent from `patterns` at the last bar. Signals unaffected; the forming inventory, firstSeen and the events were wrong.",
    "errors": [
-    "M831"
+    "M835"
    ],
    "fix_commits": [
     "d14da8c"
@@ -31981,7 +31981,7 @@
    ],
    "tested_out_by": "wf_b2103e3b-7d5, agent C",
    "recheck_action": "Reproduce with scales [3] on the fixture; count confirmed patterns with no `seen` event that were forming earlier on real bars; look for other transitions the catch-up hides.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M831; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M835; EXEC.md EXEC-CHART-PATTERNS step 1.3",
    "from": "fix"
   },
   {
@@ -31993,7 +31993,7 @@
    "title": "A price at or below zero leaves the detector",
    "finding": "CP-REVIEW-20261214, the reviewer, R2, major, VERIFIED: A price at or below zero leaves the detector: the conditional target of an unconfirmed bearish pattern skipped the refusal that ran only at the breakout. 30 of 1,957 patterns carried a negative levels.target (BUMI -83.8, CUAN -564).",
    "errors": [
-    "M831"
+    "M835"
    ],
    "fix_commits": [
     "d14da8c0",
@@ -32015,7 +32015,7 @@
    ],
    "tested_out_by": "wf_b2103e3b-7d5, agent C",
    "recheck_action": "Run pos.ts on real bars; mirror a series near zero; every level of every pattern above zero.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M831; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M835; EXEC.md EXEC-CHART-PATTERNS step 1.3",
    "from": "fix"
   },
   {
@@ -32027,7 +32027,7 @@
    "title": "`scales` of a confirmed pattern kept growing when a larger scale found the same anchors after the breakout",
    "finding": "CP-REVIEW-20261214, the reviewer, R3, minor (a look-ahead in one field), VERIFIED: `scales` of a confirmed pattern kept growing when a larger scale found the same anchors after the breakout: 15 differences between a prefix scan and the full scan (ANTM [2,3] vs [2,3,5]).",
    "errors": [
-    "M831"
+    "M835"
    ],
    "fix_commits": [
     "d14da8c"
@@ -32048,7 +32048,7 @@
    ],
    "tested_out_by": "wf_b2103e3b-7d5, agent C",
    "recheck_action": "strong.ts over 100 stocks, both profiles: no field of a confirmed pattern differs.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M831; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M835; EXEC.md EXEC-CHART-PATTERNS step 1.3",
    "from": "fix"
   },
   {
@@ -32060,7 +32060,7 @@
    "title": "The causality test, its self-test and the replay probe compared events, levels and signals only",
    "finding": "CP-REVIEW-20261214, the reviewer, R4, major (the gate had no teeth for most fields), VERIFIED: The causality test, its self-test and the replay probe compared events, levels and signals only: a leak in the fingerprint (mutant m1) or in the checks (m3) passed. The self-test edited a copy of honest events by hand and never ran a leaking engine.",
    "errors": [
-    "M831"
+    "M835"
    ],
    "fix_commits": [
     "d14da8c"
@@ -32076,12 +32076,12 @@
      "round": 1,
      "verdict": "partly",
      "date": "2026-12-17",
-     "evidence": "R4 partly: knownBy compares events, signals and the named fields of a confirmed pattern, and the 5-mutant self-test passes. But flags are not compared, so a mark leak passes (mutant.ts: 0 real knownBy differences against 71 flag differences). That contradicts the M831 claim that 'a new field is compared without anyone listing it'."
+     "evidence": "R4 partly: knownBy compares events, signals and the named fields of a confirmed pattern, and the 5-mutant self-test passes. But flags are not compared, so a mark leak passes (mutant.ts: 0 real knownBy differences against 71 flag differences). That contradicts the M835 claim that 'a new field is compared without anyone listing it'."
     }
    ],
    "tested_out_by": "wf_b2103e3b-7d5, agent C",
    "recheck_action": "Mutate the engine (fingerprint, checks, scales, events, signals one bar off): the repository test must fail for each.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M831; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M835; EXEC.md EXEC-CHART-PATTERNS step 1.3",
    "from": "fix"
   },
   {
@@ -32093,7 +32093,7 @@
    "title": "Two gates could never fail (`pole_upper_line_not_rising`, `upper_drift`)",
    "finding": "CP-REVIEW-20261214, the reviewer, R5, minor, VERIFIED: Two gates could never fail (`pole_upper_line_not_rising`, `upper_drift`): `pole_top_is_extreme` already forces the second high at or below the pole's end, so flatTol did nothing for the breakout line, contrary to config.ts.",
    "errors": [
-    "M831"
+    "M835"
    ],
    "fix_commits": [
     "d14da8c"
@@ -32114,7 +32114,7 @@
    ],
    "tested_out_by": "wf_b2103e3b-7d5, agent C",
    "recheck_action": "Vary flatTol: only lower_drift moves; no dead gate left (each check fails somewhere on real bars).",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M831; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M835; EXEC.md EXEC-CHART-PATTERNS step 1.3",
    "from": "fix"
   },
   {
@@ -32126,7 +32126,7 @@
    "title": "A reported candidate whose rules fail at the last bar (`pending`) is dropped from `patterns` while the comment",
    "finding": "CP-REVIEW-20261214, the reviewer, R6, minor, VERIFIED: A reported candidate whose rules fail at the last bar (`pending`) is dropped from `patterns` while the comment said reported candidates are kept (1 case at the last bar in 100 stocks).",
    "errors": [
-    "M831"
+    "M835"
    ],
    "fix_commits": [
     "d14da8c"
@@ -32147,7 +32147,7 @@
    ],
    "tested_out_by": "wf_b2103e3b-7d5, agent C",
    "recheck_action": "Each seen candidate at the last bar is either in `patterns` or its last event is `pending` or `dead`.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M831; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M835; EXEC.md EXEC-CHART-PATTERNS step 1.3",
    "from": "fix"
   },
   {
@@ -32159,7 +32159,7 @@
    "title": "Fingerprint figures `rsi_pole_end` and `position_52w` were raw for a bearish flag while %B, close location and",
    "finding": "CP-REVIEW-20261214, the reviewer, R7, note, VERIFIED: Fingerprint figures `rsi_pole_end` and `position_52w` were raw for a bearish flag while %B, close location and gap were seen from the pole's side (819 mirrored pairs).",
    "errors": [
-    "M831"
+    "M835"
    ],
    "fix_commits": [
     "d14da8c"
@@ -32180,7 +32180,7 @@
    ],
    "tested_out_by": "wf_b2103e3b-7d5, agent C",
    "recheck_action": "mirror.ts: which fingerprint figures still differ and why.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M831; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M835; EXEC.md EXEC-CHART-PATTERNS step 1.3",
    "from": "fix"
   },
   {
@@ -32192,7 +32192,7 @@
    "title": "The fingerprint used ATR(14) while the detector used config.atrLength.",
    "finding": "CP-REVIEW-20261214, the reviewer, R8, minor, read from code: The fingerprint used ATR(14) while the detector used config.atrLength.",
    "errors": [
-    "M831"
+    "M835"
    ],
    "fix_commits": [
     "d14da8c"
@@ -32213,7 +32213,7 @@
    ],
    "tested_out_by": "wf_b2103e3b-7d5, agent C",
    "recheck_action": "Set atrLength to 20: breakout_distance_atr and gap_atr_at_ref use it.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M831; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M835; EXEC.md EXEC-CHART-PATTERNS step 1.3",
    "from": "fix"
   },
   {
@@ -32225,7 +32225,7 @@
    "title": "The locked final-test set was read on every replay (per-set outcome counts printed, test patterns written to o",
    "finding": "CP-REVIEW-20261214, the reviewer, R9, major (harness), VERIFIED: The locked final-test set was read on every replay (per-set outcome counts printed, test patterns written to out/), 12 training patterns had their outcome bar after test_from, and the universe was chosen on 2025-11-28 to 2026-12-14, inside the test period.",
    "errors": [
-    "M831"
+    "M835"
    ],
    "fix_commits": [
     "d14da8c"
@@ -32246,7 +32246,7 @@
    ],
    "tested_out_by": "wf_b2103e3b-7d5, agent C",
    "recheck_action": "No test-set figure in any output without --final-test; no training pattern reads a bar on or after test_from; the universe query.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M831; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M835; EXEC.md EXEC-CHART-PATTERNS step 1.3",
    "from": "fix"
   },
   {
@@ -32258,7 +32258,7 @@
    "title": "render.ts with hideAfter before the last low still drew the channel lines built from it, and the price range a",
    "finding": "CP-REVIEW-20261214, the reviewer, R10, minor (harness), VERIFIED: render.ts with hideAfter before the last low still drew the channel lines built from it, and the price range always included the breakout level.",
    "errors": [
-    "M831"
+    "M835"
    ],
    "fix_commits": [
     "d14da8c"
@@ -32279,7 +32279,7 @@
    ],
    "tested_out_by": "wf_b2103e3b-7d5, agent C",
    "recheck_action": "Cut before L4 on 100 candidates: no channel line, no breakout level in the range.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M831; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M835; EXEC.md EXEC-CHART-PATTERNS step 1.3",
    "from": "fix"
   },
   {
@@ -32291,7 +32291,7 @@
    "title": "Bad input passed silently",
    "finding": "CP-REVIEW-20261214, the reviewer, R11, minor, VERIFIED: Bad input passed silently: duplicate or reversed keys, a missing or short volume column (TypeError), NaN volume with health ok; replay.ts dropped bad bars silently.",
    "errors": [
-    "M831"
+    "M835"
    ],
    "fix_commits": [
     "d14da8c"
@@ -32312,7 +32312,7 @@
    ],
    "tested_out_by": "wf_b2103e3b-7d5, agent C",
    "recheck_action": "inputs.ts again; intraday keys; a stock with a bad bar in the replay.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M831; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M835; EXEC.md EXEC-CHART-PATTERNS step 1.3",
    "from": "fix"
   },
   {
@@ -32324,7 +32324,7 @@
    "title": "Through the pole-start skip a later flag's pole can start at an earlier flag's pole start and contain it",
    "finding": "CP-REVIEW-20261214, the reviewer, R12, note, VERIFIED: Through the pole-start skip a later flag's pole can start at an earlier flag's pole start and contain it: 22 pairs of non-duplicate signals share a pole start (loose; v0 has 0).",
    "errors": [
-    "M831"
+    "M835"
    ],
    "fix_commits": [
     "d14da8c"
@@ -32345,7 +32345,7 @@
    ],
    "tested_out_by": "wf_b2103e3b-7d5, agent C",
    "recheck_action": "Whether such pairs read as two patterns to a reviewer.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M831; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M835; EXEC.md EXEC-CHART-PATTERNS step 1.3",
    "from": "fix"
   },
   {
@@ -32357,7 +32357,7 @@
    "title": "The refusal 'target at or below zero' removes real bearish breakdowns (14 signals on the mirrored series absen",
    "finding": "CP-REVIEW-20261214, the reviewer, R13, note, VERIFIED: The refusal 'target at or below zero' removes real bearish breakdowns (14 signals on the mirrored series absent from the original): the spec as written, a design question.",
    "errors": [
-    "M831"
+    "M835"
    ],
    "fix_commits": [
     "958498bf"
@@ -32378,7 +32378,7 @@
    ],
    "tested_out_by": "wf_b2103e3b-7d5, agent C",
    "recheck_action": "Mirror real series near zero: the breakdown signals on the same bar as with a target; no level at or below zero; never reached.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M831; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M835; EXEC.md EXEC-CHART-PATTERNS step 1.3",
    "from": "fix"
   },
   {
@@ -32390,7 +32390,7 @@
    "title": "`channel_low_2.provisional` stayed true for an unconfirmed pattern that had already failed or expired.",
    "finding": "CP-REVIEW-20261214, the reviewer, R14, minor, read from code: `channel_low_2.provisional` stayed true for an unconfirmed pattern that had already failed or expired.",
    "errors": [
-    "M831"
+    "M835"
    ],
    "fix_commits": [
     "d14da8c"
@@ -32411,7 +32411,7 @@
    ],
    "tested_out_by": "wf_b2103e3b-7d5, agent C",
    "recheck_action": "Every ended pattern on real bars: no provisional anchor.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M831; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M835; EXEC.md EXEC-CHART-PATTERNS step 1.3",
    "from": "fix"
   },
   {
@@ -32872,7 +32872,7 @@
    "title": "A band pole's start is built as { ...sw[hi-1], index: first, price }, so it keeps knownAt from the swing low before the pole. That pivot can lie well before the band start, so the start anchor's knownAt can come before its own bar. base.ts:78 copies a pivot's knownAt the same way.",
    "finding": "wf_b2103e3b-7d5, agent A (pole-flag-wave), DEF-1, minor, reproduced, apps/edge-bff/chartpatterns/src/pole.ts:56 (row feature/chart-patterns-band-pole): A band pole's start is built as { ...sw[hi-1], index: first, price }, so it keeps knownAt from the swing low before the pole. That pivot can lie well before the band start, so the start anchor's knownAt can come before its own bar. base.ts:78 copies a pivot's knownAt the same way. Failure: Synthetic series (gen.ts seed 3*7919, FLAG_V0, families flag/tight_flag/wave/base): continuation_up:b0041:b0053:band has anchors[0].index 41 and anchors[0].knownAt 17, i.e. the anchor claims it was known 24 bars before it existed. 186 of 11,047 patterns are affected, all of them band poles. No signal moves (firstSeen is unaffected), but the Anchor.knownAt field (types.ts:22, 'the bar at whose close this anchor was known') is wrong. knownBy compares it on both sides, so the causal gate does not catch it. How: knownat.ts: count of anchors[0].knownAt < anchors[0].index over 240 synthetic series = 186, all ':band'",
    "errors": [
-    "M832"
+    "M836"
    ],
    "open_row": "",
    "recheck": [
@@ -32886,7 +32886,7 @@
    ],
    "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M832; EXEC.md EXEC-CHART-PATTERNS (CP45)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M836; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
    "fix_commits": [
     "86aa5737",
@@ -32906,7 +32906,7 @@
    "title": "base.marks gives textbook to a base on a band pole. CP30 says a band pole's pattern is never textbook, and CP33 relaxed that for tight flags only. The base mark (CP38) has no !c.data.band check, while flag.ts:116 has one.",
    "finding": "wf_b2103e3b-7d5, agent A (pole-flag-wave), DEF-2, minor, reproduced, apps/edge-bff/chartpatterns/src/base.ts:135 (row feature/chart-patterns-band-pole): base.marks gives textbook to a base on a band pole. CP30 says a band pole's pattern is never textbook, and CP33 relaxed that for tight flags only. The base mark (CP38) has no !c.data.band check, while flag.ts:116 has one. Failure: gen.ts seed 38*7919, FLAG_V0, families ['base']: rally_base_drop:b0300:b0311:band (fingerprint leg_from_band 1) has flags.textbook === true. How: basetb.ts over 240 synthetic series: 1 band base marked textbook",
    "errors": [
-    "M832"
+    "M836"
    ],
    "open_row": "",
    "recheck": [
@@ -32920,7 +32920,7 @@
    ],
    "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M832; EXEC.md EXEC-CHART-PATTERNS (CP45)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M836; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
    "fix_commits": [
     "86aa5737"
@@ -32939,7 +32939,7 @@
    "title": "The wave's correction length is counted two ways. The gate is correction_bars = u-1-h1.x >= minBars (inclusive), but over() expires at u-h1.x > maxBars. A correction of exactly maxBars bars is therefore expired, and the longest one accepted is maxBars-1, against config.ts:107 'the correction lasts m",
    "finding": "wf_b2103e3b-7d5, agent A (pole-flag-wave), DEF-3, minor, reproduced, apps/edge-bff/chartpatterns/src/wave.ts:46 (row feature/chart-patterns-wave): The wave's correction length is counted two ways. The gate is correction_bars = u-1-h1.x >= minBars (inclusive), but over() expires at u-h1.x > maxBars. A correction of exactly maxBars bars is therefore expired, and the longest one accepted is maxBars-1, against config.ts:107 'the correction lasts minBars to maxBars' and the fingerprint's correction_bars. Failure: Pole 100->130 over 10 bars, then a flat correction of K bars, then a close of 136, with wave {minBars:4, maxBars:10}. K=4 confirms (correction_bars 4), K=9 confirms (9), K=10 is expired 'correction too long'. With FLAG_V0 (maxBars 60), a 60-bar correction is never a wave. How: wavebars.ts (synthetic closes, families ['wave'])",
    "errors": [
-    "M832"
+    "M836"
    ],
    "open_row": "",
    "recheck": [
@@ -32953,7 +32953,7 @@
    ],
    "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M832; EXEC.md EXEC-CHART-PATTERNS (CP45)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M836; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
    "fix_commits": [
     "86aa5737"
@@ -32972,7 +32972,7 @@
    "title": "configProblems validates only the values of volumeDriesUpMax. A key that names no pattern type, an array, or a type whose detector never sets the mark (tight flag, wave, base) is accepted and gives silently no mark.",
    "finding": "wf_b2103e3b-7d5, agent A (pole-flag-wave), DEF-4, minor, reproduced, apps/edge-bff/chartpatterns/src/config.ts:285 (row feature/chart-patterns-volume-mark): configProblems validates only the values of volumeDriesUpMax. A key that names no pattern type, an array, or a type whose detector never sets the mark (tight flag, wave, base) is accepted and gives silently no mark. Failure: configProblems({...FLAG_V0, volumeDriesUpMax:{bulish_flag:0.7}}) returns []. The same holds for [0.7] and for {bullish_tight_flag:0.7}. A scan with that profile shows no volumeDriesUp on any bullish flag or tight flag, although row (1) says the mark is set on every type the profile names. How: probe.ts printed configProblems for the three profiles: [] each; tightflag.ts:103 marks() returns only textbook",
    "errors": [
-    "M832"
+    "M836"
    ],
    "open_row": "",
    "recheck": [
@@ -32986,7 +32986,7 @@
    ],
    "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M832; EXEC.md EXEC-CHART-PATTERNS (CP45)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M836; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
    "fix_commits": [
     "86aa5737"
@@ -33005,7 +33005,7 @@
    "title": "The near draft is keyed '|near'. When another scale later proposes the same near pole as its main draft (because the far start fails there), it gets the plain key, so the same pattern is listed twice: X and X:near, with identical anchors. Ids stay unique and the group dedups the signal, but inventor",
    "finding": "wf_b2103e3b-7d5, agent A (pole-flag-wave), DEF-5, minor, reproduced, apps/edge-bff/chartpatterns/src/core.ts:210 (row feature/chart-patterns-pole-far-start): The near draft is keyed '|near'. When another scale later proposes the same near pole as its main draft (because the far start fails there), it gets the plain key, so the same pattern is listed twice: X and X:near, with identical anchors. Ids stay unique and the group dedups the signal, but inventory counts are inflated. Failure: gen.ts seed 3*7919, FLAG_V0: continuation_up:b0041:b0053:band and continuation_up:b0041:b0053:band:near carry identical anchors. Over 240 series there are 24 such pairs, 13 with both confirmed. patternSignals is unaffected because one of each pair is a duplicate. How: twins.ts",
    "errors": [
-    "M832"
+    "M836"
    ],
    "open_row": "",
    "recheck": [
@@ -33019,7 +33019,7 @@
    ],
    "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M832; EXEC.md EXEC-CHART-PATTERNS (CP45)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M836; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
    "fix_commits": [
     "86aa5737"
@@ -33038,13 +33038,13 @@
    "title": "When the first neckline high is above the second (H2 > H4), the double on (L3, H4) breaks out at the lower H4 level before the five-point shape. core.ts ranks by confirmedAt first, so the valid triple bottom becomes the double's duplicate and never fires. The header (reversal.ts:17) says the double ",
    "finding": "wf_b2103e3b-7d5, agent B (reversal-triangle-cup-base), D1, wrong_pattern, reproduced, apps/edge-bff/chartpatterns/src/reversal.ts:194 (row feature/chart-patterns-reversal): When the first neckline high is above the second (H2 > H4), the double on (L3, H4) breaks out at the lower H4 level before the five-point shape. core.ts ranks by confirmedAt first, so the valid triple bottom becomes the double's duplicate and never fires. The header (reversal.ts:17) says the double is the five-point shape's duplicate. The same can hide an inverse H&S whose neckline rises past H4. Failure: path(130, [[100,12],[112,5],[99.6,5],[110.5,5],[100.2,5],[111,4],[111.8,2],[113,2],[134,8]]), FLAG_V0 reversal: double_bottom 51,56,61 confirmed at bar 65 FIRST, and triple_bottom 41,46,51,56,61 confirmed at 68 marked duplicate. patternSignals has no triple_bottom. How: /tmp/claude-0/s/919759618873/scratchpad/review/rtcb/dbl.ts (h4 111.4 / 110.5 / 110: double FIRST each time)",
    "errors": [
-    "M832"
+    "M836"
    ],
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M832; EXEC.md EXEC-CHART-PATTERNS (CP45)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M836; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
    "fix_commits": [
     "86aa5737"
@@ -33063,7 +33063,7 @@
    "title": "consolidation.levelTol is missing from CONSOLIDATION_RULES, so configProblems never validates it. A NaN, negative or non-number value is accepted and silently changes the triangle names in shapeOf.",
    "finding": "wf_b2103e3b-7d5, agent B (reversal-triangle-cup-base), D2, minor, reproduced, apps/edge-bff/chartpatterns/src/config.ts:247 (row feature/chart-patterns-triangle-names): consolidation.levelTol is missing from CONSOLIDATION_RULES, so configProblems never validates it. A NaN, negative or non-number value is accepted and silently changes the triangle names in shapeOf. Failure: configProblems({...FLAG_V0, consolidation: {...CONSOLIDATION_V0, levelTol: NaN}}) returns [] (also for -5). With NaN, every 'du < -levelTol' and 'dl > levelTol' test is false, so no triangle is ever renamed symmetrical. With -5, every flat-highs triangle is named symmetrical. How: /tmp/claude-0/s/919759618873/scratchpad/review/rtcb/cfg.ts",
    "errors": [
-    "M832"
+    "M836"
    ],
    "open_row": "",
    "recheck": [
@@ -33077,7 +33077,7 @@
    ],
    "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M832; EXEC.md EXEC-CHART-PATTERNS (CP45)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M836; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
    "fix_commits": [
     "86aa5737"
@@ -33096,7 +33096,7 @@
    "title": "base.touch (minTouches, tolAtr, minGap, maxBaseBars, maxBaseToLeg, maxDepth) is not validated at all, and neither is touch itself being present. Invalid values reach base.ts limits()/over() silently.",
    "finding": "wf_b2103e3b-7d5, agent B (reversal-triangle-cup-base), D3, minor, reproduced, apps/edge-bff/chartpatterns/src/config.ts:280 (row feature/chart-patterns-base-touch): base.touch (minTouches, tolAtr, minGap, maxBaseBars, maxBaseToLeg, maxDepth) is not validated at all, and neither is touch itself being present. Invalid values reach base.ts limits()/over() silently. Failure: base.touch.maxDepth = NaN: configProblems returns []; the RBR fixture of tests/base.test.ts:81 (confirmed at bar 101 as shipped) becomes 'breakout while a rule fails: base_depth', because Math.max(0.5, NaN) = NaN. over() also never fails by depth (a comparison with NaN is false). minTouches NaN, maxBaseBars -1, tolAtr 'x' and touch undefined are also accepted. How: /tmp/claude-0/s/919759618873/scratchpad/review/rtcb/cfg.ts and touchnan.ts",
    "errors": [
-    "M832"
+    "M836"
    ],
    "open_row": "",
    "recheck": [
@@ -33110,7 +33110,7 @@
    ],
    "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M832; EXEC.md EXEC-CHART-PATTERNS (CP45)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M836; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
    "fix_commits": [
     "86aa5737"
@@ -33129,7 +33129,7 @@
    "title": "Off by one against 'a base may run to 46 bars and 3.5 legs'. over() expires when n = u - legEnd > maxBaseBars (or > maxBaseToLeg x legBars), but the base at the breakout bar u is u-1-legEnd bars (baseOf). So the longest base that can confirm is 45 bars (and 3.5 x leg - 1).",
    "finding": "wf_b2103e3b-7d5, agent B (reversal-triangle-cup-base), D4, minor, reproduced, apps/edge-bff/chartpatterns/src/base.ts:104 (row feature/chart-patterns-base-length): Off by one against 'a base may run to 46 bars and 3.5 legs'. over() expires when n = u - legEnd > maxBaseBars (or > maxBaseToLeg x legBars), but the base at the breakout bar u is u-1-legEnd bars (baseOf). So the longest base that can confirm is 45 bars (and 3.5 x leg - 1). Failure: Rally of 16 bars, then a sideways base, then a breakout: base_bars 45 confirms at bar 115. One bar more of base (base 46, breakout at legEnd+47) expires 'base too long'. The touch route's config comment says 'breakout by that bar', but the header base.ts:8 and the ledger say 'at most maxBaseBars' base bars. How: /tmp/claude-0/s/919759618873/scratchpad/review/rtcb/len.ts (k=8 -> base_bars 45 confirmed; k=9 -> expired)",
    "errors": [
-    "M832"
+    "M836"
    ],
    "open_row": "",
    "recheck": [
@@ -33143,7 +33143,7 @@
    ],
    "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M832; EXEC.md EXEC-CHART-PATTERNS (CP45)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M836; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
    "fix_commits": [
     "86aa5737"
@@ -33162,7 +33162,7 @@
    "title": "The last tie-break of a group is the id string, which begins with the type name. A pure naming change (levelTol) can therefore change which of two structures confirmed on the same bar is the group's first, and so which anchors and levels carry the signal.",
    "finding": "wf_b2103e3b-7d5, agent B (reversal-triangle-cup-base), D5, minor, reproduced, apps/edge-bff/chartpatterns/src/core.ts:244 (row feature/chart-patterns-triangle-names): The last tie-break of a group is the id string, which begins with the type name. A pure naming change (levelTol) can therefore change which of two structures confirmed on the same bar is the group's first, and so which anchors and levels carry the signal. Failure: AALI 1D, 2022 (pre-2025), dir -1, two five-point readings with first lows 1045 and 1052, the same last high 1065, both confirmed at 1068. With levelTol 0.07 the 1052 reading is first and 1045 its duplicate. With levelTol 0.15 (= flatTol) the 1045 reading is renamed ascending and becomes first, and 1052 the duplicate. How: /tmp/claude-0/s/919759618873/scratchpad/review/rtcb/lt.ts (dupFlip 2 = one group)",
    "errors": [
-    "M832"
+    "M836"
    ],
    "open_row": "",
    "recheck": [
@@ -33176,7 +33176,7 @@
    ],
    "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M832; EXEC.md EXEC-CHART-PATTERNS (CP45)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M836; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
    "fix_commits": [
     "86aa5737"
@@ -33195,7 +33195,7 @@
    "title": "The gallery consumer's NAME map lacks cup_breakout, inverted_cup_breakout, cup_short_handle and inverted_cup_short_handle (and continuation / sideways types), and it is indexed directly with NAME[K[i]['type']] (line 33).",
    "finding": "wf_b2103e3b-7d5, agent B (reversal-triangle-cup-base), D6, minor, read from code, verification/chart_patterns/gallery2.py:24 (row feature/chart-patterns-cup-three-names): The gallery consumer's NAME map lacks cup_breakout, inverted_cup_breakout, cup_short_handle and inverted_cup_short_handle (and continuation / sideways types), and it is indexed directly with NAME[K[i]['type']] (line 33). Failure: A sample key holding a cup_short_handle (or cup_breakout) candidate makes gallery2.py raise KeyError while building items. How: code reading of gallery2.py:24-33 (not run: needs its sample key files)",
    "errors": [
-    "M832"
+    "M836"
    ],
    "open_row": "",
    "recheck": [
@@ -33209,7 +33209,7 @@
    ],
    "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M832; EXEC.md EXEC-CHART-PATTERNS (CP45)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M836; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
    "fix_commits": [
     "86aa5737"
@@ -33228,7 +33228,7 @@
    "title": "Fingerprint volume figures still measure from the left lip where the rim is meant. volume_bottom_to_sides takes third = floor(cupBars/3) with the rim-based cupBars but starts at A.x, and its denominator is the left side only, although the comment says 'two sides'. volume_handle_to_cup averages A.x..",
    "finding": "wf_b2103e3b-7d5, agent B (reversal-triangle-cup-base), D7, minor, read from code, apps/edge-bff/chartpatterns/src/cup.ts:153 (row feature/chart-patterns-cup-bowl): Fingerprint volume figures still measure from the left lip where the rim is meant. volume_bottom_to_sides takes third = floor(cupBars/3) with the rim-based cupBars but starts at A.x, and its denominator is the left side only, although the comment says 'two sides'. volume_handle_to_cup averages A.x..C.x. These gate nothing. Failure: Cup whose rim lies 12 bars after a higher left lip (the rim test fixture): the 'bottom third' window starts at A.x+third, which is not the bowl's middle third, so volume_bottom_to_sides is skewed toward the left wall. How: code reading cup.ts:143-154",
    "errors": [
-    "M832"
+    "M836"
    ],
    "open_row": "",
    "recheck": [
@@ -33242,7 +33242,7 @@
    ],
    "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M832; EXEC.md EXEC-CHART-PATTERNS (CP45)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M836; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
    "fix_commits": [
     "86aa5737"
@@ -33261,7 +33261,7 @@
    "title": "base.textbookMinBars values are validated but its keys are not checked against PATTERN_TYPES, so a misspelt type is accepted and the mark silently disappears.",
    "finding": "wf_b2103e3b-7d5, agent B (reversal-triangle-cup-base), D8, minor, reproduced, apps/edge-bff/chartpatterns/src/config.ts:287 (row feature/chart-patterns-rbd-mark): base.textbookMinBars values are validated but its keys are not checked against PATTERN_TYPES, so a misspelt type is accepted and the mark silently disappears. Failure: textbookMinBars {rally_base_dropp: 21}: configProblems returns [], and no rally_base_drop carries flags.textbook. How: /tmp/claude-0/s/919759618873/scratchpad/review/rtcb/tb.ts",
    "errors": [
-    "M832"
+    "M836"
    ],
    "open_row": "",
    "recheck": [
@@ -33275,7 +33275,7 @@
    ],
    "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M832; EXEC.md EXEC-CHART-PATTERNS (CP45)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M836; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
    "fix_commits": [
     "86aa5737"
@@ -33291,10 +33291,10 @@
    "area": "Mesin chart pattern: temuan tinjauan kode independen 2026-12-17",
    "run": "wf_b2103e3b-7d5 (3 reviewers Opus 5.5 medium through Workflow, 2026-12-17, on a3ee9311, read-only; journal subagents/workflows/wf_b2103e3b-7d5/journal.jsonl; probes in the session scratchpad review/)",
    "finding_id": "wf_b2103e3b-7d5-C-D1",
-   "title": "knownBy (the one definition the look-ahead gate compares) leaves out flags, apart from targetPassedAtConfirmation. So the CI gate and replay --probe cannot catch a look-ahead in a mark (textbook, lowerTimeframe, volumeDriesUp, inside, noTarget). This contradicts M831 R4's claim that every field of a",
-   "finding": "wf_b2103e3b-7d5, agent C (sideways-core-harness), D1, minor, reproduced, apps/edge-bff/chartpatterns/src/causal.ts:14 (row core/causality): knownBy (the one definition the look-ahead gate compares) leaves out flags, apart from targetPassedAtConfirmation. So the CI gate and replay --probe cannot catch a look-ahead in a mark (textbook, lowerTimeframe, volumeDriesUp, inside, noTarget). This contradicts M831 R4's claim that every field of a confirmed pattern is compared. Failure: In mutant.ts, a mutant engine sets flags.lowerTimeframe = C[confirmed+1] > C[confirmed] on mix(3,500), with the sideways, flag, tight_flag and wave families. Over 278 cuts, knownBy(cut) equals knownBy(full) at every cut with enough history, while the flags differ at 71 cuts, so the probe reports pass. No current mark leaks: cut.ts compares the flags directly and finds 0 differences. How: node ... /tmp/claude-0/s/919759618873/scratchpad/review/sideways-core-harness/mutant.ts -> 'cuts 278 knownBy differs at 2 flags differ at 71'. The 2 cuts are at bar 36, below the 50-bar minimum history (checked with mutant2.ts).",
+   "title": "knownBy (the one definition the look-ahead gate compares) leaves out flags, apart from targetPassedAtConfirmation. So the CI gate and replay --probe cannot catch a look-ahead in a mark (textbook, lowerTimeframe, volumeDriesUp, inside, noTarget). This contradicts M835 R4's claim that every field of a",
+   "finding": "wf_b2103e3b-7d5, agent C (sideways-core-harness), D1, minor, reproduced, apps/edge-bff/chartpatterns/src/causal.ts:14 (row core/causality): knownBy (the one definition the look-ahead gate compares) leaves out flags, apart from targetPassedAtConfirmation. So the CI gate and replay --probe cannot catch a look-ahead in a mark (textbook, lowerTimeframe, volumeDriesUp, inside, noTarget). This contradicts M835 R4's claim that every field of a confirmed pattern is compared. Failure: In mutant.ts, a mutant engine sets flags.lowerTimeframe = C[confirmed+1] > C[confirmed] on mix(3,500), with the sideways, flag, tight_flag and wave families. Over 278 cuts, knownBy(cut) equals knownBy(full) at every cut with enough history, while the flags differ at 71 cuts, so the probe reports pass. No current mark leaks: cut.ts compares the flags directly and finds 0 differences. How: node ... /tmp/claude-0/s/919759618873/scratchpad/review/sideways-core-harness/mutant.ts -> 'cuts 278 knownBy differs at 2 flags differ at 71'. The 2 cuts are at bar 36, below the 50-bar minimum history (checked with mutant2.ts).",
    "errors": [
-    "M832"
+    "M836"
    ],
    "open_row": "",
    "recheck": [
@@ -33308,7 +33308,7 @@
    ],
    "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M832; EXEC.md EXEC-CHART-PATTERNS (CP45)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M836; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
    "fix_commits": [
     "86aa5737"
@@ -33327,7 +33327,7 @@
    "title": "Without --final-test, replay prints without_target, a count over the test and embargo sets too (noTarget++ runs before the set filter at line 64), and health.volume_gaps over the whole series including the locked period (line 59).",
    "finding": "wf_b2103e3b-7d5, agent C (sideways-core-harness), D2, minor, read from code, verification/chart_patterns/replay.ts:62 (row harness/locked-period): Without --final-test, replay prints without_target, a count over the test and embargo sets too (noTarget++ runs before the set filter at line 64), and health.volume_gaps over the whole series including the locked period (line 59). Failure: Run replay.ts --profile v0 with no --final-test on a dataset where a bearish pattern confirmed after 2025-01-01 has a null target. The printed without_target includes it. A figure from the locked period is printed. How: Read from code, replay.ts:58-64 and :74. Not run, because the replay main writes into the repository's out/ folder and takes 20 minutes.",
    "errors": [
-    "M832"
+    "M836"
    ],
    "open_row": "",
    "recheck": [
@@ -33341,7 +33341,7 @@
    ],
    "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M832; EXEC.md EXEC-CHART-PATTERNS (CP45)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M836; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
    "fix_commits": [
     "86aa5737",
@@ -33361,7 +33361,7 @@
    "title": "listed += all.length counts every sideways pattern of the whole series, locked period included, and line 20 prints it as all_listed_with_unbroken without any --final-test flag.",
    "finding": "wf_b2103e3b-7d5, agent C (sideways-core-harness), D3, minor, read from code, verification/chart_patterns/sideways_check.ts:16 (row harness/locked-period): listed += all.length counts every sideways pattern of the whole series, locked period included, and line 20 prints it as all_listed_with_unbroken without any --final-test flag. Failure: CP_DATASET=idx_1d_300 sideways_check.ts prints all_listed_with_unbroken, which includes the breakouts dated 2025-01-01 or later. How: Read from code, sideways_check.ts:14-20: 'all' is not filtered by setOf, only 'ps' is.",
    "errors": [
-    "M832"
+    "M836"
    ],
    "open_row": "",
    "recheck": [
@@ -33375,7 +33375,7 @@
    ],
    "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M832; EXEC.md EXEC-CHART-PATTERNS (CP45)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M836; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
    "fix_commits": [
     "86aa5737"
@@ -33394,7 +33394,7 @@
    "title": "Adding the sideways family changes the output of another family: a continuation wave's flags.inside now lists resistance_breakout and support_breakdown. Detections stay, as CP22 requires, but the author's '0 berubah' (20,184 patterns unchanged) does not hold for this field.",
    "finding": "wf_b2103e3b-7d5, agent C (sideways-core-harness), D4, minor, reproduced, apps/edge-bff/chartpatterns/src/engine.ts:26 (row feature/chart-patterns-sideways): Adding the sideways family changes the output of another family: a continuation wave's flags.inside now lists resistance_breakout and support_breakdown. Detections stay, as CP22 requires, but the author's '0 berubah' (20,184 patterns unchanged) does not hold for this field. Failure: mix(1,700) with FLAG_V0, scanned with and without sideways: continuation_up:b00188:b00223 has inside [bullish_pennant, bullish_tight_flag, rally_base_rally, resistance_breakout] with the family and [bullish_pennant, bullish_tight_flag, rally_base_rally] without it. 59 waves differ over 6 seeds x 2 profiles; every other field and every event is identical. How: cp22.ts -> { same: 1654, diff: 0, insideDiff: 59 }",
    "errors": [
-    "M832"
+    "M836"
    ],
    "open_row": "",
    "recheck": [
@@ -33408,7 +33408,7 @@
    ],
    "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M832; EXEC.md EXEC-CHART-PATTERNS (CP45)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M836; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
    "fix_commits": [],
    "fix_note": "No code change: the wave lists every pattern confirmed inside its correction, a new family included; the claim \"0 changed\" of the sideways build is corrected in EXEC.md (detections unchanged, the wave's flags.inside gains the new types)",
@@ -33425,7 +33425,7 @@
    "title": "configProblems checks the sideways bounds one key at a time, never against each other. minBars > maxBars is accepted, and the scan then silently finds no sideways pattern. wave.minBars > maxBars is accepted too.",
    "finding": "wf_b2103e3b-7d5, agent C (sideways-core-harness), D5, minor, reproduced, apps/edge-bff/chartpatterns/src/config.ts:289 (row feature/chart-patterns-sideways): configProblems checks the sideways bounds one key at a time, never against each other. minBars > maxBars is accepted, and the scan then silently finds no sideways pattern. wave.minBars > maxBars is accepted too. Failure: configProblems({...FLAG_V0, sideways:{...SIDEWAYS_V0, minBars:70, maxBars:60}}) returns []. scanPatterns with that profile and families ['sideways'] returns health 'ok' and 0 patterns, with no error. How: mutant.ts -> 'minBars>maxBars problems: []', 'patterns with minBars 70 maxBars 60: 0 ok', 'wave min>max problems: []'",
    "errors": [
-    "M832"
+    "M836"
    ],
    "open_row": "",
    "recheck": [
@@ -33439,7 +33439,7 @@
    ],
    "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M832; EXEC.md EXEC-CHART-PATTERNS (CP45)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M836; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
    "fix_commits": [
     "86aa5737",
@@ -33459,13 +33459,13 @@
    "title": "Part 7, a judgement call already recorded as open: a box that took in the first break bar breaks again 1 to 4 bars later and gives a second, non-duplicate signal of the same side for one move.",
    "finding": "wf_b2103e3b-7d5, agent C (sideways-core-harness), D6, minor, reproduced, apps/edge-bff/chartpatterns/src/sideways.ts:71 (row feature/chart-patterns-sideways): Part 7, a judgement call already recorded as open: a box that took in the first break bar breaks again 1 to 4 bars later and gives a second, non-duplicate signal of the same side for one move. Failure: mix(1,700): box 251..292 gives resistance_breakout at bar 293 (line 698.07). Box 248..293, which holds bar 293, then gives a second resistance_breakout at bar 294 (line 702.79). Two signals for one move. 14 such pairs over 8 seeds x 2 sides. How: second.ts and side.ts (second: 14)",
    "errors": [
-    "M832"
+    "M836"
    ],
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M832; EXEC.md EXEC-CHART-PATTERNS (CP45)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M836; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
    "fix_commits": [],
    "fix_note": "Accepted by the user as it is (2026-12-17, CP46: \"Uji ulang 1 agen\", option A).",
@@ -33523,21 +33523,21 @@
    "recheck": [],
    "recheck_action": "Open the beta Terminal as the admin, add Chart Patterns on several stocks and timeframes; hover, click, Esc, zoom, pan, reset; change each setting; then a Screener condition and a Backtest with I68.",
    "tested_out_by": "none",
-   "evidence": "EXEC.md EXEC-CHART-PATTERNS F4; ERRORS M833, M834",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS F4; ERRORS M837, M838",
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
   },
   {
-   "key": "errors/M833",
+   "key": "errors/M837",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Screener: pembuat registri dengan rumus mahal (I68)",
    "run": "",
-   "finding_id": "M833",
+   "finding_id": "M837",
    "title": "The Screener registry generator would take over an hour with the chart-pattern indicator I68",
-   "finding": "ERRORS M833: npm run registry in apps/edge-bff/screener was stopped after 900 s with I68 in the registries: the effective-window probe ran the formula about 2,000 times per setting (1,983 runs, 568 s at the start setting) and probed Show and Direction, which only the drawing reads.",
+   "finding": "ERRORS M837: npm run registry in apps/edge-bff/screener was stopped after 900 s with I68 in the registries: the effective-window probe ran the formula about 2,000 times per setting (1,983 runs, 568 s at the start setting) and probed Show and Direction, which only the drawing reads.",
    "errors": [
-    "M833"
+    "M837"
    ],
    "fix_commits": [
     "63beeb4b"
@@ -33550,21 +33550,21 @@
    "recheck": [],
    "recheck_action": "Run the generator (npm run registry:check) and time it; check the rule on an output that is whole on the shapes but fractional on a broken real fixture; check that Show/Direction are hidden in the Screener and not offered in the Backtest.",
    "tested_out_by": "none",
-   "evidence": "ERRORS M833",
+   "evidence": "ERRORS M837",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
   },
   {
-   "key": "errors/M834",
+   "key": "errors/M838",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Backtest dan Screener: versi mesin mencakup modul yang diimpor rumus",
    "run": "",
-   "finding_id": "M834",
+   "finding_id": "M838",
    "title": "The workers' engine versions missed modules their formulas import (chart-pattern engine, shared/broker-entries.ts)",
-   "finding": "ERRORS M834: engine_version (backtest-worker) and screener_engine (screener-worker) hash the files of a hand-kept list; the chart-pattern engine (the lab indicator I68) and shared/broker-entries.ts (the flow indicators' broker-list rule, since M764) were outside it, so a change there would change an answer while the version and its caches stayed the same.",
+   "finding": "ERRORS M838: engine_version (backtest-worker) and screener_engine (screener-worker) hash the files of a hand-kept list; the chart-pattern engine (the lab indicator I68) and shared/broker-entries.ts (the flow indicators' broker-list rule, since M764) were outside it, so a change there would change an answer while the version and its caches stayed the same.",
    "errors": [
-    "M834"
+    "M838"
    ],
    "fix_commits": [
     "63beeb4b",
@@ -33578,7 +33578,7 @@
    "recheck": [],
    "recheck_action": "Change a file of the chart-pattern engine or broker-entries.ts on a scratch tree and see both versions move; add an import of a new module to a formula and see the coverage tests fail by name.",
    "tested_out_by": "none",
-   "evidence": "ERRORS M834",
+   "evidence": "ERRORS M838",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null

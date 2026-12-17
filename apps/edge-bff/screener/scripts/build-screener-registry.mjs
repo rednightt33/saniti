@@ -469,7 +469,7 @@ export function effectiveProbe(run, outputs, fieldsOf) {
   // whole-number value gets no window, whatever the cuts and breaks show), so when every output is whole on every shape
   // and on every real fixture's own history the cuts and breaks are not run. They are the probe's cost (about 1,800 runs
   // of the formula per configuration), which an expensive formula (the chart-pattern engine, about 0.26 s a run: ERRORS
-  // M833) cannot pay; the result is the same for every output of the committed registry (npm run registry:check). An
+  // M837) cannot pay; the result is the same for every output of the committed registry (npm run registry:check). An
   // output with one fractional value on any of them takes the whole probe, as before.
   const shapes = E.shapes.map((shape, k) => { const B = shapeFixture(shape, E.seed + k); return { shape, k, B, full: run(B) } });
   const wholeOn = fulls => outputs.every(o => { let n = 0; for (const f of fulls) for (const v of f[o]) if (isN(v)) { if (!Number.isInteger(v)) return false; n++ } return n > 0 });
