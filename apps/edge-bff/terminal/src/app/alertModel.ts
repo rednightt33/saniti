@@ -33,6 +33,37 @@ type Kinds = { indicators: Record<string, Record<string, OutputKind>>; flows: Re
   units: { indicators: Record<string, string>; flows: Record<string, string> } };
 const K = KINDS as unknown as Kinds;
 
+/** ERRORS M838 (ALERTS_MOCKUP box 4): an indicator's outputs as the dialog lists them, by kind (signals first: an Alpha's
+    alert is its signal unless the user picks a line). */
+export const OUTPUT_GROUPS: readonly [Exclude<OutputKind, 'none'>, string][] = [['event', 'Signals'], ['state', 'States'], ['category', 'Categories'], ['value', 'Lines']];
+const KIND_ORDER = new Map<string, number>(OUTPUT_GROUPS.map(([k], i) => [k, i]));
+/** The output the dialog opens on, of one indicator's outputs (in their order): the first of the first kind. */
+export function preferred<T extends { kind: OutputKind }>(outs: readonly T[]): T | undefined {
+  return [...outs].sort((a, b) => (KIND_ORDER.get(a.kind) ?? 9) - (KIND_ORDER.get(b.kind) ?? 9))[0];
+}
+/** An output's name beside its indicator's: the output itself ("ENTER LONG"), with what its own title adds to the
+    indicator's (a smoothing line's "(SMA, 14, 2)"), so the part that tells two outputs apart comes first and is never the
+    part a narrow field cuts (ERRORS M838). */
+export function outputLabel(label: string, title: string, base: string): string {
+  if (title === base || title.endsWith(label) && title.slice(0, -label.length).trim().replace(/[·\s]+$/, '') === base) return label;
+  const open = base.endsWith(')') ? base.slice(0, -1) : null;
+  if (open && title.startsWith(open) && title.endsWith(')')) {
+    const extra = title.slice(open.length, -1).replace(/^[,\s]+/, '');
+    if (extra) return `${label} (${extra})`;
+  }
+  return `${label} · ${title}`;
+}
+/** A value in its series' unit, as the dialog shows a drawing's level now (ERRORS M837): a price rounded with thousands
+    commas, a percent with at most two decimals and its % sign, any other at most two decimals (four below 1). */
+export function valueWords(v: number, unit: string | null | undefined): string {
+  if (!Number.isFinite(v)) return '';
+  const u = String(unit ?? '');
+  if (u === 'price' || u.startsWith('price_difference')) return numberFormat('en-US', { maximumFractionDigits: 0 }).format(Math.round(v));
+  const d = Math.abs(v) < 1 && v !== 0 ? 4 : 2;
+  const t = numberFormat('en-US', { maximumFractionDigits: d }).format(Math.abs(v));
+  return `${v < 0 ? '\u2212' : ''}${t}${u === '%' || u.startsWith('percent') ? '%' : ''}`;
+}
+
 /** An output's alert kind (decision 2A); a price field is a value. */
 export function kindOf(s: Source): OutputKind {
   if (s.kind === 'price') return 'value';

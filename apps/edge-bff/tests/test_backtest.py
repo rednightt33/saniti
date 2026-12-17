@@ -1650,7 +1650,8 @@ def test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth
                  'admin/node_modules/vite/package.json', 'admin/tests/fixture/main.ts', 'admin/dist/index.html',
                  'admin/dist-fixture/index.html', 'static/admin-app/index.html',
                  # 3f: the lab builds (CONTRACT.md 8 "Lab code"), built in their stages, never taken from the context
-                 'static/terminal-app-lab/index.html', 'backtest/dist-lab/index.html', 'static/backtest-app-lab/index.html'):
+                 'static/terminal-app-lab/index.html', 'backtest/dist-lab/index.html', 'static/backtest-app-lab/index.html',
+                 'alerts/dist-lab/index.html', 'static/alerts-app-lab/index.html'):            # ERRORS M835
         assert docker_ignored(patterns, path), path
     copied = [source for line in (root / 'Dockerfile').read_text().splitlines() if line.startswith('COPY ') and '--from' not in line
               for source in line.split()[1:-1]]

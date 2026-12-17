@@ -5,16 +5,20 @@
    the Terminal's own dropdown (ui/select.ts). Esc closes it and the focus goes back to what opened it. */
 import { alertsApi } from '../data/alertsApi';
 import type { Alert, AlertBody, AlertTimeframe, Condition, Notify, Trigger } from '../data/alertsApi';
-import { LINE_GROUPS, PLACEHOLDERS, CHANNEL_OPS, MOVE_OPS, defaultMessage, drawingCondition, drawingOps, lineCondition, lineName, lineOps, signalCondition } from './alertModel';
+import { LINE_GROUPS, OUTPUT_GROUPS, PLACEHOLDERS, CHANNEL_OPS, MOVE_OPS, defaultMessage, drawingCondition, drawingOps, lineCondition, lineName, lineOps, preferred, signalCondition, valueWords } from './alertModel';
 import type { LineOp, OutputKind, Source, Target } from './alertModel';
 import { say } from '../ui/dialogs';
-import { numberFormat } from '../data/intlCache';
 
 export interface AlertSourceOption {
   id: string; label: string; source: Source; unit: string | null; kind: OutputKind;
   categories?: { key: string; label: string }[]; flow?: boolean;
+  /* ERRORS M838: the dialog chooses the indicator (group, 'price' for the price fields), then its output (outLabel);
+     pid: the pane an indicator is drawn in (null on the price chart) */
+  group?: string; groupLabel?: string; outLabel?: string; pid?: string | null;
 }
-export interface AlertDrawingTarget { setId: string; drawingId: string; kind: string; name: string; now?: number | null; level?: number }
+/** A drawing an alert reads (its set: chart, flow or pane_<pid>); subjects: the options its condition can read (ERRORS M839:
+    a pane's lines for a drawing on that pane), every value option when not given */
+export interface AlertDrawingTarget { setId: string; drawingId: string; kind: string; name: string; now?: number | null; level?: number; subjects?: string[] }
 export interface AlertDialogOpen {
   ticker: string; timeframe: AlertTimeframe; sources: AlertSourceOption[];
   source?: string;                       // the option the condition opens on (the legend menu's indicator)
@@ -62,7 +66,10 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   const opener = document.activeElement as HTMLElement | null;
   const byId = new Map(o.sources.map(s => [s.id, s]));
   const price = o.sources.find(s => s.source.kind === 'price' && s.source.field === 'close') ?? o.sources[0];
-  const first = (o.source && byId.get(o.source)) || price;
+  const groupOf = (s: AlertSourceOption) => s.group ?? s.id;
+  /* a drawing's condition reads what its place offers (on a pane, that pane's lines: ERRORS M839) */
+  const allowed = (c: { drawing?: AlertDrawingTarget }) => o.sources.filter(s => c.drawing ? s.kind === 'value' && (!c.drawing.subjects || c.drawing.subjects.includes(s.id)) : true);
+  const first = (o.source && byId.get(o.source)) || (o.drawing?.subjects?.length ? byId.get(o.drawing.subjects[0]) : undefined) || price;
   const blank = (src: AlertSourceOption, drawing?: AlertDrawingTarget): CondState => ({
     src: src.id, op: drawing ? drawingOps(drawing.kind)[0]?.op ?? 'crosses' : src.kind === 'value' ? 'crosses' : '',
     target: 'value', value: src.source.kind === 'price' && src.source.field !== 'volume' && typeof o.priceNow === 'number' && Number.isFinite(o.priceNow) ? o.priceNow : '',
@@ -126,7 +133,8 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   const sideCtl = (id: string, v: number | '', label: string, setId: (x: string) => void, setV: (x: number | '') => void, unit: string | null) => {
     const lines = o.sources.filter(s => s.kind === 'value' && s.id !== undefined && (s.unit === unit || (unit === 'price' && s.source.kind === 'price')));
     const wrap = document.createElement('span'); wrap.className = 'idlg-ctl';
-    wrap.append(sel([{ v: 'value', t: 'Value' }, ...lines.map(s => ({ v: s.id, t: s.label }))], id, label, x => { setId(x); paint() }));
+    // a line by its output first (ERRORS M838: the part that tells two lines apart is not the part a narrow field cuts)
+    wrap.append(sel([{ v: 'value', t: 'Value' }, ...lines.map(s => ({ v: s.id, t: s.group && s.group !== 'price' && s.groupLabel ? `${s.outLabel ?? s.label} · ${s.groupLabel}` : s.label }))], id, label, x => { setId(x); paint() }));
     if (id === 'value') wrap.append(num(v, `${label} value`, setV));
     return wrap;
   };
@@ -135,16 +143,28 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     const box = document.createElement('div'); box.className = 'al-cond';
     const src = byId.get(c.src) ?? price;
     if (k > 0) { const and = document.createElement('div'); and.className = 'al-and'; and.textContent = 'AND'; box.appendChild(and) }
-    // what it reads: a drawing's subject is a price field (or the line of the pane the drawing is on)
-    const choices = (c.drawing ? o.sources.filter(s => s.kind === 'value') : o.sources).map(s => ({ v: s.id, t: s.label }));
-    const srcSel = sel(choices, c.src, `Condition ${k + 1}: what it reads`, v => { Object.assign(c, blank(byId.get(v)!, c.drawing)); paint() }, 'al-wide');
-    const head = row(k === 0 ? 'Condition' : `Condition ${k + 1}`, srcSel);
+    /* what it reads (ERRORS M838, ALERTS_MOCKUP boxes 2-4): the indicator (or Price), then its output, the outputs by kind
+       (Signals, States, Categories, Lines) when it has more than one; a drawing's subject is what its place offers */
+    const choices = allowed(c), groups = [...new Map(choices.map(s => [groupOf(s), s.groupLabel ?? s.label])).entries()];
+    const outs = choices.filter(s => groupOf(s) === groupOf(src));
+    const grpSel = sel(groups.map(([v, t]) => ({ v, t })), groupOf(src), `Condition ${k + 1}: what it reads`, v => {
+      const pick = preferred(choices.filter(s => groupOf(s) === v)); if (pick) { Object.assign(c, blank(pick, c.drawing)); paint() } }, 'al-grp');
+    const kinds = OUTPUT_GROUPS.filter(([kd]) => outs.some(s => s.kind === kd)), outOpts: { v: string; t: string; off?: string | null }[] = [];
+    for (const [kd, label] of kinds) {
+      if (kinds.length > 1) outOpts.push({ v: `#${label}`, t: `— ${label} —`, off: label });
+      for (const s of outs.filter(x => x.kind === kd)) outOpts.push({ v: s.id, t: s.outLabel ?? s.label });
+    }
+    const outSel = sel(outOpts, c.src, `Condition ${k + 1}: which output`, v => { Object.assign(c, blank(byId.get(v)!, c.drawing)); paint() }, 'al-out');
+    const head = row(k === 0 ? 'Condition' : `Condition ${k + 1}`, grpSel, outSel);
     if (k > 0) { const x = document.createElement('button'); x.type = 'button'; x.className = 'idlg-x al-del'; x.setAttribute('aria-label', `Remove condition ${k + 1}`); x.innerHTML = XICON; x.onclick = () => { conds.splice(k, 1); paint() }; (head.lastChild as HTMLElement).append(x) }
     box.appendChild(head);
     if (c.drawing) {
-      box.appendChild(row('Condition', sel(drawingOps(c.drawing.kind).map(x => ({ v: x.op, t: x.label })), c.op, 'Condition', v => { c.op = v; refreshName() })));
+      // ERRORS M836: the drawing's condition is the Operator row, as on every other condition
+      box.appendChild(row('Operator', sel(drawingOps(c.drawing.kind).map(x => ({ v: x.op, t: x.label })), c.op, 'Operator', v => { c.op = v; refreshName() })));
       const fixed = document.createElement('span'); fixed.className = 'al-fixed';
-      fixed.textContent = `${c.drawing.name}${c.drawing.level !== undefined ? ` ${c.drawing.level}` : ''}${typeof c.drawing.now === 'number' && Number.isFinite(c.drawing.now) ? ` · now ${numberFormat('en-US', { maximumFractionDigits: 4 }).format(c.drawing.now)}` : ''}`;
+      // ERRORS M837: the drawing's level now in the unit of the place it is drawn on (a price on the chart, the pane's unit)
+      const unit = c.drawing.setId === 'chart' ? 'price' : src.unit;
+      fixed.textContent = `${c.drawing.name}${c.drawing.level !== undefined ? ` ${c.drawing.level}` : ''}${typeof c.drawing.now === 'number' && Number.isFinite(c.drawing.now) ? ` · now ${valueWords(c.drawing.now, unit)}` : ''}`;
       box.appendChild(row('Drawing', fixed));
       return box;
     }

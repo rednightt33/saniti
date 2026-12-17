@@ -2241,6 +2241,11 @@ html.fit #invLegend .rp-autosw{padding:0}
 .al-row{min-height:48px}
 .al-row>.idlg-ctl{flex-wrap:wrap;justify-content:flex-end}
 .idlg-in.al-wide{width:min(260px,52vw)}
+/* ERRORS M838: what a condition reads in two choices, the indicator then its output (ALERTS_MOCKUP boxes 2-4) */
+/* (as specific as the dialog's own select rule, `.idlg select.idlg-in:not(.sm)`, whose auto width let a long title push the
+   output under it) */
+.idlg select.idlg-in.al-grp{width:min(200px,40vw);min-width:0;max-width:none}
+.idlg select.idlg-in.al-out{width:min(136px,28vw);min-width:0;max-width:none}
 .al-fixed{font-size:13px;color:var(--text-2);text-align:right}
 .al-unit{font-size:12.5px;color:var(--text-3)}
 .al-add{align-self:flex-start;margin:4px 0 6px}

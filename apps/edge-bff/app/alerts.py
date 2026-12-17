@@ -278,9 +278,28 @@ def message_of(alert, values):
     return PLACEHOLDER.sub(one, alert.get('message') or '') or f'{alert["ticker"]}, {alert["timeframe"]} {alert["name"]}'
 
 
+def data_words(timeframe, bar_time, data_date, late):
+    """ERRORS M841 (the design system: every figure says the date of its data; ALERTS_MOCKUP box 10): the data a firing
+    read, in one wording for the shell's toast and browser notification, the email and the Alerts page's Log: "Broker data
+    of Wed 16 Dec" for a Flow condition (the broker data's date), "15m bar of 2026-12-17 10:30" for a price one (the bar,
+    WIB), " · late" when the engine was catching up; "" when the firing names neither."""
+    late_s = ' · late' if late else ''
+    if data_date:
+        d = data_date if isinstance(data_date, date) else date.fromisoformat(str(data_date)[:10])
+        return f'Broker data of {d.strftime("%a %d %b")}{late_s}'
+    if bar_time:
+        return f'{timeframe} bar of {bar_time}{late_s}'
+    return 'late' if late else ''
+
+
+def event_of(row):
+    """A log or stream row as the browser reads it: the row with its data words (data_words)."""
+    return {**dict(row), 'data_words': data_words(row['timeframe'], row['bar_time'], row['data_date'], row['late'])}
+
+
 def alert_email(alert, text, fired_at, bar_time, data_date, late):
     when = fired_at.astimezone(WIB).strftime('%a %d %b %Y, %H:%M WIB')
-    data = f'Broker data of {data_date}' if data_date else (f'Bar {bar_time}' if bar_time else '')
+    data = data_words(alert['timeframe'], bar_time, data_date, False)
     lines = [f'{alert["name"]}: {alert["ticker"]}, {alert["timeframe"]}', text, f'Fired {when}.' + (f' {data}.' if data else '')
              + (' Sent late: the alert engine was catching up.' if late else ''),
              'Prices are delayed about 10 minutes. Manage this alert in the Terminal or on the Alerts page.']
@@ -758,7 +777,7 @@ class Alerts:
             if ticker and not TICKER.fullmatch(ticker):
                 raise invalid('ticker', 'ticker is 1 to 12 capital letters or digits')
             rows = await asyncio.to_thread(store.log, p.owner_key, days, ticker or None, before or None)
-            return JSONResponse({'events': jsonable_encoder([dict(r) for r in rows]), 'unread': await asyncio.to_thread(store.unread, p.owner_key)})
+            return JSONResponse({'events': jsonable_encoder([event_of(r) for r in rows]), 'unread': await asyncio.to_thread(store.unread, p.owner_key)})
 
         @app.get('/api/v1/alerts/log.csv')
         async def log_csv(days: int = 30, ticker: str = '', p: Principal = Depends(reader)):
@@ -802,7 +821,7 @@ class Alerts:
                     rows = await asyncio.to_thread(store.events_after, p.owner_key, last)
                     for r in rows:
                         last = r['event_id']
-                        yield f'id: {last}\nevent: fired\ndata: {json.dumps(jsonable_encoder(dict(r)), ensure_ascii=False)}\n\n'
+                        yield f'id: {last}\nevent: fired\ndata: {json.dumps(jsonable_encoder(event_of(r)), ensure_ascii=False)}\n\n'
                     if not rows:
                         yield 'event: ping\ndata: {}\n\n'
                     await asyncio.sleep(STREAM_POLL)

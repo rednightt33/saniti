@@ -75,8 +75,16 @@ Garis dan bentuk yang digambar di chart bisa menjadi target (klik kanan gambar �
   kedua waktunya kecuali diperpanjang.
 - **Fib retracement**: harga level yang dipilih.
 - **Long/short position**: target dan stop.
-- Garis yang digambar di **pane indikator** (mis. pane Flow) mengikuti pengaturan pane itu: bila pengaturan pane
-  berubah, alert membaca garis pada nilai yang baru (kata user: "Alert mengikuti aturan panel yang baru").
+- Garis yang digambar di **pane indikator** (mis. pane Flow FL34) dibuat lewat klik kanan garis itu, "Add alert on
+  horizontal line…". Alert membaca seri pane itu (pengguna memilih seri bila pane menggambar lebih dari satu) dan
+  mengikuti pengaturan pane: bila pengaturan pane berubah, Terminal mengirim seri dengan pengaturan baru ke alertnya,
+  letak garisnya tetap (kata user: "Alert mengikuti aturan panel yang baru"; ERRORS M839). Garis di **Flow Timeline**
+  (panel bawah) belum bisa diberi alert: belum ada seri Flow Timeline yang bisa dihitung alert-worker (ditanyakan,
+  UD344).
+- **Klik kanan** pada gambar langsung memilih gambar itu, jadi menunya menawarkan alertnya (ERRORS M840).
+- Setiap pemberitahuan (toast, notifikasi browser, email, Log) menyebut **tanggal data** yang dibaca: "Broker data of
+  Wed 16 Dec" untuk alert Flow, "15m bar of 2026-12-17 10:30" untuk alert harga, dengan " · late" bila terlambat
+  (ERRORS M841).
 
 **Alert mengikuti gambarnya:** menggeser gambar menggeser alertnya. Menghapus gambar yang dipakai alert bertanya dulu
 ("This drawing is used in an alert. Remove it anyway?") dan, bila diteruskan, ikut menghapus alertnya. Gambar yang dipakai

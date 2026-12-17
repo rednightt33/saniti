@@ -4,7 +4,8 @@
    no rail at the right edge, a panel that does not open from its icon or does not fold back to the rail, the Watchlist
    panel's rows or the Alerts panel's list not drawn, no red dot for an unread firing, a dialog taller than the window, a
    Create that does not send the condition built from the form (Close Crossing the value typed), a sideways scroll, or a
-   page error, at 1440 and 1152 px wide.
+   page error, at 1440 and 1152 px wide; and the fixes of the visual check (ERRORS M836-M840): the dialog's two choices, a
+   right-click on a line, a line on a pane with its alert, its mark and its follow-up of the pane's settings.
    Usage (build the Terminal first: cd apps/edge-bff/terminal && npm run build):
      node verification/terminal_api/alerts/rail_check.mjs [OUT]          screenshots in OUT (else a new temporary directory) */
 import { createRequire } from 'node:module';
@@ -114,6 +115,82 @@ try {
     const sent = created.at(-1);
     check(`${width}: Create sends Close Crossing 4300 on the daily bars, once per bar`, !!sent && JSON.stringify(sent.conditions) === JSON.stringify([{ kind: 'test', test: { kind: 'event', within: 1, signal: { lhs: { kind: 'price', field: 'close' }, op: 'crosses', rhs: { value: 4300 } } } }])
       && sent.timeframe === '1D' && sent.trigger === 'bar' && sent.name === 'Close Crossing 4,300', sent);
+    await page.close();
+  }
+  /* ERRORS M836-M840 (the visual check of 2026-12-17 against ALERTS_MOCKUP.html, UD342 "Perbaiki semua 7"), at 1440 with
+     RSI, Alpha KAMA and FL34 on the chart and an account list that keeps what is created:
+     - the condition reads the indicator, then its output (M838): an Alpha opens on its first signal, the outputs by kind;
+     - a right-click on a line not chosen before offers its alert (M840); the drawing's dialog has one Condition row and an
+       Operator row (M836), its level in the price's format (M837);
+     - a horizontal line on the FL34 pane offers its alert, which reads the pane's series and keeps the pane's set, and
+       carries its alarm mark (M839); a change of the pane's settings sends the alert the new series (M839). */
+  { const page = await browser.newPage({ viewport: { width: 1440, height: 900 } }), created = [], patched = [], list = [ALERT];
+    page.on('pageerror', e => errors.push(`fixes: ${e}`));
+    await page.addInitScript(() => { if (!sessionStorage.getItem('fx')) { sessionStorage.setItem('fx', '1'); localStorage.setItem('ml.broker.collapsed', '1');
+      localStorage.setItem('ml.ind.v1', JSON.stringify([{ def: 'rsi', params: {} }, { def: 'alpha_kama', params: {} }, { def: 'FL34', params: {} }])) } });
+    await stub(page, created);
+    await page.route('**/api/v1/alerts**', r => {
+      const u = new URL(r.request().url()), m = r.request().method();
+      if (u.pathname === '/api/v1/alerts' && m === 'POST') { const b = JSON.parse(r.request().postData()); created.push(b); const a = { ...ALERT, ...b, alert_id: `a_${String(list.length + 1).padStart(20, '0')}` }; list.push(a); return r.fulfill({ status: 201, json: a }) }
+      if (u.pathname === '/api/v1/alerts') return r.fulfill({ json: { alerts: list, held: list.length, unread: 0, limits: { alerts: 1000, emails_day: null, conditions: 5 } } });
+      if (m === 'PATCH') { const id = u.pathname.split('/').pop(), b = JSON.parse(r.request().postData()); patched.push({ id, b }); const a = list.find(x => x.alert_id === id); if (a) Object.assign(a, b, { revision: a.revision + 1 }); return r.fulfill({ json: a ?? {} }) }
+      return r.fallback();
+    });
+    await page.goto(s.origin + '/terminal-app/'); await page.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout: 30000 }); await page.waitForTimeout(2500);
+    const state = () => page.evaluate(() => { const d = document.querySelector('.al-dlg'); if (!d) return null;
+      const txt = x => x?.options[x.selectedIndex]?.text ?? null;
+      return { grp: txt(d.querySelector('select.al-grp')), out: txt(d.querySelector('select.al-out')), outs: [...(d.querySelector('select.al-out')?.options ?? [])].map(o => o.text),
+        labels: [...d.querySelectorAll('.al-cond .al-row > span:first-child')].map(x => x.textContent), fixed: d.querySelector('.al-fixed')?.textContent ?? null,
+        oneLine: (() => { const a = d.querySelector('select.al-grp')?.getBoundingClientRect(), b = d.querySelector('select.al-out')?.getBoundingClientRect(); return !!a && !!b && Math.abs(a.top - b.top) < 2 })() } });
+    await page.locator('.ind-alert[aria-label*="KAMA"]').first().evaluate(b => b.click()); await page.waitForTimeout(500);
+    const kama = await state();
+    check('fixes: an Alpha opens on its first signal, the indicator and its output in two choices on one line, the outputs by kind (M838)',
+      !!kama && /^Alpha KAMA/.test(kama.grp) && kama.out === 'ENTER LONG' && kama.oneLine && kama.outs[0] === '— Signals —' && kama.outs.includes('— Lines —'), kama);
+    await page.screenshot({ path: join(OUT, 'fix_alpha_1440.png') }); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    const cv = await page.evaluate(() => { const c = [...document.querySelectorAll('canvas')].map(c => c.getBoundingClientRect()).sort((a, b) => b.width * b.height - a.width * a.height)[0]; return { x: c.x, y: c.y, w: c.width, h: c.height } });
+    await page.mouse.move(cv.x + cv.w * 0.4, cv.y + cv.h * 0.3); await page.keyboard.press('Alt+KeyT'); await page.waitForTimeout(200);
+    await page.mouse.click(cv.x + cv.w * 0.35, cv.y + cv.h * 0.35); await page.waitForTimeout(150); await page.mouse.click(cv.x + cv.w * 0.75, cv.y + cv.h * 0.2); await page.waitForTimeout(400);
+    await page.keyboard.press('Escape'); await page.mouse.click(5, 450); await page.waitForTimeout(300);
+    const mx = cv.x + cv.w * 0.55, my = cv.y + cv.h * 0.275;
+    await page.mouse.move(mx - 20, my + 3); await page.mouse.move(mx, my); await page.waitForTimeout(200); await page.mouse.click(mx, my, { button: 'right' }); await page.waitForTimeout(400);
+    const items = await page.evaluate(() => [...document.querySelectorAll('.dr-menu.ctx:not([hidden]) .dr-mi span')].map(e => e.textContent));
+    check('fixes: a right-click on a line not chosen before offers its alert first (M840)', items[0] === 'Add alert on trend line…' && items.includes('Remove 1 drawing'), items);
+    await page.locator('.dr-menu.ctx:not([hidden]) .dr-mi', { hasText: 'Add alert' }).first().click(); await page.waitForTimeout(500);
+    const drw = await state();
+    check('fixes: the drawing\'s dialog: Condition (Price, Close) then Operator, its level in the price\'s format (M836, M837)',
+      !!drw && drw.labels.join('|') === 'Condition|Operator|Drawing' && drw.grp === 'Price' && drw.out === 'Close' && /^trend line · now \d{1,3}(,\d{3})*$/.test(drw.fixed), drw);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    const fp = await page.evaluate(() => { const r = [...document.querySelectorAll('.ind-row')].find(e => /Institutional/.test(e.textContent))?.getBoundingClientRect(); return r ? { x: r.x, y: r.y } : null });
+    if (!fp) check('fixes: the FL34 pane is drawn', false, fp);
+    else {
+      const hx = fp.x + 600, hy = fp.y + 55;
+      await page.mouse.move(hx, hy); await page.keyboard.press('Alt+KeyH'); await page.waitForTimeout(300); await page.mouse.click(hx, hy); await page.waitForTimeout(400);
+      await page.keyboard.press('Escape'); await page.mouse.click(5, 450); await page.waitForTimeout(300);
+      await page.mouse.move(hx + 90, hy + 3); await page.mouse.move(hx + 100, hy); await page.waitForTimeout(200); await page.mouse.click(hx + 100, hy, { button: 'right' }); await page.waitForTimeout(400);
+      const pi = await page.evaluate(() => [...document.querySelectorAll('.dr-menu.ctx:not([hidden]) .dr-mi span')].map(e => e.textContent));
+      check('fixes: a line on the FL34 pane offers its alert (M839)', pi[0] === 'Add alert on horizontal line…', pi);
+      if (pi[0] === 'Add alert on horizontal line…') {
+        await page.locator('.dr-menu.ctx:not([hidden]) .dr-mi', { hasText: 'Add alert' }).first().click(); await page.waitForTimeout(500);
+        const pd = await state();
+        await page.screenshot({ path: join(OUT, 'fix_pane_dialog_1440.png') });
+        await page.click('.al-dlg [data-act="ok"]'); await page.waitForTimeout(900);
+        const c = created.at(-1)?.conditions?.[0];
+        check('fixes: the pane line\'s alert reads the pane\'s series (FL34 Level) and keeps the pane\'s set, daily (M839)',
+          !!pd && /^Institutional vs Retail Net/.test(pd.grp) && pd.out === 'Level' && pd.outs.every(o => !/^—/.test(o)) && /%$/.test(pd.fixed)
+          && c?.kind === 'drawing' && /^pane_[0-9a-f]{16}$/.test(c.drawing.set_id) && c.subject.kind === 'flow' && c.subject.metric === 'FL34' && created.at(-1).timeframe === '1D', { pd, c });
+        await page.mouse.click(5, 450); await page.waitForTimeout(600);
+        const marks = await page.evaluate(() => [...document.querySelectorAll('.dr-alarm')].map(b => b.title));
+        check('fixes: the pane line carries its alarm mark (M839)', marks.some(t => /horizontal line/.test(t)), marks);
+        await page.locator('.ind-row', { hasText: 'Institutional' }).locator('[data-act="cfg"]').first().evaluate(b => b.click()); await page.waitForTimeout(600);
+        const moved = await page.evaluate(() => { const d = document.querySelector('.idlg:not(.al-dlg)'), sel = d && [...d.querySelectorAll('select')].find(x => x.options.length > 1);
+          if (!sel) return null; sel.selectedIndex = (sel.selectedIndex + 1) % sel.options.length; sel.dispatchEvent(new Event('change', { bubbles: true })); return sel.value });
+        const okb = page.locator('.idlg:not(.al-dlg) [data-act="ok"]').first(); if (await okb.count()) await okb.click();
+        await page.waitForTimeout(1800);
+        const p = patched.at(-1), sub = p?.b?.conditions?.[0]?.subject;
+        check('fixes: a change of the pane\'s settings sends its alert the pane\'s series as now set, the line kept (M839)',
+          moved !== null && !!sub && sub.metric === 'FL34' && JSON.stringify(sub.params) !== JSON.stringify(c.subject.params) && p.b.conditions[0].drawing.drawing_id === c.drawing.drawing_id, { moved, p });
+      }
+    }
     await page.close();
   }
   /* 1100 px and below: no third column (the chart keeps the screen, the toolbar its own width); the drawer holds the rail */

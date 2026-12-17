@@ -161,7 +161,8 @@ RUN npm run build
 # EXEC-TERMINAL-ALERTS A8 (the user 2026-12-17: "alert own page"): the Alerts page (alerts/, TypeScript + Vite, the
 # approved ALERTS_PAGE_MOCKUP.html) is built here into its dist/ and copied into static/alerts-app. Its data is
 # /api/v1/alerts (app/alerts.py); it reads the Terminal's indicator and Flow registries for the names of what an alert
-# watches (released items only: the release filter).
+# watches: the public build (dist/) released items only (the release filter); the lab build (dist-lab/, ERRORS M835) every
+# item, for the admin on the beta (static/alerts-app-lab, app/main.py page_app).
 FROM node:22-slim AS alerts
 WORKDIR /build/alerts
 COPY alerts/package.json alerts/package-lock.json ./
@@ -211,6 +212,7 @@ COPY --from=broker_pnl /build/static/broker_pnl-app ./static/broker_pnl-app
 COPY --from=leaderboard /build/static/leaderboard-app ./static/leaderboard-app
 COPY --from=watchlist /build/watchlist/dist ./static/watchlist-app
 COPY --from=alerts /build/alerts/dist ./static/alerts-app
+COPY --from=alerts /build/alerts/dist-lab ./static/alerts-app-lab
 COPY --from=admin /build/admin/dist ./static/admin-app
 RUN useradd --uid 10001 --create-home edge && chmod -R a+rX /app/app /app/catalog /app/screener /app/static
 USER edge

@@ -160,7 +160,9 @@ One pure module, used by the worker (the firing) and the Terminal (the dialog's 
 - `edge_bff.alert_events`: the log, one row per firing or not-sent notice: `alert_id`, `owner_key`, `fired_at`,
   `bar_time`, `data_date` (Flow), `late`, `message`, `values` jsonb, `sent` jsonb (toast, browser, email: sent |
   muted_schedule | email_limit | email_failed), `read_at`. Purged after 90 days (UD335 8A) by edge-bff's hourly
-  housekeeping.
+  housekeeping. Every row the log route and the stream send carries `data_words`, the data the firing read in one wording
+  ("Broker data of Wed 16 Dec", "15m bar of 2026-12-17 10:30", " · late"; `app/alerts.py` `data_words`, ERRORS M841),
+  which the toast, the browser notification, the email and the page's Log show as given.
 - `edge_bff.alert_settings`: per owner: default notify, the schedule (`24/7`, `market_hours`, or custom days and hours),
   the last right panel opened.
 - Plan rights (`20261217_011`): `terminal.alerts` (make alerts), `terminal.alerts_max` (Paid 25, every alert counted,
@@ -180,7 +182,7 @@ Public (session; writes with the CSRF header, the `/api/v1/terminal/layouts` way
 | `GET/PATCH/DELETE /api/v1/alerts/{id}` | read; change any field but the ticker (the dialog's Save, a pause or resume; a change of conditions, timeframe or trigger is read by the worker first and starts the alert afresh); delete |
 | `POST /api/v1/alerts/bulk` | pause, resume, delete many |
 | `GET /api/v1/alerts/log?days=&ticker=`, `POST /api/v1/alerts/log/read`, `GET /api/v1/alerts/log.csv` | the log |
-| `GET /api/v1/alerts/stream` | server-sent events of the account's firings (`event: fired`, the log row with `sent` and the alert's `sound`), for the shell's toast, browser notification and sound (`static/edge-app.js` alertNotices: a toast for `sent.toast` = sent, a browser notification for `sent.browser` = sent while EDGE is not seen, the sound with either) |
+| `GET /api/v1/alerts/stream` | server-sent events of the account's firings (`event: fired`, the log row with `sent`, the alert's `sound` and `data_words`), for the shell's toast, browser notification and sound (`static/edge-app.js` alertNotices: a toast for `sent.toast` = sent, a browser notification for `sent.browser` = sent while EDGE is not seen, the sound with either) |
 | `GET/PUT /api/v1/alerts/settings` | notification defaults, schedule, last panel |
 
 Private, edge-bff to the alert-worker (the backtest worker's way: edge-bff is the client, the worker reaches nothing;

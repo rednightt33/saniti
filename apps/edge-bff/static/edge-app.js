@@ -3306,9 +3306,9 @@ const alertNotices = (() => {
     function paint() {
         const more = shown.length - MAX_SHOWN;
         box.innerHTML = shown.slice(-MAX_SHOWN).reverse().map(e => `<div class="edge-alert-toast" data-ev="${e.event_id}" role="status">
-            <div class="eat-top"><b>${esc(e.alert_name)}</b><span class="eat-t">${esc(e.ticker)} · ${esc(WIB.format(new Date(e.fired_at)))} WIB${e.late ? " · late" : ""}</span>
+            <div class="eat-top"><b>${esc(e.alert_name)}</b><span class="eat-t">${esc(e.ticker)} · ${esc(WIB.format(new Date(e.fired_at)))} WIB</span>
             <button type="button" class="eat-x" data-x="${e.event_id}" aria-label="Close this notification">×</button></div>
-            <div class="eat-m">${esc(e.message)}</div>
+            <div class="eat-m">${esc(e.message)}</div>${e.data_words ? `<div class="eat-d">${esc(e.data_words)}</div>` : ""}
             <div class="eat-a"><button type="button" data-open="${e.event_id}">Open chart</button><button type="button" data-log>Log</button></div></div>`).join("")
             + (more > 0 ? `<button type="button" class="edge-alert-more" data-log>+${more} more</button>` : "");
     }
@@ -3323,7 +3323,8 @@ const alertNotices = (() => {
         unread += 1; dot();
         if (toast) { shown.push(e); paint(); }
         if (browser && typeof Notification !== "undefined" && Notification.permission === "granted" && (document.hidden || !document.hasFocus())) {
-            try { const n = new Notification(`${e.alert_name} · ${e.ticker}`, { body:e.message, tag:`edge-alert-${e.event_id}` }); n.onclick = () => { window.focus(); openChart(e); n.close(); }; } catch { /* the browser refused */ }
+            // ERRORS M841: the notice says the date of the data it read (the server's words, as the toast and the Log)
+            try { const n = new Notification(`${e.alert_name} · ${e.ticker}`, { body:e.data_words ? `${e.message}\n${e.data_words}` : e.message, tag:`edge-alert-${e.event_id}` }); n.onclick = () => { window.focus(); openChart(e); n.close(); }; } catch { /* the browser refused */ }
         }
         if ((toast || browser) && e.sound) play(e.sound);
     }

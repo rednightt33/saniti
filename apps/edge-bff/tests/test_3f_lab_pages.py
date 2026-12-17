@@ -29,7 +29,7 @@ from test_3f_public_bundles import missing
 from test_auth_flows import on  # noqa: F401 - the fixture `on` (the switch on)
 from test_phase3a_gates import override, paid_user
 
-LAB_APPS = (('terminal-app', main.TERMINAL_CSP), ('backtest-app', main.BACKTEST_CSP))
+LAB_APPS = (('terminal-app', main.TERMINAL_CSP), ('backtest-app', main.BACKTEST_CSP), ('alerts-app', main.WATCHLIST_CSP))   # alerts: ERRORS M835
 # the pages edge-bff serves (main.py <TAB>_APP, each a /<tab>-app/): a tab of the release file is a page, or a capability
 # domain the shell shows without a page of its own (Phase 4's support.send: the rail's Contact support dialog), which
 # test_live_switch.py holds to its live switch. Derived from main, so a new page or a new page-less domain needs no list
@@ -43,15 +43,15 @@ def beta_on(settings):
 
 @pytest.fixture
 def built(tmp_path, monkeypatch):
-    """Every page's public build, and the Terminal's and Backtest's lab builds, as small stand-ins."""
+    """Every page's public build, and every lab build (the Terminal's, the Backtest's, the Alerts page's), as small stand-ins."""
     for name, title in (('public', 'PUBLIC BUILD'), ('lab', 'LAB BUILD')):
         (tmp_path / name / 'assets').mkdir(parents=True)
         (tmp_path / name / 'index.html').write_text(f'<!doctype html><title>{title}</title>')
         (tmp_path / name / 'assets' / f'index-{name}01.js').write_text('void 0')
     for app in PAGE_APPS:
         monkeypatch.setattr(main, f'{app}_APP', tmp_path / 'public')
-    for app in ('TERMINAL', 'BACKTEST'):
-        monkeypatch.setattr(main, f'{app}_LAB_APP', tmp_path / 'lab')
+    for name in [n for n in vars(main) if n.endswith('_LAB_APP')]:                 # every page that has a lab build
+        monkeypatch.setattr(main, name, tmp_path / 'lab')
 
 
 def served(c, prefix):
@@ -81,17 +81,17 @@ def test_on_the_beta_with_the_switch_off_the_owner_gets_the_lab_build_and_a_visi
 def test_on_the_beta_with_the_switch_on_only_the_admin_past_the_second_factor_gets_the_lab_build(settings, store,
                                                                                                built):
     with TestClient(create_app(beta_on(settings), store, FakeOrc())) as c:
-        assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * 2             # a visitor
+        assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * len(LAB_APPS)             # a visitor
         alice = paid_user(store, 'alice')
         r = c.post('/api/v1/auth/sign-in', headers=ORIGIN, json={'login': alice['username'], 'password': 'alice-password'})
         assert r.status_code == 200, r.text
-        assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * 2             # a paid account
+        assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * len(LAB_APPS)             # a paid account
     with TestClient(create_app(beta_on(settings), store, FakeOrc())) as c:
         r = c.post('/api/v1/auth/sign-in', headers=ORIGIN, json={'login': 'owner', 'password': 'local-test-password'})
         assert r.status_code == 403 and r.json()['error']['code'] == 'MFA_REQUIRED', r.text
-        assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * 2             # the second factor not passed
+        assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * len(LAB_APPS)             # the second factor not passed
         sign_in_admin(c, store)
-        assert [served(c, p) for p, _ in LAB_APPS] == [('lab', 200)] * 2
+        assert [served(c, p) for p, _ in LAB_APPS] == [('lab', 200)] * len(LAB_APPS)
 
 
 def with_lab(monkeypatch, item=None, tab=None):
@@ -134,23 +134,23 @@ def test_with_the_switch_on_the_lab_build_goes_only_to_the_admin_holding_every_i
         others = sorted({f for k in releases.KINDS if k != kind for f in releases.FAMILIES_OF_KIND[k]})
         if whole:
             assert item in listed                                                   # held whole by the plan
-            assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * 2     # one kind whole opens nothing
+            assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * len(LAB_APPS)     # one kind whole opens nothing
             for family in others:
                 override(store, user['user_id'], family, json.dumps({'all': True}))
         else:
             assert item not in listed                                               # the catalogs hide the lab item
-            assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * 2     # and so does the page
+            assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * len(LAB_APPS)     # and so does the page
             for family in others:
                 override(store, user['user_id'], family, json.dumps({'all': True}))   # every item of every other kind
             assert item not in [e['id'] for e in c.get(f'/api/v1/catalog/{kind}').json()['entries']]
-            assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * 2
+            assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * len(LAB_APPS)
             for family in releases.FAMILIES_OF_KIND[kind]:
                 override(store, user['user_id'], family, json.dumps({'all': True}))   # and every item of this kind
         assert item in [e['id'] for e in c.get(f'/api/v1/catalog/{kind}').json()['entries']]
-        assert [served(c, p) for p, _ in LAB_APPS] == [('lab', 200)] * 2
+        assert [served(c, p) for p, _ in LAB_APPS] == [('lab', 200)] * len(LAB_APPS)
     with TestClient(create_app(beta_on(settings), store, FakeOrc())) as c:
         sign_in_admin(c, store)                                                     # user #1, '*'
-        assert [served(c, p) for p, _ in LAB_APPS] == [('lab', 200)] * 2
+        assert [served(c, p) for p, _ in LAB_APPS] == [('lab', 200)] * len(LAB_APPS)
 
 
 @pytest.mark.parametrize('kind', ['dataset', 'indicator'])
@@ -172,14 +172,14 @@ def test_a_preview_item_shuts_the_lab_build_only_when_a_build_carries_its_kind(s
     with TestClient(create_app(beta_on(settings), store, FakeOrc())) as c:
         admin_access_account(c, store, f'm820_{kind}', tuple((f, json.dumps({'all': True})) for f in every))
         expected = ('lab', 200) if kind in releases.SERVED_ONLY_TO_HOLDERS else ('public', 404)
-        assert [served(c, p) for p, _ in LAB_APPS] == [expected] * 2
+        assert [served(c, p) for p, _ in LAB_APPS] == [expected] * len(LAB_APPS)
 
 
 def test_on_the_live_site_nobody_gets_a_lab_build(settings, store, built):
     with TestClient(create_app(live_of(settings), store, FakeOrc())) as c:
-        assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * 2
+        assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * len(LAB_APPS)
         sign_in_admin(c, store)
-        assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * 2             # '*' included
+        assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * len(LAB_APPS)             # '*' included
 
 
 def tab_statuses(c, prefix):
@@ -267,7 +267,7 @@ def test_on_the_live_site_even_a_principal_holding_admin_access_gets_no_lab_code
     monkeypatch.setattr(principal.Principal, 'can', lambda self, cap: True)
     with TestClient(create_app(live_of(settings), store, FakeOrc())) as c:
         sign_in_admin(c, store)
-        assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * 2
+        assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * len(LAB_APPS)
         for tab in sorted(releases.CURRENT.tabs()):
             with_lab(monkeypatch, tab=tab)
             assert tab_statuses(c, f'{tab}-app') == (404, 404), tab
@@ -279,7 +279,12 @@ LAB_PROBE = re.search(r"export const LAB_PROBE = '([\w.-]+)';", (Path(main.__fil
                       .read_text(encoding='utf-8')).group(1)
 REAL_BUILDS = {'TERMINAL_APP': (main.TERMINAL_APP,), 'TERMINAL_LAB_APP': (main.TERMINAL_LAB_APP,),
                'BACKTEST_APP': (main.BACKTEST_APP, main.STATIC.parent / 'backtest' / 'dist'),
-               'BACKTEST_LAB_APP': (main.BACKTEST_LAB_APP, main.STATIC.parent / 'backtest' / 'dist-lab')}
+               'BACKTEST_LAB_APP': (main.BACKTEST_LAB_APP, main.STATIC.parent / 'backtest' / 'dist-lab'),
+               # ERRORS M835: the Alerts page names what an alert watches from the registries, lab items included for the admin
+               'ALERTS_APP': (main.ALERTS_APP, main.STATIC.parent / 'alerts' / 'dist'),
+               'ALERTS_LAB_APP': (main.ALERTS_LAB_APP, main.STATIC.parent / 'alerts' / 'dist-lab')}
+# the pages whose script starts a Web Worker (its file named by the script, under the same assets)
+WITH_WORKER = {'terminal-app', 'backtest-app'}
 
 
 def named(c, prefix, text):
@@ -305,7 +310,8 @@ def test_the_real_lab_builds_are_served_whole_to_the_owner_and_not_at_all_to_a_v
         if folder is None:
             missing(f'{name}: not built ({", ".join(str(f) for f in places)}; npm run build in the page)')
         monkeypatch.setattr(main, name, folder)
-    pages = (('terminal-app', 'TERMINAL_APP', 'TERMINAL_LAB_APP'), ('backtest-app', 'BACKTEST_APP', 'BACKTEST_LAB_APP'))
+    pages = (('terminal-app', 'TERMINAL_APP', 'TERMINAL_LAB_APP'), ('backtest-app', 'BACKTEST_APP', 'BACKTEST_LAB_APP'),
+             ('alerts-app', 'ALERTS_APP', 'ALERTS_LAB_APP'))
     with TestClient(create_app(settings, store, FakeOrc())) as c:
         lab_files = {}
         for prefix, public, lab in pages:
@@ -325,9 +331,12 @@ def test_the_real_lab_builds_are_served_whole_to_the_owner_and_not_at_all_to_a_v
             page = c.get(f'/{prefix}/')
             # the lab build, with the hints of its page's first reads the owner ('*') is named (UD199, app/shell_files.py)
             first = ''.join(fetch_hint(u) for u in c.app.state.first_reads.get(prefix.removesuffix('-app'), ()))
-            assert first and page.text == with_hints((getattr(main, lab) / 'index.html').read_text(), first), prefix
+            # (a page that asks nothing at once, the Alerts page, has no hints: its lab document as built)
+            lab_doc = (getattr(main, lab) / 'index.html').read_text()
+            assert page.text == (with_hints(lab_doc, first) if first else lab_doc), prefix
+            assert first or prefix not in WITH_WORKER, prefix                                   # the Terminal's and Backtest's
             files = named(c, prefix, page.text)
-            assert any(f.endswith('.js') and 'worker' in f for f in files), files               # its Web Worker too
+            assert prefix not in WITH_WORKER or any(f.endswith('.js') and 'worker' in f for f in files), files   # its Web Worker
             probe = c.get(f'/{prefix}/lab/assets/{LAB_PROBE}')                                  # L11: the owner's 200
             assert probe.status_code == 200 and b'lab build probe' in probe.content, (prefix, probe.status_code)
             for f in files:
