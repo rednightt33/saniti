@@ -81,6 +81,9 @@ EDGE_BFF_SOURCES = frozenset({SUPPORT_SOURCE, ACCOUNT_SOURCE})
 # counts come with the request, accepted only in the fixed shape parse_redis_check checks: dates, counts per timeframe,
 # tickers, enumerations and an error class, never free text.
 REDIS_CHECK_SOURCE = "IDX_Redis_Check"
+# EXEC-IDX-REDIS-PILOT tahap 2 ("worker diam > 60 s di jam bursa"): idx-redis-worker's watch, a notice when its feed falls
+# silent in a session of the exchange and when it comes back (idx_redis_worker.silence_event)
+REDIS_WATCH_SOURCE = "IDX_Redis_Watch"
 PUBLISH_SIGNAL_TABLE = "public.terminal_publish_signal"
 PUBLISH_TRIGGER_SOURCES = PRICE_MONITORING_SOURCES | {STOCKBIT_SOURCE, PUBLISH_REQUEST_SOURCE}
 RAILWAY_API_URL = "https://backboard.railway.com/graphql/v2"
@@ -92,7 +95,7 @@ mutation RunCronNow($input: DeploymentInstanceExecutionCreateInput!) {
 SUPPORTED_SOURCES = PRICE_MONITORING_SOURCES | {"Monitoring_Feature04", STOCKBIT_SOURCE, FRESHNESS_SOURCE, HEALTH_SOURCE,
                                                 CONSENSUS_SOURCE, AUDIT_QUEUE_SOURCE, POSTGRES_RESTART_SOURCE,
                                                 PUBLISH_REQUEST_SOURCE, BASIS_SOURCE, SUPPORT_SOURCE,
-                                                REDIS_CHECK_SOURCE, ACCOUNT_SOURCE}
+                                                REDIS_CHECK_SOURCE, ACCOUNT_SOURCE, REDIS_WATCH_SOURCE}
 MAX_REQUEST_BYTES = 16_384
 MAX_TELEGRAM_TEXT = 4_000
 JAKARTA_TZ = ZoneInfo("Asia/Jakarta")
@@ -580,6 +583,55 @@ def parse_redis_check(execution_id: str, details: object) -> RedisCheckReport:
     return RedisCheckReport(execution_id, bool(match.group(1)), session, run_time, error,
                             {tf: dict(timeframes[tf]) for tf in REDIS_CHECK_TIMEFRAMES if tf in timeframes},
                             tuple(items), details["more_items"])
+
+
+REDIS_WATCH_ID = re.compile(r"^idx-redis-watch-(silent|resumed)-(\d{4}-\d{2}-\d{2})-(\d{4})$")
+CLOCK = re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$")
+
+
+@dataclass(frozen=True)
+class RedisWatchNotice:
+    execution_id: str
+    event: str
+    at: datetime
+    last_frame: str
+    silent_s: int
+    sockets_open: int
+    sockets_planned: int
+    reconnects: int
+
+
+def parse_redis_watch(execution_id: str, details: object) -> RedisWatchNotice:
+    """idx-redis-worker's watch notice (idx_redis_worker.watch_details), checked field by field; else a ValueError (400)."""
+    match = REDIS_WATCH_ID.fullmatch(execution_id)
+    keys = {"event", "at", "last_frame", "silent_s", "sockets_open", "sockets_planned", "reconnects"}
+    if not match or not isinstance(details, dict) or set(details) != keys or details["event"] != match.group(1):
+        raise ValueError("invalid redis watch notice")
+    whole = lambda v, top: not isinstance(v, bool) and isinstance(v, int) and 0 <= v <= top
+    try:
+        at = datetime.strptime(str(details["at"]), "%Y-%m-%d %H:%M:%S").replace(tzinfo=JAKARTA_TZ)
+    except ValueError:
+        raise ValueError("invalid redis watch notice time") from None
+    if (at.date().isoformat() != match.group(2) or at.strftime("%H%M") != match.group(3)
+            or not (isinstance(details["last_frame"], str) and CLOCK.fullmatch(details["last_frame"]))
+            or not whole(details["silent_s"], 7 * 86400) or not whole(details["sockets_open"], 10_000)
+            or not whole(details["sockets_planned"], 10_000) or not whole(details["reconnects"], 10_000_000)):
+        raise ValueError("invalid redis watch notice detail")
+    return RedisWatchNotice(execution_id, details["event"], at, details["last_frame"], details["silent_s"],
+                            details["sockets_open"], details["sockets_planned"], details["reconnects"])
+
+
+def build_redis_watch_message(notice: RedisWatchNotice) -> str:
+    when = notice.at.strftime("%a %d %b %Y %H:%M:%S")
+    sockets = f"{notice.sockets_open} dari {notice.sockets_planned} koneksi TradingView terbuka, {notice.reconnects} sambung ulang"
+    if notice.event == "silent":
+        minutes = max(1, round(notice.silent_s / 60))
+        return (f"⚠️ Harga tertunda 10 menit (Redis) berhenti di jam bursa — {when} WIB\n"
+                f"Tidak ada data dari TradingView sejak {notice.last_frame} WIB (sekitar {minutes} menit). {sockets}.\n"
+                "Grafik Terminal tetap menampilkan harga tersimpan; badge harga hari ini berhenti. "
+                "Lihat log layanan idx-redis-worker di Railway.")
+    return (f"✅ Harga tertunda 10 menit (Redis) mengalir lagi — {when} WIB\n"
+            f"Data terakhir {notice.last_frame} WIB. {sockets}.")
 
 
 def build_redis_check_message(report: RedisCheckReport) -> str:
@@ -1772,6 +1824,8 @@ class TelegramMonitor:
             health = parse_edge_account(execution_id, details)
         if source_table == REDIS_CHECK_SOURCE:
             health = parse_redis_check(execution_id, details)
+        if source_table == REDIS_WATCH_SOURCE:
+            health = parse_redis_watch(execution_id, details)
         if source_table == PUBLISH_REQUEST_SOURCE:
             loader, changed = parse_publish_request(execution_id, details)
             with psycopg.connect(self.database_url) as connection:
@@ -1841,6 +1895,8 @@ class TelegramMonitor:
                     message_ids.append(self.send_message(self.token, self.chat_id, build_account_message(summary)))
                 elif isinstance(summary, RedisCheckReport):      # the worker sends a scheduled one only with a finding
                     message_ids.append(self.send_message(self.token, self.chat_id, build_redis_check_message(summary)))
+                elif isinstance(summary, RedisWatchNotice):      # each silence and each return, once
+                    message_ids.append(self.send_message(self.token, self.chat_id, build_redis_watch_message(summary)))
                 elif isinstance(summary, ConsensusReport):       # every weekly report is sent, a clean one included
                     message_ids.append(self.send_message(self.token, self.chat_id, build_consensus_message(summary)))
                 elif isinstance(summary, StockbitUpdateSummary):

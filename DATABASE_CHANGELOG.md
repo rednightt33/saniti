@@ -1,10 +1,27 @@
 # Database changelog
 
-## 2026-12-16 — EXEC-EDGE-ALGO-FLOW: migration 20261216_100 (EDGE algo full build reads Feature 05 once per batch) — WRITTEN, NOT APPLIED; the first full build ran with Postgres at 8 GB for a while (ERRORS M816, M817)
+## 2026-12-16 — EXEC-EDGE-ALGO-FLOW step 5: the first full build of `edge_algo_pick`, `edge_algo_member` and `edge_algo_day` on the shared database (a large write)
+
+The user 2026-12-16: "Langsung semua saham", then "B lalu A / once done kembalikan ke awal dan drop cache" (UD320).
+- **Source:** `Feature_05_Foreign_Domestic_Broker_Detail` (Regular board, 2016 to 2026-12-15), `Price_Stock_Indonesia_IDX`
+  (final daily closes), `idx_event_annotation` (corporate actions), the common stocks of `feature_09_universe()`; rule
+  version 1 of migration `20261215_100`. Writer: terminal-publisher mode `edge_algo` (deployment `b3d43083`,
+  `refresh_edge_algo(2026-12-15, 'full', NULL, <40 stocks>)` per batch, each its own transaction), 16:42-18:17 UTC.
+- **Time:** the first 40 stocks 40 minutes at 2 GB (the per-stock read waiting on the disk, ERRORS M819); the next 21
+  batches 2.5-3 minutes each with Postgres at 8 GB; 5,555 s for the refresh, 5,717 s for the run with its files.
+- **Read back (pgweb, 2026-12-16 18:19 UTC):** 862 stocks; `edge_algo_pick` 72,877 rows (25,794 `ok`), `edge_algo_member`
+  557,739, `edge_algo_day` 1,379,936 (through 2026-12-15); 350 MB with indexes (estimate was 0.6-0.8 GB). Marks: A3 10,412
+  sessions, A5 3,057, A4 854, A6 64,615, A7 2,472. The run's own count: 862 refreshed, 435 whose last pick is not
+  available (short history or fewer than 3 followers), 1,724 files (two parts a stock, 38.2 MB), no error.
+- **After:** the publisher back on `daily` (`b7f68fc6`); the cache dropped (6.39 → 0.34 GB, 18:21 UTC); the limit back to
+  2 GB and 4 vCPU on 2026-12-17 00:46-00:47 UTC (RAILWAY_CHANGELOG). Not yet checked: the beta's lab Terminal drawing the
+  lines with the admin's login (the user's), the large test (step 7, its own go).
+
+## 2026-12-16 — EXEC-EDGE-ALGO-FLOW: migration 20261216_100 (EDGE algo full build reads Feature 05 once per batch) — WRITTEN, NOT APPLIED; the first full build ran with Postgres at 8 GB for a while (ERRORS M819, M820)
 
 The user 2026-12-16: "B lalu A / once done kembalikan ke awal dan drop cache" (UD320: B, the limit raised for the build
 running; A, the build's read changed for good).
-- **B (on dev):** the Postgres limit 2 → 8 GB at 17:20 UTC through the per-service limit call (no restart, M817), while the
+- **B (on dev):** the Postgres limit 2 → 8 GB at 17:20 UTC through the per-service limit call (no restart, M820), while the
   publisher's `edge_algo` run (deployment `b3d43083`, started 16:42 UTC) went on: its first 40 stocks took 40 minutes at
   2 GB, the next batches about 3 minutes each. Back to 2 GB and the cache dropped after the run (entry to follow).
 - **A (`20261216_100_edge_algo_staged_read.sql`, on the branch):** `CREATE OR REPLACE` of `refresh_edge_algo` and
@@ -52,6 +69,22 @@ first of the four EDGE algo steps, each with its own go: migration, publisher de
 - Not a large write (empty tables; Postgres memory 0.34 GB before and after; no restart). `DATABASE_SCHEMA.md`: the three
   tables are written by the daily schema refresh (`database-schema-docs.yml`, 18:17 UTC; a large read, ERRORS M350), not
   by hand. Logs: `verification/edge_algo/jobs/migration20261215_100_{dryrun,apply}.log`.
+## 2026-12-16 — EXEC-SYNC-15DES: migrations 20261215_052 (the Backtest for the admin only) and _053 (the default plan's intraday) applied with the promotion of `live`
+
+The user 2026-12-16, answering the question that named the promotion and these two migrations: "Ok, sync with main juga sebelum deploy."
+
+- **When:** after `live` moved to `2efd0af0` and edge-bff-live called its own terminal-api (`terminal-api-live`, which
+  runs the intraday-cut code), RAILWAY_CHANGELOG.md this date. No user run (`edge_jobs` 0, `orc_turns` 0).
+- **Jobs (orc-test-runner, `scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py`, `DATABASE_URL` set for
+  the run and removed, `VAR_REMOVED`):** DRYRUN then APPLY,
+  `verification/edge_multiuser/jobs/migration20261215_052_053{,_apply}.params.json` and `_dryrun.log`/`_apply.log`.
+  sha256: `052` `28f71c4a…`, `053` `4db00018…` (APPLIED.sha256).
+- **Read back (the APPLY job's probes, the same as the DRYRUN's):** no `backtest.*` row on the plans free, guest and paid
+  (the admin plan holds `*`); the 9 `backtest.*` capabilities kept; 0 overrides touched; 175 stored backtest jobs kept;
+  the default plan's `terminal.dataset` `{"ids": ["price", "intraday"]}`, the guest plan's `{"ids": ["price"]}`, Paid's
+  `{"all": true}`; 2 accounts.
+- **Not applied:** `20261215_054` (held until the user's go) and `20261215_100` (EDGE algo, another session's).
+
 ## 2026-12-16 — EXEC-SYNC-15DES SY8: login `terminal_api_live_login` for the live site's own terminal-api (a role, no table changed)
 
 The user 2026-12-16: "Oke, proceed." (SY10: create the empty service `terminal-api-live` with its variables, and the

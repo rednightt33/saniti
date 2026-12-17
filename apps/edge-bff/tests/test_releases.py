@@ -275,11 +275,9 @@ def own_definition(kind, item_id, key):
     return None
 
 
-# Kinds the server hands out only to a principal holding the item, so shipped code may name them: no definition or
-# formula of theirs is in a page. dataset (UD215 A): terminal-api's data sets reach a page only through the gateway's
-# check (terminal_access._dataset), the live prices only through /api/v1/live/bars, which needs terminal.dataset:live
-# (tests below: test_the_live_route_needs_its_data_sets_capability). A page names "live" to ask for it and is refused.
-SERVED_ONLY_TO_HOLDERS = {'dataset': 'served only through the server checks of terminal.dataset:<id>'}
+# releases.SERVED_ONLY_TO_HOLDERS: the kinds a page may name (what it rests on: test_the_live_route_needs_its_data_sets_
+# capability below)
+SERVED_ONLY_TO_HOLDERS = releases.SERVED_ONLY_TO_HOLDERS
 
 
 def named_in_code(current, preview_home=False):
@@ -805,4 +803,6 @@ def test_the_live_route_needs_its_data_sets_capability(settings, store):
             out |= needs(d)
         return out
     assert 'terminal.dataset:live' in needs(route.dependant)
+    hourly = next(r for r in app.routes if isinstance(r, APIRoute) and r.path == '/api/v1/live/hourly')
+    assert 'terminal.dataset:live_hourly' in needs(hourly.dependant)
     assert set(SERVED_ONLY_TO_HOLDERS) <= set(KINDS)

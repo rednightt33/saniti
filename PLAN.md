@@ -28,7 +28,7 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
 ## ALPHA-SMI-MTF — dipindah ke `EXEC.md` EXEC-ALPHA-SMI-MTF (dimulai 2026-12-14: "mulai kerjakan UD235 di branch")
 
-## PG-MEMORY-SCRIPT — `scripts/set_postgres_memory.py` through the per-service limit call (ERRORS M817; found 2026-12-16)
+## PG-MEMORY-SCRIPT — `scripts/set_postgres_memory.py` through the per-service limit call (ERRORS M820; found 2026-12-16)
 
 - **What:** the script cannot change the Postgres limit any more (its cron margin counts postgres-memory-cron itself, its
   activity guard needs a role an agent does not have, and `railway config apply` carries the project's drift). On

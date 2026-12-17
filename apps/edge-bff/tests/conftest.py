@@ -322,7 +322,9 @@ def built_pages(request, monkeypatch):
 RIGHTS_CHANGES = ('20261215_052_edge_bff_backtest_admin_only.sql', '20261215_053_edge_bff_default_plan_intraday.sql')
 # A rights change that waits for a go of its own (the Terminal's next stage, the user 2026-12-15: "Sampai saya kasih go
 # nanti"): not in the shared test database and not in the plan snapshot of ACCESS_MATRIX.md until it is applied.
-HELD_CHANGES = ('20261215_054_edge_bff_terminal_next_stage_broker.sql',)
+HELD_CHANGES = ('20261215_054_edge_bff_terminal_next_stage_broker.sql',
+                # the hourly candle for visitors and Free (SY1b, SY13 B): applied with the release of live_hourly only
+                '20261216_050_edge_bff_live_hourly_release.sql')
 
 
 class rights_changed:

@@ -23,7 +23,7 @@ URL = os.environ.get('PUBLISHER_TEST_POSTGRES_URL')
 pytestmark = pytest.mark.skipif(not URL, reason='PUBLISHER_TEST_POSTGRES_URL is not set (a throwaway Postgres)')
 MIGRATIONS = Path(__file__).resolve().parents[3] / 'database/migrations'
 EDGE = MIGRATIONS / '20261215_100_edge_algo.sql'
-# ERRORS M816: the staged read of the full build replaces the two functions of 20261215_100; the tests run the newest
+# ERRORS M819: the staged read of the full build replaces the two functions of 20261215_100; the tests run the newest
 STAGED = MIGRATIONS / '20261216_100_edge_algo_staged_read.sql'
 CORP = ('20261130_002_corporate_action_payout.sql', '20261130_003_corporate_action_dates_and_statuses.sql')
 
@@ -600,7 +600,7 @@ def test_the_publisher_reads_the_new_columns_into_both_parts(db, world):
 
 
 def test_the_full_build_stages_its_stocks_in_one_read_and_writes_what_a_stock_reading_its_own_rows_writes(db, world):
-    """ERRORS M816: a full build reads the Regular rows of every stock of the call in one statement (ea_src) instead of one
+    """ERRORS M819: a full build reads the Regular rows of every stock of the call in one statement (ea_src) instead of one
     index walk per stock; a stock the call did not stage (a correction from its first session, here) reads its own rows.
     Both write the same rows, for every kind of stock the world holds (the plain market, an uncertain basis and a dividend,
     the fall with A3-A7 marks, a dividend in the fall, broker prices on another basis, the valley, a new listing)."""

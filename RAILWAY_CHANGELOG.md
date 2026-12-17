@@ -1,5 +1,65 @@
 # Railway changelog
 
+## 2026-12-16/17 — EDGE algo's first full build (EXEC-EDGE-ALGO-FLOW step 5): terminal-publisher in mode `edge_algo`, then back to `daily`; Postgres 2 → 8 → 2 GB (CPU back to 4); the cache dropped
+
+- **The user's words (2026-12-16):** "Langsung semua saham" (the build of every stock, asked with its two uploads), then,
+  when the build waited on the disk (ERRORS M819), "B lalu A / once done kembalikan ke awal dan drop cache" (UD320) and
+  "Terus monitor, jangan sampai tidak ada proses yang berjalan".
+- **Order:**
+  1. `TERMINAL_PUBLISH_MODE=edge_algo` (`--skip-deploys`), **terminal-publisher `b3d43083`** SUCCESS 16:40 UTC (a CLI upload
+     of `git archive 2efd0af0 apps/terminal-publisher`, tree `5314c9f2`, the same code as `6dc97c51`); Run Now 16:41 UTC.
+  2. 17:20 UTC: **Postgres limit 2 → 8 GB** through the per-service limit call (`scripts/set_postgres_memory.py` refused,
+     ERRORS M820): no restart, the run went on.
+  3. The run ended `done` 18:17 UTC: 862 stocks, 1,379,936 day rows, 72,877 picks, 1,724 files (38.2 MB), 5,717 s, no
+     error (DATABASE_CHANGELOG).
+  4. `TERMINAL_PUBLISH_MODE=daily`, **terminal-publisher `b7f68fc6`** SUCCESS 18:19 UTC (the same tree; no run started;
+     rollback not needed: the code is the same). The scheduled runs of 23:05 and 00:32 UTC ran `daily` (`done`, EDGE algo
+     step 6.8 s and 1.1 s: no new broker session yet, broker data through 2026-12-15).
+  5. 18:21 UTC: the cache dropped (`restart_postgres.py --evict-now`): 6.39 → 0.34 GB.
+  6. 2026-12-17 00:46 UTC (after about six hours in which this session's worker was down): **Postgres limit 8 → 2 GB**,
+     then 00:47 UTC CPU 24 → 4 (the first call had set it, M820); read back `{cpu: 4, memoryBytes: 2000000000}`,
+     `railway config plan` shows no Postgres difference, Postgres not restarted, both sites `/ready` 200.
+- **Not changed:** no edge-bff, edge-bff-live, terminal-api or worker deploy; no migration (20261216_100 written, not
+  applied).
+
+## 2026-12-16 — The live site on `2efd0af0` (`37ef9a05` → `2efd0af0`, 880 commits) with a terminal-api of its own (`terminal-api-live`); the beta (`edge-bff`) on `2efd0af0` first; migrations 052 and 053
+
+- **The user's words (2026-12-16):** "Ok, sync with main juga sebelum deploy.", answering the question that named the push of `main` (the beta only) and
+  then the promotion of `live` (what visitors, Free and Paid see; the push of `live`, the healthcheck of
+  `terminal-api-live`, migrations `052` and `053`, edge-bff-live pointed at `terminal-api-live`, the smoke; `054` and the
+  EDGE algo migration held; the rollback). For Free the same message: "tapi free OK hanya per jam juga" (SY13 B).
+- **Sync (AGENTS.md "Deploys"):** `main` had moved to `07f2d554` (another session; the beta `00909eab` on it, not
+  recorded by it when read: recorded here); merged into the session branch (three record conflicts, both sides kept, the
+  session's ERRORS renumbered M810-M815), the targeted tests on the merged result green (edge-bff 180, Terminal 24,
+  terminal-api 225). Nothing waiting on edge-bff, edge-bff-live, terminal-api-live, telegram-monitor.
+- **The beta, `main` `07f2d554` → `2efd0af0` (16:30 UTC):** `edge-bff` `6afcae9d` SUCCESS on `2efd0af0`, `/version`
+  `2efd0af0`, `/ready` 200; rollback `00909eab`. telegram-monitor and screener-worker SKIPPED.
+- **Before the move of `live`:** no user run (`edge_jobs` 0, `orc_turns` 0); `terminal-api-live`'s healthcheck set to
+  `/ready`, timeout 120 (Railway tool `update-service`, applied at its next deployment).
+- **`live` `37ef9a05` → `2efd0af0` (16:35 UTC, fast-forward):** no deployment started on either live service in six
+  minutes (no GitHub deployment record for the push either; ERRORS M817). Both deployed from their GitHub source at
+  that commit with Railway's `serviceInstanceDeployV2` (16:41, the dashboard's deploy of a commit, not a CLI upload):
+  `terminal-api-live` `532c6fa5` SUCCESS (its healthcheck passed: the new code accepts `terminal_api_live_login`; its
+  `RAILWAY_PRIVATE_DOMAIN` `terminal-api-live.railway.internal`), `edge-bff-live` `c6013a2d` SUCCESS, `/version`
+  `2efd0af0`, `/ready` 200.
+- **edge-bff-live pointed at its own API (16:42):** `EDGE_TERMINAL_URL` `http://${{terminal-api-live.RAILWAY_PRIVATE_DOMAIN}}:8080`
+  (was `${{edge-bff.EDGE_TERMINAL_URL}}`), `TERMINAL_PROXY_KEY` `${{terminal-api-live.TERMINAL_PROXY_KEY}}` (was
+  `${{terminal-api.TERMINAL_PROXY_KEY}}`), one change, `edge-bff-live` `a0a3d1e8` SUCCESS. Read back: the login
+  `terminal_api_live_login` holds 2 database sessions (nothing else calls the service); `scripts/live_branch_services.py`
+  0 problems (the shared workers and telegram-monitor in its SHARED list).
+- **Migrations `052` and `053` (16:47):** DATABASE_CHANGELOG.md this date.
+- **Smoke from outside:** HTTP (`http_smoke.py`): `/ready` 200, CSP and HSTS, a visitor's BBCA 200 and TLKM refused
+  with the sign-in words, 68 routes none unexpected, registration closed, foreign origin and unknown sign-in refused.
+  Browser (`browser_smoke.cjs`, /terminal): BBCA's chart, Statistics and the locked Flow Timeline; no Monitor, no model
+  list; the rail lists Leaderboard; two 401s are a visitor's session read. Examples (`example_smoke.py`): radar,
+  overview, watchlist, screener and sector OK, each click a "Sign in to open <tab>" box; the Backtest has no example for a
+  visitor (052). Both smoke scripts corrected first (ERRORS M816).
+- **Rollback:** `live` back to `37ef9a05` (EXEC option A), edge-bff-live's two variables back to the references above
+  (then `terminal-api-live` is unused), or edge-bff-live redeploy `ac4309fa`. The migrations stay (rights: a plan row can
+  be given back by a new migration).
+- **IaC:** `.railway/railway.ts` declares `terminal-api-live`'s healthcheck; `railway config plan` lists neither live
+  service (the drift of other services, listed in the entry of `terminal-api-live`'s source, remains).
+
 ## 2026-12-16 — The beta on `2efd0af0` (another session's push of `main`, EXEC-SYNC-15DES SY1b and UD215 A), carrying this session's `07f2d554`
 
 - Read 2026-12-16 16:35 UTC while merging `main` into this session's branch: `main` `07f2d554` → `2efd0af0` (pushed by
@@ -29,7 +89,10 @@
 - **Result:** **terminal-publisher `6dc97c51`** SUCCESS 16:30 UTC (rollback `1d46e4bd`). A cron service: the upload
   started no run (its deployment log is empty); schedule `0,30 0,1,12 * * *`, the 12 variable names and nothing staged
   (read back). Local tests on `07f2d554`: 398 passed, 31 skipped (they need a disposable PostgreSQL).
-- **What its first run changes (the next scheduled one, 07:30 WIB 2026-12-17 at the latest):** the Overview, Sector,
+- **Correction (2026-12-17, ERRORS M821):** the rebuild below did not happen and was not due: the unrecorded upload
+  `10e2031b` (2026-12-15 07:01 UTC, another session's) already ran the stamp fix, its run at 10:08 UTC rebuilt the four
+  families; the runs of 2026-12-16 23:05 and 2026-12-17 00:32 UTC found them `unchanged`.
+- **What its first run changes (as written before the correction):** the Overview, Sector,
   Leaderboard and Broker P&L files rebuilt once (their stamps now cover the functions their functions call, M717), the
   same numbers; the EDGE algo step calls `refresh_edge_algo(<broker date>, 'daily')`, which builds nothing before the
   first full build (DRYRUN `3d9059e3`: 0 stocks in 1.2 s), so no EDGE algo file is written and the beta's lab Terminal

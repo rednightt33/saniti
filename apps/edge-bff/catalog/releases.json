@@ -241,7 +241,7 @@
     {"kind": "dataset", "id": "intraday", "stage": "released"},
     {"kind": "dataset", "id": "reference", "stage": "released"},
     {"kind": "dataset", "id": "live", "stage": "lab"},
-    {"kind": "dataset", "id": "live_hourly", "stage": "lab"}
+    {"kind": "dataset", "id": "live_hourly", "stage": "preview"}
   ],
   "tabs": [
     {"id": "terminal", "stage": "released"},

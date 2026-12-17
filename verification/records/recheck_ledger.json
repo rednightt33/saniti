@@ -17461,7 +17461,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-INV-UI",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "errors/M615",
    "status": "waiting",
    "from": "fix",
@@ -17486,7 +17486,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-INV-UI",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "errors/M614",
    "status": "waiting",
    "from": "fix",
@@ -17511,7 +17511,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-INV-UI",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "errors/M613",
    "status": "waiting",
    "from": "fix",
@@ -17536,7 +17536,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-INV-UI",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "errors/M612",
    "status": "waiting",
    "from": "fix",
@@ -17561,7 +17561,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-INV-UI",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "feature/terminal-inv-ui",
    "status": "to_check",
    "from": "feature",
@@ -17592,7 +17592,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-LEADERBOARD",
-   "runs_on": "beta",
+   "runs_on": "live",
    "errors": [],
    "recheck_action": "",
    "status": "to_check",
@@ -17623,7 +17623,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-LEADERBOARD",
-   "runs_on": "beta",
+   "runs_on": "live",
    "errors": [],
    "recheck_action": "",
    "status": "to_check",
@@ -17667,7 +17667,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-LEADERBOARD",
-   "runs_on": "beta"
+   "runs_on": "live"
   },
   {
    "key": "check/C1207/C1207-A01",
@@ -17711,7 +17711,7 @@
     "8db6300b"
    ],
    "fix_note": "fixed by FX-C",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-C: publisher, worker, edge-bff and terminal-api tests; load timing before and after"
   },
   {
@@ -17735,7 +17735,7 @@
     "8db6300b"
    ],
    "fix_note": "fixed by FX-C",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-C: publisher, worker, edge-bff and terminal-api tests; load timing before and after"
   },
   {
@@ -17759,7 +17759,7 @@
     "8db6300b"
    ],
    "fix_note": "fixed by FX-C",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-C: publisher, worker, edge-bff and terminal-api tests; load timing before and after"
   },
   {
@@ -17783,7 +17783,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -17807,7 +17807,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -17832,7 +17832,7 @@
     "9127bb03"
    ],
    "fix_note": "publisher broker_step finds the basis step from the data; migration 20261207_021 (catalog text) not applied until the deploy",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-D: publisher tests (step 41 days before the ex date), backtest-worker look-ahead, screener flow-basis; old and new code over 235 actions since 2021"
   },
   {
@@ -17856,7 +17856,7 @@
     "8db6300b"
    ],
    "fix_note": "fixed by FX-C",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-C: publisher, worker, edge-bff and terminal-api tests; load timing before and after"
   },
   {
@@ -17880,7 +17880,7 @@
     "8db6300b"
    ],
    "fix_note": "fixed by FX-C",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-C: publisher, worker, edge-bff and terminal-api tests; load timing before and after"
   },
   {
@@ -17904,7 +17904,7 @@
     "8db6300b"
    ],
    "fix_note": "fixed by FX-C",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-C: publisher, worker, edge-bff and terminal-api tests; load timing before and after"
   },
   {
@@ -17930,7 +17930,7 @@
     "8db6300b"
    ],
    "fix_note": "fixed by FX-C",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-C: publisher, worker, edge-bff and terminal-api tests; load timing before and after"
   },
   {
@@ -17954,7 +17954,7 @@
     "8db6300b"
    ],
    "fix_note": "fixed by FX-C",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-C: publisher, worker, edge-bff and terminal-api tests; load timing before and after"
   },
   {
@@ -17977,7 +17977,7 @@
     "08bcf1ef"
    ],
    "fix_note": "UD153 (the user 2026-12-07: \"(a) worker memegang 312 hari\"): leaderboard-day carries history = NONREG_SESSIONS (312); the worker holds that many broker dates (WINDOW 312 for a file without it; at least the z-score's 257, at most 600)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "broker-pnl-worker tests/leaderboard.test.ts (UD153 two tests), publisher tests/test_leaderboard.py"
   },
   {
@@ -18001,7 +18001,7 @@
     "8db6300b"
    ],
    "fix_note": "fixed by FX-C",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-C: publisher, worker, edge-bff and terminal-api tests; load timing before and after"
   },
   {
@@ -18025,7 +18025,7 @@
     "8db6300b"
    ],
    "fix_note": "fixed by FX-C",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-C: publisher, worker, edge-bff and terminal-api tests; load timing before and after"
   },
   {
@@ -18051,7 +18051,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-A",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-A: Leaderboard page vitest (table.test.ts) and look steps K1-K3, L1, R1; merged look check 37/37"
   },
   {
@@ -18077,7 +18077,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-A",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-A: Leaderboard page vitest (table.test.ts) and look steps K1-K3, L1, R1; merged look check 37/37"
   },
   {
@@ -18103,7 +18103,7 @@
     "8db6300b"
    ],
    "fix_note": "fixed by FX-C",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-C: publisher, worker, edge-bff and terminal-api tests; load timing before and after"
   },
   {
@@ -18129,7 +18129,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-A",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-A: Leaderboard page vitest (table.test.ts) and look steps K1-K3, L1, R1; merged look check 37/37"
   },
   {
@@ -18155,7 +18155,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-A",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-A: Leaderboard page vitest (table.test.ts) and look steps K1-K3, L1, R1; merged look check 37/37"
   },
   {
@@ -18179,7 +18179,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18203,7 +18203,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18227,7 +18227,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18251,7 +18251,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18275,7 +18275,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18299,7 +18299,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18323,7 +18323,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18347,7 +18347,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18373,7 +18373,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18397,7 +18397,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18423,7 +18423,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-A",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-A: Leaderboard page vitest (table.test.ts) and look steps K1-K3, L1, R1; merged look check 37/37"
   },
   {
@@ -18449,7 +18449,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-A",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-A: Leaderboard page vitest (table.test.ts) and look steps K1-K3, L1, R1; merged look check 37/37"
   },
   {
@@ -18473,7 +18473,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18497,7 +18497,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18523,7 +18523,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-A",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-A: Leaderboard page vitest (table.test.ts) and look steps K1-K3, L1, R1; merged look check 37/37"
   },
   {
@@ -18547,7 +18547,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18575,7 +18575,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-A",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-A: Leaderboard page vitest (table.test.ts) and look steps K1-K3, L1, R1; merged look check 37/37"
   },
   {
@@ -18598,7 +18598,7 @@
     "08bcf1ef"
    ],
    "fix_note": "UD153: as C1207-C03 (the same fix): a Custom range in the Nego + Cash tab's oldest dates is inside the worker's dates",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "broker-pnl-worker tests/leaderboard.test.ts (UD153), publisher tests/test_leaderboard.py"
   },
   {
@@ -18622,7 +18622,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18646,7 +18646,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18672,7 +18672,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-A",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-A: Leaderboard page vitest (table.test.ts) and look steps K1-K3, L1, R1; merged look check 37/37"
   },
   {
@@ -18696,7 +18696,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18720,7 +18720,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18744,7 +18744,7 @@
     "8db6300b"
    ],
    "fix_note": "fixed by FX-C",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-C: publisher, worker, edge-bff and terminal-api tests; load timing before and after"
   },
   {
@@ -18770,7 +18770,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-A",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-A: Leaderboard page vitest (table.test.ts) and look steps K1-K3, L1, R1; merged look check 37/37"
   },
   {
@@ -18794,7 +18794,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18817,7 +18817,7 @@
     "08bcf1ef"
    ],
    "fix_note": "UD152 (the user 2026-12-07): the criteria over the group's own net (figures marked reads_group_net in catalog/broker_pnl_criteria.json) are greyed with the note \"Pick an Investor type or a broker first\" while the group is every broker-side (Investor All, every broker, Behaviour All, Show All); none applied there, the choice kept",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "broker_pnl tests/criteria.test.ts (UD152 block), look step F4c, edge-bff tests/test_broker_pnl_criteria.py"
   },
   {
@@ -18842,7 +18842,7 @@
     "7642d39d"
    ],
    "fix_note": "fixed; a latent case remains (a Custom answer does not carry which sessions have their own close; EXEC open part)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -18867,7 +18867,7 @@
     "7642d39d"
    ],
    "fix_note": "code fixed with migration 20261207_120 (not applied until the deploy)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -18892,7 +18892,7 @@
     "7642d39d"
    ],
    "fix_note": "fixed by FX-E",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -18917,7 +18917,7 @@
     "7642d39d"
    ],
    "fix_note": "fixed by FX-E",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -18942,7 +18942,7 @@
     "7642d39d"
    ],
    "fix_note": "fixed by FX-E",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -18967,7 +18967,7 @@
     "7642d39d"
    ],
    "fix_note": "partly: old figures kept with a pending mark; the real cost (a 25-30 MB Custom answer) waits for UD155 (a per-stock answer)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -18992,7 +18992,7 @@
     "7642d39d"
    ],
    "fix_note": "partly: the views keep the old figures pending; the remaining cost is the stocks file read (190-230 ms)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -19017,7 +19017,7 @@
     "7642d39d"
    ],
    "fix_note": "fixed by FX-E",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -19040,7 +19040,7 @@
     "08bcf1ef"
    ],
    "fix_note": "UD154 (the user 2026-12-07: \"'milik jendela sendiri' berlaku juga untuk pilihan tampilan ini\"): a window takes a copy of every page view choice at open (state.ts viewCopy) and gives it back at close (viewRestore; the Top N kept for the next visit again), the cards drawn again when one differed",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "broker_pnl tests/window_view.test.ts, look steps SN2 and W2"
   },
   {
@@ -19065,7 +19065,7 @@
     "7642d39d"
    ],
    "fix_note": "fixed by FX-E",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -19090,7 +19090,7 @@
     "7642d39d"
    ],
    "fix_note": "fixed by FX-E",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -19115,7 +19115,7 @@
     "7642d39d"
    ],
    "fix_note": "fixed by FX-E",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -19138,7 +19138,7 @@
     "08bcf1ef"
    ],
    "fix_note": "UD152: as C1207-G01 (the same fix): Net buy and Bought on weakness are greyed with the note at All brokers instead of an empty table",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "broker_pnl tests/criteria.test.ts (UD152 block), look step F4c"
   },
   {
@@ -19163,7 +19163,7 @@
     "7642d39d"
    ],
    "fix_note": "fixed by FX-E",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -19188,7 +19188,7 @@
     "7642d39d"
    ],
    "fix_note": "partly: sizer rows ask for no logos; a logo bundle across pages waits for UD156",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -19213,7 +19213,7 @@
     "7be774b4"
    ],
    "fix_note": "fixed by FX-F",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-F: Terminal vitest 1273, backtest gate 35/35, look_check11 PASS"
   },
   {
@@ -19238,7 +19238,7 @@
     "7be774b4"
    ],
    "fix_note": "wording corrected to the approved behaviour (a pointer held still for 1 s is a settled view); test covers a held stop",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-F: Terminal vitest 1273, backtest gate 35/35, look_check11 PASS"
   },
   {
@@ -19263,7 +19263,7 @@
     "7be774b4"
    ],
    "fix_note": "fixed by FX-F",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-F: Terminal vitest 1273, backtest gate 35/35, look_check11 PASS"
   },
   {
@@ -19288,7 +19288,7 @@
     "7be774b4"
    ],
    "fix_note": "no code change: measured, the lists follow 0.55 s after the glide ends; the glide case added to the follower test",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-F: Terminal vitest 1273, backtest gate 35/35, look_check11 PASS"
   },
   {
@@ -19313,7 +19313,7 @@
     "7be774b4"
    ],
    "fix_note": "fixed by FX-F",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-F: Terminal vitest 1273, backtest gate 35/35, look_check11 PASS"
   },
   {
@@ -19338,7 +19338,7 @@
     "7be774b4"
    ],
    "fix_note": "partly: the toolbar fits by measure; under about 870 px on intraday charts it still scrolls a few pixels (design choice, EXEC open part)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-F: Terminal vitest 1273, backtest gate 35/35, look_check11 PASS"
   },
   {
@@ -19363,7 +19363,7 @@
     "7be774b4"
    ],
    "fix_note": "fixed by FX-F",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-F: Terminal vitest 1273, backtest gate 35/35, look_check11 PASS"
   },
   {
@@ -19388,7 +19388,7 @@
     "7be774b4"
    ],
    "fix_note": "fixed by FX-F",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "FX-F: Terminal vitest 1273, backtest gate 35/35, look_check11 PASS"
   },
   {
@@ -19427,7 +19427,7 @@
     "08bcf1ef"
    ],
    "fix_note": "UD159 (the user: \"7 Kadaluarsa sendiri\", option A): Lru.sweep and OldDays.sweep drop entries idle 10 minutes; a one-minute timer sweeps the four caches and logs cache_swept with the RSS",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "broker-pnl-worker tests/cache_sweep.test.ts and the worker suite (34)",
    "status": "waiting",
    "open_row": "",
@@ -19452,7 +19452,7 @@
     "9e17ccc2"
    ],
    "fix_note": "UD164: the cells show net lots traded per session; rows include broker-sides that traded in the sessions",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "broker_pnl vitest 142; look steps CK7, CK11, SW1, ST1, T3",
    "status": "waiting",
    "open_row": "",
@@ -19468,7 +19468,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-BROKER-PNL",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "feature/ud162-broker-picker",
    "status": "to_check",
    "from": "feature",
@@ -19503,7 +19503,7 @@
     "95d06b87"
    ],
    "fix_note": "scripts/tests/test_image_imports.py derives the Node services from the Dockerfiles and runs the checker on each, in CI; the worker image copies shared/broker-picker.ts",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "pytest scripts/tests/test_image_imports.py (4); node scripts/check_image_imports.mjs on the three Dockerfiles",
    "status": "waiting",
    "open_row": "",
@@ -19519,7 +19519,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-BROKER-PNL",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "feature/ud165-picker",
    "status": "to_check",
    "from": "feature",
@@ -19552,7 +19552,7 @@
     "21c48c50"
    ],
    "fix_note": "shared/html-text.ts htmlText: a tag starts with a letter, / or !, entities as their character; used by the Leaderboard fit and the Broker P&L sizer rows",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "leaderboard table.test.ts (htmlText); look L1 at 1440, 1280, 390 and R1",
    "status": "waiting",
    "open_row": "",
@@ -19568,7 +19568,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-INV-UI",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "feature/ud166-ud171",
    "status": "to_check",
    "from": "feature",
@@ -19600,7 +19600,7 @@
     "9d09ce5c"
    ],
    "fix_note": "boxPlace.ts capAt: the chart area foot instead of the price pane",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/data/box_place.test.ts; look_check11 PASS",
    "status": "waiting",
    "open_row": "",
@@ -19622,7 +19622,7 @@
     "7c2bf5a4",
     "eb83b8e8"
    ],
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "feature/multi-timeframe-data",
    "status": "to_check",
    "from": "feature",
@@ -19646,7 +19646,7 @@
     "6d797ade",
     "9172e930"
    ],
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "feature/multi-timeframe-backtest",
    "status": "to_check",
    "from": "feature",
@@ -19671,7 +19671,7 @@
     "a6638715",
     "eb83b8e8"
    ],
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "feature/multi-timeframe-screener",
    "status": "to_check",
    "from": "feature",
@@ -19694,7 +19694,7 @@
    "fix_commits": [
     "5b25ab5d"
    ],
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "feature/multi-timeframe-plan-limit",
    "status": "to_check",
    "from": "feature",
@@ -19717,7 +19717,7 @@
    "fix_commits": [
     "1df06cbb"
    ],
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "errors/M587",
    "status": "waiting",
    "from": "fix",
@@ -19744,7 +19744,7 @@
     "2eda9171",
     "e8357c52"
    ],
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "feature/multi-timeframe-pages",
    "status": "to_check",
    "from": "feature",
@@ -19767,7 +19767,7 @@
    "fix_commits": [
     "2eda9171"
    ],
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "errors/M629",
    "status": "waiting",
    "from": "fix",
@@ -19792,7 +19792,7 @@
    "fix_commits": [
     "c7817920"
    ],
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "errors/M630",
    "status": "waiting",
    "from": "fix",
@@ -19817,7 +19817,7 @@
    "fix_commits": [
     "5013b52c"
    ],
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "errors/M632",
    "status": "waiting",
    "from": "fix",
@@ -19842,7 +19842,7 @@
    "fix_commits": [
     "ff92b2f5"
    ],
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "feature/multi-timeframe-verification",
    "status": "to_check",
    "from": "feature",
@@ -19862,7 +19862,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-INST-RETAIL",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "checked",
    "from": "feature",
    "errors": [],
@@ -19886,7 +19886,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-INST-RETAIL",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "checked",
    "from": "feature",
    "errors": [],
@@ -19910,7 +19910,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-INST-RETAIL",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "checked",
    "from": "feature",
    "errors": [],
@@ -19935,7 +19935,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-FLOW-REFLINE",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "checked",
    "from": "feature",
    "errors": [],
@@ -19974,7 +19974,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M634 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
   },
   {
@@ -19999,7 +19999,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M634 says; incomplete: a shorter window spills the stacked tables (ERRORS M640, the user 2026-12-10)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
   },
   {
@@ -20024,7 +20024,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M634 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
   },
   {
@@ -20049,7 +20049,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M634 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
   },
   {
@@ -20074,7 +20074,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M634 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
   },
   {
@@ -20099,7 +20099,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M634 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
   },
   {
@@ -20124,7 +20124,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M635 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
   },
   {
@@ -20149,7 +20149,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M635 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
   },
   {
@@ -20174,7 +20174,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M635 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
   },
   {
@@ -20199,7 +20199,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M635 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
   },
   {
@@ -20224,7 +20224,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M635 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
   },
   {
@@ -20249,7 +20249,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M635 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
   },
   {
@@ -20274,7 +20274,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M635 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
   },
   {
@@ -20299,7 +20299,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed: the legend in the solid colour, a Style pair for a band-faded line, the contrast over the band (A4-1), list buttons 128 px, a minus field with the full keyboard; open: the scale (row CHK1210-A2-8-scale)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
   },
   {
@@ -20347,7 +20347,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M636 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
   },
   {
@@ -20372,7 +20372,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M636 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
   },
   {
@@ -20397,7 +20397,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M636 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
   },
   {
@@ -20422,7 +20422,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed: the label \"Past candles (N)\" and the tip (N counts weeks or months there); open: the hint on the chart (row CHK1210-A3-4-hint)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
   },
   {
@@ -20470,7 +20470,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M636 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
   },
   {
@@ -20495,7 +20495,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M636 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
   },
   {
@@ -20520,7 +20520,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M636 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
   },
   {
@@ -20568,7 +20568,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M636 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
   },
   {
@@ -20593,7 +20593,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M637 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
   },
   {
@@ -20618,7 +20618,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M637 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
   },
   {
@@ -20643,7 +20643,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M637 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
   },
   {
@@ -20691,7 +20691,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M637 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
   },
   {
@@ -20739,7 +20739,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M637 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
   },
   {
@@ -20764,7 +20764,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M637 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
   },
   {
@@ -20789,7 +20789,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M637 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
   },
   {
@@ -20814,7 +20814,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M637 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
   },
   {
@@ -20839,7 +20839,7 @@
     "b93727a9"
    ],
    "fix_note": "fixed as ERRORS M638 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look_check11 PASS public (ir view change 1.6 ms, same controls) and lab (FL57 block); tripwire OK against main 893dcd9; backtest-worker gate 38/38"
   },
   {
@@ -20864,7 +20864,7 @@
     "f4aba6e7"
    ],
    "fix_note": "the same as A4-5 (registry `replaces`, Terminal dropStale)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look_check11 PASS public (ir view change 1.6 ms, same controls) and lab (FL57 block); tripwire OK against main 893dcd9; backtest-worker gate 38/38"
   },
   {
@@ -20889,7 +20889,7 @@
     "9b4018f6"
    ],
    "fix_note": "fixed as ERRORS M638 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look_check11 PASS public (ir view change 1.6 ms, same controls) and lab (FL57 block); tripwire OK against main 893dcd9; backtest-worker gate 38/38"
   },
   {
@@ -20914,7 +20914,7 @@
     "b93727a9"
    ],
    "fix_note": "fixed as ERRORS M638 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look_check11 PASS public (ir view change 1.6 ms, same controls) and lab (FL57 block); tripwire OK against main 893dcd9; backtest-worker gate 38/38"
   },
   {
@@ -20939,7 +20939,7 @@
     "9b4018f6"
    ],
    "fix_note": "fixed as ERRORS M638 says",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look_check11 PASS public (ir view change 1.6 ms, same controls) and lab (FL57 block); tripwire OK against main 893dcd9; backtest-worker gate 38/38"
   },
   {
@@ -20964,7 +20964,7 @@
     "f4aba6e7"
    ],
    "fix_note": "the same as A2-5 (the Style tab skips hidden and state outputs)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look_check11 PASS public (ir view change 1.6 ms, same controls) and lab (FL57 block); tripwire OK against main 893dcd9; backtest-worker gate 38/38"
   },
   {
@@ -21012,7 +21012,7 @@
     "559ab366"
    ],
    "fix_note": ".fw-body scrolls; the side lists fit the chart's height and again after a resize (drawWin on resize)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look_check11 UD188 block: the IR window at 1440 and 1152 px, before and after a resize by its grip: nothing of the body outside the window, the side lists end at the chart's foot, whole rows"
   },
   {
@@ -21037,7 +21037,7 @@
     "c895321e"
    ],
    "fix_note": "the arrows follow the lots pane's series (the rows clicked, else the group), M.bigRuns",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "broker_pnl vitest (lots.test.ts bigRuns, a cleared board), look check DS2 (?cleared=AAAA: 0 for the group, >0 for a broker clicked, 0 after Escape), fixture probe 0/0/18 before, 0/18/18 after"
   },
   {
@@ -21063,7 +21063,7 @@
     "21f8a09f"
    ],
    "fix_note": "repaint removes only the drawing; draw again on resize; resetAbove; label places clear of points; the automatic axis kept while following; the true median in equalGaps",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look_check11 UD188 block on the public build (first state, zoom and refresh, the map window's Reset above the plot, before and after a resize, gaps and whole rows); probes fd_nominal.mjs, gap_dbg.mjs"
   },
   {
@@ -21088,7 +21088,7 @@
     "c895321e"
    ],
    "fix_note": "drawScatter option faint (the window only) and cross for the window's selection",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look check DS1 (card: 0 faint labels; window: >0; a row picked: crosshair and chips at its dot; a dot pressed: its row in view)"
   },
   {
@@ -21113,7 +21113,7 @@
     "21f8a09f"
    ],
    "fix_note": "chart-zoom default view and limits for every chart (STRETCH, widen, atAxis), the axis-click guard; five charts tell the default exactly",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "Sector zoom_hover A10 (seven charts, light and dark), Broker P&L ZA1, Leaderboard ZA1, sector/tests/chart-zoom.test.ts; the Overview not checked in a browser (no fixture data here)"
   },
   {
@@ -21122,7 +21122,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-UD188-PANELS",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "to_check",
    "errors": [],
    "recheck_action": "",
@@ -21145,7 +21145,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-UD188-PANELS",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "to_check",
    "errors": [],
    "recheck_action": "",
@@ -21170,7 +21170,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-UD188-PANELS",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "to_check",
    "errors": [],
    "recheck_action": "",
@@ -21193,7 +21193,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-UD188-PANELS",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "to_check",
    "errors": [],
    "recheck_action": "",
@@ -21217,7 +21217,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-UD188-PANELS",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "to_check",
    "errors": [],
    "recheck_action": "",
@@ -21250,7 +21250,7 @@
     "a7088265"
    ],
    "fix_note": "a7088265: shared/workspace-tabs.ts, static/edge-workspace.js, edge-app.js, index.html, edge-labels.js, edge-client.js, auth_flows.py, main.py (SHELL_CSP), terminal/src/app/tab.ts, main.ts, search.ts, tests",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: tests/test_workspace_tabs_browser.py (beta configuration, 3 of 3 runs), tests/test_3e_locked_tabs_browser.py as the live site and with tabs (14 of 14), the browser files the tabs broke (test_admin_page, test_answer_view, test_ask_branch, test_auth_flows, test_backtest: 156 passed), vitest workspace-tabs and logos (28), Terminal suite 1310, an end-to-end run on the beta data with the branch shell (scratchpad ws/e2e.js)",
    "status": "to_check",
    "open_row": "",
@@ -21273,7 +21273,7 @@
     "a6db5cc2"
    ],
    "fix_note": "a6db5cc2: shared/issuer-logos.ts (cachedIssuerLogos, issuerLogoIcon), shared/workspace-tabs.ts, static/edge-workspace.js, static/index.html (.ws-tab-logo), screener/tests/page/logos.test.ts, tests/test_workspace_tabs_browser.py",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: screener/tests/page/logos.test.ts (2 new), tests/test_workspace_tabs_browser.py (the logo asked once, the icon kept on 404, Screener and Radar tabs without a logo), a screenshot of the branch shell on beta data (BBRI, BBCA, TLKM, ASII)",
    "status": "to_check",
    "open_row": "",
@@ -21305,7 +21305,7 @@
     "a7088265"
    ],
    "fix_note": "a7088265: WorkspaceApi.sync() and the shell effect workspace-access; wsRail calls Edge.refresh on a press on the locked page its tab shows",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: tests/test_workspace_tabs_browser.py (beta configuration, 3 of 3 runs), tests/test_3e_locked_tabs_browser.py as the live site and with tabs (14 of 14), the browser files the tabs broke (test_admin_page, test_answer_view, test_ask_branch, test_auth_flows, test_backtest: 156 passed), vitest workspace-tabs and logos (28), Terminal suite 1310, an end-to-end run on the beta data with the branch shell (scratchpad ws/e2e.js)"
   },
   {
@@ -21330,7 +21330,7 @@
     "a7088265"
    ],
    "fix_note": "a7088265: shared/reference-file.ts reads reference files through the Terminal content cache (IndexedDB terminal-files, by sha256); issuer-logos.ts reads through it",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: tests/test_workspace_tabs_browser.py (beta configuration, 3 of 3 runs), tests/test_3e_locked_tabs_browser.py as the live site and with tabs (14 of 14), the browser files the tabs broke (test_admin_page, test_answer_view, test_ask_branch, test_auth_flows, test_backtest: 156 passed), vitest workspace-tabs and logos (28), Terminal suite 1310, an end-to-end run on the beta data with the branch shell (scratchpad ws/e2e.js)"
   },
   {
@@ -21355,7 +21355,7 @@
     "a7088265"
    ],
    "fix_note": "a7088265: showsTab (page and ticker), appRoute writes the address only when its page or ticker changed, the new tab drawn only while shown and its ticker list read at the first typed search",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: tests/test_workspace_tabs_browser.py (beta configuration, 3 of 3 runs), tests/test_3e_locked_tabs_browser.py as the live site and with tabs (14 of 14), the browser files the tabs broke (test_admin_page, test_answer_view, test_ask_branch, test_auth_flows, test_backtest: 156 passed), vitest workspace-tabs and logos (28), Terminal suite 1310, an end-to-end run on the beta data with the branch shell (scratchpad ws/e2e.js)"
   },
   {
@@ -21364,7 +21364,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "feature/idx-redis-pilot",
    "status": "to_check",
    "from": "feature",
@@ -21392,7 +21392,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "errors/M664",
    "status": "waiting",
    "from": "fix",
@@ -21417,7 +21417,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "errors/M665",
    "status": "waiting",
    "from": "fix",
@@ -21443,7 +21443,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "feature/idx-redis-worker-v2",
    "status": "to_check",
    "from": "feature",
@@ -21466,7 +21466,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "feature/edge-live-stream",
    "status": "to_check",
    "from": "feature",
@@ -21489,7 +21489,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "to_check",
    "from": "feature",
    "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
@@ -21512,7 +21512,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "to_check",
    "from": "feature",
    "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
@@ -21535,7 +21535,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "errors/M666",
    "status": "waiting",
    "from": "fix",
@@ -21560,7 +21560,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "errors/M668",
    "status": "waiting",
    "from": "fix",
@@ -21585,7 +21585,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "errors/M667",
    "status": "waiting",
    "from": "fix",
@@ -21611,7 +21611,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "errors/M670",
    "status": "waiting",
    "from": "fix",
@@ -21636,7 +21636,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "feature/terminal-live-glide",
    "status": "to_check",
    "from": "feature",
@@ -21659,7 +21659,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "feature/terminal-live-countdown",
    "status": "to_check",
    "from": "feature",
@@ -21689,7 +21689,7 @@
     "d30449f1"
    ],
    "fix_note": "instRetail.ts stackCtls + ResizeObserver, the .ir-subt line only for the STD band; terminal.css .ir-ctls/.stacked; look_check11.mjs three new checks",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: look_check11.mjs on synthetic data (the three new checks pass; the 6 data-dependent failures of the synthetic baseline unchanged before and after), Terminal vitest 1318 passed, screenshots at 480 and 316 px",
    "status": "to_check",
    "open_row": "",
@@ -21712,7 +21712,7 @@
     "27b59a8b"
    ],
    "fix_note": "instRetail.ts window rewritten; terminal.css .ir-fw block; shared/chart-zoom.ts pick + dateScrollbar; shared/table-sort.ts new; shared/table-fit.ts border room; look_check11.mjs EXEC-IR-TIDY block; CHART_INTERACTIONS.md C14, UI_TABLES_LAYOUT.md T9",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: look_check11.mjs on synthetic data (the new EXEC-IR-TIDY and UD188 window checks pass; the 6 remaining failures are the same as a run on 27b59a8b^), Terminal vitest table_fit/table_sort/inst_retail 13 passed, leaderboard table_sort_shared, sector chart-zoom 14, tsc clean; a browser probe of hover, range drag, Reset, day pick, sort, axis drag and scrollbar",
    "status": "to_check",
    "open_row": "",
@@ -21735,7 +21735,7 @@
     "bf3252e0"
    ],
    "fix_note": "terminal/src/app/tab.ts quoteOf + main.ts tellTab; shared/workspace-tabs.ts Quote, validQuote, changeOf, fitQuotes, the two-line label, fresh/stale; static/index.html --ws-strip 48 px; static/edge-labels.js workspace.quote",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: screener/tests/page/workspace-tabs.test.ts 24 passed (5 new), terminal tab.test.ts 8 passed (2 new), Terminal vitest 1323 passed, tests/test_workspace_tabs_browser.py and test_3e_locked_tabs_browser.py passed (one of seven browser runs failed once, not reproduced), screenshots light, dark and 1152 px",
    "status": "to_check",
    "open_row": "",
@@ -21760,7 +21760,7 @@
     "690e6ba4"
    ],
    "fix_note": "shared/workspace-tabs.ts loadBox/starting/drawLoad/painted and pagehide in watchFrame; static/index.html .ws-load and .ws-spin (spin.css's ring); static/edge-labels.js workspace.loading",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: tests/test_workspace_tabs_browser.py (the ring shown in the same task as the click on a tab after a reload, text \"Loading BBCA\", 22 px, gone after the page painted; again on a reload of the page), with test_3e_locked_tabs_browser.py and test_storage_registry.py 24 passed twice; a screenshot of the handover to the Terminal's own ring",
    "status": "waiting",
    "open_row": "",
@@ -21777,7 +21777,7 @@
    "fix_commits": [
     "0035ad58"
    ],
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
@@ -21802,7 +21802,7 @@
    "fix_commits": [
     "0035ad58"
    ],
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
@@ -21827,7 +21827,7 @@
    "fix_commits": [
     "f7d8777b"
    ],
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
@@ -21852,7 +21852,7 @@
    "fix_commits": [
     "6ad19510"
    ],
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
@@ -21879,7 +21879,7 @@
     "ac0e1baa",
     "2be40f19"
    ],
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
@@ -21913,7 +21913,7 @@
     "01861faa"
    ],
    "fix_note": "edge-app.js submit: the box (when the question came from it) and the sent files are emptied at Send; a refused send puts the question back ahead of anything typed since, and the files back (same submission key on retry); the acceptance no longer touches the box",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: test_visual test_what_is_typed_before_the_server_accepts_a_question_stays_in_the_box (fails on the code before and on the first fix 31c6e4c1, passes on this one) and test_submit_error_keyboard_disabled_controls_and_resizing; the typing test 15 of 15 and the shell's eight browser files (76 passed) before the push of main; CI green on `2b6c51a4`",
    "status": "waiting",
    "open_row": "",
@@ -21938,7 +21938,7 @@
     "933c7edd"
    ],
    "fix_note": "shared/workspace-tabs.ts: KEPT_LOADED = MAX_TABS (every open tab keeps its page; UD202 option A); static/edge-workspace.js rebuilt",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: screener/tests/page/workspace-tabs.test.ts decision 4 (UD202), 24 passed; tests/test_workspace_tabs_browser.py (5 frames kept, the tab used longest ago not loaded again), 2 passed; both fail with KEPT_LOADED set back to 4; idle cost measured on the beta (7 hidden pages, 0 requests in 180 s)",
    "status": "waiting",
    "open_row": "",
@@ -21963,7 +21963,7 @@
     "f49dae76"
    ],
    "fix_note": "apps/broker-pnl-worker src/demand.ts (idle poll pause, load per part on first ask or POST /v1/warm, /ready without data, drop after idle), data.ts TickerTable (cara 2), leaderboard.ts pack48 (cara 4); edge-bff app/wake.py Warmer, app/pages.py opened, app/terminal_access.py WARMING, shared/warming.ts with the Broker P&L and Leaderboard pages retrying; .railway/railway.ts sleepApplication (applied 2026-12-12 with the worker's upload c9da1658; the beta on 6c01b79f)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: worker npm test 43 passed (demand.test.ts 5, leaderboard.test.ts 3 new); edge-bff test_wake, test_broker_pnl, test_leaderboard, test_terminal_access 73 passed and 272 more in the files that use the changed modules; pages vitest warming.test.ts 4 + 4, suites 164 and 94 passed; local bench: 709 -> 628 MB both held, 91 MB before any page, 410 MB Broker P&L only; on Railway 2026-12-12 (beta): the warm call on page open, the Broker P&L part loaded in 35.5 s and the Leaderboard part in 27.0 s, filter and group asked meanwhile answered WARMING then 200; the poll paused and Railway put the worker to sleep 5 minutes after its last outbound call; woken by the Broker P&L page (7.1 s), a filter got its figures at 46.9 s on the 8th of the page's 9 asks (register UD207)",
    "status": "waiting",
    "open_row": "",
@@ -21986,7 +21986,7 @@
     "0be09280"
    ],
    "fix_note": "app/shell_files.py first_read, needs_of, hints; app/principal.py auth.need tags edge_need; app/pages.py (indexes through the same registry); app/main.py page_app and the Terminal's reference lists; app/backtest.py, app/screener.py registrations; screener/src/api/live.ts conditional as a plain GET reading the ETag",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: tests/test_first_reads.py (5, one in Chromium: each of the Screener's five reads asked once by the hint; fails with the hints off), test_shell_files (6), test_3f_lab_pages, test_screener, test_backtest, test_terminal, test_terminal_access, test_route_table, test_two_users_every_route, test_contract_requirements and the shell browser files (306 and 118 passed); the Screener page vitest (1,624 passed) and tsc; screener-worker onboarding_pointers (2)",
    "status": "to_check",
    "open_row": "",
@@ -22024,7 +22024,7 @@
     "4fe507c8"
    ],
    "fix_note": "apps/edge-bff/shared/fmt.ts, expand-window.ts+css, legend.ts+css, table-sort.ts use, broker-picker.css; every page module (Leaderboard, Broker P&L, Sector, Overview, Watchlist, Radar, Corporate Actions, Screener, Backtest) and the Terminal's search-field CSS; guard apps/edge-bff/tests/test_ui_consistency.py; CHART_INTERACTIONS.md C6a, UI_TABLES_LAYOUT.md T5/L6, design system rules 2 and 7",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its authors only: each page's vitest suite and look checks (Leaderboard 97 + look 43, Broker P&L 171 + look 113, Sector 150 + seven look checks, Overview 28 + select_hover + map_select, Watchlist 26, Radar 9 + view 27 + check3 35, Corporate Actions 67 + check 51, Screener 1628, Backtest 134), the guard test (49), a focus probe of every reachable typeable field on the beta's real data through a local preview (17 + 83 fields, 0 failing; the beta before: 5 failing), screenshots of every page with real data",
    "status": "to_check",
    "open_row": "",
@@ -22051,7 +22051,7 @@
     "dd002770"
    ],
    "fix_note": "leaderboard charts.ts (drawDist, drawScatter drawSel/onView), windows.ts, cards.ts, app.ts, leaderboard.css; broker_pnl cards.ts crossAt; corp_actions model.ts/app.ts/words.ts/css; shared/workspace-tabs.ts + static/index.html + static/edge-workspace.js; edge-canonical.css (design system and copies) and the embedded state layers",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: Leaderboard vitest 97 + look check 44 (U2, U5 new); Broker P&L vitest 171 + look DS1 (guide length) and the full check; Corporate Actions vitest 68 + look 52 (C4 new); every module's vitest and typecheck; the other look checks of the pages the design system reaches; the shell tab strip on the beta's data with the local files swapped in (strip 48, tab 36, gaps 5.5/6.5, icons 1.95 units black)",
    "status": "to_check",
    "open_row": "",
@@ -22076,7 +22076,7 @@
     "b5dd2bfc"
    ],
    "fix_note": "apps/edge-bff/terminal/src/app/smoothNav.ts (new), chart.ts, flow.ts, assets.ts, drawings.ts, context.ts, styles/terminal.css; verification terminal_look smooth_nav.mjs (new), fling_check.mjs, look_check11.mjs",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: vitest 1331 (smooth_nav.test.ts 6 new); terminal_look smooth_nav.mjs N1-N12 PASS and fling_check PASS on BBRI rows exported read-only from the beta; look_check11 174 passed, its one failure (UD188 inv Y axis) and its stop at the Broker inventory panel the same on the build without the change (the exported data has no inventory panel); read-only probes on the beta's data behind the local proxy (zoom and throw glides, axes, box, Alt+R, Flow sync).",
    "status": "to_check",
    "open_row": "",
@@ -22100,7 +22100,7 @@
     "2fccf0c7"
    ],
    "fix_note": "shared/chart-zoom.ts, shared/smooth-nav.ts (moved), overview/src/app.ts, leaderboard/src/charts.ts, broker_pnl/src/lw.ts, sector/src/scat.ts, cards/ov.ts, cards/rot.ts, ui.ts, styles/sector.css, terminal fdMap.ts, popout.ts; the pages' look checks",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: unit tests of every module (Sector 154 with 4 new, Overview 28, Leaderboard 97, Broker P&L 171, Terminal 1331); look checks Sector (all, a new C15 step), Overview, Leaderboard 44, Broker P&L 116; Terminal smooth_nav N1-N12, fling_check, look_check11 as the build without the change; the Foreign x Domestic window on the beta's data.",
    "status": "to_check",
    "open_row": "",
@@ -22125,7 +22125,7 @@
     "f53aa135"
    ],
    "fix_note": "database/migrations/20261212_050_evict_file_cache.sql (public.evict_file_cache); scripts/restart_postgres.py cron_main (ticks 15,45 * * * *, EVICT_MIN_GB 0.5, evict, --evict-now, --memory); apps/postgres-memory-cron/railway.json and .railway/railway.ts cronSchedule; telegram-monitor parse/build_postgres_restart_message (action evict); telegram-trigger status words; AGENTS.md \"Postgres memory after large updates\"; released on dev 2026-12-13: migration APPLY 6bc5232e, postgres-memory-cron 165ce66e (cron 15,45 * * * *), telegram-monitor 1e68a0e3 and telegram-trigger 65d5bb11 from c2ef53be",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: the method on dev test services 2026-12-12 (posix_fadvise as root 1,888 -> 74 MB in 1.2 s; through the SQL function as a non-superuser role 1,907 -> 224 MB in 1.4 s; memory.reclaim and drop_caches refused read-only); the migration on a local PostgreSQL 16 (applies, refuses a second run, evicts, evicts in a read-only session, refuses a non-superuser, refuses with busy_statements and job); scripts/tests 184 passed (test_restart_postgres.py 49), telegram-monitor 52, telegram-trigger 18, migration parse and frozen tests. Not yet run on the market database. On the market database 2026-12-13 08:15 UTC, the first tick: 2.00 -> 0.25 GB in 2.5 s, Postgres not restarted, both sites ready.",
    "status": "waiting",
    "open_row": "EXEC.md EXEC-PG-EVICT",
@@ -22150,7 +22150,7 @@
     "f53aa135"
    ],
    "fix_note": "scripts/restart_postgres.py ACTIVITY_SQL, checks() (open_transaction, job_running, broker_round, activity_unreadable), restart_run waiting; scripts/onboarding/declare_job.py and the three job images; run_job.sh; public.evict_file_cache refuses while a job holds an advisory lock; released on dev 2026-12-13: migration APPLY 6bc5232e, postgres-memory-cron 165ce66e (cron 15,45 * * * *), telegram-monitor 1e68a0e3 and telegram-trigger 65d5bb11 from c2ef53be",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: the guard query on a local PostgreSQL 16 (an idle transaction, a held db_long_job lock and a RUNNING round each detected; a role without pg_read_all_stats reads as unreadable); declare_job.py held the lock during a job and released it after; test_restart_postgres.py and test_run_job_guard.py (29) passed.",
    "status": "waiting",
    "open_row": "EXEC.md EXEC-PG-EVICT",
@@ -22185,7 +22185,7 @@
     "45fe5b5d"
    ],
    "fix_note": "apps/terminal-publisher/sector.py (weight history), apps/edge-bff/sector/src/xv.ts (engine), xv-ov.ts, xv-rs.ts, xv-rot.ts, xv-pm.ts, xv-br.ts, xv-all.ts, windows.ts (routing), model.ts (basket, placeLabels), ui.ts (scroll cues), styles/sector.css; tests/look/windows.mjs, tests/xv.test.ts; the old look checks' window steps rewritten or retired; on the beta since 2026-12-13 (4b3f1fa7, edge-bff c14efb45); the publisher's part (424146d3) not uploaded yet (the user: with the broker data), so the windows take the day file's weights until then",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only (the fixture, after merging main 3a7cc286): sector vitest 161 (7 new in tests/xv.test.ts), publisher test_sector.py 26 (3 new), test_sector_formulas_doc.py 3, edge-bff test_ui_consistency.py 49; look checks windows.mjs 11 steps, check1 29, check2 30, check3 16, round2 17, select_hover 4, zoom_hover 5 passed; v11 17 passed (V11 rewritten for SW7 A); windows.mjs XW-13 (every card on a Custom range) passed; XW-14 at the production's size (954 made-up stocks): a pick or a hover 5-34 ms, a period or a compared sector 7-65 ms",
    "status": "checked",
    "open_row": "",
@@ -22210,7 +22210,7 @@
     "1a5d9270"
    ],
    "fix_note": "apps/terminal-api/app/bucket.py (_fresh retry and log, publication()), app/main.py (/manifest published_at); apps/screener-worker/src/refresh.ts (manifest published_at, crossCheck skew)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: apps/terminal-api tests 212 passed (test_state_read.py new, test_api.py published_at); apps/screener-worker tests/refresh.test.ts and broker_refresh.test.ts 24 passed (two new M661 tests). Not on Railway yet.",
    "status": "waiting",
    "open_row": "EXEC.md EXEC-WAKE-FIXES",
@@ -22235,7 +22235,7 @@
     "90f2ca93"
    ],
    "fix_note": "NOTIFY_RETRY_DELAYS in apps/terminal-publisher/publisher.py, apps/idx-price-cron/price_update.py, intraday_update.py, apps/fixed-income-price-cron/fixed_income_update.py, apps/stockbit-updater/updater.py, scripts/restart_postgres.py; scripts/tests/test_notify_retry.py",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: scripts/tests/test_notify_retry.py 3 passed (the schedule in every sender, the loop waits it and stops, a new reader caught); idx-price-cron 36, fixed-income 47, stockbit-updater 21, publisher notify tests 184, test_restart_postgres 49 passed. Not on Railway yet.",
    "status": "waiting",
    "open_row": "EXEC.md EXEC-WAKE-FIXES",
@@ -22261,7 +22261,7 @@
     "414de0cf"
    ],
    "fix_note": "apps/edge-bff/shared/warming.ts WARM_WAIT_MS (pages: broker_pnl/src/state.ts, leaderboard/src/ctx.ts); apps/broker-pnl-worker/src/publication.ts (days and closes together, DayReader disk), src/leaderboard.ts (LbRefresher disk), src/server.ts (onDisk); settings at the upload: BROKER_PNL_CACHE_DIR=/cache on a 1 GB volume, BROKER_PNL_CACHE_DIR_BYTES=400000000, BROKER_PNL_DOWNLOAD_CONCURRENCY=16",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: broker-pnl-worker 44 tests passed (a new test: a second worker on the same cache folder reads every day from disk with no grant and builds the same snapshot; a damaged disk copy is granted again); broker_pnl and leaderboard warming tests 4 + 4 passed; scripts/tests 187 passed; the bench (README UD207) for the memory. Not on Railway yet.",
    "status": "waiting",
    "open_row": "EXEC.md EXEC-WAKE-FIXES",
@@ -22277,7 +22277,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "errors/M672",
    "status": "waiting",
    "from": "fix",
@@ -22302,7 +22302,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-SMOOTH-ALL",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "errors/M673",
    "status": "waiting",
    "from": "fix",
@@ -22327,7 +22327,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "errors/M674",
    "status": "waiting",
    "from": "fix",
@@ -22352,7 +22352,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "errors/M675",
    "status": "waiting",
    "from": "fix",
@@ -22377,7 +22377,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "feature/page-files-warm",
    "status": "to_check",
    "from": "feature",
@@ -22402,7 +22402,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-MCAP",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "feature/mcap-daily-and-history",
    "status": "checked",
    "from": "feature",
@@ -22438,7 +22438,7 @@
    ],
    "tested_out_by": "none",
    "execution": "EXEC-MCAP",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "errors/M678",
    "status": "partly",
    "from": "fix",
@@ -22464,7 +22464,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-MULTI-TIMEFRAME",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "waiting",
    "from": "fix",
    "area": "CI dan halaman Backtest",
@@ -22489,7 +22489,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-MULTICHART",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "waiting",
    "from": "fix",
    "area": "Terminal (EXEC-TERMINAL-MULTICHART fase 0)",
@@ -22514,7 +22514,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-MULTICHART",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "waiting",
    "from": "fix",
    "area": "Terminal (EXEC-TERMINAL-MULTICHART fase 0)",
@@ -22539,7 +22539,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-MULTICHART",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "waiting",
    "from": "fix",
    "area": "Terminal (EXEC-TERMINAL-MULTICHART fase 0)",
@@ -22564,7 +22564,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-MULTICHART",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "waiting",
    "from": "fix",
    "area": "Terminal (EXEC-TERMINAL-MULTICHART fase 0)",
@@ -22589,7 +22589,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-MULTICHART",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "to_check",
    "from": "feature",
    "area": "Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta)",
@@ -22613,7 +22613,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-MULTICHART",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "to_check",
    "from": "feature",
    "area": "Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta)",
@@ -22645,7 +22645,7 @@
     "52b2cd1b"
    ],
    "fix_note": "apps/edge-bff/terminal/src/app/broker.ts: invRender (the gestures call the current drawing), IZ.dates (the window carried by its dates), the default follows at once",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: two browser probes (Y drag + double-click; a zoom held across the whole-history answer, with and without the fix), vitest Terminal 1359, look_check11.mjs runs to its end with the inventory items",
    "status": "waiting",
    "open_row": "",
@@ -22668,7 +22668,7 @@
     "84e56444"
    ],
    "fix_note": "apps/edge-bff/shared/smooth-scatter.ts (new), shared/chart-zoom.ts (ease), terminal/src/app/fdMap.ts, broker.ts, popout.ts, broker_pnl/src/cards.ts, leaderboard/src/charts.ts, sector/src/scat.ts, cards/ov.ts, cards/rot.ts, xv.ts; look checks of the four pages read host.__drawn",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only (fixtures): typecheck of terminal, sector, leaderboard, broker_pnl, overview; vitest terminal 1359, sector 161, leaderboard 97, broker_pnl 171, overview 28; edge-bff test_ui_consistency, test_3f_public_bundles, test_storage_registry 61; look checks read from the canvas: Leaderboard 44, Broker P&L 116, Sector check1 29, check2 30, check3 16, round2 17, select_hover 4, v11 17, windows 13, zoom_hover 5; look_check11.mjs PASS with its UD188 inventory item left out (it stops there on 76ab8c87 too, ERRORS M683)",
    "status": "to_check",
    "open_row": "",
@@ -22693,7 +22693,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M685 says (K1)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22718,7 +22718,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M685 says (K1)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22743,7 +22743,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M685 says (K1)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22768,7 +22768,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M686 says (K2)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22793,7 +22793,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M687 says (K3)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22818,7 +22818,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M687 says (K3)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22843,7 +22843,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M687 says (K3)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22868,7 +22868,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M687 says (K3)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22893,7 +22893,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M688 says (K4)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22918,7 +22918,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M688 says (K4)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22943,7 +22943,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M688 says (K4)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22968,7 +22968,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M688 says (K4)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22993,7 +22993,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M688 says (K4)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23018,7 +23018,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M688 says (K4)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23043,7 +23043,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M688 says (K4)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23068,7 +23068,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M688 says (K4)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23093,7 +23093,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M688 says (K4)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23118,7 +23118,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M688 says (K4)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23143,7 +23143,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M689 says (K5)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23169,7 +23169,7 @@
     "c54f8542"
    ],
    "fix_note": "as ERRORS M689 says (K5)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23195,7 +23195,7 @@
     "dd9652df"
    ],
    "fix_note": "as ERRORS M689 says (K5)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11) ; 260 Tabs in each of the 22 windows: 0 focus losses (pmM 6, pmR 11, pmS 7 before)",
    "status": "waiting",
    "open_row": "",
@@ -23220,7 +23220,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M689 says (K5)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23245,7 +23245,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M689 says (K5)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23270,7 +23270,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M689 says (K5)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23295,7 +23295,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M690 says (K6)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23320,7 +23320,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M690 says (K6)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23345,7 +23345,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M690 says (K6)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23370,7 +23370,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M690 says (K6)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23395,7 +23395,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M690 says (K6)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23420,7 +23420,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M690 says (K6)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23445,7 +23445,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M691 says (K7)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23470,7 +23470,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M691 says (K7)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23495,7 +23495,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M691 says (K7)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23520,7 +23520,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M691 says (K7)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23545,7 +23545,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M691 says (K7)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23570,7 +23570,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M691 says (K7)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23596,7 +23596,7 @@
     "dd9652df"
    ],
    "fix_note": "as ERRORS M692 says (K9)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23622,7 +23622,7 @@
     "dd9652df"
    ],
    "fix_note": "as ERRORS M692 says (K9)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23647,7 +23647,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M693 says (K10)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23672,7 +23672,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M694 says (K11)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23697,7 +23697,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M694 says (K11)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23722,7 +23722,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M694 says (K11)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23747,7 +23747,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M695 says (K12)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23772,7 +23772,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M695 says (K12)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23797,7 +23797,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M695 says (K12)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23822,7 +23822,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M695 says (K12)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23847,7 +23847,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M695 says (K12)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23873,7 +23873,7 @@
     "c54f8542"
    ],
    "fix_note": "as ERRORS M696 says (K13)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11) ; re-measured at the production size (?perIndustry=35): Breadth chips 16-28 ms, Breadth table 16-26 ms, Advancers 14-20 ms",
    "status": "waiting",
    "open_row": "",
@@ -23899,7 +23899,7 @@
     "c54f8542"
    ],
    "fix_note": "as ERRORS M696 says (K13)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11) ; re-measured at the production size (?perIndustry=35): Breadth chips 16-28 ms, Breadth table 16-26 ms, Advancers 14-20 ms",
    "status": "waiting",
    "open_row": "",
@@ -23925,7 +23925,7 @@
     "dd9652df"
    ],
    "fix_note": "as ERRORS M696 says (K13)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23950,7 +23950,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M696 says (K13)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23975,7 +23975,7 @@
     "dd9652df"
    ],
    "fix_note": "as ERRORS M696 says (K13)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11) ; week-cell picks 48-108 ms against 53-122 ms for the code before the fixes (763bfacd), measured side by side",
    "status": "waiting",
    "open_row": "",
@@ -24000,7 +24000,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M697 says (K14)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24025,7 +24025,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M697 says (K14)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24051,7 +24051,7 @@
     "dd9652df"
    ],
    "fix_note": "as ERRORS M698 says (K15)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24077,7 +24077,7 @@
     "dd9652df"
    ],
    "fix_note": "as ERRORS M698 says (K15)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24102,7 +24102,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M698 says (K15)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24127,7 +24127,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M698 says (K15)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24152,7 +24152,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24177,7 +24177,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24202,7 +24202,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24227,7 +24227,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24252,7 +24252,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24277,7 +24277,7 @@
     "c54f8542"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24302,7 +24302,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24327,7 +24327,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24352,7 +24352,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24377,7 +24377,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24402,7 +24402,7 @@
     "c54f8542"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24427,7 +24427,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24452,7 +24452,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24477,7 +24477,7 @@
     "c54f8542"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24502,7 +24502,7 @@
     "c54f8542"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24527,7 +24527,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24552,7 +24552,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24577,7 +24577,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24602,7 +24602,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24627,7 +24627,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24652,7 +24652,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24677,7 +24677,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24702,7 +24702,7 @@
     "c54f8542"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24727,7 +24727,7 @@
     "c54f8542"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24752,7 +24752,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24777,7 +24777,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24802,7 +24802,7 @@
     "8d6da210"
    ],
    "fix_note": "UD242 A: the window starts on the card's sort (seedSort) (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
    "status": "waiting",
    "open_row": "",
@@ -24827,7 +24827,7 @@
     "8d6da210"
    ],
    "fix_note": "UD242 A: the card's coloured sectors are compared (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
    "status": "waiting",
    "open_row": "",
@@ -24852,7 +24852,7 @@
     "8d6da210"
    ],
    "fix_note": "UD242 A: one pairOrder for card and window (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
    "status": "waiting",
    "open_row": "",
@@ -24877,7 +24877,7 @@
     "8d6da210"
    ],
    "fix_note": "UD242 A: Stretched pairs opens on the page's pair (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
    "status": "waiting",
    "open_row": "",
@@ -24902,7 +24902,7 @@
     "8d6da210"
    ],
    "fix_note": "UD242 A: the Breadth windows start on the card's main line (the market's all stocks too) and its compared lines (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
    "status": "waiting",
    "open_row": "",
@@ -24927,7 +24927,7 @@
     "8d6da210"
    ],
    "fix_note": "UD242 A: the card's count mode and the Advancers market row and note (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
    "status": "waiting",
    "open_row": "",
@@ -24952,7 +24952,7 @@
     "8d6da210"
    ],
    "fix_note": "UD243 A: a table window's chooser first on a phone (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
    "status": "waiting",
    "open_row": "",
@@ -24977,7 +24977,7 @@
     "8d6da210"
    ],
    "fix_note": "UD243 A: a table window's chooser first on a phone (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
    "status": "waiting",
    "open_row": "",
@@ -25002,7 +25002,7 @@
     "8d6da210"
    ],
    "fix_note": "UD244 A: a long press compares (ui.ts initLongPress) (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
    "status": "waiting",
    "open_row": "",
@@ -25028,7 +25028,7 @@
     "27600ed6"
    ],
    "fix_note": "UD245 A: one Tab stop per table (shared/table-rove.ts) on every EDGE page (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
    "status": "waiting",
    "open_row": "",
@@ -25053,7 +25053,7 @@
     "8d6da210"
    ],
    "fix_note": "apps/edge-bff/sector/src/xv-br.ts: every row carries sn (the shown name)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: vitest sector 161; the Breadth table window seeded with the card's sort by sector",
    "status": "waiting",
    "open_row": "",
@@ -25069,7 +25069,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-MCAP",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "feature/mcap-m5-1-leaderboard-traded-value",
    "status": "checked",
    "from": "feature",
@@ -25092,7 +25092,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-MCAP",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "feature/mcap-m5-2-m5-3-overview-sector-market-cap",
    "status": "checked",
    "from": "feature",
@@ -25115,7 +25115,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-MCAP",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "feature/mcap-m5-4-screener-market-cap",
    "status": "checked",
    "from": "feature",
@@ -25138,7 +25138,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-MU-ACCOUNTS",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "waiting",
    "from": "fix",
    "area": "CI dan kerangka EDGE (dialog dan menu)",
@@ -25163,7 +25163,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-MULTICHART",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "waiting",
    "from": "fix",
    "area": "Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta)",
@@ -25188,7 +25188,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-MULTICHART",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "waiting",
    "from": "fix",
    "area": "Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta)",
@@ -25213,7 +25213,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-MULTICHART",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "to_check",
    "from": "feature",
    "area": "Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta)",
@@ -25246,7 +25246,7 @@
     "42363508"
    ],
    "fix_note": "shared/chart-zoom.ts (hover layer kept and moved, viewMoving, atRest, writes on change), shared/smooth-scatter.ts (widthOf, cached offsets), sector scat.ts/xv.ts/ui.ts, leaderboard charts.ts, broker_pnl cards.ts",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: vitest sector 161, broker_pnl 171, leaderboard 97; typecheck of six pages; frame probes with the CPU 4x and 2x slower at a 2x screen (scratchpad), before and after; look checks: Sector 8 files (zoom_hover caught the slip fixed in 42363508), Leaderboard 44/44, Broker P&L 116/116, Overview select_hover and map_select, Terminal look_check11 PASS",
    "status": "waiting",
    "open_row": "",
@@ -25273,7 +25273,7 @@
    "tested_out_by": "agents_20261215-alpha",
    "status": "checked",
    "from": "feature",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-STOCHASTIC",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC)",
    "fix_commits": [
@@ -25296,7 +25296,7 @@
    "tested_out_by": "agents_20261215-alpha",
    "status": "checked",
    "from": "feature",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-STOCHASTIC",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC)",
    "fix_commits": [
@@ -25321,7 +25321,7 @@
    "tested_out_by": "agents_20261215-alpha",
    "status": "checked",
    "from": "feature",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-STOCHASTIC",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC)",
    "fix_commits": [
@@ -25345,7 +25345,7 @@
    "tested_out_by": "agents_20261215-alpha",
    "status": "checked",
    "from": "feature",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-STOCHASTIC",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC)",
    "fix_commits": [
@@ -25371,7 +25371,7 @@
    "tested_out_by": "agents_20261215-alpha",
    "status": "checked",
    "from": "feature",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -25407,7 +25407,7 @@
    "tested_out_by": "agents_20261215-alpha",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -25431,7 +25431,7 @@
     "22d6290e"
    ],
    "fix_note": "build-screener-registry.mjs PROBE.level_shift [0.5, 2], levelShift, unitProbe; I65 overlay upper/lower level forms; registries regenerated (only I65 upper and lower changed class, the dry run and the regenerated diff agree); engine.test.ts LEVEL_LINES; tripwire core and worker records",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "screener tests/core/registry.test.ts and params.test.ts 86 (the bands are levels; levelShift on a band, a stop, a price change, a factor out of range, a factor that is not constant); backtest-worker 317 of 318 (the heap-limit test fails in this container, as on main), LEVEL_LINES with I65 upper and lower; tripwire OK",
    "status": "fixed",
    "open_row": "",
@@ -25465,7 +25465,7 @@
     "77301e41"
    ],
    "fix_note": "SCREENER_ONBOARDING.md:180 names build-screener-registry.mjs:1279; recurrence after F2: engine.ts:276, conditions.ts:291-295 and :411 (77301e41)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/screener-worker npm test 177 of 179 (the two heap-limit tests, as on main), the pointer test 2 of 2",
    "status": "fixed",
    "open_row": "",
@@ -25488,7 +25488,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "waiting",
    "from": "fix",
    "fix_commits": [
@@ -25513,7 +25513,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "waiting",
    "from": "fix",
    "fix_commits": [
@@ -25538,7 +25538,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "waiting",
    "from": "fix",
    "fix_commits": [
@@ -25564,7 +25564,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-UI-CONSISTENCY",
-   "runs_on": "beta",
+   "runs_on": "live",
    "status": "waiting",
    "from": "fix",
    "area": "Tabel dengan sort (T9, sembilan halaman)",
@@ -25597,7 +25597,7 @@
    ],
    "tested_out_by": "agents_20261215-mcap-r1 (R5, Sonnet 5.5 medium)",
    "execution": "EXEC-MCAP",
-   "runs_on": "beta",
+   "runs_on": "live",
    "key": "errors/M716",
    "status": "fixed",
    "from": "fix",
@@ -25633,7 +25633,7 @@
     "e0ef1023"
    ],
    "fix_note": "verification/mcap/m3_history_job.py share_spikes (runs of up to 4 ends, SPIKE_RULES, today's count) and the dry run's changed/emptied counts; test_m3_history_job.py; the stored history unchanged (MC18)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "python3 -m pytest verification/mcap/test_m3_history_job.py: 9 pass; dry runs a01_dryrun.log (29 stocks) and a01_fulldry.log (862 stocks, 5,574 values would empty)",
    "status": "waiting",
    "open_row": "",
@@ -25666,7 +25666,7 @@
     "69c5df5b"
    ],
    "fix_note": "apps/idx-price-cron/price_update.py attach_market_values (each stock's parsing guarded: bad_value, bad_history); test_price_mcap.py",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "python3 -m pytest apps/idx-price-cron: 59 pass, 11 skipped; the new test fails 8 checks on the old code",
    "status": "fixed",
    "open_row": "",
@@ -25699,7 +25699,7 @@
     "69c5df5b"
    ],
    "fix_note": "SECTOR_FORMULAS.md section 3 and 6, EXEC.md EXEC-MCAP note, DATABASE_CHANGELOG correction, Feature_Catalog texts (migration 20261215_002)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "migration 20261215_002 DRYRUN and APPLY read back (cat_apply.log); doc tests pass",
    "status": "fixed",
    "open_row": "",
@@ -25734,7 +25734,7 @@
     "1681dc33"
    ],
    "fix_note": "apps/edge-bff/tests/test_cdb_ci_coverage.py (pytest_selections, python_test_files, a new test); .github/workflows/backend-tests.yml job market-python-sandbox; apps/market-python-sandbox/tests/conftest.py (the service log reaches caplog); open part MC23 (root-only tests in CI)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "test_cdb_ci_coverage.py: 7 pass (the old guard passed with the gap; the new one named the 60 files before the job was added); the sandbox suite as root in a clean venv: 927 passed, 2 failed (sandbox_suite.log), after 32e2b775 929 passed (sandbox_suite_after_fix.log)",
    "status": "waiting",
    "open_row": "",
@@ -25767,7 +25767,7 @@
     "69c5df5b"
    ],
    "fix_note": "SECTOR_FORMULAS.md sections 1, 3, 6, 7, 8.8, 9; verification/sector_analysis/CONTRACT.md",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "scripts/tests/test_sector_formulas_doc.py pass; the figures from docs_probe.log",
    "status": "fixed",
    "open_row": "",
@@ -25800,7 +25800,7 @@
     "69c5df5b"
    ],
    "fix_note": "database/migrations/20261215_002_feature_08_catalog_text.sql (applied on dev)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "DRYRUN and APPLY with readback (cat_dryrun.log, cat_apply.log); audit_feature_catalog_semantics.py",
    "status": "fixed",
    "open_row": "",
@@ -25833,7 +25833,7 @@
     "69c5df5b"
    ],
    "fix_note": "apps/terminal-publisher/fnstamp.py; overview.py, sector.py, leaderboard.py, broker_pnl.py stamps; FP_PRICE_SQL market_cap; Dockerfile; tests test_fnstamp.py, the Dockerfile and schema tests; four formula documents",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "publisher tests 142 pass with a throwaway Postgres (test_fnstamp.py: a change two calls down changes the stamp); the stamps run on dev (c01_sql.log)",
    "status": "fixed",
    "open_row": "",
@@ -25866,7 +25866,7 @@
     "69c5df5b"
    ],
    "fix_note": "SECTOR_FORMULAS.md section 7 table (weight, value_20d rows), 8.8, 6; CONTRACT.md",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "scripts/tests/test_sector_formulas_doc.py pass; BBCA 25 Nov from docs_probe.log",
    "status": "fixed",
    "open_row": "",
@@ -25899,7 +25899,7 @@
     "69c5df5b"
    ],
    "fix_note": "OVERVIEW_FORMULAS.md section 7",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "scripts/tests/test_overview_formulas_doc.py pass",
    "status": "fixed",
    "open_row": "",
@@ -25932,7 +25932,7 @@
     "69c5df5b"
    ],
    "fix_note": "apps/screener-worker/src/snapshot.ts (sid with the files' sha256), thread.ts (fileShas), server.ts (swap, retire guard); tests availability.test.ts, snapshot.test.ts",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "screener-worker npm test: 181 of 183 pass (the 2 heap tests fail here at HEAD and at 37ef9a05 alike); D's repro scripts: a new sid, 200 after the retire",
    "status": "fixed",
    "open_row": "",
@@ -25966,7 +25966,7 @@
     "2edc3278"
    ],
    "fix_note": "apps/screener-worker/src/snapshot.ts (unusable), server.ts (usableFiles); tests",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "availability.test.ts D-02 test pass",
    "status": "waiting",
    "open_row": "",
@@ -25999,7 +25999,7 @@
     "69c5df5b"
    ],
    "fix_note": "apps/edge-bff/screener/src/universe-ui.ts (the pair as typed, the fields follow the range applied); tests/smoke/m54_market_cap.mjs",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "npx vitest run tests/page: 1131 pass; tsc; the smoke passes and fails on the old code",
    "status": "fixed",
    "open_row": "",
@@ -26032,7 +26032,7 @@
     "69c5df5b"
    ],
    "fix_note": "apps/edge-bff/screener/src/format.ts compact(); src/cap-filter.ts (toT, toB, tn); tests/page/market-cap.test.ts",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "npx vitest run tests/page: 1131 pass (values.test.ts expectations kept)",
    "status": "fixed",
    "open_row": "",
@@ -26065,7 +26065,7 @@
     "69c5df5b"
    ],
    "fix_note": "as D-03",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "as D-03",
    "status": "fixed",
    "open_row": "",
@@ -26098,7 +26098,7 @@
     "69c5df5b"
    ],
    "fix_note": "apps/edge-bff/screener/src/extra-columns.ts LOCAL_COLUMNS short, localHeader; results.ts; layout/columns.ts; the smoke searches \"mkt\"",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "the smoke passes; tsc",
    "status": "fixed",
    "open_row": "",
@@ -26197,7 +26197,7 @@
     "cafb42f7"
    ],
    "fix_note": "apps/edge-bff/sector/src/xv.ts seg (a disabled choice's reason as visible text), sector.css; apps/edge-bff/screener/src/dialogs.ts (menu), results.ts (bulk bar), screener.css (MC22, the user 2026-12-15)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "sector vitest 164 pass (tests/xv.test.ts), tests/look/windows.mjs; screener tests/page, smoke",
    "status": "waiting",
    "open_row": "",
@@ -26220,7 +26220,7 @@
     "737d3fb9"
    ],
    "fix_note": "apps/edge-bff/screener/src/format.ts capText (shared rp), results.ts, preview.ts; the m54 smoke reads \"Rp 317.00T\" (MC22, the user 2026-12-15)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "npx vitest run tests/page; node tests/smoke/m54_market_cap.mjs",
    "status": "waiting",
    "open_row": "",
@@ -26245,7 +26245,7 @@
     "2edc3278"
    ],
    "fix_note": "apps/screener-worker/src/refresh.ts (an optional file over the cap left out), thread.ts (one it cannot read left out), snapshot.ts (unreadable); tests/availability.test.ts",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "screener-worker availability, snapshot and refresh tests: 34 pass (the four file-level cases and a required file over the cap)",
    "status": "waiting",
    "open_row": "",
@@ -26270,7 +26270,7 @@
     "737d3fb9"
    ],
    "fix_note": "apps/edge-bff/screener/src/refuse.ts, universe-ui.ts, builder.ts; the m54 smoke types Min, Tab, Max",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tsc; npx vitest run tests/page; node tests/smoke/m54_market_cap.mjs",
    "status": "waiting",
    "open_row": "",
@@ -26295,7 +26295,7 @@
     "737d3fb9"
    ],
    "fix_note": "apps/edge-bff/screener/src/format.ts compact (the value rounded once), xfmt (the unit after rounding); tests/page/market-cap.test.ts",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "npx vitest run tests/page",
    "status": "waiting",
    "open_row": "",
@@ -26320,7 +26320,7 @@
     "7949ba2b"
    ],
    "fix_note": "apps/terminal-publisher/fnstamp.py (public.name(identity arguments)); tests/test_fnstamp.py",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "publisher tests with a throwaway Postgres; dev probes fnstamp3.log",
    "status": "waiting",
    "open_row": "",
@@ -26346,7 +26346,7 @@
     "2edc3278"
    ],
    "fix_note": "apps/terminal-publisher/fnstamp.py (quoted names, pg_depend, prosqlbody); tests/test_fnstamp.py",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "publisher tests with a throwaway Postgres; dev probes fnstamp3.log (9-63 ms)",
    "status": "waiting",
    "open_row": "",
@@ -26371,7 +26371,7 @@
     "1681dc33"
    ],
    "fix_note": "apps/market-python-sandbox/tests/conftest.py (a test folder under the temp directory unless root)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "the sandbox suite as a non-root user: 665 passed, 264 skipped (sandbox_suite_nonroot_after_fix.log)",
    "status": "waiting",
    "open_row": "",
@@ -26397,7 +26397,7 @@
     "e0ef1023"
    ],
    "fix_note": "verification/mcap/m3_history_job.py share_spikes (walked back from today's basis, a run that comes back); tests; MC18 written with it",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "verification/mcap/test_m3_history_job.py 9 pass; the rule on the stored series of 17 stocks (series.log); dry run a01_fulldry3.log",
    "status": "waiting",
    "open_row": "",
@@ -26422,7 +26422,7 @@
     "1681dc33"
    ],
    "fix_note": "apps/edge-bff/tests/test_cdb_ci_coverage.py picks_a_part, runs_for_real",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "test_cdb_ci_coverage.py 7 pass",
    "status": "waiting",
    "open_row": "",
@@ -26447,7 +26447,7 @@
     "1681dc33"
    ],
    "fix_note": "apps/idx-price-cron/price_update.py fetch_quotes; test_price_mcap.py",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "idx-price-cron tests 60 pass; the new test fails on the old code",
    "status": "waiting",
    "open_row": "",
@@ -26472,7 +26472,7 @@
     "1681dc33"
    ],
    "fix_note": "apps/idx-price-cron/price_update.py attach_market_values count",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "test_price_mcap.py",
    "status": "waiting",
    "open_row": "",
@@ -26532,7 +26532,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -26565,7 +26565,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -26598,7 +26598,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -26631,7 +26631,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -26665,7 +26665,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-STOCHASTIC",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC)",
    "fix_commits": [
@@ -26699,7 +26699,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-STOCHASTIC",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC)",
    "fix_commits": [
@@ -26732,7 +26732,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -26765,7 +26765,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-STOCHASTIC",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC)",
    "fix_commits": [
@@ -26799,7 +26799,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -26832,7 +26832,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -26865,7 +26865,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -26900,7 +26900,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -26934,7 +26934,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-STOCHASTIC",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC)",
    "fix_commits": [
@@ -26968,7 +26968,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27002,7 +27002,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27035,7 +27035,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27069,7 +27069,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27103,7 +27103,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27138,7 +27138,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27171,7 +27171,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27205,7 +27205,7 @@
    "tested_out_by": "none",
    "status": "partly",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27230,7 +27230,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27276,7 +27276,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27301,7 +27301,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27395,7 +27395,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27441,7 +27441,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27466,7 +27466,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27491,7 +27491,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27516,7 +27516,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27541,7 +27541,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27635,7 +27635,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27681,7 +27681,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27702,7 +27702,7 @@
     }
    ],
    "tested_out_by": "none",
-   "runs_on": "beta",
+   "runs_on": "live",
    "fix_commits": [
     "4bba0c30",
     "e04a4687",
@@ -27728,7 +27728,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "beta",
+   "runs_on": "live",
    "fix_commits": [
     "3115ae10"
    ],
@@ -27753,7 +27753,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "beta",
+   "runs_on": "live",
    "fix_commits": [
     "d5ecdf5d"
    ],
@@ -27778,7 +27778,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "beta",
+   "runs_on": "live",
    "fix_commits": [
     "d5ecdf5d"
    ],
@@ -27803,7 +27803,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "beta",
+   "runs_on": "live",
    "fix_commits": [
     "d60e3ef8"
    ],
@@ -27840,7 +27840,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -27866,7 +27866,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -27892,7 +27892,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -27918,7 +27918,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -27944,7 +27944,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -27970,7 +27970,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -27996,7 +27996,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28022,7 +28022,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28048,7 +28048,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28074,7 +28074,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28100,7 +28100,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28126,7 +28126,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28152,7 +28152,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28178,7 +28178,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28204,7 +28204,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28230,7 +28230,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28257,7 +28257,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28283,7 +28283,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28309,7 +28309,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28335,7 +28335,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28361,7 +28361,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28387,7 +28387,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28413,7 +28413,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28439,7 +28439,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28465,7 +28465,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28491,7 +28491,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28518,7 +28518,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28544,7 +28544,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28570,7 +28570,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28596,7 +28596,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28622,7 +28622,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28648,7 +28648,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28674,7 +28674,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28700,7 +28700,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28726,7 +28726,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28752,7 +28752,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28778,7 +28778,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28805,7 +28805,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28831,7 +28831,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28857,7 +28857,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28883,7 +28883,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28909,7 +28909,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28935,7 +28935,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28961,7 +28961,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28987,7 +28987,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -29013,7 +29013,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -29039,7 +29039,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -29053,7 +29053,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "beta",
+   "runs_on": "live",
    "fix_commits": [
     "24080380"
    ],
@@ -29078,7 +29078,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "beta",
+   "runs_on": "live",
    "fix_commits": [
     "08d58a68"
    ],
@@ -29103,7 +29103,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "beta",
+   "runs_on": "live",
    "fix_commits": [
     "1afda0bf",
     "d3838bac"
@@ -29142,7 +29142,7 @@
     "18b4560f"
    ],
    "fix_note": "apps/edge-bff/app/notices.py, email_texts.py, auth_flows.py, store.py, main.py; migration 20261215_050 (not applied); apps/telegram-monitor/telegram_monitor.py; scripts/provision_edge_bff_login.py",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/test_notices.py 10, test_auth_flows.py and test_edge.py green on a disposable Postgres 16; telegram-monitor 63; no real email or Telegram message was sent and the migration ran on no shared database",
    "recheck_action": "",
    "evidence": ""
@@ -29165,7 +29165,7 @@
     "18b4560f"
    ],
    "fix_note": "scripts/access_matrix_doc.py, verification/records/plan_rights.json, ACCESS_MATRIX.md, AGENTS.md",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "scripts/tests/test_access_matrix_doc.py 4 and tests/test_plan_rights_snapshot.py green; the cells were not compared with a browser session of each kind of user, nor the snapshot with the deployed database (pgweb may not read the plan tables)",
    "recheck_action": "",
    "evidence": ""
@@ -29188,7 +29188,7 @@
     "1afda0bf"
    ],
    "fix_note": "database/migrations/20261215_051 and _052, apps/edge-bff/app/principal.py, static/edge-client.js, static/edge-app.js, shared/example-view.ts, overview and sector apps, ACCESS_MATRIX.md",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/test_tab_states.py 11, tests/test_tab_states_browser.py 1 (visitor, Free, Paid in Chromium; not the admin, not a phone width), sector and overview vitest green; 84 passed in the plan and browser files, 12 skipped (the Radar page not built locally). Not tested: the migrations on the shared database, the older live commit against 051, the Backtest's data routes for a Paid account after 052, the Sector cover in a browser. Correction 2026-12-15 (ERRORS M774): tests/test_3e_example_browser.py was skipped whole in those runs (the Radar page not built), so its rewritten Overview tests were not run; two of them were wrong and are corrected in fccd4909 (8 passed, 4 skipped there).",
    "recheck_action": "",
    "evidence": ""
@@ -29211,7 +29211,7 @@
     "8ad699e1"
    ],
    "fix_note": "database/migrations/20261215_054, apps/edge-bff/tests/conftest.py HELD_CHANGES, tests/test_tab_states.py, tests/test_measure_terminal_clicks.py",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/test_tab_states.py green (the plan rows and what terminal-api is sent, with and without 054; second run; rollback). The click measurement ran once on the local harness with a fake data service (34 controls per kind of user). Not tested: the page in a browser with 054 applied, the broker cut's size against the visitor's quotas, a real data service.",
    "recheck_action": "",
    "evidence": ""
@@ -29236,7 +29236,7 @@
     "08d58a68"
    ],
    "fix_note": "apps/terminal-api/app/cut.py and main.py, apps/edge-bff/app/terminal_access.py, database/migrations/20261215_053",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/terminal-api/tests/test_phase3c.py 46 (suite 214), apps/edge-bff/tests/test_terminal_access.py and tests/test_tab_states.py green. Not tested: a real intraday file of the bucket (size, build time), the Terminal page in a browser on an intraday timeframe as a Free account, the migration on the shared database.",
    "recheck_action": "",
    "evidence": ""
@@ -29259,7 +29259,7 @@
     "e5e8ec09"
    ],
    "fix_note": "apps/edge-bff/terminal/src/app/drawings.ts, terminal/src/styles/terminal.css, static/edge-labels.js, tests/test_tab_states_browser.py, verification/terminal_api/terminal_look/look_check11.mjs",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/test_tab_states_browser.py::test_a_drawing_tool_opens_the_box_for_whoever_does_not_hold_the_drawings (visitor, Free, Paid; every tool button and Alt+H) green; look_check11.mjs: the new locked-drawing item passes at 1440, 1280 and phone and fails on the build of 6eaa1c13; its two Broker inventory items fail on this export before and after the change (ERRORS M773, open); Terminal vitest 1,557 green. Not tested: the Flow Timeline and indicator panes, the dark theme, a screen reader, a plan change while the page is open, the lab build's multi-chart cells.",
    "recheck_action": "",
    "evidence": ""
@@ -29282,7 +29282,7 @@
     "9bd13cdf"
    ],
    "fix_note": "database/migrations/20261215_055_edge_bff_terminal_multichart.sql, apps/edge-bff/app/layouts.py, tests/test_layouts.py, tests/test_plan_catalog.py, tests/conftest.py, verification/records/plan_rights.json, ACCESS_MATRIX.md",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "tests/test_layouts.py 78 green (the right, the plan's number 2 against 4 charts, the ceiling with an override of 100, a lost right keeps the stored grid, the migration's rows and its second run); the whole edge-bff suite: 1,520 passed, 3 failed, of which two were tests/test_plan_catalog.py expectations of the default plan's limits and the capability count (updated, green) and one is tests/test_admin_page.py needing the Backtest page built on the machine. Not tested: the migration on the shared database, the older live commit against it, an ended plan (PLAN_EXPIRED), a plan value of 0 or 1, the Terminal page saving a grid as a Paid account in a browser.",
    "recheck_action": "",
    "evidence": ""
@@ -29292,7 +29292,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "beta",
+   "runs_on": "live",
    "fix_commits": [
     "fccd4909",
     "d6de3ca5"
@@ -29318,7 +29318,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "beta",
+   "runs_on": "live",
    "fix_commits": [
     "8020c8fd"
    ],
@@ -29341,7 +29341,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "beta",
+   "runs_on": "live",
    "fix_commits": [
     "8020c8fd"
    ],
@@ -29366,7 +29366,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "beta",
+   "runs_on": "live",
    "fix_commits": [
     "8020c8fd"
    ],
@@ -29391,7 +29391,7 @@
    "open_row": "PLAN.md STANDIN-RULES",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "beta",
+   "runs_on": "live",
    "fix_commits": [
     "8020c8fd"
    ],
@@ -29416,7 +29416,7 @@
    "open_row": "EXEC.md UD227 (EXEC-IDX-REDIS-PILOT register)",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "beta",
+   "runs_on": "live",
    "fix_commits": [
     "3ca35e2a"
    ],
@@ -29441,7 +29441,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "beta",
+   "runs_on": "live",
    "fix_commits": [
     "7f96b404"
    ],
@@ -29476,7 +29476,7 @@
     "83496c21"
    ],
    "fix_note": "--mc-w entered in the test's REBUILT list with why: the grid's life() clears S.key, so place() sets it again on the next frame",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "npx vitest run tests/data/life.test.ts: 5 passed",
    "status": "waiting",
    "open_row": "",
@@ -29523,7 +29523,7 @@
     "8603bd064"
    ],
    "fix_note": "S4 of wave 1 (sub-agent): shared/indicator-search.ts, used by terminal indMenu.ts, screener entries.ts/add-condition.ts, backtest cwsearch.ts/condwin.ts; merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "indicator-search.test.ts 13, ind_menu.test.ts 20, cwsearch.test.ts 5, Backtest suite 139; Chromium at 1440/1152/390 on the Terminal, Screener and Backtest builds: PASS",
    "status": "to_check",
    "open_row": "",
@@ -29546,7 +29546,7 @@
     "e968e9b4d"
    ],
    "fix_note": "S4 of wave 1 (sub-agent): shared/workspace-tabs.ts recentIcon/recentHtml, static/index.html, static/edge-workspace.js rebuilt; merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "test_workspace_tabs_browser.py with the R8 guard 2 passed (disposable local Postgres); Chromium harness 1440/1152: 0 px shift, 3 versioned images, a 404 replaced by the icon",
    "status": "to_check",
    "open_row": "",
@@ -29570,7 +29570,7 @@
     "8c641dc57"
    ],
    "fix_note": "S4 of wave 1 (sub-agent): shared/broker-row.css, shared/broker-picker.ts brokerRow, brokerTypePicker.ts, screener broker-pick.ts, backtest brokerfield.ts, leaderboard dialogs.ts, screener-worker refresh.ts (cls in data.brokers); merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "test_broker_row_look.py 4; screener-worker flow.test.ts 7; vitest terminal 1561, broker_pnl 166, leaderboard 93, backtest 139; look_check11 'R9 box A list rows' at d1440/s1280/phone; broker_rows_check.mjs PASS",
    "status": "to_check",
    "open_row": "",
@@ -29595,7 +29595,7 @@
     "8603bd064"
    ],
    "fix_note": ".bpk .bpk-q input:focus-visible{outline:none}; the window's buttons keep the keyboard ring",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "S4's harness screenshots r9_window_* (1440, 1152, 390, light and dark); broker_rows_check.mjs PASS",
    "status": "waiting",
    "open_row": "",
@@ -29618,7 +29618,7 @@
     "7b1728ea2"
    ],
    "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "radar view.mjs frozen-head step (1440, 1152, 390) fails on the old code; view.mjs 29/29, check3.mjs 35/35, vitest, tsc",
    "status": "to_check",
    "open_row": "",
@@ -29641,7 +29641,7 @@
     "7b1728ea2"
    ],
    "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "radar view.mjs R12 (light, dark; at rest and under the pointer) fails on the old code",
    "status": "to_check",
    "open_row": "",
@@ -29666,7 +29666,7 @@
     "3fa71824a"
    ],
    "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "leaderboard check.mjs R13 fails on the old code; leaderboard vitest 97",
    "status": "to_check",
    "open_row": "",
@@ -29691,7 +29691,7 @@
     "52c23d4ff"
    ],
    "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "sector zoom_hover R14 at 1440/1152/390/360 fails on the old code; select_hover, check1, check2, round2, v11 pass; vitest 164",
    "status": "to_check",
    "open_row": "",
@@ -29715,7 +29715,7 @@
     "15fd10aed"
    ],
    "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "broker_pnl check.mjs R15 (1440, 1152, 390 × light, dark); KNOWN SLOP probe on the Stocks card equals the base",
    "status": "to_check",
    "open_row": "",
@@ -29739,7 +29739,7 @@
     "15fd10aed"
    ],
    "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "broker_pnl check.mjs R16 (1440, 1152, 390); 60 broker_pnl steps pass after 15fd10aed",
    "status": "to_check",
    "open_row": "",
@@ -29762,7 +29762,7 @@
     "3fa71824a"
    ],
    "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "leaderboard check.mjs R17 at 1440, 1152, 390 fails on the old code",
    "status": "to_check",
    "open_row": "",
@@ -29787,7 +29787,7 @@
     "547bb821d"
    ],
    "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "KNOWN SLOP probe on the showcase 0 failing (was 3); probe self-test; test_known_slop.py; vitest of the 5 copy pages",
    "status": "to_check",
    "open_row": "",
@@ -29810,7 +29810,7 @@
     "a7dcbaa8e"
    ],
    "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look_check11 R1 at 260/280/316/400/480 px and the phone drawer; irView step; vitest tests/data tests/calc 1,523",
    "status": "to_check",
    "open_row": "",
@@ -29833,7 +29833,7 @@
     "a7dcbaa8e"
    ],
    "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look_check11 R3 panel and window",
    "status": "to_check",
    "open_row": "",
@@ -29858,7 +29858,7 @@
     "a7dcbaa8e"
    ],
    "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "broker_colors.test.ts 8; look_check11 'R4 colours', 'R4 a broker taken off' at d1440, d1152",
    "status": "to_check",
    "open_row": "",
@@ -29882,7 +29882,7 @@
     "6d1ed6e05"
    ],
    "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look_check11 R5 window, hover, Y axis, zoom, reset, resize; timing at 1,433 sessions: open 102 ms, view changes 33-83 ms, no long task",
    "status": "to_check",
    "open_row": "",
@@ -29907,7 +29907,7 @@
     "a7dcbaa8e"
    ],
    "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look_check11 R6 steps at d1440, d1152; own runs at 1440/1152/390",
    "status": "to_check",
    "open_row": "",
@@ -29932,7 +29932,7 @@
     "6d1ed6e05"
    ],
    "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look_check11 R19 (390, 360, 1440; four crosshair places); KNOWN SLOP probe 0 failing at 1440/1152/390/360",
    "status": "to_check",
    "open_row": "",
@@ -29957,7 +29957,7 @@
     "6d1ed6e05"
    ],
    "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look_check11 R20 at 390 × 844, 360 × 740, 390 × 664, 1440; probe 0 failing at 390/360",
    "status": "to_check",
    "open_row": "",
@@ -29982,7 +29982,7 @@
     "a7dcbaa8e"
    ],
    "fix_note": ".ind-box z-index 45",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look_check11 R5 zoom step (fails without it)",
    "status": "waiting",
    "open_row": "",
@@ -30007,7 +30007,7 @@
     "a7dcbaa8e"
    ],
    "fix_note": "outline 2px var(--text-3) on the four",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "probe focus walk on the Terminal at 1440/1152/390/360: the four no longer listed",
    "status": "waiting",
    "open_row": "",
@@ -30032,7 +30032,7 @@
     "7f7f55fdb"
    ],
    "fix_note": "S2 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "spec_format.test.ts; the axis measured on EMAS and BBRI with FL02, FL25, FL28, FL23, FL52, FL55, FL56, FL31 alone",
    "status": "to_check",
    "open_row": "",
@@ -30055,7 +30055,7 @@
     "37cbb3620"
    ],
    "fix_note": "S2 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "build_flow_registry.py --check (check_texts refuses a rule-breaking text); test_registries_current; Terminal suite 1,661",
    "status": "to_check",
    "open_row": "",
@@ -30078,7 +30078,7 @@
     "37cbb3620"
    ],
    "fix_note": "S2 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "flow_meaning.test.ts, flow_facts.test.ts (22 indicators: the named brokers are the counted ones); look_check11 dialog section at 1440, 1152, phone; 29 dialogs opened in Chromium",
    "status": "to_check",
    "open_row": "",
@@ -30101,7 +30101,7 @@
     "37cbb3620"
    ],
    "fix_note": "S2 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look_check11 Indicators list: 49 Flow rows whole, one line on desktop",
    "status": "to_check",
    "open_row": "",
@@ -30126,7 +30126,7 @@
     "37cbb3620"
    ],
    "fix_note": "outputs whose key starts with '_' are not values in the broker-free probe",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "Chromium on BBRI, Rank = Top net sellers: the note shows; the dialog head reads 'data broker sampai'",
    "status": "waiting",
    "open_row": "",
@@ -30151,7 +30151,7 @@
     "37cbb3620"
    ],
    "fix_note": "label and comment say 3 + 2",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "Terminal suite on the merged tree",
    "status": "waiting",
    "open_row": "",
@@ -30175,7 +30175,7 @@
     "73003cef8"
    ],
    "fix_note": "S7 of wave 2 (sub-agent), merged into the session branch; nothing applied or deployed",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "test_edge_algo_sql.py 10 on a local PostgreSQL 16; a 6-stock real extract: look-ahead identical at 3 cut dates, daily = full; the migration rehearsed on a local copy of dev's objects",
    "status": "to_check",
    "open_row": "",
@@ -30198,7 +30198,7 @@
     "7094c6e1f"
    ],
    "fix_note": "S7 of wave 2 (sub-agent), merged into the session branch; nothing applied or deployed",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "publisher tests 423 with a local Postgres; telegram-monitor 59",
    "status": "to_check",
    "open_row": "",
@@ -30221,7 +30221,7 @@
     "c7205188c"
    ],
    "fix_note": "S7 of wave 2 (sub-agent), merged into the session branch; nothing applied or deployed",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "terminal-api tests 213 (test_phase3c.py)",
    "status": "to_check",
    "open_row": "",
@@ -30244,7 +30244,7 @@
     "73003cef8"
    ],
    "fix_note": "S7 of wave 2 (sub-agent), merged into the session branch; nothing applied or deployed",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look_check11 PASS on public and lab builds at 1440/1152/390; Terminal vitest 1682; KNOWN SLOP probe 0 fail except the probe's scroll-clip gap (R23)",
    "status": "to_check",
    "open_row": "",
@@ -30271,7 +30271,7 @@
     "db539b041"
    ],
    "fix_note": "S6 of wave 2 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "Terminal suite 1,680 (ref_line.test.ts 7 new); look_check11 block 9/9 at 1440, 1152, phone and the full check PASS; a one-sided contrast mutation fails it",
    "status": "to_check",
    "open_row": "",
@@ -30298,7 +30298,7 @@
     "db539b041"
    ],
    "fix_note": "S6 of wave 2 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "Screener core and page tests (flow-ref 8 + 5 new; 1,857 passed in the full page/core run, the one failure fixed and its files re-run 47/47); registry check current",
    "status": "to_check",
    "open_row": "",
@@ -30325,7 +30325,7 @@
     "db539b041"
    ],
    "fix_note": "S6 of wave 2 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "Backtest page 140; backtest-worker gate and grammar tests 67; a planted t+1 read fails the gate for 26 indicators",
    "status": "to_check",
    "open_row": "",
@@ -30350,7 +30350,7 @@
     "68ce81f8a"
    ],
    "fix_note": "such a number is varied with its choice made, derived from the registry's when",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "the gate passes; a planted t+1 read in the band fails it for 26 indicators",
    "status": "waiting",
    "open_row": "",
@@ -30365,7 +30365,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "beta",
+   "runs_on": "live",
    "fix_commits": [
     "6a43a888"
    ],
@@ -30390,7 +30390,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "beta",
+   "runs_on": "live",
    "fix_commits": [
     "6a43a888",
     "481a2bfd"
@@ -30428,7 +30428,7 @@
     "dd1ff891c"
    ],
    "fix_note": "S10 of wave 3 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "test_native_controls_are_ink with mutations; Screener smoke step; probe kind native-checkbox-blue; measured at 4 widths",
    "status": "to_check",
    "open_row": "",
@@ -30458,7 +30458,7 @@
     "478ca2cf8"
    ],
    "fix_note": "S10 of wave 3 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "backtest page flow-defaults.test.ts 7 (mutation 4 of 6 fail), page 147; worker flow-defaults.test.ts (90 of 90 differ at the capped numbers); worker suite 322 of 323 (the heap test of this container); tripwire OK",
    "status": "to_check",
    "open_row": "",
@@ -30484,7 +30484,7 @@
     "f01098cc8"
    ],
    "fix_note": "S10 of wave 3 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "selftest with mutations; Screener rows 26-58 -> 0 and hidden chips 46-51 -> 0",
    "status": "to_check",
    "open_row": "",
@@ -30510,7 +30510,7 @@
     "c98a2dbff"
    ],
    "fix_note": "S8 of wave 3 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "test_focus_ring.py Terminal block (32 rows on the old CSS); look_check11 R25 public and lab; probe focus walk 0 rows at 1440/1152/390/360",
    "status": "to_check",
    "open_row": "",
@@ -30536,7 +30536,7 @@
     "cf211f0da"
    ],
    "fix_note": "S8 of wave 3 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look_check11 R26 at 5 panel widths, 1152, the phone drawer and a drag; fails on the old build",
    "status": "to_check",
    "open_row": "",
@@ -30559,7 +30559,7 @@
     "4dbc580e9"
    ],
    "fix_note": "S8 of wave 3 (sub-agent), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look_check11 R7 step at the phone (closed, opens on a tap) and at 1440/1152 (open)",
    "status": "to_check",
    "open_row": "",
@@ -30583,7 +30583,7 @@
     "45d7db48c"
    ],
    "fix_note": "S11 of wave 3 (sub-agent), merged into the session branch; nothing applied or deployed",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "test_edge_algo_sql.py 15 on a local PostgreSQL 16, three planted look-ahead bugs caught; a 6-stock real extract: look-ahead identical, daily = full; migration rehearsal 59 catalog columns",
    "status": "to_check",
    "open_row": "",
@@ -30607,7 +30607,7 @@
     "45d7db48c"
    ],
    "fix_note": "S11 of wave 3 (sub-agent), merged into the session branch; nothing applied or deployed",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "publisher tests 429",
    "status": "to_check",
    "open_row": "",
@@ -30632,7 +30632,7 @@
     "20ea6de13"
    ],
    "fix_note": "S11 of wave 3 (sub-agent), merged into the session branch; nothing applied or deployed",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look_check11 lab at 1440/1152/phone with BUMI's A4 mark; Terminal 1,693; KNOWN SLOP probe 0 real failures",
    "status": "to_check",
    "open_row": "",
@@ -30657,7 +30657,7 @@
     "2beb79279"
    ],
    "fix_note": "S9 of wave 3 (sub-agent; stopped before writing its records, the coordinator wrote them from its commits and re-ran its checks), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "sector zoom_hover UD288 B step at 4 widths (fails on the old card); re-run R14 on the merged tree: 4 steps pass",
    "status": "to_check",
    "open_row": "",
@@ -30680,7 +30680,7 @@
     "8b6831b24"
    ],
    "fix_note": "S9 of wave 3 (sub-agent; stopped before writing its records, the coordinator wrote them from its commits and re-ran its checks), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "broker_rows_check.mjs (fails on the old menu) PASS on the merged tree; test_broker_row_look.py",
    "status": "to_check",
    "open_row": "",
@@ -30707,7 +30707,7 @@
     "f8de3f747"
    ],
    "fix_note": "S9 of wave 3 (sub-agent; stopped before writing its records, the coordinator wrote them from its commits and re-ran its checks), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "leaderboard check.mjs R24/R17/R13 7 steps and broker_pnl R24/R16/R15 12 steps pass on the merged tree; table_fit.test.ts",
    "status": "to_check",
    "open_row": "",
@@ -30732,7 +30732,7 @@
     "4d785e316"
    ],
    "fix_note": "edge_algo_refresher in terminal_publisher_login's optional_groups",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "test_private_only.py; test_provision_logins.py needs a disposable PostgreSQL (at the migration's apply)",
    "status": "waiting",
    "open_row": "",
@@ -30757,7 +30757,7 @@
     "62f63198a"
    ],
    "fix_note": "UD313/UD314 built by the coordinator before the wave 3 deploy",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look_check11 full run PASS (UD313 step, R25 dialog state)",
    "status": "waiting",
    "open_row": "",
@@ -30782,7 +30782,7 @@
     "62f63198a"
    ],
    "fix_note": "UD313/UD314 built by the coordinator before the wave 3 deploy",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look_check11 full run PASS (UD313 step, R25 dialog state)",
    "status": "waiting",
    "open_row": "",
@@ -30807,7 +30807,7 @@
     "478ca2cf8"
    ],
    "fix_note": "the worker catalog's defaults and filled; the page states a number unless it equals filled at the default setup",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "page and worker flow-defaults tests through the run's own path, mutations caught; worker suite 324/325; Backtest page 147; smoke 61",
    "status": "waiting",
    "open_row": "",
@@ -30830,7 +30830,7 @@
     "478ca2cf8"
    ],
    "fix_note": "S10 (wave 3, second round), merged into the session branch",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "page flow-defaults UD311 cases (mutation: no Infinity window, 3 red); browser at 4 widths",
    "status": "to_check",
    "open_row": "",
@@ -30845,7 +30845,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "beta",
+   "runs_on": "live",
    "fix_commits": [
     "8b864662",
     "f9e15272"
@@ -30871,7 +30871,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-SYNC-15DES",
    "fix_commits": [
     "b6c18cb5"
@@ -30894,7 +30894,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-SYNC-15DES",
    "fix_commits": [
     "b6c18cb5",
@@ -30918,7 +30918,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-SYNC-15DES",
    "fix_commits": [
     "cfa88f4f"
@@ -30939,15 +30939,111 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M814"
   },
   {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "fix_commits": [
+    "d735b7b7"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "Run both smoke scripts against the live site and the beta; plant a visitor plan without one tab's example, a page drawn inside a frame, and a tab whose click rule differs; look for another check of the promotion that keeps its own copy of a list or a decision.",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M816"
+   ],
    "key": "errors/M816",
+   "finding_id": "M816",
+   "area": "Uji asap promosi: aturan yang diuji (EXEC-SYNC-15DES)",
+   "title": "Two smoke scripts of the promotion judged the live site by older rules",
+   "finding": "browser_smoke.cjs printed shows_bbca false while its screenshot showed BBCA (the Terminal draws inside its iframe); example_smoke.py failed on backtest (no example page since migration 20261215_052) and on sector ('an internal tab opened the sign-in box', the user's decision of 2026-12-15 replaced decision J).",
+   "fix_note": "the browser smoke reads every frame; the example smoke reads the visitor's examples from /api/v1/auth/guest and expects the box on a Sector tab",
+   "author_test": "both smoke scripts green on app.edgefinance.id 2026-12-16 after the promotion",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M816"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "fix_commits": [
+    "b1d785cd"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "Build every page and run tests/test_3f_public_bundles.py and tests/test_releases.py; plant a lab item of another kind named in a public file and check it is still found; look for a third reader of the lab stage that does not read releases.SERVED_ONLY_TO_HOLDERS.",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M818"
+   ],
+   "key": "errors/M818",
+   "finding_id": "M818",
+   "area": "CI: pemindai build publik dan dataset lab (EXEC-SYNC-15DES)",
+   "title": "The public-build scan read the lab data set live as a leaked item",
+   "finding": "Backend tests, job edge-bff, branch run of 2efd0af0: tests/test_3f_public_bundles.py::test_no_public_file_carries_a_lab_item_of_the_release_file failed with 21 hits such as ('static/terminal-app/index.html', 'live').",
+   "fix_note": "releases.SERVED_ONLY_TO_HOLDERS read by both scans",
+   "author_test": "the scan on the built Terminal and the shell: 8 hits without the exception, 0 with it; tests/test_releases.py, test_3f_public_bundles.py, test_live_prices.py 55 passed, 2 skipped",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M818"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "60218abe"
+   ],
+   "key": "feature/exec-idx-redis-pilot-silence-watch",
+   "finding_id": "EXEC-IDX-REDIS-PILOT-T2-WATCH",
+   "area": "Peringatan Telegram: harga tertunda 10 menit berhenti di jam bursa",
+   "title": "A Telegram notice when the 10-minute feed falls silent in a session, and when it comes back",
+   "finding": "A checker checks the approved item of EXEC-IDX-REDIS-PILOT tahap 2 ('peringatan Telegram (worker diam > 60 s di jam bursa)'): idx_redis_worker.silence_event and silence_watch, telegram-monitor parse_redis_watch and build_redis_watch_message. (1) A silence of more than 60 s inside a session range sends one notice and its end one more; a lunch break, Friday's longer break, a weekend, a holiday (no frame that day), the minutes before the open and after the close send nothing; a silence left from the day before is never told as resumed. (2) TradingView session strings of other forms (no days, several parts, another time zone) read right or read as no session (never a false alarm). (3) A notice carries counts and times only, never a URL or a secret, and telegram-monitor refuses any other shape. (4) What the watch cannot see (the worker down, frames that come but are stale) is named and covered by something else or asked.",
+   "fix_note": "",
+   "author_test": "apps/idx-redis-worker test_idx_redis_worker.py 65 passed; apps/telegram-monitor RedisWatchTests 3 passed (66 in the file)",
+   "evidence": "EXEC.md EXEC-SYNC-15DES register, 2026-12-16"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "f9f521dc"
+   ],
+   "key": "feature/exec-sync-15des-live-hourly-release-migration",
+   "finding_id": "EXEC-SYNC-15DES-SY13-MIGRATION",
+   "area": "Migrasi rilis candle per jam (ditahan)",
+   "title": "Migration 20261216_050: visitors and Free get live_hourly at its release",
+   "finding": "A checker checks migration 20261216_050 (held until the release of live_hourly; the user 2026-12-16: 'tapi free OK hanya per jam juga'): on a copy of the live database's edge_bff rows, it gives the default plan and the visitor's plan live_hourly beside what they hold, never live (the 10-minute data, Paid only), leaves {\"all\": true} plans and every override unchanged, refuses a second run and a database without exactly one default and one visitor plan, and its rollback block gives the rows back; applied at preview it would hand the item to Free (an id list holds a preview item): check the release steps keep it to the release.",
+   "fix_note": "",
+   "author_test": "tests/test_tab_states.py (held change applied in a rolled-back transaction) 15 passed",
+   "evidence": "EXEC.md EXEC-SYNC-15DES register, 2026-12-16"
+  },
+  {
+   "key": "errors/M819",
    "execution": "EXEC-EDGE-ALGO-FLOW",
    "area": "EDGE algo: bangun penuh membaca data broker",
    "run": "",
-   "finding_id": "M816",
+   "finding_id": "M819",
    "title": "EDGE algo's full build waits on disk reads: Feature 05 stored by date, read per stock",
    "finding": "The first full build on dev (publisher mode edge_algo, 2 GB container) took 40 minutes for its first 40 of 862 stocks against an estimate of 1.2-1.8 h for all: edge_algo_ticker read each stock's whole Feature 05 history through the primary key while the table is stored in date order (correlation trade_date 0.99, ticker 0.08); the session waited on IO/DataFileRead (job a19f7c69). The estimate came from a local extract that fit in memory.",
    "errors": [
-    "M816"
+    "M819"
    ],
    "fix_commits": [
     "55893203e"
@@ -30960,7 +31056,7 @@
    "recheck": [],
    "recheck_action": "On dev at 2 GB with a dropped cache, time a full build of a batch of 40 stocks with the new functions against the old per-stock read (EXPLAIN ANALYZE BUFFERS of both reads); compare the rows written with the stored ones. Look for other full builds that read a date-ordered table per entity (Broker P&L's feature_09_*, the large test).",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M816",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M819",
    "from": "fix"
   }
  ]

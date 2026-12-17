@@ -28,6 +28,9 @@ from telegram_monitor import (
     parse_redis_check,
     REDIS_CHECK_SOURCE,
     SUPPORTED_SOURCES,
+    REDIS_WATCH_SOURCE,
+    build_redis_watch_message,
+    parse_redis_watch,
 )
 
 
@@ -1256,3 +1259,42 @@ class EdgeSupportTests(unittest.TestCase):
             server.shutdown()
             server.server_close()
         self.assertIsNone(tm.secret_opens("sécret", "main-secret", "support-secret"))  # not ASCII: refused, no error
+
+
+
+class RedisWatchTests(unittest.TestCase):
+    """EXEC-IDX-REDIS-PILOT tahap 2: idx-redis-worker's watch notice (idx_redis_worker.watch_details), fixed shape only."""
+
+    RUN = "idx-redis-watch-silent-2026-12-16-1001"
+
+    @staticmethod
+    def details(**over):
+        return {"event": "silent", "at": "2026-12-16 10:01:01", "last_frame": "10:00:00", "silent_s": 61,
+                "sockets_open": 17, "sockets_planned": 18, "reconnects": 3, **over}
+
+    def test_the_source_is_open(self):
+        self.assertIn(REDIS_WATCH_SOURCE, SUPPORTED_SOURCES)
+
+    def test_a_silence_and_its_end_read_in_plain_words(self):
+        text = build_redis_watch_message(parse_redis_watch(self.RUN, self.details()))
+        self.assertIn("berhenti di jam bursa", text)
+        self.assertIn("sejak 10:00:00 WIB (sekitar 1 menit)", text)
+        self.assertIn("17 dari 18 koneksi TradingView terbuka, 3 sambung ulang", text)
+        back = build_redis_watch_message(parse_redis_watch("idx-redis-watch-resumed-2026-12-16-1005",
+                                                           self.details(event="resumed", at="2026-12-16 10:05:31",
+                                                                        last_frame="10:05:30", silent_s=1)))
+        self.assertIn("mengalir lagi", back)
+        self.assertIn("Data terakhir 10:05:30 WIB", back)
+
+    def test_anything_else_is_refused(self):
+        for execution_id, details in (
+                ("idx-redis-watch-silent-2026-12-16", self.details()),                  # no time in the id
+                ("idx-redis-watch-gone-2026-12-16-1001", self.details(event="gone")),     # an unknown event
+                ("idx-redis-watch-resumed-2026-12-16-1001", self.details()),              # the id and the event differ
+                (self.RUN, self.details(at="2026-12-16 10:02:01")),                      # the id and the time differ
+                (self.RUN, self.details(last_frame="10:00")),
+                (self.RUN, self.details(silent_s=-1)), (self.RUN, self.details(sockets_open=True)),
+                (self.RUN, {**self.details(), "url": "http://x"}),                       # an extra field
+                (self.RUN, "silent")):
+            with self.assertRaises(ValueError, msg=(execution_id, details)):
+                parse_redis_watch(execution_id, details)

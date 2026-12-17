@@ -5,8 +5,11 @@ For each data page (the tabs of apps/edge-bff/app/examples.py TABS), it opens /<
 - the shell shows the page's example: the page's app in its frame with ?example=1, under the note naming its date;
 - the page read only the example's routes (/api/v1/examples/<tab>/...), never its live routes (/api/v1/<tab>/...);
 - a click on the page opens the shell's sign-in box ("Sign in to open <tab>"): for the Market Overview a time control
-  (its period buttons), which is locked, while its other controls work; for Sector Analysis (EXEC-SECTOR-ANALYSIS
-  decision J) its second internal tab (role=tab) switches without the box, and its first other control asks for it;
+  (its period buttons); for Sector Analysis its second internal tab (role=tab) asks for it too (EXEC-SYNC-15DES, the
+  user 2026-12-15: Overview and Sector Analysis "hanya tampilan depan; setiap klik membuka halaman login; hover tetap",
+  which replaced decision J of EXEC-SECTOR-ANALYSIS for a visitor);
+- the tabs are those whose example the visitor holds (`<tab>.example` in /api/v1/auth/guest), read from the site, so a
+  tab taken from the visitor (the Backtest since migration 20261215_052, "Fully gone") is not expected (ERRORS M816);
 - the Watchlist shows the LQ45 list, the prices' and the broker data's date pills.
 Prints one OUT line per tab ({tab, note, files, live_reads, box}) and VERDICT OK or VERDICT FAILED with the reasons.
 
@@ -55,19 +58,10 @@ def check(page, origin, tab, label, png):
         fail.append('no example file read')
     if out['live_reads']:
         fail.append(f'live routes read: {out["live_reads"]}')
-    if tab == 'sector':
-        # decision J (the user 2026-11-26: "Dia bisa pilih tab 1, 2, 3, 4, 5"): the page's five tabs switch, no box
-        second = frame.locator('[role="tab"]').nth(1)
-        second.click()
-        page.wait_for_timeout(1500)
-        if page.locator('.locked-dialog').count():
-            fail.append('an internal tab opened the sign-in box')
-            page.keyboard.press('Escape')
-        elif second.get_attribute('aria-selected') != 'true':
-            fail.append('the second internal tab is not selected after its click')
     clickable = 'button:visible:not([disabled]):not([aria-disabled="true"])'
+    # Sector Analysis: its second internal tab, a click a visitor is asked to sign in for (EXEC-SYNC-15DES, 2026-12-15)
     target = frame.locator('.seg button[data-v="5D"], .seg button[data-k="5D"], .seg button[data-p="5D"]').first \
-        if tab == 'overview' else frame.locator(f'{clickable}:not([role="tab"])').first if tab == 'sector' \
+        if tab == 'overview' else frame.locator('[role="tab"]').nth(1) if tab == 'sector' \
         else frame.locator(clickable).first
     target.click()
     box = page.locator('.locked-dialog')
@@ -85,6 +79,14 @@ def check(page, origin, tab, label, png):
     return [f'{tab}: {f}' for f in fail]
 
 
+def visitor_examples(origin):
+    """The tabs whose example a visitor holds on this site (<tab>.example of /api/v1/auth/guest, access.capabilities)."""
+    import urllib.request
+    with urllib.request.urlopen(f'{origin}/api/v1/auth/guest', timeout=30) as r:
+        caps = (json.load(r).get('access') or {}).get('capabilities') or []     # the top-level one is feature flags
+    return {c[:-len('.example')] for c in caps if isinstance(c, str) and c.endswith('.example')}
+
+
 def main():
     origin = sys.argv[1].rstrip('/')
     png = sys.argv[sys.argv.index('--png') + 1] if '--png' in sys.argv else None
@@ -93,7 +95,11 @@ def main():
         # the browser the tests use where Playwright's own is not installed (EDGE_TEST_CHROMIUM, as tests/e2e_people.py)
         browser = pw.chromium.launch(executable_path=os.environ.get('EDGE_TEST_CHROMIUM') or None)
         try:
+            held = visitor_examples(origin)
             for tab, label in TABS.items():
+                if tab not in held:
+                    print('OUT ' + json.dumps({'tab': tab, 'skipped': 'the visitor holds no example of it'}), flush=True)
+                    continue
                 ctx = browser.new_context(viewport={'width': 1440, 'height': 900}, device_scale_factor=1)
                 try:
                     failures += check(ctx.new_page(), origin, tab, label, png)

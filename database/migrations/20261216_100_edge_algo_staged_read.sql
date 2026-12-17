@@ -1,4 +1,4 @@
--- ERRORS M816 (the user 2026-12-16: "B lalu A", answering UD320): EDGE algo's full build reads Feature 05 once per
+-- ERRORS M819 (the user 2026-12-16: "B lalu A", answering UD320): EDGE algo's full build reads Feature 05 once per
 -- batch in storage order instead of one index walk per stock.
 --
 -- Why: Feature_05_Foreign_Domestic_Broker_Detail (5.75 GB, 47 M rows) is stored in date order (pg_stats correlation:
@@ -106,7 +106,7 @@ BEGIN
         DELETE FROM public.edge_algo_pick AS p WHERE p.ticker = p_ticker AND p.rule_version = c_rule AND p.valid_from >= v_from;
     END IF;
 
-    -- the stock's Regular broker rows, read once (ERRORS M816): refresh_edge_algo stages every stock it reads from its
+    -- the stock's Regular broker rows, read once (ERRORS M819): refresh_edge_algo stages every stock it reads from its
     -- first session in one set-based read of the batch; a stock it did not stage (an incremental refresh) reads its own
     -- rows here, from the first of the stored sessions a pick may read back (a superset of both reads below)
     CREATE TEMP TABLE IF NOT EXISTS ea_src ON COMMIT DROP AS
@@ -621,7 +621,7 @@ BEGIN
         END LOOP;
     END IF;
     -- (daily before the first full build: nothing; the publisher says so and the full build is a separate job)
-    -- ERRORS M816: Feature 05 is stored in date order, so one index walk per stock reads its pages one at a time, and a
+    -- ERRORS M819: Feature 05 is stored in date order, so one index walk per stock reads its pages one at a time, and a
     -- full build waited on the disk for most of its time. The stocks read from their first session (the full build, a
     -- new listing, a stock rebuilt) are read here in one statement without the index walk: a bitmap or sequential scan
     -- reads the batch's pages once, in storage order and ahead of need. edge_algo_ticker reads its rows from ea_src.
