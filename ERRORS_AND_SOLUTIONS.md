@@ -8989,7 +8989,7 @@ in its staleness check.
   axis's on the phone widths of the design system.
 - **Status:** open; asked as SY23 (register).
 
-### M829 — Terminal: the history note and the hourly badge drawn over each other at the chart's top right, for every visitor and Free account on the live site once the hourly candle was released (found 2026-12-17 in the probe after the release's deploy; fixed in `c975ff05`, on the branch, not deployed, tested by its author only)
+### M829 — Terminal: the history note and the hourly badge drawn over each other at the chart's top right, for every visitor and Free account on the live site once the hourly candle was released (found 2026-12-17 in the probe after the release's deploy; fixed in `c975ff05`, on the live site since 2026-12-17 (`live` `6c739f7f`), tested by its author only)
 
 - **Symptom:** the live site, a visitor on BBCA after the release of `live_hourly`: "Last 730 days of history (after 16 Dec
   2024)" and "Hourly · prices as of 15:00:00 WIB" printed on the same place, unreadable (scratchpad
@@ -9008,7 +9008,9 @@ in its staleness check.
   through it; the badge's legend check moves the stack as one; the multi-chart cells hide the stack. Guard:
   `tests/test_rights_first_paint_browser.py` (a visitor: every note in the stack, no two notes' text over each other),
   failing on the deployed code (the history note alone).
-- **Status:** fixed on the branch, not deployed; asked for its deploy. Tested by its author only (RECHECK.md).
+- **Status:** fixed; on the beta and the live site since 2026-12-17 (`6c739f7f`, the user: "Boleh, push main dan pindah
+  live untuk M829"); read on the live site as a visitor at desktop and phone widths: the two notes in one stack, none over
+  another. Tested by its author only (RECHECK.md).
 - **Lesson:** a release that opens a part to more principals is checked as each of them sees it (a capped plan's own notes
   and limits beside the new part), not only as the admin who saw it at preview.
 

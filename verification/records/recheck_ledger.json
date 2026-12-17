@@ -31722,7 +31722,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "live",
    "execution": "EXEC-SYNC-15DES",
    "fix_commits": [
     "c975ff05"

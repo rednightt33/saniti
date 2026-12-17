@@ -1,5 +1,21 @@
 # Railway changelog
 
+## 2026-12-17 — The beta (`edge-bff`) and the live site (`edge-bff-live`) on `6c739f7f`: the chart's notes in one stack (ERRORS M829)
+
+- **The user's words (2026-12-17):** "Boleh, push main dan pindah live untuk M829", answering the question that named the
+  push of `main` and the move of `live` for the fix of the history note and the hourly badge drawn over each other (no
+  migration).
+- **Sync (09:1x UTC):** `main` and `live` both `6151225e`, the branch containing both; nothing waiting (edge-bff
+  `6b89415c`, edge-bff-live `ad9876c2`, both SUCCESS on `6151225e`). Tests of the content: the Terminal's vitest 1,712, the
+  first-paint and note guards (`tests/test_rights_first_paint_browser.py`, `test_live_terminal_locked.py`: 9 passed).
+- **`main` `6151225e` → `6c739f7f`:** `edge-bff` `a1e8eff5` SUCCESS, `/version` `6c739f7f`, `/ready` 200.
+- **`live` `6151225e` → `6c739f7f`:** the push started the deployment itself, `edge-bff-live` `1f9f86e7` SUCCESS,
+  `/version` `6c739f7f`, `/ready` 200.
+- **Read from outside (a visitor, scratchpad `m829/check.cjs`):** at 1400 × 800 and 390 × 844 the Terminal's notes are
+  "Last 730 days of history (after 16 Dec 2024)" and "Hourly · prices as of 15:00:00 WIB", both in the one stack, none
+  alone, no two notes' text over each other; BBCA shown.
+- **Rollback:** `live` back to `6151225e` (edge-bff-live `ad9876c2`), the beta to `6b89415c`.
+
 ## 2026-12-17 — The beta (`edge-bff`) and the live site (`edge-bff-live`) on `6151225e`: the first paint waits for the person's rights (ERRORS M821), the lab-build gate (M820), the Delayed badge (SY14 A), the release of the 10-minute data and the hourly candle (SY18) with migration `20261216_050`
 
 - **The user's words (2026-12-17):** "Deploy semua: push main, pindah live, migrasi 050", answering the question that named
