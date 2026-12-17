@@ -84,7 +84,7 @@
 .iw-t{width:100%;border-collapse:collapse;font-size:12px}
 .iw-t th{position:sticky;top:0;z-index:1;background:var(--surface);font-weight:500;font-size:11px;color:var(--text-3);text-align:right;padding:0 14px 2px 4px;height:28px;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none}
 .iw-t th:hover,.iw-t th.on{color:var(--text)}
-.iw-t th .iw-mk{display:inline-block;width:12px;margin-right:-12px;font-size:9px;text-align:left}   /* T9: the mark in the cell's right padding (room for "▼3"), so a click never moves a column; T7: the label right-aligned as its figures */
+.iw-t th .iw-mk{display:inline-block;width:12px;margin:0 -14px 0 2px;font-size:9px;text-align:left}   /* T9: the mark in the cell's right padding (room for "▼3"), so a click never moves a column; T7: the label right-aligned as its figures */
 .iw-t th.l .iw-mk{margin:0 0 0 2px;width:auto}
 .iw-t td{text-align:right;padding:0 14px 0 4px;height:26px;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--text-2)}
 .iw-t .l{text-align:left;padding-left:2px}

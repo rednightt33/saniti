@@ -1590,7 +1590,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
     await p.keyboard.press('Escape'); await p.waitForTimeout(200); F.unlock = await wspot();
     const lk = F.lock.ch.find(c => c[0] === wb2);
     check(`RF11 window (${nm}): a chip clicked locks its line (the chip's shadow and no line, the others 40 %), its row tr.on (6 % blue, 3 px ink ribbon), kept when the pointer leaves; Esc releases`,
-      !!lk && lk[2] && lk[3] && lk[1] === 1 && F.lock.ch.filter(c => c[0] !== wb2).every(c => Math.abs(c[1] - .4) < .01) && F.lock.row?.[0] === wb2 && /rgba\(0, 112, 243, 0\.06\)|color\(srgb 0 0\.439\d* 0\.952\d* \/ 0\.06\)/.test(F.lock.row[1]) && /inset 3px/.test(F.lock.row[2])
+      !!lk && lk[2] && lk[3] && lk[1] === 1 && F.lock.ch.filter(c => c[0] !== wb2).every(c => Math.abs(c[1] - .4) < .01) && F.lock.row?.[0] === wb2 && /rgba\(0, 112, 243, 0\.06\)|color\(srgb 0 0\.439\d* 0\.952\d* \/ 0\.06\)/.test(F.lock.row[1]) && /3px 0px 0px 0px inset|inset 3px/.test(F.lock.row[2])
         && !F.unlock.row && F.unlock.ch.every(c => !c[2] && c[1] === 1), { lock:F.lock, unlock:F.unlock });
   }
   /* C4, C5: the lower pane's value axis (at the right) stretches both ways, a double-click gives it back */
