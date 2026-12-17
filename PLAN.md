@@ -1908,5 +1908,15 @@ notifikasi browser (pengganti "Notify in app": EDGE belum punya aplikasi ponsel)
 halaman terbuka) dan jadwal notifikasi (dibisukan di luar jam yang dipilih). Webhook URL dan Send plain text menyusul
 bersama Telegram per pengguna dan halaman Alert Center.
 
-Tidak ada pertanyaan terbuka lagi pada butir ini (2026-12-17). Langkah berikutnya: rencana eksekusi, diajukan ke user
-sebelum ada "go".
+**Mockup v1 (2026-12-17; user: "jika sudah tidak ada yang di confirm, kirimkan ke saya mockup (tiap kotak dll) - lihat
+page interaction, layout dll baca agents MD to ensure consistency. jangan buat 1:1 dengan SS karena itu punya trading
+view, beda dikit tdk apa"):** `verification/terminal_api/alerts/ALERTS_MOCKUP.html`, 11 kotak dengan tampilan Terminal
+(`terminal.css`: dialog `.idlg`, menu `.dr-menu`, daftar `.cs-pop`, konfirmasi `.lay-dlg`), angka contoh, diperiksa di
+1440, 1152, 390 dan 360 px tanpa geser ke samping.
+
+**Pertanyaan terbuka (dari mockup v1, register UD326):**
+- Kotak 11: daftar alert di Terminal (tombol alarm di bar atas: alert ticker ini / semua, Edit, Pause, Delete) sebelum
+  Alert Center, agar alert dari indikator tanpa gambar (7A) bisa dilihat, dijeda dan dihapus.
+- Kotak 10: toast alert menetap sampai ditutup; lebih dari 3 digabung menjadi "+N more".
+- Kotak 8: bawaan notifikasi (toast dan browser menyala, email mati; setelan terakhir dipakai lagi).
+- Tinjauan mockup secara umum sebelum rencana eksekusi.
