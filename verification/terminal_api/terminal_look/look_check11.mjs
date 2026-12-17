@@ -382,7 +382,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     const t = s.querySelector('.ldb-sw-t').getBoundingClientRect(), k = s.querySelector('.ldb-sw-t i').getBoundingClientRect();
     return { on:s.getAttribute('aria-checked'), role:s.getAttribute('role'), track:[+t.width.toFixed(1), +t.height.toFixed(1)], knob:[+k.width.toFixed(1), +k.height.toFixed(1)], dy:+((k.top + k.height / 2) - (t.top + t.height / 2)).toFixed(2) } }, [def, text]);
   const invBox = () => p.evaluate(() => { const box = document.querySelector('.ind-box[data-def="FL52"]'), mid = e => { const q = e.getBoundingClientRect(); return q.top + q.height / 2 };
-    const rows = [...box.querySelectorAll('.ldb-t tbody tr')].map(tr => { const b = tr.querySelector('.ldb-b'), am = tr.querySelector('.ldb-am:not(.is-kept)'), km = tr.querySelector('.ldb-am.is-kept'), q = am?.getBoundingClientRect();
+    const rows = [...box.querySelectorAll('.ldb-t tbody tr[data-hl]')].map(tr => { const b = tr.querySelector('.ldb-b'), am = tr.querySelector('.ldb-am:not(.is-kept)'), km = tr.querySelector('.ldb-am.is-kept'), q = am?.getBoundingClientRect();
       return { code:b?.textContent, col:b ? getComputedStyle(b).getPropertyValue('--c').trim() : null, auto:!!am, size:q ? [Math.round(q.width), Math.round(q.height)] : null, txt:am ? (am.querySelector('svg circle') && am.querySelector('svg path') ? 'A' : am.textContent) : null,
         round:am ? getComputedStyle(am).borderRadius : null, dy:am ? +(mid(am) - mid(b)).toFixed(2) : null, hl:tr.classList.contains('ldb-hl'), dim:tr.classList.contains('ldb-dim'), kept:!!km, keptOp:km ? +getComputedStyle(km).opacity : null } });
     const h1 = box.querySelector('.ldb-h1'), h2 = box.querySelector('.ldb-h2'), x = h1?.querySelector('.ldb-x'), hr = box.querySelector('.ldb-head').getBoundingClientRect();
@@ -439,7 +439,9 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     && !!I.axis1 && I.axis1[0] >= 40 && I.axis1.slice(1).every(n => n < 10), { cols, axis0:I.axis0, axis1:I.axis1 });
   /* Keep, ×, the view moved */
   const kept = I.box0.rows[1].code;
-  await p.click('.ind-box[data-def="FL52"] tbody tr:nth-child(2) .ldb-am'); await p.waitForTimeout(300); I.box1 = await invBox();
+  /* EXEC-FEATURE-ADD-17DEC FA4: the grouped table keeps the kept row where its net puts it, under the pointer: the pointer
+     leaves before the faded A is read (its hover shows it whole) */
+  await p.click(`.ind-box[data-def="FL52"] tbody tr[data-hl="${kept}"] .ldb-am`); await p.mouse.move(5, 5); await p.waitForTimeout(300); I.box1 = await invBox();
   check('Keep: a click on the A keeps the broker (its A faded, UD170; the others keep theirs)', I.box1.rows.length === 5 && I.box1.rows.find(r => r.code === kept)?.auto === false
     && I.box1.rows.find(r => r.code === kept)?.kept === true && I.box1.rows.find(r => r.code === kept)?.keptOp < 0.5 && I.box1.rows.filter(r => r.auto).length === 4, I.box1.rows);
   // UD170 (the user 2026-12-09): the faded A clicked again gives the broker back to Auto-pick; a third click keeps it again
@@ -448,27 +450,38 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     && !I.box1back.rows.some(r => r.kept) && I.box1back.rows.length === 5, I.box1back.rows);
   await p.click(`.ind-box[data-def="FL52"] tbody tr .ldb-am[data-keep="${kept}"]`); await p.waitForTimeout(300); I.box1 = await invBox();
   const gone = [];
-  for (let k = 0; k < 2; k++) { const c = await p.evaluate(kp => [...document.querySelectorAll('.ind-box[data-def="FL52"] tbody tr')].find(tr => tr.querySelector('.ldb-b').textContent !== kp)?.querySelector('[data-rmb]')?.dataset.rmb, kept);
+  for (let k = 0; k < 2; k++) { const c = await p.evaluate(kp => [...document.querySelectorAll('.ind-box[data-def="FL52"] tbody tr[data-hl]')].find(tr => tr.querySelector('.ldb-b').textContent !== kp)?.querySelector('[data-rmb]')?.dataset.rmb, kept);
     gone.push(c); await p.click(`.ind-box[data-def="FL52"] [data-rmb="${c}"]`); await p.waitForTimeout(250) }
   I.inv3 = await fit('FL52');
   await p.screenshot({ path:`${SP}/look11_inv_fl52_user3.png`, clip:await p.locator('.ind-box[data-def="FL52"]').boundingBox() });
   check('Broker Inventory box: 3 after two removals, shorter, fitted', I.inv3.rows === 3 && I.inv3.h < I.inv5.h && I.inv5.gap <= 2 && I.inv3.gap <= 2, I);
   /* the view moves (zoomed out): the rule's brokers of the new view are added; the ones taken off are not */
-  const cb = await p.locator('#chart').boundingBox(); await p.mouse.move(cb.x + cb.width * 0.5, cb.y + cb.height * 0.4);
+  /* EXEC-FEATURE-ADD-17DEC: the wheel on a point of the price pane that no box covers (the boxes grew with FA3-FA5; at the
+     chart's middle the wheel scrolled the Loaders box, so the view never moved and these steps passed without it) */
+  const freeSpot = () => p.evaluate(() => { const c = document.querySelector('#chart').getBoundingClientRect(), boxes = [...document.querySelectorAll('.ind-box:not([hidden])')].map(b => b.getBoundingClientRect());
+    for (const fy of [0.55, 0.7, 0.4]) for (let fx = 0.12; fx <= 0.8; fx += 0.04) { const x = c.left + c.width * fx, y = c.top + c.height * fy;
+      if (!boxes.some(r => x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 4 && y <= r.bottom + 4) && document.elementFromPoint(x, y)?.closest('#chart')) return { x, y } } return null });
+  const cb = await p.locator('#chart').boundingBox(), spot = await freeSpot(); await p.mouse.move(spot.x, spot.y);
+  I.viewBefore = await p.evaluate(() => JSON.stringify(document.querySelector('#chart').__smoothNav?.chart.timeScale().getVisibleLogicalRange()));
   for (let k = 0; k < 4; k++) { await p.mouse.wheel(0, 400); await p.waitForTimeout(80) }
   await p.mouse.move(cb.x + cb.width + 40, cb.y + 10); await p.waitForTimeout(1400); I.box2 = await invBox();
+  I.viewAfter = await p.evaluate(() => JSON.stringify(document.querySelector('#chart').__smoothNav?.chart.timeScale().getVisibleLogicalRange()));
+  check('the wheel moved the view (the steps below read a new view)', I.viewBefore !== I.viewAfter, { before:I.viewBefore, after:I.viewAfter, spot });
   check('after the view moves: the kept broker stays, the ones taken off are not added again, at most 10', I.box2.rows.some(r => r.code === kept && !r.auto)
     && !I.box2.rows.some(r => gone.includes(r.code)) && I.box2.rows.length >= 3 && I.box2.rows.length <= 10, { gone, kept, box2:I.box2.rows.map(r => r.code) });
   /* Auto-pick off: the list stays as it is when the view moves; on: the kept broker first and the rule's of the view */
   await p.click('.ind-box[data-def="FL52"] .ldb-sw[data-act="autooff"]'); await p.waitForTimeout(400); I.frozen = await invBox(); I.swOff = await swOf('FL52', 'Auto-pick');
-  await p.mouse.move(cb.x + cb.width * 0.5, cb.y + cb.height * 0.4);
+  { const s2 = await freeSpot(); await p.mouse.move(s2.x, s2.y) }
   for (let k = 0; k < 6; k++) { await p.mouse.wheel(0, -400); await p.waitForTimeout(80) }
   await p.mouse.move(cb.x + cb.width + 40, cb.y + 10); await p.waitForTimeout(1400); I.frozenMoved = await invBox();
-  check('Auto-pick off: the switch shows off and the list does not follow the view', I.swOff?.on === 'false' && I.frozenMoved.rows.map(r => r.code).join() === I.frozen.rows.map(r => r.code).join(),
+  /* the same brokers (the grouped table orders them by their net, which follows the view: FA4) */
+  check('Auto-pick off: the switch shows off and the list does not follow the view', I.swOff?.on === 'false' && I.frozenMoved.rows.map(r => r.code).sort().join() === I.frozen.rows.map(r => r.code).sort().join(),
     { sw:I.swOff, before:I.frozen.rows.map(r => r.code), after:I.frozenMoved.rows.map(r => r.code) });
   await p.click('.ind-box[data-def="FL52"] .ldb-sw[data-act="repick"]'); await p.waitForTimeout(400); I.box3 = await invBox();
-  check('Auto-pick on again: the kept broker first, the rule\'s 5 of the view after it, marked A', I.box3.rows[0]?.code === kept && !I.box3.rows[0].auto
-    && I.box3.rows.length >= 5 && I.box3.rows.length <= 6 && I.box3.rows.slice(1).every(r => r.auto) && I.box3.sws[0].on === 'true', I.box3.rows);
+  /* EXEC-FEATURE-ADD-17DEC FA4: the box's table is grouped Net accum / Net dist, each from its largest net, so the kept broker
+     is where its net puts it (the list's own order stays: the lines and the right panel) */
+  check('Auto-pick on again: the kept broker (no A) and the rule\'s 5 of the view, marked A', I.box3.rows.some(r => r.code === kept && !r.auto)
+    && I.box3.rows.length >= 5 && I.box3.rows.length <= 6 && I.box3.rows.filter(r => r.code !== kept).every(r => r.auto) && I.box3.sws[0].on === 'true', I.box3.rows);
   /* the legend's box button */
   const leg = def => p.evaluate(d => { const r = document.querySelector(`.ind-row[data-def="${d}"]`); if (!r) return null; const acts = [...r.querySelectorAll(':scope > [data-act]')].map(x => x.dataset.act);
     const bx = r.querySelector(':scope > [data-act="box"]'), del = r.querySelector(':scope > [data-act="del"]'), mid = e => { const q = e.getBoundingClientRect(); return q.top + q.height / 2 };
@@ -479,7 +492,8 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   I.legText = await p.evaluate(() => document.querySelector('.ind-row[data-def="FL52"] > b')?.textContent.replace(/\s+/g, ' ').trim() ?? null);
   await p.screenshot({ path:`${SP}/look11_inv_legend.png`, clip:{ x:row51.x - 4, y:row51.y - 30, width:Math.min(900, row51.width + 220), height:row51.height + 60 } });
   for (const d of ['FL51', 'FL52']) { const L = I.leg[d], k = L.acts.indexOf('box');
-    check(`${d} legend: a box button before Remove (after Settings and Save as preset), on the row's line, pressed while shown`, k > 0 && L.acts[k + 1] === 'del' && k > L.acts.indexOf('cfg')
+    /* EXEC-FEATURE-ADD-17DEC FA1: the pick button sits between the box button and Remove */
+    check(`${d} legend: a box button, then the pick button, before Remove (after Settings and Save as preset), on the row's line, pressed while shown`, k > 0 && L.acts[k + 1] === 'pick' && L.acts[k + 2] === 'del' && k > L.acts.indexOf('cfg')
       && L.pressed === 'true' && L.label === 'Hide the box' && Math.abs(L.dy) <= 0.5 && L.shown, L) }
   /* the user 2026-12-07 (SS: "hilangkan yang saya kotakin, tidak perlu ada value indicatornya"): FL52's legend is its title
      alone, no broker and no value (the box lists them) */
@@ -499,14 +513,15 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
       overlap:chips.some(c => chips.some(d => c !== d && (() => { const m = c.querySelector('.rp-am')?.getBoundingClientRect(), r = d.getBoundingClientRect(); return !!m && m.left < r.right && m.right > r.left && m.top < r.bottom && m.bottom > r.top })())),
       auto:a ? { role:a.getAttribute('role'), on:a.getAttribute('aria-checked'), text:a.textContent.trim(), after:!last || a.getBoundingClientRect().top >= last.getBoundingClientRect().top - 1 } : null } });
   I.panel = await panel(); await p.screenshot({ path:`${SP}/look11_inv_panel.png`, clip:await inv.boundingBox() });
-  check('right panel Broker inventory: the rule\'s 5 chips, each with a drawn A (9 x 9, right of the code, in the value\'s line, inside the chip\'s width, over no other chip), no note under the chart, no value cut, the Auto-pick switch (on) after the chips',
-    I.panel.n === 5 && I.panel.marks.every(m => m && m[0] === 9 && m[1] === 9 && Math.abs(m[2]) <= 0.5 && m[3] && m[4] === 'A' && m[5] === '50%' && m[6]) && !I.panel.overlap && !I.panel.clipped && !I.panel.note
+  /* the view moved above (zoomed out and in): the panel holds the rule's brokers of the views it read, 5 and up to its 7 */
+  check('right panel Broker inventory: the rule\'s chips (5, up to 7 after the view moved), each with a drawn A (9 x 9, right of the code, in the value\'s line, inside the chip\'s width, over no other chip), no note under the chart, no value cut, the Auto-pick switch (on) after the chips',
+    I.panel.n >= 5 && I.panel.n <= 7 && I.panel.marks.every(m => m && m[0] === 9 && m[1] === 9 && Math.abs(m[2]) <= 0.5 && m[3] && m[4] === 'A' && m[5] === '50%' && m[6]) && !I.panel.overlap && !I.panel.clipped && !I.panel.note
     && I.panel.auto?.role === 'switch' && I.panel.auto.on === 'true' && I.panel.auto.text === 'Auto-pick' && I.panel.auto.after, I.panel);
   const pk = I.panel.codes[2];
   await p.click('#invLegend .rp-chip:nth-child(3) .rp-am'); await p.waitForTimeout(300); I.panelKeep = await panel();
   await p.click('#invLegend .rp-chip:nth-child(5) [data-rm]', { force:true }); await p.waitForTimeout(300); I.panelUser = await panel();
   await p.screenshot({ path:`${SP}/look11_inv_panel_user.png`, clip:await inv.boundingBox() });
-  check('right panel: Keep fades the A (UD170), × leaves 4', I.panelKeep.marks[I.panelKeep.codes.indexOf(pk)] === null && I.panelKeep.kept[I.panelKeep.codes.indexOf(pk)] === true && I.panelKeep.marks.filter(Boolean).length === 4 && I.panelUser.n === 4, I);
+  check('right panel: Keep fades the A (UD170), × leaves one fewer', I.panelKeep.marks[I.panelKeep.codes.indexOf(pk)] === null && I.panelKeep.kept[I.panelKeep.codes.indexOf(pk)] === true && I.panelKeep.marks.filter(Boolean).length === I.panel.n - 1 && I.panelUser.n === I.panel.n - 1, I);
   /* Auto-pick off: the panel does not follow the view; on again: the kept broker first, the rule's of the view after it */
   await p.click('#invLegend .rp-autosw'); await p.waitForTimeout(300); I.panelOff = await panel();
   const cb2 = await p.locator('#chart').boundingBox(); await p.mouse.move(cb2.x + cb2.width * 0.6, cb2.y + cb2.height * 0.85);   // under the boxes
@@ -517,7 +532,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   await p.click('#invLegend .rp-autosw'); await p.waitForTimeout(300); I.panelBack = await panel();
   await p.screenshot({ path:`${SP}/look11_inv_panel_moved.png`, clip:await inv.boundingBox() });
   check('right panel Auto-pick on again: the kept broker first (no A), the rule\'s brokers of the view after it with their A',
-    I.panelBack.auto?.on === 'true' && I.panelBack.codes[0] === pk && I.panelBack.marks[0] === null && I.panelBack.n >= 5 && I.panelBack.n <= 6 && I.panelBack.marks.slice(1).every(Boolean), I.panelBack);
+    I.panelBack.auto?.on === 'true' && I.panelBack.codes[0] === pk && I.panelBack.marks[0] === null && I.panelBack.n >= 5 && I.panelBack.n <= 7 && I.panelBack.marks.slice(1).every(Boolean), I.panelBack);
   await ctx.close() }
 /* EXEC-TERMINAL-INV-UI: FL23 in its pane, the rule's 5 lines ("3 ya": the same rule as the box and the panel), its
    legend's circled A and its row's Auto */
@@ -553,6 +568,138 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   await at(); I.reopened = await row(); I.reopenedParams = await saved();
   check('FL23: converted once: after a reload the kept broker is still saved (no A), the others marked A', !!I.reopened && I.reopened.labels[0] === kb && !I.reopened.marks.some(m => m[0] === kb)
     && Array.isArray(I.reopenedParams.brokers) && I.reopenedParams.brokers.includes(kb), { row:I.reopened, params:I.reopenedParams });
+  await ctx.close() }
+/* EXEC-FEATURE-ADD-17DEC (the user 2026-12-17; UD408-UD412; AGENTS.md "EDGE Terminal look": a new icon, checkbox row and
+   hint enter the check):
+   - FA1: FL51's and FL52's legend rows have a pick button after the box button (20 px face, a 24 px target: a point 1.5 px
+     outside its face still hits it), its tooltip inside the window; a click starts the pick on the chart; a drag sets
+     Loaders to the period, Buyers, Top 5, every investor, cost lines on (UD408, kept after a reload) and Broker Inventory
+     to count from the first day;
+   - FA2: Loaders with Show Sellers draws a cost line for every seller that bought (its colour's pixels on the price pane);
+   - FA3: a click on a Loaders row highlights its line (the others faded), Ctrl+click adds one, Esc clears; both boxes end
+     with the hint, inside the box (never wider than it), each phrase whole, its last line not one or two words alone;
+   - FA4: Broker Inventory's checkboxes Net accum, Net dist, Split Dom / Foreign in one line under the head, ink boxes
+     (accent-color the text colour); the table grouped Net accum / Net dist; Net accum off leaves no row with a net above 0
+     and no line of one on the chart;
+   - FA5: Split Dom / Foreign gives each broker a Foreign and a Domestic row (·F, ·D), the Domestic key dashed in a lighter
+     shade of the Foreign one (lighter, dark text on it at 4.5:1 or more), the badges of both on the price axis, and the hint's
+     second line. */
+{ const ctx = await b.newContext({ viewport:{ width:1440, height:1300 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('fa17 ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('fa')) { sessionStorage.setItem('fa', '1'); localStorage.setItem('ml.broker.collapsed', '0');
+    localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL51', params:{ lines:true } }, { def:'FL52', params:{} }])) } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 });
+  await p.waitForFunction(() => document.querySelector('.ind-box[data-def="FL52"] tr[data-hl]') && document.querySelector('.ind-box[data-def="FL51"] tr[data-hl]'), null, { timeout:60000 }).catch(() => {}); await p.waitForTimeout(1500);
+  const A = R.fa17 = {};
+  const params = d => p.evaluate(d => window.marketLabIndicators.list().find(i => i.def === d)?.params, d);
+  const values = d => p.evaluate(d => { const i = window.marketLabIndicators.list().find(x => x.def === d); return Object.fromEntries(Object.entries(i?.values || {}).filter(([k]) => /^b\d+$/.test(k)).map(([k, a]) => [k, a.filter(v => v !== null && v !== undefined).length])) }, d);
+  const rows = d => p.evaluate(d => [...document.querySelectorAll(`.ind-box[data-def="${d}"] tbody tr`)].map(tr => tr.classList.contains('ldb-grp') ? { grp:tr.textContent.trim() }
+    : { hl:tr.dataset.hl, code:tr.querySelector('.ldb-b')?.textContent, c:getComputedStyle(tr.querySelector('.ldb-b')).getPropertyValue('--c').trim(), on:tr.classList.contains('ldb-hl'), dim:tr.classList.contains('ldb-dim'),
+        dom:tr.querySelector('.ldb-b').classList.contains('is-dom'), net:tr.children[1]?.textContent.trim() }), d);
+  /* the price pane's pixels of each colour (a line or a badge drawn in it) */
+  const paneInk = async cols => { const r = await p.evaluate(() => { const q = document.querySelector('#chart table tr').getBoundingClientRect(); return { x:q.left, y:q.top, width:q.width, height:q.height } });
+    const png = await p.screenshot({ clip:r });
+    return p.evaluate(async ([data, cols]) => { const img = new Image(); img.src = 'data:image/png;base64,' + data; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
+      const rgb = s => { const t = document.createElement('canvas').getContext('2d'); t.fillStyle = s; t.fillRect(0, 0, 1, 1); return t.getImageData(0, 0, 1, 1).data };
+      return cols.map(s => { const q = rgb(s); let n = 0; for (let k = 0; k < d.length; k += 4) if (Math.abs(d[k] - q[0]) + Math.abs(d[k + 1] - q[1]) + Math.abs(d[k + 2] - q[2]) < 24) n++; return n }) }, [png.toString('base64'), cols]) };
+  /* a drag across the price pane under the boxes (the range tool's layer takes it) */
+  const dragPick = async (f0, f1) => { const cb = await p.locator('#chart').boundingBox(), y = cb.y + Math.min(cb.height - 40, (await p.evaluate(() => (document.querySelector('#chart').__smoothNav?.chart.panes()[0]?.getHeight?.() ?? 600))) - 30);
+    await p.mouse.move(cb.x + cb.width * f0, y); await p.mouse.down(); await p.mouse.move(cb.x + cb.width * f1, y, { steps:6 }); await p.mouse.up(); await p.waitForTimeout(1500) };
+  /* FA1: the legend's pick button */
+  const leg = await p.locator('.ind-row[data-def="FL51"]').boundingBox(); await p.mouse.move(leg.x + 20, leg.y + leg.height / 2); await p.waitForTimeout(300);
+  A.pickBtn = await p.evaluate(() => { const b = document.querySelector('.ind-row[data-def="FL51"] > [data-act="pick"]'), q = b.getBoundingClientRect(), mid = q.top + q.height / 2;
+    const hit = x => document.elementFromPoint(x, mid)?.closest('[data-act]')?.dataset.act;
+    const label = b.dataset.label, c = document.createElement('canvas').getContext('2d'); c.font = '500 11px Inter'; const tw = c.measureText(label).width + 16, cx = q.left + q.width / 2;
+    return { w:Math.round(q.width), h:Math.round(q.height), label, aria:b.getAttribute('aria-label'), hitL:hit(q.left - 1.5), hitR:hit(q.right - 0.5 + 1.5), tipIn:cx - tw / 2 >= 0 && cx + tw / 2 <= innerWidth,
+      svg:b.querySelector('svg')?.getAttribute('stroke-width'), size:[b.querySelector('svg')?.getAttribute('width'), b.querySelector('svg')?.getAttribute('height')] } });
+  await p.mouse.move(A.pickBtn ? leg.x + 20 : 0, leg.y + leg.height / 2);
+  { const pb = await p.locator('.ind-row[data-def="FL51"] > [data-act="pick"]').boundingBox(); await p.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2); await p.waitForTimeout(350);
+    await p.screenshot({ path:`${SP}/look11_fa1_pick_tip.png`, clip:{ x:Math.max(0, pb.x - 200), y:Math.max(0, pb.y - 40), width:420, height:70 } }) }
+  check('FA1: the pick button, 20 px with a 24 px target, the line icons\' style (16 px, stroke 1.6), its tooltip inside the window', !!A.pickBtn && A.pickBtn.w === 20 && A.pickBtn.h === 20
+    && A.pickBtn.hitL === 'pick' && A.pickBtn.hitR === 'pick' && A.pickBtn.tipIn && A.pickBtn.svg === '1.6' && A.pickBtn.size.join() === '16,16' && !!A.pickBtn.label && A.pickBtn.aria === A.pickBtn.label, A.pickBtn);
+  await p.click('.ind-row[data-def="FL51"] > [data-act="pick"]'); await p.waitForTimeout(300);
+  A.layer = await p.evaluate(() => !!document.querySelector('.rs-layer'));
+  await dragPick(0.45, 0.7);
+  A.fl51 = await params('FL51'); A.fl51rows = await rows('FL51'); A.fl51vals = await values('FL51');
+  A.fl51sw = await p.evaluate(() => document.querySelector('.ind-box[data-def="FL51"] .ldb-sw')?.getAttribute('aria-checked'));
+  check('FA1 Loaders: the pick sets the period, Buyers, Top 5, every investor, cost lines on (UD408), the box lists the 5 loaders with their 5 lines, Select on chart on',
+    A.layer && /^\d{4}-\d{2}-\d{2}$/.test(A.fl51?.start) && /^\d{4}-\d{2}-\d{2}$/.test(A.fl51?.end) && A.fl51.side === 'load' && String(A.fl51.top) === '5' && A.fl51.lines === true
+    && JSON.stringify(A.fl51.investors) === '["Foreign","Domestic"]' && A.fl51rows.filter(r => r.hl).length === 5 && /Top 5 loaders/.test(A.fl51rows[0]?.grp)
+    && Object.values(A.fl51vals).filter(n => n > 0).length === 5 && A.fl51sw === 'true', { fl51:A.fl51, rows:A.fl51rows, vals:A.fl51vals, sw:A.fl51sw });
+  await p.reload(); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(3000);
+  A.fl51kept = await params('FL51');
+  check('FA1 Loaders: the settings the pick set are kept (a reload)', A.fl51kept?.side === 'load' && String(A.fl51kept.top) === '5' && A.fl51kept.start === A.fl51.start && A.fl51kept.lines === true, A.fl51kept);
+  await p.locator('.ind-row[data-def="FL52"]').hover(); await p.waitForTimeout(200);
+  await p.click('.ind-row[data-def="FL52"] > [data-act="pick"]'); await p.waitForTimeout(300); await dragPick(0.5, 0.8);
+  A.fl52 = await params('FL52'); A.fl52when = await p.evaluate(() => document.querySelector('.ind-box[data-def="FL52"] .ldb-when')?.textContent);
+  check('FA1 Broker Inventory: the pick sets its start date (the box counts from it)', /^\d{4}-\d{2}-\d{2}$/.test(A.fl52?.start) && !!A.fl52when && !/view/.test(A.fl52when), { start:A.fl52?.start, when:A.fl52when });
+  /* FA2: Show Sellers draws the sellers' cost lines */
+  await p.selectOption('.ind-box[data-def="FL51"] select[data-param="side"]', 'sell'); await p.waitForTimeout(800);
+  await p.selectOption('.ind-box[data-def="FL51"] select[data-param="top"]', '3'); await p.waitForTimeout(800);
+  A.sell = await rows('FL51'); A.sellVals = await values('FL51'); await p.mouse.move(5, 5); await p.waitForTimeout(300);
+  A.sellInk = await paneInk(A.sell.filter(r => r.hl && r.c).map(r => r.c));
+  await p.screenshot({ path:`${SP}/look11_fa2_sellers.png`, clip:await p.evaluate(() => { const r = document.querySelector('#chart').getBoundingClientRect(); return { x:r.left, y:r.top, width:r.width, height:Math.min(r.height, 760) } }) });
+  /* its legend is its title alone (the box lists the brokers and their costs, as FL52's): no broker code on the row */
+  { const pb2 = await p.locator('#chart').boundingBox(); await p.mouse.move(pb2.x + pb2.width * 0.3, pb2.y + 20); await p.waitForTimeout(250) }
+  A.leg51 = await p.evaluate(() => document.querySelector('.ind-row[data-def="FL51"] > b')?.textContent.trim() ?? null);
+  check('FA2: Loaders\' legend is its title alone (no broker code or cost: the box lists them, 15 lines would run past the window)', A.leg51 !== null && !A.sell.some(r => r.hl && A.leg51.includes(r.hl)) && !/\d,\d{3}/.test(A.leg51), A.leg51);
+  check('FA2: Loaders, Show Sellers: each seller listed with its line colour, its cost line drawn (values and its colour\'s pixels on the price pane)',
+    A.sell.filter(r => r.hl).length >= 1 && A.sell.filter(r => r.hl).every(r => !!r.c) && Object.values(A.sellVals).filter(n => n > 0).length >= 1 && A.sellInk.some(n => n >= 30), { rows:A.sell, vals:A.sellVals, ink:A.sellInk });
+  /* FA3: highlight in the Loaders box */
+  const lr = A.sell.filter(r => r.hl);
+  await p.selectOption('.ind-box[data-def="FL51"] select[data-param="side"]', 'both'); await p.waitForTimeout(800);
+  const both = (await rows('FL51')).filter(r => r.hl);
+  await p.click(`.ind-box[data-def="FL51"] tr[data-hl="${both[0].hl}"] .ldb-b`); await p.waitForTimeout(300); A.hl1 = (await rows('FL51')).filter(r => r.hl);
+  await p.click(`.ind-box[data-def="FL51"] tr[data-hl="${both[3].hl}"] td:nth-child(3)`, { modifiers:['Control'] }); await p.waitForTimeout(300); A.hl2 = (await rows('FL51')).filter(r => r.hl);
+  await p.mouse.move(5, 5); await p.waitForTimeout(200);
+  await p.screenshot({ path:`${SP}/look11_fa3_loaders_hl.png`, clip:await p.evaluate(() => { const r = document.querySelector('#chart').getBoundingClientRect(); return { x:r.left, y:r.top, width:r.width, height:Math.min(r.height, 760) } }) });
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300); A.hlEsc = (await rows('FL51')).filter(r => r.hl);
+  const on = R => R.filter(r => r.on).map(r => r.hl).join(), dims = R => R.filter(r => r.dim).length;
+  check('FA3: a click on a Loaders row highlights its line (the others faded), Ctrl+click adds one, Esc clears', on(A.hl1) === both[0].hl && dims(A.hl1) === both.length - 1
+    && on(A.hl2) === [both[0].hl, both[3].hl].join() && dims(A.hl2) === both.length - 2 && !on(A.hlEsc) && !dims(A.hlEsc), { hl1:on(A.hl1), hl2:on(A.hl2), esc:on(A.hlEsc), lr:lr.length });
+  /* the hint in both boxes */
+  const hint = d => p.evaluate(d => { const box = document.querySelector(`.ind-box[data-def="${d}"]`), h = box?.querySelector('.ldb-hint'); if (!h) return null; const br = box.getBoundingClientRect(), hr = h.getBoundingClientRect();
+    const spans = [...h.querySelectorAll('span')], tops = [...new Set(spans.map(s => Math.round(s.getBoundingClientRect().top)))].sort((a, b) => a - b), last = tops.at(-1);
+    const lastWords = spans.filter(s => Math.round(s.getBoundingClientRect().top) === last).map(s => s.textContent).join(' ').trim().split(/\s+/).filter(w => w !== '·').length;
+    const tbl = box.querySelector('.ldb-t').getBoundingClientRect();
+    return { text:h.textContent, inside:hr.left >= br.left - 0.5 && hr.right <= br.right + 0.5, notWider:Math.round(hr.width) <= Math.round(br.width), spansWhole:spans.every(s => s.getClientRects().length === 1),
+      cut:h.scrollWidth > h.clientWidth + 0.5, lines:tops.length, lastWords, color:getComputedStyle(h).color, sameWidthAsTable:Math.abs(hr.width - tbl.width) <= 6 } }, d);
+  A.hint51 = await hint('FL51'); A.hint52 = await hint('FL52');
+  for (const [d, H] of [['FL51', A.hint51], ['FL52', A.hint52]])
+    check(`FA3 ${d} box: the hint (UD411) inside the box, no wider than it, each phrase whole, its last line not one or two words alone, text grey --text-2`, !!H
+      && H.text.startsWith('Click a broker to highlight its line · Ctrl+click adds · Esc clears') && H.inside && H.notWider && H.spansWhole && !H.cut && (H.lines === 1 || H.lastWords >= 3)
+      && H.color === 'rgb(102, 102, 102)', H);
+  /* FA4: the checkbox row and the groups */
+  const flt = () => p.evaluate(() => { const row = document.querySelector('.ind-box[data-def="FL52"] .ldb-flt'); if (!row) return null; const mid = e => { const q = e.getBoundingClientRect(); return Math.round(q.top + q.height / 2) };
+    const ls = [...row.querySelectorAll('label')], box = document.querySelector('.ind-box[data-def="FL52"]').getBoundingClientRect();
+    return { texts:ls.map(l => l.textContent.trim()), on:ls.map(l => l.querySelector('input').checked), lines:new Set(ls.map(mid)).size, accent:getComputedStyle(ls[0].querySelector('input')).accentColor,
+      inside:ls.every(l => l.getBoundingClientRect().right <= box.right + 0.5), cut:ls.some(l => l.scrollWidth > l.clientWidth + 0.5) } });
+  A.flt = await flt(); A.groups0 = await rows('FL52');
+  await p.screenshot({ path:`${SP}/look11_fa4_box.png`, clip:await p.locator('.ind-box[data-def="FL52"]').boundingBox() });
+  check('FA4: Net accum, Net dist and Split Dom / Foreign in one line under the head, on, on, off, ink boxes, whole, inside the box', !!A.flt && A.flt.texts.join() === 'Net accum,Net dist,Split Dom / Foreign'
+    && A.flt.on.join() === 'true,true,false' && A.flt.lines === 1 && A.flt.accent === 'rgb(23, 23, 23)' && A.flt.inside && !A.flt.cut, A.flt);
+  const grpOf = R => R.filter(r => r.grp).map(r => r.grp.replace(/ · \d+$/, ''));
+  check('FA4: the table grouped Net accum then Net dist (as present), each row\'s net of its group\'s sign', grpOf(A.groups0).every(g => ['Net accum', 'Net dist', 'Flat'].includes(g))
+    && grpOf(A.groups0).length >= 1 && (() => { let g = ''; return A.groups0.every(r => { if (r.grp) { g = r.grp; return true } return g.startsWith('Net accum') ? r.net.startsWith('+') : g.startsWith('Net dist') ? r.net.startsWith('−') : true }) })(), A.groups0);
+  await p.click('.ind-box[data-def="FL52"] input[data-param="accum"]'); await p.waitForTimeout(800);
+  A.distOnly = await rows('FL52'); A.distVals = await values('FL52');
+  check('FA4: Net accum off: no row with a net above 0, no Net accum group, as many lines as rows', !A.distOnly.some(r => r.net?.startsWith('+')) && !grpOf(A.distOnly).includes('Net accum')
+    && Object.values(A.distVals).filter(n => n > 0).length === A.distOnly.filter(r => r.hl).length, { rows:A.distOnly, vals:A.distVals });
+  await p.click('.ind-box[data-def="FL52"] input[data-param="accum"]'); await p.waitForTimeout(800);
+  /* FA5: Split Dom / Foreign */
+  await p.click('.ind-box[data-def="FL52"] input[data-param="split"]'); await p.waitForTimeout(1000);
+  A.split = await rows('FL52'); A.splitFlt = await flt(); A.hintSplit = await hint('FL52'); await p.mouse.move(5, 5); await p.waitForTimeout(300);
+  const pairs = {}; for (const r of A.split.filter(r => r.hl)) { const [code, side] = r.hl.split(':'); (pairs[code] ??= {})[side] = r }
+  const lum = h => { const v = h.match(/[0-9a-f]{2}/gi).map(x => parseInt(x, 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] };
+  const ratio = (a, b2) => { const x = lum(a), y = lum(b2); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) };
+  A.shades = Object.entries(pairs).filter(([, v]) => v.F && v.D).map(([code, v]) => ({ code, F:v.F.c, D:v.D.c, lighter:lum(v.D.c) > lum(v.F.c), ink:+ratio(v.D.c, '#171717').toFixed(2), dash:v.D.dom && !v.F.dom, words:[v.F.code, v.D.code] }));
+  A.splitInk = await paneInk(A.shades.map(x => x.D));
+  await p.screenshot({ path:`${SP}/look11_fa5_split.png`, clip:await p.evaluate(() => { const r = document.querySelector('#chart').getBoundingClientRect(); return { x:r.left, y:r.top, width:r.width, height:Math.min(r.height, 760) } }) });
+  await p.screenshot({ path:`${SP}/look11_fa5_split_box.png`, clip:await p.locator('.ind-box[data-def="FL52"]').boundingBox() });
+  check('FA5: Split Dom / Foreign: each broker a Foreign and a Domestic row (·F, ·D), the Domestic key dashed in a lighter shade (dark text 4.5:1 or more), drawn on the price pane',
+    A.shades.length >= 1 && A.shades.every(x => x.lighter && x.ink >= 4.5 && x.F !== x.D && x.dash && x.words[0].endsWith('·F') && x.words[1].endsWith('·D')) && A.splitInk.every(n => n >= 30) && A.splitFlt.lines === 1,
+    { shades:A.shades, ink:A.splitInk, flt:A.splitFlt });
+  check('FA5: the hint\'s second line says what the solid and the dashed lines are, inside the box', !!A.hintSplit && /Solid line = Foreign clients · dashed = Domestic clients$/.test(A.hintSplit.text) && A.hintSplit.inside && A.hintSplit.notWider && !A.hintSplit.cut, A.hintSplit);
   await ctx.close() }
 /* Check C1207 (2026-12-07; AGENTS.md "EDGE Terminal look": a box, a control row, the toolbar):
    - J01: FL51's and FL52's boxes on their default places on a phone (390 px), at 768 and at 1280 x 800 with the right panel
