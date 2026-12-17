@@ -75,6 +75,12 @@ export interface BindContext extends ParamOptions {
   flowLazy?: boolean;
   /** set by bindTest from the test when flowLazy (metrics.ts SeriesResolveContext) */
   flowReach?: number | null;
+  /** EXEC-TERMINAL-ALERTS A6 (the user 2026-12-17: the thirteen conditions on the indicators, the Alpha and the Flow
+      indicators): the test reads one stock, an alert's. The output-type rules of OPERATORS.md section 4 (typeAllows: no
+      value test on lots per transaction or a price level, no cross of lots against a fixed number, ...) keep a screen of
+      many stocks on one date comparable; on one stock they are the person's choice, so they are not applied. The
+      Screener and the Backtest never set it. */
+  oneStock?: boolean;
   /** where the test sits (metrics.ts TestPlace; bindWindow sets 'window' for its inner test, a metric filter's binding
       'filter'): a refusal of a reference that is not a series says how to pass there. Default a condition. */
   place?: TestPlace;
@@ -315,7 +321,7 @@ function bindValue(id: string, t: ValueTest, f: string, ctx: BindContext, catalo
   const r = resolveSeries(m, `${f}.metric`, ctx);
   // OPERATORS.md section 4 (operators 1 and 15 by the output type: not on lots per transaction or a price level; no
   // range on a 0/1 signal), then K7
-  typeAllows(r, t.op === 'between' || t.op === 'outside' ? 'range' : 'value', `${f}.op`);
+  typeAllows(r, t.op === 'between' || t.op === 'outside' ? 'range' : 'value', `${f}.op`, false, ctx);
   wholeOnly(r.integer === true, r.label, r.unit as string | null);
   return {
     id, kind: 'value', test: testOf(r.ref), series: [r], xsection: null, universeAttr: null,
@@ -334,7 +340,8 @@ const OPS = METRICS_CATALOG.operators;
 /** Refuses a test the operators block does not offer on the series' output type (tests[].not_on; not_against_value: a
     cross of lots per transaction against a fixed number), naming the series, its type and what it takes, with a right
     and a wrong example (AGENTS.md "Gates and evidence"). A series without a type takes every test. */
-function typeAllows(r: ResolvedSeries, key: 'value' | 'range' | 'cross' | 'rank', f: string, againstValue = false): void {
+function typeAllows(r: ResolvedSeries, key: 'value' | 'range' | 'cross' | 'rank', f: string, againstValue = false, ctx?: { oneStock?: boolean }): void {
+  if (ctx?.oneStock) return;                                       // EXEC-TERMINAL-ALERTS A6 (BindContext.oneStock)
   const type = outputType(r), spec = OPS.tests.find(x => x.key === key);
   if (!type || !spec) return;
   if (!(spec.not_on || []).includes(type) && !(againstValue && (spec.not_against_value || []).includes(type))) return;
@@ -380,9 +387,9 @@ function bindCompare(id: string, kind: 'state' | 'event', lhs: Side, op: string,
   // and 8: the same unit)
   if (L0.kind === 'series' && R0.kind === 'series' && (readsFlow(L0.r) || readsFlow(R0.r))) {
     sameUnit(L0.r, R0.r, `${f}.rhs`);
-    if (kind === 'event') for (const [s, side] of [[L0, 'lhs'], [R0, 'rhs']] as const) typeAllows(s.r, 'cross', `${f}.${side}`);
+    if (kind === 'event') for (const [s, side] of [[L0, 'lhs'], [R0, 'rhs']] as const) typeAllows(s.r, 'cross', `${f}.${side}`, false, ctx);
   } else for (const [s, other, side] of [[L0, R0, 'lhs'], [R0, L0, 'rhs']] as const)
-    if (s.kind === 'series' && other.kind === 'value') typeAllows(s.r, kind === 'event' ? 'cross' : 'value', `${f}.${side}`, kind === 'event');
+    if (s.kind === 'series' && other.kind === 'value') typeAllows(s.r, kind === 'event' ? 'cross' : 'value', `${f}.${side}`, kind === 'event', ctx);
   const sides = [L, R];
   const series = sides.flatMap(s => s.kind === 'series' ? [s.r] : []);
   const norm = (s: BoundSide): Side => s.kind === 'value' ? { value: s.value } : s.r.ref;
@@ -434,7 +441,7 @@ function bindChannel(id: string, t: ChannelTest, f: string, ctx: BindContext): R
   if (O.kind === 'series') for (const [b, side] of [[U0, 'upper'], [W0, 'lower']] as const) {
     if (b.kind === 'series' && (readsFlow(O.r) || readsFlow(b.r))) sameUnit(O.r, b.r, `${f}.${side}`);
     else if (b.kind === 'series' && SECOND) { operatorTakes(SECOND, O.r, `${f}.of`); operatorTakes(SECOND, b.r, `${f}.${side}`) }
-    else if (b.kind === 'value') typeAllows(O.r, 'range', `${f}.of`);
+    else if (b.kind === 'value') typeAllows(O.r, 'range', `${f}.of`, false, ctx);
   }
   const sides = [O, U, W];
   const series = sides.flatMap(s => s.kind === 'series' ? [s.r] : []);

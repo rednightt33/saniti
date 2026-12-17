@@ -19,6 +19,45 @@
 "w": 2,
 "rule": "solid:auto",
 "cond": ""
+},
+{
+"k": "smooth_ma",
+"label": "Smoothing MA",
+"r": "line",
+"role": "numeric_line",
+"vis": false,
+"w": 1,
+"rule": "solid:auto",
+"cond": "A moving average of the SMA line (Smoothing Type over Smoothing Length).",
+"colors": [
+"#f7a600"
+]
+},
+{
+"k": "smooth_upper",
+"label": "Smoothing BB Upper",
+"r": "line",
+"role": "boundary_line",
+"vis": false,
+"w": 1,
+"rule": "solid:auto",
+"cond": "Smoothing MA plus Smoothing BB StdDev times the standard deviation of the SMA line over Smoothing Length.",
+"colors": [
+"#4caf50"
+]
+},
+{
+"k": "smooth_lower",
+"label": "Smoothing BB Lower",
+"r": "line",
+"role": "boundary_line",
+"vis": false,
+"w": 1,
+"rule": "solid:auto",
+"cond": "Smoothing MA minus Smoothing BB StdDev times the standard deviation of the SMA line over Smoothing Length.",
+"colors": [
+"#4caf50"
+]
 }
 ],
 "params": [
@@ -48,6 +87,42 @@
 "ohlc4"
 ],
 "hint": "Bar price source"
+},
+{
+"k": "ma_type",
+"label": "Smoothing Type",
+"type": "enum",
+"def": "SMA",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"SMA",
+"EMA",
+"WMA",
+"RMA",
+"VWMA"
+],
+"hint": "Moving average of the line (TradingView's smoothing)"
+},
+{
+"k": "ma_length",
+"label": "Smoothing Length",
+"type": "integer",
+"def": 14,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "Bars of the smoothing average and its bands"
+},
+{
+"k": "bb_mult",
+"label": "Smoothing BB StdDev",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.0001,
+"max": 50,
+"step": 0.1,
+"hint": "Width of the bands around the smoothing average, in standard deviations"
 }
 ],
 "guides": [],
@@ -77,6 +152,45 @@
 "w": 2,
 "rule": "solid:auto",
 "cond": ""
+},
+{
+"k": "smooth_ma",
+"label": "Smoothing MA",
+"r": "line",
+"role": "numeric_line",
+"vis": false,
+"w": 1,
+"rule": "solid:auto",
+"cond": "A moving average of the EMA line (Smoothing Type over Smoothing Length).",
+"colors": [
+"#f7a600"
+]
+},
+{
+"k": "smooth_upper",
+"label": "Smoothing BB Upper",
+"r": "line",
+"role": "boundary_line",
+"vis": false,
+"w": 1,
+"rule": "solid:auto",
+"cond": "Smoothing MA plus Smoothing BB StdDev times the standard deviation of the EMA line over Smoothing Length.",
+"colors": [
+"#4caf50"
+]
+},
+{
+"k": "smooth_lower",
+"label": "Smoothing BB Lower",
+"r": "line",
+"role": "boundary_line",
+"vis": false,
+"w": 1,
+"rule": "solid:auto",
+"cond": "Smoothing MA minus Smoothing BB StdDev times the standard deviation of the EMA line over Smoothing Length.",
+"colors": [
+"#4caf50"
+]
 }
 ],
 "params": [
@@ -106,6 +220,42 @@
 "ohlc4"
 ],
 "hint": "Bar price source"
+},
+{
+"k": "ma_type",
+"label": "Smoothing Type",
+"type": "enum",
+"def": "SMA",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"SMA",
+"EMA",
+"WMA",
+"RMA",
+"VWMA"
+],
+"hint": "Moving average of the line (TradingView's smoothing)"
+},
+{
+"k": "ma_length",
+"label": "Smoothing Length",
+"type": "integer",
+"def": 14,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "Bars of the smoothing average and its bands"
+},
+{
+"k": "bb_mult",
+"label": "Smoothing BB StdDev",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.0001,
+"max": 50,
+"step": 0.1,
+"hint": "Width of the bands around the smoothing average, in standard deviations"
 }
 ],
 "guides": [],
@@ -858,6 +1008,45 @@
 "w": 2,
 "rule": "single_line",
 "cond": ""
+},
+{
+"k": "smooth_ma",
+"label": "Smoothing MA",
+"r": "line",
+"role": "numeric_line",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "A moving average of the RSI line (Smoothing Type over Smoothing Length).",
+"colors": [
+"#f7a600"
+]
+},
+{
+"k": "smooth_upper",
+"label": "Smoothing BB Upper",
+"r": "line",
+"role": "boundary_line",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "Smoothing MA plus Smoothing BB StdDev times the standard deviation of the RSI line over Smoothing Length.",
+"colors": [
+"#4caf50"
+]
+},
+{
+"k": "smooth_lower",
+"label": "Smoothing BB Lower",
+"r": "line",
+"role": "boundary_line",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "Smoothing MA minus Smoothing BB StdDev times the standard deviation of the RSI line over Smoothing Length.",
+"colors": [
+"#4caf50"
+]
 }
 ],
 "params": [
@@ -887,6 +1076,42 @@
 "ohlc4"
 ],
 "hint": "Bar price source"
+},
+{
+"k": "ma_type",
+"label": "Smoothing Type",
+"type": "enum",
+"def": "SMA",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"SMA",
+"EMA",
+"WMA",
+"RMA",
+"VWMA"
+],
+"hint": "Moving average of the line (TradingView's smoothing)"
+},
+{
+"k": "ma_length",
+"label": "Smoothing Length",
+"type": "integer",
+"def": 14,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "Bars of the smoothing average and its bands"
+},
+{
+"k": "bb_mult",
+"label": "Smoothing BB StdDev",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.0001,
+"max": 50,
+"step": 0.1,
+"hint": "Width of the bands around the smoothing average, in standard deviations"
 }
 ],
 "guides": [
@@ -1275,6 +1500,45 @@
 "w": 2,
 "rule": "single_line",
 "cond": ""
+},
+{
+"k": "smooth_ma",
+"label": "Smoothing MA",
+"r": "line",
+"role": "numeric_line",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "A moving average of the CCI line (Smoothing Type over Smoothing Length).",
+"colors": [
+"#f7a600"
+]
+},
+{
+"k": "smooth_upper",
+"label": "Smoothing BB Upper",
+"r": "line",
+"role": "boundary_line",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "Smoothing MA plus Smoothing BB StdDev times the standard deviation of the CCI line over Smoothing Length.",
+"colors": [
+"#4caf50"
+]
+},
+{
+"k": "smooth_lower",
+"label": "Smoothing BB Lower",
+"r": "line",
+"role": "boundary_line",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "Smoothing MA minus Smoothing BB StdDev times the standard deviation of the CCI line over Smoothing Length.",
+"colors": [
+"#4caf50"
+]
 }
 ],
 "params": [
@@ -1297,6 +1561,42 @@
 "min": 0,
 "step": 0.001,
 "hint": "CCI normalizing constant"
+},
+{
+"k": "ma_type",
+"label": "Smoothing Type",
+"type": "enum",
+"def": "SMA",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"SMA",
+"EMA",
+"WMA",
+"RMA",
+"VWMA"
+],
+"hint": "Moving average of the line (TradingView's smoothing)"
+},
+{
+"k": "ma_length",
+"label": "Smoothing Length",
+"type": "integer",
+"def": 14,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "Bars of the smoothing average and its bands"
+},
+{
+"k": "bb_mult",
+"label": "Smoothing BB StdDev",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.0001,
+"max": 50,
+"step": 0.1,
+"hint": "Width of the bands around the smoothing average, in standard deviations"
 }
 ],
 "guides": [
@@ -2677,6 +2977,45 @@
 "w": 2,
 "rule": "single_line",
 "cond": ""
+},
+{
+"k": "smooth_ma",
+"label": "Smoothing MA",
+"r": "line",
+"role": "numeric_line",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "A moving average of the OBV line (Smoothing Type over Smoothing Length).",
+"colors": [
+"#f7a600"
+]
+},
+{
+"k": "smooth_upper",
+"label": "Smoothing BB Upper",
+"r": "line",
+"role": "boundary_line",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "Smoothing MA plus Smoothing BB StdDev times the standard deviation of the OBV line over Smoothing Length.",
+"colors": [
+"#4caf50"
+]
+},
+{
+"k": "smooth_lower",
+"label": "Smoothing BB Lower",
+"r": "line",
+"role": "boundary_line",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "Smoothing MA minus Smoothing BB StdDev times the standard deviation of the OBV line over Smoothing Length.",
+"colors": [
+"#4caf50"
+]
 }
 ],
 "params": [
@@ -2687,6 +3026,42 @@
 "def": "none",
 "ev": "NOT_APPLICABLE",
 "hint": "No native length/multiplier for cumulative formula; display controlled separately"
+},
+{
+"k": "ma_type",
+"label": "Smoothing Type",
+"type": "enum",
+"def": "SMA",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"SMA",
+"EMA",
+"WMA",
+"RMA",
+"VWMA"
+],
+"hint": "Moving average of the line (TradingView's smoothing)"
+},
+{
+"k": "ma_length",
+"label": "Smoothing Length",
+"type": "integer",
+"def": 14,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "Bars of the smoothing average and its bands"
+},
+{
+"k": "bb_mult",
+"label": "Smoothing BB StdDev",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.0001,
+"max": 50,
+"step": 0.1,
+"hint": "Width of the bands around the smoothing average, in standard deviations"
 }
 ],
 "guides": [],
@@ -4737,6 +5112,26 @@
 "label": "Bullish (HH + HL)"
 }
 ]
+},
+{
+"k": "confirmed_high",
+"label": "Confirmed Swing High",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 on the session a swing high is confirmed."
+},
+{
+"k": "confirmed_low",
+"label": "Confirmed Swing Low",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 on the session a swing low is confirmed."
 }
 ],
 "params": [

@@ -61,6 +61,15 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
   An indicator in a `test` keeps the parameters it was made with (7B); the chart changing them later does not change
   the alert.
 
+  The worker checks a test with the grammar's binding (every reference resolved, its parameters completed and capped, the
+  sides' units comparable, the channel's and the cross's own rules), not with the Screener's catalog of offered forms, and
+  binds it for one stock (`BindContext.oneStock`): the output-type rules of OPERATORS.md section 4 (no value test on lots
+  per transaction or a price level, no cross of lots against a fixed number) keep a screen of many stocks comparable and
+  are not applied to one stock's alert (the user 2026-12-17: the thirteen conditions on the indicators, the Alpha and the
+  Flow indicators). A universe attribute, a cross-section value or rank is refused (a screen-date value), as a Flow entry
+  with no per-bar value. The dialog builds its tests from `apps/edge-bff/terminal/src/app/alertModel.ts`;
+  `apps/alert-worker/tests/dialog-contract.test.ts` checks that every test it can build passes the worker.
+
 - **`drawing`**: `{ "kind": "drawing", "subject": <Side>, "op": <op>, "drawing": <DrawingRef> }`. The subject is a price
   field (`{kind:"price", field:"close"}`, the dialog's default) or a series of the place the drawing is on (a pane's
   indicator output, a Flow output). The drawing's value per bar comes from its geometry (section 3). Ops:

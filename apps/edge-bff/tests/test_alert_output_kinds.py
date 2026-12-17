@@ -35,3 +35,15 @@ def test_every_flow_output_has_a_known_kind_and_no_key_is_stale():
         assert set(got) <= set(f['outputs']), f"{f['id']}: kinds for outputs it does not have"
         assert set(got.values()) <= allowed
     assert set(KINDS['flows']) <= {f['id'] for f in FLOW}
+
+
+def test_every_registry_unit_is_classed_for_the_percent_operators():
+    # decision 6A: Moving Up % / Down % only on a series that never goes below zero, read from the unit
+    units = KINDS['units']
+    for i in IND:
+        assert units['indicators'].get(i['unit']) in ('positive', 'signed'), \
+            f"{i['id']}: unit {i['unit']!r} is not classed; add it to units.indicators of shared/alert-output-kinds.json as positive or signed"
+    for f in FLOW:
+        assert units['flows'].get(str(f.get('unit'))) in ('positive', 'signed'), \
+            f"{f['id']}: unit {f.get('unit')!r} is not classed; add it to units.flows of shared/alert-output-kinds.json as positive or signed"
+    assert units['indicators']['price'] == 'positive' and units['indicators']['oscillator'] == 'signed'

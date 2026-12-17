@@ -1,6 +1,7 @@
 /* The Screener's indicator contract (report TARGET ARCHITECTURE 6.8; TEST PLAN 10b.10 "Contract drift"): the
    generated screener-registry.json is current (the generator's --check re-derives every probe field), covers the 60
-   indicators (53 base and the seven Pine indicators I54-I60, released 2026-11-26) and their 122 outputs, the overlay keeps its rules, the probes give the documented answers on the
+   indicators (53 base and the seven Pine indicators I54-I60, released 2026-11-26) and their 137 outputs (122, and the
+   smoothing outputs of SMA, EMA, RSI, CCI and OBV, EXEC-TERMINAL-ALERTS A2, 2026-12-17), the overlay keeps its rules, the probes give the documented answers on the
    synthetic series (cases where a rule applies, and one where it must not), and registry.ts refuses and accepts what
    the narrowing says (each refusal naming the field and the fix). */
 import { describe, expect, it } from 'vitest';
@@ -25,10 +26,10 @@ const refusal = (fn: () => unknown): ScreenerError => {
 
 describe('generated file', () => {
   // the generator's --check itself runs in registry-check.test.mjs (it needs node:child_process)
-  it('holds every one of the 60 indicators and 122 outputs, from the running base registry', () => {
+  it('holds every one of the 60 indicators and 137 outputs, from the running base registry', () => {
     expect(INDICATORS.length).toBe(60);
     expect(Object.keys(SBY_ID).sort()).toEqual(Object.keys(BY_ID).sort());
-    expect(INDICATORS.reduce((n, r) => n + r.outputs.length, 0)).toBe(122);
+    expect(INDICATORS.reduce((n, r) => n + r.outputs.length, 0)).toBe(137);
     for (const r of INDICATORS) expect(r.outputs.map(o => o.key)).toEqual(BY_ID[r.id].outputs);
     expect(SCREENER_REGISTRY.registry_version).toBe(REGISTRY_VERSION);
     expect(registryProblems()).toEqual([]);
@@ -235,7 +236,7 @@ describe('probes on the synthetic series (report 6.8)', () => {
       if (o.table === 'Feature_04_Technical_Indicator') expect(engine.includes(`'${c}'`), `${o.id} ${c}`).toBe(true);
       else expect(schema.includes(`\`${c}\``), `${o.id} ${c}`).toBe(true);
     }
-    expect(SBY_ID.I01.oracle).toContainEqual(expect.objectContaining({ column: 'sma_50', params: { length: 50, source: 'close' } }));
+    expect(SBY_ID.I01.oracle).toContainEqual(expect.objectContaining({ column: 'sma_50', params: { length: 50, source: 'close', ma_type: 'SMA', ma_length: 14, bb_mult: 2 } }));
     expect(SBY_ID.I33.oracle).toEqual([]);
     expect(SBY_ID.I33.oracle_note).toMatch(/No oracle/);
   });
@@ -258,7 +259,7 @@ describe('registry.ts parameters (report 6.8 narrowing, I7)', () => {
   });
   it('accepts a valid minimum, the defaults and whole numbers', () => {
     expect(resolveScreenerParams(ind('I23'), { weight_fast: 0 }, 'p', OPTS).weight_fast).toBe(0);
-    expect(resolveScreenerParams(ind('I01'), { length: 20 }, 'p', OPTS)).toEqual({ length: 20, source: 'close' });
+    expect(resolveScreenerParams(ind('I01'), { length: 20 }, 'p', OPTS)).toEqual({ length: 20, source: 'close', ma_type: 'SMA', ma_length: 14, bb_mult: 2 });
     expect(resolveScreenerParams(ind('I33'), { annualization_periods: 252 }, 'p', OPTS).annualization_periods).toBe(252);
     for (const r of INDICATORS) {
       expect(startParams(r, OPTS)).toEqual(r.start_params);                       // the snapshot's pre-warm configuration

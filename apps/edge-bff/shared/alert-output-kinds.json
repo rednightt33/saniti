@@ -9,10 +9,16 @@
  ],
  "indicators": {
   "I01": {
-   "sma": "value"
+   "sma": "value",
+   "smooth_ma": "value",
+   "smooth_upper": "value",
+   "smooth_lower": "value"
   },
   "I02": {
-   "ema": "value"
+   "ema": "value",
+   "smooth_ma": "value",
+   "smooth_upper": "value",
+   "smooth_lower": "value"
   },
   "I03": {
    "wma": "value"
@@ -56,7 +62,10 @@
    "direction": "category"
   },
   "I13": {
-   "rsi": "value"
+   "rsi": "value",
+   "smooth_ma": "value",
+   "smooth_upper": "value",
+   "smooth_lower": "value"
   },
   "I14": {
    "k": "value",
@@ -76,7 +85,10 @@
    "momentum": "value"
   },
   "I19": {
-   "cci": "value"
+   "cci": "value",
+   "smooth_ma": "value",
+   "smooth_upper": "value",
+   "smooth_lower": "value"
   },
   "I20": {
    "cmo": "value"
@@ -146,7 +158,10 @@
    "volume_roc": "value"
   },
   "I40": {
-   "obv": "value"
+   "obv": "value",
+   "smooth_ma": "value",
+   "smooth_upper": "value",
+   "smooth_lower": "value"
   },
   "I41": {
    "pvt": "value"
@@ -256,7 +271,9 @@
    "swing_low": "value",
    "high_class": "category",
    "low_class": "category",
-   "structure": "category"
+   "structure": "category",
+   "confirmed_high": "event",
+   "confirmed_low": "event"
   },
   "I62": {
    "fa": "value",
@@ -571,6 +588,52 @@
   "FL57": {
    "net": "value",
    "shown": "none"
+  }
+ },
+ "units": {
+  "about": "EXEC-TERMINAL-ALERTS A2, decision 6A (the user 2026-12-17): Moving Up % and Moving Down % are offered only on a series that never goes below zero, read from the registry unit; every unit of indRegistry.json (indicators) and flowRegistry.json (flows) is classed here, positive (never below zero) or signed (can be negative, or a code where a percent has no meaning); a unit not classed fails tests/test_alert_output_kinds.py.",
+  "indicators": {
+   "price": "positive",
+   "index_0_100": "positive",
+   "oscillator": "signed",
+   "percent_signed": "signed",
+   "price_difference": "signed",
+   "price_difference_nonnegative": "positive",
+   "volume_derived": "positive",
+   "ratio_signed": "signed",
+   "ratio": "positive",
+   "raw_volume": "positive",
+   "index_cumulative": "signed",
+   "index_minus100_0": "signed",
+   "index_minus100_100": "signed",
+   "ratio_or_percent_defined_by_formula": "signed",
+   "percent_nonnegative": "positive",
+   "formula_defined_percent_or_fraction": "signed",
+   "cumulative_volume": "signed",
+   "cumulative_price_weighted_volume": "signed",
+   "cumulative_volume_weighted": "signed",
+   "price_times_volume": "positive",
+   "formula_defined": "signed",
+   "range_per_volume": "signed",
+   "dimensionless": "signed"
+  },
+  "flows": {
+   "%": "signed",
+   "price": "positive",
+   "IDR": "signed",
+   "x": "positive",
+   "0-100": "positive",
+   "flag": "signed",
+   "-1..1": "signed",
+   "0-1": "positive",
+   "lot|IDR": "signed",
+   "index": "signed",
+   "lot/tx": "positive",
+   "IDR/tx": "positive",
+   "diff": "signed",
+   "days": "positive",
+   "quadrant": "signed",
+   "lot": "signed"
   }
  }
 }

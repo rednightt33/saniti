@@ -2,18 +2,18 @@
   "schema": 1,
   "about": "The approved state of apps/edge-bff/screener/src/core for scripts/screener/check_backtest_untouched.mjs (ERRORS M716): the tripwire passes a Screener core that differs from origin/main only while its content hash is screener_tree and, while the Backtest core and worker are the base's, the versions are these. Recorded after the release record and before the core and worker records; a further Screener core change needs a new record.",
   "base_commit": "6c739f7fcc2513671d96c627b28bfa727c24942f",
-  "recorded_on": "9cb9d41f7f2a8847b1d6a74f6d4197e5337830e6",
+  "recorded_on": "a0a8fd1a123e6daff9c1bfe0e45c6532ef6b7863",
   "recorded_at": "2026-12-17",
-  "engine_version": "9a2c215478d5fd8b",
+  "engine_version": "85af9763373e8127",
   "base_engine_version": "bd0fc82da4ceaed8",
-  "registry_version": "1ad987acb792159a",
+  "registry_version": "2968048e6d2dc66f",
   "base_registry_version": "1ad987acb792159a",
-  "screener_tree": "f0398ab18e6638bf0063601f5bc38191fa5e3d330962d5b4dcba9b3a4048a8a1",
+  "screener_tree": "8652dd81609f20cfb400f611665e3b0fa1dc4118e947546b864a26c1c333bf7c",
   "screener_files": 25,
   "exec": {
     "section": "EXEC-TERMINAL-ALERTS",
-    "decision": "\"Go 1A 2A\" (2026-12-17): EXEC-TERMINAL-ALERTS A1, the alerts' operators in the shared grammar",
+    "decision": "Go 1A 2A (2026-12-17); decision 4. \"Tambahkan juga\" with 4B and 6A; \"1A 2A 3A\"; the 13 conditions on all indicators (one stock: BindContext.oneStock)",
     "date": "2026-12-17"
   },
-  "note": "contract.ts ChannelTest and EventCross op crosses; condition.ts bindChannel, crosses in bindCompare (refused against a lagged level), conditionSignal of a channel, windows over a channel; evaluate.ts channelAt, evaluateChannel; validate.ts refuses both kinds as before (decision 1A) and normalizes the channel for the type"
+  "note": "A1 crosses and channel; A2 regenerated registry and overlay for the smoothing outputs and I61; A6 oneStock binding option (alerts only)"
 }

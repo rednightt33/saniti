@@ -6,12 +6,14 @@
    against the drawing's value per bar (shared/alert-geometry.ts) with the backtest core's compare and channel.
 
    The check:
-   - a test goes through the Backtest's own check of the grammar (grammar.ts checkTest: the Screener's validation, the
-     refusals of the references with no per-day value, the Flow entries a backtest cannot read). The Screener's
-     validation refuses the two A1 additions (decision 1A: its pages do not offer them), so a `crosses` is checked as
-     `crosses_above` and a channel as its two sides (`of` against `upper`, `of` against `lower`), and put back together
-     from the normalized parts; then it is bound once, so the binding's own refusals (bounds the wrong way round, a cross
-     either way against a level the price reads one bar late) are met when the alert is made, not at its first reading;
+   - a test is checked by the grammar's binding (bindCondition: every reference resolved, its parameters completed and
+     capped, the sides' units comparable, the channel's and the cross's own rules: bounds the wrong way round, a cross
+     either way against a level the price reads one bar late), after the refusals of the references with no per-bar
+     value (a universe attribute, a cross-section value or rank, a Flow entry a backtest cannot read). Not the Screener's
+     catalog of offered forms: those cards are chosen for comparing many stocks on one date (a Flow line in lots "is not
+     comparable with a fixed number" across stocks), and an alert reads one stock, where any of the thirteen conditions
+     on any output is the user's choice (the user 2026-12-17: the thirteen conditions on the indicators, the Alpha and
+     the Flow indicators);
    - the eight Flow indicators that choose their brokers with later data (FL18, FL19, FL20, FL23, FL44, FL45, FL51, FL52)
      are read, as the Backtest reads them, in their point-in-time versions (pit/): each bar's value is the one the data
      up to that bar gave, so a cross compares yesterday's value as yesterday's data gave it (at the newest bar it is the
@@ -32,6 +34,7 @@ import { resolveSeries } from '../../edge-bff/screener/src/core/metrics.ts';
 import type { ResolvedSeries, TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
 import { GRAMMAR_DEFAULTS, checkTest, flowRefs, seriesOfRef } from '../../backtest-worker/src/grammar.ts';
 import type { GrammarLimits } from '../../backtest-worker/src/grammar.ts';
+import { hasD } from '../../backtest-worker/src/pit/evaluate.ts';
 import { isD } from '../../backtest-worker/src/pit/spec.ts';
 import { drawingSeries, opsOf } from '../../edge-bff/shared/alert-geometry.ts';
 import type { AlertDrawing } from '../../edge-bff/shared/alert-geometry.ts';
@@ -40,6 +43,9 @@ import type { AlertState } from './engine.ts';
 export const MAX_CONDITIONS = 5;
 export const LINE_OPS = ['crosses', 'crosses_above', 'crosses_below', 'gt', 'lt'] as const;
 export const POSITION_OPS = ['target_hit', 'stop_hit'] as const;
+
+/** Reference kinds with no value on every bar (grammar.ts NOT_PER_DAY): refused in an alert. */
+const NOT_A_SERIES = new Set(['universe', 'xsection', 'rank']);
 
 export class AlertError extends Error {
   code: string; field: string; details?: Record<string, unknown>;
@@ -97,19 +103,54 @@ function partsOf(t: unknown, at: string): Parts {
 /** One test checked and normalized (parameters complete), or an AlertError naming its field. */
 export function checkAlertTest(test: unknown, field: string, limits: GrammarLimits = GRAMMAR_DEFAULTS): Test {
   if (!isObj(test)) bad(`${field}.test`, `${field}.test is a test of the shared condition grammar, e.g. {"kind": "state", "lhs": {"kind": "price", "field": "close"}, "op": "gt", "rhs": {"value": 1000}}.`);
-  const parts = partsOf(test, `${field}.test`), ns: Test[] = [];
-  parts.tests.forEach((t, k) => {
-    try { ns.push(checkTest({ test: t }, field, limits)) }
-    catch (e) { throw asAlert(e, parts.renames[k]) }
-  });
-  const out = parts.build(ns);
-  try { bindCondition({ id: 'check', enabled: true, test: out } as ConditionDef, field, { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG }) }
+  refuseRefs(test, `${field}.test`);
+  if (hasD(test)) {
+    // a point-in-time Flow version: the Backtest's own check of its parameters (pit/), a channel or a cross either way
+    // checked as its parts
+    const parts = partsOf(test, `${field}.test`), ns: Test[] = [];
+    parts.tests.forEach((t, k) => {
+      try { ns.push(checkTest({ test: t }, field, limits)) }
+      catch (e) { throw asAlert(e, parts.renames[k]) }
+    });
+    return parts.build(ns);
+  }
+  valueShape(test, `${field}.test`);
+  // the grammar's binding: every reference resolved (ids, outputs, parameters complete, the length caps), the sides'
+  // units comparable, the channel's and the cross's own rules; its test is the normalized one
+  try { return bindCondition({ id: 'check', enabled: true, test } as unknown as ConditionDef, field, { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, oneStock: true }).test as Test }
   catch (e) { throw asAlert(e) }
-  return out;
 }
 
-/** Reference kinds with no value on every bar (grammar.ts NOT_PER_DAY): refused as a drawing condition's subject. */
-const NOT_A_SERIES = new Set(['universe', 'xsection', 'rank']);
+/** The references of a test the alert cannot read on every bar (a universe attribute, a cross-section value or rank: a
+    screen-date value), and the Flow entries with no per-bar value (the Backtest's refusals, grammar.ts flowRefusal). */
+function refuseRefs(test: unknown, field: string): void {
+  const todo: [unknown, string][] = [[test, field]];
+  while (todo.length) {
+    const [v, f] = todo.pop()!;
+    if (Array.isArray(v)) { v.forEach((x, k) => todo.push([x, `${f}[${k}]`])); continue }
+    if (!isObj(v)) continue;
+    if (typeof v.kind === 'string' && NOT_A_SERIES.has(v.kind))
+      bad(`${f}.kind`, `${f}: a ${v.kind} reference is a value on the screen date only, so an alert cannot read it on every bar; use a price field, an indicator or a Flow output.`);
+    if (v.kind === 'flow' && typeof v.metric === 'string' && !isD(v.metric)) {
+      const e = FLOW_BY_ID[v.metric] as { id: string; compute?: string; requires?: string } | undefined;
+      if (e && (e.requires || e.compute !== 'terminal')) bad(`${f}.metric`, `${f}.metric: ${e.id} has no value on every bar of the stock (${e.requires ? `it needs data not published: ${e.requires}` : "it is the Screener's own entry on its broker window"}); use a Terminal Flow indicator.`);
+    }
+    for (const [k, w] of Object.entries(v)) if (k !== 'kind') todo.push([w, `${f}.${k}`]);
+  }
+}
+const VALUE_OPS = ['gt', 'lt', 'ge', 'le', 'eq', 'ne', 'between', 'outside'];
+/** A VALUE test's operator and numbers (the binding reads them as given), also inside a window. */
+function valueShape(t: Record<string, unknown>, f: string): void {
+  if (t.kind === 'window' && isObj(t.test)) return valueShape(t.test, `${f}.test`);
+  if (t.kind !== 'value') return;
+  if (!VALUE_OPS.includes(t.op as string)) bad(`${f}.op`, `${f}.op is one of ${VALUE_OPS.join(', ')} (right: "ge"; wrong: ">=").`, { allowed: VALUE_OPS });
+  if (typeof t.value !== 'number' || !Number.isFinite(t.value)) bad(`${f}.value`, `${f}.value is a number (right: 3; wrong: "3%").`);
+  if (t.op === 'between' || t.op === 'outside') {
+    if (typeof t.value2 !== 'number' || !Number.isFinite(t.value2)) bad(`${f}.value2`, `${f}.value2 is the upper number of the range (right: value 30, value2 70).`);
+    if ((t.value2 as number) < (t.value as number)) bad(`${f}.value2`, `${f}.value2 is at least value (right: value 30, value2 70; wrong: value 70, value2 30).`);
+  }
+}
+
 /** A drawing condition's subject: one series reference (a price field, an indicator or Flow output, a transform of one),
     resolved as the grammar resolves a side (parameters complete), with the refusals of a test's references. */
 export function checkSubject(x: unknown, field: string, limits: GrammarLimits = GRAMMAR_DEFAULTS): Record<string, unknown> {
@@ -209,7 +250,7 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
   if (cond.kind === 'test') {
     const index: TickerBars | undefined = c.meta.index ? { ticker: 'IHSG', dates: [...c.meta.index.dates], bars: c.meta.index.bars } : undefined;
     let b: BoundCondition;
-    try { b = bindCondition({ id: field, enabled: true, test: cond.test } as ConditionDef, field, { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, index }) }
+    try { b = bindCondition({ id: field, enabled: true, test: cond.test } as ConditionDef, field, { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, index, oneStock: true }) }
     catch (e) { throw asAlert(e) }
     const memo = new Map<string, ArrayLike<number | null | undefined>>();
     const full = (r: ResolvedSeries) => { let s = memo.get(r.key); if (!s) { s = series(r.ref, r); memo.set(r.key, s) } return s };

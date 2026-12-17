@@ -33,7 +33,7 @@ test('the check normalizes and keeps crosses and the channel', () => {
   ]);
   assert.equal(got.reads_flow, false);
   const [a, b, c] = got.conditions as { test?: { signal?: { op: string; lhs: { params: object } }; kind?: string }; drawing?: unknown; geometry?: unknown }[];
-  assert.deepEqual([a.test!.signal!.op, a.test!.signal!.lhs.params], ['crosses', { length: 14, source: 'close' }]);
+  assert.deepEqual([a.test!.signal!.op, a.test!.signal!.lhs.params], ['crosses', { length: 14, source: 'close', ma_type: 'SMA', ma_length: 14, bb_mult: 2 }]);
   assert.equal(b.test!.kind, 'channel');
   assert.deepEqual([c.drawing, 'geometry' in c], [{ set_id: 'chart', drawing_id: 'd1' }, false]);
 });
@@ -42,7 +42,7 @@ test('the check refuses, naming the field and the fix', () => {
   const cases: [unknown, string, RegExp][] = [
     [{ kind: 'test', test: { kind: 'channel', of: rsi, op: 'inside', upper: { value: 30 }, lower: { value: 70 } } }, 'conditions[0].test.upper', /right: upper 120, lower 80/],
     [{ kind: 'test', test: { kind: 'channel', of: rsi, op: 'into', upper: { value: 70 }, lower: { value: 30 } } }, 'conditions[0].test.op', /enters/],
-    [{ kind: 'test', test: { kind: 'state', lhs: close, op: 'gt', rhs: { kind: 'rank', of: close, among: 'universe' } } }, 'conditions[0].test.rhs', /cannot read it on earlier days|rank/],
+    [{ kind: 'test', test: { kind: 'state', lhs: close, op: 'gt', rhs: { kind: 'rank', of: close, among: 'universe' } } }, 'conditions[0].test.rhs.kind', /screen date only/],
     [{ kind: 'drawing', subject: close, op: 'enters', drawing: { set_id: 'chart', drawing_id: 'd1' }, geometry: trend }, 'conditions[0].op', /crosses_above/],
     [{ kind: 'drawing', subject: close, op: 'crosses', drawing: { set_id: 'chart', drawing_id: 'f' }, geometry: { type: 'fib-retracement', points: trend.points } }, 'conditions[0].drawing.level', /0\.618/],
     [{ kind: 'drawing', subject: close, op: 'crosses', drawing: { set_id: 'chart', drawing_id: 'gone' }, geometry: null }, 'conditions[0].drawing', /not saved/],

@@ -106,7 +106,7 @@ describe('grammar: EVENT crosses and the CHANNEL test', () => {
     const x = bindCondition({ id: 'x', enabled: true, test: { kind: 'event', within: 1, signal: { lhs: rsiRef, op: 'crosses', rhs: { value: 50 } } } }, 'c', env);
     const whole = [conditionSignal(b, r => full(r), n)!, conditionSignal(x, r => full(r), n)!];
     for (const cut of [60, 200, 377, n - 1]) {
-      const T2 = { ...T, dates: T.dates.slice(0, cut + 1), bars: Object.fromEntries(Object.entries(T.bars).map(([k, v]) => [k, Array.isArray(v) || ArrayBuffer.isView(v) ? Array.from(v as ArrayLike<number>).slice(0, cut + 1) : v])) } as typeof T;
+      const T2 = { ...T, dates: T.dates.slice(0, cut + 1), bars: Object.fromEntries(Object.entries(T.bars).map(([k, v]) => [k, Array.isArray(v) || ArrayBuffer.isView(v) ? Array.from(v as ArrayLike<number>).slice(0, cut + 1) : v])) } as unknown as typeof T;
       const c2 = tickerCalc(T2), f2 = (r: { full(c: unknown): unknown }) => r.full(c2) as ArrayLike<number | null>;
       expect([cut, conditionSignal(b, f2, cut + 1)![cut], conditionSignal(x, f2, cut + 1)![cut]]).toEqual([cut, whole[0][cut], whole[1][cut]]);
     }
@@ -121,6 +121,18 @@ describe('grammar: EVENT crosses and the CHANNEL test', () => {
     expect([e3.field, /Use crosses_above or crosses_below/.test(e3.message)]).toEqual(['c.test.signal.op', true]);
     const ok = bindCondition({ id: 'x', enabled: true, test: { kind: 'event', within: 1, signal: { lhs: priceRef, op: 'crosses_above', rhs: donchian } } }, 'c', env);
     expect(ok.kind).toBe('event');
+  });
+  it('one stock (an alert, BindContext.oneStock): the output-type rules of a screen of many stocks are not applied', () => {
+    // Flow lots per transaction crossing a fixed number: refused in a screen (not comparable across stocks), bound for
+    // one stock; a price level above a fixed number the same (OPERATORS.md section 4, typeAllows)
+    const buy = { kind: 'flow', metric: 'FL01', output: 'buy' } as const;
+    const cross = { kind: 'event', within: 1, signal: { lhs: buy, op: 'crosses_above', rhs: { value: 1000 } } } as never;
+    const e = refusal(() => bindCondition({ id: 'x', enabled: true, test: cross }, 'c', env));
+    expect([e.code, e.field, /lots per transaction/.test(e.message)]).toEqual(['INVALID_CONDITION', 'c.test.signal.lhs', true]);
+    expect(bindCondition({ id: 'x', enabled: true, test: cross }, 'c', { ...env, oneStock: true } as never).kind).toBe('event');
+    const value = { kind: 'value', metric: buy, op: 'gt', value: 1000 } as never;
+    expect(refusal(() => bindCondition({ id: 'v', enabled: true, test: value }, 'c', env)).field).toBe('c.test.op');
+    expect(bindCondition({ id: 'v', enabled: true, test: value }, 'c', { ...env, oneStock: true } as never).kind).toBe('value');
   });
   it('the Screener validation still refuses both (decision 1A: the pages do not offer them)', () => {
     const ctx = vctx(['ALR']);
