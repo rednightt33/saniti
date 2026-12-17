@@ -26175,7 +26175,7 @@ catatan ERRORS, ledger, KNOWN SLOP dan EXEC disatukan agen utama sesudah penggab
 - FEATURE-A (EXEC-FEATURE-ADD-17DEC): FA6 dan RF11.
 - FEATURE-B (EXEC-FEATURE-ADD-17DEC): FA1-FA5.
 
-**Hasil eksekusi (2026-12-17, di branch sesi, belum di-deploy).** Keempat subagent selesai; laporannya
+**Hasil eksekusi (2026-12-17; di beta sejak `0f5d9ee7`, `edge-bff` `0da25edd`, go user "Ok push"; situs live belum).** Keempat subagent selesai; laporannya
 `verification/refine17/refine-a.md`, `refine-b.md`, `feature-a.md`, `feature-b.md`. Cabang `refine17/*` digabung ke branch
 sesi (`fa611f648`, `9bdc6c5d8`, `e7be24e25`, `2ad861082`; satu bentrok di SKILL.md, kedua sisi dipertahankan), lalu `origin/main`
 `e50dd6f4` (`3a277d539`). Semua perbaikan baru diuji pembuatnya sendiri (RECHECK.md: 24 baris `waiting`, 12 fitur
@@ -26211,7 +26211,7 @@ sesi (`fa611f648`, `9bdc6c5d8`, `e7be24e25`, `2ad861082`; satu bentrok di SKILL.
     lengkap di tooltip-nya (M869 ditutup dengan keputusan ini).
   - Dikerjakan dua subagent di worktree sendiri (tanpa deploy): FOLLOW-T (Terminal: UD424, UD427, UD428) dan FOLLOW-P
     (halaman: UD421, UD422, UD423, UD426); catatan disatukan agen utama.
-  - **Hasil (2026-12-17, di branch sesi, belum di-deploy):** laporan `verification/refine17/follow-t.md` dan `follow-p.md`;
+  - **Hasil (2026-12-17; di beta sejak `0f5d9ee7`):** laporan `verification/refine17/follow-t.md` dan `follow-p.md`;
     digabung bersih. Selesai: UD421 (`45f02386f`), UD422 (`b0f28b3a6`), UD423 (`7856a388d`), UD424 (`0cee09f62`; bagian
     terbuka M860 tentang setelan chart 2-4 kini tertutup), UD426 (M895, M896), UD427 (M891), UD428 (`62eec6b15`). Ditemukan
     saat membangun: M890 (teks badge jendela abu-abu, CSS menimpa atribut SVG) dan M892 (empat skrip cek membaca kelas jendela
@@ -26801,7 +26801,7 @@ buat draft mockupnya dulu dan kirim ke saya."
   dibangun bersama karena satu panel; aturan dokumen yang ditulis selama desain (C19, C20, T12, L7, L9, L10, KS-36, KS-37)
   diterapkan; cek tampilan Terminal dan probe KNOWN SLOP di lebar 1152-1536 px.
 
-**Hasil eksekusi (2026-12-17, di branch sesi, belum di-deploy).** Laporan `verification/refine17/feature-a.md` dan
+**Hasil eksekusi (2026-12-17; di beta sejak `0f5d9ee7`; situs live belum).** Laporan `verification/refine17/feature-a.md` dan
 `feature-b.md`; penggabungan lihat EXEC-REFINE-17DEC.
 - Selesai: FA1, FA2 (bug, M880; dicek: FL01-FL05, FL08, FL13, FL32, FL33 menggambar sisi Sell), FA3, FA4, FA5, FA6 (jendela
   baru `terminal/src/app/invWindow.ts`, `data/invWindow.ts`), RF11. Cacat saat membangun: M871, M881-M884. Satu aturan

@@ -1,5 +1,25 @@
 # Railway changelog
 
+## 2026-12-17 — EXEC-REFINE-17DEC and EXEC-FEATURE-ADD-17DEC: the beta (`edge-bff`) on `0f5d9ee7` (RF1-RF25, FA1-FA6, the user's UD421-UD432 decisions, the 1:1 check with the agreed mockups)
+
+- **The user's words (2026-12-17):** "Ok push", answering the question that named the push of `main` to `0f5d9ee75` (106
+  commits: the two executions, their follow-ups and records), that only `edge-bff` (the beta) watches the changed paths
+  (screener-worker and pattern-worker none of theirs), no migration, and that the live site sees nothing new; after "Sebelum
+  nanti kau deploy, pastikan secara visual dan interaksi yang kamu sudah build 1:1 atau sama dengan mockup yang tadi sudah
+  kita agree" (done: ERRORS M899).
+- **Sync:** `main` `743a3ce1` (records of EXEC-TERMINAL-ALERTS M3), merged into the session branch (`0f5d9ee7`); the beta
+  `/version` `a7f743ce` (that session's deploy `e3a45e20`, recorded in its own entry below), the live site `6c739f7f`; nothing
+  waiting or building; the push a fast-forward of `743a3ce1`. Tests of the merged result: Terminal vitest 1,806 and
+  look_check11 PASS on the BBRI export, Leaderboard 51/51 and refine17 11/11, Broker P&L 129/129, Corporate Actions 74/74, the
+  Alerts page 28/28, edge-bff 136, the probe's self-test, the records tests.
+- **Order:** **`main` `743a3ce1` → `0f5d9ee7`** (fast-forward): **`edge-bff` (the beta) `0da25edd`** SUCCESS (rollback
+  `e3a45e20` on `a7f743ce`). No migration. No other service deployed (every other service SKIPPED).
+- **Checks (after):** the beta `/version` `0f5d9ee7`; `/ready`, `/terminal`, `/terminal-app/`, `/sector`, `/leaderboard`,
+  `/overview`, `/corp_actions`, `/broker_pnl`, `/radar`, `/alerts` 200; the served Terminal bundle holds the Broker inventory
+  window's investor list ("all clients", `iw-pside`) and its CSS the mockup's segments (`.iw-ctl .seg button.active`,
+  `.iw-s3 button.active`). The live site stays `6c739f7f`. Not checked from the session: the pages as the signed-in admin.
+- **Rollback:** redeploy `e3a45e20` (`a7f743ce`) on `edge-bff`.
+
 ## 2026-12-17 — EXEC-TERMINAL-ALERTS M3: the beta (`edge-bff`) on `a7f743ce` (the visual check's fixes M841-M847, the user's findings M850, M851, CI fixes M848, M849, M852); another session's beta deploy of `6e24ba60` recorded
 
 - **The user's words (2026-12-17):** "A", answering UD345 ("bangun keduanya dulu, lalu deploy semuanya ke beta": the two fixes
