@@ -1,5 +1,27 @@
 # Railway changelog
 
+## 2026-12-18 — EXEC-REFINE-17DEC round 3: the beta (`edge-bff`), `screener-worker` and `pattern-worker` on `202b1ace` (UD449 B, UD450 B a-f, UD455-UD457, UD444 C, UD446 B; ERRORS M926, M930, M931, M935-M939)
+
+- **The user's words (2026-12-18):** "Deploy ke beta" (after the report of round 3 and the question naming edge-bff,
+  screener-worker and pattern-worker).
+- **Sync:** `origin/main` was `02e8454b` (another session: the beta on `896c61c9`, M925, UD454), merged into the session
+  branch (`d0daa142`): main had taken UD454, so this branch's UD454-UD457 became UD455-UD458; the ledger merged by key.
+  Before the push, read again: `origin/main` unchanged, the beta `/version` `896c61c9`, the live site `6c739f7f`, nothing
+  WAITING or BUILDING. Tests on the merged result: Terminal vitest 1840, build, look_check11 PASS, multichart_sync_check 24
+  PASS; Sector vitest 186, look refine17 23/23; Broker P&L vitest 181, look check 197/197; edge-bff pytest (storage registry,
+  releases, public bundles, lab tabs, sector, broker P&L, UI consistency) 171 passed, 68 skipped (database); records 42;
+  Flow registry and Screener registry current.
+- **Order:** `main` `02e8454b` → `202b1ace` (fast-forward): **`edge-bff` (the beta) `8e9b3288`** SUCCESS (rollback `21e29424`
+  on `896c61c9`); **`screener-worker` `de98d74f`** SUCCESS (rollback `1574c984` on `1329b374`) and **`pattern-worker`
+  `4afc1751`** SUCCESS (rollback `896c5e17` on `1329b374`), both by their watch path `flowRegistry.json` (FL34's default
+  display, UD456 A: their engine versions change, so their stored results are computed again). No other service; no
+  migration. The backtest-worker and alert-worker (CLI uploads) take the registry at their next upload (FL34's display is
+  the Terminal's only).
+- **Checks (after):** the beta `/version` `202b1ace`; `/ready`, `/terminal`, `/terminal-app/`, `/sector`, `/sector-app/`,
+  `/broker_pnl`, `/broker_pnl-app/` 200; the served Broker P&L bundle holds `data-sw` and "Dip buy", the Sector bundle
+  `--amber-500`, `edge-session.js` the key `edge.pattern_poles` and no lab id. The live site stays `6c739f7f`.
+- **Rollback:** redeploy `21e29424` on `edge-bff`, `1574c984` on `screener-worker`, `896c5e17` on `pattern-worker`.
+
 ## 2026-12-18 — The beta (`edge-bff`) on `896c61c9`: the Terminal's price axes labelled closer (tickMarkDensity 1.8)
 
 - **The user's words (2026-12-18):** "ok dengan saranmu" (the axis spacing, after "Bisa nggak diperkecil lagi? Misalkan 2400

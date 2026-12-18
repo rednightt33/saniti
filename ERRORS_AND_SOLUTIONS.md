@@ -9541,7 +9541,7 @@ in its staleness check.
 - **Status:** fixed, on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only.
 - **Lesson:** an id that keys stored state is unique over the store's whole scope (every window, every reload).
 
-### M935 — Sector Analysis: card tables ended inside a row (found 2026-12-18 by FOLLOW2-P's probe, asked as UD450, the user's B "perbaiki di ronde refine sekarang"; fixed in `172ce5cdb` on the branch, not deployed; tested by its author only)
+### M935 — Sector Analysis: card tables ended inside a row (found 2026-12-18 by FOLLOW2-P's probe, asked as UD450, the user's B "perbaiki di ronde refine sekarang"; fixed in `172ce5cdb` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only)
 
 - **Symptom:** the KNOWN SLOP probe's KS-03 last-row-cut on the Rotation detail (`[data-card=rotB] .tbl-wrap`) 5 px at
   1152-1184 px and 18 px at 1216-1920 px (FOLLOW2-P Open 4); measured by FOLLOW3-P: 31 px at 1152 px in the shell, 12 px on
@@ -9555,11 +9555,11 @@ in its staleness check.
   is drawn and again in the next frame (`app.ts renderCard`); rows grow at most 1.5x; a card drawn in a window is the
   window's to fit. Tests: look `tests/look/refine17.mjs` "UD450 B a, b" (shell 1152-1920 px, the page alone 1208-1592 px,
   phones, after a resize; red on the old build).
-- **Status:** fixed in `172ce5cdb` on the branch, not deployed; tested by its author only.
+- **Status:** fixed in `172ce5cdb` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only.
 - **Lesson:** a list in a flex share is fitted where every card is drawn; one call in the page's card renderer covers every
   card of every tab.
 
-### M936 — Sector Analysis: a card head's controls alone at the right of a second line (found 2026-12-18 by FOLLOW2-P's probe, asked as UD450, the user's B; fixed in `377e6e0c4` on the branch, not deployed; tested by its author only)
+### M936 — Sector Analysis: a card head's controls alone at the right of a second line (found 2026-12-18 by FOLLOW2-P's probe, asked as UD450, the user's B; fixed in `377e6e0c4` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only)
 
 - **Symptom:** probe KS-36 control-row-lines-apart on the Rotation map and Rotation direction heads at 1216-1312 px (100-208
   px apart; FOLLOW2-P Open 4) and on 25 more heads of the five tabs at laptop widths and on phones.
@@ -9576,11 +9576,11 @@ in its staleness check.
 - **Solution:** `.tc .card-h .pctl{margin-left:0;justify-content:flex-start}`; the title (`flex:1 1 220px`) grows into a
   shared line, so a one-line head still ends its controls at the card's right edge, and a wrapped head starts them at the
   title's edge. Tests: `tests/follow3.styles.test.mjs`, look `refine17.mjs` "UD450 B a, b", the probe (no KS-36 row left).
-- **Status:** fixed in `377e6e0c4` on the branch, not deployed; tested by its author only.
+- **Status:** fixed in `377e6e0c4` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only.
 - **Lesson:** a group pushed right by `margin-left:auto` stays at the far side when the row wraps; let the item before it
   grow instead, so one line still ends at the right.
 
-### M937 — Broker P&L: the filter bar's segmented controls broke inside on a phone (found 2026-12-18 by FOLLOW2-P's probe, asked as UD450, the user's B; fixed in `4d40ed11e` on the branch, not deployed; tested by its author only)
+### M937 — Broker P&L: the filter bar's segmented controls broke inside on a phone (found 2026-12-18 by FOLLOW2-P's probe, asked as UD450, the user's B; fixed in `4d40ed11e` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only)
 
 - **Symptom:** probe KS-36 control-group-split at 360 and 390 px on Behaviour and Accumulation (2-3 px; FOLLOW2-P
   "Noticed"); measured by FOLLOW3-P: Accumulation at 430 px too.
@@ -9599,10 +9599,10 @@ in its staleness check.
   sideways scroll in its line with a fade, the chosen one in view. 390 px: both whole on full words; 360-375 px: Behaviour
   on its short words, Accumulation scrolls (asked, UD459); laptops unchanged. Tests: `tests/ud450.test.ts`, look
   `check.mjs` UD450 c steps (red on the old build).
-- **Status:** fixed in `4d40ed11e` on the branch, not deployed; tested by its author only.
+- **Status:** fixed in `4d40ed11e` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only.
 - **Lesson:** a control wider than its row needs a designed fallback, never the browser's wrap.
 
-### M938 — Broker P&L: the cost and inventory lists past their card; the inventory legend's column pushed its list out of the card (found 2026-12-18 by FOLLOW2-P's probe, asked as UD450, the user's B; the larger part found by FOLLOW3-P; fixed in `62bc2bb1a` on the branch, not deployed; tested by its author only)
+### M938 — Broker P&L: the cost and inventory lists past their card; the inventory legend's column pushed its list out of the card (found 2026-12-18 by FOLLOW2-P's probe, asked as UD450, the user's B; the larger part found by FOLLOW3-P; fixed in `62bc2bb1a` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only)
 
 - **Symptom:** probe KS-04 Avg 29 px past a 360 px screen (the cost card's list "Close and avg cost"; FOLLOW2-P named the
   inventory's) and KS-01 "XI-F" cut 2 px at 1504 px with 849 stocks; measured by FOLLOW3-P: the inventory's "vs cost" past
@@ -9619,11 +9619,11 @@ in its staleness check.
   column as wide as its chart, its legend wrapping inside; the list beside the chart only where its measured columns fit
   beside a chart of at least half the card, else under it (asked, UD461); the card's body bounded and the list on whole rows
   (`fitList`). Tests: `tests/ud450.test.ts`, look `check.mjs` UD450 d, e steps (red on the old build).
-- **Status:** fixed in `62bc2bb1a` on the branch, not deployed; tested by its author only.
+- **Status:** fixed in `62bc2bb1a` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only.
 - **Lesson:** a box sized by its content (`flex:none`) takes its widest child's one-line width: give it the width of what it
   holds; decide a two-column layout from the columns' measured widths, not a fixed threshold.
 
-### M939 — Sector Analysis: the Weakening quadrant's hue differed between the Rotation card and its window (found 2026-12-18 by FOLLOW2-P, asked as UD450, the user's B; fixed in `696d43ac4` and `20481c48d` on the branch, not deployed; tested by its author only)
+### M939 — Sector Analysis: the Weakening quadrant's hue differed between the Rotation card and its window (found 2026-12-18 by FOLLOW2-P, asked as UD450, the user's B; fixed in `696d43ac4` and `20481c48d` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only)
 
 - **Symptom:** the Rotation card drew Weakening in `--amber-400`, its window in `--amber-500` (FOLLOW2-P "Noticed"), though
   UD288 B ties the card and its window to one look; `--amber-400` is also Energy's sector colour (UD419), so a chosen Energy
@@ -9635,10 +9635,10 @@ in its staleness check.
   (a mark's contrast 2.79:1 on the light card against 2.03 for `--amber-400`; 6.78 on dark); a test keeps the window CSS
   marks equal. The sector colours (UD419) are not touched. Tests: `tests/follow3.test.ts`, `follow3.styles.test.mjs`, look
   `refine17.mjs` "UD450 B f" light and dark, `test_sector_colors.py`.
-- **Status:** fixed in `696d43ac4` and `20481c48d` on the branch, not deployed; tested by its author only.
+- **Status:** fixed in `696d43ac4` and `20481c48d` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only.
 - **Lesson:** what a card and its window must draw alike lives in one module both import.
 
-### M930 — With more than 8 Terminal tabs open across EDGE windows, the oldest open tabs lost their arrangement and charts 2-4 (found 2026-12-18 by FOLLOW2-T, asked as UD444, the user's C; fixed in `7439f9b23` and `2af5c3f9e` on the branch, not deployed; tested by its author only)
+### M930 — With more than 8 Terminal tabs open across EDGE windows, the oldest open tabs lost their arrangement and charts 2-4 (found 2026-12-18 by FOLLOW2-T, asked as UD444, the user's C; fixed in `7439f9b23` and `2af5c3f9e` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only)
 
 - **Symptom:** since UD440 B (tab ids unique across windows), 12 Terminal tabs open over two windows: `ml.grid` kept 8
   entries; the first tab, still open, reloaded on the state written last (one chart) and its chart 2 settings were removed.
@@ -9652,11 +9652,11 @@ in its staleness check.
   every open tab's entry (at most 32) and lets the closed tabs' go first, oldest first, once more than 8 are held; with no
   lists it keeps the 8 written last as before. Tests: multichart_sync.test.ts, workspace-tabs.test.ts (red on the old code),
   multichart_sync_check path 9. The two bounds (a day, 32 tabs) are the builder's: asked, UD458.
-- **Status:** fixed in `7439f9b23` and `2af5c3f9e` on the branch, not deployed; tested by its author only.
+- **Status:** fixed in `7439f9b23` and `2af5c3f9e` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only.
 - **Lesson:** a store keyed by a per-instance id is pruned by whether the instance still exists, not by recency alone; the
   owner of the instances publishes which exist, with a bound for an owner that ends without saying so.
 
-### M931 — Several tabs duplicated together: the copies not opened at once took their sources' later settings (found 2026-12-18 by FOLLOW2-T, asked as UD446, the user's B; fixed in `7439f9b23` and `2af5c3f9e` on the branch, not deployed; tested by its author only)
+### M931 — Several tabs duplicated together: the copies not opened at once took their sources' later settings (found 2026-12-18 by FOLLOW2-T, asked as UD446, the user's B; fixed in `7439f9b23` and `2af5c3f9e` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only)
 
 - **Symptom:** A, B and C duplicated; A then set to 3 charts and chart 2 D, B's chart 2 to W; after a reload A's copy opened
   on 3 charts and D, B's on W (they showed 2 charts and 1H, 4H at the Duplicate).
@@ -9668,10 +9668,10 @@ in its staleness check.
   loaded page of their kind at once (`edge-ws-copy`) or offers them to the next one that starts (`data-copies`); the
   Terminal takes them by handOver; handOverGrid takes what the source shows and writes the copy's entry only. Tests: the
   same files, path 9.
-- **Status:** fixed in `7439f9b23` and `2af5c3f9e` on the branch, not deployed; tested by its author only.
+- **Status:** fixed in `7439f9b23` and `2af5c3f9e` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only.
 - **Lesson:** a copy is taken when it is made; a deferred copy reads its source later, after changes.
 
-### M926 — CI red on `main` `828a40f7` (Backend tests, edge-bff job: 3 of 1,697 failed), all from two other executions (found 2026-12-18 in the CI read at the end of the beta deploy of `a8c41614`; fixed in `a8fe57377` and `e66c32f4e` on the branch, not deployed; tested by its author only)
+### M926 — CI red on `main` `828a40f7` (Backend tests, edge-bff job: 3 of 1,697 failed), all from two other executions (found 2026-12-18 in the CI read at the end of the beta deploy of `a8c41614`; fixed in `a8fe57377` and `e66c32f4e` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only)
 
 - **Symptom:** run `50240906220`, job `edge-bff`: (1) `tests/test_3f_public_bundles.py::
   test_no_public_file_carries_a_lab_item_of_the_release_file`: every page bundle (the Terminal's `index-TKTG6DR3.js`,
@@ -9696,7 +9696,7 @@ in its staleness check.
   'total_seconds'"); every other caller passes a datetime or none; `e66c32f4e` drops the number. Tests:
   test_3f_public_bundles and test_releases (31 passed with the pages rebuilt), test_storage_registry, test_lab_tabs, Pattern
   Scan vitest 61, test_two_users_every_route and test_alerts 24 passed on a disposable Postgres.
-- **Status:** fixed in `a8fe57377` and `e66c32f4e` on the branch, not deployed; tested by its author only.
+- **Status:** fixed in `a8fe57377` and `e66c32f4e` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only.
 - **Lesson:** a CI read at the end of a deploy reads the newest run that reached its end on the commits it carries; when
   every run was cancelled, the read waits for the last one and names the owners of its reds.
 
