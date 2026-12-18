@@ -27180,6 +27180,14 @@ ke user dan tetap di register UD455 sampai dijawab.
 Below By masuk tahap `lab` (`apps/edge-bff/catalog/releases.json`): hanya admin di beta, tidak di situs live, tidak untuk
 pengguna biasa.
 
+**Keputusan user 2026-12-18 sesudah uji beban** ("B (hanya admin di beta) dulu deh..."; hasil yang ditanyakan: 10.000 alert,
+40% harga terhadap garis Flow, satu tick 6,5-7,6 dtk, anggaran 5 dtk dari 15; biaya ~US$22-32/bulan di skala itu, hampir
+semua memori): kondisi Above By / Below By dan pembacaan intraday harga terhadap garis Flow (keputusan 6) tahap `lab`: hanya
+admin di beta. edge-bff menandai alert admin di feed worker; worker membaca jalur intraday hanya untuk alert bertanda;
+alert pengguna lain yang membaca Flow tetap dibaca pada tanggal data broker (malam), seperti sekarang. Dibuka untuk semua
+pengguna sesudah optimasi (worker beberapa core atau hanya bar terbaru, memori per alert) dan uji beban ulang lolos 5 dtk,
+dengan go user. alert-worker tidak tidur (tidak `sleepApplication`; ia harus memantau harga terus): hari ini ~120 MB.
+
 **Langkah (pemilik: sesi EXEC-TERMINAL-ALERTS):**
 1. Uji beban: harness alert-worker dengan 10.000 alert sintetis dan data sintetis seukuran data asli; ukur dulu desain
    sekarang (dasar), lalu sesudah setiap langkah; anggaran satu putaran intraday 5 detik dari 15.
