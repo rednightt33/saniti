@@ -31,7 +31,7 @@ import type { ConditionDef, Test } from '../../edge-bff/screener/src/core/contra
 import { ScreenerError } from '../../edge-bff/screener/src/core/errors.ts';
 import { resolveSeries } from '../../edge-bff/screener/src/core/metrics.ts';
 import type { ResolvedSeries, TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
-import { FLOW_BY_ID, indicatorDepth, readsFlow, seriesKeyOf } from '../../edge-bff/screener/src/core/flowmetrics.ts';
+import { FLOW_BY_ID, brokerFlowRows, indicatorDepth, readsFlow, seriesKeyOf } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import { parseEntry, withCode } from '../../edge-bff/shared/broker-entries.ts';
 import type { FlowBindContext, TickerFlow } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import type { FlowParamValue } from '../../edge-bff/screener/src/core/contract.ts';
@@ -211,6 +211,18 @@ const FLOWS_OF = new WeakMap<Calc, TickerFlow>(), FLOWS_TRADED = new WeakMap<Cal
    CalcMeta.flowShare and a Calc whose window holds the same dates and prices reuses the one built first. The Backtest and
    the Screener never set it. */
 const SHARED = new WeakMap<object, Map<string, TickerFlow>>();
+/** What a shared TickerFlow's context keeps to compute a line: its FlowRows (the broker columns once more, on the
+    window's candles: about 1.3 MB for 750 sessions of 45 brokers) and, in flow.ts per FlowRows object, the filtered grids,
+    their running sums and every Top-N cohort of every window asked (about 75 KB a Top-N line; both measured by the alert
+    worker's load test of 2026-12-18). Its answers are in the memo, so once a reading is over these serve only a line not
+    computed yet. `trimFlowShare` lets them go: the context's rows are built again from the same columns when a line next
+    needs them (brokerFlowRows, as flowmetrics.ts contextOf built them: the same values, a new object, so flow.ts's caches
+    of the old one are no longer held either). Only the alert worker calls it (the Backtest and the Screener share
+    nothing here). */
+const TRIM = new WeakMap<object, Map<string, () => void>>();
+export function trimFlowShare(share: object): void {
+  for (const trim of TRIM.get(share)?.values() ?? []) trim();
+}
 function sharedKey(c: Calc, traded: boolean): string | null {
   const b = c.meta.broker, cols = b ? (traded ? b.columns.traded ?? b.columns : b.columns) : null;
   if (!c.meta.flowShare || !cols || !cols.rows) return null;
@@ -245,7 +257,7 @@ function tickerFlow(c: Calc, traded = false): TickerFlow | undefined {
     for (let k = 0; k < cols.rows; k++) { const b0 = cols.brokers[cols.B[k]], d0 = firstAt.get(b0); if (d0 === undefined || cols.D[k] < d0) firstAt.set(b0, cols.D[k]) }
     const at = new Map(dates.slice(lo, lo + N).map((d, j) => [d, j]));
     const firstIn = (code: string) => { const d = firstAt.get(code); return d === undefined ? undefined : at.get(cols.dates[d]) };
-    let ctx: FlowContext | undefined;
+    let ctx: FlowContext | undefined, computed = false;
     const set = (k: string, out: FlowOut) => {
       const key = JSON.parse(k) as [string, string, Record<string, FlowParamValue>, string?, number?], [, id, params] = key, e = FLOW_BY_ID[id];
       for (const s of Object.values(out)) {
@@ -262,7 +274,7 @@ function tickerFlow(c: Calc, traded = false): TickerFlow | undefined {
         if (!s) continue;
         noteDistorted(c, lo, s, d, BROKER_PRICE.has(id), notes);
       }
-      memo.set(k, out);
+      memo.set(k, out); computed = true;
     };
     /** computeFlow per stretch of sessions with the same named members, joined (undefined: no named broker starts
         inside the window, the memo's caller computes it as the Terminal does) */
@@ -290,7 +302,19 @@ function tickerFlow(c: Calc, traded = false): TickerFlow | undefined {
     f = { first, last, rows: () => cols, classification: b.classification, memo: { get: k => memo.get(k) ?? members(k), set }, ...(c.meta.carryFlow ? { carry: true } : {}),
       meter: { context: <T>(build: () => T): T => { const x = build(); ctx = x as unknown as FlowContext; return x } } };
     map.set(c, f);
-    if (share) { let m = SHARED.get(c.meta.flowShare!); if (!m) SHARED.set(c.meta.flowShare!, m = new Map()); m.set(share, f) }
+    if (share) {
+      let m = SHARED.get(c.meta.flowShare!); if (!m) SHARED.set(c.meta.flowShare!, m = new Map()); m.set(share, f);
+      let t = TRIM.get(c.meta.flowShare!); if (!t) TRIM.set(c.meta.flowShare!, t = new Map());
+      // `computed`: a computeFlow answer entered the memo since the last trim (nothing to let go otherwise)
+      t.set(share, () => {
+        if (!ctx || !computed || !cols.rows || !ctx.dates.length) return;
+        computed = false;
+        const x = ctx, slot = (value: FlowContext['rows']) => ({ value, writable: true, configurable: true, enumerable: true });
+        Object.defineProperty(x, 'rows', { configurable: true, enumerable: true,
+          get() { const R = brokerFlowRows(cols, x.dates); Object.defineProperty(x, 'rows', slot(R)); return R },
+          set(R: FlowContext['rows']) { Object.defineProperty(x, 'rows', slot(R)) } });
+      });
+    }
   }
   return f;
 }

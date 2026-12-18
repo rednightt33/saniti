@@ -45,54 +45,70 @@ export interface Frame {
   stamp: string;
   /** the live bars were read (false: Redis not configured or not reachable; the published bars alone) */
   live: boolean;
+  /** the Calc when one was built (an alert of the frame was read), else null: for the loop to let go of what it computed */
+  built(): Calc | null;
 }
 
 interface Rows { dates: string[]; O: number[]; H: number[]; L: number[]; C: number[]; V: (number | null)[]; closeMs: (number | null)[]; stamp: string; live: boolean }
 
 const arr = (x: ArrayLike<unknown>) => Array.from(x, v => (typeof v === 'number' && Number.isFinite(v) ? v : null)) as (number | null)[];
+/** A published column as the frames read it: an array of finite numbers and nulls. A column that already is one (the
+    decoder's own arrays, datafile.ts priceSeries) is taken as it is, not copied: nothing here writes to it. */
+function column(x: ArrayLike<unknown>): (number | null)[] {
+  if (!Array.isArray(x)) return arr(x);
+  for (let i = 0; i < x.length; i++) { const v = x[i]; if (v !== null && !(typeof v === 'number' && Number.isFinite(v))) return arr(x) }
+  return x as (number | null)[];
+}
 
 /* EXEC-ALERT-LINE-GAP L2 (the load test of 2026-12-18, scripts/loadtest.ts: 10,000 alerts took 26-28 s a live reading, the
    budget is 5 s of the 15 s cycle): the published bars are converted once per published file (a History object, which
    TerminalHistory keeps while the file does not change), not at every reading; a reading copies them only to add the live
-   bars. */
+   bars, and only when an alert of the frame is read (a stamp it has not read: `join` below). */
 const PUBLISHED = new WeakMap<History, Rows>();
 function publishedOf(h: History, base: string): Rows {
   let p = PUBLISHED.get(h);
   if (!p) {
     const n = h.dates.length, closeOf = base === 'D' ? (d: string) => Date.parse(d + DAY_END) : (k: string) => openOfKey(k) * 1000 + tfMinutes(base) * 60_000;
-    p = { dates: h.dates, O: arr(h.bars.O) as number[], H: arr(h.bars.H) as number[], L: arr(h.bars.L) as number[], C: arr(h.bars.C) as number[],
-      V: arr(h.bars.V), closeMs: h.dates.map(closeOf), stamp: `${h.generated ?? ''}:${n}`, live: false };
+    p = { dates: h.dates, O: column(h.bars.O) as number[], H: column(h.bars.H) as number[], L: column(h.bars.L) as number[], C: column(h.bars.C) as number[],
+      V: column(h.bars.V), closeMs: h.dates.map(closeOf), stamp: `${h.generated ?? ''}:${n}`, live: false };
     PUBLISHED.set(h, p);
   }
   return p;
 }
 
-/** The published bars of (ticker, timeframe's base) joined with the live ones (`live` null: the published bars alone, the
-    same object while the file does not change; never mutated). */
-async function rows(ticker: string, base: string, flow: boolean, src: HistorySource, live: LiveSource | null): Promise<{ rows: Rows; history: History } | null> {
+/** The published bars of (ticker, timeframe's base) and the live ones read with them: the stamp of the two, and `join`,
+    the bars as one (`live` null, or no live bar: the published bars themselves, the same object while the file does not
+    change; never mutated). */
+interface Read { stamp: string; live: boolean; history: History; join(): Rows }
+async function rows(ticker: string, base: string, flow: boolean, src: HistorySource, live: LiveSource | null): Promise<Read | null> {
   const h = await src.history(ticker, base, flow);
   if (!h) return null;
   const p = publishedOf(h, base), n = p.dates.length;
-  if (!live) return { rows: p, history: h };
-  const r: Rows = { dates: [...p.dates], O: [...p.O], H: [...p.H], L: [...p.L], C: [...p.C], V: [...p.V], closeMs: [...p.closeMs], stamp: p.stamp, live: false };
-  {
-    const last = n ? h.dates[n - 1] : null, since = last ? openOfKey(last) : 0;
-    try {
-      // ERRORS D2-01: a live read is bounded, so no hang of the source can stop the worker's cycle
-      const got = joinLive(last, await within(live.read(base, ticker, since), LIVE_READ_MS), base);
-      for (const x of got) { r.dates.push(x.key); r.O.push(x.o); r.H.push(x.h); r.L.push(x.l); r.C.push(x.c); r.V.push(x.v); r.closeMs.push(x.closedMs) }
-      r.stamp += `:${got.length}:${got.length ? got[got.length - 1].seq : 0}`;
-      r.live = true;
-      LIVE_HEALTH.ok_at = Date.now();
-    } catch (e) {
-      // ERRORS D-11: a live price source that cannot be read is no longer silent: /health says when it last answered and
-      // when it failed, and the log says so (at most once a minute); the alert reads the published bars meanwhile
-      r.stamp += ':nolive';
-      const t = Date.now(); LIVE_HEALTH.failed_at = t; LIVE_HEALTH.error = (e as Error)?.name || 'Error';
-      if (t - LIVE_HEALTH.logged_at > 60_000) { LIVE_HEALTH.logged_at = t; console.warn(JSON.stringify({ event: 'alert_live_unreadable', error: LIVE_HEALTH.error })) }
-    }
+  if (!live) return { stamp: p.stamp, live: false, history: h, join: () => p };
+  const last = n ? h.dates[n - 1] : null, since = last ? openOfKey(last) : 0;
+  let got: ReturnType<typeof joinLive> = [], stamp = p.stamp, read = false;
+  try {
+    // ERRORS D2-01: a live read is bounded, so no hang of the source can stop the worker's cycle
+    got = joinLive(last, await within(live.read(base, ticker, since), LIVE_READ_MS), base);
+    stamp += `:${got.length}:${got.length ? got[got.length - 1].seq : 0}`;
+    read = true;
+    LIVE_HEALTH.ok_at = Date.now();
+  } catch (e) {
+    // ERRORS D-11: a live price source that cannot be read is no longer silent: /health says when it last answered and
+    // when it failed, and the log says so (at most once a minute); the alert reads the published bars meanwhile
+    stamp += ':nolive';
+    const t = Date.now(); LIVE_HEALTH.failed_at = t; LIVE_HEALTH.error = (e as Error)?.name || 'Error';
+    if (t - LIVE_HEALTH.logged_at > 60_000) { LIVE_HEALTH.logged_at = t; console.warn(JSON.stringify({ event: 'alert_live_unreadable', error: LIVE_HEALTH.error })) }
   }
-  return { rows: r, history: h };
+  let joined: Rows | undefined;
+  const join = (): Rows => {
+    if (joined) return joined;
+    if (!got.length) return joined = p;
+    const r: Rows = { dates: [...p.dates], O: [...p.O], H: [...p.H], L: [...p.L], C: [...p.C], V: [...p.V], closeMs: [...p.closeMs], stamp, live: read };
+    for (const x of got) { r.dates.push(x.key); r.O.push(x.o); r.H.push(x.h); r.L.push(x.l); r.C.push(x.c); r.V.push(x.v); r.closeMs.push(x.closedMs) }
+    return joined = r;
+  };
+  return { stamp, live: read, history: h, join };
 }
 
 const LIVE_READ_MS = 8000;
@@ -148,46 +164,78 @@ const barsOf = (r: Rows): Bars => ({ O: r.O, H: r.H, L: r.L, C: r.C, V: r.V as n
     and its Flow series carry the latest published value onto the bars after the broker data (CalcMeta.carryFlow). */
 export async function buildFrame(ticker: string, timeframe: string, flow: boolean, src: HistorySource, live: LiveSource | null, now: number,
   once: Map<string, Promise<unknown>> = new Map(), mixed = false): Promise<Frame | null> {
-  const base = isIntradayAlertTf(timeframe) ? timeframe : 'D', liveOf = flow && !mixed ? null : live;
+  const base = isIntradayAlertTf(timeframe) ? timeframe : 'D', liveOf = flow && !mixed ? null : live, period = timeframe === '1W' || timeframe === '1M';
   const own = await rows(ticker, base, flow, src, liveOf);
   if (!own) return null;
-  let r = own.rows;
-  if (timeframe === '1W' || timeframe === '1M') r = periodRows(r, timeframe, now);
-  let index: { dates: string[]; bars: Bars } | undefined;
+  let ix: Read | null = null;
   if (ticker !== INDEX_TICKER) {
     const k = `ix|${base}|${!!liveOf}`;
     if (!once.has(k)) once.set(k, rows(INDEX_TICKER, base, false, src, liveOf).catch(() => null));
-    const ix = await once.get(k) as Awaited<ReturnType<typeof rows>>;
-    if (ix) { const ir = timeframe === '1W' || timeframe === '1M' ? periodRows(ix.rows, timeframe, now) : ix.rows; index = { dates: ir.dates, bars: barsOf(ir) } }
+    ix = await once.get(k) as Read | null;
   }
   const broker = flow && own.history.broker ? { broker: { columns: own.history.broker.columns, classification: await src.classification(), ...(own.history.broker.basis ? { basis: own.history.broker.basis } : {}) } } : {};
-  let calc: Calc | undefined;
-  return { keys: r.dates, closeMs: r.closeMs, get calc() { return calc ??= new Calc(barsOf(r), undefined, { ticker, dates: r.dates, ...(index ? { index } : {}), ...broker, ...(flow && mixed ? { carryFlow: true } : {}), ...(flow && own.history.broker ? { flowShare: own.history.broker.columns } : {}) }) },
-    stamp: `${timeframe}:${r.stamp}`, live: r.live };
+  // the bars themselves (the copy that takes the live bars, the weekly or monthly bars) and the Calc are made when an alert
+  // of the frame is read: a reading where the stamp did not change makes neither
+  let r: Rows | undefined, calc: Calc | undefined;
+  const bars = (): Rows => r ??= period ? periodRows(own.join(), timeframe as '1W' | '1M', now) : own.join();
+  const make = (): Calc => {
+    const b = bars();
+    let index: { dates: string[]; bars: Bars } | undefined;
+    if (ix) { const ir = period ? periodRows(ix.join(), timeframe as '1W' | '1M', now) : ix.join(); index = { dates: ir.dates, bars: barsOf(ir) } }
+    return new Calc(barsOf(b), undefined, { ticker, dates: b.dates, ...(index ? { index } : {}), ...broker, ...(flow && mixed ? { carryFlow: true } : {}), ...(flow && own.history.broker ? { flowShare: own.history.broker.columns } : {}) });
+  };
+  return { get keys() { return bars().dates }, get closeMs() { return bars().closeMs }, get calc() { return calc ??= make() },
+    stamp: `${timeframe}:${own.stamp}`, live: own.live, built: () => calc ?? null };
 }
 
 /* ---- terminal-api ------------------------------------------------------------------------------------------------- */
 
-/** terminal-api through the backtest worker's client: a ticker's published bars, kept `refreshMs`. */
+/** terminal-api through the backtest worker's client: a ticker's published bars, kept `refreshMs`, then asked again.
+    When terminal-api names the same files as the kept ones (their sha256 and the manifest's time), the kept History is
+    answered as it is: no file is read or decoded again, and what is kept per History object stays (the converted bars
+    above; the Flow computations of its broker data, CalcMeta.flowShare). Before, every refresh decoded every ticker again
+    and handed new objects, so each ticker's Flow lines were computed again at the next live bar, every `refreshMs`.
+    When only some files changed, the History is read again and keeps the broker data object of unchanged broker files. */
 export class TerminalHistory implements HistorySource {
-  private kept = new Map<string, { at: number; h: History | null }>();
+  private kept = new Map<string, { at: number; h: History | null; files: string | null; broker: string | null }>();
   private refs: { at: number; c: Record<string, string> } | null = null;
-  private client: TerminalClient; private refreshMs: number; private now: () => number;
-  constructor(client: TerminalClient, refreshMs: number, now: () => number = Date.now) { this.client = client; this.refreshMs = refreshMs; this.now = now }
+  private client: Pick<TerminalClient, 'bundle' | 'loadTicker' | 'reference'>; private refreshMs: number; private now: () => number;
+  /** files decoded and refreshes answered by the kept History (for the tests and the log) */
+  stats = { loads: 0, same: 0 };
+  constructor(client: Pick<TerminalClient, 'bundle' | 'loadTicker' | 'reference'>, refreshMs: number, now: () => number = Date.now) { this.client = client; this.refreshMs = refreshMs; this.now = now }
   async history(ticker: string, timeframe: string, flow: boolean): Promise<History | null> {
     const k = `${ticker}|${timeframe}|${flow}`, got = this.kept.get(k);
     if (got && this.now() - got.at < this.refreshMs) return got.h;
-    const datasets: Dataset[] = flow ? ['price', 'broker', 'events'] : ['price'];
-    let h: History | null = null;
+    const datasets: Dataset[] = flow ? ['price', 'broker', 'events'] : ['price'], tf = timeframe !== 'D' ? timeframe : undefined;
+    const filesOf = (generated: string | null, files: readonly { dataset: string; sha256: string }[]) => `${generated ?? ''}|${files.map(f => `${f.dataset}:${f.sha256}`).sort().join(',')}`;
+    let h: History | null = null, files: string | null = null, brokerFiles: string | null = null;
     try {
-      const t = await this.client.loadTicker(ticker, datasets, { keepBrokerRows: false, keepBrokerColumns: flow, ...(timeframe !== 'D' ? { timeframe } : {}) });
+      if (got?.h && got.files !== null) {
+        const b = await this.client.bundle(ticker, datasets, tf);
+        const named = Object.entries(b.datasets).flatMap(([dataset, d]) => (d?.files ?? []).map(f => ({ dataset, sha256: f.sha256 })));
+        if (filesOf(b.generated_at, named) === got.files) { got.at = this.now(); this.stats.same++; return got.h }
+      }
+      const t = await this.client.loadTicker(ticker, datasets, { keepBrokerRows: false, keepBrokerColumns: flow, ...(tf !== undefined ? { timeframe: tf } : {}) });
+      this.stats.loads++;
       const s = timeframe === 'D' ? t.prices : t.intraday?.series ?? null;
-      if (s) h = { dates: s.dates, bars: s.bars, generated: t.generated_at,
-        broker: flow && t.broker_columns ? { columns: t.broker_columns, ...(t.broker_basis ? { basis: t.broker_basis } : {}) } : null };
+      if (s) {
+        // the broker data and its basis come from the broker and events files alone: while those are the same files, the
+        // new History holds the broker data object it held before, so a new price file (the day's bar, in the evening
+        // before the broker data) does not make the ticker's Flow lines be computed again (flowShare goes by the object)
+        brokerFiles = flow ? filesOf(null, t.files.filter(f => f.dataset !== 'price' && f.dataset !== 'intraday')) : null;
+        const before = flow && got?.h?.broker && got.broker !== null && got.broker === brokerFiles ? got.h.broker : null;
+        h = { dates: s.dates, bars: s.bars, generated: t.generated_at,
+          broker: before ?? (flow && t.broker_columns ? { columns: t.broker_columns, ...(t.broker_basis ? { basis: t.broker_basis } : {}) } : null) };
+        files = filesOf(t.generated_at, t.files);
+      }
     } catch (e) {
       if (!(e instanceof DataError && e.code === 'DATA_MISSING')) { if (got) return got.h; throw e }
     }
-    this.kept.set(k, { at: this.now(), h });
+    // a ticker's first reading is dated up to half a `refreshMs` back, by its key: the tickers first read in one reading
+    // (a start, a new feed) are then asked again over many readings, not all in the same one every `refreshMs`
+    let back = 0;
+    if (!got) { let x = 0; for (let i = 0; i < k.length; i++) x = (Math.imul(x, 31) + k.charCodeAt(i)) >>> 0; back = x % Math.max(1, Math.floor(this.refreshMs / 2)) }
+    this.kept.set(k, { at: this.now() - back, h, files, broker: brokerFiles });
     if (this.kept.size > 5000) this.kept.delete(this.kept.keys().next().value as string);
     return h;
   }

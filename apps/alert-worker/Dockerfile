@@ -8,6 +8,10 @@
 FROM node:22-slim
 
 ENV NODE_ENV=production
+# glibc keeps a memory arena per thread (8 per CPU), each holding freed pages back; two arenas keep the process's
+# resident memory nearer what it holds (the load test of 2026-12-18: 30 MB less at 10,000 alerts, the same time), and
+# Railway bills the resident memory
+ENV MALLOC_ARENA_MAX=2
 WORKDIR /app
 COPY apps/alert-worker/package.json ./apps/alert-worker/package.json
 COPY apps/alert-worker/src ./apps/alert-worker/src

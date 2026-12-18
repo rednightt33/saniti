@@ -3,7 +3,8 @@
    after a gap (UD330 3A), the catch-up bound, a Flow alert's data dates day by day (UD329 2A), the state handed back. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CATCH_UP_MS, LATE_MS, LOG_ONLY_MS, MAX_FIRINGS, step, stateOf } from '../src/engine.ts';
+import { CATCH_UP_MS, LATE_MS, LOG_ONLY_MS, MAX_FIRINGS, TRIGGERS, step, stateOf } from '../src/engine.ts';
+import { tailOf } from '../src/loop.ts';
 import type { AlertState, Evaluated, Trigger } from '../src/engine.ts';
 
 const T0 = Date.parse('2026-12-17T03:00:00Z');                  // 10:00 WIB
@@ -150,4 +151,27 @@ test('an alert on the bars and the broker data: the live bar fires; the day\'s d
   assert.deepEqual(r.firings.map(f => f.data_date), [bars([0, 0, 0, 0], [0, 0, 0, 0]).keys[3]]);
   // a Flow-only alert (no intraday) is still read at its data dates only: the live bar fires nothing
   assert.equal(run('bar', bars([0, 0, 1], [T0 - 10 * min, T0 - 5 * min, null], [1, 1, 0]), null, T0).firings.length, 0);
+});
+
+test('a reading fires only on the bars after what its state has read (loop.ts keeps the message values of those alone)', () => {
+  // every trigger, a price, a Flow and a mixed alert, random signals, data dates and states (none, behind, ahead), read three
+  // times in a row with the state each reading left: no reading asks the values of a bar before tailOf's `from`
+  let seed = 7;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const day = (i: number) => new Date(Date.UTC(2026, 0, 5) + i * 86400_000).toISOString().slice(0, 10);
+  let asked = 0;
+  for (let round = 0; round < 4000; round++) {
+    const n = 1 + Math.floor(rnd() * 12), keys = Array.from({ length: n }, (_, i) => day(i)), live = rnd() < 0.5;
+    const end = Date.parse(keys[n - 1] + 'T16:30:00+07:00'), closeMs = keys.map((k, i) => live && i === n - 1 ? null : Date.parse(k + 'T16:30:00+07:00'));
+    const signal = Uint8Array.from({ length: n }, () => +(rnd() < 0.6));
+    const kind = Math.floor(rnd() * 3), dataDays = kind === 0 ? null : Uint8Array.from({ length: n }, () => +(rnd() < 0.7));
+    const pick = () => rnd() < 0.25 ? undefined : rnd() < 0.1 ? '' : day(Math.floor(rnd() * (n + 2)) - 1);
+    let state: AlertState | null = rnd() < 0.2 ? null : { v: 1, seen: pick(), day: kind === 0 ? undefined : pick(), fired: rnd() < 0.3 ? pick() : undefined, at: rnd() < 0.3 ? end : undefined };
+    if (state) for (const k of ['seen', 'day', 'fired', 'at'] as const) if (state[k] === undefined) delete state[k];
+    const trigger = TRIGGERS[Math.floor(rnd() * TRIGGERS.length)], { from } = tailOf(keys, closeMs, dataDays, state);
+    const e: Evaluated = { keys, closeMs, signal, dataDays, intraday: kind === 2,
+      values: i => { asked++; assert.ok(i >= from && i < n, `round ${round}: bar ${i} asked, kept from ${from} of ${n} (${trigger}, ${JSON.stringify(state)})`); return { close: 1, value: null, target: null, time: keys[i] } } };
+    for (let k = 0, now = end + Math.floor(rnd() * 30) * 3600_000; k < 3; k++, now += 61_000) state = step('a', trigger, e, state, now).state;
+  }
+  assert.ok(asked > 2000, `the readings fired (${asked})`);
 });

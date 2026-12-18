@@ -14,9 +14,23 @@ import { brokerColumns, market } from '../../backtest-worker/tests/lookahead/fix
 
 const B = (G as unknown as { fixture(o: object): Record<string, ArrayLike<number>> & { T: string[] } }).fixture({ seed: 5, bars: 300, start: '2024-06-03' });
 const calc = new Calc({ O: Array.from(B.O), H: Array.from(B.H), L: Array.from(B.L), C: Array.from(B.C), V: Array.from(B.V) }, undefined, { ticker: 'ALR', dates: B.T });
+/* every condition is read twice: on every bar, and (the loop's way, conditions.ts ReadContext.from) on the bars from a
+   given one only; the signal from that bar on is the same, wherever it starts (the first bars, the middle, the newest bar) */
+let tails = 0;
 const ok = (conds: unknown[], c: Calc = calc) => {
   const checked = checkConditions(conds);
-  return checked.conditions.map((x, k) => readCondition(c, { ...x, ...((conds[k] as { geometry?: unknown }).geometry ? { geometry: (conds[k] as { geometry?: unknown }).geometry } : {}) } as never, `c${k}`, { prev: {} }).signal);
+  return checked.conditions.map((x, k) => {
+    const cond = { ...x, ...((conds[k] as { geometry?: unknown }).geometry ? { geometry: (conds[k] as { geometry?: unknown }).geometry } : {}) } as never;
+    const whole = readCondition(c, cond, `c${k}`, { prev: {} }).signal, n = whole.length;
+    for (const from of [0, 1, 2, 7, 40, n >> 1, n - 30, n - 3, n - 2, n - 1, n]) {
+      if (from < 0 || from > n) continue;
+      const part = readCondition(c, cond, `c${k}`, { prev: {}, from }).signal;
+      assert.equal(part.length, n);
+      assert.deepEqual(Array.from(part.subarray(from)), Array.from(whole.subarray(from)), `condition ${JSON.stringify(conds[k])} read from bar ${from}`);
+      tails++;
+    }
+    return whole;
+  });
 };
 const close: Source = { kind: 'price', field: 'close' };
 const rsi: Source = { kind: 'indicator', indicator: 'I13', output: 'rsi', params: { length: 14, source: 'close' } };
@@ -150,4 +164,8 @@ test('every output with an alert kind is one the worker reads (an output it cann
 test('the check above finds an offered output the worker cannot read (its self-test)', () => {
   for (const source of [{ kind: 'indicator', indicator: 'I68', output: 'breakout_up', params: {} }, { kind: 'flow', metric: 'FL50', output: 'verdict', params: {} }] as Source[])
     assert.throws(() => checkConditions([signalCondition({ source, way: 'starts' })]), (e: unknown) => e instanceof AlertError && /\.(indicator|metric)$/.test(e.field));
+});
+
+test('every condition above was also read on its newest bars only, with the same signal there', () => {
+  assert.ok(tails > 500, `${tails} readings from a bar on`);
 });
