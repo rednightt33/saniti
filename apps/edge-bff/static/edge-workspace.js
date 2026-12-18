@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-tabs.ts) sha256=8fe288b04947df42f3a31731a2b2ad40402014b7f510af6c34cbb87951f293a8 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-tabs.ts) sha256=8de99f639bb62eadaed48369ad3ed129b5a357a6ae19a27c1e73132221066730 by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -23,12 +23,14 @@ var EdgeWorkspace = (() => {
   // shared/workspace-tabs.ts
   var workspace_tabs_exports = {};
   __export(workspace_tabs_exports, {
+    ID_CHARS: () => ID_CHARS,
     KEPT_LOADED: () => KEPT_LOADED,
     MAX_TABS: () => MAX_TABS,
     NEW: () => NEW,
     RECENT_MAX: () => RECENT_MAX,
     RECENT_SHOWN: () => RECENT_SHOWN,
     RESULTS_SHOWN: () => RESULTS_SHOWN,
+    TAB_ID: () => TAB_ID,
     WS_KEY: () => WS_KEY,
     Workspace: () => Workspace,
     changeOf: () => changeOf,
@@ -37,6 +39,7 @@ var EdgeWorkspace = (() => {
     instrumentsOf: () => instrumentsOf,
     mount: () => mount,
     priceText: () => priceText,
+    randomTabId: () => randomTabId,
     search: () => search,
     validQuote: () => validQuote
   });
@@ -194,28 +197,43 @@ var EdgeWorkspace = (() => {
   var NEW = "new";
   var TICKER = /^[A-Z0-9]{1,12}$/;
   var DAY = /^\d{4}-\d{2}-\d{2}$/;
+  var TAB_ID = /^t[0-9a-z]{1,8}$/;
+  var ID_CHARS = 8;
+  function randomTabId(bytes = (n) => {
+    const a = new Uint8Array(n);
+    if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") return crypto.getRandomValues(a);
+    for (let i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 256);
+    return a;
+  }) {
+    return "t" + Array.from(bytes(ID_CHARS), (b) => (b % 36).toString(36)).join("");
+  }
   function validQuote(q) {
     const x = q;
     return x && typeof x.d === "string" && DAY.test(x.d) && typeof x.pd === "string" && DAY.test(x.pd) && x.pd < x.d && Number.isFinite(x.c) && x.c > 0 && Number.isFinite(x.pc) && x.pc > 0 ? { d: x.d, c: x.c, pd: x.pd, pc: x.pc } : null;
   }
   var Workspace = class {
-    constructor(known, symbolic, now = () => Date.now()) {
+    constructor(known, symbolic, now = () => Date.now(), newId = () => randomTabId()) {
       this.known = known;
       this.symbolic = symbolic;
       this.now = now;
+      this.newId = newId;
       __publicField(this, "tabs", []);
       __publicField(this, "active", null);
       __publicField(this, "sel", /* @__PURE__ */ new Set());
       __publicField(this, "anchor", null);
       __publicField(this, "recent", []);
       __publicField(this, "used", /* @__PURE__ */ new Map());
-      __publicField(this, "seq", 0);
       __publicField(this, "clock", 0);
     }
+    /** a new tab's id (UD440 B: random, so unique across windows), never one a tab of this window holds */
     id() {
+      for (let i = 0; i < 64; i++) {
+        const id2 = this.newId();
+        if (TAB_ID.test(id2) && !this.get(id2)) return id2;
+      }
       let id;
       do
-        id = "t" + (++this.seq).toString(36);
+        id = randomTabId();
       while (this.get(id));
       return id;
     }
@@ -264,6 +282,7 @@ var EdgeWorkspace = (() => {
       const t = this.get(id);
       if (!t || page !== NEW && !this.known(page)) return false;
       if (t.page !== page || t.sym !== this.symOf(page, sym)) delete t.q;
+      if (t.page !== page) delete t.from;
       t.page = page;
       t.sym = this.symOf(page, sym);
       this.remember(t.page, t.sym);
@@ -338,19 +357,29 @@ var EdgeWorkspace = (() => {
       if (!this.get(this.active)) this.activate(this.tabs[Math.min(was, this.tabs.length - 1)].id);
       else this.sel = /* @__PURE__ */ new Set([this.active]);
     }
-    /** a copy of each tab right after it, as many as there is room for; the last copy becomes active. Returns the count. */
+    /** a copy of each tab right after it, as many as there is room for; the last copy becomes active. Returns the count.
+        UD439 B: each copy names its source (`from`), so its page starts from the source's own settings; a copy of a copy
+        whose page has not loaded yet names the first source (the copy has no settings of its own yet). */
     duplicate(ids) {
       let last = null, n = 0;
       for (const id of ids) {
         const t = this.get(id);
         if (!t || this.full) continue;
-        const c = { id: this.id(), page: t.page, sym: t.sym, pinned: t.pinned, ...t.q ? { q: { ...t.q } } : {} };
+        const c = { id: this.id(), page: t.page, sym: t.sym, pinned: t.pinned, ...t.q ? { q: { ...t.q } } : {}, from: t.from || t.id };
         this.tabs.splice(this.index(id) + 1, 0, c);
         last = c;
         n++;
       }
       if (last) this.activate(last.id);
       return n;
+    }
+    /** the tab's page has loaded once: a copy has taken its source's settings and is its own tab from now on (UD439 B);
+        false when the tab named no source */
+    started(id) {
+      const t = this.get(id);
+      if (!t?.from) return false;
+      delete t.from;
+      return true;
     }
     pin(ids, on) {
       for (const id of ids) {
@@ -388,13 +417,13 @@ var EdgeWorkspace = (() => {
       const s = saved;
       if (!s || s.v !== 1 || !Array.isArray(s.tabs)) return false;
       const seen = /* @__PURE__ */ new Set();
-      this.tabs = s.tabs.filter((t) => t && typeof t.id === "string" && /^t[0-9a-z]{1,8}$/.test(t.id) && !seen.has(t.id) && seen.add(t.id) && typeof t.page === "string" && (t.page === NEW || this.known(t.page))).slice(0, MAX_TABS).map((t) => {
+      this.tabs = s.tabs.filter((t) => t && typeof t.id === "string" && TAB_ID.test(t.id) && !seen.has(t.id) && seen.add(t.id) && typeof t.page === "string" && (t.page === NEW || this.known(t.page))).slice(0, MAX_TABS).map((t) => {
         const tab = { id: t.id, page: t.page, sym: this.symOf(t.page, typeof t.sym === "string" ? t.sym : null), pinned: t.pinned === true };
         const q = tab.sym ? validQuote(t.q) : null;
-        return q ? { ...tab, q } : tab;
+        const from = typeof t.from === "string" && TAB_ID.test(t.from) && t.from !== t.id ? t.from : null;
+        return { ...tab, ...q ? { q } : {}, ...from ? { from } : {} };
       });
       this.order();
-      this.seq = Math.max(0, ...this.tabs.map((t) => parseInt(t.id.slice(1), 36) || 0));
       this.recent = (Array.isArray(s.recent) ? s.recent : []).filter((r) => r && typeof r.page === "string" && this.known(r.page) && Number.isFinite(r.at)).slice(0, RECENT_MAX).map((r) => ({ page: r.page, sym: this.symOf(r.page, typeof r.sym === "string" ? r.sym : null), at: r.at }));
       const active = this.get(typeof s.active === "string" ? s.active : null) || this.tabs[0];
       if (active) this.activate(active.id);
@@ -549,11 +578,13 @@ var EdgeWorkspace = (() => {
         f.src = src;
         f.title = link.frameTitle(cur.page);
         f.dataset.tab = cur.id;
+        if (cur.from) f.dataset.from = cur.from;
         const id = cur.id;
         starting.add(id);
         f.addEventListener("load", () => {
           watchFrame(f, id);
           painted(f, id);
+          if (pageLoaded(f) && model.started(id)) persist();
         });
         stage.appendChild(f);
         frames.set(cur.id, f);
@@ -600,6 +631,13 @@ var EdgeWorkspace = (() => {
         done();
       }
     }
+    const pageLoaded = (f) => {
+      try {
+        return f.contentWindow.location.href !== "about:blank";
+      } catch {
+        return true;
+      }
+    };
     const showsTab = (f, t) => {
       try {
         const now = new URL(f.contentWindow.location.href), want = new URL(srcOf(t));

@@ -342,10 +342,11 @@ export function initPopout(ctx: Ctx) {
     /* FA6: Broker inventory opens screen wide (at most 1720 px) and, first, screen tall in the middle; once drawn it takes the
        height of its content (below, `need`). Each opening sizes it again (the old 720 x 620 kept by floatwin is not reused);
        a size the user drags to holds while it is open */
+    /* UD442 B (the user 2026-12-18): its head has the final mockup's two buttons, Pop in and Close (floatwin `head:'popin'`),
+       and no pin, so it is never pinned (a pin kept from before is not carried) */
     if (k === 'inv') { ww = Math.min(innerWidth - 32, s.w); h = Math.max(460, innerHeight - 32); x = Math.round((innerWidth - ww) / 2); y = 16;
-      let pin = false; try { pin = !!JSON.parse(store.get('ml.win.inv') || '{}').pin } catch { /* none */ }
-      store.set('ml.win.inv', JSON.stringify({ x, y, w:ww, h, pin })) }
-    const w = openWin({ id:k, title:TITLE[k], w:ww, h, x, y, minW:k === 'bs' ? 520 : k === 'inv' ? 560 : 420, minH:k === 'inv' ? 460 : 280,
+      store.set('ml.win.inv', JSON.stringify({ x, y, w:ww, h, pin:false })) }
+    const w = openWin({ id:k, title:TITLE[k], w:ww, h, x, y, minW:k === 'bs' ? 520 : k === 'inv' ? 560 : 420, minH:k === 'inv' ? 460 : 280, head:k === 'inv' ? 'popin' : 'terminal',
       tools:k === 'bs' ? [{ act:'csv', label:'Copy the table as CSV', icon:ICON.csv }] : [],
       onTool:async (act, btn) => {
         if (act !== 'csv') return;
@@ -368,9 +369,8 @@ export function initPopout(ctx: Ctx) {
          between) */
       const need = Math.max(460, Math.min(innerHeight - 32, invWin.need()));
       if (Math.abs(need - h) > 2) { const W0 = w.el.offsetWidth, y0 = Math.max(16, Math.round((innerHeight - need) / 2)); invWin.destroy(); invWin = null; delete renders.inv;
-        w.close(); let pin = false; try { pin = !!JSON.parse(store.get('ml.win.inv') || '{}').pin } catch { /* none */ }
-        store.set('ml.win.inv', JSON.stringify({ x, y:y0, w:W0, h:need, pin }));
-        const w2 = openWin({ id:k, title:TITLE[k], w:W0, h:need, x, y:y0, minW:560, minH:460, onDock:() => dock(k),
+        w.close(); store.set('ml.win.inv', JSON.stringify({ x, y:y0, w:W0, h:need, pin:false }));
+        const w2 = openWin({ id:k, title:TITLE[k], w:W0, h:need, x, y:y0, minW:560, minH:460, head:'popin', onDock:() => dock(k),
           onClose:() => { delete renders.inv; invWin?.destroy(); invWin = null; remember() },
           onResize:() => { if (!rzf.inv) rzf.inv = requestAnimationFrame(() => { rzf.inv = 0; renders.inv?.() }) } });
         w2.el.addEventListener('pointermove', e => { const t = (e.target as HTMLElement).closest('[data-tip]') as HTMLElement | null; t ? ctx.showStTip(e.clientX, e.clientY, ctx.tipHtml(t.dataset.tip!)) : ctx.hideStTip() });

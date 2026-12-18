@@ -316,6 +316,7 @@ def walk(c, app, h):
                 calls = [(method, *ROUTE_SAMPLE[route.path])]
             else:
                 parts = route.path.split('/')               # /api/v1/<family>/... or /api/v1/examples/<family>/...
+                assert parts[2] == 'v1', f'{route.path}: not a /api/v1/<family>/ path; add its sample call to ROUTE_SAMPLE'
                 family = parts[4] if parts[3] == 'examples' else parts[3]
                 assert family in FAMILY_SAMPLE, f'{route.path}: add the family {family} to FAMILY_SAMPLE'
                 calls = [(method, route.path.replace('{name}', FAMILY_SAMPLE[family]), None)]

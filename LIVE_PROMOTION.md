@@ -274,7 +274,7 @@ the storage registry's texts that say "a lab tab's page", and the released list 
 the tab's entry from `catalog/lab_tabs.json`. `tests/test_lab_tabs.py` fails while a released tab is still declared.
 A lab tab has no lock page (no `<tab>.teaser`: it is handed only to the holders of its view), so its release also
 adds the flag `<tab>.teaser` with a forward migration, and which plans hold it (or its view or example) is the user's
-decision at the release, written in `ACCESS_MATRIX.md` (ERRORS M852). `tests/test_tab_states.py` fails when a released
+decision at the release, written in `ACCESS_MATRIX.md` (ERRORS M852, M894). `tests/test_tab_states.py` fails when a released
 tab has no teaser flag or a plan holds a lab tab's teaser.
 
 ## 4. Steps for each request

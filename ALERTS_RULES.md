@@ -55,6 +55,11 @@ alasannya, karena persen dari angka negatif atau nol tidak bermakna.
   muncul;
 - **keadaan** (mis. Oversold, Overbought): **Starts** (bar pertama keadaan itu) atau **Holds for N bars** (sudah N bar);
 - **kategori** (mis. fase): **From … To …** (berganti dari satu kategori ke kategori lain).
+- **tanpa alert**: garis per broker, dan output yang tidak bisa dihitung alert-worker. Worker memakai rumus Screener,
+  jadi indikator dan output yang **khusus Terminal** tidak ditawarkan di dialog alert: **I68 Chart Patterns** (keputusan
+  CP55 B: pola hanya di Terminal dan halaman Pattern Scan), **FL49** dan **FL50** (Daily Quadrant, Rotation), pita STD
+  **FL34** (+1 SD, −1 SD, Band) dan garis nol **FL55**/**FL56**; juga **FL31** (Insider Net Change), karena data insider
+  tidak diterbitkan ke worker. Sebelumnya sebagian ditawarkan lalu ditolak saat Save (ERRORS M893).
 
 Sampai **5 kondisi** dalam satu alert; semuanya harus terpenuhi pada bar yang sama (AND).
 

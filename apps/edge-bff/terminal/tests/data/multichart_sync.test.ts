@@ -3,8 +3,8 @@
    tab's own (src/app/grid/syncState.ts). The six paths of EXEC.md RF19 are each a case here; the browser check is
    verification/terminal_api/terminal_look/multichart_sync_check.mjs. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { asksFor, CELL_SPACE, cellSpace, droppedTabs, need, readGrid, seedPlan, STARTED, startOf, tabOf, tabSpace, TABS_KEPT, writeGrid } from '../../src/app/grid/syncState';
-import { dropTabSpaces, seedCell } from '../../src/app/grid/cell';
+import { asksFor, CELL_SPACE, cellSpace, droppedTabs, fromOf, handOverGrid, hasTab, need, readGrid, seedPlan, STARTED, startOf, tabOf, tabSpace, TABS_KEPT, writeGrid } from '../../src/app/grid/syncState';
+import { dropTabSpaces, handOver, seedCell } from '../../src/app/grid/cell';
 import { applyState, snapshotOf } from '../../src/app/layouts';
 
 const ON = { symbol:true, interval:true }, SYM = { symbol:true, interval:false }, IVL = { symbol:false, interval:true }, OFF = { symbol:false, interval:false };
@@ -176,5 +176,104 @@ describe('UD424 B: the settings of charts 2-4 per workspace tab', () => {
   it('storage off: seeding and dropping do nothing and do not throw', () => {
     vi.stubGlobal('localStorage', { getItem() { throw new Error('off') }, setItem() { throw new Error('off') }, removeItem() { throw new Error('off') } });
     expect(() => { seedCell('t1', 1); dropTabSpaces(['t1']) }).not.toThrow();
+  });
+});
+
+/* UD439 B (the user 2026-12-18, "B"): a duplicated workspace tab starts from its source tab's own charts 2-4 and
+   arrangement, not from the shared settings; from then on each tab keeps its own. The shell names the source on the copy's
+   frame (`data-from`, shared/workspace-tabs.ts) until the copy's page has loaded; the copy's first page takes everything at
+   once (cell.ts handOver). Browser check: multichart_sync_check.mjs path 8. */
+describe('UD439 B: a duplicated tab starts from its source tab', () => {
+  class Store { getItem(k: string) { return Object.prototype.hasOwnProperty.call(this, k) ? (this as any)[k] : null }
+    setItem(k: string, v: string) { (this as any)[k] = String(v) } removeItem(k: string) { delete (this as any)[k] } }
+  const ls = (init: Record<string, string> = {}) => { const st = new Store(); for (const [k, v] of Object.entries(init)) st.setItem(k, v); vi.stubGlobal('localStorage', st); return st };
+  afterEach(() => { vi.unstubAllGlobals() });
+  const el = (attrs: Record<string, string>) => ({ getAttribute:(n: string) => attrs[n] ?? null });
+  /* the shared settings a user had, and tab t1 whose chart 2 is on 1H with RSI (started) and whose chart 3 it never showed */
+  const g = (a: string, s2 = 'IHSG') => ({ a, active:1, max:false, sync:{ symbol:false, interval:false }, cells:{ 1:{ s:s2 } }, sizes:{} });
+  const BEFORE = { 'mc.1.ml.tf':'W', 'mc.1.ml.chart.style':'line', 'mc.2.ml.tf':'D',
+    'mc.t1.1.ml.tf':'1h', 'mc.t1.1.ml.ind.v1':'[{"def":"RSI"}]', 'mc.t1.1.started':'1',
+    'ml.grid':JSON.stringify({ ...g('2h', 'BBRI'), tabs:{ t1:{ ...g('3h'), at:5 } } }) };
+
+  it('the frame names the source only for a workspace tab, a valid id and another tab', () => {
+    expect(fromOf(el({ 'data-tab':'tab9', 'data-from':'t1' }), 't1abcdefg')).toBe('t1');
+    expect(fromOf(el({ 'data-from':'t1abcdefg' }), 't9')).toBe('t1abcdefg');
+    expect(fromOf(el({ 'data-from':'t1' }), null)).toBeNull();                    // the Terminal alone: no copy
+    expect(fromOf(el({ 'data-from':'t1' }), 't1')).toBeNull();                    // itself
+    for (const bad of ['', 'T1', '__proto__', 't1.2', 't123456789']) expect(fromOf(el({ 'data-from':bad }), 't9')).toBeNull();
+    expect(fromOf(el({}), 't9')).toBeNull(); expect(fromOf(null, 't9')).toBeNull();
+  });
+
+  it('chart k of the copy starts from the source\'s space when the source started it, else from the shared one; own settings win', () => {
+    const keys = Object.keys(BEFORE), get = (k: string) => (BEFORE as any)[k] ?? null;
+    expect(seedPlan(keys, get, 't9', 1, 't1')).toEqual([['mc.t9.1.ml.tf', '1h'], ['mc.t9.1.ml.ind.v1', '[{"def":"RSI"}]'], ['mc.t9.1.' + STARTED, '1']]);
+    expect(seedPlan(keys, get, 't9', 2, 't1')).toEqual([['mc.t9.2.ml.tf', 'D'], ['mc.t9.2.' + STARTED, '1']]);   // t1 never showed chart 3: the shared, as t1 would
+    expect(seedPlan(keys, get, 't9', 1, null)).toEqual([['mc.t9.1.ml.tf', 'W'], ['mc.t9.1.ml.chart.style', 'line'], ['mc.t9.1.' + STARTED, '1']]);  // no copy: as before
+    expect(seedPlan([...keys, 'mc.t9.1.ml.tf'], k => k === 'mc.t9.1.ml.tf' ? '15m' : get(k), 't9', 1, 't1').find(([k]) => k === 'mc.t9.1.ml.tf')).toBeUndefined();
+    expect(seedPlan([...keys, 'mc.t9.1.' + STARTED], get, 't9', 1, 't1')).toEqual([]);                    // started: never again
+    expect(seedPlan(keys, get, 't9', 1, 't9')).toEqual(seedPlan(keys, get, 't9', 1, null));               // itself: the shared
+  });
+
+  it('the copy takes the source\'s arrangement as its own entry; nothing when it has one, or the source has none', () => {
+    const raw = BEFORE['ml.grid'];
+    const next = handOverGrid(raw, 't9', 't1', 9)!;
+    expect(readGrid(next, 't9')).toEqual(g('3h'));
+    expect(JSON.parse(next).tabs.t9.at).toBe(9);
+    expect(readGrid(next, 't1')).toEqual(g('3h'));                                   // the source's own unchanged
+    expect(handOverGrid(next, 't9', 't1', 10)).toBeNull();                           // the copy's own now: never again
+    expect(handOverGrid(raw, 't9', 't7', 9)).toBeNull();                             // a source with no entry: none
+    expect(handOverGrid(null, 't9', 't1', 9)).toBeNull(); expect(handOverGrid('nope', 't9', 't1', 9)).toBeNull();
+    expect(handOverGrid(raw, 't9', null, 9)).toBeNull(); expect(handOverGrid(raw, null, 't1', 9)).toBeNull(); expect(handOverGrid(raw, 't1', 't1', 9)).toBeNull();
+  });
+
+  it('a tab takes the arrangement it opened on as its own entry (its source then has one to give); the top stays the state written last', () => {
+    const raw = BEFORE['ml.grid'];
+    expect(hasTab(raw, 't1')).toBe(true); expect(hasTab(raw, 't2')).toBe(false); expect(hasTab(null, 't1')).toBe(false);
+    expect(hasTab('{"tabs":{"t2":[1]}}', 't2')).toBe(false); expect(hasTab(raw, null)).toBe(false);
+    const next = writeGrid(raw, 't2', g('2h', 'BBRI'), 9, false);
+    expect(readGrid(next, 't2')).toEqual(g('2h', 'BBRI'));
+    expect(readGrid(next, null)).toEqual(readGrid(raw, null));                       // the top unchanged
+    expect(readGrid(next, 't1')).toEqual(g('3h'));
+    expect(readGrid(writeGrid(raw, 't2', g('4q'), 9), null)).toEqual(g('4q'));         // a change writes the top too, as before
+    expect(readGrid(writeGrid(null, 't2', g('4q'), 9, false), null)).toBeNull();      // nothing written before: no top made
+    /* another tab writes its arrangement afterwards: t2 keeps the one it opened on, and a copy of t2 takes that one */
+    const later = writeGrid(next, 't3', g('4q'), 10);
+    expect(readGrid(later, 't2')).toEqual(g('2h', 'BBRI'));
+    expect(readGrid(handOverGrid(later, 't9', 't2', 11)!, 't9')).toEqual(g('2h', 'BBRI'));
+  });
+
+  it('the copy\'s first page takes everything at once; afterwards each tab keeps its own; the shared settings are untouched', () => {
+    const st = ls(BEFORE);
+    handOver('t9', 't1', 'ml.grid');
+    expect(st.getItem('mc.t9.1.ml.tf')).toBe('1h'); expect(st.getItem('mc.t9.1.ml.ind.v1')).toBe('[{"def":"RSI"}]');
+    expect(st.getItem('mc.t9.2.ml.tf')).toBe('D');
+    expect([1, 2, 3].every(k => st.getItem(`mc.t9.${k}.started`) === '1')).toBe(true);   // all three now, not when first shown
+    expect(readGrid(st.getItem('ml.grid'), 't9')).toEqual(g('3h'));
+    /* later: the source changes chart 2 and its chart 3; the copy changes its chart 2 */
+    st.setItem('mc.t1.1.ml.tf', 'D'); st.setItem('mc.t1.2.ml.tf', '4h'); st.setItem('mc.t1.2.started', '1'); st.setItem('mc.t9.1.ml.tf', 'W');
+    handOver('t9', 't1', 'ml.grid'); seedCell('t9', 2, 't1');                            // a reload of the copy (the shell has forgotten the source, or not)
+    expect(st.getItem('mc.t9.1.ml.tf')).toBe('W'); expect(st.getItem('mc.t9.2.ml.tf')).toBe('D');
+    expect(st.getItem('mc.t1.1.ml.tf')).toBe('D');
+    expect(st.getItem('mc.1.ml.tf')).toBe('W'); expect(st.getItem('mc.1.ml.chart.style')).toBe('line');
+  });
+
+  it('the source let go by the copy\'s write (the oldest of the kept tabs) is copied first, then dropped as any tab ml.grid lets go', () => {
+    let raw: string | null = null;
+    for (let i = 1; i <= TABS_KEPT; i++) raw = writeGrid(raw, `t${i}`, g(i === 1 ? '3h' : '2h'), i);
+    const st = ls({ 'mc.t1.1.ml.tf':'1h', 'mc.t1.1.started':'1', 'ml.grid':raw! });
+    handOver('t9', 't1', 'ml.grid');
+    expect(st.getItem('mc.t9.1.ml.tf')).toBe('1h');
+    expect(readGrid(st.getItem('ml.grid'), 't9')).toEqual(g('3h'));
+    expect(Object.keys(JSON.parse(st.getItem('ml.grid')!).tabs)).not.toContain('t1');
+    expect(st.getItem('mc.t1.1.ml.tf')).toBeNull();
+  });
+
+  it('nothing outside a copy: the Terminal alone, a tab that is no copy, storage off', () => {
+    const st = ls(BEFORE);
+    handOver(null, 't1', 'ml.grid'); handOver('t9', null, 'ml.grid');
+    expect(Object.keys(st).filter(k => k.startsWith('mc.t9.'))).toEqual([]);
+    expect(st.getItem('ml.grid')).toBe(BEFORE['ml.grid']);
+    vi.stubGlobal('localStorage', { getItem() { throw new Error('off') }, setItem() { throw new Error('off') }, removeItem() { throw new Error('off') } });
+    expect(() => handOver('t9', 't1', 'ml.grid')).not.toThrow();
   });
 });

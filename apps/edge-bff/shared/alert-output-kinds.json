@@ -1,5 +1,5 @@
 {
- "about": "EXEC-TERMINAL-ALERTS A2 (decision 2A, user 2026-12-17: the alert menu is built from a column of output kinds, so a new indicator gets its alerts without a code change): the kind of every output of terminal/src/data/indRegistry.json (indicators) and flowRegistry.json (flows). value: a number, the 13 conditions apply; event: 1 on the bar it happens (an alert \"Appears\"); state: 1 while it holds (an alert \"Starts\" or \"Holds for N bars\"); category: a code that changes (an alert \"From ... To ...\"); none: no alert (a set of lines per broker; or every output of an indicator the alert worker does not compute, such as the lab indicator I68 whose pattern engine the worker does not run: apps/alert-worker/tests/dialog-contract.test.ts fails when an output the dialog offers is one the worker refuses). A code output whose categories the registry does not list is a state when it has two values 1 and 0 (I59 positive, I63 wt2_color: \"Starts\", \"Holds for\"), a value when it has 1 and -1 (I09, I12, I54 direction: either way is a condition, crossing 0 up or down; ERRORS E2-06) or more values (I58 color_index, I63 wt1_color), so the dialog never offers empty From/To lists (ERRORS T-05). Kept by hand beside the registries: apps/edge-bff/tests/test_alert_output_kinds.py fails when an output has no kind, a kind is unknown, a marker is not an event, or a key names no output. The registry text alone does not tell state from event reliably (I54 outside_up reads \"1 when ...\" and holds while it lasts), so each internal state output was decided here.",
+ "about": "EXEC-TERMINAL-ALERTS A2 (decision 2A, user 2026-12-17: the alert menu is built from a column of output kinds, so a new indicator gets its alerts without a code change): the kind of every output of terminal/src/data/indRegistry.json (indicators) and flowRegistry.json (flows). value: a number, the 13 conditions apply; event: 1 on the bar it happens (an alert \"Appears\"); state: 1 while it holds (an alert \"Starts\" or \"Holds for N bars\"); category: a code that changes (an alert \"From ... To ...\"); none: no alert (a set of lines per broker; and an output the alert-worker cannot read, which the dialog would offer and the worker refuse at Save: a Terminal-only indicator or output, `terminal_only` in the registries, which the Screener registry the worker reads leaves out: the chart pattern indicator by EXEC-CHART-PATTERNS CP55 B, FL49 and FL50, FL34's STD band and FL55/FL56's zero line by the user's \"A\" of 2026-11-08; a Flow whose data is not published to the worker: FL31's insider data; ERRORS M893). Kept by hand beside the registries: apps/edge-bff/tests/test_alert_output_kinds.py fails when an output has no kind, a kind is unknown, a marker of an indicator the worker reads is not an event, a Terminal-only output is not none, or a key names no output; apps/alert-worker/tests/dialog-contract.test.ts fails when an output with a kind other than none is one the worker refuses. The registry text alone does not tell state from event reliably (I54 outside_up reads \"1 when ...\" and holds while it lasts), so each internal state output was decided here.",
  "kinds": [
   "value",
   "event",
@@ -492,7 +492,7 @@
    "value": "value"
   },
   "FL31": {
-   "value": "value"
+   "value": "none"
   },
   "FL32": {
    "buy": "value",
@@ -505,9 +505,9 @@
   "FL34": {
    "value": "value",
    "change": "value",
-   "upper": "value",
-   "lower": "value",
-   "band": "value"
+   "upper": "none",
+   "lower": "none",
+   "band": "none"
   },
   "FL35": {
    "value": "value"
@@ -552,12 +552,12 @@
    "value": "value"
   },
   "FL49": {
-   "value": "category"
+   "value": "none"
   },
   "FL50": {
-   "foreign": "value",
-   "domestic": "value",
-   "verdict": "category"
+   "foreign": "none",
+   "domestic": "none",
+   "verdict": "none"
   },
   "FL51": {
    "lines": "none"
@@ -583,11 +583,11 @@
   },
   "FL55": {
    "value": "value",
-   "zero": "value"
+   "zero": "none"
   },
   "FL56": {
    "value": "value",
-   "zero": "value"
+   "zero": "none"
   },
   "FL57": {
    "net": "value",
