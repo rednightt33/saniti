@@ -343,7 +343,7 @@ function bindValue(id: string, t: ValueTest, f: string, ctx: BindContext, catalo
     ? (t.op === 'gt' || t.op === 'ge' ? 'gt' : t.op === 'lt' || t.op === 'le' ? 'lt' : null) : null;
   const gapOf = gapSide ? (m as { of?: MetricRef }).of : undefined;
   const r = gapSide && isObj(gapOf) && resolveSeries(gapOf as MetricRef, `${f}.metric.of`, ctx).compareLag[gapSide] === 1
-    ? resolveSeries({ ...(m as object), of: { kind: 'transform', fn: 'lag', of: gapOf, args: { bars: 1 } } } as MetricRef, `${f}.metric`, ctx) : r0;
+    ? resolveSeries({ ...(m as object), of: { kind: 'transform', fn: 'lag', of: gapOf, args: { bars: 1 } } } as unknown as MetricRef, `${f}.metric`, ctx) : r0;
   // OPERATORS.md section 4 (operators 1 and 15 by the output type: not on lots per transaction or a price level; no
   // range on a 0/1 signal), then K7
   typeAllows(r, t.op === 'between' || t.op === 'outside' ? 'range' : 'value', `${f}.op`, false, ctx);

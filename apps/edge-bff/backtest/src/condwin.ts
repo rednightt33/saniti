@@ -199,7 +199,9 @@ const fieldHTML = (f: Field, cls: string, tag: string) => {
     : f.t === 'bool' ? `<select class="sel ${chg}" ${at}><option value="true" ${f.v ? 'selected' : ''}>Yes</option><option value="false" ${f.v ? '' : 'selected'}>No</option></select>`
     : f.t === 'text' || f.t === 'date' ? `<input class="inp ${chg}" type="${f.t === 'date' ? 'date' : 'text'}" value="${esc(f.v)}" ${at}>`
     : `<input class="inp ${chg}" type="number" ${f.min != null ? `min="${f.min}"` : ''} ${f.max != null ? `max="${f.max}"` : ''} step="${f.step || 'any'}" value="${esc(f.v)}" style="--n:${String(f.v ?? '').length}" ${at}>`;
-  return `<label class="${cls}${f.wide ? ' wide' : ''}"><span class="lab">${esc(f.l)}</span>${inp}${cls.startsWith('qpl') ? `<span class="def">${f.def != null && f.def !== '' ? 'default ' + esc(f.def) : ''}</span>` : ''}${f.err ? `<span class="cw-err" role="alert">${esc(f.err)}</span>` : ''}</label>`;
+  // a choice's default in its words, as its list shows it ("default %", not the wire's "pct"; the Screener's window does the same)
+  const defWords = f.t === 'enum' ? (f.opt || []).find(([a]) => String(a) === String(f.def))?.[1] ?? f.def : f.def;
+  return `<label class="${cls}${f.wide ? ' wide' : ''}"><span class="lab">${esc(f.l)}</span>${inp}${cls.startsWith('qpl') ? `<span class="def">${f.def != null && f.def !== '' ? 'default ' + esc(defWords) : ''}</span>` : ''}${f.err ? `<span class="cw-err" role="alert">${esc(f.err)}</span>` : ''}</label>`;
 };
 const optsOf = (c: Card): Opt[] => { const r = rows()[rowOf(c)]; return r ? r.opts : [] };
 /* EXEC-TERMINAL-REFINE R18 (the user 2026-12-15: "ADX" found nothing): the search shared with the Terminal and the
