@@ -24587,6 +24587,23 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
           (15m, 5m), berlaku di Pattern Scan, I68 Terminal, alert dan Backtest nanti; caranya diturunkan dari satu tabel tipe
           ke timeframe minimum di profil mesin (bukan daftar per halaman), versi mesin naik (CP60: hasil lama dipindai ulang).
         - Daftar bangun: PS-R1 sampai PS-R11 dan PS-D1, menunggu go user.
+      - **Go user 2026-12-18: "Go bangun semuanya".** PS-D1 ditulis (`658487a5`: `CHART_PATTERNS.md`, aturan AGENTS.md,
+        `scripts/tests/test_chart_patterns_doc.py` di workflow records); PS-R3 backend dan PS-R8 dikerjakan satu sub-agent,
+        halaman (PS-R1 sampai PS-R11) sub-agent lain, masing-masing di worktree sendiri.
+      - User 2026-12-18 (verbatim, dengan tangkapan layar MBMA 4h di beta): "Cek juga ini kenapa padahal harusnya kita pakai data
+        pre-publish kan. Sekalin aja diberesin." Diperiksa:
+        - Area chart menulis "The pattern scan is loading the published data; retry in 5 s.": candle chart diambil dari
+          pattern-worker (`/v1/pattern-bars`), yang tidur saat sepi; saat baru bangun ia menjawab 503 `SCREENER_NOT_READY` dan
+          halaman di beta (`5b6ab40d`) tidak mencoba lagi (sudah diperbaiki di cabang `462cd848`, belum di beta). Pilihan
+          sumber candle ditanyakan sebagai CP70.
+        - Cacat kedua (terverifikasi di kode, `pattern_scan/src/chart.ts` `message`): selama candle baris baru dimuat atau
+          gagal, judul baris baru tampil di atas subjudul, legenda, angka (Target 2,250 −11,1%, Invalidation 2,620) dan
+          langkah pola SEBELUMNYA, sehingga "Potential Bullish Flag" tampak bertarget turun. Mesin sendiri konsisten (37.955
+          pola 4h dari data lokal: tidak satu pun tipe dan arahnya berlawanan). Dikirim ke sub-agent halaman: semua yang
+          dijelaskan baris digambar dari baris itu saat dipilih, hanya chart yang menunggu candle. ERRORS dan KNOWN SLOP
+          dicatat saat perbaikannya masuk.
+      - User 2026-12-18 (verbatim): "Mungkin untuk yang sifatnya pole, targetnya kita potong 80% deh dari breakout. Just to be
+        safe." Cakupan ditanyakan sebagai CP69 (pola mana yang dihitung "bersifat tiang").
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
