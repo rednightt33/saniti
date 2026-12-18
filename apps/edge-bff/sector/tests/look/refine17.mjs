@@ -1,7 +1,8 @@
 /* EXEC-REFINE-17DEC (the user 2026-12-17), the Sector page's items as browser steps on the fixture build: RF6 (no band on the
    chosen column of a stock table), RF7/RF12 (the trees sort), RF9 (5D), RF14 (the pair matrix sorts), RF8/RF13 (fixed sector
    colours and the windows' click model), and the laptop widths of L9 (1152 to 1536 px). The follow-up of 2026-12-17: UD421 B
-   (three dark variants of the sector colours) and UD422 B (the Rotation map window's chosen sectors in their own colour).
+   (three dark variants of the sector colours) and UD422 B (the Rotation map window's chosen sectors in their own colour); of
+   2026-12-18: UD434 B (Technology's dark variant).
 
    Usage: npm run build:fixture && node tests/look/refine17.mjs   (CHECK_ONLY=<regex>) */
 import { createRequire } from 'node:module';
@@ -184,17 +185,18 @@ await step('RF8 the Cumulative return card colours a sector by its own colour wh
 const UD419 = { financials: '#0070f3', infrastructures: '#17348c', 'properties-real-estate': '#7928ca', energy: '#f5a623', 'consumer-cyclicals': '#d6409f', 'basic-materials': '#a16207',
   'consumer-non-cyclicals': '#65a30d', healthcare: '#0891b2', industrials: '#475569', technology: '#4f46e5', 'transportation-logistic': '#e8590c' };
 const UD421 = { infrastructures: '#7d9bff', 'properties-real-estate': '#bf7af0', industrials: '#94a3b8' };
+const UD434 = { technology: '#818cf8' };      // UD434 "B" (the user 2026-12-18): Technology's dark variant, in the same dark block
 const toks = () => page.evaluate(k => Object.fromEntries(k.map(n => [n, getComputedStyle(document.documentElement).getPropertyValue('--sec-' + n).trim()])), Object.keys(UD419));
 /** a CSS colour as the page resolves it ([r, g, b]) and the WCAG contrast of two of them */
 const rgbOf = css => page.evaluate(c => { const i = document.createElement('i'); i.style.color = c; document.body.appendChild(i); const v = getComputedStyle(i).color; i.remove(); return v.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number) }, css);
 const lum = ([r, g, b]) => [r, g, b].map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
 const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) };
-await step('UD421 B the dark theme gives Infrastructures, Properties and Industrials their lighter variant, the light theme keeps the eleven; every sector line drawn in dark reads 3:1 on its card', async () => {
+await step('UD421 B, UD434 B the dark theme gives Infrastructures, Properties, Industrials and Technology their lighter variant, the light theme keeps the eleven; every sector line drawn in dark reads 3:1 on its card', async () => {
   await open(1440, 'light');
   const L = await toks(); const badL = Object.entries(UD419).filter(([k, v]) => L[k] !== v);
   must(!badL.length, `light tokens changed: ${JSON.stringify(badL.map(([k]) => [k, L[k]]))}`);
   await open(1440, 'dark');
-  const D = await toks(), want = { ...UD419, ...UD421 }, badD = Object.entries(want).filter(([k, v]) => D[k] !== v);
+  const D = await toks(), want = { ...UD419, ...UD421, ...UD434 }, badD = Object.entries(want).filter(([k, v]) => D[k] !== v);
   must(!badD.length, `dark tokens: ${JSON.stringify(badD.map(([k, v]) => [k, D[k], 'want', v]))}`);
   // every sector line the Cumulative return card draws (all sectors on), against the card's own background
   const on = page.locator('[data-card=rcCard] .xlg-i[aria-pressed="false"]'); for (let i = await on.count(); i > 0; i--) { await on.first().click(); await settle(120) }

@@ -468,15 +468,18 @@ svg{display:block;flex:none}
    of every page (the Sector Analysis page, the Market Overview's Sector Performance). Four are the chart colours the
    system had (Financials --c1, Infrastructures --navy, Properties --c2, Energy --c3), seven are new. A page names the token
    from the sector's name (lower case, every run of other characters one hyphen: "Properties & Real Estate" ->
-   --sec-properties-real-estate) and falls back to --text-3; it holds no list of sectors. The dark theme keeps eight of them
-   and gives three a lighter variant (UD421 "B", the user 2026-12-17): Infrastructures, Properties and Industrials read
+   --sec-properties-real-estate) and falls back to --text-3; it holds no list of sectors. The dark theme keeps seven of them
+   and gives four a lighter variant (UD421 "B", the user 2026-12-17): Infrastructures, Properties and Industrials read
    1.71, 2.67 and 2.49 : 1 on the dark --surface (#111111), under the 3:1 a line or a dot needs; their dark values are the
-   dark theme's --navy, --violet and a slate grey (7.20, 6.53 and 7.37 : 1). The light theme is unchanged.
-   apps/edge-bff/tests/test_sector_colors.py measures all eleven on the dark surface ---- */
+   dark theme's --navy, --violet and a slate grey (7.20, 6.53 and 7.37 : 1). Technology (UD434 "B", the user 2026-12-18)
+   read 3.00 : 1 there and 2.88 : 1 on --surface-2 (a hovered or alternate row); its dark value is a light indigo, #818cf8
+   (6.33 : 1, 6.07 on --surface-2, 5.71 on --hover). The light theme is unchanged.
+   apps/edge-bff/tests/test_sector_colors.py measures all eleven on every dark surface a sector sits on ---- */
 :root{--sec-financials:#0070f3;--sec-infrastructures:#17348c;--sec-properties-real-estate:#7928ca;--sec-energy:#f5a623;
   --sec-consumer-cyclicals:#d6409f;--sec-basic-materials:#a16207;--sec-consumer-non-cyclicals:#65a30d;--sec-healthcare:#0891b2;
   --sec-industrials:#475569;--sec-technology:#4f46e5;--sec-transportation-logistic:#e8590c}
-:root.dark,:root[data-theme="dark"]{--sec-infrastructures:#7d9bff;--sec-properties-real-estate:#bf7af0;--sec-industrials:#94a3b8}
+:root.dark,:root[data-theme="dark"]{--sec-infrastructures:#7d9bff;--sec-properties-real-estate:#bf7af0;--sec-industrials:#94a3b8;
+  --sec-technology:#818cf8}
 /* Terpilih */
 .seg{background:var(--surface-2)}
 .seg button.on,.seg button[aria-pressed="true"],.seg button[aria-selected="true"],.seg button[aria-checked="true"]{background:var(--surface);color:var(--text);box-shadow:var(--raise)}

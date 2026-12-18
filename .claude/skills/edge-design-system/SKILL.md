@@ -99,9 +99,10 @@ Also, from the pages and the spec (not up for choice):
 - Sectors (EXEC-REFINE-17DEC RF8/RF13, the user 2026-12-17: UD401 "2A", UD419): each IDX-IC sector has one fixed colour
   everywhere (cards, windows, legends, tables, every page), the token `--sec-<name>` named from the sector's name (lower case,
   every run of other characters one hyphen; `edge-canonical.css`, "sector colours"), falling back to `--text-3`; a page holds
-  no list of sectors. Three have a dark variant (UD421 "B", the user 2026-12-17): in the dark theme Infrastructures
-  `#7d9bff`, Properties & Real Estate `#bf7af0` and Industrials `#94a3b8` (their light colours read under 3:1 on the dark
-  `--surface`); the light theme is unchanged, and every sector reads at least 3:1 on the dark surfaces
+  no list of sectors. Four have a dark variant (UD421 "B", the user 2026-12-17; UD434 "B", 2026-12-18): in the dark theme
+  Infrastructures `#7d9bff`, Properties & Real Estate `#bf7af0`, Industrials `#94a3b8` and Technology `#818cf8` (their light
+  colours read under 3:1 on the dark `--surface` or on a hovered row); the light theme is unchanged, and every sector reads
+  at least 3:1 on every dark surface it sits on, `--bg`, `--surface`, `--surface-2`, `--hover` and `--sel`
   (`apps/edge-bff/tests/test_sector_colors.py`). A picked stock on a sector chart is drawn in ink with a dash, never in a
   sector's colour. In the Sector Analysis windows there is no limit on the coloured lines (the user's exception to the four
   coloured series below).
