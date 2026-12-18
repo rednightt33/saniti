@@ -106,6 +106,15 @@ export function hasAlertKind(id: string, flow: boolean): boolean {
 
 /** The bars of a Std dev unit as sent: whole, 5 to 250, 20 when not given (EXEC-ALERT-LINE-GAP decision 2). */
 export const gapBars = (n: unknown) => Number.isFinite(Number(n)) && Number(n) > 0 ? Math.min(GAP_N.max, Math.max(GAP_N.min, Math.round(Number(n)))) : GAP_N.default;
+/** check round r2 I-02 (ALERT_LINE_GAP_MOCKUP box 2): the words of a gap's line in an alert's name, as its list shows it: the
+    indicator with its parameters ("SMA (20, close)"), with the line only where the indicator has more than one line on
+    the price scale ("BB (20, 2) Upper"); undefined for a source that is not one of `lines`. */
+export function gapLineLabel(lines: readonly { id: string; source: Source; label: string; group?: string; groupLabel?: string; outLabel?: string }[], s: Source): string | undefined {
+  const key = JSON.stringify(s), l = lines.find(x => JSON.stringify(x.source) === key);
+  if (!l) return undefined;
+  const head = l.groupLabel ?? l.label, own = l.group ?? l.id;
+  return lines.filter(x => (x.group ?? x.id) === own).length > 1 && l.outLabel ? `${head} ${l.outLabel}` : head;
+}
 /** A line choice as a grammar condition. */
 export function lineCondition(c: LineChoice): TestCondition {
   const s = c.source;

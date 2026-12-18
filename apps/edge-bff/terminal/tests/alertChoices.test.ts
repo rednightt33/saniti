@@ -59,7 +59,7 @@ describe('the alert dialog choices', () => {
 
 /* EXEC-ALERT-LINE-GAP (ALERT_LINE_GAP_MOCKUP boxes 1-2, the user 2026-12-18 "aight G thats good"): Above By and Below By
    close Cross & compare, read a price (not the volume) against a line, and send the shared grammar's transform gap. */
-import { GAP_OFF, GAP_NO_LINE, LINE_GROUPS, drawingOps, gapBars, lineCondition, lineName, lineOps } from '../src/app/alertModel';
+import { GAP_OFF, GAP_NO_LINE, LINE_GROUPS, drawingOps, gapBars, gapLineLabel, lineCondition, lineName, lineOps } from '../src/app/alertModel';
 
 describe('Above By and Below By', () => {
   const close = { kind: 'price' as const, field: 'close' as const }, low = { kind: 'price' as const, field: 'low' as const };
@@ -99,6 +99,18 @@ describe('Above By and Below By', () => {
     expect(lineName({ source: close, op: 'above_by', target: sma, amount: 150, gapUnit: 'price' }, label)).toBe('Close Above By 150 SMA (20, close)');
   });
 
+  it('check round r2 I-02: name the line as its list shows it, never "SMA (20, close) · SMA"', () => {
+    const lines = [
+      { id: 'sma', source: sma, label: 'SMA (20, close) · SMA', group: 'ind:1', groupLabel: 'SMA (20, close)', outLabel: 'SMA' },
+      { id: 'bbu', source: { kind: 'indicator' as const, indicator: 'I07', output: 'upper', params: {} }, label: 'BB (20, 2) · Upper', group: 'ind:2', groupLabel: 'BB (20, 2)', outLabel: 'Upper' },
+      { id: 'bbl', source: { kind: 'indicator' as const, indicator: 'I07', output: 'lower', params: {} }, label: 'BB (20, 2) · Lower', group: 'ind:2', groupLabel: 'BB (20, 2)', outLabel: 'Lower' },
+      { id: 'fl', source: fl43, label: 'Sell VWAP · Rolling · Rolling', group: 'ind:3', groupLabel: 'Sell VWAP · Rolling', outLabel: 'Rolling' }];
+    const word = (s: any) => gapLineLabel(lines, s) ?? label(s);
+    expect(lineName({ source: low, op: 'below_by', target: sma, amount: 3, gapUnit: 'pct' }, word)).toBe('Low Below By 3% SMA (20, close)');
+    expect(lineName({ source: close, op: 'above_by', target: lines[1].source, amount: 1, gapUnit: 'sd', gapN: 20 }, word)).toBe('Close Above By 1 std dev BB (20, 2) Upper');
+    expect(lineName({ source: close, op: 'above_by', target: fl43, amount: 2, gapUnit: 'pct' }, word)).toBe('Close Above By 2% Sell VWAP · Rolling');
+    expect(gapLineLabel(lines, close)).toBeUndefined();
+  });
   it('are not offered on a drawing (the worker reads no such op on one)', () => {
     expect(drawingOps('trend-line').map(o => o.op)).toEqual(['crosses', 'crosses_above', 'crosses_below', 'gt', 'lt']);
     expect(drawingOps('fib-retracement').some(o => o.op.endsWith('_by'))).toBe(false);
