@@ -2,7 +2,7 @@
    chosen column of a stock table), RF7/RF12 (the trees sort), RF9 (5D), RF14 (the pair matrix sorts), RF8/RF13 (fixed sector
    colours and the windows' click model), and the laptop widths of L9 (1152 to 1536 px). The follow-up of 2026-12-17: UD421 B
    (three dark variants of the sector colours) and UD422 B (the Rotation map window's chosen sectors in their own colour); of
-   2026-12-18: UD434 B (Technology's dark variant).
+   2026-12-18: UD433 B (the Rotation map card's too, one rule) and UD434 B (Technology's dark variant).
 
    Usage: npm run build:fixture && node tests/look/refine17.mjs   (CHECK_ONLY=<regex>) */
 import { createRequire } from 'node:module';
@@ -261,6 +261,61 @@ await step('UD422 B dark theme: a chosen Infrastructures dot resolves to its dar
   must(d && d.fill === secTok('Infrastructures'), `Infrastructures drawn ${d?.fill}`);
   must(await resolve(d.fill) === 'rgb(125, 155, 255)', `resolves to ${await resolve(d.fill)}`);
   must(s.chips.some(c => c.c === 'rgb(125, 155, 255)'), `no legend chip in the dark variant: ${JSON.stringify(s.chips)}`);
+});
+
+/* ---------- UD433 "B" (the user 2026-12-18): the Rotation map card's chosen sectors in their own colour, as the window ----------
+   One rule with the window (cards/rot.ts rotFill): a chosen sector's head, tail and weekly points in its sector's colour, the
+   others in their quadrant's colour, faded; the quadrants' tints unchanged. Red on the card of UD422 (its chosen head in its
+   quadrant's colour). */
+const cardState = () => page.evaluate(() => {
+  const h = document.querySelector('[data-card=rotA] .rrg'), D = h?.__drawn; if (!D) return null;
+  return { heads: D.dots.filter(d => /\bpt\b/.test(d.tag || '')).map(d => ({ n: d.n, r: d.r, fill: d.fill, op: d.op })), small: D.dots.filter(d => d.r < 4 && !/\bpt\b/.test(d.tag || '')).map(d => d.fill), tails: D.polys.map(p => ({ n: p.n, c: p.c, op: p.op })) };
+});
+async function cardCheck(bad, tag, want) {
+  const s = await cardState(); if (!s) { bad.push(`${tag}: no drawing`); return null }
+  const chosen = s.heads.filter(d => d.r >= 8.5).map(d => d.n).sort();          // ROT_SEL.on.r 9, the others 5.5
+  if (JSON.stringify(chosen) !== JSON.stringify([...want].sort())) bad.push(`${tag}: chosen ${chosen}, not ${want}`);
+  for (const d of s.heads) {
+    const on = want.includes(d.n), tl = s.tails.find(p => p.n === d.n);
+    if (on ? d.fill !== secTok(d.n) : !isQ(d.fill)) bad.push(`${tag}: ${on ? 'chosen' : 'unchosen'} ${d.n} drawn ${d.fill}`);
+    if (tl && tl.c !== d.fill) bad.push(`${tag}: ${d.n}'s tail ${tl.c}, its head ${d.fill}`);
+    if (on && !s.small.includes(d.fill)) bad.push(`${tag}: no weekly point of ${d.n} in ${d.fill}`);
+  }
+  if (s.small.some(f => !isQ(f) && !want.some(n => secTok(n) === f))) bad.push(`${tag}: a weekly point in an unchosen sector's colour`);
+  return s;
+}
+await step('UD433 B Rotation map card: a chosen sector\'s head, tail and weekly points take its own colour as in the window; the others stay in their quadrant\'s colour; Ctrl in the Rotation detail adds one in its colour; card and window match', async () => {
+  await open(1440); await tab('rot'); const bad = [], box = '[data-card=rotA] .rrg';
+  await page.locator(box).evaluate(e => e.scrollIntoView({ block: 'center' })); await settle(300);
+  const ids = await page.locator(`${box} > svg g.pt`).evaluateAll(g => g.map(x => x.dataset.n));
+  must(ids.length >= 4, `only ${ids.length} sectors on the card`);
+  await page.locator(`${box} > svg g.pt[data-n="${ids[1]}"]`).dispatchEvent('click'); await settle(350);
+  const card = await cardCheck(bad, 'one chosen', [ids[1]]);
+  // the window opened from the card draws its chosen sector in the same colour (one rule); its other sectors as the card's
+  await win('rotA'); const w = await rmState(), wBig = Math.max(...w.dots.map(d => d.r)), wOn = w.dots.filter(d => d.r > wBig - 0.5);
+  const cOf = n => card?.heads.find(d => d.n === n)?.fill;
+  if (wOn.length !== 1 || wOn[0].n !== ids[1] || wOn[0].fill !== cOf(ids[1])) bad.push(`window chosen ${JSON.stringify(wOn)}, card ${cOf(ids[1])}`);
+  const diff = w.dots.filter(d => d.r <= wBig - 0.5 && cOf(d.n) && !isQ(d.fill)).map(d => d.n);
+  if (diff.length) bad.push(`window draws unchosen ${diff} outside their quadrant's colour`);
+  await closeWin();
+  // the same sector highlighted in the Rotation detail, then Ctrl on another row adds a second chosen sector (the card's multi
+  // rule: Ctrl adds to the highlighted ones)
+  await page.locator(`[data-card=rotB] tbody tr[data-n="${ids[1]}"]`).click(); await settle(350);
+  await page.locator(`[data-card=rotB] tbody tr[data-n="${ids[3]}"]`).click({ modifiers: ['Control'] }); await settle(350);
+  const two = await page.evaluate(() => [...document.querySelectorAll('[data-card=rotB] tbody tr.on')].map(r => r.dataset.n));
+  if (two.length === 2) await cardCheck(bad, 'Ctrl added', two); else bad.push(`the Rotation detail highlights ${two}`);
+  // the detail's Clear: no sector chosen, every head back in its quadrant's colour
+  const clr = page.locator('[data-card=rotB] [data-clear]'); if (await clr.count()) { await clr.click(); await settle(350); await cardCheck(bad, 'cleared', []) } else bad.push('no Clear in the Rotation detail');
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
+await step('UD433 B, UD434 B dark theme: a chosen Technology head on the card resolves to its dark variant #818cf8', async () => {
+  await open(1440, 'dark'); await tab('rot'); const box = '[data-card=rotA] .rrg';
+  await page.locator(box).evaluate(e => e.scrollIntoView({ block: 'center' })); await settle(300);
+  const g = page.locator(`${box} > svg g.pt[data-n="Technology"]`); must(await g.count() === 1, 'no Technology on the card');
+  await g.dispatchEvent('click'); await settle(350);
+  const s = await cardState(), d = s.heads.find(x => x.n === 'Technology');
+  must(d && d.fill === secTok('Technology'), `Technology drawn ${d?.fill}`);
+  must(await resolve(d.fill) === 'rgb(129, 140, 248)', `resolves to ${await resolve(d.fill)}`);
 });
 
 /* ---------- laptop widths (RF21 part, L9): the windows and the page ---------- */
