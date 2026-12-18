@@ -1849,6 +1849,18 @@ yang user pilih. How we handle this?" Fakta (dibaca 2026-12-18): alert menyimpan
 investor, rolling days); worker menghitung garis itu dengan rumus yang sama; hanya garis gambar di pane yang mengikuti
 pengaturan pane sesudahnya (M845, `alerts.ts` followPanes).
 
+**Std dev (UD455 1A, 2026-12-18: "A — Sebaran harga di sekitar garis itu sendiri"):** 1 std dev = akar rata-rata kuadrat
+(harga − garis) selama N bar.
+
+**Beban worker (pertanyaan user 2026-12-18: "apakah tidak terlalu berat dari sisi alert worker, karna artinya 1 alert = 1
+indikator custom"):** fakta dibaca: satu deret indikator yang sama dihitung sekali per saham+timeframe dan dipakai bersama
+(`apps/edge-bff/backtest/src/core/conditions.ts:92-115`); hasil kondisi disimpan selama data tidak berubah
+(`apps/alert-worker/src/loop.ts:76-80`); tetapi cap data (`market.ts:67`) ikut berubah di tiap pembaruan harga live, sehingga
+selama jam bursa semua deret pasangan itu dihitung ulang, termasuk garis Flow yang datanya harian. Usulan pengaman: deret
+dihitung ulang hanya saat data yang dibacanya berubah (garis Flow sekali sehari; tick live hanya membandingkan harga dengan
+garis dan std dev hari itu), uji beban dengan alert sintetis terhadap anggaran waktu satu putaran, dan waktu putaran di
+`/health` dengan peringatan Telegram bila melewati anggaran.
+
 **Pertanyaan terbuka (ditanya 2026-12-18, register UD455):** deviasi standar dari
 selisih harga−garis (usulan) atau dari harga saja; N bar untuk deviasi standar (bawaan dan batasnya); apakah Screener dan
 Backtest ikut menawarkan kondisi ini (tata bahasa kondisi dipakai bersama, jadi ia lolos uji look-ahead di ketiganya).
