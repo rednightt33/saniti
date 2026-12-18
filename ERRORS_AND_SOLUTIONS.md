@@ -9188,6 +9188,65 @@ in its staleness check.
 - **Lesson:** a push that cancels the previous run hides the previous commit's reds; the CI read at the end of a work reads
   the newest full run and names every red, its owner and its fix.
 
+### M927 — The lab item I68's key in every public bundle: the pole-start storage key `edge.chart_patterns.poles` (CI red on `main` since `1329b374`; found 2026-12-18 by the I68 settings builder and the CI read; fixed in `170af642`, not deployed; tested by its author only)
+
+- **Symptom:** CI on `main` `828a40f7` and `02e8454b` (run `50252505568`, job edge-bff): `test_releases.py::
+  test_an_item_the_shipped_code_names_is_never_lab` and `test_3f_public_bundles.py::
+  test_no_public_file_carries_a_lab_item_of_the_release_file` fail: `static/edge-session.js` and 12 public page bundles
+  (Terminal, Backtest, Screener, Radar, Overview, Watchlist, Sector, Corporate Actions, Broker P&L, ...) carry
+  `chart_patterns`, the key of the lab indicator I68.
+- **Verified cause:** PS-R2 (`28caba93`) registered the storage key `edge.chart_patterns.poles` in `shared/edge-session.ts`
+  `STORAGE`, which the shell and every page bundle; the tests match a lab item's key as `.chart_patterns` there. The page's
+  builder kept the lab tab's capability out of the shell copy (`build-shell.mjs`) but not the lab item's key in the key's
+  own name. Locally the test ran green because the page bundles were not built and the shell test was not in the set run.
+- **General class:** a name that is a lab item's id or key written into code every visitor downloads (KS-24: the guard
+  run on one path, the bundles left out).
+- **Solution (`170af642`):** the key is `edge.pole_starts` (the page, the registry, the shell copy and `storage_sync.json`
+  rebuilt, the storage test, CONTRACT.md, CHART_PATTERNS.md); a pole start kept under the old key on the beta is not read
+  again (the admin's own, lab).
+- **Status:** on the branch, not deployed; `test_releases` and `test_storage_registry` pass on the merged branch; tested by
+  its author only (ledger `errors/M927`).
+- **Lesson:** a new storage key, route or label of a lab feature is named after nothing that is a lab id; run the
+  public-bundle tests with every page built before a push that adds one.
+
+### M928 — Pattern Scan: clicking a heatmap count (or a filter at the page's foot) threw the page up (found 2026-12-18 by the user, the screenshot "bug, Ketika klik 1 heatmap maka auto scroll up"; fixed in `bb3e296f`, not deployed; tested by its author only)
+
+- **Symptom:** a heatmap count clicked with the page scrolled down moved the page up (1440 px: scrollY 439 to 268, the
+  count 60 to 231 px from the top; 1152 px: 19 px); Direction "Bearish" at the page's foot took scrollY 488 to 0.
+- **Verified cause:** the table's box holds 5 to 12 rows by the rows that match (`table.ts` `height`): a filter that
+  leaves few rows makes the page shorter and the browser clamps the scroll to it. Not the chart card, not focus.
+- **General class:** a redraw that loses the reader's place (KS-10).
+- **Solution (`bb3e296f`):** `app.ts` `keepPlace` in `all()` (every filter path): the control just used stays where it
+  was on the screen (a held min-height on `#view` given back as the person scrolls up or the page grows; a height change
+  above the control made up by the scroll). Look step B1 (heatmap at 1440, 1152, 390; Stage, Direction, Pattern, To
+  breakout, search at the foot): 0 px.
+- **Status:** on the branch, not deployed; look check 39 of 39; tested by its author only (ledger `errors/M928`).
+- **Lesson:** a list whose height follows its rows keeps the page's height while a filter shrinks it.
+
+### M929 — Pattern Scan: the chart's zoom and pan were not smooth (C15) although its glides ran (found 2026-12-18 by the user: "kamu belum apply smooth dari page interaction MD di chart pattern scan"; fixed in `bb3e296f`, not deployed; tested by its author only)
+
+- **Symptom:** the chart's wheel zoom and throw felt jerky; CHART_INTERACTIONS.md's table claimed C15.
+- **Verified cause:** every frame of a glide built a new svg and hover layer and measured the crosshair's chips and tick
+  labels (`getBBox`): 448 measurements in one wheel notch's glide, about 4 forced layouts a frame; at 4x CPU 28-84 ms a
+  frame, 15 of 18 over 25 ms; badges hopped 9 times in a throw; future dates recomputed in square time.
+- **General class:** work redone each frame where it could be kept (KS-13); a claim in a compliance table not measured
+  (KS-30).
+- **Solution (`bb3e296f`):** while the view moves a frame redraws the picture only (the svg and hover layer kept, the
+  chips and OHLC line once at rest); data attributes written on change; a badge keeps a free place; `model.ts` `dateTicks`
+  steps once. Measured after: 1.3-2.0 ms a frame (4x: 5.4-7.6 ms, max 9-14 ms), badge hops 9 to 1. Look step G1.
+- **Status:** on the branch, not deployed; the glide-frame budget asked (CP75); tested by its author only (ledger
+  `errors/M929`).
+- **Lesson:** a chart's C15 row is written from a measurement of its frames, not from the module it calls.
+
+### M930 — I68 refused bars without keys past the tenth bar: their stand-in keys 'b10' sorted before 'b9' (found 2026-12-18 by the I68 settings builder; fixed in `da7fa00d`, not deployed; tested by its author only)
+
+- **Symptom:** I68 on bars given without time keys reported no pattern (the engine refused the bars as out of order).
+- **Verified cause:** `terminal/src/lab/index.ts` `cpBars` named keyless bars 'b0', 'b1', ... 'b10', which sort as text
+  before 'b9'; the engine (CP68 A) reads the bar length and order from the keys.
+- **General class:** an index made into a sortable text without padding (KS-16).
+- **Solution (`da7fa00d`):** zero-padded stand-in keys; a test that fails on the old code.
+- **Status:** on the branch, not deployed; Terminal vitest 1,853; tested by its author only (ledger `errors/M930`).
+
 ### M926 — screener-worker never slept from 16 Dec 16:14 UTC to 18 Dec 05:50 UTC: a request every 30 s from the Railway host itself (found 2026-12-18 by the user, the memory chart; root cause partly verified; the fix asked, UD455; the same finding as M925, which another session investigated in parallel: this entry holds the network evidence and the Railway support thread)
 
 - **Numbering:** M923, then M925, and UD452, then UD454, on the session branch until the merges of `main` `828a40f7` and

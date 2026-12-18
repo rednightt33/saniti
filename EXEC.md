@@ -17465,6 +17465,9 @@ Order of the services (CONTRACT 17, rollback floors):
   | CP72 | (answered 2026-12-18: (a) "yes", (b) "no, seluruh" = every timeframe and both profiles (confirmed "yes"); 15m shown by default (PS-R14, "yes"), (c) option 1 "yes") (asked 2026-12-18 with context) EXEC-CHART-PATTERNS PS-R12, PS-R13 (the user: page open must not wake the worker; scans at 11 and 3): (a) the times are 11:00 and 15:00 WIB on exchange days (Mon-Fri) only; (b) the scheduled scans cover the four timeframes, Strict only as now; (c) a Screen click on data the 11:00/15:00 scan already covers answers from the stored result without waking the worker, or always wakes and scans again | 2026-12-18 with context | PS-R12, PS-R13 | before the build |
   | CP73 | (answered 2026-12-18: option A "yes"; then "yes": an unticked type leaves the drawing and the outputs, Direction replaced by the quick choice; was open: an unticked type out of the drawing only, or of the outputs too; Direction replaced by the quick choice, mockup v1) (asked 2026-12-18 with context) T-R1, the pattern checkboxes in I68's settings: the list (the screenshot's 16 or all 18 shapes of the engine, with tight flag, continuation, the base and sideways families and the cup variants), up and down as separate boxes or one, default all on, saved with the indicator's settings; whether an unticked pattern also leaves I68's outputs and alerts or only the drawing | 2026-12-18 with context | T-R1 | before the build |
   | CP74 | (answered 2026-12-18: option A "yes") (asked 2026-12-18 with context) T-B1, I68 draws only the newest patterns: the default Show 'Recent, one per move' (3 newest in the last 260 bars) by design; change the default to every pattern, add a mode 'every pattern in the visible range', or keep the default | 2026-12-18 with context | T-B1 | before the build |
+  | CP75 | (asked 2026-12-18 with context) EXEC-CHART-PATTERNS PS-B2 (ERRORS M929): a new PAGE_PERFORMANCE.md budget for a chart's glide frame (16.7 ms, 9 frames in 10 at a 4x CPU slowdown, none over 33.4 ms), measured on the Pattern Scan chart; accept as the budget of every chart that glides, or of this chart only | 2026-12-18 with context | the budget row | before the deploy |
+  | CP76 | (asked 2026-12-18 with context) PS-R14, a latent gap (rule 7): with 15m on by default, a day the publication serves no 15m makes edge-bff refuse the whole default Screen (TIMEFRAME_UNAVAILABLE); the page could screen the served timeframes and say 15m is missing | 2026-12-18 with context | nothing now | before 15m is ever missing |
+  | CP77 | (asked 2026-12-18 with context) The KNOWN SLOP probe on the Pattern Scan page (before this work too): table heads that wrap (KS-01) and control rows that break apart at 1152, 390 and 360 px (KS-36: the chart card's title row, the legend and Candles row, the Patterns heading, the Stage group); fix in this work or a later round | 2026-12-18 with context | the page's look at those widths | before the release to the live site |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
@@ -24751,6 +24754,20 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
             Strict dan Loose; 15m tampil secara bawaan), lalu "Ok semua. Jalankan": dibangun PS-R12, PS-R13, PS-R14, PS-B1,
             PS-B2, T-R1, T-R2, CP74 A dan CP71 A (tiga sub-agent: backend dan mesin, halaman, Terminal I68). Tidak termasuk:
             cek ulang (butuh persetujuan model dan tingkat berpikir), opsi A deteksi tidur (UD454, belum diputuskan).
+          - **Dibangun 2026-12-18 (di cabang, belum di-deploy; diuji penulisnya saja):**
+            - Backend dan mesin (`98425562`, `f927ea2d`): PS-R12 (`/stored` tidak membangunkan worker; `WARMER` dihapus),
+              PS-R13 (`SCHEDULE_WIB` 11:00 dan 15:00, Senin-Jumat, keempat timeframe, Strict lalu Loose; slot yang
+              terlewat saat restart dijalankan sekali, dibaca dari tabel), CP71 A (identitas `cp-<16 hex>` dari isi
+              `chartpatterns/src`, modul yang dimuatnya dan aturan baris worker `patterns.ts`; `ENGINE_VERSION` dihapus).
+            - Halaman (`bb3e296f`): PS-R12 sisi halaman (tidak screen saat dibuka), PS-R14 (15m bawaan), PS-B1 (ERRORS
+              M928), PS-B2 (ERRORS M929).
+            - Terminal I68 (`da7fa00d`): T-R1, T-R2, CP74 A sesuai mockup v2; Status hanya menyaring gambar (output tetap
+              kausal, gerbang look-ahead); parameter lama dimigrasi; ERRORS M930 (bar tanpa kunci).
+            - Kunci penyimpanan tiang `edge.pole_starts` (`170af642`, ERRORS M927: kunci lama memuat nama item lab I68 di
+              shell dan 12 bundel publik; CI `main` merah sejak `1329b374`).
+            - Tripwire Backtest dicatat ulang (`449cab22`); M926 (temuan screener-worker sesi ini) di samping M925 sesi
+              lain untuk temuan yang sama; RECHECK: empat fitur to_check, empat perbaikan waiting; baris
+              `feature/chart-patterns-worker-wake` obsolete (diganti PS-R12).
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya

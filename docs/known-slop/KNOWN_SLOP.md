@@ -246,7 +246,7 @@ names what to measure.
 - **Detect (measured).** After each choice: `document.activeElement` is still the control (or its row), `scrollTop` and the
   content's top unchanged (`overflow-anchor:none` where needed); node identity kept (`PAGE_PERFORMANCE.md` rule 3; the
   page's look check guards). `apps/edge-bff/sector/tests/look/windows.mjs` XW-15 (Tab in and out of a table).
-- **Examples.** M689 (Enter on a dot sent the focus to BODY), M696 (a pick rebuilt the whole card), M580 class 2 (RD-4,
+- **Examples.** M928 (Pattern Scan: a filter that left few rows made the page shorter and the browser clamped the scroll, so the clicked heatmap count jumped up), M689 (Enter on a dot sent the focus to BODY), M696 (a pick rebuilt the whole card), M580 class 2 (RD-4,
   RD-9, RD-10), M408 (U5), M768 (the redraw dropped the focus), M558 (a colour pick dropped the focus); ledger
   `check/C1207/C1207-D04`, `C1207-D05`, `C1207-E03`, `C1207-F05`, `C1207-H07`.
 - **Code.** Shared: `apps/edge-bff/shared/table-rove.ts:27` (one Tab stop per table, T11), `shared/focus-in-view.ts:15`
@@ -300,7 +300,7 @@ names what to measure.
   rebuilds a trusted answer instead of passing its bytes; an O(N·n) window; files read that the loading rule does not list.
 - **Detect (measured).** `PAGE_PERFORMANCE.md` budgets and checks (timing and node identity in the page's look check);
   count nodes replaced per interaction; the time of the CI step.
-- **Examples.** M696, M620, M714, M743, M619, M638 (controls rebuilt on every view change), M558 (L-1 a window sorted anew on
+- **Examples.** M929 (Pattern Scan: every glide frame built a new svg and measured the crosshair's labels, 448 getBBox in one wheel notch), M696, M620, M714, M743, M619, M638 (controls rebuilt on every view change), M558 (L-1 a window sorted anew on
   every bar); ledger `check/C1207/C1207-F06`, `C1207-H03`, `C1207-H04`, `C1207-H05`, `C1207-H12`.
 
 ## C. Figures and data
@@ -934,6 +934,10 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M924 | Leaderboard p1 card's 1D figure cut at 1440 px | KS-01, KS-05 |
 | M925 | The screener-worker set to sleep has not slept since a date nobody measured: the sleep judged by its own poll, not by the platform | KS-27 |
 | M926 | screener-worker never slept for 37 hours: a request every 30 s from the Railway host, not in its log (found by the user) | KS-39 |
+| M927 | The lab item I68's key (`chart_patterns`) in the shell and every public bundle through a storage key's name | KS-24 |
+| M928 | Pattern Scan: a heatmap count or a filter at the foot threw the page up (the page shortened by the filter) (found by the user) | KS-10 |
+| M929 | Pattern Scan: the chart not smooth: every glide frame rebuilt the svg and measured its labels (found by the user) | KS-13, KS-30 |
+| M930 | I68: keyless bars named b0..b10 sorted b10 before b9, the engine refused them | KS-16 |
 
 ### Checker findings with no ERRORS entry
 
