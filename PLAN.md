@@ -1840,6 +1840,15 @@ Berlaku untuk setiap garis yang sudah bisa di-alert: indikator overlay, garis di
 **Nama disetujui user 2026-12-18:** "sudah cocok" (Above By / Below By). Contoh user: FL43 Sell VWAP · Rolling, alert
 saat harga menyentuh 2 std dev di bawah garisnya (sumber Low, Below By 2 std dev).
 
+**Jawaban user 2026-12-18 (UD455):** N bawaan 20 bar, bisa 5-250, mengikuti timeframe alert ("ya"); Screener dan Backtest
+ikut menawarkan kondisi ini ("B — Ketiganya", dengan uji look-ahead); perbaikan Terminal di branch (`90f2b41c`: M926 dan
+footer) ditahan dan di-deploy bersama ALERT-LINE-GAP ("A"). Untuk std dev: "Konsepnya sama seperti Bollinger Band, tapi
+kalau Bollinger Band yang dipakai adalah SMA. In this case yang dipakai adalah VWAP cost ... Titik line tergantung dari apa
+yang user pilih. How we handle this?" Fakta (dibaca 2026-12-18): alert menyimpan pengaturan garisnya sendiri saat dibuat
+(`apps/edge-bff/terminal/src/app/alerts.ts:53-55`: scope Top-N atau broker terpilih dengan daftarnya, Top N, rank, board,
+investor, rolling days); worker menghitung garis itu dengan rumus yang sama; hanya garis gambar di pane yang mengikuti
+pengaturan pane sesudahnya (M845, `alerts.ts` followPanes).
+
 **Pertanyaan terbuka (ditanya 2026-12-18, register UD455):** deviasi standar dari
 selisih harga−garis (usulan) atau dari harga saja; N bar untuk deviasi standar (bawaan dan batasnya); apakah Screener dan
 Backtest ikut menawarkan kondisi ini (tata bahasa kondisi dipakai bersama, jadi ia lolos uji look-ahead di ketiganya).
