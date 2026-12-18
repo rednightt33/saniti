@@ -9220,7 +9220,13 @@ in its staleness check.
 - **Solution:** not built; options asked (UD452): a daily sleep check derived from `.railway/railway.ts`, the workers
   counting their health requests, a Railway support thread with the evidence; the redeploy of 18 Dec (`1574c984`) ended
   it for now (TEMPORARY: a later replica can receive the requests again).
-- **Status:** asked 2026-12-18 (UD452); the current replica not yet seen asleep (it had real requests at 06:03 and 06:12 UTC).
+- **Status:** asked 2026-12-18 (UD452). The replica of 18 Dec (`1574c984`) slept at 06:19:33 UTC (log `stop`, status
+  `SLEEPING`, memory 0), about 10 minutes after its poll paused at 06:08:55, with no 30 s request since its deploy checks.
+  The user (2026-12-18): "dengan opsi A sekarang, apakah masalahnya bisa selesai? ... Opsi C bisa dibuat, siapkan draft
+  emailnya dan documentations necessary, nanti." Option C prepared, not sent:
+  `verification/railway_support/M923_screener_worker_never_sleeps.md` (the draft to Railway and its evidence, with
+  `2509c055`'s requests from 12:58:30 while its deploy checks ran to 12:58:52; no domain, TCP proxy or monitor read on
+  the service). Option A answered: it detects, it does not stop the requests.
 - **Lesson:** a setting that saves cost is checked by its outcome (the service slept), not by the absence of requests in
   the application's own log.
 
