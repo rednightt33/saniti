@@ -24537,6 +24537,23 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
           tanggal awal, semua titik pola (awal tiang dan tiang buatan user), breakout, invalidation, target bila melebarkan
           sumbu paling banyak 1,3 kali, dengan ruang 10% di atas dan bawah. Dicek pada double bottom, segitiga dan tight
           flag (sebelum/sesudah dikirim), 1440, 390 px dan tema gelap tanpa error.
+      - User 2026-12-18 (verbatim): "Mockup sudah OK... mau tanya lagi, pattern yang saat ini sudah ada di ENGINE dengan kata
+        "TIGHT" ada apa saja ya? Also, another request adalah to ensure bahwa how the machine works, harus well documented
+        terkait dengan screener ini. Arahnya adalah kalau kita menambahkan pattern baru, workflow dan lain-lain untuk build
+        that new pattern harus bisa dilakukan dengan cara yang sama. Sama seperti we generate current patterns yg sudah di
+        refine".
+        - Dijawab dari mesin (`chartpatterns/src/types.ts` `PATTERN_TYPES`, `tightflag.ts`): dua tipe, `bullish_tight_flag` dan
+          `bearish_tight_flag` (satu bentuk "Tight flag"): tiang lalu SATU pullback, garis breakout dipasang ke high pullback;
+          tanda Textbook = jeda 7 bar atau lebih (CP32, CP33). "High Tight Flag" literatur (harga naik kira-kira dua kali dalam
+          4-8 minggu, jeda 3-5 minggu) bukan tipe tersendiri di mesin.
+        - **PS-D1 dokumentasi mesin dan alur menambah pola** (baru, usulan): `CHART_PATTERNS.md` di akar repo, seperti
+          `EDGE_ALGO.md`: cara mesin bekerja (pivot, detektor per keluarga, cermin untuk arah turun, siklus hidup, level beku
+          saat breakout, kausalitas, tanda, profil, versi mesin), di mana mesin berjalan (pattern-worker, Pattern Scan, scan
+          per jam, I68 Terminal, Backtest nanti, jenis output alert), tabel 36 tipe (titik, breakout, target, invalidation,
+          tanda, hasil ukur), dan alur langkah demi langkah menambah pola persis seperti pola sekarang dibangun (riset standar
+          industri, detektor, tes dan kausalitas, galeri dan verifikator, ukur lawan titik masuk acak, tanda, sambungan ke
+          halaman dan Terminal, versi mesin dan tripwire, catatan, rilis). AGENTS.md mewajibkan membacanya dan memperbaruinya
+          dalam commit yang sama; sebuah tes gagal bila satu tipe `PATTERN_TYPES` tidak punya barisnya. Menunggu go user.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
