@@ -1,19 +1,19 @@
 {
   "schema": 1,
   "about": "The approved state of apps/edge-bff/screener/src/core for scripts/screener/check_backtest_untouched.mjs (ERRORS M716): the tripwire passes a Screener core that differs from origin/main only while its content hash is screener_tree and, while the Backtest core and worker are the base's, the versions are these. Recorded after the release record and before the core and worker records; a further Screener core change needs a new record.",
-  "base_commit": "fd7e8b76b1adb5986f3f79d669b1f4a9d2ac2a4d",
-  "recorded_on": "c8559387f0e2d9db050be3959096560b2bce2a33",
-  "recorded_at": "2026-12-17",
-  "engine_version": "018b65f978611638",
-  "base_engine_version": "0e3ce7b697556246",
-  "registry_version": "e2869279eca9c5a2",
-  "base_registry_version": "89c97d480eaef8cc",
-  "screener_tree": "8020af9354731da3d221031248812cf6685bf2e8a9bc2927c0b287974fe6916c",
+  "base_commit": "02e8454b402f17bdda6a99a11008c0ac6b6ab865",
+  "recorded_on": "f6e1d958dad9d752315977e440cab73da24d996e",
+  "recorded_at": "2026-12-18",
+  "engine_version": "d6da8222d546bc3e",
+  "base_engine_version": "2b5894b1a7aa7300",
+  "registry_version": "077fd717bb45c455",
+  "base_registry_version": "e2869279eca9c5a2",
+  "screener_tree": "4be3c8b53e269c1938f6716380ff35f7378f286a97c8c4bae217df65b034ff81",
   "screener_files": 25,
   "exec": {
     "section": "EXEC-CHART-PATTERNS",
-    "decision": "Gas both. (F3 and F4, 2026-12-17); CP55 B: \"B — Worker hanya untuk halaman Pattern Scan; I68 hanya di Terminal.\"",
-    "date": "2026-12-17"
+    "decision": "Ok semua. Jalankan (the user 2026-12-18, EXEC-CHART-PATTERNS, after \"yes\" to the four questions); CP71 A \"A ya\"; CP74 A \"yes\"",
+    "date": "2026-12-18"
   },
-  "note": "screener-registry.json regenerated: the registry version of the I68 row (formula_version of every entry) and the generator's discrete shortcut (ERRORS M837); I68 itself is not in it (CP55 B)"
+  "note": "screener-registry.json regenerated for I68's registry row (the hidden_types and status params, Show without Active only); the Screener computes no I68 (terminal_only)"
 }
