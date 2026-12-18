@@ -1840,6 +1840,6 @@ Berlaku untuk setiap garis yang sudah bisa di-alert: indikator overlay, garis di
 **Nama disetujui user 2026-12-18:** "sudah cocok" (Above By / Below By). Contoh user: FL43 Sell VWAP · Rolling, alert
 saat harga menyentuh 2 std dev di bawah garisnya (sumber Low, Below By 2 std dev).
 
-**Pertanyaan terbuka (ditanya saat rencana eksekusi disusun):** deviasi standar dari
+**Pertanyaan terbuka (ditanya 2026-12-18, register UD455):** deviasi standar dari
 selisih harga−garis (usulan) atau dari harga saja; N bar untuk deviasi standar (bawaan dan batasnya); apakah Screener dan
 Backtest ikut menawarkan kondisi ini (tata bahasa kondisi dipakai bersama, jadi ia lolos uji look-ahead di ketiganya).
