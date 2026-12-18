@@ -9012,7 +9012,7 @@ in its staleness check.
 - **Symptom:** the engine checker of the re-check (Sonnet 5.5 high, on `2527ad60`): a point after the last bar of a weekly or monthly chart was placed by weekdays, 5 to 21 times too far (E2-01, T-08 fixed for intraday only); a catch-up after an outage spent the 50-firing cap on the oldest log-only firings, so a real hit of the last hour was never sent (E2-02, the rest of T-04); "Add alert on <indicator>" was offered for an indicator with no alertable output and opened on Price / Close (E2-03, the rest of T-06); a change of a pane's settings re-armed a finished once alert whose line is on that pane (E2-04); a line on a price-scale overlay or pane of FL18, FL19, FL20, FL44 or FL45 was refused with a wrong reason while the same output was accepted in a test (E2-05); a two-valued direction code made a state could only be alerted when it turned to 1 (E2-06); a position's level kept being read after its drawn end (E2-07, T-09 part 2); future intraday points assumed every day has the newest full day's times (IDX Friday sessions differ) (E2-08).
 - **Root cause (verified):** `shared/alert-geometry.ts` stepped future points by weekdays for every timeframe and sampled the running day's times; `engine.ts` took candidates oldest first up to the cap; the legend's offer read the registry without the output kinds; the follow-up of a pane's settings re-armed on any moved field; `conditions.ts` refused before its daily test; `alert-output-kinds.json` listed I09, I12 and I54's codes as `direction`.
 - **General class:** a rule fixed on the path observed and not on the others the same mechanism reaches (KS-24).
-- **Solution:** `periodOf` places weekly and monthly future points by period; real hits first and log-only ones fill the rest (a once alert gets one log-only and its first real hit); `hasAlertKind` decides the offer; a stopped alert re-arms only when its timeframe, trigger or expiry moved; the daily test before the refusal; I09, I12 and I54 `value` (I68 `none`); `weekdayTimes` per weekday without the running day. E2-07 is the user's decision (UD348: should a position alert stop at its drawn right edge?).
+- **Solution:** `periodOf` places weekly and monthly future points by period; real hits first and log-only ones fill the rest (a once alert gets one log-only and its first real hit); `hasAlertKind` decides the offer; a stopped alert re-arms only when its timeframe, trigger or expiry moved; the daily test before the refusal; I09, I12 and I54 `value` (I68's breakouts are events since ERRORS M852 (4) on `main`, kept in the merge); `weekdayTimes` per weekday without the running day. E2-07 is the user's decision (UD348: should a position alert stop at its drawn right edge?).
 - **Status:** E2-01 to E2-06 and E2-08 fixed in `0d78c6e2`, not deployed; tested by its author only (the worker's tests, the geometry tests). E2-07 open (UD348).
 - **Lesson:** a re-check reads the mechanism on every path; the rest of a partly fixed item is a finding of its own.
 
@@ -9513,21 +9513,50 @@ in its staleness check.
 - **Status:** fixed on the branch; tested by its author only (`verification/refine17/seg_dark.mjs`, 9 pages, both themes).
 - **Lesson:** a state token needs its dark value; a page that copies the system carries a tested copy.
 
-### M852 — CI on `main` `6e24ba60` (another session's push, EXEC-CHART-PATTERNS): the guide's pointers, the capability count of the two sessions' migrations, and Pattern Scan without a teaser (found 2026-12-17 in the sync before the M3 deploy; two parts fixed in the merge `4e5cb03e`, one part the other execution's)
+### M852 — CI on `main` `6e24ba60` (another session's push, EXEC-CHART-PATTERNS): the guide's pointers, the capability count of the two sessions' migrations, and Pattern Scan without a teaser (found 2026-12-17 in the sync before the M3 deploy; two parts fixed in the merge `4e5cb03e`; three more parts (the teaser, the alert kinds of I68, the relay walk) found and fixed by EXEC-CHART-PATTERNS in `a1889131`, `bb234cdf` and `b480d92e`, on `main` and the beta since `5b6ab40d`)
 
 - **Symptom:** run of `6e24ba60`, Backtest look-ahead gate, job screener-worker: the four `SCREENER_ONBOARDING.md`
   pointers into `apps/edge-bff/app/main.py` not on their symbols (the other session's lines moved them). On the merged code
   (and on `6e24ba60` alone, run in a worktree): `tests/test_plan_catalog.py::test_every_seed_capability_has_a_plain_meaning`
   "assert 80 == 79" and `tests/test_tab_states.py::test_every_tab_with_a_view_has_a_teaser_...` "AssertionError: pattern_scan".
+  (4) Found by EXEC-CHART-PATTERNS in its CI read (the run's job edge-bff was cancelled after 35 minutes by the next push of
+  `main`, the workflow's concurrency, so it showed no result) with the whole edge-bff suite on the merged code: `tests/test_alert_output_kinds.py::test_every_indicator_output_has_a_known_kind_and_no_key_is_stale`
+  "I68 outputs without an alert kind: ['breakout_up', 'breakout_down']". (5) The same run:
+  `tests/test_decisions_small.py::test_no_private_key_or_internal_address_of_terminal_api_reaches_a_page` and its self-test
+  "/api/pattern-scan/v1/scan: add the family v1 to FAMILY_SAMPLE".
 - **Root cause (verified, the logs and the migrations):** (1) the guide's pointers, the class of M848; (2) the count pinned 79
   after this branch's `20261217_013` (alerts.view, alerts.teaser); EXEC-CHART-PATTERNS's `20261217_021` adds
   `pattern_scan.view`, each side right alone, 80 together; (3) `pattern_scan.view` has no `pattern_scan.teaser`, which the
   tab test asks of every tab with a view; Pattern Scan is a lab tab (CP53 B: its rail entry goes only to its holders).
+  (4) EXEC-TERMINAL-ALERTS A2 asks an alert kind of every indicator output (`shared/alert-output-kinds.json`, kept by
+  hand); I68 (EXEC-CHART-PATTERNS F4) was added before that file reached the branch, so neither side listed it.
+  (5) the relay walk takes every route behind `terminal_access.guard` for a route that relays terminal-api's answers to
+  a page; the Pattern Scan routes are behind it to refuse a page-sent terminal header, but read terminal-api's `/state`
+  only for the data versions, with the owner's headers, and answer from the worker and the store: the walk could neither
+  name their family nor reach them (verified: `app/pattern_scan.py` routes, `read_state`; the walk's fake client is
+  terminal-api's). The author of `6e24ba60` did not run `test_decisions_small` nor `test_alert_output_kinds`.
 - **Solution:** (1) and (2) in the merge `4e5cb03e`: the pointers moved to the merged file (the pointer test passes), the count
   80 with both migrations named. (3) not changed here: whether a lab tab needs a teaser (a migration) or the test leaves lab
-  tabs out is EXEC-CHART-PATTERNS's decision; told to the user with the M3 report.
-- **Status:** (1), (2) fixed in `4e5cb03e`, on `main` and the beta since `a7f743ce`; (3) open, EXEC-CHART-PATTERNS's (owner: that
-  execution; trigger: its CI read).
+  tabs out is EXEC-CHART-PATTERNS's decision; told to the user with the M3 report. (3), (4), (5) by EXEC-CHART-PATTERNS,
+  as the Status says; (5): `terminal_access.guard(base, relays=True)` says whether a route's answer carries
+  terminal-api's; the walk takes only the relaying routes; Pattern Scan passes `relays=False` and
+  `tests/test_pattern_scan.py` plants private values and an internal address into its `/state` and finds none in any
+  answer of its four routes (the state read and used).
+- **Status:** (1), (2) fixed in `4e5cb03e`, on `main` and the beta since `a7f743ce`; (3) fixed by EXEC-CHART-PATTERNS (its CI read of `6e24ba60`, 2026-12-17) in
+  `a1889131`, on `main` and the beta since `5b6ab40d`: the test asks the teaser flag of every released tab and, of a lab tab, that no plan
+  holds its teaser (a lab tab is handed only to the holders of its view, CP53 B, so it has no lock page); the release
+  of a lab tab adds `<tab>.teaser` with a forward migration and the user decides who holds it (LIVE_PROMOTION.md section
+  3). No migration and no right changed. The author of `6e24ba60` ran the plan-rights snapshot but not
+  `test_plan_catalog` nor `test_tab_states` on the merged result: the lesson below is that author's too. Tested by its
+  author only (`test_tab_states`, `test_plan_catalog`, `test_lab_tabs`, `test_live_switch`, `test_guest`,
+  `test_plan_rights_snapshot`: 64 passed); RECHECK `errors/M852-3`.
+  (4) fixed in `bb234cdf` (EXEC-CHART-PATTERNS): `I68` `breakout_up` and `breakout_down` are `event` (each is 1 on the
+  session a pattern confirms its breakout, its `cond`); the release filter leaves the lab id out of public builds.
+  Tested by its author only (`test_alert_output_kinds` 3 passed, the Terminal's alert tests 5 passed); RECHECK
+  `errors/M852-4`. (5) fixed in `b480d92e`: tested by its author only (`test_pattern_scan`, `test_decisions_small`,
+  `test_terminal_access` 56 passed); RECHECK `errors/M852-5`. The whole edge-bff suite on the merged branch before (5):
+  1,420 passed, 3 failed (the two of (5), and `test_terminal_fix_round.py::test_a_browser_copy_named_only_by_its_etag_counts_once_an_hour`,
+  which fails in this container on `fd7e8b76` too and passed in CI there: not this work's).
 - **Lesson:** a sync before a deploy runs the tests that pin counts and lists on the merged result, and reads the CI of the
   `main` it merges (M849's class).
 
@@ -9721,7 +9750,8 @@ in its staleness check.
   author only (the lab, bundle, image and built-page tests, the real lab build served whole to the owner; the lab build holds
   I63 and the public one does not); re-check waiting (RECHECK.md).
 - **Re-check:** agents_20261217-alerts (5 agents Sonnet 5.5 medium, 2026-12-17, on `743a3ce1`): fixed (agent P: the lab build names I63 "Alpha · Alpha Stochastic", the Alpha filter finds it).
-### M840 — The Terminal indicator I68 broke three Terminal rules and its Terminal-only listing put a lab name into the public Backtest registry (found 2026-12-17 by the Terminal's own test suite before any deploy; fixed in `421997f5` on the beta since `6e24ba60` (that session's deploy, recorded with M3), tested by its author only)
+
+### M840 — The Terminal indicator I68 broke three Terminal rules and its Terminal-only listing put a lab name into the public Backtest registry (found 2026-12-17 by the Terminal's own test suite before any deploy; fixed in `421997f5` on `main` and the beta since `6e24ba60` (2026-12-17), tested by its author only)
 
 - **Symptom:** `npx vitest run` in `apps/edge-bff/terminal` failed five tests after I68 (EXEC-CHART-PATTERNS F4):
   `crosshair_lead` ("app/indicators.ts listens to the price chart's crosshair; use ctx.onCross"), `intl_cache` (three
@@ -9746,11 +9776,11 @@ in its staleness check.
   the left price scale's width taken off; the listeners removed when the drawing is detached, which the click listener was
   not); prices through `numberFormat`; no Alpha group; `shared/release-filter.mjs` filters the `terminal_only` list by its
   ids as the indicators. The Terminal suite passes (1,732 tests).
-- **Status:** fixed on the session branch, not deployed; tested by its author only (RECHECK).
+- **Status:** fixed on `main` and the beta since `6e24ba60` (2026-12-17); tested by its author only (RECHECK).
 - **Lesson (Part D):** a new indicator runs its page's whole suite before it is called built (INDICATOR_BETA_TO_LIVE.md
   Part A step 9 already says so).
 
-### M839 — Every screener-worker publication would compute the chart-pattern indicator I68 for every stock, a lab item included, on the worker the live site shares (found 2026-12-17 by a test of the merged Pattern Scan backend; decided by the user, CP55 B, and fixed in `421997f5` on the beta since `6e24ba60` (that session's deploy, recorded with M3), tested by its author only)
+### M839 — Every screener-worker publication would compute the chart-pattern indicator I68 for every stock, a lab item included, on the worker the live site shares (found 2026-12-17 by a test of the merged Pattern Scan backend; decided by the user, CP55 B, and fixed in `421997f5` on `main` and the beta since `6e24ba60` (2026-12-17), tested by its author only)
 
 - **Symptom:** after the Pattern Scan backend was merged with I68 in the registries, its test "a scan stopped by a
   publication swap" (`apps/screener-worker/tests/patterns.test.ts`) failed on every run: the scan of 40 synthetic stocks
@@ -9771,7 +9801,7 @@ in its staleness check.
 - **Lesson (Part D):** a formula enters every place the registry reaches (Terminal, Backtest, Screener, its pre-warm, the
   CI generators); before adding an expensive one, its cost is measured where each of those runs it.
 
-### M838 — The workers' engine versions missed modules their formulas import: the chart-pattern engine of I68 and the flow indicators' broker-list rule (found 2026-12-17 by the agent building the Pattern Scan backend; fixed in `63beeb4b` on the beta since `6e24ba60` (that session's deploy, recorded with M3), tested by its author only)
+### M838 — The workers' engine versions missed modules their formulas import: the chart-pattern engine of I68 and the flow indicators' broker-list rule (found 2026-12-17 by the agent building the Pattern Scan backend; fixed in `63beeb4b` on `main` and the beta since `6e24ba60` (2026-12-17), tested by its author only)
 
 - **Symptom:** the backtest-worker's `engine_version` and the screener-worker's `screener_engine` are hashes over the files
   their `src/version.ts` lists, and every result cache is keyed on them. The lab indicator I68 (EXEC-CHART-PATTERNS F4)
@@ -9792,11 +9822,11 @@ in its staleness check.
   hand. Both versions change at the next deploy of each worker, which empties their result caches once.
 - **Also:** the new `alert-worker` (from `main`, EXEC-TERMINAL-ALERTS) loads the lab module too, and its image did not copy
   the engine (`check_image_imports.mjs`: 18 modules missing); its Dockerfile copies it since the merge `80641b18`.
-- **Status:** fixed on the session branch, not deployed; tested by its author only (RECHECK).
+- **Status:** fixed on `main` and the beta since `6e24ba60` (2026-12-17); tested by its author only (RECHECK).
 - **Lesson (Part D):** a hash that stands for "the code that decides an answer" is derived from the code that runs (the
   import graph of the start command), not listed; what it leaves out on purpose is named with the reason.
 
-### M837 — The Screener registry generator would take over an hour with the chart-pattern indicator I68, and the registry check in CI as long (found 2026-12-17 while adding I68; fixed in `63beeb4b` on the beta since `6e24ba60` (that session's deploy, recorded with M3), tested by its author only)
+### M837 — The Screener registry generator would take over an hour with the chart-pattern indicator I68, and the registry check in CI as long (found 2026-12-17 while adding I68; fixed in `63beeb4b` on `main` and the beta since `6e24ba60` (2026-12-17), tested by its author only)
 
 - **Symptom:** `npm run registry` in `apps/edge-bff/screener` was stopped after 900 s with I68 (EXEC-CHART-PATTERNS F4)
   in the registries; the committed check (`tests/core/registry-check.test.mjs`, two runs at once under a 25-minute
@@ -9825,11 +9855,11 @@ in its staleness check.
   a bar), I68 costs about 65 µs a bar, so its first screen is planned as cheap and the whole market (about 1.33 M daily
   bars) takes about 1.5 minutes of compute; and every publication pre-warms it for every stock (ERRORS M839); asked as
   CP52 (register).
-- **Status:** fixed on the session branch, not deployed; tested by its author only (RECHECK).
+- **Status:** fixed on `main` and the beta since `6e24ba60` (2026-12-17); tested by its author only (RECHECK).
 - **Lesson (Part D):** a probe that runs a formula thousands of times decides what it can from the cheap runs first; a
   setting that only changes a drawing is not a parameter of the formula.
 
-### M836 — Chart pattern engine before the final test: 19 findings of the independent code review (found 2026-12-17 by three reviewers, run `wf_b2103e3b-7d5`; 17 fixed in `86aa5737` and `dd4cb48e` on the beta since `6e24ba60` (that session's deploy, recorded with M3); re-checked 2026-12-17 by run `wf_47c74012-d28`: 16 fixed, 1 partly and completed in `5328170d`, that completion tested by its author only; 2 accepted by the user, CP46)
+### M836 — Chart pattern engine before the final test: 19 findings of the independent code review (found 2026-12-17 by three reviewers, run `wf_b2103e3b-7d5`; 17 fixed in `86aa5737` and `dd4cb48e` on `main` and the beta since `6e24ba60` (2026-12-17); re-checked 2026-12-17 by run `wf_47c74012-d28`: 16 fixed, 1 partly and completed in `5328170d`, that completion tested by its author only; 2 accepted by the user, CP46)
 
 - **Symptom:** the engine at `a3ee9311` (apps/edge-bff/chartpatterns, research stage, used by no page or worker) passed its
   73 tests and the replay's causality probe. Three reviewers (Opus 5.5 medium, read-only, the user's choice 2026-12-17:
@@ -9879,7 +9909,7 @@ in its staleness check.
   training sets replayed before and after: every confirmed first-of-group pattern is still there at the same bar with the
   same levels (26,583 of 26,584; 28,743 of 28,746; 47,498 of 47,501), the others are the 4 triangle groups above and
   twins merged.
-- **Status:** 17 fixed on the session branch. Re-check (rule 8, the user 2026-12-17: "Uji ulang 1 agen"; run
+- **Status:** 17 fixed; on `main` and the beta since `6e24ba60` (2026-12-17). Re-check (rule 8, the user 2026-12-17: "Uji ulang 1 agen"; run
   `wf_47c74012-d28`, 1 agent Opus 5.5 medium, the original findings from the ledger, probes re-run and new ones): 16
   fixed, A-DEF-1 partly (pole.ts fixed, but base.ts still gave the leg start of a base on a band pole the knownAt of an
   earlier swing: 63 of the probe's patterns, all bases; no signal moves). Completed in `5328170d` (base.ts takes the pole
@@ -9894,7 +9924,7 @@ in its staleness check.
   lists; derive it from the type or compare everything and name the exceptions. A limit and the length it limits are
   counted by one function.
 
-### M835 — Chart pattern engine, first build: 14 findings of the independent review before any picture was judged (found 2026-12-14 by the reviewer of EXEC-CHART-PATTERNS step 1.3; fixed in `d14da8c0` and `958498bf` on the beta since `6e24ba60` (that session's deploy, recorded with M3); tested by its author only)
+### M835 — Chart pattern engine, first build: 14 findings of the independent review before any picture was judged (found 2026-12-14 by the reviewer of EXEC-CHART-PATTERNS step 1.3; fixed in `d14da8c0` and `958498bf` on `main` and the beta since `6e24ba60` (2026-12-17); tested by its author only)
 
 - **Symptom:** the engine of `c02916b` (apps/edge-bff/chartpatterns, research stage, used by no page or worker) passed its
   own 13 tests and the replay's causality probe, and its author's look at 12 detections. The independent reviewer
@@ -9934,7 +9964,7 @@ in its staleness check.
   (`958498bf`); R2's gate became a null target. **Not covered:** R12 is kept by design (one signal per pole end). Before the fix the
   replay printed final-test counts and outcomes (in this session's reports to the user: 309 test candidates with a
   breakout): no rule or threshold was changed on them, and the snapshot and its universe have changed since.
-- **Status:** every part fixed or decided, in `d14da8c0` and `958498bf` on the session branch, not deployed; tested by its
+- **Status:** every part fixed or decided, in `d14da8c0` and `958498bf` on `main` and the beta since `6e24ba60` (2026-12-17); tested by its
   author only (RECHECK rows `check/CP-REVIEW-20261214/R1` to `R14`).
 - **Lesson for new data:** none for data. For a check: compare the whole of what must not change, and prove the check
   with a mutant.
@@ -17407,8 +17437,8 @@ in its staleness check.
     catalogs to every principal.
   - SERVE-3, TR-13 (high once a lab tab exists): a lab tab's rail entry, route, frame wrapper and words are in the public
     shell, and `auth/config` names it on the live site.
-    *Built 2026-12-17 (EXEC-CHART-PATTERNS CP53 B, the user: "membangun dukungan tab lab dulu"), in `e28ecdfc` on the
-    session branch `claude/clever-dijkstra-2od7tz`, not deployed, tested by its author only:* a lab tab is declared in
+    *Built 2026-12-17 (EXEC-CHART-PATTERNS CP53 B, the user: "membangun dukungan tab lab dulu"), in `e28ecdfc`, on `main`
+    and the beta since `6e24ba60` (2026-12-17), tested by its author only:* a lab tab is declared in
     `catalog/lab_tabs.json`, edge-bff hands its rail entry only to the principals holding it (`lab_tabs` in the session
     answer), the shell draws and routes it, and no public shell file names it; `LAB_TAB_HELD_UNTIL` is closed.
   - Optional: SERVE-2 (the lab files' private cache after sign-out), SERVE-4 (the Terminal's worker has no error

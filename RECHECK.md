@@ -174,7 +174,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal multi-chart: setelan chart 2-4 per tab | `feature/refine17-ud424` | Charts 2-4 settings per workspace tab | `0cee09f62` | beta |
 | Terminal: pilihan EDGE algo sebagai Both | `feature/refine17-ud428` | EDGE algo picks added as Both | `62eec6b15`, `14f6edf29` | beta |
 
-## Menunggu uji ulang: 812 item
+## Menunggu uji ulang: 815 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -394,6 +394,9 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: dialog alert 1:1 dengan mockup | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
 | Halaman Alerts: Notification settings | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
 | Terminal: suara alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Tab lab: hak teaser | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Alert: jenis output I68 | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Pattern Scan: rute dan data terminal-api | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2277,11 +2280,29 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M913` | Choosing an alert sound played nothing | `6cca8638` | branch | M913 | 0 |
 
+### Tab lab: hak teaser (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M852-3` | Pattern Scan, a lab tab, had no teaser flag that the tab-state test asks of every tab | `a1889131` | beta | M852 | 0 |
+
+### Alert: jenis output I68 (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M852-4` | I68's two outputs had no alert kind, which test_alert_output_kinds asks of every indicator output | `bb234cdf` | beta | M852 | 0 |
+
+### Pattern Scan: rute dan data terminal-api (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M852-5` | The relay walk of test_decisions_small could not reach the Pattern Scan routes (guarded, but not relaying terminal-api) | `b480d92e` | beta | M852 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 812 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 815 |
 | `fixed` | diuji ulang agen lain: beres | 294 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 14 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2291,7 +2312,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 148 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 51 |
-| **Total** | | **1451** |
+| **Total** | | **1454** |
 
 Dari 116 baris `open`, 47 punya baris pemilik di PLAN.md atau EXEC.md dan 69 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

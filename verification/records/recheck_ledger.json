@@ -38524,6 +38524,87 @@
    "fix_note": "ERRORS M913",
    "author_test": "By its author only: tests/test_alerts_page.py test_a_sound_chosen_in_the_terminal_plays_in_the_shell",
    "evidence": "ERRORS_AND_SOLUTIONS.md M913"
+  },
+  {
+   "key": "errors/M852-3",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Tab lab: hak teaser",
+   "run": "",
+   "finding_id": "M852-3",
+   "title": "Pattern Scan, a lab tab, had no teaser flag that the tab-state test asks of every tab",
+   "finding": "ERRORS M852 (3): on main 6e24ba60, tests/test_tab_states.py::test_every_tab_with_a_view_has_a_teaser_and_a_teaser_is_held_only_where_nothing_else_is failed with AssertionError: pattern_scan (pattern_scan.view from migration 20261217_021, no pattern_scan.teaser).",
+   "errors": [
+    "M852"
+   ],
+   "fix_commits": [
+    "a1889131"
+   ],
+   "fix_note": "apps/edge-bff/tests/test_tab_states.py: the teaser flag asked of released tabs; no plan holds a lab tab's teaser; LIVE_PROMOTION.md section 3: a lab tab's release adds <tab>.teaser",
+   "runs_on": "beta",
+   "author_test": "By its author only: test_tab_states, test_plan_catalog, test_lab_tabs, test_live_switch, test_guest, test_plan_rights_snapshot 64 passed on a local test database",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run test_tab_states on main; check that a released tab without a teaser still fails it and that a plan holding a lab tab's teaser fails it; check the release steps of LIVE_PROMOTION.md section 3 name the teaser.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M852",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M852-4",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Alert: jenis output I68",
+   "run": "",
+   "finding_id": "M852-4",
+   "title": "I68's two outputs had no alert kind, which test_alert_output_kinds asks of every indicator output",
+   "finding": "ERRORS M852 (4): on the merged code of main 6e24ba60, tests/test_alert_output_kinds.py::test_every_indicator_output_has_a_known_kind_and_no_key_is_stale failed: \"I68 outputs without an alert kind: ['breakout_up', 'breakout_down']\".",
+   "errors": [
+    "M852"
+   ],
+   "fix_commits": [
+    "bb234cdf"
+   ],
+   "fix_note": "apps/edge-bff/shared/alert-output-kinds.json: I68 breakout_up and breakout_down are event",
+   "runs_on": "beta",
+   "author_test": "By its author only: test_alert_output_kinds 3 passed; terminal npx vitest run tests/alert 5 passed",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta as the admin: the Terminal's alert dialog on I68 offers 'Appears' for both outputs; a public build of the Terminal holds no I68 kind; test_alert_output_kinds on main.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M852",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M852-5",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: rute dan data terminal-api",
+   "run": "",
+   "finding_id": "M852-5",
+   "title": "The relay walk of test_decisions_small could not reach the Pattern Scan routes (guarded, but not relaying terminal-api)",
+   "finding": "ERRORS M852 (5): on the merged code of main 6e24ba60, tests/test_decisions_small.py::test_no_private_key_or_internal_address_of_terminal_api_reaches_a_page and test_the_walk_finds_a_relay_without_the_filter failed: \"/api/pattern-scan/v1/scan: add the family v1 to FAMILY_SAMPLE\".",
+   "errors": [
+    "M852"
+   ],
+   "fix_commits": [
+    "b480d92e"
+   ],
+   "fix_note": "app/terminal_access.py guard(base, relays=True); app/pattern_scan.py relays=False; tests/test_decisions_small.py walks relaying routes only; tests/test_pattern_scan.py plants private values into /state and finds none in the four routes' answers; verification/pattern_scan/CONTRACT.md",
+   "runs_on": "beta",
+   "author_test": "By its author only: test_pattern_scan, test_decisions_small, test_terminal_access 56 passed on a local test database",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Check that every route whose answer carries terminal-api's data still relays (relays=True) and is walked; that a Pattern Scan answer can carry nothing of /state (read pattern_scan.py's use of read_state); that a page-sent terminal header is still refused on the Pattern Scan routes (400).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M852",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
