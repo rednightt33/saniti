@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="/edge-boot.js"></script>
 <title>EDGE</title>
-<link rel="icon" href="/favicon.svg?v=20261103" type="image/svg+xml">
-<link rel="icon" href="/favicon-32.png?v=20261103" type="image/png" sizes="32x32">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261103">
+<link rel="icon" href="/favicon.svg?v=20261218" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png?v=20261218" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261218">
 <style>/*! tailwindcss v4.2.1 | MIT License | https://tailwindcss.com */
 @import url('/fonts/inter-400-700.css');
 @layer properties;
@@ -411,9 +411,11 @@ button:disabled {
   height: 32px;
   display: grid;
   place-items: center;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  border-radius: var(--radius-sm);
+  /* the EDGE logo (the user 2026-12-18, "Favicon and header"): the favicon's drawing; the "E" stays for screen readers */
+  background: url(/favicon.svg?v=20261218) center/cover no-repeat;
+  color: transparent;
+  user-select: none;
+  border-radius: 7px;
   font-weight: 600;
   letter-spacing: 0;
 }
@@ -9999,7 +10001,7 @@ html .app .topbar .pages-btn:focus-visible,.pages-menu>button:focus-visible{outl
 .app.slim-top .edge-side-chat{top:0}
 .app.slim-top .terminal-page{height:100vh}
 .side-nav .side-brand{margin-bottom:6px}
-.side-nav .side-brand .brand-mark{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--text,#111);color:var(--surface,#fff);font-weight:700}
+.side-nav .side-brand .brand-mark{display:grid;place-items:center;width:32px;height:32px;border-radius:7px;background:url(/favicon.svg?v=20261218) center/cover no-repeat;color:transparent;user-select:none;font-weight:700}
 .side-nav .side-actions{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:4px;padding-top:10px;border-top:1px solid var(--border);width:36px}
 .side-nav .side-actions>button{width:36px;height:36px}
 .side-nav .side-account{position:relative;display:grid;place-items:center;margin-top:4px}
@@ -10552,7 +10554,7 @@ html .app svg.icon{stroke-width:1.6;}
 html .app .topbar{height:var(--h-top);gap:var(--s-6);padding:0 var(--s-8);border-bottom:1px solid var(--border);background:var(--surface);font-size:var(--t-body);line-height:normal;color:var(--text);}
 html .app .topbar .brand{gap:10px;letter-spacing:.14em;font-size:var(--t-symbol);font-weight:400;line-height:normal;}
 html .app .topbar .brand strong{font-weight:700;}
-html .app .topbar .brand-mark{width:32px;height:32px;border-radius:var(--r-sm);background:var(--text);color:var(--surface);font-size:var(--t-symbol);font-weight:600;letter-spacing:0;}
+html .app .topbar .brand-mark{width:32px;height:32px;border-radius:7px;background:url(/favicon.svg?v=20261218) center/cover no-repeat;color:transparent;user-select:none;font-size:var(--t-symbol);font-weight:600;letter-spacing:0;}
 html .app .topbar nav{margin-left:var(--s-4);}
 html .app .topbar nav button{height:100%;padding:0 var(--s-6);border-radius:0;font-size:var(--t-title);font-weight:500;line-height:normal;color:var(--text-2);background:transparent;}
 html .app .topbar nav button:hover{color:var(--text);background:transparent;}

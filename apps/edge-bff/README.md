@@ -511,6 +511,12 @@ Limitations written out (Word has no folded sections) and the footer. Tests: `te
   characters wraps within 14ch, the AI answer's copy button reads "Copy", the sticky panel heads use the panel colour,
   and the favicon and app icons use the new round EDGE mark.
 - Tests: `tests/test_ui_1019b.py`.
+- The EDGE logo (the user 2026-12-18: "no 7 ya", then "Favicon and header"): a soft "E" (rounded corners) on a square with
+  rounded corners, a cool slate gradient (`#0e1116` to `#334155`, a `#7c8ea8` glow at the bottom right). `static/favicon.svg`
+  is its drawing, `favicon-32.png` its 32 px copy, `apple-touch-icon.png` the 180 px square (the phone rounds its corners);
+  the header's `.brand-mark` (the shell's top bar and side bar, the Radar's side bar) shows the same drawing, its "E" kept
+  for screen readers. The links carry `?v=20261218` (a browser keeps a favicon by its URL). The shared card's logo
+  (`static/edge-logo.svg`, `EDGE_LOGO_SVG` in the PNG/PDF exports) keeps its round mark.
 
 ### Answer head and composer polish (EXEC 2026-10-20, user screenshots)
 
