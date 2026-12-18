@@ -64,7 +64,7 @@ def test_a_firing_reaches_the_open_shell_as_a_toast_with_the_red_dot(settings, s
                     owner = c.execute("SELECT owner_key FROM edge_bff.sessions ORDER BY created_at DESC LIMIT 1").fetchone()['owner_key']
                 aid = put_alert(store, owner)
                 s = A.AlertStore(store, 'beta')
-                assert s.apply({'firing_id': 'f1', 'alert_id': aid, 'bar_time': '2026-12-17', 'values': {'close': 4580}}, lambda k: _Can(), 60) is not None
+                assert s.apply({'firing_id': 'f1', 'alert_id': aid, 'bar_time': '2026-12-17', 'values': {'close': 4580}}, lambda k: _Can()) is not None
                 toast = page.locator('.edge-alert-toast', has_text='INTQ breakout')
                 toast.wait_for(timeout=15000)
                 assert 'INTQ at 4,580' in toast.inner_text()
@@ -77,7 +77,7 @@ def test_a_firing_reaches_the_open_shell_as_a_toast_with_the_red_dot(settings, s
                     c.execute('''INSERT INTO edge_bff.alert_settings(owner_key, settings) VALUES (%s, %s)
                         ON CONFLICT (owner_key) DO UPDATE SET settings = EXCLUDED.settings''',
                               (owner, Jsonb({'schedule': {'mode': 'custom', 'days': [1], 'from': '00:00', 'to': '00:01'}})))
-                s.apply({'firing_id': 'f2', 'alert_id': aid, 'values': {'close': 4590}}, lambda k: _Can(), 60)
+                s.apply({'firing_id': 'f2', 'alert_id': aid, 'values': {'close': 4590}}, lambda k: _Can())
                 page.wait_for_timeout(2500)
                 assert page.locator('.edge-alert-toast').count() == 0
                 assert errors == []
@@ -113,7 +113,7 @@ def test_the_shell_stream_comes_back_after_a_failed_answer_and_misses_nothing(se
                 page.wait_for_timeout(4500)                                 # the stream ended and its reconnect was refused
                 assert failed
                 A.AlertStore(store, 'beta').apply({'firing_id': 'gap1', 'alert_id': aid, 'bar_time': '2026-12-17', 'values': {'close': 4600}},
-                                                  lambda k: _Can(), 60)
+                                                  lambda k: _Can())
                 page.unroute('**/api/v1/alerts/stream*')
                 page.locator('.edge-alert-toast', has_text='INTQ at 4,600').wait_for(timeout=20000)
             finally:

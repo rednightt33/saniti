@@ -636,7 +636,7 @@ class AlertStore:
                                (Jsonb(state), alert_id, self.site)).rowcount
         return n
 
-    def apply(self, firing, principal_of, budget, now=None):
+    def apply(self, firing, principal_of, now=None):
         """One firing from the worker (CONTRACT.md section 5): the trigger state, the schedule, the email limits, the log row,
         the outbox row; idempotent by its firing id (a firing handed again after a lost acknowledgement writes nothing).
         Returns the log row's id, or None when nothing was written (the alert is gone, not active, or a repeat)."""
@@ -681,7 +681,7 @@ class AlertStore:
                     if a['notify'].get(k):
                         sent[k] = 'sent' if open_now else 'muted_schedule'
                 if a['notify'].get('email'):
-                    sent['email'] = self._email(c, a, p, open_now, budget, fired, text, bar_time, data_date, late, values)
+                    sent['email'] = self._email(c, a, p, open_now, fired, text, bar_time, data_date, late, values)
             row = c.execute('''INSERT INTO edge_bff.alert_events(alert_id, owner_key, site, firing_id, alert_name, ticker, timeframe,
                     fired_at, bar_time, data_date, late, message, "values", sent)
                     VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING event_id''',
@@ -689,14 +689,20 @@ class AlertStore:
                              bar_time if isinstance(bar_time, str) else None,
                              date.fromisoformat(data_date) if isinstance(data_date, str) else None, late, text,
                              Jsonb(values), Jsonb(sent))).fetchone()
-            # ERRORS T-04: a log-only firing does not spend a "once only" alert (the worker reads on)
-            c.execute('''UPDATE edge_bff.alerts SET last_fired_at=%s, status=CASE WHEN trigger='once' AND NOT %s THEN 'triggered' ELSE status END,
+            # ERRORS T-04: a log-only firing does not spend a "once only" alert (the worker reads on). UD346 B (the user
+            # 2026-12-18: "B", ERRORS M909 D-05): a once alert stops only when something reached the person (a toast, a
+            # browser notification or an email went); one muted by its schedule or over its email limit keeps reading,
+            # and fires again on a later bar. An alert that sends nothing at all (every channel off) has the Log as its
+            # only channel and stops on its firing.
+            reached = any(v == 'sent' for v in sent.values()) or not any(a['notify'].get(k) for k in ('toast', 'browser', 'email'))
+            spent = not log_only and reached
+            c.execute('''UPDATE edge_bff.alerts SET last_fired_at=%s, status=CASE WHEN trigger='once' AND %s THEN 'triggered' ELSE status END,
                 state=CASE WHEN %s::jsonb IS NULL THEN state ELSE %s::jsonb END WHERE alert_id=%s''',
-                      (fired, log_only, Jsonb(firing['state']) if isinstance(firing.get('state'), dict) else None,
+                      (fired, spent, Jsonb(firing['state']) if isinstance(firing.get('state'), dict) else None,
                        Jsonb(firing['state']) if isinstance(firing.get('state'), dict) else None, a['alert_id']))
             return row['event_id']
 
-    def _email(self, c, a, p, open_now, budget, now, text, bar_time, data_date, late, values=None):
+    def _email(self, c, a, p, open_now, now, text, bar_time, data_date, late, values=None):
         if not open_now:
             return 'muted_schedule'
         day = now.astimezone(WIB).date()
@@ -706,10 +712,8 @@ class AlertStore:
         limit = p.limit(EMAIL_KEY)                   # None: no row (the admin's '*'), no limit (the user 2026-12-17)
         if isinstance(limit, int) and not isinstance(limit, bool) and mine >= limit:
             return 'email_limit'
-        everyone = c.execute('''SELECT count(*) AS n FROM edge_bff.alert_events WHERE fired_at >= %s AND (sent->>'email')='sent' ''',
-                             (start,)).fetchone()['n']
-        if everyone >= budget:
-            return 'email_limit'
+        # UD347 C (the user 2026-12-18: "C", ERRORS M909 D-09): no cap for every account together, only each person's
+        # (the plan's terminal.alert_emails_day)
         to = c.execute('SELECT email FROM edge_bff.users WHERE owner_key=%s', (a['owner_key'],)).fetchone()
         if not to or not to['email']:
             return 'email_failed'
@@ -778,7 +782,7 @@ class AlertLoop:
         for f in got.get('firings') or []:
             fid = f.get('firing_id') if isinstance(f.get('firing_id'), str) else None
             try:
-                self.alerts.apply(f, self.principal_of, self.settings.alert_email_budget)
+                self.alerts.apply(f, self.principal_of)
             except LayoutError:
                 raise
             except Exception as e:

@@ -137,9 +137,9 @@ def test_a_firing_is_applied_once_with_its_trigger_schedule_and_log(app, store, 
     p = lambda key: app.app.state.auth.owner_principal(key) if hasattr(app.app.state, 'auth') else _star(key)
     fid = 'f-' + once['alert_id'] + '-2026-12-17'
     first = s.apply({'firing_id': fid, 'alert_id': once['alert_id'], 'bar_time': '2026-12-17', 'late': False,
-                     'values': {'close': 2560, 'value': 71.2, 'target': 70, 'time': '17 Dec'}}, _star, 60)
+                     'values': {'close': 2560, 'value': 71.2, 'target': 70, 'time': '17 Dec'}}, _star)
     assert first is not None
-    assert s.apply({'firing_id': fid, 'alert_id': once['alert_id'], 'values': {}}, _star, 60) is None     # a repeat writes nothing
+    assert s.apply({'firing_id': fid, 'alert_id': once['alert_id'], 'values': {}}, _star) is None     # a repeat writes nothing
     got = app.get(f'/api/v1/alerts/{once["alert_id"]}').json()
     assert got['status'] == 'triggered' and got['last_fired_at']
     log = app.get('/api/v1/alerts/log').json()
@@ -151,7 +151,7 @@ def test_a_firing_is_applied_once_with_its_trigger_schedule_and_log(app, store, 
     assert A.event_of(row)['data_words'] == '1D bar of Thu 17 Dec'                 # the stream sends event_of(row)
     assert row['sent'] == {'toast': 'sent', 'browser': 'sent'} and row['sound'] == NOTIFY['sound'] and row['ticker'] == 'BBRI'
     # a triggered (once) alert fires no more
-    assert s.apply({'firing_id': fid + 'b', 'alert_id': once['alert_id'], 'values': {}}, _star, 60) is None
+    assert s.apply({'firing_id': fid + 'b', 'alert_id': once['alert_id'], 'values': {}}, _star) is None
     assert app.post('/api/v1/alerts/log/read', headers=app.h, json={}).json() == {'read': 1}
     assert app.get('/api/v1/alerts/log').json()['unread'] == 0
     csv = app.get('/api/v1/alerts/log.csv')
@@ -159,9 +159,19 @@ def test_a_firing_is_applied_once_with_its_trigger_schedule_and_log(app, store, 
     # outside the owner's schedule: logged, not sent
     assert app.put('/api/v1/alerts/settings', headers=app.h, json={'schedule': {'mode': 'custom', 'days': [7], 'from': '01:00', 'to': '01:30'}}).status_code == 200
     bar = app.post('/api/v1/alerts', headers=app.h, json=alert(notify={**NOTIFY, 'email': False})).json()
-    s.apply({'firing_id': 'x1', 'alert_id': bar['alert_id'], 'values': {}}, _star, 60,
+    s.apply({'firing_id': 'x1', 'alert_id': bar['alert_id'], 'values': {}}, _star,
             now=datetime(2026, 12, 17, 3, tzinfo=timezone.utc))                     # a Thursday, 10:00 WIB
     assert app.get('/api/v1/alerts/log').json()['events'][0]['sent'] == {'toast': 'muted_schedule', 'browser': 'muted_schedule'}
+    # UD346 B (the user 2026-12-18: "B"): a once alert muted by its schedule is not spent; it fires again and stops when a
+    # notice reaches the person; one with every channel off stops on its firing (the Log is its only channel)
+    quiet = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='once', notify={**NOTIFY, 'email': False})).json()
+    s.apply({'firing_id': 'q1', 'alert_id': quiet['alert_id'], 'values': {}}, _star, now=datetime(2026, 12, 17, 3, tzinfo=timezone.utc))
+    assert app.get(f'/api/v1/alerts/{quiet["alert_id"]}').json()['status'] == 'active'
+    s.apply({'firing_id': 'q2', 'alert_id': quiet['alert_id'], 'values': {}}, _star, now=datetime(2026, 12, 19, 18, 10, tzinfo=timezone.utc))   # Sun 20 Dec 01:10 WIB: in the schedule
+    assert app.get(f'/api/v1/alerts/{quiet["alert_id"]}').json()['status'] == 'triggered'
+    mute = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='once', notify={'toast': False, 'browser': False, 'email': False, 'sound': None})).json()
+    s.apply({'firing_id': 'q3', 'alert_id': mute['alert_id'], 'values': {}}, _star, now=datetime(2026, 12, 17, 3, tzinfo=timezone.utc))
+    assert app.get(f'/api/v1/alerts/{mute["alert_id"]}').json()['status'] == 'triggered'
 
 
 class _P:
@@ -179,7 +189,7 @@ def _star(key):
     return _P()
 
 
-def test_email_limits_per_person_and_for_everyone_and_a_lapsed_plan(app, store):
+def test_email_limits_per_person_none_for_everyone_and_a_lapsed_plan(app, store):
     s = A.AlertStore(store, 'beta')
     with store.connect() as c:
         c.execute("UPDATE edge_bff.users SET email='owner@example.com' WHERE owner_key=(SELECT owner_key FROM edge_bff.users ORDER BY user_id LIMIT 1)")
@@ -188,20 +198,18 @@ def test_email_limits_per_person_and_for_everyone_and_a_lapsed_plan(app, store):
     when = datetime(2026, 12, 17, 3, tzinfo=timezone.utc)
     sent = []
     for k in range(4):
-        s.apply({'firing_id': f'e{k}', 'alert_id': a['alert_id'], 'values': {}}, lambda key: _P(emails=2), 60, now=when + timedelta(minutes=k))
+        s.apply({'firing_id': f'e{k}', 'alert_id': a['alert_id'], 'values': {}}, lambda key: _P(emails=2), now=when + timedelta(minutes=k))
     for e in app.get('/api/v1/alerts/log').json()['events']:
         sent.append(e['sent']['email'])
     assert sorted(sent) == ['email_limit', 'email_limit', 'sent', 'sent']           # 2 a day for this plan
     with store.connect() as c:
         assert c.execute("SELECT count(*) AS n FROM edge_bff.email_outbox WHERE purpose='alert'").fetchone()['n'] == 2
-    # the shared guard below the Resend quota: everyone's alert emails of the day
-    s.apply({'firing_id': 'g1', 'alert_id': a['alert_id'], 'values': {}}, _star, 2, now=when + timedelta(minutes=9))
-    assert app.get('/api/v1/alerts/log').json()['events'][0]['sent']['email'] == 'email_limit'
-    # the admin (no number): sent while the budget allows
-    s.apply({'firing_id': 'g2', 'alert_id': a['alert_id'], 'values': {}}, _star, 60, now=when + timedelta(minutes=10))
-    assert app.get('/api/v1/alerts/log').json()['events'][0]['sent']['email'] == 'sent'
+    # UD347 C (the user 2026-12-18): no cap for everyone together; the admin (no number) is sent however many went today
+    for k in range(3):
+        s.apply({'firing_id': f'g{k}', 'alert_id': a['alert_id'], 'values': {}}, _star, now=when + timedelta(minutes=9 + k / 10))
+        assert app.get('/api/v1/alerts/log').json()['events'][0]['sent']['email'] == 'sent'
     # a plan that no longer holds alerts: logged, nothing sent
-    s.apply({'firing_id': 'g3', 'alert_id': a['alert_id'], 'values': {}}, lambda key: _P(alerts=False), 60, now=when + timedelta(minutes=11))
+    s.apply({'firing_id': 'g9', 'alert_id': a['alert_id'], 'values': {}}, lambda key: _P(alerts=False), now=when + timedelta(minutes=11))
     assert app.get('/api/v1/alerts/log').json()['events'][0]['sent'] == {'toast': 'plan_ended', 'browser': 'plan_ended', 'email': 'plan_ended'}
 
 
@@ -213,7 +221,7 @@ def test_a_firing_for_a_bar_closed_over_an_hour_before_goes_to_the_log_only(app,
         c.execute('DELETE FROM edge_bff.email_outbox')
     a = app.post('/api/v1/alerts', headers=app.h, json=alert()).json()
     assert s.apply({'firing_id': 'old-bar', 'alert_id': a['alert_id'], 'bar_time': '2026-12-17T09:05', 'late': True, 'log_only': True,
-                    'values': {}}, _star, 60) is not None
+                    'values': {}}, _star) is not None
     e = app.get('/api/v1/alerts/log').json()['events'][0]
     assert e['late'] is True and e['sent'] == {'toast': 'too_late', 'browser': 'too_late', 'email': 'too_late'}
     assert e['data_words'] == '1D bar of Thu 17 Dec · late'
@@ -268,8 +276,8 @@ def test_without_the_worker_nothing_is_made(settings, store):
 def test_the_log_is_purged_after_90_days(app, store):
     s = A.AlertStore(store, 'beta')
     a = app.post('/api/v1/alerts', headers=app.h, json=alert(notify={**NOTIFY, 'email': False})).json()
-    s.apply({'firing_id': 'old', 'alert_id': a['alert_id'], 'values': {}}, _star, 60, now=datetime.now(timezone.utc) - timedelta(days=91))
-    s.apply({'firing_id': 'new', 'alert_id': a['alert_id'], 'values': {}}, _star, 60)
+    s.apply({'firing_id': 'old', 'alert_id': a['alert_id'], 'values': {}}, _star, now=datetime.now(timezone.utc) - timedelta(days=91))
+    s.apply({'firing_id': 'new', 'alert_id': a['alert_id'], 'values': {}}, _star)
     with store.connect() as c:
         assert A.purge_alert_events(c, 100) == 1
         assert [r['firing_id'] for r in c.execute('SELECT firing_id FROM edge_bff.alert_events').fetchall()] == ['new']
@@ -311,8 +319,8 @@ def test_an_alert_with_its_own_schedule_follows_it_and_one_without_follows_the_a
     plain = app.post('/api/v1/alerts', headers=app.h, json=alert(notify={**NOTIFY, 'email': False})).json()
     assert 'schedule' not in plain['notify']
     noon = datetime(2026, 12, 17, 5, 0, tzinfo=timezone.utc)                         # 12:00 WIB
-    assert s.apply({'firing_id': 'own-1', 'alert_id': own['alert_id'], 'values': {}}, _star, 60, noon) is not None
-    assert s.apply({'firing_id': 'plain-1', 'alert_id': plain['alert_id'], 'values': {}}, _star, 60, noon) is not None
+    assert s.apply({'firing_id': 'own-1', 'alert_id': own['alert_id'], 'values': {}}, _star, noon) is not None
+    assert s.apply({'firing_id': 'plain-1', 'alert_id': plain['alert_id'], 'values': {}}, _star, noon) is not None
     sent = {e['alert_id']: e['sent'] for e in app.get('/api/v1/alerts/log').json()['events']}
     assert sent[own['alert_id']]['toast'] == 'muted_schedule'                         # its own night-only schedule
     assert sent[plain['alert_id']]['toast'] == 'sent'                                 # the account's 24/7
@@ -356,12 +364,12 @@ def test_a_firing_is_dated_when_read_and_one_that_waited_is_late_or_logged_only(
     s = A.AlertStore(store, 'beta')
     a = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='once', notify={**NOTIFY, 'email': False})).json()
     now = datetime.now(timezone.utc)
-    s.apply({'firing_id': 'w1', 'alert_id': a['alert_id'], 'values': {}, 'detected_at': (now - timedelta(minutes=20)).timestamp() * 1000}, _star, 60, now=now)
+    s.apply({'firing_id': 'w1', 'alert_id': a['alert_id'], 'values': {}, 'detected_at': (now - timedelta(minutes=20)).timestamp() * 1000}, _star, now=now)
     e = app.get('/api/v1/alerts/log').json()['events'][0]
     assert e['late'] is True and abs(datetime.fromisoformat(e['fired_at']) - (now - timedelta(minutes=20))) < timedelta(seconds=2)
     assert app.get(f'/api/v1/alerts/{a["alert_id"]}').json()['status'] == 'triggered'
     b = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='once', notify={**NOTIFY, 'email': False})).json()
-    s.apply({'firing_id': 'w2', 'alert_id': b['alert_id'], 'values': {}, 'detected_at': (now - timedelta(hours=2)).timestamp() * 1000}, _star, 60, now=now)
+    s.apply({'firing_id': 'w2', 'alert_id': b['alert_id'], 'values': {}, 'detected_at': (now - timedelta(hours=2)).timestamp() * 1000}, _star, now=now)
     e = next(x for x in app.get('/api/v1/alerts/log').json()['events'] if x['alert_id'] == b['alert_id'])
     assert e['sent'] == {'toast': 'too_late', 'browser': 'too_late'}
     assert app.get(f'/api/v1/alerts/{b["alert_id"]}').json()['status'] == 'active'
@@ -406,7 +414,7 @@ def test_the_log_counts_calendar_days_in_wib_pages_and_its_csv_is_safe(app, stor
     a = app.post('/api/v1/alerts', headers=app.h, json=alert(name='=HYPERLINK("x")', notify={**NOTIFY, 'email': False})).json()
     now = datetime.now(timezone.utc)
     for k in range(3):
-        s.apply({'firing_id': f'p{k}', 'alert_id': a['alert_id'], 'values': {}}, _star, 60, now=now - timedelta(minutes=k))
+        s.apply({'firing_id': f'p{k}', 'alert_id': a['alert_id'], 'values': {}}, _star, now=now - timedelta(minutes=k))
     got = app.get('/api/v1/alerts/log?days=1').json()
     assert got['total'] == 3 and got['more'] is False and len(got['events']) == 3
     older = app.get(f'/api/v1/alerts/log?days=1&before={min(e["event_id"] for e in got["events"][:2])}').json()['events']

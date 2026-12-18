@@ -92,7 +92,10 @@ alert diberi tanda jam. Sebaliknya, menghapus alert **tidak** menghapus gambarny
 
 ## 4. Kapan berbunyi (Trigger) dan kedaluwarsa
 
-- **Once only**: sekali, lalu alert berhenti (status "Triggered · stopped").
+- **Once only**: sekali, lalu alert berhenti (status "Triggered · stopped"). Alert baru berhenti bila ada notifikasi yang
+  benar-benar sampai (toast, notifikasi browser, atau email terkirim; UD346 B, 18 Des). Bunyi di luar jadwal notifikasi atau
+  di atas batas email dicatat di Log ("Muted", "Email not sent") dan alert tetap aktif sampai bunyi berikutnya sampai. Alert
+  tanpa saluran sama sekali (semua dimatikan) berhenti pada bunyi pertamanya; Log-lah salurannya.
 - **Once per bar** (bawaan): paling banyak sekali per bar, segera saat kondisi terpenuhi di bar berjalan.
 - **Once per bar close**: hanya saat bar ditutup dan kondisinya masih terpenuhi.
 - **Once per minute**: paling banyak sekali per menit selama kondisi terpenuhi.
@@ -127,9 +130,9 @@ alert diberi tanda jam. Sebaliknya, menghapus alert **tidak** menghapus gambarny
 - **Email alert**: Paid paling banyak **20 per orang per hari** (hari Jakarta), hak paket `terminal.alert_emails_day`,
   berlaku di situs live; admin tanpa batas. Bunyi di atas batas tetap muncul sebagai toast dan notifikasi browser, dan Log
   mencatat "Email not sent: daily limit".
-- **Penjaga kuota bersama**: email alert seluruh EDGE berhenti untuk hari itu sebelum menyentuh kuota Resend (variabel
-  `EDGE_ALERT_EMAIL_BUDGET` di edge-bff, sekarang 60 sehari), agar kode masuk dan MFA selalu terkirim. Angka akhirnya
-  menunggu paket Resend EDGE (register UD337).
+- **Tidak ada batas bersama**: email alert hanya dibatasi per orang (UD347 C, 18 Des); batas gabungan untuk seluruh EDGE
+  (dulu `EDGE_ALERT_EMAIL_BUDGET`, 60 sehari) dihapus. Kuota Resend untuk kode masuk dan MFA ditinjau bersama paket Resend
+  EDGE (register UD337).
 - **Log** disimpan **90 hari** (keputusan 8A); panel Alerts di Terminal menampilkan 30 hari terakhir.
 - **Siapa melihat apa**: Paid membuat alert dan membuka halaman Alerts; tidak login dan Free melihat tab Alerts dengan
   kotak Sign in / upgrade (keputusan 3A); `ACCESS_MATRIX.md`.
