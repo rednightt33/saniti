@@ -10,7 +10,7 @@ body{background:var(--bg);color:var(--text);margin:0}
 .pg{padding:var(--s-9) var(--s-10) 60px;max-width:1600px;margin:0 auto}
 .head{margin-bottom:var(--s-6)}
 .head h1{font-size:var(--fs-3xl);font-weight:var(--fw-semibold)}
-.head p{max-width:640px}
+.head p{max-width:640px;text-wrap:balance}   /* CP77: two even lines, no word alone on the second (KS-01) */
 
 /* panels: cards with the windows' headers (13 px title + 12 px grey note) */
 .pn{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
@@ -25,6 +25,9 @@ body{background:var(--bg);color:var(--text);margin:0}
 /* filter rows: label 12 px + segmented, the chosen button ink */
 .fw-k{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 16px}
 .fw-k .g{display:flex;align-items:center;gap:8px}
+/* CP77 (KS-36, L9): the distance filters and Reset are one group: where the bar does not fit one line (a 1152 px screen) they
+   take the second line together, from the left (Reset went alone to a line of its own) */
+.fw-k .g2{display:flex;align-items:center;gap:8px 14px}
 .plab{font-size:var(--fs-12);color:var(--text-3)}
 .fw-k .seg button{cursor:pointer}.fw-k .seg button.on{background:var(--text);color:var(--surface);box-shadow:none}
 .fw-k .seg button:disabled{opacity:.4;cursor:not-allowed}
@@ -45,6 +48,9 @@ body{background:var(--bg);color:var(--text);margin:0}
 /* the header's Screen toggles and the price pill */
 .scope{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-3)}
 .scope .tog{height:28px;padding:0 10px;font-size:12px}
+/* CP76: a timeframe the publication did not serve at the last screen: striped and grey, the heatmap's mark of a timeframe
+   not in the last screen (its title says why); it stays chosen and the next screen asks it again */
+.scope .tog.na,.scope .tog.na[aria-pressed="true"]{background:repeating-linear-gradient(135deg,var(--surface-2) 0 4px,var(--surface) 4px 8px);border-color:var(--border-2);color:var(--text-3)}
 #pPrice{cursor:default}
 .btn.primary .pv{display:inline-block;min-width:3ch;text-align:right}
 
@@ -79,6 +85,14 @@ body{background:var(--bg);color:var(--text);margin:0}
 /* PS-R5: the candles' timeframe at the right of the legend's row (the pattern's own marked with a dot) and its note; PS-R2: the
    pole's start as a handle (a ring under the pointer and while dragged) and the chip while it is dragged */
 .lgrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding-right:16px}.lgrow .lgw{flex:1 1 auto}.lgrow .ctfw{margin-left:auto}
+/* CP77 (KS-36, L9): the legend and the Candles switch on one line, the legend's items wrapping inside their part and the
+   switch at the right (it went alone to the right of a line of its own); on a phone the switch takes the line under the
+   legend from the left edge of the lines below it */
+.lgrow{flex-wrap:nowrap}.lgrow .lgw{flex:1 1 0;min-width:0}
+/* CP77: a card's title row (the chart's, the heatmap's) on one line when it fits; else the title and its button, then its
+   note under them (two); else the title, the note and the button each on a line from the left (stack): headrow.ts */
+.ph.two>.n{order:3;flex-basis:100%}
+.ph.stack>.n{order:2;flex-basis:100%}.ph.stack>.acts{order:3;margin-left:0}
 .ctfw{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto}
 .ctfw .seg button{cursor:pointer}
 .ctfw .seg button .own{display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;margin:0 5px 1px 0;vertical-align:middle;opacity:.55}
@@ -127,8 +141,11 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 
 /* patterns × timeframe: tiles (UI_TABLES_LAYOUT T10), families opened on a click, its head as Broker P&L's "Price to" group */
 .fw-k.fw-c{gap:8px;padding:2px 16px 6px}.fw-c .seg{flex:none;flex-wrap:nowrap}.fw-c select{height:28px;font-size:12px}
-#fLiq{width:126px}#fVol{width:118px}#fSec{width:118px}
+/* CP77 (KS-36, L9): the heatmap's filters on two designed lines at every width: the timeframe and quality toggles, then the
+   three selects sharing the line under them (on a phone two to a line, the third the line under them) */
+.fw-c .sels{display:flex;flex:1 1 100%;gap:8px;min-width:0}.fw-c .sels select{flex:1 1 0;min-width:0;width:auto;max-width:none}
 .hint{font-size:11.5px;color:var(--text-3);padding:0 16px 8px}
+#mNote{text-wrap:balance}   /* CP76's note: even lines on a phone, no "and 1D." alone on the second (KS-01) */
 .mxw{flex:1;min-height:0;overflow:auto;padding:0 12px}
 table.pmx{table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:11.5px;width:100%;background:none}
 table.pmx col.nm{width:38%}
@@ -165,9 +182,12 @@ table.pmx th[tabindex]:focus-visible{outline:2px solid var(--focus-ring);outline
 /* the table: whole rows (T2), equal gaps (T1), sortable heads (T9) */
 .tw{overflow:auto;position:relative}
 .tw table{border-collapse:separate;border-spacing:0;font-size:12.5px;width:max-content;min-width:100%;background:none}
-.tw th,.tw td{height:44px;padding:0 6px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
-.tw th{position:sticky;top:0;z-index:2;background:var(--surface);color:var(--text-3);font-weight:500;line-height:1.25;white-space:normal;height:40px;cursor:pointer;user-select:none;vertical-align:middle}
+.tw th,.tw td{height:44px;padding:0 var(--px,6px);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
+/* CP77 (KS-01): every head on one line (table.ts fit gives its column the head's width and the sort mark's room) */
+.tw th{position:sticky;top:0;z-index:2;background:var(--surface);color:var(--text-3);font-weight:500;line-height:1.25;height:40px;cursor:pointer;user-select:none;vertical-align:middle}
 .tw th:hover{color:var(--text)}.tw th.on{color:var(--text);font-weight:600}.tw th .ar{font-size:10px;margin-left:3px;white-space:nowrap}
+/* CP77: the dense size where the columns do not fit at the table's own (table.ts fit): the design system's dense table cell */
+.tw table.dense{font-size:var(--fs-12)}.tw table.dense th .ar{font-size:9px;margin-left:2px}
 .tw th:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
 .tw th.l,.tw td.l{text-align:left}
 .tw th:first-child,.tw td:first-child{padding-left:16px}.tw th:last-child,.tw td:last-child{padding-right:16px}
@@ -175,7 +195,7 @@ table.pmx th[tabindex]:focus-visible{outline:2px solid var(--focus-ring);outline
 .tw tbody tr:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
 .tw tbody tr.vsp td{height:auto;padding:0;border:0;background:none}
 .tw td.l b{font-weight:600}
-.tw td.l small{display:block;color:var(--text-3);font-size:11px;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.tw td.l small{display:block;color:var(--text-3);font-size:11px;overflow:hidden;text-overflow:ellipsis;max-width:var(--nm,180px)}
 .tkc{display:flex;align-items:center;gap:9px;min-width:0}.tkc>div{min-width:0}
 .tw td.two{line-height:1.25}
 .tw td.two small.tgl{display:block;padding-left:22px;margin-top:2px;max-width:none}.tw td.two small.tgl .tag{margin-right:4px;height:16px;font-size:10px}
@@ -203,4 +223,13 @@ table.pmx th[tabindex]:focus-visible{outline:2px solid var(--focus-ring);outline
   .pg{padding:var(--s-8) var(--s-6) 40px}.fw-k{gap:8px 12px}.fw-k .g{flex-wrap:wrap}.seg{overflow-x:auto;max-width:100%}
   table.pmx col.nm{width:47%}table.pmx thead tr.ud th{padding:0 1px}table.pmx thead .ar{min-width:0}.mxw{padding:0 8px}.prow{grid-template-columns:1fr}.ph .srch{flex:1 1 200px}.srch input{width:100%}
   .head .actions{gap:8px}
+  /* CP77 (KS-36, L9): the Candles switch under the legend, from the lines' left edge */
+  .lgrow{flex-wrap:wrap}.lgrow .lgw{flex:1 1 100%}.lgrow .ctfw{margin-left:0;padding-left:16px}
+  /* the table's head: its title, its count and its search, each on a line from the left (the count and the search were split
+     apart by the wrap) */
+  .ph.tbh{flex-direction:column;align-items:stretch;gap:4px}.ph.tbh>.sp{display:none}.ph.tbh .srch{flex:none;align-self:stretch;margin-top:6px}
+  /* the filters: each label over its control (the Stage label was left alone over its buttons); Reset after Direction */
+  .fbar .fw-k .g{flex-direction:column;align-items:flex-start;gap:4px}.fbar .g2{display:contents}.fbar #fReset{order:1;align-self:flex-end;height:28px}
+  .fbar .fw-k .g:nth-child(n+3),.fbar .g2>select{order:2}
+  .fw-c .sels{flex-wrap:wrap}.fw-c .sels select{flex:1 1 120px}
 }

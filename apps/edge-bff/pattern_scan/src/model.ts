@@ -66,6 +66,8 @@ export const TFS: { k: Tf; n: string }[] = [{ k: '15m', n: '15m' }, { k: '1h', n
 /** the timeframes in the page's order (15m, 1h, 4h, 1D) */
 export const tfOrder = (set: Iterable<Tf>) => { const s = new Set(set); return TFS.map(t => t.k).filter(k => s.has(k)) };
 export const tfList = (set: Iterable<Tf>) => tfOrder(set).join(', ');
+/** words in a sentence: "1h, 4h and 1D" (CP76's note) */
+export const andList = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 /* PS-R10 (CP67, the user 2026-12-18: "tetap pisah nggak apa-apa. Ganti confirmed dengan "In play""): the stage the engine
    calls `confirmed` (broken out, on its way to the target) reads "In play" on this page; its key stays */
 export const STAGES: Record<Stage, { n: string; act: boolean; c: string }> = {
@@ -131,7 +133,9 @@ export const heatValue = (c: Map<string, number>, k: string, name: string, n: (t
 };
 
 /* ---------- the table ---------- */
-export interface Col { k: string; h: string; l?: boolean; text?: boolean; v(r: Row): string | number | null }
+/** a column: its key, its head `h` (on one line, CP77) and, where the columns do not fit the table's box with it, its shorter
+    head `s` (table.ts fit; the head's title and the notes line under the table then say `h` whole and what it holds, `tip`) */
+export interface Col { k: string; h: string; s?: string; tip?: string; l?: boolean; text?: boolean; v(r: Row): string | number | null }
 const absOrNull = (v: number | null) => (v == null ? null : Math.abs(v));
 export const COLS: Col[] = [
   { k: 'tk', h: 'Ticker · name', l: true, text: true, v: r => r.ticker },
@@ -140,17 +144,17 @@ export const COLS: Col[] = [
   { k: 'stage', h: 'Stage', l: true, v: r => STAGE_ORDER.indexOf(r.stage) },
   { k: 'c', h: 'Close', v: r => r.close },
   { k: 'b', h: 'Breakout', v: r => r.breakout },
-  { k: 'tob', h: 'To breakout', v: r => (r.stage === 'forming' || r.stage === 'awaiting' ? absOrNull(r.to_breakout) : null) },
+  { k: 'tob', h: 'To breakout', s: 'To go', tip: 'the move from the close to the breakout (passed once broken)', v: r => (r.stage === 'forming' || r.stage === 'awaiting' ? absOrNull(r.to_breakout) : null) },
   { k: 't', h: 'Target', v: r => r.target },
-  { k: 'tot', h: 'To target', v: r => (r.to_target == null ? null : r.dir * r.to_target) },
-  { k: 'i', h: 'Invali­dation', v: r => r.invalidation },
+  { k: 'tot', h: 'To target', s: 'To go', tip: 'the move from the close to the target', v: r => (r.to_target == null ? null : r.dir * r.to_target) },
+  { k: 'i', h: 'Invalidation', s: 'Fails at', tip: 'the price that ends the pattern', v: r => r.invalidation },
   { k: 'prog', h: 'Progress', v: r => r.progress },
-  { k: 'age', h: 'Age bars', v: r => r.age_bars },
-  { k: 'val', h: 'Value 20D', v: r => r.value20 },
-  { k: 'rvol', h: 'Volume ÷ 20 bars', v: r => r.rvol },
+  { k: 'age', h: 'Age bars', s: 'Age', tip: 'since the breakout or since first seen', v: r => r.age_bars },
+  { k: 'val', h: 'Value 20D', s: 'Value', tip: 'the average value traded a day over 20 days', v: r => r.value20 },
+  { k: 'rvol', h: 'Volume ÷ 20 bars', s: 'Vol', tip: 'the last bar\'s volume ÷ its 20-bar average', v: r => r.rvol },
 ];
 export const COL: Record<string, Col> = Object.fromEntries(COLS.map(c => [c.k, c]));
-export const colName = (k: string) => (COL[k]?.h ?? k).replace(/\u00ad/g, '');
+export const colName = (k: string) => COL[k]?.h ?? k;
 /** one key's comparison (shared/table-sort.ts orderRows): a missing value goes last whatever the direction */
 export function cmpKey(a: Row, b: Row, { k, dir }: SortKey): number {
   const c = COL[k]; if (!c) return 0;

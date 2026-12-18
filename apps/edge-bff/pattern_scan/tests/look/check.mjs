@@ -20,6 +20,11 @@
    the screen, the held height given back as the page scrolls up (B1, PS-B1); the chart's glides frame by frame: several
    frames, the same svg, nothing measured while the view moves, each frame within one 60 Hz frame at a 4x slower processor,
    the crosshair's chips back at rest, reduced motion at once, nothing running at rest (G1, PS-B2, CHART_INTERACTIONS C15).
+   The user 2026-12-18: a timeframe the publication does not serve is left out and the others screened, the heatmap's note,
+   the toast and its toggle saying so (S3, CP76: "Diubah: halaman tetap memindai timeframe yang tersedia"); every head of the
+   table on one line and whole, sorted too, the columns fitting the box at 1440 and 1152 (HD1, T1), and each control row
+   breaking only between whole groups with its lines on one left edge at every laptop width, as a screen and as a page, and
+   on the phones (KR1; CP77: "Diperbaiki sekarang"; KNOWN SLOP KS-01, KS-36, UI_TABLES_LAYOUT L9).
 
    Usage: npm run build && node tests/look/check.mjs   (CHECK_ONLY=<regex> runs the matching steps; SHOTS=<dir> saves
    screenshots). Uses the preinstalled Playwright (PLAYWRIGHT_MODULE_DIR, else /opt/node-tools/node_modules) and Chromium
@@ -81,7 +86,10 @@ const tableFit = () => page.evaluate(() => {
   const rg = document.createRange(), cut = e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow === 'ellipsis';
   const ink = el => { let lo = Infinity, hi = -Infinity; const add = q => { if (q.width > 0) { lo = Math.min(lo, q.left); hi = Math.max(hi, q.right) } };
     const walk = n => { for (const c of n.childNodes) { if (c.nodeType === 3) { if (c.textContent.trim()) { rg.selectNodeContents(c); add(rg.getBoundingClientRect()) } } else if (c.nodeType === 1) { if (c.matches('svg,.slg,.tag,.pb>i,.qd') || cut(c)) add(c.getBoundingClientRect()); else walk(c) } } };
-    walk(el); return hi > lo ? [lo, hi] : null };
+    walk(el);
+    // a text the cell cuts by its own box (a pattern's name at a narrow width, CP77) is measured as shown
+    const b = el.getBoundingClientRect(), s = getComputedStyle(el); if (s.overflowX !== 'visible') { lo = Math.max(lo, b.left + parseFloat(s.paddingLeft)); hi = Math.min(hi, b.right - parseFloat(s.paddingRight)) }
+    return hi > lo ? [lo, hi] : null };
   const head = [...t.tHead.rows[0].cells], left = head.map(h => h.classList.contains('l')), n = head.length;
   const widths = [...Array(n)].map((_, c) => rows.slice(0, 200).map(r => { const k = ink(r.cells[c]); return k ? k[1] - k[0] : 0 }).sort((a, b) => a - b));
   const med = widths.map(v => (v.length % 2 ? v[v.length >> 1] : (v[(v.length >> 1) - 1] + v[v.length >> 1]) / 2));
@@ -89,15 +97,20 @@ const tableFit = () => page.evaluate(() => {
   const box = cells.map(([a, b], c) => (left[c] ? [a, a + med[c]] : [b - med[c], b]));
   const owner = c => (!left[c + 1] ? c + 1 : left[c] ? c : -1);
   const gaps = [...Array(n - 1)].map((_, c) => box[c + 1][0] - box[c][1]).filter((_, c) => owner(c) >= 0);
-  /* a column whose head (its lines and the room of the widest sort mark, T9) is wider than its figures: the gap it owns is set
-     by its head and cannot be narrower */
-  const headSet = [...Array(n - 1)].map((_, c) => { const o = owner(c); if (o < 0) return null; const h = head[o], txt = [...h.childNodes].filter(x => x.nodeType === 3);
-    let w = 0; for (const x of txt) { rg.selectNodeContents(x); for (const r of rg.getClientRects()) w = Math.max(w, r.width) }
-    return w + 16 > Math.max(...widths[o]) + 0.5 }).filter(x => x !== null);
+  /* a column whose head (on one line in a sorted head's weight, with the room of the widest sort mark " ▼3" as drawn, T9,
+     CP77) is wider than its figures: the gap it owns is set by its head and cannot be narrower */
+  const cx = document.createElement('canvas').getContext('2d'), pr = document.createElement('span'); pr.className = 'ar'; pr.style.fontWeight = '600'; pr.textContent = '▼3'; head[0].appendChild(pr);
+  const mark = pr.getBoundingClientRect().width + parseFloat(getComputedStyle(pr).marginLeft); pr.remove();
+  const headSet = [...Array(n - 1)].map((_, c) => { const o = owner(c); if (o < 0) return null; const h = head[o], f = getComputedStyle(h);
+    cx.font = `${f.fontStyle} 600 ${f.fontSize} ${f.fontFamily}`;
+    return cx.measureText(h.firstChild.textContent).width + mark > Math.max(...widths[o]) + 0.5 }).filter(x => x !== null);
   // T2: the last row in view ends on the list's foot (the list scrolled to its top)
   const foot = tw.getBoundingClientRect().top + tw.clientTop + tw.clientHeight, bottoms = rows.map(r => r.getBoundingClientRect().bottom).filter(b => b <= foot + 0.5);
   const lvl = Math.min(...gaps), wide = gaps.map((g, i) => (g > lvl + 1 ? i : -1)).filter(i => i >= 0);
-  return { eq: tw.dataset.eq, fits: tw.dataset.fits, gaps, spread: Math.max(...gaps) - lvl, wideByHead: wide.every(i => headSet[i]), wide, cut: foot - Math.max(...bottoms), n: rows.length, scrolls: tw.scrollHeight > tw.clientHeight };
+  /* a wider gap took none of the free width (the fit's extras): its column's head, or its widest figure against its median
+     (T1: every column at least as wide as its widest cell), sets it */
+  const ex = (tw.dataset.ex || '').split(',').map(Number), owners = [...Array(n - 1)].map((_, c) => owner(c)).filter(o => o >= 0);
+  return { eq: tw.dataset.eq, fits: tw.dataset.fits, sw: tw.scrollWidth, cw: tw.clientWidth, gaps, spread: Math.max(...gaps) - lvl, wideByHead: wide.every(i => headSet[i] || !(ex[owners[i]] > 0.5)), wide, cut: foot - Math.max(...bottoms), n: rows.length, scrolls: tw.scrollHeight > tw.clientHeight };
 });
 const heatFit = () => page.evaluate(() => {
   const box = document.getElementById('mxw'), rows = [...box.querySelectorAll('tbody tr')];
@@ -131,14 +144,96 @@ for (const [w, theme] of [[1440, 'light'], [1152, 'light'], [390, 'light'], [360
   await step(`T1 ${w} ${theme}: the table's median row has equal gaps; T2 whole rows (table and heatmap)`, async () => {
     const f = await tableFit();
     // equal within 1 px where the width holds them; narrower, every gap the free width reached is equal and a wider one is
-    // set by its column's head (heads wider than their figures: Breakout, Age bars, Volume ÷ 20 bars at 1440)
+    // set by its column's head or its widest figure (heads wider than their figures with the sort mark's room: Close, Breakout,
+    // Fails at, Age at 1440; Value's widest figure), CP77
+    // CP77 (the user 2026-12-18: "Diperbaiki sekarang"): at 1440 and 1152 the columns fit the box, no sideways scroll (T1, T2)
+    if (w >= 1000) must(f.fits === '1' && f.sw <= f.cw + 1, `${w}: the columns are wider than the box (${f.sw} > ${f.cw} px): the table scrolls sideways`);
     if (f.eq === '1') must(f.spread <= 1, `gaps ${f.gaps.map(g => g.toFixed(1)).join(' ')}`);
     else if (f.fits === '0') note.push(`T1 ${w}: the columns are wider than the box (the table scrolls sideways inside it); gaps ${f.gaps.map(g => g.toFixed(1)).join(' ')}`);
-    else { must(f.wideByHead, `gaps ${f.gaps.map(g => g.toFixed(1)).join(' ')}: a wider gap not set by its head`); note.push(`T1 ${w}: gaps ${f.gaps.map(g => g.toFixed(1)).join(' ')} (the wider ones set by their heads)`) }
+    else { must(f.wideByHead, `gaps ${f.gaps.map(g => g.toFixed(1)).join(' ')}: a wider gap that took free width`); note.push(`T1 ${w}: gaps ${f.gaps.map(g => g.toFixed(1)).join(' ')} (the wider ones set by their heads or widest figures)`) }
     must(f.scrolls && Math.abs(f.cut) <= 0.5, `the table's last row is cut by ${f.cut.toFixed(2)} px`);
     const h = await heatFit(); if (h.scrolls) must(Math.abs(h.cut) <= 0.5, `the heatmap's last row is cut by ${h.cut.toFixed(2)} px`);
   });
 }
+
+/* ---------- CP77 (the user 2026-12-18: "Diperbaiki sekarang"; KNOWN SLOP KS-01, KS-36; UI_TABLES_LAYOUT L9, T1) ---------- */
+/* the laptop widths of L5 (1152 to 1536 px in 32 px steps, 1280 and 1366), as screens (the shell's 56 px rail taken off, as
+   every step here opens the page) and as the page's own width (the probe's), and the phones */
+const LAPTOP = [...new Set([...Array.from({ length: 13 }, (_, k) => 1152 + 32 * k), 1280, 1366])].sort((a, b) => a - b);
+const PAGE_WIDTHS = [...LAPTOP.map(w => w - 56), ...LAPTOP, 390, 360];
+/** each head's text on one line and whole (not cut), and its line count */
+const headLines = () => page.evaluate(() => [...document.querySelectorAll('#t thead th')].map(h => {
+  const rg = document.createRange(); rg.selectNodeContents(h.firstChild);
+  return { t: h.firstChild.textContent, lines: new Set([...rg.getClientRects()].filter(q => q.width).map(q => Math.round(q.top))).size, cut: h.scrollWidth - h.clientWidth, h: h.getBoundingClientRect().height };
+}));
+await step('HD1 every head of the table on one line and whole (KS-01, CP77): 1440, 1152 and the laptop widths, 390, 360, dark; three columns sorted, each mark beside its head with the head whole', async () => {
+  await open(1440); await chartReady();
+  for (const w of PAGE_WIDTHS) {
+    await page.setViewportSize({ width: w, height: w > 500 ? 900 : 844 }); await page.waitForTimeout(120);
+    const hs = await headLines(), bad = hs.filter(x => x.lines !== 1 || x.cut > 0.5);
+    must(!bad.length, `page ${w} px: heads not on one line or cut: ${JSON.stringify(bad)}`);
+  }
+  for (const [w, theme] of [[1440, 'light'], [1152, 'light'], [390, 'light'], [1152, 'dark']]) {
+    await open(w, theme); await chartReady();
+    for (const k of ['tob', 'i', 'rvol']) { await page.locator(`#t th[data-k="${k}"]`).click(); await page.waitForTimeout(80) }
+    const hs = await headLines(), bad = hs.filter(x => x.lines !== 1 || x.cut > 0.5);
+    must(!bad.length, `${w} ${theme}, sorted by three columns: heads not on one line or cut: ${JSON.stringify(bad)}`);
+    must(/▼1/.test(await page.locator('#t th[data-k="tob"]').innerText()) && /▼3/.test(await page.locator('#t th[data-k="rvol"]').innerText()), 'no ranked marks');
+  }
+  /* the heads: whole where the columns fit the box with them (a page of 1600 px, a wide screen), else the shorter ones, whose
+     whole names their titles and the notes line under the table say */
+  const WHOLE = [['tob', 'To breakout', 'To go'], ['tot', 'To target', 'To go'], ['i', 'Invalidation', 'Fails at'], ['age', 'Age bars', 'Age'], ['val', 'Value 20D', 'Value'], ['rvol', 'Volume ÷ 20 bars', 'Vol']];
+  const heads = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#t thead th')].map(h => [h.dataset.k, [h.firstChild.textContent, h.title]])));
+  await open(1440); await chartReady();
+  await page.setViewportSize({ width: 1600, height: 900 }); await page.waitForTimeout(200);
+  let hs = await heads(), foot = await page.locator('#tF').innerText();
+  for (const [k, whole] of WHOLE) must(hs[k][0] === whole && hs[k][1].startsWith(whole + ': '), `page 1600: the ${k} head is not "${whole}": ${JSON.stringify(hs[k])}`);
+  must(foot.includes('Value 20D = ') && !foot.includes('To go'), `page 1600: the notes line: ${foot}`);
+  for (const w of [1384, 1096]) {
+    await page.setViewportSize({ width: w, height: 900 }); await page.waitForTimeout(200);
+    hs = await heads(); foot = await page.locator('#tF').innerText();
+    for (const [k, whole, brief] of WHOLE) must(hs[k][0] === brief && hs[k][1].startsWith(whole + ': ') && foot.includes(`${brief} = `) && foot.includes(whole), `page ${w}: the ${k} head "${hs[k][0]}", its title "${hs[k][1]}", the notes line: ${foot}`);
+  }
+});
+/* KS-36 as the probe measures it (docs/known-slop/probe/measure.mjs): a control row's lines of its children (a child shown
+   with display:contents counts as its own children), each line's left edge, the controls on it */
+const ROWS = { 'chart title': '#cH', 'legend and Candles': '.lgrow', 'heatmap title': 'section[aria-label="Patterns by timeframe"] > .ph', 'heatmap filters': '.fw-k.fw-c',
+  'table title': '.ph.tbh', 'filter bar': '.fbar > .fw-k', 'Pattern group': '.fbar .g:nth-child(1)', 'Direction group': '.fbar .g:nth-child(2)', 'Stage group': '.fbar .g:nth-child(3)', 'Screen toggles': '.scope', 'header actions': '.head .actions' };
+const rowLines = () => page.evaluate(rows => Object.fromEntries(Object.entries(rows).map(([name, sel]) => {
+  const el = document.querySelector(sel); if (!el || !el.offsetWidth) return [name, null];
+  const s = getComputedStyle(el), flat = k => (getComputedStyle(k).display === 'contents' ? [...k.children].flatMap(flat) : [k]);
+  const kids = [...el.children].flatMap(flat).filter(k => { const r = k.getBoundingClientRect(), t = getComputedStyle(k); return r.width > 0 && r.height > 0 && !/^(absolute|fixed)$/.test(t.position) && t.visibility !== 'hidden' });
+  const q = kids.map(k => ({ k, r: k.getBoundingClientRect() })).sort((a, b) => a.r.top - b.r.top), lines = [];
+  for (const x of q) { const l = lines.find(l => x.r.top < l.bottom - 1 && l.top < x.r.bottom - 1);
+    if (l) { l.items.push(x); l.left = Math.min(l.left, x.r.left); l.right = Math.max(l.right, x.r.right); l.top = Math.min(l.top, x.r.top); l.bottom = Math.max(l.bottom, x.r.bottom) }
+    else lines.push({ items: [x], top: x.r.top, bottom: x.r.bottom, left: x.r.left, right: x.r.right }) }
+  const ctl = k => (k.matches('button,select,input') ? [k] : [...k.querySelectorAll('button,select,input')]).filter(c => c.offsetWidth);
+  return [name, { column: s.flexDirection.startsWith('column'), lines: lines.map(l => ({ left: +l.left.toFixed(1), right: +l.right.toFixed(1), what: l.items.map(x => x.k.id || (typeof x.k.className === 'string' && x.k.className.split(' ')[0]) || x.k.tagName.toLowerCase()).join('+'), ctl: l.items.reduce((a, x) => a + ctl(x.k).length, 0), reset: l.items.some(x => x.k.id === 'fReset' || !!x.k.querySelector('#fReset')) })) }];
+})), ROWS);
+await step('KR1 each control row breaks only between whole groups and its lines share one left edge (KS-36, L9, CP77): the chart\'s title row, the legend and Candles, the heatmap\'s title and filters, the table\'s title, the filter bar and its groups, the header; every laptop width as a screen and as the page, 390, 360, dark', async () => {
+  const fails = [];
+  const check = (w, theme) => rowLines().then(R => { for (const [name, r] of Object.entries(R)) {
+    if (!r) continue;
+    const off = Math.max(...r.lines.map(l => Math.abs(l.left - r.lines[0].left)));
+    if (off > 1.5) fails.push(`${theme} ${w}: ${name}: lines from different edges (${off.toFixed(1)} px): ${r.lines.map(l => `${l.what}@${l.left}`).join(' / ')}`);
+    // a group of controls (a label and its control, a segmented control) is never split across lines
+    if (/group|Screen toggles/.test(name) && !r.column && r.lines.length > 1) fails.push(`${theme} ${w}: ${name} split over ${r.lines.length} lines`);
+    // Reset never alone on a line of its own (it went to a second line by itself at a 1152 px screen)
+    const rl = r.lines.find(l => l.reset); if (name === 'filter bar' && rl && rl.ctl < 2) fails.push(`${theme} ${w}: Reset alone on a line: ${r.lines.map(l => l.what).join(' / ')}`);
+  } });
+  await open(1440); await chartReady();
+  for (const w of PAGE_WIDTHS) { await page.setViewportSize({ width: w, height: w > 500 ? 900 : 844 }); await page.waitForTimeout(150); await check(w, 'light') }
+  await open(1440, 'dark'); await chartReady();
+  for (const w of [1096, 1152, 1384, 1440, 390, 360]) { await page.setViewportSize({ width: w, height: w > 500 ? 900 : 844 }); await page.waitForTimeout(150); await check(w, 'dark') }
+  // every row of the table chosen in turn at the narrowest laptop screen: the chart's title row keeps its rule with each title
+  await page.setViewportSize({ width: 1096, height: 900 }); await page.waitForTimeout(150);
+  for (let i = 0; i < 8; i++) { await page.locator('#t tbody tr[data-k]').nth(i).click(); await page.waitForTimeout(120); await check(`1096 row ${i}`, 'dark') }
+  must(!fails.length, `${fails.length} rows: ${fails.slice(0, 6).join(' | ')}`);
+  // the legend and the Candles switch: on one line on a laptop (the switch at the right of the legend's first line)
+  await page.setViewportSize({ width: 1096, height: 900 }); await page.waitForTimeout(150);
+  const lg = await page.evaluate(() => { const a = document.getElementById('lg').getBoundingClientRect(), b = document.querySelector('.ctfw').getBoundingClientRect(); return { lgTop: a.top, lgBottom: a.bottom, swTop: b.top, swLeft: b.left, lgRight: a.right } });
+  must(lg.swTop < lg.lgBottom && lg.swLeft >= lg.lgRight - 1, `the Candles switch is not beside the legend at 1096: ${JSON.stringify(lg)}`);
+});
 
 /* ---------- C: the chart ---------- */
 await step('C0 the default view: the pattern from its first point, 0.8 of its length before, 0.5 of empty future after', async () => {
@@ -712,13 +807,42 @@ await step('S2 the settings dialog: Strict or Loose, the fixed facts, Esc, the f
   await page.locator('#bScr').click(); await page.waitForFunction(() => document.getElementById('bScrT').textContent === 'Screen', null, { timeout: 8000 });
   const a = await asks(); must(a.bodies[a.bodies.length - 1].profile === 'loose', 'the screen did not ask the loose profile');
 });
-await step('S3 a timeframe the publication does not serve: the refusal names it, the last screen stays', async () => {
-  // the page's screen of every timeframe made, then 15m no longer served (PS-R14: 15m is on by default)
+await step('S3 a timeframe the publication does not serve (CP76): the Screen screens the others; the heatmap\'s note, the toast and the 15m toggle say which is not available; the next screen asks it again and the marks go', async () => {
+  // the page opens with the stored results of every timeframe (PS-R14: 15m on by default); then a publication without 15m
   await open(1440, 'light', { expect: [/status of 400/] }); await chartReady(); await set('unavailable=15m');
-  const n0 = await page.locator('#tS').innerText();
-  await page.locator('#bScr').click(); await page.waitForTimeout(600);
-  must(/15m bars are not in the latest publication/.test(await page.locator('#toast').innerText()), 'no refusal shown');
-  must(await page.locator('#tS').innerText() === n0, 'the last screen was dropped');
+  const n0 = (await asks()).bodies.length;
+  await page.locator('#bScr').click();
+  await page.waitForFunction(() => document.getElementById('bScrT').textContent === 'Screen' && !document.getElementById('bScr').hasAttribute('aria-busy'), null, { timeout: 8000 });
+  const asked = (await asks()).bodies.slice(n0).map(b => b.timeframes.join(','));
+  must(JSON.stringify(asked) === JSON.stringify(['15m,1h,4h,1D', '1h,4h,1D']), `the screen did not ask the served timeframes again: ${JSON.stringify(asked)}`);
+  const words = '15m data is not available right now; screened 1h, 4h and 1D.';
+  must(await page.locator('#mNote').isVisible() && await page.locator('#mNote').innerText() === words, `the heatmap's note: "${await page.locator('#mNote').innerText().catch(() => '')}"`);
+  must(await page.locator('#toast').innerText() === words, `the toast: "${await page.locator('#toast').innerText()}"`);
+  // the toggle marked as the heatmap marks a timeframe not in the last screen (stripes, grey words), still chosen, its title saying why
+  const tog = await page.evaluate(() => { const b = document.querySelector('[data-sc="15m"]'), c = getComputedStyle(b), on = getComputedStyle(document.querySelector('[data-sc="1h"]'));
+    return { na: b.classList.contains('na'), pressed: b.getAttribute('aria-pressed'), title: b.title, stripes: /repeating-linear-gradient/.test(c.backgroundImage), grey: c.color !== on.color } });
+  must(tog.na && tog.pressed === 'true' && tog.title === '15m data is not available right now; the last screen read 1h, 4h and 1D. The next screen asks it again.' && tog.stripes && tog.grey, `the 15m toggle: ${JSON.stringify(tog)}`);
+  const f15 = page.locator('#fTf button[data-v="15m"]');
+  must(await f15.isDisabled() && (await f15.getAttribute('title')) === '15m data is not available right now; the last screen read 1h, 4h and 1D', `the heatmap's 15m filter: ${await f15.getAttribute('title')}`);
+  must(/not available right now/.test(await page.locator('#mx thead tr.tf th[colspan]').first().getAttribute('title')), 'the heatmap\'s 15m head does not say why');
+  must(await page.locator('#t tbody tr[data-k*="|15m|"]').count() === 0 && await page.locator('#t tbody tr[data-k]').count() > 5, 'the table does not hold the screen of 1h, 4h and 1D');
+  must(!(await page.locator('#bScr').evaluate(b => b.classList.contains('ready'))), 'the Screen button is marked ready for a timeframe the publication does not serve');
+  await noSideways();
+  // the note takes room from the heatmap's list: its last row still whole (T2)
+  const hf = await heatFit(); must(!hf.scrolls || Math.abs(hf.cut) <= 0.5, `with the note the heatmap's last row is cut by ${hf.cut.toFixed(2)} px`);
+  // two timeframes missing: both named (any timeframe, not only 15m)
+  await set('unavailable=15m,4h'); await page.locator('#bScr').click();
+  await page.waitForFunction(() => document.getElementById('bScrT').textContent === 'Screen' && !document.getElementById('bScr').hasAttribute('aria-busy'), null, { timeout: 8000 });
+  must(await page.locator('#mNote').innerText() === '15m and 4h data is not available right now; screened 1h and 1D.', `two missing: "${await page.locator('#mNote').innerText()}"`);
+  // served again: the next screen asks every timeframe, reads 15m, and the marks go
+  await set('unavailable='); await page.locator('#bScr').click();
+  await page.waitForFunction(() => document.getElementById('bScrT').textContent === 'Screen' && !document.getElementById('bScr').hasAttribute('aria-busy'), null, { timeout: 8000 });
+  const a = await asks(); must(a.bodies[a.bodies.length - 1].timeframes.join(',') === '15m,1h,4h,1D', `the next screen did not ask 15m again: ${JSON.stringify(a.bodies.slice(-1))}`);
+  must(await page.locator('#mNote').isHidden() && !(await page.locator('[data-sc="15m"]').evaluate(b => b.classList.contains('na') || !!b.title)) && !(await f15.isDisabled()), 'the marks stayed once 15m was served again');
+  // none of the chosen served: the refusal names the ones served, the last screen stays
+  await page.locator('[data-sc="1h"]').click(); await page.locator('[data-sc="4h"]').click(); await page.locator('[data-sc="1D"]').click();
+  const n1 = await page.locator('#tS').innerText(); await set('unavailable=15m'); await page.locator('#bScr').click(); await page.waitForTimeout(600);
+  must(/does not serve the 15m bars; choose among 1D, 4h, 1h/.test(await page.locator('#toast').innerText()) && await page.locator('#tS').innerText() === n1, 'with only 15m chosen, the refusal or the last screen is not right');
 });
 await step('S4 the service down at the first screen: the page says so and how to go on', async () => {
   await open(1440, 'light', { set: 'fail=1', expect: [/status of 503/] });

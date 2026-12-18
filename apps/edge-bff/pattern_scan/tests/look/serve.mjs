@@ -5,8 +5,9 @@
    200 done; a screen already made answers 200 at once), GET /scan/{key}; the chart's candles as terminal-api gives them
    (CP70 B): POST /api/terminal/v1/bundle (the price pack of a 1D chart, the intraday parts of 15m, 1h and 4h with the
    exchange's offset) and the files it names (/__files/<sha256>, gzip JSON with their sha256 and size). GET /__set?<k>=<v>
-   changes the server's behaviour for the next requests: fail=1 (every Pattern Scan route 503), polls=<n>, unavailable=1h
-   (that timeframe refused 400 TIMEFRAME_UNAVAILABLE), lost=1 (the next poll 404s once, as after a worker restart),
+   changes the server's behaviour for the next requests: fail=1 (every Pattern Scan route 503), polls=<n>, unavailable=15m
+   or 15m,1h (a publication without those timeframes: a screen that asks one is refused 400 TIMEFRAME_UNAVAILABLE with
+   edge-bff's details {timeframes, served}, CP76), lost=1 (the next poll 404s once, as after a worker restart),
    barsfail=1 (the bundle 503), barsdelay=<ms> (the bundle answers late), locked=intraday|price (that dataset locked for the
    plan), stored=0 (GET /stored answers none: nothing stored yet; by default it answers the results of the timeframes asked,
    as edge-bff does once the scheduled scans stored them, CP56, PS-R12: the page opens with them and screens on Screen
@@ -59,7 +60,9 @@ export function serve(o = {}) {
         if (req.headers['x-csrf-token'] !== 'csrf-look') return err(403, 'CSRF_INVALID', 'The page\'s session token is out of date. Reload the page and try again.');
         const d = JSON.parse(body || '{}'), tfs = d.timeframes || [], prof = d.profile || 'strict'; asks.scan++; asks.bodies.push(d);
         if (!Array.isArray(tfs) || !tfs.length || tfs.some(t => !['1D', '4h', '1h', '15m'].includes(t))) return err(400, 'INVALID_INPUT', 'Choose 1 to 4 of the timeframes 1D, 4h, 1h and 15m.', 'timeframes');
-        const off = tfs.find(t => t === cfg.unavailable); if (off) return err(400, 'TIMEFRAME_UNAVAILABLE', `${off} bars are not in the latest publication. Turn ${off} off beside Screen and screen again.`, 'timeframes');
+        // edge-bff's refusal before the worker (app/pattern_scan.py start_scan): the timeframes not served and the ones that are
+        const na = String(cfg.unavailable || '').split(',').filter(Boolean), off = tfs.filter(t => na.includes(t)), served = ['1D', '4h', '1h', '15m'].filter(t => !na.includes(t));
+        if (off.length) return json(400, { error: { code: 'TIMEFRAME_UNAVAILABLE', field: 'timeframes', message: `This publication does not serve the ${off.join(', ')} bars; choose among ${served.join(', ')}.`, details: { timeframes: off, served } } });
         const key = keyOf(tfs, prof);
         if (done.has(key)) return json(200, { state: 'done', key, result: M.result(tfs, prof) });
         if (!scans.has(key)) scans.set(key, { tfs, prof, left: cfg.polls });

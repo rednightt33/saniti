@@ -303,6 +303,18 @@ and to press Screen. "Last screen" in the price pill is when the scans of the re
 Checked by `tests/look/check.mjs` S1 (the toggles, the stored read of the four timeframes) and W1 (no `/scan` and no poll
 when the page opens, fresh, older or none stored; Screen screens).
 
+**A timeframe the publication does not serve** (CP76, the user 2026-12-18: "Diubah: halaman tetap memindai timeframe yang
+tersedia, lalu menulis bahwa 15m sedang tidak ada. Perubahannya kecil."): a Screen whose `POST /scan` (or a poll of it, the
+worker's refusal relayed) answers `400 TIMEFRAME_UNAVAILABLE` leaves out the timeframes it names (`details.served`, else
+`details.timeframes`, section 2) and screens the others chosen again, so a day without 15m still screens 1h, 4h and 1D
+(`src/api.ts` `runServedScan`, `unservedOf`). Any timeframe, not only 15m. The heatmap's note (`#mNote`, under its filters;
+the toast says the same) reads "15m data is not available right now; screened 1h, 4h and 1D." (two: "15m and 4h data is
+not available right now; screened 1h and 1D."); the toggle beside Screen stays chosen, faded as a timeframe the page cannot
+use, its title "15m data is not available right now; the last screen read 1h, 4h and 1D. The next screen asks it again.";
+the heatmap's 15m filter and head say the same; the Screen button is not marked ready for it. The next Screen asks it again;
+once it is served the marks go. With none of the chosen served the refusal reaches the page (its message names the ones
+served) and the last screen stays. Checked by `tests/look/check.mjs` S3 and `tests/api.test.ts` (CP76).
+
 Mockup v8 (`EDGE_mockup_pattern_scan_v8.html`, the user's design, locked) made with the shared modules, not the mockup's
 own code: `shared/chart-zoom.ts` (`dateZoom`, `axHover`; C1-C6, C12, C15 smooth; the right edge open as
 the Terminal's, the user 2026-12-17), `shared/table-fit.ts` (T1 equal gaps, T2 whole rows), `shared/table-sort.ts`

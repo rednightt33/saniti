@@ -53,7 +53,7 @@
  </header>
  <div class="top">
   <section class="pn" aria-label="Chart of the chosen pattern">
-   <div class="ph"><b id="cT">—</b><span class="n" id="cS"></span><span class="acts"><button class="btn sm" type="button" id="bOpen" hidden><svg class="ic ic-sm"><use href="#i-terminal"/></svg><span id="bOpenT">Open in Terminal</span></button></span></div>
+   <div class="ph" id="cH"><b id="cT">—</b><span class="n" id="cS"></span><span class="acts"><button class="btn sm" type="button" id="bOpen" hidden><svg class="ic ic-sm"><use href="#i-terminal"/></svg><span id="bOpenT">Open in Terminal</span></button></span></div>
    <div class="lgrow"><div class="lgw" id="lg"></div><span class="ctfw"><span class="plab">Candles</span><div class="seg sm" id="cTf" role="group" aria-label="Timeframe of the candles drawn"></div></span></div>
    <div class="ohlc" id="ohlc"></div>
    <div class="cnote" id="cnote" hidden></div>
@@ -67,10 +67,11 @@
    <div class="fw-k fw-c">
     <div class="seg sm" id="fTf" role="group" aria-label="Timeframe"></div>
     <div class="seg sm" id="fQ" role="group" aria-label="Quality mark" title="Textbook = meets the strict published standard of its pattern (flags, pennants, tight flags, Rally-Base-Drop)"></div>
-    <select id="fLiq" aria-label="Liquidity, value traded 20-day average" title="Value traded, 20-day average (Rp)"></select>
+    <div class="sels"><select id="fLiq" aria-label="Liquidity, value traded 20-day average" title="Value traded, 20-day average (Rp)"></select>
     <select id="fVol" aria-label="Volume of the last bar against its 20-bar average" title="Volume of the last bar against its 20-bar average"></select>
-    <select id="fSec" aria-label="Sector"></select>
+    <select id="fSec" aria-label="Sector"></select></div>
    </div>
+   <div class="hint" id="mNote" role="status" hidden></div>
    <div class="hint" id="mSort" hidden></div>
    <div class="mxw" id="mxw"><table class="pmx" id="mx"></table></div>
    <div class="ft">▲ breaks up, ▼ breaks down; shade = count. Click a family to open it, a count to filter the table, a column header to sort. Striped = not in the last screen.</div>
@@ -81,13 +82,13 @@
    <div class="g"><span class="plab">Pattern</span><div class="dd"><button class="btn sm sel-b" type="button" id="fPatB" aria-haspopup="menu" aria-expanded="false"><span id="fPatT">All 36</span><svg class="ic ic-sm"><use href="#i-chev"/></svg></button><div class="pop pat" id="fPat" role="menu" hidden></div></div></div>
    <div class="g"><span class="plab">Direction</span><div class="seg sm" id="fDir" role="group" aria-label="Direction"></div></div>
    <div class="g"><span class="plab">Stage</span><div class="seg sm" id="fSt" role="group" aria-label="Stage"></div></div>
-   <select id="fNear" aria-label="Distance to breakout"></select>
+   <div class="g2"><select id="fNear" aria-label="Distance to breakout"></select>
    <select id="fTgt" aria-label="Move to target"></select>
-   <button class="lnk" type="button" id="fReset">Reset</button>
+   <button class="lnk" type="button" id="fReset">Reset</button></div>
   </div>
  </section>
  <section class="pn" aria-label="Patterns">
-  <div class="ph"><b>Patterns</b><span class="n" id="tS"></span><span class="sp"></span><label class="srch"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search ticker or name" aria-label="Search ticker or name"></label></div>
+  <div class="ph tbh"><b>Patterns</b><span class="n" id="tS"></span><span class="sp"></span><label class="srch"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search ticker or name" aria-label="Search ticker or name"></label></div>
   <div class="hint" id="tSort" hidden></div>
   <div class="tw stk" id="tw"><table id="t"></table></div>
   <div class="ft" id="tF"></div>

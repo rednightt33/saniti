@@ -20,7 +20,7 @@ const keyName = (k: string) => (k === 'name' ? 'name' : `${k.split('|')[0]} ${k.
 
 export function makeHeat(box: HTMLElement, table: HTMLTableElement, sortHint: HTMLElement, allBtn: HTMLButtonElement, hooks: HeatHooks) {
   const H: HeatState = { open: new Set(), keys: [], cell: null };
-  let rows: Row[] = [], scanned = new Set<Tf>(), dirDim = 'all', pats = new Set<string>(), opened = false;
+  let rows: Row[] = [], scanned = new Set<Tf>(), dirDim = 'all', pats = new Set<string>(), opened = false, unserved = new Set<Tf>();
   const nameOf = (f: number) => FAMS[f];
   function draw() {
     const c = counts(rows);
@@ -40,7 +40,7 @@ export function makeHeat(box: HTMLElement, table: HTMLTableElement, sortHint: HT
       return `<td ${attr} tabindex="-1" class="${H.cell === key ? 'on ' : ''}${pc > 46 ? 'hi' : 'lo'} ${d === 1 ? 'u' : 'd'}${dim(d) ? ' off' : ''}" style="background:color-mix(in srgb,${col} ${pc}%,var(--surface))" title="${esc(title)}">${n}</td>`;
     };
     let h = `<colgroup><col class="nm">${TFS.map(() => '<col><col>').join('')}</colgroup><thead><tr class="tf"><th class="l" rowspan="2" data-sk="name" tabindex="0" aria-sort="${asort('name')}" title="Sort by name">Pattern${ar('name')}</th>`
-      + TFS.map(t => `<th colspan="2" class="${scanned.has(t.k) ? '' : 'off'}" title="${scanned.has(t.k) ? t.n : t.n + ' was not in the last screen'}">${t.n}</th>`).join('') + '</tr><tr class="ud">'
+      + TFS.map(t => `<th colspan="2" class="${scanned.has(t.k) ? '' : 'off'}" title="${scanned.has(t.k) ? t.n : unserved.has(t.k) ? t.n + ' data is not available right now' : t.n + ' was not in the last screen'}">${t.n}</th>`).join('') + '</tr><tr class="ud">'
       + TFS.map(t => ([1, -1] as Dir[]).map(d => { const k = `${t.k}|${d}`, on = H.keys.some(o => o.k === k), u = d === 1 ? 'u' : 'd', mk = d === 1 ? '▲' : '▼';
         return scanned.has(t.k) ? `<th class="${u}${on ? ' on' : ''}" data-sk="${k}" tabindex="0" aria-sort="${asort(k)}" title="Sort by ${t.n} ${d === 1 ? 'breaks up' : 'breaks down'}">${mk}${ar(k)}</th>` : `<th class="${u} off">${mk}</th>` }).join('')).join('')
       + '</tr></thead><tbody>';
@@ -104,9 +104,10 @@ export function makeHeat(box: HTMLElement, table: HTMLTableElement, sortHint: HT
   return {
     state: H,
     /** the rows the other filters keep (every timeframe, pattern and direction), the timeframes of the last screen, the
-        direction filter (the other direction's tiles fade) and the types chosen (a shape's name marked) */
-    set(r: Row[], sc: Set<Tf>, dir: string, chosen: Set<string>) {
-      rows = r; scanned = sc; dirDim = dir; pats = chosen;
+        direction filter (the other direction's tiles fade), the types chosen (a shape's name marked) and the timeframes the
+        publication did not serve (CP76: their heads say so) */
+    set(r: Row[], sc: Set<Tf>, dir: string, chosen: Set<string>, na: Set<Tf> = new Set()) {
+      rows = r; scanned = sc; dirDim = dir; pats = chosen; unserved = na;
       if (!opened && rows.length) { opened = true; fillOpen() } else draw();
     },
     clearCell() { H.cell = null },

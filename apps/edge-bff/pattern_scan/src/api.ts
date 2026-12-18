@@ -14,17 +14,19 @@
    1h and 4h (the intraday parts, keyed by their open time with the answer's utc_offset_seconds); each file read by its
    content (shared/reference-file.ts: the browser's file cache, checked against the announced sha256 and size) and decoded
    by the Terminal's own code (shared/price-rows.ts). A dataset the plan does not hold answers locked: its message.
-   A refusal keeps edge-bff's {error: {code, field, message}}: the page shows its message, which names the fix. */
+   A refusal keeps edge-bff's {error: {code, field, message, details}}: the page shows its message, which names the fix; a
+   timeframe the publication does not serve (400 TIMEFRAME_UNAVAILABLE, details {timeframes, served}) is left out and the
+   others are screened (runServedScan, CP76). */
 import { accessText, edge, isAccessRefusal, readError } from '../../shared/edge-session.ts';
 import { issuerLogoSrc, readIssuerLogos } from '../../shared/issuer-logos.ts';
 import { barRows, priceRows, type PriceRow } from '../../shared/price-rows.ts';
 import { readReferenceBytes, refCache, referenceJson, type RefAnswer, type RefCache } from '../../shared/reference-file.ts';
 import { warmDelay } from '../../shared/warming.ts';
-import type { Bars, PatternScanApi, Profile, ScanAnswer, Tf } from './types.ts';
+import type { Bars, PatternScanApi, Profile, Result, ScanAnswer, Tf } from './types.ts';
 
 export class PatternScanError extends Error {
   constructor(public code: string, message: string, public status: number, public field?: string,
-    public retryAfter: number | null = null) { super(message) }
+    public retryAfter: number | null = null, public details: Record<string, unknown> | null = null) { super(message) }
 }
 
 export const BASE = '/api/pattern-scan/v1';
@@ -40,7 +42,8 @@ async function answer<T>(r: Response): Promise<T> {
   // a plan refusal keeps the session and is shown as its message (shared/edge-session.ts)
   const info = readError(r.status, body, r.headers.get('Retry-After')), e = body && typeof body.error === 'object' ? body.error : null;
   if (isAccessRefusal(info)) throw new PatternScanError(info.code, accessText(info) as string, r.status, e?.field);
-  throw new PatternScanError(e?.code || `HTTP_${r.status}`, e?.message || UNAVAILABLE, r.status, e?.field, info.retryAfter ?? null);
+  throw new PatternScanError(e?.code || `HTTP_${r.status}`, e?.message || UNAVAILABLE, r.status, e?.field, info.retryAfter ?? null,
+    e?.details && typeof e.details === 'object' ? e.details : null);
 }
 async function get<T>(url: string): Promise<T> {
   let r: Response;
@@ -164,4 +167,35 @@ export async function runScan(api: PatternScanApi, timeframes: Tf[], profile: Pr
   }
   progress(1);
   return a.result;
+}
+
+/** CP76: the timeframes of `asked` a refusal says the publication does not serve (400 TIMEFRAME_UNAVAILABLE: the ones
+    outside its `details.served`, else its `details.timeframes`); [] for any other refusal */
+export function unservedOf(e: unknown, asked: Tf[]): Tf[] {
+  if (!(e instanceof PatternScanError) || e.code !== 'TIMEFRAME_UNAVAILABLE' || !e.details) return [];
+  const named = Array.isArray(e.details.timeframes) ? e.details.timeframes : null, served = Array.isArray(e.details.served) ? e.details.served : null;
+  return asked.filter(t => (served ? !served.includes(t) : named ? named.includes(t) : false));
+}
+
+/** CP76 (the user 2026-12-18: "Diubah: halaman tetap memindai timeframe yang tersedia, lalu menulis bahwa 15m sedang tidak
+    ada"): a screen of the timeframes chosen; a timeframe the publication does not serve (400 TIMEFRAME_UNAVAILABLE, before
+    the worker or from it) is left out and the others are screened again, so a day without 15m still screens 1h, 4h and 1D.
+    `missing`: the timeframes left out, in the page's order. When none of the chosen is served, the refusal reaches the page
+    (its message names the ones that are). null: a newer screen replaced this one. */
+export async function runServedScan(api: PatternScanApi, timeframes: Tf[], profile: Profile, progress: (p: number) => void,
+  cancelled: () => boolean = () => false, waitMs = 700): Promise<{ result: Result; missing: Tf[] } | null> {
+  let tfs = timeframes.slice();
+  const missing: Tf[] = [];
+  for (;;) {
+    try {
+      const result = await runScan(api, tfs, profile, progress, cancelled, waitMs);
+      return result ? { result, missing: timeframes.filter(t => missing.includes(t)) } : null;
+    } catch (e) {
+      const off = unservedOf(e, tfs);
+      if (!off.length || off.length === tfs.length) throw e;
+      missing.push(...off); tfs = tfs.filter(t => !off.includes(t));
+      if (cancelled()) return null;
+      progress(0);
+    }
+  }
 }

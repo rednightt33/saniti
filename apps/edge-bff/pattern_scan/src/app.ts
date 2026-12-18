@@ -15,13 +15,18 @@
    pattern on another timeframe's candles (PS-R5); a count of the heatmap filters the table (PS-R9).
    The user 2026-12-18: 15m shows when the page opens (PS-R14: "pattern 15 menit belum ada ya. By default. Harus dipencet
    screener dulu baru nongol", then "yes"); a filter keeps the page where it is (PS-B1: "Ketika klik 1 heatmap maka auto
-   scroll up"). */
-import { cachedBars, PatternScanError, runScan } from './api.ts';
+   scroll up").
+   CP76 (the user 2026-12-18: "Diubah: halaman tetap memindai timeframe yang tersedia, lalu menulis bahwa 15m sedang tidak
+   ada"): a timeframe chosen that the publication does not serve (400 TIMEFRAME_UNAVAILABLE) is left out of the screen and
+   the others are screened (api.ts runServedScan); the heatmap's note says which one is not available, its toggle beside
+   Screen carries the same words in its title, and the next screen asks it again. */
+import { cachedBars, PatternScanError, runServedScan, unservedOf } from './api.ts';
 import { makeChart } from './chart.ts';
 import { makeHeat } from './heatmap.ts';
+import { headRow, watchHeadRow } from './headrow.ts';
 import { logosArrived, wireLogos } from './logos.ts';
 import { poleStore } from './poles.ts';
-import { ALL_TYPES, defaultFilters, DIRS, esc, FAMS, keyLab, LIQ, match, NEAR, parseKey, dayLab, PATTERNS, PBY, pglyph, plural, QUAL, readRows, rowKey, sectorsOf, STAGES, STG, TFS, tfList, tfOrder, TGT, VOL, type Filters } from './model.ts';
+import { ALL_TYPES, andList, defaultFilters, DIRS, esc, FAMS, keyLab, LIQ, match, NEAR, parseKey, dayLab, PATTERNS, PBY, pglyph, plural, QUAL, readRows, rowKey, sectorsOf, STAGES, STG, TFS, tfList, tfOrder, TGT, VOL, type Filters } from './model.ts';
 import { makeTable } from './table.ts';
 import type { PatternScanApi, Profile, Result, Row, Tf } from './types.ts';
 
@@ -39,6 +44,8 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     none: false, stale: new Set<Tf>(),
     /** PS-R5: the timeframe of the candles drawn under the chosen row (null: its own), kept while that row stays chosen */
     vtf: null as Tf | null, vtfFor: '' as string,
+    /** CP76: the timeframes chosen that the publication did not serve at the last screen (left out; asked again on the next) */
+    unserved: new Set<Tf>(),
   };
 
   /* ---------- the parts ---------- */
@@ -67,6 +74,8 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     },
   });
 
+  watchHeadRow($('mS').parentElement as HTMLElement);
+
   /* ---------- controls ---------- */
   const seg = (id: string, items: [string, string][], cur: string, off?: (v: string) => string | null) => {
     $(id).innerHTML = items.map(([v, l]) => { const why = off?.(v) || null; return `<button type="button" data-v="${v}" class="${v === cur ? 'on' : ''}" aria-pressed="${v === cur}"${why ? ` disabled title="${esc(why)}"` : ''}>${esc(l)}</button>` }).join('');
@@ -77,16 +86,31 @@ export function start(api: PatternScanApi, root: HTMLElement) {
   };
   function controls() {
     const F = S.F;
-    seg('fTf', [['all', 'All'], ...TFS.map(t => [t.k, t.n] as [string, string])], F.tf, v => (v !== 'all' && !S.scanned.has(v as Tf) ? `${v} was not in the last screen: turn it on beside Screen and screen again` : null));
+    seg('fTf', [['all', 'All'], ...TFS.map(t => [t.k, t.n] as [string, string])], F.tf, v => (v === 'all' || S.scanned.has(v as Tf) ? null
+      : S.unserved.has(v as Tf) ? naWords(v as Tf) : `${v} was not in the last screen: turn it on beside Screen and screen again`));
     seg('fQ', QUAL, F.q_); seg('fDir', DIRS, F.dir); seg('fSt', STG, F.st);
     opts('fLiq', LIQ, F.liq, 'Liquidity'); opts('fVol', VOL, F.vol, 'Volume'); opts('fNear', NEAR, F.near, 'To breakout'); opts('fTgt', TGT, F.tgt, 'To target');
     const secs = sectorsOf(S.rows); if (F.sec !== 'all' && !secs.includes(F.sec)) F.sec = 'all';
     opts('fSec', [['all', 'All'], ...secs.map(s => [s, s] as [string, string])], F.sec, 'Sector');
     const n = F.pats.size; $('fPatT').textContent = n === PATTERNS.length ? `All ${PATTERNS.length}` : n === 1 ? PBY[[...F.pats][0]]?.n ?? '1 type' : `${n} of ${PATTERNS.length}`;
-    document.querySelectorAll<HTMLButtonElement>('[data-sc]').forEach(b => { const on = S.scope.has(b.dataset.sc as Tf); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)) });
+    document.querySelectorAll<HTMLButtonElement>('[data-sc]').forEach(b => { const k = b.dataset.sc as Tf, on = S.scope.has(k), na = S.unserved.has(k) && on;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+      // CP76: a timeframe the publication did not serve, marked as the page marks a timeframe it cannot use (a title saying
+      // why); it stays chosen, so the next screen asks it again
+      b.classList.toggle('na', na); if (na) b.title = naWords(k) + '. The next screen asks it again.'; else b.removeAttribute('title') });
+    unservedNote();
     dirtyMark();
   }
-  const dirty = () => !S.busy && !!S.result && (S.stale.size > 0 || S.profile !== S.scannedProfile || S.scope.size !== S.scanned.size || [...S.scope].some(t => !S.scanned.has(t)));
+  /** CP76: the chosen timeframes the publication does not serve are not a change a screen could bring */
+  const wanted = () => [...S.scope].filter(t => !S.unserved.has(t));
+  const dirty = () => !S.busy && !!S.result && (S.stale.size > 0 || S.profile !== S.scannedProfile || wanted().length !== S.scanned.size || wanted().some(t => !S.scanned.has(t)));
+  /** CP76: "15m data is not available right now; screened 1h, 4h and 1D." */
+  const naWords = (t: Tf) => `${t} data is not available right now; the last screen read ${andList(tfOrder(S.scanned))}`;
+  function unservedNote() {
+    const off = tfOrder(S.unserved).filter(t => S.scope.has(t)), n = $('mNote');
+    n.textContent = off.length && S.result ? `${andList(off)} data is not available right now; screened ${andList(tfOrder(S.scanned))}.` : '';
+    n.hidden = !n.textContent;
+  }
   /** the words of the table and the chart before a result shows: a screen running, none stored (PS-R12), the stored read */
   const waitWords = () => (S.busy ? 'Screening the market for chart patterns…' : S.none ? `No screen of ${tfList(S.scope)} is stored yet. Press Screen to find the market's chart patterns.` : 'Loading the patterns…');
   const dirtyMark = () => $('bScr').classList.toggle('ready', dirty());
@@ -164,9 +188,10 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     const F = S.F;
     // the heatmap counts every timeframe, pattern and direction of the other filters
     const base = S.rows.filter(r => match(r, F, { noTf: true, noPat: true, noDir: true }));
-    heat.set(base, S.scanned, F.dir, F.pats);
+    heat.set(base, S.scanned, F.dir, F.pats, S.unserved);
     const stw = F.st === 'closed' ? 'closed' : F.st === 'act' ? 'active' : (STG.find(x => x[0] === F.st)?.[1] || '').toLowerCase();
     $('mS').textContent = S.result ? `${plural(base.length, `${stw} pattern`)} in the other filters` : '';
+    headRow($('mS').parentElement as HTMLElement);   // CP77: the heatmap's title row (its count's length varies)
     const shown = S.rows.filter(r => match(r, F));
     if (S.sel && !shown.some(r => rowKey(r) === S.sel)) S.sel = null;
     const empty = !S.result ? (S.error ? `${esc(S.error)} Press Screen to try again.` : esc(waitWords()))
@@ -188,13 +213,18 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     prog(0);
     if (!S.result) { S.error = ''; all() }   // the empty page says the screen runs
     try {
-      const res = await runScan(api, tfs, prof, prog, () => my !== S.seq);
+      const res = await runServedScan(api, tfs, prof, prog, () => my !== S.seq);
       if (!res || my !== S.seq) return;
       const first = !S.result;
-      show(res, tfs, prof);
-      if (!first) toast(`Screen done: ${tfList(S.scanned)}`);
+      // CP76: the timeframes left out are marked until a screen reads them again
+      for (const t of tfs) if (res.missing.includes(t)) S.unserved.add(t); else S.unserved.delete(t);
+      show(res.result, tfs.filter(t => !res.missing.includes(t)), prof);
+      if (res.missing.length) toast($('mNote').textContent || '');
+      else if (!first) toast(`Screen done: ${tfList(S.scanned)}`);
     } catch (e) {
       const msg = e instanceof PatternScanError ? e.message : 'The screen could not be finished. Try again in a minute.';
+      for (const t of unservedOf(e, tfs)) S.unserved.add(t);
+      controls();
       if (!S.result) { S.error = msg; all() }
       toast(msg);
     } finally {

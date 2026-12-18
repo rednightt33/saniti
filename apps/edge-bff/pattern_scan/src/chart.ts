@@ -27,6 +27,7 @@
    layer stay, the crosshair stays at the pointer, its chips and the OHLC line are drawn once the view rests (rule 3, atRest);
    the host's marks are written when they change; a badge keeps the place it took while that place stays free (it hopped
    above and below its line 9 times in a throw's glide). */
+import { headRow, watchHeadRow } from './headrow.ts';
 import { atRest, axHover, dateZoom, reducedMotion, viewMoving, winTicks, zoomReset, zoomSync, type AxLayer, type DWin } from '../../shared/chart-zoom.ts';
 import { legendHtml, wireLegend } from '../../shared/legend.ts';
 import {
@@ -471,12 +472,14 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     const pts = r.anchors.filter((a, i) => !(i === 0 && r.anchors.length > 1 && /^(pole_start|leg_start)$/.test(a.role)));
     const a = pts[0]?.t ?? r.t_start, b = pts[pts.length - 1]?.t ?? null;
     E.sub.textContent = a && b ? `${n != null ? `${n} bars, ` : ''}${dayLab(parseKey(a).d)} to ${dayLab(parseKey(b).d)}` : n != null ? `${n} bars` : '';
+    headRowNow();
   }
   function texts(r: Row, tf: Tf) {
     const p = patOf(r.type, r.dir);
     E.title.innerHTML = `${logo(r.ticker, 20)}<span>${esc(r.ticker)}</span><span class="sep">·</span>${pglyph(p)}<span>${esc(pname(r))}</span><span class="sep">·</span><span>${esc(r.tf)}</span>`;
     dates(r, null);
     E.open.hidden = false; E.openT.textContent = `Open ${r.ticker} in Terminal`;
+    headRowNow();
     legend(r); candles(r, tf); E.note.hidden = true; E.note.textContent = '';
     const C = r.close, lv: string[] = [`Stage ${stageTag(r)}`, `Breakout <b>${fPrice(r.breakout)}</b>`];
     if (r.target != null) lv.push(`Target <b>${fPrice(r.target)}</b> <span class="${upDown(r.to_target)}">${fPct(r.to_target)}</span>${r.t_confirmed ? '' : ' if broken'}`);
@@ -499,6 +502,9 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     else if (r.stage === 'confirmed' && r.progress != null) st.push(`<span class="s w">Target · ${Math.round(r.progress * 100)}% of the way</span>`);
     E.steps.innerHTML = st.join('');
   }
+  /** CP77: the title row breaks only between whole groups (headrow.ts) */
+  function headRowNow() { headRow(E.title.parentElement as HTMLElement) }
+  watchHeadRow(E.title.parentElement as HTMLElement);
   function clearTexts() {
     E.title.textContent = '—'; E.sub.textContent = ''; E.open.hidden = true; E.lg.innerHTML = ''; E.ctf.innerHTML = ''; E.note.hidden = true; E.note.textContent = '';
     E.lv.innerHTML = ''; E.mk.innerHTML = ''; E.steps.innerHTML = '';
