@@ -6,15 +6,17 @@
      signal (conditionSignal, what the alert worker reads) equal the core; a channel inside a window counts per session.
    - Refusals name the field and the fix: an unknown channel op, constant bounds the wrong way round, a cross either way
      against a level the price reads one bar late (Donchian).
-   - The Screener's own validation still refuses both (the Screener and Backtest pages do not offer them, decision 1A). */
+   - The Screener's own validation still refuses both (the Screener and Backtest pages do not offer them, decision 1A).
+   EXEC-ALERT-LINE-GAP: Above By / Below By, VALUE tests of the transform gap, bind and read the line's arithmetic. */
 import { describe, expect, it } from 'vitest';
 import { channel, compare } from '../../../backtest/src/core/conditions.ts';
 import { F } from '../../../terminal/src/calc/indicators.ts';
 import { bindCondition, conditionSignal } from '../../src/core/condition.ts';
 import { ScreenerError } from '../../src/core/errors.ts';
 import { validateTest } from '../../src/core/validate.ts';
-import { tickerCalc } from '../../src/core/metrics.ts';
-import { memoryEnv, rowOf, synth, vctx } from './helpers.ts';
+import { resolveSeries, tickerCalc } from '../../src/core/metrics.ts';
+import { gap } from '../../src/core/transforms.ts';
+import { OPTS, memoryEnv, rowOf, synth, vctx } from './helpers.ts';
 
 const isN = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const refusal = (fn: () => unknown): ScreenerError => { try { fn() } catch (e) { if (e instanceof ScreenerError) return e; throw e } throw new Error('expected a ScreenerError') };
@@ -138,5 +140,52 @@ describe('grammar: EVENT crosses and the CHANNEL test', () => {
     const ctx = vctx(['ALR']);
     expect(refusal(() => validateTest({ kind: 'channel', of: rsiRef, op: 'inside', upper: { value: 70 }, lower: { value: 30 } }, 't', ctx)).field).toBe('t.kind');
     expect(refusal(() => validateTest({ kind: 'event', within: 1, signal: { lhs: rsiRef, op: 'crosses', rhs: { value: 50 } } }, 't', ctx)).field).toBe('t.signal.op');
+  });
+});
+
+/* EXEC-ALERT-LINE-GAP (the user 2026-12-18, UD455; transforms.ts gap): "Above By X" is the VALUE test gap ge X and
+   "Below By X" gap le -X, in a price amount, a percent of the line or standard deviations of the price around the line. */
+describe('grammar: Above By / Below By as a VALUE test of gap', () => {
+  const sma = { kind: 'indicator', indicator: 'I01', output: 'sma', params: { length: 50 } } as const;
+  const line = Array.from(full(resolveSeries(sma, 'l', OPTS)));
+  const price = { close: T.bars.C, high: T.bars.H, low: T.bars.L, open: T.bars.O } as Record<string, ArrayLike<number | null>>;
+  const CASES = [
+    ['Above By 3 %', { unit: 'pct' }, 'ge', 3],
+    ['Below By 2 std dev on the low', { unit: 'sd', base: 'low' }, 'le', -2],
+    ['Above By 1 on the high (a price amount)', { unit: 'price', base: 'high' }, 'ge', 1],
+    ['Below By 1.5 std dev over 30 sessions', { unit: 'sd', length: 30 }, 'le', -1.5],
+  ] as const;
+
+  it('each binds, in a screen and for one stock (an alert): its per-bar signal and its cell equal the arithmetic on the line', () => {
+    for (const [name, args, op, value] of CASES) for (const ctx of [env, { ...env, oneStock: true }]) {
+      const b = bindCondition({ id: 'g', enabled: true, test: { kind: 'value', metric: { kind: 'transform', fn: 'gap', of: sma, args }, op, value } } as never, 'c', ctx as never);
+      const a = { unit: 'pct', base: 'close', length: 20, ...args };
+      expect([name, (b.series[0].ref as { args: unknown }).args]).toEqual([name, a]);
+      const g = gap(price[a.base], line, T.bars.C, a.unit, a.length), want = g.map(v => +(isN(v) && (op === 'ge' ? v >= value : v <= value)));
+      const sig = Array.from(conditionSignal(b, r => full(r), n)!);
+      expect([name, sig]).toEqual([name, want]);
+      expect([name, sig.some(x => x === 1), sig.some(x => x === 0)]).toEqual([name, true, true]);   // the case passes on some bars and fails on others
+      expect([name, b.evaluate(input).cell.status]).toEqual([name, !isN(g[at]) ? 'na' : sig[at] ? 'pass' : 'fail']);
+    }
+  });
+  it('no look-ahead: each bar\'s signal is the same computed on the bars up to it', () => {
+    const binds = CASES.map(([, args, op, value]) => bindCondition({ id: 'g', enabled: true, test: { kind: 'value', metric: { kind: 'transform', fn: 'gap', of: sma, args }, op, value } } as never, 'c', env));
+    const whole = binds.map(b => conditionSignal(b, r => full(r), n)!);
+    for (const cut of [60, 200, 377, n - 1]) {
+      const T2 = { ...T, dates: T.dates.slice(0, cut + 1), bars: Object.fromEntries(Object.entries(T.bars).map(([k, v]) => [k, Array.isArray(v) || ArrayBuffer.isView(v) ? Array.from(v as ArrayLike<number>).slice(0, cut + 1) : v])) } as unknown as typeof T;
+      const c2 = tickerCalc(T2), f2 = (r: { full(c: unknown): unknown }) => r.full(c2) as ArrayLike<number | null>;
+      expect([cut, ...binds.map(b => conditionSignal(b, f2, cut + 1)![cut])]).toEqual([cut, ...whole.map(w => w[cut])]);
+    }
+  });
+  it('the Screener validation takes it as a value test, its arguments completed', () => {
+    const t = validateTest({ kind: 'value', metric: { kind: 'transform', fn: 'gap', of: sma, args: { unit: 'sd' } }, op: 'le', value: -2 }, 't', vctx(['ALR'])) as { metric: { args: unknown } };
+    expect(t.metric.args).toEqual({ unit: 'sd', base: 'close', length: 20 });
+  });
+  it('refuses a line that is not a price level, in a screen and for one stock, naming the field and how to pass', () => {
+    for (const ctx of [env, { ...env, oneStock: true }]) {
+      const e = refusal(() => bindCondition({ id: 'g', enabled: true, test: { kind: 'value', metric: { kind: 'transform', fn: 'gap', of: { kind: 'indicator', indicator: 'I13', output: 'rsi' }, args: { unit: 'pct' } }, op: 'ge', value: 3 } } as never, 'c', ctx as never));
+      expect([e.code, e.field]).toEqual(['INVALID_CONDITION', 'c.test.metric.of']);
+      expect(e.message).toMatch(/must be a price level .+\(right: gap of SMA\(20\) or of Bollinger upper; wrong: gap of RSI or of volume\)\.$/);
+    }
   });
 });

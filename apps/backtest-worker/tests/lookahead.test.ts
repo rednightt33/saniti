@@ -1,8 +1,9 @@
 /* EXEC-BACKTEST-REVAMP P6 (user decision 3, 2026-11-15: the look-ahead test is a mandatory CI gate; ERRORS M448): a value
    on day t may use only data up to t. For every series the backtest can read, the value computed on the full data and the
    value computed on the data cut at t must be equal on every day up to t. The series are derived from the registries
-   (the 53 indicators with short, long and extreme parameters and every option; the transform functions and pattern
-   types the shared grammar implements; the 20 candles; the Flow indicators with every option), so a new entry is covered
+   (the 53 indicators with short, long and extreme parameters and every option; the transform functions the shared
+   grammar implements with every combination of their choices, and its pattern types; the 20 candles; the Flow
+   indicators with every option), so a new entry is covered
    without a list here, and a coverage check fails when one has no case. The engine is checked as a whole too: the same
    request on the full data and on the data cut at t gives the same ledger. EXEC-MULTI-TIMEFRAME F2: an intraday run on
    the data known by the close of its bar t (the 1h bars up to t, the 4h and daily bars completed by then, the broker
@@ -25,6 +26,7 @@ import type { MarketData } from '../../edge-bff/backtest/src/core/engine.ts';
 import { alignIndex, projectSignal } from '../../edge-bff/backtest/src/core/frames.ts';
 import { IMPLEMENTED_PATTERNS, IMPLEMENTED_TRANSFORMS, resolveSignal } from '../../edge-bff/screener/src/core/transforms.ts';
 import { resolveSeries, tickerCalc } from '../../edge-bff/screener/src/core/metrics.ts';
+import { METRICS_CATALOG } from '../../edge-bff/screener/src/core/catalog.ts';
 import { SCREENER_REGISTRY } from '../../edge-bff/screener/src/core/registry.ts';
 import { brokerColumns, head, intradayMarket, knownBy, market, type IntradayTicker, type Row, type Ticker } from './lookahead/fixture.ts';
 import { changeBars, cutsFor } from '../../edge-bff/screener/tests/core/cuts.ts';
@@ -226,8 +228,9 @@ test('the shared grammar: every transform function and every pattern type it imp
   // an operand of the right kind for each function, found in the screener registry by the test forms it offers
   const outputWith = (form: string) => { for (const ind of SCREENER_REGISTRY.indicators) for (const o of ind.outputs) if (o.tests.some(t => t.form === form)) return { kind: 'indicator', indicator: ind.id, output: o.key }; return null };
   const close = { kind: 'price', field: 'close' }, volume = { kind: 'price', field: 'volume' }, open = { kind: 'price', field: 'open' };
+  // gap (EXEC-ALERT-LINE-GAP) takes a price level, as pct_distance does
   const ofFor: Record<string, unknown> = { pct_distance: outputWith('value_pct_distance'), band_position: outputWith('value_band_position'),
-    in_categories: outputWith('state_category'), category_change: outputWith('event_category_change') };
+    in_categories: outputWith('state_category'), category_change: outputWith('event_category_change'), gap: outputWith('value_pct_distance') };
   // the category transforms (EXEC-PINE-INDICATORS): one category of several (every category chosen is 1 wherever the
   // input has a value and would hide a read of a later bar: the re-check of 2026-11-23, recheck2/NEW-1), every change
   // between two, of the output's own categories in the registry
@@ -236,14 +239,22 @@ test('the shared grammar: every transform function and every pattern type it imp
     return (o?.categories ?? []).map(c => c.key) };
   const catArgs = (fn: string): Record<string, unknown> => { const k = catsOf(ofFor[fn]);
     return fn === 'in_categories' ? { categories: k[0] } : { changes: k.flatMap(a => k.filter(b => b !== a).map(b => `${a}>${b}`)).join(',') } };
+  // every combination of a transform's choices (its catalog arguments of type enum, screener-metrics.json), the defaults
+  // of its numbers: a read of a later bar may sit in one form only (gap's three units and four prices, EXEC-ALERT-LINE-GAP;
+  // vs_average's averages and forms; distance_to_extreme's extremes and forms)
+  const choices = (fn: string): Record<string, unknown>[] => (METRICS_CATALOG.transforms.find(t => t.fn === fn)?.args ?? []).filter(a => a.type === 'enum')
+    .reduce<Record<string, unknown>[]>((vs, a) => vs.flatMap(v => (a.options ?? []).map(o => ({ ...v, [a.key]: o }))), [{}]);
   const leaks: string[] = [], ran = new Set<string>(), cover = new Coverage();
-  for (const fn of IMPLEMENTED_TRANSFORMS) {
+  for (const fn of IMPLEMENTED_TRANSFORMS) for (const choice of choices(fn)) {
+    const name = Object.keys(choice).length ? `${fn} ${JSON.stringify(choice)}` : fn;
     const ref: Record<string, unknown> = { kind: 'transform', fn, of: ofFor[fn] ?? close,
-      args: fn === 'ratio' ? { by: volume } : fn === 'relative' ? { by: open } : fn === 'in_categories' || fn === 'category_change' ? catArgs(fn) : {} };
+      args: { ...choice, ...(fn === 'ratio' ? { by: volume } : fn === 'relative' ? { by: open } : fn === 'in_categories' || fn === 'category_change' ? catArgs(fn) : {}) } };
     const l = leak(n => { const t = tickerCalc({ ticker: A.ticker, dates: A.dates.slice(0, n), bars: bars(A, n) });
-      const r = resolveSeries(ref as never, 'gate', opts(n)); ran.add(fn); return { s: r.full(t) as ArrayLike<unknown> } }, CUTS, N, [cover, fn]);
-    if (l) leaks.push(`${fn}: ${l}`);
+      const r = resolveSeries(ref as never, 'gate', opts(n)); ran.add(fn); return { s: r.full(t) as ArrayLike<unknown> } }, CUTS, N, [cover, name]);
+    if (l) leaks.push(`${name}: ${l}`);
   }
+  // the gap cases: three units by four prices
+  assert.equal(choices('gap').length, 12);
   // each pattern on every stock at its defaults; a candlestick pattern that changes on none (it seldom fires at its
   // defaults) also at its settings' limits and options until one changes it (Coverage: else the gate cannot see a later
   // bar read in it, re-check of 2026-11-25)
