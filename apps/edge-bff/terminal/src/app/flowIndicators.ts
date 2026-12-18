@@ -710,7 +710,7 @@ export function initFlowIndicators(ctx: Ctx) {
         const last = !!byKey.end && (p.end ?? 'view') === 'view';
         return first || last ? `${first ? a : ''}:${last ? b : ''}` : null;
       },
-      ...(byKey.end ? { box:loadersBox } : brokerLines && ownAxis ? { box:inventoryBox } : {}),
+      ...(byKey.end ? { box:loadersBox } : brokerLines && ownAxis ? { box:inventoryBox, boxGrow:true } : {}),   // boxGrow: UD452 d
       /* EXEC-TERMINAL-INV-UI: a growing list (FL23, FL52) takes the rule's brokers of each period it reads: the view as it
          last settled, or the date picked; `autoKey` names that period, `autoPicks` gives the rule's brokers for it (null
          while the broker data is not there) and `grow` its token and cap */

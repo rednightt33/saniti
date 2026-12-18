@@ -819,10 +819,13 @@ for (const [nm, opt] of [['phone', devices['iPhone 13']], ['t768', { viewport:{ 
         return cy > r.top && cy < r.bottom && (!sc || !sc.contains(e) || (cy > sr.top && cy < sr.bottom)) });
       const name = e => e.dataset.param || e.dataset.act || e.dataset.rmb || e.dataset.keep || e.dataset.broker || e.className || e.tagName;
       const blocked = ctl.filter(e => { const q = e.getBoundingClientRect(), t = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !t || !b.contains(t) }).map(name);
-      return { r:[r.left, r.top, r.right, r.bottom].map(Math.round), n:ctl.length, blocked, inside:r.left >= st.left - 0.5 && r.right <= st.right + 0.5 && r.top >= st.top - 0.5 && r.bottom <= st.bottom + 0.5 } };
+      /* UD452 d (the user 2026-12-18, "Fix all a-d mockup"): the Broker Inventory box is drawn at its full length as the FA5
+         mockup, so its foot may pass the chart's down to the browser window's (8 px in); the Loaders box stays in the chart */
+      const foot = d === 'FL52' ? innerHeight - 8 : st.bottom;
+      return { r:[r.left, r.top, r.right, r.bottom].map(Math.round), n:ctl.length, blocked, inside:r.left >= st.left - 0.5 && r.right <= st.right + 0.5 && r.top >= st.top - 0.5 && r.bottom <= foot + 0.5 } };
     return { FL51:one('FL51'), FL52:one('FL52') } });
   { const a = J.boxes.FL51, c = J.boxes.FL52, apart = !!a && !!c && (a.r[2] <= c.r[0] || c.r[2] <= a.r[0] || a.r[3] <= c.r[1] || c.r[3] <= a.r[1]);
-    check(`C1207-J01 (${nm}): the Loaders and Broker Inventory boxes apart, inside the chart, every control on top where it shows`, apart && a.inside && c.inside && !a.blocked.length && !c.blocked.length && a.n > 0 && c.n > 0, J.boxes) }
+    check(`C1207-J01 (${nm}): the Loaders and Broker Inventory boxes apart, inside the chart (the Broker Inventory box's foot down to the window's, UD452 d), every control on top where it shows`, apart && a.inside && c.inside && !a.blocked.length && !c.blocked.length && a.n > 0 && c.n > 0, J.boxes) }
   if (nm !== 'd1440') await p.screenshot({ path:`${SP}/look11_c1207_boxes_${nm}.png` });
   J.cut = await p.evaluate(() => { const sc = document.querySelector('.ind-box[data-def="FL51"] .ldb-scroll'), sr = sc.getBoundingClientRect();
     return { scrolls:sc.scrollHeight > sc.clientHeight + 1, crossing:[...sc.querySelectorAll('tr, .ldb-foot')].filter(e => { const q = e.getBoundingClientRect(); return q.top < sr.bottom - 0.5 && q.bottom > sr.bottom + 0.5 }).map(e => e.textContent.trim().slice(0, 24)) } });
@@ -1822,7 +1825,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
       title2:w.querySelector('.iw-pane[data-p="2"] .iw-title')?.textContent || '', inside:svgs.every(s => R(s).right <= wr.right + 0.5 && R(s).left >= wr.left - 0.5),
       win:[Math.round(wr.width), Math.round(wr.height)], screen:[innerWidth, innerHeight], centred:Math.abs((wr.left + wr.right) / 2 - innerWidth / 2) <= 1,
       ends:ends.length, endsIn:ends.every(e => R(e).right <= plotR + 0.5), endText:[...w.querySelectorAll('.iw-end text')].every(t => R(t).right <= R(t.previousElementSibling).right + 0.5),
-      ctlOne:new Set(kids.map(c => { const b = R(c); return Math.round(b.top + b.height / 2) })).size === 1, swRight:+(R(ctl).right - R(sw).right).toFixed(1),
+      ctlOne:new Set(kids.map(c => { const b = R(c); return Math.round(b.top + b.height / 2) })).size === 1, swRight:+(R(ctl).right - parseFloat(getComputedStyle(ctl).paddingRight) - R(sw).right).toFixed(1),   /* at the row's content edge (UD452: the row 12 px in, as the mockup) */
       chips:[...w.querySelectorAll('.iw-chip')].map(c => c.dataset.k), chipIn:[...w.querySelectorAll('.iw-chip')].every(c => [...c.children].every(k => R(k).right <= R(c).right + 0.5)),
       addRow:['add', 'edge', 'pick'].every(a => !!w.querySelector(`.iw-chips [data-act="${a}"]`)), tables:w.querySelectorAll('.iw-t').length,
       groups:[...w.querySelectorAll('.iw-ghd')].map(g => g.firstChild?.nextSibling?.textContent || g.textContent.split(/\d/)[0]),
@@ -1843,6 +1846,24 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
     return +((b.top + b.bottom) / 2 - (a.top + a.bottom) / 2).toFixed(2) }, W) };
   check(`FA6 heads (${nm}): the group band's and the column header's text in the middle of their bands, the Tooltip knob in the middle of its track`,
     !!F.heads.ghd && Math.abs(F.heads.ghd.above - F.heads.ghd.below) <= 1 && !!F.heads.th && Math.abs(F.heads.th.above - F.heads.th.below) <= 1 && Math.abs(F.heads.sw) <= 0.5, F.heads);
+  /* UD452 (the user 2026-12-18, "Fix all a-d mockup"; ERRORS M919): the window as the final mockup draws it: the board choice
+     Regular and All boards, 24 px; the line under the controls and the chart from edge to edge (the plot 20 px in, its right
+     axis by the window's edge); the foot in the mockup's words; the Add list ten whole rows, every row "Add", 340 px wide; the
+     EDGE pick note in the mockup's words */
+  F.mock = await p.evaluate(W => { const w = document.querySelector(W), body = w.querySelector('.fw-body').getBoundingClientRect(), ctl = w.querySelector('.iw-ctl'), sel = ctl.querySelector('select');
+    const svg = w.querySelector('.iw-pane[data-p="1"] > svg').getBoundingClientRect(), cr = ctl.getBoundingClientRect();
+    return { opts:[...sel.options].map(o => o.textContent), selH:Math.round(sel.getBoundingClientRect().height), ctlL:Math.round(cr.left - body.left), ctlR:Math.round(body.right - cr.right),
+      svgL:Math.round(svg.left - body.left), svgR:Math.round(body.right - svg.right), foot:w.querySelector('.iw-foot').textContent } }, W);
+  await p.click(W + ' [data-act="add"]'); await p.waitForTimeout(300);
+  F.mock.add = await p.evaluate(() => { const q = document.querySelector('.iw-pop'), l = q.querySelector('.iw-mlist'), r = l.getBoundingClientRect(), rows = [...l.querySelectorAll('.iw-mr')].map(x => x.getBoundingClientRect()).filter(x => x.bottom > r.top && x.top < r.bottom);
+    return { w:Math.round(q.getBoundingClientRect().width), rows:rows.length, cut:+(rows[rows.length - 1].bottom - r.bottom).toFixed(1), labels:[...new Set([...l.querySelectorAll('.iw-go')].map(b => b.textContent))], note:q.querySelector('.iw-mnote').textContent } });
+  await p.keyboard.press('Escape'); await p.click(W + ' [data-act="edge"]'); await p.waitForTimeout(300);
+  F.mock.edge = await p.evaluate(() => document.querySelector('.iw-pop .iw-mnote')?.textContent || ''); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  check(`UD452 FA6 as the mockup (${nm}): board Regular | All boards at 24 px; control line and chart edge to edge; the mockup's foot; the Add list 10 whole rows of "Add", 340 px; the EDGE pick note`,
+    F.mock.opts.join('|') === 'Regular|All boards' && F.mock.selH === 24 && F.mock.ctlL <= 0 && F.mock.ctlR <= 0 && F.mock.svgL === 20 && F.mock.svgR === 0
+    && /^Each line adds up the broker's net lots \(or value\) bought since the first session drawn\. Corr\.: the broker's daily net .* vs close: the last close against the broker's average buy price\. Domestic lines are the broker's colour, lighter and dashed\.$/.test(F.mock.foot)
+    && F.mock.add.w === 340 && F.mock.add.rows === 10 && Math.abs(F.mock.add.cut) <= 0.5 && F.mock.add.labels.join() === 'Add' && F.mock.add.note === 'Both = one line for all its clients · F / D = only its Foreign or Domestic clients. Add a broker twice for two lines.'
+    && /^Added as Both and marked A\./.test(F.mock.edge), F.mock);
   /* C1 + C7: one hover line through both panes and the border between them, the value chip on the pane under the pointer
      (its right axis), the date chip on the lower pane's axis, the close's title on the hovered day */
   const P2 = W + ' .iw-pane[data-p="2"]', p2 = await p.locator(P2 + ' > svg').boundingBox();
@@ -2268,6 +2289,22 @@ for (const [nm, opt] of [...[1152, 1216, 1280, 1366, 1440, 1536].map(W => [`l${W
       (F.drawer || (F.rp.length === 2 && F.rp.every(r => r.lines === 1 && r.right !== null && Math.abs(r.right) <= 1 && !r.cut))) && !F.over, F);   // 1100 px and below: the panel is a drawer
     if (tf === 'D' && (nm === 'l1280' || nm === 'phone')) { const bb = await p.locator('#flowHead').boundingBox(); await p.screenshot({ path:`${SP}/look11_rf21_flowhead_${nm}.png`, clip:bb }) }
   }
+  await ctx.close();
+}
+/* UD452 (the user 2026-12-18, "Fix all a-d mockup"; ERRORS M919): the Broker Inventory box with Split Dom / Foreign on, as the FA5
+   mockup v2: a line under its title row and one under its switches, none between the checkboxes and the table head; drawn at its
+   full length (its table not cut) where the browser window has room, its foot passing the chart's (UD452 d) */
+for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['l1366', { viewport:{ width:1366, height:768 } }]]) {
+  const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('fa5 ' + nm + ' ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('f5')) { sessionStorage.setItem('f5', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL52', params:{ split:true } }])) } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(3000);
+  const F = await p.evaluate(() => { const bx = document.querySelector('.ind-box[data-def="FL52"]'), cs = e => getComputedStyle(e), line = e => !!e && parseFloat(cs(e).borderBottomWidth) > 0 && cs(e).borderBottomStyle !== 'none';
+    const sc = bx.querySelector('.ldb-scroll'), r = bx.getBoundingClientRect();
+    return { h1:line(bx.querySelector('.ldb-h1')), head:line(bx.querySelector('.ldb-head2')), flt:line(bx.querySelector('.ldb-flt')), cut:sc.scrollHeight - sc.clientHeight, bottom:Math.round(r.bottom), vh:innerHeight,
+      foot:bx.querySelector('.ldb-hint')?.textContent.replace(/\s+/g, ' ').trim() || '' } });
+  (R.fa5 ||= {})[nm] = F;
+  check(`UD452 FA5 box as the mockup (${nm}): a line under the title row and under the switches, none under the checkboxes; the whole table and its foot in view (the box inside the window)`,
+    F.h1 && F.head && !F.flt && F.cut <= 0 && F.bottom <= F.vh - 8 && /Solid line = Foreign clients · dashed = Domestic clients/.test(F.foot), F);
   await ctx.close();
 }
 console.log(JSON.stringify(R)); console.log('errs', errs); console.log(bad.length ? 'FAIL\n' + bad.join('\n') : 'PASS');
