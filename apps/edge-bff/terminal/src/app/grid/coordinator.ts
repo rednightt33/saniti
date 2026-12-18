@@ -24,12 +24,12 @@ import type { LayoutGrid } from '../../data/layoutsApi';
 import type { LayoutGridHook } from '../gridHooks';
 import { gridOf, openGrid } from './layoutGrid';
 import { ARRANGEMENTS, MAX_CHARTS, arrangement, bordersOf, cellsOf, count, dragShares, icon, type Arrangement, type Cell, type Sizes } from './arrange';
-import { CELL_SPACE, dropTabSpaces, seedCell } from './cell';
+import { CELL_SPACE, dropTabSpaces, handOver, seedCell } from './cell';
 import { edge } from '../../../../shared/edge-session';
 import { intervalBox, opensInterval, TF_LIST } from './interval';
 import { PENDING, lockOf, lockedArrangement, rightsOf, shownArrangement, type GridRights } from './rights';
 import { askLocked, lockMark, lockWord } from '../locked';
-import { asksFor, cellSpace, droppedTabs, readGrid, startOf, tabOf, writeGrid, type Lead, type Want } from './syncState';
+import { asksFor, cellSpace, droppedTabs, fromOf, hasTab, readGrid, startOf, tabOf, writeGrid, type Lead, type Want } from './syncState';
 
 const STATE_KEY = 'ml.grid';
 const NEW_TF = ['', '1h', '15m', 'W'];                       // a new chart: the main chart's ticker on another timeframe
@@ -49,6 +49,11 @@ export function startGrid() {
   /* EXEC-REFINE-17DEC RF19 (syncState.ts): the grid's state is this workspace tab's own (its frame's data-tab), not one value
      every Terminal tab wrote over */
   const TAB = (() => { try { return tabOf(window.frameElement) } catch { return null } })();
+  /* UD439 B (the user 2026-12-18): a duplicated workspace tab's first page takes its source tab's charts 2-4 and arrangement
+     as its own before anything is read (cell.ts handOver); the shell names the source on the frame until this page has
+     loaded (shared/workspace-tabs.ts `data-from`) */
+  const FROM = (() => { try { return fromOf(window.frameElement, TAB) } catch { return null } })();
+  handOver(TAB, FROM, STATE_KEY);
   const saved = readGrid(store.get(STATE_KEY), TAB) as GridState | null;
   const S = {
     a:(arrangement(saved?.a) || ARRANGEMENTS[0]) as Arrangement, active:saved?.active || 0, max:!!saved?.max,
@@ -61,16 +66,17 @@ export function startGrid() {
   let R: GridRights = PENDING;
   /** the grid's state is kept only for a principal known to hold it: a page whose session is not read yet, or whose
       principal holds no grid, writes nothing (the stored state may be another identity's, about to be cleared) */
-  const keep = () => { if (!(R.known && R.on)) return;
-    const was = store.get(STATE_KEY), now = writeGrid(was, TAB, { a:S.a.id, active:S.active, max:S.max, sync:S.sync, cells:S.cells, sizes:S.sizes }, Date.now());
+  const keep = (top = true) => { if (!(R.known && R.on)) return;
+    const was = store.get(STATE_KEY), now = writeGrid(was, TAB, { a:S.a.id, active:S.active, max:S.max, sync:S.sync, cells:S.cells, sizes:S.sizes }, Date.now(), top);
     store.set(STATE_KEY, now);
     dropTabSpaces(droppedTabs(was, now));                    // UD424 B: the charts' settings of a tab ml.grid let go, with it
   };
   /* UD424 B (the user 2026-12-17): the settings of charts 2-4 are this workspace tab's own (`mc.<tab>.<k>.`, syncState.ts
      cellSpace); the first read of a chart's space in this page starts it from the shared `mc.<k>.` (cell.ts seedCell) so
-     nobody loses what they had. The Terminal alone (TAB null) reads and writes the shared space, as before. */
+     nobody loses what they had, or a copy's from its source's (UD439 B, done at once above: a no-op here). The Terminal
+     alone (TAB null) reads and writes the shared space, as before. */
   const seeded = new Set<number>();
-  const space = (k: number) => { if (!seeded.has(k)) { seeded.add(k); seedCell(TAB, k) } return cellSpace(k, TAB) };
+  const space = (k: number) => { if (!seeded.has(k)) { seeded.add(k); seedCell(TAB, k, FROM) } return cellSpace(k, TAB) };
   /* RF19: the lead, the ticker and the timeframe every chart takes while Sync Symbol and Sync Interval are on: chart 1's
      when the page opens (its page reloads on every ticker it takes: its own choice, a saved layout, the workspace tab's
      address, or the grid passing on another chart's), then the user's last change in any chart, or the selected chart's
@@ -112,6 +118,11 @@ export function startGrid() {
       /* the settings of charts 2-4 too (a chart frame started before the answer may have written them again) */
       try { for (const cellKey of Object.keys(localStorage)) if (cellKey.startsWith(CELL_SPACE)) localStorage.removeItem(cellKey) } catch { /* storage off */ }
     }
+    /* UD439 B: a workspace tab's arrangement is its own from the moment its page knows the principal holds the grid, not
+       only from its first change (RF19 wrote a tab's entry on a change, so a tab that never changed its arrangement read
+       the state any other tab wrote last: after its reload, and in a copy of it, which shows what its source showed only
+       when the source's entry is there). Its entry alone: the top stays the state written last. */
+    else if (R.known && TAB && !hasTab(store.get(STATE_KEY), TAB)) keep(false);
     paintBtn(); if (!menu.hidden) renderMenu();
   }
   let answer: unknown = null;

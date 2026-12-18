@@ -38,6 +38,8 @@ DYNAMIC = {
     # UD424 B (EXEC-REFINE-17DEC RF19 follow-up): a workspace tab's charts 2-4 started from the shared mc.<k>. (seedCell) and
     # a tab's spaces dropped with its ml.grid entry (dropTabSpaces), every key under mc.
     ('terminal/src/app/grid/cell.ts', 'cellKey'): ['mc.'],
+    # UD439 B: a duplicated workspace tab's first page writes its source's ml.grid entry as its own (handOver's gridKey)
+    ('terminal/src/app/grid/cell.ts', 'gridKey'): ['ml.grid'],
     ('terminal/src/app/drawings.ts', 'key'): ['ml.draw.shape', 'ml.draw.measure'],
     ('terminal/src/app/drawings.ts', 'g.key'): ['ml.draw.shape', 'ml.draw.measure'],
     ('terminal/src/app/drawings.ts', 'repo.key(symbol'): ['ml.drawings.'],
