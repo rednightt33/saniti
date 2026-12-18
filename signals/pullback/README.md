@@ -208,6 +208,8 @@ User 2026-12-18:
 - "Kita cluster dan cari kesamaan yang bagus dan yang tidak. Maybe pakai kondisi IHSG at that time dll ... bukan berdasarkan
   year, tapi berdasarkan fingerprint setiap indikator/ kondisi IHSG dll. Setiap kondisi-kondisi kapan signal tersebut trigger."
 
+Pilihan user (2026-12-18): **1A** statistik dan tumpang-tindih untuk semua setup detail, investigasi "kenapa" hanya untuk keluarga yang user pilih dari tabel; **2A** batas nilai setiap setup detail dipertahankan persis seperti di HTML; **3A** fingerprint ringkas sekitar 25 ciri kondisi pasar dan saham untuk investigasi "kenapa". Analisis works vs gagal dilakukan di dalam satu setup detail (user: "sinyal = setup detail ya, bukan accross setup detail yang lain ... setup detail A di 2024 bagus, tapi 2025 jeblok.. then we shud investigate, why?"). Tumpang-tindih antar setup detail diukur dengan statistik standar (user: "Gunakan aja statistik yang biasa dipakai untuk mendeteksi ini"). Terbuka: cakupan (semua 9.358 kotak, 80 kartu teratas, atau hanya aturan dan model) dan batas satu keluarga (usulan Jaccard >= 0,8).
+
 Istilah: **setup** = sinyal dasar (H1a, 293 sinyal di latihan); **setup detail** = setup ditambah syarat dari drill (satu aturan
 atau satu kotak peta nilai). Konsekuensi yang disampaikan ke user: tanpa data yang tidak dipakai untuk memilih, pembuktiannya
 hanya lewat uji maju; setup 1 jam lain (H1b, H1c) tidak lagi punya periode uji akhir yang bersih.
