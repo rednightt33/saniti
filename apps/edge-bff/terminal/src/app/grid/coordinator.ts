@@ -24,7 +24,8 @@ import type { LayoutGrid } from '../../data/layoutsApi';
 import type { LayoutGridHook } from '../gridHooks';
 import { gridOf, openGrid } from './layoutGrid';
 import { ARRANGEMENTS, MAX_CHARTS, arrangement, bordersOf, cellsOf, count, dragShares, icon, type Arrangement, type Cell, type Sizes } from './arrange';
-import { CELL_SPACE, dropTabSpaces, handOver, seedCell } from './cell';
+import { CELL_SPACE, dropTabSpaces, handOver, openNow, seedCell, takeCopies, takeOffered } from './cell';
+import { COPY_EVENT } from '../../../../shared/workspace-open';
 import { edge } from '../../../../shared/edge-session';
 import { intervalBox, opensInterval, TF_LIST } from './interval';
 import { PENDING, lockOf, lockedArrangement, rightsOf, shownArrangement, type GridRights } from './rights';
@@ -54,6 +55,10 @@ export function startGrid() {
      loaded (shared/workspace-tabs.ts `data-from`) */
   const FROM = (() => { try { return fromOf(window.frameElement, TAB) } catch { return null } })();
   handOver(TAB, FROM, STATE_KEY);
+  /* UD446 B (the user 2026-12-18): the other duplicated tabs still waiting for their sources' settings, offered to this
+     page as it starts (the frame's `data-copies`, shared/workspace-tabs.ts), take them now, before this page reads or
+     changes anything; the offer is removed to say they were taken. Later copies come as COPY_EVENT (below). */
+  try { takeOffered(window.frameElement, STATE_KEY) } catch { /* no frame */ }
   const saved = readGrid(store.get(STATE_KEY), TAB) as GridState | null;
   const S = {
     a:(arrangement(saved?.a) || ARRANGEMENTS[0]) as Arrangement, active:saved?.active || 0, max:!!saved?.max,
@@ -67,7 +72,8 @@ export function startGrid() {
   /** the grid's state is kept only for a principal known to hold it: a page whose session is not read yet, or whose
       principal holds no grid, writes nothing (the stored state may be another identity's, about to be cleared) */
   const keep = (top = true) => { if (!(R.known && R.on)) return;
-    const was = store.get(STATE_KEY), now = writeGrid(was, TAB, { a:S.a.id, active:S.active, max:S.max, sync:S.sync, cells:S.cells, sizes:S.sizes }, Date.now(), top);
+    /* UD444 C: the entries of the tabs open in the browser's windows stay, the closed tabs' go first (syncState.ts keptTabs) */
+    const was = store.get(STATE_KEY), now = writeGrid(was, TAB, { a:S.a.id, active:S.active, max:S.max, sync:S.sync, cells:S.cells, sizes:S.sizes }, Date.now(), top, openNow());
     store.set(STATE_KEY, now);
     dropTabSpaces(droppedTabs(was, now));                    // UD424 B: the charts' settings of a tab ml.grid let go, with it
   };
@@ -130,6 +136,9 @@ export function startGrid() {
   const readRights = () => { const cur = edge.current; if (!cur || cur === answer) return; answer = cur; setRights(rightsOf(edge.access())) };
   /* a session that cannot be read at all: one chart, and nothing is forgotten (it may be a network failure) */
   edge.session().then(readRights, () => { if (!answer) setRights({ known:false, on:false, max:1 }) });
+  /* UD446 B: tabs duplicated while this page is open: their settings taken at once (cell.ts takeCopies), and the event
+     cancelled to tell the shell so; refused for a principal known not to hold the grid (nothing of it is kept for them) */
+  on(window, COPY_EVENT, (e: CustomEvent) => { if (R.known && !R.on) return; if (takeCopies(e.detail, STATE_KEY)) e.preventDefault() });
   /* a chart frame's parent is this page, not EDGE's shell: the box it asks for (a ticker, an indicator or a feature its
      plan does not hold, app/locked.ts) is asked for by this page */
   on(window, 'message', (e: MessageEvent) => {

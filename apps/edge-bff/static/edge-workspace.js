@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-tabs.ts) sha256=8de99f639bb62eadaed48369ad3ed129b5a357a6ae19a27c1e73132221066730 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=a88925c41d059133eae22ac01e14c4fc54ed288546874ee87632570f9523b3f7 by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -23,25 +23,34 @@ var EdgeWorkspace = (() => {
   // shared/workspace-tabs.ts
   var workspace_tabs_exports = {};
   __export(workspace_tabs_exports, {
+    COPY_EVENT: () => COPY_EVENT,
     ID_CHARS: () => ID_CHARS,
     KEPT_LOADED: () => KEPT_LOADED,
     MAX_TABS: () => MAX_TABS,
     NEW: () => NEW,
+    OPEN_BEAT: () => OPEN_BEAT,
+    OPEN_TTL: () => OPEN_TTL,
+    OPEN_WINDOWS: () => OPEN_WINDOWS,
     RECENT_MAX: () => RECENT_MAX,
     RECENT_SHOWN: () => RECENT_SHOWN,
     RESULTS_SHOWN: () => RESULTS_SHOWN,
     TAB_ID: () => TAB_ID,
+    WIN_ID: () => WIN_ID,
     WS_KEY: () => WS_KEY,
     Workspace: () => Workspace,
     changeOf: () => changeOf,
+    copyPairs: () => copyPairs,
+    copyText: () => copyText,
     dayText: () => dayText,
     fitQuotes: () => fitQuotes,
     instrumentsOf: () => instrumentsOf,
     mount: () => mount,
+    openTabs: () => openTabs,
     priceText: () => priceText,
     randomTabId: () => randomTabId,
     search: () => search,
-    validQuote: () => validQuote
+    validQuote: () => validQuote,
+    withOpen: () => withOpen
   });
 
   // shared/reference-file.ts
@@ -187,8 +196,53 @@ var EdgeWorkspace = (() => {
     return `/api/terminal/v1/logo/${enc(ticker)}`;
   }
 
-  // shared/workspace-tabs.ts
+  // shared/workspace-open.ts
   var WS_KEY = "edge-workspace-tabs";
+  var TAB_ID = /^t[0-9a-z]{1,8}$/;
+  var WIN_ID = /^w[0-9a-z]{8}$/;
+  var OPEN_BEAT = 6e4;
+  var OPEN_TTL = 24 * 36e5;
+  var OPEN_WINDOWS = 16;
+  var COPY_EVENT = "edge-ws-copy";
+  var fresh = (at, now) => typeof at === "number" && Number.isFinite(at) && Math.abs(now - at) <= OPEN_TTL;
+  function withOpen(open, win, tabs, now) {
+    const kept = [];
+    if (open && typeof open === "object" && !Array.isArray(open))
+      for (const [w, v] of Object.entries(open)) {
+        if (w === win || !WIN_ID.test(w) || !v || typeof v !== "object" || !Array.isArray(v.t) || !fresh(v.at, now)) continue;
+        kept.push([w, { t: v.t.filter((id) => typeof id === "string" && TAB_ID.test(id)), at: v.at }]);
+      }
+    if (tabs && WIN_ID.test(win)) kept.push([win, { t: tabs.filter((id) => TAB_ID.test(id)), at: now }]);
+    return Object.fromEntries(kept.sort((a, b) => b[1].at - a[1].at).slice(0, OPEN_WINDOWS));
+  }
+  function openTabs(raw, now) {
+    const out = /* @__PURE__ */ new Set();
+    let o = null;
+    try {
+      o = raw ? JSON.parse(raw) : null;
+    } catch {
+      return out;
+    }
+    const open = o && typeof o === "object" ? o.open : null;
+    if (!open || typeof open !== "object" || Array.isArray(open)) return out;
+    for (const [w, v] of Object.entries(open))
+      if (WIN_ID.test(w) && v && typeof v === "object" && Array.isArray(v.t) && fresh(v.at, now)) {
+        for (const id of v.t) if (typeof id === "string" && TAB_ID.test(id)) out.add(id);
+      }
+    return out;
+  }
+  function copyPairs(text) {
+    if (typeof text !== "string") return [];
+    const out = [];
+    for (const part of text.split(/\s+/)) {
+      const [copy, from, more] = part.split(":");
+      if (more === void 0 && copy && from && copy !== from && TAB_ID.test(copy) && TAB_ID.test(from) && !out.some((p) => p[0] === copy)) out.push([copy, from]);
+    }
+    return out;
+  }
+  var copyText = (pairs) => pairs.map(([c, f]) => `${c}:${f}`).join(" ");
+
+  // shared/workspace-tabs.ts
   var MAX_TABS = 8;
   var KEPT_LOADED = MAX_TABS;
   var RECENT_MAX = 10;
@@ -197,7 +251,6 @@ var EdgeWorkspace = (() => {
   var NEW = "new";
   var TICKER = /^[A-Z0-9]{1,12}$/;
   var DAY = /^\d{4}-\d{2}-\d{2}$/;
-  var TAB_ID = /^t[0-9a-z]{1,8}$/;
   var ID_CHARS = 8;
   function randomTabId(bytes = (n) => {
     const a = new Uint8Array(n);
@@ -358,8 +411,9 @@ var EdgeWorkspace = (() => {
       else this.sel = /* @__PURE__ */ new Set([this.active]);
     }
     /** a copy of each tab right after it, as many as there is room for; the last copy becomes active. Returns the count.
-        UD439 B: each copy names its source (`from`), so its page starts from the source's own settings; a copy of a copy
-        whose page has not loaded yet names the first source (the copy has no settings of its own yet). */
+        UD439 B: each copy names its source (`from`), so it takes the source's own settings; a copy of a copy that has not
+        taken its settings yet names the first source (the copy has no settings of its own yet, and its source's have not
+        changed: a page of their kind that loads takes the waiting copies first, UD446 B). */
     duplicate(ids) {
       let last = null, n = 0;
       for (const id of ids) {
@@ -373,8 +427,8 @@ var EdgeWorkspace = (() => {
       if (last) this.activate(last.id);
       return n;
     }
-    /** the tab's page has loaded once: a copy has taken its source's settings and is its own tab from now on (UD439 B);
-        false when the tab named no source */
+    /** a copy has taken its source's settings (its page has loaded once, or a page of its kind took them for it, UD446 B)
+        and is its own tab from now on (UD439 B); false when the tab named no source */
     started(id) {
       const t = this.get(id);
       if (!t?.from) return false;
@@ -401,6 +455,17 @@ var EdgeWorkspace = (() => {
       this.tabs.splice(at, 0, ...moving);
       this.order();
       return true;
+    }
+    /** the copies still waiting for their source's settings (UD446 B), of page `page` (any page when null) */
+    waiting(page = null) {
+      return this.tabs.filter((t) => t.from && (page === null || t.page === page));
+    }
+    /** the tabs of `loaded` (those whose page is loaded) that may take the waiting copies of `page`: the tabs showing that
+        page, the copies' sources first, then the strip's order */
+    hostsFor(page, loaded) {
+      const from = new Set(this.waiting(page).map((t) => t.from));
+      const ok = new Set(loaded);
+      return this.tabs.filter((t) => t.page === page && ok.has(t.id)).sort((a, b) => Number(from.has(b.id)) - Number(from.has(a.id))).map((t) => t.id);
     }
     /** the tabs whose page stays loaded: the active one and the ones used last, KEPT_LOADED at most (every tab since UD202;
         a new tab has no page) */
@@ -512,12 +577,44 @@ var EdgeWorkspace = (() => {
       model.restore(JSON.parse(localStorage.getItem(WS_KEY) || "null"));
     } catch {
     }
-    const persist = () => {
+    const win = "w" + randomTabId().slice(1);
+    const readWs = () => {
       try {
-        localStorage.setItem(WS_KEY, JSON.stringify(model.save()));
+        const o = JSON.parse(localStorage.getItem(WS_KEY) || "null");
+        return o && typeof o === "object" && !Array.isArray(o) && o.v === 1 ? o : null;
+      } catch {
+        return null;
+      }
+    };
+    const writeWs = (o) => {
+      try {
+        localStorage.setItem(WS_KEY, JSON.stringify(o));
       } catch {
       }
     };
+    const openIds = () => model.tabs.map((t) => t.id);
+    const persist = () => writeWs({ ...model.save(), open: withOpen(readWs()?.open, win, openIds(), Date.now()) });
+    const beat = () => {
+      if (destroyed) return;
+      const was = readWs();
+      if (was) writeWs({ ...was, open: withOpen(was.open, win, openIds(), Date.now()) });
+    };
+    const leave = () => {
+      const was = readWs();
+      if (was) writeWs({ ...was, open: withOpen(was.open, win, null, Date.now()) });
+    };
+    const beatTimer = setInterval(beat, OPEN_BEAT);
+    const onShow = (e) => {
+      if (e.persisted) beat();
+    };
+    const onVisible = () => {
+      if (doc.visibilityState === "visible") beat();
+    };
+    addEventListener("pagehide", leave);
+    addEventListener("pageshow", onShow);
+    doc.addEventListener("visibilitychange", onVisible);
+    doc.addEventListener("resume", beat);
+    beat();
     const iconOf = (page) => page === NEW ? PLUS_ICON : pageInfo(page)?.icon || "";
     let logoVersions = cachedIssuerLogos();
     const noLogo = /* @__PURE__ */ new Set();
@@ -526,8 +623,8 @@ var EdgeWorkspace = (() => {
       return src ? `<img class="ws-tab-logo" src="${esc(src)}" alt="" data-t="${esc(t.sym)}" decoding="async">` : iconOf(t.page);
     };
     const nameOf = (t) => t.page === NEW ? W.newTab : t.sym ? `${t.sym} · ${pageInfo(t.page)?.name || t.page}` : pageInfo(t.page)?.name || t.page;
-    const fresh = /* @__PURE__ */ new Set();
-    const stale = (t) => !!t.q && !fresh.has(t.id);
+    const fresh2 = /* @__PURE__ */ new Set();
+    const stale = (t) => !!t.q && !fresh2.has(t.id);
     const quotePx = (t) => `<span class="ws-px" data-hide="1">${esc(priceText(t.q.c))}</span>`;
     const quoteCh = (t) => {
       const c = changeOf(t.q);
@@ -579,12 +676,23 @@ var EdgeWorkspace = (() => {
         f.title = link.frameTitle(cur.page);
         f.dataset.tab = cur.id;
         if (cur.from) f.dataset.from = cur.from;
+        const offered = model.waiting(cur.page).filter((t) => t.id !== cur.id);
+        if (offered.length) f.dataset.copies = copyText(offered.map((t) => [t.id, t.from]));
         const id = cur.id;
         starting.add(id);
         f.addEventListener("load", () => {
           watchFrame(f, id);
           painted(f, id);
-          if (pageLoaded(f) && model.started(id)) persist();
+          if (!pageLoaded(f)) return;
+          let changed = model.started(id);
+          if (offered.length) {
+            const took = !f.hasAttribute("data-copies");
+            f.removeAttribute("data-copies");
+            if (took) for (const t of offered) changed = model.started(t.id) || changed;
+            offered.length = 0;
+          }
+          if (giveCopies()) changed = true;
+          if (changed) persist();
         });
         stage.appendChild(f);
         frames.set(cur.id, f);
@@ -638,6 +746,25 @@ var EdgeWorkspace = (() => {
         return true;
       }
     };
+    function giveCopies() {
+      let took = false;
+      for (const page of new Set(model.waiting().map((t) => t.page))) {
+        const copies = model.waiting(page);
+        for (const host2 of model.hostsFor(page, [...frames].filter(([, f]) => pageLoaded(f)).map(([fid]) => fid))) {
+          let done = false;
+          try {
+            const w = frames.get(host2).contentWindow;
+            done = !w.dispatchEvent(new w.CustomEvent(COPY_EVENT, { cancelable: true, detail: copyText(copies.map((t) => [t.id, t.from])) }));
+          } catch {
+          }
+          if (!done) continue;
+          for (const t of copies) model.started(t.id);
+          took = true;
+          break;
+        }
+      }
+      return took;
+    }
     const showsTab = (f, t) => {
       try {
         const now = new URL(f.contentWindow.location.href), want = new URL(srcOf(t));
@@ -936,8 +1063,11 @@ var EdgeWorkspace = (() => {
     function menu(id, x, y) {
       const ids = model.targets(id), n = ids.length, allPinned = ids.every((i) => model.get(i).pinned);
       const items = [
+        // UD446 B: the copies are in this window's list before a page takes their settings (UD444 C), then taken at once
         [W.menuDuplicate + plural(n), () => {
           const k = model.duplicate(ids);
+          persist();
+          giveCopies();
           render();
           toast(k < n ? fill(W.full, MAX_TABS) : `${W.duplicated}${plural(k)}`);
         }],
@@ -1017,8 +1147,8 @@ var EdgeWorkspace = (() => {
       if (!t) return;
       const sym = String(e.data.symbol), moved = model.follow(t.id, sym);
       if (moved) frameUrl.set(t.id, srcOf(t));
-      const quoted = model.quote(t.id, sym, e.data.quote), wasStale = !fresh.has(t.id) && !!t.q;
-      if (t.q) fresh.add(t.id);
+      const quoted = model.quote(t.id, sym, e.data.quote), wasStale = !fresh2.has(t.id) && !!t.q;
+      if (t.q) fresh2.add(t.id);
       if (moved) render(t.id === model.active ? "replace" : null);
       else if (quoted || wasStale) {
         persist();
@@ -1116,10 +1246,16 @@ var EdgeWorkspace = (() => {
         frames.clear();
         frameUrl.clear();
         doc.removeEventListener("keydown", onKey);
+        clearInterval(beatTimer);
+        removeEventListener("pagehide", leave);
+        removeEventListener("pageshow", onShow);
+        doc.removeEventListener("visibilitychange", onVisible);
+        doc.removeEventListener("resume", beat);
         if (forget) try {
           localStorage.removeItem(WS_KEY);
         } catch {
         }
+        else leave();
       }
     };
     if (!model.tabs.length) model.open(NEW, null, null);

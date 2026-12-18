@@ -6,6 +6,7 @@
    cellSpace, seedPlan); the Terminal opened alone keeps `mc.<k>.`. */
 import { setStoreSpace, store } from '../context';
 import { edge } from '../../../../shared/edge-session';
+import { WS_KEY, copyPairs, openTabs } from '../../../../shared/workspace-open';
 import { TF_LIST } from './interval';
 import { MAX_CHARTS } from './arrange';
 import { CELL_SPACE, cellSpace, droppedTabs, fromOf, handOverGrid, seedPlan, tabOf, tabSpace } from './syncState';
@@ -38,6 +39,12 @@ export function seedCell(tab: string | null, k: number, from: string | null = nu
     for (const [cellKey, value] of seedPlan(cellKeys, cellKey => localStorage.getItem(cellKey), tab, k, from)) localStorage.setItem(cellKey, value);
   } catch { /* storage off or full: the chart starts on its defaults, as a new chart does */ }
 }
+/** UD444 C: the workspace tabs open now in any EDGE window of this browser (the shell's lists in its saved value,
+    shared/workspace-open.ts); none for the Terminal opened alone or with storage off (then the TABS_KEPT written last are
+    kept, as before) */
+export function openNow(): Set<string> {
+  try { return openTabs(localStorage.getItem(WS_KEY), Date.now()) } catch { return new Set() }
+}
 /** every chart space of the workspace tabs ml.grid let go (syncState.ts droppedTabs) */
 export function dropTabSpaces(tabs: readonly string[]) {
   if (!tabs.length) return;
@@ -49,12 +56,33 @@ export function dropTabSpaces(tabs: readonly string[]) {
     the source showed and a later change in either tab stays that tab's. All at once, not chart by chart when first shown: a
     chart the copy shows later starts from what the source held now. Charts first: the grid's write may let the oldest tab
     go, the source among them, with its spaces (dropTabSpaces, as every write of ml.grid). Once: the marks and the copy's
-    own entry stop a second copy; the shell forgets `from` once the copy's page has loaded. */
-export function handOver(tab: string | null, from: string | null, gridKey: string) {
-  if (!tab || !from) return;
+    own entry stop a second copy; the shell forgets `from` once the copy's page has loaded.
+    UD446 B (the user 2026-12-18): also run for another tab's copies, at the moment of Duplicate (takeCopies), so a copy
+    that does not open at once holds what its source showed then. False when there is no copy to take. */
+export function handOver(tab: string | null, from: string | null, gridKey: string): boolean {
+  if (!tab || !from || tab === from) return false;
   for (let k = 1; k < MAX_CHARTS; k++) seedCell(tab, k, from);
-  const was = store.get(gridKey), now = handOverGrid(was, tab, from, Date.now());
+  const was = store.get(gridKey), now = handOverGrid(was, tab, from, Date.now(), openNow());
   if (now !== null) { store.set(gridKey, now); dropTabSpaces(droppedTabs(was, now)) }
+  return true;
+}
+/** UD446 B (the user 2026-12-18, "B, karena itulah arti duplikat yang biasa"): the copies the shell hands this page ("copy:source
+    ...", shared/workspace-open.ts copyPairs: duplicated tabs that have not opened yet) take their sources' settings now,
+    each as handOver; false when the text names none */
+export function takeCopies(text: unknown, gridKey: string): boolean {
+  let took = false;
+  for (const [copy, from] of copyPairs(text)) took = handOver(copy, from, gridKey) || took;
+  return took;
+}
+/** UD446 B: the copies offered to this page as it starts (its frame's `data-copies`, set by the shell for the copies still
+    waiting when no loaded page took them at the Duplicate) take their sources' settings now, before the page reads or
+    changes anything; the offer is removed to tell the shell they were taken (it reads that at the frame's load). False
+    when nothing was offered. */
+export function takeOffered(frameEl: { hasAttribute(n: string): boolean; getAttribute(n: string): string | null; removeAttribute(n: string): void } | null | undefined, gridKey: string): boolean {
+  if (!frameEl?.hasAttribute('data-copies')) return false;
+  takeCopies(frameEl.getAttribute('data-copies'), gridKey);
+  frameEl.removeAttribute('data-copies');
+  return true;
 }
 
 /* settings this chart starts on that nobody chose: the grid's own value for a new chart (its timeframe, the address's
