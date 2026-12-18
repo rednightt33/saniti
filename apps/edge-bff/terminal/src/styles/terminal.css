@@ -604,6 +604,10 @@ body{font-variant-numeric:tabular-nums}
 .dr-btn[aria-expanded="true"]::after{opacity:0!important}
 .dr-menu{position:absolute;z-index:12;left:46px;width:208px;box-sizing:border-box;padding:6px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);display:flex;flex-direction:column;gap:2px}
 .dr-menu[hidden]{display:none}
+/* ERRORS M943: above the chart library's border between two panes (lightweight-charts 5.2.1 draws its resize handle, 9 px
+   tall, at z-index 50 in the page's stacking): at 12 the right-click menu's item over that border could not be pressed (the
+   pointer reached the border); 60 as the indicator row's menu (.dr-menu.ind-menu), over the floating windows too */
+.dr-menu{z-index:60}
 .dr-mi{display:flex;align-items:center;gap:10px;width:100%;height:40px;padding:0 8px;border-radius:6px;font:500 13px var(--sans);color:var(--text);text-align:left}
 .dr-mi svg{flex:0 0 auto;width:28px;height:28px}
 .dr-mi:hover{background:var(--hover)}
