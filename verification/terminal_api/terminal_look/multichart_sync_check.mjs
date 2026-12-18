@@ -23,6 +23,17 @@
         the copy changed to D: A keeps 1H; the whole page reloaded (the tabs restored, each tab opened): each keeps its own.
         Then a second EDGE window on the same browser: each window opens a new Terminal tab: their ids differ, and chart 2
         set to 4H in one and 15M in the other keeps its own after both reload.
+     9. UD444 C and UD446 B (the user 2026-12-18: "Usul saya: C."; "Usul saya: B, karena itulah arti duplikat yang biasa"),
+        in the shell's own tabs as path 8. UD444 C: tab X (the first, set to 2 charts with chart 2 on 1H), then 11 more
+        Terminal tabs over two EDGE windows (window 2 closes the tabs it restored, the same tabs as window 1's, and opens
+        its own six): all 12 keep their entry in ml.grid, and X reloaded shows its 2 charts and 1H (before, the 8 tabs
+        written last were kept: X lost its settings while open); window 2 closes two tabs: the next write lets their
+        entries go and keeps every open tab's; window 2 leaves (its list goes): its four tabs are closed tabs, and the
+        next write keeps window 1's six and the two of them written last. UD446 B: tabs A (2 charts, chart 2 1H), B
+        (chart 2 4H) and C (chart 2 15M) duplicated together; A then set to 3 charts and chart 2 D, B's chart 2 to W; the
+        page reloaded: A's copy opens on 2 charts and 1H, B's on 4H, C's (opened at once) on 15M; then A and B duplicated
+        while no loaded page takes the copies (their event stopped in this check): B's copy, opened at once, takes A's
+        copy as it starts (data-copies), so A changed afterwards does not reach A's copy either.
    Usage (build the Terminal first: cd apps/edge-bff/terminal && npm run build):
      node verification/terminal_api/terminal_look/multichart_sync_check.mjs OUT DATA
    DATA as multichart_check.mjs (px_/ix_ files of BBRI and IHSG). Exit 1 on a failed item. */
@@ -229,11 +240,10 @@ async function reloadedOn(p, t) { await p.waitForFunction(t => window.__mcChart?
   await p.screenshot({ path:join(OUT, 'tabs_chart2.png') }).catch(() => {});
   await ctx.close() }
 
-/* ---- 8. UD439 B and UD440 B: the shell's Duplicate, and two EDGE windows ---- */
-{ const ctx = await b.newContext({ viewport:{ width:1440, height:900 } });
-  const { readFileSync } = await import('node:fs');
-  /* the shell's tabs as edge-app.js mounts them (its link reduced to the Terminal page): the real module and its words */
-  const SHELL = `<!doctype html><html><head><style>html,body{margin:0;height:100%;font:12px sans-serif}
+/* ---- the EDGE shell's own tabs (paths 8, 9): static/edge-workspace.js, the build of shared/workspace-tabs.ts, mounted as
+   edge-app.js mounts it (its link reduced to the Terminal page), with the shell's words, on a stand-in page ---- */
+const { readFileSync } = await import('node:fs');
+const SHELL = `<!doctype html><html><head><style>html,body{margin:0;height:100%;font:12px sans-serif}
     .edge-ws{position:fixed;inset:0;display:flex;flex-direction:column}.ws-strip{flex:0 0 36px;display:flex;align-items:center;gap:6px}
     .ws-tabs{display:flex;gap:4px}.ws-tab{padding:4px 8px;border:1px solid #ccc;cursor:default;white-space:nowrap}.ws-tab.on{background:#eee}
     .ws-stage{flex:1;min-height:0;position:relative}.ws-frame{position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden}.ws-frame.on{visibility:visible}
@@ -243,22 +253,37 @@ async function reloadedOn(p, t) { await p.waitForFunction(t => window.__mcChart?
       frameSrc:(page, sym) => '/terminal-app/?in=edge' + (sym ? '&s=' + sym : ''), frameTitle:() => 'Terminal', framed:() => true,
       tickerPage:'terminal', defaultSymbol:() => 'BBRI', tickersAllowed:() => false, route() {}, changed() {} });
     __ws.follow('terminal', 'BBRI', 'load'); __ws.show(true);</script></body></html>`;
+/** a browser (its storage shared by every page opened in it, each page an EDGE window) holding `seed` before the first page */
+async function shellContext(seed) {
+  const ctx = await b.newContext({ viewport:{ width:1440, height:900 } });
   await ctx.route(origin + '/ws-shell.html', r => r.fulfill({ contentType:'text/html', body:SHELL }));
   for (const f of ['edge-labels.js', 'edge-workspace.js']) await ctx.route(origin + '/' + f, r => r.fulfill({ contentType:'text/javascript', body:readFileSync(join(STATIC, f), 'utf8') }));
-  /* what a user had before: two charts, chart 2 on W in the shared space */
-  await ctx.addInitScript(g => { if (window.top !== window || localStorage.getItem('seeded')) return; localStorage.setItem('seeded', '1');
-    for (const [k, v] of Object.entries({ 'ml.stats.collapsed':'1', 'ml.broker.collapsed':'1', 'ml.symbol':'BBRI', 'ml.tf':'D', 'ml.grid':g, 'mc.1.ml.tf':'W' })) localStorage.setItem(k, v) }, grid({}));
+  /* (a page left for about:blank has no storage: nothing to seed there) */
+  await ctx.addInitScript(seed => { try { if (window.top !== window || localStorage.getItem('seeded')) return; localStorage.setItem('seeded', '1');
+    for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, v) } catch { /* no storage */ } }, { 'ml.stats.collapsed':'1', 'ml.broker.collapsed':'1', 'ml.symbol':'BBRI', 'ml.tf':'D', ...seed });
+  return ctx;
+}
+/* a tab's Terminal (by the tab id, from the shell page): built, its charts built (`frames` false: a tab on one chart) */
+const ready = (p, id, frames = true) => p.waitForFunction(([id, frames]) => { const w = document.querySelector(`.ws-frame[data-tab="${id}"]`)?.contentWindow;
+  if (!w?.__mcChart?.ctx?.chart || !w.document.querySelector('#mcGridBtn')) return false;
+  const fr = [...w.document.querySelectorAll('.mc-frame')].filter(x => x.style.display !== 'none'); return (fr.length > 0 || !frames) && fr.every(x => x.contentWindow?.__mcChart?.ctx?.chart) }, [id, frames], { timeout:60000 });
+const chart2 = (p, id) => p.evaluate(id => { const c = document.querySelector(`.ws-frame[data-tab="${id}"]`)?.contentDocument?.querySelector('.mc-frame')?.contentWindow?.__mcChart?.ctx; return c ? `${c.SYMBOL} ${c.M.tf || 'D'}` : null }, id);
+const setTf = (p, id, tf) => p.evaluate(([id, tf]) => document.querySelector(`.ws-frame[data-tab="${id}"]`).contentDocument.querySelector('.mc-frame').contentDocument.querySelector(`#timeframeGroup button[data-timeframe="${tf}"]`).click(), [id, tf]);
+const active = p => p.evaluate(() => document.querySelector('.ws-tab.on')?.dataset.id || null);
+const charts = (p, id) => p.evaluate(id => 1 + [...document.querySelector(`.ws-frame[data-tab="${id}"]`).contentDocument.querySelectorAll('.mc-frame')].filter(x => x.style.display !== 'none').length, id);
+/** a tab's arrangement chosen in its grid menu */
+const arrange = (p, id, a) => p.evaluate(([id, a]) => { const d = document.querySelector(`.ws-frame[data-tab="${id}"]`).contentDocument; d.querySelector('#mcGridBtn').click(); d.querySelector(`.mc-lay[data-a="${a}"]`).click();
+  d.dispatchEvent(new KeyboardEvent('keydown', { key:'Escape' })) }, [id, a]);
+const keys = p => p.evaluate(() => { const g = JSON.parse(localStorage.getItem('ml.grid') || '{}'), ws = JSON.parse(localStorage.getItem('edge-workspace-tabs') || '{}');
+  return { mc:Object.fromEntries(Object.keys(localStorage).filter(k => /^mc\.[^.]+\.1\.ml\.tf$|^mc\.1\.ml\.tf$/.test(k)).sort().map(k => [k, localStorage.getItem(k)])),
+    grid:Object.fromEntries(Object.entries(g.tabs || {}).map(([k, v]) => [k, v.a])), at:Object.fromEntries(Object.entries(g.tabs || {}).map(([k, v]) => [k, v.at])),
+    tabs:(ws.tabs || []).map(t => ({ id:t.id, from:t.from ?? null })), open:Object.values(ws.open || {}).map(w => w.t.slice().sort()) } });
+const stripIds = p => p.evaluate(() => [...document.querySelectorAll('.ws-tab')].map(t => t.dataset.id));
+
+/* ---- 8. UD439 B and UD440 B: the shell's Duplicate, and two EDGE windows ---- */
+{ /* what a user had before: two charts, chart 2 on W in the shared space */
+  const ctx = await shellContext({ 'ml.grid':grid({}), 'mc.1.ml.tf':'W' });
   const C = {};
-  /* a tab's Terminal (by the tab id, from the shell page): built, its charts built */
-  const ready = (p, id) => p.waitForFunction(id => { const w = document.querySelector(`.ws-frame[data-tab="${id}"]`)?.contentWindow;
-    if (!w?.__mcChart?.ctx?.chart || !w.document.querySelector('#mcGridBtn')) return false;
-    const fr = [...w.document.querySelectorAll('.mc-frame')].filter(x => x.style.display !== 'none'); return fr.length > 0 && fr.every(x => x.contentWindow?.__mcChart?.ctx?.chart) }, id, { timeout:60000 });
-  const chart2 = (p, id) => p.evaluate(id => { const c = document.querySelector(`.ws-frame[data-tab="${id}"]`)?.contentDocument?.querySelector('.mc-frame')?.contentWindow?.__mcChart?.ctx; return c ? `${c.SYMBOL} ${c.M.tf || 'D'}` : null }, id);
-  const setTf = (p, id, tf) => p.evaluate(([id, tf]) => document.querySelector(`.ws-frame[data-tab="${id}"]`).contentDocument.querySelector('.mc-frame').contentDocument.querySelector(`#timeframeGroup button[data-timeframe="${tf}"]`).click(), [id, tf]);
-  const active = p => p.evaluate(() => document.querySelector('.ws-tab.on')?.dataset.id || null);
-  const keys = p => p.evaluate(() => { const g = JSON.parse(localStorage.getItem('ml.grid') || '{}'), ws = JSON.parse(localStorage.getItem('edge-workspace-tabs') || '{}');
-    return { mc:Object.fromEntries(Object.keys(localStorage).filter(k => /^mc\.[^.]+\.1\.ml\.tf$|^mc\.1\.ml\.tf$/.test(k)).sort().map(k => [k, localStorage.getItem(k)])),
-      grid:Object.fromEntries(Object.entries(g.tabs || {}).map(([k, v]) => [k, v.a])), tabs:(ws.tabs || []).map(t => ({ id:t.id, from:t.from ?? null })) } });
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push('shell ' + e.message)); await p.goto(origin + '/ws-shell.html');
   await p.waitForSelector('.ws-frame.on'); const A = await active(p); await ready(p, A); await p.waitForTimeout(1500);
   C.a0 = await chart2(p, A);
@@ -268,7 +293,6 @@ async function reloadedOn(p, t) { await p.waitForFunction(t => window.__mcChart?
   await p.evaluate(id => { const d = document.querySelector(`.ws-frame[data-tab="${id}"]`).contentDocument; d.querySelector('#mcGridBtn').click(); d.querySelector('.mc-lay[data-a="3h"]').click();
     d.dispatchEvent(new KeyboardEvent('keydown', { key:'Escape' })) }, B); await p.waitForTimeout(1500);
   await p.click(`.ws-tab[data-id="${A}"]`); await p.waitForTimeout(500);
-  const charts = (p, id) => p.evaluate(id => 1 + [...document.querySelector(`.ws-frame[data-tab="${id}"]`).contentDocument.querySelectorAll('.mc-frame')].filter(x => x.style.display !== 'none').length, id);
   C.aCharts = await charts(p, A); C.k0 = await keys(p);
   /* the menu's Duplicate on tab A (a right click, as a hand does) */
   await p.click(`.ws-tab[data-id="${A}"]`, { button:'right' }); await p.waitForSelector('.ws-menu');
@@ -277,8 +301,10 @@ async function reloadedOn(p, t) { await p.waitForFunction(t => window.__mcChart?
   const Cp = await active(p); C.from = await p.evaluate(id => document.querySelector(`.ws-frame[data-tab="${id}"]`)?.dataset.from || null, Cp);
   await ready(p, Cp); await p.waitForTimeout(2500);
   C.copy = await chart2(p, Cp); C.copyCharts = await charts(p, Cp); C.k1 = await keys(p);
-  check('path 8 (UD439 B): tab A\'s chart 2 set to 1H, another tab then on 3 charts; Duplicate of A: the copy shows A\'s 2 charts and chart 2 on 1H (not the shared W, not the other tab\'s arrangement), A\'s arrangement as its own; the copy no longer names its source once loaded',
-    C.a0?.endsWith(' W') && C.a1?.endsWith(' 1h') && C.aCharts === 2 && C.k0.grid[A] === '2h' && C.k0.grid[B] === '3h' && C.from === A && C.copy?.endsWith(' 1h') && C.copyCharts === 2
+  /* UD446 B (2026-12-18): A's page is loaded, so it gives the copy A's settings at the Duplicate: the copy's frame names no
+     source (path 9 checks the copy's own first page taking them, data-from, where no loaded page did) */
+  check('path 8 (UD439 B): tab A\'s chart 2 set to 1H, another tab then on 3 charts; Duplicate of A: the copy shows A\'s 2 charts and chart 2 on 1H (not the shared W, not the other tab\'s arrangement), A\'s arrangement as its own; taken at the Duplicate (UD446 B), the copy names no source',
+    C.a0?.endsWith(' W') && C.a1?.endsWith(' 1h') && C.aCharts === 2 && C.k0.grid[A] === '2h' && C.k0.grid[B] === '3h' && C.from === null && C.copy?.endsWith(' 1h') && C.copyCharts === 2
       && C.k1.mc[`mc.${Cp}.1.ml.tf`] === '1h' && C.k1.grid[Cp] === '2h' && C.k1.mc['mc.1.ml.tf'] === 'W' && C.k1.tabs.find(t => t.id === Cp)?.from === null, { A, B, Cp, ...C });
   /* the copy changed: A keeps its own */
   await setTf(p, Cp, 'D'); await p.waitForTimeout(2500);
@@ -303,6 +329,110 @@ async function reloadedOn(p, t) { await p.waitForFunction(t => window.__mcChart?
     N1 !== N2 && [N1, N2].every(id => /^t[0-9a-z]{8}$/.test(id)) && C.two.w1?.endsWith(' 4h') && C.two.w2?.endsWith(' 15m')
       && C.two.stored[`mc.${N1}.1.ml.tf`] === '4h' && C.two.stored[`mc.${N2}.1.ml.tf`] === '15m', C.two);
   await p.screenshot({ path:join(OUT, 'tabs_duplicate.png') }).catch(() => {});
+  await ctx.close() }
+
+/* ---- 9. UD444 C: every tab still open keeps its settings; UD446 B: a copy holds its source's of the moment of Duplicate ---- */
+{ /* a browser where new tabs open on one chart (lighter: twelve Terminals at once) */
+  const ctx = await shellContext({ 'ml.grid':grid({ a:'1' }) });
+  const E = {};
+  const newTab = async (pg, frames = false) => { await pg.evaluate(() => __ws.rail('terminal', true)); const id = await active(pg); await ready(pg, id, frames); return id };
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push('shell9 ' + e.message)); await p.goto(origin + '/ws-shell.html');
+  await p.waitForSelector('.ws-frame.on'); const X = await active(p); await ready(p, X, false); await p.waitForTimeout(1500);
+  /* tab X (the first, so its entry is the one written longest ago): 2 charts, chart 2 on 1H */
+  await arrange(p, X, '2h'); await ready(p, X); await p.waitForTimeout(1000); await setTf(p, X, '1h'); await p.waitForTimeout(2000);
+  /* tab Y back on one chart (the state written last, which the next tabs open on), then four more: six in window 1 */
+  const Y = await newTab(p, true); await arrange(p, Y, '1'); await p.waitForTimeout(800);
+  for (let i = 0; i < 4; i++) await newTab(p);
+  const W1 = await stripIds(p);
+  /* window 2 restores window 1's tabs (UD443 A: the same tabs), closes them there and opens six of its own */
+  const q = await ctx.newPage(); q.on('pageerror', e => errs.push('shell9b ' + e.message)); await q.goto(origin + '/ws-shell.html');
+  await q.waitForSelector('.ws-frame.on'); await q.waitForTimeout(1500);
+  const rest = await stripIds(q); await q.click(`.ws-tab[data-id="${rest[0]}"]`); await q.click(`.ws-tab[data-id="${rest.at(-1)}"]`, { modifiers:['Shift'] });
+  await q.click(`.ws-tab[data-id="${rest.at(-1)}"]`, { button:'right' }); await q.waitForSelector('.ws-menu'); await q.click('.ws-menu [role="menuitem"]:last-child');
+  await q.waitForTimeout(300);
+  await q.evaluate(() => __ws.rail('terminal', false)); await ready(q, await active(q), false);
+  for (let i = 0; i < 5; i++) await newTab(q);
+  const W2 = await stripIds(q); await p.waitForTimeout(1500);
+  E.k0 = await keys(p);
+  const all = [...W1, ...W2];
+  check('path 9 (UD444 C): 12 Terminal tabs open over two EDGE windows: all 12 keep their entry in ml.grid (before: the 8 written last); tab X, written longest ago, keeps 2 charts and its chart 2 on 1H; each window lists its six tabs',
+    W1.length === 6 && W2.length === 6 && !W2.some(t => W1.includes(t)) && all.every(t => t in E.k0.grid) && Object.keys(E.k0.grid).length === 12
+      && E.k0.grid[X] === '2h' && E.k0.mc[`mc.${X}.1.ml.tf`] === '1h' && E.k0.open.length === 2 && E.k0.open.some(l => l.join() === W1.slice().sort().join()) && E.k0.open.some(l => l.join() === W2.slice().sort().join()),
+    { W1, W2, grid:E.k0.grid, mcX:E.k0.mc[`mc.${X}.1.ml.tf`], open:E.k0.open });
+  /* tab X reloaded in window 1: its own arrangement and chart 2 */
+  await p.click(`.ws-tab[data-id="${X}"]`); await p.evaluate(id => document.querySelector(`.ws-frame[data-tab="${id}"]`).contentWindow.location.reload(), X);
+  await p.waitForTimeout(1000); await ready(p, X, false); await p.waitForTimeout(2500);
+  E.x = { charts:await charts(p, X), c2:await chart2(p, X) };
+  check('path 9 (UD444 C): tab X reloaded while 11 other tabs are open: its 2 charts and chart 2 on 1H (before: one chart, the state written last)', E.x.charts === 2 && E.x.c2?.endsWith(' 1h'), E.x);
+  /* window 2 closes two tabs: their entries stay until the store must shrink; the next write (window 1's tab Y) lets them go */
+  const shut = W2.slice(1, 3);
+  for (const t of shut) { await q.click(`.ws-tab[data-id="${t}"] [data-x]`); await q.waitForTimeout(200) }
+  E.k1 = await keys(p);
+  await p.click(`.ws-tab[data-id="${Y}"]`); await p.waitForTimeout(300); await arrange(p, Y, '1'); await p.waitForTimeout(800);
+  E.k2 = await keys(p);
+  const open10 = all.filter(t => !shut.includes(t));
+  check('path 9 (UD444 C): window 2 closes two tabs; at the next write (12 entries, more than 8) theirs go and the ten open tabs\' stay',
+    shut.every(t => t in E.k1.grid) && shut.every(t => !(t in E.k2.grid)) && open10.every(t => t in E.k2.grid) && Object.keys(E.k2.grid).length === 10 && E.k2.mc[`mc.${X}.1.ml.tf`] === '1h',
+    { shut, before:Object.keys(E.k1.grid).length, after:Object.keys(E.k2.grid), open:E.k2.open });
+  /* window 2 leaves EDGE (its list goes): its four tabs are closed tabs; the next write keeps window 1's six and the two of
+     them written last */
+  const left = W2.filter(t => !shut.includes(t)), newest = left.slice().sort((a, b) => E.k2.at[b] - E.k2.at[a]).slice(0, 2);
+  await q.goto('about:blank'); await p.waitForTimeout(300); E.k3 = await keys(p);
+  await arrange(p, Y, '1'); await p.waitForTimeout(800); E.k4 = await keys(p);
+  check('path 9 (UD444 C): window 2 leaves: its list goes; at the next write window 1\'s six stay and the two of window 2\'s tabs written last (8 entries)',
+    E.k3.open.length === 1 && E.k3.open[0].join() === W1.slice().sort().join() && W1.every(t => t in E.k4.grid) && newest.every(t => t in E.k4.grid) && Object.keys(E.k4.grid).length === 8,
+    { open:E.k3.open, grid:Object.keys(E.k4.grid), newest });
+  await p.screenshot({ path:join(OUT, 'tabs_twelve.png') }).catch(() => {});
+  await ctx.close() }
+
+{ const ctx = await shellContext({ 'ml.grid':grid({ a:'1' }) });
+  const E = {};
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push('shell9c ' + e.message)); await p.goto(origin + '/ws-shell.html');
+  await p.waitForSelector('.ws-frame.on'); const A = await active(p); await ready(p, A, false); await p.waitForTimeout(1500);
+  await arrange(p, A, '2h'); await ready(p, A); await p.waitForTimeout(1000); await setTf(p, A, '1h'); await p.waitForTimeout(1500);
+  const next = async () => { await p.evaluate(() => __ws.rail('terminal', true)); const id = await active(p); await ready(p, id); await p.waitForTimeout(1000); return id };
+  const B = await next(); await setTf(p, B, '4h'); const C = await next(); await setTf(p, C, '15m'); await p.waitForTimeout(1500);
+  /* A, B and C selected and duplicated together (C's menu): only C's copy opens */
+  await p.click(`.ws-tab[data-id="${A}"]`); await p.click(`.ws-tab[data-id="${B}"]`, { modifiers:['Control'] }); await p.click(`.ws-tab[data-id="${C}"]`, { modifiers:['Control'] });
+  await p.click(`.ws-tab[data-id="${C}"]`, { button:'right' }); await p.waitForSelector('.ws-menu'); await p.click('.ws-menu [role="menuitem"]:first-child');
+  await p.waitForFunction(C => document.querySelector('.ws-tab.on')?.dataset.id !== C, C);
+  const ids = await stripIds(p), Ac = ids[ids.indexOf(A) + 1], Bc = ids[ids.indexOf(B) + 1], Cc = await active(p);
+  await ready(p, Cc); await p.waitForTimeout(1500); E.d = await keys(p);
+  /* then the sources change: A to 3 charts and its chart 2 on D, B's chart 2 on W */
+  await p.click(`.ws-tab[data-id="${A}"]`); await p.waitForTimeout(300); await arrange(p, A, '3h'); await ready(p, A); await p.waitForTimeout(1000); await setTf(p, A, 'D');
+  await p.click(`.ws-tab[data-id="${B}"]`); await p.waitForTimeout(300); await setTf(p, B, 'W'); await p.waitForTimeout(1500);
+  /* the page reloaded, then the copies of A and B opened for the first time */
+  await p.reload(); await p.waitForSelector('.ws-frame.on'); await p.waitForTimeout(1500);
+  await p.click(`.ws-tab[data-id="${Ac}"]`); await ready(p, Ac); await p.waitForTimeout(2000);
+  await p.click(`.ws-tab[data-id="${Bc}"]`); await ready(p, Bc); await p.waitForTimeout(2000);
+  await p.click(`.ws-tab[data-id="${Cc}"]`); await ready(p, Cc); await p.waitForTimeout(1500);
+  E.o = { ac:await chart2(p, Ac), acCharts:await charts(p, Ac), bc:await chart2(p, Bc), cc:await chart2(p, Cc) }; E.k = await keys(p);
+  check('path 9 (UD446 B): A (2 charts, 1H), B (4H) and C (15M) duplicated together; A then set to 3 charts and D, B to W; after a reload A\'s copy opens on 2 charts and 1H, B\'s on 4H, C\'s on 15M (the moment of Duplicate); the copies were taken at the Duplicate (none waits)',
+    [Ac, Bc, Cc].every(t => E.d.tabs.find(x => x.id === t)?.from === null) && E.o.acCharts === 2 && E.o.ac?.endsWith(' 1h') && E.o.bc?.endsWith(' 4h') && E.o.cc?.endsWith(' 15m')
+      && E.k.grid[Ac] === '2h' && E.k.grid[A] === '3h' && E.k.mc[`mc.${A}.1.ml.tf`] === 'D' && E.k.mc[`mc.${B}.1.ml.tf`] === 'W',
+    { A, B, C, Ac, Bc, Cc, waiting:E.d.tabs.filter(t => t.from), opened:E.o, grid:E.k.grid });
+  /* no loaded page takes the copies at the Duplicate (their event stopped here, as when no Terminal of the window is loaded):
+     A and B duplicated together; B's copy, opened at once, takes A's copy as it starts (data-copies) */
+  await p.click(`.ws-tab[data-id="${A}"]`); await ready(p, A); await p.click(`.ws-tab[data-id="${B}"]`, { modifiers:['Control'] }); await ready(p, B); await p.waitForTimeout(1500);
+  /* the loaded pages' windows answer the shell's event as a page that keeps nothing per tab would (not taken) */
+  await p.evaluate(() => { document.querySelectorAll('.ws-frame').forEach(f => { f.contentWindow.dispatchEvent = () => true });
+    /* the offer a new frame carries as it is added (its page removes it once it took the copies) */
+    window.__offers = []; new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.tagName === 'IFRAME') __offers.push([n.dataset.tab, n.dataset.copies ?? null]) })))
+      .observe(document.querySelector('.ws-stage'), { childList:true }) });
+  await p.click(`.ws-tab[data-id="${B}"]`, { button:'right' }); await p.waitForSelector('.ws-menu'); await p.click('.ws-menu [role="menuitem"]:first-child');
+  await p.waitForFunction(B => document.querySelector('.ws-tab.on')?.dataset.id !== B, B);
+  const ids2 = await stripIds(p), A2 = ids2[ids2.indexOf(A) + 1], B2 = await active(p);
+  await ready(p, B2); await p.waitForTimeout(1500); E.k5 = await keys(p);
+  E.offer = await p.evaluate(id => __offers.find(o => o[0] === id)?.[1] ?? null, B2);
+  E.left = await p.evaluate(id => document.querySelector(`.ws-frame[data-tab="${id}"]`)?.hasAttribute('data-copies'), B2);
+  await p.click(`.ws-tab[data-id="${A}"]`); await p.waitForTimeout(300); await setTf(p, A, '4h'); await p.waitForTimeout(1500);
+  await p.click(`.ws-tab[data-id="${A2}"]`); await ready(p, A2); await p.waitForTimeout(2000);
+  E.a2 = { c2:await chart2(p, A2), charts:await charts(p, A2) }; E.b2 = await chart2(p, B2);
+  check('path 9 (UD446 B): no loaded page takes the copies at once: B\'s copy (opened at once, data-from: its own first page takes B\'s W) starts with A\'s copy offered (data-copies), takes it, and A set to 4H afterwards does not reach A\'s copy (3 charts, D)',
+    E.offer === `${A2}:${A}` && E.left === false && E.k5.tabs.find(t => t.id === A2)?.from === null && E.k5.grid[A2] === '3h' && E.k5.mc[`mc.${A2}.1.ml.tf`] === 'D' && E.a2.charts === 3 && E.a2.c2?.endsWith(' D')
+      && E.k5.mc[`mc.${B2}.1.ml.tf`] === 'W' && E.b2?.endsWith(' W'),
+    { A2, B2, offer:E.offer, left:E.left, waiting:E.k5.tabs.filter(t => t.from), a2:E.a2, b2:E.b2, b2mc:E.k5.mc[`mc.${B2}.1.ml.tf`] });
+  await p.screenshot({ path:join(OUT, 'tabs_copies.png') }).catch(() => {});
   await ctx.close() }
 
 await b.close(); close();
