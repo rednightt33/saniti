@@ -1045,9 +1045,10 @@ EXTRA_PARAMS = {
                 # UD185 (the user 2026-12-10: "Boleh tambahkan juga R8 di indikator existing FL34?", "B", "di drop down setting ada
                 # opsi saja mau untuk atur rolling STDnya mau berapa hari"): FL34 drawn as its rolling bars or with a band of
                 # its mean ± 1 standard deviation over the sessions before each day (never a later one); the bars outside the
-                # band solid, inside it faded. The band and its look-back are the Terminal's only (the Screener keeps FL34 as is)
+                # band solid, inside it faded. The band and its look-back are the Terminal's only (the Screener keeps FL34 as is).
+                # UD455 A (the user 2026-12-18, "yes" to "saat FL34 ditambahkan, Display langsung STD band"): added with the band
                 'FL34': [{'key': 'display', 'label': 'Display', 'status': 'DECIDED', 'kind': 'select',
-                          'options': [['rolling', 'Rolling'], ['std', 'STD band']], 'default': 'rolling', 'terminal_only': True},
+                          'options': [['rolling', 'Rolling'], ['std', 'STD band']], 'default': 'std', 'terminal_only': True},
                          {'key': 'sd_len', 'label': 'STD look-back (sessions)', 'status': 'DECIDED', 'kind': 'int', 'default': 120,
                           'min': 20, 'max': 250, 'terminal_only': True}]}
 # UD186 (the user 2026-12-10, a table of 28 Flow indicators, columns Bar and Average; "Kalau kolom barnya N, berarti leave
