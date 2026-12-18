@@ -1948,6 +1948,118 @@ await step('UD441 the small table (12 stocks, every row drawn) at 1152 x 720 and
   stkWhole(await stkFoot(), '849, 1152 x 700'); await stkEnd('849, 1152 x 700');
 });
 
+/* ---------- UD450 "B" (the user 2026-12-18: "B: perbaiki di ronde refine sekarang"; found by FOLLOW2-P's KNOWN SLOP probe) ----------
+   c: a filter strip's segmented control never breaks inside (segfit.ts): a label beside its control, or above it as a column;
+      the control's padding narrowed, then (Behaviour) the page's short words, then a sideways scroll with its cue. Red on the
+      old code (Behaviour and Accumulation broken inside at 390 px, 2-3 px).
+   d: the cost card's and the inventory card's lists fit their card at every phone width (gaps narrowed, then columns give way:
+      the cost card's Behaviour, the inventory's Share). Red on the old code (Avg 29 px past a 360 px screen; the inventory's
+      "vs cost" past its card at 360-375 px).
+   e: no chip of the inventory card's legend is cut, and its list stays whole in its card (849 stocks, every width). Red on
+      the old code (at 1504 px "XI-F" cut, "Other" and "Close" hidden, the list pushed out of the card). */
+const stripBad = () => page.evaluate(() => {
+  const out = [], inner = el => { const s = getComputedStyle(el); const r = el.getBoundingClientRect(); return { l: r.left + parseFloat(s.paddingLeft), r: r.right - parseFloat(s.paddingRight) } };
+  for (const strip of document.querySelectorAll('.tb, .fw-tbar')) {
+    if (!strip.getClientRects().length) continue;
+    for (const g of strip.querySelectorAll('.g')) {
+      const segs = [...g.querySelectorAll(':scope > .seg')]; if (!segs.length) continue;
+      const lab = g.querySelector(':scope > .plab'), name = (lab?.textContent || segs[0].getAttribute('aria-label') || '').trim(), box = inner(g.parentElement);
+      for (const s of segs) {
+        const bs = [...s.querySelectorAll('button')], tops = new Set(bs.map(b => Math.round(b.getBoundingClientRect().top)));
+        if (tops.size > 1) out.push(`${name}: the control broke inside (${tops.size} lines)`);
+        const r = s.getBoundingClientRect(); if (r.right > box.r + 0.5 || r.left < box.l - 0.5) out.push(`${name}: the control runs ${(r.right - box.r).toFixed(1)} px past its strip`);
+        for (const b of bs) { if (b.scrollWidth > b.clientWidth + 1) out.push(`${name}: "${b.textContent}" cut`); if (b.dataset.l != null && b.getAttribute('aria-label') !== b.dataset.l) out.push(`${name}: "${b.textContent}" lost its full name`) }
+        if (s.classList.contains('scr')) { const on = s.querySelector('button.on,button[aria-checked="true"],button[aria-pressed="true"]'); if (on) { const a = on.getBoundingClientRect(); if (a.left < r.left - 0.5 || a.right > r.right + 0.5) out.push(`${name}: its chosen "${on.textContent}" is scrolled out of view`) }
+          if (!s.classList.contains('cr') && !s.classList.contains('cl')) out.push(`${name}: it scrolls without a cue`) }
+        else if (s.scrollWidth > s.clientWidth + 1) out.push(`${name}: it overflows ${s.scrollWidth - s.clientWidth} px without scrolling`);
+      }
+      // a label and its control: on one line, or the label above as a column by design
+      const col = getComputedStyle(g).flexDirection.startsWith('column');
+      if (lab && !col) { const a = lab.getBoundingClientRect(), b = segs[0].getBoundingClientRect(); if (Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) > 4) out.push(`${name}: its label and its control are on two lines without the column`) }
+    }
+  }
+  return out });
+const segState = f => page.evaluate(f => { const s = document.querySelector(`.tb .seg[data-f="${f}"]`); return { scr: s.classList.contains('scr'), sp: s.style.getPropertyValue('--sp'), words: [...s.querySelectorAll('button')].map(b => b.textContent), names: [...s.querySelectorAll('button')].map(b => b.getAttribute('aria-label') || b.textContent) } }, f);
+const PH = [[360, 740], [375, 812], [390, 844], [412, 915], [430, 932]];
+for (const [w, h] of PH) for (const theme of ['light', 'dark']) await step(`UD450 c ${w} px (${theme}): every segmented control of the filter bar whole on one line, its label beside it or above it as a column`, async () => {
+  await open(w, theme, { h, touch: true }); const bad = await stripBad();
+  if (w === 390) { for (const f of ['beh', 'acc']) { const s = await segState(f); if (s.scr) bad.push(`${f} scrolls at 390 px`); if (f === 'beh' && s.words.join() !== 'All,Add on dip,Sell on dip,Add on rally,Sell on rally') bad.push(`Behaviour reads ${s.words}`) } }
+  if (w === 360) { const s = await segState('beh'); if (s.scr || s.words.join() !== 'All,Dip buy,Dip sell,Rally buy,Rally sell' || s.names.join() !== 'All,Add on dip,Sell on dip,Add on rally,Sell on rally') bad.push(`Behaviour at 360 px: ${JSON.stringify(s)}`) }
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
+await step('UD450 c a short word still filters by its behaviour; the bar keeps its fit after the choice and after a resize', async () => {
+  await open(360, 'light', { h: 740, touch: true }); const bad = [];
+  await page.click('.tb .seg[data-f="beh"] button[data-v="dipadd"]'); await settle(500);
+  const s = await segState('beh'); if (!s.words.includes('Dip buy')) bad.push(`after the choice Behaviour reads ${s.words}`);
+  const on = await page.evaluate(() => document.querySelector('.tb .seg[data-f="beh"] button[aria-checked="true"]')?.dataset.v); if (on !== 'dipadd') bad.push(`chosen ${on}`);
+  bad.push(...(await stripBad()));
+  await page.setViewportSize({ width: 430, height: 932 }); await settle(700); bad.push(...(await stripBad()).map(x => '430: ' + x));
+  const t = await segState('beh'); if (t.words.join() !== 'All,Add on dip,Sell on dip,Add on rally,Sell on rally') bad.push(`at 430 px Behaviour reads ${t.words}`);
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
+for (const w of [1152, 1440]) await step(`UD450 c ${w} px: the filter bar unchanged on a laptop (every label beside its control, every padding 9 px, no short word)`, async () => {
+  await open(w); const bad = await stripBad();
+  const st = await page.evaluate(() => [...document.querySelectorAll('.tb .g')].filter(g => g.classList.contains('stk') || [...g.querySelectorAll('.seg')].some(s => s.style.getPropertyValue('--sp') || s.classList.contains('scr') || s.querySelector('[data-l]'))).map(g => g.textContent.trim().slice(0, 20)));
+  if (st.length) bad.push(`fitted on a laptop: ${st}`);
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
+for (const w of [390, 1152]) await step(`UD450 c the stock window's strip at ${w} px: its controls whole on their lines`, async () => {
+  await open(w, 'light', w < 1000 ? { h: 844, touch: true } : {});
+  await page.click('#trap .fwx[data-fw="trap"]'); await settle(1000);
+  must(await page.locator('.fw-tbar').count(), 'no window strip'); const bad = await stripBad();
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
+
+/** each list of the two cards: its box and every cell inside its card's content box */
+const listsBad = () => page.evaluate(() => {
+  const out = [];
+  for (const [id, list, cells] of [['trap', '.ls', '.lh > *, .lr > *, .lgh > *'], ['invc', '.il', '.ilh > *, .ilr > *']]) {
+    const c = document.querySelector('#' + id), l = c?.querySelector(list); if (!l) continue;
+    const cs = getComputedStyle(c), cr = c.getBoundingClientRect(), right = cr.right - parseFloat(cs.borderRightWidth);
+    const xs = [...l.querySelectorAll(cells)].map(x => x.getBoundingClientRect()).filter(r => r.width);
+    const far = Math.max(...xs.map(r => r.right)); if (far > right + 0.5) out.push(`${id}: a cell ends ${(far - right).toFixed(1)} px past its card`);
+    if (far > innerWidth + 0.5) out.push(`${id}: a cell ends ${(far - innerWidth).toFixed(1)} px past the screen`);
+    const lb = l.getBoundingClientRect(); if (lb.right > right + 0.5) out.push(`${id}: its list ends ${(lb.right - right).toFixed(1)} px past its card`);
+    const b = l.querySelector('.ilb'); if (b && b.scrollWidth > b.clientWidth + 1) out.push(`${id}: its rows scroll sideways by ${b.scrollWidth - b.clientWidth} px`);
+  }
+  return out });
+for (const [w, h] of PH) for (const big of [false, true]) await step(`UD450 d ${w} px${big ? ' (849 stocks)' : ''}: the cost card's and the inventory card's lists fit their card; the broker, Avg and the close against it stay`, async () => {
+  await open(w, 'light', { h, touch: true, ...(big ? BIG : {}) }); const bad = await listsBad();
+  const heads = await page.evaluate(() => ({ trap: [...document.querySelectorAll('#trap .lh > *')].map(x => x.textContent.trim()), inv: [...document.querySelectorAll('#invc .ilh > *')].map(x => x.textContent.trim()), tl: document.querySelector('#trap .ls')?.dataset.left || '', il: document.querySelector('#invc .il')?.dataset.left || '' }));
+  if (!heads.trap.some(t => /^Broker/.test(t)) || !heads.trap.some(t => /^Avg/.test(t)) || !heads.trap.some(t => /^%/.test(t))) bad.push(`the cost list's heads ${heads.trap}`);
+  if (!heads.inv.some(t => /^Broker/.test(t)) || !heads.inv.some(t => /^Avg/.test(t)) || !heads.inv.some(t => /^vs cost/.test(t))) bad.push(`the inventory's heads ${heads.inv}`);
+  if (w >= 430 && (heads.tl || heads.il)) bad.push(`a column gave way at ${w} px: ${heads.tl} ${heads.il}`);
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
+for (const w of [1152, 1280, 1366, 1440, 1504, 1536, 1600, 1664, 1728, 1920, 2560]) await step(`UD450 e ${w} px, the page alone (849 stocks): no chip of the inventory legend cut, its list whole in its card and ending on a whole row`, async () => {
+  await open(w + 56, 'light', BIG); const bad = await listsBad();
+  bad.push(...await page.evaluate(() => { const out = [], c = document.querySelector('#invc'); if (!c) return ['no inventory card']; const r = c.getBoundingClientRect();
+    for (const b of c.querySelectorAll('.xlg-i')) { const a = b.getBoundingClientRect(); if (a.right > r.right - 0.5 || a.left < r.left + 0.5) out.push(`chip "${b.textContent.trim()}" cut or hidden (${a.left.toFixed(0)}-${a.right.toFixed(0)} in ${r.left.toFixed(0)}-${r.right.toFixed(0)})`); if (b.scrollWidth > b.clientWidth + 1) out.push(`chip "${b.textContent.trim()}" cut`) }
+    const ib = c.querySelector('.ibd').getBoundingClientRect(); if (ib.bottom > r.bottom + 0.5) out.push(`the chart and list run ${(ib.bottom - r.bottom).toFixed(0)} px past the card's foot`);
+    const il = c.querySelector('.il').getBoundingClientRect(); if (il.width < 200) out.push(`the list is ${il.width.toFixed(0)} px wide`);
+    const sc = c.querySelector('.ilb'), foot = sc.getBoundingClientRect().top + sc.clientTop + sc.clientHeight, rows = [...sc.querySelectorAll('.ilr')].map(x => x.getBoundingClientRect()).filter(x => x.top < foot - 0.5);
+    if (sc.scrollHeight > sc.clientHeight + 1 && rows.length && Math.abs(rows[rows.length - 1].bottom - foot) > 0.5) out.push(`the list ends ${(foot - rows[rows.length - 1].top).toFixed(1)} px into a row`);
+    return out }));
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
+
+for (const cw of [1000, 1100, 1300]) await step(`UD450 e the inventory card ${cw} px wide (as wide as a style the test sets, 849 stocks): its list beside the chart at its columns' width, no chip cut, nothing past the card`, async () => {
+  await open(1440, 'light', { ...BIG, h: 900 });
+  await page.addStyleTag({ content: `.rowA{grid-template-columns:${cw}px!important}.rowA>.card{grid-column:auto!important}` });
+  // another stock picked: the cards are drawn again at the card's new width (a resize alone keeps them: their signature)
+  await page.locator('#mt tbody tr[data-t]').nth(1).click(); await settle(1200);
+  const bad = await listsBad();
+  bad.push(...await page.evaluate(() => { const out = [], c = document.querySelector('#invc'), r = c.getBoundingClientRect();
+    if (c.querySelector('.ibd.vst')) out.push(`stacked in a ${r.width.toFixed(0)} px card`);
+    for (const b of c.querySelectorAll('.xlg-i')) { const a = b.getBoundingClientRect(); if (a.right > r.right - 0.5) out.push(`chip "${b.textContent.trim()}" cut`) }
+    const ic = c.querySelector('.icol')?.getBoundingClientRect(), il = c.querySelector('.il').getBoundingClientRect(), ib = c.querySelector('.ibd').getBoundingClientRect();
+    if (ic && ic.right > il.left + 0.5) out.push('the chart column runs under the list');
+    if (ib.bottom > r.bottom + 0.5) out.push(`the chart and list run ${(ib.bottom - r.bottom).toFixed(0)} px past the card's foot`);
+    const sc = c.querySelector('.ilb'), foot = sc.getBoundingClientRect().top + sc.clientTop + sc.clientHeight, rows = [...sc.querySelectorAll('.ilr')].map(x => x.getBoundingClientRect()).filter(x => x.top < foot - 0.5);
+    if (sc.scrollHeight > sc.clientHeight + 1 && rows.length && Math.abs(rows[rows.length - 1].bottom - foot) > 0.5) out.push(`the list ends ${(foot - rows[rows.length - 1].top).toFixed(1)} px into a row`);
+    return out }));
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
 await ctx?.close(); await browser.close(); await barsB?.close(); local.srv.close();
 console.log(done.join('\n'));
 if (fails.length) { console.log(`\n${fails.length} failed:\n` + fails.join('\n')); process.exit(1) }
