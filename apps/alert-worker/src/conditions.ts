@@ -248,6 +248,15 @@ export function checkConditions(conditions: unknown, limits: GrammarLimits = GRA
 
 /* ---- reading on every bar -------------------------------------------------------------------------------------------- */
 
+/** A frame's Calc when its alerts have been read: what it computed for them is let go (every indicator output and series,
+    this file's own shared series). A reading builds a new Calc, so nothing reads these again; but a Calc itself can stay
+    (the Flow computations shared across a ticker's live bars were built on one, grammar.ts tickerFlow), and with it
+    everything it computed for its alerts stayed (the load test of 2026-12-18: the heap it held). */
+export function releaseCalc(c: Calc): void {
+  c.memo.clear(); c.seriesMemo.clear(); c.flowMemo.clear();
+  SERIES_OF.delete(c); DATA_DAYS.delete(c);
+}
+
 /** One condition on every bar: its signal and, for the message, its subject and its other side per bar. */
 export interface ConditionRead { signal: Uint8Array; value: ArrayLike<number | null | undefined> | null; target: ArrayLike<number | null | undefined> | number | null }
 
@@ -309,26 +318,35 @@ const sliced = (s: ArrayLike<number | null | undefined>, start: number): ArrayLi
 
 /** A condition on every bar of the Calc (its dates are the timeframe's bar keys). */
 const BOUND = new Map<string, BoundCondition>(), BOUND_MAX = 50_000;
+const SERIES_OF = new WeakMap<Calc, Map<string, ArrayLike<number | null | undefined>>>();
 export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx: ReadContext): ConditionRead {
   const limits = ctx.limits ?? GRAMMAR_DEFAULTS, n = c.n, dates = c.meta.dates ?? [];
   let days: Uint8Array | null = null;
+  // a series is read once per Calc, whichever of the frame's alerts asks first (SERIES_OF: its key is the grammar's own,
+  // the resolved series'); a current-only Flow value is each alert's own (its stored `prev`)
+  let shared = SERIES_OF.get(c);
+  if (!shared) SERIES_OF.set(c, shared = new Map());
   const series = (ref: unknown, r?: ResolvedSeries) => {
-    let s: ArrayLike<number | null | undefined>;
+    const own = !!r && currentOnlyIn(r);
+    let s = r && !own ? shared.get(r.key) : undefined;
+    if (s) return s;
     try { s = seriesOfRef(c, ref, field, limits) } catch (e) { throw asAlert(e) }
-    if (r && currentOnlyIn(r)) s = currentOnlySeries(s, r.key, dates, days ??= dataDaysOf(c), ctx.prev);
+    if (r && own) return currentOnlySeries(s, r.key, dates, days ??= dataDaysOf(c), ctx.prev);
     // ERRORS T-07: a Flow value on a session without broker data is the last one known (only the past), so a cross or a
     // change on the next data day compares with the data day before it instead of reading nothing
-    else if (r && readsFlow(r)) s = carried(s);
+    if (r && readsFlow(r)) s = carried(s);
+    if (r) shared.set(r.key, s);
     return s;
   };
   if (cond.kind === 'test') {
-    const index: TickerBars | undefined = c.meta.index ? { ticker: 'IHSG', dates: [...c.meta.index.dates], bars: c.meta.index.bars } : undefined;
-    // the binding depends on the test, not on the bars (conditionSignal reads every series through `full` below): kept per
-    // test (EXEC-ALERT-LINE-GAP, the load test of 2026-12-18: a live reading bound every alert again, 10% of its time)
-    const bk = `${field}|${!!index}|${limits.capBudgetMs}|${limits.withinMax}|${JSON.stringify(cond.test)}`;
+    // the binding depends on the test, not on the bars (conditionSignal reads every series through `full` below; IHSG's
+    // bars serve a vs-index transform when it computes, in seriesOfRef, so the binding takes none: metrics.ts
+    // resolveSeries "validation needs none"): kept per test (EXEC-ALERT-LINE-GAP, the load test of 2026-12-18: a live
+    // reading bound every alert again, 10% of its time; a binding that held IHSG's dates kept a copy of them per alert)
+    const bk = `${field}|${limits.capBudgetMs}|${limits.withinMax}|${JSON.stringify(cond.test)}`;
     let b = BOUND.get(bk);
     if (!b) {
-      try { b = bindCondition({ id: field, enabled: true, test: cond.test } as ConditionDef, field, { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, index, oneStock: true }) }
+      try { b = bindCondition({ id: field, enabled: true, test: cond.test } as ConditionDef, field, { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, oneStock: true }) }
       catch (e) { throw asAlert(e) }
       if (BOUND.size >= BOUND_MAX) BOUND.clear();
       BOUND.set(bk, b);

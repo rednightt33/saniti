@@ -45,6 +45,8 @@ export interface Frame {
   stamp: string;
   /** the live bars were read (false: Redis not configured or not reachable; the published bars alone) */
   live: boolean;
+  /** the Calc when one was built (an alert of the frame was read), else null: for the loop to let go of what it computed */
+  built(): Calc | null;
 }
 
 interface Rows { dates: string[]; O: number[]; H: number[]; L: number[]; C: number[]; V: (number | null)[]; closeMs: (number | null)[]; stamp: string; live: boolean }
@@ -163,7 +165,7 @@ export async function buildFrame(ticker: string, timeframe: string, flow: boolea
   const broker = flow && own.history.broker ? { broker: { columns: own.history.broker.columns, classification: await src.classification(), ...(own.history.broker.basis ? { basis: own.history.broker.basis } : {}) } } : {};
   let calc: Calc | undefined;
   return { keys: r.dates, closeMs: r.closeMs, get calc() { return calc ??= new Calc(barsOf(r), undefined, { ticker, dates: r.dates, ...(index ? { index } : {}), ...broker, ...(flow && mixed ? { carryFlow: true } : {}), ...(flow && own.history.broker ? { flowShare: own.history.broker.columns } : {}) }) },
-    stamp: `${timeframe}:${r.stamp}`, live: r.live };
+    stamp: `${timeframe}:${r.stamp}`, live: r.live, built: () => calc ?? null };
 }
 
 /* ---- terminal-api ------------------------------------------------------------------------------------------------- */

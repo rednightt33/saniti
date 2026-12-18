@@ -6,7 +6,7 @@
    read per pair, not a computation. One pair that fails (its files, its data) is logged and passed over; the others go on. */
 import type { Calc } from '../../edge-bff/backtest/src/core/conditions.ts';
 import type { GrammarLimits } from '../../backtest-worker/src/grammar.ts';
-import { dataDaysOf, readCondition } from './conditions.ts';
+import { dataDaysOf, readCondition, releaseCalc } from './conditions.ts';
 import type { ConditionRead } from './conditions.ts';
 import { step } from './engine.ts';
 import type { AlertState, Evaluated, Values } from './engine.ts';
@@ -142,6 +142,8 @@ export class Evaluator {
               log('warn', 'alert_evaluation_failed', { site, alert_id: a.alert_id, error: (e as Error).name, code: (e as { code?: string }).code ?? null, message: (e as Error).message });
             }
           }
+          const c = f.built();
+          if (c) releaseCalc(c);
         }
       };
       await Promise.all(Array.from({ length: Math.max(1, Math.min(this.o.concurrency ?? 4, list.length)) }, lane));
