@@ -21,7 +21,7 @@ It is written once and read by every place that shows a pattern:
 | Pattern Scan page (`apps/edge-bff/pattern_scan`, tab `pattern_scan`) | the market's patterns on 15m, 1h, 4h and 1D, a heatmap, filters, a table, the chosen pattern's chart | lab (the beta's admin) |
 | pattern-worker (`apps/pattern-worker`) | scans every stock of a timeframe for the page | private service |
 | edge-bff (`apps/edge-bff/app/pattern_scan.py`) | stores every finished scan, answers a Screen from it, runs the hourly scan, the port of new patterns | beta |
-| Terminal indicator I68 "Chart Patterns" (`apps/edge-bff/terminal/src/lab/index.ts`) | draws the patterns on the chart of any timeframe; outputs `breakout_up`, `breakout_down` | lab, Terminal only (CP55 B) |
+| Terminal indicator I68 "Chart Patterns" (`apps/edge-bff/terminal/src/lab/index.ts`) | draws the patterns on the chart of any timeframe (the types ticked in its settings, by Status); outputs `breakout_up`, `breakout_down` of the ticked types | lab, Terminal only (CP55 B) |
 | Alerts (`apps/alert-worker`, `apps/edge-bff/shared/alert-output-kinds.json`) | an alert on I68's two outputs (events) | lab |
 | Backtest | not yet (F5) | — |
 
@@ -91,7 +91,18 @@ the engine reports (`cp-0.2.0` since 2026-12-18: CP68 A and CP69 B); a change of
   the Terminal's own path, decoded by the same code (`shared/price-rows.ts`; CP70 B, the user 2026-12-18: "B"), so the
   chart works while the worker sleeps. A person's own pole start is kept in the account preferences (CP62 2B; storage key
   `edge.chart_patterns.poles`).
-- **I68** runs the same engine in the browser on the chart's bars; **alerts** read its two outputs.
+- **I68** runs the same engine in the browser on the chart's bars; **alerts** read its two outputs. Its settings (the
+  user 2026-12-18: T-R1, CP73 A and "yes"; T-R2; CP74 A; mockup `verification/pattern_scan/mockup_i68_settings_v2.html`):
+  - **Show**: Every pattern (the default since CP74 A) or Recent, one per move (the three newest of the last 260 bars).
+  - **Status**: All, Active (forming, awaiting, confirmed), Reached (target), Failed (invalidation); expired and ambiguous
+    only under All. The drawing only: an output is known at its breakout's close, a stage only later (the look-ahead gate).
+  - **Patterns**: the 36 types in the page's 7 families, everything ticked by default, the quick choice All · Bullish ·
+    Bearish · None. An unticked type is neither drawn nor counted in the outputs (the registry's `hidden_types`, the
+    unticked ones). Duplicates are left out first, as the worker does.
+  - A chart saved before (Direction Bullish or Bearish; Show "Active only") reads as the matching column unticked, and as
+    Recent, one per move with Status Active (the registry's `was`, `terminal/src/data/typeChoice.ts` `migrateParams`).
+  - The legend: "Chart Patterns (Every pattern, Reached, 31 of 36, Strict)" (Status only when not All).
+  - Check: `verification/terminal_api/terminal_look/i68_settings_check.mjs` (synthetic rows, the lab build).
 
 Contracts: `verification/pattern_scan/CONTRACT.md` (the worker, edge-bff's routes, the page);
 `PAGE_LOAD_ARCHITECTURE.md` (the wake); `apps/pattern-worker/README.md` (variables, deploy).
@@ -200,7 +211,9 @@ before step 9.
 9. **Show it.** The page: `pattern_scan/src/model.ts` (`SHAPES` with the shape, its family, its up and down types and
    names; `GLYPH`, a 16 px line icon in the design system's style), the heatmap and filters follow from it; its pole start
    is draggable only if it opens with a pole (`pole_start`), and its own target moves by `POLE_TARGET_FACTOR` (the profiles'
-   `poleTargetK`). The Terminal: `CP_NAME` in `terminal/src/lab/index.ts`. Alerts:
+   `poleTargetK`). The Terminal: `CP_NAME` in `terminal/src/lab/index.ts`, and the up and down types as a row of their
+   family in I68's Patterns list with their names (`terminal/src/data/indRegistry.json` I68 `hidden_types`: `groups`,
+   `names`; `terminal/tests/data/type_choice.test.ts` fails when the list and the engine's types differ). Alerts:
    only if I68's outputs change (`shared/alert-output-kinds.json`). Then this file's section 4 row, `CONTRACT.md` if a field
    changes, and the page's look check.
 10. **Records and release.** EXEC.md progress with the user's words; a defect found on the way goes to
@@ -228,5 +241,5 @@ step 8. The final-test period of 2026-12-17 cannot prove a change any more.
 | edge-bff | `apps/edge-bff/app/pattern_scan.py`, migrations `20261217_020`, `20261217_021` |
 | Contract | `verification/pattern_scan/CONTRACT.md` |
 | Page | `apps/edge-bff/pattern_scan` (agreed design `verification/pattern_scan/mockup_v9.html`) |
-| Terminal I68 | `apps/edge-bff/terminal/src/lab/index.ts` (`F.chart_patterns`, `DRAWINGS.chart_patterns`) |
+| Terminal I68 | `apps/edge-bff/terminal/src/lab/index.ts` (`F.chart_patterns`, `DRAWINGS.chart_patterns`); its settings in `terminal/src/data/indRegistry.json` (I68), drawn by `terminal/src/app/indicators.ts` (`typesField`, `segField`) with `terminal/src/data/typeChoice.ts`; check `verification/terminal_api/terminal_look/i68_settings_check.mjs` |
 | This guide's check | `scripts/tests/test_chart_patterns_doc.py` |

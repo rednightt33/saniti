@@ -40,6 +40,11 @@ describe('Chart Patterns (I68): the engine\'s confirmed breakouts', () => {
     expect(events(o.breakout_down)).toEqual(engine(M, -1));
     expect(events(o.breakout_down).length).toBeGreaterThan(0);
   });
+  it('bars without keys: every pattern still read (the stand-in keys sort as text: b10 after b9)', () => {
+    const { T: _keys, ...noKeys } = DOUBLE, o = run(noKeys as Raw);
+    expect(events(o.breakout_up)).toEqual(engine(DOUBLE, 1));
+    expect(events(o.breakout_up).length).toBeGreaterThan(0);
+  });
   it('a short series gives zeros, a missing close gives no value', () => {
     const o = run(head(DOUBLE, 20));
     expect(o.breakout_up.every(v => v === 0)).toBe(true);
@@ -108,5 +113,142 @@ describe('Chart Patterns (I68) on intraday charts: no tight flag under one hour 
     const at = scanPatterns(hour as any, FLAG_V0).patterns.find(p => p.type === 'bullish_tight_flag' && p.times.confirmed !== null)!.times.confirmed as number;
     expect(events(run(hour).breakout_up)).toContain(at);
     expect(events(run(quarter).breakout_up)).not.toContain(at);
+  });
+});
+
+/* EXEC-CHART-PATTERNS T-R1, T-R2, CP74 A (the user 2026-12-18): the types ticked in the settings (hidden_types: the unticked
+   ones) leave BOTH the drawing and the outputs ("yes" to "keduanya"); Status (All, Active, Reached, Failed) chooses the
+   drawing's patterns by their stage and never the outputs (an output is known at its breakout's close, a stage later);
+   the default Show is "Every pattern" (CP74 A: the old default drew only the three newest of the last 260 bars). On a
+   SYNTHETIC walk (made-up prices) whose patterns end in every stage. */
+function walk(seed: number, n: number): Raw {
+  let a = seed >>> 0; const r = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
+  const C: number[] = []; let p = 1000, drift = 0, left = 0;
+  for(let i = 0; i < n; i++){ if(left-- <= 0){ const k = r(); drift = k < .3 ? .002 + r() * .004 : k < .55 ? -(.002 + r() * .004) : (r() - .5) * .001; left = 8 + Math.floor(r() * 40) } p *= 1 + drift + (r() - .5) * .014; C.push(p) }
+  const O = C.map((c, i) => i ? C[i - 1] : c);
+  return { O, C, H: C.map((c, i) => Math.max(c, O[i]) * (1 + r() * .006)), L: C.map((c, i) => Math.min(c, O[i]) * (1 - r() * .006)), V: C.map(() => 1000), T: C.map((_, i) => 'b' + String(i).padStart(5, '0')) };
+}
+const WALK = walk(11, 900);
+const listed = (B: Raw) => scanPatterns(B as any, FLAG_V0).patterns.filter(p => !p.duplicateOf);
+const nameOf = (x: any) => x.name.replace(/^Potential /, '');
+const STAGE_WORD: Record<string, string> = { forming: 'Forming', awaiting: 'Awaiting breakout', confirmed: 'Breakout confirmed', reached: 'Target reached', failed: 'Failed', expired: 'Expired', ambiguous: 'Closed' };
+
+describe('Chart Patterns (I68): the ticked types (T-R1) leave the drawing and the outputs', () => {
+  it('a type unticked is not counted: the outputs are the engine\'s confirmations of the other types only', () => {
+    const hide = ['double_bottom'], o = run(DOUBLE, { hidden_types: hide });
+    const want = [...new Set(listed(DOUBLE).filter(p => p.dir === 1 && p.times.confirmed !== null && !hide.includes(p.type)).map(p => p.times.confirmed as number))].sort((a, b) => a - b);
+    const db = listed(DOUBLE).find(p => p.type === 'double_bottom' && p.times.confirmed !== null)!;
+    expect(db).toBeTruthy();
+    expect(events(o.breakout_up)).toEqual(want);
+    expect(events(o.breakout_up)).not.toContain(db.times.confirmed);
+    expect(events(run(DOUBLE).breakout_up)).toContain(db.times.confirmed);
+  });
+  it('a type unticked is not drawn; the others still are', () => {
+    const all: any = DRAWINGS.chart_patterns(head(DOUBLE, 60) as any, {}), off: any = DRAWINGS.chart_patterns(head(DOUBLE, 60) as any, { hidden_types: ['double_bottom'] });
+    expect(all.patterns.some((x: any) => nameOf(x) === 'Double Bottom')).toBe(true);
+    expect(off.patterns.some((x: any) => nameOf(x) === 'Double Bottom')).toBe(false);
+    expect(off.patterns.length).toBe(all.patterns.length - all.patterns.filter((x: any) => nameOf(x) === 'Double Bottom').length);
+  });
+  it('the bearish types unticked (the quick choice Bullish): no bearish event and no bearish pattern drawn, on a walk with both', () => {
+    const bears = [...new Set(listed(WALK).filter(p => p.dir === -1).map(p => p.type))], o = run(WALK, { hidden_types: bears }), d: any = DRAWINGS.chart_patterns(WALK as any, { hidden_types: bears });
+    expect(events(run(WALK).breakout_down).length).toBeGreaterThan(0);
+    expect(events(o.breakout_down)).toEqual([]);
+    expect(events(o.breakout_up)).toEqual(events(run(WALK).breakout_up));
+    expect(d.patterns.length).toBeGreaterThan(0);
+    expect(d.patterns.every((x: any) => x.dir === 1)).toBe(true);
+  });
+  it('every type unticked (None): nothing drawn, no event', () => {
+    const allTypes = [...new Set(scanPatterns(WALK as any, FLAG_V0).patterns.map(p => p.type))], o = run(WALK, { hidden_types: allTypes });
+    expect(events(o.breakout_up).concat(events(o.breakout_down))).toEqual([]);
+    expect((DRAWINGS.chart_patterns(WALK as any, { hidden_types: allTypes }) as any).patterns).toEqual([]);
+  });
+});
+
+describe('Chart Patterns (I68): Status (T-R2) chooses the drawing by stage, never the outputs', () => {
+  const stagesOf = (status: string) => (DRAWINGS.chart_patterns(WALK as any, { show: 'Every pattern', status }) as any).patterns.map((x: any) => x.stage);
+  const byStage = (ss: string[]) => listed(WALK).filter(p => ss.includes(p.stage)).length;
+  it('Reached draws the patterns whose target was reached, and only them; the outputs stay as they are', () => {
+    for(const st of ['reached', 'failed', 'expired']) expect(byStage([st])).toBeGreaterThan(0);   // the walk holds every stage
+    const got = stagesOf('Reached');
+    expect(got.length).toBe(byStage(['reached']));
+    expect(new Set(got)).toEqual(new Set([STAGE_WORD.reached]));
+    expect(run(WALK, { status: 'Reached' })).toEqual(run(WALK));
+  });
+  it('Failed draws the failed ones only; Active the forming, awaiting and confirmed ones only; the outputs stay as they are', () => {
+    const f = stagesOf('Failed'), a = stagesOf('Active');
+    expect(f.length).toBe(byStage(['failed']));
+    expect(new Set(f)).toEqual(new Set([STAGE_WORD.failed]));
+    expect(a.length).toBe(byStage(['forming', 'awaiting', 'confirmed']));
+    expect(a.every((w: string) => [STAGE_WORD.forming, STAGE_WORD.awaiting, STAGE_WORD.confirmed].includes(w))).toBe(true);
+    for(const status of ['Active', 'Failed']) expect(run(WALK, { status })).toEqual(run(WALK));
+  });
+  it('All draws every stage, expired and closed included', () => {
+    const all = stagesOf('All');
+    expect(all.length).toBe(listed(WALK).length);
+    expect(all).toContain(STAGE_WORD.expired);
+    expect(all.length).toBeGreaterThan(stagesOf('Active').length + stagesOf('Reached').length + stagesOf('Failed').length);
+  });
+  it('Recent, one per move with a Status keeps at most three patterns, all of that stage', () => {
+    const d: any = DRAWINGS.chart_patterns(WALK as any, { show: 'Recent, one per move', status: 'Reached' });
+    expect(d.patterns.length).toBeGreaterThan(0);
+    expect(d.patterns.length).toBeLessThanOrEqual(3);
+    expect(d.patterns.every((x: any) => x.stage === STAGE_WORD.reached)).toBe(true);
+  });
+});
+
+describe('Chart Patterns (I68): the default Show is Every pattern (CP74 A)', () => {
+  it('with no settings the drawing holds every pattern of the chart, not the three newest', () => {
+    const d: any = DRAWINGS.chart_patterns(WALK as any, {});
+    expect(listed(WALK).length).toBeGreaterThan(3);
+    expect(d.patterns.length).toBe(listed(WALK).length);
+    expect(d.patterns.every((x: any) => x.quietAll === true)).toBe(true);
+  });
+});
+
+/* T-R1, T-R2: a chart saved before them keeps its meaning. Its old settings read through the registry's `was` rules (data/
+   typeChoice.ts migrateParams, what app/indicators.ts dropStale runs on a saved chart, an import and a preset): Direction
+   Bullish draws and counts what it did, and Show "Active only" draws what it drew. The reference is the old drawing's rule
+   itself (before 2026-12-18: the active patterns, one per move, every one of them). */
+// @ts-expect-error: the Terminal's tsconfig has no Node types; vitest runs in Node
+import { readFileSync } from 'node:fs';
+import { migrateParams } from '../../src/data/typeChoice';
+/* the registry as it is on disk: the test build's import keeps only the released items (shared/release-filter.mjs) */
+const REG = JSON.parse(readFileSync(new URL('../../src/data/indRegistry.json', import.meta.url), 'utf8')) as any[];
+describe('Chart Patterns (I68): an old saved Direction and Show "Active only" keep their meaning', () => {
+  const params = REG.find(r => r.key === 'chart_patterns').params;
+  const ACT = new Set(['forming', 'awaiting', 'confirmed']);
+  function oldActiveOnly(B: Raw, dir: string) {
+    const res = scanPatterns(B as any, FLAG_V0), last = B.C.length - 1, span = (x: any) => [x.times.start, x.times.confirmed ?? x.times.outcome ?? last];
+    const ps = res.patterns.filter(x => !x.duplicateOf && (dir === 'All' || (dir === 'Bullish') === (x.dir === 1)) && ACT.has(x.stage));
+    ps.sort((a, b) => (ACT.has(b.stage) ? 1 : 0) - (ACT.has(a.stage) ? 1 : 0) || span(b)[1] - span(a)[1]);
+    const one: any[] = [];
+    for(const x of ps){ const [a0, a1] = span(x); if(!one.some(y => { const [b0, b1] = span(y); return Math.min(a1, b1) - Math.max(a0, b0) > 0.4 * Math.min(a1 - a0, b1 - b0) })) one.push(x) }
+    return one.sort((a, b) => a.times.start - b.times.start).map(x => [x.dir, x.levels.breakout]);
+  }
+  it('Direction Bullish: the outputs and the drawing of the bullish types only', () => {
+    const p = migrateParams({ show: 'Every pattern', direction: 'Bullish', textbook_only: false, profile: 'Strict' }, params);
+    expect('direction' in p).toBe(false);
+    const o = run(WALK, p), d: any = DRAWINGS.chart_patterns(WALK as any, p);
+    expect(events(o.breakout_down)).toEqual([]);
+    expect(events(o.breakout_up)).toEqual(events(run(WALK).breakout_up));
+    expect(d.patterns.length).toBe(listed(WALK).filter(x => x.dir === 1).length);
+    expect(d.patterns.every((x: any) => x.dir === 1)).toBe(true);
+  });
+  it('Direction Bearish: the bearish types only', () => {
+    const p = migrateParams({ direction: 'Bearish' }, params), o = run(WALK, p);
+    expect(events(o.breakout_up)).toEqual([]);
+    expect(events(o.breakout_down)).toEqual(events(run(WALK).breakout_down));
+  });
+  it('Show "Active only" draws what it drew, with any Direction, on several walks', () => {
+    let drawn = 0;
+    for(const seed of [3, 5, 8, 13, 21, 34]) for(const dir of ['All', 'Bullish', 'Bearish']) {
+      const B = walk(seed, 700), p = migrateParams({ show: 'Active only', direction: dir, textbook_only: false, profile: 'Strict' }, params);
+      expect([p.show, p.status]).toEqual(['Recent, one per move', 'Active']);   // choices today's dialog offers
+      const d: any = DRAWINGS.chart_patterns(B as any, p);
+      expect(d.patterns.map((x: any) => [x.dir, x.info.breakout])).toEqual(oldActiveOnly(B, dir));
+      expect(d.patterns.every((x: any) => x.quietAll === false && !x.closed)).toBe(true);
+      drawn += d.patterns.length;
+    }
+    expect(drawn).toBeGreaterThan(0);
   });
 });
