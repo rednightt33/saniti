@@ -1,6 +1,7 @@
 """EXEC-TERMINAL-ALERTS A4 (go user 2026-12-17: "Go 1A 2A"; apps/edge-bff/alerts/CONTRACT.md): the alerts, their log and
 settings at /api/v1/alerts, the limits, the firings the worker hands back, and the drawings' rule (decision 5)."""
 from dataclasses import replace
+import time
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -26,6 +27,7 @@ def alert(**o):
 @pytest.fixture
 def app(settings, store, monkeypatch):
     monkeypatch.setattr(A.WorkerClient, 'ready', property(lambda self: True))
+    monkeypatch.setattr(A, 'page_open', lambda owner, now=None: True)      # an EDGE page of the owner is open (D2-04)
     calls = []
 
     def validate(self, a):
@@ -427,3 +429,24 @@ def test_the_log_counts_calendar_days_in_wib_pages_and_its_csv_is_safe(app, stor
     assert '\'=HYPERLINK' in csv_text and csv_text.count('\n') == 4
     assert app.get('/api/v1/alerts/log.csv?days=1&ticker=AAAQ').text.count('\n') == 1
     assert app.get('/api/v1/alerts/log.csv?days=1&ticker=bad!').status_code == 422
+
+
+def test_without_an_edge_page_open_a_toast_is_not_sent_and_a_once_alert_reads_on(app, store, monkeypatch):
+    # ERRORS D2-04, D2-05 (the re-check of 2026-12-18): no page with the stream open: toast and browser are "no_page" and a
+    # once alert is not spent (UD346 B); one whose only channel can never send (an email with no address) stops
+    s = A.AlertStore(store, 'beta')
+    monkeypatch.setattr(A, 'page_open', lambda owner, now=None: False)
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='once', notify={**NOTIFY, 'email': False})).json()
+    s.apply({'firing_id': 'np1', 'alert_id': a['alert_id'], 'values': {}}, _star)
+    e = app.get('/api/v1/alerts/log').json()['events'][0]
+    assert e['sent'] == {'toast': 'no_page', 'browser': 'no_page'}
+    assert app.get(f'/api/v1/alerts/{a["alert_id"]}').json()['status'] == 'active'
+    with store.connect() as c:
+        c.execute("UPDATE edge_bff.users SET email=NULL")
+    b = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='once', notify={'toast': False, 'browser': False, 'email': True, 'sound': None})).json()
+    s.apply({'firing_id': 'np2', 'alert_id': b['alert_id'], 'values': {}}, _star)
+    assert app.get(f'/api/v1/alerts/{b["alert_id"]}').json()['status'] == 'triggered'
+    # the page marks itself while its stream is open
+    monkeypatch.undo()
+    A._pages_seen['someone'] = time.monotonic()
+    assert A.page_open('someone') and not A.page_open('nobody')

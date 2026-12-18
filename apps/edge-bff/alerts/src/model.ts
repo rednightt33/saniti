@@ -132,7 +132,7 @@ export const dateWords = (iso: string | null) => (iso ? dayOf(new Date(iso)) : '
 /** what a log row's firing read, in the server's words (app/alerts.py data_words: one wording for the Log, the toast, the
     browser notification and the email, ERRORS M847): the broker data's date (Flow) or the bar's time; "—" without */
 export const dataOf = (e: Pick<AlertEvent, 'data_words'>): string => e.data_words || '—';
-const SENT_WORDS: Record<string, string> = { muted_schedule: 'Muted', email_limit: 'Email not sent: daily limit', email_failed: 'Email failed',
+const SENT_WORDS: Record<string, string> = { no_page: 'Not shown: no EDGE page open', muted_schedule: 'Muted', email_limit: 'Email not sent: daily limit', email_failed: 'Email failed',
   too_late: 'Not sent: too late', plan_ended: 'Not sent: plan ended' };
 /** a log row's channels: "Toast, Browser, Email" for what went, the reasons for what did not */
 export function sentWords(sent: Record<string, string>): string {

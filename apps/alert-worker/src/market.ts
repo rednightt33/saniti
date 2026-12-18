@@ -61,7 +61,8 @@ async function rows(ticker: string, base: string, flow: boolean, src: HistorySou
   if (live) {
     const last = n ? h.dates[n - 1] : null, since = last ? openOfKey(last) : 0;
     try {
-      const got = joinLive(last, await live.read(base, ticker, since), base);
+      // ERRORS D2-01: a live read is bounded, so no hang of the source can stop the worker's cycle
+      const got = joinLive(last, await within(live.read(base, ticker, since), LIVE_READ_MS), base);
       for (const x of got) { r.dates.push(x.key); r.O.push(x.o); r.H.push(x.h); r.L.push(x.l); r.C.push(x.c); r.V.push(x.v); r.closeMs.push(x.closedMs) }
       r.stamp += `:${got.length}:${got.length ? got[got.length - 1].seq : 0}`;
       r.live = true;
@@ -76,6 +77,12 @@ async function rows(ticker: string, base: string, flow: boolean, src: HistorySou
   }
   return { rows: r, history: h };
 }
+
+const LIVE_READ_MS = 8000;
+const within = <T,>(p: Promise<T>, ms: number): Promise<T> => new Promise<T>((resolve, reject) => {
+  const t = setTimeout(() => reject(new Error('The live price source did not answer in time.')), ms);
+  p.then(v => { clearTimeout(t); resolve(v) }, e => { clearTimeout(t); reject(e) });
+});
 
 /** When the live price source last answered and last failed (ERRORS D-11), for /health. */
 export const LIVE_HEALTH = { ok_at: 0, failed_at: 0, logged_at: 0, error: '' };

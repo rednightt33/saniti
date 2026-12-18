@@ -73,7 +73,21 @@ LOG_DAYS = 90                          # UD335 8A: the log is kept 90 days
 LOG_PAGE = 200
 PANEL_KEYS = ('broker', 'watchlist', 'alerts')
 WIB = timezone(timedelta(hours=7))
-MARKET_HOURS = (dtime(8, 45), dtime(16, 30))     # Mon-Fri, WIB: pre-opening to post-trading (contract section 6)
+# Mon-Fri, WIB: pre-opening to the close of the session's bars (contract section 6). ERRORS D2-03 (the re-check of
+# 2026-12-18): it ended at 16:30, the moment the day's bar closes, so a bar-close firing of 1D (read at 16:30 and after) or
+# of the 4h bar of 13:00 (closed 17:00) was always muted; the window now holds the bars of the session closing
+MARKET_HOURS = (dtime(8, 45), dtime(17, 15))
+# ERRORS D2-04 (the re-check of 2026-12-18): a toast or a browser notification reaches the person only through an EDGE page
+# with the alert stream open (UD332 5A); the stream marks its owner here at every poll, and a firing is "sent" to those two
+# channels only when one of the owner's pages had it open within PAGE_SEEN_SECONDS (a reconnect's gap included), else
+# "no_page". One process's view: a site served by several edge-bff replicas needs this in the database first.
+PAGE_SEEN_SECONDS = 30
+_pages_seen = {}
+
+
+def page_open(owner, now=None):
+    t = _pages_seen.get(owner)
+    return t is not None and (now or time.monotonic()) - t <= PAGE_SEEN_SECONDS
 STREAM_SECONDS, STREAM_POLL = 240, 3.0
 PLACEHOLDER = re.compile(r'\{\{\s*(ticker|interval|close|value|target|time|name)\s*\}\}')
 FIELDS = ('alert_id', 'name', 'message', 'ticker', 'timeframe', 'conditions', 'trigger', 'expires_at', 'notify', 'status',
@@ -662,14 +676,15 @@ class AlertStore:
             fired, det = now, firing.get('detected_at')
             if isinstance(det, (int, float)) and not isinstance(det, bool):
                 t = datetime.fromtimestamp(det / 1000, timezone.utc)
-                if now - timedelta(days=2) < t <= now + timedelta(minutes=1):
+                if t <= now + timedelta(minutes=1):          # ERRORS D2-07: however old (it is then logged only), never ahead
                     fired = min(t, now)
             waited = (now - fired).total_seconds()
             late = late or waited > LATE_SECONDS
             log_only = bool(firing.get('log_only')) or waited > LOG_ONLY_SECONDS
             settings = c.execute('SELECT settings FROM edge_bff.alert_settings WHERE owner_key=%s', (a['owner_key'],)).fetchone()
             own = (a['notify'] or {}).get('schedule')                  # UD343: the alert's own schedule, else the account's
-            open_now = in_schedule({'schedule': own} if own else (settings['settings'] if settings else {}), now)
+            # ERRORS D2-06: judged at the moment the worker read the firing, not when edge-bff applies it
+            open_now = in_schedule({'schedule': own} if own else (settings['settings'] if settings else {}), fired)
             sent = {}
             if log_only:
                 # a bar that closed more than an hour before (the worker caught up after a restart): the log only, nothing
@@ -679,9 +694,10 @@ class AlertStore:
                 # the plan no longer holds alerts: the firing is kept in the log, nothing is sent
                 sent = {k: 'plan_ended' for k in ('toast', 'browser', 'email') if a['notify'].get(k)}
             else:
+                seen = page_open(a['owner_key'])
                 for k in ('toast', 'browser'):
                     if a['notify'].get(k):
-                        sent[k] = 'sent' if open_now else 'muted_schedule'
+                        sent[k] = ('sent' if seen else 'no_page') if open_now else 'muted_schedule'
                 if a['notify'].get('email'):
                     sent['email'] = self._email(c, a, p, open_now, fired, text, bar_time, data_date, late, values)
             row = c.execute('''INSERT INTO edge_bff.alert_events(alert_id, owner_key, site, firing_id, alert_name, ticker, timeframe,
@@ -696,7 +712,11 @@ class AlertStore:
             # browser notification or an email went); one muted by its schedule or over its email limit keeps reading,
             # and fires again on a later bar. An alert that sends nothing at all (every channel off) has the Log as its
             # only channel and stops on its firing.
-            reached = any(v == 'sent' for v in sent.values()) or not any(a['notify'].get(k) for k in ('toast', 'browser', 'email'))
+            # ERRORS D2-05: an alert none of whose channels can ever send (an email with no address, a plan that ended) also
+            # stops, instead of logging a row on every later bar; only a passing reason (the schedule, the day's email
+            # limit, no page open) keeps it reading
+            passing = {'muted_schedule', 'email_limit', 'no_page'}
+            reached = any(v == 'sent' for v in sent.values()) or not any(v in passing for v in sent.values())
             spent = not log_only and reached
             c.execute('''UPDATE edge_bff.alerts SET last_fired_at=%s, status=CASE WHEN trigger='once' AND %s THEN 'triggered' ELSE status END,
                 state=CASE WHEN %s::jsonb IS NULL THEN state ELSE %s::jsonb END WHERE alert_id=%s''',
@@ -801,7 +821,10 @@ class AlertLoop:
             if fid:
                 self.failures.pop(fid, None)
                 self.acks.append(fid)
-        self.alerts.save_states(got.get('states') or {})
+        # ERRORS D2-11: the worker's state of an alert whose firing was not applied is not saved (a restart of the worker
+        # before it hands the firing again would otherwise read on past it)
+        held = {f.get('alert_id') for f in got.get('firings') or [] if isinstance(f.get('firing_id'), str) and f['firing_id'] in self.failures}
+        self.alerts.save_states({k: v for k, v in (got.get('states') or {}).items() if k not in held})
         if got.get('resend'):                        # the worker restarted and holds no feed: hand it again next time
             self.sent_version = None
 
@@ -940,10 +963,12 @@ class Alerts:
             async def events():
                 nonlocal last
                 started = time.monotonic()
+                _pages_seen[p.owner_key] = started
                 yield f'retry: 3000\nid: {last}\nevent: ping\ndata: {{}}\n\n'
                 while time.monotonic() - started < STREAM_SECONDS:
                     if await request.is_disconnected():
                         break
+                    _pages_seen[p.owner_key] = time.monotonic()
                     rows = await asyncio.to_thread(store.events_after, p.owner_key, last)
                     for r in rows:
                         last = r['event_id']

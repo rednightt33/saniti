@@ -83,7 +83,7 @@ Garis dan bentuk yang digambar di chart bisa menjadi target (klik kanan gambar �
   UD344).
 - **Klik kanan** pada gambar langsung memilih gambar itu, jadi menunya menawarkan alertnya (ERRORS M846).
 - Setiap pemberitahuan (toast, notifikasi browser, email, Log) menyebut **tanggal data** yang dibaca: "Broker data of
-  Wed 16 Dec" untuk alert Flow, "15m bar of 2026-12-17 10:30" untuk alert harga, dengan " · late" bila terlambat
+  Wed 16 Dec" untuk alert Flow, "15m bar of 10:30" (hari itu) atau "15m bar of Wed 09 Dec, 10:15" (hari sebelumnya) untuk alert harga, dengan " · late" bila terlambat
   (ERRORS M847).
 
 **Alert mengikuti gambarnya:** menggeser gambar menggeser alertnya. Menghapus gambar yang dipakai alert bertanya dulu

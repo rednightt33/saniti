@@ -3372,7 +3372,10 @@ const alertNotices = (() => {
         else if (t.hasAttribute("data-log")) { shown = []; paint(); if (shellGo) shellGo("alerts"); }
     });
     function fired(e) {
-        const sent = e.sent || {}, toast = sent.toast === "sent", browser = sent.browser === "sent";
+        const sent = e.sent || {}, fresh = !(Date.parse(e.fired_at) < Date.now() - 600000);
+        // ERRORS D2-08 (the re-check of 2026-12-18): a firing over 10 minutes old (a tab back after a sleep or a long
+        // disconnect) only counts in the dot; the Log shows it, no toast, sound or notification for it
+        const toast = fresh && sent.toast === "sent", browser = fresh && sent.browser === "sent";
         unread += 1; dot();
         if (toast) { shown.push(e); paint(); }
         /* ERRORS D-08: the firings a tab gets after a long disconnect come at once: they toast (three shown, "+N more"), but
@@ -3387,7 +3390,8 @@ const alertNotices = (() => {
     }
     function start() {
         const on = !!Edge.auth && Edge.can("terminal.alerts");
-        if (!on) { clearTimeout(retryT); if (source) { source.close(); source = null; } shown = []; paint(); unread = 0; dot(); return; }
+        // ERRORS D2-10: signed out, the tab forgets the firing it had reached (another account signs in from scratch)
+        if (!on) { clearTimeout(retryT); lastId = ""; if (source) { source.close(); source = null; } shown = []; paint(); unread = 0; dot(); return; }
         if (source) return;
         clearTimeout(retryT);
         // a stream opened again goes on from the newest firing this tab knows (?last=, the id the stream gave it)
