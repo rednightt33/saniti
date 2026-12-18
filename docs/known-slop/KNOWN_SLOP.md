@@ -858,18 +858,22 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M872 | Two rules for one Domestic shade (the price chart's box and the Broker inventory window) | KS-23 |
 | M873 | The resizable column border and the Terminal divider drew a 3 px line with an 8 px glow | KS-06 |
 | M874 | CI red after the deploy: a mouse word outside tap() in a new Sector legend; six reds of two other executions met on main | KS-24, KS-29 |
+| M875 | Workspace tab ids repeated across windows and after a reload | KS-24 |
+| M876 | A duplicated workspace tab opened on the shared settings, not its source's | KS-24 |
+| M877 | A tab with no own ml.grid entry followed the tab that wrote last | KS-24 |
 | M880 | Terminal Loaders with Show Sellers listed sellers and drew no lines for them | KS-24 |
 | M881 | FL52's legend said "No value" where its lines had values | KS-21 |
 | M882 | The Loaders legend ran past the window once the sellers had lines | KS-04 |
 | M883 | look_check11's view-move steps passed without moving the view | KS-29 |
 | M884 | `Indicators.values()` named slot b10 "b10" | KS-24 |
+| M885 | Corporate Actions: the History panel's head broke onto two lines | KS-36, KS-01 |
 | M890 | Broker inventory window: a CSS rule overrode the SVG text fill, every end badge's text grey | KS-06, KS-29 |
 | M891 | White text on the light palette colours of a line's end badge | KS-06 |
 | M892 | Live and asset checks read the removed Broker inventory window and panel classes | KS-24, KS-30 |
 | M895 | Corporate Actions: the Events table's last row cut inside its sideways scroller | KS-03, KS-05 |
 | M896 | Corporate Actions: Period ranges across two years ended in "…" | KS-01, KS-29 |
 | M897 | `shared/table-fit.ts` left a sideways scrollbar out of a list's frame | KS-03, KS-05 |
-| M898 | Broker P&L page: the Stocks table box cuts its last row by 10 px at 1152 px (open, UD441) | KS-03, KS-05 |
+| M898 | Broker P&L page: the Stocks table box cut its last row (every size at the real data size) | KS-03, KS-05 |
 | M899 | The Broker inventory window and the Leaderboard tiles departed from the agreed mockups in five details | KS-38, KS-07 |
 
 ### Checker findings with no ERRORS entry

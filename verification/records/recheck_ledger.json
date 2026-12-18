@@ -35277,6 +35277,226 @@
    "fix_note": "W.rsB.picked = tap(...) in sector/src/words.ts, read by xv-rs.ts",
    "author_test": "tests/test_touch_words.py 2 passed; sector vitest 172",
    "evidence": "ERRORS_AND_SOLUTIONS.md M874"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M875"
+   ],
+   "fix_commits": [
+    "80085f6fc"
+   ],
+   "key": "errors/M875",
+   "finding_id": "M875",
+   "area": "Tab workspace: nomor tab unik di semua jendela",
+   "title": "Workspace tab ids repeated across windows and after a reload",
+   "finding": "Two EDGE windows gave their new Terminal tabs the same id (t4) and their chart settings mixed after a reload; a closed last tab's id came back after a reload with its settings.",
+   "recheck_action": "Two EDGE windows open at once, each opening new Terminal tabs: different ids, settings not mixed after reloads; a saved workspace with old ids (t1, t2) restores with its settings; a closed tab's settings never reach a new tab.",
+   "fix_note": "randomTabId",
+   "author_test": "workspace-tabs.test.ts (8 new, red on the base); multichart_sync_check path 8",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M875; verification/refine17/follow2-t.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M876"
+   ],
+   "fix_commits": [
+    "80085f6fc",
+    "d5b6a280a"
+   ],
+   "key": "errors/M876",
+   "finding_id": "M876",
+   "area": "Tab workspace: tab duplikat membawa setelan asalnya",
+   "title": "A duplicated tab opened on the shared settings",
+   "finding": "A duplicated Terminal tab showed the shared chart 2-4 settings and the arrangement written last, not its source's.",
+   "recheck_action": "Duplicate a Terminal tab whose charts 2-4 and arrangement differ from the shared ones: the copy shows the source's; change either, the other keeps its own after reloads; several tabs duplicated at once; a copy moved to another page and back.",
+   "fix_note": "Tab.from, data-from, cell.ts handOver",
+   "author_test": "multichart_sync.test.ts; multichart_sync_check path 8 (red on the base)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M876; verification/refine17/follow2-t.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M877"
+   ],
+   "fix_commits": [
+    "80085f6fc"
+   ],
+   "key": "errors/M877",
+   "finding_id": "M877",
+   "area": "Terminal multi-chart: susunan tab ditulis saat pertama dibuka",
+   "title": "A tab with no own ml.grid entry followed the tab written last",
+   "finding": "A tab that never changed its arrangement had no own ml.grid entry: after another tab wrote, its reload and any copy of it showed the other tab's arrangement.",
+   "recheck_action": "Open tab A (2 charts, unchanged), set tab B to 3 charts, reload A and duplicate A: both show 2 charts.",
+   "fix_note": "setRights keep(false), writeGrid top=false",
+   "author_test": "multichart_sync.test.ts; path 8",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M877"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M885"
+   ],
+   "fix_commits": [
+    "a1c6c13a5"
+   ],
+   "key": "errors/M885",
+   "finding_id": "M885",
+   "area": "Corporate Actions: kepala panel History satu baris",
+   "title": "History head broke onto two lines",
+   "finding": "The probe's KS-36 control-group-split on the History head at 1184-1248 px; the head 65 px tall at 1,181-1,248 px, and with a two-digit count at every width with the panel beside the table.",
+   "recheck_action": "The History head at every page width 1152-1536 px, light and dark, counts of 1-4 digits and the loading count: one line; the switch's full names read aloud; the fold rail unchanged.",
+   "fix_note": "",
+   "author_test": "corp_actions look check 77/77 (3 new UD436 steps)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M885; verification/refine17/follow2-p.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M898"
+   ],
+   "fix_commits": [
+    "0cdf943c0"
+   ],
+   "key": "errors/M898",
+   "finding_id": "M898",
+   "area": "Broker P&L: tabel Stocks baris utuh",
+   "title": "Stocks table cut its last row",
+   "finding": "The Broker P&L page's Stocks table box ended inside a row: 10 px at 1152 px in the fixture; with the beta's 849 stocks at every size (15 px at 1440 x 900 with scrollbars, 4 px on a 390 px phone).",
+   "recheck_action": "The Stocks table at 1152-1536 px and the phones, light and dark, scrollbars hidden and shown, with many rows: whole rows at rest, at the end of the scroll, after sort, filter, resize and the row toggled; the timing budgets kept.",
+   "fix_note": "fitTable through fitList windowed form",
+   "author_test": "broker_pnl look check 158/158 (29 new UD441 steps); timing guards",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M898; verification/refine17/follow2-p.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "5591bfb53"
+   ],
+   "key": "feature/refine17-ud433",
+   "finding_id": "UD433",
+   "area": "Sector Analysis: kartu Rotation map berwarna sektor",
+   "title": "Rotation map card: chosen sectors in their sector colour",
+   "finding": "UD433 B: the card's chosen sectors' heads, tails and weekly points in their sector colour, as the window; quadrant tints and unchosen sectors as before; one rule (rotFill) for card and window; the click model unchanged.",
+   "recheck_action": "Choose one and several sectors on the Rotation map card and its window, light and dark: same colours on both; quadrant tints unchanged.",
+   "fix_note": "",
+   "author_test": "sector zoom_hover 13/13 (UD288 B comparison updated), refine17 16/16, windows 16/16",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC UD433; verification/refine17/follow2-p.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "25f4eadcc"
+   ],
+   "key": "feature/refine17-ud434",
+   "finding_id": "UD434",
+   "area": "Warna sektor Technology di mode gelap",
+   "title": "Technology dark variant",
+   "finding": "UD434 B: in dark mode Technology #818cf8 (6.3:1 on the dark surface, over 5:1 on hovered and selected rows), light unchanged; every copy of the canonical layer and the Overview hold the same dark block.",
+   "recheck_action": "Sector Analysis and the Overview in dark: Technology's lines and swatches in #818cf8; every canonical copy equal.",
+   "fix_note": "",
+   "author_test": "test_sector_colors.py (every sector 3:1 on five dark surfaces)",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC UD434; verification/refine17/follow2-p.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "80085f6fc",
+    "d5b6a280a"
+   ],
+   "key": "feature/refine17-ud439",
+   "finding_id": "UD439",
+   "area": "Tab workspace: duplikat menyalin setelan",
+   "title": "A duplicated tab starts from its source tab",
+   "finding": "UD439 B: a duplicated workspace tab starts its charts 2-4 and arrangement from its source tab; after that each keeps its own.",
+   "recheck_action": "See errors/M876; also a copy of a copy before it loaded, a Screener tab duplicated (no effect, no error).",
+   "fix_note": "",
+   "author_test": "multichart_sync_check path 8",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC UD439; verification/refine17/follow2-t.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "b6f008f42",
+    "1884cfbf0"
+   ],
+   "key": "feature/refine17-ud442",
+   "finding_id": "UD442",
+   "area": "Terminal: tombol kepala jendela Broker inventory",
+   "title": "The window head as the mockup: Pop in and Close",
+   "finding": "UD442 B: the Broker inventory window's head has the final mockup's two buttons, Pop in (back into the right panel) and Close, no pin; a window pinned before opens unpinned; every other Terminal window keeps pin, Back to panel and close.",
+   "recheck_action": "Open the window: Pop in and Close only, icons centred at rest and hovered; Pop in returns it to the panel; other windows unchanged; side by side with the mockup at 1440 px.",
+   "fix_note": "",
+   "author_test": "floatwin_head.test.ts; look_check11 UD442 B head",
+   "evidence": "EXEC.md EXEC-FEATURE-ADD-17DEC UD442; verification/refine17/follow2-t.md"
   }
  ]
 }
