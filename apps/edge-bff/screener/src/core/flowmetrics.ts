@@ -363,8 +363,11 @@ export interface TickerFlow {
   /** the caller's meter (the worker's cost model, QA unit B, QA4): the window's context is built through it, once per
       view, so its time is the context's own and not the flow series' that happens to build it first */
   meter?: { context<T>(build: () => T): T };
-  /** EXEC-ALERT-LINE-GAP decision 6: a value series carries its last value in the window onto the bars after it (the
-      latest published value; the alert worker's live bar, CalcMeta.carryFlow). The candles with broker data never do. */
+  /** EXEC-ALERT-LINE-GAP decision 6: a value series reads, on every bar from its first value, the latest value published
+      up to it (the alert worker's readings, CalcMeta.carryFlow): on the bars after the window (the live bar) and on a
+      candle inside it whose value is empty (ERRORS T-07; check round r2 P-01: carried here, at the Flow series, so a
+      transform over it and the price, such as gap, reads the day's price against the line, not the day before's result).
+      The Screener and the Backtest never set it: a candle reads its own value there. */
   carry?: boolean;
 }
 /** The candles of a ticker inside the window: bars [lo, lo + N) (found by date, cheap), and the FlowContext on them
@@ -464,8 +467,12 @@ function presenceOf(t: TickerBars): { lo: number; out: FlowOut } {
 function aligned(n: number, lo: number, s: ArrayLike<Num> | undefined, carry = false): Num[] {
   const o: Num[] = new Array(n).fill(null);
   if (s) for (let k = 0; k < s.length; k++) o[lo + k] = s[k];
-  // the latest published value on the bars after the window (TickerFlow.carry): its last candle's, or nothing
-  if (carry && s && s.length) { const v = s[s.length - 1]; if (v !== null && v !== undefined) for (let i = lo + s.length; i < n; i++) o[i] = v }
+  // TickerFlow.carry: from the first value on, an empty bar (inside the window, and every bar after it) reads the latest
+  // value published up to it
+  if (carry && s && s.length) {
+    let v: number | null = null;
+    for (let i = lo; i < n; i++) { const x = o[i]; if (typeof x === 'number' && Number.isFinite(x)) v = x; else if (v !== null) o[i] = v }
+  }
   return o;
 }
 

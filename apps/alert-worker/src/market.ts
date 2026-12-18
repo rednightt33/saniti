@@ -181,8 +181,10 @@ const barsOf = (r: Rows): Bars => ({ O: r.O, H: r.H, L: r.L, C: r.C, V: r.V as n
     alert of the frame is read again (a stamp it has not read), so a reading where nothing changed costs no Calc.
     A Flow alert (reads_flow) is read at its broker data dates only (engine.ts), so its frame takes no live bar: its stamp,
     and the reading kept with it, hold through the session until the published files change (EXEC-ALERT-LINE-GAP L2).
-    `mixed` (an alert that reads the bars and the broker data, EXEC-ALERT-LINE-GAP decision 6): the frame takes the live bar
-    and its Flow series carry the latest published value onto the bars after the broker data (CalcMeta.carryFlow). */
+    `mixed` (an alert that reads the bars and the broker data, EXEC-ALERT-LINE-GAP decision 6): the frame takes the live bar.
+    Every frame that reads broker data carries, at each Flow series, the latest published value onto an empty bar (the
+    bars after the broker data, a candle inside it without a value: CalcMeta.carryFlow, ERRORS T-07; check round r2 P-01:
+    a transform over a Flow line, such as gap, reads it so, and its result is never carried as a whole). */
 export async function buildFrame(ticker: string, timeframe: string, flow: boolean, src: HistorySource, live: LiveSource | null, now: number,
   once: Map<string, Promise<unknown>> = new Map(), mixed = false): Promise<Frame | null> {
   const base = isIntradayAlertTf(timeframe) ? timeframe : 'D', liveOf = flow && !mixed ? null : live, period = timeframe === '1W' || timeframe === '1M';
@@ -203,7 +205,7 @@ export async function buildFrame(ticker: string, timeframe: string, flow: boolea
     const b = bars();
     let index: { dates: string[]; bars: Bars } | undefined;
     if (ix) { const ir = period ? periodRows(ix.join(), timeframe as '1W' | '1M', now) : ix.join(); index = { dates: ir.dates, bars: barsOf(ir) } }
-    return new Calc(barsOf(b), undefined, { ticker, dates: b.dates, ...(index ? { index } : {}), ...broker, ...(flow && mixed ? { carryFlow: true } : {}), ...(flow && own.history.broker ? { flowShare: own.history.broker.columns } : {}) });
+    return new Calc(barsOf(b), undefined, { ticker, dates: b.dates, ...(index ? { index } : {}), ...broker, ...(flow ? { carryFlow: true } : {}), ...(flow && own.history.broker ? { flowShare: own.history.broker.columns } : {}) });
   };
   /* check round r2 E-01: a week or month whose last weekday had no session (a holiday) closes by the clock, when it ends
      (periodRows, ERRORS T-02), with no new bar; the stamp says whether the newest period has ended, so the reading kept

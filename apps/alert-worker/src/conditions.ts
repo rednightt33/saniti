@@ -342,8 +342,12 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
     try { s = seriesOfRef(c, ref, field, limits) } catch (e) { throw asAlert(e) }
     if (r && own) return currentOnlySeries(s, r.key, dates, days ??= dataDaysOf(c), ctx.prev);
     // ERRORS T-07: a Flow value on a session without broker data is the last one known (only the past), so a cross or a
-    // change on the next data day compares with the data day before it instead of reading nothing
-    if (r && readsFlow(r)) s = carried(s);
+    // change on the next data day compares with the data day before it instead of reading nothing. The Flow series carry
+    // it themselves on a frame that reads broker data (CalcMeta.carryFlow, flowmetrics.ts TickerFlow.carry), so a
+    // transform over a Flow line and the price reads the day's price against the line (check round r2 P-01: carrying the
+    // transform's result repeated the day before's distance); here only a Flow series read as it is (a point-in-time one
+    // has its own path, dSeries) is carried, never a transform's result
+    if (r && r.kind === 'flow' && readsFlow(r)) s = carried(s);
     if (r) shared.set(r.key, s);
     return s;
   };
