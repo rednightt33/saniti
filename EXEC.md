@@ -27391,7 +27391,7 @@ LIMIT_REACHED, `terminal.line_alerts_max`), migrasi `20261218_030`.
   (langkah 5). Pemicu: deploy ALERT-LINE-GAP.
 - Mockup UI (langkah 5-6): `verification/terminal_api/alerts/ALERT_LINE_GAP_MOCKUP.html` v1 (2026-12-18): menu kondisi,
   isian jumlah/satuan/N bar, batas 5 alert garis (pesan dialog, baris bawah halaman Alerts), Screener dan Backtest.
-  Menunggu persetujuan user sebelum dibangun (feedback mockup 1:1). Pemicu: jawaban user.
+  Disetujui user 2026-12-18: "aight G thats good"; dibangun 1:1 dengan mockup ini, pembandingan berdampingan sebelum deploy.
 - Tahap `gap` di Screener dan Backtest (`releases.json`): `lab` sampai rilis live, lalu `released` dengan go user; worker
   menggerbangi item lab menurut id (AGENTS.md). Pemicu: langkah 6.
 - `gap` satuan sd: nilai benar, tetapi aturan jendela tanda patahan harga (PRICE_BREAK_IN_LOOKBACK) membaca 2 sesi, bukan

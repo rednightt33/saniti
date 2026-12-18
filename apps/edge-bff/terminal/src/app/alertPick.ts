@@ -26,6 +26,9 @@ export const OP_ICONS: Record<string, string> = {
   exits: svg('<path d="M2 6h16M2 14h16"/><path d="M10 10.5V2"/><path d="M7.5 4.5L10 2l2.5 2.5"/>'),
   inside: svg('<path d="M2 4h16M2 16h16"/><path d="M10 7v6M8 9l2-2 2 2M8 11l2 2 2-2"/>'),
   outside: svg('<path d="M2 7h16M2 13h16"/><path d="M10 1.5v3.5M8 3.5L10 1.5l2 2M10 18.5V15M8 16.5l2 2 2-2"/>'),
+  // ALERT_LINE_GAP_MOCKUP box 1: a line, a dashed line above (below) it at a distance, an arrow across the distance
+  above_by: svg('<path d="M2 15h16"/><path d="M2 9h16" stroke-dasharray="2 2"/><path d="M10 14V4"/><path d="M7.5 6.5L10 4l2.5 2.5"/>'),
+  below_by: svg('<path d="M2 5h16"/><path d="M2 11h16" stroke-dasharray="2 2"/><path d="M10 6v10"/><path d="M7.5 13.5L10 16l2.5-2.5"/>'),
   moving_up: svg('<path d="M3 16L16 4"/><path d="M11.8 3.8L16 4l-.2 4.2"/>'),
   moving_down: svg('<path d="M3 4l13 12"/><path d="M15.8 11.8L16 16l-4.2-.2"/>'),
   moving_up_pct: svg('<path d="M3 16L13 6"/><path d="M9.5 5.6L13 6l-.4 3.4"/><circle cx="14.5" cy="13" r="1.3"/><circle cx="18" cy="17" r="1.3"/><path d="M18.5 12l-4.5 5.5"/>'),

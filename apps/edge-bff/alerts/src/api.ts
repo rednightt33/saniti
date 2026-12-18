@@ -38,7 +38,7 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
 
 const A = '/api/v1/alerts';
 export const api = {
-  list: () => call<{ alerts: Alert[]; held: number; unread: number; limits: Limits }>('GET', A),
+  list: () => call<{ alerts: Alert[]; held: number; line_held?: number; unread: number; limits: Limits }>('GET', A),
   patch: (a: Alert, change: Partial<Alert>) => call<Alert>('PATCH', `${A}/${a.alert_id}`, { ...change, revision: a.revision }),
   remove: (id: string) => call<void>('DELETE', `${A}/${id}`),
   create: (a: Alert, name: string) => call<Alert>('POST', A, {

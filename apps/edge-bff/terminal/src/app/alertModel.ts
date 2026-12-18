@@ -1,5 +1,5 @@
 /* EXEC-TERMINAL-ALERTS A6 (go user 2026-12-17: "Go 1A 2A"; apps/edge-bff/alerts/CONTRACT.md 2.1): what the alert dialog
-   chooses, as conditions of the shared grammar. Pure: no DOM. The thirteen conditions of a line (decision 1: "semua
+   chooses, as conditions of the shared grammar. Pure: no DOM. The conditions of a line (decision 1: "semua
    alert"), the three ways of a signal output (an event "Appears", a state "Starts" or "Holds for N bars", a category
    "From ... To ..."), each from the output's kind (shared/alert-output-kinds.json, decision 2A), the percent moves only
    on a series that never goes below zero (6A, the unit's class in the same file), and a drawing's own conditions
@@ -7,7 +7,7 @@
    holds. */
 import KINDS from '../../../shared/alert-output-kinds.json' with { type: 'json' };
 import { numberFormat } from '../data/intlCache';
-import { LINE_GROUPS, OP_LABEL, DRAWING_NAMES, type LineOp } from '../../../shared/alert-words';
+import { LINE_GROUPS, OP_LABEL, DRAWING_NAMES, GAP_OPS, GAP_UNITS, GAP_N, type GapUnit, type LineOp } from '../../../shared/alert-words';
 
 export type PriceField = 'close' | 'high' | 'low' | 'open' | 'volume';
 export type Source =
@@ -17,9 +17,9 @@ export type Source =
 export type Target = { value: number } | Source;
 export type OutputKind = 'value' | 'event' | 'state' | 'category' | 'none';
 
-/* The thirteen's words and a drawing's name live in shared/alert-words.ts (ERRORS M919: the Alerts page reads them too). */
-export { LINE_GROUPS, OP_LABEL, DRAWING_NAMES };
-export type { LineOp };
+/* The words of a line's conditions and a drawing's name live in shared/alert-words.ts (ERRORS M919: the Alerts page reads them too). */
+export { LINE_GROUPS, OP_LABEL, DRAWING_NAMES, GAP_OPS, GAP_UNITS, GAP_N };
+export type { GapUnit, LineOp };
 export const CHANNEL_OPS: readonly LineOp[] = ['enters', 'exits', 'inside', 'outside'];
 export const MOVE_OPS: readonly LineOp[] = ['moving_up', 'moving_down', 'moving_up_pct', 'moving_down_pct'];
 
@@ -70,14 +70,23 @@ export function positive(s: Source, unit: string | null | undefined): boolean {
   if (!unit) return false;
   return (s.kind === 'indicator' ? K.units.indicators[unit] : K.units.flows[unit]) === 'positive';
 }
-/** The thirteen, each with whether it is offered on this series and why not (6A: the reason is shown in the tooltip). */
-export function lineOps(s: Source, unit: string | null | undefined): { op: LineOp; label: string; off: string | null }[] {
+/** EXEC-ALERT-LINE-GAP (ALERT_LINE_GAP_MOCKUP box 1): Above By and Below By read a price (not the volume) against a line drawn
+    on the price chart; the reason they are off on any other series, or on a chart with no such line. */
+export const GAP_OFF = 'Above By and Below By read a price against a line drawn on the price chart.';
+export const GAP_NO_LINE = 'Add a line on the price chart (an SMA, a VWAP, a Flow price line) to measure the price from.';
+export const isPriceField = (s: Source) => s.kind === 'price' && s.field !== 'volume';
+/** The conditions of a line, each with whether it is offered on this series and why not (6A: the reason is shown in the
+    tooltip); `lines` whether the price chart has a line Above By and Below By can measure from. */
+export function lineOps(s: Source, unit: string | null | undefined, lines = true): { op: LineOp; label: string; off: string | null }[] {
   const pos = positive(s, unit);
   return LINE_GROUPS.flatMap(g => g.ops).map(o => ({ ...o,
-    off: (o.op === 'moving_up_pct' || o.op === 'moving_down_pct') && !pos ? 'A percent move has no meaning for a value that can be zero or below.' : null }));
+    off: (o.op === 'moving_up_pct' || o.op === 'moving_down_pct') && !pos ? 'A percent move has no meaning for a value that can be zero or below.'
+      : GAP_OPS.includes(o.op) ? (!isPriceField(s) ? GAP_OFF : !lines ? GAP_NO_LINE : null) : null }));
 }
 
-export interface LineChoice { source: Source; op: LineOp; target?: Target; upper?: Target; lower?: Target; amount?: number; bars?: number }
+export interface LineChoice { source: Source; op: LineOp; target?: Target; upper?: Target; lower?: Target; amount?: number; bars?: number;
+  /** Above By / Below By: the unit of the amount and the bars of the Std dev unit */
+  gapUnit?: GapUnit; gapN?: number }
 export type SignalChoice =
   | { source: Source; way: 'appears' }
   | { source: Source; way: 'starts' }
@@ -95,9 +104,19 @@ export function hasAlertKind(id: string, flow: boolean): boolean {
   return !!k && Object.values(k).some(x => x !== 'none');
 }
 
-/** A line choice (one of the thirteen) as a grammar condition. */
+/** The bars of a Std dev unit as sent: whole, 5 to 250, 20 when not given (EXEC-ALERT-LINE-GAP decision 2). */
+export const gapBars = (n: unknown) => Number.isFinite(Number(n)) && Number(n) > 0 ? Math.min(GAP_N.max, Math.max(GAP_N.min, Math.round(Number(n)))) : GAP_N.default;
+/** A line choice as a grammar condition. */
 export function lineCondition(c: LineChoice): TestCondition {
   const s = c.source;
+  /* Above By / Below By (EXEC-ALERT-LINE-GAP; the shared grammar's transform gap: the price minus the line, in rupiah, in
+     percent of the line, or in its spread over N bars, the root mean square of price minus line, decision 1A): Above By X
+     is the gap at least X, Below By X at most minus X. The line is the transform's series; the price field its base. */
+  if (GAP_OPS.includes(c.op)) {
+    const above = c.op === 'above_by', amount = Math.abs(Number(c.amount)), unit = c.gapUnit ?? 'pct';
+    const args: Record<string, unknown> = { unit, base: s.kind === 'price' ? s.field : 'close', ...(unit === 'sd' ? { length: gapBars(c.gapN) } : {}) };
+    return { kind: 'test', test: { kind: 'value', metric: { kind: 'transform', fn: 'gap', of: side(c.target!), args }, op: above ? 'ge' : 'le', value: above ? amount : -amount } };
+  }
   if (c.op === 'gt' || c.op === 'lt') return { kind: 'test', test: { kind: 'state', lhs: s, op: c.op, rhs: side(c.target!) } };
   if (c.op === 'crosses' || c.op === 'crosses_above' || c.op === 'crosses_below')
     return { kind: 'test', test: { kind: 'event', within: 1, signal: { lhs: s, op: c.op, rhs: side(c.target!) } } };
@@ -129,7 +148,8 @@ export const DRAWING_LINE_KINDS = ['trend-line', 'ray', 'extended-line', 'horizo
 export const DRAWING_ZONE_KINDS = ['parallel-channel', 'rectangle', 'price-range'];
 /** The ops a drawing offers (shared/alert-geometry.ts opsOf: the worker reads the same list) with their labels. */
 export function drawingOps(kind: string): { op: string; label: string }[] {
-  if (DRAWING_LINE_KINDS.includes(kind) || kind === 'fib-retracement') return LINE_GROUPS[0].ops;
+  // Above By and Below By read an indicator's line, not a drawing (the worker's opsOf has no such op on a drawing)
+  if (DRAWING_LINE_KINDS.includes(kind) || kind === 'fib-retracement') return LINE_GROUPS[0].ops.filter(o => !GAP_OPS.includes(o.op));
   if (DRAWING_ZONE_KINDS.includes(kind)) return LINE_GROUPS[1].ops;
   if (kind === 'long-position' || kind === 'short-position') return [{ op: 'target_hit', label: 'Target Hit' }, { op: 'stop_hit', label: 'Stop Hit' }];
   return [];
@@ -152,6 +172,13 @@ export function lineName(c: LineChoice, label?: (s: Source) => string): string {
   const a = sourceWords(c.source, label), op = OP_LABEL[c.op];
   if (CHANNEL_OPS.includes(c.op)) return `${a} ${op} ${targetWords(c.upper, label)} – ${targetWords(c.lower, label)}`;
   if (MOVE_OPS.includes(c.op)) return `${a} ${op} ${fmtNum(Math.abs(Number(c.amount)))}${c.op.endsWith('pct') ? '%' : ''} in ${c.bars} bars`;
+  // ALERT_LINE_GAP_MOCKUP box 2: "Low Below By 3% SMA (20, close)", "Close Above By 2 std dev VWAP Rolling (20)"; the bars of a
+  // Std dev unit only when not the default 20
+  if (GAP_OPS.includes(c.op)) {
+    const n = fmtNum(Math.abs(Number(c.amount))), u = c.gapUnit ?? 'pct', bars = gapBars(c.gapN);
+    const by = u === 'pct' ? `${n}%` : u === 'sd' ? `${n} std dev${bars !== GAP_N.default ? ` over ${bars} bars` : ''}` : n;
+    return `${a} ${op} ${by} ${targetWords(c.target, label)}`;
+  }
   return `${a} ${op} ${targetWords(c.target, label)}`;
 }
 /** The message a new alert opens with (placeholders: CONTRACT.md 2.5). */
