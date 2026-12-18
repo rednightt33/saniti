@@ -55,7 +55,6 @@ export const W = {
     edit: 'Change the sector, industry and index filter', clear: 'Clear the sector, industry and index filter',
     groups: { sector: 'Sector', industry: 'Industry', index: 'Index' } as Record<string, string>,
     many: (g: string, n: number) => `${n} ${g === 'sector' ? 'sectors' : g === 'industry' ? 'industries' : 'indexes'}`,
-    on: (n: number) => `${n} picked`, asOf: (d: string) => `Members as of ${d}`,
     noLists: 'The index lists are not in this publication yet: the next one carries them.',
     match: (n: number, of: number) => `${n} of ${of} stocks match`,
     tip: 'Picks in one group: any of them. Picks in two groups: both.',

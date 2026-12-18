@@ -10,6 +10,7 @@ import type { RsHost } from './lw.ts';
 import { W } from './words.ts';
 import { pkCentre, pkClamp, pkHandle } from './view.ts';
 import { brokerRow, brokerTitle } from '../../shared/broker-picker.ts';
+import { UNI_WORDS, drawUni, type UniGroupView } from '../../shared/uni-picker.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as T[];
@@ -180,26 +181,30 @@ export function wireUniBox(box: HTMLElement, apply: (v: string[]) => void, cur: 
   const x = $('.unx', box); if (x) x.addEventListener('click', e => { e.stopPropagation(); apply([]) });
 }
 /** the Universe picker: a search, then Sector, Industry and Index side by side (stacked on a phone), each choice with how
-    many of the page's stocks it holds; the Index group says the date its members are as of */
+    many of the page's stocks it holds; the Index group says the date its members are as of. Its three groups are the
+    shared body (shared/uni-picker.ts, the same picker as the Leaderboard's: round4-u, the user 2026-12-18 "terlalu
+    dempet"): every name whole, each list on whole rows, its scrollbar inside its own column */
 export function openUniPicker(box: HTMLElement, owner: HTMLElement, apply: (v: string[]) => void, cur: readonly string[] = S.F.uni) {
   closePicker();
   const u = S.u as M.Universe, opts = M.uniOptions(u), draft = new Set(cur);
   let q = ''; owner.setAttribute('aria-expanded', 'true');
-  const pop = document.createElement('div'); pop.className = 'pk pkf pku'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); pop.setAttribute('aria-label', W.uni.panel);
+  const pop = document.createElement('div'); pop.className = 'pk pkf pku ugp-dlg'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); pop.setAttribute('aria-label', W.uni.panel);
   document.body.appendChild(pop);
-  pop.innerHTML = `<div class="pk-hd" title="${esc(W.tkq.drag)}"><span class="pk-grip" aria-hidden="true"></span><b>${esc(W.uni.panel)}</b><span class="pk-hint">${esc(W.tkq.hint)}</span></div><label class="pk-q">${SEARCH_IC}<input type="text" placeholder="${esc(W.uni.search)}" aria-label="${esc(W.uni.search)}"></label><div class="un-g"></div><div class="pk-f"><span class="un-n"></span><button type="button" class="pk-clr un-clr">${W.picker.clear}</button><button type="button" class="btn sm pk-no">${W.picker.cancel}</button><button type="button" class="btn sm primary pk-ok"></button></div>`;
+  pop.innerHTML = `<div class="pk-hd" title="${esc(W.tkq.drag)}"><span class="pk-grip" aria-hidden="true"></span><b>${esc(W.uni.panel)}</b><span class="pk-hint">${esc(W.tkq.hint)}</span></div><label class="pk-q">${SEARCH_IC}<input type="text" placeholder="${esc(W.uni.search)}" aria-label="${esc(W.uni.search)}"></label><div class="ugp"></div><div class="pk-f"><span class="un-n"></span><button type="button" class="pk-clr un-clr">${W.picker.clear}</button><button type="button" class="btn sm pk-no">${W.picker.cancel}</button><button type="button" class="btn sm primary pk-ok"></button></div>`;
   const back = () => { if (owner.isConnected) owner.focus(); else ($('.unq .unb') as HTMLElement | null)?.focus() };
+  const grid = $('.ugp', pop) as HTMLElement;
   const paint = () => {
     const Q = q.toLowerCase();
-    ($('.un-g', pop) as HTMLElement).innerHTML = M.UNI_GROUPS.map(g => {
-      const all = opts.filter(o => o.g === g), shown = all.filter(o => !Q || o.label.toLowerCase().includes(Q) || o.v.toLowerCase().includes(Q)), on = all.filter(o => draft.has(M.uniKey(g, o.v))).length;
-      const note = g === 'index' ? (u.lists ? (u.lists.as_of ? `<div class="un-as">${esc(W.uni.asOf(M.fDY(u.lists.as_of)))}</div>` : '') : `<div class="pk-e">${esc(W.uni.noLists)}</div>`) : '';
-      return `<section class="un-s" data-g="${g}" aria-label="${esc(W.uni.groups[g])}"><div class="pk-h"><span><b>${esc(W.uni.groups[g])}</b> ${all.length}</span>${on ? `<span class="un-on">${esc(W.uni.on(on))}</span>` : ''}</div>${note}<div class="pk-list">${shown.map(o => `<label class="pk-r un-r"><input type="checkbox" value="${esc(M.uniKey(g, o.v))}" ${draft.has(M.uniKey(g, o.v)) ? 'checked' : ''}><span class="un-l" title="${esc(o.label)}">${esc(o.label)}${g === 'index' && o.label !== o.v ? ` <i>${esc(o.v)}</i>` : ''}</span><span class="pk-s un-c">${o.n}</span></label>`).join('') || (all.length ? `<div class="pk-e">${W.picker.noMatch}</div>` : '')}</div></section>`;
-    }).join('');
-    $$<HTMLInputElement>('.un-g input', pop).forEach(c => (c.onchange = () => { if (c.checked) draft.add(c.value); else draft.delete(c.value); paint() }));
+    drawUni(grid, M.UNI_GROUPS.map((g): UniGroupView => {
+      const all = opts.filter(o => o.g === g), shown = all.filter(o => !Q || o.label.toLowerCase().includes(Q) || o.v.toLowerCase().includes(Q));
+      return { key: g, title: W.uni.groups[g], total: all.length, picked: all.filter(o => draft.has(M.uniKey(g, o.v))).length,
+        note: g === 'index' && u.lists?.as_of ? UNI_WORDS.asOf(M.fDY(u.lists.as_of)) : undefined, empty: g === 'index' && !u.lists ? W.uni.noLists : '',
+        rows: shown.map(o => ({ value: M.uniKey(g, o.v), label: o.label, code: g === 'index' && o.label !== o.v ? o.v : undefined, n: o.n, on: draft.has(M.uniKey(g, o.v)) })) };
+    }), { frame: pop });
     ($('.pk-ok', pop) as HTMLElement).textContent = W.picker.apply(draft.size);
     ($('.un-n', pop) as HTMLElement).textContent = W.uni.match([...u.info.values()].filter(s => M.uniPass(s, [...draft], u)).length, u.info.size);
   };
+  grid.addEventListener('change', e => { const c = e.target as HTMLInputElement; if (c.type !== 'checkbox') return; if (c.checked) draft.add(c.value); else draft.delete(c.value); paint() });
   paint();
   floatPicker(pop, box, 'uni');
   const inp = $('.pk-q input', pop) as HTMLInputElement; inp.focus(); inp.oninput = () => { q = inp.value.trim(); paint() };

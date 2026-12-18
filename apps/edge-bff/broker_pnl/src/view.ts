@@ -26,6 +26,7 @@ export function pkClamp(x: number, y: number, w: number, h: number, vw: number, 
     keeps its head in view (pkClamp) */
 export const pkCentre = (w: number, h: number, vw: number, vh: number, m = 8) => pkClamp((vw - w) / 2, (vh - h) / 2, w, h, vw, vh, m);
 /** what a press on the floating picker may not drag it by: its fields, chips, list rows and buttons (a text selection in
-    the search field stays a text selection) */
-export const PK_NO_DRAG = 'input,button,label,select,textarea,a,.pk-list,.pk-sec,.pk-r,.pk-o';
+    the search field stays a text selection); the Universe picker's lists (shared/uni-picker.ts `.ugp-list`: a press on a
+    list's scrollbar scrolls it, round4-u) */
+export const PK_NO_DRAG = 'input,button,label,select,textarea,a,.pk-list,.pk-sec,.pk-r,.pk-o,.ugp-list';
 export const pkHandle = (t: { closest(s: string): unknown } | null) => !!t && !t.closest(PK_NO_DRAG);
