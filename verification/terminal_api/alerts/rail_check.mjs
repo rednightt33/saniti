@@ -114,7 +114,7 @@ try {
     const dlg = await page.evaluate(() => { const d = document.querySelector('.al-dlg')?.getBoundingClientRect(); return d ? { top: Math.round(d.top), bottom: Math.round(d.bottom), h: innerHeight } : null });
     check(`${width}: the dialog opens inside the window`, !!dlg && dlg.top >= 0 && dlg.bottom <= dlg.h, dlg);
     await page.screenshot({ path: join(OUT, `dialog_${width}.png`) });
-    await page.fill('.al-dlg input[type=number]', '4300'); await page.click('.al-dlg [data-act="ok"]'); await page.waitForTimeout(700);
+    await page.fill('.al-dlg .al-stack input[type=number]', '4300'); await page.click('.al-dlg [data-act="ok"]'); await page.waitForTimeout(700);
     const sent = created.at(-1);
     check(`${width}: Create sends Close Crossing 4300 on the daily bars, once per bar`, !!sent && JSON.stringify(sent.conditions) === JSON.stringify([{ kind: 'test', test: { kind: 'event', within: 1, signal: { lhs: { kind: 'price', field: 'close' }, op: 'crosses', rhs: { value: 4300 } } } }])
       && sent.timeframe === '1D' && sent.trigger === 'bar' && sent.name === 'Close Crossing 4,300', sent);
@@ -140,11 +140,22 @@ try {
       return r.fallback();
     });
     await page.goto(s.origin + '/terminal-app/'); await page.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout: 30000 }); await page.waitForTimeout(2500);
-    const state = () => page.evaluate(() => { const d = document.querySelector('.al-dlg'); if (!d) return null;
-      const txt = x => x?.options[x.selectedIndex]?.text ?? null;
-      return { grp: txt(d.querySelector('select.al-grp')), out: txt(d.querySelector('select.al-out')), outs: [...(d.querySelector('select.al-out')?.options ?? [])].map(o => o.text),
-        labels: [...d.querySelectorAll('.al-cond .al-row > span:first-child')].map(x => x.textContent), fixed: d.querySelector('.al-fixed')?.textContent ?? null,
-        oneLine: (() => { const a = d.querySelector('select.al-grp')?.getBoundingClientRect(), b = d.querySelector('select.al-out')?.getBoundingClientRect(); return !!a && !!b && Math.abs(a.top - b.top) < 2 })() } });
+    /* ERRORS M911 (ALERTS_MOCKUP boxes 2-5): the dialog is one grid; the condition a stack of fields: what it reads (one
+       field "Price · Close", or the indicator and its output side by side, or a pane's fixed box and its "Series"), the
+       operator, then the drawing's fixed box (its name, its level now). The outputs are read from the output's list. */
+    const state = async () => { const st = await page.evaluate(() => { const d = document.querySelector('.al-dlg'); if (!d) return null;
+      const t = e => e?.querySelector('.al-pick-t, .al-v')?.textContent ?? null, k = e => e?.querySelector('.al-pick-k:not(.al-pick-pre), .al-k')?.textContent ?? null;
+      const stack = d.querySelector('.al-stack'), pr = stack?.querySelector('.al-pair.al-pr'), fixed = [...(stack?.querySelectorAll('.al-fixedbox') ?? [])];
+      const src = stack?.querySelector('.al-src'), series = [...(stack?.querySelectorAll('.al-pick') ?? [])].find(b => b.querySelector('.al-pick-pre'));
+      const grp = pr ? t(pr.children[0]) : src ? t(src) : series ? t(fixed[0]) : null, out = pr ? t(pr.children[1]) : src ? k(src) : series ? t(series) : null;
+      const level = fixed.at(-1);
+      return { grp, out, labels: [...d.querySelectorAll('.al-grid > .al-l')].map(x => x.textContent).filter(Boolean), op: t(stack?.querySelector('.al-op')),
+        fixed: level && level !== (series ? fixed[0] : null) ? `${t(level)} · ${k(level)}` : null, outSel: pr ? '.al-pair.al-pr > :nth-child(2)' : series ? '.al-stack .al-pick:has(.al-pick-pre)' : null,
+        oneLine: (() => { if (!pr) return false; const a = pr.children[0].getBoundingClientRect(), b = pr.children[1].getBoundingClientRect(); return Math.abs(a.top - b.top) < 2 })() } });
+      if (st?.outSel) { await page.locator(`.al-dlg ${st.outSel}`).first().click(); await page.waitForTimeout(200);
+        st.outs = await page.evaluate(() => [...(document.querySelector('.al-pop')?.children ?? [])].map(e => e.classList.contains('al-pop-head') ? `— ${e.textContent} —` : e.querySelector('.al-pop-t')?.textContent ?? ''));
+        await page.keyboard.press('Escape'); await page.waitForTimeout(150) } else if (st) st.outs = [];
+      return st };
     // UD343 (ALERTS_MOCKUP box 1): the legend's ⋯ opens a menu: the alert first, then Settings and Remove
     await page.locator('.ind-more[aria-label*="KAMA"]').first().evaluate(b => b.click()); await page.waitForTimeout(400);
     const rowMenu = await page.evaluate(() => [...document.querySelectorAll('.ind-menu:not([hidden]) .dr-mi')].map(e => e.textContent));
@@ -167,11 +178,11 @@ try {
     await page.locator('.al-dlg .al-msgbtn').last().click(); await page.waitForTimeout(300);
     const ntf = await page.evaluate(() => ({ head: document.querySelector('.al-dlg .idlg-head')?.textContent.trim(), items: [...document.querySelectorAll('.al-dlg .al-ntf b')].map(e => e.textContent), sched: !!document.querySelector('.al-dlg .al-pick.al-sched') }));
     await page.keyboard.press('Escape'); await page.waitForTimeout(200);
-    const back = await page.evaluate(() => !!document.querySelector('.al-dlg .al-cond'));
+    const back = await page.evaluate(() => !!document.querySelector('.al-dlg .al-stack'));
     check('UD343: the Notifications screen holds toast, browser, email, sound and the schedule; Esc goes back to the alert',
       ntf.head === 'Notifications' && ntf.items.join('|') === 'Show toast notification|Browser notification|Send email|Play sound' && ntf.sched && back, { ...ntf, back });
     check('fixes: an Alpha opens on its first signal, the indicator and its output in two choices on one line, the outputs by kind (M844)',
-      !!kama && /^Alpha KAMA/.test(kama.grp) && kama.out === 'ENTER LONG' && kama.oneLine && kama.outs[0] === '— Signals —' && kama.outs.includes('— Lines —'), kama);
+      !!kama && /^Alpha KAMA/.test(kama.grp) && kama.out === 'ENTER LONG' && kama.oneLine && /^— Signals · /.test(kama.outs[0] ?? '') && kama.outs.some(o => /^— Lines · /.test(o)), kama);
     await page.screenshot({ path: join(OUT, 'fix_alpha_1440.png') }); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
     const cv = await page.evaluate(() => { const c = [...document.querySelectorAll('canvas')].map(c => c.getBoundingClientRect()).sort((a, b) => b.width * b.height - a.width * a.height)[0]; return { x: c.x, y: c.y, w: c.width, h: c.height } });
     await page.mouse.move(cv.x + cv.w * 0.4, cv.y + cv.h * 0.3); await page.keyboard.press('Alt+KeyT'); await page.waitForTimeout(200);
@@ -184,7 +195,7 @@ try {
     await page.locator('.dr-menu.ctx:not([hidden]) .dr-mi', { hasText: 'Add alert' }).first().click(); await page.waitForTimeout(500);
     const drw = await state();
     check('fixes: the drawing\'s dialog: Condition (Price, Close) then Operator, its level in the price\'s format (M842, M843)',
-      !!drw && drw.labels.join('|') === 'Condition|Operator|Drawing' && drw.grp === 'Price' && drw.out === 'Close' && /^trend line · now \d{1,3}(,\d{3})*$/.test(drw.fixed), drw);
+      !!drw && drw.labels[0] === 'Condition' && drw.grp === 'Price' && drw.out === 'Close' && drw.op === 'Crossing' && /^Trend line · now \d{1,3}(,\d{3})*$/.test(drw.fixed ?? ''), drw);
     await page.click('.al-dlg [data-act="ok"]'); await page.waitForTimeout(800);          // created: the chart's mark (L8 below)
     const fp = await page.evaluate(() => { const r = [...document.querySelectorAll('.ind-row')].find(e => /Institutional/.test(e.textContent))?.getBoundingClientRect(); return r ? { x: r.x, y: r.y } : null });
     if (!fp) check('fixes: the FL34 pane is drawn', false, fp);
@@ -202,7 +213,7 @@ try {
         await page.click('.al-dlg [data-act="ok"]'); await page.waitForTimeout(900);
         const c = created.at(-1)?.conditions?.[0];
         check('fixes: the pane line\'s alert reads the pane\'s series (FL34 Level) and keeps the pane\'s set, daily (M845)',
-          !!pd && /^Institutional vs Retail Net/.test(pd.grp) && pd.out === 'Level' && pd.outs.every(o => !/^—/.test(o)) && /%$/.test(pd.fixed)
+          !!pd && /^Institutional vs Retail Net/.test(pd.grp) && pd.out === 'Level' && pd.outs.every(o => !/^—/.test(o)) && /%$/.test(pd.fixed ?? '')
           && c?.kind === 'drawing' && /^pane_[0-9a-f]{16}$/.test(c.drawing.set_id) && c.subject.kind === 'flow' && c.subject.metric === 'FL34' && created.at(-1).timeframe === '1D', { pd, c });
         await page.mouse.click(5, 450); await page.waitForTimeout(600);
         const marks = await page.evaluate(() => [...document.querySelectorAll('.dr-alarm')].map(b => b.getAttribute('aria-label')));
@@ -221,7 +232,7 @@ try {
           moved !== null && !!sub && sub.metric === 'FL34' && JSON.stringify(sub.params) !== JSON.stringify(c.subject.params) && p.b.conditions[0].drawing.drawing_id === c.drawing.drawing_id, { moved, p });
       }
     }
-    /* ERRORS M850: the message in words with this alert's values, its editor with placeholders as chips named in words; no
+    /* ERRORS M850: the message in words with this alert's values, its editor with placeholders as chips named by their placeholder (box 7); no
        template code anywhere in the dialog (the probe's KS-35); what is sent stays the template the server fills */
     await page.click('#alertBtn'); await page.waitForTimeout(500);
     const words = await page.evaluate(() => document.querySelector('.al-dlg .al-msgbtn')?.textContent ?? null);
@@ -236,8 +247,8 @@ try {
     await page.screenshot({ path: join(OUT, 'fix_message_1440.png') });
     await page.click('.al-dlg [data-act="ok"]'); await page.waitForTimeout(800);            // Create
     const sent = created.at(-1)?.message;
-    check('fixes: the message in words, its editor with chips in words, no {{code}} shown, the template sent (M850)',
-      /^BBRI, 1D Close Crossing [\d,]+$/.test(words ?? '') && !codesMain.length && !codesEd.length && ed.head === 'Edit message' && ed.chips.join('|') === 'Ticker|Interval'
+    check('fixes: the message in words, its editor with chips named by their placeholder, no {{code}} shown, the template sent (M850)',
+      /^BBRI, 1D Close Crossing [\d,]+$/.test(words ?? '') && !codesMain.length && !codesEd.length && ed.head === 'Edit message' && ed.chips.join('|') === 'ticker|interval'
       && /^Create alert on/.test(after.head ?? '') && / at [\d,]+$/.test(after.words ?? '') && sent === `{{ticker}}, {{interval}} ${created.at(-1)?.name} at {{close}}`,
       { words, codesMain, ed, codesEd, after, sent });
     await page.close();

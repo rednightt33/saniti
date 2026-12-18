@@ -310,8 +310,12 @@ export function initDrawings(ctx: Ctx) {
       const y = y0 + pl.dy;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'dr-alarm'; b.innerHTML = ALARM_MARK;
       b.style.left = `${Math.round(x + lw) - 20}px`; b.style.top = `${Math.round(y) - 9}px`;
-      const tip = `${list.length} alert${list.length > 1 ? 's' : ''} · ${list.map(a => `${a.name} · ${TRIG[a.trigger] ?? a.trigger}`).join('; ')}`;
-      b.setAttribute('aria-label', `${tip}. Click to edit the alert`);
+      /* ALERTS_MOCKUP box 1 (ERRORS M911): "1 alert · Crossing · Once per bar": what each alert does with this line (its
+         condition's operator), not its name (the name can be long and is in the dialog) */
+      const opOf = (a: any) => { const c = (a.conditions ?? []).find((x: any) => x.kind === 'drawing' && x.drawing?.drawing_id === d.id);
+        return c ? drawingOps(d.kind).find(o => o.op === c.op)?.label ?? String(c.op) : a.name };
+      const tip = `${list.length} alert${list.length > 1 ? 's' : ''} · ${list.map(a => `${opOf(a)} · ${TRIG[a.trigger] ?? a.trigger}`).join('; ')}`;
+      b.setAttribute('aria-label', `${tip} (${list.map(a => a.name).join('; ')}). Click to edit the alert`);   // a reader hears which alert
       // UD343 (ALERTS_MOCKUP box 1): the summary in a dark card over the mark, not the browser's tooltip
       b.onpointerenter = () => showMarkTip(b, tip); b.onpointerleave = hideMarkTip; b.onfocus = () => showMarkTip(b, tip); b.onblur = hideMarkTip;
       b.onclick = () => ctx.alerts?.edit(list[0]);                      // ALERTS_MOCKUP box 1: a click opens the edit dialog
@@ -743,7 +747,8 @@ export function initDrawings(ctx: Ctx) {
   const iconReset = svg('<path d="M8.5 14a5.5 5.5 0 1 0 1.8-4.1"/><path d="M8.5 7.5v3.4h3.4"/>');
   const iconTrash = svg('<path d="M8.5 10h11M12 10V8h4v2M10 10l.8 10h6.4l.8-10"/>');
   const iconInd   = svg('<path d="M5.5 18l4.5-5 3 3 5-7 4 4.5"/>');
-  const iconAlarm = svg('<circle cx="14" cy="15" r="5.5"/><path d="M14 12.2V15l1.8 1.4M7.6 9.2l2.2-1.8M20.4 9.2l-2.2-1.8"/>');
+  // ALERTS_MOCKUP box 1 (ERRORS M911): the mockup's alarm with a plus (i-alarm-plus), "add an alert"
+  const iconAlarm = svg('<circle cx="13" cy="14.5" r="4.8"/><path d="M13 12.3v2.2l1.4 1M7.8 9.3l1.8-1.6M18.2 9.3l-1.8-1.6"/><path d="M18.5 16.7v3.6M16.7 18.5h3.6"/>');
   const menuEl = document.createElement('div');
   menuEl.className = 'dr-menu ctx'; menuEl.tabIndex = -1; menuEl.hidden = true; menuEl.setAttribute('role', 'menu'); menuEl.setAttribute('aria-label', 'Chart actions');
   wrap.appendChild(menuEl);
@@ -787,7 +792,8 @@ export function initDrawings(ctx: Ctx) {
       if(!await okToRemove(ids)) return;
       if(sel) chosen.forEach(c => c.o.m.remove(c.d.id)); else dm.clear();
     });
-    ctxItem(iconInd, ind ? `Remove ${ind} indicator${ind > 1 ? 's' : ''}` : 'Remove indicators', '', ind > 0, () => { volCtl.setRemoved(true); Ind.removeAll() });
+    // ERRORS I2-01: the same question as the legend's Remove when a pane's lines have alerts
+    ctxItem(iconInd, ind ? `Remove ${ind} indicator${ind > 1 ? 's' : ''}` : 'Remove indicators', '', ind > 0, async () => { if(!await (Ind.okToRemoveAll?.() ?? true)) return; volCtl.setRemoved(true); Ind.removeAll() });
     menuEl.hidden = false;
     const w = wrap.clientWidth, h = wrap.clientHeight;
     menuEl.style.left = Math.max(4, Math.min(x, w - menuEl.offsetWidth - 4)) + 'px';

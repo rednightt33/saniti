@@ -1,6 +1,6 @@
 // EXEC-TERMINAL-ALERTS A8: the Alerts page's pure rules (src/model.ts).
 import { describe, expect, it } from 'vitest';
-import { conditionWords, conditionsWords, counts, expiredNow, dataOf, groupOf, intervalWords, isAlpha, kindOf, sentParts, sentWords, terminalTf, watches, whenWords } from '../src/model.ts';
+import { conditionWords, conditionsWords, copyName, counts, expiredNow, dataOf, groupOf, intervalWords, isAlpha, kindOf, sentParts, sentWords, terminalTf, watches, whenWords } from '../src/model.ts';
 
 const price = { kind: 'test', test: { kind: 'event', signal: { lhs: { kind: 'price', field: 'close' }, op: 'crosses', rhs: { value: 4300 } } } };
 const rsi = { kind: 'test', test: { kind: 'value', lhs: { kind: 'indicator', indicator: 'I13', output: 'rsi' }, op: 'gt', rhs: { value: 70 } } };
@@ -79,5 +79,22 @@ describe('an alert past its expiry', () => {
     expect(expiredNow({ status: 'triggered', expires_at: '2026-12-18T04:59:00Z' }, now)).toBe(true);
     expect(expiredNow({ status: 'paused', expires_at: '2026-12-19T00:00:00Z' }, now)).toBe(false);
     expect(expiredNow({ status: 'triggered', expires_at: null }, now)).toBe(false);
+  });
+});
+
+describe('the re-check of 2026-12-18 (P2-09, P2-10)', () => {
+  it('names a copy within 120 characters: (copy), then (copy 2), a long name cut on a word', () => {
+    expect(copyName('RSI cross')).toBe('RSI cross (copy)');
+    expect(copyName('RSI cross (copy)')).toBe('RSI cross (copy 2)');
+    expect(copyName('RSI cross (copy 2)')).toBe('RSI cross (copy 3)');
+    const long = 'Close Crossing Down horizontal line on the weekly chart '.repeat(3).trim().slice(0, 118);
+    const c = copyName(long);
+    expect(c.length).toBeLessThanOrEqual(120); expect(c.endsWith('… (copy)')).toBe(true);
+  });
+  it("says a drawing's level, so two Fibonacci levels do not read the same", () => {
+    const fib = (level: number) => ({ kind: 'drawing', subject: { kind: 'price', field: 'close' }, op: 'crosses', drawing: { set_id: 's', drawing_id: 'f', level } });
+    const kinds = { 's/f': 'fib-retracement' };
+    expect(conditionWords(fib(0.618), kinds)).not.toBe(conditionWords(fib(0.5), kinds));
+    expect(conditionWords(fib(0.618), kinds)).toMatch(/ 0\.618$/);
   });
 });

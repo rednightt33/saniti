@@ -8,7 +8,10 @@ CODE_MINUTES = 5
 
 
 def _html(paragraphs):
-    body = ''.join(f'<p style="margin:0 0 14px">{p}</p>' for p in paragraphs)
+    # a table is a block of its own, never inside a paragraph (ERRORS I2-13: <p><table> is not valid HTML and mail readers
+    # move the table out of it)
+    body = ''.join(f'<div style="margin:0 0 14px">{p}</div>' if p.lstrip().startswith(('<table', '<div')) else f'<p style="margin:0 0 14px">{p}</p>'
+                   for p in paragraphs)
     return ('<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;'
             f'color:#1a1a1a;max-width:520px;margin:0 auto;padding:24px">{body}'
             '<p style="margin:24px 0 0;color:#666;font-size:13px">EDGE</p></body></html>')

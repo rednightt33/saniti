@@ -635,7 +635,20 @@ names what to measure.
   screenshots side by side; read the computed size, font size, weight, colour, background, border and radius of each
   control both have; open each list and pop in both; run every interaction the mockup's notes list on the build and record
   pass or fail. A difference is fixed, or kept only with the user's decision named.
-- **Examples.** ERRORS M899 (EXEC-FEATURE-ADD-17DEC FA6 window, EXEC-REFINE-17DEC RF15 tiles).
+  The structure first (ERRORS M911): before any control's style, lay the two screenshots over each other and list every
+  row, label and block one has and the other has not (a label column, a row, a box, a divider, a field split in two, a link
+  drawn as a button); a check that walks a list of controls finds only the controls it lists.
+- **The pictures go to the user (the user 2026-12-18: "Sebelum kamu deploy, saya minta screenshot hasil pengecekan
+  disandingkan dengan mockup yang tadi sudah kita agree ... terutama ketika user meminta agar apa yang sudah di-build dan
+  mockup harus disandingkan 1:1 agar sama visually").** When the user asks that a build and its mockup be the same 1:1,
+  the check's side-by-side pictures (each box of the mockup beside the build in the same state, at the same width, open
+  lists included) are sent to the user before the deploy question, with the list of what still differs. A report without
+  the pictures is not the check. `probe/side_by_side.mjs` lays them out (one picture per box: the mockup at the left, the
+  build at the right, the same scale, what is the same and what still differs under them); the page's own script takes the
+  shots (the alerts': `verification/terminal_api/alerts/mockup_pairs.mjs`, its notes in `mockup_pairs_notes.json`).
+- **Examples.** ERRORS M899 (EXEC-FEATURE-ADD-17DEC FA6 window, EXEC-REFINE-17DEC RF15 tiles); ERRORS M911 (the Terminal's
+  alert dialog: its controls changed to the mockup's, its layout left as it was: a label column with controls at the right,
+  two source fields, the rows Operator, Drawing and Name, a bordered Add condition, no divider; the user's screenshot).
 
 ## Index
 

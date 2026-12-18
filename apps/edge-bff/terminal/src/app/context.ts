@@ -138,6 +138,7 @@ export interface IndSurface {
   addAlert?: (instKey?: string) => void;
   alertsOnPane?: (pid: string) => number;          // ERRORS I-03: the alerts reading the lines drawn on a pane
   alertsChanged?: () => void;                       // the alerts list read again (after their drawings went)
+  okToRemoveAll?: () => Promise<boolean>;           // ERRORS I2-01: asks before every indicator goes when pane lines have alerts
   saved?: (() => void)[];                 // called after every saved change of the indicators (ERRORS M845)
 }
 

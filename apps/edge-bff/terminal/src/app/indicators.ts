@@ -581,7 +581,8 @@ export function initIndicators(ctx: Ctx) {
   const BOOKMARK = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h8v13l-4-3-4 3z"/></svg>';
   const CHEV = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg>';
   // EXEC-TERMINAL-ALERTS A6: an alarm clock, the Terminal's thin line icons' style (the user 2026-12-17: not cartoonish)
-  const ALARM = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg>';
+  // ALERTS_MOCKUP box 1 (ERRORS M911): the mockup's alarm with a plus (i-alarm-plus), "add an alert"
+  const ALARM = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="9" r="4.8"/><path d="M7.5 6.8V9l1.4 1M2.3 3.8l1.8-1.6M12.7 3.8l-1.8-1.6"/><path d="M13 11.2v3.6M11.2 13h3.6"/></svg>';
   /* UD343 (ALERTS_MOCKUP box 1, the user 2026-12-17: "ikuti mockup untuk semua item"): the row's "…" opens its menu, whose first
      item is the alert on this indicator, then Settings and Remove */
   const DOTS = '<svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="15" cy="10" r="1.5"/></svg>';
@@ -2242,13 +2243,21 @@ export function initIndicators(ctx: Ctx) {
     Hist.push({ undo:() => drop(snap.hid), redo:() => revive(snap) });
     return inst;
   }
+  /* ERRORS I-03, I2-01 (the checks of 2026-12-17 and 2026-12-18): one question for every way an indicator goes (its
+     legend's Remove, its pane's ×, the chart menu's "Remove N indicators"): when its pane holds lines with alerts, as
+     removing such a drawing asks (ALERTS_MOCKUP box 9): its drawings go with it and the server deletes their alerts (Undo
+     brings the lines back, not the alerts). The answer: whether to go on. */
+  async function okToRemove(insts: any[]): Promise<boolean> {
+    const n = insts.reduce((a, i) => a + (i.pid ? Ind.alertsOnPane?.(i.pid) ?? 0 : 0), 0);
+    if(!n) return true;
+    const one = insts.length === 1, what = one ? insts[0].def.title(insts[0].params) : `these ${insts.length} indicators`;
+    return confirmBox(`The lines on ${what} are used in ${n === 1 ? 'an alert' : `${n} alerts`}. Remove ${one ? 'it' : 'them'} anyway?`, 'Remove', true,
+      `Removing ${one ? 'the indicator' : 'them'} removes the lines drawn on ${one ? 'its pane' : 'their panes'} and deletes their ${n === 1 ? 'alert' : `${n} alerts`} too.`);
+  }
+  Ind.okToRemoveAll = () => okToRemove(list);
   async function userRemove(inst) {
-    /* ERRORS I-03 (the 21-item check of 2026-12-17): an indicator whose pane holds lines with alerts asks first, as removing
-       such a drawing does (ALERTS_MOCKUP box 9): its drawings go with it and the server deletes their alerts (Undo brings
-       the lines back, not the alerts) */
     const n = inst.pid ? Ind.alertsOnPane?.(inst.pid) ?? 0 : 0;
-    if(n && !await confirmBox(`The lines on ${inst.def.title(inst.params)} are used in ${n === 1 ? 'an alert' : `${n} alerts`}. Remove it anyway?`, 'Remove', true,
-      `Removing the indicator removes the lines drawn on its pane and deletes their ${n === 1 ? 'alert' : `${n} alerts`} too.`)) return;
+    if(!await okToRemove([inst])) return;
     const snap = snapOf(inst);
     if(inst.pid) ctx.paneDraw?.forget(inst);                 // EXEC-DRAW-PANES 2A: its drawings go with it; Undo brings them back
     remove(inst);
@@ -2319,10 +2328,11 @@ export function initIndicators(ctx: Ctx) {
   };
   Ind.removeAll = () => {
     if(!list.length) return;
-    const snaps = list.map(snapOf);
+    const snaps = list.map(snapOf), alerted = list.some(i => i.pid && (Ind.alertsOnPane?.(i.pid) ?? 0));
     list.forEach(i => { if(i.pid) ctx.paneDraw?.forget(i) });
     [...list].forEach(remove);
     Hist.push({ undo:() => snaps.forEach(revive), redo:() => snaps.forEach(s => dropForget(s.hid)) });
+    if(alerted) Ind.alertsChanged?.();                       // ERRORS I2-01: the rail and the marks read the list again
   };
 
   /* saved lists from before the registry used 'ma' / 'ema' (one MA indicator with a type switch): migrated by their shape,

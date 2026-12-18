@@ -101,9 +101,20 @@ function testWords(t: Record<string, any>): string {
 export function conditionWords(c: Record<string, any>, kinds: Record<string, string> = {}): string {
   if (c.kind === 'drawing') {
     const k = kinds[`${c.drawing?.set_id}/${c.drawing?.drawing_id}`];
-    return `${seriesWords(c.subject)} ${opWords(String(c.op))} ${k ? DRAWING_NAMES[k] || k.replace(/-/g, ' ') : 'a drawing no longer on the chart'}`;
+    // ERRORS P2-10: a Fibonacci or other level drawing names its level, as the Terminal's name does (alertDialog.ts conditionOf)
+    const lv = typeof c.drawing?.level === 'number' && Number.isFinite(c.drawing.level) ? ` ${c.drawing.level}` : '';
+    return `${seriesWords(c.subject)} ${opWords(String(c.op))} ${k ? `${DRAWING_NAMES[k] || k.replace(/-/g, ' ')}${lv}` : 'a drawing no longer on the chart'}`;
   }
   return testWords(c.test || {});
+}
+/** ERRORS P2-09: a copy's name within the 120 characters a name may have: "(copy)", then "(copy 2)", … for a copy of a copy,
+    the name before it cut on a word when the whole does not fit */
+export function copyName(name: string, max = 120): string {
+  const m = /^(.*?) \(copy(?: (\d+))?\)$/.exec(name), base = m ? m[1] : name, n = m ? (m[2] ? +m[2] + 1 : 2) : 1;
+  const tail = n === 1 ? ' (copy)' : ` (copy ${n})`;
+  if (base.length + tail.length <= max) return base + tail;
+  const room = max - tail.length - 1, cut = base.slice(0, room), sp = cut.lastIndexOf(' ');
+  return `${(sp > room * 0.6 ? cut.slice(0, sp) : cut).trimEnd()}…${tail}`;
 }
 /** the line under an alert's name: its conditions in words, joined */
 export const conditionsWords = (a: Pick<Alert, 'conditions'> & { drawing_kinds?: Record<string, string> }) =>

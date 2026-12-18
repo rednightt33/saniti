@@ -70,6 +70,7 @@ POSITION_OPS = ('target_hit', 'stop_hit')
 CONDITIONS_MAX, CONDITIONS_BYTES, STATE_BYTES = 5, 20000, 20000
 NAME_MAX, MESSAGE_MAX, DEPTH = 120, 1000, 12
 LOG_DAYS = 90                          # UD335 8A: the log is kept 90 days
+CSV_ROWS = 10000                       # the Log's CSV holds the newest rows up to this (the page says it, ERRORS P2-08)
 LOG_PAGE = 200
 PANEL_KEYS = ('broker', 'watchlist', 'alerts')
 WIB = timezone(timedelta(hours=7))
@@ -343,14 +344,17 @@ def alert_email(alert, text, fired_at, bar_time, data_date, late, values=None, o
     num = lambda x: f'{x:,.10g}' if isinstance(x, (int, float)) and not isinstance(x, bool) else (str(x) if x not in (None, '') else None)
     when = fired_at.astimezone(WIB).strftime('%a %d %b %Y, %H:%M WIB')
     data = data_words(alert['timeframe'], bar_time, data_date, late, fired_at)      # ERRORS D-10: the toast's and the Log's words
-    rows = [('Condition', alert['name']), ('Close', num(v.get('close'))),
+    # ERRORS I2-13: the name is the heading (box 10), so no row repeats it; the condition in words is not known here (the
+    # Terminal names an alert by its condition unless the user renamed it)
+    rows = [('Close', num(v.get('close'))),
             ('Value', num(v.get('value')) if v.get('value') != v.get('close') else None), ('Compared with', num(v.get('target'))),
             ('Data', data or None), ('Fired', when), ('Trigger', TRIGGER_WORDS.get(alert.get('trigger'), alert.get('trigger')))]
     rows = [(k, x) for k, x in rows if x]
     link = f'{origin.rstrip("/")}/terminal?s={alert["ticker"]}' if origin else ''
     note = ('Sent late: the alert engine was catching up. ' if late else '') + \
         'Prices are delayed about 10 minutes. Manage this alert in the Terminal or on the Alerts page.'
-    lines = [f'{alert["name"]}: {alert["ticker"]}, {alert["timeframe"]}', text, *[f'{k}: {x}' for k, x in rows],
+    # ERRORS I2-13: the text part's rows one under another, as the table (no blank line between them)
+    lines = [f'{alert["name"]}: {alert["ticker"]}, {alert["timeframe"]}', text, '\n'.join(f'{k}: {x}' for k, x in rows),
              *([f'Open in Terminal: {link}'] if link else []), note]
     table = ''.join(f'<tr><td style="padding:8px 0;color:#666;border-top:1px solid #eee">{email_texts.escape(k)}</td>'
                     f'<td style="padding:8px 0;text-align:right;border-top:1px solid #eee">{email_texts.escape(str(x))}</td></tr>' for k, x in rows)
@@ -920,12 +924,18 @@ class Alerts:
                                  'total': total, 'more': len(rows) == LOG_PAGE})
 
         @app.get('/api/v1/alerts/log.csv')
-        async def log_csv(days: int = 30, ticker: str = '', p: Principal = Depends(reader)):
+        async def log_csv(days: int = 30, ticker: str = '', q: str = '', p: Principal = Depends(reader)):
             if not 1 <= days <= LOG_DAYS:
                 raise invalid('days', f'days is from 1 to {LOG_DAYS}')
             if ticker and not TICKER.fullmatch(ticker):
                 raise invalid('ticker', 'ticker is 1 to 12 capital letters or digits')
-            rows = await asyncio.to_thread(store.log, p.owner_key, days, ticker or None, None, 10000)
+            if len(q) > 100:
+                raise invalid('q', 'q is a search of at most 100 characters')
+            rows = await asyncio.to_thread(store.log, p.owner_key, days, ticker or None, None, CSV_ROWS)
+            # ERRORS P2-08: the Log page's search, the same words it filters (name, ticker, message; case not counted)
+            if q.strip():
+                ql = q.strip().lower()
+                rows = [r for r in rows if ql in f"{r['alert_name']} {r['ticker']} {r['message']}".lower()]
             # ERRORS P-11: a cell a spreadsheet would read as a formula (=, +, -, @, a tab or a return first) starts with '
             safe = lambda v: "'" + v if isinstance(v, str) and v[:1] in ('=', '+', '-', '@', '\t', '\r') else v
             out = io.StringIO()

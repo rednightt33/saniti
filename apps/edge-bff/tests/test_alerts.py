@@ -301,9 +301,12 @@ def test_the_data_a_firing_read_is_worded_once_for_every_notice():
     mail = A.alert_email({'name': 'BBCA trend line break', 'ticker': 'BBCA', 'timeframe': '15m', 'trigger': 'bar'}, 'BBCA crossed the line at 9,875',
                          fired, '2026-12-17 10:30', None, False, {'close': 9875, 'target': 9860}, 'https://edge.example')
     # ALERTS_MOCKUP box 10: what it read in a table, a button to the Terminal on the ticker
-    for line in ('Condition: BBCA trend line break', 'Close: 9,875', 'Compared with: 9,860', 'Data: 15m bar of 10:30', 'Trigger: Once per bar',
+    for line in ('Close: 9,875', 'Compared with: 9,860', 'Data: 15m bar of 10:30', 'Trigger: Once per bar',
                  'Open in Terminal: https://edge.example/terminal?s=BBCA'):
         assert line in mail['text'], (line, mail['text'])
+    # ERRORS I2-13: no row repeats the name (the heading), the rows one under another, the table not inside a paragraph
+    assert 'Condition: ' not in mail['text'] and 'Close: 9,875\nCompared with: 9,860\n' in mail['text']
+    assert '<p style="margin:0 0 14px"><table' not in mail['html'] and '<div style="margin:0 0 14px"><table' in mail['html']
     assert '<table' in mail['html'] and 'href="https://edge.example/terminal?s=BBCA"' in mail['html'] and '>Open in Terminal</a>' in mail['html']
     flow = A.alert_email({'name': 'Net crossing', 'ticker': 'BBCA', 'timeframe': '1D', 'trigger': 'bar'}, 'Net % 13.4% crossed 12.7%',
                          datetime(2026, 12, 17, 10, 30, tzinfo=timezone.utc), None, '2026-12-16', False)
@@ -429,6 +432,10 @@ def test_the_log_counts_calendar_days_in_wib_pages_and_its_csv_is_safe(app, stor
     assert '\'=HYPERLINK' in csv_text and csv_text.count('\n') == 4
     assert app.get('/api/v1/alerts/log.csv?days=1&ticker=AAAQ').text.count('\n') == 1
     assert app.get('/api/v1/alerts/log.csv?days=1&ticker=bad!').status_code == 422
+    # ERRORS P2-08: the Log page's search goes with the CSV (name, ticker, message; case not counted)
+    assert app.get('/api/v1/alerts/log.csv?days=1&q=hyperlink').text.count('\n') == 4
+    assert app.get('/api/v1/alerts/log.csv?days=1&q=nothing-like-it').text.count('\n') == 1
+    assert app.get('/api/v1/alerts/log.csv?days=1&q=' + 'x' * 101).status_code == 422
 
 
 def test_without_an_edge_page_open_a_toast_is_not_sent_and_a_once_alert_reads_on(app, store, monkeypatch):

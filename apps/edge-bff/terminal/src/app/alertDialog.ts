@@ -50,10 +50,23 @@ const WIB_END = dateFormat('en-GB', { timeZone: 'Asia/Jakarta', weekday: 'short'
 const PLAY = '<svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M7 5v10l8-5z"/></svg>';
 const SOUNDS = [['', 'Off'], ['chime', 'Chime'], ['bell', 'Bell'], ['pop', 'Pop']] as const;
 const MAX_CONDITIONS = 5;
+/** box 4: what each kind of output means, under its heading, and its icon */
+const KIND_MEANS: Record<string, string> = { event: 'fire on the bar', state: 'last over bars', category: 'a change of state', value: '13 conditions' };
+const KIND_ICON: Record<string, string> = { event: OP_ICONS.signal, state: OP_ICONS.state, category: OP_ICONS.category, value: OP_ICONS.crosses };
 
 const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
 const XICON = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>';
 const CHEV = '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l5 5-5 5"/></svg>';
+/** the days of a custom schedule in a few words: a run of days as "Mon–Fri", else each ("Mon, Wed, Fri") */
+const daysWords = (days: readonly number[]) => {
+  const d = [...new Set(days)].sort((a, b) => a - b);
+  if (!d.length) return 'No days';
+  if (d.length > 2 && d.every((x, i) => i === 0 || x === d[i - 1] + 1)) return `${DAYS[d[0] - 1]}–${DAYS[d.at(-1)! - 1]}`;
+  return d.map(x => DAYS[x - 1]).join(', ');
+};
+const PLUS = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>';
+const INFO = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 7.2V11M8 5v.1"/></svg>';
+const DOWN = '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg>';
 const BACK = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5l-5 5 5 5"/></svg>';
 const WIB_DATE = dateFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' });
 const WIB_HM = timeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });     // ERRORS I-09: "02:15", no date
@@ -106,11 +119,12 @@ export function openAlertDialog(o: AlertDialogOpen): void {
 
   const back = document.createElement('div'); back.className = 'idlg-back al-back';
   back.innerHTML = `<div class="idlg al-dlg" role="dialog" aria-modal="true" aria-label="${o.edit ? 'Edit alert' : 'Create alert'}">
-    <div class="idlg-head"><h2>${o.edit ? 'Edit alert on' : 'Create alert on'} <span class="al-symw">${logoHtml(o.ticker, 'tk-sm')}<span class="al-sym">${esc(o.ticker)}</span></span></h2><button class="idlg-x" type="button" aria-label="Close">${XICON}</button></div>
+    <div class="idlg-head"><h2>${o.edit ? 'Edit alert on' : 'Create alert on'} <span class="al-symw al-onsym">${logoHtml(o.ticker, 'tk-sm')}<span class="al-sym">${esc(o.ticker)}</span></span></h2><button class="idlg-x" type="button" aria-label="Close">${XICON}</button></div>
     <div class="idlg-body al-body"></div>
     <div class="al-err" role="alert" hidden></div>
     <div class="idlg-foot"><span class="sp"></span><button class="idlg-btn" type="button" data-act="cancel">Cancel</button><button class="idlg-btn pri" type="button" data-act="ok">${o.edit ? 'Save' : 'Create'}</button></div></div>`;
   document.body.appendChild(back);
+  const dlg = back.querySelector('.al-dlg') as HTMLElement;
   const body = back.querySelector('.al-body') as HTMLElement, err = back.querySelector('.al-err') as HTMLElement, ok = back.querySelector('[data-act="ok"]') as HTMLButtonElement;
 
   const labelOf = (s: Source) => o.sources.find(x => JSON.stringify(x.source) === JSON.stringify(s))?.label ?? (s.kind === 'price' ? s.field : s.kind === 'indicator' ? s.indicator : s.metric);
@@ -139,6 +153,8 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     return { cond: lineCondition(choice) as Condition, name: lineName(choice, labelOf) };
   }
   const autoName = () => conds.map((c, k) => conditionOf(c, k).name).filter(Boolean).join(' AND ');
+  /** ERRORS I2-03: a name is at most 120 characters: a longer one ends at a word with "…" (not cut in a word on send) */
+  const shorten = (t: string) => t.length <= 120 ? t : t.slice(0, 119).replace(/\s+\S*$/, '') + '…';
 
   const sel = (opts: { v: string; t: string; off?: string | null }[], value: string, label: string, onChange: (v: string) => void, cls = '') => {
     const s = document.createElement('select'); s.className = `idlg-in ${cls}`.trim(); s.setAttribute('aria-label', label);
@@ -157,79 +173,99 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     return i;
   };
   const row = (label: string, ...ctl: HTMLElement[]) => { const l = document.createElement('div'); l.className = 'idlg-row al-row'; const s = document.createElement('span'); s.textContent = label; const c = document.createElement('span'); c.className = 'idlg-ctl'; c.append(...ctl); l.append(s, c); return l };
-  /** a bound: a number, or a line of the chart with the same scale */
+  /* ERRORS M911, I2-09 (the user's screenshot of 2026-12-18; ALERTS_MOCKUP boxes 2-5): the dialog is the mockup's grid, a
+     label column of 88 px and each control the whole width of the other; every condition sits in the one "Condition" stack,
+     an AND line between them; a field says what it reads and, in grey at its right, which output; a fixed box (grey, no
+     border) is what the drawing or the chart decided. */
+  const fixedBox = (t: string, side = '') => { const f = document.createElement('div'); f.className = 'al-sel al-fixedbox';
+    f.innerHTML = '<span class="al-v"></span><span class="al-k"></span>'; (f.firstChild as HTMLElement).textContent = t; (f.lastChild as HTMLElement).textContent = side; return f };
+  const pair = (cls: string, ...els: HTMLElement[]) => { const d = document.createElement('div'); d.className = `al-pair ${cls}`; d.append(...els); return d };
+  const unitOf = (el: HTMLElement, unit: string) => { const d = document.createElement('div'); d.className = 'al-unitbox'; d.append(el, Object.assign(document.createElement('span'), { textContent: unit })); return d };
+  /** a bound: a number, or a line of the chart with the same scale (ERRORS I-10: not the condition's own line) */
   const sideCtl = (id: string, v: number | '', label: string, setId: (x: string) => void, setV: (x: number | '') => void, unit: string | null, self?: string) => {
-    // ERRORS I-10: the condition's own line is not offered (a line crossing itself never fires)
     const lines = o.sources.filter(s => s.kind === 'value' && s.id !== undefined && s.id !== self && (s.unit === unit || (unit === 'price' && s.source.kind === 'price')));
-    const wrap = document.createElement('span'); wrap.className = 'idlg-ctl';
     // a line by its output first (ERRORS M844: the part that tells two lines apart is not the part a narrow field cuts)
-    wrap.append(sel([{ v: 'value', t: 'Value' }, ...lines.map(s => ({ v: s.id, t: s.group && s.group !== 'price' && s.groupLabel ? `${s.outLabel ?? s.label} · ${s.groupLabel}` : s.label }))], id, label, x => { setId(x); paint() }));
-    if (id === 'value') wrap.append(num(v, `${label} value`, setV));
-    return wrap;
+    const which = pick([{ v: 'value', t: 'Value' }, ...lines.map(s => ({ v: s.id, t: s.group && s.group !== 'price' && s.groupLabel ? `${s.outLabel ?? s.label} · ${s.groupLabel}` : s.label }))],
+      id, label, x => { setId(x); paint() }, 'al-sel');
+    return id === 'value' ? pair('al-pn', which, num(v, `${label} value`, setV, 'al-num')) : which;
   };
 
-  function condBlock(c: CondState, k: number): HTMLElement {
-    const box = document.createElement('div'); box.className = 'al-cond';
-    const src = byId.get(c.src) ?? price;
-    if (k > 0) { const and = document.createElement('div'); and.className = 'al-and'; and.textContent = 'AND'; box.appendChild(and) }
-    /* what it reads (ERRORS M844, ALERTS_MOCKUP boxes 2-4): the indicator (or Price), then its output, the outputs by kind
-       (Signals, States, Categories, Lines) when it has more than one; a drawing's subject is what its place offers */
+  function condParts(c: CondState, k: number): HTMLElement[] {
+    const out: HTMLElement[] = [], src = byId.get(c.src) ?? price;
+    if (k > 0) {
+      const and = document.createElement('div'); and.className = 'al-andline'; and.innerHTML = '<span>AND</span>';
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'al-andx'; x.setAttribute('aria-label', `Remove condition ${k + 1}`); x.innerHTML = XICON;
+      x.onclick = () => { conds.splice(k, 1); paint() }; and.appendChild(x); out.push(and);
+    }
+    /* what it reads (ERRORS M844, boxes 2-4): one field "Price · Close" (the indicator, its line in grey) when the indicator
+       has lines only; the indicator and its output in two fields when it has signals, states or categories (box 4) */
     const choices = allowed(c), groups = [...new Map(choices.map(s => [groupOf(s), s.groupLabel ?? s.label])).entries()];
-    const outs = choices.filter(s => groupOf(s) === groupOf(src));
-    const grpSel = sel(groups.map(([v, t]) => ({ v, t })), groupOf(src), `Condition ${k + 1}: what it reads`, v => {
-      const top = preferred(choices.filter(s => groupOf(s) === v)); if (top) { Object.assign(c, blank(top, c.drawing)); paint() } }, 'al-grp');
-    const kinds = OUTPUT_GROUPS.filter(([kd]) => outs.some(s => s.kind === kd)), outOpts: { v: string; t: string; off?: string | null }[] = [];
-    for (const [kd, label] of kinds) {
-      if (kinds.length > 1) outOpts.push({ v: `#${label}`, t: `— ${label} —`, off: label });
-      for (const s of outs.filter(x => x.kind === kd)) outOpts.push({ v: s.id, t: s.outLabel ?? s.label });
+    const outs = choices.filter(s => groupOf(s) === groupOf(src)), lineOnly = outs.every(s => s.kind === 'value');
+    const what = `Condition ${k + 1}: what it reads`;
+    if (c.drawing && c.drawing.setId !== 'chart') {
+      // box 5: a line on a pane reads that pane, fixed; its series in a field
+      out.push(fixedBox(src.groupLabel ?? src.label, 'this pane'));
+      out.push(pick(outs.map(s => ({ v: s.id, t: s.outLabel ?? s.label, label: s.outLabel ?? s.label, pre: 'Series' })), c.src, `${what}: series`,
+        v => { Object.assign(c, blank(byId.get(v)!, c.drawing)); paint() }, 'al-sel'));
+    } else if (lineOnly) {
+      const opts: PickOpt[] = [];
+      for (const [g, gl] of groups) {
+        const os = choices.filter(s => groupOf(s) === g);
+        if (groups.length > 1) opts.push({ v: `#${g}`, t: gl, head: true });
+        for (const s of os) opts.push({ v: s.id, t: s.outLabel ?? s.label, label: gl, sub: os.length > 1 || (s.outLabel && s.outLabel !== gl) ? s.outLabel ?? s.label : '' });
+      }
+      out.push(pick(opts, c.src, what, v => { Object.assign(c, blank(byId.get(v)!, c.drawing)); paint() }, 'al-sel al-src'));
+    } else {
+      const grp = pick(groups.map(([v, t]) => ({ v, t })), groupOf(src), what, v => {
+        const top = preferred(choices.filter(s => groupOf(s) === v)); if (top) { Object.assign(c, blank(top, c.drawing)); paint() } }, 'al-sel');
+      /* box 4 (ERRORS I2-12): the outputs under their kind's heading with what it means, each with its kind's icon */
+      const kinds = OUTPUT_GROUPS.filter(([kd]) => outs.some(s => s.kind === kd)), outOpts: PickOpt[] = [];
+      for (const [kd, label] of kinds) {
+        if (kinds.length > 1) outOpts.push({ v: `#${label}`, t: `${label} · ${KIND_MEANS[kd]}`, head: true });
+        for (const s of outs.filter(x => x.kind === kd)) outOpts.push({ v: s.id, t: s.outLabel ?? s.label, icon: KIND_ICON[kd] });
+      }
+      out.push(pair('al-pr', grp, pick(outOpts, c.src, `Condition ${k + 1}: which output`, v => { Object.assign(c, blank(byId.get(v)!, c.drawing)); paint() }, 'al-sel')));
     }
-    const outSel = sel(outOpts, c.src, `Condition ${k + 1}: which output`, v => { Object.assign(c, blank(byId.get(v)!, c.drawing)); paint() }, 'al-out');
-    const head = row(k === 0 ? 'Condition' : `Condition ${k + 1}`, grpSel, outSel);
-    if (k > 0) { const x = document.createElement('button'); x.type = 'button'; x.className = 'idlg-x al-del'; x.setAttribute('aria-label', `Remove condition ${k + 1}`); x.innerHTML = XICON; x.onclick = () => { conds.splice(k, 1); paint() }; (head.lastChild as HTMLElement).append(x) }
-    box.appendChild(head);
     if (c.drawing) {
-      // ERRORS M842: the drawing's condition is the Operator row, as on every other condition
-      box.appendChild(row('Operator', pick(drawingOps(c.drawing.kind).map(x => ({ v: x.op, t: x.label, icon: OP_ICONS[x.op] })), c.op, 'Operator', v => { c.op = v; paint() }, 'al-op')));
-      const fixed = document.createElement('span'); fixed.className = 'al-fixed';
+      out.push(pick(drawingOps(c.drawing.kind).map(x => ({ v: x.op, t: x.label, icon: OP_ICONS[x.op] })), c.op, 'Operator', v => { c.op = v; paint() }, 'al-sel al-op'));
       // ERRORS M843: the drawing's level now in the unit of the place it is drawn on (a price on the chart, the pane's unit)
-      const unit = c.drawing.setId === 'chart' ? 'price' : src.unit;
-      fixed.textContent = `${c.drawing.name}${c.drawing.level !== undefined ? ` ${c.drawing.level}` : ''}${typeof c.drawing.now === 'number' && Number.isFinite(c.drawing.now) ? ` · now ${valueWords(c.drawing.now, unit)}` : ''}`;
-      box.appendChild(row('Drawing', fixed));
-      return box;
+      const unit = c.drawing.setId === 'chart' ? 'price' : src.unit, name = c.drawing.name.charAt(0).toUpperCase() + c.drawing.name.slice(1);
+      out.push(fixedBox(`${name}${c.drawing.level !== undefined ? ` ${c.drawing.level}` : ''}`, typeof c.drawing.now === 'number' && Number.isFinite(c.drawing.now) ? `${c.drawing.setId === 'chart' ? 'now ' : ''}${valueWords(c.drawing.now, unit)}` : ''));
+      return out;
     }
-    if (src.kind === 'event') { box.appendChild(row('Signal', Object.assign(document.createElement('span'), { className: 'al-fixed', textContent: 'Appears (fires on the bar it appears)' }))); return box }
+    if (src.kind === 'event') { out.push(fixedBox('Appears', '')); (out[out.length - 1] as HTMLElement).insertAdjacentHTML('afterbegin', OP_ICONS.signal); return out }
     if (src.kind === 'state') {
-      const ways = sel([{ v: 'starts', t: 'Starts' }, { v: 'holds', t: 'Holds for' }], c.way, 'State', v => { c.way = v as CondState['way']; paint() });
-      box.appendChild(row('State', ways, ...(c.way === 'holds' ? [bars(c.hold, 'bars', v => { c.hold = v }), Object.assign(document.createElement('span'), { className: 'al-unit', textContent: 'bars' })] : [])));
-      return box;
+      // ERRORS I2-12: the ways of a state in the dialog's own list
+      const ways = pick([{ v: 'starts', t: 'Starts', hint: 'The bar it turns on', icon: OP_ICONS.state }, { v: 'holds', t: 'Holds for', hint: 'On for this many bars in a row', icon: OP_ICONS.state }], c.way, 'State', v => { c.way = v as CondState['way']; paint() }, 'al-sel');
+      out.push(c.way === 'holds' ? pair('al-pn', ways, unitOf(bars(c.hold, 'bars', v => { c.hold = v }), 'bars')) : ways);
+      return out;
     }
     if (src.kind === 'category') {
       const cats = src.categories ?? [];
-      box.appendChild(row('From', sel([{ v: '', t: 'Any' }, ...cats.map(x => ({ v: x.key, t: x.label }))], c.from, 'From', v => { c.from = v; refreshName() })));
-      box.appendChild(row('To', sel(cats.map(x => ({ v: x.key, t: x.label })), c.to, 'To', v => { c.to = v; refreshName() })));
-      return box;
+      // box 4: "From Any" and "To Bright green", the word in grey before the choice
+      out.push(pair('al-eq', pick([{ v: '', t: 'Any', pre: 'From' }, ...cats.map(x => ({ v: x.key, t: x.label, pre: 'From' }))], c.from, 'From', v => { c.from = v; paint() }, 'al-sel'),
+        pick(cats.map(x => ({ v: x.key, t: x.label, pre: 'To' })), c.to, 'To', v => { c.to = v; paint() }, 'al-sel')));
+      return out;
     }
-    // a line: the thirteen in three groups (UD343, ALERTS_MOCKUP box 3: each with its icon under its group's name), the percent
-    // moves off where the unit can be below 0, with the reason beside them
+    // a line: the thirteen in three groups (UD343, box 3: each with its icon under its group's name), the percent moves off
+    // where the unit can be below 0, with the reason beside them
     const offered = lineOps(src.source, src.unit), opts: PickOpt[] = [];
     for (const g of LINE_GROUPS) { if (g !== LINE_GROUPS[0]) opts.push({ v: `#${g.label}`, t: g.label, head: true }); for (const x of g.ops) { const m = offered.find(y => y.op === x.op)!; opts.push({ v: x.op, t: x.label, icon: OP_ICONS[x.op], off: m.off }) } }
-    box.appendChild(row('Operator', pick(opts, c.op, 'Operator', v => { c.op = v; paint() }, 'al-op')));
+    out.push(pick(opts, c.op, 'Operator', v => { c.op = v; paint() }, 'al-sel al-op'));
     const op = c.op as LineOp;
-    if (CHANNEL_OPS.includes(op)) {
-      box.appendChild(row('Upper', sideCtl(c.upper, c.upperValue, 'Upper bound', x => { c.upper = x }, x => { c.upperValue = x }, src.unit, src.id)));
-      box.appendChild(row('Lower', sideCtl(c.lower, c.lowerValue, 'Lower bound', x => { c.lower = x }, x => { c.lowerValue = x }, src.unit, src.id)));
-    } else if (MOVE_OPS.includes(op)) {
-      box.appendChild(row('By', num(c.amount, 'amount', v => { c.amount = v }), Object.assign(document.createElement('span'), { className: 'al-unit', textContent: op.endsWith('pct') ? '%' : 'points' })));
-      box.appendChild(row('Within', bars(c.bars, 'bars', v => { c.bars = v }), Object.assign(document.createElement('span'), { className: 'al-unit', textContent: 'bars' })));
-    } else box.appendChild(row('Value', sideCtl(c.target, c.value, 'Compared with', x => { c.target = x }, x => { c.value = x }, src.unit, src.id)));
-    return box;
+    if (CHANNEL_OPS.includes(op)) out.push(pair('al-eq', sideCtl(c.upper, c.upperValue, 'Upper bound', x => { c.upper = x }, x => { c.upperValue = x }, src.unit, src.id),
+      sideCtl(c.lower, c.lowerValue, 'Lower bound', x => { c.lower = x }, x => { c.lowerValue = x }, src.unit, src.id)));
+    else if (MOVE_OPS.includes(op)) out.push(pair('al-pn', unitOf(num(c.amount, 'amount', v => { c.amount = v }, 'al-num'), op.endsWith('pct') ? '%' : 'points'),
+      unitOf(bars(c.bars, 'bars', v => { c.bars = v }), 'bars')));
+    else out.push(sideCtl(c.target, c.value, 'Compared with', x => { c.target = x }, x => { c.value = x }, src.unit, src.id));
+    return out;
   }
 
   const nameIn = document.createElement('input'); nameIn.className = 'idlg-in al-wide'; nameIn.maxLength = 120; nameIn.setAttribute('aria-label', 'Alert name');
   nameIn.oninput = () => { name = nameIn.value; nameTouched = true };
   /* ERRORS M850 (the user 2026-12-17: "di alert box masih ada tulisan {{}}?"; ALERTS_MOCKUP boxes 2 and 7): the message is
      shown in words, each placeholder filled with an example of this alert (its ticker, interval, the close now, the line's
-     value, the time); "Edit message" opens its editor, where each placeholder is a chip named in words. What is stored and
+     value, the time); "Edit message" opens its editor, where each placeholder is a chip named by its placeholder ("ticker", box 7). What is stored and
      sent stays the template the server fills when the alert fires (app/alerts.py message_of). */
   let view: 'main' | 'message' | 'notify' = 'main';
   const examples = (): Partial<Record<Placeholder, string>> => {
@@ -240,17 +276,17 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       time: WIB_HM.format(new Date()), name: name || autoName() || 'Alert' };
   };
   const wordsNow = () => message.trim() ? messageWords(message, examples()) : `${o.ticker}, ${tf} ${name || autoName()}`;
-  const msgBtn = document.createElement('button'); msgBtn.type = 'button'; msgBtn.className = 'al-msgbtn';
-  msgBtn.innerHTML = `<span class="al-msgtxt"></span>${CHEV}`; msgBtn.onclick = () => { view = 'message'; paint() };
+  const msgBtn = document.createElement('button'); msgBtn.type = 'button'; msgBtn.className = 'al-msgbtn al-setv'; msgBtn.dataset.fk = 'message';
+  msgBtn.innerHTML = `<span class="al-msgtxt"></span>${CHEV}`; msgBtn.onclick = () => { nameBefore = [name, nameTouched]; view = 'message'; paint() };
   const showMessage = () => { const w = wordsNow(); (msgBtn.firstChild as HTMLElement).textContent = w; msgBtn.title = w; msgBtn.setAttribute('aria-label', `Edit message: ${w}`) };
   function refreshName() {
-    if (!nameTouched) { name = autoName(); nameIn.value = name }
+    if (!nameTouched) { name = shorten(autoName()); nameIn.value = name }
     if (!messageTouched) message = defaultMessage(name || 'alert');
     showMessage();
   }
   const head = back.querySelector('.idlg-head h2') as HTMLElement, headHTML = head.innerHTML, cancelBtn = back.querySelector('[data-act="cancel"]') as HTMLButtonElement;
   /** a placeholder in the editor: a chip named in words, kept whole (not editable letter by letter) */
-  const chip = (p: Placeholder) => { const e = document.createElement('span'); e.className = 'al-ph'; e.contentEditable = 'false'; e.dataset.p = p; e.textContent = PLACEHOLDER_WORDS[p]; return e };
+  const chip = (p: Placeholder) => { const e = document.createElement('span'); e.className = 'al-ph'; e.contentEditable = 'false'; e.dataset.p = p; e.textContent = p; return e };   // box 7: the chip names the placeholder ("ticker", "close")
   const fill = (into: DocumentFragment | HTMLElement, parts: readonly MessagePart[]) => { for (const x of parts) into.append('p' in x ? chip(x.p) : document.createTextNode(x.text)) };
   /** the editor's parts: its text, its chips, a line break for each line the browser made */
   const partsOf = (n: Node, out: MessagePart[] = []): MessagePart[] => {
@@ -263,7 +299,10 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     return out;
   };
   let editor: HTMLElement | null = null;
+  let nameBefore: [string, boolean] | null = null;
   function closeMessage(apply: boolean) {
+    if (!apply && nameBefore) { [name, nameTouched] = nameBefore }
+    nameBefore = null;
     if (apply && editor) {
       const t = messageOf(partsOf(editor)).replace(/\n+$/, '');
       if (t.length > 1000) { err.textContent = `The message is at most 1,000 characters; this one has ${numberFormat('en-US').format(t.length)}.`; err.hidden = false; return }
@@ -290,6 +329,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     };
     // a pasted text keeps its words; a placeholder it carries becomes its chip
     ed.addEventListener('paste', e => { e.preventDefault(); keep(); put(messageParts(e.clipboardData?.getData('text/plain') ?? '')) });
+    const nameLab = Object.assign(document.createElement('div'), { className: 'al-lab', textContent: 'Alert name' });
     const lab = Object.assign(document.createElement('div'), { className: 'al-lab', textContent: 'Message' });
     const add = Object.assign(document.createElement('button'), { type: 'button', className: 'idlg-btn al-add', textContent: 'Add placeholder' });
     add.setAttribute('aria-expanded', 'false');
@@ -304,9 +344,9 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     }
     add.onmousedown = e => e.preventDefault();
     add.onclick = () => { list.hidden = !list.hidden; add.setAttribute('aria-expanded', String(!list.hidden)) };
-    const hint = Object.assign(document.createElement('div'), { className: 'idlg-info',
-      textContent: 'Each placeholder is filled when the alert fires; the values beside them are this alert’s now.' });
-    body.append(lab, ed, add, list, hint);
+    const addw = document.createElement('div'); addw.className = 'al-addph'; addw.append(add, list);   // box 7: the list opens under its button
+    lab.classList.add('al-lab2');
+    nameIn.value = name; body.append(nameLab, nameIn, lab, ed, addw);
     setTimeout(() => { ed.focus(); const q = document.createRange(); q.selectNodeContents(ed); q.collapse(false); const sl = getSelection(); sl?.removeAllRanges(); sl?.addRange(q); keep() }, 0);
   }
 
@@ -315,7 +355,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   let draft: Notify | null = null;
   const words = (t: AlertTimeframe) => TIMEFRAMES.find(x => x.v === t)?.t ?? t;
   const notifyWords = (n: Notify) => [n.toast && 'Toast', n.browser && 'Browser', n.email && 'Email', n.sound && 'Sound'].filter(Boolean).join(', ') || 'None';
-  const notifyBtn = document.createElement('button'); notifyBtn.type = 'button'; notifyBtn.className = 'al-msgbtn';
+  const notifyBtn = document.createElement('button'); notifyBtn.type = 'button'; notifyBtn.className = 'al-msgbtn al-setv'; notifyBtn.dataset.fk = 'notifications';
   notifyBtn.innerHTML = `<span class="al-msgtxt"></span>${CHEV}`; notifyBtn.onclick = () => { draft = { ...notify, ...(notify.schedule ? { schedule: { ...notify.schedule } } : {}) }; view = 'notify'; paint() };
   function closeNotify(apply: boolean) {
     if (apply && draft) {
@@ -326,6 +366,9 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     }
     err.hidden = true; draft = null; view = 'main'; paint(); notifyBtn.focus();
   }
+  /** a sound tried: the shell plays it (static/edge-app.js, the one player of the alerts' sounds, as for a firing); the
+      Terminal asks the EDGE page it is in. Outside EDGE nothing plays, as no firing would sound there either. */
+  const hear = (sound: Notify['sound']) => { if (sound && parent !== window) { try { parent.postMessage({ type: 'edge-alert-sound', sound }, location.origin) } catch { /* no page around it */ } } };
   function paintNotify() {
     const n = draft!;
     head.innerHTML = `<button class="idlg-x al-backbtn" type="button" aria-label="Back to the alert">${BACK}</button><span>Notifications</span>`;
@@ -345,16 +388,21 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     if (n.sound) {
       soundRow = document.createElement('div'); soundRow.className = 'al-ntf-x';
       const tryIt = document.createElement('button'); tryIt.type = 'button'; tryIt.className = 'idlg-btn al-play'; tryIt.innerHTML = PLAY; tryIt.setAttribute('aria-label', 'Play the sound');
-      // the sound is the shell's (static/edge-app.js plays it, as for a firing); the Terminal asks the page it is in
-      tryIt.onclick = () => { try { parent.postMessage({ type: 'edge-alert-sound', sound: n.sound }, location.origin) } catch { /* no page around it */ } };
-      soundRow.append(sel(SOUNDS.filter(([v]) => v).map(([v, t]) => ({ v, t })), n.sound, 'Sound', v => { n.sound = v as Notify['sound'] }, 'al-snd'), tryIt);
+      tryIt.dataset.fk = 'play-sound'; tryIt.onclick = () => hear(n.sound);
+      // the user 2026-12-18 ("ketika saya klik pop ... browser mengeluarkan suara"): a sound chosen in the list plays at once
+      soundRow.append(pick(SOUNDS.filter(([v]) => v).map(([v, t]) => ({ v, t })), n.sound, 'Sound',
+        v => { n.sound = v as Notify['sound']; hear(n.sound); paint() }, 'al-sel al-snd'), tryIt);
+      tryIt.classList.add('al-btnsm');
     }
     item(!!n.sound, 'Play sound', 'Only while an EDGE page is open.', v => { n.sound = v ? 'chime' : null }, soundRow);
     const sc: Schedule = n.schedule ?? o.schedule ?? { mode: '24/7' };
-    const schedPick = pick(SCHEDULES, sc.mode, 'Schedule', v => {
+    const schedOpts: PickOpt[] = SCHEDULES.map(x => ({ ...x, label: x.v === 'custom' ? 'Custom' : x.t,
+      sub: x.v === 'market_hours' ? 'Mon–Fri' : x.v === 'custom' ? daysWords(sc.days ?? []) : undefined }));
+    const schedPick = pick(schedOpts, sc.mode, 'Schedule', v => {
       n.schedule = v === 'custom' ? { mode: 'custom', days: sc.days ?? [1, 2, 3, 4, 5], from: sc.from ?? '09:00', to: sc.to ?? '16:00' } : { mode: v as Schedule['mode'] };
-      paint() }, 'al-sched');
-    const schedRow = row('Schedule', schedPick); schedRow.classList.add('al-ntf-sched'); body.appendChild(schedRow);
+      paint() }, 'al-sel al-sched');
+    const schedRow = document.createElement('div'); schedRow.className = 'al-grid al-ntf-sched';
+    schedRow.append(Object.assign(document.createElement('div'), { className: 'al-l mid', textContent: 'Schedule' }), schedPick); body.appendChild(schedRow);
     if (sc.mode === 'custom') {
       const days = document.createElement('div'); days.className = 'al-days'; days.setAttribute('role', 'group'); days.setAttribute('aria-label', 'Days');
       DAYS.forEach((d, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'al-day'; b.textContent = d;
@@ -365,57 +413,88 @@ export function openAlertDialog(o: AlertDialogOpen): void {
         t.oninput = () => { n.schedule = { ...(n.schedule ?? sc), [k]: t.value } }; return t };
       body.append(days, row('Hours (WIB)', time('from'), Object.assign(document.createElement('span'), { className: 'al-unit', textContent: 'to' }), time('to')));
     }
-    body.appendChild(Object.assign(document.createElement('div'), { className: 'idlg-info', textContent: 'Outside the schedule nothing is sent; the alert still checks and keeps its record.' }));
+    body.appendChild(Object.assign(document.createElement('p'), { className: 'al-foot-note', textContent: 'Outside the schedule nothing is sent; the alert still checks and keeps its record.' }));
   }
 
   let paints = 0, dirty = false;
+  back.addEventListener('input', () => { dirty = true }, true);     // ERRORS I2-04: a typed value or name counts too
   function paint() {
     if (paints++ > 0) dirty = true;                           // ERRORS I-11: something was changed (a choice, a screen)
+    // ERRORS I2-06: the control that had the focus gets it back after the screen is drawn again (not the page's body)
+    const fk = (document.activeElement as HTMLElement | null)?.closest?.('[data-fk]')?.getAttribute('data-fk') ?? null;
+    paintScreen();
+    if (fk && !back.contains(document.activeElement)) (back.querySelector(`[data-fk="${CSS.escape(fk)}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
+  }
+  function paintScreen() {
     closePicks();
+    dlg.classList.toggle('al-sm', view !== 'main');           // boxes 7 and 8: the small dialog
     if (view === 'message') { paintMessage(); return }
     if (view === 'notify') { paintNotify(); return }
     head.innerHTML = headHTML; head.classList.remove('al-subhead'); ok.textContent = o.edit ? 'Save' : 'Create'; cancelBtn.textContent = 'Cancel';
-    (head.querySelector('.al-sym') as HTMLElement).textContent = `${o.ticker}, ${words(o.edit?.timeframe ?? tf)}`;
+    // box 2: "BBCA, 15m"; box 5: "BBCA · Flow" (a Flow alert reads the day's broker data, not the chart's bars)
+    (head.querySelector('.al-sym') as HTMLElement).textContent = (o.edit ? o.edit.conditions.some(c => JSON.stringify(c).includes('"kind":"flow"')) : flowNow()) ? `${o.ticker} · Flow` : `${o.ticker}, ${o.edit?.timeframe ?? tf}`;
     body.innerHTML = '';
+    const grid = document.createElement('div'); grid.className = 'al-grid'; body.appendChild(grid);
+    const cell = (label: string, el: HTMLElement, mid = true) => {
+      const l = document.createElement('div'); l.className = `al-l${mid ? ' mid' : ''}`; l.textContent = label; grid.append(l, el) };
     if (o.edit) {
       // an alert's conditions and interval stay as it was made (7A: it keeps what it reads); its delivery is edited here
-      const fixed = Object.assign(document.createElement('span'), { className: 'al-fixed', textContent: `${o.edit.name} · ${TIMEFRAMES.find(x => x.v === o.edit!.timeframe)?.t ?? o.edit.timeframe}` });
-      body.appendChild(row('Conditions', fixed));
-    } else conds.forEach((c, k) => body.appendChild(condBlock(c, k)));
-    if (!o.edit && !conds[0].drawing && conds.length < MAX_CONDITIONS) {
-      const add = document.createElement('button'); add.type = 'button'; add.className = 'idlg-btn al-add'; add.textContent = 'Add condition';
-      add.title = 'Another condition that must be met on the same bar'; add.onclick = () => { conds.push(blank(price)); paint() };
-      body.appendChild(add);
+      cell('Condition', fixedBox(o.edit.name, TIMEFRAMES.find(x => x.v === o.edit!.timeframe)?.t ?? o.edit.timeframe), false);
+    } else {
+      const stack = document.createElement('div'); stack.className = 'al-stack';
+      conds.forEach((c, k) => stack.append(...condParts(c, k)));
+      if (conds.length < MAX_CONDITIONS && !flowNow()) {     // box 5: a Flow alert reads the day's broker data alone
+        /* box 2: "+ Add condition", a link, with what AND means on its "?"; box 3: once a second condition stands under its
+           AND line, the line says it and the "?" goes */
+        const w = document.createElement('div'); w.className = 'al-addw';
+        const add = document.createElement('button'); add.type = 'button'; add.className = 'al-addc'; add.dataset.fk = 'add-condition';
+        add.innerHTML = `${PLUS}<span>Add condition</span>`; add.onclick = () => { conds.push(blank(price)); paint() };
+        const hint = Object.assign(document.createElement('span'), { className: 'al-hint', textContent: '?', title: 'All conditions must hold on the same bar' });
+        hint.setAttribute('aria-label', 'All conditions must hold on the same bar'); hint.setAttribute('role', 'img');
+        w.append(add); if (conds.length === 1) w.append(hint); stack.appendChild(w);
+      }
+      cell('Condition', stack, false);
     }
     // a Flow condition reads daily broker data: the interval is daily and the trigger once or once per bar
     const flow = o.edit ? o.edit.timeframe === '1D' && o.edit.conditions.some(c => JSON.stringify(c).includes('"kind":"flow"')) : flowNow();
     if (flow) { tf = '1D'; if (trigger !== 'once' && trigger !== 'bar') trigger = 'bar' }
-    /* UD343 (ALERTS_MOCKUP boxes 2, 3 and 5): the interval is the chart's ("Same as chart") unless changed; a drawing's is the
-       chart's, fixed (its line is drawn on that chart); a Flow condition's is daily, fixed (daily broker data) */
-    const fixedRow = (label: string, t: string, side: string) => { const f = document.createElement('span'); f.className = 'al-fixed al-fixedbox';
-      f.innerHTML = '<span></span><span class="al-side"></span>'; (f.firstChild as HTMLElement).textContent = t; (f.lastChild as HTMLElement).textContent = side; return row(label, f) };
+    /* UD343 (boxes 2, 3 and 5): the interval is the chart's ("Same as chart") unless changed; a drawing's is the chart's, fixed
+       (its line is drawn on that chart); a Flow condition's is daily, fixed, before the drawing's (ERRORS I2-05: a line on a
+       Flow pane of a weekly chart showed the chart's and sent 1W, which the server refuses) */
     if (!o.edit) {
-      if (conds[0].drawing) { tf = o.timeframe; body.appendChild(fixedRow('Interval', 'Same as chart', words(o.timeframe))) }
-      else if (flow) body.appendChild(fixedRow('Interval', 'Daily', 'broker data'));
-      else body.appendChild(row('Interval', pick([{ v: o.timeframe, t: 'Same as chart', side: words(o.timeframe) },
-        ...TIMEFRAMES.filter(x => x.v !== o.timeframe).map(x => ({ v: x.v, t: x.t }))], tf, 'Interval', v => { tf = v as AlertTimeframe; paint() }, 'al-tf')));
+      if (flow) cell('Interval', fixedBox('Daily', 'broker data'));
+      else if (conds[0].drawing) { tf = o.timeframe; cell('Interval', fixedBox('Same as chart', words(o.timeframe))) }
+      else cell('Interval', pick([{ v: o.timeframe, t: 'Same as chart', sub: words(o.timeframe), side: words(o.timeframe) },
+        ...TIMEFRAMES.filter(x => x.v !== o.timeframe).map(x => ({ v: x.v, t: x.t }))], tf, 'Interval', v => { tf = v as AlertTimeframe; paint() }, 'al-sel al-tf'));
     }
-    if (flow) { const n = document.createElement('div'); n.className = 'idlg-info'; n.textContent = 'Checked once a day, when the day’s broker data is in. The alert reads this pane as it is set: change the pane’s settings and the alert follows them.'; body.appendChild(n) }
-    // UD343 (ALERTS_MOCKUP boxes 5 and 6): each trigger with its icon and what it does; on daily broker data, why two are not offered
-    body.appendChild(row('Trigger', pick(TRIGGERS.map(x => ({ v: x.v, t: x.t, icon: TRIGGER_ICONS[x.v], hint: flow && x.v === 'bar' ? 'Here: at most once a day' : x.hint,
-      off: flow && x.v !== 'once' && x.v !== 'bar' ? 'Broker data comes once a day' : null })), trigger, 'Trigger', v => { trigger = v as Trigger; paint() }, 'al-trig')));
-    // UD343 (ALERTS_MOCKUP box 6): each expiration with the moment it ends (WIB)
-    const now = new Date(), endOf = (v: string) => { const t = expiryOf(v, expDate, now); return t ? WIB_END.format(new Date(t)).replace(',', '') : '' };
-    const expRow = row('Expiration', pick(EXPIRIES.map(([v, t]) => ({ v, t, side: v === 'open' ? 'No end date' : v === 'date' ? '' : endOf(v), icon: v === 'date' ? CALENDAR : undefined })),
-      expiry, 'Expiration', v => { expiry = v; paint() }, 'al-exp'));
-    if (expiry === 'date') { const d = document.createElement('input'); d.type = 'date'; d.className = 'idlg-in'; d.value = expDate; d.setAttribute('aria-label', 'Expiry date'); d.oninput = () => { expDate = d.value }; (expRow.lastChild as HTMLElement).append(d) }
-    body.appendChild(expRow);
-    body.appendChild(row('Name', nameIn));
-    body.appendChild(row('Message', msgBtn));
-    // UD343 (ALERTS_MOCKUP boxes 2 and 8): the notifications in words, opening their screen
+    if (flow) {
+      const n = document.createElement('div'); n.className = 'al-note'; n.innerHTML = `${INFO}<span></span>`;
+      // box 5: and where the line stays (its level does not follow the pane's settings)
+      const d = !o.edit ? conds[0]?.drawing : undefined, lv = d && typeof d.now === 'number' && Number.isFinite(d.now) ? valueWords(d.now, byId.get(conds[0].src)?.unit) : '';
+      (n.lastChild as HTMLElement).textContent = `Checked once a day, when the day’s broker data is in. The alert reads this pane as it is set: change the pane’s settings and the alert follows them${lv ? `; the line stays at ${lv}` : ''}.`;
+      cell('', n);
+    }
+    grid.appendChild(Object.assign(document.createElement('div'), { className: 'al-hr' }));
+    // UD343 (boxes 5 and 6): each trigger with its icon and what it does; on daily broker data, why two are not offered
+    // box 5: on broker data only Once only and Once per bar are offered, and a line under them says why
+    const trigOpts: PickOpt[] = TRIGGERS.filter(x => !flow || x.v === 'once' || x.v === 'bar').map(x => ({ v: x.v, t: x.t, icon: TRIGGER_ICONS[x.v], hint: flow && x.v === 'bar' ? 'Here: at most once a day' : x.hint }));
+    if (flow) trigOpts.push({ v: '#why', t: 'Once per bar close and Once per minute are not offered: broker data comes once a day.', foot: true });
+    cell('Trigger', pick(trigOpts, trigger, 'Trigger', v => { trigger = v as Trigger; paint() }, 'al-setv al-trig'));
+    // UD343 (box 6): each expiration with the moment it ends (WIB)
+    const now = new Date(), endOf = (v: string) => { const t = expiryOf(v, expDate, now); return t ? WIB_END.format(new Date(t)) : '' };   // box 6: "Thu 17 Dec, 23:59"
+    // box 6: Custom date under a line, its calendar at the right
+    const exp = pick(EXPIRIES.map(([v, t]) => ({ v, t, side: v === 'open' ? 'No end date' : v === 'date' ? '' : endOf(v), ...(v === 'date' ? { sideIcon: CALENDAR, sep: true } : {}) })),
+      expiry, 'Expiration', v => { expiry = v; paint() }, 'al-setv al-exp');
+    if (expiry === 'date') {
+      const d = document.createElement('input'); d.type = 'date'; d.className = 'idlg-in al-date'; d.value = expDate; d.setAttribute('aria-label', 'Expiry date'); d.dataset.fk = 'expiry-date';
+      d.oninput = () => { expDate = d.value; dirty = true };
+      const w = document.createElement('div'); w.className = 'al-expw'; w.append(exp, d); cell('Expiration', w);
+    } else cell('Expiration', exp);
+    cell('Message', msgBtn);
+    // UD343 (boxes 2 and 8): the notifications in words, opening their screen
     const nw = notifyWords(notify); (notifyBtn.firstChild as HTMLElement).textContent = nw; notifyBtn.setAttribute('aria-label', `Notifications: ${nw}. Change them`);
-    body.appendChild(row('Notifications', notifyBtn));
-    refreshName(); nameIn.value = name; showMessage();
+    cell('Notifications', notifyBtn);
+    refreshName(); showMessage();
   }
 
   const close = () => { closePicks(); document.removeEventListener('keydown', onKey, true); back.remove(); if (opener?.isConnected) opener.focus() };
@@ -439,6 +518,9 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     }
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (view === 'message') closeMessage(false); else if (view === 'notify') closeNotify(false); else close() }
   };
+  /** ERRORS I2-08: a refusal in words that say what to do (a past expiry: choose a later one), else the server's own */
+  const refusalWords = (e: any) => e?.field === 'expires_at' ? 'This expiry has passed. Choose a later date, or Open-ended.'
+    : e?.message || 'The alert was not saved. Try again in a minute.';
   // ERRORS I-02: one save at a time (a second click while the browser asks for its notification permission made a second alert)
   let saving = false;
   async function save() {
@@ -454,7 +536,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       try {
         const a = await alertsApi.patch(o.edit.alert_id, { name: (name || o.edit.name).slice(0, 120), message, trigger, expires_at: expiresAt(), notify }, o.edit.revision);
         close(); say('Alert saved.'); o.onSaved?.(a);
-      } catch (e: any) { err.textContent = e?.message || 'The alert was not saved. Try again in a minute.'; err.hidden = false; ok.disabled = false }
+      } catch (e: any) { err.textContent = refusalWords(e); err.hidden = false; ok.disabled = false }
       return;
     }
     const built = conds.map(conditionOf), missing = built.find(b => b.missing);
@@ -464,11 +546,12 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       trigger, expires_at: expiryOf(expiry, expDate), notify };
     ok.disabled = true;
     if (notify.browser && typeof Notification !== 'undefined' && Notification.permission === 'default') { try { await Notification.requestPermission() } catch { /* the browser refused to ask */ } }
+    if (!back.isConnected) return;                       // ERRORS I2-07: closed (Cancel, Esc) while the browser asked
     try {
       const a = await alertsApi.create(body);
       close(); say('Alert created.'); o.onSaved?.(a);
     } catch (e: any) {
-      err.textContent = e?.message || 'The alert was not saved. Try again in a minute.'; err.hidden = false; ok.disabled = false;
+      err.textContent = refusalWords(e); err.hidden = false; ok.disabled = false;
     }
   }
   back.addEventListener('click', e => {

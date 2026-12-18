@@ -49,7 +49,8 @@ export const api = {
   read: () => call<{ read: number }>('POST', `${A}/log/read`, {}),
   settings: () => call<{ settings: Settings }>('GET', `${A}/settings`),
   putSettings: (s: Settings) => call<{ settings: Settings }>('PUT', `${A}/settings`, s),
-  csv: (days: number, ticker = '') => `${A}/log.csv?days=${days}${ticker ? `&ticker=${encodeURIComponent(ticker)}` : ''}`,
+  // ERRORS P2-08: the search the reader typed goes with it (the server filters the same words)
+  csv: (days: number, ticker = '', q = '') => `${A}/log.csv?days=${days}${ticker ? `&ticker=${encodeURIComponent(ticker)}` : ''}${q.trim() ? `&q=${encodeURIComponent(q.trim().slice(0, 100))}` : ''}`,
   /** UD343 (ALERTS_PAGE_MOCKUP's head pills): the publication's dates (terminal-api GET /state through edge-bff; it grants
       no file) */
   dates: () => call<{ price_through?: string | null; broker_through?: string | null }>('GET', '/api/terminal/v1/state'),

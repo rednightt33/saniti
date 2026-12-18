@@ -42,9 +42,9 @@ const ALERTS = [
   mk(6, 'Close Crossing 1,050', 'EEEQ', '4h', 'paused', 'minute', price, null, null),
 ];
 const EVENTS = [
-  { event_id: 3, alert_id: ALERTS[0].alert_id, alert_name: ALERTS[0].name, ticker: 'AAAQ', timeframe: '1D', fired_at: iso(now - 3600e3), bar_time: '2026-12-17', data_date: null, late: false, data_words: '1D bar of 2026-12-17', message: 'Close 2,560 crossed the line at 2,548', sent: { toast: 'sent', browser: 'sent' }, read_at: null },
+  { event_id: 3, alert_id: ALERTS[0].alert_id, alert_name: ALERTS[0].name, ticker: 'AAAQ', timeframe: '1D', fired_at: iso(now - 3600e3), bar_time: '2026-12-17', data_date: null, late: false, data_words: '1D bar of Thu 17 Dec', message: 'Close 2,560 crossed the line at 2,548', sent: { toast: 'sent', browser: 'sent' }, read_at: null },
   { event_id: 2, alert_id: ALERTS[2].alert_id, alert_name: ALERTS[2].name, ticker: 'AAAQ', timeframe: '1D', fired_at: iso(now - 9000e3), bar_time: null, data_date: '2026-12-16', late: false, data_words: 'Broker data of Wed 16 Dec', message: 'Net % 13.4% crossed 12.7%', sent: { toast: 'sent', email: 'email_failed' }, read_at: iso(now) },
-  { event_id: 1, alert_id: ALERTS[5].alert_id, alert_name: ALERTS[5].name, ticker: 'EEEQ', timeframe: '4h', fired_at: iso(now - 4 * 864e5), bar_time: '2026-12-13 09:00', data_date: null, late: false, data_words: '4h bar of 2026-12-13 09:00', message: 'Not sent: outside the schedule', sent: { toast: 'muted_schedule' }, read_at: iso(now) },
+  { event_id: 1, alert_id: ALERTS[5].alert_id, alert_name: ALERTS[5].name, ticker: 'EEEQ', timeframe: '4h', fired_at: iso(now - 4 * 864e5), bar_time: '2026-12-13 09:00', data_date: null, late: false, data_words: '4h bar of Sat 13 Dec, 09:00', message: 'Not sent: outside the schedule', sent: { toast: 'muted_schedule' }, read_at: iso(now) },
 ];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 

@@ -128,15 +128,29 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
      is already open (a storage event of the tab's frames). Taken only on the alert's own ticker: when the page also
      changed the ticker, the Terminal built again on it takes the key. */
   const OPEN_KEY = 'edge-alert-open';
+  /* ERRORS P2-01: every Terminal frame of the tab shares the key; only the one the user is shown takes it (a frame in a
+     hidden workspace tab has no box), and an id is taken before its alert is read, so two frames on one ticker do not both
+     open it. The frame the shell shows after the page's request takes it then (its resize, or the next look within 8 s). */
+  const shown = () => {
+    if (document.visibilityState !== 'visible' || innerWidth < 1 || innerHeight < 1) return false;
+    try { const fe = window.frameElement as HTMLElement | null; return !fe || (fe.getClientRects().length > 0 && getComputedStyle(fe).visibility !== 'hidden') }
+    catch { return true }                                       // not framed by EDGE: the page itself
+  };
   const takeOpen = () => {
     let v: string | null = null;
     try { v = sessionStorage.getItem(OPEN_KEY) } catch { return }
-    if (!v) return;
-    const take = () => { try { sessionStorage.removeItem(OPEN_KEY) } catch { /* storage off */ } };
-    if (v === 'new') { take(); open(); return }
-    alertsApi.get(v).then(a => { if (a.ticker === ticker) { take(); edit(a) } }, () => take());
+    if (!v || !shown()) return;
+    const known = v === 'new' ? null : alerts.find(a => a.alert_id === v);
+    if (known && known.ticker !== ticker) return;              // another ticker's alert: the Terminal built on it takes it
+    try { sessionStorage.removeItem(OPEN_KEY) } catch { /* storage off */ }
+    if (v === 'new') { open(); return }
+    alertsApi.get(v).then(a => { if (a.ticker === ticker) edit(a); else try { sessionStorage.setItem(OPEN_KEY, v!); looks = 99 } catch { /* storage off */ } }, () => { /* gone: nothing to open */ });
   };
-  setTimeout(takeOpen, 0);
-  addEventListener('storage', e => { if (e.key === OPEN_KEY && e.newValue) setTimeout(takeOpen, 300) });
+  let looks = 0, lookT = 0;
+  const lookFor = () => { clearTimeout(lookT); looks = 0; const go = () => { takeOpen(); let v: string | null = null; try { v = sessionStorage.getItem(OPEN_KEY) } catch { /* off */ }
+    if (v && ++looks < 32) lookT = window.setTimeout(go, 250) }; lookT = window.setTimeout(go, 0) };
+  lookFor();
+  addEventListener('storage', e => { if (e.key === OPEN_KEY && e.newValue) lookFor() });
+  addEventListener('resize', () => takeOpen());
   return { open, edit, byDrawing: () => alertsByDrawing(alerts, ticker), refresh, onChange: fn => { watchers.push(fn) } };
 }

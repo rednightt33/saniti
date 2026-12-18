@@ -27,6 +27,9 @@ const msg = (e: unknown, dflt: string) => (e instanceof AlertsError ? e.message 
 export function start(api: Api, PAGE: HTMLElement) {
   let alerts: Alert[] = [], limits: Limits | null = null, held = 0, events: AlertEvent[] = [], unread = 0, failed: string | null = null;
   let tab: 'alerts' | 'log' = 'alerts', group: M.Group | 'all' = 'all', ticker = '', kind: M.Kind | '' = '', query = '';
+  let savedSettings: Settings | null = null;
+  let eventsDays = 0, logBusy = false;
+  const CSV_ROWS = 10000;                                    // ERRORS P2-08: app/alerts.py log_csv's cap
   let logDays = 7, logTicker = '', logQuery = '', logDir: 1 | -1 = -1, brokerThrough: string | null = null, logTotal = 0, logMore = false, stale: string | null = null;
   let sort: SortKey[] = [{ k: 'last', dir: -1 }];
   const picked = new Set<string>();
@@ -52,21 +55,35 @@ export function start(api: Api, PAGE: HTMLElement) {
   }
 
   /* ---------- data ---------- */
-  async function load() {
+  /* ERRORS P2-03: each read carries its number; an answer that comes after a later read was asked (another period, a refresh)
+     is dropped, so the period shown is the period chosen. ERRORS P2-04: a refresh of the same period keeps the older rows the
+     reader opened with Show older (merged by event id), so the place and the foot stay. */
+  let loadSeq = 0;
+  async function load(): Promise<boolean> {
+    const seq = ++loadSeq, days = logDays;
     try {
-      const [l, g] = await Promise.all([api.list(), api.log(logDays)]);
-      alerts = l.alerts; limits = l.limits; held = l.held ?? l.alerts.length; events = g.events; unread = g.unread; failed = null; stale = null;
-      logTotal = g.total ?? g.events.length; logMore = !!g.more;
+      const [l, g] = await Promise.all([api.list(), api.log(days)]);
+      if (seq !== loadSeq) return false;
+      const newest = g.events.reduce((m, x) => Math.min(m, x.event_id), Infinity);
+      const older = days === eventsDays && events.length > g.events.length ? events.filter(x => x.event_id < newest) : [];
+      alerts = l.alerts; limits = l.limits; held = l.held ?? l.alerts.length; unread = g.unread; failed = null; stale = null;
+      events = [...g.events, ...older]; eventsDays = days;
+      logTotal = g.total ?? g.events.length; logMore = older.length ? logMore : !!g.more;
     } catch (e) {
+      if (seq !== loadSeq) return false;
       failed = msg(e, 'The alerts could not be read. Try again in a minute.');
       // ERRORS P-03: a refresh that fails while alerts are shown says that what is shown may be old
       if (alerts.length) stale = `Not refreshed at ${M.whenWords(new Date().toISOString())}: ${failed}`;
     }
-    // the broker data's date for the head's pill (a Flow alert reads it); none when it cannot be read: the pill is left out
-    try { brokerThrough = (await api.dates()).broker_through || null } catch { brokerThrough = null }
+    // the broker data's date for the head's pill (a Flow alert reads it); none when it cannot be read: the pill is left out;
+    // and the notification settings, so their window opens at once (the user 2026-12-18: a delay before it appeared)
+    const [dates, st] = await Promise.allSettled([api.dates(), api.settings()]);
+    brokerThrough = dates.status === 'fulfilled' ? dates.value.broker_through || null : null;
+    if (st.status === 'fulfilled') savedSettings = st.value.settings || {};
     for (const id of [...picked]) if (!alerts.some(a => a.alert_id === id)) picked.delete(id);
+    return seq === loadSeq;
   }
-  async function reload() { await load(); render() }
+  async function reload() { if (await load()) render() }
 
   /* ---------- the parts ---------- */
   const logo = (t: string) => {
@@ -90,7 +107,7 @@ export function start(api: Api, PAGE: HTMLElement) {
   function tabs() {
     return `<div class="tabs" role="tablist" aria-label="Alerts and log">
       <button role="tab" data-act="tab" data-v="alerts" aria-selected="${tab === 'alerts'}" class="${tab === 'alerts' ? 'on' : ''}">Alerts<span class="cnt">${alerts.length}</span></button>
-      <button role="tab" data-act="tab" data-v="log" aria-selected="${tab === 'log'}" class="${tab === 'log' ? 'on' : ''}">Log<span class="cnt">${events.length}</span>${unread ? `<span class="pill neg newn">${unread} new</span>` : ''}</button></div>`;
+      <button role="tab" data-act="tab" data-v="log" aria-selected="${tab === 'log'}" class="${tab === 'log' ? 'on' : ''}">Log<span class="cnt">${logTotal}</span>${unread ? `<span class="pill neg newn">${unread} new</span>` : ''}</button></div>`;
   }
   const tickersOf = (xs: { ticker: string }[]) => [...new Set(xs.map(x => x.ticker))].sort();
   const shown = () => alerts.filter(a => (group === 'all' || M.groupOf(a.status) === group) && (!ticker || a.ticker === ticker)
@@ -104,6 +121,8 @@ export function start(api: Api, PAGE: HTMLElement) {
   const th = (k: string, l = '') => { const mk = sortMark(sort, k);
     return `<th class="sort ${l}${mk ? ' on' : ''}" data-act="sort" data-k="${k}" tabindex="0" aria-sort="${mk ? (mk.includes('▲') ? 'ascending' : 'descending') : 'none'}"><span class="thl">${LABEL[k]}${mk ? `<span class="arr">${mk}</span>` : ''}</span></th>` };
 
+  // ERRORS P2-11 (d): the note stands under both tabs, as the page mockup draws it
+  const PNOTE = `<div class="pnote">${ic('info')}<span>Alerts made on a chart drawing follow the drawing; open the chart to move it. Removing the drawing removes its alert.</span></div>`;
   function alertsView() {
     // UD343 (ALERTS_PAGE_MOCKUP "Keadaan lain"): the empty state's way is the Terminal (an alert is made on a chart)
     if (!alerts.length) return `<div class="card empty"><strong>No alerts yet</strong>Make one on a chart: right-click a drawing or an indicator, or press Alt+A in the Terminal.
@@ -132,10 +151,10 @@ export function start(api: Api, PAGE: HTMLElement) {
       <th class="chk"><input type="checkbox" data-act="pickall" aria-label="Select every alert shown" ${all ? 'checked' : ''}></th>${th('name', 'l')}${th('ticker', 'l')}${th('tf', 'l')}${th('trigger', 'l')}
       <th class="l">Sends</th>${th('status', 'l')}${th('last')}${th('exp')}<th class="act"></th></tr></thead><tbody>${rows.length ? body : none}</tbody></table></div>
       <div class="lgd"><span>Showing ${rows.length} of ${alerts.length}${sort.length ? DOT + esc(sortNote(sort, k => LABEL[k] || k) || `sorted by ${LABEL[sort[0].k]} ${sort[0].dir < 0 ? '▼' : '▲'}`) : ''}</span><span class="sp"></span><span>${used}</span></div></div>
-      <div class="pnote">${ic('info')}<span>Alerts made on a chart drawing follow the drawing; open the chart to move it. Removing the drawing removes its alert.</span></div>`;
+      ${PNOTE}`;
   }
   function logView() {
-    if (logTicker && !events.some(e => e.ticker === logTicker)) logTicker = '';
+    if (logTicker && !events.some(e => e.ticker === logTicker) && !alerts.some(a => a.ticker === logTicker)) logTicker = '';
     const q = logQuery.toLowerCase();
     const rows = events.filter(e => (!logTicker || e.ticker === logTicker) && (!q || `${e.alert_name} ${e.ticker} ${e.message}`.toLowerCase().includes(q)))
       .sort((x, y) => (Date.parse(x.fired_at) - Date.parse(y.fired_at)) * logDir);
@@ -144,7 +163,7 @@ export function start(api: Api, PAGE: HTMLElement) {
       <input class="inp" data-act="logquery" type="search" placeholder="Search the log" aria-label="Search the log" value="${esc(logQuery)}">
       ${dd('logticker', logTicker || 'All tickers', !!logTicker)}<span class="grow"></span>
       <button class="btn sm ghost" data-act="readall" ${unread ? '' : 'disabled'}>Mark all read</button>
-      <a class="btn sm" href="${esc(api.csv(logDays, logTicker))}" download>${ic('down')}Export CSV</a></div>`;
+      <a class="btn sm" href="${esc(api.csv(logDays, logTicker, logQuery))}" download title="${logTotal > CSV_ROWS ? `The newest ${CSV_ROWS.toLocaleString('en-US')} firings of the period` : 'The firings of the period, as filtered'}">${ic('down')}Export CSV${logTotal > CSV_ROWS ? ` (newest ${CSV_ROWS.toLocaleString('en-US')})` : ''}</a></div>`;
     // an unread firing: a blue dot and its name bold; Sent: the channels that went as icons, what did not as pills
     const sent = (e: AlertEvent) => { const p = M.sentParts(e.sent); return (via(p.went) + p.not.map(n => `<span class="pill${/failed|not sent/i.test(n) ? ' neg' : ''}">${esc(n)}</span>`).join('')) || '—' };
     const body = rows.map(e => `<tr data-ev="${e.event_id}" class="${e.read_at ? 'read' : 'unread'}"><td class="l mono"><span class="ud${e.read_at ? ' read' : ''}"${e.read_at ? '' : ' title="Not read yet"'}></span>${esc(M.whenWords(e.fired_at))}</td>
@@ -153,7 +172,7 @@ export function start(api: Api, PAGE: HTMLElement) {
     const none = `<tr class="norow"><td colspan="6" class="empty">${q || logTicker ? 'No firing matches the search.' : `No alert fired ${logDays === 1 ? 'today' : `in ${logDays === 90 ? 'the 90 days kept' : `${logDays} days`}`}.`}</td></tr>`;
     const mk = logDir < 0 ? '▼' : '▲';
     return `<div class="card tcard">${flt}<div class="tbl-wrap"><table class="tbl o1"><thead><tr><th class="l sort on" data-act="logsort" tabindex="0" aria-sort="${logDir < 0 ? 'descending' : 'ascending'}"><span class="thl">Time (WIB)<span class="arr">${mk}</span></span></th><th class="l">Alert</th><th class="l">Ticker</th><th class="l">Message</th><th class="l">Data of</th><th class="l">Sent</th></tr></thead>
-      <tbody>${rows.length ? body : none}</tbody></table></div><div class="lgd"><span>${rows.length} of ${logTicker || q ? `${events.length} loaded` : logTotal} ${logDays === 1 ? 'today' : `in ${logDays === 90 ? '90 days' : `${logDays} days`}`}${DOT}the log is kept for 90 days</span><span class="sp"></span>${logMore ? '<button class="btn sm" data-act="logmore">Show older</button>' : ''}</div></div>`;
+      <tbody>${rows.length ? body : none}</tbody></table></div><div class="lgd"><span>${rows.length} of ${logTicker || q ? `${events.length} loaded` : logTotal} ${logDays === 1 ? 'today' : `in ${logDays === 90 ? '90 days' : `${logDays} days`}`}${DOT}the log is kept for 90 days</span><span class="sp"></span>${logMore ? '<button class="btn sm" data-act="logmore">Show older</button>' : ''}</div></div>${PNOTE}`;
   }
   function render() {
     closeMenu();
@@ -210,7 +229,7 @@ export function start(api: Api, PAGE: HTMLElement) {
       else if (k === 'dup') {
         // ERRORS P-06: a copy of an alert whose expiry has passed is made without it (a past expiry is refused), and says so
         const past = !!a.expires_at && Date.parse(a.expires_at) <= Date.now();
-        await act(() => api.create(past ? { ...a, expires_at: null } : a, `${a.name} (copy)`).then(() => undefined), `Duplicated ${esc(a.name)}${past ? ' without its past expiry' : ''}`);
+        await act(() => api.create(past ? { ...a, expires_at: null } : a, M.copyName(a.name)).then(() => undefined), `Duplicated ${esc(a.name)}${past ? ' without its past expiry' : ''}`);
       }
       else if (k === 'pause') await act(() => api.patch(a, { status: 'paused' }).then(() => undefined), `Paused ${esc(a.name)}`);
       else if (k === 'resume') await act(() => api.patch(a, { status: 'active' }).then(() => undefined), `${esc(a.name)} is on again`);
@@ -218,7 +237,9 @@ export function start(api: Api, PAGE: HTMLElement) {
     };
   }
   async function act(fn: () => Promise<void>, done: string | (() => string), undo?: () => void) {
-    try { await fn(); await reload(); toast(typeof done === 'function' ? done() : done, undo) } catch (e) { toast(esc(msg(e, 'Not changed. Try again in a minute.'))) }
+    try { await fn(); await reload(); toast(typeof done === 'function' ? done() : done, undo) }
+    // ERRORS P2-06: refused (changed or deleted elsewhere): the list is read again, so the next try acts on what is there
+    catch (e) { toast(esc(msg(e, 'Not changed. Try again in a minute.'))); await reload() }
   }
 
   /* ---------- dialogs ---------- */
@@ -248,7 +269,7 @@ export function start(api: Api, PAGE: HTMLElement) {
       : drawn.length > 1 ? `The drawings of ${drawn.length} of them stay on the chart without their alerts.` : '';
     dialog(`Delete ${list.length === 1 ? 'alert' : `${list.length} alerts`}`, `<div class="dialog-head"><strong>Delete ${list.length === 1 ? `“${esc(list[0].name)}”` : `${list.length} alerts`}?</strong>
       <span class="note">${esc(names)}. ${list.length === 1 ? 'Its log stays.' : 'Their log stays.'}</span></div>
-      ${drawnWords ? `<div class="dialog-body">${drawnWords}</div>` : ''}
+      ${drawnWords ? `<div class="dialog-body dmsg">${drawnWords}</div>` : ''}
       <div class="dialog-foot"><button class="btn" data-close data-first>Cancel</button><button class="btn danger" data-ok>Delete ${list.length === 1 ? 'alert' : `${list.length} alerts`}</button></div>`,
       (box, close) => { (box.querySelector('[data-ok]') as HTMLElement).onclick = async () => {
         close(); const ids = list.map(a => a.alert_id);
@@ -256,9 +277,14 @@ export function start(api: Api, PAGE: HTMLElement) {
         ids.forEach(i => picked.delete(i));
       } });
   }
+  /* the user 2026-12-18 ("ketika mengklik notification settings ... ada delay sekian milisecond sampai pop-up box keluar"):
+     the window opened only after the settings were read from the server on the click. They are read with the page (load)
+     and the window opens at once from them; a page whose settings could not be read reads them now (the one wait left). */
   async function settingsDialog() {
-    let s: Settings = {};
-    try { s = (await api.settings()).settings || {} } catch (e) { toast(esc(msg(e, 'The settings could not be read. Try again in a minute.'))); return }
+    let s: Settings = savedSettings ?? {};
+    if (!savedSettings) {
+      try { s = savedSettings = (await api.settings()).settings || {} } catch (e) { toast(esc(msg(e, 'The settings could not be read. Try again in a minute.'))); return }
+    }
     const n = s.notify || { toast: true, browser: true, email: false, sound: null }, sc = s.schedule || { mode: '24/7' as const };
     const days = sc.days || [1, 2, 3, 4, 5], DAYN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const perm = typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;
@@ -282,7 +308,7 @@ export function start(api: Api, PAGE: HTMLElement) {
         const notify = { toast: get('toast').checked, browser: get('browser').checked, email: get('email').checked, sound: ((box.querySelector('[data-n="sound"]') as HTMLSelectElement).value || null) as Notify['sound'] };
         const schedule = mode === 'custom' ? { mode, days: [...box.querySelectorAll<HTMLInputElement>('[data-day]')].filter(x => x.checked).map(x => +x.dataset.day!),
           from: (box.querySelector('[data-from]') as HTMLInputElement).value, to: (box.querySelector('[data-to]') as HTMLInputElement).value } : { mode };
-        try { await api.putSettings({ notify, schedule } as Settings); close(); toast('Notification settings saved') }
+        try { savedSettings = (await api.putSettings({ notify, schedule } as Settings)).settings || { notify, schedule } as Settings; close(); toast('Notification settings saved') }
         catch (e) { const err = box.querySelector('.err') as HTMLElement; err.hidden = false; err.textContent = msg(e, 'Not saved. Try again in a minute.') }
       };
     });
@@ -293,7 +319,11 @@ export function start(api: Api, PAGE: HTMLElement) {
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-act]'), row = (e.target as HTMLElement).closest<HTMLElement>('tr[data-id]');
     const a = row ? alerts.find(x => x.alert_id === row.dataset.id) : undefined;
     const act_ = el?.dataset.act;
-    if (!act_ && a) { openTerminal(a.ticker, a.timeframe); return }             // a row opens its chart
+    // a row opens its chart; ERRORS P2-07: not from its selection cell (a click beside the box ticks it) nor its ⋯ cell
+    const cell = (e.target as HTMLElement).closest('td');
+    if (!act_ && a && cell?.classList.contains('chk')) { picked.has(a.alert_id) ? picked.delete(a.alert_id) : picked.add(a.alert_id); render(); return }
+    if (!act_ && a && cell?.classList.contains('act')) return;
+    if (!act_ && a) { openTerminal(a.ticker, a.timeframe); return }
     switch (act_) {
       case 'tab': tab = el!.dataset.v as typeof tab; render(); break;
       case 'group': group = el!.dataset.v as typeof group; render(); break;
@@ -308,13 +338,20 @@ export function start(api: Api, PAGE: HTMLElement) {
         if (MENU && el!.getAttribute('aria-expanded') === 'true') { closeMenu(); break }
         if (v === 'ticker') openChoices(el!, tickersOf(alerts), ticker, 'All tickers', x => { ticker = x });
         else if (v === 'kind') openChoices(el!, M.KINDS, kind, 'All kinds', x => { kind = x as typeof kind });
-        else if (v === 'logticker') openChoices(el!, tickersOf(events), logTicker, 'All tickers', x => { logTicker = x });
+        else if (v === 'logticker') openChoices(el!, tickersOf([...events, ...alerts]), logTicker, 'All tickers', x => { logTicker = x });   // ERRORS P2-04
         break;
       }
       case 'logsort': logDir = logDir < 0 ? 1 : -1; render(); break;
       case 'logmore': {
-        const oldest = events.reduce((m, x) => Math.min(m, x.event_id), Infinity);
-        try { const g = await api.log(logDays, oldest); events = [...events, ...g.events]; logMore = !!g.more; render() } catch (err) { toast(esc(msg(err, 'The older rows could not be read. Try again in a minute.'))) }
+        // ERRORS P2-02: one read at a time (the button is off while it runs), its rows merged by event id
+        if (logBusy) break;
+        logBusy = true; el!.setAttribute('disabled', ''); el!.setAttribute('aria-busy', 'true');
+        const oldest = events.reduce((m, x) => Math.min(m, x.event_id), Infinity), days = logDays;
+        try {
+          const g = await api.log(days, oldest);
+          if (days === logDays) { const have = new Set(events.map(x => x.event_id)); events = [...events, ...g.events.filter(x => !have.has(x.event_id))]; logMore = !!g.more }
+        } catch (err) { toast(esc(msg(err, 'The older rows could not be read. Try again in a minute.'))) }
+        finally { logBusy = false; render() }
         break;
       }
       case 'bulk': {

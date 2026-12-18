@@ -85,3 +85,16 @@ tr.read td .nm{font-weight:500;color:var(--text-2)}
   .flt .seg{width:100%}
   .flt .seg button{flex:1 1 auto;min-width:0;padding-left:4px;padding-right:4px;white-space:nowrap}
 }
+
+/* ERRORS P2-11 (the re-check's comparison of computed styles with ALERTS_PAGE_MOCKUP.html, 2026-12-18): the subtitle 2 px under
+   the title, 16 px from the tabs to the card, the foot as the mockup's (12/14 px, 11.5 px words, 42 px), the sort mark a
+   10 px glyph after a space, the row menu 220 px with ink icons, the delete dialog's sentence 12.5 px in text-2, and the
+   empty state's buttons 28 px with 12 px words */
+.head p{margin:2px 0 0}
+.tabs{margin-bottom:16px}
+.lgd{min-height:42px;box-sizing:border-box;padding:var(--s-6) var(--s-7);font-size:var(--fs-sm)}
+.tbl th .arr{margin-left:.3em;font-size:10px}
+.pop{min-width:220px}
+.pop .menu-item .ic{color:var(--text)}
+.dialog .dialog-body.dmsg{font-size:12.5px;line-height:1.5;color:var(--text-2)}
+.card.empty .row .btn.sm{flex:none;width:auto;height:28px;padding:0 9px;font-size:12px}
