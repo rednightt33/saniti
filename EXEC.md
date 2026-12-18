@@ -24554,6 +24554,30 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
           industri, detektor, tes dan kausalitas, galeri dan verifikator, ukur lawan titik masuk acak, tanda, sambungan ke
           halaman dan Terminal, versi mesin dan tripwire, catatan, rilis). AGENTS.md mewajibkan membacanya dan memperbaruinya
           dalam commit yang sama; sebuah tes gagal bila satu tipe `PATTERN_TYPES` tidak punya barisnya. Menunggu go user.
+      - User 2026-12-18 (verbatim): "Apakah saat ini dipisahkan yang mana bullish flag bearish flag, dan yang tight." Dijawab:
+        enam tipe terpisah di keluarga Flag and pennant (CP17 C), terpisah di heatmap, tabel, filter dan pengukuran; satu tiang
+        memberi flag ATAU pennant, tight flag keluarga lain sehingga bisa dilaporkan di samping flag pada tiang yang sama
+        (berapa sering: belum diukur).
+      - User 2026-12-18 (verbatim): "tight kita exclude untuk time frame di bawah 1 jam. Also, nanti please ensure mengklik heat
+        map di sebelah kanan secara otomatis akan memfilter pattern table di bawah. Kemudian untuk stage active, dan confirm
+        kita bisa jadikan satu saja. Hilangkan teks yang saya screenshot [baris "Default order: new breakouts first, then
+        closest to the breakout. Click headers to sort by up to three columns; a second click turns one round, a third takes
+        it out."]. Kemudian boleh saya tahu bagaimana pattern worker currently work. apakah benar pemahaman saya, misalkan
+        ada user yang previously melakukan scan. Dan hasil scan ini semuanya di-store di somewhere. Jadi ketika ada another
+        user visit the scanner pattern scan page, result dari user satunya lagi yang sudah di-scan, akan keluar. Jadi scanner
+        tidak perlu melakukan scan untuk hasil yang sama Sampai dengan user yang baru melakukan screen sendiri."
+        - **PS-R8 tight flag tidak di timeframe di bawah 1 jam** (15m; di Terminal juga 5m). Cakupan ditanyakan sebagai CP68.
+        - **PS-R9 klik heatmap memfilter tabel**: sudah dibangun (`pattern_scan/src/heatmap.ts` `hooks.pick`, `app.ts`:
+          angka sebuah bentuk memfilter timeframe dan tipe itu, angka keluarga memfilter bentuk-bentuknya pada arah itu,
+          nama bentuk memfilter kedua arahnya; nama keluarga membuka/menutup). Diperiksa lagi pada cek 1:1.
+        - **PS-R10 stage Active dan Confirmed digabung**: arti ditanyakan sebagai CP67.
+        - **PS-R11 kalimat "Default order: …" di bawah judul tabel dihapus** (`pattern_scan/src/table.ts:136`); baris
+          "Ranked by … · Clear sort" tetap muncul saat user mengurutkan (UI_TABLES_LAYOUT T9).
+        - Cara kerja pattern-worker dijawab dari kode (CP56, `app/pattern_scan.py`): hasil disimpan per (timeframe, profil,
+          versi data, versi mesin) di `edge_bff.pattern_scan_results`, dipakai bersama semua user dan diisi juga oleh scan per
+          jam (Strict) begitu data berubah; Screen dijawab dari simpanan bila datanya terbaru, worker hanya memindai bila data
+          baru belum dipindai, profil Loose pertama kali untuk data itu, atau mesin berubah; scan yang sedang berjalan dibagi
+          oleh semua yang meminta; filter tidak pernah memindai ulang.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
