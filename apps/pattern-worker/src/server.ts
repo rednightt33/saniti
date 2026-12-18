@@ -1,7 +1,7 @@
 /* The pattern-worker's private HTTP API (EXEC-CHART-PATTERNS CP55 B, the user 2026-12-17: "B — Worker hanya untuk halaman
    Pattern Scan"; verification/pattern_scan/CONTRACT.md section 2). edge-bff (app/pattern_scan.py) is its only caller, on
    the private network; the browser never reaches it. It holds the latest publication's bars (the daily bars in a
-   bars-only snapshot, the 4h and 1h intraday frames loaded on first use) and scans them for the chart patterns of the
+   bars-only snapshot, the 4h, 1h and 15m intraday frames loaded on first use) and scans them for the chart patterns of the
    EDGE engine; it computes nothing else, so the screener-worker (the Screener's) computes no pattern.
 
    GET  /health        no key: {ok, versions, published_at, data_versions, refresh, scans}

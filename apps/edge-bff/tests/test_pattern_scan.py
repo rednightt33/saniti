@@ -37,8 +37,8 @@ from test_principal import make_user, sign_in
 KEY = 's' * 40
 PROXY = 'p' * 40
 EVENT_KEY = 'e' * 40
-PRICE, H4, H1 = 'a' * 64, 'b' * 64, 'c' * 64
-AS_OF = {'1D': '2026-10-27', '4h': '2026-10-27 13:00', '1h': '2026-10-27 15:00'}
+PRICE, H4, H1, M15 = 'a' * 64, 'b' * 64, 'c' * 64, 'd' * 64
+AS_OF = {'1D': '2026-10-27', '4h': '2026-10-27 13:00', '1h': '2026-10-27 15:00', '15m': '2026-10-27 15:45'}
 BARS = {'ticker': 'AAAA', 'tf': '1D', 't': ['2026-10-26', '2026-10-27'], 'o': [1, 2], 'h': [2, 3], 'l': [1, 1], 'c': [2, 2], 'v': [10, 20]}
 ROUTES = (('POST', '/api/pattern-scan/v1/scan', {'timeframes': ['1D'], 'profile': 'strict'}),
           ('GET', '/api/pattern-scan/v1/scan/' + '0' * 32, None), ('GET', '/api/pattern-scan/v1/bars?ticker=AAAA&tf=1D', None),
@@ -64,7 +64,7 @@ class FakeWorker:
         self.engine = 'cp-0.1.0'                                         # the engine version its results carry (CP60 B)
         self.state = publication()
         self.rows = {'1D': [row('AAAA', '1D', 'p1', 'forming', '2026-10-27')], '4h': [row('BBBB', '4h', 'q1', 'awaiting', '2026-10-27 09:00')],
-                     '1h': []}
+                     '1h': [], '15m': [row('CCCC', '15m', 'r1', 'forming', '2026-10-27 15:30')]}
         worker = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -154,13 +154,15 @@ class FakeWorker:
         self.server.server_close()
 
 
-def publication(price=PRICE, h4=H4, h1=None, finished='2026-10-27T13:03:23Z'):
+def publication(price=PRICE, h4=H4, h1=None, finished='2026-10-27T13:03:23Z', m15=None):
     entry = lambda sha: {'key': f'v1/xsection/x.{sha[:16]}.json.gz', 'sha256': sha, 'bytes': 10, 'rows': 1, 'as_of': None}
     x = {'price': entry(price), 'actions': entry('d' * 64)}
     if h4:
         x['intraday-4h'] = entry(h4)
     if h1:
         x['intraday-1h'] = entry(h1)
+    if m15:
+        x['intraday-15m'] = entry(m15)
     return {'finished_at': finished, 'price_through': '2026-10-27', 'broker_through': None, 'broker_behind_sessions': 0, 'xsection': x,
             'refs': None, 'intraday': None}
 
@@ -210,8 +212,13 @@ def test_the_data_version_rule_is_the_workers():
     assert pattern_scan.data_version('1D', 'a' * 64, None) == '12b01414f0590d7c939fccde09a75100'
     assert pattern_scan.data_version('4h', 'a' * 64, 'b' * 64) == 'a3fa1e1e96375ba5a6370b6d5365cf6b'
     assert pattern_scan.data_version('1h', 'a' * 64, 'c' * 64) == 'c601b85dba1ceb9c3102bc29f42e19ce'
+    assert pattern_scan.data_version('15m', 'a' * 64, 'd' * 64) == '0f783efa0a6d55c407c989a49d72e24c'
     assert pattern_scan.data_versions(publication(h1=H1)) == {'1D': '12b01414f0590d7c939fccde09a75100',
                                                              '4h': 'a3fa1e1e96375ba5a6370b6d5365cf6b', '1h': 'c601b85dba1ceb9c3102bc29f42e19ce'}
+    # CP63: the 15m file is read as the others (the order: the daily, then the intraday from the longest)
+    assert pattern_scan.data_versions(publication(h1=H1, m15=M15)) == {'1D': '12b01414f0590d7c939fccde09a75100',
+        '4h': 'a3fa1e1e96375ba5a6370b6d5365cf6b', '1h': 'c601b85dba1ceb9c3102bc29f42e19ce', '15m': '0f783efa0a6d55c407c989a49d72e24c'}
+    assert pattern_scan.TIMEFRAMES == ('1D', '4h', '1h', '15m')
     assert pattern_scan.data_versions({'xsection': None}) == {} and pattern_scan.data_versions(None) == {}
 
 
@@ -333,7 +340,7 @@ def test_stored_answers_the_newest_stored_results_as_they_are_with_their_freshne
     worker.state = publication(price='9' * 64, finished='2026-10-28T13:03:23Z')
     c.app.state.pattern_scan.state_at = -1e18
     assert c.get('/api/pattern-scan/v1/stored?timeframes=1D&profile=strict').json()['stored']['1D']['fresh'] is False
-    for query, field in (('profile=strict', 'timeframes'), ('timeframes=1D,15m&profile=strict', 'timeframes'),
+    for query, field in (('profile=strict', 'timeframes'), ('timeframes=1D,5m&profile=strict', 'timeframes'),
                          ('timeframes=1D,1D&profile=strict', 'timeframes'), ('timeframes=1D&profile=tight', 'profile')):
         r = c.get(f'/api/pattern-scan/v1/stored?{query}')
         assert r.status_code == 422 and r.json()['error']['field'] == field, query
@@ -405,7 +412,8 @@ def test_bodies_keys_tickers_and_timeframes_are_refused_by_field_before_the_work
     for body, field in ((None, 'body'), ([], 'body'), ({'timeframes': ['1D']}, 'profile'),
                         ({'timeframes': ['1D'], 'profile': 'tight'}, 'profile'), ({'timeframes': [], 'profile': 'strict'}, 'timeframes'),
                         ({'timeframes': ['1D', '1D'], 'profile': 'strict'}, 'timeframes'),
-                        ({'timeframes': ['15m'], 'profile': 'strict'}, 'timeframes'),
+                        ({'timeframes': ['5m'], 'profile': 'strict'}, 'timeframes'),
+                        ({'timeframes': ['1D', '4h', '1h', '15m', '1D'], 'profile': 'strict'}, 'timeframes'),
                         ({'timeframes': ['1D', '4h', '1h', '1D'], 'profile': 'strict'}, 'timeframes'),
                         ({'timeframes': '1D', 'profile': 'strict'}, 'timeframes'),
                         ({'timeframes': ['1D'], 'profile': 'strict', 'score': 1}, 'score')):
@@ -414,12 +422,15 @@ def test_bodies_keys_tickers_and_timeframes_are_refused_by_field_before_the_work
         error = r.json()['error']
         assert (error['code'], error['field']) == ('INVALID_INPUT', field), (body, error)
         assert error['message']
+    # the refusal names the timeframes of TIMEFRAMES (CP63: 15m among them), derived, never a list of its own
+    assert '1 to 4 different timeframes of 1D, 4h, 1h, 15m' in c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['5m'], 'profile': 'strict'}).json()['error']['message']
+    assert c.get('/api/pattern-scan/v1/bars?ticker=BBCA&tf=5m').json()['error']['message'] == 'tf is one of 1D, 4h, 1h, 15m.'
     r = c.post('/api/pattern-scan/v1/scan', headers={**c.h, 'Content-Type': 'application/json'}, content=b'{"timeframes": NaN}')
     assert r.status_code == 422 and r.json()['error']['field'] == 'body'
     for key in ('XYZ', 'abc', 'A' * 32, '0' * 65):
         r = c.get(f'/api/pattern-scan/v1/scan/{key}')
         assert r.status_code == 422 and (r.json()['error']['code'], r.json()['error']['field']) == ('INVALID_INPUT', 'key'), key
-    for query, field in (('tf=1D', 'ticker'), ('ticker=bbca&tf=1D', 'ticker'), ('ticker=BBCA', 'tf'), ('ticker=BBCA&tf=15m', 'tf'),
+    for query, field in (('tf=1D', 'ticker'), ('ticker=bbca&tf=1D', 'ticker'), ('ticker=BBCA', 'tf'), ('ticker=BBCA&tf=5m', 'tf'),
                          ('ticker=BBCA-W&tf=1D', 'ticker'), ('ticker=' + 'A' * 13 + '&tf=1D', 'ticker'),
                          ('ticker=BBCA&tf=1D&from=02/03/2026', 'from'), ('ticker=BBCA&tf=1D&from=2026-03-02T09:00', 'from')):
         r = c.get(f'/api/pattern-scan/v1/bars?{query}')
@@ -551,6 +562,62 @@ def test_the_hourly_scan_scans_only_the_timeframes_whose_data_changed_strict_onl
             worker.state = publication(h1=H1, finished='2026-10-27T15:03:23Z')
             assert await s.hourly(WEEKDAY) == {'scanned': ['1h'], 'failed': []}
             assert [x['body'] for x in worker.scans()[n:] if x['method'] == 'POST'] == [{'timeframes': ['1h'], 'profile': 'strict'}]
+        finally:
+            await s.aclose()
+    run(go())
+
+
+def test_15m_is_a_timeframe_of_the_scan_the_bars_and_the_hourly_scan(app, settings, store, worker, database, monkeypatch):
+    """EXEC-CHART-PATTERNS PS-R3, CP63 (the user 2026-12-18: "15"; decided: the worker loads intraday-15m, the hourly scan
+    scans 15m too): a publication with an intraday-15m file serves 15m; a Screen of it is the worker's 15m scan, stored
+    (migration 20261218_020); /stored and /bars take it; the hourly scan scans it when its file changes."""
+    monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.01)
+    c = app
+    worker.state = publication(h1=H1, m15=M15)
+    r = c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['15m', '1h'], 'profile': 'strict'})
+    assert r.status_code == 200, r.text
+    res = r.json()['result']
+    assert list(res['timeframes']) == ['1h', '15m'], 'the fixed order'
+    assert res['timeframes']['15m']['data_version'] == pattern_scan.data_version('15m', PRICE, M15) and [p['id'] for p in res['patterns']] == ['r1']
+    assert [x['body'] for x in worker.scans() if x['method'] == 'POST'] == [{'timeframes': ['1h'], 'profile': 'strict'}, {'timeframes': ['15m'], 'profile': 'strict'}]
+    assert rows_of(database, "SELECT timeframe, as_of FROM edge_bff.pattern_scan_results WHERE timeframe='15m'") == [('15m', '2026-10-27 15:45')]
+    assert rows_of(database, "SELECT timeframe FROM edge_bff.pattern_scan_events WHERE timeframe='15m'") == [('15m',)]
+    stored = c.get('/api/pattern-scan/v1/stored?timeframes=15m&profile=strict')
+    assert stored.status_code == 200 and stored.json()['stored']['15m']['fresh'] is True
+    b = c.get('/api/pattern-scan/v1/bars?ticker=AAAA&tf=15m&from=2026-10-27%2009:15')
+    assert b.status_code == 200 and worker.calls[-1]['query'] == {'ticker': ['AAAA'], 'tf': ['15m'], 'from': ['2026-10-27 09:15']}
+    # the hourly scan: 1D and 4h first stored here, 1h and 15m by the Screen; a new 15m file: only 15m again
+
+    async def go():
+        s = scans_of(settings, store, worker)
+        try:
+            assert await s.hourly(WEEKDAY) == {'scanned': ['1D', '4h'], 'failed': []}
+            n = len(worker.scans())
+            worker.state = publication(h1=H1, m15='9' * 64, finished='2026-10-27T15:48:00Z')
+            assert await s.hourly(WEEKDAY) == {'scanned': ['15m'], 'failed': []}
+            assert [x['body'] for x in worker.scans()[n:] if x['method'] == 'POST'] == [{'timeframes': ['15m'], 'profile': 'strict'}]
+        finally:
+            await s.aclose()
+    run(go())
+
+
+def test_before_the_15m_migration_the_hourly_scan_leaves_15m_out_and_scans_the_others(settings, store, worker, database, monkeypatch):
+    """Migration 20261218_020 widens the tables' timeframe CHECK; until it is applied a 15m claim is refused by the database
+    (CheckViolation): the hourly scan logs pattern_scan_timeframe_not_storable and scans every other timeframe."""
+    monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.01)
+    claim = pattern_scan.PatternStore.claim
+
+    def old_table(self, tf, *args):
+        if tf == '15m':
+            raise psycopg.errors.CheckViolation('new row for relation "pattern_scan_results" violates check constraint')
+        return claim(self, tf, *args)
+    monkeypatch.setattr(pattern_scan.PatternStore, 'claim', old_table)
+    worker.state = publication(h1=H1, m15=M15)
+
+    async def go():
+        s = scans_of(settings, store, worker)
+        try:
+            assert await s.hourly(WEEKDAY) == {'scanned': ['1D', '4h', '1h'], 'failed': [], 'not_storable': ['15m']}
         finally:
             await s.aclose()
     run(go())
@@ -777,6 +844,10 @@ def test_the_migration_grants_the_runtime_role_its_work_and_the_housekeeping_pur
             assert not c.execute("SELECT has_table_privilege('edge_bff_runtime', %s, 'TRUNCATE')", (t,)).fetchone()[0]
         with pytest.raises(psycopg.errors.CheckViolation):
             c.execute("INSERT INTO edge_bff.pattern_scan_results (timeframe, profile, data_version, state, source, site) VALUES ('1D', 'strict', 'XYZ', 'running', 'hourly', 'beta')")
+        with pytest.raises(psycopg.errors.CheckViolation):     # 20261218_020: 1D, 4h, 1h and 15m, nothing else
+            c.execute("INSERT INTO edge_bff.pattern_scan_results (timeframe, profile, data_version, state, source, site) VALUES ('5m', 'strict', %s, 'running', 'hourly', 'beta')", ('0' * 32,))
+        for t in ('pattern_scan_results', 'pattern_scan_events'):
+            assert "'15m'" in c.execute("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = %s", (f'{t}_timeframe_check',)).fetchone()[0]
         with pytest.raises(psycopg.errors.CheckViolation):     # a done row carries its result
             c.execute("INSERT INTO edge_bff.pattern_scan_results (timeframe, profile, data_version, state, source, site) VALUES ('1D', 'strict', %s, 'done', 'hourly', 'beta')", ('0' * 32,))
         c.execute("INSERT INTO edge_bff.pattern_scan_results (timeframe, profile, data_version, state, source, site) VALUES ('1D', 'strict', %s, 'running', 'hourly', 'beta')", ('0' * 32,))

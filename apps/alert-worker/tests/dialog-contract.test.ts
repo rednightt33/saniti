@@ -8,7 +8,8 @@ import * as G from '../../edge-bff/screener/scripts/build-screener-registry.mjs'
 import { Calc } from '../../edge-bff/backtest/src/core/conditions.ts';
 import { LINE_GROUPS, drawingCondition, drawingOps, kindOf, lineCondition, lineOps, signalCondition } from '../../edge-bff/terminal/src/app/alertModel.ts';
 import type { LineChoice, Source } from '../../edge-bff/terminal/src/app/alertModel.ts';
-import { checkConditions, readCondition } from '../src/conditions.ts';
+import { AlertError, checkConditions, readCondition } from '../src/conditions.ts';
+import KINDS from '../../edge-bff/shared/alert-output-kinds.json' with { type: 'json' };
 import { brokerColumns, market } from '../../backtest-worker/tests/lookahead/fixture.ts';
 
 const B = (G as unknown as { fixture(o: object): Record<string, ArrayLike<number>> & { T: string[] } }).fixture({ seed: 5, bars: 300, start: '2024-06-03' });
@@ -76,4 +77,35 @@ test('a drawing condition of each kind the dialog offers', () => {
     const cond = drawingCondition(close, op, 'chart', 'd1', kind === 'fib-retracement' ? 0.618 : undefined);
     ok([{ ...cond, geometry: { id: 'd1', type: kind, ...g } }]);
   }
+});
+
+/* ERRORS M893 (CI red on main 2ea6301c, ERRORS M874: I68 had no alert kind): every output the dialog offers is one the
+   worker reads. The dialog lists an indicator's or a Flow's output when its kind is not `none` (alerts.ts sources, kindOf),
+   with the instance's parameters; the worker resolves it through the Screener's registry (decision 3A), which leaves out
+   a Terminal-only indicator or output (`terminal_only`: I68 by CP55 B; FL49-FL52, FL34's band and FL55/FL56's zero line
+   by the user's "A" of 2026-11-08) and refuses a Flow whose data is not published (FL31's insider data). Such an output is
+   `none`: offered, it reached the person as a refusal at Save ("FL50 is not a flow indicator"). A refusal of a parameter
+   the dialog fills from the chart (FL23's start, a side) is not one: it names the parameter, never the indicator or the
+   output. */
+test('every output with an alert kind is one the worker reads (an output it cannot read is none)', () => {
+  const K = KINDS as unknown as Record<'indicators' | 'flows', Record<string, Record<string, string>>>;
+  const refused: string[] = [];
+  let offered = 0;
+  for (const table of ['indicators', 'flows'] as const) for (const [id, outs] of Object.entries(K[table])) for (const [output, kind] of Object.entries(outs)) {
+    if (kind === 'none') continue;
+    offered += 1;
+    const source: Source = table === 'indicators' ? { kind: 'indicator', indicator: id, output, params: {} } : { kind: 'flow', metric: id, output, params: {} };
+    const cond = kind === 'value' ? lineCondition({ source, op: 'gt', target: { value: 0 } }) : signalCondition({ source, way: 'starts' });
+    try { checkConditions([cond]) } catch (e) {
+      if (!(e instanceof AlertError)) throw e;
+      if (/\.(indicator|metric|output)$/.test(e.field)) refused.push(`${id}.${output} (${kind}): ${e.message}`);
+    }
+  }
+  assert.ok(offered > 250, `the walk reads the kinds file (${offered} offered outputs)`);
+  assert.deepEqual(refused, [], 'outputs the dialog offers and the worker refuses: set their kind to none in apps/edge-bff/shared/alert-output-kinds.json');
+});
+
+test('the check above finds an offered output the worker cannot read (its self-test)', () => {
+  for (const source of [{ kind: 'indicator', indicator: 'I68', output: 'breakout_up', params: {} }, { kind: 'flow', metric: 'FL50', output: 'verdict', params: {} }] as Source[])
+    assert.throws(() => checkConditions([signalCondition({ source, way: 'starts' })]), (e: unknown) => e instanceof AlertError && /\.(indicator|metric)$/.test(e.field));
 });

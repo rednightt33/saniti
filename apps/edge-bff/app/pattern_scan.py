@@ -6,7 +6,7 @@ the result's gzip bytes and counts; the newest two of each kept), answers the pa
 data, runs the hourly scan EDGE issues itself, and writes the port's event of every finished scan
 (edge_bff.pattern_scan_events), sent signed to a consumer when one is configured.
 
-  POST /api/pattern-scan/v1/scan          {timeframes: 1 to 3 of "1D", "4h", "1h", profile: "strict" | "loose"}
+  POST /api/pattern-scan/v1/scan          {timeframes: 1 to 4 of "1D", "4h", "1h", "15m" (TIMEFRAMES), profile: "strict" | "loose"}
        -> 200 {state: "done", key, result} at once when every timeframe's stored result is of the newest data (CP56 (a)),
           else the timeframes that are not are scanned by the worker (one worker scan per timeframe, each stored when it
           ends): 202 {state: "running", key, progress}; CSRF (a write)
@@ -79,7 +79,10 @@ from .screener import ScreenerWorker, WorkerNotReady, WorkerTimeout, WorkerUnava
 logger = logging.getLogger('edge_bff.pattern_scan')
 
 VIEW = 'pattern_scan.view'
-TIMEFRAMES = ('1D', '4h', '1h')                     # CONTRACT.md section 2: the page's timeframes, in their order
+# CONTRACT.md section 2: the timeframes of a scan, in one fixed order (the daily, then the intraday from the longest; the
+# page orders its own display). 15m: EXEC-CHART-PATTERNS PS-R3, CP63 (the user 2026-12-18: "15"; the hourly scan scans it too)
+TIMEFRAMES = ('1D', '4h', '1h', '15m')
+DAILY = '1D'                                        # the timeframe read from the price file; every other one has an intraday-{tf} file
 PROFILES = ('strict', 'loose')
 HOURLY_PROFILE = 'strict'                           # CP56 (2) A: the hourly scan scans Strict only
 KEY = re.compile(r'[0-9a-f]{16,64}')                # a scan key (32 hex); hexadecimal only
@@ -103,7 +106,7 @@ BARS_WAIT_SECONDS = 20 + CONTROL_TIMEOUT
 STATE_SECONDS = 60          # terminal-api's /state read again at most this often (terminal-api re-reads state.json each 60 s)
 TICK_SECONDS = 60           # the loop: the port's deliveries every tick
 HOURLY_SECONDS = 3600       # CP56 (b): the hourly check
-SCAN_DEADLINE_SECONDS = 1200  # an hourly scan of one timeframe (the worker's 1h scan: about 4.5 minutes of one core)
+SCAN_DEADLINE_SECONDS = 1200  # an hourly scan of one timeframe (the worker's 1h or 15m scan: about 4.5 minutes of one core)
 POLL_SECONDS = 5            # the hourly scan asks the worker for its progress this often
 CLAIM_STALE_MINUTES = 30    # a claim no result followed: another instance may take it again
 KEEP_RESULTS = 2            # the newest and the one before it, per timeframe and profile (the "new since" comparison)
@@ -160,8 +163,8 @@ def scan_body(raw):
 def checked_timeframes(tfs):
     if (not isinstance(tfs, list) or not 1 <= len(tfs) <= len(TIMEFRAMES) or any(t not in TIMEFRAMES for t in tfs)
             or len(set(tfs)) != len(tfs)):
-        raise invalid('timeframes', 'timeframes is a list of 1 to 3 different timeframes of 1D, 4h, 1h '
-                                    '(right: ["1D", "4h"]; wrong: ["1D", "1D"] or ["15m"]).')
+        raise invalid('timeframes', f'timeframes is a list of 1 to {len(TIMEFRAMES)} different timeframes of {", ".join(TIMEFRAMES)} '
+                                    '(right: ["1D", "4h"]; wrong: ["1D", "1D"] or ["1d"]).')
     return [t for t in TIMEFRAMES if t in tfs]
 
 
@@ -180,14 +183,14 @@ def data_version(tf, price_sha, intraday_sha):
 
 def data_versions(state):
     """{tf: data version} of every timeframe a publication state (terminal-api GET /state) serves: 1D with its price
-    file, 4h and 1h with their intraday-{tf} files; {} without a price file."""
+    file, the intraday ones of TIMEFRAMES (4h, 1h, 15m) with their intraday-{tf} files; {} without a price file."""
     index = state.get('xsection') if isinstance(state, dict) else None
     index = index if isinstance(index, dict) else {}
     price = (index.get('price') or {}).get('sha256') if isinstance(index.get('price'), dict) else None
     if not isinstance(price, str) or not price:
         return {}
-    out = {'1D': data_version('1D', price, None)}
-    for tf in TIMEFRAMES[1:]:
+    out = {DAILY: data_version(DAILY, price, None)}
+    for tf in (t for t in TIMEFRAMES if t != DAILY):
         e = index.get(f'intraday-{tf}')
         if isinstance(e, dict) and isinstance(e.get('sha256'), str) and e['sha256']:
             out[tf] = data_version(tf, price, e['sha256'])
@@ -734,7 +737,7 @@ class PatternScan:
             return {'skipped': 'state_unreadable'}
         finished_at, versions = newest
         engine = await self.current_engine()
-        todo = []
+        todo, refused = [], []
         for tf in TIMEFRAMES:
             version = versions.get(tf)
             if not version:
@@ -746,10 +749,15 @@ class PatternScan:
                 claim = await asyncio.to_thread(self.results.claim, tf, HOURLY_PROFILE, version, 'hourly')
             except NotStored:
                 return {'skipped': 'no_table'}
+            except psycopg.errors.CheckViolation:
+                # a timeframe the table does not take yet (15m before migration 20261218_020): the others go on
+                logger.warning(json.dumps({'event': 'pattern_scan_timeframe_not_storable', 'timeframe': tf}))
+                refused.append(tf)
+                continue
             if claim is not None:
                 todo.append((tf, version, claim))
         done = await asyncio.gather(*(self.scan_to_end(tf, v, finished_at) for tf, v, _ in todo), return_exceptions=True)
-        out = {'scanned': [], 'failed': []}
+        out = {'scanned': [], 'failed': [], **({'not_storable': refused} if refused else {})}
         for (tf, version, claim), got in zip(todo, done):
             if isinstance(got, BaseException):
                 out['failed'].append({'timeframe': tf, 'error': type(got).__name__})
@@ -853,7 +861,7 @@ class PatternScan:
             if ticker is None or not TICKER.fullmatch(ticker):
                 raise invalid('ticker', 'ticker is 1 to 12 capital letters or digits (right: BBCA; wrong: bbca).')
             if tf not in TIMEFRAMES:
-                raise invalid('tf', 'tf is one of 1D, 4h, 1h.')
+                raise invalid('tf', f'tf is one of {", ".join(TIMEFRAMES)}.')
             start = request.query_params.get('from')
             if start is not None and not BAR_KEY.fullmatch(start):
                 raise invalid('from', "from is a pattern's t_start as the rows give it (right: 2026-03-02 or 2026-03-02 09:00; wrong: 02/03/2026).")

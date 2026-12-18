@@ -1383,10 +1383,11 @@ def test_screener_tab_in_the_browser(configured, store, worker, monkeypatch, tmp
                 page.get_by_role('button', name='Sign In', exact=True).click()
                 tabs = page.locator('.side-nav > button[class*="nav-"]')   # EXEC-NAV-LEFT: the pages' menu on the left, icons only
                 tabs.first.wait_for()
-                # the owner, the beta's admin, is also handed the rail entry of every lab tab, after the shell's own
-                # (EXEC-CHART-PATTERNS CP53 B: catalog/lab_tabs.json, auth.holds_lab_tab; ERRORS M852)
-                lab = [t['label'] for t in lab_tabs.CURRENT.tabs]
-                assert [tabs.nth(k).get_attribute('aria-label') for k in range(tabs.count())] == ['Monitor', 'Terminal', 'Backtest', 'Screener', *lab]
+                # EXEC-CHART-PATTERNS CP53 B (the user 2026-12-17, "membangun dukungan tab lab dulu"): the lab tabs this
+                # admin holds on the beta follow at the end of the rail, in catalog/lab_tabs.json's order (app/lab_tabs.py;
+                # ERRORS M874, M894: Pattern Scan, CI red on main 2ea6301c)
+                assert [tabs.nth(k).get_attribute('aria-label') for k in range(tabs.count())] == [
+                    'Monitor', 'Terminal', 'Backtest', 'Screener', *[t['label'] for t in lab_tabs.CURRENT.tabs]]
                 page.locator('.side-nav button.nav-screener').click()
                 page.wait_for_url(local.origin + '/screener')
                 assert page.locator('.side-nav button.nav-screener').get_attribute('aria-current') == 'page'

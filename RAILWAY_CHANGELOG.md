@@ -1,5 +1,24 @@
 # Railway changelog
 
+## 2026-12-18 — EXEC-REFINE-17DEC and EXEC-FEATURE-ADD-17DEC, the user's answers UD433-UD442 and six CI reds: the beta (`edge-bff`) on `05453e2b`
+
+- **The user's words (2026-12-18):** answering UD433-UD442 and the six reds of CI ("kamu perbaiki"), the deploy "setelah item
+  yang saya remark dijalankan dan sync done dilakukan", then "Jalankan diatas".
+- **Sync:** `origin/main` had moved to `cb4bede0` (EXEC-CHART-PATTERNS: M852 (3)-(5), pattern-worker connected; the beta on
+  `5b6ab40d`, edge-bff `26051504`, recorded by that session). Merged into the session branch (`05453e2b`): conflicts kept
+  both sides; the relay walk takes main's fix (M852 (5), `relays=False`), I68's alert kind stays `none` (ERRORS M893).
+  Before the push: the beta `/version` `5b6ab40d`, the live site `6c739f7f`; nothing WAITING or BUILDING (pattern-worker's
+  `ed0c86d2` on `cb4bede0`, 03:01 UTC, SLEEPING: not this session's, not in this changelog before). Tests on the merged
+  result: edge-bff 127 passed on a disposable Postgres (relay walk, Pattern Scan, tab states, alert kinds, terminal access,
+  lab tabs, releases, live switch); alert-worker 39; records 28; earlier on the same content: Terminal vitest 1816, look_check11
+  and multichart_sync_check PASS, page suites and look checks (Sector, Corporate Actions 77/77, Broker P&L 158/158).
+- **Order:** `main` `cb4bede0` → `05453e2b` (fast-forward): **`edge-bff` (the beta) `5840fb24`** SUCCESS 04:32 UTC (rollback:
+  `26051504` on `5b6ab40d`). Every other service unchanged: no watch path of screener-worker or pattern-worker touched;
+  alert-worker (a test file only) is not GitHub-connected.
+- **Checks (after):** the beta `/version` `05453e2b`, `/ready` 200, the served `edge-session.js` and `edge-workspace.js` equal
+  to the commit; the live site `/version` `6c739f7f` (unchanged). Not checked from the session: the pages signed in as the
+  admin.
+
 ## 2026-12-18 — EXEC-CHART-PATTERNS: the beta (`edge-bff`) on `5b6ab40d`, connected to `pattern-worker` (PATTERN_WORKER_URL / PATTERN_WORKER_KEY); the CI fixes of ERRORS M852 (3)-(5)
 
 - **The user's words (2026-12-18):** "Hubungkan beta sekarang", answering the question that named the push of `main` with the

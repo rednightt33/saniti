@@ -2,7 +2,7 @@
    evidence of accuracy on market data. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FLAG_V0, knownBy, patternSignals, scanPatterns, type PatternConfig, type ScanResult } from '../src/index.ts';
+import { FLAG_V0, FLAG_V0_LOOSE, PATTERN_TYPES, knownBy, patternSignals, scanPatterns, type PatternConfig, type ScanResult } from '../src/index.ts';
 
 interface Raw { O: number[]; H: number[]; L: number[]; C: number[]; V: number[]; T: string[] }
 function fromCloses(closes: number[], wick = 0.2): Raw {
@@ -24,7 +24,7 @@ const show = (r: ScanResult) => JSON.stringify(r.patterns.map(p => [p.id, p.stag
    pullback of 9 in 5 bars, the breakout */
 const TIGHT = path(104, [[106, 10], [104, 10], [100, 4], [130, 8], [121, 5], [145, 8]]);
 
-test('tight flag: a pole, one pullback, a close above the line over the pullback\'s highs; target = line + pole', () => {
+test('tight flag: a pole, one pullback, a close above the line over the pullback\'s highs; target = line + 0.8 x pole (CP69 B)', () => {
   const B = fromCloses(TIGHT), r = scanPatterns(B, ONLY), f = confirmed(r);
   assert.equal(r.health.status, 'ok');
   assert.deepEqual(f.map(p => p.type), ['bullish_tight_flag'], show(r));
@@ -35,7 +35,7 @@ test('tight flag: a pole, one pullback, a close above the line over the pullback
   assert.ok(up.slope < -1, 'the line falls with the pullback (about 1.8 a bar), not level from the top');
   const lineAt = (x: number) => up.a.price + up.slope * (x - up.a.index);
   assert.ok(Math.abs(p.levels.breakout - lineAt(t)) < 1e-9 && Math.abs(p.levels.height - pole) < 1e-9);
-  assert.ok(Math.abs(p.levels.target! - (p.levels.breakout + pole)) < 1e-9); assert.equal(p.levels.invalidation, a.pullback_low.price);
+  assert.ok(Math.abs(p.levels.target! - (p.levels.breakout + 0.8 * pole)) < 1e-9); assert.equal(p.levels.invalidation, a.pullback_low.price);
   assert.equal(t, 67, 'the first close above the line, the bar after the low'); assert.ok(B.C[t] > lineAt(t));
   /* no high of the way down stands above the line, and one rests on it */
   for(let x = 61; x <= 66; x++) assert.ok(B.H[x] <= lineAt(x) + 1e-9, `bar ${x}`);
@@ -95,4 +95,83 @@ test('the textbook mark of a tight flag: a pause of at least textbookMinPauseBar
   assert.equal(withMin(pause)[0].flags.textbook, true);
   assert.equal(withMin(pause + 1)[0].flags.textbook, false);
   assert.deepEqual(withMin(pause + 1).map(p => [p.id, p.stage]), withMin(pause).map(p => [p.id, p.stage]));
+});
+
+/* EXEC-CHART-PATTERNS PS-R8, CP68 A (the user 2026-12-18: "tight kita exclude untuk time frame di bawah 1 jam"; "No,
+   terminal juga tetap hide it"): the engine reads the bar length from the keys and holds the tight flags back on bars
+   shorter than the profile's minBarMinutes (60), whoever calls it */
+/** keys of `n` bars of `minutes` each from 09:00 on the exchange's clock, a lunch hour (12:00-13:00) left out under 4h, the
+    session to 16:00; `sep` the separator the caller writes ('T': the frames and the Terminal; ' ': the worker's rows);
+    minutes 1440: one date per bar */
+function keysOf(n: number, minutes: number, sep = 'T'): string[] {
+  const out: string[] = [], day0 = Date.UTC(2026, 0, 5);
+  for(let d = 0; out.length < n; d++){
+    const date = new Date(day0 + d * 86_400_000).toISOString().slice(0, 10);
+    if(minutes >= 1440) { out.push(date); continue }
+    for(let m = 540; m < 960 && out.length < n; m += minutes){
+      if(minutes < 240 && m >= 720 && m < 780) continue;
+      out.push(`${date}${sep}${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+    }
+  }
+  return out;
+}
+const withKeys = (B: Raw, T: string[]): Raw => ({ ...B, T });
+const TIGHTS = new Set(['bullish_tight_flag', 'bearish_tight_flag']);
+const TF_MINUTES: [string, number][] = [['5m', 5], ['15m', 15], ['1h', 60], ['4h', 240], ['1D', 1440]];
+
+test('CP68 A: a tight flag is reported on 1h, 4h and 1D keys and never on 15m or 5m keys, up or down, either profile', () => {
+  assert.deepEqual(FLAG_V0.minBarMinutes, { bullish_tight_flag: 60, bearish_tight_flag: 60 });
+  assert.deepEqual(FLAG_V0_LOOSE.minBarMinutes, FLAG_V0.minBarMinutes, 'the Loose profile holds the same rule');
+  for(const [name, B0] of [['bullish', fromCloses(TIGHT)], ['bearish', mirror(fromCloses(TIGHT), 260)]] as [string, Raw][])
+    for(const [tf, minutes] of TF_MINUTES) for(const profile of [ONLY, { ...FLAG_V0_LOOSE, families: ['tight_flag'] }]){
+      const r = scanPatterns(withKeys(B0, keysOf(B0.C.length, minutes)), profile), at = `${name} ${tf} ${profile.profile}`;
+      assert.equal(r.input.barMinutes, minutes, at);
+      const tight = r.patterns.filter(p => TIGHTS.has(p.type)), signals = patternSignals(r);
+      if(minutes >= 60){
+        assert.ok(confirmed(r).some(p => p.type === `${name}_tight_flag`), `${at}: ${show(r)}`);
+        assert.equal(signals[`${name}_tight_flag` as 'bullish_tight_flag'].reduce((x, y) => x + y, 0), 1, at);
+      } else {
+        assert.deepEqual(tight, [], `${at}: no tight flag at any stage`);
+        assert.deepEqual(r.events.filter(e => /_tight_flag:/.test(e.id)), [], `${at}: no event of one`);
+        for(const t of TIGHTS) assert.equal(signals[t as 'bullish_tight_flag'].reduce((x, y) => x + y, 0), 0, at);
+      }
+    }
+});
+
+test('CP68 A: the rule is the profile\'s and the keys\'; without it, or with keys that tell no length, a 15m tight flag is found', () => {
+  const B = withKeys(fromCloses(TIGHT), keysOf(TIGHT.length, 15));
+  assert.deepEqual(confirmed(scanPatterns(B, { ...ONLY, minBarMinutes: {} })).map(p => p.type), ['bullish_tight_flag']);
+  assert.deepEqual(confirmed(scanPatterns(B, { ...ONLY, minBarMinutes: { bullish_tight_flag: 15 } })).map(p => p.type), ['bullish_tight_flag']);
+  assert.deepEqual(confirmed(scanPatterns(B, { ...ONLY, minBarMinutes: { bullish_tight_flag: 16 } })).map(p => p.type), []);
+  /* the worker's rows write a space for the T: the same reading */
+  assert.equal(scanPatterns(withKeys(fromCloses(TIGHT), keysOf(TIGHT.length, 15, ' ')), ONLY).input.barMinutes, 15);
+  assert.equal(confirmed(scanPatterns(withKeys(fromCloses(TIGHT), keysOf(TIGHT.length, 15, ' ')), ONLY)).length, 0);
+  /* unknown length (keys that are no time, or no keys): the rule cannot be applied and the type is reported */
+  const unknown = scanPatterns(fromCloses(TIGHT), ONLY), bare = fromCloses(TIGHT);
+  assert.equal(unknown.input.barMinutes, null); assert.equal(confirmed(unknown).length, 1);
+  delete (bare as Partial<Raw>).T;
+  assert.equal(scanPatterns(bare, ONLY).input.barMinutes, null); assert.equal(confirmed(scanPatterns(bare, ONLY)).length, 1);
+  /* diagnostics name the refusal */
+  const why = scanPatterns(B, { ...ONLY, diagnostics: true }).rejections.filter(x => /bar_minutes/.test(x.reason));
+  assert.ok(why.length && why.every(x => /^tight_flag: bar_minutes \(15 < 60 for (bullish|bearish)_tight_flag\)$/.test(x.reason)), JSON.stringify(why.slice(0, 3)));
+});
+
+test('CP68 A: on 15m keys every other family reports what it reports on 1h keys (only the tight flags are held back)', () => {
+  const B = fromCloses(TIGHT), n = TIGHT.length;
+  const sig = (r: ScanResult) => Object.fromEntries(Object.entries(patternSignals(r)).map(([k, a]) => [k, Array.from(a).flatMap((v, i) => v ? [i] : [])]));
+  const facts = (r: ScanResult) => r.patterns.filter(p => !TIGHTS.has(p.type)).map(p => [p.type, p.stage, p.times.start, p.times.firstSeen, p.times.confirmed, p.times.outcome, p.duplicateOf === null]);
+  for(const B0 of [B, mirror(B, 260)]){
+    const hour = scanPatterns(withKeys(B0, keysOf(n, 60)), FLAG_V0), quarter = scanPatterns(withKeys(B0, keysOf(n, 15)), FLAG_V0);
+    assert.ok(hour.patterns.some(p => TIGHTS.has(p.type)) && !quarter.patterns.some(p => TIGHTS.has(p.type)));
+    assert.deepEqual(facts(quarter), facts(hour));
+    const a = sig(quarter), b = sig(hour);
+    for(const t of PATTERN_TYPES) assert.deepEqual(a[t], TIGHTS.has(t) ? [] : b[t], t);
+  }
+});
+
+test('CP68 A causal: on 15m and 1h keys a scan of the bars so far gives what the full scan fixes by then, at every cut', () => {
+  for(const minutes of [15, 60]) for(const B0 of [fromCloses(TIGHT), mirror(fromCloses(TIGHT), 260)]){
+    const B = withKeys(B0, keysOf(B0.C.length, minutes)), full = scanPatterns(B, ONLY), n = B.C.length;
+    for(let t = 50; t < n; t++) assert.deepEqual(knownBy(scanPatterns(head(B, t + 1), ONLY), t), knownBy(full, t), `${minutes}m cut ${t}`);
+  }
 });

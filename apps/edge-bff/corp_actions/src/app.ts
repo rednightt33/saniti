@@ -263,6 +263,9 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     dispatchEvent(new Event('resize'));
     (on ? $('#pvRail') : ($('#pv [data-act="pvfold"]') as HTMLElement | null))?.focus();
   }
+  /** the History head's count: the words always shown and those a narrow panel leaves out (`.opt`, hidden from the eye only:
+      the count is read whole, and its title holds it) */
+  const headCount = ([shown, opt]: [string, string], long = false) => `<span class="ttlx" title="${esc(shown + opt)}">${esc(shown)}<span class="opt${long ? ' l' : ''}">${esc(opt)}</span></span>`;
   function renderPanel() {
     syncFold();
     const pv = $('#pv'), tk = S.sel;
@@ -305,8 +308,10 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
       + `<div class="cbar h1">${logo(tk, 36, out)}<div class="nm"><b>${esc(tk)}</b><small title="${esc(out ? W.outside : name || W.noName)}">${esc(out ? W.outsideShort : name || W.noName)}</small></div>`
       + (lc ? `<div class="px"><b>${esc(M.price(lc.c))}</b><small>${esc(W.hist.close(M.fd(lc.d)))}</small></div>` : '') + foldBtn() + '</div>'
       + (out ? `<div class="out" role="note">${esc(W.outside)}.</div>` : '')
-      + `<div class="cbar h2"><span class="ttlx">${esc(part ? W.older.histCount : W.hist.count(n))}</span><span class="grow"></span>`
-      + `<div class="seg sm" role="radiogroup" aria-label="${esc(W.hist.aria)}"><button type="button" role="radio" data-hist="sel" class="${S.histAll ? '' : 'on'}" aria-checked="${!S.histAll}">${esc(W.hist.sel)}</button><button type="button" role="radio" data-hist="all" class="${S.histAll ? 'on' : ''}" aria-checked="${S.histAll}">${esc(W.hist.all)}</button></div></div>`
+      // UD436 "B" (the user 2026-12-18): one line at every laptop width: the switch's short labels (their full meaning in their
+      // name and title), the switch pushed to the end (no second gap), and a narrow panel leaves out the count's last words
+      + `<div class="cbar h2">${part ? headCount(W.older.histCountParts, true) : headCount(W.hist.countParts(n))}`
+      + `<div class="seg sm" role="radiogroup" aria-label="${esc(W.hist.aria)}"><button type="button" role="radio" data-hist="sel" class="${S.histAll ? '' : 'on'}" aria-checked="${!S.histAll}" aria-label="${esc(W.hist.selName)}" title="${esc(W.hist.selTip)}">${esc(W.hist.sel)}</button><button type="button" role="radio" data-hist="all" class="${S.histAll ? 'on' : ''}" aria-checked="${S.histAll}" aria-label="${esc(W.hist.allName)}" title="${esc(W.hist.allTip)}">${esc(W.hist.all)}</button></div></div>`
       + `<div class="pscope">${esc(W.hist.scope)}</div>`
       + `<div class="tl-list">${part ? h + restHtml('tl-rest') : h || `<div class="empty"><strong>${esc(et)}</strong>${esc(eb)}</div>`}</div>`
       + (out ? '' : `<div class="acts"><button type="button" class="btn sm primary" data-act="terminal" data-tk="${esc(tk)}">${ic('terminal')}${esc(W.hist.terminal(tk))}</button></div>`);

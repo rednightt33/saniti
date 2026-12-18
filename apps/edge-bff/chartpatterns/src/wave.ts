@@ -5,7 +5,7 @@
 
    A pole (pole.ts: the flags' own pole and checks), then a correction of ANY shape that does not undo the pole (its
    low stays above the pole's start), lasting minBars to maxBars, then a close beyond the pole's end. The line is the
-   pole's end, a level fixed by a pivot. Target = that level + targetK x pole; invalidation = the correction's low.
+   pole's end, a level fixed by a pivot. Target = that level + poleTargetK x pole; invalidation = the correction's low.
    What happened inside the correction is not this detector's business: engine.ts names the patterns confirmed there
    (`flags.inside`). A close beyond the pole's end before minBars is the pole going on, not a wave. One signal per pole
    end. It is the LATEST signal of a pole: a flag or a tight flag on the same pole fires earlier. */
@@ -46,7 +46,7 @@ export const wave: Detector = {
     if(c.x4 >= 0 && c.p4 <= l0.p) return { how: 'failed', reason: 'the pole is undone' };
     return null;
   },
-  measure: c => ({ M: c.data.P, I: c.x4 >= 0 ? c.p4 : c.pts[0].p }),
+  measure: c => ({ M: c.data.P, I: c.x4 >= 0 ? c.p4 : c.pts[0].p, pole: true }),
   lines(c, end) {
     const l0 = c.pts[0], h1 = c.pts[1];
     return [{ role: 'pole', a: [l0.x, l0.p], b: [h1.x, h1.p] }, { role: 'neckline', a: [h1.x, h1.p], b: [end, h1.p] }];

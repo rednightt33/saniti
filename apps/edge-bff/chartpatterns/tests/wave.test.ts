@@ -30,7 +30,7 @@ test('continuation: a pole, a correction of any shape that holds above the pole\
   const p = f[0], a = Object.fromEntries(p.anchors.map(x => [x.role, x])), t = p.times.confirmed!;
   assert.ok(Math.abs(p.levels.breakout - 130.2) < 1e-9 && B.C[t] > 130.2 && B.C[t - 1] <= 130.2);
   const pole = 130.2 - a.pole_start.price;
-  assert.ok(Math.abs(p.levels.target! - (130.2 + pole)) < 1e-9 && Math.abs(p.levels.invalidation - 107.8) < 1e-9);
+  assert.ok(Math.abs(p.levels.target! - (130.2 + 0.8 * pole)) < 1e-9 && Math.abs(p.levels.invalidation - 107.8) < 1e-9, 'CP69 B: 0.8 x the pole');
   assert.ok((p.fingerprint.rollback as number) > 0.7 && (p.fingerprint.correction_bars as number) >= 16);
   assert.deepEqual(p.flags.inside, []); assert.equal(patternSignals(r).continuation_up[t], 1);
   /* the flag and the base on this pole have nothing to say about a correction this deep: the wave is its only signal */

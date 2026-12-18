@@ -2,7 +2,8 @@
 
 EXEC-CHART-PATTERNS F3 (the user 2026-12-17: "Gas both."; design: mockup v8 "Pattern Scan", locked "Ok locked"; name
 "Pattern Scan"). The page scans the market on demand for the chart patterns of the EDGE engine
-(`apps/edge-bff/chartpatterns`, 36 types) on the timeframes the user chooses (1D, 4h, 1h; the Screen toggles beside the
+(`apps/edge-bff/chartpatterns`, 36 types) on the timeframes the user chooses (1D, 4h, 1h, 15m; 15m: EXEC-CHART-PATTERNS
+PS-R3, CP63, the user 2026-12-18: "15"; the Screen toggles beside the
 button) and lists them; filters only hide what the scan found. No score: the only quality mark shown is Textbook (CP50).
 Every pattern is named "Potential <name>" on the page.
 
@@ -18,7 +19,13 @@ EDGE issues itself, and writes the port's event of each finished scan (section 5
 
 - **pattern-worker** (`apps/pattern-worker`, private) runs the engine (`scanPatterns`, profile `FLAG_V0` strict or
   `FLAG_V0_LOOSE`) per stock on the bars it holds: the daily bars of a bars-only snapshot for `1D`, the intraday frames
-  (`intraday-4h`, `intraday-1h`) for `4h` and `1h`, in its compute threads, off the HTTP thread. It loads the publication
+  (`intraday-4h`, `intraday-1h`, `intraday-15m`) for `4h`, `1h` and `15m`, in its compute threads, off the HTTP thread.
+  The engine is given each bar's own key and reads the bar's length from the keys: its rules by timeframe are rows of the
+  profile (`minBarMinutes`: no tight flag on a bar under one hour, so none on 15m; PS-R8, CP68 A, the user 2026-12-18:
+  "tight kita exclude untuk time frame di bawah 1 jam", "No, terminal juga tetap hide it"), never a list here or in the
+  page. A pole's target is the breakout + 0.8 x the pole (flags, pennants, tight flags, continuation waves,
+  Rally-Base-Rally, Drop-Base-Drop; the profile's `poleTargetK`, CP69 B, the user 2026-12-18: "yang sifatnya pole,
+  targetnya kita potong 80%"); every other height keeps 1 x. It loads the publication
   with the screener-worker's modules, imported (refresh, snapshot with `barsOnly`, frames, pool): the price and actions
   files and the tickers reference only, no indicator pre-warmed, no broker day, no optional file. A scan of one timeframe is
   cached per (snapshot or frame key, profile, engine version) and shared by every caller. It holds no database credential.
@@ -34,7 +41,7 @@ EDGE issues itself, and writes the port's event of each finished scan (section 5
 published_at, data_versions, refresh, scans}`). Every other route needs the key (else 401 `UNAUTHORIZED`).
 
 ### `POST /v1/patterns`
-Body `{ "timeframes": ["1D", "4h"], "profile": "strict" | "loose" }` (1 to 3 of `1D`, `4h`, `1h`; a timeframe the
+Body `{ "timeframes": ["1D", "4h"], "profile": "strict" | "loose" }` (1 to 4 of `1D`, `4h`, `1h`, `15m`; a timeframe the
 publication does not serve is refused with `400 TIMEFRAME_UNAVAILABLE`, naming it).
 
 Answer, when every timeframe asked is cached: `200 { "state": "done", "key": "<hex>", "result": Result }`.
@@ -50,8 +57,9 @@ posts again).
 Optional `from` (a pattern's `t_start`, a bar key `YYYY-MM-DD` or `YYYY-MM-DD HH:MM`): the bars reach back to 10 bars
 before it when that is earlier than the usual window, at most three windows (added 2026-12-17: a closed pattern kept 30
 bars can start past the chart's year, and its first anchors fell off the chart). Any other `from` is 422 field `from`.
-One stock's bars for the chart: about one year (1D 250, 4h 500, 1h 1,500 bars, or what the worker holds), the newest last.
-`200 { "ticker", "tf", "t": ["2026-12-14", ...] (1D a date; 4h/1h "YYYY-MM-DD HH:MM" WIB), "o": [], "h": [], "l": [], "c": [],
+One stock's bars for the chart: about one year (1D 250, 4h 500, 1h 1,500 bars; 15m 1,500, all its file holds, about 79
+sessions; or what the worker holds), the newest last.
+`200 { "ticker", "tf", "t": ["2026-12-14", ...] (1D a date; 4h/1h/15m "YYYY-MM-DD HH:MM" WIB), "o": [], "h": [], "l": [], "c": [],
 "v": [] }`; `404 NOT_FOUND` for a ticker the snapshot does not list.
 
 ### Result
@@ -76,7 +84,7 @@ Kept: every pattern whose stage is `forming`, `awaiting` or `confirmed` at the n
 | field | meaning |
 |---|---|
 | `ticker`, `name`, `sector` | from the snapshot's universe (the page reads names through `shared/company-name.ts`) |
-| `tf` | `1D`, `4h` or `1h` |
+| `tf` | `1D`, `4h`, `1h` or `15m` |
 | `id` | the engine's id (stable for a pattern within a publication) |
 | `type`, `dir` | the engine's type (one of `PATTERN_TYPES`), 1 up or -1 down |
 | `stage` | `forming`, `awaiting`, `confirmed`, `reached`, `failed`, `expired` (`ambiguous` is sent as `failed`) |
@@ -98,7 +106,7 @@ Kept: every pattern whose stage is `forming`, `awaiting` or `confirmed` at the n
 | `rvol` | the newest bar's volume / the mean of the 20 bars before it, on the row's timeframe |
 
 `data_version` (CP56) is the first 32 hex of sha256 of the text `<tf>|<price file sha256>|<intraday-{tf} file sha256>`
-(the intraday part empty for `1D`) over the publication's xsection index: the 1D rows read the price file, a 4h or 1h row
+(the intraday part empty for `1D`) over the publication's xsection index: the 1D rows read the price file, a 4h, 1h or 15m row
 its intraday file cut at the price file's session and the daily universe (stale, ADV20). edge-bff derives the same value
 from terminal-api's `GET /state` (`app/pattern_scan.py` `data_version`; both sides' tests hold the same vectors), so it
 knows whether a stored result is of the newest data without asking the worker. `finished_at`: when the scan of that
@@ -107,12 +115,14 @@ timeframe ended (ISO, UTC).
 ### As built (the worker, `apps/pattern-worker/src/patterns.ts`; tests `apps/pattern-worker/tests/patterns.test.ts`, `server.test.ts`)
 The points the sections above leave open, as the worker answers them (the page reads them so):
 - `key`: 32 lowercase hex, of the scans of the timeframes asked; each timeframe's scan is keyed by (timeframe, the
-  snapshot's sid and, for 4h/1h, the frame's file and session, profile, chartpatterns `ENGINE_VERSION`, the profile's
-  `configHash`). A request's timeframes are put in the page's order (1D, 4h, 1h), so `["4h","1D"]` and `["1D","4h"]` are
+  snapshot's sid and, for 4h/1h/15m, the frame's file and session, profile, chartpatterns `ENGINE_VERSION`, the profile's
+  `configHash`). A request's timeframes are put in one fixed order (1D, 4h, 1h, 15m: the daily, then the intraday from the
+  longest; the page orders its own display), so `["4h","1D"]` and `["1D","4h"]` are
   one key, and `result.timeframes` lists them in that order. The body takes no other field (422 `INVALID_INPUT` naming it);
   a bad `timeframes` or `profile` is 422 `INVALID_INPUT` with that field.
-- The bars scanned: `1D` each stock's newest 600 daily bars; `4h`/`1h` every bar the frame holds (its `window_bars`).
-  `as_of`: `1D` the publication's session; `4h`/`1h` the frame's newest bar key.
+- The bars scanned: `1D` each stock's newest 600 daily bars; `4h`/`1h`/`15m` every bar the frame holds (its `window_bars`),
+  each with its own key (the engine reads the bar length from them). `as_of`: `1D` the publication's session; an intraday
+  timeframe the frame's newest bar key.
 - `skipped[].reason` (sorted): `stale` (its last daily bar is before the session: a suspended stock is not scanned on any
   timeframe), `no_bars` (no bar of the timeframe), `insufficient_history`, `bad_data` (the engine's `health.status`),
   `engine_error` (the engine threw on that stock; logged), `scan_failed` (its chunk failed three times). `stocks` =
@@ -144,7 +154,7 @@ The points the sections above leave open, as the worker answers them (the page r
 | `POST /api/pattern-scan/v1/scan` | CSRF as the Screener's writes; body checked (timeframes, profile). `200 {state: done, key, result}` at once when every timeframe's newest stored result (section 4) is of the newest data; else each timeframe that is not is asked of the worker (`POST /v1/patterns` with that one timeframe) and stored when it ends: `202 {state: running, key, progress}` (progress: the mean share over the timeframes, a stored one counting 1). A timeframe the publication does not serve: `400 TIMEFRAME_UNAVAILABLE` before the worker |
 | `GET /api/pattern-scan/v1/scan/{key}` | the same shapes for a key a POST gave: each timeframe not finished asked of the worker again (its key polled; a key the worker lost posted again; a worker still loading asked again); `404 NOT_FOUND` (field `key`) for a key this edge-bff process does not hold (a restart): the page posts again |
 | `GET /api/pattern-scan/v1/stored?timeframes=1D,4h&profile=strict` | CP56: the newest stored result of each timeframe asked, whatever its data (the page shows it when it opens, then screens): `200 {state: done, key, result, stored: {tf: {data_version, finished_at, fresh}}}` (`fresh` true, false, or null when terminal-api could not be read); `200 {state: none, key: null, stored: {}, message}` when none is stored (not a 404: a browser logs every 404 as an error). Reads PostgreSQL only, never the worker |
-| `GET /api/pattern-scan/v1/bars?ticker=&tf=[&from=]` | relayed to `GET /v1/pattern-bars`; ticker `[A-Z0-9]{1,12}`, tf one of the three, `from` a bar key |
+| `GET /api/pattern-scan/v1/bars?ticker=&tf=[&from=]` | relayed to `GET /v1/pattern-bars`; ticker `[A-Z0-9]{1,12}`, tf one of `TIMEFRAMES` (1D, 4h, 1h, 15m), `from` a bar key |
 
 Access: the tab `pattern_scan`, the admin on the beta while the tab is not released (`catalog/releases.json` `tabs`).
 Refusals as `{ "error": { "code", "field", "message" } }` naming the fix (AGENTS.md gate rule).
@@ -191,7 +201,13 @@ from memory); claims a day old are deleted.
   ask). The first scan after a deploy of another engine (the next change of any timeframe's data, within the hour on an
   exchange day, or a Screen of stale data) makes every other result stale; the same hourly run looks once more and scans
   them again on the same data. The table keeps one finished row per (timeframe, profile, data version, engine); the
-  hourly claim is the row with engine `''`.
+  hourly claim is the row with engine `''`. The `engine` is chartpatterns `ENGINE_VERSION` (core.ts), raised by hand with
+  every change of what the engine reports: `cp-0.2.0` (2026-12-18) for CP68 A (no tight flag under one hour) and CP69 B
+  (a pole's target at 0.8 x).
+- **15m** (CP63): the tables take `1D`, `4h`, `1h` and `15m` (migration `20261218_020` widens the timeframe CHECK of
+  both; apply it before an edge-bff with 15m deploys). Until it is applied a 15m result cannot be stored: a Screen of 15m
+  is answered from memory and the hourly scan leaves 15m out (`not_storable`, log `pattern_scan_timeframe_not_storable`)
+  while it scans the others.
 - **The worker's sleep and its wake on the page** (the user 2026-12-18: "Pattern Scan saja", the rule UD203 gave Broker
   P&L): the worker sleeps when idle (Railway Serverless; its `/state` poll pauses after `PATTERN_IDLE_POLL_S`). The
   page's first request, `GET /stored`, also sends the worker `GET /ready` in the background, at most once a minute

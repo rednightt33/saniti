@@ -101,3 +101,17 @@ test('a current-only Flow value is compared with the value read at the data date
   // read again on the same data date (a live bar changed): still against the date before
   assert.deepEqual(currentOnlySeries([1, 2, 3, 10], 'k', dates, days2, prev), [null, null, 7, 10]);
 });
+
+/* EXEC-CHART-PATTERNS PS-R8, CP68 A (the user 2026-12-18: no tight flag under one hour, in the Terminal and in alerts too):
+   the chart pattern engine reads the bar length from the bars' keys. This worker never computes I68 Chart Patterns: it
+   is Terminal-only (CP55 B, backtest-registry.json `terminal_only`), so the grammar refuses it. Its bars (market.ts
+   barsOf) carry no keys, so a change that makes I68 an alert indicator must first hand the engine the frame's keys
+   (`T: r.dates`: 'YYYY-MM-DDTHH:MM' intraday, the date on 1D, 1W, 1M) and test that a 15m frame gives no tight flag; this
+   test fails at that change to say so. The patterns alerts read today come from the Pattern Scan's port (the
+   pattern-worker's scans, CP57), where the engine is given the keys. */
+test('I68 Chart Patterns is not an alert indicator here (Terminal-only); making it one needs the bar keys (CP68 A)', () => {
+  let code = '';
+  try { checkConditions([{ kind: 'test', test: { kind: 'event', within: 1, signal: { lhs: { kind: 'indicator', indicator: 'I68', output: 'breakout_up' }, op: 'crosses_above', rhs: { value: 0.5 } } } } as AlertCondition]) }
+  catch (e) { code = e instanceof AlertError ? e.code : String(e) }
+  assert.equal(code, 'UNKNOWN_INDICATOR', 'I68 became evaluable: pass the frame keys to the engine (market.ts barsOf) and test 15m against 1h first');
+});

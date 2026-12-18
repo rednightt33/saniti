@@ -20,10 +20,31 @@ def test_every_indicator_output_has_a_known_kind_and_no_key_is_stale():
         assert not missing, f"{i['id']} outputs without an alert kind: {missing}; {FIX}"
         assert set(got) <= set(outs), f"{i['id']}: kinds for outputs it does not have: {sorted(set(got) - set(outs))}"
         assert set(got.values()) <= allowed, f"{i['id']}: unknown kind in {got}"
+        if 'terminal_only' in i:
+            continue        # its outputs are none (the test below): the worker cannot read them, marker or not
         for o in i['outs']:
             if o.get('r') == 'marker':
                 assert got[o['k']] == 'event', f"{i['id']}.{o['k']} is drawn as a marker (1 on the bar it happens): its kind is event"
     assert set(KINDS['indicators']) <= {i['id'] for i in IND}, 'kinds for an indicator the registry does not have'
+
+
+def test_a_terminal_only_output_has_no_alert():
+    """ERRORS M893 (CI red on main 2ea6301c, M874: I68 without a kind): the alert-worker reads an indicator or a Flow
+    output through the Screener's registry (decision 3A), which leaves out what the registries mark Terminal-only (I68 by
+    EXEC-CHART-PATTERNS CP55 B: `terminal_only`, its reason; FL49-FL52 and the outputs `terminal_only_outputs` names, FL34's
+    STD band and FL55/FL56's zero line, by the user's "A" of 2026-11-08). The dialog offers every output whose kind is not
+    none, so such an output is none, or the person meets a refusal at Save ("I68 is not an indicator of the registry").
+    apps/alert-worker/tests/dialog-contract.test.ts checks the same against the worker itself (FL31's unpublished insider
+    data too)."""
+    offered = []
+    for i in IND:
+        if 'terminal_only' in i:
+            offered += [f"{i['id']}.{k}" for k, kind in KINDS['indicators'][i['id']].items() if kind != 'none']
+    for f in FLOW:
+        only = f['outputs'] if f.get('terminal_only') else f.get('terminal_only_outputs') or []
+        offered += [f"{f['id']}.{k}" for k in only if KINDS['flows'][f['id']][k] != 'none']
+    assert offered == [], f'Terminal-only outputs with an alert kind (the worker cannot read them): {offered}; set them to none'
+    assert any('terminal_only' in i for i in IND) and any(f.get('terminal_only') for f in FLOW), 'the test reads both registries'
 
 
 def test_every_flow_output_has_a_known_kind_and_no_key_is_stale():

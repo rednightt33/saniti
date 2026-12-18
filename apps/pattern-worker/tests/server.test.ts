@@ -39,6 +39,7 @@ test('the data version rule: sha256 of "<tf>|<price sha256>|<intraday sha256>", 
   assert.equal(dataVersion('1D', 'a'.repeat(64), null), '12b01414f0590d7c939fccde09a75100');
   assert.equal(dataVersion('4h', 'a'.repeat(64), 'b'.repeat(64)), 'a3fa1e1e96375ba5a6370b6d5365cf6b');
   assert.equal(dataVersion('1h', 'a'.repeat(64), 'c'.repeat(64)), 'c601b85dba1ceb9c3102bc29f42e19ce');
+  assert.equal(dataVersion('15m', 'a'.repeat(64), 'd'.repeat(64)), '0f783efa0a6d55c407c989a49d72e24c');
 });
 
 test('/health and /ready need no key; /ready is 503 with Retry-After until the publication is loaded, then 200', async () => {

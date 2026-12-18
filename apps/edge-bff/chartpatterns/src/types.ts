@@ -28,7 +28,8 @@ export interface Line { role: 'upper' | 'lower' | 'pole' | 'neckline'; a: { inde
 export interface Check { rule: string; value: number | null; op: '<=' | '>=' | '>' | '<'; limit: number; pass: boolean }
 export interface Levels {
   /** the breakout line's price at the breakout bar (confirmed) or at the last bar read (before the breakout) */
-  /** target: null when the measured target would be at or below zero (a bearish pattern whose height exceeds the price
+  /** target: the breakout line + targetK x height, or poleTargetK x height where the height is a pole (flags, pennants,
+      tight flags, continuation waves, Rally-Base-Rally, Drop-Base-Drop; CP69 B: 0.8); null when the measured target would be at or below zero (a bearish pattern whose height exceeds the price
       left; flags.noTarget): the pattern is still reported, it can fail or expire but never reach */
   breakout: number; target: number | null; invalidation: number; height: number;
   /** true before the breakout: the levels move with the line and the running last anchor */
@@ -64,7 +65,9 @@ export interface PatternEvent { t: number; id: string; type: EventType; stage: S
 export interface Rejection { t: number; dir: Dir; scale: number; reason: string; anchors: number[] }
 export interface ScanResult {
   engine: { version: string; profile: string; configHash: string };
-  input: { bars: number; first: string | null; last: string | null };
+  /** barMinutes: the bar length every key given tells (barlength.ts: a date key a day, an intraday key the most common gap
+      of a date), null when the keys do not tell it; the engine decides at each bar by the keys up to it (core.ts) */
+  input: { bars: number; first: string | null; last: string | null; barMinutes: number | null };
   /** volumeCoverage: the share of bars with a volume (the fingerprint's volume figures are null where it is missing) */
   health: { status: 'ok' | 'insufficient_history' | 'bad_data'; detail: string | null; volumeCoverage: number };
   /** the patterns as they stand at the last bar read: those whose rules pass there (forming, awaiting) and those that

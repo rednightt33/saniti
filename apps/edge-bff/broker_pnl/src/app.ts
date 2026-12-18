@@ -18,6 +18,7 @@ import { afterPaint, filterHtml, PAGE_FILTERS, wireFilters } from './filters.ts'
 import { FW, fwClose, fwDraw, fwEscape, fwGroup, fwOpen, route, winCustom, winStock } from './windows.ts';
 import type { PnlApi } from './types.ts';
 import { vHolds, vSpan, vWindow } from './view.ts';
+import { fitList } from '../../shared/table-fit.ts';
 import { BEH, W } from './words.ts';
 import { ariaSort, clickSort, keysOf, labelHtml, noteHtml, orderBy, roomAttr, type SortKey } from './sort.ts';
 
@@ -121,7 +122,7 @@ function mainTable(res: Shown) {
   const wait = res.waiting ? `<tr><td colspan="${cols.length + 1}" class="l es-row" role="status">${esc(res.waiting)}</td></tr>` : null;
   const fail = res.failed ? `<tr><td colspan="${cols.length + 1}" class="l es-row">${esc(res.failed.message)} <button type="button" class="btn sm" id="retryRes">${W.status.retry}</button></td></tr>` : null;
   const hr = two ? 2 : 1, cells = (r: M.Row) => cols.map(c => c.h(r)).join('');
-  const rowHtml = (r: M.Row, i: number) => `<tr data-t="${esc(r.t)}" aria-rowindex="${hr + i + 1}" tabindex="${r.t === S.SEL ? 0 : -1}" aria-selected="${r.t === S.SEL}" class="${r.t === S.SEL ? 'on' : ''}">${cells(r)}<td class="chv"><button type="button" class="chvb" title="${esc(W.table.open(r.t))}" aria-label="${esc(W.table.open(r.t))}">${NEXT}</button></td></tr>`;
+  const rowHtml = (r: M.Row, i: number) => `<tr data-t="${esc(r.t)}" aria-rowindex="${hr + i + 1}" tabindex="${r.t === S.SEL ? 0 : -1}" aria-selected="${r.t === S.SEL}" class="${r.t === S.SEL ? 'on' : ''}"${TB.fit ? ` style="height:${TB.fit}px"` : ''}>${cells(r)}<td class="chv"><button type="button" class="chvb" title="${esc(W.table.open(r.t))}" aria-label="${esc(W.table.open(r.t))}">${NEXT}</button></td></tr>`;
   // the sizer rows (a long table only), collapsed (no height, no paint), so the columns are as wide as the whole table's
   // while its body holds a window of rows; kept while the rows are the same. Two rows: the first holds each column's
   // longest cell, the second its next longest (check C1207-H05: a row per stock with a long cell, up to 34 rows of 18
@@ -158,26 +159,28 @@ const stkFoot = () => `<div class="tbl-foot"><span>${W.table.foot}</span>${S.ret
    window when the view nears its edge; a row asked for (the search, the arrow keys) is drawn first. */
 const VMIN = 160, VOVER = 30, VFIRST = 60;
 const TB = { rows: [] as M.Row[], html: (_r: M.Row, _i: number) => '', n: 1, virt: false, a: 0, b: 0, rh: 41, sz: '', szRes: null as Res | null, szKey: '',
-  base: [] as SortKey[], text: new Set<string>(), cols: new Set<string>(), note: '' };
-const spacer = (k: number) => (k > 0 ? `<tr class="vsp" aria-hidden="true"><td colspan="${TB.n}" style="height:${k * TB.rh}px"></td></tr>` : '');
+  base: [] as SortKey[], text: new Set<string>(), cols: new Set<string>(), note: '', fit: null as number | null };
+/** a row's height as drawn: the height the fit gave the rows (UD441 A, fitTable), else their natural height as measured */
+const rowH = () => TB.fit ?? TB.rh;
+const spacer = (k: number, at: 'a' | 'b') => (k > 0 ? `<tr class="vsp" data-sp="${at}" aria-hidden="true"><td colspan="${TB.n}" style="height:${k * rowH()}px"></td></tr>` : '');
 function bodyRows() {
   const out: string[] = [];
   for (let i = TB.a; i < TB.b; i++) out.push(TB.html(TB.rows[i], i));
-  return TB.virt ? TB.sz + spacer(TB.a) + out.join('') + spacer(TB.rows.length - TB.b) : out.join('');
+  return TB.virt ? TB.sz + spacer(TB.a, 'a') + out.join('') + spacer(TB.rows.length - TB.b, 'b') : out.join('');
 }
 /** the rows the table box and the window show now: [first, last) */
 function vRange(): [number, number] | null {
   const tw = $('#stk .tbl-wrap', view), first = $('#mt tbody tr[data-t]', view) as HTMLElement | null;
   if (!tw || !first || !TB.virt) return null;
-  TB.rh = first.offsetHeight || TB.rh;
-  const r = tw.getBoundingClientRect();
-  return vSpan(Math.max(r.top, 0), Math.min(r.bottom, innerHeight), first.getBoundingClientRect().top - TB.a * TB.rh, TB.rh, TB.rows.length);
+  if (TB.fit === null) TB.rh = first.offsetHeight || TB.rh;
+  const r = tw.getBoundingClientRect(), rh = rowH();
+  return vSpan(Math.max(r.top, 0), Math.min(r.bottom, innerHeight), first.getBoundingClientRect().top - TB.a * rh, rh, TB.rows.length);
 }
 /** the body drawn again when the rows in view are not all drawn (`force`: always; `at`: a row that must be drawn) */
 function vPaint(force = false, at = -1) {
   if (!TB.virt) return;
-  const rh0 = TB.rh, rg = vRange(); if (!rg) return;
-  if (TB.rh !== rh0) force = true;
+  const rh0 = rowH(), rg = vRange(); if (!rg) return;
+  if (rowH() !== rh0) force = true;
   let [f, l] = rg;
   if (at >= 0 && (at < f || at >= l)) { f = Math.max(0, at - 10); l = Math.min(TB.rows.length, at + 10) }
   if (!force && vHolds(TB.a, TB.b, f, l)) return;
@@ -189,6 +192,35 @@ function vPaint(force = false, at = -1) {
 }
 let vRaf = 0;
 const vScroll = () => { if (!vRaf) vRaf = requestAnimationFrame(() => { vRaf = 0; vPaint() }) };
+/* UD441 "A" (the user 2026-12-18; ERRORS M898, found by FOLLOW-P's KNOWN SLOP probe: KS-03, UI_TABLES_LAYOUT T2): the table
+   box took the height its card left it (.dg1 .tbl-wrap a flex share, broker_pnl.css; the card as tall as the window, sizeTable),
+   so its foot fell inside a row (10 px at 1152 x 720, 21 px at 800 px high, 25 px with the sideways scrollbar shown) whenever
+   the rows did not all fit: at every size with the beta's 849 stocks. It now shows the header and whole rows: the room as laid
+   out, less a sideways scrollbar, the rows grown (at most 1.5 times, on the layout's grid) to fill it, by the shared helper's
+   windowed form (shared/table-fit.ts fitList: `total` the table's rows, `setRow` the drawn rows' height, the spacers following
+   it). A table whose rows all fit keeps them as they are. Again after each drawing (a filter, new figures, a resize), each sort
+   and the Stocks row opened. */
+/** the rows' height the fit asks for (null: their natural height): the drawn rows and the two spacers take it, the box keeps
+    its first row in view */
+function setRowH(v: number | null) {
+  if (v === TB.fit) return;
+  const tw = $('#stk .tbl-wrap', view) as HTMLElement | null, old = rowH(), at = tw && old ? tw.scrollTop / old : 0;
+  TB.fit = v;
+  const trs = $$('#mt tbody tr[data-t]', view);
+  trs.forEach(r => (r.style.height = v ? v + 'px' : ''));
+  if (v === null && trs[0]) TB.rh = trs[0].offsetHeight || TB.rh;
+  const rh = rowH();
+  $$('#mt tbody tr.vsp', view).forEach(s => { (s.firstElementChild as HTMLElement).style.height = (s.dataset.sp === 'a' ? TB.a : TB.rows.length - TB.b) * rh + 'px' });
+  if (tw && at > 0) tw.scrollTop = at * rh;
+}
+function fitTable() {
+  const tw = $('#stk .tbl-wrap', view) as HTMLElement | null;
+  if (!tw) return;
+  // a waiting, failed or empty table (one line of its own): its natural height, the box as the layout gives it
+  if (!$('#mt tbody tr[data-t]', view)) { TB.fit = null; tw.style.height = tw.style.maxHeight = tw.style.flex = ''; return }
+  fitList(tw, { rows: 'tbody tr[data-t]', setRow: setRowH, total: TB.rows.length });
+  vPaint();
+}
 /** a row of the table by ticker, drawn first when the window left it out */
 function rowEl(t: string): HTMLElement | null {
   const q = () => $(`#mt tbody tr[data-t="${CSS.escape(t)}"]`, view) as HTMLElement | null;
@@ -254,7 +286,7 @@ function renderMain(keepScroll = false) {
     wireTable(tw);
   }
   wireStk();
-  sizeTable(); vPaint();
+  sizeTable(); vPaint(); fitTable();
 }
 /** the Stocks card's own buttons (Try again of the figures and of the returns, Reset filters of an empty table) */
 function wireStk() {
@@ -287,7 +319,7 @@ function patchMain(res: Res, tableHtml: string, keepScroll: boolean) {
   drawCharts(res, true);
   // check C1207-H05: the body mainTable drew already holds the rows in view (a new filter starts at the top, renderMain):
   // drawn again only when it does not (a second parse of the whole window was a fifth of the drawing)
-  sizeTable(); vPaint();
+  sizeTable(); vPaint(); fitTable();
 }
 /** the stocks row fills the window under the frozen header on a wide screen (the table alone since 2026-12-05) */
 function sizeTable() {
@@ -372,7 +404,7 @@ function redrawTable() {
   const tpl = document.createElement('template'); tpl.innerHTML = mainTable(shown());
   const nt = tpl.content.querySelector('#mt'); if (nt) old.replaceWith(nt);
   const sn = $('#stk .snw', view); if (sn) sn.innerHTML = TB.note;
-  vPaint();
+  vPaint(); fitTable();                // the sort's note in the card's head can take a line: the room is measured again
 }
 /** a stock selected (a row, a dot, a window's row, the search): its row's mark, the scatters' marker, its cards, and a
     window that shows the selected stock; the table and the scatter are not drawn again. `focus`: the row takes the focus
@@ -405,7 +437,7 @@ function toggleRow(k: string) {
   row.classList.toggle('shut', shut); b.innerHTML = crlInner(k); b.setAttribute('aria-expanded', String(!shut));
   b.title = shut ? W.ribbon.show(label.toLowerCase()) : W.ribbon.hide(label.toLowerCase());
   if (!shut && k === 'charts' && chartsStale) drawCharts();
-  if (!shut && k === 'stocks') { sizeTable(); vPaint() }
+  if (!shut && k === 'stocks') { sizeTable(); vPaint(); fitTable() }
 }
 /** a stock's data arrived (or Try again): the cards of the selected stock and a window that shows it */
 function stockArrived(t: string) {

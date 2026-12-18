@@ -261,6 +261,9 @@ ETF dan kode indeks tidak dihitung.
   punya satu warna yang sama di Overview dan di halaman Sector Analysis, apa pun urutannya hari itu: Financials #0070f3,
   Infrastructures #17348c, Properties #7928ca, Energy #f5a623, Consumer Cyclicals #d6409f, Basic Materials #a16207,
   Consumer Non-Cyclicals #65a30d, Healthcare #0891b2, Industrials #475569, Technology #4f46e5, Transportation #e8590c.
+  Di tema gelap empat sektor memakai varian yang lebih terang supaya garisnya terbaca di latar gelap (UD421 B, user
+  2026-12-17; UD434 B, user 2026-12-18): Infrastructures #7d9bff, Properties #bf7af0, Industrials #94a3b8, Technology
+  #818cf8; tema terang tidak berubah.
   Warnanya token design system (`--sec-…`, nama sektor ditulis huruf kecil dengan tanda hubung), jadi tidak ada daftar
   sektor di kode halaman. Sebelumnya warna dibagi menurut posisi (terbaik hijau, kedua biru tua, dst.), sehingga satu
   sektor bisa berganti warna saat periode diganti.
