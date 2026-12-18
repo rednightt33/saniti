@@ -89,6 +89,10 @@ export interface Card {
   layout?: 'c1';
   hideDetail?(c: Ctx): boolean;
   wide?: boolean;
+  /** UD449 B (the user 2026-12-18: "B: jendela terbuka dengan semua sektor yang disorot di kartu"): the sectors this card
+      highlights together (Ctrl adds one), in the card's order; its window opens with every one of them chosen (xv.ts
+      pickOf). A card that highlights one sector at most (the locked one) has none: its window keeps the lock's rule */
+  hi?(c: Ctx): string[];
 }
 
 /* ===================== the measures several cards read, computed once per date ===================== */

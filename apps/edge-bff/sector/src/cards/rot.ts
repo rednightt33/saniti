@@ -47,6 +47,9 @@ function pick(c: Ctx, nm: string) {
   if (S.rotSel.length) { S.rotSel = [nm]; S.pin = nm; c.redraw(); return }
   c.lock(nm);
 }
+/** UD449 B: the sectors the Rotation cards highlight together (the map's large heads, the compass's and the detail's marked
+    tiles and rows), the page's order; their windows open with every one chosen (Card.hi) */
+export const rotHi = (c: Ctx) => c.S.rotSel.filter(n => c.D.names.includes(n));
 /** a click on a tile or a detail row: highlight it alone (Ctrl or Cmd: add or remove it) and lock it */
 function multi(c: Ctx, nm: string, add: boolean) {
   const S = c.S, s = new Set(S.rotSel);
@@ -62,7 +65,7 @@ function multi(c: Ctx, nm: string, add: boolean) {
 export const rotA: Card = {
   // visual round 2 (V8): in a window the Timeline takes the whole width (no readings table, as the prototype); the Map
   // keeps its readings on the right, the window as tall as they are so the plot keeps the prototype's wide proportions
-  id: 'rotA', tab: 'rot', cls: 'rot-a', wide: true, fit: ['.rrg'], hideDetail: c => c.S.rotV === 'tl',
+  id: 'rotA', tab: 'rot', cls: 'rot-a', wide: true, fit: ['.rrg'], hideDetail: c => c.S.rotV === 'tl', hi: rotHi,
   render(el, c) {
     const D = c.D, S = c.S, Kc = calc(D), V = S.rotV, TW = S.rotT, K = mapDate(c), wk = weekly(D.E), sel = S.rotSel, dl = (i: number) => M.dateIn(D.dates[i], D.ref);
     el.classList.toggle('noih', !S.rotIh);
@@ -270,7 +273,7 @@ function timeline(c: Ctx, box: HTMLElement, K: number) {
 
 /* ===================== direction and speed (logic.js L425-438): every tile shown (defect D05) ===================== */
 export const rotD: Card = {
-  id: 'rotD', tab: 'rot', cls: 'rot-d',
+  id: 'rotD', tab: 'rot', cls: 'rot-d', hi: rotHi,
   render(el, c) {
     const D = c.D, S = c.S, Kc = calc(D), K = mapDate(c), NW = S.cmpW, LB = 5 * NW, sel = S.rotSel;
     const v = D.names.map(nm => ({ nm, m: M.move(Kc.rot[nm], K, LB), q: Kc.q[nm][K] as M.Quad })).filter(x => x.m) as { nm: string; m: NonNullable<ReturnType<typeof M.move>>; q: M.Quad }[];
@@ -342,7 +345,7 @@ function c1Pick(c: Ctx, nm: string, add: boolean, cur: string[]) {
   c.redraw();
 }
 export const rotB: Card = {
-  id: 'rotB', tab: 'rot', cls: 'rot-b', layout: 'c1',
+  id: 'rotB', tab: 'rot', cls: 'rot-b', layout: 'c1', hi: rotHi,
   render(el, c) {
     const D = c.D, S = c.S, { rows, SK, DEF, E, pk, pl, mo } = rbRows(c), sel = S.rotSel;
     const LAB = { sn: W.col.sector, qo: W.rotB.now, po: W.rotB.prev(pl), sp: W.rotD.speed, li: W.rotB.last };
