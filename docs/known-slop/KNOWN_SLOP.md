@@ -646,6 +646,9 @@ names what to measure.
   the pictures is not the check. `probe/side_by_side.mjs` lays them out (one picture per box: the mockup at the left, the
   build at the right, the same scale, what is the same and what still differs under them); the page's own script takes the
   shots (the alerts': `verification/terminal_api/alerts/mockup_pairs.mjs`, its notes in `mockup_pairs_notes.json`).
+  The reference of each part is the latest mockup the user agreed for it, whether or not it was attached to the request:
+  list every agreed mockup of the work first, and read a box another mockup replaced ("menggantikan …", a proposal not
+  chosen) in its successor (ERRORS M918: the right Alerts panel laid beside the replaced box 11).
 - **Examples.** ERRORS M899 (EXEC-FEATURE-ADD-17DEC FA6 window, EXEC-REFINE-17DEC RF15 tiles); ERRORS M911 (the Terminal's
   alert dialog: its controls changed to the mockup's, its layout left as it was: a label column with controls at the right,
   two source fields, the rows Operator, Drawing and Name, a bordered Add condition, no divider; the user's screenshot).
@@ -901,6 +904,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M915 | Alert delivery after the fixes of M901, M902 and M909 | KS-11, KS-22, KS-24 |
 | M916 | The alert dialog after the fixes of M903, M904 and M905 | KS-10, KS-24, KS-26, KS-38 |
 | M917 | The Alerts page after the fixes of M907 | KS-10, KS-11, KS-21, KS-38 |
+| M918 | The right Alerts panel compared with a superseded mockup box, and not the agreed panel | KS-38 |
 
 ### Checker findings with no ERRORS entry
 
