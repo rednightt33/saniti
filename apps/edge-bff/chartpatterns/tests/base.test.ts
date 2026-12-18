@@ -27,12 +27,12 @@ const RBR = path(104, [[106, 10], [104, 10], [100, 4], [130, 8], [126, 3], [127.
 /* a drop of 34, a base of eight bars above its low, a close above the base's high */
 const DBR = path(141, [[140, 10], [141, 10], [144, 4], [110, 8], [114, 3], [112, 3], [114.5, 2], [136, 8]]);
 
-test('rally-base-rally: a close above the leg\'s top after a shallow base; target = top + leg, invalidation = the base\'s low', () => {
+test('rally-base-rally: a close above the leg\'s top after a shallow base; target = top + 0.8 x leg (CP69 B), invalidation = the base\'s low', () => {
   const B = fromCloses(RBR), r = scanPatterns(B, ONLY), f = confirmed(r).filter(p => p.type === 'rally_base_rally');
   assert.equal(f.length, 1, show(r));
   const p = f[0], a = Object.fromEntries(p.anchors.map(x => [x.role, x])), t = p.times.confirmed!;
   assert.ok(Math.abs(a.leg_end.price - 130.2) < 1e-9 && Math.abs(p.levels.breakout - 130.2) < 1e-9);
-  assert.ok(B.C[t] > 130.2 && B.C[t - 1] <= 130.2 && Math.abs(p.levels.target! - (130.2 + p.levels.height)) < 1e-9);
+  assert.ok(B.C[t] > 130.2 && B.C[t - 1] <= 130.2 && Math.abs(p.levels.target! - (130.2 + 0.8 * p.levels.height)) < 1e-9);
   assert.ok(Math.abs(p.levels.height - (130.2 - a.leg_start.price)) < 1e-9 && Math.abs(p.levels.invalidation - 125.8) < 1e-9);
   assert.ok((p.fingerprint.base_bars as number) >= ONLY.base.minBaseBars && p.checks.every(c => c.pass));
   assert.equal(patternSignals(r).rally_base_rally[t], 1);
@@ -49,6 +49,8 @@ test('drop-base-rally: the base holds above the drop\'s low; a close above the b
   let hi = -Infinity; for(let x = a.leg_end.index + 1; x < t; x++) hi = Math.max(hi, B.H[x]);
   assert.ok(Math.abs(p.levels.breakout - hi) < 1e-9 && B.C[t] > hi, 'the line is the base\'s highest high before the breakout bar');
   assert.ok(Math.abs(p.levels.target! - 144.2) < 1e-9, 'the drop undone'); assert.ok(Math.abs(p.levels.invalidation - 109.8) < 1e-9);
+  /* CP69 B: the target is the drop's start, not a multiple of a pole: poleTargetK does not move it */
+  assert.equal(confirmed(scanPatterns(B, { ...ONLY, poleTargetK: 0.5 })).find(x => x.type === 'drop_base_rally')!.levels.target, p.levels.target);
   const m = confirmed(scanPatterns(mirror(B, 260), ONLY)).filter(x => x.type === 'rally_base_drop');
   assert.deepEqual(m.map(x => x.times.confirmed), [t]); assert.ok(Math.abs(m[0].levels.target! - (260 - 144.2)) < 1e-9);
   /* the textbook mark (CP38): on the type the profile names, by the base's bars; it gates nothing, and no other type has it */

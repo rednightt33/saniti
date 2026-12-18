@@ -33,6 +33,8 @@ test('double bottom: neckline at the middle high, target = neckline + height, in
   const N = 114.2, M = N - 99.8;
   assert.ok(Math.abs(p.levels.breakout - N) < 1e-9); assert.ok(Math.abs(p.levels.height - M) < 1e-9);
   assert.ok(Math.abs(p.levels.target! - (N + M)) < 1e-9); assert.equal(p.levels.invalidation, a.extreme_2.price);
+  /* CP69 B: a double bottom's height is no pole: its target stays at the whole height, whatever poleTargetK is */
+  assert.equal(confirmed(scanPatterns(B, { ...ONLY, poleTargetK: 0.5 }))[0].levels.target, p.levels.target);
   assert.equal(B.C[p.times.confirmed!] > N && B.C[p.times.confirmed! - 1] <= N, true, 'confirmed on the first close above the neckline');
   assert.equal(p.stage, 'reached'); assert.equal(p.lines[0].role, 'neckline'); assert.equal(p.lines[0].slope, 0);
   assert.ok(p.anchors.every(x => x.knownAt <= p.times.confirmed!) && p.times.firstSeen >= a.neckline.knownAt);

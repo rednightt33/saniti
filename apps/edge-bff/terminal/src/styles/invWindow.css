@@ -1,6 +1,6 @@
 /* EXEC-FEATURE-ADD-17DEC FA6: the Broker inventory window (app/invWindow.ts), after the final mockup
    (verification/broker_inventory_window/EDGE_mockup_broker_inventory_window_final.html) in the Terminal's tokens. */
-/* UD452 (the user 2026-12-18, "Fix all a-d mockup", ERRORS M919): the body as the mockup's: the line under the controls, the
+/* UD452 (the user 2026-12-18, "Fix all a-d mockup", ERRORS M923): the body as the mockup's: the line under the controls, the
    chart and the line over the table from edge to edge; the rows 12 px in */
 .fw[data-win="inv"] .fw-body{padding:6px 0 0;overflow:hidden}
 .iw{flex:1;min-height:0;display:flex;flex-direction:column;font-size:12px;color:var(--text)}

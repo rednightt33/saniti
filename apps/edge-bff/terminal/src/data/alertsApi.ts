@@ -6,7 +6,10 @@ import { savedClient } from './layoutsApi';
 
 export type Trigger = 'once' | 'bar' | 'bar_close' | 'minute';
 export type AlertTimeframe = '5m' | '15m' | '1h' | '4h' | '1D' | '1W' | '1M';
-export interface Notify { toast: boolean; browser: boolean; email: boolean; sound: null | 'chime' | 'bell' | 'pop' }
+/** a notification schedule (WIB): 24/7, market_hours (IDX sessions, Monday to Friday) or custom days (Monday 1) and hours */
+export interface Schedule { mode: '24/7' | 'market_hours' | 'custom'; days?: number[]; from?: string; to?: string }
+/** an alert's notifications; `schedule`, the alert's own (UD343, ALERTS_MOCKUP box 8), else the account's decides */
+export interface Notify { toast: boolean; browser: boolean; email: boolean; sound: null | 'chime' | 'bell' | 'pop'; schedule?: Schedule }
 export interface DrawingRef { set_id: string; drawing_id: string; level?: number }
 export type Condition =
   | { kind: 'test'; test: Record<string, unknown> }
@@ -40,6 +43,10 @@ export const alertsApi = {
 };
 
 /** The alerts of a ticker that read a drawing, by drawing id (the alarm mark on a drawing, the confirm before removing). */
+/** ERRORS R2-03 (re-check agents_20261218-alerts-r1): an alert past its expiry cannot be turned on again without a later one,
+    whatever its status (the server refuses it: app/alerts.py patch); the worker's expire() marks only active ones */
+export const expiredNow = (a: Pick<Alert, 'status' | 'expires_at'>, now = Date.now()) => a.status === 'expired' || (!!a.expires_at && Date.parse(a.expires_at) <= now);
+
 export function alertsByDrawing(alerts: readonly Alert[], ticker: string): Map<string, Alert[]> {
   const out = new Map<string, Alert[]>();
   for (const a of alerts) {

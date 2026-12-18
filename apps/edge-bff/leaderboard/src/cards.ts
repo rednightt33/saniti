@@ -73,7 +73,7 @@ export function tiles(rows: Tile[]) {
     + `<span class="pb" role="img" aria-label="${esc(W.p1.pctlAria(t.pc == null ? '—' : String(t.pc)))}"><i style="left:10%"></i><i style="left:90%"></i>${t.pc == null ? '' : `<u style="left:${Math.max(0, Math.min(100, t.pc))}%"></u>`}</span>`
     + `<span class="pl" title="${esc(W.p1.pctlAria(t.pc == null ? '—' : String(t.pc)))}">${W.p1.pctlLine(t.pc == null ? '—' : String(t.pc))}</span></div>`).join('')}</div>`;
 }
-/* ERRORS M920 (2026-12-18): the width steps above were measured on one set of figures; a signed figure ("−Rp 385.9B", 114 px
+/* ERRORS M924 (2026-12-18): the width steps above were measured on one set of figures; a signed figure ("−Rp 385.9B", 114 px
    at 20 px) cut to "−Rp 385…" in a 106 px tile at 1440 px. Each figure is measured after drawing and on every resize of its
    row: one that is wider than its tile takes the font size that fits it whole (at least 12 px), so no figure is cut (L7) */
 const FITTED = new WeakSet<Element>();

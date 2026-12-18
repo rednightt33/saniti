@@ -1,7 +1,8 @@
 /* Builds static/edge-session.js (the shell's copy of shared/edge-session.ts: one classic script that sets
    window.EdgeSession) with the esbuild of the Terminal page (terminal/node_modules; `npm ci` there first), and
    catalog/storage_sync.json (re-check R1-18): the registry's `sync` keys with the capability each one needs (`cap`, or
-   null for a key every tab shares), which app/preferences.py reads (the image copies catalog/ beside app/).
+   null for a key every tab shares), which app/preferences.py reads (the image copies catalog/ beside app/). A lab tab's
+   cap stays out of the shell's copy (CP53 B, below).
    WORKSPACE-TABS (PLAN.md, 2026-12-10): also static/edge-workspace.js, the shell's copy of shared/workspace-tabs.ts and
    the shared modules it imports (window.EdgeWorkspace); its first line names the sha256 of those sources together.
    Usage (from apps/edge-bff):  node shared/build-shell.mjs           writes the three files
@@ -36,7 +37,15 @@ const source = readFileSync(SRC);
 const sha = createHash('sha256').update(source).digest('hex');
 const built = buildSync({ entryPoints:[SRC], bundle:true, format:'iife', globalName:'EdgeSession', target:'es2020',
   write:false, charset:'utf8', legalComments:'none' }).outputFiles[0].text;
-const text = `/* generated from apps/edge-bff/shared/edge-session.ts sha256=${sha} by shared/build-shell.mjs; do not edit */\n${built}`;
+/* EXEC-CHART-PATTERNS CP53 B: no public file of the shell names a lab tab (tests/test_lab_tabs.py). A sync key of a lab tab's
+   page names its tab's view in `cap`, which only the server reads (catalog/storage_sync.json, below, from the whole
+   registry); the shell's copy leaves that cap out (the page never reads `cap`), and the build stops when a lab tab's id is
+   still in it. At the release the tab leaves catalog/lab_tabs.json and its cap comes into the copy. */
+const LAB_TABS = JSON.parse(readFileSync(here('../catalog/lab_tabs.json'), 'utf8')).tabs.map(t => t.id);
+let shellBuilt = built;
+for (const id of LAB_TABS) shellBuilt = shellBuilt.split(`cap: "${id}.view", `).join('');
+for (const id of LAB_TABS) if (shellBuilt.includes(id)) { console.error(`static/edge-session.js would name the lab tab ${id}: keep its id and name out of shared/edge-session.ts but in a sync key's cap (CP53 B)`); process.exit(2) }
+const text = `/* generated from apps/edge-bff/shared/edge-session.ts sha256=${sha} by shared/build-shell.mjs; do not edit */\n${shellBuilt}`;
 
 /* WORKSPACE-TABS: the tabs' module with the shared modules it imports (the reference reader, the logo list); the sha256
    is of every input file, in esbuild's order, each as its path, a NUL and its bytes */

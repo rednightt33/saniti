@@ -21,6 +21,7 @@
   "ml.my": "backtest.view",
   "scr.last": "screener.view",
   "scr.extraCols": "screener.view",
-  "edge.watchlist.view": "watchlist.view"
+  "edge.watchlist.view": "watchlist.view",
+  "edge.chart_patterns.poles": "pattern_scan.view"
  }
 }

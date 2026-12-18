@@ -89,9 +89,9 @@ for (const theme of ['dark', 'light']) await step(`RF4 (${theme}): every selecte
   for (const [tab, id] of [['who', 'p1'], ['blk', 'b1'], ['blk', 'b6']]) { await openWin(tab, id); check(id, await read()); await page.keyboard.press('Escape'); await page.waitForTimeout(250) }
   must(!bad.length, bad.slice(0, 5).join(' | '));
 });
-/* ERRORS M920 (2026-12-18): the p1 card's 1D figure "−Rp 385.9B" (114 px) cut to "−Rp 385…" in its 106 px tile at 1440 px; every
+/* ERRORS M924 (2026-12-18): the p1 card's 1D figure "−Rp 385.9B" (114 px) cut to "−Rp 385…" in its 106 px tile at 1440 px; every
    tile figure, on each card and window, is whole at each listed width (cards.ts fitTiles) */
-for (const w of [1152, 1280, 1366, 1440, 1536, 1920]) await step(`M920 at ${w} px: every tile figure of the p1 and b1 cards and windows whole (none cut by its tile)`, async () => {
+for (const w of [1152, 1280, 1366, 1440, 1536, 1920]) await step(`M924 at ${w} px: every tile figure of the p1 and b1 cards and windows whole (none cut by its tile)`, async () => {
   await open(w); const bad = [];
   const cutOf = sel => page.evaluate(sel => [...document.querySelectorAll(`${sel} .kt3 .v`)].filter(v => v.scrollWidth > v.clientWidth + 0.5).map(v => `${v.textContent} ${v.scrollWidth}/${v.clientWidth}`), sel);
   for (const [tab, id] of [['who', 'p1'], ['blk', 'b1']]) {

@@ -4,3 +4,4 @@ export { highPivotAt, lowPivotAt, Swings, type Pivot } from './pivots.ts';
 export { ENGINE_VERSION, scanPatterns, patternSignals, scanFlags, flagSignals } from './engine.ts';
 export { knownBy } from './causal.ts';
 export { scanPoles, type PoleEvent } from './poles.ts';
+export { BarLength, barMinutes, DAY_MINUTES } from './barlength.ts';

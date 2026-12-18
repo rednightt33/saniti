@@ -18,6 +18,7 @@ import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import threading
+import time
 from urllib.parse import parse_qs, urlsplit
 
 import psycopg
@@ -36,11 +37,10 @@ from test_principal import make_user, sign_in
 KEY = 's' * 40
 PROXY = 'p' * 40
 EVENT_KEY = 'e' * 40
-PRICE, H4, H1 = 'a' * 64, 'b' * 64, 'c' * 64
-AS_OF = {'1D': '2026-10-27', '4h': '2026-10-27 13:00', '1h': '2026-10-27 15:00'}
-BARS = {'ticker': 'AAAA', 'tf': '1D', 't': ['2026-10-26', '2026-10-27'], 'o': [1, 2], 'h': [2, 3], 'l': [1, 1], 'c': [2, 2], 'v': [10, 20]}
+PRICE, H4, H1, M15 = 'a' * 64, 'b' * 64, 'c' * 64, 'd' * 64
+AS_OF = {'1D': '2026-10-27', '4h': '2026-10-27 13:00', '1h': '2026-10-27 15:00', '15m': '2026-10-27 15:45'}
 ROUTES = (('POST', '/api/pattern-scan/v1/scan', {'timeframes': ['1D'], 'profile': 'strict'}),
-          ('GET', '/api/pattern-scan/v1/scan/' + '0' * 32, None), ('GET', '/api/pattern-scan/v1/bars?ticker=AAAA&tf=1D', None),
+          ('GET', '/api/pattern-scan/v1/scan/' + '0' * 32, None),
           ('GET', '/api/pattern-scan/v1/stored?timeframes=1D&profile=strict', None))
 
 
@@ -63,7 +63,7 @@ class FakeWorker:
         self.engine = 'cp-0.1.0'                                         # the engine version its results carry (CP60 B)
         self.state = publication()
         self.rows = {'1D': [row('AAAA', '1D', 'p1', 'forming', '2026-10-27')], '4h': [row('BBBB', '4h', 'q1', 'awaiting', '2026-10-27 09:00')],
-                     '1h': []}
+                     '1h': [], '15m': [row('CCCC', '15m', 'r1', 'forming', '2026-10-27 15:30')]}
         worker = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -99,6 +99,9 @@ class FakeWorker:
                     if self.headers.get('x-terminal-proxy-key') != PROXY or not self.headers.get('x-terminal-proxy-owner'):
                         return self.send(401, {'error': 'proxy_key_rejected'})
                     return self.send(200, worker.state)
+                if url.path == '/ready':                                         # no key, as the worker's server.ts
+                    return (self.send(200, {'ready': True}) if worker.ready else
+                            self.send(503, {'error': {'code': 'SCREENER_NOT_READY', 'message': 'loading'}}, headers={'Retry-After': '1'}))
                 if self.headers.get('x-pattern-worker-key') != KEY:
                     return self.send(401, {'error': {'code': 'UNAUTHORIZED'}})
                 if url.path in worker.answers:
@@ -119,8 +122,6 @@ class FakeWorker:
                     if worker.running:
                         return self.send(202, {'state': 'running', 'key': key, 'progress': 0.4})
                     return self.send(200, {'state': 'done', 'key': key, 'result': worker.result(tf, profile)}, packed=gz)
-                if url.path == '/v1/pattern-bars':
-                    return self.send(200, BARS, packed=gz)
                 return self.send(404, {'error': {'code': 'NOT_FOUND', 'message': 'No such route.'}})
 
             def do_GET(self):
@@ -150,13 +151,15 @@ class FakeWorker:
         self.server.server_close()
 
 
-def publication(price=PRICE, h4=H4, h1=None, finished='2026-10-27T13:03:23Z'):
+def publication(price=PRICE, h4=H4, h1=None, finished='2026-10-27T13:03:23Z', m15=None):
     entry = lambda sha: {'key': f'v1/xsection/x.{sha[:16]}.json.gz', 'sha256': sha, 'bytes': 10, 'rows': 1, 'as_of': None}
     x = {'price': entry(price), 'actions': entry('d' * 64)}
     if h4:
         x['intraday-4h'] = entry(h4)
     if h1:
         x['intraday-1h'] = entry(h1)
+    if m15:
+        x['intraday-15m'] = entry(m15)
     return {'finished_at': finished, 'price_through': '2026-10-27', 'broker_through': None, 'broker_behind_sessions': 0, 'xsection': x,
             'refs': None, 'intraday': None}
 
@@ -170,6 +173,7 @@ def worker():
 
 @pytest.fixture(autouse=True)
 def clean(database):
+    pattern_scan.WARMER.last.clear()                 # each test opens the page afresh (one wake a minute)
     with psycopg.connect(database, autocommit=True) as c:
         c.execute('TRUNCATE edge_bff.pattern_scan_results, edge_bff.pattern_scan_events RESTART IDENTITY')
     yield
@@ -205,8 +209,13 @@ def test_the_data_version_rule_is_the_workers():
     assert pattern_scan.data_version('1D', 'a' * 64, None) == '12b01414f0590d7c939fccde09a75100'
     assert pattern_scan.data_version('4h', 'a' * 64, 'b' * 64) == 'a3fa1e1e96375ba5a6370b6d5365cf6b'
     assert pattern_scan.data_version('1h', 'a' * 64, 'c' * 64) == 'c601b85dba1ceb9c3102bc29f42e19ce'
+    assert pattern_scan.data_version('15m', 'a' * 64, 'd' * 64) == '0f783efa0a6d55c407c989a49d72e24c'
     assert pattern_scan.data_versions(publication(h1=H1)) == {'1D': '12b01414f0590d7c939fccde09a75100',
                                                              '4h': 'a3fa1e1e96375ba5a6370b6d5365cf6b', '1h': 'c601b85dba1ceb9c3102bc29f42e19ce'}
+    # CP63: the 15m file is read as the others (the order: the daily, then the intraday from the longest)
+    assert pattern_scan.data_versions(publication(h1=H1, m15=M15)) == {'1D': '12b01414f0590d7c939fccde09a75100',
+        '4h': 'a3fa1e1e96375ba5a6370b6d5365cf6b', '1h': 'c601b85dba1ceb9c3102bc29f42e19ce', '15m': '0f783efa0a6d55c407c989a49d72e24c'}
+    assert pattern_scan.TIMEFRAMES == ('1D', '4h', '1h', '15m')
     assert pattern_scan.data_versions({'xsection': None}) == {} and pattern_scan.data_versions(None) == {}
 
 
@@ -268,12 +277,47 @@ def test_no_private_value_or_internal_address_of_terminal_apis_state_reaches_a_p
     worker.running = False
     seen += [first, c.get(f'/api/pattern-scan/v1/scan/{first.json()["key"]}', headers={'Accept-Encoding': 'gzip'}),
              c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'}),
-             c.get('/api/pattern-scan/v1/stored?timeframes=1D&profile=strict'),
-             c.get('/api/pattern-scan/v1/bars?ticker=AAAA&tf=1D')]
-    assert [r.status_code for r in seen] == [202, 200, 200, 200, 200], [r.text for r in seen]
+             c.get('/api/pattern-scan/v1/stored?timeframes=1D&profile=strict')]
+    assert [r.status_code for r in seen] == [202, 200, 200, 200], [r.text for r in seen]
     assert any(x['path'] == '/api/terminal/v1/state' for x in worker.calls), 'the state was read'
     assert seen[1].json()['result']['timeframes']['1D']['data_version'] == pattern_scan.data_version('1D', PRICE, None)
     assert [r.request.url.path for r in seen if planted in r.text or 'railway.internal' in r.text] == []
+
+
+def ready_calls(worker, count=1, within=3.0):
+    """The worker's GET /ready calls once there are `count` of them, waited for up to `within` seconds (the wake runs in
+    the background)."""
+    end = time.monotonic() + within
+    while True:
+        got = [x for x in worker.calls if x['path'] == '/ready']
+        if len(got) >= count or time.monotonic() > end:
+            return got
+        time.sleep(0.02)
+
+
+def test_opening_the_page_wakes_the_worker_in_the_background_once_a_minute_and_a_failed_wake_never_reaches_the_page(app, worker):
+    """The user 2026-12-18 ("Pattern Scan saja"): the page's first request (GET /stored) wakes the worker (UD203's rule),
+    so a screen that needs the worker does not wait for the worker's start."""
+    c, path = app, '/api/pattern-scan/v1/stored?timeframes=1D&profile=strict'
+    first = c.get(path)
+    assert first.status_code == 200 and first.json()['state'] == 'none'
+    (sent,) = ready_calls(worker)
+    assert sent['method'] == 'GET' and 'x-pattern-worker-key' not in sent['headers']        # /ready takes no key
+    assert worker.scans() == []                                                           # a wake, not a scan
+    assert c.get(path).json() == first.json()
+    time.sleep(0.2)
+    assert len(ready_calls(worker, 2, 0)) == 1                                                 # within the minute: none
+    # a worker still loading (503) or gone: the page's answer is the same, the wake only logged
+    pattern_scan.WARMER.last.clear()
+    worker.ready = False
+    assert c.get(path).json() == first.json()
+    assert len(ready_calls(worker, 2)) == 2
+    # the scan does not wake it: it asks the worker itself
+    pattern_scan.WARMER.last.clear()
+    worker.ready = True
+    c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'})
+    time.sleep(0.2)
+    assert len(ready_calls(worker, 3, 0)) == 2
 
 
 def test_stored_answers_the_newest_stored_results_as_they_are_with_their_freshness(app, worker):
@@ -291,7 +335,7 @@ def test_stored_answers_the_newest_stored_results_as_they_are_with_their_freshne
     worker.state = publication(price='9' * 64, finished='2026-10-28T13:03:23Z')
     c.app.state.pattern_scan.state_at = -1e18
     assert c.get('/api/pattern-scan/v1/stored?timeframes=1D&profile=strict').json()['stored']['1D']['fresh'] is False
-    for query, field in (('profile=strict', 'timeframes'), ('timeframes=1D,15m&profile=strict', 'timeframes'),
+    for query, field in (('profile=strict', 'timeframes'), ('timeframes=1D,5m&profile=strict', 'timeframes'),
                          ('timeframes=1D,1D&profile=strict', 'timeframes'), ('timeframes=1D&profile=tight', 'profile')):
         r = c.get(f'/api/pattern-scan/v1/stored?{query}')
         assert r.status_code == 422 and r.json()['error']['field'] == field, query
@@ -315,21 +359,12 @@ def test_a_worker_still_loading_answers_202_and_is_asked_again_on_the_next_poll(
     worker.ready = True
     done = c.get(f'/api/pattern-scan/v1/scan/{r.json()["key"]}')
     assert done.status_code == 200 and done.json()['result']['timeframes']['1D']['as_of'] == '2026-10-27'
-    # the bars of a worker loading: 503 with its wait
-    worker.ready = False
-    b = c.get('/api/pattern-scan/v1/bars?ticker=AAAA&tf=1D')
-    assert b.status_code == 503 and b.headers['retry-after'] == '1' and b.json()['error']['code'] == 'SCREENER_NOT_READY'
 
 
-def test_a_key_this_process_does_not_hold_is_404_and_the_bars_are_the_workers_bytes(app, worker):
+def test_a_key_this_process_does_not_hold_is_404(app, worker):
     c = app
     r = c.get('/api/pattern-scan/v1/scan/' + '0' * 32)
     assert r.status_code == 404 and (r.json()['error']['code'], r.json()['error']['field']) == ('NOT_FOUND', 'key')
-    b = c.get('/api/pattern-scan/v1/bars?ticker=AAAA&tf=4h&from=2026-03-02%2009:00', headers={'Accept-Encoding': 'gzip'})
-    assert b.status_code == 200 and b.json() == BARS and b.headers['content-encoding'] == 'gzip'
-    assert worker.calls[-1]['query'] == {'ticker': ['AAAA'], 'tf': ['4h'], 'from': ['2026-03-02 09:00']}
-    plain = c.get('/api/pattern-scan/v1/bars?ticker=AAAA&tf=1D', headers={'Accept-Encoding': 'identity'})
-    assert plain.status_code == 200 and 'content-encoding' not in plain.headers and plain.json() == BARS
 
 
 def test_the_session_and_csrf_are_required_and_no_refused_call_reaches_the_worker(app, worker):
@@ -355,15 +390,16 @@ def test_the_session_and_csrf_are_required_and_no_refused_call_reaches_the_worke
     for method, path, payload in ROUTES:
         r = call(c, method, path, payload, h)
         assert r.status_code == 401 and r.json()['error']['code'] == 'UNAUTHENTICATED', (path, r.text)
-    assert worker.scans() == [] and worker.scans('/v1/pattern-bars') == []
+    assert worker.scans() == []
 
 
-def test_bodies_keys_tickers_and_timeframes_are_refused_by_field_before_the_worker(app, worker):
+def test_bodies_keys_and_timeframes_are_refused_by_field_before_the_worker(app, worker):
     c = app
     for body, field in ((None, 'body'), ([], 'body'), ({'timeframes': ['1D']}, 'profile'),
                         ({'timeframes': ['1D'], 'profile': 'tight'}, 'profile'), ({'timeframes': [], 'profile': 'strict'}, 'timeframes'),
                         ({'timeframes': ['1D', '1D'], 'profile': 'strict'}, 'timeframes'),
-                        ({'timeframes': ['15m'], 'profile': 'strict'}, 'timeframes'),
+                        ({'timeframes': ['5m'], 'profile': 'strict'}, 'timeframes'),
+                        ({'timeframes': ['1D', '4h', '1h', '15m', '1D'], 'profile': 'strict'}, 'timeframes'),
                         ({'timeframes': ['1D', '4h', '1h', '1D'], 'profile': 'strict'}, 'timeframes'),
                         ({'timeframes': '1D', 'profile': 'strict'}, 'timeframes'),
                         ({'timeframes': ['1D'], 'profile': 'strict', 'score': 1}, 'score')):
@@ -372,17 +408,14 @@ def test_bodies_keys_tickers_and_timeframes_are_refused_by_field_before_the_work
         error = r.json()['error']
         assert (error['code'], error['field']) == ('INVALID_INPUT', field), (body, error)
         assert error['message']
+    # the refusal names the timeframes of TIMEFRAMES (CP63: 15m among them), derived, never a list of its own
+    assert '1 to 4 different timeframes of 1D, 4h, 1h, 15m' in c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['5m'], 'profile': 'strict'}).json()['error']['message']
     r = c.post('/api/pattern-scan/v1/scan', headers={**c.h, 'Content-Type': 'application/json'}, content=b'{"timeframes": NaN}')
     assert r.status_code == 422 and r.json()['error']['field'] == 'body'
     for key in ('XYZ', 'abc', 'A' * 32, '0' * 65):
         r = c.get(f'/api/pattern-scan/v1/scan/{key}')
         assert r.status_code == 422 and (r.json()['error']['code'], r.json()['error']['field']) == ('INVALID_INPUT', 'key'), key
-    for query, field in (('tf=1D', 'ticker'), ('ticker=bbca&tf=1D', 'ticker'), ('ticker=BBCA', 'tf'), ('ticker=BBCA&tf=15m', 'tf'),
-                         ('ticker=BBCA-W&tf=1D', 'ticker'), ('ticker=' + 'A' * 13 + '&tf=1D', 'ticker'),
-                         ('ticker=BBCA&tf=1D&from=02/03/2026', 'from'), ('ticker=BBCA&tf=1D&from=2026-03-02T09:00', 'from')):
-        r = c.get(f'/api/pattern-scan/v1/bars?{query}')
-        assert r.status_code == 422 and (r.json()['error']['code'], r.json()['error']['field']) == ('INVALID_INPUT', field), query
-    assert worker.scans() == [] and worker.scans('/v1/pattern-bars') == []
+    assert worker.scans() == []
 
 
 def test_the_workers_refusals_are_relayed_in_the_contract_shape(app, worker):
@@ -392,19 +425,17 @@ def test_the_workers_refusals_are_relayed_in_the_contract_shape(app, worker):
     worker.answers['/v1/patterns'] = (400, {'error': unavailable}, None)
     r = c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['4h'], 'profile': 'strict'})
     assert r.status_code == 400 and r.json() == {'error': unavailable}
-    unlisted = {'code': 'NOT_FOUND', 'field': 'ticker', 'message': 'ZZZZ is not a listed stock of this publication; look up a listed ticker instead.'}
-    worker.answers['/v1/pattern-bars'] = (404, {'error': unlisted}, None)
-    r = c.get('/api/pattern-scan/v1/bars?ticker=ZZZZ&tf=1D')
-    assert r.status_code == 404 and r.json() == {'error': unlisted}
-    worker.answers['/v1/pattern-bars'] = (504, {'error': {'code': 'TIMEOUT', 'message': 'The request took longer than the 20000 ms limit.'}}, None)
-    r = c.get('/api/pattern-scan/v1/bars?ticker=AAAA&tf=1D')
+    # the worker's own 504 TIMEOUT at its status
+    screen = {'timeframes': ['1D'], 'profile': 'strict'}
+    worker.answers['/v1/patterns'] = (504, {'error': {'code': 'TIMEOUT', 'message': 'The request took longer than the 20000 ms limit.'}}, None)
+    r = c.post('/api/pattern-scan/v1/scan', headers=c.h, json=screen)
     assert r.status_code == 504 and r.json()['error']['code'] == 'TIMEOUT'
     # anything outside the worker's API: 503 PATTERN_SCAN_UNAVAILABLE, naming the way out
     for answer in ((500, {'error': {'code': 'INTERNAL_ERROR', 'message': 'The worker failed; the error is in its log.'}}, None),
                    (418, {'error': {'code': 'TEAPOT', 'message': 'no'}}, None), (422, {'error': {'code': 'LIMIT_EXCEEDED'}}, None),
                    (200, b'{"state": NaN', None), (401, {'error': {'code': 'UNAUTHORIZED'}}, None)):
-        worker.answers['/v1/pattern-bars'] = answer
-        r = c.get('/api/pattern-scan/v1/bars?ticker=AAAA&tf=1D')
+        worker.answers['/v1/patterns'] = answer
+        r = c.post('/api/pattern-scan/v1/scan', headers=c.h, json=screen)
         assert r.status_code == 503 and r.json() == {'error': {'code': 'PATTERN_SCAN_UNAVAILABLE',
                                                                'message': pattern_scan.MESSAGES['PATTERN_SCAN_UNAVAILABLE']}}, (answer, r.text)
     # a finished scan that is not a stored result's shape (not one timeframe with its data version) is outside the API
@@ -414,16 +445,17 @@ def test_the_workers_refusals_are_relayed_in_the_contract_shape(app, worker):
     assert r.status_code == 503 and r.json()['error']['code'] == 'PATTERN_SCAN_UNAVAILABLE'
 
 
-def test_without_a_worker_the_scan_and_bars_are_switched_off_and_the_stored_results_stay_readable(settings, store, worker, database):
+def test_without_a_worker_the_scan_is_switched_off_and_the_stored_results_stay_readable(settings, store, worker, database):
     with TestClient(create_app(dataclasses.replace(settings, terminal_url=worker.url, terminal_proxy_key=PROXY), store, FakeOrc())) as c:
         h = login(c)
-        for method, path, body in ROUTES[:3]:
+        for method, path, body in ROUTES[:2]:
             r = call(c, method, path, body, h)
             want = 404 if '/scan/' in path else 503
             assert r.status_code == want, (path, r.text)
             if want == 503:
                 assert r.json() == {'error': {'code': 'PATTERN_SCAN_DISABLED', 'message': pattern_scan.MESSAGES['PATTERN_SCAN_DISABLED']}}
         assert c.app.state.pattern_scan.start_loop() is None, 'no loop without a worker'
+        assert c.app.state.pattern_scan.warm() is False, 'nothing to wake without a worker'
         # a result stored by the beta's scan is read here, and answers a screen of the same data without any worker
         result = worker.result('1D', 'strict')
         gz = gzip.compress(json.dumps(result).encode())
@@ -508,6 +540,60 @@ def test_the_hourly_scan_scans_only_the_timeframes_whose_data_changed_strict_onl
             worker.state = publication(h1=H1, finished='2026-10-27T15:03:23Z')
             assert await s.hourly(WEEKDAY) == {'scanned': ['1h'], 'failed': []}
             assert [x['body'] for x in worker.scans()[n:] if x['method'] == 'POST'] == [{'timeframes': ['1h'], 'profile': 'strict'}]
+        finally:
+            await s.aclose()
+    run(go())
+
+
+def test_15m_is_a_timeframe_of_the_scan_and_the_hourly_scan(app, settings, store, worker, database, monkeypatch):
+    """EXEC-CHART-PATTERNS PS-R3, CP63 (the user 2026-12-18: "15"; decided: the worker loads intraday-15m, the hourly scan
+    scans 15m too): a publication with an intraday-15m file serves 15m; a Screen of it is the worker's 15m scan, stored
+    (migration 20261218_020); /stored takes it; the hourly scan scans it when its file changes."""
+    monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.01)
+    c = app
+    worker.state = publication(h1=H1, m15=M15)
+    r = c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['15m', '1h'], 'profile': 'strict'})
+    assert r.status_code == 200, r.text
+    res = r.json()['result']
+    assert list(res['timeframes']) == ['1h', '15m'], 'the fixed order'
+    assert res['timeframes']['15m']['data_version'] == pattern_scan.data_version('15m', PRICE, M15) and [p['id'] for p in res['patterns']] == ['r1']
+    assert [x['body'] for x in worker.scans() if x['method'] == 'POST'] == [{'timeframes': ['1h'], 'profile': 'strict'}, {'timeframes': ['15m'], 'profile': 'strict'}]
+    assert rows_of(database, "SELECT timeframe, as_of FROM edge_bff.pattern_scan_results WHERE timeframe='15m'") == [('15m', '2026-10-27 15:45')]
+    assert rows_of(database, "SELECT timeframe FROM edge_bff.pattern_scan_events WHERE timeframe='15m'") == [('15m',)]
+    stored = c.get('/api/pattern-scan/v1/stored?timeframes=15m&profile=strict')
+    assert stored.status_code == 200 and stored.json()['stored']['15m']['fresh'] is True
+    # the hourly scan: 1D and 4h first stored here, 1h and 15m by the Screen; a new 15m file: only 15m again
+
+    async def go():
+        s = scans_of(settings, store, worker)
+        try:
+            assert await s.hourly(WEEKDAY) == {'scanned': ['1D', '4h'], 'failed': []}
+            n = len(worker.scans())
+            worker.state = publication(h1=H1, m15='9' * 64, finished='2026-10-27T15:48:00Z')
+            assert await s.hourly(WEEKDAY) == {'scanned': ['15m'], 'failed': []}
+            assert [x['body'] for x in worker.scans()[n:] if x['method'] == 'POST'] == [{'timeframes': ['15m'], 'profile': 'strict'}]
+        finally:
+            await s.aclose()
+    run(go())
+
+
+def test_before_the_15m_migration_the_hourly_scan_leaves_15m_out_and_scans_the_others(settings, store, worker, database, monkeypatch):
+    """Migration 20261218_020 widens the tables' timeframe CHECK; until it is applied a 15m claim is refused by the database
+    (CheckViolation): the hourly scan logs pattern_scan_timeframe_not_storable and scans every other timeframe."""
+    monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.01)
+    claim = pattern_scan.PatternStore.claim
+
+    def old_table(self, tf, *args):
+        if tf == '15m':
+            raise psycopg.errors.CheckViolation('new row for relation "pattern_scan_results" violates check constraint')
+        return claim(self, tf, *args)
+    monkeypatch.setattr(pattern_scan.PatternStore, 'claim', old_table)
+    worker.state = publication(h1=H1, m15=M15)
+
+    async def go():
+        s = scans_of(settings, store, worker)
+        try:
+            assert await s.hourly(WEEKDAY) == {'scanned': ['1D', '4h', '1h'], 'failed': [], 'not_storable': ['15m']}
         finally:
             await s.aclose()
     run(go())
@@ -734,6 +820,10 @@ def test_the_migration_grants_the_runtime_role_its_work_and_the_housekeeping_pur
             assert not c.execute("SELECT has_table_privilege('edge_bff_runtime', %s, 'TRUNCATE')", (t,)).fetchone()[0]
         with pytest.raises(psycopg.errors.CheckViolation):
             c.execute("INSERT INTO edge_bff.pattern_scan_results (timeframe, profile, data_version, state, source, site) VALUES ('1D', 'strict', 'XYZ', 'running', 'hourly', 'beta')")
+        with pytest.raises(psycopg.errors.CheckViolation):     # 20261218_020: 1D, 4h, 1h and 15m, nothing else
+            c.execute("INSERT INTO edge_bff.pattern_scan_results (timeframe, profile, data_version, state, source, site) VALUES ('5m', 'strict', %s, 'running', 'hourly', 'beta')", ('0' * 32,))
+        for t in ('pattern_scan_results', 'pattern_scan_events'):
+            assert "'15m'" in c.execute("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = %s", (f'{t}_timeframe_check',)).fetchone()[0]
         with pytest.raises(psycopg.errors.CheckViolation):     # a done row carries its result
             c.execute("INSERT INTO edge_bff.pattern_scan_results (timeframe, profile, data_version, state, source, site) VALUES ('1D', 'strict', %s, 'done', 'hourly', 'beta')", ('0' * 32,))
         c.execute("INSERT INTO edge_bff.pattern_scan_results (timeframe, profile, data_version, state, source, site) VALUES ('1D', 'strict', %s, 'running', 'hourly', 'beta')", ('0' * 32,))

@@ -2,8 +2,10 @@
    (verification/pattern_scan/CONTRACT.md sections 1 and 2). The market is scanned on request for the chart patterns of
    the EDGE engine (apps/edge-bff/chartpatterns, `scanPatterns`, profile FLAG_V0 "strict" or FLAG_V0_LOOSE "loose") on
    the bars the worker already holds: the daily snapshot for `1D` (each stock's newest DAILY_SCAN_BARS bars), the
-   intraday frames (the screener-worker's frames.ts, `intraday-4h`, `intraday-1h`) for `4h` and `1h` (every bar the
-   frame holds).
+   intraday frames (the screener-worker's frames.ts, `intraday-4h`, `intraday-1h`, `intraday-15m`) for `4h`, `1h` and
+   `15m` (every bar the frame holds; 15m: EXEC-CHART-PATTERNS PS-R3, CP63, the user 2026-12-18: "15"). The engine reads
+   each bar's length from the keys it is given (chartpatterns barlength.ts), so the bars go to it with their own keys:
+   a tight flag is never reported on 15m (CP68 A), by the engine's profile, not by a rule here.
    CP55 B (the user 2026-12-17: "B — Worker hanya untuk halaman Pattern Scan"): moved from the screener-worker into the
    pattern-worker (apps/pattern-worker), a service of its own, so the worker the Screener uses computes no pattern.
 
@@ -25,8 +27,8 @@
    - Skipped stocks (Result.timeframes[tf].skipped): `stale` (its last daily bar is before the publication's session:
      a suspended stock's patterns would be read at an old bar), `no_bars` (no bar of the timeframe), the engine's own
      `insufficient_history` and `bad_data`, `engine_error`, `scan_failed`.
-   Row fields and keep rules: CONTRACT.md section 2 "Row". Bar keys: 1D 'YYYY-MM-DD', intraday 'YYYY-MM-DD HH:MM' (the
-   frame's key 'YYYY-MM-DDTHH:MM', the exchange's clock, WIB, with a space), the same in rows and in /v1/pattern-bars. */
+   Row fields and keep rules: CONTRACT.md section 2 "Row". Bar keys in the rows: 1D 'YYYY-MM-DD', intraday
+   'YYYY-MM-DD HH:MM' (the frame's key 'YYYY-MM-DDTHH:MM', the exchange's clock, WIB, with a space). */
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { ENGINE_VERSION as CP_ENGINE_VERSION, FLAG_V0, FLAG_V0_LOOSE, configHash, scanPatterns } from '../../edge-bff/chartpatterns/src/index.ts';
@@ -45,16 +47,16 @@ import { ScreenerError } from '../../edge-bff/screener/src/core/errors.ts';
 export class ChunkCancelled extends Error { constructor() { super('cancelled'); this.name = 'ChunkCancelled' } }
 
 export { CP_ENGINE_VERSION };
-/** The page's timeframes, in their order (CONTRACT.md: 1 to 3 of them); 1D is the daily snapshot, the others a frame. */
-export const PATTERN_TFS = ['1D', '4h', '1h'] as const;
+/** The page's timeframes, in one fixed order: the daily, then the intraday from the longest (CONTRACT.md: 1 to all of
+    them; the page orders its own display); 1D is the daily snapshot, the others a frame (15m: CP63, the user
+    2026-12-18). */
+export const PATTERN_TFS = ['1D', '4h', '1h', '15m'] as const;
 export type PatternTf = typeof PATTERN_TFS[number];
 export const PROFILES: Record<'strict' | 'loose', PatternConfig> = { strict: FLAG_V0, loose: FLAG_V0_LOOSE };
 export type Profile = keyof typeof PROFILES;
 /** a daily scan reads each stock's newest bars only: the longest formation is about 250 bars (cup.maxCupBars), so 600
     hold every family with its lead-in, at about 0.12 s a stock (CONTRACT.md; the task's measure) */
 export const DAILY_SCAN_BARS = 600;
-/** /v1/pattern-bars: about one year of bars per timeframe (CONTRACT.md), or what the worker holds */
-export const CHART_BARS: Record<PatternTf, number> = { '1D': 250, '4h': 500, '1h': 1500 };
 /** a closed pattern (reached, failed, expired) is kept while its outcome bar is among the newest this many bars */
 export const KEEP_CLOSED_BARS = 30;
 /** rvol: the newest bar's volume against the mean of this many bars before it */
@@ -67,7 +69,7 @@ export const CHUNK_DEADLINE_MS = 120_000;      // a chunk's deadline in the pool
 export const CHUNK_TRIES = 3;
 export const RETRY_MS = 1000;
 export const FRAME_GIVE_UP_MS = 5 * 60_000;    // a frame still loading after this fails the scan (the page posts again)
-export const SCANS_KEEP = 12;                  // finished scans kept (3 timeframes x 2 profiles x 2 snapshots)
+export const SCANS_KEEP = 16;                  // finished scans kept (4 timeframes x 2 profiles x 2 snapshots)
 export const REQUESTS_KEEP = 256;              // request keys kept (each a list of scan keys)
 export const PACKED_KEEP = 8;                  // packed (gzip) done answers kept
 const SIDEWAYS = new Set(['resistance_breakout', 'support_breakdown']);
@@ -211,7 +213,7 @@ const sha = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
 /** CP56: the data version of a timeframe's scan: the first 32 hex of sha256("<tf>|<price file sha256>|<intraday-{tf}
     file sha256, empty for 1D>") over the publication's xsection index. edge-bff computes it from terminal-api's /state
     by the same rule (app/pattern_scan.py data_version; tests hold the two equal), so a stored result is known to be of
-    the newest data without waking this worker. The 1D rows read the price file; a 4h or 1h row reads its intraday file
+    the newest data without waking this worker. The 1D rows read the price file; a 4h, 1h or 15m row reads its intraday file
     cut at the price file's session, and the daily universe (stale, ADV20). */
 export const dataVersion = (tf: PatternTf, priceSha: string, intradaySha: string | null): string => sha([tf, priceSha, intradaySha ?? ''].join('|')).slice(0, 32);
 const gzipAsync = (b: Buffer) => new Promise<Buffer>((ok, no) => zlib.gzip(b, { level: 6 }, (e, out) => e ? no(e) : ok(out)));
@@ -225,7 +227,7 @@ export function patternRequest(body: unknown): { timeframes: PatternTf[]; profil
   if (extra.length) throw refuse('INVALID_INPUT', `${extra[0]} is not a field of a pattern scan (timeframes, profile).`, extra[0]);
   const tfs = b.timeframes;
   if (!Array.isArray(tfs) || tfs.length < 1 || tfs.length > PATTERN_TFS.length || tfs.some(t => !(PATTERN_TFS as readonly unknown[]).includes(t)) || new Set(tfs).size !== tfs.length)
-    throw refuse('INVALID_INPUT', `timeframes is a list of 1 to 3 different timeframes of ${PATTERN_TFS.join(', ')} (right: ["1D", "4h"]; wrong: ["1D", "1D"] or ["15m"]).`, 'timeframes');
+    throw refuse('INVALID_INPUT', `timeframes is a list of 1 to ${PATTERN_TFS.length} different timeframes of ${PATTERN_TFS.join(', ')} (right: ["1D", "4h"]; wrong: ["1D", "1D"] or ["1d"]).`, 'timeframes');
   if (b.profile !== 'strict' && b.profile !== 'loose') throw refuse('INVALID_INPUT', 'profile is strict or loose.', 'profile');
   return { timeframes: PATTERN_TFS.filter(t => tfs.includes(t)), profile: b.profile };
 }
@@ -433,25 +435,4 @@ export class PatternScans {
     }
     return null;
   }
-}
-
-/** /v1/pattern-bars `from`: a bar key as the rows give it ('YYYY-MM-DD', intraday 'YYYY-MM-DD HH:MM') */
-export const BAR_KEY = /^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$/;
-/** bars shown before a pattern's first bar (`from`), so its start is not on the chart's edge */
-export const FROM_PAD = 10;
-/** GET /v1/pattern-bars: one stock's newest CHART_BARS[tf] bars (or what is held), the newest last; keys as the rows'.
-    With `from` (a pattern's t_start) the bars reach back to FROM_PAD bars before it when that is earlier, at most
-    3 x CHART_BARS[tf] (a 1D scan reads 600 bars: a closed pattern kept 30 bars can start past one year back, and was
-    cut at the chart's first bar). */
-export function chartBars(ticker: string, tf: PatternTf, tb: TickerBars | undefined, fromKey: string | null = null): { ticker: string; tf: PatternTf; t: string[]; o: (number | null)[]; h: (number | null)[]; l: (number | null)[]; c: (number | null)[]; v: (number | null)[] } {
-  if (!tb || !tb.dates.length) return { ticker, tf, t: [], o: [], h: [], l: [], c: [], v: [] };
-  const n = tb.dates.length, B = tb.bars;
-  let from = Math.max(0, n - CHART_BARS[tf]);
-  if (fromKey) {
-    let i = 0;
-    while (i < n && barKeyOut(tb.dates[i]) < fromKey) i++;
-    from = Math.max(0, n - 3 * CHART_BARS[tf], Math.min(from, i - FROM_PAD));
-  }
-  const col = (xs: ArrayLike<number | null | undefined>) => { const out: (number | null)[] = []; for (let i = from; i < n; i++) { const v = xs[i]; out.push(typeof v === 'number' && Number.isFinite(v) ? Number(v.toPrecision(12)) : null) } return out };
-  return { ticker, tf, t: tb.dates.slice(from).map(barKeyOut), o: col(B.O), h: col(B.H), l: col(B.L), c: col(B.C), v: col(B.V) };
 }

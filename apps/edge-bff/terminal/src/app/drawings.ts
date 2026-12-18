@@ -260,7 +260,10 @@ export function initDrawings(ctx: Ctx) {
   const okToRemove = async (ids: readonly string[]) => {
     const n = alertedBy(ids); if(!n) return true;
     const many = ids.length > 1, used = n === 1 ? 'an alert' : `${n} alerts`;
-    const yes = await confirmBox(many ? `These drawings are used in ${used}. Remove them anyway?` : `This drawing is used in ${used}. Remove it anyway?`, 'Remove');
+    // UD343 (ALERTS_MOCKUP box 9): the question, then what removing does
+    const sub = many ? `Removing ${ids.length} drawings deletes the ${n === 1 ? 'alert that uses' : `${n} alerts that use`} them.`
+      : `Removing the drawing from the chart deletes its ${n === 1 ? 'alert' : `${n} alerts`} too.`;
+    const yes = await confirmBox(many ? `These drawings are used in ${used}. Remove them anyway?` : `This drawing is used in ${used}. Remove it anyway?`, 'Remove', true, sub);
     if(yes) setTimeout(() => ctx.alerts?.refresh(), 1500);              // after the set is saved (accountDrawings' pause)
     return yes;
   };
@@ -277,6 +280,16 @@ export function initDrawings(ctx: Ctx) {
   const marks = document.createElement('div'); marks.className = 'dr-alarms'; container.appendChild(marks);
   const ALARM_MARK = '<svg viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg>';
   const TRIG: Record<string, string> = { once:'Once only', bar:'Once per bar', bar_close:'Once per bar close', minute:'Once per minute' };
+  const markTip = document.createElement('div'); markTip.className = 'dr-alarm-tip'; markTip.hidden = true; markTip.setAttribute('role', 'tooltip');
+  document.body.appendChild(markTip);
+  function showMarkTip(b: HTMLElement, text: string) {
+    markTip.innerHTML = '<b></b><span>Click to edit the alert</span>'; (markTip.firstChild as HTMLElement).textContent = text;
+    markTip.hidden = false;
+    const r = b.getBoundingClientRect(), w = markTip.offsetWidth, h = markTip.offsetHeight;
+    markTip.style.left = `${Math.max(8, Math.min(r.right + 6, innerWidth - w - 8))}px`;
+    markTip.style.top = `${Math.max(8, Math.min(r.top + r.height / 2 - h / 2, innerHeight - h - 8))}px`;
+  }
+  function hideMarkTip() { markTip.hidden = true }
   let marksFrame = 0;
   function paintMarks() {
     marksFrame = 0;
@@ -297,8 +310,14 @@ export function initDrawings(ctx: Ctx) {
       const y = y0 + pl.dy;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'dr-alarm'; b.innerHTML = ALARM_MARK;
       b.style.left = `${Math.round(x + lw) - 20}px`; b.style.top = `${Math.round(y) - 9}px`;
-      b.title = `${list.length} alert${list.length > 1 ? 's' : ''} · ${list.map(a => `${a.name} · ${TRIG[a.trigger] ?? a.trigger}`).join('; ')}`;
-      b.setAttribute('aria-label', b.title);
+      /* ALERTS_MOCKUP box 1 (ERRORS M911): "1 alert · Crossing · Once per bar": what each alert does with this line (its
+         condition's operator), not its name (the name can be long and is in the dialog) */
+      const opOf = (a: any) => { const c = (a.conditions ?? []).find((x: any) => x.kind === 'drawing' && x.drawing?.drawing_id === d.id);
+        return c ? drawingOps(d.kind).find(o => o.op === c.op)?.label ?? String(c.op) : a.name };
+      const tip = `${list.length} alert${list.length > 1 ? 's' : ''} · ${list.map(a => `${opOf(a)} · ${TRIG[a.trigger] ?? a.trigger}`).join('; ')}`;
+      b.setAttribute('aria-label', `${tip} (${list.map(a => a.name).join('; ')}). Click to edit the alert`);   // a reader hears which alert
+      // UD343 (ALERTS_MOCKUP box 1): the summary in a dark card over the mark, not the browser's tooltip
+      b.onpointerenter = () => showMarkTip(b, tip); b.onpointerleave = hideMarkTip; b.onfocus = () => showMarkTip(b, tip); b.onblur = hideMarkTip;
       b.onclick = () => ctx.alerts?.edit(list[0]);                      // ALERTS_MOCKUP box 1: a click opens the edit dialog
       marks.appendChild(b);
     }
@@ -728,7 +747,8 @@ export function initDrawings(ctx: Ctx) {
   const iconReset = svg('<path d="M8.5 14a5.5 5.5 0 1 0 1.8-4.1"/><path d="M8.5 7.5v3.4h3.4"/>');
   const iconTrash = svg('<path d="M8.5 10h11M12 10V8h4v2M10 10l.8 10h6.4l.8-10"/>');
   const iconInd   = svg('<path d="M5.5 18l4.5-5 3 3 5-7 4 4.5"/>');
-  const iconAlarm = svg('<circle cx="14" cy="15" r="5.5"/><path d="M14 12.2V15l1.8 1.4M7.6 9.2l2.2-1.8M20.4 9.2l-2.2-1.8"/>');
+  // ALERTS_MOCKUP box 1 (ERRORS M911): the mockup's alarm with a plus (i-alarm-plus), "add an alert"
+  const iconAlarm = svg('<circle cx="13" cy="14.5" r="4.8"/><path d="M13 12.3v2.2l1.4 1M7.8 9.3l1.8-1.6M18.2 9.3l-1.8-1.6"/><path d="M18.5 16.7v3.6M16.7 18.5h3.6"/>');
   const menuEl = document.createElement('div');
   menuEl.className = 'dr-menu ctx'; menuEl.tabIndex = -1; menuEl.hidden = true; menuEl.setAttribute('role', 'menu'); menuEl.setAttribute('aria-label', 'Chart actions');
   wrap.appendChild(menuEl);
@@ -750,6 +770,26 @@ export function initDrawings(ctx: Ctx) {
     m.innerHTML = icon + '<span>' + label + '</span>' + (keys ? '<kbd>' + keys + '</kbd>' : '');
     m.onclick = () => { into.hidden = true; run() }; into.appendChild(m);
   }
+  /* the alert of a chosen drawing (one, that an alert can read): the target the dialog opens on; UD348 C: a position's
+     right edge in words, where its alert stops */
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const timeWords = (t: unknown) => {
+    const iso = typeof t === 'number' ? fromChart(t) : typeof t === 'string' ? t : typeof t === 'object' && t && 'year' in (t as any) ? `${(t as any).year}-${String((t as any).month).padStart(2, '0')}-${String((t as any).day).padStart(2, '0')}` : '';
+    const d = new Date(iso.slice(0, 10) + 'T00:00:00Z'); if (Number.isNaN(d.getTime())) return '';
+    const hm = iso.length > 10 ? iso.slice(11, 16) : ''; return `${WD[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]}${hm && hm !== '00:00' ? ` ${hm}` : ''}`;
+  };
+  function targetOf(c: { o: { set: string }; d: any }) {
+    const d = c.d;
+    if(!ctx.alerts || drawLocked || !drawingOps(d.kind).length) return null;
+    const ends = (d.kind === 'long-position' || d.kind === 'short-position') && d.points?.[1] ? timeWords(d.points[1].time) : '';
+    return { setId:c.o.set, drawingId:d.id, kind:d.kind, name:DRAWING_NAMES[d.kind] ?? 'drawing',
+      now:valueNow(d, d.kind === 'fib-retracement' ? 0.618 : undefined), ...(d.kind === 'fib-retracement' ? { level:0.618 } : {}), ...(ends ? { ends } : {}) };
+  }
+  ctx.alertTarget = () => {
+    const owners = [{ m:dm, set:'chart' }, ...[...paneHosts.values()].map((h: any) => ({ m:h.m, set:`pane_${h.inst.pid}` }))];
+    const chosen = owners.flatMap(o => o.m.selection().map((id: string) => ({ o, d:o.m.get(id) }))).filter(c => c.d);
+    return chosen.length === 1 ? targetOf(chosen[0]) : null;
+  };
   function openCtx(x: number, y: number) {
     /* the drawings chosen on the price chart and (ERRORS M845) on the indicators' panes, each with the set it is kept in */
     const owners = [{ m:dm, set:'chart' }, ...[...paneHosts.values()].map((h: any) => ({ m:h.m, set:`pane_${h.inst.pid}` }))];
@@ -758,11 +798,10 @@ export function initDrawings(ctx: Ctx) {
     menuEl.innerHTML = '';
     // EXEC-TERMINAL-ALERTS A6 (ALERTS_MOCKUP box 1): one drawing chosen that an alert can read: its alert first; a line on an
     // indicator's pane reads that pane (ERRORS M845, ALERTS_MOCKUP box 5)
-    const one = sel === 1 ? chosen[0] : null;
-    if(one && ctx.alerts && drawingOps(one.d.kind).length && !drawLocked) {
-      const d = one.d, name = DRAWING_NAMES[d.kind] ?? 'drawing';
-      ctxItem(iconAlarm, `Add alert on ${name}…`, '', true, () => ctx.alerts!.open(undefined, { setId:one.o.set, drawingId:d.id, kind:d.kind, name,
-        now:valueNow(d, d.kind === 'fib-retracement' ? 0.618 : undefined), ...(d.kind === 'fib-retracement' ? { level:0.618 } : {}) }));
+    const one = sel === 1 ? chosen[0] : null, target = one ? targetOf(one) : null;
+    if(target) {
+      // UD349 A: Alt+A opens this alert while the drawing is chosen (alerts.ts), so the item shows the key (ALERTS_MOCKUP box 1)
+      ctxItem(iconAlarm, `Add alert on ${target.name}…`, 'Alt + A', true, () => ctx.alerts!.open(undefined, target));
       menuEl.appendChild(Object.assign(document.createElement('i'), { className:'dr-msep' }));
     }
     ctxItem(iconReset, 'Reset chart view', 'Alt + R', true, resetView);
@@ -772,7 +811,8 @@ export function initDrawings(ctx: Ctx) {
       if(!await okToRemove(ids)) return;
       if(sel) chosen.forEach(c => c.o.m.remove(c.d.id)); else dm.clear();
     });
-    ctxItem(iconInd, ind ? `Remove ${ind} indicator${ind > 1 ? 's' : ''}` : 'Remove indicators', '', ind > 0, () => { volCtl.setRemoved(true); Ind.removeAll() });
+    // ERRORS I2-01: the same question as the legend's Remove when a pane's lines have alerts
+    ctxItem(iconInd, ind ? `Remove ${ind} indicator${ind > 1 ? 's' : ''}` : 'Remove indicators', '', ind > 0, async () => { if(!await (Ind.okToRemoveAll?.() ?? true)) return; volCtl.setRemoved(true); Ind.removeAll() });
     menuEl.hidden = false;
     const w = wrap.clientWidth, h = wrap.clientHeight;
     menuEl.style.left = Math.max(4, Math.min(x, w - menuEl.offsetWidth - 4)) + 'px';

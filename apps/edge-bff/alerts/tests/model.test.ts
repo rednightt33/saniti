@@ -1,6 +1,6 @@
 // EXEC-TERMINAL-ALERTS A8: the Alerts page's pure rules (src/model.ts).
 import { describe, expect, it } from 'vitest';
-import { counts, dataOf, groupOf, isAlpha, kindOf, sentWords, terminalTf, watches, whenWords } from '../src/model.ts';
+import { conditionWords, conditionsWords, copyName, counts, expiredNow, dataOf, groupOf, intervalWords, isAlpha, kindOf, sentParts, sentWords, terminalTf, watches, whenWords } from '../src/model.ts';
 
 const price = { kind: 'test', test: { kind: 'event', signal: { lhs: { kind: 'price', field: 'close' }, op: 'crosses', rhs: { value: 4300 } } } };
 const rsi = { kind: 'test', test: { kind: 'value', lhs: { kind: 'indicator', indicator: 'I13', output: 'rsi' }, op: 'gt', rhs: { value: 70 } } };
@@ -41,5 +41,60 @@ describe('words of the page', () => {
     expect(sentWords({ toast: 'sent', browser: 'sent', email: 'email_failed' })).toBe('Toast, Browser · Email failed');
     expect(sentWords({ toast: 'muted_schedule', browser: 'muted_schedule' })).toBe('Muted');
     expect(sentWords({})).toBe('—');
+  });
+});
+
+/* UD343 (ALERTS_PAGE_MOCKUP): the line under a name is the alert's conditions in words, read back from the grammar the
+   Terminal writes (alertModel.ts), with its operators' and drawings' words and the registries' names */
+describe('the conditions in words', () => {
+  const c = (test: unknown) => ({ kind: 'test', test });
+  it('says a line condition, a signal, a channel, a move and a drawing', () => {
+    expect(conditionWords(price)).toBe('Close Crossing 4,300');
+    expect(conditionWords(c({ kind: 'state', lhs: { kind: 'indicator', indicator: 'I13', output: 'rsi' }, op: 'gt', rhs: { value: 70 } }))).toBe('RSI Greater Than 70');
+    expect(conditionWords(c({ kind: 'event', within: 1, signal: { lhs: { kind: 'indicator', indicator: 'I58', output: 'long' }, op: 'crosses_above', rhs: { value: 0.5 } } })))
+      .toMatch(/^Alpha KAMA · .+ appears$/);
+    expect(conditionWords(c({ kind: 'state', lhs: { kind: 'indicator', indicator: 'I58', output: 'long' }, op: 'gt', rhs: { value: 0.5 } }))).toMatch(/^Alpha KAMA · .+ appears$/);
+    expect(conditionWords(c({ kind: 'channel', of: { kind: 'price', field: 'close' }, op: 'enters', upper: { value: 4420 }, lower: { value: 4310 } }))).toBe('Close Entering Channel 4,420–4,310');
+    expect(conditionWords(c({ kind: 'value', metric: { kind: 'transform', fn: 'change', of: { kind: 'indicator', indicator: 'I13', output: 'rsi' }, args: { bars: 5 } }, op: 'ge', value: 10 })))
+      .toBe('RSI Moving Up 10 in 5 bars');
+    expect(conditionWords(c({ kind: 'window', mode: 'streak', length: 3, test: { kind: 'state', lhs: { kind: 'indicator', indicator: 'I58', output: 'long' }, op: 'gt', rhs: { value: 0.5 } } })))
+      .toMatch(/^Alpha KAMA · .+ holds 3 bars$/);
+    expect(conditionWords(drawing, { 's/d': 'trend-line' })).toBe('Close Crossing trend line');
+    expect(conditionWords(drawing)).toBe('Close Crossing a drawing no longer on the chart');
+    expect(conditionsWords({ conditions: [price, drawing], drawing_kinds: { 's/d': 'horizontal-ray' } })).toBe('Close Crossing 4,300 · Close Crossing horizontal ray');
+  });
+  it("names a Flow alert's interval Daily and a log row's channels as icons and reasons", () => {
+    expect(intervalWords('1D', 'Flow')).toBe('Daily'); expect(intervalWords('1D', 'Price')).toBe('1D'); expect(intervalWords('15m')).toBe('15m');
+    expect(sentParts({ toast: 'sent', browser: 'sent', email: 'email_failed' })).toEqual({ went: ['toast', 'browser'], not: ['Email failed'] });
+    expect(sentParts({ toast: 'muted_schedule', browser: 'muted_schedule' })).toEqual({ went: [], not: ['Muted'] });
+  });
+});
+
+// ERRORS R2-03, R2-04: an alert past its expiry, whatever its status, is offered Edit expiry (the server refuses a Resume)
+describe('an alert past its expiry', () => {
+  it('is expired by its status or by its date', () => {
+    const now = Date.parse('2026-12-18T05:00:00Z');
+    expect(expiredNow({ status: 'expired', expires_at: null }, now)).toBe(true);
+    expect(expiredNow({ status: 'paused', expires_at: '2026-12-18T04:59:00Z' }, now)).toBe(true);
+    expect(expiredNow({ status: 'triggered', expires_at: '2026-12-18T04:59:00Z' }, now)).toBe(true);
+    expect(expiredNow({ status: 'paused', expires_at: '2026-12-19T00:00:00Z' }, now)).toBe(false);
+    expect(expiredNow({ status: 'triggered', expires_at: null }, now)).toBe(false);
+  });
+});
+
+describe('the re-check of 2026-12-18 (P2-09, P2-10)', () => {
+  it('names a copy within 120 characters: (copy), then (copy 2), a long name cut on a word', () => {
+    expect(copyName('RSI cross')).toBe('RSI cross (copy)');
+    expect(copyName('RSI cross (copy)')).toBe('RSI cross (copy 2)');
+    expect(copyName('RSI cross (copy 2)')).toBe('RSI cross (copy 3)');
+    const long = 'Close Crossing Down horizontal line on the weekly chart '.repeat(3).trim().slice(0, 118);
+    const c = copyName(long);
+    expect(c.length).toBeLessThanOrEqual(120); expect(c.endsWith('… (copy)')).toBe(true);
+  });
+  it("says a drawing's level, so two Fibonacci levels do not read the same", () => {
+    const fib = (level: number) => ({ kind: 'drawing', subject: { kind: 'price', field: 'close' }, op: 'crosses', drawing: { set_id: 's', drawing_id: 'f', level } });
+    const kinds = { 's/f': 'fib-retracement' };
+    expect(conditionWords(fib(0.618), kinds)).not.toBe(conditionWords(fib(0.5), kinds));
+    expect(conditionWords(fib(0.618), kinds)).toMatch(/ 0\.618$/);
   });
 });

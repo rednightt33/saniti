@@ -1846,7 +1846,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
     return +((b.top + b.bottom) / 2 - (a.top + a.bottom) / 2).toFixed(2) }, W) };
   check(`FA6 heads (${nm}): the group band's and the column header's text in the middle of their bands, the Tooltip knob in the middle of its track`,
     !!F.heads.ghd && Math.abs(F.heads.ghd.above - F.heads.ghd.below) <= 1 && !!F.heads.th && Math.abs(F.heads.th.above - F.heads.th.below) <= 1 && Math.abs(F.heads.sw) <= 0.5, F.heads);
-  /* UD452 (the user 2026-12-18, "Fix all a-d mockup"; ERRORS M919): the window as the final mockup draws it: the board choice
+  /* UD452 (the user 2026-12-18, "Fix all a-d mockup"; ERRORS M923): the window as the final mockup draws it: the board choice
      Regular and All boards, 24 px; the line under the controls and the chart from edge to edge (the plot 20 px in, its right
      axis by the window's edge); the foot in the mockup's words; the Add list ten whole rows, every row "Add", 340 px wide; the
      EDGE pick note in the mockup's words */
@@ -2291,7 +2291,7 @@ for (const [nm, opt] of [...[1152, 1216, 1280, 1366, 1440, 1536].map(W => [`l${W
   }
   await ctx.close();
 }
-/* UD452 (the user 2026-12-18, "Fix all a-d mockup"; ERRORS M919): the Broker Inventory box with Split Dom / Foreign on, as the FA5
+/* UD452 (the user 2026-12-18, "Fix all a-d mockup"; ERRORS M923): the Broker Inventory box with Split Dom / Foreign on, as the FA5
    mockup v2: a line under its title row and one under its switches, none between the checkboxes and the table head; drawn at its
    full length (its table not cut) where the browser window has room, its foot passing the chart's (UD452 d) */
 for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['l1366', { viewport:{ width:1366, height:768 } }]]) {

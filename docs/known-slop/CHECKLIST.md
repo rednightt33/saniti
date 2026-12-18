@@ -28,7 +28,10 @@ probe's output, the command and its result, file:line). A fail found here and fi
 - [ ] **[KS-38]** Work drawn from an agreed mockup is compared with it before its deploy: the mockup and the build at the
   same screen width (the build inside the shell's frame) side by side; each shared control's size, font, colour,
   background, border and radius read in both; every list and pop opened in both; every interaction the mockup's notes list
-  run on the build. A difference is fixed or kept with the user's decision named.
+  run on the build. A difference is fixed or kept with the user's decision named. The structure is compared first (every
+  row, label, box and divider one has and the other has not, ERRORS M911), and the side-by-side pictures are sent to the
+  user before the deploy question (the user 2026-12-18). The reference of each part is the latest agreed mockup for it,
+  attached or not; a replaced box is read in its successor (ERRORS M918).
 - [ ] **[KS-37]** Every page and every mockup draws its text in Inter: `document.fonts.check('12px Inter')` true and an
   Inter font face `loaded` before any screenshot; a mockup file embeds the woff2 (`UI_TABLES_LAYOUT.md` L10).
 - [ ] **[KS-36]** At every width from 1152 to 1536 px (32 px steps, with 1280 and 1366), 100% zoom: each control row breaks
@@ -113,7 +116,9 @@ probe's output, the command and its result, file:line). A fail found here and fi
 - [ ] **[KS-26]** Every refusal path read in the browser: plain words for that person (a visitor, a free plan, an ended
   plan), never a code.
 - [ ] **[KS-27]** Both sites and every service that shares a store or a setting start and run with the change; reference
-  consumers redeployed (`scripts/railway_reference_consumers.py`); `railway config plan` clean.
+  consumers redeployed (`scripts/railway_reference_consumers.py`); `railway config plan` clean; every image holds what
+  its build and start read (`node scripts/check_image_imports.mjs --stages apps/edge-bff/Dockerfile`, the workers'
+  `image-imports.test.ts`; M919).
 - [ ] **[KS-28]** No secret or personal data in logs, tool output, `repr` or a page; a secret read only by a command that
   does not print it.
 

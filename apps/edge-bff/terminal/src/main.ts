@@ -97,6 +97,14 @@ function offeredWith(have: string[]): string[] {
   store.set('ml.tfs', JSON.stringify(offered));
   return offered;
 }
+/* ERRORS P-08 (the 21-item check of 2026-12-17): EDGE asks an open Terminal for an alert's interval (the Alerts page's Open
+   chart, a toast's): the button of that timeframe is pressed, as a click would (its rights and its loading included) */
+if (window.parent !== window) addEventListener('message', (e: MessageEvent) => {
+  if (e.origin !== location.origin || e.source !== window.parent || e.data?.source !== 'edge' || e.data.type !== 'tf' || typeof e.data.tf !== 'string') return;
+  const b = document.querySelector(`#timeframeGroup button[data-timeframe="${CSS.escape(e.data.tf)}"]`) as HTMLButtonElement | null;
+  if (b && !b.classList.contains('active') && !b.disabled) b.click();
+});
+
 function timeframeButtons(): Timeframe {
   const tf = asTimeframe(store.get('ml.tf')), group = $('timeframeGroup') as HTMLElement;
   let offered: string[] = [];

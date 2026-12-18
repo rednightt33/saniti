@@ -2,8 +2,12 @@
    shared/table-fit.ts gapExtrasLR; T2 whole rows; T5 the selected row; T9 sortable heads, several keys by default,
    shared/table-sort.ts; T11 one Tab stop, shared/table-rove.ts). PAGE_PERFORMANCE rule 4: over 160 rows only the rows in view
    (and a margin) are drawn, the column widths and the scroll height kept; rule 3: a selection changes two rows' classes, a
-   scroll draws the window's rows, a sort the body (the widths stay: they follow the set of rows, not its order). */
+   scroll draws the window's rows, a sort the body (the widths stay: they follow the set of rows, not its order).
+   PS-R6 (the user 2026-12-18): a click on a row or Enter on it chooses it (the page brings the chart into view); the arrow
+   keys move between the rows inside the list's own box and never move the page. PS-R11: no default-order sentence under
+   the title; the line "Ranked by … · Clear sort" shows while the person has sorted (T9). */
 import { equalWidth, gapExtrasLR, median } from '../../shared/table-fit.ts';
+import { stepOf } from '../../shared/table-rove.ts';
 import { orderRows, sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';
 import { cmpKey, COL, colName, COLS, defaultCmp, esc, fPct, fPrice, fRp, fTimes, patOf, pglyph, pname, rowKey, stageTag, stocksOf, upDown } from './model.ts';
 import { logo } from './logos.ts';
@@ -52,7 +56,7 @@ export function ink(el: Element): number {
   return hi > lo ? hi - lo : 0;
 }
 
-export interface TableHooks { select(r: Row, how: 'click' | 'key'): void; sortChanged(): void }
+export interface TableHooks { select(r: Row, how: 'click' | 'enter' | 'key'): void; sortChanged(): void }
 export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElement, count: HTMLElement, foot: HTMLElement, hooks: TableHooks) {
   let rows: Row[] = [], keys: SortKey[] = [], sel: string | null = null, setSig = '', widths: number[] | null = null, extras: number[] | null = null, virt = false, i0 = 0, i1 = 0, empty = '';
   const sorted = (all: Row[]) => (keys.length ? orderRows(all, keys, cmpKey, defaultCmp) : all.slice().sort(defaultCmp));
@@ -119,7 +123,22 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     const tr = (e.target as Element).closest('tr[data-k]') as HTMLElement | null; if (!tr) return;
     const r = rows.find(x => rowKey(x) === tr.dataset.k); if (r) { mark(rowKey(r)); hooks.select(r, 'click') }
   });
-  t.addEventListener('keydown', e => { const th = (e.target as Element).closest('th[data-k]') as HTMLElement | null; if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sort(th.dataset.k as string) } });
+  t.addEventListener('keydown', e => {
+    const th = (e.target as Element).closest('th[data-k]') as HTMLElement | null; if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sort(th.dataset.k as string); return }
+    const tr = e.target as HTMLElement; if (tr.tagName !== 'TR' || !tr.dataset.k || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    const i = rows.findIndex(x => rowKey(x) === tr.dataset.k); if (i < 0) return;
+    if (e.key === 'Enter') { e.preventDefault(); mark(tr.dataset.k); hooks.select(rows[i], 'enter'); return }
+    // the arrow keys (shared/table-rove.ts's steps): the row reached is brought into the list's box (its scroll only), drawn
+    // (a windowed list draws it at once) and chosen; the page does not move (preventDefault: table-rove leaves the key)
+    const step = stepOf(e.key, Math.max(1, Math.floor((tw.clientHeight - headH()) / RH) - 1)); if (step == null) return;
+    e.preventDefault();
+    const j = Math.max(0, Math.min(rows.length - 1, Number.isFinite(step) ? i + step : step > 0 ? rows.length - 1 : 0)); if (j === i) return;
+    const top = j * RH, vis = tw.clientHeight - headH();
+    if (top < tw.scrollTop) tw.scrollTop = top; else if (top + RH > tw.scrollTop + vis) tw.scrollTop = top + RH - vis;
+    if (virt) { const [a, b] = range(); if (a !== i0 || b !== i1) { body(); apply() } }
+    const k = rowKey(rows[j]); mark(k); hooks.select(rows[j], 'key');
+    (t.querySelector(`tbody tr[data-k="${CSS.escape(k)}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
+  });
   // the arrow keys (shared/table-rove.ts) move the focus between the rows: the row reached is drawn
   t.addEventListener('focusin', e => { const tr = e.target as HTMLElement; if (tr.tagName !== 'TR' || !tr.dataset.k || tr.dataset.k === sel || document.documentElement.dataset.modality === 'pointer') return;
     const r = rows.find(x => rowKey(x) === tr.dataset.k); if (r) { mark(rowKey(r)); hooks.select(r, 'key') } });
@@ -131,9 +150,10 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
   }
   function notes() {
     const lab = (k: string) => colName(k);
+    // PS-R11 (the user 2026-12-18: "Hilangkan teks yang saya screenshot"): no line in the default order
     hint.innerHTML = keys.length > 1 ? `${esc(sortNote(keys, lab))} · <button class="lnk" type="button" data-clr>Clear sort</button>`
-      : keys.length ? `Sorted by ${esc(lab(keys[0].k))} ${keys[0].dir > 0 ? '↑' : '↓'} · <button class="lnk" type="button" data-clr>Clear sort</button>`
-      : 'Default order: new breakouts first, then closest to the breakout. Click headers to sort by up to three columns; a second click turns one round, a third takes it out.';
+      : keys.length ? `Sorted by ${esc(lab(keys[0].k))} ${keys[0].dir > 0 ? '↑' : '↓'} · <button class="lnk" type="button" data-clr>Clear sort</button>` : '';
+    hint.hidden = !keys.length;
     const c = hint.querySelector('[data-clr]') as HTMLButtonElement | null; if (c) c.onclick = () => { keys = []; rows = sorted(rows); t.querySelector(':scope > thead')?.remove(); t.insertAdjacentHTML('afterbegin', head()); body(); apply(); notes(); hooks.sortChanged() };
   }
   /** T5: the selected row marked (two rows' classes change; the others stay the same elements) */

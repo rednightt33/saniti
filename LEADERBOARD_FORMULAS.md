@@ -1,6 +1,6 @@
 # Rumus halaman Leaderboard (Flow, Participants, Nego + Cash)
 
-<!-- explained-for: leaderboard.py=249526a69ce12f92cea1f363eef29f00, src/leaderboard.ts=aa3616f3c47260cdc45c5c0f0a60dcf6, page/model.ts=93ec3a3bc6df786d003f008af20f84e8, page/ctx.ts=78d5a4e3dee1e50eb479be7e1c901540, page/panels.ts=c101121cacfc47657e82c7e5b9d977aa, page/cards.ts=8eb58b1ab2232524d484592bc810f8f1 -->
+<!-- explained-for: leaderboard.py=249526a69ce12f92cea1f363eef29f00, src/leaderboard.ts=aa3616f3c47260cdc45c5c0f0a60dcf6, page/model.ts=93ec3a3bc6df786d003f008af20f84e8, page/ctx.ts=78d5a4e3dee1e50eb479be7e1c901540, page/panels.ts=c101121cacfc47657e82c7e5b9d977aa, page/cards.ts=fd66e9d79f04337c4067b4f31a20e31b -->
 
 Dokumen ini menjelaskan setiap angka halaman Leaderboard dalam bahasa sehari-hari, dengan contoh asli dari database dev
 (data broker per 9 November 2026). Aturannya sama dengan dokumen rumus halaman lain (AGENTS.md, "Leaderboard formulas"):
@@ -250,7 +250,7 @@ publisher dan worker.
   ada di tooltip ubin; angkanya tetap sama. Nama ubin: "1D last session", "5D last
   5 sessions", "1M last 20 sessions" (ubin yang lebih sempit dari 150 px, di kartu yang sempit, hanya "1D", "5D", "1M"); ubin b1 tetap menulis porsi nilainya ("25.7% of value") di baris bawah angka. Angka ubin tidak pernah terpotong:
   angka yang lebih lebar dari ubinnya (misalnya "−Rp 385.9B", 114 px, di ubin 106 px pada layar 1440 px) diperkecil hurufnya
-  sampai muat utuh, paling kecil 12 px (ERRORS M920); nilainya tidak berubah.
+  sampai muat utuh, paling kecil 12 px (ERRORS M924); nilainya tidak berubah.
 
 ### 5.3 Jumlah per sektor (p2, p3)
 
@@ -411,6 +411,6 @@ Ditulis oleh `scripts/leaderboard_formulas_doc.py --write` dari kode di repo; ja
 | `page/model.ts` | `93ec3a3bc6df786d003f008af20f84e8` |
 | `page/ctx.ts` | `78d5a4e3dee1e50eb479be7e1c901540` |
 | `page/panels.ts` | `c101121cacfc47657e82c7e5b9d977aa` |
-| `page/cards.ts` | `8eb58b1ab2232524d484592bc810f8f1` |
+| `page/cards.ts` | `fd66e9d79f04337c4067b4f31a20e31b` |
 
 <!-- leaderboard-live:end -->
