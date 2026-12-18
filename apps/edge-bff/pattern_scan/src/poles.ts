@@ -7,7 +7,11 @@
    value: the map of src/model.ts Poles, at most POLE_CAP starts within POLE_BYTES (the preferences take 64 KB a key). */
 import { putPole, readPoles, type OwnPole, type Poles } from './model.ts';
 
-export const POLE_KEY = 'edge.chart_patterns.poles';
+/* ERRORS M926 (CI red on main 828a40f7): the storage registry this key stands in (shared/edge-session.ts) is in every page's
+   bundle, so a key that named the lab indicator I68's formula key put it before every principal
+   (tests/test_3f_public_bundles.py, test_releases.py); the key names no lab item. Starts set under the earlier key (the
+   admin's, on the beta, the day it was built) are not carried over: a key the registry does not list is never read. */
+export const POLE_KEY = 'edge.pattern_poles';
 
 export interface PoleStore { get(key: string): OwnPole | null; set(key: string, v: OwnPole | null): void; onChange(fn: () => void): void }
 

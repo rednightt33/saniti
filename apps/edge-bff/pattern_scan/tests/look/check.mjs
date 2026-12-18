@@ -230,7 +230,7 @@ async function pick(r) {
   await page.locator(`#t tbody tr[data-k="${keyOf(r)}"]`).click(); await chartReady(); await settle(150);
   await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(100);
 }
-const poles = () => page.evaluate(() => JSON.parse(localStorage.getItem('edge.chart_patterns.poles') || '{}'));
+const poles = () => page.evaluate(() => JSON.parse(localStorage.getItem('edge.pattern_poles') || '{}'));
 const handle = () => page.evaluate(() => { const c = document.querySelector('#cvw .ph0 circle'); if (!c) return null; const b = c.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 } });
 const badges = () => page.evaluate(() => [...document.querySelectorAll('#cvw g.bdg text')].map(t => t.textContent));
 /* the bar index under an svg x (the view as drawn) */
