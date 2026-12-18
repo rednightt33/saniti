@@ -27167,3 +27167,106 @@ buat draft mockupnya dulu dan kirim ke saya."
   `verification/terminal_api/assets_check/inv_hover.mjs` (kelas `.pw-*`); pemilik agen utama, sebelum ronde cek berikutnya:
   diperbarui ke `.iw-*` atau dipensiunkan.
 - Pertanyaan ke user: UD427-UD431 (register).
+
+## EXEC-ALERT-LINE-GAP — kondisi Above By / Below By: harga sekian di atas atau di bawah sebuah garis (go user 2026-12-18; dijalankan di branch sesi)
+
+**Go user 2026-12-18:** "Ya, kamu siapkan saja untuk uji beban. Alternatively, jika nanti hasilnya bad, maka kalau
+alert-alert yang tipenya seperti ini, ya hanya available untuk admin saja. Tidak untuk user normal. Admin maksudnya beta
+ya." (menjawab "Jawab 5A atau 5B, dan go untuk mulai membangun dengan langkah di atas?"). Pertanyaan 5 tidak dijawab
+terpisah: dibangun dengan perilaku sekarang (alert pada garis indikator tetap memakai pengaturan saat dibuat), diberitahukan
+ke user dan tetap di register UD455 sampai dijawab.
+
+**Aturan cadangan dari user:** bila uji beban 10.000 alert gagal anggaran sesudah pengaman dibangun, kondisi Above By /
+Below By masuk tahap `lab` (`apps/edge-bff/catalog/releases.json`): hanya admin di beta, tidak di situs live, tidak untuk
+pengguna biasa.
+
+**Langkah (pemilik: sesi EXEC-TERMINAL-ALERTS):**
+1. Uji beban: harness alert-worker dengan 10.000 alert sintetis dan data sintetis seukuran data asli; ukur dulu desain
+   sekarang (dasar), lalu sesudah setiap langkah; anggaran satu putaran intraday 5 detik dari 15.
+2. Pengaman beban di alert-worker: deret dari data harian (Flow) dan sebarannya dihitung sekali per tanggal data dan
+   disimpan; pembaruan harga live tidak menghitung ulang deret itu; tes CI yang menghitung jumlah pekerjaan, bukan waktu.
+3. Aturan kondisi bersama (Screener core, Backtest core, backtest-worker grammar): Above By / Below By dengan jumlah, satuan
+   (harga, persen, std dev) dan N; masuk gerbang look-ahead.
+4. alert-worker: garis Flow intraday terhadap garis terbaru yang terbit (T-1); cek malam terhadap garis hari H dengan aturan
+   trigger yang ada (keputusan 6, 7).
+5. Dialog alert Terminal dan halaman Alerts (kata di `shared/alert-words.ts`).
+6. Halaman Screener (garis terbaru) dan Backtest (seperti sekarang) menawarkan kondisi ini (keputusan 3, 8).
+7. Waktu putaran di `/health` worker dan peringatan Telegram bila melewati anggaran.
+8. Catatan: ALERTS_RULES.md, kontrak alerts dan Backtest, baris `to_check` di ledger, gambar berdampingan, cek KNOWN SLOP.
+9. Deploy beta dengan konfirmasi user, bersama `90f2b41c` (M926, footer; keputusan 4).
+
+
+**Kata-kata user 2026-12-18:** "Saat ini belum ada alert ya. Misalkan kalau indikator tersebut overlay, dan berbentuk line,
+misalkan harga sudah jatuh $3 di bawah atau 3% di atas. Atau harga saat ini berada di 2 standar deviasi di atas, 2 standar
+deviasi di bawah dari line tersebut?"; lalu, untuk usulan kondisi "Distance from line": "ya masukan, tapi jangan kata
+distance from line, ganti dengan kata user friendly...".
+
+**Keadaan sekarang (dibaca 2026-12-18):** 13 kondisi garis di dialog alert (`apps/edge-bff/shared/alert-words.ts`
+`LINE_GROUPS`) membandingkan tanpa selisih (Greater Than, Less Than, Crossing) atau dengan dua batas tanpa selisih
+(Channel); Moving Up/Down % adalah perubahan nilai itu sendiri selama N bar, bukan jarak dari garis lain. Pendekatan hari
+ini: Bollinger Bands (I27) pengali 2 dengan Greater Than Upper / Less Than Lower (hanya untuk SMA milik Bollinger); band
+VWAP (I43), tertahan A-01.
+
+**Usulan:** dua kondisi baru di kelompok "Cross & compare", nama yang dibaca user (bukan "Distance from line"):
+**"Above By"** dan **"Below By"**, dengan jumlah dan satuannya. Kalimat yang tampil di alert dan Log: "Close is 3% above
+SMA (50)", "Close is 3 below VWAP", "Close is 2 std dev above SMA (50)". Satuan:
+1. harga (selisih dalam satuan harga);
+2. persen dari nilai garis;
+3. deviasi standar: selisih (harga − garis) dibagi deviasi standar selisih itu selama N bar.
+Berlaku untuk setiap garis yang sudah bisa di-alert: indikator overlay, garis di pane indikator dan Flow, garis gambar.
+
+**Nama disetujui user 2026-12-18:** "sudah cocok" (Above By / Below By). Contoh user: FL43 Sell VWAP · Rolling, alert
+saat harga menyentuh 2 std dev di bawah garisnya (sumber Low, Below By 2 std dev).
+
+**Jawaban user 2026-12-18 (UD455):** N bawaan 20 bar, bisa 5-250, mengikuti timeframe alert ("ya"); Screener dan Backtest
+ikut menawarkan kondisi ini ("B — Ketiganya", dengan uji look-ahead); perbaikan Terminal di branch (`90f2b41c`: M926 dan
+footer) ditahan dan di-deploy bersama ALERT-LINE-GAP ("A"). Untuk std dev: "Konsepnya sama seperti Bollinger Band, tapi
+kalau Bollinger Band yang dipakai adalah SMA. In this case yang dipakai adalah VWAP cost ... Titik line tergantung dari apa
+yang user pilih. How we handle this?" Fakta (dibaca 2026-12-18): alert menyimpan pengaturan garisnya sendiri saat dibuat
+(`apps/edge-bff/terminal/src/app/alerts.ts:53-55`: scope Top-N atau broker terpilih dengan daftarnya, Top N, rank, board,
+investor, rolling days); worker menghitung garis itu dengan rumus yang sama; hanya garis gambar di pane yang mengikuti
+pengaturan pane sesudahnya (M845, `alerts.ts` followPanes).
+
+**Std dev (UD455 1A, 2026-12-18: "A — Sebaran harga di sekitar garis itu sendiri"):** 1 std dev = akar rata-rata kuadrat
+(harga − garis) selama N bar.
+
+**Beban worker (pertanyaan user 2026-12-18: "apakah tidak terlalu berat dari sisi alert worker, karna artinya 1 alert = 1
+indikator custom"):** fakta dibaca: satu deret indikator yang sama dihitung sekali per saham+timeframe dan dipakai bersama
+(`apps/edge-bff/backtest/src/core/conditions.ts:92-115`); hasil kondisi disimpan selama data tidak berubah
+(`apps/alert-worker/src/loop.ts:76-80`); tetapi cap data (`market.ts:67`) ikut berubah di tiap pembaruan harga live, sehingga
+selama jam bursa semua deret pasangan itu dihitung ulang, termasuk garis Flow yang datanya harian. Usulan pengaman: deret
+dihitung ulang hanya saat data yang dibacanya berubah (garis Flow sekali sehari; tick live hanya membandingkan harga dengan
+garis dan std dev hari itu), uji beban dengan alert sintetis terhadap anggaran waktu satu putaran, dan waktu putaran di
+`/health` dengan peringatan Telegram bila melewati anggaran.
+
+**Cek akurasi, trigger dan beban (permintaan user 2026-12-18: "opsi ini OK, tapi saya minta di cek lagi 1) dari sisi ke
+akurasian 2) dari sisi apakah triggernya tepat ... + dari sisi efisiensi (alert worker burden) assuming 10000 alerts"):**
+- Fakta kode: garis Flow (FL43 dan lainnya) hanya punya nilai pada candle yang sudah punya data broker
+  (`apps/edge-bff/terminal/src/calc/flow.ts:184-187`, `win`); candle hari ini kosong sampai data broker EOD terbit. Alert
+  yang membaca Flow dinilai hanya pada tanggal data broker dan berbunyi saat data itu terbit, bukan intraday
+  (`apps/alert-worker/src/engine.ts` cabang `dataDays`; `alerts/CONTRACT.md` 2.2: trigger Flow hanya once dan bar).
+- Ukuran (data sintetis seukuran data broker sungguhan: 750 hari, 90 broker, 87.949 baris; CPU kontainer sesi): susun baris
+  broker 18,6 ms per saham; satu deret FL43 Top-N 0,72 ms, FL43 broker terpilih 0,85 ms, FL42 5,81 ms; sebaran (RMS) 20 bar
+  0,044 ms.
+- Kelas yang sama: setiap kondisi alert yang membandingkan harga live dengan deret dari data harian (Crossing, Greater Than,
+  Channel FL43 dan semua garis Flow), bukan hanya Above By / Below By.
+
+**Keputusan user 2026-12-18 (UD455), ringkas:**
+| No | Keputusan | Kata-kata user |
+|---|---|---|
+| 1 | std dev = akar rata-rata kuadrat (harga − garis) selama N bar | "A — Sebaran harga di sekitar garis itu sendiri" |
+| 2 | N bawaan 20 bar, 5-250, bar mengikuti timeframe alert | "ya" |
+| 3 | alert, Screener dan Backtest menawarkan Above By / Below By | "B — Ketiganya" |
+| 4 | `90f2b41c` (M926, footer) di-deploy bersama ALERT-LINE-GAP | "A — Ditahan ..." |
+| 6 | alert pada garis Flow intraday terhadap garis terbaru yang sudah terbit (T-1); malam, saat data broker hari H terbit, dicek lagi terhadap garis H | "ok" (A), lalu "A dan B ... once data broker hari H terbit, maka otomatis line akan berubah" |
+| 7 | aturan trigger tetap: Once per bar satu kali per candle, Once selesai setelah bunyi pertama; jadi cek malam berbunyi hanya bila candle hari itu belum berbunyi | "benar" |
+| 8 | Screener memakai garis terbaru; Backtest seperti sekarang (hari t dengan nilai hari t, gerbang look-ahead) | "Line terbaru, back test as is" |
+| 5 | belum dijawab: alert pada garis indikator tetap memakai pengaturan saat dibuat (seperti sekarang) atau ikut pengaturan baru | — |
+
+**Pengaman beban (disetujui "opsi ini OK" dengan cek di atas):** garis berbasis data harian (Flow) dan std dev-nya dihitung
+sekali per tanggal data dan disimpan; intraday hanya perbandingan harga dengan angka itu; uji beban 10.000 alert sintetis
+dengan anggaran waktu satu putaran; waktu putaran di `/health` dan peringatan Telegram bila melewati anggaran.
+
+**Pertanyaan yang tersisa (register UD455):** deviasi standar dari
+selisih harga−garis (usulan) atau dari harga saja; N bar untuk deviasi standar (bawaan dan batasnya); apakah Screener dan
+Backtest ikut menawarkan kondisi ini (tata bahasa kondisi dipakai bersama, jadi ia lolos uji look-ahead di ketiganya).
