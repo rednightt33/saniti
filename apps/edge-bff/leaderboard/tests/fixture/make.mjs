@@ -9,6 +9,19 @@ import { join } from 'node:path';
 export function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296) }
 const SECTORS = ['Financials', 'Energy', 'Basic Materials', 'Industrials', 'Consumer Non-Cyclicals', 'Consumer Cyclicals', 'Healthcare', 'Property & Real Estate', 'Technology', 'Infrastructures', 'Transportation & Logistic', 'Other'];
 const INDUSTRIES = ['Banks', 'Coal', 'Telecommunication Service', 'Retailing', 'Property Development', 'Software & IT Services'];
+/* round4-u (the user 2026-12-18, the Universe picker: "terlalu dempet"): the published files hold about 12 sectors, 58
+   industries and 33 index lists, many of them with long names; `uni: 'big'` gives the made-up files that many (made-up
+   names of those lengths, made-up members), so the look check sees the picker at its real size. The unit tests keep the
+   six industries and two lists. */
+const IND_A = ['Agricultural', 'Real Estate', 'Specialty', 'Industrial', 'Consumer', 'Diversified', 'Heavy', 'Integrated', 'Regional', 'Digital', 'Marine', 'Renewable', 'Household', 'Medical', 'Construction', 'Packaged', 'Leisure', 'Electronic', 'Logistics', 'Commercial'];
+const IND_B = ['Food Products & Processing', 'Management & Development', 'Retail & Distribution', 'Machinery & Equipment', 'Services', 'Holding Companies', 'Materials & Supplies', 'Transport Infrastructure', 'Goods'];
+export const BIG_INDUSTRIES = Array.from({ length: 58 }, (_, i) => `${IND_A[i % 20]} ${IND_B[(i + Math.floor(i / 20)) % 9]}`);
+const LIST_A = ['High Dividend', 'Growth', 'Value', 'Quality', 'Low Volatility', 'ESG Sector Leaders', 'Sharia', 'Small-Mid Cap', 'Momentum', 'Infrastructure', 'Consumer'];
+const LIST_B = ['20', 'Leaders', 'Select Liquid 45'];
+/** 33 made-up index lists (LQ45 and IDX30 first): code, name, members (every list holds some of the first 300 tickers) */
+export const bigLists = tickers => [{ code: 'LQ45', name: 'LQ45', tickers: tickers.slice(0, 45) }, { code: 'IDX30', name: 'IDX30', tickers: tickers.slice(0, 30) },
+  ...Array.from({ length: 31 }, (_, i) => ({ code: `EX${String(i + 1).padStart(2, '0')}`, name: `${LIST_A[i % 11]} ${LIST_B[(i + Math.floor(i / 11)) % 3]}`,
+    tickers: tickers.slice(0, 300).filter((_, k) => (k * (i + 3)) % (7 + (i % 5)) === 0) }))];
 const BROKERS = ['AK', 'BK', 'CC', 'DH', 'KZ', 'NI', 'PD', 'RX', 'XL', 'YP', 'YU', 'ZP', 'MG', 'DX', 'HP', 'CS', 'AI', 'TP', 'GR', 'LG'];
 /** weekdays ending at `end` (count of them) */
 export function weekdays(end, count) {
@@ -21,6 +34,7 @@ const sum = (a, i, j) => { let s = 0; for (let k = Math.max(0, i); k <= j; k++) 
 
 export function build(o = {}) {
   const r = rng(o.seed ?? 7), N = o.stocks ?? 240, BD = '2026-11-09', PD = '2026-12-04';
+  const big = o.uni === 'big', IND = big ? BIG_INDUSTRIES : INDUSTRIES;
   const realDir = o.real && existsSync(join(o.real, 'leaderboard-day.json')) ? o.real : null;
   const realDay = realDir ? JSON.parse(readFileSync(join(realDir, 'leaderboard-day.json'), 'utf8')) : null;
   const realNr = realDir ? JSON.parse(readFileSync(join(realDir, 'leaderboard-nonreg.json'), 'utf8')) : null;
@@ -48,7 +62,7 @@ export function build(o = {}) {
     const fs = (i, k) => sum(fnet[i], E - k + 1, E), val = (i, k) => size[i] * k * (0.8 + r() * 0.4);
     const st = { t: tickers, close: col(i => close[i][allP.indexOf(BD)]), r1d: col(() => (r() - 0.5) * 6), r5d: col(() => (r() - 0.5) * 14), r1m: col(() => (r() - 0.5) * 30), size: col(i => size[i]),
       value_1d: col(i => val(i, 1)), value_5d: col(i => val(i, 5)), value_10d: col(i => val(i, 10)), value_1m: col(i => val(i, 20)),
-      industry: col(i => (i % 9 === 8 ? null : INDUSTRIES[i % INDUSTRIES.length])), fnet_1d: col(i => fs(i, 1)), fnet_5d: col(i => fs(i, 5)), fnet_1m: col(i => fs(i, 20)) };
+      industry: col(i => (i % 9 === 8 ? null : IND[i % IND.length])), fnet_1d: col(i => fs(i, 1)), fnet_5d: col(i => fs(i, 5)), fnet_1m: col(i => fs(i, 20)) };
     st.fnv_5d = col(i => (st.fnet_5d[i] / st.value_5d[i]) * 100); st.fnv_1m = col(i => (st.fnet_1m[i] / st.value_1m[i]) * 100);
     for (const k of ['fbuy_1d', 'fsell_1d', 'fbuy_5d', 'fsell_5d', 'dbuy_1d', 'dsell_1d', 'dbuy_5d', 'dsell_5d']) st[k] = col(i => size[i] * (k.endsWith('5d') ? 5 : 1) * (0.1 + r() * 0.4));
     for (const w of ['1d', '5d', '10d']) { st[`top3_score_${w}`] = col(() => (r() - 0.5) * 30); st[`top3_buyers_${w}`] = col(pick3); st[`top3_sellers_${w}`] = col(pick3) }
@@ -62,7 +76,7 @@ export function build(o = {}) {
     return { schema: 1, broker_date: BD, price_date: PD, round: '2026-11-09 13:32:28+00', sessions: bdates.slice(-20),
       windows: Object.fromEntries([1, 5, 10, 20].map(k => [String(k), { from: bdates[E - k + 1], to: BD, sessions: k }])), stocks: st, concentration: conc,
       brokers: { code: BROKERS, name: BROKERS.map(b => `${b} Sekuritas`), type: BROKERS.map((_, i) => (i % 3 ? 'domestic' : 'foreign')), cls: BROKERS.map((_, i) => ['inst', 'ret', 'mixed', 'niche'][i % 4]) },
-      index: { as_of: BD, lists: [{ code: 'LQ45', name: 'LQ45', tickers: tickers.slice(0, 45) }, { code: 'IDX30', name: 'IDX30', tickers: tickers.slice(0, 30) }] },
+      index: { as_of: BD, lists: big ? bigLists(tickers) : [{ code: 'LQ45', name: 'LQ45', tickers: tickers.slice(0, 45) }, { code: 'IDX30', name: 'IDX30', tickers: tickers.slice(0, 30) }] },
       z: { rule: 'made up', window: 5, base: 252, comparators_min: 60, source: 'overview-stocks fnet', through: BD }, notes: [], means: {} };
   })();
   const nrSessions = realNr ? realNr.sessions : weekdays(BD, 312);
