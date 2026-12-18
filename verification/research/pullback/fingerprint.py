@@ -63,6 +63,19 @@ def unit_of(col):
 # made per stock let one column hold ATR distances for some stocks and raw prices for others (found 2026-12-18 in the H1a
 # drill-down: a weekly swing low read "<= 643")
 PRICE_LEVEL = {}
+# the final test reads the price files in full; the scaling decisions made on a stock's own series (enough values, a code of at
+# most 6 levels, a price level not decided globally, the oscillators of the leg) are then made on its rows before
+# DECIDE_BEFORE, as the training run made them on its cut files (final_test.py; found 2026-12-18 when a short-history stock's
+# swing high read 9800 in training and 3.05 ATR rebuilt). None: the whole series read (the training run).
+DECIDE_BEFORE = None
+OWN_DECISION = set()          # stocks without rows before DECIDE_BEFORE: their own series decides
+
+
+def decide_rows(d, tf=None):
+    if DECIDE_BEFORE is None: return np.ones(len(d), bool)
+    m = (d['key'] < DECIDE_BEFORE).to_numpy()
+    if not m.any(): OWN_DECISION.add(tf); return np.ones(len(d), bool)
+    return m
 
 
 def is_price_level(v, C):
@@ -98,15 +111,16 @@ def normalize(d, tf=None):
     20-bar mean; cumulative series: 20-bar change over the 120-bar standard deviation; Flow rupiah: over the 20-day
     average value; Flow lots: over the 20-bar mean volume; flags, codes, oscillators, percents and ratios as they are"""
     out = {}
+    dm = decide_rows(d, tf)
     C = d['close'].astype(float); atr = d['atr.atr'].astype(float).replace(0, np.nan)
     vol20 = d['volume'].astype(float).rolling(20).mean()
     adv20 = (d['close'] * d['volume']).astype(float).rolling(20).mean()
     for c in d.columns[6:]:
-        v = pd.to_numeric(d[c], errors='coerce')
-        if v.notna().sum() < 30: continue
+        v = pd.to_numeric(d[c], errors='coerce'); vd = v[dm]
+        if vd.notna().sum() < 30: continue
         u = unit_of(c)
-        if v.dropna().nunique() <= 6: out[c] = v; continue
-        price_level = PRICE_LEVEL.get((tf, c)) if (tf, c) in PRICE_LEVEL else is_price_level(v, C)
+        if vd.dropna().nunique() <= 6: out[c] = v; continue
+        price_level = PRICE_LEVEL.get((tf, c)) if (tf, c) in PRICE_LEVEL else is_price_level(vd, C[dm])
         if price_level: out[c] = (v - C) / atr
         elif u in DIFF_UNITS: out[c] = v / atr
         elif u in VOL_UNITS: out[c] = v / v.abs().rolling(20).mean().replace(0, np.nan)
@@ -279,7 +293,8 @@ def build(ind, market, sig):
             a = np.array([next((i for i in range(c1 + 1, N_PA + 1) if H[tt - i] > H[tt - c1]), c1 + 1) for tt, c1 in zip(t, g['c1'].astype(int))])
             # oscillators during the pullback leg (bars t - a .. t): lowest, highest, and the change from Candle 1 to the break
             leg = {}
-            for c in [c for c in n.columns if UNIT.get(c.split('.')[0], '') in OSC_UNITS and n[c].dropna().nunique() > 6]:
+            dm = decide_rows(d, tf)
+            for c in [c for c in n.columns if UNIT.get(c.split('.')[0], '') in OSC_UNITS and n[c][dm].dropna().nunique() > 6]:
                 v = n[c].to_numpy(float)
                 leg[f'leg:{c}:min'] = [np.nanmin(v[tt - aa:tt + 1]) if np.isfinite(v[tt - aa:tt + 1]).any() else np.nan for tt, aa in zip(t, a)]
                 leg[f'leg:{c}:max'] = [np.nanmax(v[tt - aa:tt + 1]) if np.isfinite(v[tt - aa:tt + 1]).any() else np.nan for tt, aa in zip(t, a)]

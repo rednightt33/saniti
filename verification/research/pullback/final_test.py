@@ -158,6 +158,7 @@ def features_of(ind, market, sig, lock):
     """fingerprint.build on the full price files with the frozen price-level decisions"""
     frozen = {tuple(k.split('|', 1)): v for k, v in lock['price_level'].items()}
     fingerprint.load = lambda path: pd.read_csv(path, low_memory=False)
+    fingerprint.DECIDE_BEFORE = START
     fingerprint.decide_price_levels = lambda ind_, tk_: (fingerprint.PRICE_LEVEL.clear(), fingerprint.PRICE_LEVEL.update(frozen))
     F = fingerprint.build(ind, market, sig)
     lab = sig.set_index(['ticker', 'key'])
