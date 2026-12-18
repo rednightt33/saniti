@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=c36f97bf0ee1c4a9de10e28c16309b40fff2bcb1e26519f562c36e822056d7a7 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=d47e3a5c2165fb38a884579522fc837b2a647b6f169039079910aba4c5e994a9 by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
