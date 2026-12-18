@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 174 item
+## Fitur baru menunggu cek pertama: 175 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -199,6 +199,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Alert worker: garis Flow intraday dan cek malam | `feature/alert-flow-intraday` | An alert on the bars and the broker data read on the live bar against the T-1 Flow line, and again on the day's data | `d811d20f`, `bb5a91cb` | branch |
 | Alert worker: anggaran putaran dan peringatan Telegram | `feature/alert-worker-health-watch` | The alert worker's cycle budget in /health, the beta's watcher and the Alert_Worker_Health Telegram source | `c76f42e5` | branch |
 | Alerts: batas alert garis (5 dari 25) | `feature/alert-line-limit` | Line alerts within the alerts held: Paid 5 of 25 (UD465) | `6458bfbc` | branch |
+| Terminal: dialog alert Above By / Below By; halaman Alerts | `feature/alert-line-gap-dialog` | Above By / Below By in the Terminal alert dialog and on the Alerts page (ALERT_LINE_GAP_MOCKUP v1 boxes 1-3) | `a4d26ca2`, `abf0b6ee` | branch |
 
 ## Menunggu uji ulang: 848 item
 
@@ -2531,9 +2532,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 116 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 8 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 174 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 175 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 51 |
-| **Total** | | **1516** |
+| **Total** | | **1517** |
 
 Dari 116 baris `open`, 47 punya baris pemilik di PLAN.md atau EXEC.md dan 69 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

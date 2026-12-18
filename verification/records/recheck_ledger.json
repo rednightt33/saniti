@@ -40246,6 +40246,32 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M949",
    "fix_note": "ERRORS M949",
    "from": "fix"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "fix_commits": [
+    "a4d26ca2",
+    "abf0b6ee"
+   ],
+   "step8_fate": null,
+   "step8_key": null,
+   "key": "feature/alert-line-gap-dialog",
+   "errors": [],
+   "finding_id": "line-gap-dialog",
+   "area": "Terminal: dialog alert Above By / Below By; halaman Alerts",
+   "status": "to_check",
+   "title": "Above By / Below By in the Terminal alert dialog and on the Alerts page (ALERT_LINE_GAP_MOCKUP v1 boxes 1-3)",
+   "finding": "The user 2026-12-18 approved ALERT_LINE_GAP_MOCKUP v1 ('aight G thats good'). Check the dialog against boxes 1-3: Above By and Below By close Cross & compare (7) with their icons; off with the reason under them on RSI, the volume, a pane's line, or a chart with no price line; the line list holds only lines on the price scale (overlays, Flow price lines); amount, unit Price / % / Std dev, 'over N bars' only for Std dev (5-250, 20); the name and message ('Low Below By 3% SMA (20, close)'); a Flow line held to Daily with its note; the sixth line alert's refusal; the condition list shown whole up to the window's height; the Alerts page's words of a gap condition and its foot '9 of 25 alerts used · 5 of 5 line alerts' (a plan with a number only).",
+   "recheck_action": "Run verification/terminal_api/alerts/line_gap_pairs.mjs and compare; open the dialog at 1440 x 900, 1152 and 390 px; create each unit against the worker; open the Alerts page as a Paid account and as the admin.",
+   "author_test": "By its author only: line_gap_pairs.mjs (7 pairs), tests/alertChoices.test.ts (11), alerts tests/model.test.ts (9), look_check11 (known failure only)",
+   "evidence": "commits a4d26ca2, abf0b6ee; EXEC.md EXEC-ALERT-LINE-GAP",
+   "fix_note": "feature",
+   "from": "feature"
   }
  ]
 }
