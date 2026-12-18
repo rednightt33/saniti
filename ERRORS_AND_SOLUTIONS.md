@@ -9607,7 +9607,7 @@ in its staleness check.
 - **Lesson:** a new comparison of the price with a line reads the line the way the existing comparisons of that line do
   (its comparison lag), or says why not.
 
-### M951 — The alert engine: a week or month ending on a holiday was lost, an Above By on a Flow line repeated the day before's distance, an edited alert kept its old reading (found 2026-12-18 by check round agents_20261218-alerts-r2, E-01, P-01, E-04; fixed in `857c6a4c`, `dcfb1e71` and `25972daf`, on the branch; tested by its author only)
+### M951 — The alert engine: a week or month ending on a holiday was lost, an Above By on a Flow line repeated the day before's distance, an edited alert kept its old reading (found 2026-12-18 by check round agents_20261218-alerts-r2, E-01, P-01, E-04; fixed in `857c6a4c`, `dcfb1e71` and `25972daf`, on the beta since `f0b38993` (2026-12-18, edge-bff `557126a6`; alert-worker `b3d988e2`, backtest-worker `59ff47d0`, screener-worker `b86e5eea`); tested by its author only)
 
 - **Symptom:** E-01 (high): a 1W or 1M "Once per bar close" alert whose period's last weekday had no session (Fri 25 Dec
   2026, Thu 31 Dec 2026) never fired: the running period's reading was kept until the next period's first bar, which dated
@@ -9639,12 +9639,12 @@ in its staleness check.
   firings when the feed changes the definition, and records a reading only onto the definition it read; edge-bff saves no
   state onto an alert edited after the exchange began (`save_states`/`apply` `since`); `tests/loop.test.ts` "r2 E-04",
   `tests/test_alerts.py` "r2 e04".
-- **Status:** fixed in `857c6a4c` (E-01), `dcfb1e71` (P-01), `25972daf` (E-04), on the branch; tested by its author only
+- **Status:** fixed in `857c6a4c` (E-01), `dcfb1e71` (P-01), `25972daf` (E-04), on the beta since `f0b38993`; tested by its author only
   (alert-worker 70 pass, edge-bff alert tests 28 pass).
 - **Lesson:** a reading kept between cycles is kept under everything it depends on, the clock included; a value carried
   over a gap is carried at its source, before anything combines it.
 
-### M952 — The alert worker's speed and health: a hanging source stretched a cycle, a stall and an unreadable worker were never told, firings past 5,000 dropped silently (found 2026-12-18 by check round agents_20261218-alerts-r2, L-01 to L-07, E-02, E-03; fixed in `b24197cd`, on the branch, L-07 and E-03 stated in the README with an item in PLAN.md; tested by its author only)
+### M952 — The alert worker's speed and health: a hanging source stretched a cycle, a stall and an unreadable worker were never told, firings past 5,000 dropped silently (found 2026-12-18 by check round agents_20261218-alerts-r2, L-01 to L-07, E-02, E-03; fixed in `b24197cd`, on the beta since `f0b38993` (2026-12-18, edge-bff `557126a6`; alert-worker `b3d988e2`, backtest-worker `59ff47d0`, screener-worker `b86e5eea`), L-07 and E-03 stated in the README with an item in PLAN.md; tested by its author only)
 
 - **Symptom:** L-01 (high): a Redis that accepts the connection and never answers stretched one cycle to minutes (each
   frame waited its own timeout). L-02 (high): a cycle that never ends was invisible: `/health` showed the last finished
@@ -9666,12 +9666,12 @@ in its staleness check.
   and edge-bff asks again at once while the worker says `more` (up to 40 pages). L-07 and E-03: the README states the two
   long readings and their effect (a tick skipped, firings up to about 10 s later, one `slow_cycles`); making them shorter
   is the item ALERT-WORKER-LONG-READINGS of PLAN.md (trigger: a site's active alerts pass 3,000).
-- **Status:** fixed in `b24197cd`, on the branch; tested by its author only (alert-worker, `test_alert_health.py`,
+- **Status:** fixed in `b24197cd`, on the beta since `f0b38993`; tested by its author only (alert-worker, `test_alert_health.py`,
   `test_alerts.py`, `test_telegram_monitor.py`); L-07 and E-03: the README in this commit, the speed-up open (PLAN.md).
 - **Lesson:** a loop that reads outside sources says, in its health, how long its current turn has run and when each
   source last answered.
 
-### M953 — Alert delivery: a late firing the server called sent showed nothing, a schedule's end minute muted the closing bar, firings after a restart were "no page", a queued email read as sent, sounds not unlocked (found 2026-12-18 by check round agents_20261218-alerts-r2, D-01, D-02, D-04, D-05, D-06, D-07; D-03 asked as UD467; fixed in `f7c6457d`, `19611c32` and, D-07 by the user's UD468 "a dan b", `ce6e3bef`, on the branch; tested by its author only)
+### M953 — Alert delivery: a late firing the server called sent showed nothing, a schedule's end minute muted the closing bar, firings after a restart were "no page", a queued email read as sent, sounds not unlocked (found 2026-12-18 by check round agents_20261218-alerts-r2, D-01, D-02, D-04, D-05, D-06, D-07; D-03 asked as UD467; fixed in `f7c6457d`, `19611c32` and, D-07 by the user's UD468 "a dan b", `ce6e3bef`, on the beta since `f0b38993` (2026-12-18, edge-bff `557126a6`; alert-worker `b3d988e2`, backtest-worker `59ff47d0`, screener-worker `b86e5eea`); tested by its author only)
 
 - **Symptom:** D-01 (high): a firing read 10 to 60 minutes before it reached the stream (a worker restart, an edge-bff
   outage) was marked sent and spent a "Once only" alert, but the shell showed no toast, no sound and no notification.
@@ -9699,13 +9699,13 @@ in its staleness check.
   jalankan"): on a tab being looked at, a firing whose alert sends a browser notification and no toast shows a toast (A),
   and the browser notification shows there too (B; UD332 5A had it only for a tab not looked at). D-03: asked (UD467).
 - **Status:** D-01, D-02 and D-06 fixed in `f7c6457d`, D-04 and D-05 in `19611c32`, D-07 in `ce6e3bef`, on the
-  branch; tested by its author only (`tests/test_alerts.py` r2 d01, d02, d04, d06; `tests/test_alerts_page.py` 5 pass in
+  beta since `f0b38993`; tested by its author only (`tests/test_alerts.py` r2 d01, d02, d04, d06; `tests/test_alerts_page.py` 5 pass in
   Chromium, ud468 failing on the shell before it; D-05 has no headless measure: Chromium starts audio contexts running);
   D-03 open (the user's decision, UD467).
 - **Lesson:** when the server decides whether something reached the person, the browser shows by the server's verdict,
   not by a clock of its own.
 
-### M954 — The Alerts page and the Terminal panel: the Log kept rows that left its period, followed a firing a minute late, and hid that more fired (found 2026-12-18 by check round agents_20261218-alerts-r2, P-02, P-03, P-04, P-05; fixed in `f7c6457d`, on the branch, P-05 verified not a defect; tested by its author only)
+### M954 — The Alerts page and the Terminal panel: the Log kept rows that left its period, followed a firing a minute late, and hid that more fired (found 2026-12-18 by check round agents_20261218-alerts-r2, P-02, P-03, P-04, P-05; fixed in `f7c6457d`, on the beta since `f0b38993` (2026-12-18, edge-bff `557126a6`; alert-worker `b3d988e2`, backtest-worker `59ff47d0`, screener-worker `b86e5eea`), P-05 verified not a defect; tested by its author only)
 
 - **Symptom:** P-02: after 00:00 WIB a refresh of "Today" kept yesterday's rows (an empty page kept every old row); P-03:
   a toast came at once while the Alerts page's Log, the Terminal panel's Log and badge and a once alert's status followed
@@ -9721,11 +9721,11 @@ in its staleness check.
   panel read again at once (a menu or a window open: the minute's reading). P-04: the panel's foot says "Newest N of M ·
   30 days" when more fired. P-05: no change (not a defect: one normalized form for the alert, the Screener and the
   Backtest).
-- **Status:** fixed in `f7c6457d`, on the branch; tested by its author only (alerts vitest 13 pass, Terminal alertChoices
+- **Status:** fixed in `f7c6457d`, on the beta since `f0b38993`; tested by its author only (alerts vitest 13 pass, Terminal alertChoices
   12 pass, typecheck); P-05 closed with the probe.
 - **Lesson:** a page that keeps rows across refreshes keeps the server's rule of which rows belong.
 
-### M955 — The alert dialog: focus after a repaint went to the first condition, an Above By's name carried the line's label twice (found 2026-12-18 by check round agents_20261218-alerts-r2, I-01, I-02; fixed in `afcf6a90`, on the branch; tested by its author only)
+### M955 — The alert dialog: focus after a repaint went to the first condition, an Above By's name carried the line's label twice (found 2026-12-18 by check round agents_20261218-alerts-r2, I-01, I-02; fixed in `afcf6a90`, on the beta since `f0b38993` (2026-12-18, edge-bff `557126a6`; alert-worker `b3d988e2`, backtest-worker `59ff47d0`, screener-worker `b86e5eea`); tested by its author only)
 
 - **Symptom:** I-01: with two conditions, a change in the second moved the focus to the same control of the first (both
   carried the same `data-fk`); I-02: an Above By on an SMA was named "Close Above By 2% SMA · SMA", the mockup's name being
@@ -9735,10 +9735,10 @@ in its staleness check.
 - **General class:** a view state re-keyed without its subject (KS-11); words of their own beside the shared ones (KS-07).
 - **Solution:** I-01: each condition's keys carry its number (`c<k>:`); I-02: `gapLineLabel` names the group and, only
   when the group has more than one line, the line.
-- **Status:** fixed in `afcf6a90`, on the branch; tested by its author only (Terminal `alertChoices.test.ts` 12 pass).
+- **Status:** fixed in `afcf6a90`, on the beta since `f0b38993`; tested by its author only (Terminal `alertChoices.test.ts` 12 pass).
 - **Lesson:** a focus or selection key is unique on the page, not in its component.
 
-### M956 — CI red on `main` after the ALERT-LINE-GAP beta deploy (Backend tests, edge-bff job): the plan catalog's capability count, and a comment read as an import (found 2026-12-18 in the CI read at the end of the check round's fixes, run `50325773855` on `0ca09496`; fixed in `7c035c7d`, on the branch; tested by its author only)
+### M956 — CI red on `main` after the ALERT-LINE-GAP beta deploy (Backend tests, edge-bff job): the plan catalog's capability count, and a comment read as an import (found 2026-12-18 in the CI read at the end of the check round's fixes, run `50325773855` on `0ca09496`; fixed in `7c035c7d`, on the beta since `f0b38993` (2026-12-18, edge-bff `557126a6`; alert-worker `b3d988e2`, backtest-worker `59ff47d0`, screener-worker `b86e5eea`); tested by its author only)
 
 - **Symptom:** run `50325773855`, job edge-bff: 2 failed, 1713 passed. `tests/test_plan_catalog.py::test_every_seed_capability_has_a_plain_meaning`
   counted 81 capabilities where it held 80; `tests/test_backtest.py::test_the_image_builds_the_backtest_page_beside_the_sources_it_imports`
@@ -9751,7 +9751,7 @@ in its staleness check.
   (KS-29).
 - **Solution:** the count is 81 with its line; both walks read the specifiers through `tests/import_walk.py`, which leaves
   block and line comments out (one rule for the two tests).
-- **Status:** fixed in `7c035c7d`, on the branch; tested by its author only (`test_plan_catalog.py` 17 pass, the two walks
+- **Status:** fixed in `7c035c7d`, on the beta since `f0b38993`; tested by its author only (`test_plan_catalog.py` 17 pass, the two walks
   pass).
 - **Lesson:** a capability, a tab or a file the tests count is added with its count in the same commit; a scanner of
   source text strips comments first.

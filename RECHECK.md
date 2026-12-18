@@ -404,9 +404,9 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Corporate Actions: baris terakhir tabel Events | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tabel: scrollbar mendatar dihitung (table-fit) | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal dan Leaderboard: sama 1:1 dengan mockup yang disetujui | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
-| Re-check alert: delivery | EXEC-TERMINAL-ALERTS | 2 | 0 | 0 | 2 | 0 | 0 |
-| Re-check alert: dialog | EXEC-TERMINAL-ALERTS | 4 | 0 | 3 | 1 | 0 | 0 |
-| Re-check alert: page | EXEC-TERMINAL-ALERTS | 4 | 0 | 3 | 1 | 0 | 0 |
+| Re-check alert: delivery | EXEC-TERMINAL-ALERTS | 2 | 0 | 2 | 0 | 0 | 0 |
+| Re-check alert: dialog | EXEC-TERMINAL-ALERTS | 4 | 0 | 4 | 0 | 0 | 0 |
+| Re-check alert: page | EXEC-TERMINAL-ALERTS | 4 | 0 | 4 | 0 | 0 | 0 |
 | Terminal: dialog alert 1:1 dengan mockup | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tab lab: hak teaser | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Pattern Scan: rute dan data terminal-api | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -431,12 +431,12 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Broker P&L: tombol pilihan filter tidak terpecah di ponsel | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Broker P&L: daftar cost dan inventory di dalam kartu | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Sector Analysis: satu warna kuadran Weakening | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
-| Alert: mesin | EXEC-TERMINAL-ALERTS | 3 | 0 | 0 | 3 | 0 | 0 |
-| Alert: kecepatan dan kesehatan worker | EXEC-TERMINAL-ALERTS | 6 | 0 | 0 | 6 | 0 | 0 |
-| Alert: pengiriman | EXEC-TERMINAL-ALERTS | 6 | 0 | 0 | 6 | 0 | 0 |
-| Alert: dialog | EXEC-TERMINAL-ALERTS | 2 | 0 | 0 | 2 | 0 | 0 |
-| Alert: halaman, panel, Screener/Backtest | EXEC-TERMINAL-ALERTS | 4 | 0 | 0 | 4 | 0 | 0 |
-| Alert: CI | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Alert: mesin | EXEC-TERMINAL-ALERTS | 3 | 0 | 3 | 0 | 0 | 0 |
+| Alert: kecepatan dan kesehatan worker | EXEC-TERMINAL-ALERTS | 6 | 0 | 6 | 0 | 0 | 0 |
+| Alert: pengiriman | EXEC-TERMINAL-ALERTS | 6 | 0 | 6 | 0 | 0 | 0 |
+| Alert: dialog | EXEC-TERMINAL-ALERTS | 2 | 0 | 2 | 0 | 0 | 0 |
+| Alert: halaman, panel, Screener/Backtest | EXEC-TERMINAL-ALERTS | 4 | 0 | 4 | 0 | 0 | 0 |
+| Alert: CI | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2196,14 +2196,14 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/agents_20261218-alerts-r1/D2-03` | The last bar of every session fires after the Market hours schedule ends, so such an alert is always muted | `a2f87a81`, `f7c6457d` | branch | M915 | 1 |
-| `check/agents_20261218-alerts-r1/D2-04` | A once alert is spent on a toast or browser notice that nobody saw (no tab open, permission not granted) | `a2f87a81`, `19611c32` | branch | M915 | 1 |
+| `check/agents_20261218-alerts-r1/D2-03` | The last bar of every session fires after the Market hours schedule ends, so such an alert is always muted | `a2f87a81`, `f7c6457d` | beta | M915 | 1 |
+| `check/agents_20261218-alerts-r1/D2-04` | A once alert is spent on a toast or browser notice that nobody saw (no tab open, permission not granted) | `a2f87a81`, `19611c32` | beta | M915 | 1 |
 
 ### Re-check alert: dialog (4)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/agents_20261218-alerts-r1/I2-06` | Keyboard focus is lost after every list choice, channel toggle or screen change in the dialog | `6cca8638`, `afcf6a90` | branch | M916 | 1 |
+| `check/agents_20261218-alerts-r1/I2-06` | Keyboard focus is lost after every list choice, channel toggle or screen change in the dialog | `6cca8638`, `afcf6a90` | beta | M916 | 1 |
 | `check/agents_20261218-alerts-r1/I2-09` | The dialog's layout departs from ALERTS_MOCKUP boxes 2-5 in structure and in every shared control | `6cca8638` | beta | M916 | 0 |
 | `check/agents_20261218-alerts-r1/I2-12` | Alpha signal, state and category choices are plain selects with '— Signals —' rows, not the mockup's list (box 4) | `6cca8638` | beta | M916 | 0 |
 | `check/agents_20261218-alerts-r1/I2-13` | Smaller differences from the mockup in the dialog body, the toast, the legend menu, the alarm mark and the email | `6cca8638` | beta | M916 | 0 |
@@ -2212,7 +2212,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/agents_20261218-alerts-r1/P2-04` | The 60 s refresh and every reload drop the older Log pages the reader opened | `6cca8638`, `f7c6457d` | branch | M917 | 1 |
+| `check/agents_20261218-alerts-r1/P2-04` | The 60 s refresh and every reload drop the older Log pages the reader opened | `6cca8638`, `f7c6457d` | beta | M917 | 1 |
 | `check/agents_20261218-alerts-r1/P2-08` | Export CSV ignores the Log search and stops at 10,000 rows without saying | `6cca8638` | beta | M917 | 0 |
 | `check/agents_20261218-alerts-r1/P2-09` | Duplicate of an alert with a name over 113 characters fails with a field sentence and no way forward | `6cca8638` | beta | M917 | 0 |
 | `check/agents_20261218-alerts-r1/P2-11` | Remaining departures from ALERTS_PAGE_MOCKUP.html | `6cca8638` | beta | M917 | 0 |
@@ -2371,53 +2371,53 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/agents_20261218-alerts-r2/E-01` | A weekly or monthly bar-close/once/bar alert is lost when the period's last weekday is a holiday (the kept reading never learns the period ended) | `857c6a4c` | branch | M951 | 0 |
-| `check/agents_20261218-alerts-r2/E-02` | Firings beyond 5,000 waiting for an exchange are dropped silently, and only 500 are handed per exchange (10 s) | `b24197cd` | branch | M952 | 0 |
-| `check/agents_20261218-alerts-r2/E-04` | A state saved by edge-bff can overwrite the reset state of an alert whose conditions were just edited | `25972daf` | branch | M951 | 0 |
+| `check/agents_20261218-alerts-r2/E-01` | A weekly or monthly bar-close/once/bar alert is lost when the period's last weekday is a holiday (the kept reading never learns the period ended) | `857c6a4c` | beta | M951 | 0 |
+| `check/agents_20261218-alerts-r2/E-02` | Firings beyond 5,000 waiting for an exchange are dropped silently, and only 500 are handed per exchange (10 s) | `b24197cd` | beta | M952 | 0 |
+| `check/agents_20261218-alerts-r2/E-04` | A state saved by edge-bff can overwrite the reset state of an alert whose conditions were just edited | `25972daf` | beta | M951 | 0 |
 
 ### Alert: kecepatan dan kesehatan worker (6)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/agents_20261218-alerts-r2/L-01` | A Redis (or terminal-api) that hangs instead of refusing stretches one cycle to minutes or hours: no alert is read meanwhile, even those that need no live price | `b24197cd` | branch | M952 | 0 |
-| `check/agents_20261218-alerts-r2/L-02` | A cycle that never finishes, or a worker that stopped reading, is invisible: /health stays ok, slow_cycles stays 0, Telegram says nothing, Railway never restarts it | `b24197cd` | branch | M952 | 0 |
-| `check/agents_20261218-alerts-r2/L-03` | An alert worker that cannot be read (down, crash loop, wrong URL) is only logged by the health watch, never sent to Telegram | `b24197cd` | branch | M952 | 0 |
-| `check/agents_20261218-alerts-r2/L-04` | No freshness check of the live bars: if idx-redis-worker stops writing while Redis still answers, /health says the live source is fine and alerts silently read frozen bars | `b24197cd` | branch | M952 | 0 |
-| `check/agents_20261218-alerts-r2/L-05` | A failing terminal-api is silent and asked again at every 15 s cycle per ticker; the stale published bars are served with no log and no health flag | `b24197cd` | branch | M952 | 0 |
-| `check/agents_20261218-alerts-r2/L-06` | Waiting firings beyond PENDING_MAX (5000) per site are dropped silently, oldest first | `b24197cd` | branch | M952 | 0 |
+| `check/agents_20261218-alerts-r2/L-01` | A Redis (or terminal-api) that hangs instead of refusing stretches one cycle to minutes or hours: no alert is read meanwhile, even those that need no live price | `b24197cd` | beta | M952 | 0 |
+| `check/agents_20261218-alerts-r2/L-02` | A cycle that never finishes, or a worker that stopped reading, is invisible: /health stays ok, slow_cycles stays 0, Telegram says nothing, Railway never restarts it | `b24197cd` | beta | M952 | 0 |
+| `check/agents_20261218-alerts-r2/L-03` | An alert worker that cannot be read (down, crash loop, wrong URL) is only logged by the health watch, never sent to Telegram | `b24197cd` | beta | M952 | 0 |
+| `check/agents_20261218-alerts-r2/L-04` | No freshness check of the live bars: if idx-redis-worker stops writing while Redis still answers, /health says the live source is fine and alerts silently read frozen bars | `b24197cd` | beta | M952 | 0 |
+| `check/agents_20261218-alerts-r2/L-05` | A failing terminal-api is silent and asked again at every 15 s cycle per ticker; the stale published bars are served with no log and no health flag | `b24197cd` | beta | M952 | 0 |
+| `check/agents_20261218-alerts-r2/L-06` | Waiting firings beyond PENDING_MAX (5000) per site are dropped silently, oldest first | `b24197cd` | beta | M952 | 0 |
 
 ### Alert: pengiriman (6)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/agents_20261218-alerts-r2/D-01` | A firing the server calls 'sent' but older than 10 minutes never toasts, sounds or notifies in the shell | `f7c6457d` | branch | M953 | 0 |
-| `check/agents_20261218-alerts-r2/D-02` | A Custom schedule ending at HH:MM mutes the closing bar read seconds after HH:MM (same mechanism as D2-03) | `f7c6457d` | branch | M953 | 0 |
-| `check/agents_20261218-alerts-r2/D-04` | After an edge-bff restart or during a deploy overlap, firings are 'no_page' although the person's tab is open | `19611c32` | branch | M953 | 0 |
-| `check/agents_20261218-alerts-r2/D-05` | No audio unlock: a tab never clicked after load may play no alert sound | `19611c32` | branch | M953 | 0 |
-| `check/agents_20261218-alerts-r2/D-06` | Email 'sent' means queued: a once alert with email as its only reaching channel is spent although the email may fail later | `f7c6457d` | branch | M953 | 0 |
-| `check/agents_20261218-alerts-r2/D-07` | A browser-only alert (toast off) on a focused tab shows nothing but counts as sent and spends a once alert | `ce6e3bef` | branch | M953 | 0 |
+| `check/agents_20261218-alerts-r2/D-01` | A firing the server calls 'sent' but older than 10 minutes never toasts, sounds or notifies in the shell | `f7c6457d` | beta | M953 | 0 |
+| `check/agents_20261218-alerts-r2/D-02` | A Custom schedule ending at HH:MM mutes the closing bar read seconds after HH:MM (same mechanism as D2-03) | `f7c6457d` | beta | M953 | 0 |
+| `check/agents_20261218-alerts-r2/D-04` | After an edge-bff restart or during a deploy overlap, firings are 'no_page' although the person's tab is open | `19611c32` | beta | M953 | 0 |
+| `check/agents_20261218-alerts-r2/D-05` | No audio unlock: a tab never clicked after load may play no alert sound | `19611c32` | beta | M953 | 0 |
+| `check/agents_20261218-alerts-r2/D-06` | Email 'sent' means queued: a once alert with email as its only reaching channel is spent although the email may fail later | `f7c6457d` | beta | M953 | 0 |
+| `check/agents_20261218-alerts-r2/D-07` | A browser-only alert (toast off) on a focused tab shows nothing but counts as sent and spends a once alert | `ce6e3bef` | beta | M953 | 0 |
 
 ### Alert: dialog (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/agents_20261218-alerts-r2/I-01` | Focus restore after repaint targets the first condition's control when several conditions exist | `afcf6a90` | branch | M955 | 0 |
-| `check/agents_20261218-alerts-r2/I-02` | Auto name of a gap alert carries an extra ' · <output>' suffix, not the agreed 'Low Below By 3% SMA (20, close)' | `afcf6a90` | branch | M955 | 0 |
+| `check/agents_20261218-alerts-r2/I-01` | Focus restore after repaint targets the first condition's control when several conditions exist | `afcf6a90` | beta | M955 | 0 |
+| `check/agents_20261218-alerts-r2/I-02` | Auto name of a gap alert carries an extra ' · <output>' suffix, not the agreed 'Low Below By 3% SMA (20, close)' | `afcf6a90` | beta | M955 | 0 |
 
 ### Alert: halaman, panel, Screener/Backtest (4)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/agents_20261218-alerts-r2/P-01` | Above By / Below By against a Flow line reads yesterday's distance, not today's price against the last published line, on a bar where the line is empty | `dcfb1e71` | branch | M951 | 0 |
-| `check/agents_20261218-alerts-r2/P-02` | Alerts page refresh keeps Log rows that left the chosen period, and an empty fresh page keeps every old row (Today after midnight WIB) | `f7c6457d` | branch | M954 | 0 |
-| `check/agents_20261218-alerts-r2/P-03` | A firing is not pushed to the open Alerts page or the Terminal rail: the toast is at once, the Log, the red dot in the rail and the alert's status wait up to 60 s | `f7c6457d` | branch | M954 | 0 |
-| `check/agents_20261218-alerts-r2/P-04` | The Terminal rail's Log shows at most the newest 200 firings of 30 days with no sign that more exist | `f7c6457d` | branch | M954 | 0 |
+| `check/agents_20261218-alerts-r2/P-01` | Above By / Below By against a Flow line reads yesterday's distance, not today's price against the last published line, on a bar where the line is empty | `dcfb1e71` | beta | M951 | 0 |
+| `check/agents_20261218-alerts-r2/P-02` | Alerts page refresh keeps Log rows that left the chosen period, and an empty fresh page keeps every old row (Today after midnight WIB) | `f7c6457d` | beta | M954 | 0 |
+| `check/agents_20261218-alerts-r2/P-03` | A firing is not pushed to the open Alerts page or the Terminal rail: the toast is at once, the Log, the red dot in the rail and the alert's status wait up to 60 s | `f7c6457d` | beta | M954 | 0 |
+| `check/agents_20261218-alerts-r2/P-04` | The Terminal rail's Log shows at most the newest 200 firings of 30 days with no sign that more exist | `f7c6457d` | beta | M954 | 0 |
 
 ### Alert: CI (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M956` | CI red on main 0ca09496: the capability count and a comment read as an import | `7c035c7d` | branch | M956 | 0 |
+| `errors/M956` | CI red on main 0ca09496: the capability count and a comment read as an import | `7c035c7d` | beta | M956 | 0 |
 
 ## Hitungan per status
 

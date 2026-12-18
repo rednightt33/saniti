@@ -37781,7 +37781,7 @@
     "f7c6457d"
    ],
    "fix_note": "ERRORS M915; the rest (a Custom schedule's end minute) fixed by r2 D-02 (by its author only)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M915",
    "status": "waiting",
    "open_row": "",
@@ -37817,7 +37817,7 @@
     "19611c32"
    ],
    "fix_note": "ERRORS M915; the rest (the page mark after a start) fixed by r2 D-04 (by its author only)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M915",
    "status": "waiting",
    "open_row": "",
@@ -38273,7 +38273,7 @@
     "afcf6a90"
    ],
    "fix_note": "ERRORS M916; the rest (a focus key shared by two conditions) fixed by r2 I-01 (by its author only)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M916",
    "status": "waiting",
    "open_row": "",
@@ -38625,7 +38625,7 @@
     "f7c6457d"
    ],
    "fix_note": "ERRORS M917; the rest (rows that left the period) fixed by r2 P-02 (by its author only)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M917",
    "status": "waiting",
    "open_row": "",
@@ -40916,7 +40916,7 @@
     "857c6a4c"
    ],
    "fix_note": "ERRORS M951",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: alert-worker tests/period.test.ts, conditions.test.ts \"r2 P-01\", loop.test.ts \"r2 E-04\"; edge-bff tests/test_alerts.py r2 e04",
    "status": "waiting",
    "open_row": "",
@@ -40943,7 +40943,7 @@
     "b24197cd"
    ],
    "fix_note": "ERRORS M952",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: alert-worker tests (market, server, loop); edge-bff test_alert_health.py, test_alerts.py L06; telegram-monitor tests",
    "status": "waiting",
    "open_row": "",
@@ -40995,7 +40995,7 @@
     "25972daf"
    ],
    "fix_note": "ERRORS M951",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: alert-worker tests/period.test.ts, conditions.test.ts \"r2 P-01\", loop.test.ts \"r2 E-04\"; edge-bff tests/test_alerts.py r2 e04",
    "status": "waiting",
    "open_row": "",
@@ -41022,7 +41022,7 @@
     "b24197cd"
    ],
    "fix_note": "ERRORS M952",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: alert-worker tests (market, server, loop); edge-bff test_alert_health.py, test_alerts.py L06; telegram-monitor tests",
    "status": "waiting",
    "open_row": "",
@@ -41049,7 +41049,7 @@
     "b24197cd"
    ],
    "fix_note": "ERRORS M952",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: alert-worker tests (market, server, loop); edge-bff test_alert_health.py, test_alerts.py L06; telegram-monitor tests",
    "status": "waiting",
    "open_row": "",
@@ -41076,7 +41076,7 @@
     "b24197cd"
    ],
    "fix_note": "ERRORS M952",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: alert-worker tests (market, server, loop); edge-bff test_alert_health.py, test_alerts.py L06; telegram-monitor tests",
    "status": "waiting",
    "open_row": "",
@@ -41103,7 +41103,7 @@
     "b24197cd"
    ],
    "fix_note": "ERRORS M952",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: alert-worker tests (market, server, loop); edge-bff test_alert_health.py, test_alerts.py L06; telegram-monitor tests",
    "status": "waiting",
    "open_row": "",
@@ -41130,7 +41130,7 @@
     "b24197cd"
    ],
    "fix_note": "ERRORS M952",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: alert-worker tests (market, server, loop); edge-bff test_alert_health.py, test_alerts.py L06; telegram-monitor tests",
    "status": "waiting",
    "open_row": "",
@@ -41157,7 +41157,7 @@
     "b24197cd"
    ],
    "fix_note": "ERRORS M952",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: alert-worker tests (market, server, loop); edge-bff test_alert_health.py, test_alerts.py L06; telegram-monitor tests",
    "status": "waiting",
    "open_row": "",
@@ -41209,7 +41209,7 @@
     "f7c6457d"
    ],
    "fix_note": "ERRORS M953",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: edge-bff tests/test_alerts.py r2 d01, d02, d04, d06; tests/test_alerts_page.py (Chromium)",
    "status": "waiting",
    "open_row": "",
@@ -41236,7 +41236,7 @@
     "f7c6457d"
    ],
    "fix_note": "ERRORS M953",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: edge-bff tests/test_alerts.py r2 d01, d02, d04, d06; tests/test_alerts_page.py (Chromium)",
    "status": "waiting",
    "open_row": "",
@@ -41288,7 +41288,7 @@
     "19611c32"
    ],
    "fix_note": "ERRORS M953",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: edge-bff tests/test_alerts.py r2 d01, d02, d04, d06; tests/test_alerts_page.py (Chromium)",
    "status": "waiting",
    "open_row": "",
@@ -41315,7 +41315,7 @@
     "19611c32"
    ],
    "fix_note": "ERRORS M953",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: edge-bff tests/test_alerts.py r2 d01, d02, d04, d06; tests/test_alerts_page.py (Chromium)",
    "status": "waiting",
    "open_row": "",
@@ -41342,7 +41342,7 @@
     "f7c6457d"
    ],
    "fix_note": "ERRORS M953",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: edge-bff tests/test_alerts.py r2 d01, d02, d04, d06; tests/test_alerts_page.py (Chromium)",
    "status": "waiting",
    "open_row": "",
@@ -41369,7 +41369,7 @@
     "ce6e3bef"
    ],
    "fix_note": "ERRORS M953: the user's UD468 \"468 a dan b jalankan\" (2026-12-18): a toast on the tab being looked at (A) and the browser notification there too (B)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: edge-bff tests/test_alerts_page.py ud468 in Chromium (fails on the shell before it)",
    "status": "waiting",
    "open_row": "",
@@ -41396,7 +41396,7 @@
     "afcf6a90"
    ],
    "fix_note": "ERRORS M955",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: Terminal vitest alertChoices.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -41423,7 +41423,7 @@
     "afcf6a90"
    ],
    "fix_note": "ERRORS M955",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: Terminal vitest alertChoices.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -41450,7 +41450,7 @@
     "dcfb1e71"
    ],
    "fix_note": "ERRORS M951",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: alert-worker tests/period.test.ts, conditions.test.ts \"r2 P-01\", loop.test.ts \"r2 E-04\"; edge-bff tests/test_alerts.py r2 e04",
    "status": "waiting",
    "open_row": "",
@@ -41477,7 +41477,7 @@
     "f7c6457d"
    ],
    "fix_note": "ERRORS M954",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: alerts vitest (olderKept), Terminal typecheck; edge-bff tests/test_alerts.py",
    "status": "waiting",
    "open_row": "",
@@ -41504,7 +41504,7 @@
     "f7c6457d"
    ],
    "fix_note": "ERRORS M954",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: alerts vitest (olderKept), Terminal typecheck; edge-bff tests/test_alerts.py",
    "status": "waiting",
    "open_row": "",
@@ -41531,7 +41531,7 @@
     "f7c6457d"
    ],
    "fix_note": "ERRORS M954",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: alerts vitest (olderKept), Terminal typecheck; edge-bff tests/test_alerts.py",
    "status": "waiting",
    "open_row": "",
@@ -41583,7 +41583,7 @@
     "7c035c7d"
    ],
    "fix_note": "ERRORS M956",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_plan_catalog.py 17 pass; the two import walks pass",
    "status": "waiting",
    "open_row": "",

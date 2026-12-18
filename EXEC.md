@@ -27416,6 +27416,10 @@ ALERT-WORKER-LONG-READINGS. D-03 dan D-07 ditanyakan (UD467, UD468). Uji ulang h
 (`check/agents_20261218-alerts-r2` di kolom recheck); sisa bagian dari putusan "partly" diperbaiki di putaran ini (D2-03 oleh
 D-02, D2-04 oleh D-04, I2-06 oleh I-01, P2-04 oleh P-02) kecuali E2-08 (hari libur di masa depan dihitung sebagai bar; item
 PLAN.md ALERT-GEOMETRY-HOLIDAYS) dan M948 (L-07). Pengawas Telegram (bagian terbuka di bawah) ditutup oleh M952.
+UD468 dijawab user ("468 a dan b jalankan") dan dibangun (`ce6e3bef`). Deploy ke beta 2026-12-18 atas kata user "tes sekali
+lagi enesure it works dan deploy push main bersama perbaikan lain": `main` `0ca09496` → `f0b38993` (edge-bff `557126a6`,
+screener-worker, pattern-worker, telegram-monitor) dan upload alert-worker `b3d988e2`, backtest-worker `59ff47d0`
+(RAILWAY_CHANGELOG). Semua perbaikan putaran ini baru diuji pembuatnya; uji ulang menunggu persetujuan user (aturan 8).
 
 **Bagian terbuka (pemilik: sesi EXEC-TERMINAL-ALERTS):**
 - Batas alert garis (UD465, dibangun di branch): migrasi `20261218_030` diterapkan di database bersama (job dry-run lalu

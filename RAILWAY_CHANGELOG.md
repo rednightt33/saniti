@@ -1,5 +1,33 @@
 # Railway changelog
 
+## 2026-12-18 — Check round agents_20261218-alerts-r2 fixes: the beta (`edge-bff`) on `f0b38993`, `alert-worker`, `backtest-worker`, `screener-worker`, `pattern-worker`, `telegram-monitor`
+
+- **The user's words (2026-12-18):** "468 a dan b jalankan - tes sekali lagi enesure it works dan deploy push main bersama
+  perbaikan lain", answering the question that named the push of `main` (edge-bff of the beta, screener-worker,
+  pattern-worker, telegram-monitor), the uploads of alert-worker and backtest-worker (engine_version changing, the
+  Backtest's behaviour not), that the live site's pages stay as they are and that the shared workers serve both sites.
+- **Sync:** `origin/main` `0ca09496`, contained in the session branch (no other push since); the beta `/version`
+  `0ca09496`, the live site `6c739f7f`; edge-bff `42c846eb` SUCCESS, alert-worker `6da2a9e6` SUCCESS, backtest-worker
+  `b429e184`, screener-worker `df271216`, pattern-worker `e77eb96e`, telegram-monitor `c9e21d10` SLEEPING; nothing
+  WAITING or BUILDING. Tests on the head (after UD468): alert-worker 70, edge-bff alerts, Alerts page (Chromium), health,
+  output kinds, plan catalog, storage, auth and support 150, the image walks 2, telegram-monitor 71, Alerts page vitest 13,
+  Terminal alert choices 12 and typecheck, records 22, the tripwire OK; earlier the same day on the fixes: backtest-worker
+  look-ahead, Flow and version 50, conditions-unchanged and pit 8, screener-worker 194 of 196 (the two heap-limit tests
+  fail in the session's container), Screener page and core 67 files.
+- **Order:**
+  1. **`main` `0ca09496` → `f0b38993`** (fast-forward, 17:50 UTC): **`edge-bff` (the beta) `557126a6`** SUCCESS,
+     **screener-worker `b86e5eea`** SUCCESS, **pattern-worker `7d59c2e3`** SUCCESS, **telegram-monitor `579b589b`**
+     SUCCESS. Rollback: each service's previous deployment (edge-bff `42c846eb` on `0ca09496`).
+  2. **alert-worker `b3d988e2`** SUCCESS 17:50 UTC: CLI upload (`railway up --path-as-root`, `RAILWAY_TOKEN` unset) of
+     `git archive f0b38993` of the paths its Dockerfile copies, with its Dockerfile and railway.json (118 files); started
+     17:51:10 (`cycle_hard_ms` 600000), the beta's feed of 2 alerts at 17:51:39 (edge-bff's first exchange waits 30 s
+     after its start, r2 D-04). Rollback: `6da2a9e6`.
+  3. **backtest-worker `59ff47d0`** SUCCESS 17:50 UTC: CLI upload of `git archive f0b38993` (102 files); its start log
+     `engine_version="9d5143a07a23e48e" registry_version="077fd717bb45c455"`, the tripwire's record. Rollback: `b429e184`.
+- **Checks (after):** the beta `/version` `f0b38993`, `/ready` 200; `/terminal-app/`, `/alerts-app/`, `/screener-app/`,
+  `/backtest-app/` 200; `/api/v1/alerts` 401 without a session; the live site stays `6c739f7f`. Not checked from the
+  session: the pages as the signed-in admin, a real firing.
+
 ## 2026-12-18 — EXEC-ALERT-LINE-GAP: the beta (`edge-bff`) on `0ca09496`, `alert-worker`, `backtest-worker`, `screener-worker`, `pattern-worker`, `telegram-monitor`; migration 20261218_030
 
 - **The user's words (2026-12-18):** "Deploy to beta", answering the question that named the order (the migration, the
