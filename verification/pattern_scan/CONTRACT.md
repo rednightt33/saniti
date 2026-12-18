@@ -255,10 +255,18 @@ UPDATE SKIP LOCKED`). Kept 90 days (the housekeeping's `pattern_scan_events` pur
 
 ## 6. The page (`apps/edge-bff/pattern_scan/`, base `/pattern_scan-app/`)
 
-The page opens with the stored results of its default timeframes (1h, 4h and 1D, Strict: `GET /stored`; 15m is offered
-and off by default, PS-R3, the user 2026-12-18: "1h dinyalakan secara bawaan", CP63 "15"), then screens them
-(`POST /scan`, which answers from those results while they are of the newest data, else scans with its progress in the
-Screen button); "Last screen" in the price pill is when the scans of the result shown ended (`finished_at`).
+The page opens with the stored results of its default timeframes, 15m, 1h, 4h and 1D, Strict (`GET /stored`; PS-R14, the
+user 2026-12-18: "pattern 15 menit belum ada ya. By default. Harus dipencet screener dulu baru nongol", then "yes"; PS-R3,
+CP63 had 15m offered and off), and screens nothing: a screen (`POST /scan`, which answers from the stored results while
+they are of the newest data, else scans with its progress in the Screen button) runs only on the Screen button or Alt+S
+(PS-R12, the user 2026-12-18: "visiting the pattern scan page harusnya tidak membangunkan worker. hanya melakukan klik
+screen now (1) yang akan membangunkan dan menjalankan screen"; `src/app.ts` `boot`). A timeframe whose stored scan is
+older than the newest data (`fresh` false) or has none stays as stored, with its own date, and marks the Screen button
+ready (`.ready`; `src/api.ts` `stored` gives those timeframes as `stale`); with nothing stored the table and the chart say
+"No screen of 15m, 1h, 4h, 1D is stored yet. Press Screen to find the market's chart patterns."; a refused read says why
+and to press Screen. "Last screen" in the price pill is when the scans of the result shown ended (`finished_at`).
+Checked by `tests/look/check.mjs` S1 (the toggles, the stored read of the four timeframes) and W1 (no `/scan` and no poll
+when the page opens, fresh, older or none stored; Screen screens).
 
 Mockup v8 (`EDGE_mockup_pattern_scan_v8.html`, the user's design, locked) made with the shared modules, not the mockup's
 own code: `shared/chart-zoom.ts` (`dateZoom`, `axHover`; C1-C6, C12, C15 smooth; the right edge open as
@@ -295,3 +303,15 @@ Mockup v9 (`verification/pattern_scan/mockup_v9.html`, the user 2026-12-18: "Moc
 - A row click or Enter brings the chart into view when it is scrolled past (PS-R6); a heatmap cell filters the table
   (PS-R9); the stage `confirmed` reads "In play" on this page (PS-R10, CP67; the Terminal's card keeps its words); the
   default-order sentence is gone and "Ranked by … · Clear sort" shows only after a sort (PS-R11).
+- **A filter keeps the page where it is** (PS-B1, the user 2026-12-18: "bug, Ketika klik 1 heatmap maka auto scroll up"):
+  the table holds 5 to 12 rows by its count, so a filter that leaves few rows made the page shorter and the browser
+  clamped its scroll (a heatmap count clicked moved the page up 64 to 171 px at 1440). A heatmap count or name, the
+  Timeframe, Quality, Stage, Direction and Pattern filters, the selects, the search and Reset now keep the control used
+  where it was on the screen: the page keeps the height its scroll needs (a min-height on `#view`, given back as the page
+  scrolls up or grows again) and the scroll makes up for a change of height above the control (the chart's card in the
+  stacked layout); a change nobody started (a screen's result) keeps the scroll (`src/app.ts` `keepPlace`; `check.mjs` B1).
+- **The chart's glides** (PS-B2, the user 2026-12-18: "kamu belum apply smooth dari page interaction MD di chart pattern
+  scan"; CHART_INTERACTIONS.md C15, PAGE_PERFORMANCE.md rule 3): a frame while the view moves writes the picture only;
+  the svg and its hover layer stay, the crosshair stays at the pointer, and its chips and the OHLC line are drawn once the
+  view rests, in a frame of their own; a badge keeps the place it took while that place stays free (`src/chart.ts`
+  `paint`, `placeKept`; `check.mjs` G1).

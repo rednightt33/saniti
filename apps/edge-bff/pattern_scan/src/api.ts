@@ -106,8 +106,8 @@ export async function bundleBars(ticker: string, tf: Tf, from: string | null = n
 export const live: PatternScanApi = {
   scan: (timeframes: Tf[], profile: Profile) => post<ScanAnswer>(`${BASE}/scan`, { timeframes, profile }),
   poll: (key: string) => get<ScanAnswer>(`${BASE}/scan/${enc(key)}`),
-  stored: (timeframes: Tf[], profile: Profile) => get<ScanAnswer | { state: 'none' }>(`${BASE}/stored?timeframes=${enc(timeframes.join(','))}&profile=${enc(profile)}`)
-    .then(a => (a && a.state === 'done' ? a.result : null)),
+  stored: (timeframes: Tf[], profile: Profile) => get<(ScanAnswer & { stored?: Record<string, { fresh?: boolean | null }> }) | { state: 'none' }>(`${BASE}/stored?timeframes=${enc(timeframes.join(','))}&profile=${enc(profile)}`)
+    .then(a => (a && a.state === 'done' ? { result: a.result, stale: timeframes.filter(t => !a.result.timeframes[t] || a.stored?.[t]?.fresh === false) } : null)),
   bars: (ticker: string, tf: Tf, from?: string | null) => bundleBars(ticker, tf, from ?? null),
   // the Terminal's issuer logos: the Watchlist's list and images (shared/issuer-logos.ts); a viewer without them sees
   // monograms (the reference answers a presigned URL on the bucket: the page's policy is the Watchlist's, app/main.py)

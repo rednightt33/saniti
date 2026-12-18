@@ -8,7 +8,10 @@
    changes the server's behaviour for the next requests: fail=1 (every Pattern Scan route 503), polls=<n>, unavailable=1h
    (that timeframe refused 400 TIMEFRAME_UNAVAILABLE), lost=1 (the next poll 404s once, as after a worker restart),
    barsfail=1 (the bundle 503), barsdelay=<ms> (the bundle answers late), locked=intraday|price (that dataset locked for the
-   plan). /__asks counts the requests. */
+   plan), stored=0 (GET /stored answers none: nothing stored yet; by default it answers the results of the timeframes asked,
+   as edge-bff does once the scheduled scans stored them, CP56, PS-R12: the page opens with them and screens on Screen
+   only), stale=<tf> (that timeframe's stored scan is not of the newest data: `fresh` false). /__asks counts the requests
+   (`stored`: the timeframes each GET /stored asked, PS-R14). */
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
@@ -23,8 +26,8 @@ export function serve(o = {}) {
   const dist = join(app, '..', 'static', 'pattern_scan-app'), fonts = join(app, '..', 'static', 'fonts');
   if (!existsSync(join(dist, 'index.html'))) throw new Error('serve: run `npm run build` first');
   const M = build({ stocks: o.stocks ?? 900 });
-  const cfg = { fail: false, polls: 2, unavailable: '', lost: false, barsfail: false, barsdelay: 0, locked: '' };
-  const asks = { scan: 0, poll: 0, bars: 0, bodies: [], bundles: [] };
+  const cfg = { fail: false, polls: 2, unavailable: '', lost: false, barsfail: false, barsdelay: 0, locked: '', stored: true, stale: '' };
+  const asks = { scan: 0, poll: 0, bars: 0, bodies: [], bundles: [], stored: [] };
   /* the published files: a stock's bars of a timeframe as the publisher writes them (1D: d,o,h,l,c,v; intraday: t the bar's
      open in UTC seconds), gzip JSON, by their sha256 */
   const files = new Map(), OFFSET = 7 * 3600;
@@ -84,8 +87,12 @@ export function serve(o = {}) {
           : { timeframe: tf, utc_offset_seconds: OFFSET, timezone: 'Asia/Jakarta', files: [fileOf(tk, tf)].filter(Boolean).map(f => ({ ...f, year: null, part: 'current' })) };
         return json(200, { ticker: tk, kind: 'equity', datasets, timeframes: {} });
       }
-      // CP56: no stored result here (edge-bff's answer before any scan is stored): the page then screens as before
-      if (p === '/api/pattern-scan/v1/stored') return json(200, { state: 'none', key: null, stored: {}, message: 'No scan of these timeframes is stored yet; press Screen to scan them.' });
+      // CP56: the stored results of the timeframes asked (each with its `fresh`), or none (stored=0: before any scan is stored)
+      if (p === '/api/pattern-scan/v1/stored') {
+        const tfs = (u.searchParams.get('timeframes') || '').split(',').filter(Boolean), prof = u.searchParams.get('profile') || 'strict'; asks.stored.push(tfs);
+        if (cfg.stored) return json(200, { state: 'done', key: keyOf(tfs, prof), result: M.result(tfs, prof), stored: Object.fromEntries(tfs.map(t => [t, { fresh: t !== cfg.stale }])) });
+        return json(200, { state: 'none', key: null, stored: {}, message: 'No scan of these timeframes is stored yet; press Screen to scan them.' });
+      }
       if (p === '/api/terminal/v1/reference/logos') return err(404, 'NOT_FOUND', 'no logos here');
       if (p.startsWith('/pattern_scan-app/')) { let f = join(dist, p.slice(18) || 'index.html'); if (!existsSync(f) || f.endsWith('/')) f = join(dist, 'index.html'); return send(200, TYPES[extname(f)] || 'application/octet-stream', readFileSync(f)) }
       send(404, 'text/plain', '');

@@ -30,6 +30,7 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
 | A worker answer under load (20 different asks at once) | all answered, ≤ 2 s | 20 of 20 in 1.41 s | 9 of 20 refused |
 | One stock opened for the first time (its files read from storage) | ≤ 2.5 s (open: UD141) | 1.5-2.5 s | 4.0 s |
 | The same stock opened again | ≤ 400 ms | 230-310 ms | 212-346 ms |
+| A frame of a chart's glide (a wheel's zoom, a throw, a reset; measured on the Pattern Scan chart, EXEC-CHART-PATTERNS PS-B2, 2026-12-18: each animation frame that moved the view, at a 4x slower processor, `pattern_scan/tests/look/check.mjs` G1, the best of three glides) | nine frames in ten ≤ 16.7 ms (one 60 Hz frame), none over 33.4 ms; the same svg; nothing measured while the view moves (rule 3) | median 5.9-7.6 ms, max 9-13 ms (1.2-2.0 ms median at full speed) | max 28-84 ms, 15 of 18 frames over 25 ms; a new svg and hover layer each frame, 448 getBBox in a notch's glide |
 | The shell: a switch to a page kept in a workspace tab (EXEC-WORKSPACE-TABS, beta data, 2026-12-10; every open tab kept since UD202, `933c7edd`, ERRORS M655: hidden pages send nothing, 0 requests in 180 s, and cost the browser about 40 MB per Terminal, 1-6 MB per light page; guard in `tests/test_workspace_tabs_browser.py`) | ≤ 100 ms (a view change) | 18-32 ms | 0.4-1.7 s (the page started again on every visit) |
 
 ## 2. Rules

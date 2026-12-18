@@ -86,7 +86,8 @@ the engine reports (`cp-0.2.0` since 2026-12-18: CP68 A and CP69 B); a change of
   for each timeframe whose data changed (CP56 (1), (2) A), then stores it and writes the port's events of new patterns and
   new breakouts (`edge_bff.pattern_scan_events`, sent signed to `PATTERN_SCAN_EVENT_URL` when set, CP57).
 - **The page** reads the stored results when it opens, wakes the worker in the background (`GET /ready`, once a minute,
-  the user: "Pattern Scan saja"), then screens. Its chart draws the candles of the pattern's own timeframe or of another
+  the user: "Pattern Scan saja"), and screens only when the person presses Screen or Alt+S (PS-R12, the user 2026-12-18);
+  it opens on 15m, 1h, 4h and 1D (PS-R14). Its chart draws the candles of the pattern's own timeframe or of another
   one (Candles 15m / 1h / 4h / 1D, CP65) from the stock's published files, through terminal-api `/api/terminal/v1/bundle`,
   the Terminal's own path, decoded by the same code (`shared/price-rows.ts`; CP70 B, the user 2026-12-18: "B"), so the
   chart works while the worker sleeps. A person's own pole start is kept in the account preferences (CP62 2B; storage key

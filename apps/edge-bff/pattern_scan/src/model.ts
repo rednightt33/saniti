@@ -213,9 +213,16 @@ export interface Tick { i: number; x: number; lab: string; yr: boolean }
 export function dateTicks(keys: string[], slots: string[], i0: number, i1: number, X: (i: number) => number, L: number, R: number): Tick[] {
   const bpd = Math.max(1, slots.length), days = (i1 - i0) / bpd;
   const unit = days > 400 ? 'm3' : days > 160 ? 'm' : days > 50 ? 'w2' : days > 20 ? 'w' : 'd';
-  const out: Tick[] = []; let lastK = '';
+  const out: Tick[] = []; let lastK = '', fut: BarTime | null = null;
+  const last = keys.length - 1, per = Math.max(1, slots.length);
   for (let i = Math.max(0, Math.ceil(i0)); i <= Math.floor(i1); i++) {
-    const tm = timeAt(keys, slots, i), d = tm.d; if (isNaN(+d)) continue;
+    /* PS-B2: the empty future's sessions stepped from the one before (timeAt counts each from the last bar: a glide drew its
+       labels in time that grew with the square of the future in view) */
+    let tm: BarTime;
+    if (i <= last || !fut) tm = timeAt(keys, slots, i);
+    else { let si = fut.h ? Math.max(0, slots.indexOf(fut.h)) : 0, d = fut.d; si++; if (si >= per) { si = 0; d = nextWeekday(d) } tm = { d, h: slots.length ? slots[si] : null } }
+    if (i > last) fut = tm;
+    const d = tm.d; if (isNaN(+d)) continue;
     if (slots.length && tm.h !== slots[0]) continue;
     const key = unit === 'm3' ? `${d.getUTCFullYear()}-${Math.floor(d.getUTCMonth() / 3)}` : unit === 'm' ? `${d.getUTCFullYear()}-${d.getUTCMonth()}`
       : unit === 'w2' ? String(Math.floor(+d / 864e5 / 14)) : unit === 'w' ? String(Math.floor((+d / 864e5 + 3) / 7)) : d.toISOString().slice(0, 10);

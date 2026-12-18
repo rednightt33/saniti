@@ -1,15 +1,21 @@
 /* EXEC-CHART-PATTERNS F3: the Pattern Scan page (mockup v8, locked by the user "Ok locked"; the user's go 2026-12-17: "Gas
    both."). The market is screened on demand for the chart patterns of the EDGE engine on the timeframes the viewer turns
-   on beside the Screen button (15m, 1h, 4h, 1D; 1h, 4h and 1D by default, CP63; Alt+S), with the detection profile of the settings
+   on beside the Screen button (15m, 1h, 4h, 1D, all four by default since PS-R14; Alt+S), with the detection profile of the settings
    (Strict or Loose); the pattern-worker finds them, edge-bff stores and relays them (src/api.ts) and this page draws,
    filters and sorts them: the filters only hide what the screen found, no score anywhere (the only quality mark is
    Textbook, CP50).
-   The page opens with the stored results of its default timeframes (CP56: the hourly scan's or an earlier screen's, kept
-   by edge-bff), then a screen of them, which answers from those results while they are of the newest data, else scans
-   (the progress shows in the Screen button).
+   The page opens with the stored results of its default timeframes (CP56: the scheduled scans' at 11:00 and 15:00 WIB, or
+   an earlier screen's, kept by edge-bff) and nothing else: a screen runs only on the Screen button or Alt+S (PS-R12, the
+   user 2026-12-18: "visiting the pattern scan page harusnya tidak membangunkan worker. hanya melakukan klik screen now (1)
+   yang akan membangunkan dan menjalankan screen"); it answers from the stored results while they are of the newest data,
+   else scans (the progress shows in the Screen button). Stored results older than the newest data stay with their own date
+   (the price pill's "Last screen") and the Screen button is marked ready; with none stored the page says to press Screen.
    Mockup v9 (the user 2026-12-18: "Go bangun semuanya"): a row clicked (or Enter on it) brings the chart into view when the
    page has scrolled past it (PS-R6); Alt+R anywhere resets the chart's view (PS-R4); the Candles switch draws the chosen
-   pattern on another timeframe's candles (PS-R5); a count of the heatmap filters the table (PS-R9). */
+   pattern on another timeframe's candles (PS-R5); a count of the heatmap filters the table (PS-R9).
+   The user 2026-12-18: 15m shows when the page opens (PS-R14: "pattern 15 menit belum ada ya. By default. Harus dipencet
+   screener dulu baru nongol", then "yes"); a filter keeps the page where it is (PS-B1: "Ketika klik 1 heatmap maka auto
+   scroll up"). */
 import { cachedBars, PatternScanError, runScan } from './api.ts';
 import { makeChart } from './chart.ts';
 import { makeHeat } from './heatmap.ts';
@@ -25,8 +31,12 @@ export function start(api: PatternScanApi, root: HTMLElement) {
   const bars = cachedBars(api);
   const S = {
     result: null as Result | null, rows: [] as Row[], F: defaultFilters() as Filters, sel: null as string | null,
-    scope: new Set<Tf>(['1h', '4h', '1D']), profile: 'strict' as Profile, scanned: new Set<Tf>(), scannedProfile: 'strict' as Profile,
+    // PS-R14 (the user 2026-12-18): every timeframe by default, 15m with them (PS-R3 had 15m off)
+    scope: new Set<Tf>(TFS.map(t => t.k)), profile: 'strict' as Profile, scanned: new Set<Tf>(), scannedProfile: 'strict' as Profile,
     busy: false, seq: 0, scanAt: null as Date | null, error: '' as string, chartFor: '' as string,
+    /** PS-R12: no result stored when the page opened (`none`); the timeframes of the result shown that a Screen would bring
+        up to the newest data (`stale`: older stored scans) */
+    none: false, stale: new Set<Tf>(),
     /** PS-R5: the timeframe of the candles drawn under the chosen row (null: its own), kept while that row stays chosen */
     vtf: null as Tf | null, vtfFor: '' as string,
   };
@@ -76,7 +86,9 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     document.querySelectorAll<HTMLButtonElement>('[data-sc]').forEach(b => { const on = S.scope.has(b.dataset.sc as Tf); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)) });
     dirtyMark();
   }
-  const dirty = () => !S.busy && !!S.result && (S.profile !== S.scannedProfile || S.scope.size !== S.scanned.size || [...S.scope].some(t => !S.scanned.has(t)));
+  const dirty = () => !S.busy && !!S.result && (S.stale.size > 0 || S.profile !== S.scannedProfile || S.scope.size !== S.scanned.size || [...S.scope].some(t => !S.scanned.has(t)));
+  /** the words of the table and the chart before a result shows: a screen running, none stored (PS-R12), the stored read */
+  const waitWords = () => (S.busy ? 'Screening the market for chart patterns…' : S.none ? `No screen of ${tfList(S.scope)} is stored yet. Press Screen to find the market's chart patterns.` : 'Loading the patterns…');
   const dirtyMark = () => $('bScr').classList.toggle('ready', dirty());
   function patPop() {
     $('fPat').innerHTML = FAMS.map(f => `<div class="grp">${esc(f)}</div>` + PATTERNS.filter(p => p.g === f).map(p => `<label class="ck" role="menuitemcheckbox" aria-checked="${S.F.pats.has(p.k)}"><input type="checkbox" data-pk="${p.k}"${S.F.pats.has(p.k) ? ' checked' : ''}>${pglyph(p)}${esc(p.n)}</label>`).join('')).join('')
@@ -100,7 +112,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
   /* the chosen row: its own lines at once (chart.message with the row), its drawing once its bars are read; PS-R5: under the
      Candles switch the bars of that timeframe too, and its own (the formation's length) */
   function drawChart(r: Row | null) {
-    if (!r) { S.chartFor = ''; S.vtf = null; S.vtfFor = ''; chart.message(S.result ? 'No pattern matches these filters.' : S.error || 'Screening the market for chart patterns…'); return }
+    if (!r) { S.chartFor = ''; S.vtf = null; S.vtfFor = ''; chart.message(S.result ? 'No pattern matches these filters.' : S.error || waitWords()); return }
     const k0 = rowKey(r); if (S.vtfFor !== k0) { S.vtf = null; S.vtfFor = k0 }
     const tf = S.vtf || r.tf, k = `${k0}|${tf}`; if (S.chartFor === k) return; S.chartFor = k;
     chart.message(`Loading ${r.ticker}'s ${tf} bars…`, r, tf);
@@ -113,7 +125,41 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     const r = S.rows.find(x => rowKey(x) === S.sel); if (!r) return;
     S.vtf = tf === r.tf ? null : tf; S.vtfFor = rowKey(r); drawChart(r);
   }
+  /* ---------- PS-B1: a filter keeps the page where it is ----------
+     (the user 2026-12-18: "bug, Ketika klik 1 heatmap maka auto scroll up"). Measured: the table holds 5 to 12 rows by its
+     count (UI_TABLES_LAYOUT T2), so a filter that leaves few rows made the page shorter (1440: 1,388 → 1,080 px) and the
+     browser clamped the scroll to the shorter page: a heatmap count clicked with the heatmap's foot in view moved the page
+     up 64 px (1152: 19 px). Now the control the person used stays where it was on the screen: the page keeps the height the
+     scroll needs (a min-height on the page, given back as the person scrolls up or the page grows again) and a change of
+     height above the control (the chart's card in the stacked layout) is made up by the scroll. A change no person started
+     (a screen's result) keeps the scroll where it is. */
+  let hit: Element | null = null, hitT = 0, held = 0;
+  for (const k of ['click', 'keydown', 'change', 'input']) document.addEventListener(k, e => { hit = e.target as Element; clearTimeout(hitT); hitT = window.setTimeout(() => (hit = null)) }, true);
+  /** the page's own height (document px): where its last part ends, whatever the min-height holds */
+  const ownH = () => { const last = root.lastElementChild as HTMLElement | null; if (!last) return 0; const cs = getComputedStyle(root);
+    return last.getBoundingClientRect().bottom + scrollY + parseFloat(getComputedStyle(last).marginBottom) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderBottomWidth) };
+  /** the page at least `h` px tall (document px; border-box sizing), or its own height when that is enough */
+  function holdTo(h: number) {
+    if (h <= ownH() + 0.5) { if (held) { root.style.minHeight = ''; held = 0 } return }
+    root.style.minHeight = (h - (root.getBoundingClientRect().top + scrollY)).toFixed(1) + 'px'; held = h;
+  }
+  // the held height given back as the person scrolls up (never below what the scroll needs), and at a new window size
+  addEventListener('scroll', () => { if (held && scrollY + innerHeight < held - 0.5) holdTo(scrollY + innerHeight) }, { passive: true });
+  addEventListener('resize', () => { if (held) holdTo(scrollY + innerHeight) });
+  /** where the control just used (else the page) is now; the function returned puts it there again after a change */
+  function keepPlace(): () => void {
+    const y0 = scrollY, src = hit && root.contains(hit) && !hit.closest('#tw,#tF') ? hit : null, chain: [Element, number][] = [];
+    // the control and its parents: one of them is still on the page after the change (a redrawn button's group, the heatmap)
+    for (let e = src; e && e !== root; e = e.parentElement) chain.push([e, e.getBoundingClientRect().top]);
+    return () => {
+      const a = chain.find(([e]) => e.isConnected && e.getClientRects().length);
+      const want = Math.max(0, a ? a[0].getBoundingClientRect().top + scrollY - a[1] : y0);
+      holdTo(want + innerHeight);
+      if (Math.abs(scrollY - want) > 0.5) scrollTo({ top: want, behavior: 'instant' as ScrollBehavior });
+    };
+  }
   function all(o: { keepScroll?: boolean } = {}) {
+    const back = keepPlace();
     controls();
     const F = S.F;
     // the heatmap counts every timeframe, pattern and direction of the other filters
@@ -123,12 +169,13 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     $('mS').textContent = S.result ? `${plural(base.length, `${stw} pattern`)} in the other filters` : '';
     const shown = S.rows.filter(r => match(r, F));
     if (S.sel && !shown.some(r => rowKey(r) === S.sel)) S.sel = null;
-    const empty = !S.result ? (S.error ? `${esc(S.error)} Press Screen to try again.` : 'Screening the market for chart patterns…')
+    const empty = !S.result ? (S.error ? `${esc(S.error)} Press Screen to try again.` : esc(waitWords()))
       : 'No pattern matches these filters. Widen the stage, timeframe, quality or liquidity, or <button class="lnk" type="button" id="emptyR">reset the filters</button>.';
     table.set(shown, S.sel, { empty, keepScroll: o.keepScroll });
     if (!S.sel && shown.length) S.sel = rowKey(table.first() as Row);
     table.mark(S.sel);
     drawChart(shown.find(r => rowKey(r) === S.sel) || null);
+    back();
   }
 
   /* ---------- the screen ---------- */
@@ -139,6 +186,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     const btn = $('bScrT'); $('bScr').classList.remove('ready'); $('bScr').setAttribute('aria-busy', 'true');
     const prog = (p: number) => { if (my === S.seq) btn.innerHTML = `Screening <span class="pv">${Math.min(99, Math.round(p * 100))}%</span>` };
     prog(0);
+    if (!S.result) { S.error = ''; all() }   // the empty page says the screen runs
     try {
       const res = await runScan(api, tfs, prof, prog, () => my !== S.seq);
       if (!res || my !== S.seq) return;
@@ -157,8 +205,8 @@ export function start(api: PatternScanApi, root: HTMLElement) {
 
   /** a result on the page: its rows, the timeframes it holds, and when its scans ended (CP56: a stored result's own time,
       the oldest of its timeframes; now when the worker gives none) */
-  function show(res: Result, tfs: Tf[], prof: Profile) {
-    S.result = res; S.rows = readRows(res.patterns); S.scanned = new Set((Object.keys(res.timeframes) as Tf[]).filter(t => tfs.includes(t)));
+  function show(res: Result, tfs: Tf[], prof: Profile, stale: Tf[] = []) {
+    S.result = res; S.none = false; S.stale = new Set(stale.filter(t => tfs.includes(t))); S.rows = readRows(res.patterns); S.scanned = new Set((Object.keys(res.timeframes) as Tf[]).filter(t => tfs.includes(t)));
     if (!S.scanned.size) S.scanned = new Set(tfs);
     const ends = Object.values(res.timeframes).map(x => x?.finished_at).filter((x): x is string => !!x).sort();
     S.scannedProfile = res.profile || prof; S.scanAt = ends.length ? new Date(ends[0]) : new Date(); S.error = '';
@@ -225,10 +273,15 @@ export function start(api: PatternScanApi, root: HTMLElement) {
       wireLogos(api.logoSrc);
       api.logos().then(logosArrived).catch(() => {});
       controls(); all();
-      // CP56: the stored results at once (a failed read changes nothing), then the screen
-      const tfs = tfOrder(S.scope), kept = await api.stored(tfs, S.profile).catch(() => null);
-      if (kept && !S.result) show(kept, tfs, S.profile);
-      await screen();
+      /* CP56, PS-R12: the stored results, and no screen (a Screen wakes the pattern-worker; opening the page does not): older
+         than the newest data, they show with their own date and the Screen button is marked ready; none stored, the page
+         says to press Screen; a refused read says why */
+      const tfs = tfOrder(S.scope);
+      try {
+        const kept = await api.stored(tfs, S.profile);
+        if (S.result || S.busy) { /* a screen pressed meanwhile answers */ } else if (kept) show(kept.result, tfs, S.profile, kept.stale); else { S.none = true; all() }
+      } catch (e) { if (!S.result && !S.busy) { S.error = e instanceof PatternScanError ? e.message : 'The stored screens could not be read. Try again in a minute.'; all() } }
+      root.setAttribute('aria-busy', 'false'); document.body.dataset.ready = '1';
     },
     rerender() { chart.redraw() },
     stageWords: STAGES,
