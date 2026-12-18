@@ -3347,6 +3347,17 @@ const alertNotices = (() => {
             else if (sound === "pop") tone(420, 0, 0.09, "triangle", 0.25);
         } catch { /* no audio here */ }
     }
+    /* check round r2 D-05: a browser lets a page's sound start only after a click or a key on it (Safari: only inside
+       one), so the sounds' AudioContext is made and resumed on the first click or key in EDGE, its pages' frames included,
+       while the alert stream is on; a firing that comes later then plays */
+    const unlock = () => {
+        if (!source) return;
+        try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === "suspended") ctx.resume().catch(() => {}); } catch { /* no audio here */ }
+    };
+    const hook = w => { try { ["pointerdown", "keydown"].forEach(t => w.addEventListener(t, unlock, { capture:true, passive:true })); } catch { /* not ours */ } };
+    hook(window);
+    document.addEventListener("load", ev => { const f = ev.target; if (f instanceof HTMLIFrameElement && f.classList.contains("terminal-frame")) hook(f.contentWindow); }, true);
+    document.querySelectorAll("iframe.terminal-frame").forEach(f => hook(f.contentWindow));
     const TOAST_ALARM = '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg>';
     // the date of the data it read (edge-bff's words); a price alert reads the live prices, about 10 minutes behind
     const dataLine = e => [e.data_words || `Fired ${WIB.format(new Date(e.fired_at))} WIB`, e.data_date ? "" : "~10 min delayed"].filter(Boolean).join(" · ");

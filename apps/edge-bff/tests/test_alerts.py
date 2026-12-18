@@ -332,6 +332,8 @@ def test_r2_L06_the_loop_takes_every_waiting_page_at_once(app, settings, store):
                 return {'firings': [{'firing_id': f'P{k}', 'alert_id': a['alert_id'], 'values': {'close': 61}}], 'more': k < 3}
             return {'firings': []}
     loop = A.AlertLoop(settings, A.AlertStore(store, 'beta'), Client(), _star)
+    assert loop.boot_wait == A.PAGE_SEEN_SECONDS          # r2 D-04: after a start the pages mark before the first exchange
+    loop.boot_wait = 0
 
     async def one_tick():
         task = asyncio.create_task(loop.run())
@@ -625,3 +627,31 @@ def test_r2_e04_a_state_from_before_an_edit_is_not_saved_onto_the_edited_alert(a
     # an exchange that began after the edit saves as before
     assert s.save_states({a['alert_id']: {'v': 1, 'seen': '2026-12-18'}}, since=s.db_now()) == 1
     assert s.save_states({a['alert_id']: {'v': 1, 'seen': '2026-12-18'}}) == 1
+
+
+def test_r2_d04_after_a_start_the_loop_waits_for_the_pages_before_its_first_exchange(settings, store):
+    import asyncio
+    # check round r2 D-04: a firing waiting in the worker when edge-bff starts was applied before any tab had reconnected,
+    # so it was "no_page" though a tab was open; the first exchange now waits for the pages to mark (PAGE_SEEN_SECONDS)
+    calls = []
+
+    class Client:
+        def exchange(self, site, alerts, version, acks):
+            calls.append(time.monotonic())
+            return {'firings': []}
+    loop = A.AlertLoop(settings, A.AlertStore(store, 'beta'), Client(), _star)
+    loop.boot_wait = 0.3
+
+    async def run():
+        t0 = time.monotonic()
+        task = asyncio.create_task(loop.run())
+        await asyncio.sleep(0.15)
+        assert not calls, 'no exchange before the pages had time to mark'
+        for _ in range(100):
+            await asyncio.sleep(0.02)
+            if calls:
+                break
+        loop.stop()
+        await task
+        assert calls and calls[0] - t0 >= 0.3
+    asyncio.run(run())

@@ -85,7 +85,8 @@ MARKET_HOURS = (dtime(8, 45), dtime(17, 15))
 # ERRORS D2-04 (the re-check of 2026-12-18): a toast or a browser notification reaches the person only through an EDGE page
 # with the alert stream open (UD332 5A); the stream marks its owner here at every poll, and a firing is "sent" to those two
 # channels only when one of the owner's pages had it open within PAGE_SEEN_SECONDS (a reconnect's gap included), else
-# "no_page". One process's view: a site served by several edge-bff replicas needs this in the database first.
+# "no_page". One process's view: a site served by several edge-bff replicas needs this in the database first. After a
+# start the alert loop waits PAGE_SEEN_SECONDS before its first exchange, so the tabs that reconnect mark first (r2 D-04).
 PAGE_SEEN_SECONDS = 30
 _pages_seen = {}
 
@@ -873,6 +874,10 @@ class AlertLoop:
         self.settings, self.alerts, self.client, self.principal_of = settings, alerts, client, principal_of
         self.stopping = asyncio.Event()
         self.sent_version, self.acks, self.failures = None, [], {}
+        # check round r2 D-04: a page's mark (page_open) is this process's; after a start (a deploy, a restart) the open
+        # tabs reconnect within seconds (EventSource retry 3 s) and mark again, so the first exchange waits that long: a
+        # firing waiting in the worker is applied once the pages are known, not as "no_page" to a tab that is open
+        self.boot_wait = PAGE_SEEN_SECONDS
 
     def stop(self):
         self.stopping.set()
@@ -915,6 +920,11 @@ class AlertLoop:
         return got.get('more') is True and not got.get('resend')
 
     async def run(self):
+        if self.boot_wait > 0:
+            try:
+                await asyncio.wait_for(self.stopping.wait(), timeout=self.boot_wait)
+            except asyncio.TimeoutError:
+                pass
         while not self.stopping.is_set():
             try:
                 # r2 L-06: the pages that wait are taken one after the other (at most EXCHANGE_PAGES in a row, then the pause)
