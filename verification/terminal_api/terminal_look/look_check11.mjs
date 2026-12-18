@@ -1747,6 +1747,27 @@ for (const [nm, vp, mobile] of [['w390', { width:390, height:844 }, true], ['w36
   await p.screenshot({ path:`${SP}/look11_refine_legend_${nm}.png` });
   await ctx.close();
 }
+/* UD442 B: a window's head as drawn: each button's act, title, box, its icon's size and stroke, the middle of the icon's
+   drawing (its shapes' box with half the stroke around it) against the button's middle (dx, dy), and the button's middle
+   against the head's middle line (mid) */
+const headOf = (p, id) => p.evaluate(id => { const w = document.querySelector(`.fw[data-win="${id}"]`); if (!w) return null;
+  const h = w.querySelector('.fw-head'), hr = h.getBoundingClientRect(), cs = getComputedStyle(h), bt = parseFloat(cs.borderTopWidth), bb = parseFloat(cs.borderBottomWidth), mid = hr.top + bt + (hr.height - bt - bb) / 2;
+  return { pinned:w.classList.contains('pinned'), buttons:[...h.querySelectorAll('button')].map(b => {
+    const r = b.getBoundingClientRect(), s = b.querySelector('svg'), sr = s?.getBoundingClientRect(), sw = s ? parseFloat(getComputedStyle(s).strokeWidth) : 0;
+    const shapes = s ? [...s.querySelectorAll('path,line,circle,rect,polyline')].map(e => e.getBoundingClientRect()) : [];
+    const box = shapes.length ? { l:Math.min(...shapes.map(q => q.left)) - sw / 2, r:Math.max(...shapes.map(q => q.right)) + sw / 2, t:Math.min(...shapes.map(q => q.top)) - sw / 2, b:Math.max(...shapes.map(q => q.bottom)) + sw / 2 } : null;
+    return { act:b.dataset.act || b.dataset.tool, title:b.title, w:+r.width.toFixed(1), h:+r.height.toFixed(1), svg:sr ? [+sr.width.toFixed(1), +sr.height.toFixed(1)] : null, stroke:sw,
+      dx:box ? +((box.l + box.r) / 2 - (r.left + r.right) / 2).toFixed(2) : null, dy:box ? +((box.t + box.b) / 2 - (r.top + r.bottom) / 2).toFixed(2) : null,
+      mid:+((r.top + r.bottom) / 2 - mid).toFixed(2), d:s?.querySelector('path')?.getAttribute('d') || null } }) } }, id);
+/* the pixels of an icon in its button: the box of the pixels unlike the button's own fill, its middle against the button's */
+const iconInk = async (p, sel) => { const el = await p.$(sel); if (!el) return null; const bb = await el.boundingBox(), png = await p.screenshot({ clip:bb });
+  return p.evaluate(async ([data, w]) => { const img = new Image(); img.src = 'data:image/png;base64,' + data; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data, sc = c.width / w, lum = k => 0.3 * d[k] + 0.59 * d[k + 1] + 0.11 * d[k + 2];
+    const bg = lum((Math.floor(c.height / 2) * c.width + Math.round(2 * sc)) * 4);
+    let l = c.width, r = -1, t = c.height, b = -1;
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (Math.abs(lum((y * c.width + x) * 4) - bg) > 40) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y) }
+    return r < 0 ? null : { dx:+(((l + r + 1) / 2 - c.width / 2) / sc).toFixed(2), dy:+(((t + b + 1) / 2 - c.height / 2) / sc).toFixed(2), w:+((r - l + 1) / sc).toFixed(1), h:+((b - t + 1) / sc).toFixed(1) } }, [png.toString('base64'), bb.width]) };
 for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d1152', { viewport:{ width:1152, height:800 } }]]) {
   const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('refine ' + nm + ' ' + e.message));
   await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '0'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL52', params:{} }])) } });
@@ -1950,13 +1971,50 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
     const after = await geo();
     F.removed = { b:bOff, before:F.win.cols, after:after.cols };
     check(`R4 a line taken off (${nm}): the others keep their colours`, !(bOff in after.cols) && Object.keys(after.cols).every(k => !(k in F.win.cols) || after.cols[k] === F.win.cols[k]), F.removed) }
-  /* R6 with two windows and a pinned one: still one dim under both; none after the last closes */
+  /* R6 with two windows and a pinned one: still one dim under both; none after the last closes (the Institutional vs Retail
+     window pinned: the Broker inventory window has no pin since UD442 B) */
   await p.evaluate(() => document.querySelector('.st[data-sec="ir"] .st-pop')?.click()); await p.waitForTimeout(700);
-  await p.evaluate(W => document.querySelector(W + ' [data-act=pin]').click(), W); await p.waitForTimeout(150);
-  F.two = await p.evaluate(() => { const d = document.querySelectorAll('.fw-dim'), z = +getComputedStyle(d[0] || document.body).zIndex; return { n:d.length, wins:[...document.querySelectorAll('.fw')].map(w => +getComputedStyle(w).zIndex), dz:z } });
+  await p.evaluate(() => document.querySelector('.fw[data-win="ir"] [data-act=pin]').click()); await p.waitForTimeout(150);
+  F.two = await p.evaluate(() => { const d = document.querySelectorAll('.fw-dim'), z = +getComputedStyle(d[0] || document.body).zIndex; return { n:d.length, wins:[...document.querySelectorAll('.fw')].map(w => +getComputedStyle(w).zIndex), dz:z, pinned:[...document.querySelectorAll('.fw.pinned')].map(w => w.dataset.win) } });
+  F.irHead = await headOf(p, 'ir');
   for (const id of ['inv', 'ir']) await p.evaluate(id => document.querySelector(`.fw[data-win="${id}"] [data-act=close]`)?.click(), id);
   await p.waitForTimeout(200); F.gone = await p.evaluate(() => document.querySelectorAll('.fw-dim').length);
-  check(`R6 dim (${nm}): one layer under two windows (one pinned), none once both are closed`, F.two.n === 1 && F.two.wins.length === 2 && F.two.wins.every(z => z > F.two.dz) && F.gone === 0, { two:F.two, gone:F.gone });
+  check(`R6 dim (${nm}): one layer under two windows (one pinned), none once both are closed`, F.two.n === 1 && F.two.wins.length === 2 && F.two.wins.every(z => z > F.two.dz) && F.two.pinned.join() === 'ir' && F.gone === 0, { two:F.two, gone:F.gone });
+  /* UD442 B (the user 2026-12-18, "B"; the head of the final mockup, verification/broker_inventory_window/): the Broker
+     inventory window's head has the mockup's two buttons, Pop in (its ⤢, the design system's expand icon) and Close, 16 px
+     with a 1.6 stroke, and no pin: a pin kept from before does not pin it. Each icon in the middle of its button
+     (UI_TABLES_LAYOUT L8: the drawing's box with half its stroke, and its pixels), at rest and hovered; the buttons on the
+     head's middle line. Pop in puts the window back into the right panel. Every other window keeps its own head: Broker
+     summary its copy tool, pin, "Back to panel" and close at 14 px; Institutional vs Retail pin and close. */
+  await p.evaluate(() => localStorage.setItem('ml.win.inv', JSON.stringify({ x:40, y:40, w:900, h:600, pin:true })));
+  await p.evaluate(() => document.querySelector('.st[data-sec="inv"] .st-pop').click()); await p.waitForTimeout(900);
+  F.head = await headOf(p, 'inv'); F.headInk = {};
+  for (const act of ['dock', 'close']) {
+    const sel = `.fw[data-win="inv"] .fw-head [data-act="${act}"]`;
+    F.headInk[act] = { rest:await iconInk(p, sel) };
+    await p.hover(sel); await p.waitForTimeout(200);
+    F.headInk[act].hover = await iconInk(p, sel); F.headInk[act].hoverGeo = (await headOf(p, 'inv')).buttons.find(x => x.act === act);
+    F.headInk[act].fill = await p.evaluate(sel => getComputedStyle(document.querySelector(sel)).backgroundColor, sel);
+  }
+  await p.mouse.move(2, 2);
+  const inMid = x => !!x && Math.abs(x.dx) <= 1 && Math.abs(x.dy) <= 1;
+  check(`UD442 B FA6 head (${nm}): Pop in and Close only (no pin; a pin kept from before does not pin it), 16 px icons with a 1.6 stroke, Pop in the expand icon; each icon in the middle of its button at rest and hovered (drawing and pixels within 1 px), the buttons on the head's middle line`,
+    !!F.head && !F.head.pinned && F.head.buttons.map(x => x.act).join() === 'dock,close' && F.head.buttons.map(x => x.title).join() === 'Pop in,Close'
+      && F.head.buttons.every(x => x.svg?.join() === '16,16' && x.stroke === 1.6 && inMid(x) && Math.abs(x.mid) <= 0.5) && F.head.buttons[0].d === 'M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5L9 7M2.5 13.5L7 9'
+      && ['dock', 'close'].every(a => inMid(F.headInk[a].rest) && inMid(F.headInk[a].hover) && inMid(F.headInk[a].hoverGeo) && !/rgba\(0, 0, 0, 0\)|transparent/.test(F.headInk[a].fill)), { head:F.head, ink:F.headInk });
+  await p.screenshot({ path:`${SP}/look11_ud442_head_${nm}.png`, clip:await p.locator('.fw[data-win="inv"] .fw-head').boundingBox() }).catch(() => {});
+  /* Pop in: the window goes back into the right panel (the panel's section shown and marked) */
+  await p.click('.fw[data-win="inv"] .fw-head [data-act="dock"]'); await p.waitForTimeout(250);
+  F.popin = await p.evaluate(() => { const s = document.querySelector('.st[data-sec="inv"]'), r = s.getBoundingClientRect();
+    return { win:!!document.querySelector('.fw[data-win="inv"]'), flash:s.classList.contains('st-flash'), open:!s.classList.contains('collapsed'), panel:!document.querySelector('#workspace')?.classList.contains('right-collapsed'),
+      inView:r.bottom > 0 && r.top < innerHeight, dim:document.querySelectorAll('.fw-dim').length } });
+  check(`UD442 B Pop in (${nm}): the window closes and its section in the right panel is open, in view and marked`, !F.popin.win && F.popin.flash && F.popin.open && F.popin.panel && F.popin.inView && F.popin.dim === 0, F.popin);
+  await p.evaluate(() => document.querySelector('.st[data-sec="bs"] .st-pop')?.click()); await p.waitForTimeout(700);
+  F.bsHead = await headOf(p, 'bs');
+  check(`UD442 B other windows (${nm}): Broker summary keeps its copy tool, pin, "Back to panel" and close at 14 px; Institutional vs Retail its pin and close`,
+    F.bsHead?.buttons.map(x => x.act).join() === 'csv,pin,dock,close' && F.bsHead.buttons.find(x => x.act === 'dock')?.title === 'Back to panel'
+      && F.bsHead.buttons.filter(x => x.act !== 'csv').every(x => x.svg?.join() === '14,14') && F.irHead?.buttons.map(x => x.act).join() === 'pin,close', { bs:F.bsHead, ir:F.irHead });
+  await p.evaluate(() => document.querySelector('.fw[data-win="bs"] [data-act=close]')?.click());
   R['refine_' + nm] = F;
   await ctx.close();
 }
