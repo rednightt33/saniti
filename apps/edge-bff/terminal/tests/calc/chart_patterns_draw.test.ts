@@ -116,7 +116,7 @@ describe('CP82: the lines, solid where the price drew them, dotted where project
   });
 });
 
-describe('CP82: ERRORS M946, a base\'s box spans to its breakout line', () => {
+describe('CP82: ERRORS M951, a base\'s box spans to its breakout line', () => {
   it('from the leg\'s end to the breakout bar, between the breakout line and the base\'s far side (Drop-Base-Rally, Rally-Base-Drop: no strip apart from the line)', () => {
     for(const t of TYPES.filter(BASE)) {
       const { x, drawn } = instance(t), bx = x.times.confirmed, brk = x.levels.breakout;
@@ -126,7 +126,7 @@ describe('CP82: ERRORS M946, a base\'s box spans to its breakout line', () => {
       /* the base's bars lie inside it: every close between the leg's end and the breakout bar */
       for(let j = e.index + 1; j < bx; j++) { const c = instance(t).B.C[j]; expect(c >= Math.min(brk, far) && c <= Math.max(brk, far), `${t} bar ${j}: ${c}`).toBe(true) }
     }
-    /* the two that reverse: the old box was 5 and 35 rupiah tall, at the leg's end, apart from the line (ERRORS M946) */
+    /* the two that reverse: the old box was 5 and 35 rupiah tall, at the leg's end, apart from the line (ERRORS M951) */
     for(const t of ['drop_base_rally', 'rally_base_drop']) { const { drawn } = instance(t), ps = drawn.fill.map((q: number[]) => q[1]); expect(Math.max(...ps) - Math.min(...ps), t).toBeGreaterThan(150) }
   });
 });

@@ -39140,7 +39140,7 @@
    "run": "",
    "finding_id": "CP82",
    "title": "I68 draws every pattern as mockup v1 with its recommended switches",
-   "finding": "Check (the user 2026-12-18: \"chart pattern masih kurang yang di terminal, tulisan target dll.. bandingkan dengan SS terlampir for every pattern\"; then \"Pakai rekomendasi\" for mockup v1 `verification/pattern_scan/mockup_i68_drawing_v1.html`): on the Terminal with I68, every one of the 36 types draws as its mockup v1 card: \"Potential\" and the name, no arrow; a \"Target\" label without its price at the end of a dotted measured move; no invalidation line; one colour per family; solid lines where the price drew them, dotted where projected (the neckline carried to the breakout, the leg from the last point to the breakout); two-line shapes from their first touches to the breakout or the apex; the sideways channel a square box; a base box reaching its breakout line (ERRORS M946); a reversal's lead-in leg; the hover card keeps Target and Invalidation with their prices; the Style label \"Target\" and a saved chart still loads.",
+   "finding": "Check (the user 2026-12-18: \"chart pattern masih kurang yang di terminal, tulisan target dll.. bandingkan dengan SS terlampir for every pattern\"; then \"Pakai rekomendasi\" for mockup v1 `verification/pattern_scan/mockup_i68_drawing_v1.html`): on the Terminal with I68, every one of the 36 types draws as its mockup v1 card: \"Potential\" and the name, no arrow; a \"Target\" label without its price at the end of a dotted measured move; no invalidation line; one colour per family; solid lines where the price drew them, dotted where projected (the neckline carried to the breakout, the leg from the last point to the breakout); two-line shapes from their first touches to the breakout or the apex; the sideways channel a square box; a base box reaching its breakout line (ERRORS M951); a reversal's lead-in leg; the hover card keeps Target and Invalidation with their prices; the Style label \"Target\" and a saved chart still loads.",
    "errors": [],
    "fix_commits": [
     "fe7cd63b"
@@ -39159,15 +39159,15 @@
    "step8_key": null
   },
   {
-   "key": "errors/M946",
+   "key": "errors/M951",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart pattern: perbaikan",
    "run": "",
-   "finding_id": "M946",
+   "finding_id": "M951",
    "title": "I68 drew the base of a Drop-Base-Rally or a Rally-Base-Drop as a strip of a few rupiah",
-   "finding": "ERRORS M946 symptom: on synthetic bars the Drop-Base-Rally's area spans 3,615 to 3,620 (5 rupiah) at the drop's low and its breakout line floats alone at 3,830; the Rally-Base-Drop's the same mirrored (a 35-rupiah strip at 6,555-6,590, the line at 6,020).",
+   "finding": "ERRORS M951 symptom: on synthetic bars the Drop-Base-Rally's area spans 3,615 to 3,620 (5 rupiah) at the drop's low and its breakout line floats alone at 3,830; the Rally-Base-Drop's the same mirrored (a 35-rupiah strip at 6,555-6,590, the line at 6,020).",
    "errors": [
-    "M946"
+    "M951"
    ],
    "fix_commits": [
     "fe7cd63b"
@@ -39180,7 +39180,7 @@
    "recheck": [],
    "recheck_action": "Terminal on the beta, I68 on a chart with a Drop-Base-Rally and a Rally-Base-Drop: the base box reaches its breakout line.",
    "tested_out_by": "none",
-   "evidence": "ERRORS M946",
+   "evidence": "ERRORS M951",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null

@@ -31,7 +31,7 @@ engine that changes every round must not move the version of the live Backtest a
 | `src/types.ts` | the result contract (EXEC.md "Output mesin") |
 | `tests/engine.test.ts`, `tests/reversal.test.ts`, `tests/consolidation.test.ts`, `tests/cup.test.ts`, `tests/tightflag.test.ts` | formula tests on synthetic series, the mirror tests, the causality probe and its mutation self-test; `tightflag.test.ts` also the tight flags on 5m, 15m, 1h, 4h and 1D keys (CP68 A) |
 | `tests/barlength.test.ts` | the bar length from the keys and the profile's `minBarMinutes` |
-| `tests/outcome.test.ts` | every reason the engine's files give has its words (read from the files), the kinds, the direction of the words, and ERRORS M947: a pattern that ended before its breakout keeps its last low (wedge, flag, wave, reversal, both directions) |
+| `tests/outcome.test.ts` | every reason the engine's files give has its words (read from the files), the kinds, the direction of the words, and ERRORS M952: a pattern that ended before its breakout keeps its last low (wedge, flag, wave, reversal, both directions) |
 
 A new family is one file: a `Detector` (core.ts) written for the side that breaks up; the core runs it on the mirrored
 view for the other side, and gives it the timing, the stages, the levels' freezing and the causality checks.

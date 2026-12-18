@@ -57,7 +57,7 @@ families. Pure module: no DOM, no Node API, no clock.
      `tests/outcome.test.ts` reads every reason the engine's files give and fails when one has no words, or words outlive
      their reason. I68 and the pattern-worker (so the Pattern Scan page) read both; neither shows a target or an
      invalidation for a pattern that did not break out.
-   - **The bar that ends a pattern before its breakout** is not its last low (ERRORS M947): `over()` judges the shape with
+   - **The bar that ends a pattern before its breakout** is not its last low (ERRORS M952): `over()` judges the shape with
      that bar's low, and when it ends the pattern the last low, its time and the structure's completion go back to what
      they were, so the ended pattern's anchors and levels are the structure's own (SSIA daily: a falling wedge closed below
      its lower line and took that bar's low as its last low: a target of +99.8 % and an invalidation of 1,335).
@@ -152,7 +152,7 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
     lines 2 px, solid where the price drew them (the zigzag, a pole, two-line shapes' boundaries, a reversal's lead-in
     leg) and dotted where projected (the neckline, rim or base line carried to the breakout bar, the leg from the last
     point to the breakout, the target); two-line shapes from their first touches to the breakout bar or the apex; a base's
-    box from the leg's end to the breakout bar between the breakout line and the base's far side (ERRORS M946); a
+    box from the leg's end to the breakout bar between the breakout line and the base's far side (ERRORS M951); a
     reversal's area from where its lead-in leg crosses the neckline; labels 26 px with 13 px semibold text: "Potential
     <Name>" without an arrow above the first point, "Bottom 1", "Head" ... under a low and over a high, "Target" without
     its price at the end of a 28 px run; no invalidation and no breakout dot (both levels stay in the hover card). The

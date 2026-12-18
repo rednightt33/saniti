@@ -34,7 +34,7 @@ assert sorted(k for _, ks in FAMS for k in ks) == sorted(NAME) == sorted(data['t
 NOTE = {
  'Flag and pennant': 'The flag or pennant between its two lines; the pole solid (the price drew it), not dotted.',
  'Continuation': 'The pullback shaded up to the breakout line (CP80); the line dotted and carried to the breakout bar.',
- 'Base': 'The base shaded as a box from the leg\'s end to the breakout bar, between the breakout line and the base\'s far side. Drop-Base-Rally and Rally-Base-Drop were a strip of a few rupiah apart from their line (ERRORS M946).',
+ 'Base': 'The base shaded as a box from the leg\'s end to the breakout bar, between the breakout line and the base\'s far side. Drop-Base-Rally and Rally-Base-Drop were a strip of a few rupiah apart from their line (ERRORS M951).',
  'Sideways channel': 'The box between its two lines up to the breakout bar; no diagonal across it.',
  'Triangle and rectangle': 'The area closed by its first leg, not by a line drawn back over bars the price never reached; the lines run to the breakout (or the apex).',
  'Reversal': 'With "Lead-in leg": the leg before the first bottom (top) drawn and the area started where it crosses the neckline, as in the reference. That point is not an output of the engine yet: it needs the engine (and the pattern-worker) to give it.',
@@ -136,7 +136,7 @@ function draw(svg, k) {
       if (!pole) x0name = Math.min(ux, lx);
       if (zig.length > 1) mid += path(zig.map(a => [a.x, a.p]), 1.6);
     } else if (/_base_/.test(k)) {
-      /* the base: a box from the leg's end to the breakout bar, between the breakout line and the base's far side (M946) */
+      /* the base: a box from the leg's end to the breakout bar, between the breakout line and the base's far side (M951) */
       const e = an.find(a => a.r === 'leg_end'), b = an.find(a => a.r === 'base_low'), far = Math.abs(b.p - brk) > Math.abs(e.p - brk) ? b.p : e.p;
       fill.push([e.x, brk], [bi, brk], [bi, far], [e.x, far]);
       mid += seg(e.x, brk, bi, brk, 2, '2 4');
