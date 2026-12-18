@@ -36,7 +36,7 @@ test('a refresh answers the kept History while terminal-api names the same files
   assert.deepEqual([state.bundles, state.loads], [0, 1], 'the first reading loads');
   now = 100_000;
   assert.equal(await hist.history('BBCA', 'D', true), first);
-  assert.deepEqual([state.bundles, state.loads], [0, 1], 'within refreshMs: nothing asked');
+  assert.deepEqual([state.bundles, state.loads], [0, 1], 'within half of refreshMs: nothing asked (a first reading is dated up to that far back, so not every ticker is asked again in one reading)');
   now = 400_000;
   const again = await hist.history('BBCA', 'D', true);
   assert.equal(again, first, 'the same object, its broker columns too');
@@ -69,4 +69,22 @@ test('a refresh answers the kept History while terminal-api names the same files
   state.fail = false;
   const price = await hist.history('BBCA', 'D', false);
   assert.equal(price!.broker, null);
+});
+
+test('the tickers first read together are asked again over many readings, not all in one', async () => {
+  const { state, client } = fake();
+  let now = 0;
+  const hist = new TerminalHistory(client, 300_000, () => now);
+  const tickers = Array.from({ length: 200 }, (_, k) => `T${k}`);
+  for (const t of tickers) await hist.history(t, 'D', false);
+  const asked: number[] = [];
+  for (now = 15_000; now <= 300_000; now += 15_000) { const b = state.bundles; for (const t of tickers) await hist.history(t, 'D', false); asked.push(state.bundles - b) }
+  assert.equal(asked.reduce((a, b) => a + b, 0), 200, 'each asked once within refreshMs');
+  assert.equal(asked.slice(0, 9).reduce((a, b) => a + b, 0), 0, 'none in the first half');
+  assert.ok(Math.max(...asked) <= 60, `no reading asks most of them (${asked.join(' ')})`);
+  // from then on every refreshMs each, still apart
+  const again: number[] = [];
+  for (; now <= 600_000; now += 15_000) { const b = state.bundles; for (const t of tickers) await hist.history(t, 'D', false); again.push(state.bundles - b) }
+  assert.equal(again.reduce((a, b) => a + b, 0), 200);
+  assert.ok(Math.max(...again) <= 60, again.join(' '));
 });

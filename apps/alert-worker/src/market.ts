@@ -231,7 +231,11 @@ export class TerminalHistory implements HistorySource {
     } catch (e) {
       if (!(e instanceof DataError && e.code === 'DATA_MISSING')) { if (got) return got.h; throw e }
     }
-    this.kept.set(k, { at: this.now(), h, files, broker: brokerFiles });
+    // a ticker's first reading is dated up to half a `refreshMs` back, by its key: the tickers first read in one reading
+    // (a start, a new feed) are then asked again over many readings, not all in the same one every `refreshMs`
+    let back = 0;
+    if (!got) { let x = 0; for (let i = 0; i < k.length; i++) x = (Math.imul(x, 31) + k.charCodeAt(i)) >>> 0; back = x % Math.max(1, Math.floor(this.refreshMs / 2)) }
+    this.kept.set(k, { at: this.now() - back, h, files, broker: brokerFiles });
     if (this.kept.size > 5000) this.kept.delete(this.kept.keys().next().value as string);
     return h;
   }
