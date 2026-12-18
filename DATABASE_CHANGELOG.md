@@ -1,5 +1,17 @@
 # Database changelog
 
+## 2026-12-18 — EXEC-ALERT-LINE-GAP: migration 20261218_030 applied on the shared database
+
+The user 2026-12-18: "Deploy to beta", answering the question that named this migration (the line alerts: the column
+`edge_bff.alerts.line_alert`, Paid 5 of 25; the live site's older code reads neither).
+
+- **Jobs (orc-test-runner, `scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py`, `DATABASE_URL` set for
+  the run and removed, `VAR_REMOVED`):** DRYRUN `339526a5`, then APPLY `6b584ade`,
+  `verification/terminal_api/alerts/jobs/migration20261218_030{,_apply}.params.json` and `_dryrun.log`/`_apply.log`;
+  sha256 `64122246…`, `JOB_EXIT 0`.
+- **Read back (the APPLY job's probes):** `line_alert` boolean, not null, default false; `terminal.line_alerts_max` 5 held
+  by `paid` (the one plan holding `terminal.alerts_max` 25); 81 capabilities; the 2 alerts held (the admin's) unchanged.
+
 ## 2026-12-18 — EXEC-ALERT-LINE-GAP UD465: migration 20261218_030 (line alerts within the alerts held) — written, not applied
 
 The user 2026-12-18: "buka untuk semua pengguna ketika di live, maks 10 per users", "maksudnya 10 alerts", then "benar, tetap

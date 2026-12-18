@@ -194,13 +194,13 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | FL34 tampil dengan STD band | `feature/refine17-ud456` | FL34 is added with Display "STD band" | `eec504785` | beta |
 | Garis FL mati saat ditambahkan | `feature/refine17-ud457` | A line beside a Flow indicator's bars starts off, with its switch | `eec504785` | beta |
 | Sector Analysis: jendela Rotation dengan semua sektor sorotan kartu | `feature/refine17-ud449` | A Rotation map, direction or detail window opens with every sector its card highlights | `1fbb7083f`, `141f962eb` | beta |
-| Terminal: baris footer dan logo TradingView | `feature/terminal-footer-attribution-logo` | The Terminal's footer row removed; the chart library's attribution logo on the price chart | `90f2b41c` | branch |
-| Grammar: transformasi gap (Above/Below By) | `feature/alert-line-gap-transform` | The transform gap: a price an amount, a percent or standard deviations above or below a line | `2ac0a3ec` | branch |
-| Alert worker: garis Flow intraday dan cek malam | `feature/alert-flow-intraday` | An alert on the bars and the broker data read on the live bar against the T-1 Flow line, and again on the day's data | `d811d20f`, `bb5a91cb` | branch |
-| Alert worker: anggaran putaran dan peringatan Telegram | `feature/alert-worker-health-watch` | The alert worker's cycle budget in /health, the beta's watcher and the Alert_Worker_Health Telegram source | `c76f42e5` | branch |
-| Alerts: batas alert garis (5 dari 25) | `feature/alert-line-limit` | Line alerts within the alerts held: Paid 5 of 25 (UD465) | `6458bfbc` | branch |
-| Terminal: dialog alert Above By / Below By; halaman Alerts | `feature/alert-line-gap-dialog` | Above By / Below By in the Terminal alert dialog and on the Alerts page (ALERT_LINE_GAP_MOCKUP v1 boxes 1-3) | `a4d26ca2`, `abf0b6ee` | branch |
-| Screener dan Backtest: Close above / below <garis> by | `feature/alert-line-gap-screener-backtest` | Close above / below <line> by on the Screener and the Backtest (ALERT_LINE_GAP_MOCKUP v1 box 4) | `88f2c93b`, `54512c21`, `557e503c`, `b63c4df9` | branch |
+| Terminal: baris footer dan logo TradingView | `feature/terminal-footer-attribution-logo` | The Terminal's footer row removed; the chart library's attribution logo on the price chart | `90f2b41c` | beta |
+| Grammar: transformasi gap (Above/Below By) | `feature/alert-line-gap-transform` | The transform gap: a price an amount, a percent or standard deviations above or below a line | `2ac0a3ec` | beta |
+| Alert worker: garis Flow intraday dan cek malam | `feature/alert-flow-intraday` | An alert on the bars and the broker data read on the live bar against the T-1 Flow line, and again on the day's data | `d811d20f`, `bb5a91cb` | beta |
+| Alert worker: anggaran putaran dan peringatan Telegram | `feature/alert-worker-health-watch` | The alert worker's cycle budget in /health, the beta's watcher and the Alert_Worker_Health Telegram source | `c76f42e5` | beta |
+| Alerts: batas alert garis (5 dari 25) | `feature/alert-line-limit` | Line alerts within the alerts held: Paid 5 of 25 (UD465) | `6458bfbc` | beta |
+| Terminal: dialog alert Above By / Below By; halaman Alerts | `feature/alert-line-gap-dialog` | Above By / Below By in the Terminal alert dialog and on the Alerts page (ALERT_LINE_GAP_MOCKUP v1 boxes 1-3) | `a4d26ca2`, `abf0b6ee` | beta |
+| Screener dan Backtest: Close above / below <garis> by | `feature/alert-line-gap-screener-backtest` | Close above / below <line> by on the Screener and the Backtest (ALERT_LINE_GAP_MOCKUP v1 box 4) | `88f2c93b`, `54512c21`, `557e503c`, `b63c4df9` | beta |
 
 ## Menunggu uji ulang: 849 item
 
@@ -449,10 +449,10 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Broker P&L: tombol pilihan filter tidak terpecah di ponsel | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Broker P&L: daftar cost dan inventory di dalam kartu | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Sector Analysis: satu warna kuadran Weakening | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
-| Terminal: kepala Flow Timeline | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
-| Alert worker: beban 10.000 alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
-| Terminal: dialog alert, harga terhadap garis Flow | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
-| Inti bersama: gap pada garis dengan compareLag | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: kepala Flow Timeline | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Alert worker: beban 10.000 alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: dialog alert, harga terhadap garis Flow | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Inti bersama: gap pada garis dengan compareLag | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2508,25 +2508,25 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M946` | The Flow Timeline opened folded stood on three lines at every width | `90f2b41c` | branch | M946 | 0 |
+| `errors/M946` | The Flow Timeline opened folded stood on three lines at every width | `90f2b41c` | beta | M946 | 0 |
 
 ### Alert worker: beban 10.000 alert (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M948` | The alert worker did not hold 10,000 alerts: a live reading took 26-28 s | `6140113a`, `43c2bbcc`, `1d491e62`, `8ffcdf5a`, `4191cd7b`, `734188a8`, `c04ed6b2`, `30907e9d`, `72617731`, `c99b28ec`, `0dac71a4`, `4e346d2e`, `fa9034cd`, `c2038daf` | branch | M948 | 0 |
+| `errors/M948` | The alert worker did not hold 10,000 alerts: a live reading took 26-28 s | `6140113a`, `43c2bbcc`, `1d491e62`, `8ffcdf5a`, `4191cd7b`, `734188a8`, `c04ed6b2`, `30907e9d`, `72617731`, `c99b28ec`, `0dac71a4`, `4e346d2e`, `fa9034cd`, `c2038daf` | beta | M948 | 0 |
 
 ### Terminal: dialog alert, harga terhadap garis Flow (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M949` | The alert dialog let a price against a Flow line run on any interval and trigger, which the server then refused | `a4d26ca2` | branch | M949 | 0 |
+| `errors/M949` | The alert dialog let a price against a Flow line run on any interval and trigger, which the server then refused | `a4d26ca2` | beta | M949 | 0 |
 
 ### Inti bersama: gap pada garis dengan compareLag (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M950` | Above By / Below By on Donchian's bands read the band of the same session, which holds that session's high or low | `e216a205` | branch | M950 | 0 |
+| `errors/M950` | Above By / Below By on Donchian's bands read the band of the same session, which holds that session's high or low | `e216a205` | beta | M950 | 0 |
 
 ## Hitungan per status
 

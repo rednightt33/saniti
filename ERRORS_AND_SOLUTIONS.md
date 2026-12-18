@@ -9479,7 +9479,7 @@ in its staleness check.
 - **Lesson:** a sleep setting is verified by the platform's record (a "Stopping Container" after the idle time, hours
   without memory samples), never only by the service's own log.
 
-### M946 — The Flow Timeline opened folded stood on three lines at every width, the screen's width to spare (found 2026-12-18 by the user, a picture on a 27" screen: "Itu kenapa dibuat menjadi 2 row seperti itu ya? Padahal ada space di sebelah kanan"; fixed in `90f2b41c`, not deployed; tested by its author only)
+### M946 — The Flow Timeline opened folded stood on three lines at every width, the screen's width to spare (found 2026-12-18 by the user, a picture on a 27" screen: "Itu kenapa dibuat menjadi 2 row seperti itu ya? Padahal ada space di sebelah kanan"; fixed in `90f2b41c`, on the beta since `0ca09496` (2026-12-18, edge-bff `42c846eb`; alert-worker `6da2a9e6`, backtest-worker `b429e184`, screener-worker `df271216`); tested by its author only)
 
 - **Numbered:** M926 until the merge of `main` `7bfaea75` on 2026-12-18, where another session's CI entry took M926; M944 until the merge of `main` `37a07d99` the same day, where another session's look-ahead gate CI entry took M944.
 - **Symptom:** the Terminal opened with the Flow Timeline folded (remembered `ml.flow.collapsed` 1) drew its head as the
@@ -9495,11 +9495,11 @@ in its staleness check.
 - **Solution:** the need is the head's own max-content width (`fh-measure`: `width:max-content`, no wrap), with the
   filters hidden for the first line of two (`fh-nofilters`): padding, gaps and fixed margins in, an auto margin 0 there,
   whatever part carries one now or later. `look_check11.mjs` step M946: opened folded at 1440, 1920 and 2560 px, one line.
-- **Status:** fixed in `90f2b41c`, not deployed; tested by its author only (the probe at 1384, 1864 and 2504 px folded
+- **Status:** fixed in `90f2b41c`, on the beta since `0ca09496` (2026-12-18, edge-bff `42c846eb`; alert-worker `6da2a9e6`, backtest-worker `b429e184`, screener-worker `df271216`); tested by its author only (the probe at 1384, 1864 and 2504 px folded
   and open, the Terminal vitest 1827, `look_check11` twice: only its known failure, codes in boxes at s1280).
 - **Lesson:** a fit measures the box at its natural size (max-content), never the parts' computed margins.
 
-### M949 — The alert dialog let a price against a Flow line run on any interval and trigger, which the server then refused (found 2026-12-18 building EXEC-ALERT-LINE-GAP step 5; fixed in `a4d26ca2`, not deployed; tested by its author only)
+### M949 — The alert dialog let a price against a Flow line run on any interval and trigger, which the server then refused (found 2026-12-18 building EXEC-ALERT-LINE-GAP step 5; fixed in `a4d26ca2`, on the beta since `0ca09496` (2026-12-18, edge-bff `42c846eb`; alert-worker `6da2a9e6`, backtest-worker `b429e184`, screener-worker `df271216`); tested by its author only)
 
 - **Symptom:** in the Terminal's alert dialog, Close Crossing a Flow price line drawn on the price chart (for example
   FL43, Sell VWAP · Rolling) offered every interval (15m, 1h …) and every trigger, and the head read "BBRI, 15m"; Create
@@ -9516,7 +9516,7 @@ in its staleness check.
   against a Flow line on the target or a bound; `flowNow` is either): the interval is daily and the triggers once or once
   per bar before Create, the head says "BBRI, 1D" for a price against a Flow line ("· Flow" only for a Flow series), and a
   note says when it is read (EXEC-ALERT-LINE-GAP decisions 6 and 7).
-- **Status:** fixed in `a4d26ca2`, not deployed; tested by its author only (`line_gap_pairs.mjs` box 1: FL43 line, Daily,
+- **Status:** fixed in `a4d26ca2`, on the beta since `0ca09496` (2026-12-18, edge-bff `42c846eb`; alert-worker `6da2a9e6`, backtest-worker `b429e184`, screener-worker `df271216`); tested by its author only (`line_gap_pairs.mjs` box 1: FL43 line, Daily,
   the note; the server's rule unchanged).
 - **Lesson:** a dialog that narrows choices for a server rule derives it from the same facts as the server (every side
   the condition reads), or asks the server.
@@ -9534,7 +9534,7 @@ in its staleness check.
 - **Status:** open; owner the EXEC-TERMINAL-ALERTS session; trigger: the next change of the Terminal's right panel maps or
   of `look_check11`'s UD188 step, whichever comes first (EXEC-TERMINAL-ALERTS open parts).
 
-### M948 — The alert worker did not hold 10,000 alerts: a live reading took 26-28 s of a 15 s cycle (found 2026-12-18 by the load test EXEC-ALERT-LINE-GAP asked for: "assuming 10000 alerts"; fixed in `6140113a`, not deployed; tested by its author only)
+### M948 — The alert worker did not hold 10,000 alerts: a live reading took 26-28 s of a 15 s cycle (found 2026-12-18 by the load test EXEC-ALERT-LINE-GAP asked for: "assuming 10000 alerts"; fixed in `6140113a`, on the beta since `0ca09496` (2026-12-18, edge-bff `42c846eb`; alert-worker `6da2a9e6`, backtest-worker `b429e184`, screener-worker `df271216`); tested by its author only)
 
 - **Numbered:** M928 until the merge of `main` `7bfaea75` on 2026-12-18, where another session's Pattern Scan heatmap entry took M928; M946 until the merge of `main` `37a07d99` the same day, where M944 and M945 were taken by another session and the three entries of this session moved up by two.
 - **Symptom:** `apps/alert-worker/scripts/loadtest.ts` (the worker's own Evaluator on a synthetic market: 950 tickers, 750
@@ -9563,14 +9563,14 @@ in its staleness check.
   (was 892-972), RSS 657-858 MB (was 1,815-2,447); the firings and states the same in every scenario by digest (checked
   again by the main session on the merged branch). Estimated cost: ~US$1.1 a month idle, ~$4.4 at 1,000 alerts, ~$7.7 at
   10,000 (was ~$20-26).
-- **Status:** fixed in `6140113a` and the commits above, not deployed; tested by its author only (the helper agent's 60
+- **Status:** fixed in `6140113a` and the commits above, on the beta since `0ca09496` (2026-12-18, edge-bff `42c846eb`; alert-worker `6da2a9e6`, backtest-worker `b429e184`, screener-worker `df271216`); tested by its author only (the helper agent's 60
   worker tests and the load test's digests; the main session's rerun on `c2038daf`). Open parts (EXEC-ALERT-LINE-GAP): the
   cycle time watched on `/health` (built, `c76f42e5`); caching resolved series across readings (~12% of a reading) left as
   the next step.
 - **Lesson:** a cached reading is keyed by what it reads, not by everything that changed; a scale is measured before it is
   offered.
 
-### M950 — The Terminal's Above By / Below By on Donchian's bands read the band of the same session, which holds that session's own high or low, while its Greater Than and Crossing on the same band read the session before (found 2026-12-18 by the builder of EXEC-ALERT-LINE-GAP step 6; fixed in the shared core the same day, not deployed; tested by its author only)
+### M950 — The Terminal's Above By / Below By on Donchian's bands read the band of the same session, which holds that session's own high or low, while its Greater Than and Crossing on the same band read the session before (found 2026-12-18 by the builder of EXEC-ALERT-LINE-GAP step 6; fixed in the shared core the same day, on the beta since `0ca09496` (2026-12-18, edge-bff `42c846eb`; alert-worker `6da2a9e6`, backtest-worker `b429e184`, screener-worker `df271216`); tested by its author only)
 
 - **Symptom:** in the Terminal's alert dialog (step 5, `a4d26ca2`), "Close Above By X Donchian Upper" can never fire for X
   above 0, and "Close Below By X Donchian Lower" never; the same band's "Close Greater Than Upper" fires. Measured on the
@@ -9603,7 +9603,7 @@ in its staleness check.
   (M950: plain equals written lag, it fires; Below By on the upper band reads the session's own band),
   `tests/page/line-gap.test.ts`, `backtest-worker/tests/grammar.test.ts` (`gap_price_above_band`, parity on the data cut
   at each day), the alert worker's suite (61).
-- **Status:** fixed in the shared core, not deployed; tested by its author only.
+- **Status:** fixed in the shared core, on the beta since `0ca09496` (2026-12-18, edge-bff `42c846eb`; alert-worker `6da2a9e6`, backtest-worker `b429e184`, screener-worker `df271216`); tested by its author only.
 - **Lesson:** a new comparison of the price with a line reads the line the way the existing comparisons of that line do
   (its comparison lag), or says why not.
 

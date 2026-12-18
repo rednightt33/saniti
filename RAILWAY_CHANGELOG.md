@@ -1,5 +1,31 @@
 # Railway changelog
 
+## 2026-12-18 — EXEC-ALERT-LINE-GAP: the beta (`edge-bff`) on `0ca09496`, `alert-worker`, `backtest-worker`, `screener-worker`, `pattern-worker`, `telegram-monitor`; migration 20261218_030
+
+- **The user's words (2026-12-18):** "Deploy to beta", answering the question that named the order (the migration, the
+  alert-worker and backtest-worker uploads, the push of `main` deploying the beta's edge-bff, screener-worker,
+  pattern-worker and telegram-monitor), that the live site's pages stay as they are, and that the shared workers serve
+  both sites.
+- **Sync:** `origin/main` `37a07d99`, contained in the session branch (merged earlier the same day); the beta `/version`
+  `7a0a7cf5`, the live site `6c739f7f`; edge-bff, screener-worker, pattern-worker and telegram-monitor SKIPPED (13:10 UTC),
+  nothing WAITING or BUILDING; alert-worker `f06802b6` SUCCESS, backtest-worker `24450fde` SLEEPING. Tests on the branch:
+  alert-worker 61, Screener page and core 1,664, Backtest page 152, backtest-worker grammar, look-ahead and Flow grammar,
+  Terminal alert choices 11, Alerts page 9, edge-bff alerts 22 and the Alerts page, the tripwire OK.
+- **Order:**
+  1. **Migration `20261218_030`** (DATABASE_CHANGELOG.md this date): jobs `339526a5` (DRYRUN) and `6b584ade` (APPLY) on
+     orc-test-runner, `JOB_EXIT 0`, the variable removed.
+  2. **alert-worker `6da2a9e6`** SUCCESS 15:19 UTC: CLI upload (`railway up --path-as-root`, `RAILWAY_TOKEN` unset) of
+     `git archive 2263eb48` of the paths its Dockerfile copies (119 files); first reading cold 6,008 ms (over the 5 s
+     budget, the files fetched), then 8 ms. Rollback: its previous deployment.
+  3. **backtest-worker `b429e184`** SUCCESS 15:20 UTC: CLI upload of `git archive 0ca09496` (103 files); its start log
+     `engine_version="e2c30fc8e9612412" registry_version="077fd717bb45c455"`, the tripwire's record. Rollback: `24450fde`.
+  4. **`main` `37a07d99` → `0ca09496`** (fast-forward, 15:22 UTC): **`edge-bff` (the beta) `42c846eb`** SUCCESS,
+     **screener-worker `df271216`** SUCCESS, **pattern-worker `e77eb96e`** SUCCESS, **telegram-monitor `c9e21d10`**
+     SUCCESS. Rollback: each service's previous deployment (edge-bff `e03fda79` on `7a0a7cf5`).
+- **Checks (after):** the beta `/version` `0ca09496`, `/ready` 200; `/terminal-app/`, `/alerts-app/`, `/screener-app/`,
+  `/backtest-app/` 200; `/api/v1/alerts` 401 without a session; the live site stays `6c739f7f`. Not checked from the
+  session: the pages as the signed-in admin, a real firing.
+
 ## 2026-12-18 — The beta (`edge-bff`) on `7a0a7cf5`: the CI fixes after the Pattern Scan deploy (ERRORS M944, M945; tests and documents only)
 
 - **The user's words (2026-12-18):** "Push perbaikan CI" (after the question naming that the push redeploys the beta's

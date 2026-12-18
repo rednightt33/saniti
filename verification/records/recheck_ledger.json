@@ -40032,7 +40032,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "90f2b41c"
@@ -40057,7 +40057,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "2ac0a3ec"
@@ -40082,7 +40082,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "d811d20f",
@@ -40108,7 +40108,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "c76f42e5"
@@ -40133,7 +40133,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "90f2b41c"
@@ -40160,7 +40160,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "6140113a",
@@ -40200,7 +40200,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "6458bfbc"
@@ -40225,7 +40225,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "a4d26ca2"
@@ -40252,7 +40252,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "a4d26ca2",
@@ -40278,7 +40278,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "88f2c93b",
@@ -40306,7 +40306,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "e216a205"
