@@ -9756,6 +9756,23 @@ in its staleness check.
 - **Lesson:** a capability, a tab or a file the tests count is added with its count in the same commit; a scanner of
   source text strips comments first.
 
+### M957 — CI red on `main` `f0b38993` (Backend tests: edge-bff-pages, the Terminal's formatter rule; edge-bff, one Screener timing test) after the check round r2 deploy (found 2026-12-18 in the CI read at the end of that deploy, run `50353804472`; the formatter fixed in `51dc1a3a`, on the branch; tested by its author only)
+
+- **Symptom:** job edge-bff-pages: `terminal/tests/data/intl_cache.test.ts` "src/ has no toLocale*() call" failed on
+  `app/rail.ts:391`; job edge-bff: `tests/test_screener.py::test_a_run_its_caller_left_is_stopped_at_the_worker` (the stub
+  worker saw no closed call within 5 s) failed once (1 failed, 1722 passed), and passes locally 3 of 3 and in its whole
+  file (42 passed).
+- **Root cause (verified for the first):** the Terminal panel's Log foot of r2 P-04 (`f7c6457d`) formatted its counts
+  with `toLocaleString`, which the Terminal's rule refuses (one formatter per option set, `data/intlCache.ts`; the
+  design system's numbers come from `shared/fmt.ts`). The second is not tied to this work's code (the Screener's run
+  cancel path, `backtest.py unless_gone`, is untouched); a rerun of the failed jobs was asked to tell a flake from a defect.
+- **General class:** a format of its own beside the shared one (KS-07).
+- **Solution:** the foot's counts through `shared/fmt.ts int` (`51dc1a3a`; `intl_cache.test.ts` and the alert choices
+  19 pass, typecheck). The Screener test: the rerun's result is in the status below.
+- **Status:** the formatter fixed in `51dc1a3a`, on the branch (a push of `main` redeploys the beta's edge-bff: asked of
+  the user); tested by its author only. The Screener test: a rerun of the failed jobs asked (run `50353804472`, attempt 2), its result to be written here.
+- **Lesson:** a page's new figure takes the page's shared formatter, whatever its size.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',

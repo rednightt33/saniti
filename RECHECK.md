@@ -197,7 +197,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: baris footer dan logo TradingView | `feature/terminal-footer-attribution-logo` | The Terminal's footer row removed; the chart library's attribution logo on the price chart | `90f2b41c` | beta |
 | Alert worker: garis Flow intraday dan cek malam | `feature/alert-flow-intraday` | An alert on the bars and the broker data read on the live bar against the T-1 Flow line, and again on the day's data | `d811d20f`, `bb5a91cb` | beta |
 
-## Menunggu uji ulang: 811 item
+## Menunggu uji ulang: 812 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -436,7 +436,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert: pengiriman | EXEC-TERMINAL-ALERTS | 6 | 0 | 6 | 0 | 0 | 0 |
 | Alert: dialog | EXEC-TERMINAL-ALERTS | 2 | 0 | 2 | 0 | 0 | 0 |
 | Alert: halaman, panel, Screener/Backtest | EXEC-TERMINAL-ALERTS | 4 | 0 | 4 | 0 | 0 | 0 |
-| Alert: CI | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Alert: CI | EXEC-TERMINAL-ALERTS | 2 | 0 | 1 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2413,17 +2413,18 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `check/agents_20261218-alerts-r2/P-03` | A firing is not pushed to the open Alerts page or the Terminal rail: the toast is at once, the Log, the red dot in the rail and the alert's status wait up to 60 s | `f7c6457d` | beta | M954 | 0 |
 | `check/agents_20261218-alerts-r2/P-04` | The Terminal rail's Log shows at most the newest 200 firings of 30 days with no sign that more exist | `f7c6457d` | beta | M954 | 0 |
 
-### Alert: CI (1)
+### Alert: CI (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M956` | CI red on main 0ca09496: the capability count and a comment read as an import | `7c035c7d` | beta | M956 | 0 |
+| `errors/M957` | CI red on main f0b38993: the Terminal panel foot formatted with toLocaleString | `51dc1a3a` | branch | M957 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 811 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 812 |
 | `fixed` | diuji ulang agen lain: beres | 351 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2433,7 +2434,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 9 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 171 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 56 |
-| **Total** | | **1545** |
+| **Total** | | **1546** |
 
 Dari 119 baris `open`, 50 punya baris pemilik di PLAN.md atau EXEC.md dan 69 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

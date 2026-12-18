@@ -41594,6 +41594,33 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M957",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Alert: CI",
+   "run": "",
+   "finding_id": "M957",
+   "title": "CI red on main f0b38993: the Terminal panel foot formatted with toLocaleString",
+   "finding": "ERRORS M957 symptom: run 50353804472, job edge-bff-pages: terminal intl_cache.test.ts refused app/rail.ts:391 toLocale*(); job edge-bff: test_screener.py test_a_run_its_caller_left_is_stopped_at_the_worker failed once.",
+   "errors": [
+    "M957"
+   ],
+   "fix_commits": [
+    "51dc1a3a"
+   ],
+   "fix_note": "ERRORS M957",
+   "runs_on": "branch",
+   "author_test": "By its author only: terminal vitest intl_cache.test.ts and alertChoices.test.ts 19 pass; typecheck",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run the Terminal vitest on the commit with the fix; read the panel foot with more than 200 firings in 30 days.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M957; CI run 50353804472",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
