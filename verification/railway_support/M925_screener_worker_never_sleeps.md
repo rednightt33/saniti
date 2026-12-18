@@ -1,6 +1,6 @@
 # Railway support: screener-worker kept awake by 30-second requests from its own host (ERRORS M925)
 
-Status: **draft, not sent.** The user 2026-12-18 (UD454, option C): "Opsi C bisa dibuat, siapkan draft emailnya dan
+Status: **the first draft was sent by the user (2026-12-18); Railway's answer is section 2b.** The user 2026-12-18 (UD454, option C): "Opsi C bisa dibuat, siapkan draft emailnya dan
 documentations necessary, nanti." It is sent only with the user's yes for that sending (a Railway support thread, or the
 user's own email to Railway); nothing in this file is sent by an agent on its own. Before sending, re-read section 3 for
 whether the 30-second requests came back (the evidence below ends 2026-12-18 06:25 UTC).
@@ -90,6 +90,24 @@ Follow-up for the reply (add to the message when it is sent):
    address as the deploy health checks, could it be a platform probe (health or proxy) that keeps running on some hosts?
 3. A note: the deployment of 18 Dec woke at 06:28:58 UTC with no inbound connection to port 8080 in its flows before or
    after it started; what woke it is not visible to us either.
+
+## 2b. Railway support's answer to the first draft (sent by the user, answer pasted 2026-12-18)
+
+The user sent the draft of section 2 and pasted the answer (quoted as data):
+
+> "To your third question: yes, traffic like this counts. App Sleeping watches for outbound packets from the container,
+> and while inbound requests aren't measured directly, your service's replies to them are. A request every 30 seconds
+> keeps the service well inside the 5-minute inactivity window, which matches what you saw. Static Outbound IPs are off
+> for screener-worker in dev, and we confirmed App Sleeping is on, so our known static-IP connectivity check doesn't
+> explain these requests. The host-side requests you traced to port 8080 aren't something you can switch off with a
+> service setting, the healthcheck configuration, or a choice of host."
+
+What it settles and what stays open:
+
+- Settled: the replies to the 30-second requests are what kept the service awake; the inactivity window is 5 minutes; no
+  setting, healthcheck configuration or host choice of ours stops these host-side requests.
+- Not answered: question 1 (which component sends them) and question 2 (why three deployments in a row received them
+  and the fourth did not); nor the follow-ups of section 2a (the ICMP rows, the wake of 06:28:58 UTC).
 
 ## 3. How to read the evidence again (before sending)
 

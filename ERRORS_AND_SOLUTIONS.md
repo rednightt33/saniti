@@ -9232,6 +9232,10 @@ in its staleness check.
   addresses" were seen; read against `flows`: no ICMP row for this service from 17 Dec 12:00 UTC, the worker's code sends
   no ping (draft section 2a, with the follow-up questions). The replica slept at 06:19:33 and started again at 06:28:58 UTC
   with no inbound connection to port 8080 in its flows (what woke it not seen).
+  The user sent the first draft to Railway; their answer (pasted 2026-12-18): the replies count as activity, the
+  inactivity window is 5 minutes, and the host-side requests cannot be switched off by a service setting, the
+  healthcheck configuration or a choice of host; which component sends them and why only some replicas get them was not
+  answered (draft section 2b).
 - **Lesson:** a setting that saves cost is checked by its outcome (the service slept), not by the absence of requests in
   the application's own log.
 
