@@ -24604,6 +24604,14 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
           dicatat saat perbaikannya masuk.
       - User 2026-12-18 (verbatim): "Mungkin untuk yang sifatnya pole, targetnya kita potong 80% deh dari breakout. Just to be
         safe." Cakupan ditanyakan sebagai CP69 (pola mana yang dihitung "bersifat tiang").
+      - Jawaban user 2026-12-18 (verbatim): CP69 A "betul", CP69 B "betul"; CP70 B "ada opsi lain? user scan > result > hasil
+        yang sudah di scan di taruh dimana?"
+        - CP69 dibaca sebagai B (B memuat A): target pola bertiang = breakout + 0,8 x tinggi tiang untuk flag, pennant, tight
+          flag, continuation wave, Rally-Base-Rally dan Drop-Base-Drop; target tiang buatan user ikut 0,8; Drop-Base-Rally,
+          Rally-Base-Drop dan keluarga lain tetap. Diteruskan ke kedua sub-agent (mesin: faktor di profil; halaman: tarikan).
+        - CP70 belum diputuskan: dijawab di mana hasil scan disimpan (`edge_bff.pattern_scan_results`: baris pola saja, gzip,
+          dua terbaru per timeframe dan profil; candle tidak ikut) dan opsi C (candle disimpan bersama hasil scan) ditambahkan
+          dengan perkiraan ukurannya; ditanyakan lagi.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
