@@ -45,12 +45,13 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
 
 - **`test`**: `{ "kind": "test", "test": <Test> }`, a test of the shared condition grammar
   (`screener/src/core/contract.ts` `Test`: value, state, event with `within: 1`, window, and the A1 additions: the event
-  operator `crosses` (either way) and the test kind `channel`). The thirteen conditions of the dialog map onto it:
+  operator `crosses` (either way) and the test kind `channel`). The fifteen conditions of the dialog map onto it:
 
   | Dialog | Grammar |
   |---|---|
   | Crossing / Crossing Up / Crossing Down | event `crosses` / `crosses_above` / `crosses_below`, `within: 1` |
   | Greater Than / Less Than | state `gt` / `lt` |
+  | Above By / Below By (EXEC-ALERT-LINE-GAP) | value `ge` X / `le` −X on transform `gap` of the line, `args` `{unit: price \| pct \| sd, base: close \| high \| low \| open, length: N}` (N for `sd` only, 5-250, 20); offered only on a price field against a line on the price scale |
   | Entering / Exiting / Inside / Outside Channel | `channel` with `op` `enters` / `exits` / `inside` / `outside`, `upper` and `lower` each a series or a value |
   | Moving Up / Moving Down (units) | value `ge` X / `le` −X on transform `change` with `bars` N |
   | Moving Up % / Moving Down % | value `ge` X / `le` −X on transform `change_pct` with `bars` N; offered only on a series whose unit stays above zero (6A, from the registry `unit`) |
@@ -99,7 +100,10 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
 | `minute` | every minute while the conditions hold on the live bar |
 
 A Flow condition reads daily broker data: the dialog offers `once` and `bar` only, and `bar` means at most once per data
-day (2A of the dialog's derived rules). Broker data that arrives for several days at once is checked day by day, in order,
+day (2A of the dialog's derived rules). An alert that reads both the ticker's bars and broker data (a price against a Flow
+line: `reads_flow` and `reads_bars`) is daily with `once` or `bar` too, and is read on the live bar against the Flow values
+as last published, then again when the day's broker data is out (EXEC-ALERT-LINE-GAP decisions 6 and 7; `engine.ts`
+intraday path): `bar` fires once per candle, so the evening re-check fires only where the day's candle has not. Broker data that arrives for several days at once is checked day by day, in order,
 each firing naming its data date (UD329 2A).
 
 The first reading of an alert (no state yet) fires nothing that closed, or was published, before the alert was made: a

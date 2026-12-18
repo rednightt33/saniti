@@ -20,37 +20,51 @@ data pasar.
 - Alert **Flow** (data broker) membaca data broker yang sudah **terbit** (biasanya sore/malam sesudah ronde broker),
   bukan harga live.
 
-## 2. Tiga belas kondisi
+## 2. Lima belas kondisi
 
 Setiap kondisi membaca satu **garis** (harga Close/Open/High/Low, satu output indikator, satu output Flow, atau garis
 gambar) dan membandingkannya dengan **angka** atau **garis lain**.
 
-**Silang dan banding (5):**
+**Silang dan banding (7):**
 1. **Crossing**: garis melintasi target, ke atas atau ke bawah. Contoh: Close melintasi 4.300 → berbunyi pada bar yang
    Close-nya pindah sisi dari bar sebelumnya.
 2. **Crossing Up**: melintasi ke atas saja (bar sebelumnya di bawah atau sama, bar ini di atas).
 3. **Crossing Down**: melintasi ke bawah saja.
 4. **Greater Than**: lebih besar dari target pada bar ini.
 5. **Less Than**: lebih kecil dari target pada bar ini.
+6. **Above By**: harga (Close, High, Low atau Open) paling sedikit X **di atas** sebuah garis di grafik harga.
+7. **Below By**: harga paling sedikit X **di bawah** garis itu.
+
+**Above By dan Below By** (EXEC-ALERT-LINE-GAP, nama disetujui user 18 Des; mockup `ALERT_LINE_GAP_MOCKUP.html` v1,
+"aight G thats good") mengukur jarak harga ke garis dalam salah satu dari tiga satuan:
+- **Price**: rupiah. Contoh: Close Above By 150 SMA (20) berbunyi bila Close ≥ SMA + 150.
+- **%**: persen dari nilai garis. Contoh: Low Below By 3% SMA (20) berbunyi bila Low ≤ SMA − 3% × SMA.
+- **Std dev**: kelipatan sebaran harga di sekitar garis itu sendiri, yaitu akar rata-rata kuadrat (harga − garis) selama
+  N bar terakhir (keputusan 1A; N bawaan 20, boleh 5 sampai 250, dihitung pada interval alert). Contoh: Close Above By
+  2 Std dev VWAP berbunyi bila Close − VWAP ≥ 2 × sebaran. Mirip Bollinger Band, tetapi pusatnya garis yang dipilih
+  (SMA, VWAP, garis harga Flow…), bukan selalu SMA.
+Keduanya hanya ditawarkan bila yang dibaca adalah **harga** dan ada **garis di skala harga** grafik (indikator overlay
+atau garis harga Flow seperti FL43). Untuk RSI, volume, garis di panel bawah, atau grafik tanpa garis harga, dialog
+menampilkannya **n/a** dengan alasannya. Rumusnya sama dengan Screener dan Backtest (transform `gap`).
 
 **Channel (4)** dengan batas atas dan bawah (angka atau garis, mis. Bollinger Upper dan Lower):
-6. **Entering Channel**: dari luar masuk ke dalam channel.
-7. **Exiting Channel**: dari dalam keluar.
-8. **Inside Channel**: berada di dalam channel pada bar ini.
-9. **Outside Channel**: berada di luar channel pada bar ini.
+8. **Entering Channel**: dari luar masuk ke dalam channel.
+9. **Exiting Channel**: dari dalam keluar.
+10. **Inside Channel**: berada di dalam channel pada bar ini.
+11. **Outside Channel**: berada di luar channel pada bar ini.
 
 **Gerakan (4)** dalam N bar:
-10. **Moving Up**: naik paling sedikit X (satuan garisnya) dalam N bar. Contoh: RSI naik 10 dalam 5 bar.
-11. **Moving Down**: turun paling sedikit X dalam N bar.
-12. **Moving Up %**: naik paling sedikit X% dalam N bar.
-13. **Moving Down %**: turun paling sedikit X% dalam N bar.
+12. **Moving Up**: naik paling sedikit X (satuan garisnya) dalam N bar. Contoh: RSI naik 10 dalam 5 bar.
+13. **Moving Down**: turun paling sedikit X dalam N bar.
+14. **Moving Up %**: naik paling sedikit X% dalam N bar.
+15. **Moving Down %**: turun paling sedikit X% dalam N bar.
 
 **Moving Up % dan Moving Down %** hanya ditawarkan untuk garis yang **tidak pernah di bawah nol** (harga, volume, RSI,
 dst.; keputusan user 6A). Untuk garis yang bisa negatif (mis. net buy Flow, MACD) dialog menonaktifkannya dan menyebut
 alasannya, karena persen dari angka negatif atau nol tidak bermakna.
 
 **Jenis output menentukan bentuk kondisi** (keputusan 2A; `apps/edge-bff/shared/alert-output-kinds.json`):
-- **nilai** (harga, RSI, MACD, net Flow…): 13 kondisi di atas;
+- **nilai** (harga, RSI, MACD, net Flow…): 15 kondisi di atas (Above By dan Below By hanya untuk harga);
 - **kejadian** (sinyal Alpha seperti "ENTER LONG", swing terkonfirmasi I61): **Appears**, berbunyi pada bar sinyal itu
   muncul;
 - **keadaan** (mis. Oversold, Overbought): **Starts** (bar pertama keadaan itu) atau **Holds for N bars** (sudah N bar);
@@ -105,6 +119,12 @@ alert diberi tanda jam. Sebaliknya, menghapus alert **tidak** menghapus gambarny
 - **Once per bar close**: hanya saat bar ditutup dan kondisinya masih terpenuhi.
 - **Once per minute**: paling banyak sekali per menit selama kondisi terpenuhi.
 - Alert **Flow** hanya interval harian (1D) dan hanya Once only atau Once per bar, karena data broker harian.
+- Alert **harga terhadap garis Flow** (mis. Close Crossing FL43, atau Close Above By 2 Std dev FL43) juga harian dan Once
+  only atau Once per bar, tetapi dibaca **sepanjang hari** pada bar harga live terhadap garis Flow **terbitan terakhir**
+  (data broker hari sebelumnya), lalu **dicek lagi malam hari** saat data broker hari itu terbit dan garisnya berubah
+  (EXEC-ALERT-LINE-GAP keputusan 6 dan 7). Aturan Trigger tetap: Once per bar berbunyi sekali per candle, jadi pengecekan
+  malam hanya berbunyi bila candle hari itu belum berbunyi; Once berhenti sesudah bunyi pertama. Dialog menulis kepalanya
+  "BBRI, 1D" dan catatan kapan alert ini dibaca.
 - **Expiration**: Open-ended, End of day, 1 week, 1 month, atau tanggal sendiri (jam Jakarta). Sesudah lewat, status
   "Stopped · expired"; untuk menyalakannya lagi, beri tanggal yang lebih jauh (Edit).
 - **Bar terlewat** (worker restart atau deploy): bar yang terlewat diperiksa saat worker kembali dan dikirim dengan tanda
@@ -132,6 +152,13 @@ alert diberi tanda jam. Sebaliknya, menghapus alert **tidak** menghapus gambarny
 - **Jumlah alert**: Paid paling banyak **25** per akun, dihitung dari **semua** alert termasuk yang dijeda dan berhenti
   (keputusan 1A). Admin (beta) tanpa batas. Angka ini hak paket (`terminal.alerts_max`), jadi diubah lewat data paket,
   tanpa mengubah kode.
+- **Alert garis**: dari 25 alert itu, paling banyak **5** boleh **alert garis**: setiap Above By / Below By, dan setiap
+  alert yang membaca harga sekaligus data broker (harga terhadap garis Flow), karena keduanya dibaca sepanjang hari
+  (UD465, user 18 Des: "tetap 25 yang basic, maksimal 5 diantaranya jenis baru"). Semua status dihitung. Alert garis
+  ke-6 ditolak dengan pesan "You have reached your plan's limit for Line alerts held (5)…"; alert biasa tetap bisa dibuat
+  sampai 25. Halaman Alerts menulis "9 of 25 alerts used · 5 of 5 line alerts". Hak paket `terminal.line_alerts_max`
+  (migrasi `20261218_030`); admin tanpa batas. Saat alert dirilis ke live, jenis ini terbuka untuk semua pengguna yang
+  boleh membuat alert (user 18 Des: "buka untuk semua pengguna ketika di live").
 - **Email alert**: Paid paling banyak **20 per orang per hari** (hari Jakarta), hak paket `terminal.alert_emails_day`,
   berlaku di situs live; admin tanpa batas. Bunyi di atas batas tetap muncul sebagai toast dan notifikasi browser, dan Log
   mencatat "Email not sent: daily limit".
