@@ -31,7 +31,7 @@ test('the check normalizes and keeps crosses and the channel', () => {
     { kind: 'test', test: { kind: 'channel', of: rsi, op: 'inside', upper: { value: 70 }, lower: { value: 30 } } },
     { kind: 'drawing', subject: close, op: 'crosses_above', drawing: { set_id: 'chart', drawing_id: 'd1' }, geometry: trend },
   ]);
-  assert.equal(got.reads_flow, false);
+  assert.deepEqual([got.reads_flow, got.reads_bars, got.line_gap], [false, true, false]);
   const [a, b, c] = got.conditions as { test?: { signal?: { op: string; lhs: { params: object } }; kind?: string }; drawing?: unknown; geometry?: unknown }[];
   assert.deepEqual([a.test!.signal!.op, a.test!.signal!.lhs.params], ['crosses', { length: 14, source: 'close', ma_type: 'SMA', ma_length: 14, bb_mult: 2 }]);
   assert.equal(b.test!.kind, 'channel');
@@ -131,4 +131,81 @@ test('"appears" fires on each bar an event output is 1; the old cross of 0.5 is 
   const on = Array.from(sa.signal), raw = Array.from(sa.value as ArrayLike<number>);
   for (let i = 1; i < n; i++) assert.equal(on[i], +(raw[i] > 0.5), `bar ${i}`);
   assert.ok(on.some((x, i) => x && on[i - 1]), 'the fixture holds an event on two bars in a row');
+});
+
+/* EXEC-ALERT-LINE-GAP (the load test of 2026-12-18): the loop reads a test's signal on the bars its state has not read only
+   (ReadContext.from). Each grammar rule reads a bar and a known number of bars before it (signalReach), so the signal
+   from a bar on is the same as on every bar: the tests over a window (ever, at least, streak; the inner one a comparison,
+   a cross, a channel), an event read through its `within`, a comparison, a channel, read from every bar of the fixture. */
+test('a signal read from a bar on equals the signal on every bar (windows, an event\'s within, crosses, channels)', () => {
+  const sma = (length: number) => ({ kind: 'indicator', indicator: 'I01', output: 'sma', params: { length } });
+  const above = { kind: 'state', lhs: close, op: 'gt', rhs: sma(10) }, cross = { kind: 'event', within: 1, signal: { lhs: close, op: 'crosses', rhs: sma(10) } };
+  const inside = { kind: 'channel', of: rsi, op: 'inside', upper: { value: 60 }, lower: { value: 40 } };
+  const tests: unknown[] = [above, cross, inside,
+    { kind: 'event', within: 7, signal: { lhs: close, op: 'crosses_above', rhs: sma(10) } },
+    { kind: 'value', metric: rsi, op: 'between', value: 45, value2: 55 },
+    { kind: 'channel', of: rsi, op: 'exits', upper: { value: 60 }, lower: { value: 40 } },
+    { kind: 'window', mode: 'streak', length: 4, test: above },
+    { kind: 'window', mode: 'ever', length: 9, test: cross },
+    { kind: 'window', mode: 'at_least', length: 12, count: 5, test: inside },
+    { kind: 'window', mode: 'at_least', length: 30, count: 2, test: { kind: 'event', within: 1, signal: { lhs: close, op: 'crosses_below', rhs: sma(10) } } }];
+  const conds = tests.map(t => checkConditions([{ kind: 'test', test: t }]).conditions[0]);
+  const c = calcOf();
+  conds.forEach((cond, k) => {
+    const whole = readCondition(c, cond, 'c', { prev: {} }).signal;
+    assert.ok(whole.some(x => x === 1) && whole.some(x => x === 0), `test ${k} holds on some bars and not on others`);
+    for (let from = 0; from <= n; from++) {
+      const part = readCondition(c, cond, 'c', { prev: {}, from }).signal;
+      for (let i = from; i < n; i++) if (part[i] !== whole[i]) assert.fail(`test ${k} (${JSON.stringify(tests[k])}) read from bar ${from}: bar ${i} is ${part[i]}, on every bar ${whole[i]}`);
+    }
+  });
+});
+
+/* EXEC-ALERT-LINE-GAP (the load test of 2026-12-18, memory): once a frame's alerts are read, its Calc lets go of what it
+   computed (releaseCalc) and the shared Flow computations of the ticker let go of their rows and rankings (grammar.ts
+   trimFlowShare); the lines already computed stay. A line read after that (the same one at the next live bar, a new alert's
+   line) has the values a Calc that shares nothing computes. */
+test('after a frame is read and let go, a Flow line read again and a new one equal a fresh computation', async () => {
+  const { brokerColumns, head, market } = await import('../../backtest-worker/tests/lookahead/fixture.ts');
+  const { releaseCalc } = await import('../src/conditions.ts');
+  const M = market(), A = M.stocks[0], h = head(A, 500), cols = brokerColumns(M.rows[A.ticker].filter(r => r.d <= h.dates[h.dates.length - 1]));
+  const cls = { AA: 'Institutional-heavy', BK: 'Retail-heavy', SQ: 'Institutional-heavy', YP: 'Retail-heavy', XL: 'Mixed' };
+  const calc = (share: boolean) => new Calc({ O: Array.from(h.bars.O), H: Array.from(h.bars.H), L: Array.from(h.bars.L), C: Array.from(h.bars.C), V: Array.from(h.bars.V) } as never, undefined,
+    { ticker: A.ticker, dates: h.dates, broker: { columns: cols, classification: cls }, carryFlow: true, ...(share ? { flowShare: cols } : {}) });
+  const px = { kind: 'price', field: 'close' };
+  const line = (metric: string, params: object) => ({ kind: 'flow', metric, output: 'value', params });
+  const tests = [
+    { kind: 'state', lhs: px, op: 'gt', rhs: line('FL43', { scope: 'topn', top: 3, rank: 'net_buy', window: 20 }) },
+    { kind: 'value', metric: { kind: 'transform', fn: 'pct_distance', of: line('FL42', { top: 2, window: 10 }) }, op: 'gt', value: 0 },
+    { kind: 'event', within: 1, signal: { lhs: px, op: 'crosses', rhs: line('FL43', { scope: 'topn', top: 2, rank: 'gross_buy', window: 15 }) } },
+  ];
+  const conds = tests.map(t => checkConditions([{ kind: 'test', test: t }]).conditions[0]);
+  const read = (c: Calc, k: number) => { const r = readCondition(c, conds[k], 'c', { prev: {} }); return [Array.from(r.signal), Array.from(r.value as ArrayLike<number | null>), r.target === null || typeof r.target === 'number' ? r.target : Array.from(r.target)] };
+  const plain = conds.map((_, k) => read(calc(false), k));
+  assert.ok(plain.every(p => (p[1] as (number | null)[]).some(v => typeof v === 'number')), 'each line has values on the fixture');
+  // the first reading computes the first line, then the frame is let go
+  const first = calc(true);
+  assert.deepEqual(read(first, 0), plain[0]);
+  releaseCalc(first);
+  assert.equal(first.seriesMemo.size + first.memo.size, 0);
+  // the next reading (a new Calc on the same broker data): the kept line, and two lines not computed before
+  const second = calc(true);
+  conds.forEach((_, k) => assert.deepEqual(read(second, k), plain[k], `line ${k} on the second reading`));
+  releaseCalc(second);
+  const third = calc(true);
+  conds.forEach((_, k) => assert.deepEqual(read(third, k), plain[k], `line ${k} on the third reading`));
+});
+
+test('UD465: an Above By / Below By condition (the transform gap) is reported as line_gap, wherever it stands', () => {
+  const sma = { kind: 'indicator', indicator: 'I01', output: 'sma' };
+  const gap = { kind: 'transform', fn: 'gap', of: sma, args: { unit: 'pct', base: 'close', length: 20 } };
+  const above = checkConditions([{ kind: 'test', test: { kind: 'value', metric: gap, op: 'ge', value: 3 } }]);
+  assert.deepEqual([above.reads_flow, above.reads_bars, above.line_gap], [false, true, true]);
+  const second = checkConditions([
+    { kind: 'test', test: { kind: 'event', within: 1, signal: { lhs: rsi, op: 'crosses', rhs: { value: 50 } } } },
+    { kind: 'test', test: { kind: 'value', metric: { ...gap, args: { unit: 'sd', base: 'close', length: 20 } }, op: 'le', value: -2 } },
+  ]);
+  assert.equal(second.line_gap, true);
+  const plain = checkConditions([{ kind: 'test', test: { kind: 'event', within: 1, signal: { lhs: close, op: 'crosses_above', rhs: sma } } }]);
+  assert.equal(plain.line_gap, false);
 });

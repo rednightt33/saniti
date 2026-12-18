@@ -20,6 +20,7 @@ import type { Card, TestCard } from './api/types.ts';
 import type { LegacyCard, RegCard } from './core/catalog.ts';
 import { OP_CHOICE, SC, entryOf, mkTest, opWords, refusalOf, type Entry } from './grammar.ts';
 import { shownParams, withPins } from '../../screener/src/entries.ts';
+import { gapFields, gapOfOpt } from '../../screener/src/forms.ts';
 import { listOf, LIST_SEP } from '../../screener/src/entries.ts';
 import { rowSearch, searchIds } from './cwsearch.ts';
 import { listProblem } from '../../shared/broker-entries.ts';
@@ -127,7 +128,12 @@ function fields(c: Card): Field[] {
         return { ...base, t: 'text' as const, wide: true, err: why ? `${p.label || p.key} ${why}.` : null, l: `${p.label || p.key} (brokers ${LIST_SEP}-separated, each with its type: AK:F, BK:D, CC:FD; or a group: @inst:F, @retail:FD)` } }
       return { ...base, t: 'text' as const, l: `${p.label || p.key} (${p.type === 'brokers' ? 'broker codes' : 'choices'}, separated by ${LIST_SEP})` };
     });
-    if (o?.value === 'input') {
+    // a gap condition (EXEC-ALERT-LINE-GAP step 6, ALERT_LINE_GAP_MOCKUP box 4): the Screener card's fields, "At least" the
+    // amount, its unit and, in Std dev, "Std dev over" N sessions (bars of the card's timeframe on an intraday one)
+    if (o?.form === 'gap') for (const g of gapFields(e, c.sc))
+      out.push({ k: g.k, l: onTimeframe(g.label + (g.unit ? ` (${g.unit})` : ''), cardTf(c)), t: g.options ? 'enum' : 'num', v: g.v, def: g.def, th: true,
+        ...(g.options ? { opt: g.options.map(x => [x.v, x.t] as [string, string]) } : { min: g.min, max: g.max, step: g.step === 'any' ? undefined : g.step }) });
+    else if (o?.value === 'input') {
       out.push({ k: 'value', l: o.between ? 'From' : 'Value' + (o.unit ? ` (${o.unit})` : ''), t: 'num', v: c.sc.value, def: e.def.value, th: true });
       if (o.between) out.push({ k: 'value2', l: 'To', t: 'num', v: c.sc.value2, def: e.def.value2, th: true });
     }
@@ -153,7 +159,8 @@ function setField(c: Card, k: string, v: string) {
   const n = (x: string) => x === '' || isNaN(+x) ? x : +x;
   if (c.type === 'test') {
     const e = entryOf(c);
-    if (k === 'value' || k === 'value2' || k === 'within') { (c.sc as unknown as Record<string, unknown>)[k] = v === '' ? '' : +v; return }
+    if (k === 'value' || k === 'value2' || k === 'within' || k === 'gapN') { (c.sc as unknown as Record<string, unknown>)[k] = v === '' ? '' : +v; return }
+    if (k === 'gapUnit') { c.sc.gapUnit = v as typeof c.sc.gapUnit; return }
     if (k === 'pick') { c.sc.pick = listOf(v.replace(/\s+/g, '')).join(LIST_SEP); return }
     if (k === 'op.value' && c.sc.op) { c.sc.op = { ...c.sc.op, value: v === '' ? '' : +v }; return }
     const p = e?.params.find(q => 's.' + q.key === k);
@@ -177,7 +184,9 @@ function withChoice(c: Card, cs: string): Card {
   if (next.type === 'reg' && c.type === 'reg') { next.p = { ...c.p }; if (next.rhs.t === 'val' && c.rhs.t === 'val') next.rhs = { t: 'val', v: c.rhs.v } }
   // a category choice belongs to its condition: the new one's default, never the old one's keys
   // EXEC-FL-SD-REF: and the parameters it pins (a Reference line condition sets its line, entries.ts withPins)
-  if (next.type === 'test' && c.type === 'test' && cs !== OP_CHOICE) { const sc = { ...c.sc, opt: cs, params: r.e ? withPins(r.e, c.sc.params, cs) : c.sc.params }; if (next.sc.pick !== undefined) sc.pick = next.sc.pick; else delete sc.pick; next.sc = sc }
+  // a gap condition's unit and sessions (EXEC-ALERT-LINE-GAP): kept between above and below, gone on any other condition
+  if (next.type === 'test' && c.type === 'test' && cs !== OP_CHOICE) { const sc = { ...c.sc, opt: cs, params: r.e ? withPins(r.e, c.sc.params, cs) : c.sc.params }; if (next.sc.pick !== undefined) sc.pick = next.sc.pick; else delete sc.pick;
+    delete sc.gapUnit; delete sc.gapN; Object.assign(sc, gapOfOpt(r.e?.opts.find(o => o.key === cs), c.sc)); next.sc = sc }
   return next;
 }
 const replaceIn = (c: Card, next: Card) => { for (const L of [S.conds, S.exitConds]) { const k = L.indexOf(c); if (k >= 0) L[k] = next } };
@@ -190,7 +199,9 @@ const fieldHTML = (f: Field, cls: string, tag: string) => {
     : f.t === 'bool' ? `<select class="sel ${chg}" ${at}><option value="true" ${f.v ? 'selected' : ''}>Yes</option><option value="false" ${f.v ? '' : 'selected'}>No</option></select>`
     : f.t === 'text' || f.t === 'date' ? `<input class="inp ${chg}" type="${f.t === 'date' ? 'date' : 'text'}" value="${esc(f.v)}" ${at}>`
     : `<input class="inp ${chg}" type="number" ${f.min != null ? `min="${f.min}"` : ''} ${f.max != null ? `max="${f.max}"` : ''} step="${f.step || 'any'}" value="${esc(f.v)}" style="--n:${String(f.v ?? '').length}" ${at}>`;
-  return `<label class="${cls}${f.wide ? ' wide' : ''}"><span class="lab">${esc(f.l)}</span>${inp}${cls.startsWith('qpl') ? `<span class="def">${f.def != null && f.def !== '' ? 'default ' + esc(f.def) : ''}</span>` : ''}${f.err ? `<span class="cw-err" role="alert">${esc(f.err)}</span>` : ''}</label>`;
+  // a choice's default in its words, as its list shows it ("default %", not the wire's "pct"; the Screener's window does the same)
+  const defWords = f.t === 'enum' ? (f.opt || []).find(([a]) => String(a) === String(f.def))?.[1] ?? f.def : f.def;
+  return `<label class="${cls}${f.wide ? ' wide' : ''}"><span class="lab">${esc(f.l)}</span>${inp}${cls.startsWith('qpl') ? `<span class="def">${f.def != null && f.def !== '' ? 'default ' + esc(defWords) : ''}</span>` : ''}${f.err ? `<span class="cw-err" role="alert">${esc(f.err)}</span>` : ''}</label>`;
 };
 const optsOf = (c: Card): Opt[] => { const r = rows()[rowOf(c)]; return r ? r.opts : [] };
 /* EXEC-TERMINAL-REFINE R18 (the user 2026-12-15: "ADX" found nothing): the search shared with the Terminal and the

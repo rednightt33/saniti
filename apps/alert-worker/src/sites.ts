@@ -24,6 +24,7 @@ export interface HeldAlert {
   alert_id: string; ticker: string; timeframe: string; trigger: Trigger;
   conditions: AlertCondition[];        // checked and normalized, each drawing condition with its geometry
   reads_flow: boolean;
+  reads_bars: boolean;                  // with reads_flow: read on the live bar too (conditions.ts Checked)
   def: string;                          // the definition's identity (conditions without geometry, timeframe, trigger)
   look: string;                         // def plus the geometry: an evaluation is kept while it stays
   state: AlertState | null;
@@ -45,14 +46,14 @@ export function heldOf(a: unknown, before: HeldAlert | undefined, limits?: Gramm
   const look = def + JSON.stringify(raw.map(c => isObj(c) ? c.geometry ?? null : null));
   const state = before && before.def === def ? before.state : stateOf(a.state);
   const base = { alert_id: a.alert_id, ticker, timeframe, trigger, def, look, state };
-  if (!ticker || !timeframe) return { ...base, conditions: [], reads_flow: false, error: { code: 'INVALID_ALERT', field: !ticker ? 'ticker' : 'timeframe', message: 'the alert names no ticker or timeframe the worker reads' } };
+  if (!ticker || !timeframe) return { ...base, conditions: [], reads_flow: false, reads_bars: false, error: { code: 'INVALID_ALERT', field: !ticker ? 'ticker' : 'timeframe', message: 'the alert names no ticker or timeframe the worker reads' } };
   try {
     const checked = checkConditions(raw, limits);
     const conditions = checked.conditions.map((c, k): AlertCondition => c.kind === 'drawing' ? { ...c, geometry: (raw[k] as DrawingCondition).geometry ?? null } : c);
-    return { ...base, conditions, reads_flow: checked.reads_flow };
+    return { ...base, conditions, reads_flow: checked.reads_flow, reads_bars: checked.reads_bars };
   } catch (e) {
     const x = e as { code?: string; field?: string; message?: string };
-    return { ...base, conditions: [], reads_flow: false, error: { code: x.code ?? 'INVALID_CONDITION', field: x.field ?? 'conditions', message: x.message ?? String(e) } };
+    return { ...base, conditions: [], reads_flow: false, reads_bars: false, error: { code: x.code ?? 'INVALID_CONDITION', field: x.field ?? 'conditions', message: x.message ?? String(e) } };
   }
 }
 

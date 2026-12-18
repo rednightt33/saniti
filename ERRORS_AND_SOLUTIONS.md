@@ -9518,6 +9518,134 @@ in its staleness check.
 - **Lesson:** a sleep setting is verified by the platform's record (a "Stopping Container" after the idle time, hours
   without memory samples), never only by the service's own log.
 
+### M946 — The Flow Timeline opened folded stood on three lines at every width, the screen's width to spare (found 2026-12-18 by the user, a picture on a 27" screen: "Itu kenapa dibuat menjadi 2 row seperti itu ya? Padahal ada space di sebelah kanan"; fixed in `90f2b41c`, not deployed; tested by its author only)
+
+- **Numbered:** M926 until the merge of `main` `7bfaea75` on 2026-12-18, where another session's CI entry took M926; M944 until the merge of `main` `37a07d99` the same day, where another session's look-ahead gate CI entry took M944.
+- **Symptom:** the Terminal opened with the Flow Timeline folded (remembered `ml.flow.collapsed` 1) drew its head as the
+  phone's layout: the title and the chevron on one line, the figures on a second (100 px high). Reproduced at 1384, 1864 and
+  2504 px (`fh-three`); folding or unfolding afterwards gave one line, so only a page opened folded showed it.
+- **Root cause (verified):** `fitFlowHead` (`apps/edge-bff/terminal/src/app/flow.ts`, RF21) took the one-line need as the
+  sum of the parts' widths plus each part's computed `margin-left`. Folded, the chevron has `margin-left:auto`
+  (`terminal.css`, `.main-col.flow-collapsed .flow-collapse`), whose computed value is the free space it takes, so the need
+  always exceeded the room. The filters' own auto margin was left out by name; the chevron's was not.
+- **General class:** a layout fitted by summing parts and their computed margins counts an auto margin's free space as
+  need (KS-05). It holds for every head `fitFlowHead` fits: the chart's Flow Timeline and each added asset's (whose folded
+  chevron has the same auto margin); the RF21 look check measured open heads only, never one opened folded.
+- **Solution:** the need is the head's own max-content width (`fh-measure`: `width:max-content`, no wrap), with the
+  filters hidden for the first line of two (`fh-nofilters`): padding, gaps and fixed margins in, an auto margin 0 there,
+  whatever part carries one now or later. `look_check11.mjs` step M946: opened folded at 1440, 1920 and 2560 px, one line.
+- **Status:** fixed in `90f2b41c`, not deployed; tested by its author only (the probe at 1384, 1864 and 2504 px folded
+  and open, the Terminal vitest 1827, `look_check11` twice: only its known failure, codes in boxes at s1280).
+- **Lesson:** a fit measures the box at its natural size (max-content), never the parts' computed margins.
+
+### M949 — The alert dialog let a price against a Flow line run on any interval and trigger, which the server then refused (found 2026-12-18 building EXEC-ALERT-LINE-GAP step 5; fixed in `a4d26ca2`, not deployed; tested by its author only)
+
+- **Symptom:** in the Terminal's alert dialog, Close Crossing a Flow price line drawn on the price chart (for example
+  FL43, Sell VWAP · Rolling) offered every interval (15m, 1h …) and every trigger, and the head read "BBRI, 15m"; Create
+  then answered edge-bff's refusal "a Flow condition reads daily broker data: the timeframe is 1D and the trigger once or
+  bar" (`app/alerts.py` `WorkerClient.validate`), after the person had chosen.
+- **Root cause (verified):** the dialog decided "a Flow alert" from what a condition reads only (`flowNow`: the source
+  is a Flow series), while the server decides from the worker's reading of the whole condition (`reads_flow`: any side,
+  the line it is compared with included). A Flow line as the target, the bound of a channel, or the line of Above By /
+  Below By was not seen.
+- **General class:** a client rule that guesses from one field what the server derives from the whole object (here which
+  sides read broker data) refuses late; it holds for every side of a condition: the target, a channel's two bounds, the
+  line of Above By / Below By.
+- **Solution:** the dialog reads every side (`alertDialog.ts`: `srcFlow` for a Flow series, `lineFlow` for a price
+  against a Flow line on the target or a bound; `flowNow` is either): the interval is daily and the triggers once or once
+  per bar before Create, the head says "BBRI, 1D" for a price against a Flow line ("· Flow" only for a Flow series), and a
+  note says when it is read (EXEC-ALERT-LINE-GAP decisions 6 and 7).
+- **Status:** fixed in `a4d26ca2`, not deployed; tested by its author only (`line_gap_pairs.mjs` box 1: FL43 line, Daily,
+  the note; the server's rule unchanged).
+- **Lesson:** a dialog that narrows choices for a server rule derives it from the same facts as the server (every side
+  the condition reads), or asks the server.
+
+### M947 — The look check's UD188 step on the Foreign x Domestic map's Y axis failed once in two runs of the same build: the double-click left the stretched scale (found 2026-12-18 running `look_check11` on `90f2b41c`; open)
+
+- **Numbered:** M927 until the merge of `main` `7bfaea75` on 2026-12-18, where another session's I68 key entry took M927; M945 until the merge of `main` `37a07d99` the same day, where another session's wake test CI entry took M945.
+- **Symptom:** `UD188 fd Y axis (d1152)`: the labels before, after a drag down, after a drag up and after the double-click
+  read `+15% +7.5% 0% −7.5% −15%`, `+20% 0% −20%`, `+5% 0% −5%`, `+5% 0% −5%`: the double-click did not give the scale back.
+  The next run of the same build passed it; a probe of the same gestures at 1152 x 800, twice, gave the scale back
+  (`+35% … −35%`, its double-click landing on the map's `svg.fdm-px`).
+- **Root cause:** not found (suspected: the double-click read while the map's glide of the drag up still ran, or landing
+  between two redraws). Check: run the step alone twenty times with the map's glide state logged at the double-click.
+- **General class:** a browser check that passes or fails on timing (KS-29).
+- **Status:** open; owner the EXEC-TERMINAL-ALERTS session; trigger: the next change of the Terminal's right panel maps or
+  of `look_check11`'s UD188 step, whichever comes first (EXEC-TERMINAL-ALERTS open parts).
+
+### M948 — The alert worker did not hold 10,000 alerts: a live reading took 26-28 s of a 15 s cycle (found 2026-12-18 by the load test EXEC-ALERT-LINE-GAP asked for: "assuming 10000 alerts"; fixed in `6140113a`, not deployed; tested by its author only)
+
+- **Numbered:** M928 until the merge of `main` `7bfaea75` on 2026-12-18, where another session's Pattern Scan heatmap entry took M928; M946 until the merge of `main` `37a07d99` the same day, where M944 and M945 were taken by another session and the three entries of this session moved up by two.
+- **Symptom:** `apps/alert-worker/scripts/loadtest.ts` (the worker's own Evaluator on a synthetic market: 950 tickers, 750
+  sessions, 45 brokers, 10,000 alerts of which 40% on Flow lines, CPU of the session's container): the first reading 27.5 s,
+  every live reading 26-28 s (the budget 5 s of the 15 s cycle), the evening's publish 29.7 s, a reading with nothing new
+  1.1 s; RSS to 2.25 GB. At 3,000 alerts: price-indicator alerts 0.8 ms each, Flow alerts 4 ms each.
+- **Root cause (verified, CPU profile):** every reading rebuilt every pair's Calc and recomputed every alert whose frame's
+  stamp moved, and a live bar moved every stamp: a Flow alert, which reads its broker data dates only (`engine.ts`), was
+  recomputed at every live bar with its broker rows, Top-N ranking and series built again (`flow.ts` build, topOf,
+  cohort: 30% of the time); the published bars were converted again at every reading (`market.ts` arr); IHSG's bars were
+  read once per pair, not once per reading.
+- **General class:** a reading recomputed on a change of something it does not read (the stamp wider than the inputs),
+  the cost growing with every alert. It reaches every alert reading daily data (Flow) and every pair's frame.
+- **Solution:** the published bars converted once per published file; IHSG read once a reading; the Calc built only when an
+  alert of the frame is computed again; a Flow alert's frame takes no live bar, so its stamp and kept reading hold until
+  the files change. After: a live reading 3.3-4.1 s, a quiet one 0.19-0.24 s, the same firings in every scenario, the heap
+  held stable (about 820 MB). `CycleReport.read` counts the readings computed; `tests/loop.test.ts` locks it by count.
+- **Further fix (the user 2026-12-18: "Consult stronger model, buat alert worker jadi efisien dan murah"; a helper agent of the
+  stronger model, commits `43c2bbcc`, `1d491e62`, `8ffcdf5a`, `4191cd7b`, `734188a8`, `c04ed6b2`, `30907e9d`, `72617731`, `c99b28ec`, `0dac71a4`, `4e346d2e`, `fa9034cd`, merged in `c2038daf`):** a kept reading holds only the
+  signal and message values of the bars its state has not read (not the frame's Calc); a condition bound once without
+  IHSG's bars; a series read once per Calc for every alert of the frame, the Calc's memos released once its alerts are
+  read; the Flow rows and Top-N caches let go after a frame is read (`trimFlowShare`, alert worker only), the computed lines
+  kept; a test's signal computed on the bars the engine reads plus each rule's reach; TerminalHistory keeps the decoded
+  files while terminal-api names the same ones and spreads the refreshes; `MALLOC_ARENA_MAX=2` and a 64 MB file cache in the
+  image. At 10,000 alerts (40% a price against a Flow line): a live reading 1.7-2.0 s (was 6.4-7.5 s), held heap 217-251 MB
+  (was 892-972), RSS 657-858 MB (was 1,815-2,447); the firings and states the same in every scenario by digest (checked
+  again by the main session on the merged branch). Estimated cost: ~US$1.1 a month idle, ~$4.4 at 1,000 alerts, ~$7.7 at
+  10,000 (was ~$20-26).
+- **Status:** fixed in `6140113a` and the commits above, not deployed; tested by its author only (the helper agent's 60
+  worker tests and the load test's digests; the main session's rerun on `c2038daf`). Open parts (EXEC-ALERT-LINE-GAP): the
+  cycle time watched on `/health` (built, `c76f42e5`); caching resolved series across readings (~12% of a reading) left as
+  the next step.
+- **Lesson:** a cached reading is keyed by what it reads, not by everything that changed; a scale is measured before it is
+  offered.
+
+### M950 — The Terminal's Above By / Below By on Donchian's bands read the band of the same session, which holds that session's own high or low, while its Greater Than and Crossing on the same band read the session before (found 2026-12-18 by the builder of EXEC-ALERT-LINE-GAP step 6; fixed in the shared core the same day, not deployed; tested by its author only)
+
+- **Symptom:** in the Terminal's alert dialog (step 5, `a4d26ca2`), "Close Above By X Donchian Upper" can never fire for X
+  above 0, and "Close Below By X Donchian Lower" never; the same band's "Close Greater Than Upper" fires. Measured on the
+  Screener core (synthetic ticker of 400 sessions, Donchian 20): gap in percent of the close against the same-session
+  upper band is at most −0.011 % on every session (0 of 380 above 0); against the band of the session before, 33 of 380.
+- **Root cause (verified in the code):** Donchian's upper band of a session is the highest high of its 20 sessions,
+  that session included, so it is at or above that session's close. The registry marks it with `price_compare_lag`
+  (I10 upper `gt` 1, lower `lt` 1), and the core reads the band at the session before when the close is compared with
+  it in a STATE or EVENT (`screener/src/core/condition.ts` `lagged`, `metrics.ts laggedSeries`). The transform `gap`
+  reads the line it is given at the session itself (`transforms.ts` case `gap`, `of.full(t)`), and the dialog gives it
+  the band as drawn (`terminal/src/app/alertModel.ts lineCondition`, `side(c.target)`): two readings of one band in one
+  dialog.
+- **General class:** a comparison of the price with a line read in two places, one of which applies the registry's
+  comparison lag and one not. Only I10's two bands carry a lag in the registry today.
+- **Solution (Screener and Backtest, step 6):** the card gives gap `lag(band, 1)` on the side the registry lags
+  (`screener/src/forms.ts gapLagged`), and names it "Close above upper (prior session) by", as its "Close above upper
+  (prior session)" does (`entries.ts lineWords`); `tests/page/line-gap.test.ts`, `backtest-worker/tests/grammar.test.ts`
+  (`gap_price_above_prior_band`, parity with the Screener on the data cut at each day). **Open (the Terminal):** the
+  dialog would give the same `lag(line, 1)` for an output whose registry lag is 1 on that side, or the core's gap would
+  apply its line's comparison lag (then the Screener card's own lag goes, and every saved gap condition on I10 changes):
+  which one is a decision for the owner of EXEC-ALERT-LINE-GAP (the Terminal dialog and the alert worker read it).
+- **Solution taken (the owner, 2026-12-18, by AGENTS.md's layer rule: the core owns how the price is compared with a
+  line):** the core's VALUE test of a `gap` reads its line at the session before where the line's `compareLag` says so for
+  the test's direction (`screener/src/core/condition.ts` `bindValue`: Above By `gt`/`ge` reads `compareLag.gt`, Below By
+  `lt`/`le` `compareLag.lt`; a range reads it as given), the same rule as `bindCompare`'s `lagged`. Every client sends the
+  line as drawn (the Terminal's dialog, the Screener and Backtest cards: `forms.ts` no longer wraps it; a written
+  `lag(line, 1)` reads the same, the lag transform carrying no compare lag, and opens the same card); the definition keeps
+  the line as drawn. It covers every line with a comparison lag, Donchian's bands and `rolling_max`/`rolling_min` of the
+  high and low, in the alert worker, the Screener, the Backtest. Tests: `screener/tests/core/alert-operators.test.ts`
+  (M950: plain equals written lag, it fires; Below By on the upper band reads the session's own band),
+  `tests/page/line-gap.test.ts`, `backtest-worker/tests/grammar.test.ts` (`gap_price_above_band`, parity on the data cut
+  at each day), the alert worker's suite (61).
+- **Status:** fixed in the shared core, not deployed; tested by its author only.
+- **Lesson:** a new comparison of the price with a line reads the line the way the existing comparisons of that line do
+  (its comparison lag), or says why not.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',

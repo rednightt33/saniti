@@ -11,9 +11,15 @@
                                  edge-bff's live_redis_url; without it the alerts read the published bars only (the
                                  newest bar is then the last published one, closed: a bar or minute trigger waits for it)
    ALERT_EVAL_SECONDS            seconds between two readings of every alert (default 15, 5..300)
+   ALERT_CYCLE_BUDGET_MS         the longest one reading of every alert should take (default 5000, 100..300000; the
+                                 load test's budget, EXEC-ALERT-LINE-GAP step 7): /health counts the readings in a row
+                                 over it (slow_cycles), and edge-bff's watcher (app/alert_health.py) tells Telegram
    ALERT_REFRESH_SECONDS         seconds a ticker's published files are kept before terminal-api is asked again
                                  (default 300, 30..3600; files are cached by hash, so a reread is one manifest)
-   ALERT_CACHE_BYTES             memory cache of published files (default 268435456)
+   ALERT_CACHE_BYTES             memory cache of the published files as downloaded (gzip; default 67108864). The worker
+                                 keeps each ticker's decoded bars itself and reads a file again only when terminal-api
+                                 names a new one (market.ts TerminalHistory), so this cache serves little: a price file
+                                 two frames of a ticker share. It was 256 MB, held for as long as the process ran
    ALERT_DOWNLOAD_CONCURRENCY    HTTP requests in flight to terminal-api and the bucket (default 6)
    ALERT_HTTP_TIMEOUT_MS         longest one HTTP request may take (default 20000)
    ALERT_MAX_REQUEST_BYTES       bytes of one request body (default 16777216: a feed of every alert of a site)
@@ -24,7 +30,7 @@ import type { TerminalOptions } from '../../backtest-worker/src/terminal.ts';
 export const KEY_MIN_LENGTH = 32;
 export interface Config {
   port: number; workerKey: string; terminal: TerminalOptions; redisUrl: string | null;
-  evalSeconds: number; refreshSeconds: number; maxRequestBytes: number;
+  evalSeconds: number; refreshSeconds: number; maxRequestBytes: number; cycleBudgetMs: number;
 }
 
 export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
@@ -51,8 +57,9 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   return {
     port: whole('PORT', 8080, 1, 65535), workerKey, redisUrl: redis || null,
     evalSeconds: whole('ALERT_EVAL_SECONDS', 15, 5, 300), refreshSeconds: whole('ALERT_REFRESH_SECONDS', 300, 30, 3600),
+    cycleBudgetMs: whole('ALERT_CYCLE_BUDGET_MS', 5000, 100, 300000),
     maxRequestBytes: whole('ALERT_MAX_REQUEST_BYTES', 16 * 1024 * 1024, 1024, 256 * 1024 * 1024),
-    terminal: { url, proxyKey, cacheBytes: whole('ALERT_CACHE_BYTES', 256 * 1024 * 1024, 0, 4 * 1024 ** 3),
+    terminal: { url, proxyKey, cacheBytes: whole('ALERT_CACHE_BYTES', 64 * 1024 * 1024, 0, 4 * 1024 ** 3),
       concurrency: whole('ALERT_DOWNLOAD_CONCURRENCY', 6, 1, 64), retries: 2, retryBaseMs: 300, timeoutMs, fileOrigin: origin,
       maxFileBytes: whole('ALERT_MAX_INFLATED_BYTES', 256 * 1024 * 1024, 1024 * 1024, 2 * 1024 ** 3) },
   };
@@ -60,4 +67,4 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
 
 /** The configuration without its secrets (the start-up log line). */
 export const describeConfig = (c: Config) => ({ port: c.port, terminal_url: c.terminal.url, live: !!c.redisUrl, eval_seconds: c.evalSeconds,
-  refresh_seconds: c.refreshSeconds, cache_bytes: c.terminal.cacheBytes, concurrency: c.terminal.concurrency });
+  refresh_seconds: c.refreshSeconds, cycle_budget_ms: c.cycleBudgetMs, cache_bytes: c.terminal.cacheBytes, concurrency: c.terminal.concurrency });

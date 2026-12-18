@@ -25,7 +25,7 @@ const LOG_DAYS: [number, string][] = [[1, 'Today'], [7, '7D'], [30, '30D'], [90,
 const msg = (e: unknown, dflt: string) => (e instanceof AlertsError ? e.message : dflt);
 
 export function start(api: Api, PAGE: HTMLElement) {
-  let alerts: Alert[] = [], limits: Limits | null = null, held = 0, events: AlertEvent[] = [], unread = 0, failed: string | null = null;
+  let alerts: Alert[] = [], limits: Limits | null = null, held = 0, lineHeld = 0, events: AlertEvent[] = [], unread = 0, failed: string | null = null;
   let tab: 'alerts' | 'log' = 'alerts', group: M.Group | 'all' = 'all', ticker = '', kind: M.Kind | '' = '', query = '';
   let savedSettings: Settings | null = null;
   let eventsDays = 0, logBusy = false;
@@ -66,7 +66,7 @@ export function start(api: Api, PAGE: HTMLElement) {
       if (seq !== loadSeq) return false;
       const newest = g.events.reduce((m, x) => Math.min(m, x.event_id), Infinity);
       const older = days === eventsDays && events.length > g.events.length ? events.filter(x => x.event_id < newest) : [];
-      alerts = l.alerts; limits = l.limits; held = l.held ?? l.alerts.length; unread = g.unread; failed = null; stale = null;
+      alerts = l.alerts; limits = l.limits; held = l.held ?? l.alerts.length; lineHeld = l.line_held ?? 0; unread = g.unread; failed = null; stale = null;
       events = [...g.events, ...older]; eventsDays = days;
       logTotal = g.total ?? g.events.length; logMore = older.length ? logMore : !!g.more;
     } catch (e) {
@@ -146,7 +146,9 @@ export function start(api: Api, PAGE: HTMLElement) {
       <td class="mono">${esc(M.whenWords(a.last_fired_at))}</td><td class="mono">${esc(M.dateWords(a.expires_at))}</td>
       <td class="act"><button class="iconbtn sm" data-act="menu" aria-label="Actions for ${esc(a.name)}" aria-haspopup="menu">${ic('more')}</button></td></tr>`).join('');
     const none = `<tr class="norow"><td colspan="10" class="empty">No alert matches the filters. <button class="lnk" data-act="clear">Clear filters</button></td></tr>`;
-    const used = limits?.plan_limited ? `${held} of ${limits.alerts} alerts used` : `${held} alert${held === 1 ? '' : 's'} · no limit`;
+    // UD465 (ALERT_LINE_GAP_MOCKUP box 3): the plan's line alerts beside its alerts, "9 of 25 alerts used · 5 of 5 line alerts"
+    const used = limits?.plan_limited ? `${held} of ${limits.alerts} alerts used${typeof limits.line_alerts === 'number' ? `${DOT}${lineHeld} of ${limits.line_alerts} line alerts` : ''}`
+      : `${held} alert${held === 1 ? '' : 's'} · no limit`;
     return `<div class="card tcard">${flt}${bulk}<div class="tbl-wrap"><table class="tbl o1"><thead><tr>
       <th class="chk"><input type="checkbox" data-act="pickall" aria-label="Select every alert shown" ${all ? 'checked' : ''}></th>${th('name', 'l')}${th('ticker', 'l')}${th('tf', 'l')}${th('trigger', 'l')}
       <th class="l">Sends</th>${th('status', 'l')}${th('last')}${th('exp')}<th class="act"></th></tr></thead><tbody>${rows.length ? body : none}</tbody></table></div>

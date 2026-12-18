@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as G from '../../edge-bff/screener/scripts/build-screener-registry.mjs';
 import { Calc } from '../../edge-bff/backtest/src/core/conditions.ts';
-import { LINE_GROUPS, drawingCondition, drawingOps, kindOf, lineCondition, lineOps, signalCondition } from '../../edge-bff/terminal/src/app/alertModel.ts';
+import { GAP_OPS, GAP_UNITS, LINE_GROUPS, drawingCondition, drawingOps, kindOf, lineCondition, lineOps, signalCondition } from '../../edge-bff/terminal/src/app/alertModel.ts';
 import type { LineChoice, Source } from '../../edge-bff/terminal/src/app/alertModel.ts';
 import { AlertError, checkConditions, readCondition } from '../src/conditions.ts';
 import KINDS from '../../edge-bff/shared/alert-output-kinds.json' with { type: 'json' };
@@ -14,9 +14,23 @@ import { brokerColumns, market } from '../../backtest-worker/tests/lookahead/fix
 
 const B = (G as unknown as { fixture(o: object): Record<string, ArrayLike<number>> & { T: string[] } }).fixture({ seed: 5, bars: 300, start: '2024-06-03' });
 const calc = new Calc({ O: Array.from(B.O), H: Array.from(B.H), L: Array.from(B.L), C: Array.from(B.C), V: Array.from(B.V) }, undefined, { ticker: 'ALR', dates: B.T });
+/* every condition is read twice: on every bar, and (the loop's way, conditions.ts ReadContext.from) on the bars from a
+   given one only; the signal from that bar on is the same, wherever it starts (the first bars, the middle, the newest bar) */
+let tails = 0;
 const ok = (conds: unknown[], c: Calc = calc) => {
   const checked = checkConditions(conds);
-  return checked.conditions.map((x, k) => readCondition(c, { ...x, ...((conds[k] as { geometry?: unknown }).geometry ? { geometry: (conds[k] as { geometry?: unknown }).geometry } : {}) } as never, `c${k}`, { prev: {} }).signal);
+  return checked.conditions.map((x, k) => {
+    const cond = { ...x, ...((conds[k] as { geometry?: unknown }).geometry ? { geometry: (conds[k] as { geometry?: unknown }).geometry } : {}) } as never;
+    const whole = readCondition(c, cond, `c${k}`, { prev: {} }).signal, n = whole.length;
+    for (const from of [0, 1, 2, 7, 40, n >> 1, n - 30, n - 3, n - 2, n - 1, n]) {
+      if (from < 0 || from > n) continue;
+      const part = readCondition(c, cond, `c${k}`, { prev: {}, from }).signal;
+      assert.equal(part.length, n);
+      assert.deepEqual(Array.from(part.subarray(from)), Array.from(whole.subarray(from)), `condition ${JSON.stringify(conds[k])} read from bar ${from}`);
+      tails++;
+    }
+    return whole;
+  });
 };
 const close: Source = { kind: 'price', field: 'close' };
 const rsi: Source = { kind: 'indicator', indicator: 'I13', output: 'rsi', params: { length: 14, source: 'close' } };
@@ -26,17 +40,28 @@ const bbU: Source = { kind: 'indicator', indicator: 'I27', output: 'upper', para
 
 test('the thirteen on a price, against a number, an indicator line and a channel', () => {
   for (const g of LINE_GROUPS) for (const { op } of g.ops) {
+    if (GAP_OPS.includes(op)) continue;                       // a line only: below, in each unit
     const c: LineChoice = { source: close, op, target: { value: Number(B.C[150]) }, upper: bbU, lower: bbL, amount: 10, bars: 5 };
     const [sig] = ok([lineCondition(c)]);
     assert.equal(sig.length, B.T.length, op);
     if (op === 'gt' || op === 'crosses') assert.ok(sig.reduce((a, b) => a + b, 0) > 0, `${op} fires somewhere`);
   }
+  // EXEC-ALERT-LINE-GAP: Above By / Below By on a price against a line on the price chart, in each unit (the dialog offers no
+  // number as their target, and nothing but a price as what they read: lineOps)
+  for (const op of GAP_OPS) for (const { v: gapUnit } of GAP_UNITS) {
+    const [sig] = ok([lineCondition({ source: close, op, target: sma, amount: gapUnit === 'price' ? 10 : 1, gapUnit, gapN: 20 })]);
+    assert.equal(sig.length, B.T.length, `${op} ${gapUnit}`);
+    assert.ok(sig.reduce((a, b) => a + b, 0) > 0, `${op} ${gapUnit} fires somewhere`);
+  }
   ok([lineCondition({ source: close, op: 'crosses_above', target: sma })]);
 });
 
 test('the thirteen on an oscillator and its smoothing line; the percent moves off where the unit can be below zero', () => {
-  for (const g of LINE_GROUPS) for (const { op } of g.ops)
+  // every condition the dialog offers on the oscillator (not those it shows off: Above By / Below By read a price only)
+  const offered = lineOps(rsi, 'index_0_100').filter(o => !o.off).map(o => o.op);
+  for (const op of offered)
     ok([lineCondition({ source: rsi, op, target: { value: 50 }, upper: { value: 70 }, lower: { value: 30 }, amount: 5, bars: 3 })]);
+  assert.deepEqual(lineOps(rsi, 'index_0_100').filter(o => GAP_OPS.includes(o.op)).map(o => !!o.off), [true, true]);
   ok([lineCondition({ source: rsi, op: 'crosses', target: smooth })]);
   assert.equal(lineOps(rsi, 'index_0_100').find(o => o.op === 'moving_up_pct')!.off, null);
   assert.match(lineOps({ kind: 'indicator', indicator: 'I06', output: 'histogram', params: {} }, 'oscillator').find(o => o.op === 'moving_up_pct')!.off!, /no meaning/);
@@ -150,4 +175,8 @@ test('every output with an alert kind is one the worker reads (an output it cann
 test('the check above finds an offered output the worker cannot read (its self-test)', () => {
   for (const source of [{ kind: 'indicator', indicator: 'I68', output: 'breakout_up', params: {} }, { kind: 'flow', metric: 'FL50', output: 'verdict', params: {} }] as Source[])
     assert.throws(() => checkConditions([signalCondition({ source, way: 'starts' })]), (e: unknown) => e instanceof AlertError && /\.(indicator|metric)$/.test(e.field));
+});
+
+test('every condition above was also read on its newest bars only, with the same signal there', () => {
+  assert.ok(tails > 500, `${tails} readings from a bar on`);
 });

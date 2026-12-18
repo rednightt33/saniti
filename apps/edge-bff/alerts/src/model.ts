@@ -92,6 +92,14 @@ function testWords(t: Record<string, any>): string {
       const cat = OUTS.get(`${m.of?.indicator}.${m.of?.output}`)?.categories?.find(c => c.key === to)?.label || to;
       return `${of} changes to ${cat}`;
     }
+    // EXEC-ALERT-LINE-GAP (ALERT_LINE_GAP_MOCKUP box 2): "Low Below By 3% SMA", "Close Above By 2 std dev VWAP Rolling"; the bars
+    // of a Std dev unit only when not the default 20 (the Terminal's name, alertModel.ts lineName)
+    if (m.fn === 'gap') {
+      const n = NUM.format(Math.abs(Number(t.value))), u = String(m.args?.unit ?? 'pct'), bars = Number(m.args?.length ?? 20);
+      const by = u === 'pct' ? `${n}%` : u === 'sd' ? `${n} std dev${bars !== 20 ? ` over ${bars} bars` : ''}` : n;
+      const base = String(m.args?.base ?? 'close');
+      return `${base[0].toUpperCase()}${base.slice(1)} ${opWords(t.op === 'ge' ? 'above_by' : 'below_by')} ${by} ${of}`;
+    }
     if (m.fn === 'change' || m.fn === 'change_pct')
       return `${of} ${opWords(`moving_${t.op === 'ge' ? 'up' : 'down'}${m.fn === 'change_pct' ? '_pct' : ''}`)} ${NUM.format(Math.abs(Number(t.value)))}${m.fn === 'change_pct' ? '%' : ''} in ${m.args?.bars} bars`;
   }

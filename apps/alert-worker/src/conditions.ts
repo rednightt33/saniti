@@ -32,7 +32,7 @@ import { ScreenerError } from '../../edge-bff/screener/src/core/errors.ts';
 import { FLOW_BY_ID, readsFlow } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import { resolveSeries } from '../../edge-bff/screener/src/core/metrics.ts';
 import type { ResolvedSeries, TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
-import { GRAMMAR_DEFAULTS, checkTest, flowRefs, seriesOfRef } from '../../backtest-worker/src/grammar.ts';
+import { GRAMMAR_DEFAULTS, checkTest, flowRefs, seriesOfRef, trimFlowShare } from '../../backtest-worker/src/grammar.ts';
 import type { GrammarLimits } from '../../backtest-worker/src/grammar.ts';
 import { hasD } from '../../backtest-worker/src/pit/evaluate.ts';
 import { isD } from '../../backtest-worker/src/pit/spec.ts';
@@ -66,7 +66,38 @@ export interface TestCondition { kind: 'test'; test: Test }
 export interface DrawingRef { set_id: string; drawing_id: string; level?: number }
 export interface DrawingCondition { kind: 'drawing'; subject: Record<string, unknown>; op: string; drawing: DrawingRef; geometry?: AlertDrawing | null }
 export type AlertCondition = TestCondition | DrawingCondition;
-export interface Checked { reads_flow: boolean; conditions: AlertCondition[] }
+/** reads_flow: a condition reads broker data (a Flow series); reads_bars: one reads the ticker's own bars (a price, an
+    indicator, a pattern, a transform of one, a drawing's price subject). An alert that reads both is read on the live bar
+    against the latest published Flow values and again when the day's broker data is out (EXEC-ALERT-LINE-GAP decisions 6
+    and 7; engine.ts); one that reads broker data only, at its data dates. */
+export interface Checked { reads_flow: boolean; reads_bars: boolean; line_gap: boolean; conditions: AlertCondition[] }
+/** line_gap: a condition reads a price's distance from a line (the shared grammar's transform `gap`: Above By / Below By).
+    edge-bff counts such an alert, and one that reads both bars and Flow data, within the plan's line alerts (UD465). */
+export function readsGap(x: unknown): boolean {
+  if (Array.isArray(x)) return x.some(readsGap);
+  if (!isObj(x)) return false;
+  return (x.kind === 'transform' && x.fn === 'gap') || Object.values(x).some(readsGap);
+}
+/** Whether a checked reference tree names the ticker's own bars: a price, an indicator or a pattern anywhere in it (a
+    Flow series reads broker data; a transform reads its operands). */
+export function readsBars(x: unknown): boolean {
+  if (Array.isArray(x)) return x.some(readsBars);
+  if (!isObj(x)) return false;
+  if (x.kind === 'price' || x.kind === 'indicator' || x.kind === 'pattern') return true;
+  if (x.kind === 'flow') return false;
+  return Object.values(x).some(readsBars);
+}
+/** Whether a checked test reads the ticker's own bars, from the grammar's own account of what each series reads (a
+    resolved series' `inputs`: a transform that reads the close itself, as a distance from a line does, counts though it
+    names no price); a test the binding does not take here (a point-in-time Flow version) by its references. */
+function testReadsBars(test: unknown, limits: GrammarLimits): boolean {
+  if (readsBars(test)) return true;
+  if (hasD(test)) return false;
+  try {
+    const b = bindCondition({ id: 'bars', enabled: true, test } as unknown as ConditionDef, 'bars', { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, oneStock: true });
+    return b.series.some(r => (r.inputs ?? []).length > 0);
+  } catch { return false }
+}
 
 /** A grammar refusal (the Backtest's ValidationError or the Screener's ScreenerError) as an AlertError, with `rename`
     applied to its field and words (a channel checked as its sides names the channel's own fields). */
@@ -193,17 +224,19 @@ export function appearsOf(t: unknown): unknown {
 export function checkConditions(conditions: unknown, limits: GrammarLimits = GRAMMAR_DEFAULTS): Checked {
   if (!Array.isArray(conditions) || conditions.length < 1 || conditions.length > MAX_CONDITIONS)
     bad('conditions', `conditions is a list of 1 to ${MAX_CONDITIONS} conditions, all read on the same bar.`);
-  let flow = false;
+  let flow = false, bars = false;
   const out = (conditions as unknown[]).map((c, k): AlertCondition => {
     const field = `conditions[${k}]`;
     if (!isObj(c) || (c.kind !== 'test' && c.kind !== 'drawing')) return bad(`${field}.kind`, `${field} is {"kind": "test", "test": {...}} or {"kind": "drawing", "subject": ..., "op": ..., "drawing": {...}}.`);
     if (c.kind === 'test') {
       const test = checkAlertTest(appearsOf(c.test), field, limits);
       flow ||= flowRefs(test, `${field}.test`).length > 0;
+      bars ||= testReadsBars(test, limits);
       return { kind: 'test', test };
     }
     const subject = checkSubject(c.subject, `${field}.subject`, limits);
     flow ||= flowRefs(subject, `${field}.subject`).length > 0;
+    bars ||= testReadsBars({ kind: 'state', lhs: subject, op: 'gt', rhs: { value: 0 } }, limits);
     const d = c.drawing as Record<string, unknown> | undefined;
     if (!isObj(d) || typeof d.set_id !== 'string' || typeof d.drawing_id !== 'string')
       bad(`${field}.drawing`, `${field}.drawing is {"set_id": "chart" | "flow" | "pane_<16 hex>", "drawing_id": "...", "level"?: number}.`);
@@ -217,10 +250,21 @@ export function checkConditions(conditions: unknown, limits: GrammarLimits = GRA
     const drawing: DrawingRef = { set_id: d!.set_id as string, drawing_id: d!.drawing_id as string, ...(typeof d!.level === 'number' ? { level: d!.level as number } : {}) };
     return { kind: 'drawing', subject, op: String(c.op), drawing };
   });
-  return { reads_flow: flow, conditions: out };
+  return { reads_flow: flow, reads_bars: bars, line_gap: readsGap(out), conditions: out };
 }
 
 /* ---- reading on every bar -------------------------------------------------------------------------------------------- */
+
+/** A frame's Calc when its alerts have been read: what it computed for them is let go (every indicator output and series,
+    this file's own shared series). A reading builds a new Calc, so nothing reads these again; but a Calc itself can stay
+    (the Flow computations shared across a ticker's live bars were built on one, grammar.ts tickerFlow), and with it
+    everything it computed for its alerts stayed (the load test of 2026-12-18: the heap it held). */
+export function releaseCalc(c: Calc): void {
+  c.memo.clear(); c.seriesMemo.clear(); c.flowMemo.clear();
+  SERIES_OF.delete(c); DATA_DAYS.delete(c);
+  // the Flow lines computed for them are in the shared memo; the rankings they were computed from go
+  if (c.meta.flowShare) trimFlowShare(c.meta.flowShare);
+}
 
 /** One condition on every bar: its signal and, for the message, its subject and its other side per bar. */
 export interface ConditionRead { signal: Uint8Array; value: ArrayLike<number | null | undefined> | null; target: ArrayLike<number | null | undefined> | number | null }
@@ -231,9 +275,15 @@ export function currentOnlyIn(r: ResolvedSeries): boolean {
   return (r.key.match(/FL\d+/g) ?? []).some(id => (FLOW_BY_ID[id] as { current_only?: boolean } | undefined)?.current_only === true);
 }
 
-/** The bars of a Calc with broker data (its broker rows' dates): a Flow alert's evaluation points. */
+/** The bars of a Calc with broker data (its broker rows' dates): a Flow alert's evaluation points. One array per Calc,
+    shared by its alerts (never written after it is made). */
+const DATA_DAYS = new WeakMap<Calc, Uint8Array>();
 export function dataDaysOf(c: Calc): Uint8Array {
-  const dates = c.meta.dates ?? [], cols = c.meta.broker?.columns, out = new Uint8Array(dates.length);
+  let out = DATA_DAYS.get(c);
+  if (out) return out;
+  const dates = c.meta.dates ?? [], cols = c.meta.broker?.columns;
+  out = new Uint8Array(dates.length);
+  DATA_DAYS.set(c, out);
   if (!cols) return out;
   const have = new Set(cols.dates);
   for (let i = 0; i < dates.length; i++) out[i] = +have.has(dates[i]);
@@ -257,37 +307,77 @@ export function currentOnlySeries(s: ArrayLike<number | null | undefined>, key: 
   return out;
 }
 
-export interface ReadContext { limits?: GrammarLimits; prev: NonNullable<AlertState['prev']> }
+/** `from`: the first bar whose signal the caller reads (the loop: the bars its state has not read, loop.ts tailOf). A
+    test's signal is then computed on those bars only, from the same series on every bar: each rule of the grammar reads
+    a bar and a known number of bars before it (signalReach), so a bar's signal is the same computed on the bars from
+    `from` minus that reach as on every bar (tests/dialog-contract.test.ts reads every condition both ways). The signal
+    before `from` is 0 and not to be read. Not given: every bar. */
+export interface ReadContext { limits?: GrammarLimits; prev: NonNullable<AlertState['prev']>; from?: number }
+
+/** The bars before a bar that a bound test's signal on it reads: 1 for a comparison, a cross or a channel (the bar
+    before; conditions.ts compare and channel), the window's length more for a test over a window (condition.ts
+    conditionSignal), `within` more for an event read through its window (readCondition). */
+export function signalReach(b: BoundCondition): number {
+  if (b.window) return b.window.length + signalReach(b.window.inner);
+  const w = b.test.kind === 'event' ? Number((b.test as { within?: number }).within ?? 1) : 0;
+  return 1 + (Number.isFinite(w) && w > 0 ? Math.ceil(w) : 0);
+}
+const sliced = (s: ArrayLike<number | null | undefined>, start: number): ArrayLike<number | null | undefined> =>
+  Array.isArray(s) ? s.slice(start) : Array.prototype.slice.call(s, start);
 
 /** A condition on every bar of the Calc (its dates are the timeframe's bar keys). */
+const BOUND = new Map<string, BoundCondition>(), BOUND_MAX = 50_000;
+const SERIES_OF = new WeakMap<Calc, Map<string, ArrayLike<number | null | undefined>>>();
 export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx: ReadContext): ConditionRead {
   const limits = ctx.limits ?? GRAMMAR_DEFAULTS, n = c.n, dates = c.meta.dates ?? [];
   let days: Uint8Array | null = null;
+  // a series is read once per Calc, whichever of the frame's alerts asks first (SERIES_OF: its key is the grammar's own,
+  // the resolved series'); a current-only Flow value is each alert's own (its stored `prev`)
+  let shared = SERIES_OF.get(c);
+  if (!shared) SERIES_OF.set(c, shared = new Map());
   const series = (ref: unknown, r?: ResolvedSeries) => {
-    let s: ArrayLike<number | null | undefined>;
+    const own = !!r && currentOnlyIn(r);
+    let s = r && !own ? shared.get(r.key) : undefined;
+    if (s) return s;
     try { s = seriesOfRef(c, ref, field, limits) } catch (e) { throw asAlert(e) }
-    if (r && currentOnlyIn(r)) s = currentOnlySeries(s, r.key, dates, days ??= dataDaysOf(c), ctx.prev);
+    if (r && own) return currentOnlySeries(s, r.key, dates, days ??= dataDaysOf(c), ctx.prev);
     // ERRORS T-07: a Flow value on a session without broker data is the last one known (only the past), so a cross or a
     // change on the next data day compares with the data day before it instead of reading nothing
-    else if (r && readsFlow(r)) s = carried(s);
+    if (r && readsFlow(r)) s = carried(s);
+    if (r) shared.set(r.key, s);
     return s;
   };
   if (cond.kind === 'test') {
-    const index: TickerBars | undefined = c.meta.index ? { ticker: 'IHSG', dates: [...c.meta.index.dates], bars: c.meta.index.bars } : undefined;
-    let b: BoundCondition;
-    try { b = bindCondition({ id: field, enabled: true, test: cond.test } as ConditionDef, field, { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, index, oneStock: true }) }
-    catch (e) { throw asAlert(e) }
+    // the binding depends on the test, not on the bars (conditionSignal reads every series through `full` below; IHSG's
+    // bars serve a vs-index transform when it computes, in seriesOfRef, so the binding takes none: metrics.ts
+    // resolveSeries "validation needs none"): kept per test (EXEC-ALERT-LINE-GAP, the load test of 2026-12-18: a live
+    // reading bound every alert again, 10% of its time; a binding that held IHSG's dates kept a copy of them per alert)
+    const bk = `${field}|${limits.capBudgetMs}|${limits.withinMax}|${JSON.stringify(cond.test)}`;
+    let b = BOUND.get(bk);
+    if (!b) {
+      try { b = bindCondition({ id: field, enabled: true, test: cond.test } as ConditionDef, field, { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, oneStock: true }) }
+      catch (e) { throw asAlert(e) }
+      if (BOUND.size >= BOUND_MAX) BOUND.clear();
+      BOUND.set(bk, b);
+    }
     const memo = new Map<string, ArrayLike<number | null | undefined>>();
     const full = (r: ResolvedSeries) => { let s = memo.get(r.key); if (!s) { s = series(r.ref, r); memo.set(r.key, s) } return s };
-    const raw = conditionSignal(b, full, n);
+    // the bars the signal is computed on: every bar, or (ReadContext.from) the bars the caller reads with the bars before
+    // them the test's rules reach (two more than that: a margin that costs two bars)
+    const start = ctx.from === undefined ? 0 : Math.max(0, Math.min(n, ctx.from) - signalReach(b) - 2), m = n - start;
+    const part = new Map<string, ArrayLike<number | null | undefined>>();
+    const tail = (r: ResolvedSeries) => { let s = part.get(r.key); if (!s) { s = sliced(full(r), start); part.set(r.key, s) } return s };
+    const raw = conditionSignal(b, start ? tail : full, m);
     if (!raw) throw new AlertError('CONDITION_UNAVAILABLE', `${field}.test`, `${field}: this test has no per-bar value (a universe attribute or a cross-section value is read on the screen date only).`);
-    if (n) raw[0] = 0;
-    let signal = raw;
+    if (m && !start) raw[0] = 0;
+    let on = raw;
     if (b.test.kind === 'event') {
       const w = (b.test as { within: number }).within;
-      signal = new Uint8Array(n);
-      for (let i = 0, on = -1e9; i < n; i++) { if (raw[i]) on = i; signal[i] = +(i - on < w) }
+      on = new Uint8Array(m);
+      for (let i = 0, last = -1e9; i < m; i++) { if (raw[i]) last = i; on[i] = +(i - last < w) }
     }
+    let signal = on;
+    if (start) { signal = new Uint8Array(n); const f = Math.min(n, ctx.from as number); signal.set(on.subarray(f - start), f) }
     const t = b.test as { kind: string; rhs?: { value?: number }; signal?: { rhs?: { value?: number } } };
     const rhs = t.kind === 'state' ? t.rhs : t.kind === 'event' ? t.signal?.rhs : undefined;
     const value = b.series.length ? full(b.series[0]) : null;

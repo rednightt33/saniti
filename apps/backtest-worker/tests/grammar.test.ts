@@ -40,6 +40,16 @@ const TESTS: Record<string, unknown> = {
   category_state: { kind: 'value', metric: { kind: 'transform', fn: 'in_categories', of: kamaState, args: { categories: 'yellow,yellow_green,green' } }, op: 'gt', value: 0.5 },
   category_change_within: { kind: 'window', mode: 'ever', length: 10, test: { kind: 'value', metric: { kind: 'transform', fn: 'category_change', of: kamaState,
     args: { changes: 'red>orange,orange>yellow,yellow>yellow_green,yellow_green>green,green>yellow_green,yellow_green>yellow,yellow>orange,orange>red' } }, op: 'gt', value: 0.5 } },
+  // EXEC-ALERT-LINE-GAP step 6: the Screener's and the Backtest's "Close above / below <line> by" cards (screener forms.ts
+  // gapTest), in each unit: a percent above SMA(20), standard deviations below it over 30 sessions, a price amount above
+  // Donchian's prior upper band (the card reads it at the session before)
+  gap_pct_above: { kind: 'value', metric: { kind: 'transform', fn: 'gap', of: { kind: 'indicator', indicator: 'I01', output: 'sma', params: {} }, args: { unit: 'pct', base: 'close' } }, op: 'ge', value: 1 },
+  gap_sd_below: { kind: 'value', metric: { kind: 'transform', fn: 'gap', of: { kind: 'indicator', indicator: 'I01', output: 'sma', params: {} }, args: { unit: 'sd', base: 'close', length: 30 } }, op: 'le', value: -0.5 },
+  gap_price_above_prior_band: { kind: 'value', metric: { kind: 'transform', fn: 'gap', of: { kind: 'transform', fn: 'lag', of: { kind: 'indicator', indicator: 'I10', output: 'upper', params: { length: 20 } }, args: { bars: 1 } },
+    args: { unit: 'price', base: 'close' } }, op: 'ge', value: 0 },
+  // ERRORS M950: the band as drawn (the Terminal's alert and the cards send it so); the core reads it at the session before
+  gap_price_above_band: { kind: 'value', metric: { kind: 'transform', fn: 'gap', of: { kind: 'indicator', indicator: 'I10', output: 'upper', params: { length: 20 } },
+    args: { unit: 'price', base: 'close' } }, op: 'ge', value: 0 },
 };
 const U = { ...UNIVERSE_DEFAULTS, price_min: null, adv20_min_idr: null } as Definition['universe'];
 const calcOf = (t = A) => new Calc(t.bars as never, undefined, { ticker: t.ticker, dates: t.dates, index: { dates: IX.dates, bars: IX.bars as never } });
@@ -175,6 +185,24 @@ test('UD55: an RSI condition reaches back its effective window as the Screener m
   const k = calcOf();
   conditionSeries(k, cond('b', { kind: 'value', metric: { kind: 'indicator', indicator: 'I14', output: 'k', params: {} }, op: 'gt', value: 50 }), 'entry.conditions[0]');
   assert.equal(k.reach![last], 0);
+});
+
+/* EXEC-ALERT-LINE-GAP open part a: gap in standard deviations has a value 2 sessions after its line, but at bar i it reads
+   the line over the N sessions before i, so the trade flag reaches back the line's window and N (the Screener's lookback
+   rule, evaluate.ts lookbackSides), as the Screener marks the cell; in percent it reads the line at i only. */
+test('a gap condition reaches back its line\'s window and, in std dev, the N sessions before; the Screener marks its cell at the same bar', () => {
+  const sma = { kind: 'indicator', indicator: 'I01', output: 'sma', params: { length: 20 } }, last = A.dates.length - 1;
+  const gapOf = (args: Record<string, unknown>) => ({ kind: 'value', metric: { kind: 'transform', fn: 'gap', of: sma, args }, op: 'ge', value: -1e9 });
+  for (const [args, back] of [[{ unit: 'sd', base: 'close', length: 30 }, 30 + 19], [{ unit: 'pct', base: 'close' }, 19], [{ unit: 'sd', base: 'low', length: 5 }, 5 + 19]] as const) {
+    const c = calcOf(), test = gapOf(args);
+    conditionSeries(c, cond('a', test), 'entry.conditions[0]');
+    for (const i of [120, 300, last]) assert.equal(c.reach![i], i - back, `${JSON.stringify(args)} at bar ${i}`);
+    const cell = (d: number) => {
+      const row = rowOf(A, A.dates[last], {}, [{ code: 'PRICE_BREAK', action: 'STOCK_SPLIT', ex_date: A.dates[d], ratio_old: 1, ratio_new: 2, close_ratio: 0.5 }]);
+      return runScreen({ universe: U, conditions: [{ id: 'a', enabled: true, test }], logic: 'all' } as unknown as Definition, memoryEnv([A], IX, [row], A.dates[last])).rows[0].cells[0].remark;
+    };
+    assert.deepEqual([cell(last - back), cell(last - back + 1)], [null, 'PRICE_BREAK_IN_LOOKBACK'], JSON.stringify(args));
+  }
 });
 
 /* Re-check round 2 (agents_20261126-backtest, B2-1): a trade's price-distortion flags read the stock's own bars. With the

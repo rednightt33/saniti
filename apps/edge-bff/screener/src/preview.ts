@@ -15,9 +15,8 @@ import { cls, int, pct, price } from '../../shared/fmt.ts';
 import { headLogo, logo } from './logos.ts';   // the issuer logo of the head and the lookup (the user 2026-12-06)
 import { IC, ico } from './icons.ts';
 import { activeCards, ctx, definitionOf, entryOf, evalDate, presetOf, S, savedOf, ui } from './state.ts';
-import { formatOfOpt } from './entries.ts';
 import { dataChanged, screenedCards, screenedDefinition } from './run.ts';
-import { condText, optOf, shortName } from './forms.ts';
+import { condText, formatOfCard, optOf, shortName } from './forms.ts';
 import { brokerDataText, cellTitle, dayWord, eventText, flowDateTitle, methodText, remarkText, remarkTitle, T } from './texts.ts';
 import { colorOf } from './builder.ts';
 import { toast } from './dialogs.ts';
@@ -360,7 +359,7 @@ export function bindPreview() {
     const tk = S.pick; if (!tk) return;
     const a = previewAnswer(), A = screenedCards(), row = ctx.R?.rows.find(r => r.ticker === tk), last = a ? a.bars.c[a.bars.c.length - 1] : row?.last;
     const lines = A.map(c => { const x = a?.cells.find(y => y.id === c.id), e = entryOf(c), o = e && optOf(e, c), kind = o?.kind || (c.raw as any)?.kind;
-      const v = !x ? '—' : x.status === 'na' ? 'n/a' : kind === 'event' ? eventText(x, screenedTf(c)) : kind === 'state' ? (x.status === 'pass' ? 'yes' : 'no') : fmtValue(x.value, formatOfOpt(e, o));
+      const v = !x ? '—' : x.status === 'na' ? 'n/a' : kind === 'event' ? eventText(x, screenedTf(c)) : kind === 'state' ? (x.status === 'pass' ? 'yes' : 'no') : fmtValue(x.value, formatOfCard(e, c));
       const fd = readsFlow(c, e) && x?.eval_date ? ` (broker data of ${x.eval_date})` : '';
       return `${x?.status === 'pass' ? '✓' : x?.status === 'na' ? '–' : '✕'} ${condText(e, c, screenedTf(c))} → ${v}${fd}` });
     const text = `${tk} ${row?.name || ''} · ${price(last)} · evaluated ${a?.data.evaluation_date || ctx.catalog?.data.evaluation_date || ''}\n${lines.join('\n')}`;

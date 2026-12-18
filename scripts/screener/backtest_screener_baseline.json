@@ -1,19 +1,19 @@
 {
   "schema": 1,
   "about": "The approved state of apps/edge-bff/screener/src/core for scripts/screener/check_backtest_untouched.mjs (ERRORS M716): the tripwire passes a Screener core that differs from origin/main only while its content hash is screener_tree and, while the Backtest core and worker are the base's, the versions are these. Recorded after the release record and before the core and worker records; a further Screener core change needs a new record.",
-  "base_commit": "1630f254eddd9cabaad09e9c3c2b2dc89c476606",
-  "recorded_on": "0135c843eeef7408599686b76a01eee2bde75ff6",
+  "base_commit": "37a07d992ec43ae81632a6b4246168c3e21eb67b",
+  "recorded_on": "2263eb4814d798a25d017e267c24e310d45b7bd1",
   "recorded_at": "2026-12-18",
-  "engine_version": "c2ad8a30a718bd9f",
-  "base_engine_version": "73af5ddc639d9e98",
+  "engine_version": "e2c30fc8e9612412",
+  "base_engine_version": "c2ad8a30a718bd9f",
   "registry_version": "077fd717bb45c455",
-  "base_registry_version": "e2869279eca9c5a2",
-  "screener_tree": "6d4df5f3ff7f3912027dc57f7822b46285978df10dad35b4a14f233c56b7fdbd",
+  "base_registry_version": "077fd717bb45c455",
+  "screener_tree": "8033c382c4938b26b8f1934f6fed7cb5720b211ccbfd233c7c41cabeb477cb72",
   "screener_files": 25,
   "exec": {
-    "section": "EXEC-CHART-PATTERNS",
-    "decision": "Ok semua. Jalankan (the user 2026-12-18, EXEC-CHART-PATTERNS, after \"yes\" to the four questions); CP71 A \"A ya\"; CP74 A \"yes\"",
+    "section": "EXEC-ALERT-LINE-GAP",
+    "decision": "\"B — Ketiganya\" (alert, Screener and Backtest offer Above By / Below By, decision 3), \"Consult stronger model, buat alert worker jadi efisien dan murah\" (the shared Flow computation and binding cache), and the mockup v1 approval \"aight G thats good\"",
     "date": "2026-12-18"
   },
-  "note": "screener-registry.json regenerated for I68's registry row (the hidden_types and status params, Show without Active only); the Screener computes no I68 (terminal_only) Re-recorded for CP80 (the user 2026-12-18: I68 draws an area for every pattern; the drawing only, no output changed)."
+  "note": "the transform gap (Above By / Below By) with its lookback and cost (argsRead, lookbackOperands), the core reading a gap's line at its compareLag (ERRORS M950), TickerFlow.carry and flowShare for the alert worker's intraday Flow reading"
 }

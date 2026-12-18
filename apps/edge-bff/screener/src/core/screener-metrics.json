@@ -593,6 +593,58 @@
       "interpretation": "A change of category on the session, several changes joined by OR (yellow-green to green, or yellow to green); in a window (ever in the last N sessions), such a change within N sessions.",
       "misuse": "Only a change from the session before to the session itself (directly), not one spread over several sessions.",
       "evidence": "EXEC-PINE-INDICATORS, the user 2026-11-23 (decision 2a: yesterday A, today B; several pairs joined by OR)"
+    },
+    {
+      "fn": "gap",
+      "label": "Above or below a line by",
+      "args": [
+        {
+          "key": "unit",
+          "type": "enum",
+          "label": "Unit",
+          "default": "pct",
+          "exclusive_min": false,
+          "integer": false,
+          "options": [
+            "price",
+            "pct",
+            "sd"
+          ]
+        },
+        {
+          "key": "base",
+          "type": "enum",
+          "label": "Price",
+          "default": "close",
+          "exclusive_min": false,
+          "integer": false,
+          "options": [
+            "close",
+            "high",
+            "low",
+            "open"
+          ]
+        },
+        {
+          "key": "length",
+          "type": "integer",
+          "label": "Std dev over N sessions",
+          "default": 20,
+          "min": 5,
+          "max": 250,
+          "exclusive_min": false,
+          "integer": true,
+          "step": 1
+        }
+      ],
+      "ref_args": [],
+      "tests": [
+        "value"
+      ],
+      "formula": "On each bar t, with x the line and base the bar's close, high, low or open: price base - x; pct (base / x - 1) x 100, null where x is 0; sd (base - x) / S, S = the square root of the mean of (close - x)^2 over the N sessions before t (t - N .. t - 1, today excluded) where both are present, null with fewer than 2 such sessions or S = 0 (the spread always reads the close). null where base or x is missing; a value at t reads base and x at t and the N sessions before t only",
+      "interpretation": "How far the price is above (positive) or below (negative) a line drawn on the price, such as a moving average, a band or a Flow VWAP line: in price, in percent of the line, or in standard deviations of the price around that line (a Bollinger band around any line). Above By X is this at or above X; Below By X is this at or below -X; with the low as the price, Below By reads the bar touching that far below the line.",
+      "misuse": "Only for a line that is a price level (comparable with close): an oscillator such as RSI, or the volume, is refused. A price amount grows with the stock's price, so compare stocks in percent or standard deviations. N is used only by the standard deviation, which needs at least 2 of the N sessions before today with both the close and the line and is missing while the price sat exactly on the line.",
+      "evidence": "EXEC.md EXEC-ALERT-LINE-GAP, the user 2026-12-18"
     }
   ],
   "metrics": [

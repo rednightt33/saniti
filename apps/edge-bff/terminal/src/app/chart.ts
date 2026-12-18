@@ -35,7 +35,7 @@ export function initChart(ctx: Ctx) {
       background: { type: L.ColorType.Solid, color: '#fff' },
       textColor: '#666666',
       fontFamily: 'Inter,"Segoe UI",sans-serif',
-      attributionLogo: false
+      attributionLogo: true   // the licence's link to tradingview.com (lightweight-charts README); the footer row that held it is gone (the user 2026-12-18)
     },
     grid: {
       vertLines: { color:'#f2f2f2', style:L.LineStyle.Solid },

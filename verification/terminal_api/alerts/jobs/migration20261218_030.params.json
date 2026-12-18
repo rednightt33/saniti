@@ -1,0 +1,33 @@
+{
+ "mode": "DRYRUN",
+ "migrations": [
+  "20261218_030_edge_bff_line_alerts.sql"
+ ],
+ "probes": [
+  [
+   "line_alert_column",
+   null,
+   "SELECT column_name, data_type, is_nullable, column_default FROM information_schema.columns WHERE table_schema='edge_bff' AND table_name='alerts' AND column_name='line_alert'"
+  ],
+  [
+   "line_rights",
+   null,
+   "SELECT plan_key, value FROM edge_bff.plan_capabilities WHERE capability_key='terminal.line_alerts_max' ORDER BY 1"
+  ],
+  [
+   "alert_rights",
+   null,
+   "SELECT plan_key, value FROM edge_bff.plan_capabilities WHERE capability_key='terminal.alerts_max' ORDER BY 1"
+  ],
+  [
+   "capabilities",
+   null,
+   "SELECT count(*) FROM edge_bff.capabilities"
+  ],
+  [
+   "alerts",
+   null,
+   "SELECT count(*) FROM edge_bff.alerts"
+  ]
+ ]
+}

@@ -1,5 +1,19 @@
 # Database changelog
 
+## 2026-12-18 — EXEC-ALERT-LINE-GAP UD465: migration 20261218_030 (line alerts within the alerts held) — written, not applied
+
+The user 2026-12-18: "buka untuk semua pengguna ketika di live, maks 10 per users", "maksudnya 10 alerts", then "benar, tetap
+25 yang basic, maksimal 5 diantaranya jenis baru" (register UD465).
+
+- **`20261218_030_edge_bff_line_alerts.sql`:** the column `edge_bff.alerts.line_alert` (boolean, not null, default false;
+  written by edge-bff from the alert worker's reading: Above By / Below By, or bars and broker data in one alert) and the
+  capability `terminal.line_alerts_max` (limit, alerts), 5 on every plan that holds `terminal.alerts_max` (Paid); the
+  admin's `*` no row (the code's ceiling). Expand only; refuses a second run; code before it names its columns in every
+  INSERT and reads neither. Applied with the ALERT-LINE-GAP deploy, before the edge-bff that reads the column, with the
+  user's go (a DRYRUN then APPLY job, as `20261217_013`).
+- **Tested:** the edge-bff test database applies it (`tests/conftest.py`); `tests/test_alerts.py` (22),
+  `tests/test_plan_rights_snapshot.py` (`verification/records/plan_rights.json` rewritten), ACCESS_MATRIX.md.
+
 ## 2026-12-17 — EXEC-TERMINAL-ALERTS M2: migration 20261217_013 applied on the shared database
 
 The user 2026-12-17: "Go M2", answering the question that named this migration (the Alerts tab: Paid opens the page, a

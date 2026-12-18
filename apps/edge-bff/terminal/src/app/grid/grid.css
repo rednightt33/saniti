@@ -62,7 +62,7 @@ html.mc-drag-h,html.mc-drag-h *{cursor:row-resize!important;user-select:none!imp
 /* ---- a chart frame: it covers the page, see-through; only its chart shows, at its cell (--mc-*); its toolbar stays
    invisible where the page's toolbar is (--tb-*), so the pop-ups it opens open under the button pressed ---- */
 html.ml-cell,html.ml-cell body{background:transparent!important;overflow:hidden!important}
-html.ml-cell #statsPanel,html.ml-cell #brokerPanel,html.ml-cell #flowPanel,html.ml-cell .dr-bar,html.ml-cell footer.foot,html.ml-cell .ev-layer{display:none!important}
+html.ml-cell #statsPanel,html.ml-cell #brokerPanel,html.ml-cell #flowPanel,html.ml-cell .dr-bar,html.ml-cell .ev-layer{display:none!important}
 html.ml-cell header.tvbar{visibility:hidden!important;position:fixed!important;left:var(--tb-x,0)!important;top:var(--tb-y,0)!important;width:var(--tb-w,1080px)!important;height:var(--tb-h,46px)!important;z-index:1}
 html.ml-cell .shell,html.ml-cell .workspace,html.ml-cell .main-col{background:transparent!important;border:0!important;box-shadow:none!important}
 html.ml-cell .chart-wrap{position:fixed!important;left:var(--mc-x,0)!important;top:var(--mc-y,0)!important;width:var(--mc-w,600px)!important;height:var(--mc-h,400px)!important;z-index:5;background:var(--surface,#fff);clip-path:inset(0 0 0 var(--mc-dw,41px))}
