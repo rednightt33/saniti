@@ -71,7 +71,7 @@ describe('RF26: every dialog on the old grey layer floats, none is aria-modal', 
   it('the floating layer lets the pointer through and gives the dialog an edge; the modal boxes keep their grey layer', () => {
     const css = read('src/styles/terminal.css');
     expect(css).toMatch(/\.idlg-back\.idlg-float\{background:none;pointer-events:none\}/);
-    expect(css).toMatch(/\.idlg-back\.idlg-float > \.idlg\{pointer-events:auto;border:1px solid var\(--border\)\}/);
+    expect(css).toMatch(/\.idlg-back\.idlg-float > \.idlg\{pointer-events:auto;box-shadow:0 0 0 1px var\(--border\),var\(--shadow-lg\)\}/);
     expect(read('src/ui/dialogs.ts')).toMatch(/role="dialog" aria-modal="true"/);   // a name or a confirmation stays modal
   });
 });
