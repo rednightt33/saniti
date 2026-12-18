@@ -894,6 +894,13 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M908 | Outputs the alert dialog offered that no alert could be made on | KS-22, KS-24 |
 | M909 | Alert emails on the beta, and two rules of sending the person decides | KS-27 |
 | M910 | The rail's Log and the expiry rule after the fixes of M906 | KS-11, KS-20, KS-24 |
+| M911 | The Terminal's alert dialog was not the agreed mockup (its structure) | KS-38 |
+| M912 | Notification settings opened after a delay on the Alerts page (read on the click) | KS-13 |
+| M913 | Choosing an alert sound played nothing (a native select with no sample) | KS-07 |
+| M914 | The alert engine after the fixes of M900, M901 and M908 | KS-16, KS-22, KS-24 |
+| M915 | Alert delivery after the fixes of M901, M902 and M909 | KS-11, KS-22, KS-24 |
+| M916 | The alert dialog after the fixes of M903, M904 and M905 | KS-10, KS-24, KS-26, KS-38 |
+| M917 | The Alerts page after the fixes of M907 | KS-10, KS-11, KS-21, KS-38 |
 
 ### Checker findings with no ERRORS entry
 
