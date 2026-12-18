@@ -19,7 +19,6 @@ decisions of 2026-11-19 and the main agent's design value, built.
   every policy keeps font-src and style-src on this origin.
 """
 import dataclasses
-import gzip
 import json
 import re
 import uuid
@@ -32,7 +31,7 @@ import pytest
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
-from app import catalog, main, mfa, pattern_scan, releases, terminal_access
+from app import catalog, main, mfa, releases, terminal_access
 from app.accounts import EMAIL_RETENTION_DAYS
 from app.allow import allow_of
 from app.auth_flows import MFA_RECENT_SECONDS
@@ -249,43 +248,17 @@ ROUTE_SAMPLE = {'/api/v1/broker_pnl/aggregate': ('/api/v1/broker_pnl/aggregate',
                 '/api/v1/broker_pnl_lab/custom': ('/api/v1/broker_pnl_lab/custom', {'from': '2026-10-01', 'to': '2026-11-09'}),
                 # EXEC-LEADERBOARD: the Overview files under leaderboard.view (its worker routes reach no terminal-api)
                 '/api/v1/leaderboard/overview/index': ('/api/v1/leaderboard/overview/index', None),
-                '/api/v1/leaderboard/overview/file/{name}': ('/api/v1/leaderboard/overview/file/overview-meta', None),
-                # EXEC-CHART-PATTERNS CP56 (ERRORS M874, M894: CI red on main 2ea6301c, the walk had no sample for them): the
-                # Pattern Scan routes read terminal-api's GET /state (the newest data versions, app/pattern_scan.py
-                # read_state), a Screen at once and the stored results once one is stored (stored_pattern_scan below)
-                '/api/pattern-scan/v1/scan': ('/api/pattern-scan/v1/scan', {'timeframes': ['1D'], 'profile': 'strict'}),
-                '/api/pattern-scan/v1/stored': ('/api/pattern-scan/v1/stored?timeframes=1D&profile=strict', None),
-                '/api/pattern-scan/v1/scan/{key}': ('/api/pattern-scan/v1/scan/' + '0' * 32, None),
-                '/api/pattern-scan/v1/bars': ('/api/pattern-scan/v1/bars?ticker=BBCA&tf=1D', None)}
-# Guarded routes (terminal_access.guard: a header edge-bff sets itself is refused) that by design never call terminal-api:
-# each is still called with its sample above, and the walk must find it made no terminal-api call (a route that starts to
-# call terminal-api leaves this set, and its answer is checked as every other's).
-NO_TERMINAL_CALL = {
-    '/api/pattern-scan/v1/scan/{key}',     # a scan a POST started: the process's own record, then the pattern-worker only
-    '/api/pattern-scan/v1/bars',           # one stock's bars: the pattern-worker's answer (it reads terminal-api itself)
-}
-# terminal-api's GET /state as the Pattern Scan reads it (a price file, so a data version), with the private keys and the
-# internal address planted beside the fields it reads
-STATE_PRICE_SHA = 'a' * 64
+                '/api/v1/leaderboard/overview/file/{name}': ('/api/v1/leaderboard/overview/file/overview-meta', None)}
 
 
 class Planted(FakeApi):
     """terminal-api answering every JSON call 2xx with what must never reach a page: private keys (client.PRIVATE_KEYS)
     beside the real fields, and an internal address in a string, at the top and nested."""
 
-    def __init__(self, timeout=None, **options):       # the Pattern Scan's client also sets follow_redirects, trust_env
-        super().__init__(timeout)
-
-    async def get(self, url, params=None, headers=None):   # the Pattern Scan reads /state with client.get (read_state)
-        return await self.request('GET', url, params=params, headers=headers)
-
     def answer(self, method, url, content):
         if '/logo/' in url:
             return httpx.Response(200, content=b'<svg/>', headers={'content-type': 'image/svg+xml'})
         family = url.rsplit('/', 1)[1]
-        if url.endswith('/api/terminal/v1/state'):
-            return httpx.Response(200, json={'finished_at': '2026-11-14T10:00:00Z', 'api_key': PLANTED, 'note': INTERNAL, 'xsection': {
-                'price': {'key': 'v1/xsection/x.json.gz', 'sha256': STATE_PRICE_SHA, 'bytes': 10, 'token': PLANTED, 'url': INTERNAL}}})
         if family in FAMILY_SAMPLE and method == 'GET':
             return httpx.Response(200, json={'finished_at': '2026-11-14T10:00:00Z', 'api_key': PLANTED, 'files': {
                 FAMILY_SAMPLE[family]: {'sha256': PAGE_SHA, 'bytes': len(PAGE), 'token': PLANTED, 'note': INTERNAL}}})
@@ -297,10 +270,12 @@ class Planted(FakeApi):
 
 
 def guarded_routes(app):
-    """Every route that calls terminal-api for a principal: the ones whose dependencies hold terminal_access.guard
-    (derived from the app, as tests/test_terminal_access.py finds them)."""
+    """Every route that relays terminal-api to a principal: the ones whose dependencies hold terminal_access.guard with
+    relays (derived from the app, as tests/test_terminal_access.py finds them). A guard with relays=False reads
+    terminal-api only for itself (Pattern Scan: tests/test_pattern_scan.py plants the same values into its /state)."""
     return [r for r in app.routes if isinstance(r, APIRoute)
-            and any(getattr(call, 'terminal_guard', False) for call in dependency_calls(r.dependant))]
+            and any(getattr(call, 'terminal_guard', False) and getattr(call, 'terminal_relay', True)
+                    for call in dependency_calls(r.dependant))]
 
 
 def top_alternatives(pattern):
@@ -358,44 +333,22 @@ def leaks(r):
     return PLANTED in text or 'railway.internal' in text
 
 
-@pytest.fixture
-def stored_pattern_scan(database):
-    """One stored Pattern Scan result of the data /state names (so /stored reads /state and a Screen is answered from
-    it; tests/test_pattern_scan.py truncates the table before each of its own tests)."""
-    version = pattern_scan.data_version('1D', STATE_PRICE_SHA, None)
-    result = {'profile': 'strict', 'engine': 'cp-walk', 'published_at': '2026-11-14T10:00:00Z', 'patterns': [],
-              'timeframes': {'1D': {'as_of': '2026-11-14', 'stocks': 1, 'scanned': 1, 'skipped': [], 'data_version': version}}}
-    gz = gzip.compress(json.dumps(result).encode())
-    with psycopg.connect(database, autocommit=True) as c:
-        c.execute('TRUNCATE edge_bff.pattern_scan_results, edge_bff.pattern_scan_events RESTART IDENTITY')
-        c.execute('''INSERT INTO edge_bff.pattern_scan_results (timeframe, profile, data_version, state, source, site, finished_at,
-            engine, published_at, as_of, stocks, scanned, patterns, bytes, result) VALUES ('1D', 'strict', %s, 'done', 'hourly',
-            'beta', now(), 'cp-walk', '2026-11-14T10:00:00Z', '2026-11-14', 1, 1, 0, %s, %s)''', (version, len(gz), gz))
-    yield
-    with psycopg.connect(database, autocommit=True) as c:
-        c.execute('TRUNCATE edge_bff.pattern_scan_results, edge_bff.pattern_scan_events RESTART IDENTITY')
-
-
 def planted_app(settings, store, monkeypatch):
     monkeypatch.setattr(main.httpx, 'AsyncClient', Planted)        # one module: the proxy's and the page files' client
     # every guarded call asks terminal-api: the page relay keeps its index INDEX_SECONDS, and the Overview's example reads
     # the same relay as the Overview's own routes, so a warm index would answer it without a call (the re-check, M527)
     from app import pages as pages_module
     monkeypatch.setattr(pages_module, 'INDEX_SECONDS', 0)
-    monkeypatch.setattr(pattern_scan, 'STATE_SECONDS', 0)   # the same for the Pattern Scan's /state (a Screen, then /stored)
     FakeApi.calls, FakeApi.cut_headers = [], {}
     return create_app(dataclasses.replace(settings, terminal_url=URL, terminal_proxy_key=KEY), store, FakeOrc())
 
 
-def test_no_private_key_or_internal_address_of_terminal_api_reaches_a_page(settings, store, monkeypatch, stored_pattern_scan):
+def test_no_private_key_or_internal_address_of_terminal_api_reaches_a_page(settings, store, monkeypatch):
     app = planted_app(settings, store, monkeypatch)
     with TestClient(app) as c:
         answers = walk(c, app, login(c))
-    # every guarded route was reached but the ones that by design call no terminal-api (each called, none reached it), and
-    # each kind of proxy path
-    guarded = {r.path for r in guarded_routes(app)}
-    assert NO_TERMINAL_CALL <= guarded, 'NO_TERMINAL_CALL names a route that is no longer guarded'
-    assert {route for route, _, _ in answers} == guarded - NO_TERMINAL_CALL
+    # every guarded route was reached, and each kind of proxy path
+    assert {route for route, _, _ in answers} == {r.path for r in guarded_routes(app)}
     assert {p.split('/')[4] for route, p, _ in answers if route.startswith('/api/terminal/')} >= {
         'manifest', 'reference', 'history', 'logo', 'cut', 'files', 'bundle'}
     json_ok = {p: r for _, p, r in answers if r.status_code == 200 and 'json' in r.headers.get('content-type', '')}
@@ -406,13 +359,9 @@ def test_no_private_key_or_internal_address_of_terminal_api_reaches_a_page(setti
         'ticker': 'BBCA', 'ok': True, 'where': '[internal address]', 'files': [{'name': 'x', 'note': 'see [internal address]'}]}
     assert json_ok['/api/v1/radar/index'].json()['files'] == {
         'radar-days': {'sha256': PAGE_SHA, 'bytes': len(PAGE), 'note': '[internal address]'}}
-    # the Pattern Scan reads /state for its data versions only: the stored result of that version answers, fresh
-    stored = json_ok['/api/pattern-scan/v1/stored?timeframes=1D&profile=strict'].json()
-    assert stored['state'] == 'done' and stored['stored']['1D']['fresh'] is True, stored
-    assert json_ok['/api/pattern-scan/v1/scan'].json()['state'] == 'done'
 
 
-def test_the_walk_finds_a_relay_without_the_filter(settings, store, monkeypatch, stored_pattern_scan):
+def test_the_walk_finds_a_relay_without_the_filter(settings, store, monkeypatch):
     """Self-test: with the filter taken out of the one rule, the same walk finds the planted values (so the test above
     cannot pass by reaching no answer)."""
     app = planted_app(settings, store, monkeypatch)

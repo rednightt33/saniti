@@ -796,8 +796,10 @@ class PatternScan:
 
     # -- the routes --
     def routes(self, app, auth):
-        reader = terminal_access.guard(auth.need(VIEW))
-        writer = terminal_access.guard(auth.need(VIEW, write=True))
+        # the guard refuses a page-sent terminal header; these routes read terminal-api's /state only for the data
+        # versions, with the owner's headers, and answer from the worker and the store (relays=False, ERRORS M852)
+        reader = terminal_access.guard(auth.need(VIEW), relays=False)
+        writer = terminal_access.guard(auth.need(VIEW, write=True), relays=False)
         self.owner = lambda: auth.owner_principal(auth.configured_owner())
 
         @app.exception_handler(PatternScanError)

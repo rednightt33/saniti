@@ -24447,6 +24447,23 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     - **Go deploy beta (user 2026-12-17: "4 langkah sekaligus.", jawaban atas pilihan A push `main` saja / B empat langkah):**
       cek M340, upload backtest-worker, migrasi `20261217_020` dan `021`, fast-forward `main`; hasilnya di
       RAILWAY_CHANGELOG.md dan DATABASE_CHANGELOG.md.
+      - Selesai 2026-12-17: M340 bersih; backtest-worker `24450fde` SUCCESS (versi mesin `018b65f978611638`, registry
+        `e2869279eca9c5a2`); migrasi 020 dan 021 (job `c4a1a552`, `a56c7953`); `main` `fd7e8b76` → `6e24ba60`, edge-bff
+        `9c1edf97` dan screener-worker `6bf853cc` SUCCESS, layanan lain SKIPPED; beta `/version` `6e24ba60`, live tetap
+        `6c739f7f`. Tanpa sesi, `/pattern_scan` 404 dan `/api/pattern-scan/v1/stored` 401.
+      - Masih terbuka: layanan `pattern-worker` dibuat user (M514; isian di `apps/pattern-worker/README.md`), lalu
+        variabel `PATTERN_WORKER_URL`/`PATTERN_WORKER_KEY` di edge-bff (deploy, ditanyakan terpisah); sampai itu, halaman
+        menjawab 503 `PATTERN_SCAN_DISABLED` dan scan per jam tidak berjalan. Watch path screener-worker di
+        `.railway/railway.ts` (chartpatterns) dideklarasikan, belum diterapkan.
+      - Baca CI `6e24ba60` (akhir pekerjaan): merah. Dua bagian sudah diperbaiki sesi EXEC-TERMINAL-ALERTS (pointer
+        SCREENER_ONBOARDING, jumlah hak 80); tiga bagian diperbaiki di branch sesi ini (ERRORS M852 (3) tab lab tanpa
+        teaser `a1889131`, (4) jenis alert output I68 `bb234cdf`, (5) relay walk dan rute Pattern Scan `b480d92e`),
+        diuji penulisnya saja, belum di `main`: push `main` menunggu konfirmasi user.
+      - 2026-12-18: user membuat layanan `pattern-worker` (deploy `aea2a62e` SUCCESS, publikasi pertama termuat). Go
+        "Hubungkan beta sekarang": variabel edge-bff `PATTERN_WORKER_URL`/`PATTERN_WORKER_KEY` (referensi), `main`
+        `2ea6301c` → `5b6ab40d`, edge-bff `26051504` SUCCESS; scan per jam pertama selesai (1D, 4h, 1h Strict). Terbuka:
+        Settings worker (healthcheck, restart, sleep, 2 GB) oleh user; `railway config pull` sesudahnya; cek halaman
+        sebagai admin; uji ulang (izin user).
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya

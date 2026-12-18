@@ -127,6 +127,9 @@ def next_stage(database):
 
 
 def test_every_tab_with_a_view_has_a_teaser_and_a_teaser_is_held_only_where_nothing_else_is(store):
+    """A released tab has its teaser flag. A lab tab (releases.json, CP53 B) is handed only to the holders of its view
+    (auth.holds_lab_tab; no public shell file names it), so it has no lock page to show: its teaser is added at its
+    release (LIVE_PROMOTION.md section 3), and no plan holds one before (ERRORS M852)."""
     keys = {r['capability_key']: r for r in db(store, 'SELECT capability_key, kind, means, display_name FROM edge_bff.capabilities')}
     lab = [tab for tab in tabs(store) if releases.tab_stage(tab) == releases.LAB]
     for tab in tabs(store):
