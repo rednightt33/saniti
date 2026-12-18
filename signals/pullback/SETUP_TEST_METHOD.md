@@ -55,11 +55,19 @@ Semua dihitung di candle sinyal, hanya dari data yang sudah diketahui saat itu.
 | Flow | 46 indikator Flow harian (sinyal intraday memakai sesi sebelumnya); jalur FL34/FL56: nilai di candle A dibanding 5 dan 8 hari sebelumnya |
 | Bentuk setup | risk (% dan ATR), kedalaman, panjang kaki, gap entri, posisi close candle tembus, jarak B/O ke A, urutan |
 | Pasar dan likuiditas | IHSG vs SMA 50/200, return 20/60 hari; nilai transaksi 20 hari; level harga |
+| Konstelasi indeks (sejak 2026-12-18) | setiap indeks di folder `MARKET_IND` (sekarang IHSG): semua indikator EDGE dan grid MA di 1 jam, 4 jam, harian, mingguan, masing-masing di candle terakhir yang sudah selesai saat sinyal close (1 jam: candle yang sama; 4 jam: candle 4 jam terakhir yang selesai; harian: sesi sebelumnya; mingguan: minggu sebelumnya). Kolom `mkt_<NAMA>_<tf>:`. Indikator volume kosong karena indeks tidak punya volume. Indeks baru, misalnya indeks sektor, cukup ditambahkan ke folder itu. |
 
 **Penyetaraan antar saham:** garis harga menjadi jarak ke close dalam ATR; selisih harga dalam ATR; volume dibagi rata-rata 20
 candle; deret kumulatif menjadi perubahan 20 candle dibagi simpangan baku 120 candle; Rupiah Flow dibagi nilai transaksi 20 hari.
-Keputusan "kolom ini level harga" dibuat **sekali per kolom dari semua saham** (`decide_price_levels`). Nama ciri diambil dari
-registry EDGE (`names.py`).
+Keputusan "kolom ini level harga" dibuat **sekali per kolom dari semua saham** (`decide_price_levels`), dan berlaku juga untuk
+indeks. Nama ciri diambil dari registry EDGE (`names.py`).
+
+**Membangun ciri indeks:**
+1. `compute_all.ts` dijalankan dengan folder data berisi indeks itu, misalnya IHSG dari file pasar, dan hasilnya ditulis ke foldernya
+   sendiri, terpisah dari folder saham. `WEEKLY=1` membuat mingguannya.
+2. `MARKET_IND=<folder> add_market.py FP_DIR IND_DIR MARKET_DIR SIGNALS_CSV OUT_DIR 1h` menambahkan kolomnya di samping ciri yang
+   sudah ada, tanpa mengubah ciri lama.
+3. Uji kausal IHSG (2026-12-18): dipotong di 60% dan 85%, 4.281.712 nilai harian, 4 jam dan 1 jam, 0 yang membaca masa depan.
 
 ## 4. Daftar setup (`candidates.py`)
 
@@ -130,14 +138,18 @@ Arahnya adalah korelasi peringkat antara nilai ciri dan kontribusinya.
 ## 7. Cara membaca halaman (`drill_page.py`)
 
 1. **Ringkasan:**
-   - metrik inti untuk semua latihan, bagian cari, dan bagian cek;
+   - metrik inti untuk semua latihan, bagian cari, dan bagian cek, dengan **rentang 95% expectancy** di setiap baris (hijau bila
+     seluruh rentang di atas nol), lalu satu baris **Tumpang-tindih** per bagian: tanggal berbeda, ESS, overlap (dan saham sama),
+     posisi bersamaan rata-rata dan maksimum, sinyal ditolak dan modal terpakai (10 posisi × 10%), expectancy tanpa 5 terbaik;
    - tabel risiko dan ketahanan;
    - tabel keyakinan dan tumpang-tindih.
 2. **Model skor:**
-   - metrik per sepertiga skor, untuk populasi dan untuk setup (bagian cek);
+   - metrik per sepertiga skor, untuk populasi dan untuk setup (bagian cek), dengan rentang 95% dan baris Tumpang-tindih;
    - 25 ciri dengan pengaruh terbesar dan arahnya (+ berarti nilai lebih tinggi menaikkan peluang works).
 3. **Aturan kombinasi:**
-   - satu kartu per aturan: syarat, metrik bagian cari dan cek, serta risiko dan ketahanan (klik);
+   - satu kartu per aturan: syarat, metrik bagian cari dan cek dengan rentang 95% expectancy, baris Tumpang-tindih (cari dan cek),
+     serta risiko dan ketahanan (klik). User 2026-12-18: "Next harus di show semua di each H1A yang di drill ... Confidence
+     expentancy harus di show, trade overlapo metrics kasih saya ringkasannya";
    - label **bertahan** = di bagian cek ≥ 20 sinyal, expectancy > 0, alpha expectancy > 0;
    - label **sampel cek kurang** = kurang dari 20 sinyal cek;
    - label **tidak bertahan** = sisanya.
@@ -168,9 +180,10 @@ Arahnya adalah korelasi peringkat antara nilai ciri dan kontribusinya.
 - Drawdown dan modal menganggap setiap sinyal diambil dengan ukuran sama. Sinyal yang tumpang-tindih tidak dihitung bersih.
 - Pembagian cari/cek di 1 jam hanya memberi 6 bulan cek. Setup yang jarang muncul punya sedikit sinyal cek.
 - Daftar saham adalah anggota KOMPAS100 saat ini (bias saham yang bertahan).
-- Kolom teks (kelas B/O/A, jalur flow FL34/FL56 seperti "membaik_negatif") tidak terbaca oleh drill: pandas 3 memberi tipe
-  `str`, sedangkan `drill.py` hanya mengubah tipe `object` menjadi kode, dan aturan serta peta nilai membaca angka saja (dicatat
-  2026-12-18). Drill H1a dan uji akhirnya memakainya apa adanya; perbaikan menunggu persetujuan user sebelum drill berikutnya.
+- Kolom teks (kelas B/O/A, jalur flow FL34/FL56 seperti "membaik_negatif") tidak terbaca oleh drill pertama H1a dan uji akhirnya:
+  pandas 3 memberi tipe `str`, sedangkan `drill.py` hanya mengubah tipe `object` menjadi kode, dan aturan serta peta nilai membaca
+  angka saja (dicatat 2026-12-18). Diperbaiki dengan persetujuan user ("ya", 2026-12-18): `drill.is_text` membaca kolom kata
+  sebagai level di aturan (`is`), peta nilai (`word`) dan model (kode dengan kategori yang dibekukan). Berlaku sejak drill kedua H1a.
 
 ## 10. Uji akhir per setup (`final_test.py`; pertama kali untuk H1a, 2026-12-18)
 

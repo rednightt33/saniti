@@ -14,7 +14,10 @@ C. A score model over every feature at once: gradient-boosted trees (XGBoost) tr
    of the timeframe (the setup's included), read on the check part of the population and of the setup (works and alpha per
    score third), with each feature's contribution (the trees' own SHAP values) on the setup's signals.
 Writes drill_<setup>.json (the page's data) and prints the summary.
-D. Robustness (metrics.robustness): the 95% interval of the expectancy, the effective sample size, trade overlap and capital.
+D. Robustness (metrics.robustness): the 95% interval of the expectancy, the effective sample size, trade overlap and capital,
+   for the setup (all, discovery, check), for every rule (discovery, check) and every model third (check).
+Word columns (the B/O/A order, the flow paths) are read as levels; an index's columns (fingerprint.MARKET_IND, mkt_<NAME>_)
+are grouped apart from the stock's.
   python3 -I drill.py FP_DIR SETUP_ID OUT_DIR IND_DIR MARKET_DIR"""
 import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -30,15 +33,24 @@ def aexp(F):
     return None if len(F) == 0 or F['_ret3'].isna().all() else round(100 * (F['_ret3'].mean() - F['_c3_ret'].mean()), 2)
 
 MIN_DISC, STEP, BEAM, MAX_DEPTH = 50, 2.0, 20, 6
-PREFIX = re.compile(r'^(?:(lower|higher)_)?(1D|4h|1h|1W|D):')
+PREFIX = re.compile(r'^(?:(lower|higher)_|mkt_([A-Za-z0-9]+)_)?(1D|4h|1h|1W|D):')
 
 
 def alpha(w, c):
     return 100 * (np.nanmean(w) - np.nanmean(c)) if len(w) else np.nan
 
 
+def is_text(x):
+    """a column of words (pandas 3 gives them the str type, older pandas object): read as levels, not as numbers (the user
+    2026-12-18, "ya": the B/O/A order and the flow paths FL34/FL56 were read as empty before)"""
+    return not pd.api.types.is_numeric_dtype(x) and not pd.api.types.is_bool_dtype(x)
+
+
 def bins_of(x):
-    """five value groups: quintile edges of the values (a code: its levels)"""
+    """five value groups: quintile edges of the values (a code: its levels; a word column: its words)"""
+    if is_text(x):
+        g = x.where(x.notna(), None).astype(object)
+        return (g, None) if g.notna().sum() >= 30 else (None, None)
     v = pd.to_numeric(x, errors='coerce')
     if v.notna().sum() < 30: return None, None
     if v.dropna().nunique() <= 6:
@@ -65,7 +77,7 @@ def value_map(S, disc):
         g, order = bins_of(S[c])
         if g is None: continue
         rows = []
-        for lev in (order or sorted(g.dropna().unique(), key=lambda z: float(z) if re.match(r'^-?[\d.]+$', z) else 0)):
+        for lev in (order or sorted(g.dropna().unique(), key=lambda z: (float(z), '') if re.match(r'^-?[\d.]+$', str(z)) else (0.0, str(z)))):
             m = (g == lev).to_numpy()
             if m.sum() < 10: continue
             mc = m & ~disc
@@ -78,9 +90,10 @@ def value_map(S, disc):
         al = [r['alpha'] for r in rows]
         tf = PREFIX.match(c)
         base = PREFIX.sub('', c)
+        if tf and tf.group(2): base = f'{tf.group(2)}:{base}'      # an index's indicator is grouped apart from the stock's
         # the frozen definition of the groups, read again unchanged in the final test (final_test.py)
-        dfn = {'kind': 'level'} if order is None else {'kind': 'edges', 'edges': [float(e) for e in np.unique(np.nanquantile(pd.to_numeric(S[c], errors='coerce'), [0.2, 0.4, 0.6, 0.8]))]}
-        out.append({'f': c, 'group': base, 'tf': (tf.group(2) if tf else 'setup'), 'name': name(c), 'spread': round(max(al) - min(al), 1), 'bins': rows, 'def': dfn})
+        dfn = ({'kind': 'word'} if is_text(S[c]) else {'kind': 'level'}) if order is None else {'kind': 'edges', 'edges': [float(e) for e in np.unique(np.nanquantile(pd.to_numeric(S[c], errors='coerce'), [0.2, 0.4, 0.6, 0.8]))]}
+        out.append({'f': c, 'group': base, 'tf': (tf.group(3) if tf else 'setup'), 'name': name(c), 'spread': round(max(al) - min(al), 1), 'bins': rows, 'def': dfn})
     return out
 
 
@@ -88,7 +101,12 @@ def conditions(D):
     """the candidate conditions on the discovery part: (label, feature, mask over D, mask function for any frame)"""
     conds = []
     for c in D.columns:
-        if c.startswith('_') or c.startswith('gate:') or c == 'cls': continue
+        if c.startswith('_') or c.startswith('gate:'): continue
+        if is_text(D[c]):
+            for lev in D[c].dropna().unique():
+                m = (D[c] == lev).fillna(False).to_numpy(bool)
+                if 20 <= m.sum() < len(D): conds.append((f'{name(c)} = {lev}', c, m, ('is', str(lev))))
+            continue
         v = pd.to_numeric(D[c], errors='coerce')
         if v.notna().sum() < 30: continue
         if v.dropna().nunique() <= 6:
@@ -104,8 +122,9 @@ def conditions(D):
 
 
 def apply(F, c, rule):
-    v = pd.to_numeric(F[c], errors='coerce')
     op, th = rule
+    if op == 'is': return (F[c].astype(str) == th).to_numpy() & F[c].notna().to_numpy()
+    v = pd.to_numeric(F[c], errors='coerce')
     return ((v == th) if op == 'eq' else (v <= th) if op == 'le' else (v >= th)).to_numpy()
 
 
@@ -145,14 +164,14 @@ def beam(D, C):
 TF_OF = ['1h']
 
 
-def model(P, S, disc_p, disc_s, save=None):
+def model(P, S, disc_p, disc_s, save=None, rob=None):
     import xgboost as xgb
     X = P[[c for c in P.columns if not c.startswith('_') and not c.startswith('gate:')]].copy()
     cats = {}
     for c in X.columns:
-        if X[c].dtype == object:
+        if is_text(X[c]):
             cats[c] = [str(z) for z in X[c].astype('category').cat.categories]
-            X[c] = X[c].astype('category').cat.codes.replace(-1, np.nan)
+            X[c] = X[c].astype('category').cat.codes.astype(float).replace(-1, np.nan)
     X = X.apply(pd.to_numeric, errors='coerce').astype(float)
     orig = list(X.columns); X.columns = [f'f{i}' for i in range(len(orig))]   # XGBoost refuses '[' in a name (FL56[...])
     y = P['_works'].to_numpy()
@@ -172,7 +191,7 @@ def model(P, S, disc_p, disc_s, save=None):
         res[lab] = [{'third': ['skor rendah', 'skor tengah', 'skor tinggi'][k], 'n': int((g == k).sum()),
                      'works': round(100 * sub['_works'][g == k].mean(), 1), 'cmp': round(100 * sub['_c2_works'][g == k].mean(), 1),
                      'alpha': round(alpha(sub['_works'][g == k], sub['_c2_works'][g == k]), 1),
-                     'm': metrics(sub[g == k], TF_OF[0])} for k in range(3)]
+                     'm': metrics(sub[g == k], TF_OF[0]), 'robust': rob(sub[g == k], 'check', 100 + 10 * (lab == 'setup') + k) if rob else None} for k in range(3)]
     booster = clf.get_booster()
     if save:      # the model frozen for the final test: its trees, its columns, the codes of its text columns, the third cuts
         booster.save_model(save)
@@ -203,6 +222,14 @@ if __name__ == '__main__':
     D, C = S[disc_s], S[~disc_s]
     vm = value_map(S, disc_s)
     conds, found, tried, base = beam(D, C)
+    # the confidence interval of the expectancy and the trade overlap of every item of the page (the user 2026-12-18: "Next
+    # harus di show semua di each H1A yang di drill ... Confidence expentancy harus di show, trade overlapo metrics kasih
+    # saya ringkasannya"): per part, the trading days of that part, a trade's exit read on the whole training data
+    def rob(X, part, seed):
+        X = X[X['_ret3'].notna()]
+        if len(X) < 5: return None
+        a, b = (TRAIN[tf], split) if part == 'disc' else (split, TRAIN_END)
+        return robustness(X, tf, ind, market, np.random.default_rng(20261218 + seed), start=a, end=b, keys_end=TRAIN_END)
     rules, seen_masks = [], set()
     for rule, mask, a in sorted(found, key=lambda r: -r[2]):
         # a rule selecting exactly the signals of one listed already is the same rule in other words (EMA 13 for SMA 21)
@@ -218,16 +245,18 @@ if __name__ == '__main__':
                       'n_check': int(mc.sum()), 'works_check': None if mc.sum() == 0 else round(100 * C['_works'][mc].mean(), 1),
                       'cmp_check': None if mc.sum() == 0 else round(100 * C['_c2_works'][mc].mean(), 1),
                       'alpha_check': None if mc.sum() < 5 else round(alpha(C['_works'][mc], C['_c2_works'][mc]), 1),
-                      'm_disc': metrics(D[mask], tf, months_between(TRAIN[tf], split)), 'm_check': metrics(C[mc], tf, months_between(split, TRAIN_END))})
+                      'm_disc': metrics(D[mask], tf, months_between(TRAIN[tf], split)), 'm_check': metrics(C[mc], tf, months_between(split, TRAIN_END)),
+                      'r_disc': rob(D[mask], 'disc', 1000 + 2 * len(rules)), 'r_check': rob(C[mc], 'check', 1001 + 2 * len(rules))})
     TF_OF[0] = tf
-    mod = model(P, S, disc_p, disc_s, save=f'{out}/model_{cid}.json')
+    mod = model(P, S, disc_p, disc_s, save=f'{out}/model_{cid}.json', rob=rob)
     summary = {'setup': cid, 'tf': tf, 'name': sname, 'split': split, 'n': len(S), 'n_disc': int(disc_s.sum()), 'n_check': int((~disc_s).sum()),
                'works': round(100 * S['_works'].mean(), 1), 'cmp': round(100 * S['_c2_works'].mean(), 1),
                'alpha_disc': round(alpha(D['_works'], D['_c2_works']), 1), 'alpha_check': round(alpha(C['_works'], C['_c2_works']), 1),
                'conditions_tried': tried, 'features': len(vm),
                'm_all': metrics(S, tf, months_between(TRAIN[tf], TRAIN_END)), 'm_disc': metrics(D, tf, months_between(TRAIN[tf], split)),
                'm_check': metrics(C, tf, months_between(split, TRAIN_END)),
-               'robust': robustness(S[S['_ret3'].notna()], tf, ind, market, np.random.default_rng(20261218))}
+               'robust': robustness(S[S['_ret3'].notna()], tf, ind, market, np.random.default_rng(20261218)),
+               'robust_disc': rob(D, 'disc', 1), 'robust_check': rob(C, 'check', 2)}
     json.dump({'summary': summary, 'rules': rules, 'model': mod, 'map': vm}, open(f'{out}/drill_{cid}.json', 'w'), ensure_ascii=False)
     print(json.dumps(summary, ensure_ascii=False))
     print('rules (top 12 by discovery alpha):')

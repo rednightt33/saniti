@@ -278,6 +278,7 @@ def run(lock_path, drill_json, model_json, ind, market, out):
         c = lk['f']
         if c not in S.columns: res['map'].append({'f': c, 'bins': []}); continue
         if lk['def']['kind'] == 'edges': g = bin_with(S[c], lk['def']['edges'])
+        elif lk['def']['kind'] == 'word': g = S[c].where(S[c].notna(), None).astype(object)
         else: g = pd.to_numeric(S[c], errors='coerce').map(lambda z: None if pd.isna(z) else f'{z:g}')
         bins = []
         for b in m0['bins']:

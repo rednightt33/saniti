@@ -177,7 +177,7 @@ Catatan yang ditemukan saat membekukan (2026-12-18): dengan pandas 3 kolom teks 
 `str`, bukan `object`, sehingga drill (aturan, peta nilai, model) membacanya sebagai kosong. Drill H1a tidak pernah memakai
 ciri teks itu. Dibekukan apa adanya untuk uji ini; perbaikannya untuk drill berikutnya (lihat `SETUP_TEST_METHOD.md` bagian 9).
 
-## Drill ulang H1a dengan konstelasi IHSG (user 2026-12-18, menunggu "go")
+## Drill ulang H1a dengan konstelasi IHSG (user 2026-12-18, dijalankan 2026-12-18)
 
 User 2026-12-18: "Coba untuk H1A kita drill down lagi. Kita kembali ke fase cari dan cek. Bisa nggak kamu drill lagi, include
 konstelasi IHSG accross timeframe, diatas atau dibawah EMA tertentu. 2026 indeed a tough year. IHSG kita saja sudah drop 40%
@@ -192,6 +192,10 @@ Pilihan user (2026-12-18):
 
 User juga bertanya apakah metrik rentang keyakinan dan tumpang-tindih sudah ada di halaman uji akhir. Jawabannya: sebagian
 (lihat percakapan 2026-12-18).
+
+User 2026-12-18: "Next harus di show semua di each H1A yang di drill ... Confidence expentancy harus di show, trade overlapo
+metrics kasih saya ringkasannya. Go drill ulang". Selesai 2026-12-18: `results/drill_H1a_v2.md`. Setiap aturan dan setiap
+sepertiga model kini punya rentang 95% expectancy dan baris tumpang-tindih (cari dan cek).
 
 ## Item tertunda (user 2026-12-17)
 

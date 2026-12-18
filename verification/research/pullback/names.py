@@ -24,9 +24,9 @@ EXTRA = {'v2_structure': 'Struktur V2 (0 turun, 1 campur, 2 naik)', 'v2_high_cla
 
 def name(f):
     if f in SHAPE: return SHAPE[f]
-    m = re.match(r'^(?:(lower|higher)_)?(1D|4h|1h|1W|D):(.*)$', f)
+    m = re.match(r'^(?:(lower|higher)_|mkt_([A-Za-z0-9]+)_)?(1D|4h|1h|1W|D):(.*)$', f)
     pre, rest = '', f
-    if m: pre, rest = TF[m.group(2)] + ': ', m.group(3)
+    if m: pre, rest = (f'{m.group(2)} ' if m.group(2) else '') + TF[m.group(3)] + ': ', m.group(4)
     if rest.startswith('leg:'):
         _, col, kind = rest.split(':')
         return pre + f"selama kaki pullback, {name(col)} {'terendah' if kind == 'min' else 'tertinggi' if kind == 'max' else 'perubahan sejak Candle 1'}"

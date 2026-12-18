@@ -64,14 +64,18 @@ def months_between(a, b):
     return max(1e-9, (b - a).days / 30.44)
 
 
+_KEYS = {}     # the bar keys of a stock's file, read once per (folder, stock, timeframe)
+
+
 def intervals(S, ind, tf, end=TRAIN_END):
     """entry and exit time of each trade: the bar after the signal, and the deciding bar (label_v3.py w3_bars); the bars
     read end before `end` (the training data; the final test passes its own end)"""
     ent, ext, keys = [], [], {}
     for tk, key, bars in zip(S['_ticker'], S['_key'], S['_w3_bars']):
         if tk not in keys:
-            k = pd.read_csv(f'{ind}/{tk}_{tf}.csv.gz', usecols=['key'])['key']
-            keys[tk] = k[k < end].to_numpy()
+            if (ind, tk, tf) not in _KEYS: _KEYS[(ind, tk, tf)] = pd.read_csv(f'{ind}/{tk}_{tf}.csv.gz', usecols=['key'])['key'].to_numpy()
+            k = _KEYS[(ind, tk, tf)]
+            keys[tk] = k[k < end]
         kk = keys[tk]; t = int(np.searchsorted(kk, key))
         ent.append(kk[min(t + 1, len(kk) - 1)]); ext.append(kk[min(t + int(bars), len(kk) - 1)])
     return np.array(ent), np.array(ext)
@@ -110,15 +114,17 @@ def boot_ci(S, rng):
     return round(100 * lo, 2), round(100 * hi, 2), round(float(r.var(ddof=1) / means.var(ddof=1)), 1) if means.var() > 0 else None
 
 
-def robustness(S, tf, ind, market, rng, start=None, end=TRAIN_END):
+def robustness(S, tf, ind, market, rng, start=None, end=TRAIN_END, keys_end=None):
     """the confidence interval, the effective sample size, overlap and capital, the expectancy without the five best trades
-    and the signals expected in the final period; over the training data unless a period is given (the final test)"""
+    and the signals expected in the final period; over the training data unless a period is given (the final test). The
+    trading days counted are start..end; a trade's exit is read on the bars before keys_end (default end), so a trade of the
+    discovery part that closes in the check part keeps its true length."""
     import json
     start = start or TRAIN[tf]
     days = np.array([r[0] for r in json.load(open(f'{market}/IHSG/d1.json'))['rows']])
     days = days[(days >= start) & (days < end)]
     lo, hi, ess = boot_ci(S, rng)
-    ent, ext = intervals(S, ind, tf, end)
+    ent, ext = intervals(S, ind, tf, keys_end or end)
     r = np.sort(S['_ret3'].to_numpy(float))[::-1]
     per_month = len(S) / months_between(start, end)
     return {'exp_ci%': [lo, hi], 'ess': ess, **overlap(S, ent, ext, days),

@@ -29,7 +29,7 @@ th{background:#f3f3f3;font-weight:600}details{margin:4px 0 2px}summary{cursor:po
 input{font:inherit;padding:8px 10px;border:1px solid #ccc;border-radius:8px;width:100%;box-sizing:border-box;margin:6px 0 10px}
 .card{background:#fff;border:1px solid #e6e6e6;border-radius:8px;padding:10px 12px;margin:8px 0}.card h3{font-size:14px;margin:0 0 6px}
 .grid{display:grid;grid-template-columns:110px repeat(6,1fr);gap:3px;font-size:12px}.cell{padding:4px;border-radius:4px;text-align:center;font-variant-numeric:tabular-nums}
-.lab{font-weight:600;align-self:center}.sub{color:#777;font-size:11px}.fin{font-size:11px;color:#1a1a1a}.fbox{background:#fff;border:2px solid #1a1a1a;border-radius:8px;padding:10px 14px;margin:10px 0 16px}
+.lab{font-weight:600;align-self:center}.sub{color:#777;font-size:11px}.ov{font-size:12px;color:#444;margin:-6px 0 8px}.fin{font-size:11px;color:#1a1a1a}.fbox{background:#fff;border:2px solid #1a1a1a;border-radius:8px;padding:10px 14px;margin:10px 0 16px}
 select{font:inherit;padding:6px 8px;border:1px solid #ccc;border-radius:8px}</style></head><body><main>
 <h1>Drill-down __ID__ · __NAME__</h1>__FINAL__
 <p>Data latihan saja (sebelum Juli 2025). <b>Works</b> = close mencapai 2R sebelum close di bawah risk. <b>Alpha</b> = % works dikurangi % works candle acak
@@ -38,8 +38,11 @@ lalu diperiksa di bagian cek, yang belum pernah dipakai untuk mencari.</p>
 <p><b>Cara baca metrik.</b> Win rate = % trade yang works (rentang = kisaran wajarnya untuk jumlah sinyal itu). Rata untung / rugi = hasil
 rata-rata trade yang works / gagal, keluar di close penentu, sesudah biaya 0,4%. Payoff = rata untung ÷ rata rugi. <b>Expectancy</b> = hasil
 rata-rata semua trade sesudah biaya (yang terpenting). Profit factor = total untung ÷ total rugi (di atas 1,5 bagus). Alpha expectancy =
-expectancy dikurangi expectancy candle acak dengan kondisi sama. Hold = hari bursa sampai trade selesai.</p>
-<table>__MHEAD____MALL____MDISC____MCHECK__</table>
+expectancy dikurangi expectancy candle acak dengan kondisi sama. Hold = hari bursa sampai trade selesai. <b>Rentang 95% expectancy</b> =
+kisaran wajar expectancy (tanggal sinyal diambil ulang 2.000 kali; hijau bila seluruh rentang di atas nol). Baris <b>Tumpang-tindih</b> di bawah
+setiap tabel: berapa tanggal berbeda, ESS (sinyal yang setara independen), trade yang terbuka bersamaan, posisi bersamaan, dan sinyal yang
+tertolak bila modal dibatasi 10 posisi masing-masing 10%.</p>
+<table>__MHEAD____MALL____MDISC____MCHECK__</table>__OLAP__
 <table>__RHEAD____RALL____RDISC____RCHECK__</table>
 <p><b>Keyakinan dan tumpang-tindih (semua data latihan).</b> Rentang 95% expectancy: tanggal sinyal diambil ulang 2.000 kali (sinyal satu hari diambil
 bersama). ESS = jumlah sinyal yang setara independen. Overlap = trade yang terbuka bersamaan dengan trade lain. Modal: semua sinyal diambil
@@ -83,15 +86,22 @@ def f(x, nd=1, pct=False, plus=False):
     return t.replace('.', ',') + ('%' if pct else '')
 
 
-def mrow(lab, m):
-    if not m or not m.get('n'): return f'<tr><td>{lab}</td><td colspan="11">tidak ada sinyal</td></tr>'
+def ci(rb):
+    """the 95% interval of the expectancy (metrics.boot_ci), marked when its lower end is above zero"""
+    if not rb or not rb.get('exp_ci%'): return '–'
+    lo, hi = rb['exp_ci%']
+    return f"<span class='{'pos' if lo > 0 else ''}'>{f(lo, 2, True, True)} s/d {f(hi, 2, True, True)}</span>"
+
+
+def mrow(lab, m, rb=None):
+    if not m or not m.get('n'): return f'<tr><td>{lab}</td><td colspan="12">tidak ada sinyal</td></tr>'
     return (f"<tr><td>{lab}</td><td class='n'>{m['n']}</td><td class='n'>{f(m['win%'])}% <span class='sub'>({f(m['win_lo%'], 0)}–{f(m['win_hi%'], 0)})</span></td>"
             f"<td class='n pos'>{f(m['avg_win%'], 1, True, True)}</td><td class='n neg'>{f(m['avg_loss%'], 1, True, True)}</td><td class='n'>{f(m['payoff'], 2)}</td>"
-            f"<td class='n'><b>{f(m['exp%'], 2, True, True)}</b></td><td class='n'>{f(m['pf'], 2)}</td><td class='n'>{f(m['alpha_exp%'], 2, True, True)}</td>"
+            f"<td class='n'><b>{f(m['exp%'], 2, True, True)}</b></td><td class='n'>{ci(rb)}</td><td class='n'>{f(m['pf'], 2)}</td><td class='n'>{f(m['alpha_exp%'], 2, True, True)}</td>"
             f"<td class='n'>{f(m['hold_days'], 1)}</td><td class='n'>{f(m['exp_per_day%'], 2, True, True)}</td><td class='n'>{f(m.get('per_month'), 1)}</td></tr>")
 
 
-MHEAD = ("<tr><th></th><th>Sinyal</th><th>Win rate (rentang)</th><th>Rata untung</th><th>Rata rugi</th><th>Payoff</th><th>Expectancy / trade</th>"
+MHEAD = ("<tr><th></th><th>Sinyal</th><th>Win rate (rentang)</th><th>Rata untung</th><th>Rata rugi</th><th>Payoff</th><th>Expectancy / trade</th><th>Rentang 95% expectancy</th>"
          "<th>Profit factor</th><th>Alpha expectancy</th><th>Hold (hari)</th><th>Exp / hari</th><th>Sinyal / bulan</th></tr>")
 
 
@@ -107,12 +117,25 @@ RHEAD = ("<tr><th></th><th>Rugi beruntun terpanjang</th><th>Drawdown terdalam (t
          "<th>Untung dari 5 trade terbaik</th><th>Expectancy per tahun</th><th>Saham positif</th></tr>")
 
 
+def olap(parts):
+    """the trade-overlap summary of an item, one line per part (metrics.robustness)"""
+    out = []
+    for lab, m, rb in parts:
+        if not rb or not m or not m.get('n'): continue
+        out.append(f"<b>{lab}</b>: {m['n']} sinyal di {rb.get('unique_dates', '–')} tanggal, ESS {f(rb.get('ess'), 0)}; overlap {f(rb.get('overlap%'), 0, True)} "
+                   f"(saham sama {f(rb.get('same_ticker_overlap%'), 0, True)}); posisi bersamaan rata {f(rb.get('avg_concurrent'), 1)} / maks {rb.get('max_concurrent', '–')}; "
+                   f"ditolak {f(rb.get('rejection%'), 0, True)}, modal terpakai {f(rb.get('capital_use%'), 0, True)}; tanpa 5 terbaik {f(rb.get('exp_without_top5%'), 2, True, True)}")
+    return f"<p class='ov'>Tumpang-tindih · {' · '.join(out)}</p>" if out else ''
+
+
 def sign(x):
     return '–' if x is None else f'{x:+.1f}'
 
 
-mt = '<p><b>Populasi 1 jam, bagian cek:</b></p><table>' + MHEAD + ''.join(mrow(a['third'], a['m']) for a in d['model']['populasi']) + '</table>'
-mt += f"<p><b>Sinyal {d['summary']['setup']}, bagian cek:</b></p><table>" + MHEAD + ''.join(mrow(b['third'], b['m']) for b in d['model']['setup']) + '</table>'
+mt = ('<p><b>Populasi 1 jam, bagian cek:</b></p><table>' + MHEAD + ''.join(mrow(a['third'], a['m'], a.get('robust')) for a in d['model']['populasi']) + '</table>'
+      + olap([(a['third'], a['m'], a.get('robust')) for a in d['model']['populasi']]))
+mt += (f"<p><b>Sinyal {d['summary']['setup']}, bagian cek:</b></p><table>" + MHEAD + ''.join(mrow(b['third'], b['m'], b.get('robust')) for b in d['model']['setup']) + '</table>'
+       + olap([(b['third'], b['m'], b.get('robust')) for b in d['model']['setup']]))
 if FIN:
     mt += (f"<p><b>Uji akhir</b> (model dan batas sepertiga dibekukan dari latihan). AUC populasi di uji akhir: {FIN['model']['auc_final_population']}.</p>"
            '<p><b>Populasi 1 jam, uji akhir:</b></p><table>' + MHEAD + ''.join(mrow(a['third'], a['m']) for a in FIN['model']['populasi']) + '</table>'
@@ -129,7 +152,8 @@ for i, r in enumerate(d['rules'][:20], 1):
     ftag = '' if not fr else (f" <span class='tag {'ok' if fr['label'] == 'bertahan' else 'no'}'>uji akhir: {fr['label']}</span>"
                              + ('' if fr['above_H1a'] is None else f" <span class='sub'>{'di atas' if fr['above_H1a'] else 'tidak di atas'} H1a sendiri di uji akhir</span>"))
     rt += (f"<div class='card'><h3>Aturan {i} <span class='tag {'ok' if ok else 'no'}'>{tag}</span>{ftag}</h3>"
-           f"<p>{'<br>'.join('• ' + c for c in r['conditions'])}</p><table>{MHEAD}{mrow('cari', r['m_disc'])}{mrow('cek', r['m_check'])}{mrow('<b>uji akhir</b>', fr['m']) if fr else ''}</table>"
+           f"<p>{'<br>'.join('• ' + c for c in r['conditions'])}</p><table>{MHEAD}{mrow('cari', r['m_disc'], r.get('r_disc'))}{mrow('cek', r['m_check'], r.get('r_check'))}{mrow('<b>uji akhir</b>', fr['m']) if fr else ''}</table>"
+           f"{olap([('cari', r['m_disc'], r.get('r_disc')), ('cek', r['m_check'], r.get('r_check'))])}"
            f"<details><summary>Risiko dan ketahanan</summary><table>{RHEAD}{risk('cari', r['m_disc'])}{risk('cek', r['m_check'])}{risk('uji akhir', fr['m']) if fr else ''}</table></details></div>")
 def final_section():
     """what held in the final test: the setups, the model, the rules and the value map, each against chance"""
@@ -175,10 +199,12 @@ robust = ('<table><tr><th>Expectancy</th><th>Rentang 95%</th><th>ESS</th><th>Sin
           f"<td class='n'>{f(rb.get('exp_without_top5%'), 2, True, True)}</td><td class='n'>{rb.get('final_signals_est', '–')}</td></tr></table>")
 fs = FIN['setups'][s['setup']] if FIN else None
 page = (page.replace('__ROBUST__', robust).replace('__MHEAD__', MHEAD).replace('__RHEAD__', RHEAD)
-        .replace('__MALL__', mrow('semua (latihan)', m['m_all'])).replace('__MDISC__', mrow('cari', m['m_disc']))
-        .replace('__MCHECK__', mrow('cek', m['m_check']) + (mrow('<b>uji akhir</b>', fs['m']) if fs else ''))
+        .replace('__MALL__', mrow('semua (latihan)', m['m_all'], m.get('robust'))).replace('__MDISC__', mrow('cari', m['m_disc'], m.get('robust_disc')))
+        .replace('__MCHECK__', mrow('cek', m['m_check'], m.get('robust_check')) + (mrow('<b>uji akhir</b>', fs['m'], fs['robust']) if fs else ''))
         .replace('__RALL__', risk('semua (latihan)', m['m_all'])).replace('__RDISC__', risk('cari', m['m_disc']))
         .replace('__RCHECK__', risk('cek', m['m_check']) + (risk('uji akhir', fs['m']) if fs else '')))
+page = page.replace('__OLAP__', olap([('cari', m['m_disc'], m.get('robust_disc')), ('cek', m['m_check'], m.get('robust_check'))]
+                                     + ([('uji akhir', fs['m'], fs['robust'])] if fs else [])))
 page = page.replace('__FINAL__', final_section() if FIN else '').replace('__COLOUR__', (
     '<p>Warna sel: <select id="colour"><option value="latihan">menurut latihan</option><option value="akhir">menurut uji akhir (sel dengan ≥ 10 sinyal)</option></select> '
     '· baris tebal kecil "akhir" = alpha expectancy di uji akhir (jumlah sinyal).</p>') if FIN else '')

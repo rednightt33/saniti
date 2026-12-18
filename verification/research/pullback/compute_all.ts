@@ -17,6 +17,8 @@
      node --experimental-strip-types --no-warnings --import ../../../apps/backtest-worker/loader/register.mjs \
        compute_all.ts DATA_DIR PROFILE_JSON OUT_DIR [TICKER...]
    MARKET=<dir holding IHSG/d1.json, i_4h.json, i_1h.json> gives the market's session ends (without it, the stock's own).
+   An index is computed the same way from a DATA_DIR holding its folder (for example IHSG with the market files): its
+   volume is empty, so its volume indicators are empty; written to its own OUT_DIR, apart from the stocks'.
    With CUT=0.55 (a fraction) the bars are cut first, for the causal check (causality_check.py). */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -78,8 +80,10 @@ const failed: string[] = [];
 let files = 0, ncols = 0;
 const tickers = (ONLY.length ? ONLY : fs.readdirSync(DATA)).sort();
 const TFS = [['d1.json', '1D', 'daily'], ['i_4h.json', '4h', '4h'], ['i_1h.json', '1h', '1h']] as const;
+// a missing volume (an index such as IHSG has none) is NaN, not 0: a volume indicator of an index is then empty, not a
+// series of zeros (every stock file has its volume: checked 2026-12-18, 300 files)
 const toBars = (R: unknown[][]) => ({ T: R.map(r => String(r[0])), O: R.map(r => Number(r[1])), H: R.map(r => Number(r[2])), L: R.map(r => Number(r[3])),
-  C: R.map(r => Number(r[4])), V: R.map(r => Number(r[5])) });
+  C: R.map(r => Number(r[4])), V: R.map(r => r[5] === null || r[5] === undefined ? NaN : Number(r[5])) });
 const MARKET = process.env.MARKET;
 const marketKeys: Record<string, string[]> = {};
 if (MARKET) for (const [file, , name] of TFS) { const f = path.join(MARKET, 'IHSG', file); if (fs.existsSync(f)) marketKeys[name] = read(f).rows.map(r => String(r[0])) }
@@ -95,7 +99,7 @@ if (process.env.WEEKLY) {
     for (const r of read(f).rows as (string | number)[][]) {
       const d = new Date(String(r[0]) + 'T00:00:00Z'), day = (d.getUTCDay() + 6) % 7, mon = new Date(d.getTime() - day * 86400000).toISOString().slice(0, 10);
       if (mon !== wk) { wk = mon; W.push([r[0], r[1], r[2], r[3], r[4], r[5]]) }
-      else { const w = W[W.length - 1]; w[0] = r[0]; w[2] = Math.max(Number(w[2]), Number(r[2])); w[3] = Math.min(Number(w[3]), Number(r[3])); w[4] = r[4]; w[5] = Number(w[5]) + Number(r[5]) }
+      else { const w = W[W.length - 1]; w[0] = r[0]; w[2] = Math.max(Number(w[2]), Number(r[2])); w[3] = Math.min(Number(w[3]), Number(r[3])); w[4] = r[4]; w[5] = w[5] === null || r[5] === null ? null as never : Number(w[5]) + Number(r[5]) }
     }
     const B = toBars(W), cols: Record<string, ArrayLike<unknown>> = {};
     for (const r of REG) {

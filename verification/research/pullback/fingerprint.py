@@ -232,9 +232,40 @@ def ihsg(market):
                          'ihsg_ret20': 100 * (c / c.shift(20) - 1), 'ihsg_ret60': 100 * (c / c.shift(60) - 1)})
 
 
+# the market's constellation (the user 2026-12-18: "include konstelasi IHSG accross timeframe, diatas atau dibawah EMA
+# tertentu"; "B": every EDGE indicator and the moving-average grid): every index whose indicator files lie in MARKET_IND
+# (<NAME>_<tf>.csv.gz, computed by compute_all.ts as a stock is), each timeframe at its last bar known at the signal's close,
+# in columns mkt_<NAME>_<tf>:<column>. An index added to the folder (a sector index, later macro series) enters without a
+# change here.
+MARKET_IND = os.environ.get('MARKET_IND')
+
+
+def market_tables(folder=None):
+    folder = folder or MARKET_IND
+    out = {}
+    if not folder: return out
+    for p in sorted(glob.glob(f'{folder}/*_*.csv.gz')):
+        nm, tf = os.path.basename(p)[:-len('.csv.gz')].rsplit('_', 1)
+        out[(nm, tf)] = tf_table(p)
+    return out
+
+
+def market_columns(mkt, keys, tf_sig, ends):
+    """per signal (its bar key on tf_sig), every column of every index table at the index bar known by the signal's close"""
+    cols = []
+    for (nm, o), (od, on) in sorted(mkt.items()):
+        if od is None: continue
+        ki = known_index(od['key'].to_numpy(), o, keys, tf_sig, ends)
+        oc = on[[c for c in on.columns if not c.startswith('FL')]].iloc[np.clip(ki, 0, None)].reset_index(drop=True).add_prefix(f'mkt_{nm}_{o}:')
+        oc[ki < 0] = np.nan
+        cols.append(oc)
+    return pd.concat(cols, axis=1) if cols else pd.DataFrame(index=range(len(keys)))
+
+
 def build(ind, market, sig):
     ends, ih = session_ends(market), ihsg(market)
     decide_price_levels(ind, sorted(sig['ticker'].unique()))
+    mkt = market_tables()
     rows = []
     for tk, gt in sig.groupby('ticker'):
         tabs = {}
@@ -274,6 +305,7 @@ def build(ind, market, sig):
                 f[f'flowpath:{fc}'] = lab
                 f[f'flowpath:{fc}:delta8_adv'] = np.where(ok, (v0 - v8) / np.maximum(adv20[k0], 1), np.nan)
             f['price_log'] = np.log10(d['close'].to_numpy(float)[t])
+            if mkt: f = pd.concat([f, market_columns(mkt, keys, tf, ends)], axis=1)
             ihk = np.searchsorted(ih['key'].to_numpy(), d1['key'].to_numpy()[np.clip(kd, 0, None)], side='right') - 1
             for c in ('ihsg_vs_sma50', 'ihsg_vs_sma200', 'ihsg_ret20', 'ihsg_ret60'): f[c] = np.where(ok, ih[c].to_numpy()[ihk], np.nan)
             # the constellation on the other timeframes
