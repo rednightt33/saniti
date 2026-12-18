@@ -3,8 +3,8 @@
    posted again once; a newer screen stops the older one's polling. */
 import { describe, expect, it } from 'vitest';
 import { WARM_WAIT_MS } from '../../shared/warming.ts';
-import { cachedBars, PatternScanError, runScan, warmRead } from '../src/api.ts';
-import type { PatternScanApi, Result, ScanAnswer } from '../src/types.ts';
+import { cachedBars, PatternScanError, runScan, runServedScan, unservedOf, warmRead } from '../src/api.ts';
+import type { PatternScanApi, Result, ScanAnswer, Tf } from '../src/types.ts';
 
 const result: Result = { profile: 'strict', engine: 'cp-0.1.0', published_at: 'x', timeframes: {}, patterns: [] };
 function fake(answers: (ScanAnswer | Error)[]) {
@@ -52,26 +52,32 @@ describe('runScan', () => {
     await expect(get('BETQ', '1D')).rejects.toThrow(); await expect(get('BETQ', '1D')).rejects.toThrow();
     expect(asked).toEqual(['bars', 'bars']);
   });
-  it('the stored results: GET /stored with the timeframes and profile; none stored is null, a refusal reaches the page', async () => {
+  it('the stored results: GET /stored with the timeframes and profile; the ones a Screen would bring up to date (PS-R12); none stored is null, a refusal reaches the page', async () => {
     const { live } = await import('../src/api.ts');
     const seen: string[] = [];
     const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
-    const answers = [reply(200, { state: 'done', key: 'k', result }), reply(200, { state: 'none', key: null, stored: {} }),
+    const facts = { as_of: '2026-12-14', stocks: 900, scanned: 900, skipped: [] };
+    // 4h of the newest data, 1D older (fresh false), 1h not known (fresh null: terminal-api not read), 15m none stored
+    const some: Result = { ...result, timeframes: { '4h': facts, '1D': facts, '1h': facts } };
+    const answers = [reply(200, { state: 'done', key: 'k', result, stored: {} }),
+      reply(200, { state: 'done', key: 'k', result: some, stored: { '4h': { fresh: true }, '1D': { fresh: false }, '1h': { fresh: null } } }),
+      reply(200, { state: 'none', key: null, stored: {} }),
       reply(422, { error: { code: 'INVALID_INPUT', field: 'profile', message: 'profile is strict or loose.' } })];
     const was = globalThis.fetch;
     globalThis.fetch = (async (url: string) => { seen.push(String(url)); return answers.shift() as Response }) as typeof fetch;
     try {
-      expect(await live.stored(['4h', '1D'], 'strict')).toEqual(result);
+      expect(await live.stored(['4h', '1D'], 'strict')).toEqual({ result, stale: ['4h', '1D'] });
       expect(seen).toEqual(['/api/pattern-scan/v1/stored?timeframes=4h%2C1D&profile=strict']);
+      expect(await live.stored(['15m', '1h', '4h', '1D'], 'strict')).toEqual({ result: some, stale: ['15m', '1D'] });
       expect(await live.stored(['1D'], 'loose')).toBeNull();
       await expect(live.stored(['1D'], 'strict')).rejects.toThrow('profile is strict or loose.');
     } finally { globalThis.fetch = was }
   });
 });
 
-/* The user 2026-12-18 ("Pattern Scan saja"): the worker sleeps when idle and the page's first request wakes it; a read
-   that reaches it while it starts (503 SCREENER_NOT_READY with Retry-After) stays loading and is asked again
-   (shared/warming.ts, UD203's rule), so the chart drawn when the page opens appears once the worker is up. */
+/* The user 2026-12-18 ("Pattern Scan saja"): the worker sleeps when idle; opening the page does not wake it (PS-R12: only
+   the Screen button or Alt+S does), and a read that reaches it while it starts (503 SCREENER_NOT_READY with Retry-After)
+   stays loading and is asked again (shared/warming.ts, UD203's rule). */
 describe('a worker that is starting', () => {
   const starting = (s = 3) => new PatternScanError('SCREENER_NOT_READY', 'The screener is starting.', 503, undefined, s);
   const bars = { ticker: 'BETQ', tf: '1D', t: [], o: [], h: [], l: [], c: [], v: [] } as never;
@@ -166,5 +172,53 @@ describe('the candles from the published files (CP70 B)', () => {
     expect(windowRows(rows, '1D', 'k0000').length).toBe(3 * CHART_BARS['1D']);
     const b = barsOf('BETQ', '4h', [{ d: '2026-12-14T09:00', o: 1, h: 2, l: 0.5, c: 1.5, v: null }], null);
     expect(b.t).toEqual(['2026-12-14 09:00']);
+  });
+});
+
+/* CP76 (the user 2026-12-18: "Diubah: halaman tetap memindai timeframe yang tersedia, lalu menulis bahwa 15m sedang tidak
+   ada"): a timeframe the publication does not serve (400 TIMEFRAME_UNAVAILABLE, details {timeframes, served}: edge-bff's
+   app/pattern_scan.py start_scan and the worker's patterns.ts) is left out and the others are screened. */
+describe('a timeframe the publication does not serve (CP76)', () => {
+  const na = (missing: Tf[], served: Tf[]) => new PatternScanError('TIMEFRAME_UNAVAILABLE', `This publication does not serve the ${missing.join(', ')} bars; choose among ${served.join(', ')}.`,
+    400, 'timeframes', null, { timeframes: missing, served });
+  it('the screen leaves it out and screens the others; `missing` names it', async () => {
+    const seen: number[] = [];
+    const { api, asked } = fake([na(['15m'], ['1D', '4h', '1h']), { state: 'running', key: 'k', progress: 0.3 }, { state: 'done', key: 'k', result }]);
+    expect(await runServedScan(api, ['15m', '1h', '4h', '1D'], 'strict', p => seen.push(p), () => false, 0)).toEqual({ result, missing: ['15m'] });
+    expect(asked).toEqual(['scan 15m,1h,4h,1D strict', 'scan 1h,4h,1D strict', 'poll k']);
+    expect(seen).toEqual([0, 0.3, 1]);
+  });
+  it('any timeframe, not only 15m: two left out, from the worker while its scan is polled too', async () => {
+    const { api, asked } = fake([{ state: 'running', key: 'k', progress: 0.1 }, na(['1h', '4h'], ['1D', '15m']), { state: 'done', key: 'k2', result }]);
+    expect(await runServedScan(api, ['15m', '1h', '4h', '1D'], 'loose', () => {}, () => false, 0)).toEqual({ result, missing: ['1h', '4h'] });
+    expect(asked).toEqual(['scan 15m,1h,4h,1D loose', 'poll k', 'scan 15m,1D loose']);
+  });
+  it('none of the chosen served: the refusal reaches the page with its message; any other refusal at once', async () => {
+    const one = fake([na(['15m'], ['1D', '4h', '1h'])]);
+    await expect(runServedScan(one.api, ['15m'], 'strict', () => {}, () => false, 0)).rejects.toThrow('This publication does not serve the 15m bars; choose among 1D, 4h, 1h.');
+    expect(one.asked).toEqual(['scan 15m strict']);
+    const other = fake([new PatternScanError('PATTERN_SCAN_UNAVAILABLE', 'The pattern scan service did not answer.', 503)]);
+    await expect(runServedScan(other.api, ['15m', '1D'], 'strict', () => {}, () => false, 0)).rejects.toThrow('did not answer');
+    expect(other.asked).toEqual(['scan 15m,1D strict']);
+    // a refusal without its details is not read as one timeframe less
+    const bare = fake([new PatternScanError('TIMEFRAME_UNAVAILABLE', 'no 15m', 400, 'timeframes')]);
+    await expect(runServedScan(bare.api, ['15m', '1D'], 'strict', () => {}, () => false, 0)).rejects.toThrow('no 15m');
+  });
+  it('unservedOf: the timeframes asked outside `served`, else the ones `timeframes` names; [] for another code', () => {
+    expect(unservedOf(na(['15m'], ['1D', '4h', '1h']), ['15m', '1h', '1D'])).toEqual(['15m']);
+    expect(unservedOf(new PatternScanError('TIMEFRAME_UNAVAILABLE', 'x', 400, 'timeframes', null, { timeframes: ['4h'] }), ['4h', '1D'])).toEqual(['4h']);
+    expect(unservedOf(new PatternScanError('INVALID_INPUT', 'x', 422, 'timeframes', null, { timeframes: ['4h'] }), ['4h'])).toEqual([]);
+    expect(unservedOf(new Error('x'), ['4h'])).toEqual([]);
+  });
+  it('the data path keeps the refusal\'s details (edge-bff\'s answer)', async () => {
+    const { live } = await import('../src/api.ts');
+    const was = globalThis.fetch;
+    const body = { error: { code: 'TIMEFRAME_UNAVAILABLE', field: 'timeframes', message: 'This publication does not serve the 15m bars; choose among 1D, 4h, 1h.', details: { timeframes: ['15m'], served: ['1D', '4h', '1h'] } } };
+    globalThis.fetch = (async (url: string) => String(url).includes('/auth/session') ? json(200, SESSION) : json(400, body)) as typeof fetch;
+    try {
+      const e = await live.scan(['15m', '1D'], 'strict').catch(x => x);
+      expect(e).toBeInstanceOf(PatternScanError); expect(e.code).toBe('TIMEFRAME_UNAVAILABLE'); expect(e.details).toEqual({ timeframes: ['15m'], served: ['1D', '4h', '1h'] });
+      expect(unservedOf(e, ['15m', '1D'])).toEqual(['15m']);
+    } finally { globalThis.fetch = was }
   });
 });

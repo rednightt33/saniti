@@ -28,6 +28,9 @@ export interface Result {
   timeframes: Partial<Record<Tf, TfFacts>>;
   patterns: Row[];
 }
+/** GET /stored (CP56, PS-R12): the stored result and the timeframes asked whose stored scan is not of the newest data
+    (edge-bff's `fresh` false) or has none: a Screen would bring them up to date */
+export interface Stored { result: Result; stale: Tf[] }
 /** POST /scan and GET /scan/{key}: done with its result, or running with the share of the stocks scanned */
 export type ScanAnswer = { state: 'done'; key: string; result: Result } | { state: 'running'; key: string; progress: number };
 /** the chart's bars of one stock (api.ts barsOf, from the stock's published files, CP70 B): about one year (or from a
@@ -39,9 +42,10 @@ export interface Bars { ticker: string; tf: Tf; t: string[]; o: number[]; h: num
 
 export interface PatternScanApi {
   scan(timeframes: Tf[], profile: Profile): Promise<ScanAnswer>;
-  /** CP56: the stored results of these timeframes as they are (the hourly scan's or an earlier screen's), null when none is
-      stored; the page shows them when it opens, then screens (which answers from them while they are of the newest data) */
-  stored(timeframes: Tf[], profile: Profile): Promise<Result | null>;
+  /** CP56: the stored results of these timeframes as they are (the scheduled scans' at 11:00 and 15:00 WIB, or an earlier
+      screen's), null when none is stored; the page shows them when it opens and screens only on the Screen button or Alt+S
+      (PS-R12) */
+  stored(timeframes: Tf[], profile: Profile): Promise<Stored | null>;
   poll(key: string): Promise<ScanAnswer>;
   bars(ticker: string, tf: Tf, from?: string | null): Promise<Bars>;
   /** the Terminal's issuer logo list (ticker -> version); {} when it cannot be read (monograms) */

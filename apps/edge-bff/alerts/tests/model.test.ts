@@ -57,6 +57,12 @@ describe('the conditions in words', () => {
     expect(conditionWords(c({ kind: 'channel', of: { kind: 'price', field: 'close' }, op: 'enters', upper: { value: 4420 }, lower: { value: 4310 } }))).toBe('Close Entering Channel 4,420–4,310');
     expect(conditionWords(c({ kind: 'value', metric: { kind: 'transform', fn: 'change', of: { kind: 'indicator', indicator: 'I13', output: 'rsi' }, args: { bars: 5 } }, op: 'ge', value: 10 })))
       .toBe('RSI Moving Up 10 in 5 bars');
+    // EXEC-ALERT-LINE-GAP (ALERT_LINE_GAP_MOCKUP box 2): Above By / Below By, the bars of Std dev only when not 20
+    const gap = (args: object, op: string, value: number) => c({ kind: 'value', op, value, metric: { kind: 'transform', fn: 'gap', of: { kind: 'indicator', indicator: 'I01', output: 'sma' }, args } });
+    expect(conditionWords(gap({ unit: 'pct', base: 'low', length: 20 }, 'le', -3))).toMatch(/^Low Below By 3% \S/);
+    expect(conditionWords(gap({ unit: 'sd', base: 'close', length: 20 }, 'ge', 2))).toMatch(/^Close Above By 2 std dev \S/);
+    expect(conditionWords(gap({ unit: 'sd', base: 'close', length: 50 }, 'ge', 2))).toMatch(/^Close Above By 2 std dev over 50 bars \S/);
+    expect(conditionWords(gap({ unit: 'price', base: 'high', length: 20 }, 'ge', 150))).toMatch(/^High Above By 150 \S/);
     expect(conditionWords(c({ kind: 'window', mode: 'streak', length: 3, test: { kind: 'state', lhs: { kind: 'indicator', indicator: 'I58', output: 'long' }, op: 'gt', rhs: { value: 0.5 } } })))
       .toMatch(/^Alpha KAMA · .+ holds 3 bars$/);
     expect(conditionWords(drawing, { 's/d': 'trend-line' })).toBe('Close Crossing trend line');

@@ -22,6 +22,9 @@ this file holds the rules of the service around them. A change here is a change 
 - One publication at a time, the newest it loaded (the screener-worker's refresh rules, bars only: `price`, `actions`,
   `ref/tickers`, every ticker checked against its `/manifest`). A scan's key names its publication; a swap stops the older
   publication's scans and drops it at once (their keys `404 NOT_FOUND`, field `key`): no request is pinned to a version.
+- Every result names the chart pattern engine's identity, `engine` (`version.ts` `CHART_PATTERNS_VERSION`, CP71 A: `cp-`
+  and 16 hex, derived from the engine's files, never raised by hand); edge-bff stores the results by it and takes a result
+  of another engine for stale (CP60 B). Each scan here is keyed by it and the profile's `configHash`.
 - Every timeframe of a result carries `data_version` (`patterns.ts` `dataVersion`: the first 32 hex of sha256 of
   `<tf>|<price file sha256>|<intraday-{tf} file sha256, empty for 1D>`). edge-bff derives it from terminal-api's
   `/state` by the same rule; the vectors in `tests/server.test.ts` and edge-bff's `tests/test_pattern_scan.py` are the same.

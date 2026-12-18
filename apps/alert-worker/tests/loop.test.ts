@@ -115,3 +115,74 @@ test('a drawing condition follows its drawing; an edit in edge-bff resets the st
   sites.exchange('beta', 'v3', [alert(close * 0.5, 'lt')], []);     // edited: edge-bff's state
   assert.deepEqual(sites.alerts('beta')[0].state, { v: 1, seen: '1999-01-01' });
 });
+
+/* EXEC-ALERT-LINE-GAP L2 (the load test of 2026-12-18: 10,000 alerts took 26-28 s a live reading): the work a reading does is
+   counted, not timed (a CI machine's speed varies; KNOWN SLOP KS-29). A Flow alert reads its broker data dates only, so a
+   live bar computes nothing of it; a reading where nothing changed computes nothing; IHSG's bars are read once a reading,
+   not once a pair. */
+test('the work of a reading: a live bar recomputes only the alerts it can change; IHSG read once a reading', async () => {
+  const { hist, live, sites, ev } = setup();
+  const last = A.dates[hist.through - 1], close = A.bars.C[hist.through - 1] as number;
+  const flowAlert = { alert_id: ID(20), ticker: A.ticker, timeframe: '1D', trigger: 'bar', state: null,
+    conditions: [{ kind: 'test', test: { kind: 'value', metric: { kind: 'transform', fn: 'change', of: { kind: 'flow', metric: 'FL01', output: 'buy' }, args: { bars: 1 } }, op: 'gt', value: -1e18 } }] };
+  sites.exchange('beta', 'v1', [priceAlert(21, close * 0.5), flowAlert], []);
+  let r = await ev.cycle();
+  assert.equal(r!.read, 2, 'the first reading computes both');
+  r = await ev.cycle();
+  assert.equal(r!.read, 0, 'nothing changed: nothing computed');
+  const reads: string[] = [];
+  const read = live.read.bind(live);
+  live.read = (tf: string, t: string) => { reads.push(t); return read(tf, t) };
+  live.bars = [liveBar(nextDay(last), last, close * 2)];
+  r = await ev.cycle();
+  assert.equal(r!.read, 1, 'a live bar: the price alert only, the Flow alert keeps its reading');
+  assert.equal(reads.filter(t => t === 'IHSG').length, 1, 'IHSG read once a reading');
+  assert.equal(reads.filter(t => t === A.ticker).length, 1, 'the Flow alert\'s frame reads no live bar');
+});
+
+
+/* EXEC-ALERT-LINE-GAP decision 6 (the user 2026-12-18: "Intraday terhadap garis terbaru yang sudah terbit (T-1)"): an alert
+   that reads the price and a Flow line is read on the live bar, the live price against the line's latest published value
+   (the live bar has no broker data yet). A comparison of the two sides directly already read the line's last value
+   (ERRORS T-07, conditions.ts carried); a measure over the line (a distance) needs the line itself to carry it
+   (CalcMeta.carryFlow), else the measure on the live bar would be yesterday's. */
+test('price against a Flow line: the live bar is read against the latest published line value', async () => {
+  const { hist, live, sites, ev } = setup();
+  const last = A.dates[hist.through - 1], close = A.bars.C[hist.through - 1] as number;
+  const line = { kind: 'flow', metric: 'FL42', output: 'value', params: { top: 3, window: 20 } };
+  // the distance of the live close from the line, in percent: a transform over the Flow line, so the line itself must hold
+  // its latest published value on the live bar (a carried distance would be yesterday's close against yesterday's line,
+  // a few percent; the live close is 50 times the last one)
+  const mixed = { alert_id: ID(30), ticker: A.ticker, timeframe: '1D', trigger: 'bar', state: null,
+    conditions: [{ kind: 'test', test: { kind: 'value', metric: { kind: 'transform', fn: 'pct_distance', of: line }, op: 'gt', value: 1000 } }] };
+  sites.exchange('beta', 'v1', [mixed], []);
+  const held = sites.alerts('beta')[0];
+  assert.deepEqual([held.reads_flow, held.reads_bars], [true, true]);
+  await ev.cycle();
+  sites.exchange('beta', 'v1', null, []);
+  live.bars = [liveBar(nextDay(last), last, close * 50)];
+  const r = await ev.cycle();
+  assert.equal(r!.read, 1, 'the live bar is read');
+  const out = sites.exchange('beta', 'v1', null, []);
+  assert.deepEqual(out.firings.map(f => f.bar_time), [nextDay(last)], 'the live bar against the carried line fires');
+  assert.ok((out.firings[0].values.value as number) > 1000, 'the live close against the line\'s latest published value');
+});
+
+/* EXEC-ALERT-LINE-GAP (the load test of 2026-12-18, memory): a kept reading holds the message values of the bars its state
+   has not read yet, nothing of the frame's series. A state that went back (an alert taken out of the feed and handed again
+   with edge-bff's older state before the next reading) is read again, so the bars it now reads have their values. */
+test('a kept reading holds only the bars its state has not read; a state that went back is read again', async () => {
+  const { hist, sites, ev } = setup();
+  const last = A.dates[hist.through - 1], close = A.bars.C[hist.through - 1] as number;
+  sites.exchange('beta', 'v1', [priceAlert(40, close * 0.5)], []);
+  let r = await ev.cycle();
+  assert.deepEqual([r!.read, r!.failed], [1, 0]);
+  sites.exchange('beta', 'v2', [], []);
+  sites.exchange('beta', 'v3', [{ ...priceAlert(40, close * 0.5), state: { v: 1, seen: A.dates[hist.through - 4] } }], []);
+  r = await ev.cycle();
+  assert.deepEqual([r!.read, r!.failed], [1, 0], 'read again on the same bars: the state stands before the kept values');
+  const out = sites.exchange('beta', 'v3', null, []);
+  assert.deepEqual(out.firings.map(f => [f.bar_time, f.values.close]), [[last, close]], 'the bar closed within the day fires with its own close');
+  r = await ev.cycle();
+  assert.deepEqual([r!.read, r!.failed, r!.firings], [0, 0, 0], 'then kept');
+});

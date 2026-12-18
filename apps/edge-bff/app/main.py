@@ -47,6 +47,7 @@ from .pattern_scan import PatternScan
 from .watchlist import Watchlist
 from .radar import Radar
 from .examples import Examples
+from . import alert_health
 from . import notices as notices_module
 from . import support as support_module
 from .admin import Admin
@@ -312,13 +313,14 @@ def create_app(settings=None, store=None, orc=None):
     presets = Presets(settings, store)
     drawings = Drawings(settings, store)
     alerts = Alerts(settings, store)                     # EXEC-TERMINAL-ALERTS A4
+    alert_watch = alert_health.Watch(settings)          # EXEC-ALERT-LINE-GAP step 7: the alert worker's /health, the beta's
     radar = Radar(settings)
     overview = Overview(settings)                       # EXEC-OVERVIEW O4
     sector = Sector(settings)                           # EXEC-SECTOR-ANALYSIS S3
     corp_actions = CorpActions(settings)                # EXEC-CORP-ACTION F4
     broker_pnl = BrokerPnl(settings)                    # EXEC-BROKER-PNL P4
     leaderboard = Leaderboard(settings, overview)       # EXEC-LEADERBOARD (and the Overview files, under leaderboard.view)
-    pattern_scan = PatternScan(settings, store)         # EXEC-CHART-PATTERNS F3, CP55 B-CP57: the pattern-worker, stored results, the hourly scan
+    pattern_scan = PatternScan(settings, store)         # EXEC-CHART-PATTERNS F3, CP55 B-CP57, PS-R13: the pattern-worker, stored results, the scheduled scans
     watchlist = Watchlist(settings, store)              # EXEC-WATCHLIST L3
     examples = Examples(store, overview, watchlist.files, sector=sector)   # 3e, the example mode (ERRORS M527)
     support = support_module.Support(settings, store)   # Phase 4, the contact-support panel (the user, 2026-11-22)
@@ -386,8 +388,12 @@ def create_app(settings=None, store=None, orc=None):
         # EXEC-TERMINAL-ALERTS A4: the exchange with the alert-worker (none while ALERT_WORKER_URL is unset)
         if alerts.start_loop(auth.owner_principal):
             started['tasks'].append(asyncio.create_task(alerts.loop.run()))
-        # EXEC-CHART-PATTERNS CP56 (b), CP57: the hourly pattern scan and the port's sending (none without a pattern-worker,
-        # nor where the tab is not served: a lab tab, the beta only)
+        # EXEC-ALERT-LINE-GAP step 7: the worker's reading time and live source read every minute and told to Telegram, by
+        # the beta only (the worker serves both sites: one reader, one message per event; app/alert_health.py)
+        if alert_watch.ready:
+            started['tasks'].append(asyncio.create_task(alert_watch.run()))
+        # EXEC-CHART-PATTERNS CP56 (b), CP57, PS-R13: the scheduled pattern scans (11:00 and 15:00 WIB) and the port's sending
+        # (none without a pattern-worker, nor where the tab is not served: a lab tab, the beta only)
         if pattern_scan.start_loop():
             started['tasks'].append(asyncio.create_task(pattern_scan.loop.run()))
         if settings.housekeeping_enabled:
@@ -486,6 +492,7 @@ def create_app(settings=None, store=None, orc=None):
             backtests.loop.stop()
         if alerts.loop:
             alerts.loop.stop()
+        alert_watch.stop()
         if pattern_scan.loop:
             pattern_scan.loop.stop()
         for running in [starter, *started['tasks']]:
@@ -511,6 +518,7 @@ def create_app(settings=None, store=None, orc=None):
         await watchlist.aclose()
         await support.aclose()
         await notices.aclose()
+        await alert_watch.aclose()
         await sender.aclose()
         password_work.close()
 
@@ -521,6 +529,7 @@ def create_app(settings=None, store=None, orc=None):
     app.state.auth = auth                                 # EXEC-MU-ACCOUNTS Phase 1 (tests add routes with need and admin)
     app.state.support = support                           # Phase 4 (tests give its Telegram client a fake transport)
     app.state.notices = notices                           # EXEC-SYNC-15DES (tests give it a fake transport and a clock)
+    app.state.alert_watch = alert_watch                   # EXEC-ALERT-LINE-GAP step 7 (the same for its tests)
     app.state.pattern_scan = pattern_scan                 # EXEC-CHART-PATTERNS CP56 (tests drive its loop and its state read)
 
     def error(code, status):

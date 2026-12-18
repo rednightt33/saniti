@@ -18,6 +18,7 @@ import { head, market } from './lookahead/fixture.ts';
 import { cutsOf } from '../../edge-bff/screener/tests/core/cuts.ts';
 import type { Row, Ticker } from './lookahead/fixture.ts';
 import { installBacktestGrammar, seriesOfRef } from '../src/grammar.ts';
+import { gap } from '../../edge-bff/screener/src/core/transforms.ts';
 
 installBacktestGrammar();
 const M = market(), A = M.stocks[0];
@@ -128,6 +129,24 @@ test('a Flow condition: per-bar test, FLOW_UNAVAILABLE without broker data, the 
   // P4: the point-in-time versions need their anchor or start date
   for (const [id, key] of [['FL18', 'anchor'], ['FL19', 'anchor'], ['FL20', 'anchor'], ['FL44', 'anchor'], ['FL45', 'anchor'], ['FL23', 'start'], ['FL51', 'start']])
     assert.throws(refused(id), (e: unknown) => e instanceof ValidationError && e.code === 'ANCHOR_REQUIRED' && e.field === `f.test.metric.params.${key}`, id);
+});
+
+/* EXEC-ALERT-LINE-GAP step 6 (the Backtest "as is", decision 8): the Backtest's "Close below Sell VWAP · Rolling by N std
+   dev" card, the transform gap of a Flow price line: its series is gap of the grammar's own FL43 line (the close against
+   it, the spread over the N sessions before), its test card a per-bar signal, and on the data cut at each day it equals
+   the whole series up to that day. */
+test('a gap test of a Flow price line (FL43): gap of the grammar\'s line, a per-bar signal, nothing read after the day', () => {
+  const rows = M.rows[A.ticker], N = A.dates.length, c = calcAt(A, rows, N);
+  const fl43 = { kind: 'flow', metric: 'FL43', output: 'value', params: {} }, ref = { kind: 'transform', fn: 'gap', of: fl43, args: { unit: 'sd', base: 'close', length: 10 } };
+  const line = seriesOfRef(c, fl43, 'f'), g = seriesOfRef(c, ref, 'f');
+  same(g, gap(A.bars.C as never, line as never, A.bars.C as never, 'sd', 10), 'gap of FL43');
+  assert.ok(Array.from(g).filter(x => typeof x === 'number').length > 50, 'gap of FL43 has values');
+  const signal = conditionSeries(c, { id: 'g1', kind: 'test', test: { kind: 'value', metric: ref, op: 'le', value: -0.5 } } as never, 'entry.conditions[0]');
+  assert.ok(signal.some(Boolean) && !signal.every(Boolean), 'the card is true on some days only');
+  for (const n of cutsOf(g as never, N, [120, 250, 400].filter(x => x < N))) {
+    const s = seriesOfRef(calcAt(A, rows, n + 1), ref, 'f');
+    for (let i = 0; i <= n; i++) if (!Object.is(s[i] ?? null, g[i] ?? null)) assert.fail(`cut at ${n}: bar ${i} ${s[i]} against the whole ${g[i]}`);
+  }
 });
 
 /* ---- P3 (K3 a, ERRORS M450): broker prices on another basis than the prices, and the Flow data warnings ---------- */

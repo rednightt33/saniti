@@ -3,8 +3,16 @@ Pattern Scan page's data. The private pattern-worker (apps/pattern-worker; PATTE
 the chart pattern engine on the published bars; edge-bff computes no pattern. It keeps every finished scan in PostgreSQL
 (edge_bff.pattern_scan_results, migration 20261217_020: per timeframe and profile, the data version, when it finished,
 the result's gzip bytes and counts; the newest two of each kept), answers the page from them while they are of the newest
-data, runs the hourly scan EDGE issues itself, and writes the port's event of every finished scan
-(edge_bff.pattern_scan_events), sent signed to a consumer when one is configured.
+data, runs the scheduled scans EDGE issues itself (11:00 and 15:00 WIB), and writes the port's event of every finished
+scan (edge_bff.pattern_scan_events), sent signed to a consumer when one is configured.
+
+Only a Screen (POST /scan) and the scheduled scans reach the worker (EXEC-CHART-PATTERNS PS-R12, the user 2026-12-18:
+"visiting the pattern scan page harusnya tidak membangunkan worker. hanya melakukan klik screen now (1) yang akan
+membangunkan dan menjalankan screen"): opening the page (GET /stored) reads PostgreSQL only, and a Screen of data already
+scanned is answered from storage without the worker (CP72 (c), option 1). A worker that sleeps (Railway Serverless) is
+started by the Screen's own call: the client's wake transport (app/wake.py async_transport) answers a refused connection
+by probing the worker's /health until it answers and sending the call once more; the worker then answers 503
+SCREENER_NOT_READY while it loads, which a Screen answers 202 and asks again on the next poll.
 
   POST /api/pattern-scan/v1/scan          {timeframes: 1 to 4 of "1D", "4h", "1h", "15m" (TIMEFRAMES), profile: "strict" | "loose"}
        -> 200 {state: "done", key, result} at once when every timeframe's stored result is of the newest data (CP56 (a)),
@@ -23,16 +31,23 @@ files through terminal-api (EXEC-CHART-PATTERNS CP70 B, the user 2026-12-18: "B"
 Freshness (CP56): a timeframe's data version is the first 32 hex of sha256("<tf>|<price file sha256>|<intraday-{tf} file
 sha256, empty for 1D>") over the publication's xsection index (data_version below; the worker's patterns.ts dataVersion,
 the same rule), read from terminal-api's GET /state with the site owner's headers (terminal_access.headers), kept
-STATE_SECONDS. So the page's answer and the hourly check never wake the worker when nothing changed.
+STATE_SECONDS. So the page's answer and the scheduled scans never wake the worker when nothing changed.
 
-The hourly scan (CP56 (b), PatternScanLoop): every TICK_SECONDS the loop sends the port's pending events; once an hour
-(and at start) on the exchange's days (Monday to Friday, WIB) it reads /state and, for each timeframe the publication
-serves whose newest Strict result is not of its data version, claims (timeframe, strict, data version) in the results
-table (a unique key: two edge-bff, the beta and the live site, share the database, so the scan runs once per data
-version; a claim older than CLAIM_STALE_MINUTES may be taken again) and asks the worker; Loose runs only when someone
-presses Screen with Loose. The loop runs only where the tab is served to someone (principal.beta_only: while
-pattern_scan is at the lab stage of catalog/releases.json, the beta only), with the worker configured, EDGE_WORKER_ENABLED
-and EDGE_PATTERN_SCAN_LOOP_ENABLED.
+The scheduled scans (PS-R13, the user 2026-12-18: "Scan juga bukan dilakukan per jam, tapi dilakukan setiap jam 11 dan
+setiap jam 3 Ini adalah jadwalnya. Di luar jadwal itu, maka kembali ke poin 1"; CP72 (a) Monday to Friday, (b)
+"seluruh": every timeframe, Strict and Loose; PatternScanLoop): every TICK_SECONDS the loop sends the port's pending
+events, and at each time of SCHEDULE_WIB on the exchange's days it runs the slot's scan once: it reads /state and, for each
+timeframe the publication serves and each profile (Strict first, then Loose), whose newest result is not of its data
+version and engine (fresh), claims (timeframe, profile, data version) in the results table (a unique key: two edge-bff,
+the beta and the live site, share the database, so a data version is scanned once; a claim older than
+CLAIM_STALE_MINUTES may be taken again) and asks the worker; a result that is fresh is marked for the slot (its
+claimed_at). Outside the schedule only a Screen scans. A slot missed (edge-bff restarting at that minute) is run when the
+loop starts: the due slot is the latest time of SCHEDULE_WIB that has passed today (a slot of an earlier day never is),
+and a (timeframe, profile) counts as run for it when a row of it was claimed or marked at or after the slot (a finished
+result, or a claim younger than CLAIM_STALE_MINUTES), read from the table, so a restart or a second instance never runs
+a slot that ran again (data that came after it waits for the next slot). The loop runs only where the tab is served to someone
+(principal.beta_only: while pattern_scan is at the lab stage of catalog/releases.json, the beta only), with the worker
+configured, EDGE_WORKER_ENABLED and EDGE_PATTERN_SCAN_LOOP_ENABLED.
 
 The port (CP57; the consumer is EXEC-TERMINAL-ALERTS, apps/edge-bff/alerts/CONTRACT.md): every stored scan writes one
 event row: the scan's identity (id, timeframe, profile, data version, as_of, published_at, engine, where its result is
@@ -70,7 +85,7 @@ from fastapi import Depends, Request, Response
 from fastapi.responses import JSONResponse
 from psycopg.types.json import Jsonb
 
-from . import terminal_access, wake
+from . import terminal_access
 from .backtest import CONTROL_TIMEOUT, accepts_gzip, dumps, error_of, loads
 from .config import LIVE
 from .principal import Principal, beta_only
@@ -80,11 +95,16 @@ logger = logging.getLogger('edge_bff.pattern_scan')
 
 VIEW = 'pattern_scan.view'
 # CONTRACT.md section 2: the timeframes of a scan, in one fixed order (the daily, then the intraday from the longest; the
-# page orders its own display). 15m: EXEC-CHART-PATTERNS PS-R3, CP63 (the user 2026-12-18: "15"; the hourly scan scans it too)
+# page orders its own display). 15m: EXEC-CHART-PATTERNS PS-R3, CP63 (the user 2026-12-18: "15"; the scheduled scans scan it too)
 TIMEFRAMES = ('1D', '4h', '1h', '15m')
 DAILY = '1D'                                        # the timeframe read from the price file; every other one has an intraday-{tf} file
-PROFILES = ('strict', 'loose')
-HOURLY_PROFILE = 'strict'                           # CP56 (2) A: the hourly scan scans Strict only
+PROFILES = ('strict', 'loose')                      # also the scheduled scans' order: Strict first (CP72 (b): both)
+# PS-R13, CP72 (a) (the user 2026-12-18: "setiap jam 11 dan setiap jam 3", "yes"): the scheduled scans, WIB, Monday to
+# Friday; a change of the times is the user's
+SCHEDULE_WIB = ('11:00', '15:00')
+# the `source` the scheduled scans store (results and events): the table's CHECK (migration 20261217_020) names it so, from
+# CP56's hourly scan the schedule replaced; a Screen stores 'screen'
+SCHEDULED_SOURCE = 'hourly'
 KEY = re.compile(r'[0-9a-f]{16,64}')                # a scan key (32 hex); hexadecimal only
 WORKER_KEY_HEADER = 'x-pattern-worker-key'          # the worker's server.ts KEY_HEADER
 # The worker's refusals edge-bff passes on, each at its status (CONTRACT.md section 2). Any other 4xx, a 5xx or an answer
@@ -94,15 +114,10 @@ RELAYED = {'INVALID_INPUT': 422, 'TIMEFRAME_UNAVAILABLE': 400, 'NOT_FOUND': 404,
 # Not derivable: the Retry-After of a SCREENER_NOT_READY that names no wait (the worker loads its publication in seconds
 # to a minute)
 RETRY_SECONDS = 10
-# The user 2026-12-18 ("Pattern Scan saja", UD203's rule for this page): the page's first request (GET /stored) wakes
-# the pattern-worker in the background, at most once a minute (wake.Warmer), so a Loose screen or a screen of new data
-# does not wait for its start (about 30 s measured on Railway: a 3 s start and the publication's load)
-WARMER = wake.Warmer('pattern-worker')
 STATE_SECONDS = 60          # terminal-api's /state read again at most this often (terminal-api re-reads state.json each 60 s)
-TICK_SECONDS = 60           # the loop: the port's deliveries every tick
-HOURLY_SECONDS = 3600       # CP56 (b): the hourly check
-SCAN_DEADLINE_SECONDS = 1200  # an hourly scan of one timeframe (the worker's 1h or 15m scan: about 4.5 minutes of one core)
-POLL_SECONDS = 5            # the hourly scan asks the worker for its progress this often
+TICK_SECONDS = 60           # the loop: the port's deliveries every tick, and whether a slot of SCHEDULE_WIB is due
+SCAN_DEADLINE_SECONDS = 1200  # a scheduled scan of one timeframe (the worker's 1h or 15m scan: about 4.5 minutes of one core)
+POLL_SECONDS = 5            # a scheduled scan asks the worker for its progress this often
 CLAIM_STALE_MINUTES = 30    # a claim no result followed: another instance may take it again
 KEEP_RESULTS = 2            # the newest and the one before it, per timeframe and profile (the "new since" comparison)
 SESSIONS_KEEP = 256         # the page's scans held in this process (a restart forgets them: the page posts again)
@@ -203,6 +218,19 @@ def moment(text):
     return m if m.tzinfo else m.replace(tzinfo=timezone.utc)
 
 
+def due_slot(now):
+    """The time of SCHEDULE_WIB a scheduled scan is due for at `now` (aware, WIB): the latest one that has passed today, on
+    an exchange day (Monday to Friday, WIB); None before the first one and on a weekend. A slot of an earlier day is never
+    due: its data is the next slot's, and outside the schedule only a Screen scans (PS-R13)."""
+    local = now.astimezone(WIB)
+    if local.weekday() >= 5:
+        return None
+    times = [local.replace(hour=int(h), minute=int(m), second=0, microsecond=0)
+             for h, m in (t.split(':') for t in SCHEDULE_WIB)]
+    passed = [t for t in times if t <= local]
+    return max(passed) if passed else None
+
+
 # ---- the port's new patterns (CP57) ---------------------------------------------------------------------------------
 
 NEW_FIELDS = ('ticker', 'tf', 'id', 'type', 'dir', 'stage', 'textbook', 'close', 'breakout', 'target', 'invalidation',
@@ -296,8 +324,24 @@ class PatternStore:
                 ORDER BY finished_at DESC, result_id DESC LIMIT 1""").fetchone()
         return row['engine'] if row else ''
 
+    def handled(self, slot):
+        """PS-R13, the missed-run rule: {(timeframe, profile)} that a scheduled scan (or a Screen) has handled since the slot
+        began, by any instance: a finished result claimed or marked at or after it, or a claim of it younger than
+        CLAIM_STALE_MINUTES (a scan another instance is running). A claim older than that is a scan that stopped (its
+        instance restarted): not handled, so the slot's scan takes it over."""
+        with self.connect() as c:
+            rows = c.execute('''SELECT DISTINCT timeframe, profile FROM edge_bff.pattern_scan_results WHERE claimed_at >= %s
+                AND (state = 'done' OR claimed_at >= now() - make_interval(mins => %s))''', (slot, CLAIM_STALE_MINUTES)).fetchall()
+        return {(r['timeframe'], r['profile']) for r in rows}
+
+    def mark(self, result_id):
+        """PS-R13: a finished result a scheduled scan found fresh, marked for the slot (its claimed_at: on a finished row, when
+        a scheduled scan last claimed or found it), so a restart within the slot does not scan its timeframe again."""
+        with self.connect() as c:
+            c.execute("UPDATE edge_bff.pattern_scan_results SET claimed_at = now() WHERE result_id = %s AND state = 'done'", (result_id,))
+
     def claim(self, tf, profile, version, source):
-        """The hourly scan's claim of (timeframe, profile, data version): the new row's id, or the id of a claim no result
+        """A scheduled scan's claim of (timeframe, profile, data version): the new row's id, or the id of a claim no result
         followed for CLAIM_STALE_MINUTES; None while another instance holds it or the result is stored."""
         with self.connect() as c:
             row = c.execute('''INSERT INTO edge_bff.pattern_scan_results (timeframe, profile, data_version, state, source, site)
@@ -309,7 +353,7 @@ class PatternStore:
         return row['result_id'] if row else None
 
     def release(self, result_id):
-        """A claim given up (the scan failed): the next hourly check may claim it again."""
+        """A claim given up (the scan failed): the next slot (or a restart within this one) may claim it again."""
         with self.connect() as c:
             c.execute("DELETE FROM edge_bff.pattern_scan_results WHERE result_id=%s AND state='running'", (result_id,))
 
@@ -417,7 +461,7 @@ def signature(key, event_id, stamp, body):
 
 class PatternScan:
     """Pattern Scan of one edge-bff app: the worker (off while PATTERN_WORKER_URL is empty), the stored results, the page's
-    scans in this process, the hourly loop."""
+    scans in this process, the loop of the scheduled scans."""
 
     def __init__(self, settings, store, worker=None):
         self.settings = settings
@@ -673,7 +717,7 @@ class PatternScan:
         self.hold(key, {'profile': profile, 'tfs': list(rows), 'parts': parts})
         return self.packed_response(request, gz, etag)
 
-    # -- the hourly scan (CP56 (b)) --
+    # -- the scheduled scans (PS-R13; CP56 (b)) --
     def served(self):
         """Whether this site serves the tab to someone (the beta always; the live site once the tab is released)."""
         return self.settings.site != LIVE or not beta_only(VIEW)
@@ -685,15 +729,16 @@ class PatternScan:
         self.loop = PatternScanLoop(self)
         return self.loop
 
-    async def scan_to_end(self, tf, version, finished_at):
-        """One timeframe's Strict scan at the worker to its end (the hourly scan): POST, then its key polled; a worker
-        still loading is asked again after its wait; an answer of an older publication than terminal-api names (the worker
-        refreshing) is asked again. (the stored row's id or None when it could not be stored, the data version scanned)."""
+    async def scan_to_end(self, tf, profile, version, finished_at):
+        """One timeframe's scan of one profile at the worker to its end (a scheduled scan): POST, then its key polled; a
+        worker still loading is asked again after its wait; an answer of an older publication than terminal-api names (the
+        worker refreshing) is asked again. (the stored row's id or None when it could not be stored, the data version
+        scanned)."""
         end, key = time.monotonic() + SCAN_DEADLINE_SECONDS, None
         while time.monotonic() < end:
             try:
                 answer = await (self.ask('GET', f'/v1/patterns/{key}') if key else
-                                self.ask('POST', '/v1/patterns', {'timeframes': [tf], 'profile': HOURLY_PROFILE}))
+                                self.ask('POST', '/v1/patterns', {'timeframes': [tf], 'profile': profile}))
             except WorkerNotReady as e:
                 key = None
                 await asyncio.sleep(min(e.retry_after or RETRY_SECONDS, 60))
@@ -715,58 +760,78 @@ class PatternScan:
                 key = None
                 await asyncio.sleep(POLL_SECONDS)
                 continue
-            _, rid = await self.finished(answer, 'hourly')
+            _, rid = await self.finished(answer, SCHEDULED_SOURCE)
             return rid, meta['data_version']
-        raise TimeoutError(f'the {tf} scan did not end within {SCAN_DEADLINE_SECONDS} s')
+        raise TimeoutError(f'the {tf} {profile} scan did not end within {SCAN_DEADLINE_SECONDS} s')
 
-    async def hourly(self, now=None, again=True):
-        """CP56 (b): the timeframes whose bars changed since their newest Strict result, claimed and scanned; a dict of
-        what it did (logged). CP60 B: a result of another engine than the one the worker reported last is scanned again,
-        and when a scan of this run reports a new engine the run looks once more (the other timeframes' results are of the
-        old engine)."""
+    async def scheduled(self, now=None, again=True):
+        """PS-R13: the scan of the slot due at `now` (due_slot), a dict of what it did (logged): for each profile, Strict
+        first then Loose (CP72 (b)), the timeframes the publication serves whose newest result is not of the newest data
+        and engine, claimed and scanned together; a fresh one marked for the slot. A (timeframe, profile) handled since the
+        slot began (PatternStore.handled: by another instance, or before this process restarted) is left as it is, so a
+        missed slot is run once at start and a slot is never run twice. CP60 B: a result of another engine than the one the
+        worker reported last is scanned again, and when a scan of this run reports a new engine the run looks once more
+        (again: the results it handled are of the old engine)."""
         now = now or datetime.now(WIB)
-        if now.astimezone(WIB).weekday() >= 5:
-            return {'skipped': 'not_an_exchange_day'}
+        slot = due_slot(now)
+        if slot is None:
+            return {'skipped': 'not_an_exchange_day' if now.astimezone(WIB).weekday() >= 5 else 'outside_schedule'}
+        out = {'slot': slot.strftime('%Y-%m-%d %H:%M')}
+        try:
+            handled = await asyncio.to_thread(self.results.handled, slot) if again else set()
+        except NotStored:
+            return {**out, 'skipped': 'no_table'}
         newest = await self.newest(fresh=True)
         if newest is None:
-            return {'skipped': 'state_unreadable'}
+            return {**out, 'skipped': 'state_unreadable'}
         finished_at, versions = newest
-        engine = await self.current_engine()
-        todo, refused = [], []
-        for tf in TIMEFRAMES:
-            version = versions.get(tf)
-            if not version:
-                continue
-            try:
-                row = await asyncio.to_thread(self.results.newest, tf, HOURLY_PROFILE)
-                if self.fresh(row, version, engine):
+        first = await self.current_engine()
+        out.update(scanned=[], failed=[])
+        already, refused = [], []
+        for profile in PROFILES:
+            engine = await self.current_engine()             # a Strict scan of this run may have reported a new one
+            todo = []
+            for tf in TIMEFRAMES:
+                version = versions.get(tf)
+                if not version or tf in refused:
                     continue
-                claim = await asyncio.to_thread(self.results.claim, tf, HOURLY_PROFILE, version, 'hourly')
-            except NotStored:
-                return {'skipped': 'no_table'}
-            except psycopg.errors.CheckViolation:
-                # a timeframe the table does not take yet (15m before migration 20261218_020): the others go on
-                logger.warning(json.dumps({'event': 'pattern_scan_timeframe_not_storable', 'timeframe': tf}))
-                refused.append(tf)
-                continue
-            if claim is not None:
-                todo.append((tf, version, claim))
-        done = await asyncio.gather(*(self.scan_to_end(tf, v, finished_at) for tf, v, _ in todo), return_exceptions=True)
-        out = {'scanned': [], 'failed': [], **({'not_storable': refused} if refused else {})}
-        for (tf, version, claim), got in zip(todo, done):
-            if isinstance(got, BaseException):
-                out['failed'].append({'timeframe': tf, 'error': type(got).__name__})
-            else:
-                out['scanned'].append(tf)
-            # a failed scan's claim, or the claim of a version the worker had already passed (it answered a newer one,
-            # stored under its own version): given back, so it never waits for CLAIM_STALE_MINUTES
-            if isinstance(got, BaseException) or got[1] != version:
+                if (tf, profile) in handled:
+                    already.append(f'{tf}/{profile}')
+                    continue
                 try:
-                    await asyncio.to_thread(self.results.release, claim)
-                except (NotStored, psycopg.Error):
-                    pass
-        if again and out['scanned'] and await self.current_engine() != engine:
-            more = await self.hourly(now, again=False)
+                    row = await asyncio.to_thread(self.results.newest, tf, profile)
+                    if self.fresh(row, version, engine):
+                        await asyncio.to_thread(self.results.mark, row['result_id'])
+                        continue
+                    claim = await asyncio.to_thread(self.results.claim, tf, profile, version, SCHEDULED_SOURCE)
+                except NotStored:
+                    return {**out, 'skipped': 'no_table'}
+                except psycopg.errors.CheckViolation:
+                    # a timeframe the table does not take yet (15m before migration 20261218_020): the others go on
+                    logger.warning(json.dumps({'event': 'pattern_scan_timeframe_not_storable', 'timeframe': tf}))
+                    refused.append(tf)
+                    continue
+                if claim is not None:
+                    todo.append((tf, version, claim))
+            done = await asyncio.gather(*(self.scan_to_end(tf, profile, v, finished_at) for tf, v, _ in todo), return_exceptions=True)
+            for (tf, version, claim), got in zip(todo, done):
+                if isinstance(got, BaseException):
+                    out['failed'].append({'timeframe': tf, 'profile': profile, 'error': type(got).__name__})
+                else:
+                    out['scanned'].append(f'{tf}/{profile}')
+                # a failed scan's claim, or the claim of a version the worker had already passed (it answered a newer one,
+                # stored under its own version): given back, so it never waits for CLAIM_STALE_MINUTES
+                if isinstance(got, BaseException) or got[1] != version:
+                    try:
+                        await asyncio.to_thread(self.results.release, claim)
+                    except (NotStored, psycopg.Error):
+                        pass
+        if already:
+            out['already'] = already
+        if refused:
+            out['not_storable'] = refused
+        if again and out['scanned'] and await self.current_engine() != first:
+            more = await self.scheduled(now, again=False)
             out['scanned'] += more.get('scanned', [])
             out['failed'] += more.get('failed', [])
         return out
@@ -801,18 +866,6 @@ class PatternScan:
             sent += ok
         return sent
 
-    def warm(self):
-        """Wake the worker in the background when the page opens (WARMER: once a minute at most; its answer or its failure
-        is only logged, downstream_warm). GET /ready without the key: the worker's client starts a sleeping worker (its
-        wake transport), which loads the newest publication as it starts. False without a worker, or within the minute."""
-        if not self.worker:
-            return False
-
-        async def send():
-            return (await self.worker.call('GET', '/ready', key=False)).status
-
-        return WARMER.fire('patterns', send)
-
     # -- the routes --
     def routes(self, app, auth):
         # the guard refuses a page-sent terminal header; these routes read terminal-api's /state only for the data
@@ -842,20 +895,25 @@ class PatternScan:
         @app.get('/api/pattern-scan/v1/stored')
         async def pattern_scan_stored(request: Request, timeframes: str | None = None, profile: str | None = None,
                                       p: Principal = Depends(reader)):
-            """The stored results of the timeframes asked (the newest of each), as they are. The page's first request:
-            it also wakes the worker in the background (warm), so the next requests that need it find it started."""
-            self.warm()
+            """The stored results of the timeframes asked (the newest of each), as they are: the page's first request. It
+            reads PostgreSQL (and terminal-api's /state for their freshness) only, never the worker: opening the page
+            wakes nothing (PS-R12); only a Screen does."""
             tfs = checked_timeframes(timeframes.split(',') if isinstance(timeframes, str) and timeframes else None)
             return await self.stored(request, tfs, checked_profile(profile))
 
 
 class PatternScanLoop:
-    """Every TICK_SECONDS the port's pending events; every HOURLY_SECONDS (the first tick included) the hourly scan."""
+    """Every TICK_SECONDS the port's pending events, and at each slot of SCHEDULE_WIB the slot's scan (PatternScan.scheduled),
+    run in a task of its own so the port's tick goes on while it runs. `slot` is the slot this process has started (None
+    at start: the slot due then is run once, and the scan itself leaves what was handled since the slot began, read from
+    the table, as it is: the missed-run rule). `clock` is the time in WIB (tests set it)."""
 
-    def __init__(self, scans):
+    def __init__(self, scans, clock=None):
         self.scans = scans
         self.stopping = asyncio.Event()
-        self.next_hourly = 0.0
+        self.slot = None
+        self.task = None
+        self.clock = clock or (lambda: datetime.now(WIB))
 
     def stop(self):
         self.stopping.set()
@@ -865,18 +923,29 @@ class PatternScanLoop:
             await self.scans.deliver()
         except Exception as e:                       # noqa: BLE001 - logged by its class; the loop goes on
             logger.warning(json.dumps({'event': 'pattern_scan_deliver_failed', 'error': type(e).__name__}))
-        if time.monotonic() >= self.next_hourly:
-            self.next_hourly = time.monotonic() + HOURLY_SECONDS
-            try:
-                done = await self.scans.hourly()
-                logger.info(json.dumps({'event': 'pattern_scan_hourly', 'site': self.scans.settings.site, **done}))
-            except Exception as e:                   # noqa: BLE001 - logged by its class; the next hour tries again
-                logger.warning(json.dumps({'event': 'pattern_scan_hourly_failed', 'error': type(e).__name__}))
+        now = self.clock()
+        slot = due_slot(now)
+        if slot is not None and slot != self.slot and (self.task is None or self.task.done()):
+            self.slot = slot
+            self.task = asyncio.get_running_loop().create_task(self.run_slot(now))
+        return self.task
+
+    async def run_slot(self, now):
+        try:
+            done = await self.scans.scheduled(now)
+            logger.info(json.dumps({'event': 'pattern_scan_scheduled', 'site': self.scans.settings.site, **done}))
+        except Exception as e:                       # noqa: BLE001 - logged by its class; the next slot tries again
+            logger.warning(json.dumps({'event': 'pattern_scan_scheduled_failed', 'error': type(e).__name__}))
 
     async def run(self):
-        while not self.stopping.is_set():
-            await self.once()
-            try:
-                await asyncio.wait_for(self.stopping.wait(), timeout=TICK_SECONDS)
-            except asyncio.TimeoutError:
-                pass
+        try:
+            while not self.stopping.is_set():
+                await self.once()
+                try:
+                    await asyncio.wait_for(self.stopping.wait(), timeout=TICK_SECONDS)
+                except asyncio.TimeoutError:
+                    pass
+        finally:
+            if self.task is not None and not self.task.done():     # a slot's scan stops with the loop (a shutdown)
+                self.task.cancel()
+                await asyncio.gather(self.task, return_exceptions=True)

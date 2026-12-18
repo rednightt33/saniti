@@ -115,8 +115,10 @@ Facts that matter downstream:
     window-class output its window; a recursive output (RSI, EMA, MACD) its effective window, the moving bars after
     which a bar before them moves its value by less than 0.1 % of its magnitude (UD55, the user 2026-11-25 "3. Ok
     boleh"; measured by the Screener's registry generator, its window grown with the lengths by the registry's scaling
-    rule, `screener/src/core/registry.ts` `historyOf`), so a break older than that no longer flags the trade; the whole
-    history for an output without one (whole-number flags, a Parabolic SAR, a swing level, a setting the generator did
+    rule, `screener/src/core/registry.ts` `historyOf`), so a break older than that no longer flags the trade; a local
+    operator (a lag, a change, a rolling extreme, gap) also each series it reads over the sessions it reads before the
+    bar (`evaluate.ts` `lookbackSides`; EXEC-ALERT-LINE-GAP: gap in standard deviations over N sessions of SMA(20)
+    reads back N + 20 bars, its own first value only 3); the whole history for an output without one (whole-number flags, a Parabolic SAR, a swing level, a setting the generator did
     not measure) and for cumulative ones; the class of the setting in use (UD52: Bollinger at an EMA or RMA basis).
   - No adjusted close is computed anywhere in the backtest. A fix belongs in the data layer (idx-price-cron or the
     price table, decision K4). INFERENCE: corrected closes change the price stamp, so the publisher would republish

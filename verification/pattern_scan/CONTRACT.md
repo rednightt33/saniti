@@ -12,8 +12,9 @@ pencet screen, atau cron every hourly ... EDGE yang terbitkan"; "Hasil cron dite
 saat dibuka"; "CP56 bagian 1"; "Ok A"; the port "both"): the scans moved from the screener-worker to a worker of their own,
 `apps/pattern-worker` (the screener-worker, which the live site's Screener uses, computes no pattern for this page; the
 Screener has no pattern condition yet, and a later one reads the stored results of section 4 without rework). edge-bff
-stores every finished scan (section 4), answers Screen from it while it is of the newest data, runs an hourly scan that
-EDGE issues itself, and writes the port's event of each finished scan (section 5).
+stores every finished scan (section 4), answers Screen from it while it is of the newest data, runs the scans that EDGE
+issues itself (since PS-R13, 2026-12-18: at 11:00 and 15:00 WIB, no longer hourly), and writes the port's event of each
+finished scan (section 5). Only a Screen and those scans reach the worker: opening the page does not (PS-R12).
 
 ## 1. Who computes what
 
@@ -59,7 +60,7 @@ candles from the stock's published files through terminal-api (CP70 B, the user 
 ```json
 {
   "profile": "strict",
-  "engine": "<ENGINE_VERSION of chartpatterns>",
+  "engine": "cp-<16 hex: the chart pattern engine's identity, CP71 A>",
   "published_at": "<the snapshot's publication time>",
   "timeframes": {
     "1D": { "as_of": "2026-12-14", "stocks": 912, "scanned": 905, "skipped": [{ "reason": "insufficient_history", "count": 7 }],
@@ -107,8 +108,14 @@ timeframe ended (ISO, UTC).
 
 ### As built (the worker, `apps/pattern-worker/src/patterns.ts`; tests `apps/pattern-worker/tests/patterns.test.ts`, `server.test.ts`)
 The points the sections above leave open, as the worker answers them (the page reads them so):
+- `engine`: the chart pattern engine's identity (CP71 A, the user 2026-12-18: "A ya"), `cp-` and 16 hex, derived from the
+  engine's files: `apps/pattern-worker/src/version.ts` `CHART_PATTERNS_VERSION` (`chartPatternsVersion`: every file of
+  `apps/edge-bff/chartpatterns/src` and every module outside it those files load at run time, today
+  `terminal/src/calc/indicators.ts`, in path order, each as its path, NUL, its byte length, NUL, its bytes; the first 16
+  hex of the sha256). Never raised by hand: a change of any of those files is another identity. `/health` names it
+  `versions.chart_patterns`. It replaced chartpatterns `ENGINE_VERSION` (`cp-0.2.0`, raised by hand).
 - `key`: 32 lowercase hex, of the scans of the timeframes asked; each timeframe's scan is keyed by (timeframe, the
-  snapshot's sid and, for 4h/1h/15m, the frame's file and session, profile, chartpatterns `ENGINE_VERSION`, the profile's
+  snapshot's sid and, for 4h/1h/15m, the frame's file and session, profile, the engine's identity, the profile's
   `configHash`). A request's timeframes are put in one fixed order (1D, 4h, 1h, 15m: the daily, then the intraday from the
   longest; the page orders its own display), so `["4h","1D"]` and `["1D","4h"]` are
   one key, and `result.timeframes` lists them in that order. The body takes no other field (422 `INVALID_INPUT` naming it);
@@ -142,7 +149,7 @@ The points the sections above leave open, as the worker answers them (the page r
 | `GET /pattern_scan` | the shell: the page `pattern_scan-app` (`page_app`); the tab id is the page's path and folder, as `/broker_pnl` (the shell derives `/<tab>-app/` from it: `tests/test_page_apps_wired.py`, `test_live_switch.py`). While the tab is lab (EXEC-CHART-PATTERNS CP53 B) the address answers the shell to its holders only (404 otherwise), and the rail entry comes from `catalog/lab_tabs.json` through the session answer's `lab_tabs`, not from the public shell |
 | `POST /api/pattern-scan/v1/scan` | CSRF as the Screener's writes; body checked (timeframes, profile). `200 {state: done, key, result}` at once when every timeframe's newest stored result (section 4) is of the newest data; else each timeframe that is not is asked of the worker (`POST /v1/patterns` with that one timeframe) and stored when it ends: `202 {state: running, key, progress}` (progress: the mean share over the timeframes, a stored one counting 1). A timeframe the publication does not serve: `400 TIMEFRAME_UNAVAILABLE` before the worker |
 | `GET /api/pattern-scan/v1/scan/{key}` | the same shapes for a key a POST gave: each timeframe not finished asked of the worker again (its key polled; a key the worker lost posted again; a worker still loading asked again); `404 NOT_FOUND` (field `key`) for a key this edge-bff process does not hold (a restart): the page posts again |
-| `GET /api/pattern-scan/v1/stored?timeframes=1D,4h&profile=strict` | CP56: the newest stored result of each timeframe asked, whatever its data (the page shows it when it opens, then screens): `200 {state: done, key, result, stored: {tf: {data_version, finished_at, fresh}}}` (`fresh` true, false, or null when terminal-api could not be read); `200 {state: none, key: null, stored: {}, message}` when none is stored (not a 404: a browser logs every 404 as an error). Reads PostgreSQL only, never the worker |
+| `GET /api/pattern-scan/v1/stored?timeframes=1D,4h&profile=strict` | CP56: the newest stored result of each timeframe asked, whatever its data (the page shows it when it opens): `200 {state: done, key, result, stored: {tf: {data_version, finished_at, fresh}}}` (`fresh` true, false, or null when terminal-api could not be read); `200 {state: none, key: null, stored: {}, message}` when none is stored (not a 404: a browser logs every 404 as an error). Reads PostgreSQL (and terminal-api's `/state` for `fresh`) only, never the worker, not in the background either: opening the page wakes nothing (PS-R12, section 4) |
 
 The route of one stock's bars for the chart, relayed to the worker, was removed 2026-12-18: the page reads the candles
 from the stock's published files through terminal-api `POST /api/terminal/v1/bundle`, the Terminal's path (CP70 B, the
@@ -163,58 +170,84 @@ else from it is 503 `PATTERN_SCAN_UNAVAILABLE`. Without a pattern-worker configu
 `PATTERN_WORKER_KEY`, set together) the scan is 503 `PATTERN_SCAN_DISABLED`, while a stored result of the newest data still answers a scan and
 `/stored` stays readable. The page polls `GET .../scan/{key}` while it gets 202 and posts the scan again on 404.
 
-## 4. The stored results and the hourly scan (CP56)
+## 4. The stored results and the scheduled scans (CP56, PS-R12, PS-R13)
 
 `edge_bff.pattern_scan_results` (migration `database/migrations/20261217_020_edge_bff_pattern_scan.sql`): one row per
-(timeframe, profile, data version), unique; `state` `running` (a claim of the hourly scan, no result yet) or `done` (a
+(timeframe, profile, data version), unique; `state` `running` (a claim of a scheduled scan, no result yet) or `done` (a
 finished scan: `finished_at`, `engine`, `published_at`, `as_of`, `stocks`, `scanned`, `patterns`, `bytes` and `result`, the
-gzip bytes of the worker's one-timeframe result); `source` `hourly` or `screen`; `site` the edge-bff that stored it. The
-results are the publication's, never a person's, and every site reads them (the beta and the live site share the
-database). Kept: the newest two done rows of each timeframe and profile (by `published_at`, the newest and the one before
-it, for the port's comparison); a result of a publication older than the newest stored is never stored (the page gets it
-from memory); claims a day old are deleted.
+gzip bytes of the worker's one-timeframe result); `source` `hourly` (EDGE's own scheduled scan: the value the table's CHECK
+holds, kept from CP56's hourly scan, which the schedule replaced) or `screen`; `site` the edge-bff that stored it;
+`claimed_at` when a claim was made, and on a finished row when a scheduled scan last claimed it or found it fresh (the
+slot's mark, below). The results are the publication's, never a person's, and every site reads them (the beta and the
+live site share the database). Kept: the newest two done rows of each timeframe and profile (by `published_at`, the newest
+and the one before it, for the port's comparison); a result of a publication older than the newest stored is never stored
+(the page gets it from memory); claims a day old are deleted.
 
-- **Screen (CP56 (a)).** A timeframe whose newest stored result has the data version terminal-api's `/state` names now
-  (read with the site owner's terminal headers, kept 60 s) is answered from it; the others are scanned and stored. So a
-  person's Screen never waits when the data has not changed, and the result survives a restart or a sleep of the worker.
-- **The hourly scan (CP56 (b)).** edge-bff's loop (`PatternScanLoop`, started with the other loops in `app/main.py`)
-  checks at its start and then every hour, on the exchange's days (Monday to Friday, WIB; a holiday has no new data): it
-  reads `/state` (never the worker) and, for each timeframe the publication serves whose newest Strict result is not of
-  its data version, claims (timeframe, `strict`, data version) with the table's unique key (a fresh claim of another
-  instance is left; one older than 30 minutes is taken over) and asks the worker; Loose runs only when someone presses
-  Screen with Loose (CP56 (2) A). A worker still on the older publication (refreshing) is asked again until it answers
-  the newest; a scan that fails gives its claim back for the next hour. The loop runs only where the tab is served to
-  someone (`principal.beta_only`: while `pattern_scan` is at the lab stage, the beta only), with a worker configured,
-  `EDGE_WORKER_ENABLED` and `EDGE_PATTERN_SCAN_LOOP_ENABLED` (default on).
+- **Opening the page wakes nothing** (PS-R12, the user 2026-12-18: "visiting the pattern scan page harusnya tidak
+  membangunkan worker. hanya melakukan klik screen now (1) yang akan membangunkan dan menjalankan screen"): `GET /stored`
+  reads PostgreSQL and terminal-api's `/state` only. It replaced the page's background wake of the morning
+  (`GET /ready` once a minute, "Pattern Scan saja"), removed with its `WARMER`. Only a Screen and the scheduled scans
+  reach the worker.
+- **Screen (CP56 (a); CP72 (c), option 1, the user 2026-12-18: "yes").** A timeframe whose newest stored result has the
+  data version terminal-api's `/state` names now (read with the site owner's terminal headers, kept 60 s) and the engine
+  the worker reported last is answered from it, without the worker; the others are scanned and stored. So a person's
+  Screen never waits and never wakes the worker when the data has not changed, and the result survives a restart or a
+  sleep of the worker.
+- **The scheduled scans (PS-R13, the user 2026-12-18: "Scan juga bukan dilakukan per jam, tapi dilakukan setiap jam 11 dan
+  setiap jam 3 Ini adalah jadwalnya. Di luar jadwal itu, maka kembali ke poin 1"; CP72 (a) "yes", (b) "no, seluruh",
+  confirmed "yes").** edge-bff's loop (`PatternScanLoop`, started with the other loops in `app/main.py`) ticks every
+  minute: it sends the port's events, and at 11:00 and 15:00 WIB, Monday to Friday (`app/pattern_scan.py`
+  `SCHEDULE_WIB`; a change of the times is the user's), it runs the slot's scan once, in a task of its own so the port
+  keeps its tick: it reads `/state` and, for each timeframe the publication serves and each profile, Strict first then
+  Loose (`PatternScan.scheduled`), whose newest result is not of its data version and engine, claims (timeframe, profile,
+  data version) with the table's unique key (a fresh claim of another instance is left; one older than 30 minutes is
+  taken over) and asks the worker; a result that is fresh is marked for the slot (`claimed_at`). So a slot whose data did
+  not change (an exchange holiday) wakes nothing. A worker still on the older publication (refreshing) is asked again
+  until it answers the newest; a scan that fails gives its claim back for the next slot. Outside the schedule only a
+  Screen scans. The loop runs only where the tab is served to someone (`principal.beta_only`: while `pattern_scan` is at
+  the lab stage, the beta only), with a worker configured, `EDGE_WORKER_ENABLED` and `EDGE_PATTERN_SCAN_LOOP_ENABLED`
+  (default on). One log line per run: `pattern_scan_scheduled` (`slot`, `scanned` as `tf/profile`, `failed`, `already`:
+  those handled before this run, `not_storable`) or `pattern_scan_scheduled_failed`.
+- **A slot missed** (edge-bff restarting or deploying at 11:00 or 15:00). The slot due is the latest time of the schedule
+  that has passed today (`due_slot`; none before 11:00, and a slot of an earlier day is never run: its data is the next
+  slot's). A process keeps the slot it has started; one that has just started runs the slot due once. Whether a
+  (timeframe, profile) was run for the slot is read from the table, never from the process: it was when a finished row of
+  it was claimed or marked at or after the slot, or a claim of it younger than 30 minutes stands (a scan another
+  instance runs) (`PatternStore.handled`). Those are left as they are; the others are run as above. So a restart after the
+  slot ran asks the worker nothing, also when the data changed after the slot (that data is the next slot's) and when the
+  slot found every result fresh (each was marked); a slot that never ran, or whose scan stopped with its instance (a
+  claim older than 30 minutes), is run once when the loop starts; two instances never scan one data version twice (the
+  claims).
 - **An engine change** (CP60 B, the user 2026-12-17: "Setuju CP58 sampai CP61"): a stored result is fresh only while
   its data version is the newest **and** its `engine` is the one the worker reported last (the engine of the newest
   finished scan of any timeframe and profile: edge-bff learns it from the worker's answers, it never wakes the worker to
-  ask). The first scan after a deploy of another engine (the next change of any timeframe's data, within the hour on an
-  exchange day, or a Screen of stale data) makes every other result stale; the same hourly run looks once more and scans
-  them again on the same data. The table keeps one finished row per (timeframe, profile, data version, engine); the
-  hourly claim is the row with engine `''`. The `engine` is chartpatterns `ENGINE_VERSION` (core.ts), raised by hand with
-  every change of what the engine reports: `cp-0.2.0` (2026-12-18) for CP68 A (no tight flag under one hour) and CP69 B
-  (a pole's target at 0.8 x).
+  ask). The first scan after a deploy of another engine (the next scheduled scan whose data changed, or a Screen of stale
+  data) makes every other result stale; Loose in the same run is scanned again at once, and the run looks once more and
+  scans Strict again on the same data. The table keeps one finished row per (timeframe, profile, data version, engine);
+  a claim is the row with engine `''`. The `engine` is the chart pattern engine's identity (CP71 A, the user 2026-12-18:
+  "A ya"; section 2 "As built"): `cp-` and 16 hex, derived by the pattern-worker from the engine's files, never raised by
+  hand, so a change of a detector, a profile's threshold, the core or a formula the engine reads is another identity. It
+  replaced chartpatterns `ENGINE_VERSION` (`cp-0.2.0`): the first deploy of the derived identity makes every stored result
+  stale once.
 - **15m** (CP63): the tables take `1D`, `4h`, `1h` and `15m` (migration `20261218_020` widens the timeframe CHECK of
   both; apply it before an edge-bff with 15m deploys). Until it is applied a 15m result cannot be stored: a Screen of 15m
-  is answered from memory and the hourly scan leaves 15m out (`not_storable`, log `pattern_scan_timeframe_not_storable`)
+  is answered from memory and the scheduled scan leaves 15m out (`not_storable`, log `pattern_scan_timeframe_not_storable`)
   while it scans the others.
-- **The worker's sleep and its wake on the page** (the user 2026-12-18: "Pattern Scan saja", the rule UD203 gave Broker
-  P&L): the worker sleeps when idle (Railway Serverless; its `/state` poll pauses after `PATTERN_IDLE_POLL_S`). The
-  page's first request, `GET /stored`, also sends the worker `GET /ready` in the background, at most once a minute
-  (`app/pattern_scan.py` `WARMER`, `warm`; `app/wake.py` `Warmer`): the wake transport starts a sleeping worker, which
-  loads the newest publication as it starts (about 30 s on Railway, 2026-12-18: a 3 s start and a 24 s load), while the
-  person reads the stored results. `/stored` never waits for it, and a refused or failed wake is only logged
-  (`downstream_warm`). The scan route asks the worker itself and does not wake it again; a scan that reaches the worker
-  while it starts is answered 202 and asked again on the next poll. A read answered 503 `WARMING` or `SCREENER_NOT_READY`
-  with `Retry-After` is kept as loading and asked again after the wait while the page's waits stay under two minutes
+- **The worker's sleep, and what wakes it.** The worker sleeps when idle (Railway Serverless; its `/state` poll pauses
+  after `PATTERN_IDLE_POLL_S`). A call to a sleeping worker is refused at the connection; edge-bff's worker client
+  (`app/screener.py` `ScreenerWorker`, its transport `app/wake.py` `async_transport`) then asks the worker's `/health`
+  until it answers (Railway starts the service on that request over the private network) and sends the call once more
+  (`downstream_wake` in the log). The worker then loads the newest publication (about 30 s on Railway, 2026-12-18: a 3 s
+  start and a 24 s load) and answers 503 `SCREENER_NOT_READY` with `Retry-After` meanwhile: a Screen answers 202 and asks
+  again on its next poll, a scheduled scan after the wait. A read answered 503 `WARMING` or `SCREENER_NOT_READY` with
+  `Retry-After` is kept as loading on the page and asked again after the wait while its waits stay under two minutes
   (`pattern_scan/src/api.ts` `warmRead`, the shared rule `shared/warming.ts`); any other refusal is shown at once. Since
   2026-12-18 the chart's candles do not reach the worker (CP70 B, section 3).
 
 ## 5. The port (CP57)
 
 The sharing itself is built elsewhere (EXEC-TERMINAL-ALERTS, `apps/edge-bff/alerts/CONTRACT.md`: messages to the person,
-posts others see); here only the port. Every stored scan (the hourly one and a Screen) writes one row of
+posts others see); here only the port. Every stored scan (a scheduled one and a Screen) writes one row of
 `edge_bff.pattern_scan_events` in the transaction that stores it: `event_id`, `created_at`, `result_id`,
 `previous_result_id`, `timeframe`, `profile`, `data_version`, `as_of`, `published_at`, `source`, `site`, `new_count` and
 `event`, the event as it is sent:
@@ -224,8 +257,8 @@ posts others see); here only the port. Every stored scan (the hourly one and a S
   "event_id": 12, "created_at": "2026-12-17T03:05:12.345Z",   // added when it is sent (the row's own)
   "schema_version": 1, "kind": "pattern_scan.finished",
   "scan": { "id": "ps_123", "result_id": 123, "timeframe": "4h", "profile": "strict", "data_version": "<32 hex>",
-            "as_of": "2026-12-17 13:00", "published_at": "2026-12-17T06:03:23Z", "engine": "<chartpatterns ENGINE_VERSION>",
-            "finished_at": "2026-12-17T06:05:12.345Z", "source": "hourly", "site": "beta",
+            "as_of": "2026-12-17 13:00", "published_at": "2026-12-17T06:03:23Z", "engine": "cp-<16 hex>",
+            "finished_at": "2026-12-17T06:05:12.345Z", "source": "hourly", "site": "beta",   // "hourly": a scheduled scan
             "stocks": 912, "scanned": 880, "patterns": 1430,
             "result": { "table": "edge_bff.pattern_scan_results", "result_id": 123,
                         "route": "/api/pattern-scan/v1/stored?timeframes=4h&profile=strict" } },
@@ -255,10 +288,32 @@ UPDATE SKIP LOCKED`). Kept 90 days (the housekeeping's `pattern_scan_events` pur
 
 ## 6. The page (`apps/edge-bff/pattern_scan/`, base `/pattern_scan-app/`)
 
-The page opens with the stored results of its default timeframes (1h, 4h and 1D, Strict: `GET /stored`; 15m is offered
-and off by default, PS-R3, the user 2026-12-18: "1h dinyalakan secara bawaan", CP63 "15"), then screens them
-(`POST /scan`, which answers from those results while they are of the newest data, else scans with its progress in the
-Screen button); "Last screen" in the price pill is when the scans of the result shown ended (`finished_at`).
+The page opens with the stored results of its default timeframes, 15m, 1h, 4h and 1D, Strict (the scheduled scans' at 11:00
+and 15:00 WIB, or an earlier Screen's; `GET /stored`, which reaches no worker, section 4; PS-R14, the
+user 2026-12-18: "pattern 15 menit belum ada ya. By default. Harus dipencet screener dulu baru nongol", then "yes"; PS-R3,
+CP63 had 15m offered and off), and screens nothing: a screen (`POST /scan`, which answers from the stored results while
+they are of the newest data and engine, without the worker, else scans, waking a sleeping worker, with its progress in
+the Screen button) runs only on the Screen button or Alt+S
+(PS-R12, the user 2026-12-18: "visiting the pattern scan page harusnya tidak membangunkan worker. hanya melakukan klik
+screen now (1) yang akan membangunkan dan menjalankan screen"; `src/app.ts` `boot`). A timeframe whose stored scan is
+older than the newest data (`fresh` false) or has none stays as stored, with its own date, and marks the Screen button
+ready (`.ready`; `src/api.ts` `stored` gives those timeframes as `stale`); with nothing stored the table and the chart say
+"No screen of 15m, 1h, 4h, 1D is stored yet. Press Screen to find the market's chart patterns."; a refused read says why
+and to press Screen. "Last screen" in the price pill is when the scans of the result shown ended (`finished_at`).
+Checked by `tests/look/check.mjs` S1 (the toggles, the stored read of the four timeframes) and W1 (no `/scan` and no poll
+when the page opens, fresh, older or none stored; Screen screens).
+
+**A timeframe the publication does not serve** (CP76, the user 2026-12-18: "Diubah: halaman tetap memindai timeframe yang
+tersedia, lalu menulis bahwa 15m sedang tidak ada. Perubahannya kecil."): a Screen whose `POST /scan` (or a poll of it, the
+worker's refusal relayed) answers `400 TIMEFRAME_UNAVAILABLE` leaves out the timeframes it names (`details.served`, else
+`details.timeframes`, section 2) and screens the others chosen again, so a day without 15m still screens 1h, 4h and 1D
+(`src/api.ts` `runServedScan`, `unservedOf`). Any timeframe, not only 15m. The heatmap's note (`#mNote`, under its filters;
+the toast says the same) reads "15m data is not available right now; screened 1h, 4h and 1D." (two: "15m and 4h data is
+not available right now; screened 1h and 1D."); the toggle beside Screen stays chosen, faded as a timeframe the page cannot
+use, its title "15m data is not available right now; the last screen read 1h, 4h and 1D. The next screen asks it again.";
+the heatmap's 15m filter and head say the same; the Screen button is not marked ready for it. The next Screen asks it again;
+once it is served the marks go. With none of the chosen served the refusal reaches the page (its message names the ones
+served) and the last screen stays. Checked by `tests/look/check.mjs` S3 and `tests/api.test.ts` (CP76).
 
 Mockup v8 (`EDGE_mockup_pattern_scan_v8.html`, the user's design, locked) made with the shared modules, not the mockup's
 own code: `shared/chart-zoom.ts` (`dateZoom`, `axHover`; C1-C6, C12, C15 smooth; the right edge open as
@@ -280,7 +335,7 @@ Mockup v9 (`verification/pattern_scan/mockup_v9.html`, the user 2026-12-18: "Moc
 - **The pole start** (PS-R2, CP62 1A 2B 3B) of a flag, pennant or tight flag is dragged (or moved with `[` `]`) to a
   candle's low (bullish) or high (bearish) before the pole's top; only the target line and its badge ("Your target")
   change: EDGE's target + direction x `POLE_TARGET_FACTOR` (0.8, the engine's `poleTargetK`, CP69 B) x the change of the
-  pole's height. It is kept per account in the preferences (storage key `edge.chart_patterns.poles`, synced, capability
+  pole's height. It is kept per account in the preferences (storage key `edge.pattern_poles`, synced, capability
   `pattern_scan.view`; the shell's public copy leaves a lab tab's capability out, `shared/build-shell.mjs`), keyed by
   ticker, timeframe and engine; "Reset to EDGE target" clears it.
 - **No reset control on the chart** (PS-R4, CP64 "Pattern Scan saja", CHART_INTERACTIONS.md C5 exception): a right-click,
@@ -295,3 +350,21 @@ Mockup v9 (`verification/pattern_scan/mockup_v9.html`, the user 2026-12-18: "Moc
 - A row click or Enter brings the chart into view when it is scrolled past (PS-R6); a heatmap cell filters the table
   (PS-R9); the stage `confirmed` reads "In play" on this page (PS-R10, CP67; the Terminal's card keeps its words); the
   default-order sentence is gone and "Ranked by … · Clear sort" shows only after a sort (PS-R11).
+- **A filter keeps the page where it is** (PS-B1, the user 2026-12-18: "bug, Ketika klik 1 heatmap maka auto scroll up"):
+  the table holds 5 to 12 rows by its count, so a filter that leaves few rows made the page shorter and the browser
+  clamped its scroll (a heatmap count clicked moved the page up 64 to 171 px at 1440). A heatmap count or name, the
+  Timeframe, Quality, Stage, Direction and Pattern filters, the selects, the search and Reset now keep the control used
+  where it was on the screen: the page keeps the height its scroll needs (a min-height on `#view`, given back as the page
+  scrolls up or grows again) and the scroll makes up for a change of height above the control (the chart's card in the
+  stacked layout); a change nobody started (a screen's result) keeps the scroll (`src/app.ts` `keepPlace`; `check.mjs` B1).
+- **The search** (CP81, the user 2026-12-18: "keyword search jg harus semua table, not just ticker"): the box above the
+  table reads every column as the table shows it (`src/model.ts` each column's `show`, `rowText`, `searchHit`): the ticker,
+  the company's name and sector, the timeframe, the pattern's name ("resistance" finds Potential Resistance Breakout),
+  Textbook, the stage's word and the figures; each word typed must be found, in any order and case; a figure also without
+  its thousands commas and with a plain minus. The heatmap's counts follow it as the table does. `tests/model.test.ts`
+  locks each column's `show` to the text its cell draws, so a column added is searched too.
+- **The chart's glides** (PS-B2, the user 2026-12-18: "kamu belum apply smooth dari page interaction MD di chart pattern
+  scan"; CHART_INTERACTIONS.md C15, PAGE_PERFORMANCE.md rule 3): a frame while the view moves writes the picture only;
+  the svg and its hover layer stay, the crosshair stays at the pointer, and its chips and the OHLC line are drawn once the
+  view rests, in a frame of their own; a badge keeps the place it took while that place stays free (`src/chart.ts`
+  `paint`, `placeKept`; `check.mjs` G1).

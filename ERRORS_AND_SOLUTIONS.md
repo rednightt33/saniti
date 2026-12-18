@@ -9188,6 +9188,204 @@ in its staleness check.
 - **Lesson:** a push that cancels the previous run hides the previous commit's reds; the CI read at the end of a work reads
   the newest full run and names every red, its owner and its fix.
 
+### M927 — The lab item I68's key in every public bundle: the pole-start storage key `edge.chart_patterns.poles` (CI red on `main` since `1329b374`; found 2026-12-18 by the I68 settings builder and the CI read; the same finding as M926 (1, 2), fixed there in `a8fe57377`; this session's `170af642` set aside at the merge of `202b1ace`)
+
+- **Symptom:** CI on `main` `828a40f7` and `02e8454b` (run `50252505568`, job edge-bff): `test_releases.py::
+  test_an_item_the_shipped_code_names_is_never_lab` and `test_3f_public_bundles.py::
+  test_no_public_file_carries_a_lab_item_of_the_release_file` fail: `static/edge-session.js` and 12 public page bundles
+  (Terminal, Backtest, Screener, Radar, Overview, Watchlist, Sector, Corporate Actions, Broker P&L, ...) carry
+  `chart_patterns`, the key of the lab indicator I68.
+- **Verified cause:** PS-R2 (`28caba93`) registered the storage key `edge.chart_patterns.poles` in `shared/edge-session.ts`
+  `STORAGE`, which the shell and every page bundle; the tests match a lab item's key as `.chart_patterns` there. The page's
+  builder kept the lab tab's capability out of the shell copy (`build-shell.mjs`) but not the lab item's key in the key's
+  own name. Locally the test ran green because the page bundles were not built and the shell test was not in the set run.
+- **General class:** a name that is a lab item's id or key written into code every visitor downloads (KS-24: the guard
+  run on one path, the bundles left out).
+- **Solution:** `170af642` renamed the key `edge.pole_starts`. Another session found the same CI red in parallel and
+  fixed it as M926 (1, 2) with `edge.pattern_poles` (`a8fe57377`, on `main`). At the merge of `main` `202b1ace`
+  (2026-12-18) its key was kept everywhere (the page, the registry, the shell copy and `storage_sync.json` rebuilt, the
+  storage test, CONTRACT.md, CHART_PATTERNS.md) and `170af642` set aside, so that one key holds the pole starts.
+- **Status:** the same finding as M926 (1, 2), fixed there; `test_storage_registry` passes on the merged branch; its
+  re-check follows M926's ledger row (this entry's row `errors/M927` is obsolete).
+- **Lesson:** a new storage key, route or label of a lab feature is named after nothing that is a lab id; run the
+  public-bundle tests with every page built before a push that adds one.
+
+### M928 — Pattern Scan: clicking a heatmap count (or a filter at the page's foot) threw the page up (found 2026-12-18 by the user, the screenshot "bug, Ketika klik 1 heatmap maka auto scroll up"; fixed in `bb3e296f`, on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); tested by its author only)
+
+- **Symptom:** a heatmap count clicked with the page scrolled down moved the page up (1440 px: scrollY 439 to 268, the
+  count 60 to 231 px from the top; 1152 px: 19 px); Direction "Bearish" at the page's foot took scrollY 488 to 0.
+- **Verified cause:** the table's box holds 5 to 12 rows by the rows that match (`table.ts` `height`): a filter that
+  leaves few rows makes the page shorter and the browser clamps the scroll to it. Not the chart card, not focus.
+- **General class:** a redraw that loses the reader's place (KS-10).
+- **Solution (`bb3e296f`):** `app.ts` `keepPlace` in `all()` (every filter path): the control just used stays where it
+  was on the screen (a held min-height on `#view` given back as the person scrolls up or the page grows; a height change
+  above the control made up by the scroll). Look step B1 (heatmap at 1440, 1152, 390; Stage, Direction, Pattern, To
+  breakout, search at the foot): 0 px.
+- **Status:** on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); look check 39 of 39; tested by its author only (ledger `errors/M928`).
+- **Lesson:** a list whose height follows its rows keeps the page's height while a filter shrinks it.
+
+### M929 — Pattern Scan: the chart's zoom and pan were not smooth (C15) although its glides ran (found 2026-12-18 by the user: "kamu belum apply smooth dari page interaction MD di chart pattern scan"; fixed in `bb3e296f`, on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); tested by its author only)
+
+- **Symptom:** the chart's wheel zoom and throw felt jerky; CHART_INTERACTIONS.md's table claimed C15.
+- **Verified cause:** every frame of a glide built a new svg and hover layer and measured the crosshair's chips and tick
+  labels (`getBBox`): 448 measurements in one wheel notch's glide, about 4 forced layouts a frame; at 4x CPU 28-84 ms a
+  frame, 15 of 18 over 25 ms; badges hopped 9 times in a throw; future dates recomputed in square time.
+- **General class:** work redone each frame where it could be kept (KS-13); a claim in a compliance table not measured
+  (KS-30).
+- **Solution (`bb3e296f`):** while the view moves a frame redraws the picture only (the svg and hover layer kept, the
+  chips and OHLC line once at rest); data attributes written on change; a badge keeps a free place; `model.ts` `dateTicks`
+  steps once. Measured after: 1.3-2.0 ms a frame (4x: 5.4-7.6 ms, max 9-14 ms), badge hops 9 to 1. Look step G1.
+- **Status:** on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); the glide-frame budget written (CP75); tested by its author only (ledger
+  `errors/M929`).
+- **Lesson:** a chart's C15 row is written from a measurement of its frames, not from the module it calls.
+
+### M941 — I68 refused bars without keys past the tenth bar: their stand-in keys 'b10' sorted before 'b9' (found 2026-12-18 by the I68 settings builder; fixed in `da7fa00d`, on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); tested by its author only)
+
+- **Symptom:** I68 on bars given without time keys reported no pattern (the engine refused the bars as out of order).
+- **Verified cause:** `terminal/src/lab/index.ts` `cpBars` named keyless bars 'b0', 'b1', ... 'b10', which sort as text
+  before 'b9'; the engine (CP68 A) reads the bar length and order from the keys.
+- **General class:** an index made into a sortable text without padding (KS-16).
+- **Solution (`da7fa00d`):** zero-padded stand-in keys; a test that fails on the old code.
+- **Numbering:** M930 on the session branch until the merge of `main` `202b1ace` (2026-12-18), where another session's
+  entry (Terminal tabs) had taken it.
+- **Status:** on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); Terminal vitest 1,853; tested by its author only (ledger `errors/M941`).
+
+### M940 — screener-worker never slept from 16 Dec 16:14 UTC to 18 Dec 05:50 UTC: a request every 30 s from the Railway host itself (found 2026-12-18 by the user, the memory chart; root cause partly verified; the fix asked, UD463; the same finding as M925, which another session investigated in parallel: this entry holds the network evidence and the Railway support thread)
+
+- **Numbering:** M923, then M925, then M926, and UD452, then UD454, then UD455, on the session branch until the merges of
+  `main` `828a40f7`, `02e8454b` and `202b1ace` (2026-12-18), which had taken those ids (`02e8454b` with M925 and UD454 for
+  the same finding).
+- **Symptom:** the user (2026-12-18, a screenshot of the Railway memory chart): "Hampir tidak pernah tidur. As if screener
+  dilakukan non-stop tanpa berhenti." The service's memory never drops to zero after 16 Dec; 1.54 GB held without a break
+  from 17 Dec 18:30 to 18 Dec 05:30 UTC.
+- **Verified:**
+  - Sleep is on (`.railway/railway.ts` `sleepApplication: true`, since EXEC-U4-WORKERS 2026-11-02). The worker itself was
+    idle: the log of deployment `6bf853cc` shows `refresh_poll_paused` at 17 Dec 18:09 UTC and no request until 05:24 UTC
+    (11 hours), so it sent nothing of its own.
+  - Railway's network flows (railql `flows{service=screener-worker}`): an inbound request to port 8080 every 30.000 s
+    (465 bytes in, 400 out, a second packet 6 s later) from `fd12:0:8:0:d000:26f:8000:1`, the gateway of the replica's own
+    Metal host (`d000:26f`), the same address that sent Railway's deploy health checks (656 bytes, 18:04:14-18:04:45);
+    the first 30 s request at 18:04:57, the last at 05:50:27, when the replica stopped. The deployment before it
+    (`2509c055`, host `d000:269`) received the same from its own host's gateway. No service of the project sent them (no
+    egress flow to the worker at those times), the worker has no public domain and the project has no Railway monitor.
+    The worker does not log `/health` and `/ready` (`apps/screener-worker/src/server.ts:733`), so its log showed nothing.
+  - Memory (railql, 2 h steps from 8 Dec): the worker slept often until deployment `99489537` (16 Dec 05:01, Metal too);
+    from deployment `fbe7b073` (16 Dec 16:14) it never slept. Their code differs by 13 lines of
+    `backtest/src/core/contract.ts` only, so the worker's code is not the cause.
+  - The deployment of 18 Dec (`1574c984`, host `d000:19c`): Railway's deploy checks until 05:50:26, then no 30 s request
+    (28 minutes read); its later requests are real ones from the project. backtest-worker, also on Metal, sleeps and
+    receives no such request; broker-pnl-worker slept all night; pattern-worker slept between its scans.
+- **Suspected, not verified:** which Railway component sends the 30 s requests and why only some replicas receive them (a
+  platform probe on certain hosts). Checks that would confirm it: Railway support with these flows, or the worker counting
+  its `/health` and `/ready` requests with their source and user agent.
+- **General class:** a service whose cost control is "sleeps when idle" kept awake by traffic the application does not
+  see, with no measurement of the outcome (no check reads whether a sleep-enabled service sleeps): the same can hit every
+  service with `sleepApplication: true` (screener-worker, pattern-worker, backtest-worker, broker-pnl-worker,
+  market-python-sandbox, telegram-trigger) and any later one (KNOWN SLOP KS-39).
+- **Solution:** not built; options asked (UD463): a daily sleep check derived from `.railway/railway.ts`, the workers
+  counting their health requests, a Railway support thread with the evidence; the redeploy of 18 Dec (`1574c984`) ended
+  it for now (TEMPORARY: a later replica can receive the requests again).
+- **Status:** asked 2026-12-18 (UD463). The replica of 18 Dec (`1574c984`) slept at 06:19:33 UTC (log `stop`, status
+  `SLEEPING`, memory 0), about 10 minutes after its poll paused at 06:08:55, with no 30 s request since its deploy checks.
+  The user (2026-12-18): "dengan opsi A sekarang, apakah masalahnya bisa selesai? ... Opsi C bisa dibuat, siapkan draft
+  emailnya dan documentations necessary, nanti." Option C prepared, not sent:
+  `verification/railway_support/M940_screener_worker_never_sleeps.md` (the draft to Railway and its evidence, with
+  `2509c055`'s requests from 12:58:30 while its deploy checks ran to 12:58:52; no domain, TCP proxy or monitor read on
+  the service). Option A answered: it detects, it does not stop the requests. The user then pasted an answer about the service (2026-12-18): replies
+  to inbound connections are outbound packets and count as activity (agreed: the egress replies every 30 s), the settings
+  (Serverless on, Static Outbound IPs off) do not explain it, and "short ICMP pings leaving the container to public
+  addresses" were seen; read against `flows`: no ICMP row for this service from 17 Dec 12:00 UTC, the worker's code sends
+  no ping (draft section 2a, with the follow-up questions). The replica slept at 06:19:33 and started again at 06:28:58 UTC
+  with no inbound connection to port 8080 in its flows (what woke it not seen).
+  The user sent the first draft to Railway; their answer (pasted 2026-12-18): the replies count as activity, the
+  inactivity window is 5 minutes, and the host-side requests cannot be switched off by a service setting, the
+  healthcheck configuration or a choice of host; which component sends them and why only some replicas get them was not
+  answered (draft section 2b).
+  At the user's request, what changed on 16 Dec (draft section 2c): our deployment `fbe7b073` changed one file of the
+  worker (`backtest/src/core/contract.ts`) and no setting; Railway began writing `healthcheckType: HTTP` on every
+  deployment with a healthcheck path between 16 Dec 05:01 and 14:32 UTC (edge-bff `22fab229` none, `ec135c2c` `HTTP`);
+  `fbe7b073` was the worker's first deployment after it. Every deployment that received the 30 s requests has
+  `HTTP`, none without it did; not every `HTTP` deployment receives them (`1574c984`, pattern-worker `896c5e17`). Suspected,
+  not verified: the requests are a periodic HTTP check Railway started with that change on some hosts.
+- **Lesson:** a setting that saves cost is checked by its outcome (the service slept), not by the absence of requests in
+  the application's own log.
+
+### M942 — Pattern Scan: table heads wrapped onto two lines, and a sorted head cut (found 2026-12-18 by the main agent's KNOWN SLOP probe before the check the user asked for, asked as CP77, the user's "Diperbaiki sekarang"; fixed in `a572b048`, on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); tested by its author only)
+
+- **Symptom:** the probe's `label-wraps` rows on the Patterns table: 5 heads on two lines at 1440, 1152, 390 and 360 px
+  (To breakout, To target, Invalidation, Age bars, Volume ÷ 20 bars); at laptop widths the columns were wider than their
+  box (1216 px in 1046 px at a 1152 px screen) and the table scrolled sideways; a head sorted third (" ▼3") cut.
+- **Verified cause:** the table kept 16 px for a sort mark the browser draws 20 px wide in a sorted head's weight, and the
+  heads were measured on a canvas whose font string was empty (the default 10 px), so every head looked narrower than it
+  is; nothing gave way when the columns did not fit the box.
+- **General class:** a text measured against an assumed width rather than as drawn (KS-01).
+- **Solution (`a572b048`):** the sort mark's room measured as drawn and the canvas given the head's own font; the whole
+  heads where the columns fit with them (a page of about 1,490 px or more), else To go, To go, Fails at, Age, Value, Vol,
+  the whole names in each head's title and the notes line under the table; on a laptop the name line, the cell padding and
+  the pattern's name give way in turn, then the 12 px dense size; on a phone the table scrolls in its box with one-line
+  heads. Look steps HD1 (every head on one line and whole at every laptop width as a screen and as a page, 390, 360, dark,
+  three columns sorted) and T1 (the columns fit at 1440 and 1152): each fails on `cea2d273`.
+- **Status:** on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); look check 41 of 41 on the merged branch; probe `label-wraps` 0 at the four
+  widths (5 each before); tested by its author only (ledger `errors/M942`).
+- **Lesson:** a column's room for a mark or a head is read from the browser in the font it is drawn in, never assumed.
+
+### M943 — Pattern Scan: control rows broken apart, a title's button alone on its own line and a group split (found 2026-12-18 by the main agent's KNOWN SLOP probe, asked as CP77, the user's "Diperbaiki sekarang"; two parts found by the page's builder inside the shell's width; fixed in `a572b048`, on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`), the probe's `--shell` in `50ef1580`; tested by its author only)
+
+- **Symptom:** the probe's `control-row-lines-apart` and `control-group-split` rows: 2 at a 1152 px page, 4 at 390 and
+  5 at 360 (the chart card's title row with "Open … in Terminal" alone at the right of its own line, the legend and Candles
+  341 px apart, the Patterns heading, the Stage group on two lines); 81 failing rows from 1152 to 1536 px; inside the shell
+  (the screen less its 56 px rail) 85, among them the heatmap's "Expand all" alone on its line and Reset alone on a second
+  line of the filter bar at a 1152 px screen, and the Sector select alone on a second line at 1440.
+- **Verified cause:** each row was a flex row with wrapping and `margin-left:auto` groups, so it broke wherever its content
+  met the width; the probe measured the page at the screen's width, not the page's inside the shell, and does not flag a
+  line that starts at the row's edge with one item alone, so two of them were seen only by the page's builder.
+- **General class:** a layout measured only at the listed widths (KS-36).
+- **Solution (`a572b048`):** `src/headrow.ts` keeps a title's button on the title's line and puts the dates or the count
+  under them (each on a line on a phone); the legend and Candles on one line, Candles under the legend on a phone; the
+  heatmap's toggles on one line and its three selects sharing the next; the distance selects and Reset one group; on a phone
+  each filter's label over its control. Look step KR1 (each row's lines from one left edge, no group split, Reset never
+  alone, every laptop width as a screen and as a page, 390, 360, dark): 48 failing rows on `cea2d273`, 0 now. The probe
+  takes `--shell` (`50ef1580`: each desktop width again as the page's own width; CHECKLIST.md section 0).
+- **Status:** on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); probe 0 failing rows at the four widths, the laptop widths and inside the shell;
+  tested by its author only (ledger `errors/M943`). Open part: the probe does not yet flag one item alone on a line that
+  starts at the row's edge (EXEC-CHART-PATTERNS, open item; KNOWN_SLOP.md KS-36).
+- **Lesson:** a page shown in the shell is measured at its own width, the screen less the rail, as well as the screen's.
+
+### M944 — CI red on `main` after the Pattern Scan beta deploy (Backtest look-ahead gate, screener-worker job): a line pointer of SCREENER_ONBOARDING.md left behind by a change of `config.py` (found 2026-12-18 in the CI read at the end of that deploy; fixed in `4b05e212`, on the beta since `7a0a7cf5` (2026-12-18, edge-bff `e03fda79`); tested by its author only)
+
+- **Symptom:** runs `50292362136` and `50292367098` (commit `7bfaea75`; the runs of `6f25a68e` were cancelled by it), job
+  screener-worker: `onboarding_pointers.test.ts` "every line
+  pointer of SCREENER_ONBOARDING.md names one file, existing lines, and the symbol written next to it on its first line"
+  failed: `SCREENER_ONBOARDING.md:724` cites `apps/edge-bff/app/config.py:536-545` for `screener_worker_url`, which is on
+  line 533 now.
+- **Verified cause:** PS-R12 (`98425562`) removed the Pattern Scan warmer's settings from `apps/edge-bff/app/config.py`,
+  which moved the lines below them up by three; the guide's pointer was not moved with them. The test that checks it runs
+  in the screener-worker suite, which the targeted tests of that change (edge-bff, the page) did not include.
+- **General class:** a document that cites code by line numbers goes stale when an unrelated change above those lines
+  moves them; the guard lives in another service's suite (KS-24: a guard run on one path).
+- **Solution (`4b05e212`):** the pointer now reads `config.py:533-541`; `onboarding_pointers.test.ts` passes (2 of 2).
+- **Status:** on `main` and the beta since `7a0a7cf5` (2026-12-18, edge-bff `e03fda79`; a document); tested by its author only.
+- **Lesson:** a change to a file that a guide cites by lines (`grep -rn "<path>:" *.md`) runs the pointer tests of those
+  guides (`apps/screener-worker/tests/onboarding_pointers.test.ts`) before the push.
+
+### M945 — CI red on `main` after the Pattern Scan beta deploy (Backend tests, edge-bff job, one of two runs of the same commit): the wake test raced its own timer (found 2026-12-18 in the CI read at the end of that deploy; fixed in `e5857021`, on the beta since `7a0a7cf5` (2026-12-18, edge-bff `e03fda79`); tested by its author only)
+
+- **Symptom:** run `50292362242` (commit `7bfaea75`), job edge-bff, 1 failed of 1,700:
+  `test_pattern_scan.py::test_a_screen_starts_a_sleeping_worker_through_the_wake_transport`: `assert ('GET', '/health') in
+  [('POST', '/v1/patterns')]`. The other run of the same commit (`50292367177`) passed it.
+- **Verified cause:** the test (PS-R12, `98425562`) started the fake worker on a 0.5 s timer begun before the app's start
+  and the sign-in; on a slow runner those took longer, the worker was already listening when the Screen called, so no
+  connection was refused and no `/health` probe was sent. The code under test was right; the test's order depended on time.
+- **General class:** a test whose "before" state is held by a wall-clock timer rather than by the event it waits for
+  (KS-29: a test that does not hold what it claims). The three other timers of the file (0.3 s, setting `running` or
+  `behind` back) were read: their assertions hold whether the timer fires before or after the call, so they do not race.
+- **Solution (`e5857021`):** the fake worker starts at the wake transport's first wait before a probe (its `sleep` hook), so
+  only after the Screen's call was refused; no timer. Passed 3 of 3 alone, and `test_pattern_scan.py` with `test_wake.py`
+  41 of 41.
+- **Status:** on the beta since `7a0a7cf5` (2026-12-18, edge-bff `e03fda79`; the user: "Push perbaikan CI"); tested by its
+  author only.
+- **Lesson:** a test that needs "X before Y" makes Y start from X's own event, never from a timer.
+
 ### M922 — The alert-worker image would start without `shared/price-rows.ts`, which the Terminal's `timeframe.ts` now imports (found 2026-12-18 by the alert-worker's image test on the merged branch, before any deploy; fixed in `03040d14`, on `main` since `1329b374`; the alert-worker, uploaded by CLI, takes it at its next upload; tested by its author only)
 
 - **Symptom:** `apps/alert-worker/tests/image-imports.test.ts` failed on the session branch after the Pattern Scan page
@@ -9280,6 +9478,134 @@ in its staleness check.
 - **Status:** open; the user's decision asked as UD454 (EXEC-MU-ACCOUNTS "Pending decisions").
 - **Lesson:** a sleep setting is verified by the platform's record (a "Stopping Container" after the idle time, hours
   without memory samples), never only by the service's own log.
+
+### M946 — The Flow Timeline opened folded stood on three lines at every width, the screen's width to spare (found 2026-12-18 by the user, a picture on a 27" screen: "Itu kenapa dibuat menjadi 2 row seperti itu ya? Padahal ada space di sebelah kanan"; fixed in `90f2b41c`, not deployed; tested by its author only)
+
+- **Numbered:** M926 until the merge of `main` `7bfaea75` on 2026-12-18, where another session's CI entry took M926; M944 until the merge of `main` `37a07d99` the same day, where another session's look-ahead gate CI entry took M944.
+- **Symptom:** the Terminal opened with the Flow Timeline folded (remembered `ml.flow.collapsed` 1) drew its head as the
+  phone's layout: the title and the chevron on one line, the figures on a second (100 px high). Reproduced at 1384, 1864 and
+  2504 px (`fh-three`); folding or unfolding afterwards gave one line, so only a page opened folded showed it.
+- **Root cause (verified):** `fitFlowHead` (`apps/edge-bff/terminal/src/app/flow.ts`, RF21) took the one-line need as the
+  sum of the parts' widths plus each part's computed `margin-left`. Folded, the chevron has `margin-left:auto`
+  (`terminal.css`, `.main-col.flow-collapsed .flow-collapse`), whose computed value is the free space it takes, so the need
+  always exceeded the room. The filters' own auto margin was left out by name; the chevron's was not.
+- **General class:** a layout fitted by summing parts and their computed margins counts an auto margin's free space as
+  need (KS-05). It holds for every head `fitFlowHead` fits: the chart's Flow Timeline and each added asset's (whose folded
+  chevron has the same auto margin); the RF21 look check measured open heads only, never one opened folded.
+- **Solution:** the need is the head's own max-content width (`fh-measure`: `width:max-content`, no wrap), with the
+  filters hidden for the first line of two (`fh-nofilters`): padding, gaps and fixed margins in, an auto margin 0 there,
+  whatever part carries one now or later. `look_check11.mjs` step M946: opened folded at 1440, 1920 and 2560 px, one line.
+- **Status:** fixed in `90f2b41c`, not deployed; tested by its author only (the probe at 1384, 1864 and 2504 px folded
+  and open, the Terminal vitest 1827, `look_check11` twice: only its known failure, codes in boxes at s1280).
+- **Lesson:** a fit measures the box at its natural size (max-content), never the parts' computed margins.
+
+### M949 — The alert dialog let a price against a Flow line run on any interval and trigger, which the server then refused (found 2026-12-18 building EXEC-ALERT-LINE-GAP step 5; fixed in `a4d26ca2`, not deployed; tested by its author only)
+
+- **Symptom:** in the Terminal's alert dialog, Close Crossing a Flow price line drawn on the price chart (for example
+  FL43, Sell VWAP · Rolling) offered every interval (15m, 1h …) and every trigger, and the head read "BBRI, 15m"; Create
+  then answered edge-bff's refusal "a Flow condition reads daily broker data: the timeframe is 1D and the trigger once or
+  bar" (`app/alerts.py` `WorkerClient.validate`), after the person had chosen.
+- **Root cause (verified):** the dialog decided "a Flow alert" from what a condition reads only (`flowNow`: the source
+  is a Flow series), while the server decides from the worker's reading of the whole condition (`reads_flow`: any side,
+  the line it is compared with included). A Flow line as the target, the bound of a channel, or the line of Above By /
+  Below By was not seen.
+- **General class:** a client rule that guesses from one field what the server derives from the whole object (here which
+  sides read broker data) refuses late; it holds for every side of a condition: the target, a channel's two bounds, the
+  line of Above By / Below By.
+- **Solution:** the dialog reads every side (`alertDialog.ts`: `srcFlow` for a Flow series, `lineFlow` for a price
+  against a Flow line on the target or a bound; `flowNow` is either): the interval is daily and the triggers once or once
+  per bar before Create, the head says "BBRI, 1D" for a price against a Flow line ("· Flow" only for a Flow series), and a
+  note says when it is read (EXEC-ALERT-LINE-GAP decisions 6 and 7).
+- **Status:** fixed in `a4d26ca2`, not deployed; tested by its author only (`line_gap_pairs.mjs` box 1: FL43 line, Daily,
+  the note; the server's rule unchanged).
+- **Lesson:** a dialog that narrows choices for a server rule derives it from the same facts as the server (every side
+  the condition reads), or asks the server.
+
+### M947 — The look check's UD188 step on the Foreign x Domestic map's Y axis failed once in two runs of the same build: the double-click left the stretched scale (found 2026-12-18 running `look_check11` on `90f2b41c`; open)
+
+- **Numbered:** M927 until the merge of `main` `7bfaea75` on 2026-12-18, where another session's I68 key entry took M927; M945 until the merge of `main` `37a07d99` the same day, where another session's wake test CI entry took M945.
+- **Symptom:** `UD188 fd Y axis (d1152)`: the labels before, after a drag down, after a drag up and after the double-click
+  read `+15% +7.5% 0% −7.5% −15%`, `+20% 0% −20%`, `+5% 0% −5%`, `+5% 0% −5%`: the double-click did not give the scale back.
+  The next run of the same build passed it; a probe of the same gestures at 1152 x 800, twice, gave the scale back
+  (`+35% … −35%`, its double-click landing on the map's `svg.fdm-px`).
+- **Root cause:** not found (suspected: the double-click read while the map's glide of the drag up still ran, or landing
+  between two redraws). Check: run the step alone twenty times with the map's glide state logged at the double-click.
+- **General class:** a browser check that passes or fails on timing (KS-29).
+- **Status:** open; owner the EXEC-TERMINAL-ALERTS session; trigger: the next change of the Terminal's right panel maps or
+  of `look_check11`'s UD188 step, whichever comes first (EXEC-TERMINAL-ALERTS open parts).
+
+### M948 — The alert worker did not hold 10,000 alerts: a live reading took 26-28 s of a 15 s cycle (found 2026-12-18 by the load test EXEC-ALERT-LINE-GAP asked for: "assuming 10000 alerts"; fixed in `6140113a`, not deployed; tested by its author only)
+
+- **Numbered:** M928 until the merge of `main` `7bfaea75` on 2026-12-18, where another session's Pattern Scan heatmap entry took M928; M946 until the merge of `main` `37a07d99` the same day, where M944 and M945 were taken by another session and the three entries of this session moved up by two.
+- **Symptom:** `apps/alert-worker/scripts/loadtest.ts` (the worker's own Evaluator on a synthetic market: 950 tickers, 750
+  sessions, 45 brokers, 10,000 alerts of which 40% on Flow lines, CPU of the session's container): the first reading 27.5 s,
+  every live reading 26-28 s (the budget 5 s of the 15 s cycle), the evening's publish 29.7 s, a reading with nothing new
+  1.1 s; RSS to 2.25 GB. At 3,000 alerts: price-indicator alerts 0.8 ms each, Flow alerts 4 ms each.
+- **Root cause (verified, CPU profile):** every reading rebuilt every pair's Calc and recomputed every alert whose frame's
+  stamp moved, and a live bar moved every stamp: a Flow alert, which reads its broker data dates only (`engine.ts`), was
+  recomputed at every live bar with its broker rows, Top-N ranking and series built again (`flow.ts` build, topOf,
+  cohort: 30% of the time); the published bars were converted again at every reading (`market.ts` arr); IHSG's bars were
+  read once per pair, not once per reading.
+- **General class:** a reading recomputed on a change of something it does not read (the stamp wider than the inputs),
+  the cost growing with every alert. It reaches every alert reading daily data (Flow) and every pair's frame.
+- **Solution:** the published bars converted once per published file; IHSG read once a reading; the Calc built only when an
+  alert of the frame is computed again; a Flow alert's frame takes no live bar, so its stamp and kept reading hold until
+  the files change. After: a live reading 3.3-4.1 s, a quiet one 0.19-0.24 s, the same firings in every scenario, the heap
+  held stable (about 820 MB). `CycleReport.read` counts the readings computed; `tests/loop.test.ts` locks it by count.
+- **Further fix (the user 2026-12-18: "Consult stronger model, buat alert worker jadi efisien dan murah"; a helper agent of the
+  stronger model, commits `43c2bbcc`, `1d491e62`, `8ffcdf5a`, `4191cd7b`, `734188a8`, `c04ed6b2`, `30907e9d`, `72617731`, `c99b28ec`, `0dac71a4`, `4e346d2e`, `fa9034cd`, merged in `c2038daf`):** a kept reading holds only the
+  signal and message values of the bars its state has not read (not the frame's Calc); a condition bound once without
+  IHSG's bars; a series read once per Calc for every alert of the frame, the Calc's memos released once its alerts are
+  read; the Flow rows and Top-N caches let go after a frame is read (`trimFlowShare`, alert worker only), the computed lines
+  kept; a test's signal computed on the bars the engine reads plus each rule's reach; TerminalHistory keeps the decoded
+  files while terminal-api names the same ones and spreads the refreshes; `MALLOC_ARENA_MAX=2` and a 64 MB file cache in the
+  image. At 10,000 alerts (40% a price against a Flow line): a live reading 1.7-2.0 s (was 6.4-7.5 s), held heap 217-251 MB
+  (was 892-972), RSS 657-858 MB (was 1,815-2,447); the firings and states the same in every scenario by digest (checked
+  again by the main session on the merged branch). Estimated cost: ~US$1.1 a month idle, ~$4.4 at 1,000 alerts, ~$7.7 at
+  10,000 (was ~$20-26).
+- **Status:** fixed in `6140113a` and the commits above, not deployed; tested by its author only (the helper agent's 60
+  worker tests and the load test's digests; the main session's rerun on `c2038daf`). Open parts (EXEC-ALERT-LINE-GAP): the
+  cycle time watched on `/health` (built, `c76f42e5`); caching resolved series across readings (~12% of a reading) left as
+  the next step.
+- **Lesson:** a cached reading is keyed by what it reads, not by everything that changed; a scale is measured before it is
+  offered.
+
+### M950 — The Terminal's Above By / Below By on Donchian's bands read the band of the same session, which holds that session's own high or low, while its Greater Than and Crossing on the same band read the session before (found 2026-12-18 by the builder of EXEC-ALERT-LINE-GAP step 6; fixed in the shared core the same day, not deployed; tested by its author only)
+
+- **Symptom:** in the Terminal's alert dialog (step 5, `a4d26ca2`), "Close Above By X Donchian Upper" can never fire for X
+  above 0, and "Close Below By X Donchian Lower" never; the same band's "Close Greater Than Upper" fires. Measured on the
+  Screener core (synthetic ticker of 400 sessions, Donchian 20): gap in percent of the close against the same-session
+  upper band is at most −0.011 % on every session (0 of 380 above 0); against the band of the session before, 33 of 380.
+- **Root cause (verified in the code):** Donchian's upper band of a session is the highest high of its 20 sessions,
+  that session included, so it is at or above that session's close. The registry marks it with `price_compare_lag`
+  (I10 upper `gt` 1, lower `lt` 1), and the core reads the band at the session before when the close is compared with
+  it in a STATE or EVENT (`screener/src/core/condition.ts` `lagged`, `metrics.ts laggedSeries`). The transform `gap`
+  reads the line it is given at the session itself (`transforms.ts` case `gap`, `of.full(t)`), and the dialog gives it
+  the band as drawn (`terminal/src/app/alertModel.ts lineCondition`, `side(c.target)`): two readings of one band in one
+  dialog.
+- **General class:** a comparison of the price with a line read in two places, one of which applies the registry's
+  comparison lag and one not. Only I10's two bands carry a lag in the registry today.
+- **Solution (Screener and Backtest, step 6):** the card gives gap `lag(band, 1)` on the side the registry lags
+  (`screener/src/forms.ts gapLagged`), and names it "Close above upper (prior session) by", as its "Close above upper
+  (prior session)" does (`entries.ts lineWords`); `tests/page/line-gap.test.ts`, `backtest-worker/tests/grammar.test.ts`
+  (`gap_price_above_prior_band`, parity with the Screener on the data cut at each day). **Open (the Terminal):** the
+  dialog would give the same `lag(line, 1)` for an output whose registry lag is 1 on that side, or the core's gap would
+  apply its line's comparison lag (then the Screener card's own lag goes, and every saved gap condition on I10 changes):
+  which one is a decision for the owner of EXEC-ALERT-LINE-GAP (the Terminal dialog and the alert worker read it).
+- **Solution taken (the owner, 2026-12-18, by AGENTS.md's layer rule: the core owns how the price is compared with a
+  line):** the core's VALUE test of a `gap` reads its line at the session before where the line's `compareLag` says so for
+  the test's direction (`screener/src/core/condition.ts` `bindValue`: Above By `gt`/`ge` reads `compareLag.gt`, Below By
+  `lt`/`le` `compareLag.lt`; a range reads it as given), the same rule as `bindCompare`'s `lagged`. Every client sends the
+  line as drawn (the Terminal's dialog, the Screener and Backtest cards: `forms.ts` no longer wraps it; a written
+  `lag(line, 1)` reads the same, the lag transform carrying no compare lag, and opens the same card); the definition keeps
+  the line as drawn. It covers every line with a comparison lag, Donchian's bands and `rolling_max`/`rolling_min` of the
+  high and low, in the alert worker, the Screener, the Backtest. Tests: `screener/tests/core/alert-operators.test.ts`
+  (M950: plain equals written lag, it fires; Below By on the upper band reads the session's own band),
+  `tests/page/line-gap.test.ts`, `backtest-worker/tests/grammar.test.ts` (`gap_price_above_band`, parity on the data cut
+  at each day), the alert worker's suite (61).
+- **Status:** fixed in the shared core, not deployed; tested by its author only.
+- **Lesson:** a new comparison of the price with a line reads the line the way the existing comparisons of that line do
+  (its comparison lag), or says why not.
 
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 

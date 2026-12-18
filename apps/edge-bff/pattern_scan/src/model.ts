@@ -66,6 +66,8 @@ export const TFS: { k: Tf; n: string }[] = [{ k: '15m', n: '15m' }, { k: '1h', n
 /** the timeframes in the page's order (15m, 1h, 4h, 1D) */
 export const tfOrder = (set: Iterable<Tf>) => { const s = new Set(set); return TFS.map(t => t.k).filter(k => s.has(k)) };
 export const tfList = (set: Iterable<Tf>) => tfOrder(set).join(', ');
+/** words in a sentence: "1h, 4h and 1D" (CP76's note) */
+export const andList = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 /* PS-R10 (CP67, the user 2026-12-18: "tetap pisah nggak apa-apa. Ganti confirmed dengan "In play""): the stage the engine
    calls `confirmed` (broken out, on its way to the target) reads "In play" on this page; its key stays */
 export const STAGES: Record<Stage, { n: string; act: boolean; c: string }> = {
@@ -104,7 +106,7 @@ export function match(r: Row, F: Filters, o: { noTf?: boolean; noPat?: boolean; 
   if (F.sec !== 'all' && r.sector !== F.sec) return false;
   if (F.near !== 'all' && !((r.stage === 'forming' || r.stage === 'awaiting') && r.to_breakout != null && Math.abs(r.to_breakout) <= +F.near / 100)) return false;
   if (+F.tgt > 0 && act && !(r.to_target != null && r.dir * r.to_target * 100 >= +F.tgt)) return false;
-  if (F.q) { const q = F.q.toUpperCase(); if (!r.ticker.startsWith(q) && !(r.name || '').toUpperCase().includes(q)) return false }
+  if (F.q && !searchHit(r, F.q)) return false;
   return true;
 }
 /** the sectors of a result, A to Z */
@@ -131,26 +133,45 @@ export const heatValue = (c: Map<string, number>, k: string, name: string, n: (t
 };
 
 /* ---------- the table ---------- */
-export interface Col { k: string; h: string; l?: boolean; text?: boolean; v(r: Row): string | number | null }
+/** a column: its key, its head `h` (on one line, CP77) and, where the columns do not fit the table's box with it, its shorter
+    head `s` (table.ts fit; the head's title and the notes line under the table then say `h` whole and what it holds, `tip`) */
+export interface Col { k: string; h: string; s?: string; tip?: string; l?: boolean; text?: boolean; v(r: Row): string | number | null;
+  /** the words and figures its cell shows (table.ts cell, the same formats): what the search box reads (CP81) */
+  show(r: Row): string }
 const absOrNull = (v: number | null) => (v == null ? null : Math.abs(v));
 export const COLS: Col[] = [
-  { k: 'tk', h: 'Ticker · name', l: true, text: true, v: r => r.ticker },
-  { k: 'tf', h: 'TF', l: true, v: r => TFS.findIndex(t => t.k === r.tf) },
-  { k: 'pat', h: 'Pattern', l: true, text: true, v: r => patOf(r.type, r.dir).n },
-  { k: 'stage', h: 'Stage', l: true, v: r => STAGE_ORDER.indexOf(r.stage) },
-  { k: 'c', h: 'Close', v: r => r.close },
-  { k: 'b', h: 'Breakout', v: r => r.breakout },
-  { k: 'tob', h: 'To breakout', v: r => (r.stage === 'forming' || r.stage === 'awaiting' ? absOrNull(r.to_breakout) : null) },
-  { k: 't', h: 'Target', v: r => r.target },
-  { k: 'tot', h: 'To target', v: r => (r.to_target == null ? null : r.dir * r.to_target) },
-  { k: 'i', h: 'Invali­dation', v: r => r.invalidation },
-  { k: 'prog', h: 'Progress', v: r => r.progress },
-  { k: 'age', h: 'Age bars', v: r => r.age_bars },
-  { k: 'val', h: 'Value 20D', v: r => r.value20 },
-  { k: 'rvol', h: 'Volume ÷ 20 bars', v: r => r.rvol },
+  { k: 'tk', h: 'Ticker · name', l: true, text: true, v: r => r.ticker, show: r => [r.ticker, r.name, r.sector].filter(Boolean).join(' · ') },
+  { k: 'tf', h: 'TF', l: true, v: r => TFS.findIndex(t => t.k === r.tf), show: r => r.tf },
+  { k: 'pat', h: 'Pattern', l: true, text: true, v: r => patOf(r.type, r.dir).n, show: r => pname(r) + (r.textbook ? ' Textbook' : '') },
+  { k: 'stage', h: 'Stage', l: true, v: r => STAGE_ORDER.indexOf(r.stage), show: r => stageWord(r) },
+  { k: 'c', h: 'Close', v: r => r.close, show: r => fPrice(r.close) },
+  { k: 'b', h: 'Breakout', v: r => r.breakout, show: r => fPrice(r.breakout) },
+  { k: 'tob', h: 'To breakout', s: 'To go', tip: 'the move from the close to the breakout (passed once broken)', v: r => (r.stage === 'forming' || r.stage === 'awaiting' ? absOrNull(r.to_breakout) : null), show: r => (r.stage === 'forming' || r.stage === 'awaiting' ? fPct(r.to_breakout) : 'passed') },
+  { k: 't', h: 'Target', v: r => r.target, show: r => (r.target == null ? '—' : fPrice(r.target)) },
+  { k: 'tot', h: 'To target', s: 'To go', tip: 'the move from the close to the target', v: r => (r.to_target == null ? null : r.dir * r.to_target), show: r => fPct(r.to_target) },
+  { k: 'i', h: 'Invalidation', s: 'Fails at', tip: 'the price that ends the pattern', v: r => r.invalidation, show: r => (r.invalidation == null ? '—' : fPrice(r.invalidation)) },
+  { k: 'prog', h: 'Progress', v: r => r.progress, show: r => (r.progress == null ? '—' : `${Math.round(r.progress * 100)}%`) },
+  { k: 'age', h: 'Age bars', s: 'Age', tip: 'since the breakout or since first seen', v: r => r.age_bars, show: r => String(r.age_bars) },
+  { k: 'val', h: 'Value 20D', s: 'Value', tip: 'the average value traded a day over 20 days', v: r => r.value20, show: r => fRp(r.value20) },
+  { k: 'rvol', h: 'Volume ÷ 20 bars', s: 'Vol', tip: 'the last bar\'s volume ÷ its 20-bar average', v: r => r.rvol, show: r => fTimes(r.rvol) },
 ];
 export const COL: Record<string, Col> = Object.fromEntries(COLS.map(c => [c.k, c]));
-export const colName = (k: string) => (COL[k]?.h ?? k).replace(/\u00ad/g, '');
+/* CP81 (the user 2026-12-18: "keyword search jg harus semua table, not just ticker"): the search box reads every column as
+   the table shows it (each column's `show`, so a column added later is searched too): the ticker, the company's name and
+   sector, the timeframe, the pattern's name ("resistance" finds Potential Resistance Breakout), "Textbook", the stage and the
+   figures. Each word typed must be found (in any order, any case); a figure also without its thousands commas ("1780"
+   finds 1,780) and with a plain minus ("-9.7" finds −9.7%). */
+const fold = (t: string) => t.toLowerCase().replace(/\u2212/g, '-');
+const textOf = new WeakMap<Row, string>();
+/** every column's shown text of a row, folded for the search (kept per row object: the rows do not change once read) */
+export function rowText(r: Row): string {
+  let t = textOf.get(r);
+  if (t === undefined) { const s = fold(COLS.map(c => c.show(r)).join(' | ')); t = s + ' | ' + s.replace(/(\d),(?=\d{3})/g, '$1'); textOf.set(r, t) }
+  return t;
+}
+/** whether every word of `q` is in the row's shown text */
+export const searchHit = (r: Row, q: string) => fold(q).split(/\s+/).filter(Boolean).every(w => rowText(r).includes(w));
+export const colName = (k: string) => COL[k]?.h ?? k;
 /** one key's comparison (shared/table-sort.ts orderRows): a missing value goes last whatever the direction */
 export function cmpKey(a: Row, b: Row, { k, dir }: SortKey): number {
   const c = COL[k]; if (!c) return 0;
@@ -213,9 +234,16 @@ export interface Tick { i: number; x: number; lab: string; yr: boolean }
 export function dateTicks(keys: string[], slots: string[], i0: number, i1: number, X: (i: number) => number, L: number, R: number): Tick[] {
   const bpd = Math.max(1, slots.length), days = (i1 - i0) / bpd;
   const unit = days > 400 ? 'm3' : days > 160 ? 'm' : days > 50 ? 'w2' : days > 20 ? 'w' : 'd';
-  const out: Tick[] = []; let lastK = '';
+  const out: Tick[] = []; let lastK = '', fut: BarTime | null = null;
+  const last = keys.length - 1, per = Math.max(1, slots.length);
   for (let i = Math.max(0, Math.ceil(i0)); i <= Math.floor(i1); i++) {
-    const tm = timeAt(keys, slots, i), d = tm.d; if (isNaN(+d)) continue;
+    /* PS-B2: the empty future's sessions stepped from the one before (timeAt counts each from the last bar: a glide drew its
+       labels in time that grew with the square of the future in view) */
+    let tm: BarTime;
+    if (i <= last || !fut) tm = timeAt(keys, slots, i);
+    else { let si = fut.h ? Math.max(0, slots.indexOf(fut.h)) : 0, d = fut.d; si++; if (si >= per) { si = 0; d = nextWeekday(d) } tm = { d, h: slots.length ? slots[si] : null } }
+    if (i > last) fut = tm;
+    const d = tm.d; if (isNaN(+d)) continue;
     if (slots.length && tm.h !== slots[0]) continue;
     const key = unit === 'm3' ? `${d.getUTCFullYear()}-${Math.floor(d.getUTCMonth() / 3)}` : unit === 'm' ? `${d.getUTCFullYear()}-${d.getUTCMonth()}`
       : unit === 'w2' ? String(Math.floor(+d / 864e5 / 14)) : unit === 'w' ? String(Math.floor((+d / 864e5 + 3) / 7)) : d.toISOString().slice(0, 10);

@@ -210,8 +210,9 @@ class Settings:
     alert_worker_key: str = field(default='', repr=False)
     alert_exchange_seconds: float = 10.0
     # EXEC-CHART-PATTERNS CP55 B, CP56, CP57 (the user 2026-12-17; verification/pattern_scan/CONTRACT.md): the private
-    # pattern-worker and its shared key (both empty = Pattern Scan is off: 503 PATTERN_SCAN_DISABLED); the hourly scan
-    # (EDGE_PATTERN_SCAN_LOOP_ENABLED, default on; it runs only where the tab is served) and the port of a finished scan:
+    # pattern-worker and its shared key (both empty = Pattern Scan is off: 503 PATTERN_SCAN_DISABLED); the scheduled scans
+    # at 11:00 and 15:00 WIB (PS-R13, app/pattern_scan.py SCHEDULE_WIB; EDGE_PATTERN_SCAN_LOOP_ENABLED, default on; they run
+    # only where the tab is served) and the port of a finished scan:
     # PATTERN_SCAN_EVENT_URL, the consumer its event is sent to, signed with PATTERN_SCAN_EVENT_KEY (both empty = the event
     # is stored only, no sending)
     pattern_worker_url: str = ''

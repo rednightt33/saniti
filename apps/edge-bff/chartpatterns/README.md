@@ -37,8 +37,12 @@ view for the other side, and gives it the timing, the stages, the levels' freezi
 A rule by timeframe is a row of the profile's `minBarMinutes` (pattern type -> the shortest bar in minutes), never a list
 in a caller: the engine reads the bar length from the keys it is given, so a caller passes its bars' own keys
 (`YYYY-MM-DD`, `YYYY-MM-DDTHH:MM`); without readable keys the rule cannot be applied and every type is reported.
-`ENGINE_VERSION` (core.ts) is the identity the Pattern Scan stores its results by (CP60 B): a change of what the engine
-reports raises it, so the stored results are scanned again.
+The engine carries no identity of its own (it runs in the browser for I68 and cannot read its files): the identity the
+Pattern Scan stores its results by (CP60 B) is derived from this folder by the pattern-worker (CP71 A, the user
+2026-12-18: "A ya"; `apps/pattern-worker/src/version.ts` `CHART_PATTERNS_VERSION`: every file of `src/` and the modules
+they load at run time, `terminal/src/calc/indicators.ts` today, `cp-` and 16 hex). A change of any file here is another
+identity, so the stored results are scanned again; nothing is raised by hand. A result's `engine` holds the profile and
+its `configHash`.
 
 Indicator figures (ATR, Bollinger, Keltner, RVOL, EMA, ADX, RSI) come from the Terminal's own formula file
 (`terminal/src/calc/indicators.ts` `F`): no second copy of a formula.

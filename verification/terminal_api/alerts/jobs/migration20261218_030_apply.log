@@ -1,0 +1,10 @@
+JOB_DECLARED db_long_job
+MIG APPLY 20261218_030_edge_bff_line_alerts.sql sha256=64122246cf582a5541e31bcbf19cd9f880e450bd46c58c9f687218092e02fb57
+OUT {"q": "line_alert_column", "ms": 2, "part": 0, "rows": [["line_alert", "boolean", "NO", "false"]]}
+OUT {"q": "line_rights", "ms": 1, "part": 0, "rows": [["paid", 5]]}
+OUT {"q": "alert_rights", "ms": 1, "part": 0, "rows": [["paid", 25]]}
+OUT {"q": "capabilities", "ms": 1, "part": 0, "rows": [[81]]}
+OUT {"q": "alerts", "ms": 4, "part": 0, "rows": [[2]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0
+Starting Container

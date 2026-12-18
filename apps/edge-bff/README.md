@@ -1327,6 +1327,29 @@ summary ("Kirimkan juga ke email saya juga, kita sudah pakai service resend"; "B
 - **Readiness** reads the table when the site has accounts (`EDGE_MULTIUSER`): the migration is applied before the code
   is deployed.
 
+## The alert worker's health (EXEC-ALERT-LINE-GAP step 7, 2026-12-18)
+
+The user, 2026-12-18: "waktu putaran di /health worker dan peringatan Telegram bila melewati anggaran" (the load test of
+10,000 alerts: 3.3-4.1 s a reading against a budget of 5 s of the 15 s cycle); it also reads `live_source`, which nobody
+read before (ERRORS D2-02). `app/alert_health.py`, `tests/test_alert_health.py`.
+
+- **Who reads:** the beta's edge-bff only (`Watch.ready`: `EDGE_SITE` beta, `ALERT_WORKER_URL`, `TELEGRAM_NOTIFY_URL` and
+  `TELEGRAM_SUPPORT_SECRET` set, the loops on). The worker serves both sites; one reader sends each message once. No new
+  variable: the ones the beta already holds.
+- **What:** every 60 s the worker's open `GET /health` (no key sent): `slow_cycles` (readings in a row over
+  `cycle_budget_ms`, the worker's `ALERT_CYCLE_BUDGET_MS`, 5000), `last_cycle` and `live_source.failing`.
+- **When it tells Telegram** (source `Alert_Worker_Health`, edge-bff's own secret, the support summaries' way): `slow` when
+  `slow_cycles` >= 3; `live` when every reading of the watcher saw `live_source.failing` for 5 minutes; `normal` once both
+  clear after a warning (`slow_cycles` 0 after a finished reading, the live source not failing). A warning is sent once per
+  condition and at most once per kind per hour; a lasting condition is not repeated. The message holds the site, a time
+  and numbers only.
+- **Again until answered:** a post not answered 200 is sent again at the next reading with the same id (telegram-monitor
+  sends one message per id), at most 5 times; a 4xx (the shape or the secret refused) is logged
+  (`alert_health_telegram_dropped`) and not sent again.
+- **State in memory only:** a restart forgets which warnings went out; a condition that still holds is told once more,
+  and the "normal" of a warning sent before the restart is not sent. A worker that cannot be read is logged
+  (`alert_health_unreadable`, the first reading and every 30th), not sent to Telegram.
+
 ## Admin page (EXEC-MU-ACCOUNTS Phase 4, 2026-11-22)
 
 - **After the Phase 4 checker (ERRORS M536):** every admin route and the code step act only as a known, active account

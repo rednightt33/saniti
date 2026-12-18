@@ -21,16 +21,18 @@ export interface AlertBody {
 export interface Alert extends AlertBody {
   alert_id: string; status: 'active' | 'paused' | 'triggered' | 'expired'; revision: number;
   created_at: string; updated_at: string; last_fired_at: string | null;
+  /** UD465: a line alert (Above By / Below By, or a price against a Flow line), counted within the plan's line alerts */
+  line_alert?: boolean;
 }
 export interface AlertEvent {
   event_id: number; alert_id: string; alert_name: string; ticker: string; timeframe: string; fired_at: string;
   bar_time: string | null; data_date: string | null; late: boolean; message: string; sent: Record<string, string>; read_at: string | null;
 }
-export interface Limits { alerts: number; emails_day: number | null; conditions: number }
+export interface Limits { alerts: number; line_alerts?: number; emails_day: number | null; conditions: number; plan_limited?: boolean }
 
 const call = savedClient('/api/v1/alerts', 'alert');
 export const alertsApi = {
-  list: (ticker?: string) => call<{ alerts: Alert[]; held: number; unread: number; limits: Limits }>('GET', ticker ? `?ticker=${encodeURIComponent(ticker)}` : ''),
+  list: (ticker?: string) => call<{ alerts: Alert[]; held: number; line_held?: number; unread: number; limits: Limits }>('GET', ticker ? `?ticker=${encodeURIComponent(ticker)}` : ''),
   create: (body: AlertBody) => call<Alert>('POST', '', body),
   get: (id: string) => call<Alert>('GET', `/${id}`),
   patch: (id: string, change: Partial<AlertBody> & { status?: 'active' | 'paused' }, revision: number) => call<Alert>('PATCH', `/${id}`, { ...change, revision }),

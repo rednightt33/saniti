@@ -37,7 +37,7 @@ export function initChart(ctx: Ctx) {
       background: { type: L.ColorType.Solid, color: '#fff' },
       textColor: '#666666',
       fontFamily: 'Inter,"Segoe UI",sans-serif',
-      attributionLogo: false
+      attributionLogo: false   // the licence's link to tradingview.com is drawn by attributionLogo() below in the price pane (the library puts its own only in the lowest pane and never moves it; EXEC-REFINE-17DEC RF30); the footer row that held it is gone (the user 2026-12-18)
     },
     grid: {
       vertLines: { color:'#f2f2f2', style:L.LineStyle.Solid },

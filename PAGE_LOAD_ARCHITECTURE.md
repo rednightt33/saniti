@@ -61,14 +61,18 @@ answers are not needed for the page's first view (the default period and group a
   `app/terminal_access.py` `WARMING_MAX_S`); the page keeps that read as loading, says the figures are being prepared,
   and asks again after the wait, at most eight times (`shared/warming.ts`, used by both pages); any other refusal is
   shown at once.
-The Pattern Scan page (the user 2026-12-18: "Pattern Scan saja") follows the same rule with the pattern-worker: its
-first request, `GET /api/pattern-scan/v1/stored` (the stored results it shows at once), also sends the worker `GET /ready`
-in the background, at most once a minute (`app/pattern_scan.py` `WARMER`), so a screen that needs the worker finds it
-started; a scan that reaches the worker while it still loads is answered 202 and asked again on the next poll, and a read
-answered 503 `WARMING` or `SCREENER_NOT_READY` with `Retry-After` is kept as loading and asked again within the shared two
-minutes (`shared/warming.ts`, `pattern_scan/src/api.ts` `warmRead`: a scan's key, and a 503 WARMING of the candles'
-read). Measured on Railway 2026-12-18: a 3 s start and a 24 s load of the
-publication. Since CP70 B (the user 2026-12-18: "B") the chart's candles do not wait for the worker: they are the stock's
+The Pattern Scan page does not follow that rule: opening it wakes no worker (EXEC-CHART-PATTERNS PS-R12, the user
+2026-12-18: "visiting the pattern scan page harusnya tidak membangunkan worker. hanya melakukan klik screen now (1) yang
+akan membangunkan dan menjalankan screen"; it replaced the morning's wake on open, "Pattern Scan saja"). Its first request,
+`GET /api/pattern-scan/v1/stored`, answers the stored results (the scans of 11:00 and 15:00 WIB, or an earlier Screen's)
+from PostgreSQL and never reaches the pattern-worker. Only the Screen button does, and only when the stored results are
+not of the newest data and engine (`verification/pattern_scan/CONTRACT.md` section 4): its call to a sleeping worker is
+refused at the connection, and edge-bff's worker client (`app/wake.py` `async_transport`) asks the worker's `/health`
+until it answers and sends the call again; a scan that reaches the worker while it still loads is answered 202 and asked
+again on the next poll, and a read answered 503 `WARMING` or `SCREENER_NOT_READY` with `Retry-After` is kept as loading
+and asked again within the shared two minutes (`shared/warming.ts`, `pattern_scan/src/api.ts` `warmRead`: a scan's key,
+and a 503 WARMING of the candles' read). So the first Screen after a sleep waits for the worker's start: measured on
+Railway 2026-12-18, a 3 s start and a 24 s load of the publication. Since CP70 B (the user 2026-12-18: "B") the chart's candles do not wait for the worker: they are the stock's
 published files read as the Terminal reads them, `POST /api/terminal/v1/bundle` (1D: `datasets ['price']`, the price
 pack; 15m, 1h, 4h: `datasets []` with the `timeframe`, its intraday parts and `utc_offset_seconds`), each file from the
 browser's file cache by its sha256 or downloaded and checked (`shared/reference-file.ts`), decoded by the Terminal's own

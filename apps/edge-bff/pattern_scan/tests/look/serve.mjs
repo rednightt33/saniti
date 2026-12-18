@@ -5,10 +5,14 @@
    200 done; a screen already made answers 200 at once), GET /scan/{key}; the chart's candles as terminal-api gives them
    (CP70 B): POST /api/terminal/v1/bundle (the price pack of a 1D chart, the intraday parts of 15m, 1h and 4h with the
    exchange's offset) and the files it names (/__files/<sha256>, gzip JSON with their sha256 and size). GET /__set?<k>=<v>
-   changes the server's behaviour for the next requests: fail=1 (every Pattern Scan route 503), polls=<n>, unavailable=1h
-   (that timeframe refused 400 TIMEFRAME_UNAVAILABLE), lost=1 (the next poll 404s once, as after a worker restart),
+   changes the server's behaviour for the next requests: fail=1 (every Pattern Scan route 503), polls=<n>, unavailable=15m
+   or 15m,1h (a publication without those timeframes: a screen that asks one is refused 400 TIMEFRAME_UNAVAILABLE with
+   edge-bff's details {timeframes, served}, CP76), lost=1 (the next poll 404s once, as after a worker restart),
    barsfail=1 (the bundle 503), barsdelay=<ms> (the bundle answers late), locked=intraday|price (that dataset locked for the
-   plan). /__asks counts the requests. */
+   plan), stored=0 (GET /stored answers none: nothing stored yet; by default it answers the results of the timeframes asked,
+   as edge-bff does once the scheduled scans stored them, CP56, PS-R12: the page opens with them and screens on Screen
+   only), stale=<tf> (that timeframe's stored scan is not of the newest data: `fresh` false). /__asks counts the requests
+   (`stored`: the timeframes each GET /stored asked, PS-R14). */
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
@@ -23,8 +27,8 @@ export function serve(o = {}) {
   const dist = join(app, '..', 'static', 'pattern_scan-app'), fonts = join(app, '..', 'static', 'fonts');
   if (!existsSync(join(dist, 'index.html'))) throw new Error('serve: run `npm run build` first');
   const M = build({ stocks: o.stocks ?? 900 });
-  const cfg = { fail: false, polls: 2, unavailable: '', lost: false, barsfail: false, barsdelay: 0, locked: '' };
-  const asks = { scan: 0, poll: 0, bars: 0, bodies: [], bundles: [] };
+  const cfg = { fail: false, polls: 2, unavailable: '', lost: false, barsfail: false, barsdelay: 0, locked: '', stored: true, stale: '' };
+  const asks = { scan: 0, poll: 0, bars: 0, bodies: [], bundles: [], stored: [] };
   /* the published files: a stock's bars of a timeframe as the publisher writes them (1D: d,o,h,l,c,v; intraday: t the bar's
      open in UTC seconds), gzip JSON, by their sha256 */
   const files = new Map(), OFFSET = 7 * 3600;
@@ -56,7 +60,9 @@ export function serve(o = {}) {
         if (req.headers['x-csrf-token'] !== 'csrf-look') return err(403, 'CSRF_INVALID', 'The page\'s session token is out of date. Reload the page and try again.');
         const d = JSON.parse(body || '{}'), tfs = d.timeframes || [], prof = d.profile || 'strict'; asks.scan++; asks.bodies.push(d);
         if (!Array.isArray(tfs) || !tfs.length || tfs.some(t => !['1D', '4h', '1h', '15m'].includes(t))) return err(400, 'INVALID_INPUT', 'Choose 1 to 4 of the timeframes 1D, 4h, 1h and 15m.', 'timeframes');
-        const off = tfs.find(t => t === cfg.unavailable); if (off) return err(400, 'TIMEFRAME_UNAVAILABLE', `${off} bars are not in the latest publication. Turn ${off} off beside Screen and screen again.`, 'timeframes');
+        // edge-bff's refusal before the worker (app/pattern_scan.py start_scan): the timeframes not served and the ones that are
+        const na = String(cfg.unavailable || '').split(',').filter(Boolean), off = tfs.filter(t => na.includes(t)), served = ['1D', '4h', '1h', '15m'].filter(t => !na.includes(t));
+        if (off.length) return json(400, { error: { code: 'TIMEFRAME_UNAVAILABLE', field: 'timeframes', message: `This publication does not serve the ${off.join(', ')} bars; choose among ${served.join(', ')}.`, details: { timeframes: off, served } } });
         const key = keyOf(tfs, prof);
         if (done.has(key)) return json(200, { state: 'done', key, result: M.result(tfs, prof) });
         if (!scans.has(key)) scans.set(key, { tfs, prof, left: cfg.polls });
@@ -84,8 +90,12 @@ export function serve(o = {}) {
           : { timeframe: tf, utc_offset_seconds: OFFSET, timezone: 'Asia/Jakarta', files: [fileOf(tk, tf)].filter(Boolean).map(f => ({ ...f, year: null, part: 'current' })) };
         return json(200, { ticker: tk, kind: 'equity', datasets, timeframes: {} });
       }
-      // CP56: no stored result here (edge-bff's answer before any scan is stored): the page then screens as before
-      if (p === '/api/pattern-scan/v1/stored') return json(200, { state: 'none', key: null, stored: {}, message: 'No scan of these timeframes is stored yet; press Screen to scan them.' });
+      // CP56: the stored results of the timeframes asked (each with its `fresh`), or none (stored=0: before any scan is stored)
+      if (p === '/api/pattern-scan/v1/stored') {
+        const tfs = (u.searchParams.get('timeframes') || '').split(',').filter(Boolean), prof = u.searchParams.get('profile') || 'strict'; asks.stored.push(tfs);
+        if (cfg.stored) return json(200, { state: 'done', key: keyOf(tfs, prof), result: M.result(tfs, prof), stored: Object.fromEntries(tfs.map(t => [t, { fresh: t !== cfg.stale }])) });
+        return json(200, { state: 'none', key: null, stored: {}, message: 'No scan of these timeframes is stored yet; press Screen to scan them.' });
+      }
       if (p === '/api/terminal/v1/reference/logos') return err(404, 'NOT_FOUND', 'no logos here');
       if (p.startsWith('/pattern_scan-app/')) { let f = join(dist, p.slice(18) || 'index.html'); if (!existsSync(f) || f.endsWith('/')) f = join(dist, 'index.html'); return send(200, TYPES[extname(f)] || 'application/octet-stream', readFileSync(f)) }
       send(404, 'text/plain', '');

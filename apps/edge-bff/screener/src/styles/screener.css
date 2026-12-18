@@ -1001,6 +1001,8 @@ input[type=number]:hover::-webkit-inner-spin-button{opacity:.8}
 #cardC .mc>select.sel{height:28px;font-size:var(--fs-12)}
 #cardC .mc .vrow{gap:var(--s-3)}
 #cardC .mc .vrow .inp{width:64px;height:26px;font-size:var(--fs-12);padding:0 var(--s-3)}
+/* EXEC-ALERT-LINE-GAP: a gap card's unit select beside its amount, the row's own height */
+#cardC .mc .vrow .sel{height:26px;font-size:var(--fs-12);padding:0 var(--s-3)}
 #cardC .mc .vrow .unit{font-size:var(--fs-xs)}
 #cardC .mc .cnt{font-size:var(--fs-xs)}
 

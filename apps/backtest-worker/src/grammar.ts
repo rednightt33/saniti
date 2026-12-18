@@ -31,7 +31,7 @@ import type { ConditionDef, Test } from '../../edge-bff/screener/src/core/contra
 import { ScreenerError } from '../../edge-bff/screener/src/core/errors.ts';
 import { resolveSeries } from '../../edge-bff/screener/src/core/metrics.ts';
 import type { ResolvedSeries, TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
-import { FLOW_BY_ID, indicatorDepth, readsFlow, seriesKeyOf } from '../../edge-bff/screener/src/core/flowmetrics.ts';
+import { FLOW_BY_ID, brokerFlowRows, indicatorDepth, readsFlow, seriesKeyOf } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import { parseEntry, withCode } from '../../edge-bff/shared/broker-entries.ts';
 import type { FlowBindContext, TickerFlow } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import type { FlowParamValue } from '../../edge-bff/screener/src/core/contract.ts';
@@ -47,7 +47,7 @@ import type { FlowContext, FlowOut } from '../../edge-bff/terminal/src/calc/flow
 import { SOURCES as SCREENER_SOURCES, registryProblems } from '../../edge-bff/screener/src/core/registry.ts';
 import { IMPLEMENTED_PATTERNS, IMPLEMENTED_TRANSFORMS } from '../../edge-bff/screener/src/core/transforms.ts';
 import { availabilityMap, validateTest } from '../../edge-bff/screener/src/core/validate.ts';
-import { seriesLookbackStarts } from '../../edge-bff/screener/src/core/evaluate.ts';
+import { lookbackSides, seriesLookbackStarts } from '../../edge-bff/screener/src/core/evaluate.ts';
 import type { ValidateContext } from '../../edge-bff/screener/src/core/validate.ts';
 
 /** The grammar's limits (the Screener's own dev values: SCREENER_CAP_BUDGET_MS 4500, SCREENER_WITHIN_MAX 130). */
@@ -205,11 +205,45 @@ function noteDistorted(c: Calc, lo: number, s: ArrayLike<unknown>, depth: number
 const FLOWS_OF = new WeakMap<Calc, TickerFlow>(), FLOWS_TRADED = new WeakMap<Calc, TickerFlow>();
 /** `traded`: the same on the columns as traded (BrokerColumns.traded, the lots before onPriceBasis scaled them), for the
     values the data of their day computed without a factor decided later (pointInTime); it notes nothing. */
+/* EXEC-ALERT-LINE-GAP (the load test of 2026-12-18): the alert worker builds a new Calc at every live bar of a ticker, while
+   its broker data and the bars inside the data's window stay the same; a TickerFlow (its FlowContext and computeFlow
+   answers: the Top-N rankings) is the same on each, so the worker hands the published broker columns as
+   CalcMeta.flowShare and a Calc whose window holds the same dates and prices reuses the one built first. The Backtest and
+   the Screener never set it. */
+const SHARED = new WeakMap<object, Map<string, TickerFlow>>();
+/** What a shared TickerFlow's context keeps to compute a line: its FlowRows (the broker columns once more, on the
+    window's candles: about 1.3 MB for 750 sessions of 45 brokers) and, in flow.ts per FlowRows object, the filtered grids,
+    their running sums and every Top-N cohort of every window asked (about 75 KB a Top-N line; both measured by the alert
+    worker's load test of 2026-12-18). Its answers are in the memo, so once a reading is over these serve only a line not
+    computed yet. `trimFlowShare` lets them go: the context's rows are built again from the same columns when a line next
+    needs them (brokerFlowRows, as flowmetrics.ts contextOf built them: the same values, a new object, so flow.ts's caches
+    of the old one are no longer held either). Only the alert worker calls it (the Backtest and the Screener share
+    nothing here). */
+const TRIM = new WeakMap<object, Map<string, () => void>>();
+export function trimFlowShare(share: object): void {
+  for (const trim of TRIM.get(share)?.values() ?? []) trim();
+}
+function sharedKey(c: Calc, traded: boolean): string | null {
+  const b = c.meta.broker, cols = b ? (traded ? b.columns.traded ?? b.columns : b.columns) : null;
+  if (!c.meta.flowShare || !cols || !cols.rows) return null;
+  const first = cols.dates[0], last = cols.dates[cols.dates.length - 1], dates = c.meta.dates ?? [];
+  let lo = 0; while (lo < dates.length && dates[lo] < first) lo++;
+  let hi = lo; while (hi < dates.length && dates[hi] <= last) hi++;
+  // the window's dates and every price in it: a Calc whose window differs in either builds its own
+  let h = 0;
+  for (let i = lo; i < hi; i++) for (const a of [c.bars.O, c.bars.H, c.bars.L, c.bars.C, c.bars.V]) { const v = Number(a[i]); h = (Math.imul(h, 31) + (Number.isFinite(v) ? Math.round(v * 1e4) : 7)) | 0 }
+  return `${traded}|${!!c.meta.carryFlow}|${lo}|${hi}|${dates[lo] ?? ''}|${dates[hi - 1] ?? ''}|${h}`;
+}
 function tickerFlow(c: Calc, traded = false): TickerFlow | undefined {
   const b = c.meta.broker;
   if (!b) return undefined;
   const map = traded ? FLOWS_TRADED : FLOWS_OF;
   let f = map.get(c);
+  const share = f ? null : sharedKey(c, traded);
+  if (!f && share) {
+    const kept = SHARED.get(c.meta.flowShare!)?.get(share);
+    if (kept) { map.set(c, kept); return kept }
+  }
   if (!f) {
     const cols = traded ? b.columns.traded ?? b.columns : b.columns, first = cols.rows ? cols.dates[0] : null, last = cols.rows ? cols.dates[cols.dates.length - 1] : null, memo = new Map<string, FlowOut>();
     const dates = c.meta.dates ?? [], lo = first === null ? 0 : (() => { let i = 0; while (i < dates.length && dates[i] < first) i++; return i })();
@@ -223,7 +257,7 @@ function tickerFlow(c: Calc, traded = false): TickerFlow | undefined {
     for (let k = 0; k < cols.rows; k++) { const b0 = cols.brokers[cols.B[k]], d0 = firstAt.get(b0); if (d0 === undefined || cols.D[k] < d0) firstAt.set(b0, cols.D[k]) }
     const at = new Map(dates.slice(lo, lo + N).map((d, j) => [d, j]));
     const firstIn = (code: string) => { const d = firstAt.get(code); return d === undefined ? undefined : at.get(cols.dates[d]) };
-    let ctx: FlowContext | undefined;
+    let ctx: FlowContext | undefined, computed = false;
     const set = (k: string, out: FlowOut) => {
       const key = JSON.parse(k) as [string, string, Record<string, FlowParamValue>, string?, number?], [, id, params] = key, e = FLOW_BY_ID[id];
       for (const s of Object.values(out)) {
@@ -240,7 +274,7 @@ function tickerFlow(c: Calc, traded = false): TickerFlow | undefined {
         if (!s) continue;
         noteDistorted(c, lo, s, d, BROKER_PRICE.has(id), notes);
       }
-      memo.set(k, out);
+      memo.set(k, out); computed = true;
     };
     /** computeFlow per stretch of sessions with the same named members, joined (undefined: no named broker starts
         inside the window, the memo's caller computes it as the Terminal does) */
@@ -265,9 +299,22 @@ function tickerFlow(c: Calc, traded = false): TickerFlow | undefined {
       set(k, out!);
       return memo.get(k);
     };
-    f = { first, last, rows: () => cols, classification: b.classification, memo: { get: k => memo.get(k) ?? members(k), set },
+    f = { first, last, rows: () => cols, classification: b.classification, memo: { get: k => memo.get(k) ?? members(k), set }, ...(c.meta.carryFlow ? { carry: true } : {}),
       meter: { context: <T>(build: () => T): T => { const x = build(); ctx = x as unknown as FlowContext; return x } } };
     map.set(c, f);
+    if (share) {
+      let m = SHARED.get(c.meta.flowShare!); if (!m) SHARED.set(c.meta.flowShare!, m = new Map()); m.set(share, f);
+      let t = TRIM.get(c.meta.flowShare!); if (!t) TRIM.set(c.meta.flowShare!, t = new Map());
+      // `computed`: a computeFlow answer entered the memo since the last trim (nothing to let go otherwise)
+      t.set(share, () => {
+        if (!ctx || !computed || !cols.rows || !ctx.dates.length) return;
+        computed = false;
+        const x = ctx, slot = (value: FlowContext['rows']) => ({ value, writable: true, configurable: true, enumerable: true });
+        Object.defineProperty(x, 'rows', { configurable: true, enumerable: true,
+          get() { const R = brokerFlowRows(cols, x.dates); Object.defineProperty(x, 'rows', slot(R)); return R },
+          set(R: FlowContext['rows']) { Object.defineProperty(x, 'rows', slot(R)) } });
+      });
+    }
   }
   return f;
 }
@@ -359,11 +406,14 @@ function perBar(b: BoundCondition, full: (r: ResolvedSeries) => ArrayLike<number
     recursive output's effective window, UD55, in moving bars on this ticker's bars; else lookbackStart from the series'
     history class at its parameters, UD52, and its first value on this ticker; a Flow series its sessions, flowDepth;
     the whole history, 0), `extra` the test's within or window length; the earliest over every series computed on this
-    Calc. A remark never changes a result: the reach only decides which price distortions a trade is flagged with. */
-function noteReach(c: Calc, series: readonly ResolvedSeries[], full: (r: ResolvedSeries) => ArrayLike<number | null | undefined>, extra: number): void {
+    Calc and, for a local operator, over each series it reads over its sessions (evaluate.ts lookbackSides, as the
+    Screener's cell mark: gap in standard deviations over N sessions of a line reads the line N sessions further back;
+    EXEC-ALERT-LINE-GAP open part a; a bar field reads its bar and those sessions). A remark never changes a result: the
+    reach only decides which price distortions a trade is flagged with. */
+function noteReach(c: Calc, series: readonly ResolvedSeries[], full: (r: ResolvedSeries) => ArrayLike<number | null | undefined>, extra0: number): void {
   const n = c.n, reach = c.reach ??= Int32Array.from({ length: n }, (_, i) => i);
-  for (const r of series) {
-    const s = full(r);
+  for (const { r, extra } of series.flatMap(r0 => lookbackSides(r0, extra0))) {
+    const s = r.kind === 'price' ? [] : full(r);
     let first = -1;
     for (let i = 0; i < s.length; i++) { const v = s[i]; if (typeof v === 'number' && Number.isFinite(v)) { first = i; break } }
     const depth = readsFlow(r) ? (r as { flowDepth?: number | null }).flowDepth : undefined;
@@ -500,7 +550,7 @@ function pitSignal(c: Calc, test: Record<string, unknown>, field: string, cfield
         for (let i = a; i < n; i++) if (a < reach[i]) reach[i] = a;
       } else if (resolved) {
         const r0 = resolved;
-        noteReach(c, [r0], () => s, 0);
+        noteReach(c, [r0], x => x === r0 ? s : memoFull(c, x, f), 0);
         noteEntryFlow(c, [r0], () => s);
       }
     }
@@ -520,9 +570,14 @@ export function seriesOfRef(c: Calc, ref: unknown, field: string, limits: Gramma
   try { r = resolveSeries(ref as never, field, { capBudgetMs: limits.capBudgetMs, index, flow: flowBind(flow), catalog: METRICS_CATALOG }) }
   catch (e) { throw asValidation(e, field) }
   onResolved?.(r);
+  return memoFull(c, r, field);
+}
+/** A resolved series on this Calc, through its memo (the series a side reads, and an operand the lookback rule reads of
+    it: noteReach). */
+function memoFull(c: Calc, r: ResolvedSeries, field: string): ArrayLike<number | null | undefined> {
   let s = c.seriesMemo.get(r.key);
   if (!s) {
-    const tc = { ticker: c.meta.ticker ?? '', dates: [...(c.meta.dates ?? [])], bars: c.bars, calc: c, ...(flow ? { flow } : {}) };
+    const flow = tickerFlow(c), tc = { ticker: c.meta.ticker ?? '', dates: [...(c.meta.dates ?? [])], bars: c.bars, calc: c, ...(flow ? { flow } : {}) };
     try {
       s = r.full(tc as never) as ArrayLike<number | null>;
       s = pointInTime(c, r, s, () => r.full({ ...tc, flow: tickerFlow(c, true) } as never) as ArrayLike<number | null>);

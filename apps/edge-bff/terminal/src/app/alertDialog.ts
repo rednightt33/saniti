@@ -5,8 +5,8 @@
    the Terminal's own dropdown (ui/select.ts). Esc closes it and the focus goes back to what opened it. */
 import { alertsApi } from '../data/alertsApi';
 import type { Alert, AlertBody, AlertTimeframe, Condition, Notify, Schedule, Trigger } from '../data/alertsApi';
-import { LINE_GROUPS, OUTPUT_GROUPS, PLACEHOLDERS, PLACEHOLDER_WORDS, CHANNEL_OPS, MOVE_OPS, defaultMessage, drawingCondition, drawingOps, lineCondition, lineName, lineOps, messageOf, messageParts, messageWords, preferred, signalCondition, valueWords } from './alertModel';
-import type { LineOp, MessagePart, OutputKind, Placeholder, Source, Target } from './alertModel';
+import { LINE_GROUPS, OUTPUT_GROUPS, PLACEHOLDERS, PLACEHOLDER_WORDS, CHANNEL_OPS, MOVE_OPS, GAP_OPS, GAP_UNITS, GAP_N, defaultMessage, drawingCondition, drawingOps, gapBars, lineCondition, lineName, lineOps, messageOf, messageParts, messageWords, preferred, signalCondition, valueWords } from './alertModel';
+import type { GapUnit, LineOp, MessagePart, OutputKind, Placeholder, Source, Target } from './alertModel';
 import { say } from '../ui/dialogs';
 import { floatDialog } from '../ui/floatDialog';
 import { CALENDAR, OP_ICONS, TRIGGER_ICONS, closePicks, pick, pickOpen } from './alertPick';
@@ -80,6 +80,7 @@ interface CondState {
   target: string; value: number | '';                         // 'value' or a source id
   upper: string; upperValue: number | ''; lower: string; lowerValue: number | '';
   amount: number | ''; bars: number | '';
+  gapUnit: GapUnit; gapN: number | '';                       // Above By / Below By: the amount's unit, the Std dev's bars
   way: 'appears' | 'starts' | 'holds' | 'changes'; hold: number | ''; from: string; to: string;
   drawing?: AlertDrawingTarget;
 }
@@ -109,11 +110,21 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   const blank = (src: AlertSourceOption, drawing?: AlertDrawingTarget): CondState => ({
     src: src.id, op: drawing ? drawingOps(drawing.kind)[0]?.op ?? 'crosses' : src.kind === 'value' ? 'crosses' : '',
     target: 'value', value: src.source.kind === 'price' && src.source.field !== 'volume' && typeof o.priceNow === 'number' && Number.isFinite(o.priceNow) ? o.priceNow : '',
-    upper: 'value', upperValue: '', lower: 'value', lowerValue: '', amount: '', bars: 5,
+    upper: 'value', upperValue: '', lower: 'value', lowerValue: '', amount: '', bars: 5, gapUnit: 'pct', gapN: GAP_N.default,
     way: src.kind === 'state' ? 'starts' : src.kind === 'category' ? 'changes' : 'appears', hold: 3,
     from: '', to: src.categories?.[src.categories.length - 1]?.key ?? '', ...(drawing ? { drawing } : {}) });
   const conds: CondState[] = [blank(first, o.drawing)];
-  const flowNow = () => conds.some(c => byId.get(c.src)?.flow);
+  /* EXEC-ALERT-LINE-GAP (ALERT_LINE_GAP_MOCKUP box 1): the lines Above By and Below By measure from: a line drawn on the price
+     scale of the price chart (an overlay, a Flow price line), the same rule as a drawing's subjects (alerts.ts subjectsOf) */
+  const gapLines = o.sources.filter(s => s.kind === 'value' && s.source.kind !== 'price' && !s.pid && s.unit === 'price');
+  /* a Flow alert reads the day's broker data (srcFlow: what it reads is a Flow series); a price against a Flow line reads the
+     chart's bars on the live bar against the line as last published, and again when the day's broker data is in (lineFlow;
+     EXEC-ALERT-LINE-GAP decisions 6 and 7). Both are daily and once or once per bar (the server's rule, app/alerts.py validate). */
+  const srcFlow = () => conds.some(c => byId.get(c.src)?.flow);
+  const lineFlow = () => conds.some(c => !c.drawing && !byId.get(c.src)?.flow && (() => {
+    const op = c.op as LineOp, ids = CHANNEL_OPS.includes(op) ? [c.upper, c.lower] : MOVE_OPS.includes(op) ? [] : [c.target];
+    return ids.some(id => byId.get(id)?.flow) })());
+  const flowNow = () => srcFlow() || lineFlow();
   let tf: AlertTimeframe = o.edit?.timeframe ?? o.timeframe, trigger: Trigger = o.edit?.trigger ?? 'bar';
   // ERRORS I-04: an edited alert's expiry shows its own date (WIB) and is sent back as stored unless the date is changed
   const storedDate = o.edit?.expires_at ? WIB_DATE.format(new Date(o.edit.expires_at)) : '';
@@ -156,7 +167,12 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       return { cond: signalCondition({ source: src.source, way: c.way }) as Condition, name: `${src.label} ${c.way === 'starts' ? 'starts' : 'appears'}` };
     }
     const op = c.op as LineOp, choice = { source: src.source, op, target: targetOf(c.target, c.value), upper: targetOf(c.upper, c.upperValue),
-      lower: targetOf(c.lower, c.lowerValue), amount: Number(c.amount), bars: Number(c.bars) };
+      lower: targetOf(c.lower, c.lowerValue), amount: Number(c.amount), bars: Number(c.bars), gapUnit: c.gapUnit, gapN: gapBars(c.gapN) };
+    if (GAP_OPS.includes(op)) {
+      if (!gapLines.some(l => l.id === c.target)) return { missing: `condition ${k + 1}: choose the line it is measured from` };
+      if (c.amount === '' || !(Number(c.amount) >= 0)) return { missing: `condition ${k + 1}: give how far above or below the line` };
+      return { cond: lineCondition(choice) as Condition, name: lineName(choice, labelOf) };
+    }
     if (CHANNEL_OPS.includes(op) && (!choice.upper || !choice.lower)) return { missing: `condition ${k + 1}: give the channel's upper and lower bound` };
     if (MOVE_OPS.includes(op) && (c.amount === '' || !(Number(c.bars) >= 1))) return { missing: `condition ${k + 1}: give the amount and the number of bars` };
     if (!CHANNEL_OPS.includes(op) && !MOVE_OPS.includes(op) && !choice.target) return { missing: `condition ${k + 1}: give the value or the line it is compared with` };
@@ -262,10 +278,36 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     }
     // a line: the thirteen in three groups (UD343, box 3: each with its icon under its group's name), the percent moves off
     // where the unit can be below 0, with the reason beside them
-    const offered = lineOps(src.source, src.unit), opts: PickOpt[] = [];
+    const offered = lineOps(src.source, src.unit, gapLines.length > 0), opts: PickOpt[] = [];
     for (const g of LINE_GROUPS) { if (g !== LINE_GROUPS[0]) opts.push({ v: `#${g.label}`, t: g.label, head: true }); for (const x of g.ops) { const m = offered.find(y => y.op === x.op)!; opts.push({ v: x.op, t: x.label, icon: OP_ICONS[x.op], off: m.off }) } }
-    out.push(pick(opts, c.op, 'Operator', v => { c.op = v; paint() }, 'al-sel al-op'));
+    // ALERT_LINE_GAP_MOCKUP box 1: where Above By and Below By are off, the line under them says why
+    const gapOff = offered.find(y => GAP_OPS.includes(y.op))?.off;
+    if (gapOff) opts.splice(opts.findIndex(x => x.v === 'below_by') + 1, 0, { v: '#gapwhy', t: gapOff, foot: true });
+    out.push(pick(opts, c.op, 'Operator', v => {
+      c.op = v;
+      // Above By / Below By measure from a line: the one chosen when it is one, else the first on the price chart
+      if (GAP_OPS.includes(v as LineOp) && !gapLines.some(l => l.id === c.target)) c.target = gapLines[0]?.id ?? 'value';
+      paint() }, 'al-sel al-op'));
     const op = c.op as LineOp;
+    if (GAP_OPS.includes(op)) {
+      /* ALERT_LINE_GAP_MOCKUP boxes 1-2: the line (its name, in grey its line or its Flow indicator), then the amount and its
+         unit, then for Std dev the bars it is measured over (20 unless changed, 5 to 250) */
+      out.push(pick(gapLines.map(l => ({ v: l.id, t: l.groupLabel ?? l.label, label: l.groupLabel ?? l.label,
+        sub: l.source.kind === 'flow' ? l.source.metric : l.outLabel ?? '' })), c.target, 'Line', x => { c.target = x; paint() }, 'al-sel al-line'));
+      const amount = num(c.amount, 'Amount above or below the line', v => { c.amount = v }, 'al-num');
+      amount.min = '0'; amount.placeholder = 'amount';
+      out.push(pair('al-pn', amount, pick(GAP_UNITS.map(u => ({ v: u.v, t: u.t, side: u.side })), c.gapUnit, 'Unit',
+        v => { c.gapUnit = v as GapUnit; paint() }, 'al-sel al-gapunit')));
+      if (c.gapUnit === 'sd') {
+        const n = bars(c.gapN, 'Bars the spread is measured over', v => { c.gapN = v });
+        n.min = String(GAP_N.min); n.max = String(GAP_N.max); n.placeholder = String(GAP_N.default); n.dataset.fk = 'gap-bars';
+        n.onblur = () => { if (n.value !== '') { const b = gapBars(n.value); n.value = String(b); c.gapN = b; refreshName() } };
+        const over = document.createElement('div'); over.className = 'al-unitbox al-over';
+        over.append(Object.assign(document.createElement('span'), { textContent: 'over' }), n, Object.assign(document.createElement('span'), { textContent: 'bars' }));
+        out.push(pair('al-pn', over, document.createElement('div')));
+      }
+      return out;
+    }
     if (CHANNEL_OPS.includes(op)) out.push(pair('al-eq', sideCtl(c.upper, c.upperValue, 'Upper bound', x => { c.upper = x }, x => { c.upperValue = x }, src.unit, src.id),
       sideCtl(c.lower, c.lowerValue, 'Lower bound', x => { c.lower = x }, x => { c.lowerValue = x }, src.unit, src.id)));
     else if (MOVE_OPS.includes(op)) out.push(pair('al-pn', unitOf(num(c.amount, 'amount', v => { c.amount = v }, 'al-num'), op.endsWith('pct') ? '%' : 'points'),
@@ -445,7 +487,8 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     if (view === 'notify') { paintNotify(); return }
     head.innerHTML = headHTML; head.classList.remove('al-subhead'); ok.textContent = o.edit ? 'Save' : 'Create'; cancelBtn.textContent = 'Cancel';
     // box 2: "BBCA, 15m"; box 5: "BBCA · Flow" (a Flow alert reads the day's broker data, not the chart's bars)
-    (head.querySelector('.al-sym') as HTMLElement).textContent = (o.edit ? o.edit.conditions.some(c => JSON.stringify(c).includes('"kind":"flow"')) : flowNow()) ? `${o.ticker} · Flow` : `${o.ticker}, ${o.edit?.timeframe ?? tf}`;
+    // ALERT_LINE_GAP_MOCKUP box 1: a price against a Flow line reads the chart's bars ("BBCA, 1D"), only a Flow series "· Flow"
+    (head.querySelector('.al-sym') as HTMLElement).textContent = (o.edit ? o.edit.conditions.some(c => JSON.stringify(c).includes('"kind":"flow"')) && !o.edit.line_alert : srcFlow()) ? `${o.ticker} · Flow` : `${o.ticker}, ${o.edit?.timeframe ?? tf}`;
     body.innerHTML = '';
     const grid = document.createElement('div'); grid.className = 'al-grid'; body.appendChild(grid);
     const cell = (label: string, el: HTMLElement, mid = true) => {
@@ -475,7 +518,10 @@ export function openAlertDialog(o: AlertDialogOpen): void {
        (its line is drawn on that chart); a Flow condition's is daily, fixed, before the drawing's (ERRORS I2-05: a line on a
        Flow pane of a weekly chart showed the chart's and sent 1W, which the server refuses) */
     if (!o.edit) {
-      if (flow) cell('Interval', fixedBox('Daily', 'broker data'));
+      if (flow && srcFlow()) cell('Interval', fixedBox('Daily', 'broker data'));
+      // a price against a Flow line: daily, in the interval's own list (ALERT_LINE_GAP_MOCKUP box 1, "Same as chart" on a daily chart)
+      else if (flow) cell('Interval', pick([o.timeframe === '1D' ? { v: '1D', t: 'Same as chart', sub: words('1D'), side: words('1D') } : { v: '1D', t: 'Daily' },
+        { v: '#daily', t: 'A Flow line is published once a day: the alert reads the daily bar.', foot: true }], '1D', 'Interval', () => {}, 'al-sel al-tf'));
       else if (conds[0].drawing) { tf = o.timeframe; cell('Interval', fixedBox('Same as chart', words(o.timeframe))) }
       else cell('Interval', pick([{ v: o.timeframe, t: 'Same as chart', sub: words(o.timeframe), side: words(o.timeframe) },
         ...TIMEFRAMES.filter(x => x.v !== o.timeframe).map(x => ({ v: x.v, t: x.t }))], tf, 'Interval', v => { tf = v as AlertTimeframe; paint() }, 'al-sel al-tf'));
@@ -484,7 +530,10 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       const n = document.createElement('div'); n.className = 'al-note'; n.innerHTML = `${INFO}<span></span>`;
       // box 5: and where the line stays (its level does not follow the pane's settings)
       const d = !o.edit ? conds[0]?.drawing : undefined, lv = d && typeof d.now === 'number' && Number.isFinite(d.now) ? valueWords(d.now, byId.get(conds[0].src)?.unit) : '';
-      (n.lastChild as HTMLElement).textContent = `Checked once a day, when the day’s broker data is in. The alert reads this pane as it is set: change the pane’s settings and the alert follows them${lv ? `; the line stays at ${lv}` : ''}.`;
+      (n.lastChild as HTMLElement).textContent = !o.edit && !srcFlow()
+        // EXEC-ALERT-LINE-GAP decisions 6 and 7: the price on the live bar against the line as last published, then the day's line
+        ? 'Checked through the day against the Flow line as last published (the day before), and again when the day’s broker data is in.'
+        : `Checked once a day, when the day’s broker data is in. The alert reads this pane as it is set: change the pane’s settings and the alert follows them${lv ? `; the line stays at ${lv}` : ''}.`;
       cell('', n);
     }
     grid.appendChild(Object.assign(document.createElement('div'), { className: 'al-hr' }));

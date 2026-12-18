@@ -45,12 +45,13 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
 
 - **`test`**: `{ "kind": "test", "test": <Test> }`, a test of the shared condition grammar
   (`screener/src/core/contract.ts` `Test`: value, state, event with `within: 1`, window, and the A1 additions: the event
-  operator `crosses` (either way) and the test kind `channel`). The thirteen conditions of the dialog map onto it:
+  operator `crosses` (either way) and the test kind `channel`). The fifteen conditions of the dialog map onto it:
 
   | Dialog | Grammar |
   |---|---|
   | Crossing / Crossing Up / Crossing Down | event `crosses` / `crosses_above` / `crosses_below`, `within: 1` |
   | Greater Than / Less Than | state `gt` / `lt` |
+  | Above By / Below By (EXEC-ALERT-LINE-GAP) | value `ge` X / `le` −X on transform `gap` of the line, `args` `{unit: price \| pct \| sd, base: close \| high \| low \| open, length: N}` (N for `sd` only, 5-250, 20); offered only on a price field against a line on the price scale |
   | Entering / Exiting / Inside / Outside Channel | `channel` with `op` `enters` / `exits` / `inside` / `outside`, `upper` and `lower` each a series or a value |
   | Moving Up / Moving Down (units) | value `ge` X / `le` −X on transform `change` with `bars` N |
   | Moving Up % / Moving Down % | value `ge` X / `le` −X on transform `change_pct` with `bars` N; offered only on a series whose unit stays above zero (6A, from the registry `unit`) |
@@ -99,7 +100,10 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
 | `minute` | every minute while the conditions hold on the live bar |
 
 A Flow condition reads daily broker data: the dialog offers `once` and `bar` only, and `bar` means at most once per data
-day (2A of the dialog's derived rules). Broker data that arrives for several days at once is checked day by day, in order,
+day (2A of the dialog's derived rules). An alert that reads both the ticker's bars and broker data (a price against a Flow
+line: `reads_flow` and `reads_bars`) is daily with `once` or `bar` too, and is read on the live bar against the Flow values
+as last published, then again when the day's broker data is out (EXEC-ALERT-LINE-GAP decisions 6 and 7; `engine.ts`
+intraday path): `bar` fires once per candle, so the evening re-check fires only where the day's candle has not. Broker data that arrives for several days at once is checked day by day, in order,
 each firing naming its data date (UD329 2A).
 
 The first reading of an alert (no state yet) fires nothing that closed, or was published, before the alert was made: a
@@ -172,6 +176,13 @@ One pure module, used by the worker (the firing) and the Terminal (the dialog's 
   holds the flag without a number, so the beta has no cap (user 2026-12-17). The Alerts page's tab rights (`20261217_013`,
   A8): `alerts.view` for every plan holding `terminal.alerts` (Paid), `alerts.teaser` for the visitors' and the default
   plan (UD336 3A), derived from the rows.
+- Line alerts (`20261218_030`, UD465, the user 2026-12-18: "tetap 25 yang basic, maksimal 5 diantaranya jenis baru"):
+  `terminal.line_alerts_max` (Paid 5, within the 25, every status counted). An alert is a line alert (`alerts.line_alert`)
+  when the worker's reading says it reads a price's distance from a line (`line_gap`: Above By / Below By, the transform
+  `gap`) or both the ticker's bars and broker data (`reads_flow` and `reads_bars`: read on the live bar against the latest
+  Flow line). edge-bff writes it at every create and every edit of what is read (`line_alert_of`); an alert that becomes
+  one past the number is refused 403 LIMIT_REACHED with `details.limit` `terminal.line_alerts_max`; an edit of one held
+  is not. `GET /api/v1/alerts` answers `line_held` and `limits.line_alerts` beside `held` and `limits.alerts`.
 
 ## 5. Routes
 
@@ -192,9 +203,9 @@ the key in `x-alert-worker-key`, never logged):
 
 | Route | Does |
 |---|---|
-| `POST /v1/validate` `{ticker, timeframe, conditions}` | `{ok: true, reads_flow, conditions}` (normalized: parameters complete, no geometry), or `{ok: false, error: {code, field, message, details?}}` naming the fix; edge-bff refuses the alert with it (422 INVALID_CONDITION). A drawing condition carries `geometry`, the drawing as saved now (edge-bff `with_geometry`), so its op is checked against the drawing's kind; edge-bff checks the normalized conditions again and stores only their own fields |
+| `POST /v1/validate` `{ticker, timeframe, conditions}` | `{ok: true, reads_flow, reads_bars, line_gap, conditions}` (normalized: parameters complete, no geometry), or `{ok: false, error: {code, field, message, details?}}` naming the fix; edge-bff refuses the alert with it (422 INVALID_CONDITION). A drawing condition carries `geometry`, the drawing as saved now (edge-bff `with_geometry`), so its op is checked against the drawing's kind; edge-bff checks the normalized conditions again and stores only their own fields |
 | `POST /v1/exchange` `{site, version, alerts \| null, acks}` | every ALERT_EXCHANGE_SECONDS: the site's active alerts in evaluation form when they changed (`version`; drawing conditions carry the drawing as saved now), the firing ids applied since the last call; answers `{firings: [{firing_id, alert_id, bar_time, data_date?, late, log_only?, values, state}], states: {alert_id: state}, resend}`. edge-bff applies each firing once (unique `firing_id`); the worker hands a firing again until it is acknowledged (at most 5,000 wait per site, 500 per answer); `resend` asks for the full feed (a restarted worker). A `log_only` firing is written to the log with every channel `too_late`, nothing sent (2.3) |
-| `GET /health` | open: `{ok, live, sites: {beta, live: {alerts, unreadable, pending}}, last_cycle, last_cycle_at}` |
+| `GET /health` | open: `{ok, live, live_source: {ok_at, failed_at, failing}, sites: {beta, live: {alerts, unreadable, pending}}, last_cycle, last_cycle_at, cycle_budget_ms, slow_cycles, slow_since}`: `slow_cycles` the readings in a row over `cycle_budget_ms` (ALERT_CYCLE_BUDGET_MS, 5000; 0 after one within it), `slow_since` when that run began (ISO, else null). The beta's edge-bff reads it every minute and tells Telegram (`app/alert_health.py`, EXEC-ALERT-LINE-GAP step 7) |
 
 The worker (`apps/alert-worker`, README there) holds the feed in memory and reads every alert every ALERT_EVAL_SECONDS
 (15): the published bars of its (ticker, timeframe) from terminal-api, the live bars from Redis joined by their links,

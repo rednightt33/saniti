@@ -17376,6 +17376,10 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD460 | (asked 2026-12-18 with context) UD450 B c, d as built (ERRORS M937, M938): on a 360 px phone Broker P&L's Behaviour choice shows "Dip buy, Dip sell, Rally buy, Rally sell" (the words the cost list already writes; full names in the tooltip and for screen readers); a list that does not fit leaves out columns in order: the cost list Behaviour, then Lots; the inventory Share (Lots held over their total), then Corr.; the broker, its average cost and the close against it always stay. Options: A keep (built); B other words or another order | 2026-12-18 in the chat with context | the phone words and column order | before the live release of UD450 |
   | UD461 | (asked 2026-12-18 with context) UD450 B e as built (ERRORS M938): Broker P&L's "Who holds the inventory" card at page widths of about 1480-1700 px (the card 700-970 px wide): before, its list was pushed out of the card (invisible); now the list goes under the chart, leaving the 430 px card a 160 px chart and two whole rows of the list (it scrolls); beside the chart only from a card of about 970 px. Options: A keep (built); B a taller card at those widths; C list beside a chart narrower than half the card | 2026-12-18 in the chat with context | the inventory card at 1480-1700 px | before the live release of UD450 |
   | UD462 | (asked 2026-12-18 with context) Seen by FOLLOW3-P while unifying the quadrant hue (UD450 B f), not changed: the Rotation card writes its corner names (LEADING, WEAKENING ...) in the darker tag colours and tints its quadrants 7/8/6/6 %; the Rotation map window writes them in the quadrant hue itself (WEAKENING 2.6:1 on light) and tints 6/6/5/5 %. Options: A keep; B the window as the card (tag colours for the names, the card's tints) | 2026-12-18 in the chat with context | the window's corner names and tints | none; when the user wants it |
+  | UD463 | (numbered UD455 until the merge of `main` `202b1ace` on 2026-12-18, where another session's question took it) (asked 2026-12-18 with context; the user 2026-12-18: "Opsi C bisa dibuat, siapkan draft emailnya dan documentations necessary, nanti": the draft to Railway prepared, `verification/railway_support/M940_screener_worker_never_sleeps.md`, sent only with the user's yes; A asked whether it solves it: it detects only) ERRORS M940, the user's memory chart: screener-worker never slept from 16 Dec 16:14 to 18 Dec 05:50 UTC, kept awake by a request every 30 s from the Railway host itself (not our code; the redeploy of 18 Dec ended it for now). Which of: (a) a daily sleep check of every sleep-enabled service, derived from `.railway/railway.ts`, alerting on Telegram; (b) the workers count their `/health` and `/ready` requests with source and user agent in an hourly log line; (c) a Railway support thread with the network evidence; or only watch | 2026-12-18 with context | the cost of a worker that stays awake | before the next sleepless night |
+  | UD464 | (numbered UD455 until the merge of `main` `7bfaea75` on 2026-12-18, where another session's question took UD455) (partly answered 2026-12-18: (2) "ya" to 20 bars by default, 5-250, on the alert's timeframe; (3) "B — Ketiganya": the Screener and the Backtest offer Above By / Below By too, with the look-ahead gate; (4) "A — Ditahan, lalu di-deploy bersama ALERT-LINE-GAP setelah selesai dibangun"; (1) "A — Sebaran harga di sekitar garis itu sendiri" (2026-12-18: the root mean square of price − line over N bars), after a question: "Konsepnya sama seperti Bollinger Band, tapi ... yang dipakai adalah VWAP cost ... Titik line tergantung dari apa yang user pilih. How we handle this?", asked again with the two Bollinger-like definitions, and (5) whether an alert on an indicator line follows a later change of the indicator's settings, answered with a question on the worker's load for many users; then the user asked a check of the accuracy, the trigger and the load at 10,000 alerts, answered 2026-12-18 with the facts read and a measurement (PLAN ALERT-LINE-GAP), and (6) answered 2026-12-18: "ok" to A (intraday against the latest published line, T-1; the Screener and the Backtest the same, t-1), then "A dan B / kalau intraday pakai A, once data broker hari H terbit, maka otomatis line akan berubah, maka alert akan terbit lagi": the evening re-check against day H's line asked, answered: (7) "benar" (the trigger rule stays: Once per bar once per candle, Once ends; the evening fires only where the day's candle has not), (8) "Line terbaru, back test as is" (the Screener the newest line, the Backtest unchanged); (5) still open, after the question: a price against a Flow line read intraday against the latest published line (T-1), at the day's broker data only (as today), or both; and whether the Screener and the Backtest read a Flow line the same way) (asked 2026-12-18 with context) PLAN ALERT-LINE-GAP (the alert conditions Above By / Below By: the price an amount, a percent or standard deviations above or below a line; name agreed 2026-12-18 "sudah cocok"): (1) the standard deviation of the gap (price − line) over N bars, or of the price over N bars as Bollinger Bands; (2) N's default and range; (3) the alerts only (as the channel conditions, decision 1A) or the Screener and the Backtest offer it too; (4) the user's "deploy bersamaan itu": the Flow Timeline head fix (M946) and the footer's removal (`90f2b41c`, on the branch) held to deploy with ALERT-LINE-GAP, or deployed now | 2026-12-18 in the chat with context | ALERT-LINE-GAP's execution plan and build; the deploy of `90f2b41c` | before ALERT-LINE-GAP is built |
+  | UD465 | (built 2026-12-18 on the branch: migration `20261218_030`, `terminal.line_alerts_max`; not deployed) (answered 2026-12-18: "benar, tetap 25 yang basic, maksimal 5 diantaranya jenis baru" to B with 5 in place of 10; Free not named: it stays without alerts, as the question said) (asked 2026-12-18 with context) The user 2026-12-18: "buka untuk semua pengguna ketika di live, maks 10 per users", then "maksudnya 10 alerts". Today on the live site a Paid account may hold at most 25 alerts of every kind (UD324, UD336 1A), a Free account none (it sees the upgrade box, UD336 3A), the admin no limit. Options: A every account that may make alerts holds at most 10 alerts of every kind on the live site (25 becomes 10); B the 25 stays and at most 10 of them may be Above By / Below By or price against a Flow line; and whether Free accounts get alerts (10) or stay without | 2026-12-18 in the chat with context | the plan limit for the live release of alerts (ACCESS_MATRIX.md section 1, a migration) | before alerts are released to the live site |
+  | UD466 | (asked 2026-12-18 with context) Decision 8 "Line terbaru, back test as is": on the Screener, a test of the price against a Flow line (FL43 and the like) is built reading the close and the line of the stock's latest broker-data session (the way the existing Flow "Close above" test reads). Options: A keep it (one date for both); B today's close against the line as last published (as the intraday alert reads it), a change in the Screener core | 2026-12-18 in the chat with context | the Screener's reading of Flow lines in Above By / Below By | before alerts and these tests reach the live site |
   | UD483 | (answered 2026-12-18: "ok" to A (the indicator, compared-asset and alert settings dialogs become floating windows: no grey backdrop, dragged by the title, the chart hoverable and zoomable while one is open; Ok, Cancel and Esc as now)) (asked 2026-12-18 with context) RF26: the Terminal's indicator settings dialog sits on a grey backdrop that covers the chart and cannot be moved, though its fields already change the chart live; the right panel's pop-up windows can be dragged and leave the chart usable. Options: A the settings dialogs (indicator, compared asset, alert) become floating windows like the pop-ups: no grey backdrop, dragged by the title, the chart stays hoverable, zoomable while one is open; Ok, Cancel and Esc as now; B only draggable, the grey backdrop and the blocked chart kept; C A for the indicator and asset settings only, the alert dialog unchanged | 2026-12-18 in the chat with context | RF26 | before RF26 is built |
   | UD484 | (answered 2026-12-18: B, "ini kondisi full screen benar, tapi termasuk juga kondisi full screen as a result double klik kiri mouse di chart" (Full screen and the pane maximised by a double-click on the chart: the right rail stays and a rail icon opens its panel without leaving the state)) (asked 2026-12-18 with context) RF27: screenshot B (the chart wide, no right panel, no panes below) matches the Terminal's Full screen mode, which folds Statistics, Broker activity and the Flow Timeline by the user's decision of 2026-10-27 (EXEC-TERMINAL-FULL-2); the right rail and its three icons (Broker activity, Watchlist, Alerts) stay. Options: A Full screen keeps the right panel as it was (open stays open; only Statistics and the Flow Timeline fold); B Full screen still folds it, and a rail icon opens its panel inside Full screen without leaving it (checked and fixed if it does not); C B is not Full screen (the user says which state) | 2026-12-18 in the chat with context | RF27 | before RF27 is built |
   | UD485 | (answered 2026-12-18: "B" (the visible candles fill about 30 % of the price pane)) (asked 2026-12-18 with context and pictures) RF28: the price pane's vertical scale. The auto-fit makes the visible candles fill 70 % of the pane (8 % room above, 22 % below, `chart.ts:61`); since `896c61c9` labels stand at least 22 px apart, so a tall pane labels every 100 where the user wants 200 with the distance between two prices smaller. Options: A candles fill 50 % of the pane; B candles fill about 30 % (the user's ideal screenshot: on the fixture every 200, the axis reaching far below the candles); C no compression, the label spacing back to 30 px (before today: every 200 but about 60 px apart, candles unchanged) | 2026-12-18 in the chat with context | RF28 | before RF28 is built |
@@ -17484,7 +17488,17 @@ Order of the services (CONTRACT 17, rollback floors):
   | CP68 | (answered 2026-12-18: A "Ok", "No, terminal juga tetap hide it"; built in `84397f50`) PS-R8: no tight flag on bars under one hour, in the engine (the Terminal too) | 2026-12-18 with context | — | — |
   | CP69 | (answered 2026-12-18: A "betul", B "betul"; built in `84397f50`, `28caba93`) pole targets at 0.8 x the pole: flag, pennant, tight flag, continuation, RBR, DBD; the page's own target too | 2026-12-18 with context | — | — |
   | CP70 | (answered 2026-12-18: "B"; built in `28caba93`) the Pattern Scan chart's candles from the published files through terminal-api `/bundle`; the worker only scans | 2026-12-18 with context | — | — |
-  | CP71 | (asked 2026-12-18 with context) EXEC-CHART-PATTERNS, a latent gap (rule 7): the stored Pattern Scan results are kept by chartpatterns `ENGINE_VERSION`, a text raised by hand (`cp-0.2.0`); an engine change that forgets the raise leaves the old scans counted as fresh until the data changes. Derive the identity from a hash of the engine's files and profiles (as the Backtest's `engine_version`), or keep the hand raise with CHART_PATTERNS.md step 8 | 2026-12-18 with context | nothing now | before the next engine change |
+  | CP71 | (answered 2026-12-18: "A ya": the engine identity derived from a hash of the engine's files and profiles; the build waits for the user's go) (asked 2026-12-18 with context) EXEC-CHART-PATTERNS, a latent gap (rule 7): the stored Pattern Scan results are kept by chartpatterns `ENGINE_VERSION`, a text raised by hand (`cp-0.2.0`); an engine change that forgets the raise leaves the old scans counted as fresh until the data changes. Derive the identity from a hash of the engine's files and profiles (as the Backtest's `engine_version`), or keep the hand raise with CHART_PATTERNS.md step 8 | 2026-12-18 with context | nothing now | before the next engine change |
+  | CP72 | (answered 2026-12-18: (a) "yes", (b) "no, seluruh" = every timeframe and both profiles (confirmed "yes"); 15m shown by default (PS-R14, "yes"), (c) option 1 "yes") (asked 2026-12-18 with context) EXEC-CHART-PATTERNS PS-R12, PS-R13 (the user: page open must not wake the worker; scans at 11 and 3): (a) the times are 11:00 and 15:00 WIB on exchange days (Mon-Fri) only; (b) the scheduled scans cover the four timeframes, Strict only as now; (c) a Screen click on data the 11:00/15:00 scan already covers answers from the stored result without waking the worker, or always wakes and scans again | 2026-12-18 with context | PS-R12, PS-R13 | before the build |
+  | CP73 | (answered 2026-12-18: option A "yes"; then "yes": an unticked type leaves the drawing and the outputs, Direction replaced by the quick choice; was open: an unticked type out of the drawing only, or of the outputs too; Direction replaced by the quick choice, mockup v1) (asked 2026-12-18 with context) T-R1, the pattern checkboxes in I68's settings: the list (the screenshot's 16 or all 18 shapes of the engine, with tight flag, continuation, the base and sideways families and the cup variants), up and down as separate boxes or one, default all on, saved with the indicator's settings; whether an unticked pattern also leaves I68's outputs and alerts or only the drawing | 2026-12-18 with context | T-R1 | before the build |
+  | CP74 | (answered 2026-12-18: option A "yes") (asked 2026-12-18 with context) T-B1, I68 draws only the newest patterns: the default Show 'Recent, one per move' (3 newest in the last 260 bars) by design; change the default to every pattern, add a mode 'every pattern in the visible range', or keep the default | 2026-12-18 with context | T-B1 | before the build |
+  | CP75 | (answered 2026-12-18: "Berlaku untuk semua chart yang beranimasi", "tambahkan aturan ni juga ke page_performance": PAGE_PERFORMANCE.md budget row, rule 3 and the checks; the other gliding charts listed as an open item) (asked 2026-12-18 with context) EXEC-CHART-PATTERNS PS-B2 (ERRORS M929): a new PAGE_PERFORMANCE.md budget for a chart's glide frame (16.7 ms, 9 frames in 10 at a 4x CPU slowdown, none over 33.4 ms), measured on the Pattern Scan chart; accept as the budget of every chart that glides, or of this chart only | 2026-12-18 with context | the budget row | before the deploy |
+  | CP76 | (built 2026-12-18 on the branch: `a572b048`, ledger `feature/pattern-scan-unserved-timeframe`; on the beta since `6f25a68e`, 2026-12-18) (answered 2026-12-18: "Diubah: halaman tetap memindai timeframe yang tersedia, lalu menulis bahwa 15m sedang tidak ada. Perubahannya kecil.") (asked 2026-12-18 with context) PS-R14, a latent gap (rule 7): with 15m on by default, a day the publication serves no 15m makes edge-bff refuse the whole default Screen (TIMEFRAME_UNAVAILABLE); the page could screen the served timeframes and say 15m is missing | 2026-12-18 with context | nothing now | before 15m is ever missing |
+  | CP77 | (built 2026-12-18 on the branch: ERRORS M942, M943, `a572b048`; on the beta since `6f25a68e`, 2026-12-18) (answered 2026-12-18: "Diperbaiki sekarang") (asked 2026-12-18 with context) The KNOWN SLOP probe on the Pattern Scan page (before this work too): table heads that wrap (KS-01) and control rows that break apart at 1152, 390 and 360 px (KS-36: the chart card's title row, the legend and Candles row, the Patterns heading, the Stage group); fix in this work or a later round | 2026-12-18 with context | the page's look at those widths | before the release to the live site |
+  | CP78 | (asked 2026-12-18 with context and side-by-side pictures, `scratchpad` sbs_06) The 1:1 check against mockup v9 before the deploy question: at a 1152 px screen (a 1096 px page inside the shell) v9 stacks the chart over the heatmap (its break at 1139 px, measured on a mockup without the shell), while the page keeps them side by side down to a 1083 px page (1139 less the shell's 56 px rail; on the beta since `1329b374`, before CP77). Options: keep side by side at a 1152 px screen (recommended: the heatmap fits whole beside the chart), or stack as v9 does from a 1139 px page. Holds back nothing of the deploy; needed before the page's release. |
+  | CP79 | (asked 2026-12-18 with context) CP77's short table heads (M942): below a page of about 1,490 px (so at a 1440 px screen too) Breakout's distance and Target's distance both read "To go" (each right of its own column, the full name in its title and the notes line). Options: keep (recommended), or two different short words. Holds back nothing of the deploy. |
+  | CP80 | (built 2026-12-18 on the branch, before the deploy as asked; ledger `feature/i68-area-every-pattern`; on the beta since `6f25a68e`, 2026-12-18) (answered 2026-12-18: option 2 quoted, "ini", "buat dulu, sebelum deploy agar sekalian") (asked 2026-12-18 with context: the user's screenshot, "Ada yang arsir. Biru, ada yang tidak ada arsiran sama sekali") Terminal I68's areas: (1) the tight flags and continuation waves had lines only (`lab/index.ts`), (2) another pattern in focus faded an area to 22% of its own (as little as 1%). Options: keep; 2 every pattern shaded, the pullback of a tight flag or a continuation wave, none below 8%; 3 only the pattern in focus shaded. |
+  | CP81 | (built 2026-12-18 on the branch, before the deploy as asked; ledger `feature/pattern-scan-search-all-columns`; on the beta since `6f25a68e`, 2026-12-18) (the user 2026-12-18, with a screenshot of "resistance" finding no pattern: "keyword search jg harus semua table, not just ticker ^ tambahan item sebelum deploy") Pattern Scan's search box read only the ticker (its start) and the company's name; it now reads every column as shown. Other EDGE tables with a search box were not looked at in this item. |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
@@ -24709,6 +24723,119 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
         dipindai ulang dengan mesin baru, 1h berjalan. alert-worker (M922) dan backtest-worker tidak di-upload. Situs live
         tetap `6c739f7f`. RAILWAY_CHANGELOG, DATABASE_CHANGELOG, `deployed_commits.json`. Diuji penulisnya saja; cek ulang
         menunggu persetujuan user (RECHECK).
+      - **Pengumpulan item 2026-12-18 sore (dicatat, belum dibangun; dibangun hanya setelah go user):**
+        - User (verbatim): "desain yang perlu dicatat adalah visiting the pattern scan page harusnya tidak membangunkan
+          worker. hanya melakukan klik screen now (1) yang akan membangunkan dan menjalankan screen. Scan juga bukan
+          dilakukan per jam, tapi dilakukan setiap jam 11 dan setiap jam 3 Ini adalah jadwalnya. Di luar jadwal itu, maka
+          kembali ke poin 1. Dicatat, kemudian saya minta draft jawaban untuk saya kirim ke railway."
+          - **PS-R12 membuka halaman tidak membangunkan worker:** halaman menampilkan hasil tersimpan saja; `GET /stored`
+            tidak lagi mengirim `/ready` ke worker (`app/pattern_scan.py` `warm`, `WARMER`; dibangun `462cd848` dengan
+            keputusan "Pattern Scan saja" pagi ini, kini diganti). Hanya klik Screen yang membangunkan worker dan
+            menjalankan screen. Rincian ditanyakan sebagai CP72.
+          - **PS-R13 jadwal scan 11:00 dan 15:00 menggantikan scan per jam:** `PatternScanLoop` (`HOURLY_SECONDS` 3600,
+            setiap jam pada hari bursa) menjadi dua waktu tetap; di luar jadwal hanya klik Screen. Rincian (zona waktu,
+            hari, timeframe, profil) ditanyakan sebagai CP72.
+        - User (verbatim): "Setelah itu, silahkan masukkan ini ke next item. Ada beberapa feedback. Yang pertama di bagian
+          terminal, saat ini kita tidak punya opsi mau mendisplay pattern apa saja di terminal. Tambahkan opsi kira-kira
+          seperti screenshot terlampir, checkbox di setting indikatornya. Kemudian ada bug dan screenshot terlampir.
+          Kemudian ada bug lagi di terminal."
+          - **T-R1 pilihan pola di setting I68 (checkbox):** tangkapan layar berisi 16 kotak centang (Double top/bottom,
+            Triple top/bottom, Head and shoulders, Inverted head and shoulders, Bullish/Bearish flag, Bullish/Bearish
+            pennant, Rising/Falling wedge, Triangle, Rectangle, Cup and handle, Inverted cup and handle). Sekarang setting
+            I68 hanya punya profil, Textbook, Show dan Direction (`terminal/src/lab/index.ts` `DEFAULTS.chart_patterns`,
+            `CP_VIEW`). Daftar dan cakupannya ditanyakan sebagai CP73.
+          - **PS-B1 klik sel heatmap membuat halaman melompat ke atas** (tangkapan layar: "bug, Ketika klik 1 heatmap maka
+            auto scroll up"). Dipetakan: `pattern_scan/src/app.ts` `heat.pick` → `all()` menyaring ulang tabel; `all()`
+            tidak memanggil `revealChart` (PS-R6). Dugaan, belum diukur: halaman memendek saat tabel tersaring (tinggi
+            tabel 5-12 baris mengikuti jumlah baris, `table.ts` `height`) sehingga posisi gulir terpotong; atau kartu
+            chart berubah tinggi saat baris terpilih berganti. Diukur di browser saat dibangun.
+          - **T-B1 I68 hanya menggambar pola di ujung chart** (tangkapan layar LPPF 1H: "cumaujung2nya aja yang ada").
+            Penyebab terverifikasi di kode: bawaan Show "Recent, one per move" (`CP_VIEW`) menampilkan hanya 3 pola
+            terbaru dalam 260 bar terakhir (`index.ts:712-717`); "Every pattern" menampilkan semua. Perilaku yang
+            diinginkan ditanyakan sebagai CP74.
+        - Jawaban user 2026-12-18 (verbatim): CP72 (a) "yes", (b) "no, seluruh", (c) opsi 1 "yes"; CP73 opsi A "yes"; CP74 opsi A
+          "yes". Dibaca: jadwal 11:00 dan 15:00 WIB, Senin-Jumat; scan terjadwal memindai keempat timeframe dengan kedua
+          profil (Strict dan Loose; "seluruh"); klik Screen pada data yang sudah dipindai dijawab dari simpanan tanpa
+          membangunkan worker; 18 bentuk, arah naik dan turun sebagai kotak terpisah (36 tipe); bawaan Show "Every pattern".
+        - User 2026-12-18 (verbatim): "Sama kalau saya lihat, pattern 15 menit belum ada ya. By default. Harus dipencet
+          screener dulu baru nongol. Kemudian kamu belum apply smooth dari page interaction MD di chart pattern scan."
+          - **PS-R14 15m tampil secara bawaan:** sekarang halaman membuka 1h, 4h dan 1D (`pattern_scan/src/app.ts` `scope`,
+            PS-R3: 15m mati secara bawaan); dengan scan terjadwal semua timeframe (PS-R13) hasil 15m tersimpan, jadi
+            halaman membukanya juga. Dibaca dari kata user; ditanyakan ulang bersama mockup.
+          - **PS-B2 chart Pattern Scan belum terasa smooth (CHART_INTERACTIONS.md C15):** tabel kepatuhan menulis chart ini
+            memakai modul bersama dengan C15; user merasakannya tidak. Diukur saat dibangun (zoom roda, geser lalu lepas,
+            sumbu) dengan pemeriksaan smooth halaman lain sebagai acuan.
+        - User 2026-12-18: "saya minta mockup setting box diterminalnya dulu" (jendela Settings dari ikon roda gigi di legend
+          "Chart Patterns (Recent, one per move, All, Strict)"). Dibuat: `verification/pattern_scan/mockup_i68_settings_v1.html`
+          (generator `make_mockup_i68_settings.py`; stylesheet Terminal yang dibangun, Inter tertanam, tanpa data pasar):
+          kiri jendela sekarang, tengah usulan (daftar menggulir di dalam jendela), kanan daftar penuh. Usulan yang perlu
+          disetujui: pilihan cepat All/Bullish/Bearish/None menggantikan Direction; legend menyebut jumlah tipe ("36 of 36").
+        - User 2026-12-18 (verbatim, pada usulan mockup v1): "bisa tambahkan yang achieve dan yang fail filter dan all di
+          settingsnya nanti? jadi nant tidak perlu terlalu penuh chartnya."
+          - **T-R2 filter Status di setting I68:** All · Active · Reached · Failed (Active = forming, awaiting, in play;
+            Reached = target tercapai; Failed = invalidasi kena). Usulan: "Active only" pindah dari Show ke Status, jadi Show
+            tinggal Recent, one per move atau Every pattern. Legend menyebut status bila bukan All. Mockup v2:
+            `verification/pattern_scan/mockup_i68_settings_v2.html` (kontrol segmen memakai `seg-pill idlg-seg` Terminal,
+            juga untuk All/Bullish/Bearish/None yang di v1 masih buatan sendiri).
+          - User 2026-12-18: "Ok, anything pending?" atas pertanyaan "Mockup v2 OK?": mockup v2 disetujui. Empat pertanyaan
+            (output pola yang tidak dicentang, Direction diganti pilihan cepat, "seluruh" = kedua profil, 15m bawaan) belum
+            dijawab; pembangunan menunggu go.
+          - **Jawaban dan go user 2026-12-18:** keempat pertanyaan "yes" (pola yang tidak dicentang keluar dari gambar DAN
+            output I68; Direction diganti pilihan cepat All/Bullish/Bearish/None; scan terjadwal = keempat timeframe x
+            Strict dan Loose; 15m tampil secara bawaan), lalu "Ok semua. Jalankan": dibangun PS-R12, PS-R13, PS-R14, PS-B1,
+            PS-B2, T-R1, T-R2, CP74 A dan CP71 A (tiga sub-agent: backend dan mesin, halaman, Terminal I68). Tidak termasuk:
+            cek ulang (butuh persetujuan model dan tingkat berpikir), opsi A deteksi tidur (UD463, belum diputuskan).
+          - **Dibangun 2026-12-18 (di cabang, belum di-deploy; diuji penulisnya saja):**
+            - Backend dan mesin (`98425562`, `f927ea2d`): PS-R12 (`/stored` tidak membangunkan worker; `WARMER` dihapus),
+              PS-R13 (`SCHEDULE_WIB` 11:00 dan 15:00, Senin-Jumat, keempat timeframe, Strict lalu Loose; slot yang
+              terlewat saat restart dijalankan sekali, dibaca dari tabel), CP71 A (identitas `cp-<16 hex>` dari isi
+              `chartpatterns/src`, modul yang dimuatnya dan aturan baris worker `patterns.ts`; `ENGINE_VERSION` dihapus).
+            - Halaman (`bb3e296f`): PS-R12 sisi halaman (tidak screen saat dibuka), PS-R14 (15m bawaan), PS-B1 (ERRORS
+              M928), PS-B2 (ERRORS M929).
+            - Terminal I68 (`da7fa00d`): T-R1, T-R2, CP74 A sesuai mockup v2; Status hanya menyaring gambar (output tetap
+              kausal, gerbang look-ahead); parameter lama dimigrasi; ERRORS M941 (bar tanpa kunci; M930 sampai merge
+              `main` `202b1ace`).
+            - Kunci penyimpanan tiang `edge.pole_starts` (`170af642`, ERRORS M927: kunci lama memuat nama item lab I68 di
+              shell dan 12 bundel publik; CI `main` merah sejak `1329b374`). Sesi lain memperbaiki temuan yang sama
+              sebagai M926 (1, 2) dengan `edge.pattern_poles` (`a8fe57377`); pada merge `main` `202b1ace` kunci itu yang
+              dipakai dan `170af642` dikesampingkan.
+            - Tripwire Backtest dicatat ulang (`449cab22`); M940 (temuan screener-worker sesi ini; M926 sampai merge
+              `202b1ace`) di samping M925 sesi
+              lain untuk temuan yang sama; RECHECK: empat fitur to_check, empat perbaikan waiting; baris
+              `feature/chart-patterns-worker-wake` obsolete (diganti PS-R12).
+          - User 2026-12-18: "Tunda dulu" (deploy ditunda), lalu CP75 "Berlaku untuk semua chart yang beranimasi" dan
+            "tambahkan aturan ni juga ke page_performance" (ditulis di PAGE_PERFORMANCE.md: baris anggaran, aturan 3, cek
+            halaman, butir terbuka chart lain yang belum diukur); CP76 "Diubah: halaman tetap memindai timeframe yang tersedia,
+            lalu menulis bahwa 15m sedang tidak ada. Perubahannya kecil."; CP77 "Diperbaiki sekarang". CP76 dan CP77
+            dibangun sub-agent halaman.
+          - **CP76 dan CP77 dibangun 2026-12-18 (`a572b048`, di cabang, belum di-deploy; diuji penulisnya saja):**
+            - CP76: Screen yang ditolak `TIMEFRAME_UNAVAILABLE` memindai timeframe lain yang dipilih (`api.ts`
+              `runServedScan`, `unservedOf`; timeframe apa pun, bukan hanya 15m); catatan "15m data is not available right
+              now; screened 1h, 4h and 1D." di panel heatmap dan toast; tombol 15m tetap terpilih, bergaris abu-abu, dengan
+              keterangan; Screen berikutnya menanyakannya lagi. Ledger `feature/pattern-scan-unserved-timeframe`.
+            - CP77: ERRORS M942 (judul kolom satu baris; judul pendek To go, To go, Fails at, Age, Value, Vol hanya saat
+              kolom tidak muat, nama lengkap di title dan catatan di bawah tabel; di layar 1152 tabel memakai ukuran rapat
+              12 px) dan M943 (baris kontrol pecah hanya di antara kelompok utuh; `headrow.ts`). Probe: 0 baris gagal di
+              keempat lebar, lebar laptop dan di dalam shell (31 sebelum di keempat lebar). Probe kini punya `--shell`
+              (lebar halaman = layar dikurangi rel 56 px), karena dua baris pecah hanya di lebar itu.
+            - Terbuka (pemilik: sesi EXEC-CHART-PATTERNS; pemicu: perubahan probe berikutnya atau ronde cek yang disetujui
+              user): probe belum menandai satu item sendirian di baris yang mulai dari tepi baris (Reset sendirian, M943);
+              cek halaman KR1 yang mengukurnya untuk Pattern Scan.
+          - **CP80 dan CP81 dibangun 2026-12-18 (sebelum deploy, atas permintaan user; diuji penulisnya saja):**
+            - CP80: setiap pola I68 berarsir (tight flag dan continuation di bagian koreksinya, `lab/index.ts`); arsiran
+              tidak di bawah 8% (`app/cpArea.ts`: disorot 22%, aktif 14%, selesai 9%). Tes `chart_patterns.test.ts`
+              (CP80, gagal di kode lama); Terminal vitest 1.873; cek I68 65/65. Tripwire Backtest dicatat ulang (versi
+              mesin berubah karena `lab/index.ts`; gambar saja, output tidak berubah).
+            - CP81: kotak cari Pattern Scan membaca semua kolom seperti yang tampil (`model.ts` `show`, `rowText`,
+              `searchHit`); tes mengunci `show` tiap kolom sama dengan teks sel; cek halaman 41/41.
+            - Cek tampilan Terminal `look_check11.mjs` merah di satu baris (label Inside Bar "IB" tidak bersih di layar
+              1280), sama persis di kode sebelum CP80: bukan dari perubahan ini; dilaporkan ke user.
+            - Penggabungan `main` `202b1ace`: kunci tiang memakai `edge.pattern_poles` milik sesi lain (temuan yang sama,
+              M926 (1, 2)); nomor sesi ini diganti: M926 → M940, M930 → M941, UD455 → UD463 (sesi lain memakai nomor itu).
+          - **Deploy ke beta 2026-12-18** (user: "Deploy ke beta"): `main` `1630f254` → `6f25a68e`; edge-bff `b66b8de1`,
+            pattern-worker `71a41ff0`, screener-worker `d0dca443` SUCCESS (RAILWAY_CHANGELOG). Live tetap `6c739f7f`. Belum ada
+            yang dicek agen lain: RECHECK memuat fitur dan perbaikan ini; cek ulang menunggu persetujuan user (model dan
+            tingkat berpikir pilihan user). CP78 dan CP79 masih menunggu jawaban.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
@@ -26492,6 +26619,11 @@ Permintaan user 2026-12-17: "Susun rencana eksekusi"; go user 2026-12-17: "Go 1A
   `scripts/check_image_imports.mjs --stages` dengan tesnya), lalu didorong ke `main` dalam konfirmasi deploy yang sama:
   beta `8f91c5e7` SUCCESS di `4de55dc4` (05:35 UTC); live tetap `6c739f7f`; alert-worker tidak di-upload ulang (tidak ada
   file image-nya yang berubah). ERRORS M900-M919 kini "on the beta since `4de55dc4`", semuanya diuji penulisnya saja.
+- 2026-12-18 permintaan user dari gambar 27" ("ok dengan saranmu", "deploy ke beta", "Ok. Lanjutkan"): jarak label sumbu
+  harga Terminal dirapatkan (tickMarkDensity 1.8, `d4fdefe7`, `896c61c9`; beta `21e29424`); kepala Flow Timeline yang dibuka
+  terlipat kini satu baris (ERRORS M946) dan baris footer dihapus, tautan lisensi TradingView menjadi logo di chart harga
+  (`90f2b41c`). Bagian terbuka: ERRORS M947 (langkah UD188 peta Foreign x Domestic di look_check11 gagal sekali dari dua
+  kali jalan): pemilik sesi alerts; pemicu: perubahan berikutnya pada peta panel kanan atau langkah UD188.
 
 ## EXEC-REFINE-17DEC — perapian modul yang sudah ada, bukan fitur baru (dibuka user 2026-12-17; dijalankan sejak 2026-12-17 dengan go user, di branch sesi)
 
@@ -27325,3 +27457,168 @@ buat draft mockupnya dulu dan kirim ke saya."
   `verification/terminal_api/assets_check/inv_hover.mjs` (kelas `.pw-*`); pemilik agen utama, sebelum ronde cek berikutnya:
   diperbarui ke `.iw-*` atau dipensiunkan.
 - Pertanyaan ke user: UD427-UD431 (register).
+
+## EXEC-ALERT-LINE-GAP — kondisi Above By / Below By: harga sekian di atas atau di bawah sebuah garis (go user 2026-12-18; dijalankan di branch sesi)
+
+**Go user 2026-12-18:** "Ya, kamu siapkan saja untuk uji beban. Alternatively, jika nanti hasilnya bad, maka kalau
+alert-alert yang tipenya seperti ini, ya hanya available untuk admin saja. Tidak untuk user normal. Admin maksudnya beta
+ya." (menjawab "Jawab 5A atau 5B, dan go untuk mulai membangun dengan langkah di atas?"). Pertanyaan 5 tidak dijawab
+terpisah: dibangun dengan perilaku sekarang (alert pada garis indikator tetap memakai pengaturan saat dibuat), diberitahukan
+ke user dan tetap di register UD464 sampai dijawab.
+
+**Aturan cadangan dari user:** bila uji beban 10.000 alert gagal anggaran sesudah pengaman dibangun, kondisi Above By /
+Below By masuk tahap `lab` (`apps/edge-bff/catalog/releases.json`): hanya admin di beta, tidak di situs live, tidak untuk
+pengguna biasa.
+
+**Keputusan user 2026-12-18 sesudah uji beban** ("B (hanya admin di beta) dulu deh..."; hasil yang ditanyakan: 10.000 alert,
+40% harga terhadap garis Flow, satu tick 6,5-7,6 dtk, anggaran 5 dtk dari 15; biaya ~US$22-32/bulan di skala itu, hampir
+semua memori): kondisi Above By / Below By dan pembacaan intraday harga terhadap garis Flow (keputusan 6) tahap `lab`: hanya
+admin di beta. edge-bff menandai alert admin di feed worker; worker membaca jalur intraday hanya untuk alert bertanda;
+alert pengguna lain yang membaca Flow tetap dibaca pada tanggal data broker (malam), seperti sekarang. Dibuka untuk semua
+pengguna sesudah optimasi (worker beberapa core atau hanya bar terbaru, memori per alert) dan uji beban ulang lolos 5 dtk,
+dengan go user. alert-worker tidak tidur (tidak `sleepApplication`; ia harus memantau harga terus): hari ini ~120 MB.
+
+**Keputusan user 2026-12-18 sesudah optimasi** (hasil yang ditanyakan: 10.000 alert, satu tick 1,7-1,9 dtk, memori
+dipegang 217-251 MB, biaya ~US$7,7/bulan di skala itu; ERRORS M948): "buka untuk semua pengguna ketika di live, maks 10 per
+users", lalu "maksudnya 10 alerts". Menggantikan keputusan B untuk rilis live: Above By / Below By dan pembacaan intraday
+harga terhadap garis Flow terbuka untuk semua pengguna yang boleh membuat alert, saat alert dirilis ke live (atas permintaan
+user, UD341). Gerbang admin (penanda alert admin, jalur intraday hanya untuk alert bertanda, penolakan untuk pengguna lain)
+tidak dibangun; sampai rilis, beta hanya untuk admin dan item lab tidak tampil di live. Arti "maks 10" ditanyakan (UD465).
+Jawaban UD465 (2026-12-18): "benar, tetap 25 yang basic, maksimal 5 diantaranya jenis baru". Paid tetap paling banyak 25
+alert; paling banyak 5 di antaranya alert garis: Above By / Below By, atau harga terhadap garis Flow yang dibaca sepanjang
+hari (alert yang membaca bar saham dan data broker sekaligus). Free tetap tanpa alert. Dibangun 2026-12-18: worker
+melaporkan `line_gap` dan `reads_bars`, edge-bff menyimpan `alerts.line_alert` dan menolak alert garis ke-6 (403
+LIMIT_REACHED, `terminal.line_alerts_max`), migrasi `20261218_030`.
+
+**Langkah (pemilik: sesi EXEC-TERMINAL-ALERTS):**
+1. Uji beban: harness alert-worker dengan 10.000 alert sintetis dan data sintetis seukuran data asli; ukur dulu desain
+   sekarang (dasar), lalu sesudah setiap langkah; anggaran satu putaran intraday 5 detik dari 15.
+2. Pengaman beban di alert-worker: deret dari data harian (Flow) dan sebarannya dihitung sekali per tanggal data dan
+   disimpan; pembaruan harga live tidak menghitung ulang deret itu; tes CI yang menghitung jumlah pekerjaan, bukan waktu.
+3. Aturan kondisi bersama (Screener core, Backtest core, backtest-worker grammar): Above By / Below By dengan jumlah, satuan
+   (harga, persen, std dev) dan N; masuk gerbang look-ahead.
+4. alert-worker: garis Flow intraday terhadap garis terbaru yang terbit (T-1); cek malam terhadap garis hari H dengan aturan
+   trigger yang ada (keputusan 6, 7).
+5. Dialog alert Terminal dan halaman Alerts (kata di `shared/alert-words.ts`).
+6. Halaman Screener (garis terbaru) dan Backtest (seperti sekarang) menawarkan kondisi ini (keputusan 3, 8).
+7. Waktu putaran di `/health` worker dan peringatan Telegram bila melewati anggaran.
+8. Catatan: ALERTS_RULES.md, kontrak alerts dan Backtest, baris `to_check` di ledger, gambar berdampingan, cek KNOWN SLOP.
+9. Deploy beta dengan konfirmasi user, bersama `90f2b41c` (M946, footer; keputusan 4).
+
+**Kemajuan 2026-12-18 (semua di branch sesi, belum di-deploy, diuji penulisnya saja):**
+- Langkah 1-2: uji beban dan pengaman (`6140113a`, ERRORS M948); berbagi hitungan Flow antar tick dan ikatan kondisi per tes
+  (`bb5a91cb`). 10.000 alert dengan 40% harga terhadap garis Flow: tick 6,5-7,6 dtk; tanpa itu 3,3-4,1 dtk.
+- Langkah 3: transformasi `gap` di grammar bersama (`2ac0a3ec`, agen pembantu; label katalog "Above or below a line by").
+- Langkah 4: pembacaan intraday terhadap garis Flow T-1 dan cek malam (`d811d20f`).
+- Langkah 7: `/health` dengan anggaran putaran, pengawas di edge-bff beta, sumber Telegram `Alert_Worker_Health`
+  (`c76f42e5`, agen pembantu; urutan deploy: telegram-monitor dulu, lalu alert-worker, lalu edge-bff beta).
+- Efisiensi worker (permintaan user 2026-12-18: "Consult stronger model, buat alert worker jadi efisien dan murah"):
+  model yang lebih kuat, 12 commit, digabung di `c2038daf` (ERRORS M948). 10.000 alert: tick 1,7-2,0 dtk (dari 6,4-7,5),
+  RSS 657-858 MB (dari 1,8-2,4 GB), sidik bunyi alert sama; diulang sesi utama di branch gabungan. Biaya perkiraan
+  ~US$1,1/bulan tanpa alert, ~US$4,4 di 1.000, ~US$7,7 di 10.000.
+- Batas alert garis (UD465): `6458bfbc` (worker `line_gap`/`reads_bars`, `alerts.line_alert`, `terminal.line_alerts_max` 5,
+  migrasi `20261218_030`, belum diterapkan).
+- Langkah 5 (mockup v1 kotak 1-3): dialog Terminal dan halaman Alerts (`a4d26ca2`, `abf0b6ee`); gambar berdampingan
+  `verification/terminal_api/alerts/line_gap_pairs.mjs` (7 pasang); ERRORS M949 (aturan Flow dialog hanya membaca
+  sumber).
+- Langkah 6 (mockup v1 kotak 4): Screener dan Backtest (`54512c21`, `557e503c`, agen pembantu; `b63c4df9`): dua tes "Close
+  above / below <garis> by" diturunkan dari katalog (keluaran `comparable_with` close: 36 garis di 16 indikator, dan garis
+  harga Flow FL17, FL18, FL19, FL42, FL43, FL44), isian At least, Unit, Std dev over N sessions; jendela tanda patahan harga
+  dan estimasi biaya (`88f2c93b`, dua bagian terbuka di bawah ditutup). ERRORS M950: Above By pada pita Donchian membaca pita
+  sesi yang sama (tidak pernah berbunyi); diperbaiki di inti bersama (`e216a205`: `gap` membaca garisnya pada sesi
+  sebelumnya bila `compareLag` garis itu berkata begitu, aturan yang sama dengan Greater Than). Gambar berdampingan kotak 4:
+  kartu Screener, jendela Add a condition, jendela kondisi Backtest.
+
+**Bagian terbuka (pemilik: sesi EXEC-TERMINAL-ALERTS):**
+- Batas alert garis (UD465, dibangun di branch): migrasi `20261218_030` diterapkan di database bersama (job dry-run lalu
+  apply, DATABASE_CHANGELOG) sebelum edge-bff yang membaca kolomnya; alert-worker (yang melaporkan `line_gap`) sebelum
+  edge-bff, kalau tidak alert garis baru tercatat bukan alert garis. Dialog dan halaman Alerts menampilkan hitungannya
+  (langkah 5). Pemicu: deploy ALERT-LINE-GAP.
+- Mockup UI (langkah 5-6): `verification/terminal_api/alerts/ALERT_LINE_GAP_MOCKUP.html` v1 (2026-12-18): menu kondisi,
+  isian jumlah/satuan/N bar, batas 5 alert garis (pesan dialog, baris bawah halaman Alerts), Screener dan Backtest.
+  Disetujui user 2026-12-18: "aight G thats good"; dibangun 1:1 dengan mockup ini, pembandingan berdampingan sebelum deploy.
+- Tahap `gap` di Screener dan Backtest: tidak ada jenis rilis untuk kondisi turunan (AGENTS.md: item yang tidak
+  digerbangi worker menurut id bukan lab), jadi kedua tes tampil di situs yang menjalankan kodenya: di beta hanya admin; di
+  live saat `live` dipindah atas permintaan user. Sesuai keputusan 2026-12-18 ("buka untuk semua pengguna ketika di live")
+  dan keputusan 3 (ketiganya); disebut di pertanyaan deploy live. Ditutup 2026-12-18.
+- Arti "garis terbaru" Screener untuk garis Flow (UD466): dibangun sebagai close dan garis sesi data broker terakhir (cara
+  tes Flow "Close above" yang ada); bila maksud user harga hari ini terhadap garis terbit terakhir, perlu perubahan inti
+  Screener. Pemicu: jawaban UD466, sebelum rilis live.
+- Pengawas Telegram: tidak ada pesan bila `/health` worker tidak terbaca sama sekali; putaran yang macet baru terhitung
+  saat selesai. Pemicu: sebelum alert dibawa ke situs live.
+
+
+**Kata-kata user 2026-12-18:** "Saat ini belum ada alert ya. Misalkan kalau indikator tersebut overlay, dan berbentuk line,
+misalkan harga sudah jatuh $3 di bawah atau 3% di atas. Atau harga saat ini berada di 2 standar deviasi di atas, 2 standar
+deviasi di bawah dari line tersebut?"; lalu, untuk usulan kondisi "Distance from line": "ya masukan, tapi jangan kata
+distance from line, ganti dengan kata user friendly...".
+
+**Keadaan sekarang (dibaca 2026-12-18):** 13 kondisi garis di dialog alert (`apps/edge-bff/shared/alert-words.ts`
+`LINE_GROUPS`) membandingkan tanpa selisih (Greater Than, Less Than, Crossing) atau dengan dua batas tanpa selisih
+(Channel); Moving Up/Down % adalah perubahan nilai itu sendiri selama N bar, bukan jarak dari garis lain. Pendekatan hari
+ini: Bollinger Bands (I27) pengali 2 dengan Greater Than Upper / Less Than Lower (hanya untuk SMA milik Bollinger); band
+VWAP (I43), tertahan A-01.
+
+**Usulan:** dua kondisi baru di kelompok "Cross & compare", nama yang dibaca user (bukan "Distance from line"):
+**"Above By"** dan **"Below By"**, dengan jumlah dan satuannya. Kalimat yang tampil di alert dan Log: "Close is 3% above
+SMA (50)", "Close is 3 below VWAP", "Close is 2 std dev above SMA (50)". Satuan:
+1. harga (selisih dalam satuan harga);
+2. persen dari nilai garis;
+3. deviasi standar: selisih (harga − garis) dibagi deviasi standar selisih itu selama N bar.
+Berlaku untuk setiap garis yang sudah bisa di-alert: indikator overlay, garis di pane indikator dan Flow, garis gambar.
+
+**Nama disetujui user 2026-12-18:** "sudah cocok" (Above By / Below By). Contoh user: FL43 Sell VWAP · Rolling, alert
+saat harga menyentuh 2 std dev di bawah garisnya (sumber Low, Below By 2 std dev).
+
+**Jawaban user 2026-12-18 (UD464):** N bawaan 20 bar, bisa 5-250, mengikuti timeframe alert ("ya"); Screener dan Backtest
+ikut menawarkan kondisi ini ("B — Ketiganya", dengan uji look-ahead); perbaikan Terminal di branch (`90f2b41c`: M946 dan
+footer) ditahan dan di-deploy bersama ALERT-LINE-GAP ("A"). Untuk std dev: "Konsepnya sama seperti Bollinger Band, tapi
+kalau Bollinger Band yang dipakai adalah SMA. In this case yang dipakai adalah VWAP cost ... Titik line tergantung dari apa
+yang user pilih. How we handle this?" Fakta (dibaca 2026-12-18): alert menyimpan pengaturan garisnya sendiri saat dibuat
+(`apps/edge-bff/terminal/src/app/alerts.ts:53-55`: scope Top-N atau broker terpilih dengan daftarnya, Top N, rank, board,
+investor, rolling days); worker menghitung garis itu dengan rumus yang sama; hanya garis gambar di pane yang mengikuti
+pengaturan pane sesudahnya (M845, `alerts.ts` followPanes).
+
+**Std dev (UD464 1A, 2026-12-18: "A — Sebaran harga di sekitar garis itu sendiri"):** 1 std dev = akar rata-rata kuadrat
+(harga − garis) selama N bar.
+
+**Beban worker (pertanyaan user 2026-12-18: "apakah tidak terlalu berat dari sisi alert worker, karna artinya 1 alert = 1
+indikator custom"):** fakta dibaca: satu deret indikator yang sama dihitung sekali per saham+timeframe dan dipakai bersama
+(`apps/edge-bff/backtest/src/core/conditions.ts:92-115`); hasil kondisi disimpan selama data tidak berubah
+(`apps/alert-worker/src/loop.ts:76-80`); tetapi cap data (`market.ts:67`) ikut berubah di tiap pembaruan harga live, sehingga
+selama jam bursa semua deret pasangan itu dihitung ulang, termasuk garis Flow yang datanya harian. Usulan pengaman: deret
+dihitung ulang hanya saat data yang dibacanya berubah (garis Flow sekali sehari; tick live hanya membandingkan harga dengan
+garis dan std dev hari itu), uji beban dengan alert sintetis terhadap anggaran waktu satu putaran, dan waktu putaran di
+`/health` dengan peringatan Telegram bila melewati anggaran.
+
+**Cek akurasi, trigger dan beban (permintaan user 2026-12-18: "opsi ini OK, tapi saya minta di cek lagi 1) dari sisi ke
+akurasian 2) dari sisi apakah triggernya tepat ... + dari sisi efisiensi (alert worker burden) assuming 10000 alerts"):**
+- Fakta kode: garis Flow (FL43 dan lainnya) hanya punya nilai pada candle yang sudah punya data broker
+  (`apps/edge-bff/terminal/src/calc/flow.ts:184-187`, `win`); candle hari ini kosong sampai data broker EOD terbit. Alert
+  yang membaca Flow dinilai hanya pada tanggal data broker dan berbunyi saat data itu terbit, bukan intraday
+  (`apps/alert-worker/src/engine.ts` cabang `dataDays`; `alerts/CONTRACT.md` 2.2: trigger Flow hanya once dan bar).
+- Ukuran (data sintetis seukuran data broker sungguhan: 750 hari, 90 broker, 87.949 baris; CPU kontainer sesi): susun baris
+  broker 18,6 ms per saham; satu deret FL43 Top-N 0,72 ms, FL43 broker terpilih 0,85 ms, FL42 5,81 ms; sebaran (RMS) 20 bar
+  0,044 ms.
+- Kelas yang sama: setiap kondisi alert yang membandingkan harga live dengan deret dari data harian (Crossing, Greater Than,
+  Channel FL43 dan semua garis Flow), bukan hanya Above By / Below By.
+
+**Keputusan user 2026-12-18 (UD464), ringkas:**
+| No | Keputusan | Kata-kata user |
+|---|---|---|
+| 1 | std dev = akar rata-rata kuadrat (harga − garis) selama N bar | "A — Sebaran harga di sekitar garis itu sendiri" |
+| 2 | N bawaan 20 bar, 5-250, bar mengikuti timeframe alert | "ya" |
+| 3 | alert, Screener dan Backtest menawarkan Above By / Below By | "B — Ketiganya" |
+| 4 | `90f2b41c` (M946, footer) di-deploy bersama ALERT-LINE-GAP | "A — Ditahan ..." |
+| 6 | alert pada garis Flow intraday terhadap garis terbaru yang sudah terbit (T-1); malam, saat data broker hari H terbit, dicek lagi terhadap garis H | "ok" (A), lalu "A dan B ... once data broker hari H terbit, maka otomatis line akan berubah" |
+| 7 | aturan trigger tetap: Once per bar satu kali per candle, Once selesai setelah bunyi pertama; jadi cek malam berbunyi hanya bila candle hari itu belum berbunyi | "benar" |
+| 8 | Screener memakai garis terbaru; Backtest seperti sekarang (hari t dengan nilai hari t, gerbang look-ahead) | "Line terbaru, back test as is" |
+| 5 | belum dijawab: alert pada garis indikator tetap memakai pengaturan saat dibuat (seperti sekarang) atau ikut pengaturan baru | — |
+
+**Pengaman beban (disetujui "opsi ini OK" dengan cek di atas):** garis berbasis data harian (Flow) dan std dev-nya dihitung
+sekali per tanggal data dan disimpan; intraday hanya perbandingan harga dengan angka itu; uji beban 10.000 alert sintetis
+dengan anggaran waktu satu putaran; waktu putaran di `/health` dan peringatan Telegram bila melewati anggaran.
+
+**Pertanyaan yang tersisa (register UD464):** deviasi standar dari
+selisih harga−garis (usulan) atau dari harga saja; N bar untuk deviasi standar (bawaan dan batasnya); apakah Screener dan
+Backtest ikut menawarkan kondisi ini (tata bahasa kondisi dipakai bersama, jadi ia lolos uji look-ahead di ketiganya).
