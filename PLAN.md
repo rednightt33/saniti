@@ -1873,6 +1873,22 @@ akurasian 2) dari sisi apakah triggernya tepat ... + dari sisi efisiensi (alert 
 - Kelas yang sama: setiap kondisi alert yang membandingkan harga live dengan deret dari data harian (Crossing, Greater Than,
   Channel FL43 dan semua garis Flow), bukan hanya Above By / Below By.
 
+**Keputusan user 2026-12-18 (UD455), ringkas:**
+| No | Keputusan | Kata-kata user |
+|---|---|---|
+| 1 | std dev = akar rata-rata kuadrat (harga − garis) selama N bar | "A — Sebaran harga di sekitar garis itu sendiri" |
+| 2 | N bawaan 20 bar, 5-250, bar mengikuti timeframe alert | "ya" |
+| 3 | alert, Screener dan Backtest menawarkan Above By / Below By | "B — Ketiganya" |
+| 4 | `90f2b41c` (M926, footer) di-deploy bersama ALERT-LINE-GAP | "A — Ditahan ..." |
+| 6 | alert pada garis Flow intraday terhadap garis terbaru yang sudah terbit (T-1); malam, saat data broker hari H terbit, dicek lagi terhadap garis H | "ok" (A), lalu "A dan B ... once data broker hari H terbit, maka otomatis line akan berubah" |
+| 7 | aturan trigger tetap: Once per bar satu kali per candle, Once selesai setelah bunyi pertama; jadi cek malam berbunyi hanya bila candle hari itu belum berbunyi | "benar" |
+| 8 | Screener memakai garis terbaru; Backtest seperti sekarang (hari t dengan nilai hari t, gerbang look-ahead) | "Line terbaru, back test as is" |
+| 5 | belum dijawab: alert pada garis indikator tetap memakai pengaturan saat dibuat (seperti sekarang) atau ikut pengaturan baru | — |
+
+**Pengaman beban (disetujui "opsi ini OK" dengan cek di atas):** garis berbasis data harian (Flow) dan std dev-nya dihitung
+sekali per tanggal data dan disimpan; intraday hanya perbandingan harga dengan angka itu; uji beban 10.000 alert sintetis
+dengan anggaran waktu satu putaran; waktu putaran di `/health` dan peringatan Telegram bila melewati anggaran.
+
 **Pertanyaan terbuka (ditanya 2026-12-18, register UD455):** deviasi standar dari
 selisih harga−garis (usulan) atau dari harga saja; N bar untuk deviasi standar (bawaan dan batasnya); apakah Screener dan
 Backtest ikut menawarkan kondisi ini (tata bahasa kondisi dipakai bersama, jadi ia lolos uji look-ahead di ketiganya).
