@@ -39686,6 +39686,299 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf26",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: dialog setelan mengambang",
+   "run": "",
+   "finding_id": "RF26",
+   "title": "The indicator, compared-asset and alert dialogs float: no grey layer, dragged by the title, the chart usable behind",
+   "finding": "RF26 (UD463 A, the user 2026-12-18: \"ok\"): the three settings dialogs are floating windows: no grey layer, not aria-modal, dragged by the title and kept whole inside the window (also after a resize), the chart behind hovered, zoomed and dragged while one is open; Ok, Cancel, x and Esc as before; a click outside keeps each dialog's rule; one dialog of each kind; in a grid the pointer over chart 2's dialog reaches chart 2; the modal boxes (a name, a confirmation, Search markets, the Indicators menu) stay modal.",
+   "errors": [],
+   "fix_commits": [
+    "0291f3054",
+    "4e17716e2"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "terminal tests/data/float_dialog.test.ts, look_check11 RF26 steps, multichart_sync_check",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open each dialog on the Terminal (single chart and a 2x2 grid), drag it, hover and zoom the chart behind, resize the window, Ok / Cancel / Esc / a click outside; check the modal boxes are still modal.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/round4-t.md; EXEC.md RF26",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf27",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: rel kanan di Full screen dan panel diperbesar",
+   "run": "",
+   "finding_id": "RF27",
+   "title": "The right rail usable in Full screen and in the pane maximised by a double-click",
+   "finding": "RF27 (UD464 B, the user 2026-12-18: \"ini kondisi full screen benar, tapi termasuk juga kondisi full screen as a result double klik kiri mouse di chart\"): in both states the rail stays, a click on its icon opens the panel without leaving the state, folding it returns to the state, leaving keeps what was opened meanwhile, the next life (a timeframe switch) keeps it.",
+   "errors": [],
+   "fix_commits": [
+    "889307a35",
+    "cfe327aa4"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "terminal tests (panelHold), look_check11 RF27 steps",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Full screen and a double-click maximised pane at 1440, 1152 and 1100 px: open and fold each rail panel, leave the state, switch the timeframe, reload.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/round4-t.md; EXEC.md RF27",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf28",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: candle mengisi 30% panel harga",
+   "run": "",
+   "finding_id": "RF28",
+   "title": "The price pane's auto-fit: the visible candles fill about 30 % of the pane",
+   "finding": "RF28 (UD465 B): the candles and main line (grid cells included) and a compared asset on its own scale fill about 30 % of the price pane; the axis stops at 0 in Price (UD474 asked); the right axis keeps 70 % (UD475 asked); label spacing 1.8 unchanged; a double-click on the axis gives the 30 % back; dragging the axis still stretches.",
+   "errors": [],
+   "fix_commits": [
+    "e83734180"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "terminal tests/data/price_room.test.ts, look_check11",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Price and Return on several stocks and timeframes, a grid, a compared asset on its own scale and on the right axis: the fill, the floor, the axis double-click and drag.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/round4-t.md; EXEC.md RF28",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf30",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: ruang chart (menu dan tab tersembunyi, pin, logo)",
+   "run": "",
+   "finding_id": "RF30",
+   "title": "On the Terminal the left menu and the tab strip are hidden, revealed at the edges, pinned per browser; the TradingView logo in the chart in place of the footer",
+   "finding": "RF30 (UD466, the user 2026-12-18: \"selalu di terminal, tapi ada opsi PIN kali ya baik panel kiri dan atas (tab)\"): on the Terminal (beta with tabs, live without) the menu and the strip start hidden, the frame full; shown over the page after a 300 ms rest at the left (4 px) or top (6 px) edge, not when passing by, not during a drag, by keyboard focus; hidden after the pointer leaves; pins remembered per browser; other pages and the phone unchanged; the footer gone and the library's logo at the price pane's bottom left (each grid cell its own); the Terminal lays out as opened at its new size; its left-edge controls usable.",
+   "errors": [],
+   "fix_commits": [
+    "b70631bb9",
+    "941e22600",
+    "3bd9f1df7"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "tests/test_terminal_room_browser.py (4), look_check11 RF30 steps, terminal tests/data/attribution.test.ts",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Beta at 1366 x 657, 1440 x 900, 1152 x 720: the hidden state, the reveals at both edges (and not on a pass, not during a drag), keyboard, both pins and a reload, another page and a second tab, a phone; the logo in each pane state and a grid; compare with the RF30 mockup.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/round4-s.md; verification/refine17/round4-t.md; EXEC.md RF30",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf29",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Menu kiri: pita terpilih di kanan",
+   "run": "",
+   "finding_id": "RF29",
+   "title": "The left menu's selected ribbon at the menu's right edge",
+   "finding": "RF29 (the user 2026-12-18: \"buat selected riboon ini di sebelah kanan ya\"): the ribbon at the menu's right edge, 3 x 20 px in the button's middle, rounded towards it, ink; every page, light and dark.",
+   "errors": [],
+   "fix_commits": [
+    "f91d1ff10"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "tests/test_terminal_room_browser.py ribbon test",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Every page at 1366 x 657 and 1440 x 900, light and dark: the ribbon's place and size.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/round4-s.md; EXEC.md RF29",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M941",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Radar: tanda tabel Candidates bisa digeser",
+   "run": "",
+   "finding_id": "M941",
+   "title": "Radar Candidates table cut at the card's edge with no cue",
+   "finding": "ERRORS M941 symptom: with real lists the Candidates columns need 1160 px in a 938 px card (1440), 1046 px (1152), 356 px (phone); the table scrolls sideways with no sign, the In radar and Also in badges cut.",
+   "errors": [
+    "M941"
+   ],
+   "fix_commits": [
+    "8261ecdee",
+    "2ecaf39f0"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "radar check3.mjs UD468 A (red on the old code)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Beta Radar with real lists at 1440, 1152, 390 px, light and dark: a fade on the side with more columns, none at the end; the stuck head's copied heads opaque and aligned.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M941",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M942",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: panel kanan di Full screen dan panel diperbesar",
+   "run": "",
+   "finding_id": "M942",
+   "title": "The right panel lost or restored wrongly across Full screen and the maximised pane",
+   "finding": "ERRORS M942 symptom: in the maximised pane the rail was gone; a panel opened in Full screen was folded by a timeframe switch, stayed open after leaving while stored folded, and leaving could open a panel folded before.",
+   "errors": [
+    "M942"
+   ],
+   "fix_commits": [
+    "889307a35",
+    "cfe327aa4"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "terminal panelHold tests (red on the old fullscreen.ts), look_check11",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As RF27's check, with a reload and a timeframe switch inside each state.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M942",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M943",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: menu di atas garis batas panel",
+   "run": "",
+   "finding_id": "M943",
+   "title": "The chart's menus lay under the pane borders' resize handles",
+   "finding": "ERRORS M943 symptom: an item of the right-click menu or a drawing tool's group over a pane border could not be pressed.",
+   "errors": [
+    "M943"
+   ],
+   "fix_commits": [
+    "78a8c2676"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "rail_check.mjs (same results as the base otherwise)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open the right-click menu and the drawing groups over a pane border with an indicator pane: every item presses.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M943",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M947",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Radar: judul kolom salinan sejajar",
+   "run": "",
+   "finding_id": "M947",
+   "title": "The Radar's copied Candidates heads off their columns after a sideways scroll",
+   "finding": "ERRORS M947 symptom: after a sideways scroll then a scroll down, the copied heads 136-138 px off their columns at 1440 px, 84 px at 1152 px.",
+   "errors": [
+    "M947"
+   ],
+   "fix_commits": [
+    "08a03a7a1"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "radar check3.mjs M947 (red on the old code)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Radar at 1440 and 1152 px: scroll the Candidates table sideways, then down until the head sticks: every copied head over its column.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M947",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M948",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Menu kiri: pita terpilih di layar pendek",
+   "run": "",
+   "finding_id": "M948",
+   "title": "The left menu's selected ribbon a 2 px dash on a short window",
+   "finding": "ERRORS M948 symptom: at 1366 x 657 the page buttons are 22 px tall and the ribbon was 2 px.",
+   "errors": [
+    "M948"
+   ],
+   "fix_commits": [
+    "f91d1ff10"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "tests/test_terminal_room_browser.py",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Every page at 1366 x 657: the ribbon 20 px.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M948",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M950",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Radar: kepala tabel tidak tembus",
+   "run": "",
+   "finding_id": "M950",
+   "title": "The Radar's stuck Candidates head let rows show through (UD468 A's first build)",
+   "finding": "ERRORS M950 symptom: probe sticky-head-lets-rows-through at 1440 and 1152 px with the wide rows.",
+   "errors": [
+    "M950"
+   ],
+   "fix_commits": [
+    "2ecaf39f0"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "radar check3.mjs UD468 A, the probe",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Radar with wide rows: scroll under the stuck head: no row shows through.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M950",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

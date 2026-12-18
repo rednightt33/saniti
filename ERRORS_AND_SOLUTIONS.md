@@ -9378,6 +9378,83 @@ in its staleness check.
 - **Status:** fixed, on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only.
 - **Lesson:** an id that keys stored state is unique over the store's whole scope (every window, every reload).
 
+### M942 — Terminal: the right panel across Full screen and the pane maximised by a double-click (found 2026-12-18 by ROUND4-T building RF27, UD464 B; fixed in `889307a35` and `cfe327aa4` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** in the maximised pane the right rail was gone (at 1100 px its drawer button opened nothing visible); a panel
+  opened from the rail in Full screen was folded again by a timeframe switch, stayed open after leaving while its stored choice
+  said folded (a reload folded it), and leaving could open a panel folded before Full screen.
+- **Verified cause:** `terminal/src/styles/terminal.css:1887` hid the right column in `chart-max`; `terminal/src/ui/fullscreen.ts:33-55`
+  restored the stored choices of its entry and recomputed what was open from them at every life (M679).
+- **Class:** KS-11 (a state across lives), KS-24 (two states, one rule).
+- **Solution:** `terminal/src/ui/panelHold.ts`, one hold for Full screen and the maximised pane: leaving opens what was open
+  before plus what the user opened meanwhile; the stored choices keep their pre-state value while the state lasts; a panel the user
+  opened is named in the state's own key (`ml.full` "1r", `ml.chart.max` "price|r"), so the next life opens it again; the rail
+  stays in both states. Tests red on the old `fullscreen.ts`; look_check11 RF27 steps.
+- **Status:** fixed in `889307a35`, `cfe327aa4` on the branch, not deployed; tested by its author only.
+- **Lesson:** a state kept across lives keeps what the user did inside it, not only that it is on.
+
+### M943 — Terminal: the chart's menus lay under the pane borders' resize handles (found 2026-12-18 by ROUND4-T's rail_check after the footer's removal moved the panes; fixed in `78a8c2676` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** an item of the right-click menu or a drawing tool's group over a pane border could not be pressed ("Add alert on
+  horizontal line..." timed out in `rail_check.mjs`).
+- **Verified cause:** `.dr-menu` at z-index 12 (`terminal.css:605`) under lightweight-charts' 9 px pane-border handle (z-index 50).
+- **Class:** KS-08 (a layer under another), KS-24.
+- **Solution:** the menus at z-index 60, as `.dr-menu.ind-menu`.
+- **Status:** fixed in `78a8c2676` on the branch, not deployed; tested by its author only.
+- **Lesson:** a page layer that must be pressed stands above the chart library's own handles.
+
+### M944 — Terminal: Search markets' icon off its box's middle when the box shrinks to it (found 2026-12-18 by ROUND4-T's KNOWN SLOP probe, the same on the starting commit; open)
+
+- **Symptom:** probe KS-34: `#symSearch` shrunk to its icon sits 2.9 px left of its box's middle at 1152 px with the right panel
+  open.
+- **Verified cause:** its `padding:0 8px 0 10px` and the hidden text's 8 px gap push the icon left (`terminal.css:624`).
+- **Class:** KS-34. **Status:** open; owner the main agent; trigger the next Terminal round.
+
+### M945 — Two fixed Terminal entries whose browser checks fail on the starting commit of round 4 (M761 phone Reset, M845 pane line alert) (found 2026-12-18 by ROUND4-T running `flupdate_check.mjs` and `rail_check.mjs`; open)
+
+- **Symptom:** `flupdate_check.mjs` M761 (phone): the Flow Timeline's Reset is not on the screen (`"reset":{"in":false}`);
+  `rail_check.mjs` M845: "the pane line's alert reads the pane's series (FL34 Level)" fails. Both identical on `15d9ab836`.
+- **Cause:** not yet read: a later change broke the fix, or the checks no longer match the page (suspected, to verify).
+- **Class:** KS-29 (a check that no longer holds what it claims) or a regression. **Status:** open; owner the main agent;
+  trigger: before the next check round (re-check M761 and M845 with the original findings).
+
+### M947 — Radar: the copied Candidates column heads off their columns after a sideways scroll (found 2026-12-18 by ROUND4-S building UD468 A, the same before; fixed in `08a03a7a1` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** after a sideways scroll then a scroll down, the copied heads under the stuck head sat 136-138 px off their columns
+  at 1440 px, 84 px at 1152 px.
+- **Verified cause:** `radar/src/app.ts:381` (at `15d9ab836`) synced the copy on the table's scroll only, while `radar.css:1021-1022`
+  hides the copy until the head sticks.
+- **Class:** KS-11, KS-05. **Solution:** the copy syncs when the head sticks (`mark()`). Test: check3 M947.
+- **Status:** fixed in `08a03a7a1` on the branch, not deployed; tested by its author only.
+- **Lesson:** a copy shown later takes its source's state when it shows, not only on the source's events.
+
+### M948 — The left menu's selected ribbon a 2 px dash on a short window (found 2026-12-18 by ROUND4-S building RF29; fixed in `f91d1ff10` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** at 1366 x 657 the page buttons are 22 px tall and the ribbon (`top:10px;bottom:10px`) was 2 px.
+- **Verified cause:** `static/index.html:9984` sized the ribbon by insets of a button that the menu (`:9978`, a shrinking flex
+  column) squeezes.
+- **Class:** KS-01, KS-36. **Solution:** a fixed 20 px height in the button's middle, now at the menu's right edge (RF29).
+  Test: `tests/test_terminal_room_browser.py` (the ribbon at 1366 x 657 and 1440 x 900, light and dark).
+- **Status:** fixed in `f91d1ff10` on the branch, not deployed; tested by its author only.
+- **Lesson:** a mark's size never follows a box that shrinks with the window.
+
+### M949 — The left menu runs past the bottom of a short window (found 2026-12-18 by ROUND4-S measuring RF30, the same before; open, asked as UD470)
+
+- **Symptom (beta, the admin):** at 1366 x 657 on the Terminal the menu's last button ends at 774 px (778 before this work): theme,
+  settings and account out of reach when the menu is shown; at 1152 x 720 settings and account; on other pages at 657 px the
+  account button cut by 12 px. The live site's visitor and account fit (647 px).
+- **Verified cause:** `static/index.html:9978` `.side-nav` is a fixed flex column with no overflow handling; its tooltips and the
+  account menu are drawn outside the menu, so `overflow:auto` alone would cut them.
+- **Class:** KS-04, KS-36. **Status:** open; owner the main agent; trigger the answer to UD470.
+
+### M950 — UD468 A's first build let the rows show through the stuck Candidates head (found 2026-12-18 by ROUND4-S's KNOWN SLOP probe before its report; fixed in `2ecaf39f0` on the branch, never deployed; tested by its author only)
+
+- **Symptom:** probe `sticky-head-lets-rows-through` at 1440 and 1152 px with the wide made-up rows.
+- **Verified cause:** `8261ecdee` masked the copied heads (`.ct-head .sth`) like the table; a masked box is see-through.
+- **Class:** KS-36. **Solution:** painted bands, sticky at the copy's edges. Test: check3 UD468 A.
+- **Status:** fixed in `2ecaf39f0` on the branch, never deployed; tested by its author only.
+- **Lesson:** a cue on a part that covers others is painted, never a mask.
+
 ### M952 — Corporate Actions: a column border drag lagged (found 2026-12-18 by the user: "liat juga masalah corporate action ini, geser besarin/ kecilin kolom bit laggy"; fixed in `96ba835ba` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** dragging a column border of the Events table moves in jerks. Measured on the fixture with the CPU slowed 4 times
@@ -9415,15 +9492,20 @@ in its staleness check.
 - **Status:** fixed in `f397a553e` on the branch, not deployed; tested by its author only.
 - **Lesson:** a system rule that no page may override needs the weight to win; a test of its text does not prove it applies.
 
-### M941 — Radar Candidates table cut at the card's edge with no cue on real lists (found 2026-12-18 by the main agent's overdue RF1 check on the beta, run by a fork; open, asked as UD468)
+### M941 — Radar Candidates table cut at the card's edge with no cue on real lists (found 2026-12-18 by the main agent's overdue RF1 check on the beta, run by a fork; UD468 A; fixed in `8261ecdee` and `2ecaf39f0` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** on the beta with real lists the Candidates columns need 1160 px in a box of 938 px (1440), 1046 px (1152)
   or 356 px (390); the box scrolls sideways with no mask or fade, so the "In radar" and "Also in" badges are cut at the
   card's edge. The fixture's narrower lists hide it.
 - **Verified cause:** the Radar Candidates `.tbl-wrap` `overflow-x:auto` with columns wider than the card and no cue.
 - **Class:** KS-04.
-- **Status:** open; the remedy is the user's choice (UD468: a fade at the cut edge, fewer columns at laptop widths, or keep).
-  Owner the main agent; trigger the answer to UD468.
+- **Status:** UD468 A ("Sesuai, bangun semua", 2026-12-18, read as A): `radar/src/app.ts` `sideCue`, one function for the board
+  rows and the Candidates table, fades the side where more columns are and nothing at the scroll's end; the copied heads under
+  the stuck table head get painted bands (M950). Made-up rows as wide as the real ones (`radar/tests/fixture/madeup.ts`,
+  `?data=wide`: 1209 px of columns in a 934 px card). Fixed in `8261ecdee`, `2ecaf39f0` on the branch, not deployed; tested by
+  its author only (`radar/tests/look/check3.mjs` UD468 A at 1440, 1152, 390, light and dark). Other pages' tables that scroll
+  sideways with no cue (measured on fixtures, not changed): the Screener results, the Broker P&L Stocks table; a shared side-cue
+  module for them is a later choice of the user.
 
 ### M935 — Sector Analysis: card tables ended inside a row (found 2026-12-18 by FOLLOW2-P's probe, asked as UD450, the user's B "perbaiki di ronde refine sekarang"; fixed in `172ce5cdb` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only)
 

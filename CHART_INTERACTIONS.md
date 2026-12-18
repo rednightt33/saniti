@@ -57,6 +57,13 @@ value axis may stretch three of the default's spans beyond it in either directio
 date chart never go past the data. A chart passes `home` when its default view is not its full window (the Terminal's
 panels: the main chart's dates); without one the full window is the default and the module adds the room (UD188, the
 user: "Kemana fitur ini?" when a drag did nothing at the first view).
+The Terminal's price pane (RF28, UD465 B, the user 2026-12-18, from pictures: the candles filling about 30 % of the pane; "ini
+tentu akan mempengaruhi seberapa panjang candle, which gapapa"): its default view fits the visible candles and main line (grid
+cells too) and a compared asset on its own scale into about 30 % of the pane (`terminal/src/data/priceRoom.ts`), the axis
+stopping at 0 in Price (UD474 asked); the right axis shared with the lots lines keeps 70 % (UD475 asked); a double-click on the
+axis gives this view back. The Terminal's settings dialogs (indicator, compared asset, alert) float over the chart (RF26, UD463
+A): no grey layer, moved by the title, the chart behind hovered, zoomed and dragged while one is open; the boxes that ask one
+thing (a name, a confirmation, Search markets, the Indicators menu) stay modal.
 
 **C5. Getting back.** A double-click on an axis gives that axis its default back. The reset control gives every axis its
 default back and hides at the default view. It is the module's: the text button "Reset zoom" on the pages' cards and

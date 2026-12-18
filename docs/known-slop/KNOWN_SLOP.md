@@ -937,6 +937,14 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M939 | Sector Analysis: the Weakening quadrant hue written twice, different on card and window | KS-23, KS-24 |
 | M940 | A page rule outranked the system's dark selected-segment rule (Backtest condition window); dead light-only rules left | KS-06, KS-23, KS-29, KS-24 |
 | M941 | Radar Candidates table cut at the card's edge on real lists, sideways scroll without a cue | KS-04 |
+| M942 | Terminal: the right panel lost or restored wrongly across Full screen and the maximised pane | KS-11, KS-24 |
+| M943 | Terminal: the chart's menus under the chart library's pane-border handles | KS-08, KS-24 |
+| M944 | Terminal: Search markets' icon off its box's middle when the box shrinks | KS-34 |
+| M945 | Two fixed Terminal entries whose checks fail on a later commit (M761, M845) | KS-29 |
+| M947 | Radar: the copied table heads off their columns after a sideways scroll | KS-11, KS-05 |
+| M948 | The left menu's selected ribbon sized by a button that shrinks with the window | KS-01, KS-36 |
+| M949 | The left menu runs past the bottom of a short window | KS-04, KS-36 |
+| M950 | A masked (see-through) copy of a sticky head let rows show through | KS-36 |
 | M952 | Corporate Actions: a column border drag laid out the whole table several times per pointer move | KS-13, KS-24 |
 
 ### Checker findings with no ERRORS entry
