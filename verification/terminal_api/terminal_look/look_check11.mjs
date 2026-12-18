@@ -2318,7 +2318,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['l
   const rows = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.idlg-body .idlg-row.compact')].filter(r => r.querySelector('.idlg-cb')).map(r => [r.querySelector('.idlg-lab').textContent.trim(), r.querySelector('.idlg-cb').checked])));
   (R.ud457 ||= {}).fl34 = { rows, title:title.slice(0, 140) };
   check('UD456 A, UD457: FL34 added with the STD band (+1 SD and −1 SD on), the Change line off with its switch, no change distance in the title',
-    rows.Level === true && rows.Change === false && rows['+1 SD'] === true && rows['−1 SD'] === true && !/change vs/.test(title), R.ud456.fl34);
+    rows.Level === true && rows.Change === false && rows['+1 SD'] === true && rows['−1 SD'] === true && !/change vs/.test(title), R.ud457.fl34);
   await ctx.close();
 }
 console.log(JSON.stringify(R)); console.log('errs', errs); console.log(bad.length ? 'FAIL\n' + bad.join('\n') : 'PASS');
