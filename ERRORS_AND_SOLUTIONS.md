@@ -9236,6 +9236,12 @@ in its staleness check.
   inactivity window is 5 minutes, and the host-side requests cannot be switched off by a service setting, the
   healthcheck configuration or a choice of host; which component sends them and why only some replicas get them was not
   answered (draft section 2b).
+  At the user's request, what changed on 16 Dec (draft section 2c): our deployment `fbe7b073` changed one file of the
+  worker (`backtest/src/core/contract.ts`) and no setting; Railway began writing `healthcheckType: HTTP` on every
+  deployment with a healthcheck path between 16 Dec 05:01 and 14:32 UTC (edge-bff `22fab229` none, `ec135c2c` `HTTP`);
+  `fbe7b073` was the worker's first deployment after it. Every deployment that received the 30 s requests has
+  `HTTP`, none without it did; not every `HTTP` deployment receives them (`1574c984`, pattern-worker `896c5e17`). Suspected,
+  not verified: the requests are a periodic HTTP check Railway started with that change on some hosts.
 - **Lesson:** a setting that saves cost is checked by its outcome (the service slept), not by the absence of requests in
   the application's own log.
 

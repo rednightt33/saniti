@@ -109,6 +109,29 @@ What it settles and what stays open:
 - Not answered: question 1 (which component sends them) and question 2 (why three deployments in a row received them
   and the fourth did not); nor the follow-ups of section 2a (the ICMP rows, the wake of 06:28:58 UTC).
 
+## 2c. What changed on 16 Dec (checked 2026-12-18 at the user's request)
+
+The user asked which change of our deployment of 16 Dec, direct or indirect, relates to the worker. Compared, the
+deployments' own Railway metadata (GraphQL `deployment(id){ meta }`), our config file and the changelog:
+
+- **Our deployment `fbe7b073` (commit `07f2d554`)** changed, for the screener-worker, one file:
+  `apps/edge-bff/backtest/src/core/contract.ts` (13 lines). No variable, no setting, no `railway config apply` that day
+  (RAILWAY_CHANGELOG 2026-12-16: `config plan` only); `.railway/railway.ts` declares the same `healthcheck: "/ready"`,
+  `healthcheckTimeout: 300`, `sleepApplication: true` and memory limit before and after.
+- **The one difference in the deployments' metadata:** `healthcheckType`. It is absent on every deployment up to
+  2026-12-16 05:01 UTC and `HTTP` on every deployment with a healthcheck path from 14:32 UTC on, for every service
+  (edge-bff `22fab229` 05:01 none, `ec135c2c` 14:32 `HTTP`); services without a healthcheck path have none (backtest-worker).
+  We did not set it: Railway began writing it between those two times. `fbe7b073` was the screener-worker's first
+  deployment after it.
+- **Who received the 30-second requests:** only deployments with `healthcheckType: HTTP` (`fbe7b073`, by its memory;
+  `2509c055`, `6bf853cc`, by their flows); no deployment without it (`99489537` and earlier slept; backtest-worker sleeps).
+  Not every `HTTP` deployment receives them (`1574c984` of 2026-12-18 and pattern-worker `896c5e17` sleep).
+
+Follow-up question for Railway: did the change of 2026-12-16 that added `healthcheckType: HTTP` to deployments also start
+periodic HTTP checks (every 30 s, from the host gateway) after the deploy check passes, on some hosts? Railway's answer of
+section 2b says the healthcheck configuration cannot switch the requests off; our data says they reach only deployments
+that have a healthcheck path.
+
 ## 3. How to read the evidence again (before sending)
 
 The queries, run with the Railway MCP `railql-query` (project and environment above):
