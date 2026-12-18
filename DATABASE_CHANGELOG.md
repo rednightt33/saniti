@@ -26,6 +26,22 @@ The user 2026-12-17: "alert own page" (the Alerts page), "328 A" (the tab enters
   `ACCESS_MATRIX.md` section 2 rewritten.
 - **Applied:** 2026-12-17 with the user's "Go M2" (entry above).
 
+## 2026-12-18 — EXEC-CHART-PATTERNS PS-R3 (CP63): migration 20261218_020 applied on the shared database (15m)
+
+The user 2026-12-18: "Deploy semua ke beta" (the migration, `PATTERN_SCANS_KEEP` 16 on pattern-worker, the push of
+`main`).
+
+- **What:** the timeframe CHECK of `edge_bff.pattern_scan_results` and `edge_bff.pattern_scan_events` allows `15m` besides
+  `1D`, `4h` and `1h`. No row, column, index, role or grant changed. Expand-only: the live site's edge-bff writes 1D, 4h
+  and 1h only and runs on it unchanged.
+- **Jobs (orc-test-runner, `scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py`, `DATABASE_URL` set for
+  the run and removed, `VAR_REMOVED`):** DRYRUN `c9468548` (`DRYRUN_BODY_OK`, rolled back), then APPLY `2870f3c1`,
+  `verification/pattern_scan/jobs/migration20261218_020{,_apply}.params.json` and `_dryrun.log`/`_apply.log`; sha256
+  `3fb6095c…`, `JOB_EXIT 0`; the line added to `database/migrations/APPLIED.sha256`. Postgres memory 0.28 GB after each.
+- **Read back (the APPLY job's probes):** both constraints `CHECK (timeframe = ANY (ARRAY['1D','4h','1h','15m']))`,
+  validated; rows unchanged (one result and one event each of 1D, 4h, 1h); `edge_bff_runtime` still holds SELECT, INSERT,
+  UPDATE, DELETE on both tables.
+
 ## 2026-12-17 — EXEC-CHART-PATTERNS: migrations 20261217_020 and 20261217_021 applied on the shared database
 
 The user 2026-12-17: "4 langkah sekaligus." (the beta deploy: the M340 check, the backtest-worker upload, these two
