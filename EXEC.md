@@ -26999,6 +26999,19 @@ inch sekalipun chart terasa lega."
   by TradingView" diganti logo kecil bawaan library di pojok chart (bagian P1); halaman lain dan ponsel tidak berubah; tombol
   Full screen tetap melipat Statistics, Broker activity dan Flow Timeline.
 
+**RF31. Leaderboard (dan Broker P&L): dialog Universe terlalu dempet.** Kata-kata user 2026-12-18 (screenshot dialog Universe
+Leaderboard: Sector 12, Industry 58, Index 33, tiga scrollbar abu-abu, nama terpotong, baris terakhir terpotong): "table perlu
+diperbaiki bagian leader board, yang terimpact.. kamu liat scrollbar sampingnya ada 3", lalu "terlalu dempet".
+- Dibaca 2026-12-18: Leaderboard `src/dialogs.ts:86-118` dan `leaderboard.css:327-348` (dialog 560 px, tiga kolom sekitar 169 px
+  dengan jarak 12 px, tiap kolom menggulir sendiri dengan tinggi 300 px yang bukan kelipatan baris, nama dengan "…"); Broker P&L
+  `controls.ts:190-215` dan `broker_pnl.css:559-576` (760 px, pembatas antar kolom, baris utuh 256 px, nama "…" bila panjang).
+  Pemilih yang sama digambar dua cara (KS-23). Dikerjakan subagent ROUND4-U (satu rancangan untuk kedua halaman: bingkai Broker
+  P&L, nama utuh dua baris bila perlu, baris terakhir utuh, scrollbar berjarak dari pembatas). Belum di-deploy.
+
+**RF32. Corporate Actions: geser lebar kolom patah-patah.** Kata-kata user 2026-12-18 (screenshot tabel Events dengan garis
+batas kolom): "liat juga masalah corporate action ini, geser besarin/ kecilin kolom bit laggy." Diperbaiki (ERRORS M952,
+`96ba835ba`, di branch sesi, belum di-deploy).
+
 **Go 2026-12-18 untuk RF26-RF30 (dan UD468 A):** user, sesudah rancangan RF30 dibacakan ulang (sembunyi otomatis di Terminal,
 pin per browser, logo TradingView di chart) dan daftar RF26 (UD463 A), RF27 (UD464 B, termasuk perbesar lewat dobel klik), RF28
 (UD465 B), RF29, RF30 (UD466) dan UD468: "Sesuai, bangun semua". Dibangun dua subagent tanpa deploy: ROUND4-T (Terminal: RF26,

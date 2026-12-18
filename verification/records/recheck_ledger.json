@@ -39659,6 +39659,33 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M952",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Corporate Actions: geser lebar kolom tidak patah-patah",
+   "run": "",
+   "finding_id": "M952",
+   "title": "Corporate Actions: a column border drag lagged (the whole table laid out several times per pointer move)",
+   "finding": "ERRORS M952 symptom: dragging a column border of the Events table moves in jerks (the user 2026-12-18: \"geser besarin/ kecilin kolom bit laggy\"); on the fixture with the CPU slowed 4 times a long task on every move, 53 ms of layout and style per move.",
+   "errors": [
+    "M952"
+   ],
+   "fix_commits": [
+    "96ba835ba"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "corp_actions look check 78/78 (M952 red on the old build), vitest 68, tsc",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta's Corporate Actions with all events shown, drag several column borders quickly and slowly at 1440 and 1152 px, light and dark (DevTools CPU throttling 4x as well): the column follows without jerks, the last position is kept on release, the rows end on a whole row after the drag, a double-click gives the default width back; look step M952.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M952",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

@@ -302,7 +302,7 @@ names what to measure.
   rebuilds a trusted answer instead of passing its bytes; an O(N·n) window; files read that the loading rule does not list.
 - **Detect (measured).** `PAGE_PERFORMANCE.md` budgets and checks (timing and node identity in the page's look check);
   count nodes replaced per interaction; the time of the CI step.
-- **Examples.** M696, M620, M714, M743, M619, M638 (controls rebuilt on every view change), M558 (L-1 a window sorted anew on
+- **Examples.** M952 (a column drag applied every pointer move and refitted every row on each; now once per frame and the rows at the end), M696, M620, M714, M743, M619, M638 (controls rebuilt on every view change), M558 (L-1 a window sorted anew on
   every bar); ledger `check/C1207/C1207-F06`, `C1207-H03`, `C1207-H04`, `C1207-H05`, `C1207-H12`.
 
 ## C. Figures and data
@@ -937,6 +937,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M939 | Sector Analysis: the Weakening quadrant hue written twice, different on card and window | KS-23, KS-24 |
 | M940 | A page rule outranked the system's dark selected-segment rule (Backtest condition window); dead light-only rules left | KS-06, KS-23, KS-29, KS-24 |
 | M941 | Radar Candidates table cut at the card's edge on real lists, sideways scroll without a cue | KS-04 |
+| M952 | Corporate Actions: a column border drag laid out the whole table several times per pointer move | KS-13, KS-24 |
 
 ### Checker findings with no ERRORS entry
 

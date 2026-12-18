@@ -9378,6 +9378,26 @@ in its staleness check.
 - **Status:** fixed, on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only.
 - **Lesson:** an id that keys stored state is unique over the store's whole scope (every window, every reload).
 
+### M952 — Corporate Actions: a column border drag lagged (found 2026-12-18 by the user: "liat juga masalah corporate action ini, geser besarin/ kecilin kolom bit laggy"; fixed in `96ba835ba` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** dragging a column border of the Events table moves in jerks. Measured on the fixture with the CPU slowed 4 times
+  (a laptop under load), 60-90 moves: a long task on every move, 53 ms of layout and style work per move, the drag of 90 moves
+  taking 9.4-10 s.
+- **Verified cause:** every pointer move ran the whole update: `shared/col-borders.ts` (pointermove) called the page's `onWidth`
+  and `place()` per move; `corp_actions/src/app.ts` `onWidth` set the width, then `fitTableWidth` read every column's box (a
+  forced layout of the whole table), then `fitSoon` refitted every row's height in the next frame (`fitRows`: heights cleared,
+  read, written), `place()` read every header cell again, and the table's ResizeObserver placed the handles a second time.
+- **Class:** KS-13 (work redone on every move instead of once per frame or at the end), KS-24 (the shared module every resizable
+  table uses).
+- **Solution:** `shared/col-borders.ts` gathers the moves and applies the last one once per animation frame, never loses the last
+  move at the end, and does not place the handles a second time during a drag; it gains `onStart` and `onEnd`. Corporate Actions
+  reads the other columns' widths once when a drag starts (the table's width follows from them) and fits the rows to whole rows
+  when it ends. After: 13 ms of layout and style per move, one long task in three moves or fewer. Look step M952 (red on the old
+  build: 61 long tasks of 60 moves, 51-55 ms per move); the whole look check 78/78; vitest 68.
+- **Status:** fixed in `96ba835ba` on the branch, not deployed; tested by its author only.
+- **Lesson:** an input that fires faster than the screen draws is applied once per frame; a fit that depends on the end state
+  runs at the end of the gesture, not on every step.
+
 ### M940 — Backtest condition window: the selected Entry / Exit (and any `#cw` segment) invisible in the dark theme; the Backtest's dead `.ws-tabs` rules (found 2026-12-18 by the main agent's overdue RF4 check, run by a fork; fixed in `f397a553e` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** dark theme, the Backtest's condition window open: the selected side drawn #111 on a #232323 track
