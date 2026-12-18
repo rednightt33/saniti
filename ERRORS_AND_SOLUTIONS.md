@@ -9344,6 +9344,30 @@ in its staleness check.
 - **Status:** fixed, on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only.
 - **Lesson:** an id that keys stored state is unique over the store's whole scope (every window, every reload).
 
+### M926 — CI red on `main` `828a40f7` (Backend tests, edge-bff job: 3 of 1,697 failed), all from two other executions (found 2026-12-18 in the CI read at the end of the beta deploy of `a8c41614`; OPEN: their owners, asked, UD454)
+
+- **Symptom:** run `50240906220`, job `edge-bff`: (1) `tests/test_three_f_lab_pages.py`-family
+  `test_no_public_file_carries_a_lab_item_of_the_release_file`: every page bundle (the Terminal's `index-TKTG6DR3.js`,
+  Backtest, Screener, Radar, Overview, Watchlist, Sector, Corporate Actions, ...) carries "chart_patterns"; (2)
+  `tests/test_releases.py::test_an_item_the_shipped_code_names_is_never_lab`: `('indicator', 'I68')` at the lab stage but
+  named by `apps/edge-bff/static/edge-session.js`; (3) `tests/test_two_users_every_route.py::test_b_reaches_nothing_of_a_on_any_route`
+  (`:276`): `AlertStore.apply` returned None for a fresh firing of an alert just created by the test (reproduced locally on a
+  disposable Postgres). No earlier run on `main` reached the end: the Backend tests of `90aac7ff`, `7dbb0463`, `a8c41614`,
+  `05453e2b`, `43f11f96` and `a3b29f27` were each cancelled by the next push.
+- **Cause (verified for 1 and 2):** the storage registry entry `edge.chart_patterns.poles` added to
+  `apps/edge-bff/shared/edge-session.ts` (EXEC-CHART-PATTERNS `28caba93`, the Pattern Scan page's pole starts) is built into
+  the shared shell file that every page loads, so the lab tab's name (and I68's marker) ships to every principal
+  (LIVE_PROMOTION.md section 3: no public shell file names a lab tab). (3) not verified: the firing apply returns None only
+  for a missing, inactive or repeated alert (`app/alerts.py:666-673`); the alert dialog, delivery and once rules changed in
+  EXEC-TERMINAL-ALERTS today (`8bcc161f`, `a2f87a81`, `6cca8638`). None of the three touches this branch's files.
+- **Class:** KS-29 (a red no run showed: every Backend run on `main` cancelled by the next push, M874), KS-24.
+- **Proposed:** (1, 2) the key named without the tab (a lab key under a neutral prefix, or the registry entry moved to the
+  lab tab's own bundle), owner EXEC-CHART-PATTERNS; (3) the owner EXEC-TERMINAL-ALERTS reads which return path is taken and
+  fixes the code or the test. Asked who fixes (UD454); both sessions pushed to their branches minutes before this read.
+- **Status:** open (asked 2026-12-18, UD454).
+- **Lesson:** a CI read at the end of a deploy reads the newest run that reached its end on the commits it carries; when
+  every run was cancelled, the read waits for the last one and names the owners of its reds.
+
 ### M923 — The 1:1 check before the deploy of `0f5d9ee7` missed differences from the agreed mockups (FA6 window, FA5 box): text, insets, dividers and list rows (numbered M919 until the merge of `main` `90aac7ff` on 2026-12-18; found 2026-12-18 by the main agent re-checking at the user's question "Boleh saya confirm berkaitan dengan desain yang sudah kita sepakati sudah 1:1"; fixed in `6a6c046fa`, on the beta since `a8c41614` (2026-12-18, edge-bff `f2c99eac`); tested by its author only)
 
 - **Symptom:** M899's check had reported the window and box 1:1 after five fixes. A structure-first comparison of the beta's code
