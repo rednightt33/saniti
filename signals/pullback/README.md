@@ -197,6 +197,21 @@ User 2026-12-18: "Next harus di show semua di each H1A yang di drill ... Confide
 metrics kasih saya ringkasannya. Go drill ulang". Selesai 2026-12-18: `results/drill_H1a_v2.md`. Setiap aturan dan setiap
 sepertiga model kini punya rentang 95% expectancy dan baris tumpang-tindih (cari dan cek).
 
+## Kamus strategi: semua setup detail di seluruh data (user 2026-12-18, menunggu "go")
+
+User 2026-12-18:
+- "Goalnya adalah sebenarnya ini kayak semacam strategi dictionary dulu ... sinyal-sinyal yang secara statistik worth it untuk
+  dicoba ... Dari semua sinyal-sinyal ini, mana yang sesuai dengan karakteristik saham tersebut ketika sinyal ini trigger".
+- "hasilnya dilihat dulu, baru kita filter sesuai dengan hasil tersebut".
+- **"Waktu yang dipakai juga semua yang ada. Bukan dipisah2 ya. Catat."** Semua setup detail dijalankan di 100 saham dan
+  seluruh periode data (1 jam: 2023 – 2026-12-16), tanpa pembagian cari/cek dan tanpa periode uji akhir.
+- "Kita cluster dan cari kesamaan yang bagus dan yang tidak. Maybe pakai kondisi IHSG at that time dll ... bukan berdasarkan
+  year, tapi berdasarkan fingerprint setiap indikator/ kondisi IHSG dll. Setiap kondisi-kondisi kapan signal tersebut trigger."
+
+Istilah: **setup** = sinyal dasar (H1a, 293 sinyal di latihan); **setup detail** = setup ditambah syarat dari drill (satu aturan
+atau satu kotak peta nilai). Konsekuensi yang disampaikan ke user: tanpa data yang tidak dipakai untuk memilih, pembuktiannya
+hanya lewat uji maju; setup 1 jam lain (H1b, H1c) tidak lagi punya periode uji akhir yang bersih.
+
 ## Item tertunda (user 2026-12-17)
 
 - **Divergence di timeframe lebih kecil sebelum tembus Candle A** (user 2026-12-17: "kalau di time frame misalkan 1 jam dia
