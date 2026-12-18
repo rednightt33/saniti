@@ -194,9 +194,10 @@ export async function buildFrame(ticker: string, timeframe: string, flow: boolea
     When terminal-api names the same files as the kept ones (their sha256 and the manifest's time), the kept History is
     answered as it is: no file is read or decoded again, and what is kept per History object stays (the converted bars
     above; the Flow computations of its broker data, CalcMeta.flowShare). Before, every refresh decoded every ticker again
-    and handed new objects, so each ticker's Flow lines were computed again at the next live bar, every `refreshMs`. */
+    and handed new objects, so each ticker's Flow lines were computed again at the next live bar, every `refreshMs`.
+    When only some files changed, the History is read again and keeps the broker data object of unchanged broker files. */
 export class TerminalHistory implements HistorySource {
-  private kept = new Map<string, { at: number; h: History | null; files: string | null }>();
+  private kept = new Map<string, { at: number; h: History | null; files: string | null; broker: string | null }>();
   private refs: { at: number; c: Record<string, string> } | null = null;
   private client: Pick<TerminalClient, 'bundle' | 'loadTicker' | 'reference'>; private refreshMs: number; private now: () => number;
   /** files decoded and refreshes answered by the kept History (for the tests and the log) */
@@ -207,7 +208,7 @@ export class TerminalHistory implements HistorySource {
     if (got && this.now() - got.at < this.refreshMs) return got.h;
     const datasets: Dataset[] = flow ? ['price', 'broker', 'events'] : ['price'], tf = timeframe !== 'D' ? timeframe : undefined;
     const filesOf = (generated: string | null, files: readonly { dataset: string; sha256: string }[]) => `${generated ?? ''}|${files.map(f => `${f.dataset}:${f.sha256}`).sort().join(',')}`;
-    let h: History | null = null, files: string | null = null;
+    let h: History | null = null, files: string | null = null, brokerFiles: string | null = null;
     try {
       if (got?.h && got.files !== null) {
         const b = await this.client.bundle(ticker, datasets, tf);
@@ -218,14 +219,19 @@ export class TerminalHistory implements HistorySource {
       this.stats.loads++;
       const s = timeframe === 'D' ? t.prices : t.intraday?.series ?? null;
       if (s) {
+        // the broker data and its basis come from the broker and events files alone: while those are the same files, the
+        // new History holds the broker data object it held before, so a new price file (the day's bar, in the evening
+        // before the broker data) does not make the ticker's Flow lines be computed again (flowShare goes by the object)
+        brokerFiles = flow ? filesOf(null, t.files.filter(f => f.dataset !== 'price' && f.dataset !== 'intraday')) : null;
+        const before = flow && got?.h?.broker && got.broker !== null && got.broker === brokerFiles ? got.h.broker : null;
         h = { dates: s.dates, bars: s.bars, generated: t.generated_at,
-          broker: flow && t.broker_columns ? { columns: t.broker_columns, ...(t.broker_basis ? { basis: t.broker_basis } : {}) } : null };
+          broker: before ?? (flow && t.broker_columns ? { columns: t.broker_columns, ...(t.broker_basis ? { basis: t.broker_basis } : {}) } : null) };
         files = filesOf(t.generated_at, t.files);
       }
     } catch (e) {
       if (!(e instanceof DataError && e.code === 'DATA_MISSING')) { if (got) return got.h; throw e }
     }
-    this.kept.set(k, { at: this.now(), h, files });
+    this.kept.set(k, { at: this.now(), h, files, broker: brokerFiles });
     if (this.kept.size > 5000) this.kept.delete(this.kept.keys().next().value as string);
     return h;
   }

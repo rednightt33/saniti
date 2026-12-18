@@ -50,13 +50,20 @@ test('a refresh answers the kept History while terminal-api names the same files
   const next = await hist.history('BBCA', 'D', true);
   assert.notEqual(next, first);
   assert.deepEqual([state.bundles, state.loads], [2, 2]);
+  assert.notEqual(next!.broker!.columns, first.broker!.columns, 'a new broker file: its own broker data');
+  // the evening's price file alone: read again, the broker data object kept (its Flow computations with it)
+  state.price = 'd'.repeat(64); now = 1_200_000;
+  const priced = await hist.history('BBCA', 'D', true);
+  assert.notEqual(priced, next);
+  assert.equal(priced!.broker, next!.broker, 'the broker files did not change: the same broker data object');
+  assert.equal(state.loads, 3);
   // the same files under a new manifest time: read (the stamp of a reading holds that time)
-  state.generated = 'g2'; now = 1_200_000;
+  state.generated = 'g2'; now = 1_600_000;
   const g2 = await hist.history('BBCA', 'D', true);
-  assert.notEqual(g2, next);
+  assert.notEqual(g2, priced);
   assert.equal(g2!.generated, 'g2');
   // terminal-api away: the kept History
-  state.fail = true; now = 1_600_000;
+  state.fail = true; now = 2_000_000;
   assert.equal(await hist.history('BBCA', 'D', true), g2);
   // a price alert's frame of the same ticker is kept apart (no broker data)
   state.fail = false;
