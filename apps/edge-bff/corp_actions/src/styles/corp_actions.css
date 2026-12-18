@@ -217,8 +217,20 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .pv .px{text-align:right;flex:0 0 auto}
 .pv .px b{font-weight:var(--fw-semibold)}
 .pv .px small{display:block;color:var(--text-3);font-size:var(--fs-xs)}
-.pv .ttlx{font-size:var(--fs-12);font-weight:var(--fw-semibold);color:var(--text-2)}
-.pv .grow{flex:1}
+.pv .ttlx{font-size:var(--fs-12);font-weight:var(--fw-semibold);color:var(--text-2);white-space:nowrap}
+/* UD436 "B" (the user 2026-12-18; found by the KNOWN SLOP probe, KS-36): the head held "History · N events", a spacer and the
+   switch "Selected types | All types" (170 px) with two 12 px gaps: 296 px for a count of one digit, more than the 210 px a
+   244 px panel leaves (ca-check1 V-1 narrows it from 1,181 px) and than the 298 px of a 332 px panel with a count of two
+   digits, so the switch fell to a second line. Now: the switch's labels are short ("Selected | All", 102 px), the switch
+   goes to the end by its own margin (one gap, at least 8 px), and a panel under 280 px (its content box, the container, under
+   278 px) leaves out the count's last word ("History · 5"; 4 digits 87 px, the full count needs a 273 px panel), one under
+   330 px the loading count's last two ("History · loading", 95 px; in full it needs 322 px): the full count is read aloud
+   and in its title (.opt hidden from the eye only, as .sr-only). Measured at every laptop width (tests/look/check.mjs
+   "UD436") */
+.pv .cbar.h2{column-gap:var(--s-4)}
+.pv .cbar.h2>.seg{margin-left:auto}
+@container (max-width:277.98px){.pv .ttlx .opt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
+@container (max-width:327.98px){.pv .ttlx .opt.l{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
 .pv .out{margin:var(--s-4) var(--s-8) 0;padding:var(--s-3) var(--s-5);border-radius:var(--r-md);background:var(--amber-bg);color:var(--amber-tag);font-size:var(--fs-12);line-height:var(--lh-tight)}
 .pv .pscope{padding:var(--s-3) var(--s-8) 0;font-size:var(--fs-xs);color:var(--text-3)}
 .tl-list{flex:1 1 0%;min-height:0;overflow:auto;padding:0 var(--s-8) var(--s-6)}

@@ -1,7 +1,8 @@
 /* EXEC-SECTOR-WINDOWS: the Rotation tab's expand windows (mockup verification/sector/mockups/EDGE_mockup_sector_rot_windows.html,
    the user's decisions in PLAN.md SECTOR-SUBPANEL-WINDOWS 11):
    - Rotation map: the sectors (left), the map with their weekly tails in the card's own selected state, sectors only (the
-     user 2026-12-13: "purely sektor kuadran saja"), a chosen sector's dot and tail in its own colour (UD422 B, 2026-12-17),
+     user 2026-12-13: "purely sektor kuadran saja"), a chosen sector's dot and tail in its own colour (UD422 B, 2026-12-17;
+     the card too since UD433 B, one rule: cards/rot.ts rotFill),
      the chosen sectors' stocks on the same measures (table; a stock clicked there is marked in the table only);
    - Direction and speed: the card's compass tiles at their own size (left), the stocks' moves (right, a table only);
    - Rotation detail: the sectors' quadrant now and before, speed and last change (left), the stocks (right, a table only);
@@ -9,7 +10,7 @@
      in the chart's view (table). */
 import * as M from './model.ts';
 import { calc, shown } from './ctx.ts';
-import { mapDate, ROT_SEL } from './cards/rot.ts';
+import { mapDate, ROT_SEL, rotFill } from './cards/rot.ts';
 import { esc } from './ui.ts';
 import { W, byWeight } from './words.ts';
 import { addTo, pickOf, isHi, anyHi, chosenOf, dropLine, lineKind, secC, seedSort, seedExtra, choose, colOf, legend, qTag, QC, railWire, scatterChart, seg, stocksOf, sw, table, tdNum, tdText, tdTicker, type XDef, type XPoint, type XV } from './xv.ts';
@@ -53,9 +54,10 @@ export const rmWin: XDef = { mode: 'chart', open(x) {
     // the map keeps the card's selected state (the user 2026-12-13): the chosen sectors are the large ones (RF13: a click
     // highlights, Ctrl/Cmd adds or removes, a click again or Esc clears). UD422 "B" (the user 2026-12-17): a chosen sector's
     // dot, its tail and its legend chip take the sector's own colour (sector-colors.ts, as its swatch in the tables); the
-    // quadrants' tints stay, and the other sectors stay as they were, faded in their quadrant's colour
-    const cOf = (n: string, on: boolean) => (on ? secC(n) : qc(n));
-    legend(x, [{ id: 'sel', t: D.short(st.sel), c: cOf(st.sel, chosen.includes(st.sel)) }, ...chosen.filter(n => n !== st.sel).map(n => ({ id: 'x:' + n, t: D.short(n), c: secC(n), rm: true })), { id: 'o', t: 'Other sectors (faded)', c: '#d1d5db' }]);
+    // quadrants' tints stay, and the other sectors stay as they were, faded in their quadrant's colour. The card draws by the
+    // same rule (UD433 B, cards/rot.ts rotFill)
+    const cOf = (n: string, on: boolean) => rotFill(n, on, qc(n));
+    legend(x, [{ id: 'sel', t: D.short(st.sel), c: cOf(st.sel, chosen.includes(st.sel)) }, ...chosen.filter(n => n !== st.sel).map(n => ({ id: 'x:' + n, t: D.short(n), c: cOf(n, true), rm: true })), { id: 'o', t: 'Other sectors (faded)', c: '#d1d5db' }]);
     // the card's own selected state (no opsi 2 on this map): the chosen ones full, larger, bold and with a strong tail in their
     // sector's colour (UD422 B); the others faded in their quadrant's colour (the user 2026-12-13). Sizes, weights and
     // opacities: one rule with the card, cards/rot.ts ROT_SEL (UD288 B)
