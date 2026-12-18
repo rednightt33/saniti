@@ -184,7 +184,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Warna sektor Technology di mode gelap | `feature/refine17-ud434` | Technology dark variant | `25f4eadcc` | beta |
 | Tab workspace: duplikat menyalin setelan | `feature/refine17-ud439` | A duplicated tab starts from its source tab | `80085f6fc`, `d5b6a280a` | beta |
 | Terminal: tombol kepala jendela Broker inventory | `feature/refine17-ud442` | The window head as the mockup: Pop in and Close | `b6f008f42`, `1884cfbf0` | beta |
-| Terminal: jarak label sumbu harga | `feature/terminal-price-axis-density` | Price axes labelled 1.8 font heights apart on every Terminal chart | `d4fdefe7` | branch |
+| Terminal: jarak label sumbu harga | `feature/terminal-price-axis-density` | Price axes labelled 1.8 font heights apart on every Terminal chart | `d4fdefe7` | beta |
 
 ## Menunggu uji ulang: 830 item
 

@@ -1,5 +1,22 @@
 # Railway changelog
 
+## 2026-12-18 — The beta (`edge-bff`) on `896c61c9`: the Terminal's price axes labelled closer (tickMarkDensity 1.8)
+
+- **The user's words (2026-12-18):** "ok dengan saranmu" (the axis spacing, after "Bisa nggak diperkecil lagi? Misalkan 2400
+  ke 2200. Berapa gapnya sekarang?"), then "deploy ke beta" and "Ok. Lanjutkan".
+- **Sync:** `origin/main` had moved to `828a40f7` (another session: UD452 of EXEC-REFINE-17DEC, the beta on `a8c41614`,
+  recorded by it). Merged into the session branch (`21080dcf`): the two sessions had both taken ERRORS M923 and register
+  UD452; this session's screener-worker entry renumbered M925 and its question UD454 (main keeps its M923, M924, UD452,
+  UD453); the ledger merged by key. Before the push: the beta `/version` `a8c41614`, the live site `6c739f7f`, nothing
+  WAITING or BUILDING. Tests on the merged result: Terminal vitest 1827 (the crosshair guard caught the wrapper's first
+  place, moved innermost in `896c61c9`), tsc, the build, the page stages' import check, records 22; look_check11 on the
+  change: only its known failure (codes in boxes, s1280).
+- **Order:** `main` `828a40f7` → `896c61c9` (fast-forward): **`edge-bff` (the beta) `21e29424`** SUCCESS (rollback
+  `f2c99eac` on `a8c41614`). No other service: only `apps/edge-bff/terminal` and records moved. No migration.
+- **Checks (after):** the beta `/version` `896c61c9`, `/ready`, `/terminal`, `/terminal-app/` 200; the served Terminal holds
+  `tickMarkDensity:1.8`. The live site stays `6c739f7f`.
+- **Rollback:** redeploy `f2c99eac` (`a8c41614`) on `edge-bff`.
+
 ## 2026-12-18 — UD452 (the user: "Fix all a-d mockup"): the beta (`edge-bff`) on `a8c41614`, the Broker inventory window and box 1:1 with the FA5/FA6 mockups, the Leaderboard tile figures whole (ERRORS M923, M924)
 
 - **The user's words (2026-12-18):** "Deploy to beta", answering the question that named the push of `main` with the window,
