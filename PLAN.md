@@ -1837,6 +1837,9 @@ SMA (50)", "Close is 3 below VWAP", "Close is 2 std dev above SMA (50)". Satuan:
 3. deviasi standar: selisih (harga − garis) dibagi deviasi standar selisih itu selama N bar.
 Berlaku untuk setiap garis yang sudah bisa di-alert: indikator overlay, garis di pane indikator dan Flow, garis gambar.
 
-**Pertanyaan terbuka (ditanya saat rencana eksekusi disusun):** nama final kondisi (usulan di atas); deviasi standar dari
+**Nama disetujui user 2026-12-18:** "sudah cocok" (Above By / Below By). Contoh user: FL43 Sell VWAP · Rolling, alert
+saat harga menyentuh 2 std dev di bawah garisnya (sumber Low, Below By 2 std dev).
+
+**Pertanyaan terbuka (ditanya saat rencana eksekusi disusun):** deviasi standar dari
 selisih harga−garis (usulan) atau dari harga saja; N bar untuk deviasi standar (bawaan dan batasnya); apakah Screener dan
 Backtest ikut menawarkan kondisi ini (tata bahasa kondisi dipakai bersama, jadi ia lolos uji look-ahead di ketiganya).
