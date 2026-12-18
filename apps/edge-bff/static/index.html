@@ -9981,7 +9981,12 @@ html.dark .edge-flow-done{background:#1e9a59;}
 html.dark .side-nav>button:hover,html.dark .side-nav .side-actions>button:hover,html.dark .side-nav .side-account .avatar:hover{background:rgb(255 255 255 / .1)}
 .side-nav>button.active:hover{background:#dfe2e7}
 .side-nav>button.active,.side-nav .side-actions>button.active{background:var(--sel,var(--secondary));color:var(--text,var(--foreground))}
-.side-nav>button.active::before{content:"";position:absolute;left:-8px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--text,var(--foreground))}
+/* EXEC-REFINE-17DEC RF29 (the user 2026-12-18: "buat selected riboon ini di sebelah kanan ya"): the selected page's ribbon
+   at the menu's right edge, next to the page, its rounded corners facing the item (it was at the window's left edge). A
+   button is 40 px in a 55 px box (the menu's 56 px less its 1 px border), 7.5 px from each side: the ribbon's outer edge
+   lies on the border's outer edge (56 px), over it. 20 px tall in the middle of the button whatever its height: a short
+   window squeezes the buttons to their 22 px icon, and top/bottom 10 px left a 2 px dash there (measured at 1366 x 657) */
+.side-nav>button.active::before{content:"";position:absolute;right:-8.5px;top:50%;height:20px;margin-top:-10px;width:3px;border-radius:3px 0 0 3px;background:var(--text,var(--foreground))}
 .side-nav>button:focus-visible,.side-nav .side-actions>button:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
 /* EXEC-TERMINAL-ALERTS A8: the Alerts tab's red dot while a firing is unread; the alert notifications at the bottom right,
    each until closed, the newest first, three at most and "+N more" (UD326 box 10) */
