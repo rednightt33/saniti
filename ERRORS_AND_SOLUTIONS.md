@@ -9188,6 +9188,42 @@ in its staleness check.
 - **Lesson:** a push that cancels the previous run hides the previous commit's reds; the CI read at the end of a work reads
   the newest full run and names every red, its owner and its fix.
 
+### M923 — screener-worker never slept from 16 Dec 16:14 UTC to 18 Dec 05:50 UTC: a request every 30 s from the Railway host itself (found 2026-12-18 by the user, the memory chart; root cause partly verified; the fix asked, UD452)
+
+- **Symptom:** the user (2026-12-18, a screenshot of the Railway memory chart): "Hampir tidak pernah tidur. As if screener
+  dilakukan non-stop tanpa berhenti." The service's memory never drops to zero after 16 Dec; 1.54 GB held without a break
+  from 17 Dec 18:30 to 18 Dec 05:30 UTC.
+- **Verified:**
+  - Sleep is on (`.railway/railway.ts` `sleepApplication: true`, since EXEC-U4-WORKERS 2026-11-02). The worker itself was
+    idle: the log of deployment `6bf853cc` shows `refresh_poll_paused` at 17 Dec 18:09 UTC and no request until 05:24 UTC
+    (11 hours), so it sent nothing of its own.
+  - Railway's network flows (railql `flows{service=screener-worker}`): an inbound request to port 8080 every 30.000 s
+    (465 bytes in, 400 out, a second packet 6 s later) from `fd12:0:8:0:d000:26f:8000:1`, the gateway of the replica's own
+    Metal host (`d000:26f`), the same address that sent Railway's deploy health checks (656 bytes, 18:04:14-18:04:45);
+    the first 30 s request at 18:04:57, the last at 05:50:27, when the replica stopped. The deployment before it
+    (`2509c055`, host `d000:269`) received the same from its own host's gateway. No service of the project sent them (no
+    egress flow to the worker at those times), the worker has no public domain and the project has no Railway monitor.
+    The worker does not log `/health` and `/ready` (`apps/screener-worker/src/server.ts:733`), so its log showed nothing.
+  - Memory (railql, 2 h steps from 8 Dec): the worker slept often until deployment `99489537` (16 Dec 05:01, Metal too);
+    from deployment `fbe7b073` (16 Dec 16:14) it never slept. Their code differs by 13 lines of
+    `backtest/src/core/contract.ts` only, so the worker's code is not the cause.
+  - The deployment of 18 Dec (`1574c984`, host `d000:19c`): Railway's deploy checks until 05:50:26, then no 30 s request
+    (28 minutes read); its later requests are real ones from the project. backtest-worker, also on Metal, sleeps and
+    receives no such request; broker-pnl-worker slept all night; pattern-worker slept between its scans.
+- **Suspected, not verified:** which Railway component sends the 30 s requests and why only some replicas receive them (a
+  platform probe on certain hosts). Checks that would confirm it: Railway support with these flows, or the worker counting
+  its `/health` and `/ready` requests with their source and user agent.
+- **General class:** a service whose cost control is "sleeps when idle" kept awake by traffic the application does not
+  see, with no measurement of the outcome (no check reads whether a sleep-enabled service sleeps): the same can hit every
+  service with `sleepApplication: true` (screener-worker, pattern-worker, backtest-worker, broker-pnl-worker,
+  market-python-sandbox, telegram-trigger) and any later one (KNOWN SLOP KS-39).
+- **Solution:** not built; options asked (UD452): a daily sleep check derived from `.railway/railway.ts`, the workers
+  counting their health requests, a Railway support thread with the evidence; the redeploy of 18 Dec (`1574c984`) ended
+  it for now (TEMPORARY: a later replica can receive the requests again).
+- **Status:** asked 2026-12-18 (UD452); the current replica not yet seen asleep (it had real requests at 06:03 and 06:12 UTC).
+- **Lesson:** a setting that saves cost is checked by its outcome (the service slept), not by the absence of requests in
+  the application's own log.
+
 ### M922 — The alert-worker image would start without `shared/price-rows.ts`, which the Terminal's `timeframe.ts` now imports (found 2026-12-18 by the alert-worker's image test on the merged branch, before any deploy; fixed in `03040d14`, on `main` since `1329b374`; the alert-worker, uploaded by CLI, takes it at its next upload; tested by its author only)
 
 - **Symptom:** `apps/alert-worker/tests/image-imports.test.ts` failed on the session branch after the Pattern Scan page

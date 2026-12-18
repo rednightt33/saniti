@@ -121,6 +121,9 @@ probe's output, the command and its result, file:line). A fail found here and fi
   `image-imports.test.ts`; M919).
 - [ ] **[KS-28]** No secret or personal data in logs, tool output, `repr` or a page; a secret read only by a command that
   does not print it.
+- [ ] **[KS-39]** A service set to sleep when idle (`sleepApplication: true` in `.railway/railway.ts`) is seen asleep: its
+  Railway memory metric has gaps over a quiet period after the change; a service that stays awake while its own log is
+  quiet has its network flows read (railql `flows{service=...}`) for what reaches it (ERRORS M923).
 
 ## 6. Tests, records and process
 
