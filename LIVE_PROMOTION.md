@@ -271,7 +271,10 @@ A tab's release commit also moves its entry from the server into the public shel
 its rail entry (`nav`), its address (`TAB_PATHS`, `ROUTES`, `main.py`'s shell routes), its page wrapper (`<Tab>Page` and
 the page switch of `App`), its rail icon (`paths.nav<Key>`), its words (`edge-labels.js`: `nav`, `frameTitle`, `pages`),
 the storage registry's texts that say "a lab tab's page", and the released list of `test_live_switch.py`; and it deletes
-the tab's entry from `catalog/lab_tabs.json`. `tests/test_lab_tabs.py` fails while a released tab is still declared.
+the tab's entry from `catalog/lab_tabs.json`. `tests/test_lab_tabs.py` fails while a released tab is still declared. A
+lab tab has no `<tab>.teaser` (no one is handed its entry, so there is no locked entry to show): the release adds it in
+an expand-only migration, with the plans that hold it as the user decides (`ACCESS_MATRIX.md`);
+`tests/test_tab_states.py` asks it of every tab that is not lab (ERRORS M852 part 3, M894).
 
 ## 4. Steps for each request
 
