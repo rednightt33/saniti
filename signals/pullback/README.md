@@ -166,6 +166,13 @@ Label sama dengan halaman: **bertahan** = >= 20 sinyal akhir yang selesai, expec
 kebetulan: urutan kelompok terbaik vs terburuk per baris peta nilai (50% kalau kebetulan), sisi kotak terhadap setup, aturan di
 atas H1a, AUC model terhadap 0,5. Kode: `verification/research/pullback/final_test.py` (freeze, check, run).
 
+**Hasil (2026-12-18, `results/final_H1a.md`):**
+- **H1a bertahan tapi tidak kuat:** 157 sinyal, expectancy +0,61%, rentang −2,54 s/d +3,72, alpha +2,22 (latihan +2,09).
+- **H1a+ bertahan tapi tidak kuat:** 90 sinyal, +1,51%, alpha +2,88.
+- **Aturan 1–20:** 12 bertahan dan 8 tidak, tapi hanya 10 dari 20 di atas H1a sendiri (setara kebetulan).
+- **Model skor:** sepertiga H1a berurutan (−1,05 / +0,40 / +3,15%); AUC populasi 0,51.
+- **Peta nilai:** 57% baris bertahan urutannya (kebetulan 50%); 80 baris beda terbesar 69%, dengan beda menyusut sekitar lima kali.
+
 Catatan yang ditemukan saat membekukan (2026-12-18): dengan pandas 3 kolom teks (kelas B/O/A, jalur flow FL34/FL56) bertipe
 `str`, bukan `object`, sehingga drill (aturan, peta nilai, model) membacanya sebagai kosong. Drill H1a tidak pernah memakai
 ciri teks itu. Dibekukan apa adanya untuk uji ini; perbaikannya untuk drill berikutnya (lihat `SETUP_TEST_METHOD.md` bagian 9).

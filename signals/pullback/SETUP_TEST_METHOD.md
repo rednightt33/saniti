@@ -171,3 +171,34 @@ Arahnya adalah korelasi peringkat antara nilai ciri dan kontribusinya.
 - Kolom teks (kelas B/O/A, jalur flow FL34/FL56 seperti "membaik_negatif") tidak terbaca oleh drill: pandas 3 memberi tipe
   `str`, sedangkan `drill.py` hanya mengubah tipe `object` menjadi kode, dan aturan serta peta nilai membaca angka saja (dicatat
   2026-12-18). Drill H1a dan uji akhirnya memakainya apa adanya; perbaikan menunggu persetujuan user sebelum drill berikutnya.
+
+## 10. Uji akhir per setup (`final_test.py`; pertama kali untuk H1a, 2026-12-18)
+
+User 2026-12-18: "Semuanya dibawa maju untuk kita cek", "Go uji akhir H1a", "Ikutkan model dan H1a+". Semua isi halaman drill
+diuji sekali di periode akhir yang dikunci, tanpa memilih dulu. Urutannya tetap:
+
+| Langkah | Perintah | Hasil |
+|---|---|---|
+| 1. Bekukan | `drill.py` (menyimpan definisi), lalu `final_test.py freeze DRILL_JSON MODEL_JSON IND_DIR SIGNALS_CSV OUT_LOCK` | `lock_final_<ID>.json`: setup dasar dan versi +, aturan 1–20 (ciri, operator, ambang), setiap baris peta nilai (batas kuintil atau level), model (SHA-256 berkas, kolom, batas sepertiga), keputusan skala harga, batas tersier pembanding. **Di-commit sebelum periode akhir dibaca.** |
+| 2. Periksa pipeline | `final_test.py check LOCK IND_DIR MARKET_DIR FP_DIR SIGNALS_V3_CSV OUT_DIR N_STOCKS` | sinyal latihan beberapa saham dibangun ulang dengan pipeline akhir (harga dibaca penuh, label dibaca sampai akhir latihan) dan dibandingkan dengan ciri dan label latihan. Harus 0 kolom berbeda dan label 100% sama sebelum lanjut. |
+| 3. Jalankan sekali | `final_test.py run LOCK DRILL_JSON MODEL_JSON IND_DIR MARKET_DIR OUT_DIR` | sinyal 1 Juli 2025 sampai akhir data, label versi 3 sampai akhir data (yang belum selesai disisihkan dan dihitung), pembanding berkondisi sama, ciri dengan skala yang dibekukan; lalu setiap item diukur dan diberi label |
+| 4. Halaman | `drill_page.py DRILL_JSON OUT_HTML FINAL_JSON SETUP_STATS_JSON` | halaman drill yang sama dengan baris **uji akhir** di setiap tabel, label akhir di setiap kartu aturan, baris "akhir" di setiap kotak peta nilai, pilihan warna menurut latihan atau uji akhir, dan kotak "Hasil uji akhir" di atas |
+
+**Label** (sama dengan halaman): bertahan = ≥ 20 sinyal akhir yang selesai, expectancy sesudah biaya > 0, alpha expectancy > 0;
+kuat = batas bawah rentang 95% juga > 0 (setup); tidak terbaca = < 20; tidak bertahan = sisanya.
+
+**Pembanding kebetulan:**
+- Per baris peta nilai: kelompok terbaik vs terburuk di latihan. Kalau kebetulan, 50% tetap berurutan. Baris saling terkait, jadi
+  ini bukan bukti terpisah per baris.
+- Per kotak: sisi terhadap setup.
+- Aturan: berapa yang di atas setup dasarnya. Kalau kebetulan, separuh.
+- Model: AUC populasi terhadap 0,5, dan urutan sepertiga.
+
+**Yang ditemukan saat membangun pipeline akhir:**
+- Keputusan skala yang dibuat dari deret satu saham (cukup nilai, kode ≤ 6 level, garis harga yang tidak diputuskan global,
+  osilator leg) harus dibuat dari baris latihan saham itu (`fingerprint.DECIDE_BEFORE`). Kalau tidak, saham dengan riwayat
+  pendek berubah skala. Contoh: swing high 9800 di latihan menjadi 3,05 ATR.
+- Lingkungan Python: `drill.py`, `final_test.py` dan `setup_test.py` membutuhkan XGBoost dan pandas 3.1 (virtualenv riset di
+  scratchpad). `python3` sistem tidak punya XGBoost.
+
+Hasil H1a: `results/final_H1a.md`.

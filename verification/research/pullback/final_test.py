@@ -244,7 +244,8 @@ def run(lock_path, drill_json, model_json, ind, market, out):
     res['setups'] = {}
     for sid, X in (('H1a', S), ('H1a+', Sp)):
         m, lab = m_and_label(X, months)
-        rb = robustness(X, TF, ind, market, rng, start=START, end=end[:10] + '~') if len(X) > 5 else {}
+        day_after = (pd.Timestamp(end[:10]) + pd.Timedelta(days=1)).strftime('%Y-%m-%d')     # every bar of the last day read
+        rb = robustness(X, TF, ind, market, rng, start=START, end=day_after) if len(X) > 5 else {}
         if lab == 'bertahan' and rb.get('exp_ci%') and rb['exp_ci%'][0] > 0: lab = 'bertahan (kuat)'
         res['setups'][sid] = {'m': m, 'robust': rb, 'label': lab, 'works': round(100 * X['_works'].mean(), 1) if len(X) else None,
                               'cmp': round(100 * X['_c2_works'].mean(), 1) if len(X) else None}

@@ -1,11 +1,24 @@
 """The drill-down page of one setup (drill.py's JSON): the summary, the score model, the rules found and checked, and the value
-map of every indicator, side by side on every timeframe, searchable. Aggregates only (no ticker or date).
-  python3 -I drill_page.py DRILL_JSON OUT_HTML"""
+map of every indicator, side by side on every timeframe, searchable. Aggregates only (no ticker or date). With the final
+test's JSON (final_test.py run) every item gets its "uji akhir" result beside "cari" and "cek", and a section on top says
+what held.
+  python3 -I drill_page.py DRILL_JSON OUT_HTML [FINAL_JSON SETUP_STATS_JSON]   (setup_stats.py's file: the training numbers of
+  the other setups the final test measured, H1a+)"""
 import json, sys
 
 TFN = {'1h': '1 jam', '4h': '4 jam', '1D': 'Harian', 'D': 'Harian (flow)', '1W': 'Mingguan', 'setup': 'Setup / pasar'}
 d = json.load(open(sys.argv[1]))
 s = d['summary']
+FIN = json.load(open(sys.argv[3])) if len(sys.argv) > 3 else None
+TRAIN_STATS = {r['id']: r['m'] for r in json.load(open(sys.argv[4]))['setups']} if len(sys.argv) > 4 else {}
+TRAIN_STATS[s['setup']] = s['m_all']
+
+
+def th(n):
+    return f'{n:,}'.replace(',', '.')
+if FIN:      # the final result of each value-map cell beside its training numbers (the same groups, frozen)
+    for m0, mf in zip(d['map'], FIN['map']):
+        for b, bf in zip(m0['bins'], mf['bins']): b['fin'] = {'n': bf['n'], 'aexp': bf['aexp'], 'exp': bf['exp'], 'works': bf['works']}
 page = """<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Drill-down __ID__</title><style>
 body{font:14px/1.5 Inter,system-ui,sans-serif;margin:0;background:#fafafa;color:#1a1a1a}main{max-width:1100px;margin:0 auto;padding:20px 16px 80px}
@@ -16,8 +29,9 @@ th{background:#f3f3f3;font-weight:600}details{margin:4px 0 2px}summary{cursor:po
 input{font:inherit;padding:8px 10px;border:1px solid #ccc;border-radius:8px;width:100%;box-sizing:border-box;margin:6px 0 10px}
 .card{background:#fff;border:1px solid #e6e6e6;border-radius:8px;padding:10px 12px;margin:8px 0}.card h3{font-size:14px;margin:0 0 6px}
 .grid{display:grid;grid-template-columns:110px repeat(6,1fr);gap:3px;font-size:12px}.cell{padding:4px;border-radius:4px;text-align:center;font-variant-numeric:tabular-nums}
-.lab{font-weight:600;align-self:center}.sub{color:#777;font-size:11px}</style></head><body><main>
-<h1>Drill-down __ID__ · __NAME__</h1>
+.lab{font-weight:600;align-self:center}.sub{color:#777;font-size:11px}.fin{font-size:11px;color:#1a1a1a}.fbox{background:#fff;border:2px solid #1a1a1a;border-radius:8px;padding:10px 14px;margin:10px 0 16px}
+select{font:inherit;padding:6px 8px;border:1px solid #ccc;border-radius:8px}</style></head><body><main>
+<h1>Drill-down __ID__ · __NAME__</h1>__FINAL__
 <p>Data latihan saja (sebelum Juli 2025). <b>Works</b> = close mencapai 2R sebelum close di bawah risk. <b>Alpha</b> = % works dikurangi % works candle acak
 dengan kondisi sama (struktur, oversold, kedalaman, volatilitas). <b>Cari</b> = __DISC__, <b>cek</b> = __CHECK__: temuan dicari di bagian cari
 lalu diperiksa di bagian cek, yang belum pernah dipakai untuk mencari.</p>
@@ -43,23 +57,24 @@ digabung.</p>__RULES__
 jumlah sinyal, rentang nilai, dan alpha expectancy di bagian cek (angka kecil). <b>Warna</b> = dibanding alpha expectancy rata-rata setup
 (__BASEA__): hijau = rentang yang menambah kekuatan setup, merah = melemahkan.
 Garis harga dalam ATR terhadap close, volume terhadap rata-rata 20 candle. Diurutkan dari ciri yang paling membedakan; cari nama indikator di bawah.</p>
-<input id="q" placeholder="Cari indikator, misalnya Stochastic, RSI, EMA 26, Broker Strength, struktur ..."><div id="map"></div>
+__COLOUR__<input id="q" placeholder="Cari indikator, misalnya Stochastic, RSI, EMA 26, Broker Strength, struktur ..."><div id="map"></div>
 <script>const MAP=__MAPJSON__,TFN=__TFN__;
 const groups={};for(const f of MAP){(groups[f.group]=groups[f.group]||[]).push(f)}
 const G=Object.values(groups).map(fs=>({fs,spread:Math.max(...fs.map(f=>f.spread)),label:fs[0].name.replace(/^[^:]*: /,'')}));
 G.sort((a,b)=>b.spread-a.spread);
-const BASE=__BASE__;
-const col=a0=>{if(a0==null)return'#f3f3f3';const a=a0-BASE,t=Math.min(1,Math.abs(a)/3);return a>0?`rgba(10,157,110,${.12+.6*t})`:`rgba(214,40,40,${.12+.6*t})`};
+const BASE=__BASE__,FBASE=__FBASE__;let FC=false;
+const col=(a0,b)=>{if(a0==null)return'#f3f3f3';const a=a0-b,t=Math.min(1,Math.abs(a)/3);return a>0?`rgba(10,157,110,${.12+.6*t})`:`rgba(214,40,40,${.12+.6*t})`};
 function render(){const q=document.getElementById('q').value.toLowerCase();const out=[];let k=0;
  for(const g of G){if(q&&!g.fs.some(f=>f.name.toLowerCase().includes(q)))continue;if(++k>80)break;
   let h=`<div class="card"><h3>${g.label} <span class="sub">(beda terbesar ${g.spread} poin)</span></h3><div class="grid">`;
   const order=['1h','4h','1D','D','1W','setup'];g.fs.sort((a,b)=>order.indexOf(a.tf)-order.indexOf(b.tf));
   for(const f of g.fs){h+=`<div class="lab">${TFN[f.tf]||f.tf}</div>`;for(let i=0;i<6;i++){const b=f.bins[i];
    const p=v=>v==null?'–':(v>0?'+':'')+v.toFixed(2).replace('.',',')+'%';
-   h+=b?`<div class="cell" style="background:${col(b.aexp)}" title="${b.bin}"><b>${p(b.aexp)}</b><br>exp ${p(b.exp)}<br>${b.works}% · ${b.n}<br><span class="sub">${b.bin}</span><br><span class="sub">cek ${p(b.aexp_check)} (${b.n_check})</span></div>`:'<div></div>'}}
+   const fb=b&&b.fin,fv=fb&&fb.n>=10?fb.aexp:null;
+   h+=b?`<div class="cell" style="background:${FC?col(fv,FBASE):col(b.aexp,BASE)}" title="${b.bin}"><b>${p(b.aexp)}</b><br>exp ${p(b.exp)}<br>${b.works}% · ${b.n}<br><span class="sub">${b.bin}</span><br><span class="sub">cek ${p(b.aexp_check)} (${b.n_check})</span>${fb?`<br><b class="fin">akhir ${fb.n?p(fb.aexp):'–'} (${fb.n})</b>`:''}</div>`:'<div></div>'}}
   out.push(h+'</div></div>')}
  document.getElementById('map').innerHTML=out.join('')||'<p>Tidak ada indikator dengan nama itu.</p>'}
-document.getElementById('q').oninput=render;render();</script></main></body></html>"""
+document.getElementById('q').oninput=render;const cs=document.getElementById('colour');if(cs)cs.onchange=()=>{FC=cs.value==='akhir';render()};render();</script></main></body></html>"""
 
 
 def f(x, nd=1, pct=False, plus=False):
@@ -98,6 +113,10 @@ def sign(x):
 
 mt = '<p><b>Populasi 1 jam, bagian cek:</b></p><table>' + MHEAD + ''.join(mrow(a['third'], a['m']) for a in d['model']['populasi']) + '</table>'
 mt += f"<p><b>Sinyal {d['summary']['setup']}, bagian cek:</b></p><table>" + MHEAD + ''.join(mrow(b['third'], b['m']) for b in d['model']['setup']) + '</table>'
+if FIN:
+    mt += (f"<p><b>Uji akhir</b> (model dan batas sepertiga dibekukan dari latihan). AUC populasi di uji akhir: {FIN['model']['auc_final_population']}.</p>"
+           '<p><b>Populasi 1 jam, uji akhir:</b></p><table>' + MHEAD + ''.join(mrow(a['third'], a['m']) for a in FIN['model']['populasi']) + '</table>'
+           f"<p><b>Sinyal {d['summary']['setup']}, uji akhir:</b></p><table>" + MHEAD + ''.join(mrow(b['third'], b['m']) for b in FIN['model']['setup']) + '</table>')
 sh = '<table><tr><th>Ciri</th><th>Pengaruh rata-rata</th><th>Arah</th></tr>' + ''.join(
     f"<tr><td>{x['name']}</td><td class='n'>{x['mean_abs']:.3f}</td><td class='n {'pos' if (x['direction'] or 0) > 0 else 'neg'}'>"
     f"{'+' if (x['direction'] or 0) > 0 else '−'} ({x['direction']})</td></tr>" for x in d['model']['shap']) + '</table>'
@@ -106,9 +125,43 @@ for i, r in enumerate(d['rules'][:20], 1):
     mc = r['m_check']
     ok = mc.get('n', 0) >= 20 and (mc.get('exp%') or 0) > 0 and (mc.get('alpha_exp%') or 0) > 0
     tag = 'bertahan' if ok else ('sampel cek kurang' if mc.get('n', 0) < 20 else 'tidak bertahan')
-    rt += (f"<div class='card'><h3>Aturan {i} <span class='tag {'ok' if ok else 'no'}'>{tag}</span></h3>"
-           f"<p>{'<br>'.join('• ' + c for c in r['conditions'])}</p><table>{MHEAD}{mrow('cari', r['m_disc'])}{mrow('cek', r['m_check'])}</table>"
-           f"<details><summary>Risiko dan ketahanan</summary><table>{RHEAD}{risk('cari', r['m_disc'])}{risk('cek', r['m_check'])}</table></details></div>")
+    fr = FIN['rules'][i - 1] if FIN else None
+    ftag = '' if not fr else (f" <span class='tag {'ok' if fr['label'] == 'bertahan' else 'no'}'>uji akhir: {fr['label']}</span>"
+                             + ('' if fr['above_H1a'] is None else f" <span class='sub'>{'di atas' if fr['above_H1a'] else 'tidak di atas'} H1a sendiri di uji akhir</span>"))
+    rt += (f"<div class='card'><h3>Aturan {i} <span class='tag {'ok' if ok else 'no'}'>{tag}</span>{ftag}</h3>"
+           f"<p>{'<br>'.join('• ' + c for c in r['conditions'])}</p><table>{MHEAD}{mrow('cari', r['m_disc'])}{mrow('cek', r['m_check'])}{mrow('<b>uji akhir</b>', fr['m']) if fr else ''}</table>"
+           f"<details><summary>Risiko dan ketahanan</summary><table>{RHEAD}{risk('cari', r['m_disc'])}{risk('cek', r['m_check'])}{risk('uji akhir', fr['m']) if fr else ''}</table></details></div>")
+def final_section():
+    """what held in the final test: the setups, the model, the rules and the value map, each against chance"""
+    c, ch = FIN['counts'], FIN['chance']
+    rows = ''
+    for sid, st in FIN['setups'].items():
+        mm, rb_ = st['m'], st['robust']; tr = TRAIN_STATS.get(sid) or {}
+        rows += (f"<tr><td><b>{sid}</b></td><td><span class='tag {'ok' if st['label'].startswith('bertahan') else 'no'}'>{st['label']}</span></td>"
+                 f"<td class='n'>{mm['n']}</td><td class='n'>{f(mm['win%'])}%</td><td class='n'><b>{f(mm['exp%'], 2, True, True)}</b> <span class='sub'>(latihan {f(tr.get('exp%'), 2, True, True)})</span></td>"
+                 f"<td class='n'>{f(rb_.get('exp_ci%', [None])[0], 2, True, True)} s/d {f(rb_.get('exp_ci%', [None, None])[1], 2, True, True)}</td>"
+                 f"<td class='n'>{f(mm['alpha_exp%'], 2, True, True)} <span class='sub'>(latihan {f(tr.get('alpha_exp%'), 2, True, True)})</span></td>"
+                 f"<td class='n'>{f(mm['cmp_exp%'], 2, True, True)}</td><td class='n'>{f(mm['pf'], 2)}</td><td class='n'>{f(rb_.get('exp_without_top5%'), 2, True, True)}</td>"
+                 f"<td class='n'>{f(rb_.get('ess'), 0)}</td></tr>")
+    thirds = FIN['model']['setup']
+    lab = ch['rules_labels']; ra = ch['rules_above_H1a']; mo = ch['map_rows_order_held']; mc = ch['map_cells_same_side']
+    return (f"<div class='fbox'><h2 style='margin-top:0'>Hasil uji akhir (1 Juli 2025 – {FIN.get('end_of_data', '16 Desember 2026')})</h2>"
+            f"<p>Semua isi halaman ini dibekukan dari data latihan (signals/pullback/results/lock_final_H1a.json, di-commit sebelum periode akhir dibaca), "
+            f"lalu diukur sekali di periode akhir. Sinyal 1 jam di periode akhir: {th(c['signals'])} (masuk {th(c['entered'])}, selesai {th(c['resolved'])}, "
+            f"belum selesai {c['unresolved']} disisihkan). Label: <b>bertahan</b> = ≥ 20 sinyal, expectancy &gt; 0 dan alpha &gt; 0; <b>kuat</b> = batas bawah "
+            f"rentang 95% juga &gt; 0.</p>" +
+            '<table><tr><th>Setup</th><th>Label</th><th>Sinyal</th><th>Win rate</th><th>Expectancy</th><th>Rentang 95%</th><th>Alpha expectancy</th>'
+            '<th>Exp. candle acak</th><th>Profit factor</th><th>Tanpa 5 terbaik</th><th>ESS</th></tr>' + rows + '</table>'
+            f"<p><b>Model skor, sinyal {s['setup']} per sepertiga</b> (batas dari latihan): expectancy "
+            + ' / '.join(f"{t['third'].replace('skor ', '')} {f(t['m'].get('exp%'), 2, True, True)} ({t['n']})" for t in thirds)
+            + f". AUC populasi 1 jam {FIN['model']['auc_final_population']} (0,5 = acak).</p>"
+            f"<p><b>Aturan 1–20:</b> {lab['bertahan']} bertahan, {lab['tidak bertahan']} tidak bertahan, {lab['tidak terbaca']} tidak terbaca. "
+            f"Di atas H1a sendiri: {ra[0]} dari {ra[1]} (kalau kebetulan: separuh).</p>"
+            f"<p><b>Peta nilai:</b> di {th(mo[0])} dari {th(mo[1])} baris ({f(100 * mo[0] / max(mo[1], 1), 0)}%) kelompok terbaik di latihan tetap di atas kelompok terburuk "
+            f"di uji akhir (kalau kebetulan: 50%; baris saling terkait, jadi ini bukan {th(mo[1])} bukti terpisah). Per kotak: {th(mc[0])} dari {th(mc[1])} "
+            f"({f(100 * mc[0] / max(mc[1], 1), 0)}%) berada di sisi setup yang sama seperti di latihan.</p></div>")
+
+
 m = d['summary']
 rb = m.get('robust') or {}
 robust = ('<table><tr><th>Expectancy</th><th>Rentang 95%</th><th>ESS</th><th>Sinyal</th><th>Tanggal unik</th><th>Overlap</th><th>Overlap saham sama</th>'
@@ -120,12 +173,18 @@ robust = ('<table><tr><th>Expectancy</th><th>Rentang 95%</th><th>ESS</th><th>Sin
           f"<td class='n'>{f(rb.get('avg_concurrent'), 1)} / {rb.get('max_concurrent', '–')}</td><td class='n'>{f(rb.get('rejection%'), 0, True)}</td>"
           f"<td class='n'>{f(rb.get('capital_use%'), 0, True)}</td><td class='n'>{f(rb.get('taken_exp%'), 2, True, True)}</td>"
           f"<td class='n'>{f(rb.get('exp_without_top5%'), 2, True, True)}</td><td class='n'>{rb.get('final_signals_est', '–')}</td></tr></table>")
+fs = FIN['setups'][s['setup']] if FIN else None
 page = (page.replace('__ROBUST__', robust).replace('__MHEAD__', MHEAD).replace('__RHEAD__', RHEAD)
-        .replace('__MALL__', mrow('semua (latihan)', m['m_all'])).replace('__MDISC__', mrow('cari', m['m_disc'])).replace('__MCHECK__', mrow('cek', m['m_check']))
-        .replace('__RALL__', risk('semua (latihan)', m['m_all'])).replace('__RDISC__', risk('cari', m['m_disc'])).replace('__RCHECK__', risk('cek', m['m_check'])))
+        .replace('__MALL__', mrow('semua (latihan)', m['m_all'])).replace('__MDISC__', mrow('cari', m['m_disc']))
+        .replace('__MCHECK__', mrow('cek', m['m_check']) + (mrow('<b>uji akhir</b>', fs['m']) if fs else ''))
+        .replace('__RALL__', risk('semua (latihan)', m['m_all'])).replace('__RDISC__', risk('cari', m['m_disc']))
+        .replace('__RCHECK__', risk('cek', m['m_check']) + (risk('uji akhir', fs['m']) if fs else '')))
+page = page.replace('__FINAL__', final_section() if FIN else '').replace('__COLOUR__', (
+    '<p>Warna sel: <select id="colour"><option value="latihan">menurut latihan</option><option value="akhir">menurut uji akhir (sel dengan ≥ 10 sinyal)</option></select> '
+    '· baris tebal kecil "akhir" = alpha expectancy di uji akhir (jumlah sinyal).</p>') if FIN else '')
 html = (page.replace('__MODEL__', mt).replace('__SHAP__', sh).replace('__RULES__', rt)
         .replace('__MAPJSON__', json.dumps(d['map'], ensure_ascii=False)).replace('__TFN__', json.dumps(TFN))
-        .replace('__BASE__', str(s['m_all']['alpha_exp%'])).replace('__BASEA__', f"{s['m_all']['alpha_exp%']:+.2f}%".replace('.', ','))
+        .replace('__BASE__', str(s['m_all']['alpha_exp%'])).replace('__FBASE__', str(FIN['setups'][s['setup']]['m'].get('alpha_exp%') if FIN else 0)).replace('__BASEA__', f"{s['m_all']['alpha_exp%']:+.2f}%".replace('.', ','))
         .replace('__ID__', s['setup']).replace('__NAME__', s['name']).replace('__N__', str(s['n'])).replace('__ND__', str(s['n_disc']))
         .replace('__NC__', str(s['n_check'])).replace('__W__', str(s['works'])).replace('__C__', str(s['cmp']))
         .replace('__AD__', sign(s['alpha_disc'])).replace('__AC__', sign(s['alpha_check'])).replace('__AUC__', str(d['model']['auc_check_population']))

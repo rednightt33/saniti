@@ -1,0 +1,986 @@
+{
+ "counts": {
+  "signals": 7279,
+  "entered": 6977,
+  "resolved": 6893,
+  "unresolved": 84,
+  "with_comparator": 6971
+ },
+ "months": 17.51,
+ "population": 6888,
+ "setups": {
+  "H1a": {
+   "m": {
+    "n": 157,
+    "win%": 44.59,
+    "win_lo%": 37.03,
+    "win_hi%": 52.4,
+    "avg_win%": 10.54,
+    "avg_loss%": -7.38,
+    "payoff": 1.43,
+    "exp%": 0.61,
+    "pf": 1.15,
+    "cmp_exp%": -1.61,
+    "alpha_exp%": 2.22,
+    "hold_days": 7.53,
+    "exp_per_day%": 0.08,
+    "max_loss_streak": 16,
+    "max_dd%": 150.85,
+    "worst%": -22.11,
+    "top5_share%": 20.3,
+    "exp_by_year%": {
+     "2025": 1.73,
+     "2026": 0.47
+    },
+    "stocks_pos%": 52.94,
+    "per_month": 8.97
+   },
+   "robust": {
+    "exp_ci%": [
+     -2.54,
+     3.72
+    ],
+    "ess": 44.2,
+    "unique_dates": 71,
+    "overlap%": 97.5,
+    "same_ticker_overlap%": 24.2,
+    "avg_concurrent": 3.81,
+    "max_concurrent": 24,
+    "rejection%": 12.7,
+    "capital_use%": 26.6,
+    "taken_exp%": -0.28,
+    "exp_without_top5%": -0.36,
+    "final_signals_est": 161
+   },
+   "label": "bertahan",
+   "works": 44.6,
+   "cmp": 30.0
+  },
+  "H1a+": {
+   "m": {
+    "n": 90,
+    "win%": 47.78,
+    "win_lo%": 37.76,
+    "win_hi%": 57.98,
+    "avg_win%": 10.54,
+    "avg_loss%": -6.76,
+    "payoff": 1.56,
+    "exp%": 1.51,
+    "pf": 1.43,
+    "cmp_exp%": -1.37,
+    "alpha_exp%": 2.88,
+    "hold_days": 8.37,
+    "exp_per_day%": 0.18,
+    "max_loss_streak": 8,
+    "max_dd%": 72.98,
+    "worst%": -16.63,
+    "top5_share%": 31.64,
+    "exp_by_year%": {
+     "2025": 3.86,
+     "2026": 1.18
+    },
+    "stocks_pos%": 60.0,
+    "per_month": 5.14
+   },
+   "robust": {
+    "exp_ci%": [
+     -1.71,
+     4.42
+    ],
+    "ess": 45.4,
+    "unique_dates": 52,
+    "overlap%": 92.2,
+    "same_ticker_overlap%": 24.4,
+    "avg_concurrent": 2.4,
+    "max_concurrent": 14,
+    "rejection%": 2.2,
+    "capital_use%": 22.5,
+    "taken_exp%": 1.23,
+    "exp_without_top5%": -0.09,
+    "final_signals_est": 92
+   },
+   "label": "bertahan",
+   "works": 47.8,
+   "cmp": 30.2
+  }
+ },
+ "rules": [
+  {
+   "rule": 1,
+   "n": 27,
+   "label": "bertahan",
+   "m": {
+    "n": 27,
+    "win%": 48.15,
+    "win_lo%": 30.74,
+    "win_hi%": 66.01,
+    "avg_win%": 11.8,
+    "avg_loss%": -7.2,
+    "payoff": 1.64,
+    "exp%": 1.95,
+    "pf": 1.52,
+    "cmp_exp%": -1.32,
+    "alpha_exp%": 3.27,
+    "hold_days": 5.88,
+    "exp_per_day%": 0.33,
+    "max_loss_streak": 8,
+    "max_dd%": 57.88,
+    "worst%": -14.32,
+    "top5_share%": 63.35,
+    "exp_by_year%": {
+     "2025": 5.22,
+     "2026": 1.38
+    },
+    "stocks_pos%": 66.67,
+    "per_month": 1.54
+   },
+   "works": 48.1,
+   "alpha": 16.3,
+   "above_H1a": true
+  },
+  {
+   "rule": 2,
+   "n": 52,
+   "label": "bertahan",
+   "m": {
+    "n": 52,
+    "win%": 44.23,
+    "win_lo%": 31.59,
+    "win_hi%": 57.66,
+    "avg_win%": 9.77,
+    "avg_loss%": -5.84,
+    "payoff": 1.67,
+    "exp%": 1.07,
+    "pf": 1.33,
+    "cmp_exp%": -0.79,
+    "alpha_exp%": 1.85,
+    "hold_days": 6.73,
+    "exp_per_day%": 0.16,
+    "max_loss_streak": 5,
+    "max_dd%": 48.39,
+    "worst%": -12.84,
+    "top5_share%": 42.59,
+    "exp_by_year%": {
+     "2025": 5.12,
+     "2026": 0.63
+    },
+    "stocks_pos%": 16.67,
+    "per_month": 2.97
+   },
+   "works": 44.2,
+   "alpha": 13.1,
+   "above_H1a": true
+  },
+  {
+   "rule": 3,
+   "n": 33,
+   "label": "tidak bertahan",
+   "m": {
+    "n": 33,
+    "win%": 36.36,
+    "win_lo%": 22.19,
+    "win_hi%": 53.38,
+    "avg_win%": 11.28,
+    "avg_loss%": -8.66,
+    "payoff": 1.3,
+    "exp%": -1.4,
+    "pf": 0.74,
+    "cmp_exp%": -2.47,
+    "alpha_exp%": 1.06,
+    "hold_days": 4.9,
+    "exp_per_day%": -0.29,
+    "max_loss_streak": 10,
+    "max_dd%": 90.08,
+    "worst%": -22.09,
+    "top5_share%": 62.24,
+    "exp_by_year%": {
+     "2025": 5.08,
+     "2026": -2.05
+    },
+    "stocks_pos%": 0.0,
+    "per_month": 1.88
+   },
+   "works": 36.4,
+   "alpha": 6.7,
+   "above_H1a": false
+  },
+  {
+   "rule": 4,
+   "n": 35,
+   "label": "tidak bertahan",
+   "m": {
+    "n": 35,
+    "win%": 37.14,
+    "win_lo%": 23.17,
+    "win_hi%": 53.66,
+    "avg_win%": 11.42,
+    "avg_loss%": -8.9,
+    "payoff": 1.28,
+    "exp%": -1.35,
+    "pf": 0.76,
+    "cmp_exp%": -2.91,
+    "alpha_exp%": 1.55,
+    "hold_days": 4.82,
+    "exp_per_day%": -0.28,
+    "max_loss_streak": 10,
+    "max_dd%": 91.08,
+    "worst%": -22.09,
+    "top5_share%": 57.08,
+    "exp_by_year%": {
+     "2025": 5.08,
+     "2026": -1.96
+    },
+    "stocks_pos%": 0.0,
+    "per_month": 2.0
+   },
+   "works": 37.1,
+   "alpha": 8.2,
+   "above_H1a": false
+  },
+  {
+   "rule": 5,
+   "n": 53,
+   "label": "bertahan",
+   "m": {
+    "n": 53,
+    "win%": 43.4,
+    "win_lo%": 30.95,
+    "win_hi%": 56.73,
+    "avg_win%": 9.72,
+    "avg_loss%": -5.87,
+    "payoff": 1.65,
+    "exp%": 0.89,
+    "pf": 1.27,
+    "cmp_exp%": -0.86,
+    "alpha_exp%": 1.75,
+    "hold_days": 6.59,
+    "exp_per_day%": 0.14,
+    "max_loss_streak": 6,
+    "max_dd%": 61.14,
+    "worst%": -12.84,
+    "top5_share%": 42.8,
+    "exp_by_year%": {
+     "2025": 5.12,
+     "2026": 0.45
+    },
+    "stocks_pos%": 16.67,
+    "per_month": 3.03
+   },
+   "works": 43.4,
+   "alpha": 13.1,
+   "above_H1a": true
+  },
+  {
+   "rule": 6,
+   "n": 28,
+   "label": "bertahan",
+   "m": {
+    "n": 28,
+    "win%": 46.43,
+    "win_lo%": 29.53,
+    "win_hi%": 64.19,
+    "avg_win%": 11.8,
+    "avg_loss%": -7.18,
+    "payoff": 1.64,
+    "exp%": 1.63,
+    "pf": 1.42,
+    "cmp_exp%": -1.33,
+    "alpha_exp%": 2.96,
+    "hold_days": 5.73,
+    "exp_per_day%": 0.28,
+    "max_loss_streak": 8,
+    "max_dd%": 57.88,
+    "worst%": -14.32,
+    "top5_share%": 63.35,
+    "exp_by_year%": {
+     "2025": 5.22,
+     "2026": 1.03
+    },
+    "stocks_pos%": 66.67,
+    "per_month": 1.6
+   },
+   "works": 46.4,
+   "alpha": 14.8,
+   "above_H1a": true
+  },
+  {
+   "rule": 7,
+   "n": 35,
+   "label": "tidak bertahan",
+   "m": {
+    "n": 35,
+    "win%": 37.14,
+    "win_lo%": 23.17,
+    "win_hi%": 53.66,
+    "avg_win%": 11.42,
+    "avg_loss%": -8.9,
+    "payoff": 1.28,
+    "exp%": -1.35,
+    "pf": 0.76,
+    "cmp_exp%": -2.91,
+    "alpha_exp%": 1.55,
+    "hold_days": 4.82,
+    "exp_per_day%": -0.28,
+    "max_loss_streak": 10,
+    "max_dd%": 91.08,
+    "worst%": -22.09,
+    "top5_share%": 57.08,
+    "exp_by_year%": {
+     "2025": 5.08,
+     "2026": -1.96
+    },
+    "stocks_pos%": 0.0,
+    "per_month": 2.0
+   },
+   "works": 37.1,
+   "alpha": 8.2,
+   "above_H1a": false
+  },
+  {
+   "rule": 8,
+   "n": 21,
+   "label": "bertahan",
+   "m": {
+    "n": 21,
+    "win%": 57.14,
+    "win_lo%": 36.55,
+    "win_hi%": 75.53,
+    "avg_win%": 11.81,
+    "avg_loss%": -8.77,
+    "payoff": 1.35,
+    "exp%": 2.99,
+    "pf": 1.8,
+    "cmp_exp%": -1.17,
+    "alpha_exp%": 4.16,
+    "hold_days": 6.89,
+    "exp_per_day%": 0.43,
+    "max_loss_streak": 6,
+    "max_dd%": 51.49,
+    "worst%": -14.32,
+    "top5_share%": 68.55,
+    "exp_by_year%": {
+     "2025": 7.99,
+     "2026": 2.16
+    },
+    "stocks_pos%": 66.67,
+    "per_month": 1.2
+   },
+   "works": 57.1,
+   "alpha": 24.8,
+   "above_H1a": true
+  },
+  {
+   "rule": 9,
+   "n": 37,
+   "label": "tidak bertahan",
+   "m": {
+    "n": 37,
+    "win%": 37.84,
+    "win_lo%": 24.06,
+    "win_hi%": 53.9,
+    "avg_win%": 11.05,
+    "avg_loss%": -8.6,
+    "payoff": 1.29,
+    "exp%": -1.16,
+    "pf": 0.78,
+    "cmp_exp%": -2.77,
+    "alpha_exp%": 1.6,
+    "hold_days": 4.78,
+    "exp_per_day%": -0.24,
+    "max_loss_streak": 10,
+    "max_dd%": 82.5,
+    "worst%": -22.09,
+    "top5_share%": 54.79,
+    "exp_by_year%": {
+     "2025": 5.08,
+     "2026": -1.71
+    },
+    "stocks_pos%": 0.0,
+    "per_month": 2.11
+   },
+   "works": 37.8,
+   "alpha": 9.1,
+   "above_H1a": false
+  },
+  {
+   "rule": 10,
+   "n": 36,
+   "label": "bertahan",
+   "m": {
+    "n": 36,
+    "win%": 38.89,
+    "win_lo%": 24.78,
+    "win_hi%": 55.14,
+    "avg_win%": 13.09,
+    "avg_loss%": -6.83,
+    "payoff": 1.92,
+    "exp%": 0.92,
+    "pf": 1.22,
+    "cmp_exp%": -1.16,
+    "alpha_exp%": 2.08,
+    "hold_days": 8.42,
+    "exp_per_day%": 0.11,
+    "max_loss_streak": 5,
+    "max_dd%": 42.58,
+    "worst%": -15.94,
+    "top5_share%": 61.21,
+    "exp_by_year%": {
+     "2025": 5.25,
+     "2026": 0.38
+    },
+    "stocks_pos%": 25.0,
+    "per_month": 2.06
+   },
+   "works": 38.9,
+   "alpha": 8.7,
+   "above_H1a": true
+  },
+  {
+   "rule": 11,
+   "n": 54,
+   "label": "bertahan",
+   "m": {
+    "n": 54,
+    "win%": 44.44,
+    "win_lo%": 32.0,
+    "win_hi%": 57.62,
+    "avg_win%": 9.56,
+    "avg_loss%": -5.87,
+    "payoff": 1.63,
+    "exp%": 0.98,
+    "pf": 1.3,
+    "cmp_exp%": -0.79,
+    "alpha_exp%": 1.77,
+    "hold_days": 6.55,
+    "exp_per_day%": 0.15,
+    "max_loss_streak": 6,
+    "max_dd%": 55.36,
+    "worst%": -12.84,
+    "top5_share%": 41.72,
+    "exp_by_year%": {
+     "2025": 5.12,
+     "2026": 0.56
+    },
+    "stocks_pos%": 16.67,
+    "per_month": 3.08
+   },
+   "works": 44.4,
+   "alpha": 13.3,
+   "above_H1a": true
+  },
+  {
+   "rule": 12,
+   "n": 28,
+   "label": "bertahan",
+   "m": {
+    "n": 28,
+    "win%": 46.43,
+    "win_lo%": 29.53,
+    "win_hi%": 64.19,
+    "avg_win%": 11.8,
+    "avg_loss%": -7.18,
+    "payoff": 1.64,
+    "exp%": 1.63,
+    "pf": 1.42,
+    "cmp_exp%": -1.33,
+    "alpha_exp%": 2.96,
+    "hold_days": 5.73,
+    "exp_per_day%": 0.28,
+    "max_loss_streak": 8,
+    "max_dd%": 57.88,
+    "worst%": -14.32,
+    "top5_share%": 63.35,
+    "exp_by_year%": {
+     "2025": 5.22,
+     "2026": 1.03
+    },
+    "stocks_pos%": 66.67,
+    "per_month": 1.6
+   },
+   "works": 46.4,
+   "alpha": 14.8,
+   "above_H1a": true
+  },
+  {
+   "rule": 13,
+   "n": 31,
+   "label": "bertahan",
+   "m": {
+    "n": 31,
+    "win%": 45.16,
+    "win_lo%": 29.16,
+    "win_hi%": 62.23,
+    "avg_win%": 11.4,
+    "avg_loss%": -7.04,
+    "payoff": 1.62,
+    "exp%": 1.28,
+    "pf": 1.33,
+    "cmp_exp%": -1.5,
+    "alpha_exp%": 2.78,
+    "hold_days": 5.6,
+    "exp_per_day%": 0.23,
+    "max_loss_streak": 8,
+    "max_dd%": 57.88,
+    "worst%": -14.32,
+    "top5_share%": 60.89,
+    "exp_by_year%": {
+     "2025": 5.22,
+     "2026": 0.7
+    },
+    "stocks_pos%": 66.67,
+    "per_month": 1.77
+   },
+   "works": 45.2,
+   "alpha": 14.5,
+   "above_H1a": true
+  },
+  {
+   "rule": 14,
+   "n": 35,
+   "label": "tidak bertahan",
+   "m": {
+    "n": 35,
+    "win%": 37.14,
+    "win_lo%": 23.17,
+    "win_hi%": 53.66,
+    "avg_win%": 11.42,
+    "avg_loss%": -8.9,
+    "payoff": 1.28,
+    "exp%": -1.35,
+    "pf": 0.76,
+    "cmp_exp%": -2.91,
+    "alpha_exp%": 1.55,
+    "hold_days": 4.82,
+    "exp_per_day%": -0.28,
+    "max_loss_streak": 10,
+    "max_dd%": 91.08,
+    "worst%": -22.09,
+    "top5_share%": 57.08,
+    "exp_by_year%": {
+     "2025": 5.08,
+     "2026": -1.96
+    },
+    "stocks_pos%": 0.0,
+    "per_month": 2.0
+   },
+   "works": 37.1,
+   "alpha": 8.2,
+   "above_H1a": false
+  },
+  {
+   "rule": 15,
+   "n": 36,
+   "label": "tidak bertahan",
+   "m": {
+    "n": 36,
+    "win%": 36.11,
+    "win_lo%": 22.48,
+    "win_hi%": 52.43,
+    "avg_win%": 10.39,
+    "avg_loss%": -8.41,
+    "payoff": 1.23,
+    "exp%": -1.62,
+    "pf": 0.7,
+    "cmp_exp%": -3.09,
+    "alpha_exp%": 1.46,
+    "hold_days": 3.76,
+    "exp_per_day%": -0.43,
+    "max_loss_streak": 9,
+    "max_dd%": 97.89,
+    "worst%": -22.09,
+    "top5_share%": 57.54,
+    "exp_by_year%": {
+     "2025": 5.08,
+     "2026": -2.23
+    },
+    "stocks_pos%": 0.0,
+    "per_month": 2.06
+   },
+   "works": 36.1,
+   "alpha": 7.9,
+   "above_H1a": false
+  },
+  {
+   "rule": 16,
+   "n": 39,
+   "label": "bertahan",
+   "m": {
+    "n": 39,
+    "win%": 38.46,
+    "win_lo%": 24.89,
+    "win_hi%": 54.1,
+    "avg_win%": 12.53,
+    "avg_loss%": -6.87,
+    "payoff": 1.82,
+    "exp%": 0.59,
+    "pf": 1.14,
+    "cmp_exp%": -1.22,
+    "alpha_exp%": 1.81,
+    "hold_days": 8.18,
+    "exp_per_day%": 0.07,
+    "max_loss_streak": 5,
+    "max_dd%": 48.24,
+    "worst%": -15.94,
+    "top5_share%": 59.68,
+    "exp_by_year%": {
+     "2025": 5.25,
+     "2026": 0.06
+    },
+    "stocks_pos%": 25.0,
+    "per_month": 2.23
+   },
+   "works": 38.5,
+   "alpha": 8.6,
+   "above_H1a": false
+  },
+  {
+   "rule": 17,
+   "n": 38,
+   "label": "tidak bertahan",
+   "m": {
+    "n": 38,
+    "win%": 39.47,
+    "win_lo%": 25.6,
+    "win_hi%": 55.28,
+    "avg_win%": 10.18,
+    "avg_loss%": -8.26,
+    "payoff": 1.23,
+    "exp%": -0.98,
+    "pf": 0.8,
+    "cmp_exp%": -2.37,
+    "alpha_exp%": 1.39,
+    "hold_days": 5.98,
+    "exp_per_day%": -0.16,
+    "max_loss_streak": 9,
+    "max_dd%": 65.81,
+    "worst%": -16.19,
+    "top5_share%": 64.46,
+    "exp_by_year%": {
+     "2025": 5.74,
+     "2026": -1.16
+    },
+    "stocks_pos%": 25.0,
+    "per_month": 2.17
+   },
+   "works": 39.5,
+   "alpha": 9.9,
+   "above_H1a": false
+  },
+  {
+   "rule": 18,
+   "n": 59,
+   "label": "tidak bertahan",
+   "m": {
+    "n": 59,
+    "win%": 38.98,
+    "win_lo%": 27.58,
+    "win_hi%": 51.73,
+    "avg_win%": 13.52,
+    "avg_loss%": -9.17,
+    "payoff": 1.48,
+    "exp%": -0.32,
+    "pf": 0.94,
+    "cmp_exp%": -2.42,
+    "alpha_exp%": 2.1,
+    "hold_days": 6.64,
+    "exp_per_day%": -0.05,
+    "max_loss_streak": 8,
+    "max_dd%": 93.04,
+    "worst%": -22.11,
+    "top5_share%": 41.91,
+    "exp_by_year%": {
+     "2025": 5.74,
+     "2026": -0.43
+    },
+    "stocks_pos%": 28.57,
+    "per_month": 3.37
+   },
+   "works": 39.0,
+   "alpha": 10.2,
+   "above_H1a": false
+  },
+  {
+   "rule": 19,
+   "n": 30,
+   "label": "bertahan",
+   "m": {
+    "n": 30,
+    "win%": 56.67,
+    "win_lo%": 39.2,
+    "win_hi%": 72.62,
+    "avg_win%": 12.43,
+    "avg_loss%": -8.32,
+    "payoff": 1.49,
+    "exp%": 3.44,
+    "pf": 1.95,
+    "cmp_exp%": -2.25,
+    "alpha_exp%": 5.69,
+    "hold_days": 16.02,
+    "exp_per_day%": 0.21,
+    "max_loss_streak": 3,
+    "max_dd%": 36.32,
+    "worst%": -15.94,
+    "top5_share%": 62.14,
+    "exp_by_year%": {
+     "2025": 3.72,
+     "2026": 3.34
+    },
+    "stocks_pos%": 100.0,
+    "per_month": 1.71
+   },
+   "works": 56.7,
+   "alpha": 27.9,
+   "above_H1a": true
+  },
+  {
+   "rule": 20,
+   "n": 48,
+   "label": "bertahan",
+   "m": {
+    "n": 48,
+    "win%": 37.5,
+    "win_lo%": 25.22,
+    "win_hi%": 51.64,
+    "avg_win%": 12.97,
+    "avg_loss%": -7.65,
+    "payoff": 1.69,
+    "exp%": 0.08,
+    "pf": 1.02,
+    "cmp_exp%": -1.68,
+    "alpha_exp%": 1.76,
+    "hold_days": 7.02,
+    "exp_per_day%": 0.01,
+    "max_loss_streak": 7,
+    "max_dd%": 78.03,
+    "worst%": -22.11,
+    "top5_share%": 53.84,
+    "exp_by_year%": {
+     "2025": 5.25,
+     "2026": -0.39
+    },
+    "stocks_pos%": 40.0,
+    "per_month": 2.74
+   },
+   "works": 37.5,
+   "alpha": 8.2,
+   "above_H1a": false
+  }
+ ],
+ "model": {
+  "auc_final_population": 0.51,
+  "populasi": [
+   {
+    "third": "skor rendah",
+    "n": 2453,
+    "works": 37.3,
+    "cmp": 35.2,
+    "alpha": 2.1,
+    "m": {
+     "n": 2453,
+     "win%": 37.26,
+     "win_lo%": 35.37,
+     "win_hi%": 39.19,
+     "avg_win%": 8.62,
+     "avg_loss%": -5.8,
+     "payoff": 1.49,
+     "exp%": -0.43,
+     "pf": 0.88,
+     "cmp_exp%": -0.2,
+     "alpha_exp%": -0.23,
+     "hold_days": 6.51,
+     "exp_per_day%": -0.07,
+     "max_loss_streak": 47,
+     "max_dd%": 2378.3,
+     "worst%": -30.56,
+     "top5_share%": 2.68,
+     "exp_by_year%": {
+      "2025": 0.89,
+      "2026": -2.46
+     },
+     "stocks_pos%": 39.18,
+     "per_month": 140.09
+    }
+   },
+   {
+    "third": "skor tengah",
+    "n": 2411,
+    "works": 37.0,
+    "cmp": 33.9,
+    "alpha": 3.1,
+    "m": {
+     "n": 2411,
+     "win%": 37.0,
+     "win_lo%": 35.09,
+     "win_hi%": 38.94,
+     "avg_win%": 7.99,
+     "avg_loss%": -5.83,
+     "payoff": 1.37,
+     "exp%": -0.72,
+     "pf": 0.8,
+     "cmp_exp%": -0.51,
+     "alpha_exp%": -0.21,
+     "hold_days": 5.4,
+     "exp_per_day%": -0.13,
+     "max_loss_streak": 37,
+     "max_dd%": 2670.93,
+     "worst%": -29.75,
+     "top5_share%": 2.89,
+     "exp_by_year%": {
+      "2025": 0.83,
+      "2026": -1.47
+     },
+     "stocks_pos%": 30.0,
+     "per_month": 137.69
+    }
+   },
+   {
+    "third": "skor tinggi",
+    "n": 2024,
+    "works": 39.3,
+    "cmp": 31.5,
+    "alpha": 7.8,
+    "m": {
+     "n": 2024,
+     "win%": 39.28,
+     "win_lo%": 37.17,
+     "win_hi%": 41.42,
+     "avg_win%": 9.39,
+     "avg_loss%": -6.6,
+     "payoff": 1.42,
+     "exp%": -0.32,
+     "pf": 0.92,
+     "cmp_exp%": -1.2,
+     "alpha_exp%": 0.88,
+     "hold_days": 5.59,
+     "exp_per_day%": -0.06,
+     "max_loss_streak": 39,
+     "max_dd%": 1912.23,
+     "worst%": -38.86,
+     "top5_share%": 2.91,
+     "exp_by_year%": {
+      "2025": 3.97,
+      "2026": -0.55
+     },
+     "stocks_pos%": 46.94,
+     "per_month": 115.59
+    }
+   }
+  ],
+  "setup": [
+   {
+    "third": "skor rendah",
+    "n": 55,
+    "works": 38.2,
+    "cmp": 27.8,
+    "alpha": 10.3,
+    "m": {
+     "n": 55,
+     "win%": 38.18,
+     "win_lo%": 26.52,
+     "win_hi%": 51.39,
+     "avg_win%": 6.49,
+     "avg_loss%": -5.71,
+     "payoff": 1.14,
+     "exp%": -1.05,
+     "pf": 0.7,
+     "cmp_exp%": -1.67,
+     "alpha_exp%": 0.61,
+     "hold_days": 4.01,
+     "exp_per_day%": -0.26,
+     "max_loss_streak": 13,
+     "max_dd%": 104.91,
+     "worst%": -22.11,
+     "top5_share%": 52.85,
+     "exp_by_year%": {
+      "2025": 1.73,
+      "2026": -2.3
+     },
+     "stocks_pos%": 37.5,
+     "per_month": 3.14
+    }
+   },
+   {
+    "third": "skor tengah",
+    "n": 61,
+    "works": 42.6,
+    "cmp": 34.2,
+    "alpha": 8.4,
+    "m": {
+     "n": 61,
+     "win%": 42.62,
+     "win_lo%": 31.02,
+     "win_hi%": 55.1,
+     "avg_win%": 11.8,
+     "avg_loss%": -8.07,
+     "payoff": 1.46,
+     "exp%": 0.4,
+     "pf": 1.09,
+     "cmp_exp%": -0.68,
+     "alpha_exp%": 1.07,
+     "hold_days": 8.98,
+     "exp_per_day%": 0.04,
+     "max_loss_streak": 9,
+     "max_dd%": 65.63,
+     "worst%": -16.63,
+     "top5_share%": 36.65,
+     "exp_by_year%": {
+      "2026": 0.4
+     },
+     "stocks_pos%": 66.67,
+     "per_month": 3.48
+    }
+   },
+   {
+    "third": "skor tinggi",
+    "n": 41,
+    "works": 56.1,
+    "cmp": 26.5,
+    "alpha": 29.6,
+    "m": {
+     "n": 41,
+     "win%": 56.1,
+     "win_lo%": 41.04,
+     "win_hi%": 70.11,
+     "avg_win%": 12.81,
+     "avg_loss%": -9.2,
+     "payoff": 1.39,
+     "exp%": 3.15,
+     "pf": 1.78,
+     "cmp_exp%": -2.92,
+     "alpha_exp%": 6.07,
+     "hold_days": 10.1,
+     "exp_per_day%": 0.31,
+     "max_loss_streak": 6,
+     "max_dd%": 80.04,
+     "worst%": -22.09,
+     "top5_share%": 44.79,
+     "exp_by_year%": {
+      "2026": 3.15
+     },
+     "stocks_pos%": 100.0,
+     "per_month": 2.34
+    }
+   }
+  ]
+ },
+ "chance": {
+  "map_rows_order_held": [
+   661,
+   1152,
+   0.0
+  ],
+  "map_cells_same_side": [
+   2912,
+   5298
+  ],
+  "rules_labels": {
+   "bertahan": 12,
+   "tidak bertahan": 8,
+   "tidak terbaca": 0
+  },
+  "rules_above_H1a": [
+   10,
+   20
+  ]
+ }
+}
