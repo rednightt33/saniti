@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=18f5cd516d80ab6e9de08f709cea64ec1d72fe18fb3f42fb600ea66f4000df33 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=091cee387a3219465f152b9d4f47c3b0810af5a142c12ad5d26f6eaa2fb9c660 by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -72,6 +72,7 @@ var EdgeSession = (() => {
     { key: "edge-pins-open", match: "exact", area: "local", kind: "browser", where: "shell", what: "pinned answers panel open" },
     { key: "edge-flow-open", match: "exact", area: "local", kind: "browser", where: "shell", what: "flow panel open" },
     { key: "edge-sources-open:", match: "prefix", area: "local", kind: "browser", where: "shell", what: "a Sources part opened (by its title)" },
+    { key: "edge-terminal-pins", match: "exact", area: "local", kind: "browser", where: "shell", what: "the left menu and the tab strip pinned on the Terminal ({menu, tabs}; EXEC-REFINE-17DEC RF30, UD466): pinned, a part stays; else it hides on the Terminal and shows at the window's left or top edge. Per browser: a laptop and a large screen may differ" },
     { key: "edge-last-login", match: "exact", area: "local", kind: "browser", where: "shared/edge-session.ts", what: "the identity signed in last (owner:<owner key>, else the login), to see a change of user; removed on sign-out" },
     { key: "edge-side-attach:", match: "prefix", area: "session", kind: "user", cache: true, where: "shell", what: "a passage quoted into a side chat (by conversation id)" },
     // WORKSPACE-TABS (PLAN.md, decision 6 of 2026-12-10: this browser only, never the account): the open tabs and Recently

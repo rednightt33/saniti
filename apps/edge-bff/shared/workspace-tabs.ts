@@ -292,6 +292,8 @@ export interface Words {
   tabsCount: string; duplicated: string; full: string; refreshed: string; heading: string; placeholder: string; searchLabel: string;
   pagesHeading: string; recentHeading: string; recentNone: string; recentOpen: string; noResults: string; noTickers: string;
   ago: { now: string; min: string; hour: string; day: string };
+  /** EXEC-REFINE-17DEC RF30: the strip's pin on the Terminal (the shell writes the one that applies) */
+  pinTabs: string; unpinTabs: string;
   /** a Terminal tab's price (UD194): its hover lines; {price} {date} {abs} {pct} */
   quote: { close: string; change: string; remembered: string };
   /** a tab's page while it starts (ERRORS M648, UD192 A): {name} the ticker of a Terminal tab, else the page's name */
@@ -321,6 +323,8 @@ export interface ShellLink {
 const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]!));
 const X_ICON = '<svg class="ws-x-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
 const PLUS_ICON = '<svg class="ws-x-ic ws-plus-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>';
+/** EXEC-REFINE-17DEC RF30: the pin of the strip, the shell's push pin (static/edge-app.js ROOM_PIN_D) */
+const PIN_ICON = '<svg class="room-pin-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 11.3v3.4M6 2h4l-.7 4 2.7 2.7H4l2.7-2.7z"/></svg>';
 const SEARCH_ICON = '<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg>';
 const fill = (s: string, n: number) => s.replace('{n}', String(n));
 /* the remembered figures of a tab not opened since a reload (the user 2026-12-11: "dengan icon refresh kali ya") */
@@ -386,8 +390,11 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
   const host = doc.createElement('div');
   host.className = 'app edge-ws';
   host.setAttribute('data-ws', 'off');
+  /* EXEC-REFINE-17DEC RF30 (UD466): the strip's pin at its right end, shown on the Terminal only (static/index.html
+     html[data-room-tabs]); the shell's `room` (static/edge-app.js) handles its click and writes its state and words */
   host.innerHTML = `<div class="ws-strip"><div class="ws-tabs" role="tablist" aria-label="${esc(W.strip)}"></div>
-    <button type="button" class="ws-add" aria-label="${esc(W.add)}" title="${esc(W.add)}">${PLUS_ICON}</button></div>
+    <button type="button" class="ws-add" aria-label="${esc(W.add)}" title="${esc(W.add)}">${PLUS_ICON}</button>
+    <button type="button" class="ws-room-pin" data-room-pin="tabs" aria-pressed="false" aria-label="${esc(W.pinTabs)}" title="${esc(W.pinTabs)}">${PIN_ICON}</button></div>
     <div class="ws-stage"></div>`;
   doc.body.appendChild(host);
   const strip = host.querySelector('.ws-tabs') as HTMLElement, stage = host.querySelector('.ws-stage') as HTMLElement;

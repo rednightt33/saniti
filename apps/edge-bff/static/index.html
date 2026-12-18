@@ -11400,6 +11400,43 @@ html .app .ws-q input,html .app .ws-q input:focus,html .app .ws-q input:focus-vi
 .ws-k{margin-left:auto;color:var(--text-3);font-size:11.5px}
 .ws-sep{height:1px;background:var(--border);margin:4px 0}
 .ws-toast{position:fixed;left:calc(50% + 28px);bottom:20px;transform:translateX(-50%);z-index:75;padding:8px 14px;border-radius:8px;background:var(--text);color:var(--surface);font:400 12.5px/normal var(--sans);box-shadow:var(--shadow-lg)}
+/* =====================================================================================================================
+   EXEC-REFINE-17DEC RF30 (UD466, the user 2026-12-18: "selalu di terminal, tapi ada opsi PIN kali ya baik panel kiri dan
+   atas (tab)"; go "Sesuai, bangun semua"; mockup RF30_ruang_chart_terminal.html, p2_hover_left.png and p2_hover_top.png):
+   on the Terminal the left menu and the tab strip are hidden from the start and the Terminal's frame takes their room;
+   each slides in over the page at the window's left or top edge and hides again when the pointer leaves it; pinned, it
+   stays and the frame makes room as on every other page. The state is on <html>, written by static/edge-app.js `room`:
+   data-room-menu / data-room-tabs = hidden, shown (over the page) or pinned; absent off the Terminal and on a phone.
+   Hidden is moved off the window, not display:none and not visibility:hidden, so the keyboard's focus still reaches it
+   (and shows it). Shown lies over the page with the shell's side-panel shadow (.edge-side-chat, mirrored): the frame
+   does not move.
+   ===================================================================================================================== */
+.side-nav,.ws-strip{transition:transform .16s ease}
+@media (prefers-reduced-motion:reduce){.side-nav,.ws-strip{transition:none}}
+html:is([data-room-menu="hidden"],[data-room-menu="shown"]) .app>main{margin-left:0}
+html:is([data-room-menu="hidden"],[data-room-menu="shown"]) .edge-ws{left:0}
+html:is([data-room-menu="hidden"],[data-room-menu="shown"]) .ws-toast{left:50%}
+html[data-room-menu="hidden"] .side-nav{transform:translateX(calc(-100% - 32px))}
+html[data-room-menu="shown"] .side-nav{box-shadow:12px 0 28px -18px rgb(0 0 0 / .45)}
+html.dark[data-room-menu="shown"] .side-nav{box-shadow:12px 0 28px -16px rgb(0 0 0 / .9)}
+/* the menu on the Terminal holds its pin under the logo: 4 px gaps in place of 6 give its row back (1366 x 657: the
+   visitor's account button ends where it ended without the pin) */
+html[data-room-menu] .side-nav{gap:4px}
+.side-nav>button.side-pin{width:26px;height:24px;flex:none;border-radius:var(--r-sm,6px);color:var(--text-3,var(--muted-foreground))}
+.side-nav>button.side-pin[aria-pressed="true"]{background:var(--sel,var(--secondary));color:var(--text,var(--foreground))}
+.room-pin-ic{display:block;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+html:is([data-room-tabs="hidden"],[data-room-tabs="shown"]) .app.ws-on>main{margin-top:0}
+html:is([data-room-tabs="hidden"],[data-room-tabs="shown"]) .app.slim-top.ws-on{--topbar:0px}
+html:is([data-room-tabs="hidden"],[data-room-tabs="shown"]) .ws-strip{position:absolute;left:0;right:0;top:0}
+html[data-room-tabs="hidden"] .ws-strip{transform:translateY(calc(-100% - 32px))}
+html[data-room-tabs="shown"] .ws-strip{box-shadow:0 12px 28px -18px rgb(0 0 0 / .45)}
+html.dark[data-room-tabs="shown"] .ws-strip{box-shadow:0 12px 28px -16px rgb(0 0 0 / .9)}
+/* the strip's pin at its right end, on the Terminal only (the design system's small icon button, 26 px, a 16 px icon) */
+.ws-room-pin{display:none;flex:none;width:26px;height:26px;margin:0 0 0 auto;border:0;border-radius:6px;background:none;color:var(--text-3);place-items:center;padding:0;cursor:pointer;box-shadow:none}
+html[data-room-tabs] .ws-room-pin{display:grid}
+.ws-room-pin:hover{background:var(--hover);color:var(--text)}
+.ws-room-pin[aria-pressed="true"]{background:var(--sel);color:var(--text)}
+.ws-room-pin:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}
 </style>
 </head>
 <body><div id="root"></div>

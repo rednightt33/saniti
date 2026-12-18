@@ -458,7 +458,135 @@ function terminalTf(tf) {
         try { f?.contentWindow?.postMessage({ source:"edge", type:"tf", tf }, location.origin); } catch { /* not there */ }
     }, 0);
 }
-function Shell({ route, go, children, chart = false, mobilePanelOpen = false, guest = false }) {
+/* EXEC-REFINE-17DEC RF30 (UD466, the user 2026-12-18: "selalu di terminal, tapi ada opsi PIN kali ya baik panel kiri dan
+   atas (tab)"; go "Sesuai, bangun semua"): room for the Terminal's chart on a laptop. On the Terminal (its page, or a tab
+   showing it; never on a phone, where the menu is not drawn) the left menu and the tab strip are hidden from the start
+   and the Terminal's frame takes their room. Each slides in over the page:
+   - when the pointer rests ROOM_REVEAL_MS in the band of ROOM_EDGE px along the window's left edge (the menu, 4 px) or
+     top edge (the tabs, 6 px), with no button pressed, so a pointer passing by, one leaving the window or a drag (a
+     drawing, a pan) opens nothing. The bands stop short of the Terminal's own controls (measured at 1366 x 657: its drawing
+     tools start 4 px from the frame's left edge, its toolbar's buttons 6 px from its top), so a pointer resting on one
+     never opens a part; ROUND4-T keeps them there (verification/refine17/round4-s.md, the edge rule);
+   - when the keyboard's focus enters it (a focus the browser marks :focus-visible);
+   and hides again ROOM_HIDE_MS after the pointer left it, unless the keyboard's focus is in it or one of its pops is open
+   (the account menu, a tab's menu, a tab dragged). While it shows it lies over the page: the frame does not move. Each
+   part has a pin: pinned, it stays and the frame makes room as on every other page. The pins are this browser's
+   (ROOM_KEY, a `browser` key of shared/edge-session.ts): a laptop and a large screen may differ.
+   The pointer is over the Terminal's frame most of the time, where the top document gets no event (ERRORS M611): it is
+   read in every same-origin frame document as well (the Terminal's own chart frames inside its frame included, each found
+   when the pointer enters it), and taken to the window's coordinates by the frames' offsets, read only near an edge.
+   Nothing is laid over the frame while a part is hidden: the Terminal keeps every click and drag at its edges.
+   The state is written on <html> (data-room-menu, data-room-tabs: hidden, shown or pinned), so the shell's menu in #root
+   and the tabs' host outside it follow one value; static/index.html holds the look. */
+const ROOM_KEY = "edge-terminal-pins", ROOM_EDGE = { menu: 4, tabs: 6 }, ROOM_REVEAL_MS = 300, ROOM_HIDE_MS = 300;
+// the pin (both parts): the shell's push pin drawn in the design system's 16 px box, stroke 1.6 (index.html .room-pin-ic)
+const ROOM_PIN_D = "M8 11.3v3.4M6 2h4l-.7 4 2.7 2.7H4l2.7-2.7z";
+const room = (() => {
+    const root = document.documentElement, PARTS = ["menu", "tabs"];
+    const SEL = { menu: ".side-nav", tabs: ".edge-ws .ws-strip, .edge-ws .ws-menu" };
+    const read = () => { try { const v = JSON.parse(localStorage.getItem(ROOM_KEY) || "null"); return { menu: v?.menu === true, tabs: v?.tabs === true }; } catch { return { menu: false, tabs: false }; } };
+    let on = false, pins = read(), changed = () => {};
+    const holds = { menu: new Set(), tabs: new Set() };          // what keeps a part shown: "pointer", "focus"
+    const reveal = { menu: 0, tabs: 0 }, hide = { menu: 0, tabs: 0 };
+    const docs = new WeakSet(), frames = new WeakSet();
+    const exists = part => part === "menu" ? !!document.querySelector(".side-nav") : !!document.querySelector('.edge-ws[data-ws="on"] .ws-strip');
+    const state = part => pins[part] ? "pinned" : holds[part].size ? "shown" : "hidden";
+    // a pop of the part is open: the account menu in the menu; a tab's menu or a tab being dragged on the strip
+    const popOpen = part => part === "menu" ? !!document.querySelector(".side-nav [role='menu']") : !!document.querySelector(".edge-ws .ws-menu, .edge-ws .ws-tab.drag");
+    const words = part => { const L = part === "menu" ? EdgeLabels.shell : EdgeLabels.workspace; return pins[part] ? (part === "menu" ? L.unpinMenu : L.unpinTabs) : (part === "menu" ? L.pinMenu : L.pinTabs); };
+    function paint() {
+        // the tabs' state only where the tabs are (the live site has none: its Terminal hides the menu alone)
+        for (const part of PARTS) { const name = `data-room-${part}`, v = on && (part === "menu" || exists(part)) ? state(part) : null;
+            if (v === null) root.removeAttribute(name); else if (root.getAttribute(name) !== v) root.setAttribute(name, v); }
+        // the strip's pin is drawn once by shared/workspace-tabs.ts; the menu's by the shell's render (Shell), the same words
+        for (const b of document.querySelectorAll(".ws-room-pin[data-room-pin]")) {
+            const part = b.getAttribute("data-room-pin"), w = words(part);
+            b.setAttribute("aria-pressed", String(!!pins[part])); b.setAttribute("aria-label", w); b.title = w;
+        }
+    }
+    const clear = (t, part) => { clearTimeout(t[part]); t[part] = 0; };
+    function show(part, why) { clear(hide, part); if (!holds[part].has(why)) { holds[part].add(why); paint(); } }
+    function drop(part, why) { if (holds[part].delete(why)) paint(); }
+    /* a pointer event for one part: over it (an element of it in the top document), at its edge of the window, a button
+       pressed. Over it or back at its edge while it shows: it stays. At its edge, no button pressed: it shows once the
+       pointer has rested there ROOM_REVEAL_MS. Elsewhere: a part the pointer showed hides ROOM_HIDE_MS later, unless a
+       pop of it is open */
+    function pointer(part, over, atEdge, pressed) {
+        if (pins[part] || !exists(part)) { clear(reveal, part); return; }
+        if (over || (atEdge && holds[part].has("pointer"))) { clear(reveal, part); clear(hide, part); if (over) show(part, "pointer"); return; }
+        if (atEdge && !pressed) { if (!reveal[part]) reveal[part] = setTimeout(() => { reveal[part] = 0; if (on && !pins[part]) show(part, "pointer"); }, ROOM_REVEAL_MS); return; }
+        clear(reveal, part);
+        if (holds[part].has("pointer") && !hide[part]) hide[part] = setTimeout(() => { hide[part] = 0; if (!popOpen(part)) drop(part, "pointer"); }, ROOM_HIDE_MS);
+    }
+    /* the offset of a document's window in the top window (its frames' boxes), so a frame's pointer is read in the window */
+    function offsetOf(doc) {
+        let x = 0, y = 0, w = doc.defaultView;
+        try { while (w && w !== window && w.frameElement) { const f = w.frameElement, r = f.getBoundingClientRect(); x += r.left + f.clientLeft; y += r.top + f.clientTop; w = w.parent; } }
+        catch { /* another origin: never the case */ }
+        return { x, y };
+    }
+    function onMove(e) {
+        if (!on) return;
+        const doc = e.currentTarget, top = doc === document, t = top && e.target instanceof Element ? e.target : null;
+        // near an edge only when the document's own coordinates are (a frame lies inside the window: its offset is >= 0)
+        let left = false, up = false;
+        if (e.clientX < ROOM_EDGE.menu || e.clientY < ROOM_EDGE.tabs) { const o = top ? { x: 0, y: 0 } : offsetOf(doc); left = e.clientX + o.x < ROOM_EDGE.menu; up = e.clientY + o.y < ROOM_EDGE.tabs; }
+        for (const part of PARTS) pointer(part, !!t?.closest(SEL[part]), part === "menu" ? left : up, e.buttons !== 0);
+    }
+    // the pointer left a document for the outside of the window (or for another of these documents, which reads it next):
+    // a rest at the edge starts again (a pointer going to the browser's own bars through the top edge opens nothing)
+    function onOut(e) { if (on && !e.relatedTarget) for (const part of PARTS) clear(reveal, part); }
+    function onOver(e) { if (e.target?.tagName === "IFRAME") watch(e.target); }
+    function listen(doc) {
+        if (!doc || docs.has(doc)) return;
+        docs.add(doc);
+        doc.addEventListener("pointermove", onMove, { capture: true, passive: true });
+        doc.addEventListener("pointerout", onOut, { capture: true, passive: true });
+        doc.addEventListener("pointerover", onOver, { capture: true, passive: true });
+        for (const f of doc.querySelectorAll("iframe")) watch(f);
+    }
+    function watch(f) {
+        if (!frames.has(f)) { frames.add(f); f.addEventListener("load", () => { try { listen(f.contentDocument); } catch { /* another origin */ } }); }
+        try { listen(f.contentDocument); } catch { /* another origin */ }
+    }
+    // the keyboard's focus in a part shows it; leaving it, the part hides unless the pointer holds it
+    const keyboardFocus = el => { try { return el.matches(":focus-visible"); } catch { return root.dataset.modality === "keyboard"; } };
+    document.addEventListener("focusin", e => { if (!on || !(e.target instanceof Element)) return;
+        for (const part of PARTS) if (!pins[part] && e.target.closest(SEL[part]) && keyboardFocus(e.target)) show(part, "focus"); });
+    document.addEventListener("focusout", e => { if (!on) return;
+        for (const part of PARTS) if (holds[part].has("focus") && !(e.relatedTarget instanceof Element && e.relatedTarget.closest(SEL[part]))) drop(part, "focus"); });
+    // a pin: the strip's (shared/workspace-tabs.ts) and the menu's (Shell), one click handler for both
+    document.addEventListener("click", e => { const b = e.target instanceof Element ? e.target.closest("[data-room-pin]") : null;
+        if (b && on) toggle(b.getAttribute("data-room-pin")); });
+    function toggle(part) {
+        if (!PARTS.includes(part)) return;
+        pins[part] = !pins[part];
+        try { localStorage.setItem(ROOM_KEY, JSON.stringify(pins)); } catch { /* storage off: this page only */ }
+        // unpinned with its own pin: it stays until the pointer leaves it, or the keyboard's focus does
+        const a = document.activeElement;
+        if (pins[part]) holds[part].clear();
+        else holds[part].add(a instanceof Element && a.closest(SEL[part]) && keyboardFocus(a) ? "focus" : "pointer");
+        clear(reveal, part); clear(hide, part);
+        paint(); changed();
+    }
+    return {
+        /** the Terminal shows (true) or not; `onChange` renders the shell again after a pin */
+        set(next, onChange) {
+            if (onChange) changed = onChange;
+            next = !!next;
+            if (next && !on) pins = read();
+            if (next !== on) { on = next; for (const part of PARTS) { holds[part].clear(); clear(reveal, part); clear(hide, part); } }
+            // the frames shown now (the Terminal's page, a tab's new frame) are read from here; a frame made later is found
+            // when the pointer enters it (onOver), a frame's next document when it loads (watch)
+            if (on) { listen(document); for (const f of document.querySelectorAll("iframe")) watch(f); }
+            paint();
+        },
+        pinned: part => !!pins[part],
+        words,
+        get on() { return on; },
+    };
+})();
+function Shell({ route, go, children, chart = false, mobilePanelOpen = false, guest = false, terminalRoom = false }) {
     const viewRecord = currentView;
     // track guest (decision 1 of 2026-11-19): the box the Terminal asks for when the principal does not hold a ticker, an
     // indicator or a feature it chose ({type:"locked", kind, id, name} from its frame, this origin only): sign in for a
@@ -546,6 +674,14 @@ function Shell({ route, go, children, chart = false, mobilePanelOpen = false, gu
         again = setInterval(hello, 1000);
         return () => { removeEventListener("message", onMsg); f?.removeEventListener("load", hello); clearInterval(again); };
     }, [slim, route, wsTabId]);
+    /* EXEC-REFINE-17DEC RF30 (UD466): the Terminal's room (`room`, above): on the Terminal's page or a tab showing it, not on
+       a phone. Set after this render's patch, before the browser paints: the Terminal's frame starts at its full size. */
+    const roomOn = terminalRoom && slim;
+    onLifecycle(viewRecord, "terminal-room", () => { room.set(roomOn, () => { if (appView) updateValue(appView, "wsTick", n => n + 1); }); }, [roomOn, wsOn, wsTabId]);
+    onLifecycle(viewRecord, "terminal-room-end", () => () => room.set(false), []);
+    const roomPin = roomOn && element("button", { type: "button", className: "side-pin", "data-room-pin": "menu", "aria-pressed": room.pinned("menu"),
+        "aria-label": room.words("menu"), "data-tip": room.words("menu") },
+        element("svg", { className: "room-pin-ic", viewBox: "0 0 16 16", "aria-hidden": true }, element("path", { d: ROOM_PIN_D })));
     return element("div", { className: `app ${theme === "dark" ? "dark" : ""} ${chart ? "chart-app" : ""} ${slim ? "slim-top" : ""} ${wsOn ? "ws-on" : ""}` },
         !slim && element("header", { className: "topbar", inert: mobilePanelOpen },
             element("button", { type: "button", ref: pagesRef, className: `pages-btn ${pagesOpen ? "open" : ""}`, onClick: () => setPagesOpen(!pagesOpen),
@@ -573,6 +709,7 @@ Edge.offers("monitor") && element(Button, { kind: "ghost", icon: "spark", onClic
            tooltip): the four pages in a 56 px menu on the left, under the top bar */
         element("nav", { className: "side-nav", "aria-label": "Pages", inert: mobilePanelOpen },
             slim && element("button", { type: "button", className: "side-brand", "data-tip": Edge.offers("monitor") ? "EDGE · Monitor" : "EDGE · Terminal", "aria-label": Edge.offers("monitor") ? "EDGE: Monitor" : "EDGE: Terminal", onClick: () => go(homeRoute()) }, element("span", { className: "brand-mark" }, "E")),
+            roomPin,
             slim && route === "terminal" && element("button", { type: "button", className: `side-stats ${statsOpen ? "active" : ""}`, "data-tip": !statsReady ? "Statistics: loading…" : statsOpen ? "Close Statistics" : "Open Statistics", "aria-label": "Statistics", "aria-expanded": statsOpen, "aria-disabled": !statsReady,
                 onClick: () => statsReady && termFrame()?.contentWindow?.postMessage({ source: "edge", type: "stats", open: !statsOpen }, location.origin) },
                 element("span", { className: "side-stats-chev" }, statsOpen ? "«" : "»"), element("span", { className: "side-stats-label" }, "Statistics")),
@@ -1324,14 +1461,14 @@ const conversationGroup = (iso) => { const days = Math.floor((Date.now() - new D
 // WORKSPACE-TABS: a page of the rail shown in a tab (shared/workspace-tabs.ts draws the strip and the page's frame over
 // the page area, outside #root, so no render reloads it); the rail marks the active tab's page ("" for a new tab)
 function WorkspacePage({ go, route }) {
-    return element(Shell, { route: route, go: go, chart: true },
+    return element(Shell, { route: route, go: go, chart: true, terminalRoom: route === "terminal" },
         element("main", { className: "ws-page", "aria-hidden": true }));
 }
 // EXEC-TERMINAL-API T3/T5: the terminal is its own page (/terminal-app/, built from apps/edge-bff/terminal) shown in a
 // same-origin frame under the EDGE top bar, so its stylesheet and EDGE's never mix; its data comes through
 // /api/terminal/... with this EDGE session.
 function TerminalPage({ go, guest = false }) {
-    return element(Shell, { route: "terminal", go: go, chart: true, guest },
+    return element(Shell, { route: "terminal", go: go, chart: true, guest, terminalRoom: true },
         element("main", { className: "terminal-page" },
             element("iframe", { className: "terminal-frame", src: "/terminal-app/?in=edge", title: EdgeLabels.terminal.frameTitle })));
 }
