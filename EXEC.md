@@ -27009,6 +27009,21 @@ inch sekalipun chart terasa lega."
   by TradingView" diganti logo kecil bawaan library di pojok chart (bagian P1); halaman lain dan ponsel tidak berubah; tombol
   Full screen tetap melipat Statistics, Broker activity dan Flow Timeline.
 
+**Hasil ronde 4 (go 2026-12-18 "Sesuai, bangun semua"; tiga subagent, laporan `verification/refine17/round4-t.md`, `round4-s.md`,
+`round4-u.md`, digabung ke branch sesi; belum di-deploy):**
+- RF26 dialog setelan mengambang (`terminal/src/ui/floatDialog.ts`); RF27 rel kanan di Full screen dan panel diperbesar (M942,
+  `ui/panelHold.ts`); RF28 candle 30 % (`data/priceRoom.ts`, lantai 0 di Price: UD474); RF30 bagian Terminal: kaki dihapus, logo
+  TradingView di panel harga (`app/attribution.ts`); M943 (menu di bawah garis batas panel) diperbaiki.
+- RF29 pita di kanan (M948 pita 2 px di layar pendek diperbaiki); RF30 bagian shell: menu kiri dan baris tab tersembunyi di
+  Terminal, muncul setelah 300 ms di tepi kiri (4 px) atau atas (6 px), tidak saat tombol mouse ditekan, pin per browser
+  (`edge-terminal-pins`); UD468 A efek memudar tabel Radar (M941, M947, M950).
+- RF31 pemilih Universe satu modul (`shared/uni-picker.ts`; M953-M955); RF32 geser kolom Corporate Actions (M952).
+- Cek 1:1 RF30 dengan mockup (build di harness, 1366 x 657): keadaan tersembunyi, muncul di tepi kiri dan atas, dipin dan logo sama
+  dengan mockup; beda karena keputusan user sesudahnya: tombol pin dan pita di kanan; Flow Timeline terlipat tampil sebagai
+  kepalanya di data contoh (mockup menyembunyikannya).
+- Terbuka: M944 (ikon Search markets, ronde Terminal berikutnya), M945 (cek M761 dan M845 gagal di commit awal, sebelum ronde cek
+  berikutnya), M949 (UD470). Pertanyaan baru: UD469-UD478.
+
 **RF31. Leaderboard (dan Broker P&L): dialog Universe terlalu dempet.** Kata-kata user 2026-12-18 (screenshot dialog Universe
 Leaderboard: Sector 12, Industry 58, Index 33, tiga scrollbar abu-abu, nama terpotong, baris terakhir terpotong): "table perlu
 diperbaiki bagian leader board, yang terimpact.. kamu liat scrollbar sampingnya ada 3", lalu "terlalu dempet".
