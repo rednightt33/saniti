@@ -9210,7 +9210,7 @@ in its staleness check.
 - **Lesson:** a new storage key, route or label of a lab feature is named after nothing that is a lab id; run the
   public-bundle tests with every page built before a push that adds one.
 
-### M928 — Pattern Scan: clicking a heatmap count (or a filter at the page's foot) threw the page up (found 2026-12-18 by the user, the screenshot "bug, Ketika klik 1 heatmap maka auto scroll up"; fixed in `bb3e296f`, not deployed; tested by its author only)
+### M928 — Pattern Scan: clicking a heatmap count (or a filter at the page's foot) threw the page up (found 2026-12-18 by the user, the screenshot "bug, Ketika klik 1 heatmap maka auto scroll up"; fixed in `bb3e296f`, on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); tested by its author only)
 
 - **Symptom:** a heatmap count clicked with the page scrolled down moved the page up (1440 px: scrollY 439 to 268, the
   count 60 to 231 px from the top; 1152 px: 19 px); Direction "Bearish" at the page's foot took scrollY 488 to 0.
@@ -9221,10 +9221,10 @@ in its staleness check.
   was on the screen (a held min-height on `#view` given back as the person scrolls up or the page grows; a height change
   above the control made up by the scroll). Look step B1 (heatmap at 1440, 1152, 390; Stage, Direction, Pattern, To
   breakout, search at the foot): 0 px.
-- **Status:** on the branch, not deployed; look check 39 of 39; tested by its author only (ledger `errors/M928`).
+- **Status:** on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); look check 39 of 39; tested by its author only (ledger `errors/M928`).
 - **Lesson:** a list whose height follows its rows keeps the page's height while a filter shrinks it.
 
-### M929 — Pattern Scan: the chart's zoom and pan were not smooth (C15) although its glides ran (found 2026-12-18 by the user: "kamu belum apply smooth dari page interaction MD di chart pattern scan"; fixed in `bb3e296f`, not deployed; tested by its author only)
+### M929 — Pattern Scan: the chart's zoom and pan were not smooth (C15) although its glides ran (found 2026-12-18 by the user: "kamu belum apply smooth dari page interaction MD di chart pattern scan"; fixed in `bb3e296f`, on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); tested by its author only)
 
 - **Symptom:** the chart's wheel zoom and throw felt jerky; CHART_INTERACTIONS.md's table claimed C15.
 - **Verified cause:** every frame of a glide built a new svg and hover layer and measured the crosshair's chips and tick
@@ -9235,11 +9235,11 @@ in its staleness check.
 - **Solution (`bb3e296f`):** while the view moves a frame redraws the picture only (the svg and hover layer kept, the
   chips and OHLC line once at rest); data attributes written on change; a badge keeps a free place; `model.ts` `dateTicks`
   steps once. Measured after: 1.3-2.0 ms a frame (4x: 5.4-7.6 ms, max 9-14 ms), badge hops 9 to 1. Look step G1.
-- **Status:** on the branch, not deployed; the glide-frame budget asked (CP75); tested by its author only (ledger
+- **Status:** on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); the glide-frame budget written (CP75); tested by its author only (ledger
   `errors/M929`).
 - **Lesson:** a chart's C15 row is written from a measurement of its frames, not from the module it calls.
 
-### M941 — I68 refused bars without keys past the tenth bar: their stand-in keys 'b10' sorted before 'b9' (found 2026-12-18 by the I68 settings builder; fixed in `da7fa00d`, not deployed; tested by its author only)
+### M941 — I68 refused bars without keys past the tenth bar: their stand-in keys 'b10' sorted before 'b9' (found 2026-12-18 by the I68 settings builder; fixed in `da7fa00d`, on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); tested by its author only)
 
 - **Symptom:** I68 on bars given without time keys reported no pattern (the engine refused the bars as out of order).
 - **Verified cause:** `terminal/src/lab/index.ts` `cpBars` named keyless bars 'b0', 'b1', ... 'b10', which sort as text
@@ -9248,7 +9248,7 @@ in its staleness check.
 - **Solution (`da7fa00d`):** zero-padded stand-in keys; a test that fails on the old code.
 - **Numbering:** M930 on the session branch until the merge of `main` `202b1ace` (2026-12-18), where another session's
   entry (Terminal tabs) had taken it.
-- **Status:** on the branch, not deployed; Terminal vitest 1,853; tested by its author only (ledger `errors/M941`).
+- **Status:** on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); Terminal vitest 1,853; tested by its author only (ledger `errors/M941`).
 
 ### M940 — screener-worker never slept from 16 Dec 16:14 UTC to 18 Dec 05:50 UTC: a request every 30 s from the Railway host itself (found 2026-12-18 by the user, the memory chart; root cause partly verified; the fix asked, UD463; the same finding as M925, which another session investigated in parallel: this entry holds the network evidence and the Railway support thread)
 
@@ -9310,7 +9310,7 @@ in its staleness check.
 - **Lesson:** a setting that saves cost is checked by its outcome (the service slept), not by the absence of requests in
   the application's own log.
 
-### M942 — Pattern Scan: table heads wrapped onto two lines, and a sorted head cut (found 2026-12-18 by the main agent's KNOWN SLOP probe before the check the user asked for, asked as CP77, the user's "Diperbaiki sekarang"; fixed in `a572b048`, not deployed; tested by its author only)
+### M942 — Pattern Scan: table heads wrapped onto two lines, and a sorted head cut (found 2026-12-18 by the main agent's KNOWN SLOP probe before the check the user asked for, asked as CP77, the user's "Diperbaiki sekarang"; fixed in `a572b048`, on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); tested by its author only)
 
 - **Symptom:** the probe's `label-wraps` rows on the Patterns table: 5 heads on two lines at 1440, 1152, 390 and 360 px
   (To breakout, To target, Invalidation, Age bars, Volume ÷ 20 bars); at laptop widths the columns were wider than their
@@ -9325,11 +9325,11 @@ in its staleness check.
   the pattern's name give way in turn, then the 12 px dense size; on a phone the table scrolls in its box with one-line
   heads. Look steps HD1 (every head on one line and whole at every laptop width as a screen and as a page, 390, 360, dark,
   three columns sorted) and T1 (the columns fit at 1440 and 1152): each fails on `cea2d273`.
-- **Status:** on the branch, not deployed; look check 41 of 41 on the merged branch; probe `label-wraps` 0 at the four
+- **Status:** on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); look check 41 of 41 on the merged branch; probe `label-wraps` 0 at the four
   widths (5 each before); tested by its author only (ledger `errors/M942`).
 - **Lesson:** a column's room for a mark or a head is read from the browser in the font it is drawn in, never assumed.
 
-### M943 — Pattern Scan: control rows broken apart, a title's button alone on its own line and a group split (found 2026-12-18 by the main agent's KNOWN SLOP probe, asked as CP77, the user's "Diperbaiki sekarang"; two parts found by the page's builder inside the shell's width; fixed in `a572b048`, the probe's `--shell` in `50ef1580`, not deployed; tested by its author only)
+### M943 — Pattern Scan: control rows broken apart, a title's button alone on its own line and a group split (found 2026-12-18 by the main agent's KNOWN SLOP probe, asked as CP77, the user's "Diperbaiki sekarang"; two parts found by the page's builder inside the shell's width; fixed in `a572b048`, on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`), the probe's `--shell` in `50ef1580`; tested by its author only)
 
 - **Symptom:** the probe's `control-row-lines-apart` and `control-group-split` rows: 2 at a 1152 px page, 4 at 390 and
   5 at 360 (the chart card's title row with "Open … in Terminal" alone at the right of its own line, the legend and Candles
@@ -9346,7 +9346,7 @@ in its staleness check.
   each filter's label over its control. Look step KR1 (each row's lines from one left edge, no group split, Reset never
   alone, every laptop width as a screen and as a page, 390, 360, dark): 48 failing rows on `cea2d273`, 0 now. The probe
   takes `--shell` (`50ef1580`: each desktop width again as the page's own width; CHECKLIST.md section 0).
-- **Status:** on the branch, not deployed; probe 0 failing rows at the four widths, the laptop widths and inside the shell;
+- **Status:** on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); probe 0 failing rows at the four widths, the laptop widths and inside the shell;
   tested by its author only (ledger `errors/M943`). Open part: the probe does not yet flag one item alone on a line that
   starts at the row's edge (EXEC-CHART-PATTERNS, open item; KNOWN_SLOP.md KS-36).
 - **Lesson:** a page shown in the shell is measured at its own width, the screen less the rail, as well as the screen's.

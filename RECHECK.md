@@ -177,13 +177,13 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart pattern: target pole 80% | `feature/chart-patterns-cp69b-pole-target` | A pole pattern's target is the breakout line + 0.8 x the pole; the page's own target moves by the same factor | `84397f50`, `e381b0f0`, `28caba93`, `36bcaa86` | beta |
 | Pattern Scan: timeframe 15m | `feature/pattern-scan-15m` | Pattern Scan on 15m: the worker scans it, edge-bff stores it once migration 20261218_020 is applied, the page offers it off by default | `c21899b4`, `28caba93` | beta |
 | Pattern Scan: halaman mockup v9 | `feature/pattern-scan-v9-page` | The Pattern Scan page as mockup v9: default view, pole start, menu, Candles, row scroll, heatmap filter, In play, sort line, candles from the published files | `28caba93`, `9bdd236d`, `c14aed0d` | beta |
-| Pattern Scan: jadwal 11:00/15:00, tanpa bangun saat dibuka | `feature/pattern-scan-scheduled-no-wake` | The page wakes no worker and screens nothing on open; scheduled scans at 11:00 and 15:00 WIB of every timeframe and both profiles | `98425562`, `bb3e296f` | branch |
-| Chart pattern: identitas mesin otomatis | `feature/chart-patterns-engine-identity` | The stored results' engine identity is derived from the engine's files, the formulas it loads and the worker's row rules | `98425562`, `f927ea2d` | branch |
-| Pattern Scan: 15m bawaan | `feature/pattern-scan-15m-default` | The Pattern Scan page opens on 15m, 1h, 4h and 1D | `bb3e296f` | branch |
-| Terminal I68: pilihan pola dan Status | `feature/i68-settings-types-status` | I68 settings: 36 pattern types to tick (families, quick choice), Status All/Active/Reached/Failed, Show default Every pattern, the legend | `da7fa00d` | branch |
-| Pattern Scan: timeframe yang tidak terbit | `feature/pattern-scan-unserved-timeframe` | A Screen leaves out a timeframe the publication does not serve and screens the others | `a572b048` | branch |
-| Terminal I68: arsiran pola | `feature/i68-area-every-pattern` | Every pattern I68 draws has an area; none is shaded below 8% | `9259e295` | branch |
-| Pattern Scan: pencarian | `feature/pattern-scan-search-all-columns` | The Pattern Scan search box reads every column as shown | `9259e295` | branch |
+| Pattern Scan: jadwal 11:00/15:00, tanpa bangun saat dibuka | `feature/pattern-scan-scheduled-no-wake` | The page wakes no worker and screens nothing on open; scheduled scans at 11:00 and 15:00 WIB of every timeframe and both profiles | `98425562`, `bb3e296f` | beta |
+| Chart pattern: identitas mesin otomatis | `feature/chart-patterns-engine-identity` | The stored results' engine identity is derived from the engine's files, the formulas it loads and the worker's row rules | `98425562`, `f927ea2d` | beta |
+| Pattern Scan: 15m bawaan | `feature/pattern-scan-15m-default` | The Pattern Scan page opens on 15m, 1h, 4h and 1D | `bb3e296f` | beta |
+| Terminal I68: pilihan pola dan Status | `feature/i68-settings-types-status` | I68 settings: 36 pattern types to tick (families, quick choice), Status All/Active/Reached/Failed, Show default Every pattern, the legend | `da7fa00d` | beta |
+| Pattern Scan: timeframe yang tidak terbit | `feature/pattern-scan-unserved-timeframe` | A Screen leaves out a timeframe the publication does not serve and screens the others | `a572b048` | beta |
+| Terminal I68: arsiran pola | `feature/i68-area-every-pattern` | Every pattern I68 draws has an area; none is shaded below 8% | `9259e295` | beta |
+| Pattern Scan: pencarian | `feature/pattern-scan-search-all-columns` | The Pattern Scan search box reads every column as shown | `9259e295` | beta |
 | Alert posisi: ujung kanan | `feature/exec-terminal-alerts-ud348` | UD348 C: a long or short position's alert reads up to the box's right edge and the dialog says the date | `9f841541` | beta |
 | Alt+A pada garis terpilih | `feature/exec-terminal-alerts-ud349` | UD349 A: Alt+A opens the alert of the one chosen drawing, its key shown on the menu item | `9f841541` | beta |
 | Sector Analysis: kartu Rotation map berwarna sektor | `feature/refine17-ud433` | Rotation map card: chosen sectors in their sector colour | `5591bfb53` | beta |
@@ -420,7 +420,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Pattern Scan: teks panel baris sebelumnya | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Pattern Scan: heatmap terpotong, halaman bergeser | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Alert-worker: berkas shared di image | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Chart pattern: perbaikan | EXEC-CHART-PATTERNS | 5 | 0 | 0 | 5 | 0 | 0 |
+| Chart pattern: perbaikan | EXEC-CHART-PATTERNS | 5 | 0 | 5 | 0 | 0 | 0 |
 | Tab lab: rel di tes browser | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: panel kanan Watchlist dan Alerts | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Build: halaman Alerts di image edge-bff | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -2359,11 +2359,11 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M928` | Pattern Scan: a heatmap count or a filter at the foot threw the page up | `bb3e296f` | branch | M928 | 0 |
-| `errors/M929` | Pattern Scan: the chart's zoom and pan not smooth (a new svg and label measurements every glide frame) | `bb3e296f` | branch | M929 | 0 |
-| `errors/M941` | I68 refused keyless bars past the tenth: stand-in keys b10 sorted before b9 | `da7fa00d` | branch | M941 | 0 |
-| `errors/M942` | Pattern Scan: table heads wrapped onto two lines, and a sorted head cut | `a572b048` | branch | M942 | 0 |
-| `errors/M943` | Pattern Scan: control rows broken apart, a title's button alone on its own line and a group split | `a572b048`, `50ef1580` | branch | M943 | 0 |
+| `errors/M928` | Pattern Scan: a heatmap count or a filter at the foot threw the page up | `bb3e296f` | beta | M928 | 0 |
+| `errors/M929` | Pattern Scan: the chart's zoom and pan not smooth (a new svg and label measurements every glide frame) | `bb3e296f` | beta | M929 | 0 |
+| `errors/M941` | I68 refused keyless bars past the tenth: stand-in keys b10 sorted before b9 | `da7fa00d` | beta | M941 | 0 |
+| `errors/M942` | Pattern Scan: table heads wrapped onto two lines, and a sorted head cut | `a572b048` | beta | M942 | 0 |
+| `errors/M943` | Pattern Scan: control rows broken apart, a title's button alone on its own line and a group split | `a572b048`, `50ef1580` | beta | M943 | 0 |
 
 ### Tab lab: rel di tes browser (1)
 

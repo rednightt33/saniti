@@ -38832,7 +38832,7 @@
     "bb3e296f"
    ],
    "fix_note": "app/pattern_scan.py SCHEDULE_WIB, due_slot, scheduled(), PatternStore.handled; WARMER and warm removed; pattern_scan/src/app.ts boot, api.ts stored stale; CONTRACT.md sections 4 and 6, PAGE_LOAD_ARCHITECTURE.md, CHART_PATTERNS.md",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_pattern_scan 31 (5 new, failing on the old code), the page look W1 (no /scan or poll on open) and 39 steps, edge-bff 89 on the merge",
    "status": "to_check",
    "open_row": "",
@@ -38858,7 +38858,7 @@
     "f927ea2d"
    ],
    "fix_note": "apps/pattern-worker/src/version.ts chartPatternsFiles, chartPatternsVersion, ROW_RULES_FILE; chartpatterns core.ts, engine.ts, index.ts, types.ts; CHART_PATTERNS.md sections 2 and 6",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pattern-worker 21 (version-sources fails on the old version.ts, on three deliberate breakages, and without ROW_RULES_FILE), chartpatterns 86",
    "status": "to_check",
    "open_row": "",
@@ -38883,7 +38883,7 @@
     "bb3e296f"
    ],
    "fix_note": "pattern_scan/src/app.ts scope (TFS), index.html; look S1",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: look S1 (fails on the old code: 15m off)",
    "status": "to_check",
    "open_row": "",
@@ -38908,7 +38908,7 @@
     "da7fa00d"
    ],
    "fix_note": "terminal/src/lab/index.ts, src/data/indRegistry.json (hidden_types, status), src/data/typeChoice.ts, src/app/indicators.ts segPill and the types list; registries regenerated; verification/terminal_api/terminal_look/i68_settings_check.mjs",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: Terminal vitest 1,853 (29 new, failing on the old code), i68_settings_check 65 of 65 with made-up rows, look_check11 on made-up rows (no new failure), side by side with mockup v2",
    "status": "to_check",
    "open_row": "",
@@ -38935,7 +38935,7 @@
     "170af642"
    ],
    "fix_note": "170af642 renamed the key edge.pole_starts; set aside at the merge of main 202b1ace (2026-12-18): another session fixed the same finding as ERRORS M926 (1, 2) with edge.pattern_poles (a8fe57377), kept everywhere. Its re-check is errors/M926.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only (ERRORS M927)",
    "status": "obsolete",
    "open_row": "",
@@ -38962,7 +38962,7 @@
     "bb3e296f"
    ],
    "fix_note": "pattern_scan/src/app.ts keepPlace in all(); look B1",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only (ERRORS M928)",
    "status": "waiting",
    "open_row": "",
@@ -38989,7 +38989,7 @@
     "bb3e296f"
    ],
    "fix_note": "pattern_scan/src/chart.ts (picture only while moving, chips at rest), model.ts dateTicks; look G1",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only (ERRORS M929)",
    "status": "waiting",
    "open_row": "",
@@ -39016,7 +39016,7 @@
     "da7fa00d"
    ],
    "fix_note": "terminal/src/lab/index.ts cpBars zero-padded keys; a test",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only (ERRORS M941)",
    "status": "waiting",
    "open_row": "",
@@ -39041,7 +39041,7 @@
     "a572b048"
    ],
    "fix_note": "pattern_scan/src/api.ts runServedScan, unservedOf; app.ts, heatmap.ts; tests/look/serve.mjs unavailable=; CONTRACT.md section 6",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: look S3 and five api.test.ts tests (each fails on cea2d273)",
    "status": "to_check",
    "open_row": "",
@@ -39068,7 +39068,7 @@
     "a572b048"
    ],
    "fix_note": "pattern_scan/src/model.ts, app.ts, styles; look HD1, T1",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only (ERRORS M942)",
    "status": "waiting",
    "open_row": "",
@@ -39096,7 +39096,7 @@
     "50ef1580"
    ],
    "fix_note": "pattern_scan/src/headrow.ts, app.ts, index.html, styles; look KR1; the probe --shell (50ef1580)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only (ERRORS M943)",
    "status": "waiting",
    "open_row": "",
@@ -39121,7 +39121,7 @@
     "9259e295"
    ],
    "fix_note": "terminal/src/lab/index.ts (no lines-only case), src/app/cpArea.ts, src/app/indicators.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: chart_patterns.test.ts CP80 (fails on the old code), Terminal vitest 1,873, i68_settings_check 65/65",
    "status": "to_check",
    "open_row": "",
@@ -39146,7 +39146,7 @@
     "9259e295"
    ],
    "fix_note": "pattern_scan/src/model.ts (Col.show, rowText, searchHit), table.ts cell exported, index.html placeholder",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: model.test.ts CP81 (each column's show equals its cell's text), look 41/41",
    "status": "to_check",
    "open_row": "",
