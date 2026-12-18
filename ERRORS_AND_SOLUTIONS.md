@@ -9765,12 +9765,12 @@ in its staleness check.
 - **Root cause (verified for the first):** the Terminal panel's Log foot of r2 P-04 (`f7c6457d`) formatted its counts
   with `toLocaleString`, which the Terminal's rule refuses (one formatter per option set, `data/intlCache.ts`; the
   design system's numbers come from `shared/fmt.ts`). The second is not tied to this work's code (the Screener's run
-  cancel path, `backtest.py unless_gone`, is untouched); a rerun of the failed jobs was asked to tell a flake from a defect.
+  cancel path, `backtest.py unless_gone`, is untouched); the rerun of the failed jobs passed it (a timing flake).
 - **General class:** a format of its own beside the shared one (KS-07).
 - **Solution:** the foot's counts through `shared/fmt.ts int` (`51dc1a3a`; `intl_cache.test.ts` and the alert choices
-  19 pass, typecheck). The Screener test: the rerun's result is in the status below.
+  19 pass, typecheck). The Screener test: none (it passed on the rerun).
 - **Status:** the formatter fixed in `51dc1a3a`, on the branch (a push of `main` redeploys the beta's edge-bff: asked of
-  the user); tested by its author only. The Screener test: a rerun of the failed jobs asked (run `50353804472`, attempt 2), its result to be written here.
+  the user); tested by its author only. The Screener test: a timing flake, not a defect of this work: the rerun of the failed jobs (run `50353804472`, attempt 2) passed the edge-bff job whole (job `155370925050`); edge-bff-pages failed again on the formatter alone (job `155370925706`, 1 of 1880), as `main` does not hold `51dc1a3a` yet.
 - **Lesson:** a page's new figure takes the page's shared formatter, whatever its size.
 
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
