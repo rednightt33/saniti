@@ -26,7 +26,7 @@ read-only). The contract it serves: [`apps/edge-bff/alerts/CONTRACT.md`](../edge
 
 | Route | |
 |---|---|
-| `GET /health` | open: the sites' counts (alerts, unreadable, firings waiting), whether live bars are read, the last reading |
+| `GET /health` | open: the sites' counts (alerts, unreadable, firings waiting), whether live bars are read and when the live source last answered and failed (`live_source`), the last reading (`last_cycle`, its `ms`), the budget (`cycle_budget_ms`), the readings in a row over it (`slow_cycles`) and since when (`slow_since`) |
 | `POST /v1/validate` | key: an alert's conditions checked and normalized, or `{ok: false, error}` naming the field and the fix |
 | `POST /v1/exchange` | key: the feed when it changed, the acknowledgements; answers the firings and the changed states |
 
@@ -37,7 +37,7 @@ The key is `x-alert-worker-key` = `ALERT_WORKER_KEY` (the same value as edge-bff
 `src/config.ts` lists every variable. Required: `ALERT_WORKER_KEY` (32 characters or more), `TERMINAL_URL`,
 `TERMINAL_PROXY_KEY`, `ALERT_FILE_ORIGIN` (the bucket origin, as the backtest worker's `BACKTEST_FILE_ORIGIN`). Optional:
 `LIVE_REDIS_URL` (the read-only Redis user, as edge-bff's `LIVE_REDIS_URL`; without it the alerts read the published bars
-only), `ALERT_EVAL_SECONDS` (15), `ALERT_REFRESH_SECONDS` (300), the cache and HTTP limits. A missing or invalid variable
+only), `ALERT_EVAL_SECONDS` (15), `ALERT_REFRESH_SECONDS` (300), `ALERT_CYCLE_BUDGET_MS` (5000: the longest one reading of every alert should take; EXEC-ALERT-LINE-GAP step 7), the cache and HTTP limits. A missing or invalid variable
 stops the start with a message that names it, never its value.
 
 ## Run and test
@@ -68,6 +68,16 @@ UD340 A, migration `20261217_012`), `ALERT_FILE_ORIGIN` (`${{backtest-worker.BAC
 (idx-redis-worker's read-only user, as edge-bff's `EDGE_LIVE_REDIS_URL`), `PORT` 8080. The beta's edge-bff holds
 `ALERT_WORKER_URL` and `ALERT_WORKER_KEY`; the live site's does not yet (UD341: one worker for both sites, or
 `alert-worker-live` reading `terminal-api-live`).
+
+## Reading time against its budget (EXEC-ALERT-LINE-GAP step 7)
+
+The user, 2026-12-18: "waktu putaran di /health worker dan peringatan Telegram bila melewati anggaran". Each finished
+reading is counted once against `ALERT_CYCLE_BUDGET_MS` (`src/server.ts` `CycleBudget`, by the loop's tick and by
+`/health`): one over it adds one to `slow_cycles` (`slow_since` is the first one's start), one within it sets both back
+to 0 and null. The log says `alert_cycle_over_budget` at the first reading over and `alert_cycle_within_budget` at the
+first within after a run. The beta's edge-bff reads `/health` every minute and tells Telegram at three readings in a
+row over the budget, at a live source failing for five minutes, and when both are normal again
+(`apps/edge-bff/app/alert_health.py`). The load test (`scripts/loadtest.ts`) measures the same `ms`.
 
 ## Limits known now
 
