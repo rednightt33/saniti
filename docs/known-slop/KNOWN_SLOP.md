@@ -973,6 +973,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M953 | Alert delivery: two windows for one decision, a schedule's end minute, a process's own page mark, a queued email read as sent | KS-23, KS-27, KS-21 |
 | M954 | The Alerts page and panel: a Log keeping rows that left its period, following a firing late, hiding that more fired | KS-24, KS-11 |
 | M955 | The alert dialog: a focus key shared by two conditions, a line's label twice in a name | KS-11, KS-07 |
+| M956 | CI red: a new capability without the count test, a page's import walk reading a comment as an import | KS-24, KS-29 |
 
 ### Checker findings with no ERRORS entry
 

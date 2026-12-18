@@ -9735,6 +9735,24 @@ in its staleness check.
 - **Status:** fixed in `afcf6a90`, on the branch; tested by its author only (Terminal `alertChoices.test.ts` 12 pass).
 - **Lesson:** a focus or selection key is unique on the page, not in its component.
 
+### M956 — CI red on `main` after the ALERT-LINE-GAP beta deploy (Backend tests, edge-bff job): the plan catalog's capability count, and a comment read as an import (found 2026-12-18 in the CI read at the end of the check round's fixes, run `50325773855` on `0ca09496`; fixed in `7c035c7d`, on the branch; tested by its author only)
+
+- **Symptom:** run `50325773855`, job edge-bff: 2 failed, 1713 passed. `tests/test_plan_catalog.py::test_every_seed_capability_has_a_plain_meaning`
+  counted 81 capabilities where it held 80; `tests/test_backtest.py::test_the_image_builds_the_backtest_page_beside_the_sources_it_imports`
+  found a package `', before '` imported by `screener/src/entries.ts`. (The red of `02e8454b`, run `50252505568`, three
+  tests on I68 in `static/edge-session.js`, is ERRORS M926/M927, fixed before `0ca09496`.)
+- **Root cause (verified):** the migration `20261218_030` (UD465) added `terminal.line_alerts_max` without the count test
+  that lists every capability; the import walks of the Backtest and Screener page tests matched `from "..."` in a comment
+  (`entries.ts`: after "% distance from", before "Close above"), written by step 6.
+- **General class:** a new item without the test that lists every such item (KS-24); a check that reads prose as code
+  (KS-29).
+- **Solution:** the count is 81 with its line; both walks read the specifiers through `tests/import_walk.py`, which leaves
+  block and line comments out (one rule for the two tests).
+- **Status:** fixed in `7c035c7d`, on the branch; tested by its author only (`test_plan_catalog.py` 17 pass, the two walks
+  pass).
+- **Lesson:** a capability, a tab or a file the tests count is added with its count in the same commit; a scanner of
+  source text strips comments first.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',
