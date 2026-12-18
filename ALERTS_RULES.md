@@ -141,7 +141,9 @@ alert diberi tanda jam. Sebaliknya, menghapus alert **tidak** menghapus gambarny
   sebelumnya (misalnya sesudah worker atau EDGE dimulai ulang) tetap tampil, dengan tanda terlambat; yang lebih tua dari
   1 jam hanya masuk Log dan titik merah. Server dan browser memakai batas yang sama (pemeriksaan 18 Des, D-01). Log di
   halaman Alerts dan panel kanan Terminal ikut diperbarui saat toast muncul, tanpa menunggu satu menit (P-03).
-- **Notifikasi browser**: hanya selama ada tab EDGE terbuka (keputusan 5A), dan muncul bila tab itu sedang tidak dilihat.
+- **Notifikasi browser**: hanya selama ada tab EDGE terbuka (keputusan 5A); muncul juga bila tab itu sedang dilihat
+  (UD468 B, 18 Des). Alert yang hanya memakai notifikasi browser (toast mati) juga memunculkan toast di tab yang sedang
+  dilihat (UD468 A), supaya tidak terlewat.
   Izinnya diminta dari browser (tombol Allow di Notification settings, atau saat menyimpan alert dengan pilihan browser).
 - **Bunyi**: Chime, Bell, atau Pop, dimainkan bersama toast atau notifikasi browser yang terkirim. Dibuat oleh browser
   sendiri (tanpa file suara). Browser baru mengizinkan bunyi sesudah ada klik atau tombol keyboard di halaman, jadi EDGE

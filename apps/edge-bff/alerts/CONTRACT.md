@@ -198,7 +198,7 @@ Public (session; writes with the CSRF header, the `/api/v1/terminal/layouts` way
 | `GET/PATCH/DELETE /api/v1/alerts/{id}` | read; change any field but the ticker (the dialog's Save, a pause or resume; a change of conditions, timeframe or trigger is read by the worker first and starts the alert afresh); delete |
 | `POST /api/v1/alerts/bulk` | pause, resume, delete many |
 | `GET /api/v1/alerts/log?days=&ticker=`, `POST /api/v1/alerts/log/read`, `GET /api/v1/alerts/log.csv` | the log |
-| `GET /api/v1/alerts/stream` | server-sent events of the account's firings (`event: fired`, the log row with `sent`, the alert's `sound` and `data_words`), for the shell's toast, browser notification and sound (`static/edge-app.js` alertNotices: a toast for `sent.toast` = sent, a browser notification for `sent.browser` = sent while EDGE is not seen, the sound with either) |
+| `GET /api/v1/alerts/stream` | server-sent events of the account's firings (`event: fired`, the log row with `sent`, the alert's `sound` and `data_words`), for the shell's toast, browser notification and sound (`static/edge-app.js` alertNotices: a toast for `sent.toast` = sent, and for `sent.browser` = sent on the tab being looked at (UD468 A), a browser notification for `sent.browser` = sent whether EDGE is seen or not (UD468 B), the sound with either; only rows with `show`, check round r2 D-01) |
 | `GET/PUT /api/v1/alerts/settings` | notification defaults, schedule, last panel |
 
 Private, edge-bff to the alert-worker (the backtest worker's way: edge-bff is the client, the worker reaches nothing;

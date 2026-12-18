@@ -41365,12 +41365,14 @@
    "errors": [
     "M953"
    ],
-   "fix_commits": [],
-   "fix_note": "ERRORS M953: asked: the user decides",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS \"Pending decisions\" UD468",
+   "fix_commits": [
+    "ce6e3bef"
+   ],
+   "fix_note": "ERRORS M953: the user's UD468 \"468 a dan b jalankan\" (2026-12-18): a toast on the tab being looked at (A) and the browser notification there too (B)",
+   "runs_on": "branch",
+   "author_test": "By its author only: edge-bff tests/test_alerts_page.py ud468 in Chromium (fails on the shell before it)",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
    "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
    "tested_out_by": "none",

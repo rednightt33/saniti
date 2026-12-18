@@ -197,7 +197,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: baris footer dan logo TradingView | `feature/terminal-footer-attribution-logo` | The Terminal's footer row removed; the chart library's attribution logo on the price chart | `90f2b41c` | beta |
 | Alert worker: garis Flow intraday dan cek malam | `feature/alert-flow-intraday` | An alert on the bars and the broker data read on the live bar against the T-1 Flow line, and again on the day's data | `d811d20f`, `bb5a91cb` | beta |
 
-## Menunggu uji ulang: 810 item
+## Menunggu uji ulang: 811 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -433,7 +433,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Sector Analysis: satu warna kuadran Weakening | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Alert: mesin | EXEC-TERMINAL-ALERTS | 3 | 0 | 0 | 3 | 0 | 0 |
 | Alert: kecepatan dan kesehatan worker | EXEC-TERMINAL-ALERTS | 6 | 0 | 0 | 6 | 0 | 0 |
-| Alert: pengiriman | EXEC-TERMINAL-ALERTS | 5 | 0 | 0 | 5 | 0 | 0 |
+| Alert: pengiriman | EXEC-TERMINAL-ALERTS | 6 | 0 | 0 | 6 | 0 | 0 |
 | Alert: dialog | EXEC-TERMINAL-ALERTS | 2 | 0 | 0 | 2 | 0 | 0 |
 | Alert: halaman, panel, Screener/Backtest | EXEC-TERMINAL-ALERTS | 4 | 0 | 0 | 4 | 0 | 0 |
 | Alert: CI | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
@@ -2386,7 +2386,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `check/agents_20261218-alerts-r2/L-05` | A failing terminal-api is silent and asked again at every 15 s cycle per ticker; the stale published bars are served with no log and no health flag | `b24197cd` | branch | M952 | 0 |
 | `check/agents_20261218-alerts-r2/L-06` | Waiting firings beyond PENDING_MAX (5000) per site are dropped silently, oldest first | `b24197cd` | branch | M952 | 0 |
 
-### Alert: pengiriman (5)
+### Alert: pengiriman (6)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -2395,6 +2395,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `check/agents_20261218-alerts-r2/D-04` | After an edge-bff restart or during a deploy overlap, firings are 'no_page' although the person's tab is open | `19611c32` | branch | M953 | 0 |
 | `check/agents_20261218-alerts-r2/D-05` | No audio unlock: a tab never clicked after load may play no alert sound | `19611c32` | branch | M953 | 0 |
 | `check/agents_20261218-alerts-r2/D-06` | Email 'sent' means queued: a once alert with email as its only reaching channel is spent although the email may fail later | `f7c6457d` | branch | M953 | 0 |
+| `check/agents_20261218-alerts-r2/D-07` | A browser-only alert (toast off) on a focused tab shows nothing but counts as sent and spends a once alert | `ce6e3bef` | branch | M953 | 0 |
 
 ### Alert: dialog (2)
 
@@ -2422,17 +2423,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 810 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 811 |
 | `fixed` | diuji ulang agen lain: beres | 351 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 2 |
-| `open` | belum diperbaiki | 120 |
+| `open` | belum diperbaiki | 119 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 9 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 171 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 56 |
 | **Total** | | **1545** |
 
-Dari 120 baris `open`, 51 punya baris pemilik di PLAN.md atau EXEC.md dan 69 belum
+Dari 119 baris `open`, 50 punya baris pemilik di PLAN.md atau EXEC.md dan 69 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

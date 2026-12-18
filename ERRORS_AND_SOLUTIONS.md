@@ -9671,7 +9671,7 @@ in its staleness check.
 - **Lesson:** a loop that reads outside sources says, in its health, how long its current turn has run and when each
   source last answered.
 
-### M953 — Alert delivery: a late firing the server called sent showed nothing, a schedule's end minute muted the closing bar, firings after a restart were "no page", a queued email read as sent, sounds not unlocked (found 2026-12-18 by check round agents_20261218-alerts-r2, D-01, D-02, D-04, D-05, D-06; D-03 and D-07 asked as UD467 and UD468; fixed in `f7c6457d` and `19611c32`, on the branch; tested by its author only)
+### M953 — Alert delivery: a late firing the server called sent showed nothing, a schedule's end minute muted the closing bar, firings after a restart were "no page", a queued email read as sent, sounds not unlocked (found 2026-12-18 by check round agents_20261218-alerts-r2, D-01, D-02, D-04, D-05, D-06, D-07; D-03 asked as UD467; fixed in `f7c6457d`, `19611c32` and, D-07 by the user's UD468 "a dan b", `ce6e3bef`, on the branch; tested by its author only)
 
 - **Symptom:** D-01 (high): a firing read 10 to 60 minutes before it reached the stream (a worker restart, an edge-bff
   outage) was marked sent and spent a "Once only" alert, but the shell showed no toast, no sound and no notification.
@@ -9695,10 +9695,13 @@ in its staleness check.
   waits `PAGE_SEEN_SECONDS` after a start, the time the tabs take to reconnect and mark. D-05: the context is made and
   resumed on the first click or key in EDGE, its pages' frames included. D-06: `mailer.ON_UNSENT` turns the firing's
   email from "sent" to `email_failed`, `email_suppressed` or `email_expired` when its outbox row ends unsent (the alert
-  stays as apply left it, as D2-05 decided for an email that cannot go). D-03 and D-07: asked (UD467, UD468 in EXEC.md).
-- **Status:** D-01, D-02 and D-06 fixed in `f7c6457d`, D-04 and D-05 in `19611c32`, on the branch; tested by its author
-  only (`tests/test_alerts.py` r2 d01, d02, d04, d06; `tests/test_alerts_page.py` 4 pass in Chromium; D-05 has no headless
-  measure: Chromium starts audio contexts running); D-03 and D-07 open (the user's decisions).
+  stays as apply left it, as D2-05 decided for an email that cannot go). D-07: the user's UD468 (2026-12-18, "468 a dan b
+  jalankan"): on a tab being looked at, a firing whose alert sends a browser notification and no toast shows a toast (A),
+  and the browser notification shows there too (B; UD332 5A had it only for a tab not looked at). D-03: asked (UD467).
+- **Status:** D-01, D-02 and D-06 fixed in `f7c6457d`, D-04 and D-05 in `19611c32`, D-07 in `ce6e3bef`, on the
+  branch; tested by its author only (`tests/test_alerts.py` r2 d01, d02, d04, d06; `tests/test_alerts_page.py` 5 pass in
+  Chromium, ud468 failing on the shell before it; D-05 has no headless measure: Chromium starts audio contexts running);
+  D-03 open (the user's decision, UD467).
 - **Lesson:** when the server decides whether something reached the person, the browser shows by the server's verdict,
   not by a clock of its own.
 
