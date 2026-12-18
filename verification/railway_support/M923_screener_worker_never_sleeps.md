@@ -79,7 +79,8 @@ What we checked against it (2026-12-18, 06:30-06:35 UTC):
 - Not found in the flows we can read: ICMP. `flows{service=screener-worker protocol!=tcp protocol!=udp}` from 17 Dec 12:00
   UTC returns only rows of protocol `unknown` in the ingress direction (replies of terminal-api to the worker's own
   requests, and the interface's IPv6 multicast signals when the container starts); the old deployment `6bf853cc` sent no
-  non-TCP packet between 17 Dec 18:08 and 18 Dec 05:24 UTC except none at all (DNS only while it worked). The worker's code
+  non-TCP packet at all between 17 Dec 18:08 and 18 Dec 05:24 UTC (DNS queries only while it worked, before and
+  after). The worker's code
   has no ping (`apps/screener-worker/src`, no `child_process`), and its image has no HEALTHCHECK.
 
 Follow-up for the reply (add to the message when it is sent):
