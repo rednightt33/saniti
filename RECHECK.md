@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 160 item
+## Fitur baru menunggu cek pertama: 164 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -185,8 +185,12 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Broker P&L: kartu biaya membingkai periode baru | `feature/refine17-ud423` | Close and avg cost card frames the new period after Alt+B | `7856a388d` | beta |
 | Terminal multi-chart: setelan chart 2-4 per tab | `feature/refine17-ud424` | Charts 2-4 settings per workspace tab | `0cee09f62` | beta |
 | Terminal: pilihan EDGE algo sebagai Both | `feature/refine17-ud428` | EDGE algo picks added as Both | `62eec6b15`, `14f6edf29` | beta |
+| Sector Analysis: kartu Rotation map berwarna sektor | `feature/refine17-ud433` | Rotation map card: chosen sectors in their sector colour | `5591bfb53` | beta |
+| Warna sektor Technology di mode gelap | `feature/refine17-ud434` | Technology dark variant | `25f4eadcc` | beta |
+| Tab workspace: duplikat menyalin setelan | `feature/refine17-ud439` | A duplicated tab starts from its source tab | `80085f6fc`, `d5b6a280a` | beta |
+| Terminal: tombol kepala jendela Broker inventory | `feature/refine17-ud442` | The window head as the mockup: Pop in and Close | `b6f008f42`, `1884cfbf0` | beta |
 
-## Menunggu uji ulang: 761 item
+## Menunggu uji ulang: 768 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -372,7 +376,6 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: pesan alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Ikon di dalam badge | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tab lab: hak teaser | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Alert: jenis output I68 | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Halaman: tombol terpilih (segmented) di mode gelap | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Sector Analysis: warna sektor dan model klik jendela | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tabel dan Terminal: garis batas kolom yang bisa digeser | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -404,6 +407,14 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tabel: scrollbar mendatar dihitung (table-fit) | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal dan Leaderboard: sama 1:1 dengan mockup yang disetujui | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Pattern Scan: rute dan data terminal-api | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Sector Analysis: kata "Clicked" di legenda Rank change pada layar sentuh | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Tab workspace: nomor tab unik di semua jendela | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Tab workspace: tab duplikat membawa setelan asalnya | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal multi-chart: susunan tab ditulis saat pertama dibuka | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Corporate Actions: kepala panel History satu baris | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Broker P&L: tabel Stocks baris utuh | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal alert: pilihan yang tidak bisa dibaca mesin alert | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Tes edge-bff sesudah CP53 B, M841, CP56 | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2034,12 +2045,6 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M852-3` | Pattern Scan, a lab tab, had no teaser flag that the tab-state test asks of every tab | `a1889131` | beta | M852 | 0 |
 
-### Alert: jenis output I68 (1)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `errors/M852-4` | I68's two outputs had no alert kind, which test_alert_output_kinds asks of every indicator output | `bb234cdf` | beta | M852 | 0 |
-
 ### Halaman: tombol terpilih (segmented) di mode gelap (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
@@ -2226,21 +2231,69 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M852-5` | The relay walk of test_decisions_small could not reach the Pattern Scan routes (guarded, but not relaying terminal-api) | `b480d92e` | beta | M852 | 0 |
 
+### Sector Analysis: kata "Clicked" di legenda Rank change pada layar sentuh (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M874` | The Sector Rank change legend wrote a mouse word outside tap() | `85d1c5c49`, `2590b713e`, `ca348eb10`, `6f114db6b`, `2439340de`, `21e52fe31`, `9e5914c6b` | beta | M874 | 0 |
+
+### Tab workspace: nomor tab unik di semua jendela (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M875` | Workspace tab ids repeated across windows and after a reload | `80085f6fc` | beta | M875 | 0 |
+
+### Tab workspace: tab duplikat membawa setelan asalnya (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M876` | A duplicated tab opened on the shared settings | `80085f6fc`, `d5b6a280a` | beta | M876 | 0 |
+
+### Terminal multi-chart: susunan tab ditulis saat pertama dibuka (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M877` | A tab with no own ml.grid entry followed the tab written last | `80085f6fc` | beta | M877 | 0 |
+
+### Corporate Actions: kepala panel History satu baris (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M885` | History head broke onto two lines | `a1c6c13a5` | beta | M885 | 0 |
+
+### Broker P&L: tabel Stocks baris utuh (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M898` | Stocks table cut its last row | `0cdf943c0` | beta | M898 | 0 |
+
+### Terminal alert: pilihan yang tidak bisa dibaca mesin alert (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M893` | The alert dialog offered outputs the alert-worker cannot read | `2590b713e`, `ca348eb10` | beta | M893 | 0 |
+
+### Tes edge-bff sesudah CP53 B, M841, CP56 (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M894` | Five edge-bff tests kept the shape before another execution's change | `6f114db6b`, `2439340de`, `21e52fe31`, `9e5914c6b` | beta | M894 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 761 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 768 |
 | `fixed` | diuji ulang agen lain: beres | 253 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 13 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 1 |
 | `open` | belum diperbaiki | 112 |
 | `accepted` | diterima user apa adanya | 10 |
-| `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 160 |
+| `obsolete` | tidak berlaku lagi | 6 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 164 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 35 |
-| **Total** | | **1350** |
+| **Total** | | **1362** |
 
 Dari 112 baris `open`, 47 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

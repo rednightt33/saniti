@@ -15,6 +15,13 @@ export interface WinOptions {
   onDock?: () => void;                                  // "Back to panel"
   onClose?: () => void;                                 // after the window is gone (closed or docked)
   onResize?: () => void;                                // after its size changed
+  /** UD442 B (the user 2026-12-18, "B"; the 1:1 check with the final mockup,
+      verification/broker_inventory_window/EDGE_mockup_broker_inventory_window_final.html): the head's buttons.
+      'terminal' (the default, every window but one): pin, "Back to panel" (with onDock) and close.
+      'popin' (the Broker inventory window, as its mockup): "Pop in" (the dock: the window goes back into the right panel,
+      the mockup's ⤢ drawn as the design system's expand icon) and Close, both 16 px with a 1.6 stroke; no pin, so the
+      window is never pinned (a pin kept from before included: nothing could take it off) */
+  head?: 'terminal' | 'popin';
 }
 export interface Win { el: HTMLElement; body: HTMLElement; setSub(html: string): void; close(): void; front(): void }
 
@@ -38,7 +45,11 @@ onEveryDispose(() => { open.clear(); order = []; dim = null });     // EXEC-TERM
 const ICON = {
   pin:'<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5h4M7 2.5v4L4.5 9h7L9 6.5v-4M8 9v4.5"/></svg>',
   dock:'<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l8 8M12 6.5V12H6.5"/></svg>',
-  close:'<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>'
+  close:'<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
+  /* UD442 B: the 'popin' head's two, in the design system's icon style (16 px, stroke 1.6; its sprite's #i-expand and #i-x,
+     .claude/skills/edge-design-system/assets/icons.svg): the ⤢ of the mockup's "Pop in", the ✕ of its "Close" */
+  popin:'<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5L9 7M2.5 13.5L7 9"/></svg>',
+  close16:'<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>'
 };
 
 const restack = () => order.forEach((id, k) => {
@@ -55,6 +66,19 @@ export function clampBox(b: { x: number; y: number; w: number; h: number }, vw: 
   return { x:Math.round(x), y:Math.round(y), w:Math.round(w), h:Math.round(h) };
 }
 
+/** the buttons of a window's head, in their order: the window's own tools, then pin, dock and close ('terminal'), or (UD442 B,
+    'popin') Pop in and Close only */
+export function headButtons(o: Pick<WinOptions, 'title' | 'tools' | 'onDock' | 'head'>): string {
+  const tools = (o.tools || []).map(t => `<button type="button" class="fw-btn" data-tool="${t.act}" title="${t.label}" aria-label="${t.label}">${t.icon}</button>`).join('');
+  const popin = o.head === 'popin';
+  const dock = !o.onDock ? '' : popin ? `<button type="button" class="fw-btn" data-act="dock" title="Pop in" aria-label="Pop in ${o.title} to the right panel">${ICON.popin}</button>`
+    : `<button type="button" class="fw-btn" data-act="dock" title="Back to panel" aria-label="Back to panel">${ICON.dock}</button>`;
+  return `${tools}
+      ${popin ? '' : `<button type="button" class="fw-btn" data-act="pin" aria-pressed="false">${ICON.pin}</button>`}
+      ${dock}
+      <button type="button" class="fw-btn" data-act="close" title="Close" aria-label="Close ${o.title} window">${popin ? ICON.close16 : ICON.close}</button>`;
+}
+
 export function openWin(o: WinOptions): Win {
   const had = open.get(o.id);
   if (had) { had.front(); return had }
@@ -64,21 +88,19 @@ export function openWin(o: WinOptions): Win {
   let box = clampBox({ x:saved.x ?? o.x, y:saved.y ?? o.y, w:saved.w ?? o.w, h:saved.h ?? o.h }, innerWidth, innerHeight, minW, minH);
   const el = document.createElement('section');
   el.className = 'fw'; el.dataset.win = o.id; el.setAttribute('role', 'region'); el.setAttribute('aria-label', o.title + ' window');
-  const tools = (o.tools || []).map(t => `<button type="button" class="fw-btn" data-tool="${t.act}" title="${t.label}" aria-label="${t.label}">${t.icon}</button>`).join('');
-  el.innerHTML = `<header class="fw-head"><strong>${o.title}</strong><span class="fw-sub"></span><span class="fw-tools">${tools}
-      <button type="button" class="fw-btn" data-act="pin" aria-pressed="false">${ICON.pin}</button>
-      ${o.onDock ? `<button type="button" class="fw-btn" data-act="dock" title="Back to panel" aria-label="Back to panel">${ICON.dock}</button>` : ''}
-      <button type="button" class="fw-btn" data-act="close" title="Close" aria-label="Close ${o.title} window">${ICON.close}</button></span></header>
+  el.innerHTML = `<header class="fw-head"><strong>${o.title}</strong><span class="fw-sub"></span><span class="fw-tools">${headButtons(o)}</span></header>
     <div class="fw-body"></div><div class="fw-grip" aria-hidden="true"></div>`;
   dimPage(true);                                                    // R6: under the window (its z-index is below every window's)
   document.body.appendChild(el);
   const head = el.querySelector('.fw-head') as HTMLElement, body = el.querySelector('.fw-body') as HTMLElement;
-  const pinBtn = el.querySelector('[data-act=pin]') as HTMLElement;
+  const pinBtn = el.querySelector('[data-act=pin]') as HTMLElement | null;    // none on a 'popin' head
   const place = () => { el.style.left = box.x + 'px'; el.style.top = box.y + 'px'; el.style.width = box.w + 'px'; el.style.height = box.h + 'px' };
   const save = () => store.set('ml.win.' + o.id, JSON.stringify({ ...box, pin:el.classList.contains('pinned') }));
   const setPin = (p: boolean) => {
-    el.classList.toggle('pinned', p); pinBtn.setAttribute('aria-pressed', String(p));
-    const t = p ? 'Unpin (move and resize again)' : 'Pin (keep in place, on top)'; pinBtn.title = t; pinBtn.setAttribute('aria-label', t);
+    p = p && !!pinBtn;                                                // a window without the pin is never pinned
+    el.classList.toggle('pinned', p);
+    if (pinBtn) { pinBtn.setAttribute('aria-pressed', String(p));
+      const t = p ? 'Unpin (move and resize again)' : 'Pin (keep in place, on top)'; pinBtn.title = t; pinBtn.setAttribute('aria-label', t) }
     restack();
   };
   const front = () => { order = [...order.filter(x => x !== o.id), o.id]; restack() };

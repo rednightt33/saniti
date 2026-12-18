@@ -55,6 +55,12 @@ export function tabOf(frameEl: { getAttribute(n: string): string | null } | null
   const id = frameEl?.getAttribute('data-tab') ?? null;
   return id && TAB_ID.test(id) ? id : null;
 }
+/** UD439 B (the user 2026-12-18, "B"): the workspace tab that tab `tab` is a copy of (its frame's `data-from`, set by the
+    shell's Duplicate until the copy's page has loaded once, shared/workspace-tabs.ts), or null */
+export function fromOf(frameEl: { getAttribute(n: string): string | null } | null | undefined, tab: string | null): string | null {
+  const id = frameEl?.getAttribute('data-from') ?? null;
+  return tab && id && id !== tab && TAB_ID.test(id) ? id : null;
+}
 const parse = (raw: string | null): Record<string, any> | null => {
   if (!raw) return null;
   try { const o = JSON.parse(raw); return o && typeof o === 'object' && !Array.isArray(o) ? o : null } catch { return null }
@@ -67,14 +73,32 @@ export function readGrid(raw: string | null, tab: string | null): Record<string,
   const { tabs: _tabs, ...top } = o;
   return Object.keys(top).length ? top : null;
 }
-/** the stored value after this tab wrote `state`: its own under `tabs` (the TABS_KEPT newest kept) and at the top */
-export function writeGrid(raw: string | null, tab: string | null, state: Record<string, any>, now: number): string {
+/** whether the stored value holds workspace tab `tab`'s own state */
+export function hasTab(raw: string | null, tab: string | null): boolean {
+  const o = parse(raw), own = tab && o?.tabs && typeof o.tabs === 'object' ? o.tabs[tab] : null;
+  return !!own && typeof own === 'object' && !Array.isArray(own);
+}
+/** the stored value after this tab wrote `state`: its own under `tabs` (the TABS_KEPT newest kept) and at the top; with
+    `top` false (a tab taking the state it opened on as its own, UD439 B) the top stays what it was */
+export function writeGrid(raw: string | null, tab: string | null, state: Record<string, any>, now: number, top = true): string {
   const o = parse(raw) || {};
   const tabs: Record<string, any> = {};
   if (o.tabs && typeof o.tabs === 'object') for (const [k, v] of Object.entries(o.tabs)) if (TAB_ID.test(k) && v && typeof v === 'object') tabs[k] = v;
   if (tab) tabs[tab] = { ...state, at:now };
   const kept = Object.entries(tabs).sort((a, b) => (+b[1].at || 0) - (+a[1].at || 0)).slice(0, TABS_KEPT);
-  return JSON.stringify(kept.length ? { ...state, tabs:Object.fromEntries(kept) } : { ...state });
+  const { tabs: _tabs, ...was } = o, head = top || !tab ? state : was;
+  return JSON.stringify(kept.length ? { ...head, tabs:Object.fromEntries(kept) } : { ...head });
+}
+/** UD439 B: the stored value after copy `tab` took the arrangement of its source `from` (its entry under `tabs`, written as
+    the copy's own now, so a later change in the source is not the copy's); null when the copy holds its own already or
+    the source holds none (the copy then opens as any new tab, on the state written last) */
+export function handOverGrid(raw: string | null, tab: string | null, from: string | null, now: number): string | null {
+  if (!tab || !from || tab === from || !TAB_ID.test(tab) || !TAB_ID.test(from)) return null;
+  const o = parse(raw), tabs = o?.tabs && typeof o.tabs === 'object' ? o.tabs : {};
+  const own = tabs[tab], src = tabs[from];
+  if ((own && typeof own === 'object') || !src || typeof src !== 'object' || Array.isArray(src)) return null;
+  const { at: _at, ...state } = src;
+  return writeGrid(raw, tab, state, now);
 }
 /** the workspace tabs the stored value `raw` keeps under `tabs` */
 const tabsIn = (raw: string | null): string[] => { const o = parse(raw); return o?.tabs && typeof o.tabs === 'object' ? Object.keys(o.tabs).filter(k => TAB_ID.test(k)) : [] };
@@ -100,15 +124,18 @@ export const tabSpace = (tab: string) => `${CELL_SPACE}${tab}.`;
 export const STARTED = 'started';
 /** what the first read of chart `k`'s space in workspace tab `tab` writes (`keys` the stored keys, `get` a key's value):
     the shared space's settings under the tab's own, but a setting the tab holds already, then the mark; nothing once the
-    mark is there, and nothing outside a workspace tab */
-export function seedPlan(keys: readonly string[], get: (key: string) => string | null, tab: string | null, k: number): [string, string][] {
+    mark is there, and nothing outside a workspace tab.
+    UD439 B (the user 2026-12-18): a copy (`from`, the tab it was duplicated from) starts from its source's own space
+    instead, when the source has started it (else the source would show the shared settings too, so the copy takes those) */
+export function seedPlan(keys: readonly string[], get: (key: string) => string | null, tab: string | null, k: number, from: string | null = null): [string, string][] {
   if (!tab || !TAB_ID.test(tab)) return [];
-  const own = cellSpace(k, tab), shared = cellSpace(k), have = new Set(keys);
+  const own = cellSpace(k, tab), have = new Set(keys);
   if (have.has(own + STARTED)) return [];
+  const source = from && from !== tab && TAB_ID.test(from) && have.has(cellSpace(k, from) + STARTED) ? cellSpace(k, from) : cellSpace(k);
   const out: [string, string][] = [];
   for (const key of keys) {
-    if (!key.startsWith(shared) || key.slice(shared.length) === STARTED) continue;
-    const to = own + key.slice(shared.length), v = get(key);
+    if (!key.startsWith(source) || key.slice(source.length) === STARTED) continue;
+    const to = own + key.slice(source.length), v = get(key);
     if (v !== null && !have.has(to)) out.push([to, v]);
   }
   out.push([own + STARTED, '1']);

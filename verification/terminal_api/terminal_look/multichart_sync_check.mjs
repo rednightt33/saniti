@@ -16,6 +16,13 @@
         not lost); chart 2 changed in each tab (another timeframe in each) keeps its own after both reload, the shared
         settings unchanged; the Terminal opened alone still reads the shared ones; a layout saved in one tab (its grid, with
         its chart 2's settings) loads in the other tab, which takes them, and the first tab and the shared space keep theirs.
+     8. UD439 B and UD440 B (the user 2026-12-18, "B" to both), in the EDGE shell's own tabs (static/edge-workspace.js, the
+        build of shared/workspace-tabs.ts, mounted on a stand-in page with the shell's words): tab A's chart 2 set to 1H,
+        then another tab set to 3 charts (the state written last); back on A (2 charts, never changed), the menu's Duplicate:
+        the copy shows A's 2 charts with chart 2 on 1H (not the shared W, not the other tab's 3), A's arrangement its own;
+        the copy changed to D: A keeps 1H; the whole page reloaded (the tabs restored, each tab opened): each keeps its own.
+        Then a second EDGE window on the same browser: each window opens a new Terminal tab: their ids differ, and chart 2
+        set to 4H in one and 15M in the other keeps its own after both reload.
    Usage (build the Terminal first: cd apps/edge-bff/terminal && npm run build):
      node verification/terminal_api/terminal_look/multichart_sync_check.mjs OUT DATA
    DATA as multichart_check.mjs (px_/ix_ files of BBRI and IHSG). Exit 1 on a failed item. */
@@ -220,6 +227,82 @@ async function reloadedOn(p, t) { await p.waitForFunction(t => window.__mcChart?
     !!row && A.saved?.['ml.tf'] === 'D' && A.layout.t2?.endsWith(' D') && A.keys2['mc.t2.1.ml.tf'] === 'D' && A.layout.t1?.endsWith(' D') && A.keys2['mc.1.ml.tf'] === 'W' && A.keys2['mc.1.ml.chart.style'] === 'line',
     { saved:A.saved, asked:A.asked, layout:A.layout, keys:A.keys2 });
   await p.screenshot({ path:join(OUT, 'tabs_chart2.png') }).catch(() => {});
+  await ctx.close() }
+
+/* ---- 8. UD439 B and UD440 B: the shell's Duplicate, and two EDGE windows ---- */
+{ const ctx = await b.newContext({ viewport:{ width:1440, height:900 } });
+  const { readFileSync } = await import('node:fs');
+  /* the shell's tabs as edge-app.js mounts them (its link reduced to the Terminal page): the real module and its words */
+  const SHELL = `<!doctype html><html><head><style>html,body{margin:0;height:100%;font:12px sans-serif}
+    .edge-ws{position:fixed;inset:0;display:flex;flex-direction:column}.ws-strip{flex:0 0 36px;display:flex;align-items:center;gap:6px}
+    .ws-tabs{display:flex;gap:4px}.ws-tab{padding:4px 8px;border:1px solid #ccc;cursor:default;white-space:nowrap}.ws-tab.on{background:#eee}
+    .ws-stage{flex:1;min-height:0;position:relative}.ws-frame{position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden}.ws-frame.on{visibility:visible}
+    .ws-menu{position:fixed;z-index:9;background:#fff;border:1px solid #ccc;display:flex;flex-direction:column}.ws-load{display:none}</style></head><body>
+    <script src="/edge-labels.js"></script><script src="/edge-workspace.js"></script><script>
+    window.__ws = EdgeWorkspace.mount({ pages:() => [{ key:'terminal', name:'Terminal', icon:'' }], words:EdgeLabels.workspace,
+      frameSrc:(page, sym) => '/terminal-app/?in=edge' + (sym ? '&s=' + sym : ''), frameTitle:() => 'Terminal', framed:() => true,
+      tickerPage:'terminal', defaultSymbol:() => 'BBRI', tickersAllowed:() => false, route() {}, changed() {} });
+    __ws.follow('terminal', 'BBRI', 'load'); __ws.show(true);</script></body></html>`;
+  await ctx.route(origin + '/ws-shell.html', r => r.fulfill({ contentType:'text/html', body:SHELL }));
+  for (const f of ['edge-labels.js', 'edge-workspace.js']) await ctx.route(origin + '/' + f, r => r.fulfill({ contentType:'text/javascript', body:readFileSync(join(STATIC, f), 'utf8') }));
+  /* what a user had before: two charts, chart 2 on W in the shared space */
+  await ctx.addInitScript(g => { if (window.top !== window || localStorage.getItem('seeded')) return; localStorage.setItem('seeded', '1');
+    for (const [k, v] of Object.entries({ 'ml.stats.collapsed':'1', 'ml.broker.collapsed':'1', 'ml.symbol':'BBRI', 'ml.tf':'D', 'ml.grid':g, 'mc.1.ml.tf':'W' })) localStorage.setItem(k, v) }, grid({}));
+  const C = {};
+  /* a tab's Terminal (by the tab id, from the shell page): built, its charts built */
+  const ready = (p, id) => p.waitForFunction(id => { const w = document.querySelector(`.ws-frame[data-tab="${id}"]`)?.contentWindow;
+    if (!w?.__mcChart?.ctx?.chart || !w.document.querySelector('#mcGridBtn')) return false;
+    const fr = [...w.document.querySelectorAll('.mc-frame')].filter(x => x.style.display !== 'none'); return fr.length > 0 && fr.every(x => x.contentWindow?.__mcChart?.ctx?.chart) }, id, { timeout:60000 });
+  const chart2 = (p, id) => p.evaluate(id => { const c = document.querySelector(`.ws-frame[data-tab="${id}"]`)?.contentDocument?.querySelector('.mc-frame')?.contentWindow?.__mcChart?.ctx; return c ? `${c.SYMBOL} ${c.M.tf || 'D'}` : null }, id);
+  const setTf = (p, id, tf) => p.evaluate(([id, tf]) => document.querySelector(`.ws-frame[data-tab="${id}"]`).contentDocument.querySelector('.mc-frame').contentDocument.querySelector(`#timeframeGroup button[data-timeframe="${tf}"]`).click(), [id, tf]);
+  const active = p => p.evaluate(() => document.querySelector('.ws-tab.on')?.dataset.id || null);
+  const keys = p => p.evaluate(() => { const g = JSON.parse(localStorage.getItem('ml.grid') || '{}'), ws = JSON.parse(localStorage.getItem('edge-workspace-tabs') || '{}');
+    return { mc:Object.fromEntries(Object.keys(localStorage).filter(k => /^mc\.[^.]+\.1\.ml\.tf$|^mc\.1\.ml\.tf$/.test(k)).sort().map(k => [k, localStorage.getItem(k)])),
+      grid:Object.fromEntries(Object.entries(g.tabs || {}).map(([k, v]) => [k, v.a])), tabs:(ws.tabs || []).map(t => ({ id:t.id, from:t.from ?? null })) } });
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push('shell ' + e.message)); await p.goto(origin + '/ws-shell.html');
+  await p.waitForSelector('.ws-frame.on'); const A = await active(p); await ready(p, A); await p.waitForTimeout(1500);
+  C.a0 = await chart2(p, A);
+  await setTf(p, A, '1h'); await p.waitForTimeout(2500); C.a1 = await chart2(p, A);
+  /* another tab B changes the arrangement (3 charts; ml.grid's top is now B's), then back to A, which never changed its own */
+  await p.evaluate(() => __ws.rail('terminal', true)); const B = await active(p); await ready(p, B);
+  await p.evaluate(id => { const d = document.querySelector(`.ws-frame[data-tab="${id}"]`).contentDocument; d.querySelector('#mcGridBtn').click(); d.querySelector('.mc-lay[data-a="3h"]').click();
+    d.dispatchEvent(new KeyboardEvent('keydown', { key:'Escape' })) }, B); await p.waitForTimeout(1500);
+  await p.click(`.ws-tab[data-id="${A}"]`); await p.waitForTimeout(500);
+  const charts = (p, id) => p.evaluate(id => 1 + [...document.querySelector(`.ws-frame[data-tab="${id}"]`).contentDocument.querySelectorAll('.mc-frame')].filter(x => x.style.display !== 'none').length, id);
+  C.aCharts = await charts(p, A); C.k0 = await keys(p);
+  /* the menu's Duplicate on tab A (a right click, as a hand does) */
+  await p.click(`.ws-tab[data-id="${A}"]`, { button:'right' }); await p.waitForSelector('.ws-menu');
+  await p.click('.ws-menu [role="menuitem"]:first-child');
+  await p.waitForFunction(A => document.querySelector('.ws-tab.on')?.dataset.id !== A, A);
+  const Cp = await active(p); C.from = await p.evaluate(id => document.querySelector(`.ws-frame[data-tab="${id}"]`)?.dataset.from || null, Cp);
+  await ready(p, Cp); await p.waitForTimeout(2500);
+  C.copy = await chart2(p, Cp); C.copyCharts = await charts(p, Cp); C.k1 = await keys(p);
+  check('path 8 (UD439 B): tab A\'s chart 2 set to 1H, another tab then on 3 charts; Duplicate of A: the copy shows A\'s 2 charts and chart 2 on 1H (not the shared W, not the other tab\'s arrangement), A\'s arrangement as its own; the copy no longer names its source once loaded',
+    C.a0?.endsWith(' W') && C.a1?.endsWith(' 1h') && C.aCharts === 2 && C.k0.grid[A] === '2h' && C.k0.grid[B] === '3h' && C.from === A && C.copy?.endsWith(' 1h') && C.copyCharts === 2
+      && C.k1.mc[`mc.${Cp}.1.ml.tf`] === '1h' && C.k1.grid[Cp] === '2h' && C.k1.mc['mc.1.ml.tf'] === 'W' && C.k1.tabs.find(t => t.id === Cp)?.from === null, { A, B, Cp, ...C });
+  /* the copy changed: A keeps its own */
+  await setTf(p, Cp, 'D'); await p.waitForTimeout(2500);
+  C.k2 = await keys(p); C.aNow = await chart2(p, A);
+  check('path 8 (UD439 B): the copy\'s chart 2 set to D: tab A keeps 1H (shown and stored)', C.k2.mc[`mc.${Cp}.1.ml.tf`] === 'D' && C.k2.mc[`mc.${A}.1.ml.tf`] === '1h' && C.aNow?.endsWith(' 1h'), C.k2);
+  /* the whole page reloaded: the tabs restored, the copy (active) loads, then A when opened */
+  await p.reload(); await p.waitForSelector('.ws-frame.on'); C.act = await active(p); await ready(p, Cp);
+  C.fromAfter = await p.evaluate(id => document.querySelector(`.ws-frame[data-tab="${id}"]`)?.dataset.from ?? null, Cp);
+  await p.click(`.ws-tab[data-id="${A}"]`); await ready(p, A); await p.waitForTimeout(2500);
+  C.r = { a:await chart2(p, A), c:await chart2(p, Cp) };
+  check('path 8 (UD439 B): after a reload each tab keeps its own (A on 1H, the copy on D); the copy\'s new frame names no source',
+    C.act === Cp && C.r.a?.endsWith(' 1h') && C.r.c?.endsWith(' D') && C.fromAfter === null, { act:C.act, fromAfter:C.fromAfter, r:C.r });
+  /* UD440 B: a second EDGE window on the same browser; each window opens a new Terminal tab */
+  const q = await ctx.newPage(); q.on('pageerror', e => errs.push('shell2 ' + e.message)); await q.goto(origin + '/ws-shell.html'); await q.waitForSelector('.ws-frame.on');
+  await p.evaluate(() => __ws.rail('terminal', true)); await q.evaluate(() => __ws.rail('terminal', true));
+  const N1 = await active(p), N2 = await active(q); await ready(p, N1); await ready(q, N2); await p.waitForTimeout(1500);
+  await setTf(p, N1, '4h'); await setTf(q, N2, '15m'); await p.waitForTimeout(2500);
+  for (const [pg, id] of [[p, N1], [q, N2]]) await pg.evaluate(id => document.querySelector(`.ws-frame[data-tab="${id}"]`).contentWindow.location.reload(), id);
+  await p.waitForTimeout(1500); await ready(p, N1); await ready(q, N2); await p.waitForTimeout(2500);
+  C.two = { ids:[N1, N2], w1:await chart2(p, N1), w2:await chart2(q, N2), stored:(await keys(p)).mc };
+  check('path 8 (UD440 B): two EDGE windows each open a new Terminal tab: two ids (t + 8 letters or digits); chart 2 on 4H in one and 15M in the other: each keeps its own after both reload',
+    N1 !== N2 && [N1, N2].every(id => /^t[0-9a-z]{8}$/.test(id)) && C.two.w1?.endsWith(' 4h') && C.two.w2?.endsWith(' 15m')
+      && C.two.stored[`mc.${N1}.1.ml.tf`] === '4h' && C.two.stored[`mc.${N2}.1.ml.tf`] === '15m', C.two);
+  await p.screenshot({ path:join(OUT, 'tabs_duplicate.png') }).catch(() => {});
   await ctx.close() }
 
 await b.close(); close();

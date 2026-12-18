@@ -29,7 +29,7 @@ from fastapi.testclient import TestClient
 import uvicorn
 
 from app.errors import MESSAGES
-from app import allow, errors, main, screener
+from app import allow, errors, lab_tabs, main, screener
 from app.main import create_app
 from conftest import FakeOrc
 # the conftest settings' switch-off owner is an admin (Phase 3a): its whole context (Phase 3b: allow "*" for every kind)
@@ -1383,7 +1383,11 @@ def test_screener_tab_in_the_browser(configured, store, worker, monkeypatch, tmp
                 page.get_by_role('button', name='Sign In', exact=True).click()
                 tabs = page.locator('.side-nav > button[class*="nav-"]')   # EXEC-NAV-LEFT: the pages' menu on the left, icons only
                 tabs.first.wait_for()
-                assert [tabs.nth(k).get_attribute('aria-label') for k in range(tabs.count())] == ['Monitor', 'Terminal', 'Backtest', 'Screener']
+                # EXEC-CHART-PATTERNS CP53 B (the user 2026-12-17, "membangun dukungan tab lab dulu"): the lab tabs this
+                # admin holds on the beta follow at the end of the rail, in catalog/lab_tabs.json's order (app/lab_tabs.py;
+                # ERRORS M874, M894: Pattern Scan, CI red on main 2ea6301c)
+                assert [tabs.nth(k).get_attribute('aria-label') for k in range(tabs.count())] == [
+                    'Monitor', 'Terminal', 'Backtest', 'Screener', *[t['label'] for t in lab_tabs.CURRENT.tabs]]
                 page.locator('.side-nav button.nav-screener').click()
                 page.wait_for_url(local.origin + '/screener')
                 assert page.locator('.side-nav button.nav-screener').get_attribute('aria-current') == 'page'
