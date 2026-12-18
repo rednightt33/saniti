@@ -38641,6 +38641,33 @@
    "runs_on": "branch",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
+    "57f3f3bd"
+   ],
+   "step8_fate": null,
+   "step8_key": null,
+   "key": "errors/M919",
+   "errors": [
+    "M919"
+   ],
+   "finding_id": "M919",
+   "area": "Build: halaman Alerts di image edge-bff",
+   "status": "waiting",
+   "title": "The Alerts page imported a Terminal source its Docker build stage does not copy; the beta's image build stopped",
+   "finding": "The M4 deploy (2026-12-18): edge-bff deployment f3147bdc of 90aac7ff failed at BUILD_IMAGE, 'src/model.ts(7,41): error TS2307: Cannot find module ../../terminal/src/app/alertModel.ts' in the alerts stage's npm run build; the alerts stage of apps/edge-bff/Dockerfile copies shared/, catalog/releases.json, two registry JSON files and alerts/ only, while every local build and test runs in the whole repository.",
+   "recheck_action": "Run node scripts/check_image_imports.mjs --stages apps/edge-bff/Dockerfile and tests/test_page_stage_imports.py; put the old import back (alerts/src/model.ts from terminal/src/app/alertModel.ts) and see the check name it; add an import of another app's file to a different page (watchlist, admin) and see it named; read the edge-bff-image.yml run of the deployed commit and the beta's deployment (SUCCESS); open the Alerts page and the Terminal's alert dialog on the beta: the condition words and drawing names as before.",
+   "author_test": "By its author only: the check and its self-test, the old import put back (named), the alerts stage rebuilt from only its copied files, the Alerts page build and vitest, the Terminal vitest 1817, the alert-worker tests 47",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M919",
+   "fix_note": "ERRORS M919",
+   "from": "fix"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "fix_commits": [
     "9f841541"
    ],
    "step8_fate": null,

@@ -180,7 +180,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Tab workspace: duplikat menyalin setelan | `feature/refine17-ud439` | A duplicated tab starts from its source tab | `80085f6fc`, `d5b6a280a` | beta |
 | Terminal: tombol kepala jendela Broker inventory | `feature/refine17-ud442` | The window head as the mockup: Pop in and Close | `b6f008f42`, `1884cfbf0` | beta |
 
-## Menunggu uji ulang: 823 item
+## Menunggu uji ulang: 824 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -403,6 +403,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tab lab: hak teaser | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Pattern Scan: rute dan data terminal-api | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: panel kanan Watchlist dan Alerts | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Build: halaman Alerts di image edge-bff | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
 | Sector Analysis: kata "Clicked" di legenda Rank change pada layar sentuh | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tab workspace: nomor tab unik di semua jendela | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tab workspace: tab duplikat membawa setelan asalnya | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -2312,6 +2313,12 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M918` | The right Alerts panel compared with a replaced mockup box, and not the agreed right panels | `9f841541` | branch | M918 | 0 |
 
+### Build: halaman Alerts di image edge-bff (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M919` | The Alerts page imported a Terminal source its Docker build stage does not copy; the beta's image build stopped | `57f3f3bd` | branch | M919 | 0 |
+
 ### Sector Analysis: kata "Clicked" di legenda Rank change pada layar sentuh (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
@@ -2364,7 +2371,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 823 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 824 |
 | `fixed` | diuji ulang agen lain: beres | 294 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 14 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2374,7 +2381,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 6 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 154 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 51 |
-| **Total** | | **1469** |
+| **Total** | | **1470** |
 
 Dari 116 baris `open`, 47 punya baris pemilik di PLAN.md atau EXEC.md dan 69 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

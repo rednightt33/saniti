@@ -26247,6 +26247,11 @@ Permintaan user 2026-12-17: "Susun rencana eksekusi"; go user 2026-12-17: "Go 1A
   TERMINAL_RIGHT_PANELS_MOCKUP.html bagian 1-5 (M918), UD348 C dan UD349 A dibangun (`9f841541`, diuji penulisnya saja:
   vitest Terminal, alert-worker, rail_check dengan Alt+A, page_check, look_check11). 28 gambar berdampingan (dialog,
   panel kanan, halaman Alerts) dikirim ke user sebelum pertanyaan deploy. UD350 (panah simbol di judul) masih terbuka.
+- 2026-12-18 konfirmasi user "Deploy M4 sekarang": `main` maju ke `90aac7ff`; alert-worker di-upload dari `90aac7ff`
+  (deployment `f06802b6`, SUCCESS). Build image beta (deployment `f3147bdc`) gagal di tahap halaman Alerts: halaman itu
+  mengimpor file Terminal yang tidak disalin tahapnya (ERRORS M919, dari `9aa68870`); beta tetap di `05453e2b`.
+  Diperbaiki di `57f3f3bd` (kata kondisi dan nama gambar pindah ke `shared/alert-words.ts`; pemeriksa tahap build halaman
+  `scripts/check_image_imports.mjs --stages` dengan tesnya), lalu didorong ke `main` dalam konfirmasi deploy yang sama.
 
 ## EXEC-REFINE-17DEC — perapian modul yang sudah ada, bukan fitur baru (dibuka user 2026-12-17; dijalankan sejak 2026-12-17 dengan go user, di branch sesi)
 

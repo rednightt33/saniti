@@ -116,7 +116,9 @@ probe's output, the command and its result, file:line). A fail found here and fi
 - [ ] **[KS-26]** Every refusal path read in the browser: plain words for that person (a visitor, a free plan, an ended
   plan), never a code.
 - [ ] **[KS-27]** Both sites and every service that shares a store or a setting start and run with the change; reference
-  consumers redeployed (`scripts/railway_reference_consumers.py`); `railway config plan` clean.
+  consumers redeployed (`scripts/railway_reference_consumers.py`); `railway config plan` clean; every image holds what
+  its build and start read (`node scripts/check_image_imports.mjs --stages apps/edge-bff/Dockerfile`, the workers'
+  `image-imports.test.ts`; M919).
 - [ ] **[KS-28]** No secret or personal data in logs, tool output, `repr` or a page; a secret read only by a command that
   does not print it.
 

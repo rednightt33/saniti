@@ -455,8 +455,9 @@ names what to measure.
   nobody is told about.
 - **Why.** Shared stores and settings read with one site's or service's assumptions; configuration evaluated once.
 - **Detect (measured).** `python3 scripts/railway_reference_consumers.py`, `railway config plan`; a start of each site on
-  the shared database.
-- **Examples.** M491, M505, M498, M526, M289, M308, M545, M492, M486, M513, M477, M480; ledger
+  the shared database; an image's files, not the checkout's: `node scripts/check_image_imports.mjs --stages
+  apps/edge-bff/Dockerfile` (the page build stages, M919) and `apps/<worker>/tests/image-imports.test.ts` (M405).
+- **Examples.** M919 (a page build judged by the whole repository, not by the files its Docker stage copies), M491, M505, M498, M526, M289, M308, M545, M492, M486, M513, M477, M480; ledger
   `live-site/wf_0799ce99-16e/ops:F2`, `shared:SH1`, `wf_c72ae04c-a73/deploy-compat`.
 
 ### KS-28 Personal data, secrets and history kept or shown where no record names them
@@ -912,6 +913,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M916 | The alert dialog after the fixes of M903, M904 and M905 | KS-10, KS-24, KS-26, KS-38 |
 | M917 | The Alerts page after the fixes of M907 | KS-10, KS-11, KS-21, KS-38 |
 | M918 | The right Alerts panel compared with a superseded mockup box, and not the agreed panel | KS-38 |
+| M919 | The Alerts page imported a Terminal source its Docker build stage does not copy; the beta's image build stopped | KS-24, KS-27 |
 
 ### Checker findings with no ERRORS entry
 
