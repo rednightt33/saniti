@@ -421,8 +421,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Broker P&L: tabel Stocks baris utuh | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal alert: pilihan yang tidak bisa dibaca mesin alert | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tes edge-bff sesudah CP53 B, M841, CP56 | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
-| Jendela Broker inventory dan kotak FA5: 1:1 dengan mockup | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
-| Leaderboard: angka ubin terpotong | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Jendela Broker inventory dan kotak FA5: 1:1 dengan mockup | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Leaderboard: angka ubin terpotong | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2406,13 +2406,13 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M923` | The Broker inventory window and box still departed from the agreed FA5/FA6 mockups after M899 | `6a6c046fa` | branch | M923 | 0 |
+| `errors/M923` | The Broker inventory window and box still departed from the agreed FA5/FA6 mockups after M899 | `6a6c046fa` | beta | M923 | 0 |
 
 ### Leaderboard: angka ubin terpotong (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M924` | The Leaderboard p1 card's 1D figure was cut to "−Rp 385…" at 1440 px | `6a6c046fa` | branch | M924 | 0 |
+| `errors/M924` | The Leaderboard p1 card's 1D figure was cut to "−Rp 385…" at 1440 px | `6a6c046fa` | beta | M924 | 0 |
 
 ## Hitungan per status
 

@@ -9344,7 +9344,7 @@ in its staleness check.
 - **Status:** fixed, on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only.
 - **Lesson:** an id that keys stored state is unique over the store's whole scope (every window, every reload).
 
-### M923 — The 1:1 check before the deploy of `0f5d9ee7` missed differences from the agreed mockups (FA6 window, FA5 box): text, insets, dividers and list rows (numbered M919 until the merge of `main` `90aac7ff` on 2026-12-18; found 2026-12-18 by the main agent re-checking at the user's question "Boleh saya confirm berkaitan dengan desain yang sudah kita sepakati sudah 1:1"; fixed in `6a6c046fa` on the branch, not deployed; tested by its author only)
+### M923 — The 1:1 check before the deploy of `0f5d9ee7` missed differences from the agreed mockups (FA6 window, FA5 box): text, insets, dividers and list rows (numbered M919 until the merge of `main` `90aac7ff` on 2026-12-18; found 2026-12-18 by the main agent re-checking at the user's question "Boleh saya confirm berkaitan dengan desain yang sudah kita sepakati sudah 1:1"; fixed in `6a6c046fa`, on the beta since `a8c41614` (2026-12-18, edge-bff `f2c99eac`); tested by its author only)
 
 - **Symptom:** M899's check had reported the window and box 1:1 after five fixes. A structure-first comparison of the beta's code
   (`05453e2b`) with `verification/broker_inventory_window/EDGE_mockup_broker_inventory_window_final.html` (FA6) and the FA5
@@ -9381,12 +9381,12 @@ in its staleness check.
   Checks: `look_check11.mjs` steps "UD452 FA6 as the mockup" and "UD452 FA5 box as the mockup" (1440 x 900 and 1366 x 768),
   the C1207-J01 and FA6 control-row rules read against the mockup's layout, `tests/data/box_place.test.ts`; the
   structure outline per row, the computed sizes of the lists' rows and the side-by-side pictures (scratchpad `p11/`).
-- **Status:** fixed in `6a6c046fa` on the branch, not deployed; tested by its author only (look_check11 PASS, Terminal
+- **Status:** fixed in `6a6c046fa`, on the beta since `a8c41614` (2026-12-18, edge-bff `f2c99eac`); tested by its author only (look_check11 PASS, Terminal
   vitest 1817, the mockup's 25 interactions 23 PASS with the 2 script errors M899 named).
 - **Lesson:** a 1:1 check compares the structure first, every row with its texts, boxes and dividers, the whole text of
   every note and pop, then the styles; a difference kept on purpose is named to the user, never only in a commit.
 
-### M924 — Leaderboard: the p1 card's 1D figure cut to "−Rp 385…" at 1440 px (numbered M920 until the merge of `main` `90aac7ff` on 2026-12-18; found 2026-12-18 by the main agent in the same re-check; fixed in `6a6c046fa` on the branch, not deployed; tested by its author only)
+### M924 — Leaderboard: the p1 card's 1D figure cut to "−Rp 385…" at 1440 px (numbered M920 until the merge of `main` `90aac7ff` on 2026-12-18; found 2026-12-18 by the main agent in the same re-check; fixed in `6a6c046fa`, on the beta since `a8c41614` (2026-12-18, edge-bff `f2c99eac`); tested by its author only)
 
 - **Symptom:** on the Participants tab at a 1440 px screen (the page 1,384 px), the Net flow per session card's 1D tile
   shows "−Rp 385…": the figure needs 114 px, its box gives 106 (text-overflow ellipsis). 1152, 1536 and 1920 px are whole;
@@ -9399,7 +9399,7 @@ in its staleness check.
   its row; one wider than its tile takes the font size that fits it whole (at least 12 px). The look check
   `tests/look/refine17.mjs` "M924 at N px" (six widths, every tile of the p1 and b1 cards and windows) fails on the old code
   at 1152 px (the p1 window, 114/113 px) and 1440 px (the p1 card, 114/106) and passes on the fix; LEADERBOARD_FORMULAS.md.
-- **Status:** fixed in `6a6c046fa` on the branch, not deployed; tested by its author only (refine17 17 steps, Leaderboard
+- **Status:** fixed in `6a6c046fa`, on the beta since `a8c41614` (2026-12-18, edge-bff `f2c99eac`); tested by its author only (refine17 17 steps, Leaderboard
   vitest 97).
 - **Lesson:** a fit rule is measured on the widest figure it can show, signed figures included.
 

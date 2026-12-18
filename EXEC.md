@@ -26561,6 +26561,10 @@ sesi (`fa611f648`, `9bdc6c5d8`, `e7be24e25`, `2ad861082`; satu bentrok di SKILL.
     menemukan beda yang terlewat oleh cek M899: ERRORS M923 (jendela FA6, kotak FA5) dan M924 (angka 1D kartu p1
     Leaderboard terpotong di 1440 px). RF15 selain M924 sama. Bagian terbuka (pemilik agen utama, pemicu jawaban UD452):
     perbaikan, cek ulang dengan gambar berdampingan, lalu deploy beta dengan konfirmasi user.
+  - **Hasil UD452 (jawaban user 2026-12-18: "Fix all a-d mockup", lalu "Deploy to beta"):** jendela, daftar Add, Both/F/D,
+    EDGE pick dan kotak FA5 sama dengan mockup, angka ubin Leaderboard utuh (`6a6c046fa`); **di beta sejak `a8c41614`**
+    (edge-bff `f2c99eac`); situs live tidak berubah. Tersisa: bingkai kepala jendela (UD445) dan warna garis daftar Add
+    (UD453, karena aturan warna R4).
   - **Nomor yang dipakai dua kali (sinkron dengan `main` `a7f743ce`, aturan AGENTS "an id taken twice renumbered"):** sesi
     EXEC-TERMINAL-ALERTS di `main` sudah memakai ERRORS M850-M852, KNOWN SLOP KS-34/KS-35 dan UI_TABLES_LAYOUT L8; nomor
     cabang ini diganti: M850 → M858, M851 → M859, M852 → M873; KS-34 → KS-36 (lebar laptop), KS-35 → KS-37 (Inter),
