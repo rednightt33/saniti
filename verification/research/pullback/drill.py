@@ -44,9 +44,18 @@ def bins_of(x):
     if v.dropna().nunique() <= 6:
         return v.map(lambda z: None if pd.isna(z) else f'{z:g}'), None
     edges = np.unique(np.nanquantile(v, [0.2, 0.4, 0.6, 0.8]))
+    return bin_with(v, edges), bin_names(edges)
+
+
+def bin_names(edges):
+    return [f'≤ {edges[0]:.3g}'] + [f'{edges[i - 1]:.3g} – {edges[i]:.3g}' for i in range(1, len(edges))] + [f'> {edges[-1]:.3g}']
+
+
+def bin_with(v, edges):
+    """the value groups of frozen quintile edges (np.digitize: a value equal to an edge goes to the group above it)"""
+    v = pd.to_numeric(v, errors='coerce'); edges = np.asarray(edges, float); names_ = bin_names(edges)
     lab = np.digitize(v, edges)
-    names_ = [f'≤ {edges[0]:.3g}'] + [f'{edges[i - 1]:.3g} – {edges[i]:.3g}' for i in range(1, len(edges))] + [f'> {edges[-1]:.3g}']
-    return pd.Series(np.where(v.isna(), None, [names_[k] for k in lab]), index=x.index), names_
+    return pd.Series(np.where(v.isna(), None, [names_[k] for k in lab]), index=v.index)
 
 
 def value_map(S, disc):
@@ -69,7 +78,9 @@ def value_map(S, disc):
         al = [r['alpha'] for r in rows]
         tf = PREFIX.match(c)
         base = PREFIX.sub('', c)
-        out.append({'f': c, 'group': base, 'tf': (tf.group(2) if tf else 'setup'), 'name': name(c), 'spread': round(max(al) - min(al), 1), 'bins': rows})
+        # the frozen definition of the groups, read again unchanged in the final test (final_test.py)
+        dfn = {'kind': 'level'} if order is None else {'kind': 'edges', 'edges': [float(e) for e in np.unique(np.nanquantile(pd.to_numeric(S[c], errors='coerce'), [0.2, 0.4, 0.6, 0.8]))]}
+        out.append({'f': c, 'group': base, 'tf': (tf.group(2) if tf else 'setup'), 'name': name(c), 'spread': round(max(al) - min(al), 1), 'bins': rows, 'def': dfn})
     return out
 
 
@@ -134,11 +145,14 @@ def beam(D, C):
 TF_OF = ['1h']
 
 
-def model(P, S, disc_p, disc_s):
+def model(P, S, disc_p, disc_s, save=None):
     import xgboost as xgb
     X = P[[c for c in P.columns if not c.startswith('_') and not c.startswith('gate:')]].copy()
+    cats = {}
     for c in X.columns:
-        if X[c].dtype == object: X[c] = X[c].astype('category').cat.codes.replace(-1, np.nan)
+        if X[c].dtype == object:
+            cats[c] = [str(z) for z in X[c].astype('category').cat.categories]
+            X[c] = X[c].astype('category').cat.codes.replace(-1, np.nan)
     X = X.apply(pd.to_numeric, errors='coerce').astype(float)
     orig = list(X.columns); X.columns = [f'f{i}' for i in range(len(orig))]   # XGBoost refuses '[' in a name (FL56[...])
     y = P['_works'].to_numpy()
@@ -149,15 +163,20 @@ def model(P, S, disc_p, disc_s):
     from sklearn.metrics import roc_auc_score
     auc = roc_auc_score(y[~disc_p], p[~disc_p])
     res = {'auc_check_population': round(float(auc), 3)}
+    frozen = {'features': orig, 'categories': cats, 'cuts': {}}
     for lab, Fr, msk in (('populasi', P, ~disc_p), ('setup', S, ~disc_s)):
         ps = p[Fr.index.map(P.index.get_loc)] if lab == 'setup' else p
         sub = Fr[msk]; sc = ps[msk]
         cuts = np.quantile(sc, [1 / 3, 2 / 3]); g = np.digitize(sc, cuts)
+        frozen['cuts'][lab] = [float(z) for z in cuts]
         res[lab] = [{'third': ['skor rendah', 'skor tengah', 'skor tinggi'][k], 'n': int((g == k).sum()),
                      'works': round(100 * sub['_works'][g == k].mean(), 1), 'cmp': round(100 * sub['_c2_works'][g == k].mean(), 1),
                      'alpha': round(alpha(sub['_works'][g == k], sub['_c2_works'][g == k]), 1),
                      'm': metrics(sub[g == k], TF_OF[0])} for k in range(3)]
     booster = clf.get_booster()
+    if save:      # the model frozen for the final test: its trees, its columns, the codes of its text columns, the third cuts
+        booster.save_model(save)
+        res['frozen'] = frozen
     Xs = X.loc[S.index]
     contrib = booster.predict(xgb.DMatrix(Xs), pred_contribs=True)[:, :-1]
     imp = np.abs(contrib).mean(0)
@@ -194,13 +213,14 @@ if __name__ == '__main__':
         mc = np.ones(len(C), bool)
         for k in rule: mc &= apply(C, conds[k][1], conds[k][3])
         rules.append({'depth': len(rule), 'conditions': [conds[k][0] for k in rule], 'n_disc': int(mask.sum()),
+                      'defs': [[conds[k][1], conds[k][3][0], conds[k][3][1]] for k in rule],
                       'works_disc': round(100 * D['_works'][mask].mean(), 1), 'cmp_disc': round(100 * D['_c2_works'][mask].mean(), 1), 'alpha_disc': round(a, 1),
                       'n_check': int(mc.sum()), 'works_check': None if mc.sum() == 0 else round(100 * C['_works'][mc].mean(), 1),
                       'cmp_check': None if mc.sum() == 0 else round(100 * C['_c2_works'][mc].mean(), 1),
                       'alpha_check': None if mc.sum() < 5 else round(alpha(C['_works'][mc], C['_c2_works'][mc]), 1),
                       'm_disc': metrics(D[mask], tf, months_between(TRAIN[tf], split)), 'm_check': metrics(C[mc], tf, months_between(split, TRAIN_END))})
     TF_OF[0] = tf
-    mod = model(P, S, disc_p, disc_s)
+    mod = model(P, S, disc_p, disc_s, save=f'{out}/model_{cid}.json')
     summary = {'setup': cid, 'tf': tf, 'name': sname, 'split': split, 'n': len(S), 'n_disc': int(disc_s.sum()), 'n_check': int((~disc_s).sum()),
                'works': round(100 * S['_works'].mean(), 1), 'cmp': round(100 * S['_c2_works'].mean(), 1),
                'alpha_disc': round(alpha(D['_works'], D['_c2_works']), 1), 'alpha_check': round(alpha(C['_works'], C['_c2_works']), 1),

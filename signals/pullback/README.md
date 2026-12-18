@@ -147,6 +147,29 @@ Same-Ticker Overlap %, Average / Maximum Concurrent Positions, Effective Sample 
 Statistik semua setup (tanpa saringan): `results/setup_stats.json` (`verification/research/pullback/setup_stats.py`).
 Metode tes per setup yang sistematis (satu perintah, setiap angka batas, cara membaca halaman): `SETUP_TEST_METHOD.md`.
 
+## Uji akhir pilot H1a (user 2026-12-18; `LOCK.json` version_4)
+
+Keputusan user 2026-12-18:
+- "Kok ada pilihan H1A yang dibawa maju? Semuanya dibawa maju untuk kita cek. Ngapain? Bawa masuk sebagian, kerja sebagian."
+- "Go uji akhir H1a"
+- "konfirmasi pemahaman ... 2. Aturan kombinasi (kedalaman ditentukan data) DARI aturan 1-20 / 3. Peta nilai setiap indikator
+  di setiap timeframe --> semua yang ada di HTML"
+- "Ikutkan model dan H1a+"
+- Sebelumnya: "gak usah, 15 menit, 1 jam dan 4 jam nanti setup finding tersendiri".
+
+Cakupan: H1a, H1a+, model skor (sepertiga populasi dan setup), Aturan 1-20 halaman drill, dan seluruh peta nilai (1.238 baris,
+5.427 kotak). 14 setup lain tetap terkunci. Semua definisi dibekukan dari data latihan di
+`results/lock_final_H1a.json` (aturan: ciri, operator, ambang; peta nilai: batas kuintil atau level; model: SHA-256 berkas,
+kolom, batas sepertiga; keputusan skala harga; batas tersier pembanding) dan di-commit sebelum periode akhir dibaca.
+Label sama dengan halaman: **bertahan** = >= 20 sinyal akhir yang selesai, expectancy sesudah biaya > 0, alpha expectancy > 0
+(**kuat**: batas bawah rentang 95% juga > 0, untuk setup); **tidak terbaca** = < 20; **tidak bertahan** = sisanya. Pembanding
+kebetulan: urutan kelompok terbaik vs terburuk per baris peta nilai (50% kalau kebetulan), sisi kotak terhadap setup, aturan di
+atas H1a, AUC model terhadap 0,5. Kode: `verification/research/pullback/final_test.py` (freeze, check, run).
+
+Catatan yang ditemukan saat membekukan (2026-12-18): dengan pandas 3 kolom teks (kelas B/O/A, jalur flow FL34/FL56) bertipe
+`str`, bukan `object`, sehingga drill (aturan, peta nilai, model) membacanya sebagai kosong. Drill H1a tidak pernah memakai
+ciri teks itu. Dibekukan apa adanya untuk uji ini; perbaikannya untuk drill berikutnya (lihat `SETUP_TEST_METHOD.md` bagian 9).
+
 ## Item tertunda (user 2026-12-17)
 
 - **Divergence di timeframe lebih kecil sebelum tembus Candle A** (user 2026-12-17: "kalau di time frame misalkan 1 jam dia

@@ -64,13 +64,14 @@ def months_between(a, b):
     return max(1e-9, (b - a).days / 30.44)
 
 
-def intervals(S, ind, tf):
-    """entry and exit time of each trade: the bar after the signal, and the deciding bar (label_v3.py w3_bars)"""
+def intervals(S, ind, tf, end=TRAIN_END):
+    """entry and exit time of each trade: the bar after the signal, and the deciding bar (label_v3.py w3_bars); the bars
+    read end before `end` (the training data; the final test passes its own end)"""
     ent, ext, keys = [], [], {}
     for tk, key, bars in zip(S['_ticker'], S['_key'], S['_w3_bars']):
         if tk not in keys:
             k = pd.read_csv(f'{ind}/{tk}_{tf}.csv.gz', usecols=['key'])['key']
-            keys[tk] = k[k < TRAIN_END].to_numpy()
+            keys[tk] = k[k < end].to_numpy()
         kk = keys[tk]; t = int(np.searchsorted(kk, key))
         ent.append(kk[min(t + 1, len(kk) - 1)]); ext.append(kk[min(t + int(bars), len(kk) - 1)])
     return np.array(ent), np.array(ext)
@@ -109,15 +110,16 @@ def boot_ci(S, rng):
     return round(100 * lo, 2), round(100 * hi, 2), round(float(r.var(ddof=1) / means.var(ddof=1)), 1) if means.var() > 0 else None
 
 
-def robustness(S, tf, ind, market, rng):
+def robustness(S, tf, ind, market, rng, start=None, end=TRAIN_END):
     """the confidence interval, the effective sample size, overlap and capital, the expectancy without the five best trades
-    and the signals expected in the final period"""
+    and the signals expected in the final period; over the training data unless a period is given (the final test)"""
     import json
+    start = start or TRAIN[tf]
     days = np.array([r[0] for r in json.load(open(f'{market}/IHSG/d1.json'))['rows']])
-    days = days[(days >= TRAIN[tf]) & (days < TRAIN_END)]
+    days = days[(days >= start) & (days < end)]
     lo, hi, ess = boot_ci(S, rng)
-    ent, ext = intervals(S, ind, tf)
+    ent, ext = intervals(S, ind, tf, end)
     r = np.sort(S['_ret3'].to_numpy(float))[::-1]
-    per_month = len(S) / months_between(TRAIN[tf], TRAIN_END)
+    per_month = len(S) / months_between(start, end)
     return {'exp_ci%': [lo, hi], 'ess': ess, **overlap(S, ent, ext, days),
             'exp_without_top5%': round(100 * r[5:].mean(), 2) if len(r) > 5 else None, 'final_signals_est': round(per_month * FINAL_MONTHS)}

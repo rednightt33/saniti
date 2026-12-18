@@ -168,3 +168,6 @@ Arahnya adalah korelasi peringkat antara nilai ciri dan kontribusinya.
 - Drawdown dan modal menganggap setiap sinyal diambil dengan ukuran sama. Sinyal yang tumpang-tindih tidak dihitung bersih.
 - Pembagian cari/cek di 1 jam hanya memberi 6 bulan cek. Setup yang jarang muncul punya sedikit sinyal cek.
 - Daftar saham adalah anggota KOMPAS100 saat ini (bias saham yang bertahan).
+- Kolom teks (kelas B/O/A, jalur flow FL34/FL56 seperti "membaik_negatif") tidak terbaca oleh drill: pandas 3 memberi tipe
+  `str`, sedangkan `drill.py` hanya mengubah tipe `object` menjadi kode, dan aturan serta peta nilai membaca angka saja (dicatat
+  2026-12-18). Drill H1a dan uji akhirnya memakainya apa adanya; perbaikan menunggu persetujuan user sebelum drill berikutnya.

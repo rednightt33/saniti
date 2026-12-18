@@ -100,5 +100,21 @@
     "unresolved": "a signal with neither by the end of the data read (the training data: before 2025-07-01; the final test: its own end) is set aside and counted apart",
     "comparator": "the condition-matched comparator (boa_cmp2.py: same stock, timeframe, year, price structure, Stochastic oversold, depth and volatility terciles) with this rule: risk at the same distance in ATR, reward at 2R",
     "replaces": "the works label of version_2 as the main label; version 1 (2R with wicks and an expiry) and version 2 stay computed beside it"
+  },
+  "version_4": {
+    "locked_on": "2026-12-18",
+    "what": "the final test of the H1a pilot: every item of the H1a drill-down page, frozen from the training data before the final period is read, measured once on the final period",
+    "user_decision": [
+      "\"Kok ada pilihan H1A yang dibawa maju? Semuanya dibawa maju untuk kita cek. Ngapain? Bawa masuk sebagian, kerja sebagian.\" (2026-12-18)",
+      "\"Go uji akhir H1a\" (2026-12-18)",
+      "\"konfirmasi pemahaman ... 2. Aturan kombinasi (kedalaman ditentukan data) DARI aturan 1-20 / 3. Peta nilai setiap indikator di setiap timeframe --> semua yang ada di HTML\" (2026-12-18)",
+      "\"Ikutkan model dan H1a+\" (2026-12-18)"
+    ],
+    "scope": "H1a, H1a+, the score model (thirds of the population and of the setup), rules 1-20 of the page, every value-map cell (1,238 rows, 5,427 cells); the other 14 setups stay locked",
+    "labels": "bertahan: >= 20 resolved final signals, expectancy after cost > 0 and alpha expectancy > 0 (kuat: also the lower end of the 95% interval above 0, setups only); tidak terbaca: fewer than 20; tidak bertahan: the rest",
+    "period": "final: 2025-07-01 to the end of the data (2026-12-16); 1-hour signals only; unresolved trades set aside and counted",
+    "definitions": "signals/pullback/results/lock_final_H1a.json",
+    "definitions_sha256": "ae9069a0ac10957583cb58c33ece63a862764800eb54ff994b2c947a074a0c8e",
+    "code": "verification/research/pullback/final_test.py (freeze, check, run)"
   }
 }
