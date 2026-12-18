@@ -964,6 +964,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M944 | CI red: a guide's line pointer into `config.py` left behind by a change above it; its test in another service's suite | KS-24 |
 | M945 | A test's "before" state held by a 0.5 s timer that raced the app's start on CI | KS-29 |
 | M946 | I68: the reversing base patterns' box drawn from the wrong anchor, a strip apart from its breakout line | KS-24 |
+| M947 | Chart patterns: a pattern that never broke out shows a target and invalidation measured on the bar that ended it (found by the user) | KS-21 |
 
 ### Checker findings with no ERRORS entry
 

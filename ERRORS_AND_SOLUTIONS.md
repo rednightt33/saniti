@@ -9402,6 +9402,26 @@ in its staleness check.
 - **Status:** open, asked 2026-12-18 (CP82).
 - **Lesson:** a family's drawing is checked on every type of the family, both directions, before it ships.
 
+### M947 — Chart patterns: a pattern that ended before its breakout shows a target and an invalidation measured on the bar that ended it, that bar's low taken as its last low (found 2026-12-18 by the user, SSIA daily, a Potential Falling Wedge "Failed" with Target 2,128 +99.8% and Invalidation 1,335; open, asked as CP83)
+
+- **Symptom:** the user (screenshots of SSIA, timeframe D): "lihat ada beberapa yang targetnya ngacok". I68's hover card of a
+  Potential Falling Wedge reads "Failed, Breakout 1,705, Target 2,128 +99.8%, Invalidation 1,335 +25.4%"; the drawing's
+  last leg runs from the wedge down to about 1,335, far below the wedge, where the price broke down.
+- **Verified cause (code; the SSIA instance not re-run):** before a breakout, `chartpatterns/src/core.ts` `step` moves the
+  candidate's last low (`x4`, `p4`) to any lower low (line 175) and only then asks the detector whether the pattern is over
+  (line 177-178, `consolidation.ts:148` "close below the lower line"). So the bar that breaks the pattern becomes its last low:
+  the zigzag reaches it and the invalidation is its low. An ended pattern's levels are then measured at that bar
+  (`core.ts:286` and `measure`), so a pattern that never broke out still carries a breakout, a target and an invalidation,
+  and I68 shows them, with percentages from today's close, and calls the stage only "Failed" (`terminal/src/lab/index.ts`
+  `STAGE_TXT`), with no reason, although the engine keeps it (`flags.deadReason`).
+- **General class:** a value computed for a state the object never reached, shown as if it were reached (KS-21); every
+  detector with a last low that follows the price before the breakout shares the mechanism (flags, triangles, wedges,
+  rectangles, reversals, cups, bases, continuation waves, sideways boxes).
+- **Solution:** not built; asked with the split of the stages (CP83).
+- **Status:** open, asked 2026-12-18 (CP83).
+- **Lesson:** a pattern that did not break out has no target or invalidation to show; the bar that ends a pattern is not
+  part of its structure.
+
 ### M922 — The alert-worker image would start without `shared/price-rows.ts`, which the Terminal's `timeframe.ts` now imports (found 2026-12-18 by the alert-worker's image test on the merged branch, before any deploy; fixed in `03040d14`, on `main` since `1329b374`; the alert-worker, uploaded by CLI, takes it at its next upload; tested by its author only)
 
 - **Symptom:** `apps/alert-worker/tests/image-imports.test.ts` failed on the session branch after the Pattern Scan page
