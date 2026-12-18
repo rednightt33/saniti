@@ -51,14 +51,31 @@ interface Rows { dates: string[]; O: number[]; H: number[]; L: number[]; C: numb
 
 const arr = (x: ArrayLike<unknown>) => Array.from(x, v => (typeof v === 'number' && Number.isFinite(v) ? v : null)) as (number | null)[];
 
-/** The published bars of (ticker, timeframe's base) joined with the live ones. */
+/* EXEC-ALERT-LINE-GAP L2 (the load test of 2026-12-18, scripts/loadtest.ts: 10,000 alerts took 26-28 s a live reading, the
+   budget is 5 s of the 15 s cycle): the published bars are converted once per published file (a History object, which
+   TerminalHistory keeps while the file does not change), not at every reading; a reading copies them only to add the live
+   bars. */
+const PUBLISHED = new WeakMap<History, Rows>();
+function publishedOf(h: History, base: string): Rows {
+  let p = PUBLISHED.get(h);
+  if (!p) {
+    const n = h.dates.length, closeOf = base === 'D' ? (d: string) => Date.parse(d + DAY_END) : (k: string) => openOfKey(k) * 1000 + tfMinutes(base) * 60_000;
+    p = { dates: h.dates, O: arr(h.bars.O) as number[], H: arr(h.bars.H) as number[], L: arr(h.bars.L) as number[], C: arr(h.bars.C) as number[],
+      V: arr(h.bars.V), closeMs: h.dates.map(closeOf), stamp: `${h.generated ?? ''}:${n}`, live: false };
+    PUBLISHED.set(h, p);
+  }
+  return p;
+}
+
+/** The published bars of (ticker, timeframe's base) joined with the live ones (`live` null: the published bars alone, the
+    same object while the file does not change; never mutated). */
 async function rows(ticker: string, base: string, flow: boolean, src: HistorySource, live: LiveSource | null): Promise<{ rows: Rows; history: History } | null> {
   const h = await src.history(ticker, base, flow);
   if (!h) return null;
-  const n = h.dates.length, closeOf = base === 'D' ? (d: string) => Date.parse(d + DAY_END) : (k: string) => openOfKey(k) * 1000 + tfMinutes(base) * 60_000;
-  const r: Rows = { dates: [...h.dates], O: arr(h.bars.O) as number[], H: arr(h.bars.H) as number[], L: arr(h.bars.L) as number[], C: arr(h.bars.C) as number[],
-    V: arr(h.bars.V), closeMs: h.dates.map(closeOf), stamp: `${h.generated ?? ''}:${n}`, live: false };
-  if (live) {
+  const p = publishedOf(h, base), n = p.dates.length;
+  if (!live) return { rows: p, history: h };
+  const r: Rows = { dates: [...p.dates], O: [...p.O], H: [...p.H], L: [...p.L], C: [...p.C], V: [...p.V], closeMs: [...p.closeMs], stamp: p.stamp, live: false };
+  {
     const last = n ? h.dates[n - 1] : null, since = last ? openOfKey(last) : 0;
     try {
       // ERRORS D2-01: a live read is bounded, so no hang of the source can stop the worker's cycle
@@ -122,20 +139,29 @@ export function periodRows(d: Rows, tf: '1W' | '1M', now: number): Rows {
 const barsOf = (r: Rows): Bars => ({ O: r.O, H: r.H, L: r.L, C: r.C, V: r.V as number[] });
 
 /** The frame of (ticker, alert timeframe), or null when the ticker has no published bars of it. */
-export async function buildFrame(ticker: string, timeframe: string, flow: boolean, src: HistorySource, live: LiveSource | null, now: number): Promise<Frame | null> {
-  const base = isIntradayAlertTf(timeframe) ? timeframe : 'D';
-  const own = await rows(ticker, base, flow, src, live);
+/** The frame of (ticker, alert timeframe), or null when the ticker has no published bars of it. `once`: the readings of one
+    cycle (IHSG's bars, read once for every pair of the cycle rather than once per pair). The Calc is built only when an
+    alert of the frame is read again (a stamp it has not read), so a reading where nothing changed costs no Calc.
+    A Flow alert (reads_flow) is read at its broker data dates only (engine.ts), so its frame takes no live bar: its stamp,
+    and the reading kept with it, hold through the session until the published files change (EXEC-ALERT-LINE-GAP L2). */
+export async function buildFrame(ticker: string, timeframe: string, flow: boolean, src: HistorySource, live: LiveSource | null, now: number,
+  once: Map<string, Promise<unknown>> = new Map()): Promise<Frame | null> {
+  const base = isIntradayAlertTf(timeframe) ? timeframe : 'D', liveOf = flow ? null : live;
+  const own = await rows(ticker, base, flow, src, liveOf);
   if (!own) return null;
   let r = own.rows;
   if (timeframe === '1W' || timeframe === '1M') r = periodRows(r, timeframe, now);
   let index: { dates: string[]; bars: Bars } | undefined;
   if (ticker !== INDEX_TICKER) {
-    const ix = await rows(INDEX_TICKER, base, false, src, live).catch(() => null);
+    const k = `ix|${base}|${!!liveOf}`;
+    if (!once.has(k)) once.set(k, rows(INDEX_TICKER, base, false, src, liveOf).catch(() => null));
+    const ix = await once.get(k) as Awaited<ReturnType<typeof rows>>;
     if (ix) { const ir = timeframe === '1W' || timeframe === '1M' ? periodRows(ix.rows, timeframe, now) : ix.rows; index = { dates: ir.dates, bars: barsOf(ir) } }
   }
   const broker = flow && own.history.broker ? { broker: { columns: own.history.broker.columns, classification: await src.classification(), ...(own.history.broker.basis ? { basis: own.history.broker.basis } : {}) } } : {};
-  const calc = new Calc(barsOf(r), undefined, { ticker, dates: r.dates, ...(index ? { index } : {}), ...broker });
-  return { keys: r.dates, closeMs: r.closeMs, calc, stamp: `${timeframe}:${r.stamp}`, live: r.live };
+  let calc: Calc | undefined;
+  return { keys: r.dates, closeMs: r.closeMs, get calc() { return calc ??= new Calc(barsOf(r), undefined, { ticker, dates: r.dates, ...(index ? { index } : {}), ...broker }) },
+    stamp: `${timeframe}:${r.stamp}`, live: r.live };
 }
 
 /* ---- terminal-api ------------------------------------------------------------------------------------------------- */

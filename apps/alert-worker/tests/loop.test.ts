@@ -115,3 +115,28 @@ test('a drawing condition follows its drawing; an edit in edge-bff resets the st
   sites.exchange('beta', 'v3', [alert(close * 0.5, 'lt')], []);     // edited: edge-bff's state
   assert.deepEqual(sites.alerts('beta')[0].state, { v: 1, seen: '1999-01-01' });
 });
+
+/* EXEC-ALERT-LINE-GAP L2 (the load test of 2026-12-18: 10,000 alerts took 26-28 s a live reading): the work a reading does is
+   counted, not timed (a CI machine's speed varies; KNOWN SLOP KS-29). A Flow alert reads its broker data dates only, so a
+   live bar computes nothing of it; a reading where nothing changed computes nothing; IHSG's bars are read once a reading,
+   not once a pair. */
+test('the work of a reading: a live bar recomputes only the alerts it can change; IHSG read once a reading', async () => {
+  const { hist, live, sites, ev } = setup();
+  const last = A.dates[hist.through - 1], close = A.bars.C[hist.through - 1] as number;
+  const flowAlert = { alert_id: ID(20), ticker: A.ticker, timeframe: '1D', trigger: 'bar', state: null,
+    conditions: [{ kind: 'test', test: { kind: 'value', metric: { kind: 'transform', fn: 'change', of: { kind: 'flow', metric: 'FL01', output: 'buy' }, args: { bars: 1 } }, op: 'gt', value: -1e18 } }] };
+  sites.exchange('beta', 'v1', [priceAlert(21, close * 0.5), flowAlert], []);
+  let r = await ev.cycle();
+  assert.equal(r!.read, 2, 'the first reading computes both');
+  r = await ev.cycle();
+  assert.equal(r!.read, 0, 'nothing changed: nothing computed');
+  const reads: string[] = [];
+  const read = live.read.bind(live);
+  live.read = (tf: string, t: string) => { reads.push(t); return read(tf, t) };
+  live.bars = [liveBar(nextDay(last), last, close * 2)];
+  r = await ev.cycle();
+  assert.equal(r!.read, 1, 'a live bar: the price alert only, the Flow alert keeps its reading');
+  assert.equal(reads.filter(t => t === 'IHSG').length, 1, 'IHSG read once a reading');
+  assert.equal(reads.filter(t => t === A.ticker).length, 1, 'the Flow alert\'s frame reads no live bar');
+});
+

@@ -29,7 +29,9 @@ export function evaluate(a: HeldAlert, f: Frame, state: AlertState | null, limit
   return { e: { keys: f.keys, closeMs: f.closeMs, signal, values, dataDays: a.reads_flow ? dataDaysOf(c) : null }, prev: Object.keys(prev).length ? prev : undefined };
 }
 
-export interface CycleReport { alerts: number; pairs: number; firings: number; failed: number; ms: number }
+/** One reading's report. `read`: the alerts whose conditions were computed again (a stamp or a definition they had not
+    read), the rest kept their reading; `ms` its time (EXEC-ALERT-LINE-GAP L2 and L7: the load test's and /health's measure). */
+export interface CycleReport { alerts: number; pairs: number; read: number; firings: number; failed: number; ms: number }
 type Log = (level: 'info' | 'warn' | 'error', event: string, fields?: Record<string, unknown>) => void;
 
 export class Evaluator {
@@ -48,7 +50,7 @@ export class Evaluator {
     if (this.running) return null;
     this.running = true;
     const now = this.o.now ?? Date.now, t0 = now(), log = this.o.log ?? (() => {});
-    const report: CycleReport = { alerts: 0, pairs: 0, firings: 0, failed: 0, ms: 0 };
+    const report: CycleReport = { alerts: 0, pairs: 0, read: 0, firings: 0, failed: 0, ms: 0 };
     try {
       const groups = new Map<string, { ticker: string; timeframe: string; flow: boolean; items: [Site, HeldAlert][] }>();
       for (const site of SITES) for (const a of this.sites.alerts(site)) {
@@ -59,14 +61,14 @@ export class Evaluator {
         g.items.push([site, a]);
         report.alerts++;
       }
-      const seen = new Set<string>(), list = [...groups.values()];
+      const seen = new Set<string>(), list = [...groups.values()], once = new Map<string, Promise<unknown>>();
       let next = 0;
       const lane = async () => {
         while (next < list.length) {
           const g = list[next++];
           report.pairs++;
           let f: Frame | null;
-          try { f = await buildFrame(g.ticker, g.timeframe, g.flow, this.src, this.live, now()) }
+          try { f = await buildFrame(g.ticker, g.timeframe, g.flow, this.src, this.live, now(), once) }
           catch (e) { report.failed++; log('warn', 'alert_frame_failed', { ticker: g.ticker, timeframe: g.timeframe, error: (e as Error).name, message: (e as Error).message }); continue }
           if (!f) continue;
           for (const [site, a] of g.items) {
@@ -76,6 +78,7 @@ export class Evaluator {
               let k = this.kept.get(key);
               if (!k || k.stamp !== f.stamp || k.look !== a.look) {
                 const r = evaluate(a, f, a.state, this.o.limits);
+                report.read++;
                 k = { stamp: f.stamp, look: a.look, ...r };
                 this.kept.set(key, k);
               }
