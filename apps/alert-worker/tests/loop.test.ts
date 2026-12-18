@@ -186,3 +186,24 @@ test('a kept reading holds only the bars its state has not read; a state that we
   r = await ev.cycle();
   assert.deepEqual([r!.read, r!.failed, r!.firings], [0, 0, 0], 'then kept');
 });
+
+/* check round r2 L-01: a live source that fails (or hangs past its time limit) is down for its backoff (gate.ts): one reading
+   asks it at most once per lane, the alerts read the published bars meanwhile, and it is asked again after the backoff */
+test('r2 L-01: a failing live source is asked once per lane in a reading, not once per pair, and again after its backoff', async () => {
+  const hist = new FakeHistory(), sites = new Sites();
+  let calls = 0, wall = Date.now();
+  const { SourceGate } = await import('../src/gate.ts');
+  const gate = new SourceGate('live');
+  const live: LiveSource = { read: () => { calls++; return Promise.reject(new Error('Redis did not answer in time.')) }, gate, newest: { at: 0 } };
+  const ev = new Evaluator(sites, hist, live, { now: () => wall, concurrency: 4 });
+  sites.exchange('beta', 'v1', M.stocks.slice(0, 12).map((s, k) => ({ ...priceAlert(100 + k, 1), ticker: s.ticker })), []);
+  await ev.cycle();
+  assert.ok(calls <= 4, `asked ${calls} times in one reading of 12 tickers`);
+  assert.equal(gate.failing, true);
+  const first = calls;
+  await ev.cycle();
+  assert.equal(calls, first, 'not asked during the backoff');
+  gate.down_until = 0;                          // the backoff has passed
+  await ev.cycle();
+  assert.ok(calls > first, 'asked again after the backoff');
+});

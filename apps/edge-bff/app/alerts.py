@@ -820,6 +820,9 @@ class WorkerClient:
         return self.post('/v1/exchange', {'site': site, 'version': version, 'alerts': alerts, 'acks': acks}, 30)
 
 
+EXCHANGE_PAGES = 40                           # check round r2 L-06: pages of firings taken in a row (500 each, the worker's)
+
+
 class AlertLoop:
     """Every ALERT_EXCHANGE_SECONDS: expire, hand the worker the site's active alerts when they changed, apply its firings,
     keep the states it sends, acknowledge what was applied (the next call carries the acks)."""
@@ -864,11 +867,17 @@ class AlertLoop:
         self.alerts.save_states({k: v for k, v in (got.get('states') or {}).items() if k not in held})
         if got.get('resend'):                        # the worker restarted and holds no feed: hand it again next time
             self.sent_version = None
+        # check round r2 L-06: the worker holds more firings than one answer carries (`more`): ask again at once, the acks of
+        # this page with it, rather than one page every ALERT_EXCHANGE_SECONDS (3,550 firings took six minutes)
+        return got.get('more') is True and not got.get('resend')
 
     async def run(self):
         while not self.stopping.is_set():
             try:
-                await asyncio.to_thread(self.once)
+                # r2 L-06: the pages that wait are taken one after the other (at most EXCHANGE_PAGES in a row, then the pause)
+                for _ in range(EXCHANGE_PAGES):
+                    if not await asyncio.to_thread(self.once) or self.stopping.is_set():
+                        break
             except LayoutError:
                 pass                                 # ALERTS_NOT_READY: the tables are not there yet
             except Exception as e:

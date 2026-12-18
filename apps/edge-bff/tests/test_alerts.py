@@ -317,6 +317,35 @@ def test_the_loop_hands_the_feed_when_it_changed_applies_firings_and_acknowledge
     assert app.get(f'/api/v1/alerts/{a["alert_id"]}').json()['status'] == 'expired' and seen[-1][0] == []
 
 
+def test_r2_L06_the_loop_takes_every_waiting_page_at_once(app, settings, store):
+    # check round r2 L-06: the worker says `more` while more firings wait than one answer carries; edge-bff asks again at once
+    # with the acks of the page it applied, not one page every ALERT_EXCHANGE_SECONDS
+    import asyncio
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(notify={**NOTIFY, 'email': False})).json()
+    seen = []
+
+    class Client:
+        def exchange(self, site, alerts, version, acks):
+            seen.append(list(acks))
+            k = len(seen)
+            if k <= 3:
+                return {'firings': [{'firing_id': f'P{k}', 'alert_id': a['alert_id'], 'values': {'close': 61}}], 'more': k < 3}
+            return {'firings': []}
+    loop = A.AlertLoop(settings, A.AlertStore(store, 'beta'), Client(), _star)
+
+    async def one_tick():
+        task = asyncio.create_task(loop.run())
+        for _ in range(100):
+            await asyncio.sleep(0.02)
+            if len(seen) >= 3:
+                break
+        loop.stop()
+        await task
+    asyncio.run(one_tick())
+    assert seen[:3] == [[], ['P1'], ['P2']]           # three pages in a row, each with the acks of the one before
+    assert len(app.get('/api/v1/alerts/log').json()['events']) == 3
+
+
 def test_settings_and_their_refusals(app):
     r = app.put('/api/v1/alerts/settings', headers=app.h, json={'schedule': {'mode': 'market_hours'}, 'panel': 'watchlist'})
     assert r.status_code == 200 and r.json()['settings'] == {'schedule': {'mode': 'market_hours'}, 'panel': 'watchlist'}

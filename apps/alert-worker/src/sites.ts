@@ -17,7 +17,11 @@ import type { GrammarLimits } from '../../backtest-worker/src/grammar.ts';
 
 export const SITES = ['beta', 'live'] as const;
 export type Site = typeof SITES[number];
-export const PENDING_MAX = 5000;
+/* check round r2 L-06: one reading of 10,000 alerts made 3,550 firings, and the waiting ones past 5,000 were dropped
+   unseen (the alert's state had moved on, so the firing was lost for good). The bound stays (a memory guard) at 50,000 a
+   site, edge-bff takes the waiting ones page after page at once (`more`, app/alerts.py AlertLoop), and a firing that is
+   still dropped is counted (/health pending_dropped) and logged. */
+export const PENDING_MAX = 50_000;
 export const FIRINGS_PER_ANSWER = 500;
 
 export interface HeldAlert {
@@ -62,6 +66,9 @@ export class Sites {
   private pending = new Map<Site, Map<string, Firing>>();
   private changed = new Map<Site, Map<string, AlertState>>();
   private limits?: GrammarLimits;
+  /** the waiting firings dropped past PENDING_MAX since the start (check round r2 L-06; /health) */
+  dropped = 0;
+  private droppedLoggedAt = 0;
   constructor(limits?: GrammarLimits) { this.limits = limits }
 
   alerts(site: Site): HeldAlert[] { return [...(this.held.get(site)?.alerts.values() ?? [])] }
@@ -81,11 +88,16 @@ export class Sites {
     let p = this.pending.get(site);
     if (!p) this.pending.set(site, p = new Map());
     for (const f of firings) p.set(f.firing_id, f);
-    while (p.size > PENDING_MAX) p.delete(p.keys().next().value as string);
+    while (p.size > PENDING_MAX) {
+      p.delete(p.keys().next().value as string);
+      this.dropped++;
+      const t = Date.now();
+      if (t - this.droppedLoggedAt > 60_000) { this.droppedLoggedAt = t; console.warn(JSON.stringify({ event: 'alert_firings_dropped', site, dropped: this.dropped, pending_max: PENDING_MAX })) }
+    }
   }
 
   /** POST /v1/exchange: the acks applied, the feed replaced when one came, the waiting firings and changed states. */
-  exchange(site: Site, version: string, alerts: unknown[] | null, acks: readonly string[]): { firings: Firing[]; states: Record<string, AlertState>; resend: boolean } {
+  exchange(site: Site, version: string, alerts: unknown[] | null, acks: readonly string[]): { firings: Firing[]; states: Record<string, AlertState>; resend: boolean; more?: boolean } {
     const p = this.pending.get(site);
     for (const id of acks) p?.delete(id);
     if (alerts === null) {
@@ -100,6 +112,8 @@ export class Sites {
     }
     const states = Object.fromEntries(this.changed.get(site) ?? []);
     this.changed.delete(site);
-    return { firings: [...(this.pending.get(site)?.values() ?? [])].slice(0, FIRINGS_PER_ANSWER), states, resend: false };
+    const waiting = this.pending.get(site)?.size ?? 0;
+    // r2 L-06: `more` tells edge-bff that more firings wait than one answer carries, so it asks again at once
+    return { firings: [...(this.pending.get(site)?.values() ?? [])].slice(0, FIRINGS_PER_ANSWER), states, resend: false, more: waiting > FIRINGS_PER_ANSWER };
   }
 }

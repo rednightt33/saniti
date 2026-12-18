@@ -9,7 +9,13 @@ Every WATCH_SECONDS (60) it reads /health and decides:
 
   slow    slow_cycles >= SLOW_READINGS (3): the worker over its budget three readings in a row
   live    live_source.failing in every reading of this watcher for LIVE_FAILING_SECONDS (300)
-  normal  both clear after a warning: slow_cycles 0 with a reading done, and live_source.failing false
+  stalled (check round r2 L-02) a reading running for STALL_SECONDS (120), or none finished for STALL_SECONDS while the
+          worker answers: no alert is read meanwhile (the worker stops itself after ALERT_CYCLE_HARD_MS, 10 minutes)
+  down    (r2 L-03) /health not read DOWN_READINGS (3) times in a row: the worker is away (down, a crash loop, a wrong URL)
+  stale   (r2 L-04) the newest live bar is from today and STALE_SECONDS (2700) old inside the market's continuous hours
+          (STALE_WINDOWS, no break inside them): the price feed stopped writing while Redis answers
+  files   (r2 L-05) files_source.failing in every reading for FILES_FAILING_SECONDS (300): the published files
+  normal  all clear after a warning
 
 A warning is sent once when its condition starts, and at most once per kind per REPEAT_SECONDS (3600): a condition that
 clears and comes back within the hour is told again only when the hour has passed and it still holds; a condition that
@@ -22,7 +28,8 @@ The state lives in memory only (no table): a restart of edge-bff forgets which w
 still holds is told once more after the readings it needs, and a "normal" for a warning sent before the restart is not
 sent. The message carries the site, a time and numbers only (telegram-monitor's parse_alert_worker_health checks the
 shape): no key, no address, no alert, no user. A worker that cannot be read is logged (the first time and every 30th),
-not sent: the exchange loop's own log names it too (alert_exchange_failed).
+not sent: the exchange loop's own log names it too (alert_exchange_failed); since check round r2 L-03 it is sent as "down"
+once it lasts DOWN_READINGS readings.
 """
 from __future__ import annotations
 
@@ -47,10 +54,18 @@ if not logger.hasHandlers():
     logger.setLevel(logging.INFO)
 
 TELEGRAM_SOURCE = 'Alert_Worker_Health'      # telegram-monitor ALERT_HEALTH_SOURCE
-EVENTS = ('slow', 'live', 'normal')          # telegram-monitor ALERT_HEALTH_EVENTS
+EVENTS = ('slow', 'live', 'stalled', 'down', 'stale', 'files', 'normal')   # telegram-monitor ALERT_HEALTH_EVENTS
+WARNINGS = EVENTS[:-1]
 WATCH_SECONDS = 60.0
 SLOW_READINGS = 3
 LIVE_FAILING_SECONDS = 300.0
+FILES_FAILING_SECONDS = 300.0
+STALL_SECONDS = 120.0
+DOWN_READINGS = 3
+STALE_SECONDS = 2700.0
+# the IDX's continuous trading hours with no break inside, every weekday (session 1 09:00-12:00, Friday to 11:30; session 2
+# 13:30-15:50, Friday from 14:00), less a quarter hour for the feed's own ~10 minutes delay at the start
+STALE_WINDOWS = (((9, 15), (11, 30)), ((14, 0), (15, 45)))
 REPEAT_SECONDS = 3600.0
 TELEGRAM_ATTEMPTS = 5
 HEALTH_TIMEOUT_SECONDS = 10.0
@@ -86,6 +101,11 @@ class Reading:
     alerts: int | None
     live_failing: bool
     live_ok_at: datetime | None
+    running_ms: int | None = None              # r2 L-02: the reading running now, ms
+    last_at: datetime | None = None            # when the last reading finished
+    newest_bar_at: datetime | None = None      # r2 L-04: the open of the newest live bar the worker read
+    files_failing: bool = False                # r2 L-05
+    knows_running: bool = False                # the worker sends cycle_running_ms (a build with r2): its last_at is read
 
 
 def reading_of(body):
@@ -95,10 +115,14 @@ def reading_of(body):
     last = body.get('last_cycle') if isinstance(body.get('last_cycle'), dict) else {}
     source = body.get('live_source') if isinstance(body.get('live_source'), dict) else {}
     budget = _whole(body.get('cycle_budget_ms'))
+    files = body.get('files_source') if isinstance(body.get('files_source'), dict) else {}
     return Reading(slow_cycles=_whole(body.get('slow_cycles')),
                    budget_ms=budget if budget is not None and BUDGET_MS[0] <= budget <= BUDGET_MS[1] else None,
                    last_ms=_whole(last.get('ms')), alerts=_whole(last.get('alerts')),
-                   live_failing=source.get('failing') is True, live_ok_at=_moment(source.get('ok_at')))
+                   live_failing=source.get('failing') is True, live_ok_at=_moment(source.get('ok_at')),
+                   running_ms=_whole(body.get('cycle_running_ms')), last_at=_moment(body.get('last_cycle_at')),
+                   newest_bar_at=_moment(source.get('newest_bar_at')), files_failing=files.get('failing') is True,
+                   knows_running='cycle_running_ms' in body)
 
 
 class Watch:
@@ -111,6 +135,7 @@ class Watch:
         self.alarms = set()          # the kinds warned and not yet followed by a "normal"
         self.warned_at = {}          # kind -> the clock of its last warning
         self.live_seen = None        # the clock of this watcher's first reading of live_source.failing in a row
+        self.files_seen = None       # the same for files_source.failing (r2 L-05)
         self.outbox = []             # [{'execution_id', 'details', 'tries'}] not accepted by telegram-monitor yet
         self.unreadable = 0
         self.stopping = asyncio.Event()
@@ -138,40 +163,75 @@ class Watch:
 
     # ---- the decision (no I/O) ---------------------------------------------------------------------------------------
 
+    @staticmethod
+    def stalled_ms(r, now):
+        """r2 L-02: how long no reading has finished: the one running now, or the time since the last one ended while none
+        runs (the loop stopped); None while neither is long (or nothing has been read since the start)."""
+        if r.running_ms is not None and r.running_ms >= STALL_SECONDS * 1000:
+            return r.running_ms
+        if r.knows_running and r.running_ms is None and r.last_at is not None and (now - r.last_at.timestamp()) >= STALL_SECONDS:
+            return int((now - r.last_at.timestamp()) * 1000)
+        return None
+
+    @staticmethod
+    def stale_ms(r, now):
+        """r2 L-04: how old the newest live bar is, when the feed ran today and is that old inside STALE_WINDOWS."""
+        if r.newest_bar_at is None:
+            return None
+        at, bar = datetime.fromtimestamp(now, JAKARTA), r.newest_bar_at.astimezone(JAKARTA)
+        inside = at.isoweekday() <= 5 and any((h1, m1) <= (at.hour, at.minute) <= (h2, m2) for (h1, m1), (h2, m2) in STALE_WINDOWS)
+        age = now - r.newest_bar_at.timestamp()
+        return int(age * 1000) if inside and bar.date() == at.date() and age >= STALE_SECONDS else None
+
     def observe(self, r, now):
         """The messages one reading calls for, as (event, details); the state moves with them."""
-        if r.live_failing:
-            if self.live_seen is None:
-                self.live_seen = now
-        else:
-            self.live_seen = None
+        self.live_seen = (self.live_seen if self.live_seen is not None else now) if r.live_failing else None
+        self.files_seen = (self.files_seen if self.files_seen is not None else now) if r.files_failing else None
+        stalled, stale = self.stalled_ms(r, now), self.stale_ms(r, now)
         # slow with the facts its message shows: the budget, and the last reading over it with its count of alerts
         on = {'slow': (r.slow_cycles is not None and r.slow_cycles >= SLOW_READINGS and r.budget_ms is not None
                        and r.last_ms is not None and r.last_ms > r.budget_ms and r.alerts is not None),
-              'live': self.live_seen is not None and now - self.live_seen >= LIVE_FAILING_SECONDS}
+              'live': self.live_seen is not None and now - self.live_seen >= LIVE_FAILING_SECONDS,
+              'stalled': stalled is not None, 'stale': stale is not None,
+              'files': self.files_seen is not None and now - self.files_seen >= FILES_FAILING_SECONDS}
+        minutes = {'stalled': stalled, 'stale': stale,
+                   'files': None if self.files_seen is None else int((now - self.files_seen) * 1000)}
         out = []
-        for kind in ('slow', 'live'):
+        for kind in ('slow', 'live', 'stalled', 'stale', 'files'):
             if on[kind] and kind not in self.alarms and now - self.warned_at.get(kind, -math.inf) >= REPEAT_SECONDS:
                 self.alarms.add(kind)
                 self.warned_at[kind] = now
-                out.append((kind, self.details(kind, r, now)))
+                out.append((kind, self.details(kind, r, now, minutes.get(kind))))
         # slow is clear when the last reading was within the budget; a worker that has not finished one since its start
-        # says nothing yet; a worker that does not count (a build before step 7) has no slow condition to clear
+        # says nothing yet; a worker that does not count (a build before step 7) has no slow condition to clear; "down" is
+        # clear with any reading
         slow_clear = r.slow_cycles is None or (r.slow_cycles == 0 and r.last_ms is not None)
-        if self.alarms and slow_clear and not r.live_failing:
+        if self.alarms and slow_clear and not r.live_failing and not r.files_failing and stalled is None and stale is None:
             self.alarms.clear()
             out.append(('normal', self.details('normal', r, now)))
         return out
 
-    def details(self, event, r, now):
-        """The fixed shape telegram-monitor accepts (parse_alert_worker_health): the site, the time (WIB) and numbers."""
+    def down(self, now):
+        """r2 L-03: the message of a worker not read DOWN_READINGS times in a row, once per REPEAT_SECONDS."""
+        if (self.unreadable < DOWN_READINGS or 'down' in self.alarms
+                or now - self.warned_at.get('down', -math.inf) < REPEAT_SECONDS):
+            return None
+        self.alarms.add('down')
+        self.warned_at['down'] = now
+        none = Reading(slow_cycles=None, budget_ms=None, last_ms=None, alerts=None, live_failing=False, live_ok_at=None)
+        return self.details('down', none, now, int(self.unreadable * WATCH_SECONDS * 1000))
+
+    def details(self, event, r, now, minutes_ms=None):
+        """The fixed shape telegram-monitor accepts (parse_alert_worker_health): the site, the time (WIB) and numbers;
+        `minutes` how long the condition of a stalled, down, stale or files warning has lasted (r2), else None."""
         at = datetime.fromtimestamp(now, JAKARTA)
         since = None
         if r.live_failing and r.live_ok_at is not None and r.live_ok_at.timestamp() <= now:
             since = r.live_ok_at.astimezone(JAKARTA).strftime(STAMP)
         return {'event': event, 'site': self.settings.site, 'at': at.strftime(STAMP),
                 'slow_cycles': r.slow_cycles or 0, 'budget_ms': r.budget_ms, 'last_ms': r.last_ms, 'alerts': r.alerts,
-                'live_failing': r.live_failing, 'live_since': since}
+                'live_failing': r.live_failing, 'live_since': since,
+                'minutes': None if minutes_ms is None else max(1, round(minutes_ms / 60000))}
 
     @staticmethod
     def execution_id(details):
@@ -233,6 +293,10 @@ class Watch:
             self.unreadable += 1
             if self.unreadable == 1 or self.unreadable % LOG_EVERY == 0:
                 logger.warning(json.dumps({'event': 'alert_health_unreadable', 'readings': self.unreadable}))
+            details = self.down(now)                  # r2 L-03: told once it lasts DOWN_READINGS readings
+            if details:
+                logger.warning(json.dumps({'event': 'alert_health_down', 'minutes': details['minutes']}))
+                self.outbox.append({'execution_id': self.execution_id(details), 'details': details, 'tries': 0})
         else:
             if self.unreadable:
                 logger.info(json.dumps({'event': 'alert_health_readable', 'after_readings': self.unreadable}))
@@ -240,7 +304,7 @@ class Watch:
             for event, details in self.observe(r, now):
                 logger.log(logging.INFO if event == 'normal' else logging.WARNING, json.dumps(
                     {'event': 'alert_health_' + event, **{k: details[k] for k in (
-                        'slow_cycles', 'budget_ms', 'last_ms', 'alerts', 'live_failing', 'live_since')}}))
+                        'slow_cycles', 'budget_ms', 'last_ms', 'alerts', 'live_failing', 'live_since', 'minutes')}}))
                 self.outbox.append({'execution_id': self.execution_id(details), 'details': details, 'tries': 0})
         await self.flush()
 
