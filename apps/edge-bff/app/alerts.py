@@ -53,6 +53,10 @@ from .principal import Principal
 logger = logging.getLogger('edge_bff.alerts')
 
 CAPABILITY, LIMIT_KEY, EMAIL_KEY = 'terminal.alerts', 'terminal.alerts_max', 'terminal.alert_emails_day'
+# UD465 (the user 2026-12-18: "tetap 25 yang basic, maksimal 5 diantaranya jenis baru"): within the alerts held, the line
+# alerts the plan allows: an alert on a price's distance from a line (Above By / Below By) or one read on the live bar
+# against a Flow line (bars and broker data in one alert, read intraday: EXEC-ALERT-LINE-GAP decision 6)
+LINE_KEY = 'terminal.line_alerts_max'
 ALERTS_HARD = 1000                     # the code's ceiling of alerts per owner (the admin's '*' reads it; no plan raises it)
 LATE_SECONDS = 300                     # a firing applied this long after the worker read it is late (engine.ts LATE_MS)
 LOG_ONLY_SECONDS = 3600                # ... and logged only after this long (engine.ts LOG_ONLY_MS, UD330 3A)
@@ -92,7 +96,7 @@ def page_open(owner, now=None):
 STREAM_SECONDS, STREAM_POLL = 240, 3.0
 PLACEHOLDER = re.compile(r'\{\{\s*(ticker|interval|close|value|target|time|name)\s*\}\}')
 FIELDS = ('alert_id', 'name', 'message', 'ticker', 'timeframe', 'conditions', 'trigger', 'expires_at', 'notify', 'status',
-          'revision', 'created_at', 'updated_at', 'last_fired_at')
+          'revision', 'created_at', 'updated_at', 'last_fired_at', 'line_alert')
 MESSAGES = {
     'INVALID_INPUT': 'The request is not a valid alert.',
     'NOT_FOUND': 'No such alert.',
@@ -161,6 +165,13 @@ def checked_condition(c, field):
     if 'level' in d and (isinstance(d['level'], bool) or not isinstance(d['level'], (int, float))):
         raise invalid(f'{field}.drawing.level', 'level is a number (a fib level, e.g. 0.618)')
     return c
+
+
+def line_alert_of(got):
+    """UD465: whether the worker's reading makes the alert a line alert (the plan's terminal.line_alerts_max counts it):
+    it reads a price's distance from a line (line_gap), or both the ticker's bars and broker data (read on the live bar
+    against the latest Flow line). The worker owns what a condition reads; this rule, which readings count, is the plan's."""
+    return isinstance(got, dict) and (got.get('line_gap') is True or (got.get('reads_flow') is True and got.get('reads_bars') is True))
 
 
 def normalized_by_worker(got, conditions):
@@ -413,6 +424,20 @@ class AlertStore:
         with self.connect() as c:
             return c.execute('SELECT count(*) AS n FROM edge_bff.alerts WHERE owner_key=%s', (owner,)).fetchone()['n']
 
+    def line_held(self, owner):
+        """UD465: the line alerts the owner holds, every status counted (as the alerts held, UD336 1A)."""
+        with self.connect() as c:
+            return c.execute('SELECT count(*) AS n FROM edge_bff.alerts WHERE owner_key=%s AND line_alert', (owner,)).fetchone()['n']
+
+    @staticmethod
+    def _line_room(c, owner, line_limit, but=None):
+        """Refuses a line alert past the plan's line alerts (UD465), the alert being changed (`but`) not counted."""
+        n = c.execute('SELECT count(*) AS n FROM edge_bff.alerts WHERE owner_key=%s AND line_alert AND alert_id IS DISTINCT FROM %s',
+                      (owner, but)).fetchone()['n']
+        if n >= line_limit:
+            code, status, message, details = plan_cap(LINE_KEY, line_limit, n + 1)
+            raise failure(code, status, message=message, details=details)
+
     def drawing_exists(self, c, owner, ticker, ref):
         row = c.execute('''SELECT 1 FROM edge_bff.terminal_drawings t, jsonb_array_elements(t.drawings) d
             WHERE t.owner_key=%s AND t.ticker=%s AND t.set_id=%s AND d->>'id'=%s LIMIT 1''',
@@ -462,18 +487,21 @@ class AlertStore:
             if cond['kind'] == 'drawing' and not self.drawing_exists(c, owner, a['ticker'], cond['drawing']):
                 raise invalid(f'conditions[{k}].drawing', 'the drawing is not saved on this ticker any more: draw it again, or make the alert on another one')
 
-    def create(self, owner, a, limit):
+    def create(self, owner, a, limit, line_limit=None, line=False):
+        """A new alert within the plan's alerts held (`limit`) and, a line alert (`line`), its line alerts (`line_limit`)."""
         with self.connect() as c:
             c.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,0))', ('alerts:' + owner,))
             held = c.execute('SELECT count(*) AS n FROM edge_bff.alerts WHERE owner_key=%s', (owner,)).fetchone()['n']
             if held >= limit:
                 code, status, message, details = plan_cap(LIMIT_KEY, limit, held + 1)
                 raise failure(code, status, message=message, details=details)
+            if line and line_limit is not None:
+                self._line_room(c, owner, line_limit)
             self._drawings_held(c, owner, a)
             return c.execute(f'''INSERT INTO edge_bff.alerts(alert_id, owner_key, site, name, message, ticker, timeframe, conditions,
-                    trigger, expires_at, notify) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING {", ".join(FIELDS)}''',
+                    trigger, expires_at, notify, line_alert) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING {", ".join(FIELDS)}''',
                              ('a_' + secrets.token_hex(10), owner, self.site, a['name'], a['message'], a['ticker'], a['timeframe'],
-                              Jsonb(a['conditions']), a['trigger'], a['expires_at'], Jsonb(a['notify']))).fetchone()
+                              Jsonb(a['conditions']), a['trigger'], a['expires_at'], Jsonb(a['notify']), bool(line))).fetchone()
 
     def get(self, owner, alert_id):
         with self.connect() as c:
@@ -484,8 +512,8 @@ class AlertStore:
         return row
 
     def _locked(self, c, owner, alert_id, revision):
-        row = c.execute('''SELECT revision, status, expires_at, ticker, timeframe, trigger, conditions, name, message, notify
-            FROM edge_bff.alerts WHERE owner_key=%s AND alert_id=%s FOR UPDATE''',
+        row = c.execute('''SELECT revision, status, expires_at, ticker, timeframe, trigger, conditions, name, message, notify,
+            line_alert FROM edge_bff.alerts WHERE owner_key=%s AND alert_id=%s FOR UPDATE''',
                         (owner, alert_id)).fetchone()
         if not row:
             raise failure('NOT_FOUND', 404)
@@ -493,11 +521,16 @@ class AlertStore:
             raise failure('REVISION_CONFLICT', 409, 'revision', details={'revision': row['revision']})
         return row
 
-    def patch(self, owner, alert_id, change, revision):
+    def patch(self, owner, alert_id, change, revision, line_limit=None):
         """An edit: the fields of `change` (checked); a change of what is evaluated (conditions, timeframe, trigger) or a
-        resume starts the alert afresh, with no worker state."""
+        resume starts the alert afresh, with no worker state. `change['line_alert']`, the worker's reading of the new
+        conditions, counts within the plan's line alerts (`line_limit`, UD465) when the alert becomes one."""
         with self.connect() as c:
+            if change.get('line_alert') and line_limit is not None:
+                c.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,0))', ('alerts:' + owner,))
             row = self._locked(c, owner, alert_id, revision)
+            if change.get('line_alert') and not row['line_alert'] and line_limit is not None:
+                self._line_room(c, owner, line_limit, but=alert_id)     # only an alert that becomes one: an edit of one held stays
             # ERRORS I-01: only a field whose value changes counts (a client may send the whole form: the Terminal's Save
             # with a new name or sound sends the trigger and expiry as they were), so a rename keeps the worker's state
             # and a stopped alert stays stopped
@@ -509,7 +542,7 @@ class AlertStore:
             if 'conditions' in change:
                 self._drawings_held(c, owner, {'ticker': row['ticker'], 'conditions': change['conditions']})
             sets, args = [], []
-            for k in ('status', 'name', 'message', 'timeframe', 'trigger', 'expires_at'):
+            for k in ('status', 'name', 'message', 'timeframe', 'trigger', 'expires_at', 'line_alert'):
                 if k in change:
                     sets.append(f'{k}=%s')
                     args.append(change[k])
@@ -873,6 +906,7 @@ class Alerts:
         store, client = self.store, self.client
         reader, writer = auth.need(CAPABILITY), auth.need(CAPABILITY, write=True)
         auth.ceiling(LIMIT_KEY, ALERTS_HARD)
+        auth.ceiling(LINE_KEY, ALERTS_HARD)
 
         async def body_of(request):
             try:
@@ -884,8 +918,9 @@ class Alerts:
             # UD343 (ALERTS_PAGE_MOCKUP's foot, "9 of 25 alerts used"): whether a plan sets the count (the admin's '*' reads
             # only the code's ceiling, ALERTS_HARD: the page says "no limit", the user 2026-12-17 "unlimited di MAIN")
             own = p.limit(LIMIT_KEY)
-            return {'alerts': p.capped(LIMIT_KEY, ALERTS_HARD), 'emails_day': p.limit(EMAIL_KEY),
-                    'conditions': CONDITIONS_MAX, 'plan_limited': isinstance(own, int) and not isinstance(own, bool)}
+            return {'alerts': p.capped(LIMIT_KEY, ALERTS_HARD), 'line_alerts': p.capped(LINE_KEY, ALERTS_HARD),
+                    'emails_day': p.limit(EMAIL_KEY), 'conditions': CONDITIONS_MAX,
+                    'plan_limited': isinstance(own, int) and not isinstance(own, bool)}
 
         @app.get('/api/v1/alerts')
         async def list_alerts(ticker: str = '', status: str = '', p: Principal = Depends(reader)):
@@ -895,10 +930,11 @@ class Alerts:
                 raise invalid('status', f'status is one of {", ".join(STATUSES)}')
             rows = await asyncio.to_thread(store.list, p.owner_key, ticker or None, status or None)
             held = await asyncio.to_thread(store.held, p.owner_key)
+            line_held = await asyncio.to_thread(store.line_held, p.owner_key)
             unread = await asyncio.to_thread(store.unread, p.owner_key)
             kinds = await asyncio.to_thread(store.drawing_kinds, p.owner_key, rows)
             return JSONResponse({'alerts': [{**alert_of(r), 'drawing_kinds': kinds.get(r['alert_id'], {})} for r in rows],
-                                 'held': held, 'unread': unread, 'limits': limits(p)})
+                                 'held': held, 'line_held': line_held, 'unread': unread, 'limits': limits(p)})
 
         @app.post('/api/v1/alerts')
         async def create_alert(request: Request, p: Principal = Depends(writer)):
@@ -908,7 +944,8 @@ class Alerts:
             a = checked_alert(body)
             got = await asyncio.to_thread(client.validate, await asyncio.to_thread(store.with_geometry, p.owner_key, a))
             a['conditions'] = normalized_by_worker(got, a['conditions'])
-            row = await asyncio.to_thread(store.create, p.owner_key, a, p.capped(LIMIT_KEY, ALERTS_HARD))
+            row = await asyncio.to_thread(store.create, p.owner_key, a, p.capped(LIMIT_KEY, ALERTS_HARD),
+                                          p.capped(LINE_KEY, ALERTS_HARD), line_alert_of(got))
             return JSONResponse(alert_of(row), status_code=201)
 
         @app.get('/api/v1/alerts/log')
@@ -1034,8 +1071,10 @@ class Alerts:
                 got = await asyncio.to_thread(client.validate, await asyncio.to_thread(store.with_geometry, p.owner_key, merged))
                 if 'conditions' in change:
                     change['conditions'] = normalized_by_worker(got, merged['conditions'])
+                change['line_alert'] = line_alert_of(got)
             return JSONResponse(alert_of(await asyncio.to_thread(store.patch, p.owner_key, alert_id, change,
-                                                                 checked_revision(body.get('revision')))))
+                                                                 checked_revision(body.get('revision')),
+                                                                 p.capped(LINE_KEY, ALERTS_HARD))))
 
         @app.delete('/api/v1/alerts/{alert_id}', status_code=204)
         async def delete_alert(alert_id: str, p: Principal = Depends(writer)):

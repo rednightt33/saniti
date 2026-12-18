@@ -35,7 +35,10 @@ def app(settings, store, monkeypatch):
         bad = next((k for k, c in enumerate(a['conditions']) if c.get('kind') == 'test' and c['test'].get('kind') == 'nope'), None)
         if bad is not None:
             raise A.failure('INVALID_CONDITION', 422, f'conditions[{bad}].test.kind', 'kind must be value, state, event, channel or window.')
-        return {'ok': True, 'reads_flow': False, 'conditions': a['conditions']}
+        # UD465: the worker's reading names a line alert (Above By / Below By: the transform gap; bars and Flow in one alert)
+        text = repr(a['conditions'])
+        return {'ok': True, 'reads_flow': "'flow'" in text, 'reads_bars': "'price'" in text or "'indicator'" in text,
+                'line_gap': "'gap'" in text, 'conditions': a['conditions']}
     monkeypatch.setattr(A.WorkerClient, 'validate', validate)
     with TestClient(create_app(settings, store, FakeOrc())) as c:
         r = c.post('/api/v1/auth/sign-in', headers=ORIGIN, json={'login': 'owner', 'password': 'local-test-password'})
@@ -61,7 +64,9 @@ def test_an_alert_is_made_listed_changed_paused_and_deleted(app):
     assert app.calls[-1]['ticker'] == 'BBRI'                       # the worker read the conditions before it was stored
     listed = app.get('/api/v1/alerts').json()
     assert [x['alert_id'] for x in listed['alerts']] == [a['alert_id']] and listed['held'] == 1
-    assert listed['limits'] == {'alerts': A.ALERTS_HARD, 'emails_day': None, 'conditions': 5, 'plan_limited': False}   # the admin: no number (UD343: "no limit")
+    assert listed['limits'] == {'alerts': A.ALERTS_HARD, 'line_alerts': A.ALERTS_HARD, 'emails_day': None, 'conditions': 5,
+                                'plan_limited': False}
+    assert listed['line_held'] == 0 and a['line_alert'] is False   # the admin: no number (UD343: "no limit")
     assert app.get('/api/v1/alerts', params={'ticker': 'TLKM'}).json()['alerts'] == []
     r = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'status': 'paused', 'revision': 1})
     assert r.status_code == 200 and r.json()['status'] == 'paused' and r.json()['revision'] == 2
@@ -130,6 +135,59 @@ def test_the_plans_number_counts_every_alert_paused_and_stopped_included(app, st
     with pytest.raises(A.LayoutError) as e:
         s.create(owner(store), A.checked_alert(alert()), 2)
     assert e.value.status == 403 and e.value.error['code'] == 'LIMIT_REACHED'
+
+
+SMA = {'kind': 'indicator', 'indicator': 'I01', 'output': 'sma'}
+ABOVE_BY = {'kind': 'test', 'test': {'kind': 'value', 'op': 'ge', 'value': 3,
+                                     'metric': {'kind': 'transform', 'fn': 'gap', 'of': SMA, 'args': {'unit': 'pct', 'base': 'close', 'length': 20}}}}
+ON_FLOW = {'kind': 'test', 'test': {'kind': 'event', 'within': 1, 'signal': {'lhs': {'kind': 'price', 'field': 'close'}, 'op': 'crosses_above',
+                                                                            'rhs': {'kind': 'flow', 'metric': 'FL43', 'output': 'vwap'}}}}
+FLOW_ONLY = {'kind': 'test', 'test': {'kind': 'state', 'lhs': {'kind': 'flow', 'metric': 'FL34', 'output': 'net'}, 'op': 'gt', 'rhs': {'value': 0}}}
+
+
+def test_line_alerts_count_within_the_alerts_held_by_the_plans_own_number(app, store):
+    # UD465 (the user 2026-12-18: "tetap 25 yang basic, maksimal 5 diantaranya jenis baru"): an Above By / Below By alert and
+    # one that reads bars and Flow together are line alerts; a Flow-only or a price-only alert is not
+    s = A.AlertStore(store, 'beta')
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[ABOVE_BY])).json()
+    b = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[ON_FLOW])).json()
+    c = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[FLOW_ONLY])).json()
+    assert [a['line_alert'], b['line_alert'], c['line_alert']] == [True, True, False]
+    assert app.get('/api/v1/alerts').json()['line_held'] == 2
+    o = owner(store)
+    app.patch(f'/api/v1/alerts/{b["alert_id"]}', headers=app.h, json={'status': 'paused'})      # paused still counts (UD336 1A)
+    with pytest.raises(A.LayoutError) as e:
+        s.create(o, A.checked_alert(alert(conditions=[ABOVE_BY])), 25, 2, True)
+    assert e.value.status == 403 and e.value.error['code'] == 'LIMIT_REACHED'
+    assert e.value.error['details'] == {'limit': A.LINE_KEY, 'allowed': 2, 'needed': 3}
+    assert s.create(o, A.checked_alert(alert()), 25, 2, False)['line_alert'] is False       # a plain alert still fits the 25
+    with pytest.raises(A.LayoutError) as e:                                                   # the 25 is still the first limit
+        s.create(o, A.checked_alert(alert(conditions=[ABOVE_BY])), 4, 9, True)
+    assert e.value.error['details']['limit'] == A.LIMIT_KEY
+    # an edit that makes an alert a line alert counts; an edit of one held does not refuse it
+    with pytest.raises(A.LayoutError) as e:
+        s.patch(o, c['alert_id'], {'conditions': [ABOVE_BY], 'line_alert': True}, None, 2)
+    assert e.value.error['details']['limit'] == A.LINE_KEY
+    assert s.patch(o, a['alert_id'], {'name': 'kept', 'line_alert': True}, None, 2)['line_alert'] is True
+    # an edit that ends one frees its place
+    r = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'conditions': [RSI_CROSS]})
+    assert r.status_code == 200 and r.json()['line_alert'] is False
+    assert s.patch(o, c['alert_id'], {'conditions': [ABOVE_BY], 'line_alert': True}, None, 2)['line_alert'] is True
+
+
+def test_a_line_alert_past_the_plan_is_refused_with_its_words(app, monkeypatch):
+    # the route passes the plan's own number (here 1) and the refusal names the limit, the number and the way on
+    from app.principal import Principal
+    real = Principal.capped
+    monkeypatch.setattr(Principal, 'capped', lambda self, k, h: 1 if k == A.LINE_KEY else real(self, k, h))
+    assert app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[ABOVE_BY])).status_code == 201
+    r = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[ON_FLOW]))
+    assert r.status_code == 403, r.text
+    err = r.json()['error']
+    assert err['code'] == 'LIMIT_REACHED' and err['details'] == {'limit': A.LINE_KEY, 'allowed': 1, 'needed': 2}
+    assert err['message'] == "You have reached your plan's limit for Line alerts held (1). Remove one you no longer need, or upgrade the plan."
+    assert app.post('/api/v1/alerts', headers=app.h, json=alert()).status_code == 201       # a plain alert is not held back
+    assert app.get('/api/v1/alerts').json()['limits']['line_alerts'] == 1
 
 
 def test_a_firing_is_applied_once_with_its_trigger_schedule_and_log(app, store, monkeypatch):

@@ -172,6 +172,13 @@ One pure module, used by the worker (the firing) and the Terminal (the dialog's 
   holds the flag without a number, so the beta has no cap (user 2026-12-17). The Alerts page's tab rights (`20261217_013`,
   A8): `alerts.view` for every plan holding `terminal.alerts` (Paid), `alerts.teaser` for the visitors' and the default
   plan (UD336 3A), derived from the rows.
+- Line alerts (`20261218_030`, UD465, the user 2026-12-18: "tetap 25 yang basic, maksimal 5 diantaranya jenis baru"):
+  `terminal.line_alerts_max` (Paid 5, within the 25, every status counted). An alert is a line alert (`alerts.line_alert`)
+  when the worker's reading says it reads a price's distance from a line (`line_gap`: Above By / Below By, the transform
+  `gap`) or both the ticker's bars and broker data (`reads_flow` and `reads_bars`: read on the live bar against the latest
+  Flow line). edge-bff writes it at every create and every edit of what is read (`line_alert_of`); an alert that becomes
+  one past the number is refused 403 LIMIT_REACHED with `details.limit` `terminal.line_alerts_max`; an edit of one held
+  is not. `GET /api/v1/alerts` answers `line_held` and `limits.line_alerts` beside `held` and `limits.alerts`.
 
 ## 5. Routes
 
@@ -192,7 +199,7 @@ the key in `x-alert-worker-key`, never logged):
 
 | Route | Does |
 |---|---|
-| `POST /v1/validate` `{ticker, timeframe, conditions}` | `{ok: true, reads_flow, conditions}` (normalized: parameters complete, no geometry), or `{ok: false, error: {code, field, message, details?}}` naming the fix; edge-bff refuses the alert with it (422 INVALID_CONDITION). A drawing condition carries `geometry`, the drawing as saved now (edge-bff `with_geometry`), so its op is checked against the drawing's kind; edge-bff checks the normalized conditions again and stores only their own fields |
+| `POST /v1/validate` `{ticker, timeframe, conditions}` | `{ok: true, reads_flow, reads_bars, line_gap, conditions}` (normalized: parameters complete, no geometry), or `{ok: false, error: {code, field, message, details?}}` naming the fix; edge-bff refuses the alert with it (422 INVALID_CONDITION). A drawing condition carries `geometry`, the drawing as saved now (edge-bff `with_geometry`), so its op is checked against the drawing's kind; edge-bff checks the normalized conditions again and stores only their own fields |
 | `POST /v1/exchange` `{site, version, alerts \| null, acks}` | every ALERT_EXCHANGE_SECONDS: the site's active alerts in evaluation form when they changed (`version`; drawing conditions carry the drawing as saved now), the firing ids applied since the last call; answers `{firings: [{firing_id, alert_id, bar_time, data_date?, late, log_only?, values, state}], states: {alert_id: state}, resend}`. edge-bff applies each firing once (unique `firing_id`); the worker hands a firing again until it is acknowledged (at most 5,000 wait per site, 500 per answer); `resend` asks for the full feed (a restarted worker). A `log_only` firing is written to the log with every channel `too_late`, nothing sent (2.3) |
 | `GET /health` | open: `{ok, live, live_source: {ok_at, failed_at, failing}, sites: {beta, live: {alerts, unreadable, pending}}, last_cycle, last_cycle_at, cycle_budget_ms, slow_cycles, slow_since}`: `slow_cycles` the readings in a row over `cycle_budget_ms` (ALERT_CYCLE_BUDGET_MS, 5000; 0 after one within it), `slow_since` when that run began (ISO, else null). The beta's edge-bff reads it every minute and tells Telegram (`app/alert_health.py`, EXEC-ALERT-LINE-GAP step 7) |
 

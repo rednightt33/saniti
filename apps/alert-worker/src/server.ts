@@ -6,7 +6,7 @@
                            last_cycle_at, cycle_budget_ms, slow_cycles, slow_since} (CycleBudget: the readings in a row over
                            ALERT_CYCLE_BUDGET_MS; edge-bff app/alert_health.py reads it every minute and tells Telegram)
    POST /v1/validate {ticker, timeframe, conditions}
-                           200 {ok: true, reads_flow, conditions} (normalized: parameters complete, no geometry), or
+                           200 {ok: true, reads_flow, reads_bars, line_gap, conditions} (normalized: parameters complete, no geometry), or
                            200 {ok: false, error: {code, field, message, details?}}: edge-bff answers the refusal to
                            the page as 422 naming the field (a 4xx here would read as the worker being down)
    POST /v1/exchange {site, version, alerts | null, acks}
@@ -71,7 +71,7 @@ export function validateBody(b: unknown): unknown {
   if (!(ALERT_TIMEFRAMES as readonly string[]).includes(b.timeframe as string)) return { ok: false, error: { code: 'INVALID_INPUT', field: 'timeframe', message: `timeframe is one of ${ALERT_TIMEFRAMES.join(', ')}.` } };
   try {
     const c = checkConditions(b.conditions);
-    return { ok: true, reads_flow: c.reads_flow, conditions: c.conditions.map(x => x.kind === 'drawing' ? { kind: x.kind, subject: x.subject, op: x.op, drawing: x.drawing } as Omit<DrawingCondition, 'geometry'> : x) };
+    return { ok: true, reads_flow: c.reads_flow, reads_bars: c.reads_bars, line_gap: c.line_gap, conditions: c.conditions.map(x => x.kind === 'drawing' ? { kind: x.kind, subject: x.subject, op: x.op, drawing: x.drawing } as Omit<DrawingCondition, 'geometry'> : x) };
   } catch (e) {
     const x = e as { code?: string; field?: string; message?: string; details?: unknown };
     if (!x.code) throw e;

@@ -31,7 +31,7 @@ test('the check normalizes and keeps crosses and the channel', () => {
     { kind: 'test', test: { kind: 'channel', of: rsi, op: 'inside', upper: { value: 70 }, lower: { value: 30 } } },
     { kind: 'drawing', subject: close, op: 'crosses_above', drawing: { set_id: 'chart', drawing_id: 'd1' }, geometry: trend },
   ]);
-  assert.equal(got.reads_flow, false);
+  assert.deepEqual([got.reads_flow, got.reads_bars, got.line_gap], [false, true, false]);
   const [a, b, c] = got.conditions as { test?: { signal?: { op: string; lhs: { params: object } }; kind?: string }; drawing?: unknown; geometry?: unknown }[];
   assert.deepEqual([a.test!.signal!.op, a.test!.signal!.lhs.params], ['crosses', { length: 14, source: 'close', ma_type: 'SMA', ma_length: 14, bb_mult: 2 }]);
   assert.equal(b.test!.kind, 'channel');
@@ -194,4 +194,18 @@ test('after a frame is read and let go, a Flow line read again and a new one equ
   releaseCalc(second);
   const third = calc(true);
   conds.forEach((_, k) => assert.deepEqual(read(third, k), plain[k], `line ${k} on the third reading`));
+});
+
+test('UD465: an Above By / Below By condition (the transform gap) is reported as line_gap, wherever it stands', () => {
+  const sma = { kind: 'indicator', indicator: 'I01', output: 'sma' };
+  const gap = { kind: 'transform', fn: 'gap', of: sma, args: { unit: 'pct', base: 'close', length: 20 } };
+  const above = checkConditions([{ kind: 'test', test: { kind: 'value', metric: gap, op: 'ge', value: 3 } }]);
+  assert.deepEqual([above.reads_flow, above.reads_bars, above.line_gap], [false, true, true]);
+  const second = checkConditions([
+    { kind: 'test', test: { kind: 'event', within: 1, signal: { lhs: rsi, op: 'crosses', rhs: { value: 50 } } } },
+    { kind: 'test', test: { kind: 'value', metric: { ...gap, args: { unit: 'sd', base: 'close', length: 20 } }, op: 'le', value: -2 } },
+  ]);
+  assert.equal(second.line_gap, true);
+  const plain = checkConditions([{ kind: 'test', test: { kind: 'event', within: 1, signal: { lhs: close, op: 'crosses_above', rhs: sma } } }]);
+  assert.equal(plain.line_gap, false);
 });

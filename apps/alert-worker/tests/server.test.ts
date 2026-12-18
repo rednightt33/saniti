@@ -31,7 +31,7 @@ test('/v1/validate: normalized conditions, or a refusal as ok false naming the f
   const geometry = { id: 'h', type: 'horizontal-line', points: [{ time: '2026-12-01', price: 100 }] };
   const ok = await (await post(url + '/v1/validate', { ticker: 'BBCA', timeframe: '1D', conditions: [
     { kind: 'drawing', subject: { kind: 'price', field: 'close' }, op: 'crosses', drawing: { set_id: 'chart', drawing_id: 'h' }, geometry }] })).json();
-  assert.deepEqual(ok, { ok: true, reads_flow: false, conditions: [{ kind: 'drawing', subject: { kind: 'price', field: 'close' }, op: 'crosses', drawing: { set_id: 'chart', drawing_id: 'h' } }] });
+  assert.deepEqual(ok, { ok: true, reads_flow: false, reads_bars: true, line_gap: false, conditions: [{ kind: 'drawing', subject: { kind: 'price', field: 'close' }, op: 'crosses', drawing: { set_id: 'chart', drawing_id: 'h' } }] });
   const no = await post(url + '/v1/validate', { ticker: 'BBCA', timeframe: '1D', conditions: [
     { kind: 'drawing', subject: { kind: 'price', field: 'close' }, op: 'inside', drawing: { set_id: 'chart', drawing_id: 'h' }, geometry }] });
   assert.equal(no.status, 200);

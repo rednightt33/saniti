@@ -70,7 +70,14 @@ export type AlertCondition = TestCondition | DrawingCondition;
     indicator, a pattern, a transform of one, a drawing's price subject). An alert that reads both is read on the live bar
     against the latest published Flow values and again when the day's broker data is out (EXEC-ALERT-LINE-GAP decisions 6
     and 7; engine.ts); one that reads broker data only, at its data dates. */
-export interface Checked { reads_flow: boolean; reads_bars: boolean; conditions: AlertCondition[] }
+export interface Checked { reads_flow: boolean; reads_bars: boolean; line_gap: boolean; conditions: AlertCondition[] }
+/** line_gap: a condition reads a price's distance from a line (the shared grammar's transform `gap`: Above By / Below By).
+    edge-bff counts such an alert, and one that reads both bars and Flow data, within the plan's line alerts (UD465). */
+export function readsGap(x: unknown): boolean {
+  if (Array.isArray(x)) return x.some(readsGap);
+  if (!isObj(x)) return false;
+  return (x.kind === 'transform' && x.fn === 'gap') || Object.values(x).some(readsGap);
+}
 /** Whether a checked reference tree names the ticker's own bars: a price, an indicator or a pattern anywhere in it (a
     Flow series reads broker data; a transform reads its operands). */
 export function readsBars(x: unknown): boolean {
@@ -243,7 +250,7 @@ export function checkConditions(conditions: unknown, limits: GrammarLimits = GRA
     const drawing: DrawingRef = { set_id: d!.set_id as string, drawing_id: d!.drawing_id as string, ...(typeof d!.level === 'number' ? { level: d!.level as number } : {}) };
     return { kind: 'drawing', subject, op: String(c.op), drawing };
   });
-  return { reads_flow: flow, reads_bars: bars, conditions: out };
+  return { reads_flow: flow, reads_bars: bars, line_gap: readsGap(out), conditions: out };
 }
 
 /* ---- reading on every bar -------------------------------------------------------------------------------------------- */
