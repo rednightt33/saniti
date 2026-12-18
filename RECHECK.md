@@ -185,9 +185,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Tab workspace: duplikat menyalin setelan | `feature/refine17-ud439` | A duplicated tab starts from its source tab | `80085f6fc`, `d5b6a280a` | beta |
 | Terminal: tombol kepala jendela Broker inventory | `feature/refine17-ud442` | The window head as the mockup: Pop in and Close | `b6f008f42`, `1884cfbf0` | beta |
 | Terminal: jarak label sumbu harga | `feature/terminal-price-axis-density` | Price axes labelled 1.8 font heights apart on every Terminal chart | `d4fdefe7` | beta |
-| FL34 tampil dengan STD band | `feature/refine17-ud456` | FL34 is added with Display "STD band" | `eec504785` | branch |
-| Garis FL mati saat ditambahkan | `feature/refine17-ud457` | A line beside a Flow indicator's bars starts off, with its switch | `eec504785` | branch |
-| Sector Analysis: jendela Rotation dengan semua sektor sorotan kartu | `feature/refine17-ud449` | A Rotation map, direction or detail window opens with every sector its card highlights | `1fbb7083f`, `141f962eb` | branch |
+| FL34 tampil dengan STD band | `feature/refine17-ud456` | FL34 is added with Display "STD band" | `eec504785` | beta |
+| Garis FL mati saat ditambahkan | `feature/refine17-ud457` | A line beside a Flow indicator's bars starts off, with its switch | `eec504785` | beta |
+| Sector Analysis: jendela Rotation dengan semua sektor sorotan kartu | `feature/refine17-ud449` | A Rotation map, direction or detail window opens with every sector its card highlights | `1fbb7083f`, `141f962eb` | beta |
 
 ## Menunggu uji ulang: 838 item
 
@@ -427,14 +427,14 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tes edge-bff sesudah CP53 B, M841, CP56 | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Jendela Broker inventory dan kotak FA5: 1:1 dengan mockup | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Leaderboard: angka ubin terpotong | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
-| CI: kunci lab di shell, uji dua pengguna alert | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
-| Tab kerja Terminal: setelan tab yang masih terbuka | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
-| Tab kerja Terminal: salinan saat Duplicate | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
-| Sector Analysis: tabel kartu berakhir di baris utuh | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
-| Sector Analysis: kontrol kepala kartu di tepi judul | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
-| Broker P&L: tombol pilihan filter tidak terpecah di ponsel | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
-| Broker P&L: daftar cost dan inventory di dalam kartu | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
-| Sector Analysis: satu warna kuadran Weakening | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| CI: kunci lab di shell, uji dua pengguna alert | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Tab kerja Terminal: setelan tab yang masih terbuka | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Tab kerja Terminal: salinan saat Duplicate | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Sector Analysis: tabel kartu berakhir di baris utuh | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Sector Analysis: kontrol kepala kartu di tepi judul | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Broker P&L: tombol pilihan filter tidak terpecah di ponsel | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Broker P&L: daftar cost dan inventory di dalam kartu | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Sector Analysis: satu warna kuadran Weakening | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2430,49 +2430,49 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M926` | CI red on main 828a40f7: a lab item named in the shared shell, and the two-user walk's alert firing | `a8fe57377`, `e66c32f4e` | branch | M926 | 0 |
+| `errors/M926` | CI red on main 828a40f7: a lab item named in the shared shell, and the two-user walk's alert firing | `a8fe57377`, `e66c32f4e` | beta | M926 | 0 |
 
 ### Tab kerja Terminal: setelan tab yang masih terbuka (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M930` | More than 8 Terminal tabs open across windows: the oldest open tabs lost their settings | `7439f9b23`, `2af5c3f9e`, `835ff3a1e` | branch | M930 | 0 |
+| `errors/M930` | More than 8 Terminal tabs open across windows: the oldest open tabs lost their settings | `7439f9b23`, `2af5c3f9e`, `835ff3a1e` | beta | M930 | 0 |
 
 ### Tab kerja Terminal: salinan saat Duplicate (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M931` | Copies not opened at once took their sources' later settings | `7439f9b23`, `2af5c3f9e`, `835ff3a1e` | branch | M931 | 0 |
+| `errors/M931` | Copies not opened at once took their sources' later settings | `7439f9b23`, `2af5c3f9e`, `835ff3a1e` | beta | M931 | 0 |
 
 ### Sector Analysis: tabel kartu berakhir di baris utuh (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M935` | Sector Analysis: card tables ended inside a row | `172ce5cdb` | branch | M935 | 0 |
+| `errors/M935` | Sector Analysis: card tables ended inside a row | `172ce5cdb` | beta | M935 | 0 |
 
 ### Sector Analysis: kontrol kepala kartu di tepi judul (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M936` | Sector Analysis: a card head's controls alone at the right of a second line | `377e6e0c4` | branch | M936 | 0 |
+| `errors/M936` | Sector Analysis: a card head's controls alone at the right of a second line | `377e6e0c4` | beta | M936 | 0 |
 
 ### Broker P&L: tombol pilihan filter tidak terpecah di ponsel (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M937` | Broker P&L: the filter bar's segmented controls broke inside on a phone | `4d40ed11e`, `87c814033` | branch | M937 | 0 |
+| `errors/M937` | Broker P&L: the filter bar's segmented controls broke inside on a phone | `4d40ed11e`, `87c814033` | beta | M937 | 0 |
 
 ### Broker P&L: daftar cost dan inventory di dalam kartu (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M938` | Broker P&L: the cost and inventory lists past their card; the inventory legend's column pushed its list out | `62bc2bb1a`, `87c814033` | branch | M938 | 0 |
+| `errors/M938` | Broker P&L: the cost and inventory lists past their card; the inventory legend's column pushed its list out | `62bc2bb1a`, `87c814033` | beta | M938 | 0 |
 
 ### Sector Analysis: satu warna kuadran Weakening (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M939` | Sector Analysis: the Weakening quadrant's hue differed between the Rotation card and its window | `696d43ac4`, `20481c48d` | branch | M939 | 0 |
+| `errors/M939` | Sector Analysis: the Weakening quadrant's hue differed between the Rotation card and its window | `696d43ac4`, `20481c48d` | beta | M939 | 0 |
 
 ## Hitungan per status
 
