@@ -4,6 +4,7 @@ conversation. Phone: the rail's menu and "+" sit in the header between the logo 
 width, the session bar stays, and settings opens from the account menu. The EDGE "E" is the favicon, public like the
 page."""
 import copy
+import re
 import urllib.request
 
 from test_answer_view import fixture_server  # noqa: F401 (fixture)
@@ -349,3 +350,21 @@ def test_a_short_title_never_wraps_and_a_long_title_folds_within_its_width(fixtu
         heads.nth(0).evaluate("t => t.closest('.edge-md-table').scrollIntoView({block: 'center'})")
         capture(page, f'e13-table-titles-{width}')
         page.context.clear_cookies()
+
+
+def test_every_page_asks_for_the_icons_by_the_shells_version():
+    """the user 2026-12-18 ("Favicon and header"): a browser keeps a favicon by its URL, so a page whose link carries an
+    older version than the shell's kept the old logo in its tab (two pages from main still asked for ?v=20261103)"""
+    import pathlib
+    root = pathlib.Path(__file__).resolve().parents[1]
+    shell = (root / 'static' / 'index.html').read_text()
+    want = set(re.findall(r'/(?:favicon\.svg|favicon-32\.png|apple-touch-icon\.png)\?v=(\d+)', shell))
+    assert len(want) == 1, want
+    stale = {}
+    for page in sorted(root.glob('*/index.html')):
+        if '-app' in page.parent.name or page.parent.name in ('node_modules', 'static'):
+            continue
+        got = set(re.findall(r'/(?:favicon\.svg|favicon-32\.png|apple-touch-icon\.png)\?v=(\d+)', page.read_text()))
+        if got - want:
+            stale[page.parent.name] = sorted(got)
+    assert stale == {}, f'pages whose icon links carry another version than the shell ({want}): {stale}'
