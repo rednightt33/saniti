@@ -24526,6 +24526,17 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
         kanan "Reset chart view" (Alt+R) dan "Reset to EDGE target"; pilihan candle 15m/1h/4h/1D dengan catatan bila data
         15m tidak menjangkau awal pola; klik baris menggulir ke chart (posisi chart 11,5 px dari atas sesudah klik). Menunggu
         tanggapan user sebelum dibangun.
+      - Tanggapan user 2026-12-18 (verbatim, dengan tiga tangkapan layar TINS Double Bottom 4h di beta): "Semua sudah oke, tapi
+        jadi masalah adalah kalau kita klik pertama kali tickernya. Secara spesifik, posisi zoom in and zoom out-nya. Mungkin
+        kamu perlu mainin di y-axis-nya supaya lebih tight kali ya. Jadi jarak antara padding atas dan padding bawah ada. Di
+        area chart ya. Ia memberikan space bagi user untuk melihat, tidak terlalu zoom in."
+        - **PS-R7 sumbu harga tampilan awal** (baru). Akar (terverifikasi, kode): `homeY` hanya memakai harga formasi
+          (v8: dari separuh kedua tiang; v9: dari titik pertama pola), bukan semua candle di jendela tanggal awal (`homeX`
+          menyertakan 0,8 kali panjang pola sebagai riwayat), jadi candle riwayat terpotong di atas atau bawah (tangkapan 2);
+          ruang 8% juga mepet ke label titik. Perbaikan di mockup v9 (diperbarui): sumbu awal memuat semua candle di jendela
+          tanggal awal, semua titik pola (awal tiang dan tiang buatan user), breakout, invalidation, target bila melebarkan
+          sumbu paling banyak 1,3 kali, dengan ruang 10% di atas dan bawah. Dicek pada double bottom, segitiga dan tight
+          flag (sebelum/sesudah dikirim), 1440, 390 px dan tema gelap tanpa error.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
