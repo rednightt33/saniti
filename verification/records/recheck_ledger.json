@@ -40272,6 +40272,61 @@
    "evidence": "commits a4d26ca2, abf0b6ee; EXEC.md EXEC-ALERT-LINE-GAP",
    "fix_note": "feature",
    "from": "feature"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "fix_commits": [
+    "88f2c93b",
+    "54512c21",
+    "557e503c",
+    "b63c4df9"
+   ],
+   "step8_fate": null,
+   "step8_key": null,
+   "key": "feature/alert-line-gap-screener-backtest",
+   "errors": [],
+   "finding_id": "line-gap-screener-backtest",
+   "area": "Screener dan Backtest: Close above / below <garis> by",
+   "status": "to_check",
+   "title": "Close above / below <line> by on the Screener and the Backtest (ALERT_LINE_GAP_MOCKUP v1 box 4)",
+   "finding": "The user approved mockup v1 box 4. Check: the two tests appear on every output the catalog marks a price level (comparable_with close) and on the Flow price lines, never on RSI or another non-price output; a new indicator gets them without code; the card shows At least, Unit (Price, %, Std dev) and, for Std dev only, Std dev over N sessions (5-250, 20); the sentence; read-back of a saved screen, a shared link and a Backtest strategy; the Backtest condition window; the results' values in the card's unit; the price-break window of a gap follows what it reads; the screener-worker cost counts length only for Std dev; the Backtest worker parity on data cut at each day.",
+   "recheck_action": "Open the Screener and the Backtest (fixture or beta), add SMA, Donchian and FL43 with each unit; screen and run; save and reopen; compare with mockup box 4.",
+   "author_test": "By its authors only (a helper agent, then the session): Screener page suite 1548 + core 293, Backtest page 152, backtest-worker grammar/lookahead/flow, screener-worker cost; box 4 pictures",
+   "evidence": "commits 88f2c93b, 54512c21, 557e503c, b63c4df9; EXEC.md EXEC-ALERT-LINE-GAP",
+   "fix_note": "feature",
+   "from": "feature"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "fix_commits": [
+    "e216a205"
+   ],
+   "step8_fate": null,
+   "step8_key": null,
+   "key": "errors/M950",
+   "errors": [
+    "M950"
+   ],
+   "finding_id": "M950",
+   "area": "Inti bersama: gap pada garis dengan compareLag",
+   "status": "waiting",
+   "title": "Above By / Below By on Donchian's bands read the band of the same session, which holds that session's high or low",
+   "finding": "'Close Above By X Donchian Upper' could never fire for X above 0 (the band holds the session's own high: gap at most -0.011%, 0 of 380 sessions above 0), while 'Close Greater Than Upper' reads the band of the session before.",
+   "recheck_action": "Bind Close Above By 0.5% Donchian Upper in the Screener, the Backtest and the alert worker: fires on breakouts, equals the written lag(upper, 1); Below By on the upper band reads the same session; the definition keeps the band as drawn.",
+   "author_test": "By its author only: screener tests/core/alert-operators.test.ts (M950), tests/page/line-gap.test.ts, backtest-worker grammar (gap_price_above_band), alert-worker suite 61",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M950",
+   "fix_note": "ERRORS M950",
+   "from": "fix"
   }
  ]
 }
