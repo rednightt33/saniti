@@ -129,6 +129,23 @@ untuk konfirmasi dan tanyakan dulu apabila masih ada yang belum jelas/ amigu/ ka
 pertanyaannya: di jawaban sesi 2026-12-18 (peta nilai per indikator per timeframe, aturan kombinasi 2–3 ciri, dan cek
 konfirmasi di bagian akhir data latihan sebelum uji akhir).
 
+## Alur kerja sinyal (user 2026-12-18)
+
+User 2026-12-18: "Jadi nanti arahnya untuk setiap setup di atas kan kita akan lakukan drill down seperti yang sudah kamu
+lakukan di atas. Ini nanti akan jadi signal based event. Sejam, 4 jam akan dilakukan scan, kira-kira ticker mana saja yang fall
+within selected setup. Dan ini akan kita buat mesinnya di belakang. (fase alpha) But this is for later. Jadi flow-nya, idea (A) >
+setup (H1A dll yang sudah kau list diatas) (B) > tes 1-1 set up dan buat statsnya (C) > select approve aturan for each setup dan
+masukan ke git untuk fase alpha (D) / sekarang sudah beres tes1-1 set up > tinggal buat stats (diatas tambahkan confidence
+interval expentancy dan tradeoverlap metrics) dan filter mana yang worth it or no."
+
+Alur diperbarui user 2026-12-18: "Jadi flow-nya, idea (A) > setup (H1A dll yang sudah kau list diatas) (B) > tes 1-1 set up
+dan buat statsnya (C) > Buat aturan (D) Filter yang lolos (D) masukan ke git untuk fase alpha (E)", dan "Filternya harus kita
+agree bersama dulu nanti untuk setiap nature strategy": aturan saringan disepakati bersama per jenis strategi sebelum dipakai.
+
+Metrik tambahan yang diminta: rentang keyakinan expectancy; Total Signals, Unique Entry Dates, Overlapping Trades %,
+Same-Ticker Overlap %, Average / Maximum Concurrent Positions, Effective Sample Size, Trade Rejection Rate, Capital Utilization.
+Statistik dan saringan: `results/setup_stats.md` (`verification/research/pullback/setup_stats.py`).
+
 ## Item tertunda (user 2026-12-17)
 
 - **Divergence di timeframe lebih kecil sebelum tembus Candle A** (user 2026-12-17: "kalau di time frame misalkan 1 jam dia
