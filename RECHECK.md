@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 159 item
+## Fitur baru menunggu cek pertama: 161 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -184,8 +184,10 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Warna sektor Technology di mode gelap | `feature/refine17-ud434` | Technology dark variant | `25f4eadcc` | beta |
 | Tab workspace: duplikat menyalin setelan | `feature/refine17-ud439` | A duplicated tab starts from its source tab | `80085f6fc`, `d5b6a280a` | beta |
 | Terminal: tombol kepala jendela Broker inventory | `feature/refine17-ud442` | The window head as the mockup: Pop in and Close | `b6f008f42`, `1884cfbf0` | beta |
+| FL34 tampil dengan STD band | `feature/refine17-UD455` | FL34 is added with Display "STD band" | `eec504785` | branch |
+| Garis FL mati saat ditambahkan | `feature/refine17-UD456` | A line beside a Flow indicator's bars starts off, with its switch | `eec504785` | branch |
 
-## Menunggu uji ulang: 830 item
+## Menunggu uji ulang: 833 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -423,6 +425,9 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tes edge-bff sesudah CP53 B, M841, CP56 | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Jendela Broker inventory dan kotak FA5: 1:1 dengan mockup | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Leaderboard: angka ubin terpotong | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| CI: kunci lab di shell, uji dua pengguna alert | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Tab kerja Terminal: setelan tab yang masih terbuka | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Tab kerja Terminal: salinan saat Duplicate | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2414,11 +2419,29 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M924` | The Leaderboard p1 card's 1D figure was cut to "−Rp 385…" at 1440 px | `6a6c046fa` | beta | M924 | 0 |
 
+### CI: kunci lab di shell, uji dua pengguna alert (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M926` | CI red on main 828a40f7: a lab item named in the shared shell, and the two-user walk's alert firing | `a8fe57377`, `e66c32f4e` | branch | M926 | 0 |
+
+### Tab kerja Terminal: setelan tab yang masih terbuka (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M930` | More than 8 Terminal tabs open across windows: the oldest open tabs lost their settings | `7439f9b23`, `2af5c3f9e`, `835ff3a1e` | branch | M930 | 0 |
+
+### Tab kerja Terminal: salinan saat Duplicate (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M931` | Copies not opened at once took their sources' later settings | `7439f9b23`, `2af5c3f9e`, `835ff3a1e` | branch | M931 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 830 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 833 |
 | `fixed` | diuji ulang agen lain: beres | 294 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 14 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2426,9 +2449,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 116 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 6 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 159 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 161 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 51 |
-| **Total** | | **1481** |
+| **Total** | | **1486** |
 
 Dari 116 baris `open`, 47 punya baris pemilik di PLAN.md atau EXEC.md dan 69 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

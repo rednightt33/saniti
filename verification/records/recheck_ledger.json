@@ -39307,6 +39307,142 @@
    "recheck_action": "Every tile figure of the p1 and b1 cards and windows at 1152-1920 px is whole (scrollWidth <= clientWidth), on every tab, light and dark; resizing the window refits them.",
    "author_test": "leaderboard tests/look/refine17.mjs 17 steps (M924 at six widths; fails on the old code), vitest 97",
    "evidence": "ERRORS_AND_SOLUTIONS.md M924"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "status": "waiting",
+   "fix_note": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "from": "fix",
+   "execution": "EXEC-REFINE-17DEC",
+   "errors": [
+    "M926"
+   ],
+   "fix_commits": [
+    "a8fe57377",
+    "e66c32f4e"
+   ],
+   "key": "errors/M926",
+   "finding_id": "M926",
+   "area": "CI: kunci lab di shell, uji dua pengguna alert",
+   "title": "CI red on main 828a40f7: a lab item named in the shared shell, and the two-user walk's alert firing",
+   "finding": "ERRORS M926 symptom: run 50240906220 edge-bff job: test_3f_public_bundles and test_releases found \"chart_patterns\" (I68's formula key) in every public bundle and static/edge-session.js; test_two_users_every_route failed at AlertStore.apply ('int' object has no attribute 'total_seconds', app/alerts.py:685).",
+   "recheck_action": "Build every page and run test_3f_public_bundles, test_releases, test_storage_registry and test_two_users_every_route on a disposable Postgres; read every public bundle for any lab marker; open the Pattern Scan page as the admin and check the pole starts are kept under the new key and synced.",
+   "author_test": "test_3f_public_bundles + test_releases 31 passed (pages rebuilt), test_storage_registry, test_lab_tabs, Pattern Scan vitest 61, test_two_users_every_route + test_alerts 24 passed",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M926"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "status": "waiting",
+   "fix_note": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "from": "fix",
+   "execution": "EXEC-REFINE-17DEC",
+   "errors": [
+    "M930"
+   ],
+   "fix_commits": [
+    "7439f9b23",
+    "2af5c3f9e",
+    "835ff3a1e"
+   ],
+   "key": "errors/M930",
+   "finding_id": "M930",
+   "area": "Tab kerja Terminal: setelan tab yang masih terbuka",
+   "title": "More than 8 Terminal tabs open across windows: the oldest open tabs lost their settings",
+   "finding": "ERRORS M930 symptom: 12 Terminal tabs open over two windows: ml.grid kept 8 entries; the first tab, still open, reloaded on one chart and its chart 2 settings were removed.",
+   "recheck_action": "Open 12 or more Terminal tabs over two EDGE windows, set the first tab's arrangement and chart 2 first: every open tab keeps its settings after a reload; close tabs: theirs go first at the next change; close a window: its tabs count as closed (killed without closing: after a day); sign out and in: nothing of the lists stays.",
+   "author_test": "Terminal vitest 1833, workspace-tabs tests, multichart_sync_check 24 items (path 9 red on the base), look_check11 PASS",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M930; verification/refine17/follow3-t.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "status": "waiting",
+   "fix_note": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "from": "fix",
+   "execution": "EXEC-REFINE-17DEC",
+   "errors": [
+    "M931"
+   ],
+   "fix_commits": [
+    "7439f9b23",
+    "2af5c3f9e",
+    "835ff3a1e"
+   ],
+   "key": "errors/M931",
+   "finding_id": "M931",
+   "area": "Tab kerja Terminal: salinan saat Duplicate",
+   "title": "Copies not opened at once took their sources' later settings",
+   "finding": "ERRORS M931 symptom: A, B and C duplicated; A then set to 3 charts and chart 2 D, B's chart 2 to W; after a reload A's copy opened on 3 charts and D, B's on W.",
+   "recheck_action": "Duplicate one and several Terminal tabs (Ctrl, Shift, after a reload with the sources not loaded), change the sources, open the copies with and without a reload: each copy shows its source of the moment of Duplicate; a copy of a copy; a Screener tab duplicated (no effect, no error).",
+   "author_test": "Terminal vitest 1833, workspace-tabs tests, multichart_sync_check path 9",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M931; verification/refine17/follow3-t.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "status": "to_check",
+   "fix_note": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "from": "feature",
+   "execution": "EXEC-REFINE-17DEC",
+   "errors": [],
+   "fix_commits": [
+    "eec504785"
+   ],
+   "key": "feature/refine17-UD455",
+   "finding_id": "UD455",
+   "area": "FL34 tampil dengan STD band",
+   "title": "FL34 is added with Display \"STD band\"",
+   "finding": "UD455 A (the user 2026-12-18): a new FL34 draws its ±1 SD band and colours its bars solid outside, faded inside; an FL34 already on a chart keeps its display; Rolling still offered.",
+   "recheck_action": "Add FL34 on the beta (a stock with 120 sessions of broker data or more): the band and the two shades as the user's picture; switch to Rolling and back; an older saved FL34 unchanged; the Screener and the Backtest unchanged by it.",
+   "author_test": "tests/data/ud456_lines_off.test.ts (UD455 block), look_check11 PASS (UD455/UD456 step)",
+   "evidence": "EXEC.md UD455"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "status": "to_check",
+   "fix_note": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "from": "feature",
+   "execution": "EXEC-REFINE-17DEC",
+   "errors": [],
+   "fix_commits": [
+    "eec504785"
+   ],
+   "key": "feature/refine17-UD456",
+   "finding_id": "UD456",
+   "area": "Garis FL mati saat ditambahkan",
+   "title": "A line beside a Flow indicator's bars starts off, with its switch",
+   "finding": "UD456 (the user 2026-12-18): FL11 and FL34 Change, FL53 Average and Percentile, FL54 Average start off when added, each with its switch in the Style tab; line-only indicators keep their line; bar colours that read a line keep working; the title names no change distance while the line is off.",
+   "recheck_action": "Add FL11, FL34 (and FL53, FL54 in the lab build): the lines off, switch each on and off in the Style tab; FL53's bar colour \"Above the line\" with the line hidden; FL55, FL56 still drawn; an older saved instance keeps its look.",
+   "author_test": "tests/data/ud456_lines_off.test.ts (3 of 4 red on the old code), Terminal vitest 1828, look_check11 PASS",
+   "evidence": "EXEC.md UD456"
   }
  ]
 }
