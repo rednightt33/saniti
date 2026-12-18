@@ -13,7 +13,11 @@
    Run (from apps/alert-worker):
      node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs \
        scripts/loadtest.ts --alerts 10000 --tickers 950 --flow-tickers 200 --days 750 --brokers 45 --flow-share 0.4
-   Prints one JSON line per scenario and a summary. Time depends on the machine: name it with the result. */
+   Prints one JSON line per scenario and a summary. Time depends on the machine: name it with the result.
+   `digest`: what the reading decided (every firing and every alert's state); the same flags and seed give the same digests
+   before and after a change that only makes the worker faster. `heap_held_mb` (with --expose-gc): the heap after a full
+   collection; `buffers_mb`: the typed arrays outside it (most of them this script's own broker data); `rss_mb` includes the
+   synthetic market itself. `--profile <scenario prefix> <file>` writes a CPU profile of those scenarios. */
 import { rng, sessions, ticker } from '../../backtest-worker/tests/lookahead/fixture.ts';
 import type { Ticker } from '../../backtest-worker/tests/lookahead/fixture.ts';
 import type { BrokerColumns } from '../../edge-bff/backtest/src/core/datafile.ts';
@@ -22,6 +26,7 @@ import { openOfKey } from '../src/live.ts';
 import type { LiveBar } from '../src/live.ts';
 import type { History, HistorySource, LiveSource } from '../src/market.ts';
 import { Sites } from '../src/sites.ts';
+import { createHash } from 'node:crypto';
 
 const arg = (k: string, d: number) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? Number(process.argv[i + 1]) : d };
 const ALERTS = arg('alerts', 10000), TICKERS = arg('tickers', 950), FLOW_TICKERS = arg('flow-tickers', 200), DAYS = arg('days', 750),
@@ -61,9 +66,9 @@ class FakeHistory implements HistorySource {
   history(t: string, tf: string, flow: boolean): Promise<History | null> {
     const s = t === 'IHSG' ? ihsg : stocks.get(t);
     if (!s || tf !== 'D') return Promise.resolve(null);
-    const k = `${t}|${flow}|${this.through}`;
-    let h = this.kept.get(k);       // terminal-api's files, cached as TerminalHistory caches them
-    if (!h) {
+    const k = `${t}|${flow}`;
+    let h = this.kept.get(k);       // terminal-api's files, cached as TerminalHistory caches them: one per ticker, the newest
+    if (!h || h.dates.length !== this.through) {
       const n = this.through, cut = <T,>(a: ArrayLike<T>) => Array.from(a).slice(0, n);
       h = { dates: s.dates.slice(0, n), bars: { O: cut(s.bars.O), H: cut(s.bars.H), L: cut(s.bars.L), C: cut(s.bars.C), V: cut(s.bars.V) } as History['bars'],
         generated: `g${n}`, broker: flow && FLOW.has(t) ? { columns: columns(s, 7 + Number(t.slice(1, 4)), n) } : null };
@@ -129,9 +134,28 @@ const tBuild = performance.now();
 sites.exchange('beta', 'v1', alerts, []);
 const counts = sites.counts().beta;
 const out: Record<string, unknown>[] = [];
+/* what a reading decided, as one fingerprint: every firing (id, bar, values, state) and every alert's state after it. Two
+   runs with the same flags and seed must print the same `digest` per scenario: the measure that a change of the worker's
+   speed changed nothing an alert does. */
+const fired: unknown[] = [], record = sites.record.bind(sites);
+sites.record = (site, id, firings, state) => { for (const f of firings) fired.push(f); record(site, id, firings, state) };
+const digest = () => {
+  const h = createHash('sha256');
+  h.update(JSON.stringify(fired)); fired.length = 0;
+  for (const a of sites.alerts('beta')) h.update(a.alert_id + JSON.stringify(a.state));
+  return h.digest('hex').slice(0, 16);
+};
+/* --profile <scenario prefix> <file>: a CPU profile of the scenarios whose name starts with the prefix (e.g. tick, publish) */
+const PROFILE = (() => { const i = process.argv.indexOf('--profile'); return i > 0 ? { of: process.argv[i + 1], file: process.argv[i + 2] } : null })();
+const inspector = PROFILE ? await import('node:inspector/promises') : null, session = inspector ? new inspector.Session() : null;
+if (session) { session.connect(); await session.post('Profiler.enable'); await session.post('Profiler.setSamplingInterval', { interval: 500 }) }
+const profiles: unknown[] = [];
 const run = async (scenario: string) => {
+  const prof = !!session && scenario.startsWith(PROFILE!.of);
+  if (prof) await session!.post('Profiler.start');
   const t0 = performance.now(), rep = await ev.cycle(), ms = Math.round(performance.now() - t0);
-  const row = { scenario, ms, alerts: rep?.alerts, pairs: rep?.pairs, failed: rep?.failed, firings: rep?.firings, rss_mb: mb(), heap_held_mb: held() };
+  if (prof) profiles.push((await session!.post('Profiler.stop')).profile);
+  const row = { scenario, ms, alerts: rep?.alerts, pairs: rep?.pairs, read: rep?.read, failed: rep?.failed, firings: rep?.firings, digest: digest(), rss_mb: mb(), heap_held_mb: held(), buffers_mb: Math.round(process.memoryUsage().arrayBuffers / 2 ** 20) };
   out.push(row); console.log(JSON.stringify(row));
   sites.exchange('beta', 'v1', null, []);
 };
@@ -145,6 +169,7 @@ for (let k = 1; k <= TICKS; k++) { live.seq = k; now += 15_000; await run(`tick 
 hist.through = DAYS + 1; live.seq = 0; now = Date.parse(`${TODAY}T19:30:00+07:00`);
 await run('publish');
 await run('quiet after publish');
+if (PROFILE) (await import('node:fs')).writeFileSync(PROFILE.file, JSON.stringify(profiles));
 const ticks = out.filter(o => String(o.scenario).startsWith('tick')).map(o => o.ms as number);
 console.log(JSON.stringify({ summary: { tick_ms_max: Math.max(...ticks), tick_ms_mean: Math.round(ticks.reduce((a, b) => a + b, 0) / ticks.length), budget_ms: 5000,
   within_budget: Math.max(...ticks) <= 5000, rss_mb_max: Math.max(...out.map(o => o.rss_mb as number)) } }));
