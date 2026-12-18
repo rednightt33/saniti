@@ -388,7 +388,8 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
           if (!box) { box = document.createElement('div'); box.className = 'sth'; box.setAttribute('aria-hidden', 'true'); ch.appendChild(box) }
           const fill = () => { const ths = [...tb.querySelectorAll('thead th')] as HTMLElement[], cb = ch.getBoundingClientRect(), wb = wrap.getBoundingClientRect();
             box!.style.left = (wb.left - cb.left) + 'px'; box!.style.width = wb.width + 'px';
-            box!.innerHTML = `<table class="tbl" style="width:${Math.max(tb.offsetWidth, wrap.clientWidth)}px;table-layout:fixed"><colgroup>${ths.map(x => `<col style="width:${x.getBoundingClientRect().width}px">`).join('')}</colgroup><thead>${tb.tHead ? tb.tHead.innerHTML : ''}</thead></table>`;
+            // UD468 A: its two cue bands (radar.css .sth-fl, .sth-fr) stick at its edges while it scrolls with the table
+            box!.innerHTML = `<i class="sth-fl"></i><table class="tbl" style="width:${Math.max(tb.offsetWidth, wrap.clientWidth)}px;table-layout:fixed"><colgroup>${ths.map(x => `<col style="width:${x.getBoundingClientRect().width}px">`).join('')}</colgroup><thead>${tb.tHead ? tb.tHead.innerHTML : ''}</thead></table><i class="sth-fr"></i>`;
             box!.scrollLeft = wrap.scrollLeft; $$('th[data-k]', box!).forEach(x => x.setAttribute('tabindex', '-1')); wireSort(box!) };
           fill(); new ResizeObserver(fill).observe(wrap);
           wrap.addEventListener('scroll', () => { box!.scrollLeft = wrap.scrollLeft }, { passive: true });

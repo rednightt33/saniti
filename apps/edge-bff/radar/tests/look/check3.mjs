@@ -10,6 +10,7 @@ import { createServer } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stickyBands } from '../../../../../docs/known-slop/probe/slop_probe.mjs';   // KS-36: the band of a stuck head
 
 const here = fileURLToPath(new URL('.', import.meta.url)), app = join(here, '..', '..');
 const playwright = (() => {
@@ -266,9 +267,13 @@ await step('RD-13 an amount of Rp 1,000 B and more reads in T', async () => {
    where the beta measured 1160 in 938), fades at the side where more columns are and at neither side once nothing more lies
    there; its column heads copied under the stuck head fade with it; a table that fits has no fade; the cue follows a resize
    (KS-04, KS-05). Each width of the class (1440, 1152, a phone) in both themes. ---------- */
+// the copied heads' cue is painted (its bands .sth-fl, .sth-fr), never a mask (KS-36): read whether each band shows and
+// where it lies against the copy's visible box (it must stick at the edge while the copy scrolls)
 const cue = () => page.evaluate(() => { const w = document.querySelector('.ct .tbl-wrap'), s = document.querySelector('.ct-head .sth'), cs = getComputedStyle(w);
+  const band = sel => { const b = s && s.querySelector(sel); if (!b || getComputedStyle(b).visibility !== 'visible') return null; const r = b.getBoundingClientRect(), o = s.getBoundingClientRect(); return [Math.round(r.left - o.left), Math.round(o.right - r.right)] };
   return { over: w.scrollWidth - w.clientWidth, r: w.classList.contains('xs-r'), l: w.classList.contains('xs-l'), mask: cs.maskImage || cs.webkitMaskImage,
-           sth: s && s.offsetWidth ? [s.classList.contains('xs-r'), s.classList.contains('xs-l')] : null } });
+           sth: s && s.offsetWidth ? [!!band('.sth-fr'), !!band('.sth-fl')] : null, edges: s && s.offsetWidth ? { r: band('.sth-fr'), l: band('.sth-fl') } : null,
+           sthMask: s ? (getComputedStyle(s).maskImage || 'none') : 'none' } });
 const scrollTable = to => page.evaluate(to => { const w = document.querySelector('.ct .tbl-wrap'); w.scrollLeft = to === 'end' ? w.scrollWidth : to === 'mid' ? (w.scrollWidth - w.clientWidth) / 2 : 0 }, to);
 for (const w of [1440, 1152, 390]) for (const theme of ['light', 'dark']) await step(`UD468 A the Candidates table fades at the side with more columns, none at its end (${w}, ${theme})`, async () => {
   await open(w, '#/filter/S1', theme, { data: 'wide' });
@@ -284,7 +289,12 @@ for (const w of [1440, 1152, 390]) for (const theme of ['light', 'dark']) await 
   await scrollTable('start'); await settle(150); c = await cue(); must(c.r && !c.l, `back at the start: ${JSON.stringify(c)}`);
   // the copied column heads (shown once the Candidates head is stuck) carry the table's cue
   await page.evaluate(() => { document.querySelector('#view').scrollTop = 1500 }); await scrollTable('mid'); await settle(300);
-  c = await cue(); must(c.sth && c.sth[0] === c.r && c.sth[1] === c.l, `the copied heads: ${JSON.stringify(c)}`);
+  c = await cue(); must(c.sth && c.sth[0] === c.r && c.sth[1] === c.l && c.sthMask === 'none', `the copied heads: ${JSON.stringify(c)}`);
+  // each band at its edge of the copy's visible box, the copy scrolled with the table (0 px from the edge, within 1)
+  must((!c.edges.r || c.edges.r[1] <= 1) && (!c.edges.l || c.edges.l[0] <= 1), `the copied heads' bands off their edges: ${JSON.stringify(c.edges)}`);
+  // the stuck head and its copy still cover the band above the rows that scroll under them (the probe's KS-36 measure)
+  const leaks = (await stickyBands(page, { root: '#view' })).filter(r => r.kind === 'sticky-head-lets-rows-through');
+  must(!leaks.length, `rows show through the stuck head: ${JSON.stringify(leaks)}`);
 });
 await step('UD468 A a table that fits its card has no fade (made-up rows of the usual width, 1152)', async () => {
   await open(1152, '#/filter/S1', 'light', { data: 'madeup' });
