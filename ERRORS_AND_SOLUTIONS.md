@@ -9402,7 +9402,8 @@ in its staleness check.
   mockup's and the box drawn at full length down to the browser window's foot (`boxPlace.ts` `foot`, `def.boxGrow`). Kept
   with the user's decision: the Add list's grey dash for a broker not on the chart (UD453, the user 2026-12-18: "A keep
   grey"; the mockup's fixed per-broker colours contradict the colour rule R4: a broker takes a colour when a list first
-  holds it). Open: the window's head frame (UD445).
+  holds it); the window's head frame stays the Terminal's (UD445 A, the user 2026-12-18: "A: tetap pakai bingkai Terminal,
+  sama dengan jendela Terminal lain"). Every part is now made or kept by the user's decision.
   Checks: `look_check11.mjs` steps "UD452 FA6 as the mockup" and "UD452 FA5 box as the mockup" (1440 x 900 and 1366 x 768),
   the C1207-J01 and FA6 control-row rules read against the mockup's layout, `tests/data/box_place.test.ts`; the
   structure outline per row, the computed sizes of the lists' rows and the side-by-side pictures (scratchpad `p11/`).
