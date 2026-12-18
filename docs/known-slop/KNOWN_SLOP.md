@@ -665,7 +665,7 @@ names what to measure.
   (the platform put it to sleep); the log leaves out the requests that keep it awake (health and readiness probes).
 - **Detect (measured).** For every service with `sleepApplication: true` in `.railway/railway.ts`, the platform's memory
   metric has gaps (asleep) over a quiet night; where it has none, its network flows name what reached it.
-- **Examples.** M925 (screener-worker awake 16-18 Dec: a request every 30 s from the Railway host's own gateway, not in the
+- **Examples.** M926 (screener-worker awake 16-18 Dec; the same finding as M925, which another session classed KS-27: a request every 30 s from the Railway host's own gateway, not in the
   worker's log).
 
 ## Index
@@ -932,7 +932,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M921 | Pattern Scan: the heatmap's last row cut when its filter row wrapped; the page moved under the table's arrow keys | KS-05, KS-10 |
 | M923 | The 1:1 check before a deploy missed differences from the agreed mockups: text, insets, dividers, list rows | KS-38, KS-07, KS-03 |
 | M924 | Leaderboard p1 card's 1D figure cut at 1440 px | KS-01, KS-05 |
-| M925 | screener-worker never slept for 37 hours: a request every 30 s from the Railway host, not in its log (found by the user) | KS-39 |
+| M925 | The screener-worker set to sleep has not slept since a date nobody measured: the sleep judged by its own poll, not by the platform | KS-27 |
+| M926 | screener-worker never slept for 37 hours: a request every 30 s from the Railway host, not in its log (found by the user) | KS-39 |
 
 ### Checker findings with no ERRORS entry
 

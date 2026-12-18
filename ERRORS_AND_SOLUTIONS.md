@@ -9188,7 +9188,7 @@ in its staleness check.
 - **Lesson:** a push that cancels the previous run hides the previous commit's reds; the CI read at the end of a work reads
   the newest full run and names every red, its owner and its fix.
 
-### M925 — screener-worker never slept from 16 Dec 16:14 UTC to 18 Dec 05:50 UTC: a request every 30 s from the Railway host itself (found 2026-12-18 by the user, the memory chart; root cause partly verified; the fix asked, UD454; numbered M923 and UD452 on the session branch until the merge of `main` `828a40f7`, which had taken those ids)
+### M926 — screener-worker never slept from 16 Dec 16:14 UTC to 18 Dec 05:50 UTC: a request every 30 s from the Railway host itself (found 2026-12-18 by the user, the memory chart; root cause partly verified; the fix asked, UD455; numbered M923, then M925, and UD452, then UD455, on the session branch until the merges of `main` `828a40f7` and `02e8454b`; the same finding as M925, investigated in parallel by another session: this entry holds the network evidence and the Railway support thread)
 
 - **Symptom:** the user (2026-12-18, a screenshot of the Railway memory chart): "Hampir tidak pernah tidur. As if screener
   dilakukan non-stop tanpa berhenti." The service's memory never drops to zero after 16 Dec; 1.54 GB held without a break
@@ -9217,14 +9217,14 @@ in its staleness check.
   see, with no measurement of the outcome (no check reads whether a sleep-enabled service sleeps): the same can hit every
   service with `sleepApplication: true` (screener-worker, pattern-worker, backtest-worker, broker-pnl-worker,
   market-python-sandbox, telegram-trigger) and any later one (KNOWN SLOP KS-39).
-- **Solution:** not built; options asked (UD454): a daily sleep check derived from `.railway/railway.ts`, the workers
+- **Solution:** not built; options asked (UD455): a daily sleep check derived from `.railway/railway.ts`, the workers
   counting their health requests, a Railway support thread with the evidence; the redeploy of 18 Dec (`1574c984`) ended
   it for now (TEMPORARY: a later replica can receive the requests again).
-- **Status:** asked 2026-12-18 (UD454). The replica of 18 Dec (`1574c984`) slept at 06:19:33 UTC (log `stop`, status
+- **Status:** asked 2026-12-18 (UD455). The replica of 18 Dec (`1574c984`) slept at 06:19:33 UTC (log `stop`, status
   `SLEEPING`, memory 0), about 10 minutes after its poll paused at 06:08:55, with no 30 s request since its deploy checks.
   The user (2026-12-18): "dengan opsi A sekarang, apakah masalahnya bisa selesai? ... Opsi C bisa dibuat, siapkan draft
   emailnya dan documentations necessary, nanti." Option C prepared, not sent:
-  `verification/railway_support/M925_screener_worker_never_sleeps.md` (the draft to Railway and its evidence, with
+  `verification/railway_support/M926_screener_worker_never_sleeps.md` (the draft to Railway and its evidence, with
   `2509c055`'s requests from 12:58:30 while its deploy checks ran to 12:58:52; no domain, TCP proxy or monitor read on
   the service). Option A answered: it detects, it does not stop the requests. The user then pasted an answer about the service (2026-12-18): replies
   to inbound connections are outbound packets and count as activity (agreed: the egress replies every 30 s), the settings
@@ -9303,6 +9303,40 @@ in its staleness check.
   `errors/M921`).
 - **Lesson:** a box that holds wrapping controls refits on its own size, not the window's; a card that redraws above a
   list the person moves through takes no scroll anchoring.
+
+### M925 — The screener-worker has not slept since 2026-12-16 16:14 UTC: it holds about 1.5 GB around the clock while idle (found 2026-12-18 by the user, the service's memory chart: "Hampir tidak pernah tidur"; root cause partly verified; asked as UD454)
+
+- **Symptom:** the user's chart shows the screener-worker at 1-1.5 GB without a break and peaks of 2.6-3.1 GB. Railway's own
+  records (railql, 2026-12-18): until 2026-12-16 the worker slept many times a day: hours without a memory sample and a
+  "Stopping Container" 7-10 minutes after each `refresh_poll_paused` (2026-12-16 08:39 start, 08:44 poll paused, 08:51
+  stopped; the same on 12-14 and 12-15). From deployment `fbe7b073` (2026-12-16 16:14) on it never slept: `fbe7b073` ran
+  20.5 hours, `2509c055` 5 hours, `6bf853cc` 11.7 hours, each stopped only by the next deploy. The dashboard's line holds
+  the last value across the hours without samples, so the chart looked unbroken before 12-16 too.
+- **Verified:** (1) the worker does no work while awake: CPU 0.00005-0.00007 cores in every hour from 12-16 18:00 to 12-17
+  12:00, no request in its log, its poll paused as designed (`refresh_poll_paused` 16:19; EXEC-U4-WORKERS); it does not
+  run screens non-stop. (2) Nothing of ours changed at the switch: the service settings recorded with `99489537` (the last
+  deployment that slept) and `fbe7b073` are the same (`sleepApplication` true, `runtime` V2, healthcheck `/ready`), and the
+  image's files differ by one (`apps/edge-bff/backtest/src/core/contract.ts`, no timer, no network). (3) From `2509c055`
+  (2026-12-17 12:57) a caller opens a connection to port 8080 every 30 seconds from the host's gateway address
+  (`fd12:0:8:0:d000:26f:8000:1`): no service of the project (Railway names no peer), the worker has no public domain, the
+  project has no Railway monitor; the worker answers (about 400 bytes out). Railway puts a service to sleep only after
+  10 minutes without outbound traffic, so this caller alone keeps it awake. The same caller reaches edge-bff-live and
+  terminal-api-live from their deploys at 16:41 on 12-16, telegram-monitor from its deploy at 17:28 on 12-16 (which has not
+  slept since either), terminal-api and edge-bff; backtest-worker and broker-pnl-worker, not called, still sleep.
+  (4) The peaks of 2.6-3.1 GB are deploys: the old and the new container run together for about a minute (12-17 12:57,
+  18:04, 12-18 05:49), each holding its data.
+- **Suspected, not verified:** the 30-second caller is Railway's own (a health probe of the platform on newer
+  deployments). What kept `fbe7b073` awake for 20.5 hours with no network flow recorded at all is not known. The check
+  that settles both: Railway support (what calls from the host's gateway every 30 seconds; why `fbe7b073` did not sleep),
+  or a deployment of the worker without its healthcheck path watched for 30 minutes.
+- **General class:** a service set to sleep is judged by its own side (its poll stops) and never by the platform's (its
+  container stopped); nothing measures whether a sleeping service sleeps, so an outside caller or a platform change holds
+  its memory all day unseen (KS-27). Same mechanism: telegram-monitor (awake since 12-16 17:28), pattern-worker (the same
+  code and settings), backtest-worker, broker-pnl-worker, market-python-sandbox, telegram-trigger (every service with
+  `sleepApplication` in `.railway/railway.ts`).
+- **Status:** open; the user's decision asked as UD454 (EXEC-MU-ACCOUNTS "Pending decisions").
+- **Lesson:** a sleep setting is verified by the platform's record (a "Stopping Container" after the idle time, hours
+  without memory samples), never only by the service's own log.
 
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 

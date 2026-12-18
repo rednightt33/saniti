@@ -1,6 +1,6 @@
-# Railway support: screener-worker kept awake by 30-second requests from its own host (ERRORS M925)
+# Railway support: screener-worker kept awake by 30-second requests from its own host (ERRORS M926)
 
-Status: **the first draft was sent by the user (2026-12-18); Railway's answer is section 2b.** The user 2026-12-18 (UD454, option C): "Opsi C bisa dibuat, siapkan draft emailnya dan
+Status: **the first draft was sent by the user (2026-12-18); Railway's answer is section 2b.** The user 2026-12-18 (UD455, option C): "Opsi C bisa dibuat, siapkan draft emailnya dan
 documentations necessary, nanti." It is sent only with the user's yes for that sending (a Railway support thread, or the
 user's own email to Railway); nothing in this file is sent by an agent on its own. Before sending, re-read section 3 for
 whether the 30-second requests came back (the evidence below ends 2026-12-18 06:25 UTC).
@@ -194,7 +194,7 @@ The queries, run with the Railway MCP `railql-query` (project and environment ab
   `/ready` (`apps/screener-worker/src/server.ts:733`).
 - The deployment's status: Railway GraphQL `deployment(id){ status }` (`SLEEPING` when asleep).
 
-The figures in section 2 were read on 2026-12-18 between 05:55 and 06:25 UTC (ERRORS M925). Railway keeps flows only for a
+The figures in section 2 were read on 2026-12-18 between 05:55 and 06:25 UTC (ERRORS M926). Railway keeps flows only for a
 limited time (none were returned for 2026-12-16 16:14-17:30), so the rows of `fbe7b073` cannot be read any more.
 
 ## 4. Meanwhile
@@ -203,5 +203,5 @@ limited time (none were returned for 2026-12-16 16:14-17:30), so the rows of `fb
 - If the requests come back, a redeploy of screener-worker moves it to a new replica (TEMPORARY: three of the last four
   replicas received them). A redeploy is a deploy: it needs the user's go (AGENTS.md "Deploys"), and screener-worker also
   serves the live site.
-- Detection without a person watching is option A of UD454 (a daily sleep check of every service with
+- Detection without a person watching is option A of UD455 (a daily sleep check of every service with
   `sleepApplication: true`), not built.

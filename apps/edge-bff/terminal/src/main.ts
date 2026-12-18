@@ -60,6 +60,7 @@ import { algoHooks } from './app/algoHooks';
 import { askLocked, lockMark, lockWord, type LockedItem } from './app/locked';
 import { asTimeframe, isIntraday, periodsPerYear, tfLabel, tfTitle, type Timeframe } from './data/timeframe';
 import { keyedCharts, safeCharts } from './data/chartTime';
+import { densePriceAxes } from './ui/priceAxis';
 import { dateFormat } from './data/intlCache';
 import { disposeLife, lifeId, ownChart, pageShipped, restorePage, shipPage, trackLives } from './app/life';
 
@@ -201,7 +202,7 @@ function start(M: MarketData, rawSeries: Record<string, Point[]>) {
   if (!container) return null;
   const ohlc = M.ohlc;
   const ctx = {
-    M, L:ownCharts(safeCharts(M.intraday ? keyedCharts(L) : L)), SYMBOL:M.symbol, INSTRUMENTS:M.instruments, container,
+    M, L:ownCharts(safeCharts(densePriceAxes(M.intraday ? keyedCharts(L) : L))), SYMBOL:M.symbol, INSTRUMENTS:M.instruments, container,
     dates:ohlc.map(b => b.time), ohlc, volume:M.volume, lineData:M.lineData,
     closes:ohlc.map(b => b.close), N:ohlc.length, idxByTime:new Map(ohlc.map((b, i) => [b.time, i])),
     active:new Map(), catalog:M.catalog, rawSeries, IND_REG
