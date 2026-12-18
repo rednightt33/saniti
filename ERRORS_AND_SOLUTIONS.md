@@ -9006,6 +9006,43 @@ in its staleness check.
 - **Lesson:** a push that cancels the previous run hides the previous commit's reds; the CI read at the end of a work reads
   the newest full run and names every red, its owner and its fix.
 
+### M900 — Pattern Scan: while a chosen row's candles loaded or were refused, the chart kept the previous pattern's subtitle, legend, figures and steps under the new row's title (found 2026-12-18 by the user, the MBMA screenshot; fixed in `28caba93`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the user (2026-12-18, a screenshot of MBMA 4h on the beta): "Cek juga ini kenapa padahal harusnya kita pakai
+  data pre-publish kan. Sekalin aja diberesin." The panel's title named the new row (MBMA) while its subtitle, legend,
+  levels and steps were those of the row chosen before, of another type and direction.
+- **Verified cause:** not the engine (the local 4h data gave 37,955 patterns with no type or direction that disagreed with
+  its own points). `pattern_scan/src/chart.ts` `message(text, row)` wrote only the title and a message into the plot while
+  the new row's bars were read (and when the read was refused); the subtitle, legend, figures, marks and steps were written
+  only by the drawing, so they kept the previous row's until the bars arrived, and for good when the read failed. On the
+  beta the worker was asleep, so the read waited about 30 s and the mismatch stayed on screen.
+- **General class:** a view state not re-keyed when its subject changes (KS-11): the parts of a panel that depend on the
+  chosen item are written by the step that waits for data, not by the choice.
+- **Solution (`28caba93`):** choosing a row writes the row's own title, dates, legend, figures, marks, steps and Candles
+  control at once; only the plot waits for its candles; a refused read is said under the row's own title. The candles no
+  longer wait for the worker at all (CP70 B: they come from the published files). Look step TX1 (a pending read,
+  `barsdelay`, and a refused one, `barsfail`) reads every text of the panel against the chosen row.
+- **Status:** on the branch, not deployed; pattern_scan vitest 61/61 and the look check (36 steps) on the merged result;
+  tested by its author only (ledger `errors/M900`).
+- **Lesson:** for a panel that follows a selection, write everything the selection alone decides at the moment of the
+  choice; let only what needs the data wait, and test the panel while the data is pending and when it is refused.
+
+### M901 — Pattern Scan: the heatmap's last row cut when its filter row wrapped, and the page moved under the table's arrow keys (found 2026-12-18 by the page's builder while building mockup v9; fixed in `28caba93`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** (1) with the fourth timeframe column (15m, PS-R3) the heatmap's filter row wrapped at 1152 px and the last
+  shape row was cut by 5 px; (2) moving through the table with the arrow keys moved the whole page as the chart card
+  redrew.
+- **Verified cause:** (1) `pattern_scan/src/heatmap.ts` fitted its rows on the window's resize only, not when its own box
+  changed height (a wrapped filter row); (2) the browser's scroll anchoring kept a node of the chart card in place when
+  the card's contents changed height, scrolling the page.
+- **General class:** fitted once, to the screen, or measured on the wrong box (KS-05); a redraw that loses the reader's
+  place (KS-10).
+- **Solution (`28caba93`):** the heatmap also observes its own box (`ResizeObserver`); `.top{overflow-anchor:none}` on the
+  chart card, and the table's arrow keys scroll only the list's box (`table.ts`). Look steps H2 and SO1.
+- **Status:** on the branch, not deployed; tested by its author only (ledger `errors/M901`).
+- **Lesson:** a box that holds wrapping controls refits on its own size, not the window's; a card that redraws above a
+  list the person moves through takes no scroll anchoring.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',

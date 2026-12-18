@@ -24635,6 +24635,27 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
           pembacanya dipakai bersama); worker hanya memindai (dan tetap dibangunkan saat halaman dibuka). Rute candle worker
           (`/api/pattern-scan/v1/bars`, `/v1/pattern-bars`) dihapus saat penggabungan bila tidak ada lagi pembacanya.
           Diteruskan ke sub-agent halaman.
+      - **Dibangun 2026-12-18 (di cabang `claude/clever-dijkstra-2od7tz`, belum di-deploy; diuji penulisnya saja):**
+        - Mesin, worker, edge-bff (`84397f50`, `c21899b4`, tripwire `e381b0f0`; digabung `888309f7`): PS-R8/CP68 A (panjang
+          bar dibaca dari kunci bar, `chartpatterns/src/barlength.ts`; profil `minBarMinutes` tight flag 60 menit; I68
+          Terminal ikut, cache scan I68 kini dikunci juga oleh kolom kunci), CP69 B (`poleTargetK` 0,8 untuk tipe bertiang),
+          `ENGINE_VERSION` cp-0.2.0 (hasil tersimpan dipindai ulang), PS-R3 15m (worker `PATTERN_TFS`, edge-bff
+          `TIMEFRAMES`, migrasi `20261218_020` melebarkan CHECK timeframe, BELUM diterapkan: sampai diterapkan 15m tidak
+          disimpan dan scan per jam melewatinya).
+        - Halaman (`28caba93`, `9bdd236d`; digabung `fbe76aba`): PS-R1/R7, PS-R2 (CP62 1A 2B 3B, kunci penyimpanan
+          `edge.chart_patterns.poles` disinkron per akun; `shared/build-shell.mjs` membuang kapabilitas tab lab dari salinan
+          publik shell), PS-R4 (CP64; opsi `resetControl:false` di `shared/chart-zoom.ts`, chart lain tidak berubah), PS-R5
+          (CP65), PS-R6, PS-R9 diperiksa, PS-R10 (CP67), PS-R11, CP70 B (candle lewat `/api/terminal/v1/bundle`, pembaca
+          dipindah ke `shared/price-rows.ts` dan diimpor balik oleh Terminal). Perbaikan panel basi dari tangkapan layar MBMA:
+          ERRORS M900 (KNOWN SLOP KS-11); dua cacat temuan pembangun: M901 (KS-05, KS-10).
+        - Dokumen dan penjaga (`36bcaa86`): `CHART_PATTERNS.md` (target 0,8 x tiang, kenaikan `ENGINE_VERSION`, jalur candle
+          CP70 B), README mesin, `CONTRACT.md` bagian 6 (mockup v9); tes `test_chart_patterns_doc.py` menahan konstanta
+          tiang halaman (`POLE_TARGET_FACTOR`) sama dengan `poleTargetK` setiap profil mesin.
+        - Output alert I68: sesi lain sudah menetapkannya `none` (ERRORS M893), sehingga dialog alert tidak menawarkan
+          alert yang ditolak alert-worker; baris `errors/M852-4` menjadi obsolete.
+        - RECHECK: `feature/chart-patterns-cp68a-tight-1h`, `feature/chart-patterns-cp69b-pole-target`,
+          `feature/pattern-scan-15m`, `feature/pattern-scan-v9-page` (to_check), `errors/M900`, `errors/M901` (waiting);
+          `feature/chart-patterns-worker-wake` diperbarui (chart tidak lagi menunggu worker).
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya

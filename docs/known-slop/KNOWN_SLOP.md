@@ -139,7 +139,8 @@ names what to measure.
   box before its legend and font arrived.
 - **Detect (measured).** Measure at the first size and again after a resize (`UI_TABLES_LAYOUT.md` L3); read every scroll
   box, not the document (`apps/edge-bff/radar/tests/look/view.mjs`); for a chart, its box after the fonts load.
-- **Examples.** M688 (`fit` decided the narrow layout once, at opening), M619 (row windowing assumed its own box scrolls:
+- **Examples.** M901 part 1 (the Pattern Scan heatmap fitted its rows on the window's resize only: a wrapped filter row cut
+  its last row), M688 (`fit` decided the narrow layout once, at opening), M619 (row windowing assumed its own box scrolls:
   `.fw-r .fw-tab{flex:1}` beat `height:520px`), M580 class 1 (a page's own scroll box not measured), M575 class 1 (a chart
   sized before its box settles), M408 (U2 a sticky heading measured; U3, U8 the screen's width, not the container's).
 - **Code.** M619, `apps/edge-bff/leaderboard/src/styles` narrow block (fix `57faca31`): the table box grew to its full height
@@ -264,7 +265,8 @@ names what to measure.
 - **Detect (measured).** For each state: remove, reorder or replace its subject and read the state back; leave the chart and
   read the other charts' crosshair; change the period and read the selection.
   `verification/terminal_api/terminal_look/flupdate_check.mjs` (M758, M763 steps).
-- **Examples.** M786 (Broker inventory colours read by the broker's place in the list, so a removal shifted them), M758, M763, M759, M685, M686, M637, M575 (keys and quick picks racing), M558 (Reset and Customize forgot the
+- **Examples.** M900 (Pattern Scan: a chosen row's subtitle, legend, figures and steps kept the previous row's while its
+  candles loaded or were refused: they were written by the drawing, not by the choice), M786 (Broker inventory colours read by the broker's place in the list, so a removal shifted them), M758, M763, M759, M685, M686, M637, M575 (keys and quick picks racing), M558 (Reset and Customize forgot the
   category), M699; ledger `check/C1207/C1207-H02`, `C1207-H06`, `C1207-I02`, `C1207-I04`.
 - **Code.** M758, `apps/edge-bff/terminal/src/app/indicators.ts:533-538` (fix `e5ddf77f`): "the maximised pane is held by
   its owner" (`maxBy`; `maxPaneNow()` reads the owner's pane index now, an owner gone ends it).
@@ -877,6 +879,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M897 | `shared/table-fit.ts` left a sideways scrollbar out of a list's frame | KS-03, KS-05 |
 | M898 | Broker P&L page: the Stocks table box cut its last row (every size at the real data size) | KS-03, KS-05 |
 | M899 | The Broker inventory window and the Leaderboard tiles departed from the agreed mockups in five details | KS-38, KS-07 |
+| M900 | Pattern Scan: the chart kept the previous row's texts while a new row's candles loaded or were refused (found by the user) | KS-11 |
+| M901 | Pattern Scan: the heatmap's last row cut when its filter row wrapped; the page moved under the table's arrow keys | KS-05, KS-10 |
 
 ### Checker findings with no ERRORS entry
 
