@@ -24612,6 +24612,11 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
         - CP70 belum diputuskan: dijawab di mana hasil scan disimpan (`edge_bff.pattern_scan_results`: baris pola saja, gzip,
           dua terbaru per timeframe dan profil; candle tidak ikut) dan opsi C (candle disimpan bersama hasil scan) ditambahkan
           dengan perkiraan ukurannya; ditanyakan lagi.
+        - **CP70 diputuskan: B** (user 2026-12-18: "B"): candle chart Pattern Scan (timeframe pola dan pilihan Candles) dibaca
+          dari berkas per saham yang sudah dipublikasikan lewat terminal-api (`/api/terminal/v1/bundle`, jalur Terminal, kode
+          pembacanya dipakai bersama); worker hanya memindai (dan tetap dibangunkan saat halaman dibuka). Rute candle worker
+          (`/api/pattern-scan/v1/bars`, `/v1/pattern-bars`) dihapus saat penggabungan bila tidak ada lagi pembacanya.
+          Diteruskan ke sub-agent halaman.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
