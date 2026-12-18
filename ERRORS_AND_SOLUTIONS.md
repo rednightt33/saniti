@@ -9351,7 +9351,7 @@ in its staleness check.
   starts at the row's edge (EXEC-CHART-PATTERNS, open item; KNOWN_SLOP.md KS-36).
 - **Lesson:** a page shown in the shell is measured at its own width, the screen less the rail, as well as the screen's.
 
-### M944 — CI red on `main` after the Pattern Scan beta deploy (Backtest look-ahead gate, screener-worker job): a line pointer of SCREENER_ONBOARDING.md left behind by a change of `config.py` (found 2026-12-18 in the CI read at the end of that deploy; fixed in `4b05e212` on the branch, not deployed; tested by its author only)
+### M944 — CI red on `main` after the Pattern Scan beta deploy (Backtest look-ahead gate, screener-worker job): a line pointer of SCREENER_ONBOARDING.md left behind by a change of `config.py` (found 2026-12-18 in the CI read at the end of that deploy; fixed in `4b05e212`, on the beta since `7a0a7cf5` (2026-12-18, edge-bff `e03fda79`); tested by its author only)
 
 - **Symptom:** runs `50292362136` and `50292367098` (commit `7bfaea75`; the runs of `6f25a68e` were cancelled by it), job
   screener-worker: `onboarding_pointers.test.ts` "every line
@@ -9364,11 +9364,11 @@ in its staleness check.
 - **General class:** a document that cites code by line numbers goes stale when an unrelated change above those lines
   moves them; the guard lives in another service's suite (KS-24: a guard run on one path).
 - **Solution (`4b05e212`):** the pointer now reads `config.py:533-541`; `onboarding_pointers.test.ts` passes (2 of 2).
-- **Status:** fixed on the branch, not deployed (a document; the next push of `main` carries it); tested by its author only.
+- **Status:** on `main` and the beta since `7a0a7cf5` (2026-12-18, edge-bff `e03fda79`; a document); tested by its author only.
 - **Lesson:** a change to a file that a guide cites by lines (`grep -rn "<path>:" *.md`) runs the pointer tests of those
   guides (`apps/screener-worker/tests/onboarding_pointers.test.ts`) before the push.
 
-### M945 — CI red on `main` after the Pattern Scan beta deploy (Backend tests, edge-bff job, one of two runs of the same commit): the wake test raced its own timer (found 2026-12-18 in the CI read at the end of that deploy; fixed in `e5857021` on the branch, not deployed; tested by its author only)
+### M945 — CI red on `main` after the Pattern Scan beta deploy (Backend tests, edge-bff job, one of two runs of the same commit): the wake test raced its own timer (found 2026-12-18 in the CI read at the end of that deploy; fixed in `e5857021`, on the beta since `7a0a7cf5` (2026-12-18, edge-bff `e03fda79`); tested by its author only)
 
 - **Symptom:** run `50292362242` (commit `7bfaea75`), job edge-bff, 1 failed of 1,700:
   `test_pattern_scan.py::test_a_screen_starts_a_sleeping_worker_through_the_wake_transport`: `assert ('GET', '/health') in
@@ -9382,8 +9382,8 @@ in its staleness check.
 - **Solution (`e5857021`):** the fake worker starts at the wake transport's first wait before a probe (its `sleep` hook), so
   only after the Screen's call was refused; no timer. Passed 3 of 3 alone, and `test_pattern_scan.py` with `test_wake.py`
   41 of 41.
-- **Status:** fixed on the branch, not deployed: the file is under edge-bff's watch path, so its push to `main` redeploys
-  the beta (asked); tested by its author only.
+- **Status:** on the beta since `7a0a7cf5` (2026-12-18, edge-bff `e03fda79`; the user: "Push perbaikan CI"); tested by its
+  author only.
 - **Lesson:** a test that needs "X before Y" makes Y start from X's own event, never from a timer.
 
 ### M922 — The alert-worker image would start without `shared/price-rows.ts`, which the Terminal's `timeframe.ts` now imports (found 2026-12-18 by the alert-worker's image test on the merged branch, before any deploy; fixed in `03040d14`, on `main` since `1329b374`; the alert-worker, uploaded by CLI, takes it at its next upload; tested by its author only)

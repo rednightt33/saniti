@@ -1,5 +1,20 @@
 # Railway changelog
 
+## 2026-12-18 — The beta (`edge-bff`) on `7a0a7cf5`: the CI fixes after the Pattern Scan deploy (ERRORS M944, M945; tests and documents only)
+
+- **The user's words (2026-12-18):** "Push perbaikan CI" (after the question naming that the push redeploys the beta's
+  edge-bff with tests and documents only).
+- **Sync:** `origin/main` `7bfaea75` (this session's records), contained in the session branch; the beta `/version`
+  `6f25a68e`, the live site `6c739f7f`; edge-bff, pattern-worker and screener-worker `7bfaea75` SKIPPED, nothing WAITING or
+  BUILDING. Tests: `onboarding_pointers.test.ts` 2/2; `test_pattern_scan.py` with `test_wake.py` 41/41 (the wake test 3/3
+  alone); records 22.
+- **Order:** `main` `7bfaea75` → `7a0a7cf5` (fast-forward): **`edge-bff` (the beta) `e03fda79`** SUCCESS (rollback
+  `b66b8de1` on `6f25a68e`); pattern-worker and screener-worker SKIPPED. No code the beta runs changed
+  (`apps/edge-bff/tests/test_pattern_scan.py`, `SCREENER_ONBOARDING.md`, records).
+- **Checks (after):** the beta `/version` `7a0a7cf5`; `/ready`, `/terminal`, `/terminal-app/` 200. The live site stays
+  `6c739f7f`.
+- **Rollback:** redeploy `b66b8de1` on `edge-bff`.
+
 ## 2026-12-18 — EXEC-CHART-PATTERNS: the beta (`edge-bff`), `pattern-worker` and `screener-worker` on `6f25a68e` (Pattern Scan scheduled at 11:00 and 15:00 WIB and not woken by opening the page, 15m by default, CP76, CP77, CP81; I68 settings, CP80; the engine identity from its files, CP71 A; ERRORS M928, M929, M941, M942, M943)
 
 - **The user's words (2026-12-18):** "Deploy ke beta" (after the question naming edge-bff, pattern-worker and

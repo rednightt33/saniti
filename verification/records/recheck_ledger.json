@@ -39173,7 +39173,7 @@
     "4b05e212"
    ],
    "fix_note": "SCREENER_ONBOARDING.md:724 -> config.py:533-541",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: onboarding_pointers.test.ts 2 of 2",
    "status": "waiting",
    "open_row": "",
@@ -39200,7 +39200,7 @@
     "e5857021"
    ],
    "fix_note": "tests/test_pattern_scan.py: the worker starts at the wake transport first wait",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: 3 of 3 alone, 41 of 41 with test_wake.py",
    "status": "waiting",
    "open_row": "",
