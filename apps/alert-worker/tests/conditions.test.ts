@@ -160,3 +160,38 @@ test('a signal read from a bar on equals the signal on every bar (windows, an ev
     }
   });
 });
+
+/* EXEC-ALERT-LINE-GAP (the load test of 2026-12-18, memory): once a frame's alerts are read, its Calc lets go of what it
+   computed (releaseCalc) and the shared Flow computations of the ticker let go of their rows and rankings (grammar.ts
+   trimFlowShare); the lines already computed stay. A line read after that (the same one at the next live bar, a new alert's
+   line) has the values a Calc that shares nothing computes. */
+test('after a frame is read and let go, a Flow line read again and a new one equal a fresh computation', async () => {
+  const { brokerColumns, head, market } = await import('../../backtest-worker/tests/lookahead/fixture.ts');
+  const { releaseCalc } = await import('../src/conditions.ts');
+  const M = market(), A = M.stocks[0], h = head(A, 500), cols = brokerColumns(M.rows[A.ticker].filter(r => r.d <= h.dates[h.dates.length - 1]));
+  const cls = { AA: 'Institutional-heavy', BK: 'Retail-heavy', SQ: 'Institutional-heavy', YP: 'Retail-heavy', XL: 'Mixed' };
+  const calc = (share: boolean) => new Calc({ O: Array.from(h.bars.O), H: Array.from(h.bars.H), L: Array.from(h.bars.L), C: Array.from(h.bars.C), V: Array.from(h.bars.V) } as never, undefined,
+    { ticker: A.ticker, dates: h.dates, broker: { columns: cols, classification: cls }, carryFlow: true, ...(share ? { flowShare: cols } : {}) });
+  const px = { kind: 'price', field: 'close' };
+  const line = (metric: string, params: object) => ({ kind: 'flow', metric, output: 'value', params });
+  const tests = [
+    { kind: 'state', lhs: px, op: 'gt', rhs: line('FL43', { scope: 'topn', top: 3, rank: 'net_buy', window: 20 }) },
+    { kind: 'value', metric: { kind: 'transform', fn: 'pct_distance', of: line('FL42', { top: 2, window: 10 }) }, op: 'gt', value: 0 },
+    { kind: 'event', within: 1, signal: { lhs: px, op: 'crosses', rhs: line('FL43', { scope: 'topn', top: 2, rank: 'gross_buy', window: 15 }) } },
+  ];
+  const conds = tests.map(t => checkConditions([{ kind: 'test', test: t }]).conditions[0]);
+  const read = (c: Calc, k: number) => { const r = readCondition(c, conds[k], 'c', { prev: {} }); return [Array.from(r.signal), Array.from(r.value as ArrayLike<number | null>), r.target === null || typeof r.target === 'number' ? r.target : Array.from(r.target)] };
+  const plain = conds.map((_, k) => read(calc(false), k));
+  assert.ok(plain.every(p => (p[1] as (number | null)[]).some(v => typeof v === 'number')), 'each line has values on the fixture');
+  // the first reading computes the first line, then the frame is let go
+  const first = calc(true);
+  assert.deepEqual(read(first, 0), plain[0]);
+  releaseCalc(first);
+  assert.equal(first.seriesMemo.size + first.memo.size, 0);
+  // the next reading (a new Calc on the same broker data): the kept line, and two lines not computed before
+  const second = calc(true);
+  conds.forEach((_, k) => assert.deepEqual(read(second, k), plain[k], `line ${k} on the second reading`));
+  releaseCalc(second);
+  const third = calc(true);
+  conds.forEach((_, k) => assert.deepEqual(read(third, k), plain[k], `line ${k} on the third reading`));
+});
