@@ -144,7 +144,7 @@ export class Evaluator {
               const out = step(a.alert_id, a.trigger, k.e, a.state, now());
               const state = k.prev ? { ...out.state, prev: k.prev } : out.state;
               for (const x of out.firings) if (k.prev) x.state = { ...x.state, prev: k.prev };
-              this.sites.record(site, a.alert_id, out.firings, state);
+              this.sites.record(site, a.alert_id, out.firings, state, a.def);
               report.firings += out.firings.length;
             } catch (e) {
               report.failed++;

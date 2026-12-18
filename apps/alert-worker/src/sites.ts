@@ -77,10 +77,12 @@ export class Sites {
     return Object.fromEntries(SITES.map(s => { const a = this.alerts(s); return [s, { alerts: a.length, unreadable: a.filter(x => x.error).length, pending: this.pending.get(s)?.size ?? 0 }] }));
   }
 
-  /** The firings and the new state of an evaluation of one alert of a site. */
-  record(site: Site, alertId: string, firings: readonly Firing[], state: AlertState): void {
+  /** The firings and the new state of an evaluation of one alert of a site. `def`: the definition it was read under; an
+      evaluation of a definition the feed has since replaced (the person edited the alert while the cycle ran) records
+      nothing: the edited alert starts afresh at the next reading (CONTRACT 2.2; check round r2 E-04). */
+  record(site: Site, alertId: string, firings: readonly Firing[], state: AlertState, def?: string): void {
     const h = this.held.get(site)?.alerts.get(alertId);
-    if (!h) return;
+    if (!h || (def !== undefined && h.def !== def)) return;
     const was = JSON.stringify(h.state);
     h.state = state;
     if (was !== JSON.stringify(state)) { let m = this.changed.get(site); if (!m) this.changed.set(site, m = new Map()); m.set(alertId, state) }
@@ -105,8 +107,16 @@ export class Sites {
     } else {
       const before = this.held.get(site)?.alerts, next = new Map<string, HeldAlert>();
       for (const a of alerts) {
-        const h = heldOf(a, before?.get((a as { alert_id?: string })?.alert_id ?? ''), this.limits);
-        if (h) next.set(h.alert_id, h);
+        const was = before?.get((a as { alert_id?: string })?.alert_id ?? ''), h = heldOf(a, was, this.limits);
+        if (!h) continue;
+        next.set(h.alert_id, h);
+        // check round r2 E-04: an alert whose definition changed starts afresh (heldOf takes the state edge-bff reset): the
+        // state the old definition left, not yet handed over, is not handed (edge-bff would save it onto the edited alert),
+        // and a firing of the old definition still waiting goes to the Log without a state
+        if (was && was.def !== h.def) {
+          this.changed.get(site)?.delete(h.alert_id);
+          for (const f of this.pending.get(site)?.values() ?? []) if (f.alert_id === h.alert_id) delete (f as { state?: unknown }).state;
+        }
       }
       this.held.set(site, { version, alerts: next });
     }

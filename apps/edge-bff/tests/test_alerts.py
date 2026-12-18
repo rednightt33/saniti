@@ -606,3 +606,22 @@ def test_r2_d06_an_alert_email_that_ends_unsent_turns_its_log_row(app, store):
     with store.connect() as c:
         A.alert_email_unsent(c, 'ticket:abc', 'failed')
         A.alert_email_unsent(c, 'alert:a_x:hash:not-a-time', 'failed')
+
+
+def test_r2_e04_a_state_from_before_an_edit_is_not_saved_onto_the_edited_alert(app, store):
+    # check round r2 E-04: the worker's state (and a firing's) read under the old definition, brought by an exchange that
+    # began before the person edited the alert, is not saved onto it: it keeps the state its edit set
+    s = A.AlertStore(store, 'beta')
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='bar', notify={**NOTIFY, 'email': False})).json()
+    started = s.db_now()
+    moved = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'trigger': 'bar_close', 'revision': a['revision']})
+    assert moved.status_code == 200, moved.text
+    assert s.save_states({a['alert_id']: {'v': 1, 'seen': '2026-12-17'}}, since=started) == 0
+    now = datetime.now(timezone.utc)
+    s.apply({'firing_id': 'e4', 'alert_id': a['alert_id'], 'values': {}, 'detected_at': now.timestamp() * 1000,
+             'state': {'v': 1, 'seen': '2026-12-17', 'fired': '2026-12-17'}}, _star, now=now, since=started)
+    with store.connect() as c:
+        assert c.execute('SELECT state FROM edge_bff.alerts WHERE alert_id=%s', (a['alert_id'],)).fetchone()['state'] == {}
+    # an exchange that began after the edit saves as before
+    assert s.save_states({a['alert_id']: {'v': 1, 'seen': '2026-12-18'}}, since=s.db_now()) == 1
+    assert s.save_states({a['alert_id']: {'v': 1, 'seen': '2026-12-18'}}) == 1

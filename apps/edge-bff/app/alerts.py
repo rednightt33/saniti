@@ -689,7 +689,14 @@ class AlertStore:
                             'trigger': r['trigger'], 'state': r['state']})
         return out
 
-    def save_states(self, states):
+    def db_now(self):
+        with self.connect() as c:
+            return c.execute('SELECT now() AS t').fetchone()['t']
+
+    def save_states(self, states, since=None):
+        """The worker's states of its alerts. `since`: when the exchange that brought them began (the database's clock); an
+        alert edited after it keeps the state its edit set (check round r2 E-04: a state the worker read under the old
+        definition was saved onto the edited alert; the worker hands the new one after its next reading)."""
         if not states:
             return 0
         with self.connect() as c:
@@ -700,11 +707,11 @@ class AlertStore:
                 if len(json.dumps(state)) > STATE_BYTES:
                     logger.warning(json.dumps({'event': 'alert_state_too_large', 'alert_id': alert_id}))
                     continue
-                n += c.execute('UPDATE edge_bff.alerts SET state=%s WHERE alert_id=%s AND site=%s',
-                               (Jsonb(state), alert_id, self.site)).rowcount
+                n += c.execute('''UPDATE edge_bff.alerts SET state=%s WHERE alert_id=%s AND site=%s
+                    AND (%s::timestamptz IS NULL OR updated_at < %s)''', (Jsonb(state), alert_id, self.site, since, since)).rowcount
         return n
 
-    def apply(self, firing, principal_of, now=None):
+    def apply(self, firing, principal_of, now=None, since=None):
         """One firing from the worker (CONTRACT.md section 5): the trigger state, the schedule, the email limits, the log row,
         the outbox row; idempotent by its firing id (a firing handed again after a lost acknowledgement writes nothing).
         Returns the log row's id, or None when nothing was written (the alert is gone, not active, or a repeat)."""
@@ -770,9 +777,10 @@ class AlertStore:
             passing = {'muted_schedule', 'email_limit', 'no_page'}
             reached = any(v == 'sent' for v in sent.values()) or not any(v in passing for v in sent.values())
             spent = not log_only and reached
+            # check round r2 E-04: the firing's state is not written onto an alert edited after its exchange began (`since`)
             c.execute('''UPDATE edge_bff.alerts SET last_fired_at=%s, status=CASE WHEN trigger='once' AND %s THEN 'triggered' ELSE status END,
-                state=CASE WHEN %s::jsonb IS NULL THEN state ELSE %s::jsonb END WHERE alert_id=%s''',
-                      (fired, spent, Jsonb(firing['state']) if isinstance(firing.get('state'), dict) else None,
+                state=CASE WHEN %s::jsonb IS NULL OR (%s::timestamptz IS NOT NULL AND updated_at >= %s) THEN state ELSE %s::jsonb END WHERE alert_id=%s''',
+                      (fired, spent, Jsonb(firing['state']) if isinstance(firing.get('state'), dict) else None, since, since,
                        Jsonb(firing['state']) if isinstance(firing.get('state'), dict) else None, a['alert_id']))
             return row['event_id']
 
@@ -873,12 +881,13 @@ class AlertLoop:
         self.alerts.expire()
         version = self.alerts.feed_version()
         feed = None if version == self.sent_version else self.alerts.feed()
+        started = self.alerts.db_now()              # r2 E-04: an alert edited from here on keeps the state its edit set
         got = self.client.exchange(self.settings.site, feed, version, self.acks)
         self.sent_version, self.acks = version, []
         for f in got.get('firings') or []:
             fid = f.get('firing_id') if isinstance(f.get('firing_id'), str) else None
             try:
-                self.alerts.apply(f, self.principal_of)
+                self.alerts.apply(f, self.principal_of, since=started)
             except LayoutError:
                 raise
             except Exception as e:
@@ -898,7 +907,7 @@ class AlertLoop:
         # ERRORS D2-11: the worker's state of an alert whose firing was not applied is not saved (a restart of the worker
         # before it hands the firing again would otherwise read on past it)
         held = {f.get('alert_id') for f in got.get('firings') or [] if isinstance(f.get('firing_id'), str) and f['firing_id'] in self.failures}
-        self.alerts.save_states({k: v for k, v in (got.get('states') or {}).items() if k not in held})
+        self.alerts.save_states({k: v for k, v in (got.get('states') or {}).items() if k not in held}, since=started)
         if got.get('resend'):                        # the worker restarted and holds no feed: hand it again next time
             self.sent_version = None
         # check round r2 L-06: the worker holds more firings than one answer carries (`more`): ask again at once, the acks of
