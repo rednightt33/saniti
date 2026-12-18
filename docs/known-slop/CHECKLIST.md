@@ -20,8 +20,10 @@ probe's output, the command and its result, file:line). A fail found here and fi
 
 - [ ] **[KS-01] [KS-02] [KS-03] [KS-04] [KS-06] [KS-08] [KS-34] [KS-35]** Run `node docs/known-slop/probe/slop_probe.mjs <page or build>`
   on every page the work changed: once as it opens, once per new state (`--click` the button that opens a pop, a dialog,
-  a window), once with `--dark`, and for a panel at its own width (`--root` the panel). Exit 0, no FAIL row; every `look`
-  row judged against the layout the user chose and named in the report.
+  a window), once with `--dark`, and for a panel at its own width (`--root` the panel). A page shown inside the shell is
+  run with `--shell` too: each desktop width again as the page's own (the screen less the 56 px rail), where rows break
+  that the screen width does not show (ERRORS M943). Exit 0, no FAIL row; every `look` row judged against the layout the
+  user chose and named in the report.
 
 ## 1. Layout and look
 
@@ -123,7 +125,7 @@ probe's output, the command and its result, file:line). A fail found here and fi
   does not print it.
 - [ ] **[KS-39]** A service set to sleep when idle (`sleepApplication: true` in `.railway/railway.ts`) is seen asleep: its
   Railway memory metric has gaps over a quiet period after the change; a service that stays awake while its own log is
-  quiet has its network flows read (railql `flows{service=...}`) for what reaches it (ERRORS M926, M925).
+  quiet has its network flows read (railql `flows{service=...}`) for what reaches it (ERRORS M940, M925).
 
 ## 6. Tests, records and process
 

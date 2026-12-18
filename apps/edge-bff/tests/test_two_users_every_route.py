@@ -273,8 +273,10 @@ def test_b_reaches_nothing_of_a_on_any_route(on, store, workers, monkeypatch):
         assert made_alert.status_code == 201, made_alert.text
         alert_id = made_alert.json()['alert_id']
         assert a.put('/api/v1/alerts/settings', headers=ha, json={'panel': 'watchlist'}).status_code == 200
+        # ERRORS M926 (3): `now` is the moment the firing is applied, a datetime since the D-03 rule (app/alerts.py apply: a
+        # firing dated when the worker read it); the number 60 this call passed before broke at `(now - fired).total_seconds()`
         assert alerts_module.AlertStore(store, on.site).apply({'firing_id': 'alice-1', 'alert_id': alert_id, 'values': {}},
-                                                              app.state.auth.owner_principal, 60) is not None
+                                                              app.state.auth.owner_principal) is not None
         listed = a.post('/api/v1/watchlist/lists', headers=ha, json=BODIES[('POST', '/api/v1/watchlist/lists')])
         assert listed.status_code == 201, listed.text
         list_id = listed.json()['list']['id']

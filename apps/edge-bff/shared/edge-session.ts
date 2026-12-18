@@ -62,7 +62,7 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'edge-side-attach:', match:'prefix', area:'session', kind:'user', cache:true, where:'shell', what:'a passage quoted into a side chat (by conversation id)' },
   // WORKSPACE-TABS (PLAN.md, decision 6 of 2026-12-10: this browser only, never the account): the open tabs and Recently
   // opened, which name the tickers looked at, so a sign-out or another user clears them
-  { key:'edge-workspace-tabs', match:'exact', area:'local', kind:'user', cache:true, where:'shell (shared/workspace-tabs.ts)', what:'the open tabs (each by its id, random since UD440 B so that two windows never give two tabs one id; a copy names its source until its page has loaded, UD439 B), the active one and Recently opened' },
+  { key:'edge-workspace-tabs', match:'exact', area:'local', kind:'user', cache:true, where:'shell (shared/workspace-tabs.ts); read by the Terminal (multi-chart)', what:'the open tabs (each by its id, random since UD440 B so that two windows never give two tabs one id; a copy names its source until its page has loaded, UD439 B), the active one and Recently opened; and each window\'s open tab ids with the time it last wrote them (`open`, UD444 C: the Terminal keeps the settings of every tab still open; a window\'s list counts a day after its last write and goes when the window closes)' },
   { key:'edge-model-choice', match:'exact', area:'local', kind:'user', sync:true, cap:'monitor.view', where:'shell', what:'the chosen AI model and level' },
   { key:'edge-research-context', match:'exact', area:'session', kind:'user', cache:true, where:'shell (legacy)', what:'an older research context; removed on load' },
   { key:'edge-research-context', match:'exact', area:'local', kind:'user', cache:true, where:'shell (legacy)', what:'an older research context; removed on load' },
@@ -100,8 +100,8 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'ml.chart.max', match:'exact', area:'local', kind:'browser', where:'Terminal', what:'the pane a double click gave the whole chart (the price pane or an indicator\'s), kept across a timeframe switch and a reload (ERRORS M754)' },
   // EXEC-SYNC-15DES SY6: the grid is an account's (the plan's right), and it names the tickers of charts 2-4 and their
   // indicators: a sign-out or another user clears it; a saved layout holds the copy that follows the account
-  { key:'ml.grid', match:'exact', area:'local', kind:'user', cache:true, where:'Terminal (multi-chart)', what:'the chart arrangement, the selected chart, Maximise, Sync across charts and the tickers of charts 2-4 (EXEC-TERMINAL-MULTICHART); each workspace tab its own under `tabs`, by the tab id, the last written also at the top (EXEC-REFINE-17DEC RF19); a duplicated tab starts with its source tab\'s entry (UD439 B)' },
-  { key:'mc.', match:'prefix', area:'local', kind:'user', cache:true, where:'Terminal (multi-chart)', what:'the settings of charts 2-4, each under mc.<k>. (EXEC-TERMINAL-MULTICHART); in a workspace tab the tab\'s own under mc.<tab>.<k>., started from mc.<k>. (a duplicated tab from its source tab\'s, UD439 B) and marked started, dropped with the tab\'s ml.grid entry (UD424 B)' },
+  { key:'ml.grid', match:'exact', area:'local', kind:'user', cache:true, where:'Terminal (multi-chart)', what:'the chart arrangement, the selected chart, Maximise, Sync across charts and the tickers of charts 2-4 (EXEC-TERMINAL-MULTICHART); each workspace tab its own under `tabs`, by the tab id, the last written also at the top (EXEC-REFINE-17DEC RF19); every tab still open in a window of this browser keeps its entry, at most 32, and the closed tabs\' go first once more than 8 are held (UD444 C); a duplicated tab takes its source tab\'s entry at the moment of Duplicate (UD439 B, UD446 B)' },
+  { key:'mc.', match:'prefix', area:'local', kind:'user', cache:true, where:'Terminal (multi-chart)', what:'the settings of charts 2-4, each under mc.<k>. (EXEC-TERMINAL-MULTICHART); in a workspace tab the tab\'s own under mc.<tab>.<k>., started from mc.<k>. (a duplicated tab from its source tab\'s at the moment of Duplicate, UD439 B, UD446 B) and marked started, dropped with the tab\'s ml.grid entry (UD424 B)' },
   { key:'ml.flow.h', match:'exact', area:'local', kind:'user', cache:true, where:'Terminal (layout)', what:'Flow Timeline height' },
   { key:'ml.flow.ratio', match:'exact', area:'local', kind:'user', cache:true, where:'Terminal (layout)', what:'Flow Timeline height share' },
   { key:'ml.layout.', match:'prefix', area:'local', kind:'user', cache:true, where:'Terminal', what:'the open saved layout, its autosave and base' },
@@ -142,7 +142,7 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'edge.corp_actions.history', match:'exact', area:'local', kind:'browser', where:'Corporate Actions', what:'the History panel folded to its rail (EXEC-REFINE-17DEC RF18)' },
   // EXEC-CHART-PATTERNS PS-R2 (CP62 2B): a lab tab's page; its capability stays out of the public shell copy
   // (shared/build-shell.mjs leaves a lab tab's cap out of static/edge-session.js; catalog/storage_sync.json keeps it)
-  { key:'edge.pole_starts', match:'exact', area:'local', kind:'user', sync:true, cap:'pattern_scan.view', where:'a lab tab\'s page', what:'the pole starts set on chart patterns, for the targets they give' },
+  { key:'edge.pattern_poles', match:'exact', area:'local', kind:'user', sync:true, cap:'pattern_scan.view', where:'a lab tab\'s page', what:'the pole starts set on chart patterns, for the targets they give' },
 ]);
 
 /** the registry entry of a key, or null when the key is not classed (a defect: tests/test_storage_registry.py) */

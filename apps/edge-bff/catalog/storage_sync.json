@@ -22,6 +22,6 @@
   "scr.last": "screener.view",
   "scr.extraCols": "screener.view",
   "edge.watchlist.view": "watchlist.view",
-  "edge.pole_starts": "pattern_scan.view"
+  "edge.pattern_poles": "pattern_scan.view"
  }
 }

@@ -46,9 +46,27 @@ export function startOf(sync: Held, lead: Lead, own: { t?: string | null; tf?: s
 /* ---- the grid's state per workspace tab ----
    ml.grid holds the state last written at its top (the Terminal opened alone, and a tab that has written none yet, open
    on it, as before) and each workspace tab's own under `tabs`, by the tab's id (the EDGE shell's frame carries it,
-   shared/workspace-tabs.ts `data-tab`); the TABS_KEPT tabs written last are kept. */
+   shared/workspace-tabs.ts `data-tab`).
+   UD444 C (the user 2026-12-18, "Usul saya: C."): every tab still open in a window of this browser keeps its entry (the
+   shell's lists of open tabs, shared/workspace-open.ts openTabs); when the store holds more than TABS_KEPT entries the
+   closed tabs' go first, the oldest written first. Before, the TABS_KEPT tabs written last were kept, open or not: with
+   more than 8 Terminal tabs open across windows (their ids unique since UD440 B) the oldest open tabs lost their settings.
+   Bounded: at most TABS_OPEN_MAX open tabs keep their entries (four full windows); past it the ones written longest ago
+   go too. */
 export const TAB_ID = /^t[0-9a-z]{1,8}$/;
+/** the entries kept when no tab of them is open (the store's size): the closed tabs fill it, the newest written first */
 export const TABS_KEPT = 8;
+/** the most open tabs whose entries are kept (4 windows of the shell's 8 tabs); the store never holds more entries */
+export const TABS_OPEN_MAX = 32;
+const NO_TABS: ReadonlySet<string> = new Set();
+/** the entries kept of `tabs` (by id, each with its `at`): the open ones (`open`), the TABS_OPEN_MAX written last, then
+    the closed ones written last while the store holds fewer than TABS_KEPT; newest first */
+export function keptTabs(tabs: Record<string, any>, open: ReadonlySet<string>): [string, any][] {
+  const all = Object.entries(tabs).sort((a, b) => (+b[1].at || 0) - (+a[1].at || 0));
+  const opened = new Set(all.filter(([k]) => open.has(k)).slice(0, TABS_OPEN_MAX).map(([k]) => k));
+  let room = TABS_KEPT - opened.size;
+  return all.filter(([k]) => opened.has(k) || (!open.has(k) && room-- > 0));
+}
 
 /** the workspace tab this page is the Terminal of (its frame's `data-tab`), or null (the Terminal alone, a chart frame) */
 export function tabOf(frameEl: { getAttribute(n: string): string | null } | null | undefined): string | null {
@@ -78,31 +96,34 @@ export function hasTab(raw: string | null, tab: string | null): boolean {
   const o = parse(raw), own = tab && o?.tabs && typeof o.tabs === 'object' ? o.tabs[tab] : null;
   return !!own && typeof own === 'object' && !Array.isArray(own);
 }
-/** the stored value after this tab wrote `state`: its own under `tabs` (the TABS_KEPT newest kept) and at the top; with
-    `top` false (a tab taking the state it opened on as its own, UD439 B) the top stays what it was */
-export function writeGrid(raw: string | null, tab: string | null, state: Record<string, any>, now: number, top = true): string {
+/** the stored value after this tab wrote `state`: its own under `tabs` (the entries kept by keptTabs, `open` the tabs open
+    in the browser's windows; the tab writing is open) and at the top; with `top` false (a tab taking the state it opened
+    on as its own, UD439 B) the top stays what it was */
+export function writeGrid(raw: string | null, tab: string | null, state: Record<string, any>, now: number, top = true, open: ReadonlySet<string> = NO_TABS): string {
   const o = parse(raw) || {};
   const tabs: Record<string, any> = {};
   if (o.tabs && typeof o.tabs === 'object') for (const [k, v] of Object.entries(o.tabs)) if (TAB_ID.test(k) && v && typeof v === 'object') tabs[k] = v;
   if (tab) tabs[tab] = { ...state, at:now };
-  const kept = Object.entries(tabs).sort((a, b) => (+b[1].at || 0) - (+a[1].at || 0)).slice(0, TABS_KEPT);
+  const kept = keptTabs(tabs, tab ? new Set([...open, tab]) : open);
   const { tabs: _tabs, ...was } = o, head = top || !tab ? state : was;
   return JSON.stringify(kept.length ? { ...head, tabs:Object.fromEntries(kept) } : { ...head });
 }
 /** UD439 B: the stored value after copy `tab` took the arrangement of its source `from` (its entry under `tabs`, written as
     the copy's own now, so a later change in the source is not the copy's); null when the copy holds its own already or
-    the source holds none (the copy then opens as any new tab, on the state written last) */
-export function handOverGrid(raw: string | null, tab: string | null, from: string | null, now: number): string | null {
-  if (!tab || !from || tab === from || !TAB_ID.test(tab) || !TAB_ID.test(from)) return null;
-  const o = parse(raw), tabs = o?.tabs && typeof o.tabs === 'object' ? o.tabs : {};
-  const own = tabs[tab], src = tabs[from];
-  if ((own && typeof own === 'object') || !src || typeof src !== 'object' || Array.isArray(src)) return null;
-  const { at: _at, ...state } = src;
-  return writeGrid(raw, tab, state, now);
+    nothing is stored.
+    UD446 B (the user 2026-12-18): the arrangement the source shows now, its own entry or, when it holds none (it has not
+    opened since its entry went, or never), the state written last, which it would open on: taken at the moment of
+    Duplicate, so a later write by any tab does not reach the copy. The copy's entry only: the top stays the state written
+    last by a change (a hand-over changes nothing anybody sees, and several copies taken in a row each take what their own
+    source showed). `open`: as writeGrid's */
+export function handOverGrid(raw: string | null, tab: string | null, from: string | null, now: number, open: ReadonlySet<string> = NO_TABS): string | null {
+  if (!tab || !from || tab === from || !TAB_ID.test(tab) || !TAB_ID.test(from) || hasTab(raw, tab)) return null;
+  const state = readGrid(raw, from);
+  return state ? writeGrid(raw, tab, state, now, false, open) : null;
 }
 /** the workspace tabs the stored value `raw` keeps under `tabs` */
 const tabsIn = (raw: string | null): string[] => { const o = parse(raw); return o?.tabs && typeof o.tabs === 'object' ? Object.keys(o.tabs).filter(k => TAB_ID.test(k)) : [] };
-/** the tabs a write of ml.grid let go (before: the stored value, after: the value written): the oldest past TABS_KEPT */
+/** the tabs a write of ml.grid let go (before: the stored value, after: the value written): the ones keptTabs left out */
 export const droppedTabs = (before: string | null, after: string): string[] => { const kept = new Set(tabsIn(after)); return tabsIn(before).filter(t => !kept.has(t)) };
 
 /* ---- the settings of charts 2-4 per workspace tab (UD424 B) ----

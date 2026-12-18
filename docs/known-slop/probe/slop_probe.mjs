@@ -19,6 +19,9 @@
      --terminal                   the Terminal: its own blue keyboard focus outline is its look (design system rule 11:
                                   decisions 12-14 do not reach it), reported as 'look'; a blue selected or open state
                                   still fails
+     --shell                      a page shown inside the shell: each width above 430 px measured again as the page's own
+                                  width, the screen less the shell's 56 px rail (static/index.html .side-nav), since a
+                                  control row can break only there (ERRORS M943: "Expand all" and Reset at a 1152 px screen)
      --no-sticky                  skip the sticky heads' band (KS-36 stickyBands: it scrolls the page)
      --json <file>                write every row as JSON
      --strict                     exit 1 on 'look' rows too
@@ -39,6 +42,8 @@ export function loadPlaywright() {
 }
 
 const SIZES = { 1440:[1440, 900], 1152:[1152, 720], 390:[390, 844], 360:[360, 740] };
+/** the shell's rail on a desktop window (static/index.html .side-nav width): a page inside the shell is this much narrower */
+export const SHELL_RAIL = 56;
 /** the laptop widths of KS-36 (UI_TABLES_LAYOUT.md L5, L9: 14" and 15.6" screens at 100% zoom) */
 export const LAPTOP = [...Array.from({ length:13 }, (_, k) => 1152 + 32 * k), 1280, 1366].filter((w, i, a) => a.indexOf(w) === i).sort((a, b) => a - b);
 
@@ -148,7 +153,8 @@ export function focusMarkOf() {
 export async function probe(browser, target, o = {}) {
   const url = /^(https?|file):/.test(target) ? target : pathToFileURL(resolve(target)).href;
   const rows = [];
-  for (const w of o.widths || [1440, 1152, 390, 360]) {
+  const asked = o.widths || [1440, 1152, 390, 360];
+  for (const w of o.shell ? [...new Set(asked.flatMap(x => (x > 430 ? [x, x - SHELL_RAIL] : [x])))] : asked) {
     const [width, height] = SIZES[w] || [w, w <= 430 ? 844 : 900];
     const phone = width <= 430;
     const ctx = await browser.newContext({ viewport:{ width, height }, isMobile:phone, hasTouch:phone, deviceScaleFactor:1 });
@@ -183,6 +189,7 @@ function parse(argv) {
     const a = argv[i];
     if (a === '--widths') { const v = argv[++i]; o.widths = v === 'laptop' ? LAPTOP : v.split(',').map(Number) }
     else if (a === '--no-sticky') o.sticky = false;
+    else if (a === '--shell') o.shell = true;
     else if (a === '--root') o.root = argv[++i];
     else if (a === '--frame') o.frame = argv[++i];
     else if (a === '--click') o.click.push(argv[++i]);
