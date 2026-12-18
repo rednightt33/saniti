@@ -24479,6 +24479,22 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
       - **PS-R4 tombol Reset zoom diganti menu klik kanan "Reset chart view"** (seperti Terminal, `drawings.ts`, Alt+R).
         Tombol yang sama ada di Overview, Sector, Broker P&L dan jendela Terminal (`shared/chart-zoom.ts`); aturan
         `CHART_INTERACTIONS.md` menyebut kontrol reset. Pertanyaan CP64.
+      - **Jawaban user 2026-12-18** (verbatim): "1A (rekomendasi): hanya pola bertiang (bendera, tight flag, pennant).
+        Titik awal tiang menempel ke low candle (pola naik) atau high candle (pola turun)."; "2B: disimpan per akun dan
+        muncul lagi di kunjungan berikutnya. Butuh penyimpanan baru. dengan rese to EDGE target"; "3B: hanya garis target
+        di chart."; "C: A atau B, di tambah 1h dinyalakan secara bawaan."; "Kemudian di bagian chart, bisa ditambahkan
+        opsi untuk memilih time frame in terms of how we display the chart?"; "Dan tadi kita sudah sempat backtest dll -
+        apa pattern yang kita agree untuk ini nanti di kasih "skor" - yang saya tahu potentially bullish TIGHT flag? what
+        else".
+        - CP62 diputuskan: 1A, 2B (dengan "Reset to EDGE target"), 3B. Koreksi agen: penyimpanan per akun sudah ada
+          (`app/preferences.py`, `edge_bff.user_preferences`, kunci sinkron registry `shared/edge-session.ts` STORAGE,
+          64 KB per kunci), jadi tidak perlu tabel baru; satu kunci peta pola → titik awal tiang, kunci pola dari id mesin
+          (tipe dan tanggal titiknya, stabil antar-scan).
+        - CP63: 1h menyala secara bawaan (diputuskan); 15m saja (A) atau 15m dan 5m (B) ditanyakan lagi.
+        - CP64 belum dijawab, ditanyakan lagi.
+        - **PS-R5 pilihan timeframe tampilan chart** (baru): arti ditanyakan sebagai CP65.
+        - Skor: jawaban dari catatan (CP50 A "Ok locked": tanpa skor, hanya Textbook; uji akhir
+          `verification/chart_patterns/reports/final_test.md`); keputusan lanjutan ditanyakan sebagai CP66.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
