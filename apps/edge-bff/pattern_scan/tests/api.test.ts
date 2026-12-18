@@ -99,14 +99,72 @@ describe('a worker that is starting', () => {
     expect(await get('BETQ', '1D')).toBe(bars);
     expect(n).toBe(2);
   });
-  it('the data path keeps the code and the wait of a starting worker', async () => {
+  it('the data path keeps the code and the wait of a starting service', async () => {
     const { live } = await import('../src/api.ts');
     const was = globalThis.fetch;
-    globalThis.fetch = (async () => new Response(JSON.stringify({ error: { code: 'SCREENER_NOT_READY', message: 'The screener is starting.' } }),
-      { status: 503, headers: { 'content-type': 'application/json', 'Retry-After': '4' } })) as typeof fetch;
+    globalThis.fetch = (async (url: string) => String(url).includes('/auth/session') ? json(200, SESSION)
+      : new Response(JSON.stringify({ error: { code: 'WARMING', message: 'The data is loading.' } }), { status: 503, headers: { 'content-type': 'application/json', 'Retry-After': '4' } })) as typeof fetch;
     try {
       const e = await live.bars('BETQ', '1D').catch(x => x);
-      expect(e).toBeInstanceOf(PatternScanError); expect(e.code).toBe('SCREENER_NOT_READY'); expect(e.retryAfter).toBe(4);
+      expect(e).toBeInstanceOf(PatternScanError); expect(e.code).toBe('WARMING'); expect(e.retryAfter).toBe(4);
     } finally { globalThis.fetch = was }
+  });
+});
+
+/* CP70 B (the user 2026-12-18: "B"): the chart's candles from the stock's published files through terminal-api's /bundle,
+   the Terminal's path (its reading: shared/price-rows.ts), never the worker's /bars */
+const SESSION = { authenticated: true, login: 'look', owner_key: 'u_look', csrf_token: 'csrf-look', access: { capabilities: ['*'] } };
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+/** the publisher's encoding: gzip JSON */
+const gz = async (doc: unknown) => new Uint8Array(await new Response(new Blob([JSON.stringify(doc)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+describe('the candles from the published files (CP70 B)', () => {
+  const daily = { columns: ['d', 'o', 'h', 'l', 'c', 'v'], d: ['2026-12-11', '2026-12-10', '2026-12-14'], o: [2, 1, 3], h: [2.5, 1.5, 3.5], l: [1.5, 0.5, 2.5], c: [2.2, 1.2, 3.2], v: [10, 20, 30] };
+  // 15m bars: their open in UTC seconds, the exchange 7 hours east (09:00 WIB = 02:00 UTC)
+  const t0 = Date.UTC(2026, 11, 14, 2, 0) / 1000;
+  const fifteen = { columns: ['t', 'o', 'h', 'l', 'c', 'v'], t: [t0, t0 + 900], o: [5, 6], h: [6, 7], l: [4, 5], c: [5.5, 6.5], v: [1, 2] };
+  async function withFetch<T>(bundle: (body: any) => Response, run: (asked: any[]) => Promise<T>): Promise<T> {
+    const asked: any[] = [], was = globalThis.fetch;
+    globalThis.fetch = (async (url: string, init?: RequestInit) => {
+      if (String(url).includes('/auth/session')) return json(200, SESSION);
+      const body = JSON.parse(String(init?.body || '{}')); asked.push({ url: String(url), body, csrf: (init?.headers as any)?.['X-CSRF-Token'] }); return bundle(body);
+    }) as typeof fetch;
+    try { return await run(asked) } finally { globalThis.fetch = was }
+  }
+  it('1D: POST /api/terminal/v1/bundle for the price files; each file read by its content, the rows oldest first', async () => {
+    const { bundleBars } = await import('../src/api.ts');
+    const read = async (a: any) => { expect(a).toEqual({ url: 'https://x.t3.storageapi.dev/p.json.gz?sig', sha256: 'a'.repeat(64), bytes: 99 }); return gz(daily) };
+    const b = await withFetch(() => json(200, { datasets: { price: { files: [{ url: 'https://x.t3.storageapi.dev/p.json.gz?sig', sha256: 'a'.repeat(64), bytes: 99, pack: 'price' }] } } }),
+      async asked => { const r = await bundleBars('BETQ', '1D', null, read); expect(asked).toEqual([{ url: '/api/terminal/v1/bundle', body: { ticker: 'BETQ', datasets: ['price'], packs: true }, csrf: 'csrf-look' }]); return r });
+    expect(b.t).toEqual(['2026-12-10', '2026-12-11', '2026-12-14']); expect(b.l).toEqual([0.5, 1.5, 2.5]); expect(b.held).toBe(3);
+  });
+  it('15m: the timeframe\'s intraday parts, keyed as the rows of a pattern ("YYYY-MM-DD HH:MM" WIB)', async () => {
+    const { bundleBars } = await import('../src/api.ts');
+    const b = await withFetch(() => json(200, { datasets: { intraday: { timeframe: '15m', utc_offset_seconds: 25200, files: [{ url: '/api/terminal/v1/cut/BETQ/intraday?sha256=x', sha256: null, bytes: null, part: 'cut' }] } } }),
+      async asked => { const r = await bundleBars('BETQ', '15m', '2026-12-14', async () => gz(fifteen)); expect(asked[0].body).toEqual({ ticker: 'BETQ', datasets: [], packs: true, timeframe: '15m' }); return r });
+    expect(b.t).toEqual(['2026-12-14 09:00', '2026-12-14 09:15']); expect(b.tf).toBe('15m');
+  });
+  it('a dataset the plan does not hold answers locked: its message, no file read', async () => {
+    const { bundleBars } = await import('../src/api.ts');
+    let read = 0;
+    const e = await withFetch(() => json(200, { datasets: { intraday: { timeframe: '1h', locked: true, capability: 'terminal.dataset:intraday' } } }),
+      () => bundleBars('BETQ', '1h', null, async () => { read++; return gz(fifteen) }).catch(x => x));
+    expect(e).toBeInstanceOf(PatternScanError); expect(e.code).toBe('LOCKED');
+    expect(e.message).toBe('Intraday charts is not in your plan. The 1h candles need it; choose 1D in Candles to see the pattern on daily candles.');
+    expect(read).toBe(0);
+  });
+  it('a file that is not the announced one: the checksum message', async () => {
+    const { bundleBars } = await import('../src/api.ts');
+    const e = await withFetch(() => json(200, { datasets: { price: { files: [{ url: '/x', sha256: 'b'.repeat(64), bytes: 1 }] } } }),
+      () => bundleBars('BETQ', '1D', null, async () => { throw new Error('reference file: not the announced bytes') }).catch(x => x));
+    expect(e.code).toBe('DATA_UNAVAILABLE'); expect(e.message).toMatch(/checksum/);
+  });
+  it('the window: the newest year, or from 10 bars before the pattern\'s start, at most three windows (the worker\'s rule)', async () => {
+    const { windowRows, CHART_BARS, barsOf } = await import('../src/api.ts');
+    const rows = Array.from({ length: 1000 }, (_, i) => ({ d: `k${String(i).padStart(4, '0')}` }));
+    expect(windowRows(rows, '1D').length).toBe(CHART_BARS['1D']);
+    expect(windowRows(rows, '1D', 'k0600')[0].d).toBe('k0590');
+    expect(windowRows(rows, '1D', 'k0000').length).toBe(3 * CHART_BARS['1D']);
+    const b = barsOf('BETQ', '4h', [{ d: '2026-12-14T09:00', o: 1, h: 2, l: 0.5, c: 1.5, v: null }], null);
+    expect(b.t).toEqual(['2026-12-14 09:00']);
   });
 });

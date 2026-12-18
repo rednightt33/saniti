@@ -5,7 +5,7 @@
 import { companyName } from '../../shared/company-name.ts';
 import { num, pct, price, rp } from '../../shared/fmt.ts';
 import type { SortKey } from '../../shared/table-sort.ts';
-import type { Dir, Row, Stage, Tf } from './types.ts';
+import type { Anchor, Dir, Row, Stage, Tf } from './types.ts';
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 
@@ -61,17 +61,20 @@ export const glyph = (sh: string, d: Dir, cls = '') => GLYPH[sh]
 export const pglyph = (p: Pick<Pat, 's' | 'd'>) => `<span class="pgw ${p.d === 1 ? 'u' : 'd'}" title="${p.d === 1 ? 'Breaks up' : 'Breaks down'}">${glyph(p.s, p.d)}</span>`;
 
 /* ---------- timeframes and stages ---------- */
-export const TFS: { k: Tf; n: string }[] = [{ k: '1h', n: '1h' }, { k: '4h', n: '4h' }, { k: '1D', n: '1D' }];
-/** the timeframes in the page's order (1h, 4h, 1D) */
+/** PS-R3 (CP63, the user 2026-12-18: "15"): 15m beside 1h, 4h and 1D, finest first */
+export const TFS: { k: Tf; n: string }[] = [{ k: '15m', n: '15m' }, { k: '1h', n: '1h' }, { k: '4h', n: '4h' }, { k: '1D', n: '1D' }];
+/** the timeframes in the page's order (15m, 1h, 4h, 1D) */
 export const tfOrder = (set: Iterable<Tf>) => { const s = new Set(set); return TFS.map(t => t.k).filter(k => s.has(k)) };
 export const tfList = (set: Iterable<Tf>) => tfOrder(set).join(', ');
+/* PS-R10 (CP67, the user 2026-12-18: "tetap pisah nggak apa-apa. Ganti confirmed dengan "In play""): the stage the engine
+   calls `confirmed` (broken out, on its way to the target) reads "In play" on this page; its key stays */
 export const STAGES: Record<Stage, { n: string; act: boolean; c: string }> = {
   forming: { n: 'Forming', act: true, c: 'q-forming' }, awaiting: { n: 'Awaiting', act: true, c: 'q-await' },
-  confirmed: { n: 'Confirmed', act: true, c: 'q-conf' }, reached: { n: 'Reached', act: false, c: 'q-hit' },
+  confirmed: { n: 'In play', act: true, c: 'q-conf' }, reached: { n: 'Reached', act: false, c: 'q-hit' },
   failed: { n: 'Failed', act: false, c: 'q-fail' }, expired: { n: 'Expired', act: false, c: 'q-exp' },
 };
 export const STAGE_ORDER: Stage[] = ['forming', 'awaiting', 'confirmed', 'reached', 'failed', 'expired'];
-/** the stage's word: "Confirmed" without an arrow (the direction is the glyph's); a failure before any breakout "Failed early" */
+/** the stage's word: "In play" without an arrow (the direction is the glyph's); a failure before any breakout "Failed early" */
 export const stageWord = (r: Pick<Row, 'stage' | 't_confirmed'>) => (r.stage === 'failed' && !r.t_confirmed ? 'Failed early' : (STAGES[r.stage]?.n ?? r.stage));
 export const stageTag = (r: Pick<Row, 'stage' | 't_confirmed'>) => `<span class="qt ${STAGES[r.stage]?.c ?? ''}"><i class="qd"></i>${esc(stageWord(r))}</span>`;
 
@@ -79,7 +82,7 @@ export const stageTag = (r: Pick<Row, 'stage' | 't_confirmed'>) => `<span class=
 export const LIQ: [string, string, number][] = [['all', 'Any', 0], ['1b', '≥ 1B', 1e9], ['10b', '≥ 10B', 1e10], ['50b', '≥ 50B', 5e10]];
 export const VOL: [string, string, number][] = [['all', 'Any', 0], ['15', '≥ 1.5×', 1.5], ['2', '≥ 2×', 2]];
 export const DIRS: [string, string][] = [['all', 'All'], ['bull', 'Bullish'], ['bear', 'Bearish']];
-export const STG: [string, string][] = [['act', 'Active'], ['forming', 'Forming'], ['awaiting', 'Awaiting'], ['confirmed', 'Confirmed'], ['closed', 'Closed']];
+export const STG: [string, string][] = [['act', 'Active'], ['forming', 'Forming'], ['awaiting', 'Awaiting'], ['confirmed', STAGES.confirmed.n], ['closed', 'Closed']];
 export const QUAL: [string, string][] = [['all', 'All'], ['tb', 'Textbook']];
 export const NEAR: [string, string][] = [['all', 'Any'], ['3', '≤ 3%'], ['5', '≤ 5%']];
 export const TGT: [string, string][] = [['0', 'Any'], ['5', '≥ 5%'], ['10', '≥ 10%'], ['20', '≥ 20%']];
@@ -185,7 +188,7 @@ export function parseKey(k: string): BarTime {
   return { d: new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])), h: m[4] ?? null };
 }
 export const dayLab = (d: Date) => (isNaN(+d) ? '—' : `${DOW[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]}`);
-/** "Mon 14 Dec" (1D) or "Mon 14 Dec 13:00" (4h, 1h) */
+/** "Mon 14 Dec" (1D) or "Mon 14 Dec 13:00" (4h, 1h, 15m) */
 export const barLab = (t: BarTime) => dayLab(t.d) + (t.h ? ' ' + t.h : '');
 export const keyLab = (k: string | null | undefined) => (k ? barLab(parseKey(k)) : '—');
 const nextWeekday = (d: Date) => { const n = new Date(d); do n.setUTCDate(n.getUTCDate() + 1); while (n.getUTCDay() === 0 || n.getUTCDay() === 6); return n };
@@ -236,7 +239,8 @@ export interface Geo {
   xStart: number; xForm: number; xEnd: number; last: number;
   xSeen: number | null; xComplete: number | null; xConf: number | null; xOut: number | null;
 }
-const ROLE_LAB: Record<string, string> = { pole_start: 'P0', pole_end: 'P1', leg_end: 'Leg', shoulder_left: 'LS', head: 'H', shoulder_right: 'RS', lip_left: 'L', bottom: 'B', lip_right: 'R' };
+/* pullback_low: a tight flag's one pullback, "L" as mockup v9 marks it */
+const ROLE_LAB: Record<string, string> = { pole_start: 'P0', pole_end: 'P1', pullback_low: 'L', leg_end: 'Leg', shoulder_left: 'LS', head: 'H', shoulder_right: 'RS', lip_left: 'L', bottom: 'B', lip_right: 'R' };
 /** an anchor's short label: the engine's role ("extreme_2" of a bottom: B2, of a top: T2; a neckline point: none) */
 export function anchorLabel(role: string, kind: 'H' | 'L'): string {
   if (ROLE_LAB[role] !== undefined) return ROLE_LAB[role];
@@ -246,59 +250,189 @@ export function anchorLabel(role: string, kind: 'H' | 'L'): string {
 }
 /** a line's price at bar x */
 export const lineAt = (l: { xa: number; pa: number; xb: number; pb: number }, x: number) => (l.xb === l.xa ? l.pa : l.pa + (l.pb - l.pa) * (x - l.xa) / (l.xb - l.xa));
-/** the pattern placed on its bars by the bar keys (a key the bars do not hold is left out) */
-export function geoOf(r: Row, keys: string[]): Geo {
+/** what a point of the pattern is on its own bar: its low (L) or its high (H), or a time only, its bar's first ('start') or
+    last ('end') bar on a finer timeframe */
+export type PointKind = 'H' | 'L' | 'start' | 'end';
+/** where a point (a bar key of timeframe `tf`, the pattern's own when left out) goes on the bars drawn: a bar index, an
+    index below 0 for a point before the first bar they hold (off the chart), or null when it is not on them */
+export type Place = (t: string | null, price: number | null, kind: PointKind, tf?: Tf) => number | null;
+/** the bars of the pattern's own timeframe: a key is its bar, a key the bars do not hold is left out */
+export function keyPlace(keys: string[]): Place {
   const ix = new Map<string, number>(); keys.forEach((k, i) => ix.set(k, i));
-  const at = (k: string | null) => (k != null && ix.has(k) ? ix.get(k) as number : null);
-  const an = r.anchors.map(a => ({ x: at(a.t), p: a.price, lab: anchorLabel(a.role, a.kind), prov: !!a.provisional, kind: a.kind, role: a.role }))
+  return t => (t != null && ix.has(t) ? ix.get(t) as number : null);
+}
+/** the pattern placed on bars (its own by their keys, or another timeframe's through `place`, PS-R5) */
+export function geoOf(r: Row, keys: string[], place: Place = keyPlace(keys)): Geo {
+  const kindAt = new Map(r.anchors.map(a => [a.t, a] as const));
+  const at = (t: string | null, k: PointKind) => (t == null ? null : place(t, null, k));
+  // the start, when it is a point's, is placed as that point (a pole's start on another timeframe's candles)
+  const startAt = (t: string | null) => { if (t == null) return null; const a = kindAt.get(t); return a ? place(t, a.price, a.kind) : place(t, null, 'start') };
+  const an = r.anchors.map(a => ({ x: place(a.t, a.price, a.kind), p: a.price, lab: anchorLabel(a.role, a.kind), prov: !!a.provisional, kind: a.kind, role: a.role }))
     .filter(a => a.x != null).sort((a, b) => (a.x as number) - (b.x as number)) as Geo['an'];
-  const lines = r.lines.map(l => ({ role: l.role, xa: at(l.a.t), pa: l.a.price, xb: at(l.b.t), pb: l.b.price })).filter(l => l.xa != null && l.xb != null) as Geo['lines'];
+  // a line's end that is no point: on the high of an upper line, the low of a lower one, else the breakout's side
+  const endKind = (l: Row['lines'][number], t: string): PointKind => kindAt.get(t)?.kind ?? (l.role === 'upper' ? 'H' : l.role === 'lower' ? 'L' : r.dir === 1 ? 'H' : 'L');
+  const lines = r.lines.map(l => ({ role: l.role, xa: place(l.a.t, l.a.price, endKind(l, l.a.t)), pa: l.a.price, xb: place(l.b.t, l.b.price, endKind(l, l.b.t)), pb: l.b.price }))
+    .filter(l => l.xa != null && l.xb != null) as Geo['lines'];
   const brk = lines.find(l => l.role === 'neckline') || lines.find(l => l.role === (r.dir === 1 ? 'upper' : 'lower')) || null;
-  const last = keys.length - 1, x0 = an.length ? an[0].x : (at(r.t_start) ?? last);
+  const last = keys.length - 1, xs = startAt(r.t_start), x0 = an.length ? an[0].x : (xs ?? last);
   // the formation after its pole or leg: from the second anchor when the first opens a move
   const xForm = an.length > 1 && /^(pole_start|leg_start)$/.test(an[0].role) ? an[1].x : x0;
   const xEnd = Math.min(last, an.length ? an[an.length - 1].x : last);
-  return { an, lines, brk: brk ? { xa: brk.xa, pa: brk.pa, xb: brk.xb, pb: brk.pb } : null, xStart: Math.min(x0, at(r.t_start) ?? x0), xForm, xEnd, last,
-    xSeen: at(r.t_seen), xComplete: at(r.t_complete), xConf: at(r.t_confirmed), xOut: at(r.t_outcome) };
+  // the outcome's bar: the one that reached the target (its high, or low on a pattern that breaks down) or broke the invalidation
+  const outKind: PointKind = r.stage === 'reached' ? (r.dir === 1 ? 'H' : 'L') : r.stage === 'failed' ? (r.dir === 1 ? 'L' : 'H') : 'end';
+  return { an, lines, brk: brk ? { xa: brk.xa, pa: brk.pa, xb: brk.xb, pb: brk.pb } : null, xStart: Math.min(x0, xs ?? x0), xForm, xEnd, last,
+    xSeen: at(r.t_seen, 'end'), xComplete: at(r.t_complete, 'end'), xConf: at(r.t_confirmed, 'end'), xOut: at(r.t_outcome, outKind) };
+}
+
+/* ---------- PS-R5 (CP65, the user 2026-12-18: "kita bisa men-switch timeframe 15 menit untuk melihat detail dari pattern yang
+   terbentuk 1D"): a pattern drawn on another timeframe's candles ---------- */
+export const TF_MIN: Record<Tf, number> = { '15m': 15, '1h': 60, '4h': 240, '1D': 1440 };
+/** a bar key as minutes since 1970 on the exchange's clock (WIB, as the keys are written; a day key at its midnight) */
+export function keyMin(k: string): number {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?$/.exec(k || '');
+  return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 6e4 + (m[4] ? +m[4] * 60 + +m[5] : 0) : NaN;
+}
+/** the time a bar covers, in minutes: from its key (its open time) for its timeframe's length, inside its day; 1D its day */
+export function periodOf(k: string, tf: Tf): [number, number] {
+  const s = keyMin(k), d = Math.floor(s / 1440) * 1440;
+  return tf === '1D' ? [d, d + 1440] : [s, Math.min(s + TF_MIN[tf], d + 1440)];
+}
+/** a pattern found on `from` placed on the bars of `to` (`keys`, `lo`, `hi`): a point goes to the bar of `to` inside its own
+    bar's period that holds its low (L) or its high (H) (on a coarser timeframe, the bar that holds the period); a time only
+    to the first ('start') or last ('end') such bar; a point before the first bar to an index before 0, by the bars' mean
+    length (it is off the chart; a line through it still enters the chart at its edge); a point in a gap of the bars to
+    the last bar before it */
+export function tfPlace(keys: string[], lo: (number | null)[], hi: (number | null)[], from: Tf, to: Tf): Place {
+  const n = keys.length, ks = keys.map(keyMin), ends = keys.map(k => periodOf(k, to)[1]);
+  const per = n > 1 && ks[n - 1] > ks[0] ? (ks[n - 1] - ks[0]) / (n - 1) : TF_MIN[to];
+  const first = (v: number) => { let a = 0, b = n; while (a < b) { const m = (a + b) >> 1; if (ks[m] < v) a = m + 1; else b = m } return a };
+  const low = (i: number) => (Number.isFinite(lo[i] as number) ? lo[i] as number : Infinity), high = (i: number) => (Number.isFinite(hi[i] as number) ? hi[i] as number : -Infinity);
+  return (t, _price, kind, tf = from) => {
+    if (t == null || !n) return null;
+    const [s, e] = periodOf(t, tf); if (!Number.isFinite(s)) return null;
+    let best = -1;
+    // a bar of `to` that opened up to one of its lengths before the period may hold its start
+    for (let i = first(s - TF_MIN[to]); i < n && ks[i] < e; i++) {
+      if (ends[i] <= s) continue;
+      if (best < 0) { best = i; if (kind === 'start') break; continue }
+      if (kind === 'end' || (kind === 'L' && low(i) < low(best)) || (kind === 'H' && high(i) > high(best))) best = i;
+    }
+    if (best >= 0) return best;
+    if (s < ks[0]) return -(ks[0] - s) / per;
+    const j = first(s) - 1;
+    return j >= 0 ? j : null;
+  };
 }
 
 /* ---------- the chart's default view (the user 2026-12-17) ---------- */
-/** the dates: the pattern from its first point, 0.8 of its length of history before it and 0.5 of empty future after the
-    newest bar (a pattern runs to the newest bar, so its length is the first point to the newest bar; at least 20 bars) */
-export function homeX(g: Pick<Geo, 'xStart' | 'last'>): [number, number] {
-  const sp = Math.max(20, g.last - g.xStart);
-  return [Math.max(-0.5, g.xStart - 0.8 * sp), g.last + 0.5 + 0.5 * sp];
+/** the dates: the pattern from its first point (or the pole's start the person set, `own`, when earlier), 0.8 of its length
+    of history before it and 0.5 of empty future after the newest bar (a pattern runs to the newest bar, so its length is
+    the first point to the newest bar; at least 20 bars); a first point before the bars drawn counts from their first */
+export function homeX(g: Pick<Geo, 'xStart' | 'last'>, own: number | null = null): [number, number] {
+  const x0 = Math.max(-0.5, Math.min(g.xStart, own ?? Infinity)), sp = Math.max(20, g.last - x0);
+  return [Math.max(-0.5, x0 - 0.8 * sp), g.last + 0.5 + 0.5 * sp];
 }
 export interface Lv { breakout: number | null; target: number | null; invalidation: number | null }
-/** the prices: the formation (its bars from the second half of the pole or leg on, its lines, the breakout and the
-    invalidation); the target too when it widens the axis by at most 1.3 times (else its badge waits at the plot's edge);
-    8 % of room above and below */
-export function homeY(g: Geo, lo: number[], hi: number[], lv: Lv): [number, number] {
-  const p0 = Math.max(0, Math.round(g.xForm - 0.5 * Math.max(0, g.xForm - g.xStart)));
+/** PS-R1 and PS-R7 (the user 2026-12-18: "Sampai kita bisa melihat ... poll awalnya" and "mainin di y-axis-nya supaya lebih
+    tight ... padding atas dan padding bawah ada ... tidak terlalu zoom in"): the prices of the default view hold every candle
+    in its dates (`hx`, homeX), every point of the pattern (the pole's start included, one before the bars drawn too, and
+    `extra`: the pole's start the person set), the channel's lines at the formation's ends, the breakout and the
+    invalidation; the target too when it widens the axis by at most 1.3 times (else its badge waits at the plot's edge);
+    10 % of room above and below */
+export function homeY(g: Geo, lo: (number | null)[], hi: (number | null)[], lv: Lv, hx: [number, number], extra: number[] = []): [number, number] {
   let a = Infinity, b = -Infinity;
-  for (let i = p0; i <= g.last; i++) { if (Number.isFinite(lo[i])) a = Math.min(a, lo[i]); if (Number.isFinite(hi[i])) b = Math.max(b, hi[i]) }
-  const xs = [g.xForm, g.xEnd];
-  for (const l of g.lines) if (l.role !== 'pole') for (const x of xs) { const v = lineAt(l, x); if (Number.isFinite(v)) { a = Math.min(a, v); b = Math.max(b, v) } }
-  for (const v of [lv.breakout, lv.invalidation]) if (v != null && Number.isFinite(v)) { a = Math.min(a, v); b = Math.max(b, v) }
+  const add = (v: number | null | undefined) => { if (v != null && Number.isFinite(v)) { a = Math.min(a, v); b = Math.max(b, v) } };
+  for (let i = Math.max(0, Math.ceil(hx[0])); i <= Math.min(g.last, Math.floor(hx[1])); i++) { add(lo[i]); add(hi[i]) }
+  for (const p of g.an) add(p.p);
+  extra.forEach(add);
+  for (const l of g.lines) if (l.role !== 'pole') for (const x of [g.xForm, g.xEnd]) add(lineAt(l, x));
+  add(lv.breakout); add(lv.invalidation);
   if (!Number.isFinite(a) || !Number.isFinite(b)) return [0, 1];
   if (lv.target != null && Number.isFinite(lv.target)) { const a2 = Math.min(a, lv.target), b2 = Math.max(b, lv.target); if (b2 - a2 <= 1.3 * (b - a)) { a = a2; b = b2 } }
-  const pad = (b - a) * 0.08 || Math.abs(b) * 0.02 || 1;
+  const pad = (b - a) * 0.1 || Math.abs(b) * 0.02 || 1;
   return [a - pad, b + pad];
 }
 /** the prices of the candles in a window of bars (6 % of room): a double-click on the price axis fits every candle in view */
-export function fitY(lo: number[], hi: number[], i0: number, i1: number): [number, number] | null {
+export function fitY(lo: (number | null)[], hi: (number | null)[], i0: number, i1: number): [number, number] | null {
   let a = Infinity, b = -Infinity;
-  for (let i = Math.max(0, Math.floor(i0)); i <= Math.min(lo.length - 1, Math.ceil(i1)); i++) { if (Number.isFinite(lo[i])) a = Math.min(a, lo[i]); if (Number.isFinite(hi[i])) b = Math.max(b, hi[i]) }
+  for (let i = Math.max(0, Math.floor(i0)); i <= Math.min(lo.length - 1, Math.ceil(i1)); i++) { const l = lo[i], h = hi[i]; if (l != null && Number.isFinite(l)) a = Math.min(a, l); if (h != null && Number.isFinite(h)) b = Math.max(b, h) }
   if (!Number.isFinite(a)) return null;
   const pad = (b - a) * 0.06 || Math.abs(b) * 0.02 || 1;
   return [a - pad, b + pad];
 }
 /** the limits of the view: the dates from just before the first bar, at most 1.4 times the bars wide (the right end open:
     chart-zoom openRight); the prices three of the data's spans beyond it either way (CHART_INTERACTIONS C4) */
-export function limits(lo: number[], hi: number[]): { x0: number; x1: number; y0: number; y1: number } {
+export function limits(lo: (number | null)[], hi: (number | null)[]): { x0: number; x1: number; y0: number; y1: number } {
   const n = lo.length, all = fitY(lo, hi, 0, n - 1) || [0, 1], sp = all[1] - all[0];
   const x0 = -0.5 - n * 0.05;
   return { x0, x1: x0 + Math.max(30, n * 1.4), y0: all[0] - 3 * sp, y1: all[1] + 3 * sp };
+}
+
+/* ---------- PS-R2 (CP62 1A 2B 3B, the user 2026-12-18: "user bisa mengklik bagian poll ... kemudian dia bisa adjust where the
+   poll. Start"): the pole's start the person sets, and the target it gives (only the target line on the chart changes) ---------- */
+/** 1A: the patterns that open with a pole: flags, pennants and tight flags, both ways */
+export const POLE_TYPES = new Set(['bullish_flag', 'bearish_flag', 'bullish_pennant', 'bearish_pennant', 'bullish_tight_flag', 'bearish_tight_flag']);
+export interface Pole { start: Anchor; top: Anchor }
+/** the pole of a pattern whose points open with the pole's start (its first point) and hold the pole's top; null otherwise */
+export function poleOf(r: Pick<Row, 'type' | 'anchors'>): Pole | null {
+  if (!POLE_TYPES.has(r.type)) return null;
+  const start = r.anchors[0], top = r.anchors.find(a => a.role === 'pole_end');
+  return start && start.role === 'pole_start' && top ? { start, top } : null;
+}
+/** CP69 B (the user 2026-12-18: "betul"): a pole pattern's target is the breakout plus 0.8 of the pole's height. This is the
+    engine profile's pole factor (apps/edge-bff/chartpatterns, its profile's target of flags, pennants, tight flags,
+    continuation waves and Rally-Base-Rally / Drop-Base-Drop); the page reads it from here only. When the engine exports it
+    (chartpatterns/src/config.ts), this constant is that export. */
+export const POLE_TARGET_FACTOR = 0.8;
+/** the target from a pole's start at price p: EDGE's target moved by the pole factor of the change of the pole's height (its
+    direction kept); at EDGE's own start it is EDGE's target */
+export const ownTarget = (r: Pick<Row, 'target' | 'dir'>, pole: Pole, p: number): number | null =>
+  r.target == null ? null : r.target + r.dir * POLE_TARGET_FACTOR * (Math.abs(pole.top.price - p) - Math.abs(pole.top.price - pole.start.price));
+/** 1A: candle i may hold the pole's start: before the pole's top (bar xTop), its low below the top (a bullish pole) or its high
+    above it (a bearish one) */
+export function poleOk(lo: (number | null)[], hi: (number | null)[], i: number, xTop: number, top: number, dir: Dir): boolean {
+  if (!(i >= 0 && i < xTop)) return false;
+  const v = dir === 1 ? lo[i] : hi[i];
+  return v != null && Number.isFinite(v) && (dir === 1 ? v < top : v > top);
+}
+/** the price a pole's start takes on candle i: its low (bullish), its high (bearish) */
+export const polePrice = (lo: (number | null)[], hi: (number | null)[], i: number, dir: Dir) => (dir === 1 ? lo[i] : hi[i]) as number;
+/** the candle a drag at bar x snaps to: the nearest that may hold the pole's start, earlier first at equal distance */
+export function poleNear(lo: (number | null)[], hi: (number | null)[], x: number, xTop: number, top: number, dir: Dir): number | null {
+  const i = Math.max(0, Math.min(Math.ceil(xTop) - 1, Math.round(x)));
+  for (let k = 0; k <= xTop; k++) for (const j of [i - k, i + k]) if (poleOk(lo, hi, j, xTop, top, dir)) return j;
+  return null;
+}
+/** [ and ]: the next candle from i that may hold the pole's start, going k (−1 earlier, +1 later) */
+export function poleStep(lo: (number | null)[], hi: (number | null)[], i: number, k: -1 | 1, xTop: number, top: number, dir: Dir): number | null {
+  for (let j = Math.max(-1, Math.min(Math.ceil(xTop), Math.round(i))) + k; j >= 0 && j < xTop; j += k) if (poleOk(lo, hi, j, xTop, top, dir)) return j;
+  return null;
+}
+/** 2B: kept for the account (the account preferences, src/poles.ts): the pattern's key (rowKey: ticker|tf|the engine's id)
+    to the pole's start set, its candle (`t` its bar key, `tf` its timeframe), its price `p` and when it was set (`at`,
+    seconds) */
+export interface OwnPole { t: string; tf: Tf; p: number; at: number }
+export type Poles = Record<string, OwnPole>;
+/** at most POLE_CAP starts and POLE_BYTES of text (the preferences take 64 KB a key): the oldest go first */
+export const POLE_CAP = 300, POLE_BYTES = 60000;
+const BAR_KEY = /^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$/;
+/** the kept starts as stored (text; anything unreadable is left out) */
+export function readPoles(text: string | null): Poles {
+  let o: any = null;
+  try { o = text ? JSON.parse(text) : null } catch { o = null }
+  const out: Poles = {};
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return out;
+  for (const [k, v] of Object.entries(o) as [string, any][]) {
+    if (v && typeof v.t === 'string' && BAR_KEY.test(v.t) && TFS.some(t => t.k === v.tf) && typeof v.p === 'number' && Number.isFinite(v.p)) out[k] = { t: v.t, tf: v.tf, p: v.p, at: Number.isFinite(v.at) ? v.at : 0 };
+  }
+  return out;
+}
+/** the kept starts with `key` set to `v` (null: taken out), the newest POLE_CAP within POLE_BYTES */
+export function putPole(all: Poles, key: string, v: OwnPole | null): Poles {
+  const o: Poles = { ...all }; delete o[key]; if (v) o[key] = v;
+  const keep = Object.entries(o).sort((a, b) => b[1].at - a[1].at).slice(0, POLE_CAP);
+  while (keep.length > 1 && JSON.stringify(JSON.stringify(Object.fromEntries(keep))).length > POLE_BYTES) keep.pop();
+  return Object.fromEntries(keep);
 }
 
 /* ---------- labels on the plot (CHART_INTERACTIONS C10) ---------- */

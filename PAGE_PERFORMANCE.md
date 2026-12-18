@@ -215,6 +215,10 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   900, three runs of `pattern_scan/tests/look/check.mjs` P1: a row selected 6-15 ms (budget 100), the Direction filter
   43-46 ms (budget 250), a sort 29-34 ms (budget 100). The worker's scan and the bars' read are measured on the beta once
   the relay and the worker routes are deployed (CONTRACT.md section 3); no page-load hint yet (its first read is a POST).
+  Mockup v9 (2026-12-18; four timeframes, about 1,030 active patterns of 1h, 4h and 1D on the made-up market): P1 a row selected 8-14 ms,
+  the Direction filter 41-48 ms, a sort 22-34 ms; the candles come from the stock's published files (CP70 B, rule 6: by
+  their sha256 from the browser's file cache), so a chart no longer waits for a sleeping worker; to be measured on the
+  beta.
 
 ## 6. Updating this document
 

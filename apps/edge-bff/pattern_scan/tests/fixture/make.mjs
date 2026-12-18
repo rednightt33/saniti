@@ -2,7 +2,11 @@
    result and each stock's bars), for the look check (tests/look/serve.mjs). Invented tickers (four letters ending in Q, K, X
    or A, none a listed stock), invented companies and prices: a stock's bars are drawn around one pattern of the engine's 36
    types (the geometry of mockup v8's example generator), so the chart has a pattern to show. Never part of the production
-   build (tests/bundle.test.mjs). No market data. */
+   build (tests/bundle.test.mjs). No market data.
+   Mockup v9 (PS-R3, PS-R5): 15m rows too (no tight flag under 1 hour, CP68), and the bars of a stock on a timeframe where it
+   has no pattern of its own made from its daily bars (or its coarsest series): a daily bar split into its sessions' slots
+   (its low and its high each on one of them, the mockup's fineOf), or finer bars gathered into a coarser one; an intraday
+   series made so keeps its newest 1,500 bars (the intraday files' window), so a daily pattern's start can be before it. */
 
 /* ---------- deterministic random ---------- */
 export function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
@@ -46,8 +50,13 @@ const WORDS = ['Beta', 'Nusa', 'Arta', 'Cipta', 'Graha', 'Jaya', 'Karya', 'Mitra
 
 /* ---------- the bars' keys (the exchange's clock, WIB): weekdays to the newest session ---------- */
 export const LAST_DAY = '2026-12-14';
-const SLOTS = { '1D': [null], '4h': ['09:00', '13:00'], '1h': ['09:00', '10:00', '11:00', '13:00', '14:00', '15:00'] };
-const BPY = { '1D': 250, '4h': 500, '1h': 1500 };
+const slotRange = (a, b, step) => { const o = []; for (let m = a; m <= b; m += step) o.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`); return o };
+/* 15m: 22 bars a session (09:00-11:45, 13:30-15:45), as the mockup's draw */
+const SLOTS = { '1D': [null], '4h': ['09:00', '13:00'], '1h': ['09:00', '10:00', '11:00', '13:00', '14:00', '15:00'], '15m': [...slotRange(540, 705, 15), ...slotRange(810, 945, 15)] };
+export const TF_MIN = { '15m': 15, '1h': 60, '4h': 240, '1D': 1440 };
+const BPY = { '1D': 250, '4h': 500, '1h': 1500, '15m': 1500 };
+/** the newest bars an intraday file holds */
+export const INTRADAY_HELD = 1500;
 const KEYS = {};
 function keysFor(tf, n) {
   const k = `${tf}:${n}`; if (KEYS[k]) return KEYS[k];
@@ -133,24 +142,77 @@ export function build(o = {}) {
   const stageAt = r => { let v = r() * tot; for (const [s, w] of stW) if ((v -= w) < 0) return s; return 'awaiting' };
   const rows = [], bars = new Map();
   const T3 = rng(99);
-  for (const st of stocks) for (const tf of ['1h', '4h', '1D']) {
-    if (R() >= 0.62) continue;
-    const want = shapeAt(R), sh = SHAPES.find(s => s[0] === want), dn = R() < 0.45, type = dn ? sh[2] : sh[1], tpl = dn && sh[4] ? sh[4] : sh[3];
-    const { row, bars: b } = series(st, tf, type, tpl, stageAt(R), Math.floor(R() * 1e9));
+  const add = (st, tf, rr) => {
+    const want = shapeAt(rr), sh = SHAPES.find(s => s[0] === want), dn = rr() < 0.45, type = dn ? sh[2] : sh[1], tpl = dn && sh[4] ? sh[4] : sh[3];
     const s = sh[0];
+    if (tf === '15m' && s === 'tfl') { rr(); rr(); return }                  // CP68: no tight flag under 1 hour
+    const { row, bars: b } = series(st, tf, type, tpl, stageAt(rr), Math.floor(rr() * 1e9));
     row.textbook = (s === 'flag' || s === 'pen' || s === 'tfl' || type === 'rally_base_drop') && T3() < 0.3;
     row.box_bars = s === 'sw' ? Math.round(15 + T3() * 45) : null; row.lower_tf = s === 'sw' && row.box_bars < 30;
     row.vol_ratio = s === 'flag' || s === 'pen' ? +(0.35 + T3() * 1.1).toFixed(2) : null;
     row.value20 = st.val; row.rvol = +(0.4 + Math.pow(T3(), 1.6) * 2.8).toFixed(2);
     rows.push(row); bars.set(`${st.tk}|${tf}`, b);
-  }
+  };
+  for (const st of stocks) for (const tf of ['1h', '4h', '1D']) { if (R() >= 0.62) continue; add(st, tf, R) }
+  // PS-R3: 15m rows from a stream of their own (the rows above stay as they were)
+  const R15 = rng((o.seed ?? 20261217) + 15);
+  for (const st of stocks) { if (R15() >= 0.62) continue; add(st, '15m', R15) }
+  const made = new Map();
+  /** a stock's bars of a timeframe it has no pattern on: from its daily bars, else its coarsest series (none: null) */
+  const barsOf = (tk, tf) => {
+    const own = bars.get(`${tk}|${tf}`); if (own) return own;
+    const k = `${tk}|${tf}`; if (made.has(k)) return made.get(k);
+    const from = ['1D', '4h', '1h', '15m'].find(t => bars.has(`${tk}|${t}`)); if (!from) return null;
+    const b = derive(bars.get(`${tk}|${from}`), from, tf, hashOf(k));
+    made.set(k, b); return b;
+  };
   const facts = tf => ({ as_of: keysFor(tf, BPY[tf]).slice(-1)[0], stocks: n, scanned: n - 7, skipped: [{ reason: 'insufficient_history', count: 7 }] });
   return {
     stocks,
     /** the result of a screen of `tfs` (the rows of those timeframes only) */
     result: (tfs, profile = 'strict') => ({ profile, engine: 'cp-0.1.0', published_at: `${LAST_DAY}T09:00:00Z`, timeframes: Object.fromEntries(tfs.map(t => [t, facts(t)])),
       patterns: rows.filter(r => tfs.includes(r.tf) && (profile === 'loose' || r.textbook || hashOf(r.id) % 5 !== 0)) }),
-    bars: (tk, tf) => bars.get(`${tk}|${tf}`) || null,
+    bars: barsOf,
+    rows,
   };
+}
+
+/* ---------- PS-R5: a stock's bars on another timeframe (made from the bars it has) ---------- */
+const minOf = h => +h.slice(0, 2) * 60 + +h.slice(3);
+/** the bars of `src` (on `from`) as bars of `to`: a bar split into the slots of `to` inside its period (finer), or the bars of
+    `from` gathered by the period of `to` that holds them (coarser); an intraday result keeps its newest INTRADAY_HELD */
+function derive(src, from, to, seed) {
+  const R = rng(seed), out = { ticker: src.ticker, tf: to, t: [], o: [], h: [], l: [], c: [], v: [] };
+  const push = (k, o, h, l, c, v) => { out.t.push(k); out.o.push(o); out.h.push(h); out.l.push(l); out.c.push(c); out.v.push(v) };
+  if (TF_MIN[to] < TF_MIN[from]) {
+    for (let i = 0; i < src.t.length; i++) {
+      const day = src.t[i].slice(0, 10), s0 = from === '1D' ? 0 : minOf(src.t[i].slice(11)), s1 = from === '1D' ? 1440 : s0 + TF_MIN[from];
+      const kids = SLOTS[to].filter(h => minOf(h) >= s0 && minOf(h) < s1), n = kids.length; if (!n) continue;
+      const O = src.o[i], H = src.h[i], L = src.l[i], C = src.c[i], V = src.v[i], span = Math.max(1e-9, H - L), tick = O < 200 ? 1 : O < 500 ? 2 : O < 2000 ? 5 : O < 5000 ? 10 : 25;
+      let il = Math.floor(R() * n), ih = Math.floor(R() * n); if (n > 1 && il === ih) ih = (il + 1 + Math.floor(R() * (n - 1))) % n;
+      if ((C >= O) !== (il < ih) && n > 1) [il, ih] = [ih, il];          // an up candle makes its low first
+      const keys = [[0, O], [il, L], [ih, H], [n, C]].sort((a, b) => a[0] - b[0]);
+      const path = x => { for (let q = 0; q < keys.length - 1; q++) { const [x0, y0] = keys[q], [x1, y1] = keys[q + 1]; if (x <= x1) return x1 === x0 ? y1 : y0 + (y1 - y0) * (x - x0) / (x1 - x0) } return C };
+      const rp = p => Math.max(L, Math.min(H, Math.round(p / tick) * tick));
+      let prev = O;
+      for (let j = 0; j < n; j++) {
+        const c = j === n - 1 ? C : rp(path(j + 1) + (R() - 0.5) * span * 0.1), o = prev;
+        let h = Math.min(H, rp(Math.max(o, c) + R() * span * 0.05)), l = Math.max(L, rp(Math.min(o, c) - R() * span * 0.05));
+        if (j === il) l = L; if (j === ih) h = H;
+        push(`${day} ${kids[j]}`, o, Math.max(h, o, c), Math.min(l, o, c), c, Math.round(V / n)); prev = c;
+      }
+    }
+  } else {
+    let last = '';
+    for (let i = 0; i < src.t.length; i++) {
+      const day = src.t[i].slice(0, 10), m = from === '1D' ? 0 : minOf(src.t[i].slice(11));
+      const slot = to === '1D' ? null : [...SLOTS[to]].reverse().find(h => minOf(h) <= m) ?? SLOTS[to][0];
+      const k = slot ? `${day} ${slot}` : day;
+      if (k !== last) { push(k, src.o[i], src.h[i], src.l[i], src.c[i], src.v[i]); last = k; continue }
+      const j = out.t.length - 1; out.h[j] = Math.max(out.h[j], src.h[i]); out.l[j] = Math.min(out.l[j], src.l[i]); out.c[j] = src.c[i]; out.v[j] += src.v[i];
+    }
+  }
+  if (to !== '1D' && out.t.length > INTRADAY_HELD) for (const c of ['t', 'o', 'h', 'l', 'c', 'v']) out[c] = out[c].slice(-INTRADAY_HELD);
+  return out;
 }
 const hashOf = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h };
