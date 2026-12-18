@@ -52,26 +52,32 @@ describe('runScan', () => {
     await expect(get('BETQ', '1D')).rejects.toThrow(); await expect(get('BETQ', '1D')).rejects.toThrow();
     expect(asked).toEqual(['bars', 'bars']);
   });
-  it('the stored results: GET /stored with the timeframes and profile; none stored is null, a refusal reaches the page', async () => {
+  it('the stored results: GET /stored with the timeframes and profile; the ones a Screen would bring up to date (PS-R12); none stored is null, a refusal reaches the page', async () => {
     const { live } = await import('../src/api.ts');
     const seen: string[] = [];
     const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
-    const answers = [reply(200, { state: 'done', key: 'k', result }), reply(200, { state: 'none', key: null, stored: {} }),
+    const facts = { as_of: '2026-12-14', stocks: 900, scanned: 900, skipped: [] };
+    // 4h of the newest data, 1D older (fresh false), 1h not known (fresh null: terminal-api not read), 15m none stored
+    const some: Result = { ...result, timeframes: { '4h': facts, '1D': facts, '1h': facts } };
+    const answers = [reply(200, { state: 'done', key: 'k', result, stored: {} }),
+      reply(200, { state: 'done', key: 'k', result: some, stored: { '4h': { fresh: true }, '1D': { fresh: false }, '1h': { fresh: null } } }),
+      reply(200, { state: 'none', key: null, stored: {} }),
       reply(422, { error: { code: 'INVALID_INPUT', field: 'profile', message: 'profile is strict or loose.' } })];
     const was = globalThis.fetch;
     globalThis.fetch = (async (url: string) => { seen.push(String(url)); return answers.shift() as Response }) as typeof fetch;
     try {
-      expect(await live.stored(['4h', '1D'], 'strict')).toEqual(result);
+      expect(await live.stored(['4h', '1D'], 'strict')).toEqual({ result, stale: ['4h', '1D'] });
       expect(seen).toEqual(['/api/pattern-scan/v1/stored?timeframes=4h%2C1D&profile=strict']);
+      expect(await live.stored(['15m', '1h', '4h', '1D'], 'strict')).toEqual({ result: some, stale: ['15m', '1D'] });
       expect(await live.stored(['1D'], 'loose')).toBeNull();
       await expect(live.stored(['1D'], 'strict')).rejects.toThrow('profile is strict or loose.');
     } finally { globalThis.fetch = was }
   });
 });
 
-/* The user 2026-12-18 ("Pattern Scan saja"): the worker sleeps when idle and the page's first request wakes it; a read
-   that reaches it while it starts (503 SCREENER_NOT_READY with Retry-After) stays loading and is asked again
-   (shared/warming.ts, UD203's rule), so the chart drawn when the page opens appears once the worker is up. */
+/* The user 2026-12-18 ("Pattern Scan saja"): the worker sleeps when idle; opening the page does not wake it (PS-R12: only
+   the Screen button or Alt+S does), and a read that reaches it while it starts (503 SCREENER_NOT_READY with Retry-After)
+   stays loading and is asked again (shared/warming.ts, UD203's rule). */
 describe('a worker that is starting', () => {
   const starting = (s = 3) => new PatternScanError('SCREENER_NOT_READY', 'The screener is starting.', 503, undefined, s);
   const bars = { ticker: 'BETQ', tf: '1D', t: [], o: [], h: [], l: [], c: [], v: [] } as never;

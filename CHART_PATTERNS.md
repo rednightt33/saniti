@@ -104,7 +104,8 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
 - **The page** reads the stored results when it opens (`GET /stored`: PostgreSQL only, never the worker; PS-R12, the user
   2026-12-18: "visiting the pattern scan page harusnya tidak membangunkan worker. hanya melakukan klik screen now (1) yang
   akan membangunkan dan menjalankan screen"); only the Screen button reaches the worker, which a sleeping worker is woken
-  by (edge-bff's wake transport). Its chart draws the candles of the pattern's own timeframe or of another
+  by (edge-bff's wake transport); the page screens only when the person presses Screen or Alt+S, and it opens on 15m, 1h,
+  4h and 1D (PS-R14). Its chart draws the candles of the pattern's own timeframe or of another
   one (Candles 15m / 1h / 4h / 1D, CP65) from the stock's published files, through terminal-api `/api/terminal/v1/bundle`,
   the Terminal's own path, decoded by the same code (`shared/price-rows.ts`; CP70 B, the user 2026-12-18: "B"), so the
   chart works while the worker sleeps. A person's own pole start is kept in the account preferences (CP62 2B; storage key

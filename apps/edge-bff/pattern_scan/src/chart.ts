@@ -19,8 +19,15 @@
    Everything the row itself describes (its title, dates, legend, figures, marks and steps) is written the moment the row is
    chosen; only the drawing waits for the bars (the coordinator 2026-12-18: while a row's bars loaded or were refused the
    card showed the former pattern's texts under the new title). A view change redraws the svg only (PAGE_PERFORMANCE
-   rule 3). */
-import { axHover, dateZoom, reducedMotion, viewMoving, winTicks, zoomReset, zoomSync, type AxLayer, type DWin } from '../../shared/chart-zoom.ts';
+   rule 3).
+   PS-B2 (the user 2026-12-18: "kamu belum apply smooth dari page interaction MD di chart pattern scan"): the glides were
+   there (C15), but each of their frames made a new svg and a new hover layer and measured the layer's chips and tick labels
+   again (getBBox: four forced layouts a frame, half the page's script); at a 4x slower processor 15 of 18 frames of a wheel's
+   glide took over 25 ms and two over 50 ms. Now a frame while the view moves writes the picture only: the svg and its hover
+   layer stay, the crosshair stays at the pointer, its chips and the OHLC line are drawn once the view rests (rule 3, atRest);
+   the host's marks are written when they change; a badge keeps the place it took while that place stays free (it hopped
+   above and below its line 9 times in a throw's glide). */
+import { atRest, axHover, dateZoom, reducedMotion, viewMoving, winTicks, zoomReset, zoomSync, type AxLayer, type DWin } from '../../shared/chart-zoom.ts';
 import { legendHtml, wireLegend } from '../../shared/legend.ts';
 import {
   barLab, dateTicks, dayLab, esc, fitY, fPct, fPrice, fTimes, geoOf, homeX, homeY, keyLab, limits, lineAt, ownTarget, parseKey, patOf, pglyph, placeBox,
@@ -52,6 +59,9 @@ interface St {
   day: number | null; hover: [number, number] | null; hid: Set<string>; spot: string | null;
   P: { L: number; R: number; T: number; B: number }; X: (i: number) => number; Y: (p: number) => number; ylo: number; yhi: number;
   ax: AxLayer | null;
+  /** PS-B2: the hover layer was kept through drawings made while the view moved (its tick labels are not the drawn ones):
+      it is made again once the view rests; the try each badge took (its place kept while free) */
+  axStale: boolean; slot: Map<string, number>;
   /** PS-R2: the pole's start while dragged, the pointer over the handle, the handle's place in the svg */
   draft: { x: number; p: number } | null; hoverH: boolean; handle: [number, number] | null;
 }
@@ -60,6 +70,19 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
   let S: St | null = null, raf = 0, chosen: Row | null = null;
   const host = E.host;
   const svgOf = () => host.querySelector(':scope > svg') as SVGSVGElement | null;
+  /* PS-B2: the view moves (a glide of the module, or a drag on the plot or an axis): only the picture is drawn */
+  const moving = () => viewMoving(host) || !!press?.moved;
+  /** a mark of the host for the look check, written when it changes */
+  const mark = (k: string, v: string) => { if (host.dataset[k] !== v) host.dataset[k] = v };
+  const cid = 'pcl' + Math.random().toString(36).slice(2, 8), pic = typeof document !== 'undefined' ? document.createRange() : null;
+  /** the hover layer made for the svg as drawn (its tick labels), the former one taken off */
+  function layer(s: St, sv: SVGSVGElement) { sv.querySelector(':scope > g.axh')?.remove(); s.ax = axHover(sv, [s.P.L, s.P.R]); s.axStale = false }
+  /** C10 with PS-B2: the first free place of `tries`, the place this badge took last tried first */
+  function placeKept(s: St, k: string, tries: [number, number][], w: number, h: number, occ: Box[], plot: Box) {
+    const i = s.slot.get(k), at = placeBox(i != null && i < tries.length ? [tries[i], ...tries.slice(0, i), ...tries.slice(i + 1)] : tries, w, h, occ, plot);
+    if (at) s.slot.set(k, tries.findIndex(t => t[0] === at[0] && t[1] === at[1])); else s.slot.delete(k);
+    return at;
+  }
 
   /* ---------- PS-R2: the pole's start the person set, on the bars drawn ---------- */
   const kindOf = (s: St) => (s.row.dir === 1 ? 'L' : 'H') as 'L' | 'H';
@@ -107,7 +130,6 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     for (const v of winTicks(lo, hi, 5).out) if (v >= lo && v <= hi) o += `<line class="grid" x1="${L}" x2="${R}" y1="${f(Y(v))}" y2="${f(Y(v))}"/><text class="ax" data-ax="yl" x="${L - 8}" y="${f(Y(v) + 3.5)}" text-anchor="end">${esc(fPrice(v))}</text>`;
     o += `<line class="axl" x1="${L}" x2="${L}" y1="${T}" y2="${B}"/><line class="axl" x1="${L}" x2="${R}" y1="${B}" y2="${B}"/>`;
     for (const k of dateTicks(s.keys, s.slots, i0, i1, X, L, R)) o += `<text class="ax" data-ax="x" x="${f(k.x)}" y="${B + 17}" text-anchor="middle">${esc(k.lab)}</text>`;
-    const cid = 'pcl' + Math.random().toString(36).slice(2, 8);
     o += `<defs><clipPath id="${cid}"><rect x="${L}" y="${T}" width="${pw}" height="${ph}"/></clipPath></defs><g clip-path="url(#${cid})">`;
     // C6: the clicked day, a dotted line on a light yellow band
     if (s.day != null) { const x = X(s.day), bw = Math.max(3, pw / (i1 - i0)); o += `<rect x="${f(x - bw / 2)}" y="${T}" width="${f(bw)}" height="${ph}" fill="rgba(250,204,21,.3)"/><line x1="${f(x)}" x2="${f(x)}" y1="${T}" y2="${B}" stroke="var(--text-3)" stroke-dasharray="1 2"/>` }
@@ -181,7 +203,7 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
       // (C10: its line stays and the line under the chart gives its value)
       const steps = Array.from({ length: Math.ceil((B - T) / 20) + 1 }, (_, n) => n);
       const tries = (out ? steps.map(n => (above ? T + 11 + 20 * n : B - 11 - 20 * n)) : [-12, 12, ...steps.slice(1).flatMap(n => [-12 - 20 * n, 12 + 20 * n])].map(d => y + d)).map(cy => [x, cy] as [number, number]);
-      const at = placeBox(tries, w, 18, occ, plot);
+      const at = placeKept(s, `${k}|${out ? (above ? 'up' : 'dn') : 'in'}`, tries, w, 18, occ, plot);
       if (!at) { if (!out) o += `<g class="ser" data-s="${k}"><line x1="${f(Math.max(L, Math.min(R, x0)))}" x2="${R}" y1="${f(y)}" y2="${f(y)}" stroke="${c}" stroke-width="1.2" stroke-dasharray="5 4"/></g>`; continue }
       occ.push([at[0], at[1] - 9, at[0] + w, at[1] + 9]);
       o += out ? `<g class="ser" data-s="${k}"><title>${esc(lab0)} is ${above ? 'above' : 'below'} the view</title>${bdg(at[0], at[1], w, c, lab, ' opacity=".9"')}</g>`
@@ -194,7 +216,7 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
       if (up && lw) { top = Math.min(top, Y(lineAt(up, xf)), Y(lineAt(lw, xf))); bot = Math.max(bot, Y(lineAt(up, xf)), Y(lineAt(lw, xf)), Y(lineAt(lw, xe))) }
       const xs = X(xf), xm = (X(xf) + X(xe)) / 2 - w / 2, cl = (v: number) => Math.max(L + 4, Math.min(R - w - 4, v));
       if (Number.isFinite(top) && xs > L - 20 && xs < R) {
-        const at = placeBox([[xs, top - 24], [xm, top - 24], [xs, top - 44], [xm, top - 44], [xs, bot + 26], [xm, bot + 26], [xs, bot + 46], [xs - w - 10, (top + bot) / 2], [L + 6, T + 12], [L + 6, B - 12]].map(([a, b]) => [cl(a), b] as [number, number]), w, 18, occ, plot);
+        const at = placeKept(s, 'name', [[xs, top - 24], [xm, top - 24], [xs, top - 44], [xm, top - 44], [xs, bot + 26], [xm, bot + 26], [xs, bot + 46], [xs - w - 10, (top + bot) / 2], [L + 6, T + 12], [L + 6, B - 12]].map(([a, b]) => [cl(a), b] as [number, number]), w, 18, occ, plot);
         if (at) { occ.push([at[0], at[1] - 9, at[0] + w, at[1] + 9]); o += `<g class="ser" data-s="struct" data-badge="name">${bdg(at[0], at[1], w, '', nm, '', 'bdg ink')}</g>` }
       }
     }
@@ -209,16 +231,30 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
         o += `<g class="chip" data-chip="pole"><rect x="${f(cx)}" y="${f(cy - 9)}" width="${f(tw)}" height="18" rx="4"/><text x="${f(cx + tw / 2)}" y="${f(cy + 3.6)}" text-anchor="middle">${esc(tx)}</text></g>`;
       }
     }
-    host.querySelector(':scope > svg')?.remove();
-    host.insertAdjacentHTML('afterbegin', `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${r.ticker} ${pname(r)} on ${r.tf}${s.tf !== r.tf ? `, drawn on ${s.tf} candles` : ''}`)}" class="${s.spot ? 'spot' : ''}">${o}</svg>`);
-    const svg = svgOf() as SVGSVGElement;
+    /* PS-B2: the svg stays while its size does; a drawing writes its picture again in front of the hover layer (the svg's
+       last child), which stays through the drawings made while the view moves and is made again once it rests */
+    const label = `${r.ticker} ${pname(r)} on ${r.tf}${s.tf !== r.tf ? `, drawn on ${s.tf} candles` : ''}`;
+    let svg = svgOf(), fresh = false;
+    if (svg && pic && svg.getAttribute('width') === String(W) && svg.getAttribute('height') === String(H)) {
+      const lay = svg.querySelector(':scope > g.axh');
+      if (lay) { if (svg.firstChild && svg.firstChild !== lay) { pic.setStartBefore(svg.firstChild); pic.setEndBefore(lay); pic.deleteContents() } } else svg.textContent = '';
+      svg.insertAdjacentHTML('afterbegin', o);
+      if (svg.getAttribute('aria-label') !== label) svg.setAttribute('aria-label', label);
+      svg.classList.toggle('spot', !!s.spot);
+    } else {
+      svg?.remove(); fresh = true;
+      host.insertAdjacentHTML('afterbegin', `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" class="${s.spot ? 'spot' : ''}">${o}</svg>`);
+      svg = svgOf() as SVGSVGElement;
+    }
     svg.querySelectorAll<SVGGElement>('.ser').forEach(e => { const k = e.dataset.s || ''; e.classList.toggle('hid', s.hid.has(k)); e.classList.toggle('hot', s.spot === k) });
-    s.ax = axHover(svg, [L, R]);
-    host.dataset.drawMs = (performance.now() - t0).toFixed(1);
-    // the view as drawn, for the look check (written once per drawing)
-    host.dataset.view = [i0, i1, lo, hi].map(v => v.toFixed(3)).join(','); host.dataset.last = String(s.last); host.dataset.auto = s.yAuto ? '1' : '0';
-    host.dataset.tf = s.tf; host.dataset.target = tg.v == null ? '' : String(tg.v); host.dataset.handle = s.handle ? s.handle.map(v => v.toFixed(1)).join(',') : '';
-    showHover();
+    if (fresh || !s.ax || !moving()) layer(s, svg); else s.axStale = true;
+    mark('drawMs', (performance.now() - t0).toFixed(1));
+    // the view as drawn, for the look check (each mark written when it changes)
+    mark('view', [i0, i1, lo, hi].map(v => v.toFixed(3)).join(',')); mark('last', String(s.last)); mark('auto', s.yAuto ? '1' : '0');
+    mark('tf', s.tf); mark('target', tg.v == null ? '' : String(tg.v)); mark('handle', s.handle ? s.handle.map(v => v.toFixed(1)).join(',') : '');
+    /* the crosshair, its chips and the OHLC line: now, or once the view rests, in a frame of their own (the glide's last
+       frame stays as light as the others; PS-B2) */
+    if (s.axStale) atRest(host, () => requestAnimationFrame(() => { if (S === s && !moving()) showHover() })); else showHover();
   }
 
   /* ---------- the crosshair (C1), the held day (C6) and the OHLC line ---------- */
@@ -234,6 +270,9 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     let h = s.hover;
     if (!h && s.day != null && s.bars.c[s.day] != null) h = [s.X(s.day), s.Y(s.bars.c[s.day] as number)];
     if (!h || s.draft) { s.ax.hide(); ohlc(null); return }
+    /* PS-B2: while the view moves the crosshair at the pointer stays as it is (its chips are read again once it rests); a held
+       day's moves with its candle, so it waits hidden */
+    if (s.axStale) { if (moving()) { if (!s.hover) s.ax.hide(); return } const sv = svgOf(); if (!sv) return; layer(s, sv) }
     const { L, R, T, B } = s.P, i = Math.max(0, idxAt(s, h[0])), x = s.X(i), y = Math.max(T, Math.min(B, h[1])), p = s.yhi - (y - T) / (B - T) * (s.yhi - s.ylo);
     s.ax.show({ lines: [[x, T, x, B], [L, y, R, y]], chips: [{ ax: 'yl', x: L - 8, y: y + 3.5, a: 'end', t: fPrice(p) }, { ax: 'x', x, y: B + 17, a: 'middle', t: barLab(timeAt(s.keys, s.slots, i)) }] });
     ohlc(Math.min(i, s.last));
@@ -247,7 +286,7 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
 
   /* the price axis follows the candles in view after a double-click on it; a drag on it (or a Ctrl box) takes the range drawn
      as its own and stops following. The module reads the window z for those gestures, so z takes the drawn range first. */
-  let press: { x: number; y: number; zone: string } | null = null;
+  let press: { x: number; y: number; zone: string; moved?: boolean } | null = null;
   const zoneAt = (e: MouseEvent) => { const s = S, sv = svgOf(); if (!s || !sv) return ''; const b = sv.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top, { L, R, T, B } = s.P;
     if (mx >= L && mx <= R && my >= T && my <= B) return 'plot'; if (my >= T && my <= B && mx < L && mx >= L - 48) return 'y'; if (mx >= L && mx <= R && my > B && my <= B + 24) return 'x'; return '' };
   const syncY = () => { const s = S; if (s && s.yAuto) { s.z.y0 = s.ylo; s.z.y1 = s.yhi } };
@@ -328,8 +367,11 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
   kept.onChange(() => { const s = S; if (!s) return; homes(s); paint() });
 
   host.addEventListener('pointerdown', e => { if (e.button !== 0 || e.pointerType === 'touch') { press = null; return } const zn = zoneAt(e); syncY(); press = { x: e.clientX, y: e.clientY, zone: zn === 'plot' && (e.ctrlKey || e.metaKey) ? 'box' : zn } }, true);
-  host.addEventListener('pointermove', e => { const s = S; if (!s || !press || !s.yAuto) return; if ((press.zone === 'y' || press.zone === 'box') && Math.hypot(e.clientX - press.x, e.clientY - press.y) >= 3) { syncY(); s.yAuto = false; s.fy = null } }, true);
-  host.addEventListener('pointerup', () => { press = null }, true);
+  host.addEventListener('pointermove', e => { if (press && !press.moved && Math.hypot(e.clientX - press.x, e.clientY - press.y) >= 3) press.moved = true;
+    const s = S; if (!s || !press || !s.yAuto) return; if ((press.zone === 'y' || press.zone === 'box') && Math.hypot(e.clientX - press.x, e.clientY - press.y) >= 3) { syncY(); s.yAuto = false; s.fy = null } }, true);
+  /* PS-B2: a drag let go without a throw rests at once: the crosshair (a held day's) and its chips come back on the next
+     frame; a throw's glide shows them when it ends (atRest) */
+  host.addEventListener('pointerup', () => { const was = press?.moved; press = null; if (was) requestAnimationFrame(() => { const s = S; if (s && s.axStale && !moving()) showHover() }) }, true);
   host.addEventListener('dblclick', e => { const s = S; if (!s || zoneAt(e) !== 'y') return; s.yAuto = true; s.fy = [s.ylo, s.yhi]; s.fyAt = performance.now() });
   // C6: a click on a day marks it (again: clears it); a drag never counts as a click (the module stops it)
   host.addEventListener('click', e => { const s = S; if (!s || zoneAt(e) !== 'plot') return; const sv = svgOf() as SVGSVGElement, i = idxAt(s, e.clientX - sv.getBoundingClientRect().left);
@@ -490,7 +532,7 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
       pole: pole0 && xTop != null && xTop > 0 ? { ...pole0, xTop } : null,
       F: { x0: 0, x1: 1, y0: 0, y1: 1 }, H: { x0: 0, x1: 1, y0: 0, y1: 1 }, z: { x0: 0, x1: 1, y0: 0, y1: 1 },
       yAuto: keep ? keep.yAuto : false, fy: null, fyAt: 0, day: null, hover: null, hid: keep ? keep.hid : new Set(), spot: null,
-      P: { L: 0, R: 0, T: 0, B: 0 }, X: i => i, Y: p => p, ylo: 0, yhi: 1, ax: null, draft: null, hoverH: false, handle: null };
+      P: { L: 0, R: 0, T: 0, B: 0 }, X: i => i, Y: p => p, ylo: 0, yhi: 1, ax: null, axStale: false, slot: new Map(), draft: null, hoverH: false, handle: null };
     homes(s); s.z = keep ? keep.z : { ...s.H }; s.ylo = s.H.y0; s.yhi = s.H.y1;
     // PS-R5: candles of another timeframe say so, and where its bars stop short of the pattern's first point
     if (tf !== r.tf) {
