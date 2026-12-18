@@ -24448,6 +24448,37 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
         `2ea6301c` → `5b6ab40d`, edge-bff `26051504` SUCCESS; scan per jam pertama selesai (1D, 4h, 1h Strict). Terbuka:
         Settings worker (healthcheck, restart, sleep, 2 GB) oleh user; `railway config pull` sesudahnya; cek halaman
         sebagai admin; uji ulang (izin user).
+      - Worker tidur dan biaya (user 2026-12-18: "Nanti sekalian juga dicek ya apakah ada worker yang serverless
+        enable-nya masih belum dicentang ... perlu dicek dibuat mekanisme untuk menidurkan workernya mengontrol cost tapi
+        jangan sacrifice kecepatan scan"). Dicek dari Railway (pengaturan dan pemakaian 7 hari): worker data berat sudah
+        tidur semua; yang tetap menyala punya alasan (database, situs, terminal-api, harga live, alert-worker,
+        web-governor keputusan EXEC-U4, audit-store dan pgweb tidak bisa tidur); belum dicek alasannya: market-ai-orc,
+        market-sql-governor, feature-01-worker, feature-04-worker, DB2, Postgres-E8GM, orc-test-runner (±0,43 GB rata-rata).
+        Usulan membangunkan worker saat halaman dibuka; pertanyaan: Pattern Scan saja atau juga Screener dan Backtest.
+        **Jawaban user 2026-12-18: "Pattern Scan saja".** Dibangun `462cd848`: `GET /stored` membangunkan pattern-worker
+        (`GET /ready`, paling sering sekali semenit, `wake.Warmer`); grafik dan polling scan menunggu worker yang sedang
+        menyala (503 `SCREENER_NOT_READY`, `shared/warming.ts`, maksimal 2 menit). Diuji penulisnya saja (RECHECK
+        `feature/chart-patterns-worker-wake`). Belum di `main`.
+    - **Penyempurnaan halaman Pattern Scan (gathering, user 2026-12-18; dibangun sekaligus hanya atas perintah user,
+      sebelum uji ulang oleh agen lain).** Kata user: "Pertama kali kita mengklik sebuah ticker ... kita harus men-zoom
+      out. Sampai kita bisa melihat ... poll awalnya. Ideally, ketika user mengklik ... yang tampil adalah seperti
+      screenshot nomor 2"; "Saat ini kan penentuan poll masih berdasarkan algo. Saya mau dibuatkan fitur ini di fitur
+      front end aja ya. Yang user bisa mendefine target price-nya ... user bisa mengklik bagian poll ... kemudian dia bisa
+      adjust where the poll. Start"; "saya cek belum ada time frame 15 menit, 1 jam, dan lain sebagainya ... menambahkan
+      pattern-pattern pada timeframe ini dengan pakai mesin typescript yang sama"; "di fill ada tulisan reset zoom. Ini
+      tidak perlu ada. Fungsi reset zoom kita bisa pindahkan dengan cara mengklik area chart, klik kanan, dan akan muncul
+      pop-up tulisan reset chart view".
+      - **PS-R1 tampilan awal memuat seluruh pola.** Akar (terverifikasi, kode): `pattern_scan/src/model.ts` `homeY`
+        mengambil harga hanya dari separuh kedua tiang ke kanan dan melewatkan garis tiang (`l.role !== 'pole'`), jadi
+        titik awal tiang (P0) di luar sumbu harga. Kelas: setiap pola yang dibuka tiang atau leg (bendera, pennant, pola
+        `leg_start`). Perbaikan: sumbu harga awal memuat semua titik pola (P0 termasuk). Jelas, tanpa pertanyaan.
+      - **PS-R2 target dari tiang yang digeser user** (hanya di halaman). Pertanyaan CP62.
+      - **PS-R3 timeframe tambahan.** Fakta: halaman sudah punya 1h (tombol di samping Screen, mati secara bawaan; bawaan
+        4h dan 1D, `app.ts`); database punya bar 5m, 15m, 1h, 4h, dan publisher menulis berkas `intraday-{tf}` per
+        timeframe; pattern-worker dan screener-worker baru memuat 4h dan 1h. Pertanyaan CP63.
+      - **PS-R4 tombol Reset zoom diganti menu klik kanan "Reset chart view"** (seperti Terminal, `drawings.ts`, Alt+R).
+        Tombol yang sama ada di Overview, Sector, Broker P&L dan jendela Terminal (`shared/chart-zoom.ts`); aturan
+        `CHART_INTERACTIONS.md` menyebut kontrol reset. Pertanyaan CP64.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya

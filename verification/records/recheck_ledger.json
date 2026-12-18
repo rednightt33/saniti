@@ -35333,6 +35333,31 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/chart-patterns-worker-wake",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: worker tidur dan dibangunkan",
+   "run": "",
+   "finding_id": "worker-wake",
+   "title": "The Pattern Scan page wakes the pattern-worker when it opens and waits for a starting worker on its chart and scan poll",
+   "finding": "Check (the user 2026-12-18: \"Pattern Scan saja\"): GET /api/pattern-scan/v1/stored sends the pattern-worker GET /ready in the background at most once a minute and never waits for it; a refused or failed wake only logs downstream_warm; the scan and bars routes do not wake again; the page keeps a 503 SCREENER_NOT_READY (or WARMING) of the bars and the scan poll as loading and asks again after Retry-After within two minutes; Broker P&L and Leaderboard keep their warming behaviour (shared/warming.ts). On the beta with the worker asleep: open the page, the chart of the first row appears once the worker is up, without an error.",
+   "errors": [],
+   "fix_commits": [
+    "462cd848"
+   ],
+   "fix_note": "app/pattern_scan.py WARMER, warm; pattern_scan/src/api.ts warmRead, cachedBars, runScan; shared/warming.ts WARMING_CODES; docs CONTRACT.md, PAGE_LOAD_ARCHITECTURE.md, apps/pattern-worker/README.md",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_pattern_scan and test_wake 35 passed (the new test fails without the wake call); the page's vitest 45 passed and tsc clean; the Broker P&L and Leaderboard warming tests 4 and 4 passed",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding: the wake on open, once a minute, never blocking; the chart and scan poll waiting for a starting worker; the other pages' warming unchanged; a live run on the beta with the worker asleep.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (2026-12-18, \"Pattern Scan saja\")",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
