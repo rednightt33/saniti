@@ -924,6 +924,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M925 | The screener-worker set to sleep has not slept since a date nobody measured: the sleep judged by its own poll, not by the platform | KS-27 |
 | M926 | The Flow Timeline opened folded on three lines at every width: an auto margin counted as needed width | KS-05 |
 | M927 | A look check step that failed once in two runs of the same build (the map axis' double-click) | KS-29 |
+| M928 | The alert worker recomputed every alert at every live bar, Flow alerts included; 10,000 alerts took 26-28 s a reading | KS-13 |
 
 ### Checker findings with no ERRORS entry
 

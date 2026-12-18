@@ -39384,6 +39384,33 @@
    "evidence": "commit 90f2b41c",
    "fix_note": "feature",
    "from": "feature"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "fix_commits": [
+    "6140113a"
+   ],
+   "step8_fate": null,
+   "step8_key": null,
+   "key": "errors/M928",
+   "errors": [
+    "M928"
+   ],
+   "finding_id": "M928",
+   "area": "Alert worker: beban 10.000 alert",
+   "status": "waiting",
+   "title": "The alert worker did not hold 10,000 alerts: a live reading took 26-28 s",
+   "finding": "The load test (apps/alert-worker/scripts/loadtest.ts, 10,000 synthetic alerts, 950 tickers, 750 sessions, 40% Flow): every live reading 26-28 s against a 5 s budget of the 15 s cycle; Flow alerts recomputed at every live bar though they read their broker data dates only; the published bars converted again every reading; IHSG read once per pair.",
+   "recheck_action": "Run scripts/loadtest.ts at 10,000 alerts and at 3,000 with flow-share 0 and 1: a live reading within 5 s, the firings the same as before the fix (compare with the commit before 6140113a), the heap held stable over ticks; read tests/loop.test.ts's work count; check a Flow alert still fires day by day when broker data arrives and a price alert on the live bar.",
+   "author_test": "By its author only: the load test before and after (the same firings), tests/loop.test.ts (49 pass)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M928",
+   "fix_note": "ERRORS M928",
+   "from": "fix"
   }
  ]
 }

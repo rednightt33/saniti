@@ -9312,6 +9312,30 @@ in its staleness check.
 - **Status:** open; owner the EXEC-TERMINAL-ALERTS session; trigger: the next change of the Terminal's right panel maps or
   of `look_check11`'s UD188 step, whichever comes first (EXEC-TERMINAL-ALERTS open parts).
 
+### M928 — The alert worker did not hold 10,000 alerts: a live reading took 26-28 s of a 15 s cycle (found 2026-12-18 by the load test EXEC-ALERT-LINE-GAP asked for: "assuming 10000 alerts"; fixed in `6140113a`, not deployed; tested by its author only)
+
+- **Symptom:** `apps/alert-worker/scripts/loadtest.ts` (the worker's own Evaluator on a synthetic market: 950 tickers, 750
+  sessions, 45 brokers, 10,000 alerts of which 40% on Flow lines, CPU of the session's container): the first reading 27.5 s,
+  every live reading 26-28 s (the budget 5 s of the 15 s cycle), the evening's publish 29.7 s, a reading with nothing new
+  1.1 s; RSS to 2.25 GB. At 3,000 alerts: price-indicator alerts 0.8 ms each, Flow alerts 4 ms each.
+- **Root cause (verified, CPU profile):** every reading rebuilt every pair's Calc and recomputed every alert whose frame's
+  stamp moved, and a live bar moved every stamp: a Flow alert, which reads its broker data dates only (`engine.ts`), was
+  recomputed at every live bar with its broker rows, Top-N ranking and series built again (`flow.ts` build, topOf,
+  cohort: 30% of the time); the published bars were converted again at every reading (`market.ts` arr); IHSG's bars were
+  read once per pair, not once per reading.
+- **General class:** a reading recomputed on a change of something it does not read (the stamp wider than the inputs),
+  the cost growing with every alert. It reaches every alert reading daily data (Flow) and every pair's frame.
+- **Solution:** the published bars converted once per published file; IHSG read once a reading; the Calc built only when an
+  alert of the frame is computed again; a Flow alert's frame takes no live bar, so its stamp and kept reading hold until
+  the files change. After: a live reading 3.3-4.1 s, a quiet one 0.19-0.24 s, the same firings in every scenario, the heap
+  held stable (about 820 MB). `CycleReport.read` counts the readings computed; `tests/loop.test.ts` locks it by count.
+- **Status:** fixed in `6140113a`, not deployed; tested by its author only. Open parts (EXEC-ALERT-LINE-GAP): the evening's
+  publish still 27 s (every Flow series of every alert computed again: once a day, after the session); a Flow line read
+  against the live price (decision 6) adds its intraday reading with the step 4 design; the cycle time in `/health` and a
+  Telegram warning (step 7).
+- **Lesson:** a cached reading is keyed by what it reads, not by everything that changed; a scale is measured before it is
+  offered.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',
