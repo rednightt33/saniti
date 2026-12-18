@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=a88925c41d059133eae22ac01e14c4fc54ed288546874ee87632570f9523b3f7 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=1d50b6be3b2b1973350f947b19363aa08f67c30281a98656c4045c2c3438fe57 by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -562,7 +562,8 @@ var EdgeWorkspace = (() => {
     host.className = "app edge-ws";
     host.setAttribute("data-ws", "off");
     host.innerHTML = `<div class="ws-strip"><div class="ws-tabs" role="tablist" aria-label="${esc(W.strip)}"></div>
-    <button type="button" class="ws-add" aria-label="${esc(W.add)}" title="${esc(W.add)}">${PLUS_ICON}</button></div>
+    <button type="button" class="ws-add" aria-label="${esc(W.add)}" title="${esc(W.add)}">${PLUS_ICON}</button>
+    <button type="button" class="ws-room-pin" data-room-pin="tabs" aria-pressed="false" aria-label="${esc(W.pinTabs)}" title="${esc(W.pinTabs)}">${link.pinIcon || ""}</button></div>
     <div class="ws-stage"></div>`;
     doc.body.appendChild(host);
     const strip = host.querySelector(".ws-tabs"), stage = host.querySelector(".ws-stage");

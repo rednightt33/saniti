@@ -176,7 +176,9 @@ window.EdgeLabels = {
   admin: { nav:"Admin", menu:"Admin page", frameTitle:"Admin", closed:"The admin page is for EDGE's admin." },
   // EXEC-OVERVIEW QA (user 2026-11-15: "1B"): on a phone (the left menu is hidden at 720 px or less) a menu button in the
   // EDGE bar lists the same pages
-  shell: { pagesMenu:"Pages", openPages:"Open the pages menu", closePages:"Close the pages menu" },
+  // EXEC-REFINE-17DEC RF30 (UD466): on the Terminal the left menu hides until the pointer reaches the left edge; its pin
+  shell: { pagesMenu:"Pages", openPages:"Open the pages menu", closePages:"Close the pages menu",
+    pinMenu:"Pin menu", unpinMenu:"Unpin menu" },
   // WORKSPACE-TABS (PLAN.md; the user 2026-12-10, mockup option 1): the tabs over the pages (shared/workspace-tabs.ts);
   // {n} a count, {name} a tab's page (and ticker)
   workspace: { strip:"Open pages", add:"New tab (Alt+T)", newTab:"New tab", close:"Close {name}", pinned:"pinned",
@@ -190,7 +192,9 @@ window.EdgeLabels = {
     quote:{ close:"Close {price} · {date}", change:"{abs} ({pct}) vs {price} · {date}",
       remembered:"Remembered from your last visit; updates when the tab opens." },
     // ERRORS M648 (UD192 A): a tab's page while it starts; {name} a Terminal tab's ticker, else the page's name
-    loading:"Loading {name}" },
+    loading:"Loading {name}",
+    // EXEC-REFINE-17DEC RF30 (UD466): on the Terminal the strip hides until the pointer reaches the top edge; its pin
+    pinTabs:"Pin tabs", unpinTabs:"Unpin tabs" },
   // EXEC-TERMINAL-IND-EDIT (user 2026-11-05: "apapun tabnya selalu tulisannya Edge, Sign In, and Monitor. Boleh diganti
   // misalkan Edge, - terminal, backtest, screener"): the browser tab's title on each page
   pages: { loading:"EDGE", signIn:"EDGE — Sign In", monitor:"EDGE — Monitor", terminal:"EDGE — Terminal",

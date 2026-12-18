@@ -18,7 +18,7 @@ import re
 
 import pytest
 
-from e2e_people import Live, ROOT, browser_context
+from e2e_people import PINNED_ROOM, Live, ROOT, browser_context
 
 MAX_TABS = 8                       # shared/workspace-tabs.ts; read from the module below so a change is seen here
 WS = (ROOT / 'shared' / 'workspace-tabs.ts').read_text()
@@ -58,6 +58,7 @@ def test_workspace_tabs_on_the_beta_in_the_browser(beta):
         browser = pw.chromium.launch(executable_path=beta_chromium(), headless=True, args=beta.terminal.browser_args())
         try:
             ctx = browser_context(browser)
+            ctx.add_init_script(PINNED_ROOM)    # RF30: this test works the rail and the strip on the Terminal; the room has its own
             page = ctx.new_page()
             errors, loads = [], []
             page.on('pageerror', lambda e: errors.append(str(e) + ' ' + (e.stack or '')[:600]))

@@ -1042,9 +1042,19 @@ html.edge-example .kl:hover::-webkit-scrollbar-thumb{background:color-mix(in srg
 .kc .kh{border-bottom:0;border-right:1px solid var(--border);border-radius:var(--r-xl) 0 0 var(--r-xl);display:flex;flex-direction:column;justify-content:space-between}
 .kl{flex-direction:row;align-items:stretch;overflow-x:auto;overflow-y:hidden}
 .kl>.ki{flex:0 0 172px}.kl>.empty-col{align-self:center;margin:0 var(--s-4)}
-.kl.xs-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
-.kl.xs-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px);mask-image:linear-gradient(90deg,transparent,#000 40px)}
-.kl.xs-l.xs-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
+/* the side cue (app.ts sideCue): the board's rows, and since UD468 A (ERRORS M941) the Candidates table, which scrolls
+   sideways on a laptop with real lists (1160 px of columns in a 938 px card): a 40 px fade at the side where more lies */
+:is(.kl,.ct .tbl-wrap).xs-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
+:is(.kl,.ct .tbl-wrap).xs-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px);mask-image:linear-gradient(90deg,transparent,#000 40px)}
+:is(.kl,.ct .tbl-wrap).xs-l.xs-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
+/* the column heads copied under the stuck head take the same cue, painted (a band of the card's colour over their ends,
+   sticking at the copy's edges while it scrolls with the table), never by a mask: a masked copy lets the rows that scroll
+   under the stuck head show through it (KS-36, measured by the probe's sticky band) */
+.ct-head.stuck .sth{display:flex}.ct-head .sth>table{flex:none}
+.sth-fl,.sth-fr{flex:none;width:40px;position:sticky;z-index:1;pointer-events:none;visibility:hidden}
+.sth-fl{left:0;margin-right:-40px;background:linear-gradient(270deg,transparent,var(--surface))}
+.sth-fr{right:0;margin-left:-40px;background:linear-gradient(90deg,transparent,var(--surface))}
+.sth.xs-l>.sth-fl,.sth.xs-r>.sth-fr{visibility:visible}
 img.slg{object-fit:cover;background:var(--surface-2)}
 @media (max-width:720px){
  .kb{display:flex;flex-direction:column;overflow:visible;scroll-snap-type:none}

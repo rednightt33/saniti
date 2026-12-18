@@ -292,6 +292,8 @@ export interface Words {
   tabsCount: string; duplicated: string; full: string; refreshed: string; heading: string; placeholder: string; searchLabel: string;
   pagesHeading: string; recentHeading: string; recentNone: string; recentOpen: string; noResults: string; noTickers: string;
   ago: { now: string; min: string; hour: string; day: string };
+  /** EXEC-REFINE-17DEC RF30: the strip's pin on the Terminal (the shell writes the one that applies) */
+  pinTabs: string; unpinTabs: string;
   /** a Terminal tab's price (UD194): its hover lines; {price} {date} {abs} {pct} */
   quote: { close: string; change: string; remembered: string };
   /** a tab's page while it starts (ERRORS M648, UD192 A): {name} the ticker of a Terminal tab, else the page's name */
@@ -301,6 +303,8 @@ export interface ShellLink {
   /** the rail's pages this account is offered, in its order, with their names and icons (SVG markup of the rail) */
   pages(): (PageInfo & { icon: string })[];
   words: Words;
+  /** EXEC-REFINE-17DEC RF30: the SVG of the strip's pin, the shell's own pin (static/edge-app.js), so it has one home */
+  pinIcon?: string;
   /** the frame of a page (the Terminal with its ticker) */
   frameSrc(page: string, sym: string | null): string;
   frameTitle(page: string): string;
@@ -386,8 +390,11 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
   const host = doc.createElement('div');
   host.className = 'app edge-ws';
   host.setAttribute('data-ws', 'off');
+  /* EXEC-REFINE-17DEC RF30 (UD466): the strip's pin at its right end, shown on the Terminal only (static/index.html
+     html[data-room-tabs]); the shell's `room` (static/edge-app.js) handles its click and writes its state and words */
   host.innerHTML = `<div class="ws-strip"><div class="ws-tabs" role="tablist" aria-label="${esc(W.strip)}"></div>
-    <button type="button" class="ws-add" aria-label="${esc(W.add)}" title="${esc(W.add)}">${PLUS_ICON}</button></div>
+    <button type="button" class="ws-add" aria-label="${esc(W.add)}" title="${esc(W.add)}">${PLUS_ICON}</button>
+    <button type="button" class="ws-room-pin" data-room-pin="tabs" aria-pressed="false" aria-label="${esc(W.pinTabs)}" title="${esc(W.pinTabs)}">${link.pinIcon || ''}</button></div>
     <div class="ws-stage"></div>`;
   doc.body.appendChild(host);
   const strip = host.querySelector('.ws-tabs') as HTMLElement, stage = host.querySelector('.ws-stage') as HTMLElement;
