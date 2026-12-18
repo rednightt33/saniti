@@ -17376,6 +17376,8 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD460 | (asked 2026-12-18 with context) UD450 B c, d as built (ERRORS M937, M938): on a 360 px phone Broker P&L's Behaviour choice shows "Dip buy, Dip sell, Rally buy, Rally sell" (the words the cost list already writes; full names in the tooltip and for screen readers); a list that does not fit leaves out columns in order: the cost list Behaviour, then Lots; the inventory Share (Lots held over their total), then Corr.; the broker, its average cost and the close against it always stay. Options: A keep (built); B other words or another order | 2026-12-18 in the chat with context | the phone words and column order | before the live release of UD450 |
   | UD461 | (asked 2026-12-18 with context) UD450 B e as built (ERRORS M938): Broker P&L's "Who holds the inventory" card at page widths of about 1480-1700 px (the card 700-970 px wide): before, its list was pushed out of the card (invisible); now the list goes under the chart, leaving the 430 px card a 160 px chart and two whole rows of the list (it scrolls); beside the chart only from a card of about 970 px. Options: A keep (built); B a taller card at those widths; C list beside a chart narrower than half the card | 2026-12-18 in the chat with context | the inventory card at 1480-1700 px | before the live release of UD450 |
   | UD462 | (asked 2026-12-18 with context) Seen by FOLLOW3-P while unifying the quadrant hue (UD450 B f), not changed: the Rotation card writes its corner names (LEADING, WEAKENING ...) in the darker tag colours and tints its quadrants 7/8/6/6 %; the Rotation map window writes them in the quadrant hue itself (WEAKENING 2.6:1 on light) and tints 6/6/5/5 %. Options: A keep; B the window as the card (tag colours for the names, the card's tints) | 2026-12-18 in the chat with context | the window's corner names and tints | none; when the user wants it |
+  | UD463 | (asked 2026-12-18 with context) RF26: the Terminal's indicator settings dialog sits on a grey backdrop that covers the chart and cannot be moved, though its fields already change the chart live; the right panel's pop-up windows can be dragged and leave the chart usable. Options: A the settings dialogs (indicator, compared asset, alert) become floating windows like the pop-ups: no grey backdrop, dragged by the title, the chart stays hoverable, zoomable while one is open; Ok, Cancel and Esc as now; B only draggable, the grey backdrop and the blocked chart kept; C A for the indicator and asset settings only, the alert dialog unchanged | 2026-12-18 in the chat with context | RF26 | before RF26 is built |
+  | UD464 | (asked 2026-12-18 with context) RF27: screenshot B (the chart wide, no right panel, no panes below) matches the Terminal's Full screen mode, which folds Statistics, Broker activity and the Flow Timeline by the user's decision of 2026-10-27 (EXEC-TERMINAL-FULL-2); the right rail and its three icons (Broker activity, Watchlist, Alerts) stay. Options: A Full screen keeps the right panel as it was (open stays open; only Statistics and the Flow Timeline fold); B Full screen still folds it, and a rail icon opens its panel inside Full screen without leaving it (checked and fixed if it does not); C B is not Full screen (the user says which state) | 2026-12-18 in the chat with context | RF27 | before RF27 is built |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -26922,6 +26924,32 @@ financial saat ini yang paling better. Tapi dia nggak bisa filter market map fin
 tidak dipakai", "4 boleh", "5 ya - ...", "6 B"); UD406 dijawab dengan screenshot baru (R12 tampil benar; R11 gagal di 14",
 RF21); UD407 (RF15) dijawab 2026-12-17: "Usulan saya: A2 + B1 - pakai ini / Masukan ke EXEC refine" (kartu KPI design system dengan
 garis persentil, kepala tabel standar sejajar kartu; di kedua jendela dan kartu p1/b1).
+
+**RF26. Terminal: dialog setelan indikator bisa digeser dan grafik di belakangnya tetap bisa di-hover.** Kata-kata user
+2026-12-18 (screenshot: dialog "Alpha Price Structure V2", tab Style, di tengah layar dengan latar abu-abu di atas grafik ANTM
+1H): "ini harus bisa di hover kiri kanan spt panel kanan sub panel pop up", lalu "^ tambahkan item diatas".
+- Dibaca 2026-12-18: dialog setelan indikator (`apps/edge-bff/terminal/src/app/indicators.ts:1817-1836`, kelas `idlg`) duduk
+  di atas latar `.idlg-back` (`src/styles/terminal.css:691`: `position:fixed;inset:0`, abu-abu 28 %), `aria-modal="true"`,
+  tidak bisa digeser; grafik di belakangnya tertutup dan tidak bisa di-hover. Isian dialog langsung mengubah indikator di
+  grafik (`liveRef`, Cancel mengembalikan). Jendela pop-up sub panel kanan (`src/ui/floatwin.ts` `openWin`) bisa digeser
+  lewat kepalanya, diubah ukurannya, dan tidak menghalangi grafik. Dialog lain dengan latar yang sama: setelan aset pembanding
+  (`assets.ts:272`) dan dialog alert (`alertDialog.ts:122`).
+- Ditanyakan: UD463 (cara kerja dan dialog mana saja). Belum dibangun.
+
+**RF27. Terminal: kondisi B (panel kanan terlipat) tetap punya panel A (Broker activity).** Kata-kata user 2026-12-18
+(screenshot A: Terminal dengan panel kanan Broker activity terbuka, dilingkari "A"; screenshot B: grafik melebar tanpa panel
+kanan dan tanpa panel indikator di bawahnya, rel kanan diperbesar dengan tiga ikon): "Ketika kondisi B maka panel A juga harus
+ada, especially opsi panel kanan ini", lalu "^ tambahkan item diatas".
+- Dibaca 2026-12-18: rel kanan (`apps/edge-bff/terminal/src/app/rail.ts:27-76`) selalu punya tiga ikon: garis = Broker
+  activity, mata = Watchlist, jam = Alerts; klik membuka panelnya. Screenshot B cocok dengan mode Full screen (tombol kanan
+  Search markets, `src/ui/fullscreen.ts`): sesuai keputusan user 2026-10-27 (EXEC-TERMINAL-FULL-2: "Full screen basically
+  hanya meng-hide indikator sebelah kiri, sebelah kanan, dan panel di bawah") mode itu melipat Statistics, Broker activity dan
+  Flow Timeline; rel kanan tetap ada. Belum dicek di beta apakah klik ikon di mode itu membuka panelnya.
+- Ditanyakan: UD464 (apakah B memang Full screen, dan apa yang diinginkan). Belum dibangun.
+
+**Go 2026-12-18 untuk bagian terbuka milik agen utama:** user mengutip empat bagian yang terlewat (RF1/RF2/RF20 di beta
+dengan daftar asli; RF4 `.ws-tabs` Backtest di mode gelap; M870 tanggal harga dan broker ANTM; sapuan lebar laptop RF21
+halaman Alerts) dan menulis "Ok ini kerjakan juga sebelum deploy nanti". Dikerjakan sebelum deploy beta berikutnya.
 
 ## EXEC-FEATURE-ADD-17DEC — tambahan fitur Terminal: Loaders dan Broker Inventory di chart harga, dan jendela Broker inventory (dibuka user 2026-12-17; dijalankan sejak 2026-12-17 dengan go user, di branch sesi; pembagian kerja di EXEC-REFINE-17DEC "Eksekusi")
 
