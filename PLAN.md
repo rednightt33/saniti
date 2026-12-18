@@ -1861,6 +1861,18 @@ dihitung ulang hanya saat data yang dibacanya berubah (garis Flow sekali sehari;
 garis dan std dev hari itu), uji beban dengan alert sintetis terhadap anggaran waktu satu putaran, dan waktu putaran di
 `/health` dengan peringatan Telegram bila melewati anggaran.
 
+**Cek akurasi, trigger dan beban (permintaan user 2026-12-18: "opsi ini OK, tapi saya minta di cek lagi 1) dari sisi ke
+akurasian 2) dari sisi apakah triggernya tepat ... + dari sisi efisiensi (alert worker burden) assuming 10000 alerts"):**
+- Fakta kode: garis Flow (FL43 dan lainnya) hanya punya nilai pada candle yang sudah punya data broker
+  (`apps/edge-bff/terminal/src/calc/flow.ts:184-187`, `win`); candle hari ini kosong sampai data broker EOD terbit. Alert
+  yang membaca Flow dinilai hanya pada tanggal data broker dan berbunyi saat data itu terbit, bukan intraday
+  (`apps/alert-worker/src/engine.ts` cabang `dataDays`; `alerts/CONTRACT.md` 2.2: trigger Flow hanya once dan bar).
+- Ukuran (data sintetis seukuran data broker sungguhan: 750 hari, 90 broker, 87.949 baris; CPU kontainer sesi): susun baris
+  broker 18,6 ms per saham; satu deret FL43 Top-N 0,72 ms, FL43 broker terpilih 0,85 ms, FL42 5,81 ms; sebaran (RMS) 20 bar
+  0,044 ms.
+- Kelas yang sama: setiap kondisi alert yang membandingkan harga live dengan deret dari data harian (Crossing, Greater Than,
+  Channel FL43 dan semua garis Flow), bukan hanya Above By / Below By.
+
 **Pertanyaan terbuka (ditanya 2026-12-18, register UD455):** deviasi standar dari
 selisih harga−garis (usulan) atau dari harga saja; N bar untuk deviasi standar (bawaan dan batasnya); apakah Screener dan
 Backtest ikut menawarkan kondisi ini (tata bahasa kondisi dipakai bersama, jadi ia lolos uji look-ahead di ketiganya).
