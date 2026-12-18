@@ -17,7 +17,7 @@ import type { StocksFile, WList } from '../data/watchlistApi';
 import { askName, confirmBox, say } from '../ui/dialogs';
 import { pollQuotes, quoteFigures, quoteWords, type LiveQuote, type QuoteFigures } from '../../../shared/live-quote';
 import { onDispose } from './life';
-import { cls, pct, price } from '../../../shared/fmt';
+import { cls, int, pct, price } from '../../../shared/fmt';
 import type { Ctx } from './context';
 import { hasLogos, logoHtml, onLogos, store } from './context';
 import { followTab } from './tab';
@@ -388,7 +388,7 @@ export function initRail(ctx: Ctx): void {
         }).join('') : `<p class="rl-empty c">${q ? 'No firing matches the search.' : 'No alert has fired in the last 30 days.'}</p>`;
       };
       // check round r2 P-04: the Log lists the newest page of the 30 days; when more fired, the foot says how many are shown
-      const paintFoot = () => { alFoot.innerHTML = `<span class="rl-fw">${events.length && logTotal > events.length ? `Newest ${events.length.toLocaleString('en-US')} of ${logTotal.toLocaleString('en-US')} · 30 days` : 'Shown: 30 days'}</span>${link('/alerts#log', 'Full log')}` };
+      const paintFoot = () => { alFoot.innerHTML = `<span class="rl-fw">${events.length && logTotal > events.length ? `Newest ${int(events.length)} of ${int(logTotal)} · 30 days` : 'Shown: 30 days'}</span>${link('/alerts#log', 'Full log')}` };
       if (!events.length) { alBody.innerHTML = '<p class="rl-empty">Loading…</p>'; alertsApi.log(30).then(r => { if (view !== 'alerts' || tab !== 'log') return; events = r.events; logTotal = r.total ?? r.events.length; paintFoot(); paintLog() }, (e: any) => { if (view === 'alerts' && tab === 'log') alBody.innerHTML = `<p class="rl-empty">${esc(e?.message || 'The log could not be read just now.')}</p>` }); }
       else paintLog();
       paintFoot();
