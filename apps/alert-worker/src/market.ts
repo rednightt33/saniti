@@ -138,16 +138,19 @@ function LIVE_HEALTH_LOG(e: unknown): void {
 
 /** Weekly or monthly bars from daily rows (aggregateRows), each keyed by its first session; the running one closes at its
     last weekday's close (ERRORS T-02), else when its period has ended. */
+/** The end of the week or month a date falls in (WIB): the next Monday 00:00, the next month's first day 00:00. */
+export function periodEnd(date: string, t: 'W' | 'M'): number {
+  const k = bucketKey(date, t);
+  if (t === 'M') { const [y, m] = k.split('-').map(Number); return Date.parse(`${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, '0')}-01T00:00:00+07:00`) }
+  return Date.parse(k + 'T00:00:00+07:00') + 7 * 86400_000;
+}
+
 export function periodRows(d: Rows, tf: '1W' | '1M', now: number): Rows {
   const t = tf === '1W' ? 'W' : 'M';
   const agg = aggregateRows(d.dates.map((x, i) => ({ d: x, o: d.O[i], h: d.H[i], l: d.L[i], c: d.C[i], v: d.V[i] })), t);
   const last = new Map<string, number>();
   d.dates.forEach((x, i) => last.set(bucketKey(x, t), i));
-  const end = (first: string): number => {
-    const k = bucketKey(first, t);
-    if (t === 'M') { const [y, m] = k.split('-').map(Number); return Date.parse(`${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, '0')}-01T00:00:00+07:00`) }
-    return Date.parse(k + 'T00:00:00+07:00') + 7 * 86400_000;
-  };
+  const end = (first: string): number => periodEnd(first, t);
   /* ERRORS T-02: the newest week or month closes at the close of its last weekday's session (Friday; a month's last
      weekday), so a bar-close alert reads it then, within the catch-up window; when that weekday has no session (a holiday)
      the period closes when it ends, dated then (a close 55 hours before would be passed over as too old) */
@@ -159,7 +162,9 @@ export function periodRows(d: Rows, tf: '1W' | '1M', now: number): Rows {
   };
   const closeMs = agg.map((b, j) => {
     const i = last.get(bucketKey(b.d, t)) as number, lastClose = d.closeMs[i];
-    if (j < agg.length - 1) return lastClose ?? Date.parse(d.dates[i] + DAY_END);
+    // check round r2 E-01: an earlier period whose last weekday had no session is dated at its end too, as the newest one is
+    // (a close dated at its last session, days before, was passed over as too old once the next period's bar arrived)
+    if (j < agg.length - 1) { const c = lastClose ?? Date.parse(d.dates[i] + DAY_END); return d.dates[i].slice(0, 10) === lastWeekday(b.d) ? c : Math.max(c, end(b.d)) }
     if (lastClose === null) return null;
     if (d.dates[i].slice(0, 10) === lastWeekday(b.d)) return lastClose;
     return now >= end(b.d) ? Math.max(lastClose, end(b.d)) : null;
@@ -200,8 +205,14 @@ export async function buildFrame(ticker: string, timeframe: string, flow: boolea
     if (ix) { const ir = period ? periodRows(ix.join(), timeframe as '1W' | '1M', now) : ix.join(); index = { dates: ir.dates, bars: barsOf(ir) } }
     return new Calc(barsOf(b), undefined, { ticker, dates: b.dates, ...(index ? { index } : {}), ...broker, ...(flow && mixed ? { carryFlow: true } : {}), ...(flow && own.history.broker ? { flowShare: own.history.broker.columns } : {}) });
   };
+  /* check round r2 E-01: a week or month whose last weekday had no session (a holiday) closes by the clock, when it ends
+     (periodRows, ERRORS T-02), with no new bar; the stamp says whether the newest period has ended, so the reading kept
+     for the running period is read again then and a bar-close alert fires (before, it waited for the next period's first
+     live bar, by then past the catch-up window, and the week was lost) */
+  const lastDate = own.history.dates[own.history.dates.length - 1];
+  const ended = period && lastDate ? (now >= periodEnd(lastDate, timeframe === '1W' ? 'W' : 'M') ? ':ended' : ':open') : '';
   return { get keys() { return bars().dates }, get closeMs() { return bars().closeMs }, get calc() { return calc ??= make() },
-    stamp: `${timeframe}:${own.stamp}`, live: own.live, built: () => calc ?? null };
+    stamp: `${timeframe}:${own.stamp}${ended}`, live: own.live, built: () => calc ?? null };
 }
 
 /* ---- terminal-api ------------------------------------------------------------------------------------------------- */
