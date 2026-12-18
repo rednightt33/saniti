@@ -61,6 +61,35 @@ stop them for a sleep-enabled service.
 
 Thank you.
 
+## 2a. Railway's first answer (pasted by the user, 2026-12-18) and what we checked
+
+The user pasted this answer (its source as the user gave it; quoted as data):
+
+> "Sleep detection is based on outbound packets from the container, and that includes your service's own replies to
+> inbound connections, so the responses your app sends to those 30-second connections on port 8080 count as activity and
+> are enough to keep it awake. Your current deployment was created with Serverless enabled and Static Outbound IPs off, so
+> neither of those explains it. Alongside the port 8080 connections, the flow logs for this deployment also show short ICMP
+> pings leaving the container to public addresses every few seconds' burst, which also count as outbound traffic. We can't
+> yet attribute either pattern to a specific source, so the cause of the recurring traffic on this service remains open."
+
+What we checked against it (2026-12-18, 06:30-06:35 UTC):
+
+- Agreed: the replies to the 30-second connections are outbound packets (`flows` egress from the worker to
+  `::ffff:100.64.0.1`, 400 and 132 bytes, every 30 s), so they kept it awake.
+- Not found in the flows we can read: ICMP. `flows{service=screener-worker protocol!=tcp protocol!=udp}` from 17 Dec 12:00
+  UTC returns only rows of protocol `unknown` in the ingress direction (replies of terminal-api to the worker's own
+  requests, and the interface's IPv6 multicast signals when the container starts); the old deployment `6bf853cc` sent no
+  non-TCP packet between 17 Dec 18:08 and 18 Dec 05:24 UTC except none at all (DNS only while it worked). The worker's code
+  has no ping (`apps/screener-worker/src`, no `child_process`), and its image has no HEALTHCHECK.
+
+Follow-up for the reply (add to the message when it is sent):
+
+1. Please share the ICMP flow rows you see (time, source, destination): we cannot see them in `flows` for this service.
+2. Since the sender of the 30-second connections is the replica's own host gateway (`fd12:0:8:0:<host>:8000:1`), the same
+   address as the deploy health checks, could it be a platform probe (health or proxy) that keeps running on some hosts?
+3. A note: the deployment of 18 Dec woke at 06:28:58 UTC with no inbound connection to port 8080 in its flows before or
+   after it started; what woke it is not visible to us either.
+
 ## 3. How to read the evidence again (before sending)
 
 The queries, run with the Railway MCP `railql-query` (project and environment above):

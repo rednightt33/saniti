@@ -9226,7 +9226,12 @@ in its staleness check.
   emailnya dan documentations necessary, nanti." Option C prepared, not sent:
   `verification/railway_support/M923_screener_worker_never_sleeps.md` (the draft to Railway and its evidence, with
   `2509c055`'s requests from 12:58:30 while its deploy checks ran to 12:58:52; no domain, TCP proxy or monitor read on
-  the service). Option A answered: it detects, it does not stop the requests.
+  the service). Option A answered: it detects, it does not stop the requests. The user then pasted an answer about the service (2026-12-18): replies
+  to inbound connections are outbound packets and count as activity (agreed: the egress replies every 30 s), the settings
+  (Serverless on, Static Outbound IPs off) do not explain it, and "short ICMP pings leaving the container to public
+  addresses" were seen; read against `flows`: no ICMP row for this service from 17 Dec 12:00 UTC, the worker's code sends
+  no ping (draft section 2a, with the follow-up questions). The replica slept at 06:19:33 and started again at 06:28:58 UTC
+  with no inbound connection to port 8080 in its flows (what woke it not seen).
 - **Lesson:** a setting that saves cost is checked by its outcome (the service slept), not by the absence of requests in
   the application's own log.
 
