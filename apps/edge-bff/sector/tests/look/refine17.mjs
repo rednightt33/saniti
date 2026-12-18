@@ -2,7 +2,9 @@
    chosen column of a stock table), RF7/RF12 (the trees sort), RF9 (5D), RF14 (the pair matrix sorts), RF8/RF13 (fixed sector
    colours and the windows' click model), and the laptop widths of L9 (1152 to 1536 px). The follow-up of 2026-12-17: UD421 B
    (three dark variants of the sector colours) and UD422 B (the Rotation map window's chosen sectors in their own colour); of
-   2026-12-18: UD433 B (the Rotation map card's too, one rule) and UD434 B (Technology's dark variant).
+   2026-12-18: UD433 B (the Rotation map card's too, one rule) and UD434 B (Technology's dark variant); the third follow-up of
+   2026-12-18: UD449 B (a window opens with every sector its card highlights) and UD450 B a, b, f (card tables on whole rows,
+   card heads on one edge, one quadrant palette).
 
    Usage: npm run build:fixture && node tests/look/refine17.mjs   (CHECK_ONLY=<regex>) */
 import { createRequire } from 'node:module';
@@ -337,6 +339,104 @@ for (const w of [1152, 1280, 1366, 1440, 1536]) await step(`L9 at ${w} px: no si
         return out });
       bad.push(...g.map(x => `${c}: ${x}`)); await closeWin() }
   }
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
+/* ---------- the third follow-up (the user 2026-12-18): UD449 B and UD450 B a, b, f ----------
+   UD449 B: a window opened from a card that highlights several sectors opens with every one of them chosen (xv.ts pickOf with
+   Card.hi); red on the old code (the map window drew only the locked sector large, the others faded). */
+await step('UD449 B the Rotation map, direction and detail windows open with every sector the card highlights chosen; the stock quadrant keeps its one sector', async () => {
+  await open(1440); await tab('rot'); const bad = [];
+  const ids = await page.locator('[data-card=rotB] tbody tr[data-n]').evaluateAll(r => r.map(x => x.dataset.n));
+  must(ids.length >= 5, `only ${ids.length} rows in the Rotation detail`);
+  await page.locator(`[data-card=rotB] tbody tr[data-n="${ids[1]}"]`).click(); await settle(350);
+  await page.locator(`[data-card=rotB] tbody tr[data-n="${ids[3]}"]`).click({ modifiers: ['Control'] }); await settle(350);
+  await page.locator(`[data-card=rotD] .cpi[data-n="${ids[4]}"]`).click({ modifiers: ['Control'] }); await settle(350);
+  const want = await page.evaluate(() => [...document.querySelectorAll('[data-card=rotB] tbody tr.on')].map(r => r.dataset.n));
+  must(want.length === 3, `the card highlights ${want}`);
+  const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+  // the map window: the chosen dots are the large ones, in their sector's colour; the table holds their stocks
+  await win('rotA'); { const s = await rmState(), big = Math.max(...s.dots.map(d => d.r)), on = s.dots.filter(d => d.r > big - 0.5);
+    if (!same(on.map(d => d.n), want)) bad.push(`map window chose ${on.map(d => d.n)}, the card ${want}`);
+    for (const d of on) if (d.fill !== secTok(d.n)) bad.push(`map window: ${d.n} drawn ${d.fill}`);
+    const hi = await page.evaluate(() => [...document.querySelectorAll('.xvw .xv-lb tbody tr.ck.on')].map(r => r.dataset.k));
+    if (!same(hi, want)) bad.push(`map window's list marks ${hi}`);
+    const tt = await page.textContent('.xvw .xv-tbt'); if (tt.split(' + ').length !== want.length) bad.push(`map window's table "${tt}"`);
+    // Esc first clears the highlight (the window stays), then closes it
+    await page.keyboard.press('Escape'); await settle(300);
+    if (!(await page.locator('.xvw').count())) bad.push('Esc closed the map window before clearing its highlight');
+    else if (await page.locator('.xvw .xv-lb tbody tr.ck.on').count()) bad.push('Esc left the highlight');
+    await closeWin() }
+  // the direction window: its tiles marked
+  await win('rotD'); { const on = await page.evaluate(() => [...document.querySelectorAll('.xvw .xv-cmp .cpi.on2')].map(t => t.dataset.n));
+    if (!same(on, want)) bad.push(`direction window chose ${on}`); await closeWin() }
+  // the detail window: its left list's rows marked
+  await win('rotB'); { const on = await page.evaluate(() => [...document.querySelectorAll('.xvw .xv-lb tbody tr.ck.on')].map(r => r.dataset.k));
+    if (!same(on, want)) bad.push(`detail window chose ${on}`); await closeWin() }
+  // the stock quadrant card shows one sector: its window keeps the lock's one sector
+  await win('rotC'); { const on = await page.evaluate(() => [...document.querySelectorAll('.xvw .xv-lb tbody tr.ck.on')].map(r => r.dataset.k));
+    if (on.length !== 1) bad.push(`stock quadrant window chose ${on}`); await closeWin() }
+  // one highlighted sector (a plain click): the windows open on it alone
+  await page.locator(`[data-card=rotB] tbody tr[data-n="${ids[2]}"]`).click(); await settle(350);
+  await win('rotA'); { const s = await rmState(), big = Math.max(...s.dots.map(d => d.r)), on = s.dots.filter(d => d.r > big - 0.5).map(d => d.n);
+    if (!same(on, [ids[2]])) bad.push(`one highlighted: map window chose ${on}`); await closeWin() }
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
+
+/* UD450 B a and b, measured together at every width: each card table that scrolls ends on its last whole row (T2, KS-03), each
+   card head is one line or keeps its lines on the title's edge (L9, KS-36). As the shell shows the page (w - 56) and as the
+   page alone (w), light; then after a resize. Red on the old code (the Rotation detail 5-18 px into a row; the Rotation map
+   and direction heads' controls alone at the right of a second line, and 25 heads of the other tabs). */
+const layoutBad = () => page.evaluate(() => {
+  const out = [], lines = kids => { const q = kids.map(k => ({ k, r: k.getBoundingClientRect() })).filter(x => x.r.width && x.r.height).sort((a, b) => a.r.top - b.r.top), L = [];
+    for (const x of q) { const l = L.find(l => x.r.top < l.b - 1 && l.t < x.r.bottom - 1); if (l) { l.l = Math.min(l.l, x.r.left); l.r = Math.max(l.r, x.r.right); l.b = Math.max(l.b, x.r.bottom) } else L.push({ t: x.r.top, b: x.r.bottom, l: x.r.left, r: x.r.right }) }
+    return L };
+  for (const sc of document.querySelectorAll('.tabp:not([hidden]) [data-card] .tbl-wrap[data-scroll]')) {
+    if (sc.scrollHeight <= sc.clientHeight + 1) continue;
+    const b = sc.getBoundingClientRect(), foot = b.top + sc.clientTop + sc.clientHeight, rows = [...sc.querySelectorAll('tbody tr')].map(r => r.getBoundingClientRect()).filter(r => r.height && r.top < foot - 0.5);
+    const last = rows[rows.length - 1]; if (last && Math.abs(last.bottom - foot) > 0.5) out.push(`${sc.closest('[data-card]').dataset.card}: its table ends ${(foot - last.top).toFixed(1)} px into a ${last.height.toFixed(1)} px row`);
+  }
+  for (const h of document.querySelectorAll('.tabp:not([hidden]) [data-card] > .card-h')) {
+    const card = h.closest('[data-card]').dataset.card, kids = [...h.children].filter(k => getComputedStyle(k).display !== 'none'), L = lines(kids);
+    if (L.length > 1 && L.some(l => Math.abs(l.l - L[0].l) > 1.5)) out.push(`${card}: its head's lines start ${L.map(l => l.l.toFixed(0)).join('/')}`);
+    const pc = h.querySelector(':scope > .pctl'); if (pc) { const P = lines([...pc.children]); if (P.length > 1 && P.some(l => Math.abs(l.l - P[0].l) > 1.5)) out.push(`${card}: its controls' lines start ${P.map(l => l.l.toFixed(0)).join('/')}`);
+      for (const s of pc.querySelectorAll('.seg')) if (new Set([...s.querySelectorAll('button')].map(b => Math.round(b.getBoundingClientRect().top))).size > 1) out.push(`${card}: a segmented control broke inside`);
+      // one line where it fits: the controls take a line of their own only when the title's least width and they do not fit
+      if (L.length > 1) { const cs = getComputedStyle(h), room = h.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), gap = parseFloat(cs.columnGap) || 0;
+        const k = pc.cloneNode(true); k.style.cssText = 'position:absolute;visibility:hidden;width:max-content;flex-wrap:nowrap'; h.appendChild(k); const need = k.getBoundingClientRect().width; k.remove();
+        if (220 + gap + need <= room - 1) out.push(`${card}: its controls took a second line though they fit beside the title (${(220 + gap + need).toFixed(0)} of ${room.toFixed(0)} px)`) }
+      // one line: the controls end at the head's right edge
+      else { const cs = getComputedStyle(h), right = h.getBoundingClientRect().right - parseFloat(cs.paddingRight); if (Math.abs(pc.getBoundingClientRect().right - right) > 1.5) out.push(`${card}: its controls end ${(right - pc.getBoundingClientRect().right).toFixed(1)} px short of the head's right edge`) } }
+  }
+  return out });
+for (const [label, ws] of [['the shell', [1152, 1184, 1216, 1248, 1280, 1312, 1344, 1366, 1376, 1408, 1440, 1472, 1504, 1536, 1920]], ['the page alone', [1152 + 56, 1216 + 56, 1280 + 56, 1366 + 56, 1440 + 56, 1536 + 56]], ['a phone', [360, 390]]])
+  await step(`UD450 B a, b ${label}: every card table ends on a whole row and every card head keeps one edge (${ws[0]}-${ws[ws.length - 1]} px)`, async () => {
+    const bad = [];
+    for (const w of ws) { await open(w); for (const t of TABS) { await tab(t); await settle(250); bad.push(...(await layoutBad()).map(x => `${w} ${t}: ${x}`)) } }
+    must(!bad.length, bad.slice(0, 6).join(' | '));
+  });
+await step('UD450 B a, b after a resize: the tables fit their new share and the heads their new width (1440 to 1216 and back)', async () => {
+  await open(1440); const bad = [];
+  for (const t of TABS) { await tab(t); for (const vw of [1216 - 56, 1440 - 56]) { await page.setViewportSize({ width: vw, height: 800 }); await settle(700); bad.push(...(await layoutBad()).map(x => `${vw} ${t}: ${x}`)) } }
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
+
+/* UD450 B f: one quadrant palette. The card's and the window's Weakening heads (unchosen) take the same hue, --amber-500
+   (#d9890e), in light and dark; the compass's 270-360° arrows too. Red on the old code (the card's #f5a623). */
+for (const theme of ['light', 'dark']) await step(`UD450 B f ${theme}: the Rotation card and its window draw Weakening in one hue (--amber-500)`, async () => {
+  await open(1440, theme); await tab('rot'); const bad = [], want = 'rgb(217, 137, 14)';
+  const box = '[data-card=rotA] .rrg'; await page.locator(box).evaluate(e => e.scrollIntoView({ block: 'center' })); await settle(300);
+  const card = await page.evaluate(() => { const D = document.querySelector('[data-card=rotA] .rrg').__drawn; return D.dots.filter(d => /\bpt\b/.test(d.tag || '')).map(d => ({ n: d.n, fill: d.fill })) });
+  const amb = card.filter(d => /amber/.test(d.fill));
+  if (!amb.length) bad.push(`no Weakening head on the card: ${JSON.stringify(card.map(d => d.fill))}`);
+  for (const d of amb) { if (d.fill !== 'var(--amber-500)') bad.push(`card: ${d.n} drawn ${d.fill}`); if (await resolve(d.fill) !== want) bad.push(`card: ${d.n} resolves to ${await resolve(d.fill)}`) }
+  const comp = await page.evaluate(() => [...document.querySelectorAll('[data-card=rotD] .cpi svg line[stroke-width="3"]')].map(l => l.getAttribute('stroke')).filter(c => /amber/.test(c)));
+  for (const c of comp) if (c !== 'var(--amber-500)') bad.push(`compass arrow ${c}`);
+  await win('rotA'); const w = await rmState(), wa = w.dots.filter(d => amb.some(a => a.n === d.n));
+  if (!wa.length) bad.push('the window has none of the card\'s Weakening sectors');
+  for (const d of wa) if (d.fill !== 'var(--amber-500)') bad.push(`window: ${d.n} drawn ${d.fill}`);
+  const tag = await page.evaluate(() => { const t = [...document.querySelectorAll('.xvw .xv-qt')].find(x => /Weakening/.test(x.textContent)); return t ? getComputedStyle(t).getPropertyValue('--qc').trim() : null });
+  if (!tag || await resolve(tag) !== want) bad.push(`window's Weakening tag --qc ${tag}`);
+  await closeWin();
   must(!bad.length, bad.slice(0, 6).join(' | '));
 });
 await browser.close(); local?.srv.close();
