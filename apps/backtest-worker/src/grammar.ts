@@ -205,11 +205,33 @@ function noteDistorted(c: Calc, lo: number, s: ArrayLike<unknown>, depth: number
 const FLOWS_OF = new WeakMap<Calc, TickerFlow>(), FLOWS_TRADED = new WeakMap<Calc, TickerFlow>();
 /** `traded`: the same on the columns as traded (BrokerColumns.traded, the lots before onPriceBasis scaled them), for the
     values the data of their day computed without a factor decided later (pointInTime); it notes nothing. */
+/* EXEC-ALERT-LINE-GAP (the load test of 2026-12-18): the alert worker builds a new Calc at every live bar of a ticker, while
+   its broker data and the bars inside the data's window stay the same; a TickerFlow (its FlowContext and computeFlow
+   answers: the Top-N rankings) is the same on each, so the worker hands the published broker columns as
+   CalcMeta.flowShare and a Calc whose window holds the same dates and prices reuses the one built first. The Backtest and
+   the Screener never set it. */
+const SHARED = new WeakMap<object, Map<string, TickerFlow>>();
+function sharedKey(c: Calc, traded: boolean): string | null {
+  const b = c.meta.broker, cols = b ? (traded ? b.columns.traded ?? b.columns : b.columns) : null;
+  if (!c.meta.flowShare || !cols || !cols.rows) return null;
+  const first = cols.dates[0], last = cols.dates[cols.dates.length - 1], dates = c.meta.dates ?? [];
+  let lo = 0; while (lo < dates.length && dates[lo] < first) lo++;
+  let hi = lo; while (hi < dates.length && dates[hi] <= last) hi++;
+  // the window's dates and every price in it: a Calc whose window differs in either builds its own
+  let h = 0;
+  for (let i = lo; i < hi; i++) for (const a of [c.bars.O, c.bars.H, c.bars.L, c.bars.C, c.bars.V]) { const v = Number(a[i]); h = (Math.imul(h, 31) + (Number.isFinite(v) ? Math.round(v * 1e4) : 7)) | 0 }
+  return `${traded}|${!!c.meta.carryFlow}|${lo}|${hi}|${dates[lo] ?? ''}|${dates[hi - 1] ?? ''}|${h}`;
+}
 function tickerFlow(c: Calc, traded = false): TickerFlow | undefined {
   const b = c.meta.broker;
   if (!b) return undefined;
   const map = traded ? FLOWS_TRADED : FLOWS_OF;
   let f = map.get(c);
+  const share = f ? null : sharedKey(c, traded);
+  if (!f && share) {
+    const kept = SHARED.get(c.meta.flowShare!)?.get(share);
+    if (kept) { map.set(c, kept); return kept }
+  }
   if (!f) {
     const cols = traded ? b.columns.traded ?? b.columns : b.columns, first = cols.rows ? cols.dates[0] : null, last = cols.rows ? cols.dates[cols.dates.length - 1] : null, memo = new Map<string, FlowOut>();
     const dates = c.meta.dates ?? [], lo = first === null ? 0 : (() => { let i = 0; while (i < dates.length && dates[i] < first) i++; return i })();
@@ -268,6 +290,7 @@ function tickerFlow(c: Calc, traded = false): TickerFlow | undefined {
     f = { first, last, rows: () => cols, classification: b.classification, memo: { get: k => memo.get(k) ?? members(k), set }, ...(c.meta.carryFlow ? { carry: true } : {}),
       meter: { context: <T>(build: () => T): T => { const x = build(); ctx = x as unknown as FlowContext; return x } } };
     map.set(c, f);
+    if (share) { let m = SHARED.get(c.meta.flowShare!); if (!m) SHARED.set(c.meta.flowShare!, m = new Map()); m.set(share, f) }
   }
   return f;
 }

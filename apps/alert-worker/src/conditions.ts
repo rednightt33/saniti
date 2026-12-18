@@ -286,6 +286,7 @@ export function currentOnlySeries(s: ArrayLike<number | null | undefined>, key: 
 export interface ReadContext { limits?: GrammarLimits; prev: NonNullable<AlertState['prev']> }
 
 /** A condition on every bar of the Calc (its dates are the timeframe's bar keys). */
+const BOUND = new Map<string, BoundCondition>(), BOUND_MAX = 50_000;
 export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx: ReadContext): ConditionRead {
   const limits = ctx.limits ?? GRAMMAR_DEFAULTS, n = c.n, dates = c.meta.dates ?? [];
   let days: Uint8Array | null = null;
@@ -300,9 +301,16 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
   };
   if (cond.kind === 'test') {
     const index: TickerBars | undefined = c.meta.index ? { ticker: 'IHSG', dates: [...c.meta.index.dates], bars: c.meta.index.bars } : undefined;
-    let b: BoundCondition;
-    try { b = bindCondition({ id: field, enabled: true, test: cond.test } as ConditionDef, field, { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, index, oneStock: true }) }
-    catch (e) { throw asAlert(e) }
+    // the binding depends on the test, not on the bars (conditionSignal reads every series through `full` below): kept per
+    // test (EXEC-ALERT-LINE-GAP, the load test of 2026-12-18: a live reading bound every alert again, 10% of its time)
+    const bk = `${field}|${!!index}|${limits.capBudgetMs}|${limits.withinMax}|${JSON.stringify(cond.test)}`;
+    let b = BOUND.get(bk);
+    if (!b) {
+      try { b = bindCondition({ id: field, enabled: true, test: cond.test } as ConditionDef, field, { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, index, oneStock: true }) }
+      catch (e) { throw asAlert(e) }
+      if (BOUND.size >= BOUND_MAX) BOUND.clear();
+      BOUND.set(bk, b);
+    }
     const memo = new Map<string, ArrayLike<number | null | undefined>>();
     const full = (r: ResolvedSeries) => { let s = memo.get(r.key); if (!s) { s = series(r.ref, r); memo.set(r.key, s) } return s };
     const raw = conditionSignal(b, full, n);

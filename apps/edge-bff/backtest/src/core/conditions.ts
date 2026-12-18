@@ -60,6 +60,10 @@ export interface CalcMeta {
       carries its last value in the broker data's window onto the bars after the window (the latest published value, as
       the chart shows it while the day's broker data is not out). Never set by the Screener or the Backtest. */
   carryFlow?: boolean;
+  /** EXEC-ALERT-LINE-GAP (the load test of 2026-12-18): the alert worker's published broker data (an object that stays the
+      same while the file does), so the Calcs of one ticker's live bars share the Flow computations of the data's window
+      (backtest-worker grammar.ts tickerFlow). Never set by the Screener or the Backtest. */
+  flowShare?: object;
 }
 /** What the grammar noted while it read the ticker's broker data (EXEC-BACKTEST-REVAMP P3; the engine turns it into the
     run's FLOW_* warnings for the period and the trades' flags): the most sessions a Flow series read before its bar

@@ -111,7 +111,10 @@ for (let k = 0; k < ALERTS; k++) {
   const rhs = flow ? flowLine() : line(), lhs = r() < 0.5 ? close : low;
   // a line that holds the bar's own high or low (Donchian) is crossed one way only (the grammar's rule)
   const cross = (rhs as { indicator?: string }).indicator === 'I10' ? 'crosses_above' : 'crosses';
-  const test = r() < 0.5 ? { kind: 'state', lhs, op: r() < 0.5 ? 'gt' : 'lt', rhs } : { kind: 'event', within: 1, signal: { lhs, op: cross, rhs } };
+  // every alert compares a price with a line, so a Flow alert reads the bars too: read on the live bar against the latest
+  // published line (EXEC-ALERT-LINE-GAP decision 6), the heaviest case; a distance from the line for a share of them
+  const test = r() < 0.25 ? { kind: 'value', metric: { kind: 'transform', fn: 'pct_distance', of: rhs }, op: r() < 0.5 ? 'gt' : 'lt', value: (r() - 0.5) * 10 }
+    : r() < 0.5 ? { kind: 'state', lhs, op: r() < 0.5 ? 'gt' : 'lt', rhs } : { kind: 'event', within: 1, signal: { lhs, op: cross, rhs } };
   alerts.push({ alert_id: `a_${String(k).padStart(20, '0')}`, ticker: t, timeframe: '1D', trigger: 'bar', state: null, conditions: [{ kind: 'test', test }] });
 }
 

@@ -162,7 +162,7 @@ export async function buildFrame(ticker: string, timeframe: string, flow: boolea
   }
   const broker = flow && own.history.broker ? { broker: { columns: own.history.broker.columns, classification: await src.classification(), ...(own.history.broker.basis ? { basis: own.history.broker.basis } : {}) } } : {};
   let calc: Calc | undefined;
-  return { keys: r.dates, closeMs: r.closeMs, get calc() { return calc ??= new Calc(barsOf(r), undefined, { ticker, dates: r.dates, ...(index ? { index } : {}), ...broker, ...(flow && mixed ? { carryFlow: true } : {}) }) },
+  return { keys: r.dates, closeMs: r.closeMs, get calc() { return calc ??= new Calc(barsOf(r), undefined, { ticker, dates: r.dates, ...(index ? { index } : {}), ...broker, ...(flow && mixed ? { carryFlow: true } : {}), ...(flow && own.history.broker ? { flowShare: own.history.broker.columns } : {}) }) },
     stamp: `${timeframe}:${r.stamp}`, live: r.live };
 }
 
