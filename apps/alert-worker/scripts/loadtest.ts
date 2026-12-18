@@ -15,7 +15,8 @@
        scripts/loadtest.ts --alerts 10000 --tickers 950 --flow-tickers 200 --days 750 --brokers 45 --flow-share 0.4
    Prints one JSON line per scenario and a summary. Time depends on the machine: name it with the result.
    `digest`: what the reading decided (every firing and every alert's state); the same flags and seed give the same digests
-   before and after a change that only makes the worker faster. `heap_held_mb` (with --expose-gc): the heap after a full
+   before and after a change that only makes the worker faster. `cpu_ms`: the processor time of the reading, every thread
+   (the collector's too): what Railway bills, and steadier than `ms` on a busy machine. `heap_held_mb` (with --expose-gc): the heap after a full
    collection; `buffers_mb`: the typed arrays outside it (most of them this script's own broker data); `rss_mb` includes the
    synthetic market itself. `--profile <scenario prefix> <file>` writes a CPU profile of those scenarios. */
 import { rng, sessions, ticker } from '../../backtest-worker/tests/lookahead/fixture.ts';
@@ -153,9 +154,9 @@ const profiles: unknown[] = [];
 const run = async (scenario: string) => {
   const prof = !!session && scenario.startsWith(PROFILE!.of);
   if (prof) await session!.post('Profiler.start');
-  const t0 = performance.now(), rep = await ev.cycle(), ms = Math.round(performance.now() - t0);
+  const cpu0 = process.cpuUsage(), t0 = performance.now(), rep = await ev.cycle(), ms = Math.round(performance.now() - t0), cpu = process.cpuUsage(cpu0);
   if (prof) profiles.push((await session!.post('Profiler.stop')).profile);
-  const row = { scenario, ms, alerts: rep?.alerts, pairs: rep?.pairs, read: rep?.read, failed: rep?.failed, firings: rep?.firings, digest: digest(), rss_mb: mb(), heap_held_mb: held(), buffers_mb: Math.round(process.memoryUsage().arrayBuffers / 2 ** 20) };
+  const row = { scenario, ms, cpu_ms: Math.round((cpu.user + cpu.system) / 1000), alerts: rep?.alerts, pairs: rep?.pairs, read: rep?.read, failed: rep?.failed, firings: rep?.firings, digest: digest(), rss_mb: mb(), heap_held_mb: held(), buffers_mb: Math.round(process.memoryUsage().arrayBuffers / 2 ** 20) };
   out.push(row); console.log(JSON.stringify(row));
   sites.exchange('beta', 'v1', null, []);
 };

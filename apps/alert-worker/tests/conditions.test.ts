@@ -132,3 +132,31 @@ test('"appears" fires on each bar an event output is 1; the old cross of 0.5 is 
   for (let i = 1; i < n; i++) assert.equal(on[i], +(raw[i] > 0.5), `bar ${i}`);
   assert.ok(on.some((x, i) => x && on[i - 1]), 'the fixture holds an event on two bars in a row');
 });
+
+/* EXEC-ALERT-LINE-GAP (the load test of 2026-12-18): the loop reads a test's signal on the bars its state has not read only
+   (ReadContext.from). Each grammar rule reads a bar and a known number of bars before it (signalReach), so the signal
+   from a bar on is the same as on every bar: the tests over a window (ever, at least, streak; the inner one a comparison,
+   a cross, a channel), an event read through its `within`, a comparison, a channel, read from every bar of the fixture. */
+test('a signal read from a bar on equals the signal on every bar (windows, an event\'s within, crosses, channels)', () => {
+  const sma = (length: number) => ({ kind: 'indicator', indicator: 'I01', output: 'sma', params: { length } });
+  const above = { kind: 'state', lhs: close, op: 'gt', rhs: sma(10) }, cross = { kind: 'event', within: 1, signal: { lhs: close, op: 'crosses', rhs: sma(10) } };
+  const inside = { kind: 'channel', of: rsi, op: 'inside', upper: { value: 60 }, lower: { value: 40 } };
+  const tests: unknown[] = [above, cross, inside,
+    { kind: 'event', within: 7, signal: { lhs: close, op: 'crosses_above', rhs: sma(10) } },
+    { kind: 'value', metric: rsi, op: 'between', value: 45, value2: 55 },
+    { kind: 'channel', of: rsi, op: 'exits', upper: { value: 60 }, lower: { value: 40 } },
+    { kind: 'window', mode: 'streak', length: 4, test: above },
+    { kind: 'window', mode: 'ever', length: 9, test: cross },
+    { kind: 'window', mode: 'at_least', length: 12, count: 5, test: inside },
+    { kind: 'window', mode: 'at_least', length: 30, count: 2, test: { kind: 'event', within: 1, signal: { lhs: close, op: 'crosses_below', rhs: sma(10) } } }];
+  const conds = tests.map(t => checkConditions([{ kind: 'test', test: t }]).conditions[0]);
+  const c = calcOf();
+  conds.forEach((cond, k) => {
+    const whole = readCondition(c, cond, 'c', { prev: {} }).signal;
+    assert.ok(whole.some(x => x === 1) && whole.some(x => x === 0), `test ${k} holds on some bars and not on others`);
+    for (let from = 0; from <= n; from++) {
+      const part = readCondition(c, cond, 'c', { prev: {}, from }).signal;
+      for (let i = from; i < n; i++) if (part[i] !== whole[i]) assert.fail(`test ${k} (${JSON.stringify(tests[k])}) read from bar ${from}: bar ${i} is ${part[i]}, on every bar ${whole[i]}`);
+    }
+  });
+});

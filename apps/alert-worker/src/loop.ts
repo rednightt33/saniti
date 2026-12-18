@@ -54,20 +54,22 @@ function keptValues(alertId: string, from: number, tail: readonly Values[]): (i:
 
 /** An alert on a frame: its conditions' AND per bar, the message values, a Flow alert's data dates.
     What it answers holds nothing of the frame's Calc (EXEC-ALERT-LINE-GAP, the load test of 2026-12-18: a kept reading
-    that held its series held every indicator of its pair, 89 KB an alert): the signal as bytes, the keys and closes the
-    frame's alerts share, and the message values of the bars the state has not read yet (`from` on: those after `floor`,
-    always the newest bar). `values` of an earlier bar throws: the loop reads an alert again when its state went back. */
+    that held its series held every indicator of its pair, 89 KB an alert): the keys and closes the frame's alerts
+    share, and the signal and the message values of the bars the state has not read yet (`from` on: those after `floor`,
+    always the newest bar). Before `from` the signal is 0 and `values` throws: step never reads there, and the loop reads
+    an alert again when its state went back. */
 export function evaluate(a: HeldAlert, f: Frame, state: AlertState | null, limits?: GrammarLimits): { e: Evaluated; prev: AlertState['prev']; floor: string } {
   const c: Calc = f.calc, n = c.n, prev = { ...(state?.prev ?? {}) };
-  const reads = a.conditions.map((cond, k) => readCondition(c, cond, `conditions[${k}]`, { limits, prev }));
+  const keys = f.keys, dataDays = a.reads_flow ? dataDaysOf(c) : null, { from, floor } = tailOf(keys, f.closeMs, dataDays, state);
+  // each condition's signal on the bars from `from` (conditions.ts ReadContext.from), and their AND there
+  const reads = a.conditions.map((cond, k) => readCondition(c, cond, `conditions[${k}]`, { limits, prev, from }));
   let signal: Uint8Array;
-  if (reads.length === 1) signal = reads[0].signal.slice();
+  if (reads.length === 1) signal = reads[0].signal;
   else {
     signal = new Uint8Array(n);
-    for (let i = 0; i < n; i++) { let on = 1; for (let k = 0; k < reads.length; k++) if (reads[k].signal[i] !== 1) { on = 0; break } signal[i] = on }
+    for (let i = from; i < n; i++) { let on = 1; for (let k = 0; k < reads.length; k++) if (reads[k].signal[i] !== 1) { on = 0; break } signal[i] = on }
   }
-  const first = reads[0], C = c.bars.C, keys = f.keys, dataDays = a.reads_flow ? dataDaysOf(c) : null;
-  const { from, floor } = tailOf(keys, f.closeMs, dataDays, state);
+  const first = reads[0], C = c.bars.C;
   const tail: Values[] = [];
   for (let i = from; i < n; i++) tail.push({ close: r12(C[i]), value: first ? at(first.value, i) : null, target: first ? at(first.target, i) : null, time: keys[i] });
   return { e: { keys, closeMs: f.closeMs, signal, values: keptValues(a.alert_id, from, tail), dataDays, intraday: a.reads_flow && a.reads_bars }, prev: Object.keys(prev).length ? prev : undefined, floor };

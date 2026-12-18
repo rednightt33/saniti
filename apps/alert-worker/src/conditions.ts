@@ -289,7 +289,23 @@ export function currentOnlySeries(s: ArrayLike<number | null | undefined>, key: 
   return out;
 }
 
-export interface ReadContext { limits?: GrammarLimits; prev: NonNullable<AlertState['prev']> }
+/** `from`: the first bar whose signal the caller reads (the loop: the bars its state has not read, loop.ts tailOf). A
+    test's signal is then computed on those bars only, from the same series on every bar: each rule of the grammar reads
+    a bar and a known number of bars before it (signalReach), so a bar's signal is the same computed on the bars from
+    `from` minus that reach as on every bar (tests/dialog-contract.test.ts reads every condition both ways). The signal
+    before `from` is 0 and not to be read. Not given: every bar. */
+export interface ReadContext { limits?: GrammarLimits; prev: NonNullable<AlertState['prev']>; from?: number }
+
+/** The bars before a bar that a bound test's signal on it reads: 1 for a comparison, a cross or a channel (the bar
+    before; conditions.ts compare and channel), the window's length more for a test over a window (condition.ts
+    conditionSignal), `within` more for an event read through its window (readCondition). */
+export function signalReach(b: BoundCondition): number {
+  if (b.window) return b.window.length + signalReach(b.window.inner);
+  const w = b.test.kind === 'event' ? Number((b.test as { within?: number }).within ?? 1) : 0;
+  return 1 + (Number.isFinite(w) && w > 0 ? Math.ceil(w) : 0);
+}
+const sliced = (s: ArrayLike<number | null | undefined>, start: number): ArrayLike<number | null | undefined> =>
+  Array.isArray(s) ? s.slice(start) : Array.prototype.slice.call(s, start);
 
 /** A condition on every bar of the Calc (its dates are the timeframe's bar keys). */
 const BOUND = new Map<string, BoundCondition>(), BOUND_MAX = 50_000;
@@ -319,15 +335,22 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
     }
     const memo = new Map<string, ArrayLike<number | null | undefined>>();
     const full = (r: ResolvedSeries) => { let s = memo.get(r.key); if (!s) { s = series(r.ref, r); memo.set(r.key, s) } return s };
-    const raw = conditionSignal(b, full, n);
+    // the bars the signal is computed on: every bar, or (ReadContext.from) the bars the caller reads with the bars before
+    // them the test's rules reach (two more than that: a margin that costs two bars)
+    const start = ctx.from === undefined ? 0 : Math.max(0, Math.min(n, ctx.from) - signalReach(b) - 2), m = n - start;
+    const part = new Map<string, ArrayLike<number | null | undefined>>();
+    const tail = (r: ResolvedSeries) => { let s = part.get(r.key); if (!s) { s = sliced(full(r), start); part.set(r.key, s) } return s };
+    const raw = conditionSignal(b, start ? tail : full, m);
     if (!raw) throw new AlertError('CONDITION_UNAVAILABLE', `${field}.test`, `${field}: this test has no per-bar value (a universe attribute or a cross-section value is read on the screen date only).`);
-    if (n) raw[0] = 0;
-    let signal = raw;
+    if (m && !start) raw[0] = 0;
+    let on = raw;
     if (b.test.kind === 'event') {
       const w = (b.test as { within: number }).within;
-      signal = new Uint8Array(n);
-      for (let i = 0, on = -1e9; i < n; i++) { if (raw[i]) on = i; signal[i] = +(i - on < w) }
+      on = new Uint8Array(m);
+      for (let i = 0, last = -1e9; i < m; i++) { if (raw[i]) last = i; on[i] = +(i - last < w) }
     }
+    let signal = on;
+    if (start) { signal = new Uint8Array(n); const f = Math.min(n, ctx.from as number); signal.set(on.subarray(f - start), f) }
     const t = b.test as { kind: string; rhs?: { value?: number }; signal?: { rhs?: { value?: number } } };
     const rhs = t.kind === 'state' ? t.rhs : t.kind === 'event' ? t.signal?.rhs : undefined;
     const value = b.series.length ? full(b.series[0]) : null;
