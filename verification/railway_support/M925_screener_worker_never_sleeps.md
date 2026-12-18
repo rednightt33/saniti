@@ -168,10 +168,14 @@ never received these requests and sleeps normally.
 2. Your reply says the healthcheck configuration cannot switch these requests off. Our data shows they reached only
    deployments with a healthcheck path. Would a service without a healthcheck path be free of them? We would rather keep
    the healthcheck, as it protects our deploys, so we would also like to know whether there is another way.
-3. You mentioned short ICMP pings leaving the container. We cannot find any ICMP rows for this service in
-   `flows{service=screener-worker}` since 2026-12-17 12:00 UTC. Could you share the timestamps and destinations you see?
+3. You mentioned short ICMP pings leaving the container. We found ICMP only at a container's start (e.g. pattern-worker
+   at 2026-12-18 06:28:58 UTC: replies from 8.8.8.8, 1.1.1.1 and 66.33.22.11 within one second), which looks like your
+   start-up connectivity check, not a periodic one. Could you share the timestamps and destinations of the periodic pings
+   you see on screener-worker?
 4. The current deployment `1574c984` slept at 2026-12-18 06:19:33 UTC and started again at 06:28:58 UTC, with no inbound
-   connection to it in its flows before the start. What can wake a sleeping service other than an inbound request?
+   connection to it in its flows before the start; our pattern-worker, also asleep, started at 06:29:00. Both came 13-15 s
+   after a new deployment of our `edge-bff` went live (06:28:45 UTC), which calls both services. Does a deployment of
+   one service wake the sleeping services it talks to over the private network, even before it sends them a request?
 
 Project `8aef1702-030b-49cb-9df7-5ac2e0a42691`, environment `dev` (`4d3e5af2-302b-4a2e-84e2-7d7476d6ff49`), service
 `screener-worker` (`bad6feef-aba6-4520-b0ad-8be4ed093f1c`).
