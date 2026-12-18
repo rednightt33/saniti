@@ -20,6 +20,6 @@ describe('densePriceAxes', () => {
     expect(PRICE_TICK_DENSITY).toBeGreaterThanOrEqual(1.5);
   });
   it('every chart of the Terminal is made through it (main.ts wraps the module every part creates its charts from)', () => {
-    expect(MAIN).toMatch(/L:ownCharts\(densePriceAxes\(/);
+    expect(MAIN).toMatch(/L:ownCharts\(safeCharts\(densePriceAxes\(/);
   });
 });
