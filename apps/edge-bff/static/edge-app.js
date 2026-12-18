@@ -3392,11 +3392,16 @@ const alertNotices = (() => {
         unread += 1; dot();
         // check round r2 P-03: the open pages (the Alerts page, the Terminal's Alerts panel) read the Log again at once
         document.querySelectorAll("iframe.terminal-frame").forEach(f => { try { f.contentWindow?.postMessage({ source:"edge", type:"alert-fired", event_id:e.event_id }, location.origin); } catch { /* gone */ } });
-        if (toast) { shown.push(e); paint(); }
+        /* UD468 A (the user 2026-12-18, "468 a dan b jalankan"; check round r2 D-07): a firing whose alert sends a browser
+           notification and no toast shows a toast too on a tab being looked at (the person is on EDGE: the notice alone
+           was easy to miss there, and a "Once only" alert was spent on it) */
+        const looked = !document.hidden && document.hasFocus();
+        if (toast || (browser && looked)) { shown.push(e); paint(); }
         /* ERRORS D-08: the firings a tab gets after a long disconnect come at once: they toast (three shown, "+N more"), but
            the sound plays at most once in three seconds and a browser notification at most once in five */
         const t = Date.now(), notice = voice && t - noticeAt > 5000, sound = voice && t - soundAt > 3000;
-        if (notice && browser && typeof Notification !== "undefined" && Notification.permission === "granted" && (document.hidden || !document.hasFocus())) {
+        // UD468 B: the browser notification shows on a tab being looked at too (it was only for a tab not looked at, UD332 5A)
+        if (notice && browser && typeof Notification !== "undefined" && Notification.permission === "granted") {
             noticeAt = t;
             // ERRORS M847: the notice says the date of the data it read (the server's words, as the toast and the Log)
             try { const n = new Notification(`${e.ticker}, ${e.timeframe} · ${e.alert_name}`, { body:`${e.message} · ${dataLine(e)}`, tag:`edge-alert-${e.event_id}` }); n.onclick = () => { window.focus(); openChart(e); n.close(); }; } catch { /* the browser refused */ }
