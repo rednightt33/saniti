@@ -9346,8 +9346,8 @@ in its staleness check.
 
 ### M926 — CI red on `main` `828a40f7` (Backend tests, edge-bff job: 3 of 1,697 failed), all from two other executions (found 2026-12-18 in the CI read at the end of the beta deploy of `a8c41614`; OPEN: their owners, asked, UD454)
 
-- **Symptom:** run `50240906220`, job `edge-bff`: (1) `tests/test_three_f_lab_pages.py`-family
-  `test_no_public_file_carries_a_lab_item_of_the_release_file`: every page bundle (the Terminal's `index-TKTG6DR3.js`,
+- **Symptom:** run `50240906220`, job `edge-bff`: (1) `tests/test_3f_public_bundles.py::
+  test_no_public_file_carries_a_lab_item_of_the_release_file`: every page bundle (the Terminal's `index-TKTG6DR3.js`,
   Backtest, Screener, Radar, Overview, Watchlist, Sector, Corporate Actions, ...) carries "chart_patterns"; (2)
   `tests/test_releases.py::test_an_item_the_shipped_code_names_is_never_lab`: `('indicator', 'I68')` at the lab stage but
   named by `apps/edge-bff/static/edge-session.js`; (3) `tests/test_two_users_every_route.py::test_b_reaches_nothing_of_a_on_any_route`
