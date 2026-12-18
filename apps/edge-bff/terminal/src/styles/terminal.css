@@ -2550,8 +2550,9 @@ a.rl-act{display:inline-grid;place-items:center;color:var(--text-2)}
 /* the message screen: the alert's name above its message (box 7) */
 .al-dlg .al-lab{margin:0 0 6px;font-size:12.5px;color:var(--text-3)}
 .idlg .al-dlg input.al-wide,.al-dlg .al-body > input.al-wide{width:100%;height:36px;margin-bottom:12px}
-/* the lists: every option shown up to the window's height (ERRORS I2-10: the thirteen operators were cut at 360 px) */
-.al-pop{max-height:min(620px,calc(100vh - 16px))}
+/* the lists: every option shown up to the window's height (ERRORS I2-10: the thirteen operators were cut at 360 px; EXEC-ALERT-LINE-GAP:
+   seventeen with Above By and Below By and the reason under them are cut at 620 px, so the window's height alone bounds them) */
+.al-pop{max-height:calc(100vh - 16px)}
 @media (max-width:420px){
   .al-grid{grid-template-columns:minmax(0,1fr);row-gap:6px}
   .al-l{padding-top:2px}
@@ -2586,6 +2587,8 @@ a.rl-act{display:inline-grid;place-items:center;color:var(--text-2)}
 /* the icons of the conditions, triggers, outputs: the mockup's svg.op, 20 px in the text's colour (ERRORS M911) */
 .idlg .al-pick > svg:not(.al-pick-chev),.al-pop-opt > svg,.al-sel.al-fixedbox > svg{width:20px;height:20px;flex:none;color:var(--text)}
 .al-pop-note{padding:8px 10px 4px;border-top:1px solid var(--border);margin-top:4px;color:var(--text-3);font-size:12px;line-height:1.45;max-width:280px}
+/* ALERT_LINE_GAP_MOCKUP box 1: a reason under the options it explains (Above By, Below By), inside its group: no line above it */
+.al-pop-note:not(:last-child){border-top:0;margin-top:0;padding-top:2px}
 /* box 6: the trigger's list 300 px (its lines wrap), the expiration's 272 px, a line before Custom date and its calendar at
    the right; box 7: the placeholders' list under its button, in the dialog (it grows), not over the body that scrolls;
    box 8: the sound's field as wide as its words with the play button beside it */

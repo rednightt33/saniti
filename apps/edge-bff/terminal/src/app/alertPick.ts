@@ -100,6 +100,18 @@ export function pick(opts: readonly PickOpt[], value: string, label: string, onC
     document.body.appendChild(pop);
     pop.style.minWidth = `${Math.round(btn.getBoundingClientRect().width)}px`;
     floatAt(pop, btn, { align: 'left' });
+    /* EXEC-ALERT-LINE-GAP (ALERT_LINE_GAP_MOCKUP box 1; ALERTS_MOCKUP box 3: "tampil sekaligus ... daftar bergulir bila jendela
+       pendek"): a list the room beside its button cuts is shown whole where the window holds it, moved up over the button,
+       and scrolls only in a window too short for it (the 17 conditions of a line at 1440 x 900) */
+    if (pop.scrollHeight > pop.clientHeight + 1) {
+      // the list's own cap (the style sheet's, not the cut floatAt wrote) and its whole height
+      const cut = pop.style.maxHeight; pop.style.maxHeight = '';
+      const cap = parseFloat(getComputedStyle(pop).maxHeight) || Infinity, whole = pop.scrollHeight + (pop.offsetHeight - pop.clientHeight);
+      if (whole <= Math.min(innerHeight - 16, cap)) {
+        const r = pop.getBoundingClientRect(), top = Math.max(8, Math.min(r.top, innerHeight - 8 - whole));
+        pop.style.top = `${parseFloat(pop.style.top || '0') + top - r.top}px`;
+      } else pop.style.maxHeight = cut;
+    }
     const away = (e: PointerEvent) => { if (!pop.contains(e.target as Node) && !btn.contains(e.target as Node)) closePick(false) };
     const moved = () => closePick(false);
     document.addEventListener('pointerdown', away, true); addEventListener('resize', moved);

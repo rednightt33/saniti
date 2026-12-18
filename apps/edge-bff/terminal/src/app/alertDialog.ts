@@ -272,9 +272,9 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     // where the unit can be below 0, with the reason beside them
     const offered = lineOps(src.source, src.unit, gapLines.length > 0), opts: PickOpt[] = [];
     for (const g of LINE_GROUPS) { if (g !== LINE_GROUPS[0]) opts.push({ v: `#${g.label}`, t: g.label, head: true }); for (const x of g.ops) { const m = offered.find(y => y.op === x.op)!; opts.push({ v: x.op, t: x.label, icon: OP_ICONS[x.op], off: m.off }) } }
-    // ALERT_LINE_GAP_MOCKUP box 1: where Above By and Below By are off, the line under the list says why
+    // ALERT_LINE_GAP_MOCKUP box 1: where Above By and Below By are off, the line under them says why
     const gapOff = offered.find(y => GAP_OPS.includes(y.op))?.off;
-    if (gapOff) opts.push({ v: '#gapwhy', t: gapOff, foot: true });
+    if (gapOff) opts.splice(opts.findIndex(x => x.v === 'below_by') + 1, 0, { v: '#gapwhy', t: gapOff, foot: true });
     out.push(pick(opts, c.op, 'Operator', v => {
       c.op = v;
       // Above By / Below By measure from a line: the one chosen when it is one, else the first on the price chart
