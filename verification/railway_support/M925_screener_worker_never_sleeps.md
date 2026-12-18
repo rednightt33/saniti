@@ -132,6 +132,52 @@ periodic HTTP checks (every 30 s, from the host gateway) after the deploy check 
 section 2b says the healthcheck configuration cannot switch the requests off; our data says they reach only deployments
 that have a healthcheck path.
 
+## 2d. Draft of the follow-up reply (English, not sent; prepared 2026-12-18)
+
+**Subject:** Re: Serverless service never sleeps: inbound request every 30 s from the replica's own host gateway
+
+Hello,
+
+Thank you for confirming that the replies count as activity and that our settings are correct. We looked further and
+found something that may help you trace the sender.
+
+**1. The requests started with a platform-side change on 16 Dec, not with a change of ours.**
+We compared the `meta` of our deployments. Up to 2026-12-16 05:01 UTC no deployment has a `healthcheckType` field. From
+2026-12-16 14:32 UTC on, every deployment with a healthcheck path has `healthcheckType: HTTP`, on every service of the
+project (e.g. `edge-bff`: `22fab229` at 05:01 has none, `ec135c2c` at 14:32 has `HTTP`). We did not change any setting
+that day; our config still declares the same healthcheck path (`/ready`) and timeout as before. The first deployment of
+`screener-worker` after that change (`fbe7b073`, 16:14 UTC) is the first one that never slept.
+
+**2. Only deployments with `healthcheckType: HTTP` received the 30-second requests.**
+
+| Deployment of screener-worker | `healthcheckType` | Requests every 30 s from the host gateway | Slept |
+|---|---|---|---|
+| `99489537` and earlier (up to 16 Dec 05:01 UTC) | none | no | yes |
+| `fbe7b073` (16 Dec 16:14 UTC) | HTTP | yes (judged from memory: never idle) | no |
+| `2509c055` (17 Dec 12:57 UTC), `6bf853cc` (17 Dec 18:03 UTC) | HTTP | yes (seen in flows) | no |
+| `1574c984` (18 Dec 05:49 UTC) | HTTP | no | yes |
+
+Our `backtest-worker` (`9156a5c3-c8a4-49b8-9172-ea6eb95157d2`) has no healthcheck path and no `healthcheckType`; it has
+never received these requests and sleeps normally.
+
+**Our questions:**
+
+1. Did the change that added `healthcheckType: HTTP` on 2026-12-16 also start periodic HTTP checks (every 30 s, from the
+   host gateway `fd12:0:8:0:<host>:8000:1`) after the deploy healthcheck passes? If so, on which hosts does it run, and why
+   did deployment `1574c984` not receive them?
+2. Your reply says the healthcheck configuration cannot switch these requests off. Our data shows they reached only
+   deployments with a healthcheck path. Would a service without a healthcheck path be free of them? We would rather keep
+   the healthcheck, as it protects our deploys, so we would also like to know whether there is another way.
+3. You mentioned short ICMP pings leaving the container. We cannot find any ICMP rows for this service in
+   `flows{service=screener-worker}` since 2026-12-17 12:00 UTC. Could you share the timestamps and destinations you see?
+4. The current deployment `1574c984` slept at 2026-12-18 06:19:33 UTC and started again at 06:28:58 UTC, with no inbound
+   connection to it in its flows before the start. What can wake a sleeping service other than an inbound request?
+
+Project `8aef1702-030b-49cb-9df7-5ac2e0a42691`, environment `dev` (`4d3e5af2-302b-4a2e-84e2-7d7476d6ff49`), service
+`screener-worker` (`bad6feef-aba6-4520-b0ad-8be4ed093f1c`).
+
+Thank you.
+
 ## 3. How to read the evidence again (before sending)
 
 The queries, run with the Railway MCP `railql-query` (project and environment above):
