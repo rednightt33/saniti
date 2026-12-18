@@ -181,8 +181,13 @@ test('refusals: a timeframe the publication does not serve 400 TIMEFRAME_UNAVAIL
   assert.equal(four.status, 400);
   assert.deepEqual([four.body.error.code, four.body.error.field, four.body.error.details], ['TIMEFRAME_UNAVAILABLE', 'timeframes', { timeframes: ['4h'], served: ['1D'] }]);
   assert.match(four.body.error.message, /4h.*choose among 1D/);
+  const quarter = await call(port, 'POST', '/v1/patterns', { timeframes: ['15m'], profile: 'strict' }, auth());
+  assert.deepEqual([quarter.status, quarter.body.error.code, quarter.body.error.details], [400, 'TIMEFRAME_UNAVAILABLE', { timeframes: ['15m'], served: ['1D'] }], '15m is a timeframe of the scan (CP63), unserved here');
+  const bad = await call(port, 'POST', '/v1/patterns', { timeframes: ['5m'], profile: 'strict' }, auth());
+  assert.match(bad.body.error.message, /1 to 4 different timeframes of 1D, 4h, 1h, 15m/, 'derived from PATTERN_TFS');
   for (const [body, field] of [[{ timeframes: [], profile: 'strict' }, 'timeframes'], [{ timeframes: ['1D', '1D'], profile: 'strict' }, 'timeframes'],
-    [{ timeframes: ['15m'], profile: 'strict' }, 'timeframes'], [{ timeframes: '1D', profile: 'strict' }, 'timeframes'], [{ timeframes: ['1D'] }, 'profile'],
+    [{ timeframes: ['5m'], profile: 'strict' }, 'timeframes'], [{ timeframes: ['1D', '4h', '1h', '15m', '5m'], profile: 'strict' }, 'timeframes'],
+    [{ timeframes: '1D', profile: 'strict' }, 'timeframes'], [{ timeframes: ['1D'] }, 'profile'],
     [{ timeframes: ['1D'], profile: 'tight' }, 'profile'], [{ timeframes: ['1D'], profile: 'strict', score: 1 }, 'score'], [[], 'body']] as [unknown, string][]) {
     const r = await call(port, 'POST', '/v1/patterns', body, auth());
     assert.equal(r.status, 422, JSON.stringify(body)); assert.deepEqual([r.body.error.code, r.body.error.field], ['INVALID_INPUT', field], JSON.stringify(r.body));
@@ -218,7 +223,8 @@ test('/v1/pattern-bars: one stock\'s newest 250 daily bars, keys as the rows\'; 
   const short = await call(port, 'GET', '/v1/pattern-bars?ticker=SHORT&tf=1D', undefined, auth());
   assert.equal(short.body.t.length, 30, 'what the worker holds');
   for (const [q, status, code, field] of [['ticker=ZZZZ&tf=1D', 404, 'NOT_FOUND', 'ticker'], ['ticker=IHSG&tf=1D', 404, 'NOT_FOUND', 'ticker'],
-    ['ticker=dbl&tf=1D', 422, 'INVALID_INPUT', 'ticker'], ['tf=1D', 422, 'INVALID_INPUT', 'ticker'], ['ticker=DBL&tf=15m', 422, 'INVALID_INPUT', 'tf'],
+    ['ticker=dbl&tf=1D', 422, 'INVALID_INPUT', 'ticker'], ['tf=1D', 422, 'INVALID_INPUT', 'ticker'], ['ticker=DBL&tf=5m', 422, 'INVALID_INPUT', 'tf'],
+    ['ticker=DBL&tf=15m', 400, 'TIMEFRAME_UNAVAILABLE', 'tf'],
     ['ticker=DBL&tf=1h', 400, 'TIMEFRAME_UNAVAILABLE', 'tf'], ['ticker=DBL&tf=1D&from=02%2F03%2F2026', 422, 'INVALID_INPUT', 'from']] as [string, number, string, string][]) {
     const x = await call(port, 'GET', `/v1/pattern-bars?${q}`, undefined, auth());
     assert.equal(x.status, status, q); assert.deepEqual([x.body.error.code, x.body.error.field], [code, field], q);
@@ -254,6 +260,60 @@ test('an intraday timeframe: the 1h scan runs on its frame (loaded on first use)
   // a 4h scan on this publication is refused, naming 4h only
   const four = await call(w.port, 'POST', '/v1/patterns', { timeframes: ['4h', '1h'], profile: 'loose' }, auth());
   assert.deepEqual([four.status, four.body.error.details], [400, { timeframes: ['4h'], served: ['1D', '1h'] }]);
+});
+
+/* EXEC-CHART-PATTERNS PS-R3, CP63 (the user 2026-12-18: "15") and PS-R8, CP68 A ("tight kita exclude untuk time frame di
+   bawah 1 jam"): an `intraday-{tf}` file whose stock TGT has, on 15m and on 1h, the same bars: the tight flag series of
+   apps/edge-bff/chartpatterns/tests/tightflag.test.ts (SYNTHETIC), `per` bars a session `minutes` apart from 09:00 WIB,
+   the sessions ending at the publication's. The worker hands the engine the frame's keys; the engine reads the bar length
+   from them and holds the tight flag back on 15m. */
+function tightCloses(): number[] {
+  const c: number[] = []; for (let i = 0; i < 30; i++) c.push(104 + (i % 4 < 2 ? 0.3 : -0.3));
+  let p = 104;
+  for (const [to, n] of [[106, 10], [104, 10], [100, 4], [130, 8], [121, 5], [145, 8]] as [number, number][]) { const s = (to - p) / n; for (let i = 1; i <= n; i++) c.push(p + s * i); p = to }
+  return c;
+}
+function tightDoc(tf: string, minutes: number, per: number) {
+  const cl = tightCloses(), OFFSET = 7 * 3600, days = walk(1, Math.ceil(cl.length / per)).map(r => r[0] as string);
+  const cols: Record<string, unknown[]> = { t: [], ts: [], o: [], h: [], l: [], c: [], v: [] };
+  cl.forEach((c, k) => {
+    const [y, m, d] = days[Math.floor(k / per)].split('-').map(Number), o = k ? cl[k - 1] : c;
+    cols.t.push('TGT'); cols.ts.push(Date.UTC(y, m - 1, d, 9, (k % per) * minutes) / 1000 - OFFSET);
+    cols.o.push(o); cols.h.push(Math.max(o, c) + 0.2); cols.l.push(Math.min(o, c) - 0.2); cols.c.push(c); cols.v.push(1000);
+  });
+  return { schema_version: 1, dataset: 'intraday', name: `intraday-${tf}`, timeframe: tf, timezone: 'Asia/Jakarta', utc_offset_seconds: OFFSET,
+    bars_per_year: 1215, window_bars: 1500, columns: ['t', 'ts', 'o', 'h', 'l', 'c', 'v'], ...cols,
+    tickers: [{ t: 'TGT', first: cols.ts[0], last: cols.ts[cl.length - 1], rows: cl.length }], sessions: { incomplete: [], before_depth: [] } };
+}
+
+test('15m (CP63): scanned on its frame beside 1h; the same bars give the tight flag on 1h and not on 15m (CP68 A), the other families alike', async () => {
+  const pub = publication();
+  (pub.prices as Record<string, unknown[][]>).TGT = walk(11, 320);
+  (pub.ref as unknown[][]).push(['TGT', 'Tight Co', 'stock', 'Industrials', 'Machinery']);
+  pub.intraday = { '15m': tightDoc('15m', 15, 24), '1h': tightDoc('1h', 60, 6) } as never;
+  const w = await start(pub);
+  const { last } = await scan(w.port, { timeframes: ['15m', '1h'], profile: 'strict' });
+  assert.equal(last.status, 200, JSON.stringify(last.body).slice(0, 300));
+  const r = last.body.result, cur = w.app.state().current!;
+  assert.deepEqual(Object.keys(r.timeframes), ['1h', '15m'], 'in the fixed order');
+  assert.equal(r.timeframes['15m'].data_version, dataVersion('15m', cur.files.price, cur.intraday['15m'].sha256));
+  assert.match(r.timeframes['15m'].as_of, /^2026-10-27 \d\d:\d\d$/);
+  const of = (tf: string) => r.patterns.filter((p: any) => p.ticker === 'TGT' && p.tf === tf);
+  const hour = of('1h'), quarter = of('15m');
+  assert.ok(hour.some((p: any) => p.type === 'bullish_tight_flag'), `1h: ${hour.map((p: any) => p.type)}`);
+  assert.deepEqual(quarter.filter((p: any) => /_tight_flag$/.test(p.type)), [], 'no tight flag on 15m');
+  const rest = (rows: any[]) => rows.filter(p => !/_tight_flag$/.test(p.type)).map(p => [p.type, p.stage, p.close, p.breakout, p.target]).sort();
+  assert.ok(rest(quarter).length > 0, 'the stock is scanned on 15m');
+  assert.deepEqual(rest(quarter), rest(hour), 'every other family the same on both');
+  for (const k of ['t_start', 't_seen']) for (const p of quarter) assert.match(p[k], /^\d{4}-\d\d-\d\d \d\d:\d\d$/);
+  /* the engine itself, on the frame's keys: the bar length it read */
+  const bars = (minutes: number, per: number) => { const d = tightDoc('x', minutes, per); return { T: (d.ts as number[]).map(s => new Date((s + 7 * 3600) * 1000).toISOString().slice(0, 16)), O: d.o as number[], H: d.h as number[], L: d.l as number[], C: d.c as number[], V: d.v as number[] } };
+  assert.equal(scanPatterns(bars(15, 24), FLAG_V0).input.barMinutes, 15); assert.equal(scanPatterns(bars(60, 6), FLAG_V0).input.barMinutes, 60);
+  const b = await call(w.port, 'GET', '/v1/pattern-bars?ticker=TGT&tf=15m', undefined, auth());
+  assert.equal(b.status, 200, JSON.stringify(b.body).slice(0, 200));
+  assert.equal(b.body.tf, '15m'); assert.equal(b.body.t.length, tightCloses().length);
+  assert.deepEqual(b.body.t.slice(0, 3).map((k: string) => k.slice(11)), ['09:00', '09:15', '09:30']);
+  assert.deepEqual(w.app.frames.view().map(v => v.timeframe).sort(), ['15m', '1h']);
 });
 
 test('a scan stopped by a publication swap: its chunks are cancelled in the pool, no thread is killed, its key answers 404 and the next POST scans the new data', async () => {

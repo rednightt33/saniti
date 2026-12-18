@@ -25,8 +25,8 @@ this file holds the rules of the service around them. A change here is a change 
 - Every timeframe of a result carries `data_version` (`patterns.ts` `dataVersion`: the first 32 hex of sha256 of
   `<tf>|<price file sha256>|<intraday-{tf} file sha256, empty for 1D>`). edge-bff derives it from terminal-api's
   `/state` by the same rule; the vectors in `tests/server.test.ts` and edge-bff's `tests/test_pattern_scan.py` are the same.
-- A publication whose daily files are the same advances (its `published_at` and its intraday files follow it): a 4h or 1h
-  file that changed is another data version and another scan; nothing is rebuilt.
+- A publication whose daily files are the same advances (its `published_at` and its intraday files follow it): a 4h, 1h or
+  15m file that changed is another data version and another scan; nothing is rebuilt.
 - After a sleep (Railway puts it to sleep once its `/state` poll pauses, `PATTERN_IDLE_POLL_S`) or a restart, the first
   call finds no publication loaded: `503 SCREENER_NOT_READY` with `Retry-After` until it is (seconds to a minute).
 
