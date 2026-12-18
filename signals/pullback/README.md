@@ -118,6 +118,17 @@ Candle 1) sebelumnya, tanpa batas waktu; tidak = close di bawah risk lebih dulu;
 keduanya sampai akhir data latihan disisihkan. Aturan close ini cocok dengan 37 dari 44 jawaban galeri (label 2R lama 26 dari
 44); rincian `results/candidates_gallery_answers.csv`.
 
+## Drill-down fingerprint per setup (diminta user 2026-12-18, metode menunggu konfirmasi)
+
+User 2026-12-18 (menandai tabel setup dasar / + satu ciri dan hasil label ulang): "Untuk semua setup yang saya remark ini,
+kita akan lakukan drill down. Yang perlu dilakukan drill down adalah konstelasi setiap indikator, setiap value of that
+indikator, profilnya seperti apa across time frame. goal-nya adalah untuk setiap setup tersebut kita benar-benar squeeze out
+every fingerprint, that would enhance and boost setup that saya remark. Goalnya adalah: untuk setiap setup yang di remark,
+finger print spt apa yang tendensinya berhasil/ alpha? Also di HTML maksudnya median works dan tidak works apa ya? Feel free
+untuk konfirmasi dan tanyakan dulu apabila masih ada yang belum jelas/ amigu/ kamu pikir punya cara better". Usulan agent dan
+pertanyaannya: di jawaban sesi 2026-12-18 (peta nilai per indikator per timeframe, aturan kombinasi 2–3 ciri, dan cek
+konfirmasi di bagian akhir data latihan sebelum uji akhir).
+
 ## Item tertunda (user 2026-12-17)
 
 - **Divergence di timeframe lebih kecil sebelum tembus Candle A** (user 2026-12-17: "kalau di time frame misalkan 1 jam dia
