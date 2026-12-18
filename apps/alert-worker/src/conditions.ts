@@ -32,7 +32,7 @@ import { ScreenerError } from '../../edge-bff/screener/src/core/errors.ts';
 import { FLOW_BY_ID, readsFlow } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import { resolveSeries } from '../../edge-bff/screener/src/core/metrics.ts';
 import type { ResolvedSeries, TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
-import { GRAMMAR_DEFAULTS, checkTest, flowRefs, seriesOfRef } from '../../backtest-worker/src/grammar.ts';
+import { GRAMMAR_DEFAULTS, checkTest, flowRefs, seriesOfRef, trimFlowShare } from '../../backtest-worker/src/grammar.ts';
 import type { GrammarLimits } from '../../backtest-worker/src/grammar.ts';
 import { hasD } from '../../backtest-worker/src/pit/evaluate.ts';
 import { isD } from '../../backtest-worker/src/pit/spec.ts';
@@ -255,6 +255,8 @@ export function checkConditions(conditions: unknown, limits: GrammarLimits = GRA
 export function releaseCalc(c: Calc): void {
   c.memo.clear(); c.seriesMemo.clear(); c.flowMemo.clear();
   SERIES_OF.delete(c); DATA_DAYS.delete(c);
+  // the Flow lines computed for them are in the shared memo; the rankings they were computed from go
+  if (c.meta.flowShare) trimFlowShare(c.meta.flowShare);
 }
 
 /** One condition on every bar: its signal and, for the message, its subject and its other side per bar. */
