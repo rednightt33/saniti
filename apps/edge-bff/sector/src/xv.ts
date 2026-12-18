@@ -22,6 +22,7 @@ import { morph, morphOne, morphing } from './morph.ts';
 import { labelInk } from './charts.ts';
 import type { StocksFile } from './types.ts';
 import { secC } from './sector-colors.ts';
+import { QUAD_CORNERS, QUAD_HUE } from './quad-colors.ts';
 export { secC };
 
 type N = M.N;
@@ -30,7 +31,7 @@ const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
    ink and told from the others by its dash (PD) and its end label; the old blue, amber, violet and green were sector colours */
 export const PC = ['var(--text)', 'var(--text-2)', 'var(--text)', 'var(--text-2)'];
 export const PD = ['', '6 3', '2 2', '8 3 2 3'];
-export const QC: Record<string, string> = { Leading: 'var(--up)', Weakening: 'var(--amber-500,#d97706)', Lagging: 'var(--down)', Improving: 'var(--blue)' };
+export const QC: Readonly<Record<string, string>> = QUAD_HUE;          // UD450 B f: the tab's one quadrant palette (quad-colors.ts)
 
 /* ===================== the window ===================== */
 export interface XEls {
@@ -624,7 +625,7 @@ export function scatterChart(x: XV, box: HTMLElement, o: XScatOpts) {
   box.insertAdjacentHTML('afterbegin', `<svg width="${Wd}" height="${H}" role="img" aria-label="${esc(x.el.cht.textContent || 'Chart')}"></svg>`);
   const sv = box.querySelector(':scope > svg') as SVGSVGElement;
   ax = axHover(sv, [P.L, P.R]);
-  const QC = ['var(--up)', 'var(--amber-500,#d97706)', 'var(--down)', 'var(--blue)'], QO = [0.06, 0.06, 0.05, 0.05];
+  const QC = QUAD_CORNERS, QO = [0.06, 0.06, 0.05, 0.05];
   const ink = (k: Ink) => {
     const pts = shown(), sel = o.sel?.() || null, X = k.X, Y = k.Y;
     const cx = o.cx ?? 0, cy = o.cy ?? 0;

@@ -9,11 +9,13 @@ import { axisTicks, hotWire, putSvg, scatter, type Ink } from '../scat.ts';
 import { axHover, stepDecimals, winTicks } from '../../../shared/chart-zoom.ts';
 import { W } from '../words.ts';
 import { secC } from '../sector-colors.ts';
+import { QUAD_HUE, angHue } from '../quad-colors.ts';
 
-/* one hue per quadrant (the prototype's Rotation colours, as tokens) */
-const QC: Record<M.Quad, string> = { Leading: 'var(--up)', Weakening: 'var(--amber-400)', Lagging: 'var(--down)', Improving: 'var(--blue)' };
+/* one hue per quadrant (the prototype's Rotation colours, as tokens): the tab's one palette with the windows (UD450 B f,
+   quad-colors.ts); the quadrants' tints are mixed from it */
+const QC: Readonly<Record<M.Quad, string>> = QUAD_HUE;
 const QT: Record<M.Quad, string> = { Leading: 'var(--green-tag)', Weakening: 'var(--amber-tag)', Lagging: 'var(--red-tag)', Improving: 'var(--blue-tag)' };
-const QB: Record<M.Quad, string> = { Leading: 'color-mix(in srgb,var(--up) 7%,transparent)', Weakening: 'color-mix(in srgb,var(--amber-400) 8%,transparent)', Lagging: 'color-mix(in srgb,var(--down) 6%,transparent)', Improving: 'color-mix(in srgb,var(--blue) 6%,transparent)' };
+const QB: Record<M.Quad, string> = { Leading: `color-mix(in srgb,${QC.Leading} 7%,transparent)`, Weakening: `color-mix(in srgb,${QC.Weakening} 8%,transparent)`, Lagging: `color-mix(in srgb,${QC.Lagging} 6%,transparent)`, Improving: `color-mix(in srgb,${QC.Improving} 6%,transparent)` };
 /** UD288 B (the owner 2026-12-16: "288 = B") and the owner's rule for the Rotation map window (2026-12-13: "its card's own
     selected state (quadrant colours, chosen sector large and bold with a strong tail, others faded), no opsi 2"): how a
     chosen sector and the others look on the Rotation map, one rule for the card (rotA) and its window (xv-rot.ts rmWin).
@@ -279,7 +281,7 @@ export const rotD: Card = {
     const v = D.names.map(nm => ({ nm, m: M.move(Kc.rot[nm], K, LB), q: Kc.q[nm][K] as M.Quad })).filter(x => x.m) as { nm: string; m: NonNullable<ReturnType<typeof M.move>>; q: M.Quad }[];
     const mx = Math.max(...v.map(x => x.m.sp)) || 1;
     v.sort((p, q) => (S.cmpS === 'sp' ? q.m.sp - p.m.sp : p.m.deg - q.m.deg));
-    const CMPC = (deg: number) => (deg < 90 ? 'var(--up)' : deg < 180 ? 'var(--blue)' : deg < 270 ? 'var(--down)' : 'var(--amber-400)');
+    const CMPC = angHue;
     el.innerHTML = H3(W.rotD.title, W.rotD.sub(NW, M.dateIn(D.dates[K], D.ref)), SEG('w', W.rotD.window, [[1, '1W'], [2, '2W'], [4, '4W']], NW) + SEG('s', W.rotD.sort, [['ang', W.rotD.angle], ['sp', W.rotD.speed]], S.cmpS), c.win ? null : 'rotD')
       + `<div class="cmp">${v.map(x => {
         const L2 = 10 + (22 * x.m.sp) / mx, col = CMPC(x.m.deg), a0 = (x.m.deg * Math.PI) / 180, ex = 40 + L2 * Math.cos(a0), ey = 40 - L2 * Math.sin(a0);

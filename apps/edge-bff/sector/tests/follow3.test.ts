@@ -49,3 +49,30 @@ describe('UD449 B: a window opens with every sector its card highlights chosen',
     expect(windowsSrc).toMatch(/openXv\(xd, page, host, from, card\.id, card\.hi\?\.\(page\) \?\? \[\]\)/);
   });
 });
+
+/* ---------- UD450 B f: one quadrant palette for the Rotation cards and their windows ---------- */
+import { QUAD_CORNERS, QUAD_HUE, angHue } from '../src/quad-colors.ts';
+import { QC as XV_QC } from '../src/xv.ts';
+import rotSrc from '../src/cards/rot.ts?raw';
+import xvSrc from '../src/xv.ts?raw';
+import xvRotSrc from '../src/xv-rot.ts?raw';
+
+describe('UD450 B f: one quadrant palette', () => {
+  it('Weakening is --amber-500 (#d9890e) for the card and the window alike; the other three as before', () => {
+    expect(QUAD_HUE).toEqual({ Leading: 'var(--up)', Weakening: 'var(--amber-500)', Lagging: 'var(--down)', Improving: 'var(--blue)' });
+    expect(XV_QC).toBe(QUAD_HUE);                                              // the window's tags and map read the same object
+    expect(QUAD_CORNERS).toEqual([QUAD_HUE.Leading, QUAD_HUE.Weakening, QUAD_HUE.Lagging, QUAD_HUE.Improving]);
+  });
+  it('the compass colours a move by its angle with the same hues', () => {
+    expect([10, 95, 200, 300].map(angHue)).toEqual([QUAD_HUE.Leading, QUAD_HUE.Improving, QUAD_HUE.Lagging, QUAD_HUE.Weakening]);
+  });
+  it('no Rotation drawing writes a quadrant hue of its own: the card, the window and its scatter read the palette', () => {
+    for (const [name, src] of [['cards/rot.ts', rotSrc], ['xv.ts', xvSrc], ['xv-rot.ts', xvRotSrc]] as const) {
+      expect(src, name).not.toMatch(/var\(--amber-[0-9]/);
+      expect(src, name).toMatch(/quad-colors\.ts/);
+    }
+    expect(rotSrc).toMatch(/const QC: Readonly<Record<M\.Quad, string>> = QUAD_HUE;/);
+    expect(rotSrc).toMatch(/const CMPC = angHue;/);
+    expect(xvRotSrc).toMatch(/const angC = angHue;/);
+  });
+});

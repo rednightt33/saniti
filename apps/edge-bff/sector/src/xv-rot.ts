@@ -11,6 +11,7 @@
 import * as M from './model.ts';
 import { calc, shown } from './ctx.ts';
 import { mapDate, ROT_SEL, rotFill } from './cards/rot.ts';
+import { angHue } from './quad-colors.ts';
 import { esc } from './ui.ts';
 import { W, byWeight } from './words.ts';
 import { addTo, pickOf, isHi, anyHi, chosenOf, dropLine, lineKind, secC, seedSort, seedExtra, choose, colOf, legend, qTag, QC, railWire, scatterChart, seg, stocksOf, sw, table, tdNum, tdText, tdTicker, type XDef, type XPoint, type XV } from './xv.ts';
@@ -22,7 +23,7 @@ const dl = (D: M.Data, i: number) => M.dateIn(D.dates[i], D.ref);
 /** a stock's rotation against the market (the same measure as the sectors', model.ts rotation), once per closes array */
 const ROT = new WeakMap<N[], { rs: N[]; mom: N[] }>();
 const rotOf = (c: N[], IH: N[]) => { let g = ROT.get(c); if (!g) { g = M.rotation(c, IH); ROT.set(c, g) } return g };
-const angC = (deg: number) => (deg < 90 ? 'var(--up)' : deg < 180 ? 'var(--blue)' : deg < 270 ? 'var(--down)' : 'var(--amber-400,#f59e0b)');
+const angC = angHue;                                // UD450 B f: the card's compass colours (quad-colors.ts)
 const secCol = (D: M.Data, st: { sel: string; extra: string[] }) => ({ k: 'n', label: 'Sector', w: 122, l: true, txt: true, html: (r: any) => tdText(`${sw(colOf(st, r.n))}${esc(D.short(r.n))}`) });
 const stkSec = (D: M.Data, st: { sel: string; extra: string[] }) => ({ k: 'sec', label: 'Sector', w: 96, l: true, txt: true, html: (r: any) => tdText(`${sw(colOf(st, r.sec))}${esc(D.short(r.sec))}`) });
 const tdQ = (q: M.Quad | null) => tdText(qTag(q));
