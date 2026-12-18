@@ -664,7 +664,7 @@ names what to measure.
   (the platform put it to sleep); the log leaves out the requests that keep it awake (health and readiness probes).
 - **Detect (measured).** For every service with `sleepApplication: true` in `.railway/railway.ts`, the platform's memory
   metric has gaps (asleep) over a quiet night; where it has none, its network flows name what reached it.
-- **Examples.** M923 (screener-worker awake 16-18 Dec: a request every 30 s from the Railway host's own gateway, not in the
+- **Examples.** M925 (screener-worker awake 16-18 Dec: a request every 30 s from the Railway host's own gateway, not in the
   worker's log).
 
 ## Index
@@ -929,7 +929,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M919 | The Alerts page imported a Terminal source its Docker build stage does not copy; the beta's image build stopped | KS-24, KS-27 |
 | M920 | Pattern Scan: the chart kept the previous row's texts while a new row's candles loaded or were refused (found by the user) | KS-11 |
 | M921 | Pattern Scan: the heatmap's last row cut when its filter row wrapped; the page moved under the table's arrow keys | KS-05, KS-10 |
-| M923 | screener-worker never slept for 37 hours: a request every 30 s from the Railway host, not in its log (found by the user) | KS-39 |
+| M925 | screener-worker never slept for 37 hours: a request every 30 s from the Railway host, not in its log (found by the user) | KS-39 |
 
 ### Checker findings with no ERRORS entry
 

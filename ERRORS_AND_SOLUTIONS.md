@@ -9188,7 +9188,7 @@ in its staleness check.
 - **Lesson:** a push that cancels the previous run hides the previous commit's reds; the CI read at the end of a work reads
   the newest full run and names every red, its owner and its fix.
 
-### M923 — screener-worker never slept from 16 Dec 16:14 UTC to 18 Dec 05:50 UTC: a request every 30 s from the Railway host itself (found 2026-12-18 by the user, the memory chart; root cause partly verified; the fix asked, UD452)
+### M925 — screener-worker never slept from 16 Dec 16:14 UTC to 18 Dec 05:50 UTC: a request every 30 s from the Railway host itself (found 2026-12-18 by the user, the memory chart; root cause partly verified; the fix asked, UD454; numbered M923 and UD452 on the session branch until the merge of `main` `828a40f7`, which had taken those ids)
 
 - **Symptom:** the user (2026-12-18, a screenshot of the Railway memory chart): "Hampir tidak pernah tidur. As if screener
   dilakukan non-stop tanpa berhenti." The service's memory never drops to zero after 16 Dec; 1.54 GB held without a break
@@ -9217,14 +9217,14 @@ in its staleness check.
   see, with no measurement of the outcome (no check reads whether a sleep-enabled service sleeps): the same can hit every
   service with `sleepApplication: true` (screener-worker, pattern-worker, backtest-worker, broker-pnl-worker,
   market-python-sandbox, telegram-trigger) and any later one (KNOWN SLOP KS-39).
-- **Solution:** not built; options asked (UD452): a daily sleep check derived from `.railway/railway.ts`, the workers
+- **Solution:** not built; options asked (UD454): a daily sleep check derived from `.railway/railway.ts`, the workers
   counting their health requests, a Railway support thread with the evidence; the redeploy of 18 Dec (`1574c984`) ended
   it for now (TEMPORARY: a later replica can receive the requests again).
-- **Status:** asked 2026-12-18 (UD452). The replica of 18 Dec (`1574c984`) slept at 06:19:33 UTC (log `stop`, status
+- **Status:** asked 2026-12-18 (UD454). The replica of 18 Dec (`1574c984`) slept at 06:19:33 UTC (log `stop`, status
   `SLEEPING`, memory 0), about 10 minutes after its poll paused at 06:08:55, with no 30 s request since its deploy checks.
   The user (2026-12-18): "dengan opsi A sekarang, apakah masalahnya bisa selesai? ... Opsi C bisa dibuat, siapkan draft
   emailnya dan documentations necessary, nanti." Option C prepared, not sent:
-  `verification/railway_support/M923_screener_worker_never_sleeps.md` (the draft to Railway and its evidence, with
+  `verification/railway_support/M925_screener_worker_never_sleeps.md` (the draft to Railway and its evidence, with
   `2509c055`'s requests from 12:58:30 while its deploy checks ran to 12:58:52; no domain, TCP proxy or monitor read on
   the service). Option A answered: it detects, it does not stop the requests. The user then pasted an answer about the service (2026-12-18): replies
   to inbound connections are outbound packets and count as activity (agreed: the egress replies every 30 s), the settings
