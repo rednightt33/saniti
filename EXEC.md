@@ -26251,7 +26251,9 @@ Permintaan user 2026-12-17: "Susun rencana eksekusi"; go user 2026-12-17: "Go 1A
   (deployment `f06802b6`, SUCCESS). Build image beta (deployment `f3147bdc`) gagal di tahap halaman Alerts: halaman itu
   mengimpor file Terminal yang tidak disalin tahapnya (ERRORS M919, dari `9aa68870`); beta tetap di `05453e2b`.
   Diperbaiki di `57f3f3bd` (kata kondisi dan nama gambar pindah ke `shared/alert-words.ts`; pemeriksa tahap build halaman
-  `scripts/check_image_imports.mjs --stages` dengan tesnya), lalu didorong ke `main` dalam konfirmasi deploy yang sama.
+  `scripts/check_image_imports.mjs --stages` dengan tesnya), lalu didorong ke `main` dalam konfirmasi deploy yang sama:
+  beta `8f91c5e7` SUCCESS di `4de55dc4` (05:35 UTC); live tetap `6c739f7f`; alert-worker tidak di-upload ulang (tidak ada
+  file image-nya yang berubah). ERRORS M900-M919 kini "on the beta since `4de55dc4`", semuanya diuji penulisnya saja.
 
 ## EXEC-REFINE-17DEC — perapian modul yang sudah ada, bukan fitur baru (dibuka user 2026-12-17; dijalankan sejak 2026-12-17 dengan go user, di branch sesi)
 

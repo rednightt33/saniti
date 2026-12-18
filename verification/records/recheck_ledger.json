@@ -34017,7 +34017,7 @@
     }
    ],
    "tested_out_by": "agents_20261218-alerts-r1 (5 agents Sonnet 5.5 high)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "034d9525",
@@ -34091,7 +34091,7 @@
     }
    ],
    "tested_out_by": "agents_20261218-alerts-r1 (5 agents Sonnet 5.5 high)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "034d9525",
@@ -35356,7 +35356,7 @@
     "034d9525"
    ],
    "fix_note": "ERRORS M900",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M900 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -35391,7 +35391,7 @@
     "034d9525"
    ],
    "fix_note": "ERRORS M900",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M900 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -35426,7 +35426,7 @@
     "034d9525"
    ],
    "fix_note": "ERRORS M900",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M900 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -35462,7 +35462,7 @@
     "0d78c6e2"
    ],
    "fix_note": "ERRORS M901",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M901 Status (the tests named there); the rest after agents_20261218-alerts-r1 by its author only",
    "status": "waiting",
    "open_row": "",
@@ -35497,7 +35497,7 @@
     "3cabddab"
    ],
    "fix_note": "ERRORS M908",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M908 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -35533,7 +35533,7 @@
     "9aa68870"
    ],
    "fix_note": "ERRORS M908",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M908 Status (the tests named there); the rest after agents_20261218-alerts-r1 by its author only",
    "status": "waiting",
    "open_row": "",
@@ -35568,7 +35568,7 @@
     "034d9525"
    ],
    "fix_note": "ERRORS M900",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M900 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -35604,7 +35604,7 @@
     "0d78c6e2"
    ],
    "fix_note": "ERRORS M900",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M900 Status (the tests named there); the rest after agents_20261218-alerts-r1 by its author only",
    "status": "waiting",
    "open_row": "",
@@ -35639,7 +35639,7 @@
     "034d9525"
    ],
    "fix_note": "ERRORS M900",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M900 Status (the tests named there)",
    "status": "partly",
    "open_row": "",
@@ -35674,7 +35674,7 @@
     "034d9525"
    ],
    "fix_note": "ERRORS M901",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M901 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -35735,7 +35735,7 @@
     "a2f87a81"
    ],
    "fix_note": "ERRORS M901",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M901 Status (the tests named there); the rest after agents_20261218-alerts-r1 by its author only",
    "status": "waiting",
    "open_row": "",
@@ -35770,7 +35770,7 @@
     "034d9525"
    ],
    "fix_note": "ERRORS M901",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M901 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -35805,7 +35805,7 @@
     "8bcc161f"
    ],
    "fix_note": "ERRORS M909; the user's decision UD346 B (2026-12-18)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_alerts.py (the once rule; no cap for everyone)",
    "status": "fixed",
    "open_row": "",
@@ -35840,7 +35840,7 @@
     "034d9525"
    ],
    "fix_note": "ERRORS M901",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M901 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -35875,7 +35875,7 @@
     "034d9525"
    ],
    "fix_note": "ERRORS M902",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M902 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -35911,7 +35911,7 @@
     "a2f87a81"
    ],
    "fix_note": "ERRORS M902",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M902 Status (the tests named there); the rest after agents_20261218-alerts-r1 by its author only",
    "status": "waiting",
    "open_row": "",
@@ -35946,7 +35946,7 @@
     "8bcc161f"
    ],
    "fix_note": "ERRORS M909; the user's decision UD347 C (2026-12-18)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_alerts.py (the once rule; no cap for everyone)",
    "status": "fixed",
    "open_row": "",
@@ -35981,7 +35981,7 @@
     "034d9525"
    ],
    "fix_note": "ERRORS M902",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M902 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -36017,7 +36017,7 @@
     "a2f87a81"
    ],
    "fix_note": "ERRORS M902",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M902 Status (the tests named there); the rest after agents_20261218-alerts-r1 by its author only",
    "status": "waiting",
    "open_row": "",
@@ -36052,7 +36052,7 @@
     "034d9525"
    ],
    "fix_note": "ERRORS M903",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M903 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -36087,7 +36087,7 @@
     "09073a22"
    ],
    "fix_note": "ERRORS M903",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M903 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -36123,7 +36123,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M905",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M905 Status (the tests named there); the rest after agents_20261218-alerts-r1 by its author only",
    "status": "waiting",
    "open_row": "",
@@ -36158,7 +36158,7 @@
     "09073a22"
    ],
    "fix_note": "ERRORS M903",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M903 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -36193,7 +36193,7 @@
     "09073a22"
    ],
    "fix_note": "ERRORS M904",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M904 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -36229,7 +36229,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M904",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M904 Status (the tests named there); the rest after agents_20261218-alerts-r1 by its author only",
    "status": "waiting",
    "open_row": "",
@@ -36265,7 +36265,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M903",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M903 Status (the tests named there); the rest after agents_20261218-alerts-r1 by its author only",
    "status": "waiting",
    "open_row": "",
@@ -36300,7 +36300,7 @@
     "09073a22"
    ],
    "fix_note": "ERRORS M904",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M904 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -36335,7 +36335,7 @@
     "09073a22"
    ],
    "fix_note": "ERRORS M904",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M904 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -36370,7 +36370,7 @@
     "09073a22"
    ],
    "fix_note": "ERRORS M904",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M904 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -36406,7 +36406,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M903",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M903 Status (the tests named there); the rest after agents_20261218-alerts-r1 by its author only",
    "status": "waiting",
    "open_row": "",
@@ -36441,7 +36441,7 @@
     "09073a22"
    ],
    "fix_note": "ERRORS M904",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M904 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -36477,7 +36477,7 @@
     "83f6b629"
    ],
    "fix_note": "ERRORS M906",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M906 Status (the tests named there); the rest after agents_20261218-alerts-r1 by its author only",
    "status": "waiting",
    "open_row": "",
@@ -36512,7 +36512,7 @@
     "09073a22"
    ],
    "fix_note": "ERRORS M906",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M906 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -36548,7 +36548,7 @@
     "83f6b629"
    ],
    "fix_note": "ERRORS M906",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M906 Status (the tests named there); the rest after agents_20261218-alerts-r1 by its author only",
    "status": "waiting",
    "open_row": "",
@@ -36583,7 +36583,7 @@
     "09073a22"
    ],
    "fix_note": "ERRORS M906",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M906 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -36618,7 +36618,7 @@
     "9aa68870"
    ],
    "fix_note": "ERRORS M907",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M907 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -36654,7 +36654,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M907",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M907 Status (the tests named there); the rest after agents_20261218-alerts-r1 by its author only",
    "status": "waiting",
    "open_row": "",
@@ -36689,7 +36689,7 @@
     "4ac16866"
    ],
    "fix_note": "ERRORS M907",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M907 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -36724,7 +36724,7 @@
     "9aa68870"
    ],
    "fix_note": "ERRORS M907",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M907 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -36759,7 +36759,7 @@
     "9aa68870"
    ],
    "fix_note": "ERRORS M907",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M907 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -36795,7 +36795,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M907",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M907 Status (the tests named there); the rest after agents_20261218-alerts-r1 by its author only",
    "status": "waiting",
    "open_row": "",
@@ -36830,7 +36830,7 @@
     "4ac16866"
    ],
    "fix_note": "ERRORS M907",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M907 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -36865,7 +36865,7 @@
     "4ac16866"
    ],
    "fix_note": "ERRORS M907",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M907 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -36900,7 +36900,7 @@
     "4ac16866"
    ],
    "fix_note": "ERRORS M907",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M907 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -36935,7 +36935,7 @@
     "9aa68870"
    ],
    "fix_note": "ERRORS M907",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M907 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -36970,7 +36970,7 @@
     "4ac16866"
    ],
    "fix_note": "ERRORS M907",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M907 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -37005,7 +37005,7 @@
     "9aa68870"
    ],
    "fix_note": "ERRORS M907",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M907 Status (the tests named there)",
    "status": "fixed",
    "open_row": "",
@@ -37064,7 +37064,7 @@
     "09073a22"
    ],
    "fix_note": "apps/edge-bff/terminal/src/app/alertDialog.ts, alertPick.ts, indicators.ts, drawings.ts, terminal.css; static/edge-app.js, index.html; app/alerts.py (alert_email, notify.schedule)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: rail_check.mjs (the legend menu, the lists above the dialog, the Notifications screen), Terminal vitest, look_check11 (its one old failure), tests/test_alerts.py, test_alerts_page.py",
    "status": "checked",
    "open_row": "",
@@ -37090,7 +37090,7 @@
     "4ac16866"
    ],
    "fix_note": "apps/edge-bff/alerts/src/app.ts, model.ts, api.ts, types.ts, styles/alerts.css, index.html; app/alerts.py (drawing_kinds, plan_limited, the log total and paging)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: page_check.mjs (four widths and dark), the page vitest, tests/test_alerts.py",
    "status": "checked",
    "open_row": "",
@@ -37115,7 +37115,7 @@
     "8bcc161f"
    ],
    "fix_note": "apps/edge-bff/app/alerts.py apply; ALERTS_RULES.md",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_alerts.py",
    "status": "checked",
    "open_row": "",
@@ -37140,7 +37140,7 @@
     "8bcc161f"
    ],
    "fix_note": "apps/edge-bff/app/alerts.py _email, app/config.py; ALERTS_RULES.md",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_alerts.py",
    "status": "checked",
    "open_row": "",
@@ -37167,7 +37167,7 @@
     "83f6b629"
    ],
    "fix_note": "ERRORS M910",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M910",
    "status": "waiting",
    "open_row": "",
@@ -37194,7 +37194,7 @@
     "83f6b629"
    ],
    "fix_note": "ERRORS M910",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M910",
    "status": "waiting",
    "open_row": "",
@@ -37221,7 +37221,7 @@
     "83f6b629"
    ],
    "fix_note": "ERRORS M910",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M910",
    "status": "waiting",
    "open_row": "",
@@ -37248,7 +37248,7 @@
     "83f6b629"
    ],
    "fix_note": "ERRORS M910",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M910",
    "status": "waiting",
    "open_row": "",
@@ -37275,7 +37275,7 @@
     "83f6b629"
    ],
    "fix_note": "ERRORS M910",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M910",
    "status": "waiting",
    "open_row": "",
@@ -37302,7 +37302,7 @@
     "0d78c6e2"
    ],
    "fix_note": "ERRORS M914",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M914",
    "status": "waiting",
    "open_row": "",
@@ -37329,7 +37329,7 @@
     "0d78c6e2"
    ],
    "fix_note": "ERRORS M914",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M914",
    "status": "waiting",
    "open_row": "",
@@ -37356,7 +37356,7 @@
     "0d78c6e2"
    ],
    "fix_note": "ERRORS M914",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M914",
    "status": "waiting",
    "open_row": "",
@@ -37383,7 +37383,7 @@
     "0d78c6e2"
    ],
    "fix_note": "ERRORS M914",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M914",
    "status": "waiting",
    "open_row": "",
@@ -37410,7 +37410,7 @@
     "0d78c6e2"
    ],
    "fix_note": "ERRORS M914",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M914",
    "status": "waiting",
    "open_row": "",
@@ -37437,7 +37437,7 @@
     "0d78c6e2"
    ],
    "fix_note": "ERRORS M914",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M914",
    "status": "waiting",
    "open_row": "",
@@ -37489,7 +37489,7 @@
     "0d78c6e2"
    ],
    "fix_note": "ERRORS M914",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M914",
    "status": "waiting",
    "open_row": "",
@@ -37516,7 +37516,7 @@
     "a2f87a81"
    ],
    "fix_note": "ERRORS M915",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M915",
    "status": "waiting",
    "open_row": "",
@@ -37543,7 +37543,7 @@
     "a2f87a81"
    ],
    "fix_note": "ERRORS M915",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M915",
    "status": "waiting",
    "open_row": "",
@@ -37570,7 +37570,7 @@
     "a2f87a81"
    ],
    "fix_note": "ERRORS M915",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M915",
    "status": "waiting",
    "open_row": "",
@@ -37597,7 +37597,7 @@
     "a2f87a81"
    ],
    "fix_note": "ERRORS M915",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M915",
    "status": "waiting",
    "open_row": "",
@@ -37624,7 +37624,7 @@
     "a2f87a81"
    ],
    "fix_note": "ERRORS M915",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M915",
    "status": "waiting",
    "open_row": "",
@@ -37651,7 +37651,7 @@
     "a2f87a81"
    ],
    "fix_note": "ERRORS M915",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M915",
    "status": "waiting",
    "open_row": "",
@@ -37678,7 +37678,7 @@
     "a2f87a81"
    ],
    "fix_note": "ERRORS M915",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M915",
    "status": "waiting",
    "open_row": "",
@@ -37705,7 +37705,7 @@
     "a2f87a81"
    ],
    "fix_note": "ERRORS M915",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M915",
    "status": "waiting",
    "open_row": "",
@@ -37732,7 +37732,7 @@
     "a2f87a81"
    ],
    "fix_note": "ERRORS M915",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M915",
    "status": "waiting",
    "open_row": "",
@@ -37759,7 +37759,7 @@
     "a2f87a81"
    ],
    "fix_note": "ERRORS M915",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M915",
    "status": "waiting",
    "open_row": "",
@@ -37786,7 +37786,7 @@
     "a2f87a81"
    ],
    "fix_note": "ERRORS M915",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M915",
    "status": "waiting",
    "open_row": "",
@@ -37813,7 +37813,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M916",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M916",
    "status": "waiting",
    "open_row": "",
@@ -37840,7 +37840,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M916",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M916",
    "status": "waiting",
    "open_row": "",
@@ -37867,7 +37867,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M916",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M916",
    "status": "waiting",
    "open_row": "",
@@ -37894,7 +37894,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M916",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M916",
    "status": "waiting",
    "open_row": "",
@@ -37921,7 +37921,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M916",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M916",
    "status": "waiting",
    "open_row": "",
@@ -37948,7 +37948,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M916",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M916",
    "status": "waiting",
    "open_row": "",
@@ -37975,7 +37975,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M916",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M916",
    "status": "waiting",
    "open_row": "",
@@ -38002,7 +38002,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M916",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M916",
    "status": "waiting",
    "open_row": "",
@@ -38029,7 +38029,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M916",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M916",
    "status": "waiting",
    "open_row": "",
@@ -38056,7 +38056,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M916",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M916",
    "status": "waiting",
    "open_row": "",
@@ -38108,7 +38108,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M916",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M916",
    "status": "waiting",
    "open_row": "",
@@ -38135,7 +38135,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M916",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M916",
    "status": "waiting",
    "open_row": "",
@@ -38162,7 +38162,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M917",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M917",
    "status": "waiting",
    "open_row": "",
@@ -38189,7 +38189,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M917",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M917",
    "status": "waiting",
    "open_row": "",
@@ -38216,7 +38216,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M917",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M917",
    "status": "waiting",
    "open_row": "",
@@ -38243,7 +38243,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M917",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M917",
    "status": "waiting",
    "open_row": "",
@@ -38270,7 +38270,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M917",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M917",
    "status": "waiting",
    "open_row": "",
@@ -38297,7 +38297,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M917",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M917",
    "status": "waiting",
    "open_row": "",
@@ -38324,7 +38324,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M917",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M917",
    "status": "waiting",
    "open_row": "",
@@ -38351,7 +38351,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M917",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M917",
    "status": "waiting",
    "open_row": "",
@@ -38378,7 +38378,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M917",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M917",
    "status": "waiting",
    "open_row": "",
@@ -38405,7 +38405,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M917",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M917",
    "status": "waiting",
    "open_row": "",
@@ -38432,7 +38432,7 @@
     "6cca8638"
    ],
    "fix_note": "ERRORS M917",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see ERRORS M917",
    "status": "waiting",
    "open_row": "",
@@ -38449,7 +38449,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "6cca8638"
@@ -38476,7 +38476,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "6cca8638"
@@ -38503,7 +38503,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "6cca8638"
@@ -38611,7 +38611,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "9f841541"
@@ -38638,7 +38638,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "57f3f3bd"
@@ -38665,7 +38665,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "9f841541"
@@ -38690,7 +38690,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "9f841541"

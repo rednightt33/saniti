@@ -1,5 +1,29 @@
 # Railway changelog
 
+## 2026-12-18 — EXEC-TERMINAL-ALERTS M4: the beta (`edge-bff`) on `4de55dc4` and `alert-worker` on `90aac7ff` (the dialog and the Alerts page 1:1 with the mockups M911-M917, the right panels M918, UD348 C, UD349 A, the build fix M919)
+
+- **The user's words (2026-12-18):** "Deploy M4 sekarang" (the question named the push of `main` that redeploys the beta,
+  the upload of `alert-worker`, and that the live site sees nothing new), after "Jalankan semuanya" (the right panels 1:1,
+  UD348 C, UD349 A; UD350 left open).
+- **Sync:** `origin/main` `a3b29f27` merged into the session branch (`90aac7ff`: the ledger merged by key, ERRORS both sides,
+  the alert kinds file and its tests main's side, M893's tests kept). Before the push: the beta `/version` `05453e2b`, the
+  live site `6c739f7f`, nothing WAITING or BUILDING. Tests on the merged result: Terminal vitest 1817, alert-worker 47,
+  the Alerts page 10, edge-bff 95 passed (alerts, the Alerts page, alert kinds, 3f bundles, storage, live switch, tab
+  states, releases), records 28, rail_check.
+- **Order:** `main` `a3b29f27` → `90aac7ff` (fast-forward): **`alert-worker` `f06802b6`** SUCCESS 05:12 UTC (CLI upload of
+  `90aac7ff`, 117 files; rollback: the previous deployment of `alert-worker`); **`edge-bff` `f3147bdc` FAILED** at
+  BUILD_IMAGE (the alerts stage, TS2307: ERRORS M919); the beta kept `05453e2b`. The fix `57f3f3bd` and its records:
+  `main` `90aac7ff` → `4de55dc4` (fast-forward, within the same confirmation; `origin/main` had not moved; nothing waiting):
+  **`edge-bff` (the beta) `8f91c5e7`** SUCCESS 05:35 UTC (rollback: `5840fb24` on `05453e2b`). `alert-worker` not
+  re-uploaded: no file its image copies changed between `90aac7ff` and `4de55dc4`. No migration. No other service
+  deployed: no watch path of screener-worker or pattern-worker touched.
+- **Checks (after):** the beta `/version` `4de55dc4`, `/ready` 200; `/terminal`, `/alerts`, `/alerts-app/`, `/terminal-app/`
+  200; `/api/v1/alerts` 401 without a session; `/alerts-app/lab/assets/lab-probe.svg` 404 to a visitor; the served Terminal
+  holds "Add alert on", "Alt + A", the position note of UD348 C and the right panels' classes (`rl-ssel`, `al-row`,
+  `lg-row`), the served Alerts page the condition words of `shared/alert-words.ts`. The live site stays `6c739f7f`. Not
+  checked from the session: the pages as the signed-in admin, a real firing's toast and email.
+- **Rollback:** redeploy `5840fb24` (`05453e2b`) on `edge-bff`; `alert-worker` its previous deployment.
+
 ## 2026-12-18 — EXEC-REFINE-17DEC and EXEC-FEATURE-ADD-17DEC, the user's answers UD433-UD442 and six CI reds: the beta (`edge-bff`) on `05453e2b`
 
 - **The user's words (2026-12-18):** answering UD433-UD442 and the six reds of CI ("kamu perbaiki"), the deploy "setelah item
