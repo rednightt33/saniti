@@ -17461,6 +17461,9 @@ Order of the services (CONTRACT 17, rollback floors):
   | CP69 | (answered 2026-12-18: A "betul", B "betul"; built in `84397f50`, `28caba93`) pole targets at 0.8 x the pole: flag, pennant, tight flag, continuation, RBR, DBD; the page's own target too | 2026-12-18 with context | — | — |
   | CP70 | (answered 2026-12-18: "B"; built in `28caba93`) the Pattern Scan chart's candles from the published files through terminal-api `/bundle`; the worker only scans | 2026-12-18 with context | — | — |
   | CP71 | (answered 2026-12-18: "A ya": the engine identity derived from a hash of the engine's files and profiles; the build waits for the user's go) (asked 2026-12-18 with context) EXEC-CHART-PATTERNS, a latent gap (rule 7): the stored Pattern Scan results are kept by chartpatterns `ENGINE_VERSION`, a text raised by hand (`cp-0.2.0`); an engine change that forgets the raise leaves the old scans counted as fresh until the data changes. Derive the identity from a hash of the engine's files and profiles (as the Backtest's `engine_version`), or keep the hand raise with CHART_PATTERNS.md step 8 | 2026-12-18 with context | nothing now | before the next engine change |
+  | CP72 | (asked 2026-12-18 with context) EXEC-CHART-PATTERNS PS-R12, PS-R13 (the user: page open must not wake the worker; scans at 11 and 3): (a) the times are 11:00 and 15:00 WIB on exchange days (Mon-Fri) only; (b) the scheduled scans cover the four timeframes, Strict only as now; (c) a Screen click on data the 11:00/15:00 scan already covers answers from the stored result without waking the worker, or always wakes and scans again | 2026-12-18 with context | PS-R12, PS-R13 | before the build |
+  | CP73 | (asked 2026-12-18 with context) T-R1, the pattern checkboxes in I68's settings: the list (the screenshot's 16 or all 18 shapes of the engine, with tight flag, continuation, the base and sideways families and the cup variants), up and down as separate boxes or one, default all on, saved with the indicator's settings; whether an unticked pattern also leaves I68's outputs and alerts or only the drawing | 2026-12-18 with context | T-R1 | before the build |
+  | CP74 | (asked 2026-12-18 with context) T-B1, I68 draws only the newest patterns: the default Show 'Recent, one per move' (3 newest in the last 260 bars) by design; change the default to every pattern, add a mode 'every pattern in the visible range', or keep the default | 2026-12-18 with context | T-B1 | before the build |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
@@ -24685,6 +24688,36 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
         dipindai ulang dengan mesin baru, 1h berjalan. alert-worker (M922) dan backtest-worker tidak di-upload. Situs live
         tetap `6c739f7f`. RAILWAY_CHANGELOG, DATABASE_CHANGELOG, `deployed_commits.json`. Diuji penulisnya saja; cek ulang
         menunggu persetujuan user (RECHECK).
+      - **Pengumpulan item 2026-12-18 sore (dicatat, belum dibangun; dibangun hanya setelah go user):**
+        - User (verbatim): "desain yang perlu dicatat adalah visiting the pattern scan page harusnya tidak membangunkan
+          worker. hanya melakukan klik screen now (1) yang akan membangunkan dan menjalankan screen. Scan juga bukan
+          dilakukan per jam, tapi dilakukan setiap jam 11 dan setiap jam 3 Ini adalah jadwalnya. Di luar jadwal itu, maka
+          kembali ke poin 1. Dicatat, kemudian saya minta draft jawaban untuk saya kirim ke railway."
+          - **PS-R12 membuka halaman tidak membangunkan worker:** halaman menampilkan hasil tersimpan saja; `GET /stored`
+            tidak lagi mengirim `/ready` ke worker (`app/pattern_scan.py` `warm`, `WARMER`; dibangun `462cd848` dengan
+            keputusan "Pattern Scan saja" pagi ini, kini diganti). Hanya klik Screen yang membangunkan worker dan
+            menjalankan screen. Rincian ditanyakan sebagai CP72.
+          - **PS-R13 jadwal scan 11:00 dan 15:00 menggantikan scan per jam:** `PatternScanLoop` (`HOURLY_SECONDS` 3600,
+            setiap jam pada hari bursa) menjadi dua waktu tetap; di luar jadwal hanya klik Screen. Rincian (zona waktu,
+            hari, timeframe, profil) ditanyakan sebagai CP72.
+        - User (verbatim): "Setelah itu, silahkan masukkan ini ke next item. Ada beberapa feedback. Yang pertama di bagian
+          terminal, saat ini kita tidak punya opsi mau mendisplay pattern apa saja di terminal. Tambahkan opsi kira-kira
+          seperti screenshot terlampir, checkbox di setting indikatornya. Kemudian ada bug dan screenshot terlampir.
+          Kemudian ada bug lagi di terminal."
+          - **T-R1 pilihan pola di setting I68 (checkbox):** tangkapan layar berisi 16 kotak centang (Double top/bottom,
+            Triple top/bottom, Head and shoulders, Inverted head and shoulders, Bullish/Bearish flag, Bullish/Bearish
+            pennant, Rising/Falling wedge, Triangle, Rectangle, Cup and handle, Inverted cup and handle). Sekarang setting
+            I68 hanya punya profil, Textbook, Show dan Direction (`terminal/src/lab/index.ts` `DEFAULTS.chart_patterns`,
+            `CP_VIEW`). Daftar dan cakupannya ditanyakan sebagai CP73.
+          - **PS-B1 klik sel heatmap membuat halaman melompat ke atas** (tangkapan layar: "bug, Ketika klik 1 heatmap maka
+            auto scroll up"). Dipetakan: `pattern_scan/src/app.ts` `heat.pick` → `all()` menyaring ulang tabel; `all()`
+            tidak memanggil `revealChart` (PS-R6). Dugaan, belum diukur: halaman memendek saat tabel tersaring (tinggi
+            tabel 5-12 baris mengikuti jumlah baris, `table.ts` `height`) sehingga posisi gulir terpotong; atau kartu
+            chart berubah tinggi saat baris terpilih berganti. Diukur di browser saat dibangun.
+          - **T-B1 I68 hanya menggambar pola di ujung chart** (tangkapan layar LPPF 1H: "cumaujung2nya aja yang ada").
+            Penyebab terverifikasi di kode: bawaan Show "Recent, one per move" (`CP_VIEW`) menampilkan hanya 3 pola
+            terbaru dalam 260 bar terakhir (`index.ts:712-717`); "Every pattern" menampilkan semua. Perilaku yang
+            diinginkan ditanyakan sebagai CP74.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
