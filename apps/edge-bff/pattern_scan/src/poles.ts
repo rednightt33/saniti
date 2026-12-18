@@ -7,7 +7,7 @@
    value: the map of src/model.ts Poles, at most POLE_CAP starts within POLE_BYTES (the preferences take 64 KB a key). */
 import { putPole, readPoles, type OwnPole, type Poles } from './model.ts';
 
-export const POLE_KEY = 'edge.chart_patterns.poles';
+export const POLE_KEY = 'edge.pole_starts';
 
 export interface PoleStore { get(key: string): OwnPole | null; set(key: string, v: OwnPole | null): void; onChange(fn: () => void): void }
 

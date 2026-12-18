@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=d348e9de2bb957dd50ac951055d211be4eff196bc00a0e0e2bef2d9c5448bb2b by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=b3097bf6e6ce4d05bb8cb49f0974f4e4aa5ac205912e530e4ddc76dd58d7b531 by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -156,7 +156,7 @@ var EdgeSession = (() => {
     { key: "edge.corp_actions.history", match: "exact", area: "local", kind: "browser", where: "Corporate Actions", what: "the History panel folded to its rail (EXEC-REFINE-17DEC RF18)" },
     // EXEC-CHART-PATTERNS PS-R2 (CP62 2B): a lab tab's page; its capability stays out of the public shell copy
     // (shared/build-shell.mjs leaves a lab tab's cap out of static/edge-session.js; catalog/storage_sync.json keeps it)
-    { key: "edge.chart_patterns.poles", match: "exact", area: "local", kind: "user", sync: true, where: "a lab tab's page", what: "the pole starts set on chart patterns, for the targets they give" }
+    { key: "edge.pole_starts", match: "exact", area: "local", kind: "user", sync: true, where: "a lab tab's page", what: "the pole starts set on chart patterns, for the targets they give" }
   ]);
   function classify(key, area = "local") {
     let best = null;

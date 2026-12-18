@@ -142,7 +142,7 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'edge.corp_actions.history', match:'exact', area:'local', kind:'browser', where:'Corporate Actions', what:'the History panel folded to its rail (EXEC-REFINE-17DEC RF18)' },
   // EXEC-CHART-PATTERNS PS-R2 (CP62 2B): a lab tab's page; its capability stays out of the public shell copy
   // (shared/build-shell.mjs leaves a lab tab's cap out of static/edge-session.js; catalog/storage_sync.json keeps it)
-  { key:'edge.chart_patterns.poles', match:'exact', area:'local', kind:'user', sync:true, cap:'pattern_scan.view', where:'a lab tab\'s page', what:'the pole starts set on chart patterns, for the targets they give' },
+  { key:'edge.pole_starts', match:'exact', area:'local', kind:'user', sync:true, cap:'pattern_scan.view', where:'a lab tab\'s page', what:'the pole starts set on chart patterns, for the targets they give' },
 ]);
 
 /** the registry entry of a key, or null when the key is not classed (a defect: tests/test_storage_registry.py) */

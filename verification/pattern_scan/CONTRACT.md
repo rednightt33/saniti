@@ -323,7 +323,7 @@ Mockup v9 (`verification/pattern_scan/mockup_v9.html`, the user 2026-12-18: "Moc
 - **The pole start** (PS-R2, CP62 1A 2B 3B) of a flag, pennant or tight flag is dragged (or moved with `[` `]`) to a
   candle's low (bullish) or high (bearish) before the pole's top; only the target line and its badge ("Your target")
   change: EDGE's target + direction x `POLE_TARGET_FACTOR` (0.8, the engine's `poleTargetK`, CP69 B) x the change of the
-  pole's height. It is kept per account in the preferences (storage key `edge.chart_patterns.poles`, synced, capability
+  pole's height. It is kept per account in the preferences (storage key `edge.pole_starts`, synced, capability
   `pattern_scan.view`; the shell's public copy leaves a lab tab's capability out, `shared/build-shell.mjs`), keyed by
   ticker, timeframe and engine; "Reset to EDGE target" clears it.
 - **No reset control on the chart** (PS-R4, CP64 "Pattern Scan saja", CHART_INTERACTIONS.md C5 exception): a right-click,
