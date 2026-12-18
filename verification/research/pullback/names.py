@@ -32,14 +32,15 @@ def name(f):
         return pre + f"selama kaki pullback, {name(col)} {'terendah' if kind == 'min' else 'tertinggi' if kind == 'max' else 'perubahan sejak Candle 1'}"
     if f.startswith('flowpath:'):
         col = f.split(':')[1]; extra = ' (perubahan 8 hari / nilai transaksi)' if f.endswith('delta8_adv') else ' (membaik/tidak, positif/negatif)'
-        k = col.split('.')[0]; seat = re.search(r'\[(.*)\]', k)
+        mk = re.match(r'^([^.\[]+(?:\[[^\]]*\])?)', col); k = mk.group(1); seat = re.search(r'\[(.*)\]', k)
         return f"Jalur flow {FLOW.get(k.split('[')[0], k)}{' ' + seat.group(1) if seat else ''}{extra}"
     if rest in EXTRA: return pre + EXTRA[rest]
     mm = re.match(r'^ma:(ema|sma)(\d+)_(above|dist_atr|slope5_atr)$', rest)
     if mm:
         what = {'above': 'close di atas', 'dist_atr': 'jarak close (ATR)', 'slope5_atr': 'kemiringan 5 candle (ATR)'}[mm.group(3)]
         return pre + f'{mm.group(1).upper()} {mm.group(2)}: {what}'
-    k, _, out = rest.partition('.')
+    mb = re.match(r'^([^.\[]+(?:\[[^\]]*\])?)\.(.*)$', rest)      # a key may carry [group.investor] before its output
+    k, out = (mb.group(1), mb.group(2)) if mb else (rest, '')
     kb = k.split('[')[0]
     if kb.startswith('FL'):
         seat = re.search(r'\[(.*)\]', k)

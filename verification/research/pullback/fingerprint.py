@@ -59,7 +59,38 @@ def unit_of(col):
     return UNIT.get(k, '')
 
 
-def normalize(d):
+# which columns are price levels, decided once per timeframe and column over every stock (decide_price_levels): a choice
+# made per stock let one column hold ATR distances for some stocks and raw prices for others (found 2026-12-18 in the H1a
+# drill-down: a weekly swing low read "<= 643")
+PRICE_LEVEL = {}
+
+
+def is_price_level(v, C):
+    ok = v.notna() & C.notna() & (C > 0)
+    if ok.sum() < 30 or v[ok].nunique() <= 6: return None
+    ratio = (v[ok].abs() / C[ok]).median()
+    return bool(0.5 <= ratio <= 2 and np.corrcoef(v[ok], C[ok])[0, 1] > 0.8)
+
+
+def decide_price_levels(ind, tickers):
+    """per timeframe and column: a price level when the test above holds for most stocks"""
+    votes = {}
+    for tk in tickers:
+        for tf in ('1D', '4h', '1h', '1W'):
+            p = f'{ind}/{tk}_{tf}.csv.gz'
+            if not os.path.exists(p): continue
+            d = load(p)
+            if len(d) < 60: continue
+            C = d['close'].astype(float)
+            for c in d.columns[6:]:
+                r = is_price_level(pd.to_numeric(d[c], errors='coerce'), C)
+                if r is not None: votes.setdefault((tf, c), []).append(r)
+    PRICE_LEVEL.clear()
+    PRICE_LEVEL.update({k: sum(v) > len(v) / 2 for k, v in votes.items()})
+    print('price-level columns:', {tf: sum(1 for (t, c), b in PRICE_LEVEL.items() if t == tf and b) for tf in ('1D', '4h', '1h', '1W')}, flush=True)
+
+
+def normalize(d, tf=None):
     """every indicator column on a scale comparable across stocks; which scale is derived from the column's own values and
     its registry unit, so a new indicator is covered: a price level (its values near the close and moving with it,
     whatever the indicator's unit: a swing low of Alpha Divergence as an SMA): distance to the close in ATR; a price
@@ -75,9 +106,7 @@ def normalize(d):
         if v.notna().sum() < 30: continue
         u = unit_of(c)
         if v.dropna().nunique() <= 6: out[c] = v; continue
-        ok = v.notna() & C.notna() & (C > 0)
-        ratio = (v[ok].abs() / C[ok]).median()
-        price_level = 0.5 <= ratio <= 2 and np.corrcoef(v[ok], C[ok])[0, 1] > 0.8
+        price_level = PRICE_LEVEL.get((tf, c)) if (tf, c) in PRICE_LEVEL else is_price_level(v, C)
         if price_level: out[c] = (v - C) / atr
         elif u in DIFF_UNITS: out[c] = v / atr
         elif u in VOL_UNITS: out[c] = v / v.abs().rolling(20).mean().replace(0, np.nan)
@@ -133,7 +162,7 @@ def ema_fast(x, n):
 def tf_table(path):
     d = load(path)
     if not len(d): return None, None
-    n = normalize(d)
+    n = normalize(d, os.path.basename(path).rsplit('_', 1)[1].split('.')[0])
     s2 = structure_v2(d)
     for k in ('bull', 'bear'):
         f = pd.to_numeric(d[f'alpha_divergence.{k}_div'], errors='coerce').fillna(0).to_numpy()
@@ -191,6 +220,7 @@ def ihsg(market):
 
 def build(ind, market, sig):
     ends, ih = session_ends(market), ihsg(market)
+    decide_price_levels(ind, sorted(sig['ticker'].unique()))
     rows = []
     for tk, gt in sig.groupby('ticker'):
         tabs = {}
