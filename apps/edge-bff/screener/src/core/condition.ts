@@ -46,7 +46,7 @@ import { METRICS_CATALOG, appliesTo, metricSpec, resolveCatalogParams } from './
 import type { MetricDefinition, MetricsCatalog } from './catalog.ts';
 import {
   cellRemarkOf, compareAt, crossSignal, crossedDates, evaluateChannel, evaluateEvent, evaluateWindow, valuePasses, evaluateState, evaluateStatePattern, evaluateValue,
-  naReason, seriesLookbackStart, signalAt, toCell, viewOfSeries, viewOfTail,
+  lookbackSides, naReason, seriesLookbackStart, signalAt, toCell, viewOfSeries, viewOfTail,
 } from './evaluate.ts';
 import type { BarView, Evaluation, Operand, SessionOutcome } from './evaluate.ts';
 import { laggedSeries, missingInput, notSeriesRefusal, resolveSeries } from './metrics.ts';
@@ -153,6 +153,20 @@ const isValueSide = (s: Side): s is { value: number } => isObj(s) && !('kind' in
     effective window of a recursive output, UD55, else lookbackStart), on the ticker's bars. */
 const startOf = (r: ResolvedSeries, tail: Tail, input: TickerInput, extra: number): number | null =>
   seriesLookbackStart(r, input.bars, tail.firstValid, input.at, extra);
+/** The first bar a series' value at input.at reads, null for the whole history (EXEC-ALERT-LINE-GAP open part a): the
+    earliest start over what the lookback rule reads of it (evaluate.ts lookbackSides): its own (startOf, on `tail`) and,
+    for a local operator, each series it reads over its sessions, on that series' own first value (a bar field: its one
+    bar and those sessions; `tail` is r's own, read through input.series when not given). gap in standard deviations over
+    N sessions of SMA(20) reads back N + 20 bars. */
+function readStart(r: ResolvedSeries, tail: Tail | undefined, input: TickerInput, extra: number): number | null {
+  let lo = Infinity;
+  for (const s of lookbackSides(r, extra)) {
+    const st = s.r.kind === 'price' ? input.at - s.extra : startOf(s.r, s.r === r && tail ? tail : input.series(s.r).tail, input, s.extra);
+    if (st === null) return null;
+    if (st < lo) lo = st;
+  }
+  return lo;
+}
 
 /** Reads a series for one ticker as a view; checks that the tail holds the bars an evaluation at `at` reads. A bar
     before the tail reads as missing, which is exact when the full series has no value before the tail (its firstValid
@@ -658,11 +672,11 @@ function cellOf(id: string, e: Evaluation, input: TickerInput, unit: string | nu
   if (ex.length || lots.length) {
     const price: (number | null)[] = [], lot: number[] = [];
     for (const { r, tail, extra } of sides) {
-      if (!readsFlow(r)) { if (ex.length) price.push(startOf(r, tail, input, extra)); continue }
+      if (!readsFlow(r)) { if (ex.length) price.push(readStart(r, tail, input, extra)); continue }
       const reads = r.flowReads ?? FLOW_READS, s = flowStart(input, r, extra);
       if (reads.includes('lots')) lot.push(s);
       if (ex.length && reads.some(x => x !== 'lots')) price.push(s);
-      if (ex.length) for (const p of r.flowPriceSides ?? []) price.push(p.kind === 'price' ? at - extra : startOf(p, input.series(p).tail, input, extra));
+      if (ex.length) for (const p of r.flowPriceSides ?? []) price.push(readStart(p, undefined, input, extra));
     }
     mark = cellRemarkOf(crossedDates(price, input.dates, at, ex), crossedDates(lot, input.dates, at, lots));
   }
@@ -676,7 +690,7 @@ function cellOf(id: string, e: Evaluation, input: TickerInput, unit: string | nu
     if (readsFlow(r)) continue;
     const start = laterStart(input, ws);
     if (start === undefined) continue;
-    const s0 = startOf(r, tail, input, extra);
+    const s0 = readStart(r, tail, input, extra);
     if (s0 === null || s0 < firstBarFrom(input, start)) { mark = { remark: 'WINDOW_START_IN_LOOKBACK', dates: [onInputCalendar(input, start)] }; break }
   }
   return toCell(id, e, { dates: input.dates, at, ihsgCalendar: input.ihsgCalendar, unit: unit as string | null, remark: mark.remark, remarkDates: mark.dates });

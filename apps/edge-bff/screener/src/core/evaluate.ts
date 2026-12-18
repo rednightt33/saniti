@@ -238,6 +238,17 @@ export function seriesLookbackStart(r: LookbackSeries, bars: Bars, firstValid: n
     return Math.min(effectiveStartAt(bars, r.inputs, r.effectiveWindow, at - extra), at - extra - firstValid);
   return lookbackStart(r.historyClass, firstValid, at, extra);
 }
+/** What the lookback rule reads of a series at `extra` (EXEC-ALERT-LINE-GAP open part a): the series itself, and each
+    series a local operator reads (metrics.ts ResolvedSeries.lookbackOperands) at `extra` plus the sessions it reads it
+    over, and theirs in turn. A caller takes the earliest start over them (seriesLookbackStart of each on its own first
+    value; a bar field at at - extra): gap in standard deviations over N sessions of SMA(20) reads back N + 20 bars, not
+    the 3 bars its own first value shows. The Screener's cell mark (condition.ts readStart) and the Backtest's trade flag
+    (backtest-worker grammar.ts noteReach) both read it. */
+export function lookbackSides(r: ResolvedSeries, extra = 0): { r: ResolvedSeries; extra: number }[] {
+  const out = [{ r, extra }];
+  for (const o of r.lookbackOperands ?? []) out.push(...lookbackSides(o.series, extra + o.sessions));
+  return out;
+}
 /** seriesLookbackStart at every bar 0 .. n - 1, in one pass over the bars (the Backtest flags every trade). */
 export function seriesLookbackStarts(r: LookbackSeries, bars: Bars, firstValid: number, n: number, extra = 0): (number | null)[] {
   if (r.window !== undefined || !(r.historyClass === 'recursive' && r.effectiveWindow !== undefined && firstValid >= 0))

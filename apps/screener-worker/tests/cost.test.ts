@@ -57,6 +57,23 @@ test('a flow kernel is costed over what it computes: its rows and its brokers x 
   assert.ok(Math.abs(a(40) / a(20) - (13000 * 11 * 41 / 60 + 100 * 11 * 42) / (13000 * 11 * 21 / 60 + 100 * 11 * 22)) < 1e-12, 'a deeper anchor reads more rows and a larger grid per session');
 });
 
+/* EXEC-ALERT-LINE-GAP open part b: gap reads its length only in its unit sd (the spread over the N sessions before t); in
+   price and percent the length the catalog fills in at its default changes nothing, so it is not counted as the
+   kernel's length (transforms.ts argsRead, the rule its lookback reads too); every other transform keeps its largest
+   number. */
+test('gap is costed over its length in its unit sd only; a length in price or percent is no length', () => {
+  const sma = { kind: 'indicator', indicator: 'I01', output: 'sma', params: { length: 20 } };
+  const gap = (args: Record<string, unknown>) => costUnits({ kind: 'transform', fn: 'gap', of: sma, args }, SESSIONS).find(u => u.key === 'transform:gap')!;
+  assert.equal(gap({ unit: 'sd', base: 'close', length: 60 }).length, 60);
+  assert.equal(gap({ unit: 'pct', base: 'close', length: 60 }).length, 1);
+  assert.equal(gap({ unit: 'price', base: 'low', length: 20 }).length, 1);
+  assert.equal(gap({ unit: 'pct' }).length, 1);
+  // the normalized reference the estimate reads (its arguments complete, the length at its default in every unit)
+  assert.deepEqual(['price', 'pct', 'sd'].map(unit => gap({ unit, base: 'close', length: 20 }).length), [1, 1, 20]);
+  const other = costUnits({ kind: 'transform', fn: 'zscore', of: sma, args: { length: 60 } }, SESSIONS).find(u => u.key === 'transform:zscore')!;
+  assert.equal(other.length, 60);
+});
+
 test('the priors: a flow kernel per unit of its work and the broker-data series per row, measured (screener-overlay.json cost_model.flow), every other kernel the indicators\' prior', () => {
   assert.ok(FLOW.context_ns_per_row > 0 && FLOW.presence_ns_per_row > 0);
   // one prior per way an entry is computed (the registry's compute), so a new entry of a known way has its prior
