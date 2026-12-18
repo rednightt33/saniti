@@ -94,7 +94,7 @@ Kept: every pattern whose stage is `forming`, `awaiting` or `confirmed` at the n
 | `progress` | after the breakout: dir x (close - breakout) / dir x (target - breakout), null otherwise |
 | `rr` | before or at the breakout, with target and invalidation: dir x (target - close) / dir x (close - invalidation) when both > 0 |
 | `age_bars` | bars since the breakout, else since first seen |
-| `anchors` | `[{ "role", "t", "price", "kind": "H"|"L", "provisional" }]` sorted by bar |
+| `anchors` | `[{ "role", "t", "price", "kind": "H"|"L", "provisional" }]` sorted by bar; the roles are the engine's (`CHART_PATTERNS.md` section 4). A reversal's first is `lead_in` (CP82): the start of the leg into its first bottom (top), drawn by the Terminal's I68 and no point of the shape (`t_start` is the anchor after it); the page leaves it out of its chart and its dates (`pattern_scan/src/model.ts` `shapeAnchors`) |
 | `lines` | `[{ "role", "a": { "t", "price" }, "b": { "t", "price" } }]` |
 | `value20` | mean of close x volume over the newest 20 daily sessions (Rp), the same for every timeframe of a stock |
 | `rvol` | the newest bar's volume / the mean of the 20 bars before it, on the row's timeframe |

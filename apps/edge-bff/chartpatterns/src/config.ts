@@ -22,6 +22,9 @@ export interface ReversalConfig {
   /** a close may pass the neckline before the breakout by this share of the height; inside the last leg (the last
       neckline high to the last bottom) no rebound is larger than maxInnerRebound of the height */
   containTol: number; maxInnerRebound: number;
+  /** the drawing's lead-in (CP82, reversal.ts `leadIn`; no rule reads it): the start of the leg into the first bottom is
+      the highest high of the leadInSpan x (first rise) bars before it, at least leadInMinBars */
+  leadInSpan: number; leadInMinBars: number;
 }
 /** The consolidation family's rules (consolidation.ts): Triangle, Rectangle, Falling and Rising Wedge. */
 export interface ConsolidationConfig {
@@ -183,6 +186,7 @@ export interface FlagConfig {
 export const REVERSAL_V0: ReversalConfig = {
   minHeightAtr: 4, minPriorTrend: 1.5, trendLookback: 60, extremumTol: 0.15, necklineTol: 0.25,
   headProminence: 0.2, shoulderTol: 0.35, maxNeckSlope: 0.35, minTimeSymmetry: 0.3, minSeparation: 10, maxFormationBars: 150, containTol: 0.05, maxInnerRebound: 0.5,
+  leadInSpan: 1.4, leadInMinBars: 5,
 };
 export const REVERSAL_V0_LOOSE: ReversalConfig = {
   ...REVERSAL_V0, minHeightAtr: 3, minPriorTrend: 1.2, extremumTol: 0.25, necklineTol: 0.4,
@@ -270,6 +274,7 @@ const REVERSAL_RULES: [keyof ReversalConfig, number, number, boolean][] = [
   ['minHeightAtr', 0, 100, false], ['minPriorTrend', 0, 20, false], ['trendLookback', 5, 1000, true], ['extremumTol', 0, 1, false],
   ['necklineTol', 0, 1, false], ['headProminence', 0.01, 1, false], ['shoulderTol', 0, 2, false], ['maxNeckSlope', 0, 5, false],
   ['minTimeSymmetry', 0, 1, false], ['minSeparation', 1, 500, true], ['maxFormationBars', 5, 5000, true], ['containTol', 0, 1, false], ['maxInnerRebound', 0, 5, false],
+  ['leadInSpan', 0, 20, false], ['leadInMinBars', 1, 500, true],
 ];
 /** The pattern types a mark can stand on: those its detector sets it for (flag.ts marks, base.ts marks). */
 export const MARK_TYPES = {

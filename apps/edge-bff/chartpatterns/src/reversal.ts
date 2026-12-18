@@ -12,13 +12,15 @@
    The last bottom is one swing down from the last neckline high, and the rise from it to the breakout is one swing (a
    rebound or a pullback of more than maxInnerRebound of the height inside either makes a further bottom).
    Every shape needs a decline into it (the highest high of the trendLookback bars before L1 stands at least
-   minPriorTrend heights above L1) and L1 to be the low of that stretch. Breakout = a close above the neckline; target =
+   minPriorTrend heights above L1) and L1 to be the low of that stretch. The start of the leg into L1 is reported as the
+   first anchor, `lead_in` (CP82, `leadIn` below), for a chart to draw (I68); it is no point of the shape: times.start, the
+   lines, the levels and every rule stay L1's. Breakout = a close above the neckline; target =
    the neckline at the breakout bar + targetK x M; invalidation = the last bottom (the right shoulder).
    One signal per neckline high: of the shapes that end on it, the one confirmed first is reported and the others name it.
    A Double Bottom whose two points end a five-point shape is that shape's duplicate when both break out on one bar; when
    the first neckline high stands above the second, the double breaks out first (its neckline is the lower one) and the
    five-point shape, confirmed later, is its duplicate: a signal given cannot be taken back (review 2026-12-17). */
-import { check, type Cand, type Detector, type Draft, type Env, type View } from './core.ts';
+import { check, type Cand, type Detector, type Draft, type Env, type Point, type View } from './core.ts';
 import type { Pivot } from './pivots.ts';
 import { mean, num, position52w, ratio, squeeze, viewPctb, viewRsi } from './features.ts';
 import type { PatternType } from './types.ts';
@@ -51,6 +53,18 @@ function context(env: Env, v: View, l1: Pivot, upTo: number) {
   for(let x = from; x <= upTo; x++) if(x !== l1.index) low = Math.min(low, v.lo[x]);
   return { priorHigh: high, otherLow: low, bars: l1.index - from };
 }
+/* CP82 (the user 2026-12-18, mockup v1 of I68's drawing, "Pakai rekomendasi": the lead-in leg of the user's reference
+   picture): the start of the leg into the first bottom, which a chart draws before the pattern. It is the highest high of
+   the stretch before the first bottom that is leadInSpan times as long as the first rise (the first bottom to the first
+   neckline high), at least leadInMinBars bars, the earliest of equal highs: the reading the agreed mockup drew, near the
+   pattern (the decline's high that prior_trend reads lies up to trendLookback bars back, often far off the view). Read
+   from bars before the first bottom with the first neckline high's bar, so it is known with that high. No rule reads it. */
+function leadIn(env: Env, v: View, l1: Pivot, h2: Pivot): Point {
+  const r = env.config.reversal, w = Math.max(r.leadInMinBars, Math.round((h2.index - l1.index) * r.leadInSpan));
+  let at = Math.max(0, l1.index - w), high = v.hi[at];
+  for(let x = at + 1; x < l1.index; x++) if(v.hi[x] > high) { high = v.hi[x]; at = x }
+  return { role: 'lead_in', x: at, p: high, kind: 'H', knownAt: Math.max(l1.knownAt, h2.knownAt) };
+}
 
 export const reversal: Detector = {
   family: 'reversal',
@@ -67,7 +81,7 @@ export const reversal: Detector = {
         check('height_atr', M0 / a, '>=', r.minHeightAtr),
         check('prior_trend', (ctx.priorHigh - l1.price) / M0, '>=', r.minPriorTrend),
         check('first_bottom_is_extreme', (l1.price - ctx.otherLow) / M0, '<=', 0),
-      ] : null, prior: ctx.priorHigh };
+      ] : null, prior: ctx.priorHigh, lead: leadIn(env, v, l1, firstHigh) };
     };
     /* double: the last two points */
     {
@@ -79,7 +93,7 @@ export const reversal: Detector = {
         else {
           const type = NAMES.double[v.d === 1 ? 0 : 1];
           out.push({ id: `${type}:${name(l1.index)}:${name(h2.index)}`, type, anchorsKey: `double|${l1.index}|${h2.index}`,
-            pts: [point('extreme_1', l1), point('neckline', h2)], runRole: 'extreme_2',
+            pts: [point('extreme_1', l1), point('neckline', h2)], runRole: 'extreme_2', lead: c.lead,
             data: { shape: 0, atrRef: c.a as number, priorHigh: c.prior }, staticChecks: c.checks } satisfies Draft);
         }
       }
@@ -106,7 +120,7 @@ export const reversal: Detector = {
         else {
           const type = NAMES[shape][v.d === 1 ? 0 : 1], roles = isHead ? ['shoulder_left', 'neckline_1', 'head', 'neckline_2'] : ['extreme_1', 'neckline_1', 'extreme_2', 'neckline_2'];
           out.push({ id: `${type}:${name(l1.index)}:${name(h2.index)}:${name(l3.index)}:${name(h4.index)}`, type, anchorsKey: `${shape}|${anchors.join('|')}`,
-            pts: [l1, h2, l3, h4].map((p, i) => point(roles[i], p)), runRole: isHead ? 'shoulder_right' : 'extreme_3',
+            pts: [l1, h2, l3, h4].map((p, i) => point(roles[i], p)), runRole: isHead ? 'shoulder_right' : 'extreme_3', lead: c.lead,
             data: { shape: isHead ? 2 : 1, atrRef: c.a as number, priorHigh: c.prior }, staticChecks: checks } satisfies Draft);
         }
       }

@@ -43,7 +43,7 @@ import { groupState, hiddenSet, migrateParams, quickChoices, quickOf, quickValue
 import { lifeId } from './life';
 import { BROKER_COLORS, brokerColor } from '../data/brokerColors';
 import { typedPicker, typedSummary } from './brokerTypePicker';
-import { cpAreaAlpha } from './cpArea';
+import { cpHit, cpPaint } from './cpDraw';
 import { entryLabel, isTyped, parseEntry, typeOfInvestors } from '../../../shared/broker-entries';
 /** an open dialog (a window, the indicator dialog's shown backdrop, any shown dialog): Escape is the dialog's then */
 const OPEN_DIALOG = '.fw, .idlg-back:not([hidden]), [role="dialog"]:not([hidden])';
@@ -319,83 +319,10 @@ export function initIndicators(ctx: Ctx) {
   /* EXEC-PINE-INDICATORS: an indicator's drawing on the price chart (DRAWINGS): segments between two candles (a ray runs
      to the right edge; dashed where the source dashes it) and background ranges over whole candles */
   /* EXEC-CHART-PATTERNS F4 (the user 2026-12-17, mockup v2 and "Gas both."): a drawing's whole chart patterns (Drawing
-     `patterns`, the lab module's I68), TradingView-style on EDGE's tokens: a translucent area, the pattern's lines and
-     zigzag, its name and its points as badges placed where they cover no other badge (CHART_INTERACTIONS C10), the target
-     as a dotted measured move ending in a flag, the invalidation as a dashed level; the pointer on a pattern lifts it
-     (the others fade, their badges hidden) with a card, a click keeps it marked until a second click or Esc (C6a). A
-     drawing without `patterns` draws as before. */
-  const CP_FONT = '600 11px Inter, system-ui, sans-serif';
-  /* a price of a pattern's badge or card: whole rupiah with thousands commas, through the cached formatter (intlCache) */
+     `patterns`, the lab module's I68) are painted and hit-tested by app/cpDraw.ts (cpPaint, cpHit; CP82's labels, lines
+     and colours there); the card on hover is here. A drawing without `patterns` draws as before. */
+  /* a price of a pattern's card: whole rupiah with thousands commas, through the cached formatter (intlCache) */
   const cpNum = (v: number) => numberFormat('en-US', { maximumFractionDigits:0 }).format(Math.round(v));
-  function cpRGBA(hex: string, a: number) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})` }
-  function cpBadge(c, x: number, y: number, text: string, bg: string, tail?: 'down' | 'up' | 'left') {
-    c.font = CP_FONT; const w = Math.ceil(c.measureText(text).width) + 12, h = 20, r = 4;
-    c.fillStyle = bg; c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); c.fill();
-    if(tail === 'down') { c.beginPath(); c.moveTo(x + w - 10, y + h); c.lineTo(x + w - 3, y + h); c.lineTo(x + w - 2, y + h + 6); c.closePath(); c.fill() }
-    if(tail === 'up') { c.beginPath(); c.moveTo(x + w - 10, y); c.lineTo(x + w - 3, y); c.lineTo(x + w - 2, y - 6); c.closePath(); c.fill() }
-    c.fillStyle = '#ffffff'; c.textBaseline = 'middle'; c.fillText(text, x + 6, y + h / 2 + .5); return [x, y, x + w, y + h];
-  }
-  /* EXEC-CHART-PATTERNS CP74 A (Show "Every pattern" by default, every pattern of the chart's history: 649 on 6,204 1h bars of
-     the synthetic check, verification/terminal_api/terminal_look/i68_settings_check.mjs): a pattern wholly outside the view,
-     its badges' room (CP_EDGE px) included, is not drawn nor hit-tested on a frame. Its bars' span is read once per drawing */
-  const CP_EDGE = 320;
-  const cpSpan = (pt: any): [number, number] => {
-    if(pt._span) return pt._span;
-    const is = [...pt.fill.map((q: number[]) => q[0]), ...pt.zig.map((q: number[]) => q[0]), ...pt.lines.flatMap((l: any) => [l.i0, l.i1]), ...pt.pts.map((q: any) => q.i),
-      ...(pt.breakout ? [pt.breakout.i] : []), ...(pt.target ? [pt.target.i] : []), ...(pt.inval ? [pt.inval.i] : [])].filter(Number.isFinite);
-    return pt._span = (is.length ? [Math.min(...is), Math.max(...is)] : [0, 0]) as [number, number];
-  };
-  function cpPaint(prim, c, w: number, h: number, layer: 'bg' | 'mid' | 'top') {
-    const P = prim.d.patterns, ts = prim.chart.timeScale(), S = prim.series, X = (i: number) => ts.logicalToCoordinate(i + P.off), Y = (v: number) => S.priceToCoordinate(P.conv(v));
-    const focus = prim.sel ?? prim.hot, used: number[][] = [], free = (q: number[]) => q[0] > 2 && q[2] < w - 4 && q[1] > 2 && q[3] < h - 2 && !used.some(o => Math.min(q[2], o[2]) - Math.max(q[0], o[0]) > -3 && Math.min(q[3], o[3]) - Math.max(q[1], o[1]) > -3);
-    if(layer === 'top') prim.hits = [];
-    /* the badges of an active pattern take their places first; a closed one's go where room is left */
-    const order = layer === 'top' ? [...P.list].sort((x, y) => (x.closed ? 1 : 0) - (y.closed ? 1 : 0)) : P.list;
-    for(const pt of order) {
-      const sp = cpSpan(pt), sx0 = X(sp[0]), sx1 = X(sp[1]);
-      if(sx0 !== null && sx1 !== null && (Math.max(sx0, sx1) < -CP_EDGE || Math.min(sx0, sx1) > w + CP_EDGE)) continue;
-      const on = focus === null || focus === pt.g, a = on ? 1 : .22, quiet = pt.closed && pt.quietAll && focus !== pt.g, past = pt.closed && focus !== pt.g, col = pt.color;
-      const xy = (q: number[]) => [X(q[0]), Y(q[1])], poly = (pt.fill.length ? pt.fill : pt.zig).map(xy); if(!poly.length || poly.some(q => q[0] === null || q[1] === null)) continue;
-      if(layer === 'bg') { if(!P.on.area || !pt.fill.length) continue; c.fillStyle = cpRGBA(col, cpAreaAlpha(focus, pt.g, pt.closed, pt.quietAll)); c.beginPath(); poly.forEach((q, k) => k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fill(); continue }
-      if(layer === 'mid') {
-        c.globalAlpha = a * (quiet ? .5 : past ? .8 : 1);
-        if(P.on.lines) {
-          c.strokeStyle = col; c.lineWidth = 1.5; c.setLineDash([]);
-          c.beginPath(); pt.zig.forEach((q, k) => { const [x, y] = xy(q); if(x === null || y === null) return; k ? c.lineTo(x, y) : c.moveTo(x, y) }); c.stroke();
-          for(const l of pt.lines) { const x0 = X(l.i0), x1 = X(l.i1), y0 = Y(l.v0), y1 = Y(l.v1); if([x0, x1, y0, y1].some(v => v === null)) continue;
-            c.setLineDash(l.dash ? [2, 3] : []); c.lineWidth = l.dash ? 1 : 1.5; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke() }
-        }
-        if(P.on.levels && !pt.closed && pt.target) {
-          const x = X(pt.target.i), yb = Y(pt.target.v0), yt = Y(pt.target.v1), x2 = x === null ? null : x + 64;
-          if(x !== null && yb !== null && yt !== null) { c.strokeStyle = col; c.lineWidth = 1.2; c.setLineDash([1.5, 3]); c.beginPath(); c.moveTo(x, yb); c.lineTo(x, yt); c.lineTo(x2, yt); c.stroke() }
-          const yi = Y(pt.inval.v); if(x !== null && yi !== null) { c.strokeStyle = '#8a8a8a'; c.setLineDash([4, 3]); c.lineWidth = 1; c.beginPath(); c.moveTo(x, yi); c.lineTo(x + 64, yi); c.stroke() }
-        }
-        if(pt.breakout) { const x = X(pt.breakout.i), y = Y(pt.breakout.v); if(x !== null && y !== null) { c.fillStyle = col; c.setLineDash([]); c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill() } }
-        c.setLineDash([]); c.globalAlpha = 1; continue;
-      }
-      // top: the badges, placed where they cover no other badge (CHART_INTERACTIONS C10)
-      c.globalAlpha = a; const xs = poly.map(q => q[0]), ys = poly.map(q => q[1]), box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
-      prim.hits.push({ g:pt.g, poly, zig:pt.zig.map(xy), box });
-      if(quiet || !on) { c.globalAlpha = 1; continue }   // a faded pattern keeps its shape, not its badges
-      c.font = CP_FONT;
-      if(P.on.names) { c.globalAlpha = a * (past ? .85 : 1); const t = pt.name + (pt.dir === 1 ? '  ▲' : '  ▼') + (pt.suffix || ''), bw = c.measureText(t).width + 12, mx = (box[0] + box[2]) / 2 - bw / 2;
-        const tries = [[mx, box[1] - 28], [box[0], box[1] - 28], [mx, box[1] - 52], [mx, box[3] + 8], [box[0], box[3] + 8], [mx, box[3] + 32]];
-        const at = tries.find(q => free([q[0], q[1], q[0] + bw, q[1] + 20])) || tries[0]; used.push(cpBadge(c, at[0], at[1], t, col)) }
-      if(P.on.points) for(const q of pt.pts) { const x = X(q.i), y = Y(q.v); if(x === null || y === null) continue; const bw = c.measureText(q.label).width + 12;
-        const dy = q.below ? [10, 34, 58, -30] : [-30, -54, -78, 10], dx = [-bw / 2, 6, -bw - 6], tries = dy.flatMap(v => dx.map(u => [x + u, y + v])); const at2 = tries.find(t2 => free([t2[0], t2[1], t2[0] + bw, t2[1] + 20])) || tries[0];
-        used.push(cpBadge(c, at2[0], at2[1], q.label, col)) }
-      if(P.on.levels && !pt.closed && pt.target) { const x = X(pt.target.i), yt = Y(pt.target.v1); if(x !== null && yt !== null) { const t = 'Target ' + cpNum(pt.target.v1), bw = c.measureText(t).width + 12;
-        const up = pt.target.v1 > pt.target.v0, yy = up ? yt - 27 : yt + 7; used.push(cpBadge(c, x + 64 - bw + 2, yy, t, col, up ? 'down' : 'up')) }
-        const yi = Y(pt.inval.v); if(x !== null && yi !== null) { const t = 'Invalidation ' + cpNum(pt.inval.v), bw = c.measureText(t).width + 12, up = pt.inval.v > pt.target.v0;
-          let yy = up ? yi - 27 : yi + 7; const x0 = x + 64 - bw + 2, clash = (q: number[]) => used.some(o => Math.min(q[2], o[2]) - Math.max(q[0], o[0]) > -3 && Math.min(q[3], o[3]) - Math.max(q[1], o[1]) > -3); for(let k = 0; k < 4 && clash([x0, yy, x0 + bw, yy + 20]); k++) yy += up ? -22 : 22; if(yy < 2) yy = yi + 7; if(yy > h - 22) yy = yi - 27; used.push(cpBadge(c, x0, yy, t, '#6b6b6b', up ? 'down' : 'up')) } }
-      c.globalAlpha = 1;
-    }
-  }
-  function cpHit(prim, x: number, y: number) {
-    const inPoly = (poly, px, py) => { let o = false; for(let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) o = !o } return o };
-    const nearSeg = (z, px, py) => z.some((q, k) => { if(!k) return false; const [x0, y0] = z[k - 1], [x1, y1] = q; const L2 = (x1 - x0) ** 2 + (y1 - y0) ** 2 || 1, t = Math.max(0, Math.min(1, ((px - x0) * (x1 - x0) + (py - y0) * (y1 - y0)) / L2)); return Math.hypot(px - x0 - t * (x1 - x0), py - y0 - t * (y1 - y0)) < 6 });
-    const hit = [...(prim.hits || [])].reverse().find(h => inPoly(h.poly, x, y) || nearSeg(h.zig, x, y)); return hit ? hit.g : null;
-  }
   function cpTip(prim, g, x: number, y: number) {
     let el = prim.tip; const host = prim.chart.chartElement();
     if(!el) { el = prim.tip = document.createElement('div'); el.className = 'cp-tip'; el.style.cssText = 'position:absolute;z-index:20;pointer-events:none;background:var(--surface,#fff);border:1px solid var(--border,#eaeaea);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.12);padding:8px 10px;font:12px/1.5 Inter,system-ui,sans-serif;color:var(--text,#171717);min-width:190px'; host.style.position = host.style.position || 'relative'; host.appendChild(el) }
@@ -1230,7 +1157,7 @@ export function initIndicators(ctx: Ctx) {
       inst.drawPrim.set(D ? { segments:(D.segments || []).filter(g => on(g.layer)).map(g => ({ ...g, i0:g.i0 + off, i1:g.i1 + off, v0:conv(g.v0), v1:conv(g.v1), color:alpha(g.color, op) })),
         shades:(D.shades || []).filter(h => on(h.layer)).map(h => ({ ...h, i0:h.i0 + off, i1:h.i1 + off, color:alpha(h.color, .12 * op) })),
         labels:marks.filter(m => m.style === 'label' && isN(m.price)).map(m => ({ i:m.i, price:conv(m.price), text:m.text || '', bg:alpha(m.color, op), fg:m.textColor || '#ffffff', dir:m.position === 'aboveBar' ? 'down' : 'up', size:m.size })),
-        patterns:D.patterns ? { list:D.patterns, off, conv, on:{ area:on('area'), lines:on('lines'), names:on('names'), points:on('points'), levels:on('levels') } } : null } : null);
+        patterns:D.patterns ? { list:D.patterns, high:D.high, off, conv, on:{ area:on('area'), lines:on('lines'), names:on('names'), points:on('points'), levels:on('levels') } } : null } : null);
     }
     (inst.fillPrims || []).forEach(({ f, prim }) => {
       /* `level` instead of `b`: the area between an output and a parameter's level (EXEC-ALPHA-SMI-MTF, `guideParams`) */

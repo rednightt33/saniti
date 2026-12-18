@@ -56,8 +56,9 @@ families. Pure module: no DOM, no Node API, no clock.
 7. **One pattern per move.** Patterns of one family and direction that share a group (for the flags, the pole's end) are
    duplicates of the first confirmed; the others carry `duplicateOf`. Families do not merge each other: a tight flag and a
    channel flag on the same pole are both reported (how often: not measured).
-8. **Out** (`types.ts`): per pattern its type, direction, stage, anchors (role, index, key, price, kind, when known),
-   lines, levels (breakout, target, invalidation, height), times (start, first seen, complete, confirmed, outcome),
+8. **Out** (`types.ts`): per pattern its type, direction, stage, anchors (role, index, key, price, kind, when known, in
+   time order; a reversal's first is `lead_in`, CP82: the start of the leg into its first bottom, for a chart to draw and
+   read by no rule; `times.start` is the anchor after it), lines, levels (breakout, target, invalidation, height), times (start, first seen, complete, confirmed, outcome),
    metrics, flags (marks), fingerprint (indicator values, never a gate) and checks. `patternSignals` gives the
    Screener-style series (1 on the bar a type's breakout is confirmed).
 9. **Bar length.** The engine reads the bar length from the bar keys (daily, or the usual gap between intraday keys); a
@@ -128,6 +129,22 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
     breakout line, a tight flag's or a continuation wave's pullback included (they had lines only before). The pattern
     clicked or under the pointer 22%, an active one 14%, a closed one 9%, none below 8% (`terminal/src/app/cpArea.ts`;
     before, another pattern in focus faded an area to 22% of its own, as little as 1%).
+  - **Drawing** (CP82, the user 2026-12-18 after two reference pictures: "chart pattern masih kurang yang di terminal,
+    tulisan target dll.. bandingkan dengan SS terlampir for every pattern"; mockup v1
+    `verification/pattern_scan/mockup_i68_drawing_v1.html`, its recommended switches: "Pakai rekomendasi"): one colour per
+    family (Flag and pennant `#e8890c`, Continuation `#7928ca`, Base `#17348c`, Sideways channel `#a16207`, Triangle and
+    rectangle `#2962ff`, Reversal `#0e8f7e`, Cup `#c026d3`; `terminal/src/lab/index.ts` `CP_FAMILIES`, the one place);
+    lines 2 px, solid where the price drew them (the zigzag, a pole, two-line shapes' boundaries, a reversal's lead-in
+    leg) and dotted where projected (the neckline, rim or base line carried to the breakout bar, the leg from the last
+    point to the breakout, the target); two-line shapes from their first touches to the breakout bar or the apex; a base's
+    box from the leg's end to the breakout bar between the breakout line and the base's far side (ERRORS M946); a
+    reversal's area from where its lead-in leg crosses the neckline; labels 26 px with 13 px semibold text: "Potential
+    <Name>" without an arrow above the first point, "Bottom 1", "Head" ... under a low and over a high, "Target" without
+    its price at the end of a 28 px run; no invalidation and no breakout dot (both levels stay in the hover card). The
+    Style switch `levels` is named "Target". Painted by `terminal/src/app/cpDraw.ts`; tests
+    `terminal/tests/calc/chart_patterns_draw.test.ts` and `chart_patterns_paint.test.ts` on the mockup's 36 synthetic
+    instances (`cp_instances.ts`). The lead-in's start is the engine's (`reversal.ts` `leadIn`, profile `leadInSpan` 1.4,
+    `leadInMinBars` 5): the reading the mockup drew, near the pattern.
   - Check: `verification/terminal_api/terminal_look/i68_settings_check.mjs` (synthetic rows, the lab build).
 
 Contracts: `verification/pattern_scan/CONTRACT.md` (the worker, edge-bff's routes, the page);
@@ -151,11 +168,11 @@ dragged pole start moves by the same factor (`pattern_scan/src/model.ts` `POLE_T
 | `bearish_pennant` | flag (`flag.ts`) | mirror of `bullish_pennant` | close below the lower line | line − 0.8 × pole | the pennant's highest high | as `bullish_flag` |
 | `bullish_tight_flag` | tight_flag (`tightflag.ts`) | pole, then ONE pullback (no second swing high) | close above the pullback's falling edge (least squares of its highs, raised) | line + 0.8 × pole | the pullback's low | `textbook` = a pause of 7 bars or more (CP32, CP33); none on bars under 1 hour (CP68 A) |
 | `bearish_tight_flag` | tight_flag (`tightflag.ts`) | mirror of `bullish_tight_flag` | close below the pullback's rising edge | line − 0.8 × pole | the pullback's high | as `bullish_tight_flag` |
-| `double_bottom` | reversal (`reversal.ts`) | B1, neckline high N, B2 | close above the neckline | neckline + (neckline − lower bottom) | the last bottom (B2) | — |
+| `double_bottom` | reversal (`reversal.ts`) | (lead-in L0, drawn only) B1, neckline high N, B2 | close above the neckline | neckline + (neckline − lower bottom) | the last bottom (B2) | — |
 | `double_top` | reversal (`reversal.ts`) | mirror of `double_bottom` | close below the neckline | neckline − height | the last top | — |
-| `triple_bottom` | reversal (`reversal.ts`) | B1, H2, B2, H4, B3 | close above the higher of H2 and H4 | neckline + (neckline − lowest bottom) | the last bottom (B3) | — |
+| `triple_bottom` | reversal (`reversal.ts`) | (lead-in L0, drawn only) B1, H2, B2, H4, B3 | close above the higher of H2 and H4 | neckline + (neckline − lowest bottom) | the last bottom (B3) | — |
 | `triple_top` | reversal (`reversal.ts`) | mirror of `triple_bottom` | close below the neckline | neckline − height | the last top | — |
-| `inverse_head_and_shoulders` | reversal (`reversal.ts`) | LS, H2, head (clearly lowest), H4, RS | close above the neckline H2-H4 (may slope) | neckline at the breakout + (neckline at the head − head) | the right shoulder | — |
+| `inverse_head_and_shoulders` | reversal (`reversal.ts`) | (lead-in L0, drawn only) LS, H2, head (clearly lowest), H4, RS | close above the neckline H2-H4 (may slope) | neckline at the breakout + (neckline at the head − head) | the right shoulder | — |
 | `head_and_shoulders` | reversal (`reversal.ts`) | mirror of `inverse_head_and_shoulders` | close below the neckline | neckline − height | the right shoulder | — |
 | `ascending_triangle_up` | consolidation (`consolidation.ts`) | level highs, rising lows (4 or 5 points) | close above the upper line | line + width at the first bar | the lower of the last low and the lower line at the breakout | — |
 | `ascending_triangle_down` | consolidation (`consolidation.ts`) | an ascending triangle that breaks down (the mirror of a descending one) | close below the lower line | line − width | the higher of the last high and the upper line | — |
@@ -273,5 +290,5 @@ step 8. The final-test period of 2026-12-17 cannot prove a change any more.
 | edge-bff | `apps/edge-bff/app/pattern_scan.py`, migrations `20261217_020`, `20261217_021` |
 | Contract | `verification/pattern_scan/CONTRACT.md` |
 | Page | `apps/edge-bff/pattern_scan` (agreed design `verification/pattern_scan/mockup_v9.html`) |
-| Terminal I68 | `apps/edge-bff/terminal/src/lab/index.ts` (`F.chart_patterns`, `DRAWINGS.chart_patterns`); its settings in `terminal/src/data/indRegistry.json` (I68), drawn by `terminal/src/app/indicators.ts` (`typesField`, `segField`) with `terminal/src/data/typeChoice.ts`; check `verification/terminal_api/terminal_look/i68_settings_check.mjs` |
+| Terminal I68 | `apps/edge-bff/terminal/src/lab/index.ts` (`F.chart_patterns`, `DRAWINGS.chart_patterns`, `CP_FAMILIES`), painted by `terminal/src/app/cpDraw.ts` (CP82); its settings in `terminal/src/data/indRegistry.json` (I68), drawn by `terminal/src/app/indicators.ts` (`typesField`, `segField`) with `terminal/src/data/typeChoice.ts`; check `verification/terminal_api/terminal_look/i68_settings_check.mjs` |
 | This guide's check | `scripts/tests/test_chart_patterns_doc.py` |

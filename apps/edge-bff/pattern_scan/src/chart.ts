@@ -32,7 +32,7 @@ import { atRest, axHover, dateZoom, reducedMotion, viewMoving, winTicks, zoomRes
 import { legendHtml, wireLegend } from '../../shared/legend.ts';
 import {
   barLab, dateTicks, dayLab, esc, fitY, fPct, fPrice, fTimes, geoOf, homeX, homeY, keyLab, limits, lineAt, ownTarget, parseKey, patOf, pglyph, placeBox,
-  pname, poleNear, poleOf, polePrice, poleStep, rowKey, slotsOf, stageTag, tfPlace, TFS, timeAt, upDown, type Box, type Geo, type Place, type Pole,
+  pname, poleNear, poleOf, polePrice, poleStep, rowKey, shapeAnchors, slotsOf, stageTag, tfPlace, TFS, timeAt, upDown, type Box, type Geo, type Place, type Pole,
 } from './model.ts';
 import { logo } from './logos.ts';
 import type { PoleStore } from './poles.ts';
@@ -469,7 +469,7 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
   /* ---------- the lines the row describes: written when it is chosen, before its bars ---------- */
   /** the formation's dates (its first point after the pole or leg to its last) and, once its own bars are read, its length */
   function dates(r: Row, n: number | null) {
-    const pts = r.anchors.filter((a, i) => !(i === 0 && r.anchors.length > 1 && /^(pole_start|leg_start)$/.test(a.role)));
+    const own = shapeAnchors(r), pts = own.filter((a, i) => !(i === 0 && own.length > 1 && /^(pole_start|leg_start)$/.test(a.role)));
     const a = pts[0]?.t ?? r.t_start, b = pts[pts.length - 1]?.t ?? null;
     E.sub.textContent = a && b ? `${n != null ? `${n} bars, ` : ''}${dayLab(parseKey(a).d)} to ${dayLab(parseKey(b).d)}` : n != null ? `${n} bars` : '';
     headRowNow();
