@@ -2,6 +2,8 @@
    the config hash; a detector holds no number of its own. The values are STARTING POINTS, NOT CALIBRATED (MD 03 section
    8: "No numeric threshold values are represented as empirical optimum"): FLAG_V0 is the first guess, FLAG_V0_LOOSE the
    wider net the pilot's candidate search uses so that the verifiers see the near misses too. */
+import { DAY_MINUTES } from './barlength.ts';
+import { PATTERN_TYPES } from './types.ts';
 /** The reversal family's rules (reversal.ts): Double and Triple Top / Bottom, Head and Shoulders and its inverse. */
 export interface ReversalConfig {
   /** the pattern's height in ATR (ATR at the first bottom) */
@@ -161,10 +163,22 @@ export interface FlagConfig {
   maxStillShare: number;
   /** a breakout is a close beyond the line by more than this many ATR (0: any close beyond; an equal close is none) */
   breakoutBufferAtr: number;
-  /** target = breakout line + targetK x pole; the outcome is followed for this many bars */
+  /** target = breakout line + targetK x the pattern's height; the outcome is followed for this many bars */
   targetK: number; maxOutcomeBars: number;
+  /** target = breakout line + poleTargetK x the height where the height is a POLE (the detector's measure says so,
+      core.ts Detector.measure `pole`: the flags, the pennants, the tight flags, the continuation waves, Rally-Base-Rally
+      and Drop-Base-Drop); targetK for every other height. EXEC-CHART-PATTERNS CP69 B (the user 2026-12-18: "Mungkin untuk
+      yang sifatnya pole, targetnya kita potong 80% deh dari breakout. Just to be safe."; A and B "betul") */
+  poleTargetK: number;
   /** keep the refused candidates and their reasons (bounded) */
   diagnostics: boolean; maxRejections: number;
+  /** the shortest bar, in whole minutes, each pattern type named here is reported on (a type not named: every bar). The
+      bar length is read from the bars' keys (barlength.ts: a date key is a day; an intraday key the most common gap of a
+      date); while the keys do not tell it, every type is reported. A candidate is refused when it is proposed (core.ts),
+      so a type held back never fires an event or a signal. EXEC-CHART-PATTERNS PS-R8, CP68 A (the user 2026-12-18:
+      "tight kita exclude untuk time frame di bawah 1 jam"; "No, terminal juga tetap hide it"): one rule in the engine,
+      for the Pattern Scan, the Terminal's I68, alerts and the Backtest */
+  minBarMinutes: Record<string, number>;
 }
 export const REVERSAL_V0: ReversalConfig = {
   minHeightAtr: 4, minPriorTrend: 1.5, trendLookback: 60, extremumTol: 0.15, necklineTol: 0.25,
@@ -211,6 +225,10 @@ export const FLAG_V0: FlagConfig = {
   textbook: { maxRollback: 0.45, parallelTol: 0.4, maxWidthRatio: 0.4, flatTol: 0.05, maxConsolBars: 25, maxDurationRatio: 2.5, minPoleAtr: 3.5, minBreakoutAtr: 0.2, maxVolumeRatio: 1 },
   containTol: 0.1, minLastLeg: 0.4, maxConsolBars: 30, maxDurationRatio: 3, maxStillShare: 0.2,
   breakoutBufferAtr: 0, targetK: 1, maxOutcomeBars: 60, diagnostics: false, maxRejections: 5000,
+  /* CP69 B: a pole's measured move is taken at 80 % */
+  poleTargetK: 0.8,
+  /* CP68 A: no tight flag on a bar shorter than one hour (15m, 5m); 1h, 4h and a day keep it */
+  minBarMinutes: { bullish_tight_flag: 60, bearish_tight_flag: 60 },
 };
 export const FLAG_V0_LOOSE: FlagConfig = {
   ...FLAG_V0, profile: 'flag-v0-loose-uncalibrated', reversal: REVERSAL_V0_LOOSE, consolidation: CONSOLIDATION_V0_LOOSE, cup: CUP_V0_LOOSE, tight: TIGHT_V0_LOOSE, base: BASE_V0_LOOSE,
@@ -233,7 +251,7 @@ const RULES: [keyof FlagConfig, number, number, boolean][] = [       // key, min
   ['maxPoleSkips', 0, 10, true], ['maxPolePause', 0, 1, false], ['maxRollback', 0, 1, false], ['maxWidthRatio', 0, 5, false],
   ['flatTol', 0, 5, false], ['parallelTol', 0, 10, false], ['containTol', 0, 1, false], ['minLastLeg', 0, 1, false],
   ['pennantMinConverge', 0, 5, false], ['maxConsolBars', 2, 1000, true], ['maxDurationRatio', 0, 100, false], ['maxStillShare', 0, 1, false], ['breakoutBufferAtr', 0, 10, false],
-  ['targetK', 0.01, 10, false], ['maxOutcomeBars', 1, 5000, true], ['maxRejections', 0, 1e6, true],
+  ['targetK', 0.01, 10, false], ['poleTargetK', 0.01, 10, false], ['maxOutcomeBars', 1, 5000, true], ['maxRejections', 0, 1e6, true],
 ];
 export const FAMILIES = ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup', 'base', 'wave', 'sideways'];
 const TIGHT_RULES: [keyof TightFlagConfig, number, number, boolean][] = [
@@ -292,7 +310,10 @@ export function configProblems(c: FlagConfig): string[] {
   }
   /* a mark's limits per pattern type: a plain object whose every key is a type its detector marks (a misspelt or a
      foreign type would silently give no mark) */
-  for(const [name, v, types, lo, hi, int] of [['volumeDriesUpMax', c?.volumeDriesUpMax, MARK_TYPES.volumeDriesUp, 0, 100, false], ['base.textbookMinBars', c?.base?.textbookMinBars, MARK_TYPES.baseTextbook, 1, 5000, true]] as [string, unknown, readonly string[], number, number, boolean][]){
+  /* minBarMinutes: any pattern type, up to a day (a date key reads as one day, barlength.ts, so a longer limit would hold a
+     type back on daily bars too) */
+  for(const [name, v, types, lo, hi, int] of [['volumeDriesUpMax', c?.volumeDriesUpMax, MARK_TYPES.volumeDriesUp, 0, 100, false], ['base.textbookMinBars', c?.base?.textbookMinBars, MARK_TYPES.baseTextbook, 1, 5000, true],
+    ['minBarMinutes', c?.minBarMinutes, PATTERN_TYPES, 1, DAY_MINUTES, true]] as [string, unknown, readonly string[], number, number, boolean][]){
     if(!v || typeof v !== 'object' || Array.isArray(v) || Object.entries(v as object).some(([k, x]) => !types.includes(k) || typeof x !== 'number' || !Number.isFinite(x) || x < lo || x > hi || (int && !Number.isInteger(x))))
       out.push(`${name}: ${int ? 'whole numbers' : 'numbers'} from ${lo} to ${hi} per pattern type, of ${types.join(', ')}`);
   }

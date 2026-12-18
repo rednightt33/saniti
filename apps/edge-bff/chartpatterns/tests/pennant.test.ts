@@ -33,7 +33,7 @@ test('pennant: the upper line falls, the lower rises; one signal, and it is not 
   assert.ok(p.lines.find(l => l.role === 'upper')!.slope < 0 && p.lines.find(l => l.role === 'lower')!.slope > 0);
   assert.ok((p.fingerprint.convergence as number) >= ONLY.pennantMinConverge);
   assert.ok(p.checks.every(c => c.pass) && p.checks.some(c => c.rule === 'pennant_shape') && p.checks.some(c => c.rule === 'last_low_stood'));
-  assert.ok(Math.abs(p.levels.target! - (p.levels.breakout + p.levels.height)) < 1e-9 && typeof p.flags.textbook === 'boolean');
+  assert.ok(Math.abs(p.levels.target! - (p.levels.breakout + 0.8 * p.levels.height)) < 1e-9 && typeof p.flags.textbook === 'boolean', 'CP69 B: 0.8 x the pole');
   assert.equal(patternSignals(r).bullish_pennant.reduce((x, y) => x + y, 0), 1); assert.equal(patternSignals(r).bullish_flag.reduce((x, y) => x + y, 0), 0);
   const m = confirmed(scanPatterns(mirror(B, 260), ONLY));
   assert.deepEqual(m.map(x => [x.type, x.times.confirmed]), [['bearish_pennant', p.times.confirmed]]);

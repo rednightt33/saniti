@@ -3,7 +3,7 @@
    A flag is a pole and a channel: swing low L0, swing high H1 (the pole L0-H1), then swing low L2 and swing high H3 (four
    confirmed pivots of one scale), then the last low L4 = the lowest low after H3 so far (core.ts). The upper line runs
    through H1 and H3 (the breakout line), the lower through L2 and L4. The pole's start may skip a few shallow pauses of
-   the same scale (maxPoleSkips, maxPolePause). Target = the line at the breakout bar + targetK x pole; invalidation =
+   the same scale (maxPoleSkips, maxPolePause). Target = the line at the breakout bar + poleTargetK x pole; invalidation =
    the channel's lowest low. One signal per pole end; a later consolidation on a pole that runs on through an earlier
    flag is its own pattern (review R12). */
 import { check, type Cand, type Detector, type Draft } from './core.ts';
@@ -86,7 +86,7 @@ export const flag: Detector = {
     if(c.x4 >= 0 && (h1.p - Math.min(l2.p, c.p4)) / P > config.maxRollback) return { how: 'failed', reason: 'rollback beyond the limit' };
     return null;
   },
-  measure: c => ({ M: c.data.P, I: Math.min(c.pts[2].p, c.p4) }),
+  measure: c => ({ M: c.data.P, I: Math.min(c.pts[2].p, c.p4), pole: true }),
   lines(c, end) {
     const { l0, h1, lineU, lineD } = geom(c);
     return [{ role: 'pole', a: [l0.x, l0.p], b: [h1.x, h1.p] }, { role: 'upper', a: [h1.x, h1.p], b: [end, lineU(end)] }, { role: 'lower', a: [h1.x, lineD(h1.x)], b: [end, lineD(end)] }];

@@ -20,12 +20,16 @@
      still reported, without a target; it can fail or expire, never reach).
    Pure module: no DOM, no Node API, no clock. */
 import { F, type Bars } from '../../terminal/src/calc/indicators.ts';
+import { BarLength, barMinutes } from './barlength.ts';
 import { configHash, configProblems, type PatternConfig } from './config.ts';
 import { features, num, type Feats } from './features.ts';
 import { Swings, highPivotAt, lowPivotAt, type Pivot } from './pivots.ts';
 import type { Anchor, Check, Dir, Line, Pattern, PatternEvent, PatternType, Rejection, ScanResult, Stage } from './types.ts';
 
-export const ENGINE_VERSION = 'cp-0.1.0';
+/* the engine's identity in every result (the Pattern Scan stores a result per engine, CP60 B: a result of another engine
+   is scanned again). cp-0.2.0 (EXEC-CHART-PATTERNS, 2026-12-18): PS-R8, CP68 A, a pattern type held back on bars shorter
+   than the profile's minBarMinutes (the tight flags under one hour); CP69 B, a pole's target at poleTargetK (80 %) */
+export const ENGINE_VERSION = 'cp-0.2.0';
 export type State = 'pending' | Stage | 'dead';
 const TERMINAL = new Set<State>(['reached', 'failed', 'expired', 'ambiguous', 'dead']);
 const ENDED = new Set<string>(['reached', 'failed', 'expired', 'ambiguous']);
@@ -74,8 +78,9 @@ export interface Detector {
   gates(env: Env, c: Cand, v: View, u: number): Check[];
   /** before the breakout: the reason the candidate is over at bar u (a rule that cannot recover), or null */
   over(env: Env, c: Cand, v: View, u: number): { how: 'expired' | 'failed'; reason: string } | null;
-  /** at bar u, in view prices: the measured height and the invalidation level */
-  measure(c: Cand, u: number): { M: number; I: number };
+  /** at bar u, in view prices: the measured height and the invalidation level; `pole` true when the height is the
+      pattern's pole (its target is then the line + config.poleTargetK x M, CP69 B; else targetK x M) */
+  measure(c: Cand, u: number): { M: number; I: number; pole?: boolean };
   /** the lines to draw, in view prices, as far as bar `end` */
   lines(c: Cand, end: number): { role: Line['role']; a: [number, number]; b: [number, number] }[];
   fingerprint(env: Env, c: Cand, v: View, f: Feats, ref: number): Record<string, number | null>;
@@ -85,20 +90,24 @@ export interface Detector {
       "breakout confirmed first": smaller sorts first) */
   group(c: Cand): string; order(c: Cand): number[];
 }
+/** the multiple of the height a target lies beyond the breakout line: poleTargetK where the height is a pole (CP69 B: "yang
+    sifatnya pole, targetnya kita potong 80%"), targetK otherwise */
+export const targetK = (config: PatternConfig, m: { pole?: boolean }): number => m.pole ? config.poleTargetK : config.targetK;
 export const check = (rule: string, value: number, op: Check['op'], limit: number): Check =>
   ({ rule, value, op, limit, pass: op === '<=' ? value <= limit : op === '>=' ? value >= limit : op === '>' ? value > limit : value < limit });
 
 /** Scan one stock's bars of one timeframe. `bars.T`, when given, names each bar: keys that sort in time order, each
     after the one before it (the core's bar keys, 'YYYY-MM-DD' or 'YYYY-MM-DDTHH:MM', do). The bars must be complete,
     with finite prices above zero; a volume may be missing (NaN or null): the volume figures of the fingerprint are then
-    null and `health.volumeCoverage` says how many bars had one. */
+    null and `health.volumeCoverage` says how many bars had one. The keys also tell the bar's length (barlength.ts): a type
+    the profile's `minBarMinutes` holds back on bars that short is never proposed; without readable keys every type is. */
 export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): ScanResult {
   const problems = configProblems(config);
   if(problems.length) throw new Error('chart patterns: invalid profile: ' + problems.join('; '));
   const n = bars.C.length, key = (i: number) => bars.T ? bars.T[i] ?? null : null;
   const base = {
     engine: { version: ENGINE_VERSION, profile: config.profile, configHash: configHash(config) },
-    input: { bars: n, first: n ? key(0) : null, last: n ? key(n - 1) : null },
+    input: { bars: n, first: n ? key(0) : null, last: n ? key(n - 1) : null, barMinutes: barMinutes(bars.T) },
   };
   let withVolume = 0;
   for(let i = 0; i < n; i++){ const w = bars.V?.[i]; if(typeof w === 'number' && Number.isFinite(w) && w >= 0) withVolume++ }
@@ -158,7 +167,7 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
       const g = det.gates(env, c, v, u);
       c.checks = c.staticChecks.concat(g);
       if(!g.every(x => x.pass)) return end(c, u, 'dead', 'breakout while a rule fails: ' + g.filter(x => !x.pass).map(x => x.rule).join(', '), true);
-      const { M, I } = det.measure(c, u), B = line, T = B + config.targetK * M;
+      const m = det.measure(c, u), { M, I } = m, B = line, T = B + targetK(config, m) * M;
       const hasTarget = c.d * T > 0;                                      // module header: a target at or below zero is null
       c.B = B; c.T = T; c.I = I; c.M = M; c.confirmedAt = u; c.state = 'confirmed';
       if(c.structureComplete === null) c.structureComplete = u;
@@ -183,7 +192,14 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
   };
 
   /* ---- the replay ---- */
+  /* the bar length as the keys up to t tell it (barlength.ts; causal): a type the profile holds back on bars this short
+     (minBarMinutes; CP68 A) is refused when it is proposed, so it never fires an event, a signal or a duplicate */
+  const barLength = new BarLength(), heldBack = (type: string) => {
+    const m = Object.hasOwn(config.minBarMinutes, type) ? config.minBarMinutes[type] : undefined, b = barLength.minutes;
+    return m !== undefined && b !== null && b < m;
+  };
   for(let t = 0; t < n; t++){
+    barLength.push(key(t));
     for(let k = 0; k < live.length; k++){
       const c = live[k];
       if(c.pts[c.pts.length - 1].knownAt < t) step(detOf.get(c.family)!, c, viewOf(c), t, true);
@@ -205,6 +221,7 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
        }
        for(const draft of drafts){
         if('refused' in draft) { if(config.diagnostics && rejections.length < config.maxRejections) rejections.push({ t, dir: v.d, scale, reason: `${det.family}: ${draft.refused}`, anchors: draft.anchors }); continue }
+        if(heldBack(draft.type)) { if(config.diagnostics && rejections.length < config.maxRejections) rejections.push({ t, dir: v.d, scale, reason: `${det.family}: bar_minutes (${barLength.minutes} < ${config.minBarMinutes[draft.type]} for ${draft.type})`, anchors: draft.pts.map(p => p.x) }); continue }
         /* a candidate on a pole the band finder found (pole.ts) is one of its own beside the swings' candidate on the same
            anchors: it never takes that one's place (the swings' pole may only be known later, at a larger scale) */
         const viaBand = draft.data.band === 1, sfx = (viaBand ? '|band' : '') + (draft.data.near === 1 ? '|near' : '');
@@ -258,9 +275,9 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
 function materialize(env: Env, det: Detector, c: Cand, v: View, f: Feats): Pattern {
   const d = c.d, real = (p: number) => d * p, last = env.n - 1;
   const ref = c.confirmedAt ?? (c.outcomeAt ?? last);                    // the bar the levels and the fingerprint are read at
-  const confirmed = c.confirmedAt !== null, now = confirmed ? { M: c.M, I: c.I } : det.measure(c, ref);
+  const confirmed = c.confirmedAt !== null, now: { M: number; I: number; pole?: boolean } = confirmed ? { M: c.M, I: c.I } : det.measure(c, ref);
   const B = confirmed ? c.B : det.line(c, Math.min(ref, c.lineAt), v), I = now.I;   // an ended pattern's line is read where it last was a price
-  const target = confirmed ? c.T : B + env.config.targetK * now.M, hasTarget = d * target > 0;
+  const target = confirmed ? c.T : B + targetK(env.config, now) * now.M, hasTarget = d * target > 0;
   const hk = (k: 'H' | 'L'): 'H' | 'L' => d === 1 ? k : k === 'H' ? 'L' : 'H';
   const anchors: Anchor[] = c.pts.map(p => ({ role: p.role, index: p.x, key: env.key(p.x), price: real(p.p), kind: hk(p.kind), knownAt: p.knownAt, provisional: false }));
   anchors.push({ role: c.runRole, index: c.x4, key: env.key(c.x4), price: real(c.p4), kind: hk('L'), knownAt: c.structureComplete ?? ref,

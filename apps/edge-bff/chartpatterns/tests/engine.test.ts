@@ -64,6 +64,15 @@ test('profile: validated, and its hash follows every value', () => {
   assert.throws(() => scanFlags(fromCloses(flagCloses()), { ...FLAG_V0, targetK: 0 }), /invalid profile/);
 });
 
+test('CP69 B: poleTargetK is validated and hashed; it moves a pole\'s target only, targetK every other one', () => {
+  assert.ok(configProblems({ ...FLAG_V0, poleTargetK: 0 }).some(x => x.startsWith('poleTargetK')));
+  assert.notEqual(configHash(FLAG_V0), configHash({ ...FLAG_V0, poleTargetK: 1 }));
+  const B = fromCloses(flagCloses()), at = (c: FlagConfig) => { const f = scanFlags(B, c).patterns.find(p => !p.duplicateOf && p.times.confirmed !== null)!; return f.levels };
+  const v0 = at(FLAG_V0), whole = at({ ...FLAG_V0, poleTargetK: 1 });
+  assert.ok(Math.abs(v0.target - (v0.breakout + 0.8 * v0.height)) < 1e-9 && Math.abs(whole.target - (v0.breakout + v0.height)) < 1e-9, 'the pole: 0.8, or 1 as the profile says');
+  assert.equal(at({ ...FLAG_V0, targetK: 2 }).target, v0.target, 'targetK does not reach a pole\'s target');
+});
+
 test('bullish flag: confirmed on the breakout bar, levels from the pole and the lines', () => {
   const closes = flagCloses(), B = fromCloses(closes), r = scanFlags(B, FLAG_V0);
   assert.equal(r.health.status, 'ok');
@@ -80,7 +89,9 @@ test('bullish flag: confirmed on the breakout bar, levels from the pole and the 
   const P = 120.2 - 99.8, slope = (a.channel_high_2.price - 120.2) / 6, line = 120.2 + slope * (brk - 50);
   assert.ok(Math.abs(f.levels.height - P) < 1e-9);
   assert.ok(Math.abs(f.levels.breakout - line) < 1e-9, 'the breakout level is the upper line at the breakout bar');
-  assert.ok(Math.abs(f.levels.target - (line + P)) < 1e-9); assert.equal(f.levels.invalidation, a.channel_low_2.price);
+  /* CP69 B (the user 2026-12-18: "yang sifatnya pole, targetnya kita potong 80%"): a pole's target at 0.8 of it */
+  assert.equal(FLAG_V0.poleTargetK, 0.8); assert.equal(FLAG_V0_LOOSE.poleTargetK, 0.8);
+  assert.ok(Math.abs(f.levels.target - (line + 0.8 * P)) < 1e-9); assert.equal(f.levels.invalidation, a.channel_low_2.price);
   assert.equal(f.levels.conditional, false); assert.equal(f.stage, 'reached');
   assert.ok(f.anchors.every(x => x.knownAt <= brk), 'every anchor was known by the breakout bar');
   assert.ok(f.times.firstSeen >= a.channel_high_2.knownAt, 'never seen before its last pivot was known');
@@ -107,7 +118,7 @@ test('bearish flag: the mirrored series gives the mirrored pattern on the same b
 
 test('a bearish flag whose target would be at or below zero is reported without a target (CP13)', () => {
   /* the series to three bars after the breakout, mirrored at 130: every price stays above zero (the lowest is 6.4), the
-     breakdown line is at 12.7 and the pole is 20.4, so the measured target would be -7.7 */
+     breakdown line is at 12.7 and the pole is 20.4, so the measured target would be 12.7 - 0.8 x 20.4 = -3.62 (CP69 B) */
   const short = fromCloses(flagCloses().slice(0, 65)), down = mirror(short, 130);
   const r = scanFlags(down, FLAG_V0); assert.equal(r.health.status, 'ok');
   const f = r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
@@ -118,7 +129,7 @@ test('a bearish flag whose target would be at or below zero is reported without 
   assert.notEqual(f[0].stage, 'reached', 'a pattern without a target never reaches one');
   assert.equal(flagSignals(r).bearish_flag[61], 1, 'the breakdown still signals');
   const same = scanFlags(mirror(short, 400), FLAG_V0).patterns.find(p => p.times.confirmed !== null && !p.duplicateOf)!;
-  assert.ok(same.levels.target !== null && Math.abs((same.levels.breakout - same.levels.target) - 20.4) < 1e-9);
+  assert.ok(same.levels.target !== null && Math.abs((same.levels.breakout - same.levels.target) - 0.8 * 20.4) < 1e-9);
   assert.deepEqual(f[0].anchors.map(a => a.index), same.anchors.map(a => a.index), 'the same structure as with a target');
 });
 
