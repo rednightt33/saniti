@@ -1883,7 +1883,11 @@ select.idlg-in,.side.right select{-webkit-appearance:none;appearance:none;backgr
 /* EXEC-CHART-MAX (user 2026-11-08, option A): a pane double clicked takes the whole chart; the side panels, their resize
    handles and the Flow Timeline are put away (the toolbar stays) */
 .workspace.chart-max{grid-template-columns:minmax(0,1fr) !important}
-.workspace.chart-max > .side,.workspace.chart-max > .side-resize,.workspace.chart-max .side.right,.workspace.chart-max #statsPanel,.workspace.chart-max #brokerPanel,.workspace.chart-max #flowPanel,.workspace.chart-max .flow-grip,.workspace.chart-max .side-rail{display:none !important}
+.workspace.chart-max > .side.left,.workspace.chart-max > .side-resize,.workspace.chart-max:not(.has-rail) .side.right,.workspace.chart-max #statsPanel,.workspace.chart-max:not(.has-rail) #brokerPanel,.workspace.chart-max #flowPanel,.workspace.chart-max .flow-grip,.workspace.chart-max .side-rail{display:none !important}
+/* EXEC-REFINE-17DEC RF27 (UD464 B, the user 2026-12-18: "termasuk juga kondisi full screen as a result double klik kiri mouse di
+   chart"): with the right rail (live) the maximised pane keeps it, as Full screen does; the panel is folded to it on the double
+   click and a rail icon opens it beside the pane (ui/panelHold.ts); at 1100 px and below the drawer button opens it */
+@media(min-width:1101px){.workspace.chart-max.has-right.has-rail{grid-template-columns:minmax(0,1fr) calc(var(--right-w) + var(--rail-w)) !important}}
 .pane-max .max-off,.pane-max[data-max-pane]:not([data-max-pane="0"]) .chart-legend{visibility:hidden}
 .workspace.chart-max .main-col,html.fit .workspace.chart-max .main-col{grid-template-rows:46px minmax(200px,1fr) 0}
 /* ERRORS M821: until the page knows what this person holds (main.ts paintRights, at the ticker's /bundle answer), nothing

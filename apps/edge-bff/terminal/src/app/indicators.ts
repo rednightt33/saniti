@@ -40,6 +40,7 @@ import { drawnColors } from '../data/drawnColors';
 import { paletteSource } from '../data/palette';
 import { migrateSaved } from '../data/migrateSaved';
 import { lifeId } from './life';
+import { hold, letGo, mineFrom, mineOf, mineText, type PanelName } from '../ui/panelHold';
 import { BROKER_COLORS, brokerColor } from '../data/brokerColors';
 import { typedPicker, typedSummary } from './brokerTypePicker';
 import { entryLabel, isTyped, parseEntry, typeOfInvestors } from '../../../shared/broker-entries';
@@ -681,8 +682,13 @@ export function initIndicators(ctx: Ctx) {
   let maxPane: number | null = null, maxBy: any = null;
   const ownerOf = (k: number) => k === 0 ? 'price' : list.find(i => i.def.pane === 'sub' && paneOfInst(i)?.paneIndex() === k) ?? null;
   const maxPaneNow = (): number | null => maxBy === null ? null : maxBy === 'price' ? 0 : (k => typeof k === 'number' && k > 0 ? k : null)(paneOfInst(maxBy)?.paneIndex());
-  const keyOfMax = () => maxBy === 'price' ? 'price' : maxBy && list.includes(maxBy) ? 'ind:' + list.indexOf(maxBy) : null;
-  const ownerOfKey = (v: string | null) => v === 'price' ? 'price' : /^ind:\d+$/.test(v || '') ? list[+v!.slice(4)] ?? null : null;
+  /* EXEC-REFINE-17DEC RF27 (UD464 B): the maximised pane keeps the right rail; the panel is folded to it and opened from it
+     through ui/panelHold.ts, as Full screen does; the key ends with "|" and the letters of the panels the user opened in it
+     ("price|r"), so the next life opens them again */
+  const keyOfMax = () => { const base = maxBy === 'price' ? 'price' : maxBy && list.includes(maxBy) ? 'ind:' + list.indexOf(maxBy) : null, mine = mineText(mineOf('max'));
+    return base && mine ? base + '|' + mine : base };
+  const ownerOfKey = (v: string | null) => { const b = (v || '').split('|')[0]; return b === 'price' ? 'price' : /^ind:\d+$/.test(b) ? list[+b.slice(4)] ?? null : null };
+  let maxMine: PanelName[] = [], holdingMax = false;        // the panels opened in the maximised pane before this life (its key)
   const layoutMax = (panes) => {
     panes.forEach((pn, k) => pn.setStretchFactor(k === maxPane ? 1 : 0.0001));
     const text = (chart.options() as any).layout?.textColor || '#191919';
@@ -692,7 +698,12 @@ export function initIndicators(ctx: Ctx) {
   };
   const setMax = (k: number | null, by: any = k === null ? null : ownerOf(k)) => {
     if(k !== null && by === null) return;                   // no owner found: nothing to give the chart to
+    const was = maxPane;
     maxBy = by; maxPane = k;
+    /* after the page's start (a kept pane is given the chart before the right panel's buttons are wired, main.ts) */
+    if(was === null && k !== null) queueMicrotask(() => { if(maxPane === null || holdingMax) return; holdingMax = true;
+      hold('max', ['right'], maxMine, () => { const key = keyOfMax(); if(key) store.set(MAX_KEY, key) }); maxMine = [] });
+    else if(was !== null && k === null && holdingMax) { holdingMax = false; letGo('max') }
     const key = keyOfMax();
     if(key) store.set(MAX_KEY, key); else store.remove(MAX_KEY);
     const ws = document.getElementById('workspace');
@@ -2384,6 +2395,7 @@ export function initIndicators(ctx: Ctx) {
   save();
   /* ERRORS M754: the pane kept maximised gets the whole chart again; one this life no longer has is forgotten */
   { const by = ownerOfKey(store.get(MAX_KEY)), k = by === null ? null : by === 'price' ? 0 : paneOfInst(by)?.paneIndex() ?? null;
+    maxMine = mineFrom((store.get(MAX_KEY) || '').split('|')[1] || '');
     if(k !== null && (k === 0 || by !== 'price')) setMax(k, by); else store.remove(MAX_KEY) }
   const Indicators = {
     defs: DEFS,
