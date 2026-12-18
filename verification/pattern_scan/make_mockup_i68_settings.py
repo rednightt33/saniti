@@ -1,6 +1,6 @@
 # The I68 settings window mockup (EXEC-CHART-PATTERNS T-R1, CP73 A, CP74 A). Usage, from anywhere:
 #   python3 verification/pattern_scan/make_mockup_i68_settings.py
-# writes verification/pattern_scan/mockup_i68_settings_v1.html from the built Terminal stylesheet
+# writes verification/pattern_scan/mockup_i68_settings_v2.html (v1 kept as committed) from the built Terminal stylesheet
 # (apps/edge-bff/static/terminal-app/assets/style-*.css; cd apps/edge-bff/terminal && npm run build first) and Inter.
 import base64, json, pathlib
 R = pathlib.Path(__file__).resolve().parents[2]   # the repository root (this file is in verification/pattern_scan/)
@@ -28,8 +28,13 @@ INFO = 'Mesin pola EDGE (36 tipe) membaca candle chart ini bar demi bar. Setiap 
 X = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>'
 def sel(opts, cur, extra=''):
     return '<select class="idlg-in sm"%s>%s</select>' % (extra, ''.join('<option%s>%s</option>' % (' selected' if o == cur else '', o) for o in opts))
-def rows(show, with_dir):
-    r = ['<label class="idlg-row"><span title="Which patterns the chart draws; the outputs count every confirmed breakout">Show</span>%s</label>' % sel(['Recent, one per move','Active only','Every pattern'], show, ' data-k="show"')]
+def seg(opts, cur, key):
+    return '<div class="seg-pill idlg-seg" role="group" data-key="%s">%s</div>' % (key, ''.join('<button type="button" data-v="%s" data-text="%s" aria-pressed="%s"%s>%s</button>' % (o, o, str(o == cur).lower(), ' class="active"' if o == cur else '', o) for o in opts))
+def rows(show, with_dir, status=False):
+    shows = ['Recent, one per move','Every pattern'] if status else ['Recent, one per move','Active only','Every pattern']
+    r = ['<label class="idlg-row"><span title="How many patterns the chart draws">Show</span>%s</label>' % sel(shows, show, ' data-k="show"')]
+    if status:
+        r.append('<div class="idlg-row"><span title="Which stage a drawn pattern is in: Active = forming, awaiting or in play; Reached = target reached; Failed = invalidated">Status</span>%s</div>' % seg(['All','Active','Reached','Failed'], 'All', 'status'))
     if with_dir:
         r.append('<label class="idlg-row"><span>Direction</span>%s</label>' % sel(['All','Bullish','Bearish'], 'All'))
     r.append('<label class="idlg-row"><span>Textbook only</span><input type="checkbox" class="idlg-cb"></label>')
@@ -38,7 +43,7 @@ def rows(show, with_dir):
 def pats():
     h = ['<div class="cp-pats" data-pats>',
          '<div class="cp-head"><span>Patterns <b class="cp-count" data-count>36 of 36</b></span>',
-         '<span class="cp-quick" role="group" aria-label="Quick choice"><button type="button" data-q="all" class="on">All</button><button type="button" data-q="up">Bullish</button><button type="button" data-q="dn">Bearish</button><button type="button" data-q="none">None</button></span></div>',
+         '<span class="seg-pill idlg-seg cp-quick" role="group" aria-label="Quick choice">%s</span></div>' % ''.join('<button type="button" data-q="%s" data-text="%s"%s>%s</button>' % (q, l, ' class="active"' if q == 'all' else '', l) for q, l in (('all','All'),('up','Bullish'),('dn','Bearish'),('none','None'))),
          '<div class="cp-cols" aria-hidden="true"><span><i class="cp-ar up">&#9650;</i> Bullish</span><span><i class="cp-ar dn">&#9660;</i> Bearish</span></div>']
     for fam, pairs in FAMS:
         h.append('<div class="cp-fam" data-fam><label class="cp-famhd"><input type="checkbox" class="idlg-cb" data-famcb checked><span>%s</span><small data-famn>%d of %d</small></label><div class="cp-grid">' % (fam, len(pairs)*2, len(pairs)*2))
@@ -59,7 +64,7 @@ def dialog(title_note, body, full=False, cls=''):
 </div></figure>'''
 legend = lambda txt: f'<div class="cp-legend"><span class="cp-lg-name" data-legend>{txt}</span><span class="cp-lg-ic" title="Hide">&#128065;</span><span class="cp-lg-ic" title="Settings">&#9881;</span></div>'
 html = f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EDGE Terminal · Chart Patterns settings · mockup v1</title>
+<title>EDGE Terminal · Chart Patterns settings · mockup v2</title>
 <style>@font-face{{font-family:Inter;font-style:normal;font-weight:100 900;font-display:block;src:url(data:font/woff2;base64,{font}) format("woff2")}}</style>
 <style>{css}</style>
 <style>
@@ -76,9 +81,11 @@ body{{margin:0;background:#f4f4f5;font-family:var(--sans);color:var(--text);over
 .cp-pats{{border-top:1px solid var(--border);margin-top:6px;padding:12px 0 4px}}
 .cp-head{{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px;font-weight:500;min-height:34px}}
 .cp-count{{margin-left:6px;font-size:12px;font-weight:500;color:var(--text-3)}}
-.cp-quick{{display:inline-flex;gap:2px;padding:2px;border-radius:8px;background:#f2f2f2}}
-.cp-quick button{{height:26px;padding:0 9px;border-radius:6px;font-size:12px;font-weight:600;color:var(--text-2)}}
-.cp-quick button.on{{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}}
+.cp-head > span:first-child{{white-space:nowrap}}
+.cell .idlg-row .idlg-seg{{width:auto;flex:0 0 auto;grid-auto-columns:auto}}
+.cp-quick.idlg-seg{{flex:0 0 auto;grid-auto-columns:auto}}
+.cp-quick.idlg-seg button{{padding:0 8px;font-size:12.5px}}
+
 .cp-cols{{display:grid;grid-template-columns:1fr 1fr;column-gap:12px;margin:8px 0 0;font-size:11.5px;font-weight:600;color:var(--text-3)}}
 .cp-cols span{{padding-left:26px}}
 .cp-ar{{font-style:normal;font-size:9px}} .cp-ar.up{{color:#089981}} .cp-ar.dn{{color:#e5484d}}
@@ -94,20 +101,20 @@ body{{margin:0;background:#f4f4f5;font-family:var(--sans);color:var(--text);over
 .notes b{{color:var(--text)}} .notes li{{margin:3px 0}}
 .tag{{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#fff4e5;color:#8a5300;font-size:11px;font-weight:600}}
 </style></head><body><div class="page">
-<h1>Terminal · Chart Patterns (I68) · settings window · mockup v1</h1>
+<h1>Terminal · Chart Patterns (I68) · settings window · mockup v2</h1>
 <p class="sub">Contoh tampilan, bukan data pasar. Kiri: jendela sekarang. Tengah: usulan (daftar pola menggulir di dalam jendela, seperti jendela setting Terminal lain). Kanan: usulan yang sama dibuka penuh supaya seluruh 36 pilihan terlihat untuk ditinjau. Centang dan tombol cepat di mockup bisa dicoba.</p>
 <div class="row3">
 {dialog('SEKARANG', rows('Recent, one per move', True))}
-<div>{dialog('USULAN (T-R1, CP73 A; Show bawaan "Every pattern", CP74 A)', rows('Every pattern', False) + pats(), cls='live')}
+<div>{dialog('USULAN (T-R1, CP73 A; Show bawaan "Every pattern", CP74 A)', rows('Every pattern', False, True) + pats(), cls='live')}
 {legend('Chart Patterns (Every pattern, 36 of 36, Strict)')}</div>
-{dialog('USULAN, DAFTAR PENUH (untuk ditinjau)', rows('Every pattern', False) + pats(), full=True, cls='live')}
+{dialog('USULAN, DAFTAR PENUH (untuk ditinjau)', rows('Every pattern', False, True) + pats(), full=True, cls='live')}
 </div>
 <div class="notes"><ul>
 <li><b>Patterns</b>: 18 bentuk mesin, arah naik dan turun sebagai kotak terpisah (36 tipe), dikelompokkan per keluarga seperti heatmap Pattern Scan. Semua tercentang secara bawaan; pilihan tersimpan bersama setting indikator (juga di preset).</li>
 <li><b>Centang keluarga</b> (mis. "Reversal") menyalakan atau mematikan semua tipe di keluarga itu; setengah tercentang bila sebagian.</li>
 <li><b>All · Bullish · Bearish · None</b>: pilihan cepat. <span class="tag">usulan</span> Ini menggantikan pilihan <b>Direction</b> yang sekarang, supaya tidak ada dua pengaturan arah yang bisa bertentangan.</li>
 <li><b>Legend chart</b> menyebut jumlah tipe yang dipilih (mis. "12 of 36") di tempat arah sekarang.</li>
-<li>Show bawaan menjadi <b>Every pattern</b> (CP74 A); lebar pilihannya mengikuti teks terpanjang supaya tidak terpotong seperti sekarang ("Recent" di kiri).</li>
+<li><b>Status</b> (baru, permintaan user 2026-12-18): <b>All · Active · Reached · Failed</b>, untuk memilih pola yang sedang berjalan, yang mencapai target, atau yang gagal, supaya chart tidak terlalu penuh. <span class=\"tag\">usulan</span> \"Active only\" pindah dari Show ke sini, jadi Show tinggal berapa banyak (Recent, one per move atau Every pattern) dan Status memilih tahapnya. Legend menyebut status yang dipilih (mis. \"Every pattern, Reached, 36 of 36\").</li>\n<li>Show bawaan menjadi <b>Every pattern</b> (CP74 A); lebar pilihannya mengikuti teks terpanjang supaya tidak terpotong seperti sekarang ("Recent" di kiri).</li>
 </ul></div>
 </div>
 <script>
@@ -123,8 +130,9 @@ document.querySelectorAll('.cell.live').forEach(function(cell){{
     var ups=box.querySelectorAll('input[data-d=up]'), dns=box.querySelectorAll('input[data-d=dn]');
     var u=[].every.call(ups,function(c){{return c.checked}}), d=[].every.call(dns,function(c){{return c.checked}}), u0=[].every.call(ups,function(c){{return !c.checked}}), d0=[].every.call(dns,function(c){{return !c.checked}});
     var q=on===all.length?'all':on===0?'none':(u&&d0?'up':(d&&u0?'dn':''));
-    box.querySelectorAll('[data-q]').forEach(function(b){{b.classList.toggle('on',b.dataset.q===q);b.setAttribute('aria-pressed',String(b.dataset.q===q))}});
-    if(legendEl){{var show=cell.querySelector('[data-k=show]').value; legendEl.textContent='Chart Patterns ('+show+', '+on+' of '+all.length+', Strict)'}}
+    box.querySelectorAll('[data-q]').forEach(function(b){{b.classList.toggle('active',b.dataset.q===q);b.setAttribute('aria-pressed',String(b.dataset.q===q))}});
+    var st=cell.querySelector('.idlg-seg[data-key=status] .active'), stv=st?st.dataset.v:'All';
+    if(legendEl){{var show=cell.querySelector('[data-k=show]').value; legendEl.textContent='Chart Patterns ('+show+(stv!=='All'?', '+stv:'')+', '+on+' of '+all.length+', Strict)'}}
   }}
   box.addEventListener('change',function(e){{
     var t=e.target; if(t.hasAttribute('data-famcb')) t.closest('[data-fam]').querySelectorAll('input[data-t]').forEach(function(c){{c.checked=t.checked}});
@@ -134,9 +142,12 @@ document.querySelectorAll('.cell.live').forEach(function(cell){{
     box.querySelectorAll('input[data-t]').forEach(function(c){{c.checked=b.dataset.q==='all'||(b.dataset.q===c.dataset.d)}}); sync();
   }}}});
   cell.querySelector('[data-k=show]').addEventListener('change',sync);
+  cell.querySelectorAll('.idlg-seg[data-key=status] button').forEach(function(b){{b.onclick=function(){{
+    b.parentNode.querySelectorAll('button').forEach(function(x){{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b))}}); sync();
+  }}}});
   sync();
 }});
 </script></body></html>'''
-out = R/'verification/pattern_scan/mockup_i68_settings_v1.html'
+out = R/'verification/pattern_scan/mockup_i68_settings_v2.html'
 out.write_text(html)
 print(out, len(html))
