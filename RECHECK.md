@@ -200,7 +200,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Alert worker: anggaran putaran dan peringatan Telegram | `feature/alert-worker-health-watch` | The alert worker's cycle budget in /health, the beta's watcher and the Alert_Worker_Health Telegram source | `c76f42e5` | branch |
 | Alerts: batas alert garis (5 dari 25) | `feature/alert-line-limit` | Line alerts within the alerts held: Paid 5 of 25 (UD465) | `6458bfbc` | branch |
 
-## Menunggu uji ulang: 847 item
+## Menunggu uji ulang: 848 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -449,6 +449,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Sector Analysis: satu warna kuadran Weakening | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: kepala Flow Timeline | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
 | Alert worker: beban 10.000 alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: dialog alert, harga terhadap garis Flow | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2512,11 +2513,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M948` | The alert worker did not hold 10,000 alerts: a live reading took 26-28 s | `6140113a`, `43c2bbcc`, `1d491e62`, `8ffcdf5a`, `4191cd7b`, `734188a8`, `c04ed6b2`, `30907e9d`, `72617731`, `c99b28ec`, `0dac71a4`, `4e346d2e`, `fa9034cd`, `c2038daf` | branch | M948 | 0 |
 
+### Terminal: dialog alert, harga terhadap garis Flow (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M949` | The alert dialog let a price against a Flow line run on any interval and trigger, which the server then refused | `a4d26ca2` | branch | M949 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 847 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 848 |
 | `fixed` | diuji ulang agen lain: beres | 294 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 14 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2526,7 +2533,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 8 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 174 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 51 |
-| **Total** | | **1515** |
+| **Total** | | **1516** |
 
 Dari 116 baris `open`, 47 punya baris pemilik di PLAN.md atau EXEC.md dan 69 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

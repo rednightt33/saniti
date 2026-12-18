@@ -40219,6 +40219,33 @@
    "evidence": "commit 6458bfbc; EXEC.md UD465",
    "fix_note": "feature",
    "from": "feature"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "fix_commits": [
+    "a4d26ca2"
+   ],
+   "step8_fate": null,
+   "step8_key": null,
+   "key": "errors/M949",
+   "errors": [
+    "M949"
+   ],
+   "finding_id": "M949",
+   "area": "Terminal: dialog alert, harga terhadap garis Flow",
+   "status": "waiting",
+   "title": "The alert dialog let a price against a Flow line run on any interval and trigger, which the server then refused",
+   "finding": "Close Crossing a Flow price line on the price chart (FL43) offered every interval and trigger; Create then got edge-bff's refusal 'a Flow condition reads daily broker data: the timeframe is 1D and the trigger once or bar'. The dialog saw a Flow alert only from its source, the server from every side.",
+   "recheck_action": "Open the dialog on a chart with a Flow price line (FL43) and an SMA: Close Crossing FL43, a channel with FL43 as a bound, Close Above By FL43: Daily only, Once only / Once per bar, the head BBRI, 1D, the note; Close Crossing SMA keeps every interval; Create succeeds.",
+   "author_test": "By its author only: line_gap_pairs.mjs box 1 (FL43, Daily, the note)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M949",
+   "fix_note": "ERRORS M949",
+   "from": "fix"
   }
  ]
 }

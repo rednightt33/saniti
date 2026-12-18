@@ -9499,6 +9499,28 @@ in its staleness check.
   and open, the Terminal vitest 1827, `look_check11` twice: only its known failure, codes in boxes at s1280).
 - **Lesson:** a fit measures the box at its natural size (max-content), never the parts' computed margins.
 
+### M949 — The alert dialog let a price against a Flow line run on any interval and trigger, which the server then refused (found 2026-12-18 building EXEC-ALERT-LINE-GAP step 5; fixed in `a4d26ca2`, not deployed; tested by its author only)
+
+- **Symptom:** in the Terminal's alert dialog, Close Crossing a Flow price line drawn on the price chart (for example
+  FL43, Sell VWAP · Rolling) offered every interval (15m, 1h …) and every trigger, and the head read "BBRI, 15m"; Create
+  then answered edge-bff's refusal "a Flow condition reads daily broker data: the timeframe is 1D and the trigger once or
+  bar" (`app/alerts.py` `WorkerClient.validate`), after the person had chosen.
+- **Root cause (verified):** the dialog decided "a Flow alert" from what a condition reads only (`flowNow`: the source
+  is a Flow series), while the server decides from the worker's reading of the whole condition (`reads_flow`: any side,
+  the line it is compared with included). A Flow line as the target, the bound of a channel, or the line of Above By /
+  Below By was not seen.
+- **General class:** a client rule that guesses from one field what the server derives from the whole object (here which
+  sides read broker data) refuses late; it holds for every side of a condition: the target, a channel's two bounds, the
+  line of Above By / Below By.
+- **Solution:** the dialog reads every side (`alertDialog.ts`: `srcFlow` for a Flow series, `lineFlow` for a price
+  against a Flow line on the target or a bound; `flowNow` is either): the interval is daily and the triggers once or once
+  per bar before Create, the head says "BBRI, 1D" for a price against a Flow line ("· Flow" only for a Flow series), and a
+  note says when it is read (EXEC-ALERT-LINE-GAP decisions 6 and 7).
+- **Status:** fixed in `a4d26ca2`, not deployed; tested by its author only (`line_gap_pairs.mjs` box 1: FL43 line, Daily,
+  the note; the server's rule unchanged).
+- **Lesson:** a dialog that narrows choices for a server rule derives it from the same facts as the server (every side
+  the condition reads), or asks the server.
+
 ### M947 — The look check's UD188 step on the Foreign x Domestic map's Y axis failed once in two runs of the same build: the double-click left the stretched scale (found 2026-12-18 running `look_check11` on `90f2b41c`; open)
 
 - **Numbered:** M927 until the merge of `main` `7bfaea75` on 2026-12-18, where another session's I68 key entry took M927; M945 until the merge of `main` `37a07d99` the same day, where another session's wake test CI entry took M945.
