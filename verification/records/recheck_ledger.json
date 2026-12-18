@@ -40140,6 +40140,31 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M946",
    "fix_note": "ERRORS M946",
    "from": "fix"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "fix_commits": [
+    "6458bfbc"
+   ],
+   "step8_fate": null,
+   "step8_key": null,
+   "key": "feature/alert-line-limit",
+   "errors": [],
+   "finding_id": "line-limit",
+   "area": "Alerts: batas alert garis (5 dari 25)",
+   "status": "to_check",
+   "title": "Line alerts within the alerts held: Paid 5 of 25 (UD465)",
+   "finding": "The user 2026-12-18: 'benar, tetap 25 yang basic, maksimal 5 diantaranya jenis baru'. Check that an Above By / Below By alert and one that reads bars and Flow data together are line alerts, a Flow-only, price-only or drawing alert is not; that a Paid account's sixth line alert is refused with the limit's words while a plain alert still fits the 25; that paused and stopped line alerts count; that an edit making an alert a line alert counts and an edit of one held is not refused; that the admin has no number; that the worker's validate answer carries line_gap and reads_bars.",
+   "recheck_action": "Make line and plain alerts through the API as a Paid test account and the admin; edit one to and from a line alert; read GET /api/v1/alerts line_held and limits.line_alerts; run tests/test_alerts.py and the worker's conditions and server tests.",
+   "author_test": "By its author only: tests/test_alerts.py (22), the alert-worker suite (61), test_plan_rights_snapshot",
+   "evidence": "commit 6458bfbc; EXEC.md UD465",
+   "fix_note": "feature",
+   "from": "feature"
   }
  ]
 }
