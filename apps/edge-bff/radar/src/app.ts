@@ -398,7 +398,12 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
         } else if (box) box.innerHTML = '';
         const th = tb?.querySelector('thead th') as HTMLElement | null, first = (th || $('#cg', view)) as HTMLElement | null;
         ch.classList.toggle('nosth', !tb);   // Cards: no copied column heads; the head's own bottom border is its edge (RD-12)
-        const mark = () => ch.classList.toggle('stuck', !!first && first.getBoundingClientRect().top < ch.getBoundingClientRect().bottom - 1);
+        /* the copy shows only while the head is stuck (display:none before): a scroll of the table set while it was hidden did
+           not reach it, so it takes the table's place again when it shows (ERRORS M947: the heads 136 px off their columns
+           after a sideways scroll, then a scroll down; found building UD468 A) */
+        const mark = () => { const was = ch.classList.contains('stuck');
+          ch.classList.toggle('stuck', !!first && first.getBoundingClientRect().top < ch.getBoundingClientRect().bottom - 1);
+          if (!was && ch.classList.contains('stuck') && box && wrap && tb) box.scrollLeft = wrap.scrollLeft };
         view.addEventListener('scroll', mark, { passive: true }); mark() } }
     function wireSort(root: HTMLElement) { $$('th[data-k]', root).forEach(x => { const go = () => { const k = x.dataset.k as string; ST.detail.sk = sortClick(ST.detail.sk, k, !!TXT[k]); renderDetail(colId, sel?.t || null) }; x.onclick = e => { e.stopPropagation(); go() }; x.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go() } } }) }
     const tbE = $('#tb', view) as HTMLElement | null; if (tbE) wireSort(tbE);

@@ -296,6 +296,19 @@ for (const w of [1440, 1152, 390]) for (const theme of ['light', 'dark']) await 
   const leaks = (await stickyBands(page, { root: '#view' })).filter(r => r.kind === 'sticky-head-lets-rows-through');
   must(!leaks.length, `rows show through the stuck head: ${JSON.stringify(leaks)}`);
 });
+// ERRORS M947 (found building UD468 A): the copied heads sit on their columns whatever came first, the sideways scroll or the
+// scroll that sticks the head (they were 136 px off at 1440 after a sideways scroll, then a scroll down)
+for (const w of [1440, 1152]) await step(`M947 the copied column heads stay on their columns after a sideways scroll, then a scroll down (${w})`, async () => {
+  await open(w, '#/filter/S1', 'light', { data: 'wide' });
+  const off = () => page.evaluate(() => { const a = [...document.querySelectorAll('#tb thead th')], b = [...document.querySelectorAll('.ct-head .sth thead th')];
+    return { stuck: document.querySelector('.ct-head').classList.contains('stuck'), n: b.length, off: Math.max(0, ...a.map((t, i) => b[i] ? Math.abs(t.getBoundingClientRect().left - b[i].getBoundingClientRect().left) : 99)) } });
+  for (const to of ['mid', 'end', 'start']) {
+    await page.evaluate(() => { document.querySelector('#view').scrollTop = 0 }); await settle(200);
+    await scrollTable(to); await settle(150);
+    await page.evaluate(() => { document.querySelector('#view').scrollTop = 1500 }); await settle(300);
+    const r = await off(); must(r.stuck && r.n > 3 && r.off <= 1, `${to}: ${JSON.stringify(r)}`);
+  }
+});
 await step('UD468 A a table that fits its card has no fade (made-up rows of the usual width, 1152)', async () => {
   await open(1152, '#/filter/S1', 'light', { data: 'madeup' });
   const c = await cue(); must(c.over <= 0 && !c.r && !c.l && c.mask === 'none', JSON.stringify(c));
