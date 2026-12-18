@@ -106,4 +106,3 @@ def test_every_sector_reads_at_least_3_to_1_on_the_dark_surfaces():
     t = 'technology'
     assert contrast(UD419[t], surf['surface-2']) < 3 and contrast(UD419[t], surf['hover']) < 3, t
     assert contrast(UD434[t], surf['surface']) > 6 and min(contrast(UD434[t], c) for c in surf.values()) > 5, t
-
