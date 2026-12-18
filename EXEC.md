@@ -17461,9 +17461,9 @@ Order of the services (CONTRACT 17, rollback floors):
   | CP69 | (answered 2026-12-18: A "betul", B "betul"; built in `84397f50`, `28caba93`) pole targets at 0.8 x the pole: flag, pennant, tight flag, continuation, RBR, DBD; the page's own target too | 2026-12-18 with context | — | — |
   | CP70 | (answered 2026-12-18: "B"; built in `28caba93`) the Pattern Scan chart's candles from the published files through terminal-api `/bundle`; the worker only scans | 2026-12-18 with context | — | — |
   | CP71 | (answered 2026-12-18: "A ya": the engine identity derived from a hash of the engine's files and profiles; the build waits for the user's go) (asked 2026-12-18 with context) EXEC-CHART-PATTERNS, a latent gap (rule 7): the stored Pattern Scan results are kept by chartpatterns `ENGINE_VERSION`, a text raised by hand (`cp-0.2.0`); an engine change that forgets the raise leaves the old scans counted as fresh until the data changes. Derive the identity from a hash of the engine's files and profiles (as the Backtest's `engine_version`), or keep the hand raise with CHART_PATTERNS.md step 8 | 2026-12-18 with context | nothing now | before the next engine change |
-  | CP72 | (asked 2026-12-18 with context) EXEC-CHART-PATTERNS PS-R12, PS-R13 (the user: page open must not wake the worker; scans at 11 and 3): (a) the times are 11:00 and 15:00 WIB on exchange days (Mon-Fri) only; (b) the scheduled scans cover the four timeframes, Strict only as now; (c) a Screen click on data the 11:00/15:00 scan already covers answers from the stored result without waking the worker, or always wakes and scans again | 2026-12-18 with context | PS-R12, PS-R13 | before the build |
-  | CP73 | (asked 2026-12-18 with context) T-R1, the pattern checkboxes in I68's settings: the list (the screenshot's 16 or all 18 shapes of the engine, with tight flag, continuation, the base and sideways families and the cup variants), up and down as separate boxes or one, default all on, saved with the indicator's settings; whether an unticked pattern also leaves I68's outputs and alerts or only the drawing | 2026-12-18 with context | T-R1 | before the build |
-  | CP74 | (asked 2026-12-18 with context) T-B1, I68 draws only the newest patterns: the default Show 'Recent, one per move' (3 newest in the last 260 bars) by design; change the default to every pattern, add a mode 'every pattern in the visible range', or keep the default | 2026-12-18 with context | T-B1 | before the build |
+  | CP72 | (answered 2026-12-18: (a) "yes", (b) "no, seluruh" = every timeframe and both profiles, (c) option 1 "yes") (asked 2026-12-18 with context) EXEC-CHART-PATTERNS PS-R12, PS-R13 (the user: page open must not wake the worker; scans at 11 and 3): (a) the times are 11:00 and 15:00 WIB on exchange days (Mon-Fri) only; (b) the scheduled scans cover the four timeframes, Strict only as now; (c) a Screen click on data the 11:00/15:00 scan already covers answers from the stored result without waking the worker, or always wakes and scans again | 2026-12-18 with context | PS-R12, PS-R13 | before the build |
+  | CP73 | (answered 2026-12-18: option A "yes"; open: an unticked type out of the drawing only, or of the outputs too; Direction replaced by the quick choice, mockup v1) (asked 2026-12-18 with context) T-R1, the pattern checkboxes in I68's settings: the list (the screenshot's 16 or all 18 shapes of the engine, with tight flag, continuation, the base and sideways families and the cup variants), up and down as separate boxes or one, default all on, saved with the indicator's settings; whether an unticked pattern also leaves I68's outputs and alerts or only the drawing | 2026-12-18 with context | T-R1 | before the build |
+  | CP74 | (answered 2026-12-18: option A "yes") (asked 2026-12-18 with context) T-B1, I68 draws only the newest patterns: the default Show 'Recent, one per move' (3 newest in the last 260 bars) by design; change the default to every pattern, add a mode 'every pattern in the visible range', or keep the default | 2026-12-18 with context | T-B1 | before the build |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
@@ -24718,6 +24718,23 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
             Penyebab terverifikasi di kode: bawaan Show "Recent, one per move" (`CP_VIEW`) menampilkan hanya 3 pola
             terbaru dalam 260 bar terakhir (`index.ts:712-717`); "Every pattern" menampilkan semua. Perilaku yang
             diinginkan ditanyakan sebagai CP74.
+        - Jawaban user 2026-12-18 (verbatim): CP72 (a) "yes", (b) "no, seluruh", (c) opsi 1 "yes"; CP73 opsi A "yes"; CP74 opsi A
+          "yes". Dibaca: jadwal 11:00 dan 15:00 WIB, Senin-Jumat; scan terjadwal memindai keempat timeframe dengan kedua
+          profil (Strict dan Loose; "seluruh"); klik Screen pada data yang sudah dipindai dijawab dari simpanan tanpa
+          membangunkan worker; 18 bentuk, arah naik dan turun sebagai kotak terpisah (36 tipe); bawaan Show "Every pattern".
+        - User 2026-12-18 (verbatim): "Sama kalau saya lihat, pattern 15 menit belum ada ya. By default. Harus dipencet
+          screener dulu baru nongol. Kemudian kamu belum apply smooth dari page interaction MD di chart pattern scan."
+          - **PS-R14 15m tampil secara bawaan:** sekarang halaman membuka 1h, 4h dan 1D (`pattern_scan/src/app.ts` `scope`,
+            PS-R3: 15m mati secara bawaan); dengan scan terjadwal semua timeframe (PS-R13) hasil 15m tersimpan, jadi
+            halaman membukanya juga. Dibaca dari kata user; ditanyakan ulang bersama mockup.
+          - **PS-B2 chart Pattern Scan belum terasa smooth (CHART_INTERACTIONS.md C15):** tabel kepatuhan menulis chart ini
+            memakai modul bersama dengan C15; user merasakannya tidak. Diukur saat dibangun (zoom roda, geser lalu lepas,
+            sumbu) dengan pemeriksaan smooth halaman lain sebagai acuan.
+        - User 2026-12-18: "saya minta mockup setting box diterminalnya dulu" (jendela Settings dari ikon roda gigi di legend
+          "Chart Patterns (Recent, one per move, All, Strict)"). Dibuat: `verification/pattern_scan/mockup_i68_settings_v1.html`
+          (generator `make_mockup_i68_settings.py`; stylesheet Terminal yang dibangun, Inter tertanam, tanpa data pasar):
+          kiri jendela sekarang, tengah usulan (daftar menggulir di dalam jendela), kanan daftar penuh. Usulan yang perlu
+          disetujui: pilihan cepat All/Bullish/Bearish/None menggantikan Direction; legend menyebut jumlah tipe ("36 of 36").
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
