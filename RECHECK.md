@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 148 item
+## Fitur baru menunggu cek pertama: 150 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -173,8 +173,10 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Broker P&L: kartu biaya membingkai periode baru | `feature/refine17-ud423` | Close and avg cost card frames the new period after Alt+B | `7856a388d` | beta |
 | Terminal multi-chart: setelan chart 2-4 per tab | `feature/refine17-ud424` | Charts 2-4 settings per workspace tab | `0cee09f62` | beta |
 | Terminal: pilihan EDGE algo sebagai Both | `feature/refine17-ud428` | EDGE algo picks added as Both | `62eec6b15`, `14f6edf29` | beta |
+| Alert posisi: ujung kanan | `feature/exec-terminal-alerts-ud348` | UD348 C: a long or short position's alert reads up to the box's right edge and the dialog says the date | `9f841541` | branch |
+| Alt+A pada garis terpilih | `feature/exec-terminal-alerts-ud349` | UD349 A: Alt+A opens the alert of the one chosen drawing, its key shown on the menu item | `9f841541` | branch |
 
-## Menunggu uji ulang: 815 item
+## Menunggu uji ulang: 816 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -397,6 +399,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tab lab: hak teaser | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Alert: jenis output I68 | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Pattern Scan: rute dan data terminal-api | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: panel kanan Watchlist dan Alerts | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2298,11 +2301,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M852-5` | The relay walk of test_decisions_small could not reach the Pattern Scan routes (guarded, but not relaying terminal-api) | `b480d92e` | beta | M852 | 0 |
 
+### Terminal: panel kanan Watchlist dan Alerts (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M918` | The right Alerts panel compared with a replaced mockup box, and not the agreed right panels | `9f841541` | branch | M918 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 815 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 816 |
 | `fixed` | diuji ulang agen lain: beres | 294 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 14 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2310,9 +2319,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 116 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 148 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 150 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 51 |
-| **Total** | | **1454** |
+| **Total** | | **1457** |
 
 Dari 116 baris `open`, 47 punya baris pemilik di PLAN.md atau EXEC.md dan 69 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

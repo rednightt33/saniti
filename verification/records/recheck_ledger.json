@@ -38605,6 +38605,83 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "fix_commits": [
+    "9f841541"
+   ],
+   "step8_fate": null,
+   "step8_key": null,
+   "key": "errors/M918",
+   "errors": [
+    "M918"
+   ],
+   "finding_id": "M918",
+   "area": "Terminal: panel kanan Watchlist dan Alerts",
+   "status": "waiting",
+   "title": "The right Alerts panel compared with a replaced mockup box, and not the agreed right panels",
+   "finding": "The user (2026-12-18): 'Mockup 11 beda ya?'. Picture 14 laid the Terminal's right Alerts panel beside ALERTS_MOCKUP box 11, which TERMINAL_RIGHT_PANELS_MOCKUP.html section 3 replaced; beside that section the panel lacked the ⋯ menu, Search alerts, the 'All tickers ▾' field, the row's logo, coloured status and kind icon, icon actions and the feet's links; the Watchlist panel lacked the '+' search, the List and Show fields and the ⋯ menu.",
+   "recheck_action": "Run mockup_pairs.mjs and lay the 9 right-panel pictures beside TERMINAL_RIGHT_PANELS_MOCKUP.html sections 1-4: structure first, then each control; use every menu (List, Show, ⋯ of both panels), the + search with Enter, Pause all, Notification settings… and Full log (the Alerts page opens its settings or Log), a narrow panel (Chg goes first).",
+   "author_test": "By its author only: rail_check, the Terminal vitest, look_check11; the side-by-side pictures",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M918",
+   "fix_note": "ERRORS M918",
+   "from": "fix"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "fix_commits": [
+    "9f841541"
+   ],
+   "step8_fate": null,
+   "step8_key": null,
+   "key": "feature/exec-terminal-alerts-ud348",
+   "errors": [],
+   "finding_id": "UD348",
+   "area": "Alert posisi: ujung kanan",
+   "status": "to_check",
+   "title": "UD348 C: a long or short position's alert reads up to the box's right edge and the dialog says the date",
+   "finding": "Check that an alert on a long or short position fires on its target or stop only up to the bar of the box's right edge (its second point), nothing after it, also when the edge is moved; that a box with no second point reads on; that the dialog's note names the edge's date ('Read up to the box's right edge, Fri 26 Dec'); the worker and the Terminal read the same geometry (shared/alert-geometry.ts).",
+   "recheck_action": "Draw a long and a short position on daily and intraday charts, make their alerts, move the right edge, and read the firings and the dialog; run tests/geometry.test.ts.",
+   "author_test": "By its author only: alert-worker tests/geometry.test.ts 'UD348 C'",
+   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS UD348",
+   "fix_note": "UD348 C",
+   "from": "feature"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "fix_commits": [
+    "9f841541"
+   ],
+   "step8_fate": null,
+   "step8_key": null,
+   "key": "feature/exec-terminal-alerts-ud349",
+   "errors": [],
+   "finding_id": "UD349",
+   "area": "Alt+A pada garis terpilih",
+   "status": "to_check",
+   "title": "UD349 A: Alt+A opens the alert of the one chosen drawing, its key shown on the menu item",
+   "finding": "Check that with one drawing chosen (on the chart or on an indicator's pane) Alt+A opens the alert on that drawing, and with none, or more than one, the chart's alert; that the chart menu's 'Add alert on …' shows 'Alt + A' on one line; that Alt+A in a field types as before; that a locked drawing set opens the chart's alert.",
+   "recheck_action": "Choose a trend line, a pane line, two lines, none; press Alt+A each time (and Option+A on a Mac); open the right-click menu at 1440 and 1152 px.",
+   "author_test": "By its author only: rail_check (the key on the item, Alt+A with the line chosen)",
+   "evidence": "EXEC.md EXEC-TERMINAL-ALERTS UD349",
+   "fix_note": "UD349 A",
+   "from": "feature"
   }
  ]
 }
