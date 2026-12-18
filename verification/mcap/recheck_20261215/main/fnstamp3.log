@@ -1,0 +1,12 @@
+JOB_DECLARED db_long_job
+OUT {"q": "names_broker", "ms": 63, "part": 0, "rows": [["public.feature_09_aggregate(p_period text, p_investor text, p_show text, p_brokers text[], p_behaviour text)"], ["public.feature_09_positions(p_from date, p_to date, p_tickers text[])"], ["public.feature_09_sessions(p_from date, p_to date)"], ["public.feature_09_stock_days(p_from date, p_to date, p_tickers text[])"], ["public.feature_09_stock_figures(p_as_of date, p_period text, p_investors text[], p_shows text[], p_brokers text[], p_behaviour text)"], ["public.feature_09_universe()"]]}
+OUT {"q": "names_broker", "ms": 63, "part": 1, "rows": [["public.feature_09_walk_step(s double precision[], n double precision, px double precision, up boolean)"], ["public.refresh_feature_09(p_as_of date, p_basis jsonb)"]]}
+OUT {"q": "names_sector", "ms": 17, "part": 0, "rows": [["public.feature_08_weight(p_date date)"], ["public.overview_stock_size(p_date date)"], ["public.stock_market_cap(p_date date)"]]}
+OUT {"q": "ov_stamp", "ms": 33, "part": 0, "rows": [[null, null, "2026-12-14", "2026-12-14", 18034, "e758d0b5488c31deaf4c579d55a20e3e", "3cdacfaeb68c8b1f6209b3d4f71b7299", "8921aeda015427fd9270f017a25f19be"]]}
+OUT {"q": "sec_w", "ms": 15, "part": 0, "rows": [["3ca6d98eb03d1ebd47547de762e02c26"]]}
+OUT {"q": "sec_tr", "ms": 9, "part": 0, "rows": [["9f4e243245a895b728a8f43b6dc84756"]]}
+OUT {"q": "lb", "ms": 12, "part": 0, "rows": [["2026-12-13 16:42:21.341061+00", "8c5dd771fabbcbc7b954f191c5ad0d5a", "64082d86d49347a68eea1e222351ccb5", "3cdacfaeb68c8b1f6209b3d4f71b7299", "9f4e243245a895b728a8f43b6dc84756", "d41d8cd98f00b204e9800998ecf8427e"]]}
+OUT {"q": "bp", "ms": 49, "part": 0, "rows": [["2026-12-13 16:42:21.341061+00", "32ff0c24d816d4c6e75938947bb55e9b", "9403fac8a95ba382b852be2c40cb7c6e"]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0
+Starting Container

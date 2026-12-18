@@ -10,9 +10,26 @@ import { Calc, combineEntry, combineExit, conditionSeries, switchOns, trueBars }
 import type { Condition, EntryLogic, Op, Signal } from '../../edge-bff/backtest/src/core/conditions.ts';
 import { REGISTRY, ValidationError } from '../../edge-bff/backtest/src/core/registry.ts';
 import * as O from './oracle.mjs';
+import { probeMtf } from '../../edge-bff/terminal/src/calc/mtf.ts';
+import type { Frames } from '../../edge-bff/backtest/src/core/frames.ts';
 import lagDoc from '../../edge-bff/backtest/src/core/compare-lag.json' with { type: 'json' };
 
 const fixtures = loadFixtures().map((f: any) => ({ ticker: f.ticker, bars: { T: f.T, O: f.O, H: f.H, L: f.L, C: f.C, V: f.V } }));
+/* EXEC-ALPHA-SMI-MTF: an indicator that reads other timeframes (I67) reads the generators' stand-in frames of each
+   fixture (calc/mtf.ts probeMtf), as a daily run reads the frames it loaded (CalcMeta.readFrames), so its intraday
+   outputs are compared with the page and not refused as empty */
+const standIn = (bars: { T: string[]; O: number[]; H: number[]; L: number[]; C: number[] }): Frames => {
+  const m = probeMtf(bars), calcs = new Map<string, Calc>();
+  const calc = (tf: string) => {
+    const f = m.frames[tf];
+    if (!f) return null;
+    let c = calcs.get(tf);
+    if (!c) { c = new Calc({ O: f.O, H: f.H, L: f.L, C: f.C, V: new Array(f.C.length).fill(0) } as never, undefined, { dates: f.T }); calcs.set(tf, c) }
+    return c;
+  };
+  return { base: 'daily', close: m.close, ends: new Map(), calc, peek: tf => calcs.get(tf) ?? null, index: () => { throw new Error('not read by indicator conditions') } } as Frames;
+};
+const calcOf = (bars: any) => new Calc(bars, undefined, { dates: bars.T, readFrames: standIn(bars) });
 const OP: Record<Op, string> = { gt: 'gt', lt: 'lt', crosses_above: 'ca', crosses_below: 'cb' };
 const OPS = Object.keys(OP) as Op[];
 const same = (a: Signal, b: Uint8Array, what: string) => {
@@ -65,7 +82,7 @@ const CASES = indicatorCases();
 test(`indicator conditions equal the page's regEval (${CASES.length} conditions x ${fixtures.length} tickers)`, () => {
   let switched = 0, empty = 0;
   for (const { ticker, bars } of fixtures) {
-    const c = new Calc(bars);
+    const c = calcOf(bars);
     for (const { cond, oracle } of CASES) {
       let s: Signal;
       try { s = conditionSeries(c, withValue(cond, c)) } catch (e) {

@@ -1,0 +1,13 @@
+Starting Container
+JOB_DECLARED db_long_job
+OUT {"q": "boundary_summary", "ms": 7, "part": 0, "rows": [[774, 39, 99, 577]]}
+OUT {"q": "boundary_top", "ms": 8, "part": 0, "rows": [["MSKY", "0.2000", "TV_FQ_HISTORY"], ["CASH", "1.6964", "TV_FY_HISTORY"], ["SINI", "1.6849", "TV_FQ_HISTORY"], ["PACK", "1.6201", "TV_FY_HISTORY"], ["BAJA", "1.5000", "TV_FQ_HISTORY"], ["BRNA", "1.3945", "TV_FQ_HISTORY"]]}
+OUT {"q": "boundary_top", "ms": 8, "part": 1, "rows": [["VICO", "1.3162", "TV_FQ_HISTORY"], ["AHAP", "1.2937", "TV_FQ_HISTORY"], ["DSSA", "1.2201", "TV_FQ_HISTORY"], ["SCMA", "0.8361", "TV_FQ_HISTORY"], ["SOCI", "1.1760", "TV_FQ_HISTORY"], ["MEJA", "1.1658", "TV_FY_HISTORY"]]}
+OUT {"q": "boundary_top", "ms": 8, "part": 2, "rows": [["MGLV", "1.1352", "TV_FY_HISTORY"], ["BMAS", "1.1298", "TV_FQ_HISTORY"], ["BUKA", "1.1234", "TV_FQ_HISTORY"], ["JECX", "1.1111", "TV_FQ_HISTORY"], ["BBYB", "0.9018", "TV_FQ_HISTORY"], ["ENRG", "1.1076", "TV_FQ_HISTORY"]]}
+OUT {"q": "boundary_top", "ms": 8, "part": 3, "rows": [["BUVA", "1.1059", "TV_FQ_HISTORY"], ["IFSH", "1.1050", "TV_FQ_HISTORY"], ["BIPP", "1.1000", "TV_FQ_HISTORY"], ["RATU", "1.1000", "TV_FQ_HISTORY"], ["GPSO", "1.1000", "TV_FQ_HISTORY"], ["MITI", "1.0964", "TV_FQ_HISTORY"]]}
+OUT {"q": "boundary_top", "ms": 8, "part": 4, "rows": [["SKLT", "1.0962", "TV_FQ_HISTORY"], ["GDST", "0.9192", "TV_FQ_HISTORY"], ["SCNP", "1.0833", "TV_FQ_HISTORY"], ["ROTI", "1.0767", "TV_FQ_HISTORY"], ["DGIK", "1.0741", "TV_FQ_HISTORY"], ["PRDA", "1.0701", "TV_FQ_HISTORY"]]}
+OUT {"q": "boundary_top", "ms": 8, "part": 5, "rows": [["JECC", "1.0694", "TV_FQ_HISTORY"], ["VINS", "1.0636", "TV_FQ_HISTORY"], ["APEX", "1.0615", "TV_FQ_HISTORY"], ["BANK", "1.0603", "TV_FQ_HISTORY"], ["YULE", "0.9443", "TV_FQ_HISTORY"], ["SOSS", "0.9453", "TV_FQ_HISTORY"]]}
+OUT {"q": "boundary_top", "ms": 8, "part": 6, "rows": [["UNTR", "1.0578", "TV_FQ_HISTORY"], ["ITMG", "1.0569", "TV_FQ_HISTORY"], ["ZATA", "0.9497", "TV_FQ_HISTORY"]]}
+OUT {"q": "daily_only", "ms": 78, "part": 0, "rows": [[30]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

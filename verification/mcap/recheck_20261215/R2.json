@@ -1,0 +1,121 @@
+{
+ "agent": "R2",
+ "run": "agents_20261215-mcap-r1",
+ "items": [
+  {
+   "key": "agents_20261215-mcap/D-03",
+   "verdict": "fixed",
+   "reproduction": "fields_probe.mjs: 15 Min/Max sequences (refused Min then Max, refused Max then Min, a still-refused Max then a valid one, a negative Max in between, clearing the other field, equal bounds, a bucket click after a refusal, two refusals in a row, char-by-char typing, reopen after a refusal) from Small/Big/empty states, in the More filters drawer at 1440x950, 900x900 and 390x844 and in the quick-filter popover at 900 and 390. After every step the fields, their invalid marks, group heading, quick-filter value, bucket marks and universe count are compared with a clean page that typed the same pair (Max then Min). Head: 0 violations. Base 51ae001cb: 45 violations (e.g. Min 300 then Max 400 leaves Min marked invalid and the filter at 1-400T, 68 stocks). The m54 smoke run lists the count the filter said.",
+   "same_mechanism_elsewhere": "Other pair fields validate from stored state, so no typed/applied split: builder between From/To (builder.ts:77 inv(), operators.ts:398-399) and the universe metric rows (universe-ui.ts:511-514). adv and price are single fields. A refused single value (negative, empty) stays typed with its mark until the drawer is rebuilt; unchanged, intended.",
+   "collateral": {
+    "tests": "npx tsc --noEmit -p . clean; npx vitest run tests/page: 28 files, 1131 tests pass; whole screener vitest: every file that finished passed (core, page, bundle; incl. page/market-cap.test.ts and values.test.ts), stopped by me inside the two real-price history files (core reach / effective windows, >15 CPU-minutes, not touched by the fix); tests/smoke/m54_market_cap.mjs run on my build (R2/m54_r2.mjs): ok; full tests/smoke/smoke.mjs on head and on base 51ae001cb: the same 11 failures on both (boot data line, preset run, add-condition, CSV name ...) plus one load-dependent long-task line, so none comes from the fix (results/smoke_all.log vs smoke_base.log).",
+    "results": "no regression"
+   },
+   "evidence": [
+    "verification/mcap/recheck_20261215/R2/fields_probe.mjs",
+    "verification/mcap/recheck_20261215/R2/results/fields_head.json",
+    "verification/mcap/recheck_20261215/R2/results/fields_head.log",
+    "verification/mcap/recheck_20261215/R2/results/fields_base.json",
+    "verification/mcap/recheck_20261215/R2/results/fields_base.log",
+    "verification/mcap/recheck_20261215/R2/shots/after_min300_max400_1440.png",
+    "verification/mcap/recheck_20261215/R2/shots/after_min300_max400_390.png",
+    "apps/edge-bff/screener/src/universe-ui.ts:477-490 and :283-291"
+   ],
+   "notes": "The fix reads the other field's typed value and the fields follow the applied range. One real-input path is still awkward and identical on base, R2-N1 (focus pulled back to a refused Min); it does not make the fields and the filter disagree."
+  },
+  {
+   "key": "agents_20261215-mcap/E-01",
+   "verdict": "fixed",
+   "reproduction": "The finding's own sequence on head (Small 1-10T, Min 300 refused, Max 400): Min 300 valid, heading '300-400T', quick filter 'Market Cap 300-400T', count and run equal to a clean typing; mirror (Max 0.5 refused, Min 0.1): '0.1-0.5T', Max valid. All three widths, drawer and popover (fields_head.json S1,S2,S3,S9,S11,S13,S15: 0 violations). On base the same sequences leave Min marked invalid and the filter at 1-400T.",
+   "same_mechanism_elsewhere": "As D-03.",
+   "collateral": {
+    "tests": "npx tsc --noEmit -p . clean; npx vitest run tests/page: 28 files, 1131 tests pass; whole screener vitest: every file that finished passed (core, page, bundle; incl. page/market-cap.test.ts and values.test.ts), stopped by me inside the two real-price history files (core reach / effective windows, >15 CPU-minutes, not touched by the fix); tests/smoke/m54_market_cap.mjs run on my build (R2/m54_r2.mjs): ok; full tests/smoke/smoke.mjs on head and on base 51ae001cb: the same 11 failures on both (boot data line, preset run, add-condition, CSV name ...) plus one load-dependent long-task line, so none comes from the fix (results/smoke_all.log vs smoke_base.log).",
+    "results": "no regression"
+   },
+   "evidence": [
+    "verification/mcap/recheck_20261215/R2/results/fields_head.json",
+    "verification/mcap/recheck_20261215/R2/results/fields_base.json",
+    "verification/mcap/recheck_20261215/R2/focus_probe.mjs",
+    "verification/mcap/recheck_20261215/R2/results/focus_head.txt",
+    "verification/mcap/recheck_20261215/R2/results/focus_base.txt"
+   ],
+   "notes": "With real keyboard or mouse input (not programmatic fill) the first move from a refused Min to the Max is undone by reportValidity() returning focus to the Min, so the Max digits land in the Min the first time (R2-N1). State stays consistent; 'type Min first, then Max' is not smooth. Same on base."
+  },
+  {
+   "key": "agents_20261215-mcap/D-06",
+   "verdict": "fixed",
+   "reproduction": "Bounds typed at 1440 and 390: 0.0005 reads '> 0.0005T' in the heading, quick filter, chip title/aria-label and More filters list (was '> 0.00T'); 1.234-5.678 reads '1.234-5.678T'; 199.9999999 reads '> 199.9999999T', not the Mega bucket; 9.996 '> 9.996T'; 1e-7 '> 0.0000001T'; 0.0049-0.0051, 0.005, 0.009, 0.01, 0.0999-0.1 keep their text and the counts equal the rows' caps inside the range, null caps excluded (bounds_head.json, chip_head.txt). Unit boundaries through compact() (Mkt cap cells, preview 'Rp <cap>', every compact() column): 999.5e6 -> 1.00B, 999.6e9 -> 1.00T, 99.996e9 -> 100B, 9.996e12 -> 10.0T, -999.6e9 -> -1.00T (base: 1,000M, 1,000B, 100.0B, 10.00T, -1,000B). Sweep of 3x3 boundary windows in 5e-5 steps (compact_sweep.mjs): head 3 anomalies, base 23,300; the 3 left are the exact ties 9.995e6/e9/e12 (R2-N2). The CSV writes Rp B with 2 decimals whatever the unit (csv.ts:45): no unit boundary.",
+   "same_mechanism_elsewhere": "One found: xfmt() (format.ts:36-41, the valueText fallback for a column whose unit is not listed) still picks the unit before rounding: xfmt(999999000)='1,000.00M', xfmt(99.996e9)='100.00B'. Not on the Mkt cap or cap-filter path. The Mkt cap cell tooltip uses nf(cap/1e12,2)+' trillion' (results.ts:214): a cap under Rp 5B would read '0.00 trillion' while the cell reads e.g. '4.00B' (no such stock in the fixture). rpB() is fixed at one decimal, no unit switch. toT/toB now round to a rupiah (cap-filter.ts:41-42) so 199.9999999 stays distinct from 200.",
+   "collateral": {
+    "tests": "npx tsc --noEmit -p . clean; npx vitest run tests/page: 28 files, 1131 tests pass; whole screener vitest: every file that finished passed (core, page, bundle; incl. page/market-cap.test.ts and values.test.ts), stopped by me inside the two real-price history files (core reach / effective windows, >15 CPU-minutes, not touched by the fix); tests/smoke/m54_market_cap.mjs run on my build (R2/m54_r2.mjs): ok; full tests/smoke/smoke.mjs on head and on base 51ae001cb: the same 11 failures on both (boot data line, preset run, add-condition, CSV name ...) plus one load-dependent long-task line, so none comes from the fix (results/smoke_all.log vs smoke_base.log).",
+    "results": "compact() also serves volume/raw formats (format.ts:148,152), preview (preview.ts:225); compact_head vs compact_base: values below 999.5 of a unit and the K branch unchanged; no regression found"
+   },
+   "evidence": [
+    "verification/mcap/recheck_20261215/R2/compact_probe.mjs",
+    "verification/mcap/recheck_20261215/R2/results/compact_head.txt",
+    "verification/mcap/recheck_20261215/R2/results/compact_base.txt",
+    "verification/mcap/recheck_20261215/R2/compact_sweep.mjs",
+    "verification/mcap/recheck_20261215/R2/results/sweep_head.txt",
+    "verification/mcap/recheck_20261215/R2/results/sweep_base.txt",
+    "verification/mcap/recheck_20261215/R2/bounds_probe.mjs",
+    "verification/mcap/recheck_20261215/R2/results/bounds_head.json",
+    "verification/mcap/recheck_20261215/R2/chip_probe.mjs",
+    "verification/mcap/recheck_20261215/R2/results/chip_head.txt",
+    "apps/edge-bff/screener/src/format.ts:120-135",
+    "apps/edge-bff/screener/src/cap-filter.ts:39-42,62-63"
+   ],
+   "notes": "Under-0.01T bounds work through filter, heading, chip and count. The fixture has no stock under Rp 4.6T, so a Mkt cap cell, preview or CSV value at such a cap was checked through compact() only."
+  },
+  {
+   "key": "agents_20261215-mcap/E-04",
+   "verdict": "fixed",
+   "reproduction": "mkt_probe.mjs: on base 'mkt' and 'Mkt cap' find nothing in the column picker ('cap', 'market' do); on head all four find Market cap. picker_probe.mjs on head at 1440, 900 and 390: for each of the 49 enabled picker entries the column was added, the header the table then shows was read (remove mark stripped), and the picker was searched by the whole header and by each word: 147 cases, 0 missing (picker_head.json). The 'Ranked by' label also uses localHeader.",
+   "same_mechanism_elsewhere": "The picker searches label + short + group (layout/columns.ts:15). Local columns now carry their own short (extra-columns.ts:165-168); worker columns already did, and the sweep shows no entry whose header is absent from its search text. Fixed table columns (Symbol, Company, Last, 1D, Avg value, Met) are not picker entries.",
+   "collateral": {
+    "tests": "npx tsc --noEmit -p . clean; npx vitest run tests/page: 28 files, 1131 tests pass; whole screener vitest: every file that finished passed (core, page, bundle; incl. page/market-cap.test.ts and values.test.ts), stopped by me inside the two real-price history files (core reach / effective windows, >15 CPU-minutes, not touched by the fix); tests/smoke/m54_market_cap.mjs run on my build (R2/m54_r2.mjs): ok; full tests/smoke/smoke.mjs on head and on base 51ae001cb: the same 11 failures on both (boot data line, preset run, add-condition, CSV name ...) plus one load-dependent long-task line, so none comes from the fix (results/smoke_all.log vs smoke_base.log).",
+    "results": "picker, results header, sortLabel and CSV header consumers behave; m54 smoke step 3 passes"
+   },
+   "evidence": [
+    "verification/mcap/recheck_20261215/R2/picker_probe.mjs",
+    "verification/mcap/recheck_20261215/R2/results/picker_head.json",
+    "verification/mcap/recheck_20261215/R2/mkt_probe.mjs",
+    "verification/mcap/recheck_20261215/R2/results/mkt_base.txt",
+    "verification/mcap/recheck_20261215/R2/results/mkt_head.txt",
+    "verification/mcap/recheck_20261215/R2/shots/picker_mkt_1440.png",
+    "apps/edge-bff/screener/src/layout/columns.ts:14-16"
+   ],
+   "notes": "Wording across pages is MC22 (b), not judged here."
+  }
+ ],
+ "new_findings": [
+  {
+   "id": "R2-N1",
+   "title": "A refused Min takes the focus back, so the Max typed next lands in the Min field",
+   "severity": "minor",
+   "status": "VERIFIED",
+   "what_is_wrong": "onUniverseField calls el.reportValidity() when a Min above the Max is refused (universe-ui.ts:487); reportValidity focuses the invalid field. When the user leaves the Min by click or Tab to reach the Max (the change event fires on blur) the focus returns to the Min and the digits typed for the Max go into it: Small 1-10T, type Min 300, click Max, type 400 gives Min 400, Max 10, heading unchanged. A second click on the Max works (no change event on an unchanged Min). Reproduced at 1440 and 390, by click and by Tab, on head and on base 51ae001cb (the fix did not change it). It makes the E-01 flow ('type Min first, then Max') fail the first time with real input; fields and filter still agree. Direction, not applied: do not call reportValidity on a blur-driven refusal, or show the message without taking focus.",
+   "evidence": [
+    "verification/mcap/recheck_20261215/R2/focus_probe.mjs",
+    "verification/mcap/recheck_20261215/R2/results/focus_head.txt",
+    "verification/mcap/recheck_20261215/R2/results/focus_base.txt",
+    "apps/edge-bff/screener/src/universe-ui.ts:487"
+   ]
+  },
+  {
+   "id": "R2-N2",
+   "title": "compact() shows too many decimals at an exact tie (9.995 of a unit); xfmt() still picks the unit before rounding",
+   "severity": "nit",
+   "status": "VERIFIED",
+   "what_is_wrong": "compact(9995000), compact(9995000000), compact(9995000000000) give '10.00M/B/T' instead of '10.0': format.ts decides the decimals from Number(x.toFixed(d)), but 9.995.toFixed(2) is 9.99 in binary while nf() (Intl) writes 10.00. Only the exact tie (3 of about 130,000 probes). Separately xfmt() (format.ts:36-41) still picks the unit first: xfmt(999999000)='1,000.00M'; not on the Mkt cap path.",
+   "evidence": [
+    "verification/mcap/recheck_20261215/R2/results/sweep_head.txt",
+    "verification/mcap/recheck_20261215/R2/results/compact_head.txt",
+    "apps/edge-bff/screener/src/format.ts:36-41,128-134"
+   ]
+  }
+ ],
+ "cannot_tell": [
+  "The whole screener vitest run was stopped in two real-price history files (core reach / effective windows, over 15 CPU-minutes each, unrelated to the fix); every other file, all of tests/page included, passed.",
+  "No stock under Rp 4.6T exists in the fixture, so a Mkt cap cell, preview or CSV value under 0.01T was not rendered from data, only checked through compact()."
+ ]
+}

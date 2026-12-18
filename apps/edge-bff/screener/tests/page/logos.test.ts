@@ -10,7 +10,7 @@ import { liveApi } from '../../src/api/live.ts';
 import type { Row } from '../../src/state.ts';
 import { issuerLogoSrc, LOGO_KEY } from '../../../shared/issuer-logos.ts';
 
-const row = (ticker: string, over: Partial<Row> = {}): Row => ({ ticker, name:ticker + ' Tbk', sector:'Financials', industry:'Banks', last:1000, chg_1d_pct:1.5, adv20_idr:2e9,
+const row = (ticker: string, over: Partial<Row> = {}): Row => ({ ticker, name:ticker + ' Tbk', sector:'Financials', industry:'Banks', last:1000, chg_1d_pct:1.5, adv20_idr:2e9, market_cap:null,
   status:'match', met:1, need:1, remarks:[], cells:[], stale:false, last_bar_date:'2026-10-27', ...over });
 
 afterEach(() => { setLogos({}, null); vi.unstubAllGlobals() });

@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDGE Alerts page — mockup v1</title>
+<!-- EXEC-TERMINAL-ALERTS (user 2026-12-17: "1. alert own page", "kasih saya mockup"). A page of its own follows the EDGE
+     design system (.claude/skills/edge-design-system: spec v1.2 + the canonical layer, inlined below verbatim so this one
+     file opens anywhere), unlike the Terminal's panels. Made-up numbers only. Light and dark: the switch at the top. -->
+<style>
+/* ==== .claude/skills/edge-design-system/assets/spec-v1.2.css (verbatim) ==== */
+/* =====================================================================
+   EDGE / Market Lab — Design Spec v1  (sumber: EDGE v6, screener.html)
+   ---------------------------------------------------------------------
+   Cara pakai
+   1. Pasang file ini paling awal (sebelum CSS halaman) + font Inter:
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+      <link rel="stylesheet" href="edge-design-spec.css">
+   2. Elemen polos (table, button, input, select, h1–h3, a) langsung
+      ikut gaya EDGE lewat layer "edge-base".
+   3. Komponen siap pakai: .card .btn .seg .tabs .pill .tog .inp .field
+      .tbl .kpi .kv .dialog .note .eyebrow .empty .switch
+   4. Mode gelap: <html class="dark"> atau <html data-theme="dark">.
+   Urutan layer: edge-base < edge-components < edge-utilities, jadi CSS
+   halaman (di luar layer) selalu menang tanpa perlu !important.
+   ===================================================================== */
+
+@layer edge-tokens, edge-base, edge-components, edge-utilities;
+
+/* ---------------------------------------------------------------------
+   1. TOKENS
+   --------------------------------------------------------------------- */
+@layer edge-tokens {
+:root{
+  /* Permukaan */
+  --bg:#fafafa;            /* latar halaman */
+  --surface:#ffffff;       /* kartu, tabel, input */
+  --surface-2:#f7f7f7;     /* hover baris tabel, kbd */
+  --hover:#f3f3f3;         /* hover tombol/menu */
+  --sel:#efefef;           /* item terpilih (seg, tab, pill netral) */
+  --border:#eaeaea;        /* semua garis 1px */
+  --border-2:#dcdcdc;      /* garis saat hover */
+
+  /* Teks */
+  --text:#171717;          /* utama, angka penting */
+  --text-2:#4d4d4d;        /* sekunder, label tombol */
+  --text-3:#8f8f8f;        /* keterangan, header tabel */
+
+  /* Semantik pasar (IDX: hijau naik, merah turun) */
+  --green:#087f5b;  --green-bg:rgba(8,153,129,.10);   /* teks naik / pill positif */
+  --red:#d62839;    --red-bg:rgba(242,54,69,.09);     /* teks turun / pill negatif */
+  --up:#089981;     --down:#f23645;                  /* candle, bar, garis chart */
+  --blue:#0070f3;   --blue-bg:rgba(0,112,243,.08);    /* fokus, link, nilai Custom */
+  --amber:#b45309;  --amber-bg:rgba(245,166,35,.14);  /* peringatan */
+  --violet:#7928ca; --navy:#17348c;                  /* aksen chart, broker lokal */
+
+  /* Seri chart (urutan tetap) */
+  --c1:#0070f3; --c2:#7928ca; --c3:#f5a623; --c4:#089981; --c5:#e5484d; --c6:#17348c;
+
+  /* Tipografi */
+  --sans:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;
+  --fs-2xs:10.5px;  /* label kecil uppercase, badge */
+  --fs-xs:11px;     /* pill, catatan kecil */
+  --fs-sm:11.5px;   /* label field, note */
+  --fs-12:12px;     /* tombol kecil, sel tabel padat */
+  --fs-md:12.5px;   /* tabel, seg, menu */
+  --fs-base:13px;   /* teks body default */
+  --fs-lg:14px;     /* judul kartu */
+  --fs-xl:15px;     /* judul dialog */
+  --fs-2xl:18px;    /* angka KPI besar */
+  --fs-3xl:22px;    /* judul halaman (h1) */
+  --fw-regular:400; --fw-medium:500; --fw-semibold:600; --fw-bold:700;
+  --lh-base:1.5; --lh-tight:1.35;
+  --ls-caps:.05em;  /* letter-spacing teks uppercase */
+  --ls-title:-.01em;
+
+  /* Jarak (kelipatan 2/4) */
+  --s-1:2px; --s-2:4px; --s-3:6px; --s-4:8px; --s-5:10px; --s-6:12px;
+  --s-7:14px; --s-8:16px; --s-9:20px; --s-10:24px; --s-11:32px;
+
+  /* Radius */
+  --r-xs:4px;   /* kbd, input kecil */
+  --r-sm:6px;   /* item menu, tombol di dalam seg, ikon kecil */
+  --r-md:8px;   /* tombol, input, seg, search */
+  --r-lg:10px;  /* popover, kartu kecil */
+  --r-xl:12px;  /* kartu / panel */
+  --r-2xl:14px; /* dialog */
+  --r-pill:999px;
+
+  /* Ukuran kontrol */
+  --h-xs:22px;  /* seg kecil */
+  --h-sm:28px;  /* tombol kecil */
+  --h-md:32px;  /* tombol, input, select, tab */
+  --h-th:36px;  /* header tabel */
+  --h-row:44px; /* baris tabel normal (padat: 36px) */
+  --h-top:52px; /* top bar */
+
+  /* Bayangan & fokus */
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 8px 20px -8px rgba(0,0,0,.22);          /* hover tombol/kartu */
+  --shadow-lg:0 12px 40px -12px rgba(0,0,0,.35),0 0 0 1px rgba(0,0,0,.06);   /* popover, dialog */
+  --ring:0 0 0 3px var(--blue-bg);
+
+  /* Lapisan */
+  --z-sticky:40; --z-pop:60; --z-modal:80; --z-toast:99;
+  color-scheme:light;
+}
+:root.dark,:root[data-theme="dark"]{
+  --bg:#0a0a0a; --surface:#111111; --surface-2:#161616; --hover:#1c1c1c; --sel:#232323;
+  --border:#262626; --border-2:#333333;
+  --text:#ededed; --text-2:#b4b4b4; --text-3:#7c7c7c;
+  --green:#3ecf8e; --green-bg:rgba(62,207,142,.12); --red:#ff6369; --red-bg:rgba(255,99,105,.12);
+  --blue:#52a8ff; --blue-bg:rgba(82,168,255,.12); --amber:#f5b041; --amber-bg:rgba(245,176,65,.14);
+  --violet:#bf7af0; --navy:#7d9bff;
+  --shadow:0 1px 2px rgba(0,0,0,.5),0 8px 24px -8px rgba(0,0,0,.7);
+  --shadow-lg:0 16px 48px -12px rgba(0,0,0,.8),0 0 0 1px #2a2a2a;
+  color-scheme:dark;
+}
+}
+
+/* ---------------------------------------------------------------------
+   2. BASE — elemen HTML polos langsung bergaya EDGE
+   --------------------------------------------------------------------- */
+@layer edge-base {
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:var(--fw-regular) var(--fs-base)/var(--lh-base) var(--sans);
+  font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+h1{margin:0;font-size:var(--fs-3xl);font-weight:var(--fw-semibold);letter-spacing:var(--ls-title);line-height:1.25}
+h2{margin:0;font-size:var(--fs-xl);font-weight:var(--fw-semibold);line-height:1.3}
+h3{margin:0;font-size:var(--fs-lg);font-weight:var(--fw-semibold);line-height:1.35}
+p{margin:0}
+small{font-size:var(--fs-sm);color:var(--text-3)}
+a{color:var(--blue);font-weight:var(--fw-medium);text-decoration:none}
+a:hover{text-decoration:underline}
+hr{border:0;border-top:1px solid var(--border);margin:var(--s-6) 0}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+::selection{background:var(--blue-bg)}
+
+/* tombol polos = tombol sekunder */
+button{font:inherit;color:inherit;cursor:pointer;height:var(--h-md);padding:0 var(--s-6);border-radius:var(--r-md);
+  border:1px solid var(--border);background:var(--surface);font-weight:var(--fw-medium);
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--s-3);white-space:nowrap}
+button:hover:not(:disabled){border-color:transparent;box-shadow:var(--shadow)}
+button:disabled{cursor:not-allowed;opacity:.45}
+
+/* input polos */
+input:where([type="text"],[type="number"],[type="search"],[type="email"],[type="password"],[type="date"],:not([type])),select,textarea{
+  font:inherit;color:var(--text);height:var(--h-md);min-width:0;border:1px solid var(--border);border-radius:var(--r-md);
+  background:var(--surface);padding:0 var(--s-5);font-size:var(--fs-base);outline:none}
+textarea{height:auto;padding:var(--s-4) var(--s-5);resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--focus-border);box-shadow:var(--focus-shadow)}
+input[type="checkbox"],input[type="radio"],input[type="range"]{accent-color:var(--text)}
+label{font-size:var(--fs-sm);color:var(--text-3);font-weight:var(--fw-medium)}
+
+/* tabel polos */
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-md);background:var(--surface)}
+th{height:var(--h-th);padding:0 var(--s-5);text-align:right;font-weight:var(--fw-medium);color:var(--text-3);
+  border-bottom:1px solid var(--border);white-space:nowrap;background:var(--surface)}
+td{height:var(--h-row);padding:0 var(--s-5);text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+tbody tr:hover td{background:var(--surface-2)}
+caption{caption-side:top;text-align:left;padding:0 0 var(--s-4);font-weight:var(--fw-semibold)}
+kbd{font:var(--fw-medium) var(--fs-2xs) var(--sans);border:1px solid var(--border);border-radius:var(--r-xs);padding:1px 5px;color:var(--text-3);background:var(--surface-2)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--hover);border-radius:var(--r-xs);padding:1px 4px}
+}
+
+/* ---------------------------------------------------------------------
+   3. KOMPONEN
+   --------------------------------------------------------------------- */
+@layer edge-components {
+/* Kartu / panel: border 1px, radius 12, tanpa bayangan */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);min-width:0}
+.card-h{display:flex;align-items:center;gap:var(--s-4);padding:var(--s-7) var(--s-8) var(--s-5)}
+.card-h h3,.card-h strong{font-size:var(--fs-lg);font-weight:var(--fw-semibold)}
+.card-b{padding:0 var(--s-8) var(--s-8)}
+.card-f{display:flex;gap:var(--s-4);justify-content:flex-end;padding:var(--s-6) var(--s-8);border-top:1px solid var(--border)}
+
+/* Teks pendukung */
+.eyebrow{display:block;font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--text-3);text-transform:uppercase;letter-spacing:var(--ls-caps)}
+.note{font-size:var(--fs-sm);color:var(--text-3);line-height:var(--lh-tight)}
+
+/* Tombol */
+.btn{height:var(--h-md);padding:0 var(--s-6);border-radius:var(--r-md);border:1px solid var(--border);background:var(--surface);color:var(--text);
+  font-weight:var(--fw-medium);font-size:var(--fs-base);display:inline-flex;align-items:center;justify-content:center;gap:var(--s-3);white-space:nowrap}
+.btn:hover:not(:disabled){border-color:transparent;box-shadow:var(--shadow)}
+.btn.primary{background:var(--text);color:var(--surface);border-color:var(--text)}
+.btn.ghost{border-color:transparent;background:none;box-shadow:none}
+.btn.ghost:hover:not(:disabled){background:var(--hover);box-shadow:none}
+.btn.danger{color:var(--red)}
+.btn.sm{height:var(--h-sm);padding:0 9px;font-size:var(--fs-12)}
+.btn.block{width:100%}
+.iconbtn{width:var(--h-md);height:var(--h-md);padding:0;border:0;background:none;border-radius:var(--r-md);display:inline-grid;place-items:center;color:var(--text-2);box-shadow:none}
+.iconbtn.sm{width:26px;height:26px;border-radius:var(--r-sm)}
+.iconbtn:hover:not(:disabled){background:var(--hover);color:var(--text);box-shadow:none}
+
+/* Segmented control (pilihan 2–5) */
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--border);border-radius:var(--r-md);padding:2px;gap:2px;background:var(--surface)}
+.seg button{height:26px;padding:0 var(--s-5);border:0;border-radius:var(--r-sm);background:none;box-shadow:none;font-size:var(--fs-md);font-weight:var(--fw-medium);color:var(--text-2)}
+.seg button:hover{color:var(--text);box-shadow:none}
+.seg button.on,.seg button[aria-pressed="true"]{background:var(--sel);color:var(--text)}
+.seg.sm button{height:var(--h-xs);padding:0 var(--s-4);font-size:var(--fs-sm)}
+
+/* Tabs (navigasi antar-view) */
+.tabs{display:flex;flex-wrap:wrap;gap:2px}
+.tabs button{height:var(--h-md);padding:0 var(--s-6);border:0;border-radius:7px;background:none;box-shadow:none;font-weight:var(--fw-medium);color:var(--text-2)}
+.tabs button:hover{color:var(--text);background:var(--hover);box-shadow:none}
+.tabs button.on,.tabs button[aria-selected="true"]{background:var(--sel);color:var(--text)}
+
+/* Pill (status/angka) dan Tog (chip filter yang bisa diklik) */
+.pill{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 var(--s-4);border-radius:var(--r-pill);font-size:var(--fs-xs);font-weight:var(--fw-semibold);background:var(--sel);color:var(--text-2);white-space:nowrap}
+.pill.pos{background:var(--green-bg);color:var(--green)}
+.pill.neg{background:var(--red-bg);color:var(--red)}
+.pill.warn{background:var(--amber-bg);color:var(--amber)}
+.pill.info{background:var(--blue-bg);color:var(--blue)}
+.pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tog{height:26px;padding:0 var(--s-5);border-radius:var(--r-pill);border:1px solid var(--border);background:var(--surface);box-shadow:none;font-size:var(--fs-12);font-weight:var(--fw-medium);color:var(--text-2)}
+.tog:hover:not(:disabled){border-color:var(--border-2);box-shadow:none;color:var(--text)}
+.tog.on,.tog[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--surface)}
+
+/* Field (label + input) */
+.field{display:grid;gap:var(--s-2)}
+.field>span,.field>label{font-size:var(--fs-sm);color:var(--text-3);font-weight:var(--fw-medium)}
+.field small{font-size:var(--fs-2xs);color:var(--text-3)}
+.inp,.sel{height:var(--h-md);width:100%;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);padding:0 var(--s-5);font-size:var(--fs-base);outline:none;min-width:0}
+.inp.sm,.sel.sm{height:var(--h-sm);font-size:var(--fs-12);padding:0 var(--s-4)}
+.inp:focus,.sel:focus,.inp.is-focus,.sel.is-focus{border-color:var(--focus-border);box-shadow:var(--focus-shadow)}
+.inp.custom{border-color:var(--blue);color:var(--blue);font-weight:var(--fw-semibold)}  /* nilai ≠ default */
+.inp.custom:focus,.inp.custom.is-focus{border-color:var(--focus-border);box-shadow:var(--focus-shadow)}  /* saat fokus: border abu seperti input lain, teks tetap biru */
+
+/* Tabel data */
+.tbl-wrap{overflow:auto;border-radius:inherit}
+.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-md)}
+.tbl th{position:sticky;top:0;z-index:2;height:var(--h-th);padding:0 var(--s-5);background:var(--surface);font-weight:var(--fw-medium);color:var(--text-3);text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+.tbl th.sort{cursor:pointer;user-select:none}
+.tbl th.sort:hover{color:var(--text)}
+.tbl td{height:var(--h-row);padding:0 var(--s-5);text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+.tbl th.l,.tbl td.l,.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl.compact td{height:var(--h-th)}
+.tbl tbody tr{cursor:pointer}
+.tbl tbody tr:hover td{background:var(--surface-2)}
+.tbl tbody tr.sel td{background:var(--blue-bg)}
+.tbl tbody tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--text)}
+.tbl .sym{font-weight:var(--fw-semibold);color:var(--text)}
+.tbl .sub{display:block;font-size:var(--fs-xs);color:var(--text-3);max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.tbl td.miss{color:var(--text-3);background:repeating-linear-gradient(135deg,transparent 0 6px,var(--surface-2) 6px 7px)}
+
+/* KPI & baris label–nilai */
+.kpi{border:1px solid var(--border);border-radius:var(--r-md);padding:var(--s-4) var(--s-5)}
+.kpi span{display:block;font-size:var(--fs-xs);color:var(--text-3)}
+.kpi b{font-size:var(--fs-lg);font-weight:var(--fw-semibold)}
+.kpi.lg b{font-size:var(--fs-2xl)}
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-4);padding:var(--s-3) 0;font-size:var(--fs-md);color:var(--text-2);border-bottom:1px solid var(--border)}
+.kv:last-child{border-bottom:0}
+.kv b{color:var(--text);font-weight:var(--fw-medium)}
+
+/* Popover, dialog, toast */
+.pop{position:absolute;z-index:var(--z-pop);min-width:220px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-lg);padding:var(--s-3)}
+.menu-item{width:100%;height:auto;white-space:normal;line-height:var(--lh-tight);display:flex;align-items:center;gap:var(--s-4);padding:7px var(--s-4);border:0;border-radius:var(--r-sm);background:none;box-shadow:none;font-size:var(--fs-md);font-weight:var(--fw-regular);text-align:left;justify-content:flex-start}
+.menu-item:hover{background:var(--hover);box-shadow:none}
+.menu-title{font-size:var(--fs-2xs);font-weight:var(--fw-bold);color:var(--text-3);text-transform:uppercase;letter-spacing:var(--ls-caps);padding:var(--s-3) var(--s-4) var(--s-2)}
+.backdrop{position:fixed;inset:0;z-index:var(--z-modal);background:rgba(0,0,0,.32);display:grid;place-items:center;padding:var(--s-9)}
+.dialog{width:min(520px,100%);max-height:calc(100vh - 40px);display:flex;flex-direction:column;background:var(--surface);border-radius:var(--r-2xl);box-shadow:var(--shadow-lg)}
+.dialog-head{padding:var(--s-8) 18px var(--s-6);border-bottom:1px solid var(--border)}
+.dialog-head strong{display:block;font-size:var(--fs-xl);font-weight:var(--fw-semibold)}
+.dialog-body{padding:var(--s-8) 18px;overflow:auto;display:grid;gap:var(--s-7)}
+.dialog-foot{display:flex;justify-content:flex-end;gap:var(--s-4);padding:var(--s-6) 18px;border-top:1px solid var(--border)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:var(--z-toast);background:var(--text);color:var(--surface);border-radius:var(--r-pill);padding:var(--s-4) var(--s-7);font-size:var(--fs-md);box-shadow:var(--shadow-lg)}
+
+/* Lain-lain */
+.switch{position:relative;width:32px;height:18px;padding:0;border:0;border-radius:var(--r-pill);background:var(--border-2);box-shadow:none;flex:0 0 auto}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.2);transition:.15s}
+.switch.on{background:var(--text)} .switch.on::after{left:16px}
+.empty{padding:36px var(--s-9);text-align:center;color:var(--text-3)}
+.empty strong{display:block;color:var(--text);font-size:var(--fs-lg);margin-bottom:var(--s-2)}
+}
+
+/* ---------------------------------------------------------------------
+   4. UTILITAS
+   --------------------------------------------------------------------- */
+@layer edge-utilities {
+.up{color:var(--green)} .down{color:var(--red)} .muted{color:var(--text-3)} .strong{color:var(--text);font-weight:var(--fw-semibold)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.custom-val{color:var(--blue);font-weight:var(--fw-semibold)}  /* parameter yang diubah dari default */
+.row{display:flex;align-items:center;gap:var(--s-4)} .stack{display:grid;gap:var(--s-4)} .grow{flex:1;min-width:0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+}
+
+/* =====================================================================
+   v1.1 — PERLUASAN: skala warna, tema aksen, palet chart, katalog button
+   v1.2 — State fokus input: border abu (--focus-border) + bayangan (--focus-shadow)
+   ---------------------------------------------------------------------
+   Semua bersifat TAMBAHAN (opt-in). Tanpa atribut/kelas baru, tampilan
+   halaman lama sama persis dengan v1.
+   Pilihan global (pasang di <html>):
+     data-accent="blue|green|violet|navy"   warna tombol .primary, .tog.on, .switch.on
+     data-market="tv|cb"                    pasangan naik/turun: TradingView / ramah buta warna
+     data-palette="cb|muted"                seri chart --c1…--c6 (boleh di elemen mana pun)
+   Button = gaya × warna × ukuran, bebas dikombinasikan:
+     <button class="btn solid tone-blue lg">
+     gaya  : solid | soft | outline | ghost | link
+     warna : tone-blue | tone-green | tone-red | tone-amber | tone-violet | tone-navy  (kosong = netral)
+     ukuran: xs | sm | (default) | lg | xl      bentuk: round | icon
+     state : loading | disabled | aria-busy
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   5. TOKEN TAMBAHAN
+   --------------------------------------------------------------------- */
+@layer edge-tokens {
+:root{
+  /* Skala warna 50–900 (tetap di terang & gelap; dipakai untuk solid, ilustrasi, heatmap) */
+  --gray-50:#fafafa; --gray-100:#f3f3f3; --gray-200:#eaeaea; --gray-300:#dcdcdc; --gray-400:#bdbdbd;
+  --gray-500:#8f8f8f; --gray-600:#6b6b6b; --gray-700:#4d4d4d; --gray-800:#2e2e2e; --gray-900:#171717;
+
+  --blue-50:#eef6ff; --blue-100:#d9eaff; --blue-200:#b8d8ff; --blue-300:#86bdff; --blue-400:#4a9bff;
+  --blue-500:#0070f3; --blue-600:#005fd1; --blue-700:#004cab; --blue-800:#003b86; --blue-900:#002b63;
+
+  --green-50:#e8f8f4; --green-100:#c6efe5; --green-200:#93e0cd; --green-300:#5ccbb0; --green-400:#26b194;
+  --green-500:#089981; --green-600:#087f5b; --green-700:#076a4d; --green-800:#07523d; --green-900:#063d2e;
+
+  --red-50:#fff0f1; --red-100:#ffdde0; --red-200:#ffbcc2; --red-300:#ff8e98; --red-400:#f85d6b;
+  --red-500:#f23645; --red-600:#d62839; --red-700:#b01e2e; --red-800:#8a1724; --red-900:#65111b;
+
+  --amber-50:#fff8eb; --amber-100:#ffecc7; --amber-200:#ffd98f; --amber-300:#fbc157; --amber-400:#f5a623;
+  --amber-500:#d9890e; --amber-600:#b45309; --amber-700:#8f4108; --amber-800:#6e3207; --amber-900:#502406;
+
+  --violet-50:#f6efff; --violet-100:#ebdcff; --violet-200:#d9bdfb; --violet-300:#c096f2; --violet-400:#a46be4;
+  --violet-500:#8a43d6; --violet-600:#7928ca; --violet-700:#621fa6; --violet-800:#4c1a82; --violet-900:#38145f;
+
+  --navy-50:#eef2fc; --navy-100:#dbe3f8; --navy-200:#b9c8f0; --navy-300:#8fa5e0; --navy-400:#5c7bd0;
+  --navy-500:#2a4bb5; --navy-600:#17348c; --navy-700:#122b75; --navy-800:#0e215a; --navy-900:#0a1740;
+
+  /* Alias semantik (ikut tema) */
+  --success:var(--green); --danger:var(--red); --warning:var(--amber); --info:var(--blue);
+  --violet-bg:rgba(121,40,202,.09); --navy-bg:rgba(23,52,140,.09);
+  --up-bg:rgba(8,153,129,.18); --down-bg:rgba(242,54,69,.18);  /* volume bar, area chart */
+
+  /* Aksen: warna tombol .primary & kontrol aktif. Default = hitam/putih (v1) */
+  --accent:var(--text); --accent-fg:var(--surface); --accent-hover:color-mix(in srgb,var(--text) 82%,var(--surface));
+
+  /* Animasi kontrol */
+  --dur:.12s; --ease:cubic-bezier(.2,.6,.2,1);
+
+  /* v1.2 — State fokus input/select/textarea: border abu tipis + bayangan lembut (menggantikan cincin biru).
+     --fk = pengali bayangan (gelap = 3 supaya tetap terlihat di latar hitam) */
+  --fk:1;
+  --focus-border:color-mix(in srgb,var(--text) 38%,transparent);
+  --focus-shadow:0 1px 2px rgba(0,0,0,calc(.06*var(--fk))),0 6px 14px -4px rgba(0,0,0,calc(.14*var(--fk)));
+}
+:root.dark,:root[data-theme="dark"]{
+  --fk:3;
+  --violet-bg:rgba(191,122,240,.13); --navy-bg:rgba(125,155,255,.13);
+  --up-bg:rgba(8,153,129,.28); --down-bg:rgba(242,54,69,.28);
+}
+
+/* Aksen — pasang data-accent di <html> atau pembungkus mana pun */
+[data-accent="blue"]  {--accent:var(--blue-600);  --accent-fg:#fff; --accent-hover:var(--blue-700)}
+[data-accent="green"] {--accent:var(--green-600); --accent-fg:#fff; --accent-hover:var(--green-700)}
+[data-accent="violet"]{--accent:var(--violet-600);--accent-fg:#fff; --accent-hover:var(--violet-700)}
+[data-accent="navy"]  {--accent:var(--navy-600);  --accent-fg:#fff; --accent-hover:var(--navy-700)}
+
+/* Seri chart alternatif — boleh di elemen mana pun */
+[data-palette="cb"]   {--c1:#0072b2; --c2:#e69f00; --c3:#009e73; --c4:#cc79a7; --c5:#d55e00; --c6:#56b4e9}  /* Okabe–Ito, aman buta warna */
+[data-palette="muted"]{--c1:#4c78a8; --c2:#f58518; --c3:#54a24b; --c4:#b279a2; --c5:#e45756; --c6:#72b7b2}  /* redup, cocok untuk banyak seri */
+
+/* Pasangan naik/turun alternatif — pasang di <html> saja */
+:root[data-market="tv"]{--up:#26a69a; --down:#ef5350; --green:#12857a; --green-bg:rgba(38,166,154,.12); --red:#d6403f; --red-bg:rgba(239,83,80,.10);
+  --up-bg:rgba(38,166,154,.20); --down-bg:rgba(239,83,80,.20)}
+:root.dark[data-market="tv"]{--green:#4dd0c4; --green-bg:rgba(77,208,196,.13); --red:#ff7a77; --red-bg:rgba(255,122,119,.13)}
+:root[data-market="cb"]{--up:#0072b2; --down:#e69f00; --green:#0a63a0; --green-bg:rgba(0,114,178,.10); --red:#a85d00; --red-bg:rgba(230,159,0,.15);
+  --up-bg:rgba(0,114,178,.20); --down-bg:rgba(230,159,0,.24)}
+:root.dark[data-market="cb"]{--green:#56b4e9; --green-bg:rgba(86,180,233,.14); --red:#f0b030; --red-bg:rgba(240,176,48,.14)}
+}
+
+/* ---------------------------------------------------------------------
+   6. BUTTON — katalog (menambah, tidak mengganti .btn v1)
+   --------------------------------------------------------------------- */
+@keyframes edge-spin{to{transform:rotate(360deg)}}
+
+@layer edge-components {
+/* .primary kini mengikuti --accent (default tetap hitam/putih) */
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+[data-accent] .btn.primary:hover:not(:disabled),[data-accent].btn.primary:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover)}
+[data-accent] .tog.on,[data-accent] .tog[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+[data-accent] .switch.on{background:var(--accent)}
+
+/* Variabel warna per tombol (netral = default) */
+.btn{--bc:var(--text); --bc-hover:color-mix(in srgb,var(--text) 82%,var(--surface)); --bc-fg:var(--surface);
+  --bc-ink:var(--text); --bc-line:var(--border-2);
+  --bc-soft:color-mix(in srgb,var(--bc-ink) 8%,transparent); --bc-soft-2:color-mix(in srgb,var(--bc-ink) 15%,transparent);
+  transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease),color var(--dur) var(--ease)}
+.btn.tone-blue  {--bc:var(--blue-600);  --bc-hover:var(--blue-700);  --bc-fg:#fff; --bc-ink:var(--blue);  --bc-line:color-mix(in srgb,var(--blue) 45%,transparent)}
+.btn.tone-green {--bc:var(--green-600); --bc-hover:var(--green-700); --bc-fg:#fff; --bc-ink:var(--green); --bc-line:color-mix(in srgb,var(--green) 45%,transparent)}
+.btn.tone-red   {--bc:var(--red-600);   --bc-hover:var(--red-700);   --bc-fg:#fff; --bc-ink:var(--red);   --bc-line:color-mix(in srgb,var(--red) 45%,transparent)}
+.btn.tone-amber {--bc:var(--amber-600); --bc-hover:var(--amber-700); --bc-fg:#fff; --bc-ink:var(--amber); --bc-line:color-mix(in srgb,var(--amber) 45%,transparent)}
+.btn.tone-violet{--bc:var(--violet-600);--bc-hover:var(--violet-700);--bc-fg:#fff; --bc-ink:var(--violet);--bc-line:color-mix(in srgb,var(--violet) 45%,transparent)}
+.btn.tone-navy  {--bc:var(--navy-600);  --bc-hover:var(--navy-700);  --bc-fg:#fff; --bc-ink:var(--navy);  --bc-line:color-mix(in srgb,var(--navy) 45%,transparent)}
+
+/* Gaya */
+.btn.solid{background:var(--bc);color:var(--bc-fg);border-color:var(--bc)}
+.btn.solid:is(:hover:not(:disabled),.is-hover){background:var(--bc-hover);border-color:var(--bc-hover);box-shadow:var(--shadow)}
+.btn.soft{background:var(--bc-soft);color:var(--bc-ink);border-color:transparent}
+.btn.soft:is(:hover:not(:disabled),.is-hover){background:var(--bc-soft-2);border-color:transparent;box-shadow:none}
+.btn.outline{background:transparent;color:var(--bc-ink);border-color:var(--bc-line)}
+.btn.outline:is(:hover:not(:disabled),.is-hover){background:var(--bc-soft);border-color:var(--bc-line);box-shadow:none}
+.btn.ghost{color:var(--bc-ink)}
+.btn.ghost:is(:hover:not(:disabled),.is-hover){background:var(--bc-soft);box-shadow:none}
+.btn.link{height:auto;padding:0 1px;border:0;border-radius:var(--r-xs);background:none;box-shadow:none;color:var(--bc-ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--bc-ink) 35%,transparent)}
+.btn.link:is(:hover:not(:disabled),.is-hover){border:0;box-shadow:none;text-decoration-color:currentColor}
+
+/* State umum (kelas .is-* hanya untuk dokumentasi / uji visual) */
+.btn:is(:active:not(:disabled),.is-active){transform:translateY(.5px);filter:brightness(.96)}
+.btn.is-focus{outline:2px solid var(--blue);outline-offset:2px}
+.btn.loading,.btn[aria-busy="true"]{pointer-events:none;opacity:.78}
+.btn.loading::before,.btn[aria-busy="true"]::before{content:"";width:12px;height:12px;flex:none;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:edge-spin .7s linear infinite}
+
+/* Ukuran & bentuk */
+.btn.xs{height:24px;padding:0 7px;font-size:var(--fs-sm);border-radius:var(--r-sm);gap:var(--s-2)}
+.btn.lg{height:40px;padding:0 var(--s-8);font-size:var(--fs-lg)}
+.btn.xl{height:48px;padding:0 var(--s-10);font-size:var(--fs-xl);border-radius:var(--r-lg)}
+.btn.round{border-radius:var(--r-pill)}
+.btn.icon{width:var(--h-md);padding:0}
+.btn.icon.xs{width:24px} .btn.icon.sm{width:var(--h-sm)} .btn.icon.lg{width:40px} .btn.icon.xl{width:48px}
+.btn svg{width:1.15em;height:1.15em;flex:none}
+.btn .kbd,.btn kbd{margin-left:var(--s-2);background:color-mix(in srgb,currentColor 10%,transparent);border-color:color-mix(in srgb,currentColor 18%,transparent);color:inherit;opacity:.8}
+
+/* Transisi halus untuk perubahan state fokus input (v1.2) */
+.inp,.sel{transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+
+/* Grup tombol */
+.btn-group{display:inline-flex;vertical-align:middle}
+.btn-group>.btn{border-radius:0;position:relative}
+.btn-group>.btn+.btn{margin-left:-1px}
+.btn-group>.btn:first-child{border-radius:var(--r-md) 0 0 var(--r-md)}
+.btn-group>.btn:last-child{border-radius:0 var(--r-md) var(--r-md) 0}
+.btn-group>.btn:only-child{border-radius:var(--r-md)}
+.btn-group>.btn:is(:hover,:focus-visible,.on){z-index:1}
+.btn-group>.btn.on{background:var(--sel);border-color:var(--border-2)}
+}
+
+/* ==== .claude/skills/edge-design-system/assets/edge-canonical.css (verbatim) ==== */
+/* =====================================================================
+   EDGE Design System — canonical layer (after spec-v1.2.css)
+   ---------------------------------------------------------------------
+   User decisions 2026-11-18 ("v1.2, contoh pola disesuaikan token, 11 usulan setuju, go"):
+   spec v1.2 is the base; where EDGE's pages differ, this layer holds the ONE version a new page uses.
+   Load order:  Inter  →  spec-v1.2.css  →  edge-canonical.css  →  the page's own CSS (unlayered, wins).
+   Every value is a spec token; the few new tokens below are the state layer of the Overview and Radar
+   pages (apps/edge-bff/overview/src/styles/overview.css:448-463), which these decisions adopt.
+   ===================================================================== */
+
+@layer edge-canonical {
+
+/* ---- tokens added by the state layer (decision 1: spec v1.2 + the Overview/Radar state layer) ---- */
+:root{
+  --focus-border:transparent; --focus-shadow:var(--shadow);                 /* decision 8 (changed 2026-11-26): the Terminal's selected state */
+  --shadow-sm:0 1px 2px rgba(0,0,0,.06),0 2px 8px -2px rgba(0,0,0,.10);
+  --pick:color-mix(in srgb,var(--blue) 6%,var(--surface));                /* selected table row */
+  --pick-hover:color-mix(in srgb,var(--blue) 9%,var(--surface));
+  --raise:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--border-2);            /* decision 3: the selected segment */
+  --h-row:36px;                                                           /* decision 6: dense rows are the standard */
+}
+:root.dark,:root[data-theme="dark"]{--shadow-sm:0 1px 2px rgba(0,0,0,.45),0 2px 8px -2px rgba(0,0,0,.55)}
+
+/* ---- decision 12 (the user 2026-11-27, UD73 "4A": every EDGE page): text reads at least 4.5:1 ----
+   --text-3, the grey of labels, table heads and notes, reads 4.5:1 or more on every surface token it sits on (--surface,
+   --bg, --surface-2, --hover, --sel): light #8f8f8f (3.23:1 on white) → #6b6b6b (--gray-600, 5.33 on white, 4.63 on
+   --sel); dark #7c7c7c (3.77:1 on --sel) → #8a8a8a (5.47 on --surface, 4.55 on --sel). A tag's text on its own tint
+   (.pill.pos/.neg/.warn/.info, the signal matrix) takes the tag ink, a shade of its hue that reads 4.5:1 on the tint over
+   --surface, --bg and --surface-2; --green and --red stay the colours of every up and down figure. Dark tags already
+   read 4.6:1 or more, so their ink is the hue itself. */
+:root{--text-3:#6b6b6b;--green-tag:#087855;--red-tag:#c92535;--blue-tag:#0064d8;--amber-tag:#ad5009}
+:root.dark,:root[data-theme="dark"]{--text-3:#8a8a8a;--green-tag:var(--green);--red-tag:var(--red);--blue-tag:var(--blue);--amber-tag:var(--amber)}
+:root[data-market]{--green-tag:var(--green);--red-tag:var(--red)}   /* an opt-in up/down pair keeps its own hue */
+.pill.pos{color:var(--green-tag)} .pill.neg{color:var(--red-tag)} .pill.warn{color:var(--amber-tag)} .pill.info{color:var(--blue-tag)}
+
+/* ---- decision 13 (the user 2026-11-27, UD75 "1a", scope "1A": every EDGE page): the focus ring ----
+   A focus reached with a mouse, a pen or a finger shows no ring; a focus reached with the keyboard shows one neutral
+   grey ring, 2 px, never blue. --focus-ring is its colour: transparent while the last input was a pointer
+   (data-modality="pointer" on <html>, written by apps/edge-bff/shared/focus-modality.ts, the shell's static/edge-boot.js),
+   --text-3 otherwise; a page's own focus mark draws with var(--focus-ring) too (an outline or an inset box-shadow), so a
+   button given the focus back after a window closed with the mouse shows nothing. A field (a text input, a select, a
+   textarea) never takes the ring, opened with the mouse or reached with Tab: it keeps decision 8's selected state. */
+:root{--focus-ring:var(--text-3)}
+:root[data-modality="pointer"]{--focus-ring:transparent}
+/* a focusable chart item (an SVG element with tabindex or role=button) shows no browser outline when clicked; reached with
+   the keyboard it shows the one grey ring (decision 13; UI-ENHANCE-BATCH item 3, ERRORS M658: Chrome drew its own 5 px
+   black outline around a clicked sector of the Leaderboard's Foreign sector rotation window) */
+svg :is([tabindex],[role="button"]):focus{outline:none}
+svg :is([tabindex],[role="button"]):focus-visible{outline:2px solid var(--focus-ring);outline-offset:-1px}
+:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+:is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit],[type=reset],[type=image]),select,textarea):focus-visible{outline:none}
+.btn.is-focus{outline:2px solid var(--text-3);outline-offset:2px}   /* the drawn state of the showcase */
+
+/* ---- decision 14 (the user 2026-11-27, UD72 "3A": every EDGE page): touch hit areas ----
+   On a touch screen the small shared controls take at least 44 × 44 px to tap, an invisible box around them (::after;
+   ::before on the switch, whose ::after is its knob), so nothing moves and nothing changes look. The box grows from the
+   control's middle to 44 px; --hit-x and --hit-y cap how far it reaches past each side, so that where two controls stand
+   closer than 44 px each stops halfway (a segmented control's buttons grow up and down only). A page's own small
+   control takes the class .hit, and a row of them sets --hit-x / --hit-y to half its gaps. */
+@media (pointer:coarse){
+  :is(.seg button,.tog,.iconbtn,.btn.sm,.btn.xs,button.pill,.hit){position:relative}
+  :is(.seg button,.tog,.iconbtn,.btn.sm,.btn.xs,button.pill,.hit)::after,.switch::before{content:"";position:absolute;
+    top:max(calc(-1 * var(--hit-y,22px)),min(0px,calc(50% - 22px)));bottom:max(calc(-1 * var(--hit-y,22px)),min(0px,calc(50% - 22px)));
+    left:max(calc(-1 * var(--hit-x,22px)),min(0px,calc(50% - 22px)));right:max(calc(-1 * var(--hit-x,22px)),min(0px,calc(50% - 22px)))}
+  .seg{--hit-x:0px}
+}
+
+/* ---- decision 3: segmented control — the selected button is raised white on a grey track ---- */
+.seg{background:var(--surface-2)}
+.seg button.on,.seg button[aria-pressed="true"],.seg button[aria-selected="true"],.seg button[aria-checked="true"]{
+  background:var(--surface);color:var(--text);box-shadow:var(--raise)}
+
+/* ---- decision 4: tabs are underline tabs (40px, 2px ink bar under the selected one, optional count) ---- */
+.tabs{display:flex;flex-wrap:nowrap;gap:var(--s-7);align-items:stretch;border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{position:relative;height:40px;padding:0 var(--s-1);border:0;border-radius:0;background:none;box-shadow:none;
+  color:var(--text-2);font-weight:var(--fw-medium);gap:var(--s-4);flex:none}
+.tabs button:hover{background:none;color:var(--text);box-shadow:none}
+.tabs button.on,.tabs button[aria-selected="true"]{background:none;color:var(--text);font-weight:var(--fw-semibold)}
+/* the underline sits inside the tab (bottom:0): 1 px below it, a tab bar that scrolls sideways cut it off (ERRORS M658) */
+.tabs button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;background:transparent;transition:background var(--dur) var(--ease)}
+.tabs button.on::after,.tabs button[aria-selected="true"]::after{background:var(--text)}
+.tabs button:focus-visible{outline-offset:-2px}
+.cnt{display:inline-flex;align-items:center;justify-content:center;height:20px;min-width:20px;padding:0 var(--s-3);border-radius:var(--r-pill);
+  background:var(--sel);color:var(--text-2);font-size:var(--fs-xs);font-weight:var(--fw-semibold)}
+.tabs button.on .cnt,.tabs button[aria-selected="true"] .cnt{background:var(--text);color:var(--surface)}
+
+/* ---- decision 2: the selected state is .on (+ aria-pressed / aria-selected); tables mark it too ---- */
+.tbl tbody tr.on td{background:var(--pick)}
+.tbl tbody tr.on:hover td{background:var(--pick-hover)}
+.tbl tbody tr.on td:first-child{box-shadow:inset 3px 0 0 var(--text)}
+
+/* ---- decision 8 (the user 2026-11-26, VISUAL-STATES: "Acuan selected state ... seperti terminal"): a field being filled
+   takes the Terminal's selected state, its border line gone and the soft shadow (--shadow), no ring ---- */
+input:focus,select:focus,textarea:focus,.inp:focus,.sel:focus{border-color:var(--focus-border);box-shadow:var(--focus-shadow)}
+
+/* ---- a trigger whose menu is open (any element with aria-haspopup) ---- */
+[aria-haspopup][aria-expanded="true"],[aria-haspopup][aria-expanded="true"]:hover:not(:disabled){background:var(--sel);border-color:transparent;box-shadow:var(--shadow-sm)}
+
+/* ---- decision 10: the primary button is ink; a button that RUNS something may turn green when it can run ---- */
+.btn.primary.ready{background:var(--green-600);border-color:var(--green-600);color:#fff}
+.btn.primary.ready:hover:not(:disabled){background:var(--green-700);border-color:var(--green-700)}
+.btn kbd{margin-left:var(--s-2)}
+@media (hover:none),(max-width:640px){.btn kbd{display:none}}
+
+/* ---- decision 9: icons are the 16px sprite, stroke 1.6 (icons.svg) ---- */
+.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic-sm{width:14px;height:14px}
+.ic.filled{fill:currentColor}
+
+/* ---- page header (title, one-line purpose, data-date pills, actions) ---- */
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s-6);flex-wrap:wrap;margin-bottom:var(--s-8)}
+.head p{margin-top:var(--s-1);color:var(--text-3)}
+.head .actions{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s-4)}
+/* decision 5: data-date pills — prices green (.pill.pos), broker data amber (.pill.warn), each with .dot */
+
+/* ---- card header: title (+ stacked subtitle), "Period" label + segmented on the right ---- */
+.card-h .ttl{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1 1 140px}
+.card-h .ttl-s{font-size:var(--fs-12);color:var(--text-3);line-height:16px;font-weight:var(--fw-regular)}
+.card-h .pctl{flex:none;display:flex;align-items:center;gap:var(--s-4);margin-left:auto}
+.card-h .plab{flex:none;color:var(--text-3);font-size:var(--fs-12)}
+.card-h .grow{flex:1}
+.card-h .hint{color:var(--text-3);font-size:var(--fs-12)}
+
+/* ---- KPI tile (label, purpose line, value, change, 64×26 sparkline) ---- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--s-8)}
+.ktile{position:relative;min-height:84px;padding:var(--s-5) var(--s-7);display:flex;flex-direction:column;justify-content:space-between;
+  transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease);outline:none}
+.ktile:is(:hover,:focus-visible){background:var(--surface-2);border-color:var(--border-2)}
+.ktile:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.ktile .lb{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);font-size:var(--fs-xs);color:var(--text-3);font-weight:var(--fw-medium);line-height:20px}
+.ktile .ksub{font-size:var(--fs-xs);color:var(--text-3);line-height:16px}
+.ktile .v{font-size:var(--fs-2xl);font-weight:var(--fw-semibold);line-height:22px}
+.ktile .s{font-size:var(--fs-12);line-height:16px;color:var(--text-3)}
+.ktile .s b{font-weight:var(--fw-medium)}
+.ktile svg.sp{position:absolute;right:var(--s-7);bottom:var(--s-5)}
+.adbar{display:flex;height:5px;border-radius:3px;overflow:hidden;gap:1px;margin:2px 0 1px}
+.adbar i{display:block;height:100%}
+
+/* ---- tooltips: two kinds ----
+   .ttip  ink box, white text: a hint on a tile, badge or icon (Overview .ktt)
+   .ctip  surface card: the hover read-out of a chart, one row per series (Overview .cv .tip) */
+.ttip{position:fixed;z-index:var(--z-toast);pointer-events:none;width:max-content;max-width:260px;padding:var(--s-4) var(--s-5);border-radius:var(--r-md);
+  background:var(--gray-900);color:#fff;box-shadow:var(--shadow-lg);font-size:var(--fs-12);line-height:1.45}
+.ttip[hidden],.ctip[hidden]{display:none}
+.ttip .t{display:block;font-weight:var(--fw-semibold);margin-bottom:var(--s-2)}
+.ttip .r{display:flex;justify-content:space-between;gap:var(--s-8)}
+.ttip .r span{color:#bdbdbd}
+.ttip .r b{font-weight:var(--fw-medium);white-space:nowrap}
+.ttip .up{color:#3ecf8e} .ttip .down{color:#ff6369}
+.ctip{position:absolute;z-index:5;pointer-events:none;min-width:150px;padding:var(--s-3) var(--s-5);background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-md);box-shadow:var(--shadow-lg);font-size:var(--fs-12);line-height:1.5}
+.ctip .d{display:block;color:var(--text-3);font-size:var(--fs-xs);margin-bottom:2px}
+.ctip .r{display:flex;align-items:center;gap:var(--s-3)}
+.ctip .r i{width:8px;height:8px;border-radius:2px;flex:none}
+.ctip .r span{flex:1;color:var(--text-2)}
+.ctip .r b{font-weight:var(--fw-medium);margin-left:var(--s-6)}
+
+/* ---- chart surfaces (hand-made SVG): grid, base line, axis labels, crosshair ---- */
+:root{--chart-grid:#f0f0f0;--chart-base:#c4c4c4}
+:root.dark,:root[data-theme="dark"]{--chart-grid:#1f1f1f;--chart-base:#4a4a4a}
+.ax{font-size:var(--fs-2xs);fill:var(--text-3);font-variant-numeric:tabular-nums}
+.xh{stroke:var(--text-3);stroke-width:1}
+
+/* ---- horizontal value bars (ranking, foreign net buy/sell) ---- */
+.hbars{display:grid;gap:var(--s-3)}
+.hbar{display:grid;grid-template-columns:44px minmax(0,1fr) 64px;align-items:center;gap:var(--s-4);font-size:var(--fs-12)}
+.hbar .trk{height:8px;background:var(--surface-2);border-radius:2px;overflow:hidden}
+.hbar .trk i{display:block;height:100%;border-radius:2px}
+.hbar .val{text-align:right;font-variant-numeric:tabular-nums}
+
+/* ---- floating window (Terminal ⤢ windows: Broker summary 880×520, Broker inventory 720×560) ---- */
+.win{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-lg);overflow:hidden;display:flex;flex-direction:column}
+.win-h{display:flex;align-items:center;gap:var(--s-5);padding:var(--s-5) var(--s-7);border-bottom:1px solid var(--border)}
+.win-h strong{font-size:var(--fs-lg);font-weight:var(--fw-semibold)}
+.win-h small{color:var(--text-3);font-size:var(--fs-12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win-h .acts{margin-left:auto;display:flex;gap:var(--s-1)}
+.win-b{padding:var(--s-6) var(--s-7) var(--s-7);overflow:auto}
+.win-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-4);margin-bottom:var(--s-5)}
+
+/* ---- right panel card (320px side panels of Terminal / Screener / Backtest) ---- */
+.side{width:320px;display:grid;gap:var(--s-6)}
+.side .card-h{padding:var(--s-6) var(--s-7) var(--s-3)}
+.side .card-b{padding:0 var(--s-7) var(--s-7)}
+
+/* ---- day-count boxes ("k of N days", streaks) and the one-row heat strip ---- */
+.kofn{display:grid;grid-auto-flow:column;grid-auto-columns:9px;gap:2px;align-items:end}
+.kofn .col{display:grid;gap:2px}
+.kofn i{display:block;width:9px;height:9px;border-radius:1.5px;background:var(--sel)}
+.kofn i.on{background:var(--up)} .kofn i.neg{background:var(--down)}
+.heat{display:flex;gap:2px}
+.heat i{display:block;width:11px;height:19px;border-radius:2px}
+
+/* ---- signal matrix (one row per stock, Strong / Neutral / Weak cells) ---- */
+/* EXEC-TERMINAL-REFINE R21 (KNOWN SLOP probe, KS-08 text over text: at 390 and 360 px "Momentum" ran 2-11 px into "Foreign"
+   and "Technical" into "Momentum"; minmax(0,1fr) let a column grow narrower than its header's word): a column is never
+   narrower than its longest word (header or cell), the stock column gives way first (its ticker's width up to 72 px), and
+   a matrix still wider than its box scrolls sideways in its own box (the page never does) */
+.mx{display:grid;grid-template-columns:minmax(max-content,72px) repeat(var(--mx-cols,5),minmax(min-content,1fr));gap:var(--s-2);font-size:var(--fs-xs);align-items:center;overflow-x:auto}
+.mx .h{color:var(--text-3);text-align:center;font-weight:var(--fw-medium)}
+.mx .c{height:22px;border-radius:var(--r-xs);display:grid;place-items:center;font-weight:var(--fw-semibold)}
+.mx .c.s{background:var(--green-bg);color:var(--green-tag)} .mx .c.w{background:var(--red-bg);color:var(--red-tag)} .mx .c.n{background:var(--sel);color:var(--text-3)}
+
+/* ---- event timeline (dot on a rule, title, small grey meta) ---- */
+.tl{position:relative;padding-left:var(--s-8)}
+.tl::before{content:"";position:absolute;left:4px;top:4px;bottom:4px;width:1px;background:var(--border)}
+.tl .e{position:relative;padding:var(--s-3) 0;font-size:var(--fs-12)}
+.tl .e::before{content:"";position:absolute;left:calc(-1 * var(--s-8));top:11px;width:9px;height:9px;border-radius:50%;background:var(--surface);border:2px solid var(--text-3)}
+.tl .e.pos::before{border-color:var(--up)} .tl .e.neg::before{border-color:var(--down)} .tl .e.info::before{border-color:var(--blue)}
+.tl .e small{display:block;color:var(--text-3);font-size:var(--fs-xs)}
+
+/* ---- scrollbars: thin, neutral, theme-aware ---- */
+*::-webkit-scrollbar{width:4px;height:4px}
+*::-webkit-scrollbar-track,*::-webkit-scrollbar-corner{background:transparent}
+*::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--text-3) 40%,transparent);border-radius:999px}
+}
+
+/* ---- this mockup's own (unlayered, after the system) ---- */
+html,body{height:auto}
+body{margin:0;background:var(--bg)}
+.mk-note{max-width:1320px;margin:0 auto;padding:20px 24px 0;color:var(--text-2);font-size:13px}
+.mk-note h1{font-size:20px;margin:0 0 4px}
+.mk-note .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.shell{max-width:1320px;margin:16px auto 0;display:grid;grid-template-columns:56px minmax(0,1fr);min-height:760px;border:1px solid var(--border);border-radius:var(--r-xl);overflow:hidden;background:var(--surface)}
+.srail{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 0;border-right:1px solid var(--border);background:var(--surface)}
+.srail .lg{width:28px;height:28px;border-radius:8px;background:var(--text);color:var(--surface);display:grid;place-items:center;font-size:11px;font-weight:700;margin-bottom:10px}
+.srail a{position:relative;width:36px;height:36px;border-radius:var(--r-md);display:grid;place-items:center;color:var(--text-2)}
+.srail a:hover{background:var(--hover);color:var(--text)}
+.srail a.on{background:var(--sel);color:var(--text)}
+.srail a .b{position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--surface)}
+.page{padding:var(--s-9) var(--s-10);min-width:0}
+.flt{display:flex;align-items:center;gap:var(--s-4);flex-wrap:wrap;padding:var(--s-6) var(--s-7);border-bottom:1px solid var(--border)}
+.flt .inp{width:260px;max-width:100%}
+.flt .grow{flex:1}
+.bulk{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-4);padding:var(--s-4) var(--s-7);background:var(--surface-2);border-bottom:1px solid var(--border);font-size:var(--fs-md)}
+.bulk b{font-weight:600}
+.tbl td.l,.tbl th.l{text-align:left}
+.tbl td .nm{display:block;font-weight:600;color:var(--text);max-width:300px;overflow:hidden;text-overflow:ellipsis}
+.tbl td .cd{display:block;font-size:var(--fs-sm);color:var(--text-3);max-width:300px;overflow:hidden;text-overflow:ellipsis}
+.tbl td.two{height:auto;padding-top:7px;padding-bottom:7px;line-height:1.35}
+.tk{display:inline-flex;align-items:center;gap:7px;font-weight:600}
+.av{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff;font-size:8px;font-weight:700;flex:none}
+.c1{background:#0b6e4f}.c2{background:#1f4e9c}.c3{background:#b23a48}.c4{background:#6b4fbb}.c5{background:#a86b00}.c6{background:#2b2b2b}
+.via{display:inline-flex;gap:6px;color:var(--text-3)}
+.cbx{width:16px;height:16px;border:1.5px solid var(--border-2);border-radius:4px;display:inline-grid;place-items:center;vertical-align:middle}
+.cbx.on{background:var(--text);border-color:var(--text)}
+.cbx.on::after{content:"";width:8px;height:4px;margin-top:-2px;border-left:2px solid var(--surface);border-bottom:2px solid var(--surface);transform:rotate(-45deg)}
+.tbl th.sort.on::after{content:" ▼";font-size:10px}
+.ud{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--blue);margin-right:8px;vertical-align:middle}
+.ud.read{background:transparent}
+tr.unread td .nm{font-weight:600}
+tr.read td .nm{font-weight:500;color:var(--text-2)}
+.mono{font-variant-numeric:tabular-nums}
+.gal{max-width:1320px;margin:28px auto 0;padding:0 24px 64px}
+.gal h2{font-size:16px;margin:0 0 4px}
+.gal .cap{margin:6px 0 0;padding-left:18px;color:var(--text-2);font-size:12.5px;line-height:1.55}
+.gal .cap b{color:var(--text)}
+.gal .cap code{font-size:11.5px;background:var(--sel);padding:1px 4px;border-radius:4px}
+.stage{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;justify-content:center;margin-top:12px;padding:20px 16px;border:1px solid var(--border);border-radius:var(--r-xl);background:var(--surface-2)}
+.stage.dim{background:rgba(0,0,0,.32)}
+.stage .pop,.stage .toast,.stage .dialog{position:static;transform:none}
+.sec2{margin-top:28px}
+.pnote{display:flex;gap:8px;align-items:flex-start;margin-top:var(--s-6);padding:var(--s-5) var(--s-6);border-radius:var(--r-md);background:var(--surface-2);color:var(--text-2);font-size:var(--fs-sm)}
+@media (max-width:760px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .srail{display:none}
+  .head{flex-direction:column;align-items:stretch}
+  .head .actions{flex-wrap:wrap}
+  .head kbd{display:none}
+  .page{padding:var(--s-8) var(--s-6)}
+  .mk-note,.gal{padding-left:12px;padding-right:12px}
+  .shell{margin-left:8px;margin-right:8px}
+  .flt .inp{width:100%}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-overview" viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></symbol>
+<symbol id="i-radar" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2.5"/><path d="M8 8l4-4"/></symbol>
+<symbol id="i-watch" viewBox="0 0 16 16"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></symbol>
+<symbol id="i-terminal" viewBox="0 0 16 16"><path d="M4 3v10M8 2v9M12 4v10"/><rect x="3" y="5" width="2" height="5" rx=".5"/><rect x="7" y="4" width="2" height="5" rx=".5"/><rect x="11" y="6" width="2" height="6" rx=".5"/></symbol>
+<symbol id="i-backtest" viewBox="0 0 16 16"><path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.1M2.5 2.5v3h3"/><path d="M8 5v3.2l2 1.3"/></symbol>
+<symbol id="i-research" viewBox="0 0 16 16"><path d="M3 3h10v7H8l-3 3v-3H3z"/><path d="M6 6.5h4"/></symbol>
+<symbol id="i-post" viewBox="0 0 16 16"><path d="M4 2h6l3 3v9H4z"/><path d="M10 2v3h3M6 8h5M6 10.5h5"/></symbol>
+<symbol id="i-saved" viewBox="0 0 16 16"><path d="M4.5 2.5h7v11L8 10.8 4.5 13.5z"/></symbol>
+<symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></symbol>
+<symbol id="i-chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></symbol>
+<symbol id="i-chevr" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></symbol>
+<symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+<symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+<symbol id="i-grip" viewBox="0 0 16 16"><circle cx="6" cy="4" r=".9" fill="currentColor"/><circle cx="10" cy="4" r=".9" fill="currentColor"/><circle cx="6" cy="8" r=".9" fill="currentColor"/><circle cx="10" cy="8" r=".9" fill="currentColor"/><circle cx="6" cy="12" r=".9" fill="currentColor"/><circle cx="10" cy="12" r=".9" fill="currentColor"/></symbol>
+<symbol id="i-cal" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></symbol>
+<symbol id="i-filter" viewBox="0 0 16 16"><path d="M2.5 4h11M4.5 8h7M6.5 12h3"/></symbol>
+<symbol id="i-more" viewBox="0 0 16 16"><circle cx="3.5" cy="8" r="1" fill="currentColor"/><circle cx="8" cy="8" r="1" fill="currentColor"/><circle cx="12.5" cy="8" r="1" fill="currentColor"/></symbol>
+<symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 7.2V11M8 5v.1"/></symbol>
+<symbol id="i-cols" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M6 3v10M10 3v10"/></symbol>
+<symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7"/></symbol>
+<symbol id="i-sort" viewBox="0 0 16 16"><path d="M5 3v10M2.5 10.5L5 13l2.5-2.5M11 13V3M8.5 5.5L11 3l2.5 2.5"/></symbol>
+<symbol id="i-share" viewBox="0 0 16 16"><path d="M8 10V2.5M5 5l3-3 3 3M3 9v4.5h10V9"/></symbol>
+<symbol id="i-expand" viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5L9 7M2.5 13.5L7 9"/></symbol>
+<symbol id="i-bulb" viewBox="0 0 16 16"><path d="M8 2.5a4 4 0 0 0-2.2 7.3c.4.3.7.8.7 1.3V12h3v-.9c0-.5.3-1 .7-1.3A4 4 0 0 0 8 2.5zM6.7 14h2.6"/></symbol>
+<symbol id="i-spark" viewBox="0 0 16 16"><path d="M8 2l1.4 3.6L13 7l-3.6 1.4L8 12l-1.4-3.6L3 7l3.6-1.4zM12.5 11l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5L12.5 8 9 11.5"/></symbol>
+</defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-alarm" viewBox="0 0 16 16"><circle cx="8" cy="9" r="5"/><path d="M8 6.5V9l1.6 1.2M2.5 3.8L4.3 2.2M13.5 3.8l-1.8-1.6"/></symbol>
+  <symbol id="i-cog" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 16 16"><path d="M4 11V7.5a4 4 0 0 1 8 0V11l1 1.5H3zM6.5 14h3"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 16 16"><rect x="2" y="3.5" width="12" height="9" rx="1.5"/><path d="M2.5 4.5L8 9l5.5-4.5"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="8" rx="1.5"/><path d="M5 13.5l2-2.5"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 16 16"><path d="M3 6.5h2.5L9 3.5v9l-3.5-3H3z"/><path d="M11.5 6a3 3 0 0 1 0 4"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 16 16"><path d="M6 4v8M10 4v8"/></symbol>
+  <symbol id="i-play" viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 16 16"><path d="M3 13l.6-2.6L10.8 3.2l2 2-7.2 7.2z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 9h5.8l.6-9"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5"/><path d="M3 10.5V3.5A1 1 0 0 1 4 2.5h6.5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 16 16"><path d="M8 2.5V10M5 7l3 3 3-3M3 12.5h10"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 16 16"><path d="M3 12.5L13 4"/><circle cx="3" cy="12.5" r="1.4"/><circle cx="13" cy="4" r="1.4"/></symbol>
+  <symbol id="i-sector" viewBox="0 0 16 16"><path d="M8 2v6h6A6 6 0 1 1 8 2z"/><path d="M10 1.5A5 5 0 0 1 14.5 6H10z"/></symbol>
+  <symbol id="i-board" viewBox="0 0 16 16"><path d="M3 13V7M8 13V3M13 13V9"/></symbol>
+</defs></svg>
+
+<div class="mk-note">
+  <h1>Alerts page — mockup v1</h1>
+  Halaman sendiri untuk semua alert akun (permintaan 17 Des 2026). Mengikuti design system EDGE seperti halaman lain
+  (bukan tampilan Terminal). Angka contoh, bukan data pasar. Catatan di bawah halaman dalam bahasa Indonesia.
+  <div class="row"><span class="seg" role="group" aria-label="Theme"><button type="button" class="on" aria-pressed="true" data-th="light">Light</button><button type="button" data-th="dark">Dark</button></span>
+    <span class="seg" role="group" aria-label="Tab"><button type="button" class="on" aria-pressed="true" data-tab="alerts">Alerts tab</button><button type="button" data-tab="log">Log tab</button></span></div>
+</div>
+
+<div class="shell">
+  <nav class="srail" aria-label="EDGE">
+    <span class="lg">E</span>
+    <a href="#" aria-label="Overview"><svg class="ic"><use href="#i-overview"/></svg></a>
+    <a href="#" aria-label="Radar"><svg class="ic"><use href="#i-radar"/></svg></a>
+    <a href="#" aria-label="Screener"><svg class="ic"><use href="#i-filter"/></svg></a>
+    <a href="#" aria-label="Watchlist"><svg class="ic"><use href="#i-watch"/></svg></a>
+    <a href="#" aria-label="Terminal"><svg class="ic"><use href="#i-terminal"/></svg></a>
+    <a href="#" aria-label="Sector Analysis"><svg class="ic"><use href="#i-sector"/></svg></a>
+    <a href="#" aria-label="Leaderboard"><svg class="ic"><use href="#i-board"/></svg></a>
+    <a href="#" class="on" aria-label="Alerts" aria-current="page"><svg class="ic"><use href="#i-alarm"/></svg><span class="b"></span></a>
+  </nav>
+  <main class="page">
+    <header class="head">
+      <div><h1>Alerts</h1><p>Every alert on your account: what it watches, whether it is on, and what it sent.</p></div>
+      <div class="actions">
+        <span class="pill pos"><span class="dot"></span>Prices live · ~10 min delayed</span>
+        <span class="pill warn"><span class="dot"></span>Broker data to Tue 16 Dec</span>
+        <button class="btn" type="button"><svg class="ic ic-sm"><use href="#i-cog"/></svg>Notification settings</button>
+        <button class="btn primary" type="button" aria-keyshortcuts="Alt+A" title="New alert (Alt+A)"><svg class="ic ic-sm"><use href="#i-plus"/></svg>New alert<kbd>Alt+A</kbd></button>
+      </div>
+    </header>
+
+    <div class="tabs" role="tablist" aria-label="Alerts and log">
+      <button role="tab" aria-selected="true" data-tab="alerts">Alerts<span class="cnt">14</span></button>
+      <button role="tab" aria-selected="false" data-tab="log">Log<span class="cnt">37</span><span class="pill neg" style="margin-left:6px">3 new</span></button>
+    </div>
+
+    <!-- ALERTS TAB -->
+    <div class="card" id="tab-alerts" style="margin-top:var(--s-8)">
+      <div class="flt">
+        <input class="inp" placeholder="Search a name, ticker or condition" aria-label="Search alerts">
+        <div class="seg sm" role="group" aria-label="Status"><button type="button" class="on" aria-pressed="true">All 14</button><button type="button">Active 9</button><button type="button">Triggered 1</button><button type="button">Paused 1</button><button type="button">Stopped 3</button></div>
+        <button class="btn sm" type="button" aria-haspopup="menu">All tickers<svg class="ic ic-sm"><use href="#i-chev"/></svg></button>
+        <button class="btn sm" type="button" aria-haspopup="menu">All kinds<svg class="ic ic-sm"><use href="#i-chev"/></svg></button>
+      </div>
+      <div class="bulk"><span class="cbx on"></span><b>2 selected</b><button class="btn sm" type="button"><svg class="ic ic-sm"><use href="#i-pause"/></svg>Pause</button><button class="btn sm" type="button"><svg class="ic ic-sm"><use href="#i-play"/></svg>Resume</button><button class="btn sm danger" type="button"><svg class="ic ic-sm"><use href="#i-trash"/></svg>Delete</button><span style="flex:1"></span><button class="btn sm ghost" type="button">Clear selection</button></div>
+      <div class="tbl-wrap"><table class="tbl">
+        <thead><tr><th class="l" style="width:36px"><span class="cbx"></span></th><th class="l">Alert</th><th class="l">Ticker</th><th class="l">Interval</th><th class="l">Trigger</th><th class="l">Sends</th><th class="l">Status</th><th class="sort on">Last triggered</th><th>Expires</th><th style="width:44px"></th></tr></thead>
+        <tbody>
+          <tr class="on"><td class="l"><span class="cbx on"></span></td><td class="l two"><span class="nm">ANTM trend line break</span><span class="cd">Close Crossing trend line</span></td><td class="l"><span class="tk"><span class="av c5">AN</span>ANTM</span></td><td class="l">1D</td><td class="l">Once per bar</td><td class="l"><span class="via"><svg class="ic ic-sm"><use href="#i-msg"/></svg><svg class="ic ic-sm"><use href="#i-bell"/></svg></span></td><td class="l"><span class="pill pos">Active</span></td><td class="mono">Today 14:45</td><td>—</td><td><button class="iconbtn sm" aria-label="More"><svg class="ic"><use href="#i-more"/></svg></button></td></tr>
+          <tr><td class="l"><span class="cbx on"></span></td><td class="l two"><span class="nm">Alpha KAMA ENTER LONG</span><span class="cd">Alpha KAMA · ENTER LONG appears</span></td><td class="l"><span class="tk"><span class="av c3">TL</span>TLKM</span></td><td class="l">1h</td><td class="l">Once per bar close</td><td class="l"><span class="via"><svg class="ic ic-sm"><use href="#i-msg"/></svg><svg class="ic ic-sm"><use href="#i-bell"/></svg><svg class="ic ic-sm"><use href="#i-vol"/></svg></span></td><td class="l"><span class="pill pos">Active</span></td><td class="mono">Today 11:00</td><td class="mono">Sun 17 Jan</td><td><button class="iconbtn sm" aria-label="More"><svg class="ic"><use href="#i-more"/></svg></button></td></tr>
+          <tr><td class="l"><span class="cbx"></span></td><td class="l two"><span class="nm">Institutional vs Retail Net Crossing Up 12.7%</span><span class="cd">Flow pane · Net % · horizontal line</span></td><td class="l"><span class="tk"><span class="av c5">AN</span>ANTM</span></td><td class="l">Daily</td><td class="l">Once per bar</td><td class="l"><span class="via"><svg class="ic ic-sm"><use href="#i-msg"/></svg><svg class="ic ic-sm"><use href="#i-mail"/></svg></span></td><td class="l"><span class="pill pos">Active</span></td><td class="mono">Today 07:40</td><td>—</td><td><button class="iconbtn sm" aria-label="More"><svg class="ic"><use href="#i-more"/></svg></button></td></tr>
+          <tr><td class="l"><span class="cbx"></span></td><td class="l two"><span class="nm">RSI (14, close) Crossing 70</span><span class="cd">RSI Crossing 70</span></td><td class="l"><span class="tk"><span class="av c2">BB</span>BBCA</span></td><td class="l">1D</td><td class="l">Once only</td><td class="l"><span class="via"><svg class="ic ic-sm"><use href="#i-msg"/></svg><svg class="ic ic-sm"><use href="#i-mail"/></svg></span></td><td class="l"><span class="pill warn">Triggered · stopped</span></td><td class="mono">Tue 16 Dec 16:05</td><td>—</td><td><button class="iconbtn sm" aria-label="More"><svg class="ic"><use href="#i-more"/></svg></button></td></tr>
+          <tr><td class="l"><span class="cbx"></span></td><td class="l two"><span class="nm">Close Entering Channel BB (20, 2)</span><span class="cd">Close Entering Channel BB Upper–Lower · RSI Moving Up 10 in 5 bars</span></td><td class="l"><span class="tk"><span class="av c2">BR</span>BBRI</span></td><td class="l">15m</td><td class="l">Once per bar</td><td class="l"><span class="via"><svg class="ic ic-sm"><use href="#i-msg"/></svg></span></td><td class="l"><span class="pill neg">Stopped · expired</span></td><td class="mono">Tue 09 Dec 10:15</td><td class="mono">Wed 10 Dec</td><td><button class="iconbtn sm" aria-label="More"><svg class="ic"><use href="#i-more"/></svg></button></td></tr>
+          <tr><td class="l"><span class="cbx"></span></td><td class="l two"><span class="nm">WT1 Currently Oversold · holds 3 bars</span><span class="cd">Alpha Stochastic (5, 60, −60)</span></td><td class="l"><span class="tk"><span class="av c1">AD</span>ADRO</span></td><td class="l">4h</td><td class="l">Once per bar</td><td class="l"><span class="via"><svg class="ic ic-sm"><use href="#i-msg"/></svg><svg class="ic ic-sm"><use href="#i-bell"/></svg></span></td><td class="l"><span class="pill">Paused</span></td><td>—</td><td>—</td><td><button class="iconbtn sm" aria-label="More"><svg class="ic"><use href="#i-more"/></svg></button></td></tr>
+          <tr><td class="l"><span class="cbx"></span></td><td class="l two"><span class="nm">MDKA support ray</span><span class="cd">Close Crossing Down horizontal ray</span></td><td class="l"><span class="tk"><span class="av c3">MD</span>MDKA</span></td><td class="l">15m</td><td class="l">Once per minute</td><td class="l"><span class="via"><svg class="ic ic-sm"><use href="#i-msg"/></svg><svg class="ic ic-sm"><use href="#i-bell"/></svg><svg class="ic ic-sm"><use href="#i-mail"/></svg></span></td><td class="l"><span class="pill pos">Active</span></td><td>—</td><td class="mono">Wed 24 Dec</td><td><button class="iconbtn sm" aria-label="More"><svg class="ic"><use href="#i-more"/></svg></button></td></tr>
+        </tbody>
+      </table></div>
+      <div class="flt" style="border-bottom:0;border-top:1px solid var(--border);justify-content:space-between;color:var(--text-3);font-size:var(--fs-sm)"><span>Showing 7 of 14 · sorted by Last triggered ▼</span><span>9 of 50 active alerts used</span></div>
+    </div>
+
+    <!-- LOG TAB -->
+    <div class="card" id="tab-log" style="margin-top:var(--s-8);display:none">
+      <div class="flt">
+        <div class="seg sm" role="group" aria-label="Period"><button type="button">Today</button><button type="button" class="on" aria-pressed="true">7D</button><button type="button">30D</button><button type="button">All</button></div>
+        <input class="inp" placeholder="Search the log" aria-label="Search the log">
+        <button class="btn sm" type="button" aria-haspopup="menu">All tickers<svg class="ic ic-sm"><use href="#i-chev"/></svg></button>
+        <span class="grow"></span>
+        <button class="btn sm ghost" type="button">Mark all read</button>
+        <button class="btn sm" type="button"><svg class="ic ic-sm"><use href="#i-down"/></svg>Export CSV</button>
+      </div>
+      <div class="tbl-wrap"><table class="tbl">
+        <thead><tr><th class="l sort on">Time (WIB)</th><th class="l">Alert</th><th class="l">Ticker</th><th class="l">Message</th><th class="l">Data of</th><th class="l">Sent</th></tr></thead>
+        <tbody>
+          <tr class="unread"><td class="l mono"><span class="ud"></span>Today 14:45</td><td class="l"><span class="nm">ANTM trend line break</span></td><td class="l"><span class="tk"><span class="av c5">AN</span>ANTM</span></td><td class="l">Close 2,560 crossed the line at 2,548</td><td class="l mono">1D bar of 17 Dec, 14:30</td><td class="l"><span class="via" title="Toast, browser"><svg class="ic ic-sm"><use href="#i-msg"/></svg><svg class="ic ic-sm"><use href="#i-bell"/></svg></span></td></tr>
+          <tr class="unread"><td class="l mono"><span class="ud"></span>Today 11:00</td><td class="l"><span class="nm">Alpha KAMA ENTER LONG</span></td><td class="l"><span class="tk"><span class="av c3">TL</span>TLKM</span></td><td class="l">ENTER LONG appeared</td><td class="l mono">1h bar of 10:00</td><td class="l"><span class="via"><svg class="ic ic-sm"><use href="#i-msg"/></svg><svg class="ic ic-sm"><use href="#i-bell"/></svg><svg class="ic ic-sm"><use href="#i-vol"/></svg></span></td></tr>
+          <tr class="unread"><td class="l mono"><span class="ud"></span>Today 07:40</td><td class="l"><span class="nm">Institutional vs Retail Net Crossing Up 12.7%</span></td><td class="l"><span class="tk"><span class="av c5">AN</span>ANTM</span></td><td class="l">Net % 13.4% crossed 12.7%</td><td class="l mono">Broker data of Tue 16 Dec</td><td class="l"><span class="via"><svg class="ic ic-sm"><use href="#i-msg"/></svg><svg class="ic ic-sm"><use href="#i-mail"/></svg></span></td></tr>
+          <tr class="read"><td class="l mono"><span class="ud read"></span>Tue 16 Dec 16:05</td><td class="l"><span class="nm">RSI (14, close) Crossing 70</span></td><td class="l"><span class="tk"><span class="av c2">BB</span>BBCA</span></td><td class="l">RSI 70.8 crossed 70 · Once only: stopped</td><td class="l mono">1D bar of Tue 16 Dec</td><td class="l"><span class="via"><svg class="ic ic-sm"><use href="#i-msg"/></svg><svg class="ic ic-sm"><use href="#i-mail"/></svg></span></td></tr>
+          <tr class="read"><td class="l mono"><span class="ud read"></span>Sat 13 Dec 09:00</td><td class="l"><span class="nm">MDKA support ray</span></td><td class="l"><span class="tk"><span class="av c3">MD</span>MDKA</span></td><td class="l">Not sent: outside the schedule (Market hours)</td><td class="l mono">—</td><td class="l"><span class="pill">Muted</span></td></tr>
+          <tr class="read"><td class="l mono"><span class="ud read"></span>Tue 09 Dec 10:15</td><td class="l"><span class="nm">Close Entering Channel BB (20, 2)</span></td><td class="l"><span class="tk"><span class="av c2">BR</span>BBRI</span></td><td class="l">Close 4,380 entered 4,310–4,420</td><td class="l mono">15m bar of 10:00</td><td class="l"><span class="via"><svg class="ic ic-sm"><use href="#i-msg"/></svg></span><span class="pill neg" style="margin-left:6px">Email failed</span></td></tr>
+        </tbody>
+      </table></div>
+      <div class="flt" style="border-bottom:0;border-top:1px solid var(--border);color:var(--text-3);font-size:var(--fs-sm)">6 of 37 in 7 days · the log is kept for 90 days</div>
+    </div>
+
+    <div class="pnote"><svg class="ic ic-sm"><use href="#i-info"/></svg><span>Alerts made on a chart drawing follow the drawing; open the chart to move it. Removing the drawing removes its alert.</span></div>
+  </main>
+</div>
+
+<div class="gal">
+  <h2>Catatan</h2>
+  <ul class="cap">
+    <li><b>Tab baru “Alerts”</b> di rel kiri EDGE, dengan titik merah bila ada alert yang berbunyi dan belum dibaca. Halaman ini membaca data yang sama dengan panel Alerts di Terminal.</li>
+    <li><b>Tab Alerts</b>: cari, Status (All / Active / Triggered / Paused / Stopped, dengan jumlah), ticker, dan jenis (Price, Indicator, Alpha, Flow, Drawing). Tabel 36 px per baris dengan header lengket; Last triggered terurut ▼ sebagai bawaan, dan header lain bisa diklik (T9).</li>
+    <li><b>Centang beberapa baris</b> memunculkan bar aksi massal: Pause, Resume, Delete (Delete meminta konfirmasi), Clear selection. Klik baris membuka Terminal di ticker dan interval alert itu.</li>
+    <li><b>Kolom Sends</b> menampilkan ikon saluran (toast, browser, bunyi, email). Baris bawah tabel menampilkan pemakaian terhadap batas paket (“9 of 50 active alerts used”). Angka batas ini hanya contoh: hak per paket masih ditunda (UD324).</li>
+    <li><b>Tab Log</b>: waktu bunyi (WIB), alert, ticker, pesan, “Data of” (bar atau tanggal data broker), dan saluran yang dikirimi. Notifikasi yang dibisukan jadwal tercatat “Muted”, dan email yang gagal tercatat “Email failed”. Ada Export CSV. Usulan: log disimpan 90 hari.</li>
+    <li><b>Dua tanggal data</b> di judul halaman (harga live ~10 menit, data broker), sesuai aturan design system: setiap angka menyebut tanggal datanya.</li>
+  </ul>
+
+  <div class="sec2">
+    <h2>Keadaan lain</h2>
+    <div class="stage">
+      <div class="pop" role="menu" style="min-width:220px"><div class="menu-title">ANTM trend line break</div>
+        <button class="menu-item" role="menuitem"><svg class="ic ic-sm"><use href="#i-terminal"/></svg>Open chart</button>
+        <button class="menu-item" role="menuitem"><svg class="ic ic-sm"><use href="#i-edit"/></svg>Edit…</button>
+        <button class="menu-item" role="menuitem"><svg class="ic ic-sm"><use href="#i-copy"/></svg>Duplicate</button>
+        <button class="menu-item" role="menuitem"><svg class="ic ic-sm"><use href="#i-pause"/></svg>Pause</button>
+        <button class="menu-item" role="menuitem" style="color:var(--red)"><svg class="ic ic-sm"><use href="#i-trash"/></svg>Delete…</button></div>
+      <div class="card" style="width:min(460px,100%)"><div class="empty"><strong style="display:block;color:var(--text);font-size:var(--fs-lg);margin-bottom:4px">No alerts yet</strong>Make one on a chart: right-click a drawing or an indicator, or press Alt+A in the Terminal.
+        <div class="row" style="justify-content:center;margin-top:12px"><button class="btn sm primary" type="button">Open Terminal</button><button class="btn sm" type="button">New alert</button></div></div></div>
+      <div class="toast" role="status">Paused 2 alerts <button class="btn sm ghost" style="color:inherit">Undo</button></div>
+    </div>
+    <div class="stage dim" style="margin-top:12px">
+      <div class="dialog" role="dialog" aria-label="Delete alerts">
+        <div class="dialog-head"><strong>Delete 2 alerts?</strong><span class="note">ANTM trend line break, Alpha KAMA ENTER LONG. Their log stays.</span></div>
+        <div class="dialog-body" style="font-size:var(--fs-md);color:var(--text-2)">The drawing of “ANTM trend line break” stays on the chart without its alert.</div>
+        <div class="dialog-foot"><button class="btn">Cancel</button><button class="btn danger">Delete 2 alerts</button></div>
+      </div>
+    </div>
+    <ul class="cap">
+      <li><b>Menu “⋯” per baris</b>: Open chart, Edit (dialog alert yang sama dengan Terminal), Duplicate, Pause, Delete.</li>
+      <li><b>Keadaan kosong</b> menjelaskan cara membuat alert, dengan tombol ke Terminal. <b>Toast</b> setelah aksi massal memberi Undo, sama seperti halaman Watchlist.</li>
+      <li><b>Konfirmasi hapus</b> menyebut nama alertnya. Menghapus alert tidak menghapus gambarnya, dan catatan Log-nya tetap ada. (Kebalikannya, menghapus gambar ikut menghapus alert, keputusan 5.)</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+document.querySelectorAll('[data-th]').forEach(b => b.addEventListener('click', () => {
+  document.documentElement.classList.toggle('dark', b.dataset.th === 'dark');
+  document.querySelectorAll('[data-th]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)) });
+}));
+function showTab(t){
+  document.getElementById('tab-alerts').style.display = t === 'alerts' ? '' : 'none';
+  document.getElementById('tab-log').style.display = t === 'log' ? '' : 'none';
+  document.querySelectorAll('[data-tab]').forEach(x => { const on = x.dataset.tab === t; if (x.getAttribute('role') === 'tab') x.setAttribute('aria-selected', String(on)); else { x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)) } });
+}
+document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+</script>
+</body>
+</html>

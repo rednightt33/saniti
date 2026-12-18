@@ -1,0 +1,1 @@
+{"dry_run": true, "tickers": ["AGAR","ALDO","ARTO","ASDM","BANK","BBSS","BEER","BIKE","DATA","DPUM","HATM","HOPE","IMJS","KBAG","KLAS","LPCK","NICL","REAL","SCMA","SEMA","SGER","SLIS","SMKM","SONA","TRUE","VISI","BBCA","BNII","BPFI"], "workers": 4, "max_dev_pct": 1.0, "bars_margin": 250}

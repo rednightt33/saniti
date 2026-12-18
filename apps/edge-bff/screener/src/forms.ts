@@ -6,7 +6,7 @@
 import type {
   ConditionDef, IndicatorRef, MetricRef, ParamMap, ParamValue, Side, Test, TestOp, ValueTest,
 } from './core/contract.ts';
-import { defaultParams, displayScale, flowSessions, flowSetupErrors, isDefP, LIST_SEP, listOf, OPLABEL, optionText, testTakes, type Entry, type Opt } from './entries.ts';
+import { defaultParams, displayScale, flowSessions, flowSetupErrors, isDefP, LIST_SEP, listOf, OPLABEL, optionText, shownParams, testTakes, whenHolds, withPins, type Entry, type Opt } from './entries.ts';
 import { isSignal, opErrors, opFromTest, opShort, opTest, opText, seriesList, seriesOf, signalInner, testsFor, type OpState } from './operators.ts';
 import { onTimeframe } from '../../shared/bar-words.ts';   // ERRORS M632: an intraday condition counts bars, not sessions
 
@@ -55,9 +55,11 @@ export const syncMetric = (c: Card) => { if (c.metric && JSON.stringify(c.metric
 
 /** A new card on an entry, at its default test (the overlay's default_test) and default parameters. */
 export function newCard(e: Entry, taken: Iterable<string>, over: Partial<Card> = {}): Card {
-  const opt = e.opts.find(o => o.key === (over.opt ?? e.def.opt)) || e.opts.find(o => !o.disabled) || e.opts[0];
+  // a Reference line condition only when asked for (EXEC-FL-SD-REF): an entry with no condition of its own opens without one
+  const opt = e.opts.find(o => o.key === (over.opt ?? e.def.opt)) || e.opts.find(o => !o.disabled && !o.pin) || e.opts.find(o => !o.pin);
   return {
-    id:newCardId(taken), on:true, entry:e.key, params:{ ...defaultParams(e), ...(over.params || {}) }, opt:opt?.key || '',
+    // EXEC-FL-SD-REF: a condition that pins a parameter (a Reference line condition) sets it (entries.ts withPins)
+    id:newCardId(taken), on:true, entry:e.key, params:withPins(e, { ...defaultParams(e), ...(over.params || {}) }, opt?.key), opt:opt?.key || '',
     value:over.value ?? e.def.value, value2:over.value2 ?? e.def.value2, within:over.within ?? e.def.within,
     second:{ ...defaultParams(e), ...(opt?.defaults ? pick(opt.defaults, e) : {}), ...(over.second || {}) },
     ...(opt?.pick ? { pick:over.pick ?? String(opt.pick.default ?? '') } : {}),
@@ -69,13 +71,21 @@ export function newCard(e: Entry, taken: Iterable<string>, over: Partial<Card> =
 const pick = (d: Record<string, ParamValue>, e: Entry) => Object.fromEntries(Object.entries(d).filter(([k]) => e.params.some(p => p.key === k)));
 
 export const optOf = (e: Entry, c: Card): Opt | undefined => e.opts.find(o => o.key === c.opt);
+/** The outputs a card reads (its line, and the second line of its condition or measure), for entries.ts shownParams'
+    output-scoped parameters (EXEC-TERMINAL-ALERTS UD338 B'). */
+export function cardReads(e: Entry | undefined, c: Card): string[] {
+  if (!e) return [];
+  if (c.op) { const by = String(c.op.by ?? ''); return [c.op.output, ...(by.startsWith('out:') ? [by.slice(4)] : [])].filter(Boolean) }
+  const o = optOf(e, c);
+  return o ? [o.output, o.with_output].filter((x): x is string => !!x) : [];
+}
 /** The entry's registry defaults are offered (catalog default_offered; P17 a: false for I43, whose registry default
     anchor Session the screener does not offer, so its card has no Default chip and its params' `default` is the value a
     card opens with, not the registry default). Metrics and indicators of an older catalog without the field: true. */
 export const defaultOffered = (e: Entry | undefined) => (e?.indicator as { default_offered?: boolean } | undefined)?.default_offered !== false;
 /** Custom = some parameter differs from its default (the prototype's isCustom), or the registry defaults are not
     offered (P17 consequence: such a card is always Custom) */
-export const isCustom = (e: Entry, c: Card) => !defaultOffered(e) || e.params.some(p => !isDefP(p, c.params[p.key]));
+export const isCustom = (e: Entry, c: Card) => !defaultOffered(e) || e.params.some(p => !p.pinned && !isDefP(p, c.params[p.key]));   // a pinned one is the condition's (EXEC-FL-SD-REF)
 /** the parameters the wire needs: those that differ from the registry default (missing ones take it). Where the
     registry default is not offered (default_offered false) every parameter is sent, because a missing one would take
     the registry default the worker refuses (registry.ts resolveScreenerParams, P17 a). */
@@ -87,8 +97,19 @@ const changed = (e: Entry, p: ParamMap): ParamMap => Object.fromEntries(e.params
     or a date for an anchor, the select's value, the number. */
 export function flowRef(e: Entry, params: ParamMap, output: string): MetricRef {
   const out: Record<string, unknown> = {};
+  // UD306, UD308 (the Backtest page: a parameter with `filled`): the setup at which the worker fills a left-out number with
+  // `filled`: every other parameter the card shows at its default (a pinned one is its condition's; a `when` one does not
+  // move the window's cut)
+  const atDefaults = (k: string) => e.params.every(q => q.key === k || q.pinned || q.when || isDefP(q, params[q.key]));
   for (const p of e.params) {
-    const v = params[p.key]; if (isDefP(p, v)) continue;
+    const v = params[p.key];
+    // the Backtest page: a number the Screener's window lowers is left out only where the run fills in exactly it, so the
+    // number shown is the number run (a request saved before, left out, keeps its form)
+    if (p.filled !== undefined) { if (String(v) === String(p.filled) && atDefaults(p.key)) continue }
+    // EXEC-FL-SD-REF: a number shown with a choice (a Reference line's look-back) is stated while its choice is made, even
+    // at the catalog's default: the worker fills a left-out one at the Screener's window, which a Backtest card (the whole
+    // history) does not show
+    else if (isDefP(p, v) && !(p.when && whenHolds(p, params, e.params))) continue;
     out[p.key] = p.type === 'multi' || p.type === 'brokers' ? listOf(v) : p.type === 'date' ? (v === '' || v == null ? 'view' : v) : v;
   }
   return { kind:'flow', metric:e.key, output, ...(Object.keys(out).length ? { params:out } : {}) } as MetricRef;
@@ -191,7 +212,8 @@ export function toWire(e: Entry | undefined, c: Card): ConditionDef {
   if (e.kind !== 'indicator') {
     const ref = e.flow ? flowRef(e, c.params, o.output!) : metricRef(e, c.params);
     if (e.flow && o.form === 'state_level') return { ...base, test:{ kind:'state', lhs:{ kind:'price', field:(seriesOf(e, o.output!, c.params)?.comparable || 'close') as 'close' }, op:o.op as 'gt' | 'lt', rhs:ref } };
-    if (o.kind === 'value') return { ...base, test:{ kind:'value', metric:ref, op:o.op as ValueTest['op'], value:v, ...(o.between ? { value2:v2 } : {}) } };
+    // a fixed value: EXEC-FL-SD-REF's reference conditions, a 0/1 test read as > 0.5
+    if (o.kind === 'value') return { ...base, test:{ kind:'value', metric:ref, op:o.op as ValueTest['op'], value:o.value === 'fixed' ? Number(o.defaults.value ?? 0) : v, ...(o.between ? { value2:v2 } : {}) } };
     if (ref.kind === 'pattern') return { ...base, test:o.kind === 'state' ? { kind:'state', pattern:ref } : { kind:'event', signal:{ pattern:ref }, within } };
     if (o.kind === 'state') return { ...base, test:{ kind:'state', lhs:ref, op:o.op as 'gt' | 'lt', rhs:{ value:v } } };
     return { ...base, test:{ kind:'event', within, signal:{ lhs:ref, op:o.op as 'crosses_above' | 'crosses_below', rhs:{ value:v } } } };
@@ -344,6 +366,13 @@ function fromWireForm(cd: ConditionDef, entries: Map<string, Entry>): Card {
         return (e && mk(e, form, m.of.output, t.op, m.of.params)) || raw();
       }
       const fe = flowEntryOf(m);
+      // EXEC-FL-SD-REF: a reference test > 0.5 is the condition whose pin is the Reference line it was read with
+      const rt = fe && fe.flow!.outputs.find(x => x.key === m.output)?.ref;
+      if (fe && rt) {
+        const p = flowParamsFromWire(fe, m.params), o = p && fe.opts.find(x => x.pin && x.output === m.output && Object.entries(x.pin).every(([k, v]) => String(p[k]) === String(v)));
+        return p && o && t.op === o.op && t.value === Number(o.defaults.value) ? { id:cd.id, on:cd.enabled !== false, entry:fe.key, params:p, opt:o.key, value:'', value2:'',
+          within:fe.def.within, second:full(fe), ...(cd.label ? { label:cd.label } : {}) } : raw();
+      }
       if (fe) { const p = flowParamsFromWire(fe, m.params); return (p && mk(fe, 'metric', m.output ?? fe.flow!.default_output, t.op, p)) || raw() }
       const e = metricEntry(m);
       const p = e ? metricParams(e, m) : null;
@@ -404,8 +433,8 @@ function fromWireForm(cd: ConditionDef, entries: Map<string, Entry>): Card {
     numbers by their labels and its other settings only where they differ from the default (it has many: Top 3, Rolling
     days 10, Nego) */
 const pv = (e: Entry, c: Card) => e.flow
-  ? e.params.filter(p => p.type === 'integer' || p.type === 'number' || !isDefP(p, c.params[p.key])).map(p => p.type === 'integer' || p.type === 'number' ? `${p.label || p.key} ${c.params[p.key]}` : optionText(p, c.params[p.key])).join(', ')
-  : e.params.map(p => optionText(p, c.params[p.key])).join(', ');
+  ? shownParams(e, c.params, cardReads(e, c)).filter(p => p.type === 'integer' || p.type === 'number' || !isDefP(p, c.params[p.key])).map(p => p.type === 'integer' || p.type === 'number' ? `${p.label || p.key} ${c.params[p.key]}` : optionText(p, c.params[p.key])).join(', ')
+  : e.params.filter(p => !p.of || p.of.some(k => cardReads(e, c).includes(k))).map(p => optionText(p, c.params[p.key])).join(', ');   // UD338 B': a scoped setting only where its line is read
 /** the card's name (a My metric's name, else the entry's label) */
 export const cardName = (e: Entry | undefined, c: Card) => c.metric?.name || c.label || e?.label || c.rawName || 'Condition';
 const vtxt = (v: number | '' | undefined) => v === '' || v == null ? '…' : String(v);
@@ -421,8 +450,9 @@ function condTextDaily(e: Entry | undefined, c: Card, tf: string): string {
   if (c.op && e.ops) { const p = pv(e, c); return `${cardName(e, c)}${p ? ` (${p})` : ''}: ${opText(e.ops, e, c.op, c.params)}` }
   const o = optOf(e, c); const p = pv(e, c), base = `${cardName(e, c)}${p ? ` (${p})` : ''}`;
   if (!o) return base;
-  // a flow indicator with several lines names the one the condition reads (Buy, Sell)
-  const line = e.flow && e.flow.outputs.length > 1 ? seriesOf(e, o.output || '', c.params)?.label : undefined;
+  // a flow indicator with several lines names the one the condition reads (Buy, Sell); a Reference line condition names
+  // it in its own words ("Buy above the Average line", EXEC-FL-SD-REF)
+  const line = e.flow && !o.pin && e.flow.outputs.filter(x => !x.ref).length > 1 ? seriesOf(e, o.output || '', c.params)?.label : undefined;
   const name = line ? `${base} · ${line}` : base;
   const u = displayUnit(o.unit), us = u === '%' || u === '×' ? u : u ? ' ' + u : '';
   const w = o.within ? ` · within ${vtxt(c.within)}${tf === 'daily' ? 'd' : ' bars'}` : '';
@@ -448,7 +478,7 @@ export function condRule(e: Entry | undefined, c: Card): string {
   return full.slice(pre.length).replace(/^(\s*·\s*)?:?\s*/, '').trim();
 }
 /** parameter summary (the prototype's paramSummary) */
-export const paramSummary = (e: Entry, p: ParamMap) => e.params.map(x => `${x.label || x.key} ${optionText(x, p[x.key])}${String(p[x.key]) !== String(x.default) ? ` (default ${optionText(x, x.default)})` : ''}`).join(' · ');
+export const paramSummary = (e: Entry, p: ParamMap) => shownParams(e, p).map(x => `${x.label || x.key} ${optionText(x, p[x.key])}${String(p[x.key]) !== String(x.default) ? ` (default ${optionText(x, x.default)})` : ''}`).join(' · ');
 /** the column header's short name and its parameter pill (the prototype's shortName, shortPv) */
 export const shortName = (e: Entry | undefined, c: Card) => {
   const base = c.metric?.name || (e ? e.short : cardName(e, c));
@@ -458,4 +488,4 @@ export const shortName = (e: Entry | undefined, c: Card) => {
 };
 /** the header's two lines (user 2026-11-08, option 2): the name, and the rule (an operator's measure and test) */
 export const shortParts = (e: Entry | undefined, c: Card) => ({ base:c.metric?.name || (e ? e.short : cardName(e, c)), rule:c.op && e?.ops ? opShort(e.ops, c.op, e) : '' });
-export const shortPv = (e: Entry | undefined, c: Card) => e ? e.params.filter(p => p.type === 'integer' || p.type === 'number').map(p => c.params[p.key]).join('/') : '';
+export const shortPv = (e: Entry | undefined, c: Card) => e ? shownParams(e, c.params, cardReads(e, c)).filter(p => p.type === 'integer' || p.type === 'number').map(p => c.params[p.key]).join('/') : '';

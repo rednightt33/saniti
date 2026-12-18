@@ -1,0 +1,1 @@
+{"mode": "APPLY", "migrations": [], "probes": [["featcols", null, "select column_name from information_schema.columns where table_name in ('Feature_Catalog','Table_Catalog','Column_Catalog') and table_schema='public' order by table_name,ordinal_position"]]}

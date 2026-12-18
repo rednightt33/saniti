@@ -31,6 +31,15 @@ export function winTicks(a0: number, a1: number, n: number, fixed?: number): { s
   if (!fixed && out.length < 2 && n < 16) return winTicks(a0, a1, n * 2);      // a window always reads at least two labels
   return { st, out };
 }
+/** EXEC-CHART-PATTERNS F3 (the user 2026-12-17: an open right edge "pure kayak di bagian terminal"): the dates of a window
+    whose right end is open, as the Terminal's main chart: the window keeps its span (at most `maxSpan`), never starts before
+    `f0`, and may move right past the data into empty sessions without end while at least `keep` sessions of the data
+    (indices up to `last`) stay in view: its start is at most `last - keep` */
+export function clampOpenRight(a0: number, a1: number, f0: number, maxSpan: number, last: number, keep = 3): [number, number] {
+  const sp = Math.min(Math.max(0, a1 - a0), maxSpan), cap = Math.max(f0, last - keep);
+  const p = Math.max(f0, Math.min(cap, a0));
+  return [p, p + sp];
+}
 /** a window [a0, a1] kept inside the full [f0, f1] with its span (never wider than the full) */
 export function clampWin(a0: number, a1: number, f0: number, f1: number): [number, number] {
   if (a1 - a0 >= f1 - f0) return [f0, f1];
@@ -483,8 +492,15 @@ export interface DateBind {
   commit?(): void;
   /** whether the chart is at its default view (Reset hidden); the full window by default */
   atDefault?(): boolean;
-  /** what Reset does; every axis to its full window by default */
-  toDefault?(): void;
+  /** what Reset does; every axis to its full window by default. A window returned (EXEC-CHART-PATTERNS F3, Pattern Scan:
+      the chart's own default view) is where Reset glides to (C15), each axis kept inside its limits; nothing returned:
+      the chart moved itself (as before) */
+  toDefault?(): void | DWin;
+  /** EXEC-CHART-PATTERNS F3 (the user 2026-12-17: "pure kayak di bagian terminal"): the dates' right end is open, as the
+      Terminal's main chart: a pan, a throw, a wheel or a box may move the view right past F.x1 into empty sessions without
+      end while at least `keep` (3) sessions of the data, its indices up to `last`, stay in view; F.x1 - F.x0 is then the
+      widest span (clampOpenRight). Off by default: every other chart keeps its dates inside F */
+  openRight?: { last: number; keep?: number };
   reset: string;
   /** false: the plot never pans or zooms by gesture (a static example); the crosshair stays */
   gestures?: boolean;
@@ -513,7 +529,10 @@ export function dateZoom(host: Host, o: DateBind) {
      go past the data). The narrowest span is 3 % of the default view's */
   const lim = (v: { F: DWin }, a: Ax): [number, number] => { const f0 = g0(v.F, a) as number, f1 = g1(v.F, a) as number; return o.home || a === 'x' ? [f0, f1] : widen(f0, f1) };
   /* `w` the window changed: the drawn one (v.z) by default, or a target a glide goes to (C15) */
-  const set = (a: Ax, v0: number, v1: number, w?: DWin) => { const v = V(); if (!v) return; const [l0, l1] = lim(v, a), [p, q] = clampWin(v0, v1, l0, l1), t = (w || v.z) as any; t[a + '0'] = p; t[a + '1'] = q };
+  const set = (a: Ax, v0: number, v1: number, w?: DWin) => { const v = V(); if (!v) return; const [l0, l1] = lim(v, a), t = (w || v.z) as any;
+    // EXEC-CHART-PATTERNS F3: an open right edge (o.openRight) keeps the span and the first sessions of the data in view only
+    const [p, q] = a === 'x' && o.openRight ? clampOpenRight(v0, v1, l0, l1 - l0, o.openRight.last, o.openRight.keep ?? 3) : clampWin(v0, v1, l0, l1);
+    t[a + '0'] = p; t[a + '1'] = q };
   /** the narrowest span of an axis: 3 % of the default view's (CHART_INTERACTIONS.md C2), or the chart's own minimum when larger */
   const minSp = (v: { F: DWin }, a: Ax) => { const fs = sp(v.F, a), hs = o.home ? sp(o.home(), a) : fs; return Math.min(fs, Math.max(hs * 0.03, (o.min && o.min[a]) || 0)) };
   const zoomAx = (a: Ax, f: number, av: number, fr: number, w?: DWin) => {
@@ -625,7 +644,10 @@ export function dateZoom(host: Host, o: DateBind) {
   host.onpointerup = end; host.onpointercancel = end; host.onlostpointercapture = () => end();
   host.ondblclick = e => { const sv = o.svg(), v = V(); if (!sv || !v) return; const zn = zone(...at(sv, e)); const Hm = o.home ? o.home() : v.F;
     if (zn && zn !== 'plot') { const w = base() as DWin; set(zn as Ax, g0(Hm, zn as Ax) as number, g1(Hm, zn as Ax) as number, w); glideTo(host, w as unknown as Wd) } };
-  rs.onclick = e => { e.stopPropagation(); const v = V(); if (!v) return; if (o.toDefault) { glideStop(host); o.toDefault(); return }
+  rs.onclick = e => { e.stopPropagation(); const v = V(); if (!v) return;
+    if (o.toDefault) { glideStop(host); const h = o.toDefault(); if (!h) return;
+      // a window returned: Reset glides there (C15), each axis kept inside its limits
+      const w = { ...v.z }; AXES.forEach(a => { if (g0(v.F, a) !== undefined && g0(h, a) !== undefined) set(a, g0(h, a) as number, g1(h, a) as number, w) }); glideTo(host, w as unknown as Wd); return }
     const w = { ...v.z }; AXES.forEach(a => { if (g0(v.F, a) !== undefined) set(a, g0(v.F, a) as number, g1(v.F, a) as number, w) }); glideTo(host, w as unknown as Wd) };
   sync();
 }

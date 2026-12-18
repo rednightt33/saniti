@@ -1,0 +1,6 @@
+{"mode": "APPLY", "migrations": [],
+ "probes": [
+  ["boundary_summary", null, "SELECT count(*) AS both, count(*) FILTER (WHERE abs(r-1) > 0.05) AS gt5pct, count(*) FILTER (WHERE abs(r-1) > 0.01) AS gt1pct, count(*) FILTER (WHERE abs(r-1) <= 0.0001) AS within_1bp FROM (SELECT (a.market_cap/a.close)/(b.market_cap/b.close) AS r FROM public.\"Price_Stock_Indonesia_IDX\" a JOIN public.\"Price_Stock_Indonesia_IDX\" b ON b.ticker=a.ticker AND b.date = DATE '2026-12-11' WHERE a.date = DATE '2026-12-14' AND a.market_cap IS NOT NULL AND b.market_cap IS NOT NULL) x"],
+  ["boundary_top", null, "SELECT a.ticker, round(((a.market_cap/a.close)/(b.market_cap/b.close))::numeric,4) AS r, b.market_cap_source FROM public.\"Price_Stock_Indonesia_IDX\" a JOIN public.\"Price_Stock_Indonesia_IDX\" b ON b.ticker=a.ticker AND b.date = DATE '2026-12-11' WHERE a.date = DATE '2026-12-14' AND a.market_cap IS NOT NULL AND b.market_cap IS NOT NULL AND abs((a.market_cap/a.close)/(b.market_cap/b.close) - 1) > 0.05 ORDER BY abs(ln((a.market_cap/a.close)/(b.market_cap/b.close))) DESC LIMIT 45"],
+  ["daily_only", null, "SELECT count(*) AS cap_1214_but_none_1211 FROM public.\"Price_Stock_Indonesia_IDX\" a JOIN public.\"Price_Stock_Indonesia_IDX\" b ON b.ticker=a.ticker AND b.date = DATE '2026-12-11' WHERE a.date = DATE '2026-12-14' AND a.market_cap IS NOT NULL AND b.market_cap IS NULL"]
+ ]}

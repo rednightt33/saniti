@@ -1,0 +1,4 @@
+{"mode":"APPLY","migrations":[],"probes":[
+ ["jobs",null,"SELECT state, count(*) FROM edge_bff.jobs WHERE state IN ('QUEUED','RUNNING','RECOVERING') GROUP BY 1"],
+ ["turns",null,"SELECT count(*) FROM public.\"AI_conversation_turn\" WHERE status = 'RUNNING'"]
+]}

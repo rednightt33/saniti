@@ -6,23 +6,26 @@
    choices; the brokers drawn in Broker inventory are the panel's (one list), and a broker clicked in any window or
    panel joins it. Windows follow the chart's ticker, timeframe, visible range and crosshair. Open windows, their
    places and their choices are remembered across reloads. */
-import { A_MARK } from './autoMark';
 import type { Ctx } from './context';
 import { $, keyOf, nfCompact, spin, store, tickCompact, visibleBars } from './context';
 import { longDay, openRangeCalendar } from '../ui/calendar';
 import { getWin, isWinOpen, openWin, type Win } from '../ui/floatwin';
-import { aggregate, avgPrice, FD_DP, fdNomShown, fdNomText, fdNomUnit, fdShown, inventory, invStats, sessionSpan, sidesTable, SPLIT_LEGEND, splitFill, toCsv, type SumKey, type SumRow, type SumSide } from '../data/brokerAgg';
-import { fdTrail, niceTicks } from './broker';
+import { aggregate, avgPrice, FD_DP, fdNomShown, fdNomText, fdNomUnit, fdShown, sessionSpan, sidesTable, SPLIT_LEGEND, splitFill, toCsv, type SumKey, type SumRow, type SumSide } from '../data/brokerAgg';
+import { fdTrail } from './broker';
 import { fdCls, fdCross, fdPct, mapLimit, trailDay, trailDeltas, trailPlot, type MapWin, type TrailPoint } from './fdMap';
 import { axHover, scatterZoom, EASE_MS, type AxLayer } from '../../../shared/chart-zoom';
+import { invState, mountInvWindow, type InvWindow } from './invWindow';
 import { smoothDraw } from '../../../shared/smooth-scatter';
 import { capList, equalGaps, fillList, scrollToRow } from '../../../shared/table-fit';
-import { dateFormat, numberFormat } from '../data/intlCache';
+import { numberFormat } from '../data/intlCache';
 
 type Key = 'bs' | 'acc' | 'inv' | 'fd';
 const KEYS: Key[] = ['bs', 'acc', 'inv', 'fd'];
 const TITLE: Record<Key, string> = { bs:'Broker summary', acc:'Top brokers', inv:'Broker inventory', fd:'Foreign × Domestic map' };
-const SIZE: Record<Key, { w: number; h: number }> = { bs:{ w:880, h:520 }, acc:{ w:640, h:460 }, inv:{ w:720, h:560 }, fd:{ w:860, h:540 } };
+/* inv: EXEC-FEATURE-ADD-17DEC FA6 (mockup v4, the user 2026-12-17: "by default sudah auto resize ya, jadi user tidak perlu
+   repot-repot untuk meresize lagi"): as wide as the screen allows (at most 1720 px) and as tall as its content (at most the
+   screen), opened in the middle; the size here is the floor for an old remembered one */
+const SIZE: Record<Key, { w: number; h: number }> = { bs:{ w:880, h:520 }, acc:{ w:640, h:460 }, inv:{ w:1720, h:620 }, fd:{ w:860, h:540 } };
 const ICON = {
   pop:'<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5L9 7M6.5 13.5h-4v-4M2.5 13.5L7 9"/></svg>',
   csv:'<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5"/><path d="M11 5V3.5A1 1 0 0 0 10 2.5H3.5a1 1 0 0 0-1 1V10a1 1 0 0 0 1 1H5"/></svg>'
@@ -54,11 +57,11 @@ export function initPopout(ctx: Ctx) {
   const state: Record<Key, any> = {
     bs:{ p:{ n:'5' }, inv:'All', board:'Regular', mode:'net', limit:'20', q:'' },
     acc:{ p:{ n:'5' }, inv:'All', board:'Regular', unit:'value', limit:'10' },
-    inv:{ inv:'All', board:'Regular', unit:'lot', view:'cum' },
+    inv:invState(null),
     fd:{ p:{ n:'5' }, top:'3', span:'20', view:'level', board:'Regular' }
   };
   // 2A (user 2026-11-06): windows start on the Regular board; a window state already saved keeps its own choice
-  KEYS.forEach(k => { try { Object.assign(state[k], JSON.parse(store.get('ml.winst.' + k) || '{}') || {}) } catch { /* the defaults */ } });
+  KEYS.forEach(k => { try { const o = JSON.parse(store.get('ml.winst.' + k) || '{}') || {}; if (k === 'inv') state.inv = invState(o); else Object.assign(state[k], o) } catch { /* the defaults */ } });
   // EXEC-TERMINAL-BS-SIDE: a Broker summary window remembered before the two sides (sorted by a column) keeps its
   // Net or Gross choice: "% of value" was Gross
   if ('sort' in state.bs) { state.bs.mode = state.bs.sort === 'share' ? 'gross' : 'net'; delete state.bs.sort; delete state.bs.desc }
@@ -68,8 +71,6 @@ export function initPopout(ctx: Ctx) {
   const rzf: Partial<Record<Key, number>> = {};   // a redraw asked by a resize, one per frame
 
   /* ---- the chart's visible sessions as broker session indexes (Broker inventory, and the "Chart" period) ---- */
-  /** the date of the first candle in view (before the broker data, the inventory says the data starts later) */
-  const viewStart = () => ctx.dates[visibleBars(ctx.chart.timeScale().getVisibleLogicalRange(), ctx.N)[0]].slice(0, 10);
   const visibleSpan = (): [number, number] | null => {
     const [a, b] = visibleBars(ctx.chart.timeScale().getVisibleLogicalRange(), ctx.N);
     return a > b ? null : sessionSpan(B().dates, ctx.dates[a].slice(0, 10), ctx.endDates[b]);
@@ -209,88 +210,13 @@ export function initPopout(ctx: Ctx) {
     wireCtl('acc', w, () => renderAcc(w));
   }
 
-  /* ---- Broker inventory: the chosen brokers over the chart's visible sessions, larger, with a table ---- */
-  let invCross: ((d: string | null) => void) | null = null, invFilter: any = null;
-  function renderInv(w: Win) {
-    const st = state.inv, msg = blocked();
-    if (!w.body.querySelector('.pw-invctl')) {          // the controls are built once, so the broker list stays open while it changes
-      w.body.innerHTML = `<div class="pw-ctl pw-invctl"><div class="fl rp-fl pw-fl"></div>${select('inv', st.inv, INVESTORS, 'All investors', 'Investor type')}${select('board', st.board, BOARDS, 'All boards', 'Board')}
-        ${IDX ? '' : seg('unit', st.unit, [['lot', 'Lot'], ['value', 'Value']], 'Unit')}${seg('view', st.view, [['cum', 'Cumulative'], ['day', 'Daily']], 'Cumulative or daily')}</div>
-        <div class="rp-legend pw-legend"></div><div class="pw-inv"></div>`;
-      invFilter = ctx.makeFilter(w.body.querySelector('.pw-fl') as HTMLElement, { title:'Broker', searchable:true, placeholder:'Search broker code…', grid:true, mono:true, max:S.max,
-        getOptions:() => S.brokers().map(b => ({ id:b, label:b })), state:S.invSel,
-        summary:(s: Set<string>) => s.size ? [...s].slice(0, 5).join(', ') : 'None', onChange:() => S.changed() });
-      w.body.querySelectorAll('select[data-k]').forEach((s: any) => s.onchange = () => { st[s.dataset.k] = s.value; keep('inv'); renderInv(w) });
-      w.body.querySelectorAll('button[data-k]').forEach((b: any) => b.onclick = () => {
-        st[b.dataset.k] = b.dataset.v; keep('inv');
-        w.body.querySelectorAll(`button[data-k=${b.dataset.k}]`).forEach((x: any) => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)) });
-        renderInv(w);
-      });
-    }
-    invFilter?.refresh();
-    const box = w.body.querySelector('.pw-inv') as HTMLElement, legend = w.body.querySelector('.pw-legend') as HTMLElement;
-    invCross = null;
-    const picks = [...S.invSel] as string[], span = msg ? null : visibleSpan();
-    const scope = [st.inv, st.board].filter((v: string) => v !== 'All').join(' · ');
-    w.setSub(`${B().label}${span ? ' · ' + spanText(span[0], span[1]) : ''} · follows chart${scope ? ' · ' + scope : ''}${IDX ? ' · Rupiah' : ''}${tf}`);
-    if (msg) { legend.innerHTML = ''; box.innerHTML = `<div class="rp-empty">${msg}</div>`; return }
-    const lot = !IDX && st.unit === 'lot', cum = st.view === 'cum';
-    const series = span ? inventory(B().rows, span[0], span[1], picks, st.inv, st.board, lot ? 'lot' : 'value') : [];
-    const val = (k: number) => cum ? series[k].cum : series[k].daily;
-    const chips = (i: number | null) => picks.map((b, k) => { const v = series[k] ? (i === null ? val(k).at(-1) ?? 0 : val(k)[i]) : 0;
-      /* EXEC-TERMINAL-INV-UI: the panel's auto mark (an added broker), a click keeps it */
-      const am = S.isAuto(b) ? `<button type="button" class="rp-am" data-keep="${b}" aria-label="${b} was added automatically: keep it" title="Added automatically. Click to keep it on your list">${A_MARK}</button>`
-        : S.isKept?.(b) ? `<button type="button" class="rp-am is-kept" data-unkeep="${b}" aria-label="${b} was kept: give it back to Auto-pick" title="Kept from Auto-pick (faded A). Click to give it back to Auto-pick">${A_MARK}</button>` : '';
-      return `<span class="rp-chip${am ? ' is-auto' : ''}" data-b="${b}" style="--c:${S.colors[k]}"><i></i>${b}${am}<b class="${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${sgn(v)}</b><button type="button" data-rm="${b}" aria-label="Remove ${b}">×</button></span>` }).join('');
-    const paintLegend = (i: number | null) => { legend.innerHTML = chips(i) + (i === null ? '' : `<span class="pw-at">${longDay(B().dates[span![0] + i])}</span>`);
-      legend.querySelectorAll('[data-rm]').forEach((x: any) => x.onclick = () => { S.invSel.delete(x.dataset.rm); S.changed() });
-      legend.querySelectorAll('[data-keep]').forEach((x: any) => x.onclick = () => S.keep(x.dataset.keep));
-      legend.querySelectorAll('[data-unkeep]').forEach((x: any) => x.onclick = () => S.unkeep?.(x.dataset.unkeep)) };
-    paintLegend(null);
-    if (!picks.length) { box.innerHTML = `<div class="rp-empty">Choose 1–${S.max} brokers to see their net buying.</div>`; return }
-    if (!span) { box.innerHTML = `<div class="rp-empty">The chart’s view has no broker session; broker data covers ${longDay(B().dates[0])} – ${longDay(B().dates.at(-1)!)}.</div>`; return }
-    const n = span[1] - span[0] + 1;
-    if (n < 2) { box.innerHTML = `<div class="rp-empty">Zoom the chart out to at least 2 sessions with broker data.</div>`; return }
-    /* the chart, drawn at the window's own pixel size so its text stays sharp */
-    const W = Math.max(200, box.clientWidth || 640), H = Math.max(140, Math.min(420, (w.body.clientHeight || 480) - 230));
-    const AX = 58, PB = 20, PT = 8, pw = W - AX - 8, ph = H - PB - PT;
-    const flat = series.flatMap((_, k) => val(k)), lo = Math.min(0, ...flat), hi = Math.max(0, ...flat), sp = (hi - lo) || 1;
-    const x = (i: number) => AX + i / (n - 1) * pw, y = (v: number) => PT + ph - (v - lo) / sp * ph;
-    const ticks = niceTicks(lo, hi), d = B().dates;
-    const xt = Array.from({ length:Math.min(6, n) }, (_, j) => Math.round(j * (n - 1) / Math.max(1, Math.min(6, n) - 1)));
-    const svg = `<svg class="pw-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-      ${ticks.map(v => `<line x1="${AX}" x2="${W - 8}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${v === 0 ? '#d4d4d4' : '#f0f0f0'}"${v === 0 ? ' stroke-dasharray="3 3"' : ''}/><text x="${AX - 6}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end">${v === 0 ? '0' : tickCompact(v)}</text>`).join('')}
-      ${xt.map(i => `<text x="${x(i).toFixed(1)}" y="${H - 5}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${dateFormat('en-GB', { day:'2-digit', month:'short', year:'2-digit', timeZone:'UTC' }).format(new Date(d[span[0] + i] + 'T00:00:00Z')).replace('Sept', 'Sep')}</text>`).join('')}
-      ${series.map((_, k) => `<path d="${val(k).map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join('')}" fill="none" stroke="${S.colors[k]}" stroke-width="1.8"/>`).join('')}
-      <line class="inv-xh" x1="0" x2="0" y1="${PT}" y2="${PT + ph}" stroke="#9ca3af" stroke-dasharray="3 3" visibility="hidden"/>
-      <rect class="pw-hit" x="${AX}" y="0" width="${pw}" height="${H}" fill="transparent"/></svg>`;
-    const u = lot ? 'lot' : 'Rp';
-    const rows = series.map((s, k) => { const v = invStats(val(k)), a = s.agg;
-      return `<tr data-b="${s.b}"><td><span class="rp-dot" style="background:${S.colors[k]}"></span><b class="pw-code">${s.b}</b></td><td class="${v.end > 0 ? 'up' : v.end < 0 ? 'down' : ''}">${sgn(v.end)}</td><td>${sgn(v.hi)}</td><td>${sgn(v.lo)}</td>
-        <td>${cv(lot ? a.bl : a.bv)}</td><td>${cv(lot ? a.sl : a.sv)}</td>${IDX ? '' : `<td>${price(avgPrice(a.bv, a.bl))}</td><td>${price(avgPrice(a.sv, a.sl))}</td>`}</tr>` }).join('');
-    /* EXEC-QA5-FIX H2 (QA 2026-11-07, S-02): a cumulative line is net buying added up from the first session in view, not the
-       shares held; it changes with the zoom, so the start date is said and the word "position" is not used */
-    const from = longDay(d[span[0]]), word = cum ? `net since ${from}` : 'daily net';
-    box.innerHTML = `<div class="pw-chart">${svg}</div>
-      <table class="rp-t pw-t"><thead><tr><th>Broker</th><th data-tip="End|The ${word} on the last session in view (${u})">End</th><th data-tip="High|The highest ${word} (${u})">High</th><th data-tip="Low|The lowest ${word} (${u})">Low</th>
-        <th>Bought (${u})</th><th>Sold (${u})</th>${IDX ? '' : '<th data-tip="Avg buy|Buy value ÷ (buy lots × 100)">Avg buy</th><th data-tip="Avg sell|Sell value ÷ (sell lots × 100)">Avg sell</th>'}</tr></thead><tbody>${rows}</tbody></table>
-      <div class="pw-foot">${cum ? `Each line adds up the broker's net ${lot ? 'lots' : 'value'} bought since ${from}, the first session in view${viewStart() < B().dates[0] ? ', where the broker data starts' : ''}. It is net buying since then, not the shares held; zooming the chart moves the start.` : `Each point is the broker's net ${lot ? 'lots' : 'value'} on that session.`}</div>`;
-    const svgEl = box.querySelector('svg') as SVGSVGElement, xh = svgEl.querySelector('.inv-xh') as SVGLineElement;
-    const show = (i: number | null) => {
-      if (i === null) { xh.setAttribute('visibility', 'hidden'); paintLegend(null); return }
-      xh.setAttribute('x1', x(i).toFixed(1)); xh.setAttribute('x2', x(i).toFixed(1)); xh.setAttribute('visibility', 'visible'); paintLegend(i);
-    };
-    invCross = day => { const k = day ? d.indexOf(day.slice(0, 10)) : -1; show(k >= span[0] && k <= span[1] ? k - span[0] : null) };
-    svgEl.addEventListener('pointermove', e => {
-      const rc = svgEl.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.round((e.clientX - rc.left - AX) / pw * (n - 1))));
-      const day = d[span[0] + i], ci = ctx.idxByTime.get(ctx.M.barOf ? ctx.M.barOf(day) ?? day : day);
-      if (ci !== undefined) ctx.crosshairAt(ci);
-      show(i);                                          // EXEC-TERMINAL-LAG: a code-set chart crosshair fires no event back here
-    });
-    svgEl.addEventListener('pointerleave', () => { ctx.crosshairAt(null); show(null) });
-    box.querySelectorAll('tr[data-b]').forEach((tr: any) => tr.onclick = () => S.pick(tr.dataset.b));
-  }
-
+  /* ---- Broker inventory: EXEC-FEATURE-ADD-17DEC FA6, the window the user finalized on 2026-12-17 (app/invWindow.ts). It
+     keeps its own view (the whole broker history by default, Reset zoom gives it back) and follows the chart's crosshair
+     both ways (C8); the R5 window that followed the chart's visible range is replaced. ---- */
+  let invWin: InvWindow | null = null;
+  /** the Broker inventory window is the one in front (C14: Alt+B picks on its chart then) */
+  const invInFront = () => { const mine = getWin('inv')?.el; if (!mine) return false; let top: HTMLElement | null = null, zt = -1;
+    document.querySelectorAll('.fw').forEach(e => { const z = +((e as HTMLElement).style.zIndex || 0); if (z >= zt) { zt = z; top = e as HTMLElement } }); return top === mine };
   /* ---- Foreign × Domestic map (EXEC-FD-WINDOW, user 2026-11-07: "Peta + jejak 20 sesi (opsi 2) dan ada toggle untuk switch
      it ke Tabel penggerak per sesi (opsi A)"; "pake seperti HTML terlampir"): the map with one point per session for the
      last 5, 10 or 20 sessions, each the chosen period (1D, 5D, 20D or the custom number of sessions) ending that session,
@@ -408,8 +334,19 @@ export function initPopout(ctx: Ctx) {
     const n = KEYS.indexOf(k), rp = $('brokerPanel').getBoundingClientRect();
     // a cascade from the widest window's place left of the panel: each later window starts 36 px left of and below the
     // one before, so a part of every window stays in view to be clicked
-    const s = SIZE[k], x = Math.max(16, (rp.left > 400 ? rp.left : innerWidth) - SIZE.bs.w - 24 - n * 36), y = 64 + n * 36;
-    const w = openWin({ id:k, title:TITLE[k], w:s.w, h:s.h, x, y, minW:k === 'bs' ? 520 : 420, minH:280,
+    const s = SIZE[k];
+    let x = Math.max(16, (rp.left > 400 ? rp.left : innerWidth) - SIZE.bs.w - 24 - n * 36), y = 64 + n * 36, ww = s.w;
+    /* R5 (KNOWN SLOP probe, KS-04): a first window is as tall as the screen leaves under its place (the Broker inventory
+       window's 620 px ran 36 px past a 720 px screen); a place and size the user gave are kept (floatwin) */
+    let h = Math.max(280, Math.min(s.h, innerHeight - y - 16));
+    /* FA6: Broker inventory opens screen wide (at most 1720 px) and, first, screen tall in the middle; once drawn it takes the
+       height of its content (below, `need`). Each opening sizes it again (the old 720 x 620 kept by floatwin is not reused);
+       a size the user drags to holds while it is open */
+    /* UD442 B (the user 2026-12-18): its head has the final mockup's two buttons, Pop in and Close (floatwin `head:'popin'`),
+       and no pin, so it is never pinned (a pin kept from before is not carried) */
+    if (k === 'inv') { ww = Math.min(innerWidth - 32, s.w); h = Math.max(460, innerHeight - 32); x = Math.round((innerWidth - ww) / 2); y = 16;
+      store.set('ml.win.inv', JSON.stringify({ x, y, w:ww, h, pin:false })) }
+    const w = openWin({ id:k, title:TITLE[k], w:ww, h, x, y, minW:k === 'bs' ? 520 : k === 'inv' ? 560 : 420, minH:k === 'inv' ? 460 : 280, head:k === 'inv' ? 'popin' : 'terminal',
       tools:k === 'bs' ? [{ act:'csv', label:'Copy the table as CSV', icon:ICON.csv }] : [],
       onTool:async (act, btn) => {
         if (act !== 'csv') return;
@@ -418,14 +355,31 @@ export function initPopout(ctx: Ctx) {
         catch { btn.title = 'The browser did not allow copying'; btn.classList.add('err') }
         setTimeout(() => { btn.title = 'Copy the table as CSV'; btn.classList.remove('ok', 'err') }, 1500);
       },
-      onDock:() => dock(k), onClose:() => { delete renders[k]; if (k === 'inv') { invCross = null; invFilter = null } remember() },
+      onDock:() => dock(k), onClose:() => { delete renders[k]; if (k === 'inv') { invWin?.destroy(); invWin = null } remember() },
       // the windows whose drawing is sized in code draw again at the new size, once a frame (UI_TABLES_LAYOUT.md L3: the
       // map and its table kept their first size when the window was resized, UD188); the others follow their CSS
       onResize:() => { if ((k === 'inv' || k === 'fd') && !rzf[k]) rzf[k] = requestAnimationFrame(() => { rzf[k] = 0; renders[k]?.() }) } });
     w.el.addEventListener('pointermove', e => { const t = (e.target as HTMLElement).closest('[data-tip]') as HTMLElement | null; t ? ctx.showStTip(e.clientX, e.clientY, ctx.tipHtml(t.dataset.tip!)) : ctx.hideStTip() });
     w.el.addEventListener('pointerleave', ctx.hideStTip);
-    renders[k] = k === 'bs' ? () => renderBS(w) : k === 'acc' ? () => renderAcc(w) : k === 'fd' ? () => renderFD(w) : () => renderInv(w);
-    if (k === 'inv') S.ensureDefaults();
+    if (k === 'inv') {
+      S.ensureDefaults();
+      invWin = mountInvWindow({ ctx, S, w, st:state.inv, keep:() => keep('inv'), IDX, tf:IDX ? ' · Rupiah' + tf : tf, inFront:invInFront });
+      renders.inv = () => invWin?.render(); invWin.render();
+      /* as tall as its content, at most the screen: the window is opened again at that height (one task: nothing is painted
+         between) */
+      const need = Math.max(460, Math.min(innerHeight - 32, invWin.need()));
+      if (Math.abs(need - h) > 2) { const W0 = w.el.offsetWidth, y0 = Math.max(16, Math.round((innerHeight - need) / 2)); invWin.destroy(); invWin = null; delete renders.inv;
+        w.close(); store.set('ml.win.inv', JSON.stringify({ x, y:y0, w:W0, h:need, pin:false }));
+        const w2 = openWin({ id:k, title:TITLE[k], w:W0, h:need, x, y:y0, minW:560, minH:460, head:'popin', onDock:() => dock(k),
+          onClose:() => { delete renders.inv; invWin?.destroy(); invWin = null; remember() },
+          onResize:() => { if (!rzf.inv) rzf.inv = requestAnimationFrame(() => { rzf.inv = 0; renders.inv?.() }) } });
+        w2.el.addEventListener('pointermove', e => { const t = (e.target as HTMLElement).closest('[data-tip]') as HTMLElement | null; t ? ctx.showStTip(e.clientX, e.clientY, ctx.tipHtml(t.dataset.tip!)) : ctx.hideStTip() });
+        w2.el.addEventListener('pointerleave', ctx.hideStTip);
+        invWin = mountInvWindow({ ctx, S, w:w2, st:state.inv, keep:() => keep('inv'), IDX, tf:IDX ? ' · Rupiah' + tf : tf, inFront:invInFront });
+        renders.inv = () => invWin?.render(); invWin.render() }
+      remember(); return;
+    }
+    renders[k] = k === 'bs' ? () => renderBS(w) : k === 'acc' ? () => renderAcc(w) : () => renderFD(w);
     renders[k]!(); remember();
   }
 
@@ -446,9 +400,10 @@ export function initPopout(ctx: Ctx) {
   let raf = 0;
   ctx.chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
     if (raf) return;
-    raf = requestAnimationFrame(() => { raf = 0; renders.inv?.(); if (state.bs.p.n === 'view') renders.bs?.(); if (state.acc.p.n === 'view') renders.acc?.() });
+    raf = requestAnimationFrame(() => { raf = 0; if (state.bs.p.n === 'view') renders.bs?.(); if (state.acc.p.n === 'view') renders.acc?.() });
   });
-  ctx.onCross(i => invCross?.(i === null ? null : String(ctx.dates[i])));
+  /* C8: the main chart's crosshair in the Broker inventory window (an intraday candle's day) */
+  ctx.onCross(i => invWin?.cross(i === null ? null : String(ctx.endDates?.[i] || ctx.dates[i]).slice(0, 10)));
   let reopen: Key[] = [];
   try { reopen = JSON.parse(store.get(OPEN_KEY) || '[]') || [] } catch { /* none */ }
   reopen.filter(k => k in TITLE).forEach(openKey);

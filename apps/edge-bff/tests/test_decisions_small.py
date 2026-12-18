@@ -270,10 +270,12 @@ class Planted(FakeApi):
 
 
 def guarded_routes(app):
-    """Every route that calls terminal-api for a principal: the ones whose dependencies hold terminal_access.guard
-    (derived from the app, as tests/test_terminal_access.py finds them)."""
+    """Every route that relays terminal-api to a principal: the ones whose dependencies hold terminal_access.guard with
+    relays (derived from the app, as tests/test_terminal_access.py finds them). A guard with relays=False reads
+    terminal-api only for itself (Pattern Scan: tests/test_pattern_scan.py plants the same values into its /state)."""
     return [r for r in app.routes if isinstance(r, APIRoute)
-            and any(getattr(call, 'terminal_guard', False) for call in dependency_calls(r.dependant))]
+            and any(getattr(call, 'terminal_guard', False) and getattr(call, 'terminal_relay', True)
+                    for call in dependency_calls(r.dependant))]
 
 
 def top_alternatives(pattern):
@@ -314,6 +316,7 @@ def walk(c, app, h):
                 calls = [(method, *ROUTE_SAMPLE[route.path])]
             else:
                 parts = route.path.split('/')               # /api/v1/<family>/... or /api/v1/examples/<family>/...
+                assert parts[2] == 'v1', f'{route.path}: not a /api/v1/<family>/ path; add its sample call to ROUTE_SAMPLE'
                 family = parts[4] if parts[3] == 'examples' else parts[3]
                 assert family in FAMILY_SAMPLE, f'{route.path}: add the family {family} to FAMILY_SAMPLE'
                 calls = [(method, route.path.replace('{name}', FAMILY_SAMPLE[family]), None)]
@@ -379,8 +382,9 @@ def plan_principal(grants):
 def test_the_shown_attributes_are_the_screener_catalogs_row_entries():
     """One definition: the Screener catalog's universe entries that name their /universe row field (the worker's
     tests/shown.test.ts holds them to the rows it answers); the user's list: last price, 1-day change, average traded
-    value, history bars, index membership."""
-    assert catalog.SHOWN_ATTRIBUTES == {'last', 'chg_1d_pct', 'adv20_idr', 'bars', 'index_membership'}
+    value, history bars, index membership; EXEC-MCAP M5-4 (2026-12-14): market cap, which every result row and /universe
+    row now carry (`market_cap`, `cap`), so by the same rule it is not gated by id (asked of the user, register MC13)."""
+    assert catalog.SHOWN_ATTRIBUTES == {'last', 'chg_1d_pct', 'adv20_idr', 'bars', 'index_membership', 'cap'}
     metrics = json.loads(catalog.SCREENER_METRICS.read_text())['metrics']
     assert catalog.SHOWN_ATTRIBUTES == {m['id'] for m in metrics if m['kind'] == 'universe' and 'row' in m}
     assert catalog.SHOWN_ATTRIBUTES <= {e['id'] for e in releases.entries('screener_metric')}

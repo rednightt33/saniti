@@ -344,22 +344,25 @@ cd apps/backtest-worker && npm start
 ### Deploy
 
 The worker is not connected to GitHub: it is uploaded with the Railway CLI from a clean tree of the commit to deploy
-(`git archive`, as `RAILWAY_CHANGELOG.md` records each upload). No Railway setting can hold a CLI upload back, so the CI
-gate is a manual step (EXEC-BACKTEST-REVAMP K10 a, ERRORS M458):
-(still so after the user turned Wait for CI off for the GitHub-connected services on 2026-11-23: the upload reads its
-run first; AGENTS.md "Deploys")
+(`git archive`, as `RAILWAY_CHANGELOG.md` records each upload). The upload does not wait for CI (the user 2026-12-16:
+"Tidak ada menunggu CI untuk deploy ya. Aturan kita adalah deploy tetap berjalan, sementara CI berjalan on paralel dan
+pengecekan hasil CI harus dilakukan. Menunggu result CI tidak harus dilakukan untuk mengizinkan deployment."; AGENTS.md
+"Deploys"; the manual gate of EXEC-BACKTEST-REVAMP K10 a, ERRORS M458, no longer holds an upload back):
 
-1. the workflow `Backtest look-ahead gate` (`.github/workflows/backtest-lookahead.yml`) has a green run on exactly the
-   commit uploaded (the worker suite, the Screener worker's suite, the Screener and page suites);
-2. the upload names that commit and the run ID, recorded in `RAILWAY_CHANGELOG.md` with the deployment ID;
-3. success is claimed only when that deployment is `SUCCESS` and `/health` answers the new `engine_version`.
+1. the upload goes with the user's confirmation for that deploy, from a commit pushed to the session branch or `main`;
+2. the workflow `Backtest look-ahead gate` (`.github/workflows/backtest-lookahead.yml`) runs on that commit in parallel
+   (the worker suite, the Screener worker's suite, the Screener and page suites); nothing waits for it: its run is read
+   to its end at the end of the work (AGENTS.md "Deploys", the user 2026-12-16: "Deploy tidak menunggu ci, ci berjalan
+   pararel dan hasilnya di cek"), and a red run is reported with what failed and a proposal (a fix, or the rollback);
+3. the upload names that commit, the run ID and the deployment ID in `RAILWAY_CHANGELOG.md`, and success is claimed only
+   when that deployment is `SUCCESS` and its start line answers the new `engine_version`.
 
 **Order across services (Stage C2, ERRORS M459 item 15).** A new edge-bff sends the worker `{request, context}` with
 `context.rights` and `context.owner_trials`, and screener-worker `context` too; the deployed workers before this revamp
 refuse those bodies (422 `INVALID_REQUEST` "The body must be {request}", `UNKNOWN_FIELD context.owner_trials`, the
 Screener's `INVALID_INPUT` "context is not a field"), so every Backtest run, preview and queued job, and every Screener
 run, would fail until they are updated. A new worker accepts the old bodies (no context: no rights), so the order is:
-1. upload this worker (the steps above) from the green commit, before the merge;
+1. upload this worker (the steps above) from the commit, before the merge;
 2. screener-worker before edge-bff (both build from `main`: with `checkSuites` off a push deploys both at once, so the
    few minutes between their builds refuse Screener calls; a quiet hour, or screener-worker uploaded from the same
    commit first);

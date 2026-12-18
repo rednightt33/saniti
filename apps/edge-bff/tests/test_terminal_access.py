@@ -295,6 +295,7 @@ FREE_REFUSED = [
     ('GET', 'history/broker?ticker=BBCA&from=2019-01-01&to=2019-02-01', None, 'terminal.dataset:broker'),
     ('GET', 'cut/TLKM/price', None, 'terminal.tickers'),
     ('GET', 'cut/BBCA/broker', None, 'terminal.dataset:broker'),
+    ('GET', 'cut/BBCA/intraday?timeframe=5m', None, 'terminal.dataset:intraday'),     # EXEC-SYNC-15DES
     ('POST', 'files', {'ticker': 'TLKM', 'dataset': 'price', 'years': [2026]}, 'terminal.tickers'),
     ('POST', 'files', {'ticker': 'BBCA', 'dataset': 'broker', 'years': [2026]}, 'terminal.dataset:broker'),
     ('POST', 'files', {'ticker': 'BBCA', 'dataset': 'events'}, 'terminal.dataset:events'),
@@ -396,6 +397,31 @@ def test_principal_capped_and_limit_read_the_quota_rows(switched_on, store):
     assert terminal_access.capabilities(free)['quota'] == QUOTA
 
 
+def test_the_intraday_cut_is_relayed_with_its_timeframe_to_a_plan_that_holds_the_dataset(switched_on, store):
+    """EXEC-SYNC-15DES (the user 2026-12-15: a Free account's intraday timeframes): the bars of a plan with a history
+    cap are a cut like any dated data set, relayed byte for byte with the page's query; the plan decides, not a list."""
+    with TestClient(create_app(switched_on, store, FakeOrc())) as c:
+        user = make_user(store, 'inda', 'inda-password')
+        sign_in(c, 'inda', 'inda-password')
+        sha = hashlib.sha256(CUT).hexdigest()
+        calls = len(terminal_calls())
+        refused = c.get(f'/api/terminal/v1/cut/BBCA/intraday?sha256={sha}&timeframe=5m')
+        assert refused.status_code == 403 and refused.json()['error']['details']['capability'] == 'terminal.dataset:intraday'
+        assert len(terminal_calls()) == calls                                    # refused before terminal-api
+        with store.connect() as k:
+            k.execute("""INSERT INTO edge_bff.user_capability_overrides(user_id, capability_key, value, reason)
+                VALUES (%s, 'terminal.dataset', '{"ids": ["price", "intraday"]}', 'test: the intraday data set')""",
+                      (user['user_id'],))
+    with TestClient(create_app(switched_on, store, FakeOrc())) as c:
+        sign_in(c, 'inda', 'inda-password')
+        r = c.get(f'/api/terminal/v1/cut/BBCA/intraday?sha256={sha}&timeframe=5m')
+        assert r.status_code == 200 and r.content == CUT
+        call = terminal_calls()[-1]
+        assert call['url'] == f'{URL}/api/terminal/v1/cut/BBCA/intraday'
+        assert call['params'] == {'sha256': sha, 'timeframe': '5m'}
+        assert sent_caps(call)['datasets'] == ['price', 'intraday'] and sent_caps(call)['history_days'] == 730
+
+
 # ---- the cut relay -----------------------------------------------------------------------------------------------------
 
 def test_the_cut_is_relayed_byte_for_byte(switched_on, store):
@@ -423,7 +449,7 @@ def test_the_cut_is_relayed_byte_for_byte(switched_on, store):
         FakeApi.cut_headers = {'content-length': str(len(CUT) + 1)}
         assert c.get('/api/terminal/v1/cut/BBCA/price').json()['error']['code'] == 'TERMINAL_UNAVAILABLE'
         FakeApi.cut_headers = {}
-        for bad in ('cut/BBCA/secrets', 'cut/bbca/price', 'cut/BBCA', 'cut/BBCA/price/2026', 'cut/BBCA/intraday'):
+        for bad in ('cut/BBCA/secrets', 'cut/bbca/price', 'cut/BBCA', 'cut/BBCA/price/2026', 'cut/BBCA/intraday/5m'):
             assert c.get(f'/api/terminal/v1/{bad}').status_code == 404, bad
 
 
@@ -549,7 +575,9 @@ def test_the_proxy_key_and_the_terminal_headers_live_in_one_builder():
             # a header name written as a string (a comment or a docstring may name it)
             assert not re.search(r'''['"]x-terminal-(?:proxy|capabilities)''', text, re.I), path.name
     callers = {p.name for p in APP.glob('*.py') if '/api/terminal/v1/' in p.read_text() and 'terminal_url' in p.read_text()}
-    assert callers == {'main.py', 'pages.py', 'broker_pnl.py'}      # + EXEC-BROKER-PNL P4 (aggregate, stock, custom)
+    # + EXEC-BROKER-PNL P4 (aggregate, stock, custom); + EXEC-CHART-PATTERNS CP56 (pattern_scan.py: GET /state with the
+    # site owner's headers, for the stored results' data versions)
+    assert callers == {'main.py', 'pages.py', 'broker_pnl.py', 'pattern_scan.py'}
     for name in callers:
         assert 'terminal_access.headers(' in (APP / name).read_text(), name
 

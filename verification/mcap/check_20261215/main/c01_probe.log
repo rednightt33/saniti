@@ -1,0 +1,15 @@
+Starting Container
+JOB_DECLARED db_long_job
+OUT {"q": "names_overview", "ms": 34, "part": 0, "rows": [["overview_stock_size(date)"], ["stock_market_cap(date)"]]}
+OUT {"q": "names_sector_w", "ms": 11, "part": 0, "rows": [["feature_08_weight(date)"], ["overview_stock_size(date)"], ["stock_market_cap(date)"]]}
+OUT {"q": "names_traded", "ms": 7, "part": 0, "rows": [["stock_traded_value_20d(date)"]]}
+OUT {"q": "names_broker", "ms": 48, "part": 0, "rows": [["feature_09_aggregate(text,text,text,text[],text)"], ["feature_09_positions(date,date,text[])"], ["feature_09_product(double precision)"], ["feature_09_sessions(date,date)"], ["feature_09_stock_days(date,date,text[])"], ["feature_09_stock_figures(date,text,text[],text[],text[],text)"]]}
+OUT {"q": "names_broker", "ms": 48, "part": 1, "rows": [["feature_09_universe()"], ["feature_09_walk(double precision,double precision,boolean)"], ["feature_09_walk_step(double precision[],double precision,double precision,boolean)"], ["refresh_feature_09(date,jsonb)"]]}
+OUT {"q": "md5_overview", "ms": 15, "part": 0, "rows": [["4ae7f16bc7045552b03df7eff9f79087"]]}
+OUT {"q": "md5_sector_w", "ms": 11, "part": 0, "rows": [["93d7a924e88a41737c1e615655f0585c"]]}
+OUT {"q": "md5_traded", "ms": 8, "part": 0, "rows": [["820cf122959a9836fc8ab3491765eb7e"]]}
+OUT {"q": "md5_broker", "ms": 44, "part": 0, "rows": [["8b00f2cbb5258b7b64e7847d9c398bc1"]]}
+OUT {"q": "old_broker", "ms": 10, "part": 0, "rows": [["7e6a8ffd551bc6ff00e0ef8dd4c2f456"]]}
+OUT {"q": "n_public", "ms": 1, "part": 0, "rows": [[281]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

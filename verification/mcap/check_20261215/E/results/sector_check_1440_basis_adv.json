@@ -1,0 +1,621 @@
+[
+ {
+  "tag": "1440",
+  "step": "page-top",
+  "doc": {
+   "sw": 1440,
+   "iw": 1440,
+   "side": false
+  },
+  "errs": []
+ },
+ {
+  "tag": "1440",
+  "step": "window",
+  "card": "rcCard",
+  "tab": "ov",
+  "geo": {
+   "l": 24,
+   "t": 35,
+   "w": 1392,
+   "h": 880,
+   "vw": 1440,
+   "vh": 950,
+   "side": false,
+   "narrow": false
+  },
+  "basisHeads": [
+   "Weight",
+   "20-day average traded value"
+  ],
+  "measures": [],
+  "t1": [],
+  "t1skipped": [
+   "data-eq!=1 [Sector|Return▼|vs IHSG|Max DD|Updays|Bes]",
+   "wider than box [Ticker · name|Industry|Close17 Nov|1D|Re]"
+  ]
+ },
+ {
+  "tag": "1440",
+  "step": "window",
+  "card": "mmCard",
+  "tab": "ov",
+  "geo": {
+   "l": 24,
+   "t": 35,
+   "w": 1392,
+   "h": 880,
+   "vw": 1440,
+   "vh": 950,
+   "side": false,
+   "narrow": false
+  },
+  "basisHeads": [
+   "20-day average traded value"
+  ],
+  "measures": [],
+  "t1": [
+   {
+    "id": "xv-lb left",
+    "head": "Sector|Return3M|Return1M▼|1M − 3M|Corner",
+    "gaps": [
+     54.1,
+     54.1,
+     54.1
+    ],
+    "spread": 0
+   }
+  ],
+  "t1skipped": [
+   "wider than box [Ticker · name|Sector|Industry|Return3M|R]"
+  ]
+ },
+ {
+  "tag": "1440",
+  "step": "window",
+  "card": "hxCard",
+  "tab": "ov",
+  "geo": {
+   "l": 24,
+   "t": 144,
+   "w": 1392,
+   "h": 662,
+   "vw": 1440,
+   "vh": 950,
+   "side": false,
+   "narrow": false
+  },
+  "basisHeads": [
+   "20-day average traded value"
+  ],
+  "measures": [],
+  "t1": [],
+  "t1skipped": [
+   "heat table [Sector|1D|1W|1M▼|3M|6M|YTD|1Y|Avgrank]",
+   "wider than box [Ticker · name|Sector|Industry|1D|1W|1M|3]"
+  ]
+ },
+ {
+  "tag": "1440",
+  "step": "window",
+  "card": "mkCard",
+  "tab": "ov",
+  "geo": {
+   "l": 24,
+   "t": 35,
+   "w": 1392,
+   "h": 880,
+   "vw": 1440,
+   "vh": 950,
+   "side": false,
+   "narrow": false
+  },
+  "basisHeads": [
+   "Weight",
+   "Weight insector▼",
+   "20-day average traded value"
+  ],
+  "measures": [],
+  "t1": [],
+  "t1skipped": [
+   "data-eq!=1 [Sector · industry|Stocks|Weight|5D vs IH]",
+   "wider than box [Ticker · name|Industry|Close17 Nov|Retur]"
+  ]
+ },
+ {
+  "tag": "1440",
+  "step": "window",
+  "card": "rsD",
+  "tab": "rs",
+  "geo": {
+   "l": 24,
+   "t": 137,
+   "w": 1392,
+   "h": 676,
+   "vw": 1440,
+   "vh": 950,
+   "side": false,
+   "narrow": false
+  },
+  "basisHeads": [
+   "Weight insector",
+   "20-day average traded value"
+  ],
+  "measures": [],
+  "t1": [],
+  "t1skipped": [
+   "data-eq!=1 [Sector · industry|Stocks|Return1M|vs IHS]",
+   "wider than box [Ticker · name|Industry|Return1M|vs IHSG|]"
+  ]
+ },
+ {
+  "tag": "1440",
+  "step": "window",
+  "card": "rsB",
+  "tab": "rs",
+  "geo": {
+   "l": 24,
+   "t": 203,
+   "w": 1392,
+   "h": 544,
+   "vw": 1440,
+   "vh": 950,
+   "side": false,
+   "narrow": false
+  },
+  "basisHeads": [],
+  "measures": [],
+  "t1": [],
+  "t1skipped": [
+   "wider than box [Ticker · name|Sector|Rank in sector10 No]"
+  ]
+ },
+ {
+  "tag": "1440",
+  "step": "window",
+  "card": "rsL",
+  "tab": "rs",
+  "geo": {
+   "l": 77,
+   "t": 35,
+   "w": 1286,
+   "h": 880,
+   "vw": 1440,
+   "vh": 950,
+   "side": false,
+   "narrow": false
+  },
+  "basisHeads": [
+   "Weight"
+  ],
+  "measures": [],
+  "t1": [
+   {
+    "id": "xv-lb left",
+    "head": "Sector|Returnin view▼|vs IHSG|Best stock",
+    "gaps": [
+     64.6,
+     64.7
+    ],
+    "spread": 0.1
+   },
+   {
+    "id": "xv-tw xs-b right",
+    "head": "Ticker · name|Industry|Returnin view▼|vs sector|vs IHSG|Max DD|Weight",
+    "gaps": [
+     58.6,
+     58.6,
+     58.6,
+     58.6,
+     58.5,
+     58.6
+    ],
+    "spread": 0.1
+   }
+  ],
+  "t1skipped": []
+ },
+ {
+  "tag": "1440",
+  "step": "window",
+  "card": "rsW",
+  "tab": "rs",
+  "geo": {
+   "l": 24,
+   "t": 173,
+   "w": 1392,
+   "h": 604,
+   "vw": 1440,
+   "vh": 950,
+   "side": false,
+   "narrow": false
+  },
+  "basisHeads": [],
+  "measures": [],
+  "t1": [],
+  "t1skipped": [
+   "heat table [Sector|29Sep|6Oct|13Oct|20Oct|27Oct|3Nov]",
+   "wider than box [Ticker · name|Sector|29Sep|6Oct|13Oct|20]"
+  ]
+ },
+ {
+  "tag": "1440",
+  "step": "window",
+  "card": "rsA",
+  "tab": "rs",
+  "geo": {
+   "l": 24,
+   "t": 35,
+   "w": 1392,
+   "h": 880,
+   "vw": 1440,
+   "vh": 950,
+   "side": false,
+   "narrow": false
+  },
+  "basisHeads": [
+   "Weight"
+  ],
+  "measures": [],
+  "t1": [],
+  "t1skipped": [
+   "data-eq!=1 [#|Sector|vs IHSG▼|Stocksup]",
+   "data-eq!=1 [Ticker · name|Sector|Industry|Returnin v]"
+  ]
+ },
+ {
+  "tag": "1440",
+  "step": "window",
+  "card": "rotA",
+  "tab": "rot",
+  "geo": {
+   "l": 24,
+   "t": 35,
+   "w": 1392,
+   "h": 880,
+   "vw": 1440,
+   "vh": 950,
+   "side": false,
+   "narrow": false
+  },
+  "basisHeads": [],
+  "measures": [],
+  "t1": [],
+  "t1skipped": [
+   "data-eq!=1 [Sector|Quadrant|Relativestrength|Momentu]",
+   "wider than box [Ticker · name|Sector|Quadrant|Quadrant4W]"
+  ]
+ },
+ {
+  "tag": "1440",
+  "step": "window",
+  "card": "rotD",
+  "tab": "rot",
+  "geo": {
+   "l": 24,
+   "t": 189,
+   "w": 1392,
+   "h": 572,
+   "vw": 1440,
+   "vh": 950,
+   "side": false,
+   "narrow": false
+  },
+  "basisHeads": [],
+  "measures": [],
+  "t1": [],
+  "t1skipped": [
+   "data-eq!=1 [Ticker · name|Sector|Direction|Heading|S]"
+  ]
+ },
+ {
+  "tag": "1440",
+  "step": "window",
+  "card": "rotB",
+  "tab": "rot",
+  "geo": {
+   "l": 24,
+   "t": 173,
+   "w": 1392,
+   "h": 604,
+   "vw": 1440,
+   "vh": 950,
+   "side": false,
+   "narrow": false
+  },
+  "basisHeads": [],
+  "measures": [],
+  "t1": [],
+  "t1skipped": [
+   "data-eq!=1 [Sector|Currentquadrant|Previous(5D ago)|]",
+   "wider than box [Ticker · name|Sector|Currentquadrant|Pre]"
+  ]
+ },
+ {
+  "tag": "1440",
+  "step": "window",
+  "card": "rotC",
+  "tab": "rot",
+  "geo": {
+   "l": 24,
+   "t": 35,
+   "w": 1392,
+   "h": 880,
+   "vw": 1440,
+   "vh": 950,
+   "side": false,
+   "narrow": false
+  },
+  "basisHeads": [
+   "Weight"
+  ],
+  "measures": [],
+  "t1": [],
+  "t1skipped": [
+   "data-eq!=1 [Sector|Up onboth▼|5D uponly|1M uponly|Do]",
+   "data-eq!=1 [Ticker · name|Sector|Corner|1M vsIHSG|5D]"
+  ]
+ },
+ {
+  "tag": "1440",
+  "step": "window",
+  "card": "pmM",
+  "tab": "pm",
+  "geo": {
+   "l": 24,
+   "t": 24,
+   "w": 1392,
+   "h": 902,
+   "vw": 1440,
+   "vh": 950,
+   "side": false,
+   "narrow": false
+  },
+  "basisHeads": [
+   "Weight"
+  ],
+  "measures": [],
+  "t1": [],
+  "t1skipped": [
+   "wider than box [Ticker · name|Side|Return1M|vs ownsector]"
+  ]
+ },
+ {
+  "tag": "1440",
+  "step": "window",
+  "card": "pmR",
+  "tab": "pm",
+  "geo": {
+   "l": 62,
+   "t": 35,
+   "w": 1316,
+   "h": 880,
+   "vw": 1440,
+   "vh": 950,
+   "side": false,
+   "narrow": false
+  },
+  "basisHeads": [
+   "Weight"
+  ],
+  "measures": [],
+  "t1": [
+   {
+    "id": "xv-lb xs-b left",
+    "head": "Pair (A ÷ B)|From mean(σ)▼|Spread1M|Corr60D",
+    "gaps": [
+     117.5,
+     117.5,
+     117.4
+    ],
+    "spread": 0.1
+   },
+   {
+    "id": "xv-tw xs-b right",
+    "head": "Ticker · name|Side|Returnin view|vs ownsector|Weight|Share ofthe spread▼",
+    "gaps": [
+     58.3,
+     58.3,
+     58.3,
+     58.3,
+     58.3
+    ],
+    "spread": 0
+   }
+  ],
+  "t1skipped": []
+ },
+ {
+  "tag": "1440",
+  "step": "window",
+  "card": "pmT",
+  "tab": "pm",
+  "geo": {
+   "l": 24,
+   "t": 35,
+   "w": 1392,
+   "h": 880,
+   "vw": 1440,
+   "vh": 950,
+   "side": false,
+   "narrow": false
+  },
+  "basisHeads": [
+   "Weight"
+  ],
+  "measures": [],
+  "t1": [],
+  "t1skipped": [
+   "data-eq!=1 [Sector|Beta▼|Δ beta|Corr|Alpha|Return]",
+   "data-eq!=1 [Ticker · name|Sector|Beta▼|Δ beta|Corr|A]"
+  ]
+ },
+ {
+  "tag": "1440",
+  "step": "window",
+  "card": "pmS",
+  "tab": "pm",
+  "geo": {
+   "l": 24,
+   "t": 24,
+   "w": 1392,
+   "h": 902,
+   "vw": 1440,
+   "vh": 950,
+   "side": false,
+   "narrow": false
+  },
+  "basisHeads": [
+   "Weight"
+  ],
+  "measures": [],
+  "t1": [
+   {
+    "id": "xv-lb xs-b left",
+    "head": "Pair (1M leader first)|Gap1M||Leader|Corr60D",
+    "gaps": [
+     59.9,
+     60
+    ],
+    "spread": 0.1
+   }
+  ],
+  "t1skipped": [
+   "data-eq!=1 [Ticker · name|Side|Return1M|Return1M|vs ]"
+  ]
+ },
+ {
+  "tag": "1440",
+  "step": "window",
+  "card": "brH",
+  "tab": "br",
+  "geo": {
+   "l": 24,
+   "t": 35,
+   "w": 1392,
+   "h": 880,
+   "vw": 1440,
+   "vh": 950,
+   "side": false,
+   "narrow": false
+  },
+  "basisHeads": [],
+  "measures": [],
+  "t1": [],
+  "t1skipped": [
+   "data-eq!=1 [Sector|Above EMA5017 Nov▼|vs 5sessions|A]",
+   "data-eq!=1 [Ticker · name|Sector|vs EMA50|Distance▼|]"
+  ]
+ },
+ {
+  "tag": "1440",
+  "step": "window",
+  "card": "brT",
+  "tab": "br",
+  "geo": {
+   "l": 24,
+   "t": 24,
+   "w": 1392,
+   "h": 902,
+   "vw": 1440,
+   "vh": 950,
+   "side": false,
+   "narrow": false
+  },
+  "basisHeads": [],
+  "measures": [],
+  "t1": [],
+  "t1skipped": [
+   "heat table [Sector|Up1D|Up1W|Up1M|>EMA50▼|>EMA200|Δ ]",
+   "wider than box [Ticker · name|Sector|Return1D|Return1W|R]"
+  ]
+ },
+ {
+  "tag": "1440",
+  "step": "window",
+  "card": "brA",
+  "tab": "br",
+  "geo": {
+   "l": 24,
+   "t": 24,
+   "w": 1392,
+   "h": 902,
+   "vw": 1440,
+   "vh": 950,
+   "side": false,
+   "narrow": false
+  },
+  "basisHeads": [],
+  "measures": [],
+  "t1": [],
+  "t1skipped": [
+   "wider than box [Sector|% above EMA50▼|Stocks]",
+   "data-eq!=1 [Ticker · name|Sector|Counts as▼|Distance]"
+  ]
+ },
+ {
+  "tag": "1440",
+  "step": "window",
+  "card": "brN",
+  "tab": "br",
+  "geo": {
+   "l": 24,
+   "t": 24,
+   "w": 1392,
+   "h": 902,
+   "vw": 1440,
+   "vh": 950,
+   "side": false,
+   "narrow": false
+  },
+  "basisHeads": [
+   "20-day average traded value"
+  ],
+  "measures": [],
+  "t1": [],
+  "t1skipped": [
+   "data-eq!=1 [Ticker · name|Sector|Over 1D|Return1D▼|v]"
+  ]
+ },
+ {
+  "tag": "1440",
+  "step": "window",
+  "card": "brD",
+  "tab": "br",
+  "geo": {
+   "l": 24,
+   "t": 24,
+   "w": 1392,
+   "h": 902,
+   "vw": 1440,
+   "vh": 950,
+   "side": false,
+   "narrow": false
+  },
+  "basisHeads": [],
+  "measures": [],
+  "t1": [
+   {
+    "id": "xv-tw xs-b right",
+    "head": "Ticker · name|Sector|vs EMA50|vsEMA50▼|vsEMA200|Since|Days",
+    "gaps": [
+     83.8,
+     83.7,
+     83.8,
+     83.7,
+     83.8,
+     83.8
+    ],
+    "spread": 0.1
+   }
+  ],
+  "t1skipped": [
+   "data-eq!=1 [Sector|Above|Below|AboveEMA50▼|Mediandis]"
+  ]
+ },
+ {
+  "tag": "1440",
+  "step": "errors",
+  "errs": []
+ }
+]

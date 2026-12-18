@@ -17,10 +17,13 @@ relative difference `|a-b| / max(|a|,|b|) <= 1e-9` on every bar of the full hist
   - Reference: the `TA` engine of `03-terminal-right-panel.html`, through `tools/gen_html.mjs`. The script applies the
     spec's conventions as three patches: no true range on the first bar (I30); RSI is 0 when gain plus loss is within
     1e-14 (I13); fast %K is 0 on a zero range (I14).
-- **Comparison.** Feature 04 and TA-Lib rows are compared strictly. The kernels repeat TA-Lib's order of operations,
-  so nearly every value is the same double; the only differences are 1–2 ulps on three outputs. The reference engine
-  sums in a different order, so for it a difference within 1e-12 of the series' largest value also counts as equal.
-  In practice that is rounding residue such as 3e-14 against -2e-15 where both should be 0.
+- **Comparison.** Feature 04 rows are compared strictly. The kernels repeat TA-Lib's order of operations, so nearly
+  every value is the same double; the only differences are 1–2 ulps on three outputs. The reference engine sums in a
+  different order, so for it a difference within 1e-12 of the series' largest value also counts as equal. In practice
+  that is rounding residue such as 3e-14 against -2e-15 where both should be 0. Since UD261 (the user 2026-12-15,
+  "Perbaiki 261") the same holds for TA-Lib: on a window of equal values the terminal gives the exact average and a
+  deviation of 0, where TA-Lib's running sums leave residue (for example Stochastic %D 99.99999999999997 for 100, or
+  3e-15 for 0); every other bar is TA-Lib's double.
 - **Rerun.** From `apps/edge-bff/terminal`: `npx vitest run tests/calc`. To rerun on other tickers: run
   `tools/fetch_live.py`, then `tools/gen_talib.py`, then `tools/gen_html.mjs` into a directory, and run
   `CALC_FIXTURES=<dir> npx vitest run tests/calc`. Add `CALC_REPORT=<file>` to get the per-output numbers.

@@ -12,7 +12,10 @@ import { store } from './context';
 import { onDispose } from './life';
 import { fromChart, toChart } from '../data/chartTime';
 import { accountDrawings } from '../data/drawingsApi';
-import { say } from '../ui/dialogs';
+import { confirmBox, say } from '../ui/dialogs';
+import { DRAWING_NAMES, drawingOps } from './alertModel';
+import { drawingSeries, keyOfTime } from '../../../shared/alert-geometry';
+import { askLocked, lockWord } from './locked';
 
 /** EXEC-TERMINAL-WM G1 (user 2026-10-27): one set of drawings for every timeframe; on weekly or monthly candles each point
     sits on the candle that holds its date. Points after the last session (drawn into the future) keep their time. */
@@ -212,6 +215,16 @@ export function initDrawings(ctx: Ctx) {
   });
   const dm = new LibAny.DrawingManager(chart, candle, { magnet: prefs.magnet ? 'weak' : 'off', stayInDrawingMode: false });
   patternPreview(dm);
+  /* EXEC-SYNC-15DES SY5 (user 2026-12-15: "Tombol alat gambar membuka kotak sign in atau upgrade."): a principal that
+     holds no terminal.drawings (read from the server's access, never from a plan's name) draws nothing: arming a tool
+     opens EDGE's box (sign in for a visitor, upgrade for an account). The gate is this manager's own setTool, the one
+     place every path arms a tool through (a toolbar button, a menu's item, a shortcut); the Flow's and a pane's managers
+     take a tool only from an armed one, so a new path needs no line here. Leaving a tool (null) stays free. */
+  const drawLocked = ctx.M.mode === 'live' && !!ctx.M.locks?.feature('terminal.drawings');
+  if(drawLocked){
+    const leave = dm.setTool.bind(dm);
+    dm.setTool = (kind: string | null) => { if(kind) askLocked({ kind:'feature', id:'terminal.drawings', name:'Chart drawings' }); else leave(null) };
+  }
   const listeners: ((json: string) => void)[] = [];
   /* live: the drawings of each Flow Timeline (EXEC-TERMINAL-FRESH: the chart's own; EXEC-TERMINAL-ASSETS: one more per added
      asset), each with its chart, plot element and .flow-wrap */
@@ -233,6 +246,95 @@ export function initDrawings(ctx: Ctx) {
   };
   const queueSettle = () => { clearTimeout(timer); timer = setTimeout(settle, 0) };
   dm.on('change', () => { if(!pressed) queueSettle() });
+
+  /* ---- EXEC-TERMINAL-ALERTS A6 (decision 5, the user 2026-12-17): a drawing an alert reads ----
+     Removing it asks first, on every way a drawing is removed (the toolbar's trash, the right-click menus, Delete or
+     Backspace), with the mockup's words; the server then removes the alerts of every drawing its set no longer holds
+     (app/drawings.py), and the marks are read again. A drawing with an alert carries an alarm mark at its first point. */
+  const alertedBy = (ids: readonly string[]) => {
+    const m = ctx.alerts?.byDrawing(); if(!m || !ids.length) return 0;
+    const want = new Set(ids), seen = new Set<string>();
+    for(const [k, list] of m) if(want.has(k.slice(k.indexOf('/') + 1))) list.forEach(a => seen.add(a.alert_id));
+    return seen.size;
+  };
+  const okToRemove = async (ids: readonly string[]) => {
+    const n = alertedBy(ids); if(!n) return true;
+    const many = ids.length > 1, used = n === 1 ? 'an alert' : `${n} alerts`;
+    // UD343 (ALERTS_MOCKUP box 9): the question, then what removing does
+    const sub = many ? `Removing ${ids.length} drawings deletes the ${n === 1 ? 'alert that uses' : `${n} alerts that use`} them.`
+      : `Removing the drawing from the chart deletes its ${n === 1 ? 'alert' : `${n} alerts`} too.`;
+    const yes = await confirmBox(many ? `These drawings are used in ${used}. Remove them anyway?` : `This drawing is used in ${used}. Remove it anyway?`, 'Remove', true, sub);
+    if(yes) setTimeout(() => ctx.alerts?.refresh(), 1500);              // after the set is saved (accountDrawings' pause)
+    return yes;
+  };
+  const allIds = () => [...dm.drawings().map((d: any) => d.id), ...[...hosts].flatMap(h => h.m.drawings().map((d: any) => d.id))];
+  document.addEventListener('keydown', (e: KeyboardEvent) => {
+    if((e.key !== 'Delete' && e.key !== 'Backspace') || /^(INPUT|SELECT|TEXTAREA)$/.test((e.target as HTMLElement)?.tagName) || (e.target as HTMLElement)?.isContentEditable) return;
+    const owners = [dm, ...[...hosts].map(h => h.m)].filter(m => m.selection().length);
+    const ids = owners.flatMap(m => m.selection().filter((id: string) => !m.get(id)?.locked));
+    if(!alertedBy(ids)) return;                                       // the library removes them as before
+    e.preventDefault(); e.stopImmediatePropagation();
+    okToRemove(ids).then(yes => { if(yes) owners.forEach(m => m.selection().filter((id: string) => !m.get(id)?.locked).forEach((id: string) => m.remove(id))) });
+  }, true);
+  /* the alarm marks: at each drawing's first point, its alerts' count and conditions on hover, a click opens the list */
+  const marks = document.createElement('div'); marks.className = 'dr-alarms'; container.appendChild(marks);
+  const ALARM_MARK = '<svg viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg>';
+  const TRIG: Record<string, string> = { once:'Once only', bar:'Once per bar', bar_close:'Once per bar close', minute:'Once per minute' };
+  const markTip = document.createElement('div'); markTip.className = 'dr-alarm-tip'; markTip.hidden = true; markTip.setAttribute('role', 'tooltip');
+  document.body.appendChild(markTip);
+  function showMarkTip(b: HTMLElement, text: string) {
+    markTip.innerHTML = '<b></b><span>Click to edit the alert</span>'; (markTip.firstChild as HTMLElement).textContent = text;
+    markTip.hidden = false;
+    const r = b.getBoundingClientRect(), w = markTip.offsetWidth, h = markTip.offsetHeight;
+    markTip.style.left = `${Math.max(8, Math.min(r.right + 6, innerWidth - w - 8))}px`;
+    markTip.style.top = `${Math.max(8, Math.min(r.top + r.height / 2 - h / 2, innerHeight - h - 8))}px`;
+  }
+  function hideMarkTip() { markTip.hidden = true }
+  let marksFrame = 0;
+  function paintMarks() {
+    marksFrame = 0;
+    const m = ctx.alerts?.byDrawing(); marks.innerHTML = '';
+    if(!m || !m.size) return;
+    let lw = 0; try { lw = chart.priceScale('left').width() || 0 } catch(e) { /* no left scale */ }   // the plot starts after the left axis
+    /* the price chart's drawings, and (ERRORS M845) each indicator pane's, on its own series below the pane's top */
+    const top = container.getBoundingClientRect().top;
+    const places: { set: string; m: any; series: any; dy: number }[] = [{ set:'chart', m:dm, series:candle, dy:0 }];
+    for(const h of paneHosts.values() as Iterable<any>) {
+      const r = h.series?.getPane?.().getHTMLElement?.()?.getBoundingClientRect?.();
+      if(r && h.inst?.on !== false && !h.inst?.fold) places.push({ set:`pane_${h.inst.pid}`, m:h.m, series:h.series, dy:r.top - top });
+    }
+    for(const pl of places) for(const d of pl.m.drawings() as any[]) {
+      const list = m.get(`${pl.set}/${d.id}`); if(!list?.length || !d.points?.length) continue;
+      const p = d.points[0], x = chart.timeScale().timeToCoordinate(p.time), y0 = pl.series.priceToCoordinate(p.price);
+      if(x === null || y0 === null) continue;
+      const y = y0 + pl.dy;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'dr-alarm'; b.innerHTML = ALARM_MARK;
+      b.style.left = `${Math.round(x + lw) - 20}px`; b.style.top = `${Math.round(y) - 9}px`;
+      /* ALERTS_MOCKUP box 1 (ERRORS M911): "1 alert · Crossing · Once per bar": what each alert does with this line (its
+         condition's operator), not its name (the name can be long and is in the dialog) */
+      const opOf = (a: any) => { const c = (a.conditions ?? []).find((x: any) => x.kind === 'drawing' && x.drawing?.drawing_id === d.id);
+        return c ? drawingOps(d.kind).find(o => o.op === c.op)?.label ?? String(c.op) : a.name };
+      const tip = `${list.length} alert${list.length > 1 ? 's' : ''} · ${list.map(a => `${opOf(a)} · ${TRIG[a.trigger] ?? a.trigger}`).join('; ')}`;
+      b.setAttribute('aria-label', `${tip} (${list.map(a => a.name).join('; ')}). Click to edit the alert`);   // a reader hears which alert
+      // UD343 (ALERTS_MOCKUP box 1): the summary in a dark card over the mark, not the browser's tooltip
+      b.onpointerenter = () => showMarkTip(b, tip); b.onpointerleave = hideMarkTip; b.onfocus = () => showMarkTip(b, tip); b.onblur = hideMarkTip;
+      b.onclick = () => ctx.alerts?.edit(list[0]);                      // ALERTS_MOCKUP box 1: a click opens the edit dialog
+      marks.appendChild(b);
+    }
+  }
+  const queueMarks = () => { if(!marksFrame) marksFrame = requestAnimationFrame(paintMarks) };
+  if(ctx.alerts) {
+    ctx.alerts.onChange(queueMarks); dm.on('change', queueMarks);
+    chart.timeScale().subscribeVisibleLogicalRangeChange(queueMarks);
+    onDispose(() => { cancelAnimationFrame(marksFrame); try { chart.timeScale().unsubscribeVisibleLogicalRangeChange(queueMarks) } catch(e) { /* the chart is gone */ } });
+  }
+  /** the drawing's value at the newest candle, for the dialog's "now 9,860" (shared/alert-geometry.ts) */
+  const valueNow = (d: any, level?: number): number | null => {
+    const keys = ctx.dates.map((t: any) => keyOfTime(t) ?? '');
+    const g = drawingSeries({ type:d.kind, points:d.points, style:d.style }, keys, level);
+    const s = g?.value ?? g?.upper; if(!s || !s.length) return null;
+    const v = s[s.length - 1]; return Number.isFinite(v) ? v : null;
+  };
   container.addEventListener('pointerdown', () => { pressed = true }, true);
   window.addEventListener('pointerup', () => { pressed = false; queueSettle() });
 
@@ -311,8 +413,10 @@ export function initDrawings(ctx: Ctx) {
   separator();
   const magnet = button('Magnet', svg('<path d="M9 7v7a5 5 0 0 0 10 0V7"/><path d="M9 7h3.5v7a1.5 1.5 0 0 0 3 0V7H19"/>'), () => { prefs.magnet = !prefs.magnet; store.set('ml.draw.magnet', prefs.magnet ? '1' : '0'); syncMagnet() });
   separator();
-  const rm = button('Remove drawings', svg('<path d="M8.5 10h11M12 10V8h4v2M10 10l.8 10h6.4l.8-10"/>'), () => {
+  const rm = button('Remove drawings', svg('<path d="M8.5 10h11M12 10V8h4v2M10 10l.8 10h6.4l.8-10"/>'), async () => {
     const fsel = [...hosts].filter(h => h.m.selection().length), sel = dm.selection();
+    const ids = fsel.length ? fsel.flatMap(h => h.m.selection()) : sel.length ? [...sel] : allIds();
+    if(!await okToRemove(ids)) return;                                  // EXEC-TERMINAL-ALERTS A6: a drawing an alert reads
     if(fsel.length) fsel.forEach(h => h.m.selection().forEach((id: string) => h.m.remove(id)));
     else if(sel.length) sel.forEach((id: string) => dm.remove(id));
     else { dm.clear(); hosts.forEach(h => h.m.clear()) }
@@ -517,6 +621,12 @@ export function initDrawings(ctx: Ctx) {
       { id:'date-and-price-range', label:'Date and price range', icon:svg('<rect x="7" y="7" width="14" height="14" rx=".5"/><path d="M14 10.5v7M10.5 14h7"/>') }
     ], 'ml.draw.measure', 'Forecasting and measurement');
   }
+  /* SY5: without terminal.drawings every tool button (the cursor's stays) asks at once, also the ones that hold a menu
+     (its items could only ask too); it is dimmed and its tooltip says why (styles: .dr-btn[data-lock]) */
+  if(drawLocked) bar.querySelectorAll<HTMLElement>('.dr-btn[data-tool]:not([data-tool=""])').forEach(b => {
+    b.dataset.lock = lockWord(); b.classList.remove('has-menu'); b.removeAttribute('aria-expanded'); b.setAttribute('aria-haspopup', 'dialog');
+    b.onclick = () => dm.setTool(b.dataset.tool as string);
+  });
   /* the reference subscribes these after its menus exist; events before then cannot happen (no tool is armed yet) */
   dm.on('tool', syncTool); dm.on('selection', syncRemove); dm.on('change', syncRemove);
 
@@ -605,6 +715,7 @@ export function initDrawings(ctx: Ctx) {
       : ({ KeyT:'trend-line', KeyH:'horizontal-line', KeyJ:'horizontal-ray', KeyV:'vertical-line' } as Record<string, string>)[e.code];
     if(!hit) return;
     e.preventDefault(); dm.setTool(hit);
+    if(dm.tool() !== hit) return;                               // not armed (SY5: the plan holds no drawings): nothing to place
     /* one-click lines are placed straight away at the pointer, like TradingView; Alt+T and Alt+Shift+R just arm the tool */
     if(hit !== 'trend-line' && hit !== 'rectangle' && lastPtr && Date.now() - lastPtr.t < 60000){
       const el = document.elementFromPoint(lastPtr.x, lastPtr.y);
@@ -636,23 +747,72 @@ export function initDrawings(ctx: Ctx) {
   const iconReset = svg('<path d="M8.5 14a5.5 5.5 0 1 0 1.8-4.1"/><path d="M8.5 7.5v3.4h3.4"/>');
   const iconTrash = svg('<path d="M8.5 10h11M12 10V8h4v2M10 10l.8 10h6.4l.8-10"/>');
   const iconInd   = svg('<path d="M5.5 18l4.5-5 3 3 5-7 4 4.5"/>');
+  // ALERTS_MOCKUP box 1 (ERRORS M911): the mockup's alarm with a plus (i-alarm-plus), "add an alert"
+  const iconAlarm = svg('<circle cx="13" cy="14.5" r="4.8"/><path d="M13 12.3v2.2l1.4 1M7.8 9.3l1.8-1.6M18.2 9.3l-1.8-1.6"/><path d="M18.5 16.7v3.6M16.7 18.5h3.6"/>');
   const menuEl = document.createElement('div');
   menuEl.className = 'dr-menu ctx'; menuEl.tabIndex = -1; menuEl.hidden = true; menuEl.setAttribute('role', 'menu'); menuEl.setAttribute('aria-label', 'Chart actions');
   wrap.appendChild(menuEl);
   const closeCtx = () => { menuEl.hidden = true };
+  /* ERRORS M846 (ALERTS_MOCKUP box 1: "Klik kanan gambar"): a right-click on a drawing makes it the one chosen before the menu
+     opens, as TradingView does, so the menu is that drawing's (its alert, its removal); the pointer's drawing is the
+     library's hovered one. A right-click away from any drawing keeps the choice as it is. */
+  function pickHovered(mgrs: any[]) {
+    for(const m of mgrs) {
+      const id = m.hoveredId?.(); if(!id || !m.get(id)) continue;
+      if(!(m.selection().length === 1 && m.selection()[0] === id)) { mgrs.forEach(o => { if(o !== m && o.selection().length) o.select([]) }); m.select([id]) }
+      return m;
+    }
+    return null;
+  }
   function ctxItem(icon: string, label: string, keys: string, enabled: boolean, run: () => void, into: HTMLElement = menuEl) {
     const m = document.createElement('button');
     m.type = 'button'; m.className = 'dr-mi'; m.setAttribute('role', 'menuitem'); m.disabled = !enabled;
     m.innerHTML = icon + '<span>' + label + '</span>' + (keys ? '<kbd>' + keys + '</kbd>' : '');
     m.onclick = () => { into.hidden = true; run() }; into.appendChild(m);
   }
+  /* the alert of a chosen drawing (one, that an alert can read): the target the dialog opens on; UD348 C: a position's
+     right edge in words, where its alert stops */
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const timeWords = (t: unknown) => {
+    const iso = typeof t === 'number' ? fromChart(t) : typeof t === 'string' ? t : typeof t === 'object' && t && 'year' in (t as any) ? `${(t as any).year}-${String((t as any).month).padStart(2, '0')}-${String((t as any).day).padStart(2, '0')}` : '';
+    const d = new Date(iso.slice(0, 10) + 'T00:00:00Z'); if (Number.isNaN(d.getTime())) return '';
+    const hm = iso.length > 10 ? iso.slice(11, 16) : ''; return `${WD[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]}${hm && hm !== '00:00' ? ` ${hm}` : ''}`;
+  };
+  function targetOf(c: { o: { set: string }; d: any }) {
+    const d = c.d;
+    if(!ctx.alerts || drawLocked || !drawingOps(d.kind).length) return null;
+    const ends = (d.kind === 'long-position' || d.kind === 'short-position') && d.points?.[1] ? timeWords(d.points[1].time) : '';
+    return { setId:c.o.set, drawingId:d.id, kind:d.kind, name:DRAWING_NAMES[d.kind] ?? 'drawing',
+      now:valueNow(d, d.kind === 'fib-retracement' ? 0.618 : undefined), ...(d.kind === 'fib-retracement' ? { level:0.618 } : {}), ...(ends ? { ends } : {}) };
+  }
+  ctx.alertTarget = () => {
+    const owners = [{ m:dm, set:'chart' }, ...[...paneHosts.values()].map((h: any) => ({ m:h.m, set:`pane_${h.inst.pid}` }))];
+    const chosen = owners.flatMap(o => o.m.selection().map((id: string) => ({ o, d:o.m.get(id) }))).filter(c => c.d);
+    return chosen.length === 1 ? targetOf(chosen[0]) : null;
+  };
   function openCtx(x: number, y: number) {
-    const sel = dm.selection().length, all = dm.drawings().length, n = sel || all, ind = (volCtl.removed || volCtl.absent ? 0 : 1) + Ind.count();
+    /* the drawings chosen on the price chart and (ERRORS M845) on the indicators' panes, each with the set it is kept in */
+    const owners = [{ m:dm, set:'chart' }, ...[...paneHosts.values()].map((h: any) => ({ m:h.m, set:`pane_${h.inst.pid}` }))];
+    const chosen = owners.flatMap(o => o.m.selection().map((id: string) => ({ o, d:o.m.get(id) }))).filter(c => c.d);
+    const sel = chosen.length, all = dm.drawings().length, n = sel || all, ind = (volCtl.removed || volCtl.absent ? 0 : 1) + Ind.count();
     menuEl.innerHTML = '';
+    // EXEC-TERMINAL-ALERTS A6 (ALERTS_MOCKUP box 1): one drawing chosen that an alert can read: its alert first; a line on an
+    // indicator's pane reads that pane (ERRORS M845, ALERTS_MOCKUP box 5)
+    const one = sel === 1 ? chosen[0] : null, target = one ? targetOf(one) : null;
+    if(target) {
+      // UD349 A: Alt+A opens this alert while the drawing is chosen (alerts.ts), so the item shows the key (ALERTS_MOCKUP box 1)
+      ctxItem(iconAlarm, `Add alert on ${target.name}…`, 'Alt + A', true, () => ctx.alerts!.open(undefined, target));
+      menuEl.appendChild(Object.assign(document.createElement('i'), { className:'dr-msep' }));
+    }
     ctxItem(iconReset, 'Reset chart view', 'Alt + R', true, resetView);
     menuEl.appendChild(Object.assign(document.createElement('i'), { className:'dr-msep' }));
-    ctxItem(iconTrash, n ? `Remove ${n} drawing${n > 1 ? 's' : ''}` : 'Remove drawings', '', n > 0, () => { sel ? dm.selection().forEach((id: string) => dm.remove(id)) : dm.clear() });
-    ctxItem(iconInd, ind ? `Remove ${ind} indicator${ind > 1 ? 's' : ''}` : 'Remove indicators', '', ind > 0, () => { volCtl.setRemoved(true); Ind.removeAll() });
+    ctxItem(iconTrash, n ? `Remove ${n} drawing${n > 1 ? 's' : ''}` : 'Remove drawings', '', n > 0, async () => {
+      const ids = sel ? chosen.map(c => c.d.id) : dm.drawings().map((d: any) => d.id);
+      if(!await okToRemove(ids)) return;
+      if(sel) chosen.forEach(c => c.o.m.remove(c.d.id)); else dm.clear();
+    });
+    // ERRORS I2-01: the same question as the legend's Remove when a pane's lines have alerts
+    ctxItem(iconInd, ind ? `Remove ${ind} indicator${ind > 1 ? 's' : ''}` : 'Remove indicators', '', ind > 0, async () => { if(!await (Ind.okToRemoveAll?.() ?? true)) return; volCtl.setRemoved(true); Ind.removeAll() });
     menuEl.hidden = false;
     const w = wrap.clientWidth, h = wrap.clientHeight;
     menuEl.style.left = Math.max(4, Math.min(x, w - menuEl.offsetWidth - 4)) + 'px';
@@ -666,6 +826,7 @@ export function initDrawings(ctx: Ctx) {
        trendline sedang saya tarik menjadi hilang"): a right-click while a tool is armed drops the drawing in progress and
        disarms the tool (the toolbar follows through the 'tool' event); the menu opens on the next right-click */
     if(dm.tool()){ dm.setTool(null); return }
+    pickHovered([dm, ...[...paneHosts.values()].map((h: any) => h.m)]);
     const r = wrap.getBoundingClientRect(); openCtx(e.clientX - r.left, e.clientY - r.top);
   });
   document.addEventListener('pointerdown', e => { if(!menuEl.hidden && !menuEl.contains(e.target as Node)) closeCtx() });
@@ -701,13 +862,18 @@ export function initDrawings(ctx: Ctx) {
       e.preventDefault(); closeCtx(); menus.forEach(m => m.close(false));
       const fdm = host.m;
       if(fdm && fdm.tool()){ fdm.setTool(null); syncTool(null); return }      // C5 on the Flow chart too
+      if(fdm) pickHovered([fdm]);                                               // ERRORS M846, as on the price chart
       const el = menu();
       el.innerHTML = ''; ctxItem(iconReset, 'Reset chart view', '', true, resetFlow, el);
       if(fdm){                                                // EXEC-TERMINAL-FRESH: the Flow chart's own drawings
         const sel = fdm.selection().length, n = sel || fdm.drawings().length;
         el.appendChild(Object.assign(document.createElement('i'), { className:'dr-msep' }));
         ctxItem(iconTrash, n ? `Remove ${n} drawing${n > 1 ? 's' : ''}` : 'Remove drawings', '', n > 0,
-          () => { sel ? fdm.selection().forEach((id: string) => fdm.remove(id)) : fdm.clear() }, el);
+          async () => {
+            const ids = sel ? [...fdm.selection()] : fdm.drawings().map((d: any) => d.id);
+            if(!await okToRemove(ids)) return;                         // EXEC-TERMINAL-ALERTS A6
+            sel ? fdm.selection().forEach((id: string) => fdm.remove(id)) : fdm.clear();
+          }, el);
       }
       el.hidden = false;
       const r = fwrap.getBoundingClientRect();
@@ -750,6 +916,7 @@ export function initDrawings(ctx: Ctx) {
   function paneManager(host: PaneHost, series: any) {
     const m = new LibAny.DrawingManager(paneChart, series, { magnet:'off', stayInDrawingMode:false });
     m.on('change', () => { if(!(host as any).pressed) (host as any).queue() });
+    m.on('change', queueMarks);                                         // ERRORS M845: its lines' alarm marks
     m.on('tool', (k: any) => { if(!k && !dm.tool() && !flowArmed()) syncTool(null) });
     m.on('selection', syncRemove);
     m.on('textEdit', (d: any, at: any) => {

@@ -1,6 +1,7 @@
 import os
 import re
 from dataclasses import dataclass, field
+from urllib.parse import urlsplit
 
 # EXEC-MU-RUNTIME T1 (user 2026-10-28, option A): one variable per service account, so a worker's own variable can
 # reference it (${{terminal-api.TERMINAL_SERVICE_KEY_BACKTEST_WORKER}}); the name after the prefix, lower case with '-'
@@ -14,7 +15,8 @@ SERVICE_DOMAIN = 'terminal.local'
 # (the user 2026-12-06: "B: buat kunci khusus dulu"): the broker-pnl-worker's own account.
 SERVICE_ACCOUNT_MIGRATIONS = {'backtest-worker': '20261028_100_terminal_service_accounts.sql',
                               'screener-worker': '20261028_100_terminal_service_accounts.sql',
-                              'broker-pnl-worker': '20261206_100_terminal_broker_pnl_worker_account.sql'}
+                              'broker-pnl-worker': '20261206_100_terminal_broker_pnl_worker_account.sql',
+                              'alert-worker': '20261217_012_terminal_alert_worker_account.sql'}   # EXEC-TERMINAL-ALERTS UD340 A
 # T9: connections per process; 8 is the value before this variable existed (2 uvicorn workers x 8 = 16 of the 20 the
 # login terminal_api_login may hold, scripts/provision_terminal_logins.py). The 20 are shared by every process, and a
 # replica runs PROCESSES_PER_REPLICA of them (apps/terminal-api/Dockerfile --workers), so one process may hold at most
@@ -27,6 +29,15 @@ POOL_MAX_LIMIT = ROLE_CONNECTION_LIMIT // PROCESSES_PER_REPLICA
 # key is accepted only on a request addressed to it (edge-bff's EDGE_TERMINAL_URL must be http://PRIVATE_HOST:8080,
 # apps/edge-bff/app/config.py), never on a public *.up.railway.app domain or any other host.
 PRIVATE_HOST = 'terminal-api.railway.internal'
+# EXEC-SYNC-15DES SY8 (the user 2026-12-16: "Pisah terminal-api sekarang, pekerja menyusul"): a terminal-api of its own
+# for the live site. A service's private name is the one Railway gives it (RAILWAY_PRIVATE_DOMAIN,
+# <service>.railway.internal), read at start, so a second service accepts the gateway key on its own name and on no
+# other without a code change; PRIVATE_HOST is the name where Railway sets none (a test, a local run).
+PRIVATE_SUFFIX = '.railway.internal'
+# The database logins a terminal-api may run as: one per service, each with its own connection limit, so one site
+# cannot use up the other's connections (scripts/provision_terminal_logins.py creates them; tests/test_api.py compares
+# this tuple with that script's logins of the group terminal_runtime).
+API_LOGINS = ('terminal_api_login', 'terminal_api_live_login')
 PUBLIC_SUFFIX = '.up.railway.app'
 
 
@@ -60,6 +71,14 @@ def _pool_max(environ):
                          f'for example {POOL_MAX_DEFAULT}') from None
 
 
+def _login(database_url):
+    """The user a database URL signs in as ('' when it cannot be read); never the password."""
+    try:
+        return urlsplit(database_url).username or ''
+    except ValueError:
+        return ''
+
+
 def _required(name):
     value = os.environ.get(name, '')
     if not value:
@@ -88,7 +107,8 @@ class Settings:
     service_keys: tuple = ()
     # T9: TERMINAL_POOL_MAX, PostgreSQL connections per process
     pool_max: int = POOL_MAX_DEFAULT
-    # M470: the hosts (Host header, port ignored) on which the gateway key is accepted; fixed in code, not a variable
+    # M470: the hosts (Host header, port ignored) on which the gateway key is accepted: the service's own private
+    # name (from_env: Railway's RAILWAY_PRIVATE_DOMAIN), never a variable of ours
     proxy_hosts: tuple = (PRIVATE_HOST,)
 
     @property
@@ -115,6 +135,7 @@ class Settings:
                 cookie_samesite=os.environ.get('TERMINAL_COOKIE_SAMESITE', 'lax').lower(),
                 proxy_key=os.environ.get('TERMINAL_PROXY_KEY', ''),
                 proxy_subscriber=os.environ.get('TERMINAL_PROXY_SUBSCRIBER', '').strip().lower(),
+                proxy_hosts=(os.environ.get('RAILWAY_PRIVATE_DOMAIN', '').strip() or PRIVATE_HOST,),
                 service_keys=_service_keys(os.environ), pool_max=_pool_max(os.environ))
         s.validate()
         return s
@@ -122,8 +143,10 @@ class Settings:
     def validate(self):
         if len(self.admin_key) < 32:
             raise ValueError('TERMINAL_ADMIN_KEY must be at least 32 characters')
-        if 'terminal_api_login' not in self.database_url:
-            raise ValueError('TERMINAL_DATABASE_URL requires the dedicated terminal_api_login')
+        if _login(self.database_url) not in API_LOGINS:
+            raise ValueError('TERMINAL_DATABASE_URL requires a dedicated terminal-api login: its user must be one of '
+                             f'{", ".join(API_LOGINS)} (scripts/provision_terminal_logins.py), each service its own. '
+                             'Example: postgresql://terminal_api_login:<password>@<host>:5432/<database>')
         if self.cookie_samesite not in ('lax', 'strict', 'none'):
             raise ValueError('TERMINAL_COOKIE_SAMESITE must be lax, strict or none')
         if bool(self.proxy_key) != bool(self.proxy_subscriber):
@@ -132,13 +155,15 @@ class Settings:
             raise ValueError('TERMINAL_PROXY_KEY must be at least 32 characters')
         # no origin is no longer an error: it is the private-only mode (private_only), not a misconfiguration
         for host in self.proxy_hosts:
-            if not host or host != host.lower() or host.endswith(PUBLIC_SUFFIX) or ':' in host:
+            if (not host or host != host.lower() or host.endswith(PUBLIC_SUFFIX) or ':' in host
+                    or not host.endswith(PRIVATE_SUFFIX) or host == PRIVATE_SUFFIX):
                 raise ValueError(f'proxy host {host!r}: the gateway key is accepted only on a private host name in '
-                                 f'lower case without port, never a public {PUBLIC_SUFFIX} domain. Fix: keep the '
-                                 f'default ({PRIVATE_HOST!r})')
+                                 f'lower case without port (<service>{PRIVATE_SUFFIX}, Railway\'s '
+                                 f'RAILWAY_PRIVATE_DOMAIN), never a public {PUBLIC_SUFFIX} domain. Fix: leave '
+                                 f'RAILWAY_PRIVATE_DOMAIN as Railway sets it (for example {PRIVATE_HOST!r})')
         if not 1 <= self.pool_max <= POOL_MAX_LIMIT:
             raise ValueError(f'TERMINAL_POOL_MAX must be 1-{POOL_MAX_LIMIT} connections per process: '
-                             f'terminal_api_login holds at most {ROLE_CONNECTION_LIMIT} for all processes together and '
+                             f'its database login holds at most {ROLE_CONNECTION_LIMIT} for all processes together and '
                              f'each replica runs {PROCESSES_PER_REPLICA} (Dockerfile --workers); {self.pool_max} was '
                              f'given. Fix: unset it (default {POOL_MAX_DEFAULT}) or lower it; with two replicas use at '
                              f'most {POOL_MAX_LIMIT // 2}, for example TERMINAL_POOL_MAX=4')

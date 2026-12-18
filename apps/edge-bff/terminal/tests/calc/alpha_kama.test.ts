@@ -1,8 +1,11 @@
 // EXEC-PINE-INDICATORS (2026-11-23): the lab formula Alpha KAMA (the user's Pine v5 "VHF Adaptive Linear Regression
 // KAMA", © simwai, MPL-2.0) against a second implementation written here as the Pine runs it: one loop over the bars,
 // every Pine variable a history array, every block's own history advanced only on the bars it runs. Both follow the same
-// reading of Pine (EXEC: TradingView values are still asked of the user); this checks the formula's code against that
-// reading on every bar, the colour groups, the signals, the start of history and causality.
+// reading of Pine, measured on TradingView on 2026-12-15 (tests/calc/pine_epsilon.test.ts: equal to the bit on synthetic
+// bars): Pine's float comparison (PINE_EPS) where the script writes the operator, exact in ta.crossover (M746), ta.sma
+// over the KAMA's holes (M744) and the script's two math.sum call sites, the denominator's fed only on the
+// runs where the condition's sum is not 0 (UD261, ERRORS M738). This checks the formula's code against that reading on
+// every bar, the colour groups, the signals, the start of history and causality.
 import { describe, expect, it } from 'vitest';
 import { F } from '../../src/calc/indicators';
 import { KAMA_PALETTE } from '../../src/calc/indicators';
@@ -42,8 +45,10 @@ function pine(B: ReturnType<typeof bars>, P: { kamaLength: number; f1: number; f
   const rawC: N[] = [], rawL: N[] = [], rawH: N[] = [];
   const _close: N[] = [], _low: N[] = [], _high: N[] = [];
   const vhfDiff: N[] = [], vhfNoise: N[] = [], kamaS: N[] = [], kamaRaw: N[] = [], tr: N[] = [], atrS: N[] = [], slope: N[] = [];
-  // the kama() block's own history (advanced on the bars it runs) and its math.sum buffer
-  const blockTmp: N[] = [], sumBuf: N[] = [];
+  // the kama() block's own history (advanced on the bars it runs) and its two math.sum call sites' buffers
+  const blockTmp: N[] = [], sumBuf: N[] = [], denBuf: N[] = [], smaBuf: number[] = [];
+  let smaLast: N = null;
+  const EPS = 1e-10;                                                     // Pine's float comparison
   const out = { kama: [] as N[], idx: [] as N[], state: [] as N[], long: [] as N[], short: [] as N[] };
   for (let t = 0; t < n; t++) {
     // [_close, _low, _high] = [close[1], high[1], low[1]]
@@ -55,7 +60,7 @@ function pine(B: ReturnType<typeof bars>, P: { kamaLength: number; f1: number; f
     let kLen: N = P.kamaLength;
     if (P.vhf) {
       const prevC = h(_close, t, 1);
-      vhfDiff[t] = na(c) ? null : (c as number) > nzv(prevC) ? (c as number) - nzv(prevC) : nzv(prevC) - (c as number);
+      vhfDiff[t] = na(c) ? null : (c as number) - nzv(prevC) > EPS ? (c as number) - nzv(prevC) : nzv(prevC) - (c as number);
       vhfNoise[t] = na(vhfDiff[t]) ? null : nzv(h(vhfNoise, t, 1)) - nzv(h(vhfDiff, t, P.kamaLength)) + (vhfDiff[t] as number);
       let HCP: N = null, LCP: N = null;
       if (t >= P.kamaLength - 1) for (let j = 0; j < P.kamaLength; j++) { const v = _close[t - j]; if (!na(v)) { HCP = HCP === null ? v : Math.max(HCP, v as number); LCP = LCP === null ? v : Math.min(LCP, v as number) } }
@@ -67,12 +72,18 @@ function pine(B: ReturnType<typeof bars>, P: { kamaLength: number; f1: number; f
     let k: N = null;
     if (kLen !== null && t > kLen) {
       const len = Math.max(kLen, 1);
-      sumBuf.push(na(h(_close, t, 1)) ? null : Math.abs((c as number) - (h(_close, t, 1) as number)));
-      let s: N = null;
-      if (sumBuf.length >= len) { s = 0; for (let j = 1; j <= len; j++) { const v = sumBuf[sumBuf.length - j]; if (na(v)) { s = null; break } s += v as number } }
+      const d = na(h(_close, t, 1)) ? null : Math.abs((c as number) - (h(_close, t, 1) as number));
+      const msum = (buf: N[]): N => { if (buf.length < len) return null; let s = 0; for (let j = 1; j <= len; j++) { const v = buf[buf.length - j]; if (na(v)) return null; s += v as number } return s };
+      sumBuf.push(d);
+      const s = msum(sumBuf);
       const prevTmp = blockTmp.length ? blockTmp[blockTmp.length - 1] : null;
       const back = h(_close, t, kLen);
-      const er = (!na(s) && s !== 0) ? (na(back) ? null : Math.abs((c as number) - (back as number)) / (s as number)) : 0;
+      let er: N = 0;
+      if (!na(s) && Math.abs(s as number) > EPS) {                      // the true branch: the denominator's call site runs
+        denBuf.push(d);
+        const den = msum(denBuf);
+        er = na(back) || na(den) ? null : Math.abs((c as number) - (back as number)) / (den as number);
+      }
       const tmp = er === null ? null : nzv(prevTmp) + Math.pow(er * (P.f1 - P.f2) + P.f2, 2) * ((c as number) - nzv(prevTmp));
       blockTmp.push(tmp); k = tmp;
     }
@@ -83,15 +94,18 @@ function pine(B: ReturnType<typeof bars>, P: { kamaLength: number; f1: number; f
       kamaS[t] = v;
     } else kamaS[t] = k;
     // maDiff, ATR (Hann over the true range of the swapped high and low), slope
-    let ma: N = null;
-    if (t >= P.gl - 1) { let s = 0; for (let j = 0; j < P.gl; j++) { const v = kamaS[t - j]; if (na(v)) { s = NaN; break } s += v as number } ma = Number.isNaN(s) ? null : s / P.gl }
+    // ta.sma(kama, gl): the last gl valid KAMA values, a missing one skipped, the last mean held on a missing bar
+    // (TradingView 2026-12-15, checker rc1215b B2-02, ERRORS M744)
+    if (!na(kamaS[t])) { smaBuf.push(kamaS[t] as number); if (smaBuf.length > P.gl) smaBuf.shift(); if (smaBuf.length >= P.gl) { let s = 0; for (const v of smaBuf) s += v; smaLast = s / P.gl } }
+    const ma: N = smaLast;
     tr[t] = na(hh) || na(l) ? null : Math.max(Math.max((hh as number) - (l as number), Math.abs((hh as number) - nzv(h(_close, t, 1)))), Math.abs((l as number) - nzv(h(_close, t, 1))));
     atrS[t] = hann(tr, t, P.gl);
     slope[t] = na(kamaS[t]) || ma === null || atrS[t] === 0 ? null : Math.atan(((kamaS[t] as number) - ma) / (atrS[t] as number)) * 180 / Math.PI;
     const cross = (a: N[], b: (t: number) => N, dn: boolean) => { const a0 = a[t], b0 = b(t), a1 = h(a, t, 1), b1 = t > 0 ? b(t - 1) : null;
+      // ta.crossover / ta.crossunder compare exactly on TradingView (ERRORS M746)
       if (na(a0) || na(b0) || na(a1) || na(b1)) return false; return dn ? (a0 as number) < (b0 as number) && (a1 as number) >= (b1 as number) : (a0 as number) > (b0 as number) && (a1 as number) <= (b1 as number) };
     const sl = slope[t];
-    const sig = (dn: boolean) => na(kamaS[t]) || sl === null ? null : cross(_close, q => kamaS[q], dn) && cross(kamaS, q => h(kamaS, q, 1), dn) && (dn ? sl < -0.5 : sl > 0.5) ? 1 : 0;
+    const sig = (dn: boolean) => na(kamaS[t]) || sl === null ? null : cross(_close, q => kamaS[q], dn) && cross(kamaS, q => h(kamaS, q, 1), dn) && (dn ? -0.5 - sl > EPS : sl - 0.5 > EPS) ? 1 : 0;
     out.kama[t] = kamaS[t];
     // rescale(): int(19 * (slope + 20)) / int(40), kept to 0..19
     const idx = sl === null ? null : Math.min(19, Math.max(0, Math.trunc(Math.trunc(19 * (sl + 20)) / 40)));

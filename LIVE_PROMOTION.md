@@ -23,11 +23,50 @@ User decisions (EXEC.md, option A):
 
 What is shared and what is not:
 
-- **Shared:** one code base (`apps/edge-bff`). One PostgreSQL database, so both sites see the same users, sessions,
-  watchlists, layouts and jobs. One bucket. terminal-api, the workers, the publisher and market-ai-orc. A change to a
-  shared service is live for both sites the moment it deploys.
+- **Shared:** one code base (`apps/edge-bff`, `apps/terminal-api`). One PostgreSQL database, so both sites see the same
+  users, sessions, watchlists, layouts and jobs. One bucket, written once by the publisher. The workers, the publisher
+  and market-ai-orc. A change to a shared service is live for both sites the moment it deploys.
 - **Separate:** each site runs the commit of its own branch, with its own variables. Each site's `GET /version` shows
-  its commit.
+  its commit. From the promotion of EXEC-SYNC-15DES on, the live site also has a terminal-api of its own (section 1a).
+
+### 1a. Services of the live site's own
+
+User decision 2026-12-16 (EXEC-SYNC-15DES SY8): "We'll go with Opsi A — Pisah terminal-api sekarang, pekerja menyusul".
+
+The rule: **a service deployed from branch `live` reaches only services deployed from `live`.** A backend the live site
+calls that is deployed another way (a CLI upload, branch `main`) changes on the live site without a promotion:
+terminal-api was uploaded five times between two moves of `live` (ERRORS M779, M798).
+
+| Service | What it is | How it deploys |
+|---|---|---|
+| `terminal-api` | the API of the beta and of the shared workers | CLI upload of `git archive <commit> apps/terminal-api`, as before |
+| `terminal-api-live` | the API of the live site: the same code (`apps/terminal-api`), the same bucket and database | branch `live`, root `/apps/terminal-api`, watch `/apps/terminal-api/**`, Wait for CI off; a move of `live` that touches the API deploys it with the site |
+
+- One copy of the data. Both APIs read the same bucket and the same PostgreSQL; the publisher writes once.
+- Each API signs in to the database as a login of its own (`terminal_api_login`, `terminal_api_live_login`: the same
+  rights and settings, its own password and its own limit of 20 connections), so one site cannot use up the other's
+  connections. `scripts/provision_terminal_logins.py --only <login>` creates or rotates one login without touching the
+  others; it refuses a login that reaches a relation its groups were not granted. It runs on the private network as
+  `scripts/onboarding/terminal_login_job.py` (the login's password given as a Railway reference; first run 2026-12-16).
+- `terminal-api-live` exists since 2026-12-16 (`50afb25b-…`), empty until its source is connected; its private name
+  (`RAILWAY_PRIVATE_DOMAIN`) is given by Railway at its first deployment and must read
+  `terminal-api-live.railway.internal` (read 2026-12-16). Its healthcheck `/ready` (timeout 120) was set at the
+  promotion of 2026-12-16 (without it a start failure shows as SUCCESS, ERRORS M813). Since that promotion edge-bff-live
+  calls it (`EDGE_TERMINAL_URL` `http://${{terminal-api-live.RAILWAY_PRIVATE_DOMAIN}}:8080`, `TERMINAL_PROXY_KEY`
+  `${{terminal-api-live.TERMINAL_PROXY_KEY}}`).
+- Each API accepts the gateway key only on its own private name (Railway's `RAILWAY_PRIVATE_DOMAIN`), and each site
+  accepts only the shared backend `<service>` or its own `<service>-<site>` (`apps/edge-bff/app/config.py`
+  `backend_hosts`), for every backend the same way. The workers' split later needs no code change.
+- **The check:** `python3 scripts/live_branch_services.py` reads how each service deploys from `.railway/railway.ts` and
+  what each `live` service reaches from its variables on Railway (names only), and exits 1 with the fix when the rule
+  breaks. Services still shared by the user's decision are its `SHARED` list, each with the user's words: the screener
+  and backtest workers ("pekerja menyusul"), telegram-monitor and the beta's settings read by reference. A new shared
+  service enters that list only with the user's decision.
+  Decided, not yet in the list (EXEC-CHART-PATTERNS CP61 A, the user 2026-12-17: "Setuju CP58 sampai CP61"): the
+  pattern-worker is shared as the screener-worker is; it enters `SHARED` in the commit that gives the live site's edge-bff
+  `PATTERN_WORKER_URL`, at Pattern Scan's release (the check fails on a shared entry nothing reaches, so not before).
+- A service of the live site's own is named `<service>-live`. The user connects its source in the dashboard (ERRORS
+  M514); the fields are read back and `railway config pull --force` records them.
 
 ## 2. Principles
 
@@ -35,7 +74,9 @@ What is shared and what is not:
    it".
 2. **Whole commits.** `live` moves to one commit of `main`. Every commit before it goes along. The target must be:
    - a commit the beta already runs (its latest SUCCESS deployment);
-   - a commit whose own CI run is green.
+   - its CI is not waited for (AGENTS.md "Deploys", the user 2026-12-16: "Deploy tidak menunggu ci, ci berjalan
+     pararel dan hasilnya di cek"): a result already known is named to the user before the move (a red run with its
+     fix); the runs are read to their end at the end of the work.
 
    So anything not ready must be switched off on the live site by the code itself (section 3). It is never kept out by
    picking commits.
@@ -46,7 +87,8 @@ What is shared and what is not:
    - remove an old column or table only after `live` has moved past every reader.
 
    A known side effect (ERRORS M511): an expand migration fails each open connection's cached query plan once (0A000).
-4. **Compatible shared services.** terminal-api, the workers and the AI serve both sites.
+4. **Compatible shared services.** The workers and the AI serve both sites; terminal-api does until the live site runs
+   its own (section 1a), and the workers keep calling the shared terminal-api after that.
    - Add fields; never remove or rename one that the live site's commit reads.
    - A new route serves both sites. The live site reaches it only once its own code calls it.
 5. **Switches live in the code, not in variables.** The release file decides what is lab and what is released (section
@@ -63,7 +105,7 @@ stage. The beta (switch off) shows everything to the admin. A catalog item may a
 
 | What | Where | Unlisted means | Effect of `lab` on the live site |
 |---|---|---|---|
-| A tab: the first part of a capability key, e.g. `screener` in `screener.view`, or a page of the shell | `tabs` | lab | `principal.beta_only` refuses its keys to everyone, the admin's `*` included; `auth/config` `hidden_tabs` hides it from the rail |
+| A tab: the first part of a capability key, e.g. `screener` in `screener.view`, or a page of the shell | `tabs` | lab | `principal.beta_only` refuses its keys to everyone, the admin's `*` included; no public file names it: its rail entry is handed only to its holders (the beta's admin; `catalog/lab_tabs.json`, below), and its address and page answer 404 |
 | A catalog item: an indicator, Flow indicator, candle pattern, Screener metric or preset, a Broker P&L Accumulation criterion | `items` | lab | its key `<family>:<id>` is refused (`releases.KIND_OF_FAMILY`) |
 | A catalog item at `preview` (not a tab: a tab is lab or released) | `items` | — | held by the admin (`*`, or an account given its id); no plan holds it by stage, so paid, free and guests never see it; listed to its holders only, left out of the menus for the others |
 | A tab that never goes live | `principal.BETA_ONLY_TABS` (`admin`, `monitor`) | — | its keys are refused and its routes answer 404 before any session |
@@ -80,8 +122,10 @@ release file), and the user lifted the item guard on 2026-11-23 ("Cabut tes penj
   `FLOW` was exported; the gap was a wrapped entry point and the shared building blocks;
 - the standing rules: an item no worker gates by id is never lab, nor an item the shipped code names or computes by its
   key (CRIT-3), and a released entry's text names no lab item;
-- `tests/test_live_switch.py` `LAB_TAB_HELD_UNTIL`: a lab tab's rail entry, route, frame wrapper and words are in the
-  public shell, so no tab may be lab until the server hands the rail entry to the principals holding it.
+- `tests/test_live_switch.py` `test_a_tab_is_lab_only_when_the_shell_keeps_it_from_visitors`: a tab may be lab only with
+  its entry in `catalog/lab_tabs.json` and named in no public shell file. It replaced `LAB_TAB_HELD_UNTIL` (no tab could be
+  lab while its rail entry, route, frame wrapper and words sat in the public shell), closed on 2026-12-17 by
+  EXEC-CHART-PATTERNS CP53 B (the user: "membangun dukungan tab lab dulu"; "Lab tabs" below).
 
 A lab indicator follows `INDICATOR_BETA_TO_LIVE.md` (Part A: the beta only; Part B: the release), proven end to end by
 its dry run of 2026-11-23; Part C puts it on the live site for the admin only (preview) before its release.
@@ -123,7 +167,19 @@ What is built:
   left out is left out too.
 - **Lab tabs.** A tab with its own page app (`<tab>-app`) at the lab stage is served, page and assets, to the admin on the
   beta who holds the tab's own `<tab>.view`. A new tab must be its own `<tab>-app`: a tab that is a page of the shell
-  ships its whole code in the shell.
+  ships its whole code in the shell. Since 2026-12-17 (EXEC-CHART-PATTERNS CP53 B) its rail entry is the server's too:
+  - `apps/edge-bff/catalog/lab_tabs.json` declares each lab tab: `id`, `label` (its name in the rail, its frame and the
+    browser tab) and `icon` (the path data of its rail icon, the rail's 24 x 24 outline). Its address `/<id>` and page app
+    `/<id>-app/` are derived from the id. The folder is in the image and served by no route.
+  - edge-bff (`app/lab_tabs.py`) hands the entries `{id, label, path, app, icon}` of the lab tabs a principal holds in the
+    session answer's `lab_tabs` (`auth.holds_lab_tab`: the admin on the beta past the second factor holding `<tab>.view`,
+    the rule its page app is served by); everyone else gets `[]`, and on the live site no one, `*` included. The address
+    `/<id>` is the shell's page for those principals and 404 for everyone else.
+  - The shell (`static/edge-app.js` `labTabs`) draws what it is handed at the end of the rail (and the phone's pages
+    menu and the workspace tabs), routes its address, shows its page app in a frame (`LabTabPage`) and titles it with
+    `EdgeLabels.pages.tab`. No public shell file names a lab tab, by id or by name (`tests/test_live_switch.py`
+    `test_no_lab_tab_is_named_in_the_public_shell`); `tests/test_lab_tabs.py` shows the mechanism on a made-up tab, a
+    browser test included.
 - **Items no worker gates by id are never lab** (a standing rule, `test_releases.py`
   test_an_item_no_worker_gates_by_id_is_never_lab): a Screener metric with a `ref` (hi52, lo52, rs, vol_ratio: it reaches
   the wire as its composition of transforms) and a universe attribute every answer shows (`row`). Every principal
@@ -135,8 +191,10 @@ These tests enforce the switches:
 - `apps/edge-bff/tests/test_live_switch.py` fails when a capability tab (the first part of a key in
   `edge_bff.capabilities`) or a page of the shell (`static/edge-app.js`, routes with `auth:true`) has no entry. Each
   must be listed as lab or released, or belong to `BETA_ONLY_TABS`. The same file shows that a lab tab is refused on
-  the live site, the admin's `*` included, is hidden from the live rail, and stays on the beta. It refuses any lab tab
-  for now (above).
+  the live site, the admin's `*` included, is named in no public answer or shell file, and stays on the beta. A lab tab
+  needs its entry in `catalog/lab_tabs.json` (above). `tests/test_lab_tabs.py`: who is handed a lab tab's entry and its
+  address (a visitor, a Free and a paid account, admin.access without the tab, the admin before and after the second
+  factor, the live site), the declaration file's checks, and the shell drawing and routing a handed tab in Chromium.
 - `apps/edge-bff/tests/test_releases.py`: every registry id has an entry; an item is at the lab stage only in a kind
   `LAB_KIND_HELD` does not hold (a candle pattern held); a tab has no preview stage; a preview item is named by no
   shipped code but its own formula definition (`FORMULA_HOME`); an id two kinds share is held back in both or in
@@ -164,9 +222,11 @@ These tests enforce the switches:
 
 How a new piece of work enters:
 
-- **A new tab or page.** Its own `<tab>-app`, listed in `tabs`. While the lab-tab guard holds, a new tab is added as
-  `"released"` only when the user asks for it to be live, or kept off `main`. A tab you leave out is lab anyway, but
-  `test_live_switch.py` fails until it is listed.
+- **A new tab or page.** Its own `<tab>-app` (its `<TAB>_APP` and `page_app` line in `app/main.py`, its build), listed in
+  `tabs`. It may enter as `"lab"` (since 2026-12-17, CP53 B): its entry in `catalog/lab_tabs.json` (id, label, icon) and
+  nothing in the public shell (`static/edge-app.js`, `edge-labels.js`, the storage registry's texts in
+  `shared/edge-session.ts`); the server hands the entry to the beta's admin. A tab you leave out is lab anyway, but
+  `test_live_switch.py` fails until it is listed and declared.
 - **A new catalog item.** May enter as `"lab"` (since 2026-11-23; a Flow indicator not yet). A technical indicator follows
   `INDICATOR_BETA_TO_LIVE.md` literally; in short:
   - Its definition goes into its registry as usual. The public build leaves it out, and the lab build keeps it.
@@ -206,6 +266,16 @@ How a new piece of work enters:
 
 Releasing means a commit that changes the stage from `lab` to `released`. It takes the normal path (session branch →
 CI → `main` → the beta runs it), and then `live` moves to it. The user's request names it.
+
+A tab's release commit also moves its entry from the server into the public shell, as every released tab is named there:
+its rail entry (`nav`), its address (`TAB_PATHS`, `ROUTES`, `main.py`'s shell routes), its page wrapper (`<Tab>Page` and
+the page switch of `App`), its rail icon (`paths.nav<Key>`), its words (`edge-labels.js`: `nav`, `frameTitle`, `pages`),
+the storage registry's texts that say "a lab tab's page", and the released list of `test_live_switch.py`; and it deletes
+the tab's entry from `catalog/lab_tabs.json`. `tests/test_lab_tabs.py` fails while a released tab is still declared.
+A lab tab has no lock page (no `<tab>.teaser`: it is handed only to the holders of its view), so its release also
+adds the flag `<tab>.teaser` with a forward migration, and which plans hold it (or its view or example) is the user's
+decision at the release, written in `ACCESS_MATRIX.md` (ERRORS M852, M894). `tests/test_tab_states.py` fails when a released
+tab has no teaser flag or a plan holds a lab tab's teaser.
 
 ## 4. Steps for each request
 
@@ -251,18 +321,24 @@ stage: `live` at a commit at or after `fb4a5c3c` (the preview stage reached the 
 5. **No active user run (ERRORS M340).** Run `python3 scripts/restart_postgres.py` without `--apply`; this only
    checks. Its `user_runs` must show `edge_jobs` 0 and `orc_turns` 0. A memory or `activity_unreadable` refusal in the
    same output does not matter here (an agent session reads through pgweb, EXEC-PG-EVICT). If a run is active, wait until it ends.
+   Then run `python3 scripts/live_branch_services.py` (section 1a): 0 problems, or only the ones this promotion's own
+   steps close, named to the user before the move.
 6. **Move `live`:**
 
    ```
    git push origin <commit>:refs/heads/live
    ```
 
-   Only a fast-forward to the target. Railway deploys `edge-bff-live` at once (Wait for CI off since 2026-11-23); read
-   that commit's CI to its end and report a red run to the user with a proposal. Never
+   Only a fast-forward to the target. Railway deploys `edge-bff-live`, and `terminal-api-live` when the commits
+   touch `apps/terminal-api`, at once (Wait for CI off since 2026-11-23). Go on with the next
+   step; CI is read at the end of the work (AGENTS.md "Deploys"). Never
    `railway up` to that service: a CLI upload skips both the branch and CI, and the next push to `live` replaces it.
 7. **Wait for SUCCESS.**
    - `railway deployment list -s 3baa0d66-41ce-4986-9b56-93b4d13a4e10 -e dev --json`: the new deployment must reach
-     `SUCCESS`.
+     `SUCCESS` (and `terminal-api-live`'s, `50afb25b-…`, when the commits touch `apps/terminal-api`).
+   - No deployment (not even SKIPPED) within two minutes of the push (ERRORS M817, 2026-12-16): deploy each live service
+     from its GitHub source at the pushed commit, Railway's `serviceInstanceDeployV2(serviceId, environmentId,
+     commitSha)` (the dashboard's deploy of a commit; never `railway up`).
    - `GET https://app.edgefinance.id/version` must show the commit.
    - Never claim the deployment worked before both hold.
 8. **Run the smoke from outside.** Neither script needs credentials.
@@ -274,7 +350,9 @@ stage: `live` at a commit at or after `fb4a5c3c` (the preview stage reached the 
 
    The HTTP smoke expects:
    - `/ready` 200, and CSP and HSTS on the page;
-   - `hidden_tabs` holding `admin`, `monitor` and every lab tab;
+   - `hidden_tabs` holding the beta-only pages (`admin`, `monitor`, `leaderboard`; `principal.BETA_ONLY_PAGES`) and no
+     lab tab (since 2026-11-22 no public answer names one);
+   - `lab tabs`: every lab tab's address and page app 404 (CP53 B, `catalog/lab_tabs.json`);
    - a visitor's BBCA open and another ticker refused with the sign-in words;
    - `routes.unexpected` `{}`. Beta-only routes answer 404. Gated routes answer 401. The Terminal relay's made-up path
      answers 404;
@@ -323,11 +401,14 @@ stage: `live` at a commit at or after `fb4a5c3c` (the preview stage reached the 
 ## 6. Never
 
 - Never `railway up` to `edge-bff-live`, or redeploy it from a commit that is not on `live`.
-- Never move `live` to a commit the beta has not run, or to a commit whose CI is red or still running.
+- Never move `live` to a commit the beta has not run, or to a commit with a known red CI run without telling the user
+  (a run still in progress is not waited for, AGENTS.md "Deploys").
 - Never move `live` on a schedule, or together with work the user did not name.
 - Never use a migration that breaks the live site's commit (drop, rename, narrow, or a new NOT NULL without a
   default).
 - Never switch a tab or an item for one site with a variable. The stage lives in the release file.
+- Never point a service deployed from `live` at a backend deployed another way, and never `railway up` to
+  `terminal-api-live` (section 1a); a shared service is added to the check's `SHARED` list only with the user's words.
 - Never change the live service's trigger or source from a session. Its token cannot (ERRORS M514), so ask the user,
   naming every field.
 
@@ -362,3 +443,4 @@ Update this table at every promotion: what is on each site, and since when.
 | The example mode (3e, CONTRACT 8b "3e"; ERRORS M527): a visitor and the free plan see each data page as it opens, with one day's data, and a click asks to sign in or to upgrade | released | 2026-11-21 (`4b35b5ed`) | **Promoted 2026-11-21:** `live` at `4b35b5ed`, then `20261121_002` applied (APPLY `f866eeca`); the smoke as a visitor OK, `example_smoke.py` included (RAILWAY_CHANGELOG.md). **The Watchlist (the user, 2026-11-21: "Untuk table watchlist nggak apa-apa pakai data latest saja", "Benar opsi B"):** like the Overview, it needs no capture: edge-bff cuts the live publication to today's LQ45 (as overview-meta publishes it) with the four default indicators (ERRORS M527); the stored rows of 30 October (the wrong list) were deleted on dev (job `724dc7c4`). **Apply order:** (1) before the promotion, `20261121_001` (the table `edge_bff.example_files`; nothing reads it yet) is applied on dev and the capture job (`verification/edge_multiuser/example_mode/capture_job.py`) writes the stored examples' files (the Radar, the Backtest, the Screener); (2) `live` moves to the commit that serves them: an account on the free plan sees the examples at once (it holds the flags since 20261117_003; in the pre-launch mode only a test account on it signs in), a visitor still the locked pages; (3) once the live site runs that commit, `20261121_002` (the guest plan's five example flags) is applied: a visitor sees the examples on its next request; (4) the smoke as a visitor: `http_smoke.py`'s `examples` entry shows every tab's index 200 and every file 200 (the tabs of `app/examples.py`; before (3) they answer 403); `/overview` opens on the latest market date under its note, a filter works, 5D or another time control opens the sign-in box, the page reads only `/api/v1/examples/overview/...` (the one example read through terminal-api for the visitor); `/watchlist` opens on the LQ45 list of the latest price date under its note (the prices' and the broker data's dates in its pills), a click opens the sign-in box, the page reads only `/api/v1/examples/watchlist/...` (read through terminal-api for the visitor, as the Overview's); `/radar` opens the example under its note, the page reads only `/api/v1/examples/radar/...`, a click opens the sign-in box; `/backtest` opens on the stored run (its results view), reading only `/api/v1/examples/backtest/...`; `/screener` opens on the preset Golden Cross with its results, reading only `/api/v1/examples/screener/...` (the example-mode checker, ERRORS M527: the Overview and the Watchlist were missing here). The Backtest's example is the stored run of the page's default setup: a commit that changes that setup fails the page suite (`backtest/tests/example.test.ts`) until the example is captured again (`verification/edge_multiuser/example_mode`: backtest_catalog_job.py, backtest_request.ts, capture_job.py with capture_backtest.json), so `live` never moves to a commit whose page would refuse its own example. The Market Overview's and the Watchlist's examples need no capture: each is the live publication's opening view on its newest day, trimmed by edge-bff, and their terminal-api reads count against the visitor's own Terminal quota (the guest owner, per visitor) once per publication and process. The beta shows no example (the admin holds every tab). **Rollback:** a forward migration with `20261121_002`'s rollback block (the visitor's locked pages again); the table stays (expand-only) |
 | The round of 2026-11-22: Phase 4 (beta only), group A, the lab gaps, fix round 1 of the test-out, ERRORS M539 and M547, the Terminal drag rounds of another session (M538) | released | 2026-11-22 (`ec739a06`) | The user's go for the beta deploy and the promotion (RAILWAY_CHANGELOG.md 2026-11-22). The shared workers changed for both sites at the beta deploy: a refusal to a restricted principal names no item outside its allow, a deep request answers 422, both engine versions changed (saved screens re-reviewed once). Fix round 1's fixes are tested out by another agent only in step 8 (EXEC UD23). |
 | The Screener worker: its catalog carries the admin mark (ERRORS M520), the admin-only Flow versions are refused before their parameters are read (M521), and a deeply nested request is answered 422 again, not 500 (M524) | released | 2026-11-21 (`4b35b5ed` on `main`: screener-worker `4f68955c`, a shared service) | The live Screener then lists FL18, FL19, FL20, FL23, FL44, FL45 and the preset `follow` to nobody, the admin included (nobody holds the point-in-time right on live). That is the intended rule. The Screener engine version changes once per deploy that carries these. Tell the user before `main` moves |
+| Tab states and the rights change of EXEC-SYNC-15DES (the user 2026-12-15: Backtest "Fully gone" but for the admin; Leaderboard "follow my table"; Overview and Sector a cover) | on the beta since 2026-12-16 (`6418e32b`), not promoted | — | A tab is open, an example, locked (rail entry and lock page) or absent by the first of `<tab>.view`, `.example`, `.teaser` a principal holds (`app/principal.py` `tab_state`, `static/edge-client.js` `Edge.tabState`). **Order at the promotion:** `20261215_051` (expand-only: the teaser flags and rows; the older live code ignores them) and `20261215_055` (expand-only: the flag `terminal.multichart` and the limit `terminal.charts_max`, 4 for every plan of accounts; the older live code ignores them; since SY6 the public Terminal shows several charts by these two keys, so an account sees multi-chart from the promotion on, a visitor a locked button) before the beta's deploy; `20261215_052` (removes every `backtest.*` row of a plan without `*`; a rights change, not a schema change) only at the promotion of `live`, in the same window: applied earlier, a Paid account on the older live code loses its Backtest before the user's go; applied later, the new shell still shows the Backtest. Its rollback block gives the rows back. `20261215_053` (the default plan gains the data set `intraday`; ERRORS M771) in the same window, after terminal-api runs the commit that cuts intraday bars (terminal-api serves both sites and is uploaded with the CLI from that commit, `git archive <commit> apps/terminal-api`, with the user's confirmation; a push of `main` does not deploy it: `.railway/railway.ts` gives it no GitHub source; corrected 2026-12-16, ERRORS M779); before that the bars stay locked, nothing breaks. The shared test database leaves 052 and 053 out (`tests/conftest.py` `RIGHTS_CHANGES`). **`20261215_054` is held:** it opens broker data to the visitor and the default plan and is NOT part of this promotion (the user: "Sampai saya kasih go nanti"); it is applied only on the user's own go |

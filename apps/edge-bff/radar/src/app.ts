@@ -6,7 +6,7 @@ import { cached, RadarError } from './api.ts';
 import { keepFocusClear } from '../../shared/focus-in-view.ts';
 import { tap } from '../../shared/touch-words.ts';   // check 3 EW3-2: touch words on a touch screen
 import { earlyRead, newestListed } from '../../shared/early-read.ts';
-import { sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';   // T9, multiple (EXEC-UI-CONSISTENCY 1A)
+import { orderRows, sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';   // T9, multiple (EXEC-UI-CONSISTENCY 1A)
 import { cls as cl, int, num, pct as sg, price as px, rp as rpS, sign } from '../../shared/fmt.ts';   // rule 7 (decision 7)
 import { legendHtml, wireLegend } from '../../shared/legend.ts';   // decision 10: the legend above the chart
 import { axHover, type Chip } from '../../shared/chart-zoom.ts';   // C1: the crosshair and the axis chips
@@ -19,6 +19,21 @@ import type { Board, Days, FilterFile, FilterMeta, Gate, Meta, RadarApi, RadarIn
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as unknown as T;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as unknown as T[];
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+/* EXEC-REFINE-17DEC RF21 (the user 2026-12-17 on a 14" screen: "tampilan radar Ketika screen 14\" / 100% zoom / Bad
+   alignment"; UI_TABLES_LAYOUT.md L9, KNOWN SLOP KS-36): the Candidates head holds its title group and its controls on one
+   line where both fit (ct-one), else the controls as one line under the title from the left (ct-two; on a phone they wrap,
+   every line from the left). Before, from a card of 1220 px the controls stood beside the title and wrapped wherever the
+   browser broke them: Met, Table / Cards and the search at the right, Sort alone on a second line (1280-1504 px). Measured
+   on the head as drawn (the hint and the sort's words change its need), at every render and new width */
+export function fitCtHead(ch: HTMLElement) {
+  const l = ch.querySelector(':scope > .card-h') as HTMLElement | null, r = ch.querySelector(':scope > .ct-r') as HTMLElement | null;
+  if (!l || !r) return;
+  ch.classList.remove('ct-one', 'ct-two'); ch.classList.add('ct-measure');
+  const cs = getComputedStyle(ch), need = l.getBoundingClientRect().width + (parseFloat(cs.columnGap) || 0) + r.getBoundingClientRect().width
+    + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+  ch.classList.remove('ct-measure');
+  ch.classList.add(need + 8 <= ch.clientWidth ? 'ct-one' : 'ct-two');
+}
 const ic = (n: string, c = 'ic ic-sm') => `<svg class="${c}"><use href="#i-${n}"/></svg>`;
 /** a stock's monogram: its first letter in a circle, where it has no logo (the Watchlist's) */
 /** the board's rows (2026-11-28): a row's horizontal scrollbar is taken off its height, so its head and its stock
@@ -299,12 +314,13 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
     const val = (r: Row, k: string): any => k === 'stock' ? r.t : k === 'cond' ? metBits(r.met, C.length).filter(Boolean).length : k === 'd1' ? F.chg(r.t)
       : k === 'run' ? (r.status === 'near' ? null : r.run ?? null) : k === 'also' ? alsoIn(c, r.t, sets0).length : own[+k.slice(1)][3]?.(r.t, ST.gate, r) ?? null;
     if (SK.length) {
-      const cmp = (p: Row, q: Row) => { for (const { k, dir } of SK) { const a = val(p, k), b = val(q, k); if (a == null && b == null) continue; if (a == null) return 1; if (b == null) return -1; const d = TXT[k] ? String(a).localeCompare(String(b)) : a - b; if (d) return d * dir } return 0 };
-      rows.sort(cmp); nr.sort(cmp);
+      // two keys or more add their ranks (orderRows, UD250)
+      const cmpKey = (p: Row, q: Row, { k, dir }: SortKey) => { const a = val(p, k), b = val(q, k); if (a == null && b == null) return 0; if (a == null) return 1; if (b == null) return -1; return (TXT[k] ? String(a).localeCompare(String(b)) : a - b) * dir };
+      rows.splice(0, rows.length, ...orderRows(rows, SK, cmpKey)); nr.splice(0, nr.length, ...orderRows(nr, SK, cmpKey));
     }
     const sth = (k: string, cls = '') => { const mk = sortMark(SK, k), on = !!mk;
       return `<th class="${cls}${on ? ' on' : ''}" data-k="${k}" role="button" tabindex="0" title="${esc(SORT_TIP)}" aria-sort="${on ? (mk.includes('▲') ? 'ascending' : 'descending') : 'none'}">${esc(LABS[k])}${on ? `<span class="sk">${mk}</span>` : ''}</th>` };
-    // T9 as the Leaderboard's tables: "Sorted by 1D ↓, then Ratio ↓ · Clear sort" with two keys or more, "Clear sort" alone with one
+    // T9 as the Leaderboard's tables: "Ranked by 1D ↓ + Ratio ↓ · Clear sort" with two keys or more, "Clear sort" alone with one
     const named = sortNote(SK, k => LABS[k] || k);
     const sortLine = SK.length ? `<span class="mss">${named ? esc(named) + ' · ' : ''}<button class="rsr hit" type="button">Clear sort</button></span>` : '';
     const NEAR_LINE = f.own_levels ? 'Near misses · below its Watch level' : 'Near misses · all but one condition met';
@@ -345,8 +361,13 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
       (nr.length ? `<tr class="sep"><td colspan="${own.length + 5}" class="l">${NEAR_LINE}</td></tr>` + nr.map(r => row(r, true)).join('') : '') + '</tbody>';
     // the column heads: a copy hangs under the sticky Candidates head once the table's own heads scrolled under it
     { const ch = $('.ct-head', view) as HTMLElement | null, ct = $('.ct', view) as HTMLElement | null;
-      if (ch && ct) { const set = () => ct.style.setProperty('--cth', ch.offsetHeight + 'px'); set(); new ResizeObserver(set).observe(ch);
-        ch.style.top = -(parseFloat(getComputedStyle(view).paddingTop) || 0) + 'px';   // the page's top padding: no row shows above the head
+      if (ch && ct) { const set = () => ct.style.setProperty('--cth', ch.offsetHeight + 'px'); fitCtHead(ch); set();
+        let cw = ch.clientWidth; new ResizeObserver(() => { if (ch.clientWidth !== cw) { cw = ch.clientWidth; fitCtHead(ch) } set() }).observe(ch);
+        /* EXEC-TERMINAL-REFINE R11 (the user 2026-12-15: "kasih a bit padding ... Ketika scroll header tablenya sudah sampai
+           bawah"): stuck, the head keeps the page's top padding above it, level with the preview card beside it (both stick at
+           top 0 of the padded page box); the room above it is painted the page's colour (radar.css .ct-head.stuck::before),
+           so no row shows there, and the head is drawn as the card's top (its border and rounded corners) */
+        ch.style.top = ''; ch.style.setProperty('--ct-room', (parseFloat(getComputedStyle(view).paddingTop) || 0) + 'px');
         const tb = $('#tb', view) as HTMLTableElement | null, wrap = tb?.parentElement as HTMLElement | undefined;
         const cd = $('.conds', view) as HTMLElement | null; if (cd && cd.parentElement !== ch) ch.appendChild(cd);   // the same head stuck or not
         let box = ch.querySelector('.sth') as HTMLElement | null;

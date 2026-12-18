@@ -6,8 +6,9 @@ import { ApiFailure } from './api/types.ts';
 import { esc } from './format.ts';
 import { IC, ico } from './icons.ts';
 import { ctx, definitionOf, entryOf, S, ui, wireSort } from './state.ts';
-import { condRule, paramSummary, toWire, type Card } from './forms.ts';
+import { condRule, paramSummary, toWire, type Card, cardReads } from './forms.ts';
 import { errorText } from './texts.ts';
+import { shownParams } from './entries.ts';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -62,11 +63,13 @@ export function closeDialog(restore = true) {
 }
 export const dialogOpen = () => !$('overlay').hidden;
 
-/** A menu under `anchor`; null items are separators; an item with a reason is shown disabled with it as its title. */
+/** A menu under `anchor`; null items are separators; an item with a reason is shown disabled with the reason as visible
+    text under its name (EXEC-MCAP MC22 a, the user 2026-12-15: "Teks terlihat": a tip is not read on a phone or with a
+    keyboard). */
 export type MenuItem = [string, string, () => void, string?] | null;
 export function openMenu(anchor: HTMLElement, items: MenuItem[]) {
   const m = $('menu'), r = anchor.getBoundingClientRect();
-  m.innerHTML = items.map((it, i) => it ? `<button data-mi="${i}" role="menuitem" ${it[3] ? `disabled title="${esc(it[3])}"` : ''}>${ico(it[1], 's')}${esc(it[0])}</button>` : '<hr>').join('');
+  m.innerHTML = items.map((it, i) => it ? `<button data-mi="${i}" role="menuitem" ${it[3] ? `disabled aria-describedby="miwhy${i}"` : ''}>${ico(it[1], 's')}${it[3] ? `<span class="mi-l"><span>${esc(it[0])}</span><small id="miwhy${i}">${esc(it[3])}</small></span>` : esc(it[0])}</button>` : '<hr>').join('');
   m.setAttribute('role', 'menu');
   m.hidden = false;
   m.style.top = r.bottom + 6 + 'px';
@@ -143,7 +146,7 @@ export async function reloadSaved() {
     (any case) replaces that metric; linked cards follow the new name. */
 export function openSaveMetric(c: Card) {
   const e = entryOf(c); if (!e) return;
-  const all = ctx.metrics || [], base = c.metric?.name || `${e.label} ${e.params.filter(p => p.type === 'integer' || p.type === 'number').map(p => c.params[p.key]).join('/')}`.trim();
+  const all = ctx.metrics || [], base = c.metric?.name || `${e.label} ${shownParams(e, c.params, cardReads(e, c)).filter(p => p.type === 'integer' || p.type === 'number').map(p => c.params[p.key]).join('/')}`.trim();
   dialog(`<div class="dialog" role="dialog" aria-label="Save as My metric"><div class="dialog-h"><div style="flex:1"><strong>Save as My metric</strong><small>A named ${esc(e.label)} with these parameters. It appears under “My metrics” in the Add box, saved to your EDGE account.</small></div><button class="iconbtn sm" data-close>${ico(IC.x)}</button></div>
     <form class="dialog-b" id="mForm"><label class="fld"><span>Name</span><input class="inp" id="mName" value="${esc(base)}" maxlength="40" placeholder="Slow stochastic 50"></label>
       <div class="note"><b>Parameters:</b> ${esc(paramSummary(e, c.params))}<br><b>Starting condition:</b> ${esc(condRule(e, c) || '—')}</div><div class="note" id="mNote" aria-live="polite"></div></form>

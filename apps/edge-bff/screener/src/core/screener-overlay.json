@@ -33,7 +33,16 @@
       "evidence": "ERRORS M257; report 6.8: factor 0 passes the degeneracy probe (finite, varying output) yet gives 1,128 direction flips in 2,115 bars on BBRI against 60 at factor 3"
     }
   ],
-  "cost_reviews": [],
+  "cost_reviews": [
+    {
+      "indicator": "I67",
+      "param": "k_length",
+      "from": "O(N·n)",
+      "to": "O(N)",
+      "reason": "smiOfBars takes the window's highest high and lowest low from two monotonic deques (apps/edge-bff/terminal/src/lab/index.ts windowHighLow): each bar enters and leaves each deque once, so the work per bar does not grow with k_length; no built-in hides a loop (plain pushes, pops and index moves). The values equal the K-bar loop on every bar (alpha_smi_mtf.test.ts).",
+      "reviewed": "2026-12-15, the user: \"Perbaiki 260, 261, 262, 259\" (UD259, option B: the SMI window as a monotonic deque, its class lowered with a reviewed reason; EXEC.md EXEC-ALPHA-SMI-MTF); kernel read by the author"
+    }
+  ],
   "indicators": {
     "I01": {
       "shape": "line",
@@ -113,6 +122,112 @@
               "labels": {
                 "crosses_above": "Golden cross (fast crosses above slow)",
                 "crosses_below": "Death cross (fast crosses below slow)"
+              }
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "gt": "SMA above its smoothing MA"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "crosses_above": "SMA crosses above its smoothing MA",
+                "crosses_below": "SMA crosses below its smoothing MA"
+              }
+            }
+          ]
+        },
+        "smooth_ma": {
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Close above the smoothing MA of SMA",
+                "lt": "Close below the smoothing MA of SMA"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the smoothing MA of SMA",
+                "crosses_below": "Close crosses below the smoothing MA of SMA"
+              }
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "sma",
+              "labels": {
+                "gt": "SMA below its smoothing MA"
+              }
+            }
+          ]
+        },
+        "smooth_upper": {
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Close above the smoothing upper band of SMA"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the smoothing upper band of SMA",
+                "crosses_below": "Close crosses back below the smoothing upper band of SMA"
+              }
+            }
+          ]
+        },
+        "smooth_lower": {
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "lt"
+              ],
+              "labels": {
+                "lt": "Close below the smoothing lower band of SMA"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses back above the smoothing lower band of SMA",
+                "crosses_below": "Close crosses below the smoothing lower band of SMA"
               }
             }
           ]
@@ -197,6 +312,112 @@
               "labels": {
                 "crosses_above": "Golden cross (fast crosses above slow)",
                 "crosses_below": "Death cross (fast crosses below slow)"
+              }
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "gt": "EMA above its smoothing MA"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "crosses_above": "EMA crosses above its smoothing MA",
+                "crosses_below": "EMA crosses below its smoothing MA"
+              }
+            }
+          ]
+        },
+        "smooth_ma": {
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Close above the smoothing MA of EMA",
+                "lt": "Close below the smoothing MA of EMA"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the smoothing MA of EMA",
+                "crosses_below": "Close crosses below the smoothing MA of EMA"
+              }
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "ema",
+              "labels": {
+                "gt": "EMA below its smoothing MA"
+              }
+            }
+          ]
+        },
+        "smooth_upper": {
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Close above the smoothing upper band of EMA"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the smoothing upper band of EMA",
+                "crosses_below": "Close crosses back below the smoothing upper band of EMA"
+              }
+            }
+          ]
+        },
+        "smooth_lower": {
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "lt"
+              ],
+              "labels": {
+                "lt": "Close below the smoothing lower band of EMA"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses back above the smoothing lower band of EMA",
+                "crosses_below": "Close crosses below the smoothing lower band of EMA"
               }
             }
           ]
@@ -890,6 +1111,93 @@
                 "crosses_above",
                 "crosses_below"
               ]
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "gt": "RSI above its smoothing MA"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "crosses_above": "RSI crosses above its smoothing MA",
+                "crosses_below": "RSI crosses below its smoothing MA"
+              }
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "smooth_upper",
+              "labels": {
+                "gt": "RSI above its smoothing upper band"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_upper",
+              "labels": {
+                "crosses_above": "RSI crosses above its smoothing upper band",
+                "crosses_below": "RSI crosses back below its smoothing upper band"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_lower",
+              "labels": {
+                "crosses_above": "RSI crosses back above its smoothing lower band",
+                "crosses_below": "RSI crosses below its smoothing lower band"
+              }
+            }
+          ]
+        },
+        "smooth_ma": {
+          "tests": [
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "rsi",
+              "labels": {
+                "gt": "RSI below its smoothing MA"
+              }
+            }
+          ]
+        },
+        "smooth_upper": {
+          "tests": []
+        },
+        "smooth_lower": {
+          "tests": [
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "rsi",
+              "labels": {
+                "gt": "RSI below its smoothing lower band"
+              }
             }
           ]
         }
@@ -1155,6 +1463,93 @@
                 "crosses_above",
                 "crosses_below"
               ]
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "gt": "CCI above its smoothing MA"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "crosses_above": "CCI crosses above its smoothing MA",
+                "crosses_below": "CCI crosses below its smoothing MA"
+              }
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "smooth_upper",
+              "labels": {
+                "gt": "CCI above its smoothing upper band"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_upper",
+              "labels": {
+                "crosses_above": "CCI crosses above its smoothing upper band",
+                "crosses_below": "CCI crosses back below its smoothing upper band"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_lower",
+              "labels": {
+                "crosses_above": "CCI crosses back above its smoothing lower band",
+                "crosses_below": "CCI crosses below its smoothing lower band"
+              }
+            }
+          ]
+        },
+        "smooth_ma": {
+          "tests": [
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "cci",
+              "labels": {
+                "gt": "CCI below its smoothing MA"
+              }
+            }
+          ]
+        },
+        "smooth_upper": {
+          "tests": []
+        },
+        "smooth_lower": {
+          "tests": [
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "cci",
+              "labels": {
+                "gt": "CCI below its smoothing lower band"
+              }
             }
           ]
         }
@@ -2066,12 +2461,99 @@
               "defaults": {
                 "bars": 20
               }
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "gt": "OBV above its smoothing MA"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "crosses_above": "OBV crosses above its smoothing MA",
+                "crosses_below": "OBV crosses below its smoothing MA"
+              }
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "smooth_upper",
+              "labels": {
+                "gt": "OBV above its smoothing upper band"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_upper",
+              "labels": {
+                "crosses_above": "OBV crosses above its smoothing upper band",
+                "crosses_below": "OBV crosses back below its smoothing upper band"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_lower",
+              "labels": {
+                "crosses_above": "OBV crosses back above its smoothing lower band",
+                "crosses_below": "OBV crosses below its smoothing lower band"
+              }
             }
           ],
           "disabled_tests": [
             {
               "form": "value",
               "reason": "The level of a cumulative line depends on where its history starts, so a threshold on it is not comparable across stocks (report 6.7)."
+            }
+          ]
+        },
+        "smooth_ma": {
+          "tests": [
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "obv",
+              "labels": {
+                "gt": "OBV below its smoothing MA"
+              }
+            }
+          ]
+        },
+        "smooth_upper": {
+          "tests": []
+        },
+        "smooth_lower": {
+          "tests": [
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "obv",
+              "labels": {
+                "gt": "OBV below its smoothing lower band"
+              }
             }
           ]
         }
@@ -4115,6 +4597,62 @@
               }
             }
           ]
+        },
+        "confirmed_high": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Swing high confirmed on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Swing high confirmed"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "confirmed_low": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Swing low confirmed on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Swing low confirmed"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
         }
       }
     },
@@ -4276,6 +4814,2067 @@
                 "lt",
                 "between"
               ]
+            }
+          ]
+        }
+      }
+    },
+    "I63": {
+      "shape": "osc",
+      "synonyms": [
+        "Alpha Stochastic",
+        "WaveTrend",
+        "WT1",
+        "WT2",
+        "overbought",
+        "oversold",
+        "Nic Oscilator WT1"
+      ],
+      "description": "A WaveTrend oscillator (WT1 and its signal WT2) with Overbought, Oversold and middle levels; crosses of the levels and of WT1 with WT2.",
+      "default_test": {
+        "form": "event_value",
+        "output": "cross_os_up",
+        "op": "crosses_above",
+        "value": 0.5,
+        "within": 5
+      },
+      "outputs": {
+        "wt1": {
+          "tests": [
+            {
+              "form": "value",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ]
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "with_output": "wt2",
+              "labels": {
+                "gt": "WT1 above WT2",
+                "lt": "WT1 below WT2"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "wt2",
+              "labels": {
+                "crosses_above": "WT1 crosses above WT2",
+                "crosses_below": "WT1 crosses below WT2"
+              }
+            }
+          ]
+        },
+        "wt2": {
+          "tests": []
+        },
+        "ob": {
+          "tests": []
+        },
+        "os": {
+          "tests": []
+        },
+        "middle": {
+          "tests": []
+        },
+        "wt1_color": {
+          "tests": []
+        },
+        "wt2_color": {
+          "tests": []
+        },
+        "cross_ob": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "WT1 Cross Overbought on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "WT1 Cross Overbought"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "cross_ob_up": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "WT1 Cross Overbought (up) on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "WT1 Cross Overbought (up)"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "cross_ob_down": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "WT1 Cross Overbought (down) on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "WT1 Cross Overbought (down)"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "cross_os": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "WT1 Cross Oversold on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "WT1 Cross Oversold"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "cross_os_up": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "WT1 Cross Oversold (up) on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "WT1 Cross Oversold (up)"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "cross_os_down": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "WT1 Cross Oversold (down) on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "WT1 Cross Oversold (down)"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "x_above_ob": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "WT1-WT2 Cross Above OB on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "WT1-WT2 Cross Above OB"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "x_above_ob_up": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "WT1-WT2 Cross Above OB (WT1 up) on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "WT1-WT2 Cross Above OB (WT1 up)"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "x_above_ob_down": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "WT1-WT2 Cross Above OB (WT1 down) on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "WT1-WT2 Cross Above OB (WT1 down)"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "x_below_os": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "WT1-WT2 Cross Below OS on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "WT1-WT2 Cross Below OS"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "x_below_os_up": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "WT1-WT2 Cross Below OS (WT1 up) on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "WT1-WT2 Cross Below OS (WT1 up)"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "x_below_os_down": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "WT1-WT2 Cross Below OS (WT1 down) on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "WT1-WT2 Cross Below OS (WT1 down)"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "cross_ob_or_os": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "WT1 Cross OB or OS on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "WT1 Cross OB or OS"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "x_ob_or_os": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "WT1-WT2 Cross Above OB or Below OS on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "WT1-WT2 Cross Above OB or Below OS"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "in_ob": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "WT1 Currently Overbought"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "in_os": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "WT1 Currently Oversold"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "in_ob_or_os": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "WT1 Currently OB or OS"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "mid_up": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "WT1 Cross UP Middle Line on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "WT1 Cross UP Middle Line"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "mid_down": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "WT1 Cross DOWN Middle Line on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "WT1 Cross DOWN Middle Line"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        }
+      }
+    },
+    "I64": {
+      "shape": "line",
+      "synonyms": [
+        "Alpha Price Structure V2",
+        "price structure",
+        "swing high",
+        "swing low",
+        "break swing high",
+        "break swing low",
+        "SMI",
+        "Nic HH LL V4"
+      ],
+      "description": "Swing highs and lows from SMI crossing its signal, the swing being formed, and the close breaking the last swing high or low.",
+      "default_test": {
+        "form": "event_value",
+        "output": "break_high",
+        "op": "crosses_above",
+        "value": 0.5,
+        "within": 5
+      },
+      "outputs": {
+        "break_high": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Break Swing High on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Break Swing High"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "break_low": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Break Swing Low on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Break Swing Low"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "break_any": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Any Swing Breakout on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Any Swing Breakout"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "confirmed_high": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Confirmed Swing High on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Confirmed Swing High"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "confirmed_low": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Confirmed Swing Low on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Confirmed Swing Low"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "swing_high": {
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Close above the last swing high",
+                "lt": "Close below the last swing high"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the last swing high",
+                "crosses_below": "Close crosses below the last swing high"
+              }
+            },
+            {
+              "form": "value_pct_distance",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ]
+        },
+        "swing_low": {
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Close above the last swing low",
+                "lt": "Close below the last swing low"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the last swing low",
+                "crosses_below": "Close crosses below the last swing low"
+              }
+            },
+            {
+              "form": "value_pct_distance",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ]
+        },
+        "developing_price": {
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Close above the developing swing price",
+                "lt": "Close below the developing swing price"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the developing swing price",
+                "crosses_below": "Close crosses below the developing swing price"
+              }
+            },
+            {
+              "form": "value_pct_distance",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ]
+        },
+        "swing_state": {
+          "tests": [
+            {
+              "form": "state_category",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Developing swing is"
+              },
+              "defaults": {
+                "categories": "high"
+              }
+            },
+            {
+              "form": "event_category_change",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Developing swing changed (from → to)"
+              },
+              "defaults": {
+                "changes": "low>high"
+              }
+            }
+          ]
+        },
+        "high_unbroken": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Last swing high not broken yet",
+                "lt": "Last swing high already broken"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        }
+      }
+    },
+    "I65": {
+      "shape": "line",
+      "synonyms": [
+        "Alpha SMA Band",
+        "SMA percent band",
+        "SMA envelope",
+        "percent band",
+        "Nic SMA Percent Band"
+      ],
+      "description": "An SMA with bands a fixed percent above and below it; the close outside, inside, leaving and coming back into the band.",
+      "default_test": {
+        "form": "event_value",
+        "output": "back_in_from_below",
+        "op": "crosses_above",
+        "value": 0.5,
+        "within": 5
+      },
+      "outputs": {
+        "sma": {
+          "tests": [
+            {
+              "form": "value_pct_distance",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            },
+            {
+              "form": "state_level",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Close above SMA",
+                "lt": "Close below SMA"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above SMA",
+                "crosses_below": "Close crosses below SMA"
+              }
+            }
+          ]
+        },
+        "upper": {
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Close above the upper band",
+                "lt": "Close below the upper band"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the upper band",
+                "crosses_below": "Close crosses below the upper band"
+              }
+            },
+            {
+              "form": "value_pct_distance",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ]
+        },
+        "lower": {
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Close above the lower band",
+                "lt": "Close below the lower band"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the lower band",
+                "crosses_below": "Close crosses below the lower band"
+              }
+            },
+            {
+              "form": "value_pct_distance",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ]
+        },
+        "distance_pct": {
+          "tests": [
+            {
+              "form": "value",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ]
+        },
+        "above_upper": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Price Above Upper Band"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "below_lower": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Price Below Lower Band"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "outside": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Price Outside SMA Band"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "inside": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Price Inside SMA Band"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "leave_up": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Left the band upward on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Left the band upward"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "leave_down": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Left the band downward on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Left the band downward"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "leave_any": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Left the band on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Left the band"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "back_in_from_above": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Back inside from above on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Back inside from above"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "back_in_from_below": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Back inside from below on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Back inside from below"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "back_in_any": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Back inside the band on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Back inside the band"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        }
+      }
+    },
+    "I66": {
+      "shape": "osc",
+      "synonyms": [
+        "Alpha ATR Score",
+        "ATR score",
+        "ATR percentile",
+        "volatility rank",
+        "liquid",
+        "noisy",
+        "Nic ATR Score"
+      ],
+      "description": "The share of recent sessions whose ATR / close is above today's (high: calm, low: noisy) against an upper and a lower bound.",
+      "default_test": {
+        "form": "event_value",
+        "output": "cross_up_upper",
+        "op": "crosses_above",
+        "value": 0.5,
+        "within": 5
+      },
+      "outputs": {
+        "score": {
+          "tests": [
+            {
+              "form": "value",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ]
+            }
+          ]
+        },
+        "atr_ratio_pct": {
+          "tests": [
+            {
+              "form": "value",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ]
+        },
+        "upper": {
+          "tests": []
+        },
+        "lower": {
+          "tests": []
+        },
+        "below_lower": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "ATR Score Currently Below Lower"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "above_upper": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "ATR Score Currently Above Upper"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "outside": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "ATR Score Outside Bands"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "between": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "ATR Score Between Bands"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "cross_up_upper": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "ATR Score Cross Above Upper on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "ATR Score Cross Above Upper"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "cross_down_lower": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "ATR Score Cross Below Lower on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "ATR Score Cross Below Lower"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "cross_any": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "ATR Score Cross Any Band on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "ATR Score Cross Any Band"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "cross_down_upper": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "ATR Score Cross Below Upper on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "ATR Score Cross Below Upper"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "cross_up_lower": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "ATR Score Cross Above Lower on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "ATR Score Cross Above Lower"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        }
+      }
+    },
+    "I67": {
+      "shape": "osc",
+      "synonyms": [
+        "Alpha SMI Multitimeframe",
+        "SMI MTF",
+        "multi timeframe SMI",
+        "stochastic momentum index",
+        "Nic SMI V4"
+      ],
+      "description": "The SMI of three timeframes at once (1h, 4h and daily by default), each as of the bar's close, against Overbought and Oversold.",
+      "default_test": {
+        "form": "event_value",
+        "output": "x12_os_up",
+        "op": "crosses_above",
+        "value": 0.5,
+        "within": 5
+      },
+      "outputs": {
+        "smi1": {
+          "tests": [
+            {
+              "form": "value",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ]
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "with_output": "smi2",
+              "labels": {
+                "gt": "smi1 above smi2",
+                "lt": "smi1 below smi2"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smi2",
+              "labels": {
+                "crosses_above": "smi1 crosses above smi2",
+                "crosses_below": "smi1 crosses below smi2"
+              }
+            }
+          ]
+        },
+        "smi1_ema": {
+          "tests": []
+        },
+        "smi2": {
+          "tests": [
+            {
+              "form": "value",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ]
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "with_output": "smi3",
+              "labels": {
+                "gt": "smi2 above smi3",
+                "lt": "smi2 below smi3"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smi3",
+              "labels": {
+                "crosses_above": "smi2 crosses above smi3",
+                "crosses_below": "smi2 crosses below smi3"
+              }
+            }
+          ]
+        },
+        "smi2_ema": {
+          "tests": []
+        },
+        "smi3": {
+          "tests": [
+            {
+              "form": "value",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ]
+            }
+          ]
+        },
+        "smi3_ema": {
+          "tests": []
+        },
+        "smi1_ob": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +1 Overbought"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "smi1_os": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +1 Oversold"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "smi1_out": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +1 OB or OS"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "smi2_ob": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +2 Overbought"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "smi2_os": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +2 Oversold"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "smi2_out": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +2 OB or OS"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "smi3_ob": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +3 Overbought"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "smi3_os": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +3 Oversold"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "smi3_out": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +3 OB or OS"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "both_ob": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Both SMI Overbought"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "both_os": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Both SMI Oversold"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "both_out": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Both SMI OB or OS"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "all_ob": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "All 3 SMI Overbought"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "all_os": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "All 3 SMI Oversold"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "all_out": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "All 3 SMI OB or OS"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "x12_ob": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +1 cross SMI +2 ABOVE OB on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "SMI +1 cross SMI +2 ABOVE OB"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "x12_ob_up": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +1 cross SMI +2 ABOVE OB (up) on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "SMI +1 cross SMI +2 ABOVE OB (up)"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "x12_ob_down": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +1 cross SMI +2 ABOVE OB (down) on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "SMI +1 cross SMI +2 ABOVE OB (down)"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "x12_os": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +1 cross SMI +2 BELOW OS on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "SMI +1 cross SMI +2 BELOW OS"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "x12_os_up": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +1 cross SMI +2 BELOW OS (up) on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "SMI +1 cross SMI +2 BELOW OS (up)"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "x12_os_down": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +1 cross SMI +2 BELOW OS (down) on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "SMI +1 cross SMI +2 BELOW OS (down)"
+              },
+              "defaults": {
+                "value": 0.5
+              }
             }
           ]
         }

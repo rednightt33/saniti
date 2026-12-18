@@ -71,7 +71,7 @@ describe('transform references', () => {
     const a = resolveTransform({ kind: 'transform', fn: 'ma', of: { kind: 'indicator', indicator: 'I40', output: 'obv' } }, 'm', OPTS);
     const b = resolveTransform({ kind: 'transform', fn: 'ma', of: { kind: 'indicator', indicator: 'I40', output: 'obv', params: {} }, args: { ma: 'EMA', length: 20 } }, 'm', OPTS);
     expect(a.key).toBe(b.key);
-    expect(a.ref).toEqual({ kind: 'transform', fn: 'ma', of: { kind: 'indicator', indicator: 'I40', params: {}, output: 'obv' }, args: { ma: 'EMA', length: 20 } });
+    expect(a.ref).toEqual({ kind: 'transform', fn: 'ma', of: { kind: 'indicator', indicator: 'I40', params: { ma_type: 'SMA', ma_length: 14, bb_mult: 2 }, output: 'obv' }, args: { ma: 'EMA', length: 20 } });
     expect([a.historyClass, a.comparableWith, a.unit]).toEqual(['cumulative', null, 'volume']);   // OBV is a volume quantity, not a level (scaling probe)
   });
   it('computes on the full series: hi52 = pct_distance(rolling_max(high, 252)) equals (close / 252-bar high - 1) x 100', () => {

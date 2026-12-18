@@ -1,0 +1,250 @@
+{
+ "agent": "E",
+ "findings": [
+  {
+   "id": "E-01",
+   "area": "Screener: More filters / quick filter popover, Market cap Min and Max fields",
+   "title": "Typing a Min above the old Max, then raising the Max, leaves the fields showing one range and the filter, count and run using another",
+   "severity": "major",
+   "status": "VERIFIED",
+   "what_is_wrong": "The Market cap Min/Max fields check each bound against the STORED other bound, not against what the other field now says. If the user first types a Min that is above the current Max (a normal way to move a range up, for example Small 1-10T to 100-300T by typing Min first), the Min is refused ('The Min is above the Max.'), the filter keeps the old range, and the refused value stays typed in the field. When the user then raises the Max (300), the Max is accepted, but the Min field is never committed again. The Min field keeps showing 100 (and keeps a stale invalid flag even though 100 < 300), while the filter, the group title, the quick filter, the chip, the universe count and the run all use Min 1. The mirror case (Max typed below the old Min, then Min lowered) leaves Max showing 0.5 while the filter keeps Max 300.",
+   "expected": "The fields and the filter agree: after Min 100 and Max 300 are both typed, the filter is 100-300T (27 of 94), or, if the page cannot accept it, the field that is not applied says so. The refused flag clears once the pair is valid. The ledger finding says 'its chip, the count and the run agree' and 'a Min above the Max refused'.",
+   "actual": "1440x950, ?mcap=1: Small bucket (1-10T, 6 stocks). Type Min=100, Tab: Min invalid, count stays 6. Type Max=300, Tab: fields read Min 100 / Max 300, Min field validity false (stale), but the group title reads '1-300T', the quick filter 'Market Cap 1-300T', the count '62 of 94', and Screen now lists 62 instruments including stocks far below 100T. Typing Max first and then Min gives 100-300T and 27 stocks. Same on the 900 popover and the 390 popover.",
+   "evidence": [
+    "verification/mcap/check_20261215/shots/E-screener-order-1-min100-1440.png",
+    "verification/mcap/check_20261215/shots/E-screener-order-2-max300-1440.png",
+    "verification/mcap/check_20261215/shots/E-screener-order-3-run-1440.png",
+    "verification/mcap/check_20261215/shots/E-screener-order-2-max300-900.png",
+    "verification/mcap/check_20261215/shots/E-screener-order-2-max300-390.png",
+    "verification/mcap/check_20261215/E/results/screener_order.txt",
+    "verification/mcap/check_20261215/E/results/screener_order_run.txt",
+    "apps/edge-bff/screener/src/universe-ui.ts:472-478 (capmin/capmax branch: next is built from the stored range r, a refused bound is not re-committed when the other field changes, setCustomValidity is not cleared on the other field's commit)",
+    "verification/mcap/check_20261215/E/results/screener_order_working_tree_patch.txt"
+   ],
+   "repro_steps": [
+    "cd apps/edge-bff/screener && npx vite build --mode smoke --outDir dist-smoke-e",
+    "node verification/mcap/check_20261215/E/screener_order.mjs  (real keyboard typing at 1440, 900, 390; prints min/max/valid/qf/count per step)",
+    "node verification/mcap/check_20261215/E/screener_order_run.mjs  (end to end: the run lists 62, the fields read 100-300)"
+   ],
+   "suspected_root_cause": "onUniverseField validates a typed bound only against the filter's stored range (capRangeOf(U.filters)), so a bound that is invalid at the moment it is typed is dropped from state but kept in the input; the sibling field's later commit builds its range from the stored (old) bound, and nothing re-reads the refused field. The input's custom validity is only reset by that same input's own next edit.",
+   "general_class": "Two-field range inputs that validate each field against stored state instead of the pair as typed: order of typing changes the result and the visible fields diverge from the applied filter. Any other Min/Max pair of the Screener (Liquidity Avg value / Price, metric filters) with a cross check would share it; here only the market cap pair has the cross check.",
+   "proposed_fix_layer": "Screener page, universe-ui.ts onUniverseField: on a commit of either bound, read BOTH fields' current values, validate the pair, apply the pair (or refuse the pair), and clear the custom validity of both; add a smoke step to m54_market_cap.mjs for 'Min typed first above the old Max, then Max'.",
+   "status_note": "Same mechanism as check finding D-03 of another agent of this round: an uncommitted patch for it (comment 'EXEC-MCAP check D-03', universe-ui.ts updateUniverseLight, +7 lines) appeared in the working tree while I worked. The measurements and screenshots above are from my first build (before the patch). I rebuilt once from the working tree and re-ran the same typing: the fields now follow the applied range (after Max=300 the Min field reads 1, not 100, valid, count 62), so the divergence is gone, but the user's typed Min=100 is silently replaced by the old Min 1 instead of being applied or kept visible as refused; the user must type it again. Not tested by anyone else yet."
+  },
+  {
+   "id": "E-02",
+   "area": "Sector: Pair matrix window (pmM) at 390x844, window table rule T2",
+   "title": "At 390 px the pair list of the Pair matrix window shows its last row cut by 4 px (not whole rows); the same on the older basis, so not caused by EXEC-MCAP",
+   "severity": "minor",
+   "status": "VERIFIED",
+   "what_is_wrong": "UI_TABLES_LAYOUT T2 says a list that scrolls shows only whole rows (last row bottom minus list bottom within +-0.5 px). At 390x844 the left list of the pmM window (.xv-lb) scrolls (clientHeight 330, scrollHeight 416), its rows are not grown (--rh empty), and the 10th row ends 4.00 px below the list bottom (row 30 px).",
+   "expected": "Last row in view ends at the list bottom within 0.5 px at every size (T2; the Sector windows are listed 'yes' for T2 in UI_TABLES_LAYOUT section 5).",
+   "actual": "cut = +4.00 px at 390x844, identical with ?basis=adv (the older traded-value basis) and with ?tv=0, so the market cap change does not cause it. tests/look/windows.mjs XW-2/3 measures T2 at 1440 only; 1440 and 900 pass.",
+   "evidence": [
+    "verification/mcap/check_20261215/E/results/sector_check_1440_900_390.json (card pmM, tag 390, measures)",
+    "verification/mcap/check_20261215/E/sector_pmM_390.mjs (prints box, clientH, scrollH, rows, rowH, lastBottom, listBottom, cut for both bases)",
+    "verification/mcap/check_20261215/shots/E-sector-window-pmM-mc-390.png",
+    "verification/mcap/check_20261215/shots/E-sector-window-pmM-adv-390.png",
+    "apps/edge-bff/sector/src/xv.ts:384-397 (fitRows: rows grow to whole rows from the box height; for the .xv-lb list at 390 the measured --rh stays empty while the list scrolls, the .xv-tw table box is fitted to 36.25 px rows)"
+   ],
+   "repro_steps": [
+    "Build E/sector (see E/sector/vite.config.mjs) and run node verification/mcap/check_20261215/E/sector_pmM_390.mjs"
+   ],
+   "suspected_root_cause": "Not confirmed in code (SUSPECTED): at the stacked 390 layout the .xv-lb list scrolls (330 px box, 416 px of rows) but its rows are not grown to a whole number (--rh empty), while the second table box (.xv-tw) is fitted exactly. Only the measurement is VERIFIED.",
+   "general_class": "Window tables checked at 1440 only by the look check; a narrow size is not measured (T2 at 390).",
+   "proposed_fix_layer": "Sector page xv.ts fitRows for lists inside stacked windows, plus a 390 step in tests/look/windows.mjs XW-2/3. Outside EXEC-MCAP scope; record rather than fix with the EXEC-MCAP round."
+  },
+  {
+   "id": "E-03",
+   "area": "Sector: Market map window, Tile size 'Value traded' disabled on an older file",
+   "title": "The reason a disabled 'Value traded' choice gives is only in a title tooltip: not reachable by keyboard or on a phone",
+   "severity": "nit",
+   "status": "VERIFIED",
+   "what_is_wrong": "On a day file without value_20d the choice is a disabled button whose reason ('Value traded is not in this publication yet: the next publisher run adds it') is only its title attribute. A disabled button takes no focus and a phone has no hover, so at 390 px and for keyboard users the choice looks greyed with no visible reason.",
+   "expected": "The ledger says 'disabled with its reason'; the reason should be readable where the choice is (visible text or a tip that opens on focus or tap).",
+   "actual": "Button data-v=val is disabled with title set at 1440, 900 and 390; no visible text names the reason (E-sector-map-weight-mc-notv-390.png shows a greyed 'Value traded' only).",
+   "evidence": [
+    "verification/mcap/check_20261215/E/results/sector_map.txt (step val-button: disabled true, title = the reason, for tags 1440, 900, 390)",
+    "verification/mcap/check_20261215/shots/E-sector-map-weight-mc-notv-1440.png",
+    "verification/mcap/check_20261215/shots/E-sector-map-weight-mc-notv-390.png",
+    "apps/edge-bff/sector/src/xv-ov.ts:201 (seg(... hasTv ? '' : W.mk.noTv, !hasTv)), apps/edge-bff/sector/src/xv.ts:769-770 (title + disabled only), words.ts:157"
+   ],
+   "repro_steps": [
+    "Open the Sector page built by E/sector/main.ts with ?tv=0, open the Industrials market map window, hover or Tab to 'Value traded'"
+   ],
+   "suspected_root_cause": "The shared seg() helper carries a disabled choice's reason in title only.",
+   "general_class": "A disabled control whose reason lives in a title tooltip (the Screener's disabled quick filters and the Add column picker use the same pattern, the latter shows 'not available' as visible text).",
+   "proposed_fix_layer": "Sector seg() helper or the window rail: a visible one-line note under the rail when a choice is disabled. Recorded design decision wording is 'disabled with its reason', so ask the user whether hover-only is accepted."
+  },
+  {
+   "id": "E-04",
+   "area": "Naming across the three pages",
+   "title": "The same quantity is named 'market cap', 'Mkt cap' and 'market capitalisation' on different pages, and several Sector labels still say only 'weight'",
+   "severity": "nit",
+   "status": "VERIFIED",
+   "what_is_wrong": "Screener: filter 'Market cap', picker 'Market cap', column header 'Mkt cap' (the picker's search for 'mkt' finds nothing, 'cap' and 'market' do). Overview: 'size: market cap' (overview/src/model.ts:35). Sector: the publisher's label 'market capitalisation' (apps/terminal-publisher/sector.py:78) in chart subtitles and tooltips, while the rail says 'Weight', the Rotation tab says 'size = weight', 'the 10 largest by weight' and the Pair windows 'size = weight' without naming market cap. The Sector reader has to know 'weight' now means market cap; the Overview and Screener use a different spelling than the Sector.",
+   "expected": "One name for one quantity ('market cap'), and a label that names the basis wherever the figure is a market cap (the finding: 'the labels naming market cap').",
+   "actual": "See above; measured on the market-cap files with all five Sector tabs and 22 windows (results/sector_labels.txt). No clipping or overlap results from the naming; the Mkt cap header fits at 1440, 900 and 390.",
+   "evidence": [
+    "verification/mcap/check_20261215/E/results/sector_labels.txt",
+    "verification/mcap/check_20261215/E/results/screener_search.txt",
+    "verification/mcap/check_20261215/shots/E-sector-window-mkCard-1440.png",
+    "verification/mcap/check_20261215/shots/E-overview-mc-tile-1440.png",
+    "verification/mcap/check_20261215/shots/E-screener-mcap-11-mkt-cap-column-1440.png"
+   ],
+   "repro_steps": [
+    "node verification/mcap/check_20261215/E/sector_labels.mjs"
+   ],
+   "suspected_root_cause": "Labels were written per page; the Sector takes its words from the publisher's BASIS_LABELS, the Overview from its own table, the Screener from its own catalog entry.",
+   "general_class": "One concept with several page-local labels; no shared glossary.",
+   "proposed_fix_layer": "Words only (publisher BASIS_LABELS, Overview SIZE_BASIS, Screener catalog/column label, Sector static 'weight' phrases); ask the user which single wording."
+  },
+  {
+   "id": "E-05",
+   "area": "Screener vs Sector/Overview: how the same market cap is written",
+   "title": "The Screener writes a market cap as '4.60T', '63.6T', '317T', '5,131T' (three significant digits), the Sector and Overview as 'Rp 4.60T', 'Rp 317.00T' (shared rp(), two decimals at T)",
+   "severity": "nit",
+   "status": "VERIFIED",
+   "what_is_wrong": "The Mkt cap column and the preview use the Screener's own compact style (no Rp prefix in the column, decimals drop with size, thousands comma above 1,000T); shared/fmt.ts rp() writes 'Rp 111.70T' with two decimals. A user who reads the same stock on two pages sees two shapes of the same number. In the column the decimal points do not line up (4.60T over 63.6T over 317T).",
+   "expected": "Numbers on every EDGE page are the shared ones (EXEC-UI-CONSISTENCY decision 7, quoted in overview/tests/model.test.ts), or the difference is a recorded decision.",
+   "actual": "Screener column cells (E-screener-mcap-column-all-rows-1440.png): 5,131T, 2,940T, ..., 317T, 63.6T, 4.60T. Overview tile read-out: 'Rp 160.97T'. The Screener's Avg value column already uses its own style, so this follows that column rather than the shared rp().",
+   "evidence": [
+    "verification/mcap/check_20261215/shots/E-screener-mcap-column-all-rows-1440.png",
+    "verification/mcap/check_20261215/shots/E-overview-mc-tile-1440.png",
+    "verification/mcap/check_20261215/E/results/screener_variants.json (step col-default)",
+    "apps/edge-bff/shared/fmt.ts:35-40 (rp), overview/src/model.ts:37 (sizeText)"
+   ],
+   "repro_steps": [
+    "node verification/mcap/check_20261215/E/screener_variants.mjs"
+   ],
+   "suspected_root_cause": "The column reuses the Screener's money formatter used by Avg value.",
+   "general_class": "A page-local number formatter next to the shared one.",
+   "proposed_fix_layer": "Decision first (the user), then the Screener formatter; no data change."
+  }
+ ],
+ "checked_ok": [
+  {
+   "what": "Screener without market caps (publication of today): Market Cap quick filter is disabled with the catalog reason and is hidden at every size by design (.qf[aria-disabled=true]{display:none}, screener.css:606); More filters has no Market cap group; 'Not available yet' count 13 and lists 'Market cap' with its reason; Add column lists 'Market cap - not available' greyed; the preview has no Fundamentals block; no sideways scroll, no console error at 1440, 900, 390",
+   "evidence": [
+    "verification/mcap/check_20261215/shots/E-screener-nomcap-09-not-available-1440.png",
+    "verification/mcap/check_20261215/shots/E-screener-nomcap-10-add-column-390.png",
+    "verification/mcap/check_20261215/shots/E-screener-nomcap-preview-1440.png",
+    "verification/mcap/check_20261215/E/results/screener_check.json",
+    "verification/mcap/check_20261215/E/results/screener_nomcap_preview.txt"
+   ]
+  },
+  {
+   "what": "Screener with ?mcap=1: quick filter on; at 1440 it opens More filters at the Market cap group, at 900 and 390 its popover (inside the viewport: x 226-586 at 900, x 24-382 at 390; no clipped or overlapping text); the five buckets read 'Mega > 200T / Big 50-200T / Mid 10-50T / Small 1-10T / Micro < 1T', fill Min/Max (200|, 50|200, 10|50, 1|10, |1), mark exactly one pressed (aria-pressed), and the quick filter reads Mega/Big/Mid/Small/Micro unclipped; counts 34/29/15/6/0 of 94",
+   "evidence": [
+    "verification/mcap/check_20261215/shots/E-screener-mcap-04-cap-group-1440.png",
+    "verification/mcap/check_20261215/shots/E-screener-mcap-02-qf-click-390.png",
+    "verification/mcap/check_20261215/shots/E-screener-bucket-Big-390.png",
+    "verification/mcap/check_20261215/shots/E-screener-mcap-05-cap-big-900.png",
+    "verification/mcap/check_20261215/E/results/screener_variants.json (steps bucket)"
+   ]
+  },
+  {
+   "what": "Min only, Max only and decimal ranges set one filter and read '< 5T', '0.5-2.5T', '> 0.5T' in the quick filter, group title and nav; the Cap icon exists only while the filter is set, its title/aria-label name the range ('Market cap > 0.5T: change it in More filters'); the chip, the count, the quick filter and the run agree for bucket picks (Small: 6, run 6)",
+   "evidence": [
+    "verification/mcap/check_20261215/E/results/screener_variants.json (steps range, icon)",
+    "verification/mcap/check_20261215/shots/E-screener-mcap-08-chip-1440.png",
+    "verification/mcap/check_20261215/shots/E-screener-range-0.5-2.5-1440.png"
+   ]
+  },
+  {
+   "what": "A Min above the Max is refused at the field (native validation bubble 'The Min is above the Max.', field invalid, count unchanged) when the Min is typed against a stored Max (but see E-01 for the order problem)",
+   "evidence": [
+    "verification/mcap/check_20261215/shots/E-screener-mcap-07-cap-min-above-max-1440.png",
+    "verification/mcap/check_20261215/shots/E-screener-mcap-07-cap-min-above-max-390.png",
+    "verification/mcap/check_20261215/E/results/screener_check.json (state min>max)"
+   ]
+  },
+  {
+   "what": "Reset universe, Clear all and the page Reset all remove the Market cap filter (quick filter 'All', count 94, no Cap icon, Min/Max empty, no bucket pressed)",
+   "evidence": [
+    "verification/mcap/check_20261215/E/results/screener_reset.txt"
+   ]
+  },
+  {
+   "what": "More filters group list: a click on Market cap marks it and brings its section to the top at 1440x950, 1440x650, 1100x800 and 900x900; no scroll jump after a bucket press once the smooth scroll has settled (an earlier apparent 27 px jump was the smooth-scroll animation still running in my own script and was dropped)",
+   "evidence": [
+    "verification/mcap/check_20261215/E/results/screener_nav.txt",
+    "verification/mcap/check_20261215/E/results/screener_jump6.txt"
+   ]
+  },
+  {
+   "what": "Add column: 'Market cap' (from the stock list) is offered with ?mcap=1; found by 'cap' and 'market'; the column 'Mkt cap' lands right after 'Avg value'; header sort descending then ascending with aria-sort; cells match the preview ('Rp 4.60T' = the row's 4.60T) at 1440, 900, 390; at 390 the table pane scrolls inside itself (649 px in 356 px) and the document does not (scrollWidth 390)",
+   "evidence": [
+    "verification/mcap/check_20261215/shots/E-screener-mcap-11-mkt-cap-column-1440.png",
+    "verification/mcap/check_20261215/shots/E-screener-mcap-11-mkt-cap-column-900.png",
+    "verification/mcap/check_20261215/shots/E-screener-mcap-column-scrolled-390.png",
+    "verification/mcap/check_20261215/shots/E-screener-mcap-14-preview-390.png",
+    "verification/mcap/check_20261215/E/results/screener_variants.json (steps col-sort-1/2, table-pane)"
+   ]
+  },
+  {
+   "what": "No sideways scroll (document scrollWidth <= innerWidth) and no console or page error in any measured Screener state, without and with ?mcap=1, at 1440x950, 900x900 and 390x844",
+   "evidence": [
+    "verification/mcap/check_20261215/E/results/screener_check.json (every state: side false, errors [])"
+   ]
+  },
+  {
+   "what": "Sector Market map window: Tile size 'Weight' then 'Value traded' re-sizes the tiles (subtitle 'size = weight (market capitalisation)' then 'size = value traded (20-day average)'), 'Weight' returns; on day files without value_20d 'Value traded' is disabled with the reason and a click leaves 'Weight' on; tile labels stay inside their tiles (SVG bbox check; 54-70 tiles with 35 stocks per industry; one label of a 23 px high tile at 900 ends 0.7 px above its tile, ignored as sub-pixel) and the group labels stay inside the map once the window has settled (sector_map3: right edge 1406.7 of 1415 at 1440; sector_map2 flagged \"Industrials industry A\" twice while the window was still opening); no sideways scroll at the three sizes",
+   "evidence": [
+    "verification/mcap/check_20261215/shots/E-sector-map-weight-mc-1440.png",
+    "verification/mcap/check_20261215/shots/E-sector-map-valuetraded-mc-1440.png",
+    "verification/mcap/check_20261215/shots/E-sector-map-weight-mc-notv-390.png",
+    "verification/mcap/check_20261215/E/results/sector_map.txt",
+    "verification/mcap/check_20261215/E/results/sector_map2.txt",
+    "verification/mcap/check_20261215/E/results/sector_map3.txt"
+   ]
+  },
+  {
+   "what": "Sector windows (22 windows x 3 sizes, E/sector fixture on market-cap files): no header on more than two lines or cut, no row on more than two lines, no sideways scroll, no console error; every table the page's own T1 helper measures has gap spread <= 0.1 px; T2 whole rows hold at 1440 and 900 and at 390 except E-02; with market cap the stock tables of the Industrials map window and rsD fit their box where the old header ('20-day average traded value') made them wider than the box",
+   "evidence": [
+    "verification/mcap/check_20261215/E/results/sector_check_1440_900_390.json",
+    "verification/mcap/check_20261215/E/results/sector_check_1440_basis_adv.json",
+    "verification/mcap/check_20261215/shots/E-sector-window-mkCard-1440.png",
+    "verification/mcap/check_20261215/shots/E-sector-window-rcCard-1440.png",
+    "verification/mcap/check_20261215/shots/E-sector-window-rsD-1440.png",
+    "verification/mcap/check_20261215/shots/E-sector-window-brD-390.png"
+   ]
+  },
+  {
+   "what": "Sector labels name the basis from the file: 'Tile size = market capitalisation', 'Basket weighted by market capitalisation', tooltip 'Market capitalisation Rp 177.99T', column header 'Market cap' (all five tabs and windows)",
+   "evidence": [
+    "verification/mcap/check_20261215/E/results/sector_labels.txt",
+    "verification/mcap/check_20261215/shots/E-sector-mkcard-mc-390.png"
+   ]
+  },
+  {
+   "what": "Overview (made-up files in the publisher's shapes, size_basis market_cap): the Market map bar reads '45 stocks - size: market cap' unclipped and on one line at 1440 and 900 (at 390 the bar is 62 px high because the Metric buttons wrap; the label itself is one line, no cut, no overlap), the tile read-out's Size row is 'Rp 160.97T' (older basis: 'Rp 508.5B/day', '20-day average value traded'); no sideways scroll or console error",
+   "evidence": [
+    "verification/mcap/check_20261215/shots/E-overview-mc-1440.png",
+    "verification/mcap/check_20261215/shots/E-overview-mc-900.png",
+    "verification/mcap/check_20261215/shots/E-overview-mc-390.png",
+    "verification/mcap/check_20261215/shots/E-overview-mc-tile-1440.png",
+    "verification/mcap/check_20261215/shots/E-overview-adv-1440.png",
+    "verification/mcap/check_20261215/E/results/overview_check.txt"
+   ]
+  }
+ ],
+ "cannot_tell": [
+  {
+   "what": "A Mkt cap column cell for a stock without a market cap ('-' in the column, the sort position of empty cells) and the effect of the filter on stocks without a cap",
+   "why": "The Screener fixture gives every one of its 94 stocks a cap (tests/fixture/data.ts), so no empty cell can be drawn; covered only by the m54 smoke text and the worker tests. Check on the beta with a real publication."
+  },
+  {
+   "what": "The Overview and Sector pages on real published files (real stock count 862, real market caps, real tile layout)",
+   "why": "No saved Overview or Sector fixture data exist in the repository or the sandbox (tests/fixture/data is not committed; the Overview needs a database rehearsal, tests/fixture/save.py). I used made-up files in the publisher's shapes (E/overview/main.ts, E/sector/main.ts; the Sector one also at 35 stocks per industry, about 1,000 stocks). Visual layout with real names and caps is unverified."
+  },
+  {
+   "what": "T1 and T2 of the Screener results table and the new column",
+   "why": "UI_TABLES_LAYOUT section 5 records them as 'not measured' until the Screener's page-wide audit (EXEC-UD188-PANELS); I did not treat their absence as a finding."
+  },
+  {
+   "what": "Dark theme, other browsers (the min>max native validation bubble is Chromium's own UI), and the live shell frame (the Sector/Overview pages are shown 56 px narrower inside the shell at 1440)",
+   "why": "Not part of the ordered sizes; Playwright Chromium only."
+  }
+ ]
+}

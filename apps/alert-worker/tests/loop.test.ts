@@ -1,0 +1,117 @@
+/* EXEC-TERMINAL-ALERTS A5: the worker end to end on the look-ahead gate's market (backtest-worker tests/lookahead/
+   fixture.ts: daily bars and broker rows), with terminal-api and Redis replaced by fakes:
+   - the exchange (sites.ts): a worker without a feed asks for it (resend); a feed replaces the last one; an alert it
+     cannot read is held with its error and never read; firings wait until acknowledged; a definition edited in edge-bff
+     takes edge-bff's state, the worker keeps its own otherwise;
+   - a price alert: nothing on the first reading, then the live D bar from Redis joined by its link fires once per bar;
+     a live bar whose link does not reach the published bars is not read;
+   - a Flow alert: three data dates published at once fire day by day with their data dates (UD329 2A);
+   - a drawing condition follows its drawing: a new geometry in the feed is read at once. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { brokerColumns, head, market } from '../../backtest-worker/tests/lookahead/fixture.ts';
+import { Evaluator } from '../src/loop.ts';
+import { openOfKey } from '../src/live.ts';
+import type { LiveBar } from '../src/live.ts';
+import type { History, HistorySource, LiveSource } from '../src/market.ts';
+import { Sites } from '../src/sites.ts';
+
+const M = market(), A = M.stocks[0], CLS = { AA: 'Institutional-heavy', BK: 'Retail-heavy', SQ: 'Institutional-heavy', YP: 'Retail-heavy', XL: 'Mixed' };
+const ID = (k: number) => `a_${String(k).padStart(20, '0')}`;
+
+class FakeHistory implements HistorySource {
+  through = 500;
+  history(ticker: string, tf: string, flow: boolean): Promise<History | null> {
+    const t = ticker === 'IHSG' ? M.ihsg : M.stocks.find(s => s.ticker === ticker);
+    if (!t || tf !== 'D') return Promise.resolve(null);
+    const h = head(t, this.through), last = h.dates[h.dates.length - 1];
+    return Promise.resolve({ dates: h.dates, bars: h.bars, generated: `g${this.through}`,
+      broker: flow && M.rows[ticker] ? { columns: brokerColumns(M.rows[ticker].filter(r => r.d <= last)) } : null });
+  }
+  classification() { return Promise.resolve(CLS) }
+}
+class FakeLive implements LiveSource {
+  bars: LiveBar[] = [];
+  read(tf: string, ticker: string) { return Promise.resolve(tf === 'D' && ticker === A.ticker ? this.bars : []) }
+}
+const nextDay = (d: string) => { let t = Date.parse(d + 'T00:00:00Z') + 86400000; while ([0, 6].includes(new Date(t).getUTCDay())) t += 86400000; return new Date(t).toISOString().slice(0, 10) };
+const liveBar = (key: string, prevKey: string, c: number, linked = true): LiveBar =>
+  ({ b: openOfKey(key) + 9 * 3600, key, o: c, h: c * 1.01, l: c * 0.99, c, v: 1000, closedMs: null, p: linked ? openOfKey(prevKey) + 9 * 3600 : null, seq: 1 });
+
+function setup() {
+  const hist = new FakeHistory(), live = new FakeLive(), sites = new Sites();
+  let now = Date.parse(A.dates[hist.through - 1] + 'T17:00:00+07:00');
+  const ev = new Evaluator(sites, hist, live, { now: () => now });
+  return { hist, live, sites, ev, at: (ms: number) => { now = ms }, now: () => now };
+}
+const priceAlert = (k: number, value: number, trigger = 'bar') => ({ alert_id: ID(k), ticker: A.ticker, timeframe: '1D', trigger, state: null,
+  conditions: [{ kind: 'test', test: { kind: 'state', lhs: { kind: 'price', field: 'close' }, op: 'gt', rhs: { value } } }] });
+
+test('the exchange: resend without a feed, an unreadable alert held, firings kept until acknowledged', async () => {
+  const { sites, ev } = setup();
+  assert.equal(sites.exchange('beta', 'v0', null, []).resend, true);
+  sites.exchange('beta', 'v1', [priceAlert(1, 1), { ...priceAlert(2, 1), conditions: [{ kind: 'test', test: { kind: 'state' } }] }, { alert_id: 'bad' }], []);
+  assert.deepEqual(sites.counts().beta, { alerts: 2, unreadable: 1, pending: 0 });
+  const r = await ev.cycle();
+  assert.equal(r!.alerts, 1);
+  assert.equal(sites.exchange('beta', 'v1', null, []).resend, false);
+  assert.equal(sites.exchange('live', 'v1', null, []).resend, true, 'each site apart');
+});
+
+test('a price alert: the first reading fires nothing closed; the live D bar joined by its link fires once per bar', async () => {
+  const { hist, live, sites, ev } = setup();
+  const last = A.dates[hist.through - 1], close = A.bars.C[hist.through - 1] as number;
+  sites.exchange('beta', 'v1', [priceAlert(3, close * 0.5)], []);
+  await ev.cycle();
+  let out = sites.exchange('beta', 'v1', null, []);
+  assert.equal(out.firings.length, 0);
+  assert.equal((out.states[ID(3)] as { seen?: string }).seen, last);
+  // a live bar whose link is unknown is not joined: nothing read
+  live.bars = [liveBar(nextDay(last), last, close * 2, false)];
+  await ev.cycle();
+  assert.equal(sites.exchange('beta', 'v1', null, []).firings.length, 0);
+  live.bars = [liveBar(nextDay(last), last, close * 2)];
+  await ev.cycle();
+  out = sites.exchange('beta', 'v1', null, []);
+  assert.deepEqual(out.firings.map(f => [f.alert_id, f.bar_time, f.late, f.values.close]), [[ID(3), nextDay(last), false, close * 2]]);
+  await ev.cycle();
+  const again = sites.exchange('beta', 'v1', null, [out.firings[0].firing_id]);
+  assert.equal(again.firings.length, 0, 'acknowledged, and the bar does not fire twice');
+});
+
+test('a Flow alert: three data dates published at once fire day by day, each with its data date', async () => {
+  const { hist, sites, ev, at } = setup();
+  const flowAlert = { alert_id: ID(4), ticker: A.ticker, timeframe: '1D', trigger: 'bar', state: null,
+    conditions: [{ kind: 'test', test: { kind: 'value', metric: { kind: 'transform', fn: 'change', of: { kind: 'flow', metric: 'FL01', output: 'buy' }, args: { bars: 1 } }, op: 'gt', value: -1e18 } }] };
+  sites.exchange('beta', 'v1', [flowAlert], []);
+  assert.equal(sites.alerts('beta')[0].error, undefined, JSON.stringify(sites.alerts('beta')[0].error));
+  assert.equal(sites.alerts('beta')[0].reads_flow, true);
+  await ev.cycle();
+  assert.equal(sites.exchange('beta', 'v1', null, []).firings.length, 0, 'the first reading reads nothing published before');
+  hist.through = 503;
+  at(Date.parse(A.dates[502] + 'T19:00:00+07:00'));
+  await ev.cycle();
+  const out = sites.exchange('beta', 'v1', null, []);
+  const rows = new Set(M.rows[A.ticker].map(r => r.d)), expect = A.dates.slice(500, 503).filter(d => rows.has(d));
+  assert.ok(expect.length >= 1);
+  assert.deepEqual(out.firings.map(f => f.data_date), expect);
+});
+
+test('a drawing condition follows its drawing; an edit in edge-bff resets the state, a new geometry does not', async () => {
+  const { hist, live, sites, ev } = setup();
+  const last = A.dates[hist.through - 1], close = A.bars.C[hist.through - 1] as number;
+  const line = (price: number) => ({ id: 'h1', type: 'horizontal-line', points: [{ time: A.dates[10], price }] });
+  const alert = (price: number, op = 'gt') => ({ alert_id: ID(5), ticker: A.ticker, timeframe: '1D', trigger: 'bar', state: { v: 1, seen: '1999-01-01' },
+    conditions: [{ kind: 'drawing', subject: { kind: 'price', field: 'close' }, op, drawing: { set_id: 'chart', drawing_id: 'h1' }, geometry: line(price) }] });
+  live.bars = [liveBar(nextDay(last), last, close)];
+  sites.exchange('beta', 'v1', [alert(close * 2)], []);
+  await ev.cycle();
+  assert.equal(sites.exchange('beta', 'v1', null, []).firings.length, 0, 'the close is under the line');
+  const before = sites.alerts('beta')[0].state;
+  sites.exchange('beta', 'v2', [alert(close * 0.5)], []);          // the line moved under the price
+  assert.deepEqual(sites.alerts('beta')[0].state, before, 'the geometry is not the definition');
+  await ev.cycle();
+  assert.equal(sites.exchange('beta', 'v2', null, []).firings.length, 1);
+  sites.exchange('beta', 'v3', [alert(close * 0.5, 'lt')], []);     // edited: edge-bff's state
+  assert.deepEqual(sites.alerts('beta')[0].state, { v: 1, seen: '1999-01-01' });
+});

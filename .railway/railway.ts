@@ -17,7 +17,8 @@ export default defineRailway(() => {
   // 2026-11-09: 2 GB after an out-of-memory stop at 1 GB (user "Naikkan limit sementara ke 2 GB"; "Limit ram keep 2gb
   // dulu, nanti saya yg rubah"); recorded here 2026-11-15 from the live limit (ERRORS M455, Railway serviceInstanceLimits).
   // 2026-11-16: the live limit also holds 1 vCPU (set outside this file; recorded from `railway config plan`, no change)
-  Postgres.deploy = { limitOverride: { containers: { cpu: 1, memoryBytes: 2000000000 } } };
+  // 2026-12-15: 4 vCPU, set by the user in the dashboard for the STOCKBIT-DAILY-SPEED test and kept ("Biarkan 4 vCPU")
+  Postgres.deploy = { limitOverride: { containers: { cpu: 4, memoryBytes: 2000000000 } } };
   const postgresVolumeThQL = volume("postgres-volume-thQL", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "sfo", sizeMB: 50000 });
   const postgresVolume = volume("postgres-volume", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "sfo", sizeMB: 100000 });
   const stockbitUpdaterVolume = volume("stockbit-updater-volume", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "sfo", sizeMB: 50000 });
@@ -201,7 +202,27 @@ export default defineRailway(() => {
     healthcheck: "/ready",
     healthcheckTimeout: 120,
     replicas: { "sfo": 1 },
-    env: { PORT: preserve(), TERMINAL_ADMIN_KEY: preserve(), TERMINAL_BUCKET_ACCESS_KEY_ID: preserve(), TERMINAL_BUCKET_ENDPOINT: preserve(), TERMINAL_BUCKET_NAME: preserve(), TERMINAL_BUCKET_REGION: preserve(), TERMINAL_BUCKET_SECRET_ACCESS_KEY: preserve(), TERMINAL_DATABASE_URL: preserve(), TERMINAL_DB_PASSWORD: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_PROXY_SUBSCRIBER: preserve(), TERMINAL_SERVICE_KEY_BACKTEST_WORKER: preserve(), TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER: preserve(), TERMINAL_SERVICE_KEY_SCREENER_WORKER: preserve() },
+    env: { PORT: preserve(), TERMINAL_ADMIN_KEY: preserve(), TERMINAL_BUCKET_ACCESS_KEY_ID: preserve(), TERMINAL_BUCKET_ENDPOINT: preserve(), TERMINAL_BUCKET_NAME: preserve(), TERMINAL_BUCKET_REGION: preserve(), TERMINAL_BUCKET_SECRET_ACCESS_KEY: preserve(), TERMINAL_DATABASE_URL: preserve(), TERMINAL_DB_PASSWORD: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_PROXY_SUBSCRIBER: preserve(), TERMINAL_SERVICE_KEY_ALERT_WORKER: preserve(), TERMINAL_SERVICE_KEY_BACKTEST_WORKER: preserve(), TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER: preserve(), TERMINAL_SERVICE_KEY_SCREENER_WORKER: preserve() },
+  });
+  // EXEC-SYNC-15DES SY8 (the user 2026-12-16: "Pisah terminal-api sekarang, pekerja menyusul"; SY10 "Oke, proceed."):
+  // terminal-api-live, the live site's own terminal-api (LIVE_PROMOTION.md section 1a). Created empty 2026-12-16 with its
+  // variables (RAILWAY_CHANGELOG.md); the same code as terminal-api (apps/terminal-api), the same bucket and database (one
+  // copy of the data), its own database login (terminal_api_live_login, scripts/provision_terminal_logins.py) and keys.
+  // TERMINAL_ADMIN_KEY, TERMINAL_DB_PASSWORD, TERMINAL_PROXY_KEY: generated secrets of its own; TERMINAL_DATABASE_URL:
+  // terminal_api_live_login with ${{TERMINAL_DB_PASSWORD}} on ${{Postgres.PGHOST}}; TERMINAL_PROXY_SUBSCRIBER and the
+  // five TERMINAL_BUCKET_*: references to terminal-api's. No TERMINAL_SERVICE_KEY_<NAME>: the workers stay shared and
+  // keep calling terminal-api until their own split.
+  // Its source was connected by the user in the dashboard on 2026-12-16 (ERRORS M514; read back, RAILWAY_CHANGELOG.md);
+  // never `railway up` to it (LIVE_PROMOTION.md section 6). The user set its limits to 7 vCPU and 7 GB the same day.
+  // healthcheck "/ready" (timeout 120) set at the promotion of 2026-12-16 (`live` `2efd0af0`, the first code accepting
+  // its login; ERRORS M813). Since then edge-bff-live calls it (EDGE_TERMINAL_URL, TERMINAL_PROXY_KEY: references to it).
+  const terminalApiLive = service("terminal-api-live", {
+    source: github("rednightt33/saniti", { branch: "live", checkSuites: false, rootDirectory: "/apps/terminal-api" }),
+    build: { buildEnvironment: "V3", builder: "DOCKERFILE", dockerfilePath: "/apps/terminal-api/Dockerfile", watchPatterns: ["/apps/terminal-api/**"] },
+    healthcheck: "/ready",
+    healthcheckTimeout: 120,
+    deploy: { limitOverride: { containers: { cpu: 7, memoryBytes: 7000000000 } } },
+    env: { PORT: preserve(), TERMINAL_ADMIN_KEY: preserve(), TERMINAL_BUCKET_ACCESS_KEY_ID: preserve(), TERMINAL_BUCKET_ENDPOINT: preserve(), TERMINAL_BUCKET_NAME: preserve(), TERMINAL_BUCKET_REGION: preserve(), TERMINAL_BUCKET_SECRET_ACCESS_KEY: preserve(), TERMINAL_DATABASE_URL: preserve(), TERMINAL_DB_PASSWORD: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_PROXY_SUBSCRIBER: preserve() },
   });
   const feature04Worker = service("feature-04-worker", {
     source: github("rednightt33/saniti", { checkSuites: false, rootDirectory: "/" }),
@@ -233,6 +254,14 @@ export default defineRailway(() => {
     // (config.ts threadHeapMb: 412 MB at 2 GB). Railway bills the memory used, not the limit.
     deploy: { sleepApplication: true, limitOverride: { containers: { memoryBytes: 2000000000 } } },
   });
+  // EDGE alert worker (apps/alert-worker, EXEC-TERMINAL-ALERTS A5; created in M1 2026-12-17, the user's "Go M1"): CLI upload
+  // of the Dockerfile's COPY paths with apps/alert-worker/railway.json at the root (Dockerfile build, /health check, one
+  // replica: the feed and waiting firings are in memory), private network only. It reads terminal-api with its own service
+  // account (UD340 A, migration 20261217_012) and the live prices with idx-redis-worker's read-only user; edge-bff (the
+  // beta) reaches it with ALERT_WORKER_URL / ALERT_WORKER_KEY. Serving the live site too is UD341 (asked).
+  const alertWorker = service("alert-worker", {
+    env: { ALERT_FILE_ORIGIN: preserve(), ALERT_WORKER_KEY: preserve(), LIVE_REDIS_URL: preserve(), PORT: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_URL: preserve() },
+  });
   // EDGE Screener worker (apps/screener-worker, EXEC-SCREENER P3 a): built from GitHub main with the repository root as context
   // EXEC-BACKTEST-REVAMP K10 a (user 2026-11-15): a push to main is to deploy only once its GitHub checks pass (the
   // look-ahead gate among them, .github/workflows/backtest-lookahead.yml). Applied 2026-11-16 with the deploy after Gate 3
@@ -242,7 +271,9 @@ export default defineRailway(() => {
     build: { buildEnvironment: "V3", builder: "DOCKERFILE", dockerfilePath: "apps/screener-worker/Dockerfile",
       watchPatterns: ["/apps/screener-worker/**", "/apps/edge-bff/screener/src/core/**",
         "/apps/edge-bff/screener/scripts/build-screener-registry.mjs", "/apps/edge-bff/backtest/src/core/**",
-        "/apps/edge-bff/terminal/src/calc/**", "/apps/edge-bff/terminal/src/lab/**", "/apps/edge-bff/terminal/src/data/indRegistry.json",
+        "/apps/edge-bff/terminal/src/calc/**", "/apps/edge-bff/terminal/src/lab/**", "/apps/edge-bff/chartpatterns/src/**",   // EXEC-CHART-PATTERNS F4: the lab indicator I68's engine (not applied to the service yet: with the deploy's go)
+        "/apps/edge-bff/terminal/src/data/indRegistry.json",
+        "/apps/edge-bff/terminal/src/data/flowRegistry.json", "/apps/edge-bff/shared/broker-entries.ts",   // ERRORS M756 (UD272 A): every file the image copies
         "/apps/backtest-worker/src/terminal.ts", "/apps/backtest-worker/loader/**", "/apps/backtest-worker/scripts/build-registry.mjs"] },
     healthcheck: "/ready",
     healthcheckTimeout: 300,
@@ -251,6 +282,29 @@ export default defineRailway(() => {
     // wakes it (apps/edge-bff/app/wake.py)
     deploy: { restartPolicyType: "ALWAYS", limitOverride: { containers: { memoryBytes: 2750000000 } }, sleepApplication: true },
     env: { SCREENER_CACHE_BYTES: preserve(), SCREENER_CACHE_DIR: preserve(), SCREENER_CACHE_DIR_BYTES: preserve(), SCREENER_CAP_BUDGET_MS: preserve(), SCREENER_DEADLINE_MS: preserve(), SCREENER_DOWNLOAD_CONCURRENCY: preserve(), SCREENER_DOWNLOAD_RETRIES: preserve(), SCREENER_FILE_ORIGIN: preserve(), SCREENER_HTTP_TIMEOUT_MS: preserve(), SCREENER_MAX_CONDITIONS: preserve(), SCREENER_MAX_COUNTS: preserve(), SCREENER_MAX_CPU_MS: preserve(), SCREENER_MAX_FILE_BYTES: preserve(), SCREENER_MAX_INFLATED_BYTES: preserve(), SCREENER_MAX_METRIC_FILTERS: preserve(), SCREENER_MAX_REFRESH_BYTES: preserve(), SCREENER_MAX_REQUEST_BYTES: preserve(), SCREENER_MAX_RESPONSE_BYTES: preserve(), SCREENER_OWNER_CPU_MS: preserve(), SCREENER_OWNER_INFLIGHT: preserve(), SCREENER_PREVIOUS_GRACE_S: preserve(), SCREENER_QUEUE: preserve(), SCREENER_RETRY_BASE_MS: preserve(), SCREENER_THREADS: preserve(), SCREENER_THREAD_HEAP_MB: preserve(), SCREENER_WITHIN_MAX: preserve(), SCREENER_WORKER_KEY: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_URL: preserve() },
+  });
+  // EDGE pattern worker (apps/pattern-worker; EXEC-CHART-PATTERNS CP55 B, the user 2026-12-17: "B — Worker hanya untuk halaman
+  // Pattern Scan"): the Pattern Scan page's chart pattern scans, moved out of the screener-worker so the Screener's worker
+  // computes no pattern. DECLARED, NOT CREATED (RAILWAY_CHANGELOG.md 2026-12-17): creating it and connecting it to GitHub
+  // is the user's own action on Railway (ERRORS M514); every deploy waits for the user's go. Built from GitHub main with the
+  // repository root as context (as the screener-worker); its watch paths are every path its Dockerfile copies
+  // (scripts/tests/test_railway_ts_patterns.py). Private network only; edge-bff (the beta) reaches it with
+  // PATTERN_WORKER_URL / PATTERN_WORKER_KEY. Sleeps when idle: its /state poll pauses after PATTERN_IDLE_POLL_S without a
+  // request, and edge-bff's first call wakes it (app/wake.py); the hourly scan asks it only when the data changed.
+  // 2 GB proposed, not measured (apps/pattern-worker/README.md "Configuration").
+  const patternWorker = service("pattern-worker", {
+    source: github("rednightt33/saniti", { checkSuites: false, rootDirectory: "/" }),
+    build: { buildEnvironment: "V3", builder: "DOCKERFILE", dockerfilePath: "apps/pattern-worker/Dockerfile",
+      watchPatterns: ["/apps/pattern-worker/**", "/apps/edge-bff/chartpatterns/src/**",
+        "/apps/screener-worker/package.json", "/apps/screener-worker/src/**", "/apps/edge-bff/screener/src/core/**",
+        "/apps/edge-bff/backtest/src/core/**", "/apps/edge-bff/terminal/src/calc/**", "/apps/edge-bff/terminal/src/lab/**",
+        "/apps/edge-bff/terminal/src/data/flowRegistry.json", "/apps/edge-bff/terminal/src/data/indRegistry.json",
+        "/apps/edge-bff/shared/broker-entries.ts", "/apps/backtest-worker/src/terminal.ts", "/apps/backtest-worker/loader/**"] },
+    healthcheck: "/ready",
+    healthcheckTimeout: 300,
+    replicas: { "sfo": 1 },
+    deploy: { restartPolicyType: "ALWAYS", sleepApplication: true, limitOverride: { containers: { memoryBytes: 2000000000 } } },
+    env: { PATTERN_CACHE_DIR: preserve(), PATTERN_CACHE_DIR_BYTES: preserve(), PATTERN_DEADLINE_MS: preserve(), PATTERN_DOWNLOAD_CONCURRENCY: preserve(), PATTERN_DOWNLOAD_RETRIES: preserve(), PATTERN_FILE_ORIGIN: preserve(), PATTERN_HTTP_TIMEOUT_MS: preserve(), PATTERN_MAX_FILE_BYTES: preserve(), PATTERN_MAX_INFLATED_BYTES: preserve(), PATTERN_MAX_REFRESH_BYTES: preserve(), PATTERN_MAX_REQUEST_BYTES: preserve(), PATTERN_RETRY_BASE_MS: preserve(), PATTERN_SCANS_KEEP: preserve(), PATTERN_THREADS: preserve(), PATTERN_THREAD_HEAP_MB: preserve(), PATTERN_WORKER_KEY: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_URL: preserve() },
   });
   // EXEC-BROKER-PNL BP-SVC (the user 2026-12-05: "Jalankan servis opsi C"; deployed 2026-12-06, the user: "tidak usah tunggu
   // CI hijau, langsung deploy"): the broker-pnl-worker (apps/broker-pnl-worker, README.md "Deploy"), service
@@ -285,7 +339,7 @@ export default defineRailway(() => {
     deploy: { restartPolicyType: "ALWAYS" },
     // 2026-11-22 (Phase 4 on the beta): EDGE_ADMIN_ORIGIN (the admin page's link in the support mail), TELEGRAM_NOTIFY_URL
     // (telegram-monitor's private /notify) and TELEGRAM_SUPPORT_SECRET (a reference to telegram-monitor's)
-    env: { EDGE_LIVE_REDIS_URL: preserve(), BROKER_PNL_WORKER_KEY: preserve(), BROKER_PNL_WORKER_URL: preserve(), BACKTEST_MAX_RESULT_BYTES: preserve(), BACKTEST_TIMEOUT_SECONDS: preserve(), BACKTEST_WORKER_KEY: preserve(), BACKTEST_WORKER_URL: preserve(), EDGE_ADMIN_ORIGIN: preserve(), EDGE_CODE_SECRET: preserve(), EDGE_DATABASE_URL: preserve(), EDGE_ENVIRONMENT: preserve(), EDGE_HEARTBEAT_SECONDS: preserve(), EDGE_HOUSEKEEPING_ENABLED: preserve(), EDGE_INITIAL_PASSWORD: preserve(), EDGE_LEASE_SECONDS: preserve(), EDGE_LOGIN: preserve(), EDGE_MFA_KEY: preserve(), EDGE_ORC_TIMEOUT_SECONDS: preserve(), EDGE_ORC_URL: preserve(), EDGE_OWNER: preserve(), EDGE_PASSWORD_VERIFIER: preserve(), EDGE_POLL_SECONDS: preserve(), EDGE_PUBLIC_ORIGIN: preserve(), EDGE_SECURE_COOKIE: preserve(), EDGE_SESSION_SECONDS: preserve(), EDGE_SESSION_SECRET: preserve(), EDGE_TERMINAL_URL: preserve(), EDGE_WORKER_ENABLED: preserve(), MARKET_AI_ORC_API_KEY: preserve(), PORT: preserve(), SCREENER_TIMEOUT_SECONDS: preserve(), SCREENER_WORKER_KEY: preserve(), SCREENER_WORKER_URL: preserve(), TELEGRAM_NOTIFY_URL: preserve(), TELEGRAM_SUPPORT_SECRET: preserve(), TERMINAL_PROXY_KEY: preserve() },
+    env: { ALERT_WORKER_KEY: preserve(), ALERT_WORKER_URL: preserve(), EDGE_LIVE_REDIS_URL: preserve(), BROKER_PNL_WORKER_KEY: preserve(), BROKER_PNL_WORKER_URL: preserve(), BACKTEST_MAX_RESULT_BYTES: preserve(), BACKTEST_TIMEOUT_SECONDS: preserve(), BACKTEST_WORKER_KEY: preserve(), BACKTEST_WORKER_URL: preserve(), EDGE_ADMIN_ORIGIN: preserve(), EDGE_CODE_SECRET: preserve(), EDGE_DATABASE_URL: preserve(), EDGE_ENVIRONMENT: preserve(), EDGE_HEARTBEAT_SECONDS: preserve(), EDGE_HOUSEKEEPING_ENABLED: preserve(), EDGE_INITIAL_PASSWORD: preserve(), EDGE_LEASE_SECONDS: preserve(), EDGE_LOGIN: preserve(), EDGE_MFA_KEY: preserve(), EDGE_ORC_TIMEOUT_SECONDS: preserve(), EDGE_ORC_URL: preserve(), EDGE_OWNER: preserve(), EDGE_PASSWORD_VERIFIER: preserve(), EDGE_POLL_SECONDS: preserve(), EDGE_PUBLIC_ORIGIN: preserve(), EDGE_SECURE_COOKIE: preserve(), EDGE_SESSION_SECONDS: preserve(), EDGE_SESSION_SECRET: preserve(), EDGE_TERMINAL_URL: preserve(), EDGE_WORKER_ENABLED: preserve(), MARKET_AI_ORC_API_KEY: preserve(), PORT: preserve(), SCREENER_TIMEOUT_SECONDS: preserve(), SCREENER_WORKER_KEY: preserve(), SCREENER_WORKER_URL: preserve(), TELEGRAM_NOTIFY_URL: preserve(), TELEGRAM_SUPPORT_SECRET: preserve(), TERMINAL_PROXY_KEY: preserve() },
   });
   // EXEC-MU-ACCOUNTS "Production environment" (user decisions 2026-11-19): the live website. A comment, not a
   // declaration, until its source is connected with the go for the live site; the service exists on Railway with its
@@ -348,7 +402,7 @@ export default defineRailway(() => {
     healthcheckTimeout: 120,
     replicas: { "sfo": 1 },
     deploy: { restartPolicyType: "ALWAYS" },
-    env: { BACKTEST_MAX_RESULT_BYTES: preserve(), BACKTEST_TIMEOUT_SECONDS: preserve(), BACKTEST_WORKER_KEY: preserve(), BACKTEST_WORKER_URL: preserve(), EDGE_ADMIN_ORIGIN: preserve(), EDGE_CODE_SECRET: preserve(), EDGE_DATABASE_URL: preserve(), EDGE_EMAIL_FROM: preserve(), EDGE_EMAIL_MODE: preserve(), EDGE_ENVIRONMENT: preserve(), EDGE_LOGIN: preserve(), EDGE_MFA_KEY: preserve(), EDGE_MULTIUSER: preserve(), EDGE_OWNER: preserve(), EDGE_PRELAUNCH: preserve(), EDGE_PASSWORD_VERIFIER: preserve(), EDGE_PUBLIC_ORIGIN: preserve(), EDGE_SESSION_SECRET: preserve(), EDGE_SITE: preserve(), EDGE_TERMINAL_URL: preserve(), PORT: preserve(), RESEND_API_KEY: preserve(), SCREENER_TIMEOUT_SECONDS: preserve(), SCREENER_WORKER_KEY: preserve(), SCREENER_WORKER_URL: preserve(), TELEGRAM_NOTIFY_URL: preserve(), TELEGRAM_SUPPORT_SECRET: preserve(), TERMINAL_PROXY_KEY: preserve() },
+    env: { BACKTEST_MAX_RESULT_BYTES: preserve(), BACKTEST_TIMEOUT_SECONDS: preserve(), BACKTEST_WORKER_KEY: preserve(), BACKTEST_WORKER_URL: preserve(), EDGE_ADMIN_ORIGIN: preserve(), EDGE_CODE_SECRET: preserve(), EDGE_DATABASE_URL: preserve(), EDGE_EMAIL_FROM: preserve(), EDGE_EMAIL_MODE: preserve(), EDGE_ENVIRONMENT: preserve(), EDGE_LIVE_REDIS_URL: preserve(), EDGE_LOGIN: preserve(), EDGE_MFA_KEY: preserve(), EDGE_MULTIUSER: preserve(), EDGE_OWNER: preserve(), EDGE_PASSWORD_VERIFIER: preserve(), EDGE_PRELAUNCH: preserve(), EDGE_PUBLIC_ORIGIN: preserve(), EDGE_SESSION_SECRET: preserve(), EDGE_SITE: preserve(), EDGE_TERMINAL_URL: preserve(), PORT: preserve(), RESEND_API_KEY: preserve(), SCREENER_TIMEOUT_SECONDS: preserve(), SCREENER_WORKER_KEY: preserve(), SCREENER_WORKER_URL: preserve(), TELEGRAM_NOTIFY_URL: preserve(), TELEGRAM_SUPPORT_SECRET: preserve(), TERMINAL_PROXY_KEY: preserve() },
   });
   const aiDataCoverage = service("ai-data-coverage", {
     source: github("rednightt33/saniti", { checkSuites: false, rootDirectory: "/apps/ai-data-coverage" }),
@@ -414,6 +468,6 @@ export default defineRailway(() => {
   });
 
   return project("lucid-patience", {
-    resources: [Redis, idxRedisWorker, redisVolume, edgeBffLive, idxIntradayCron, orcTestRunner, marketSqlGovernor, marketWebGovernor, fixedIncomePriceUsRecoveryCron, marketPythonSandbox, fixedIncomePriceUsCron, marketAiOrc, idxPriceCron, pgweb, PostgresE8GM, terminalPublisher, telegramTrigger, webGovernorTestRunner, marketAuditStore, fixedIncomePriceRecoveryCron, telegramMonitor, idxPriceRecoveryCron, terminalApi, feature04Worker, Postgres, stockbitUpdater, backtestWorker, screenerWorker, edgeBff, aiDataCoverage, feature01Worker, fixedIncomePriceCron, dbOpsRunner, postgresMemoryCron, postgresVolumeThQL, postgresVolume, stockbitUpdaterVolume, fixedIncomeRepairEvidence, marketPythonSandboxData, postgresVolumeOz3T, marketWebGovernorData, marketSqlDatasets, marketAiConversationOutputs, terminalDisplay, marketAiAuditArtifacts],
+    resources: [Redis, terminalApiLive, idxRedisWorker, redisVolume, brokerPnlWorker, brokerPnlWorkerCache, edgeBffLive, idxIntradayCron, orcTestRunner, marketSqlGovernor, marketWebGovernor, fixedIncomePriceUsRecoveryCron, marketPythonSandbox, fixedIncomePriceUsCron, marketAiOrc, idxPriceCron, pgweb, PostgresE8GM, terminalPublisher, telegramTrigger, webGovernorTestRunner, marketAuditStore, fixedIncomePriceRecoveryCron, telegramMonitor, idxPriceRecoveryCron, terminalApi, feature04Worker, Postgres, stockbitUpdater, backtestWorker, alertWorker, screenerWorker, patternWorker, edgeBff, aiDataCoverage, feature01Worker, fixedIncomePriceCron, dbOpsRunner, postgresMemoryCron, postgresVolumeThQL, postgresVolume, stockbitUpdaterVolume, fixedIncomeRepairEvidence, marketPythonSandboxData, postgresVolumeOz3T, marketWebGovernorData, marketSqlDatasets, marketAiConversationOutputs, terminalDisplay, marketAiAuditArtifacts],
   });
 });

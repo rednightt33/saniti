@@ -1,0 +1,560 @@
+{
+ "capabilities": {
+  "*": {
+   "display_name": "Everything",
+   "kind": "flag",
+   "unit": null
+  },
+  "admin.access": {
+   "display_name": "Admin access",
+   "kind": "flag",
+   "unit": null
+  },
+  "admin.manual": {
+   "display_name": "Manual agent (troubleshooting)",
+   "kind": "flag",
+   "unit": null
+  },
+  "alerts.teaser": {
+   "display_name": "Alerts locked card",
+   "kind": "flag",
+   "unit": null
+  },
+  "alerts.view": {
+   "display_name": "Alerts",
+   "kind": "flag",
+   "unit": null
+  },
+  "backtest.candle_pattern": {
+   "display_name": "Backtest candle patterns",
+   "kind": "items",
+   "unit": null
+  },
+  "backtest.example": {
+   "display_name": "Backtest example",
+   "kind": "flag",
+   "unit": null
+  },
+  "backtest.flow_point_in_time": {
+   "display_name": "Point-in-time Flow indicators",
+   "kind": "flag",
+   "unit": null
+  },
+  "backtest.max_timeframes": {
+   "display_name": "Timeframes per backtest",
+   "kind": "limit",
+   "unit": "timeframes"
+  },
+  "backtest.queued_jobs": {
+   "display_name": "Queued backtests",
+   "kind": "limit",
+   "unit": "backtests"
+  },
+  "backtest.run": {
+   "display_name": "Run backtests",
+   "kind": "flag",
+   "unit": null
+  },
+  "backtest.teaser": {
+   "display_name": "Backtest locked card",
+   "kind": "flag",
+   "unit": null
+  },
+  "backtest.timeframe": {
+   "display_name": "Backtest timeframes",
+   "kind": "items",
+   "unit": null
+  },
+  "backtest.view": {
+   "display_name": "Backtest",
+   "kind": "flag",
+   "unit": null
+  },
+  "broker_pnl.criterion": {
+   "display_name": "Broker P&L criteria",
+   "kind": "items",
+   "unit": null
+  },
+  "broker_pnl.teaser": {
+   "display_name": "Broker P&L locked card",
+   "kind": "flag",
+   "unit": null
+  },
+  "broker_pnl.view": {
+   "display_name": "Broker P&L",
+   "kind": "flag",
+   "unit": null
+  },
+  "broker_pnl_lab.custom": {
+   "display_name": "Broker P&L custom period",
+   "kind": "flag",
+   "unit": null
+  },
+  "corp_actions.teaser": {
+   "display_name": "Corporate Actions locked card",
+   "kind": "flag",
+   "unit": null
+  },
+  "corp_actions.view": {
+   "display_name": "Corporate Actions",
+   "kind": "flag",
+   "unit": null
+  },
+  "leaderboard.teaser": {
+   "display_name": "Leaderboard locked card",
+   "kind": "flag",
+   "unit": null
+  },
+  "leaderboard.view": {
+   "display_name": "Leaderboard",
+   "kind": "flag",
+   "unit": null
+  },
+  "monitor.chat": {
+   "display_name": "Ask the assistant",
+   "kind": "flag",
+   "unit": null
+  },
+  "monitor.example": {
+   "display_name": "Monitor example",
+   "kind": "flag",
+   "unit": null
+  },
+  "monitor.model": {
+   "display_name": "Assistant models",
+   "kind": "items",
+   "unit": null
+  },
+  "monitor.teaser": {
+   "display_name": "Monitor locked card",
+   "kind": "flag",
+   "unit": null
+  },
+  "monitor.view": {
+   "display_name": "Monitor",
+   "kind": "flag",
+   "unit": null
+  },
+  "overview.example": {
+   "display_name": "Market Overview example",
+   "kind": "flag",
+   "unit": null
+  },
+  "overview.teaser": {
+   "display_name": "Market Overview locked card",
+   "kind": "flag",
+   "unit": null
+  },
+  "overview.view": {
+   "display_name": "Market Overview",
+   "kind": "flag",
+   "unit": null
+  },
+  "pattern_scan.view": {
+   "display_name": "Pattern Scan",
+   "kind": "flag",
+   "unit": null
+  },
+  "radar.example": {
+   "display_name": "Radar example",
+   "kind": "flag",
+   "unit": null
+  },
+  "radar.teaser": {
+   "display_name": "Radar locked card",
+   "kind": "flag",
+   "unit": null
+  },
+  "radar.view": {
+   "display_name": "Radar",
+   "kind": "flag",
+   "unit": null
+  },
+  "screener.candle_pattern": {
+   "display_name": "Screener candle patterns",
+   "kind": "items",
+   "unit": null
+  },
+  "screener.example": {
+   "display_name": "Screener example",
+   "kind": "flag",
+   "unit": null
+  },
+  "screener.max_timeframes": {
+   "display_name": "Timeframes per screen",
+   "kind": "limit",
+   "unit": "timeframes"
+  },
+  "screener.metric": {
+   "display_name": "Screener metrics",
+   "kind": "items",
+   "unit": null
+  },
+  "screener.preset": {
+   "display_name": "Screener presets",
+   "kind": "items",
+   "unit": null
+  },
+  "screener.run": {
+   "display_name": "Run screens",
+   "kind": "flag",
+   "unit": null
+  },
+  "screener.saved_items": {
+   "display_name": "Saved screens",
+   "kind": "limit",
+   "unit": "saved items"
+  },
+  "screener.teaser": {
+   "display_name": "Screener locked card",
+   "kind": "flag",
+   "unit": null
+  },
+  "screener.timeframe": {
+   "display_name": "Screener timeframes",
+   "kind": "items",
+   "unit": null
+  },
+  "screener.view": {
+   "display_name": "Screener",
+   "kind": "flag",
+   "unit": null
+  },
+  "sector.example": {
+   "display_name": "Sector Analysis example",
+   "kind": "flag",
+   "unit": null
+  },
+  "sector.teaser": {
+   "display_name": "Sector Analysis locked card",
+   "kind": "flag",
+   "unit": null
+  },
+  "sector.view": {
+   "display_name": "Sector Analysis",
+   "kind": "flag",
+   "unit": null
+  },
+  "support.send": {
+   "display_name": "Contact support",
+   "kind": "flag",
+   "unit": null
+  },
+  "terminal.alert_emails_day": {
+   "display_name": "Alert emails a day",
+   "kind": "limit",
+   "unit": "emails"
+  },
+  "terminal.alerts": {
+   "display_name": "Alerts",
+   "kind": "flag",
+   "unit": null
+  },
+  "terminal.alerts_max": {
+   "display_name": "Alerts held",
+   "kind": "limit",
+   "unit": "alerts"
+  },
+  "terminal.assets": {
+   "display_name": "Other assets",
+   "kind": "flag",
+   "unit": null
+  },
+  "terminal.charts_max": {
+   "display_name": "Charts at once",
+   "kind": "limit",
+   "unit": "charts"
+  },
+  "terminal.compare": {
+   "display_name": "Compare tickers",
+   "kind": "flag",
+   "unit": null
+  },
+  "terminal.dataset": {
+   "display_name": "Terminal data sets",
+   "kind": "items",
+   "unit": null
+  },
+  "terminal.drawings": {
+   "display_name": "Chart drawings",
+   "kind": "flag",
+   "unit": null
+  },
+  "terminal.drawings_max": {
+   "display_name": "Places with drawings",
+   "kind": "limit",
+   "unit": "places"
+  },
+  "terminal.example": {
+   "display_name": "Terminal example",
+   "kind": "flag",
+   "unit": null
+  },
+  "terminal.files_per_hour": {
+   "display_name": "Data files per hour",
+   "kind": "limit",
+   "unit": "files"
+  },
+  "terminal.flow_indicator": {
+   "display_name": "Terminal Flow indicators",
+   "kind": "items",
+   "unit": null
+  },
+  "terminal.history_days": {
+   "display_name": "Terminal history",
+   "kind": "limit",
+   "unit": "days"
+  },
+  "terminal.indicator": {
+   "display_name": "Terminal indicators",
+   "kind": "items",
+   "unit": null
+  },
+  "terminal.layouts": {
+   "display_name": "Saved layouts",
+   "kind": "flag",
+   "unit": null
+  },
+  "terminal.layouts_max": {
+   "display_name": "Saved layouts",
+   "kind": "limit",
+   "unit": "layouts"
+  },
+  "terminal.live_streams": {
+   "display_name": "Live price streams",
+   "kind": "limit",
+   "unit": "streams"
+  },
+  "terminal.megabytes_per_day": {
+   "display_name": "Data per day",
+   "kind": "limit",
+   "unit": "megabytes"
+  },
+  "terminal.multichart": {
+   "display_name": "Multi-chart",
+   "kind": "flag",
+   "unit": null
+  },
+  "terminal.presets": {
+   "display_name": "Indicator presets",
+   "kind": "flag",
+   "unit": null
+  },
+  "terminal.presets_max": {
+   "display_name": "Saved indicator presets",
+   "kind": "limit",
+   "unit": "presets"
+  },
+  "terminal.teaser": {
+   "display_name": "Terminal locked card",
+   "kind": "flag",
+   "unit": null
+  },
+  "terminal.tickers": {
+   "display_name": "Terminal tickers",
+   "kind": "list",
+   "unit": "tickers"
+  },
+  "terminal.tickers_per_day": {
+   "display_name": "Tickers per day",
+   "kind": "limit",
+   "unit": "tickers"
+  },
+  "terminal.tickers_per_hour": {
+   "display_name": "Tickers per hour",
+   "kind": "limit",
+   "unit": "tickers"
+  },
+  "terminal.view": {
+   "display_name": "Terminal",
+   "kind": "flag",
+   "unit": null
+  },
+  "watchlist.example": {
+   "display_name": "Watchlist example",
+   "kind": "flag",
+   "unit": null
+  },
+  "watchlist.indicators": {
+   "display_name": "Watchlist indicators",
+   "kind": "limit",
+   "unit": "indicators"
+  },
+  "watchlist.lists": {
+   "display_name": "Watchlists",
+   "kind": "limit",
+   "unit": "lists"
+  },
+  "watchlist.per_list": {
+   "display_name": "Tickers per watchlist",
+   "kind": "limit",
+   "unit": "tickers"
+  },
+  "watchlist.teaser": {
+   "display_name": "Watchlist locked card",
+   "kind": "flag",
+   "unit": null
+  },
+  "watchlist.view": {
+   "display_name": "Watchlist",
+   "kind": "flag",
+   "unit": null
+  }
+ },
+ "note": "The plans, the capabilities and what each plan grants, as the edge_bff migrations leave them. Written by scripts/access_matrix_doc.py --snapshot; compared with the migrated test database by apps/edge-bff/tests/test_plan_rights_snapshot.py. A change made on the admin page of a deployed database is not in this file.",
+ "plans": [
+  {
+   "display_name": "Admin",
+   "for_guests": false,
+   "is_default": false,
+   "plan_key": "admin"
+  },
+  {
+   "display_name": "Free",
+   "for_guests": false,
+   "is_default": true,
+   "plan_key": "free"
+  },
+  {
+   "display_name": "Guest",
+   "for_guests": true,
+   "is_default": false,
+   "plan_key": "guest"
+  },
+  {
+   "display_name": "Paid",
+   "for_guests": false,
+   "is_default": false,
+   "plan_key": "paid"
+  }
+ ],
+ "rights": {
+  "admin": {
+   "*": true
+  },
+  "free": {
+   "alerts.teaser": true,
+   "broker_pnl.teaser": true,
+   "corp_actions.teaser": true,
+   "leaderboard.teaser": true,
+   "monitor.example": true,
+   "overview.example": true,
+   "radar.example": true,
+   "screener.example": true,
+   "sector.example": true,
+   "support.send": true,
+   "terminal.charts_max": 4,
+   "terminal.dataset": {
+    "ids": [
+     "price",
+     "live_hourly",
+     "intraday"
+    ]
+   },
+   "terminal.files_per_hour": 300,
+   "terminal.history_days": 730,
+   "terminal.indicator": {
+    "ids": []
+   },
+   "terminal.live_streams": 6,
+   "terminal.megabytes_per_day": 500,
+   "terminal.multichart": true,
+   "terminal.tickers": [
+    "BBCA"
+   ],
+   "terminal.tickers_per_day": 200,
+   "terminal.tickers_per_hour": 60,
+   "terminal.view": true,
+   "watchlist.example": true
+  },
+  "guest": {
+   "alerts.teaser": true,
+   "broker_pnl.teaser": true,
+   "corp_actions.teaser": true,
+   "leaderboard.teaser": true,
+   "overview.example": true,
+   "radar.example": true,
+   "screener.example": true,
+   "sector.example": true,
+   "terminal.dataset": {
+    "ids": [
+     "price",
+     "live_hourly"
+    ]
+   },
+   "terminal.history_days": 730,
+   "terminal.indicator": {
+    "ids": []
+   },
+   "terminal.tickers": [
+    "BBCA"
+   ],
+   "terminal.view": true,
+   "watchlist.example": true
+  },
+  "paid": {
+   "alerts.view": true,
+   "broker_pnl.teaser": true,
+   "corp_actions.view": true,
+   "monitor.example": true,
+   "overview.view": true,
+   "radar.view": true,
+   "screener.candle_pattern": {
+    "stages": [
+     "released"
+    ]
+   },
+   "screener.metric": {
+    "stages": [
+     "released"
+    ]
+   },
+   "screener.preset": {
+    "stages": [
+     "released"
+    ]
+   },
+   "screener.run": true,
+   "screener.saved_items": 50,
+   "screener.view": true,
+   "sector.view": true,
+   "support.send": true,
+   "terminal.alert_emails_day": 20,
+   "terminal.alerts": true,
+   "terminal.alerts_max": 25,
+   "terminal.assets": true,
+   "terminal.charts_max": 4,
+   "terminal.compare": true,
+   "terminal.dataset": {
+    "all": true
+   },
+   "terminal.drawings": true,
+   "terminal.drawings_max": 5000,
+   "terminal.files_per_hour": 300,
+   "terminal.flow_indicator": {
+    "stages": [
+     "released"
+    ]
+   },
+   "terminal.indicator": {
+    "stages": [
+     "released"
+    ]
+   },
+   "terminal.layouts": true,
+   "terminal.layouts_max": 50,
+   "terminal.live_streams": 6,
+   "terminal.megabytes_per_day": 500,
+   "terminal.multichart": true,
+   "terminal.presets": true,
+   "terminal.presets_max": 100,
+   "terminal.tickers_per_day": 200,
+   "terminal.tickers_per_hour": 60,
+   "terminal.view": true,
+   "watchlist.indicators": 8,
+   "watchlist.lists": 20,
+   "watchlist.per_list": 50,
+   "watchlist.view": true
+  }
+ }
+}

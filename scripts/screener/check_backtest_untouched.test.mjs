@@ -20,6 +20,11 @@
      decision and its date) it passes; any further core change, a file git does not track yet included, fails again
      until recorded again; a record naming no EXEC section, without the decision or its date, or with versions of other
      sources, fails; a core record approves no worker change and a worker baseline no core change;
+   - a Screener core change (ERRORS M716) fails without its record; recorded (--record-screener: an EXEC section, the
+     user's decision and its date) it passes; a further Screener core change fails again; no record is made without a
+     Screener core change or without the decision's date; a record with versions of other sources fails; the core record
+     is refused while the Screener change is not recorded (the order: release, Screener, core, worker);
+   - a path engine_version reads that no record kind approves (version.ts SOURCES beyond APPROVED_BY) fails by name;
    - a worker change without a baseline fails; recorded (--record, an EXEC section) it passes; any further worker change,
      a test or an untracked file too, fails again until recorded again; a baseline naming no EXEC section, or with
      versions of other sources, fails.
@@ -45,6 +50,12 @@ const EXEC = '# Executions\n\n## EXEC-MU-RUNTIME — test section\n\nApproved fo
 const BASELINE = 'scripts/screener/backtest_worker_baseline.json';
 const CORE_BASELINE = 'scripts/screener/backtest_core_baseline.json';
 const RELEASE = 'scripts/screener/backtest_release_record.json';
+const SCREENER_BASELINE = 'scripts/screener/backtest_screener_baseline.json';
+// the test release's id: the next free I.. id of this tree's registry, and one no registry has (a fixed I61 failed once
+// the registry reached I61-I67; ERRORS M716 follow-up)
+const IDS = JSON.parse(fs.readFileSync(path.join(REPO, 'apps/edge-bff/terminal/src/data/indRegistry.json'), 'utf8')).map(r => Number(String(r.id).slice(1))).filter(Number.isFinite);
+const NEW = `I${Math.max(...IDS) + 1}`, GONE = `I${Math.max(...IDS) + 50}`;
+const SCREENER_FILE = 'apps/edge-bff/screener/src/core/universe.ts';
 const CALC = 'apps/edge-bff/terminal/src/calc/indicators.ts';
 const REG = 'apps/edge-bff/terminal/src/data/indRegistry.json';
 const LAB = 'apps/edge-bff/terminal/src/lab/index.ts';
@@ -58,11 +69,13 @@ function tripwire(...args) {
 const record = (section = 'EXEC-MU-RUNTIME') => tripwire('--record', '--exec', section, '--decision', 'Tahap 0, ukur (test)', '--note', 'log fields (test)');
 const recordCore = (section = 'EXEC-SCREENER-FLOW-CANDLES', date = '2026-11-07') =>
   tripwire('--record-core', '--exec', section, '--decision', '"2A" and K2 "A" (test)', ...(date ? ['--date', date] : []), '--note', 'candle patterns (test)');
-const recordRelease = (ids = 'I61', { section = 'EXEC-PINE-INDICATORS', decision = '"Ok", "Hanya di beta saja for now ya" (test)', date = '2026-11-23' } = {}) =>
+const recordRelease = (ids = NEW, { section = 'EXEC-PINE-INDICATORS', decision = '"Ok", "Hanya di beta saja for now ya" (test)', date = '2026-11-23' } = {}) =>
   tripwire('--record-release', '--exec', section, ...(decision ? ['--decision', decision] : []), ...(date ? ['--date', date] : []),
     ...(ids ? ['--ids', ids] : []), '--note', 'a lab indicator (test)');
+const recordScreener = ({ section = 'EXEC-SCREENER', date = '2026-12-15' } = {}) =>
+  tripwire('--record-screener', '--exec', section, '--decision', '"Bangun record Screener" (test)', ...(date ? ['--date', date] : []), '--note', 'a Screener core change (test)');
 const append = (file, text) => fs.appendFileSync(path.join(dir, file), text);
-const restore = () => { git('checkout', '--', '.'); git('clean', '-fdq', '--', 'apps', 'features'); for (const f of [BASELINE, CORE_BASELINE, RELEASE]) fs.rmSync(path.join(dir, f), { force: true }) };
+const restore = () => { git('checkout', '--', '.'); git('clean', '-fdq', '--', 'apps', 'features'); for (const f of [BASELINE, CORE_BASELINE, RELEASE, SCREENER_BASELINE]) fs.rmSync(path.join(dir, f), { force: true }) };
 const rows = () => JSON.parse(fs.readFileSync(path.join(dir, REG), 'utf8'));
 const writeRows = r => fs.writeFileSync(path.join(dir, REG), JSON.stringify(r, null, 0));
 /** the registry artifact from the changed sources (`npm run registry` in apps/backtest-worker): a core change */
@@ -70,11 +83,11 @@ function regen() {
   const r = spawnSync(process.execPath, [...NODE, 'apps/backtest-worker/scripts/build-registry.mjs'], { cwd: dir, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
 }
-/** Part A steps 2, 3 and 6: a registry row I61 (I01's fields under its own key), its formula in the lab module, the
+/** Part A steps 2, 3 and 6: a registry row NEW (the next free id of the registry) (I01's fields under its own key), its formula in the lab module, the
     artifact regenerated */
 function labIndicator() {
   const r = rows();
-  writeRows([...r, { ...r[0], id: 'I61', key: 'tw_sma', name: 'Tripwire SMA', short: 'TWSMA' }]);
+  writeRows([...r, { ...r[0], id: NEW, key: 'tw_sma', name: 'Tripwire SMA', short: 'TWSMA' }]);
   append(LAB, '\nDEFAULTS.tw_sma = { ...DEFAULTS.sma };\nF.tw_sma = F.sma;\n');
   regen();
 }
@@ -146,23 +159,23 @@ test('an indicator release passes only as --record-release records it (ids, an E
     // refused: an id no registry has, a release that does not name the row it adds, no user's words, no date, an EXEC
     // section EXEC.md does not have, no ids
     for (const [rec, message] of [
-      [recordRelease('I61,I99'), /--ids I99: no row of indRegistry\.json or flowRegistry\.json has this id/],
-      [recordRelease('I54'), /indRegistry\.json: the row I61 \(tw_sma\) is added, and the release does not name I61/],
-      [recordRelease('I61', { decision: null }), /exec\.decision \(the user's words\) is missing/],
-      [recordRelease('I61', { date: null }), /exec\.date \(the date of the user's decision, YYYY-MM-DD\) is missing/],
-      [recordRelease('I61', { section: 'EXEC-NOT-THERE' }), /exec\.section "EXEC-NOT-THERE" is not a section of EXEC\.md/],
+      [recordRelease(`${NEW},${GONE}`), new RegExp(String.raw`--ids ${GONE}: no row of indRegistry\.json or flowRegistry\.json has this id`)],
+      [recordRelease('I54'), new RegExp(String.raw`indRegistry\.json: the row ${NEW} \(tw_sma\) is added, and the release does not name ${NEW}`)],
+      [recordRelease(NEW, { decision: null }), /exec\.decision \(the user's words\) is missing/],
+      [recordRelease(NEW, { date: null }), /exec\.date \(the date of the user's decision, YYYY-MM-DD\) is missing/],
+      [recordRelease(NEW, { section: 'EXEC-NOT-THERE' }), /exec\.section "EXEC-NOT-THERE" is not a section of EXEC\.md/],
       [recordRelease(null), /ids must name the indicators the release carries/],
-      [recordRelease('I61,I61'), /ids name an indicator twice/],
+      [recordRelease(`${NEW},${NEW}`), /ids name an indicator twice/],
     ]) {
       assert.equal(rec.code, 1, rec.out);
       assert.match(rec.out, /Backtest release record NOT recorded/);
       assert.match(rec.out, message);
     }
     assert.ok(!fs.existsSync(path.join(dir, RELEASE)));
-    r = recordRelease('I61');
+    r = recordRelease(NEW);
     assert.equal(r.code, 0, r.out);
     const b = JSON.parse(fs.readFileSync(path.join(dir, RELEASE), 'utf8'));
-    assert.deepEqual([b.ids, b.exec.section, b.exec.date], [['I61'], 'EXEC-PINE-INDICATORS', '2026-11-23']);
+    assert.deepEqual([b.ids, b.exec.section, b.exec.date], [[NEW], 'EXEC-PINE-INDICATORS', '2026-11-23']);
     assert.match(b.exec.decision, /Hanya di beta saja for now ya/);
     assert.equal(b.base_commit, git('rev-parse', 'origin/main').trim());
     assert.match(b.formula_tree, /^[0-9a-f]{64}$/);
@@ -176,7 +189,7 @@ test('an indicator release passes only as --record-release records it (ids, an E
     assert.equal(recordCore('EXEC-PINE-INDICATORS', '2026-11-23').code, 0);
     r = tripwire();
     assert.equal(r.code, 0, r.out);
-    assert.match(r.out, /3 Feature 04 paths unchanged, the formulas as released by EXEC-PINE-INDICATORS \(I61; scripts\/screener\/backtest_release_record\.json, decision of 2026-11-23/);
+    assert.match(r.out, new RegExp(String.raw`3 Feature 04 paths unchanged, the formulas as released by EXEC-PINE-INDICATORS \(${NEW}; scripts\/screener\/backtest_release_record\.json, decision of 2026-11-23`));
     assert.match(r.out, /core as approved by EXEC-PINE-INDICATORS/);
     // a worker change of the release follows with its own baseline
     append('apps/backtest-worker/tests/lookahead.test.ts', '\n// a case of the new indicator (test)\n');
@@ -207,7 +220,7 @@ test('an indicator release passes only as --record-release records it (ids, an E
     // a Feature 04 change: no release record approves it, none is made over it
     append('features/feature04/NEW.md', 'new\n');
     assert.equal(tripwire().code, 1);
-    r = recordRelease('I61');
+    r = recordRelease(NEW);
     assert.equal(r.code, 1, r.out);
     assert.match(r.out, /untracked files in formula or Feature 04 paths: features\/feature04\/NEW\.md/);
   } finally { restore() }
@@ -233,14 +246,14 @@ test('a release stays within its ids: another id\'s row or formula changed, gone
     }
     // a formula moved into calc/indicators.ts (Part B) for an id the release does not name
     const r0 = rows();
-    writeRows([...r0, { ...r0[0], id: 'I61', key: 'tw_pub', name: 'Tripwire public SMA' }]);
+    writeRows([...r0, { ...r0[0], id: NEW, key: 'tw_pub', name: 'Tripwire public SMA' }]);
     append(CALC, '\nDEFAULTS.tw_pub = { ...DEFAULTS.sma };\nF.tw_pub = F.sma;\n');
     regen();
     r = recordRelease('I54');
     assert.equal(r.code, 1, r.out);
-    assert.match(r.out, /calc\/indicators\.ts: the formula tw_pub \(I61\) is added, and the release does not name it/);
-    assert.match(r.out, /indRegistry\.json: the row I61 \(tw_pub\) is added, and the release does not name I61/);
-    assert.equal(recordRelease('I61').code, 0);
+    assert.match(r.out, new RegExp(String.raw`calc\/indicators\.ts: the formula tw_pub \(${NEW}\) is added, and the release does not name it`));
+    assert.match(r.out, new RegExp(String.raw`indRegistry\.json: the row ${NEW} \(tw_pub\) is added, and the release does not name ${NEW}`));
+    assert.equal(recordRelease(NEW).code, 0);
     restore();
     // a row of another id changed or gone
     for (const [edit, message] of [[x => x.map(y => y.id === 'I02' ? { ...y, name: 'EMA (changed)' } : y), /the row I02 \(ema\) is changed, and the release does not name I02/],
@@ -420,4 +433,55 @@ test('the worker as the base passes whatever an old baseline says (a revert of a
     assert.equal(r.code, 0, r.out);
     assert.match(r.out, /apps\/backtest-worker unchanged/);
   } finally { restore() }
+});
+
+test('ERRORS M716: a Screener core change fails without its record, passes once --record-screener records it, and fails again on a further change', () => {
+  try {
+    assert.match(recordScreener().out, /no Screener core change to approve/);
+    assert.ok(!fs.existsSync(path.join(dir, SCREENER_BASELINE)));
+    append(SCREENER_FILE, '\n// an approved Screener core change (test)\n');
+    let r = tripwire();
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /apps\/edge-bff\/screener\/src\/core differs from origin\/main .*backtest_screener_baseline\.json is missing \(a Screener core change the user approved records it with --record-screener/);
+    assert.doesNotMatch(r.out, /record the release again/, 'a Screener change is never sent to the release record');
+    // the order: a core record is refused while the Screener change is not recorded
+    append('apps/edge-bff/backtest/src/core/engine.ts', '\n// a core change (test)\n');
+    assert.match(recordCore().out, /NOT recorded[\s\S]*screener\/src\/core differs/);
+    git('checkout', '--', 'apps/edge-bff/backtest/src/core/engine.ts');
+    // no record without the decision's date
+    r = recordScreener({ date: null });
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /exec\.date/);
+    assert.equal(recordScreener().code, 0);
+    r = tripwire();
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /apps\/edge-bff\/screener\/src\/core as approved by EXEC-SCREENER/);
+    assert.match(r.out, /the versions as approved by the Screener record/);
+    // a record with versions of other sources fails
+    const rec = JSON.parse(fs.readFileSync(path.join(dir, SCREENER_BASELINE), 'utf8'));
+    fs.writeFileSync(path.join(dir, SCREENER_BASELINE), JSON.stringify({ ...rec, engine_version: '0'.repeat(16) }));
+    r = tripwire();
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /is not the Screener record's 0000000000000000/);
+    fs.writeFileSync(path.join(dir, SCREENER_BASELINE), JSON.stringify(rec));
+    // a further change needs its own record
+    append(SCREENER_FILE, '\n// another change (test)\n');
+    r = tripwire();
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /from the tree scripts\/screener\/backtest_screener_baseline\.json approves/);
+  } finally { restore() }
+});
+
+test('ERRORS M716: a path engine_version reads that no record kind approves fails by name', () => {
+  try {
+    const v = 'apps/backtest-worker/src/version.ts', text = fs.readFileSync(path.join(dir, v), 'utf8');
+    const marker = "['apps/edge-bff/screener/src/core', /\\.(ts|json)$/],";
+    assert.ok(text.includes(marker), 'version.ts SOURCES holds the Screener core');
+    fs.writeFileSync(path.join(dir, v), text.replace(marker, `${marker}\n  ['apps/edge-bff/screener/src/presets-extra', /\\.json$/],`));
+    fs.mkdirSync(path.join(dir, 'apps/edge-bff/screener/src/presets-extra'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'apps/edge-bff/screener/src/presets-extra/a.json'), '{}');
+    const r = tripwire();
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /version\.ts SOURCES names apps\/edge-bff\/screener\/src\/presets-extra, which engine_version hashes and no tripwire record approves/);
+  } finally { fs.rmSync(path.join(dir, 'apps/edge-bff/screener/src/presets-extra'), { recursive: true, force: true }); restore() }
 });

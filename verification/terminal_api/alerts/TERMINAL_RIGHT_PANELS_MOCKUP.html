@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDGE Terminal right panels: Watchlist and Alerts — mockup v1</title>
+<!-- EXEC-TERMINAL-ALERTS (user 2026-12-17: "2. di sebelah kanan terminal - ada fungsi watchlist (ini link ke watchlist
+     page yang sudah ada, yang ada di watchlist page akan appear disini vice versa) dan alert page (di nomor 1) 3. suggest
+     panel kanan di terminal appear di mana icon to open those 2 new panels", "kasih saya mockup"). The Terminal's own look
+     (terminal.css: the right panel .side.right 316 px, its 44 px collapsed rail, .side-head, .rp-t tables, the left
+     drawing rail .dr-bar/.dr-btn, .dr-menu menus, .idlg-tabs). Made-up numbers only; light only (the Terminal has no dark
+     theme). -->
+<style>
+:root{
+  --bg:#fafafa;--surface:#fff;--border:#eaeaea;--border-2:#d9d9d9;
+  --text:#171717;--text-2:#666;--text-3:#8f8f8f;--hover:#f5f5f5;--sel:#f2f2f2;
+  --accent:#0070f3;--up:#089981;--down:#f23645;--green:#087f5b;--red:#d62839;--amber:#b25e00;
+  --sans:Inter,"Segoe UI",system-ui,sans-serif;
+  --sel-shadow:0 1px 2px rgba(0,0,0,.06),0 8px 20px -8px rgba(0,0,0,.22);
+  --shadow-lg:0 12px 40px -12px rgba(0,0,0,.35),0 0 0 1px rgba(0,0,0,.06);
+  --menu-shadow:0 8px 24px rgba(0,0,0,.12);
+  --focus-ring:#8f8f8f;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;border:0;background:transparent;cursor:pointer;padding:0}
+input{font:inherit}
+:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+svg.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+svg.ic.s{width:14px;height:14px}
+svg.ic.l{width:20px;height:20px;stroke-width:1.5}
+
+/* ---------- gallery page ---------- */
+.pg{max-width:1360px;margin:0 auto;padding:28px 24px 64px}
+.pg-h h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-.01em}
+.pg-h p{margin:6px 0 0;color:var(--text-2);font-size:13px;max-width:920px}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 8px}
+.toc a{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text-2);font-size:12px;text-decoration:none}
+.toc a:hover{background:var(--hover);color:var(--text)}
+.toc b{font-weight:600;color:var(--text)}
+.sec{margin-top:36px;scroll-margin-top:16px}
+.sec-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sec-h .n{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:7px;background:var(--text);color:#fff;font-size:12px;font-weight:600}
+.sec-h h2{margin:0;font-size:17px;font-weight:600}
+.sec-h .ref{color:var(--text-3);font-size:12px}
+.sec-h .tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:#fff4e5;color:#8a5300;font-size:11.5px;font-weight:600}
+.frame{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:16px;margin-top:12px;padding:20px 16px;border:1px solid var(--border);border-radius:12px;background:
+  linear-gradient(var(--border) 1px,transparent 1px) 0 0/100% 48px,linear-gradient(90deg,var(--border) 1px,transparent 1px) 0 0/64px 100%,#fcfcfc}
+.cap{margin:8px 2px 0;padding:0 0 0 18px;color:var(--text-2);font-size:12.5px;line-height:1.55}
+.cap li{margin:2px 0}
+.cap b{color:var(--text);font-weight:600}
+.cap code{font-size:11.5px;background:var(--sel);padding:1px 4px;border-radius:4px}
+.lbl{margin:0 0 6px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-3)}
+
+/* ---------- the Terminal frame ---------- */
+.term{width:100%;max-width:1300px;height:600px;display:grid;grid-template-rows:48px minmax(0,1fr);background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 12px 40px -24px rgba(0,0,0,.3)}
+.tbar{display:flex;align-items:center;gap:4px;padding:0 10px;border-bottom:1px solid var(--border);white-space:nowrap;overflow:hidden;font-size:13px}
+.tbar .sym{display:flex;align-items:center;gap:8px;height:32px;padding:0 12px 0 6px;border:1px solid var(--border);border-radius:999px;font-weight:600;flex:none}
+.av{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--text);color:#fff;font-size:8.5px;font-weight:700;letter-spacing:-.02em;flex:none}
+.av.sm{width:18px;height:18px;font-size:7.5px}
+.av.c1{background:#0b6e4f}.av.c2{background:#1f4e9c}.av.c3{background:#b23a48}.av.c4{background:#6b4fbb}.av.c5{background:#a86b00}.av.c6{background:#2b2b2b}
+.tbar .tf{height:30px;padding:0 8px;border-radius:7px;font-weight:500;color:var(--text-2)}
+.tbar .tf.on{background:var(--sel);color:var(--text);font-weight:600}
+.tbar .dv{width:1px;height:22px;background:var(--border);margin:0 4px;flex:none}
+.tbar .tb{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:7px;color:var(--text)}
+.tbar .srch{margin-left:auto;display:flex;align-items:center;gap:8px;width:200px;height:32px;padding:0 8px 0 10px;border:1px solid var(--border);border-radius:6px;color:var(--text-3);font-size:12.5px;flex:none}
+.tbar .srch kbd{margin-left:auto;font:500 11px var(--sans);padding:2px 5px;border:1px solid var(--border);border-radius:5px;background:var(--hover)}
+.work{display:grid;grid-template-columns:41px minmax(0,1fr) 316px 41px;min-height:0}
+.work.collapsed{grid-template-columns:41px minmax(0,1fr) 0 41px}
+.work.collapsed .side{display:none}
+.lrail{border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0}
+.lrail span{display:grid;place-items:center;width:32px;height:32px;border-radius:6px;color:var(--text-2)}
+.lrail span.on{background:var(--sel);color:var(--text)}
+.chartp{position:relative;min-width:0;overflow:hidden}
+.chartp svg{position:absolute;inset:0;width:100%;height:100%}
+.chartp .leg{position:absolute;left:12px;top:8px;font-size:12px;color:var(--text-2)}
+.chartp .leg b{color:var(--text);font-weight:500}
+.side{position:relative;display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--border);background:var(--surface)}
+.side-head{display:flex;align-items:center;gap:6px;padding:9px 8px 9px 14px;border-bottom:1px solid var(--border);flex:none}
+.side-title{display:grid;gap:1px;min-width:0;flex:1}
+.side-title strong{font-size:13px;font-weight:600}
+.side-title span{font-size:10.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb{display:grid;place-items:center;width:28px;height:28px;border-radius:6px;color:var(--text-2);flex:none}
+.hb:hover,.hb.on{background:var(--hover);color:var(--text)}
+.side-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.rrail{border-left:1px solid var(--border);display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;background:var(--surface)}
+.rb{position:relative;display:grid;place-items:center;width:32px;height:32px;border-radius:6px;color:var(--text-2)}
+.rb:hover,.rb.hov{background:var(--hover);color:var(--text)}
+.rb.on{background:var(--sel);color:var(--text)}
+.rb svg.ri{width:28px;height:28px;flex:none;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+.rb .badge{position:absolute;top:8px;right:2px;width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--surface)}
+.rb.on .badge{box-shadow:0 0 0 2px var(--sel)}
+.rb.hov .badge{box-shadow:0 0 0 2px var(--hover)}
+.rb .tip{position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);padding:4px 8px;border-radius:5px;background:#171717;color:#fff;font-size:11px;font-weight:500;white-space:nowrap;pointer-events:none}
+.rsep{width:22px;height:1px;margin:4px 0;background:var(--border)}
+
+/* ---------- panel contents ---------- */
+.ctl{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--border)}
+.ssel{display:inline-flex;align-items:center;gap:6px;height:28px;max-width:100%;padding:0 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);font-size:12px;font-weight:500;color:var(--text);white-space:nowrap}
+.ssel .k{color:var(--text-3);font-weight:400}
+.ssel.open{border-color:transparent;box-shadow:var(--sel-shadow)}
+.seg{display:inline-flex;gap:2px;padding:2px;border-radius:7px;background:var(--sel)}
+.seg button{height:24px;padding:0 8px;border-radius:5px;font-size:11.5px;font-weight:500;color:var(--text-2)}
+.seg button.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.sinp{flex:1;min-width:0;display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;border:1px solid var(--border);border-radius:6px;color:var(--text-3);font-size:12px}
+.sinp.open{border-color:transparent;box-shadow:var(--sel-shadow);color:var(--text)}
+.wt{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.wt th{position:sticky;top:0;z-index:1;height:28px;padding:0 12px 0 0;background:var(--surface);border-bottom:1px solid var(--border);font-size:11px;font-weight:500;color:var(--text-3);text-align:right;white-space:nowrap}
+.wt th:first-child{padding-left:12px;text-align:left}
+.wt td{height:32px;padding:0 12px 0 0;text-align:right;white-space:nowrap;color:var(--text)}
+.wt td:first-child{padding-left:12px;text-align:left}
+.wt tbody tr{cursor:pointer}
+.wt tbody tr:hover td,.wt tbody tr.hov td{background:var(--bg)}
+.wt tbody tr.sel td{background:var(--sel)}
+.wt tbody tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--text)}
+.wt .tk{display:inline-flex;align-items:center;gap:7px;font-weight:600}
+.wt .up{color:var(--green)}.wt .down{color:var(--red)}
+.wt .flag{display:inline-block;width:6px;height:6px;border-radius:50%;background:#f5a623;margin-left:4px;vertical-align:middle}
+.wt .rdr{display:inline-grid;place-items:center;height:15px;padding:0 4px;border-radius:4px;background:#171717;color:#fff;font-size:9px;font-weight:700;margin-left:4px}
+.wt th.sorted::after{content:" ▼";font-size:9px}
+.foot{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--border);font-size:11px;color:var(--text-3);flex:none}
+.foot .dot{width:6px;height:6px;border-radius:50%;background:var(--up)}
+.foot a{margin-left:auto;display:inline-flex;align-items:center;gap:4px;color:var(--text);font-weight:500;text-decoration:none}
+.foot a:hover{text-decoration:underline}
+.tabs{display:flex;gap:18px;padding:0 14px;border-bottom:1px solid var(--border)}
+.tabs button{position:relative;height:36px;font-size:12.5px;font-weight:600;color:var(--text-3);display:inline-flex;align-items:center;gap:6px}
+.tabs button[aria-selected="true"]{color:var(--text)}
+.tabs button[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:var(--text)}
+.tabs .cnt{font-weight:500;color:var(--text-3)}
+.tabs .new{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--red);color:#fff;font-size:10px;font-weight:700}
+.al{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:9px 12px;border-bottom:1px solid var(--border);cursor:pointer}
+.al:hover,.al.hov{background:var(--bg)}
+.al.sel{background:var(--sel)}
+.al .nm{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.al.off .nm{color:var(--text-2);font-weight:500}
+.al .meta{grid-column:1;display:flex;align-items:center;gap:6px;min-width:0;font-size:11.5px;color:var(--text-3);white-space:nowrap;overflow:hidden}
+.al .meta b{font-weight:600;color:var(--text)}
+.al .meta .st{font-weight:500}
+.st.on{color:var(--green)}.st.trig{color:var(--amber)}.st.stop{color:var(--red)}.st.pause{color:var(--text-3)}
+.al .meta .sp{width:3px;height:3px;border-radius:50%;background:var(--border-2);flex:none}
+.al .when{grid-row:1;grid-column:2;font-size:11px;color:var(--text-3);white-space:nowrap;text-align:right}
+.al .acts{grid-row:2;grid-column:2;display:flex;gap:1px;visibility:hidden}
+.al:hover .acts,.al.hov .acts{visibility:visible}
+.al .acts span{display:grid;place-items:center;width:24px;height:22px;border-radius:5px;color:var(--text-2)}
+.al .acts span:hover{background:#e9e9e9;color:var(--text)}
+.lg{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:2px 10px;padding:9px 12px;border-bottom:1px solid var(--border)}
+.lg .u{width:7px;height:7px;margin-top:6px;border-radius:50%;background:var(--accent)}
+.lg .u.read{background:transparent}
+.lg .nm{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lg.read .nm{font-weight:500;color:var(--text-2)}
+.lg .msg{grid-column:2;font-size:11.5px;color:var(--text-2);line-height:1.45;font-variant-numeric:tabular-nums}
+.lg .when{font-size:11px;color:var(--text-3);white-space:nowrap}
+.lg .via{grid-column:2;display:flex;gap:6px;color:var(--text-3);font-size:11px}
+.menu{width:236px;padding:6px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:var(--menu-shadow);display:flex;flex-direction:column;gap:2px}
+.menu.abs{position:absolute;z-index:8}
+.mi{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;padding:0 8px;border-radius:6px;font-size:13px;font-weight:500;text-align:left;white-space:nowrap;color:var(--text)}
+.mi:hover,.mi.hov{background:var(--hover)}
+.mi .meta{margin-left:auto;color:var(--text-3);font-size:12px;font-weight:400}
+.mi.danger{color:var(--red)}
+.msep{height:1px;margin:4px 2px;background:var(--border)}
+.mhead{padding:6px 8px 3px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-3)}
+.mini{position:relative;width:357px;max-width:100%;height:560px;display:grid;grid-template-columns:minmax(0,1fr) 41px;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 12px 40px -24px rgba(0,0,0,.3)}
+.mini.rail{width:120px;grid-template-columns:minmax(0,1fr) 41px}
+.mini .side{border-left:0}
+.mini .ghost{background:repeating-linear-gradient(135deg,#fafafa 0 8px,#f4f4f4 8px 16px);display:grid;place-items:center;color:var(--text-3);font-size:11px;writing-mode:vertical-rl}
+.empty{padding:28px 18px;text-align:center;color:var(--text-3);font-size:12px;line-height:1.5}
+.empty b{display:block;color:var(--text);font-size:13px;font-weight:600;margin-bottom:4px}
+.empty .btn{margin-top:10px}
+.btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:1px solid var(--border-2);border-radius:8px;background:var(--surface);font-size:12.5px;font-weight:600;white-space:nowrap}
+.btn:hover{background:var(--hover)}
+@media (max-width:900px){
+  .work{grid-template-columns:0 minmax(0,1fr) minmax(0,316px) 41px}
+  .lrail{display:none}
+  .tbar .tb,.tbar .srch{display:none}
+}
+@media (max-width:560px){
+  .pg{padding:18px 12px 48px}
+  .frame{padding:14px 8px}
+  .work{grid-template-columns:0 0 minmax(0,1fr) 41px}
+  .chartp{display:none}
+  .term{height:560px}
+  .tbar .tf:not(.on){display:none}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="r-ba" viewBox="0 0 28 28"><path d="M7 9h14M7 14h10M7 19h6"/></symbol>
+  <symbol id="r-wl" viewBox="0 0 28 28"><path d="M5 14s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="14" cy="14" r="2.5"/></symbol>
+  <symbol id="r-al" viewBox="0 0 28 28"><circle cx="14" cy="15" r="7"/><path d="M14 11.5V15l2.5 1.5M6.8 8.6l2.6-2.4M21.2 8.6l-2.6-2.4"/></symbol>
+  <symbol id="i-ba" viewBox="0 0 16 16"><path d="M2.5 4.5h5M2.5 8h7M2.5 11.5h4"/><path d="M13.5 4.5h-3M13.5 8h-2M13.5 11.5h-4"/></symbol>
+  <symbol id="i-wl" viewBox="0 0 16 16"><path d="M2.5 4h6M2.5 8h5M2.5 12h6"/><path d="M12 3.2l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z"/></symbol>
+  <symbol id="i-alarm" viewBox="0 0 16 16"><circle cx="8" cy="9" r="5"/><path d="M8 6.5V9l1.6 1.2M2.5 3.8L4.3 2.2M13.5 3.8l-1.8-1.6"/></symbol>
+  <symbol id="i-alarm-plus" viewBox="0 0 16 16"><circle cx="7.5" cy="9" r="4.8"/><path d="M7.5 6.8V9l1.4 1M2.3 3.8l1.8-1.6M12.7 3.8l-1.8-1.6"/><path d="M13 11.2v3.6M11.2 13h3.6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+  <symbol id="i-more" viewBox="0 0 16 16"><circle cx="3.5" cy="8" r="1" fill="currentColor"/><circle cx="8" cy="8" r="1" fill="currentColor"/><circle cx="12.5" cy="8" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-dbl" viewBox="0 0 16 16"><path d="M4 4l4 4-4 4M8.5 4l4 4-4 4"/></symbol>
+  <symbol id="i-dbll" viewBox="0 0 16 16"><path d="M12 4L8 8l4 4M7.5 4l-4 4 4 4"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 16 16"><path d="M5 3v10M2.5 10.5L5 13l2.5-2.5M11 13V3M8.5 5.5L11 3l2.5 2.5"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 16 16"><path d="M9 3h4v4M13 3L7.5 8.5M11.5 9.5V13H3V4.5h3.5"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 16 16"><path d="M3 13l.6-2.6L10.8 3.2l2 2-7.2 7.2z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 16 16"><path d="M6 4v8M10 4v8"/></symbol>
+  <symbol id="i-play" viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 9h5.8l.6-9"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 16 16"><path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.1M2.5 2.5v3h3"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 16 16"><path d="M3 12.5L13 4"/><circle cx="3" cy="12.5" r="1.4"/><circle cx="13" cy="4" r="1.4"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 16 16"><path d="M1.5 9c1.5-4 3-4 4.5 0s3 4 4.5 0 3-4 4-1.5"/></symbol>
+  <symbol id="i-flow" viewBox="0 0 16 16"><path d="M3 13V9M6 13V5M9 13V7M12 13V3"/></symbol>
+  <symbol id="i-star" viewBox="0 0 16 16"><path d="M8 2.5l1.6 3.4 3.7.5-2.7 2.6.7 3.7L8 11l-3.3 1.7.7-3.7-2.7-2.6 3.7-.5z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 16 16"><path d="M4 11V7.5a4 4 0 0 1 8 0V11l1 1.5H3zM6.5 14h3"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 16 16"><rect x="2" y="3.5" width="12" height="9" rx="1.5"/><path d="M2.5 4.5L8 9l5.5-4.5"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="8" rx="1.5"/><path d="M5 13.5l2-2.5"/></symbol>
+  <symbol id="i-cursor" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12"/></symbol>
+  <symbol id="i-text" viewBox="0 0 16 16"><path d="M4 4h8M8 4v9"/></symbol>
+  <symbol id="i-cols" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M6 3v10M10 3v10"/></symbol>
+  <symbol id="i-cog" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"/></symbol>
+</defs></svg>
+
+<div class="pg">
+  <header class="pg-h">
+    <h1>Terminal right panels: Watchlist and Alerts — mockup v1</h1>
+    <p>Bahan review untuk permintaan 17 Des 2026: panel Watchlist dan panel Alerts di kanan Terminal, plus tempat ikonnya.
+      Tampilan mengikuti panel kanan Terminal yang sekarang (Broker activity: lebar 316 px, rel 44 px saat dilipat, judul
+      panel, tabel kecil). Angka contoh, bukan data pasar. Halaman Alerts sendiri ada di mockup terpisah
+      (<code>ALERTS_PAGE_MOCKUP.html</code>).</p>
+    <nav class="toc" aria-label="Sections"><a href="#r1"><b>1</b> Letak ikon</a><a href="#r2"><b>2</b> Panel Watchlist</a><a href="#r3"><b>3</b> Panel Alerts</a><a href="#r4"><b>4</b> Dilipat, layar sempit</a><a href="#r5"><b>5</b> Sinkron dengan halaman</a></nav>
+  </header>
+
+  <!-- ============ 1 ============ -->
+  <section class="sec" id="r1">
+    <div class="sec-h"><span class="n">1</span><h2>Letak ikon: rel tetap di tepi kanan Terminal</h2><span class="ref">permintaan 3 (usulan)</span></div>
+    <div class="frame">
+      <div class="term">
+        <div class="tbar">
+          <span class="sym"><span class="av c5">AN</span>ANTM</span>
+          <span class="dv"></span>
+          <button class="tf">5M</button><button class="tf">15M</button><button class="tf">1H</button><button class="tf">4H</button><button class="tf on">D</button><button class="tf">W</button><button class="tf">M</button>
+          <span class="dv"></span>
+          <span class="tb"><svg class="ic"><use href="#i-wave"/></svg>Indicators</span>
+          <span class="tb"><svg class="ic"><use href="#i-alarm-plus"/></svg>Alert</span>
+          <span class="tb">My layout 3<svg class="ic s"><use href="#i-chev"/></svg></span>
+          <span class="srch"><svg class="ic s"><use href="#i-search"/></svg>Search markets<kbd>Ctrl K</kbd></span>
+        </div>
+        <div class="work">
+          <div class="lrail"><span class="on"><svg class="ic"><use href="#i-cursor"/></svg></span><span><svg class="ic"><use href="#i-trend"/></svg></span><span><svg class="ic"><use href="#i-cols"/></svg></span><span><svg class="ic"><use href="#i-text"/></svg></span></div>
+          <div class="chartp"><div class="leg"><b>ANTM</b> · 1D · IDX &nbsp; 17 Dec 2026 · Live · 10 min delay</div><svg id="plot1" viewBox="0 0 800 540" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+          <aside class="side" aria-label="Watchlist">
+            <div class="side-head"><div class="side-title"><strong>Watchlist</strong><span>Mining · 9 stocks</span></div>
+              <button class="hb" aria-label="Add ticker"><svg class="ic"><use href="#i-plus"/></svg></button><button class="hb" aria-label="More"><svg class="ic"><use href="#i-more"/></svg></button><button class="hb" aria-label="Collapse panel"><svg class="ic"><use href="#i-dbl"/></svg></button></div>
+            <div class="ctl"><span class="ssel"><span class="k">List</span>Mining<svg class="ic s"><use href="#i-chev"/></svg></span><span class="ssel" style="margin-left:auto"><span class="k">Show</span>All<svg class="ic s"><use href="#i-chev"/></svg></span></div>
+            <div class="side-scroll">
+              <table class="wt"><thead><tr><th>Symbol</th><th>Last</th><th>Chg</th><th class="sorted">Chg%</th></tr></thead><tbody>
+                <tr><td><span class="tk"><span class="av sm c4">MB</span>MBMA</span></td><td>392</td><td class="up">12</td><td class="up">+3.16%</td></tr>
+                <tr><td><span class="tk"><span class="av sm c1">IN</span>INCO<span class="flag" title="RUPS 19 Dec"></span></span></td><td>3,490</td><td class="up">40</td><td class="up">+1.16%</td></tr>
+                <tr class="sel"><td><span class="tk"><span class="av sm c5">AN</span>ANTM</span></td><td>2,560</td><td class="up">10</td><td class="up">+0.39%</td></tr>
+                <tr><td><span class="tk"><span class="av sm c2">PT</span>PTBA<span class="rdr">S6</span></span></td><td>2,710</td><td class="up">0</td><td>0.00%</td></tr>
+                <tr class="hov"><td><span class="tk"><span class="av sm c6">UN</span>UNTR</span></td><td>24,800</td><td class="down">−25</td><td class="down">−0.10%</td></tr>
+                <tr><td><span class="tk"><span class="av sm c3">MD</span>MDKA</span></td><td>1,605</td><td class="down">−15</td><td class="down">−0.93%</td></tr>
+                <tr><td><span class="tk"><span class="av sm c1">AD</span>ADRO</span></td><td>2,240</td><td class="down">−30</td><td class="down">−1.32%</td></tr>
+                <tr><td><span class="tk"><span class="av sm c2">IT</span>ITMG</span></td><td>23,150</td><td class="down">−425</td><td class="down">−1.80%</td></tr>
+                <tr><td><span class="tk"><span class="av sm c3">TI</span>TINS</span></td><td>1,035</td><td class="down">−25</td><td class="down">−2.36%</td></tr>
+              </tbody></table>
+            </div>
+            <div class="foot"><span class="dot"></span>Live · ~10 min delayed<a href="#r5">Watchlist page<svg class="ic s"><use href="#i-ext"/></svg></a></div>
+          </aside>
+          <nav class="rrail" aria-label="Right panels">
+            <button class="rb" aria-label="Broker activity"><svg class="ri"><use href="#r-ba"/></svg></button>
+            <button class="rb on" aria-label="Watchlist" aria-pressed="true"><svg class="ri"><use href="#r-wl"/></svg></button>
+            <button class="rb" aria-label="Alerts, 3 new in Log"><svg class="ri"><use href="#r-al"/></svg><span class="badge"></span></button>
+          </nav>
+        </div>
+      </div>
+      <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap">
+        <div><div class="lbl">Before</div><nav class="rrail" style="border:1px solid var(--border);border-radius:8px;width:41px">
+          <span class="rb"><svg class="ic l" viewBox="0 0 16 16"><path d="M2.5 4.5h5M2.5 8h7M2.5 11.5h4"/><path d="M13.5 4.5h-3M13.5 8h-2M13.5 11.5h-4"/></svg></span>
+          <span class="rb on"><svg class="ic l" viewBox="0 0 16 16"><path d="M2.5 4h6M2.5 8h5M2.5 12h6"/><path d="M12 3.2l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z"/></svg></span>
+          <span class="rb"><svg class="ic l" viewBox="0 0 16 16"><circle cx="8" cy="9" r="5"/><path d="M8 6.5V9l1.6 1.2M2.5 3.8L4.3 2.2M13.5 3.8l-1.8-1.6M4.6 13l-1 1.3M11.4 13l1 1.3"/></svg><span style="position:absolute;top:1px;right:1px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--red);color:#fff;font-size:9.5px;font-weight:700;line-height:15px;text-align:center;box-shadow:0 0 0 2px var(--surface)">3</span></span>
+        </nav></div>
+        <div><div class="lbl">After</div><nav class="rrail" style="border:1px solid var(--border);border-radius:8px;width:41px">
+          <span class="rb"><svg class="ri"><use href="#r-ba"/></svg></span>
+          <span class="rb on"><svg class="ri"><use href="#r-wl"/></svg></span>
+          <span class="rb"><svg class="ri"><use href="#r-al"/></svg><span class="badge"></span></span>
+        </nav></div>
+        <div><div class="lbl">Hover (only while the pointer is on it)</div><div style="display:flex;justify-content:flex-end;width:200px"><nav class="rrail" style="border:1px solid var(--border);border-radius:8px;width:41px">
+          <span class="rb"><svg class="ri"><use href="#r-ba"/></svg></span>
+          <span class="rb on"><svg class="ri"><use href="#r-wl"/></svg></span>
+          <span class="rb hov"><svg class="ri"><use href="#r-al"/></svg><span class="badge"></span><span class="tip">Alerts · 3 new in Log</span></span>
+        </nav></div></div>
+        <div><div class="lbl">Left rail (reference)</div><nav class="rrail" style="border:1px solid var(--border);border-radius:8px;width:41px">
+          <span class="rb on"><svg class="ri" viewBox="0 0 28 28"><path d="M14 5v6.5M14 16.5V23M5 14h6.5M16.5 14H23"/></svg></span>
+          <span class="rb"><svg class="ri" viewBox="0 0 28 28"><path d="M8.5 19.5L19.5 8.5"/><circle cx="7" cy="21" r="2"/><circle cx="21" cy="7" r="2"/></svg></span>
+        </nav></div>
+      </div>
+    </div>
+    <ul class="cap">
+      <li><b>Usulan letak ikon</b>: satu rel ikon tipis (41 px) yang selalu ada di tepi kanan Terminal. Isinya tiga ikon: <b>Broker activity</b> (panel yang sudah ada), <b>Watchlist</b>, <b>Alerts</b>. Rel ini cerminan rel alat gambar di kiri, dengan ukuran tombol, hover, dan keadaan terpilih yang sama.</li>
+      <li><b>Klik ikon</b> membuka panelnya di kiri rel, di tempat panel kanan sekarang (lebar 316 px, bisa ditarik). Klik ikon yang sedang terbuka, atau », melipat panel sehingga hanya rel yang tersisa. Usulan: panel yang terakhir dibuka diingat.</li>
+      <li><b>Kenapa rel, bukan tab di judul panel</b>: Terminal sudah punya rel 44 px saat panel kanan dilipat, jadi rel ini hanya mengganti tulisan tegak “Broker activity” dengan tiga ikon. Judul panel tetap untuk judul dan tombolnya sendiri, dan ikon tetap terlihat saat panel dilipat.</li>
+      <li><b>Ikon rel (revisi 17 Des, “supaya tidak terlalu seperti kartun”)</b>: garis tipis dengan ukuran dan tebal garis yang sama dengan ikon rel alat gambar di kiri (28 px, garis 1,3). Broker activity = tiga batang peringkat, Watchlist = mata (sama dengan ikon Watchlist di menu kiri EDGE), Alerts = jam alarm tanpa kaki. Lihat perbandingan Before / After di bawah gambar Terminal.</li>
+      <li><b>Titik merah kecil</b> di ikon Alerts menandai alert yang berbunyi sejak Log terakhir dibuka. Titiknya diletakkan di samping jam (bukan di pojok atas tombol) supaya tidak terlihat menempel ke tombol di atasnya. Angkanya ada di tab Log dan di tooltip (“Alerts · 3 new in Log”), tidak lagi sebagai gelembung angka.</li>
+      <li><b>Tooltip hanya muncul selama kursor di atas ikon</b>, seperti tooltip rel kiri; gambar “Hover” di bawah memperlihatkannya terpisah, jadi gambar Terminal tidak lagi tertindih.</li>
+      <li><b>Tombol “Alert”</b> di bar atas (pengganti ikon alarm di mockup alert v1) membuka dialog Create alert. Panel Alerts untuk melihat dan mengelola.</li>
+    </ul>
+  </section>
+
+  <!-- ============ 2 ============ -->
+  <section class="sec" id="r2">
+    <div class="sec-h"><span class="n">2</span><h2>Panel Watchlist</h2><span class="ref">permintaan 2</span></div>
+    <div class="frame">
+      <div class="mini">
+        <aside class="side">
+          <div class="side-head"><div class="side-title"><strong>Watchlist</strong><span>Mining · 9 stocks</span></div><button class="hb"><svg class="ic"><use href="#i-plus"/></svg></button><button class="hb"><svg class="ic"><use href="#i-more"/></svg></button><button class="hb"><svg class="ic"><use href="#i-dbl"/></svg></button></div>
+          <div class="ctl"><span class="ssel open"><span class="k">List</span>Mining<svg class="ic s"><use href="#i-chev"/></svg></span></div>
+          <div class="side-scroll" style="position:relative">
+            <div class="menu abs" style="left:12px;top:4px;width:220px" role="listbox" aria-label="Lists">
+              <div class="mhead">Your lists · 4 of 20</div>
+              <button class="mi">Banks<span class="meta">12</span></button>
+              <button class="mi hov" style="background:#171717;color:#fff">Mining<span class="meta" style="color:#cfcfcf">9</span></button>
+              <button class="mi">Consumer<span class="meta">7</span></button>
+              <button class="mi">Short-term ideas<span class="meta">15</span></button>
+              <div class="msep"></div>
+              <button class="mi"><svg class="ic"><use href="#i-plus"/></svg>New list…</button>
+            </div>
+
+          </div>
+        </aside>
+        <nav class="rrail"><button class="rb"><svg class="ri"><use href="#r-ba"/></svg></button><button class="rb on"><svg class="ri"><use href="#r-wl"/></svg></button><button class="rb"><svg class="ri"><use href="#r-al"/></svg><span class="badge" aria-label="3 new in Log"></span></button></nav>
+      </div>
+      <div class="mini">
+        <aside class="side">
+          <div class="side-head"><div class="side-title"><strong>Watchlist</strong><span>Mining · 9 stocks</span></div><button class="hb on"><svg class="ic"><use href="#i-plus"/></svg></button><button class="hb"><svg class="ic"><use href="#i-more"/></svg></button><button class="hb"><svg class="ic"><use href="#i-dbl"/></svg></button></div>
+          <div class="ctl"><span class="sinp open"><svg class="ic s"><use href="#i-search"/></svg>ME</span></div>
+          <div class="side-scroll" style="position:relative">
+            <div class="menu abs" style="left:12px;right:12px;width:auto;top:4px" role="listbox" aria-label="Add ticker">
+              <button class="mi hov"><span class="av sm c3">ME</span>MEDC<span class="meta">Medco Energi</span></button>
+              <button class="mi"><span class="av sm c1">MP</span>MPMX<span class="meta">Mitra Pinasthika</span></button>
+              <button class="mi"><span class="av sm c2">MT</span>MTEL<span class="meta">Dayamitra Telekom.</span></button>
+              <div class="msep"></div>
+              <div class="mhead" style="text-transform:none;letter-spacing:0;font-weight:400">Enter adds to <b style="color:var(--text)">Mining</b> · 9 of 50</div>
+            </div>
+            <table class="wt" style="margin-top:170px;opacity:.35"><tbody><tr><td><span class="tk"><span class="av sm c4">MB</span>MBMA</span></td><td>392</td><td class="up">12</td><td class="up">+3.16%</td></tr><tr><td><span class="tk"><span class="av sm c1">IN</span>INCO</span></td><td>3,490</td><td class="up">40</td><td class="up">+1.16%</td></tr></tbody></table>
+          </div>
+        </aside>
+        <nav class="rrail"><button class="rb"><svg class="ri"><use href="#r-ba"/></svg></button><button class="rb on"><svg class="ri"><use href="#r-wl"/></svg></button><button class="rb"><svg class="ri"><use href="#r-al"/></svg><span class="badge" aria-label="3 new in Log"></span></button></nav>
+      </div>
+      <div class="mini">
+        <aside class="side">
+          <div class="side-head"><div class="side-title"><strong>Watchlist</strong><span>No list yet</span></div><button class="hb"><svg class="ic"><use href="#i-dbl"/></svg></button></div>
+          <div class="empty"><b>No watchlist yet</b>Lists you make here also show on the Watchlist page, and the other way round.<br><button class="btn"><svg class="ic s"><use href="#i-plus"/></svg>Add ANTM to a new list</button></div>
+        </aside>
+        <nav class="rrail"><button class="rb"><svg class="ri"><use href="#r-ba"/></svg></button><button class="rb on"><svg class="ri"><use href="#r-wl"/></svg></button><button class="rb"><svg class="ri"><use href="#r-al"/></svg></button></nav>
+      </div>
+      <div class="mini">
+        <aside class="side">
+          <div class="side-head"><div class="side-title"><strong>Watchlist</strong><span>Mining · 9 stocks</span></div><button class="hb"><svg class="ic"><use href="#i-plus"/></svg></button><button class="hb on"><svg class="ic"><use href="#i-more"/></svg></button><button class="hb"><svg class="ic"><use href="#i-dbl"/></svg></button></div>
+          <div class="ctl"><span class="ssel"><span class="k">List</span>Mining<svg class="ic s"><use href="#i-chev"/></svg></span><span class="ssel open" style="margin-left:auto"><span class="k">Show</span>Radar<svg class="ic s"><use href="#i-chev"/></svg></span></div>
+          <div class="side-scroll"><table class="wt"><thead><tr><th>Symbol</th><th>Last</th><th>Chg</th><th>Chg%</th></tr></thead><tbody>
+            <tr><td><span class="tk"><span class="av sm c2">PT</span>PTBA<span class="rdr">S6</span></span></td><td>2,710</td><td>0</td><td>0.00%</td></tr>
+          </tbody></table><div class="empty" style="padding-top:14px">1 of 9 stocks passes a Radar screen (Radar of Tue 16 Dec).</div></div>
+          <div class="menu abs" style="right:8px;top:44px;width:224px" role="menu" aria-label="Watchlist actions">
+              <button class="mi"><svg class="ic"><use href="#i-ext"/></svg>Open Watchlist page</button>
+              <button class="mi"><svg class="ic"><use href="#i-edit"/></svg>Rename list…</button>
+              <button class="mi"><svg class="ic"><use href="#i-sort"/></svg>Sort by Chg%<span class="meta">▼</span></button>
+              <div class="msep"></div>
+              <button class="mi danger"><svg class="ic"><use href="#i-trash"/></svg>Delete list…</button>
+            </div>
+        </aside>
+        <nav class="rrail"><button class="rb"><svg class="ri"><use href="#r-ba"/></svg></button><button class="rb on"><svg class="ri"><use href="#r-wl"/></svg></button><button class="rb"><svg class="ri"><use href="#r-al"/></svg><span class="badge" aria-label="3 new in Log"></span></button></nav>
+      </div>
+    </div>
+    <ul class="cap">
+      <li><b>Listnya sama dengan halaman Watchlist</b>: list, isi, dan urutannya disimpan di akun. Menambah ticker di panel langsung muncul di halaman Watchlist, dan sebaliknya. Batasnya juga sama: 20 list dan 50 ticker per list untuk paket berbayar.</li>
+      <li><b>Klik baris</b> membuka ticker itu di grafik. Baris ticker grafik saat ini ditandai (latar abu dan garis kiri). Kolomnya ringkas: Symbol, Last, Chg, Chg%, dan header bisa diklik untuk mengurutkan (aturan T9).</li>
+      <li><b>Badge</b> dibawa dari halaman Watchlist: titik oranye = aksi korporasi dalam 30 hari (tooltip menyebut acaranya), chip hitam = saringan Radar (hanya untuk akun dengan hak Radar). Pilihan “Show” (All / Radar / Corporate action) sama dengan filter halaman Watchlist.</li>
+      <li><b>“+”</b> membuka kolom cari ticker. Enter menambah ke list yang sedang dibuka, dan kalimat di bawah daftar menyebut sisa kuotanya.</li>
+      <li><b>Harga di panel (pertanyaan terbuka)</b>: mockup menulis “Live · ~10 min delayed”. Halaman Watchlist sekarang memakai harga penutupan harian (“Prices to …”), dan aliran harga live Terminal saat ini dibatasi 8 ticker per halaman (<code>live_prices.MAX_TICKERS</code>), padahal satu list bisa berisi 50 ticker. Pilihannya: harga live (perlu perubahan server) atau harga penutupan harian seperti halaman Watchlist.</li>
+      <li><b>“…”</b> berisi Open Watchlist page, Rename list, Sort, dan Delete list.</li>
+      <li><b>Daftar bergulir di dalam panel</b> dan hanya menampilkan baris utuh (aturan T2 dan T4).</li>
+    </ul>
+  </section>
+
+  <!-- ============ 3 ============ -->
+  <section class="sec" id="r3">
+    <div class="sec-h"><span class="n">3</span><h2>Panel Alerts: daftar dan Log</h2><span class="ref">permintaan 2 (menggantikan usulan kotak 11 mockup alert v1)</span></div>
+    <div class="frame">
+      <div class="mini">
+        <aside class="side">
+          <div class="side-head"><div class="side-title"><strong>Alerts</strong><span>14 alerts · 9 active</span></div><button class="hb" aria-label="Create alert"><svg class="ic"><use href="#i-plus"/></svg></button><button class="hb" aria-label="More"><svg class="ic"><use href="#i-more"/></svg></button><button class="hb" aria-label="Collapse panel"><svg class="ic"><use href="#i-dbl"/></svg></button></div>
+          <div class="tabs" role="tablist"><button role="tab" aria-selected="true">Alerts <span class="cnt">14</span></button><button role="tab" aria-selected="false">Log <span class="new">3</span></button></div>
+          <div class="ctl"><span class="sinp"><svg class="ic s"><use href="#i-search"/></svg>Search alerts</span><span class="ssel">All tickers<svg class="ic s"><use href="#i-chev"/></svg></span></div>
+          <div class="side-scroll">
+            <div class="al sel"><div class="nm">ANTM trend line break</div><span class="when">17 Dec</span><div class="meta"><span class="av sm c5">AN</span><b>ANTM</b> 1D<span class="sp"></span><span class="st on">Active</span><span class="sp"></span><svg class="ic s"><use href="#i-trend"/></svg></div><div class="acts"><span><svg class="ic s"><use href="#i-edit"/></svg></span><span><svg class="ic s"><use href="#i-pause"/></svg></span><span><svg class="ic s"><use href="#i-trash"/></svg></span></div></div>
+            <div class="al hov"><div class="nm">Institutional vs Retail Net Crossing Up 12.7%</div><span class="when">17 Dec</span><div class="meta"><span class="av sm c5">AN</span><b>ANTM</b> Daily<span class="sp"></span><span class="st on">Active</span><span class="sp"></span><svg class="ic s"><use href="#i-flow"/></svg></div><div class="acts"><span title="Edit"><svg class="ic s"><use href="#i-edit"/></svg></span><span title="Pause"><svg class="ic s"><use href="#i-pause"/></svg></span><span title="Delete"><svg class="ic s"><use href="#i-trash"/></svg></span></div></div>
+            <div class="al"><div class="nm">RSI (14, close) Crossing 70</div><span class="when">16 Dec</span><div class="meta"><span class="av sm c2">BB</span><b>BBCA</b> 1D<span class="sp"></span><span class="st trig">Triggered · stopped</span><span class="sp"></span><svg class="ic s"><use href="#i-wave"/></svg></div><div class="acts"><span><svg class="ic s"><use href="#i-reset"/></svg></span><span><svg class="ic s"><use href="#i-edit"/></svg></span><span><svg class="ic s"><use href="#i-trash"/></svg></span></div></div>
+            <div class="al"><div class="nm">Alpha KAMA ENTER LONG</div><span class="when">15 Dec</span><div class="meta"><span class="av sm c3">TL</span><b>TLKM</b> 1h<span class="sp"></span><span class="st on">Active</span><span class="sp"></span><svg class="ic s"><use href="#i-wave"/></svg></div><div class="acts"><span><svg class="ic s"><use href="#i-edit"/></svg></span><span><svg class="ic s"><use href="#i-pause"/></svg></span><span><svg class="ic s"><use href="#i-trash"/></svg></span></div></div>
+            <div class="al off"><div class="nm">Close Entering Channel BB (20, 2)</div><span class="when">10 Dec</span><div class="meta"><span class="av sm c2">BR</span><b>BBRI</b> 15m<span class="sp"></span><span class="st stop">Stopped · expired</span><span class="sp"></span><svg class="ic s"><use href="#i-wave"/></svg></div><div class="acts"><span><svg class="ic s"><use href="#i-reset"/></svg></span><span><svg class="ic s"><use href="#i-edit"/></svg></span><span><svg class="ic s"><use href="#i-trash"/></svg></span></div></div>
+            <div class="al off"><div class="nm">WT1 Currently Oversold · holds 3 bars</div><span class="when">09 Dec</span><div class="meta"><span class="av sm c1">AD</span><b>ADRO</b> 4h<span class="sp"></span><span class="st pause">Paused</span><span class="sp"></span><svg class="ic s"><use href="#i-wave"/></svg></div><div class="acts"><span><svg class="ic s"><use href="#i-play"/></svg></span><span><svg class="ic s"><use href="#i-edit"/></svg></span><span><svg class="ic s"><use href="#i-trash"/></svg></span></div></div>
+          </div>
+          <div class="foot">9 active · 1 paused · 4 stopped<a href="#r5">Alerts page<svg class="ic s"><use href="#i-ext"/></svg></a></div>
+        </aside>
+        <nav class="rrail"><button class="rb"><svg class="ri"><use href="#r-ba"/></svg></button><button class="rb"><svg class="ri"><use href="#r-wl"/></svg></button><button class="rb on"><svg class="ri"><use href="#r-al"/></svg><span class="badge" aria-label="3 new in Log"></span></button></nav>
+      </div>
+      <div class="mini">
+        <aside class="side">
+          <div class="side-head"><div class="side-title"><strong>Alerts</strong><span>Log · last 30 days</span></div><button class="hb"><svg class="ic"><use href="#i-plus"/></svg></button><button class="hb"><svg class="ic"><use href="#i-more"/></svg></button><button class="hb"><svg class="ic"><use href="#i-dbl"/></svg></button></div>
+          <div class="tabs" role="tablist"><button role="tab" aria-selected="false">Alerts <span class="cnt">14</span></button><button role="tab" aria-selected="true">Log <span class="new">3</span></button></div>
+          <div class="ctl"><span class="sinp"><svg class="ic s"><use href="#i-search"/></svg>Search the log</span><button class="btn" style="height:28px;font-size:12px">Mark all read</button></div>
+          <div class="side-scroll">
+            <div class="lg"><span class="u"></span><div class="nm">ANTM trend line break</div><span class="when">Today 14:45</span><div class="msg">Close 2,560 crossed the line at 2,548 · bar 14:30 WIB</div><div class="via"><svg class="ic s"><use href="#i-bell"/></svg><svg class="ic s"><use href="#i-msg"/></svg></div></div>
+            <div class="lg"><span class="u"></span><div class="nm">Alpha KAMA ENTER LONG · TLKM</div><span class="when">Today 11:00</span><div class="msg">ENTER LONG on the 1h bar of 10:00 WIB</div><div class="via"><svg class="ic s"><use href="#i-bell"/></svg></div></div>
+            <div class="lg"><span class="u"></span><div class="nm">Institutional vs Retail Net · ANTM</div><span class="when">Today 07:40</span><div class="msg">Crossing Up 12.7% (now 13.4%) · broker data of Tue 16 Dec</div><div class="via"><svg class="ic s"><use href="#i-bell"/></svg><svg class="ic s"><use href="#i-mail"/></svg></div></div>
+            <div class="lg read"><span class="u read"></span><div class="nm">RSI (14, close) Crossing 70 · BBCA</div><span class="when">16 Dec 16:05</span><div class="msg">RSI 70.8 crossed 70 on the 1D bar of Tue 16 Dec. Once only: stopped.</div><div class="via"><svg class="ic s"><use href="#i-bell"/></svg><svg class="ic s"><use href="#i-mail"/></svg></div></div>
+            <div class="lg read"><span class="u read"></span><div class="nm">Close Entering Channel BB (20, 2) · BBRI</div><span class="when">09 Dec 10:15</span><div class="msg">Close 4,380 entered the channel 4,310–4,420 · bar 10:00 WIB</div><div class="via"><svg class="ic s"><use href="#i-bell"/></svg></div></div>
+          </div>
+          <div class="foot">Shown: 30 days<a href="#r5">Full log<svg class="ic s"><use href="#i-ext"/></svg></a></div>
+        </aside>
+        <nav class="rrail"><button class="rb"><svg class="ri"><use href="#r-ba"/></svg></button><button class="rb"><svg class="ri"><use href="#r-wl"/></svg></button><button class="rb on"><svg class="ri"><use href="#r-al"/></svg><span class="badge" aria-label="3 new in Log"></span></button></nav>
+      </div>
+      <div class="mini">
+        <aside class="side">
+          <div class="side-head"><div class="side-title"><strong>Alerts</strong><span>14 alerts · 9 active</span></div><button class="hb"><svg class="ic"><use href="#i-plus"/></svg></button><button class="hb on"><svg class="ic"><use href="#i-more"/></svg></button><button class="hb"><svg class="ic"><use href="#i-dbl"/></svg></button></div>
+          <div class="tabs" role="tablist"><button role="tab" aria-selected="true">Alerts <span class="cnt">14</span></button><button role="tab" aria-selected="false">Log <span class="new">3</span></button></div>
+          <div class="side-scroll" style="position:relative">
+
+            <div class="empty" style="margin-top:220px"><b>Selecting an alert</b>opens its chart and, for a drawing, selects the line.</div>
+          </div>
+        <div class="menu abs" style="right:8px;top:44px;width:232px" role="menu" aria-label="Alerts actions">
+              <button class="mi"><svg class="ic"><use href="#i-ext"/></svg>Open Alerts page</button>
+              <button class="mi"><svg class="ic"><use href="#i-cog"/></svg>Notification settings…</button>
+              <div class="msep"></div>
+              <div class="mhead">Show</div>
+              <button class="mi" style="background:#171717;color:#fff">This ticker only<span class="meta" style="color:#cfcfcf">ANTM · 2</span></button>
+              <button class="mi">All tickers<span class="meta">14</span></button>
+              <div class="msep"></div>
+              <button class="mi"><svg class="ic"><use href="#i-pause"/></svg>Pause all</button>
+            </div>
+        </aside>
+        <nav class="rrail"><button class="rb"><svg class="ri"><use href="#r-ba"/></svg></button><button class="rb"><svg class="ri"><use href="#r-wl"/></svg></button><button class="rb on"><svg class="ri"><use href="#r-al"/></svg><span class="badge" aria-label="3 new in Log"></span></button></nav>
+      </div>
+    </div>
+    <ul class="cap">
+      <li><b>Dua tab</b>: <b>Alerts</b> (semua alert akun, dengan status) dan <b>Log</b> (setiap kali alert berbunyi). Angka merah di tab Log sama dengan badge di rel, dan hilang setelah Log dibuka atau “Mark all read”.</li>
+      <li><b>Satu baris per alert</b>: nama (bawaannya memuat parameter, 7A), ticker, interval, status, ikon jenis (garis gambar, indikator, Flow), dan tanggal. Status: <span style="color:var(--green)">Active</span>, <span style="color:var(--amber)">Triggered · stopped</span> (Once only), <span style="color:var(--red)">Stopped · expired</span>, Paused.</li>
+      <li><b>Arahkan kursor ke baris</b> untuk Edit (membuka dialog alert yang sama), Pause/Resume atau Restart, dan Delete. Klik baris membuka grafik ticker itu di interval alert dan memilih garisnya bila alert dari gambar.</li>
+      <li><b>“+”</b> membuka dialog Create alert untuk ticker grafik. <b>“…”</b> berisi Open Alerts page, Notification settings, pilihan “This ticker only / All tickers”, dan Pause all.</li>
+      <li><b>Log di panel</b> menampilkan 30 hari terakhir. Riwayat lengkap, filter, dan unduhan ada di halaman Alerts. Ikon kecil di tiap catatan menyebut saluran yang dikirimi (toast, browser, email).</li>
+    </ul>
+  </section>
+
+  <!-- ============ 4 ============ -->
+  <section class="sec" id="r4">
+    <div class="sec-h"><span class="n">4</span><h2>Panel dilipat dan layar sempit</h2><span class="ref">perilaku panel kanan yang sudah ada</span></div>
+    <div class="frame">
+      <div class="mini rail"><div class="ghost">chart</div><nav class="rrail"><button class="rb"><svg class="ri"><use href="#r-ba"/></svg></button><button class="rb"><svg class="ri"><use href="#r-wl"/></svg></button><button class="rb hov"><svg class="ri"><use href="#r-al"/></svg><span class="badge" aria-label="3 new in Log"></span></button></nav></div>
+      <div class="mini" style="width:340px">
+        <div class="ghost" style="position:absolute;inset:0 41px 0 0">chart</div>
+        <aside class="side" style="position:absolute;top:0;bottom:0;right:41px;width:286px;box-shadow:-12px 0 32px -16px rgba(0,0,0,.25);border-left:1px solid var(--border)">
+          <div class="side-head"><div class="side-title"><strong>Watchlist</strong><span>Mining · 9 stocks</span></div><button class="hb"><svg class="ic"><use href="#i-plus"/></svg></button><button class="hb"><svg class="ic"><use href="#i-dbl"/></svg></button></div>
+          <div class="side-scroll"><table class="wt"><thead><tr><th>Symbol</th><th>Last</th><th>Chg%</th></tr></thead><tbody>
+            <tr><td><span class="tk"><span class="av sm c4">MB</span>MBMA</span></td><td>392</td><td class="up">+3.16%</td></tr>
+            <tr class="sel"><td><span class="tk"><span class="av sm c5">AN</span>ANTM</span></td><td>2,560</td><td class="up">+0.39%</td></tr>
+            <tr><td><span class="tk"><span class="av sm c6">UN</span>UNTR</span></td><td>24,800</td><td class="down">−0.10%</td></tr>
+            <tr><td><span class="tk"><span class="av sm c3">MD</span>MDKA</span></td><td>1,605</td><td class="down">−0.93%</td></tr>
+          </tbody></table></div>
+        </aside>
+        <nav class="rrail" style="grid-column:2;position:relative;z-index:2"><button class="rb"><svg class="ri"><use href="#r-ba"/></svg></button><button class="rb on"><svg class="ri"><use href="#r-wl"/></svg></button><button class="rb"><svg class="ri"><use href="#r-al"/></svg><span class="badge" aria-label="3 new in Log"></span></button></nav>
+      </div>
+    </div>
+    <ul class="cap">
+      <li><b>Dilipat</b>: hanya rel 41 px yang tersisa, dan grafik mendapat lebarnya. Badge tetap terlihat. Ini menggantikan rel lipat yang sekarang berisi tulisan tegak “Broker activity”.</li>
+      <li><b>Lebar 1100 px ke bawah</b>: panel menjadi laci di atas grafik, seperti laci Broker activity yang sudah ada. Rel tetap di tepi kanan. », <code>Esc</code>, atau klik di luar menutup laci.</li>
+      <li><b>Kolom yang sempit</b> mengurangi kolom tabel (Chg disembunyikan dulu), tidak memotong angka.</li>
+    </ul>
+  </section>
+
+  <!-- ============ 5 ============ -->
+  <section class="sec" id="r5">
+    <div class="sec-h"><span class="n">5</span><h2>Sinkron dengan halaman Watchlist dan halaman Alerts</h2><span class="ref">permintaan 1 dan 2</span></div>
+    <div class="frame" style="justify-content:flex-start">
+      <div style="max-width:920px;font-size:13px;line-height:1.6;color:var(--text-2)">
+        <p style="margin:0 0 8px"><b style="color:var(--text)">Satu sumber data, dua tempat.</b> Panel Watchlist membaca dan menulis list yang sama dengan halaman Watchlist (disimpan di akun: <code>edge_bff.watchlist_lists</code> dan <code>watchlist_items</code>). Panel Alerts membaca alert dan log yang sama dengan halaman Alerts (tabel alert per akun, rancangan PLAN.md). Perubahan di satu tempat muncul di tempat lain begitu panel atau halaman itu dimuat ulang datanya (saat dibuka, atau saat kembali ke tab-nya).</p>
+        <p style="margin:0"><b style="color:var(--text)">Yang berbeda hanya tampilannya.</b> Panel itu ringkas untuk dipakai sambil melihat grafik: satu list, empat kolom, Log 30 hari. Halaman Watchlist tetap berisi kartu, tabel, dan sampai 8 indikator. Halaman Alerts berisi semua alert dan riwayat lengkap, dengan filter dan aksi massal.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const svg = document.getElementById('plot1'), ns = 'http://www.w3.org/2000/svg', W = 800, H = 540, n = 90;
+  const v = []; let p = 100;
+  for(let i = 0; i < n; i++){ const o = p, c = o + (rnd() - .53) * 3, h = Math.max(o, c) + rnd() * 1.5, l = Math.min(o, c) - rnd() * 1.5; v.push({o, c, h, l}); p = c }
+  const hi = Math.max(...v.map(x => x.h)), lo = Math.min(...v.map(x => x.l)), y = q => 36 + (hi - q) / (hi - lo) * (H - 70), bw = (W - 70) / n;
+  const add = (tag, at) => { const e = document.createElementNS(ns, tag); for(const k in at) e.setAttribute(k, at[k]); svg.appendChild(e); return e };
+  for(let k = 1; k < 6; k++) add('line', { x1:0, x2:W - 56, y1:k * H / 6, y2:k * H / 6, stroke:'#f1f1f1' });
+  v.forEach((x, i) => { const cx = 6 + i * bw + bw / 2, col = x.c >= x.o ? '#089981' : '#f23645';
+    add('line', { x1:cx, x2:cx, y1:y(x.h), y2:y(x.l), stroke:col }); add('rect', { x:cx - bw * .32, width:bw * .64, y:y(Math.max(x.o, x.c)), height:Math.max(1, Math.abs(y(x.o) - y(x.c))), fill:col }) });
+  add('line', { x1:W - 56, x2:W - 56, y1:0, y2:H, stroke:'#eaeaea' });
+  add('line', { x1:40, y1:y(hi) + 6, x2:W - 70, y2:y(lo) + 40, stroke:'#171717', 'stroke-width':2 });
+})();
+</script>
+</body>
+</html>

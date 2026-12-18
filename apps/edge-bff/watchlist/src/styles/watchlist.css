@@ -518,7 +518,7 @@ tr.enter td{animation:wlfade .3s ease;background:var(--surface-2)}
 /* Toggle Tabel/Kartu dengan ikon */
 .bar1 .seg button{gap:var(--s-3)}
 .bar1 .seg button .ic{color:var(--text-3)}
-.bar1 .seg button.on .ic{color:var(--text)}
+.bar1 .seg button.on .ic{color:inherit}   /* RF4: the icon takes the selected text colour (--text light, --surface on the dark ink) */
 
 /* Aksi list + dialog hapus list */
 .bar1 .lmenu{margin-left:calc(var(--s-4) * -1);color:var(--text-3)}
@@ -561,6 +561,14 @@ tr.enter td{animation:wlfade .3s ease;background:var(--surface-2)}
 .dialog-foot.split{flex-wrap:wrap;row-gap:var(--s-4)}
 .unused-scoperow .note{display:inline-flex;align-items:center;height:24px;padding:0 var(--s-5);border-radius:var(--r-pill);background:var(--sel);color:var(--text);font-weight:var(--fw-semibold);font-size:var(--fs-12)}
 .seg.gseg{background:var(--sel);border-color:transparent}.seg.gseg button{color:var(--text-2)}.seg.gseg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+/* ===== EDGE design system, canonical layer decision 3 in the dark theme (EXEC-REFINE-17DEC RF4, the user 2026-12-17:
+   "dark theme selectornya tdk visible / buat jd fillnya putih? / berlaku untuk semua"), as in
+   .claude/skills/edge-design-system/assets/edge-canonical.css: the selected button of a segmented control fills with the
+   dark theme's ink, its text --surface; outside any layer, so it holds over this page's own light rules
+   (tests/test_seg_selected_dark.py compares it with the system's) ===== */
+:root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]),
+:root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]):hover{
+  background:var(--text);color:var(--surface);box-shadow:none}
 .slotx{flex-direction:column;gap:var(--s-2);border:1.5px dashed var(--text-3);background:var(--surface-2);color:var(--text-2);font-size:var(--fs-12);text-align:center;padding:var(--s-8)}
 .slotx b{color:var(--text);font-size:var(--fs-lg);font-weight:var(--fw-semibold)}
 .slotx .sx-plus{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--text);color:var(--surface);margin-bottom:var(--s-2)}.slotx .sx-plus .ic{width:16px;height:16px}

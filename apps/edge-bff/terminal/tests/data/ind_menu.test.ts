@@ -154,10 +154,12 @@ describe('the Alpha collection', () => {
   const raw = (f: string) => JSON.parse(readFileSync(new URL(`../../src/data/${f}`, import.meta.url), 'utf8'));
   const ind = raw('indRegistry.json'), flow = raw('flowRegistry.json');
   const rows = menuItems(ind, flow);
-  it('lists the ten Alpha indicators, Technical and Flow, from the registry mark only', () => {
+  // EXEC-ALPHA-STOCHASTIC (2026-12-14): I63-I66 join the group (the plan's "collections: [\"Alpha\"]", the user's go);
+  // EXEC-ALPHA-SMI-MTF (2026-12-14): I67 Alpha SMI Multitimeframe, the same series' fifth indicator
+  it('lists the fifteen Alpha indicators, Technical and Flow, from the registry mark only', () => {
     expect(collectionNames(rows)).toEqual(['Alpha']);
     const alpha = visibleItems(rows, 'c:Alpha', '', new Set());
-    expect(alpha.map(i => i.id).sort()).toEqual(['FL53', 'FL54', 'I54', 'I56', 'I57', 'I58', 'I59', 'I60', 'I61', 'I62']);
+    expect(alpha.map(i => i.id).sort()).toEqual(['FL53', 'FL54', 'I54', 'I56', 'I57', 'I58', 'I59', 'I60', 'I61', 'I62', 'I63', 'I64', 'I65', 'I66', 'I67']);
     expect(new Set(alpha.map(i => i.kind))).toEqual(new Set(['Technical', 'Flow']));
     // the mark follows the registries: every entry marked is listed, none else
     const marked = [...ind, ...flow.indicators].filter((r: any) => r.collections?.includes('Alpha')).map((r: any) => r.id).sort();
@@ -173,5 +175,36 @@ describe('the Alpha collection', () => {
     expect(rows.find(i => i.id === 'I55')?.collections).toBeUndefined();     // Inside Bar Detection: not an Alpha indicator
     expect(rows.find(i => i.id === 'FL55')?.collections).toBeUndefined();
     expect(visibleItems(rows, 'c:Nope', '', new Set())).toEqual([]);
+  });
+});
+
+/* EXEC-TERMINAL-REFINE R18 (the user 2026-12-15: "Misalkan average directional index. Ini kan singkatannya ADX. Kalau saya
+   klik ADX, maka indikatornya tidak appear"): the menu's search is the one shared with the Screener and the Backtest
+   (shared/indicator-search.ts), over the registries' own words: the short name, the code, the key and the names of the
+   lines (ADX, +DI, −DI), the initials of the name, the start of a word, the group, one typing slip */
+describe('R18: the shared indicator search over the registries', () => {
+  const rows = menuItems(IND as any[], FLOW as any);
+  const ids = (q: string) => visibleItems(rows, 'all', q, new Set()).map(i => i.id);
+  it('ADX finds Average Directional Index first, as its line ADX, its key, its short name DMI and its initials ADI do', () => {
+    for (const q of ['ADX', 'adx', 'DMI', 'adi', '+DI', 'average directional', 'direc']) expect(ids(q)[0], q).toBe('I07');
+    expect(rows.find(i => i.id === 'I07')).toMatchObject({ key:'adx', outs:['ADX', '+DI', '-DI'] });
+  });
+  it('other abbreviations put their indicator first: RSI, MACD, OBV, VWAP, ATR, CCI, MFI, ROC, BB, a Flow code', () => {
+    const first: Record<string, string> = { rsi:'I13', macd:'I06', obv:'I40', vwap:'I43', atr:'I30', cci:'I19', roc:'I17', bb:'I27', fl34:'FL34', vroc:'I39' };
+    for (const [q, id] of Object.entries(first)) expect(ids(q)[0], q).toBe(id);
+    expect(ids('mfi')).toEqual(expect.arrayContaining(['I47']));
+  });
+  it('a typing slip on a longer word still finds it, after the exact and prefix matches', () => {
+    expect(ids('stochastik')).toEqual(expect.arrayContaining(['I15']));
+    expect(ids('bolinger')).toEqual(expect.arrayContaining(['I27', 'I28', 'I29']));
+    expect(ids('awesome oscilator')[0]).toBe('I24');
+    const q = ids('momentun'); expect(q).toContain('I18');
+  });
+  it('what must not match: a word inside a word, a short code one letter away, gibberish, a hidden indicator', () => {
+    expect(ids('rsi').some(id => /Persistence/.test(rows.find(i => i.id === id)!.name))).toBe(false);
+    expect(ids('dmx')).toEqual([]);
+    expect(ids('xyzzy')).toEqual([]);
+    expect(ids('qqqq zzzz')).toEqual([]);
+    for (const id of MENU_HIDDEN) expect(ids(id.toLowerCase())).not.toContain(id);
   });
 });

@@ -1,0 +1,6 @@
+JOB_DECLARED db_long_job
+OUT {"q": "c6_property_shares_1211", "ms": 28, "part": 0, "rows": [["MPRO", "34.3", "113.6", 75, "331.3", "Real Estate Management & Development"], ["PANI", "13.9", "46.0", 75, "331.3", "Real Estate Management & Development"], ["MKPI", "4.9", "16.4", 75, "331.3", "Real Estate Management & Development"], ["JRPT", "4.5", "14.8", 75, "331.3", "Real Estate Management & Development"]]}
+OUT {"q": "c6_industry_share_1211", "ms": 23, "part": 0, "rows": [[75, "34.3", "MPRO"]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0
+Starting Container

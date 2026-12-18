@@ -44,6 +44,8 @@ export function knownKeys(keys: readonly string[], tf: Timeframe, ends: Readonly
 export interface Frames {
   base: Timeframe;
   close: readonly string[];
+  /** per session date, the session's end on the base's calendar (timekey.ts sessionEnds; empty for a daily base) */
+  ends: ReadonlyMap<string, string>;
   /** the Calc of a higher timeframe (null: not loaded for this run), made when first asked */
   calc(tf: Timeframe): Calc | null;
   /** the Calc of a timeframe if a condition has read it already (never makes one: the run's warnings read the notes) */
@@ -62,7 +64,7 @@ export function frameSet(base: Timeframe, baseKeys: readonly string[], market: r
   const made = new Map<Timeframe, { calc: Calc; keys: readonly string[] } | null>(), idx = new Map<string, Int32Array>();
   const get = (tf: Timeframe) => { if (!made.has(tf)) made.set(tf, make(tf)); return made.get(tf)! };
   return {
-    base, close,
+    base, close, ends,
     calc: tf => get(tf)?.calc ?? null,
     peek: tf => made.get(tf)?.calc ?? null,
     index(tf, broker) {

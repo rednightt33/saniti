@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=fdc6bc72a0c7261f9095874d9f10ea15444edb0d622b96bacdf1a4a01677f02e by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=85282774fc5aad0a2666d8e948bd631380eef02329b0322e3b8f4cb9e3b4da27 by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -76,7 +76,7 @@ var EdgeSession = (() => {
     { key: "edge-side-attach:", match: "prefix", area: "session", kind: "user", cache: true, where: "shell", what: "a passage quoted into a side chat (by conversation id)" },
     // WORKSPACE-TABS (PLAN.md, decision 6 of 2026-12-10: this browser only, never the account): the open tabs and Recently
     // opened, which name the tickers looked at, so a sign-out or another user clears them
-    { key: "edge-workspace-tabs", match: "exact", area: "local", kind: "user", cache: true, where: "shell (shared/workspace-tabs.ts)", what: "the open tabs, the active one and Recently opened" },
+    { key: "edge-workspace-tabs", match: "exact", area: "local", kind: "user", cache: true, where: "shell (shared/workspace-tabs.ts)", what: "the open tabs (each by its id, random since UD440 B so that two windows never give two tabs one id; a copy names its source until its page has loaded, UD439 B), the active one and Recently opened" },
     { key: "edge-model-choice", match: "exact", area: "local", kind: "user", sync: true, cap: "monitor.view", where: "shell", what: "the chosen AI model and level" },
     { key: "edge-research-context", match: "exact", area: "session", kind: "user", cache: true, where: "shell (legacy)", what: "an older research context; removed on load" },
     { key: "edge-research-context", match: "exact", area: "local", kind: "user", cache: true, where: "shell (legacy)", what: "an older research context; removed on load" },
@@ -86,8 +86,10 @@ var EdgeSession = (() => {
     { key: "edge-session", match: "exact", area: "session", kind: "user", cache: true, where: "shell (legacy)", what: "an older session copy; removed on load" },
     { key: "edge-active-run", match: "exact", area: "local", kind: "user", cache: true, where: "shell (legacy)", what: "an older running question; removed on load" },
     { key: "edge-active-run", match: "exact", area: "session", kind: "user", cache: true, where: "shell (legacy)", what: "an older running question; removed on load" },
+    // EXEC-CHART-PATTERNS CP53 B: this file is built into the public shell (static/edge-session.js), so a page of a tab at the
+    // lab stage is named "a lab tab's page" here, never by its name (catalog/lab_tabs.json; tests/test_lab_tabs.py)
     // the Terminal (terminal/src): a chart's content and the account's saved things are the user's; panel sizes are the browser's
-    { key: "ml.symbol", match: "exact", area: "local", kind: "user", sync: true, where: "Terminal, Backtest, Screener, Radar, Overview, Watchlist, Sector Analysis, Corporate Actions, Broker P&L, Leaderboard", what: "the ticker the Terminal opens on" },
+    { key: "ml.symbol", match: "exact", area: "local", kind: "user", sync: true, where: "Terminal, Backtest, Screener, Radar, Overview, Watchlist, Sector Analysis, Corporate Actions, Broker P&L, Leaderboard, a lab tab's page", what: "the ticker the Terminal opens on" },
     { key: "ml.tf", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "timeframe" },
     { key: "ml.tfs", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "timeframes the data offered" },
     { key: "ml.fi.metric", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "bond yield or price" },
@@ -107,8 +109,13 @@ var EdgeSession = (() => {
     { key: "ml.flow.cum", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "Flow Timeline cumulative line" },
     { key: "ml.flow.collapsed", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline folded" },
     { key: "ml.full", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "full screen on, kept across a timeframe switch and a reload (ERRORS M679)" },
-    { key: "ml.grid", match: "exact", area: "local", kind: "browser", where: "Terminal (multi-chart, lab)", what: "the chart arrangement, the selected chart, Maximise, Sync across charts and the tickers of charts 2-4 (EXEC-TERMINAL-MULTICHART)" },
-    { key: "mc.", match: "prefix", area: "local", kind: "browser", where: "Terminal (multi-chart, lab)", what: "the settings of charts 2-4, each under mc.<k>. (EXEC-TERMINAL-MULTICHART)" },
+    { key: "ml.wl.list", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "the list the Watchlist panel shows (EXEC-TERMINAL-ALERTS A6)" },
+    { key: "edge-alert-open", match: "exact", area: "session", kind: "browser", where: "Alerts page, Terminal", what: "the alert dialog the Terminal opens next: new or an alert id (EXEC-TERMINAL-ALERTS A8)" },
+    { key: "ml.chart.max", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "the pane a double click gave the whole chart (the price pane or an indicator's), kept across a timeframe switch and a reload (ERRORS M754)" },
+    // EXEC-SYNC-15DES SY6: the grid is an account's (the plan's right), and it names the tickers of charts 2-4 and their
+    // indicators: a sign-out or another user clears it; a saved layout holds the copy that follows the account
+    { key: "ml.grid", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (multi-chart)", what: "the chart arrangement, the selected chart, Maximise, Sync across charts and the tickers of charts 2-4 (EXEC-TERMINAL-MULTICHART); each workspace tab its own under `tabs`, by the tab id, the last written also at the top (EXEC-REFINE-17DEC RF19); a duplicated tab starts with its source tab's entry (UD439 B)" },
+    { key: "mc.", match: "prefix", area: "local", kind: "user", cache: true, where: "Terminal (multi-chart)", what: "the settings of charts 2-4, each under mc.<k>. (EXEC-TERMINAL-MULTICHART); in a workspace tab the tab's own under mc.<tab>.<k>., started from mc.<k>. (a duplicated tab from its source tab's, UD439 B) and marked started, dropped with the tab's ml.grid entry (UD424 B)" },
     { key: "ml.flow.h", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline height" },
     { key: "ml.flow.ratio", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline height share" },
     { key: "ml.layout.", match: "prefix", area: "local", kind: "user", cache: true, where: "Terminal", what: "the open saved layout, its autosave and base" },
@@ -139,12 +146,14 @@ var EdgeSession = (() => {
     { key: "scr.colorder", match: "exact", area: "local", kind: "browser", where: "Screener", what: "column order" },
     // the Watchlist (watchlist/src)
     { key: "edge.watchlist.view", match: "exact", area: "local", kind: "user", sync: true, cap: "watchlist.view", where: "Watchlist", what: "the open list id and Table or Cards" },
-    { key: "edge.watchlist.logos", match: "exact", area: "local", kind: "user", cache: true, where: "Watchlist, Radar, Corporate Actions, Broker P&L, Screener, Backtest, the shell (a new tab's search)", what: "issuer logo list (12 hours; a reference file the plan reads, so it leaves with the account: re-check R1-17; shared/issuer-logos.ts)" },
+    { key: "edge.watchlist.logos", match: "exact", area: "local", kind: "user", cache: true, where: "Watchlist, Radar, Corporate Actions, Broker P&L, Screener, Backtest, a lab tab's page, the shell (a new tab's search)", what: "issuer logo list (12 hours; a reference file the plan reads, so it leaves with the account: re-check R1-17; shared/issuer-logos.ts)" },
     // the Radar (radar/src)
     { key: "edge.radar.view", match: "exact", area: "local", kind: "browser", where: "Radar", what: "Candidates shown as Table or Cards (EXEC-RADAR-VIEW)" },
     // the Broker P&L (broker_pnl/src)
     { key: "edge.broker_pnl.scatter", match: "exact", area: "local", kind: "browser", where: "Broker P&L", what: "Depth vs size: the Top 30, Top 100 or All stocks drawn in full (UD130)" },
-    { key: "edge.broker_pnl.search_group", match: "exact", area: "local", kind: "browser", where: "Broker P&L", what: "the ticker search grouped by sector or not" }
+    { key: "edge.broker_pnl.search_group", match: "exact", area: "local", kind: "browser", where: "Broker P&L", what: "the ticker search grouped by sector or not" },
+    // the Corporate Actions (corp_actions/src)
+    { key: "edge.corp_actions.history", match: "exact", area: "local", kind: "browser", where: "Corporate Actions", what: "the History panel folded to its rail (EXEC-REFINE-17DEC RF18)" }
   ]);
   function classify(key, area = "local") {
     let best = null;
@@ -592,7 +601,54 @@ ${identity}`;
       noteVersion(res);
       return { login: "", ownerKey: null, csrf: "", access: d?.access ?? null, raw: d, guest: true };
     }
+    function asVisitor(visitor) {
+      if (identity && identity !== GUEST_IDENTITY) {
+        fireResets();
+        reloadPage();
+      }
+      const was = lastLogin();
+      if (was && was !== GUEST_IDENTITY) void clearUserState({ keepStampsOf: was });
+      try {
+        areaOf("local")?.setItem(LAST_LOGIN_KEY, GUEST_IDENTITY);
+      } catch {
+      }
+      if (!identity) identity = GUEST_IDENTITY;
+      now = visitor;
+      return visitor;
+    }
+    async function fromShell() {
+      let shell;
+      try {
+        const w = globalThis.window;
+        if (!w || !w.parent || w.parent === w || w.parent.location.origin !== w.location.origin) return null;
+        shell = w.parent.Edge;
+        if (!shell || typeof shell !== "object") return null;
+      } catch {
+        return null;
+      }
+      try {
+        const a = shell.auth;
+        if (a && typeof a === "object" && typeof a.csrf_token === "string" && a.csrf_token) {
+          noteVersionValue(typeof a.access?.version === "string" ? a.access.version : null);
+          return accept(a);
+        }
+        if (!guests || typeof shell.visitorAccess !== "function") return null;
+        const d = await shell.visitorAccess();
+        if (!d || d.visitor !== true) return null;
+        noteVersionValue(typeof d.access?.version === "string" ? d.access.version : null);
+        return asVisitor({ login: "", ownerKey: null, csrf: "", access: d.access ?? null, raw: d, guest: true });
+      } catch (e) {
+        if (e instanceof SessionError) throw e;
+        return null;
+      }
+    }
+    let shellTried = false;
     const session = () => p || (p = (async () => {
+      if (!shellTried) {
+        shellTried = true;
+        const held = await fromShell();
+        if (held) return held;
+      }
       let res;
       try {
         res = await f(SESSION_URL, { credentials: "same-origin" });
@@ -602,21 +658,7 @@ ${identity}`;
       if (!res.ok) {
         const e = await errorOf(res);
         const visitor = res.status === 401 && guests ? await guestRead() : null;
-        if (visitor) {
-          if (identity && identity !== GUEST_IDENTITY) {
-            fireResets();
-            reloadPage();
-          }
-          const was = lastLogin();
-          if (was && was !== GUEST_IDENTITY) void clearUserState({ keepStampsOf: was });
-          try {
-            areaOf("local")?.setItem(LAST_LOGIN_KEY, GUEST_IDENTITY);
-          } catch {
-          }
-          if (!identity) identity = GUEST_IDENTITY;
-          now = visitor;
-          return visitor;
-        }
+        if (visitor) return asVisitor(visitor);
         if (res.status === 401) saySignedOut();
         throw new SessionError(e, accessText(e) || `EDGE answered ${res.status}.`);
       }
@@ -774,6 +816,7 @@ ${identity}`;
           the account falls back to this page's own read. Only before the first read. */
       adopt(from) {
         if (p) return;
+        shellTried = true;
         const mine = (async () => {
           const got = await from();
           if (!got || !got.raw || typeof got.raw !== "object") throw new Error("no session to adopt");

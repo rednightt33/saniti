@@ -47,7 +47,9 @@ export const W = {
     customN: (n: number, d: string) => `${n} broker session${n === 1 ? '' : 's'} · broker data to ${dShort(d)}`,
     customFixed: 'The start was after the end: the start moved to the session before the end',
     customKept: 'An empty date keeps the range as it was',
-    to9: (d: string) => `to ${dShort(d)}` },
+    to9: (d: string) => `to ${dShort(d)}`,
+    // EXEC-TERMINAL-REFINE R17: the table of a window with a chart above it takes the whole right panel (the Sector windows' words)
+    enlarge: 'Enlarge table', showChart: 'Show chart' },
   notChanged: 'Not changed by Investor, Brokers or Broker class',
   domMirror: 'All brokers: domestic net = − foreign net in every stock',
   wholeMarket: 'Whole market · not changed by Liquidity',
@@ -148,10 +150,13 @@ export const W = {
   },
   p1: {
     title: 'Net flow per session', short: (n: number) => `Group net buying per session · last ${n} sessions`,
-    foot: 'Net = group buy − group sell, Regular board · line = running total over the shown sessions · pctl = rank of the last 1 / 5 / 20-session sum among the previous 252',
+    foot: 'Net = group buy − group sell, Regular board · line = running total over the shown sessions · percentile = rank of the last 1 / 5 / 20-session sum among the previous 252',
     footUni: 'Universe view: the sum of the picked stocks\' daily net · ',
     read: 'Bars are the group\'s net per session across the stocks; the navy line adds them up. A percentile of 90 means the last sum is higher than 90% of the same-length sums in the year before.',
     tiles: { '1': '1D', '5': '5D', '20': '1M' } as Record<string, string>, pctl: (p: string) => `pctl ${p}`,
+    // RF15 A2 (UD407): the tile's words beside its period, and its percentile line
+    tileSub: { '1': 'last session', '5': 'last 5 sessions', '20': 'last 20 sessions' } as Record<string, string>,
+    pctlLine: (p: string) => `Percentile <em>${p}</em><span class="w2"> of the past year</span>`, pctlAria: (p: string) => `Percentile ${p} of the past year (ticks at 10 and 90)`,
     legend: { buy: 'Net buy day', sell: 'Net sell day', run: 'Running total (right axis)', ihsg: 'IHSG (left axis)' },
     cols: { d: 'Session', net: 'Net', share: 'Share of value', buy: 'Group buy', run: 'Running total' },
   },
@@ -215,7 +220,7 @@ export const W = {
   },
   b1: {
     title: 'Non-regular value per session', short: (b: string, n: number) => `${b} value per session · last ${n} sessions`,
-    foot: (b: string) => `Non-regular share = ${b} value ÷ (all ${b} value + Regular value traded), the whole market's; with a broker filter the value is those brokers' and the share is of the whole market's value · pctl = rank among the previous 252 same-length sums`,
+    foot: (b: string) => `Non-regular share = ${b} value ÷ (all ${b} value + Regular value traded), the whole market's; with a broker filter the value is those brokers' and the share is of the whole market's value · percentile = rank among the previous 252 same-length sums`,
     read: 'Navy = Nego, amber = Cash. Block trades are usually arranged between two parties, so a high day shows a large transfer, not one side of the market winning.',
     tile: (s: string) => `${s} of value`, legend: { nego: 'Nego', cash: 'Cash', ihsg: 'IHSG (right axis)' },
     cols: { d: 'Session', nego: 'Nego', cash: 'Cash', reg: 'Regular value', share: 'Non-regular %' },
@@ -272,7 +277,7 @@ export const W = {
   pick: {
     brokersTitle: 'Brokers', search: 'Search code or name', selectAll: 'Select all', added: (n: number) => `Added brokers · ${n}`, clear: 'Clear',
     cancel: 'Cancel', apply: (n: number) => (n ? `Apply · ${n}` : 'Apply · all'), count: (n: number) => `${n} brokers`,
-    domicile: 'Code colour = the broker\'s domicile (foreign or domestic house)', none: 'No broker matches.', max: (n: number) => `At most ${n} brokers`,
+    none: 'No broker matches.', max: (n: number) => `At most ${n} brokers`,
     uniTitle: 'Universe', sector: 'Sector', industry: 'Industry', index: 'Index', rule: 'Picks in one group: any of them. Picks in two groups: both.',
     match: (n: number, of: number) => `${n} of ${of} stocks match`, zero: 'No stock matches these picks: remove one to apply',
     noIndustry: 'Industries are not in the published files yet.', noIndex: 'Index member lists are not in the published files yet.',

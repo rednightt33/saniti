@@ -168,6 +168,7 @@ window.EdgeLabels = {
   "broker_pnl": { nav:"Broker P&L", frameTitle:"Broker P&L" },
   // EXEC-LEADERBOARD (the user's go 2026-12-07: "mulai build Leaderboard"): after Broker P&L, the beta only
   leaderboard: { nav:"Leaderboard", frameTitle:"Leaderboard" },
+  alerts: { nav:"Alerts", frameTitle:"Alerts" },                 // EXEC-TERMINAL-ALERTS A8
   // EXEC-WATCHLIST L5 (user go 2026-11-16): the Watchlist tab, after Overview in the rail (after Sector Analysis since
   // EXEC-SECTOR-ANALYSIS)
   watchlist: { nav:"Watchlist", frameTitle:"Watchlist" },
@@ -194,9 +195,12 @@ window.EdgeLabels = {
   // misalkan Edge, - terminal, backtest, screener"): the browser tab's title on each page
   pages: { loading:"EDGE", signIn:"EDGE — Sign In", monitor:"EDGE — Monitor", terminal:"EDGE — Terminal",
     backtest:"EDGE — Backtest", screener:"EDGE — Screener", radar:"EDGE — Radar",
-    overview:"EDGE — Overview", sector:"EDGE — Sector Analysis", "corp_actions":"EDGE — Corporate Actions", "broker_pnl":"EDGE — Broker P&L", leaderboard:"EDGE — Leaderboard", watchlist:"EDGE — Watchlist", admin:"EDGE — Admin",
+    overview:"EDGE — Overview", sector:"EDGE — Sector Analysis", "corp_actions":"EDGE — Corporate Actions", "broker_pnl":"EDGE — Broker P&L", leaderboard:"EDGE — Leaderboard", watchlist:"EDGE — Watchlist", alerts:"EDGE — Alerts", admin:"EDGE — Admin",
     register:"EDGE — Create Account", verify:"EDGE — Enter Code", forgot:"EDGE — Forgot Password",
-    reset:"EDGE — New Password", mfa:"EDGE — Authenticator" },
+    reset:"EDGE — New Password", mfa:"EDGE — Authenticator",
+    // EXEC-CHART-PATTERNS CP53 B: a lab tab's page; {name} its name, which the server hands with its entry (a lab tab's
+    // words are in no public file: apps/edge-bff/catalog/lab_tabs.json)
+    tab:"EDGE — {name}" },
   // track guest (decision 1 of 2026-11-19, the user: "ketika dia klik ticker selain bbca maka akan keluar pop up box to
   // login (jika belum login) dan jika sudah login maka akan keluar pop up box (to upgrade plan)"): the box the Terminal
   // opens for a ticker, an indicator or a feature the principal does not hold ({name}: the item). Without an account:
@@ -217,7 +221,9 @@ window.EdgeLabels = {
     supportGuestTitle:"Sign in to contact support",
     supportGuestLead:"Contact support is for EDGE accounts, so the reply can reach you by email. Sign in to send your message, or create an account.",
     supportGuestLeadClosed:"Contact support is for EDGE accounts, so the reply can reach you by email. Sign in to send your message; registration opens soon.",
-    features:{ "terminal.layouts":"Saved chart layouts", "terminal.presets":"Indicator presets", "support.send":"Contact support",
+    features:{ "terminal.layouts":"Saved chart layouts", "terminal.presets":"Indicator presets", "terminal.drawings":"Chart drawings", "support.send":"Contact support",
+      // EXEC-SYNC-15DES SY6: several charts in one Terminal (the arrangement button), and more charts than the plan's number
+      "terminal.multichart":"Multi-chart", "terminal.charts_max":"More charts at once",
       // 3e: the Terminal's locked data (its lockedPage)
       "terminal.dataset:broker":"Broker data", "terminal.dataset:events":"Corporate actions",
       "terminal.dataset:intraday":"Intraday charts" },

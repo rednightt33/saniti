@@ -17,7 +17,15 @@ list, a block without its date column, or columns of unequal length is a file th
 
 Bytes: gzip level 9 with mtime 0 of compact JSON (the publisher's encode), so the same sources and N give the same
 sha256 every time and the browser's cache (by sha256) keeps working. Built cuts are kept in a bounded in-memory cache
-keyed by (ticker, dataset, N, data_through, the sources' sha256s)."""
+keyed by (ticker, dataset, N, data_through, the sources' sha256s).
+
+EXEC-SYNC-15DES (the user 2026-12-15: a Free account's intraday timeframes): the window is one rule for every series a
+plan with a history cap reads, so a ticker's intraday bars are cut by it too (make_intraday_cut). A series differs only in
+what it derives from its own manifest entry: its date column and how a value of that column gives the row's day (`t`,
+seconds since 1970 UTC, on the exchange's clock by the series' own utc_offset_seconds), its source files (archive, then
+the current period) and its last day (the day of its last bar). A series whose entry lacks one of them is refused, never
+served whole."""
+import datetime as dt
 import gzip
 import hashlib
 import json
@@ -28,6 +36,7 @@ from dataclasses import dataclass
 from .entitlements import window_after
 
 DATE = 'd'
+INTRADAY, BAR_TIME = 'intraday', 't'
 CUT_LISTS = {'gap': 0}          # a list of rows whose element at this index is the row's date
 CUT_BLOCKS = {'basis': 'ex'}    # a nested columnar block ({columns, <col>: [...]}) cut by this date column
 DROP = ('columns', 'year', 'dataset', 'years')
@@ -44,9 +53,12 @@ class CutError(Exception):
 
 @dataclass(frozen=True)
 class Cut:
+    """`first` and `last`: the date column's value on the cut's first and last row (None without rows)."""
     body: bytes
     sha256: str
     rows: int
+    first: object = None
+    last: object = None
 
     @property
     def bytes(self):
@@ -70,8 +82,35 @@ def sources(manifest, dataset, after):
     return sorted(keep, key=lambda f: str(f.get('first') or ''))
 
 
-def _date_ok(value, after):
-    return isinstance(value, str) and value[:10] > after.isoformat()
+def iso_day(value):
+    """The day of a dated row: the date part of its ISO date."""
+    return value[:10] if isinstance(value, str) else None
+
+
+def clock_day(offset):
+    """-> the day, on a clock `offset` seconds from UTC, of a bar's open time in seconds since 1970 UTC."""
+    def day(value):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return None
+        try:
+            return (dt.datetime.fromtimestamp(value, dt.timezone.utc) + dt.timedelta(seconds=offset)).date().isoformat()
+        except (OverflowError, OSError, ValueError):
+            return None
+    return day
+
+
+def instant(value):
+    """A manifest's ISO instant ('2026-11-13T08:55:00+00:00') -> seconds since 1970 UTC, None when it is not one."""
+    try:
+        at = dt.datetime.fromisoformat(value) if isinstance(value, str) else None
+    except ValueError:
+        return None
+    return None if at is None or at.tzinfo is None else at.timestamp()
+
+
+def _date_ok(value, after, day=iso_day):
+    found = day(value)
+    return found is not None and found > after.isoformat()
 
 
 def _cut_block(block, column, after, where):
@@ -85,8 +124,9 @@ def _cut_block(block, column, after, where):
     return {**{k: v for k, v in block.items() if k not in cols}, **{c: [block[c][k] for k in keep] for c in cols}}
 
 
-def build(docs, dataset, days, data_through):
-    """The cut document of the source documents `docs` (oldest first): see the module docstring."""
+def build(docs, dataset, days, data_through, date=DATE, day=iso_day):
+    """The cut document of the source documents `docs` (oldest first): see the module docstring. `date` is the series'
+    date column and `day` gives a row's day from its value (the other row lists and blocks are dated by ISO dates)."""
     after = window_after(data_through, days)
     if after is None:
         raise CutError(f'the manifest gives {dataset} no data_through date to count {days} days back from')
@@ -95,15 +135,15 @@ def build(docs, dataset, days, data_through):
     for n, doc in enumerate(docs):
         where = f'{dataset} source file {n + 1}'
         cols = doc.get('columns') if isinstance(doc, dict) else None
-        if not isinstance(cols, list) or DATE not in cols or any(not isinstance(doc.get(c), list) for c in cols):
-            raise CutError(f'{where} has no columnar date column {DATE!r}')
-        size = len(doc[DATE])
+        if not isinstance(cols, list) or date not in cols or any(not isinstance(doc.get(c), list) for c in cols):
+            raise CutError(f'{where} has no columnar date column {date!r}')
+        size = len(doc[date])
         if any(len(doc[c]) != size for c in cols):
             raise CutError(f'{where}: its columns have unequal lengths')
         for c in cols:
             if c not in columns:
                 columns.append(c)
-        keep = [k for k in range(size) if _date_ok(doc[DATE][k], after)]
+        keep = [k for k in range(size) if _date_ok(doc[date][k], after, day)]
         parts.append((cols, doc, keep))
         for key, value in doc.items():
             if key in cols or key in DROP:
@@ -155,20 +195,11 @@ class CutCache:
             return self._items.get(key, cut)
 
 
-def make_cut(read, manifest, ticker, dataset, days, cache):
-    """The Cut of `dataset` of `ticker` for N = `days`, or None when no source holds a row in the window. `read(key)`
-    returns a source's gzip bytes from the bucket."""
-    through = ((manifest.get('datasets') or {}).get(dataset) or {}).get('data_through')
-    after = window_after(through, days)
-    if after is None:
-        raise CutError(f'the manifest gives {dataset} no data_through date to count {days} days back from')
-    entries = sources(manifest, dataset, after)
-    if not entries:
-        return None
+def _cut(read, entries, key, dataset, days, through, cache, date=DATE, day=iso_day):
+    """The Cut of the source `entries` (oldest first), built once per `key`."""
     for f in entries:
         if not isinstance(f.get('key'), str) or not isinstance(f.get('sha256'), str):
             raise CutError(f'a {dataset} manifest entry names no key and sha256')
-    key = (ticker, dataset, days, str(through), tuple(f['sha256'] for f in entries))
 
     def make():
         docs = []
@@ -180,7 +211,51 @@ def make_cut(read, manifest, ticker, dataset, days, cache):
                 docs.append(json.loads(gzip.decompress(body)))
             except (OSError, EOFError, ValueError):
                 raise CutError(f'the published {dataset} file {f["key"]} is not gzip JSON') from None
-        doc = build(docs, dataset, days, through)
+        doc = build(docs, dataset, days, through, date, day)
         body, sha = encode(doc)
-        return Cut(body, sha, len(doc[DATE]))
-    return cache.get_or_build(key, make)
+        rows = doc[date]
+        return Cut(body, sha, len(rows), rows[0] if rows else None, rows[-1] if rows else None)
+    return cache.get_or_build(key + (tuple(f['sha256'] for f in entries),), make)
+
+
+def make_cut(read, manifest, ticker, dataset, days, cache):
+    """The Cut of `dataset` of `ticker` for N = `days`, or None when no source holds a row in the window. `read(key)`
+    returns a source's gzip bytes from the bucket."""
+    through = ((manifest.get('datasets') or {}).get(dataset) or {}).get('data_through')
+    after = window_after(through, days)
+    if after is None:
+        raise CutError(f'the manifest gives {dataset} no data_through date to count {days} days back from')
+    entries = sources(manifest, dataset, after)
+    if not entries:
+        return None
+    return _cut(read, entries, (ticker, dataset, days, str(through)), dataset, days, through, cache)
+
+
+def intraday_window(series, days):
+    """(the last day NOT served, the day of the series' last bar, the row-day rule) of one intraday series of a manifest
+    (`intraday.<timeframe>`); CutError when the entry does not say its clock or its last bar."""
+    offset = series.get('utc_offset_seconds') if isinstance(series, dict) else None
+    if isinstance(offset, bool) or not isinstance(offset, int):
+        raise CutError('the manifest gives the intraday series no utc_offset_seconds to date its bars by')
+    day = clock_day(offset)
+    through = day(instant(series.get('last')))
+    after = window_after(through, days)
+    if after is None:
+        raise CutError(f'the manifest gives the intraday series no last bar to count {days} days back from')
+    return after, through, day
+
+
+def make_intraday_cut(read, manifest, ticker, timeframe, days, cache):
+    """The Cut of the intraday bars of `timeframe` of `ticker` for N = `days` (the bars whose day on the exchange's
+    clock is in the window), or None when no bar is; the same rule, bytes and cache as make_cut."""
+    series = (manifest.get(INTRADAY) or {}).get(timeframe) or {}
+    after, through, day = intraday_window(series, days)
+    files = [f for f in (series.get('files') or {}).values() if isinstance(f, dict)]
+    last = lambda f: day(instant(f.get('last')))
+    entries = sorted((f for f in files if last(f) is None or last(f) > after.isoformat()),
+                     key=lambda f: str(f.get('first') or ''))
+    if not entries:
+        return None
+    name = f'{INTRADAY} {timeframe}'
+    return _cut(read, entries, (ticker, f'{INTRADAY}:{timeframe}', days, through), name, days, through, cache,
+                BAR_TIME, day)

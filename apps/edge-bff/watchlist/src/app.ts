@@ -8,7 +8,8 @@ import * as M from './model.ts';
 import { cls, price } from '../../shared/fmt.ts';   // design system rule 7 (EXEC-UI-CONSISTENCY decision 7)
 import { sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';   // T9, multiple (decision 1A)
 import type { RadarFile, StocksFile, WList, WatchlistApi, WatchlistIndex } from './types.ts';
-import { tap } from '../../shared/touch-words.ts';   // UD81: touch words on a touch screen
+import { tap } from '../../shared/touch-words.ts';
+import { pollQuotes, quoteFigures, quoteWords, type LiveQuote, type QuoteFigures } from '../../shared/live-quote.ts';   // A7 (UD334 B)   // UD81: touch words on a touch screen
 
 const FILE = 'watchlist-stocks';
 // Phase 3d (ERRORS M476): the Radar's screens, listed and served only with radar.view (app/pages.py carried)
@@ -39,7 +40,13 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
   const persist = () => { if (opts.example) return; try { localStorage.setItem(VIEW_KEY, JSON.stringify(st)) } catch { /* storage off */ } };
 
   const L = (id?: string) => LISTS.find(l => l.id === (id || st.active)) as WList;
-  const S = (t: string) => BY.get(t) || M.unknownStock(t, FILE_ERR ? '' : undefined);
+  /* EXEC-TERMINAL-ALERTS A7 (the user 2026-12-17: "7B", live prices on this page too): the list's live quotes over the
+     published closes, by the one rule of the Terminal's panel (shared/live-quote.ts): Last and 1D from a quote whose day is
+     after the published date; 1M, Trend, the indicators and the badges stay on the daily closes. Asked only for a list of
+     the account's own (not the example), every 30 s while the page is seen; without the live prices right the closes stay. */
+  let QUOTES = new Map<string, LiveQuote>(), stopQ: (() => void) | null = null, qKey = '', liveSig = '';
+  const liveOf = (s: M.Stock): QuoteFigures | null => (s.known && !FILE_ERR ? quoteFigures(QUOTES.get(s.t), { last: s.last, through: F.prices_through }) : null);
+  const S = (t: string) => { const s = BY.get(t) || M.unknownStock(t, FILE_ERR ? '' : undefined), f = liveOf(s); return f ? { ...s, last: f.last, r1d: f.pct } : s };
   const tk = (l: WList) => M.tickersOf(l);
   const ind = (l: WList) => M.indicatorsOf(l, CAT, LIM.indicators);
   const INFO = (k: string) => CAT.by[k];
@@ -93,10 +100,12 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
 
   /* ---------- page ---------- */
   let FLASH: string | null = null;
+  const liveShown = (l: WList | undefined) => (l ? tk(l).map(t => liveOf(BY.get(t) || M.unknownStock(t))).filter((f): f is QuoteFigures => !!f) : []);
   const pills = () => {
+    const live = liveShown(L()), livePill = live.length ? `<span class="pill pos" title="Last and 1D of this list from the live prices; 1M, Trend and the indicators stay on the daily closes"><span class="dot"></span>${esc(quoteWords(live))}</span>` : '';
     if (FILE_ERR) return `<span class="pill warn" title="${esc(FILE_ERR)}"><span class="dot"></span>Figures unavailable</span>`;
     const lag = !F.broker_through || F.broker_through < F.prices_through;
-    return `<span class="pill pos" title="Daily closes, Feature 01 and Feature 04"><span class="dot"></span>Prices to ${M.dateLabel(F.prices_through, true)}</span>` +
+    return livePill + `<span class="pill pos" title="Daily closes, Feature 01 and Feature 04"><span class="dot"></span>Prices to ${M.dateLabel(F.prices_through, true)}</span>` +
       `<span class="pill ${lag ? 'warn' : 'pos'}" title="Foreign flow (broker summary, Regular board) and Radar"><span class="dot"></span>${F.broker_through ? `Broker data to ${M.dateLabel(F.broker_through, true)}` : 'No broker data yet'}</span>`;
   };
   function head(l: WList) {
@@ -123,7 +132,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
     const flowNote = shown.some(k => M.brokerDated(INFO(k))) ? `<div class="fnote">Foreign flow as of ${BD}</div>` : '';
     const sp = M.spark(s.trend, 300, 40, true), bg = badges(s);
     return `<div class="card wc${FLASH === t ? ' enter' : ''}" data-t="${esc(t)}"><div class="hd">${logo(t, 28)}<div class="id">${symBtn(t)}<span class="nm">${esc(s.n)}</span></div>${menuBtn(t)}</div>
-  <div class="px"><b>${price(s.last)}</b><span class="chg ${cls(s.r1d)}">${M.fPct(s.r1d) || ''}</span><span class="m1">1M <span class="${cls(s.r1m)}">${M.fPct(s.r1m, 1) || '—'}</span></span></div>
+  <div class="px"><b data-px="last">${price(s.last)}</b><span class="chg ${cls(s.r1d)}" data-px="r1d">${M.fPct(s.r1d) || ''}</span><span class="m1">1M <span class="${cls(s.r1m)}">${M.fPct(s.r1m, 1) || '—'}</span></span></div>
   ${sp || '<div class="nospark">No price line</div>'}<div class="chips">${chips}</div>${flowNote}${bg ? `<div class="ftag">${bg}</div>` : ''}</div>`;
   }
   const noMatch = (l: WList) => `<strong>No stock in ${esc(l.name)} matches the filter</strong>${FILT.radar ? `Only stocks in Radar on ${RD}. ` : ''}${FILT.ev ? `Only stocks with a corporate action in the next ${F.event_days} days. ` : ''}<button class="lnk" data-act="f-clear">Clear filters</button>`;
@@ -143,7 +152,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
     SLAB[k] = label;
     return `<th class="sort ${cl}${on ? ' on' : ''}" data-act="tsort" data-k="${esc(k)}" aria-sort="${on ? (mk.includes('▲') ? 'ascending' : 'descending') : 'none'}" tabindex="0"><span class="thl">${esc(label)}${unit ? ` <small>${unit}</small>` : ''}${on ? `<span class="arr">${mk}</span>` : ''}</span></th>`;
   }
-  /** T9 as the Leaderboard's tables: "Sorted by 1D ↓, then Stock ↑ · Clear sort" with two keys or more, "Clear sort" alone
+  /** T9 as the Leaderboard's tables: "Ranked by 1D ↓ + Stock ↑ · Clear sort" with two keys or more, "Clear sort" alone
       with one (its header mark names it), "In list order" with none */
   function sortLine() {
     if (!TSORT.length) return 'In <b>list order</b>';
@@ -156,7 +165,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
     const rows = M.sortView(filtered(l).map(S), TSORT, F).map(s => {
       const sp = M.spark(s.trend, 84, 22), t = s.t;
       return `<tr data-t="${esc(t)}" class="${FLASH === t ? 'enter' : ''}"><td class="stk">${logo(t, 18)}${symBtn(t)}<span class="sub">${esc(s.n)}</span></td>${sp ? `<td class="l spk">${sp}</td>` : '<td class="l miss">—</td>'}` +
-        `${s.last != null ? `<td class="strong">${price(s.last)}</td>` : miss}${s.r1d != null ? `<td class="${cls(s.r1d)}">${M.fPct(s.r1d)}</td>` : miss}${s.r1m != null ? `<td class="${cls(s.r1m)}">${M.fPct(s.r1m, 1)}</td>` : miss}` +
+        `${s.last != null ? `<td class="strong" data-px="last">${price(s.last)}</td>` : miss}${s.r1d != null ? `<td class="${cls(s.r1d)}" data-px="r1d">${M.fPct(s.r1d)}</td>` : `<td class="miss" data-px="r1d">—</td>`}${s.r1m != null ? `<td class="${cls(s.r1m)}">${M.fPct(s.r1m, 1)}</td>` : miss}` +
         ks.map(k => { const it = INFO(k), x = M.indVal(F, it, s); if (x.na) return miss; if (M.flowPill(it)) return `<td><span class="vp ${x.k || 'z'}">${esc(x.v)}</span></td>`; return `<td class="${x.k}">${esc(x.v)}</td>` }).join('') +
         `<td class="l bdg">${badges(s, true)}</td><td class="act">${menuBtn(t)}</td></tr>`;
     }).join('');
@@ -166,6 +175,34 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
     return `<div class="card tcard"><div class="tbl-wrap"><table class="tbl o1 padat"><thead><tr>${sth('t', 'Stock', '', 'l')}<th class="l" title="Last ${F.dates.length} closes">Trend</th>${sth('last', 'Last', '')}${sth('r1d', '1D', '')}${sth('r1m', '1M', '')}${ks.map(k => sth(k, INFO(k).short, M.brokerDated(INFO(k)) ? BD : '')).join('')}<th class="l">Events · Radar</th><th class="act"></th></tr></thead><tbody>${rows || empty}</tbody></table></div>
   <div class="lgd"><span><span class="lg2"></span>No value on that date</span>${asof}<span class="sp"></span><span>Prices to ${PD}${DOT}corporate actions loaded ${M.dateLabel(F.events_loaded)}</span></div></div>`;
   }
+  /* ---------- live quotes (A7) ---------- */
+  const sigOf = (l: WList | undefined) => JSON.stringify(l ? tk(l).map(t => { const x = S(t); return [t, x.last, x.r1d] }) : []);
+  function syncQuotes(l: WList | undefined) {
+    if (opts.example || FILE_ERR || !l) { stopQ?.(); stopQ = null; qKey = ''; return }
+    const ts = tk(l), key = ts.join(',');
+    if (key === qKey && stopQ) return;
+    stopQ?.(); qKey = key;
+    // ERRORS R-04: when the live prices stop, the figures go back to the published closes at once
+    stopQ = ts.length ? pollQuotes(ts, m => { QUOTES = m; liveChanged() }, () => { QUOTES = new Map(); stopQ = null; liveChanged() }) : null;
+  }
+  /** a new answer: nothing when no shown figure changed; the figures written in place (the page is not built again, so a
+      focus, a hover or an open menu stays); the table built again only when it is sorted by Last or 1D (the order may
+      change), and not while a menu or a dialog is open (the next answer tries again) */
+  function liveChanged() {
+    const l = L(), sig = sigOf(l);
+    if (!l || sig === liveSig) return;
+    if (st.view === 'table' && TSORT.some(k => k.k === 'last' || k.k === 'r1d')) { if (!MENU && !DLG) render(); return }
+    for (const t of tk(l)) {
+      const x = S(t), at = PAGE.querySelectorAll<HTMLElement>(`[data-t="${CSS.escape(t)}"] [data-px]`);
+      at.forEach(el => {
+        if (el.dataset.px === 'last') el.textContent = price(x.last);
+        else { el.textContent = M.fPct(x.r1d) || (el.tagName === 'TD' ? '—' : ''); el.className = el.tagName === 'TD' ? (x.r1d == null ? 'miss' : cls(x.r1d)) : `chg ${cls(x.r1d)}` }
+      });
+    }
+    const pillsEl = PAGE.querySelector('.wlh .pills'); if (pillsEl) pillsEl.innerHTML = pills();
+    liveSig = sig;
+  }
+
   function render() {
     closeMenu(); hideTip();
     if (!L()) st.active = LISTS[0]?.id || '';
@@ -173,6 +210,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
     PAGE.removeAttribute('aria-busy');
     const warn = FILE_ERR ? `<div class="card fileerr" role="status"><strong>Figures unavailable</strong><span>${esc(FILE_ERR)}</span><button class="btn sm" data-act="retry-file">Try again</button></div>` : '';
     PAGE.innerHTML = head(l) + warn + bar(l) + (st.view === 'cards' ? cardsView(l) : tableView(l));
+    liveSig = sigOf(l); syncQuotes(l);
     if (FLASH) { const el = PAGE.querySelector(`[data-t="${CSS.escape(FLASH)}"]`); if (el && !reduceMotion()) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); FLASH = null }
   }
   function renderFailure(text: string) {

@@ -59,3 +59,20 @@ describe('equal gaps (UI_TABLES_LAYOUT T1) with text columns on the left and fig
     expect(gapExtrasLR([100, 60], [80, 40], [true, false], 30)[1]).toBeCloseTo(30, 9);
   });
 });
+
+describe('EXEC-MCAP M5-3: a rail choice can be disabled with its reason', () => {
+  it('renders disabled and the tip, the others as before', async () => {
+    const { seg } = await import('../src/xv.ts');
+    const html = seg('size', 'Tile size', [['w', 'Weight'], ['val', 'Value traded', 'not in this publication', true]], 'w');
+    expect(html).toContain('data-v="val" disabled aria-describedby="segwhy-size"');
+    expect(html).not.toMatch(/data-v="w"[^>]*disabled/);
+  });
+  it('MC22 a: the reason of a disabled choice is visible text, not a tip; an enabled choice keeps its tip', async () => {
+    const { seg } = await import('../src/xv.ts');
+    const html = seg('h', 'Colour', [['1D', '1D', 'one day'], ['5D', '5D', 'not yet', true], ['1M', '1M', 'no data', true]], '1D');
+    expect(html).toContain('<span class="seg-why" id="segwhy-h">not yet · no data</span>');
+    expect(html).toContain('data-v="1D" title="one day"');
+    expect(html).not.toMatch(/data-v="5D"[^>]*title=/);
+    expect(seg('k', 'K', [['a', 'A'], ['b', 'B']], 'a')).not.toContain('seg-why');
+  });
+});

@@ -11,7 +11,7 @@
 import * as M from './model.ts';
 import { S, UI, GCOL, PINS, detail, filtTxt, forgetShown, hooks, period, perLabel, resultShown, retry, viewCopy, viewRestore, type Detail, type View } from './state.ts';
 import { bgList, bgPill, bgWire, gk, pinClear, pinSync, pinToggle, pinsFor } from './groups.ts';
-import { LWZ, lwChart, type Lw } from './lw.ts';
+import { LWZ, lwCarry, lwChart, type Lw } from './lw.ts';
 import { basisTag, basisText, bkTag, corrCell, corrOf, drawScatter, INV_CARD_N, INV_L, invChart, invLegend, invPick, invSplit, pending, scattersSelect, serOf, topSeg, wireInvLegend, wireTop } from './cards.ts';
 import { brokerItem, closePicker, cusPop, listBtn, openPicker, stockBox, wireStockBox, type PickList } from './controls.ts';
 import { filterHtml, wireFilters, type FilterSink, type FKey } from './filters.ts';
@@ -19,6 +19,7 @@ import { BEH, W } from './words.ts';
 import { logo } from './logos.ts';
 import { openExpandWindow, type ExpandWindow } from '../../shared/expand-window.ts';
 import { htmlText } from '../../shared/html-text.ts';
+import { fitList } from '../../shared/table-fit.ts';
 import { ariaSort, clickSort, keysOf, markHtml, noteHtml, orderBy, roomAttr, type SortKey } from './sort.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
@@ -113,7 +114,32 @@ export function fwDraw() {
   if (!FW) return; const { id, el } = FW, fk = winFocusKey(el); el._box = null; DRAW[id](el, FW.arg); const l = $('.fw-l', el) as HTMLElement, b = el._box;
   const moved = b && (() => { const cs = getComputedStyle(l); return Math.abs(l.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - b[1]) > 1 || Math.abs(l.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - b[0]) > 1 })();
   if (FW && (l.scrollHeight > l.clientHeight + 1 || moved)) DRAW[id](el, FW.arg);
+  fwFitRows(el);
   if (fk && FW?.el === el && !el.contains(document.activeElement)) (el.querySelector(fk) as HTMLElement | null)?.focus({ preventScroll: true });
+}
+/* EXEC-TERMINAL-REFINE R24 (UI_TABLES_LAYOUT T2, the user 2026-12-10: whole rows): each table of a window shows whole rows
+   only (shared/table-fit.ts fitList: its rows grow at most 1.5x, on the layout's grid, the box ending on its last whole row;
+   the boxes took a flex share and cut their last row by 5-34 px). Again when a table's room changes (the split between the
+   stock window's two tables, Enlarge table, a fold, the window resized) and when its rows do (a search, a group opened) */
+const FIT = new WeakMap<HTMLElement, ResizeObserver>();
+function fwFitRows(el: HTMLElement) {
+  const boxes = $$('.fw-tw', el);
+  boxes.forEach(sc => fitList(sc));
+  if (typeof ResizeObserver === 'undefined') return;
+  let ro = FIT.get(el);
+  if (!ro) {
+    let raf = 0; const seen = new WeakMap<Element, number>();
+    ro = new ResizeObserver(es => {
+      let moved = false;
+      for (const e of es) { const h = e.contentRect.height; if (Math.abs((seen.get(e.target) ?? -1) - h) > 0.01) { seen.set(e.target, h); moved = true } }
+      if (!moved) return;
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (el.isConnected) $$('.fw-tw', el).forEach(sc => fitList(sc)) });
+    });
+    FIT.set(el, ro);
+  }
+  const obs = ro;
+  obs.disconnect();
+  boxes.forEach(sc => { const p = sc.parentElement; if (p) obs.observe(p) });
 }
 /** check C1207-H07: the control of the window that has the focus, as a selector that finds its twin in the window's next
     drawing (fwDraw rebuilds the window: after a period, an Investor or a stock picked there the focus fell to the page's
@@ -154,7 +180,10 @@ function fwTable<T extends { _id: string; _q?: string }>(id: string, cols: Col<T
 function fwWireTable(el: HTMLElement, id: string, o: { onRow?: (k: string) => void; onHover?: (k: string | null) => void } = {}) {
   const t = $(`table[data-tb="${id}"]`, el); if (!t) return;
   const qi = ((t.closest('.fw-tw') as HTMLElement).parentElement as HTMLElement).querySelector(':scope>.fw-dh .fw-q input') as HTMLInputElement | null;
-  if (qi) qi.oninput = () => { FWS[id].q = qi.value; fwFilterRows(t, qi.value, qi.dataset.noun || 'stock') };
+  const box = t.closest('.fw-tw') as HTMLElement;
+  if (qi) qi.oninput = () => { FWS[id].q = qi.value; fwFilterRows(t, qi.value, qi.dataset.noun || 'stock'); fitList(box) };
+  // a group opened or closed shows or hides its rows: whole rows again (R24)
+  t.addEventListener('click', e => { if ((e.target as Element).closest('tr.fw-gr')) requestAnimationFrame(() => { if (box.isConnected) fitList(box) }) });
   $$('th', t).forEach(th => { const go = () => { const s = FWS[id], k = th.dataset.k as string; s.keys = clickSort(s.keys, s.base, k, th.classList.contains('l')); fwDraw() }; th.onclick = go; th.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go() } } });
   const clr = ((t.closest('.fw-tw') as HTMLElement).parentElement as HTMLElement).querySelector(':scope>.fw-dh [data-sclr]') as HTMLElement | null;
   if (clr) clr.onclick = e => { e.stopPropagation(); FWS[id].keys = []; fwDraw() };
@@ -500,16 +529,18 @@ const DRAW: Record<string, (el: WinEl, arg: string) => void> = {
     splitters(el, c);
   },
 };
-/** a window's period: its own (decision A, the user 2026-12-06: the page is not changed by a window) */
-function setWinPeriod(per: string, cus: { from: string; to: string } | null) {
+/** a window's period: its own (decision A, the user 2026-12-06: the page is not changed by a window). EXEC-REFINE-17DEC RF3
+    (UD400 "1B"): a period picked with Alt+B (`keep`) leaves the window's charts where the reader had them (lw.ts lwCarry) */
+function setWinPeriod(per: string, cus: { from: string; to: string } | null, keep = false) {
   if (!FW) return;
+  if (keep) { const el = FW.el; lwCarry(h => el.contains(h)) }
   for (const k in LWZ) if (!k.endsWith(':s')) delete LWZ[k];
   FW.F = { ...FW.F, per, cus: per === 'CUS' ? cus : null }; UI.INVSEL = null; fwDraw();
 }
 /** a window's Custom period from Alt+B over its chart (the window's own) */
 export function winCustom(a: string, b: string) {
   if (!FW) return; const d = detail(FW.t, winF(), period(winF())), dates = d?.prep?.dates ?? S.meta?.sessions ?? [];
-  const s = M.snapCustom(dates, a, b); if (s) setWinPeriod('CUS', s);
+  const s = M.snapCustom(dates, a, b); if (s) setWinPeriod('CUS', s, true);
 }
 /** brokers x the last 10 sessions <-> the chart (2G): a date header or a cell marks that session; a cell's card says what
     the broker did that day; a cell click picks that day as its bar does */
@@ -535,7 +566,10 @@ function stockMxWire(el: WinEl) {
   }));
 }
 /** the dividers of the stock window: between the two tables (drag, arrows, double-click 50/50) and before the tables
-    column (drag, arrows, double-click 695 px); each table collapses to its title */
+    column (drag, arrows, double-click 695 px); each table collapses to its title, and its "Enlarge table" gives it the whole
+    right panel (EXEC-TERMINAL-REFINE R16, the user 2026-12-15: "tambahkan fitur untuk enlarge table on both of these table",
+    "refer saja ke sub panel di sector analysis"): the other table folds to its title, the chart at the left stays; the button
+    then reads "Show both" and gives both their places back. It is the folds' state (kept as they are kept) */
 function splitters(el: WinEl, c: HTMLElement) {
   const drag = (hd: HTMLElement, mv: (ev: PointerEvent) => void, end?: () => void) => hd.addEventListener('pointerdown', e => {
     if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); hd.classList.add('drag'); document.body.classList.add('fw-drag');
@@ -549,9 +583,15 @@ function splitters(el: WinEl, c: HTMLElement) {
   let ra: DOMRect, tot = 0; sp.addEventListener('pointerdown', () => { ra = a.getBoundingClientRect(); tot = ra.height + b.getBoundingClientRect().height }, true);
   drag(sp, ev => set((ev.clientY - ra.top) / tot));
   sp.ondblclick = () => set(0.5); sp.onkeydown = e => { if (e.key === 'ArrowUp') { e.preventDefault(); set(FWSPLIT - 0.05) } if (e.key === 'ArrowDown') { e.preventDefault(); set(FWSPLIT + 0.05) } };
-  const secs = [a, b], ks = ['L', 'M'];
-  const apply = () => { const any = FWSEC.L || FWSEC.M; secs.forEach((x, i) => { const cc = FWSEC[ks[i]], bt = $('.fw-cx', x) as HTMLElement; x.classList.toggle('cx', cc); bt.setAttribute('aria-expanded', String(!cc)); bt.title = cc ? W.stock.expandT : W.stock.collapse; bt.setAttribute('aria-label', bt.title) }); sp.hidden = any; if (any) secs.forEach((x, i) => (x.style.flex = FWSEC[ks[i]] ? '0 0 auto' : '1 1 0')); else set(FWSPLIT) };
+  const secs = [a, b], ks = ['L', 'M'], solo = (i: number) => !FWSEC[ks[i]] && FWSEC[ks[1 - i]];
+  const apply = () => { const any = FWSEC.L || FWSEC.M; secs.forEach((x, i) => { const cc = FWSEC[ks[i]], bt = $('.fw-cx', x) as HTMLElement | null, bg = $('.fw-big', x) as HTMLElement | null;
+    if (bt) { x.classList.toggle('cx', cc); bt.setAttribute('aria-expanded', String(!cc)); bt.title = cc ? W.stock.expandT : W.stock.collapse; bt.setAttribute('aria-label', bt.title) }
+    if (bg) { bg.classList.toggle('on2', solo(i)); bg.setAttribute('aria-pressed', String(solo(i))) } }); sp.hidden = any; if (any) secs.forEach((x, i) => (x.style.flex = FWSEC[ks[i]] ? '0 0 auto' : '1 1 0')); else set(FWSPLIT) };
   secs.forEach((x, i) => { const tt = $('.fw-dt b', x); if (!tt) return; const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'fw-cx'; bt.innerHTML = '<i>▾</i>'; tt.prepend(bt); bt.onclick = e => { e.stopPropagation(); FWSEC[ks[i]] = !FWSEC[ks[i]]; apply() } });
+  secs.forEach((x, i) => { const tl = $('.fw-dtools', x); if (!tl) return; const bg = document.createElement('button'); bg.type = 'button'; bg.className = 'btn sm fw-big'; bg.id = 'fw-big-' + ks[i];
+    // both words in the button, one shown: it keeps the width of the longer, so a press moves nothing beside it
+    bg.innerHTML = `<span class="w1">${W.stock.enlarge}</span><span class="w2">${W.stock.both}</span>`; tl.appendChild(bg);
+    bg.onclick = e => { e.stopPropagation(); if (solo(i)) FWSEC.L = FWSEC.M = false; else { FWSEC[ks[i]] = false; FWSEC[ks[1 - i]] = true } apply() } });
   apply();
   if (innerWidth < 760) return;
   const vs = document.createElement('div'); vs.className = 'fw-vsplit'; vs.setAttribute('role', 'separator'); vs.setAttribute('aria-orientation', 'vertical'); vs.setAttribute('aria-label', W.stock.vsplit); vs.tabIndex = 0; vs.title = W.stock.splitTip; rr.style.position = 'relative'; rr.appendChild(vs);

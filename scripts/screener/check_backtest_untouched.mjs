@@ -36,6 +36,14 @@
      release record's while neither changed (a lab formula or a Flow registry entry moves engine_version without a core
      or worker change), the core record's while only the core changed, the worker baseline's while the worker changed
      (a record made on other sources is stale);
+   - apps/edge-bff/screener/src/core (SCREENER, a source of engine_version since EXEC-BACKTEST-REVAMP P1: the Backtest
+     computes its kind `test` conditions with the Screener's grammar) differs from the base and the Screener record
+     (SCREENER_BASELINE) does not approve exactly this tree: its `screener_tree` is the content hash of the Screener core;
+     while the Backtest core and worker are the base's, the versions are the Screener record's (ERRORS M716, the user
+     2026-12-15 "Bangun record Screener": before it no record could approve a Screener core change, and two merges
+     re-recorded an indicator release record to pass);
+   - a path engine_version reads (version.ts SOURCES) that no record kind approves (APPROVED_BY): the list of what a
+     record approves is held to the list of what the version hashes, so a source added there fails here by name;
    - a record names an EXEC section that is not a heading of EXEC.md, or lacks the fields it must have;
    - the registry's sources (apps/backtest-worker/scripts/build-registry.mjs registryVersion) disagree with the
      artifact (the worker refuses to start then, server.ts registry_mismatch).
@@ -52,6 +60,10 @@
    - `--record --exec <section> --decision <user's words> --note <what changed>` writes BASELINE from this tree (refused
      while FEATURE04 differs, the formula paths differ without their release record, or the core differs without its
      record) and prints it, for the commit that carries the approved worker change;
+   - `--record-screener --exec <section> --decision <user's words> --date <YYYY-MM-DD of the decision> --note <what
+     changed>` writes SCREENER_BASELINE from this tree (refused while FEATURE04 differs, the formula paths differ without
+     their release record, or the Screener core is the base's), for the commit that carries the approved Screener core
+     change (ERRORS M716); recorded after the release record and before the core and worker records;
    - `--record-core --exec <section> --decision <user's words> --date <YYYY-MM-DD of the decision> --note <what
      changed>` writes CORE_BASELINE from this tree (refused while FEATURE04 differs, the formula paths differ without
      their release record, or the core is the base's), for the commit that carries the approved core change; a worker
@@ -59,7 +71,7 @@
    Read-only besides the three record modes: git rev-parse, diff, ls-files, show and archive only; nothing is fetched
    (run `git fetch` yourself when the local origin/main may be behind). Run from the repository root:
      node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \
-       scripts/screener/check_backtest_untouched.mjs [--base <commit>] [--record-release ... | --record ... | --record-core ...] */
+       scripts/screener/check_backtest_untouched.mjs [--base <commit>] [--record-release ... | --record-screener ... | --record ... | --record-core ...] */
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -90,10 +102,27 @@ const FLOW_REGISTRY = 'apps/edge-bff/terminal/src/data/flowRegistry.json';
 export const CORE = 'apps/edge-bff/backtest/src/core';
 /** changed only as BASELINE approves (EXEC-MU-RUNTIME) */
 export const WORKER = 'apps/backtest-worker';
-export const PROTECTED = [...ALWAYS, CORE, WORKER];
+/** changed only as SCREENER_BASELINE approves (ERRORS M716): the Screener core, one of engine_version's sources */
+export const SCREENER = 'apps/edge-bff/screener/src/core';
+export const PROTECTED = [...ALWAYS, CORE, WORKER, SCREENER];
 export const BASELINE = 'scripts/screener/backtest_worker_baseline.json';
 export const CORE_BASELINE = 'scripts/screener/backtest_core_baseline.json';
 export const RELEASE_RECORD = 'scripts/screener/backtest_release_record.json';
+export const SCREENER_BASELINE = 'scripts/screener/backtest_screener_baseline.json';
+/** ERRORS M716: the record kind that approves a change of each path engine_version reads (version.ts SOURCES); a source
+    missing here fails the check by name, so a source added to the version is given its approval path at once. */
+export const APPROVED_BY = {
+  [CORE]: 'core (--record-core)',
+  'apps/backtest-worker/src': 'worker (--record)',
+  'apps/edge-bff/terminal/src/calc': 'release (--record-release)',
+  'apps/edge-bff/terminal/src/lab': 'release (--record-release)',
+  [FLOW_REGISTRY]: 'release (--record-release)',
+  [SCREENER]: 'Screener (--record-screener)',
+  // ERRORS M838: modules the formulas import (the chart-pattern engine of the lab indicator I68; the flow indicators'
+  // broker-list rule) are formula code, released with the indicators that use them
+  'apps/edge-bff/chartpatterns/src': 'release (--record-release)',
+  'apps/edge-bff/shared/broker-entries.ts': 'release (--record-release)',
+};
 const ARTIFACT = 'apps/edge-bff/backtest/src/core/backtest-registry.json';
 
 const git = (args, opts = {}) => execFileSync('git', ['-C', ROOT, ...args], { encoding: 'utf8', maxBuffer: 64 << 20, ...opts });
@@ -141,6 +170,7 @@ function recordProblems(b, sections, file, tree, dated) {
 }
 const baselineProblems = (b, sections) => recordProblems(b, sections, BASELINE, 'worker_tree', false);
 const coreProblems = (b, sections) => recordProblems(b, sections, CORE_BASELINE, 'core_tree', true);
+const screenerProblems = (b, sections) => recordProblems(b, sections, SCREENER_BASELINE, 'screener_tree', true);
 function releaseProblems(b, sections) {
   const out = recordProblems(b, sections, RELEASE_RECORD, 'formula_tree', true);
   if (!b || typeof b !== 'object') return out;
@@ -216,13 +246,24 @@ const { engineVersion, REGISTRY_VERSION, SOURCES } = await import(pathToFileURL(
 // the paths engine_version reads, from the worker's own list (EXEC-BACKTEST-REVAMP added the Terminal's calc module,
 // its flow registry and the Screener core; a fixed list here made the base tree lack them, ERRORS M458)
 const ENGINE_DIRS = SOURCES.map(([entry]) => entry);
+for (const entry of ENGINE_DIRS)
+  if (!Object.hasOwn(APPROVED_BY, entry))
+    problems.push(`apps/backtest-worker/src/version.ts SOURCES names ${entry}, which engine_version hashes and no tripwire record approves: give it its record kind in APPROVED_BY (scripts/screener/check_backtest_untouched.mjs, ERRORS M716)`);
 const { registryVersion } = await import(pathToFileURL(path.join(ROOT, 'apps/backtest-worker/scripts/build-registry.mjs')).href);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'screener-tripwire-'));
 process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
 const tar = path.join(tmp, 'base.tar'), baseTree = path.join(tmp, 'tree');
-fs.writeFileSync(tar, execFileSync('git', ['-C', ROOT, 'archive', '--format=tar', base, ...ENGINE_DIRS], { maxBuffer: 64 << 20 }));
+// a source this tree reads and the base does not hold yet (a source just added to SOURCES): archived without it (git
+// refuses a path the commit lacks) and stood for by an empty folder or file, so the base's version is computed (ERRORS M716)
+const inBase = entry => { try { git(['cat-file', '-e', `${base}:${entry}`], { stdio: 'ignore' }); return true } catch { return false } };
+const BASE_DIRS = ENGINE_DIRS.filter(inBase);
+fs.writeFileSync(tar, execFileSync('git', ['-C', ROOT, 'archive', '--format=tar', base, ...BASE_DIRS], { maxBuffer: 64 << 20 }));
 fs.mkdirSync(baseTree);
 execFileSync('tar', ['-xf', tar, '-C', baseTree]);
+for (const entry of ENGINE_DIRS.filter(e => !BASE_DIRS.includes(e))) {
+  const at = path.join(baseTree, entry);
+  if (path.extname(entry)) { fs.mkdirSync(path.dirname(at), { recursive: true }); fs.writeFileSync(at, '') } else fs.mkdirSync(at, { recursive: true });
+}
 const baseEngine = engineVersion(baseTree);
 const engine = engineVersion(ROOT);
 const baseRegistry = JSON.parse(git(['show', `${base}:${ARTIFACT}`])).registry_version;
@@ -309,6 +350,43 @@ if (formulasChanged) {
   else { releaseRecord = rel; formulaMode = `${FEATURE04.length} Feature 04 paths unchanged, the formulas as released by ${releaseOf(rel)}` }
 }
 
+// 3a. the Screener core: as the base, or exactly as the Screener record approves (ERRORS M716)
+const screenerDiff = changedFrom(base, [SCREENER]), screenerChanged = named(screenerDiff).length > 0, screenerNow = treeHash(SCREENER);
+let screenerRecord = null, screenerMode = `${SCREENER} unchanged`;
+if (screenerChanged) {
+  const files = named(screenerDiff).join(', ');
+  const b = readRecord(SCREENER_BASELINE);
+  if (b === null) problems.push(`${SCREENER} differs from ${BASE} (${files}) and no recorded approval approves it: ${SCREENER_BASELINE} is missing (a Screener core change the user approved records it with --record-screener and commits it)`);
+  else if (b === 'unreadable') problems.push(`${SCREENER} differs from ${BASE} (${files}) and ${SCREENER_BASELINE} is not JSON`);
+  else {
+    const bad = screenerProblems(b, sections);
+    problems.push(...bad);
+    if (b.screener_tree !== screenerNow.hash)
+      problems.push(`${SCREENER} differs from ${BASE} (${files}) and from the tree ${SCREENER_BASELINE} approves (screener_tree ${short(b.screener_tree)}…, this tree ${short(screenerNow.hash)}…): a Screener core change needs its own approval, recorded with --record-screener and committed`);
+    else if (!bad.length) { screenerRecord = b; screenerMode = `${SCREENER} as approved by ${b.exec.section} (${SCREENER_BASELINE}, decision of ${b.exec.date}, against ${short(b.base_commit)})` }
+  }
+}
+
+if (process.argv.includes('--record-screener')) {
+  const section = option('--exec'), decision = option('--decision'), date = option('--date'), note = option('--note');
+  const recorded = {
+    schema: 1,
+    about: `The approved state of ${SCREENER} for scripts/screener/check_backtest_untouched.mjs (ERRORS M716): the tripwire passes a Screener core that differs from origin/main only while its content hash is screener_tree and, while the Backtest core and worker are the base's, the versions are these. Recorded after the release record and before the core and worker records; a further Screener core change needs a new record.`,
+    base_commit: base, recorded_on: git(['rev-parse', 'HEAD']).trim(), recorded_at: new Date().toISOString().slice(0, 10),
+    engine_version: engine, base_engine_version: baseEngine, registry_version: REGISTRY_VERSION, base_registry_version: baseRegistry,
+    screener_tree: screenerNow.hash, screener_files: screenerNow.files, exec: { section, decision, date }, note,
+  };
+  const refused = [...problems.filter(p => !p.startsWith(`${SCREENER} differs`) && !p.startsWith(SCREENER_BASELINE)), ...screenerProblems(recorded, sections)];
+  if (!screenerChanged) refused.push(`${SCREENER} is as ${BASE}'s: there is no Screener core change to approve`);
+  if (refused.length) {
+    console.error(`Backtest Screener record NOT recorded:\n  - ${refused.join('\n  - ')}`);
+    process.exit(1);
+  }
+  fs.writeFileSync(path.join(ROOT, SCREENER_BASELINE), JSON.stringify(recorded, null, 2) + '\n');
+  console.log(`Backtest Screener record written to ${SCREENER_BASELINE} (commit it with the Screener core change; the core and worker records follow it):\n${JSON.stringify(recorded, null, 2)}`);
+  process.exit(0);
+}
+
 // 4. the core: as the base, or exactly as the core record approves (K2 A)
 const coreDiff = changedFrom(base, [CORE]), coreChanged = coreDiff.changed.length + coreDiff.untracked.length > 0, coreNow = treeHash(CORE);
 let coreRecord = null, coreMode = `${CORE} unchanged`;
@@ -374,6 +452,13 @@ if (!worker.changed.length && !worker.untracked.length) {
   if (coreRecord) {
     if (engine !== coreRecord.engine_version) problems.push(`engine_version ${engine} is not the core record's ${coreRecord.engine_version} (the record was made on other sources)`);
     if (REGISTRY_VERSION !== coreRecord.registry_version) problems.push(`registry_version ${REGISTRY_VERSION} is not the core record's ${coreRecord.registry_version}`);
+  } else if (screenerChanged && !coreChanged) {
+    // ERRORS M716: a Screener core change moves engine_version; its record holds the versions (its absence is reported above)
+    if (screenerRecord) {
+      if (engine !== screenerRecord.engine_version) problems.push(`engine_version ${engine} is not the Screener record's ${screenerRecord.engine_version} (the record was made on other sources)`);
+      if (REGISTRY_VERSION !== screenerRecord.registry_version) problems.push(`registry_version ${REGISTRY_VERSION} is not the Screener record's ${screenerRecord.registry_version}`);
+      if (engine === screenerRecord.engine_version && REGISTRY_VERSION === screenerRecord.registry_version) versionMode = `the versions as approved by the Screener record; `;
+    }
   } else if (!coreChanged && !versionsAsBase) {
     // a lab formula or a Flow registry entry moves engine_version with the core and the worker as the base's: the
     // release record that approves this tree holds the versions (EXEC-TRIPWIRE-LAB)
@@ -381,7 +466,7 @@ if (!worker.changed.length && !worker.untracked.length) {
     if (approving && approving.engine_version === engine && approving.registry_version === REGISTRY_VERSION) versionMode = `the versions as released by ${releaseOf(approving)}; `;
     else {
       const why = approving ? ` (${RELEASE_RECORD} was made on other sources: engine_version ${approving.engine_version}, registry_version ${approving.registry_version}; record the release again with --record-release)`
-        : rel === null ? ` (a change the user approved is recorded and committed: a lab formula or a Flow registry entry with --record-release, a core change with --record-core, a worker change with --record)`
+        : rel === null ? ` (a change the user approved is recorded and committed: a lab formula or a Flow registry entry with --record-release, a Screener core change with --record-screener, a core change with --record-core, a worker change with --record)`
         : ` (${RELEASE_RECORD} does not approve this tree: ${formulasChanged ? 'the formula problems above' : bad.join('; ')})`;
       if (engine !== baseEngine) problems.push(`engine_version ${engine} differs from ${BASE}'s ${baseEngine}${why}`);
       if (REGISTRY_VERSION !== baseRegistry) problems.push(`registry_version ${REGISTRY_VERSION} (backtest-registry.json) differs from ${BASE}'s ${baseRegistry}${why}`);
@@ -409,4 +494,4 @@ if (problems.length) {
   console.error(`Backtest tripwire FAILED against ${BASE} ${base.slice(0, 12)}:\n  - ${problems.join('\n  - ')}`);
   process.exit(1);
 }
-console.log(`Backtest tripwire OK against ${BASE} ${base.slice(0, 12)}: ${formulaMode}; ${coreMode}; ${mode}; ${versionMode}engine_version ${engine}, registry_version ${REGISTRY_VERSION}.`);
+console.log(`Backtest tripwire OK against ${BASE} ${base.slice(0, 12)}: ${formulaMode}; ${screenerMode}; ${coreMode}; ${mode}; ${versionMode}engine_version ${engine}, registry_version ${REGISTRY_VERSION}.`);

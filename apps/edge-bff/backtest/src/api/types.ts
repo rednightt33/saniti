@@ -99,4 +99,8 @@ export interface BacktestApi {
   /** EXEC-MULTI-TIMEFRAME F4c (UD179 B): a limit of the session's plan by its key (shared/edge-session.ts limit, e.g.
       'backtest.max_timeframes'); undefined: no limit. Absent (the example, the test builds): no limit. */
   limit?(key: string): number | string[] | undefined;
+  /** ERRORS M821: the ticker the page opens on from what the session holds (shared/opening-ticker.ts, the Terminal's
+      rule), asked before the first draw so no other ticker is drawn first; undefined: the page's own default. Absent (the
+      example, the test builds): the page's own default. */
+  opening?(): Promise<string | undefined>;
 }

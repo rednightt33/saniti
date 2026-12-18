@@ -1,0 +1,2 @@
+market-python-sandbox	Run python -m pytest -q -p no:cacheprovider	2026-12-15T03:42:15.3662560Z 583 passed, 264 skipped, 1 warning, 82 errors in 8.15s
+market-python-sandbox	Run python -m pytest -q -p no:cacheprovider	2026-12-15T03:42:15.6031571Z ##[error]Process completed with exit code 1.

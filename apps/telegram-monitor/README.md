@@ -87,6 +87,15 @@ the admins' email and on the admin page. `Telegram_Notification_Log` keeps it to
 again (at most 5 times within a day) until it is answered 200. If the support tables were ever made anew, their numbers
 would start again at 1 and the log would take a new ticket for one already sent: rename the `execution_id` prefix then.
 
+`EDGE_Account` (EXEC-SYNC-15DES step 5; the user, 2026-12-15: a registration tells the admins by Telegram and email) is
+asked by edge-bff after it keeps a notice to the admins (`apps/edge-bff/app/notices.py`): a new verified account, or the
+day's summary of registrations. It comes from the same service as `EDGE_Support`, so it is opened by the same secret:
+`TELEGRAM_SUPPORT_SECRET` opens the sources of `EDGE_BFF_SOURCES`, `TELEGRAM_NOTIFY_SECRET` every other one
+(`secret_opens`). `parse_edge_account` accepts only the fixed shape: the notice's number (equal to the `execution_id`
+`account-<number>`), the site, the kind (`ACCOUNT_KINDS`), the username for a registration, the date and the counts for a
+summary. No name, address or phone number is accepted or shown: they are in the admins' email. One message per notice
+(`Telegram_Notification_Log`); edge-bff asks again (at most 5 times within a day) until it is answered 200.
+
 ## Required Railway variables
 
 - `DATABASE_URL`

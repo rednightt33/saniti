@@ -91,13 +91,15 @@ test('the walk names a Screener metric by its id exactly when its catalog entry 
 });
 
 test('a universe attribute every answer shows is not an item (O3b-2, R1-35 "1a"); any other universe attribute is', () => {
-  assert.deepEqual([...SHOWN_ATTRIBUTES.keys()].sort(), ['adv20_idr', 'bars', 'chg_1d_pct', 'index_membership', 'last']);
+  // EXEC-MCAP M5-4: market cap (cap) joins them: every result row and /universe row carries it (register MC13)
+  assert.deepEqual([...SHOWN_ATTRIBUTES.keys()].sort(), ['adv20_idr', 'bars', 'cap', 'chg_1d_pct', 'index_membership', 'last']);
   const on = (attr: string) => ({ universe: U, logic: 'all', conditions: [{ id: 'a', enabled: true, test: { kind: 'value', metric: { kind: 'universe', attr }, op: 'gt', value: 0 } }] });
   for (const attr of SHOWN_ATTRIBUTES.keys()) {
     assert.deepEqual(definitionItems(on(attr)), [], attr);
     checkAllow(on(attr), parseContext({ allow: { ...ALL, screener_metric: [] } }).allow);
   }
-  assert.deepEqual(definitionItems(on('cap')).map(i => [i.kind, i.id, i.field]), [['screener_metric', 'cap', 'definition.conditions[0].test.metric.attr']]);
+  // a universe attribute no row shows (a fundamental) is still an item
+  assert.deepEqual(definitionItems(on('pe')).map(i => [i.kind, i.id, i.field]), [['screener_metric', 'pe', 'definition.conditions[0].test.metric.attr']]);
 });
 
 test('checkAllow: each item outside allow refused 403 CAPABILITY_REQUIRED with its field and capability; inside allowed; "*" allows all', () => {

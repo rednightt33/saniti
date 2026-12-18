@@ -1,8 +1,10 @@
 /* Parity of src/calc/indicators.ts with Feature 04 (stored values), TA-Lib 0.6.8 and the reference engine
    (03-terminal-right-panel.html with the spec's conventions), on the full history of every fixture ticker.
    Rule: same first valid bar, same null pattern, relative difference |a-b|/max(|a|,|b|) <= 1e-9 on every bar.
-   Feature 04 and TA-Lib are compared strictly. The reference engine sums in another order than TA-Lib, so for it a
-   difference within 1e-12 of the series' largest value also counts as equal (rounding residue next to zero), and the
+   Feature 04 is compared strictly. The reference engine sums in another order than TA-Lib, so for it a difference
+   within 1e-12 of the series' largest value also counts as equal (rounding residue next to zero); so for TA-Lib, whose
+   running sums leave such residue on a window of equal values where the terminal gives the exact value (UD261, the
+   user 2026-12-15, "Perbaiki 261": a flat window's average is its value, its deviation 0), and the
    Stochastic RSI bars whose RSI window is flat (range < 1e-9, where rounding noise decides %K in every engine) are
    counted, not compared (PARITY.md). */
 import { afterAll, describe, expect, it } from 'vitest';
@@ -74,7 +76,7 @@ describe.each(fixtures.map((d): [string, any] => [d.ticker, d]))('%s', (ticker: 
       const r = F[c.key](B, c.params);
       const html = oracle === 'reference HTML';
       for (const [out, exp] of Object.entries(c.outs)) {
-        const x = compare(exp, r[out], html ? 1e-12 : 0, html && c.key === 'stoch_rsi' ? flatRsiBars(B, c.params, out) : undefined);
+        const x = compare(exp, r[out], oracle === 'FEATURE_04' ? 0 : 1e-12, html && c.key === 'stoch_rsi' ? flatRsiBars(B, c.params, out) : undefined);
         report.push({ ticker, oracle, case: c.name, key: c.key, out, ...x });
         const where = `${ticker} ${oracle} ${c.name}.${out}`;
         expect(x.firstGot, `${where}: first valid bar`).toBe(x.firstExp);

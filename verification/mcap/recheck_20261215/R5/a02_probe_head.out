@@ -1,0 +1,30 @@
+nan_str_shares               OK reasons={'market_cap': 2} other_ok=True cap=610523255461000
+nan_float_shares             OK reasons={'market_cap': 2} other_ok=True cap=610523255461000
+inf                          OK reasons={'market_cap': 2} other_ok=True cap=610523255461000
+neg_huge                     OK reasons={'no_shares': 1, 'market_cap': 1} other_ok=True cap=None
+nested_list_shares           OK reasons={'market_cap': 2} other_ok=True cap=610523255461000
+dict_shares                  OK reasons={'market_cap': 2} other_ok=True cap=610523255461000
+str_shares                   OK reasons={'market_cap': 2} other_ok=True cap=4970000000000
+none_everywhere              OK reasons={'other_session': 1, 'market_cap': 1} other_ok=True cap=None
+close_time_str               OK reasons={'other_session': 1, 'market_cap': 1} other_ok=True cap=None
+close_time_nan               OK reasons={'other_session': 1, 'market_cap': 1} other_ok=True cap=None
+close_time_list              OK reasons={'other_session': 1, 'market_cap': 1} other_ok=True cap=None
+regular_close_nan            OK reasons={'close_differs': 1, 'market_cap': 1} other_ok=True cap=None
+regular_close_list           OK reasons={'close_differs': 1, 'market_cap': 1} other_ok=True cap=None
+hist_nested                  OK reasons={'market_cap': 2} other_ok=True cap=612676982968750
+hist_dict                    OK reasons={'market_cap': 2} other_ok=True cap=612676982968750
+hist_str                     OK reasons={'market_cap': 2} other_ok=True cap=612676982968750
+hist_nan_end                 OK reasons={'market_cap': 2} other_ok=True cap=612676982968750
+hist_inf_end                 OK reasons={'market_cap': 2} other_ok=True cap=612676982968750
+hist_shares_list_in_list     OK reasons={'market_cap': 2} other_ok=True cap=612676982968750
+hist_float_str               OK reasons={'market_cap': 2} other_ok=True cap=612676982968750
+hist_end_big_int             OK reasons={'bad_history': 1, 'market_cap': 2} other_ok=True cap=612676982968750
+float_str_obj                OK reasons={'market_cap': 2} other_ok=True cap=612676982968750
+float_huge_int               OK reasons={'bad_value': 1, 'market_cap': 1} other_ok=True cap=None
+shares_huge_int              OK reasons={'bad_value': 1, 'market_cap': 1} other_ok=True cap=None
+shares_1e25_close_big        OK reasons={'bad_value': 1, 'market_cap': 1} other_ok=True cap=None
+answer list         OK {'no_quote': 2} None
+answer None         OK {'no_quote': 2} None
+answer str          OK {'no_quote': 2} None
+answer dict_of_str  OK {'bad_history': 2, 'bad_value': 2} None
+answer int          OK {'no_quote': 2} None

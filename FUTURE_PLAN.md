@@ -243,6 +243,38 @@ Rencana implementasi, keputusan user (UD235, UD237, UD238, M682 2A, M679) dan ca
 EXEC-TERMINAL-MULTICHART (user 2026-12-14: "Siapkan implementation plan"). Catatan mockup lengkap ada di riwayat Git
 berkas ini sebelum commit pemindahan.
 
+## SHARED-SERVICES-LIVE — layanan bersama tanpa tahap beta (usulan 2026-12-16; terminal-api DISETUJUI 2026-12-16, pindah ke EXEC.md EXEC-SYNC-15DES "SY8 A"; yang tersisa di sini: pekerja dan AI, "pekerja menyusul")
+
+Pertanyaan user 2026-12-16: "terminal API better dipisah khusus live dan main better dipisah atau tidak?"
+
+**Fakta (dibaca 2026-12-16).**
+- Satu layanan terminal-api melayani beta, situs live dan tiga pekerja: `EDGE_TERMINAL_URL` edge-bff dan edge-bff-live
+  serta `TERMINAL_URL` screener-worker, backtest-worker dan broker-pnl-worker semuanya
+  `terminal-api.railway.internal:8080` (nama variabel dan alamat saja, `railway variables`).
+- terminal-api tidak punya sumber GitHub (`.railway/railway.ts` `terminalApi`): setiap versinya unggahan CLI, dan
+  langsung melayani situs live. Sejak `live` terakhir dipindah (2026-12-06, `37ef9a05`) terminal-api diunggah 5 kali
+  (12-07, 12-08, 12-10, 12-11, 12-13) untuk kebutuhan beta; situs live menerima kelimanya tanpa tahap uji di beta.
+  Penjaganya: aturan "hanya menambah" (`LIVE_PROMOTION.md` bagian 2 butir 4), tes CI dan healthcheck `/ready`.
+- Satu replika, 2 proses × 8 koneksi = 16 dari batas 20 koneksi `terminal_api_login`
+  (`verification/edge_multiuser/capacity_fairness_scale_cost.md`): layanan kedua butuh login sendiri atau batas baru.
+- Mekanisme yang sama berlaku untuk screener-worker (Screener penuh untuk Paid di live), backtest-worker dan
+  market-ai-orc: di-deploy dari `main` atau unggahan, langsung sampai ke live (AGENTS.md "Deploys").
+- ERRORS M779: urutan "terminal-api dulu, baru migrasi `20261215_053`" diatur tangan dan sempat tertulis keliru.
+
+**Kelas masalah.** Layanan yang dipakai situs live tetapi tidak mengikuti branch `live`: perubahan untuk beta sampai ke
+pengguna live tanpa tahap beta, dan versi halaman live bisa tertinggal dari versi layanan datanya.
+
+**Usul (lapisan: topologi deploy, bukan aturan tertulis).** Setiap layanan yang dipanggil edge-bff-live punya kembaran
+`-live` yang di-deploy dari branch `live` (cara edge-bff-live): satu promosi memindahkan halaman dan layanannya dari
+commit yang sama. Mulai dari terminal-api; pekerja menyusul saat fiturnya ada di live (pemicu UD204). Penjaga yang
+diturunkan dari `.railway/railway.ts`: tes gagal bila edge-bff-live menunjuk layanan yang tidak di-deploy dari `live`.
+Data tetap satu salinan (Postgres, bucket berkas, terminal-publisher): migrasi tetap hanya menambah.
+
+**Tidak tercakup.** Beban Postgres dari beta tetap dirasakan live; perubahan format berkas publisher tetap sampai ke
+keduanya. **Biaya.** Satu layanan kecil tambahan (terminal-api saat diam sekitar 0,14 GB; perkiraan lama sekitar USD 1,5
+per bulan), satu login database, kunci layanan, pembaruan `LIVE_PROMOTION.md`. **Verifikasi.** `/version` terminal-api
+live = commit `live`; perubahan di terminal-api beta tidak mengubah jawaban live; uji asap live; tes penjaga di atas.
+
 ## PRE-RALLY — Terminal: panel untuk mengenali fase pra-reli (usulan 2026-11-07, menunggu pilihan user)
 
 - Kata user, 2026-11-07: "bisa siapkan lagi kira-kira, just using a dummy data, mungkin 20 opsi dalam satu HTML, yang
@@ -285,15 +317,16 @@ server, region, atau biaya:
 
 3f (EXEC option A item 4) built what keeps a lab item out of the public page builds and the tab catalogs. Its checker
 (ERRORS M523) found the ways a lab item or tab would still reach people who do not hold it. The item guard was lifted on 2026-11-23 (the user: "Cabut tes penjaga lab"; ERRORS M548): `tests/test_releases.py`
-`LAB_KIND_HELD` holds only the kinds without a lab path (a candle pattern; a Flow indicator has one since 2026-11-23, ERRORS M551); the tab guard stays
-(`tests/test_live_switch.py` `LAB_TAB_HELD_UNTIL`). Each item below needs the user's go.
+`LAB_KIND_HELD` holds only the kinds without a lab path (a candle pattern; a Flow indicator has one since 2026-11-23, ERRORS M551); the tab guard
+(`tests/test_live_switch.py` `LAB_TAB_HELD_UNTIL`) was closed on 2026-12-17 by EXEC-CHART-PATTERNS CP53 B (the shell row
+below). Each item below needs the user's go.
 
 | Item | What still happens | The fix at its layer |
 |---|---|---|
 | Screener worker refusals (checker L2, CAT-3) | BUILT on the branch 2026-11-22 (the user's go): screener-worker `run.ts` `gateSent` runs the rights and the allow walk on the definition as sent, before the normalizer, and names the item by its id only (edge-bff's display name was already the family and the id, `tests/test_releases.py` locks it); `tests/allow.test.ts` (HTTP, the whole answer searched). The worker is shared: it holds for both sites once it is deployed from `main`. Was: `/v1/validate`, `/run`, `/preview` and `/counts` look items up before the plan check: `UNKNOWN_INDICATOR` lists every registry id in `details.allowed`, other refusals name an item, its outputs or parameters, and `CAPABILITY_REQUIRED` names the item; edge-bff relays them. M521 closed the admin-only part. | The worker runs its allow walk on the definition as sent, before the normalizer, as the Backtest worker does, and names an item outside allow by its id only (edge-bff words it). A worker test plants an id outside allow and searches the whole answer. Changes the Screener engine version. |
 | Lab formulas for the workers (checker TR-2, B3) | BUILT on the branch 2026-11-22 (the user's go): `'@edge-lab'` mapped by `apps/backtest-worker/loader/resolve.mjs` to `terminal/src/lab/index.ts`, imported first by both workers, their compute threads and both registry generators (by path in the generators, which vitest loads too); `terminal/src/lab` in both engine versions, both Dockerfiles and the screener-worker's watch patterns (`.railway/railway.ts`, applied with the deploy); `apps/backtest-worker/tests/lab_registration.test.ts` (entries derived from the services' own files), `scripts/check_image_imports.mjs` follows the alias. Holds once both workers run it (the backtest-worker by its CLI upload). Was: the registry generators and both workers do not load `terminal/src/lab/index.ts`: the first lab indicator turns `registry:check` red and could not run in a backtest or a screen. | One registration point loaded by both generators and both workers (main and compute threads), `terminal/src/lab` in both engine versions' sources, and the Screener's overlay entry. Changes both engine versions. All or none. |
 | The live site's edge-bff (checker L5) | CLOSED 2026-11-21: `live` moved to `4b35b5ed`, which holds 3f's server part (`ec1bd29c`), with the user's go (RAILWAY_CHANGELOG.md 2026-11-21). | Closed; kept here as the record. |
-| The shell (checker SERVE-3, TR-13) | PART BUILT 2026-11-22 (the user's go): `auth/config` names no lab tab (`app/auth_flows.py`), and `tests/test_live_switch.py` `test_no_lab_tab_is_named_in_the_public_shell` holds a lab tab's id out of every public shell file. OPEN (so `LAB_TAB_HELD_UNTIL` stays): the shell cannot show a tab it does not name, so a lab tab needs the server to hand its rail entry (label, path, its own `<tab>-app`) to the principals holding it and the shell to draw and route it; trigger: before the first lab tab. Was: a lab tab's rail entry, route, frame wrapper and words are in the public `static/edge-app.js` and `edge-labels.js`; the live site's public `auth/config` names it in `hidden_tabs`. A tab that is a page of the shell ships its whole code there. | The shell builds its rail and routes from the session's tabs, a lab tab's words leave `edge-labels.js` until release, `auth/config` names no lab tab, and every new tab is its own `<tab>-app`. The part still open has its owner and trigger in EXEC.md EXEC-MU-ACCOUNTS "Carried open parts" (rule 1); the test-out fix round of 2026-11-22 added to the built part (ERRORS M523). |
+| The shell (checker SERVE-3, TR-13) | BUILT on the branch 2026-12-17 (EXEC-CHART-PATTERNS CP53 B, the user: "membangun dukungan tab lab dulu"; for the first lab tab, Pattern Scan): `catalog/lab_tabs.json` declares each lab tab (id, label, icon); edge-bff (`app/lab_tabs.py`) hands the entries of the lab tabs a principal holds in the session answer's `lab_tabs` (the admin on the beta past the second factor holding `<tab>.view`; `[]` for everyone else and on the live site, `*` included) and answers the tab's address `/<id>` with the shell's page to those principals only (404 otherwise); the shell (`static/edge-app.js` `labTabs`) draws, routes, frames and titles what it is handed. Pattern Scan's rail entry, route, frame wrapper, icon and words left the public shell (the storage registry's texts too); `test_no_tab_is_at_the_lab_stage_yet` became `test_a_tab_is_lab_only_when_the_shell_keeps_it_from_visitors`, and `test_no_lab_tab_is_named_in_the_public_shell` holds a lab tab's name out too; `tests/test_lab_tabs.py` (a made-up lab tab, a Chromium test included). Tested by its author only (RECHECK.md, `feature/chart-patterns-cp53-lab-tabs`); on the beta once the session branch reaches `main`. Earlier part BUILT 2026-11-22 (the user's go): `auth/config` names no lab tab (`app/auth_flows.py`), and `test_no_lab_tab_is_named_in_the_public_shell` holds a lab tab's id out of every public shell file. Was: a lab tab's rail entry, route, frame wrapper and words are in the public `static/edge-app.js` and `edge-labels.js`; the live site's public `auth/config` names it in `hidden_tabs`. A tab that is a page of the shell ships its whole code there. | The shell builds its rail and routes from the session's tabs, a lab tab's words leave `edge-labels.js` until release, `auth/config` names no lab tab, and every new tab is its own `<tab>-app`. The part still open has its owner and trigger in EXEC.md EXEC-MU-ACCOUNTS "Carried open parts" (rule 1); the test-out fix round of 2026-11-22 added to the built part (ERRORS M523). |
 | Optional (checker SERVE-2, SERVE-4, CAT-5, L11) | BUILT on the branch 2026-11-22 (the user's go): sign-out answers `Clear-Site-Data: "cache"` (SERVE-2, `tests/test_3f_lab_pages.py`); the Terminal's worker error ends every waiting stage (SERVE-4, `terminal/src/data/live.ts` `failAll`, `tests/data/inputs.test.ts`); a released entry's text names no lab item (CAT-5, `tests/test_releases.py`). L11 (a fixed-name probe file in the lab build for the live smoke) still open. Was: the lab files stay in the admin's private browser cache after sign-out; the Terminal's Web Worker has no error handler; a released entry's text could name a lab item; the live smoke's lab probe passes by absence once the builds differ. | `private, no-cache` with a 304 after the check, or `Clear-Site-Data` at sign-out; `worker.onerror` as the Backtest loader has; a catalog test over all text; a fixed-name probe file in the lab build. The part still open has its owner and trigger in EXEC.md EXEC-MU-ACCOUNTS "Carried open parts" (rule 1); the test-out fix round of 2026-11-22 added to the built part (ERRORS M523). L11 BUILT 2026-11-23 (`6ab63c15`: the lab build's `assets/lab-probe.svg`, `shared/release-filter.mjs` `LAB_PROBE`; ERRORS M548). |
 | The admin's synced chart layout (round 2, CRIT-1) | BUILT on the branch 2026-11-22 (the user's go, "termasuk butir 4"): `terminal/src/data/inputs.ts` `restoreSaved` parks an entry whose definition the build lacks; `tests/data/inputs.test.ts` (public build then lab build, the round trip, bound to `indicators.ts`); closed once `live` runs it. Was: the Terminal's `restore()` drops a saved indicator whose definition its build lacks and saves the shorter list (`terminal/src/app/indicators.ts`). One public-build session of the admin's own account deletes its lab indicators from `ml.ind.v1`: the live site always serves the public build, and both sites share the preferences (keyed by owner, no site). An item the principal does not hold is parked and kept instead (3c C3-8). | Park an entry whose definition the build lacks, as a locked one is parked, and never save during restore when entries were dropped. A browser test: the lab build, then the public build, then the lab build again, the layout unchanged. A Terminal change, so the user's go ("Terminal jangan disentuh" is about its indicators; this is its layout code). |
 | The stored examples (the example-mode checker, ERRORS M527) | BUILT on the branch 2026-11-22 (`app/examples.py` `released_view`, `tests/test_examples_release_cut.py`); closed for the live site once `live` runs it. Was: the Screener's and the Backtest's example catalogs are cut by the release file when captured (`examples.py` `narrowest_catalog`, `backtest_shown`, each held to edge-bff's `catalog_for` by a test), and then served as stored: an item put at the lab stage after a capture stays in them for every visitor and free account. | edge-bff cuts a stored catalog file by the release file when it serves it (as `catalog_for` cuts the live one), or the release step captures the examples again before a lab item ships; a test plants a lab id in a stored catalog. |
@@ -1487,3 +1520,135 @@ dan design system; satu komponen bersama per dimensi di `apps/edge-bff/shared/` 
 jendela, tooltip, format angka, state kosong/memuat); tes penjaga yang gagal bila sebuah modul menulis versinya sendiri
 (seperti `tests/test_storage_registry.py`); migrasi per modul dengan cek tampilan terukur dan batas PAGE_PERFORMANCE.md.
 Usulan acuan per dimensi dan pertanyaannya: register EXEC.md UD205.
+
+## EDGE-ALGO-FLOW — mode "EDGE algo" di Flow Timeline (usulan 2026-12-15, menunggu keputusan UD274-UD276)
+
+Diputuskan dan dibangun 2026-12-15: eksekusinya di `EXEC.md` EXEC-EDGE-ALGO-FLOW (penerapan migrasi, deploy dan uji besar
+menunggu go user); bagian ini tetap sebagai catatan usulan dan kajiannya.
+
+Permintaan user 2026-12-15: "Sekarang kamu lihat how broker inventory works. Secara spesifik, apa yang menentukan sebuah
+line broker inventory harus ada di sana. Arahnya adalah flow timeline akan dibuatkan satu toggle, di mana default seperti
+sekarang, dan apabila menggunakan edge algo, yang mana flow timeline akan diusahakan sedemikian rupa mengikuti harga
+saham. Arahnya ada dua. Kita mau tahu apakah ada divergence, which is ketika harga turun, tapi flow timeline yang
+sebelumnya berkorelasi positif dengan harga saham, dia berkorelasi negatif, artinya dia sudah mulai membeli. Sebelumnya
+ini tidak mungkin karena kita cuma bisa menggrup berdasarkan investor type dan broker level. Tapi karena sekarang kita
+sudah bisa turun ke broker level, di breakdown each of the investor type, this should be possible. Coba kamu assess dan
+minta advice stronger model bagaimana kita bisa membuat algo ini sedemikian rupa. This one part of algo, coba kamu
+propose minimum 5 algo untuk kita apply di flow timeline. 6 stronger model for advice. You are feel free to read the
+database, not write." Tambahan user hari yang sama: "By the way, setiap flow timeline pasti akan memiliki kombinasi
+broker inventory dan investor type yang berbeda untuk setiap brokernya. Algo ini sifatnya prosedur, atau kalau bisa
+dibuatkan perhitungan terlebih dahulu di database, it's okay untuk diupdate secara berkala untuk setiap ticker
+sahamnya." dan "Ini adalah pekerjaan terpisah."
+
+**Cara kerja sekarang (dibaca dari kode 2026-12-15).** Flow Timeline (`apps/edge-bff/terminal/src/app/flow.ts`
+`recomputeFlow`) menjumlahkan net value kombinasi broker x tipe investor x papan yang dipilih filter (bawaan: semua broker,
+semua papan, Foreign), batang per sesi dan garis kumulatif dari candle pertama yang terlihat. Broker Inventory
+(`calc/invPick.ts`, dipakai panel kanan, FL23, FL52 dan FL23 point-in-time Backtest) memilih atas sesi yang terlihat di
+chart: kolam 20 broker dengan gross terbesar, Corr. Broker P&L tiap broker (Pearson return close terhadap net broker /
+nilai transaksi, minimal 20 sesi), 3 penggerak (Corr. positif tertinggi yang net beli), 2 penjual (net jual terbesar),
+pengisi dari net pembeli berikutnya, paling banyak 5; daftar tumbuh sampai 7 (panel, FL23) atau 10 (FL52) saat chart
+digeser (`data/invPick.ts` `growList`). Aturan itu sudah memakai "ikut harga", tetapi per broker (sisi Foreign dan
+Domestic dijumlah) dan atas periode yang terlihat.
+
+**Kajian 2026-12-15 (hanya baca database; angka dihasilkan para penasihat, diuji oleh pembuatnya saja).** Data:
+`Feature_05_Foreign_Domestic_Broker_Detail` papan Regular, 20 saham likuid 2022-01 sampai 2026-12-11 (126-174 anggota
+broker x tipe per saham), ditambah 7 saham tipis yang dibaca dua penasihat. Enam penasihat (Opus), masing-masing satu
+sudut pandang: ekonometrika, mikrostruktur BEI, statistical learning, metodologi uji, produk Terminal, skeptis. Skrip dan
+data di scratchpad sesi (data pasar nyata, tidak masuk Git).
+- Identitas data: net semua anggota setiap sesi berjumlah 0 (diperiksa: sisa terbesar 1,7e-16 dari nilai transaksi). Jadi
+  kelompok yang "ikut harga" selalu punya cermin persis pada anggota lainnya; "mereka membeli saat harga turun" sama
+  artinya dengan "sisanya menjual lebih keras".
+- Garis "ikut harga" bisa dibuat dan bertahan di luar sampel bila anggotanya dipilih hanya dari data sebelum tanggalnya
+  (point-in-time, anggota disambung per tanggal): korelasi harian dengan return sekitar +0,40 sampai +0,46, anggota acak
+  sekitar 0, All Foreign +0,31 sampai +0,41. Menang terhadap All Foreign di 18 dari 20 saham pada aturan terbaik (15-20
+  anggota teratas Corr. dari kolam 40 anggota teraktif, jendela 120-250 sesi, dengan histeresis); paling berguna di saham
+  yang asingnya lemah. Selisih "pengikut minus penyerap" mengikuti harga paling baik (+0,42 sampai +0,53).
+- Itu adalah dampak harga di hari yang sama, bukan ramalan: korelasi dengan return hari berikutnya sekitar +0,02, dan
+  kelompok yang dipilih karena "meramal" 5 sesi ke depan memberi -0,006 di luar sampel (sama dengan acak).
+- Peran anggota jelas: sisi Foreign broker Institutional-heavy searah harga (+0,25, positif di 20 dari 20 saham); sisi
+  Domestic broker Retail-heavy berlawanan (-0,32, negatif di 20 dari 20).
+- Memecah broker per tipe investor tidak menambah kemiripan dengan harga (rata-rata +0,40 per anggota dan +0,40 per
+  broker, 20 saham); nilainya ada pada peran dan pada perubahan perilaku per anggota.
+- Memilih anggota atas periode yang terlihat (cara Broker Inventory) membuat garis mirip harga karena pilihannya sendiri:
+  pada harga yang diacak pun korelasinya +0,15 sampai +0,41. Divergensi yang terlihat dengan cara itu adalah hindsight dan
+  berubah bila chart di-zoom.
+- "Korelasi berbalik negatif" dalam 20 sesi terjadi kira-kira sesering kebetulan (5,6-6% sesi, sedangkan kebisingan
+  sampel saja memberi 5-7,5%).
+- Divergensi sebagai sinyal beli belum terbukti. Versi sederhana (kelompok pengikut net beli saat harga turun) justru
+  diikuti return 20 sesi yang lebih buruk dari harga turun biasa (sekitar -1% sampai -2%, beberapa penasihat), terpusat di
+  minggu crash atau hari batas bawah. Satu aturan per anggota (A5 di bawah) mengalahkan placebo (+5,25%, n=23, t 1,9)
+  tetapi rapuh. Daya uji 20 saham hanya cukup untuk melihat efek di atas 2-3% per 20 sesi.
+- Syarat data: return harus dari harga yang disesuaikan aksi korporasi (diperiksa: ADRO 3.670 lalu 2.760 lalu 2.080 pada
+  2024-11-26 sampai 2024-11-29, periode dividen khusus, terbaca sebagai "akumulasi" palsu); hari ARA/ARB dikeluarkan atau
+  ditandai; minimal 120 sesi; saham dengan banyak hari tanpa perubahan harga (GOTO, DEWA, SIDO 23-30%) diberi gerbang.
+
+**Algoritma yang diusulkan** (semua point-in-time: nilai sesi t hanya membaca data sampai t; papan Regular):
+
+| No | Nama | Apa yang ditampilkan | Bukti sejauh ini |
+|---|---|---|---|
+| A1 | Garis Pengikut Harga | 15-20 anggota broker x tipe dengan Corr. tertinggi (kolam 40 teraktif, jendela 120-250 sesi, dipilih ulang berkala dengan histeresis, disambung per tanggal); batang dan garis kumulatif seperti Default; popover "siapa dan kenapa" | kuat untuk mengikuti harga |
+| A2 | Dua Kubu | garis pengikut dan garis penyerap (Corr. terendah, kebanyakan Domestic retail-heavy), atau selisihnya | paling mirip harga; menjawab "siapa menjual ke siapa" |
+| A3 | Aliran di Luar Harga | garis "yang dijelaskan harga" (a + b x return, dari jendela pemilihan) di samping aliran nyata; celahnya dihitung z 10 sesi; penanda saat harga turun dan celah besar | netral sampai negatif; hanya deskripsi |
+| A4 | Pemutusan Korelasi | uji Fisher-z: korelasi 20 sesi terakhir dibanding 60 sesi sebelumnya, anggota dipilih di luar kedua jendela; bentuk teruji dari permintaan literal | jarang (8-42 kejadian), sedikit positif, tidak signifikan |
+| A5 | Pengubah Gaya per Anggota | anggota yang biasanya searah harga (Corr. panjang >= 0,15) kini membeli saat harga turun (Corr. 20 sesi <= -0,10, net beli, satu arah >= 10%); penanda saat harga turun 1 sigma dan net mereka >= 2% nilai transaksi | satu-satunya yang mengalahkan placebo, rapuh |
+| A6 | Pembeli di Bawah Modal | anggota yang tetap membeli di bawah harga rata-rata belinya sendiri saat harga turun; modal mereka di chart harga | lemah, arah yang diharapkan |
+| A7 | Divergensi Lembah | harga membuat lembah lebih rendah, kelompok pengikut net beli di antara dua lembah (cara chartist) | +1,2%, tidak signifikan |
+
+Ditolak oleh uji: kelompok "peramal" (lead-lag), konsentrasi pembeli atau penyerapan banyak penjual (arah terbalik), basket
+optimasi (lasso, greedy, PCA: kalah di luar sampel), versi sederhana sebagai sinyal beli.
+
+**Tabel per saham (masukan user).** Semua kecuali pilihan atas periode yang terlihat cocok: simpan "siapa" (anggota per
+saham dengan `valid_from`, Corr., peringkat, a, b, simpangan sisa, versi aturan; sekitar 0,5-1,3 juta baris untuk 950
+saham sejak 2016), opsional nilai harian (sekitar 2,5 juta baris). Diperbarui setiap hari sesudah data broker masuk,
+hanya menambah baris; koreksi data lama menghitung ulang saham itu dengan versi baru. Browser hanya menjumlahkan
+kombinasi yang sudah ia muat. Uji look-ahead: hitung ulang pada data yang dipotong di t dan bandingkan baris t.
+
+**Uji besar sebelum penanda menjadi sinyal** (protokol penasihat 4): definisi dan kriteria ditulis dulu; anggota hanya
+dari data lalu; masuk di t+1, disesuaikan pasar; kejadian tidak tumpang tindih; dibanding harga-turun saja; 200 placebo
+anggota acak setara aktivitas; CI per bulan; per saham dan per paruh waktu; koreksi Holm; konfirmasi sekali pada saham
+yang tidak dipakai menyusun aturan. Uji ini membaca seluruh `Feature_05` (sekitar 47 juta baris, 10 GB): pekerjaan besar
+menurut AGENTS.md (job yang dideklarasikan, cache Postgres dibuang sesudahnya).
+
+**Pertanyaan ke user:** UD274 (di mana perhitungannya), UD275 (bangun dulu atau uji dulu), UD276 (apa yang digambar);
+register EXEC.md.
+
+**Arahan user 2026-12-15 (sesudah usulan):** "a1-a3 + a5 / ini akan menambah line flow timeline. ada toggle mau tambah
+edge algo atau tidak, jika toggle on maka ada opsi ke 4 tersebut. ini masih draft, saya perlu liat dulu how it looks like
+on front end linenya gimana", lalu bertanya "ini sifatnya auto atau gimana? misal, kalkulasi hanya di hitung saat chart
+dilihat?", "bagaimana pop up box ketika user mau liat detailnya? sama spt pop up broker inventory?" dan "UD274 opsi A atau
+simply just harga masuk, then ada job yg masuk? apakah perlu worker pnl juga?". Algoritma terpilih: A1, A2, A3, A5;
+garisnya ditambahkan ke Flow Timeline (Default tetap), lewat satu toggle EDGE algo yang membuka empat pilihan itu.
+Mockup HTML dibuat 2026-12-15 dari halaman Terminal yang asli (struktur dan stylesheet hasil build, data nyata BUMI, ANTM,
+BBRI papan Regular sampai 2026-12-11; berkas di scratchpad sesi, tidak masuk Git): tombol "EDGE algo" sesudah By type,
+pop dengan saklar dan empat pilihan, garis EDGE pada skala sendiri (garis kumulatif Default menjadi abu-abu tipis,
+batang tetap Default), nilai tiap garis di legenda pada titik kursor, dan jendela "Members" berbingkai jendela Broker
+inventory (tab Followers, Absorbers, Style switch; tabel anggota tanpa tombol x atau +, karena anggota dipilih aturan).
+Yang terlihat di mockup: kecocokan 120 sesi terakhir followers lawan Foreign BUMI 0,50 lawan 0,29, ANTM 0,50 lawan 0,49,
+BBRI 0,52 lawan 0,50; A5 hanya satu episode sejak 2024 (BBRI, Feb 2025, ZP sisi Foreign, 3 sesi). Masih menunggu:
+tanggapan user atas tampilan, UD274 dan UD275. Arahan tampilan user 2026-12-15: "EDGE algo boxnya taro di sebelah kiri Board All" (mockup kedua: tombol EDGE algo
+tepat di kiri filter Board). Keputusan user 2026-12-15: UD275 "agree" (A); UD274 menurut aturan user ("Kalau
+prosesnya lebih cepat, perhitungan dilakukan di SQL ... publisher langsung memindahkan data all at once bersama dengan yang
+lain") dan hasil ukur hari yang sama (hanya baca): pemilihan anggota di SQL membaca sekitar 6,5 juta baris papan Regular
+untuk 250 sesi semua saham, sekitar 1-2 menit sebulan sekali dan beberapa detik di hari lain, di dalam putaran publisher
+yang sudah ada (27 menit sesudah putaran broker 2026-12-13): A, SQL di putaran publisher. User 2026-12-15: HTML interaktif
+tidak bisa diklik di penampilnya; gambar statis setiap keadaan (pop, garis, jendela Members) dikirim. User 2026-12-15 (screenshot baris filter): "ini seharusnya tidak boleh berwarna biru. Seharusnya
+warnanya apa kalau kamu refer ke Agents MD?" Jawaban dari design system yang diwajibkan AGENTS.md
+(`.claude/skills/edge-design-system/`): keadaan terpilih atau terbuka di Terminal = latar putih, garis tepi hilang,
+bayangan lembut `--sel-shadow` (rule 8, 11; `terminal.css` 436-442), cincin fokus abu-abu, tidak pernah biru (rule 13);
+saklar yang menyala (Cumulative, Auto-pick) berwarna tinta `--text`. Jadi tombol EDGE algo: garis tepi abu-abu biasa,
+"On" bertinta `--text` tebal, dan bayangan lembut saat terbuka (mockup diperbaiki 2026-12-15). Satu aturan biru yang ada:
+nilai parameter yang berubah dari bawaan bertinta biru (spec v1.2 `.custom-val`, `terminal.css:315` `.fl.mod .fl-v`, mis.
+Board "Regular"); EDGE algo adalah saklar mode, bukan parameter, jadi tidak memakainya.
+User 2026-12-15: "ketika nanti kita jalankan, maka Edge Algo ini tidak hanya appear untuk 3 ticker saja kan di beta, tapi
+untuk seluruh ticker?" Ya: mockup memakai 3 saham dari data sampel; eksekusinya menghitung semua saham yang punya data
+broker (861 saham pada 2026-12-11) di putaran publisher. Saham dengan riwayat broker kurang dari sekitar 120 sesi (baru
+tercatat) atau anggota yang lolos syarat kurang dari 3 (saham sepi) menampilkan alasan "belum tersedia" di tombolnya,
+bukan garis; nilai batasnya ditanyakan saat rencana eksekusi.
+
+## Operator alert di halaman Screener dan Backtest (EXEC-TERMINAL-ALERTS A1, keputusan 1A user 2026-12-17)
+
+- Bahasa kondisi bersama kini punya `crosses` (persilangan dua arah) dan tes `channel` (enters, exits, inside, outside;
+  batas garis atau angka), dipakai alert (`apps/edge-bff/screener/src/core/condition.ts` `bindChannel`; inti Backtest
+  `conditions.ts` `channel`). Halaman Screener dan Backtest belum menawarkannya: `validate.ts` menolak keduanya.
+- Usulan (belum diputuskan): menawarkannya di Screener dan Backtest (form, label, uji golden, gerbang look-ahead untuk
+  Backtest). Ditanyakan ke user bila diminta; user 2026-12-17: "Go 1A 2A" (1A: bukan bagian eksekusi alert).

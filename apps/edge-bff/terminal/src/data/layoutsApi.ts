@@ -25,7 +25,7 @@ import { accessText, edge, isAccessRefusal, readError, SessionError, type EdgeEr
    'upgrade' and 'mfa'), never an outage: a caller with an offline path keeps nothing for it (re-check R1-19). A cap
    reached (LIMIT_REACHED, kind 'limit') is not one: the feature stays, one item more is refused. */
 export class LayoutApiError extends Error {
-  constructor(public status: number, public code: string, message: string, public details?: any, public access = false) { super(message) }
+  constructor(public status: number, public code: string, message: string, public details?: any, public access = false, public field?: string) { super(message) }
 }
 
 const LATER = 'Try again in a minute; your chart is unchanged.';
@@ -67,7 +67,7 @@ export const savedClient = (BASE: string, what: string) => {
   if (!res.ok) {
     const info = readError(res.status, data, res.headers.get('Retry-After')), e = data?.error || {};
     throw new LayoutApiError(res.status, e.code || (info.legacy ? info.code : String(res.status)), sentence(res.status, e, what, info), e.details,
-      locks(info));
+      locks(info), typeof e.field === 'string' ? e.field : undefined);
   }
   return data as T;
   };

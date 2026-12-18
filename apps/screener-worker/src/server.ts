@@ -52,6 +52,8 @@ import { TerminalClient } from '../../backtest-worker/src/terminal.ts';
 import type { TickerReference } from '../../backtest-worker/src/terminal.ts';
 import { catalogDoc, metricAvailability, universeDoc } from './catalog.ts';
 import type { Doc } from './catalog.ts';
+/** EXEC-MCAP check D-02: the files a snapshot read, less the optional ones its build refused (their metrics stay unavailable) */
+const usableFiles = (files: Readonly<Record<string, unknown>>, desc: { unusable?: string[] }): string[] => Object.keys(files).filter(n => !desc.unusable?.includes(n));
 import { cacheShare, describeConfig, loadConfig } from './config.ts';
 import type { Config, Limits } from './config.ts';
 /** The worker's limits for one request: its own lowered to the plan's, with the plan-only max_timeframes (run.ts). */
@@ -347,7 +349,7 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
       const st = out.stats;
       return { entries: out.entries, stats: { download_ms: out.download_ms, decode_ms: out.decode_ms, downloaded_bytes: out.download_bytes, tickers: st.tickers, stocks: st.stocks,
         bars: st.bars, dropped_rows: st.dropped, no_price: st.no_price, actions: st.actions, pinned_series: st.series,
-        pinned_skipped: st.skipped.length, pinned_skipped_first: st.skipped.slice(0, 3), broker_days: { ...st.broker } } };
+        pinned_skipped: st.skipped.length, pinned_skipped_first: st.skipped.slice(0, 3), broker_days: { ...st.broker }, market_cap: st.market_cap, unusable: st.unusable } };   // EXEC-MCAP M5-4, check D-02
     },
     async complete(input) {
       if (!staged || !builder) throw new Error('complete: nothing staged');
@@ -371,7 +373,7 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
       await pool.install(desc.sid, desc, lruBytes);
       fields.install_ms = Math.round(performance.now() - ti);
       try {
-        const groupings = groupingsOf(ref), availability = metricAvailability(metrics, input.state.xsection, Object.keys(input.files), flowContextOf(desc));
+        const groupings = groupingsOf(ref), availability = metricAvailability(metrics, input.state.xsection, usableFiles(input.files, desc), flowContextOf(desc));
         const served = servedOf(input.state, desc.data.evaluation_date);
         const snap: Snap = {
           sid: desc.sid, desc, price_data: desc.versions.price_data, finished_at: input.state.finished_at, files: input.files, refHash: referenceHash(ref),
@@ -400,7 +402,7 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
       s.desc.data = { ...s.desc.data, published_at: st.finished_at, price_through: st.price_through ?? s.desc.data.price_through, broker_behind_sessions: st.broker_behind_sessions, ...(window ? { broker_window: window } : {}) };
       // availability from this publication's index and the files the snapshot read, by the rule of the swap, so the
       // catalog, validation and the presets below never answer by an index the publication no longer has
-      s.availability = metricAvailability(metrics, st.xsection, Object.keys(s.files), flowContextOf(s.desc));
+      s.availability = metricAvailability(metrics, st.xsection, usableFiles(s.files, s.desc), flowContextOf(s.desc));
       // F3: the publication's intraday files may change without the daily files (their own stamps, publisher.py)
       Object.assign(s, servedOf(st, s.desc.data.evaluation_date));
       s.vctx = engine.validateContext(s.desc, s.groupings, metrics, s.availability, Object.keys(s.intraday));
@@ -427,9 +429,9 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
   /** The swap (6.5 rule 5, 6d.4 rule 2): the new snapshot serves; the one it replaces serves requests pinned to it for
       SCREENER_PREVIOUS_GRACE_S; an older previous one is dropped at once. */
   function swap(s: Snap): void {
-    const old = current;
-    if (previous) retire(previous);
+    const old = current, gone = previous;
     current = s; outcome = 'ready'; failure = null;
+    if (gone) retire(gone);
     if (old) {
       // same price_data (actions, reference or, since P4, broker days changed): nothing to pin, but a request already
       // queued or running on the old snapshot finishes on it; every request ends by its deadline, so the old one goes
@@ -446,8 +448,10 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
     pruneFrames();
   }
   function retire(s: Snap): void {
-    pool.drop(s.sid); results.dropSnapshot(s.sid);
-    counts.dropSnapshot(s.sid);
+    // the sid keys the threads' install and both caches: never dropped while a snapshot still held has it (EXEC-MCAP check
+    // D-01; the identity follows every file read, so this guards a collision rather than meets one)
+    if ([current, previous].some(x => x && x !== s && x.sid === s.sid)) log('warn', 'retire_shared_sid', { sid: s.sid, published_at: s.finished_at });
+    else { pool.drop(s.sid); results.dropSnapshot(s.sid); counts.dropSnapshot(s.sid) }
     if (s.price_data !== current?.price_data) retired.add(s.price_data);
     if (previous === s) previous = null;
     pruneFrames();

@@ -13,7 +13,7 @@ a decision below changes them). A change to this contract is made here first and
 | A (UD67 2A) | neutral names | "Rotation map" (not "Relative Rotation Graph"/"RRG"), axes "Relative strength" and "Momentum" (not "RS-Ratio"/"RS-Momentum"); the formula stays the prototype's (D11), called our own |
 | B | real data everywhere | no seeded, random or illustrative value is shown; a value the data cannot give is "—" with its reason |
 | C1 | no EMA20 | breadth and stock status use EMA50 and EMA200 only; every EMA20 column, option and label is removed |
-| D1 | weights = 20-day average traded value, pluggable | every weight (industry index, treemap area, top-N by size, dot size) comes from ONE weight basis, named in the files (`weight_basis`, `weight_label`); switching to market cap = a new basis, no page change |
+| D1 | weights = 20-day average traded value, pluggable | every weight (industry index, treemap area, top-N by size, dot size) comes from ONE weight basis, named in the files (`weight_basis`, `weight_label`); switching to market cap = a new basis, no page change (done 2026-12-15, EXEC-MCAP M5-3: the basis is `market_cap`) |
 | E | periods as the Overview | sessions: 1D 1, 3D 3, 1W 5, 2W 10, 1M 20, 3M 60, 6M 120, 1Y 252; YTD from the last session of the previous calendar year (`apps/edge-bff/overview/src/model.ts` `periodStart`); weekly steps = 5 sessions; "4W/8W/12W" = 20/40/60; a Custom range is capped and anchored as the Overview's Custom (F1) |
 | F | tab released on `main` | `apps/edge-bff/catalog/releases.json` tab `sector`, stage `released`; the live site only when `live` moves (the user asks first) |
 | G (UD67 1A) | "Open in Terminal" | opens the Terminal on the selected sector's index ticker (e.g. IDXFINANCE), IHSG when no sector is selected; a stock row or dot opens that stock |
@@ -36,14 +36,15 @@ Overview and Feature 01); point-in-time membership is out of scope (said in the 
 | `n_ema50`, `above_ema50` | members with `ema_50` not NULL; of them, `close > ema_50` (Feature 04, timeframe Daily) |
 | `n_ema200`, `above_ema200` | the same for `ema_200` |
 | `adv_1d`, `unch_1d`, `dec_1d` | members whose close is above / equal to / below their previous final close |
-| `weight_basis`, `weight_sum` | the basis name (`adv20_value` today) and the sum of the members' weights on `date` |
+| `weight_basis`, `weight_sum` | the basis name (`market_cap` since 2026-12-15) and the sum of the members' weights on `date` |
 | `ret_1d_w` | weighted daily return in %: Σ w_i(t−1)·r_i(t) / Σ w_i(t−1) over members with both closes (weights of the previous date, so a date's return never uses that date's own weights) |
 | `index_level` | chain-linked level: the group's first date = 100, then level(t) = level(t−1)·(1 + ret_1d_w/100); NULL when a date has no member with both closes (the level carries) |
 | `calculation_version`, `calculated_at` | as the other Feature tables |
 
-- The weight basis is one SQL function, `public.feature_08_weight(date)` → (ticker, weight), which today returns
-  `public.overview_stock_size(date)` (the Overview's 20-day average traded value). Market cap later = a new version of this
-  function and `weight_basis`, then a recompute.
+- The weight basis is one SQL function, `public.feature_08_weight(date)` → (ticker, weight, weight_basis). Since
+  2026-12-15 (migration `20261214_005`, EXEC-MCAP M5-3) it returns `public.stock_market_cap(date)` with basis `market_cap`
+  (the Overview's tile size too), and every date from 2021-01-25 was recomputed on it. Before: the 20-day average traded
+  value (`adv20_value`), which now lives in `public.stock_traded_value_20d(date)` (the day files' `value_20d`).
 - Breadth must equal the Overview's market breadth on the MARKET row (`apps/terminal-publisher/overview.py` `BREADTH_SQL`):
   the same counts, the same NULL handling.
 - `public.refresh_feature_08_day(date)` computes one date (idempotent upsert); it is called by `feature-04-worker` when it
@@ -64,7 +65,7 @@ carried from the previous publication (as `overview-stocks` and the Overview bre
 ### 3.1 `sector-meta` (schema 1)
 ```
 { "schema": 1, "market": "IHSG", "benchmarks": ["IHSG", "LQ45"],
-  "weight_basis": "adv20_value", "weight_label": "20-day average traded value",
+  "weight_basis": "market_cap", "weight_label": "market cap",
   "periods": {"1D":1,"3D":3,"1W":5,"2W":10,"1M":20,"3M":60,"6M":120,"1Y":252},
   "sectors": [{"name": "Financials", "short": "Financials", "index": "IDXFINANCE"}, ...11, ordered by name],
   "industries": [{"name": "Banks", "sector": "Financials"}, ...],
@@ -87,7 +88,7 @@ Rows aligned by `i` (the index in `meta.stocks`); every common stock with a fina
 ```
 { "schema": 1, "date": "...", "prior_date": "...",
   "stocks": {"i": [...], "close": [...], "volume": [...], "r1d": [...], "r5d": [...], "r1m": [...], "r3m": [...],
-             "weight": [...], "above_ema50": [1|0|null], "above_ema200": [...],
+             "weight": [...], "value_20d": [...], "above_ema50": [1|0|null], "above_ema200": [...],
              "d_ema50": [% distance, close/ema_50 − 1, ×100], "d_ema200": [...],
              "days50": [sessions in the current status vs EMA50, ≥1], "days200": [...],
              "since50": ["YYYY-MM-DD" first session of that status], "since200": [...]} }
@@ -100,7 +101,7 @@ publisher's key rule is the same): lowercase, at most 32 characters (amended 202
 Read by the page only when that sector's stock lines or stock β/correlation are opened.
 ```
 { "schema": 1, "sector": "Financials", "dates": [...300, as sector-series], "ticker": [...], "close": [[300 closes], ...],
-  "weight_basis": "adv20_value", "weight_label": "20-day average traded value", "weight_fn": "<md5 of the weight function>",
+  "weight_basis": "market_cap", "weight_label": "market cap", "weight_fn": "<md5 of the weight functions and what they call>",
   "raw_weight": [[300 weights, feature_08_weight of each date], ...], "weight": [[300 shares %, 3 decimals], ...] }
 ```
 Amended 2026-12-13 (EXEC-SECTOR-WINDOWS, the user "SW1 A --> siapkan port nanti utk updoate ke MCAP"): `weight` is each
@@ -151,3 +152,9 @@ The example files for visitors are made as the Overview's (`apps/terminal-publis
   storing it as a choice; a second click on the chosen sector, cell or pair returns to it. The Stretched pairs window
   shows only its spread per horizon (1D-3M), ranked, filtered and limited by the card's controls. The layout changes
   (windows that end level, the aligned tables, the Rotation detail list, the Rotation map's Timeline) read no other data.
+
+Amended 2026-12-14 (EXEC-MCAP M5-3, the user "Bangun sektor dan screener dulu"): `sector-day-<date>` `stocks.value_20d`
+is each stock's 20-session average traded value (`public.stock_traded_value_20d(date)`, Rp), null without one or before
+migration 20261214_003; the Market map window's "Value traded" tile size reads it (the weight is market cap once
+20261214_005 is applied). Expand-only: a page that does not read it is unchanged. A day file's key holds the body of
+`stock_traded_value_20d`, so a new body builds the day files again.

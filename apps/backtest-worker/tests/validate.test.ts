@@ -309,3 +309,23 @@ test('Stage C F8: every broker list of a Flow reference is checked against the b
   // a class scope is not a list of codes
   assert.equal(codeOf(() => checkRequest(pageRequest([fl('FL34', {})]), REFS, CFG)), null);
 });
+
+test('ERRORS M757 (A2-01): a typed list is read by its brokers\' codes; a bad form gets the list rule with its examples', () => {
+  const fl = (metric: string, params: Record<string, unknown>) => ({ id: 'f', kind: 'test', test: { kind: 'value', metric: { kind: 'flow', metric, params }, op: 'gt', value: 0 } }) as unknown as Condition;
+  const msgOf = (f: () => unknown): [string, string, string] | null => { try { f(); return null } catch (e) { const x = e as { code: string; field: string; message: string }; return [x.code, x.field, x.message] } };
+  // EXEC-FL-UPDATE: "YU:F" is broker YU, a group names no code; neither is UNKNOWN_BROKER
+  for (const brokers of [['YU:F'], ['YU:D'], ['YU:FD'], ['@inst:F'], ['@retail:FD', '@inst:D']])
+    assert.equal(codeOf(() => checkRequest(pageRequest([fl('FL03', { scope: 'selected', brokers })]), REFS, CFG)), null, JSON.stringify(brokers));
+  // a code outside the published list, typed or not: UNKNOWN_BROKER naming the entry, how to pass it and an example
+  const unknown = msgOf(() => checkRequest(pageRequest([fl('FL03', { scope: 'selected', brokers: ['YU:F', 'ZZ:D'] })]), REFS, CFG));
+  assert.equal(unknown?.[0], 'UNKNOWN_BROKER');
+  assert.equal(unknown?.[1], 'entry.conditions[0].test.metric.params.brokers[1]');
+  assert.match(unknown![2], /ZZ is not a broker of the published broker list; choose a code the Brokers list offers \(right: "YP" or "YP:F"; wrong: "ZZ"\)/);
+  // a list that is not one of the forms: the grammar's refusal (listProblem), never "not a broker"
+  for (const [brokers, words] of [[['YU:X'], /not a broker \("AK"\), a broker with its investor type/], [['YU:F', 'YU:D'], /names YU twice/], [['@inst:F', 'YU:D'], /holds both brokers and groups/], [['@inst'], /not a broker \("AK"\)/]] as [string[], RegExp][]) {
+    const r = msgOf(() => checkRequest(pageRequest([fl('FL03', { scope: 'selected', brokers })]), REFS, CFG));
+    assert.equal(r?.[0], 'INVALID_CONDITION', JSON.stringify(brokers));
+    assert.match(r![2], words, JSON.stringify(brokers));
+    assert.match(r![2], /right: .*wrong: /, JSON.stringify(brokers));
+  }
+});

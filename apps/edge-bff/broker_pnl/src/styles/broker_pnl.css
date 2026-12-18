@@ -64,6 +64,14 @@ svg{flex:none}
 .pk-a .pk-r{grid-template-columns:56px minmax(0,1fr) 18px;cursor:default}
 .pk-r:hover{background:var(--surface-2)}
 .pk-r input{margin:0;accent-color:var(--text)}
+/* UD287 (EXEC-TERMINAL-REFINE R9 option 1): a window's broker-sides are the shared row (shared/broker-row.css .brow): its look,
+   two columns on the left (the row's checkbox is its choice), one on the right (each row has its × button) */
+.pk-r.brow{display:flex;height:auto;min-height:28px;padding:5px 6px;gap:6px}
+.pk-list.brow-grid{padding:4px 6px}
+/* the codes carry the side letter ("BK-D"): the panel is wider and the list takes three fifths of it, so a name keeps about
+   100 px in each column (at 520 px it kept about 35) */
+.pk.pk-br{width:min(640px,calc(100vw - 24px))}.pk.pk-br .pk-b{grid-template-columns:3fr 2fr}
+.pk-a .pk-r.brow{padding:5px 6px 5px 12px}.pk-a .pk-r.brow .pk-x{flex:none;width:18px;margin-left:auto}
 .pk-s{color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pk-t{font-weight:600;color:var(--text)}
 .pk-x{all:unset;cursor:pointer;color:var(--text-3);font-size:15px;line-height:1;text-align:center}.pk-x:hover{color:var(--text)}
@@ -216,6 +224,13 @@ svg{flex:none}
 .dg1>.card{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0;overflow:hidden}
 .dg1 .tbl-wrap{flex:1 1 auto;min-height:0}
 #stk .card-h{align-items:center;gap:8px}
+/* EXEC-TERMINAL-REFINE R15 (the user 2026-12-15: "top border grid di stocks table module broker PNL agar sama seperti table
+   radar", "2 mengikuti 1 in terms of column top border"): a 1 px rule across the card above the column heads, as the Radar's
+   Candidates (radar.css .ct-head border-bottom). It is drawn inside the sticky heads' first row (an inset line), so it stays
+   over them while the table scrolls and takes no height: a border on the scroll box took 1 px from the rows of the card's
+   fixed height and cut its last row at 390 and 360 px (KNOWN SLOP probe, KS-03). A head with the keyboard focus shows its
+   ring instead */
+#mt thead tr:first-child th:not(:focus-visible){box-shadow:inset 0 1px 0 var(--border)}
 .tbl th.sort{cursor:pointer}
 .tbl th.sort:hover{color:var(--text)}
 .tbl th.sort:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--focus-ring)}
@@ -267,6 +282,7 @@ svg{flex:none}
 #mt tbody tr.on td,#mt tbody tr.on td:first-child{background:var(--pick)}
 #mt tbody tr.on:hover td,#mt tbody tr.on:hover td:first-child{background:var(--pick-hover)}
 .tbl-wrap.sx #mt thead tr:first-child th:first-child,.tbl-wrap.sx #mt tbody td:first-child{box-shadow:1px 0 0 var(--border)}
+.tbl-wrap.sx #mt thead tr:first-child th:first-child:not(:focus-visible){box-shadow:1px 0 0 var(--border),inset 0 1px 0 var(--border)}   /* R15: its top rule kept */
 .tbl-wrap.sx #mt tbody tr.on td:first-child{box-shadow:inset 3px 0 0 var(--text),1px 0 0 var(--border)}
 .tbl-foot .rtf{margin-left:auto;color:var(--text-2)}
 .bkp{white-space:nowrap;display:inline-flex;align-items:center;height:18px;padding:0 6px;border:1px solid var(--border);border-radius:999px;background:var(--surface);font-size:11px;font-weight:600;text-transform:none;letter-spacing:.02em}
@@ -297,6 +313,19 @@ svg{flex:none}
 .fw-dtools .fw-ws{display:flex;align-items:center;gap:8px}
 .fw-tb tbody tr.fw-em td{color:var(--text-3);padding:18px 10px;white-space:normal}
 .fw-rs.cx .fw-dtools{display:none}
+/* EXEC-TERMINAL-REFINE R16: "Enlarge table" at the right of a stock-window table's tools (the Sector windows' place for it).
+   Wider than a phone, a stock-window table's head is the Sector windows' (.xv-tbh): its title and its tools on one row, the
+   line under the title across the whole width below them (the tools beside a two-line title block broke that line, "27 Oct
+   – 9 / Nov", and the button pushed it to wrap) */
+.fw-dtools .fw-big{height:28px;white-space:nowrap;flex:none;display:inline-grid;align-items:center;justify-items:center}
+.fw-big>span{grid-area:1/1}.fw-big>.w2,.fw-big.on2>.w1{visibility:hidden}.fw-big.on2>.w2{visibility:visible}
+@media (min-width:760px){
+  .fw-c.fw-wide .fw-dh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center}
+  .fw-c.fw-wide .fw-dt{display:contents}
+  .fw-c.fw-wide .fw-dt>b{grid-column:1;grid-row:1;min-width:0}
+  .fw-c.fw-wide .fw-dh>.fw-dtools{grid-column:2;grid-row:1}
+  .fw-c.fw-wide .fw-dt>:not(b){grid-column:1/-1}
+}
 /* filters in a table's head (the depth list: Broker, Universe; the user 2026-12-06, image 128): before the search, their
    buttons' words name them, so their labels go */
 .fw-dtools>.g:not(.fw-ws){order:-1;display:flex;align-items:center}
@@ -549,6 +578,11 @@ img.slg{object-fit:cover;background:var(--surface-2)}
   .rowA>.tc{grid-column:1/-1;min-height:420px}
   .rowA>#invc,.rowA>#depth{height:430px}
 }
+/* EXEC-REFINE-17DEC RF21: wider, the same rows where the cost card's chart and list do not fit side by side in the row of
+   three (cards.ts renderTrap, tc-full) */
+.rowA.tc-full{grid-template-columns:repeat(2,minmax(0,1fr));height:auto}
+.rowA.tc-full>.tc{grid-column:1/-1;min-height:420px}
+.rowA.tc-full>#invc,.rowA.tc-full>#depth{height:430px}
 @media (max-width:1100px){
   .dg1{height:auto}
   .dg1>.card{height:560px}
@@ -565,7 +599,8 @@ img.slg{object-fit:cover;background:var(--surface-2)}
   .tb{padding:10px 12px;gap:10px 12px}
   .tb .g{max-width:100%}
   .tb .seg{max-width:100%}
-  .pk-b{grid-template-columns:1fr}.pk-l{border-right:0;border-bottom:1px solid var(--border)}.pk-list{height:180px}
+  /* stacked: each list its 4 px padding and six whole 28 px rows (UI_TABLES_LAYOUT T2: 180 px showed 8 px of a seventh row) */
+  .pk-b,.pk.pk-br .pk-b{grid-template-columns:1fr}.pk-l{border-right:0;border-bottom:1px solid var(--border)}.pk-list{height:172px}
   .rowA>.tc{min-height:0}
   .fw-c{grid-template-columns:1fr!important;overflow:auto}
   .fw-l{border-right:0;border-bottom:1px solid var(--border);min-height:360px}

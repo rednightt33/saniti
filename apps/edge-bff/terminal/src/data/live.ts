@@ -1,16 +1,18 @@
 /* Live data: the pre-published files of the rack (bucket terminal-display) reached through EDGE's /api/terminal
    gateway (FRONTEND_HANDOFF.md). The page asks for presigned URLs and downloads the gzip JSON files itself.
    Everything is mapped into the reference page's own shapes (types.ts). */
-import type { AssetBar, Bar, Combo, CompareSpec, InsiderTx, Instrument, Locks, MarketData, MarketEvent, Point, VolumePoint } from './types';
+import { openingTicker } from '../../../shared/opening-ticker';
+import type { AlgoRef, AssetBar, Bar, Combo, CompareSpec, InsiderTx, Instrument, Locks, MarketData, MarketEvent, Point, Rights, VolumePoint } from './types';
 import { barRows, brokerData, download, priceRows, rowsOf, type PriceRow, type WorkerAnswer } from './worker';
 import { INTEGRITY_MESSAGE, isIntegrity, type FileRef } from './rack';
 import { aggregateRows, alignCandles, alignCandlesCarry, buckets, candleOf, dayOfCandles, dayOfKey, isIntraday, type Timeframe } from './timeframe';
 import { fileStats, mark } from '../app/perf';
 import { LockedData } from '../app/locked';
-import { inCell } from '../app/labHooks';
+import { inCell } from '../app/gridHooks';
+import { algoHooks } from '../app/algoHooks';
 import { accessText, edge, isAccessRefusal, readError, SessionError } from '../../../shared/edge-session';
 import { numberFormat } from './intlCache';
-import { feedTimeframe, handOff, liveFeed, liveKey, LIVE_CAPABILITY, type LiveBar } from './liveFeed';
+import { feedTimeframe, handOff, HOURLY_CAPABILITY, liveFeed, liveKey, LIVE_CAPABILITY, type LiveBar } from './liveFeed';
 import { volumePoint } from './liveCandles';
 
 const API = '/api/terminal/v1';
@@ -116,13 +118,14 @@ async function session(): Promise<string> {
    `access` (a server before the catalog) locks nothing, as before; a catalog that cannot be read locks its kind. */
 export async function lockRules(): Promise<Locks> {
   const a = edge.access(), guest = edge.guest;
-  if (!a) return { guest, ticker:() => false, item:() => false, feature:() => false };
+  if (!a) return { guest, ticker:() => false, item:() => false, feature:() => false, dataset:() => false };
   const all = a.capabilities.includes('*'), tickers = edge.limit('terminal.tickers');
-  const held: Record<'indicator' | 'flow_indicator', Set<string>> = { indicator:new Set(), flow_indicator:new Set() };
-  if (!all) await Promise.all((['indicator', 'flow_indicator'] as const).map(kind => edge.catalog(kind)
+  /* the data sets too (ERRORS M819): a data set is an item of the catalog (kind dataset, UD215 A), read with the others */
+  const held: Record<'indicator' | 'flow_indicator' | 'dataset', Set<string>> = { indicator:new Set(), flow_indicator:new Set(), dataset:new Set() };
+  if (!all) await Promise.all((['indicator', 'flow_indicator', 'dataset'] as const).map(kind => edge.catalog(kind)
     .then(c => { held[kind] = new Set(c.entries.map(e => e.id)) }, () => {})));
   return { guest, ticker:t => Array.isArray(tickers) && !tickers.includes(t), item:(kind, id) => !all && !held[kind].has(id),
-    feature:cap => !edge.can(cap) };
+    feature:cap => !edge.can(cap), dataset:id => all || held.dataset.has(id) };
 }
 /* a session that could not be read: a plan refusal's message, EDGE out of reach, or the sign-in sentence */
 function sessionFailure(e: unknown): unknown {
@@ -135,8 +138,9 @@ function sessionFailure(e: unknown): unknown {
 type Dataset = 'price' | 'broker' | 'events' | 'yield';
 /* EXEC-TERMINAL-SPEED step 2: with packs the price is one file and the broker the archive plus the last two years (5
    objects instead of 21); each file carries its sha256, the key of the browser cache */
-async function bundle(ticker: string, datasets: Dataset[], csrf: string, timeframe?: string) {
-  const answer = await api('/bundle', csrf, { ticker, datasets, packs:true, ...(timeframe ? { timeframe } : {}) });
+async function bundle(ticker: string, datasets: Dataset[], csrf: string, timeframe?: string, algo = false) {
+  /* FUTURE_PLAN EDGE-ALGO-FLOW: the chart's own ticker in the lab build (algoHooks.algo) also asks its EDGE algo parts */
+  const answer = await api('/bundle', csrf, { ticker, datasets, packs:true, ...(timeframe ? { timeframe } : {}), ...(algo ? { algo:true } : {}) });
   // EXEC-MU-RUNTIME T7: each file with the sha256 and size /bundle announces; the worker draws only bytes that match both
   const refs = (name: Dataset): FileRef[] => (answer.datasets?.[name]?.files || []).map((f: any) =>
     ({ url:f.url, sha:f.sha256, bytes:f.bytes, name:`${name}/${f.pack || f.year || 'all'}` }));
@@ -157,7 +161,8 @@ async function bundle(ticker: string, datasets: Dataset[], csrf: string, timefra
            locked, history,
            timeframes:(answer.timeframes || {}) as Record<string, { first?: string; last?: string; rows?: number; bars_per_year?: number }>,
            // EXEC-FI-TERMINAL: a government bond: its yield files beside its price files, and what it is
-           yieldFiles:refs('yield'), kind:(answer.kind || 'equity') as string, instrument:answer.instrument as any };
+           yieldFiles:refs('yield'), kind:(answer.kind || 'equity') as string, instrument:answer.instrument as any,
+           algo:answer.datasets?.algo as AlgoRef | undefined };
 }
 
 /* EXEC-FI-TERMINAL (user go 2026-11-01): a bond's files as a price job reads them: the chosen metric's files (the yield by
@@ -268,6 +273,29 @@ async function load(ticker: string, datasets: Dataset[], csrf: string, tf: Timef
   return checked(first || await again(), again, tf, onto);
 }
 
+/* EXEC-ALPHA-SMI-MTF F1 (UD252): one timeframe's bars of a ticker for an indicator that reads timeframes besides the
+   chart's (Alpha SMI Multitimeframe): the daily rows of its price files, or an intraday timeframe's bars, read by the same
+   checked job as the chart's (the browser's file cache holds the bytes: a second ask downloads nothing). null when the
+   ticker has none of that timeframe or the plan does not hold it (the indicator's line is then empty and says why). The
+   last FRAME_CAP asked are kept for the page's life. */
+export interface FrameRows { T: string[]; O: number[]; H: number[]; L: number[]; C: number[] }
+const FRAMES = new Map<string, Promise<FrameRows | null>>(), FRAME_CAP = 12;
+const frameOfRows = (rows: PriceRow[]): FrameRows => ({ T:rows.map(r => r.d), O:rows.map(r => r.o), H:rows.map(r => r.h), L:rows.map(r => r.l), C:rows.map(r => r.c) });
+export function frameRows(ticker: string, tf: string): Promise<FrameRows | null> {
+  const k = `${ticker}|${tf}`, had = FRAMES.get(k);
+  if (had) return had;
+  const p = (async () => {
+    const csrf = await session();
+    if (tf === 'daily') return frameOfRows(await (await load(ticker, ['price'], csrf, 'D')).price);
+    const bars = await (await load(ticker, ['price'], csrf, tf as Timeframe, undefined, undefined, tf)).bars;
+    return bars?.length ? frameOfRows(bars) : null;
+  })();
+  p.catch(() => FRAMES.delete(k));
+  FRAMES.set(k, p);
+  while (FRAMES.size > FRAME_CAP) FRAMES.delete(FRAMES.keys().next().value as string);
+  return p;
+}
+
 /* a published file outside a job (the reference files), read on the page: a failed check asks its announcement once
    more (`attempt` asks terminal-api again), then shows INTEGRITY_MESSAGE */
 async function once<T>(attempt: () => Promise<T>): Promise<T> {
@@ -338,7 +366,10 @@ function onAllCandles<T extends { combos: any[]; flow?: any }>(b: T, n: number):
   return { ...b, combos:b.combos.map(c => c.net.length < n ? { ...c, net:grow(c.net, k => new Float64Array(k)) } : c),
     ...(b.flow && b.flow.N < n ? { flow:{ ...b.flow, N:n, has:grow(b.flow.has, k => new Uint8Array(k)) } } : {}) };
 }
-export async function liveData(stored: string | null, tf: Timeframe = 'D', bondMetric: 'yield' | 'price' = 'yield', again = false, reuse = false): Promise<MarketData> {
+/* `onRights` (ERRORS M821): called once the ticker the rights chose answered its /bundle, before any file is read, with
+   what the page may draw already (main.ts paintRights); not on a rebuild in place (reuse) */
+export async function liveData(stored: string | null, tf: Timeframe = 'D', bondMetric: 'yield' | 'price' = 'yield', again = false, reuse = false,
+                               onRights?: (r: Rights) => void): Promise<MarketData> {
   const asked = tf;
   const csrf = await session();
   mark('session');
@@ -367,11 +398,16 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   /* track guest: a remembered ticker the plan does not hold never locks the page: the first ticker of the plan instead */
   const planTickers = edge.limit('terminal.tickers');
   const firstHeld = Array.isArray(planTickers) ? planTickers[0] : undefined;
-  const guess = [stored, 'MAPI', firstHeld].find(t => t && !locks.ticker(t)) || stored || 'MAPI';
+  const guess = openingTicker([stored, 'MAPI'], planTickers) || stored || 'MAPI';   // ERRORS M821: the Backtest's rule too
   const want = isIntraday(tf) ? tf : undefined;                // EXEC-INTRADAY-FEATURES C3
   /* EXEC-IDX-REDIS-PILOT tahap 1: the live stream opens beside the files (its first snapshot is waited for below, at most
      LIVE_WAIT_MS), for an account that holds the live prices (the beta's owner: lab stage, UD215) */
-  const live = edge.can(LIVE_CAPABILITY) ? liveFeed : null;
+  /* ERRORS M819: an item key is never in the session answer, so the catalog decides (locks.dataset), '*' holding all */
+  const idOf = (key: string) => key.split(':')[1];
+  const streamed = !!locks.dataset?.(idOf(LIVE_CAPABILITY)), hourly = !streamed && !!locks.dataset?.(idOf(HOURLY_CAPABILITY));  // SY1b
+  liveFeed.setMode(hourly);
+  liveFeed.setHolds(t => !Array.isArray(planTickers) || planTickers.includes(t));    // the session's terminal.tickers
+  const live = streamed || hourly ? liveFeed : null;
   const askLive = (t: Timeframe, sym: string, isBond: boolean) => { const ftf = live && !isBond ? feedTimeframe(t) : null;
     if (ftf) live!.chart(ftf, sym); else liveFeed.stop(); return ftf };
   askLive(tf, guess, false);
@@ -380,8 +416,9 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
      ticker's first answer also asks for a bond's yield files, so a bond needs no second /bundle (a stock has none) */
   const bondsP = reference('fixed_income').catch(() => []) as Promise<any[]>;
   // a terminal-api from before the bonds refuses `yield` (400): the stock datasets alone, as before
-  const guessP = reusing ? Promise.resolve(reusing.first) : bundle(guess, ['price', 'broker', 'events', 'yield'], csrf, want)
-    .catch((e: any) => e?.status === 400 ? bundle(guess, ['price', 'broker', 'events'], csrf, want) : Promise.reject(e));
+  const algo = !!algoHooks.algo;                              // FUTURE_PLAN EDGE-ALGO-FLOW: the lab build's EDGE algo parts
+  const guessP = reusing ? Promise.resolve(reusing.first) : bundle(guess, ['price', 'broker', 'events', 'yield'], csrf, want, algo)
+    .catch((e: any) => e?.status === 400 ? bundle(guess, ['price', 'broker', 'events'], csrf, want, algo) : Promise.reject(e));
   guessP.catch(() => {});
   const metric = bondMetric;                                  // a bond's metric (main.ts: remembered as ml.fi.metric)
   type Answer = Awaited<ReturnType<typeof bundle>>;
@@ -406,6 +443,14 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const isBondAnswer = (f: Answer) => f.kind === 'fixed_income' || f.yieldFiles.length > 0;   // only a bond has yield files
   const early = reusing ? Promise.resolve(reusing.ready as Awaited<ReturnType<typeof prepare>>) : guessP.then(f => prepare(guess, f, isBondAnswer(f)));
   early.catch(() => {});
+  /* ERRORS M821: the first paint of the rights, from this same answer (the ticker below is `guess` whenever it is
+     published: the same candidates in the same order). brokerLater: MarketData.later's own condition below (no broker
+     data comes later for a bond or when the server answered broker data as locked) */
+  if (onRights && !reusing) Promise.all([guessP, early]).then(([f, r]) => {
+    const bond = isBondAnswer(f), locked = r.files.locked || [];
+    onRights({ symbol:guess, bond, locked, brokerLater:!bond && !locked.includes('broker'),
+      timeframes:Object.keys(r.files.timeframes || {}), tf:r.tf });
+  }, () => {});
   const tickers = await tickersP as { ticker: string; name: string; type: string; sector: string | null; instrument?: string | null }[];
   const bonds = await bondsP;
   const bondOf = new Map(bonds.map((b: any) => [b.ticker as string, b]));
@@ -424,12 +469,14 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
       { market:`IDX · ${detail(t.instrument) || typeWord(t.type)}`, ...lockedOf(t.ticker) }] as Instrument),
     ...bonds.map((b: any) => [b.ticker, b.name || b.ticker, 'Fixed income', 0, { market:'Fixed income', place:b.country || undefined, ...lockedOf(b.ticker) }] as Instrument)];
   const open = (t: string | null | undefined) => !!t && known.has(t) && !locks.ticker(t);
-  const SYMBOL = [stored, 'MAPI'].find(open) ?? tickers.find(t => open(t.ticker))?.ticker ?? bonds.find((b: any) => open(b.ticker))?.ticker;
+  /* ERRORS M821: the candidates of `guess`, in its order (the plan's first ticker included), so the ticker drawn first
+     (onRights) is the ticker loaded whenever it is published */
+  const SYMBOL = [stored, 'MAPI', firstHeld].find(open) ?? tickers.find(t => open(t.ticker))?.ticker ?? bonds.find((b: any) => open(b.ticker))?.ticker;
   if (!SYMBOL) throw new TerminalError(edge.guest ? NO_TICKER_VISITOR : NO_TICKER);
   const bond = bondOf.get(SYMBOL);
   const isIndex = tickers.some(t => t.ticker === SYMBOL && t.type === 'index');     // EXEC-IHSG-FLOW
   const ready = SYMBOL === guess && (await guessP.then(f => isBondAnswer(f) === !!bond, () => false)) ? await early
-    : await prepare(SYMBOL, await bundle(SYMBOL, bond ? ['yield', 'price'] : ['price', 'broker', 'events'], csrf, want), !!bond);
+    : await prepare(SYMBOL, await bundle(SYMBOL, bond ? ['yield', 'price'] : ['price', 'broker', 'events'], csrf, want, algo && !bond), !!bond);
   const { files, intraday, job } = ready;
   tf = ready.tf;
   if (SYMBOL === guess) LAST = { stored, tf:asked, metric:bondMetric, first:await guessP, ready, at:reusing ? reusing.at : Date.now() };
@@ -578,6 +625,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
     loadInsider, brokerClass, brokerInfo,
     loadAsset, loadAssetFlow, isBond:(t: string) => bondOf.has(t),
     combos:[], flowSource:'real', flowFrom:N,
+    ...(files.algo && !bond ? { algo:files.algo } : {}),     // FUTURE_PLAN EDGE-ALGO-FLOW (lab build only)
     broker: { dates:[], rows:() => [], label:SYMBOL, category:() => 'L' },
     later: { broker, brokerAll },
     tf, endDates:ends, barOf,

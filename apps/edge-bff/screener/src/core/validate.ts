@@ -44,6 +44,7 @@
 import { canonicalJson, sha256Hex } from '../../../backtest/src/core/hash.ts';
 import { DAILY, atLeast, isTimeframe, tfMinutes } from '../../../backtest/src/core/timekey.ts';
 import { timeframesOver } from '../../../backtest/src/core/tflimit.ts';
+import { indicatorTimeframes } from '../../../backtest/src/core/registry.ts';
 import { dailyOnlyRef } from './dailyonly.ts';
 import type {
   Availability, ConditionDef, Definition, Grouping, MetricKind, MetricRef, Side, StockListKind, StockListsBlock, Test, TestForm, TestKind, UniverseDef, ValueTest,
@@ -450,7 +451,10 @@ function normalizeTest(t: Test, field: string, ctx: ValidateContext): Test {
   if (t.kind === 'window') return { kind: 'window', mode: t.mode, length: t.length, ...(t.mode === 'at_least' ? { count: t.count } : {}), test: normalizeTest(t.test, `${field}.test`, ctx) as typeof t.test };
   if (t.kind === 'state') return 'pattern' in t && t.pattern ? { kind: 'state', pattern: normalizeRef(t.pattern, `${field}.pattern`, ctx) as never }
     : { kind: 'state', lhs: side((t as { lhs: Side }).lhs, `${field}.lhs`), op: (t as { op: 'gt' | 'lt' }).op, rhs: side((t as { rhs: Side }).rhs, `${field}.rhs`) };
-  const s = t.signal as { pattern?: MetricRef; lhs?: Side; op?: 'crosses_above' | 'crosses_below'; rhs?: Side };
+  // EXEC-TERMINAL-ALERTS A1: a channel test is bound by the alerts only (validateTest refuses its kind: the Screener and
+  // Backtest pages do not offer it, decision 1A); normalized here for the type's completeness
+  if (t.kind === 'channel') return { kind: 'channel', of: normalizeRef(t.of, `${field}.of`, ctx), op: t.op, upper: side(t.upper, `${field}.upper`), lower: side(t.lower, `${field}.lower`) };
+  const s = t.signal as { pattern?: MetricRef; lhs?: Side; op?: 'crosses_above' | 'crosses_below' | 'crosses'; rhs?: Side };
   return s.pattern ? { kind: 'event', signal: { pattern: normalizeRef(s.pattern, `${field}.signal.pattern`, ctx) as never }, within: t.within }
     : { kind: 'event', signal: { lhs: side(s.lhs!, `${field}.signal.lhs`), op: s.op!, rhs: side(s.rhs!, `${field}.signal.rhs`) }, within: t.within };
 }
@@ -642,10 +646,21 @@ export function validateDefinition(input: unknown, ctx: ValidateContext, field =
     const test = validateTest(x.test, `${f}.test`, ctx, x.enabled);
     // a condition's timeframe is kept only when it is not the base (a daily definition hashes as before)
     const tf = conditionTimeframe(x.timeframe, test, base, f, ctx, x.enabled);
+    /* EXEC-ALPHA-SMI-MTF (UD252): a timeframe an indicator's parameter names is read by its formula, lower than the
+       condition's too (UD255 A); served by the publication when the condition is enabled, as a condition's own */
+    if (x.enabled) for (const r of indicatorTimeframes(test, `${f}.test`)) if (r.timeframe !== DAILY) checkTimeframe(r.timeframe, r.place, ctx, true, 'its default');
     return { id: x.id, enabled: x.enabled, ...(x.label !== undefined ? { label: x.label as string } : {}), test, ...(tf !== base ? { timeframe: tf } : {}) };
   });
+  /* EXEC-ALPHA-SMI-MTF (ERRORS M730, rc1215 A3-02): a metric filter is a value test too, so the timeframes its
+     indicator reads are served and counted as a condition's (every place of a definition that holds a test: the
+     conditions and the universe's metric filters; the worker loads the same, run.ts definitionTimeframes) */
+  const filterTfs = (universe.metric_filters ?? []).flatMap((t, i) => indicatorTimeframes(t, `${field}.universe.metric_filters[${i}]`)
+    .map(r => ({ timeframe: r.timeframe, place: r.place, id: `metric_filters[${i}]` })));
+  for (const r of filterTfs) if (r.timeframe !== DAILY) checkTimeframe(r.timeframe, r.place, ctx, true, 'its default');
   // UD179 B (UD180 A): the plan's cap on the different timeframes, daily included, every condition on or off
-  const over = timeframesOver(base, conditions.map((c, i) => ({ timeframe: c.timeframe ?? base, place: `${field}.conditions[${i}]`, id: c.id })), ctx.limits.max_timeframes, 'screen');
+  // ... and (UD257 A) the timeframes the conditions' and the filters' indicators read count like the conditions' own
+  const over = timeframesOver(base, [...conditions.flatMap((c, i) => [{ timeframe: c.timeframe ?? base, place: `${field}.conditions[${i}]`, id: c.id },
+    ...indicatorTimeframes(c.test, `${field}.conditions[${i}].test`).map(r => ({ timeframe: r.timeframe, place: r.place, id: c.id }))]), ...filterTfs], ctx.limits.max_timeframes, 'screen');
   if (over) throw new ScreenerError('LIMIT_EXCEEDED', over.message, over.field, over.details);
   if (!LOGICS.includes(d.logic as string)) throw new ScreenerError('INVALID_CONDITION', `${field}.logic must be one of ${LOGICS.join(', ')}.`, `${field}.logic`, { allowed: LOGICS });
   const out: Definition = { universe, conditions, logic: d.logic as Definition['logic'], ...(base !== DAILY ? { timeframe: base } : {}) };

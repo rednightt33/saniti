@@ -106,7 +106,9 @@ describe('Alpha KAMA is drawn only once settled (lab rule)', () => {
     expect(runs).toHaveLength(1);
     const at = runs[0].at;
     expect(at).toBe(bruteForce(F.alpha_kama, daily, k, cut));
-    expect(at).toBeGreaterThan(cut + 150); expect(at).toBeLessThan(cut + 300);   // UD33: 188-220 bars after the cut on the real data
+    // UD33: 188-220 bars after the cut on the real data; 324 on BBCA since ERRORS M738 (2026-12-15: the KAMA's second
+    // math.sum call site, as TradingView runs it, starts the recursion later and from 0 again, so it settles later)
+    expect(at).toBeGreaterThan(cut + 150); expect(at).toBeLessThan(cut + 400);
     expect(raw.kama.slice(cut, at).some(v => v !== null)).toBe(true);           // the formula has values there: they are hidden
     for (const o of k.hides) {
       expect(out[o].slice(0, at).every(v => v === null), o).toBe(true);

@@ -1556,7 +1556,10 @@ def test_the_image_builds_the_backtest_page_beside_the_sources_it_imports():
         'COPY terminal/tsconfig.json /build/terminal/tsconfig.json', 'COPY screener/tsconfig.json /build/screener/tsconfig.json',
         'COPY shared /build/shared',
         # 3f: the release file the page build filters the registries by (shared/release-filter.mjs, fail closed)
-        'COPY catalog/releases.json /build/catalog/releases.json', 'COPY backtest/ ./', 'RUN npm run build']
+        'COPY catalog/releases.json /build/catalog/releases.json',
+        # EXEC-CHART-PATTERNS F4: the lab module (the lab indicator I68) imports the chart pattern engine, with its tsconfig
+        'COPY chartpatterns/src /build/chartpatterns/src', 'COPY chartpatterns/tsconfig.json /build/chartpatterns/tsconfig.json',
+        'COPY backtest/ ./', 'RUN npm run build']
     root = Path(__file__).resolve().parents[1].resolve()
     page = root / 'backtest'
     spec_rx = re.compile(r"""(?:\bfrom|\bimport)\s*\(?\s*['"]([^'"]+)['"]""")
@@ -1579,7 +1582,8 @@ def test_the_image_builds_the_backtest_page_beside_the_sources_it_imports():
                 packages.add((f.relative_to(root).as_posix(), spec))
     assert any(p.startswith('screener/src/') for p in outside), 'the page reaches no Screener file: is the walk broken?'
     # EXEC-MU-ACCOUNTS Phase 0: shared/ holds the session module every page imports (shared/edge-session.ts)
-    assert [p for p in sorted(outside) if not (p.startswith(('terminal/src/', 'screener/src/', 'shared/')))] == []
+    # EXEC-CHART-PATTERNS F4: the lab module imports the chart pattern engine (chartpatterns/src)
+    assert [p for p in sorted(outside) if not (p.startswith(('terminal/src/', 'screener/src/', 'shared/', 'chartpatterns/src/')))] == []
     assert packages == set()
 
 
@@ -1643,6 +1647,9 @@ def test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth
                  # EXEC-LEADERBOARD: the Leaderboard page (its build writes static/leaderboard-app)
                  'leaderboard/node_modules/vite/package.json', 'leaderboard/tests/fixture/make.mjs',
                  'leaderboard/dist-fixture/index.html', 'static/leaderboard-app/index.html',
+                 # EXEC-CHART-PATTERNS F3: the Pattern Scan page (its build writes static/pattern_scan-app)
+                 'pattern_scan/node_modules/vite/package.json', 'pattern_scan/tests/fixture/make.mjs',
+                 'pattern_scan/dist-fixture/index.html', 'static/pattern_scan-app/index.html',
                  # EXEC-WATCHLIST L5: the Watchlist page, the sixth
                  'watchlist/node_modules/vite/package.json', 'watchlist/tests/fixture/watchlist-stocks.sample.json',
                  'watchlist/dist/index.html', 'watchlist/dist-fixture/index.html', 'static/watchlist-app/index.html',
@@ -1650,7 +1657,8 @@ def test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth
                  'admin/node_modules/vite/package.json', 'admin/tests/fixture/main.ts', 'admin/dist/index.html',
                  'admin/dist-fixture/index.html', 'static/admin-app/index.html',
                  # 3f: the lab builds (CONTRACT.md 8 "Lab code"), built in their stages, never taken from the context
-                 'static/terminal-app-lab/index.html', 'backtest/dist-lab/index.html', 'static/backtest-app-lab/index.html'):
+                 'static/terminal-app-lab/index.html', 'backtest/dist-lab/index.html', 'static/backtest-app-lab/index.html',
+                 'alerts/dist-lab/index.html', 'static/alerts-app-lab/index.html'):            # ERRORS M841
         assert docker_ignored(patterns, path), path
     copied = [source for line in (root / 'Dockerfile').read_text().splitlines() if line.startswith('COPY ') and '--from' not in line
               for source in line.split()[1:-1]]
@@ -1662,12 +1670,15 @@ def test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth
     # (3f: the Terminal and Backtest stages take the release file their page build filters the registries by)
     # (3f round 2: every page stage takes the release file, as every page build applies the filter; and the stages that
     # take another page's source take its tsconfig.json too, CRIT-4, ERRORS M525)
-    assert copied == ['terminal/package.json', 'terminal/package-lock.json', 'shared', 'catalog/releases.json', 'terminal/',
+    # (EXEC-CHART-PATTERNS F4: the Terminal, Backtest and Screener stages take the chart pattern engine the lab module
+    # imports, with its tsconfig.json)
+    assert copied == ['terminal/package.json', 'terminal/package-lock.json', 'shared', 'catalog/releases.json',
+                      'chartpatterns/src', 'chartpatterns/tsconfig.json', 'terminal/',
                       'backtest/package.json', 'backtest/package-lock.json', 'terminal/src', 'screener/src',
                       'terminal/tsconfig.json', 'screener/tsconfig.json', 'shared',
-                      'catalog/releases.json', 'backtest/', 'screener/package.json',
+                      'catalog/releases.json', 'chartpatterns/src', 'chartpatterns/tsconfig.json', 'backtest/', 'screener/package.json',
                       'screener/package-lock.json', 'terminal/src', 'backtest/src', 'terminal/tsconfig.json', 'backtest/tsconfig.json',
-                      'shared', 'catalog/releases.json', 'screener/',
+                      'shared', 'catalog/releases.json', 'chartpatterns/src', 'chartpatterns/tsconfig.json', 'screener/',
                       'radar/package.json',
                       'radar/package-lock.json', 'shared', 'catalog/releases.json', 'radar/', 'overview/package.json',
                       'overview/package-lock.json', 'shared', 'catalog/releases.json',
@@ -1675,7 +1686,10 @@ def test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth
                       'sector/', 'corp_actions/package.json', 'corp_actions/package-lock.json', 'shared', 'catalog/releases.json',
                       'corp_actions/', 'broker_pnl/package.json', 'broker_pnl/package-lock.json', 'shared',
                       'catalog/releases.json', 'broker_pnl/', 'leaderboard/package.json', 'leaderboard/package-lock.json', 'shared',
-                      'catalog/releases.json', 'leaderboard/', 'watchlist/package.json', 'watchlist/package-lock.json', 'shared', 'catalog/releases.json', 'watchlist/',
+                      'catalog/releases.json', 'leaderboard/', 'pattern_scan/package.json', 'pattern_scan/package-lock.json', 'shared',
+                      'catalog/releases.json', 'pattern_scan/', 'watchlist/package.json', 'watchlist/package-lock.json', 'shared', 'catalog/releases.json', 'watchlist/',
+                      'alerts/package.json', 'alerts/package-lock.json', 'shared', 'catalog/releases.json',
+                      'terminal/src/data/indRegistry.json', 'terminal/src/data/flowRegistry.json', 'alerts/',   # EXEC-TERMINAL-ALERTS A8
                       'admin/package.json', 'admin/package-lock.json', 'shared', 'catalog/releases.json', 'admin/',
                       'requirements.txt', 'app', 'catalog', 'screener/src/core/screener-metrics.json', 'static']
     # the copied sources, the files at the top of each copied folder (configuration, package files, index.html, the app's
@@ -2165,7 +2179,7 @@ def test_backtest_tab_in_the_browser(configured, store, worker, monkeypatch, tmp
                 page.get_by_role('button', name='Sign In', exact=True).click()
                 tabs = page.locator('.side-nav > button[class*="nav-"]')   # EXEC-NAV-LEFT: the pages' menu on the left, icons only
                 tabs.first.wait_for()
-                assert [tabs.nth(k).get_attribute('aria-label') for k in range(tabs.count())] == ['Monitor', 'Terminal', 'Backtest', 'Screener']   # EXEC-SCREENER: Screener last
+                assert [tabs.nth(k).get_attribute('aria-label') for k in range(tabs.count())] == ['Monitor', 'Terminal', 'Backtest', 'Screener', 'Pattern Scan']   # EXEC-SCREENER: Screener last; EXEC-CHART-PATTERNS F3: Pattern Scan after the pages a session without terminal-api still opens
                 page.locator('.side-nav button.nav-backtest').click()
                 page.wait_for_url(local.origin + '/backtest')
                 assert page.locator('.side-nav button.nav-backtest').get_attribute('aria-current') == 'page'

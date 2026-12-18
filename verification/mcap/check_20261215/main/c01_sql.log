@@ -1,0 +1,11 @@
+Starting Container
+JOB_DECLARED db_long_job
+OUT {"q": "ov_size", "ms": 15, "part": 0, "rows": [["4ae7f16bc7045552b03df7eff9f79087"]]}
+OUT {"q": "ov_stamp", "ms": 946, "part": 0, "rows": [[null, null, "2026-12-14", "2026-12-14", 18034, "e758d0b5488c31deaf4c579d55a20e3e", "3cdacfaeb68c8b1f6209b3d4f71b7299", "4ae7f16bc7045552b03df7eff9f79087"]]}
+OUT {"q": "ov_fp_price", "ms": 10, "part": 0, "rows": [["2026-12-11", "888048bacfe60a2d65e4199fb36739be"], ["2026-12-14", "f7620858c1fa8d7cd6db922cb3b42143"]]}
+OUT {"q": "sec_w", "ms": 16, "part": 0, "rows": [["93d7a924e88a41737c1e615655f0585c"]]}
+OUT {"q": "sec_traded", "ms": 8, "part": 0, "rows": [["820cf122959a9836fc8ab3491765eb7e"]]}
+OUT {"q": "lb_stamp", "ms": 32, "part": 0, "rows": [["2026-12-13 16:42:21.341061+00", "8c5dd771fabbcbc7b954f191c5ad0d5a", "64082d86d49347a68eea1e222351ccb5", "3cdacfaeb68c8b1f6209b3d4f71b7299", "820cf122959a9836fc8ab3491765eb7e", "d41d8cd98f00b204e9800998ecf8427e"]]}
+OUT {"q": "bp_stamp", "ms": 72, "part": 0, "rows": [["2026-12-13 16:42:21.341061+00", "32ff0c24d816d4c6e75938947bb55e9b", "8b00f2cbb5258b7b64e7847d9c398bc1"]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

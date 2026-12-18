@@ -49,7 +49,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { computeFlow } from '../../terminal/src/calc/flow.ts';
+import { REF_TESTS, computeFlow, isRefParam, refKeysOf } from '../../terminal/src/calc/flow.ts';
+import { probeMtf } from '../../terminal/src/calc/mtf.ts';
 import { probeContext, probeLength, scaledBars, scaledLots, turnedContext } from '../src/core/flowprobe.ts';
 import { computeEntry } from '../src/core/flowscreener.ts';
 import { movingBars } from '../src/core/effective.ts';
@@ -168,6 +169,9 @@ export const PROBE = Object.freeze({
   seed: 20261028, bars: 4000, start: '2016-01-04', cut_at: 1000,
   scale_price: 3.7, scale_volume: 5.3, shift_price_of_median: 0.5, shift_volume_of_median: 0.5,
   tolerance: 1e-9, unit_tolerance: 1e-6, unit_from: 2000, min_common_bars: 100, converged_ratio: 1e-3,
+  // EXEC-ALPHA-STOCHASTIC (the user 2026-12-14: "longgarkan", the percent level of I65): a price level may move with a shift of the prices by a
+  // constant factor in this range (SMA x (1 + w): 1 + w), not only by the shift itself (unitProbe)
+  level_shift: Object.freeze([0.5, 2]),
   cost_bars: 10000, cost_long_length: 1000, cost_measure: 'v8_block_coverage_executed_source_chars', cost_tier: '--max-opt=1',
   cost_growth: 2, cost_margin: 2,
   // the reach probe (reachProbe): every shape cut at cut_from, cut_from + cut_every, ... while cut_margin bars remain
@@ -461,8 +465,16 @@ export function effectiveProbe(run, outputs, fieldsOf) {
     if (x.decay > r.decay) { r.decay = x.decay; r.decayAt = at }
     if (x.end > r.end) { r.end = x.end; r.endAt = at }
   };
-  E.shapes.forEach((shape, k) => {
-    const B = shapeFixture(shape, E.seed + k), full = run(B);
+  // the full histories first: an output whose values there are all whole numbers is 'discrete' (EFFECTIVE_REASONS: a
+  // whole-number value gets no window, whatever the cuts and breaks show), so when every output is whole on every shape
+  // and on every real fixture's own history the cuts and breaks are not run. They are the probe's cost (about 1,800 runs
+  // of the formula per configuration), which an expensive formula (the chart-pattern engine, about 0.26 s a run: ERRORS
+  // M837) cannot pay; the result is the same for every output of the committed registry (npm run registry:check). An
+  // output with one fractional value on any of them takes the whole probe, as before.
+  const shapes = E.shapes.map((shape, k) => { const B = shapeFixture(shape, E.seed + k); return { shape, k, B, full: run(B) } });
+  const wholeOn = fulls => outputs.every(o => { let n = 0; for (const f of fulls) for (const v of f[o]) if (isN(v)) { if (!Number.isInteger(v)) return false; n++ } return n > 0 });
+  if (wholeOn(shapes.map(x => x.full)) && wholeOn(REAL_BARS().map(({ bars }) => run(bars)))) return Object.fromEntries(outputs.map(o => [o, { bars: null, reason: 'discrete', at: null }]));
+  shapes.forEach(({ shape, B, full }) => {
     const mv = Object.fromEntries(outputs.map(o => [o, movingBars(B, fieldsOf(o))]));
     const tol = Object.fromEntries(outputs.map(o => [o, E.probe_tolerance * scaleOf(full[o])]));
     for (const o of outputs) for (const v of full[o]) if (isN(v)) { res[o].values++; if (!Number.isInteger(v)) res[o].whole = false }
@@ -641,9 +653,18 @@ export function historyByOption(params, defaults, hasAnchor, start, historyAt, s
 }
 
 /** Scaling and shift probes: OHLC x k, volume x m, OHLC + s, volume + sv. A price level scales with k and moves with s
-    (comparable with close); a price change scales with k and ignores s; a volume level scales with m and moves with sv
+    (comparable with close), or by a constant factor of s inside PROBE.level_shift (a level times a constant: a percent
+    band, SMA x 0.95; the user's "longgarkan" of 2026-12-14); a price change scales with k and ignores s; a volume level scales with m and moves with sv
     (comparable with volume); a volume quantity (OBV, A/D) scales with m only; a product of both is price_x_volume;
     an output neither moves is dimensionless; anything else is 'other' (EOM, Market FI). */
+/** Whether `other` is `base` moved by one constant factor of the shift s, the factor inside PROBE.level_shift: the
+    factor is the median of (other - base) / s over the compared bars, then every bar must agree with it (related). */
+export function levelShift(base, other, s) {
+  const r = base.map((v, i) => isN(v) && isN(other[i]) && i >= PROBE.unit_from ? (other[i] - v) / s : null).filter(isN).sort((a, b) => a - b);
+  if (!r.length) return false;
+  const f = r[Math.floor(r.length / 2)], [lo, hi] = PROBE.level_shift;
+  return f >= lo && f <= hi && related(base, other, x => x + f * s);
+}
 export function unitProbe(run, B) {
   const k = PROBE.scale_price, m = PROBE.scale_volume, s = PROBE.shift_price_of_median * median(B.C), sv = PROBE.shift_volume_of_median * median(B.V);
   const base = run(B), byK = run(mapBars(B, { p: x => x * k, v: x => x })), byM = run(mapBars(B, { p: x => x, v: x => x * m }));
@@ -655,7 +676,7 @@ export function unitProbe(run, B) {
     const vm = related(base[o], byM[o], x => x * m), v0 = related(base[o], byM[o], x => x);
     const shiftP = related(base[o], byS[o], x => x + s), shiftV = related(base[o], bySv[o], x => x + sv);
     let unit = 'other', comparable = null;
-    if (pk && v0) { unit = shiftP ? 'price' : 'price_change'; if (shiftP) comparable = 'close' }
+    if (pk && v0) { const level = shiftP || levelShift(base[o], byS[o], s); unit = level ? 'price' : 'price_change'; if (level) comparable = 'close' }
     else if (p0 && vm) { unit = 'volume'; if (shiftV) comparable = 'volume' }
     else if (p0 && v0) unit = 'dimensionless';
     else if (pk && vm) unit = 'price_x_volume';
@@ -857,8 +878,10 @@ export async function costWork({ module, bars, groups }) {
   const { F } = await import(pathToFileURL(module).href);
   const B = fixture({ bars }), out = [];
   for (const g of groups) {
-    const fn = F[g.key];
-    if (typeof fn !== 'function') throw new Error(`cost probe: ${module} has no function ${g.key}`);
+    const f0 = F[g.key];
+    if (typeof f0 !== 'function') throw new Error(`cost probe: ${module} has no function ${g.key}`);
+    // EXEC-ALPHA-SMI-MTF: a formula that reads other timeframes gets the probes' stand-in for them (calc/mtf.ts probeMtf)
+    const fn = g.mtf ? (b, p) => f0({ ...b, mtf: probeMtf(b) }, p) : f0;
     const measured = [];
     let cls = 'O(N)';
     for (const v of g.variants) {
@@ -1100,7 +1123,8 @@ const hasValue = out => Object.values(out).some(s => Array.isArray(s) && s.some(
     (flow.ts flowDefaults), so leaving it out changes no value either. */
 export function displayOnlyParams(r) {
   const defaults = Object.fromEntries(r.params.filter(p => p.default !== undefined).map(p => [p.key, p.default]));
-  const choosers = r.params.filter(p => (p.kind === 'select' || p.kind === 'bool') && choicesOf(p).length > 1);
+  // EXEC-FL-SD-REF: the reference line's parameters add the reference tests (refOutputsOf), so they are never display only
+  const choosers = r.params.filter(p => (p.kind === 'select' || p.kind === 'bool') && choicesOf(p).length > 1 && !isRefParam(p));
   const lists = r.params.filter(p => p.kind === 'multi' && choicesOf(p).length > 1).map(q => [q.key, [...choicesOf(q).map(o => [o]), choicesOf(q)]]);
   const others = [...choosers.map(q => [q.key, choicesOf(q)]), ...lists];
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -1129,7 +1153,7 @@ export function displayOnlyParams(r) {
 function entryParams(r, sv, shared, W, problems) {
   const params = [], display = new Set(displayOnlyParams(r));
   for (const p of r.params) {
-    if (p.terminal_only) continue;                              // a Terminal-only option (user 2026-11-08 "A": the reference lines, FL34's STD band)
+    if (p.terminal_only) continue;                              // a Terminal-only option (user 2026-11-08 "A": FL34's STD band, the Plot and the reference line's contrast colour; EXEC-FL-SD-REF made the reference line's choice and numbers conditions)
     const rep = sv?.replace?.[p.key];
     if (rep === undefined) { params.push({ ...structuredClone(p), condition: !FLOW_DISPLAY_KINDS.includes(p.kind) && !display.has(p.key), ...(display.has(p.key) ? { display_only: true } : {}) }); continue }
     for (const x of rep) params.push(screenerParam(typeof x === 'string' ? shared[x] ?? { key: x } : x, W, `flow-kinds.json ${r.id}.screener`, problems));
@@ -1140,6 +1164,24 @@ function entryParams(r, sv, shared, W, problems) {
   for (const k of keys.filter((k, i) => keys.indexOf(k) !== i)) problems.push(`flow-kinds.json ${r.id}: parameter ${k} twice`);
   return params;
 }
+/* EXEC-FL-SD-REF (the user 2026-12-15: "ya, termasuk diatas percentile dan average line juga"): where each series of an
+   indicator stands against its Reference line, the outputs computeFlow adds while a line is chosen (calc/flow.ts
+   withRefTests: `<series>_above`, `_below` and, for a band, `_out`), derived from the registry's `ref` parameter (its
+   choices, its `lines` words and its `bands`), never listed: a 0/1 signal (kind F) per test and series the line is drawn
+   for (calc/flow.ts refKeysOf), its words the line's, and `ref` naming the series and the test, which the page builds its
+   conditions from ("Above the Average line", "Outside the SD band"). */
+const REF_WORDS = { above: 'above the reference line', below: 'below the reference line', out: 'outside the reference band' };
+export function refOutputsOf(r, params, outKeys) {
+  const ref = params.find(p => p.key === 'ref' && p.condition && p.kind === 'select');
+  if (!ref) return [];
+  const bands = Array.isArray(ref.bands) ? ref.bands : [], multi = outKeys.length > 1;
+  const words = k => typeof r.draw?.[k]?.label === 'string' && r.draw[k].label ? r.draw[k].label : k[0].toUpperCase() + k.slice(1).replace(/_/g, ' ');
+  return refKeysOf(r.id).filter(k => outKeys.includes(k)).flatMap(k => REF_TESTS.filter(t => t !== 'out' || bands.length).map(t => {
+    const w = multi ? `${words(k)} ${REF_WORDS[t]}` : REF_WORDS[t];
+    return { key: `${k}_${t}`, kind: 'F', label: w[0].toUpperCase() + w.slice(1), ref: { of: k, test: t } };
+  }));
+}
+
 /** The Screener's flow entries (generated, never typed: P5_FLOW.md sections 2 and 3): one per FL of flowRegistry.json,
     with the registry's name, family, unit, place, tip and parameters as they are, the outputs with their kind from
     flow-kinds.json (a test fails, and this build stops, when an FL or an output has no row), the default output (the
@@ -1162,8 +1204,9 @@ export function flowEntries(reg, kinds) {
     if (!FLOW_COMPUTES.includes(compute)) problems.push(`${where} compute ${compute} is not one of ${FLOW_COMPUTES.join(', ')}`);
     return compute;
   };
-  /* user 2026-11-08 ("A"): an indicator or output the registry marks terminal_only (FL49-FL52, the reference lines and
-     FL34's STD band) is drawn by the Terminal and not offered here, until a decision adds it with its kinds */
+  /* user 2026-11-08 ("A"): an indicator or output the registry marks terminal_only (FL49-FL52, FL34's STD band) is drawn
+     by the Terminal and not offered here, until a decision adds it with its kinds (EXEC-FL-SD-REF added the reference
+     line's tests: refOutputsOf) */
   const flows = reg.indicators.filter(r => !r.terminal_only).map(r => {
     const row = rows[r.id];
     if (!row) { problems.push(`flow-kinds.json: ${r.id} ${r.name} has no row`); return null }
@@ -1178,7 +1221,8 @@ export function flowEntries(reg, kinds) {
       ...(Array.isArray(r.collections) && r.collections.length ? { collections: r.collections.map(String) } : {}),   // flowRegistry.json, as an indicator's
       // an output's words are the Terminal's own (flowRegistry draw[k].label: "FA", "Volume z-score"; EXEC-ALPHA-GROUP, the
       // user 2026-12-06: "font FA harusnya CAPS."); an output the Terminal names nowhere keeps its key's words on the page
-      outputs: outKeys.map(o => ({ key: o, kind: row.outputs?.[o] ?? null, ...(typeof r.draw?.[o]?.label === 'string' && r.draw[o].label ? { label: r.draw[o].label } : {}) })),
+      outputs: [...outKeys.map(o => ({ key: o, kind: row.outputs?.[o] ?? null, ...(typeof r.draw?.[o]?.label === 'string' && r.draw[o].label ? { label: r.draw[o].label } : {}) })),
+        ...refOutputsOf(r, params, outKeys)],
       default_output: outKeys[0],
       params,
       adv_floor: !!row.adv_floor,
@@ -1233,7 +1277,9 @@ const basisDiffers = (a, b) => {
     window of one session, where a share or a concentration of one candle does not mix candles, is probed over several
     too. */
 export function basisContexts(e, compute = computeEntry) {
-  const cond = e.params.filter(p => p.condition && p.default !== undefined);
+  // EXEC-FL-SD-REF: the reference line's parameters stay at their defaults (they change no series the probe measures: a
+  // reference test reads what its series reads, basisReads)
+  const cond = e.params.filter(p => p.condition && p.default !== undefined && !isRefParam(p));
   const defaults = Object.fromEntries(cond.map(p => [p.key, structuredClone(p.default)]));
   for (const p of e.params) if (p.kind === 'date' && typeof defaults[p.key] === 'string') defaults[p.key] = 'view';
   const choosers = cond.filter(p => (p.kind === 'select' || p.kind === 'bool') && choicesOf(p).length > 1).map(q => [q.key, choicesOf(q)]);
@@ -1266,6 +1312,13 @@ export function basisContexts(e, compute = computeEntry) {
     another). An entry never computed (compute none) gets none: null. */
 export function basisReads(e, compute = computeEntry) {
   if (e.compute === 'none') return null;
+  // EXEC-FL-SD-REF: a reference test (an output with `ref`) reads its series over the line's look-back, so it reads what
+  // that series reads, from where it reads it: measured on the series, given to the test
+  const tests = e.outputs.filter(o => o.ref);
+  if (tests.length) {
+    const own = basisReads({ ...e, outputs: e.outputs.filter(o => !o.ref) }, compute);
+    return own && { ...own, ...Object.fromEntries(tests.map(o => [o.key, structuredClone(own[o.ref.of])])) };
+  }
   const B = PROBE.basis, res = Object.fromEntries(e.outputs.map(o => [o.key, { reads: new Set(), told: false, whole: false }]));
   for (const values of basisContexts(e, compute)) {
     const P = probeLength(e.params, values), L = 2 * P + 2, t0 = P;
@@ -1343,7 +1396,8 @@ export function costJob(base, overlay, DEFAULTS) {
   const groups = base.indicators.flatMap(r => {
     const { offered, defaults } = startConfig(r, overlay.indicators[r.id], DEFAULTS);
     const variants = [{}, ...r.params.filter(e => e.type === 'enum').flatMap(e => offered[e.key].filter(o => o !== defaults[e.key]).map(o => ({ [e.key]: o })))];
-    return r.params.filter(p => p.type === 'integer').map(p => ({ id: r.id, key: r.key, param: p.key, value: p.default, base: defaults, variants }));
+    const mtf = r.params.some(p => p.reads_timeframe) ? { mtf: true } : {};
+    return r.params.filter(p => p.type === 'integer').map(p => ({ id: r.id, key: r.key, param: p.key, value: p.default, base: defaults, variants, ...mtf }));
   });
   return { module: at(PATHS.calc), bars: PROBE.cost_bars, groups };
 }
@@ -1364,7 +1418,9 @@ export async function build({ against = null } = {}) {
   if (lowered.length) throw new Error(costLoweringRefusal(lowered, committed.from));
 
   const indicators = base.indicators.map(r => {
-    const ov = overlay.indicators[r.id], ti = byTerminal[r.id], fn = F[r.key];
+    /* EXEC-ALPHA-SMI-MTF: a formula whose parameters name timeframes it reads is probed with the stand-in frames derived
+       from each probe's own bars (calc/mtf.ts probeMtf), so every derived field measures its intraday outputs too */
+    const ov = overlay.indicators[r.id], ti = byTerminal[r.id], fn = r.params.some(p => p.reads_timeframe) ? (b, p) => F[r.key]({ ...b, mtf: probeMtf(b) }, p) : F[r.key];
     if (!fn || !ti) throw new Error(`${r.id}: no function or terminal entry`);
     const { offered, starts, defaults } = startConfig(r, ov, DEFAULTS);
     const startParams = resolveParams(BY_ID[r.id], starts, `overlay ${r.id}.params`);
@@ -1407,6 +1463,9 @@ export async function build({ against = null } = {}) {
       const tp = ti.params.find(x => x.k === p.key);
       const q = { key: p.key, type: p.type, label: tp?.label ?? null, default: p.default };
       for (const k of ['min', 'max', 'step', 'options']) if (p[k] !== undefined) q[k] = p[k];
+      // EXEC-TERMINAL-ALERTS UD338 B' (the user 2026-12-17 "Option B prime"): a setting that changes only some outputs
+      // (indRegistry `of`, the smoothing's), so a name or a card shows it only where one of them is read
+      if (Array.isArray(tp?.of)) q.of = tp.of.map(String);
       q.exclusive_min = false; q.integer = p.type === 'integer'; q.narrowing = [];
       const decided = ov.params?.[p.key];
       if (decided) {
@@ -1532,7 +1591,8 @@ export const serialize = doc => JSON.stringify(doc, null, 2) + '\n';
     probe) for both; an output the probe marks later is covered without a code change. The Backtest core cannot read
     screener-registry.json itself (its generator reads the Backtest registry; the page would also carry 0.46 MB).
     ERRORS M554 (2026-11-23): the same file carries `price_levels`, the outputs of each indicator the unit probe marks as
-    a price level (unit price, comparable with close: they scale with the price and move with a shift of it), in the
+    a price level (unit price, comparable with close: they scale with the price and move with a shift of it, or with a
+    constant multiple of that shift within PROBE.level_shift, ERRORS M709), in the
     registry's order. The Backtest's price lines (engine.ts LEVEL_LINES and lineOf, the page's reg.ts LEVEL_LINES: the
     lines a stop or a trailing stop can sit on) read it instead of every output but one named `direction`, which offered
     a 0/1 flag of an indicator drawn on the price (Inside Bar's `ib`) as a stop line. */

@@ -11,9 +11,11 @@
      ?stocklists=none                           a publication without the index and group lists (none | broken)
      ?timeframes=1h,5m:lab,15m:lab              EXEC-MULTI-TIMEFRAME F4: intraday timeframes in the catalog (a stage after ':')
      ?maxtf=2                                   the session's screener.max_timeframes
-     ?intrabars=1                               with ?timeframes: synthetic bars of them, so intraday screens run (the static preview) */
+     ?intrabars=1                               with ?timeframes: synthetic bars of them, so intraday screens run (the static preview)
+     ?mcap=1                                    EXEC-MCAP M5-4: a publication that carries market caps (the mcap file) */
 import '../../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
 import '../../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
+import '../../../shared/broker-row.css';   // EXEC-TERMINAL-REFINE R9: a broker row as every add-broker menu shows it
 import '../../src/styles/screener.css';
 import '../../../terminal/src/styles/spin.css';
 import { bootPage } from '../../src/app.ts';
@@ -33,6 +35,7 @@ if (q.get('brokerloading')) opts.brokerLoading = Number(q.get('brokerloading'));
 if (q.get('stocklists') === 'none' || q.get('stocklists') === 'broken') opts.stockLists = q.get('stocklists') as 'none' | 'broken';
 if (q.get('timeframes')) opts.timeframes = q.get('timeframes')!.split(',').filter(Boolean).map(p => { const [timeframe, release] = p.split(':'); return { timeframe, through:null, bars_per_year:null, window_bars:1500, ...(release ? { release } : {}) } });
 if (q.get('intrabars')) opts.intradayBars = true;
+if (q.get('mcap') === '1') opts.mcap = true;
 if (q.get('maxtf')) opts.limits = { 'screener.max_timeframes':Number(q.get('maxtf')) };
 const api = fixtureApi(opts);
 (window as any).__fixture = api;

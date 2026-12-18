@@ -203,3 +203,20 @@ describe('the cards\' figures', () => {
     expect(d.rows.every(r => r.s1M == null || r.s1M >= 0)).toBe(true);
   });
 });
+
+describe('EXEC-MCAP M5-3: the traded value beside the weight (SW4 "Value traded")', () => {
+  it('reads value_20d per stock as tv, null where a file has none', () => {
+    const d = structuredClone(day());
+    const n = d.stocks.i.length;
+    d.stocks.value_20d = d.stocks.i.map((_: number, k: number) => (k === 0 ? null : 1e9 * (k + 1)));
+    const D = M.makeData(F.files['sector-meta'], F.files['sector-series'], d);
+    const rows = D.names.flatMap(s => D.members(s));
+    expect(rows.some(r => r.tv === 2e9)).toBe(true);
+    expect(rows.find(r => r.i === d.stocks.i[0])?.tv ?? null).toBe(null);
+    const old = structuredClone(day());
+    delete old.stocks.value_20d;                   // a publication before the column: every tv null, weights unchanged
+    const D2 = M.makeData(F.files['sector-meta'], F.files['sector-series'], old);
+    expect(D2.names.flatMap(s => D2.members(s)).every(r => r.tv === null)).toBe(true);
+    expect(n).toBeGreaterThan(0);
+  });
+});

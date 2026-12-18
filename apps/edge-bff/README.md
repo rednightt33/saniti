@@ -25,7 +25,7 @@ It is a module-by-module port of the reference page `03-terminal-right-panel.htm
 | the gateway to terminal-api (data routes only, EDGE session + CSRF) | `app/main.py` (`forward_terminal`), `tests/test_terminal.py` |
 | saved chart layouts (EXEC-TERMINAL-LAYOUTS): the menu, what a layout holds (`LAYOUT_KEYS`) | `terminal/src/app/layouts.ts`, `terminal/src/data/layoutsApi.ts`, tests `terminal/tests/data/layouts.test.ts` |
 | the layouts API on edge-bff, table `edge_bff.terminal_layouts` (migrations `20261106_001`, `20261214_003`: column `grid`, a multi-chart layout) | `app/layouts.py` (`checked_state`, `checked_grid`), `tests/test_layouts.py` |
-| the multi-chart Terminal (EXEC-TERMINAL-MULTICHART; the lab build only, alias `@edge-lab-page`): charts 2-4 as chart frames, the arrangements, Sync across charts, and what a saved layout holds of it (`grid`: arrangement, switches, every chart's ticker, the settings of charts 2-4) | `terminal/src/app/grid/` (`coordinator.ts`, `layoutGrid.ts`), `terminal/src/app/labHooks.ts`, tests `terminal/tests/data/multichart.test.ts`, the browser check `verification/terminal_api/terminal_look/multichart_check.mjs` |
+| the multi-chart Terminal (EXEC-TERMINAL-MULTICHART; in every build since EXEC-SYNC-15DES SY6, shown by right: `terminal.multichart` and `terminal.charts_max`, without the right the arrangement button is locked and asks for EDGE's box): charts 2-4 as chart frames, the arrangements, Sync across charts, and what a saved layout holds of it (`grid`: arrangement, switches, every chart's ticker, the settings of charts 2-4) | `terminal/src/app/grid/` (`coordinator.ts`, `rights.ts`, `layoutGrid.ts`), `terminal/src/app/gridHooks.ts`, tests `terminal/tests/data/multichart.test.ts`, `tests/test_tab_states_browser.py`, the browser checks `verification/terminal_api/terminal_look/multichart_check.mjs` and `multichart_rights_check.mjs` |
 | indicator presets (EXEC-IND-PRESETS): Save as preset, the My presets group of the Indicators window, the name and confirmation dialogs | `terminal/src/app/presets.ts`, `terminal/src/app/indMenu.ts`, `terminal/src/ui/dialogs.ts`, `terminal/src/data/presetsApi.ts` |
 | the presets API on edge-bff, table `edge_bff.indicator_presets` (migration `20261106_002`) | `app/presets.py`, `tests/test_presets.py` |
 | drawings (EXEC-DRAW-PANES): the price chart's, each Flow Timeline's and each indicator pane's, kept on the EDGE account | `terminal/src/app/drawings.ts`, `terminal/src/data/drawingsApi.ts`, pane ids in `terminal/src/app/indicators.ts` |
@@ -36,8 +36,8 @@ Saved layouts (user 2026-11-06: "di akun edge. Tidak usah mengganti saham."), ED
 | Route | Contract |
 | --- | --- |
 | GET `/api/v1/terminal/layouts` | `{layouts: [Layout without state], limit}` of the owner, the most recently opened first |
-| GET `/api/v1/terminal/layouts/{layout_id}` | the Layout with `state` (setting name -> text); 404 `NOT_FOUND` |
-| PUT `/api/v1/terminal/layouts/{layout_id}` | `{name, state, summary?, revision?}`: no `revision` creates (201), the revision it was read with replaces (revision + 1); 409 `REVISION_CONFLICT` (`details.revision`), 409 `NAME_TAKEN`, 422 `INVALID_INPUT` by field (more than 64 settings, text with NUL or an unpaired surrogate included), 422 `LIMIT_EXCEEDED` (65,536 bytes of state), 403 `LIMIT_REACHED` (the plan's `terminal.layouts_max`, at most 50 layouts; `details.limit` the capability key, `allowed`, `needed`); a body over 131,072 bytes is 413 before the route |
+| GET `/api/v1/terminal/layouts/{layout_id}` | the Layout with `state` (setting name -> text) and, for an account that holds `terminal.multichart`, `grid` (the charts of a multi-chart layout; null = one chart); 404 `NOT_FOUND` |
+| PUT `/api/v1/terminal/layouts/{layout_id}` | `{name, state, summary?, revision?, grid?}`: `grid` needs `terminal.multichart` (403 `CAPABILITY_REQUIRED` or `PLAN_EXPIRED` without it; a save without `grid` keeps the stored one) and holds at most the plan's `terminal.charts_max` charts (403 `LIMIT_REACHED`; above 4, the code's ceiling, 422 `LIMIT_EXCEEDED`); no `revision` creates (201), the revision it was read with replaces (revision + 1); 409 `REVISION_CONFLICT` (`details.revision`), 409 `NAME_TAKEN`, 422 `INVALID_INPUT` by field (more than 64 settings, text with NUL or an unpaired surrogate included), 422 `LIMIT_EXCEEDED` (65,536 bytes of state), 403 `LIMIT_REACHED` (the plan's `terminal.layouts_max`, at most 50 layouts; `details.limit` the capability key, `allowed`, `needed`); a body over 131,072 bytes is 413 before the route |
 | PATCH `/api/v1/terminal/layouts/{layout_id}` | `{favorite?, opened?: true}`: the star, or the Recently used order; no revision |
 | DELETE `/api/v1/terminal/layouts/{layout_id}` | 204; 404 `NOT_FOUND` |
 
@@ -208,6 +208,12 @@ Since EXEC-SCREENER-ADD (2026-11-06) a condition is added in one window only, "A
 (`screener/src/add-condition.ts`): the page action Add indicator, Alt+A, "/", the builder's search box, "+", the quick chips
 and My metrics' Add all open it; the detailed Indicators window is gone. The preview chart draws only the overlays whose
 `unit` (on each overlay of the preview answer) is `price`.
+Its search, the Terminal's Indicators window and the Backtest's condition window use one matcher since
+EXEC-TERMINAL-REFINE R18 (2026-12-15, "ADX" found nothing in the Terminal): `shared/indicator-search.ts`, fed with each
+page's registry or catalog words (`terminal/src/app/indMenu.ts` `menuSearch`, `screener/src/entries.ts` `entryFields`,
+`backtest/src/cwsearch.ts`). Best first: exact (short name, code, key, a line's name such as ADX, a synonym), the
+initials of the name (ADI, RSI), the start of a word, the group, one typing slip on a word of five letters or more, the
+description; a search lists no group headings.
 
 | Method/path (session cookie; PUT, POST and DELETE with Origin + `X-CSRF-Token`) | Result |
 | --- | --- |
@@ -339,8 +345,9 @@ contract `verification/sector_analysis/CONTRACT.md`). The gateway and the shell 
 - **Example (decision J):** `app/examples.py` `SectorLatest`, as the Overview's: the live publication's opening view on
   its newest day (`sector-meta` with that one date, `sector-series` up to it, that day's file), each file cut to the
   contract's fields; the older days and every `sector-stocks-<index>` stay with `sector.view`. The shell opens it as
-  every example (`ExampleTabPage`, `?example=1`); the page keeps its five tabs switchable and locks every other control
-  with `lockOnly` (`shared/example-view.ts`), whose click asks for the Overview example's sign-in or upgrade box.
+  every example (`ExampleTabPage`, `?example=1`); the page is a cover since EXEC-SYNC-15DES step 3 (the user 2026-12-15;
+  `coverOnly`, `shared/example-view.ts`): every press asks for the sign-in or upgrade box, hover and scrolling stay
+  (until then its five tabs switched and `lockOnly` locked every other control).
 
 Tests: `tests/test_sector.py` (routes, refusals, names, plans, the release, the example, the rail, the phone menu and the
 visitor's example in Chromium), terminal-api `tests/test_api.py` (`/sector`).
@@ -981,8 +988,9 @@ that is not pending (`users_email_one_account`).
 
 Tabs a principal cannot open (3e, CONTRACT.md 8b):
 
-- Every tab the site offers stays in the rail.
-- A tab without `<tab>.view` (`*` opens every tab) shows `LockedTabPage` (`static/edge-app.js`) instead of its app.
+- Since EXEC-SYNC-15DES step 3 (2026-12-15) the rail and the page follow the plan's rows, section "What a principal sees
+  of a tab": a tab stays in the rail only for a principal that opens it, sees its example or holds its teaser.
+- A tab held by its teaser only shows `LockedTabPage` (`static/edge-app.js`) instead of its app.
   - A visitor is asked to sign in.
   - An account gets the plan words: Coming soon and the contact of `EDGE_UPGRADE_CONTACT`.
   - The words are `EdgeLabels.locked`.
@@ -1140,8 +1148,10 @@ visible changes. With the switch on, access comes from data, never from code (CO
   the line to add.
 - **Tab stages:** the file's `tabs` list gives each tab its stage; an unlisted tab is `lab`. A tab is the first part
   of a capability key or a page of the shell.
-  - On the live site a lab tab's keys are refused to everyone, the admin's `*` included, and its rail entry is
-    hidden (`hidden_tabs`). The beta keeps it.
+  - On the live site a lab tab's keys are refused to everyone, the admin's `*` included. The beta keeps it for the
+    admin. No public file names a lab tab (auth/config, the shell's files): its rail entry is declared in
+    `catalog/lab_tabs.json` and handed in the session answer's `lab_tabs` to its holders only (`app/lab_tabs.py`;
+    EXEC-CHART-PATTERNS CP53 B), and its address `/<tab>` answers 404 to everyone else.
   - `tests/test_live_switch.py` fails when a tab has no entry.
   - How work moves from the beta to the live site: `LIVE_PROMOTION.md` and `scripts/live_diff.py`.
 - **Catalog route:** `GET /api/v1/catalog/{kind}` lists the entries the principal holds. The page module reads it with
@@ -1178,7 +1188,8 @@ Fix round after the checkers (ERRORS M481):
 
 Saved-item caps are `min(plan limit, HARD)` (`Principal.capped`), HARD being the module constant, the storage
 guarantee no plan or override can raise: `terminal.layouts_max` (`LAYOUT_LIMIT` 50), `terminal.presets_max`
-(`PRESET_LIMIT` 100), `terminal.drawings_max` (`SET_LIMIT` 5000), `screener.saved_items` (`SCREEN_LIMIT` 50),
+(`PRESET_LIMIT` 100), `terminal.drawings_max` (`SET_LIMIT` 5000), `terminal.charts_max` (`CHARTS_MAX` 4, the charts of
+a multi-chart layout; migration `20261215_055`), `screener.saved_items` (`SCREEN_LIMIT` 50),
 `watchlist.lists`/`per_list`/`indicators` (20/50/8; `per_list` also caps the Screener's star) and
 `backtest.queued_jobs` (`BACKTEST_QUEUED_PER_OWNER` 3). The routes that publish limits (`/api/v1/terminal/layouts`,
 `presets`, `drawings`, `/api/v1/watchlist/lists` `limits`, the Screener catalog's `limits[]`) report the principal's
@@ -1269,6 +1280,58 @@ langsung ke admin dan telegram dan ke email pribadi saya"; "hanya yang login ...
   and, once sent, the ticket's number, issue type and subject; the focus returns to the mailbox.
   `tests/test_support_browser.py`: the visitor, the account with its images, the reasons, the limit, the layout, the
   phone at 390 and 360 px.
+
+## What a principal sees of a tab (EXEC-SYNC-15DES step 3, 2026-12-15)
+
+The user's access table per kind of user (`ACCESS_MATRIX.md`). One rule for every tab and every plan, decided by the
+plan's rows (migration `20261215_051`), never by a list in the code:
+
+| The first the principal holds | It sees |
+|---|---|
+| `<tab>.view` (`*` holds it for every tab its site serves) | the tab's page |
+| `<tab>.example` | the tab's stored example (`ExampleTabPage`) |
+| `<tab>.teaser` | the rail entry and the lock page (`LockedTabPage`: the card "Sign in" for a visitor, the upgrade box for an account) |
+| none of them | nothing: no rail entry, no page; its address shows the landing page (a visitor: the Terminal) |
+
+- The server's rule is `principal.tab_state`; the shell's is `Edge.tabState` (`static/edge-client.js`), read by the rail
+  (`navShown`), the pages menu, the `edge-nav` listener and both page choices of `App()` (`static/edge-app.js`). A
+  visitor's access comes from `GET /api/v1/auth/guest` (`Edge.visitorAccess`), read once where the site has visitors.
+- `*` is never a teaser (`principal.live_view`): the admin opens the tabs its site serves and is shown no card for the
+  rest. A teaser of a tab the release file lists as released is held on the live site even when the page stays on the
+  beta (`principal.beta_only`): the Leaderboard's card for a visitor and Free, while `auth/config` `hidden_tabs` still
+  says the site serves no Leaderboard page.
+- A new tab's migration adds its teaser by the statement of `20261215_051`; `tests/test_tab_states.py` fails for a tab
+  with a view and no teaser, and compares every plan with its own rows on both sites.
+- The examples of the Market Overview and the Sector Analysis are covers (`shared/example-view.ts` `coverOnly`; the
+  user: "Hanya cover depan, klik apapun ... paywall/login page - hover state tetap aktif"): every press asks for the
+  shell's box, hover and scrolling stay. The Radar, Screener and Watchlist examples stay view-only (`viewOnly`).
+- The Backtest is the admin's only after `20261215_052` (a rights change applied with the live promotion): absent for
+  every other plan.
+
+## Notices to the admins (EXEC-SYNC-15DES step 5, 2026-12-15)
+
+The user, 2026-12-15: a registration tells the admins, by Telegram and by email through Resend, at once and as a daily
+summary ("Kirimkan juga ke email saya juga, kita sudah pakai service resend"; "Both - agree alamat admin").
+`app/notices.py`, migration `20261215_050` (applied 2026-12-16: DATABASE_CHANGELOG), `tests/test_notices.py`.
+
+- **One mechanism for every account event.** A notice is a row of `edge_bff.admin_notices`: its kind, a unique key per
+  event, the site, the account and a small payload. `notices.KINDS` maps a kind to what it reads and to its email text
+  (`app/email_texts.py`); a later event (a payment, a deleted account) is one more entry there, not a new path.
+- **Kinds now:** `registration` (written in the transaction that verifies the email, `auth_flows.verify_registration`:
+  an account that never verified its address is not reported) and `registration_digest` (the registrations of one
+  calendar day in Jakarta, written once after 08:50 WIB of the next day by the housekeeping instance; a day without a
+  registration writes nothing).
+- **Where it goes** (the support ticket's route): one email per active admin account with an address
+  (`edge_bff.email_outbox`, purpose `notice`, sent by the live site's sender through Resend; never logged in the log
+  mode), queued in the same transaction; after the commit a Telegram summary to telegram-monitor (`TELEGRAM_NOTIFY_URL`,
+  `TELEGRAM_SUPPORT_SECRET`, source `EDGE_Account`; either unset: no summary). Telegram carries the username and the
+  counts only; the name, address and phone number are in the email.
+- **Never in the way:** the write runs in a savepoint; a failure logs `notice_not_recorded` and the registration goes
+  on. No admin address: `notice_no_recipient`, the row and the Telegram summary still go.
+- **Again until answered:** the housekeeping turn (`support_retry_loop`, every 10 minutes) sends a summary not answered
+  200 again, at most 5 times within a day. Rows older than 90 days are deleted (`store.PURGES` `notices`).
+- **Readiness** reads the table when the site has accounts (`EDGE_MULTIUSER`): the migration is applied before the code
+  is deployed.
 
 ## Admin page (EXEC-MU-ACCOUNTS Phase 4, 2026-11-22)
 

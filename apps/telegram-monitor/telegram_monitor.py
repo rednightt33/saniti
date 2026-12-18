@@ -67,12 +67,23 @@ BASIS_SOURCE = "Broker_Basis_Report"
 # character; sent as plain text, as every message here). The description, the images and the addresses never come here:
 # they are in the admins' email and on the admin page.
 SUPPORT_SOURCE = "EDGE_Support"
+# EXEC-SYNC-15DES (the user, 2026-12-15: a registration should tell the admin, each one and a daily summary): edge-bff
+# reports each notice about an account after its commit (apps/edge-bff/app/notices.py, telegram_details). It is opened
+# by edge-bff's own secret, as EDGE_Support (EDGE_BFF_SOURCES), and accepted only in the fixed shape parse_edge_account
+# checks: the notice's number, enumerations, a username, a date and counts. A name, an address or a phone never comes
+# here: they are in the admins' email.
+ACCOUNT_SOURCE = "EDGE_Account"
+# the sources TELEGRAM_SUPPORT_SECRET opens (the secret only edge-bff holds); TELEGRAM_NOTIFY_SECRET opens every other
+EDGE_BFF_SOURCES = frozenset({SUPPORT_SOURCE, ACCOUNT_SOURCE})
 # EXEC-IDX-REDIS-PILOT tahap 1, 1.6 (user 2026-12-10: "Setuju, D-1 A, D-2 sesuai saran, lanjut tahap 1"; the plan: "candle
 # tutup di Redis dibandingkan dengan price_stock_idx_intraday dan Price_Stock_Indonesia_IDX; selisih dilaporkan ke
 # Telegram"): idx-redis-worker's daily check after the crons and the publisher. Only the worker reads Redis, so the
 # counts come with the request, accepted only in the fixed shape parse_redis_check checks: dates, counts per timeframe,
 # tickers, enumerations and an error class, never free text.
 REDIS_CHECK_SOURCE = "IDX_Redis_Check"
+# EXEC-IDX-REDIS-PILOT tahap 2 ("worker diam > 60 s di jam bursa"): idx-redis-worker's watch, a notice when its feed falls
+# silent in a session of the exchange and when it comes back (idx_redis_worker.silence_event)
+REDIS_WATCH_SOURCE = "IDX_Redis_Watch"
 PUBLISH_SIGNAL_TABLE = "public.terminal_publish_signal"
 PUBLISH_TRIGGER_SOURCES = PRICE_MONITORING_SOURCES | {STOCKBIT_SOURCE, PUBLISH_REQUEST_SOURCE}
 RAILWAY_API_URL = "https://backboard.railway.com/graphql/v2"
@@ -84,7 +95,7 @@ mutation RunCronNow($input: DeploymentInstanceExecutionCreateInput!) {
 SUPPORTED_SOURCES = PRICE_MONITORING_SOURCES | {"Monitoring_Feature04", STOCKBIT_SOURCE, FRESHNESS_SOURCE, HEALTH_SOURCE,
                                                 CONSENSUS_SOURCE, AUDIT_QUEUE_SOURCE, POSTGRES_RESTART_SOURCE,
                                                 PUBLISH_REQUEST_SOURCE, BASIS_SOURCE, SUPPORT_SOURCE,
-                                                REDIS_CHECK_SOURCE}
+                                                REDIS_CHECK_SOURCE, ACCOUNT_SOURCE, REDIS_WATCH_SOURCE}
 MAX_REQUEST_BYTES = 16_384
 MAX_TELEGRAM_TEXT = 4_000
 JAKARTA_TZ = ZoneInfo("Asia/Jakarta")
@@ -335,7 +346,7 @@ HEALTH_ID = re.compile(r"^terminal-publish-(manual-)?\d{4}-\d{2}-\d{2}-\d{4}(-sl
 HEALTH_STAGES = {
     "connect": "koneksi database", "start": "persiapan", "plan": "perencanaan", "files": "menulis file data",
     "packs": "menulis paket harga", "intraday": "menulis harga intraday", "xsection": "file Screener", "radar": "file Radar", "overview": "file Overview", "watchlist": "file Watchlist", "sector": "file Sector Analysis", "corp_actions": "file Corporate Actions", "broker_pnl": "file Broker P&L",
-    "leaderboard": "file Leaderboard",
+    "leaderboard": "file Leaderboard", "edge_algo": "EDGE algo (anggota dan file per saham)",
     "manifests": "menulis daftar isi",
     "refs": "file referensi", "state": "menulis state.json", "cleanup": "bersih-bersih",
     "loaders": "menunggu cron data selesai menulis",
@@ -572,6 +583,55 @@ def parse_redis_check(execution_id: str, details: object) -> RedisCheckReport:
     return RedisCheckReport(execution_id, bool(match.group(1)), session, run_time, error,
                             {tf: dict(timeframes[tf]) for tf in REDIS_CHECK_TIMEFRAMES if tf in timeframes},
                             tuple(items), details["more_items"])
+
+
+REDIS_WATCH_ID = re.compile(r"^idx-redis-watch-(silent|resumed)-(\d{4}-\d{2}-\d{2})-(\d{4})$")
+CLOCK = re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$")
+
+
+@dataclass(frozen=True)
+class RedisWatchNotice:
+    execution_id: str
+    event: str
+    at: datetime
+    last_frame: str
+    silent_s: int
+    sockets_open: int
+    sockets_planned: int
+    reconnects: int
+
+
+def parse_redis_watch(execution_id: str, details: object) -> RedisWatchNotice:
+    """idx-redis-worker's watch notice (idx_redis_worker.watch_details), checked field by field; else a ValueError (400)."""
+    match = REDIS_WATCH_ID.fullmatch(execution_id)
+    keys = {"event", "at", "last_frame", "silent_s", "sockets_open", "sockets_planned", "reconnects"}
+    if not match or not isinstance(details, dict) or set(details) != keys or details["event"] != match.group(1):
+        raise ValueError("invalid redis watch notice")
+    whole = lambda v, top: not isinstance(v, bool) and isinstance(v, int) and 0 <= v <= top
+    try:
+        at = datetime.strptime(str(details["at"]), "%Y-%m-%d %H:%M:%S").replace(tzinfo=JAKARTA_TZ)
+    except ValueError:
+        raise ValueError("invalid redis watch notice time") from None
+    if (at.date().isoformat() != match.group(2) or at.strftime("%H%M") != match.group(3)
+            or not (isinstance(details["last_frame"], str) and CLOCK.fullmatch(details["last_frame"]))
+            or not whole(details["silent_s"], 7 * 86400) or not whole(details["sockets_open"], 10_000)
+            or not whole(details["sockets_planned"], 10_000) or not whole(details["reconnects"], 10_000_000)):
+        raise ValueError("invalid redis watch notice detail")
+    return RedisWatchNotice(execution_id, details["event"], at, details["last_frame"], details["silent_s"],
+                            details["sockets_open"], details["sockets_planned"], details["reconnects"])
+
+
+def build_redis_watch_message(notice: RedisWatchNotice) -> str:
+    when = notice.at.strftime("%a %d %b %Y %H:%M:%S")
+    sockets = f"{notice.sockets_open} dari {notice.sockets_planned} koneksi TradingView terbuka, {notice.reconnects} sambung ulang"
+    if notice.event == "silent":
+        minutes = max(1, round(notice.silent_s / 60))
+        return (f"⚠️ Harga tertunda 10 menit (Redis) berhenti di jam bursa — {when} WIB\n"
+                f"Tidak ada data dari TradingView sejak {notice.last_frame} WIB (sekitar {minutes} menit). {sockets}.\n"
+                "Grafik Terminal tetap menampilkan harga tersimpan; badge harga hari ini berhenti. "
+                "Lihat log layanan idx-redis-worker di Railway.")
+    return (f"✅ Harga tertunda 10 menit (Redis) mengalir lagi — {when} WIB\n"
+            f"Data terakhir {notice.last_frame} WIB. {sockets}.")
 
 
 def build_redis_check_message(report: RedisCheckReport) -> str:
@@ -996,6 +1056,63 @@ def build_support_message(notice: SupportNotice) -> str:
              + (" dan di halaman admin:" if notice.link else "; balas email itu untuk menjawab pengirimnya.")]
     if notice.link:
         lines.append(notice.link)
+    return "\n".join(lines)
+
+
+ACCOUNT_ID = re.compile(r"^account-([1-9][0-9]{0,17})$")
+ACCOUNT_KINDS = ("registration", "registration_digest")   # apps/edge-bff/app/notices.py KINDS
+ACCOUNT_COUNT_MAX = 10_000_000
+
+
+@dataclass(frozen=True)
+class AccountNotice:
+    execution_id: str
+    notice_id: int
+    site: str
+    kind: str
+    username: str
+    date: str
+    count: int
+    total: int
+
+
+def parse_edge_account(execution_id: str, details: object) -> AccountNotice:
+    """edge-bff's summary of one notice about an account, checked field by field; anything else is a ValueError (400)."""
+    match = ACCOUNT_ID.fullmatch(execution_id)
+    keys = ("notice_id", "site", "kind", "username", "date", "count", "total")
+    if not match or not isinstance(details, dict) or set(details) != set(keys):
+        raise ValueError("invalid account notice")
+    notice, site, kind, username, date, count, total = (details[k] for k in keys)
+    if isinstance(notice, bool) or not isinstance(notice, int) or str(notice) != match.group(1):
+        raise ValueError("invalid account notice")
+    if site not in SUPPORT_SITES or kind not in ACCOUNT_KINDS:
+        raise ValueError("invalid account notice")
+    if not isinstance(username, str) or not (username == "" or SUPPORT_USERNAME.fullmatch(username)):
+        raise ValueError("invalid account username")
+    if kind == "registration_digest" and username:
+        raise ValueError("invalid account username")
+    if not isinstance(date, str) or not _iso_day(date):
+        raise ValueError("invalid account date")
+    for value in (count, total):
+        if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= ACCOUNT_COUNT_MAX:
+            raise ValueError("invalid account count")
+    if count < 1 or (kind == "registration" and count != 1):
+        raise ValueError("invalid account count")
+    return AccountNotice(execution_id, notice, site, kind, username, date, count, total)
+
+
+def build_account_message(notice: AccountNotice) -> str:
+    if notice.kind == "registration":
+        lines = [f"🆕 Akun baru terdaftar (situs {notice.site})",
+                 f"Nama pengguna: {notice.username or 'belum ada'}",
+                 f"Tanggal: {notice.date}",
+                 f"Total akun aktif: {notice.total}",
+                 "Nama, email dan telepon ada di email admin."]
+    else:
+        lines = [f"📊 Ringkasan pendaftaran {notice.date} (situs {notice.site})",
+                 f"Akun baru hari itu: {notice.count}",
+                 f"Total akun aktif: {notice.total}",
+                 "Daftarnya ada di email admin."]
     return "\n".join(lines)
 
 
@@ -1703,8 +1820,12 @@ class TelegramMonitor:
             health = parse_broker_basis(execution_id, details)
         if source_table == SUPPORT_SOURCE:
             health = parse_edge_support(execution_id, details)
+        if source_table == ACCOUNT_SOURCE:
+            health = parse_edge_account(execution_id, details)
         if source_table == REDIS_CHECK_SOURCE:
             health = parse_redis_check(execution_id, details)
+        if source_table == REDIS_WATCH_SOURCE:
+            health = parse_redis_watch(execution_id, details)
         if source_table == PUBLISH_REQUEST_SOURCE:
             loader, changed = parse_publish_request(execution_id, details)
             with psycopg.connect(self.database_url) as connection:
@@ -1770,8 +1891,12 @@ class TelegramMonitor:
                         message_ids.append(self.send_message(self.token, self.chat_id, message))
                 elif isinstance(summary, SupportNotice):         # Phase 4: each support message, once per ticket
                     message_ids.append(self.send_message(self.token, self.chat_id, build_support_message(summary)))
+                elif isinstance(summary, AccountNotice):         # EXEC-SYNC-15DES: each notice about an account, once
+                    message_ids.append(self.send_message(self.token, self.chat_id, build_account_message(summary)))
                 elif isinstance(summary, RedisCheckReport):      # the worker sends a scheduled one only with a finding
                     message_ids.append(self.send_message(self.token, self.chat_id, build_redis_check_message(summary)))
+                elif isinstance(summary, RedisWatchNotice):      # each silence and each return, once
+                    message_ids.append(self.send_message(self.token, self.chat_id, build_redis_watch_message(summary)))
                 elif isinstance(summary, ConsensusReport):       # every weekly report is sent, a clean one included
                     message_ids.append(self.send_message(self.token, self.chat_id, build_consensus_message(summary)))
                 elif isinstance(summary, StockbitUpdateSummary):
@@ -1819,12 +1944,13 @@ def same_secret(supplied: str, expected: str) -> bool:
 
 
 def secret_opens(supplied: str, notify_secret: str, support_secret: str) -> Callable[[str], bool] | None:
-    """Which sources a request's X-Notify-Secret opens, or None (401): the notify secret every source but EDGE_Support,
-    the support secret EDGE_Support only (Phase 4; an unset support secret opens nothing)."""
+    """Which sources a request's X-Notify-Secret opens, or None (401): the notify secret every source but edge-bff's
+    (EDGE_BFF_SOURCES: EDGE_Support, EDGE_Account), the support secret those only (Phase 4, EXEC-SYNC-15DES; an unset
+    support secret opens nothing)."""
     if same_secret(supplied, notify_secret):
-        return lambda source: source != SUPPORT_SOURCE
+        return lambda source: source not in EDGE_BFF_SOURCES
     if same_secret(supplied, support_secret):
-        return lambda source: source == SUPPORT_SOURCE
+        return lambda source: source in EDGE_BFF_SOURCES
     return None
 
 

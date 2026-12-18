@@ -1,0 +1,7 @@
+{"mode":"APPLY","migrations":[],"probes":[
+ ["sger",null,"SELECT date::text, close, market_cap, market_cap_source FROM public.\"Price_Stock_Indonesia_IDX\" WHERE ticker='SGER' AND date IN ('2022-06-29','2022-06-30','2022-09-30','2022-12-30','2023-03-31','2023-06-30') ORDER BY date"],
+ ["aldo",null,"SELECT date::text, close, market_cap, market_cap_source FROM public.\"Price_Stock_Indonesia_IDX\" WHERE ticker='ALDO' AND date BETWEEN '2024-09-26' AND '2024-10-02' ORDER BY date"],
+ ["lpck",null,"SELECT date::text, close, market_cap, market_cap_source FROM public.\"Price_Stock_Indonesia_IDX\" WHERE ticker='LPCK' AND date IN ('2025-09-30','2025-12-31','2026-01-02','2026-03-31','2026-04-01') ORDER BY date"],
+ ["shares_fetched",null,"SELECT ticker, max(fetched_on)::text, count(*) FROM public.\"IDX_Shares_History\" WHERE ticker IN ('SGER','ALDO','LPCK','BUKA') AND period_type IN ('FQ','FY') GROUP BY 1 ORDER BY 1"],
+ ["recent_activity",null,"SELECT state, left(query, 80), now() - query_start FROM pg_stat_activity WHERE datname = current_database() AND state <> 'idle' AND pid <> pg_backend_pid()"]
+]}

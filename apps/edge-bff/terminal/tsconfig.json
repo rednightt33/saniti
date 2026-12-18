@@ -8,11 +8,12 @@
     "strictNullChecks": false,
     "noImplicitAny": false,
     "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "skipLibCheck": true,
     "noEmit": true,
     "types": ["vite/client"],
-    "paths": { "@edge-lab": ["./src/lab/index.ts"], "@edge-lab-page": ["./src/app/grid/index.ts"] }
+    "paths": { "@edge-lab": ["./src/lab/index.ts"], "@edge-lab-algo": ["./src/app/algo/index.ts"] }
   },
   "include": ["src", "tests"]
 }

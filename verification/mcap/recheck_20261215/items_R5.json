@@ -1,0 +1,31 @@
+{
+ "agents_20261215-mcap/A-01": {
+  "finding": "agents_20261215-mcap, agent A, A-01, major, VERIFIED: A single wrong share-count period of 15-50 % (or exactly 50 %) is not rejected, so market cap halves for a quarter after a 2:1 split (ALDO, ASDM, SONA) or a bonus (SGER). TradingView leaves the quarter right after some splits/bonuses on the pre-split share basis while its neighbours are re-based. The M3 job accepts such a period: period_checks compares our cap with TradingView's own market_cap_basic_fq_h, which was derived from the same wrong count, so it passes; share_spikes (m3_history_job.py:104-122) only flags a count that deviates MORE than 50 % (strict >) from both neighbours, so a ratio of 0.526 (SGER) or exactly 0.500 (ALDO, ASDM, SONA) is kept. The stored market cap then halves at the period end and stays halved for the quarter, with price continuous. This is the M677 mechanism (a wrong period that passes TradingView's own check) with a threshold gap.",
+  "recheck_action": "Rerun the agent's p12/p13 probes on the dry-run plan (not the stored data until MC18 is applied): ALDO 2024-09-30, ASDM, SONA, SGER 2022-06-30 empty, not halved; look for the same mechanism in FY rows and the newest period; a rights issue (a step) keeps its values.",
+  "fix_commits": [
+   "69c5df5b"
+  ]
+ },
+ "agents_20261215-mcap/A-02": {
+  "finding": "agents_20261215-mcap, agent A, A-02, major, VERIFIED: attach_market_values is documented 'never raises' but raises on malformed quote values, and its call is outside any try, so one bad TradingView value aborts the whole daily price run. Only fetch() is inside try (price_update.py:1062-1065). The per-stock loop (daily_market_values, history_rows) is not. Original check (6) says a failed quote never fails the price run. The call at price_update.py:1646 sits before bulk_upsert_prices and outside the try at line 1713, so an exception there propagates to main_with_session_audit (except BaseException, line 1769): no prices are written for any of the ~900 symbols, and the recovery run reads the same quote again.",
+  "recheck_action": "Rerun the agent's malformed quotes (1e30 shares, 1e300 float, 1e20 close time and period end, a scalar history, a non-mapping answer) through attach_market_values and the daily run path: no exception, the prices written, the other stocks keep their values; look for other parsing outside the guard in the run.",
+  "fix_commits": [
+   "69c5df5b"
+  ]
+ },
+ "agents_20261215-mcap/A-04": {
+  "finding": "agents_20261215-mcap, agent A, A-04, major, VERIFIED: The Python-folder guard counts market-python-sandbox as run although CI runs only 2 of its 60 test files (the generated_file-marked ones). test_every_python_service_with_tests_is_run_by_a_workflow (apps/edge-bff/tests/test_cdb_ci_coverage.py:177-186) treats a folder as run when any workflow step with that working-directory contains the text 'pytest' (runs_pytest_in, line 173-174). For apps/market-python-sandbox the only such step is generated-files.yml:75-90, which runs `python -m pytest -m generated_file -q -rs`. The folder holds 60 tests/test_*.py files, 2 of which carry the generated_file mark; the other 58 (the sandbox that runs model-written Python) run in no workflow. The guard passes (6 passed locally), so M678's class (suites in no workflow) is reported closed while one remains.",
+  "recheck_action": "Run the guard on a copy where a folder is run only with -m or with a file list that leaves one out: it fails; read the first CI run of backend-tests.yml market-python-sandbox.",
+  "fix_commits": [
+   "69c5df5b",
+   "32e2b775"
+  ]
+ },
+ "errors/M716": {
+  "finding": "ERRORS M716 symptom: `npm run tripwire` failed after EXEC-MCAP M5-4 on the merged tree (\"engine_version fbc5c4564a3b5393 differs from origin/main's dd73122655a9c69e ... record the release again with --record-release\") although no Backtest formula, core or worker file differed from main: version.ts SOURCES hashes the Screener core and no record kind approves it; two merges re-recorded the indicator release record instead.",
+  "recheck_action": "In a scratch copy change a Screener core file: the tripwire fails naming --record-screener; record it; it passes; change it again: it fails; add an entry to version.ts SOURCES: the tripwire names it; run the indicator release steps of INDICATOR_BETA_TO_LIVE.md Part A in order.",
+  "fix_commits": [
+   "fd9e8f05"
+  ]
+ }
+}

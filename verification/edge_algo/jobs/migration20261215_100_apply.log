@@ -1,0 +1,19 @@
+Starting Container
+OUT {"q": "activity", "ms": 4, "part": 0, "rows": [[0, 0, 1, null]]}
+OUT {"q": "columns", "ms": 4, "part": 0, "rows": [["edge_algo_day", 34], ["edge_algo_member", 9], ["edge_algo_pick", 16]]}
+OUT {"q": "rows", "ms": 4, "part": 0, "rows": [[0, 0, 0]]}
+OUT {"q": "indexes", "ms": 4, "part": 0, "rows": [["edge_algo_day", "edge_algo_day_basis_idx, edge_algo_day_pkey"], ["edge_algo_member", "edge_algo_member_pkey"], ["edge_algo_pick", "edge_algo_pick_pkey"]]}
+OUT {"q": "table_grants", "ms": 3, "part": 0, "rows": [["edge_algo_refresher", null, false], ["market_ai_sql_reader", null, false], ["pgweb_reader", "edge_algo_day,edge_algo_member,edge_algo_pick", false], ["public", null, false], ["terminal_market_reader", "edge_algo_day,edge_algo_member,edge_algo_pick", false], ["terminal_publisher_login", "edge_algo_day,edge_algo_member,edge_algo_pick", false]]}
+OUT {"q": "function_grants", "ms": 3, "part": 0, "rows": [["edge_algo_refresher", "public.refresh_edge_algo"], ["market_ai_sql_reader", null], ["pgweb_reader", "public.edge_algo_return_basis,public.edge_algo_tag"], ["public", null], ["terminal_market_reader", "public.edge_algo_return_basis,public.edge_algo_tag"], ["terminal_publisher_login", "public.edge_algo_return_basis,public.edge_algo_tag,public.refresh_edge_algo"]]}
+OUT {"q": "role", "ms": 3, "part": 0, "rows": [["edge_algo_refresher", false, true, "terminal_publisher_login"]]}
+OUT {"q": "functions", "ms": 4, "part": 0, "rows": [["edge_algo_return_basis()", false, "postgres"], ["edge_algo_tag(double precision,double precision,boolean)", false, "postgres"], ["edge_algo_ticker(text,date,date)", false, "postgres"], ["refresh_edge_algo(date,text,jsonb,text[])", true, "postgres"]]}
+JOB_DECLARED db_long_job
+MIG APPLY 20261215_100_edge_algo.sql sha256=b356fa6b2c1250f1f5737f6e6fd06a99233be61de490ca191cb3ef2c8d5378e1
+OUT {"q": "user_runs", "ms": 4, "part": 0, "rows": [[0, 0]]}
+OUT {"q": "catalog", "ms": 3, "part": 0, "rows": [[3, 59, "PARTIAL"]]}
+OUT {"q": "reader_reads", "ms": 3, "part": 0, "rows": [[0]]}
+OUT {"q": "pgweb_reads", "ms": 4, "part": 0, "rows": [[0]]}
+ERR {"q": "ai_refused_expected", "error": "InsufficientPrivilege: permission denied for table edge_algo_day"}
+ERR {"q": "reader_refresh_refused_expected", "error": "InsufficientPrivilege: permission denied for function refresh_edge_algo"}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

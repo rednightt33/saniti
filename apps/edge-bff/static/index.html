@@ -9985,6 +9985,26 @@ html.dark .side-nav>button:hover,html.dark .side-nav .side-actions>button:hover,
 .side-nav>button.active,.side-nav .side-actions>button.active{background:var(--sel,var(--secondary));color:var(--text,var(--foreground))}
 .side-nav>button.active::before{content:"";position:absolute;left:-8px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--text,var(--foreground))}
 .side-nav>button:focus-visible,.side-nav .side-actions>button:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+/* EXEC-TERMINAL-ALERTS A8: the Alerts tab's red dot while a firing is unread; the alert notifications at the bottom right,
+   each until closed, the newest first, three at most and "+N more" (UD326 box 10) */
+.side-nav>button.has-new::after{content:"";position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--red,#df454a);box-shadow:0 0 0 2px var(--surface,#fff)}
+.edge-alert-toasts{position:fixed;right:16px;bottom:16px;z-index:90;display:flex;flex-direction:column;gap:8px;width:min(344px,calc(100vw - 32px));pointer-events:none}
+.edge-alert-toast,.edge-alert-more{pointer-events:auto}
+/* UD343 (ALERTS_MOCKUP box 10, the user 2026-12-17: "ikuti mockup untuk semua item"): a white card with the alarm icon,
+   the ticker, interval and the alert's name, its message, the date of the data it read, and Open chart */
+.edge-alert-toast{display:grid;grid-template-columns:28px minmax(0,1fr) 24px;column-gap:10px;background:var(--surface,#fff);color:var(--text,#141414);border:1px solid var(--border,#eaeaea);border-radius:12px;padding:12px;box-shadow:0 8px 24px rgb(0 0 0 / .12);font-size:13px;line-height:1.4}
+.eat-ic{grid-row:1 / span 3;width:28px;height:28px;padding:0;display:grid;place-items:center;border-radius:14px;background:#171717;color:#fff}
+.eat-ic svg{display:block}
+.eat-top{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eat-x{grid-column:3;grid-row:1;width:24px;height:24px;padding:0;margin:-4px -4px 0 0;display:grid;place-items:center;border:0;border-radius:6px;background:none;color:var(--text-3,#6b6b6b);font-size:16px;line-height:1;cursor:pointer}
+.eat-x:hover{background:var(--hover,#f2f2f2);color:var(--text,#141414)}
+.eat-m{grid-column:2 / span 2;margin-top:2px;color:var(--text-2,#3d3d3d);font-size:12px;line-height:1.45;font-variant-numeric:tabular-nums}  /* ALERTS_MOCKUP box 10 (ERRORS M911): the mockup's .toast .d */
+.eat-a{grid-column:2 / span 2;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.eat-d{min-width:0;font-size:11.5px;color:var(--text-3,#6b6b6b)}  /* ERRORS M847: the date of the data the firing read */
+.eat-a button{flex:none;height:28px;padding:0 10px;border:1px solid var(--border,#eaeaea);border-radius:8px;background:var(--surface,#fff);color:var(--text,#141414);font:inherit;font-size:12px;font-weight:500;cursor:pointer}
+.eat-a button:hover{background:var(--hover,#f2f2f2)}
+.edge-alert-more{align-self:flex-end;height:28px;padding:0 12px;border:1px solid var(--border,#eaeaea);border-radius:14px;background:var(--surface,#fff);color:var(--text,#141414);font:inherit;font-size:12px;cursor:pointer;box-shadow:0 4px 12px rgb(0 0 0 / .08)}
+.eat-x:focus-visible,.eat-a button:focus-visible,.edge-alert-more:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
 .app>main{margin-left:56px}
 /* option 1: the Terminal page without the EDGE bar; the menu runs the full height with the logo and the account */
 .app.slim-top .side-nav{top:0}
@@ -10624,7 +10644,10 @@ html .app .conversation-panel .mini-tabs button.active{background:var(--surface)
 html.dark .app .monitor-layout .conversation-panel .mini-tabs{background:var(--hover);}
 html.dark .app .monitor-layout .conversation-panel .mini-tabs button{color:var(--text-3);}
 html.dark .app .monitor-layout .conversation-panel .mini-tabs button:hover{background:var(--sel);color:var(--text);}
-html.dark .app .monitor-layout .conversation-panel .mini-tabs button.active{background:var(--sel);color:var(--text);box-shadow:0 3px 10px rgba(0,0,0,.33),0 1px 3px rgba(0,0,0,.2);}
+/* EXEC-REFINE-17DEC RF4 (the user 2026-12-17: "dark theme selectornya tdk visible / buat jd fillnya putih?"): in the dark theme
+   the chosen mini tab fills with the theme's ink and its text takes --surface, as the design system's segmented control
+   (edge-canonical.css decision 3, dark): --sel #232323 on the #1c1c1c track could hardly be told from it */
+html.dark .app .conversation-panel .mini-tabs button.active,html.dark .app .monitor-layout .conversation-panel .mini-tabs button.active{background:var(--text);color:var(--surface);box-shadow:none;}
 html .app .conversation-panel .mini-tabs button.active::after{display:none;}
 html .app .conversation-panel>.btn.primary{height:var(--h-md);min-height:0;padding:0 var(--s-6);gap:var(--s-3);border:1px solid var(--text);border-radius:var(--r-md);background:var(--text);color:var(--surface);font-size:var(--t-title);font-weight:500;line-height:normal;box-shadow:none;}
 html .app .conversation-panel>.btn.primary:hover:not(:disabled){border-color:transparent;box-shadow:var(--shadow);}
@@ -11359,7 +11382,10 @@ html .app .ws-q input,html .app .ws-q input:focus,html .app .ws-q input:focus-vi
 .ws-chips{display:flex;flex-wrap:wrap;gap:6px}
 .ws-rc{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);font:500 12.5px/normal var(--sans);cursor:pointer;box-shadow:none}
 .ws-rc:hover{box-shadow:var(--shadow);border-color:transparent}
-.ws-rc .ws-ic,.ws-rc .ws-ic svg{width:14px;height:14px}
+/* EXEC-TERMINAL-REFINE R8: a 16 px icon box on every chip, a Terminal entry's issuer logo or the page's 14 px icon in it,
+   so a logo that comes or fails moves nothing */
+.ws-rc .ws-ic{width:16px;height:16px}.ws-rc .ws-ic svg{width:14px;height:14px}
+.ws-rc-logo{display:block;width:16px;height:16px;border-radius:50%;object-fit:contain;background:#fff;border:1px solid var(--border);box-sizing:border-box}
 .ws-rc b{font-weight:600}
 .ws-ago{color:var(--text-3);font-weight:400;font-size:11.5px}
 .ws-none{font-size:12.5px;color:var(--text-3)}

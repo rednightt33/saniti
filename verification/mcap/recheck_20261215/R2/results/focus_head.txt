@@ -1,0 +1,4 @@
+dist-smoke-r2 1440 click {"min":"400","max":"10","head":"· 1–10T","focusAfterLeaving":"capmin"}
+dist-smoke-r2 1440 tab {"min":"400","max":"10","head":"· 1–10T","focusAfterLeaving":"capmin"}
+dist-smoke-r2 390 click {"min":"400","max":"10","head":"· 1–10T","focusAfterLeaving":"capmin"}
+dist-smoke-r2 390 tab {"min":"400","max":"10","head":"· 1–10T","focusAfterLeaving":"capmin"}

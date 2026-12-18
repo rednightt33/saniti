@@ -1,0 +1,39 @@
+{
+ "mode": "DRYRUN",
+ "migrations": [
+  "20261215_052_edge_bff_backtest_admin_only.sql",
+  "20261215_053_edge_bff_default_plan_intraday.sql"
+ ],
+ "probes": [
+  [
+   "plans_backtest",
+   null,
+   "SELECT p.plan_key, p.is_default, p.for_guests, count(*) FILTER (WHERE c.capability_key LIKE 'backtest.%') AS backtest, count(*) FILTER (WHERE c.capability_key = '*') AS star FROM edge_bff.plans p LEFT JOIN edge_bff.plan_capabilities c USING (plan_key) GROUP BY 1, 2, 3 ORDER BY 1"
+  ],
+  [
+   "terminal_datasets",
+   null,
+   "SELECT p.plan_key, c.value::text FROM edge_bff.plans p JOIN edge_bff.plan_capabilities c USING (plan_key) WHERE c.capability_key = 'terminal.dataset' ORDER BY 1"
+  ],
+  [
+   "backtest_capabilities_kept",
+   null,
+   "SELECT count(*) FROM edge_bff.capabilities WHERE capability_key LIKE 'backtest.%'"
+  ],
+  [
+   "overrides_backtest",
+   null,
+   "SELECT count(*) FROM edge_bff.user_capability_overrides WHERE capability_key LIKE 'backtest.%'"
+  ],
+  [
+   "backtest_jobs_kept",
+   null,
+   "SELECT count(*) FROM edge_bff.backtest_jobs"
+  ],
+  [
+   "users",
+   null,
+   "SELECT count(*) FROM edge_bff.users"
+  ]
+ ]
+}

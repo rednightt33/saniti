@@ -143,7 +143,7 @@ export function sortTh(keys: M.SortKey[], key: string, lab: string, cl = '', tip
   const mk = sortMark(M.sortKeys(keys, o.def ?? null), key), on = !!mk, tg = o.tag || 'th';
   return `<${tg} class="${cl}${on ? ' on' : ''}" data-k="${esc(key)}" role="button" tabindex="0" title="${esc((tip ? tip + DOT : '') + W.sort.tip)}" aria-sort="${on ? (mk.includes('▲') ? 'ascending' : 'descending') : 'none'}">${lab}${on ? `<wbr><span class="sk">${mk.trim()}</span>` : ''}</${tg}>`;
 }
-/** T9 as the Leaderboard's tables: "Sorted by X ↓, then Y ↑ · Clear sort" with two keys or more, "Clear sort" alone with one
+/** T9 as the Leaderboard's tables: "Ranked by X ↓ + Y ↑ · Clear sort" with two keys or more, "Clear sort" alone with one
     (Clear sort gives the default order back); the
     default order named when the table shows it and has a note for it (N07) */
 export function sortLine(keys: M.SortKey[], lab: (k: string) => string, defNote = '') {

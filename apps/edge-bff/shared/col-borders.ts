@@ -2,8 +2,8 @@
    atas sampai bawah instead of kolom header saja"; "3A --> masukan ke page interaction, tapi hanya table yang kolomnya bisa
    di resize dan harus berdasarkan persetujuan user"): a table whose columns can be resized is resized by dragging a
    column's border anywhere over the table's visible height, the header included, not by a handle in the header alone.
-   Under the pointer and while dragged the border is black with a soft shadow, as the multi-chart Terminal's borders
-   between charts (UD247). A double-click gives the column its default width back. UI_TABLES_LAYOUT.md rule T12; which
+   Under the pointer and while dragged the border is a plain 1 px ink line without a shadow (UD404, EXEC-REFINE-17DEC RF17),
+   as the multi-chart Terminal's borders between charts. A double-click gives the column its default width back. UI_TABLES_LAYOUT.md rule T12; which
    tables have resizable columns is the user's decision, table by table (its compliance table lists them).
 
    One layer of handles in the table's scroll box, sticky at the box's top (so the handles stay over the visible rows when

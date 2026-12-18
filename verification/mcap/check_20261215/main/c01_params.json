@@ -1,0 +1,56 @@
+{
+"mode": "APPLY",
+"migrations": [],
+"probes": [
+[
+"names_overview",
+null,
+"WITH RECURSIVE pub AS (SELECT p.oid, p.proname, p.prosrc FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'public'), dep(oid) AS (SELECT f.oid FROM pub AS f WHERE f.proname IN ('overview_stock_size') UNION SELECT c.oid FROM dep JOIN pub AS f ON f.oid = dep.oid JOIN pub AS c ON f.prosrc ~ ('\\m' || c.proname || '\\s*\\(')) SELECT p.oid::regprocedure::text FROM dep JOIN pub AS p ON p.oid = dep.oid ORDER BY 1"
+],
+[
+"names_sector_w",
+null,
+"WITH RECURSIVE pub AS (SELECT p.oid, p.proname, p.prosrc FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'public'), dep(oid) AS (SELECT f.oid FROM pub AS f WHERE f.proname IN ('feature_08_weight', 'overview_stock_size') UNION SELECT c.oid FROM dep JOIN pub AS f ON f.oid = dep.oid JOIN pub AS c ON f.prosrc ~ ('\\m' || c.proname || '\\s*\\(')) SELECT p.oid::regprocedure::text FROM dep JOIN pub AS p ON p.oid = dep.oid ORDER BY 1"
+],
+[
+"names_traded",
+null,
+"WITH RECURSIVE pub AS (SELECT p.oid, p.proname, p.prosrc FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'public'), dep(oid) AS (SELECT f.oid FROM pub AS f WHERE f.proname IN ('stock_traded_value_20d') UNION SELECT c.oid FROM dep JOIN pub AS f ON f.oid = dep.oid JOIN pub AS c ON f.prosrc ~ ('\\m' || c.proname || '\\s*\\(')) SELECT p.oid::regprocedure::text FROM dep JOIN pub AS p ON p.oid = dep.oid ORDER BY 1"
+],
+[
+"names_broker",
+null,
+"WITH RECURSIVE pub AS (SELECT p.oid, p.proname, p.prosrc FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'public'), dep(oid) AS (SELECT f.oid FROM pub AS f WHERE f.proname IN ('feature_09_aggregate', 'feature_09_positions', 'feature_09_sessions', 'feature_09_stock_days', 'feature_09_stock_figures', 'feature_09_universe', 'feature_09_walk_step', 'refresh_feature_09') UNION SELECT c.oid FROM dep JOIN pub AS f ON f.oid = dep.oid JOIN pub AS c ON f.prosrc ~ ('\\m' || c.proname || '\\s*\\(')) SELECT p.oid::regprocedure::text FROM dep JOIN pub AS p ON p.oid = dep.oid ORDER BY 1"
+],
+[
+"md5_overview",
+null,
+"SELECT (WITH RECURSIVE pub AS (SELECT p.oid, p.proname, p.prosrc FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'public'), dep(oid) AS (SELECT f.oid FROM pub AS f WHERE f.proname IN ('overview_stock_size') UNION SELECT c.oid FROM dep JOIN pub AS f ON f.oid = dep.oid JOIN pub AS c ON f.prosrc ~ ('\\m' || c.proname || '\\s*\\(')) SELECT md5(coalesce(string_agg(p.oid::regprocedure::text || ':' || md5(p.prosrc), ',' ORDER BY p.oid::regprocedure::text), '')) FROM dep JOIN pub AS p ON p.oid = dep.oid)"
+],
+[
+"md5_sector_w",
+null,
+"SELECT (WITH RECURSIVE pub AS (SELECT p.oid, p.proname, p.prosrc FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'public'), dep(oid) AS (SELECT f.oid FROM pub AS f WHERE f.proname IN ('feature_08_weight', 'overview_stock_size') UNION SELECT c.oid FROM dep JOIN pub AS f ON f.oid = dep.oid JOIN pub AS c ON f.prosrc ~ ('\\m' || c.proname || '\\s*\\(')) SELECT md5(coalesce(string_agg(p.oid::regprocedure::text || ':' || md5(p.prosrc), ',' ORDER BY p.oid::regprocedure::text), '')) FROM dep JOIN pub AS p ON p.oid = dep.oid)"
+],
+[
+"md5_traded",
+null,
+"SELECT (WITH RECURSIVE pub AS (SELECT p.oid, p.proname, p.prosrc FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'public'), dep(oid) AS (SELECT f.oid FROM pub AS f WHERE f.proname IN ('stock_traded_value_20d') UNION SELECT c.oid FROM dep JOIN pub AS f ON f.oid = dep.oid JOIN pub AS c ON f.prosrc ~ ('\\m' || c.proname || '\\s*\\(')) SELECT md5(coalesce(string_agg(p.oid::regprocedure::text || ':' || md5(p.prosrc), ',' ORDER BY p.oid::regprocedure::text), '')) FROM dep JOIN pub AS p ON p.oid = dep.oid)"
+],
+[
+"md5_broker",
+null,
+"SELECT (WITH RECURSIVE pub AS (SELECT p.oid, p.proname, p.prosrc FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'public'), dep(oid) AS (SELECT f.oid FROM pub AS f WHERE f.proname IN ('feature_09_aggregate', 'feature_09_positions', 'feature_09_sessions', 'feature_09_stock_days', 'feature_09_stock_figures', 'feature_09_universe', 'feature_09_walk_step', 'refresh_feature_09') UNION SELECT c.oid FROM dep JOIN pub AS f ON f.oid = dep.oid JOIN pub AS c ON f.prosrc ~ ('\\m' || c.proname || '\\s*\\(')) SELECT md5(coalesce(string_agg(p.oid::regprocedure::text || ':' || md5(p.prosrc), ',' ORDER BY p.oid::regprocedure::text), '')) FROM dep JOIN pub AS p ON p.oid = dep.oid)"
+],
+[
+"old_broker",
+null,
+"SELECT md5(string_agg(p.proname || ':' || md5(p.prosrc), ',' ORDER BY p.proname)) FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.proname = ANY(ARRAY['feature_09_universe','feature_09_sessions','feature_09_walk_step','feature_09_positions','feature_09_stock_days','feature_09_stock_figures','feature_09_aggregate','refresh_feature_09'])"
+],
+[
+"n_public",
+null,
+"SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public'"
+]
+]
+}

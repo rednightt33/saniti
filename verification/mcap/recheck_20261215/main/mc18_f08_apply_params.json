@@ -1,0 +1,3 @@
+{"mode": "APPLY", "from": "2021-01-25", "large_write": true,
+ "check_dates": ["2021-06-30", "2022-06-30", "2022-12-30", "2023-12-29", "2024-09-30", "2026-03-31", "2026-09-30", "2026-12-14"],
+ "note": "EXEC-MCAP MC18 (the user 2026-12-15: 'Setuju untuk MC18-MC20 ... di benarkan sesuai advice'): Feature 08 recomputed on the market caps after the history rewrite of 51 stocks (job mc18_write), the validator on dates of the rewritten periods"}

@@ -11,7 +11,7 @@ const btn = () => document.querySelector('#resTools [data-act="cols"]') as HTMLE
 
 function render() {
   // the page's own columns (LOCAL_COLUMNS, from the row) first, then the worker's
-  const all: ExtraColumnDef[] = [...LOCAL_COLUMNS.map(c => ({ ...c, short:c.label, unit:null, format:'raw' as const, params:{}, paramText:'from the stock list', unavailable:null })), ...availableColumns()], shown = chosenColumns(), ql = q.trim().toLowerCase();
+  const all: ExtraColumnDef[] = [...LOCAL_COLUMNS.map(c => ({ ...c, unit:null, format:'raw' as const, params:{}, paramText:'from the stock list', unavailable:c.unavailable?.() ?? null })), ...availableColumns()], shown = chosenColumns(), ql = q.trim().toLowerCase();
   const rows = all.filter(c => !ql || `${c.label} ${c.short} ${c.group}`.toLowerCase().includes(ql));
   const groups = [...new Set(rows.map(c => c.group))];
   const list = !all.length ? `<p class="colpop-e">No extra column can be added yet.</p>`

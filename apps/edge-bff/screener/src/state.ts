@@ -25,7 +25,7 @@ export const LIST_KEYS = ['sectors_in', 'sectors_out', 'industries_in', 'industr
 const noLists = () => ({ indices_in:[] as string[], indices_out:[] as string[], groups_in:[] as string[], groups_out:[] as string[] });
 
 export type Source = null | { kind: 'preset'; id: string } | { kind: 'saved'; item_id: string; revision: number };
-export type SortKey = 'match' | 'sym' | 'last' | 'd1' | 'adv' | `c:${string}`;
+export type SortKey = 'match' | 'sym' | 'last' | 'd1' | 'adv' | 'cap' | `c:${string}`;
 /** EXEC-UI-CONSISTENCY 1A (UI_TABLES_LAYOUT.md T9, multiple): the table's sort keys in order (shared/table-sort.ts); none =
     the default order, matches first by conditions met (DEFAULT_SORT, whose mark the Met header shows) */
 export type TableSort = ColSort[];
@@ -58,13 +58,15 @@ export const S: PageState = {
 export interface Row {
   ticker: string; name: string | null; sector: string | null; industry: string | null;
   last: number | null; chg_1d_pct: number | null; adv20_idr: number | null;
+  /** EXEC-MCAP M5-4: market cap (Rp) at the evaluation date; null without one (a worker before the mcap file) */
+  market_cap: number | null;
   status: 'match' | 'near' | 'universe'; met: number; need: number; remarks: ResultRow['remarks']; cells: ResultRow['cells'];
   stale: boolean; last_bar_date: string;
 }
 export const rowOfUniverse = (u: UniverseRow): Row => ({ ticker:u.ticker, name:companyName(u.name), sector:u.sector, industry:u.industry, last:u.last,
-  chg_1d_pct:u.chg_1d_pct, adv20_idr:u.adv20_idr, status:'universe', met:0, need:0, remarks:u.remarks, cells:[], stale:u.stale, last_bar_date:u.last_bar });
+  chg_1d_pct:u.chg_1d_pct, adv20_idr:u.adv20_idr, market_cap:u.cap ?? null, status:'universe', met:0, need:0, remarks:u.remarks, cells:[], stale:u.stale, last_bar_date:u.last_bar });
 export const rowOfResult = (r: ResultRow): Row => ({ ticker:r.ticker, name:companyName(r.name), sector:r.sector, industry:r.industry, last:r.last,
-  chg_1d_pct:r.chg_1d_pct, adv20_idr:r.adv20_idr, status:r.status, met:r.met, need:r.need, remarks:r.remarks, cells:r.cells, stale:r.stale, last_bar_date:r.last_bar_date });
+  chg_1d_pct:r.chg_1d_pct, adv20_idr:r.adv20_idr, market_cap:r.market_cap ?? null, status:r.status, met:r.met, need:r.need, remarks:r.remarks, cells:r.cells, stale:r.stale, last_bar_date:r.last_bar_date });
 
 /** The current result the table shows (the prototype's R). */
 export interface Result {

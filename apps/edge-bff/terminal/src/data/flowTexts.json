@@ -1,0 +1,477 @@
+{
+ "schema_version": 1,
+ "generated_by": "scripts/build_flow_registry.py",
+ "about": "EXEC-TERMINAL-REFINE R7: the Terminal's texts of each Flow indicator: `list`, the line of the indicator list; `meaning`, the templates of the settings dialog's \"Arti angka ini\" (filled by src/data/flowMeaning.ts). The definition is flowRegistry.json `tip`.",
+ "indicators": {
+  "FL01": {
+   "list": "Rata-rata lot per transaksi beli (atau jual) dari broker pilihan Anda.",
+   "how": "sided",
+   "facts": "sided",
+   "meaning": {
+    "topn": "{v} artinya setiap transaksi {noun} oleh {N} broker dengan {rank} terbesar {rank_when} ({codes}) rata-rata berisi {v} {period}, di market board {board} ({investor}). Makin besar angkanya, makin besar order yang mereka pasang per transaksi.",
+    "selected": "{v} artinya setiap transaksi {noun} oleh {brokers} rata-rata berisi {v} {period}, di market board {board} ({investor}). Makin besar angkanya, makin besar order yang mereka pasang per transaksi."
+   }
+  },
+  "FL02": {
+   "list": "Rata-rata nilai Rupiah per transaksi beli (atau jual) dari broker pilihan Anda.",
+   "how": "sided",
+   "facts": "sided",
+   "meaning": {
+    "topn": "{v} artinya setiap transaksi {noun} oleh {N} broker dengan {rank} terbesar {rank_when} ({codes}) rata-rata bernilai {v} {period}, di market board {board} ({investor}). Makin besar angkanya, makin besar uang yang mereka pakai per transaksi.",
+    "selected": "{v} artinya setiap transaksi {noun} oleh {brokers} rata-rata bernilai {v} {period}, di market board {board} ({investor}). Makin besar angkanya, makin besar uang yang mereka pakai per transaksi."
+   }
+  },
+  "FL03": {
+   "list": "Persentase lot beli (atau jual) yang berasal dari broker pilihan Anda.",
+   "how": "sided",
+   "facts": "sided",
+   "meaning": {
+    "topn": "{v} artinya {v} dari semua lot yang {side_pass} {period} di market board {board} ({investor}) {side_pass} oleh {N} broker dengan {rank} terbesar {rank_when} ({codes}). Makin tinggi angkanya, makin besar porsi {noun} yang terpusat di broker-broker teratas itu.",
+    "selected": "{v} artinya {brokers} {side_act} {v} dari semua lot yang {side_pass} {period} di market board {board} ({investor}). Makin tinggi angkanya, makin besar porsi {noun} yang terpusat di broker pilihan Anda."
+   }
+  },
+  "FL04": {
+   "list": "Persentase jumlah transaksi beli (atau jual) yang berasal dari broker pilihan Anda.",
+   "how": "sided",
+   "facts": "sided",
+   "meaning": {
+    "topn": "{v} artinya {v} dari semua transaksi {noun} {period} di market board {board} ({investor}) dilakukan oleh {N} broker dengan {rank} terbesar {rank_when} ({codes}). Bila porsi transaksinya lebih kecil dari porsi lotnya (Share · Volume), mereka bertransaksi dalam ukuran besar.",
+    "selected": "{v} artinya {v} dari semua transaksi {noun} {period} di market board {board} ({investor}) dilakukan oleh {brokers}. Bila porsi transaksinya lebih kecil dari porsi lotnya (Share · Volume), mereka bertransaksi dalam ukuran besar."
+   }
+  },
+  "FL05": {
+   "list": "Ukuran transaksi broker pilihan Anda dibanding rata-rata semua broker (1 = sama besar).",
+   "how": "sided",
+   "facts": "sided",
+   "meaning": {
+    "topn": "{v} artinya setiap transaksi {noun} oleh {N} broker dengan {rank} terbesar {rank_when} ({codes}) rata-rata {v_num} kali ukuran transaksi {noun} semua broker {period}, di market board {board} ({investor}). Di atas 1 berarti mereka memasang order lebih besar dari rata-rata pasar, di bawah 1 lebih kecil.",
+    "selected": "{v} artinya setiap transaksi {noun} oleh {brokers} rata-rata {v_num} kali ukuran transaksi {noun} semua broker {period}, di market board {board} ({investor}). Di atas 1 berarti mereka memasang order lebih besar dari rata-rata pasar, di bawah 1 lebih kecil."
+   }
+  },
+  "FL06": {
+   "list": "Ukuran rata-rata transaksi beli dibanding transaksi jual dari broker pilihan Anda.",
+   "main": "ratio",
+   "meaning": {
+    "topn": "{v} artinya transaksi beli {N} broker dengan {rank} terbesar {rank_when} ({codes}) rata-rata {v_num} kali ukuran transaksi jual mereka {period}, di market board {board} ({investor}). Di atas 1 berarti mereka membeli dengan order lebih besar daripada saat menjual, di bawah 1 sebaliknya.",
+    "selected": "{v} artinya transaksi beli {brokers} rata-rata {v_num} kali ukuran transaksi jual mereka {period}, di market board {board} ({investor}). Di atas 1 berarti mereka membeli dengan order lebih besar daripada saat menjual, di bawah 1 sebaliknya."
+   }
+  },
+  "FL07": {
+   "list": "Persentase seluruh lot saham ini yang dibeli oleh broker pilihan Anda.",
+   "meaning": {
+    "topn": "{v} artinya {N} broker dengan {rank} terbesar {rank_when} ({codes}) membeli {v} dari semua lot yang diperdagangkan {period} di market board {board} ({denom}). Pembelian mereka yang dihitung hanya transaksi {investor}.",
+    "selected": "{v} artinya {brokers} membeli {v} dari semua lot yang diperdagangkan {period} di market board {board} ({denom}). Pembelian mereka yang dihitung hanya transaksi {investor}."
+   }
+  },
+  "FL08": {
+   "list": "Seberapa besar ukuran transaksi hari ini dibanding riwayat saham ini sendiri, skala 0-100.",
+   "how": "side_one",
+   "facts": "sided",
+   "meaning": {
+    "topn": "{v} artinya ukuran transaksi {noun} {N} broker dengan {rank} terbesar {rank_when} ({codes}) {period} lebih besar dari sekitar {v}% hari dalam {baseline} hari sebelumnya, di market board {board} ({investor}). Di atas 90 berarti transaksinya luar biasa besar untuk saham ini.",
+    "selected": "{v} artinya ukuran transaksi {noun} {brokers} {period} lebih besar dari sekitar {v}% hari dalam {baseline} hari sebelumnya, di market board {board} ({investor}). Di atas 90 berarti transaksinya luar biasa besar untuk saham ini."
+   }
+  },
+  "FL09": {
+   "list": "Tanda di candle saat broker pilihan Anda membeli dalam ukuran besar dan beli bersih.",
+   "how": "flag",
+   "meaning": {
+    "topn": "Tanda {period} artinya {N} broker dengan {rank} terbesar {rank_when} ({codes}) memenuhi semua syarat: ukuran transaksi beli lebih besar dari {pct_min}% dari {baseline} hari sebelumnya, minimal {ratio_min} kali rata-rata pasar, porsi beli minimal {part_min}% dan net buy di atas {flow_min}% nilai transaksi{imb_clause}. Ini tanda kemungkinan pembelian besar yang terarah, bukan kepastian.",
+    "selected": "Tanda {period} artinya {brokers} memenuhi semua syarat: ukuran transaksi beli lebih besar dari {pct_min}% dari {baseline} hari sebelumnya, minimal {ratio_min} kali rata-rata pasar, porsi beli minimal {part_min}% dan net buy di atas {flow_min}% nilai transaksi{imb_clause}. Ini tanda kemungkinan pembelian besar yang terarah, bukan kepastian.",
+    "off": "Tanpa tanda {period} artinya setidaknya satu syarat belum terpenuhi."
+   }
+  },
+  "FL10": {
+   "list": "Selisih jumlah transaksi beli dan jual broker pilihan Anda, dari -1 sampai 1.",
+   "meaning": {
+    "topn": "{v} artinya dari semua transaksi {N} broker dengan {rank} terbesar {rank_when} ({codes}) {period}, sekitar {buy_share} adalah transaksi beli dan {sell_share} transaksi jual (market board {board}, {investor}). Di atas 0 berarti mereka lebih sering membeli daripada menjual, di bawah 0 sebaliknya.",
+    "selected": "{v} artinya dari semua transaksi {brokers} {period}, sekitar {buy_share} adalah transaksi beli dan {sell_share} transaksi jual (market board {board}, {investor}). Di atas 0 berarti mereka lebih sering membeli daripada menjual, di bawah 0 sebaliknya."
+   }
+  },
+  "FL11": {
+   "list": "Net buy broker pilihan Anda sebagai persentase dari seluruh nilai transaksi saham ini.",
+   "meaning": {
+    "topn": "{v} artinya net buy {N} broker dengan {rank} terbesar {rank_when} ({codes}) {period} setara {v} dari seluruh nilai transaksi di market board {board}. Yang dihitung hanya transaksi {investor} mereka; angka negatif berarti mereka menjual bersih.",
+    "selected": "{v} artinya net buy {brokers} {period} setara {v} dari seluruh nilai transaksi di market board {board} ({investor}). Angka negatif berarti mereka menjual bersih.",
+    "all": "{v} artinya net buy semua broker untuk {investor} {period} setara {v} dari seluruh nilai transaksi di market board {board}. Positif berarti investor type itu membeli bersih, negatif menjual bersih.",
+    "change": "{c} artinya angkanya {up_down} {c_abs} poin dibanding {lag} hari sebelumnya."
+   }
+  },
+  "FL12": {
+   "list": "Persentase hari dalam periode ketika broker pilihan Anda menjadi pembeli bersih.",
+   "meaning": {
+    "topn": "{v} artinya {N} broker dengan {rank} terbesar selama {W} hari terakhir sampai {date} ({codes}) membeli bersih pada {k} dari {W} hari itu, di market board {board} ({investor}). Makin tinggi angkanya, makin konsisten mereka membeli setiap hari, bukan hanya sekali besar.",
+    "selected": "{v} artinya {brokers} membeli bersih pada {k} dari {W} hari terakhir sampai {date}, di market board {board} ({investor}). Makin tinggi angkanya, makin konsisten mereka membeli setiap hari, bukan hanya sekali besar.",
+    "all": "{v} artinya semua broker untuk {investor} membeli bersih pada {k} dari {W} hari terakhir sampai {date}, di market board {board}. Makin tinggi angkanya, makin konsisten investor type itu membeli bersih."
+   }
+  },
+  "FL13": {
+   "list": "Seberapa terpusat pembelian (atau penjualan) di sedikit broker, dari 0 sampai 1 (HHI).",
+   "how": "sided",
+   "facts": "sided",
+   "meaning": {
+    "all": "{v} artinya {noun} {period} di market board {board} ({investor}) sama terpusatnya dengan bila dibagi rata oleh sekitar {eq_n} broker. Makin mendekati 1, makin besar {noun} dikuasai segelintir broker.",
+    "topn": "{v} artinya {N} broker dengan {rank} terbesar {rank_when} ({codes}) menyumbang {v} ke HHI {noun} {period} (porsi tiap broker dalam {unit_word} dikuadratkan lalu dijumlah), di market board {board} ({investor}). Makin mendekati 1, makin besar {noun} yang terpusat di broker-broker itu.",
+    "selected": "{v} artinya {brokers} menyumbang {v} ke HHI {noun} {period} (porsi tiap broker dalam {unit_word} dikuadratkan lalu dijumlah), di market board {board} ({investor}). Makin mendekati 1, makin besar {noun} yang terpusat di broker pilihan Anda."
+   }
+  },
+  "FL14": {
+   "list": "Keterpusatan pembelian dikurangi keterpusatan penjualan (HHI beli − HHI jual).",
+   "main": "asym",
+   "facts": "both_sides",
+   "meaning": {
+    "all": "{v} artinya {period}, pembelian di market board {board} ({investor}) {dir} daripada penjualan, dengan selisih HHI {v_abs}. Makin jauh dari 0, makin besar beda keterpusatan kedua sisi.",
+    "topn": "{v} artinya {period}, porsi {N} pembeli dengan {rank_buy} terbesar ({codes_buy}) di sisi beli {dir} daripada porsi {N} penjual dengan {rank_sell} terbesar ({codes_sell}) di sisi jual, di market board {board} ({investor}). Positif berarti pembeli teratas lebih menguasai pembelian daripada penjual teratas menguasai penjualan.",
+    "selected": "{v} artinya {period}, porsi {brokers} di sisi beli {dir} daripada porsi mereka di sisi jual, di market board {board} ({investor}). Positif berarti mereka lebih menguasai pembelian daripada penjualan."
+   }
+  },
+  "FL15": {
+   "list": "Persentase pembelian yang dikuasai N broker dengan pembelian (gross buy) terbesar.",
+   "facts": "gross_top",
+   "meaning": {
+    "all": "{v} artinya {N} broker dengan gross buy terbesar ({codes}) membeli {v} dari semua pembelian {period} (dihitung dalam {unit_word}), di market board {board} ({investor}). Makin tinggi angkanya, makin terpusat pembelian di segelintir broker.",
+    "all_even": "{v} artinya porsi {N} broker dengan gross buy terbesar ({codes}) {period} adalah {v_abs} poin {above_below} porsi wajarnya bila {k} broker pembeli membeli sama banyak (market board {board}, {investor}). Positif berarti pembelian lebih terpusat daripada pembagian rata."
+   }
+  },
+  "FL16": {
+   "list": "Persentase net buy yang berasal dari N broker dengan net buy terbesar.",
+   "facts": "net_top",
+   "meaning": {
+    "all": "{v} artinya {N} broker dengan net buy terbesar ({codes}) menyumbang {v} dari total net buy semua pembeli bersih {period}, di market board {board} ({investor}, dihitung dalam {unit_word}). Makin tinggi angkanya, makin terpusat beli bersih di segelintir broker.",
+    "all_even": "{v} artinya porsi {N} broker dengan net buy terbesar ({codes}) {period} adalah {v_abs} poin {above_below} porsi wajarnya bila {k} pembeli bersih membeli sama banyak (market board {board}, {investor}). Positif berarti beli bersih lebih terpusat daripada pembagian rata."
+   }
+  },
+  "FL17": {
+   "list": "Harga rata-rata pembelian broker pilihan Anda selama beberapa hari terakhir (VWAP).",
+   "meaning": {
+    "topn": "{v} artinya {N} broker dengan {rank} terbesar selama {W} hari terakhir sampai {date} ({codes}) membeli rata-rata di harga {v} per saham, di market board {board} ({investor}). Bila harga sekarang di atas angka ini, pembelian mereka dalam periode itu rata-rata sedang untung.",
+    "selected": "{v} artinya {brokers} membeli rata-rata di harga {v} per saham selama {W} hari terakhir sampai {date}, di market board {board} ({investor}). Bila harga sekarang di atas angka ini, pembelian mereka dalam periode itu rata-rata sedang untung."
+   }
+  },
+  "FL18": {
+   "list": "Harga rata-rata pembelian broker pilihan Anda sejak tanggal awal yang dipilih (VWAP).",
+   "facts": "frozen",
+   "meaning": {
+    "topn": "{v} artinya {N} broker dengan {rank} terbesar dari {anchor} sampai {last_date} ({codes}) membeli rata-rata di harga {v} per saham dari {anchor} sampai {date}, di market board {board} ({investor}). Bila harga sekarang di atas angka ini, pembelian mereka sejak {anchor} rata-rata sedang untung.",
+    "selected": "{v} artinya {brokers} membeli rata-rata di harga {v} per saham dari {anchor} sampai {date}, di market board {board} ({investor}). Bila harga sekarang di atas angka ini, pembelian mereka sejak {anchor} rata-rata sedang untung."
+   }
+  },
+  "FL19": {
+   "list": "Perkiraan harga modal rata-rata dari posisi yang masih dipegang broker pilihan Anda.",
+   "facts": "frozen",
+   "meaning": {
+    "topn": "{v} artinya {N} broker dengan {rank} terbesar dari {anchor} sampai {last_date} ({codes}) diperkirakan masih memegang posisi bersih dengan harga modal rata-rata {v} per saham pada {date}, di market board {board} ({investor}). Bila harga sekarang di atas angka ini, posisi itu diperkirakan sedang untung.",
+    "selected": "{v} artinya {brokers} diperkirakan masih memegang posisi bersih dengan harga modal rata-rata {v} per saham pada {date}, dihitung sejak {anchor}, di market board {board} ({investor}). Bila harga sekarang di atas angka ini, posisi itu diperkirakan sedang untung.",
+    "nopos": "Tanpa nilai pada {date} artinya posisi bersih mereka sejak {anchor} sedang 0 atau negatif, jadi tidak ada harga modal."
+   }
+  },
+  "FL20": {
+   "list": "Jarak harga penutupan dari perkiraan harga modal broker pilihan Anda, dalam persen.",
+   "facts": "frozen",
+   "meaning": {
+    "topn": "{v} artinya harga penutupan {date} berada {v_abs} {above_below} perkiraan harga modal {N} broker dengan {rank} terbesar sejak {anchor} ({codes}), di market board {board} ({investor}). Positif berarti posisi mereka diperkirakan sedang untung, negatif sedang rugi.",
+    "selected": "{v} artinya harga penutupan {date} berada {v_abs} {above_below} perkiraan harga modal {brokers} sejak {anchor}, di market board {board} ({investor}). Positif berarti posisi mereka diperkirakan sedang untung, negatif sedang rugi."
+   }
+  },
+  "FL21": {
+   "list": "Seberapa tinggi net buy broker pilihan Anda dibanding riwayat saham ini sendiri (0-100).",
+   "meaning": {
+    "topn": "{v} artinya {measure} {N} broker dengan {rank} terbesar {rank_when} ({codes}) {period}, dibanding nilai transaksi, lebih tinggi dari sekitar {v}% hari dalam {baseline} hari sebelumnya (market board {board}, {investor}). Di atas 90 berarti angkanya luar biasa tinggi untuk saham ini, di bawah 10 luar biasa rendah.",
+    "selected": "{v} artinya {measure} {brokers} {period}, dibanding nilai transaksi, lebih tinggi dari sekitar {v}% hari dalam {baseline} hari sebelumnya (market board {board}, {investor}). Di atas 90 berarti angkanya luar biasa tinggi untuk saham ini, di bawah 10 luar biasa rendah.",
+    "all": "{v} artinya {measure} semua broker untuk {investor} {period}, dibanding nilai transaksi, lebih tinggi dari sekitar {v}% hari dalam {baseline} hari sebelumnya (market board {board}). Di atas 90 berarti angkanya luar biasa tinggi untuk saham ini, di bawah 10 luar biasa rendah."
+   }
+  },
+  "FL22": {
+   "list": "Persentase broker aktif yang menjadi pembeli bersih.",
+   "meaning": {
+    "all": "{v} artinya {v} dari semua broker yang aktif {period} di market board {board} ({investor}) adalah pembeli bersih. Di atas 50% berarti jumlah pembeli bersih lebih banyak daripada penjual bersih.",
+    "all_count": "{v} artinya ada {v} yang membeli bersih {period} di market board {board} ({investor}). Makin banyak broker yang membeli bersih, makin luas minat beli di saham ini."
+   }
+  },
+  "FL23": {
+   "list": "Perkiraan posisi bersih (lot atau Rupiah) tiap broker sejak candle pertama yang terlihat.",
+   "how": "broker_lines",
+   "main": "lines",
+   "facts": "none",
+   "meaning": {
+    "line": "{v} artinya dari {start} sampai {date}, {broker} {net_act} {v_abs} di market board {board} ({investor}). Garis yang naik berarti broker itu sedang menambah posisi, garis turun berarti mengurangi.",
+    "daily": "{v} artinya pada {date}, {broker} {net_act} {v_abs} di market board {board} ({investor}).",
+    "total": "{v} artinya dari {start} sampai {date}, semua broker di daftar ini bersama-sama {net_act} {v_abs} di market board {board} ({investor})."
+   }
+  },
+  "FL24": {
+   "list": "Kekuatan N pembeli bersih terbesar dibanding N penjual bersih terbesar, dalam persen.",
+   "facts": "bandar",
+   "meaning": {
+    "all": "{v} artinya {period}, net buy {N} pembeli terbesar ({codes_buy}) {more_less} net sell {N} penjual terbesar ({codes_sell}) dengan selisih setara {v_abs} dari nilai beli di market board {board} ({investor}). Positif berarti pembeli besar lebih kuat, negatif penjual besar lebih kuat."
+   }
+  },
+  "FL25": {
+   "list": "Selisih Rupiah antara net buy N pembeli terbesar dan net sell N penjual terbesar.",
+   "facts": "bandar",
+   "meaning": {
+    "all": "{v} artinya {period}, net buy {N} pembeli terbesar ({codes_buy}) {more_less} net sell {N} penjual terbesar ({codes_sell}) sebesar {v_abs}, di market board {board} ({investor}). Positif berarti pembeli besar lebih kuat, negatif penjual besar lebih kuat."
+   }
+  },
+  "FL26": {
+   "list": "Berapa hari berturut-turut broker pilihan Anda membeli bersih atau menjual bersih.",
+   "how": "streak",
+   "meaning": {
+    "all": "{v} artinya sampai {date}, semua broker untuk {investor} sudah {v_abs} berturut-turut {net_act} di market board {board}. Angka 0 berarti hari itu tidak ada beli atau jual bersih.",
+    "topn": "{v} artinya sampai {date}, {N} broker dengan {rank} terbesar dalam {W} hari terakhir ({codes}) sudah {v_abs} berturut-turut {net_act} di market board {board} ({investor}). Angka 0 berarti hari itu mereka tidak membeli atau menjual bersih.",
+    "selected": "{v} artinya sampai {date}, {brokers} sudah {v_abs} berturut-turut {net_act} di market board {board} ({investor}). Angka 0 berarti hari itu mereka tidak membeli atau menjual bersih."
+   }
+  },
+  "FL27": {
+   "list": "Tanda saat volume naik tetapi harga hampir tidak bergerak.",
+   "how": "signal",
+   "facts": "none",
+   "meaning": {
+    "on": "Tanda pada {date} artinya rata-rata volume market board Regular {recent} hari terakhir minimal {volx} kali rata-rata {baseline} hari sebelumnya, sementara harga hanya bergerak paling banyak {move}% dalam {recent} hari itu. Cek data broker untuk memastikan apakah ini akumulasi atau distribusi.",
+    "net": "Tanda Net trigger pada {date} artinya net buy {n_net} pembeli terbesar hari itu minimal {x_net} kali net sell {n_net} penjual terbesar (semua market board dan investor type).",
+    "gross": "Tanda Gross trigger pada {date} artinya total pembelian {n_gross} pembeli terbesar hari itu minimal {x_gross} kali total penjualan {n_gross} penjual terbesar (semua market board dan investor type).",
+    "off": "Tanpa tanda pada {date} artinya syarat volume atau syarat harga belum terpenuhi."
+   }
+  },
+  "FL28": {
+   "list": "Rata-rata nilai Rupiah yang diperdagangkan per hari (harga penutupan × volume).",
+   "meaning": {
+    "all": "{v} artinya selama {W} hari terakhir sampai {date}, rata-rata nilai transaksi saham ini adalah {v} per hari. Makin besar angkanya, makin mudah saham ini diperjualbelikan dalam jumlah besar."
+   }
+  },
+  "FL29": {
+   "list": "Persentase hari dalam periode ketika pembeli besar lebih kuat dari penjual besar.",
+   "meaning": {
+    "value": "{v} artinya pada {k} dari {W} hari terakhir sampai {date}, net buy {N} pembeli terbesar hari itu melebihi net sell {N} penjual terbesar dengan selisih di atas {threshold}% dari nilai beli (market board {board}, {investor}). Makin tinggi angkanya, makin sering pembeli besar menguasai hari perdagangan.",
+    "balance": "{b} artinya selama {W} hari terakhir sampai {date}, selisih net buy pembeli terbesar dan net sell penjual terbesar tiap hari, bila dijumlahkan, setara {b} dari nilai beli. Positif berarti secara keseluruhan pembeli besar lebih kuat dalam periode itu."
+   }
+  },
+  "FL30": {
+   "list": "Persentase nilai transaksi yang terjadi di market board Nego dan Cash, bukan Regular.",
+   "meaning": {
+    "all": "{v} artinya {period}, {v} dari seluruh nilai transaksi {investor} terjadi di market board Nego dan Cash. Sisanya terjadi di market board Regular."
+   }
+  },
+  "FL31": {
+   "list": "Nilai pembelian dikurangi penjualan oleh orang dalam (insider) selama periode.",
+   "meaning": {
+    "all": "{v} artinya {period}, orang dalam {net_act} saham ini senilai sekitar {v_abs}. Angka 0 biasanya berarti tidak ada laporan beli atau jual orang dalam dalam periode itu."
+   }
+  },
+  "FL32": {
+   "list": "Aktivitas hari ini dibanding rata-rata hari-hari sebelumnya (1 = biasa saja).",
+   "how": "spike",
+   "facts": "none",
+   "meaning": {
+    "all": "{v} artinya {measure_side} pada {date} di market board {board} ({investor}) adalah {v_num} kali rata-rata {baseline} hari sebelumnya. Di atas 2.5 berarti aktivitas melonjak jauh di atas biasanya."
+   }
+  },
+  "FL33": {
+   "list": "Perubahan nilai Rupiah per transaksi beberapa hari terakhir dibanding periode sebelumnya.",
+   "how": "sided",
+   "facts": "sided_day",
+   "meaning": {
+    "all": "{v} artinya nilai rata-rata per transaksi {noun} dalam {recent} hari terakhir sampai {date} {up_down} {v_abs} dibanding {baseline} hari sebelumnya, di market board {board} ({investor}). Positif berarti order {noun} makin besar.",
+    "topn": "{v} artinya nilai rata-rata per transaksi {noun} oleh {N} broker dengan {rank} terbesar tiap hari, dalam {recent} hari terakhir sampai {date}, {up_down} {v_abs} dibanding {baseline} hari sebelumnya (market board {board}, {investor}). Positif berarti order mereka makin besar.",
+    "selected": "{v} artinya nilai rata-rata per transaksi {noun} oleh {brokers} dalam {recent} hari terakhir sampai {date} {up_down} {v_abs} dibanding {baseline} hari sebelumnya, di market board {board} ({investor}). Positif berarti order mereka makin besar."
+   }
+  },
+  "FL34": {
+   "list": "Siapa yang lebih dominan membeli bersih: broker institusi atau broker ritel.",
+   "meaning": {
+    "all": "{v} artinya {period}, net buy broker institusi dikurangi net buy broker ritel setara {v} dari nilai transaksi di market board {board} ({investor}). Positif berarti institusi lebih dominan membeli bersih, negatif ritel yang lebih dominan.",
+    "change": "{c} artinya angkanya {up_down} {c_abs} poin dibanding {lag} hari sebelumnya.",
+    "band": "Batang pekat berarti nilainya di luar rentang biasa (rata-rata ± 1 simpangan baku dari {sd_len} hari sebelumnya), batang pudar berarti masih dalam rentang itu."
+   }
+  },
+  "FL35": {
+   "list": "Apakah pembeli bersih terbesar membeli terus setiap hari, atau hanya sekali besar.",
+   "facts": "top_buyer",
+   "meaning": {
+    "all": "{v} artinya {top_broker}, broker dengan net buy terbesar selama {W} hari terakhir sampai {date}, membeli bersih pada {k} dari {W} hari itu (market board {board}, {investor}). Makin tinggi angkanya, makin rutin pembeliannya."
+   }
+  },
+  "FL36": {
+   "list": "Seberapa besar broker pilihan Anda ikut dalam semua transaksi, dari sisi beli dan jual.",
+   "meaning": {
+    "topn": "{v} artinya {N} broker dengan {rank} terbesar {rank_when} ({codes}), lewat transaksi {investor}, ada di {v} dari semua sisi beli dan jual {period} di market board {board}. Makin tinggi angkanya, makin besar peran mereka dalam perdagangan saham ini.",
+    "selected": "{v} artinya {brokers} ada di {v} dari semua sisi beli dan jual {period} di market board {board} ({investor}). Makin tinggi angkanya, makin besar peran mereka dalam perdagangan saham ini.",
+    "all": "{v} artinya transaksi {investor} ada di {v} dari semua sisi beli dan jual {period} di market board {board}. Makin tinggi angkanya, makin besar peran investor type itu dalam perdagangan saham ini."
+   }
+  },
+  "FL37": {
+   "list": "Seberapa luar biasa net buy saat ini dibanding kebiasaan saham ini sendiri (0-100).",
+   "meaning": {
+    "topn": "{v} artinya net buy {N} broker dengan {rank} terbesar selama {W} hari terakhir sampai {date} ({codes}) lebih tinggi dari sekitar {v}% nilai yang sama dalam {baseline} hari sebelumnya (market board {board}, {investor}). Di atas 90 berarti luar biasa tinggi untuk saham ini, di bawah 10 luar biasa rendah.",
+    "selected": "{v} artinya net buy {brokers} selama {W} hari terakhir sampai {date} lebih tinggi dari sekitar {v}% nilai yang sama dalam {baseline} hari sebelumnya (market board {board}, {investor}). Di atas 90 berarti luar biasa tinggi untuk saham ini, di bawah 10 luar biasa rendah.",
+    "all": "{v} artinya net buy semua broker untuk {investor} selama {W} hari terakhir sampai {date} lebih tinggi dari sekitar {v}% nilai yang sama dalam {baseline} hari sebelumnya (market board {board}). Di atas 90 berarti pembelian bersih investor type itu luar biasa besar, di bawah 10 penjualan bersihnya luar biasa besar.",
+    "topn_z": "{v} artinya net buy {N} broker dengan {rank} terbesar selama {W} hari terakhir sampai {date} ({codes}) berada {v_abs} simpangan baku {above_below} rata-ratanya dalam {baseline} hari sebelumnya. Di atas 2 atau di bawah -2 tergolong luar biasa.",
+    "selected_z": "{v} artinya net buy {brokers} selama {W} hari terakhir sampai {date} berada {v_abs} simpangan baku {above_below} rata-ratanya dalam {baseline} hari sebelumnya. Di atas 2 atau di bawah -2 tergolong luar biasa.",
+    "all_z": "{v} artinya net buy semua broker untuk {investor} selama {W} hari terakhir sampai {date} berada {v_abs} simpangan baku {above_below} rata-ratanya dalam {baseline} hari sebelumnya. Di atas 2 atau di bawah -2 tergolong luar biasa."
+   }
+  },
+  "FL38": {
+   "list": "Seberapa terpusat net buy di sedikit broker, dari 0 sampai 1 (HHI).",
+   "meaning": {
+    "all": "{v} artinya net buy {period} di market board {board} ({investor}) sama terpusatnya dengan bila dibagi rata oleh sekitar {eq_n} pembeli bersih. Makin mendekati 1, makin besar beli bersih dikuasai segelintir broker.",
+    "topn": "{v} artinya {N} broker dengan {rank} terbesar {rank_when} ({codes}) menyumbang {v} ke HHI net buy {period} (porsi net buy tiap broker dikuadratkan lalu dijumlah), di market board {board} ({investor}). Makin mendekati 1, makin besar beli bersih yang terpusat di broker-broker itu.",
+    "selected": "{v} artinya {brokers} menyumbang {v} ke HHI net buy {period} (porsi net buy tiap broker dikuadratkan lalu dijumlah), di market board {board} ({investor}). Makin mendekati 1, makin besar beli bersih yang terpusat di broker pilihan Anda."
+   }
+  },
+  "FL39": {
+   "list": "Jarak harga penutupan dari harga rata-rata beli broker pilihan Anda, dalam persen.",
+   "meaning": {
+    "topn": "{v} artinya harga penutupan {date} berada {v_abs} {above_below} harga rata-rata beli {N} broker dengan {rank} terbesar selama {W} hari terakhir ({codes}), di market board {board} ({investor}). Positif berarti pembelian mereka dalam periode itu rata-rata sedang untung, negatif sedang rugi.",
+    "selected": "{v} artinya harga penutupan {date} berada {v_abs} {above_below} harga rata-rata beli {brokers} selama {W} hari terakhir, di market board {board} ({investor}). Positif berarti pembelian mereka dalam periode itu rata-rata sedang untung, negatif sedang rugi."
+   }
+  },
+  "FL40": {
+   "list": "Lonjakan sisi beli dibagi lonjakan sisi jual hari ini (1 = seimbang).",
+   "meaning": {
+    "all": "{v} artinya pada {date}, lonjakan {measure_word} beli {investor} adalah {v_num} kali lonjakan sisi jualnya, masing-masing dibanding rata-rata {baseline} hari sebelumnya (market board {board}). Di atas 1 berarti sisi beli lebih menonjol dari biasanya, di bawah 1 sisi jual."
+   }
+  },
+  "FL41": {
+   "list": "Net buy broker pilihan Anda dibanding nilai transaksi rata-rata harian, dalam persen.",
+   "meaning": {
+    "topn": "{v} artinya net buy {N} broker dengan {rank} terbesar {rank_when} ({codes}) {period} setara {v} dari nilai transaksi normal untuk periode itu, yaitu rata-rata {baseline} hari sebelumnya (market board {board}, {investor}). Angka negatif berarti mereka menjual bersih.",
+    "selected": "{v} artinya net buy {brokers} {period} setara {v} dari nilai transaksi normal untuk periode itu, yaitu rata-rata {baseline} hari sebelumnya (market board {board}, {investor}). Angka negatif berarti mereka menjual bersih."
+   }
+  },
+  "FL42": {
+   "list": "Harga rata-rata beli para pembeli bersih terbesar tiap hari, selama beberapa hari terakhir.",
+   "meaning": {
+    "all": "{v} artinya {period}, {N} pembeli bersih terbesar tiap hari membeli rata-rata di harga {v} per saham (market board {board}, {investor}). Bila harga sekarang di atas angka ini, pembelian mereka rata-rata sedang untung."
+   }
+  },
+  "FL43": {
+   "list": "Harga rata-rata penjualan broker pilihan Anda selama beberapa hari terakhir (VWAP).",
+   "meaning": {
+    "topn": "{v} artinya {N} broker dengan {rank} terbesar selama {W} hari terakhir sampai {date} ({codes}) menjual rata-rata di harga {v} per saham, di market board {board} ({investor}). Bila harga sekarang di bawah angka ini, mereka sudah menjual di harga yang lebih tinggi dari sekarang.",
+    "selected": "{v} artinya {brokers} menjual rata-rata di harga {v} per saham selama {W} hari terakhir sampai {date}, di market board {board} ({investor}). Bila harga sekarang di bawah angka ini, mereka sudah menjual di harga yang lebih tinggi dari sekarang."
+   }
+  },
+  "FL44": {
+   "list": "Harga rata-rata penjualan broker pilihan Anda sejak tanggal awal yang dipilih (VWAP).",
+   "facts": "frozen",
+   "meaning": {
+    "topn": "{v} artinya {N} broker dengan {rank} terbesar dari {anchor} sampai {last_date} ({codes}) menjual rata-rata di harga {v} per saham dari {anchor} sampai {date}, di market board {board} ({investor}). Bila harga sekarang di bawah angka ini, mereka sudah menjual di harga yang lebih tinggi dari sekarang.",
+    "selected": "{v} artinya {brokers} menjual rata-rata di harga {v} per saham dari {anchor} sampai {date}, di market board {board} ({investor}). Bila harga sekarang di bawah angka ini, mereka sudah menjual di harga yang lebih tinggi dari sekarang."
+   }
+  },
+  "FL45": {
+   "list": "Jarak harga penutupan dari harga rata-rata beli broker pilihan Anda sejak tanggal awal.",
+   "facts": "frozen",
+   "meaning": {
+    "topn": "{v} artinya harga penutupan {date} berada {v_abs} {above_below} harga rata-rata beli {N} broker dengan {rank} terbesar sejak {anchor} ({codes}), di market board {board} ({investor}). Positif berarti pembelian mereka sejak tanggal itu rata-rata sedang untung, negatif sedang rugi.",
+    "selected": "{v} artinya harga penutupan {date} berada {v_abs} {above_below} harga rata-rata beli {brokers} sejak {anchor}, di market board {board} ({investor}). Positif berarti pembelian mereka sejak tanggal itu rata-rata sedang untung, negatif sedang rugi."
+   }
+  },
+  "FL46": {
+   "list": "Rasio bebas: pembilang dan penyebutnya Anda pilih sendiri, hasilnya dalam persen.",
+   "how": "ratio_sides",
+   "facts": "ratio_sides",
+   "meaning": {
+    "all": "{v} artinya {num_desc} setara {v} dari {den_desc} {period}, dihitung dalam {unit_word}. Hari dengan penyebut 0 atau negatif tidak punya nilai."
+   }
+  },
+  "FL47": {
+   "list": "Dari setiap Rp100 yang dibeli, berapa yang benar-benar menjadi beli bersih.",
+   "meaning": {
+    "all": "{v} artinya {period}, dari setiap Rp100 yang dibeli, sekitar Rp{v_num} adalah beli bersih (market board {board}, {investor}). Makin tinggi angkanya, makin banyak broker yang benar-benar menambah posisi, bukan hanya beli lalu jual lagi.",
+    "all_pct": "{v} artinya intensitas net buy {period} lebih tinggi dari sekitar {v}% hari dalam {baseline} hari sebelumnya (market board {board}, {investor}). Di atas 90 berarti beli bersihnya luar biasa kuat untuk saham ini."
+   }
+  },
+  "FL48": {
+   "list": "Net buy N pembeli terbesar dibanding net sell N penjual terbesar, dari -1 sampai 1.",
+   "facts": "bandar",
+   "meaning": {
+    "all": "{v} artinya {period}, dari gabungan net buy {N} pembeli terbesar ({codes_buy}) dan net sell {N} penjual terbesar ({codes_sell}), sekitar {buy_share} adalah sisi beli dan {sell_share} sisi jual (market board {board}, {investor}). Positif berarti pembeli besar lebih kuat, negatif penjual besar lebih kuat.",
+    "all_ratio": "{v} artinya {period}, net buy {N} pembeli terbesar ({codes_buy}) adalah {v_num} kali net sell {N} penjual terbesar ({codes_sell}), di market board {board} ({investor}). Di atas 1 berarti pembeli besar lebih kuat, di bawah 1 penjual besar lebih kuat."
+   }
+  },
+  "FL49": {
+   "list": "Warna tiap hari menunjukkan arah net investor asing dan domestik di broker-broker terbesar.",
+   "how": "quadrant",
+   "facts": "none",
+   "meaning": {
+    "all": "{v} artinya {period}, net Foreign ({x}) dan net Domestic ({y}) di {N} pembeli dan {N} penjual bersih terbesar, dijumlah tanpa tanda, setara {v} dari total nilai beli (market board {board}). Warna {color} berarti {quadrant_text}."
+   }
+  },
+  "FL50": {
+   "list": "Porsi asing dan porsi domestik dari net broker-broker terbesar, dalam persen.",
+   "how": "fd_parts",
+   "main": "foreign",
+   "facts": "none",
+   "meaning": {
+    "foreign": "{x} artinya {period}, transaksi Foreign di {N} pembeli dan {N} penjual bersih terbesar {net_act} setara {x_abs} dari total nilai beli (market board {board}). Garis Domestic dibaca dengan cara yang sama.",
+    "domestic": "{y} artinya {period}, transaksi Domestic di {N} pembeli dan {N} penjual bersih terbesar {net_act} setara {y_abs} dari total nilai beli (market board {board}).",
+    "verdict": "{r} artinya {period}, gabungan Foreign dan Domestic di broker-broker terbesar itu {net_act} setara {r_abs} dari total nilai beli; angka ini sama dengan Top Brokers · %."
+   }
+  },
+  "FL51": {
+   "list": "Kotak di chart: broker yang paling banyak menambah dan mengurangi posisi dalam periode.",
+   "how": "loaders",
+   "main": "lines",
+   "facts": "none",
+   "meaning": {
+    "row": "{lots} artinya dari {start} sampai {end}, {broker} {net_act} {lots_abs} dengan harga pokok {cost}, dan harga terakhir {dist_abs} {above_below} harga pokok itu. Broker ini membeli bersih pada {buy_days} dari {days} hari dalam periode itu.",
+    "share": "{share} artinya {nl} loader teratas menyumbang {share} dari semua lot yang ditambah broker pembeli bersih dari {start} sampai {end}."
+   }
+  },
+  "FL52": {
+   "list": "Posisi bersih kumulatif tiap broker, digambar langsung di chart harga (sumbu kanan).",
+   "how": "broker_lines",
+   "main": "lines",
+   "facts": "none",
+   "meaning": {
+    "line": "{v} artinya dari {start} sampai {date}, {broker} {net_act} {v_abs} di market board {board} ({investor}). Garis yang naik berarti broker itu sedang menambah posisi, garis turun berarti mengurangi."
+   }
+  },
+  "FL53": {
+   "list": "Frequency Analyzer: tinggi berarti volume besar masuk lewat sedikit transaksi.",
+   "how": "fa_lines",
+   "main": "fa",
+   "facts": "none",
+   "meaning": {
+    "all": "{v} artinya FA pada {date} {cmp_avg} garis rata-rata {avg} sesi ({avg_v}) dan {cmp_pct} garis persentil ({pctl_v}). Angkanya sendiri tidak bersatuan; FA di atas garis berarti volume yang masuk lewat sedikit transaksi lebih besar dari biasanya, tanda kemungkinan order besar."
+   }
+  },
+  "FL54": {
+   "list": "FA dari data broker, dengan batang oranye saat terjadi lonjakan (block money).",
+   "how": "fa_spike",
+   "main": "fa",
+   "facts": "none",
+   "meaning": {
+    "spike": "{v} artinya FA pada {date} adalah {fa_ratio} kali rata-rata {average_length} sesinya, dan batangnya oranye karena {spike_reason}. Ini tanda kemungkinan masuknya order besar (block money); arah beli atau jualnya tidak terbaca dari indikator ini.",
+    "normal": "{v} artinya FA pada {date} adalah {fa_ratio} kali rata-rata {average_length} sesinya, tanpa lonjakan menurut metode {spike_method}."
+   }
+  },
+  "FL55": {
+   "list": "Jumlah Rupiah net buy investor asing (Foreign) selama periode bergulir.",
+   "meaning": {
+    "all": "{v} artinya selama {W} sesi terakhir sampai {date}, investor asing {net_act} saham ini senilai {v_abs} di market board {board}. Makin jauh dari 0, makin kuat arah investor asing."
+   }
+  },
+  "FL56": {
+   "list": "Jumlah Rupiah net buy satu broker group (institusi atau ritel) selama periode bergulir.",
+   "how": "strength_group",
+   "facts": "none",
+   "meaning": {
+    "all": "{v} artinya selama {W} sesi terakhir sampai {date}, broker group {group} {net_act} saham ini senilai {v_abs} di market board {board} ({investor}). Makin jauh dari 0, makin kuat arah broker group itu."
+   }
+  },
+  "FL57": {
+   "list": "Gelembung di candle saat group pilihan Anda membeli atau menjual bersih dalam jumlah besar.",
+   "how": "bubbles",
+   "main": "net",
+   "facts": "none",
+   "meaning": {
+    "relative": "{v} artinya pada {date}, {group} {net_act} {v_abs} di market board {board}; jumlah ini termasuk {top_pct}% terbesar dari {lookback} candle sebelumnya, jadi gelembung muncul. Makin besar gelembungnya, makin besar net lot hari itu.",
+    "min": "{v} artinya pada {date}, {group} {net_act} {v_abs} di market board {board}; jumlah ini minimal {min_lots} lot, jadi gelembung muncul.",
+    "none": "{v} artinya pada {date}, {group} {net_act} {v_abs} di market board {board}. Gelembung muncul setiap hari yang punya beli atau jual bersih, makin besar net lot makin besar gelembungnya.",
+    "hidden": "Tanpa gelembung pada {date} artinya net lot {group} hari itu belum memenuhi aturan Show when."
+   }
+  }
+ }
+}

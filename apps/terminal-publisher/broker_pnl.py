@@ -46,6 +46,8 @@ import math
 import re
 from pathlib import Path
 
+import fnstamp
+
 SCHEMA = 1
 PERIODS = ('20D', '1M', '3M', '6M', 'YTD')
 SESSIONS_FROM = '2025-01-02'           # CONTRACT 1B: the beta reads from 2025-01-02; the meta sessions start there
@@ -86,8 +88,9 @@ STAMP_SQL = ("SELECT (SELECT max(finished_at)::text FROM public.\"Monitoring_Sto
              f'(SELECT md5(coalesce(string_agg(s."Ticker" || \':\' || s."Company Name" || \':\' || s."Sector" || \':\' || '
              f's."Industry", \',\' ORDER BY s."Ticker"), \'\')) FROM {UNIVERSE} AS s '
              'WHERE s."Ticker" IN (SELECT u.ticker FROM public.feature_09_universe() AS u)), '
-             "(SELECT md5(string_agg(p.proname || ':' || md5(p.prosrc), ',' ORDER BY p.proname)) FROM pg_proc AS p "
-             "JOIN pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.proname = ANY(%s))")
+             # the functions with every function they call (fnstamp, ERRORS M717: the list missed feature_09_walk and
+             # feature_09_product, which the walk calls)
+             + fnstamp.closure_sql(FUNCTIONS))
 # the closes the presets read: every common stock's final closes of the 400 days before the broker date (a price history
 # pulled again after a corporate action changes them without a new date, UPDATE_TABLE.md part C)
 PRICE_STAMP_SQL = (f"SELECT count(*), sum(p.close)::text, max(p.ingestion_time)::text FROM {PRICE} AS p "
@@ -228,7 +231,7 @@ def in_universe(conn, basis):
 def main_stamp(conn, as_of, basis):
     """The main part of the stamp (CONTRACT section 3: the broker date and the basis decisions, and what else changes the
     tables' content); `basis` already kept to the universe (in_universe)."""
-    rnd, stocks, fns = conn.execute(STAMP_SQL, (list(FUNCTIONS),)).fetchone()
+    rnd, stocks, fns = conn.execute(STAMP_SQL).fetchone()
     prices = conn.execute(PRICE_STAMP_SQL, (as_of, as_of)).fetchone()
     return [as_of, rnd, digest([None if v is None else str(v) for v in prices]), stocks, fns,
             digest([list(r) for r in basis]), CODE]

@@ -26,6 +26,74 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
 ## WORKSPACE-TABS — dipindah ke `EXEC.md` EXEC-WORKSPACE-TABS (go user 2026-12-10: "ok, mulai bangun tab, cache logo ikut dikerjakan - bangun dulu di branch")
 
+## ALPHA-SMI-MTF — dipindah ke `EXEC.md` EXEC-ALPHA-SMI-MTF (dimulai 2026-12-14: "mulai kerjakan UD235 di branch")
+
+## EDGE-ALGO-OPEN — open parts of check round agents_20261217-edgealgo-r1 (ERRORS M825-M827; found 2026-12-17)
+
+- **C-10 (M825):** a fast run of choices then Escape moved the main chart's right axis 82 → 90 px; isolate the cause (an
+  EDGE algo series on the main chart's scale, or any pop) and fix; trigger: the next change of the EDGE algo page.
+- **The basis's other consumers (M826):** the Corporate Actions page, the Backtest's adjusted series and the publisher's
+  broker basis read the same `corporate_action_price_basis()`; check whether a wrong action's terms (ATIC
+  CA:rightissue:2670) reach them, and correct the ATIC record (UPDATE_TABLE.md part B, the user's token); trigger: the next
+  Stockbit corporate-action round.
+- **The date-index read (M822):** other functions that read Feature 05/06 for one entity plus a date range
+  (`feature_09_*`, terminal-api's broker reads, the publisher's per-stock reads) may take the same `trade_date` index walk;
+  measure their plans on dev cold; trigger: before the next full rebuild of any of them.
+- **The hysteresis's exit rule (M827):** a test where a member leaves past rank 22 or under 0.05; trigger: the next change
+  of `edge_algo_ticker`.
+- **Owner:** the session that changes EDGE algo next.
+
+## PG-MEMORY-SCRIPT — `scripts/set_postgres_memory.py` through the per-service limit call (ERRORS M823; found 2026-12-16)
+
+- **What:** the script cannot change the Postgres limit any more (its cron margin counts postgres-memory-cron itself, its
+  activity guard needs a role an agent does not have, and `railway config apply` carries the project's drift). On
+  2026-12-16 the limit went 2 → 8 GB for the EDGE algo build (the user: "B lalu A / once done kembalikan ke awal") through
+  the Railway API's per-service limit, which scaled the running Postgres without a restart.
+- **To do:** the script sets the limit with the per-service call, reads the limit and `pg_postmaster_start_time` back, and
+  applies nothing else; the restart guards only if a restart is seen; AGENTS.md "Postgres memory after large updates" and
+  `apps/postgres-memory-cron/README.md` say so.
+- **Owner:** the session that changes the limit next. **Trigger:** the next limit change (the user's own), before it runs.
+
+## LOOK-CHECK-INVENTORY — Look check: Broker inventory items that follow the export (ERRORS M773; found 2026-12-15)
+
+- **What:** `verification/terminal_api/terminal_look/look_check11.mjs` fails "the rule's 5 chips" and "Keep fades the A"
+  of the right panel's Broker inventory on BBRI's rows read on 2026-12-15 (6 chips), on today's code and on the code of
+  2026-12-14 alike; the page is not shown to be wrong.
+- **To do:** confirm the suspected cause (the panel keeps the brokers of each view the check passed through), then make
+  the two items count the rule's brokers of the measured view instead of a fixed 5.
+- **Owner:** the next change of the Terminal's right panel or of the look check. **Trigger:** that change, or the user's
+  go to fix the check alone. Until then a run of the look check reports these two items as known (M773), never as passed.
+
+## STANDIN-RULES — Test stand-ins of terminal-api take the service's own rules (ERRORS M777; found 2026-12-16)
+
+- **What:** `apps/edge-bff/tests/e2e_people.py` `FakeTerminalApi` (the browser tests' stand-in of terminal-api) writes
+  some of the service's answers by hand; its intraday lock kept the rule terminal-api dropped in `08d58a68`, so no
+  browser test saw what a capped plan really gets. The lock decision now uses terminal-api's own `caps.dataset_ok`; the
+  shape of the answers (the lock object, the cut entry, the quota refusals) is still written by hand.
+- **To do:** give terminal-api's bundle route small functions for those answers (the lock, the cut entry) and call them
+  from the stand-in, as it already calls `entitlements.parse_capabilities`, `refcut.build` and `cut.build`; a test that
+  fails when the stand-in answers a field the route does not.
+- **Owner:** the next change of terminal-api's `/bundle` answer or of the stand-in. **Trigger:** that change, or the
+  user's go to do it alone. It changes terminal-api (a deploy for both sites), so it is not done inside a page change.
+
+## SCREENER-SMOKE-CI — the Screener's main smoke up to date and in CI (ERRORS M728; found 2026-12-15)
+
+- What: `apps/edge-bff/screener/tests/smoke/smoke.mjs` fails 11 functional steps on the branch and on `51ae001c`
+  alike; no workflow runs it, so its expectations drifted from the page.
+- To do: read each failed step against the page (a page defect is fixed, an outdated expectation updated with the
+  decision it follows), then run the smoke in a workflow (as `backtest-page-smoke.yml` runs `c_p1s_plan_refused_cache.mjs`).
+- Owner: the agent of the next Screener page change; trigger: that change, or the user's go. Asked with the EXEC-MCAP
+  check round report (MC23's neighbour: suites no workflow runs).
+
+## SECTOR-WINDOWS-390 — Sector windows: whole rows at 390 px (ERRORS M727; found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/E-02`)
+
+- What: at 390x844 the pair list of the Pair matrix window (`pmM`, `.xv-lb`) cuts its last visible row by 4 px
+  (UI_TABLES_LAYOUT rule T2); 1440 and 900 pass. The look check measures T2 at 1440 only.
+- To do: `apps/edge-bff/sector/src/xv.ts` `fitRows` for the stacked list, and a 390 step for every window of
+  `tests/look/windows.mjs` XW-2/3 (the general class: a layout rule checked at one size).
+- Owner: the agent of the next Sector page change. Trigger: the next change of `apps/edge-bff/sector`, or the user's go
+  (not part of EXEC-MCAP: the cut is the same on the traded-value basis).
+
 ## RADAR — halaman Radar untuk library screener S1-S8 (desain disetujui 2026-11-12 s.d. 2026-11-14; rancangan, belum "go")
 
 **Kata user:** "saya mau screener ini dijadikan page baru" (2026-11-12); "Sekarang kita akan fokus ke S1 sampai S7 tadi.
@@ -1743,3 +1811,7 @@ title"; juga Momentum horizon vs horizon di Overview). v2 dikirim, menunggu konf
 Mockup berikutnya (tab Overview): Momentum horizon vs horizon, Sector × horizon, Market map —
 `EDGE_mockup_sector_overview_windows.html` (dikirim 2026-12-13). Terbuka: data publisher Sector
 untuk bobot dan kontribusi per saham belum dicek; pembangunan di aplikasi menunggu go user.
+
+## LIVE-SYNC-ACCESS — dipindah ke `EXEC.md` EXEC-SYNC-15DES (nama dari user 2026-12-15: "kita sebut ini EXEC SYNC 15 DES ya")
+
+## TERMINAL-ALERTS — dipindah ke `EXEC.md` EXEC-TERMINAL-ALERTS (go user 2026-12-17: "Go 1A 2A")

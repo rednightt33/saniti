@@ -16,7 +16,7 @@ import { ColorBoxHost } from './colorPicker';
 import { draggable } from './draggable';
 import { followerEcho } from './crosshairLead';
 import { $, brokerEnd, cls, hasLogos, logoHtml, keyOf, onLogos, rupiah, spin, store } from './context';
-import { countedCandles, cumulativeFrom, FLOW_CUMULATIVE_FROM } from './flow';
+import { countedCandles, cumulativeFrom, fitFlowHead, FLOW_CUMULATIVE_FROM } from './flow';
 import type { AssetBar, Bar, Combo, Instrument } from '../data/types';
 import { priceText, recentDecimals } from '../data/priceFormat';
 import { UNIT } from '../data/timeframe';
@@ -428,13 +428,14 @@ export function initAssets(ctx: Ctx) {
     el.innerHTML = `<div class="flow-grip af-grip" role="separator" aria-orientation="horizontal" tabindex="0"
         aria-label="Resize the ${a.ticker} Flow Timeline (drag, or arrow up/down; double-click to reset)"><i></i></div>
       <div class="flow-head af-head">
-        <div class="flow-title"><strong>Flow Timeline</strong><span class="af-badge"></span>${DAY_OF ? '<span class="flow-daily" title="Broker data is daily: each day’s figure is shown on that day’s candles">Daily</span>' : ''}</div>
+        <div class="flow-title"><strong>Flow Timeline</strong><span class="af-badge"></span></div>
         <div class="flow-summary"></div>
         <span class="flow-note" hidden></span>
         <div class="flow-filters"><div class="fl"></div><div class="fl"></div><div class="fl"></div><button class="fl-reset" type="button" hidden>Reset</button></div>
         <button class="flow-collapse" type="button" aria-expanded="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5l4 4 4-4"/></svg></button>
       </div>
       <div class="flow-wrap af-wrap"><div class="flow-chart af-chart"></div><div class="flow-tip af-tip"></div></div>`;
+    fitFlowHead(el.querySelector('.af-head') as HTMLElement);   // RF21: the asset's head as the chart's (one line or the designed two)
     const host = el.querySelector('.af-chart') as HTMLElement;
     const fc = L.createChart(host, {
       autoSize:true,
@@ -653,8 +654,9 @@ export function initAssets(ctx: Ctx) {
     const hasCum = Number.isFinite(p.cumArr[i]);
     p.netBadge.applyOptions({ price:Math.round(p.net[i]), axisLabelVisible:true, axisLabelColor:p.net[i] >= 0 ? '#089981' : '#f23645' });
     p.cumBadge.applyOptions(hasCum ? { price:Math.round(p.cumArr[i]), axisLabelVisible:cumOn() } : { axisLabelVisible:false });
-    tip.innerHTML = `<b>${a.ticker}</b> &nbsp; Net <b class="${cls(p.net[i])}">${rupiah(p.net[i])}</b>`
-      + (cumOn() && hasCum ? ` &nbsp; Cumulative <b>${rupiah(p.cumArr[i])}</b>` : '');
+    /* EXEC-TERMINAL-REFINE R19: each label with its figure one unit, so a narrow pane wraps the line between them */
+    tip.innerHTML = `<b>${a.ticker}</b> &nbsp; <span class="lg-i">Net <b class="${cls(p.net[i])}">${rupiah(p.net[i])}</b></span>`
+      + (cumOn() && hasCum ? ` &nbsp; <span class="lg-i">Cumulative <b>${rupiah(p.cumArr[i])}</b></span>` : '');
   }
 
   /* the asset panes move with the chart: time range (both ways), crosshair, the cumulative line's start, the totals */

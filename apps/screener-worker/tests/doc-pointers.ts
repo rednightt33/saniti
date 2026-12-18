@@ -10,9 +10,11 @@
      - the symbol next to a pointer is the code span right after it (`` `path:N` `name` ``) or, failing that, right
        before it (`` `name` `path:N` ``, `` `name`, `path:N` ``, `` `name` (`path:N` ``), unless that span is already
        the symbol after the pointer before it.
-   A pointer must name one file and existing lines, and its symbol must be on the first line of a cited range: a range
+   A pointer must name one file and existing lines and carry a symbol, and its symbol must be on the first line of a cited
+   range as a whole word, and in the code of the range (not only in a comment or prose of it): a range
    starts where the thing it names starts, so code that moves under a pointer is seen even while the range still covers
-   the symbol further down. A refusal names the document line, the pointer and the line the symbol is on now. Spans in
+   the symbol further down (UD262 A, the user 2026-12-15; check round rc1215b B5-01, B5-03, ERRORS M748: a symbol-less
+   pointer passed unchecked, and a symbol found in a comment or a longer name passed while the range cited prose). A refusal names the document line, the pointer and the line the symbol is on now. Spans in
    code fences are not prose and are skipped. */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -64,8 +66,15 @@ const spell = (ranges: [number, number][]) => ranges.map(([a, b]) => a === b ? `
 /** The first lines (at most five) that hold the symbol. */
 const linesWith = (lines: string[] | null, ident: string) => (lines ?? []).flatMap((l, i) => l.includes(nameOf(ident)) ? [i + 1] : []).slice(0, 5);
 /** The symbol is on the first line of a cited range. */
+const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*|#|--|<!--|"""|''')/;
+/** a line's code part: nothing when the line is a comment, else the line without the comment at its end (`//` or ` #`
+    after the code, `--` in SQL) */
+const codeOf = (line: string) => COMMENT_LINE.test(line) ? '' : line.replace(/\s(?:\/\/|#\s|--\s).*$/, '');
+const word = (text: string, name: string) => new RegExp(`(?:^|[^\\w$])${name.replace(/[$]/g, '\\$')}(?:$|[^\\w$])`).test(text);
+/** the symbol is a whole word on the first line of a cited range (its comment may open the range) and in the code of
+    the range, so a range that cites only a comment or prose that names the symbol does not pass */
 const holds = (lines: string[] | null, ranges: [number, number][], ident: string) =>
-  !!lines && ranges.some(([a]) => (lines[a - 1] ?? '').includes(nameOf(ident)));
+  !!lines && ranges.some(([a, b]) => word(lines[a - 1] ?? '', nameOf(ident)) && lines.slice(a - 1, b).some(l => word(codeOf(l), nameOf(ident))));
 
 /** Every pointer of the document, resolved by the document's rule (the file null when it names no single file). */
 export function pointersOf(doc: string, files: readonly string[], read: Read): Pointer[] {
@@ -128,7 +137,8 @@ export function pointerProblems(doc: string, files: readonly string[], read: Rea
     const n = lines.at(-1) === '' ? lines.length - 1 : lines.length;
     const bad = p.ranges.filter(([a, b]) => !(a >= 1 && b >= a && b <= n));
     if (bad.length) { out.push(`${at}: ${p.file} has ${n} lines, not ${spell(bad)}`); continue }
-    if (p.ident && !holds(lines, p.ranges, p.ident)) {
+    if (!p.ident) { out.push(`${at}: no symbol beside it: write the name of the code it cites right after it (\`${p.span}\` \`name\`), so a move of that code is seen`); continue }
+    if (!holds(lines, p.ranges, p.ident)) {
       const now = linesWith(lines, p.ident);
       out.push(`${at}: \`${p.ident}\` is not on the first cited line of ${p.file}:${spell(p.ranges)}${now.length ? ` (it is on line ${now.join(', ')})` : ` (${p.file} no longer has it)`}`);
     }

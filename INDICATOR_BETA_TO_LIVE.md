@@ -89,7 +89,14 @@ All edits are on the session branch; one commit per indicator (or one per batch)
    naming the indicator, ERRORS M549). The keys of the defaults are
    the registry's parameter keys. The third argument of `def` is the data the formula needs: `SRC` for a `source`
    parameter, `() => 'V'` for volume, `() => 'HLC'` (or `p => 'HLC' + needSrc(p.source)`) for a range; read a neighbour.
-3. **The registry row.** Append to `terminal/src/data/indRegistry.json` (the fields of a neighbour of the same zone, e.g.
+3. **The registry row.** (EXEC-TERMINAL-ALERTS A2, decision 2A, 2026-12-17: give each output its alert kind in
+   `apps/edge-bff/shared/alert-output-kinds.json` too, `indicators.<id>.<output>`: value, event (1 on the bar it happens),
+   state (1 while it holds), category (a code that changes) or none; the alert menu is built from it and
+   `apps/edge-bff/tests/test_alert_output_kinds.py` fails for an output without one. A Flow indicator's go under
+   `flows.<FL..>`. An indicator or output the alert-worker cannot read is none: a Terminal-only one (`terminal_only`,
+   `terminal_only_outputs`), which the Screener registry the worker reads leaves out, and a Flow whose data is not
+   published to the worker; `apps/alert-worker/tests/dialog-contract.test.ts` fails when an output with another kind is
+   one the worker refuses, ERRORS M893.) Append to `terminal/src/data/indRegistry.json` (the fields of a neighbour of the same zone, e.g.
    I17 for a panel line: `id`, `cat`, `name`, `key`, `short`, `req`, `zone`, `unit`, `colorRule`, `outs`, `params`,
    `guides`, `fill`, `tip`, `info`, `display`, `position`). The file is written one value per line: keep it so with
    `json.dumps(rows, indent=0, ensure_ascii=False)`. `collections` (optional, after `cat`; a Flow indicator's in
@@ -107,8 +114,10 @@ All edits are on the session branch; one commit per indicator (or one per batch)
    `style` "label" draws Pine's `label.new` box with a pointer and `textColor` text, at `on`'s value or over / under the
    candle (`aboveBar`, `belowBar`, Pine's `yloc.abovebar`), `size` as Pine's size.tiny/small/normal/large: every Pine
    `label.new` is ported this way, ERRORS M558 V2-3); per row
-   `guideStyle` {color, width, style}, `fills` [{a, b, color, color2?, opacity}] (areas between two outputs, two colours
-   with `color2`) and `layers` [{k, label, on}] with a drawing in `calc/indicators.ts` `DRAWINGS` (registered by the lab
+   `guideStyle` {color, width, style}, `guideParams` [parameter keys] (the Pine's `hline(input)`: a guide at each
+   parameter's value, never an output; ERRORS M712), `fills` [{a, b, color, color2?, opacity}] (areas between two
+   outputs, two colours with `color2`; `level`, a parameter's key, in place of `b` for the area between an output and
+   that parameter's level) and `layers` [{k, label, on}] with a drawing in `calc/indicators.ts` `DRAWINGS` (registered by the lab
    module: labels on earlier candles, segments, a level ray, background ranges; never an output of F, so the Screener,
    the Backtest and the look-ahead gate never read a mark placed in hindsight). A recursive indicator whose first bars
    depend on where the data starts may carry a settle rule in `calc/settle.ts` `SETTLE` (registered by the lab module:
@@ -134,6 +143,12 @@ All edits are on the session branch; one commit per indicator (or one per batch)
      `backtest/src/core/compare-lag.json` (it derives first valid bar, cost class, narrowing and caps by running the
      formula);
    - then `npm run registry:check` in both. Commit the generated files with their sources (AGENTS.md "Generated files").
+   **A Terminal-only indicator** (EXEC-CHART-PATTERNS CP55 B, the user 2026-12-17: I68 Chart Patterns, "I68 hanya di
+   Terminal"): its registry row carries `"terminal_only": "<why, a sentence>"`; `build-registry.mjs` leaves it out of the
+   Backtest's indicators and lists it under `terminal_only`, so the Screener (built from that artifact) neither offers,
+   probes nor pre-warms it; it has no Screener overlay (step 5 skipped) and no look-ahead case. Measure a formula's cost
+   before it enters the Screener: each publication of the screener-worker computes every registry indicator for every
+   stock (ERRORS M839), and the registry generator runs it thousands of times (M837).
 7. **A unit test of the formula.** The Terminal's page tests run the public build (`@edge-lab` is `none.ts`), so they never
    see a lab formula. Add `terminal/tests/calc/<key>.test.ts` that imports `../../src/lab/index.ts` and checks the
    formula against the reference of Part 0 (known values, the first valid bar, nulls, flat and short series), as the
@@ -153,21 +168,21 @@ All edits are on the session branch; one commit per indicator (or one per batch)
    - Expected changes: `registry_version`, both engine versions and `screener_registry_version`. The pinned counts of
      the page tests (60 indicators and 122 outputs on 2026-12-06) do not change at the lab stage (the page tests see the
      public registry).
-10. **Commit and push the session branch; read its CI runs** (the whole suites; a red run is fixed before step 11).
+10. **Commit and push the session branch.** Its CI is not watched or waited for (AGENTS.md "Deploys"); the targeted
+    tests run locally before the push.
 11. **The beta deploy, with the user's confirmation (AGENTS.md "Deploys").** Tell the user, before asking:
     - the shared workers change for **both** sites at this deploy: they compute the new formula for anyone whose allow
       holds it, which on the live site is no one; their versions change, so saved screens are re-reviewed once;
     - nothing changes on the live site's pages.
     Then, in order (RAILWAY_CHANGELOG.md 2026-11-22 "The round's close" is a worked record):
     1. the M340 check: `python3 scripts/restart_postgres.py` (check mode): `user_runs` `edge_jobs` 0, `orc_turns` 0;
-    2. the backtest-worker by CLI upload (it is not GitHub-connected), from a commit whose `Backtest look-ahead gate`
-       run is green (`apps/backtest-worker/README.md`, Deploy; record the run ID): `git archive <commit>` of the COPY paths of
+    2. the backtest-worker by CLI upload (it is not GitHub-connected), from the commit (`apps/backtest-worker/README.md`,
+       Deploy; its `Backtest look-ahead gate` run is not waited for, AGENTS.md "Deploys"): `git archive <commit>` of the COPY paths of
        `apps/backtest-worker/Dockerfile` (the lab folder included) into a scratch folder, the Dockerfile at its root,
        `railway up <folder> --path-as-root -p <project> --service backtest-worker --environment dev --detach`; wait for
        SUCCESS and read `engine_version` in its start log;
     3. fast-forward `main` to the commit: edge-bff (the beta) and the screener-worker deploy at once (Wait for CI is off
-       since 2026-11-23, AGENTS.md "Deploys"): read that commit's runs to their end and tell the user at once when one is
-       red, with a proposal (a fix or the rollback RAILWAY_CHANGELOG names); wait for both SUCCESS, the beta's `/version` naming the commit and `/ready` 200;
+       since 2026-11-23, AGENTS.md "Deploys"; CI runs in parallel and is read at the end of the work); wait for both SUCCESS, the beta's `/version` naming the commit and `/ready` 200;
     4. records: RAILWAY_CHANGELOG.md, `verification/records/deployed_commits.json` (the beta's commit) and the ERRORS
        statuses (AGENTS.md "Findings and fixes" rule 9: `python3 scripts/record_status.py` shows 0 stale).
 12. **Check it on the beta and the live site.**
@@ -193,9 +208,13 @@ section, in this order (each is refused until the one before it is made), and th
    refused when an id is no registry id, or a row or a formula of an id it does not name is added, changed or gone
    (every formula of `main` is run by `main`'s module and by the branch's on a fixed series, at its defaults and with
    each setting moved);
-2. `npm run tripwire -- --record-core --exec <section> --decision "<words>" --date <YYYY-MM-DD> --note "<what>"`
+2. `npm run tripwire -- --record-screener --exec <section> --decision "<words>" --date <YYYY-MM-DD> --note "<what>"`,
+   whenever `apps/edge-bff/screener/src/core` differs from `main` (the regenerated `screener-registry.json` of the
+   release, or a Screener change not yet on `main`): `scripts/screener/backtest_screener_baseline.json` (ERRORS M716;
+   the Screener core is a source of the engine version, so a release no longer re-records step 1 for it);
+3. `npm run tripwire -- --record-core --exec <section> --decision "<words>" --date <YYYY-MM-DD> --note "<what>"`
    (the regenerated `backtest-registry.json` and `compare-lag.json`, a core change of the release);
-3. `npm run tripwire -- --record --exec <section> --decision "<words>" --note "<what>"`, whenever
+4. `npm run tripwire -- --record --exec <section> --decision "<words>" --note "<what>"`, whenever
    `apps/backtest-worker` differs from `main` on the branch, by this release or by an earlier change not yet on `main`
    (a case of the look-ahead gate): the worker record holds the engine version, which the release's formulas move
    (re-check 2026-11-25: "only when it changed" read as "only when this release changed it");
@@ -268,12 +287,21 @@ indicator; these replace its steps 1-8:
    frequency; its parameter rows), rebuild with `python3 -I build_spec_workbook.py user_input_20261030.xlsx
    FLOW_INDICATORS_SPEC.xlsx` in that folder (`scripts/tests/test_registries_current.py`
    `test_flow_spec_workbook_is_current` refuses a hand edit of the workbook), then `python3 scripts/build_flow_registry.py`
-   (it sorts by number). In `scripts/build_flow_registry.py`: its plain tip in `PLAIN`; its menu family is the name's
+   (it sorts by number). In `scripts/build_flow_registry.py`: its texts in `TEXTS` (EXEC-TERMINAL-REFINE R7: the list line,
+   one sentence of at most 95 characters; the definition, at most three sentences, starting with it, in plain Indonesian
+   with the dialog's English terms such as broker group, market board, investor type; and the "Arti angka ini"
+   templates, at most two sentences each, one per broker scope or line, their slots those of
+   `apps/edge-bff/terminal/src/data/flowMeaning.ts` SLOTS, which fills them in `meaningParas`; `check_texts` refuses a
+   text that breaks a rule, `terminal/tests/data/flow_meaning.test.ts` one whose slot or template no choice fills); the
+   script writes the definition to `flowRegistry.json` `tip` and the rest to `terminal/src/data/flowTexts.json`; its menu family is the name's
    head before ` · ` looked up in `FAMILY_OF` (`Share`, `Transaction Size`, `Transactions`, `Activity Spike`,
    `Concentration HHI`, `Concentration Top-N`, `Top Brokers`, `Buy VWAP`, `Sell VWAP`, `Implied Cost`, `Flow Ratio`, the
    `Net Flow` names; any other head is `Other`); each spreadsheet word must be in `LABELS`, `OPTIONS`, `UNIT` or `PLACE`
    (the script names the map and the fix when one is not); an output other than `value` is named in `outputs()`. An
-   indicator the script builds itself goes in `extra_indicators`. None of these files is in a page build.
+   indicator the script builds itself goes in `extra_indicators`. An indicator put in `REF_LINE` (UD186; EXEC-FL-SD-REF)
+   gets the Reference line with all its choices (Average, Percentile, Standard deviation, minus any in `REF_NO_SD`) and,
+   from them, the Screener's and the Backtest's reference conditions; nothing else is listed for it. None of these files
+   is in a page build.
 2. **Its stage:** `apps/edge-bff/catalog/releases.json` `{"kind": "flow_indicator", "id": "FL53", "stage": "lab"}`.
 3. **Its formula, in the lab module only:** `apps/edge-bff/terminal/src/lab/index.ts`,
    `registerFlow('FL53', (c, p) => ...)` built from `flowKit` (`calc/flow.ts`: the call's broker grid, the window,

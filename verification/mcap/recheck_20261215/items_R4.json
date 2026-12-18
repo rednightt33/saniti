@@ -1,0 +1,37 @@
+{
+ "agents_20261215-mcap/C-02": {
+  "finding": "agents_20261215-mcap, agent C, C-02, minor, VERIFIED: SECTOR_FORMULAS.md still says in three places that the weights are traded value, contradicting its own section 3 (market cap since 15 Dec). Stale sentences after the M5-3 switch: lines 14-15 ('Hari ini sama dengan ukuran kotak Overview: rata-rata nilai transaksi 20 sesi (adv20_value). Nanti bisa diganti market cap'), line 135 ('Keranjang ini memakai bobot nilai transaksi' in the expand-window contribution paragraph, while the same paragraph of 8.8 and the real example use market cap) and line 181 ('baris industri adalah indeks EDGE di atas (nilai transaksi)'). Section 7's column table (lines 189-200) also gives `weight` the 25 Nov value 'Rp 1,10 T per hari' (adv20) and has no row for the new `value_20d` column that the day files now carry (only section 3 mentions it); the contracts verification/sector_analysis/CONTRACT.md lines 16, 39, 45, 67, 103 also still show adv20_value as the example/today's basis.",
+  "recheck_action": "Compare SECTOR_FORMULAS.md section 7 with a sector-day file and the contract with sector-meta and sector-stocks as published.",
+  "fix_commits": [
+   "69c5df5b"
+  ]
+ },
+ "agents_20261215-mcap/C-03": {
+  "finding": "agents_20261215-mcap, agent C, C-03, nit, VERIFIED: The document says a stock that did not trade keeps its tile size, but the day file holds no row for it: 12 stocks with a market cap (Rp 209.6 T, MPRO Rp 113.6 T) have no tile on 2026-12-14. OVERVIEW_FORMULAS.md section 7 ('saham yang hari itu tidak bertransaksi tetap punya ukuran (market cap baris terakhirnya)') is true of overview_stock_size (820 rows on 2026-12-14) but not of overview-day-<date>: its rows come from Feature 01 of that date (overview.py DAY_SQL, STOCK_SET), 832 stocks, of which 808 have a size. The 12 sized stocks without a Feature 01 row that day (AKKU, AMFG, BTPN, FIRE, MORA, MPRO, NICK, SFAN, STTP, SURE, VOKS, WIDI; cap Rp 209.6 T together) are absent from the file, so the map draws 808 sized tiles, not 820 (the ledger row quotes 820 stocks). Same on 2026-12-11 (9 stocks, including DCII). Before M5-2 the same holds for traded value, so this is not new behaviour, only a document/expectation mismatch.",
+  "recheck_action": "Count the stocks of an overview-day file against overview_stock_size of that date and read OVERVIEW_FORMULAS.md section 7.",
+  "fix_commits": [
+   "69c5df5b"
+  ]
+ },
+ "agents_20261215-mcap/B-01": {
+  "finding": "agents_20261215-mcap, agent B, B-01, minor, VERIFIED: SECTOR_FORMULAS.md still says feature_08_weight is today the 20-session traded value (adv20_value) and equals the Overview tile. The source-of-truth list at the top of SECTOR_FORMULAS.md says feature_08_weight 'Hari ini sama dengan ukuran kotak Overview: rata-rata nilai transaksi 20 sesi (adv20_value). Nanti bisa diganti market cap'. Since migration 20261214_005 the function returns stock_market_cap with basis market_cap, and the same document says so further down (the 'Sejak 15 Des 2026' and 'Sebelumnya' bullets, lines 96-104).",
+  "recheck_action": "Read SECTOR_FORMULAS.md and the contract for any statement of the weight basis or of a figure computed on traded value presented as current; recompute two examples.",
+  "fix_commits": [
+   "69c5df5b"
+  ]
+ },
+ "agents_20261215-mcap/B-03": {
+  "finding": "agents_20261215-mcap, agent B, B-03, nit, VERIFIED: Active weight_basis definition still names adv20_value although no stored row holds it. Active v2 weight_basis definition ends '... adv20_value (20-session average traded value) before.' but every row of Feature_08_Group_Daily has weight_basis market_cap or NULL (all 1,419 dates were recomputed), so no reader can meet adv20_value in this table. (weight_sum v2's misuse_warning also contains 'traded value', as a negation: acceptable.)",
+  "recheck_action": "Read the active Feature_Catalog and Column_Catalog rows of Feature_08_Group_Daily for traded-value wording or premises the data no longer holds.",
+  "fix_commits": [
+   "69c5df5b"
+  ]
+ },
+ "agents_20261215-mcap/A-03": {
+  "finding": "agents_20261215-mcap, agent A, A-03, minor, VERIFIED: DOSS is not among the stocks without a market cap: it has a TV_DAILY market cap on 2026-12-14; only its history is missing. The records say it has no TradingView share count. EXEC.md:8364 and MC15 (EXEC.md:17210), DATABASE_CHANGELOG.md:25 and SECTOR_FORMULAS.md:108,176 state that DOSS has no TradingView share count, so no market cap and no weight, and that Consumer Electronics therefore shows no line (MC15 'A' was decided on that premise). On 2026-12-14 DOSS has market_cap 215,625,000,000 (TV_DAILY, 1,725,000,000 shares, shares_field total_shares_outstanding_calculated, close 125). TradingView now returns market_cap_calc 217,350,000,000 at close 126. What is missing is DOSS's FQ/FY history (IDX_Shares_History holds one DAILY row and no FQ/FY), so Consumer Electronics has no level before 2026-12-14, and Feature_08_Group_Daily has weight_sum 215.6bn, members 1, level NULL on 2026-12-14 (first point).",
+  "recheck_action": "Grep the documents, EXEC.md and the catalog for statements that a stock has no TradingView share count; compare with Price_Stock_Indonesia_IDX market_cap_source TV_DAILY rows.",
+  "fix_commits": [
+   "69c5df5b"
+  ]
+ }
+}

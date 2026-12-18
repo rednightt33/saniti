@@ -68,7 +68,8 @@ Saniti stores Indonesian equity reference data, daily prices, and Stockbit broke
   terminal-api `ba235c68-d3f5-400c-9bb3-a774b9c47a32`; terminal-publisher `523a3135-16dc-458d-b8c7-f4f666736880`;
   backtest-worker `9156a5c3-c8a4-49b8-9172-ea6eb95157d2`; screener-worker `bad6feef-aba6-4520-b0ad-8be4ed093f1c` (private
   `screener-worker.railway.internal:8080`, GitHub `main` with the repository root as build context); orc-test-runner
-  `09358b92-09d4-4da2-b547-bf8f621e226c`; edge-bff-live `3baa0d66-41ce-4986-9b56-93b4d13a4e10` (the live website, custom
+  `09358b92-09d4-4da2-b547-bf8f621e226c`; alert-worker `bdc23616-da8f-43ae-97db-1ec52416987b` (private
+  `alert-worker.railway.internal:8080`, CLI upload, EXEC-TERMINAL-ALERTS M1 2026-12-17); edge-bff-live `3baa0d66-41ce-4986-9b56-93b4d13a4e10` (the live website, custom
   domain `app.edgefinance.id`, GitHub branch `live` with Wait for CI, root `/apps/edge-bff`; EXEC.md option A; the beta
   is edge-bff on edge-bff-dev.up.railway.app).
 

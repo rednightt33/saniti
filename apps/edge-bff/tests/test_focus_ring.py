@@ -1,6 +1,8 @@
 """The EDGE round of 2026-11-27 (EXEC.md EXEC-DESIGN-SYSTEM, decisions 12-14 of the design system's canonical layer): the
 focus ring (UD75 "1a", scope "1A"), the contrast of the grey and the tags (UD73 "4A") and the touch hit areas (UD72
-"3A"), on every EDGE page but the Terminal (the user's "Terminal jangan disentuh"; it keeps its own look).
+"3A"), on every EDGE page but the Terminal (the user's "Terminal jangan disentuh"; it keeps its own look). The focus ring
+reaches the Terminal since 2026-12-16 (EXEC-TERMINAL-REFINE R25, UD292: "yes, ini penting for consistency"): the last block
+below; the contrast and touch rules (12, 14) still do not.
 
 - Every page entry (the production entry and every test build's) runs shared/focus-modality.ts, and the shell's
   static/edge-boot.js writes the same attribute from the same events: the kind of the last input on <html>.
@@ -15,7 +17,8 @@ from pathlib import Path
 
 EDGE = Path(__file__).resolve().parents[1]
 SYSTEM = EDGE.parents[1] / '.claude/skills/edge-design-system/assets'
-EXEMPT = {'terminal': 'the user\'s standing rule "Terminal jangan disentuh": the Terminal keeps its own look and states'}
+EXEMPT = {'terminal': 'the user\'s standing rule "Terminal jangan disentuh": the Terminal keeps its own look and states; its '
+                      'focus ring is held by its own block at the end (UD292), its contrast and touch (rules 12, 14) not at all'}
 PAGES = sorted(p.parent.name for p in EDGE.glob('*/vite.config.ts') if p.parent.name not in EXEMPT)
 # the style sheets each page's entry imports (its own, the design system's copies it @imports)
 SHEETS = {page: sorted((EDGE / page / 'src/styles').glob('*.css')) for page in PAGES}
@@ -144,3 +147,93 @@ def test_the_pages_that_hold_spec_v12_carry_the_touch_block_as_the_system_writes
         assert '@layer edge-canonical {\n' + block + '}' in text, rel
     for page in ('admin', 'sector'):
         assert (EDGE / page / 'src/styles/edge-canonical.css').read_text() == canonical, page
+
+
+
+# ---- the Terminal (EXEC-TERMINAL-REFINE R25, UD292, the owner 2026-12-16: "yes, ini penting for consistency") ----------
+# Its keyboard focus is the one grey ring of the rest of EDGE (design system rule 13), owned by one rule in terminal.css: a
+# control with no focus rule takes it, a control's own rule only places it (outline-offset) or draws it with
+# var(--focus-ring) where an outline cannot show. The browser check (every control reached with Tab in the page and its
+# windows, menus and dialogs): verification/terminal_api/terminal_look/look_check11.mjs, step "R25".
+TERMINAL = EDGE / 'terminal'
+TERMINAL_SHEETS = sorted((TERMINAL / 'src').rglob('*.css'))
+# the Terminal's blues (its --accent and --blue are #0070f3, the reference's --blue #3861e8) besides the pages' own
+TERMINAL_BLUE = re.compile(BLUE.pattern + r'|var\(--accent[,)]|#3861e8|#1e53e5|rgba?\(\s*0\s*,\s*112\s*,\s*243', re.I)
+OWNER = ':focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}'
+# a field's own focus state (design system rule 8, the Terminal's fields as they were: EXEC-UI-CONSISTENCY S "Kolom cari
+# saja"): its 1 px grey line, its box's lift or its error, never a ring of the keyboard's
+FIELD_STATES = {
+    'input:where(:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit],[type=reset],[type=image])):focus-visible,select:focus-visible':
+        'the fields\' 1 px grey line, as before R25',
+    '.side select:focus-visible,.side input:focus-visible': 'the right panel\'s fields, the same line',
+    '.im-search:focus-within': 'the Indicators window\'s search box lifts (its field has no line)',
+    '.idlg .idlg-in.bad:focus': 'a field with a wrong value keeps its red',
+    '.mc-ivl-in:focus': 'the multi-chart interval field (lab): its box\'s line and lift',
+}
+
+
+def terminal_focus_marks(css):
+    """(selector, property, value, problem) of every declaration of a Terminal focus rule that draws a line, a ring or a
+    stroke that is not the keyboard's grey ring: blue anywhere; or an outline, box-shadow or stroke in another colour
+    than var(--focus-ring), unless it is none, the selected state's soft shadow or a field's own state"""
+    css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
+    out = []
+    for sel, body in RULE.findall(css):
+        sel = ' '.join(sel.split())
+        if not re.search(r':focus', sel):
+            continue
+        for decl in body.split(';'):
+            m = re.match(r'\s*(outline|outline-color|box-shadow|stroke|border(?:-\w+)*-color|border|background(?:-color)?)\s*:\s*(.+?)\s*$', decl, re.S)
+            if not m:
+                continue
+            prop, val = m.group(1), m.group(2)
+            if TERMINAL_BLUE.search(val):
+                out.append((sel[-120:], prop, val, 'blue'))
+            elif prop in ('outline', 'outline-color', 'box-shadow', 'stroke') and not (
+                    re.fullmatch(r'none|0|transparent', val) or 'var(--focus-ring)' in val or val == 'var(--sel-shadow)'
+                    or any(sel.endswith(f) for f in FIELD_STATES)):
+                out.append((sel[-120:], prop, val, 'a colour of its own'))
+    return out
+
+
+def test_the_terminal_writes_the_kind_of_the_last_input():
+    main = (TERMINAL / 'src/main.ts').read_text()
+    assert re.search(r"^import '\.\./\.\./shared/focus-modality\.ts';", main, re.M), 'terminal/src/main.ts does not import shared/focus-modality.ts'
+    # loaded before the first life: its listeners and its attribute live as long as the page (app/life.ts PAGE_ATTRS)
+    assert main.index("shared/focus-modality.ts'") < main.index('trackLives();')
+    assert "PAGE_ATTRS: readonly string[] = ['data-modality']" in (TERMINAL / 'src/app/life.ts').read_text()
+
+
+def test_the_terminal_has_one_grey_ring_cleared_after_a_pointer():
+    css = (TERMINAL / 'src/styles/terminal.css').read_text()
+    assert re.search(r'--focus-ring:\s*var\(--text-3\)', css)
+    assert re.search(r'html\[data-modality="pointer"\]\{--focus-ring:transparent\}', css)
+    flat = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
+    assert re.search(r'(^|\n|\})' + re.escape(OWNER), flat), 'the owner rule is not unqualified'
+    assert sum(1 for s in TERMINAL_SHEETS for _ in re.finditer(re.escape(OWNER), s.read_text())) == 1
+    for f in FIELD_STATES:
+        assert any(f in ' '.join(s.read_text().split()) for s in TERMINAL_SHEETS), f'FIELD_STATES names a rule that is gone: {f}'
+
+
+def test_no_terminal_focus_rule_draws_blue_or_a_ring_of_its_own():
+    assert TERMINAL_SHEETS and any(p.name == 'terminal.css' for p in TERMINAL_SHEETS)
+    for p in TERMINAL_SHEETS:
+        assert not terminal_focus_marks(p.read_text()), (str(p.relative_to(EDGE)), terminal_focus_marks(p.read_text()))
+
+
+def test_the_terminal_self_test_sees_a_blue_or_own_ring():
+    bad = ['.x:focus-visible{outline:2px solid var(--accent);outline-offset:1px}',            # the R25 defects
+           '.lay-btn:focus-visible{outline:2px solid #0070f3}',
+           '.im-row:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}',
+           '.flow-info:focus-visible{box-shadow:0 0 0 2px rgba(0,112,243,.35)}',
+           '.fdm-pt:focus-visible .dot{stroke:var(--accent)}',
+           '.ind-sel:focus-within{border-color:var(--accent)}',
+           '.zrs:focus-visible{outline:2px solid var(--text-3)}',                                   # grey, but its own: shows after a click
+           '.cpk .cpk-sw:focus-visible{outline:2px solid var(--text)}']
+    for css in bad:
+        assert terminal_focus_marks(css), css
+    good = ['.x:focus-visible{outline-offset:-2px}', '.x:focus-visible{outline:none}', '.x:has(input:focus-visible){outline:2px solid var(--focus-ring)}',
+            '.x:focus-visible{box-shadow:inset 0 0 0 2px var(--focus-ring)}', '.x:focus{border-color:transparent;box-shadow:var(--sel-shadow)}',
+            '.x:hover{border-color:var(--accent)}', '.im-search:focus-within{border-color:var(--border);box-shadow:0 6px 20px rgba(0,0,0,.14)}']
+    for css in good:
+        assert not terminal_focus_marks(css), css

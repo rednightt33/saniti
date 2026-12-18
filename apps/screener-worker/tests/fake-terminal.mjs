@@ -27,6 +27,8 @@
    file `brokers` (publisher.py brokers_doc: code, name, type, classification) at GET /api/terminal/v1/reference/brokers
    with its sha256, bytes and rows, as terminal-api answers for a file its refs index names; without it the route is a
    404 (a publication without the file).
+   EXEC-MCAP M5-4: publication.mcap = [[t, market_cap, free_float_pct], ...] adds the optional `mcap` xsection file
+   (publisher.py xsection_mcap_doc; snapshot.ts OPTIONAL_FILES); without it the index does not name the file.
    EXEC-SCREENER-STOCK-LISTS: publication.stockLists = [[list_key, kind, code, name, definition, as_of, members], ...]
    serves the reference file `stock_lists` (publisher.py stock_lists_doc) at GET /api/terminal/v1/reference/stock_lists
    the same way; publication.stockListsRef overrides what the answer claims ({sha256: null} as a publication whose refs
@@ -52,6 +54,12 @@ export function xsectionPriceDoc(prices) {
   }
   return { schema_version: 1, dataset: 'xsection', name: 'price', units: { o: 'IDR per share (index points for an index)', v: 'shares' },
     means: { t: 'ticker; rows ordered by ticker (code point order), then date' }, columns: PRICE_XSECTION_COLUMNS, ...columns, tickers };
+}
+/** The `mcap` xsection document (publisher.py xsection_mcap_doc, EXEC-MCAP M5-4): rows = [[t, market_cap, free_float_pct], ...]. */
+export function xsectionMcapDoc(rows, asOf = null) {
+  const columns = ['t', 'market_cap', 'free_float_pct'];
+  return { schema_version: 1, dataset: 'xsection', name: 'mcap', as_of: asOf, units: { market_cap: 'IDR', free_float_pct: 'percent' },
+    columns, ...Object.fromEntries(columns.map((c, i) => [c, rows.map(r => r[i] ?? null)])) };
 }
 /** The `actions` xsection document (publisher.py xsection_actions_doc): rows = [[t, d, type, ratio_old, ratio_new, amount, currency], ...]. */
 export function xsectionActionsDoc(rows) {
@@ -164,6 +172,7 @@ export async function startFakeTerminal({ key, publication, ttl = 120, delayMs =
     };
     put('price', xsectionPriceDoc(p.prices));
     put('actions', xsectionActionsDoc(p.actions ?? []));
+    if (p.mcap) put('mcap', p.files?.mcap?.doc ?? xsectionMcapDoc(p.mcap));     // EXEC-MCAP M5-4: optional
     // P4: one broker day file per date, under content keys as the publisher writes them
     for (const [date, rows] of Object.entries(p.broker ?? {})) {
       const name = `broker-${date}`, o = p.files?.[name] ?? {}, doc = o.doc ?? xsectionBrokerDoc(date, rows), real = encodeBrokerDay(doc);

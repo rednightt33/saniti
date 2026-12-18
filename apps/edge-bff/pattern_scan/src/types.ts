@@ -1,0 +1,47 @@
+/* EXEC-CHART-PATTERNS F3: the shapes the page reads, as verification/pattern_scan/CONTRACT.md section 2 writes them (the
+   pattern-worker's answers, stored and answered by edge-bff's /api/pattern-scan/v1 routes, section 3). The page computes no
+   pattern. */
+export type Tf = '1D' | '4h' | '1h';
+export type Profile = 'strict' | 'loose';
+export type Stage = 'forming' | 'awaiting' | 'confirmed' | 'reached' | 'failed' | 'expired';
+export type Dir = 1 | -1;
+
+export interface Anchor { role: string; t: string; price: number; kind: 'H' | 'L'; provisional: boolean }
+export interface Line { role: string; a: { t: string; price: number }; b: { t: string; price: number } }
+
+/** one pattern (the engine's first of each group) */
+export interface Row {
+  ticker: string; name: string | null; sector: string | null; tf: Tf; id: string;
+  type: string; dir: Dir; stage: Stage;
+  textbook: boolean; lower_tf: boolean; box_bars: number | null; vol_ratio: number | null;
+  t_start: string | null; t_seen: string | null; t_complete: string | null; t_confirmed: string | null; t_outcome: string | null;
+  close: number; breakout: number; target: number | null; invalidation: number | null; height: number;
+  to_breakout: number | null; to_target: number | null; progress: number | null; rr: number | null; age_bars: number;
+  anchors: Anchor[]; lines: Line[];
+  value20: number | null; rvol: number | null;
+}
+/** a timeframe's facts; data_version and finished_at (CP56): the data the scan read and when it ended */
+export interface TfFacts { as_of: string; stocks: number; scanned: number; skipped: { reason: string; count: number }[]; data_version?: string; finished_at?: string | null }
+export interface Result {
+  profile: Profile; engine: string; published_at: string;
+  timeframes: Partial<Record<Tf, TfFacts>>;
+  patterns: Row[];
+}
+/** POST /scan and GET /scan/{key}: done with its result, or running with the share of the stocks scanned */
+export type ScanAnswer = { state: 'done'; key: string; result: Result } | { state: 'running'; key: string; progress: number };
+/** GET /bars: one stock's bars, about one year (or from a pattern's start, `from`, when earlier), the newest last (1D a date; 4h, 1h "YYYY-MM-DD HH:MM" WIB) */
+export interface Bars { ticker: string; tf: Tf; t: string[]; o: number[]; h: number[]; l: number[]; c: number[]; v: number[] }
+
+export interface PatternScanApi {
+  scan(timeframes: Tf[], profile: Profile): Promise<ScanAnswer>;
+  /** CP56: the stored results of these timeframes as they are (the hourly scan's or an earlier screen's), null when none is
+      stored; the page shows them when it opens, then screens (which answers from them while they are of the newest data) */
+  stored(timeframes: Tf[], profile: Profile): Promise<Result | null>;
+  poll(key: string): Promise<ScanAnswer>;
+  bars(ticker: string, tf: Tf, from?: string | null): Promise<Bars>;
+  /** the Terminal's issuer logo list (ticker -> version); {} when it cannot be read (monograms) */
+  logos(): Promise<Record<string, string>>;
+  logoSrc(ticker: string, version: string): string;
+  /** opens another page of the shell (the Terminal on a ticker) */
+  nav(route: string, ticker?: string): void;
+}

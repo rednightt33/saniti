@@ -1,0 +1,10 @@
+Starting Container
+JOB_DECLARED db_long_job
+OUT {"q": "consist_2022-09-15", "ms": 193, "part": 0, "rows": [[729, 651, 4, 0, 651, 0, 0, 0]]}
+OUT {"q": "mism_2022-09-15", "ms": 20, "part": 0, "rows": []}
+OUT {"q": "consist_2024-06-14", "ms": 43, "part": 0, "rows": [[831, 727, 8, 0, 727, 0, 0, 0]]}
+OUT {"q": "mism_2024-06-14", "ms": 21, "part": 0, "rows": []}
+OUT {"q": "consist_2026-12-11", "ms": 46, "part": 0, "rows": [[903, 781, 8, 0, 781, 0, 0, 0]]}
+OUT {"q": "mism_2026-12-11", "ms": 25, "part": 0, "rows": []}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

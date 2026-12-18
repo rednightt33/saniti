@@ -20,7 +20,8 @@
      combine with AND. A stock in no list is not unclassified: include_unclassified never keeps it in;
    - tickers: keep only the listed tickers (validate.ts has refused unknown ones by name);
    - metric_filters on a universe attribute ({kind: 'universe', attr} naming a numeric field of the row: last,
-     chg_1d_pct, adv20_idr, bars) are applied here with the VALUE rule (gt, lt strict; between inclusive; a null value
+     chg_1d_pct, adv20_idr, bars, cap (market cap, EXEC-MCAP M5-4; a row of a worker before it has no cap field, so
+     that filter goes to `pending` and the worker answers it)) are applied here with the VALUE rule (gt, lt strict; between inclusive; a null value
      fails); every other metric filter needs a formula, so it is left in `pending` (its index): the worker evaluates
      those on `eligible` right after this, through evaluate.ts, and adds the refused rows to filtered_out, while the page
      marks its own count as not exact.

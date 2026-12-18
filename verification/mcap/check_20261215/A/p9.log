@@ -1,0 +1,12 @@
+JOB_DECLARED db_long_job
+OUT {"q": "f08_ce", "ms": 284, "part": 0, "rows": [["2026-12-14", "INDUSTRY", "Consumer Electronics", 1, 215625000000.0, null, null, "market_cap"], ["2026-12-11", "INDUSTRY", "Consumer Electronics", 1, null, null, null, null], ["2026-12-10", "INDUSTRY", "Consumer Electronics", 1, null, null, null, null], ["2026-12-09", "INDUSTRY", "Consumer Electronics", 1, null, null, null, null], ["2026-12-08", "INDUSTRY", "Consumer Electronics", 1, null, null, null, null]]}
+Starting Container
+OUT {"q": "f08_ce_lastlevel", "ms": 772, "part": 0, "rows": [[null]]}
+OUT {"q": "nocap_window20", "ms": 1188, "part": 0, "rows": [[25]]}
+OUT {"q": "nocap_window20_list", "ms": 48, "part": 0, "rows": [["AEGS"], ["BAIK"], ["BATR"], ["BRRC"], ["EMMI"], ["GRPH"]]}
+OUT {"q": "nocap_window20_list", "ms": 48, "part": 1, "rows": [["HBAT"], ["JELI"], ["KAQI"], ["KKES"], ["KLIN"], ["LMAX"]]}
+OUT {"q": "nocap_window20_list", "ms": 48, "part": 2, "rows": [["LOPI"], ["MSIE"], ["NINE"], ["PIPA"], ["PJHB"], ["PPRI"]]}
+OUT {"q": "nocap_window20_list", "ms": 48, "part": 3, "rows": [["SICO"], ["SPRE"], ["TGUK"], ["TOOL"], ["WBSA"], ["XCIS"]]}
+OUT {"q": "nocap_window20_list", "ms": 48, "part": 4, "rows": [["XSPI"]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

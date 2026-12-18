@@ -52,7 +52,8 @@ function resolveSpec(from, spec) {
   return null;
 }
 
-/** every module the start command loads, and those the image does not hold (or that do not exist at all) */
+/** every module the start command loads (`files`, from the repository root), and those the image does not hold (or that
+    do not exist at all) */
 export function checkImage(dockerfile) {
   const { copies, entries } = imageOf(dockerfile);
   const inImage = p => copies.some(c => p === c || p.startsWith(c + '/'));
@@ -69,7 +70,7 @@ export function checkImage(dockerfile) {
       queue.push(to);
     }
   }
-  return { entries, modules: seen.size, missing };
+  return { entries, modules: seen.size, files: [...seen].sort(), missing };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {

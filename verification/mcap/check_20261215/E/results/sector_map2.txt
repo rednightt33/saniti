@@ -1,0 +1,18 @@
+{"tag":"1440","per":4,"mode":"w","nTiles":7,"nText":10,"bad":[],"nBad":0,"groupLabelsOutside":["Industrials industry A"],"errs":[]}
+{"tag":"1440","mode":"w","tip":null}
+{"tag":"1440","per":4,"mode":"val","nTiles":9,"nText":16,"bad":[],"nBad":0,"groupLabelsOutside":[],"errs":[]}
+{"tag":"1440","mode":"val","tip":null}
+{"tag":"1440","per":35,"mode":"w","nTiles":54,"nText":74,"bad":[],"nBad":0,"groupLabelsOutside":[],"errs":[]}
+{"tag":"1440","per":35,"mode":"val","nTiles":70,"nText":105,"bad":[],"nBad":0,"groupLabelsOutside":[],"errs":[]}
+{"tag":"900","per":4,"mode":"w","nTiles":4,"nText":6,"bad":[{"text":"XPCK","dl":-53.1,"dr":-53.1,"dt":0.7,"db":-3.3,"tile":[151,23]}],"nBad":1,"groupLabelsOutside":["Industrialsindustry A"],"errs":[]}
+{"tag":"900","mode":"w","tip":null}
+{"tag":"900","per":4,"mode":"val","nTiles":9,"nText":16,"bad":[],"nBad":0,"groupLabelsOutside":[],"errs":[]}
+{"tag":"900","mode":"val","tip":null}
+{"tag":"900","per":35,"mode":"w","nTiles":48,"nText":53,"bad":[],"nBad":0,"groupLabelsOutside":[],"errs":[]}
+{"tag":"900","per":35,"mode":"val","nTiles":70,"nText":65,"bad":[],"nBad":0,"groupLabelsOutside":[],"errs":[]}
+{"tag":"390","per":4,"mode":"w","nTiles":9,"nText":10,"bad":[],"nBad":0,"groupLabelsOutside":[],"errs":[]}
+{"tag":"390","mode":"w","tip":null}
+{"tag":"390","per":4,"mode":"val","nTiles":9,"nText":16,"bad":[],"nBad":0,"groupLabelsOutside":[],"errs":[]}
+{"tag":"390","mode":"val","tip":null}
+{"tag":"390","per":35,"mode":"w","nTiles":70,"nText":38,"bad":[],"nBad":0,"groupLabelsOutside":[],"errs":[]}
+{"tag":"390","per":35,"mode":"val","nTiles":70,"nText":28,"bad":[],"nBad":0,"groupLabelsOutside":[],"errs":[]}

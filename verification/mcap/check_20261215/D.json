@@ -1,0 +1,223 @@
+{
+  "agent": "D",
+  "findings": [
+    {
+      "id": "D-01",
+      "area": "screener-worker snapshot sid / swap (apps/screener-worker/src/snapshot.ts, refresh.ts sameFiles, server.ts swap/retire)",
+      "title": "A publication whose mcap file differs but gives the same market caps is rebuilt as a new snapshot with the SAME sid; the old snapshot's retire then drops the new snapshot from the compute threads and every run answers 500",
+      "severity": "major",
+      "status": "VERIFIED",
+      "what_is_wrong": "refresh.ts sameFiles() compares file sha256 (so a changed mcap file triggers a rebuild), but snapshot.ts builds the sid from the market_cap values only (capSha over [ticker, market_cap]; null when no stock has one). Two publications whose mcap files differ in sha but not in market_cap values (only free_float_pct or as_of changed, or the file goes from absent to all-null) therefore give the same sid. server.ts swap() schedules retire(old) after deadline_ms+1s when old.price_data === s.price_data; retire() calls pool.drop(old.sid) and results/counts.dropSnapshot(old.sid), which is also the new snapshot's sid.",
+      "expected": "A rebuild with a different file set yields a different sid (or swap never retires an sid that the new snapshot also holds), so the current snapshot keeps answering.",
+      "actual": "After the swap and the grace of deadline_ms+1 s, POST /v1/run returns 500 INTERNAL_ERROR; worker log: 'thread compute-1: snapshot <sid> is not installed'. /v1/universe still answers 200 (served from the main thread) so the failure is silent for the page's list but every run, preview and count fails until a refresh produces another sid.",
+      "evidence": [
+        "verification/mcap/check_20261215/D_repro_samesid.test.ts, run: cd apps/screener-worker && node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs --test /home/user/saniti/verification/mcap/check_20261215/D_repro_samesid.test.ts",
+        "output: 'SID0 2765efd3...:ec47b118daa69cc5 SID1 2765efd3...:ec47b118daa69cc5 ... same sid: true'; 'run right after swap: 200 4'; 'run 2.5 s after swap (old retired): 500 {\"error\":{\"code\":\"INTERNAL_ERROR\"...}}'; log 'task_failed ... snapshot 2765efd3...:ec47b118daa69cc5 is not installed (thread.ts:173)'",
+        "apps/screener-worker/src/snapshot.ts:371-373 (capSha from [ticker, market_cap] only; sid appended only when caps.size)",
+        "apps/screener-worker/src/refresh.ts:207-209 and :376 (sameFiles compares every read file's sha256)",
+        "apps/screener-worker/src/server.ts:429-454 (swap: old.price_data === s.price_data -> setTimeout(retire(old)); retire -> pool.drop(s.sid), results.dropSnapshot, counts.dropSnapshot)",
+        "apps/screener-worker/tests/snapshot.test.ts:173-174 asserts the all-null file keeps the id ('the same snapshot') but no test swaps two snapshots of one sid; availability.test.ts:200-225 only covers file added / dropped (different sid)"
+      ],
+      "repro_steps": [
+        "Fake terminal publication with an mcap file (market caps X, free float 35); refresher.tick() -> snapshot S0.",
+        "fake.publish the same publication with finished_at later and free float 36 (market caps identical); refresher.tick() -> new snapshot, sid unchanged.",
+        "Wait SCREENER_DEADLINE_MS + 1 s (the test sets 1000 ms; production default per config.ts) and POST /v1/run: 500."
+      ],
+      "suspected_root_cause": "The sid is meant to name 'everything a rebuild may change' but hashes the parsed content of the mcap file (and only its market_cap column) while the rebuild decision (sameFiles) and the file identity use the file's sha256. The snapshot lifecycle (pool install, result/count caches, retire) keys on the sid alone, so any rebuild that keeps the sid is destroyed by the retire of its predecessor.",
+      "general_class": "A rebuild trigger broader than the identity hash: the sid, the caches and the pool install/drop are keyed by sid, while Refresher decides 'new snapshot' by file shas. Same mechanism can occur for the pre-existing actions file (sid hashes the parsed rows, sameFiles the file sha: a change of the file that parses to the same rows) - SUSPECTED, not run.",
+      "proposed_fix_layer": "worker snapshot identity: either include the sha256 of every file read (the FileEntry shas the refresh already holds) in the sid, appended only for the optional file when indexed so a snapshot without it keeps its id; and/or make swap()/retire() skip pool.drop and cache drops when old.sid === current.sid. Add a server-level test that swaps two builds of one sid and runs after deadline+1 s."
+    },
+    {
+      "id": "D-02",
+      "area": "screener-worker refresh (refresh.ts filesToRead, snapshot.ts marketCaps)",
+      "title": "An indexed but invalid optional mcap file fails the whole refresh: the Screener keeps the older snapshot (no new prices) until the publisher is fixed",
+      "severity": "minor",
+      "status": "VERIFIED",
+      "what_is_wrong": "The mcap file is documented as 'optional, never required' (snapshot.ts OPTIONAL_FILES comment), but once the publication indexes it, a bad file (negative or non-numeric market_cap, duplicate ticker, missing column, a file over max_file_bytes) throws DATA_INTEGRITY in buildSnapshot/refresh and the entire refresh is abandoned, including the new price and actions files.",
+      "expected": "An invalid optional file is treated like an absent one (market cap REQUIRES_DATA with a reason, logged and reported) while prices and the other files still refresh; or the decision to stall is recorded.",
+      "actual": "Outcome 'failed_keeping_previous', the snapshot stays at the old publication (finished_at 2026-10-27T13:03:23Z although 2026-10-28T13:03:23Z was published); log REFRESH_FAILED code DATA_INTEGRITY 'The mcap file ...'.",
+      "evidence": [
+        "verification/mcap/check_20261215/D_repro_badmcap.test.ts output: 'S0 finished_at 2026-10-27T13:03:23Z' then 'S1 finished_at 2026-10-27T13:03:23Z ... outcome \"failed_keeping_previous\"' and a REFRESH_FAILED DATA_INTEGRITY line",
+        "apps/screener-worker/src/snapshot.ts:260-274 marketCaps throws integrity(); refresh.ts:355-361 caps and reads every file of filesToRead(index) as required"
+      ],
+      "repro_steps": [
+        "Publish a newer publication whose indexed mcap file holds market_cap -5 for one stock (fake-terminal files.mcap.doc override) while price/actions are valid; refresher.tick()."
+      ],
+      "suspected_root_cause": "'Optional' is implemented only as 'read when indexed'; every failure of an indexed optional file is handled with the required-file path.",
+      "general_class": "Optional input promoted to a hard dependency once present (applies to any later OPTIONAL_FILES entry, e.g. a future fundamentals file).",
+      "proposed_fix_layer": "worker refresh/build: catch DATA_INTEGRITY of OPTIONAL_FILES, log + Telegram-visible warning, build without it; or record in EXEC that stalling is intended (the publisher's CHECK market_cap > 0 makes it unlikely)."
+    },
+    {
+      "id": "D-03",
+      "area": "page: More filters, Market cap group (universe-ui.ts onUniverseField, cap-filter.ts)",
+      "title": "After a refused Min (Min above Max) the Min field keeps the refused number and its invalid mark while the filter applies the old Min; raising the Max later does not reconcile them",
+      "severity": "minor",
+      "status": "VERIFIED",
+      "what_is_wrong": "onUniverseField refuses a Min above the Max with setCustomValidity + return, without resetting the field or the state. The field keeps '300', the filter keeps the old Min. When the user then raises the Max, the handler only clears the validity of the Max field; the Min field still shows 300 and stays invalid, while the heading, chip and count use the old Min.",
+      "expected": "The field and the applied range agree: the field reverts to the applied Min, or the refused value is applied once the Max allows it (and the validity mark clears).",
+      "actual": "Chromium on the smoke build (?mcap=1): Big bucket (50-200) -> type Min 300 (refused) -> type Max 400: Min field '300' invalid=true, heading '50-400T', count 47 (computed with Min 50).",
+      "evidence": [
+        "verification/mcap/check_20261215/D_probe.mjs output lines: 'A1 min=300 (>max 200) {\"min\":\"300\",\"max\":\"200\",\"minInvalid\":true,...\"count\":29,\"head\":\"· 50–200T\"' and 'A2 max=400 afterwards {\"min\":\"300\",\"max\":\"400\",\"minInvalid\":true,...\"count\":47,\"head\":\"· 50–400T\"'",
+        "apps/edge-bff/screener/src/universe-ui.ts:472-479 (capmin/capmax branch), smoke tests/smoke/m54_market_cap.mjs only checks the refusal then retypes Min = 1"
+      ],
+      "repro_steps": [
+        "cd apps/edge-bff/screener && npx vite build --mode smoke && node /home/user/saniti/verification/mcap/check_20261215/D_probe.mjs"
+      ],
+      "suspected_root_cause": "The refusal path leaves view state and applied state diverged; 'the field keeps its typing' (comment) is applied also to a refused value.",
+      "general_class": "Refused-input handling that does not reconcile the control with the model (same shape as the Liquidity fields' refusal, which returns without reverting).",
+      "proposed_fix_layer": "page: on refusal revert the field to the applied bound after the message, or re-validate both fields on every edit of either."
+    },
+    {
+      "id": "D-04",
+      "area": "live site page 37ef9a05 (older code) against the new worker catalog (cap AVAILABLE)",
+      "title": "The live page offers Market cap in Metric filters and conditions (correct unit Rp B, works) but still states elsewhere that market cap has no data, and the stock preview gains a 'Market cap —' row",
+      "severity": "minor",
+      "status": "VERIFIED",
+      "what_is_wrong": "MC16 accepted that Metric filters and conditions show Market cap on the live site. Not named in MC16: the old page also (1) keeps the quick filter 'Market Cap' and the More filters group disabled with T.noCap 'No data: market cap waits for its shares-outstanding data, which is planned but not yet approved' (now false), (2) always lists 'Market cap' under 'Not available yet' with that text (layout/filters.ts:139), (3) draws the preview's 'Fundamentals' section for every AVAILABLE fundamental with a '—' value and tooltip 'The preview does not carry this value yet' (preview.ts:195-196), so a stock preview shows 'Market cap —', (4) writes '# market cap, not available' into every CSV (csv.ts:39) and says in Method & sources that market cap has no data (preview.ts:268).",
+      "expected": "Either the live page says nothing contradictory, or the contradiction is listed in MC16 as accepted.",
+      "actual": "Entry as the old page builds it from the new worker's real /v1/catalog: key cap, kind fundamental, available true, opts gt/lt/between with unit IDR; a card typed '5000' (Rp B) gives wire value 5000000000000; the old applyUniverse keeps rows T004, T005 (cap 6T, 7T) of the fixture rows. Units and filtering are right; the texts above are stale.",
+      "evidence": [
+        "scratch worktree of 37ef9a05, test zz_oldpage_newcatalog (removed with the worktree) fed with the real /v1/catalog and /v1/universe dumped by D_dump_catalog.test.ts; output: 'ENTRY {\"key\":\"cap\",\"kind\":\"fundamental\",...\"available\":true,...\"unit IDR\"}', 'CARD ... TEXT Market cap > 5000 Rp B', 'WIRE ...\"value\":5000000000000', 'APPLY {\"eligible\":[[\"T004\",6000000000000],[\"T005\",7000000000000]],\"pending\":[]', 'noCap text: No data: market cap waits for its shares-outstanding data, which is planned but not yet approved.'",
+        "git show 37ef9a05:apps/edge-bff/screener/src/layout/filters.ts line 139; src/preview.ts lines 195-196, 268; src/csv.ts line 39; src/texts.ts line 37; src/universe-ui.ts line 160",
+        "catalog: releases.json lists screener_metric cap as released at 37ef9a05 (line 170), so the live python catalog shows it"
+      ],
+      "repro_steps": [
+        "git worktree add <scratch> 37ef9a05; symlink node_modules; vitest test that feeds entriesOf the dumped catalog (verification/mcap/check_20261215/D_dump_catalog.test.ts writes it)"
+      ],
+      "suspected_root_cause": "The live page's 'no data' wording is hard-coded for market cap instead of following the catalog entry (the new page's capOn()/capReason() fixes it only on the beta).",
+      "general_class": "A shared worker catalog flips an entry to AVAILABLE for an older page that hard-codes it as 'no data' (same class as any later fundamental).",
+      "proposed_fix_layer": "release: record in MC16/RAILWAY_CHANGELOG that these four statements are visible on the live site until `live` moves, or hold the live move earlier; no code fix needed on the old page."
+    },
+    {
+      "id": "D-05",
+      "area": "page: Market cap buckets (cap-filter.ts CAP_BUCKETS)",
+      "title": "Mega is 'greater than 200T' (strict gt), not '>= 200T' as MC7 states; adjacent buckets share the exact bound 50T (Mid and Big) and 10T (Small and Mid)",
+      "severity": "nit",
+      "status": "VERIFIED",
+      "what_is_wrong": "A bucket is one metric filter: Min alone = gt (strict), Max alone = lt (strict), both = between (inclusive on both ends). So Mega = cap > 200T (MC7 and EXEC say '>= 200T'), Big 50-200 and Mid 10-50 both contain exactly 50T, Mid and Small both contain exactly 10T; the MC7 counts (9/21/106/301/398 of 835) assume a partition.",
+      "expected": "Buckets partition the universe (each stock in exactly one) and match the user's stated bounds.",
+      "actual": "A stock at exactly 200T is in Big only; at exactly 50T in Big and Mid; at exactly 10T in Mid and Small. The chip text says '> 200T' (consistent with the code, not with MC7).",
+      "evidence": [
+        "apps/edge-bff/screener/src/cap-filter.ts:20-24 and 55-58 (withCapRange picks gt/lt/between)",
+        "EXEC.md register MC7 'Mega >= 200T, Big 50-200T, Mid 10-50T, Small 1-10T, Micro < 1T'",
+        "tests/page/market-cap.test.ts asserts the label 'Mega > 200T'",
+        "D_probe C1: Min 200 Max 200 -> between 200..200 accepted"
+      ],
+      "repro_steps": [
+        "code reading; a stock with market_cap exactly 50e12 passes both 'Mid' (between 10..50) and 'Big' (between 50..200)."
+      ],
+      "suspected_root_cause": "Buckets expressed through the generic metric operators of a card (gt, lt, between), which cannot express a half-open interval.",
+      "general_class": "Range buckets built on inclusive/strict operators.",
+      "proposed_fix_layer": "page + docs: either state in MC7/SCREENER_ONBOARDING that the exact bounds are the user's inclusive reading and Mega is '>', or add 'ge' to the cap card operators; practical effect near zero (market caps are not round numbers)."
+    },
+    {
+      "id": "D-06",
+      "area": "page: display rounding (cap-filter.ts toT/capRangeText, format.ts compact)",
+      "title": "Rounding in the chip and column: a Min of 0.0005T shows '> 0.00T'; 1.234-5.678T shows '1.23-5.68T'; 199.9999999T reads back as the Mega bucket; a cap of 999.6B shows '1,000B' and 9.996T '10.00T'",
+      "severity": "nit",
+      "status": "VERIFIED",
+      "what_is_wrong": "toT rounds to 6 decimals of T and capRangeText to at most 2 decimals, so the chip/bucket can differ from the applied bound; compact() rounds before choosing the unit.",
+      "expected": "The text shows the applied bound or the bucket only when the bound is exactly the bucket's.",
+      "actual": "vitest output in a scratch worktree of HEAD: RANGE 199.9999999 -> wire 199999999900000 -> read back {min:200} bucket Mega; RANGE 0.0005 -> '> 0.00T'; COMPACT 999600000000 -> '1,000B', 9996000000000 -> '10.00T'.",
+      "evidence": [
+        "scratch worktree tests zz_d_item4 and zz_d_compact (outputs quoted above)",
+        "apps/edge-bff/screener/src/cap-filter.ts:34-35, 58-60; src/format.ts:122-126"
+      ],
+      "repro_steps": [
+        "Type Min 199.9999999 in the Market cap group: the Mega bucket lights up while the filter is > 199.9999999T."
+      ],
+      "suspected_root_cause": "Display precision fixed independently of the stored value.",
+      "general_class": "Round-trip through a display unit.",
+      "proposed_fix_layer": "page (cosmetic)."
+    }
+  ],
+  "checked_ok": [
+    {
+      "what": "screener-worker suite: 181 tests, 179 pass, 2 fail (tests/heap.test.ts 'a compute thread and a builder run under the configured heap limit...' and 'a thread that needs more than its limit stops alone...'). The same two fail at 37ef9a05 (a commit before M5-4), run in a scratch worktree; origin/main is 24198b88 (= HEAD's merge), so they are environment-related, not M5-4.",
+      "evidence": [
+        "npm test log: /tmp/claude-0/s/724314823624/scratchpad/worker_test.log (# tests 181 # pass 179 # fail 2)",
+        "scratch worktree 37ef9a05: node --test tests/heap.test.ts -> ok 1, not ok 2, not ok 3"
+      ]
+    },
+    {
+      "what": "the worker's mcap tests pass: availability.test.ts 'an optional file ... is read when the index names it' (catalog AVAILABLE with the file, REQUIRES_DATA without, rows' cap equal to the file, a cap filter run keeps exactly the rows above the bound, a stock without a market cap fails it, a file that appears and one that goes are new snapshots), snapshot.test.ts mcap test (file checked as the publisher writes it: missing column, duplicate ticker, negative, non-number, wrong dataset are DATA_INTEGRITY; content joins the sid; no file keeps the old id), shown.test.ts and allow.test.ts (cap is a shown attribute: a plan holding no Screener metric can screen on it, 'pe' stays gated).",
+      "evidence": [
+        "worker_test.log, tests availability/snapshot/shown/allow all 'ok'"
+      ]
+    },
+    {
+      "what": "catalog without the file: cap REQUIRES_DATA with reason 'Market cap is published with the daily prices, from the first publication that carries it. It needs data that this publication does not carry.'; with the file AVAILABLE; a run with the cap filter without the file is refused METRIC_UNAVAILABLE with that reason.",
+      "evidence": [
+        "dump catalog_nocap.json / catalog_cap.json from the real worker (D_dump_catalog.test.ts); tests/page/market-cap.test.ts 'without the file the same filter is refused with the catalog's reason'"
+      ]
+    },
+    {
+      "what": "A row of a worker before M5-4 (no cap field) leaves a cap filter 'pending' (the worker answers it) instead of passing or failing it locally; a stock without a market cap fails a cap filter; between is inclusive.",
+      "evidence": [
+        "tests/page/market-cap.test.ts 'the core keeps a stock inside the range and drops one without a market cap' (passes); core universe.ts:67-73,78-79"
+      ]
+    },
+    {
+      "what": "Units: the cap card holds Rp B, the filter Rp T. Min only = gt, Max only = lt, both = between, open range removes the card; the wire value is IDR (10T = 1e13). Round trips for 1.234-5.678T, 0.3T (0.1+0.2), 0 and bucket toggles are exact to 1e-6 T. A second cap card (saved screen) is edited by the first only, keeps counting as a Metric filter, a bucket click edits the first and leaves the second in force.",
+      "evidence": [
+        "scratch worktree of HEAD, test zz_d_item4 output: RANGE lines and 'TWO ... metric count 1 cap n 1' / 'TWO after Small click [between 1e12..1e13, lt 5e13]'",
+        "tests/page/market-cap.test.ts first three tests"
+      ]
+    },
+    {
+      "what": "Magic Formula preset (universe filter cap > 5e12) reopens as Market cap '> 5T' in its own group (fsum cap n=1, Metric filters n=0) and re-serialises to the same wire filter; a saved screen with a market-cap filter reopens with its range and bucket.",
+      "evidence": [
+        "zz_d_item4 output: 'MAGIC filters ... range {\"min\":5,\"max\":null} ... MAGIC roundtrip [{...\"op\":\"gt\",\"value\":5000000000000}] MAGIC fsum {\"l\":\"Market cap\",\"n\":1,\"d\":\"> 5T\"}'; presets.json 'magic' definition",
+        "tests/page/market-cap.test.ts 'a saved screen with a market-cap filter opens with its range'"
+      ]
+    },
+    {
+      "what": "Tie-break: result order is match/near, then conditions met, then market cap (missing last), then ADV20, then ticker, in the core (screen.ts:278) and in the page's sortRows (results.ts:68-78, tie of orderRows; the page's multi-key rank-sum of main is kept and the tie only applies after the keys); the Market cap column sorts ascending/descending with missing values last.",
+      "evidence": [
+        "tests/page/market-cap.test.ts 'ties are ordered by market cap, then ADV20, then ticker' and the fixture-worker run test (rows in market cap order)"
+      ]
+    },
+    {
+      "what": "CSV has 'Market cap (Rp B)' right after 'Avg value 20D (Rp B)' (715.25T -> 715250); the old '# market cap not available' meta line is gone; preview Fundamentals show 'Rp <compact>' of the row's value and '—' with 'No value for this stock at this publication.' for a stock without one.",
+      "evidence": [
+        "tests/page/market-cap.test.ts CSV test; smoke m54 step 3-4"
+      ]
+    },
+    {
+      "what": "Page suites and the Chromium smoke: tests/page/market-cap.test.ts 11/11, tests/core catalog and universe pass; the full 'vitest run tests/page tests/core' result is in tests/page and tests/core: 60 of 61 test files finished green (every file except tests/core/registry-check.test.mjs, an indicator-registry regeneration probe unrelated to market cap that takes about 10 minutes and was still running when this report was written; no failure in any finished file) below; 'npx vite build --mode smoke && node tests/smoke/m54_market_cap.mjs' prints 'ok: the Screener market cap filter, buckets, column, sort and CSV'.",
+      "evidence": [
+        "smoke run output 'ok: ...'"
+      ]
+    },
+    {
+      "what": "Free float stays not offered: T.noFreeFloat 'Not offered yet: free float is stored every day, but the Screener does not use it yet.', the Free float input in Liquidity & price is disabled with placeholder 'not yet', no metric or filter reads free_float_pct in the worker (the worker reads only the t and market_cap columns of the mcap file).",
+      "evidence": [
+        "src/texts.ts noFreeFloat; universe-ui.ts usec 'liq'; snapshot.ts marketCaps"
+      ]
+    },
+    {
+      "what": "Live page 37ef9a05 against the new catalog: Market cap in Metric filters is typed in Rp B (displayScale IDR 1e9), '5000' sends 5000000000000, the old applyUniverse filters locally on the rows' cap (same rowAttr rule), no error; condition 'cap > 3.5e12' is a valid universe-attribute condition the worker evaluates from the row.",
+      "evidence": [
+        "scratch worktree 37ef9a05 test output (see D-04)"
+      ]
+    }
+  ],
+  "cannot_tell": [
+    {
+      "what": "Whether every /universe row's cap equals public.stock_market_cap(evaluation date) for 20 stocks on the real deployment",
+      "why": "no access to the database or the deployed worker from this check (read-only, no Railway/DB); verified only worker-side against the file's values with the fake terminal (availability.test.ts), and the page against the worker's rows."
+    },
+    {
+      "what": "MC13 end to end on edge-bff (a plan without Screener metrics lists the cap entry and runs a cap filter; the live site's catalog)",
+      "why": "apps/edge-bff python tests could not be run here (ModuleNotFoundError: psycopg_pool); only the worker side (allow.test.ts, shown.test.ts) and the code of app/catalog.py ungated()/holds_entry were read. releases.json lists screener_metric cap as released at both HEAD (line 176) and 37ef9a05 (line 170)."
+    },
+    {
+      "what": "Worker ignores the mcap file's as_of (marketCaps reads only t and market_cap) while the page labels the value 'at the evaluation date'",
+      "why": "publisher.py builds price and mcap in the same modes (XSECTION_REBUILT_BY) from the newest MARKET date, so they should agree; a cross-check was not run on real publications, so a mismatch (e.g. one file carried forward) is not excluded. Check: compare state.json xsection.mcap.as_of with price_through on a real publication."
+    },
+    {
+      "what": "Whether the same-sid hazard of D-01 also exists for the actions file (sid hashes its parsed rows, sameFiles its sha256)",
+      "why": "not run; confirm by publishing the actions file with a non-row change and checking sid equality and a run after deadline+1 s."
+    }
+  ]
+}

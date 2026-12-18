@@ -1,7 +1,7 @@
 /* LEFT PANEL — Statistics (visible-range, collapsible, accordion), reference lines 1400-1655. */
 import { periodsPerYear, UNIT } from '../data/timeframe';
 import type { Ctx } from './context';
-import { $, avgOf, cls, empty, median, minus, pct, row, spin, store } from './context';
+import { $, avgOf, cls, empty, foldedAtStart, median, minus, pct, row, spin, store } from './context';
 import { askLocked, LockedData, lockMark, lockWord, type LockedItem } from './locked';
 import { dateFormat } from '../data/intlCache';
 
@@ -355,6 +355,6 @@ export function initStats(ctx: Ctx) {
   const scheduleStats = ctx.scheduleStats = () => { cancelAnimationFrame(statsRaf); statsRaf = requestAnimationFrame(renderStats) };
   chart.timeScale().subscribeVisibleLogicalRangeChange(scheduleStats);
   // live: closed until the user opens it (remembered); the fixture keeps the reference's open panel
-  setLeftCollapsed((store.get('ml.stats.collapsed') ?? (ctx.M.later ? '1' : '0')) === '1');
+  setLeftCollapsed(foldedAtStart('stats', !!ctx.M.later));        // ERRORS M821: main.ts paintRights's rule
   scheduleStats();
 }

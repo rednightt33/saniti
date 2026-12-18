@@ -5,6 +5,7 @@ import { calc, customSpan, shown, type Card, type Ctx, type Detail } from '../ct
 import { cumChart, cumHover, cumSync, type Geo, type Line } from '../charts.ts';
 import { $, $$, DOT, H3, SEG, esc, heat, sortLine, sortTh, sortWire, na, onSeg, openRange } from '../ui.ts';
 import { customRange, periodOpts, rangeNote, SEL_SECTOR } from './ov.ts';
+import { secC } from '../sector-colors.ts';
 import { W } from '../words.ts';
 import { legendHtml, wireLegend } from '../../../shared/legend.ts';
 
@@ -297,7 +298,7 @@ export const rsL: Card = {
   render(el, c) {
     const D = c.D, S = c.S, nm = shown(c), K = calc(D), sp = K.span(S.rsLw, S.rsLr), b0 = sp.b, e1 = sp.e, dates = D.dates.slice(b0, e1 + 1);
     const locked = !!S.pin && D.names.includes(S.pin);
-    el.innerHTML = H3(W.rsL.title(D.short(nm)), W.rsL.sub(M.dateIn(D.dates[b0], D.ref), locked), SEG('w', '', periodOpts(['1M', '3M', 'YTD', 'C']), sp.key), c.win ? null : 'rsL')
+    el.innerHTML = H3(W.rsL.title(D.short(nm)), W.rsL.sub(M.dateIn(D.dates[b0], D.ref), locked, D.weightLabel), SEG('w', '', periodOpts(['1M', '3M', 'YTD', 'C']), sp.key), c.win ? null : 'rsL')
       + `<div class="tb"><div class="rll"></div><div class="rlc" data-chart></div></div><div class="lgd"><span>${esc(W.rsL.foot)}</span>${rangeNote(sp.note)}<span class="sp"></span><span>${esc(M.rangeLabel(D.dates[b0], D.dates[e1], D.ref))}</span></div>`;
     onSeg(el, 'w', (v, btn) => {
       if (v === 'C') { customRange(c, btn, S.rsLr, r => { S.rsLw = 'C'; S.rsLr = r; S.rsLh = null; S.rsLx = [] }); return }
@@ -317,12 +318,13 @@ export const rsL: Card = {
     // hides or shows its line (the chart alone drawn again)
     const HID = new Set(S.rsLx.filter(x => x === '__ix' || !!colr[x]));
     const lg = $('.rll', el);
-    lg.innerHTML = legendHtml([...rk.filter(x => colr[x.n]).map(x => ({ key: x.n, label: x.n, color: colr[x.n], on: !HID.has(x.n) })), { key: '__ix', label: W.rsL.index(D.short(nm)), color: 'var(--text)', on: !HID.has('__ix'), dash: true }], W.rsL.legend);
+    lg.innerHTML = legendHtml([...rk.filter(x => colr[x.n]).map(x => ({ key: x.n, label: x.n, color: colr[x.n], on: !HID.has(x.n) })), { key: '__ix', label: W.rsL.index(D.short(nm)), color: secC(nm), on: !HID.has('__ix'), dash: true }], W.rsL.legend);
     wireLegend(lg, (k, on) => { if (on) HID.delete(k); else HID.add(k); S.rsLx = [...HID]; draw(); c.save?.() });
     const draw = () => {
       const hl = hover || S.rsLh;
       lines = ser.filter(x => !HID.has(x.n)).map(x => ({ n: x.n, label: x.n, a: x.a, c: colr[x.n] || (x.n === hl ? 'var(--text)' : undefined), on: !!colr[x.n] || x.n === hl, strong: x.n === hl, mute: !!hl && x.n !== hl }));
-      if (!HID.has('__ix')) lines.push({ n: '__ix', label: D.short(nm), a: M.path(D.sec(nm), b0, e1), c: 'var(--text)', on: true, dash: true });
+      // RF8: the sector's index in its own colour (sector-colors.ts), dashed
+      if (!HID.has('__ix')) lines.push({ n: '__ix', label: D.short(nm), a: M.path(D.sec(nm), b0, e1), c: secC(nm), on: true, dash: true });
       geo = cumChart(box, lines, dates, 'rsL' + (c.win ? ':w' : ''));     // W4: a zoom window per card and per window
     };
     if (!ser.length) { box.innerHTML = `<div class="cv-empty">${esc(W.rsL.none(D.short(nm)))}</div>`; return }
@@ -335,7 +337,7 @@ export const rsL: Card = {
     const D = c.D, nm = shown(c), s5 = M.ret(D.sec(nm), D.E, D.P('1W')), sc = stockCols(c);
     const rows = D.members(nm).filter(x => (x.w ?? 0) > 0).sort((p, q) => (q.w as number) - (p.w as number)).slice(0, 10).map(x => ({ ...x, name: x.t, vs: M.minus(x.r5d, s5) }));
     return {
-      title: W.rsL.dTitle(D.short(nm)), sub: W.rsL.dSub, ctl: SEL_SECTOR(c, nm), onSel: v => { c.S.rsLh = null; c.lock(v, false) }, search: W.search.stock,
+      title: W.rsL.dTitle(D.short(nm), D.weightLabel), sub: W.rsL.dSub, ctl: SEL_SECTOR(c, nm), onSel: v => { c.S.rsLh = null; c.lock(v, false) }, search: W.search.stock,
       cols: [sc.t, sc.ind, { k: 'r1d', l: '1D', num: true, tone: true, f: v => M.pct(v) }, { k: 'r5d', l: '5D', num: true, tone: true, f: v => M.pct(v) }, { k: 'vs', l: W.col.vsSector('5D'), num: true, tone: true, f: v => M.pp(v) }, { k: 'r1m', l: '1M', num: true, tone: true, f: v => M.pct(v) }, sc.w],
       rows, sort: { k: 'w', dir: -1 }, onRow: r => { c.S.rsLh = c.S.rsLh === r.t ? null : r.t; c.redraw() }, isSel: r => r.t === c.S.rsLh,
       read: W.rsL.read, ex: r => W.rsL.ex(r.name, r.r5d, r.vs),

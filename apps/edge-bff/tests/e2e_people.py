@@ -238,9 +238,10 @@ class FakeTerminalApi:
                             out[d] = {'files': [], 'data_through': None}
                     tf = body.get('timeframe')
                     if tf:
-                        # terminal-api: an asked intraday timeframe outside the plan, or under a history cap, is locked;
-                        # else this fake publishes none of it
-                        if caps is not None and (not caps.dataset_ok('intraday') or caps.history_days is not None):
+                        # terminal-api (main.py bundle): an asked intraday timeframe outside the plan is locked; under a
+                        # history cap it is a cut of the plan's window since EXEC-SYNC-15DES (ERRORS M771), not a lock.
+                        # This fake publishes no intraday bars, so a held timeframe has no files
+                        if caps is not None and not caps.dataset_ok('intraday'):
                             out['intraday'] = {'timeframe': tf, 'locked': True, 'capability': 'terminal.dataset:intraday'}
                         else:
                             out['intraday'] = {'timeframe': tf, 'files': []}

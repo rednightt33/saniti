@@ -22,8 +22,11 @@
      2026-11-15; the example-mode re-check);
    - scrolling keeps working: the wheel and touch are stopped only for the page's handlers (a chart's zoom), never for
      the browser, and the keys that scroll are left alone outside a control.
-   The Market Overview is the exception the user set (lockOnly below): it stays clickable, and only its time controls ask
-   for the box. The server is the guarantee (the example routes serve only the example's files to <tab>.example); this
+   The Market Overview and the Sector Analysis are covers (coverOnly below; EXEC-SYNC-15DES step 3, the user 2026-12-15:
+   "Hanya cover depan, klik apapun ... paywall/login page - hover state tetap aktif"): every press anywhere on the page
+   asks for the box and nothing of the page answers it, while hover (tooltips, a chart's crosshair) and scrolling stay
+   the page's own. lockOnly (only the controls a page names ask for the box) is what both used before; it stays for a
+   page that keeps some controls. The server is the guarantee (the example routes serve only the example's files to <tab>.example); this
    layer only keeps the page a view of one day. */
 
 export const EXAMPLE_PARAM = 'example';
@@ -146,6 +149,41 @@ export function lockOnly(opts: { source: string; name: string; locked: (el: Elem
     stop() {
       PRESSES.forEach(t => win.removeEventListener(t, press, opt));
       win.removeEventListener('keydown', key as EventListener, opt);
+    },
+  };
+}
+
+/** A cover (module comment): every press and every acting key asks for the box and reaches no handler of the page; a
+ *  wheel or a touch scrolls the browser's way but reaches no handler either (no chart zooms); hover stays the page's. */
+export function coverOnly(opts: { source: string; name: string; root?: Document }): ViewOnly {
+  const doc = opts.root ?? document, win = doc.defaultView as Window;
+  const ask = asker(win, opts.source, opts.name);
+  const press = (e: Event) => {
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    if (ASKS.has(e.type)) ask();
+  };
+  const quiet = (e: Event) => e.stopImmediatePropagation();
+  const key = (e: KeyboardEvent) => {
+    const at = e.target instanceof Element ? e.target : null;
+    const onControl = !!at?.closest(CONTROL), inField = !!at?.closest(FIELD);
+    if (e.key === 'Tab') return;
+    if (!onControl && !inField) { e.stopImmediatePropagation(); return }   // scrolling keys stay the browser's
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    if (e.key === 'Enter' || e.key === ' ' || inField) ask();
+  };
+  const opt = { capture: true, passive: false } as AddEventListenerOptions;
+  STOPPED.forEach(t => win.addEventListener(t, press, opt));
+  SCROLLING.forEach(t => win.addEventListener(t, quiet, { capture: true, passive: true }));
+  win.addEventListener('keydown', key as EventListener, opt);
+  doc.documentElement.classList.add('edge-example-cover');
+  return {
+    stop() {
+      STOPPED.forEach(t => win.removeEventListener(t, press, opt));
+      SCROLLING.forEach(t => win.removeEventListener(t, quiet, { capture: true } as EventListenerOptions));
+      win.removeEventListener('keydown', key as EventListener, opt);
+      doc.documentElement.classList.remove('edge-example-cover');
     },
   };
 }

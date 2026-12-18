@@ -6,9 +6,9 @@ import { cumChart, cumHover, cumSync, type Geo, type Line } from '../charts.ts';
 import { axisTicks, hotWire, putSvg, scatter, type Ink } from '../scat.ts';
 import { $, $$, DOT, H3, SEG, STEPS, esc, footNow, footSet, footView, longestOf, heat, selEsc, sortLine, sortTh, sortWire, na, onSeg, openRange, termTool, textW, wireTool } from '../ui.ts';
 import { W } from '../words.ts';
+import { secC } from '../sector-colors.ts';
 import { legendHtml, wireLegend } from '../../../shared/legend.ts';
 
-const PAL = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)', 'var(--c6)'];
 const HZ = ['1D', '1W', '1M', '3M', '6M', 'YTD', '1Y'];
 const AXES = ['1W', '1M', '3M', 'YTD'];
 export const periodOpts = (keys: string[]): [string, string][] => keys.map(k => [k, k === 'C' ? W.range.custom : k]);
@@ -27,8 +27,6 @@ export function customRange(c: Ctx, btn: HTMLElement, cur: M.Range | null, set: 
 }
 /** the warning a card shows when its stored Custom range was clamped or could not be shown (check 1 RP-1) */
 export const rangeNote = (note: string | null) => (note ? `<span class="warnx">${esc(note)}</span>` : '');
-/** a line colour per sector: the six chart colours, then the same colours dashed (check 1 OR-10: 11 sectors, 6 colours) */
-export const lineStyle = (k: number) => ({ c: PAL[k % PAL.length], dash: k >= PAL.length });
 /** the legend's sector rows of a detail: IHSG first when given */
 const secRows = (c: Ctx, fn: (nm: string) => any, ih?: () => any) => [...(ih ? [{ nm: c.D.market, name: c.D.market, ...ih() }] : []), ...c.D.names.map(nm => ({ nm, name: c.D.short(nm), ...fn(nm) }))];
 
@@ -44,15 +42,16 @@ export const rcCard: Card = {
   render(el, c) {
     const D = c.D, S = c.S, K = calc(D), sp = K.span(S.rcW, S.rcR), dates = D.dates.slice(sp.b, sp.e + 1);
     let sel = rcSel(c), col: Record<string, string> = {}, dashed = new Set<string>();
-    /** the chosen sectors' colours: the six chart colours in the sectors' order, then the same dashed */
-    const paint = () => { col = {}; dashed = new Set(); let ci = 0; D.names.forEach(n => { if (sel.includes(n)) { const st = lineStyle(ci++); col[n] = st.c; if (st.dash) dashed.add(n) } }) };
+    /** RF8 (the user 2026-12-17: "warna selected line cumulative return samakan dengan original colour of sectors di legend";
+        UD401 "2A"): each sector in its own fixed colour (sector-colors.ts), whichever others are on; none dashed */
+    const paint = () => { col = {}; dashed = new Set(); D.names.forEach(n => { if (sel.includes(n)) col[n] = secC(n) }) };
     paint();
     // EXEC-UI-CONSISTENCY decision 10: the shared legend above the chart; a sector off keeps its grey line (defect D21:
     // never struck through, the line stays), IHSG off hides its line; a toggle draws only the chart
-    const items = () => [...D.names.map(n => ({ key: n, label: D.short(n), color: col[n] || 'var(--sx-dim)', on: sel.includes(n), dash: dashed.has(n) })), { key: '__ih', label: D.market, color: 'var(--text)', on: S.rcIh, dash: true }];
+    const items = () => [...D.names.map(n => ({ key: n, label: D.short(n), color: secC(n), on: sel.includes(n), dash: dashed.has(n) })), { key: '__ih', label: D.market, color: 'var(--text)', on: S.rcIh, dash: true }];
     const rows = D.names.map(n => ({ n, v: M.retAt(D.sec(n), sp.b, sp.e) })).filter(r => r.v != null).sort((p, q) => (q.v as number) - (p.v as number));
     const mx = Math.max(...rows.map(r => Math.abs(r.v as number))) || 1;
-    el.innerHTML = H3(W.rc.title, W.rc.sub, SEG('w', '', periodOpts(['1M', '3M', 'YTD', 'C']), sp.key), c.win ? null : 'rcCard')
+    el.innerHTML = H3(W.rc.title, W.rc.sub, SEG('w', '', periodOpts(['5D', '1M', '3M', 'YTD', 'C']), sp.key), c.win ? null : 'rcCard')
       + `<div class="ovx-b">${legendHtml(items(), W.rc.legend)}`
       + `<div class="ovx-cr" style="--n:${rows.length}"><div class="ovx-cv" data-chart></div><div class="ovx-bl">${rows.map(r => `<div class="r${r.n === S.pin ? ' on' : ''}" data-n="${esc(r.n)}" role="button" tabindex="0" aria-pressed="${r.n === S.pin}"><span title="${esc(r.n)}">${esc(D.short(r.n))}</span><div class="tr"><i style="${(r.v as number) >= 0 ? 'left:50%' : 'right:50%'};width:${(Math.abs(r.v as number) / mx) * 50}%;background:${(r.v as number) >= 0 ? 'var(--up)' : 'var(--down)'}"></i></div><b class="${M.cls(r.v, 1)}">${M.pct(r.v, 1)}</b></div>`).join('')}</div></div></div>`
       + `<div class="lgd"><span>${esc(M.rangeLabel(dates[0], dates[dates.length - 1], D.ref))}${DOT}${esc(W.sessions(sp.e - sp.b))}${DOT}${esc(W.rc.sectors(D.names.length))}</span>${rangeNote(sp.note)}<span class="sp"></span><span data-rch>${esc(dashed.size ? W.rc.many : W.rc.hint)}</span></div>`;
@@ -72,7 +71,8 @@ export const rcCard: Card = {
     let hover: string | null = null, geo: Geo | null = null, lines: Line[] = [];
     const draw = () => {
       const hl = hover || (S.pin && D.names.includes(S.pin) ? S.pin : null);
-      lines = D.names.map(n => ({ n, label: D.short(n), a: M.path(D.sec(n), sp.b, sp.e), c: hl ? (n === hl ? col[n] || 'var(--text)' : undefined) : col[n], on: hl ? n === hl : sel.includes(n), strong: n === hl, dot: dashed.has(n) }));
+      // the sector pointed at or locked is drawn in its own colour (RF8: never ink), the others grey
+      lines = D.names.map(n => ({ n, label: D.short(n), a: M.path(D.sec(n), sp.b, sp.e), c: hl ? (n === hl ? secC(n) : undefined) : col[n], on: hl ? n === hl : sel.includes(n), strong: n === hl, dot: dashed.has(n) }));
       lines.push({ n: '__ih', label: D.market, a: M.path(D.IH, sp.b, sp.e), c: 'var(--text)', on: S.rcIh, dash: true });
       geo = cumChart(box, lines, dates, 'rc' + (c.win ? ':w' : ''));     // W4: a zoom window per card and per window
       $$('.ovx-bl .r', el).forEach(r => r.classList.toggle('on', r.dataset.n === hl));
@@ -80,7 +80,7 @@ export const rcCard: Card = {
     cumHover(box, {
       geo: () => geo, lines: () => lines, dates: () => dates, candidates: () => lines.filter(x => x.n !== '__ih'), draw,
       pick: n => { if (n !== hover) { hover = n; draw() } },
-      tip: (n, i, v) => `<span class="d">${esc(M.dateLabel(dates[i], true, dates[0].slice(0, 4) !== dates[dates.length - 1].slice(0, 4) || dates[i].slice(0, 4) !== D.ref.slice(0, 4)))}</span><div class="r"><i style="background:${col[n] || 'var(--text)'}"></i><span>${esc(D.short(n))}</span><b class="${M.cls(v)}">${M.pct(v)}</b></div><div class="r"><i style="background:var(--text)"></i><span>${esc(D.market)}</span><b class="${M.cls(M.retAt(D.IH, sp.b, sp.b + i))}">${M.pct(M.retAt(D.IH, sp.b, sp.b + i))}</b></div>`,
+      tip: (n, i, v) => `<span class="d">${esc(M.dateLabel(dates[i], true, dates[0].slice(0, 4) !== dates[dates.length - 1].slice(0, 4) || dates[i].slice(0, 4) !== D.ref.slice(0, 4)))}</span><div class="r"><i style="background:${secC(n)}"></i><span>${esc(D.short(n))}</span><b class="${M.cls(v)}">${M.pct(v)}</b></div><div class="r"><i style="background:var(--text)"></i><span>${esc(D.market)}</span><b class="${M.cls(M.retAt(D.IH, sp.b, sp.b + i))}">${M.pct(M.retAt(D.IH, sp.b, sp.b + i))}</b></div>`,
     });
     $$('.ovx-bl .r', el).forEach(r => {
       r.onmouseenter = () => { hover = r.dataset.n as string; draw() };
@@ -129,7 +129,7 @@ export const mmCard: Card = {
       // W4 (handoff v2 1B): the chart draws for its zoom window; the window is kept per card and per window until the
       // horizons, the sectors or their values change
       scatter(box, { id: 'mm' + (c.win ? ':w' : ''), key: `${S.mmX}|${S.mmY}|${pts.map(p => p.f + p.x + ',' + p.y).join(';')}`, F, plot: { L, R, T, B: H - B },
-        fx: v => M.pct(v, 1), fy: v => M.pct(v, 1), sel: () => { const q = pts.find(p => p.f === S.pin); return q ? { x: q.x, y: q.y } : null }, draw: (z, full) => {
+        fx: v => M.pct(v, 1), fy: v => M.pct(v, 1), sel: () => { const q = pts.find(p => p.f === S.pin); return q ? { x: q.x, y: q.y, r: 5 } : null }, draw: (z, full) => {
       const { x0, x1, y0, y1 } = z;
       const X = (v: number) => L + ((v - x0) / (x1 - x0)) * (R - L), Y = (v: number) => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
       const ytk = axisTicks(y0, y1, 4, full, () => M.ticks(y0, y1, 5)), xtk = axisTicks(x0, x1, Wd < 360 ? 3 : 4, full, () => M.ticks(x0, x1, Wd < 360 ? 3 : 5));
@@ -148,7 +148,8 @@ export const mmCard: Card = {
         k.axis('x', { ticks: xtk.v, fmt: xtk.f, at: H - B + 14, grid: 'var(--chart-grid)', zero: 'var(--chart-base)' });
         k.text(`${xl} →`, (L + R) / 2, H - 6, { a: 'middle', font: '700 11.5px', c: 'var(--text)' });
         k.vtext(`${yl} →`, 13, (T + H - B) / 2, { font: '700 11.5px', c: 'var(--text)' });
-        const qf = '600 10px', boxes: number[][] = [], rr = (pk: boolean) => k.r(pk ? 8 : 5), dots = inView.map(p => { const r = rr(p.f === S.pin) + 1; return [X(p.x) - r, Y(p.y) - r, X(p.x) + r, Y(p.y) + r] });
+        // EXEC-TERMINAL-REFINE R14: the selected sector keeps its dot's size (no larger coloured dot ringing the ink one)
+        const qf = '600 10px', boxes: number[][] = [], rr = () => k.r(5), dots = inView.map(p => { const r = rr() + 1; return [X(p.x) - r, Y(p.y) - r, X(p.x) + r, Y(p.y) + r] });
         if (!full) boxes.push([R - 96, T, R, T + 30]);        // the Reset zoom button sits in the plot's top right corner while zoomed
         const hit = (b: number[], q: number[]) => b[0] < q[2] && q[0] < b[2] && b[1] < q[3] && q[1] < b[3];
         // a quadrant's name sits in its corner of the plot, drawn only where its own quadrant reaches that corner and no dot
@@ -167,12 +168,13 @@ export const mmCard: Card = {
         hid = 0;
         const hot = box.dataset.hot;
         k.clip(() => inView.slice().sort((p, q) => Y(p.y) - Y(q.y)).forEach(p => {
-          const x = X(p.x), y = Y(p.y), col = p.x >= 0 && p.y >= 0 ? 'var(--green)' : p.x < 0 && p.y < 0 ? 'var(--red)' : 'var(--amber)', pk = p.f === S.pin, r = rr(pk), w = k.textW(p.n, '600 11px'), op = hot && hot !== p.f ? 0.35 : 1;
-          k.dot(x, y, r, { fill: col, op: 0.85 * op, stroke: 'var(--surface)', sw: 1.5, sop: op, n: p.f, tag: pk ? 'dot pk' : 'dot' });
+          const x = X(p.x), y = Y(p.y), col = p.x >= 0 && p.y >= 0 ? 'var(--green)' : p.x < 0 && p.y < 0 ? 'var(--red)' : 'var(--amber)', pk = p.f === S.pin, r = rr(), w = k.textW(p.n, '600 11px'), op = hot && hot !== p.f ? 0.35 : 1;
+          // the selected sector is drawn once, in ink at its own size, by the scatter (scat.ts, opsi 2); its name stays
+          if (!pk) k.dot(x, y, r, { fill: col, op: 0.85 * op, stroke: 'var(--surface)', sw: 1.5, sop: op, n: p.f, tag: 'dot' });
           const e = r - 5;
           for (const q of [[x + 8 + e, y + 3.5, 'start'], [x - 8 - e, y + 3.5, 'end'], [x, y - 9 - e, 'middle'], [x, y + 16 + e, 'middle'], [x + 8 + e, y - 7 - e, 'start'], [x - 8 - e, y - 7 - e, 'end'], [x + 8 + e, y + 13 + e, 'start'], [x - 8 - e, y + 13 + e, 'end']] as [number, number, 'start' | 'end' | 'middle'][]) {
             const bx = q[2] === 'start' ? q[0] : q[2] === 'end' ? q[0] - w : q[0] - w / 2, b = [bx, q[1] - 10, bx + w, q[1] + 2];
-            if (bx >= L && bx + w <= R && b[1] >= T && b[3] <= H - B && !boxes.some(z2 => hit(b, z2))) { boxes.push(b); k.text(p.n, q[0], q[1], { a: q[2], font: pk ? '700 11px' : '600 11px', c: 'var(--text)', op, tag: 'dl' }); return }
+            if (bx >= L && bx + w <= R && b[1] >= T && b[3] <= H - B && !boxes.some(z2 => hit(b, z2))) { boxes.push(b); k.text(p.n, q[0], q[1], { a: q[2], font: '600 11px', c: 'var(--text)', op, tag: 'dl' }); return }
           }
           hid++;
         }));

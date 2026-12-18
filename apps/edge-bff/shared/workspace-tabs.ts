@@ -35,6 +35,25 @@ export const RESULTS_SHOWN = 8;
 export const NEW = 'new';
 const TICKER = /^[A-Z0-9]{1,12}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** a tab's id: 't' and 1 to 8 letters or digits (the form every saved workspace holds; the Terminal reads it as its frame's
+    `data-tab`, terminal/src/app/grid/syncState.ts TAB_ID) */
+export const TAB_ID = /^t[0-9a-z]{1,8}$/;
+/** UD440 B (the user 2026-12-18, "B"): a new tab's id is unique across the browser's windows, not only in its own: 't' and
+    ID_CHARS random letters or digits (36^8, about 2.8 x 10^12 ids). The Terminal keeps a tab's chart arrangement and the
+    settings of its charts 2-4 by the tab's id (ml.grid `tabs`, `mc.<tab>.<k>.`), and the ids were a count kept by each
+    window ('t' + 1, 2, 3 ... from the highest id restored): two EDGE windows open at once gave their new tabs the same ids
+    (t3 in both), so two different tabs read and wrote one tab's settings, and a closed last tab's id was given again after
+    a reload, to a new tab that then opened on the closed tab's settings. The ids saved before (t1, t2 ...) keep their form
+    and stay as they are; a random id never takes one of them (a different length, and the model refuses an id it holds). */
+export const ID_CHARS = 8;
+export function randomTabId(bytes: (n: number) => Uint8Array = n => {
+  const a = new Uint8Array(n);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') return crypto.getRandomValues(a);
+  for (let i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 256);
+  return a;
+}): string {
+  return 't' + Array.from(bytes(ID_CHARS), b => (b % 36).toString(36)).join('');
+}
 /** a quote as the Terminal sends it or as it was saved, or null */
 export function validQuote(q: unknown): Quote | null {
   const x = q as Partial<Quote> | null;
@@ -45,7 +64,11 @@ export function validQuote(q: unknown): Quote | null {
 /** a Terminal tab's last close and the one before it (sent by the Terminal in the tab, terminal/src/app/tab.ts quoteOf;
     EXEC-WORKSPACE-TABS UD194, shape C6); kept with the tab so a tab not opened since a reload shows it remembered */
 export interface Quote { d: string; c: number; pd: string; pc: number }
-export interface Tab { id: string; page: string; sym: string | null; pinned: boolean; q?: Quote }
+/** `from` (UD439 B): the tab this one is a copy of (the menu's Duplicate), kept until the copy's page has loaded once; its
+    frame carries it as `data-from`, and a page that keeps settings per tab (the Terminal: its charts 2-4 and their
+    arrangement) starts the copy from the source's own settings instead of the shared ones, so the copy shows what its
+    source showed; from then on each tab keeps its own */
+export interface Tab { id: string; page: string; sym: string | null; pinned: boolean; q?: Quote; from?: string }
 export interface Recent { page: string; sym: string | null; at: number }
 export interface Saved { v: 1; tabs: Tab[]; active: string | null; recent: Recent[] }
 
@@ -60,11 +83,15 @@ export class Workspace {
   anchor: string | null = null;
   recent: Recent[] = [];
   private used = new Map<string, number>();
-  private seq = 0;
   private clock = 0;
-  constructor(readonly known: (page: string) => boolean, readonly symbolic: (page: string) => boolean, readonly now: () => number = () => Date.now()) {}
+  constructor(readonly known: (page: string) => boolean, readonly symbolic: (page: string) => boolean, readonly now: () => number = () => Date.now(),
+    readonly newId: () => string = () => randomTabId()) {}
 
-  private id() { let id: string; do id = 't' + (++this.seq).toString(36); while (this.get(id)); return id }
+  /** a new tab's id (UD440 B: random, so unique across windows), never one a tab of this window holds */
+  private id() {
+    for (let i = 0; i < 64; i++) { const id = this.newId(); if (TAB_ID.test(id) && !this.get(id)) return id }
+    let id: string; do id = randomTabId(); while (this.get(id)); return id;            // a source that keeps failing: the browser's own
+  }
   get(id: string | null) { return this.tabs.find(t => t.id === id) || null }
   get current() { return this.get(this.active) }
   get full() { return this.tabs.length >= MAX_TABS }
@@ -98,6 +125,7 @@ export class Workspace {
     const t = this.get(id);
     if (!t || (page !== NEW && !this.known(page))) return false;
     if (t.page !== page || t.sym !== this.symOf(page, sym)) delete t.q;
+    if (t.page !== page) delete t.from;                    // another page: no longer a copy of its source's page (UD439 B)
     t.page = page; t.sym = this.symOf(page, sym);
     this.remember(t.page, t.sym);
     return true;
@@ -142,16 +170,25 @@ export class Workspace {
     if (!this.get(this.active)) this.activate(this.tabs[Math.min(was, this.tabs.length - 1)].id);
     else this.sel = new Set([this.active!]);
   }
-  /** a copy of each tab right after it, as many as there is room for; the last copy becomes active. Returns the count. */
+  /** a copy of each tab right after it, as many as there is room for; the last copy becomes active. Returns the count.
+      UD439 B: each copy names its source (`from`), so its page starts from the source's own settings; a copy of a copy
+      whose page has not loaded yet names the first source (the copy has no settings of its own yet). */
   duplicate(ids: string[]) {
     let last: Tab | null = null, n = 0;
     for (const id of ids) {
       const t = this.get(id); if (!t || this.full) continue;
-      const c: Tab = { id:this.id(), page:t.page, sym:t.sym, pinned:t.pinned, ...(t.q ? { q:{ ...t.q } } : {}) };
+      const c: Tab = { id:this.id(), page:t.page, sym:t.sym, pinned:t.pinned, ...(t.q ? { q:{ ...t.q } } : {}), from:t.from || t.id };
       this.tabs.splice(this.index(id) + 1, 0, c); last = c; n++;
     }
     if (last) this.activate(last.id);
     return n;
+  }
+  /** the tab's page has loaded once: a copy has taken its source's settings and is its own tab from now on (UD439 B);
+      false when the tab named no source */
+  started(id: string) {
+    const t = this.get(id);
+    if (!t?.from) return false;
+    delete t.from; return true;
   }
   pin(ids: string[], on: boolean) {
     for (const id of ids) { const t = this.get(id); if (t) t.pinned = on }
@@ -181,15 +218,16 @@ export class Workspace {
     const s = saved as Partial<Saved> | null;
     if (!s || s.v !== 1 || !Array.isArray(s.tabs)) return false;
     const seen = new Set<string>();
-    this.tabs = s.tabs.filter((t: any) => t && typeof t.id === 'string' && /^t[0-9a-z]{1,8}$/.test(t.id) && !seen.has(t.id) && seen.add(t.id)
+    this.tabs = s.tabs.filter((t: any) => t && typeof t.id === 'string' && TAB_ID.test(t.id) && !seen.has(t.id) && seen.add(t.id)
         && typeof t.page === 'string' && (t.page === NEW || this.known(t.page)))
       .slice(0, MAX_TABS).map((t: any) => {
         const tab: Tab = { id:t.id, page:t.page, sym:this.symOf(t.page, typeof t.sym === 'string' ? t.sym : null), pinned:t.pinned === true };
         const q = tab.sym ? validQuote(t.q) : null;
-        return q ? { ...tab, q } : tab;
+        // a copy not opened before the reload still starts from its source (UD439 B)
+        const from = typeof t.from === 'string' && TAB_ID.test(t.from) && t.from !== t.id ? t.from : null;
+        return { ...tab, ...(q ? { q } : {}), ...(from ? { from } : {}) };
       });
     this.order();
-    this.seq = Math.max(0, ...this.tabs.map(t => parseInt(t.id.slice(1), 36) || 0));
     this.recent = (Array.isArray(s.recent) ? s.recent : []).filter((r: any) => r && typeof r.page === 'string' && this.known(r.page) && Number.isFinite(r.at))
       .slice(0, RECENT_MAX).map((r: any) => ({ page:r.page, sym:this.symOf(r.page, typeof r.sym === 'string' ? r.sym : null), at:r.at }));
     const active = this.get(typeof s.active === 'string' ? s.active : null) || this.tabs[0];
@@ -427,8 +465,11 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
       const f = doc.createElement('iframe'), src = srcOf(cur);
       f.className = 'terminal-frame ws-frame'; f.src = src; f.title = link.frameTitle(cur.page);
       f.dataset.tab = cur.id;
+      /* UD439 B: a copy's first page is told its source; once that page has loaded (it took the source's settings while it
+         started, before its load event) the copy is its own tab, and the source is forgotten */
+      if (cur.from) f.dataset.from = cur.from;
       const id = cur.id; starting.add(id);
-      f.addEventListener('load', () => { watchFrame(f, id); painted(f, id) });
+      f.addEventListener('load', () => { watchFrame(f, id); painted(f, id); if (pageLoaded(f) && model.started(id)) persist() });
       stage.appendChild(f); frames.set(cur.id, f); frameUrl.set(cur.id, src);
     }
     for (const [id, f] of frames) {
@@ -454,6 +495,8 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     const w = f.contentWindow, done = () => { if (frames.get(id) === f) { starting.delete(id); drawLoad() } };
     try { w!.requestAnimationFrame(() => w!.requestAnimationFrame(done)) } catch { done() }
   }
+  /** the frame holds its page (not the blank document a frame starts with) */
+  const pageLoaded = (f: HTMLIFrameElement) => { try { return f.contentWindow!.location.href !== 'about:blank' } catch { return true } };
   /* a Terminal that moved to another ticker in place keeps its frame: the frame shows the tab's page and its address
      already names the tab's ticker (ERRORS M647: a frame of another page, whose address names no ticker, is no match) */
   const showsTab = (f: HTMLIFrameElement, t: Tab) => { try {
@@ -479,7 +522,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
       const [t, b] = await Promise.all([refRows('tickers'), refRows('fixed_income').catch(() => [])]);
       insts = instrumentsOf(t, b);
       logos = await readIssuerLogos(() => getJson('/api/terminal/v1/reference/logos')).catch(() => ({}));
-      if (Object.keys(logos).length) { logoVersions = logos; drawStrip() }
+      if (Object.keys(logos).length) { logoVersions = logos; drawStrip(); drawRecent() }
     })().catch(() => { insts = []; instsP = null });
     return instsP;
   }
@@ -527,6 +570,11 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     });
     box.addEventListener('error', e => { const img = e.target as HTMLElement;
       if (img instanceof HTMLImageElement && img.classList.contains('ws-logo')) img.replaceWith(Object.assign(doc.createElement('span'), { className:'ws-mono', textContent:(img.dataset.t || '').slice(0, 2) })) }, true);
+    /* a Recently opened logo that fails: the Terminal's icon in its place, and the image is not asked again on this page */
+    const recentBox = ntp.querySelector('.ws-recent')!;
+    recentBox.addEventListener('error', e => { const img = e.target as HTMLElement;
+      if (!(img instanceof HTMLImageElement) || !img.classList.contains('ws-rc-logo')) return;
+      noLogo.add(img.dataset.t || ''); img.outerHTML = iconOf(link.tickerPage); recentDrawn.set(recentBox, recentHtml()) }, true);
     box.addEventListener('mousemove', e => { const b = (e.target as HTMLElement).closest('[data-i]') as HTMLElement | null; if (b && +b.dataset.i! !== at) { at = +b.dataset.i!; draw() } });
     box.addEventListener('click', e => { const b = (e.target as HTMLElement).closest('[data-i]') as HTMLElement | null; if (b) take(hits[+b.dataset.i!]) });
     ntp.addEventListener('click', e => {
@@ -538,12 +586,30 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
        the plan's Terminal quota (PAGE_PERFORMANCE.md rule 7), and a new tab is also used to pick a page */
     requestAnimationFrame(() => { if (shown && input.isConnected) input.focus({ preventScroll:true }) });
   }
+  /* EXEC-TERMINAL-REFINE R8 (the user 2026-12-15: "Kalau kamu lihat ada emas, ada Viva. Mungkin bisa ditambahin logo dari
+     emiten tersebut. Perhatikan proses efisiensi agar jangan sampai sangat lambat karna load gambar ini"): a Terminal entry
+     with a ticker shows the issuer's logo in its icon box, as its tab does. Only when the logo list this browser already
+     holds names a version for the ticker (cachedIssuerLogos, read again only by a typed search: an icon never reads the
+     list, whose read counts against the quota), so the image is the versioned URL the browser keeps a week; at most
+     RECENT_SHOWN images, lazy and decoded off the main thread, in a box of a fixed size, so nothing moves when one comes or
+     fails. Without a version, or when the image fails (it is then not asked again on this page): the Terminal's icon. */
+  const recentIcon = (r: Recent) => {
+    const v = r.page === link.tickerPage && r.sym && !noLogo.has(r.sym) ? logoVersions[r.sym] : undefined;
+    return v ? `<img class="ws-rc-logo" src="${esc(issuerLogoSrc(r.sym!, v))}" alt="" data-t="${esc(r.sym!)}" width="16" height="16" loading="lazy" decoding="async">` : iconOf(r.page);
+  };
+  const recentHtml = () => {
+    const rec = model.recent.filter(r => pageInfo(r.page)).slice(0, RECENT_SHOWN);
+    return `<span class="ws-h">${esc(W.recentHeading)}</span>` + (rec.length ? `<div class="ws-chips">${rec.map(r =>
+      `<button type="button" class="ws-rc" data-rec="${model.recent.indexOf(r)}" title="${esc(fill(W.recentOpen, 0).replace('{name}', nameOf(r)))}"><span class="ws-ic" aria-hidden="true">${recentIcon(r)}</span><span>${r.sym ? `<b>${esc(r.sym)}</b><span class="ws-pg"> · ${esc(pageInfo(r.page)!.name)}</span>` : esc(pageInfo(r.page)!.name)}</span><span class="ws-ago">${esc(ago(r.at))}</span></button>`).join('')}</div>`
+      : `<span class="ws-none">${esc(W.recentNone)}</span>`);
+  };
+  /* written only when it changed: a redraw of the tabs does not make the logos again (PAGE_PERFORMANCE.md rule 3); a logo
+     that failed is replaced in place and the markup kept is the one shown */
+  const recentDrawn = new WeakMap<Element, string>();
   function drawRecent() {
     const box = ntp?.querySelector('.ws-recent'); if (!box) return;
-    const rec = model.recent.filter(r => pageInfo(r.page)).slice(0, RECENT_SHOWN);
-    box.innerHTML = `<span class="ws-h">${esc(W.recentHeading)}</span>` + (rec.length ? `<div class="ws-chips">${rec.map((r, i) =>
-      `<button type="button" class="ws-rc" data-rec="${model.recent.indexOf(r)}" title="${esc(fill(W.recentOpen, 0).replace('{name}', nameOf(r)))}"><span class="ws-ic" aria-hidden="true">${iconOf(r.page)}</span><span>${r.sym ? `<b>${esc(r.sym)}</b><span class="ws-pg"> · ${esc(pageInfo(r.page)!.name)}</span>` : esc(pageInfo(r.page)!.name)}</span><span class="ws-ago">${esc(ago(r.at))}</span></button>`).join('')}</div>`
-      : `<span class="ws-none">${esc(W.recentNone)}</span>`);
+    const html = recentHtml();
+    if (recentDrawn.get(box) !== html) { recentDrawn.set(box, html); box.innerHTML = html }
   }
   /** a new tab's choice: the tab shows the page (a new history entry, as a page switch) */
   function choose(id: string, page: string, sym: string | null) {

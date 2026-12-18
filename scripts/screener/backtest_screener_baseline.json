@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "about": "The approved state of apps/edge-bff/screener/src/core for scripts/screener/check_backtest_untouched.mjs (ERRORS M716): the tripwire passes a Screener core that differs from origin/main only while its content hash is screener_tree and, while the Backtest core and worker are the base's, the versions are these. Recorded after the release record and before the core and worker records; a further Screener core change needs a new record.",
+  "base_commit": "fd7e8b76b1adb5986f3f79d669b1f4a9d2ac2a4d",
+  "recorded_on": "c8559387f0e2d9db050be3959096560b2bce2a33",
+  "recorded_at": "2026-12-17",
+  "engine_version": "018b65f978611638",
+  "base_engine_version": "0e3ce7b697556246",
+  "registry_version": "e2869279eca9c5a2",
+  "base_registry_version": "89c97d480eaef8cc",
+  "screener_tree": "8020af9354731da3d221031248812cf6685bf2e8a9bc2927c0b287974fe6916c",
+  "screener_files": 25,
+  "exec": {
+    "section": "EXEC-CHART-PATTERNS",
+    "decision": "Gas both. (F3 and F4, 2026-12-17); CP55 B: \"B — Worker hanya untuk halaman Pattern Scan; I68 hanya di Terminal.\"",
+    "date": "2026-12-17"
+  },
+  "note": "screener-registry.json regenerated: the registry version of the I68 row (formula_version of every entry) and the generator's discrete shortcut (ERRORS M837); I68 itself is not in it (CP55 B)"
+}

@@ -10,6 +10,9 @@ const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? o
 const QW = { Leading: 'Leading', Weakening: 'Weakening', Lagging: 'Lagging', Improving: 'Improving' } as const;
 /** a phone or tablet: the hints say tap, not hover, point or Ctrl click (check 1 MX-8); one source for every page (UD81) */
 import { TOUCH, tap } from '../../shared/touch-words.ts';
+/** EXEC-MCAP MC22 b (the user 2026-12-15: "Market cap + Mkt cap"): a weight is named with its basis wherever the page says
+    "weight", from the file's own label (meta.weight_label: "market cap"), never written here */
+export const byWeight = (label: string) => `weight (${label})`;
 export { TOUCH };
 /** the single-sector cards' sector until one is locked */
 const AUTO = 'the strongest sector this week until you lock one';
@@ -66,7 +69,7 @@ export const W = {
   },
   sort: {
     tip: tap('Click to sort · again to reverse · a third time to remove · click other columns to add sort levels (up to 3)', 'Tap to sort · again to reverse · a third time to remove · tap other columns to add sort levels (up to 3)'),
-    by: (levels: string[]) => `Sorted by ${levels.join(', then ')}`, clear: 'Clear sort',
+    by: (levels: string[]) => `Ranked by ${levels.join(' + ')}`, clear: 'Clear sort',
     byName: 'Sort by sector name', byCol: (h: string) => `Sort by ${h}`,
   },
   search: {
@@ -153,6 +156,8 @@ export const W = {
     empty: (s: string) => `No stock of ${s} has a weight and a 5D return on this date.`,
     gTip: (n: number, w: string, v: string, m: string) => `${plural(n, 'stock')} · ${w} · 5D vs ${m} (weighted) ${v}`,
     unclassified: 'Unclassified',
+    // EXEC-MCAP M5-3: the reason a disabled "Value traded" choice shows (a publication before the traded value was in it)
+    noTv: 'Value traded is not in this publication yet: the next publisher run adds it',
     dTitle: (s: string) => `${s} · industries`, dSub: (n: number) => `${plural(n, 'stock')} · 5D, weighted`,
     read: (w: string, m: string) => `Tile size = ${w}; colour = 5D return − ${m}. Weight share = the industry's part of the sector's weight; its 5D return is weighted the same way.`,
     ex: (n: string, sh: number | null, r5: number | null, x: number | null, top: string, tr: number | null, m: string) => `${n} takes ${sh == null ? '—' : sh.toFixed(1) + '%'} of the sector's weight; it moved ${pct(r5, 1)} in 5D (${pp(x)} vs ${m}), led by ${top} at ${pct(tr, 1)}`,
@@ -174,6 +179,7 @@ export const W = {
   },
   rsB: {
     title: 'Rank change', up: 'Up 3+ places', down: 'Down 3+ places',
+    picked: tap("Clicked: thicker, in the sector's colour", "Tapped: thicker, in the sector's colour"),
     sub: (n: number, d: string, m: string) => `Rank by ${n}D return vs ${m} · since ${d}`,
     popTitle: 'Compare with a date', pick: 'Pick a date.', before: 'Pick a date before the date shown.',
     starts: (d: string) => `Data starts ${d}. Pick a later date.`,
@@ -216,14 +222,14 @@ export const W = {
   },
   rsL: {
     title: (s: string) => `${s} · stocks`,
-    sub: (d: string, locked: boolean) => `Return since ${d} · the 10 largest by weight` + (locked ? '' : ` · ${AUTO}`),
+    sub: (d: string, locked: boolean, wl: string) => `Return since ${d} · the 10 largest by ${byWeight(wl)}` + (locked ? '' : ` · ${AUTO}`),
     foot: 'top/bottom 2 coloured',
     loading: 'Loading the stocks’ daily closes…',
     missing: (ex: boolean) => (ex ? 'The stock lines are not part of the example. Sign in or upgrade to see them.' : 'The stock lines of this sector are not published yet. They appear after the next sector update.'),
     failed: 'The stock lines could not be read. Try again in a minute.',
     none: (s: string) => `No stock of ${s} has daily closes for this period.`,
     index: (s: string) => `${s} index`, legend: 'Lines on the chart',
-    dTitle: (s: string) => `${s} · the 10 largest by weight`, dSub: 'The stocks drawn in the chart',
+    dTitle: (s: string, wl: string) => `${s} · the 10 largest by ${byWeight(wl)}`, dSub: 'The stocks drawn in the chart',
     read: 'Lines = each stock’s cumulative return from the start date, from its daily closes; the dashed line is the sector index. 5D vs sector = stock 5D − sector index 5D.',
     ex: (n: string, r5: number | null, vs: number | null) => `${n} moved ${pct(r5, 1)} in 5D, ${pp(vs)} vs its sector index, so it ${(vs ?? 0) >= 0 ? 'led' : 'lagged'} the sector over the week`,
   },
@@ -290,7 +296,7 @@ export const W = {
   },
   rotC: {
     title: (s: string) => `${s} · stock momentum quadrant`, rel: 'Relative to', secIndex: 'Sector index',
-    sub: (bn: string, asOf: string | null) => `Dot = stock · across = 1M − ${bn}, up = 5D − ${bn} (pp) · size = weight · green = 5D above ${bn}` + (asOf ? ` · as of ${asOf}, the page's date (stock returns are the day's)` : ''),
+    sub: (bn: string, asOf: string | null, wl: string) => `Dot = stock · across = 1M − ${bn}, up = 5D − ${bn} (pp) · size = ${byWeight(wl)} · green = 5D above ${bn}` + (asOf ? ` · as of ${asOf}, the page's date (stock returns are the day's)` : ''),
     index: (s: string) => `${s} index`, xAxis: (bn: string) => `1M vs ${bn}`, yAxis: (bn: string) => `5D vs ${bn}`,
     beyond: 'Beyond the axis range: drawn hollow at the edge', aria: (s: string) => `Stock momentum quadrant of ${s}`,
     none: (s: string) => `No stock of ${s} has a 1M and a 5D return on this date.`,
@@ -450,12 +456,12 @@ export const W = {
   xv: {
     drag: tap('Drag to resize · double-click for the first size', 'Drag to resize · double-tap for the first size'),
     enlarge: 'Enlarge table', showChart: 'Show chart',
-    clickLine: tap('Click = choose · Ctrl or Cmd click = compare', 'Tap = choose · long press = compare'),
+    clickLine: tap('Click = highlight · Ctrl or Cmd click = add or remove · click again or Esc = clear', 'Tap = highlight · long press = add or remove · tap again = clear'),   // RF13
     zoomIndustry: tap('Click = zoom into the industry · Ctrl or Cmd click = add', 'Tap = zoom into the industry · long press = add'),
     noStocks: 'The stocks of this sector are not published yet.',
     exampleStocks: 'The stocks are not part of the example. Sign in or upgrade to see them.',
-    ctrlAdds: tap('click = choose · Ctrl or Cmd click = compare', 'tap = choose · long press = compare'),
-    cellAdds: tap('click a cell = sector + horizon · Ctrl or Cmd click adds', 'tap a cell = sector + horizon · long press adds'),
+    ctrlAdds: tap('click = highlight · Ctrl or Cmd click = add or remove · click again or Esc = clear', 'tap = highlight · long press = add or remove · tap again = clear'),
+    cellAdds: tap('click a cell = highlight sector + horizon · Ctrl or Cmd click adds or removes', 'tap a cell = highlight sector + horizon · long press adds or removes'),
     indAdds: tap('click = show · Ctrl or Cmd click adds an industry', 'tap = show · long press adds an industry'),
     inView: (n: number, all: number) => `${n} of ${all} in the chart's view`,
     nOf: (n: number, all: number) => `${n} of ${all}`,
@@ -469,7 +475,7 @@ export const W = {
     basketPair: (lab: string, r: string, ix: string) => `Baskets weighted by ${lab}: A − B ${r} · official indexes A − B ${ix}`,
     dayWeights: (d: string) => `weights of ${d} (the history comes with the next publication)`,
     pick: tap('Click = select · again or Esc clears', 'Tap = select · again clears'),
-    weekAdds: tap('click a cell = sector + week · Ctrl or Cmd click adds', 'tap a cell = sector + week · long press adds'),
+    weekAdds: tap('click a cell = highlight sector + week · Ctrl or Cmd click adds or removes', 'tap a cell = highlight sector + week · long press adds or removes'),
     openAdds: tap('click = choose / open · Ctrl or Cmd click adds an industry', 'tap = choose / open · long press adds an industry'),
     rsLine: (p: string, m: string) => `RS = 1–99 rank of the ${p} return vs ${m} among all stocks`,
     pairCell: tap('click a cell = open the pair (row = A, column = B)', 'tap a cell = open the pair (row = A, column = B)'),

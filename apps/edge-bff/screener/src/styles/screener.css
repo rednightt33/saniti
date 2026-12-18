@@ -515,6 +515,9 @@ th .pv{font-weight:400;color:var(--text-3)} th .pv.cus{color:var(--blue);font-we
 .menu button{width:100%;display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:6px;font-size:12.5px;text-align:left}
 .menu button:hover{background:var(--hover)}
 .menu hr{border:0;border-top:1px solid var(--border);margin:4px 0}
+/* MC22 a: the reason of a disabled choice, read without a hover (dialogs.ts openMenu, results.ts bulk bar) */
+.menu .mi-l{display:flex;flex-direction:column;gap:1px;min-width:0}.menu .mi-l small{font-size:11px;line-height:1.3;color:var(--text-3);white-space:normal}
+.bulk .bulk-why{flex-basis:100%;font-size:11px;color:inherit;opacity:.8}   /* on the dark bar */
 .backdrop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.32);display:grid;place-items:center;padding:20px}
 .dialog{width:min(560px,100%);max-height:calc(100vh - 40px);display:flex;flex-direction:column;background:var(--surface);border-radius:14px;box-shadow:var(--shadow-lg)}
 .dialog.wide{width:min(860px,100%)}
@@ -794,7 +797,9 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 /* ---------- results card: column header is the first row; count, filter, near misses and preview sit in the footer with
    the pager. DOM order is unchanged (the page delegates events from #resPane / #resTools), only the boxes are re-laid. ---------- */
 @media (min-width:901px){
-  #cardR .main-pane{container-type:inline-size;display:grid;grid-template-columns:minmax(110px,max-content) auto minmax(140px,1fr) auto auto;
+  /* EXEC-REFINE-17DEC RF21 (KS-01 at a laptop width): the results filter is at least as wide as its words, "Filter these
+     results" (at 1184-1216 px its column gave it 160 px, the words cut) */
+  #cardR .main-pane{container-type:inline-size;display:grid;grid-template-columns:minmax(110px,max-content) auto minmax(184px,1fr) auto auto;
     grid-template-rows:minmax(0,1fr) auto;align-items:center;column-gap:var(--s-6)}
   #cardR .tbl-meta,#resPane,#resPane>.tbl-foot{display:contents}
   #resPane>*{grid-column:1/-1;grid-row:1;align-self:stretch;min-height:0}
@@ -813,18 +818,20 @@ img.slg{object-fit:cover;background:var(--surface-2)}
   #resPane>.tbl-foot>.acts .sel{height:var(--h-sm)}
   /* narrower centre pane: two footer rows (count · filter · tools / showing · pager) */
   @container (max-width:980px){
-    #cardR .main-pane{grid-template-columns:minmax(0,max-content) minmax(160px,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto}
+    #cardR .main-pane{grid-template-columns:minmax(0,max-content) minmax(184px,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto}
     #resMeta{grid-column:1;padding:var(--s-4) 0 var(--s-2) var(--s-8)}
-    #cardR .tsearch{grid-column:2;width:100%;margin-top:var(--s-2)}
-    #resTools{grid-column:3;padding:var(--s-2) var(--s-8) 0 0}
+    /* EXEC-REFINE-17DEC RF21: the pane is the container these rules read, so its own columns above stay the five of the
+       wide footer; the filter and the tools span them (the filter sat in a 126 px column, its words cut at 1184-1248 px) */
+    #cardR .tsearch{grid-column:2/4;width:100%;margin-top:var(--s-2)}
+    #resTools{grid-column:4/-1;padding:var(--s-2) var(--s-8) 0 0}
     #resPane>.tbl-foot>span{grid-row:3;grid-column:1;padding:var(--s-2) 0 var(--s-4) var(--s-8)}
     #resPane>.tbl-foot>.acts{grid-row:3;grid-column:2/-1;justify-self:end;padding-bottom:var(--s-2)}
   }
   @container (max-width:640px){
     #cardR .main-pane{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto auto}
     #resMeta{grid-column:1/-1}
-    #cardR .tsearch{grid-row:3;grid-column:1;width:auto;margin-left:var(--s-8)}
-    #resTools{grid-row:3;grid-column:2}
+    #cardR .tsearch{grid-row:3;grid-column:1/4;width:auto;margin-left:var(--s-8)}
+    #resTools{grid-row:3;grid-column:4/-1;padding-right:var(--s-8)}
     #resPane>.tbl-foot>span{grid-row:4}
     #resPane>.tbl-foot>.acts{grid-row:4}
   }
@@ -943,6 +950,14 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 :focus-visible{outline:1.5px solid var(--focus-ring);outline-offset:1px}
 .seg{background:var(--surface-2)}
 .seg button.on,.seg button[aria-pressed="true"],.seg button[aria-selected="true"],.seg button[aria-checked="true"]{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--border-2)}
+/* ===== EDGE design system, canonical layer decision 3 in the dark theme (EXEC-REFINE-17DEC RF4, the user 2026-12-17:
+   "dark theme selectornya tdk visible / buat jd fillnya putih? / berlaku untuk semua"), as in
+   .claude/skills/edge-design-system/assets/edge-canonical.css: the selected button of a segmented control fills with the
+   dark theme's ink, its text --surface; outside any layer, so it holds over this page's own light rules
+   (tests/test_seg_selected_dark.py compares it with the system's) ===== */
+:root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]),
+:root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]):hover{
+  background:var(--text);color:var(--surface);box-shadow:none}
 .seg button:focus-visible{outline-offset:-1px}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{opacity:.35}
 input[type=number]:hover::-webkit-inner-spin-button{opacity:.8}
@@ -1634,7 +1649,8 @@ span.qpl>.lab{align-self:start;padding-top:2px}
 .msel{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0}
 .msel .mopt{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-xs);color:var(--text-2);white-space:nowrap;cursor:pointer}
 .pgrid .pf .msel .mopt span{font-size:var(--fs-xs);color:var(--text-2);overflow:visible}
-.msel .mopt input{margin:0;accent-color:var(--blue)}
+.msel .mopt input{margin:0;accent-color:var(--text)}   /* the design system's ink checkbox (spec-v1.2.css), never the
+   browser's blue (EXEC-TERMINAL-REFINE R22, KNOWN SLOP KS-06; tests/test_ui_consistency.py test_native_controls_are_ink) */
 .msel[aria-invalid="true"]{outline:1px solid var(--red);outline-offset:2px;border-radius:4px}
 .inp.inp-date{min-width:9.5em}
 .inp.inp-codes{min-width:8em}
@@ -1768,19 +1784,32 @@ span.qpl>.lab{align-self:start;padding-top:2px}
 /* EXEC-SCREENER-BROKER-PICK (user 2026-11-08): a flow indicator's brokers chosen from the published list, several at once,
    with Select all and Clear */
 .bpk{display:inline-flex;min-width:0;max-width:100%}
-.bpk-btn{min-width:140px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;cursor:pointer}
+.bpk-btn{min-width:min(140px,100%);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;cursor:pointer}
 .bpk-btn.ph{color:var(--text-3)}
-.bpk-pop{position:fixed;z-index:120;width:300px;max-width:calc(100vw - 16px);max-height:min(420px,calc(100vh - 16px));display:flex;flex-direction:column;gap:6px;padding:10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-lg);font-size:13px}
-.bpk-q{height:32px}
+.bpk-pop{position:fixed;z-index:120;width:340px;max-width:calc(100vw - 16px);max-height:min(420px,calc(100vh - 16px));display:flex;flex-direction:column;gap:6px;padding:10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-lg);font-size:13px}
+.bpk-q{height:32px;flex:none}   /* A10-03: the search keeps its height in the list's column */
 .bpk-q input{flex:1;min-width:0;border:0;background:none;font:inherit;color:var(--text);outline:none}
 .bpk-a{display:flex;align-items:center;gap:12px;font-size:12px}
 .bpk-n{margin-left:auto;color:var(--text-3)}
 .bpk-l{flex:1;min-height:60px;overflow:auto;margin:0 -10px;padding:0 4px}
-.bpk-o{display:grid;grid-template-columns:auto 34px minmax(0,1fr) auto;align-items:center;gap:8px;padding:5px 6px;border-radius:6px;cursor:pointer}
+/* EXEC-TERMINAL-REFINE R9 (option 1, the user 2026-12-15): a broker row is the shared one (shared/broker-row.css .brow:
+   class dot, code, grey name cut with "…"), two columns (.brow-grid) where it has no control of its own; the popover as
+   wide as the Terminal's broker filter (340 px) */
+.bpk-o{border-radius:6px;cursor:pointer}
 .bpk-o:hover{background:var(--hover)}
-.bpk-o b{font-weight:600}
-.bpk-o span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-2)}
-.bpk-o i{font-style:normal;font-size:11px;color:var(--text-3)}
+/* EXEC-FL-UPDATE F5 (UD267 = A): a typed list's rows hold the tick and, once chosen, the F / D / Both choice; the groups
+   first; a line says what a group or a broker replaced. One column (the choice needs the row's width) */
+div.bpk-o{display:flex;align-items:center;gap:8px;padding:5px 6px}
+div.bpk-o > label{flex:1;min-width:0;cursor:pointer}
+div.bpk-o > label.brow{padding:0}
+div.bpk-o.bpk-g > label{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:8px}
+div.bpk-o.bpk-g b{font-weight:600}
+div.bpk-o.bpk-g span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-2);font-style:italic}
+.bpk-h{font-size:10.5px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.04em;padding:8px 6px 2px}
+.seg.bpk-t{flex:none;flex-wrap:nowrap}   /* A10-09: the page's .seg.sm; the touch area is the design system's (.seg buttons) */
+/* A5-04: every row as high as a chosen one, so ticking a broker does not move the list */
+div.bpk-o{min-height:38px;box-sizing:border-box}   /* a chosen row's height (its .seg.sm), measured on the beta 2026-12-15 */
+.bpk-note{margin:6px;font-size:11.5px;color:var(--amber-tag, #ad5009);background:var(--amber-bg, #fdf6ec);border-radius:6px;padding:5px 8px}   /* A10-09: tokens
 .bpk-o.off{opacity:.45;cursor:not-allowed}
 .bpk-none{padding:12px 6px;color:var(--text-3)}
 .bpk-f{display:flex;justify-content:flex-end;border-top:1px solid var(--border);padding-top:8px}
@@ -1887,3 +1916,7 @@ span.qpl>.lab{align-self:start;padding-top:2px}
   font-size:10.5px;font-weight:var(--fw-medium);white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
 .axchip-y{right:0;transform:translateY(-50%)}
 .axchip-x{top:0}
+/* ERRORS M768 (A9-06): the broker picker's button is not a select: inside a condition's pop it keeps to its cell and
+   ellipsises, where .qpop .qpl .sel takes a select's whole content width (min-width max-content on a narrow screen) */
+.qpop .qpl .bpk .bpk-btn.sel{width:auto;min-width:0;max-width:100%}
+.qpop .qpl .bpk{min-width:0;max-width:100%}

@@ -327,8 +327,12 @@ await at('Flow chip and Operator… (user 2026-11-08): a flow chip in the result
   expect(await fnv.count() === 1, 'Foreign Net Value has no parameter chip');
   await fnv.click(); await page.waitForTimeout(300);
   // user 2026-11-08: the Customize panel of Add a condition (one copy), in the middle of the table, no "default" column
-  const box = await page.evaluate(() => { const b = document.querySelector('.qhost .qpop'); return b && { name:b.querySelector('strong')?.textContent, boxes:b.querySelectorAll('.msel input[type="checkbox"]').length, defs:b.querySelectorAll('.def').length, old:!!document.querySelector('.pe6') } });
+  // EXEC-TERMINAL-REFINE R22: its checkboxes in the design system's ink (the text colour), never the browser's or a page's blue
+  const box = await page.evaluate(() => { const b = document.querySelector('.qhost .qpop'); if (!b) return null; const probe = document.createElement('i'); probe.style.color = 'var(--text)'; b.append(probe); const ink = getComputedStyle(probe).color; probe.remove();
+    const marks = [...b.querySelectorAll('.msel input[type="checkbox"]')].map(x => getComputedStyle(x).accentColor);
+    return { name:b.querySelector('strong')?.textContent, boxes:marks.length, notInk:marks.filter(c => c !== ink), ink, defs:b.querySelectorAll('.def').length, old:!!document.querySelector('.pe6') } });
   expect(box && /Foreign Net Value/.test(box.name) && box.boxes > 0 && box.defs === 0 && !box.old, 'the flow chip did not open the Customize panel with its list fields and no default column: ' + JSON.stringify(box));
+  expect(box && !box.notInk.length, 'a Flow list checkbox is not in the ink (R22: accent-color var(--text)): ' + JSON.stringify(box));
   await page.keyboard.press('Escape'); await page.waitForTimeout(150);
   const sel = page.locator('#condList .mc', { has:page.locator('[data-nm]', { hasText:/Simple Moving/ }) }).first().locator('select[data-k="op"]');
   if (!(await sel.isVisible())) { await page.locator('#condList .mc', { has:page.locator('[data-nm]', { hasText:/Simple Moving/ }) }).first().click(); await page.waitForTimeout(200) }
@@ -868,11 +872,12 @@ await at('disabled with reason: board, market cap, free float, notation, fundame
   // EXEC-SCREENER-STOCK-LISTS: the fixture publishes the index and group lists, so Index has data (its own steps below)
   for (const sel of ['.qf[disabled]']) expect(await page.locator(sel).count() === 2, 'two quick filters should be disabled');
   expect(await page.locator('[data-qf="index"]:not([disabled])').count() === 1, 'the Index quick filter is disabled although the lists are published');
-  expect(/No data/.test(await page.locator('.qf[disabled]').first().getAttribute('title')), 'disabled quick filter without its reason');
+  // EXEC-MCAP M5-4: the fixture publication carries no market caps, so Market Cap is off with the catalog's reason
+  expect(/does not carry/.test(await page.locator('.qf[disabled]').first().getAttribute('title')), 'disabled quick filter without its reason');
   // v21: Mkt cap is not a column; it is listed with its reason under "Not available yet" (focus moves in, Escape returns it)
   await page.click('.na-btn'); await page.waitForTimeout(100);
   const na = await page.locator('#naPop').innerText();
-  for (const [name, why] of [['Listing board', 'No data: the listing board'], ['Market cap', 'No data: market cap waits'], ['Free float', 'No data: free float'], ['Special notation', 'No data: special notation']])
+  for (const [name, why] of [['Listing board', 'No data: the listing board'], ['Market cap', 'Market cap is published with the daily prices'], ['Free float', 'Not offered yet: free float'], ['Special notation', 'No data: special notation']])
     expect(new RegExp(`${name}\\s*${why}`).test(na), `${name} not listed with its reason under Not available yet`);
   expect(!/Index and group membership/.test(na), 'index and group membership listed as not available although the lists are published');
   expect(await page.evaluate(() => !!document.activeElement?.closest('#naPop')), 'focus did not move into Not available yet');
@@ -883,7 +888,7 @@ await at('disabled with reason: board, market cap, free float, notation, fundame
   expect(await page.locator('.drawer[role="dialog"][aria-modal="true"] .fnav').count() === 1, 'More filters has no group list');
   // v21: the groups without data are not in More filters (they are under Not available yet, checked above)
   expect(!/special notation|market cap/i.test(await page.locator('.drawer .drawer-b').innerText()), 'More filters shows a group without data');
-  expect(await page.locator('.drawer [aria-label="Free float: no data"][disabled]').count() === 1, 'free float not disabled with its reason');
+  expect(await page.locator('.drawer [aria-label="Free float: not offered yet"][disabled]').count() === 1, 'free float not disabled with its reason');
   await page.keyboard.press('Escape');
   expect(await page.locator('.drawer').count() === 0, 'Escape did not close the drawer');
 });
@@ -892,7 +897,8 @@ await at('CSV export: name, metadata, current sort', async () => {
   expect(/^oversold-in-uptrend-2026-10-23\.csv$/.test(dl.suggestedFilename()), 'csv name: ' + dl.suggestedFilename());
   const csv = await readFile(await dl.path(), 'utf8');
   expect(csv.startsWith('# Screen,Oversold in Uptrend\n# evaluation_date,2026-10-23'), 'csv metadata: ' + csv.slice(0, 120));
-  expect(/# market cap,not available/.test(csv) && /Symbol,Name,Sector,Industry,Last,1D %,Avg value 20D \(Rp B\),Status,Met \(m\/n\),Remark/.test(csv), 'csv header');
+  // EXEC-MCAP M5-4: a Market cap column after the average value (empty on the fixture), no "# market cap" line
+  expect(!/# market cap/.test(csv) && /Symbol,Name,Sector,Industry,Last,1D %,Avg value 20D \(Rp B\),Market cap \(Rp B\),Status,Met \(m\/n\),Remark/.test(csv), 'csv header');
   expect(await page.locator('#menu button[disabled]:has-text("Send to Backtest")').count() === 1, 'Send to Backtest is not disabled with its reason');
 });
 await at('CSV of an out-of-date table: the name it was screened under (M2)', async () => {

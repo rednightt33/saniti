@@ -2,7 +2,7 @@
    expand window's table): the design system's .tbl (36 px rows, sticky header, right-aligned tabular numbers, selected
    row tr.on), the header sort of every EDGE table (shared/table-sort.ts, UI_TABLES_LAYOUT.md T9, EXEC-UI-CONSISTENCY 1A:
    click, Enter or Space; multiple: first descending for numbers, ascending for text, again reverses, a third time
-   removes; up to three keys, LB-I56; the mark ▼/▲ with its rank, the note "Sorted by … · Clear sort" while a sort is
+   removes; up to three keys, LB-I56; the mark ▼/▲ with its rank, the note "Ranked by … · Clear sort" while a sort is
    chosen), a search, and the rows windowed (PAGE_PERFORMANCE rule
    4: the rows in view and a margin are drawn, the scroll height and the column widths kept; a selection or a sort never
    replaces the table element, rule 3).
@@ -22,6 +22,7 @@ import { htmlText } from '../../shared/html-text.ts';
 import { esc } from './fmt.ts';
 import { matches, multiSort, vRange } from './model.ts';
 import { sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';
+import { fitList } from '../../shared/table-fit.ts';
 import { S } from './state.ts';
 import { W } from './words.ts';
 
@@ -43,6 +44,8 @@ export interface TableSpec<R> {
   base?: SortKey[];
   /** the table's own selection (a window's own pick) or the page's */
   sel?: () => string | null; pick?: (t: string) => void;
+  /** RF16: where the sort note stands when not above the table (a window's search row); its Clear sort works there */
+  noteIn?: HTMLElement;
 }
 export interface TableView { update(rows?: unknown[]): void; select(reveal?: boolean): void; el: HTMLElement }
 interface Live extends TableView { scrolled(from: Node): void }
@@ -144,7 +147,7 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
   host.innerHTML = `<div class="tnote" hidden></div><div class="tw" tabindex="-1"><table class="tbl lbt" style="min-width:${width}px"><colgroup>${o.cols.map(c => `<col style="width:${c.hid ? 0 : c.w}px">`).join('')}</colgroup><thead><tr>${o.cols.map(c => c.hid
     ? `<th class="hid" data-k="${c.k}" aria-hidden="true"></th>`
     : `<th class="sort${c.l ? ' l' : ''}" data-k="${c.k}" tabindex="0" role="columnheader" aria-sort="none"${c.tip ? ` title="${esc(c.tip)}"` : ''}><span class="lb">${esc(c.label)}</span><span class="ar"></span></th>`).join('')}</tr></thead><tbody></tbody></table><div class="tempty" hidden></div></div>`;
-  const tw = host.querySelector('.tw') as HTMLElement, tb = host.querySelector('tbody') as HTMLElement, note = host.querySelector('.tnote') as HTMLElement, empty = host.querySelector('.tempty') as HTMLElement;
+  const tw = host.querySelector('.tw') as HTMLElement, tb = host.querySelector('tbody') as HTMLElement, note = o.noteIn ?? (host.querySelector('.tnote') as HTMLElement), empty = host.querySelector('.tempty') as HTMLElement;
   const table = host.querySelector('table') as HTMLElement;
   let rows = o.rows, shown: R[] = [], drawn: [number, number] = [0, 0];
   const keys = () => S.sorts.get(o.id) ?? [];
@@ -159,7 +162,7 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
     const ks = keys(), cur = current(); shown = cur.length ? multiSort(f, cur, get) : f;
     empty.hidden = shown.length > 0; empty.textContent = q ? W.noMatch(q) : o.empty;
     // the header's marks (the chosen order, else the table's own: C1207-E08, T9 "the table's default order shows its mark
-    // from the start") and, while a sort is chosen, the note "Sorted by … · Clear sort" (T9: the order is named with two
+    // from the start") and, while a sort is chosen, the note "Ranked by … · Clear sort" (T9: the order is named with two
     // keys or more, D-18); an own order by a key with no column names it
     host.querySelectorAll<HTMLElement>('th.sort').forEach(th => {
       const i = cur.findIndex(x => x.k === th.dataset.k), on = i >= 0;
@@ -172,15 +175,18 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
     if (ks.length) { const t = sortNote(ks, label); note.innerHTML = `${t ? `${esc(t)} · ` : ''}<button type="button" class="lnk" data-clr>${esc(W.clearSort)}</button>` }
     else if (hidKey) note.textContent = W.sortedBy(cur.map(x => `${label(x.k)} ${x.dir > 0 ? '↑' : '↓'}`).join(', then '));
   }
-  const rowHtml = (i: number, sel: string | null) => { const r = shown[i], t = o.key(r); return `<tr data-t="${esc(t)}" data-i="${i}" tabindex="0" style="height:${o.rowH}px"${t === sel ? ' class="on" aria-selected="true"' : ''}>${o.cols.map(c => c.html(r)).join('')}</tr>` };
+  /* EXEC-TERMINAL-REFINE R24 (UI_TABLES_LAYOUT T2, the user 2026-12-10: whole rows): the rows' height, o.rowH, grown (at most
+     1.5x, on the layout's 1/64 px grid) so that the table's box shows whole rows only; its spacers follow it */
+  let rh = o.rowH;
+  const rowHtml = (i: number, sel: string | null) => { const r = shown[i], t = o.key(r); return `<tr data-t="${esc(t)}" data-i="${i}" tabindex="0" style="height:${rh}px"${t === sel ? ' class="on" aria-selected="true"' : ''}>${o.cols.map(c => c.html(r)).join('')}</tr>` };
   const rowsHtml = (a: number, b: number) => { const sel = selT(); let s = ''; for (let i = a; i < b; i++) s += rowHtml(i, sel); return s };
-  const spH = (n: number) => `${n * o.rowH}px`;
+  const spH = (n: number) => `${n * rh}px`;
   /** the row of this table that holds the focus */
   const focused = () => { const a = document.activeElement as HTMLElement | null; return a && a.parentElement === tb && a.dataset.i !== undefined ? a : null };
   function range(): [number, number] {
     const h = tw.clientHeight;
-    if (!h) return vRange(tw.scrollTop, 600, o.rowH, shown.length);
-    return viewRows(tw.scrollTop, h, tw.getBoundingClientRect().top, window.innerHeight || h, o.rowH, shown.length);
+    if (!h) return vRange(tw.scrollTop, 600, rh, shown.length);
+    return viewRows(tw.scrollTop, h, tw.getBoundingClientRect().top, window.innerHeight || h, rh, shown.length);
   }
   /** draws the rows [A, B). Without `force` the rows still in range stay the same nodes (a focused row keeps its focus),
       those that left go and the new ones come at either end; `force` (a new order, new rows) draws them all again and puts
@@ -209,6 +215,10 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
     if (!force && a >= drawn[0] && b <= drawn[1] && drawn[1] > drawn[0]) return;
     draw(Math.max(0, a - 10), Math.min(shown.length, b + 10), force);
   }
+  /** whole rows in the box the layout gives the table (shared/table-fit.ts fitList): after each new order, search or set of
+      rows, and each change of the box's room (a window resized, a note shown) */
+  const setRow = (v: number | null) => { const want = v ?? o.rowH; if (want === rh) return; const top = tw.scrollTop; rh = want; drawn = [0, 0]; paint(true); tw.scrollTop = top };
+  function fitRows() { if (host.isConnected && host.getClientRects().length) fitList(tw, { rows: 'tbody tr[data-t]', setRow, total: shown.length }) }
   /** a table wider than its box says so (C1207-D02): a fade on the side that has more columns */
   function cue() {
     const x = tw.scrollLeft, r = tw.scrollWidth - tw.clientWidth - x > 1, l = x > 1;
@@ -261,22 +271,23 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
   }
   const view: Live = {
     el: host,
-    update(next) { if (next) rows = next as R[]; order(); drawn = [0, 0]; paint(true); if (next) fit() },
+    update(next) { if (next) rows = next as R[]; order(); drawn = [0, 0]; paint(true); if (next) fit(); fitRows() },
     select(reveal = false) {
       const t = selT(); tb.querySelectorAll('tr[data-t]').forEach(tr => { const on = (tr as HTMLElement).dataset.t === t; tr.classList.toggle('on', on); if (on) tr.setAttribute('aria-selected', 'true'); else tr.removeAttribute('aria-selected') });
       if (!reveal || t === null || tw.scrollHeight <= tw.clientHeight + 1) return;
       const i = shown.findIndex(r => o.key(r) === t); if (i < 0) return;
-      const head = (table.querySelector('thead') as HTMLElement | null)?.offsetHeight ?? 0, to = revealTop(i, o.rowH, head, tw.scrollTop, tw.clientHeight);
+      const head = (table.querySelector('thead') as HTMLElement | null)?.offsetHeight ?? 0, to = revealTop(i, rh, head, tw.scrollTop, tw.clientHeight);
       // a short way glides, a long one (more than two boxes) jumps (T5)
       if (to !== tw.scrollTop) tw.scrollTo({ top: to, behavior: Math.abs(to - tw.scrollTop) > 2 * tw.clientHeight ? 'auto' : 'smooth' });
     },
     scrolled(from) { paint(); if (from === tw) cue() },
   };
   // a click starts from the order shown: a header of the table's own order reverses it, another header sorts by itself
-  const sortBy = (th: HTMLElement) => { const c = colOf(th.dataset.k as string); if (!c) return; const ks = keys(), from = ks.length ? ks : (o.base ?? []).some(x => x.k === c.k) ? o.base! : []; S.sorts.set(o.id, sortClick(from, c.k, !!c.text)); order(); paint(true) };
+  const sortBy = (th: HTMLElement) => { const c = colOf(th.dataset.k as string); if (!c) return; const ks = keys(), from = ks.length ? ks : (o.base ?? []).some(x => x.k === c.k) ? o.base! : []; S.sorts.set(o.id, sortClick(from, c.k, !!c.text)); order(); paint(true); fitRows() };
+  if (o.noteIn && !(o.noteIn as HTMLElement & { _clr?: boolean })._clr) { (o.noteIn as HTMLElement & { _clr?: boolean })._clr = true; o.noteIn.addEventListener('click', e => { if ((e.target as HTMLElement).closest('[data-clr]')) { S.sorts.delete(o.id); order(); paint(true); fitRows() } }) }
   host.addEventListener('click', e => {
     const t = e.target as HTMLElement;
-    if (t.closest('[data-clr]')) { S.sorts.delete(o.id); order(); paint(true); return }
+    if (t.closest('[data-clr]')) { S.sorts.delete(o.id); order(); paint(true); fitRows(); return }
     const th = t.closest('th.sort[data-k]') as HTMLElement | null; if (th) { sortBy(th); return }
     const tr = t.closest('tr[data-t]') as HTMLElement | null; if (tr) (o.pick ?? onPick)(tr.dataset.t as string);
   });
@@ -296,8 +307,10 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
     const tr = t.closest('tr[data-t]') as HTMLElement | null;
     if (tr) { e.preventDefault(); const k = tr.dataset.t as string, i = tr.dataset.i; (o.pick ?? onPick)(k); if (!tr.isConnected) tb.querySelector<HTMLElement>(`tr[data-i="${i}"]`)?.focus() }
   });
-  order(); paint(true); fit();
-  if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => { if (host.isConnected && TABLES.get(host) === view) fit() });
+  order(); paint(true); fit(); fitRows();
+  if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => { if (host.isConnected && TABLES.get(host) === view) { fit(); fitRows() } });
+  // the box's room changes with the window or the page (a resize, Enlarge table): whole rows again, once per frame
+  if (typeof ResizeObserver !== 'undefined') { let raf = 0, last = -1; const ro = new ResizeObserver(() => { const h = host.getBoundingClientRect().height; if (Math.abs(h - last) < 0.01) return; last = h; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (!host.isConnected) { ro.disconnect(); return } if (TABLES.get(host) === view) fitRows() }) }); ro.observe(host) }
   TABLES.set(host, view);
   return view;
 }

@@ -1,0 +1,99 @@
+{
+ "agent": "R4",
+ "run": "agents_20261215-mcap-r1",
+ "items": [
+  {
+   "key": "agents_20261215-mcap/C-02",
+   "verdict": "fixed",
+   "reproduction": "SECTOR_FORMULAS.md lines 14-15 now say market cap since 15 Dec 2026 (same as Overview tile); line 135 area now 'bobot market cap' with BBCA Rp 715,55 T of Financials Rp 2.536,03 T = 28,216%; line ~181 says 'indeks EDGE di atas (market cap penuh)'; section 7 weight row 'Rp 715,55 T', and a value_20d row exists (Rp 1,10 T per hari for traded value, correct as that column). CONTRACT.md D1 line 16, 47, 157 now describe adv20 only as history / value_20d. Dev: BBCA market_cap 714,995,271,875,000 on 2026-12-14 (doc Rp 715,00 T); Financials weight_sum 2,536,026,915,768,012 on 2026-11-25 (doc 2.536,03 T), 2026-12-14 2,624,911,861,343,402 (2.625 T), Banks 2,127,119,454,982,970 (2.127 T).",
+   "same_mechanism_elsewhere": "grep of SECTOR/OVERVIEW formulas, CONTRACT.md: remaining 'nilai transaksi/adv20' mentions are all labelled 'sebelumnya/dulu' or concern value_20d/Leaderboard. Table_Catalog, Column_Catalog, Feature_Catalog of the touched tables: no active row states traded-value basis as current.",
+   "collateral": {
+    "tests": "python3 -m pytest -q scripts/tests/test_overview_formulas_doc.py scripts/tests/test_sector_formulas_doc.py",
+    "results": "6 passed; migration 20261215_002 read against dev: Column_Catalog and Feature_Catalog v2 weight_basis text, weight_sum/index_level/ret_1d_w rows match its wording; 18 active rows; no active catalog row names adv20_value (probe anywhere_adv20 empty); no catalog row says 'no/without TradingView share'."
+   },
+   "evidence": [
+    "SECTOR_FORMULAS.md:12-15,99-104,127-131,175,203-205",
+    "verification/sector_analysis/CONTRACT.md:16,47,157",
+    "R4/log1.txt, R4/log3.txt (dev probes)"
+   ],
+   "notes": "Section 6 examples recomputed on dev (26 Nov 2026, 253/21 sessions back): Airlines 1Y -57.0, Logistics & Deliveries -4.7, Passenger Ground -32.2, Internet Apps 1M -7.2: all equal the document."
+  },
+  {
+   "key": "agents_20261215-mcap/C-03",
+   "verdict": "fixed",
+   "reproduction": "OVERVIEW_FORMULAS.md section 7 now says the function gives size also to non-trading stocks but the map draws only stocks with a Feature 01 row that date; 820 sized, 808 drawn, 12 without F01 row named (AKKU, AMFG, BTPN, FIRE, MORA, MPRO, NICK, SFAN, STTP, SURE, VOKS, WIDI; Rp 209,6 T; MPRO Rp 113,6 T). Dev: overview_stock_size('2026-12-14') = 820 rows; those not in Feature_01_Stock_Daily on that date are exactly these 12, sum 209,697,128,771,731, max MPRO 113,593,062,500,000.",
+   "same_mechanism_elsewhere": "SECTOR_FORMULAS.md section 7/treemap text and CONTRACT carry the same Feature-01-rows caveat; no other page text claims every sized stock is drawn.",
+   "collateral": {
+    "tests": "python3 -m pytest -q scripts/tests/test_overview_formulas_doc.py scripts/tests/test_sector_formulas_doc.py",
+    "results": "6 passed; migration 20261215_002 read against dev: Column_Catalog and Feature_Catalog v2 weight_basis text, weight_sum/index_level/ret_1d_w rows match its wording; 18 active rows; no active catalog row names adv20_value (probe anywhere_adv20 empty); no catalog row says 'no/without TradingView share'."
+   },
+   "evidence": [
+    "OVERVIEW_FORMULAS.md:136-152",
+    "R4/log1.txt, R4/log3.txt (dev probes)"
+   ],
+   "notes": "The 808 itself was derived as 820-12 (my join query on Universe_Master failed: table name wrong); the 12-ticker anti-join is exact."
+  },
+  {
+   "key": "agents_20261215-mcap/B-01",
+   "verdict": "fixed",
+   "reproduction": "Source-of-truth list at the top of SECTOR_FORMULAS.md now: feature_08_weight 'bobotnya market cap (stock_market_cap, basis market_cap), sama dengan ukuran kotak Overview'. Dev: Feature_08_Group_Daily weight_basis market_cap on 96,732 rows 2021-01-25..2026-12-14, NULL on 2,598 (no weight), none adv20_value. Two examples recomputed (BBCA 14 Dec; Financials/Banks weight_sum).",
+   "same_mechanism_elsewhere": "CONTRACT.md D1 row, section 2 weight_basis row and 'Before:' bullet consistent; Feature_Catalog calculation of weight_basis says 'market_cap since 2026-12-15'.",
+   "collateral": {
+    "tests": "python3 -m pytest -q scripts/tests/test_overview_formulas_doc.py scripts/tests/test_sector_formulas_doc.py",
+    "results": "6 passed; migration 20261215_002 read against dev: Column_Catalog and Feature_Catalog v2 weight_basis text, weight_sum/index_level/ret_1d_w rows match its wording; 18 active rows; no active catalog row names adv20_value (probe anywhere_adv20 empty); no catalog row says 'no/without TradingView share'."
+   },
+   "evidence": [
+    "SECTOR_FORMULAS.md:12-16",
+    "verification/sector_analysis/CONTRACT.md:16,39,45-47",
+    "R4/log1.txt, R4/log3.txt (dev probes)"
+   ],
+   "notes": ""
+  },
+  {
+   "key": "agents_20261215-mcap/B-03",
+   "verdict": "fixed",
+   "reproduction": "Dev Column_Catalog weight_basis and Feature_Catalog v2 weight_basis definition: 'market_cap ... on every date (every date from 2021-01-25 was recomputed on it on 2026-12-15)'; no adv20_value. Probe anywhere_adv20 over Feature_Catalog (active), Column_Catalog, Table_Catalog returned 0 rows. weight_sum definition says 'for market_cap the members market capitalisation'.",
+   "same_mechanism_elsewhere": "Searched Feature_Catalog/Column_Catalog/Table_Catalog of Feature_08_Group_Daily, Feature_01, IDX_Shares_History, Price_Stock_Indonesia_IDX for adv20, traded value, nilai transaksi, 'no/without TradingView': only hits are weight_sum misuse negation, 'liquidity' in Feature_01 drawdown/high text (unrelated), and the corrected DOSS wording.",
+   "collateral": {
+    "tests": "python3 -m pytest -q scripts/tests/test_overview_formulas_doc.py scripts/tests/test_sector_formulas_doc.py",
+    "results": "6 passed; migration 20261215_002 read against dev: Column_Catalog and Feature_Catalog v2 weight_basis text, weight_sum/index_level/ret_1d_w rows match its wording; 18 active rows; no active catalog row names adv20_value (probe anywhere_adv20 empty); no catalog row says 'no/without TradingView share'."
+   },
+   "evidence": [
+    "database/migrations/20261215_002_feature_08_catalog_text.sql",
+    "R4/log1.txt, R4/log3.txt (dev probes)"
+   ],
+   "notes": ""
+  },
+  {
+   "key": "agents_20261215-mcap/A-03",
+   "verdict": "fixed",
+   "reproduction": "Dev: DOSS market_cap 215,625,000,000, source TV_DAILY on 2026-12-14 (none 2026-12-11); Consumer Electronics weight_sum 215.6bn, members 1, level NULL on 2026-12-14. SECTOR_FORMULAS.md:108-113,183 now say DOSS lacks quarter/year share history but has daily market cap since 14 Dec; DATABASE_CHANGELOG.md:16 carries an explicit correction; EXEC.md:8364 has the correction note and MC19 records it; migration 20261215_002 rewrote weight_basis/index_level misuse text on dev (no 'without a TradingView share count' left: probe noshares empty).",
+   "same_mechanism_elsewhere": "Two stale historical statements remain by design: DATABASE_CHANGELOG.md:48 (older entry, followed by the Correction note at line 16 which says it refers to it) and EXEC.md MC15 row (~17230, verbatim decision record superseded by MC19). Not live text.",
+   "collateral": {
+    "tests": "python3 -m pytest -q scripts/tests/test_overview_formulas_doc.py scripts/tests/test_sector_formulas_doc.py",
+    "results": "6 passed; migration 20261215_002 read against dev: Column_Catalog and Feature_Catalog v2 weight_basis text, weight_sum/index_level/ret_1d_w rows match its wording; 18 active rows; no active catalog row names adv20_value (probe anywhere_adv20 empty); no catalog row says 'no/without TradingView share'."
+   },
+   "evidence": [
+    "SECTOR_FORMULAS.md:108-113,183",
+    "DATABASE_CHANGELOG.md:8-18,48",
+    "EXEC.md:8364,17230,17234",
+    "R4/log1.txt, R4/log3.txt (dev probes)"
+   ],
+   "notes": ""
+  }
+ ],
+ "new_findings": [
+  {
+   "id": "R4-N1",
+   "title": "DATABASE_CHANGELOG.md line 48 and EXEC.md MC15 row still state DOSS has no TradingView share count",
+   "severity": "nit",
+   "status": "VERIFIED",
+   "what_is_wrong": "Two historical records keep the superseded premise; each is annotated elsewhere (changelog correction at line 16, MC19) but the changelog line 48 itself carries no inline pointer. Append-only history, so likely acceptable.",
+   "evidence": [
+    "DATABASE_CHANGELOG.md:16,48",
+    "EXEC.md:17230,17234"
+   ]
+  }
+ ],
+ "cannot_tell": []
+}

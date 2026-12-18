@@ -1,0 +1,16 @@
+JOB_DECLARED db_long_job
+OUT {"q": "featcols", "ms": 10, "part": 0, "rows": [["table_schema"], ["table_name"], ["column_name"], ["ordinal_position"], ["data_type"], ["is_nullable"]]}
+OUT {"q": "featcols", "ms": 10, "part": 1, "rows": [["default_expression"], ["is_primary_key"], ["definition"], ["source_column_or_expression"], ["unit"], ["null_rule"]]}
+OUT {"q": "featcols", "ms": 10, "part": 2, "rows": [["source_code_paths"], ["documentation_status"], ["created_at"], ["updated_at"], ["feature_table"], ["feature_column"]]}
+OUT {"q": "featcols", "ms": 10, "part": 3, "rows": [["grain"], ["feature_category"], ["definition"], ["calculation"], ["source_tables"], ["source_columns"]]}
+OUT {"q": "featcols", "ms": 10, "part": 4, "rows": [["lookback_window"], ["minimum_history"], ["unit"], ["null_rule"], ["refresh_trigger"], ["dependency_rule"]]}
+OUT {"q": "featcols", "ms": 10, "part": 5, "rows": [["version"], ["is_active"], ["created_at"], ["updated_at"], ["semantic_role"], ["allowed_aggregations"]]}
+OUT {"q": "featcols", "ms": 10, "part": 6, "rows": [["ranking_interpretation"], ["is_filterable"], ["is_groupable"], ["availability_rule"], ["point_in_time_safe"], ["historical_metadata_warning"]]}
+OUT {"q": "featcols", "ms": 10, "part": 7, "rows": [["analytical_interpretation"], ["recommended_use"], ["misuse_warning"], ["semantic_review_status"], ["validation_evidence"], ["table_schema"]]}
+OUT {"q": "featcols", "ms": 10, "part": 8, "rows": [["table_name"], ["category"], ["definition"], ["grain"], ["primary_key_columns"], ["source_system"]]}
+OUT {"q": "featcols", "ms": 10, "part": 9, "rows": [["source_tables"], ["source_code_paths"], ["update_rule"], ["related_functions"], ["documentation_status"], ["created_at"]]}
+OUT {"q": "featcols", "ms": 10, "part": 10, "rows": [["updated_at"], ["readiness_mode"], ["readiness_date_column"], ["observation_date_column"], ["data_available_at_column"], ["availability_rule"]]}
+OUT {"q": "featcols", "ms": 10, "part": 11, "rows": [["point_in_time_status"], ["historical_metadata_method"]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0
+Starting Container

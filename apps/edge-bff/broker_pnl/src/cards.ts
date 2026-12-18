@@ -280,7 +280,7 @@ export function renderTrap(el: HTMLElement & { _lwc?: any; _pinSync?: () => void
   const R = (d as Detail).r as M.StockResult, prep = (d as Detail).prep as M.StockPrep, held = R.positions.filter(p => p.inv > 0);
   const ROWS = held.slice().sort((a, b) => Math.abs(b.unreal) - Math.abs(a.unreal)).slice(0, 8);
   if (!ROWS.length) { el.innerHTML = cardHead(r, sub) + `<div class="tc-empty">${W.trap.empty}</div>`; return }
-  const Wd = el.clientWidth, leadW = 28, rowH = 36, HH = 24, budget = 8 * rowH;
+  const leadW = 28, rowH = 36, HH = 24, budget = 8 * rowH;
   const itH = (list: M.Pos[]) => bgList(list, { flat: true }).reduce((s, g) => s + (g.flat ? 0 : 28) + (GCOL.has(gk('trap', g.id)) ? 0 : g.ps.length * rowH), 0);
   while (ROWS.length > 1 && itH(ROWS) > budget) ROWS.pop();
   const ks = keysOf(UI.TSORT, TBASE), rowsS = orderBy(ROWS, ks, (p, k) => TK[k](p));
@@ -293,7 +293,19 @@ export function renderTrap(el: HTMLElement & { _lwc?: any; _pinSync?: () => void
   const cw = measureCols(el, `<div class="ls">${(`<div class="lh" style="grid-template-columns:__G__">${head}</div>` + rowsS.map(p => mRow(p)).join('')).split('__G__').join('repeat(5,max-content)')}</div>`, '.lh,.lr');
   if (IT.some(it => it.gid)) cw[0] += 12;
   // D-17: a card narrower than its list and a chart side by side draws the chart over the list (no connector lines)
-  const g = cw.map(x => x + 'px').join(' '), listW = cw.reduce((a, b) => a + b, 0) + 4 * 16 + 12, narrow = Wd - 32 - leadW - listW < 240;
+  const g = cw.map(x => x + 'px').join(' '), listW = cw.reduce((a, b) => a + b, 0) + 4 * 16 + 12;
+  /* EXEC-REFINE-17DEC RF21 (UI_TABLES_LAYOUT.md L5, KNOWN SLOP KS-03): in the row of three cards (a window wider than 1380 px)
+     the cost card is 620 px and the row 452 px tall; where its chart and list do not fit side by side there, the chart over
+     the list did not fit the row either and the card hid the list from its third row (1384-1480 px, the laptop widths).
+     There the card spans the row as under 1380 px (tc-full), decided from the width it has in the row of three, so the
+     choice does not undo itself */
+  const rowA = el.parentElement;
+  if (rowA?.classList.contains('rowA')) {
+    const three = matchMedia('(min-width:1381px)').matches, gap = parseFloat(getComputedStyle(rowA).columnGap) || 16;
+    const w3 = Math.max(620, (rowA.clientWidth - 2 * gap) * 1.5 / 3.5);
+    rowA.classList.toggle('tc-full', three && w3 - 32 - leadW - listW < 240);
+  }
+  const Wd = el.clientWidth, narrow = Wd - 32 - leadW - listW < 240;
   const chartW = narrow ? Wd - 32 : Wd - 32 - leadW - listW, H = narrow ? HH + 240 : Math.max(HH + budget, 180);
   const LN: { k: string; avg: number; uw: boolean; ry: number }[] = [];
   { let y = HH; IT.forEach(it => { const c = y + it.h / 2; if (it.p) LN.push({ k: it.p.key, avg: it.p.avg, uw: it.p.st === 'uw', ry: c }); else if (!it.op) { const a = M.groupAgg((it.g as Grp).ps, r.last); LN.push({ k: 'g:' + (it.g as Grp).id, avg: a.avg, uw: a.pct < 0, ry: c }) } y += it.h }) }

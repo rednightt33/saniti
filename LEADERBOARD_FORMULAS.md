@@ -1,6 +1,6 @@
 # Rumus halaman Leaderboard (Flow, Participants, Nego + Cash)
 
-<!-- explained-for: leaderboard.py=8b83cd2840b5108735a7307ddcccb2e8, src/leaderboard.ts=aa3616f3c47260cdc45c5c0f0a60dcf6, page/model.ts=479b2aca641eccb9c400eb890112bd76, page/ctx.ts=78d5a4e3dee1e50eb479be7e1c901540, page/panels.ts=c101121cacfc47657e82c7e5b9d977aa, page/cards.ts=a21b2402eceb2bfd87f09c0358768907 -->
+<!-- explained-for: leaderboard.py=249526a69ce12f92cea1f363eef29f00, src/leaderboard.ts=aa3616f3c47260cdc45c5c0f0a60dcf6, page/model.ts=93ec3a3bc6df786d003f008af20f84e8, page/ctx.ts=78d5a4e3dee1e50eb479be7e1c901540, page/panels.ts=c101121cacfc47657e82c7e5b9d977aa, page/cards.ts=e59d2e320ab5681f36460daa8afdbce0 -->
 
 Dokumen ini menjelaskan setiap angka halaman Leaderboard dalam bahasa sehari-hari, dengan contoh asli dari database dev
 (data broker per 9 November 2026). Aturannya sama dengan dokumen rumus halaman lain (AGENTS.md, "Leaderboard formulas"):
@@ -242,11 +242,22 @@ publisher dan worker.
 - BBCA 1M −Rp 3.284,22 M: persentil 43,65.
 - Dipakai pada saham (p4 "Pctl vs own 252"), jumlah sektor (p3), jumlah pasar per sesi (ubin p1) dan total non-regular per
   sesi (ubin b1).
+- Ubin 1D, 5D dan 1M p1 dan b1 (di kartu dan di jendelanya; EXEC-REFINE-17DEC RF15, user 2026-12-17, UD407 "A2 + B1")
+  menulis persentil itu sebagai garis 0-100 dengan tanda di 10 dan 90 dan titik di persentilnya, dengan kalimat
+  "Percentile 23 of the past year" di bawahnya (dulu "pctl 23"); angkanya tidak berubah. Persentil yang tidak bisa dihitung
+  (kurang dari 60 pembanding) tertulis "Percentile — of the past year" tanpa titik. Kalimat itu satu baris seperti mockup:
+  di ubin yang isinya lebih sempit dari 153 px, kata "of the past year" disembunyikan ("Percentile 23") dan kalimat utuhnya
+  ada di tooltip ubin; angkanya tetap sama. Nama ubin: "1D last session", "5D last
+  5 sessions", "1M last 20 sessions" (ubin yang lebih sempit dari 150 px, di kartu yang sempit, hanya "1D", "5D", "1M"); ubin b1 tetap menulis porsi nilainya ("25.7% of value") di baris bawah angka.
 
 ### 5.3 Jumlah per sektor (p2, p3)
 
 - **Net sektor** = jumlah net grup semua saham sektor itu yang lolos batas likuiditas (default: rata-rata nilai 20 sesi
-  > Rp 500 juta). Net 5D asing 9 Nov: Industrials +Rp 441,52 M (29 saham), Financials +Rp 415,36 M (40 saham),
+  > Rp 500 juta). Rata-rata nilai 20 sesi dibaca dari fungsi database `stock_traded_value_20d` (sejak EXEC-MCAP M5-1,
+  2026-12-14): ukuran likuiditas, bukan market cap. Ukuran kotak Market Overview memakai fungsi lain
+  (`overview_stock_size`) yang pindah ke market cap, sehingga batas likuiditas Leaderboard tidak ikut berubah. Stempel
+  publikasi memuat isi fungsi itu beserta setiap fungsi yang dipanggilnya (`fnstamp.py`, ERRORS M717), jadi perubahan
+  fungsinya menulis ulang file Leaderboard. Net 5D asing 9 Nov: Industrials +Rp 441,52 M (29 saham), Financials +Rp 415,36 M (40 saham),
   Basic Materials −Rp 575,89 M (55 saham).
 - **Net ÷ nilai sektor** = net sektor ÷ jumlah nilai transaksi saham-sahamnya di sesi yang sama × 100. Financials 5D:
   415,36 ÷ 13.854,83 × 100 = **3,00%**.
@@ -315,6 +326,13 @@ Untuk satu saham di satu jendela, dari baris `leaderboard-nonreg` yang lolos fil
   pasar** (entitas IHSG yang sama): nilai Nego + Cash semua broker + nilai Regular pasar. Jadi angkanya porsi broker itu dari seluruh nilai pasar,
   selalu ≤ angka tanpa filter (cek C1207-A06; sebelumnya penyebutnya nilai broker itu sendiri + nilai Regular pasar,
   campuran dua populasi). Ubin 1D, 5D, 1M perlu nilai Regular setiap sesi jendelanya; tanpa itu kosong.
+
+- **Urutan tabel saat diklik header** (UI_TABLES_LAYOUT.md T9, UD250, ERRORS M707; `model.ts` `multiSort`). Satu kolom:
+  urut menurut kolom itu, baris tanpa angka di bawah ke dua arah. Dua kolom atau lebih: setiap baris diberi peringkat di
+  tiap kolom menurut arah kolom itu (angka sama = peringkat sama, tanpa angka = peringkat terakhir), peringkatnya
+  dijumlah, lalu urut dari jumlah terkecil; jumlah sama diurut menurut kolom pertama. Contoh: Net 5D ↓ lalu Ticker ↑,
+  saham A peringkat 1 dan 40 (jumlah 41), saham B peringkat 5 dan 3 (jumlah 8): B di atas A. Catatan di bawah judul:
+  "Ranked by Net 5D ↓ + Ticker ↑". Angka tabel tidak berubah, hanya urutannya.
 
 ## 6. Ukuran file (dev, data 9 Nov 2026)
 
@@ -386,11 +404,11 @@ Ditulis oleh `scripts/leaderboard_formulas_doc.py --write` dari kode di repo; ja
 
 | Kode | Sidik jari (md5) |
 |---|---|
-| `leaderboard.py` | `8b83cd2840b5108735a7307ddcccb2e8` |
+| `leaderboard.py` | `249526a69ce12f92cea1f363eef29f00` |
 | `src/leaderboard.ts` | `aa3616f3c47260cdc45c5c0f0a60dcf6` |
-| `page/model.ts` | `479b2aca641eccb9c400eb890112bd76` |
+| `page/model.ts` | `93ec3a3bc6df786d003f008af20f84e8` |
 | `page/ctx.ts` | `78d5a4e3dee1e50eb479be7e1c901540` |
 | `page/panels.ts` | `c101121cacfc47657e82c7e5b9d977aa` |
-| `page/cards.ts` | `a21b2402eceb2bfd87f09c0358768907` |
+| `page/cards.ts` | `e59d2e320ab5681f36460daa8afdbce0` |
 
 <!-- leaderboard-live:end -->

@@ -35,6 +35,7 @@ import { comparableAcrossStocks, type ValueFormat } from './format.ts';
 import { newCard, toWire } from './forms.ts';
 import { store } from './storage.ts';
 import { T } from './texts.ts';
+import { capOn, capReason } from './cap-filter.ts';
 
 /** A column the user can add. `id` is stable (saved per browser); label, unit and params come from the catalog. */
 export interface ExtraColumnDef {
@@ -158,13 +159,22 @@ export function shownColumns(): string[] {
   return chosen.filter(id => by.get(id)?.test);
 }
 /** Columns the page draws from the row itself, offered in the same picker (EXEC-SCREENER-QUICK-UI, the user
-    2026-11-25: "kolom sector by default hilangkan tapi bisa ditambahkan di add column"): never asked of the worker. */
-export const LOCAL_COLUMNS: readonly { id: string; group: string; label: string }[] = [{ id:'local:sector', group:'Company', label:'Sector' }];
+    2026-11-25: "kolom sector by default hilangkan tapi bisa ditambahkan di add column"): never asked of the worker.
+    EXEC-MCAP M5-4: Market cap, from the row's market_cap (the worker's universe and result rows), offered while the
+    catalog offers its entry (cap-filter.ts capOn; greyed with the catalog's reason otherwise). */
+export const LOCAL_COLUMNS: readonly { id: string; group: string; label: string; short: string; unavailable?: () => string | null }[] = [
+  { id:'local:sector', group:'Company', label:'Sector', short:'Sector' },
+  // short: the table header, which the picker's search also reads (EXEC-MCAP check E-04: "mkt" found nothing)
+  { id:'local:cap', group:'Company', label:'Market cap', short:'Mkt cap', unavailable:() => capOn() ? null : capReason() },
+];
+/** a local column's table header (its short name) */
+export const localHeader = (id: string) => LOCAL_COLUMNS.find(c => c.id === id)?.short ?? id;
 const LOCAL_IDS = new Set(LOCAL_COLUMNS.map(c => c.id));
-/** The shown local columns (LOCAL_COLUMNS ids), in the order chosen. */
-export function shownLocal(): string[] { return chosen.filter(id => LOCAL_IDS.has(id)) }
+const localOn = (id: string) => !LOCAL_COLUMNS.find(c => c.id === id)?.unavailable?.();
+/** The shown local columns (LOCAL_COLUMNS ids, those that can be offered now), in the order chosen. */
+export function shownLocal(): string[] { return chosen.filter(id => LOCAL_IDS.has(id) && localOn(id)) }
 /** Every shown column the picker counts, local and worker ones, in the order chosen. */
-export function chosenColumns(): string[] { const w = new Set(shownColumns()); return chosen.filter(id => LOCAL_IDS.has(id) || w.has(id)) }
+export function chosenColumns(): string[] { const w = new Set(shownColumns()), l = new Set(shownLocal()); return chosen.filter(id => l.has(id) || w.has(id)) }
 /** Show these columns in this order (add, remove, reorder); asks the worker for what is missing. */
 export function setColumns(ids: string[]): void {
   chosen = [...new Set(ids.filter(x => typeof x === 'string'))].slice(0, 50);

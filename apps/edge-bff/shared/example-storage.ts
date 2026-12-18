@@ -8,8 +8,9 @@
    - The one key read through to the browser's storage is the shell's theme (THEME_KEY): the page follows the shell's
      light or dark mode, and re-reads the key on the storage event the shell's change sends. The page never writes it;
      a write of it, as every write, stays in memory.
-   - The Market Overview is not a view-only page (lockOnly, the user's "semuanya clickable"): it keeps the browser's
-     storage (a click on a stock writes the Terminal's symbol, ml.symbol).
+   - The Market Overview and the Sector Analysis are covers since EXEC-SYNC-15DES step 3 (the user 2026-12-15;
+     example-view.ts coverOnly): nothing on them is pressed, so they import this module as every example page does
+     (until then the Overview kept the browser's storage: a click on a stock wrote the Terminal's symbol).
    No key is listed here but the theme's: every other key, of today's pages or a later one, is held in memory. */
 import { exampleMode } from './example-view.ts';
 

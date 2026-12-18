@@ -62,7 +62,11 @@ describe('the countdown to the candle close', () => {
     const end = 1_800_000_000, delay = 600;
     expect(closesIn(end, delay, (end + delay - 3215) * 1000)).toBe(3215);
     expect(closesIn(end, delay, (end + delay - 3215) * 1000 + 400)).toBe(3215);      // 3214.6 s left still reads 53:35
-    expect(closesIn(end, delay, (end + delay) * 1000)).toBeNull();                  // the moment has passed
+    // A8-02 (check round agents_20261215-flupdate-r1): 00:00 for the candle's last second, then nothing
+    expect(closesIn(end, delay, (end + delay) * 1000)).toBe(0);
+    expect(closesIn(end, delay, (end + delay + 0.9) * 1000)).toBe(0);
+    expect(countdownText(0)).toBe('00:00');
+    expect(closesIn(end, delay, (end + delay + 1) * 1000)).toBeNull();               // the moment has passed
     expect(closesIn(end, delay, (end + delay + 30) * 1000)).toBeNull();
     expect(closesIn(null, delay, 0)).toBeNull();                                     // the end is not known
     expect(closesIn(end, null, 0)).toBeNull();                                       // the delay is not known

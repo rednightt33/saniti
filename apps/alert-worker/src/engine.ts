@@ -1,0 +1,142 @@
+/* EXEC-TERMINAL-ALERTS A5 (go user 2026-12-17: "Go 1A 2A"; apps/edge-bff/alerts/CONTRACT.md 2.2, 2.3): when an alert
+   fires, from its conditions' signal on the bars of its timeframe and its state. Pure: no clock, no I/O (`now` is given).
+
+   - The bars: a key per bar, when its close was known (null: the bar is still forming, the live bar from Redis) and the
+     signal (1 where every condition holds on that bar).
+   - The state (kept by edge-bff between restarts, edge_bff.alerts.state): `seen` the newest closed bar already read,
+     `fired` the bar of the last firing and `at` its time, `day` the newest broker data date read (a Flow alert).
+   - First reading of an alert (no `seen`): nothing that closed before it was made fires; the live bar does (once, bar,
+     minute) when its conditions hold now.
+   - Closed bars after `seen`, in order: each fires when its conditions held at its close, unless the bar already fired
+     while it was forming (once, bar, minute) - bar_close fires only here. A firing for a bar that closed more than
+     LATE_MS before is `late`, more than LOG_ONLY_MS before `log_only` (written to the log, nothing sent: UD330 3A); a bar
+     closed more than CATCH_UP_MS before is passed over, and one reading fires at most MAX_FIRINGS (a worker down for a
+     week does not flood the log).
+   - The live bar: once and bar fire once on it; minute fires again when MINUTE_MS have passed since the last firing.
+   - once: the first firing ends the alert (edge-bff marks it triggered); nothing after it fires in the same reading.
+   - A Flow alert (CONTRACT 2.2): its evaluation points are the bars with broker data (`dataDays`); each data date after
+     `day` is read in order, and fires with its data date (several days published at once fire day by day, UD329 2A).
+     The first reading reads nothing published before the alert was made.
+   A firing's id is the alert's id and its bar (and the minute, for minute), so a firing handed twice is written once
+   (edge-bff's unique (owner_key, firing_id)). */
+
+export type Trigger = 'once' | 'bar' | 'bar_close' | 'minute';
+export const TRIGGERS: readonly Trigger[] = ['once', 'bar', 'bar_close', 'minute'];
+/** The message placeholders a firing carries (CONTRACT 2.5): the bar's close, the first condition's subject and its
+    other side, the bar's time (WIB, the bar's key). */
+export interface Values { close: number | null; value: number | null; target: number | null; time: string }
+export interface Evaluated {
+  keys: readonly string[];
+  closeMs: readonly (number | null)[];
+  signal: ArrayLike<number>;
+  values(i: number): Values;
+  dataDays?: ArrayLike<number> | null;
+}
+export interface AlertState {
+  v: 1;
+  seen?: string;
+  fired?: string;
+  at?: number;
+  day?: string;
+  /** a current-only Flow value as read at its last data date `d`, and the one read at the data date before (`pd`,
+      `pv`), by series key (CONTRACT 2.4) */
+  prev?: Record<string, { d: string; v: number | null; pd?: string; pv?: number | null }>;
+}
+export interface Firing {
+  firing_id: string; alert_id: string; bar_time: string; data_date?: string;
+  late: boolean; log_only?: boolean; values: Values; state: AlertState;
+  detected_at?: number;                  // ERRORS D-03: when the worker read it (ms); edge-bff dates the firing by it
+}
+
+export const LATE_MS = 5 * 60_000;
+export const LOG_ONLY_MS = 60 * 60_000;
+export const CATCH_UP_MS = 24 * 3600_000;
+export const MAX_FIRINGS = 50;
+export const MINUTE_MS = 60_000;
+
+/** A state as edge-bff hands it back (anything else reads as no state: the alert's first reading). */
+export function stateOf(x: unknown): AlertState | null {
+  if (!x || typeof x !== 'object' || Array.isArray(x) || (x as { v?: unknown }).v !== 1) return null;
+  const s = x as Record<string, unknown>, out: AlertState = { v: 1 };
+  for (const k of ['seen', 'fired', 'day'] as const) if (typeof s[k] === 'string') out[k] = s[k] as string;
+  if (typeof s.at === 'number' && Number.isFinite(s.at)) out.at = s.at;
+  if (s.prev && typeof s.prev === 'object' && !Array.isArray(s.prev)) {
+    const prev: NonNullable<AlertState['prev']> = {};
+    for (const [k, p] of Object.entries(s.prev as Record<string, unknown>)) {
+      const q = p as { d?: unknown; v?: unknown; pd?: unknown; pv?: unknown } | null;
+      const num = (x: unknown) => x === null || (typeof x === 'number' && Number.isFinite(x));
+      if (!q || typeof q.d !== 'string' || !num(q.v)) continue;
+      prev[k] = { d: q.d, v: q.v as number | null, ...(typeof q.pd === 'string' && num(q.pv) ? { pd: q.pd, pv: q.pv as number | null } : {}) };
+    }
+    out.prev = prev;
+  }
+  return out;
+}
+
+const minuteOf = (ms: number) => new Date(ms).toISOString().slice(0, 16);
+
+export function step(alertId: string, trigger: Trigger, e: Evaluated, state: AlertState | null, now: number): { firings: Firing[]; state: AlertState } {
+  const n = e.keys.length, s: AlertState = state ? { ...state } : { v: 1 }, firings: Firing[] = [];
+  if (!n) return { firings, state: s };
+  let done = false;
+  const fire = (i: number, extra: Partial<Firing> = {}, id = `${alertId}:${e.keys[i]}`) => {
+    if (done || firings.length >= MAX_FIRINGS) return;
+    s.fired = e.keys[i]; s.at = now;
+    firings.push({ firing_id: id, alert_id: alertId, bar_time: e.keys[i], late: false, values: e.values(i), detected_at: now, ...extra, state: { ...s } });
+    // ERRORS T-04: a log-only firing (a bar closed over an hour before, read after an outage) is recorded but does not
+    // spend a "once only" alert: it goes on reading the bars after it and the live one
+    if (trigger === 'once' && !extra.log_only) done = true;
+  };
+
+  if (e.dataDays) {
+    // a Flow alert: the data dates after `day`, in order (the first reading only marks where it starts)
+    let newest = -1;
+    for (let i = n - 1; i >= 0; i--) if (e.dataDays[i]) { newest = i; break }
+    if (newest < 0) return { firings, state: s };
+    if (s.day === undefined) { s.day = e.keys[newest]; return { firings, state: s } }
+    for (let i = 0; i <= newest && !done; i++) {
+      if (!e.dataDays[i] || e.keys[i] <= s.day) continue;
+      s.day = e.keys[i];
+      if (e.signal[i] && s.fired !== e.keys[i]) fire(i, { data_date: e.keys[i] });
+    }
+    s.day = e.keys[newest] > s.day ? e.keys[newest] : s.day;
+    for (const f of firings) f.state = { ...f.state, day: s.day };
+    return { firings, state: s };
+  }
+
+  const last = n - 1, live = e.closeMs[last] === null;
+  const newestClosed = live ? last - 1 : last;
+  if (s.seen === undefined) {
+    // the first reading: what closed before the alert was made is not read; the live bar is
+    if (newestClosed >= 0) s.seen = e.keys[newestClosed];
+    else s.seen = '';
+    if (live && e.signal[last] && trigger !== 'bar_close') fire(last, {}, trigger === 'minute' ? `${alertId}:${e.keys[last]}:${minuteOf(now)}` : undefined);
+    return { firings, state: s };
+  }
+  // closed bars after `seen`: the ones that hold, then which of them fire (ERRORS E2-02, the re-check of 2026-12-18): after a
+  // long gap the firings that reach the person (closed within the hour) come first and the log-only ones (older) fill
+  // what is left of MAX_FIRINGS, newest first, so a real hit is never crowded out by the catch-up; a "once only" alert
+  // records at most its newest log-only bar, then fires its first real hit
+  const cand: { i: number; old: boolean; late: boolean }[] = [];
+  for (let i = 0; i <= newestClosed; i++) {
+    const key = e.keys[i];
+    if (key <= s.seen) continue;
+    const age = now - (e.closeMs[i] as number);
+    if (age > CATCH_UP_MS || !e.signal[i]) continue;
+    if (trigger !== 'bar_close' && s.fired === key) continue;     // fired while it was forming
+    cand.push({ i, old: age > LOG_ONLY_MS, late: age > LATE_MS });
+  }
+  if (newestClosed >= 0 && e.keys[newestClosed] > s.seen) s.seen = e.keys[newestClosed];
+  const real = cand.filter(c => !c.old), old = cand.filter(c => c.old);
+  const chosen = trigger === 'once' ? [...old.slice(-1), ...real.slice(0, 1)]
+    : [...old.slice(Math.max(0, old.length - Math.max(0, MAX_FIRINGS - real.length))), ...real.slice(-MAX_FIRINGS)];
+  for (const c of chosen) fire(c.i, { late: c.late, ...(c.old ? { log_only: true } : {}) }, trigger === 'minute' ? `${alertId}:${e.keys[c.i]}:close` : undefined);
+  // the live bar
+  if (live && !done && trigger !== 'bar_close' && e.signal[last]) {
+    const key = e.keys[last];
+    if (trigger === 'minute') { if (s.fired !== key || s.at === undefined || now - s.at >= MINUTE_MS) fire(last, {}, `${alertId}:${key}:${minuteOf(now)}`) }
+    else if (s.fired !== key) fire(last);
+  }
+  for (const f of firings) f.state = { ...f.state, seen: s.seen };
+  return { firings, state: s };
+}

@@ -9,6 +9,7 @@ import { bgClose } from './groups.ts';
 import type { RsHost } from './lw.ts';
 import { W } from './words.ts';
 import { pkCentre, pkClamp, pkHandle } from './view.ts';
+import { brokerRow, brokerTitle } from '../../shared/broker-picker.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as T[];
@@ -23,6 +24,15 @@ export const pickItems = (k: 'brk' | 'tk'): Item[] => {
     : [...u.info.values()].map(s => ({ v: s.t, sub: s.name, sec: s.sector })).sort((a, b) => a.v.localeCompare(b.v));
 };
 const pickTag = (k: string, it: Item) => (k === 'brk' ? `<span class="bk ${it.side === 'D' ? 'd' : 'f'}">${esc(it.v)}</span>` : `<b class="pk-t">${esc(it.v)}</b>`);
+/* UD287 (the owner 2026-12-16: "287 = OK setuju"; EXEC-TERMINAL-REFINE R9 option 1, the user 2026-12-15: "Kita akan gunakan
+   opsi 1 ya, dalam hal bagaimana nama broker di-show ini skopnya hanyalah untuk menu-menu kalau kita menambahkan broker
+   saja"): a broker-side of the stock window's menus (Brokers, Add to the layers) is the shared row (shared/broker-picker.ts
+   brokerRow, shared/broker-row.css): its broker's class dot, its code with the side letter ("BK-D"), its broker's name in grey
+   cut with "…"; what the row said beside it ("Domestic · 1.2K lots held") is in its hover with the code and the name */
+const sideRow = (it: Item, dots: boolean, prof: ReadonlyMap<string, { name: string; cls: unknown }>) => {
+  const code = it.v.replace(/-[DF]$/, ''), p = prof.get(code);
+  return { html: brokerRow({ code: it.v, name: p && p.name !== code ? p.name : null, cls: p?.cls }, dots), title: [brokerTitle({ code: it.v, name: p && p.name !== code ? p.name : null }), it.sub].filter(Boolean).join(' · ') };
+};
 export function pickBtn(k: 'brk' | 'tk', sel: string[]) {
   const n = sel.length, all = k === 'brk' ? W.bar.allBrokers : W.bar.allTickers, many = k === 'brk' ? W.bar.brokers(n) : W.bar.tickers(n);
   return `<button type="button" class="pkb${n ? ' chg' : ''}" data-pk="${k}" aria-haspopup="dialog" aria-expanded="false">${esc(n ? (n <= 2 ? sel.join(', ') : many) : all)}${CHEV}</button>`;
@@ -75,19 +85,27 @@ export function openPicker(btn: HTMLElement, apply: (k: 'brk' | 'tk', v: string[
   const owner = o.owner ?? btn, back = () => { if (owner.isConnected) owner.focus(); else ($(`.tkq .tkq-i`) as HTMLElement | null)?.focus() };
   let q = (o.seed ?? '').trim(), sec = 'all'; owner.setAttribute('aria-expanded', 'true');
   const secs = k === 'tk' ? [...new Set(items.map(it => it.sec).filter(Boolean) as string[])].sort() : [];
-  const pop = document.createElement('div'); pop.className = o.float ? 'pk pkf' : 'pk'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', title);
+  const pop = document.createElement('div'); pop.className = (o.float ? 'pk pkf' : 'pk') + (k === 'brk' && L ? ' pk-br' : ''); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', title);
   if (o.float) { pop.setAttribute('aria-modal', 'true'); document.body.appendChild(pop) } else (btn.parentNode as HTMLElement).appendChild(pop);
   pop.innerHTML = `${o.float ? `<div class="pk-hd" title="${esc(W.tkq.drag)}"><span class="pk-grip" aria-hidden="true"></span><b>${esc(title)}</b><span class="pk-hint">${esc(W.tkq.hint)}</span></div>` : ''}<label class="pk-q"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg><input type="text" placeholder="${k === 'brk' ? W.picker.searchBroker : W.picker.searchTicker}" aria-label="${k === 'brk' ? W.picker.searchBroker : W.picker.searchTicker}"></label>${secs.length ? `<div class="pk-sec" role="group" aria-label="${W.picker.sector}"></div>` : ''}<div class="pk-b"><div class="pk-l"></div><div class="pk-a"></div></div><div class="pk-f"><button type="button" class="btn sm pk-no">${W.picker.cancel}</button><button type="button" class="btn sm primary pk-ok">${W.picker.apply(0)}</button></div>`;
+  // a window's broker list (`list`): the shared broker row (UD287); the tickers keep their rows
+  const rowed = k === 'brk' && !!L, dots = rowed && !!S.u?.classes, prof = new Map(rowed ? (S.u?.profile ?? []).map(b => [b.code, b] as const) : []);
   const paint = () => {
     const Q = q.toUpperCase(), shown = items.filter(it => (sec === 'all' || it.sec === sec) && (!Q || it.v.includes(Q) || (it.sub || '').toUpperCase().includes(Q))), all = shown.length > 0 && shown.every(it => draft.has(it.v));
-    ($('.pk-l', pop) as HTMLElement).innerHTML = `<div class="pk-h"><label><input type="checkbox" class="pk-all" ${all ? 'checked' : ''}> ${Q || sec !== 'all' ? W.picker.selectShown : W.picker.selectAll}</label><span>${esc(W.picker.count(shown.length, noun))}</span></div><div class="pk-list">${shown.map(it => `<label class="pk-r"><input type="checkbox" value="${esc(it.v)}" ${draft.has(it.v) ? 'checked' : ''}>${pickTag(k, it)}<span class="pk-s">${esc(it.sub || '')}</span></label>`).join('') || `<div class="pk-e">${W.picker.noMatch}</div>`}</div>`;
+    const row = (it: Item) => { if (!rowed) return `<label class="pk-r"><input type="checkbox" value="${esc(it.v)}" ${draft.has(it.v) ? 'checked' : ''}>${pickTag(k, it)}<span class="pk-s">${esc(it.sub || '')}</span></label>`;
+      const r = sideRow(it, dots, prof); return `<label class="pk-r brow" title="${esc(r.title)}"><input type="checkbox" value="${esc(it.v)}" ${draft.has(it.v) ? 'checked' : ''}>${r.html}</label>` };
+    ($('.pk-l', pop) as HTMLElement).innerHTML = `<div class="pk-h"><label><input type="checkbox" class="pk-all" ${all ? 'checked' : ''}> ${Q || sec !== 'all' ? W.picker.selectShown : W.picker.selectAll}</label><span>${esc(W.picker.count(shown.length, noun))}</span></div><div class="pk-list${rowed && shown.length ? ' brow-grid' : ''}">${shown.map(row).join('') || `<div class="pk-e">${W.picker.noMatch}</div>`}</div>`;
     if (secs.length) {
       const cnt = (sv: string) => items.filter(it => sv === 'all' || it.sec === sv).length;
       ($('.pk-sec', pop) as HTMLElement).innerHTML = ['all', ...secs].map(sv => `<button type="button" class="${sv === sec ? 'on' : ''}" data-s="${esc(sv)}" aria-pressed="${sv === sec}">${sv === 'all' ? W.picker.allSectors : esc(sv)} <span>${cnt(sv)}</span></button>`).join('');
       $$('.pk-sec button', pop).forEach(b => (b.onclick = () => { sec = b.dataset.s as string; paint() }));
     }
     const added = items.filter(it => draft.has(it.v));
-    ($('.pk-a', pop) as HTMLElement).innerHTML = `<div class="pk-h"><span>${esc(W.picker.added(noun, added.length))}</span>${added.length ? `<button type="button" class="pk-clr">${W.picker.clear}</button>` : ''}</div><div class="pk-list">${added.map(it => `<div class="pk-r on">${pickTag(k, it)}<span class="pk-s">${esc(it.sub || '')}</span><button type="button" class="pk-x" data-v="${esc(it.v)}" aria-label="${esc(W.picker.remove(it.v))}">×</button></div>`).join('') || `<div class="pk-e">${esc(L ? L.none : W.picker.none(noun))}</div>`}</div>`;
+    // the added ones: one column (each row has its × button), the same row
+    const aRow = (it: Item) => { const x = `<button type="button" class="pk-x" data-v="${esc(it.v)}" aria-label="${esc(W.picker.remove(it.v))}">×</button>`;
+      if (!rowed) return `<div class="pk-r on">${pickTag(k, it)}<span class="pk-s">${esc(it.sub || '')}</span>${x}</div>`;
+      const r = sideRow(it, dots, prof); return `<div class="pk-r brow on" title="${esc(r.title)}">${r.html}${x}</div>` };
+    ($('.pk-a', pop) as HTMLElement).innerHTML = `<div class="pk-h"><span>${esc(W.picker.added(noun, added.length))}</span>${added.length ? `<button type="button" class="pk-clr">${W.picker.clear}</button>` : ''}</div><div class="pk-list">${added.map(aRow).join('') || `<div class="pk-e">${esc(L ? L.none : W.picker.none(noun))}</div>`}</div>`;
     ($('.pk-ok', pop) as HTMLElement).textContent = applyT(added.length);
     ($('.pk-all', pop) as HTMLInputElement).onchange = e => { shown.forEach(it => ((e.target as HTMLInputElement).checked ? draft.add(it.v) : draft.delete(it.v))); paint() };
     $$<HTMLInputElement>('.pk-l .pk-list input', pop).forEach(c => (c.onchange = () => { if (c.checked) draft.add(c.value); else draft.delete(c.value); paint() }));

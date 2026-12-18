@@ -20,9 +20,11 @@
    - Solution B (ERRORS M667): the live bars are drawn only while they join the stored candles (data/liveFeed.ts
      joinPart); a bar after a hole in the feed is not drawn or built and the badge says "Live off · ..." (nothing joins)
      or "Live stopped at ..." (UD226 a: the bars before the hole stay).
-   - The badge: "Live · 10 min delay · updated HH:MM:SS WIB" (paused: "Live data paused · last update ..."), top right of
+   - The badge: "Delayed 10 min · updated HH:MM WIB" (SY14 A; "Live" only without a delay; paused: "Live data paused ·
+     last update ..."), top right of
      the chart (an intraday chart's note keeps its first part, "15M history from ...", before it). */
 import type { Ctx } from './context';
+import { chartNote } from './context';
 import { lifeId, onDispose } from './life';
 import { joinPart, liveFeed, liveKey, type LiveBar } from '../data/liveFeed';
 import { badgeText, planCandles, volumePoint, type CandleChange } from '../data/liveCandles';
@@ -188,7 +190,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
       return;
     }
     if (!text) { own?.remove(); own = null; return }
-    if (!own) { own = document.createElement('div'); own.className = 'tf-note live-note'; host?.appendChild(own) }
+    if (!own) own = chartNote(ctx.container, 'live-note');   // ERRORS M829: under the history note, never over it
     if (own.textContent !== text) own.textContent = text;
     placeNote(own);
   }
@@ -196,7 +198,9 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
      drawn text would meet, it moves under the legend (a phone keeps its place at the bottom of the plot) */
   const legendEl = host?.querySelector('.chart-legend') as HTMLElement | null;
   const textBoxes = (el: Element) => { const r = document.createRange(); r.selectNodeContents(el); return [...r.getClientRects()].filter(b => b.width > 0 && b.height > 0) };
-  function placeNote(el: HTMLElement | null) {
+  function placeNote(note: HTMLElement | null) {
+    // the stack of the chart's notes moves as one (ERRORS M829): the badge's line with the lines above it
+    const el = (note?.closest('.tf-notes') as HTMLElement | null) || note;
     if (!el || !host || !legendEl) return;
     el.style.top = '';
     if (getComputedStyle(el).top === 'auto') return;                   // placed from the bottom (a phone)
@@ -215,7 +219,9 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
      above and below), and the box as wide as the wider of the two labels, at the plot's side of the axis (it filled the
      whole axis before) */
   const font = () => { const l = ctx.chart.options().layout; return { fs:l.fontSize || 12, family:l.fontFamily || 'sans-serif' } };
-  const labelH = (fs: number) => fs * (1 + 5 / 12);
+  /* ERRORS M751: a primitive's axis label is taller than the library's own: 2.5 px above and below for a 12 px font plus the
+     2 px the library adds to a primitive's label (SeriesPrimitivePriceAxisViewWrapper additionalPadding): fs x 21/12 */
+  const labelH = (fs: number) => fs * (1 + 9 / 12);
   /** an axis label's width as lightweight-charts draws it: border 1, padding fs/12 x 5 on both sides, the text, the tick */
   const labelW = (c: CanvasRenderingContext2D, text: string, fs: number, tick: boolean) => 1 + 2 * (fs / 12) * 5 + Math.ceil(c.measureText(text).width) + (tick ? 5 : 0);
   class CloseLabel {
@@ -232,23 +238,39 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
       visible:() => !!this.text && this.shown(), tickVisible:() => false };
     /* one box: the price label and the countdown are lightweight-charts' two labels of their own widths; behind them the
        box in the label's colour, as wide as the wider one, so they read as one */
-    back = { zOrder:() => 'bottom' as const, renderer:() => ({ draw:(t: any) => { const yp = this.price(), s = this.last(); if (!this.view.visible() || yp == null || !s) return;
+    /* ERRORS M762 (check round agents_20261215-flupdate-r1, A8-01, A5-05): the box is drawn in the axis's 'normal' layer,
+       over its tick labels and under the labels themselves (lightweight-charts paints bottom views, tick labels, normal
+       views, then the labels): in the 'bottom' layer a tick label showed over the box beside the narrower label ("5,")
+       and broke a row of its colour */
+    back = { zOrder:() => 'normal' as const, renderer:() => ({ draw:(t: any) => { const yp = this.price(), s = this.last(); if (!this.view.visible() || yp == null || !s) return;
       const { fs, family } = font(), h = labelH(fs), top = yp - h / 2, bottom = yp + 1.5 * h;
       const left = (this.series.options().priceScaleId || 'right') === 'left';
       t.useBitmapCoordinateSpace(({ context:c, bitmapSize, verticalPixelRatio:vy, horizontalPixelRatio:hx }: any) => {
         c.save(); c.font = `${fs}px ${family}`;
-        const w = Math.max(labelW(c, this.series.priceFormatter().format(s.value), fs, true), labelW(c, this.text, fs, false)) * hx;
+        /* ERRORS M751 (EXEC-FL-UPDATE F6): a primitive's axis label keeps the tick's room even with no tick drawn (the
+           library's moveTextToInvisibleTick is false for primitive views), so the countdown is as wide as a label with a
+           tick; counting it without the tick left the box 5 px short of a countdown with hours ("01:29:55") */
+        /* ERRORS M762: as wide as the labels as drawn (their evened texts), and a device pixel more above and below than
+           their rows, so no row of a label's own edge reads as a second box when the price sits between pixels */
+        /* 3 px past the wider label: the box, not a label's own edge, is the one left edge of both rows (a label's width
+           as the library draws it can differ from labelW by a pixel or two) */
+        const w = (Math.max(labelW(c, this.priceView.text(), fs, true), labelW(c, this.view.text(), fs, true)) + 3) * hx;
         c.restore();
         c.fillStyle = this.view.backColor(); c.beginPath();
-        c.roundRect(left ? bitmapSize.width - w : 0, Math.round(top * vy), Math.min(w, bitmapSize.width), Math.round((bottom - top) * vy), 2 * hx); c.fill() }) } }) };
+        const y0 = Math.floor(top * vy) - 1, y1 = Math.ceil(bottom * vy) + 1;
+        c.roundRect(left ? bitmapSize.width - w : 0, y0, Math.min(w, bitmapSize.width), y1 - y0, 2 * hx); c.fill() }) } }) };
     /* the series' title tag beside the label in the plot (the library's tag followed its own label: ERRORS M681) */
     tag = { zOrder:() => 'top' as const, renderer:() => ({ draw:(t: any) => { const yp = this.price(), name = this.title(); if (!name || !this.shown() || yp == null) return;
       const { fs, family } = font(), h = labelH(fs), pad = fs / 12 * 5, left = (this.series.options().priceScaleId || 'right') === 'left';
-      t.useMediaCoordinateSpace(({ context:c, mediaSize }: any) => {
-        c.save(); c.font = `${fs}px ${family}`;
-        const w = Math.ceil(c.measureText(name).width) + 2 * pad + 1, x = left ? 0 : mediaSize.width - w;
-        c.fillStyle = this.priceView.backColor(); c.fillRect(x, Math.round(yp - h / 2), w, Math.round(h));
-        c.fillStyle = '#ffffff'; c.textBaseline = 'middle'; c.fillText(name, x + pad + .5, Math.round(yp) + .5);
+      /* ERRORS M762: in device pixels, its top a pixel under the box's top (the box reaches a pixel above the labels, and
+         the plot's and the axis's canvases can round a pixel apart), so no row of the tag stands above the box beside the
+         axis (a row the check read as a second, narrower box) */
+      t.useBitmapCoordinateSpace(({ context:c, bitmapSize, horizontalPixelRatio:hx, verticalPixelRatio:vy }: any) => {
+        c.save(); c.font = `${fs * vy}px ${family}`;
+        const w = Math.ceil(c.measureText(name).width) + Math.round((2 * pad + 1) * hx), x = left ? 0 : bitmapSize.width - w;
+        const y0 = Math.floor((yp - h / 2) * vy), y1 = Math.round((yp + h / 2) * vy);
+        c.fillStyle = this.priceView.backColor(); c.fillRect(x, y0, w, y1 - y0);
+        c.fillStyle = '#ffffff'; c.textBaseline = 'middle'; c.fillText(name, x + Math.round((pad + .5) * hx), Math.round(yp * vy) + .5 * vy);
         c.restore() }) } }) };
     attached(p: any) { this.req = p.requestUpdate }
     detached() { this.req = null }

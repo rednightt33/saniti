@@ -1,0 +1,9 @@
+{
+ "agents_20261215-mcap/C-01": {
+  "finding": "agents_20261215-mcap, agent C, C-01, minor, VERIFIED: Carried Overview/Sector day files and the 300 carried sector weights are not invalidated by a change of stock_market_cap or of the market_cap values. The publisher decides whether to rebuild a carried day file / carried weight by fingerprints that do not cover the market-cap source. (1) The weight/size function fingerprints (sector.py:122-123 WEIGHT_FN_SQL, overview.py:96 SIZE_FN_SQL and its use in STAMP_SQL overview.py:142) hash only the bodies of feature_08_weight and overview_stock_size. Since migrations 20261214_004/005 both are one-line wrappers (285 and 97 characters, both call stock_market_cap, log C/p6.log c5_weight_fn_fingerprint_inputs) so the real logic (the 20-session window, the 'newest row holding a market cap' rule) lives in stock_market_cap, whose body is in no fingerprint. (2) The content fingerprint of the newest 3 sessions, FP_PRICE_SQL (overview.py:109-111, used by both modules), hashes open/high/low/close/volume only, not market_cap; dates older than the window are never compared. By contrast the traded-value function IS fingerprinted (sector.py fp['traded_fn'] from TRADED_FN_SQL, in day_key), so the market-cap path was missed while its sibling was covered.",
+  "recheck_action": "On a throwaway database change a function a stamp only calls (stock_market_cap's window): every stamp that depends on it changes; look for any other key in the publisher that names its inputs by hand (fingerprints, carry checks).",
+  "fix_commits": [
+   "69c5df5b"
+  ]
+ }
+}

@@ -1,0 +1,897 @@
+"""EXEC-CHART-PATTERNS F3, CP55 B, CP56, CP57 (the user 2026-12-17; verification/pattern_scan/CONTRACT.md sections 3-5): the
+Pattern Scan page's data. The private pattern-worker (apps/pattern-worker; PATTERN_WORKER_URL, PATTERN_WORKER_KEY) runs
+the chart pattern engine on the published bars; edge-bff computes no pattern. It keeps every finished scan in PostgreSQL
+(edge_bff.pattern_scan_results, migration 20261217_020: per timeframe and profile, the data version, when it finished,
+the result's gzip bytes and counts; the newest two of each kept), answers the page from them while they are of the newest
+data, runs the hourly scan EDGE issues itself, and writes the port's event of every finished scan
+(edge_bff.pattern_scan_events), sent signed to a consumer when one is configured.
+
+  POST /api/pattern-scan/v1/scan          {timeframes: 1 to 3 of "1D", "4h", "1h", profile: "strict" | "loose"}
+       -> 200 {state: "done", key, result} at once when every timeframe's stored result is of the newest data (CP56 (a)),
+          else the timeframes that are not are scanned by the worker (one worker scan per timeframe, each stored when it
+          ends): 202 {state: "running", key, progress}; CSRF (a write)
+  GET  /api/pattern-scan/v1/scan/{key}    the same shapes for the key a POST gave (polled while 202); 404 NOT_FOUND for a
+                                          key this process does not hold (a restart): the page posts again
+  GET  /api/pattern-scan/v1/stored?timeframes=1D,4h&profile=strict
+                                          the stored results as they are, newest of each timeframe (the page reads them
+                                          when it opens): 200 {state: "done", key, result, stored: {tf: {data_version,
+                                          finished_at, fresh}}}; 200 {state: "none", stored: {}} when none is stored (not a
+                                          404: the page reads it when it opens, and a browser logs every 404 as an error)
+  GET  /api/pattern-scan/v1/bars?ticker=&tf=[&from=]   one stock's bars for the chart -> the worker's GET /v1/pattern-bars
+
+Freshness (CP56): a timeframe's data version is the first 32 hex of sha256("<tf>|<price file sha256>|<intraday-{tf} file
+sha256, empty for 1D>") over the publication's xsection index (data_version below; the worker's patterns.ts dataVersion,
+the same rule), read from terminal-api's GET /state with the site owner's headers (terminal_access.headers), kept
+STATE_SECONDS. So the page's answer and the hourly check never wake the worker when nothing changed.
+
+The hourly scan (CP56 (b), PatternScanLoop): every TICK_SECONDS the loop sends the port's pending events; once an hour
+(and at start) on the exchange's days (Monday to Friday, WIB) it reads /state and, for each timeframe the publication
+serves whose newest Strict result is not of its data version, claims (timeframe, strict, data version) in the results
+table (a unique key: two edge-bff, the beta and the live site, share the database, so the scan runs once per data
+version; a claim older than CLAIM_STALE_MINUTES may be taken again) and asks the worker; Loose runs only when someone
+presses Screen with Loose. The loop runs only where the tab is served to someone (principal.beta_only: while
+pattern_scan is at the lab stage of catalog/releases.json, the beta only), with the worker configured, EDGE_WORKER_ENABLED
+and EDGE_PATTERN_SCAN_LOOP_ENABLED.
+
+The port (CP57; the consumer is EXEC-TERMINAL-ALERTS, apps/edge-bff/alerts/CONTRACT.md): every stored scan writes one
+event row: the scan's identity (id, timeframe, profile, data version, as_of, published_at, engine, where its result is
+stored) and the patterns new since the previous stored scan of the same timeframe and profile (newly forming: first seen
+after the previous scan's newest bar and not confirmed; newly confirmed: confirmed after it), each with ticker, timeframe,
+type, direction, stage, breakout, target, invalidation and the bar keys. With PATTERN_SCAN_EVENT_URL and
+PATTERN_SCAN_EVENT_KEY set, the loop POSTs it there signed: x-edge-event-id, x-edge-event-timestamp and
+x-edge-event-signature "v1=" + hex HMAC-SHA256(key, "<id>.<timestamp>." + body), the scheme of the Resend webhook edge-bff
+verifies (mailer.py), retried with a backoff until a 2xx; unset, the event is stored only. Which patterns a person wants
+stays with the consumer.
+
+Access: the tab pattern_scan (pattern_scan.view): a lab tab answers 404 NOT_FOUND on the live site, 403 to a plan without
+it on the beta, and opens for the admin's '*'. Every refusal is {"error": {code, field?, message, details?}} naming where
+the problem is and how to fix it (AGENTS.md "Gates and evidence" (d)): edge-bff's own checks (422 INVALID_INPUT by field,
+400 TIMEFRAME_UNAVAILABLE for a timeframe the publication does not serve), the worker's refusals of the contract relayed
+at their status, its 503 SCREENER_NOT_READY with Retry-After (a POST answers 202 instead and asks again on the next
+poll), its 504 TIMEOUT, anything else from it 503 PATTERN_SCAN_UNAVAILABLE; without a worker 503 PATTERN_SCAN_DISABLED
+(the stored results stay readable)."""
+import asyncio
+from collections import OrderedDict
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+import gzip
+import hashlib
+import hmac
+import json
+import logging
+import re
+import secrets
+import time
+from urllib.parse import quote
+
+import httpx
+import psycopg
+from fastapi import Depends, Request, Response
+from fastapi.responses import JSONResponse
+from psycopg.types.json import Jsonb
+
+from . import terminal_access
+from .backtest import CONTROL_TIMEOUT, accepts_gzip, dumps, error_of, loads
+from .config import LIVE
+from .principal import Principal, beta_only
+from .screener import ScreenerWorker, WorkerNotReady, WorkerTimeout, WorkerUnavailable, inflate, inflated
+
+logger = logging.getLogger('edge_bff.pattern_scan')
+
+VIEW = 'pattern_scan.view'
+TIMEFRAMES = ('1D', '4h', '1h')                     # CONTRACT.md section 2: the page's timeframes, in their order
+PROFILES = ('strict', 'loose')
+HOURLY_PROFILE = 'strict'                           # CP56 (2) A: the hourly scan scans Strict only
+KEY = re.compile(r'[0-9a-f]{16,64}')                # a scan key (32 hex); hexadecimal only
+TICKER = re.compile(r'[A-Z0-9]{1,12}')              # terminal-api's ticker rule (contract.ts TICKER)
+BAR_KEY = re.compile(r'\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?')   # a pattern's t_start (the worker's patterns.ts BAR_KEY)
+WORKER_KEY_HEADER = 'x-pattern-worker-key'          # the worker's server.ts KEY_HEADER
+# The worker's refusals edge-bff passes on, each at its status (CONTRACT.md section 2). Any other 4xx, a 5xx or an answer
+# that is not JSON is outside its API: 503 PATTERN_SCAN_UNAVAILABLE.
+RELAYED = {'INVALID_INPUT': 422, 'TIMEFRAME_UNAVAILABLE': 400, 'NOT_FOUND': 404, 'DATA_UNAVAILABLE': 424,
+           'DATA_INTEGRITY': 424, 'REQUEST_TOO_LARGE': 413}
+# Not derivable: the Retry-After of a SCREENER_NOT_READY that names no wait (the worker loads its publication in seconds
+# to a minute)
+RETRY_SECONDS = 10
+# The bars of a frame being loaded: the worker's PATTERN_DEADLINE_MS (20 s proposed, apps/pattern-worker/README.md) plus a
+# control call
+BARS_WAIT_SECONDS = 20 + CONTROL_TIMEOUT
+STATE_SECONDS = 60          # terminal-api's /state read again at most this often (terminal-api re-reads state.json each 60 s)
+TICK_SECONDS = 60           # the loop: the port's deliveries every tick
+HOURLY_SECONDS = 3600       # CP56 (b): the hourly check
+SCAN_DEADLINE_SECONDS = 1200  # an hourly scan of one timeframe (the worker's 1h scan: about 4.5 minutes of one core)
+POLL_SECONDS = 5            # the hourly scan asks the worker for its progress this often
+CLAIM_STALE_MINUTES = 30    # a claim no result followed: another instance may take it again
+KEEP_RESULTS = 2            # the newest and the one before it, per timeframe and profile (the "new since" comparison)
+SESSIONS_KEEP = 256         # the page's scans held in this process (a restart forgets them: the page posts again)
+MERGED_KEEP = 8             # merged answers kept packed (the page's open reads the same one)
+EVENT_NEW_MAX = 2000        # new patterns one event carries at most (the rest counted in `truncated`)
+DELIVER_PER_TICK = 20
+DELIVER_TIMEOUT = 15
+WIB = timezone(timedelta(hours=7))
+EVENT_KIND = 'pattern_scan.finished'
+MESSAGES = {
+    'PATTERN_SCAN_DISABLED': 'Pattern Scan is switched off on this environment (no pattern-worker is configured).',
+    'PATTERN_SCAN_UNAVAILABLE': 'The pattern scan service cannot be reached; retry shortly.',
+    'NOT_FOUND': 'This scan is no longer held (a new publication or a restart); press Screen again.',
+    'NOT_STORED': 'No scan of these timeframes is stored yet; press Screen to scan them.',
+}
+
+
+class PatternScanError(Exception):
+    """An answer in the contract's error shape with its HTTP status (and headers: Retry-After)."""
+    def __init__(self, status, error, headers=None):
+        self.status, self.error, self.headers = status, error, headers
+        super().__init__(error.get('code'))
+
+
+class NotStored(Exception):
+    """The results table is not there yet (the migration not applied): nothing stored, nothing claimed."""
+
+
+def failure(code, status, field=None, message=None, details=None, headers=None):
+    error = {'code': code, **({'field': field} if field else {}), 'message': message or MESSAGES[code],
+             **({'details': details} if details else {})}
+    return PatternScanError(status, error, headers)
+
+
+def invalid(field, message):
+    return failure('INVALID_INPUT', 422, field, message)
+
+
+def scan_body(raw):
+    """{timeframes, profile} of a scan request, in the page's order; 422 INVALID_INPUT naming the field otherwise."""
+    try:
+        body = loads(raw or b'null')
+    except ValueError:
+        raise invalid('body', 'The body is not JSON (no NaN or Infinity, no unpaired surrogate).')
+    if not isinstance(body, dict):
+        raise invalid('body', 'The body is a JSON object {"timeframes": [...], "profile": "strict" | "loose"}.')
+    extra = sorted(set(body) - {'timeframes', 'profile'})
+    if extra:
+        raise invalid(extra[0], f'{extra[0]} is not a field of a pattern scan (timeframes, profile).')
+    return {'timeframes': checked_timeframes(body.get('timeframes')), 'profile': checked_profile(body.get('profile'))}
+
+
+def checked_timeframes(tfs):
+    if (not isinstance(tfs, list) or not 1 <= len(tfs) <= len(TIMEFRAMES) or any(t not in TIMEFRAMES for t in tfs)
+            or len(set(tfs)) != len(tfs)):
+        raise invalid('timeframes', 'timeframes is a list of 1 to 3 different timeframes of 1D, 4h, 1h '
+                                    '(right: ["1D", "4h"]; wrong: ["1D", "1D"] or ["15m"]).')
+    return [t for t in TIMEFRAMES if t in tfs]
+
+
+def checked_profile(profile):
+    if profile not in PROFILES:
+        raise invalid('profile', 'profile is strict or loose.')
+    return profile
+
+
+# ---- the data versions (CP56) ---------------------------------------------------------------------------------------
+
+def data_version(tf, price_sha, intraday_sha):
+    """The worker's patterns.ts dataVersion: sha256("<tf>|<price sha256>|<intraday sha256 or ''>"), 32 hex."""
+    return hashlib.sha256(f'{tf}|{price_sha}|{intraday_sha or ""}'.encode()).hexdigest()[:32]
+
+
+def data_versions(state):
+    """{tf: data version} of every timeframe a publication state (terminal-api GET /state) serves: 1D with its price
+    file, 4h and 1h with their intraday-{tf} files; {} without a price file."""
+    index = state.get('xsection') if isinstance(state, dict) else None
+    index = index if isinstance(index, dict) else {}
+    price = (index.get('price') or {}).get('sha256') if isinstance(index.get('price'), dict) else None
+    if not isinstance(price, str) or not price:
+        return {}
+    out = {'1D': data_version('1D', price, None)}
+    for tf in TIMEFRAMES[1:]:
+        e = index.get(f'intraday-{tf}')
+        if isinstance(e, dict) and isinstance(e.get('sha256'), str) and e['sha256']:
+            out[tf] = data_version(tf, price, e['sha256'])
+    return out
+
+
+def moment(text):
+    """An ISO time (state.json finished_at, a result's published_at) as an aware datetime, or None."""
+    if not isinstance(text, str):
+        return None
+    try:
+        m = datetime.fromisoformat(text.replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    return m if m.tzinfo else m.replace(tzinfo=timezone.utc)
+
+
+# ---- the port's new patterns (CP57) ---------------------------------------------------------------------------------
+
+NEW_FIELDS = ('ticker', 'tf', 'id', 'type', 'dir', 'stage', 'textbook', 'close', 'breakout', 'target', 'invalidation',
+              't_start', 't_seen', 't_complete', 't_confirmed')
+
+
+def new_patterns(rows, as_of, previous_as_of):
+    """The patterns of a scan new since the previous scan of the same timeframe and profile, whose newest bar was
+    previous_as_of: newly confirmed (confirmed after it, still confirmed or already at its target) and newly forming
+    (first seen after it, not confirmed, forming or awaiting its breakout). The engine is causal, so a pattern first seen
+    or confirmed after that bar was not so in the previous scan. Without a previous scan, those of the newest bar
+    (as_of). Bar keys compare as text (YYYY-MM-DD, YYYY-MM-DD HH:MM)."""
+    def after(k):
+        return isinstance(k, str) and (k > previous_as_of if previous_as_of else k >= (as_of or ''))
+    out = []
+    for r in rows:
+        if not isinstance(r, dict):
+            continue
+        if r.get('t_confirmed') is not None:
+            change = 'confirmed' if after(r['t_confirmed']) and r.get('stage') in ('confirmed', 'reached') else None
+        else:
+            change = 'forming' if r.get('stage') in ('forming', 'awaiting') and after(r.get('t_seen')) else None
+        if change:
+            out.append({'change': change, **{k: r.get(k) for k in NEW_FIELDS}})
+    return out
+
+
+def merged_result(profile, results):
+    """One result of several timeframes' results (each the worker's one-timeframe result), in the page's order."""
+    results = sorted(results, key=lambda r: TIMEFRAMES.index(next(iter(r['timeframes']))))
+    engines = sorted({r.get('engine') for r in results if r.get('engine')})
+    published = sorted((r.get('published_at') for r in results if r.get('published_at')), key=lambda x: moment(x) or datetime.min.replace(tzinfo=timezone.utc))
+    return {'profile': profile, 'engine': engines[0] if len(engines) == 1 else ','.join(engines),
+            'published_at': published[-1] if published else None,
+            'timeframes': {tf: meta for r in results for tf, meta in r['timeframes'].items()},
+            'patterns': [p for r in results for p in r.get('patterns', [])]}
+
+
+def result_of(raw):
+    """The one-timeframe result of a worker answer's JSON bytes ({state: done, key, result}), checked enough to store:
+    one timeframe with its data version and as_of; ValueError otherwise."""
+    answer = loads(raw)
+    result = answer.get('result') if isinstance(answer, dict) else None
+    tfs = result.get('timeframes') if isinstance(result, dict) else None
+    if not isinstance(tfs, dict) or len(tfs) != 1 or next(iter(tfs)) not in TIMEFRAMES:
+        raise ValueError('a stored result names one timeframe')
+    meta = next(iter(tfs.values()))
+    if not isinstance(meta, dict) or not re.fullmatch(r'[0-9a-f]{32}', str(meta.get('data_version'))) or not isinstance(meta.get('as_of'), str):
+        raise ValueError('a stored result names its data version and its newest bar')
+    if not isinstance(result.get('patterns'), list) or result.get('profile') not in PROFILES:
+        raise ValueError('a stored result has its patterns and profile')
+    return result
+
+
+# ---- the store (migration 20261217_020) -----------------------------------------------------------------------------
+
+RESULT_FIELDS = 'result_id, timeframe, profile, data_version, source, site, finished_at, engine, published_at, as_of, stocks, scanned, patterns, bytes'
+
+
+class PatternStore:
+    """edge_bff.pattern_scan_results and pattern_scan_events; shared by every site (the results are the publication's)."""
+
+    def __init__(self, store, site):
+        self.store, self.site = store, site
+
+    @contextmanager
+    def connect(self):
+        try:
+            with self.store.connect() as c:
+                yield c
+        except psycopg.errors.UndefinedTable as e:
+            raise NotStored() from e
+
+    def newest(self, tf, profile, offset=0):
+        """The newest stored result of a timeframe and profile (the one before it with offset 1), without its bytes."""
+        with self.connect() as c:
+            return c.execute(f'''SELECT {RESULT_FIELDS} FROM edge_bff.pattern_scan_results WHERE timeframe=%s AND profile=%s
+                AND state='done' ORDER BY published_at DESC, result_id DESC OFFSET %s LIMIT 1''', (tf, profile, offset)).fetchone()
+
+    def result(self, result_id):
+        """The gzip bytes of a stored result, or None when it is gone (only the newest two are kept)."""
+        with self.connect() as c:
+            row = c.execute("SELECT result FROM edge_bff.pattern_scan_results WHERE result_id=%s AND state='done'", (result_id,)).fetchone()
+        return bytes(row['result']) if row else None
+
+    def current_engine(self):
+        """CP60 B: the engine version of the newest finished scan of any timeframe and profile, the one the worker reported
+        last ('' before any): a stored result of another engine is not fresh."""
+        with self.connect() as c:
+            row = c.execute("""SELECT engine FROM edge_bff.pattern_scan_results WHERE state='done'
+                ORDER BY finished_at DESC, result_id DESC LIMIT 1""").fetchone()
+        return row['engine'] if row else ''
+
+    def claim(self, tf, profile, version, source):
+        """The hourly scan's claim of (timeframe, profile, data version): the new row's id, or the id of a claim no result
+        followed for CLAIM_STALE_MINUTES; None while another instance holds it or the result is stored."""
+        with self.connect() as c:
+            row = c.execute('''INSERT INTO edge_bff.pattern_scan_results (timeframe, profile, data_version, state, source, site)
+                VALUES (%s, %s, %s, 'running', %s, %s)
+                ON CONFLICT (timeframe, profile, data_version, engine) DO UPDATE SET claimed_at=now(), source=EXCLUDED.source, site=EXCLUDED.site
+                WHERE edge_bff.pattern_scan_results.state='running'
+                  AND edge_bff.pattern_scan_results.claimed_at < now() - make_interval(mins => %s)
+                RETURNING result_id''', (tf, profile, version, source, self.site, CLAIM_STALE_MINUTES)).fetchone()
+        return row['result_id'] if row else None
+
+    def release(self, result_id):
+        """A claim given up (the scan failed): the next hourly check may claim it again."""
+        with self.connect() as c:
+            c.execute("DELETE FROM edge_bff.pattern_scan_results WHERE result_id=%s AND state='running'", (result_id,))
+
+    def save(self, result, gz, source, previous, new, truncated):
+        """One finished scan stored with its port event, in one transaction: (result_id, event_id), or (the stored
+        result's id, None) when this data version is stored already (another site or the Screen stored it first), or
+        (None, None) for a publication older than the newest stored one (never replaces it). A running claim of the same
+        version becomes this result. Then only the newest KEEP_RESULTS of the timeframe and profile stay, and claims a day
+        old go."""
+        tf, meta = next(iter(result['timeframes'].items()))
+        profile, version = result['profile'], meta['data_version']
+        published = moment(result.get('published_at')) or datetime.now(timezone.utc)
+        with self.connect() as c:
+            # one writer per timeframe and profile at a time (a lock of this transaction), so the newest and the event's
+            # "previous" are read once and agree
+            c.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))', (f'pattern_scan:{tf}:{profile}',))
+            top = c.execute('''SELECT result_id, published_at FROM edge_bff.pattern_scan_results WHERE timeframe=%s AND profile=%s
+                AND state='done' ORDER BY published_at DESC, result_id DESC LIMIT 1''', (tf, profile)).fetchone()
+            if top and top['published_at'] > published:
+                return None, None
+            engine = str(result.get('engine') or '')[:64] or 'unknown'
+            # CP60 B: one finished row per data version and engine; a claim of this version (engine '') becomes the result
+            kept = c.execute('''SELECT result_id FROM edge_bff.pattern_scan_results WHERE timeframe=%s AND profile=%s
+                AND data_version=%s AND engine=%s AND state='done' LIMIT 1''', (tf, profile, version, engine)).fetchone()
+            if kept:
+                return kept['result_id'], None
+            values = (source, self.site, engine, published, meta['as_of'][:16], int(meta.get('stocks') or 0),
+                      int(meta.get('scanned') or 0), len(result['patterns']), len(gz), gz)
+            row = c.execute(f'''UPDATE edge_bff.pattern_scan_results SET state='done', source=%s, site=%s, finished_at=now(), engine=%s,
+                    published_at=%s, as_of=%s, stocks=%s, scanned=%s, patterns=%s, bytes=%s, result=%s
+                WHERE result_id=(SELECT result_id FROM edge_bff.pattern_scan_results WHERE timeframe=%s AND profile=%s
+                    AND data_version=%s AND engine='' AND state='running' LIMIT 1)
+                RETURNING {RESULT_FIELDS}''', (*values, tf, profile, version)).fetchone()
+            if row is None:
+                row = c.execute(f'''INSERT INTO edge_bff.pattern_scan_results (timeframe, profile, data_version, state, source, site,
+                        finished_at, engine, published_at, as_of, stocks, scanned, patterns, bytes, result)
+                    VALUES (%s, %s, %s, 'done', %s, %s, now(), %s, %s, %s, %s, %s, %s, %s, %s)
+                    RETURNING {RESULT_FIELDS}''', (tf, profile, version, *values)).fetchone()
+            # the previous stored scan, read inside the lock: when it is not the one the new patterns were taken against
+            # (another result stored meanwhile), the event names the one it was compared with
+            event = event_of(row, previous, new, truncated)
+            ev = c.execute('''INSERT INTO edge_bff.pattern_scan_events (result_id, previous_result_id, timeframe, profile, data_version,
+                    as_of, published_at, source, site, new_count, event) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                RETURNING event_id''', (row['result_id'], previous['result_id'] if previous else None, tf, profile, version,
+                                        row['as_of'], published, source, self.site, len(new), Jsonb(event))).fetchone()
+            c.execute('''DELETE FROM edge_bff.pattern_scan_results WHERE timeframe=%s AND profile=%s AND state='done'
+                AND result_id NOT IN (SELECT result_id FROM edge_bff.pattern_scan_results WHERE timeframe=%s AND profile=%s
+                    AND state='done' ORDER BY published_at DESC, result_id DESC LIMIT %s)''', (tf, profile, tf, profile, KEEP_RESULTS))
+            c.execute("DELETE FROM edge_bff.pattern_scan_results WHERE state='running' AND claimed_at < now() - interval '1 day'")
+        return row['result_id'], ev['event_id']
+
+    # the port's reading side: the consumer (EXEC-TERMINAL-ALERTS) reads the events in order, by id
+    def events(self, after=0, limit=100):
+        """The port's events after an event id, oldest first ([{event_id, created_at, ..., event}])."""
+        with self.connect() as c:
+            return c.execute('''SELECT event_id, created_at, result_id, previous_result_id, timeframe, profile, data_version, as_of,
+                published_at, source, site, new_count, event, delivered_at FROM edge_bff.pattern_scan_events WHERE event_id > %s
+                ORDER BY event_id LIMIT %s''', (after, max(1, min(limit, 1000)))).fetchall()
+
+    def take_event(self):
+        """One event due for sending, claimed for DELIVER_TIMEOUT + 60 s (another instance skips it), or None."""
+        with self.connect() as c:
+            return c.execute('''UPDATE edge_bff.pattern_scan_events SET attempts=attempts+1,
+                    next_attempt_at=now() + make_interval(secs => %s)
+                WHERE event_id = (SELECT event_id FROM edge_bff.pattern_scan_events WHERE delivered_at IS NULL
+                    AND (next_attempt_at IS NULL OR next_attempt_at <= now()) ORDER BY event_id LIMIT 1 FOR UPDATE SKIP LOCKED)
+                RETURNING event_id, created_at, attempts, event''', (DELIVER_TIMEOUT + 60,)).fetchone()
+
+    def sent(self, event_id, ok, error=None, attempts=1):
+        """The outcome of one sending: delivered, or the next try after a backoff (1, 2, 4 ... minutes, at most an hour)."""
+        with self.connect() as c:
+            if ok:
+                c.execute('UPDATE edge_bff.pattern_scan_events SET delivered_at=now(), last_error=NULL WHERE event_id=%s', (event_id,))
+            else:
+                c.execute('''UPDATE edge_bff.pattern_scan_events SET last_error=%s,
+                    next_attempt_at=now() + make_interval(mins => %s) WHERE event_id=%s''',
+                          ((error or 'failed')[:200], min(60, 2 ** max(0, attempts - 1)), event_id))
+
+
+def event_of(row, previous, new, truncated):
+    """The port's event of a stored result (CONTRACT.md section 5), without its id (the row's), as sent and stored."""
+    rid = row['result_id']
+    return {
+        'schema_version': 1, 'kind': EVENT_KIND,
+        'scan': {'id': f'ps_{rid}', 'result_id': rid, 'timeframe': row['timeframe'], 'profile': row['profile'],
+                 'data_version': row['data_version'], 'as_of': row['as_of'],
+                 'published_at': row['published_at'].isoformat().replace('+00:00', 'Z') if row['published_at'] else None,
+                 'engine': row['engine'], 'finished_at': row['finished_at'].isoformat().replace('+00:00', 'Z'),
+                 'source': row['source'], 'site': row['site'], 'stocks': row['stocks'], 'scanned': row['scanned'],
+                 'patterns': row['patterns'],
+                 'result': {'table': 'edge_bff.pattern_scan_results', 'result_id': rid,
+                            'route': f'/api/pattern-scan/v1/stored?timeframes={row["timeframe"]}&profile={row["profile"]}'}},
+        'previous': ({'id': f'ps_{previous["result_id"]}', 'result_id': previous['result_id'],
+                      'data_version': previous['data_version'], 'as_of': previous['as_of']} if previous else None),
+        'new': new, 'new_count': len(new) + truncated, 'truncated': truncated,
+    }
+
+
+def signature(key, event_id, stamp, body):
+    """x-edge-event-signature: "v1=" + hex HMAC-SHA256(PATTERN_SCAN_EVENT_KEY, "<id>.<timestamp>." + body)."""
+    return 'v1=' + hmac.new(key.encode(), f'{event_id}.{stamp}.'.encode() + body, hashlib.sha256).hexdigest()
+
+
+# ---- the routes' and the loop's work --------------------------------------------------------------------------------
+
+class PatternScan:
+    """Pattern Scan of one edge-bff app: the worker (off while PATTERN_WORKER_URL is empty), the stored results, the page's
+    scans in this process, the hourly loop."""
+
+    def __init__(self, settings, store, worker=None):
+        self.settings = settings
+        self.results = PatternStore(store, settings.site)
+        self.worker = worker or (ScreenerWorker(settings, url=settings.pattern_worker_url, key=settings.pattern_worker_key,
+                                                key_header=WORKER_KEY_HEADER, service='pattern-worker')
+                                 if settings.pattern_worker_url else None)
+        self.owner = None                          # the site owner's principal, read in a thread (routes sets it)
+        self.state_at, self.state = -1e18, None    # terminal-api's /state, kept STATE_SECONDS
+        self.state_lock = None
+        self.sessions = OrderedDict()              # the page's scans: key -> {profile, tfs, parts}
+        self.packed = OrderedDict()                # merged answers: identity -> (gzip, etag)
+        self.http = None                           # terminal-api and the port's consumer, made on first use
+        self.loop = None
+
+    async def aclose(self):
+        if self.worker:
+            await self.worker.aclose()
+        if self.http is not None:
+            await self.http.aclose()
+
+    def client(self):
+        if self.http is None:
+            self.http = httpx.AsyncClient(timeout=CONTROL_TIMEOUT, follow_redirects=False, trust_env=False)
+        return self.http
+
+    # -- the newest data versions, from terminal-api (never the worker) --
+    async def read_state(self):
+        """terminal-api's GET /state with the site owner's headers (terminal_access.headers; the owner holds '*', so the
+        xsection index is in it); None when it cannot be read."""
+        if not self.settings.terminal_url or self.owner is None:
+            return None
+        try:
+            p = await asyncio.to_thread(self.owner)
+            r = await self.client().get(f'{self.settings.terminal_url}/api/terminal/v1/state', headers=terminal_access.headers(self.settings, p))
+            data = r.json() if r.status_code == 200 else None
+        except (httpx.HTTPError, ValueError, terminal_access.Refusal) as e:
+            logger.warning(json.dumps({'event': 'pattern_scan_state_unreadable', 'error': type(e).__name__}))
+            return None
+        if not isinstance(data, dict):
+            logger.warning(json.dumps({'event': 'pattern_scan_state_unreadable', 'status': r.status_code}))
+            return None
+        return data
+
+    async def newest(self, fresh=False):
+        """(the publication's finished_at, {tf: data version}) of the publication terminal-api names now, kept
+        STATE_SECONDS (fresh: read again); None when it cannot be read."""
+        if self.state_lock is None:
+            self.state_lock = asyncio.Lock()
+        async with self.state_lock:
+            if fresh or time.monotonic() - self.state_at > STATE_SECONDS:
+                state = await self.read_state()
+                if state is not None:
+                    versions = data_versions(state)
+                    self.state = (state.get('finished_at'), versions) if versions else None
+                    self.state_at = time.monotonic()
+                elif fresh or self.state is None:
+                    self.state = None
+            return self.state
+
+    # -- the worker --
+    async def ask(self, method, path, body=None, wait=None):
+        """One worker call; its 2xx answer, or its refusal as the contract names it (module docstring)."""
+        if not self.worker:
+            raise failure('PATTERN_SCAN_DISABLED', 503)
+        try:
+            answer = await self.worker.call(method, path, body, wait or CONTROL_TIMEOUT, relay=True)
+        except WorkerTimeout as e:
+            raise PatternScanError(504, e.error)
+        except WorkerNotReady:
+            raise
+        except WorkerUnavailable:
+            raise failure('PATTERN_SCAN_UNAVAILABLE', 503)
+        if 200 <= answer.status < 300:
+            return answer
+        found = error_of(answer.data)
+        if found and RELAYED.get(found['code']) == answer.status:
+            raise PatternScanError(answer.status, found)
+        code = found['code'] if found and re.fullmatch(r'[A-Z0-9_]{1,40}', found['code']) else None
+        logger.warning(json.dumps({'event': 'pattern_scan_worker_answer_outside_api', 'path': path.split('?')[0],
+                                   'status': answer.status, 'code': code}))
+        raise failure('PATTERN_SCAN_UNAVAILABLE', 503)
+
+    async def finished(self, answer, source, previous_hint=None):
+        """A worker's 200 (one timeframe) stored with its event: the result (dict) and the stored row's id (None when it
+        could not be stored: the page is answered from the result in memory)."""
+        try:
+            raw = answer.raw if answer.raw is not None else await inflated(answer.gz)
+            result = await asyncio.to_thread(result_of, raw)
+        except ValueError:
+            raise failure('PATTERN_SCAN_UNAVAILABLE', 503)
+        tf, meta = next(iter(result['timeframes'].items()))
+        try:
+            previous = await asyncio.to_thread(self.results.newest, tf, result['profile'])
+            if previous and previous['data_version'] == meta['data_version'] and previous['engine'] == result.get('engine'):
+                return result, previous['result_id']             # stored already (another site, another screen)
+            new = new_patterns(result['patterns'], meta['as_of'], previous['as_of'] if previous else None)
+            truncated = max(0, len(new) - EVENT_NEW_MAX)
+            gz = await asyncio.to_thread(gzip.compress, dumps(result), 6)
+            rid, event = await asyncio.to_thread(self.results.save, result, gz, source, previous, new[:EVENT_NEW_MAX], truncated)
+        except (NotStored, psycopg.Error) as e:
+            logger.warning(json.dumps({'event': 'pattern_scan_not_stored', 'timeframe': tf, 'error': type(e).__name__}))
+            return result, None
+        logger.info(json.dumps({'event': 'pattern_scan_stored', 'timeframe': tf, 'profile': result['profile'], 'source': source,
+                                'data_version': meta['data_version'], 'as_of': meta['as_of'], 'result_id': rid, 'event_id': event,
+                                'patterns': len(result['patterns']), 'new': len(new), 'site': self.settings.site}))
+        return result, rid
+
+    # -- the page's scans --
+    def hold(self, key, session):
+        self.sessions[key] = session
+        self.sessions.move_to_end(key)
+        while len(self.sessions) > SESSIONS_KEEP:
+            self.sessions.popitem(last=False)
+
+    async def step(self, session):
+        """Every part of a page's scan that is not finished asked once more of the worker: a worker key polled, a pending
+        one posted (the worker was loading); a finished one stored. A key the worker no longer holds is posted again."""
+        for tf, part in session['parts'].items():
+            if part['kind'] in ('stored', 'inline'):
+                continue
+            try:
+                if part['kind'] == 'worker':
+                    try:
+                        answer = await self.ask('GET', f'/v1/patterns/{part["key"]}')
+                    except PatternScanError as e:
+                        if e.status != 404:
+                            raise
+                        answer = await self.ask('POST', '/v1/patterns', {'timeframes': [tf], 'profile': session['profile']})
+                else:
+                    answer = await self.ask('POST', '/v1/patterns', {'timeframes': [tf], 'profile': session['profile']})
+            except WorkerNotReady as e:
+                session['parts'][tf] = {'kind': 'pending', 'retry': e.retry_after}
+                continue
+            if answer.status == 202 and isinstance(answer.data, dict) and KEY.fullmatch(str(answer.data.get('key'))):
+                session['parts'][tf] = {'kind': 'worker', 'key': answer.data['key'], 'progress': float(answer.data.get('progress') or 0)}
+            elif answer.status == 200:
+                result, rid = await self.finished(answer, 'screen')
+                session['parts'][tf] = {'kind': 'stored', 'id': rid} if rid else {'kind': 'inline', 'result': result}
+            else:
+                raise failure('PATTERN_SCAN_UNAVAILABLE', 503)
+
+    async def answer(self, request, key, session):
+        """200 with the merged result once every part is finished, else 202 with the share scanned."""
+        parts = session['parts']
+        if all(p['kind'] in ('stored', 'inline') for p in parts.values()):
+            gz, etag = await self.merged(session['profile'], parts, key)
+            return self.packed_response(request, gz, etag)
+        progress = sum(1.0 if p['kind'] in ('stored', 'inline') else p.get('progress', 0.0) for p in parts.values()) / len(parts)
+        return JSONResponse(status_code=202, content={'state': 'running', 'key': key, 'progress': round(min(progress, 0.999), 3)},
+                            headers={'Cache-Control': 'private, no-store'})
+
+    async def merged(self, profile, parts, key, extra=None):
+        """The gzip bytes and ETag of {state: done, key, result} over the finished parts (stored rows read by id)."""
+        ident = json.dumps([profile, key, [[tf, p.get('id') if p['kind'] == 'stored' else id(p['result'])] for tf, p in parts.items()], extra],
+                           sort_keys=True)
+        if ident in self.packed:
+            self.packed.move_to_end(ident)
+            return self.packed[ident]
+        results = []
+        for tf, p in parts.items():
+            if p['kind'] == 'inline':
+                results.append(p['result'])
+                continue
+            gz = await asyncio.to_thread(self.results.result, p['id'])
+            if gz is None:                                   # replaced meanwhile (only two are kept): scan it again
+                raise failure('NOT_FOUND', 404, 'key')
+            results.append(await asyncio.to_thread(lambda b: loads(inflate(b)), gz))
+        body = {'state': 'done', 'key': key, 'result': merged_result(profile, results), **(extra or {})}
+        raw = await asyncio.to_thread(dumps, body)
+        out = (await asyncio.to_thread(gzip.compress, raw, 6), '"' + hashlib.sha256(raw).hexdigest() + '"')
+        self.packed[ident] = out
+        while len(self.packed) > MERGED_KEEP:
+            self.packed.popitem(last=False)
+        return out
+
+    @staticmethod
+    def packed_response(request, gz, etag):
+        headers = {'Vary': 'Accept-Encoding', 'Cache-Control': 'private, no-store', 'ETag': etag}
+        if accepts_gzip(request):
+            return Response(gz, media_type='application/json', headers={**headers, 'Content-Encoding': 'gzip'})
+        return Response(gzip.decompress(gz), media_type='application/json', headers=headers)
+
+    async def current_engine(self):
+        """CP60 B: the engine the worker reported last ('' when nothing is stored or the table cannot be read)."""
+        try:
+            return await asyncio.to_thread(self.results.current_engine)
+        except (NotStored, psycopg.Error):
+            return ''
+
+    @staticmethod
+    def fresh(row, version, engine):
+        """A stored row of the newest data and of the engine the worker reported last (CP60 B)."""
+        return row is not None and row['data_version'] == version and (not engine or row['engine'] == engine)
+
+    async def stored_parts(self, tfs, profile):
+        """{tf: the newest stored row} of the timeframes that have one ({} without the table)."""
+        out = {}
+        try:
+            for tf in tfs:
+                row = await asyncio.to_thread(self.results.newest, tf, profile)
+                if row:
+                    out[tf] = row
+        except (NotStored, psycopg.Error) as e:
+            logger.warning(json.dumps({'event': 'pattern_scan_store_unreadable', 'error': type(e).__name__}))
+        return out
+
+    async def start_scan(self, request, tfs, profile):
+        """POST /scan (module docstring)."""
+        newest = await self.newest()
+        if newest is not None:
+            missing = [tf for tf in tfs if tf not in newest[1]]
+            if missing:
+                served = [tf for tf in TIMEFRAMES if tf in newest[1]]
+                raise failure('TIMEFRAME_UNAVAILABLE', 400, 'timeframes',
+                              f'This publication does not serve the {", ".join(missing)} bars; choose among {", ".join(served)}.',
+                              {'timeframes': missing, 'served': served})
+        stored, engine = await self.stored_parts(tfs, profile), await self.current_engine()
+        parts = {tf: {'kind': 'stored', 'id': stored[tf]['result_id']} if newest is not None
+                 and self.fresh(stored.get(tf), newest[1].get(tf), engine) else {'kind': 'pending'} for tf in tfs}
+        if all(p['kind'] == 'stored' for p in parts.values()):
+            key = hashlib.sha256(json.dumps([profile, [[tf, p['id']] for tf, p in parts.items()]]).encode()).hexdigest()[:32]
+        else:
+            if not self.worker:
+                raise failure('PATTERN_SCAN_DISABLED', 503)
+            key = secrets.token_hex(16)
+        session = {'profile': profile, 'tfs': tfs, 'parts': parts}
+        await self.step(session)
+        self.hold(key, session)
+        return await self.answer(request, key, session)
+
+    async def poll(self, request, key):
+        """GET /scan/{key} (module docstring)."""
+        session = self.sessions.get(key)
+        if session is None:
+            raise failure('NOT_FOUND', 404, 'key', 'This server holds no scan with this key (a restart); press Screen again.')
+        self.sessions.move_to_end(key)
+        await self.step(session)
+        return await self.answer(request, key, session)
+
+    async def stored(self, request, tfs, profile):
+        """GET /stored (module docstring): the newest stored result of each timeframe, whatever its data."""
+        rows = await self.stored_parts(tfs, profile)
+        if not rows:
+            return JSONResponse({'state': 'none', 'key': None, 'stored': {}, 'message': MESSAGES['NOT_STORED']},
+                                headers={'Cache-Control': 'private, no-store'})
+        newest, engine = await self.newest(), await self.current_engine()
+        facts = {tf: {'data_version': r['data_version'], 'finished_at': r['finished_at'].isoformat().replace('+00:00', 'Z'),
+                      'fresh': None if newest is None else self.fresh(r, newest[1].get(tf), engine)} for tf, r in rows.items()}
+        parts = {tf: {'kind': 'stored', 'id': r['result_id']} for tf, r in rows.items()}
+        key = hashlib.sha256(json.dumps([profile, [[tf, p['id']] for tf, p in parts.items()]]).encode()).hexdigest()[:32]
+        gz, etag = await self.merged(profile, parts, key, {'stored': facts})
+        self.hold(key, {'profile': profile, 'tfs': list(rows), 'parts': parts})
+        return self.packed_response(request, gz, etag)
+
+    # -- the hourly scan (CP56 (b)) --
+    def served(self):
+        """Whether this site serves the tab to someone (the beta always; the live site once the tab is released)."""
+        return self.settings.site != LIVE or not beta_only(VIEW)
+
+    def start_loop(self):
+        """The loop, or None: without a worker, where the tab is not served, or switched off."""
+        if not self.worker or not self.served() or not self.settings.pattern_scan_loop_enabled:
+            return None
+        self.loop = PatternScanLoop(self)
+        return self.loop
+
+    async def scan_to_end(self, tf, version, finished_at):
+        """One timeframe's Strict scan at the worker to its end (the hourly scan): POST, then its key polled; a worker
+        still loading is asked again after its wait; an answer of an older publication than terminal-api names (the worker
+        refreshing) is asked again. (the stored row's id or None when it could not be stored, the data version scanned)."""
+        end, key = time.monotonic() + SCAN_DEADLINE_SECONDS, None
+        while time.monotonic() < end:
+            try:
+                answer = await (self.ask('GET', f'/v1/patterns/{key}') if key else
+                                self.ask('POST', '/v1/patterns', {'timeframes': [tf], 'profile': HOURLY_PROFILE}))
+            except WorkerNotReady as e:
+                key = None
+                await asyncio.sleep(min(e.retry_after or RETRY_SECONDS, 60))
+                continue
+            except PatternScanError as e:
+                if e.status != 404:
+                    raise
+                key = None
+                continue
+            if answer.status == 202:
+                key = answer.data.get('key') if isinstance(answer.data, dict) else None
+                await asyncio.sleep(POLL_SECONDS)
+                continue
+            raw = answer.raw if answer.raw is not None else await inflated(answer.gz)
+            result = await asyncio.to_thread(result_of, raw)
+            meta = result['timeframes'][tf]
+            behind = (moment(result.get('published_at')) or datetime.min.replace(tzinfo=timezone.utc)) < (moment(finished_at) or datetime.min.replace(tzinfo=timezone.utc))
+            if meta['data_version'] != version and behind:
+                key = None
+                await asyncio.sleep(POLL_SECONDS)
+                continue
+            _, rid = await self.finished(answer, 'hourly')
+            return rid, meta['data_version']
+        raise TimeoutError(f'the {tf} scan did not end within {SCAN_DEADLINE_SECONDS} s')
+
+    async def hourly(self, now=None, again=True):
+        """CP56 (b): the timeframes whose bars changed since their newest Strict result, claimed and scanned; a dict of
+        what it did (logged). CP60 B: a result of another engine than the one the worker reported last is scanned again,
+        and when a scan of this run reports a new engine the run looks once more (the other timeframes' results are of the
+        old engine)."""
+        now = now or datetime.now(WIB)
+        if now.astimezone(WIB).weekday() >= 5:
+            return {'skipped': 'not_an_exchange_day'}
+        newest = await self.newest(fresh=True)
+        if newest is None:
+            return {'skipped': 'state_unreadable'}
+        finished_at, versions = newest
+        engine = await self.current_engine()
+        todo = []
+        for tf in TIMEFRAMES:
+            version = versions.get(tf)
+            if not version:
+                continue
+            try:
+                row = await asyncio.to_thread(self.results.newest, tf, HOURLY_PROFILE)
+                if self.fresh(row, version, engine):
+                    continue
+                claim = await asyncio.to_thread(self.results.claim, tf, HOURLY_PROFILE, version, 'hourly')
+            except NotStored:
+                return {'skipped': 'no_table'}
+            if claim is not None:
+                todo.append((tf, version, claim))
+        done = await asyncio.gather(*(self.scan_to_end(tf, v, finished_at) for tf, v, _ in todo), return_exceptions=True)
+        out = {'scanned': [], 'failed': []}
+        for (tf, version, claim), got in zip(todo, done):
+            if isinstance(got, BaseException):
+                out['failed'].append({'timeframe': tf, 'error': type(got).__name__})
+            else:
+                out['scanned'].append(tf)
+            # a failed scan's claim, or the claim of a version the worker had already passed (it answered a newer one,
+            # stored under its own version): given back, so it never waits for CLAIM_STALE_MINUTES
+            if isinstance(got, BaseException) or got[1] != version:
+                try:
+                    await asyncio.to_thread(self.results.release, claim)
+                except (NotStored, psycopg.Error):
+                    pass
+        if again and out['scanned'] and await self.current_engine() != engine:
+            more = await self.hourly(now, again=False)
+            out['scanned'] += more.get('scanned', [])
+            out['failed'] += more.get('failed', [])
+        return out
+
+    # -- the port (CP57) --
+    async def deliver(self):
+        """The events due, sent signed to PATTERN_SCAN_EVENT_URL (nothing while it is unset); the number delivered."""
+        url, key = self.settings.pattern_scan_event_url, self.settings.pattern_scan_event_key
+        if not url or not key:
+            return 0
+        sent = 0
+        for _ in range(DELIVER_PER_TICK):
+            try:
+                ev = await asyncio.to_thread(self.results.take_event)
+            except NotStored:
+                return sent
+            if ev is None:
+                break
+            body = dumps({'event_id': ev['event_id'], 'created_at': ev['created_at'].isoformat().replace('+00:00', 'Z'), **ev['event']})
+            stamp = str(int(time.time()))
+            ok, error = False, None
+            try:
+                r = await self.client().post(url, content=body, timeout=DELIVER_TIMEOUT, headers={
+                    'content-type': 'application/json', 'x-edge-event-id': str(ev['event_id']), 'x-edge-event-timestamp': stamp,
+                    'x-edge-event-signature': signature(key, ev['event_id'], stamp, body)})
+                ok, error = 200 <= r.status_code < 300, f'status {r.status_code}'
+            except httpx.HTTPError as e:
+                error = type(e).__name__
+            await asyncio.to_thread(self.results.sent, ev['event_id'], ok, None if ok else error, ev['attempts'])
+            logger.info(json.dumps({'event': 'pattern_scan_event_sent' if ok else 'pattern_scan_event_failed',
+                                    'event_id': ev['event_id'], 'attempts': ev['attempts'], **({} if ok else {'error': error})}))
+            sent += ok
+        return sent
+
+    # -- the routes --
+    def routes(self, app, auth):
+        # the guard refuses a page-sent terminal header; these routes read terminal-api's /state only for the data
+        # versions, with the owner's headers, and answer from the worker and the store (relays=False, ERRORS M852)
+        reader = terminal_access.guard(auth.need(VIEW), relays=False)
+        writer = terminal_access.guard(auth.need(VIEW, write=True), relays=False)
+        self.owner = lambda: auth.owner_principal(auth.configured_owner())
+
+        @app.exception_handler(PatternScanError)
+        async def pattern_scan_error(_, exc):
+            return JSONResponse(status_code=exc.status, content={'error': exc.error}, headers=exc.headers)
+
+        @app.post('/api/pattern-scan/v1/scan')
+        async def pattern_scan_start(request: Request, p: Principal = Depends(writer)):
+            """A scan of the market on the timeframes asked: the stored results while they are of the newest data, else
+            the worker's scans of the others (shared by every caller), each stored when it ends."""
+            body = scan_body(await request.body())
+            return await self.start_scan(request, body['timeframes'], body['profile'])
+
+        @app.get('/api/pattern-scan/v1/scan/{key}')
+        async def pattern_scan_read(key: str, request: Request, p: Principal = Depends(reader)):
+            """The scan a POST gave its key for: 202 with the share scanned while it runs, 200 with the result."""
+            if not KEY.fullmatch(key):
+                raise invalid('key', 'key is the hexadecimal key a scan answer gave; post the scan again for a new one.')
+            return await self.poll(request, key)
+
+        @app.get('/api/pattern-scan/v1/stored')
+        async def pattern_scan_stored(request: Request, timeframes: str | None = None, profile: str | None = None,
+                                      p: Principal = Depends(reader)):
+            """The stored results of the timeframes asked (the newest of each), as they are."""
+            tfs = checked_timeframes(timeframes.split(',') if isinstance(timeframes, str) and timeframes else None)
+            return await self.stored(request, tfs, checked_profile(profile))
+
+        @app.get('/api/pattern-scan/v1/bars')
+        async def pattern_scan_bars(request: Request, ticker: str | None = None, tf: str | None = None,
+                                    p: Principal = Depends(reader)):
+            """One stock's bars of one timeframe for the chart (about one year, or from a pattern's start `from` when it
+            is earlier), the newest last."""
+            if ticker is None or not TICKER.fullmatch(ticker):
+                raise invalid('ticker', 'ticker is 1 to 12 capital letters or digits (right: BBCA; wrong: bbca).')
+            if tf not in TIMEFRAMES:
+                raise invalid('tf', 'tf is one of 1D, 4h, 1h.')
+            start = request.query_params.get('from')
+            if start is not None and not BAR_KEY.fullmatch(start):
+                raise invalid('from', "from is a pattern's t_start as the rows give it (right: 2026-03-02 or 2026-03-02 09:00; wrong: 02/03/2026).")
+            extra = f'&from={quote(start)}' if start is not None else ''
+            try:
+                answer = await self.ask('GET', f'/v1/pattern-bars?ticker={ticker}&tf={tf}{extra}',
+                                        wait=httpx.Timeout(CONTROL_TIMEOUT, read=BARS_WAIT_SECONDS))
+            except WorkerNotReady as e:
+                raise PatternScanError(503, e.error, {'Retry-After': str(e.retry_after or RETRY_SECONDS)})
+            return await self.relayed(request, answer)
+
+    @staticmethod
+    async def relayed(request, answer):
+        """The worker's answer at its status: its gzip bytes as they are, with its ETag, to a client that takes gzip
+        (every browser); else its JSON bytes (inflated here only for a client that takes no gzip)."""
+        headers = {'Vary': 'Accept-Encoding', 'Cache-Control': 'private, no-store'}
+        if answer.etag:
+            headers['ETag'] = answer.etag
+        if answer.gz is not None and accepts_gzip(request):
+            return Response(answer.gz, status_code=answer.status, media_type='application/json',
+                            headers={**headers, 'Content-Encoding': 'gzip'})
+        try:
+            raw = answer.raw if answer.raw is not None else await inflated(answer.gz)
+        except ValueError:
+            raise failure('PATTERN_SCAN_UNAVAILABLE', 503)
+        return Response(raw, status_code=answer.status, media_type='application/json', headers=headers)
+
+
+class PatternScanLoop:
+    """Every TICK_SECONDS the port's pending events; every HOURLY_SECONDS (the first tick included) the hourly scan."""
+
+    def __init__(self, scans):
+        self.scans = scans
+        self.stopping = asyncio.Event()
+        self.next_hourly = 0.0
+
+    def stop(self):
+        self.stopping.set()
+
+    async def once(self):
+        try:
+            await self.scans.deliver()
+        except Exception as e:                       # noqa: BLE001 - logged by its class; the loop goes on
+            logger.warning(json.dumps({'event': 'pattern_scan_deliver_failed', 'error': type(e).__name__}))
+        if time.monotonic() >= self.next_hourly:
+            self.next_hourly = time.monotonic() + HOURLY_SECONDS
+            try:
+                done = await self.scans.hourly()
+                logger.info(json.dumps({'event': 'pattern_scan_hourly', 'site': self.scans.settings.site, **done}))
+            except Exception as e:                   # noqa: BLE001 - logged by its class; the next hour tries again
+                logger.warning(json.dumps({'event': 'pattern_scan_hourly_failed', 'error': type(e).__name__}))
+
+    async def run(self):
+        while not self.stopping.is_set():
+            await self.once()
+            try:
+                await asyncio.wait_for(self.stopping.wait(), timeout=TICK_SECONDS)
+            except asyncio.TimeoutError:
+                pass

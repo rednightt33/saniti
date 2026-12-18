@@ -12,6 +12,7 @@ import '../../../shared/focus-modality.ts';   // UD75: the focus ring follows th
 import '../../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 import '../../src/styles/broker_pnl.css';
 import '../../../shared/broker-picker.css';
+import '../../../shared/broker-row.css';   // EXEC-TERMINAL-REFINE R9: a broker row as every add-broker menu shows it
 import { start } from '../../src/app.ts';
 import { LWREG } from '../../src/lw.ts';
 import { PnlError } from '../../src/api.ts';

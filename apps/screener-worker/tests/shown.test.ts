@@ -24,7 +24,9 @@ const ALL = { indicator: '*', flow_indicator: '*', candle_pattern: '*', screener
 const U = { security_types: ['stock'], price_min: null, adv20_min_idr: null };
 let app: WorkerApp, fake: { close(): Promise<void> }, port: number;
 before(async () => {
-  fake = await startFakeTerminal({ key: PROXY, publication: { finished_at: '2026-10-27T13:03:23Z', ...universe(6, 300), actions: [], stockLists: LISTS } });
+  // EXEC-MCAP M5-4: with the mcap file, so the market cap (cap) is a shown attribute the rows carry
+  const u = universe(6, 300), mcap = Object.keys(u.prices).filter(t => t !== 'IHSG').map((t, i) => [t, i === 0 ? null : (i + 1) * 1e12, 40]);
+  fake = await startFakeTerminal({ key: PROXY, publication: { finished_at: '2026-10-27T13:03:23Z', ...u, actions: [], stockLists: LISTS, mcap } });
   app = createApp(configFor(fake.url, { SCREENER_THREADS: '1' }), { pollMs: 3_600_000 });
   port = await app.listen(0, '127.0.0.1');
   await app.refresher.tick();
@@ -35,7 +37,7 @@ after(async () => { await app?.close(); await fake?.close() });
 const universeIds = new Set(METRICS_CATALOG.metrics.filter(m => m.kind === 'universe').map(m => m.id));
 
 test('the shown attributes are the catalog\'s universe entries that name their row field, and each is a universe attribute', () => {
-  assert.deepEqual([...SHOWN_ATTRIBUTES.entries()].sort(), [['adv20_idr', 'adv20_idr'], ['bars', 'bars'], ['chg_1d_pct', 'chg_1d_pct'],
+  assert.deepEqual([...SHOWN_ATTRIBUTES.entries()].sort(), [['adv20_idr', 'adv20_idr'], ['bars', 'bars'], ['cap', 'cap'], ['chg_1d_pct', 'chg_1d_pct'],
     ['index_membership', 'indices'], ['last', 'last']]);
   for (const id of SHOWN_ATTRIBUTES.keys()) assert.ok(universeIds.has(id), id);
 });
@@ -61,6 +63,9 @@ test('every /universe row carries each shown attribute\'s field, and no row of /
   // a result row repeats these values of its /universe row
   const byTicker = new Map(rows.map(r => [r.ticker, r]));
   for (const r of result) for (const k of ['last', 'chg_1d_pct', 'adv20_idr']) assert.equal(r[k], byTicker.get(r.ticker)![k], `${r.ticker} ${k}`);
+  // EXEC-MCAP M5-4: and its market cap (the result row's market_cap is the /universe row's cap)
+  for (const r of result) assert.equal(r.market_cap, byTicker.get(r.ticker)!.cap, `${r.ticker} market_cap`);
+  assert.ok(rows.some(r => r.cap === null) && rows.some(r => typeof r.cap === 'number'), 'a stock without a market cap is null, the others carry theirs');
 });
 
 test('a plan holding no Screener metric screens on every shown attribute; another universe attribute is still gated', async () => {

@@ -1,0 +1,922 @@
+[
+ {
+  "tag": "1440",
+  "step": "bucket",
+  "bk": "Mega",
+  "kind": "drawer",
+  "pressed": [
+   "Mega\n> 200T"
+  ],
+  "minmax": "200|",
+  "qf": "Market Cap Mega",
+  "qfBox": {
+   "w": 141.6,
+   "bClipped": false,
+   "bRight": 661,
+   "btnRight": 688,
+   "whiteSpace": "nowrap"
+  },
+  "count": "34",
+  "chips": "Rp Px Cap Trd Brk"
+ },
+ {
+  "tag": "1440",
+  "step": "bucket",
+  "bk": "Big",
+  "kind": "drawer",
+  "pressed": [
+   "Big\n50–200T"
+  ],
+  "minmax": "50|200",
+  "qf": "Market Cap Big",
+  "qfBox": {
+   "w": 127,
+   "bClipped": false,
+   "bRight": 646.4,
+   "btnRight": 673.4,
+   "whiteSpace": "nowrap"
+  },
+  "count": "29",
+  "chips": "Rp Px Cap Trd Brk"
+ },
+ {
+  "tag": "1440",
+  "step": "bucket",
+  "bk": "Mid",
+  "kind": "drawer",
+  "pressed": [
+   "Mid\n10–50T"
+  ],
+  "minmax": "10|50",
+  "qf": "Market Cap Mid",
+  "qfBox": {
+   "w": 130.3,
+   "bClipped": false,
+   "bRight": 649.7,
+   "btnRight": 676.7,
+   "whiteSpace": "nowrap"
+  },
+  "count": "15",
+  "chips": "Rp Px Cap Trd Brk"
+ },
+ {
+  "tag": "1440",
+  "step": "bucket",
+  "bk": "Small",
+  "kind": "drawer",
+  "pressed": [
+   "Small\n1–10T"
+  ],
+  "minmax": "1|10",
+  "qf": "Market Cap Small",
+  "qfBox": {
+   "w": 140.8,
+   "bClipped": false,
+   "bRight": 660.2,
+   "btnRight": 687.2,
+   "whiteSpace": "nowrap"
+  },
+  "count": "6",
+  "chips": "Rp Px Cap Trd Brk"
+ },
+ {
+  "tag": "1440",
+  "step": "bucket",
+  "bk": "Micro",
+  "kind": "drawer",
+  "pressed": [
+   "Micro\n< 1T"
+  ],
+  "minmax": "|1",
+  "qf": "Market Cap Micro",
+  "qfBox": {
+   "w": 142,
+   "bClipped": false,
+   "bRight": 661.4,
+   "btnRight": 688.4,
+   "whiteSpace": "nowrap"
+  },
+  "count": "0",
+  "chips": "Rp Px Cap Trd Brk"
+ },
+ {
+  "tag": "1440",
+  "step": "range",
+  "mn": "5",
+  "mx": "",
+  "kind": "drawer",
+  "pressed": [],
+  "head": null,
+  "nav": "Market cap All sizes 0",
+  "qf": "Market Cap All",
+  "qfBox": {
+   "w": 123.3,
+   "bClipped": false,
+   "bRight": 642.7,
+   "btnRight": 669.7,
+   "whiteSpace": "nowrap"
+  },
+  "count": "94"
+ },
+ {
+  "tag": "1440",
+  "step": "range",
+  "mn": "",
+  "mx": "5",
+  "kind": "drawer",
+  "pressed": [],
+  "head": null,
+  "nav": "Market cap < 5T 1",
+  "qf": "Market Cap < 5T",
+  "qfBox": {
+   "w": 135.5,
+   "bClipped": false,
+   "bRight": 654.8,
+   "btnRight": 681.8,
+   "whiteSpace": "nowrap"
+  },
+  "count": "1"
+ },
+ {
+  "tag": "1440",
+  "step": "range",
+  "mn": "0.5",
+  "mx": "2.5",
+  "kind": "drawer",
+  "pressed": [],
+  "head": null,
+  "nav": "Market cap 0.5–2.5T 1",
+  "qf": "Market Cap 0.5–2.5T",
+  "qfBox": {
+   "w": 161.2,
+   "bClipped": false,
+   "bRight": 680.6,
+   "btnRight": 707.6,
+   "whiteSpace": "nowrap"
+  },
+  "count": "0"
+ },
+ {
+  "tag": "1440",
+  "step": "range",
+  "mn": "100",
+  "mx": "300",
+  "kind": "drawer",
+  "pressed": [],
+  "head": null,
+  "nav": "Market cap 0.5–300T 1",
+  "qf": "Market Cap 0.5–300T",
+  "qfBox": {
+   "w": 166,
+   "bClipped": false,
+   "bRight": 685.3,
+   "btnRight": 712.3,
+   "whiteSpace": "nowrap"
+  },
+  "count": "62"
+ },
+ {
+  "tag": "1440",
+  "step": "range",
+  "mn": "1000",
+  "mx": "",
+  "kind": "drawer",
+  "pressed": [],
+  "head": null,
+  "nav": "Market cap > 0.5T 1",
+  "qf": "Market Cap > 0.5T",
+  "qfBox": {
+   "w": 146.9,
+   "bClipped": false,
+   "bRight": 666.3,
+   "btnRight": 693.3,
+   "whiteSpace": "nowrap"
+  },
+  "count": "84"
+ },
+ {
+  "tag": "1440",
+  "step": "icon",
+  "html": "<button type=\"button\" class=\"ficon \" data-fopen=\"cap\" aria-haspopup=\"dialog\" aria-label=\"Market cap &gt; 0.5T: change it in More filters\" title=\"Market cap &gt; 0.5T\">Cap</button>",
+  "title": "Market cap > 0.5T"
+ },
+ {
+  "tag": "1440",
+  "step": "col-default",
+  "heads": [
+   "",
+   "Watch",
+   "Symbol",
+   "Company",
+   "Last",
+   "1D",
+   "Avg value",
+   "Mkt cap"
+  ],
+  "rowsInfo": "94 instruments",
+  "cells": [
+   "5,131T",
+   "2,940T",
+   "1,946T",
+   "1,879T",
+   "1,812T",
+   "1,440T",
+   "1,394T",
+   "1,079T",
+   "902T",
+   "791T",
+   "707T",
+   "668T",
+   "659T",
+   "544T",
+   "486T",
+   "439T",
+   "395T",
+   "356T",
+   "348T",
+   "343T",
+   "317T",
+   "303T",
+   "296T",
+   "272T",
+   "261T"
+  ]
+ },
+ {
+  "tag": "1440",
+  "step": "col-sort-1",
+  "aria": "descending",
+  "first": [
+   "5,131T",
+   "2,940T",
+   "1,946T",
+   "1,879T",
+   "1,812T"
+  ],
+  "last": [
+   "317T",
+   "303T",
+   "296T",
+   "272T",
+   "261T"
+  ],
+  "dash": 0
+ },
+ {
+  "tag": "1440",
+  "step": "col-sort-2",
+  "aria": "ascending",
+  "first": [
+   "4.60T",
+   "7.36T",
+   "7.70T",
+   "8.10T",
+   "9.45T"
+  ],
+  "last": [
+   "47.3T",
+   "55.8T",
+   "58.9T",
+   "60.0T",
+   "63.6T"
+  ],
+  "dash": 0
+ },
+ {
+  "tag": "1440",
+  "step": "table-pane",
+  "pane": {
+   "cls": "has-pv",
+   "sw": 1440,
+   "cw": 1440
+  },
+  "doc": {
+   "sw": 1440,
+   "iw": 1440,
+   "side": false
+  }
+ },
+ {
+  "tag": "1440",
+  "step": "errors",
+  "errs": []
+ },
+ {
+  "tag": "900",
+  "step": "bucket",
+  "bk": "Mega",
+  "kind": "pop",
+  "pressed": [
+   "Mega\n> 200T"
+  ],
+  "minmax": "200|",
+  "qf": "Market Cap Mega",
+  "qfBox": {
+   "w": 141.6,
+   "bClipped": false,
+   "bRight": 341,
+   "btnRight": 368,
+   "whiteSpace": "nowrap"
+  },
+  "count": "34",
+  "chips": "Rp Px Cap Trd Brk"
+ },
+ {
+  "tag": "900",
+  "step": "bucket",
+  "bk": "Big",
+  "kind": "pop",
+  "pressed": [
+   "Big\n50–200T"
+  ],
+  "minmax": "50|200",
+  "qf": "Market Cap Big",
+  "qfBox": {
+   "w": 127,
+   "bClipped": false,
+   "bRight": 326.4,
+   "btnRight": 353.4,
+   "whiteSpace": "nowrap"
+  },
+  "count": "29",
+  "chips": "Rp Px Cap Trd Brk"
+ },
+ {
+  "tag": "900",
+  "step": "bucket",
+  "bk": "Mid",
+  "kind": "pop",
+  "pressed": [
+   "Mid\n10–50T"
+  ],
+  "minmax": "10|50",
+  "qf": "Market Cap Mid",
+  "qfBox": {
+   "w": 130.3,
+   "bClipped": false,
+   "bRight": 329.7,
+   "btnRight": 356.7,
+   "whiteSpace": "nowrap"
+  },
+  "count": "15",
+  "chips": "Rp Px Cap Trd Brk"
+ },
+ {
+  "tag": "900",
+  "step": "bucket",
+  "bk": "Small",
+  "kind": "pop",
+  "pressed": [
+   "Small\n1–10T"
+  ],
+  "minmax": "1|10",
+  "qf": "Market Cap Small",
+  "qfBox": {
+   "w": 140.8,
+   "bClipped": false,
+   "bRight": 340.2,
+   "btnRight": 367.2,
+   "whiteSpace": "nowrap"
+  },
+  "count": "6",
+  "chips": "Rp Px Cap Trd Brk"
+ },
+ {
+  "tag": "900",
+  "step": "bucket",
+  "bk": "Micro",
+  "kind": "pop",
+  "pressed": [
+   "Micro\n< 1T"
+  ],
+  "minmax": "|1",
+  "qf": "Market Cap Micro",
+  "qfBox": {
+   "w": 142,
+   "bClipped": false,
+   "bRight": 341.4,
+   "btnRight": 368.4,
+   "whiteSpace": "nowrap"
+  },
+  "count": "0",
+  "chips": "Rp Px Cap Trd Brk"
+ },
+ {
+  "tag": "900",
+  "step": "range",
+  "mn": "5",
+  "mx": "",
+  "kind": "pop",
+  "pressed": [],
+  "head": "MARKET CAP",
+  "nav": null,
+  "qf": "Market Cap All",
+  "qfBox": {
+   "w": 123.3,
+   "bClipped": false,
+   "bRight": 322.7,
+   "btnRight": 349.7,
+   "whiteSpace": "nowrap"
+  },
+  "count": "94"
+ },
+ {
+  "tag": "900",
+  "step": "range",
+  "mn": "",
+  "mx": "5",
+  "kind": "pop",
+  "pressed": [],
+  "head": "MARKET CAP",
+  "nav": null,
+  "qf": "Market Cap < 5T",
+  "qfBox": {
+   "w": 135.5,
+   "bClipped": false,
+   "bRight": 334.8,
+   "btnRight": 361.8,
+   "whiteSpace": "nowrap"
+  },
+  "count": "1"
+ },
+ {
+  "tag": "900",
+  "step": "range",
+  "mn": "0.5",
+  "mx": "2.5",
+  "kind": "pop",
+  "pressed": [],
+  "head": "MARKET CAP",
+  "nav": null,
+  "qf": "Market Cap 0.5–2.5T",
+  "qfBox": {
+   "w": 161.2,
+   "bClipped": false,
+   "bRight": 360.6,
+   "btnRight": 387.6,
+   "whiteSpace": "nowrap"
+  },
+  "count": "0"
+ },
+ {
+  "tag": "900",
+  "step": "range",
+  "mn": "100",
+  "mx": "300",
+  "kind": "pop",
+  "pressed": [],
+  "head": "MARKET CAP",
+  "nav": null,
+  "qf": "Market Cap 0.5–300T",
+  "qfBox": {
+   "w": 166,
+   "bClipped": false,
+   "bRight": 365.3,
+   "btnRight": 392.3,
+   "whiteSpace": "nowrap"
+  },
+  "count": "62"
+ },
+ {
+  "tag": "900",
+  "step": "range",
+  "mn": "1000",
+  "mx": "",
+  "kind": "pop",
+  "pressed": [],
+  "head": "MARKET CAP",
+  "nav": null,
+  "qf": "Market Cap > 0.5T",
+  "qfBox": {
+   "w": 146.9,
+   "bClipped": false,
+   "bRight": 346.3,
+   "btnRight": 373.3,
+   "whiteSpace": "nowrap"
+  },
+  "count": "84"
+ },
+ {
+  "tag": "900",
+  "step": "icon",
+  "html": "<button type=\"button\" class=\"ficon \" data-fopen=\"cap\" aria-haspopup=\"dialog\" aria-label=\"Market cap &gt; 0.5T: change it in More filters\" title=\"Market cap &gt; 0.5T\">Cap</button>",
+  "title": "Market cap > 0.5T"
+ },
+ {
+  "tag": "900",
+  "step": "col-default",
+  "heads": [
+   "",
+   "Watch",
+   "Symbol",
+   "Company",
+   "Last",
+   "1D",
+   "Avg value",
+   "Mkt cap"
+  ],
+  "rowsInfo": "94 instruments\nin the universe · pick a preset to screen them",
+  "cells": [
+   "5,131T",
+   "2,940T",
+   "1,946T",
+   "1,879T",
+   "1,812T",
+   "1,440T",
+   "1,394T",
+   "1,079T",
+   "902T",
+   "791T",
+   "707T",
+   "668T",
+   "659T",
+   "544T",
+   "486T",
+   "439T",
+   "395T",
+   "356T",
+   "348T",
+   "343T",
+   "317T",
+   "303T",
+   "296T",
+   "272T",
+   "261T"
+  ]
+ },
+ {
+  "tag": "900",
+  "step": "col-sort-1",
+  "aria": "descending",
+  "first": [
+   "5,131T",
+   "2,940T",
+   "1,946T",
+   "1,879T",
+   "1,812T"
+  ],
+  "last": [
+   "317T",
+   "303T",
+   "296T",
+   "272T",
+   "261T"
+  ],
+  "dash": 0
+ },
+ {
+  "tag": "900",
+  "step": "col-sort-2",
+  "aria": "ascending",
+  "first": [
+   "4.60T",
+   "7.36T",
+   "7.70T",
+   "8.10T",
+   "9.45T"
+  ],
+  "last": [
+   "47.3T",
+   "55.8T",
+   "58.9T",
+   "60.0T",
+   "63.6T"
+  ],
+  "dash": 0
+ },
+ {
+  "tag": "900",
+  "step": "table-pane",
+  "pane": {
+   "cls": "",
+   "sw": 900,
+   "cw": 900
+  },
+  "doc": {
+   "sw": 900,
+   "iw": 900,
+   "side": false
+  }
+ },
+ {
+  "tag": "900",
+  "step": "errors",
+  "errs": []
+ },
+ {
+  "tag": "390",
+  "step": "bucket",
+  "bk": "Mega",
+  "kind": "pop",
+  "pressed": [
+   "Mega\n> 200T"
+  ],
+  "minmax": "200|",
+  "qf": "Market Cap Mega",
+  "qfBox": {
+   "w": 141.6,
+   "bClipped": false,
+   "bRight": 143.6,
+   "btnRight": 170.6,
+   "whiteSpace": "nowrap"
+  },
+  "count": "34",
+  "chips": "Rp Px Cap Trd Brk"
+ },
+ {
+  "tag": "390",
+  "step": "bucket",
+  "bk": "Big",
+  "kind": "pop",
+  "pressed": [
+   "Big\n50–200T"
+  ],
+  "minmax": "50|200",
+  "qf": "Market Cap Big",
+  "qfBox": {
+   "w": 127,
+   "bClipped": false,
+   "bRight": 326.4,
+   "btnRight": 353.4,
+   "whiteSpace": "nowrap"
+  },
+  "count": "29",
+  "chips": "Rp Px Cap Trd Brk"
+ },
+ {
+  "tag": "390",
+  "step": "bucket",
+  "bk": "Mid",
+  "kind": "pop",
+  "pressed": [
+   "Mid\n10–50T"
+  ],
+  "minmax": "10|50",
+  "qf": "Market Cap Mid",
+  "qfBox": {
+   "w": 130.3,
+   "bClipped": false,
+   "bRight": 329.7,
+   "btnRight": 356.7,
+   "whiteSpace": "nowrap"
+  },
+  "count": "15",
+  "chips": "Rp Px Cap Trd Brk"
+ },
+ {
+  "tag": "390",
+  "step": "bucket",
+  "bk": "Small",
+  "kind": "pop",
+  "pressed": [
+   "Small\n1–10T"
+  ],
+  "minmax": "1|10",
+  "qf": "Market Cap Small",
+  "qfBox": {
+   "w": 140.8,
+   "bClipped": false,
+   "bRight": 142.8,
+   "btnRight": 169.8,
+   "whiteSpace": "nowrap"
+  },
+  "count": "6",
+  "chips": "Rp Px Cap Trd Brk"
+ },
+ {
+  "tag": "390",
+  "step": "bucket",
+  "bk": "Micro",
+  "kind": "pop",
+  "pressed": [
+   "Micro\n< 1T"
+  ],
+  "minmax": "|1",
+  "qf": "Market Cap Micro",
+  "qfBox": {
+   "w": 142,
+   "bClipped": false,
+   "bRight": 144,
+   "btnRight": 171,
+   "whiteSpace": "nowrap"
+  },
+  "count": "0",
+  "chips": "Rp Px Cap Trd Brk"
+ },
+ {
+  "tag": "390",
+  "step": "range",
+  "mn": "5",
+  "mx": "",
+  "kind": "pop",
+  "pressed": [],
+  "head": "MARKET CAP",
+  "nav": null,
+  "qf": "Market Cap All",
+  "qfBox": {
+   "w": 123.3,
+   "bClipped": false,
+   "bRight": 322.7,
+   "btnRight": 349.7,
+   "whiteSpace": "nowrap"
+  },
+  "count": "94"
+ },
+ {
+  "tag": "390",
+  "step": "range",
+  "mn": "",
+  "mx": "5",
+  "kind": "pop",
+  "pressed": [],
+  "head": "MARKET CAP",
+  "nav": null,
+  "qf": "Market Cap < 5T",
+  "qfBox": {
+   "w": 135.5,
+   "bClipped": false,
+   "bRight": 137.5,
+   "btnRight": 164.5,
+   "whiteSpace": "nowrap"
+  },
+  "count": "1"
+ },
+ {
+  "tag": "390",
+  "step": "range",
+  "mn": "0.5",
+  "mx": "2.5",
+  "kind": "pop",
+  "pressed": [],
+  "head": "MARKET CAP",
+  "nav": null,
+  "qf": "Market Cap 0.5–2.5T",
+  "qfBox": {
+   "w": 161.2,
+   "bClipped": false,
+   "bRight": 163.2,
+   "btnRight": 190.2,
+   "whiteSpace": "nowrap"
+  },
+  "count": "0"
+ },
+ {
+  "tag": "390",
+  "step": "range",
+  "mn": "100",
+  "mx": "300",
+  "kind": "pop",
+  "pressed": [],
+  "head": "MARKET CAP",
+  "nav": null,
+  "qf": "Market Cap 0.5–300T",
+  "qfBox": {
+   "w": 166,
+   "bClipped": false,
+   "bRight": 168,
+   "btnRight": 195,
+   "whiteSpace": "nowrap"
+  },
+  "count": "62"
+ },
+ {
+  "tag": "390",
+  "step": "range",
+  "mn": "1000",
+  "mx": "",
+  "kind": "pop",
+  "pressed": [],
+  "head": "MARKET CAP",
+  "nav": null,
+  "qf": "Market Cap > 0.5T",
+  "qfBox": {
+   "w": 146.9,
+   "bClipped": false,
+   "bRight": 148.9,
+   "btnRight": 175.9,
+   "whiteSpace": "nowrap"
+  },
+  "count": "84"
+ },
+ {
+  "tag": "390",
+  "step": "icon",
+  "html": "<button type=\"button\" class=\"ficon \" data-fopen=\"cap\" aria-haspopup=\"dialog\" aria-label=\"Market cap &gt; 0.5T: change it in More filters\" title=\"Market cap &gt; 0.5T\">Cap</button>",
+  "title": "Market cap > 0.5T"
+ },
+ {
+  "tag": "390",
+  "step": "col-default",
+  "heads": [
+   "",
+   "Watch",
+   "Symbol",
+   "Company",
+   "Last",
+   "1D",
+   "Avg value",
+   "Mkt cap"
+  ],
+  "rowsInfo": "94 instruments\nin the universe · pick a preset to screen them",
+  "cells": [
+   "5,131T",
+   "2,940T",
+   "1,946T",
+   "1,879T",
+   "1,812T",
+   "1,440T",
+   "1,394T",
+   "1,079T",
+   "902T",
+   "791T",
+   "707T",
+   "668T",
+   "659T",
+   "544T",
+   "486T",
+   "439T",
+   "395T",
+   "356T",
+   "348T",
+   "343T",
+   "317T",
+   "303T",
+   "296T",
+   "272T",
+   "261T"
+  ]
+ },
+ {
+  "tag": "390",
+  "step": "col-sort-1",
+  "aria": "descending",
+  "first": [
+   "5,131T",
+   "2,940T",
+   "1,946T",
+   "1,879T",
+   "1,812T"
+  ],
+  "last": [
+   "317T",
+   "303T",
+   "296T",
+   "272T",
+   "261T"
+  ],
+  "dash": 0
+ },
+ {
+  "tag": "390",
+  "step": "col-sort-2",
+  "aria": "ascending",
+  "first": [
+   "4.60T",
+   "7.36T",
+   "7.70T",
+   "8.10T",
+   "9.45T"
+  ],
+  "last": [
+   "47.3T",
+   "55.8T",
+   "58.9T",
+   "60.0T",
+   "63.6T"
+  ],
+  "dash": 0
+ },
+ {
+  "tag": "390",
+  "step": "table-pane",
+  "pane": {
+   "cls": "tbl-wrap scrolled-x",
+   "sw": 649,
+   "cw": 356
+  },
+  "doc": {
+   "sw": 390,
+   "iw": 390,
+   "side": false
+  }
+ },
+ {
+  "tag": "390",
+  "step": "table-pane-scrolled",
+  "doc": {
+   "sw": 390,
+   "iw": 390,
+   "side": false
+  },
+  "headRight": {
+   "l": 290.2,
+   "r": 373
+  },
+  "vw": 390
+ },
+ {
+  "tag": "390",
+  "step": "errors",
+  "errs": []
+ }
+]

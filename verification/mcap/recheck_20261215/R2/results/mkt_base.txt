@@ -1,0 +1,5 @@
+dist-smoke-r2base "mkt" finds local:cap = 0
+dist-smoke-r2base "Mkt cap" finds local:cap = 0
+dist-smoke-r2base "cap" finds local:cap = 1
+dist-smoke-r2base "market" finds local:cap = 1
+ranked-by: 94 instruments Clear sort

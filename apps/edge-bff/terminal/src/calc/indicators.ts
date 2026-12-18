@@ -31,35 +31,75 @@ export type IndicatorFn = (B: Bars, p?: Params) => Out;
 
 /* ---- reference helpers (same semantics and arithmetic as the reference engine) ---- */
 export const isN = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+/* Pine's float comparison (UD261, the user 2026-12-15, "Perbaiki 261"; measured on TradingView, IDX:BBCA, 2026-12-15:
+   1e-10 != 0 is false, 1e-9 != 0 true, 1 < 1 + 5e-11 false, 1 < 1 + 1e-9 true): two floats closer than PINE_EPS are
+   equal. The ports of the user's Pine scripts (Alpha Volatile, Inside Bar, Alpha Price Action, Alpha KAMA, Alpha
+   Extract, Alpha Divergence and the lab Alpha ports) compare through these, so a value that decays toward 0 on a flat
+   or suspended stock, or a back-adjusted price with float noise, reads as TradingView reads it; two values further
+   apart than PINE_EPS compare as before. */
+export const PINE_EPS = 1e-10;
+export const pineGt = (a: number, b: number): boolean => a - b > PINE_EPS;
+export const pineLt = (a: number, b: number): boolean => b - a > PINE_EPS;
+export const pineGe = (a: number, b: number): boolean => !(b - a > PINE_EPS);
+export const pineLe = (a: number, b: number): boolean => !(a - b > PINE_EPS);
+export const pineNe = (a: number, b: number): boolean => Math.abs(a - b) > PINE_EPS;
+/* TradingView's built-in ta.crossover, ta.crossunder and ta.cross compare EXACTLY (TradingView 2026-12-15, checker
+   rc1215b B1-01, ERRORS M746: x alternating +-5e-11 crosses 0 on 49 of 100 bars with ta.crossover, on none with
+   `x > 0 and x[1] <= 0`), so a port keeps exact comparisons where the script calls them and the helpers above where the
+   script writes the operators itself. */
+/** Pine's ta.sma on a series with missing values (checker rc1215b B2-02, ERRORS M744; TradingView 2026-12-15): the mean
+    of the last n VALID values, a missing value skipped, and on a bar whose value is missing the last mean held; missing
+    until n values exist. The shared `sma` restarts at a missing value (the released indicators' rule), so a Pine port
+    reads a series with holes (Alpha KAMA's, missing between two runs of its block) through this one. */
+export function pineSma(x: In, n: number): Series {
+  const o = nul(x.length), buf: number[] = []; let last: Num = null;
+  for(let i = 0; i < x.length; i++){
+    const v = x[i];
+    if(isN(v)){ buf.push(v); if(buf.length > n) buf.shift(); if(buf.length >= n){ let s = 0; for(let j = 0; j < n; j++) s += buf[j]; last = s / n } }
+    o[i] = last;
+  }
+  return o;
+}
 const nul = (n: number): Series => new Array(n).fill(null);
 const map = (n: number, f: (i: number) => Num | undefined): Series => { const o = nul(n); for(let i = 0; i < n; i++){ const v = f(i); o[i] = isN(v) ? v : null } return o };
 const div = (a: Num | undefined, b: Num | undefined): Num => isN(a) && isN(b) && b !== 0 ? a / b : null;
 const sub = (a: Num | undefined, b: Num | undefined): Num => isN(a) && isN(b) ? a - b : null;
 
+/* UD261 (the user 2026-12-15, "Perbaiki 261"; rc1215 A4-02): on a window whose n values are all equal (a flat price, a
+   suspended stock) a moving average is that value and a deviation 0, exactly. Summed in floats, a flat price with
+   decimals (the back-adjusted prices before 2021-09, priceFormat.ts) leaves rounding residue instead (0.1 + 0.1 + 0.1 =
+   0.30000000000000004): CCI -66.67, %B 0.4999 and MACD +-1e-13 where the reference value is 0 or none. Only such a
+   window's own value is set; the running sums go on as before, so a window that is not flat keeps its value to the bit. */
+/* (each kernel counts the equal values in a row as it goes, `same`, so a flat window costs nothing extra) */
 /* rolling window over the last n valid, consecutive values */
 function roll(x: In, n: number, f: (i: number) => Num): Series {
   const o = nul(x.length); let run = 0;
   for(let i = 0; i < x.length; i++){ run = isN(x[i]) ? run + 1 : 0; if(run >= n) o[i] = f(i) }
   return o;
 }
-/** Simple moving average; a null restarts the window. */
+/** Simple moving average; a null restarts the window; a flat window is its value (UD261). */
 export function sma(x: In, n: number): Series {
-  const o = nul(x.length); let s = 0, run = 0;
+  const o = nul(x.length); let s = 0, run = 0, same = 0;
   for(let i = 0; i < x.length; i++){
     const v = x[i];
-    if(!isN(v)) { s = 0; run = 0; continue }
+    if(!isN(v)) { s = 0; run = 0; same = 0; continue }
+    same = run > 0 && v === x[i - 1] ? same + 1 : 1;
     s += v; run++; if(run > n) s -= x[i - n] as number;
-    if(run >= n) o[i] = s / n;
+    if(run >= n) o[i] = same >= n ? v : s / n;
   }
   return o;
 }
 const sum = (x: In, n: number): Series => sma(x, n).map(v => v === null ? null : v * n);
 function ewm(x: In, n: number, a: number): Series {
-  const o = nul(x.length); let prev: number | null = null, s = 0, c = 0;
+  const o = nul(x.length); let prev: number | null = null, s = 0, c = 0, first = NaN, flat = true;
   for(let i = 0; i < x.length; i++){
-    const v = x[i]; if(!isN(v)) { if(prev === null) { s = 0; c = 0 } continue }
-    if(prev === null) { s += v; c++; if(c === n) { prev = s / n; o[i] = prev } }
-    else { prev = a * v + (1 - a) * prev; o[i] = prev }
+    const v = x[i]; if(!isN(v)) { if(prev === null) { s = 0; c = 0; flat = true } continue }
+    // the seed of n equal values is that value (UD261). The step is TradingView's and TA-Lib's, prev + a x (v - prev): a
+    // value equal to the average keeps it exactly, and the bits are TradingView's (a x v + (1 - a) x prev differed by a
+    // unit in the last place, which a ratio of two decaying averages, an SMI on a flat stock, turned into another
+    // divergence: ERRORS M739, TradingView on the synthetic bars of tests/calc/pine_epsilon.test.ts, 2026-12-15)
+    if(prev === null) { if(c === 0) first = v; else if(v !== first) flat = false; s += v; c++; if(c === n) { prev = flat ? first : s / n; o[i] = prev } }
+    else { prev = prev + a * (v - prev); o[i] = prev }
   }
   return o;
 }
@@ -68,10 +108,11 @@ export const ema = (x: In, n: number): Series => ewm(x, n, 2 / (n + 1));
 /** Wilder's running average (alpha 1/n), seeded like ema. */
 export const rma = (x: In, n: number): Series => ewm(x, n, 1 / n);
 /** Linearly weighted moving average (newest weight n). */
-export const wma = (x: In, n: number): Series => { const den = n * (n + 1) / 2; return roll(x, n, i => { let s = 0; for(let j = 0; j < n; j++) s += (x[i - j] as number) * (n - j); return s / den }) };
-/** Rolling standard deviation around the window mean (population unless sample). */
+export const wma = (x: In, n: number): Series => { const den = n * (n + 1) / 2; return roll(x, n, i => { const x0 = x[i]; let s = 0, flat = true; for(let j = 0; j < n; j++){ const v = x[i - j] as number; if(v !== x0) flat = false; s += v * (n - j) } return flat ? x0 as number : s / den }) };
+/** Rolling standard deviation around the window mean (population unless sample); 0 on a flat window (UD261). */
 export const stdev = (x: In, n: number, sample = false): Series => roll(x, n, i => {
-  let m = 0; for(let j = 0; j < n; j++) m += x[i - j] as number; m /= n;
+  const x0 = x[i]; let m = 0, flat = true; for(let j = 0; j < n; j++){ const v = x[i - j] as number; if(v !== x0) flat = false; m += v } m /= n;
+  if(flat) return sample && n <= 1 ? null : 0;
   let s = 0; for(let j = 0; j < n; j++) s += ((x[i - j] as number) - m) ** 2;
   return sample ? (n > 1 ? Math.sqrt(s / (n - 1)) : null) : Math.sqrt(s / n);
 });
@@ -96,36 +137,37 @@ function runs(x: In, k: Kernel): Series {
   }
   return o;
 }
+/* the TA-Lib kernels keep TA-Lib's order of operations; a flat window's own value is exact (UD261, above) */
 function kSma(x: number[], n: number): Series {                        // TA_INT_SMA
   const N = x.length, o = nul(N); if(N < n) return o;
-  let t = 0; for(let i = 0; i < n - 1; i++) t += x[i];
-  for(let i = n - 1; i < N; i++){ t += x[i]; o[i] = t / n; t -= x[i - n + 1] }
+  let t = 0, same = 0; for(let i = 0; i < n - 1; i++){ t += x[i]; same = i > 0 && x[i] === x[i - 1] ? same + 1 : 1 }
+  for(let i = n - 1; i < N; i++){ t += x[i]; same = i > 0 && x[i] === x[i - 1] ? same + 1 : 1; o[i] = same >= n ? x[i] : t / n; t -= x[i - n + 1] }
   return o;
 }
 function kEma(x: number[], n: number): Series {                        // TA_INT_EMA, SMA seed
   const N = x.length, o = nul(N); if(N < n) return o;
-  const k = 2 / (n + 1); let t = 0; for(let i = 0; i < n; i++) t += x[i];
-  let prev = t / n; o[n - 1] = prev;
+  const k = 2 / (n + 1); let t = 0, flat = true; for(let i = 0; i < n; i++){ t += x[i]; if(x[i] !== x[0]) flat = false }
+  let prev = flat ? x[0] : t / n; o[n - 1] = prev;
   for(let i = n; i < N; i++){ prev = (x[i] - prev) * k + prev; o[i] = prev }
   return o;
 }
 function kWma(x: number[], n: number): Series {                        // TA_WMA
   const N = x.length, o = nul(N); if(N < n) return o;
   if(n === 1) return x.slice();
-  const dv = (n * (n + 1)) >> 1; let pSub = 0, pSum = 0, tv = 0, tr = 0, i = 0;
-  for(; i < n - 1; i++){ pSub += x[i]; pSum += x[i] * (i + 1) }
-  for(; i < N; i++){ pSub += x[i]; pSub -= tv; pSum += x[i] * n; tv = x[tr++]; o[i] = pSum / dv; pSum -= pSub }
+  const dv = (n * (n + 1)) >> 1; let pSub = 0, pSum = 0, tv = 0, tr = 0, i = 0, same = 0;
+  for(; i < n - 1; i++){ pSub += x[i]; pSum += x[i] * (i + 1); same = i > 0 && x[i] === x[i - 1] ? same + 1 : 1 }
+  for(; i < N; i++){ pSub += x[i]; pSub -= tv; pSum += x[i] * n; tv = x[tr++]; same = i > 0 && x[i] === x[i - 1] ? same + 1 : 1; o[i] = same >= n ? x[i] : pSum / dv; pSum -= pSub }
   return o;
 }
 function kStd(x: number[], n: number): Series {                        // TA_STDDEV (TA_INT_VAR), nbdev 1
   const N = x.length, o = nul(N); if(N < n) return o;
-  let t1 = 0, t2 = 0, tr = 0;
-  for(let i = 0; i < n - 1; i++){ t1 += x[i]; t2 += x[i] * x[i] }
+  let t1 = 0, t2 = 0, tr = 0, same = 0;
+  for(let i = 0; i < n - 1; i++){ t1 += x[i]; t2 += x[i] * x[i]; same = i > 0 && x[i] === x[i - 1] ? same + 1 : 1 }
   for(let i = n - 1; i < N; i++){
-    t1 += x[i]; t2 += x[i] * x[i];
+    t1 += x[i]; t2 += x[i] * x[i]; same = i > 0 && x[i] === x[i - 1] ? same + 1 : 1;
     const m1 = t1 / n, m2 = t2 / n, old = x[tr++];
     t1 -= old; t2 -= old * old;
-    const v = m2 - m1 * m1; o[i] = isZeroOrNeg(v) ? 0 : Math.sqrt(v);
+    const v = m2 - m1 * m1; o[i] = same >= n || isZeroOrNeg(v) ? 0 : Math.sqrt(v);
   }
   return o;
 }
@@ -212,16 +254,24 @@ const needSrc = (s: unknown) => SOURCE_NEED[String(s)] || 'C';
 export const truthy = (v: unknown) => v === true || v === 'true' || v === 1 || v === '1';
 
 /** Registry defaults (indRegistry `def`), used for parameters the caller leaves out. */
+/* EXEC-TERMINAL-ALERTS A2 (the user 2026-12-17: "4. Tambahkan juga", decision 4B; "6A": off by default): the smoothing
+   TradingView puts under SMA, EMA, RSI, CCI and OBV. smooth_ma is a moving average of the indicator's own line (ma_type
+   over ma_length, the basis rule of Bollinger Bands, maOf); smooth_upper and smooth_lower are TradingView's "SMA +
+   Bollinger Bands" around it: smooth_ma plus and minus bb_mult times the population standard deviation of the line over
+   ma_length (TA-Lib STDDEV, as the bands of I27). Causal (each bar reads the line up to it); the outputs are drawn off by
+   default (indRegistry `vis` false), so a chart looks as before until they are switched on. */
+export const SMOOTH_OUTS = ['smooth_ma', 'smooth_upper', 'smooth_lower'];
+const SMOOTH_DEFAULTS: Params = { ma_type:'SMA', ma_length:14, bb_mult:2 };
 export const DEFAULTS: Record<string, Params> = {
-  sma:{ length:20, source:'close' }, ema:{ length:20, source:'close' }, wma:{ length:20, source:'close' }, hma:{ length:9, source:'close' },
+  sma:{ length:20, source:'close', ...SMOOTH_DEFAULTS }, ema:{ length:20, source:'close', ...SMOOTH_DEFAULTS }, wma:{ length:20, source:'close' }, hma:{ length:9, source:'close' },
   kama:{ length:10, fast_length:2, slow_length:30, source:'close' },
   macd:{ fast_length:12, slow_length:26, signal_length:9, source:'close' }, adx:{ di_length:14, adx_smoothing:14 }, aroon:{ length:14 },
   supertrend:{ atr_length:10, factor:3 }, donchian:{ length:20 },
   keltner:{ length:20, source:'close', multiplier:2, use_exponential_ma:true, bands_style:'ATR', atr_length:10 },
-  psar:{ start:0.02, increment:0.02, maximum:0.2 }, rsi:{ length:14, source:'close' },
+  psar:{ start:0.02, increment:0.02, maximum:0.2 }, rsi:{ length:14, source:'close', ...SMOOTH_DEFAULTS },
   stoch_rsi:{ rsi_length:14, stoch_length:14, smooth_k:3, smooth_d:3, source:'close' }, stochastic:{ k_length:14, smooth_k:3, d_length:3 },
   williams_r:{ length:14, source:'close' }, roc:{ length:9, source:'close' }, momentum:{ length:10, source:'close' },
-  cci:{ length:20, constant:0.015 }, cmo:{ length:14, source:'close' }, tsi:{ long_length:25, short_length:13, signal_length:7, source:'close' },
+  cci:{ length:20, constant:0.015, ...SMOOTH_DEFAULTS }, cmo:{ length:14, source:'close' }, tsi:{ long_length:25, short_length:13, signal_length:7, source:'close' },
   trix:{ length:15, source:'close' },
   ultimate_osc:{ fast_length:7, middle_length:14, slow_length:28, weight_fast:4, weight_middle:2, weight_slow:1 },
   awesome_osc:{ fast_length:5, slow_length:34 }, ppo:{ fast_length:12, slow_length:26, signal_length:9, source:'close' }, bop:{},
@@ -230,7 +280,7 @@ export const DEFAULTS: Record<string, Params> = {
   atr:{ length:14, smoothing_type:'RMA' }, natr:{ length:14, smoothing_type:'RMA' }, stddev:{ length:20, source:'close', stdev_method:'population' },
   hist_vol:{ length:20, source:'close', return_type:'log', annualization_periods:252 }, adr:{ length:14 },
   volume_sma:{ length:20 }, volume_ema:{ length:20 }, rvol:{ length:20 }, pvo:{ fast_length:12, slow_length:26, signal_length:9 },
-  volume_roc:{ length:10 }, obv:{}, pvt:{}, vwma:{ length:20, source:'close' },
+  volume_roc:{ length:10 }, obv:{ ...SMOOTH_DEFAULTS }, pvt:{}, vwma:{ length:20, source:'close' },
   vwap:{ anchor:'Session', source:'hlc3', bands_mode:'StdDev', band_1_multiplier:1 }, adl:{}, cmf:{ length:20 },
   chaikin_osc:{ fast_length:3, slow_length:10 }, mfi:{ length:14 }, force_index:{ length:13 }, eom:{ length:14, volume_scale:1000000 },
   nvi:{ initial_value:1000 }, pvi:{ initial_value:1000 }, kvo:{ fast_length:34, slow_length:55, signal_length:13 }, market_fi:{ volume_scale:1 },
@@ -285,15 +335,18 @@ export interface Drawing {
     style?: 'label'; price?: number; textColor?: string; size?: 'tiny' | 'small' | 'normal' | 'large' }[];
   segments?: { i0: number; v0: number; i1: number; v1: number; layer: string; color: string; width?: number; dash?: boolean; ray?: boolean }[];
   shades?: { i0: number; i1: number; layer: string; color: string }[];
+  /** EXEC-CHART-PATTERNS F4: whole chart patterns (area, lines, badges, target, invalidation, the card's figures), drawn and
+      hit-tested by app/indicators.ts DrawingPrim; their layers are area, lines, names, points and levels */
+  patterns?: any[];
 }
 export const DRAWINGS: Record<string, (B: Bars, p: Params) => Drawing> = {};
 
 /* ---- the 53 indicators ---- */
 export const F: Record<string, IndicatorFn> = {
   /* I01 SMA: FEATURE_04 (TA-Lib SMA) */
-  sma: def('sma', ['sma'], SRC, (B, p) => ({ sma:runs(srcOf(B, p.source), x => kSma(x, p.length)) })),
+  sma: def('sma', ['sma', ...SMOOTH_OUTS], p => SRC(p) + smoothNeed(p), (B, p) => { const sma = runs(srcOf(B, p.source), x => kSma(x, p.length)); return { sma, ...smoothing(sma, B, p) } }),
   /* I02 EMA: FEATURE_04 (TA-Lib EMA, SMA seed) */
-  ema: def('ema', ['ema'], SRC, (B, p) => ({ ema:runs(srcOf(B, p.source), x => kEma(x, p.length)) })),
+  ema: def('ema', ['ema', ...SMOOTH_OUTS], p => SRC(p) + smoothNeed(p), (B, p) => { const ema = runs(srcOf(B, p.source), x => kEma(x, p.length)); return { ema, ...smoothing(ema, B, p) } }),
   /* I03 WMA: TA_LIB WMA */
   wma: def('wma', ['wma'], SRC, (B, p) => ({ wma:runs(srcOf(B, p.source), x => kWma(x, p.length)) })),
   /* I04 Hull MA: HTML (lengths floor(n/2) and floor(sqrt(n)), at least 1) */
@@ -402,7 +455,7 @@ export const F: Record<string, IndicatorFn> = {
     return { sar, direction:dir };
   }),
   /* I13 RSI: FEATURE_04 (TA-Lib RSI; 0 when gains and losses are both 0) */
-  rsi: def('rsi', ['rsi'], SRC, (B, p) => ({ rsi:runs(srcOf(B, p.source), x => kRsi(x, p.length)) })),
+  rsi: def('rsi', ['rsi', ...SMOOTH_OUTS], p => SRC(p) + smoothNeed(p), (B, p) => { const rsi = runs(srcOf(B, p.source), x => kRsi(x, p.length)); return { rsi, ...smoothing(rsi, B, p) } }),
   /* I14 Stochastic RSI: HTML; RSI as I13, fast %K as TA-Lib STOCHRSI (0 on a zero range), K = SMA(fastK), D = SMA(K) */
   stoch_rsi: def('stoch_rsi', ['k', 'd'], SRC, (B, p) => {
     const r = runs(srcOf(B, p.source), x => kRsi(x, p.rsi_length)), raw = runs(r, x => kFastK(x, x, x, p.stoch_length));
@@ -423,16 +476,17 @@ export const F: Record<string, IndicatorFn> = {
   /* I18 Momentum: TA_LIB MOM */
   momentum: def('momentum', ['momentum'], SRC, (B, p) => ({ momentum:change(srcOf(B, p.source), p.length) })),
   /* I19 CCI: TA_LIB CCI (TA-Lib's circular-buffer sums; 0 when TP = mean or the deviation is 0); constant generalises 0.015 */
-  cci: def('cci', ['cci'], () => 'HLC', (B, p) => {
+  cci: def('cci', ['cci', ...SMOOTH_OUTS], p => 'HLC' + smoothNeed(p), (B, p) => {
     const n = p.length, N = B.N, tp = srcOf(B, 'hlc3'), o = nul(N);
     for(let t = n - 1; t < N; t++){
-      let m = 0; for(let j = 0; j < n; j++) m += tp[t - (((t - j) % n) + n) % n];
+      let m = 0, flat = true; for(let j = 0; j < n; j++){ const v = tp[t - (((t - j) % n) + n) % n]; if(v !== tp[t]) flat = false; m += v }
+      if(flat){ o[t] = 0.0; continue }                                   // a flat window: TP = mean (UD261)
       m /= n;
       let md = 0; for(let j = 0; j < n; j++) md += Math.abs(tp[t - (((t - j) % n) + n) % n] - m);
       const d = tp[t] - m;
       o[t] = d !== 0.0 && md !== 0.0 ? d / (p.constant * (md / n)) : 0.0;
     }
-    return { cci:o };
+    return { cci:o, ...smoothing(o, B, p) };
   }),
   /* I20 CMO: HTML (Chande plain n-bar sums; not talib.CMO) */
   cmo: def('cmo', ['cmo'], SRC, (B, p) => {
@@ -502,7 +556,7 @@ export const F: Record<string, IndicatorFn> = {
   /* I39 Volume ROC: TA_LIB ROC on volume; null when V[t-n] = 0 (spec) */
   volume_roc: def('volume_roc', ['volume_roc'], () => 'V', (B, p) => { const n = p.length; return { volume_roc:B.V.map((v, i) => i >= n && B.V[i - n] !== 0 ? ((v / B.V[i - n]) - 1.0) * 100.0 : null) } }),
   /* I40 OBV: TA_LIB OBV (starts at the first bar's volume) */
-  obv: def('obv', ['obv'], () => 'CV', B => { const o = nul(B.N); let acc = B.V[0]; for(let i = 0; i < B.N; i++){ if(i){ if(B.C[i] > B.C[i - 1]) acc += B.V[i]; else if(B.C[i] < B.C[i - 1]) acc -= B.V[i] } o[i] = acc } return { obv:o } }),
+  obv: def('obv', ['obv', ...SMOOTH_OUTS], () => 'CV', (B, p) => { const o = nul(B.N); let acc = B.V[0]; for(let i = 0; i < B.N; i++){ if(i){ if(B.C[i] > B.C[i - 1]) acc += B.V[i]; else if(B.C[i] < B.C[i - 1]) acc -= B.V[i] } o[i] = acc } return { obv:o, ...smoothing(o, B, p) } }),
   /* I41 PVT: HTML (starts at 0) */
   pvt: def('pvt', ['pvt'], () => 'CV', B => ({ pvt:cum(B.N, i => i && B.C[i - 1] ? B.V[i] * (B.C[i] - B.C[i - 1]) / B.C[i - 1] : 0) })),
   /* I42 VWMA: HTML */
@@ -592,9 +646,25 @@ function atrBy(B: Seg, n: number, type = 'RMA'): Series {
   const tr = kTr(B.H, B.L, B.C), k = type === 'SMA' ? kSma : type === 'EMA' ? kEma : type === 'WMA' ? kWma : null;
   return k ? runs(tr, x => k(x, n)) : kAtr(B.H, B.L, B.C, n);
 }
+/** A moving average of type t (SMA, EMA, WMA, RMA, VWMA; anything else SMA) over n bars: the basis of the bands and the
+    smoothing line. */
+function maOf(x: In, V: In, n: number, t: unknown): Series {
+  return t === 'EMA' ? runs(x, v => kEma(v, n)) : t === 'WMA' ? runs(x, v => kWma(v, n)) : t === 'RMA' ? rma(x, n) : t === 'VWMA' ? vwmaOf(x, V, n) : runs(x, v => kSma(v, n));
+}
+/** The smoothing outputs of a line (SMOOTH_OUTS, above DEFAULTS). */
+function smoothing(x: In, B: Seg, p: Params): Out {
+  const n = p.ma_length, ma = maOf(x, B.V, n, p.ma_type), sd = runs(x, v => kStd(v, n)), k = Number(p.bb_mult);
+  return {
+    smooth_ma:ma,
+    smooth_upper:ma.map((v, i) => isN(v) && isN(sd[i]) ? v + k * (sd[i] as number) : null),
+    smooth_lower:ma.map((v, i) => isN(v) && isN(sd[i]) ? v - k * (sd[i] as number) : null),
+  };
+}
+/** The fields a smoothed indicator needs besides its own: volume for a VWMA smoothing. */
+const smoothNeed = (p: Params) => p.ma_type === 'VWMA' ? 'V' : '';
 function bands(B: Seg, p: Params) {                                     // TA-Lib BBANDS (other basis types keep the SMA-centred stdev)
   const x = srcOf(B, p.source), n = p.length, t = p.basis_ma_type;
-  const basis = t === 'EMA' ? runs(x, v => kEma(v, n)) : t === 'WMA' ? runs(x, v => kWma(v, n)) : t === 'RMA' ? rma(x, n) : t === 'VWMA' ? vwmaOf(x, B.V, n) : runs(x, v => kSma(v, n));
+  const basis = maOf(x, B.V, n, t);
   const sd = runs(x, v => kStd(v, n)), k = p.std_dev;
   const dev = (i: number) => k === 1.0 ? sd[i] as number : (sd[i] as number) * k;
   return {
@@ -629,7 +699,9 @@ function periodKey(anchor: string, key: string): string {              // VWAP a
    - upper_z / lower_z = SMA(distance, lookback_length) +/- z_multiplier x population stdev(distance, lookback_length)
      (ta.stdev, biased);
    - decile = the sorted window's value at floor(decile / 10 x n) - 1 (at least 0) of the last lookback_length distances
-     (drawn only); null until the window holds lookback_length values (the Pine sorts a window that still holds na);
+     (drawn only); the window is the last lookback_length bars (fewer at the start), a missing distance in it sorted last
+     as the Pine's array.sort puts na (TradingView, 2026-12-15), so the decile exists once that place holds a value
+     (checker rc1215b B2-01, ERRORS M745: it waited for a full window, 10 bars later at the defaults);
    - outside: distance > upper_z (above) or < lower_z (below), strict.
    Outputs for the Terminal: distance (dots, red outside the band, blue inside: `direction` -1 / 1), decile, upper_z,
    lower_z. Flags for the Screener and the Backtest (1 on the bar, else 0; null where the band is not computed yet):
@@ -648,18 +720,18 @@ F.alpha_volatile = def('alpha_volatile', AV_OUTS, () => 'C', (B: Seg, p) => {
   /* checker L-1/SC-2 (2026-11-23): the window is kept sorted as it moves (one insert and one removal by binary search per
      bar) instead of sorted anew on every bar: the same values, O(N x L) moves instead of O(N x L log L) compares (23 ms
      to about 1 ms at the defaults over the daily history) */
-  const decile: (number | null)[] = new Array(n).fill(null), win: number[] = [], at = Math.max(Math.floor((dec / 10) * L) - 1, 0);
+  const decile: (number | null)[] = new Array(n).fill(null), win: number[] = [];
   const pos = (v: number) => { let lo = 0, hi = win.length; while (lo < hi) { const m = (lo + hi) >> 1; if (win[m] < v) lo = m + 1; else hi = m } return lo };
-  for (let i = 0, run = 0; i < n; i++) {
-    const v = distance[i];
-    if (v === null) { win.length = 0; run = 0; continue }          // a missing distance empties the window
-    win.splice(pos(v), 0, v); run++;
-    if (run > L) win.splice(pos(distance[i - L] as number), 1);
-    if (run >= L) decile[i] = win[at];
+  for (let i = 0; i < n; i++) {
+    const v = distance[i], out = i - L >= 0 ? distance[i - L] : null;
+    if (v !== null) win.splice(pos(v), 0, v);
+    if (out !== null) win.splice(pos(out), 1);                     // the bar leaving the window
+    const size = Math.min(L, i + 1), at = Math.max(Math.floor((dec / 10) * size) - 1, 0);
+    decile[i] = at < win.length ? win[at] : null;                  // a missing value sorts last: none at `at` yet
   }
   const side = (i: number): number | null => {           // 1 above the band, -1 below, 0 inside, null not computed
     const d = distance[i], u = upper_z[i], l = lower_z[i];
-    return d === null || u === null || l === null ? null : d > u ? 1 : d < l ? -1 : 0;
+    return d === null || u === null || l === null ? null : pineGt(d, u) ? 1 : pineLt(d, l) ? -1 : 0;   // Pine's > and < (PINE_EPS)
   };
   const S = Array.from({ length: n }, (_, i) => side(i));
   const flag = (f: (s: number, prev: number | null) => boolean) => S.map((s, i) => s === null ? null : f(s, i > 0 ? S[i - 1] : null) ? 1 : 0);
@@ -684,9 +756,9 @@ F.inside_bar = def('inside_bar', ['ib', 'break_up', 'break_down'], () => 'HLC', 
   const n = B.N, ib: number[] = [], up: number[] = [], down: number[] = [];
   let on = false, mh = NaN, ml = NaN;
   for (let i = 0; i < n; i++) {
-    const inside = i > 0 && B.H[i] <= B.H[i - 1] && B.L[i] >= B.L[i - 1];
+    const inside = i > 0 && pineLe(B.H[i], B.H[i - 1]) && pineGe(B.L[i], B.L[i - 1]);           // Pine's <= and >= (PINE_EPS)
     if (!on && inside) { mh = B.H[i - 1]; ml = B.L[i - 1]; on = true }
-    const bu = on && B.C[i] > mh, bd = on && B.C[i] < ml;
+    const bu = on && pineGt(B.C[i], mh), bd = on && pineLt(B.C[i], ml);
     ib.push(inside ? 1 : 0); up.push(bu ? 1 : 0); down.push(bd ? 1 : 0);
     if (bu || bd) { on = false; mh = NaN; ml = NaN }
   }
@@ -705,13 +777,13 @@ F.inside_bar = def('inside_bar', ['ib', 'break_up', 'break_down'], () => 'HLC', 
 function priceAction(B: Seg, p: Record<string, unknown>, buy: boolean) {
   const n = B.N, N = Math.floor(Number(p.lookback_length)), close = p.break_source === 'Close';
   const ext = buy ? B.L : B.H, opp = buy ? B.H : B.L;            // the extreme that picks Candle 1, the side its levels use
-  const beyond = (a: number, b: number) => buy ? a > b : a < b;
+  const beyond = (a: number, b: number) => buy ? pineGt(a, b) : pineLt(a, b);   // Pine's > and < (PINE_EPS); not beyond = <= / >=
   const src = close ? B.C : opp;
   const lv: Record<'1' | 'a' | 'b', (number | null)[]> = { '1': [], a: [], b: [] };
   for (let t = 0; t < n; t++) {
     if (t < N) { lv['1'].push(null); lv.a.push(null); lv.b.push(null); continue }
     let c1 = 1;
-    for (let i = 2; i <= N; i++) if (buy ? ext[t - i] < ext[t - c1] : ext[t - i] > ext[t - c1]) c1 = i;
+    for (let i = 2; i <= N; i++) if (buy ? pineLt(ext[t - i], ext[t - c1]) : pineGt(ext[t - i], ext[t - c1])) c1 = i;
     const l1 = opp[t - c1];
     let a = 0; for (let i = c1 + 1; i <= N; i++) if (beyond(opp[t - i], l1)) { a = i; break }
     let b = 0; if (a) for (let i = a + 1; i <= N; i++) if (beyond(opp[t - i], opp[t - a])) { b = i; break }
@@ -790,7 +862,7 @@ F.alpha_kama = def('alpha_kama', KAMA_OUTS, () => 'HLC', (B: Seg, p) => {
   const period: Nn[] = new Array(n).fill(null);
   if (!truthy(p.vhf_adaptive)) period.fill(L);                         // checker N-4: booleans read as the released ones (truthy)
   else {
-    const diff: Nn[] = cl.map((c, t) => { const q = nz(t > 0 ? cl[t - 1] : null); return c === null ? null : c > q ? c - q : q - c });
+    const diff: Nn[] = cl.map((c, t) => { const q = nz(t > 0 ? cl[t - 1] : null); return c === null ? null : pineGt(c, q) ? c - q : q - c });   // the script's (_close > nz(_close[1])) ? ... (PINE_EPS)
     let noise: Nn = null;
     for (let t = 0; t < n; t++) {
       noise = diff[t] === null ? null : nz(noise) - nz(t - L >= 0 ? diff[t - L] : null) + (diff[t] as number);
@@ -802,17 +874,29 @@ F.alpha_kama = def('alpha_kama', KAMA_OUTS, () => 'HLC', (B: Seg, p) => {
     }
   }
   /* KAMA (the block runs where bar_index > period) */
-  const raw: Nn[] = new Array(n).fill(null), runs: Nn[] = [];
-  let last: Nn = null;
+  /* the script writes math.sum(math.abs(_src - _src[1]), len) twice: in the condition (`!= 0`) and as the denominator,
+     inside the true branch of the ternary. Each call site is its own series in Pine, fed only when it is called: the
+     condition's on every run of the block, the denominator's only on the runs where the condition held, so it has fewer
+     values (na until it holds len of them: the KAMA is na there and starts again from 0) and, after a run where the
+     condition failed, other ones (ERRORS M738; TradingView, synthetic bars of tests/calc/pine_epsilon.test.ts,
+     2026-12-15: equal to the bit) */
+  const raw: Nn[] = new Array(n).fill(null), runs: Nn[] = [], called: Nn[] = [];
+  const sumOf = (xs: Nn[], len: number): Nn => { if (xs.length < len) return null; let s = 0; for (let j = xs.length - len; j < xs.length; j++) { const v = xs[j]; if (v === null) return null; s += v } return s };
+  let last: Nn = null, miss = -1;                                        // miss: the last run whose condition did not hold
   for (let t = 0; t < n; t++) {
     const per = period[t];
     if (per === null || !(t > per)) continue;
-    const c = cl[t] as number, len = Math.max(per, 1);
-    runs.push(cl[t - 1] === null ? null : Math.abs(c - (cl[t - 1] as number)));
-    let s: Nn = null;
-    if (runs.length >= len) { s = 0; for (let j = runs.length - len; j < runs.length; j++) { const v = runs[j]; if (v === null) { s = null; break } s += v } }
-    const back = cl[t - per];
-    const er: Nn = s !== null && s !== 0 ? (back === null ? null : Math.abs(c - back) / s) : 0;
+    const c = cl[t] as number, len = Math.max(per, 1), d = cl[t - 1] === null ? null : Math.abs(c - (cl[t - 1] as number));
+    runs.push(d);
+    const r = runs.length - 1, s = sumOf(runs, len);
+    let er: Nn = 0;
+    if (s !== null && pineNe(s, 0)) {                                    // the script's sum != 0 (PINE_EPS)
+      called.push(d);
+      // the denominator's last len values are the condition's when the condition held on each of the last len runs: the
+      // same values in the same order, so the same sum (read once instead of twice)
+      const den = miss < r - len + 1 && called.length >= len ? s : sumOf(called, len), back = cl[t - per];
+      er = den === null || back === null ? null : Math.abs(c - back) / den;
+    } else miss = r;
     last = er === null ? null : nz(last) + Math.pow(er * (f1 - f2) + f2, 2) * (c - nz(last));
     raw[t] = last;
   }
@@ -825,17 +909,17 @@ F.alpha_kama = def('alpha_kama', KAMA_OUTS, () => 'HLC', (B: Seg, p) => {
     const b = sxy / sxx; return ym + b * (5 - 1 - 2 - xm);
   });
   /* angle, colour, signals */
-  const ma = sma(kama, gl);
+  const ma = pineSma(kama, gl);                                         // ta.sma skips KAMA's missing bars (M744)
   const tr: Nn[] = cl.map((_, t) => { const h = hi[t], l = lo[t]; if (h === null || l === null) return null; const q = nz(t > 0 ? cl[t - 1] : null); return Math.max(h - l, Math.abs(h - q), Math.abs(l - q)) });
   const atr = kamaHann(tr, gl);
   const angle: Nn[] = kama.map((k, t) => { const m = ma[t]; return k === null || m === null || atr[t] === 0 ? null : Math.atan((k - m) / atr[t]) * 180 / Math.PI });
   const color_index = angle.map(a => { if (a === null) return null; const x = Math.trunc(19 * (a + 20)); return x <= 0 ? 0 : Math.min(19, Math.floor(x / 40)) });
   const color_state = color_index.map(k => k === null ? null : Math.floor(k / 4));
   const up = (a: Nn[], b: Nn[], t: number, dn: boolean) => { const a0 = a[t], b0 = b[t], a1 = t > 0 ? a[t - 1] : null, b1 = t > 0 ? b[t - 1] : null;
-    return a0 !== null && b0 !== null && a1 !== null && b1 !== null && (dn ? a0 < b0 && a1 >= b1 : a0 > b0 && a1 <= b1) };
+    return a0 !== null && b0 !== null && a1 !== null && b1 !== null && (dn ? a0 < b0 && a1 >= b1 : a0 > b0 && a1 <= b1) };   // ta.crossover / crossunder: exact (M746)
   const kama1: Nn[] = kama.map((_, t) => t > 0 ? kama[t - 1] : null);
   const signal = (dn: boolean) => kama.map((k, t) => { const a = angle[t]; if (k === null || a === null) return null;
-    return up(cl, kama, t, dn) && up(kama, kama1, t, dn) && (dn ? a < -0.5 : a > 0.5) ? 1 : 0 });
+    return up(cl, kama, t, dn) && up(kama, kama1, t, dn) && (dn ? pineLt(a, -0.5) : pineGt(a, 0.5)) ? 1 : 0 });
   /* EMA X is the released EMA (I02) of the close, so it equals the EMA line the user draws beside it */
   const ema_x = (F.ema(B as never, { length: p.ema_length as number, source: 'close' }) as Record<string, Nn[]>).ema;
   return { kama, ema_x, color_index, color_state, long: signal(false), short: signal(true) };
@@ -875,10 +959,15 @@ F.alpha_extract = def('alpha_extract', AE_OUTS, () => 'OHLC', (B: Seg, p) => {
   const tema = (x: Nn[], len: number): Nn[] => { const e1 = ema(x, len), e2 = ema(e1, len), e3 = ema(e2, len);
     return e1.map((v, i) => v === null || e2[i] === null || e3[i] === null ? null : 3 * v - 3 * (e2[i] as number) + (e3[i] as number)) };
   const t = p.ma_type, raw0: Nn[] = t === 'RMA' ? rma(src, L) : t === 'SMA' ? sma(src, L) : t === 'WMA' ? wma(src, L) : t === 'HMA' ? hma(src, L) : t === 'TEMA' ? tema(src, L) : ema(src, L);
+  /* the script's hlMedian: the window's values sorted with a missing one last (array.sort puts na at the end, TradingView
+     2026-12-15), so a window still missing a value at its start has a median once the middle places hold values
+     (ERRORS M740: the baseline, BDO and signal started a bar later than TradingView's) */
   const baseline: Nn[] = raw0.map((_, i) => {
     if (i < M - 1) return null;
-    const w: number[] = []; for (let j = 0; j < M; j++) { const v = raw0[i - j]; if (v === null) return null; w.push(v) }
+    const w: number[] = []; for (let j = 0; j < M; j++) { const v = raw0[i - j]; if (v !== null) w.push(v) }
     w.sort((a, b) => a - b);
+    const hi = M % 2 === 1 ? (M - 1) / 2 : M / 2;                        // the highest place the median reads
+    if (hi >= w.length) return null;
     return M % 2 === 1 ? w[(M - 1) / 2] : (w[M / 2 - 1] + w[M / 2]) / 2;
   });
   const tr: number[] = B.C.map((_, i) => i === 0 ? B.H[i] - B.L[i] : Math.max(B.H[i] - B.L[i], Math.abs(B.H[i] - B.C[i - 1]), Math.abs(B.L[i] - B.C[i - 1])));
@@ -898,10 +987,19 @@ F.alpha_extract = def('alpha_extract', AE_OUTS, () => 'OHLC', (B: Seg, p) => {
   const upper = up.map(v => Math.max(nz(v), 0)), lower = dn.map(v => Math.min(nz(v), 0));
   const upper_extreme = upper.map(v => v * (1 + ex)), lower_extreme = lower.map(v => v * (1 + ex));
   const cross = (b: number[], i: number, above: boolean) => { const a0 = bdo[i], a1 = i > 0 ? bdo[i - 1] : null;
-    return a0 !== null && a1 !== null && (above ? a0 > b[i] && a1 <= b[i - 1] : a0 < b[i] && a1 >= b[i - 1]) };
-  const flag = (above: boolean, x: number[], y: number[]) => bdo.map((v, i) => v === null || i === 0 || bdo[i - 1] === null ? null : cross(x, i, above) || cross(y, i, above) ? 1 : 0);
+    return a0 !== null && a1 !== null && (above ? a0 > b[i] && a1 <= b[i - 1] : a0 < b[i] && a1 >= b[i - 1]) };   // ta.crossover / crossunder: exact (M746)
+  /* the script's `ta.crossover(osc, x) or ta.crossover(osc, y)` in Pine v6: `or` does not evaluate its right side when the
+     left is true, so the second crossover runs only on the bars where the first did not cross, and its bar before is
+     the bar of its last run (ERRORS M740: TradingView counted bounces the port did not) */
+  const flag = (above: boolean, x: number[], y: number[]) => { let pa: Nn = null, pb: Nn = null;
+    return bdo.map((v, i) => {
+      const c1 = cross(x, i, above);
+      let c2 = false;
+      if (!c1) { c2 = v !== null && pa !== null && pb !== null && (above ? v > y[i] && pa <= pb : v < y[i] && pa >= pb); pa = v; pb = y[i] }
+      return v === null || i === 0 || bdo[i - 1] === null ? null : c1 || c2 ? 1 : 0;
+    }) };
   return { bdo, signal, upper, upper_extreme, lower, lower_extreme, bull: flag(true, lower, lower_extreme), bear: flag(false, upper, upper_extreme),
-    positive: bdo.map(v => v === null ? null : v >= 0 ? 1 : 0) };
+    positive: bdo.map(v => v === null ? null : pineGe(v, 0) ? 1 : 0) };
 });
 
 /* ---- Alpha Divergence (EXEC-PINE-INDICATORS; the user's Pine v6 "Nic - Divergence Detector - Swing Comparison", named
@@ -939,32 +1037,34 @@ function divergenceRun(B: { H: ArrayLike<number>; L: ArrayLike<number>; C: Array
   let armed = false, level: Nn = null, triggered = false;
   for (let t = 0; t < n; t++) {
     const s = smi[t], s1 = t > 0 ? smi[t - 1] : null;
+    // the script's ta.crossover / ta.crossunder of SMI and 0 compare exactly (M746); every other comparison below is
+    // written in the script, so with Pine's float tolerance (PINE_EPS)
     const up0 = s !== null && s1 !== null && s > 0 && s1 <= 0, dn0 = s !== null && s1 !== null && s < 0 && s1 >= 0;
-    if (s !== null && s < -40 && !tL) { tL = true; cLP = B.L[t]; cLS = s; cLB = t }
-    if (s !== null && s > 40 && !tH) { tH = true; cHP = B.H[t]; cHS = s; cHB = t }
+    if (s !== null && pineLt(s, -40) && !tL) { tL = true; cLP = B.L[t]; cLS = s; cLB = t }
+    if (s !== null && pineGt(s, 40) && !tH) { tH = true; cHP = B.H[t]; cHS = s; cHB = t }
     if (tL) {
-      if (priceMode) { if (B.L[t] < cLP) { cLP = B.L[t]; cLB = t } if (s !== null && s < cLS) cLS = s }
-      else if (s !== null && s < -40 && s < cLS) { cLP = B.L[t]; cLS = s; cLB = t }
+      if (priceMode) { if (pineLt(B.L[t], cLP)) { cLP = B.L[t]; cLB = t } if (s !== null && pineLt(s, cLS)) cLS = s }
+      else if (s !== null && pineLt(s, -40) && pineLt(s, cLS)) { cLP = B.L[t]; cLS = s; cLB = t }
     }
     if (tH) {
-      if (priceMode) { if (B.H[t] > cHP) { cHP = B.H[t]; cHB = t } if (s !== null && s > cHS) cHS = s }
-      else if (s !== null && s > 40 && s > cHS) { cHP = B.H[t]; cHS = s; cHB = t }
+      if (priceMode) { if (pineGt(B.H[t], cHP)) { cHP = B.H[t]; cHB = t } if (s !== null && pineGt(s, cHS)) cHS = s }
+      else if (s !== null && pineGt(s, 40) && pineGt(s, cHS)) { cHP = B.H[t]; cHS = s; cHB = t }
     }
     let bull = 0, bear = 0, buy = 0;
     if (tH && dn0) {
       const pP = lHP, pS = lHS, pB = lHB;
       lHP = cHP; lHS = cHS; lHB = cHB; tH = false; ev.highs.push({ bar: lHB, price: lHP });
-      if (pP !== null && lHP > pP && lHS < (pS as number)) { bear = 1; ev.bears.push({ t, b0: pB, p0: pP, b1: lHB, p1: lHP }) }
+      if (pP !== null && pineGt(lHP, pP) && pineLt(lHS, pS as number)) { bear = 1; ev.bears.push({ t, b0: pB, p0: pP, b1: lHB, p1: lHP }) }
     }
     if (tL && up0) {
       const pP = lLP, pS = lLS, pB = lLB;
       lLP = cLP; lLS = cLS; lLB = cLB; tL = false; ev.lows.push({ bar: lLB, price: lLP });
-      if (pP !== null && lLP < pP && lLS > (pS as number)) {
+      if (pP !== null && pineLt(lLP, pP) && pineGt(lLS, pS as number)) {
         bull = 1; ev.bulls.push({ t, b0: pB, p0: pP, b1: lLB, p1: lLP });
         armed = true; level = lHP; triggered = false; ev.line = level !== null ? { from: lLB, level } : null;
       }
     }
-    if (armed && !triggered && level !== null && B.C[t] > level) { triggered = true; buy = 1; ev.buys.push(t); ev.line = null }
+    if (armed && !triggered && level !== null && pineGt(B.C[t], level)) { triggered = true; buy = 1; ev.buys.push(t); ev.line = null }
     if (triggered) armed = false;
     if (s !== null) { out.bull_div[t] = bull; out.bear_div[t] = bear; out.buy_a[t] = buy }
     out.swing_high[t] = lHP; out.swing_low[t] = lLP;

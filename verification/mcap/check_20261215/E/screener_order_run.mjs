@@ -1,0 +1,24 @@
+/* Agent E: E-01 end to end: Small bucket on, type Min=100 (refused: old Max 10), then Max=300; fields read 100-300, the run lists? */
+import { chromium, SHOTS } from './lib.mjs';
+import { serve } from '/home/user/saniti/apps/edge-bff/screener/tests/smoke/serve.mjs';
+const srv = await serve('dist-smoke-e');
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport:{ width:1440, height:950 } });
+const page = await ctx.newPage(); page.setDefaultTimeout(8000);
+await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\/|\/fonts\/[A-Za-z0-9-]+\.css$/, r => r.fulfill({ status:200, contentType:'text/css', body:'' }));
+await page.goto(`${srv.origin}/screener-app/?mcap=1`); await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('scr.')) localStorage.removeItem(k) }); await page.goto(`${srv.origin}/screener-app/?mcap=1`); await page.waitForSelector('#app[data-boot="results"]');
+await page.click('#cardU [data-qf="cap"]'); await page.waitForTimeout(300);
+const root = page.locator('.drawer .dsec[data-k="cap"]');
+const type = async (sel, v) => { await root.locator(sel).click(); await page.keyboard.press('Control+A'); await page.keyboard.type(v); await page.keyboard.press('Tab'); await page.waitForTimeout(450) };
+await root.locator('[data-capb="Small"]').click(); await page.waitForTimeout(300);
+await type('[data-u="capmin"]', '100'); await type('[data-u="capmax"]', '300');
+console.log('fields', await root.locator('[data-u="capmin"]').inputValue(), await root.locator('[data-u="capmax"]').inputValue(), '| min field valid:', await root.locator('[data-u="capmin"]').evaluate(e => e.validity.valid), '| group title:', await root.locator('small[data-capsum]').innerText(), '| universe count:', await page.locator('#uCount b').innerText());
+await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+await page.click('#pageActs .top-screen'); await page.waitForTimeout(900);
+console.log('run lists:', (await page.locator('#resMeta strong').innerText()).trim(), '| qf:', (await page.locator('#cardU .qf:has-text("Market Cap")').innerText()).replace(/\s+/g, ' '), '| icon title:', await page.locator('#uChips .ficon:has-text("Cap")').getAttribute('title'));
+await page.click('#resTools [data-act="cols"]'); await page.locator('#colPop input[data-col="local:cap"]').check(); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+const heads = await page.locator('#resPane thead th').evaluateAll(t => t.map(x => x.textContent.trim())), ci = heads.findIndex(h => /^Mkt cap/.test(h));
+const cells = await page.locator(`#resPane tbody tr td:nth-child(${ci + 1})`).evaluateAll(t => t.map(x => x.textContent.trim()));
+console.log('Mkt cap cells in the run (first 40):', JSON.stringify(cells.slice(0, 40)));
+await page.screenshot({ path: `${SHOTS}/E-screener-order-3-run-1440.png` });
+await b.close(); await srv.close();

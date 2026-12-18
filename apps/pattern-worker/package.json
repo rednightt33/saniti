@@ -1,0 +1,12 @@
+{
+  "name": "edge-pattern-worker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "EDGE pattern worker (EXEC-CHART-PATTERNS CP55 B, the user 2026-12-17: a worker of its own for the Pattern Scan page): private HTTP service that scans the published bars of every stock for the chart patterns of the EDGE engine (edge-bff/chartpatterns) on 1D, 4h and 1h, loading the publication with the screener-worker's modules (bars only); no npm dependency.",
+  "engines": { "node": ">=22.6" },
+  "scripts": {
+    "start": "node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs src/server.ts",
+    "test": "node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs --test --test-concurrency=1 tests/*.test.ts"
+  }
+}

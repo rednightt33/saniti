@@ -6,7 +6,7 @@
 import type { Breadth, Day, Meta, N, SectorInfo, Series, StocksFile } from './types.ts';
 import { companyName } from '../../shared/company-name.ts';   // UD71: a name "Pt …" shows as "PT …"
 import { MINUS, cls as signCls, num, pct, price, rp, sign } from '../../shared/fmt.ts';
-import { sortClick, type SortKey } from '../../shared/table-sort.ts';
+import { orderRows, sortClick, type SortKey } from '../../shared/table-sort.ts';
 export type { N };
 
 /* ===================== numbers and dates (en-US digits, U+2212 minus; the design system's formats) =====================
@@ -410,20 +410,18 @@ export const sortKeys = (keys: SortKey[], def: SortKey | null): SortKey[] => (ke
 /** a header click. The first click on the column of the default order turns that order round (it is already shown) */
 export const sortTap = (keys: SortKey[], k: string, text: boolean, def: SortKey | null): SortKey[] =>
   sortClick(!keys.length && def && def.k === k ? [def] : keys, k, text);
-function cmp(p: any, q: any, L: SortKey[]): number {
-  for (const { k, dir } of L) {
-    const a = p[k], b = q[k];
-    if (a == null && b == null) continue;
-    if (a == null) return 1;
-    if (b == null) return -1;
-    const c = typeof a === 'string' || typeof b === 'string' ? String(a).localeCompare(String(b)) : a - b;
-    if (c) return c * dir;
-  }
-  return 0;
+function cmpKey(p: any, q: any, { k, dir }: SortKey): number {
+  const a = p[k], b = q[k];
+  if (a == null && b == null) return 0;
+  if (a == null) return 1;
+  if (b == null) return -1;
+  return (typeof a === 'string' || typeof b === 'string' ? String(a).localeCompare(String(b)) : a - b) * dir;
 }
-/** the rows in the table's order (in place): the keys, then the default order */
-export const sortBy = <T>(rows: T[], keys: SortKey[], def: SortKey | null = null): T[] =>
-  rows.sort((p, q) => cmp(p, q, sortKeys(keys, def)) || (keys.length && def ? cmp(p, q, [def]) : 0));
+/** the rows in the table's order (in place): the keys (orderRows: two keys or more add their ranks), then the default order */
+export const sortBy = <T>(rows: T[], keys: SortKey[], def: SortKey | null = null): T[] => {
+  const out = orderRows(rows, sortKeys(keys, def), cmpKey, (p, q) => (keys.length && def ? cmpKey(p, q, def) : 0));
+  rows.splice(0, rows.length, ...out); return rows;
+};
 /** the keys still shown by the table (a column gone with another period, benchmark or view drops out) */
 export const sortKeep = (keys: SortKey[], ok: (k: string) => boolean) => keys.filter(x => ok(x.k));
 /** a stored order read from the address: keys of the shared shape only (an address of the old [key, dir] levels drops) */
@@ -433,6 +431,8 @@ export const sortValid = (v: unknown): v is SortKey[] => Array.isArray(v) && v.l
 export interface Row {
   i: number; t: string; n: string; sec: string; ind: string | null;
   close: N; vol: N; r1d: N; r5d: N; r1m: N; r3m: N; w: N;
+  /** EXEC-MCAP M5-3: 20-session average traded value (the Market map's "Value traded" size); null in older files */
+  tv: N;
   e50: 0 | 1 | null; e200: 0 | 1 | null; d50: N; d200: N; days50: N; days200: N; since50: string | null; since200: string | null;
 }
 export const SHORT: Record<string, string> = {
@@ -484,7 +484,7 @@ export function makeData(meta: Meta, series: Series, day: Day): Data {
     if (t == null) continue;                    // a position another publication's meta does not hold: no row
     rows.push({ i, t, n: companyName(meta.stocks.name[i]), sec: meta.stocks.sector[i], ind: meta.stocks.industry?.[i] ?? null,
                 close: s.close?.[k] ?? null, vol: s.volume?.[k] ?? null, r1d: s.r1d?.[k] ?? null, r5d: s.r5d?.[k] ?? null,
-                r1m: s.r1m?.[k] ?? null, r3m: s.r3m?.[k] ?? null, w: s.weight?.[k] ?? null,
+                r1m: s.r1m?.[k] ?? null, r3m: s.r3m?.[k] ?? null, w: s.weight?.[k] ?? null, tv: s.value_20d?.[k] ?? null,
                 e50: s.above_ema50?.[k] ?? null, e200: s.above_ema200?.[k] ?? null, d50: s.d_ema50?.[k] ?? null, d200: s.d_ema200?.[k] ?? null,
                 days50: s.days50?.[k] ?? null, days200: s.days200?.[k] ?? null, since50: s.since50?.[k] ?? null, since200: s.since200?.[k] ?? null });
   }

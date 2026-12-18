@@ -1,0 +1,22 @@
+Starting Container
+JOB_DECLARED db_long_job
+MIG DRYRUN 20261214_004_overview_size_market_cap.sql sha256=03208595c04b527269d30b98d909bd175573989b6acc0a61504145493043dfb8
+MIG DRYRUN_BODY_OK 20261214_004_overview_size_market_cap.sql
+MIG DRYRUN 20261214_005_sector_weight_market_cap.sql sha256=c80652f5ca118e399646a1b8f2cb35b2245334fce5f99a303f848087f63b1477
+MIG DRYRUN_BODY_OK 20261214_005_sector_weight_market_cap.sql
+OUT {"q": "bodies", "ms": 7, "part": 0, "rows": [["feature_08_weight", "d50d377f4793bc09e0715d8899709ebe"], ["overview_stock_size", "c92044bc9b3f37ce497a4fa30212a332"], ["stock_market_cap", "5ebc48d2948b51a12b8101ce25690cc9"], ["stock_traded_value_20d", "8d4257378d620c389f04d5c2391563a4"]]}
+OUT {"q": "latest", "ms": 3, "part": 0, "rows": [["2026-12-14"]]}
+OUT {"q": "sizes", "ms": 37, "part": 0, "rows": [[790, 1, "market_cap", "8345"]]}
+OUT {"q": "weights", "ms": 30, "part": 0, "rows": [[790, "market_cap", "market_cap", "8345"]]}
+OUT {"q": "caps_vs_weights", "ms": 56, "part": 0, "rows": [[0, 790]]}
+OUT {"q": "samples", "ms": 24, "part": 0, "rows": [["AMMN", "264.3"], ["BBCA", "724.8"], ["BBRI", "434.6"], ["BREN", "377.3"], ["TLKM", "205.8"]]}
+OUT {"q": "grants", "ms": 3, "part": 0, "rows": [["pgweb_reader", true, true, true], ["terminal_market_reader", true, true, true]]}
+OUT {"q": "timing", "ms": 35, "part": 0, "rows": [["Subquery Scan on c  (cost=21399.69..21442.19 rows=945 width=72) (actual time=28.832..31.345 rows=790.00 loops=1)"], ["  Buffers: shared hit=1287"], ["  ->  Unique  (cost=21399.69..21432.74 rows=945 width=49) (actual time=28.826..31.254 rows=790.00 loops=1)"], ["        Buffers: shared hit=1287"], ["        InitPlan 2"], ["          ->  Aggregate  (cost=6.66..6.67 rows=1 width=4) (actual time=0.049..0.052 rows=1.00 loops=1)"]]}
+OUT {"q": "timing", "ms": 35, "part": 1, "rows": [["                Buffers: shared hit=6"], ["                ->  Limit  (cost=3.39..6.61 rows=20 width=4) (actual time=0.041..0.046 rows=20.00 loops=1)"], ["                      Buffers: shared hit=6"], ["                      InitPlan 1"], ["                        ->  Seq Scan on \"Feature_Index_Entity\" e  (cost=0.00..2.96 rows=1 width=8) (actual time=0.011..0.015 rows=1.00 loops=1)"], ["                              Filter: (entity_kind = 'MARKET'::text)"]]}
+OUT {"q": "timing", "ms": 35, "part": 2, "rows": [["                              Rows Removed by Filter: 76"], ["                              Buffers: shared hit=2"], ["                      ->  Index Only Scan using \"Price_Stock_Indonesia_IDX_final_idx\" on \"Price_Stock_Indonesia_IDX\" p_1  (cost=0.43..253.25 rows=1570 width=4) (actual time=0.040..0.042 rows=20.00 loops=1)"], ["                            Index Cond: ((ticker = (InitPlan 1).col1) AND (date <= '2026-12-12'::date))"], ["                            Heap Fetches: 0"], ["                            Index Searches: 1"]]}
+OUT {"q": "timing", "ms": 35, "part": 3, "rows": [["                            Buffers: shared hit=6"], ["        ->  Sort  (cost=21393.02..21409.55 rows=6610 width=49) (actual time=28.821..29.675 rows=15597.00 loops=1)"], ["              Sort Key: ((p.ticker)::text), p.date DESC"], ["              Sort Method: quicksort  Memory: 1116kB"], ["              Buffers: shared hit=1287"], ["              ->  Bitmap Heap Scan on \"Price_Stock_Indonesia_IDX\" p  (cost=144.41..20973.60 rows=6610 width=49) (actual time=0.636..11.475 rows=15597.00 loops=1)"]]}
+OUT {"q": "timing", "ms": 35, "part": 4, "rows": [["                    Recheck Cond: ((date >= (InitPlan 2).col1) AND (date <= '2026-12-12'::date))"], ["                    Filter: (is_final AND (market_cap IS NOT NULL) AND ((timeframe)::text = 'Daily'::text))"], ["                    Rows Removed by Filter: 2461"], ["                    Heap Blocks: exact=1252"], ["                    Buffers: shared hit=1287"], ["                    ->  Bitmap Index Scan on \"Price_Stock_Indonesia_IDX_date_idx\"  (cost=0.00..142.76 rows=7433 width=0) (actual time=0.470..0.470 rows=18191.00 loops=1)"]]}
+OUT {"q": "timing", "ms": 35, "part": 5, "rows": [["                          Index Cond: ((date >= (InitPlan 2).col1) AND (date <= '2026-12-12'::date))"], ["                          Index Searches: 1"], ["                          Buffers: shared hit=35"], ["Planning:"], ["  Buffers: shared hit=10"], ["Planning Time: 0.547 ms"]]}
+OUT {"q": "timing", "ms": 35, "part": 6, "rows": [["Execution Time: 31.453 ms"]]}
+JOB_DONE MIGRATION DRYRUN
+JOB_EXIT 0

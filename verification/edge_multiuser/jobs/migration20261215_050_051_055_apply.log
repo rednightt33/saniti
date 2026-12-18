@@ -1,0 +1,17 @@
+JOB_DECLARED db_long_job
+MIG APPLY 20261215_050_edge_bff_admin_notices.sql sha256=37b2ca600d8f646cb93de8bb48ca34af7e982841a928bcd091024c480dbb1fde
+MIG APPLY 20261215_051_edge_bff_tab_teasers.sql sha256=2b993cf8a8da4b6cf535adc802b1b05e4ae1968ab5d275b36bca360c67f4a45e
+MIG APPLY 20261215_055_edge_bff_terminal_multichart.sql sha256=e73f4e3a85a12a35ebb930409d70ed2bf477c12dd6362feb4582f427cab6f085
+OUT {"q": "notices_columns", "ms": 4, "part": 0, "rows": [["notice_id:bigint:NO, kind:text:NO, notice_key:text:NO, site:text:NO, user_id:bigint:YES, payload:jsonb:NO, created_at:timestamp with time zone:NO, emails:smallint:NO, telegram_sent_at:timestamp with time zone:YES, telegram_attempts:smallint:NO"]]}
+OUT {"q": "notices_grants", "ms": 1, "part": 0, "rows": [["DELETE,INSERT,SELECT,UPDATE", false]]}
+OUT {"q": "notices_runtime_reads", "ms": 1, "part": 0, "rows": [[0]]}
+OUT {"q": "plans", "ms": 1, "part": 0, "rows": [["admin", false, false, 1, 1, 0], ["free", true, false, 22, 0, 1], ["guest", false, true, 14, 0, 1], ["paid", false, false, 39, 0, 4]]}
+OUT {"q": "teaser_capabilities", "ms": 1, "part": 0, "rows": [[11, 11]]}
+OUT {"q": "teaser_holders", "ms": 1, "part": 0, "rows": [["free", "broker_pnl.teaser, corp_actions.teaser, leaderboard.teaser"], ["guest", "broker_pnl.teaser, corp_actions.teaser, leaderboard.teaser"], ["paid", "broker_pnl.teaser"]]}
+OUT {"q": "multichart_capabilities", "ms": 1, "part": 0, "rows": [["terminal.charts_max", "limit", "charts", "Charts at once"], ["terminal.multichart", "flag", null, "Multi-chart"]]}
+OUT {"q": "multichart_holders", "ms": 0, "part": 0, "rows": [["free", "terminal.charts_max", "4"], ["free", "terminal.multichart", "true"], ["paid", "terminal.charts_max", "4"], ["paid", "terminal.multichart", "true"]]}
+OUT {"q": "overrides_touched", "ms": 1, "part": 0, "rows": [[0]]}
+OUT {"q": "users_by_plan", "ms": 1, "part": 0, "rows": [[2]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0
+Starting Container

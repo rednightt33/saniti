@@ -1,0 +1,8 @@
+Starting Container
+OUT {"q": "bbca_1125", "ms": 54, "part": 0, "rows": [[715553201322500.0, 1096132347200.0, 2536026915768012.0]]}
+OUT {"q": "kinds", "ms": 2, "part": 0, "rows": [["INDUSTRY"], ["MARKET"], ["SECTOR"]]}
+OUT {"q": "ind_1m", "ms": 19, "part": 0, "rows": [["Airlines", "2026-10-29", "2026-11-26", "-9882.49"], ["Internet Applications & Services", "2026-10-29", "2026-11-26", "-9907.18"], ["Logistics & Deliveries", "2026-10-29", "2026-11-26", "-9908.71"], ["Passenger Ground Transportation", "2026-10-29", "2026-11-26", "-9902.34"]]}
+JOB_DECLARED db_long_job
+OUT {"q": "ind_1y", "ms": 258, "part": 0, "rows": [["Internet Applications & Services", "-9962.26"], ["Airlines", "-9957.03"], ["Passenger Ground Transportation", "-9932.17"], ["Logistics & Deliveries", "-9904.72"]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

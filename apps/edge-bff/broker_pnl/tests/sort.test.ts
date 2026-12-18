@@ -30,13 +30,14 @@ describe('T9 through the shared rule', () => {
   });
   it('rows in the order of the keys (stable, text A to Z), the default order when none', () => {
     expect(orderBy(rows, base, val).map(r => r.t)).toEqual(['AAAA', 'BBBB', 'CCCC']);
-    expect(orderBy(rows, [{ k: 'chg', dir: -1 }, { k: 't', dir: 1 }], val).map(r => r.t)).toEqual(['CCCC', 'AAAA', 'BBBB']);
+    // two keys add their ranks (UD250): chg ↓ ranks C 1, A and B 2; t ↑ ranks A 1, B 2, C 3; sums A 3, B 4, C 4; C before B by chg
+    expect(orderBy(rows, [{ k: 'chg', dir: -1 }, { k: 't', dir: 1 }], val).map(r => r.t)).toEqual(['AAAA', 'CCCC', 'BBBB']);
     expect(orderBy(rows, [], val)).toEqual(rows);
   });
   it('the note names an order of two keys with Clear sort; none for one key', () => {
     expect(noteHtml([{ k: 'chg', dir: -1 }], k => k)).toBe('');
     const n = noteHtml([{ k: 'chg', dir: -1 }, { k: 't', dir: 1 }], k => ({ chg: 'Price 3M', t: 'Ticker' })[k] as string);
-    expect(n).toContain('Sorted by Price 3M ↓, then Ticker ↑'); expect(n).toContain('data-sclr'); expect(n).toContain('Clear sort');
+    expect(n).toContain('Ranked by Price 3M ↓ + Ticker ↑'); expect(n).toContain('data-sclr'); expect(n).toContain('Clear sort');
   });
   it('a label and its mark', () => {
     expect(labelHtml('Group net lots', [{ k: 'x', dir: -1 }], 'x')).toBe('Group net lots <span class="sar" aria-hidden="true">▼</span>');

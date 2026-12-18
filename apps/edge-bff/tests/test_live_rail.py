@@ -100,3 +100,37 @@ def test_a_live_start_without_the_terminal_settings_is_refused(settings):
     with _pytest.raises(ValueError, match='serves the Terminal'):
         live.validate()
     dataclasses.replace(live, terminal_url='http://terminal-api.railway.internal:8080', terminal_proxy_key='k' * 40).validate()
+
+
+def test_a_site_reaches_the_shared_backend_or_its_own_and_never_another_sites(settings):
+    """EXEC-SYNC-15DES SY8 (the user 2026-12-16: "Pisah terminal-api sekarang, pekerja menyusul"): the live site may be
+    pointed at a terminal-api of its own (terminal-api-live), deployed from branch `live` like the site. The private
+    names a site accepts are derived from its own name (config.backend_hosts), for every backend the same way, so the
+    workers' split later needs no code change; the beta can never be pointed at the live site's service, nor either
+    site at a public domain or another service."""
+    import pytest as _pytest
+    from app.config import backend_hosts, backend_problem
+    assert backend_hosts('terminal-api', 'live') == ('terminal-api.railway.internal', 'terminal-api-live.railway.internal')
+    live = dataclasses.replace(settings, site='live', multiuser=True, code_secret='c' * 40, mfa_key='m' * 40,
+                               orc_url='', orc_key='', environment='dev', origin='https://app.edgefinance.id',
+                               secure_cookie=True, database_url='postgresql://edge_bff_login@db.invalid/edge',
+                               email_log_allowed=True, terminal_proxy_key='k' * 40,
+                               terminal_url='http://terminal-api-live.railway.internal:8080')
+    live.validate()
+    for bad in ('http://terminal-api-beta.railway.internal:8080', 'https://terminal-api-live.railway.internal:8080',
+                'http://terminal-api-live.up.railway.app', 'http://terminal-api-live.railway.internal.evil.example:8080',
+                'http://screener-worker.railway.internal:8080', 'http://terminal-api-live-x.railway.internal:8080'):
+        with _pytest.raises(ValueError, match='EDGE_TERMINAL_URL must use the Railway private terminal-api endpoint') as e:
+            dataclasses.replace(live, terminal_url=bad).validate()
+        assert 'http://terminal-api-live.railway.internal:<port>' in str(e.value) and 'Example:' in str(e.value)
+    beta = dataclasses.replace(live, site='beta', multiuser=False, orc_url='http://market-ai-orc.railway.internal:8080', orc_key='o' * 40,
+                               origin='https://edge.example', terminal_url='http://terminal-api.railway.internal:8080')
+    beta.validate()
+    with _pytest.raises(ValueError, match='EDGE_TERMINAL_URL'):
+        dataclasses.replace(beta, terminal_url='http://terminal-api-live.railway.internal:8080').validate()
+    # every backend by the same rule: a worker of the site's own is accepted, another site's is not
+    for service in ('backtest-worker', 'screener-worker', 'broker-pnl-worker', 'market-ai-orc'):
+        assert backend_problem(f'http://{service}-live.railway.internal:8080', service, 'live') is None
+        assert backend_problem(f'http://{service}.railway.internal:8080', service, 'live') is None
+        assert backend_problem(f'http://{service}-live.railway.internal:8080', service, 'beta')
+        assert backend_problem('not a url', service, 'live') and backend_problem('', service, 'live')

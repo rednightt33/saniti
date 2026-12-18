@@ -1,0 +1,18 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20261215_001_feature_08_catalog_market_cap.sql"
+ ],
+ "probes": [
+  [
+   "active",
+   null,
+   "SELECT feature_column, version, left(misuse_warning, 80) FROM public.\"Feature_Catalog\" WHERE feature_table = 'Feature_08_Group_Daily' AND is_active AND version = 'v2' ORDER BY 1"
+  ],
+  [
+   "table",
+   null,
+   "SELECT related_functions, left(substr(definition, strpos(definition, 'weights')), 120) FROM public.\"Table_Catalog\" WHERE table_name = 'Feature_08_Group_Daily'"
+  ]
+ ]
+}

@@ -13,6 +13,11 @@ indicator end to end) and §3.2 (its one-page checklist) and `LIVE_PROMOTION.md`
 switches) and §4 (the steps of a promotion). An item on the live site for the admin only follows its Part C (the
 `preview` stage, user 2026-11-23).
 
+Before adding, changing or removing an EDGE algo algorithm (the Terminal's Flow Timeline lines A1-A7: the `edge_algo_*`
+tables and functions, `apps/terminal-publisher/edge_algo.py`, `apps/edge-bff/terminal/src/app/algo/`), read `EDGE_ALGO.md`
+and update it in the same commit (user 2026-12-17: "kalo ada algo baru, might need to check it as well how to add it jadi
+gampang kalo mau tambah hal baru. buat docs mdnya as reference").
+
 Before changing the backtest (`apps/edge-bff/backtest`, `apps/backtest-worker`, `apps/edge-bff/app/backtest.py`, or the
 publisher files and terminal-api routes it reads), read `BACKTEST_END_TO_END.md` (the flow from PostgreSQL to the page)
 and `apps/edge-bff/backtest/CONTRACT.md` (its rules).
@@ -145,6 +150,29 @@ causes of ERRORS M544 (verified findings left unsolved between phases, workflow 
    the headings that say "not deployed", "on the branch" or "on the beta" with those commits; an entry with such a
    heading cites its fix's commit.
 
+## Known slop
+
+User decision 2026-12-15 (EXEC-TERMINAL-REFINE R2; defaults UD284, given with "Go gelombang 1"): "Arahnya adalah ketika
+lets say AI done sudah buat sesuatu, (if user requests) main agents can refer to this document first untuk checking KNOWN
+SLOP dan berdawarkan KNOWN SLOP ini maka main agent akan benchmark apakah slop2 ini ada di sesuatu yang baru di build tadi.
+Sebelum masuk ke main checking oleh subagents. ... Agents MD harus mention dokumen ini dan MEWAJIBKAN untuk dibaca untuk
+slop dihindari (if user requests ask for a check) dan WAJIB agar dokumen ini diupdate terus ketika ada slop2 baru." and
+"kalo bisa SS dll juga buat referensi, kode juga dll".
+
+`docs/known-slop/` holds every defect a checker or the user found and confirmed, by class (`KNOWN_SLOP.md`: what it looks
+like, why it happens, how to measure it, its ERRORS ids and ledger keys, code and pictures), the checklist derived from it
+(`CHECKLIST.md`) and a browser probe that measures the UI classes on any page (`probe/slop_probe.mjs`).
+- **Mandatory before a check the user asks for** (a check round of sub-agents, a re-check, "cek"): the main agent reads
+  `KNOWN_SLOP.md`, runs `CHECKLIST.md` on what was just built (the probe at the design system's widths first), fixes what it
+  finds, and only then starts the sub-agents' check, giving them the checklist. Its report says, per checklist line, pass,
+  fail (fixed in which commit) or not applicable, with the evidence.
+- **Mandatory update for every new slop**, found by a checker or by the user, in the same task as its ERRORS entry: its
+  class (a new class adds its `### KS-nn` section, its checklist line and, where it can be measured without knowing the
+  page, a probe kind with its fixture pair), its row in the index (the ERRORS id with its classes, or the ledger key of a
+  checker's finding without an ERRORS entry), and a picture where it helps (crops of the fixture only: no market data).
+  `docs/known-slop/README.md` says how. `scripts/tests/test_known_slop.py` (`.github/workflows/records-status.yml`) fails
+  when an ERRORS entry found or confirmed by a checker, or a checker's ledger row, is not catalogued.
+
 ## Questions to the user
 
 User decision 2026-11-05: "Tolong update memori. Untuk setiap pertanyaan, harus dikasih konteksnya dulu." Every
@@ -244,6 +272,16 @@ A question that only makes sense to someone who has read the earlier turns or EX
      every panel, decision 8). No formula
      lives in the database, so there is no daily check on dev (as for the Watchlist). The contract the page reads is
      `verification/leaderboard/CONTRACT.md`.
+   - Access rights (user decision 2026-12-15, EXEC-SYNC-15DES: "kalau bisa ini terus kita simpan dan perlu diupdate agar
+     kita tahu hak akses setiap paket ada apa saja"): `ACCESS_MATRIX.md` says what each kind of user (not signed in, Free,
+     Paid, admin) may open on the live site: the rights the user decided (written by hand), the rights now (generated)
+     and the differences. Read it before changing a plan, a capability, a tab's stage, `principal.BETA_ONLY_PAGES`, or
+     what a page shows a visitor or a Free account. Such a change updates it in the same commit: when a plan or a
+     capability changed, `EDGE_WRITE_PLAN_RIGHTS=1 pytest apps/edge-bff/tests/test_plan_rights_snapshot.py` (rewrites
+     `verification/records/plan_rights.json` from the migrated test database), then
+     `python3 scripts/access_matrix_doc.py --write`, then its hand-written sections 1 and 3. A right the user decided
+     changes only with the user's words; a difference from the decided rights is listed in its section 3 and told to
+     the user. `scripts/tests/test_access_matrix_doc.py` and `tests/test_plan_rights_snapshot.py` fail when it is stale.
    - EDGE page performance (user 2026-12-06: "ok, setuju buat PAGE_PERFORMANCE.md"; budgets adopted "Oke, kalau gitu"): a
      new or changed EDGE page follows `PAGE_PERFORMANCE.md` (its rules, its budgets, its checks and the new page's
      checklist): data prepared by the publisher or a worker, view changes that redraw only what changed, long lists
@@ -356,14 +394,43 @@ Before asking, read what is already waiting: a deployment of another session in 
 when its CI turns green (`railway deployment list`), and is named in the question. The session branch is pushed
 freely: no service deploys from it. A scheduled cron run and the user's own Telegram buttons are not deploys.
 
+Sync before every push or deploy to `main` or `live` (the user 2026-12-16: "tambah aturan di agents md push/ deploy ke
+main atau live harus terlebih dahulu di dahului dengan sync dengan konrisi latest commit main/ live di backend."). Other
+sessions push `main` and upload services while a session works (2026-12-16: `main` moved to `cbdf6e02` and terminal-api
+was uploaded during EXEC-SYNC-15DES, neither recorded when read). So before asking for the deploy, and again right
+before running it:
+1. `git fetch origin main live`. Merge the latest `origin/main` into the session branch (`git merge`; never a rebase or a
+   force push over another session's commits; a conflict is resolved keeping both sides, an id taken twice renumbered).
+   A move of `live` targets a commit that contains `origin/live` (a fast-forward only).
+2. Read what runs now: the beta's and the live site's `/version`, and the latest deployment of each service the push or
+   upload reaches (`railway deployment list`: SUCCESS, WAITING, BUILDING). Compare them with `origin/main`,
+   `origin/live` and `verification/records/deployed_commits.json`. A deploy another session made and did not record is
+   named in the question and recorded with this deploy.
+3. Run the targeted tests on the merged result, not on the branch as it was before the merge.
+4. Push as a fast-forward of the head just fetched. If the remote moved after the user's confirmation, sync again; when
+   the new commits change which services deploy or what the live site sees, tell the user before pushing.
+A CLI upload of a shared service (terminal-api, a worker) is made from a commit that contains the latest `origin/main`,
+never from an older branch state.
+
 Wait for CI (user decision 2026-11-23: "Untuk live dan beta matikan wait for CI. Kamu tetap lihat hasil CI dan lapor kalau
 merah. Akan kita buat wait for CI ini aktif untuk live ketika dekat2 launch."): edge-bff, edge-bff-live and screener-worker
 deploy without waiting for GitHub Actions (`.railway/railway.ts` `checkSuites: false`; the user switched it in the
-dashboard, ERRORS M514). CI still runs on every push. After every push to `main` or `live` the agent reads that commit's
-runs to their end and tells the user at once when one is red, with what failed and a proposal (a fix, or a rollback to
-the deployment RAILWAY_CHANGELOG names). Wait for CI comes back on edge-bff-live near the launch (EXEC-MU-ACCOUNTS,
-Carried open parts). A change of Wait for CI updates this paragraph, `LIVE_PROMOTION.md` and
+dashboard, ERRORS M514). CI still runs on every push. Wait for CI comes back on edge-bff-live near the launch
+(EXEC-MU-ACCOUNTS, Carried open parts). A change of Wait for CI updates this paragraph, `LIVE_PROMOTION.md` and
 `INDICATOR_BETA_TO_LIVE.md` (Part A step 11) in the same commit.
+
+CI runs in parallel; the agent does not stop for it (the user 2026-12-16: "Catat ini di agents md terkait pengecekan CI. Sudah di note lebih dari 10x. Deploy tidak menunggu ci, ci berjalan pararel dan hasilnya di cek. Fokus building. Baru once done sampai akhir pengecekan ci. Ini ibarat kita berhenti di tiap belokan." The same rule, said before: 2026-12-06 "deploy
+tidak perlu menunggu ci hijau tapi Ci tetap di monitor apabila merah"; 2026-12-16 "Menunggu result CI tidak harus
+dilakukan untuk mengizinkan deployment"; ERRORS M812):
+- No deploy, upload, push, report or next build step waits for a CI run, on any service or site (`live` included, a CLI
+  upload included). The agent never sleeps, polls or waits on CI between steps; it goes on building.
+- CI is read once, at the end of the work the user asked for (all of it built, deployed and recorded): every run of
+  every commit pushed to `main` or `live` in that work, to its end. Each red run is reported with what failed and a
+  proposal (a fix, or a rollback to the deployment RAILWAY_CHANGELOG names), and fixed in the same work. Work only on
+  the session branch has no CI watch at all.
+- A result already known when a step comes (a red run seen in passing, without waiting) is used: a red run on the
+  commit about to be deployed is named in the question for that deploy, with its fix. A guide or README that still
+  makes a green run a condition of a step is out of date: this paragraph wins, and the guide is corrected.
 
 ## The live site
 
@@ -386,9 +453,11 @@ admin only, every feature first) and the live site (`edge-bff-live`, app.edgefin
   Since 2026-11-23 (the user: "Cabut tes penjaga lab") a new catalog item may enter at `lab` (the beta only):
   indicators by `INDICATOR_BETA_TO_LIVE.md` (a Flow indicator by its section "A lab Flow indicator", since 2026-11-23);
   Screener metrics and presets as data. A candle pattern may not be lab yet (`tests/test_releases.py` `LAB_KIND_HELD`:
-  not dry-run), nor a tab (`tests/test_live_switch.py` `LAB_TAB_HELD_UNTIL`: its rail entry is not served by the
-  server yet); those enter as `released` only with the user's go, or stay off `main`. An item no worker gates by id, or one the shipped code names,
-  is never lab. A new tab is its own `<tab>-app`.
+  not dry-run); it enters as `released` only with the user's go, or stays off `main`. Since 2026-12-17 a tab may be lab
+  (EXEC-CHART-PATTERNS CP53 B, the user: "membangun dukungan tab lab dulu"): it is declared in
+  `apps/edge-bff/catalog/lab_tabs.json`, the server hands its rail entry only to the principals holding it (the admin on
+  the beta), and no public shell file names it (LIVE_PROMOTION.md §3). An item no worker gates by id, or one the shipped
+  code names, is never lab. A new tab is its own `<tab>-app`.
   `tests/test_live_switch.py` fails when a capability tab or a page of the shell has no entry. Migrations stay
   expand-only while the live site runs older code on the shared database.
 - Connecting a repository or changing a deploy trigger is an account action the session's project token may not do

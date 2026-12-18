@@ -307,7 +307,9 @@ sheets). `FORMULAS.md` next to it states every formula and the shared convention
   - Thresholds compare with an equality tolerance through `atLeast`, `atMost` and `above` (M310).
   - The Screener and the Backtest can call the same module on the same rows.
 - **Registry:** `src/data/flowRegistry.json`, generated from the spreadsheet by `scripts/build_flow_registry.py`.
-  `--check` fails when the two drift apart.
+  `--check` fails when the two drift apart. The same script writes `src/data/flowTexts.json` (EXEC-TERMINAL-REFINE R7):
+  each indicator's list line and its "Arti angka ini" templates, with how the dialog reads it; `src/data/flowMeaning.ts`
+  fills them from the dialog's choices, the latest value and `calc/flow.ts` `flowFacts` (the brokers the value reads).
 - **Data path:** the worker (`data/worker.ts` `flowRowsOf`) sends the broker rows of the chart's candles as typed arrays
   (`FlowRows`). A broker session on a date without a price candle is on no candle (M238).
 - **Page:** `src/app/flowIndicators.ts` turns the registry into indicator definitions of the generic engine

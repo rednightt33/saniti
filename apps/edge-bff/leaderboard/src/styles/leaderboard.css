@@ -146,6 +146,28 @@ svg{flex:none}
 /* the selected day (CHART_INTERACTIONS.md C6): a light yellow band (its colour C6's own, drawn by charts.ts) and a dotted line */
 .sess .dsl{stroke:var(--text-2);stroke-width:1;stroke-dasharray:1 3}
 .kpis3,.kpis4{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
+/* EXEC-REFINE-17DEC RF15 A2 (UD407): p1's and b1's tiles, on the card and in the window: design-system KPI tiles (cards.ts tiles):
+   the period and its words, the figure at 20 px, b1's share line, a percentile line 0-100 with ticks at 10 and 90 and a dot */
+.kt3 .kt{border:1px solid var(--border);border-radius:var(--r-lg);padding:10px;display:flex;flex-direction:column;gap:3px;min-width:0;container-type:inline-size}
+.kt3 .lb{font-size:var(--fs-12);color:var(--text-3);font-weight:var(--fw-medium);line-height:16px}
+.kt3 .lb b{color:var(--text-2);font-weight:var(--fw-semibold);margin-right:4px}
+.kt3 .v{font-size:20px;font-weight:var(--fw-semibold);line-height:24px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kt3 .s{font-size:var(--fs-12);color:var(--text-3);line-height:16px}
+.kt3 .pb{position:relative;display:block;height:4px;border-radius:2px;background:var(--border);margin:auto 0 2px;flex:none}
+.kt3 .v+.pb,.kt3 .s+.pb{margin-top:8px}
+.kt3 .pb i{position:absolute;top:-2px;width:1px;height:8px;background:var(--text-3)}
+.kt3 .pb u{position:absolute;top:-3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--text);border:2px solid var(--surface);box-sizing:border-box}
+.kt3 .pl{font-size:11px;color:var(--text-3);line-height:15px;white-space:nowrap}
+/* the final mockup's one line (A2; the user 2026-12-17, "1:1 dengan mockup"): where "of the past year" does not fit on the
+   line, the tile drops those words (its title keeps the sentence) instead of a second line; L7: never cut. The tile's side
+   padding is 10 px so the sentence fits whole at 1440 px in the EDGE shell (its 56 px rail, which the mockup left out) */
+@container (max-width:153px){.kt3 .pl .w2{display:none}}   /* the sentence is 153.3 px at 11 px Inter */
+.kt3 .pl em{font-style:normal;color:var(--text-2);font-weight:var(--fw-semibold)}
+/* a narrow tile (a card of a third of the page; its content box, the query's size): the period alone ("1D", not "1D last
+   session" on two lines), then a smaller figure, so no figure is cut (L7) */
+@container (max-width:126px){.kt3 .lb .w{display:none}}
+@container (max-width:104px){.kt3 .v{font-size:16px;line-height:20px}}
+@container (max-width:86px){.kt3 .v{font-size:var(--fs-lg);line-height:18px}}
 .kpis4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .kpi{display:flex;flex-direction:column;gap:2px;min-width:0}
 .kpi b{font-size:var(--fs-lg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
@@ -259,11 +281,24 @@ body.fw-on .page{overflow:hidden}
 .fw-k .dd select{height:28px;font-size:var(--fs-12);width:auto;max-width:220px}
 .fw-c{flex:1;min-height:0;display:grid;grid-template-columns:minmax(340px,.9fr) minmax(0,1.2fr)}
 .fw-l{padding:14px 18px;min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px;border-right:1px solid var(--border);overflow:auto}
-.fw-r{padding:10px 14px;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.fw-r{padding:14px 18px 10px;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}   /* RF15 B1: its top on the left column's (14 px) */
 .fw-r .fw-tab{flex:1;min-height:0}
 .fw-tt{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:4px 2px 8px;flex-wrap:wrap}
 .fw-tt b{display:block;font-size:var(--fs-sm)}.fw-tt .fw-ts{display:block;font-size:11.5px;color:var(--text-3)}
+/* RF16: a window whose search row has no title shows the table's sort note there, centred on the search box */
+.fw-tt.mid{align-items:center}.fw-ns{min-width:0;flex:1 1 auto}.fw-ns .tnote{padding:0 2px}
+/* EXEC-REFINE-17DEC RF15 B1 (UD407): a window's table head is the standard one, its top on the left column's: no line above it,
+   one line under it, 10 px cell padding, the grey label (ink while sorted) and a small sort mark */
+.fw .tw{border-top:0}
+.fw .tbl.lbt th,.fw .tbl.lbt td{padding:0 10px}
+.fw .tbl.lbt th{color:var(--text-3);font-weight:var(--fw-medium);border-bottom:1px solid var(--border)}
+.fw .tbl.lbt th[aria-sort=ascending],.fw .tbl.lbt th[aria-sort=descending]{color:var(--text)}
+.fw .tbl.lbt th .ar{font-size:9px;vertical-align:1px;margin-left:2px}
 .fw-dist{flex:none;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+/* EXEC-TERMINAL-REFINE R17: the table's search and "Enlarge table" on one row at the right of its title (the Sector windows'
+   .xv-tbh); enlarged, the chart is not drawn and the table fills the right panel (.fw-r.tfull) */
+.fw-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;min-width:0;max-width:100%}
+.fw-tools .fw-big{height:28px;white-space:nowrap;flex:none}
 .fw-dt b{font-size:var(--fs-sm)}.fw-dt span{display:block;font-size:11.5px;color:var(--text-3)}
 .dist{position:relative;height:172px;cursor:crosshair;user-select:none;-webkit-user-select:none}   /* + the rank axis and its chip below the plot (UI-ENHANCE-BATCH 1) */
 .dist .bup{fill:var(--up)}.dist .bdn{fill:var(--down)}.dist .bmu{fill:var(--lb-dim)}
@@ -296,12 +331,9 @@ body.fw-on .page{overflow:hidden}
 .pkb2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px}
 .pk-all{display:flex;align-items:center;gap:6px;font-size:var(--fs-12);margin:8px 0 4px}
 .pk-list{height:280px;overflow:auto;border:1px solid var(--border);border-radius:var(--r-md)}
-.pk-r{display:grid;grid-template-columns:16px 30px minmax(0,1fr);grid-template-rows:auto auto;column-gap:8px;align-items:center;padding:4px 8px;font-size:var(--fs-12);cursor:pointer}
+/* EXEC-TERMINAL-REFINE R9 (option 1): a broker row is the shared one (shared/broker-row.css .brow, two columns .brow-grid) */
+.pk-r{cursor:pointer}
 .pk-r:hover{background:var(--hover)}
-.pk-r .mut{grid-column:3;font-size:11px}
-.pk-r input{accent-color:var(--text);margin:0}
-.pk-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bc{font-weight:var(--fw-bold)}.bc.f{color:var(--blue)}.bc.d{color:var(--text)}
 .pk-ah{display:flex;justify-content:space-between;align-items:center;font-size:var(--fs-12);margin-bottom:6px}
 .pk-added{display:flex;flex-wrap:wrap;gap:6px}
 .chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 4px 0 8px;border:1px solid var(--border);border-radius:var(--r-pill);font-size:var(--fs-12);font-weight:var(--fw-medium)}

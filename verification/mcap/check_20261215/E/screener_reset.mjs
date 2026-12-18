@@ -1,0 +1,24 @@
+/* Agent E: do Reset universe (More filters), Clear all (active filters row) and the page's Reset clear the Market cap filter and its fields? */
+import { chromium, SHOTS } from './lib.mjs';
+import { serve } from '/home/user/saniti/apps/edge-bff/screener/tests/smoke/serve.mjs';
+const srv = await serve('dist-smoke-e');
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport:{ width:1440, height:950 } });
+const page = await ctx.newPage(); page.setDefaultTimeout(8000);
+await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\/|\/fonts\/[A-Za-z0-9-]+\.css$/, r => r.fulfill({ status:200, contentType:'text/css', body:'' }));
+const load = async () => { await page.goto(`${srv.origin}/screener-app/?mcap=1`); await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('scr.')) localStorage.removeItem(k) }); await page.goto(`${srv.origin}/screener-app/?mcap=1`); await page.waitForSelector('#app[data-boot="results"]') };
+const state = async l => console.log(l, JSON.stringify({ qf: (await page.locator('#cardU .qf:has-text("Market Cap")').innerText()).replace(/\s+/g, ' '), count: await page.locator('#uCount b').innerText(), capIcon: await page.locator('#uChips .ficon:has-text("Cap")').count(), capOn: await page.locator('#uChips .ficon:has-text("Cap")').evaluate(e => e.className).catch(() => null) }));
+await load(); await page.click('#cardU [data-qf="cap"]'); await page.locator('.drawer .dsec[data-k="cap"] [data-capb="Mid"]').click(); await page.waitForTimeout(300); await state('Mid on');
+await page.locator('.drawer', { hasText: 'Reset universe' }).locator('text=Reset universe').click(); await page.waitForTimeout(400); await state('after Reset universe');
+console.log('fields after reset', await page.locator('.drawer .dsec[data-k="cap"] [data-u="capmin"]').inputValue().catch(() => 'n/a'), await page.locator('.drawer .dsec[data-k="cap"] [data-u="capmax"]').inputValue().catch(() => 'n/a'), await page.locator('.drawer .dsec[data-k="cap"] [data-capb][aria-pressed="true"]').count().catch(() => 'n/a'));
+await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+await load(); await page.click('#cardU [data-qf="cap"]'); await page.locator('.drawer .dsec[data-k="cap"] [data-capb="Mid"]').click(); await page.waitForTimeout(300); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+await page.locator('#cardU').locator('text=Clear all').first().click(); await page.waitForTimeout(400); await state('after Clear all');
+await page.click('#cardU [data-qf="cap"]'); await page.waitForTimeout(300);
+console.log('fields after Clear all', await page.locator('.drawer .dsec[data-k="cap"] [data-u="capmin"]').inputValue(), await page.locator('.drawer .dsec[data-k="cap"] [data-u="capmax"]').inputValue(), await page.locator('.drawer .dsec[data-k="cap"] [data-capb][aria-pressed="true"]').count());
+await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+await load(); await page.click('#cardU [data-qf="cap"]'); await page.locator('.drawer .dsec[data-k="cap"] [data-capb="Mid"]').click(); await page.waitForTimeout(300); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+await page.click('[data-act="reset"], button:has-text("Reset"):not(:has-text("universe"))').catch(e => console.log('reset click failed', e.message.split('\n')[0])); await page.waitForTimeout(500);
+await page.screenshot({ path:`${SHOTS}/E-screener-after-page-reset-1440.png` });
+await state('after page Reset');
+await b.close(); await srv.close();

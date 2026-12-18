@@ -19,6 +19,45 @@
 "w": 2,
 "rule": "solid:auto",
 "cond": ""
+},
+{
+"k": "smooth_ma",
+"label": "Smoothing MA",
+"r": "line",
+"role": "numeric_line",
+"vis": false,
+"w": 1,
+"rule": "solid:auto",
+"cond": "A moving average of the SMA line (Smoothing Type over Smoothing Length).",
+"colors": [
+"#f7a600"
+]
+},
+{
+"k": "smooth_upper",
+"label": "Smoothing BB Upper",
+"r": "line",
+"role": "boundary_line",
+"vis": false,
+"w": 1,
+"rule": "solid:auto",
+"cond": "Smoothing MA plus Smoothing BB StdDev times the standard deviation of the SMA line over Smoothing Length.",
+"colors": [
+"#4caf50"
+]
+},
+{
+"k": "smooth_lower",
+"label": "Smoothing BB Lower",
+"r": "line",
+"role": "boundary_line",
+"vis": false,
+"w": 1,
+"rule": "solid:auto",
+"cond": "Smoothing MA minus Smoothing BB StdDev times the standard deviation of the SMA line over Smoothing Length.",
+"colors": [
+"#4caf50"
+]
 }
 ],
 "params": [
@@ -48,6 +87,57 @@
 "ohlc4"
 ],
 "hint": "Bar price source"
+},
+{
+"k": "ma_type",
+"label": "Smoothing Type",
+"type": "enum",
+"def": "SMA",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"SMA",
+"EMA",
+"WMA",
+"RMA",
+"VWMA"
+],
+"hint": "Moving average of the line (TradingView's smoothing)",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
+},
+{
+"k": "ma_length",
+"label": "Smoothing Length",
+"type": "integer",
+"def": 14,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "Bars of the smoothing average and its bands",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
+},
+{
+"k": "bb_mult",
+"label": "Smoothing BB StdDev",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.0001,
+"max": 50,
+"step": 0.1,
+"hint": "Width of the bands around the smoothing average, in standard deviations",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
 }
 ],
 "guides": [],
@@ -77,6 +167,45 @@
 "w": 2,
 "rule": "solid:auto",
 "cond": ""
+},
+{
+"k": "smooth_ma",
+"label": "Smoothing MA",
+"r": "line",
+"role": "numeric_line",
+"vis": false,
+"w": 1,
+"rule": "solid:auto",
+"cond": "A moving average of the EMA line (Smoothing Type over Smoothing Length).",
+"colors": [
+"#f7a600"
+]
+},
+{
+"k": "smooth_upper",
+"label": "Smoothing BB Upper",
+"r": "line",
+"role": "boundary_line",
+"vis": false,
+"w": 1,
+"rule": "solid:auto",
+"cond": "Smoothing MA plus Smoothing BB StdDev times the standard deviation of the EMA line over Smoothing Length.",
+"colors": [
+"#4caf50"
+]
+},
+{
+"k": "smooth_lower",
+"label": "Smoothing BB Lower",
+"r": "line",
+"role": "boundary_line",
+"vis": false,
+"w": 1,
+"rule": "solid:auto",
+"cond": "Smoothing MA minus Smoothing BB StdDev times the standard deviation of the EMA line over Smoothing Length.",
+"colors": [
+"#4caf50"
+]
 }
 ],
 "params": [
@@ -106,6 +235,57 @@
 "ohlc4"
 ],
 "hint": "Bar price source"
+},
+{
+"k": "ma_type",
+"label": "Smoothing Type",
+"type": "enum",
+"def": "SMA",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"SMA",
+"EMA",
+"WMA",
+"RMA",
+"VWMA"
+],
+"hint": "Moving average of the line (TradingView's smoothing)",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
+},
+{
+"k": "ma_length",
+"label": "Smoothing Length",
+"type": "integer",
+"def": 14,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "Bars of the smoothing average and its bands",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
+},
+{
+"k": "bb_mult",
+"label": "Smoothing BB StdDev",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.0001,
+"max": 50,
+"step": 0.1,
+"hint": "Width of the bands around the smoothing average, in standard deviations",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
 }
 ],
 "guides": [],
@@ -858,6 +1038,45 @@
 "w": 2,
 "rule": "single_line",
 "cond": ""
+},
+{
+"k": "smooth_ma",
+"label": "Smoothing MA",
+"r": "line",
+"role": "numeric_line",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "A moving average of the RSI line (Smoothing Type over Smoothing Length).",
+"colors": [
+"#f7a600"
+]
+},
+{
+"k": "smooth_upper",
+"label": "Smoothing BB Upper",
+"r": "line",
+"role": "boundary_line",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "Smoothing MA plus Smoothing BB StdDev times the standard deviation of the RSI line over Smoothing Length.",
+"colors": [
+"#4caf50"
+]
+},
+{
+"k": "smooth_lower",
+"label": "Smoothing BB Lower",
+"r": "line",
+"role": "boundary_line",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "Smoothing MA minus Smoothing BB StdDev times the standard deviation of the RSI line over Smoothing Length.",
+"colors": [
+"#4caf50"
+]
 }
 ],
 "params": [
@@ -887,6 +1106,57 @@
 "ohlc4"
 ],
 "hint": "Bar price source"
+},
+{
+"k": "ma_type",
+"label": "Smoothing Type",
+"type": "enum",
+"def": "SMA",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"SMA",
+"EMA",
+"WMA",
+"RMA",
+"VWMA"
+],
+"hint": "Moving average of the line (TradingView's smoothing)",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
+},
+{
+"k": "ma_length",
+"label": "Smoothing Length",
+"type": "integer",
+"def": 14,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "Bars of the smoothing average and its bands",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
+},
+{
+"k": "bb_mult",
+"label": "Smoothing BB StdDev",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.0001,
+"max": 50,
+"step": 0.1,
+"hint": "Width of the bands around the smoothing average, in standard deviations",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
 }
 ],
 "guides": [
@@ -1275,6 +1545,45 @@
 "w": 2,
 "rule": "single_line",
 "cond": ""
+},
+{
+"k": "smooth_ma",
+"label": "Smoothing MA",
+"r": "line",
+"role": "numeric_line",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "A moving average of the CCI line (Smoothing Type over Smoothing Length).",
+"colors": [
+"#f7a600"
+]
+},
+{
+"k": "smooth_upper",
+"label": "Smoothing BB Upper",
+"r": "line",
+"role": "boundary_line",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "Smoothing MA plus Smoothing BB StdDev times the standard deviation of the CCI line over Smoothing Length.",
+"colors": [
+"#4caf50"
+]
+},
+{
+"k": "smooth_lower",
+"label": "Smoothing BB Lower",
+"r": "line",
+"role": "boundary_line",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "Smoothing MA minus Smoothing BB StdDev times the standard deviation of the CCI line over Smoothing Length.",
+"colors": [
+"#4caf50"
+]
 }
 ],
 "params": [
@@ -1297,6 +1606,57 @@
 "min": 0,
 "step": 0.001,
 "hint": "CCI normalizing constant"
+},
+{
+"k": "ma_type",
+"label": "Smoothing Type",
+"type": "enum",
+"def": "SMA",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"SMA",
+"EMA",
+"WMA",
+"RMA",
+"VWMA"
+],
+"hint": "Moving average of the line (TradingView's smoothing)",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
+},
+{
+"k": "ma_length",
+"label": "Smoothing Length",
+"type": "integer",
+"def": 14,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "Bars of the smoothing average and its bands",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
+},
+{
+"k": "bb_mult",
+"label": "Smoothing BB StdDev",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.0001,
+"max": 50,
+"step": 0.1,
+"hint": "Width of the bands around the smoothing average, in standard deviations",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
 }
 ],
 "guides": [
@@ -2677,6 +3037,45 @@
 "w": 2,
 "rule": "single_line",
 "cond": ""
+},
+{
+"k": "smooth_ma",
+"label": "Smoothing MA",
+"r": "line",
+"role": "numeric_line",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "A moving average of the OBV line (Smoothing Type over Smoothing Length).",
+"colors": [
+"#f7a600"
+]
+},
+{
+"k": "smooth_upper",
+"label": "Smoothing BB Upper",
+"r": "line",
+"role": "boundary_line",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "Smoothing MA plus Smoothing BB StdDev times the standard deviation of the OBV line over Smoothing Length.",
+"colors": [
+"#4caf50"
+]
+},
+{
+"k": "smooth_lower",
+"label": "Smoothing BB Lower",
+"r": "line",
+"role": "boundary_line",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "Smoothing MA minus Smoothing BB StdDev times the standard deviation of the OBV line over Smoothing Length.",
+"colors": [
+"#4caf50"
+]
 }
 ],
 "params": [
@@ -2687,6 +3086,57 @@
 "def": "none",
 "ev": "NOT_APPLICABLE",
 "hint": "No native length/multiplier for cumulative formula; display controlled separately"
+},
+{
+"k": "ma_type",
+"label": "Smoothing Type",
+"type": "enum",
+"def": "SMA",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"SMA",
+"EMA",
+"WMA",
+"RMA",
+"VWMA"
+],
+"hint": "Moving average of the line (TradingView's smoothing)",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
+},
+{
+"k": "ma_length",
+"label": "Smoothing Length",
+"type": "integer",
+"def": 14,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "Bars of the smoothing average and its bands",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
+},
+{
+"k": "bb_mult",
+"label": "Smoothing BB StdDev",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.0001,
+"max": 50,
+"step": 0.1,
+"hint": "Width of the bands around the smoothing average, in standard deviations",
+"of": [
+"smooth_ma",
+"smooth_upper",
+"smooth_lower"
+]
 }
 ],
 "guides": [],
@@ -4737,6 +5187,26 @@
 "label": "Bullish (HH + HL)"
 }
 ]
+},
+{
+"k": "confirmed_high",
+"label": "Confirmed Swing High",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 on the session a swing high is confirmed."
+},
+{
+"k": "confirmed_low",
+"label": "Confirmed Swing Low",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 on the session a swing low is confirmed."
 }
 ],
 "params": [
@@ -4994,5 +5464,1582 @@
 "info": "FA = volume dibagi (harga close ÷ pembagi) pangkat tiga, dikali 100 juta, dengan garis rata-rata 55. Bar oranye saat lonjakan menurut metode terpilih: FA di atas 3 kali rata-ratanya, z-score volume 60 hari di atas 2 (bawaan), atau keduanya. Harga hanya pengganti jumlah transaksi; Alpha Block Frequency Anomaly (Flow) memakai jumlah transaksi sebenarnya. Terjemahan skrip Pine user 'Nic - AHP Frequency Analyzer V2'.",
 "display": "Histogram FA abu-abu dan oranye, garis rata-rata merah di panel terpisah",
 "position": "Separate indicator pane"
+},
+{
+"id": "I63",
+"cat": "Momentum",
+"collections": [
+"Alpha"
+],
+"name": "Alpha Stochastic",
+"key": "alpha_stochastic",
+"short": "Alpha Stochastic",
+"req": "C",
+"zone": "panel",
+"unit": "oscillator",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "wt1",
+"label": "WT1 (Fast)",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "EMA of (close - EMA(close, 5 x tuner)) / (0.015 x EMA of its absolute value), over 10 x tuner.",
+"colors": [
+"#00bcd4"
+],
+"palette": [
+"#00bcd4",
+"#9c27b0",
+"#ffeb3b",
+"#2962ff",
+"#f23645"
+],
+"paletteFrom": "wt1_color",
+"paletteLabels": [
+"Normal",
+"WT1/WT2 cross in the middle zone",
+"Weakening in a zone",
+"Turning in a zone",
+"In a zone"
+]
+},
+{
+"k": "wt2",
+"label": "WT2 (Signal)",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "3-session SMA of WT1.",
+"colors": [
+"#ffeb3b"
+],
+"palette": [
+"#ffeb3b",
+"#f23645"
+],
+"paletteFrom": "wt2_color",
+"paletteLabels": [
+"Inside the zones",
+"At or beyond Overbought / Oversold"
+]
+},
+{
+"k": "ob",
+"label": "Overbought",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "The Overbought Level parameter.",
+"colors": [
+"#f23645"
+],
+"alpha": 0.4
+},
+{
+"k": "os",
+"label": "Oversold",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "The Oversold Level parameter.",
+"colors": [
+"#4caf50"
+],
+"alpha": 0.4
+},
+{
+"k": "middle",
+"label": "Middle",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "(Overbought + Oversold) / 2.",
+"colors": [
+"#9c27b0"
+],
+"alpha": 0.3,
+"lineStyle": "Dashed"
+},
+{
+"k": "wt1_color",
+"label": "WT1 colour",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "0 aqua, 1 purple (a WT1/WT2 cross between Oversold and Overbought), 2 yellow, 3 blue, 4 red, as the Pine colours WT1."
+},
+{
+"k": "wt2_color",
+"label": "WT2 colour",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 red (WT2 at or beyond Overbought / Oversold), 0 yellow."
+},
+{
+"k": "cross_ob",
+"label": "WT1 Cross Overbought",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when WT1 crosses the Overbought level, either way (Pine ta.cross)."
+},
+{
+"k": "cross_ob_up",
+"label": "WT1 Cross Overbought (up)",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when WT1 crosses above the Overbought level."
+},
+{
+"k": "cross_ob_down",
+"label": "WT1 Cross Overbought (down)",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when WT1 crosses below the Overbought level."
+},
+{
+"k": "cross_os",
+"label": "WT1 Cross Oversold",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when WT1 crosses the Oversold level, either way."
+},
+{
+"k": "cross_os_up",
+"label": "WT1 Cross Oversold (up)",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when WT1 crosses above the Oversold level."
+},
+{
+"k": "cross_os_down",
+"label": "WT1 Cross Oversold (down)",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when WT1 crosses below the Oversold level."
+},
+{
+"k": "x_above_ob",
+"label": "WT1-WT2 Cross Above OB",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when WT1 crosses WT2, either way, with both above Overbought."
+},
+{
+"k": "x_above_ob_up",
+"label": "WT1-WT2 Cross Above OB (WT1 up)",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when WT1 crosses above WT2 with both above Overbought."
+},
+{
+"k": "x_above_ob_down",
+"label": "WT1-WT2 Cross Above OB (WT1 down)",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when WT1 crosses below WT2 with both above Overbought."
+},
+{
+"k": "x_below_os",
+"label": "WT1-WT2 Cross Below OS",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when WT1 crosses WT2, either way, with both below Oversold."
+},
+{
+"k": "x_below_os_up",
+"label": "WT1-WT2 Cross Below OS (WT1 up)",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when WT1 crosses above WT2 with both below Oversold."
+},
+{
+"k": "x_below_os_down",
+"label": "WT1-WT2 Cross Below OS (WT1 down)",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when WT1 crosses below WT2 with both below Oversold."
+},
+{
+"k": "cross_ob_or_os",
+"label": "WT1 Cross OB or OS",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when WT1 crosses the Overbought or the Oversold level."
+},
+{
+"k": "x_ob_or_os",
+"label": "WT1-WT2 Cross Above OB or Below OS",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when WT1 crosses WT2 with both above Overbought or both below Oversold."
+},
+{
+"k": "in_ob",
+"label": "WT1 Currently Overbought",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while WT1 is above the Overbought level."
+},
+{
+"k": "in_os",
+"label": "WT1 Currently Oversold",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while WT1 is below the Oversold level."
+},
+{
+"k": "in_ob_or_os",
+"label": "WT1 Currently OB or OS",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while WT1 is above Overbought or below Oversold."
+},
+{
+"k": "mid_up",
+"label": "WT1 Cross UP Middle Line",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when WT1 crosses above the middle level."
+},
+{
+"k": "mid_down",
+"label": "WT1 Cross DOWN Middle Line",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when WT1 crosses below the middle level."
+}
+],
+"params": [
+{
+"k": "show_pullback",
+"label": "Show PullBack Signals",
+"type": "boolean",
+"def": true,
+"ev": "PROPOSED_DEFAULT",
+"hint": "Kept as in the Pine script; it changes no value"
+},
+{
+"k": "pullback_tuner",
+"label": "PullBack Tuner (2-30)",
+"type": "integer",
+"def": 5,
+"ev": "PROPOSED_DEFAULT",
+"min": 2,
+"max": 30,
+"step": 1,
+"hint": "The EMA lengths are 5x and 10x the tuner"
+},
+{
+"k": "ob_level",
+"label": "Overbought Level",
+"type": "integer",
+"def": 60,
+"ev": "PROPOSED_DEFAULT",
+"min": 0,
+"max": 100,
+"step": 1
+},
+{
+"k": "os_level",
+"label": "Oversold Level",
+"type": "integer",
+"def": -60,
+"ev": "PROPOSED_DEFAULT",
+"min": -100,
+"max": 0,
+"step": 1
+}
+],
+"guides": [
+0.0
+],
+"guideStyle": {
+"color": "#787b86",
+"width": 1,
+"style": "solid"
+},
+"fill": null,
+"tip": "Osilator WaveTrend (WT1 cepat, WT2 sinyal) dengan zona Overbought dan Oversold serta garis tengah.",
+"info": "WT1 adalah jarak close dari EMA-nya dibagi rata-rata jarak absolutnya, dihaluskan dengan EMA (panjang 5x dan 10x PullBack Tuner, bawaan 25 dan 50); WT2 rata-rata 3 sesi dari WT1. Warna WT1 mengikuti Pine: ungu saat WT1 memotong WT2 di zona tengah, merah di zona OB/OS, biru saat berbalik, kuning saat berbalik dan sudah menjauh dari level. Screener dan Backtest memakai 11 alert Pine (cross OB/OS, cross WT1-WT2 di zona, posisi di zona, cross garis tengah) dengan pilihan arah. Terjemahan skrip Pine user 'Nic- Oscilator WT1 V5'.",
+"display": "Garis WT1 berwarna dan WT2 dengan level OB, OS dan tengah di panel terpisah",
+"position": "Separate indicator pane"
+},
+{
+"id": "I64",
+"cat": "Trend",
+"collections": [
+"Alpha"
+],
+"name": "Alpha Price Structure V2",
+"key": "alpha_price_structure_v2",
+"short": "Alpha Price Structure V2",
+"req": "HLC",
+"zone": "overlay",
+"unit": "price",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "break_high",
+"label": "Break Swing High (Bullish Entry)",
+"r": "marker",
+"role": "marker_dots",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "1 on the session the close crosses above the last confirmed swing high.",
+"colors": [
+"#4caf50"
+],
+"marker": {
+"shape": "arrowUp",
+"position": "aboveBar"
+}
+},
+{
+"k": "break_low",
+"label": "Break Swing Low (Bearish Entry)",
+"r": "marker",
+"role": "marker_dots",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "1 on the session the close crosses below the last confirmed swing low.",
+"colors": [
+"#f23645"
+],
+"marker": {
+"shape": "arrowDown",
+"position": "belowBar"
+}
+},
+{
+"k": "break_any",
+"label": "Any Swing Breakout",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 on a Break Swing High or a Break Swing Low."
+},
+{
+"k": "confirmed_high",
+"label": "Confirmed Swing High",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 on the session a swing high is confirmed."
+},
+{
+"k": "confirmed_low",
+"label": "Confirmed Swing Low",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 on the session a swing low is confirmed."
+},
+{
+"k": "swing_high",
+"label": "Swing High Resistance",
+"r": "line",
+"role": "numeric_line",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "The last confirmed swing high up to the session.",
+"colors": [
+"#f23645"
+],
+"alpha": 0.6,
+"step": true
+},
+{
+"k": "swing_low",
+"label": "Swing Low Support",
+"r": "line",
+"role": "numeric_line",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "The last confirmed swing low up to the session.",
+"colors": [
+"#2962ff"
+],
+"alpha": 0.6,
+"step": true
+},
+{
+"k": "developing_price",
+"label": "Developing swing price",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "The price of the swing being formed (its high or low so far)."
+},
+{
+"k": "swing_state",
+"label": "Developing swing",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "Which swing is being formed: 1 a swing high, -1 a swing low, 0 none yet.",
+"categories": [
+{
+"value": -1,
+"key": "low",
+"label": "Developing swing low"
+},
+{
+"value": 0,
+"key": "none",
+"label": "Not started"
+},
+{
+"value": 1,
+"key": "high",
+"label": "Developing swing high"
+}
+]
+},
+{
+"k": "high_unbroken",
+"label": "Swing high not broken",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while the last confirmed swing high has not been broken, 0 once it has."
+}
+],
+"params": [
+{
+"k": "smi_k_length",
+"label": "SMI K Length",
+"type": "integer",
+"def": 14,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "Window of the highest high and lowest low"
+},
+{
+"k": "smi_d_length",
+"label": "SMI D Length",
+"type": "integer",
+"def": 5,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "Both EMAs of the SMI"
+},
+{
+"k": "smi_ema_length",
+"label": "SMI EMA Length",
+"type": "integer",
+"def": 5,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "EMA of the SMI: its signal line"
+},
+{
+"k": "smi_threshold",
+"label": "SMI Threshold (±)",
+"type": "integer",
+"def": 20,
+"ev": "PROPOSED_DEFAULT",
+"min": 0,
+"max": 80,
+"step": 1,
+"hint": "A swing counts when the SMI reached this level since its last cross"
+},
+{
+"k": "one_signal_per_level",
+"label": "One Signal per Swing Level",
+"type": "boolean",
+"def": true,
+"ev": "PROPOSED_DEFAULT",
+"hint": "One breakout signal per confirmed swing level"
+}
+],
+"layers": [
+{
+"k": "swings",
+"label": "Show Confirmed Swing (Swing High, Swing Low)",
+"on": true
+},
+{
+"k": "developing",
+"label": "Show Developing Swing (Swing High*, Swing Low*)",
+"on": true
+}
+],
+"guides": [],
+"fill": null,
+"tip": "Swing high dan swing low dari persilangan SMI dengan sinyalnya, swing yang sedang terbentuk, dan sinyal Break Swing High/Low.",
+"info": "SMI (K 14, D 5) dan garis sinyalnya (EMA 5). Swing terbentuk dari persilangan SMI dengan sinyal setelah SMI mencapai ambang ±20; swing high dikonfirmasi saat swing low berikutnya muncul, dan sebaliknya. Break Swing High: close menembus swing high terakhir ke atas (satu sinyal per level bila diaktifkan); Break Swing Low sebaliknya. Label swing digambar di candle swing seperti TradingView (diketahui saat konfirmasi); Screener dan Backtest memakai hari konfirmasi. Terjemahan skrip Pine user 'Nic - HH LL V4'.",
+"display": "Label swing, label swing yang sedang terbentuk, tanda Break Swing High/Low dan level swing opsional di chart harga",
+"position": "Price chart overlay (candle pane)"
+},
+{
+"id": "I65",
+"cat": "Trend",
+"collections": [
+"Alpha"
+],
+"name": "Alpha SMA Band",
+"key": "alpha_sma_band",
+"short": "Alpha SMA Band",
+"req": "C",
+"zone": "overlay",
+"unit": "price",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "sma",
+"label": "SMA",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "SMA of close over the length.",
+"colors": [
+"#ff9800"
+]
+},
+{
+"k": "upper",
+"label": "Upper Band",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "SMA x (1 + width / 100).",
+"colors": [
+"#f23645"
+]
+},
+{
+"k": "lower",
+"label": "Lower Band",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "SMA x (1 - width / 100).",
+"colors": [
+"#4caf50"
+]
+},
+{
+"k": "distance_pct",
+"label": "Distance from SMA (%)",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "(Close - SMA) / SMA x 100."
+},
+{
+"k": "above_upper",
+"label": "Price Above Upper Band",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while the close is above the upper band."
+},
+{
+"k": "below_lower",
+"label": "Price Below Lower Band",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while the close is below the lower band."
+},
+{
+"k": "outside",
+"label": "Price Outside SMA Band",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while the close is above the upper band or below the lower band."
+},
+{
+"k": "inside",
+"label": "Price Inside SMA Band",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while the close is between the bands (bands included)."
+},
+{
+"k": "leave_up",
+"label": "Left the band upward",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when the close is above the upper band and was not on the session before."
+},
+{
+"k": "leave_down",
+"label": "Left the band downward",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when the close is below the lower band and was not on the session before."
+},
+{
+"k": "leave_any",
+"label": "Left the band",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 on either way out of the band."
+},
+{
+"k": "back_in_from_above",
+"label": "Back inside from above",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when the close is inside the band after a session above it."
+},
+{
+"k": "back_in_from_below",
+"label": "Back inside from below",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when the close is inside the band after a session below it."
+},
+{
+"k": "back_in_any",
+"label": "Back inside the band",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 on either way back into the band."
+}
+],
+"params": [
+{
+"k": "sma_length",
+"label": "SMA Length",
+"type": "integer",
+"def": 50,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1
+},
+{
+"k": "band_pct",
+"label": "Band Width (%)",
+"type": "number",
+"def": 1.0,
+"ev": "PROPOSED_DEFAULT",
+"min": 0,
+"step": 0.1,
+"hint": "Each band's distance from the SMA, in percent"
+}
+],
+"fills": [
+{
+"a": "upper",
+"b": "lower",
+"color": "#787b86",
+"opacity": 0.1
+}
+],
+"guides": [],
+"fill": null,
+"tip": "SMA dengan pita atas dan bawah berjarak persen tetap; tanda harga keluar dan kembali masuk pita.",
+"info": "SMA 50 dari close dengan pita atas dan bawah 1% dari SMA (bisa diatur), area abu-abu di antaranya. Screener dan Backtest: close di atas pita atas, di bawah pita bawah, di luar atau di dalam pita, keluar pita, kembali masuk pita dari atas atau bawah, dan menembus SMA. Terjemahan skrip Pine user 'Nic - SMA Percent Band (Adjustable)'.",
+"display": "Garis SMA oranye, pita atas merah dan pita bawah hijau dengan area abu-abu di chart harga",
+"position": "Price chart overlay (candle pane)"
+},
+{
+"id": "I66",
+"cat": "Volatility",
+"collections": [
+"Alpha"
+],
+"name": "Alpha ATR Score",
+"key": "alpha_atr_score",
+"short": "Alpha ATR Score",
+"req": "HLC",
+"zone": "panel",
+"unit": "index_0_100",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "score",
+"label": "ATR Score",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "Share of the last lookback sessions whose ATR / close is above this session's, x 100.",
+"colors": [
+"#2962ff"
+]
+},
+{
+"k": "atr_ratio_pct",
+"label": "ATR / close (%)",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "ATR (Wilder) divided by the close, in percent."
+},
+{
+"k": "upper",
+"label": "Upper Bound (Liquid)",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "The Upper Bound parameter.",
+"colors": [
+"#4caf50"
+],
+"alpha": 0.4
+},
+{
+"k": "lower",
+"label": "Lower Bound (Noisy)",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "The Lower Bound parameter.",
+"colors": [
+"#f23645"
+],
+"alpha": 0.4
+},
+{
+"k": "below_lower",
+"label": "ATR Score Currently Below Lower",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while the score is below the lower bound (noisy)."
+},
+{
+"k": "above_upper",
+"label": "ATR Score Currently Above Upper",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while the score is above the upper bound (liquid)."
+},
+{
+"k": "outside",
+"label": "ATR Score Outside Bands",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while the score is above the upper or below the lower bound."
+},
+{
+"k": "between",
+"label": "ATR Score Between Bands",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while the score is between the bounds (bounds included)."
+},
+{
+"k": "cross_up_upper",
+"label": "ATR Score Cross Above Upper",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when the score crosses above the upper bound."
+},
+{
+"k": "cross_down_lower",
+"label": "ATR Score Cross Below Lower",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when the score crosses below the lower bound."
+},
+{
+"k": "cross_any",
+"label": "ATR Score Cross Any Band",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 on a Cross Above Upper or a Cross Below Lower."
+},
+{
+"k": "cross_down_upper",
+"label": "ATR Score Cross Below Upper",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when the score crosses back below the upper bound."
+},
+{
+"k": "cross_up_lower",
+"label": "ATR Score Cross Above Lower",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when the score crosses back above the lower bound."
+}
+],
+"params": [
+{
+"k": "atr_length",
+"label": "ATR Length",
+"type": "integer",
+"def": 14,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1
+},
+{
+"k": "lookback",
+"label": "Lookback",
+"type": "integer",
+"def": 100,
+"ev": "PROPOSED_DEFAULT",
+"min": 2,
+"step": 1,
+"hint": "Sessions the ATR / close is ranked against; no score until all have a value"
+},
+{
+"k": "upper_band",
+"label": "Upper Bound (Liquid)",
+"type": "integer",
+"def": 70,
+"ev": "PROPOSED_DEFAULT",
+"min": 0,
+"max": 100,
+"step": 1
+},
+{
+"k": "lower_band",
+"label": "Lower Bound (Noisy)",
+"type": "integer",
+"def": 30,
+"ev": "PROPOSED_DEFAULT",
+"min": 0,
+"max": 100,
+"step": 1
+}
+],
+"guides": [],
+"fill": null,
+"tip": "Skor 0-100: berapa persen sesi terakhir yang rasio ATR/close-nya lebih besar dari hari ini (tinggi = tenang, rendah = bergejolak).",
+"info": "Rasio ATR 14 dibagi close dibandingkan dengan 100 sesi terakhir: skor = persentase sesi yang rasionya lebih besar dari hari ini. Skor di atas 70 (Liquid) berarti volatilitas hari ini rendah dibanding sejarahnya; di bawah 30 (Noisy) berarti tinggi. Kosong sampai 100 sesi rasio tersedia. Screener dan Backtest: posisi skor terhadap kedua batas dan persilangannya per arah. Terjemahan skrip Pine user 'Nic - ATR Score (All Alert States)'.",
+"display": "Garis skor biru dengan batas Upper dan Lower di panel terpisah",
+"position": "Separate indicator pane"
+},
+{
+"id": "I67",
+"cat": "Momentum",
+"collections": [
+"Alpha"
+],
+"name": "Alpha SMI Multitimeframe",
+"key": "alpha_smi_mtf",
+"short": "Alpha SMI MTF",
+"req": "HLC",
+"zone": "panel",
+"unit": "oscillator",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "smi1",
+"label": "SMI +1",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "SMI (%K, %D, EMA) on the SMI +1 timeframe, as of each bar's close (a lower timeframe: its last bar inside the bar).",
+"colors": [
+"#2962ff"
+]
+},
+{
+"k": "smi1_ema",
+"label": "SMI +1 EMA",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "EMA of SMI +1.",
+"colors": [
+"#2962ff"
+],
+"alpha": 0.4
+},
+{
+"k": "smi2",
+"label": "SMI +2",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "SMI on the SMI +2 timeframe.",
+"colors": [
+"#9c27b0"
+]
+},
+{
+"k": "smi2_ema",
+"label": "SMI +2 EMA",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "EMA of SMI +2.",
+"colors": [
+"#9c27b0"
+],
+"alpha": 0.4
+},
+{
+"k": "smi3",
+"label": "SMI +3",
+"r": "line",
+"role": "numeric_line",
+"vis": false,
+"w": 2,
+"rule": "single_line",
+"cond": "SMI on the SMI +3 timeframe.",
+"colors": [
+"#ff9800"
+]
+},
+{
+"k": "smi3_ema",
+"label": "SMI +3 EMA",
+"r": "line",
+"role": "numeric_line",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "EMA of SMI +3.",
+"colors": [
+"#ff9800"
+],
+"alpha": 0.4
+},
+{
+"k": "smi1_ob",
+"label": "SMI +1 Overbought",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while SMI +1 is above Overbought."
+},
+{
+"k": "smi1_os",
+"label": "SMI +1 Oversold",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while SMI +1 is below Oversold."
+},
+{
+"k": "smi1_out",
+"label": "SMI +1 OB or OS",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while SMI +1 is above Overbought or below Oversold."
+},
+{
+"k": "smi2_ob",
+"label": "SMI +2 Overbought",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while SMI +2 is above Overbought."
+},
+{
+"k": "smi2_os",
+"label": "SMI +2 Oversold",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while SMI +2 is below Oversold."
+},
+{
+"k": "smi2_out",
+"label": "SMI +2 OB or OS",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while SMI +2 is above Overbought or below Oversold."
+},
+{
+"k": "smi3_ob",
+"label": "SMI +3 Overbought",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while SMI +3 is above Overbought."
+},
+{
+"k": "smi3_os",
+"label": "SMI +3 Oversold",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while SMI +3 is below Oversold."
+},
+{
+"k": "smi3_out",
+"label": "SMI +3 OB or OS",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while SMI +3 is above Overbought or below Oversold."
+},
+{
+"k": "both_ob",
+"label": "Both SMI Overbought",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while SMI +1 and SMI +2 are both above Overbought."
+},
+{
+"k": "both_os",
+"label": "Both SMI Oversold",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while SMI +1 and SMI +2 are both below Oversold."
+},
+{
+"k": "both_out",
+"label": "Both SMI OB or OS",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while SMI +1 and SMI +2 are both outside the bounds."
+},
+{
+"k": "all_ob",
+"label": "All 3 SMI Overbought",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while the three SMI are above Overbought."
+},
+{
+"k": "all_os",
+"label": "All 3 SMI Oversold",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while the three SMI are below Oversold."
+},
+{
+"k": "all_out",
+"label": "All 3 SMI OB or OS",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while the three SMI are outside the bounds."
+},
+{
+"k": "x12_ob",
+"label": "SMI +1 cross SMI +2 ABOVE OB",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when SMI +1 crosses SMI +2, either way, with both above Overbought."
+},
+{
+"k": "x12_ob_up",
+"label": "SMI +1 cross SMI +2 ABOVE OB (up)",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when SMI +1 crosses above SMI +2 with both above Overbought."
+},
+{
+"k": "x12_ob_down",
+"label": "SMI +1 cross SMI +2 ABOVE OB (down)",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when SMI +1 crosses below SMI +2 with both above Overbought."
+},
+{
+"k": "x12_os",
+"label": "SMI +1 cross SMI +2 BELOW OS",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when SMI +1 crosses SMI +2, either way, with both below Oversold."
+},
+{
+"k": "x12_os_up",
+"label": "SMI +1 cross SMI +2 BELOW OS (up)",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when SMI +1 crosses above SMI +2 with both below Oversold."
+},
+{
+"k": "x12_os_down",
+"label": "SMI +1 cross SMI +2 BELOW OS (down)",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when SMI +1 crosses below SMI +2 with both below Oversold."
+}
+],
+"params": [
+{
+"k": "k_length",
+"label": "%K Length",
+"type": "integer",
+"def": 10,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1
+},
+{
+"k": "d_length",
+"label": "%D Length",
+"type": "integer",
+"def": 3,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "Both EMAs of the SMI"
+},
+{
+"k": "smi_ema_length",
+"label": "SMI EMA Length",
+"type": "integer",
+"def": 3,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1
+},
+{
+"k": "ob_level",
+"label": "Overbought",
+"type": "integer",
+"def": 40,
+"ev": "PROPOSED_DEFAULT",
+"min": -100,
+"max": 100,
+"step": 1
+},
+{
+"k": "os_level",
+"label": "Oversold",
+"type": "integer",
+"def": -40,
+"ev": "PROPOSED_DEFAULT",
+"min": -100,
+"max": 100,
+"step": 1
+},
+{
+"k": "tf1",
+"label": "SMI +1 Timeframe",
+"type": "enum",
+"def": "1h",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"5m",
+"15m",
+"1h",
+"4h",
+"daily"
+],
+"reads_timeframe": true,
+"hint": "A lower timeframe than the chart gives its last bar inside each bar"
+},
+{
+"k": "tf2",
+"label": "SMI +2 Timeframe",
+"type": "enum",
+"def": "4h",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"5m",
+"15m",
+"1h",
+"4h",
+"daily"
+],
+"reads_timeframe": true
+},
+{
+"k": "tf3",
+"label": "SMI +3 Timeframe",
+"type": "enum",
+"def": "daily",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"5m",
+"15m",
+"1h",
+"4h",
+"daily"
+],
+"reads_timeframe": true
+}
+],
+"fills": [
+{
+"a": "smi1",
+"color": "#f23645",
+"color2": "rgba(0,0,0,0)",
+"opacity": 0.25,
+"level": "ob_level"
+},
+{
+"a": "smi1",
+"color": "rgba(0,0,0,0)",
+"color2": "#4caf50",
+"opacity": 0.25,
+"level": "os_level"
+},
+{
+"a": "smi2",
+"color": "#880e4f",
+"color2": "rgba(0,0,0,0)",
+"opacity": 0.25,
+"level": "ob_level"
+},
+{
+"a": "smi2",
+"color": "rgba(0,0,0,0)",
+"color2": "#00897b",
+"opacity": 0.25,
+"level": "os_level"
+}
+],
+"guides": [
+0.0
+],
+"guideParams": [
+"ob_level",
+"os_level"
+],
+"guideStyle": {
+"color": "#787b86",
+"width": 1,
+"style": "solid"
+},
+"fill": null,
+"tip": "SMI di tiga timeframe sekaligus (bawaan 1h, 4h, harian) dalam satu panel, dengan batas Overbought dan Oversold.",
+"info": "SMI (%K 10, %D 3, EMA 3) dihitung di tiga timeframe pilihan (5m, 15m, 1h, 4h atau harian; bawaan 1h, 4h, harian) dan ditampilkan di chart mana pun: timeframe yang lebih besar dibaca pada bar terakhirnya yang sudah selesai, yang lebih kecil memakai bar terakhirnya di dalam candle chart. Screener dan Backtest: tiap SMI Overbought/Oversold, SMI +1 dan +2 keduanya, ketiganya, dan SMI +1 memotong SMI +2 di atas OB / di bawah OS. Terjemahan skrip Pine user 'Nic - SMI V4 (Custom Timeframe)'.",
+"display": "Tiga garis SMI dan EMA-nya dengan gradasi Overbought/Oversold di panel terpisah",
+"position": "Separate indicator pane"
+},
+{
+"id": "I68",
+"cat": "Pattern",
+"name": "Chart Patterns",
+"key": "chart_patterns",
+"terminal_only": "EXEC-CHART-PATTERNS CP55 B (the user 2026-12-17): the Pattern Scan worker scans the patterns of every stock; the Screener and the Backtest read no pattern yet, so this indicator stays a Terminal one.",
+"short": "Chart Patterns",
+"req": "HLC",
+"zone": "overlay",
+"unit": "price",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "breakout_up",
+"label": "Bullish pattern breakout",
+"r": "marker",
+"role": "marker_dots",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 on the session a bullish chart pattern (flag, triangle, double bottom, cup, base and the others of the EDGE engine) confirms its breakout with a close beyond its line, else 0.",
+"colors": [
+"#089981"
+],
+"marker": {
+"shape": "arrowUp",
+"position": "belowBar"
+}
+},
+{
+"k": "breakout_down",
+"label": "Bearish pattern breakdown",
+"r": "marker",
+"role": "marker_dots",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 on the session a bearish chart pattern confirms its breakdown with a close beyond its line, else 0.",
+"colors": [
+"#e5484d"
+],
+"marker": {
+"shape": "arrowDown",
+"position": "aboveBar"
+}
+}
+],
+"params": [
+{
+"k": "show",
+"label": "Show",
+"type": "enum",
+"def": "Recent, one per move",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Recent, one per move",
+"Active only",
+"Every pattern"
+],
+"hint": "Which patterns the chart draws; the outputs count every confirmed breakout"
+},
+{
+"k": "direction",
+"label": "Direction",
+"type": "enum",
+"def": "All",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"All",
+"Bullish",
+"Bearish"
+]
+},
+{
+"k": "textbook_only",
+"label": "Textbook only",
+"type": "boolean",
+"def": false,
+"ev": "PROPOSED_DEFAULT"
+},
+{
+"k": "profile",
+"label": "Detection profile",
+"type": "enum",
+"def": "Strict",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Strict",
+"Loose"
+]
+}
+],
+"layers": [
+{
+"k": "area",
+"label": "Pattern area",
+"on": true
+},
+{
+"k": "lines",
+"label": "Pattern lines",
+"on": true
+},
+{
+"k": "names",
+"label": "Pattern names",
+"on": true
+},
+{
+"k": "points",
+"label": "Point labels (Bottom 1, Head ...)",
+"on": true
+},
+{
+"k": "levels",
+"label": "Target and invalidation",
+"on": true
+}
+],
+"guides": [],
+"fill": null,
+"tip": "Pola chart (triangle, rectangle, double bottom, flag, cup, base dan lainnya) yang sedang terbentuk atau sudah breakout, dengan target dan invalidation.",
+"info": "Mesin pola EDGE (36 tipe) membaca candle chart ini bar demi bar. Setiap pola ditulis Potential: bentuk dari harga, bukan kepastian. Arahkan kursor ke pola untuk detailnya; klik untuk menandainya. Diuji pada 1D, 4h dan 1h; aktif di semua timeframe."
 }
 ]

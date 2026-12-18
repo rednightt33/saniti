@@ -116,7 +116,8 @@ Aturan hitung bersama (fungsi `def()`, `T/src/calc/indicators.ts:244-273`):
   `options`, `min`, `max`.
 - Nilai bawaan Flow juga menjadi `DEFAULTS` di `calc/flow.ts` (`flow.ts:569-575`). Panel Bandar membaca nilai bawaan FL24
   (`app/broker.ts:8-12`).
-- Teks tooltip: FL01–FL23 dari `PLAIN` di `build_flow_registry.py:163-187`; FL24–FL39 dari spreadsheet.
+- Teks tooltip: FL01–FL23 dari `PLAIN` di `build_flow_registry.py:163-187`; FL24–FL39 dari spreadsheet. (Sejak EXEC-TERMINAL-REFINE R7,
+  2026-12-15: semua teks dari `TEXTS` di script itu; baris daftar dan templat "Arti angka ini" ke `terminal/src/data/flowTexts.json`.)
 - `netflow` dan `netbuyline` ditulis tangan di `T/src/app/indicators.ts:153-211`, tidak ada di registry.
 - Rumus dan definisi tertulis Flow: `verification/terminal_api/flow_indicators/FORMULAS.md` bagian 3. Ada pemeriksa
   independen: `verification/terminal_api/flow_indicators/oracle/oracle.py`.
@@ -279,7 +280,7 @@ langkah 4).
 | Teks | Lokasi |
 |---|---|
 | `tip`, `info`, `display` indikator teknikal | `indRegistry.json` |
-| `tip` Flow FL01–FL23 | `PLAIN` di `scripts/build_flow_registry.py:163-187` (lalu generate) |
+| `tip` Flow FL01–FL57 | `TEXTS` di `scripts/build_flow_registry.py` (lalu generate; sejak EXEC-TERMINAL-REFINE R7, dulu `PLAIN`) |
 | `tip` Flow FL24–FL39 | `FLOW_INDICATORS_SPEC.xlsx` (lalu generate) |
 | catatan indeks dan "butuh jumlah transaksi" | `T/src/app/flowIndicators.ts:26-32,143` |
 | tab dan kalimat kartu indikator | `T/src/app/indCard.ts:24,55-78,159-209` |
@@ -364,7 +365,7 @@ Bagian ini menambah, bukan mengganti, isi di atas. Rincian keputusan: `EXEC.md`,
   Sell = Top-N penjual. FL09 memakai rank-nya sendiri (`transactionSize`).
 - **Registry Flow dibangkitkan** dari `build_spec_workbook.py` (lapisan "decisions 2026-11-05": `set_params`, `set_field`,
   baris FL40+) → `FLOW_INDICATORS_SPEC.xlsx` → `scripts/build_flow_registry.py`. `--check` sekarang dijalankan
-  `scripts/tests/test_registries_current.py`. Indikator baru wajib punya tip di `PLAIN` (generator gagal jelas bila tidak).
+  `scripts/tests/test_registries_current.py`. Indikator baru wajib punya teks di `TEXTS` (dulu `PLAIN`; generator gagal jelas bila tidak).
 - **Tampilan per garis**: output boleh punya skala kiri (`scale:'left'`) dan format sendiri (`fmt`), dipakai garis
   perubahan FL11/FL34 (poin) dan format yang bergantung pilihan (z-score, jumlah broker, rasio).
 - **Pilihan menurut data**: di indeks (IHSG) pilihan Lot tidak ditawarkan dan simpanan Lot dibaca Rupiah
@@ -409,7 +410,8 @@ Bagian ini menambah, bukan mengganti. Rincian keputusan: `EXEC.md`, EXEC-FLOW-NE
   dari kepala (`[data-drag]`), menyimpan posisi di `style.box`, dan menjalankan `data-broker` (tambah ke Broker Inventory)
   serta `data-act="view|pick"` (periode di tampilan / pilih di chart). Dicek di `look_check11.mjs`.
 - **Khusus Terminal** (user 2026-11-08 "A"): `terminal_only` pada indikator (FL49–FL52) atau parameter garis (dulu FL14 `avg`,
-  yang juga tercatat di `terminal_only_outputs`; sejak UD186 garis referensi `ref*`) membuat Screener melewatinya (`build-screener-registry.mjs`
+  yang juga tercatat di `terminal_only_outputs`; sejak UD186 garis referensi `ref*` sampai EXEC-FL-SD-REF 2026-12-15, yang
+  menjadikan pilihan garis dan angkanya syarat Screener dan Backtest; kini hanya `plot` dan `ref_color`) membuat Screener melewatinya (`build-screener-registry.mjs`
   `flowEntries`/`entryParams`). Indikator flow baru yang belum diputuskan untuk Screener diberi tanda ini; tanpa tanda dan
   tanpa baris di `flow-kinds.json`, pembuatan daftar Screener berhenti (disengaja).
 - **2026-11-08, sesudah go:** `def.endLabels` (FL51, FL52) menulis kode broker di ujung garis (primitive `EndLabels`,

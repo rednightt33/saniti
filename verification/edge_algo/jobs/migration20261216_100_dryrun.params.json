@@ -1,0 +1,48 @@
+{
+ "mode": "DRYRUN",
+ "migrations": [
+  "20261216_100_edge_algo_staged_read.sql"
+ ],
+ "probes": [
+  [
+   "functions",
+   null,
+   "SELECT p.oid::regprocedure::text, p.prosecdef, pg_get_userbyid(p.proowner), md5(pg_get_functiondef(p.oid)) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.proname IN ('refresh_edge_algo','edge_algo_ticker') ORDER BY 1"
+  ],
+  [
+   "staged_code",
+   null,
+   "SELECT position('ea_src' IN pg_get_functiondef('public.edge_algo_ticker(text, date, date)'::regprocedure)) > 0, position('c_move_max' IN pg_get_functiondef('public.edge_algo_ticker(text, date, date)'::regprocedure)) > 0, position('enable_seqscan' IN pg_get_functiondef('public.refresh_edge_algo(date, text, jsonb, text[])'::regprocedure)) > 0"
+  ],
+  [
+   "note_check",
+   null,
+   "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'edge_algo_day_note_check'"
+  ],
+  [
+   "grants",
+   null,
+   "SELECT has_function_privilege('edge_algo_refresher', 'public.refresh_edge_algo(date, text, jsonb, text[])', 'EXECUTE'), has_function_privilege('terminal_publisher_login', 'public.refresh_edge_algo(date, text, jsonb, text[])', 'EXECUTE'), has_function_privilege('public', 'public.edge_algo_ticker(text, date, date)', 'EXECUTE'), has_function_privilege('terminal_market_reader', 'public.refresh_edge_algo(date, text, jsonb, text[])', 'EXECUTE')"
+  ],
+  [
+   "catalog",
+   null,
+   "SELECT column_name, left(coalesce(definition,''), 60), left(coalesce(null_rule,''), 90) FROM public.\"Column_Catalog\" WHERE table_name = 'edge_algo_day' AND column_name IN ('ret_note','price_z10','price_z20') ORDER BY 1"
+  ],
+  [
+   "user_runs",
+   null,
+   "SELECT (SELECT count(*) FROM edge_bff.jobs WHERE state IN ('QUEUED','RUNNING','RECOVERING') AND updated_at > now() - interval '2 hours'), (SELECT count(*) FROM public.\"AI_conversation_turn\" WHERE status = 'RUNNING' AND created_at > now() - interval '2 hours')"
+  ],
+  [
+   "refresher_daily_one",
+   "edge_algo_refresher",
+   "SELECT count(*), max(milliseconds) FROM public.refresh_edge_algo(DATE '2026-12-15', 'daily', '{\"ATIC\": \"2018-06-25\"}'::jsonb, ARRAY['ATIC'])"
+  ],
+  [
+   "atic_after",
+   null,
+   "SELECT trade_date::text, ret, ret_note FROM public.edge_algo_day WHERE ticker = 'ATIC' AND trade_date BETWEEN '2018-06-22' AND '2018-06-26' ORDER BY 1"
+  ]
+ ]
+}

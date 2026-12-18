@@ -81,10 +81,20 @@ export function rows(meta: Meta, day: Day): Row[] {
 
 /* ---------- universe: every stock, or a Stockbit index or group list ---------- */
 export const ALL = 'all';
-export interface Universe { key: string; label: string; kind: string; members: Set<string> | null }
+/** `find`: more words the picker's search matches (a sector's full name and its IDX index code, RF25) */
+export interface Universe { key: string; label: string; kind: string; members: Set<string> | null; find?: string }
+/* EXEC-REFINE-17DEC RF25 (the user 2026-12-17: "index all group saat ini masih belum bisa memfilter sektor-sektor tersebut di
+   bagian market map"; UD418 "Tidak, pemilih saja"): the eleven IDX-IC sectors of the publication's meta (meta.sectors with an
+   index code, the indexes Sector Performance draws) are universes too, each the stocks whose sector it is (meta.stocks.sector); named as
+   Sector Performance names them (SHORT), found by that name, the full name or the index code. No list in the page. */
+export const SECTOR_KEY = 'sector:';
 export function universes(meta: Meta): Universe[] {
+  const bySec = new Map<string, string[]>();
+  meta.stocks.ticker.forEach((t, i) => { const s = meta.stocks.sector[i]; if (s) { const a = bySec.get(s) || []; a.push(t); bySec.set(s, a) } });
   return [{ key: ALL, label: 'All stocks', kind: 'Market', members: null },
-          ...meta.lists.map(l => ({ key: l.key, label: l.name || l.code, kind: l.kind === 'INDEX' ? 'Index' : 'Group', members: new Set(l.members) }))];
+          ...meta.lists.map(l => ({ key: l.key, label: l.name || l.code, kind: l.kind === 'INDEX' ? 'Index' : 'Group', members: new Set(l.members) })),
+          ...(meta.sectors || []).filter(s => !!s.index).map(s => ({ key: SECTOR_KEY + s.name, label: SHORT[s.name] || s.name, kind: 'Sector', members: new Set(bySec.get(s.name) || []),
+            find: [s.name, s.index || ''].join(' ') }))];
 }
 /** The default universe: the benchmark index's list (LQ45), else every stock. */
 export const defaultUniverse = (meta: Meta) => meta.lists.find(l => l.kind === 'INDEX' && l.code === meta.benchmark)?.key || ALL;
@@ -194,6 +204,10 @@ export function sectorLines(series: Series, market: string, end: number, p: Sect
   return { start, lines, market: cumulative(series.index[market] || [], start, end) };
 }
 
+/* EXEC-REFINE-17DEC RF8 (the user 2026-12-17, UD401 "2A", UD419: the Overview's Sector Performance takes the same colours): a
+   sector's colour is the design system's token named from its name, as the Sector page (sector/src/sector-colors.ts): lower case,
+   every run of other characters one hyphen; a sector without a token is grey */
+export const sectorColor = (name: string) => `var(--sec-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')},var(--text-3))`;
 export const SHORT: Record<string, string> = {
   'Basic Materials': 'Basic Mat.', 'Consumer Cyclicals': 'Cons. Cyc', 'Consumer Non-Cyclicals': 'Non-Cyc', 'Infrastructures': 'Infra',
   'Properties & Real Estate': 'Property', 'Transportation & Logistic': 'Transport', 'Healthcare': 'Health', 'Technology': 'Tech',

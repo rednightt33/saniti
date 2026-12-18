@@ -54,14 +54,15 @@ export interface Ink {
   line(x1: number, y1: number, x2: number, y2: number, o: { c: string; w?: number; dash?: number[]; op?: number }): void;
   rect(x: number, y: number, w: number, h: number, o: { fill?: string; op?: number; stroke?: string; sw?: number; rx?: number }): void;
   /** `smooth`: a curve through the points (its tension divisor, 6 for Catmull-Rom; true = 6) */
-  poly(pts: [number, number][], o: { c: string; w?: number; op?: number; smooth?: boolean | number }): void;
+  /** `n`: the item the line belongs to (a sector's tail: the browser checks read it from host.__drawn) */
+  poly(pts: [number, number][], o: { c: string; w?: number; op?: number; smooth?: boolean | number; n?: string }): void;
   text(t: string, x: number, y: number, o?: TextOpt): void;
   /** the text rotated a quarter turn left around (x, y) (a y axis' title) */
   vtext(t: string, x: number, y: number, o?: TextOpt): void;
 }
 /** what the last frame drew, for the browser checks (a canvas has no elements to read): a tick is [value, label, opacity, px];
     a text keeps its canvas font and letter spacing (a check measures its box), `seq` the order things were drawn in */
-export interface Drawn { dots: { x: number; y: number; r: number; fill: string; n?: string; tag?: string; seq: number }[]; texts: { t: string; x: number; y: number; a: Align; op: number; tag?: string; font: string; ls: number; seq: number }[]; ticks: { x: [number, string, number, number][]; y: [number, string, number, number][] } ; /** axis labels a hover chip covers: not painted (SECTOR-QA K6), listed for the checks */ covered?: { t: string; x: number; y: number; a: Align; font: string; ax: 'x' | 'y' }[] }
+export interface Drawn { dots: { x: number; y: number; r: number; fill: string; op: number; n?: string; tag?: string; seq: number }[]; /** the lines drawn (a tail), with their colour, width and opacity */ polys: { n?: string; c: string; w: number; op: number; seq: number }[]; texts: { t: string; x: number; y: number; a: Align; op: number; tag?: string; font: string; ls: number; seq: number }[]; ticks: { x: [number, string, number, number][]; y: [number, string, number, number][] } ; /** axis labels a hover chip covers: not painted (SECTOR-QA K6), listed for the checks */ covered?: { t: string; x: number; y: number; a: Align; font: string; ax: 'x' | 'y' }[] }
 
 const FADE_TAU = 140;
 const GROW_CAP = 7 / 3.4;
@@ -172,7 +173,7 @@ function paintLayer(host: HTMLElement, L: Layer, self: boolean): Drawn {
   L.last = now; L.moving = false; L.boxes = [];
   const ctx = L.ctx, fam = famOf(host);
   ctx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0); ctx.clearRect(0, 0, L.W, L.H); ctx.globalAlpha = 1; ctx.setLineDash([]);
-  const drawn: Drawn = { dots: [], texts: [], ticks: { x: [], y: [] }, covered: [] };
+  const drawn: Drawn = { dots: [], polys: [], texts: [], ticks: { x: [], y: [] }, covered: [] };
   let seq = 0;      // the drawing order of the dots and texts (what lies over what)
   const X = (v: number) => P.L + ((v - z.x0) / (z.x1 - z.x0)) * (P.R - P.L), Y = (v: number) => P.T + (1 - (v - z.y0) / (z.y1 - z.y0)) * (P.B - P.T);
   const kz = Math.sqrt(Math.max(1e-9, ((home.x1 - home.x0) / Math.max(1e-12, z.x1 - z.x0)) * ((home.y1 - home.y0) / Math.max(1e-12, z.y1 - z.y0))));
@@ -231,7 +232,7 @@ function paintLayer(host: HTMLElement, L: Layer, self: boolean): Drawn {
       if (!(r > 0)) return; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
       if (o.fill) { ctx.globalAlpha = o.op ?? 1; ctx.fillStyle = colour(o.fill); ctx.fill() }
       if (o.stroke && (o.sw ?? 1) > 0) { ctx.globalAlpha = o.sop ?? o.op ?? 1; ctx.strokeStyle = colour(o.stroke); ctx.lineWidth = o.sw ?? 1; ctx.stroke() }
-      ctx.globalAlpha = 1; drawn.dots.push({ x, y, r, fill: o.fill || 'none', n: o.n, tag: o.tag, seq: seq++ });
+      ctx.globalAlpha = 1; drawn.dots.push({ x, y, r, fill: o.fill || 'none', op: o.op ?? 1, n: o.n, tag: o.tag, seq: seq++ });
     },
     line(x1, y1, x2, y2, o) { ctx.globalAlpha = o.op ?? 1; ctx.strokeStyle = colour(o.c); ctx.lineWidth = o.w ?? 1; ctx.setLineDash(o.dash || []); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1 },
     rect(x, y, w, h, o) {
@@ -249,6 +250,7 @@ function paintLayer(host: HTMLElement, L: Layer, self: boolean): Drawn {
           ctx.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / q, p1[1] + (p2[1] - p0[1]) / q, p2[0] - (p3[0] - p1[0]) / q, p2[1] - (p3[1] - p1[1]) / q, p2[0], p2[1]) }
       } else for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
       ctx.stroke(); ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+      drawn.polys.push({ n: o.n, c: o.c, w: o.w ?? 1, op: o.op ?? 1, seq: seq++ });
     },
     text,
     vtext(t, x, y, o = {}) { ctx.save(); ctx.translate(x, y); ctx.rotate(-Math.PI / 2); text(t, 0, 0, { a: 'middle', ...o }); ctx.restore() },

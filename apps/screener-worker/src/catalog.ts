@@ -25,7 +25,7 @@ import type { Availability, CatalogMetric, CatalogOperators, CatalogParam, Catal
 import type { MetricDefinition, MetricsCatalog } from '../../edge-bff/screener/src/core/catalog.ts';
 import { INDICATORS, capOf, catalogIndicators } from '../../edge-bff/screener/src/core/registry.ts';
 import { availabilityMap } from '../../edge-bff/screener/src/core/validate.ts';
-import { indicatorDepth, resolveFlowParams } from '../../edge-bff/screener/src/core/flowmetrics.ts';
+import { catalogParams, indicatorDepth, refDepths, resolveFlowParams } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import type { FlowBindContext } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import type { Limits } from './config.ts';
 import type { IndexEntry, SnapshotDesc } from './snapshot.ts';
@@ -34,8 +34,8 @@ import { BROKER_DAY_SESSIONS } from './broker.ts';
 /* ---- availability (6.12) --------------------------------------------------------------------------------------- */
 
 /** Availability of every metric of the catalog (validate.ts availabilityMap) against the publication's xsection index
-    and `read`, the files the snapshot was built from (the names of its `files`: snapshot.ts PHASE1_FILES, as the
-    refresh downloaded them): a file counts only when it is both indexed and read, so a metric over a file the publisher
+    and `read`, the files the snapshot was built from (the names of its `files`: snapshot.ts PHASE1_FILES and the
+    OPTIONAL_FILES the publication indexed, EXEC-MCAP M5-4, as the refresh downloaded them): a file counts only when it is both indexed and read, so a metric over a file the publisher
     writes before this build reads it shows REQUIRES_DATA ("the Screener does not read it yet"), the reason a run with it
     is refused with, never AVAILABLE and then refused at bind. */
 export const metricAvailability = (m: MetricsCatalog, index: Record<string, IndexEntry> | null, read: Iterable<string>, flow?: FlowBindContext): Map<string, { availability: Availability; reason: string | null }> =>
@@ -53,12 +53,12 @@ function catalogMetric(x: MetricDefinition, a: { availability: Availability; rea
   // P5a: a flow indicator's Terminal setup (contract.ts CatalogFlow): the registry's parameters, each output's kind, and
   // the sessions it reads at its defaults against the loaded window (a built-in baseline shown capped to the window)
   if (x.flow) {
-    const f = x.flow, defaults = resolveFlowParams(f, undefined, 'catalog', sessions);
+    const f = x.flow, defaults = catalogParams(f, sessions);   // EXEC-FL-SD-REF: the Reference line's numbers at their own choice's
     // each output's key, kind and the Terminal's words for it (label, where the registry has one; EXEC-ALPHA-GROUP) (the
     // basis probe's reads stay in the worker: condition.ts marks the cells from them)
-    extra.flow = { family: f.family, place: f.place, tip: f.tip, unit: f.unit, ...(f.collections?.length ? { collections: f.collections } : {}), outputs: f.outputs.map(({ key, kind, label }) => ({ key, kind, ...(label ? { label } : {}) })), default_output: f.default_output,
+    extra.flow = { family: f.family, place: f.place, tip: f.tip, unit: f.unit, ...(f.collections?.length ? { collections: f.collections } : {}), outputs: f.outputs.map(({ key, kind, label, ref }) => ({ key, kind, ...(label ? { label } : {}), ...(ref ? { ref } : {}) })), default_output: f.default_output,
       params: f.params.map(p => p.key in defaults ? { ...p, default: defaults[p.key] } : p), adv_floor: f.adv_floor, needs_classification: f.needs_classification,
-      version: f.version, depth: f.requires ? null : depthAt(f, defaults), sessions };
+      version: f.version, depth: f.requires ? null : depthAt(f, defaults), sessions, ...refDepthAt(f, sessions) };
   }
   return { id: x.id, group: x.group, kind: x.kind, params: x.params, tests: x.tests, unit: x.unit, formula: x.formula, interpretation: x.interpretation,
     misuse: x.misuse, availability: a.availability, reason: a.reason, applies_to: x.applies_to, ...extra } as CatalogMetric;
@@ -138,6 +138,11 @@ export interface CatalogInput {
     cannot be probed. */
 function depthAt(f: NonNullable<MetricDefinition['flow']>, params: ReturnType<typeof resolveFlowParams>): number | null {
   try { return indicatorDepth(f, f.default_output, params) } catch { return null }
+}
+/** EXEC-FL-SD-REF: the sessions each Reference line choice reads at the defaults (core refDepths), where the entry has one */
+function refDepthAt(f: NonNullable<MetricDefinition['flow']>, sessions: number): { ref_depth?: Record<string, number | null> } {
+  if (f.requires) return {};
+  try { const d = refDepths(f, sessions); return d ? { ref_depth: d } : {} } catch { return {} }
 }
 export function catalogDoc(c: CatalogInput): Doc {
   const metrics: CatalogMetric[] = [], fundamentals: CatalogMetric[] = [];

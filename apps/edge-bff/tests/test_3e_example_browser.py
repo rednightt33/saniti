@@ -300,14 +300,26 @@ def test_the_note_follows_a_new_capture_when_the_tab_is_shown_again(site, chromi
     page.wait_for_function("() => (document.querySelector('.example-bar') || {}).innerText?.includes('Mon 9 Nov 2026')", timeout=15000)
 
 
-def test_without_its_example_the_tab_is_locked_as_before(site, chromium, store):
-    rows = db(store, "SELECT value FROM edge_bff.plan_capabilities WHERE plan_key = 'guest' AND capability_key = 'radar.example'")
-    db(store, "DELETE FROM edge_bff.plan_capabilities WHERE plan_key = 'guest' AND capability_key = 'radar.example'")
+def test_without_its_example_the_tab_follows_what_the_plan_still_holds_of_it(site, chromium, store):
+    """EXEC-SYNC-15DES step 3 (the one rule: principal.tab_state, Edge.tabState): a visitor whose plan holds nothing of
+    the tab (no example, no lock page) does not have it: its address shows the Terminal. With the lock page
+    (<tab>.teaser) the address shows the card. A plan that holds the example while none is stored shows the card too."""
+    held = "plan_key = 'guest' AND capability_key = 'radar.example'"
+    rows = db(store, f'SELECT value FROM edge_bff.plan_capabilities WHERE {held}')
+    db(store, f'DELETE FROM edge_bff.plan_capabilities WHERE {held}')
     try:
         page = browser_context(chromium).new_page()
         page.goto(site.origin + '/radar')
-        page.locator('main.locked-tab[data-locked-tab="radar"] .locked-tab-card').wait_for(timeout=20000)
-        assert page.locator('iframe.terminal-frame').count() == 0
+        page.wait_for_function("() => location.pathname === '/terminal'", timeout=20000)
+        assert page.locator('main.locked-tab').count() == 0
+        db(store, "INSERT INTO edge_bff.plan_capabilities(plan_key, capability_key, value) VALUES ('guest', 'radar.teaser', 'true')")
+        try:
+            page = browser_context(chromium).new_page()
+            page.goto(site.origin + '/radar')
+            page.locator('main.locked-tab[data-locked-tab="radar"] .locked-tab-card').wait_for(timeout=20000)
+            assert page.locator('iframe.terminal-frame').count() == 0
+        finally:
+            db(store, "DELETE FROM edge_bff.plan_capabilities WHERE plan_key = 'guest' AND capability_key = 'radar.teaser'")
     finally:
         if rows:
             db(store, "INSERT INTO edge_bff.plan_capabilities(plan_key, capability_key, value) VALUES ('guest', 'radar.example', 'true')")
@@ -317,7 +329,8 @@ def test_without_its_example_the_tab_is_locked_as_before(site, chromium, store):
     page.locator('main.locked-tab[data-locked-tab="radar"] .locked-tab-card').wait_for(timeout=20000)
 
 
-# ---- the Market Overview: the latest market date, clickable but for its time controls (the user, 2026-11-21) ---------
+# ---- the Market Overview: the latest market date as a cover (EXEC-SYNC-15DES step 3, the user 2026-12-15: "Hanya cover
+# depan, klik apapun ... paywall/login page - hover state tetap aktif"; it replaces the rule of 2026-11-21) -------------
 def open_overview(page):
     frame_el = page.locator('main.example-page[data-example-tab="overview"] iframe.terminal-frame')
     frame_el.wait_for(timeout=20000)
@@ -337,7 +350,7 @@ def box_text(page):
     return text
 
 
-def test_a_visitor_sees_the_latest_overview_and_only_its_time_controls_are_locked(site, chromium):
+def test_a_visitor_sees_the_latest_overview_as_a_cover_every_press_asks_and_hover_stays(site, chromium):
     if not (ROOT / 'overview' / 'dist' / 'index.html').is_file():
         pytest.skip('the Overview page is not built (cd apps/edge-bff/overview && npm run build)')
     page = browser_context(chromium).new_page()
@@ -347,44 +360,32 @@ def test_a_visitor_sees_the_latest_overview_and_only_its_time_controls_are_locke
     frame = open_overview(page)
     assert 'Overview with the data of Fri 20 Nov 2026' in page.locator('.example-bar').inner_text()
     assert [u for u in requests if '/api/v1/overview/' in u] == []
-    asked = {u.split('?')[0].rsplit('/', 1)[1] for u in requests if '/api/v1/examples/overview/file/' in u}
-    assert asked == {'overview-meta', 'overview-series', f'overview-day-{OVERVIEW_DAYS[-1]}'}, asked
-    # what is not time works: the EMA, the index and group filter
-    frame.locator('#brpk button[data-k="EMA200"]').click()
-    assert frame.locator('#brpk button[data-k="EMA200"]').get_attribute('aria-pressed') == 'true'
-    frame.locator('#uni').click()
-    frame.locator('#unipop .menu-item').filter(has_text='Big group').first.click()
+    state = "() => [...document.querySelectorAll('[aria-pressed]')].map(b => b.getAttribute('aria-pressed')).join('')"
+    before = frame.locator('body').evaluate(state)
+    # every kind of control, read from the page: a choice that is not a time (the EMA), a time choice, a menu, the date,
+    # a stock's row (it led to the Terminal before) and a blank part of a card
+    targets = ['#brpk button[data-k="EMA200"]', '#uni', '#datebtn', '.tmv-r', '.card']
+    targets += [f'.seg >> nth={n} >> button >> nth=-1' for n in range(min(3, frame.locator('.seg').count()))]
+    for target in targets:
+        frame.locator(target).first.click(force=True)
+        assert 'Sign in to open Overview' in box_text(page), target
+    assert frame.locator('body').evaluate(state) == before
+    # no menu of the page opened: no control says it is expanded, the index menu is the empty box it is while closed
+    # (overview/src/app.ts uniMenu: it is never hidden) and the date menu is hidden
+    assert frame.locator('[aria-expanded="true"]').count() == 0
+    assert frame.locator('#unipop').evaluate('n => n.childElementCount') == 0 and frame.locator('#datepop').evaluate('n => n.hidden')
+    assert page.evaluate('() => location.pathname') == '/overview'
+    # hover stays the page's own: a tile of the map under the pointer shows the page's tooltip, and no box opens
+    tile = frame.locator('#tm .tile').first                         # a tile of the map (overview/src/app.ts: its tip follows the pointer)
+    tile.hover(force=True)
+    page.wait_for_timeout(450)
     assert page.locator('.locked-dialog').count() == 0
-    # every group of the page whose choices are all periods (read from the page, not listed here) asks to sign in on
-    # each of its other choices, and keeps its own; every other group just works
-    groups = frame.locator('.seg').evaluate_all('''gs => gs.map((g, n) => ({n, id: g.id, k: g.dataset.k || '',
-        vals: [...g.querySelectorAll('button')].map(b => b.dataset.v || b.dataset.p || b.dataset.k || '')}))''')
-    period = re.compile(r'\d+[DMY]|YTD|C')
-    timed = [g for g in groups if g['vals'] and all(period.fullmatch(v) for v in g['vals'])]
-    assert len(timed) >= 6, groups                              # the map, IHSG, sectors, breadth, movers, flow
-    for g in timed:
-        seg = frame.locator('.seg').nth(g['n'])
-        before = seg.evaluate("g => [...g.querySelectorAll('button')].map(b => b.getAttribute('aria-pressed'))")
-        others = [i for i, x in enumerate(before) if x != 'true']
-        assert others, g
-        for i in others:
-            seg.locator('button').nth(i).click()
-            assert 'Sign in to open Overview' in box_text(page), (g, i)
-        after = frame.locator('.seg').nth(g['n']).evaluate("g => [...g.querySelectorAll('button')].map(b => b.getAttribute('aria-pressed'))")
-        assert after == before, g
-    for g in (g for g in groups if g not in timed):
-        frame.locator('.seg').nth(g['n']).locator('button').last.click()
-        page.wait_for_timeout(450)
-        assert page.locator('.locked-dialog').count() == 0, g
-    frame.locator('#datebtn').click()
-    assert 'Sign in to open Overview' in box_text(page)
-    assert frame.locator('.cpop').evaluate('n => n.hidden') and frame.locator('#datepop').evaluate('n => n.hidden')
-    # a stock opens the Terminal, as on the live page
-    frame.locator('.tmv-r').first.click()
-    page.wait_for_function("() => location.pathname === '/terminal'", timeout=10000)
+    shown = frame.locator('body').evaluate("""() => [...document.querySelectorAll('[role=tooltip], .tip, .tt, .ttip, .hov')]
+        .some(n => !n.hidden && n.getClientRects().length > 0)""")
+    assert shown, 'no tooltip of the page shows under the pointer'
 
 
-def test_a_free_account_meets_the_paywall_on_the_overviews_time_controls(site, chromium):
+def test_a_free_account_meets_the_paywall_on_any_press_of_the_overview(site, chromium):
     if not (ROOT / 'overview' / 'dist' / 'index.html').is_file():
         pytest.skip('the Overview page is not built (cd apps/edge-bff/overview && npm run build)')
     make_user(site.store, 'freda_overview', PASSWORD)
@@ -393,7 +394,7 @@ def test_a_free_account_meets_the_paywall_on_the_overviews_time_controls(site, c
     signed_in_workspace(page)
     shell_navigate(page, '/overview')
     frame = open_overview(page)
-    frame.locator('#spp button').first.click()
+    frame.locator('.card').first.click(force=True)
     assert 'Overview is not in your plan' in box_text(page)
 
 

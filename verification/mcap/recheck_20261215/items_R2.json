@@ -1,0 +1,30 @@
+{
+ "agents_20261215-mcap/D-03": {
+  "finding": "agents_20261215-mcap, agent D, D-03, minor, VERIFIED: After a refused Min (Min above Max) the Min field keeps the refused number and its invalid mark while the filter applies the old Min; raising the Max later does not reconcile them. onUniverseField refuses a Min above the Max with setCustomValidity + return, without resetting the field or the state. The field keeps '300', the filter keeps the old Min. When the user then raises the Max, the handler only clears the validity of the Max field; the Min field still shows 300 and stays invalid, while the heading, chip and count use the old Min.",
+  "recheck_action": "Type every order of Min and Max around a refused bound (D's and E's sequences and others) at 1440, 900 and 390: the fields, heading, chip, count and run agree.",
+  "fix_commits": [
+   "69c5df5b"
+  ]
+ },
+ "agents_20261215-mcap/E-01": {
+  "finding": "agents_20261215-mcap, agent E, E-01, major, VERIFIED: Typing a Min above the old Max, then raising the Max, leaves the fields showing one range and the filter, count and run using another. The Market cap Min/Max fields check each bound against the STORED other bound, not against what the other field now says. If the user first types a Min that is above the current Max (a normal way to move a range up, for example Small 1-10T to 100-300T by typing Min first), the Min is refused ('The Min is above the Max.'), the filter keeps the old range, and the refused value stays typed in the field. When the user then raises the Max (300), the Max is accepted, but the Min field is never committed again. The Min field keeps showing 100 (and keeps a stale invalid flag even though 100 < 300), while the filter, the group title, the quick filter, the chip, the universe count and the run all use Min 1. The mirror case (Max typed below the old Min, then Min lowered) leaves Max showing 0.5 while the filter keeps Max 300.",
+  "recheck_action": "as D-03",
+  "fix_commits": [
+   "69c5df5b"
+  ]
+ },
+ "agents_20261215-mcap/D-06": {
+  "finding": "agents_20261215-mcap, agent D, D-06, nit, VERIFIED: Rounding in the chip and column: a Min of 0.0005T shows '> 0.00T'; 1.234-5.678T shows '1.23-5.68T'; 199.9999999T reads back as the Mega bucket; a cap of 999.6B shows '1,000B' and 9.996T '10.00T'. toT rounds to 6 decimals of T and capRangeText to at most 2 decimals, so the chip/bucket can differ from the applied bound; compact() rounds before choosing the unit.",
+  "recheck_action": "Write values at every unit boundary (999.5e6, 999.6e9, 9.995e12, 99.996e9) and bounds under 0.01T through the filter, column, preview and CSV.",
+  "fix_commits": [
+   "69c5df5b"
+  ]
+ },
+ "agents_20261215-mcap/E-04": {
+  "finding": "agents_20261215-mcap, agent E, E-04, nit, VERIFIED: The same quantity is named 'market cap', 'Mkt cap' and 'market capitalisation' on different pages, and several Sector labels still say only 'weight'. Screener: filter 'Market cap', picker 'Market cap', column header 'Mkt cap' (the picker's search for 'mkt' finds nothing, 'cap' and 'market' do). Overview: 'size: market cap' (overview/src/model.ts:35). Sector: the publisher's label 'market capitalisation' (apps/terminal-publisher/sector.py:78) in chart subtitles and tooltips, while the rail says 'Weight', the Rotation tab says 'size = weight', 'the 10 largest by weight' and the Pair windows 'size = weight' without naming market cap. The Sector reader has to know 'weight' now means market cap; the Overview and Screener use a different spelling than the Sector.",
+  "recheck_action": "Search the column picker by every header the table shows; the wording across pages is MC22 (b), not part of this row.",
+  "fix_commits": [
+   "69c5df5b"
+  ]
+ }
+}

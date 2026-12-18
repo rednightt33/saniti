@@ -1,0 +1,56 @@
+{
+ "mode": "APPLY",
+ "migrations": [],
+ "probes": [
+  [
+   "members_overview",
+   null,
+   "WITH RECURSIVE pub AS (SELECT p.oid, p.proname, p.prosrc FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'public'), dep(oid) AS (SELECT f.oid FROM pub AS f WHERE f.proname IN ('overview_stock_size') UNION SELECT c.oid FROM dep JOIN pub AS f ON f.oid = dep.oid JOIN pub AS c ON f.prosrc ~ ('\\m' || c.proname || '\\s*\\(')) SELECT p.oid::regprocedure::text FROM dep JOIN pub AS p ON p.oid = dep.oid ORDER BY 1"
+  ],
+  [
+   "members_sector_weight",
+   null,
+   "WITH RECURSIVE pub AS (SELECT p.oid, p.proname, p.prosrc FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'public'), dep(oid) AS (SELECT f.oid FROM pub AS f WHERE f.proname IN ('feature_08_weight', 'overview_stock_size') UNION SELECT c.oid FROM dep JOIN pub AS f ON f.oid = dep.oid JOIN pub AS c ON f.prosrc ~ ('\\m' || c.proname || '\\s*\\(')) SELECT p.oid::regprocedure::text FROM dep JOIN pub AS p ON p.oid = dep.oid ORDER BY 1"
+  ],
+  [
+   "members_traded",
+   null,
+   "WITH RECURSIVE pub AS (SELECT p.oid, p.proname, p.prosrc FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'public'), dep(oid) AS (SELECT f.oid FROM pub AS f WHERE f.proname IN ('stock_traded_value_20d') UNION SELECT c.oid FROM dep JOIN pub AS f ON f.oid = dep.oid JOIN pub AS c ON f.prosrc ~ ('\\m' || c.proname || '\\s*\\(')) SELECT p.oid::regprocedure::text FROM dep JOIN pub AS p ON p.oid = dep.oid ORDER BY 1"
+  ],
+  [
+   "members_broker_pnl",
+   null,
+   "WITH RECURSIVE pub AS (SELECT p.oid, p.proname, p.prosrc FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'public'), dep(oid) AS (SELECT f.oid FROM pub AS f WHERE f.proname IN ('feature_09_aggregate', 'feature_09_positions', 'feature_09_sessions', 'feature_09_stock_days', 'feature_09_stock_figures', 'feature_09_universe', 'feature_09_walk_step', 'refresh_feature_09') UNION SELECT c.oid FROM dep JOIN pub AS f ON f.oid = dep.oid JOIN pub AS c ON f.prosrc ~ ('\\m' || c.proname || '\\s*\\(')) SELECT p.oid::regprocedure::text FROM dep JOIN pub AS p ON p.oid = dep.oid ORDER BY 1"
+  ],
+  [
+   "risky_members",
+   null,
+   "WITH m AS (WITH RECURSIVE pub AS (SELECT p.oid, p.proname, p.prosrc, p.prosqlbody FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public'), dep(oid) AS (SELECT f.oid FROM pub f WHERE f.proname IN ('feature_08_weight','feature_09_aggregate','feature_09_positions','feature_09_sessions','feature_09_stock_days','feature_09_stock_figures','feature_09_universe','feature_09_walk_step','overview_stock_size','refresh_feature_09','stock_traded_value_20d') UNION SELECT c.oid FROM dep JOIN pub f ON f.oid=dep.oid JOIN pub c ON f.prosrc ~ ('\\m'||c.proname||'\\s*\\(')) SELECT p.* FROM dep JOIN pub p ON p.oid=dep.oid) SELECT m.oid::regprocedure::text, m.prosrc ~* 'execute' AS has_execute, m.prosqlbody IS NOT NULL AS atomic, (SELECT string_agg(q.proname, ',') FROM pg_proc q JOIN pg_namespace n ON n.oid=q.pronamespace WHERE n.nspname='public' AND m.prosrc LIKE '%\"'||q.proname||'\"%') AS quoted_calls, (SELECT string_agg(DISTINCT q.proname, ',') FROM pg_proc q JOIN pg_namespace n ON n.oid=q.pronamespace WHERE n.nspname='public' AND m.prosrc ~ ('\\m'||q.proname||'\\M') AND NOT m.prosrc ~ ('\\m'||q.proname||'\\s*\\(') AND q.proname<>m.proname) AS name_without_paren, (SELECT string_agg(DISTINCT s[1], ',') FROM regexp_matches(m.prosrc, '\\m([a-z_]+)\\.[a-z_0-9]+\\s*\\(', 'g') s WHERE s[1] NOT IN ('public','pg_catalog')) AS other_schema_calls FROM m ORDER BY 1"
+  ],
+  [
+   "overview_size_fn",
+   null,
+   "SELECT (WITH RECURSIVE pub AS (SELECT p.oid, p.proname, p.prosrc FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'public'), dep(oid) AS (SELECT f.oid FROM pub AS f WHERE f.proname IN ('overview_stock_size') UNION SELECT c.oid FROM dep JOIN pub AS f ON f.oid = dep.oid JOIN pub AS c ON f.prosrc ~ ('\\m' || c.proname || '\\s*\\(')) SELECT md5(coalesce(string_agg(p.oid::regprocedure::text || ':' || md5(p.prosrc), ',' ORDER BY p.oid::regprocedure::text), '')) FROM dep JOIN pub AS p ON p.oid = dep.oid)"
+  ],
+  [
+   "sector_weight_fn",
+   null,
+   "SELECT (WITH RECURSIVE pub AS (SELECT p.oid, p.proname, p.prosrc FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'public'), dep(oid) AS (SELECT f.oid FROM pub AS f WHERE f.proname IN ('feature_08_weight', 'overview_stock_size') UNION SELECT c.oid FROM dep JOIN pub AS f ON f.oid = dep.oid JOIN pub AS c ON f.prosrc ~ ('\\m' || c.proname || '\\s*\\(')) SELECT md5(coalesce(string_agg(p.oid::regprocedure::text || ':' || md5(p.prosrc), ',' ORDER BY p.oid::regprocedure::text), '')) FROM dep JOIN pub AS p ON p.oid = dep.oid)"
+  ],
+  [
+   "sector_traded_fn",
+   null,
+   "SELECT (WITH RECURSIVE pub AS (SELECT p.oid, p.proname, p.prosrc FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'public'), dep(oid) AS (SELECT f.oid FROM pub AS f WHERE f.proname IN ('stock_traded_value_20d') UNION SELECT c.oid FROM dep JOIN pub AS f ON f.oid = dep.oid JOIN pub AS c ON f.prosrc ~ ('\\m' || c.proname || '\\s*\\(')) SELECT md5(coalesce(string_agg(p.oid::regprocedure::text || ':' || md5(p.prosrc), ',' ORDER BY p.oid::regprocedure::text), '')) FROM dep JOIN pub AS p ON p.oid = dep.oid)"
+  ],
+  [
+   "fp_price",
+   null,
+   "SELECT date::text, md5(string_agg(ticker||':'||coalesce(open::text,'')||':'||coalesce(high::text,'')||':'||coalesce(low::text,'')||':'||coalesce(close::text,'')||':'||coalesce(volume::text,'')||':'||coalesce(market_cap::text,''),',' ORDER BY ticker)) FROM public.\"Price_Stock_Indonesia_IDX\" WHERE date IN (SELECT date FROM public.\"Price_Stock_Indonesia_IDX\" WHERE ticker=(SELECT ticker FROM public.\"Feature_Index_Entity\" WHERE entity_kind='MARKET') AND timeframe='Daily' AND is_final ORDER BY date DESC LIMIT 3) AND timeframe='Daily' AND is_final GROUP BY 1 ORDER BY 1"
+  ],
+  [
+   "ctx",
+   null,
+   "SELECT current_setting('search_path'), (SELECT string_agg(rolname||':'||coalesce(array_to_string(rolconfig,';'),''),' | ') FROM pg_roles r LEFT JOIN pg_db_role_setting s ON s.setrole=r.oid LEFT JOIN LATERAL (SELECT s.setconfig AS rolconfig) x ON true WHERE rolname IN ('postgres','terminal_publisher','publisher'))"
+  ]
+ ]
+}

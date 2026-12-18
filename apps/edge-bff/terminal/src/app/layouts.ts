@@ -15,13 +15,13 @@
    EXEC-TERMINAL-MULTICHART step 1.5 (the user 2026-12-14: "lanjut simpan susunan multi-chart ke layout server"; UD235-3
    "ya": a multi-chart layout remembers each chart's ticker): in the lab build a layout also holds the grid (the
    arrangement, Maximise, Sync across charts, the ticker of every chart and the settings of charts 2-4), given and taken
-   by labHooks.layoutGrid (app/grid/layoutGrid.ts). The settings above stay chart 1's, so a layout of one chart is what it
+   by gridHooks.layoutGrid (app/grid/layoutGrid.ts). The settings above stay chart 1's, so a layout of one chart is what it
    was: its grid is null and the ticker on screen stays. Opening a multi-chart layout brings back every chart with its
    ticker, the main chart's too. The public build has no grid: it sends none, so the server keeps a layout's grid as it is. */
 import type { Ctx } from './context';
 import { $, store, storeWatch } from './context';
 import { LayoutApiError, layoutsApi, newLayoutId, type LayoutBody, type LayoutGrid, type LayoutMeta } from '../data/layoutsApi';
-import { labHooks } from './labHooks';
+import { gridHooks } from './gridHooks';
 import { onDispose } from './life';
 import { askLocked } from './locked';
 import { dateFormat } from '../data/intlCache';
@@ -36,7 +36,9 @@ export const NOT_LAYOUT = ['ml.symbol', 'ml.tfs', 'ml.draw.', 'ml.drawings', 'ml
   'ml.winst.', 'ml.assets.', 'ml.ind.favs', 'ml.ind.box', 'ml.ind.navw', 'ml.layout.',
   'ml.ir.',                                  // UD185: the Institutional vs Retail section and window (the panel's, as ml.fd.)
   'ml.full',                                 // ERRORS M679: full screen is the browser's view, not the chart's
-  'ml.grid'] as const;                       // EXEC-TERMINAL-MULTICHART: the browser's own arrangement; a layout holds it as its grid (step 1.5), not as a setting
+  'ml.chart.max',                            // ERRORS M754: the maximised pane, a view as full screen is, not a setting
+  'ml.grid',                                 // EXEC-TERMINAL-MULTICHART: the browser's own arrangement; a layout holds it as its grid (step 1.5), not as a setting
+  'ml.wl.'] as const;                        // EXEC-TERMINAL-ALERTS A6: the list the Watchlist panel shows, the account's lists, not the chart's
 
 const ACTIVE_KEY = 'ml.layout.active', AUTO_KEY = 'ml.layout.autosave', BASE_KEY = 'ml.layout.base', REBASE_KEY = 'ml.layout.rebase';
 const GRID_BASE_KEY = 'ml.layout.gridbase';      // step 1.5: the saved grid of the open layout (as BASE_KEY for chart 1's settings)
@@ -95,15 +97,21 @@ export function initLayouts(ctx: Ctx) {
   const setActive = (a: Active | null) => { active = a; a ? store.set(ACTIVE_KEY, JSON.stringify(a)) : store.remove(ACTIVE_KEY); paint() };
   const setBase = (s: Record<string, string>) => { base = canonical(s); store.set(BASE_KEY, base); paint() };
   const now = () => snapshotOf(k => store.get(k));
-  /* step 1.5 (lab build): the grid's part of a layout. Without the hook (the public build) there is none: nothing of it is
-     compared, sent or applied */
-  const G = labHooks.layoutGrid || null;
-  let gridBase = G ? store.get(GRID_BASE_KEY) || '' : '', gridTouched = false;
-  const gridNow = (): LayoutGrid | null => G ? G.get() : null;
-  const setGridBase = (g: LayoutGrid | null) => { if (!G) return; gridBase = gridCanonical(g); gridBase ? store.set(GRID_BASE_KEY, gridBase) : store.remove(GRID_BASE_KEY) };
-  const gridChanged = () => !!G && gridCanonical(gridNow()) !== gridBase;
-  /** what a save sends: chart 1's settings and, in the lab build, the grid (null with one chart) */
-  const snap = () => { const state = now(), grid = gridNow(); return { state, grid, body:{ state, summary:summaryOf(state, grid), ...(G ? { grid } : {}) } } };
+  /* step 1.5: the grid's part of a layout. EXEC-SYNC-15DES SY6: it is the principal's only while the hook says so (held:
+     terminal.multichart, and no more charts than the plan's number; app/grid/rights.ts). Not held (a chart frame has no
+     hook at all), nothing of it is compared or sent: a save names no grid, so the stored one stays as it is
+     (apps/edge-bff/app/layouts.py), and the layout's line keeps saying the charts it holds. */
+  const hook = gridHooks.layoutGrid || null;
+  const G = () => hook && hook.held() ? hook : null;
+  let gridBase = hook ? store.get(GRID_BASE_KEY) || '' : '', gridTouched = false;
+  const gridNow = (): LayoutGrid | null => G()?.get() ?? null;
+  const setGridBase = (g: LayoutGrid | null) => { if (!hook) return; gridBase = gridCanonical(g); gridBase ? store.set(GRID_BASE_KEY, gridBase) : store.remove(GRID_BASE_KEY) };
+  const gridChanged = () => !!G() && gridCanonical(gridNow()) !== gridBase;
+  /** the grid the open layout holds on the server, as far as this page read it (its base), for a save that sends none */
+  const gridKept = (): LayoutGrid | null => { try { return gridBase ? JSON.parse(gridBase) : null } catch { return null } };
+  /** what a save sends: chart 1's settings and, for a principal that holds the grid, the grid (null with one chart) */
+  const snap = () => { const state = now(), sent = !!G(), grid = gridNow();
+    return { state, grid, sent, body:{ state, summary:summaryOf(state, sent ? grid : gridKept()), ...(sent ? { grid } : {}) } } };
   /* QA round 4 (M1, M2): while an opened layout restores itself, the page writes its own settings (defaults, a normalised
      list); only a setting the user changed counts then. A write within GESTURE_MS of the user's pointer or key is the
      user's (touched); at settle every untouched setting is taken as the page wrote it */
@@ -159,7 +167,7 @@ export function initLayouts(ctx: Ctx) {
     if (!active) { await saveAs('Save layout', 'My layout'); return }
     if (stale || !owns()) { stale = true; paint(); say('Another tab opened a different layout. Reload this tab to work on it here; this tab no longer saves.', true); return }
     if (!dirty()) { if (loud) say(`“${active.name}” is already saved`); return }      // QA round 3 (L5): no write without a change
-    const { state, grid, body } = snap();
+    const { state, grid, sent, body } = snap();
     try {
       let r;
       try { r = await layoutsApi.put(active.id, { name:active.name, ...body, revision:active.revision }) }
@@ -168,7 +176,8 @@ export function initLayouts(ctx: Ctx) {
         const cur = await layoutsApi.get(active.id);
         r = await layoutsApi.put(active.id, { name:cur.name, ...body, revision:cur.revision });
       }
-      setGridBase(grid); setActive({ id:r.layout_id, name:r.name, revision:r.revision }); setBase(state);
+      if (sent) setGridBase(grid);                             // a save without a grid left the stored one as it was
+      setActive({ id:r.layout_id, name:r.name, revision:r.revision }); setBase(state);
       if (loud) say(`Saved “${r.name}”`);
     } catch (e: any) {
       if (e instanceof LayoutApiError && e.status === 404) { setActive(null); forgetBase(); say('This layout was deleted on another device or tab. Use Save layout to keep this chart.', true) }
@@ -178,15 +187,16 @@ export function initLayouts(ctx: Ctx) {
   const saveAs = async (title: string, suggest: string) => {
     await fetchList();
     const name = await askName(title, freeName(suggest), async n => {
-      const { state, grid, body } = snap(), r = await create(n, body);
-      setGridBase(grid); setActive({ id:r.layout_id, name:r.name, revision:r.revision }); setBase(state);
+      const { state, grid, sent, body } = snap(), r = await create(n, { ...body, summary:summaryOf(state, sent ? grid : null) });
+      setGridBase(sent ? grid : null);                         // a new layout holds what was sent: no grid when none was
+      setActive({ id:r.layout_id, name:r.name, revision:r.revision }); setBase(state);
     });
     if (name) say(`Saved “${active!.name}”`);
   };
   const schedule = () => { if (autosave && active && !stale && dirty()) { clearTimeout(timer); timer = setTimeout(() => save(false), AUTOSAVE_MS) } };
   storeWatch.add(k => { if (!(LAYOUT_KEYS as readonly string[]).includes(k) || switching) return; if (Date.now() - gestureAt < GESTURE_MS) touched.add(k); paint(); schedule() });
   /* the grid changed (the arrangement, a switch, Maximise, a ticker, a setting of charts 2-4): as a setting of chart 1 above */
-  if (G) { G.watch(byUser => { if (switching) return; if (byUser) gridTouched = true; paint(); schedule() }); onDispose(() => G.watch(null)) }
+  if (hook) { hook.watch(byUser => { if (switching) return; if (byUser) gridTouched = true; paint(); schedule() }); onDispose(() => hook.watch(null)) }
   const forgetBase = () => { store.remove(BASE_KEY); base = ''; store.remove(GRID_BASE_KEY); gridBase = '' };
   addEventListener('storage', e => {
     if (e.key !== ACTIVE_KEY || !active || owns() || stale) return;
@@ -198,11 +208,11 @@ export function initLayouts(ctx: Ctx) {
   const settled = () => {
     const n = now(), b = baseObj(), merged: Record<string, string> = {};
     for (const k of LAYOUT_KEYS) { const v = touched.has(k) ? b[k] : n[k]; if (v !== undefined) merged[k] = v }
-    if (!gridTouched) setGridBase(gridNow());                 // the charts wrote their settings again; a grid the user changed meanwhile stays a change
+    if (!gridTouched && G()) setGridBase(gridNow());                 // the charts wrote their settings again; a grid the user changed meanwhile stays a change
     settling = false; store.remove(REBASE_KEY); setBase(merged); schedule();
   };
   /* settled: the page's parts are built (the Flow Timeline's data is read) and, in a grid, every chart frame is */
-  if (settling) { const t0 = Date.now(), wait = () => ((window as any).__flowAll && (!G || G.ready())) || Date.now() - t0 > SETTLE_MAX_MS ? setTimeout(settled, 600) : setTimeout(wait, 250); setTimeout(wait, 1500) }
+  if (settling) { const t0 = Date.now(), wait = () => ((window as any).__flowAll && (!G() || hook!.ready())) || Date.now() - t0 > SETTLE_MAX_MS ? setTimeout(settled, 600) : setTimeout(wait, 250); setTimeout(wait, 1500) }
   else if (dirty()) schedule();                                  // QA round 3 (L2): a change left unsaved by a reload
   /* a change still waiting for its autosave when the page goes away is sent on the way out */
   addEventListener('pagehide', () => {
@@ -222,7 +232,7 @@ export function initLayouts(ctx: Ctx) {
   const load = async (state: Record<string, string>, a: Active, grid: LayoutGrid | null) => {
     switching = true; clearTimeout(timer); timer = 0;
     applyState(state, (k, v) => store.set(k, v), k => store.remove(k));
-    if (G) { G.apply(grid); grid ? store.set(GRID_BASE_KEY, gridCanonical(grid)) : store.remove(GRID_BASE_KEY) }   // the grid, its tickers, charts 2-4
+    if (hook) { hook.apply(grid); grid ? store.set(GRID_BASE_KEY, gridCanonical(grid)) : store.remove(GRID_BASE_KEY) }   // the grid, its tickers, charts 2-4
     store.set(ACTIVE_KEY, JSON.stringify(a)); store.set(BASE_KEY, canonical(state)); store.set(REBASE_KEY, '1');
     location.reload();
   };
@@ -339,7 +349,7 @@ export function initLayouts(ctx: Ctx) {
     await fetchList();
     let k = 1; const names = new Set(list.map(l => l.name)); while (names.has(`Untitled ${k}`)) k++;
     await askName('Create new layout', `Untitled ${k}`, async n => {
-      const r = await create(n, { state:{}, summary:summaryOf({}), ...(G ? { grid:null } : {}) });   // a new layout is one empty chart
+      const r = await create(n, { state:{}, summary:summaryOf({}), ...(G() ? { grid:null } : {}) });   // a new layout is one empty chart
       await load({}, { id:r.layout_id, name:r.name, revision:r.revision }, null);
     });
   }

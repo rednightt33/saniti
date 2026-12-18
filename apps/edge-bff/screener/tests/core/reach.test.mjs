@@ -15,7 +15,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import * as G from '../../scripts/build-screener-registry.mjs';      // registers the lab formulas by path (3f TR-2)
-import { DEFAULTS, F } from '../../../terminal/src/calc/indicators.ts';
+import { DEFAULTS, F as RAW } from '../../../terminal/src/calc/indicators.ts';
+import { probeMtf } from '../../../terminal/src/calc/mtf.ts';
 import { loadFixtures } from '../../../terminal/tests/calc/fixtures.mjs';
 import { movingBars } from '../../src/core/effective.ts';
 import { historyOf, inputsOf } from '../../src/core/registry.ts';
@@ -23,6 +24,12 @@ import { historyOf, inputsOf } from '../../src/core/registry.ts';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REGISTRY = JSON.parse(fs.readFileSync(path.join(HERE, '../../src/core/screener-registry.json'), 'utf8'));
 const STOCKS = loadFixtures().map(f => ({ ticker: f.ticker, bars: { T: f.T, O: f.O, H: f.H, L: f.L, C: f.C, V: f.V } }));
+/* EXEC-ALPHA-SMI-MTF: a formula whose parameters name timeframes it reads (`reads_timeframe` in the core registry, read
+   from its file as above: an import is filtered) runs with the generator's stand-in frames derived from the bars it is
+   given (calc/mtf.ts probeMtf), as the generator measured its classes: a cut history cuts its frames too */
+const READS_FRAMES = new Set(JSON.parse(fs.readFileSync(path.join(HERE, '../../../backtest/src/core/backtest-registry.json'), 'utf8'))
+  .indicators.filter(r => r.params.some(p => p.reads_timeframe)).map(r => r.key));
+const F = new Proxy(RAW, { get: (t, key) => !READS_FRAMES.has(key) ? t[key] : (b, p) => t[key]({ ...b, mtf: probeMtf(b) }, p) });
 const CUT_FROM = 30, CUT_EVERY = 37, MARGIN = 300;
 const slice = (B, a) => ({ O: B.O.slice(a), H: B.H.slice(a), L: B.L.slice(a), C: B.C.slice(a), V: B.V.slice(a), T: B.T.slice(a) });
 

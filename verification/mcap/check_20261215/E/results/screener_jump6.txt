@@ -1,0 +1,8 @@
+new-context 1440x950 before {"scrollTop":1075,"scrollH":1876,"bucketTopInDrawer":174} after {"scrollTop":1075,"scrollH":1876,"bucketTopInDrawer":174}
+new-context 1440x950 before {"scrollTop":1075,"scrollH":1876,"bucketTopInDrawer":174} after {"scrollTop":1075,"scrollH":1876,"bucketTopInDrawer":174}
+same-page#0 1440x950 before {"scrollTop":1075,"scrollH":1876,"bucketTopInDrawer":174} after {"scrollTop":1075,"scrollH":1876,"bucketTopInDrawer":174}
+same-page#1 1440x950 before {"scrollTop":1075,"scrollH":1876,"bucketTopInDrawer":174} after {"scrollTop":1075,"scrollH":1876,"bucketTopInDrawer":174}
+new-context 900x900 before {"scrollTop":1140,"scrollH":1942,"bucketTopInDrawer":174} after {"scrollTop":1140,"scrollH":1942,"bucketTopInDrawer":174}
+new-context 900x900 before {"scrollTop":1140,"scrollH":1942,"bucketTopInDrawer":174} after {"scrollTop":1140,"scrollH":1942,"bucketTopInDrawer":174}
+same-page#0 900x900 before {"scrollTop":1140,"scrollH":1942,"bucketTopInDrawer":174} after {"scrollTop":1140,"scrollH":1942,"bucketTopInDrawer":174}
+same-page#1 900x900 before {"scrollTop":1140,"scrollH":1942,"bucketTopInDrawer":174} after {"scrollTop":1140,"scrollH":1942,"bucketTopInDrawer":174}

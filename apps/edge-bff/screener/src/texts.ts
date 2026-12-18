@@ -40,10 +40,13 @@ export const T = {
   listsIndices: 'Indices:', listsGroups: 'Groups:', listsNone: 'none',
   // (plain words: no decision, plan, field or code name; tests/page/plain-words.test.ts walks every T entry)
   noBoard: 'No data: the listing board (Main, Development) is not in the market database; the board a trade is made on (Regular, Nego, Tunai) is a different thing.',
-  noCap: 'No data: market cap waits for its shares-outstanding data, which is planned but not yet approved.',
-  noFreeFloat: 'No data: free float is not in the market database.',
+  noCap: 'No data: this publication does not carry market cap yet.',
+  // EXEC-MCAP (user 2026-12-14: "free float tidak usah aktif dulu di screener"): stored daily, not offered here yet
+  noFreeFloat: 'Not offered yet: free float is stored every day, but the Screener does not use it yet.',
   noNotation: 'No data: special notation / FCA flags are not in the market database, so this filter is off.',
   noFundamentalValue: 'The preview does not carry this value yet.',
+  // EXEC-MCAP M5-4: a fundamental the stock list carries, with no value for this stock at this publication
+  noFundamentalHere: 'No value for this stock at this publication.',
   operatorCardNote: 'To change this operator, open Add a condition, set it again and add it; then remove this card.',
   sendPhase: 'Send to Backtest comes with Phase 1b, once its rules are confirmed.',
   // the prototype's global bandar thresholds are each condition's own values since the flow indicators (P5)

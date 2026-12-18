@@ -1,0 +1,7 @@
+JOB_DECLARED db_long_job
+MIG DRYRUN 20261217_012_terminal_alert_worker_account.sql sha256=0090bb84af5d1d49a475786ffebee3dfa8f969cae92d213453c797ef21c60e01
+MIG DRYRUN_BODY_OK 20261217_012_terminal_alert_worker_account.sql
+OUT {"q": "service_accounts", "ms": 1, "part": 0, "rows": [["alert-worker@terminal.local", "service", true, "2100-01-01"], ["backtest-worker@terminal.local", "service", true, "2100-01-01"], ["broker-pnl-worker@terminal.local", "service", true, "2100-01-01"], ["screener-worker@terminal.local", "service", true, "2100-01-01"]]}
+JOB_DONE MIGRATION DRYRUN
+JOB_EXIT 0
+Starting Container

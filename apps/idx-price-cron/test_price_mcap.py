@@ -1,5 +1,6 @@
 """EXEC-MCAP M2 (the user 2026-12-14: "1A 2A 3A 4A Jalankan."): the daily market step of price_update.py without a
 database: the session rule, the share counts, free float, the histories, and that a failed quote never stops prices."""
+import json
 import unittest
 from datetime import date, datetime, timezone
 from decimal import Decimal
@@ -135,7 +136,58 @@ class AttachTests(unittest.TestCase):
         self.assertEqual(sorted(r["period_type"] for r in step.shares_rows), ["DAILY", "FY"])
 
 
+    def test_a_value_the_parsing_cannot_take_leaves_that_stock_empty_and_never_raises(self):
+        """EXEC-MCAP check A-02 (ERRORS M725): the guard covers the parsing, not only the fetch. Each malformed quote
+        empties its own stock (or drops its period rows); the other stock of the batch keeps its values."""
+        cases = {
+            "huge_shares": (dict(total_shares_outstanding_calculated=1e30), "bad_value"),
+            "huge_float": (dict(float_shares_outstanding=1e300), "bad_value"),
+            "huge_close_time": (dict(regular_close_time=1e20), "bad_value"),
+            "huge_period_end": (dict(fiscal_period_end_fq_h=[1e20], total_shares_outstanding_fq_h=[1e9]), "bad_history"),
+            "negative_period_end": (dict(fiscal_period_end_fq_h=[-1e20], total_shares_outstanding_fq_h=[1e9]), "bad_history"),
+            "scalar_history": (dict(fiscal_period_end_fq_h=5, total_shares_outstanding_fq_h=[1e9]), "bad_history"),
+            "not_a_quote": ("garbage", "bad_value"),
+        }
+        for name, (over, reason) in cases.items():
+            with self.subTest(name):
+                bad = over if isinstance(over, str) else quote(**over)
+                rows = [row("AEGS", 4970), row()]
+                step = p.attach_market_values(rows, D, False, fetch=lambda s, d: {"IDX:AEGS": bad, "IDX:BBCA": quote()})
+                if reason == "bad_value":
+                    self.assertEqual(step.reasons.get(reason), 1, step.reasons)
+                self.assertEqual(sum(step.reasons.values()), 2, step.reasons)      # one reason per stock (R5-N5)
+                self.assertIn("AEGS", step.examples[reason])
+                self.assertEqual(rows[1]["market_cap"], Decimal("612676982968750"))          # the other stock
+                if reason == "bad_value":
+                    self.assertEqual({k: rows[0][k] for k in p.MARKET_COLUMNS}, dict.fromkeys(p.MARKET_COLUMNS))
+                else:
+                    self.assertEqual(rows[0]["market_cap_source"], "TV_DAILY")              # the day's value stays
+        rows = [row()]
+        step = p.attach_market_values(rows, D, False, fetch=lambda s, d: ["not", "a", "mapping"])
+        self.assertEqual(step.reasons, {"no_quote": 1})                                    # an answer that is not a mapping
+
+
 class FetchQuotesTests(unittest.TestCase):
+    def test_one_symbols_values_that_are_not_a_mapping_skip_that_symbol_only(self):
+        """re-check agents_20261215-mcap-r1 R5-N4: a qsd whose v is a list, a string or a number is skipped"""
+        def msg(m, p):
+            body = json.dumps({"m": m, "p": p})
+            return f"~m~{len(body)}~m~{body}"
+        replies = [msg("qsd", ["qs", {"n": "IDX:AAAA", "s": "ok", "v": ["not", "a", "mapping"]}]),
+                   msg("qsd", ["qs", {"n": "IDX:BBBB", "s": "ok", "v": {"regular_close": 100}}]),
+                   msg("qsd", ["qs", {"n": "IDX:CCCC", "s": "ok", "v": 7}]),
+                   msg("quote_completed", ["qs", "IDX:AAAA"]), msg("quote_completed", ["qs", "IDX:BBBB"]),
+                   msg("quote_completed", ["qs", "IDX:CCCC"])]
+
+        class Socket:
+            def __init__(self): self.left = list(replies)
+            def send(self, data): pass
+            def settimeout(self, t): pass
+            def recv(self): return self.left.pop(0) if self.left else (_ for _ in ()).throw(p.socket.timeout())
+            def close(self): pass
+        got = p.fetch_quotes(["IDX:AAAA", "IDX:BBBB", "IDX:CCCC"], False, wait=1, connect=Socket)
+        self.assertEqual(got, {"IDX:BBBB": {"regular_close": 100}})
+
     def test_groups_and_answers_are_collected_per_symbol(self):
         sent = []
 

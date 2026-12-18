@@ -90,9 +90,9 @@ describe('validateUniverse: index and group filters', () => {
     const before: [unknown, string][] = [
       [{ universe: then({ security_types: ['stock'] }), conditions: [], logic: 'all' }, '821bd576b9c379bcf295c8d08997600a73cf2cc4ef7c8936af188d6d4fbdd438'],
       [{ universe: then({ security_types: ['stock'], sectors_in: ['Financials', 'Energy'], industries_out: ['Coal'], price_min: 50, adv20_min_idr: 1e9, tickers: ['BBCA', 'TLKM'] }), conditions: [RSI], logic: 'all' },
-        '9286be56f17e50c5b19d985be16a2efff49f988fed6c28afbaca5968f4d4732c'],
+        '650ef55a8d454b4e1e96804c0cf896ab0e5cf79fc61f9c93ae0ff33260121197'],   // re-pinned 2026-12-17: the smoothing parameters' defaults (EXEC-TERMINAL-ALERTS UD338 B')
       [{ universe: then({ security_types: ['stock'], include_unclassified: true, traded_on_eval_date: false, metric_filters: [{ kind: 'value', metric: { kind: 'universe', attr: 'last' }, op: 'gt', value: 100 }] }), conditions: [RSI], logic: 'any' },
-        '72ee993a070fefed8ab029e17b25e1b87bf2ee9225f8c1900618cd811d0b6934'],
+        'd16da5fe2ab6eafd5e418cda9e70377b8baae060701cec99482f00e626dc8c9e'],   // re-pinned 2026-12-17 as the one above
     ];
     for (const [d, hash] of before) {
       expect(await definitionHash(validateDefinition(d, BASE))).toBe(hash);

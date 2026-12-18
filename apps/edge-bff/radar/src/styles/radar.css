@@ -849,6 +849,13 @@ html.edge-example .kl:hover::-webkit-scrollbar-thumb{background:color-mix(in srg
 .ct-r .sortg{display:flex;align-items:center;gap:var(--s-4)}.ct-r .seg button{white-space:nowrap}
 /* wide card: one row (title group | search + filters + sort). Narrower: title row, then toolbar row. */
 @container (min-width:1220px){.ct-head{grid-template-columns:1fr auto;grid-template-areas:"l r"}}
+/* EXEC-REFINE-17DEC RF21 (KS-36, L9): app.ts fitCtHead decides it by the head's own need (the card's 1220 px was not it:
+   the controls wrapped apart beside the title from 1280 to 1504 px): ct-measure lays both groups out at their natural
+   width, ct-one puts them on one line, ct-two the controls under the title from the left */
+.ct-head.ct-measure{grid-template-columns:max-content max-content;grid-template-areas:"l r"}
+.ct-head.ct-measure>.card-h,.ct-head.ct-measure>.ct-r{width:max-content}.ct-head.ct-measure>.ct-r{flex-wrap:nowrap}
+.ct-head.ct-one{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l r"}.ct-head.ct-one>.ct-r{flex-wrap:nowrap}
+.ct-head.ct-two{grid-template-columns:minmax(0,1fr);grid-template-areas:"l" "r"}.ct-head.ct-two>.ct-r{justify-content:flex-start}
 /* preview: price chart hover */
 .pvw{position:relative}
 .ptip{position:absolute;top:0;pointer-events:none;z-index:2;display:flex;align-items:center;gap:var(--s-4);padding:5px 8px;background:var(--surface);border:1px solid var(--border-2);border-radius:var(--r-md);box-shadow:var(--shadow);font-size:var(--fs-12);white-space:nowrap}
@@ -972,7 +979,11 @@ html.edge-example .kl:hover::-webkit-scrollbar-thumb{background:color-mix(in srg
 .vsw button{display:inline-flex;align-items:center;gap:5px}.vsw .ic{width:14px;height:14px}
 .rcg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--s-6);padding:0 var(--s-8) var(--s-8);overflow:auto;min-height:0}
 .rc{padding:var(--s-6) var(--s-7) var(--s-7);display:flex;flex-direction:column;gap:var(--s-4);cursor:pointer;text-align:left}
-.rc:hover{border-color:var(--border-2)}.rc.on{box-shadow:inset 0 0 0 1.5px var(--text)}.rc.nm{opacity:.78}
+.rc:hover{border-color:var(--border-2)}.rc.nm{opacity:.78}
+/* EXEC-TERMINAL-REFINE R12 (the user 2026-12-15: "Cards juga selected state jangan ada border hitam, cukup shadow pop up"): the
+   selected card is the Terminal's selected state (design system rule 8): its border line goes and the soft shadow (--shadow,
+   the Terminal's --sel-shadow) lifts it; under the pointer it stays so */
+.rc.on,.rc.on:hover{border-color:transparent;box-shadow:var(--shadow)}
 .rc .hd{display:flex;align-items:flex-start;gap:var(--s-4);min-width:0}
 .rc .id{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.25}
 .rc .symb{font-size:var(--fs-lg);font-weight:var(--fw-semibold)}
@@ -985,7 +996,14 @@ html.edge-example .kl:hover::-webkit-scrollbar-thumb{background:color-mix(in srg
 .rc .chip span{color:var(--text-3)}.rc .chip b{font-weight:var(--fw-semibold)}
 .rc .ft{display:flex;align-items:center;gap:var(--s-2);flex-wrap:wrap;margin-top:auto;padding-top:var(--s-4);border-top:1px solid var(--border);min-height:28px}
 .rc .ft .al{font-size:var(--fs-2xs);margin-right:2px}.rc .grow{flex:1}
-.rcsep{grid-column:1/-1;font-size:var(--fs-12);color:var(--text-3);font-weight:var(--fw-semibold);padding-top:var(--s-4)}
+.rcsep{grid-column:1/-1;font-size:var(--fs-12);line-height:var(--lh-base);color:var(--text-3);font-weight:var(--fw-semibold);padding-top:var(--s-4)}
+/* EXEC-REFINE-17DEC RF20 (the user 2026-12-17, two screenshots A = Met All, B = Partly met: "di A perlu gap seperti kotak biru
+   di B"): the first row of cards stands as far below the Candidates head as it does under the "Near misses" band, a gap
+   only (no words): the band's height (its padding and one line) and the grid's row gap, whenever the grid does not open
+   with that band (All, Fully met, the empty card). The Table view's first row sits under its column heads in every Met
+   choice (measured, unchanged) */
+.rcg{--rcsep-band:calc(var(--s-4) + var(--fs-12) * var(--lh-base) + var(--s-6))}
+.rcg:not(:has(>.rcsep:first-child)){padding-top:var(--rcsep-band)}
 
 [data-dmet] .mn{color:var(--text-3);font-weight:var(--fw-regular);margin-left:3px;font-variant-numeric:tabular-nums}[data-dmet] .on .mn{color:inherit}
 
@@ -1076,6 +1094,15 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 /* the column heads of the Candidates table draw their top rule too, so they read as one band when they hang at the top
    of the page (the user's screenshot 2026-11-28: "kolomnya itu kurang grid line yang bagian atas") */
 .ct-head{border-bottom:1px solid var(--border)}   /* the full width of the card: the top rule of the column heads, stuck or not */
+/* EXEC-TERMINAL-REFINE R11: the stuck head stands the page's top padding (--ct-room, set by app.ts) below the page's top edge.
+   Its ::before (under the head's content: z-index -1 in the head's own stacking context; its ::after is the strip under the
+   copied column heads) covers that room and the head's top 12 px, over the card's borders too: the room in the page's colour,
+   so no row scrolling under shows there, and in the head's top 12 px the card's top as the card draws it (its 1 px top line,
+   its 12 px corners with their 1 px ring, the surface), so the stuck head reads as the card's top, level with the preview card */
+.ct-head.stuck::before{content:'';position:absolute;z-index:-1;left:-1px;right:-1px;bottom:calc(100% - var(--r-xl));height:calc(var(--ct-room,0px) + var(--r-xl));
+  background:radial-gradient(circle at 100% 100%,var(--surface) calc(var(--r-xl) - 1px),var(--border) calc(var(--r-xl) - 1px) var(--r-xl),transparent var(--r-xl)) 0 100%/var(--r-xl) var(--r-xl) no-repeat,
+    radial-gradient(circle at 0 100%,var(--surface) calc(var(--r-xl) - 1px),var(--border) calc(var(--r-xl) - 1px) var(--r-xl),transparent var(--r-xl)) 100% 100%/var(--r-xl) var(--r-xl) no-repeat,
+    linear-gradient(var(--border) 0 1px,var(--surface) 1px) var(--r-xl) 100%/calc(100% - 2 * var(--r-xl)) var(--r-xl) no-repeat,var(--bg)}
 .ct-head .sth{top:calc(100% + 1px)}   /* the copied column heads hang under that rule, not over it */
 /* option 10 of the two-per-column proposal (the user 2026-11-29: "Opsi 10 kerjakan di branch"): a column holds two stock
    cards, one above the other, as tall as the filter's head together; a card is its logo, the ticker over its change, the

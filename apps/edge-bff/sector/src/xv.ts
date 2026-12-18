@@ -17,13 +17,19 @@ import { W } from './words.ts';
 import { openExpandWindow, type ExpandWindow } from '../../shared/expand-window.ts';
 import { atRest, axHover, dateView, dateZoom, scatterView, scatterZoom, winTicks, stepDecimals, zoomSync, viewMoving, EASE_MS, type AxLayer, type DWin, type Win, type Plot } from '../../shared/chart-zoom.ts';
 import { smoothClear, smoothDraw, smoothRepaint, type Ink } from '../../shared/smooth-scatter.ts';
+import { equalWidth, gapAt, gapExtrasLR } from '../../shared/table-fit.ts';
 import { morph, morphOne, morphing } from './morph.ts';
+import { labelInk } from './charts.ts';
 import type { StocksFile } from './types.ts';
+import { secC } from './sector-colors.ts';
+export { secC };
 
 type N = M.N;
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-export const XC = ['#e11d48', '#0891b2', '#65a30d', '#c026d3'];          // the compared sectors (Ctrl+click), in order
-export const PC = ['#0070f3', '#f59e0b', '#7c3aed', '#089981'];          // picked stocks on a line chart
+/* picked stocks on a line chart: RF8 gave the colours to the sectors (one each, sector-colors.ts), so a stock is drawn in the
+   ink and told from the others by its dash (PD) and its end label; the old blue, amber, violet and green were sector colours */
+export const PC = ['var(--text)', 'var(--text-2)', 'var(--text)', 'var(--text-2)'];
+export const PD = ['', '6 3', '2 2', '8 3 2 3'];
 export const QC: Record<string, string> = { Leading: 'var(--up)', Weakening: 'var(--amber-500,#d97706)', Lagging: 'var(--down)', Improving: 'var(--blue)' };
 
 /* ===================== the window ===================== */
@@ -57,6 +63,8 @@ export interface XV {
   off: Set<string>;
   /** a window's own legend click (a compared sector's × removes it, a flag of the window flips): true when it handled it */
   lgClick: ((id: string) => boolean) | null;
+  /** RF13: the window's sector pick (its lines and highlighted sectors), so Esc clears the highlight before it closes */
+  pk: Pick | null;
 }
 export interface XDef {
   /** 'chart': a chart above the right table; 'table': the right panel is the table only */
@@ -103,7 +111,7 @@ export function openXv(def: XDef, page: Ctx, host: { ctx(S: State, win: boolean,
   /* SECTOR-QA-20261214 (J-05, J-06, B-08, C-10): the rail, the lists and the tables keep their elements across drawings
      (morph.ts), so a choice keeps the focus and the scroll where they were; the chart's box keeps its own tooltip (B-01) */
   morphing(el.rail); morphing(el.lb); morphing(el.tw); el.cv.dataset.ownTip = '';
-  const x: XV = { c: null as any, get D() { return c.D }, el, win, q: '', hl: null, sorts: {}, fitted: false, chartOnly: false, tables: new Set(), esc: null, off: new Set(), lgClick: null,
+  const x: XV = { c: null as any, get D() { return c.D }, el, win, q: '', hl: null, sorts: {}, fitted: false, chartOnly: false, tables: new Set(), esc: null, off: new Set(), lgClick: null, pk: null,
     draw: () => { if (!c.alive) return; try { render() } catch (e) { console.error(e) } if (!x.fitted) { x.fitted = true; requestAnimationFrame(() => fit(def, x)) } requestAnimationFrame(() => c.alive && scrollCues(x.win.body)) },
     repaint: () => { if (!c.alive) return; x.chartOnly = true; try { x.draw() } finally { x.chartOnly = false } },
     stocks: (s: string) => c.stocks(s) } as XV;
@@ -111,7 +119,10 @@ export function openXv(def: XDef, page: Ctx, host: { ctx(S: State, win: boolean,
   /* SECTOR-QA-20261214 (B-07, C-06): Esc first clears a picked stock (the right table's marked row: its click again clears
      it, C6), then closes the window */
   x.esc = () => { const tt = (el.tw as any).__xt as XTable | undefined, r = el.tw.querySelector('tbody tr.on[data-k]') as HTMLElement | null;
-    if (!tt?.o.onRow || !r) return false; tt.o.onRow(r.dataset.k as string, new KeyboardEvent('keydown', { key: 'Escape' }) as any, null); return !el.tw.querySelector(`tbody tr.on[data-k="${CSS.escape(r.dataset.k as string)}"]`) };
+    if (tt?.o.onRow && r) { tt.o.onRow(r.dataset.k as string, new KeyboardEvent('keydown', { key: 'Escape' }) as any, null); if (!el.tw.querySelector(`tbody tr.on[data-k="${CSS.escape(r.dataset.k as string)}"]`)) return true }
+    // RF13 (UD402 "3A"): then Esc clears the highlighted sectors (their lines stay), then it closes the window
+    if (x.pk?.hl.length) { x.pk.hl = []; x.draw(); return true }
+    return false };
   splitters(x);
   x.win.body.dataset.cmp = '';                 // UD244 A: a long press compares here (ui.ts initLongPress)
   /* B-09: one click rule for every window's legend: the window's own items first (× removes a compared sector, a flag such as
@@ -212,42 +223,19 @@ export interface XTableOpts<R = any> {
   id: string; cols: XCol<R>[]; rows(): R[]; key(r: R): string; def: M.SortKey | null;
   onRow?(k: string, e: MouseEvent | KeyboardEvent, cell: string | null): void; onPeek?(k: string | null): void; on?(r: R): boolean;
   foot?(): R[]; cls?: string; empty?(): string; search?(r: R): string; nosort?: boolean; note?: HTMLElement;
+  /** RF7/RF12 (the user 2026-12-17: "tambah fitur sort, berlaku semua yang ada di sector analysis"): a table whose rows are a
+      tree (sectors and their industries) orders them itself with the table's keys: each level by the keys, a child under its
+      parent (cards/rs.ts rsD, the card's drill-down, is the model); without it the rows are sorted as one list */
+  order?(keys: M.SortKey[], def: M.SortKey | null): R[];
 }
 let HC: CanvasRenderingContext2D | null | undefined;
 /** a text's width at a size and weight (the page's font) */
 const textPx = (t: string, px: number, wt: number) => { if (HC === undefined) HC = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d'); if (!HC) return t.length * px * 0.6; HC.font = `${wt} ${px}px Inter, system-ui, sans-serif`; return HC.measureText(t).width };
 /** the width of a header's longest line (a header breaks only where its label says: <br>) */
 export const headW = (label: string) => { if (HC === undefined) HC = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d'); if (!HC) return 60; HC.font = '600 12.5px Inter, system-ui, sans-serif'; return Math.max(...label.replace(/­/g, '').split(/<br\s*\/?>/).map(t => HC.measureText(t.replace(/<[^>]+>/g, '').replace(/&gt;/g, '>').replace(/&amp;/g, '&')).width)) };
-/** UI_TABLES_LAYOUT T1 for a table whose text columns read from the left and whose figures read from the right: the extra
-    width of each column that makes the gaps of a typical row equal. A left-aligned column's slack is on its right (it
-    widens the gap after it), a right-aligned one's on its left (the gap before it); `w` the columns' widths, `med` each
-    column's median text width, `left` its alignment, `free` the width left over. A gap no column can widen (a figure
-    followed by a text) keeps its padding; whatever cannot even the gaps out goes to the last column. */
-export function gapExtrasLR(w: number[], med: number[], left: boolean[], free: number, pl: number[] = [], pr: number[] = []): number[] {
-  const n = w.length, extra = Array(n).fill(0) as number[];
-  if (n < 2 || free <= 0) { if (n) extra[n - 1] = Math.max(0, free); return extra }
-  const own = (g: number) => (!left[g + 1] ? g + 1 : left[g] ? g : -1);                 // the column that widens gap g
-  const G = [...Array(n - 1).keys()].filter(g => own(g) >= 0), base = G.map(g => gapAt(w, med, left, g, pl, pr));
-  if (!G.length) { extra[n - 1] = free; return extra }
-  // water-filling: the level T at which the gaps below it take up `free`
-  const srt = [...base].sort((a, b) => a - b); let T = srt[0], left2 = free;
-  for (let i = 0; i < srt.length; i++) { const next = i + 1 < srt.length ? srt[i + 1] : Infinity, cost = (next - srt[i]) * (i + 1);
-    if (cost >= left2) { T = srt[i] + left2 / (i + 1); left2 = 0; break } left2 -= cost; T = next }
-  G.forEach((g, i) => (extra[own(g)] += Math.max(0, T - base[i])));
-  const used = extra.reduce((q, v) => q + v, 0); if (free - used > 0.01) extra[n - 1] += free - used;
-  return extra;
-}
-/** the gap of a typical row between columns g and g + 1: from the end of g's text to the start of g + 1's (paddings `pl`, `pr`) */
-export function gapAt(w: number[], med: number[], left: boolean[], g: number, pl: number[] = [], pr: number[] = []): number {
-  const L = (i: number) => pl[i] || 0, R = (i: number) => pr[i] || 0;
-  return (left[g] ? w[g] - L(g) - med[g] : R(g)) + (left[g + 1] ? L(g + 1) : w[g + 1] - R(g + 1) - med[g + 1]);
-}
-/** the width a table needs for equal gaps: its columns' natural widths plus what lifts every gap a column can widen to the widest */
-export function equalWidth(w: number[], med: number[], left: boolean[], pl: number[] = [], pr: number[] = []): number {
-  const n = w.length, G = [...Array(Math.max(0, n - 1)).keys()].filter(g => !left[g + 1] || left[g]), gs = G.map(g => gapAt(w, med, left, g, pl, pr));
-  const top = gs.length ? Math.max(...gs) : 0;
-  return w.reduce((q, v) => q + v, 0) + gs.reduce((q, v) => q + (top - v), 0);
-}
+/* UI_TABLES_LAYOUT T1 for a table whose text columns read from the left (gapExtrasLR, gapAt, equalWidth): the arithmetic
+   lives in shared/table-fit.ts since EXEC-CHART-PATTERNS F3 (the Pattern Scan table reads it too); re-exported here */
+export { gapExtrasLR, gapAt, equalWidth };
 /** a text broken into at most `max` lines of `maxW` px (words kept whole; a word longer than a line, or what does not fit
     in the last line, ends in "…"); `font` a canvas font */
 export function wrapText(t: string, maxW: number, max: number, font = '600 11px Inter, system-ui, sans-serif'): string[] {
@@ -296,7 +284,7 @@ export function table<R>(x: XV, box: HTMLElement, o: XTableOpts<R>) {
   const prev = (box as any).__xt as XTable | undefined;
   if (x.chartOnly && prev && prev.id === o.id) return prev;
   const keys = (x.sorts[o.id] = x.sorts[o.id] || []);
-  const all = o.rows(), rows = o.nosort ? all : M.sortBy([...all], keys, o.def);
+  const all = o.order ? null : o.rows(), rows = o.order ? o.order(keys, o.def) : o.nosort ? (all as R[]) : M.sortBy([...(all as R[])], keys, o.def);
   const shown = o.search && x.q ? rows.filter(r => o.search!(r).toUpperCase().includes(x.q)) : rows;
   const lab = (c: XCol<R>) => (typeof c.label === 'function' ? c.label() : c.label);
   // a header's need: its longest line, the cell's padding and the sort mark; the column's first width also its definition's
@@ -402,6 +390,10 @@ export function table<R>(x: XV, box: HTMLElement, o: XTableOpts<R>) {
   if (o.note) { const tx = sortLine(keys, k => (o.cols.find(c => c.k === k)?.name || lab(o.cols.find(c => c.k === k) as XCol<R>) || k).replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/­/g, '')); if (o.note.innerHTML !== tx) { o.note.innerHTML = tx; o.note.hidden = !tx; $$('.rsr', o.note).forEach(bb => (bb.onclick = e => { e.stopPropagation(); x.sorts[o.id] = []; x.draw() })) } }
   return t;
 }
+/** RF7/RF12: a tree's rows in a table's order: the parents by the keys, each one's children under it by the same keys */
+export function treeOrder<R>(parents: R[], kids: (p: R) => R[], keys: M.SortKey[], def: M.SortKey | null): R[] {
+  return M.sortBy([...parents], keys, def).flatMap(p => [p, ...M.sortBy([...kids(p)], keys, def)]);
+}
 export interface XTable { need?: number; nat?: number; /** K9: whole rows (T2); row0 the rows' natural height */ fitRows(): void; row0?: number; id: string; el: HTMLTableElement; head: string; foot: string; cls: string; keys: string[]; html: string[]; i0: number; i1: number; rh: number; widths: number[]; shown: any[]; virt?: boolean; o: XTableOpts; reveal(k: string): void; regap(): void; redraw(): void }
 /** SECTOR-QA-20261214 (K7: D-04, B-06, H-02, H-03): the note of a window whose Contribution or Share columns add up to the
     EDGE basket: the basket's return beside the official index's (SECTOR_FORMULAS 8.8: "the window writes both side by side"),
@@ -428,7 +420,7 @@ export const sw = (c: string | null, dash = false) => `<i class="xv-sw${dash ? '
 export const qTag = (q: string | null) => (q ? `<span class="xv-qt" style="--qc:${QC[q] || 'var(--text-3)'}">${esc(W.quad[q] || q)}</span>` : '—');
 
 /* ===================== a line chart of the series dates (dateZoom) ===================== */
-export interface XSeries { n: string; label?: string; a: N[]; kind: 'other' | 'peek' | 'ih' | 'thin' | 'col' | 'sel' | 'hi'; color?: string; lg?: string; tag?: boolean }
+export interface XSeries { n: string; label?: string; a: N[]; kind: 'other' | 'peek' | 'ih' | 'thin' | 'col' | 'sel' | 'hi'; color?: string; lg?: string; tag?: boolean; /** a dash pattern (a picked stock, PD) */ dash?: string }
 export interface XLineOpts {
   id: string; key: string; dates: string[]; lo: number; hi: number;
   series(): XSeries[];
@@ -443,8 +435,13 @@ export interface XLineOpts {
   click?(s: XSeries, e: MouseEvent): void;
   tipHead?(i: number): string;
 }
-const STY: Record<string, string> = { other: 'stroke="var(--sx-dim)" stroke-width="1"', peek: 'stroke="var(--text-3)" stroke-width="2"', ih: 'stroke="var(--text-3)" stroke-width="1.4" stroke-dasharray="4 3"',
-  thin: 'stroke-width="1.2"', col: 'stroke-width="1.9"', sel: 'stroke="var(--text)" stroke-width="2.4"', hi: 'stroke="var(--text)" stroke-width="3"' };
+/* a line's width by its kind, its colour its own (a sector's: sector-colors.ts) or the kind's ink. RF13: 'hi' is a highlighted
+   line (a sector clicked, a stock picked); while a sector line is highlighted the other coloured sector lines are muted */
+const STY: Record<string, string> = { other: 'stroke-width="1"', peek: 'stroke-width="2"', ih: 'stroke-width="1.4" stroke-dasharray="4 3"',
+  thin: 'stroke-width="1.2"', col: 'stroke-width="1.9"', sel: 'stroke-width="2.4"', hi: 'stroke-width="3"' };
+const INK: Record<string, string> = { other: 'var(--sx-dim)', peek: 'var(--text-3)', ih: 'var(--text-3)', thin: 'var(--text-3)', col: 'var(--text-3)', sel: 'var(--text)', hi: 'var(--text)' };
+/** a sector's line in a window (its legend id): the table's sector ('sel', 's') or another drawn one ('x:…') */
+const secLg = (lg?: string) => lg === 'sel' || lg === 's' || !!lg?.startsWith('x:');
 const ORDER = ['other', 'peek', 'ih', 'thin', 'col', 'sel', 'hi'];
 /** SECTOR-QA-20261214 (F-05; C12 "a tap in the plot shows the crosshair there and keeps it"): a tap that also picks a line or
     a dot draws the chart again, which dropped the crosshair; the crosshair comes back at the tapped point after a drawing,
@@ -480,6 +477,7 @@ export function lineChart(x: XV, box: HTMLElement, o: XLineOpts) {
   const RW = o.right ? 58 : Math.max(48, ...all.map(s => textPx((s.label || s.n).slice(0, 14), 11, 700) + 16));
   const P = { L: 52, T: 10, R: Wd - RW, B: H - 24 };
   let ax: AxLayer | null = null, near: XSeries | null = null, hovI = -1;
+  const hiSec = ser.some(q => q.kind === 'hi' && secLg(q.lg));
   const draw = () => {
     const a = Math.ceil(z.x0 - 1e-9), b = Math.floor(z.x1 + 1e-9), base = o.rebase ? Math.max(lo, Math.round(z.x0)) : lo;
     // the value axis follows the dates in view until the viewer stretches it (a drag on the axis); a double-click on it gives it back
@@ -497,8 +495,8 @@ export function lineChart(x: XV, box: HTMLElement, o: XLineOpts) {
     const i0 = Math.max(lo, a - 1), i1 = Math.min(hi, b + 1);
     const path = (f: (i: number) => N) => { let d = '', pen = false; for (let i = i0; i <= i1; i++) { const v = f(i); if (v == null) { pen = false; continue } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true } return d };
     for (const k of ORDER) for (const l of ser.filter(q => q.kind === k)) {
-      const on = lgOn(x, l.lg);
-      s += `<path d="${path(i => val(l, i, base))}" fill="none" ${STY[k]}${l.color ? ` stroke="${l.color}"` : ''}${x.hl ? (on ? ' style="stroke-width:3px"' : ' stroke-opacity=".14"') : ''}/>`;
+      const on = lgOn(x, l.lg), mute = hiSec && k === 'col' && secLg(l.lg);
+      s += `<path d="${path(i => val(l, i, base))}" fill="none" stroke="${l.color || INK[k]}" ${STY[k]}${l.dash ? ` stroke-dasharray="${l.dash}"` : ''}${x.hl ? (on ? ' style="stroke-width:3px"' : ' stroke-opacity=".14"') : mute ? ' stroke-opacity=".3"' : ''}/>`;
     }
     if (o.right && fin(z.r0)) {
       const R0 = z.r0 as number, R1 = z.r1 as number, YR = (v: number) => P.T + (1 - (v - R0) / (R1 - R0)) * (P.B - P.T), on = lgOn(x, 'right');
@@ -514,7 +512,7 @@ export function lineChart(x: XV, box: HTMLElement, o: XLineOpts) {
     } else {
       const lab = ser.filter(l => l.kind !== 'other' && l.kind !== 'thin' || l.tag).map(l => { let v: N = null; for (let i = b; i >= a; i--) { v = val(l, i, base); if (v != null) break } return { l, y: v == null ? NaN : Y(v) } }).filter(q => isFinite(q.y) && q.y >= P.T - 1 && q.y <= P.B + 1).sort((p, q) => p.y - q.y);
       for (let i = 1; i < lab.length; i++) lab[i].y = Math.max(lab[i].y, lab[i - 1].y + 12);
-      lab.forEach(({ l, y }) => (s += `<text x="${P.R + 6}" y="${y + 3.5}" class="dl" style="fill:${l.kind === 'sel' || l.kind === 'hi' ? 'var(--text)' : l.color || 'var(--text-3)'};font-weight:${l.kind === 'sel' || l.kind === 'hi' ? 700 : 600}${x.hl && !lgOn(x, l.lg) ? ';opacity:.3' : ''}">${esc((l.label || l.n).slice(0, 14))}</text>`));
+      lab.forEach(({ l, y }) => (s += `<text x="${P.R + 6}" y="${y + 3.5}" class="dl" style="fill:${l.color ? labelInk(l.color) : INK[l.kind]};font-weight:${l.kind === 'sel' || l.kind === 'hi' ? 700 : 600}${x.hl && !lgOn(x, l.lg) ? ';opacity:.3' : hiSec && l.kind === 'col' && secLg(l.lg) ? ';opacity:.5' : ''}">${esc((l.label || l.n).slice(0, 14))}</text>`));
     }
     s += `<circle class="hd" r="4" stroke="var(--surface)" stroke-width="1.5" display="none"/>`;
     box.querySelector(':scope > svg')?.remove();
@@ -535,7 +533,7 @@ export function lineChart(x: XV, box: HTMLElement, o: XLineOpts) {
     ax?.show({ lines: [[mx, P.T, mx, P.B], [P.L, my, P.R, my]], chips: [{ ax: 'yl', x: P.L - 6, y: my + 3.5, a: 'end', t: o.invert ? '#' + Math.round(yv) : o.fmt(yv) }, { ax: 'x', x: g.X(i), y: H - 6, a: 'middle', t: M.tagDate(o.dates[i]) }] });
     const list = ser.filter(l => l.kind !== 'other' && l.kind !== 'thin' || l === near).map(l => ({ l, v: val(l, i, g.base) })).filter(q => q.v != null).sort((p, q) => (o.invert ? (p.v as number) - (q.v as number) : (q.v as number) - (p.v as number)));
     const rv = o.right ? o.right.a[i] : null;
-    const html = `<b>${esc(o.tipHead ? o.tipHead(i) : M.dateLabel(o.dates[i], true, true))}</b>` + (fin(rv) ? `<br>${esc(o.right!.n)} ${esc(o.right!.fmt(rv))}` : '') + list.map(q => `<br><span class="ctsw" style="background:${q.l.kind === 'sel' || q.l.kind === 'hi' ? 'var(--text)' : q.l.color || 'var(--text-3)'}"></span>${esc(q.l.label || q.l.n)} <b class="${o.invert ? '' : M.cls(q.v)}">${esc(o.invert ? '#' + Math.round(q.v as number) : o.fmt(q.v as number))}</b>`).join('') + (near && o.click ? `<br><span class="mut">${esc(W.xv.clickLine)}</span>` : '');
+    const html = `<b>${esc(o.tipHead ? o.tipHead(i) : M.dateLabel(o.dates[i], true, true))}</b>` + (fin(rv) ? `<br>${esc(o.right!.n)} ${esc(o.right!.fmt(rv))}` : '') + list.map(q => `<br><span class="ctsw" style="background:${q.l.color || INK[q.l.kind]}"></span>${esc(q.l.label || q.l.n)} <b class="${o.invert ? '' : M.cls(q.v)}">${esc(o.invert ? '#' + Math.round(q.v as number) : o.fmt(q.v as number))}</b>`).join('') + (near && o.click ? `<br><span class="mut">${esc(W.xv.clickLine)}</span>` : '');
     const svg = box.querySelector(':scope > svg') as SVGSVGElement, sr = svg.getBoundingClientRect();
     tipShow(html, { clientX: sr.left + mx, clientY: sr.top + my }, { left: sr.left + P.L, top: sr.top + P.T, right: sr.left + P.R, bottom: sr.top + P.B });
     return near && o.click ? 'pointer' : undefined;
@@ -581,7 +579,7 @@ function fresh(id: string, z: object, tell: () => void, isFull: (told: any) => b
 }
 
 /* ===================== a scatter (scatterZoom): labels that never overlap, the selection as opsi 2 or the card's own ===================== */
-export interface XPoint { n: string; x: number; y: number; r: number; fill: string; op?: number; stroke?: string; sw?: number; label?: string; lc?: string; strong?: boolean; tail?: [number, number][]; tailOp?: number; tailC?: string; lg?: string; tip?: string; data?: any }
+export interface XPoint { n: string; x: number; y: number; r: number; fill: string; op?: number; stroke?: string; sw?: number; label?: string; lc?: string; strong?: boolean; tail?: [number, number][]; tailOp?: number; tailC?: string; /** the tail's width and its points' radius (else 2 and 2.4 strong, 1.1 and 1.6 not) */ tailW?: number; tailDot?: number; lg?: string; tip?: string; data?: any }
 export interface XScatOpts {
   id: string; key: string; points(): XPoint[];
   cx?: number; cy?: number; quads?: [string, string, string, string]; xt: string; yt: string;
@@ -649,8 +647,8 @@ export function scatterChart(x: XV, box: HTMLElement, o: XScatOpts) {
     const hit = (p: XPoint) => lgOn(x, p.lg);
     k.clip(() => {
       for (const p of pts.filter(q => q.tail)) { const op = Math.min(1, (p.tailOp ?? 0.5) * (x.hl ? (hit(p) ? 1.6 : 0.2) : 1)), c = p.tailC || p.fill;
-        k.poly([...p.tail!.map(t => [X(t[0]), Y(t[1])] as [number, number]), [X(p.x), Y(p.y)]], { c, w: p.strong ? 2 : 1.1, op });
-        p.tail!.forEach(t => k.dot(X(t[0]), Y(t[1]), p.strong ? 2.4 : 1.6, { fill: c, op })) }
+        k.poly([...p.tail!.map(t => [X(t[0]), Y(t[1])] as [number, number]), [X(p.x), Y(p.y)]], { c, w: p.tailW ?? (p.strong ? 2 : 1.1), op, n: p.n });
+        p.tail!.forEach(t => k.dot(X(t[0]), Y(t[1]), p.tailDot ?? (p.strong ? 2.4 : 1.6), { fill: c, op })) }
       dots = []; const labs: M.LabelIn[] = [], labP: XPoint[] = [];
       for (const p of pts) {
         if (sel && p.n === sel.n) continue;                 // the selection is drawn once, in ink at its own size (opsi 2)
@@ -746,11 +744,35 @@ export function treemap(x: XV, box: HTMLElement, o: { id: string; key: string; a
 }
 
 /* ===================== helpers the windows share ===================== */
-/** the sectors a window compares: the chosen one, then the ones added with Ctrl+click (at most four, the oldest goes) */
-export function addTo(st: { sel: string; extra: string[] }, n: string) {
-  if (n === st.sel) return; const i = st.extra.indexOf(n);
-  if (i >= 0) st.extra.splice(i, 1); else { if (st.extra.length >= 4) st.extra.shift(); st.extra.push(n) }
+/* RF8/RF13 (the user 2026-12-17: "klik sector di kotak merah akan menambah dan menghighlight (mute line sector tidak selected)
+   - warna sector sesuai legend sectornya. Bisa multi select (CTRL + klik kiri)", "berlaku juga untuk panel2 lain"; UD401 "2A",
+   UD402 "3A - benar, tapi garis 4 warna maksimal tidak dipakai"): a window's sector pick. `sel` is the sector of the stock
+   table, `sel` and `extra` are the sectors drawn in their own colour (sector-colors.ts, one per sector everywhere; no limit on
+   their number), `hl` the highlighted ones (the other coloured lines muted). A click highlights the sector (its line added
+   when absent) and makes it the stock table's; Ctrl/Cmd+click adds or removes another highlighted sector; a click on a
+   highlighted sector, or Esc, clears the highlight; the × of a legend chip takes a line away. */
+export interface Pick { sel: string; extra: string[]; hl: string[] }
+/** a window's pick, registered for Esc. It opens on the card's sector (the stock table's) and its compared ones drawn; the
+    sector is highlighted only when the page has it locked (a choice of the viewer, S.pin), so a window opened on the
+    default (the strongest sector) has nothing highlighted and Esc closes it at once */
+export function pickOf<T extends { sel: string; extra: string[] }>(x: XV, st: T): T & Pick {
+  const p = st as T & Pick; if (!Array.isArray(p.hl)) p.hl = x.c.S.pin && x.c.S.pin === p.sel ? [p.sel] : []; x.pk = p; return p;
 }
+/** whether a sector is highlighted */
+export const isHi = (st: Pick, n: string) => st.hl.includes(n);
+/** whether any sector is highlighted (the other coloured lines are muted then) */
+export const anyHi = (st: Pick) => st.hl.length > 0;
+/** the sectors of the stock table: the highlighted ones (the table's sector first), else the table's sector */
+export const chosenOf = (st: Pick) => (st.hl.length ? [...new Set([...(st.hl.includes(st.sel) ? [st.sel] : []), ...st.hl])] : [st.sel]);
+/** Ctrl/Cmd+click: a highlighted sector leaves the highlight (its line stays), another one is drawn and highlighted too */
+export function addTo(st: Pick, n: string) {
+  const i = st.hl.indexOf(n);
+  if (i >= 0) { st.hl.splice(i, 1); return }
+  if (n !== st.sel && !st.extra.includes(n)) st.extra.push(n);
+  st.hl.push(n);
+}
+/** the × of a legend chip: the sector's line goes (and its highlight) */
+export function dropLine(st: Pick, n: string) { st.extra = st.extra.filter(q => q !== n); st.hl = st.hl.filter(q => q !== n) }
 /* UD242 A (the user 2026-12-14: "1A"; SECTOR-QA-20261214 A-07, A-09, D-07, D-10, E-01, E-11): a window opens on what its card
    shows: its sort, its chosen and compared sectors or stocks, its hidden series and its modes; the window's own choices go
    on from there. `seedSort`: the card's sort levels in the window table's column keys (`map` gives null for a card column
@@ -761,18 +783,34 @@ export function seedSort(x: XV, id: string, card: M.SortKey[] | null | undefined
 }
 /** the card's compared sectors (the market too, where the card has it) as the window's, without its main one, four at most */
 export const seedExtra = (D: M.Data, sel: string, list: readonly (string | null | undefined)[] | null | undefined) =>
-  (list || []).filter((n, i, a): n is string => !!n && n !== sel && (n === D.market || D.names.includes(n)) && a.indexOf(n) === i).slice(-4);
-export function choose(st: { sel: string; extra: string[] }, n: string) { if (n === st.sel) return false; st.extra = st.extra.filter(q => q !== n); st.sel = n; return true }
-export const colOf = (st: { sel: string; extra: string[] }, n: string) => (n === st.sel ? 'var(--text)' : st.extra.includes(n) ? XC[st.extra.indexOf(n)] : null);
+  (list || []).filter((n, i, a): n is string => !!n && n !== sel && (n === D.market || D.names.includes(n)) && a.indexOf(n) === i);
+/** a plain click: on a highlighted sector it clears the highlight (false); on another it draws its line when absent, makes it
+    the only highlighted sector and the stock table's (true when the table's sector changed: the window drops its stock pick) */
+export function choose(st: Pick, n: string) {
+  if (st.hl.includes(n)) { st.hl = []; return false }
+  st.hl = [n];
+  if (n === st.sel) return false;
+  if (!st.extra.includes(st.sel)) st.extra.push(st.sel);
+  st.extra = st.extra.filter(q => q !== n); st.sel = n; return true;
+}
+/** a sector's colour where it is drawn (the table's sector or another line), else null (a grey line) */
+export const colOf = (st: { sel: string; extra: string[] }, n: string) => (n === st.sel || st.extra.includes(n) ? secC(n) : null);
+/** a drawn sector's line kind: highlighted (thick, its colour) or a coloured line (muted while another is highlighted) */
+export const lineKind = (st: Pick, n: string): 'hi' | 'col' => (isHi(st, n) ? 'hi' : 'col');
 /** a segmented control of the rail (data-rail, its value in data-v) */
-export const seg = (key: string, label: string, opts: ([string, string] | [string, string, string])[], on: string) =>
-  `<span class="g"><span class="plab">${esc(label)}</span><div class="seg sm" role="group" aria-label="${esc(label)}" data-rail="${esc(key)}">${opts.map(([v, t, tip]) => `<button type="button" data-v="${esc(v)}"${tip ? ` title="${esc(tip)}"` : ''}${v === on ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}>${esc(t)}</button>`).join('')}</div></span>`;
+/** a choice of the rail: [value, text, tip?, disabled?]. A disabled choice says why in visible text beside the group (EXEC-MCAP
+    MC22 a, the user 2026-12-15: "Teks terlihat": a tip alone is not read on a phone or with a keyboard), tied to the
+    button by aria-describedby; an enabled choice's tip stays a tip */
+export const seg = (key: string, label: string, opts: ([string, string] | [string, string, string] | [string, string, string, boolean])[], on: string) => {
+  const why = opts.filter(o => o[3] && o[2]).map(o => o[2] as string), wid = `segwhy-${key}`;
+  return `<span class="g"><span class="plab">${esc(label)}</span><div class="seg sm" role="group" aria-label="${esc(label)}" data-rail="${esc(key)}">${opts.map(([v, t, tip, off]) => `<button type="button" data-v="${esc(v)}"${tip && !off ? ` title="${esc(tip)}"` : ''}${off ? ` disabled${tip ? ` aria-describedby="${wid}"` : ''}` : ''}${v === on ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}>${esc(t)}</button>`).join('')}</div>${why.length ? `<span class="seg-why" id="${wid}">${esc(why.join(' · '))}</span>` : ''}</span>`;
+};
 /** SW7 A (the user 2026-12-13: "A - jalankan"): a card on a Custom range opens its window on that range, as a "Custom" choice
     of the window's rail, chosen; `cr` the range as the card resolves it (null: the card is on a preset, no such choice) */
 export interface XCustom { b: number; e: number; label: string }
 export const customOpt = (cr: XCustom | null): [string, string, string][] => (cr ? [['C', W.range.custom, cr.label]] : []);
 export function railWire(x: XV, set: (k: string, v: string) => void) {
-  x.el.rail.onclick = e => { const b = (e.target as Element).closest('[data-rail] button') as HTMLElement | null; if (!b) return; const k = (b.parentElement as HTMLElement).dataset.rail as string;
+  x.el.rail.onclick = e => { const b = (e.target as Element).closest('[data-rail] button') as HTMLElement | null; if (!b || (b as HTMLButtonElement).disabled) return; const k = (b.parentElement as HTMLElement).dataset.rail as string;
     $$('button', b.parentElement as HTMLElement).forEach(q => { q.classList.toggle('on', q === b); q.setAttribute('aria-pressed', String(q === b)) }); set(k, b.dataset.v as string) };
 }
 /** a stock file's state as a line under a table that waits for it */

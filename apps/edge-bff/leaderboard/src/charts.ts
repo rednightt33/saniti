@@ -4,7 +4,7 @@
    box and Reset zoom; the per-session charts of Participants and Nego + Cash zoom their sessions as every EDGE date chart
    (D-24 made p1 and b1 alike; C1207-E02: both now hover and zoom, the wheel zooms only inside the chart). A selection
    redraws only the selected stock's layer (PAGE_PERFORMANCE rule 3). */
-import { atAxis, atRest, axHover, chase, reducedMotion, wheelZoom, dateView, dateZoom, isFullWin, clampWin, scatterView, scatterZoom, winTicks, stepDecimals, EASE_MS, type AxLayer, type DWin, type Win } from '../../shared/chart-zoom.ts';
+import { atAxis, atRest, axHover, chase, reducedMotion, wheelPx, wheelZoom, dateView, dateZoom, isFullWin, clampWin, scatterView, scatterZoom, winTicks, stepDecimals, EASE_MS, type AxLayer, type DWin, type Win } from '../../shared/chart-zoom.ts';
 import { smoothClear, smoothDraw, smoothRepaint, type Ink } from '../../shared/smooth-scatter.ts';
 import { cls, dDay, dShort, esc, fin, MINUS, rp, rpAxis } from './fmt.ts';
 import { legendHtml, wireLegend, type LegendItem } from '../../shared/legend.ts';
@@ -472,6 +472,14 @@ export function drawDist(host: HTMLElement, o: DistSpec) {
   svg.addEventListener('wheel', e => {
     e.preventDefault();
     const b = svg.getBoundingClientRect(), fr = Math.max(0, Math.min(1, (e.clientX - b.left - L) / iw)), a0 = Z.t0 ?? Z.z0, a1 = Z.t1 ?? Z.z1, span = a1 - a0;
+    /* EXEC-TERMINAL-REFINE R13 (the user 2026-12-15: "shift + scroll = horizontal scroll"; C2, C3): Shift + wheel, or a
+       trackpad's sideways swipe, moves along the ranks by the pixels turned and keeps the span (the shared module's measure,
+       as dateZoom); at the whole universe there is nowhere to move */
+    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+      const st = (wheelPx(e) * span) / Math.max(1, iw), [m0, m1] = clampWin(a0 + st, a1 + st, 0, n);
+      if (m0 !== a0 || m1 !== a1) glide(m0, m1);
+      hover(at(e), e.clientY - b.top); return;
+    }
     const ns = Math.max(MIN, Math.min(n, span * wheelZoom(e))), c = a0 + fr * span;
     let t0 = c - fr * ns, t1 = t0 + ns;
     if (t0 < 0) { t1 -= t0; t0 = 0 } if (t1 > n) { t0 = Math.max(0, t0 - (t1 - n)); t1 = n }

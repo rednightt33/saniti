@@ -1,0 +1,4071 @@
+{
+ "build": "dist-smoke-r2",
+ "violations": [],
+ "results": [
+  {
+   "vp": "1440x950",
+   "where": "drawer",
+   "seq": "S1 Small, min=300 then max=400",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=400",
+     "min": "300",
+     "max": "400",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 300–400T",
+     "count": 6,
+     "qf": "Market Cap 300–400T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "1440x950",
+   "where": "drawer",
+   "seq": "S2 Small, max=0.5 then min=0.1",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=0.5",
+     "min": "1",
+     "max": "0.5",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=0.1",
+     "min": "0.1",
+     "max": "0.5",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 0.1–0.5T",
+     "count": 0,
+     "qf": "Market Cap 0.1–0.5T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "1440x950",
+   "where": "drawer",
+   "seq": "S3 Small, min=300, clear min, max=400",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=",
+     "min": "",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· < 10T",
+     "count": 6,
+     "qf": "Market Cap < 10T",
+     "buckets": []
+    },
+    {
+     "tag": "max=400",
+     "min": "",
+     "max": "400",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· < 400T",
+     "count": 68,
+     "qf": "Market Cap < 400T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "1440x950",
+   "where": "drawer",
+   "seq": "S4 Small, min=300, max=250 (still bad), max=350",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=250",
+     "min": "300",
+     "max": "250",
+     "minBad": true,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=350",
+     "min": "300",
+     "max": "350",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 300–350T",
+     "count": 4,
+     "qf": "Market Cap 300–350T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "1440x950",
+   "where": "drawer",
+   "seq": "S5 Small, min=300 (refused) then click Mid bucket",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "bucket=Mid",
+     "min": "10",
+     "max": "50",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 10–50T",
+     "count": 15,
+     "qf": "Market Cap Mid",
+     "buckets": [
+      "Mid\n10–50T"
+     ]
+    }
+   ]
+  },
+  {
+   "vp": "1440x950",
+   "where": "drawer",
+   "seq": "S6 Small, min=300 (refused) then clear max",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=",
+     "min": "300",
+     "max": "",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· > 300T",
+     "count": 22,
+     "qf": "Market Cap > 300T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "1440x950",
+   "where": "drawer",
+   "seq": "S7 Small, min=300 (refused) then min=5",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=5",
+     "min": "5",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 5–10T",
+     "count": 5,
+     "qf": "Market Cap 5–10T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "1440x950",
+   "where": "drawer",
+   "seq": "S8 Small, min=300, max=-5, max=400",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=-5",
+     "min": "300",
+     "max": "-5",
+     "minBad": true,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=400",
+     "min": "300",
+     "max": "400",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 300–400T",
+     "count": 6,
+     "qf": "Market Cap 300–400T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "1440x950",
+   "where": "drawer",
+   "seq": "S9 Small, max=0.5, max=0.8 (still < min 1), min=0.2",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=0.5",
+     "min": "1",
+     "max": "0.5",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=0.8",
+     "min": "1",
+     "max": "0.8",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=0.2",
+     "min": "0.2",
+     "max": "0.8",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 0.2–0.8T",
+     "count": 0,
+     "qf": "Market Cap 0.2–0.8T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "1440x950",
+   "where": "drawer",
+   "seq": "S10 Big, min=300 (refused), max=300 (equal)",
+   "log": [
+    {
+     "tag": "bucket=Big",
+     "min": "50",
+     "max": "200",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 50–200T",
+     "count": 29,
+     "qf": "Market Cap Big",
+     "buckets": [
+      "Big\n50–200T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "200",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 50–200T",
+     "count": 29,
+     "qf": "Market Cap Big",
+     "buckets": [
+      "Big\n50–200T"
+     ]
+    },
+    {
+     "tag": "max=300",
+     "min": "300",
+     "max": "300",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 300–300T",
+     "count": 0,
+     "qf": "Market Cap 300–300T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "1440x950",
+   "where": "drawer",
+   "seq": "S11 Big, max=40 (refused), min=10, then min=45",
+   "log": [
+    {
+     "tag": "bucket=Big",
+     "min": "50",
+     "max": "200",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 50–200T",
+     "count": 29,
+     "qf": "Market Cap Big",
+     "buckets": [
+      "Big\n50–200T"
+     ]
+    },
+    {
+     "tag": "max=40",
+     "min": "50",
+     "max": "40",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· 50–200T",
+     "count": 29,
+     "qf": "Market Cap Big",
+     "buckets": [
+      "Big\n50–200T"
+     ]
+    },
+    {
+     "tag": "min=10",
+     "min": "10",
+     "max": "40",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 10–40T",
+     "count": 11,
+     "qf": "Market Cap 10–40T",
+     "buckets": []
+    },
+    {
+     "tag": "min=45",
+     "min": "45",
+     "max": "40",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 10–40T",
+     "count": 11,
+     "qf": "Market Cap 10–40T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "1440x950",
+   "where": "drawer",
+   "seq": "S12 empty: max=5 then min=6 (refused) then min=2",
+   "log": [
+    {
+     "tag": "max=5",
+     "min": "",
+     "max": "5",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· < 5T",
+     "count": 1,
+     "qf": "Market Cap < 5T",
+     "buckets": []
+    },
+    {
+     "tag": "min=6",
+     "min": "6",
+     "max": "5",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· < 5T",
+     "count": 1,
+     "qf": "Market Cap < 5T",
+     "buckets": []
+    },
+    {
+     "tag": "min=2",
+     "min": "2",
+     "max": "5",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 2–5T",
+     "count": 1,
+     "qf": "Market Cap 2–5T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "1440x950",
+   "where": "drawer",
+   "seq": "S13 empty: min=6 then max=5 (refused) then max=7",
+   "log": [
+    {
+     "tag": "min=6",
+     "min": "6",
+     "max": "",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· > 6T",
+     "count": 83,
+     "qf": "Market Cap > 6T",
+     "buckets": []
+    },
+    {
+     "tag": "max=5",
+     "min": "6",
+     "max": "5",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· > 6T",
+     "count": 83,
+     "qf": "Market Cap > 6T",
+     "buckets": []
+    },
+    {
+     "tag": "max=7",
+     "min": "6",
+     "max": "7",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 6–7T",
+     "count": 0,
+     "qf": "Market Cap 6–7T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "1440x950",
+   "where": "drawer",
+   "seq": "S14 Small, min=300 (refused), max=abc?",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=1e1",
+     "min": "300",
+     "max": "1e1",
+     "minBad": true,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    }
+   ]
+  },
+  {
+   "vp": "1440x950",
+   "where": "drawer",
+   "seq": "S15 Small, both refused alternately: min=300, max=0.5 (min 300 > 0.5), then min=0.2, then max=900",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=0.5",
+     "min": "300",
+     "max": "0.5",
+     "minBad": true,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=0.2",
+     "min": "0.2",
+     "max": "0.5",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 0.2–0.5T",
+     "count": 0,
+     "qf": "Market Cap 0.2–0.5T",
+     "buckets": []
+    },
+    {
+     "tag": "max=900",
+     "min": "0.2",
+     "max": "900",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 0.2–900T",
+     "count": 75,
+     "qf": "Market Cap 0.2–900T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "1440x950",
+   "where": "drawer",
+   "seq": "KB1 typed",
+   "log": [
+    {
+     "tag": "typed min 300 (no blur)",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "typed max 400 (focus still in max)",
+     "min": "400",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "after Tab",
+     "min": "400",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "typed min 900 over 300-400 (refused)",
+     "min": "900",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "reopened after refused min",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "drawer",
+   "seq": "S1 Small, min=300 then max=400",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=400",
+     "min": "300",
+     "max": "400",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 300–400T",
+     "count": 6,
+     "qf": "Market Cap 300–400T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "drawer",
+   "seq": "S2 Small, max=0.5 then min=0.1",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=0.5",
+     "min": "1",
+     "max": "0.5",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=0.1",
+     "min": "0.1",
+     "max": "0.5",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 0.1–0.5T",
+     "count": 0,
+     "qf": "Market Cap 0.1–0.5T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "drawer",
+   "seq": "S3 Small, min=300, clear min, max=400",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=",
+     "min": "",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· < 10T",
+     "count": 6,
+     "qf": "Market Cap < 10T",
+     "buckets": []
+    },
+    {
+     "tag": "max=400",
+     "min": "",
+     "max": "400",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· < 400T",
+     "count": 68,
+     "qf": "Market Cap < 400T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "drawer",
+   "seq": "S4 Small, min=300, max=250 (still bad), max=350",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=250",
+     "min": "300",
+     "max": "250",
+     "minBad": true,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=350",
+     "min": "300",
+     "max": "350",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 300–350T",
+     "count": 4,
+     "qf": "Market Cap 300–350T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "drawer",
+   "seq": "S5 Small, min=300 (refused) then click Mid bucket",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "bucket=Mid",
+     "min": "10",
+     "max": "50",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 10–50T",
+     "count": 15,
+     "qf": "Market Cap Mid",
+     "buckets": [
+      "Mid\n10–50T"
+     ]
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "drawer",
+   "seq": "S6 Small, min=300 (refused) then clear max",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=",
+     "min": "300",
+     "max": "",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· > 300T",
+     "count": 22,
+     "qf": "Market Cap > 300T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "drawer",
+   "seq": "S7 Small, min=300 (refused) then min=5",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=5",
+     "min": "5",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 5–10T",
+     "count": 5,
+     "qf": "Market Cap 5–10T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "drawer",
+   "seq": "S8 Small, min=300, max=-5, max=400",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=-5",
+     "min": "300",
+     "max": "-5",
+     "minBad": true,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=400",
+     "min": "300",
+     "max": "400",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 300–400T",
+     "count": 6,
+     "qf": "Market Cap 300–400T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "drawer",
+   "seq": "S9 Small, max=0.5, max=0.8 (still < min 1), min=0.2",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=0.5",
+     "min": "1",
+     "max": "0.5",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=0.8",
+     "min": "1",
+     "max": "0.8",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=0.2",
+     "min": "0.2",
+     "max": "0.8",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 0.2–0.8T",
+     "count": 0,
+     "qf": "Market Cap 0.2–0.8T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "drawer",
+   "seq": "S10 Big, min=300 (refused), max=300 (equal)",
+   "log": [
+    {
+     "tag": "bucket=Big",
+     "min": "50",
+     "max": "200",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 50–200T",
+     "count": 29,
+     "qf": "Market Cap Big",
+     "buckets": [
+      "Big\n50–200T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "200",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 50–200T",
+     "count": 29,
+     "qf": "Market Cap Big",
+     "buckets": [
+      "Big\n50–200T"
+     ]
+    },
+    {
+     "tag": "max=300",
+     "min": "300",
+     "max": "300",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 300–300T",
+     "count": 0,
+     "qf": "Market Cap 300–300T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "drawer",
+   "seq": "S11 Big, max=40 (refused), min=10, then min=45",
+   "log": [
+    {
+     "tag": "bucket=Big",
+     "min": "50",
+     "max": "200",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 50–200T",
+     "count": 29,
+     "qf": "Market Cap Big",
+     "buckets": [
+      "Big\n50–200T"
+     ]
+    },
+    {
+     "tag": "max=40",
+     "min": "50",
+     "max": "40",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· 50–200T",
+     "count": 29,
+     "qf": "Market Cap Big",
+     "buckets": [
+      "Big\n50–200T"
+     ]
+    },
+    {
+     "tag": "min=10",
+     "min": "10",
+     "max": "40",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 10–40T",
+     "count": 11,
+     "qf": "Market Cap 10–40T",
+     "buckets": []
+    },
+    {
+     "tag": "min=45",
+     "min": "45",
+     "max": "40",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 10–40T",
+     "count": 11,
+     "qf": "Market Cap 10–40T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "drawer",
+   "seq": "S12 empty: max=5 then min=6 (refused) then min=2",
+   "log": [
+    {
+     "tag": "max=5",
+     "min": "",
+     "max": "5",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· < 5T",
+     "count": 1,
+     "qf": "Market Cap < 5T",
+     "buckets": []
+    },
+    {
+     "tag": "min=6",
+     "min": "6",
+     "max": "5",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· < 5T",
+     "count": 1,
+     "qf": "Market Cap < 5T",
+     "buckets": []
+    },
+    {
+     "tag": "min=2",
+     "min": "2",
+     "max": "5",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 2–5T",
+     "count": 1,
+     "qf": "Market Cap 2–5T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "drawer",
+   "seq": "S13 empty: min=6 then max=5 (refused) then max=7",
+   "log": [
+    {
+     "tag": "min=6",
+     "min": "6",
+     "max": "",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· > 6T",
+     "count": 83,
+     "qf": "Market Cap > 6T",
+     "buckets": []
+    },
+    {
+     "tag": "max=5",
+     "min": "6",
+     "max": "5",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· > 6T",
+     "count": 83,
+     "qf": "Market Cap > 6T",
+     "buckets": []
+    },
+    {
+     "tag": "max=7",
+     "min": "6",
+     "max": "7",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 6–7T",
+     "count": 0,
+     "qf": "Market Cap 6–7T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "drawer",
+   "seq": "S14 Small, min=300 (refused), max=abc?",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=1e1",
+     "min": "300",
+     "max": "1e1",
+     "minBad": true,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "drawer",
+   "seq": "S15 Small, both refused alternately: min=300, max=0.5 (min 300 > 0.5), then min=0.2, then max=900",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=0.5",
+     "min": "300",
+     "max": "0.5",
+     "minBad": true,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=0.2",
+     "min": "0.2",
+     "max": "0.5",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 0.2–0.5T",
+     "count": 0,
+     "qf": "Market Cap 0.2–0.5T",
+     "buckets": []
+    },
+    {
+     "tag": "max=900",
+     "min": "0.2",
+     "max": "900",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 0.2–900T",
+     "count": 75,
+     "qf": "Market Cap 0.2–900T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "drawer",
+   "seq": "KB1 typed",
+   "log": [
+    {
+     "tag": "typed min 300 (no blur)",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "typed max 400 (focus still in max)",
+     "min": "400",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "after Tab",
+     "min": "400",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "typed min 900 over 300-400 (refused)",
+     "min": "900",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "reopened after refused min",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "pop",
+   "seq": "S1 Small, min=300 then max=400",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=400",
+     "min": "300",
+     "max": "400",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 300–400T",
+     "count": 6,
+     "qf": "Market Cap 300–400T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "pop",
+   "seq": "S2 Small, max=0.5 then min=0.1",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=0.5",
+     "min": "1",
+     "max": "0.5",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=0.1",
+     "min": "0.1",
+     "max": "0.5",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 0.1–0.5T",
+     "count": 0,
+     "qf": "Market Cap 0.1–0.5T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "pop",
+   "seq": "S3 Small, min=300, clear min, max=400",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=",
+     "min": "",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· < 10T",
+     "count": 6,
+     "qf": "Market Cap < 10T",
+     "buckets": []
+    },
+    {
+     "tag": "max=400",
+     "min": "",
+     "max": "400",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· < 400T",
+     "count": 68,
+     "qf": "Market Cap < 400T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "pop",
+   "seq": "S4 Small, min=300, max=250 (still bad), max=350",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=250",
+     "min": "300",
+     "max": "250",
+     "minBad": true,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=350",
+     "min": "300",
+     "max": "350",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 300–350T",
+     "count": 4,
+     "qf": "Market Cap 300–350T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "pop",
+   "seq": "S5 Small, min=300 (refused) then click Mid bucket",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "bucket=Mid",
+     "min": "10",
+     "max": "50",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 10–50T",
+     "count": 15,
+     "qf": "Market Cap Mid",
+     "buckets": [
+      "Mid\n10–50T"
+     ]
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "pop",
+   "seq": "S6 Small, min=300 (refused) then clear max",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=",
+     "min": "300",
+     "max": "",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· > 300T",
+     "count": 22,
+     "qf": "Market Cap > 300T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "pop",
+   "seq": "S7 Small, min=300 (refused) then min=5",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=5",
+     "min": "5",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 5–10T",
+     "count": 5,
+     "qf": "Market Cap 5–10T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "pop",
+   "seq": "S8 Small, min=300, max=-5, max=400",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=-5",
+     "min": "300",
+     "max": "-5",
+     "minBad": true,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=400",
+     "min": "300",
+     "max": "400",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 300–400T",
+     "count": 6,
+     "qf": "Market Cap 300–400T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "pop",
+   "seq": "S9 Small, max=0.5, max=0.8 (still < min 1), min=0.2",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=0.5",
+     "min": "1",
+     "max": "0.5",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=0.8",
+     "min": "1",
+     "max": "0.8",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=0.2",
+     "min": "0.2",
+     "max": "0.8",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 0.2–0.8T",
+     "count": 0,
+     "qf": "Market Cap 0.2–0.8T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "pop",
+   "seq": "S10 Big, min=300 (refused), max=300 (equal)",
+   "log": [
+    {
+     "tag": "bucket=Big",
+     "min": "50",
+     "max": "200",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 50–200T",
+     "count": 29,
+     "qf": "Market Cap Big",
+     "buckets": [
+      "Big\n50–200T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "200",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 50–200T",
+     "count": 29,
+     "qf": "Market Cap Big",
+     "buckets": [
+      "Big\n50–200T"
+     ]
+    },
+    {
+     "tag": "max=300",
+     "min": "300",
+     "max": "300",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 300–300T",
+     "count": 0,
+     "qf": "Market Cap 300–300T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "pop",
+   "seq": "S11 Big, max=40 (refused), min=10, then min=45",
+   "log": [
+    {
+     "tag": "bucket=Big",
+     "min": "50",
+     "max": "200",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 50–200T",
+     "count": 29,
+     "qf": "Market Cap Big",
+     "buckets": [
+      "Big\n50–200T"
+     ]
+    },
+    {
+     "tag": "max=40",
+     "min": "50",
+     "max": "40",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· 50–200T",
+     "count": 29,
+     "qf": "Market Cap Big",
+     "buckets": [
+      "Big\n50–200T"
+     ]
+    },
+    {
+     "tag": "min=10",
+     "min": "10",
+     "max": "40",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 10–40T",
+     "count": 11,
+     "qf": "Market Cap 10–40T",
+     "buckets": []
+    },
+    {
+     "tag": "min=45",
+     "min": "45",
+     "max": "40",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 10–40T",
+     "count": 11,
+     "qf": "Market Cap 10–40T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "pop",
+   "seq": "S12 empty: max=5 then min=6 (refused) then min=2",
+   "log": [
+    {
+     "tag": "max=5",
+     "min": "",
+     "max": "5",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· < 5T",
+     "count": 1,
+     "qf": "Market Cap < 5T",
+     "buckets": []
+    },
+    {
+     "tag": "min=6",
+     "min": "6",
+     "max": "5",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· < 5T",
+     "count": 1,
+     "qf": "Market Cap < 5T",
+     "buckets": []
+    },
+    {
+     "tag": "min=2",
+     "min": "2",
+     "max": "5",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 2–5T",
+     "count": 1,
+     "qf": "Market Cap 2–5T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "pop",
+   "seq": "S13 empty: min=6 then max=5 (refused) then max=7",
+   "log": [
+    {
+     "tag": "min=6",
+     "min": "6",
+     "max": "",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· > 6T",
+     "count": 83,
+     "qf": "Market Cap > 6T",
+     "buckets": []
+    },
+    {
+     "tag": "max=5",
+     "min": "6",
+     "max": "5",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· > 6T",
+     "count": 83,
+     "qf": "Market Cap > 6T",
+     "buckets": []
+    },
+    {
+     "tag": "max=7",
+     "min": "6",
+     "max": "7",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 6–7T",
+     "count": 0,
+     "qf": "Market Cap 6–7T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "pop",
+   "seq": "S14 Small, min=300 (refused), max=abc?",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=1e1",
+     "min": "300",
+     "max": "1e1",
+     "minBad": true,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "pop",
+   "seq": "S15 Small, both refused alternately: min=300, max=0.5 (min 300 > 0.5), then min=0.2, then max=900",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=0.5",
+     "min": "300",
+     "max": "0.5",
+     "minBad": true,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=0.2",
+     "min": "0.2",
+     "max": "0.5",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 0.2–0.5T",
+     "count": 0,
+     "qf": "Market Cap 0.2–0.5T",
+     "buckets": []
+    },
+    {
+     "tag": "max=900",
+     "min": "0.2",
+     "max": "900",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 0.2–900T",
+     "count": 75,
+     "qf": "Market Cap 0.2–900T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "900x900",
+   "where": "pop",
+   "seq": "KB1 typed",
+   "log": [
+    {
+     "tag": "typed min 300 (no blur)",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "typed max 400 (focus still in max)",
+     "min": "400",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "after Tab",
+     "min": "400",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "typed min 900 over 300-400 (refused)",
+     "min": "900",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "reopened after refused min",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "drawer",
+   "seq": "S1 Small, min=300 then max=400",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=400",
+     "min": "300",
+     "max": "400",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 300–400T",
+     "count": 6,
+     "qf": "Market Cap 300–400T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "drawer",
+   "seq": "S2 Small, max=0.5 then min=0.1",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=0.5",
+     "min": "1",
+     "max": "0.5",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=0.1",
+     "min": "0.1",
+     "max": "0.5",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 0.1–0.5T",
+     "count": 0,
+     "qf": "Market Cap 0.1–0.5T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "drawer",
+   "seq": "S3 Small, min=300, clear min, max=400",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=",
+     "min": "",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· < 10T",
+     "count": 6,
+     "qf": "Market Cap < 10T",
+     "buckets": []
+    },
+    {
+     "tag": "max=400",
+     "min": "",
+     "max": "400",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· < 400T",
+     "count": 68,
+     "qf": "Market Cap < 400T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "drawer",
+   "seq": "S4 Small, min=300, max=250 (still bad), max=350",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=250",
+     "min": "300",
+     "max": "250",
+     "minBad": true,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=350",
+     "min": "300",
+     "max": "350",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 300–350T",
+     "count": 4,
+     "qf": "Market Cap 300–350T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "drawer",
+   "seq": "S5 Small, min=300 (refused) then click Mid bucket",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "bucket=Mid",
+     "min": "10",
+     "max": "50",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 10–50T",
+     "count": 15,
+     "qf": "Market Cap Mid",
+     "buckets": [
+      "Mid\n10–50T"
+     ]
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "drawer",
+   "seq": "S6 Small, min=300 (refused) then clear max",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=",
+     "min": "300",
+     "max": "",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· > 300T",
+     "count": 22,
+     "qf": "Market Cap > 300T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "drawer",
+   "seq": "S7 Small, min=300 (refused) then min=5",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=5",
+     "min": "5",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 5–10T",
+     "count": 5,
+     "qf": "Market Cap 5–10T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "drawer",
+   "seq": "S8 Small, min=300, max=-5, max=400",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=-5",
+     "min": "300",
+     "max": "-5",
+     "minBad": true,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=400",
+     "min": "300",
+     "max": "400",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 300–400T",
+     "count": 6,
+     "qf": "Market Cap 300–400T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "drawer",
+   "seq": "S9 Small, max=0.5, max=0.8 (still < min 1), min=0.2",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=0.5",
+     "min": "1",
+     "max": "0.5",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=0.8",
+     "min": "1",
+     "max": "0.8",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=0.2",
+     "min": "0.2",
+     "max": "0.8",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 0.2–0.8T",
+     "count": 0,
+     "qf": "Market Cap 0.2–0.8T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "drawer",
+   "seq": "S10 Big, min=300 (refused), max=300 (equal)",
+   "log": [
+    {
+     "tag": "bucket=Big",
+     "min": "50",
+     "max": "200",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 50–200T",
+     "count": 29,
+     "qf": "Market Cap Big",
+     "buckets": [
+      "Big\n50–200T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "200",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 50–200T",
+     "count": 29,
+     "qf": "Market Cap Big",
+     "buckets": [
+      "Big\n50–200T"
+     ]
+    },
+    {
+     "tag": "max=300",
+     "min": "300",
+     "max": "300",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 300–300T",
+     "count": 0,
+     "qf": "Market Cap 300–300T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "drawer",
+   "seq": "S11 Big, max=40 (refused), min=10, then min=45",
+   "log": [
+    {
+     "tag": "bucket=Big",
+     "min": "50",
+     "max": "200",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 50–200T",
+     "count": 29,
+     "qf": "Market Cap Big",
+     "buckets": [
+      "Big\n50–200T"
+     ]
+    },
+    {
+     "tag": "max=40",
+     "min": "50",
+     "max": "40",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· 50–200T",
+     "count": 29,
+     "qf": "Market Cap Big",
+     "buckets": [
+      "Big\n50–200T"
+     ]
+    },
+    {
+     "tag": "min=10",
+     "min": "10",
+     "max": "40",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 10–40T",
+     "count": 11,
+     "qf": "Market Cap 10–40T",
+     "buckets": []
+    },
+    {
+     "tag": "min=45",
+     "min": "45",
+     "max": "40",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 10–40T",
+     "count": 11,
+     "qf": "Market Cap 10–40T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "drawer",
+   "seq": "S12 empty: max=5 then min=6 (refused) then min=2",
+   "log": [
+    {
+     "tag": "max=5",
+     "min": "",
+     "max": "5",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· < 5T",
+     "count": 1,
+     "qf": "Market Cap < 5T",
+     "buckets": []
+    },
+    {
+     "tag": "min=6",
+     "min": "6",
+     "max": "5",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· < 5T",
+     "count": 1,
+     "qf": "Market Cap < 5T",
+     "buckets": []
+    },
+    {
+     "tag": "min=2",
+     "min": "2",
+     "max": "5",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 2–5T",
+     "count": 1,
+     "qf": "Market Cap 2–5T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "drawer",
+   "seq": "S13 empty: min=6 then max=5 (refused) then max=7",
+   "log": [
+    {
+     "tag": "min=6",
+     "min": "6",
+     "max": "",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· > 6T",
+     "count": 83,
+     "qf": "Market Cap > 6T",
+     "buckets": []
+    },
+    {
+     "tag": "max=5",
+     "min": "6",
+     "max": "5",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· > 6T",
+     "count": 83,
+     "qf": "Market Cap > 6T",
+     "buckets": []
+    },
+    {
+     "tag": "max=7",
+     "min": "6",
+     "max": "7",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 6–7T",
+     "count": 0,
+     "qf": "Market Cap 6–7T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "drawer",
+   "seq": "S14 Small, min=300 (refused), max=abc?",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=1e1",
+     "min": "300",
+     "max": "1e1",
+     "minBad": true,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "drawer",
+   "seq": "S15 Small, both refused alternately: min=300, max=0.5 (min 300 > 0.5), then min=0.2, then max=900",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=0.5",
+     "min": "300",
+     "max": "0.5",
+     "minBad": true,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=0.2",
+     "min": "0.2",
+     "max": "0.5",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 0.2–0.5T",
+     "count": 0,
+     "qf": "Market Cap 0.2–0.5T",
+     "buckets": []
+    },
+    {
+     "tag": "max=900",
+     "min": "0.2",
+     "max": "900",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 0.2–900T",
+     "count": 75,
+     "qf": "Market Cap 0.2–900T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "drawer",
+   "seq": "KB1 typed",
+   "log": [
+    {
+     "tag": "typed min 300 (no blur)",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "typed max 400 (focus still in max)",
+     "min": "400",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "after Tab",
+     "min": "400",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "typed min 900 over 300-400 (refused)",
+     "min": "900",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "reopened after refused min",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "pop",
+   "seq": "S1 Small, min=300 then max=400",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=400",
+     "min": "300",
+     "max": "400",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 300–400T",
+     "count": 6,
+     "qf": "Market Cap 300–400T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "pop",
+   "seq": "S2 Small, max=0.5 then min=0.1",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=0.5",
+     "min": "1",
+     "max": "0.5",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=0.1",
+     "min": "0.1",
+     "max": "0.5",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 0.1–0.5T",
+     "count": 0,
+     "qf": "Market Cap 0.1–0.5T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "pop",
+   "seq": "S3 Small, min=300, clear min, max=400",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=",
+     "min": "",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· < 10T",
+     "count": 6,
+     "qf": "Market Cap < 10T",
+     "buckets": []
+    },
+    {
+     "tag": "max=400",
+     "min": "",
+     "max": "400",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· < 400T",
+     "count": 68,
+     "qf": "Market Cap < 400T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "pop",
+   "seq": "S4 Small, min=300, max=250 (still bad), max=350",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=250",
+     "min": "300",
+     "max": "250",
+     "minBad": true,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=350",
+     "min": "300",
+     "max": "350",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 300–350T",
+     "count": 4,
+     "qf": "Market Cap 300–350T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "pop",
+   "seq": "S5 Small, min=300 (refused) then click Mid bucket",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "bucket=Mid",
+     "min": "10",
+     "max": "50",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 10–50T",
+     "count": 15,
+     "qf": "Market Cap Mid",
+     "buckets": [
+      "Mid\n10–50T"
+     ]
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "pop",
+   "seq": "S6 Small, min=300 (refused) then clear max",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=",
+     "min": "300",
+     "max": "",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· > 300T",
+     "count": 22,
+     "qf": "Market Cap > 300T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "pop",
+   "seq": "S7 Small, min=300 (refused) then min=5",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=5",
+     "min": "5",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 5–10T",
+     "count": 5,
+     "qf": "Market Cap 5–10T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "pop",
+   "seq": "S8 Small, min=300, max=-5, max=400",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=-5",
+     "min": "300",
+     "max": "-5",
+     "minBad": true,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=400",
+     "min": "300",
+     "max": "400",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 300–400T",
+     "count": 6,
+     "qf": "Market Cap 300–400T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "pop",
+   "seq": "S9 Small, max=0.5, max=0.8 (still < min 1), min=0.2",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=0.5",
+     "min": "1",
+     "max": "0.5",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=0.8",
+     "min": "1",
+     "max": "0.8",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=0.2",
+     "min": "0.2",
+     "max": "0.8",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 0.2–0.8T",
+     "count": 0,
+     "qf": "Market Cap 0.2–0.8T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "pop",
+   "seq": "S10 Big, min=300 (refused), max=300 (equal)",
+   "log": [
+    {
+     "tag": "bucket=Big",
+     "min": "50",
+     "max": "200",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 50–200T",
+     "count": 29,
+     "qf": "Market Cap Big",
+     "buckets": [
+      "Big\n50–200T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "200",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 50–200T",
+     "count": 29,
+     "qf": "Market Cap Big",
+     "buckets": [
+      "Big\n50–200T"
+     ]
+    },
+    {
+     "tag": "max=300",
+     "min": "300",
+     "max": "300",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 300–300T",
+     "count": 0,
+     "qf": "Market Cap 300–300T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "pop",
+   "seq": "S11 Big, max=40 (refused), min=10, then min=45",
+   "log": [
+    {
+     "tag": "bucket=Big",
+     "min": "50",
+     "max": "200",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 50–200T",
+     "count": 29,
+     "qf": "Market Cap Big",
+     "buckets": [
+      "Big\n50–200T"
+     ]
+    },
+    {
+     "tag": "max=40",
+     "min": "50",
+     "max": "40",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· 50–200T",
+     "count": 29,
+     "qf": "Market Cap Big",
+     "buckets": [
+      "Big\n50–200T"
+     ]
+    },
+    {
+     "tag": "min=10",
+     "min": "10",
+     "max": "40",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 10–40T",
+     "count": 11,
+     "qf": "Market Cap 10–40T",
+     "buckets": []
+    },
+    {
+     "tag": "min=45",
+     "min": "45",
+     "max": "40",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 10–40T",
+     "count": 11,
+     "qf": "Market Cap 10–40T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "pop",
+   "seq": "S12 empty: max=5 then min=6 (refused) then min=2",
+   "log": [
+    {
+     "tag": "max=5",
+     "min": "",
+     "max": "5",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· < 5T",
+     "count": 1,
+     "qf": "Market Cap < 5T",
+     "buckets": []
+    },
+    {
+     "tag": "min=6",
+     "min": "6",
+     "max": "5",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· < 5T",
+     "count": 1,
+     "qf": "Market Cap < 5T",
+     "buckets": []
+    },
+    {
+     "tag": "min=2",
+     "min": "2",
+     "max": "5",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 2–5T",
+     "count": 1,
+     "qf": "Market Cap 2–5T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "pop",
+   "seq": "S13 empty: min=6 then max=5 (refused) then max=7",
+   "log": [
+    {
+     "tag": "min=6",
+     "min": "6",
+     "max": "",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· > 6T",
+     "count": 83,
+     "qf": "Market Cap > 6T",
+     "buckets": []
+    },
+    {
+     "tag": "max=5",
+     "min": "6",
+     "max": "5",
+     "minBad": false,
+     "maxBad": true,
+     "head": "· > 6T",
+     "count": 83,
+     "qf": "Market Cap > 6T",
+     "buckets": []
+    },
+    {
+     "tag": "max=7",
+     "min": "6",
+     "max": "7",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 6–7T",
+     "count": 0,
+     "qf": "Market Cap 6–7T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "pop",
+   "seq": "S14 Small, min=300 (refused), max=abc?",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=1e1",
+     "min": "300",
+     "max": "1e1",
+     "minBad": true,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "pop",
+   "seq": "S15 Small, both refused alternately: min=300, max=0.5 (min 300 > 0.5), then min=0.2, then max=900",
+   "log": [
+    {
+     "tag": "bucket=Small",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=300",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "max=0.5",
+     "min": "300",
+     "max": "0.5",
+     "minBad": true,
+     "maxBad": true,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "min=0.2",
+     "min": "0.2",
+     "max": "0.5",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 0.2–0.5T",
+     "count": 0,
+     "qf": "Market Cap 0.2–0.5T",
+     "buckets": []
+    },
+    {
+     "tag": "max=900",
+     "min": "0.2",
+     "max": "900",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 0.2–900T",
+     "count": 75,
+     "qf": "Market Cap 0.2–900T",
+     "buckets": []
+    }
+   ]
+  },
+  {
+   "vp": "390x844",
+   "where": "pop",
+   "seq": "KB1 typed",
+   "log": [
+    {
+     "tag": "typed min 300 (no blur)",
+     "min": "300",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "typed max 400 (focus still in max)",
+     "min": "400",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "after Tab",
+     "min": "400",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "typed min 900 over 300-400 (refused)",
+     "min": "900",
+     "max": "10",
+     "minBad": true,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    },
+    {
+     "tag": "reopened after refused min",
+     "min": "1",
+     "max": "10",
+     "minBad": false,
+     "maxBad": false,
+     "head": "· 1–10T",
+     "count": 6,
+     "qf": "Market Cap Small",
+     "buckets": [
+      "Small\n1–10T"
+     ]
+    }
+   ]
+  }
+ ]
+}

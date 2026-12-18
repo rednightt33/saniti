@@ -1,0 +1,21 @@
+{
+ "mode": "APPLY",
+ "migrations": [],
+ "probes": [
+  [
+   "c2_big_gap_sector",
+   null,
+   "WITH ds(d) AS (VALUES (DATE '2026-12-11'),(DATE '2026-12-14')),\nx AS (SELECT ds.d, u.\"Sector\" AS s, sum(w.weight) AS tot_all, sum(w.weight) FILTER (WHERE p.close IS NOT NULL) AS tot_trading, max(w.weight) FILTER (WHERE p.close IS NULL) AS max_nontrading\n  FROM ds CROSS JOIN LATERAL public.feature_08_weight(ds.d) w JOIN public.\"IDX_Stock_Universe\" u ON u.\"Ticker\" = w.ticker AND u.\"Security Type\"='stock'\n  LEFT JOIN public.\"Price_Stock_Indonesia_IDX\" p ON p.ticker = w.ticker AND p.date = ds.d AND p.timeframe='Daily' AND p.is_final GROUP BY 1, 2)\nSELECT d, s, round(tot_all::numeric/1e12, 2) AS all_t, round(tot_trading::numeric/1e12, 2) AS trading_t, round(max_nontrading::numeric/1e12, 2) AS max_nontrading_t FROM x ORDER BY (tot_all / tot_trading) DESC LIMIT 6"
+  ],
+  [
+   "c2_mpro",
+   null,
+   "SELECT p.date, p.close, p.volume, round(p.market_cap::numeric / 1e9) AS cap_bn, round((p.market_cap / nullif(p.close, 0))::numeric / 1e6) AS implied_shares_m, p.market_cap_source\nFROM public.\"Price_Stock_Indonesia_IDX\" p WHERE p.ticker = 'MPRO' AND p.timeframe='Daily' AND p.is_final AND p.date >= DATE '2026-11-01' ORDER BY p.date DESC LIMIT 12"
+  ],
+  [
+   "c2_mpro_universe",
+   null,
+   "SELECT \"Ticker\", \"Sector\", \"Industry\", \"Security Type\" FROM public.\"IDX_Stock_Universe\" WHERE \"Ticker\" IN ('MPRO','MORA','BTPN')"
+  ]
+ ]
+}

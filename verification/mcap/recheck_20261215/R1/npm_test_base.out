@@ -1,0 +1,1551 @@
+TAP version 13
+# Subtest: the walk names every item of a definition with its kind and JSON path; the transform metrics (hi52, lo52, rs, vol_ratio) and price fields have no id
+ok 1 - the walk names every item of a definition with its kind and JSON path; the transform metrics (hi52, lo52, rs, vol_ratio) and price fields have no id
+  ---
+  duration_ms: 1471.107869
+  type: 'test'
+  ...
+# Subtest: the walk names a Screener metric by its id exactly when its catalog entry has no ref and no row
+ok 2 - the walk names a Screener metric by its id exactly when its catalog entry has no ref and no row
+  ---
+  duration_ms: 1.149371
+  type: 'test'
+  ...
+# Subtest: a universe attribute every answer shows is not an item (O3b-2, R1-35 "1a"); any other universe attribute is
+ok 3 - a universe attribute every answer shows is not an item (O3b-2, R1-35 "1a"); any other universe attribute is
+  ---
+  duration_ms: 0.904309
+  type: 'test'
+  ...
+# Subtest: checkAllow: each item outside allow refused 403 CAPABILITY_REQUIRED with its field and capability; inside allowed; "*" allows all
+ok 4 - checkAllow: each item outside allow refused 403 CAPABILITY_REQUIRED with its field and capability; inside allowed; "*" allows all
+  ---
+  duration_ms: 1.744915
+  type: 'test'
+  ...
+# Subtest: the context: allow required (step 3); malformed allow, limits or context refused INVALID_CONTEXT naming the field
+ok 5 - the context: allow required (step 3); malformed allow, limits or context refused INVALID_CONTEXT naming the field
+  ---
+  duration_ms: 0.683225
+  type: 'test'
+  ...
+# Subtest: EXEC-MULTI-TIMEFRAME: an intraday timeframe is a timeframe item (screener.timeframe), daily none; a four-kind allow (an edge-bff before the kind) holds no intraday one
+ok 6 - EXEC-MULTI-TIMEFRAME: an intraday timeframe is a timeframe item (screener.timeframe), daily none; a four-kind allow (an edge-bff before the kind) holds no intraday one
+  ---
+  duration_ms: 0.701468
+  type: 'test'
+  ...
+# Subtest: limits: min(the worker's own ceiling, the plan's), never above the worker's
+ok 7 - limits: min(the worker's own ceiling, the plan's), never above the worker's
+  ---
+  duration_ms: 0.231049
+  type: 'test'
+  ...
+# Subtest: /v1/validate: every place of the full definition refused without its item (the exact field and capability), accepted with it and with "*"
+ok 8 - /v1/validate: every place of the full definition refused without its item (the exact field and capability), accepted with it and with "*"
+  ---
+  duration_ms: 47.971478
+  type: 'test'
+  ...
+# Subtest: /v1/run: a result cached for a principal with the item is still refused for one without it; the extra-column request (one VALUE test per column) is gated too, its anchor (bars) needs no grant
+ok 9 - /v1/run: a result cached for a principal with the item is still refused for one without it; the extra-column request (one VALUE test per column) is gated too, its anchor (bars) needs no grant
+  ---
+  duration_ms: 14.561931
+  type: 'test'
+  ...
+# Subtest: /v1/preview: refused before its cache read, cached or not
+ok 10 - /v1/preview: refused before its cache read, cached or not
+  ---
+  duration_ms: 8.756487
+  type: 'test'
+  ...
+# Subtest: /v1/counts: a locked entry answers its own CAPABILITY_REQUIRED, the others their counts; a cached count is still refused
+ok 11 - /v1/counts: a locked entry answers its own CAPABILITY_REQUIRED, the others their counts; a cached count is still refused
+  ---
+  duration_ms: 16.483069
+  type: 'test'
+  ...
+# Subtest: limits over HTTP: max_conditions, max_counts and max_cpu_ms take the lower of the worker's and the plan's
+ok 12 - limits over HTTP: max_conditions, max_counts and max_cpu_ms take the lower of the worker's and the plan's
+  ---
+  duration_ms: 166.729135
+  type: 'test'
+  ...
+# Subtest: step 3: every route refuses a body without context.allow INVALID_CONTEXT naming context.allow, with a right example
+ok 13 - step 3: every route refuses a body without context.allow INVALID_CONTEXT naming context.allow, with a right example
+  ---
+  duration_ms: 22.23056
+  type: 'test'
+  ...
+# Subtest: internal calls are never gated: the presets of the refresh were computed in the system lane with everything allowed
+ok 14 - internal calls are never gated: the presets of the refresh were computed in the system lane with everything allowed
+  ---
+  duration_ms: 0.218854
+  type: 'test'
+  ...
+# Subtest: every preset lists the items the allow check reads, and an allow without one of them refuses it
+ok 15 - every preset lists the items the allow check reads, and an allow without one of them refuses it
+  ---
+  duration_ms: 6.59762
+  type: 'test'
+  ...
+# Subtest: /v1/validate, /v1/run, /v1/preview, /v1/counts: an item outside allow is refused before the normalizer names anything
+ok 16 - /v1/validate, /v1/run, /v1/preview, /v1/counts: an item outside allow is refused before the normalizer names anything
+  ---
+  duration_ms: 9.981576
+  type: 'test'
+  ...
+# Subtest: every route: a reference with a non-string or missing id names no item outside allow
+ok 17 - every route: a reference with a non-string or missing id names no item outside allow
+  ---
+  duration_ms: 117.097099
+  type: 'test'
+  ...
+# Subtest: forAllow cuts a registry list to the items held and leaves every other refusal as it is
+ok 18 - forAllow cuts a registry list to the items held and leaves every other refusal as it is
+  ---
+  duration_ms: 0.297038
+  type: 'test'
+  ...
+# Subtest: a file the index names but this build does not read (a fundamentals file): its metrics show REQUIRES_DATA with a plain reason, and a run with one is refused with that same reason
+ok 19 - a file the index names but this build does not read (a fundamentals file): its metrics show REQUIRES_DATA with a plain reason, and a run with one is refused with that same reason
+  ---
+  duration_ms: 1406.067488
+  type: 'test'
+  ...
+# Subtest: an advance (the same files on a new publication) takes availability from the new index by the same rule, and validation follows it
+ok 20 - an advance (the same files on a new publication) takes availability from the new index by the same rule, and validation follows it
+  ---
+  duration_ms: 1189.060086
+  type: 'test'
+  ...
+# Subtest: over the whole catalog, with every file a metric needs indexed: a metric is AVAILABLE exactly when a definition with it validates and runs, a refused one carries the catalog's availability and reason, an available universe attribute is a field of every universe row, and a preset runs exactly when it is shown AVAILABLE
+ok 21 - over the whole catalog, with every file a metric needs indexed: a metric is AVAILABLE exactly when a definition with it validates and runs, a refused one carries the catalog's availability and reason, an available universe attribute is a field of every universe row, and a preset runs exactly when it is shown AVAILABLE
+  ---
+  duration_ms: 1625.978243
+  type: 'test'
+  ...
+# Subtest: an optional file (EXEC-MCAP M5-4: mcap) is read when the index names it: its metric AVAILABLE and every row carries it; a publication that adds or drops it is a new snapshot
+ok 22 - an optional file (EXEC-MCAP M5-4: mcap) is read when the index names it: its metric AVAILABLE and every row carries it; a publication that adds or drops it is a new snapshot
+  ---
+  duration_ms: 2451.345885
+  type: 'test'
+  ...
+# Subtest: a publisher-format broker day decodes: its rows as typed columns in file order, its tables, tickers and gap pairs; a null frequency is NaN
+ok 23 - a publisher-format broker day decodes: its rows as typed columns in file order, its tables, tickers and gap pairs; a null frequency is NaN
+  ---
+  duration_ms: 19.118875
+  type: 'test'
+  ...
+# Subtest: integrity: each document rule refuses with DATA_INTEGRITY naming the file (name, date, columns, lengths, tickers, check, indices, tables, values, gap)
+ok 24 - integrity: each document rule refuses with DATA_INTEGRITY naming the file (name, date, columns, lengths, tickers, check, indices, tables, values, gap)
+  ---
+  duration_ms: 4.518112
+  type: 'test'
+  ...
+# Subtest: integrity: within a ticker the rows follow the primary key strictly (broker, investor type, board as text, publisher.py broker_day_doc); a duplicate or a reordered row is DATA_INTEGRITY naming the rows and the ticker
+ok 25 - integrity: within a ticker the rows follow the primary key strictly (broker, investor type, board as text, publisher.py broker_day_doc); a duplicate or a reordered row is DATA_INTEGRITY naming the rows and the ticker
+  ---
+  duration_ms: 4.997549
+  type: 'test'
+  ...
+# Subtest: the window: the index entries named broker-YYYY-MM-DD with a real date, the newest 60 by date, newest first
+ok 26 - the window: the index entries named broker-YYYY-MM-DD with a real date, the newest 60 by date, newest first
+  ---
+  duration_ms: 0.71159
+  type: 'test'
+  ...
+# Subtest: EXEC-BROKER-PNL BP-SVC: an index of every broker date from 2025-01-02 still gives the newest 60 (the publisher keeps the older days for the broker-pnl-worker)
+ok 27 - EXEC-BROKER-PNL BP-SVC: an index of every broker date from 2025-01-02 still gives the newest 60 (the publisher keeps the older days for the broker-pnl-worker)
+  ---
+  duration_ms: 2.672438
+  type: 'test'
+  ...
+# Subtest: the store: per ticker of the price snapshot its rows of every date, ordered by date then file order, in shared columns; a ticker without price is not loaded and counted
+ok 28 - the store: per ticker of the price snapshot its rows of every date, ordered by date then file order, in shared columns; a ticker without price is not loaded and counted
+  ---
+  duration_ms: 6.948218
+  type: 'test'
+  ...
+# Subtest: a day carried from the held store equals reading its file again, also when a ticker left the price snapshot
+ok 29 - a day carried from the held store equals reading its file again, also when a ticker left the price snapshot
+  ---
+  duration_ms: 11.336399
+  type: 'test'
+  ...
+# Subtest: the accessor: one ticker's rows in a date range (both ends included, null open) as views without a copy, with its gap pairs
+ok 30 - the accessor: one ticker's rows in a date range (both ends included, null open) as views without a copy, with its gap pairs
+  ---
+  duration_ms: 4.255734
+  type: 'test'
+  ...
+# Subtest: versions and data: flow_data over the sorted name:sha256, flow_through the newest date, broker_window; sid and the result cache key change with the broker days alone
+ok 31 - versions and data: flow_data over the sorted name:sha256, flow_through the newest date, broker_window; sid and the result cache key change with the broker days alone
+  ---
+  duration_ms: 105.567733
+  type: 'test'
+  ...
+# Subtest: memory: the store of 60 dates of about 24,500 rows (K6: about 1.47 M rows) holds 54 bytes per row once per replica
+ok 32 - memory: the store of 60 dates of about 24,500 rows (K6: about 1.47 M rows) holds 54 bytes per row once per replica
+  ---
+  duration_ms: 570.743669
+  type: 'test'
+  ...
+# broker store: 1470000 rows, 79383384 bytes of columns (79.4 MB, 54.00 B/row), arrayBuffers +79.4 MB, built in 119 ms
+# Subtest: EXEC-BROKER-PNL BP-SVC: a publication indexing more broker days than the window (every date from 2025-01-02) loads and grants only the newest 60
+ok 33 - EXEC-BROKER-PNL BP-SVC: a publication indexing more broker days than the window (every date from 2025-01-02) loads and grants only the newest 60
+  ---
+  duration_ms: 1789.498785
+  type: 'test'
+  ...
+# Subtest: broker days load beside the Phase 1 files: versions.flow_data, data.flow_through and data.broker_window on every answer, the refresh line counts them, a ticker without price is not loaded
+ok 34 - broker days load beside the Phase 1 files: versions.flow_data, data.flow_through and data.broker_window on every answer, the refresh line counts them, a ticker without price is not loaded
+  ---
+  duration_ms: 1286.303267
+  type: 'test'
+  ...
+# Subtest: the budget: the Phase 1 files first, then the broker days newest first while they fit; the rest load on follow-up refreshes started at once, until the window is complete
+ok 35 - the budget: the Phase 1 files first, then the broker days newest first while they fit; the rest load on follow-up refreshes started at once, until the window is complete
+  ---
+  duration_ms: 2827.70063
+  type: 'test'
+  ...
+# Subtest: the follow-up stops when no missing day fits: the window stays incomplete, the poll does not rebuild, the next publication with the same files skips
+ok 36 - the follow-up stops when no missing day fits: the window stays incomplete, the poll does not rebuild, the next publication with the same files skips
+  ---
+  duration_ms: 1227.550475
+  type: 'test'
+  ...
+# Subtest: batches of 16: /xsection is asked for at most 16 names per call (terminal-api MAX_XSECTION_NAMES); of 62 indexed days the newest 60 load
+ok 37 - batches of 16: /xsection is asked for at most 16 names per call (terminal-api MAX_XSECTION_NAMES); of 62 indexed days the newest 60 load
+  ---
+  duration_ms: 1134.970977
+  type: 'test'
+  ...
+# Subtest: skip-unchanged with broker days; a changed day downloads that day only (the others carried) and changes flow_data, sid and the result cache key; a new day adds itself
+ok 38 - skip-unchanged with broker days; a changed day downloads that day only (the others carried) and changes flow_data, sid and the result cache key; a new day adds itself
+  ---
+  duration_ms: 2806.494675
+  type: 'test'
+  ...
+# Subtest: carrying: a day from which a ticker without price was dropped is read again when the price file changes (the ticker may have a price now), carried while it is the same
+ok 39 - carrying: a day from which a ticker without price was dropped is read again when the price file changes (the ticker may have a price now), carried while it is the same
+  ---
+  duration_ms: 1927.037202
+  type: 'test'
+  ...
+# Subtest: integrity: a broken broker day fails the refresh (REFRESH_FAILED DATA_INTEGRITY naming the file) and keeps the previous snapshot; a day above SCREENER_MAX_FILE_BYTES fails before any grant
+ok 40 - integrity: a broken broker day fails the refresh (REFRESH_FAILED DATA_INTEGRITY naming the file) and keeps the previous snapshot; a day above SCREENER_MAX_FILE_BYTES fails before any grant
+  ---
+  duration_ms: 1511.47439
+  type: 'test'
+  ...
+# Subtest: the disk cache: a restart reads the broker days it holds without a grant
+ok 41 - the disk cache: a restart reads the broker days it holds without a grant
+  ---
+  duration_ms: 2289.28311
+  type: 'test'
+  ...
+# Subtest: F-msg: a CAPABILITY_REQUIRED message the person reads names the item, never the internal capability key
+ok 42 - F-msg: a CAPABILITY_REQUIRED message the person reads names the item, never the internal capability key
+  ---
+  duration_ms: 1.689714
+  type: 'test'
+  ...
+# Subtest: in_categories: 1 where the colour state is one of the chosen, 0 elsewhere, null where it is missing
+ok 43 - in_categories: 1 where the colour state is one of the chosen, 0 elsewhere, null where it is missing
+  ---
+  duration_ms: 15.09425
+  type: 'test'
+  ...
+# Subtest: category_change: 1 where yesterday was a from and today its to, for any chosen change (OR), else 0
+ok 44 - category_change: 1 where yesterday was a from and today its to, for any chosen change (OR), else 0
+  ---
+  duration_ms: 0.879418
+  type: 'test'
+  ...
+# Subtest: the arguments are canonical: the same choice in another order, with spaces or repeats, is the same series key
+ok 45 - the arguments are canonical: the same choice in another order, with spaces or repeats, is the same series key
+  ---
+  duration_ms: 1.707997
+  type: 'test'
+  ...
+# Subtest: refusals name the field, the keys and a right and a wrong example
+ok 46 - refusals name the field, the keys and a right and a wrong example
+  ---
+  duration_ms: 1.321961
+  type: 'test'
+  ...
+# Subtest: the test forms: the output offers "is one of" and "changed within N"; another operator is refused with what it offers
+ok 47 - the test forms: the output offers "is one of" and "changed within N"; another operator is refused with what it offers
+  ---
+  duration_ms: 4.19276
+  type: 'test'
+  ...
+# Subtest: the page: the choice is derived from the categories; a card goes to the wire and back unchanged
+ok 48 - the page: the choice is derived from the categories; a card goes to the wire and back unchanged
+  ---
+  duration_ms: 3.538149
+  type: 'test'
+  ...
+# Subtest: every limit is required: leaving any one out refuses to start, naming the variable and never a value
+ok 49 - every limit is required: leaving any one out refuses to start, naming the variable and never a value
+  ---
+  duration_ms: 2.728535
+  type: 'test'
+  ...
+# Subtest: values are checked: whole numbers, key lengths, origins, the cap budget against the defaults, the owner budget against one request
+ok 50 - values are checked: whole numbers, key lengths, origins, the cap budget against the defaults, the owner budget against one request
+  ---
+  duration_ms: 0.870566
+  type: 'test'
+  ...
+# Subtest: screener_engine is a content hash of the files that decide a number, and of the Node major
+ok 51 - screener_engine is a content hash of the files that decide a number, and of the Node major
+  ---
+  duration_ms: 41.868625
+  type: 'test'
+  ...
+# Subtest: the start-up check passes on this tree and names a source whose hash differs from what the registry was built from
+ok 52 - the start-up check passes on this tree and names a source whose hash differs from what the registry was built from
+  ---
+  duration_ms: 44.1621
+  type: 'test'
+  ...
+# Subtest: a flow kernel is costed over what it computes: its rows and its brokers x (sessions + 1) grid; an anchored call per session it computes over its N + 1 sessions; keyed by the indicator and its choices; an operator over the window's sessions
+ok 53 - a flow kernel is costed over what it computes: its rows and its brokers x (sessions + 1) grid; an anchored call per session it computes over its N + 1 sessions; keyed by the indicator and its choices; an operator over the window's sessions
+  ---
+  duration_ms: 2.274717
+  type: 'test'
+  ...
+# Subtest: the priors: a flow kernel per unit of its work and the broker-data series per row, measured (screener-overlay.json cost_model.flow), every other kernel the indicators' prior
+ok 54 - the priors: a flow kernel per unit of its work and the broker-data series per row, measured (screener-overlay.json cost_model.flow), every other kernel the indicators' prior
+  ---
+  duration_ms: 5.247296
+  type: 'test'
+  ...
+# Subtest: every series a run computes cold is observed with its kernels and their rows, a flow indicator under an operator included; one that read a memo entry of an earlier series is not; the next prediction of the same series is what it measured
+ok 55 - every series a run computes cold is observed with its kernels and their rows, a flow indicator under an operator included; one that read a memo entry of an earlier series is not; the next prediction of the same series is what it measured
+  ---
+  duration_ms: 169.723145
+  type: 'test'
+  ...
+# Subtest: the estimate: a flow condition over the survivors' broker rows and grids, plus the broker-data series and the window's context once per survivor; a narrower universe of fewer rows costs less
+ok 56 - the estimate: a flow condition over the survivors' broker rows and grids, plus the broker-data series and the window's context once per survivor; a narrower universe of fewer rows costs less
+  ---
+  duration_ms: 115.75705
+  type: 'test'
+  ...
+# Subtest: a counts request teaches the cost model as a run does
+ok 57 - a counts request teaches the cost model as a run does
+  ---
+  duration_ms: 2069.721803
+  type: 'test'
+  ...
+# Subtest: compute_budget on a flow screen: refused before compute with how to pass (fewer custom or flow conditions, shorter windows or anchors, a narrower universe) and a right and a wrong example; the catalog's limit entry states the same fix before
+ok 58 - compute_budget on a flow screen: refused before compute with how to pass (fewer custom or flow conditions, shorter windows or anchors, a narrower universe) and a right and a wrong example; the catalog's limit entry states the same fix before
+  ---
+  duration_ms: 1284.012743
+  type: 'test'
+  ...
+# Subtest: counts cache: at most `max` unpinned entries, least recently used out; pinned entries stay; a snapshot drops its own
+ok 59 - counts cache: at most `max` unpinned entries, least recently used out; pinned entries stay; a snapshot drops its own
+  ---
+  duration_ms: 1.583896
+  type: 'test'
+  ...
+# Subtest: the cut keeps every row up to the date, the reference of every stock priced by then, no stock list, and the date as the time
+ok 60 - the cut keeps every row up to the date, the reference of every stock priced by then, no stock list, and the date as the time
+  ---
+  duration_ms: 3.002273
+  type: 'test'
+  ...
+# {"ts":"2026-12-15T03:43:02.311Z","level":"info","event":"terminal_file","thread":"http","what":"The brokers reference","bytes":183,"ms":9,"cached":false}
+# {"ts":"2026-12-15T03:43:02.313Z","level":"warn","event":"stock_lists_unavailable","error":"DataError","code":"DATA_MISSING","message":"The stock_lists reference: terminal-api answered 404 (unknown_reference)."}
+# {"ts":"2026-12-15T03:43:02.684Z","level":"info","event":"terminal_file","thread":"builder","what":"The actions cross-sectional file","bytes":216,"ms":47,"cached":false}
+# {"ts":"2026-12-15T03:43:02.684Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-15 cross-sectional file","bytes":962,"ms":46,"cached":false}
+# {"ts":"2026-12-15T03:43:02.685Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-14 cross-sectional file","bytes":981,"ms":47,"cached":false}
+# {"ts":"2026-12-15T03:43:02.686Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-13 cross-sectional file","bytes":1032,"ms":48,"cached":false}
+# {"ts":"2026-12-15T03:43:02.686Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-12 cross-sectional file","bytes":967,"ms":47,"cached":false}
+# {"ts":"2026-12-15T03:43:02.686Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-09 cross-sectional file","bytes":1074,"ms":47,"cached":false}
+# {"ts":"2026-12-15T03:43:02.686Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-08 cross-sectional file","bytes":924,"ms":47,"cached":false}
+# {"ts":"2026-12-15T03:43:02.695Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-07 cross-sectional file","bytes":936,"ms":55,"cached":false}
+# {"ts":"2026-12-15T03:43:02.695Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-06 cross-sectional file","bytes":933,"ms":55,"cached":false}
+# {"ts":"2026-12-15T03:43:02.695Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-05 cross-sectional file","bytes":968,"ms":55,"cached":false}
+# {"ts":"2026-12-15T03:43:02.700Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-02 cross-sectional file","bytes":1063,"ms":60,"cached":false}
+# {"ts":"2026-12-15T03:43:02.705Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-01 cross-sectional file","bytes":1008,"ms":65,"cached":false}
+# {"ts":"2026-12-15T03:43:02.705Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-30 cross-sectional file","bytes":916,"ms":65,"cached":false}
+# {"ts":"2026-12-15T03:43:02.705Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-29 cross-sectional file","bytes":1027,"ms":65,"cached":false}
+# {"ts":"2026-12-15T03:43:02.705Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-28 cross-sectional file","bytes":959,"ms":65,"cached":false}
+# {"ts":"2026-12-15T03:43:02.705Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-25 cross-sectional file","bytes":992,"ms":65,"cached":false}
+# {"ts":"2026-12-15T03:43:02.705Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-24 cross-sectional file","bytes":850,"ms":65,"cached":false}
+# {"ts":"2026-12-15T03:43:02.705Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-23 cross-sectional file","bytes":996,"ms":65,"cached":false}
+# {"ts":"2026-12-15T03:43:02.705Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-22 cross-sectional file","bytes":1027,"ms":65,"cached":false}
+# {"ts":"2026-12-15T03:43:02.719Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-21 cross-sectional file","bytes":1076,"ms":79,"cached":false}
+# {"ts":"2026-12-15T03:43:02.720Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-18 cross-sectional file","bytes":791,"ms":80,"cached":false}
+# {"ts":"2026-12-15T03:43:02.720Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-17 cross-sectional file","bytes":943,"ms":80,"cached":false}
+# {"ts":"2026-12-15T03:43:02.720Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-16 cross-sectional file","bytes":996,"ms":80,"cached":false}
+# {"ts":"2026-12-15T03:43:02.720Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-15 cross-sectional file","bytes":949,"ms":80,"cached":false}
+# {"ts":"2026-12-15T03:43:02.726Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-14 cross-sectional file","bytes":881,"ms":86,"cached":false}
+# {"ts":"2026-12-15T03:43:02.727Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-11 cross-sectional file","bytes":947,"ms":87,"cached":false}
+# {"ts":"2026-12-15T03:43:02.727Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-10 cross-sectional file","bytes":993,"ms":87,"cached":false}
+# {"ts":"2026-12-15T03:43:02.730Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-09 cross-sectional file","bytes":1097,"ms":90,"cached":false}
+# {"ts":"2026-12-15T03:43:02.730Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-08 cross-sectional file","bytes":873,"ms":90,"cached":false}
+# {"ts":"2026-12-15T03:43:02.731Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-07 cross-sectional file","bytes":956,"ms":91,"cached":false}
+# {"ts":"2026-12-15T03:43:02.731Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-04 cross-sectional file","bytes":953,"ms":91,"cached":false}
+# {"ts":"2026-12-15T03:43:02.731Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-02 cross-sectional file","bytes":988,"ms":91,"cached":false}
+# {"ts":"2026-12-15T03:43:02.731Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-03 cross-sectional file","bytes":1013,"ms":91,"cached":false}
+# {"ts":"2026-12-15T03:43:02.732Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-01 cross-sectional file","bytes":923,"ms":92,"cached":false}
+# {"ts":"2026-12-15T03:43:02.732Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-31 cross-sectional file","bytes":896,"ms":92,"cached":false}
+# {"ts":"2026-12-15T03:43:02.735Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-28 cross-sectional file","bytes":968,"ms":95,"cached":false}
+# {"ts":"2026-12-15T03:43:02.735Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-27 cross-sectional file","bytes":939,"ms":95,"cached":false}
+# {"ts":"2026-12-15T03:43:02.735Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-26 cross-sectional file","bytes":1030,"ms":95,"cached":false}
+# {"ts":"2026-12-15T03:43:02.735Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-25 cross-sectional file","bytes":939,"ms":95,"cached":false}
+# {"ts":"2026-12-15T03:43:02.737Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-24 cross-sectional file","bytes":1046,"ms":97,"cached":false}
+# {"ts":"2026-12-15T03:43:02.738Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-21 cross-sectional file","bytes":952,"ms":98,"cached":false}
+# {"ts":"2026-12-15T03:43:02.738Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-20 cross-sectional file","bytes":1087,"ms":98,"cached":false}
+# {"ts":"2026-12-15T03:43:02.738Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-19 cross-sectional file","bytes":889,"ms":98,"cached":false}
+# {"ts":"2026-12-15T03:43:02.738Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-18 cross-sectional file","bytes":1005,"ms":98,"cached":false}
+# {"ts":"2026-12-15T03:43:02.740Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-14 cross-sectional file","bytes":890,"ms":100,"cached":false}
+# {"ts":"2026-12-15T03:43:02.740Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-17 cross-sectional file","bytes":911,"ms":100,"cached":false}
+# {"ts":"2026-12-15T03:43:02.740Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-13 cross-sectional file","bytes":873,"ms":100,"cached":false}
+# {"ts":"2026-12-15T03:43:02.740Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-12 cross-sectional file","bytes":952,"ms":100,"cached":false}
+# {"ts":"2026-12-15T03:43:02.741Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-11 cross-sectional file","bytes":1027,"ms":101,"cached":false}
+# {"ts":"2026-12-15T03:43:02.741Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-10 cross-sectional file","bytes":821,"ms":101,"cached":false}
+# {"ts":"2026-12-15T03:43:02.741Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-07 cross-sectional file","bytes":960,"ms":101,"cached":false}
+# {"ts":"2026-12-15T03:43:02.741Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-06 cross-sectional file","bytes":1057,"ms":101,"cached":false}
+# {"ts":"2026-12-15T03:43:02.741Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-05 cross-sectional file","bytes":967,"ms":101,"cached":false}
+# {"ts":"2026-12-15T03:43:02.741Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-04 cross-sectional file","bytes":920,"ms":101,"cached":false}
+# {"ts":"2026-12-15T03:43:02.742Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-03 cross-sectional file","bytes":1022,"ms":102,"cached":false}
+# {"ts":"2026-12-15T03:43:02.743Z","level":"info","event":"terminal_file","thread":"builder","what":"The price cross-sectional file","bytes":41658,"ms":128,"cached":false}
+# {"ts":"2026-12-15T03:43:04.172Z","level":"info","event":"swap","data_version":"182e82def42051982d0314a9b6758e69fcb1b82a8b09107aaa7f4ba0bd826493","published_at":"2026-10-15","sid":"182e82def42051982d0314a9b6758e69:4950c3300b97b7df:5a7684d1b6772e45:118fe43be216947f","previous":null,"grace_s":600}
+# {"ts":"2026-12-15T03:43:04.172Z","level":"info","event":"refresh","published_at":"2026-10-15","broker_days":{"window":54,"loaded":54,"carried":0,"cached":0,"granted":54,"missing":0,"bytes":52145,"first":"2026-08-03","last":"2026-10-15","read":54,"rows":1217,"dropped_tickers":0,"dropped_rows":0,"store_bytes":65782},"files":2,"bytes":41874,"cached":[],"granted":["price","actions"],"grant_ms":16,"grants":4,"download_ms":129,"decode_ms":90,"downloaded_bytes":94019,"tickers":15,"stocks":14,"bars":4830,"dropped_rows":0,"no_price":0,"actions":1,"pinned_series":235,"pinned_skipped":2,"pinned_skipped_first":[{"ref":"ichi.a","reason":"presets.ichi.conditions[0].test.pattern.type: ichimoku_above is not available: Ichimoku is not among the 53 indicators yet: it comes with a later release of the indicator list."},{"ref":"ichi.b","reason":"presets.ichi.conditions[1].test.signal.pattern.type: ichimoku_tk_cross is not available: Ichimoku is not among the 53 indicators yet: it comes with a later release of the indicator list."}],"market_cap":0,"check_ms":16,"data_version":"182e82def42051982d0314a9b6758e69fcb1b82a8b09107aaa7f4ba0bd826493","orphans":0,"defaults_ms":833,"snapshot_digest":"0a95ca9d53dd9ce2da697734a60fc45e6800b1977db48402c72888b16082f7db","install_ms":5,"presets_ms":139,"catalog_bytes":467705,"universe_bytes":4027,"ms":1900,"rss":405872640}
+# {"ts":"2026-12-15T03:43:04.179Z","level":"info","event":"http","method":"GET","path":"/v1/catalog","status":200,"ms":1}
+# {"ts":"2026-12-15T03:43:04.185Z","level":"info","event":"http","method":"GET","path":"/v1/universe","status":200,"ms":0}
+# {"ts":"2026-12-15T03:43:04.187Z","level":"info","event":"run","definition_hash":"c8ad47f98827d8a9932a26c089303cc7f60b8fc4ef8d031327e6a2a7cf3ff6de","data_version":"182e82def42051982d0314a9b6758e69fcb1b82a8b09107aaa7f4ba0bd826493","owner_tag":"-","replica":"local","n_conditions":1,"cache_hit":true,"predicted_ms":0,"stages":[],"conditions":[],"pruned":0,"pinned_hits":0,"lru_hits":0,"series_computed":0,"series_reused":0,"queue_ms":0,"busy_ms":0,"total_ms":2,"payload_bytes":934,"status":"ok"}
+# {"ts":"2026-12-15T03:43:04.187Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":2}
+# {"ts":"2026-12-15T03:43:04.353Z","level":"info","event":"terminal_file","thread":"http","what":"The brokers reference","bytes":183,"ms":2,"cached":false}
+# {"ts":"2026-12-15T03:43:04.354Z","level":"warn","event":"stock_lists_unavailable","error":"DataError","code":"DATA_MISSING","message":"The stock_lists reference: terminal-api answered 404 (unknown_reference)."}
+# {"ts":"2026-12-15T03:43:04.760Z","level":"info","event":"terminal_file","thread":"builder","what":"The actions cross-sectional file","bytes":216,"ms":67,"cached":false}
+# {"ts":"2026-12-15T03:43:04.760Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-15 cross-sectional file","bytes":962,"ms":67,"cached":false}
+# {"ts":"2026-12-15T03:43:04.762Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-14 cross-sectional file","bytes":981,"ms":68,"cached":false}
+# {"ts":"2026-12-15T03:43:04.763Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-13 cross-sectional file","bytes":1032,"ms":69,"cached":false}
+# {"ts":"2026-12-15T03:43:04.763Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-12 cross-sectional file","bytes":967,"ms":68,"cached":false}
+# {"ts":"2026-12-15T03:43:04.763Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-09 cross-sectional file","bytes":1074,"ms":68,"cached":false}
+# {"ts":"2026-12-15T03:43:04.764Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-08 cross-sectional file","bytes":924,"ms":68,"cached":false}
+# {"ts":"2026-12-15T03:43:04.779Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-07 cross-sectional file","bytes":936,"ms":83,"cached":false}
+# {"ts":"2026-12-15T03:43:04.779Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-06 cross-sectional file","bytes":933,"ms":83,"cached":false}
+# {"ts":"2026-12-15T03:43:04.779Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-05 cross-sectional file","bytes":968,"ms":83,"cached":false}
+# {"ts":"2026-12-15T03:43:04.779Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-02 cross-sectional file","bytes":1063,"ms":83,"cached":false}
+# {"ts":"2026-12-15T03:43:04.785Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-01 cross-sectional file","bytes":1008,"ms":89,"cached":false}
+# {"ts":"2026-12-15T03:43:04.787Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-30 cross-sectional file","bytes":916,"ms":91,"cached":false}
+# {"ts":"2026-12-15T03:43:04.787Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-29 cross-sectional file","bytes":1027,"ms":91,"cached":false}
+# {"ts":"2026-12-15T03:43:04.787Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-28 cross-sectional file","bytes":959,"ms":91,"cached":false}
+# {"ts":"2026-12-15T03:43:04.793Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-25 cross-sectional file","bytes":992,"ms":97,"cached":false}
+# {"ts":"2026-12-15T03:43:04.793Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-24 cross-sectional file","bytes":850,"ms":97,"cached":false}
+# {"ts":"2026-12-15T03:43:04.793Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-23 cross-sectional file","bytes":996,"ms":97,"cached":false}
+# {"ts":"2026-12-15T03:43:04.793Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-22 cross-sectional file","bytes":1027,"ms":97,"cached":false}
+# {"ts":"2026-12-15T03:43:04.793Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-21 cross-sectional file","bytes":1076,"ms":97,"cached":false}
+# {"ts":"2026-12-15T03:43:04.794Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-18 cross-sectional file","bytes":791,"ms":98,"cached":false}
+# {"ts":"2026-12-15T03:43:04.799Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-16 cross-sectional file","bytes":996,"ms":103,"cached":false}
+# {"ts":"2026-12-15T03:43:04.799Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-17 cross-sectional file","bytes":943,"ms":103,"cached":false}
+# {"ts":"2026-12-15T03:43:04.799Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-15 cross-sectional file","bytes":949,"ms":103,"cached":false}
+# {"ts":"2026-12-15T03:43:04.799Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-14 cross-sectional file","bytes":881,"ms":103,"cached":false}
+# {"ts":"2026-12-15T03:43:04.808Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-11 cross-sectional file","bytes":947,"ms":112,"cached":false}
+# {"ts":"2026-12-15T03:43:04.808Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-10 cross-sectional file","bytes":993,"ms":112,"cached":false}
+# {"ts":"2026-12-15T03:43:04.808Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-09 cross-sectional file","bytes":1097,"ms":112,"cached":false}
+# {"ts":"2026-12-15T03:43:04.808Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-08 cross-sectional file","bytes":873,"ms":112,"cached":false}
+# {"ts":"2026-12-15T03:43:04.809Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-07 cross-sectional file","bytes":956,"ms":113,"cached":false}
+# {"ts":"2026-12-15T03:43:04.816Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-04 cross-sectional file","bytes":953,"ms":120,"cached":false}
+# {"ts":"2026-12-15T03:43:04.816Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-03 cross-sectional file","bytes":1013,"ms":120,"cached":false}
+# {"ts":"2026-12-15T03:43:04.816Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-02 cross-sectional file","bytes":988,"ms":120,"cached":false}
+# {"ts":"2026-12-15T03:43:04.816Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-01 cross-sectional file","bytes":923,"ms":120,"cached":false}
+# {"ts":"2026-12-15T03:43:04.816Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-31 cross-sectional file","bytes":896,"ms":120,"cached":false}
+# {"ts":"2026-12-15T03:43:04.816Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-28 cross-sectional file","bytes":968,"ms":120,"cached":false}
+# {"ts":"2026-12-15T03:43:04.820Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-27 cross-sectional file","bytes":939,"ms":124,"cached":false}
+# {"ts":"2026-12-15T03:43:04.820Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-26 cross-sectional file","bytes":1030,"ms":124,"cached":false}
+# {"ts":"2026-12-15T03:43:04.820Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-25 cross-sectional file","bytes":939,"ms":124,"cached":false}
+# {"ts":"2026-12-15T03:43:04.820Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-24 cross-sectional file","bytes":1046,"ms":124,"cached":false}
+# {"ts":"2026-12-15T03:43:04.822Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-21 cross-sectional file","bytes":952,"ms":125,"cached":false}
+# {"ts":"2026-12-15T03:43:04.823Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-20 cross-sectional file","bytes":1087,"ms":126,"cached":false}
+# {"ts":"2026-12-15T03:43:04.823Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-19 cross-sectional file","bytes":889,"ms":126,"cached":false}
+# {"ts":"2026-12-15T03:43:04.824Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-18 cross-sectional file","bytes":1005,"ms":127,"cached":false}
+# {"ts":"2026-12-15T03:43:04.824Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-17 cross-sectional file","bytes":911,"ms":127,"cached":false}
+# {"ts":"2026-12-15T03:43:04.825Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-14 cross-sectional file","bytes":890,"ms":128,"cached":false}
+# {"ts":"2026-12-15T03:43:04.825Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-13 cross-sectional file","bytes":873,"ms":128,"cached":false}
+# {"ts":"2026-12-15T03:43:04.825Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-12 cross-sectional file","bytes":952,"ms":128,"cached":false}
+# {"ts":"2026-12-15T03:43:04.831Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-11 cross-sectional file","bytes":1027,"ms":134,"cached":false}
+# {"ts":"2026-12-15T03:43:04.831Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-10 cross-sectional file","bytes":821,"ms":134,"cached":false}
+# {"ts":"2026-12-15T03:43:04.831Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-07 cross-sectional file","bytes":960,"ms":134,"cached":false}
+# {"ts":"2026-12-15T03:43:04.831Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-06 cross-sectional file","bytes":1057,"ms":134,"cached":false}
+# {"ts":"2026-12-15T03:43:04.832Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-05 cross-sectional file","bytes":967,"ms":135,"cached":false}
+# {"ts":"2026-12-15T03:43:04.832Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-04 cross-sectional file","bytes":920,"ms":135,"cached":false}
+# {"ts":"2026-12-15T03:43:04.833Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-03 cross-sectional file","bytes":1022,"ms":136,"cached":false}
+# {"ts":"2026-12-15T03:43:04.834Z","level":"info","event":"terminal_file","thread":"builder","what":"The price cross-sectional file","bytes":41658,"ms":167,"cached":false}
+# {"ts":"2026-12-15T03:43:06.115Z","level":"info","event":"swap","data_version":"182e82def42051982d0314a9b6758e69fcb1b82a8b09107aaa7f4ba0bd826493","published_at":"2026-10-15","sid":"182e82def42051982d0314a9b6758e69:4950c3300b97b7df:5a7684d1b6772e45:118fe43be216947f","previous":null,"grace_s":600}
+# {"ts":"2026-12-15T03:43:06.115Z","level":"info","event":"refresh","published_at":"2026-10-15","broker_days":{"window":54,"loaded":54,"carried":0,"cached":0,"granted":54,"missing":0,"bytes":52145,"first":"2026-08-03","last":"2026-10-15","read":54,"rows":1217,"dropped_tickers":0,"dropped_rows":0,"store_bytes":65782},"files":2,"bytes":41874,"cached":[],"granted":["price","actions"],"grant_ms":6,"grants":4,"download_ms":167,"decode_ms":112,"downloaded_bytes":94019,"tickers":15,"stocks":14,"bars":4830,"dropped_rows":0,"no_price":0,"actions":1,"pinned_series":235,"pinned_skipped":2,"pinned_skipped_first":[{"ref":"ichi.a","reason":"presets.ichi.conditions[0].test.pattern.type: ichimoku_above is not available: Ichimoku is not among the 53 indicators yet: it comes with a later release of the indicator list."},{"ref":"ichi.b","reason":"presets.ichi.conditions[1].test.signal.pattern.type: ichimoku_tk_cross is not available: Ichimoku is not among the 53 indicators yet: it comes with a later release of the indicator list."}],"market_cap":0,"check_ms":26,"data_version":"182e82def42051982d0314a9b6758e69fcb1b82a8b09107aaa7f4ba0bd826493","orphans":0,"defaults_ms":977,"snapshot_digest":"0a95ca9d53dd9ce2da697734a60fc45e6800b1977db48402c72888b16082f7db","install_ms":11,"presets_ms":99,"catalog_bytes":467705,"universe_bytes":4027,"ms":1775,"rss":420487168}
+# {"ts":"2026-12-15T03:43:06.117Z","level":"info","event":"http","method":"GET","path":"/v1/catalog","status":200,"ms":0}
+# {"ts":"2026-12-15T03:43:06.121Z","level":"info","event":"http","method":"GET","path":"/v1/universe","status":200,"ms":0}
+# {"ts":"2026-12-15T03:43:06.126Z","level":"info","event":"run","definition_hash":"c8ad47f98827d8a9932a26c089303cc7f60b8fc4ef8d031327e6a2a7cf3ff6de","data_version":"182e82def42051982d0314a9b6758e69fcb1b82a8b09107aaa7f4ba0bd826493","owner_tag":"-","replica":"local","n_conditions":1,"cache_hit":true,"predicted_ms":0,"stages":[],"conditions":[],"pruned":0,"pinned_hits":0,"lru_hits":0,"series_computed":0,"series_reused":0,"queue_ms":0,"busy_ms":0,"total_ms":5,"payload_bytes":936,"status":"ok"}
+# {"ts":"2026-12-15T03:43:06.126Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":5}
+# Subtest: the worker's golden on the cut publication has its matches, depends on no row after the date and names no later date
+ok 61 - the worker's golden on the cut publication has its matches, depends on no row after the date and names no later date
+  ---
+  duration_ms: 4056.358123
+  type: 'test'
+  ...
+# {"ts":"2026-12-15T03:43:06.297Z","level":"info","event":"terminal_file","thread":"http","what":"The brokers reference","bytes":183,"ms":2,"cached":false}
+# {"ts":"2026-12-15T03:43:06.297Z","level":"warn","event":"stock_lists_unavailable","error":"DataError","code":"DATA_MISSING","message":"The stock_lists reference: terminal-api answered 404 (unknown_reference)."}
+# {"ts":"2026-12-15T03:43:06.660Z","level":"info","event":"terminal_file","thread":"builder","what":"The actions cross-sectional file","bytes":216,"ms":39,"cached":false}
+# {"ts":"2026-12-15T03:43:06.661Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-15 cross-sectional file","bytes":962,"ms":40,"cached":false}
+# {"ts":"2026-12-15T03:43:06.662Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-14 cross-sectional file","bytes":981,"ms":40,"cached":false}
+# {"ts":"2026-12-15T03:43:06.662Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-13 cross-sectional file","bytes":1032,"ms":40,"cached":false}
+# {"ts":"2026-12-15T03:43:06.662Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-12 cross-sectional file","bytes":967,"ms":39,"cached":false}
+# {"ts":"2026-12-15T03:43:06.668Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-09 cross-sectional file","bytes":1074,"ms":45,"cached":false}
+# {"ts":"2026-12-15T03:43:06.668Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-08 cross-sectional file","bytes":924,"ms":45,"cached":false}
+# {"ts":"2026-12-15T03:43:06.680Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-07 cross-sectional file","bytes":936,"ms":56,"cached":false}
+# {"ts":"2026-12-15T03:43:06.680Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-06 cross-sectional file","bytes":933,"ms":56,"cached":false}
+# {"ts":"2026-12-15T03:43:06.680Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-05 cross-sectional file","bytes":968,"ms":56,"cached":false}
+# {"ts":"2026-12-15T03:43:06.680Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-02 cross-sectional file","bytes":1063,"ms":56,"cached":false}
+# {"ts":"2026-12-15T03:43:06.681Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-01 cross-sectional file","bytes":1008,"ms":57,"cached":false}
+# {"ts":"2026-12-15T03:43:06.681Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-30 cross-sectional file","bytes":916,"ms":57,"cached":false}
+# {"ts":"2026-12-15T03:43:06.681Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-29 cross-sectional file","bytes":1027,"ms":57,"cached":false}
+# {"ts":"2026-12-15T03:43:06.681Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-28 cross-sectional file","bytes":959,"ms":57,"cached":false}
+# {"ts":"2026-12-15T03:43:06.688Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-25 cross-sectional file","bytes":992,"ms":64,"cached":false}
+# {"ts":"2026-12-15T03:43:06.689Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-24 cross-sectional file","bytes":850,"ms":65,"cached":false}
+# {"ts":"2026-12-15T03:43:06.689Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-23 cross-sectional file","bytes":996,"ms":65,"cached":false}
+# {"ts":"2026-12-15T03:43:06.689Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-22 cross-sectional file","bytes":1027,"ms":65,"cached":false}
+# {"ts":"2026-12-15T03:43:06.689Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-21 cross-sectional file","bytes":1076,"ms":65,"cached":false}
+# {"ts":"2026-12-15T03:43:06.689Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-18 cross-sectional file","bytes":791,"ms":65,"cached":false}
+# {"ts":"2026-12-15T03:43:06.689Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-17 cross-sectional file","bytes":943,"ms":65,"cached":false}
+# {"ts":"2026-12-15T03:43:06.693Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-16 cross-sectional file","bytes":996,"ms":69,"cached":false}
+# {"ts":"2026-12-15T03:43:06.698Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-15 cross-sectional file","bytes":949,"ms":74,"cached":false}
+# {"ts":"2026-12-15T03:43:06.698Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-14 cross-sectional file","bytes":881,"ms":74,"cached":false}
+# {"ts":"2026-12-15T03:43:06.698Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-11 cross-sectional file","bytes":947,"ms":74,"cached":false}
+# {"ts":"2026-12-15T03:43:06.698Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-10 cross-sectional file","bytes":993,"ms":74,"cached":false}
+# {"ts":"2026-12-15T03:43:06.698Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-09 cross-sectional file","bytes":1097,"ms":74,"cached":false}
+# {"ts":"2026-12-15T03:43:06.698Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-08 cross-sectional file","bytes":873,"ms":74,"cached":false}
+# {"ts":"2026-12-15T03:43:06.698Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-07 cross-sectional file","bytes":956,"ms":74,"cached":false}
+# {"ts":"2026-12-15T03:43:06.698Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-04 cross-sectional file","bytes":953,"ms":74,"cached":false}
+# {"ts":"2026-12-15T03:43:06.705Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-03 cross-sectional file","bytes":1013,"ms":81,"cached":false}
+# {"ts":"2026-12-15T03:43:06.705Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-02 cross-sectional file","bytes":988,"ms":81,"cached":false}
+# {"ts":"2026-12-15T03:43:06.705Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-01 cross-sectional file","bytes":923,"ms":81,"cached":false}
+# {"ts":"2026-12-15T03:43:06.705Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-31 cross-sectional file","bytes":896,"ms":81,"cached":false}
+# {"ts":"2026-12-15T03:43:06.705Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-28 cross-sectional file","bytes":968,"ms":81,"cached":false}
+# {"ts":"2026-12-15T03:43:06.705Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-27 cross-sectional file","bytes":939,"ms":81,"cached":false}
+# {"ts":"2026-12-15T03:43:06.705Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-26 cross-sectional file","bytes":1030,"ms":81,"cached":false}
+# {"ts":"2026-12-15T03:43:06.710Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-25 cross-sectional file","bytes":939,"ms":86,"cached":false}
+# {"ts":"2026-12-15T03:43:06.713Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-24 cross-sectional file","bytes":1046,"ms":89,"cached":false}
+# {"ts":"2026-12-15T03:43:06.713Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-21 cross-sectional file","bytes":952,"ms":89,"cached":false}
+# {"ts":"2026-12-15T03:43:06.713Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-20 cross-sectional file","bytes":1087,"ms":89,"cached":false}
+# {"ts":"2026-12-15T03:43:06.713Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-19 cross-sectional file","bytes":889,"ms":89,"cached":false}
+# {"ts":"2026-12-15T03:43:06.713Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-18 cross-sectional file","bytes":1005,"ms":89,"cached":false}
+# {"ts":"2026-12-15T03:43:06.714Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-17 cross-sectional file","bytes":911,"ms":90,"cached":false}
+# {"ts":"2026-12-15T03:43:06.714Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-14 cross-sectional file","bytes":890,"ms":90,"cached":false}
+# {"ts":"2026-12-15T03:43:06.714Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-13 cross-sectional file","bytes":873,"ms":90,"cached":false}
+# {"ts":"2026-12-15T03:43:06.716Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-12 cross-sectional file","bytes":952,"ms":92,"cached":false}
+# {"ts":"2026-12-15T03:43:06.716Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-11 cross-sectional file","bytes":1027,"ms":92,"cached":false}
+# {"ts":"2026-12-15T03:43:06.716Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-10 cross-sectional file","bytes":821,"ms":92,"cached":false}
+# {"ts":"2026-12-15T03:43:06.716Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-07 cross-sectional file","bytes":960,"ms":92,"cached":false}
+# {"ts":"2026-12-15T03:43:06.716Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-06 cross-sectional file","bytes":1057,"ms":92,"cached":false}
+# {"ts":"2026-12-15T03:43:06.717Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-05 cross-sectional file","bytes":967,"ms":93,"cached":false}
+# {"ts":"2026-12-15T03:43:06.717Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-04 cross-sectional file","bytes":920,"ms":93,"cached":false}
+# {"ts":"2026-12-15T03:43:06.717Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-03 cross-sectional file","bytes":1022,"ms":93,"cached":false}
+# {"ts":"2026-12-15T03:43:06.718Z","level":"info","event":"terminal_file","thread":"builder","what":"The price cross-sectional file","bytes":41658,"ms":119,"cached":false}
+# {"ts":"2026-12-15T03:43:07.779Z","level":"info","event":"swap","data_version":"182e82def42051982d0314a9b6758e69fcb1b82a8b09107aaa7f4ba0bd826493","published_at":"2026-10-15","sid":"182e82def42051982d0314a9b6758e69:4950c3300b97b7df:5a7684d1b6772e45:118fe43be216947f","previous":null,"grace_s":600}
+# {"ts":"2026-12-15T03:43:07.779Z","level":"info","event":"refresh","published_at":"2026-10-15","broker_days":{"window":54,"loaded":54,"carried":0,"cached":0,"granted":54,"missing":0,"bytes":52145,"first":"2026-08-03","last":"2026-10-15","read":54,"rows":1217,"dropped_tickers":0,"dropped_rows":0,"store_bytes":65782},"files":2,"bytes":41874,"cached":[],"granted":["price","actions"],"grant_ms":8,"grants":4,"download_ms":120,"decode_ms":88,"downloaded_bytes":94019,"tickers":15,"stocks":14,"bars":4830,"dropped_rows":0,"no_price":0,"actions":1,"pinned_series":235,"pinned_skipped":2,"pinned_skipped_first":[{"ref":"ichi.a","reason":"presets.ichi.conditions[0].test.pattern.type: ichimoku_above is not available: Ichimoku is not among the 53 indicators yet: it comes with a later release of the indicator list."},{"ref":"ichi.b","reason":"presets.ichi.conditions[1].test.signal.pattern.type: ichimoku_tk_cross is not available: Ichimoku is not among the 53 indicators yet: it comes with a later release of the indicator list."}],"market_cap":0,"check_ms":12,"data_version":"182e82def42051982d0314a9b6758e69fcb1b82a8b09107aaa7f4ba0bd826493","orphans":0,"defaults_ms":800,"snapshot_digest":"0a95ca9d53dd9ce2da697734a60fc45e6800b1977db48402c72888b16082f7db","install_ms":6,"presets_ms":107,"catalog_bytes":467705,"universe_bytes":4027,"ms":1495,"rss":437420032}
+# {"ts":"2026-12-15T03:43:07.781Z","level":"info","event":"http","method":"GET","path":"/v1/catalog","status":200,"ms":0}
+# {"ts":"2026-12-15T03:43:07.786Z","level":"info","event":"http","method":"GET","path":"/v1/universe","status":200,"ms":0}
+# {"ts":"2026-12-15T03:43:07.787Z","level":"info","event":"run","definition_hash":"98f17d7942c4d94795124f58e8c827faeef46d94dbf59b9efbb5880e4818445d","data_version":"182e82def42051982d0314a9b6758e69fcb1b82a8b09107aaa7f4ba0bd826493","owner_tag":"-","replica":"local","n_conditions":2,"cache_hit":true,"predicted_ms":0,"stages":[],"conditions":[],"pruned":0,"pinned_hits":0,"lru_hits":0,"series_computed":0,"series_reused":0,"queue_ms":0,"busy_ms":0,"total_ms":0,"payload_bytes":861,"status":"ok"}
+# {"ts":"2026-12-15T03:43:07.787Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":1}
+# {"ts":"2026-12-15T03:43:07.944Z","level":"info","event":"terminal_file","thread":"http","what":"The brokers reference","bytes":183,"ms":4,"cached":false}
+# {"ts":"2026-12-15T03:43:07.945Z","level":"warn","event":"stock_lists_unavailable","error":"DataError","code":"DATA_MISSING","message":"The stock_lists reference: terminal-api answered 404 (unknown_reference)."}
+# {"ts":"2026-12-15T03:43:08.308Z","level":"info","event":"terminal_file","thread":"builder","what":"The actions cross-sectional file","bytes":216,"ms":36,"cached":false}
+# {"ts":"2026-12-15T03:43:08.309Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-15 cross-sectional file","bytes":962,"ms":36,"cached":false}
+# {"ts":"2026-12-15T03:43:08.310Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-14 cross-sectional file","bytes":981,"ms":37,"cached":false}
+# {"ts":"2026-12-15T03:43:08.310Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-13 cross-sectional file","bytes":1032,"ms":36,"cached":false}
+# {"ts":"2026-12-15T03:43:08.310Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-12 cross-sectional file","bytes":967,"ms":36,"cached":false}
+# {"ts":"2026-12-15T03:43:08.315Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-09 cross-sectional file","bytes":1074,"ms":40,"cached":false}
+# {"ts":"2026-12-15T03:43:08.315Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-08 cross-sectional file","bytes":924,"ms":40,"cached":false}
+# {"ts":"2026-12-15T03:43:08.319Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-07 cross-sectional file","bytes":936,"ms":44,"cached":false}
+# {"ts":"2026-12-15T03:43:08.320Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-06 cross-sectional file","bytes":933,"ms":44,"cached":false}
+# {"ts":"2026-12-15T03:43:08.321Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-05 cross-sectional file","bytes":968,"ms":45,"cached":false}
+# {"ts":"2026-12-15T03:43:08.326Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-02 cross-sectional file","bytes":1063,"ms":50,"cached":false}
+# {"ts":"2026-12-15T03:43:08.327Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-01 cross-sectional file","bytes":1008,"ms":51,"cached":false}
+# {"ts":"2026-12-15T03:43:08.327Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-30 cross-sectional file","bytes":916,"ms":51,"cached":false}
+# {"ts":"2026-12-15T03:43:08.327Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-29 cross-sectional file","bytes":1027,"ms":51,"cached":false}
+# {"ts":"2026-12-15T03:43:08.327Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-28 cross-sectional file","bytes":959,"ms":51,"cached":false}
+# {"ts":"2026-12-15T03:43:08.331Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-25 cross-sectional file","bytes":992,"ms":55,"cached":false}
+# {"ts":"2026-12-15T03:43:08.332Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-24 cross-sectional file","bytes":850,"ms":56,"cached":false}
+# {"ts":"2026-12-15T03:43:08.332Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-23 cross-sectional file","bytes":996,"ms":56,"cached":false}
+# {"ts":"2026-12-15T03:43:08.336Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-22 cross-sectional file","bytes":1027,"ms":60,"cached":false}
+# {"ts":"2026-12-15T03:43:08.336Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-21 cross-sectional file","bytes":1076,"ms":60,"cached":false}
+# {"ts":"2026-12-15T03:43:08.336Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-18 cross-sectional file","bytes":791,"ms":60,"cached":false}
+# {"ts":"2026-12-15T03:43:08.336Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-17 cross-sectional file","bytes":943,"ms":60,"cached":false}
+# {"ts":"2026-12-15T03:43:08.336Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-16 cross-sectional file","bytes":996,"ms":60,"cached":false}
+# {"ts":"2026-12-15T03:43:08.339Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-15 cross-sectional file","bytes":949,"ms":63,"cached":false}
+# {"ts":"2026-12-15T03:43:08.339Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-14 cross-sectional file","bytes":881,"ms":63,"cached":false}
+# {"ts":"2026-12-15T03:43:08.339Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-11 cross-sectional file","bytes":947,"ms":63,"cached":false}
+# {"ts":"2026-12-15T03:43:08.347Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-10 cross-sectional file","bytes":993,"ms":71,"cached":false}
+# {"ts":"2026-12-15T03:43:08.347Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-09 cross-sectional file","bytes":1097,"ms":71,"cached":false}
+# {"ts":"2026-12-15T03:43:08.347Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-08 cross-sectional file","bytes":873,"ms":71,"cached":false}
+# {"ts":"2026-12-15T03:43:08.347Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-07 cross-sectional file","bytes":956,"ms":71,"cached":false}
+# {"ts":"2026-12-15T03:43:08.347Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-04 cross-sectional file","bytes":953,"ms":71,"cached":false}
+# {"ts":"2026-12-15T03:43:08.347Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-03 cross-sectional file","bytes":1013,"ms":71,"cached":false}
+# {"ts":"2026-12-15T03:43:08.350Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-02 cross-sectional file","bytes":988,"ms":74,"cached":false}
+# {"ts":"2026-12-15T03:43:08.350Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-01 cross-sectional file","bytes":923,"ms":74,"cached":false}
+# {"ts":"2026-12-15T03:43:08.358Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-31 cross-sectional file","bytes":896,"ms":82,"cached":false}
+# {"ts":"2026-12-15T03:43:08.359Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-28 cross-sectional file","bytes":968,"ms":83,"cached":false}
+# {"ts":"2026-12-15T03:43:08.360Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-27 cross-sectional file","bytes":939,"ms":84,"cached":false}
+# {"ts":"2026-12-15T03:43:08.360Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-26 cross-sectional file","bytes":1030,"ms":84,"cached":false}
+# {"ts":"2026-12-15T03:43:08.360Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-25 cross-sectional file","bytes":939,"ms":84,"cached":false}
+# {"ts":"2026-12-15T03:43:08.360Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-24 cross-sectional file","bytes":1046,"ms":84,"cached":false}
+# {"ts":"2026-12-15T03:43:08.360Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-21 cross-sectional file","bytes":952,"ms":84,"cached":false}
+# {"ts":"2026-12-15T03:43:08.364Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-20 cross-sectional file","bytes":1087,"ms":88,"cached":false}
+# {"ts":"2026-12-15T03:43:08.365Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-19 cross-sectional file","bytes":889,"ms":89,"cached":false}
+# {"ts":"2026-12-15T03:43:08.365Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-18 cross-sectional file","bytes":1005,"ms":89,"cached":false}
+# {"ts":"2026-12-15T03:43:08.366Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-17 cross-sectional file","bytes":911,"ms":90,"cached":false}
+# {"ts":"2026-12-15T03:43:08.366Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-14 cross-sectional file","bytes":890,"ms":90,"cached":false}
+# {"ts":"2026-12-15T03:43:08.366Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-13 cross-sectional file","bytes":873,"ms":90,"cached":false}
+# {"ts":"2026-12-15T03:43:08.366Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-12 cross-sectional file","bytes":952,"ms":90,"cached":false}
+# {"ts":"2026-12-15T03:43:08.366Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-11 cross-sectional file","bytes":1027,"ms":90,"cached":false}
+# {"ts":"2026-12-15T03:43:08.368Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-10 cross-sectional file","bytes":821,"ms":92,"cached":false}
+# {"ts":"2026-12-15T03:43:08.368Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-07 cross-sectional file","bytes":960,"ms":92,"cached":false}
+# {"ts":"2026-12-15T03:43:08.369Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-06 cross-sectional file","bytes":1057,"ms":93,"cached":false}
+# {"ts":"2026-12-15T03:43:08.369Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-05 cross-sectional file","bytes":967,"ms":93,"cached":false}
+# {"ts":"2026-12-15T03:43:08.369Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-04 cross-sectional file","bytes":920,"ms":93,"cached":false}
+# {"ts":"2026-12-15T03:43:08.370Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-03 cross-sectional file","bytes":1022,"ms":94,"cached":false}
+# {"ts":"2026-12-15T03:43:08.371Z","level":"info","event":"terminal_file","thread":"builder","what":"The price cross-sectional file","bytes":41658,"ms":124,"cached":false}
+# {"ts":"2026-12-15T03:43:09.544Z","level":"info","event":"swap","data_version":"182e82def42051982d0314a9b6758e69fcb1b82a8b09107aaa7f4ba0bd826493","published_at":"2026-10-15","sid":"182e82def42051982d0314a9b6758e69:4950c3300b97b7df:5a7684d1b6772e45:118fe43be216947f","previous":null,"grace_s":600}
+# {"ts":"2026-12-15T03:43:09.544Z","level":"info","event":"refresh","published_at":"2026-10-15","broker_days":{"window":54,"loaded":54,"carried":0,"cached":0,"granted":54,"missing":0,"bytes":52145,"first":"2026-08-03","last":"2026-10-15","read":54,"rows":1217,"dropped_tickers":0,"dropped_rows":0,"store_bytes":65782},"files":2,"bytes":41874,"cached":[],"granted":["price","actions"],"grant_ms":5,"grants":4,"download_ms":124,"decode_ms":86,"downloaded_bytes":94019,"tickers":15,"stocks":14,"bars":4830,"dropped_rows":0,"no_price":0,"actions":1,"pinned_series":235,"pinned_skipped":2,"pinned_skipped_first":[{"ref":"ichi.a","reason":"presets.ichi.conditions[0].test.pattern.type: ichimoku_above is not available: Ichimoku is not among the 53 indicators yet: it comes with a later release of the indicator list."},{"ref":"ichi.b","reason":"presets.ichi.conditions[1].test.signal.pattern.type: ichimoku_tk_cross is not available: Ichimoku is not among the 53 indicators yet: it comes with a later release of the indicator list."}],"market_cap":0,"check_ms":13,"data_version":"182e82def42051982d0314a9b6758e69fcb1b82a8b09107aaa7f4ba0bd826493","orphans":0,"defaults_ms":941,"snapshot_digest":"0a95ca9d53dd9ce2da697734a60fc45e6800b1977db48402c72888b16082f7db","install_ms":10,"presets_ms":92,"catalog_bytes":467705,"universe_bytes":4027,"ms":1615,"rss":446447616}
+# {"ts":"2026-12-15T03:43:09.547Z","level":"info","event":"http","method":"GET","path":"/v1/catalog","status":200,"ms":0}
+# {"ts":"2026-12-15T03:43:09.551Z","level":"info","event":"http","method":"GET","path":"/v1/universe","status":200,"ms":0}
+# {"ts":"2026-12-15T03:43:09.552Z","level":"info","event":"run","definition_hash":"98f17d7942c4d94795124f58e8c827faeef46d94dbf59b9efbb5880e4818445d","data_version":"182e82def42051982d0314a9b6758e69fcb1b82a8b09107aaa7f4ba0bd826493","owner_tag":"-","replica":"local","n_conditions":2,"cache_hit":true,"predicted_ms":0,"stages":[],"conditions":[],"pruned":0,"pinned_hits":0,"lru_hits":0,"series_computed":0,"series_reused":0,"queue_ms":0,"busy_ms":0,"total_ms":1,"payload_bytes":861,"status":"ok"}
+# {"ts":"2026-12-15T03:43:09.552Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":1}
+# Subtest: the worker's brk52 on the cut publication has its matches, depends on no row after the date and names no later date
+ok 62 - the worker's brk52 on the cut publication has its matches, depends on no row after the date and names no later date
+  ---
+  duration_ms: 3419.819013
+  type: 'test'
+  ...
+# {"ts":"2026-12-15T03:43:09.728Z","level":"info","event":"terminal_file","thread":"http","what":"The brokers reference","bytes":183,"ms":18,"cached":false}
+# {"ts":"2026-12-15T03:43:09.729Z","level":"warn","event":"stock_lists_unavailable","error":"DataError","code":"DATA_MISSING","message":"The stock_lists reference: terminal-api answered 404 (unknown_reference)."}
+# {"ts":"2026-12-15T03:43:10.088Z","level":"info","event":"terminal_file","thread":"builder","what":"The actions cross-sectional file","bytes":237,"ms":39,"cached":false}
+# {"ts":"2026-12-15T03:43:10.088Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-23 cross-sectional file","bytes":1016,"ms":38,"cached":false}
+# {"ts":"2026-12-15T03:43:10.089Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-22 cross-sectional file","bytes":942,"ms":39,"cached":false}
+# {"ts":"2026-12-15T03:43:10.089Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-21 cross-sectional file","bytes":829,"ms":38,"cached":false}
+# {"ts":"2026-12-15T03:43:10.090Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-19 cross-sectional file","bytes":948,"ms":38,"cached":false}
+# {"ts":"2026-12-15T03:43:10.090Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-20 cross-sectional file","bytes":909,"ms":39,"cached":false}
+# {"ts":"2026-12-15T03:43:10.090Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-16 cross-sectional file","bytes":852,"ms":38,"cached":false}
+# {"ts":"2026-12-15T03:43:10.111Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-15 cross-sectional file","bytes":962,"ms":59,"cached":false}
+# {"ts":"2026-12-15T03:43:10.112Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-14 cross-sectional file","bytes":981,"ms":60,"cached":false}
+# {"ts":"2026-12-15T03:43:10.112Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-13 cross-sectional file","bytes":1032,"ms":60,"cached":false}
+# {"ts":"2026-12-15T03:43:10.112Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-12 cross-sectional file","bytes":967,"ms":60,"cached":false}
+# {"ts":"2026-12-15T03:43:10.112Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-09 cross-sectional file","bytes":1074,"ms":60,"cached":false}
+# {"ts":"2026-12-15T03:43:10.113Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-08 cross-sectional file","bytes":924,"ms":61,"cached":false}
+# {"ts":"2026-12-15T03:43:10.120Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-07 cross-sectional file","bytes":936,"ms":68,"cached":false}
+# {"ts":"2026-12-15T03:43:10.133Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-28 cross-sectional file","bytes":959,"ms":81,"cached":false}
+# {"ts":"2026-12-15T03:43:10.133Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-06 cross-sectional file","bytes":933,"ms":81,"cached":false}
+# {"ts":"2026-12-15T03:43:10.134Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-05 cross-sectional file","bytes":968,"ms":82,"cached":false}
+# {"ts":"2026-12-15T03:43:10.134Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-02 cross-sectional file","bytes":1063,"ms":82,"cached":false}
+# {"ts":"2026-12-15T03:43:10.134Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-10-01 cross-sectional file","bytes":1008,"ms":82,"cached":false}
+# {"ts":"2026-12-15T03:43:10.134Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-30 cross-sectional file","bytes":916,"ms":82,"cached":false}
+# {"ts":"2026-12-15T03:43:10.134Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-29 cross-sectional file","bytes":1027,"ms":82,"cached":false}
+# {"ts":"2026-12-15T03:43:10.134Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-25 cross-sectional file","bytes":992,"ms":82,"cached":false}
+# {"ts":"2026-12-15T03:43:10.147Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-24 cross-sectional file","bytes":850,"ms":95,"cached":false}
+# {"ts":"2026-12-15T03:43:10.147Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-23 cross-sectional file","bytes":996,"ms":95,"cached":false}
+# {"ts":"2026-12-15T03:43:10.147Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-22 cross-sectional file","bytes":1027,"ms":95,"cached":false}
+# {"ts":"2026-12-15T03:43:10.147Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-21 cross-sectional file","bytes":1076,"ms":95,"cached":false}
+# {"ts":"2026-12-15T03:43:10.147Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-18 cross-sectional file","bytes":791,"ms":95,"cached":false}
+# {"ts":"2026-12-15T03:43:10.147Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-17 cross-sectional file","bytes":943,"ms":95,"cached":false}
+# {"ts":"2026-12-15T03:43:10.151Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-16 cross-sectional file","bytes":996,"ms":99,"cached":false}
+# {"ts":"2026-12-15T03:43:10.151Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-15 cross-sectional file","bytes":949,"ms":99,"cached":false}
+# {"ts":"2026-12-15T03:43:10.151Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-14 cross-sectional file","bytes":881,"ms":99,"cached":false}
+# {"ts":"2026-12-15T03:43:10.151Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-11 cross-sectional file","bytes":947,"ms":99,"cached":false}
+# {"ts":"2026-12-15T03:43:10.151Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-10 cross-sectional file","bytes":993,"ms":99,"cached":false}
+# {"ts":"2026-12-15T03:43:10.151Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-09 cross-sectional file","bytes":1097,"ms":99,"cached":false}
+# {"ts":"2026-12-15T03:43:10.152Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-08 cross-sectional file","bytes":873,"ms":99,"cached":false}
+# {"ts":"2026-12-15T03:43:10.152Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-07 cross-sectional file","bytes":956,"ms":99,"cached":false}
+# {"ts":"2026-12-15T03:43:10.156Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-04 cross-sectional file","bytes":953,"ms":103,"cached":false}
+# {"ts":"2026-12-15T03:43:10.156Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-03 cross-sectional file","bytes":1013,"ms":103,"cached":false}
+# {"ts":"2026-12-15T03:43:10.156Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-02 cross-sectional file","bytes":988,"ms":103,"cached":false}
+# {"ts":"2026-12-15T03:43:10.156Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-09-01 cross-sectional file","bytes":923,"ms":103,"cached":false}
+# {"ts":"2026-12-15T03:43:10.156Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-31 cross-sectional file","bytes":896,"ms":103,"cached":false}
+# {"ts":"2026-12-15T03:43:10.157Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-28 cross-sectional file","bytes":968,"ms":104,"cached":false}
+# {"ts":"2026-12-15T03:43:10.157Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-27 cross-sectional file","bytes":939,"ms":104,"cached":false}
+# {"ts":"2026-12-15T03:43:10.157Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-26 cross-sectional file","bytes":1030,"ms":104,"cached":false}
+# {"ts":"2026-12-15T03:43:10.162Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-25 cross-sectional file","bytes":939,"ms":109,"cached":false}
+# {"ts":"2026-12-15T03:43:10.163Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-24 cross-sectional file","bytes":1046,"ms":110,"cached":false}
+# {"ts":"2026-12-15T03:43:10.166Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-21 cross-sectional file","bytes":952,"ms":113,"cached":false}
+# {"ts":"2026-12-15T03:43:10.166Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-20 cross-sectional file","bytes":1087,"ms":113,"cached":false}
+# {"ts":"2026-12-15T03:43:10.166Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-19 cross-sectional file","bytes":889,"ms":113,"cached":false}
+# {"ts":"2026-12-15T03:43:10.166Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-18 cross-sectional file","bytes":1005,"ms":113,"cached":false}
+# {"ts":"2026-12-15T03:43:10.166Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-17 cross-sectional file","bytes":911,"ms":113,"cached":false}
+# {"ts":"2026-12-15T03:43:10.166Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-14 cross-sectional file","bytes":890,"ms":113,"cached":false}
+# {"ts":"2026-12-15T03:43:10.167Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-13 cross-sectional file","bytes":873,"ms":114,"cached":false}
+# {"ts":"2026-12-15T03:43:10.168Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-12 cross-sectional file","bytes":952,"ms":115,"cached":false}
+# {"ts":"2026-12-15T03:43:10.168Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-11 cross-sectional file","bytes":1027,"ms":115,"cached":false}
+# {"ts":"2026-12-15T03:43:10.168Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-10 cross-sectional file","bytes":821,"ms":115,"cached":false}
+# {"ts":"2026-12-15T03:43:10.168Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-07 cross-sectional file","bytes":960,"ms":115,"cached":false}
+# {"ts":"2026-12-15T03:43:10.169Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-06 cross-sectional file","bytes":1057,"ms":116,"cached":false}
+# {"ts":"2026-12-15T03:43:10.169Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-05 cross-sectional file","bytes":967,"ms":116,"cached":false}
+# {"ts":"2026-12-15T03:43:10.169Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-04 cross-sectional file","bytes":920,"ms":116,"cached":false}
+# {"ts":"2026-12-15T03:43:10.169Z","level":"info","event":"terminal_file","thread":"builder","what":"The broker-2026-08-03 cross-sectional file","bytes":1022,"ms":116,"cached":false}
+# {"ts":"2026-12-15T03:43:10.171Z","level":"info","event":"terminal_file","thread":"builder","what":"The price cross-sectional file","bytes":42897,"ms":145,"cached":false}
+# {"ts":"2026-12-15T03:43:11.144Z","level":"info","event":"swap","data_version":"02f1cf759957b0dbeb50cb958d44f8b28206ef6859159c270a6fb6fa4e61e7db","published_at":"2026-10-15","sid":"02f1cf759957b0dbeb50cb958d44f8b2:8d958fa5bce100c8:b5c8bdceb99b29d8:c4aefcf966c0f4a8","previous":null,"grace_s":600}
+# {"ts":"2026-12-15T03:43:11.144Z","level":"info","event":"refresh","published_at":"2026-10-15","broker_days":{"window":60,"loaded":60,"carried":0,"cached":0,"granted":60,"missing":0,"bytes":57641,"first":"2026-08-03","last":"2026-10-23","read":60,"rows":1339,"dropped_tickers":0,"dropped_rows":0,"store_bytes":72374},"files":2,"bytes":43134,"cached":[],"granted":["price","actions"],"grant_ms":6,"grants":4,"download_ms":146,"decode_ms":93,"downloaded_bytes":100775,"tickers":16,"stocks":15,"bars":4953,"dropped_rows":0,"no_price":0,"actions":2,"pinned_series":235,"pinned_skipped":2,"pinned_skipped_first":[{"ref":"ichi.a","reason":"presets.ichi.conditions[0].test.pattern.type: ichimoku_above is not available: Ichimoku is not among the 53 indicators yet: it comes with a later release of the indicator list."},{"ref":"ichi.b","reason":"presets.ichi.conditions[1].test.signal.pattern.type: ichimoku_tk_cross is not available: Ichimoku is not among the 53 indicators yet: it comes with a later release of the indicator list."}],"market_cap":0,"check_ms":15,"data_version":"02f1cf759957b0dbeb50cb958d44f8b28206ef6859159c270a6fb6fa4e61e7db","orphans":0,"defaults_ms":761,"snapshot_digest":"1bebd1571cbf20477f295f18e7debdafd02c3427b113a77f8177a1dc85201e67","install_ms":8,"presets_ms":56,"catalog_bytes":467705,"universe_bytes":4261,"ms":1445,"rss":451268608}
+# {"ts":"2026-12-15T03:43:11.147Z","level":"info","event":"http","method":"GET","path":"/v1/catalog","status":200,"ms":0}
+# {"ts":"2026-12-15T03:43:11.152Z","level":"info","event":"http","method":"GET","path":"/v1/universe","status":200,"ms":0}
+# {"ts":"2026-12-15T03:43:11.153Z","level":"info","event":"run","definition_hash":"c8ad47f98827d8a9932a26c089303cc7f60b8fc4ef8d031327e6a2a7cf3ff6de","data_version":"02f1cf759957b0dbeb50cb958d44f8b28206ef6859159c270a6fb6fa4e61e7db","owner_tag":"-","replica":"local","n_conditions":1,"cache_hit":true,"predicted_ms":0,"stages":[],"conditions":[],"pruned":0,"pinned_hits":0,"lru_hits":0,"series_computed":0,"series_reused":0,"queue_ms":0,"busy_ms":0,"total_ms":1,"payload_bytes":869,"status":"ok"}
+# {"ts":"2026-12-15T03:43:11.153Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":1}
+# Subtest: red without the cut: the full publication gives other rows
+ok 63 - red without the cut: the full publication gives other rows
+  ---
+  duration_ms: 1594.128645
+  type: 'test'
+  ...
+# Subtest: the window of K1 is the publisher's: 60 sessions, the core's design window for a baseline left out without a loaded one
+ok 64 - the window of K1 is the publisher's: 60 sessions, the core's design window for a baseline left out without a loaded one
+  ---
+  duration_ms: 0.728713
+  type: 'test'
+  ...
+# Subtest: the catalog: the Terminal's flow indicators with their Terminal setup and the Screener's own flow entries, available on a complete window (FL31 and ksei_net need data not published); the Screener's versions marked; no other flow entry
+ok 65 - the catalog: the Terminal's flow indicators with their Terminal setup and the Screener's own flow entries, available on a complete window (FL31 and ksei_net need data not published); the Screener's versions marked; no other flow entry
+  ---
+  duration_ms: 1751.194156
+  type: 'test'
+  ...
+# Subtest: a run reads each stock at its last candle with broker data, with the Terminal's value: FL24 at its defaults and FL34 on the reference file's classification
+ok 66 - a run reads each stock at its last candle with broker data, with the Terminal's value: FL24 at its defaults and FL34 on the reference file's classification
+  ---
+  duration_ms: 1187.544005
+  type: 'test'
+  ...
+# Subtest: beyond the loaded window a flow condition is refused LIMIT_EXCEEDED broker_depth, naming both numbers and the window
+ok 67 - beyond the loaded window a flow condition is refused LIMIT_EXCEEDED broker_depth, naming both numbers and the window
+  ---
+  duration_ms: 1287.460021
+  type: 'test'
+  ...
+# Subtest: while the window is still loading, a flow condition is refused with FLOW_UNAVAILABLE and the catalog's words; the other conditions run
+ok 68 - while the window is still loading, a flow condition is refused with FLOW_UNAVAILABLE and the catalog's words; the other conditions run
+  ---
+  duration_ms: 1310.554606
+  type: 'test'
+  ...
+# Subtest: EXEC-PRICE-DISTORTION D-5: a lots output is marked FLOW_BASIS_IN_LOOKBACK across an action whose lots are not on one basis (the actions file's basis), not across a `same` one, and across every one of an older file without the column (R2); a rupiah output never; the values unchanged
+ok 69 - EXEC-PRICE-DISTORTION D-5: a lots output is marked FLOW_BASIS_IN_LOOKBACK across an action whose lots are not on one basis (the actions file's basis), not across a `same` one, and across every one of an older file without the column (R2); a rupiah output never; the values unchanged
+  ---
+  duration_ms: 2458.771708
+  type: 'test'
+  ...
+# Subtest: check C1207 (B01): a broker step before the ex date (the actions file's basis_step) marks a lots output across the step, the `same` action itself not; an actions file without the column reads as before
+ok 70 - check C1207 (B01): a broker step before the ex date (the actions file's basis_step) marks a lots output across the step, the `same` action itself not; an actions file without the column reads as before
+  ---
+  duration_ms: 2551.175125
+  type: 'test'
+  ...
+# Subtest: a frame is loaded once and shared: concurrent requests wait for the one load, a later one reads it at once
+ok 71 - a frame is loaded once and shared: concurrent requests wait for the one load, a later one reads it at once
+  ---
+  duration_ms: 1441.252183
+  type: 'test'
+  ...
+# Subtest: UD177: at most 3 frames are held; a fourth timeframe releases the least recently used idle frame first
+ok 72 - UD177: at most 3 frames are held; a fourth timeframe releases the least recently used idle frame first
+  ---
+  duration_ms: 2.142934
+  type: 'test'
+  ...
+# Subtest: UD178 A: one screen reading more timeframes than are held holds the extra frames while it runs, then the replica goes back to 3
+ok 73 - UD178 A: one screen reading more timeframes than are held holds the extra frames while it runs, then the replica goes back to 3
+  ---
+  duration_ms: 21.669691
+  type: 'test'
+  ...
+# Subtest: UD178 A: a timeframe not held waits while the held frames are all in use, goes on when one is idle, and is refused SCREENER_NOT_READY past the wait
+ok 74 - UD178 A: a timeframe not held waits while the held frames are all in use, goes on when one is idle, and is refused SCREENER_NOT_READY past the wait
+  ---
+  duration_ms: 72.5812
+  type: 'test'
+  ...
+# Subtest: UD177: a frame no request used for 15 minutes is released by the sweep; one in use or used recently is kept
+ok 75 - UD177: a frame no request used for 15 minutes is released by the sweep; one in use or used recently is kept
+  ---
+  duration_ms: 0.550204
+  type: 'test'
+  ...
+# Subtest: a load longer than the wait is refused SCREENER_NOT_READY with Retry-After; the load goes on and the retry reads it
+ok 76 - a load longer than the wait is refused SCREENER_NOT_READY with Retry-After; the load goes on and the retry reads it
+  ---
+  duration_ms: 36.725479
+  type: 'test'
+  ...
+# Subtest: a file that fails its checks (DATA_INTEGRITY) is not loaded again for a minute; another failure is retried at once
+ok 77 - a file that fails its checks (DATA_INTEGRITY) is not loaded again for a minute; another failure is retried at once
+  ---
+  duration_ms: 1.275722
+  type: 'test'
+  ...
+# Subtest: a publication change: an idle frame no snapshot names is released at once, one in use when its request ends
+ok 78 - a publication change: an idle frame no snapshot names is released at once, one in use when its request ends
+  ---
+  duration_ms: 0.673955
+  type: 'test'
+  ...
+# Subtest: one builder at a time: a second build starts only when the first has released the lock
+ok 79 - one builder at a time: a second build starts only when the first has released the lock
+  ---
+  duration_ms: 10.402813
+  type: 'test'
+  ...
+# Subtest: what a publication serves: the intraday-{tf} files of the index under the file cap, ascending, through cut at E
+ok 80 - what a publication serves: the intraday-{tf} files of the index under the file cap, ascending, through cut at E
+  ---
+  duration_ms: 0.499368
+  type: 'test'
+  ...
+# Subtest: the catalog lists the served timeframes from the publication; nothing intraday is downloaded before a request reads it
+ok 81 - the catalog lists the served timeframes from the publication; nothing intraday is downloaded before a request reads it
+  ---
+  duration_ms: 17.543317
+  type: 'test'
+  ...
+# Subtest: a 1h screen: the frame loads on first use, the answer names the file it read, and a repeat is a cache hit
+ok 82 - a 1h screen: the frame loads on first use, the answer names the file it read, and a repeat is a cache hit
+  ---
+  duration_ms: 406.860106
+  type: 'test'
+  ...
+# Subtest: validate: a timeframe the publication does not serve is refused with the served list; a lower condition timeframe is refused
+ok 83 - validate: a timeframe the publication does not serve is refused with the served list; a lower condition timeframe is refused
+  ---
+  duration_ms: 4.570987
+  type: 'test'
+  ...
+# Subtest: preview on a 1h screen: the chart is on the 1h bars, IHSG aligned to them; perf stays on the daily bars
+ok 84 - preview on a 1h screen: the chart is on the 1h bars, IHSG aligned to them; perf stays on the daily bars
+  ---
+  duration_ms: 6.905632
+  type: 'test'
+  ...
+# Subtest: counts on 1h conditions read the frame once for every pending definition
+ok 85 - counts on 1h conditions read the frame once for every pending definition
+  ---
+  duration_ms: 6.050276
+  type: 'test'
+  ...
+# Subtest: the plan's max_timeframes (UD179 B, UD180 A): daily counts, every condition on or off, on validate, run and counts; a cached answer is no way around it
+ok 86 - the plan's max_timeframes (UD179 B, UD180 A): daily counts, every condition on or off, on validate, run and counts; a cached answer is no way around it
+  ---
+  duration_ms: 10.146514
+  type: 'test'
+  ...
+# Subtest: a slow frame download: the request is refused 503 SCREENER_NOT_READY with Retry-After, the load goes on, the retry is answered
+ok 87 - a slow frame download: the request is refused 503 SCREENER_NOT_READY with Retry-After, the load goes on, the retry is answered
+  ---
+  duration_ms: 1455.819204
+  type: 'test'
+  ...
+# Subtest: SCREENER_THREAD_HEAP_MB is required (no default) and at least 64
+ok 88 - SCREENER_THREAD_HEAP_MB is required (no default) and at least 64
+  ---
+  duration_ms: 3.568106
+  type: 'test'
+  ...
+# Subtest: a compute thread and a builder run under the configured heap limit; without one V8 keeps its own, far larger
+not ok 89 - a compute thread and a builder run under the configured heap limit; without one V8 keeps its own, far larger
+  ---
+  duration_ms: 319.380305
+  type: 'test'
+  location: '/var/tmp/r1base/apps/screener-worker/tests/heap.test.ts:34:1'
+  failureType: 'testCodeFailure'
+  error: 'limited: {"used_mb":10,"total_mb":15,"limit_mb":8240}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/r1base/apps/screener-worker/tests/heap.test.ts:39:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a thread that needs more than its limit stops alone: its request fails with the out-of-memory stop, the other thread serves, the thread starts again
+not ok 90 - a thread that needs more than its limit stops alone: its request fails with the out-of-memory stop, the other thread serves, the thread starts again
+  ---
+  duration_ms: 607.573379
+  type: 'test'
+  location: '/var/tmp/r1base/apps/screener-worker/tests/heap.test.ts:48:1'
+  failureType: 'testCodeFailure'
+  error: "Missing expected rejection: the request sees the thread's out-of-memory stop"
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  stack: |-
+    async TestContext.<anonymous> (file:///var/tmp/r1base/apps/screener-worker/tests/heap.test.ts:52:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: screener-worker: every module the start command loads is copied into the image
+ok 91 - screener-worker: every module the start command loads is copied into the image
+  ---
+  duration_ms: 29.780951
+  type: 'test'
+  ...
+# Subtest: a frame holds the known stocks and IHSG with the backtest core's bars, keyed on the exchange clock
+ok 92 - a frame holds the known stocks and IHSG with the backtest core's bars, keyed on the exchange clock
+  ---
+  duration_ms: 4.176369
+  type: 'test'
+  ...
+# Subtest: bars of a session after the daily publication are left out (counted), not read
+ok 93 - bars of a session after the daily publication are left out (counted), not read
+  ---
+  duration_ms: 0.735597
+  type: 'test'
+  ...
+# Subtest: UD176 A: windowStart is the first key only where the window cut older bars
+ok 94 - UD176 A: windowStart is the first key only where the window cut older bars
+  ---
+  duration_ms: 0.413516
+  type: 'test'
+  ...
+# Subtest: a row without four prices is dropped by the core's rule; a ticker with none has no bar; the mask follows the bars
+ok 95 - a row without four prices is dropped by the core's rule; a ticker with none has no bar; the mask follows the bars
+  ---
+  duration_ms: 0.666092
+  type: 'test'
+  ...
+# Subtest: a file the publisher cannot have written is DATA_INTEGRITY
+ok 96 - a file the publisher cannot have written is DATA_INTEGRITY
+  ---
+  duration_ms: 0.90531
+  type: 'test'
+  ...
+# Subtest: the frame crosses to a compute thread without copying its bars
+ok 97 - the frame crosses to a compute thread without copying its bars
+  ---
+  duration_ms: 0.277105
+  type: 'test'
+  ...
+# Subtest: every line pointer of SCREENER_ONBOARDING.md names one file, existing lines, and the symbol written next to it on its first line
+ok 98 - every line pointer of SCREENER_ONBOARDING.md names one file, existing lines, and the symbol written next to it on its first line
+  ---
+  duration_ms: 216.818429
+  type: 'test'
+  ...
+# Subtest: the pointer check fails on each kind of drift (a line that moved under its symbol, a bare pointer after another file, a line past the end, an ambiguous name, a renamed symbol)
+ok 99 - the pointer check fails on each kind of drift (a line that moved under its symbol, a bare pointer after another file, a line past the end, an ambiguous name, a renamed symbol)
+  ---
+  duration_ms: 0.789788
+  type: 'test'
+  ...
+# {"ts":"2026-12-15T03:43:29.603Z","level":"warn","event":"broker_classes_unavailable","error":"DataError","code":"DATA_MISSING","message":"The brokers reference: terminal-api answered 404 (unknown_reference)."}
+# {"ts":"2026-12-15T03:43:29.605Z","level":"warn","event":"stock_lists_unavailable","error":"DataError","code":"DATA_MISSING","message":"The stock_lists reference: terminal-api answered 404 (unknown_reference)."}
+# {"ts":"2026-12-15T03:43:29.966Z","level":"info","event":"terminal_file","thread":"builder","what":"The actions cross-sectional file","bytes":178,"ms":20,"cached":false}
+# {"ts":"2026-12-15T03:43:29.969Z","level":"info","event":"terminal_file","thread":"builder","what":"The price cross-sectional file","bytes":32987,"ms":49,"cached":false}
+# {"ts":"2026-12-15T03:43:31.338Z","level":"info","event":"swap","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","published_at":"2026-10-27T13:03:23Z","sid":"798fef5ae7860adf7f639931c57ced0d:4f53cda18c2baa0c:2b6efba7fc646879:-","previous":null,"grace_s":600}
+# {"ts":"2026-12-15T03:43:31.339Z","level":"info","event":"refresh","published_at":"2026-10-27T13:03:23Z","broker_days":{"window":0,"loaded":0,"carried":0,"cached":0,"granted":0,"missing":0,"bytes":0,"first":null,"last":null,"read":0,"rows":0,"dropped_tickers":0,"dropped_rows":0,"store_bytes":102},"files":2,"bytes":33165,"cached":[],"granted":["price","actions"],"grant_ms":7,"grants":1,"download_ms":49,"decode_ms":99,"downloaded_bytes":33165,"tickers":11,"stocks":10,"bars":3520,"dropped_rows":0,"no_price":0,"actions":0,"pinned_series":235,"pinned_skipped":2,"pinned_skipped_first":[{"ref":"ichi.a","reason":"presets.ichi.conditions[0].test.pattern.type: ichimoku_above is not available: Ichimoku is not among the 53 indicators yet: it comes with a later release of the indicator list."},{"ref":"ichi.b","reason":"presets.ichi.conditions[1].test.signal.pattern.type: ichimoku_tk_cross is not available: Ichimoku is not among the 53 indicators yet: it comes with a later release of the indicator list."}],"market_cap":0,"check_ms":17,"data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","orphans":0,"defaults_ms":793,"snapshot_digest":"738e0897424e024ebbddcf2c1ee6ab2d9c0076b2b1e6d13d2e6b57b70b90a37b","install_ms":8,"presets_ms":51,"catalog_bytes":472136,"universe_bytes":2938,"ms":1757,"rss":334983168}
+# {"ts":"2026-12-15T03:43:31.345Z","level":"info","event":"http","method":"GET","path":"/v1/catalog","status":200,"ms":1}
+# Subtest: GET /catalog carries the operators block, each measure with its transform arguments
+ok 100 - GET /catalog carries the operators block, each measure with its transform arguments
+  ---
+  duration_ms: 1794.448898
+  type: 'test'
+  ...
+# {"ts":"2026-12-15T03:43:31.354Z","level":"info","event":"http","method":"POST","path":"/v1/validate","status":200,"ms":1}
+# {"ts":"2026-12-15T03:43:31.361Z","level":"info","event":"run","definition_hash":"6cb7dd1a83b890bb940de659951469b674b1530e545eca07564a1117e5b50899","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":1,"cache_hit":false,"predicted_ms":0,"stages":[{"name":"S0","in":10,"out":10,"ms":0},{"name":"S1","in":10,"out":10,"ms":0},{"name":"S2","in":10,"out":10,"ms":1},{"name":"S3","in":10,"out":10,"ms":0},{"name":"S4","in":10,"out":8,"ms":0}],"conditions":[{"id":"a","source":"precomputed","evaluated":10,"exhaustive":true}],"pruned":0,"pinned_hits":10,"lru_hits":0,"series_computed":0,"series_reused":0,"queue_ms":0,"busy_ms":4,"total_ms":6,"payload_bytes":1099,"status":"ok"}
+# {"ts":"2026-12-15T03:43:31.361Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":7}
+# {"ts":"2026-12-15T03:43:31.363Z","level":"info","event":"counts","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","definitions":1,"cache_hits":1,"computed":0,"predicted_ms":0,"queue_ms":0,"busy_ms":0,"total_ms":1}
+# {"ts":"2026-12-15T03:43:31.363Z","level":"info","event":"http","method":"POST","path":"/v1/counts","status":200,"ms":1}
+# {"ts":"2026-12-15T03:43:31.365Z","level":"info","event":"http","method":"POST","path":"/v1/validate","status":200,"ms":2}
+# {"ts":"2026-12-15T03:43:31.368Z","level":"info","event":"run","definition_hash":"2d355a81573befbcfb87cd7726b1bc009a65e1794a6dd1d23bafab0f1fd22368","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":1,"cache_hit":false,"predicted_ms":0,"stages":[{"name":"S0","in":10,"out":10,"ms":0},{"name":"S1","in":10,"out":10,"ms":0},{"name":"S2","in":10,"out":10,"ms":0},{"name":"S3","in":10,"out":10,"ms":0},{"name":"S4","in":10,"out":4,"ms":0}],"conditions":[{"id":"a","source":"precomputed","evaluated":10,"exhaustive":true}],"pruned":0,"pinned_hits":10,"lru_hits":0,"series_computed":0,"series_reused":0,"queue_ms":0,"busy_ms":1,"total_ms":2,"payload_bytes":940,"status":"ok"}
+# {"ts":"2026-12-15T03:43:31.368Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":2}
+# {"ts":"2026-12-15T03:43:31.373Z","level":"info","event":"counts","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","definitions":1,"cache_hits":1,"computed":0,"predicted_ms":0,"queue_ms":0,"busy_ms":0,"total_ms":5}
+# {"ts":"2026-12-15T03:43:31.374Z","level":"info","event":"http","method":"POST","path":"/v1/counts","status":200,"ms":5}
+# {"ts":"2026-12-15T03:43:31.375Z","level":"info","event":"http","method":"POST","path":"/v1/validate","status":200,"ms":1}
+# {"ts":"2026-12-15T03:43:31.391Z","level":"info","event":"run","definition_hash":"457e4d25de74f2b980e549e485bb9c473f48a442f70ed79697b31977fb7b972c","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":1,"cache_hit":false,"predicted_ms":2,"stages":[{"name":"S0","in":10,"out":10,"ms":0},{"name":"S1","in":10,"out":10,"ms":0},{"name":"S2","in":10,"out":10,"ms":0},{"name":"S3","in":10,"out":10,"ms":9},{"name":"S4","in":10,"out":6,"ms":0}],"conditions":[{"id":"a","source":"dynamic","evaluated":10,"exhaustive":true}],"pruned":0,"pinned_hits":0,"lru_hits":0,"series_computed":10,"series_reused":0,"queue_ms":0,"busy_ms":10,"total_ms":15,"payload_bytes":995,"status":"ok"}
+# {"ts":"2026-12-15T03:43:31.391Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":16}
+# {"ts":"2026-12-15T03:43:31.395Z","level":"info","event":"counts","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","definitions":1,"cache_hits":1,"computed":0,"predicted_ms":0,"queue_ms":0,"busy_ms":0,"total_ms":3}
+# {"ts":"2026-12-15T03:43:31.395Z","level":"info","event":"http","method":"POST","path":"/v1/counts","status":200,"ms":3}
+# {"ts":"2026-12-15T03:43:31.396Z","level":"info","event":"http","method":"POST","path":"/v1/validate","status":200,"ms":1}
+# {"ts":"2026-12-15T03:43:31.420Z","level":"info","event":"run","definition_hash":"007a54c21f63fa44ec0d9a339fdae0788ffa618b4e687becebf340ab77b3fe78","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":1,"cache_hit":false,"predicted_ms":1,"stages":[{"name":"S0","in":10,"out":10,"ms":0},{"name":"S1","in":10,"out":10,"ms":0},{"name":"S2","in":10,"out":10,"ms":0},{"name":"S3","in":10,"out":10,"ms":16},{"name":"S4","in":10,"out":3,"ms":0}],"conditions":[{"id":"a","source":"dynamic","evaluated":10,"exhaustive":true}],"pruned":0,"pinned_hits":0,"lru_hits":0,"series_computed":10,"series_reused":0,"queue_ms":0,"busy_ms":17,"total_ms":23,"payload_bytes":900,"status":"ok"}
+# {"ts":"2026-12-15T03:43:31.420Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":23}
+# {"ts":"2026-12-15T03:43:31.421Z","level":"info","event":"counts","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","definitions":1,"cache_hits":1,"computed":0,"predicted_ms":0,"queue_ms":0,"busy_ms":0,"total_ms":1}
+# {"ts":"2026-12-15T03:43:31.422Z","level":"info","event":"http","method":"POST","path":"/v1/counts","status":200,"ms":1}
+# {"ts":"2026-12-15T03:43:31.423Z","level":"info","event":"http","method":"POST","path":"/v1/validate","status":200,"ms":1}
+# {"ts":"2026-12-15T03:43:31.438Z","level":"info","event":"run","definition_hash":"05348487d2bee9f24edfd1fce950f510097dec766af7272c28f85a1873bcc60d","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":1,"cache_hit":false,"predicted_ms":2,"stages":[{"name":"S0","in":10,"out":10,"ms":0},{"name":"S1","in":10,"out":10,"ms":0},{"name":"S2","in":10,"out":10,"ms":0},{"name":"S3","in":10,"out":10,"ms":13},{"name":"S4","in":10,"out":5,"ms":0}],"conditions":[{"id":"a","source":"dynamic","evaluated":10,"exhaustive":true}],"pruned":0,"pinned_hits":0,"lru_hits":0,"series_computed":10,"series_reused":0,"queue_ms":0,"busy_ms":14,"total_ms":15,"payload_bytes":990,"status":"ok"}
+# {"ts":"2026-12-15T03:43:31.439Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":15}
+# {"ts":"2026-12-15T03:43:31.440Z","level":"info","event":"counts","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","definitions":1,"cache_hits":1,"computed":0,"predicted_ms":0,"queue_ms":0,"busy_ms":0,"total_ms":1}
+# {"ts":"2026-12-15T03:43:31.440Z","level":"info","event":"http","method":"POST","path":"/v1/counts","status":200,"ms":1}
+# {"ts":"2026-12-15T03:43:31.441Z","level":"info","event":"http","method":"POST","path":"/v1/validate","status":200,"ms":1}
+# {"ts":"2026-12-15T03:43:31.446Z","level":"info","event":"run","definition_hash":"44b12a6fba54e508a1293a4c299c67181833d52e6bbb824eec9d45269744136c","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":1,"cache_hit":false,"predicted_ms":0,"stages":[{"name":"S0","in":10,"out":10,"ms":0},{"name":"S1","in":10,"out":10,"ms":0},{"name":"S2","in":10,"out":10,"ms":1},{"name":"S3","in":10,"out":10,"ms":0},{"name":"S4","in":10,"out":8,"ms":0}],"conditions":[{"id":"a","source":"precomputed","evaluated":10,"exhaustive":true}],"pruned":0,"pinned_hits":10,"lru_hits":0,"series_computed":0,"series_reused":0,"queue_ms":0,"busy_ms":2,"total_ms":4,"payload_bytes":1070,"status":"ok"}
+# {"ts":"2026-12-15T03:43:31.446Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":5}
+# {"ts":"2026-12-15T03:43:31.451Z","level":"info","event":"counts","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","definitions":1,"cache_hits":1,"computed":0,"predicted_ms":0,"queue_ms":0,"busy_ms":0,"total_ms":4}
+# {"ts":"2026-12-15T03:43:31.451Z","level":"info","event":"http","method":"POST","path":"/v1/counts","status":200,"ms":4}
+# {"ts":"2026-12-15T03:43:31.452Z","level":"info","event":"http","method":"POST","path":"/v1/validate","status":200,"ms":1}
+# {"ts":"2026-12-15T03:43:31.461Z","level":"info","event":"run","definition_hash":"cfa207ae0cc40d1453cc688dac252498cab3df51516dfef109037fb398aa419a","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":1,"cache_hit":false,"predicted_ms":0,"stages":[{"name":"S0","in":10,"out":10,"ms":0},{"name":"S1","in":10,"out":10,"ms":0},{"name":"S2","in":10,"out":10,"ms":1},{"name":"S3","in":10,"out":10,"ms":0},{"name":"S4","in":10,"out":4,"ms":0}],"conditions":[{"id":"a","source":"precomputed","evaluated":10,"exhaustive":true}],"pruned":0,"pinned_hits":10,"lru_hits":0,"series_computed":0,"series_reused":0,"queue_ms":0,"busy_ms":2,"total_ms":8,"payload_bytes":977,"status":"ok"}
+# {"ts":"2026-12-15T03:43:31.462Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":9}
+# {"ts":"2026-12-15T03:43:31.464Z","level":"info","event":"counts","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","definitions":1,"cache_hits":1,"computed":0,"predicted_ms":0,"queue_ms":0,"busy_ms":0,"total_ms":1}
+# {"ts":"2026-12-15T03:43:31.464Z","level":"info","event":"http","method":"POST","path":"/v1/counts","status":200,"ms":1}
+# {"ts":"2026-12-15T03:43:31.465Z","level":"info","event":"http","method":"POST","path":"/v1/validate","status":200,"ms":1}
+# {"ts":"2026-12-15T03:43:31.468Z","level":"info","event":"run","definition_hash":"b4af82b958f504dfb871a6b11aac20fa2034a4a7507a2ca19ddffa2603b5e6bb","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":1,"cache_hit":false,"predicted_ms":0,"stages":[{"name":"S0","in":10,"out":10,"ms":0},{"name":"S1","in":10,"out":10,"ms":0},{"name":"S2","in":10,"out":10,"ms":0},{"name":"S3","in":10,"out":10,"ms":0},{"name":"S4","in":10,"out":6,"ms":0}],"conditions":[{"id":"a","source":"precomputed","evaluated":10,"exhaustive":true}],"pruned":0,"pinned_hits":20,"lru_hits":0,"series_computed":0,"series_reused":0,"queue_ms":0,"busy_ms":1,"total_ms":2,"payload_bytes":1006,"status":"ok"}
+# {"ts":"2026-12-15T03:43:31.468Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":2}
+# {"ts":"2026-12-15T03:43:31.469Z","level":"info","event":"counts","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","definitions":1,"cache_hits":1,"computed":0,"predicted_ms":0,"queue_ms":0,"busy_ms":0,"total_ms":1}
+# {"ts":"2026-12-15T03:43:31.469Z","level":"info","event":"http","method":"POST","path":"/v1/counts","status":200,"ms":1}
+# {"ts":"2026-12-15T03:43:31.470Z","level":"info","event":"http","method":"POST","path":"/v1/validate","status":200,"ms":1}
+# {"ts":"2026-12-15T03:43:31.473Z","level":"info","event":"run","definition_hash":"441b1e1341f06318d298934374e90d514504cbc3c99f1fedbca641ef499f23bf","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":1,"cache_hit":false,"predicted_ms":0,"stages":[{"name":"S0","in":10,"out":10,"ms":0},{"name":"S1","in":10,"out":10,"ms":0},{"name":"S2","in":10,"out":10,"ms":0},{"name":"S3","in":10,"out":10,"ms":0},{"name":"S4","in":10,"out":10,"ms":0}],"conditions":[{"id":"a","source":"xsection","evaluated":10,"exhaustive":true}],"pruned":0,"pinned_hits":20,"lru_hits":0,"series_computed":0,"series_reused":0,"queue_ms":0,"busy_ms":1,"total_ms":2,"payload_bytes":1135,"status":"ok"}
+# {"ts":"2026-12-15T03:43:31.473Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":2}
+# {"ts":"2026-12-15T03:43:31.474Z","level":"info","event":"counts","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","definitions":1,"cache_hits":1,"computed":0,"predicted_ms":0,"queue_ms":0,"busy_ms":0,"total_ms":1}
+# {"ts":"2026-12-15T03:43:31.474Z","level":"info","event":"http","method":"POST","path":"/v1/counts","status":200,"ms":1}
+# {"ts":"2026-12-15T03:43:31.475Z","level":"info","event":"run","definition_hash":"441b1e1341f06318d298934374e90d514504cbc3c99f1fedbca641ef499f23bf","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":1,"cache_hit":true,"predicted_ms":0,"stages":[],"conditions":[],"pruned":0,"pinned_hits":0,"lru_hits":0,"series_computed":0,"series_reused":0,"queue_ms":0,"busy_ms":0,"total_ms":0,"payload_bytes":1135,"status":"ok"}
+# {"ts":"2026-12-15T03:43:31.475Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":1}
+# Subtest: every new shape validates and runs; counts agree with the run
+ok 101 - every new shape validates and runs; counts agree with the run
+  ---
+  duration_ms: 124.780234
+  type: 'test'
+  ...
+# {"ts":"2026-12-15T03:43:31.477Z","level":"info","event":"http","method":"POST","path":"/v1/validate","status":200,"ms":1}
+# {"ts":"2026-12-15T03:43:31.482Z","level":"info","event":"run","definition_hash":"4eb7de03c2716ed7f827bec2497ce9d15a55579a94727a88bd7c53559e4d4bba","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":1,"cache_hit":false,"predicted_ms":2,"stages":[{"name":"S0","in":10,"out":10,"ms":0},{"name":"S1","in":10,"out":10,"ms":0},{"name":"S2","in":10,"out":10,"ms":0},{"name":"S3","in":10,"out":10,"ms":3},{"name":"S4","in":10,"out":3,"ms":0}],"conditions":[{"id":"a","source":"dynamic","evaluated":10,"exhaustive":true}],"pruned":0,"pinned_hits":0,"lru_hits":0,"series_computed":10,"series_reused":0,"queue_ms":0,"busy_ms":4,"total_ms":5,"payload_bytes":913,"status":"ok"}
+# {"ts":"2026-12-15T03:43:31.482Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":5}
+# {"ts":"2026-12-15T03:43:31.483Z","level":"info","event":"http","method":"POST","path":"/v1/validate","status":200,"ms":0}
+# {"ts":"2026-12-15T03:43:31.487Z","level":"info","event":"run","definition_hash":"a45c79538688df3e5e2048532ab18bd0f913d1e0f2fe0d533b38936a7fbb5eec","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":1,"cache_hit":false,"predicted_ms":2,"stages":[{"name":"S0","in":10,"out":10,"ms":0},{"name":"S1","in":10,"out":10,"ms":0},{"name":"S2","in":10,"out":10,"ms":0},{"name":"S3","in":10,"out":10,"ms":2},{"name":"S4","in":10,"out":1,"ms":0}],"conditions":[{"id":"a","source":"dynamic","evaluated":10,"exhaustive":true}],"pruned":0,"pinned_hits":0,"lru_hits":0,"series_computed":10,"series_reused":0,"queue_ms":0,"busy_ms":2,"total_ms":3,"payload_bytes":807,"status":"ok"}
+# {"ts":"2026-12-15T03:43:31.487Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":4}
+# {"ts":"2026-12-15T03:43:31.495Z","level":"info","event":"http","method":"POST","path":"/v1/validate","status":200,"ms":7}
+# {"ts":"2026-12-15T03:43:31.510Z","level":"info","event":"run","definition_hash":"cfc95e5c6263ae56e38d934702b71aab01a709f2b887d837826a7727fec483b2","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":1,"cache_hit":false,"predicted_ms":2,"stages":[{"name":"S0","in":10,"out":10,"ms":0},{"name":"S1","in":10,"out":10,"ms":0},{"name":"S2","in":10,"out":10,"ms":0},{"name":"S3","in":10,"out":10,"ms":13},{"name":"S4","in":10,"out":0,"ms":0}],"conditions":[{"id":"a","source":"dynamic","evaluated":10,"exhaustive":true}],"pruned":0,"pinned_hits":0,"lru_hits":0,"series_computed":10,"series_reused":0,"queue_ms":0,"busy_ms":14,"total_ms":15,"payload_bytes":676,"status":"ok"}
+# {"ts":"2026-12-15T03:43:31.510Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":15}
+# {"ts":"2026-12-15T03:43:31.511Z","level":"info","event":"http","method":"GET","path":"/v1/catalog","status":200,"ms":0}
+# Subtest: a pattern counted over a window (the page's operator on a 0/1 signal, QA of unit C item 1) validates and runs; the catalog carries each candlestick's side (item 2) and no other entry has one
+ok 102 - a pattern counted over a window (the page's operator on a 0/1 signal, QA of unit C item 1) validates and runs; the catalog carries each candlestick's side (item 2) and no other entry has one
+  ---
+  duration_ms: 39.195479
+  type: 'test'
+  ...
+# {"ts":"2026-12-15T03:43:31.517Z","level":"info","event":"http","method":"POST","path":"/v1/validate","status":422,"ms":1}
+# {"ts":"2026-12-15T03:43:31.518Z","level":"info","event":"http","method":"POST","path":"/v1/validate","status":422,"ms":0}
+# {"ts":"2026-12-15T03:43:31.518Z","level":"info","event":"http","method":"POST","path":"/v1/validate","status":422,"ms":0}
+# {"ts":"2026-12-15T03:43:31.519Z","level":"info","event":"http","method":"POST","path":"/v1/validate","status":422,"ms":0}
+# {"ts":"2026-12-15T03:43:31.520Z","level":"info","event":"http","method":"POST","path":"/v1/validate","status":422,"ms":0}
+# Subtest: a bad shape is the core refusal: code, field, HTTP 422
+ok 103 - a bad shape is the core refusal: code, field, HTTP 422
+  ---
+  duration_ms: 5.102562
+  type: 'test'
+  ...
+# {"ts":"2026-12-15T03:43:31.627Z","level":"warn","event":"broker_classes_unavailable","error":"DataError","code":"DATA_MISSING","message":"The brokers reference: terminal-api answered 404 (unknown_reference)."}
+# {"ts":"2026-12-15T03:43:31.628Z","level":"warn","event":"stock_lists_unavailable","error":"DataError","code":"DATA_MISSING","message":"The stock_lists reference: terminal-api answered 404 (unknown_reference)."}
+# {"ts":"2026-12-15T03:43:31.942Z","level":"info","event":"terminal_file","thread":"builder","what":"The actions cross-sectional file","bytes":178,"ms":18,"cached":false}
+# {"ts":"2026-12-15T03:43:31.944Z","level":"info","event":"terminal_file","thread":"builder","what":"The price cross-sectional file","bytes":32987,"ms":43,"cached":false}
+# {"ts":"2026-12-15T03:43:32.719Z","level":"info","event":"swap","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","published_at":"2026-10-27T13:03:23Z","sid":"798fef5ae7860adf7f639931c57ced0d:4f53cda18c2baa0c:2b6efba7fc646879:-","previous":null,"grace_s":600}
+# {"ts":"2026-12-15T03:43:32.719Z","level":"info","event":"refresh","published_at":"2026-10-27T13:03:23Z","broker_days":{"window":0,"loaded":0,"carried":0,"cached":0,"granted":0,"missing":0,"bytes":0,"first":null,"last":null,"read":0,"rows":0,"dropped_tickers":0,"dropped_rows":0,"store_bytes":102},"files":2,"bytes":33165,"cached":[],"granted":["price","actions"],"grant_ms":3,"grants":1,"download_ms":44,"decode_ms":81,"downloaded_bytes":33165,"tickers":11,"stocks":10,"bars":3520,"dropped_rows":0,"no_price":0,"actions":0,"pinned_series":235,"pinned_skipped":2,"pinned_skipped_first":[{"ref":"ichi.a","reason":"presets.ichi.conditions[0].test.pattern.type: ichimoku_above is not available: Ichimoku is not among the 53 indicators yet: it comes with a later release of the indicator list."},{"ref":"ichi.b","reason":"presets.ichi.conditions[1].test.signal.pattern.type: ichimoku_tk_cross is not available: Ichimoku is not among the 53 indicators yet: it comes with a later release of the indicator list."}],"market_cap":0,"check_ms":15,"data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","orphans":0,"defaults_ms":627,"snapshot_digest":"738e0897424e024ebbddcf2c1ee6ab2d9c0076b2b1e6d13d2e6b57b70b90a37b","install_ms":3,"presets_ms":22,"catalog_bytes":472124,"universe_bytes":2938,"ms":1100,"rss":473526272}
+# {"ts":"2026-12-15T03:43:32.721Z","level":"warn","event":"run","definition_hash":"173a0af70b9fedb5c050471225858eec27ad7ae7a93ab9dd0896983174289720","data_version":"798fef5ae7860adf7f639931c57ced0d0aa124a38046ff2d2cc8981c1d86a1bc","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":1,"cache_hit":false,"predicted_ms":null,"stages":[],"conditions":[],"pruned":0,"pinned_hits":0,"lru_hits":0,"series_computed":0,"series_reused":0,"queue_ms":0,"busy_ms":0,"total_ms":1,"payload_bytes":0,"status":"LIMIT_EXCEEDED"}
+# {"ts":"2026-12-15T03:43:32.721Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":422,"ms":1}
+# Subtest: a rank of a costly series is refused before compute under a small budget
+ok 104 - a rank of a costly series is refused before compute under a small budget
+  ---
+  duration_ms: 1201.182051
+  type: 'test'
+  ...
+# Subtest: a candlestick pattern: its fixed work per bar plus the window candles.ts candleLookback reads, for every pattern and parameter that moves it; a parameter that is no length moves nothing
+ok 105 - a candlestick pattern: its fixed work per bar plus the window candles.ts candleLookback reads, for every pattern and parameter that moves it; a parameter that is no length moves nothing
+  ---
+  duration_ms: 9.501378
+  type: 'test'
+  ...
+# Subtest: the other patterns: the window transforms.ts PATTERNS reads (breakout N + 1, a stochastic cross k + s + d - 1, squeeze length + lookback - 1); a recursive one keeps its O(N·n) unit over its largest parameter (M300)
+ok 106 - the other patterns: the window transforms.ts PATTERNS reads (breakout N + 1, a stochastic cross k + s + d - 1, squeeze length + lookback - 1); a recursive one keeps its O(N·n) unit over its largest parameter (M300)
+  ---
+  duration_ms: 0.953426
+  type: 'test'
+  ...
+# Subtest: the priors are the measured ones (cost_model.pattern), and a prediction follows the core's window, not a parameter value
+ok 107 - the priors are the measured ones (cost_model.pattern), and a prediction follows the core's window, not a parameter value
+  ---
+  duration_ms: 0.896794
+  type: 'test'
+  ...
+# Subtest: a run observes a pattern series with its two units and the bars they ran over; the learned model predicts what it measured
+ok 108 - a run observes a pattern series with its two units and the bars they ran over; the learned model predicts what it measured
+  ---
+  duration_ms: 135.702944
+  type: 'test'
+  ...
+# Subtest: an owner never runs more than SCREENER_OWNER_INFLIGHT at once; the rest wait in its lane
+ok 109 - an owner never runs more than SCREENER_OWNER_INFLIGHT at once; the rest wait in its lane
+  ---
+  duration_ms: 490.957759
+  type: 'test'
+  ...
+# Subtest: round robin: a light owner starts within one turn while a heavy owner loops costly requests
+ok 110 - round robin: a light owner starts within one turn while a heavy owner loops costly requests
+  ---
+  duration_ms: 403.402914
+  type: 'test'
+  ...
+# Subtest: deficit round robin weights by cost: cheap requests of one owner take turns with a costly one
+ok 111 - deficit round robin weights by cost: cheap requests of one owner take turns with a costly one
+  ---
+  duration_ms: 218.603023
+  type: 'test'
+  ...
+# Subtest: the queue is bounded: beyond SCREENER_QUEUE waiting requests the answer is 409 BUSY
+ok 112 - the queue is bounded: beyond SCREENER_QUEUE waiting requests the answer is 409 BUSY
+  ---
+  duration_ms: 405.32053
+  type: 'test'
+  ...
+# Subtest: a newer request of the same page replaces its waiting older one (409 SCREEN_REPLACED); another page is kept
+ok 113 - a newer request of the same page replaces its waiting older one (409 SCREEN_REPLACED); another page is kept
+  ---
+  duration_ms: 326.979898
+  type: 'test'
+  ...
+# Subtest: the deadline answers 504 TIMEOUT: a waiting request is dropped, a running one is asked to stop
+ok 114 - the deadline answers 504 TIMEOUT: a waiting request is dropped, a running one is asked to stop
+  ---
+  duration_ms: 151.483839
+  type: 'test'
+  ...
+# Subtest: a thread that does not stop is terminated after the grace and started again with the snapshots installed
+ok 115 - a thread that does not stop is terminated after the grace and started again with the snapshots installed
+  ---
+  duration_ms: 1401.866053
+  type: 'test'
+  ...
+# Subtest: a caller that leaves: its waiting request is removed and never runs
+ok 116 - a caller that leaves: its waiting request is removed and never runs
+  ---
+  duration_ms: 234.977822
+  type: 'test'
+  ...
+# Subtest: P33: an owner over SCREENER_OWNER_CPU_MS in the last minute is refused with the wait; others are not
+ok 117 - P33: an owner over SCREENER_OWNER_CPU_MS in the last minute is refused with the wait; others are not
+  ---
+  duration_ms: 0.88903
+  type: 'test'
+  ...
+# Subtest: Phase 3b: a plan's owner_inflight below SCREENER_OWNER_INFLIGHT runs fewer of the owner's jobs at once; above it changes nothing; other owners keep theirs
+ok 118 - Phase 3b: a plan's owner_inflight below SCREENER_OWNER_INFLIGHT runs fewer of the owner's jobs at once; above it changes nothing; other owners keep theirs
+  ---
+  duration_ms: 707.286389
+  type: 'test'
+  ...
+# Subtest: Phase 3b: a plan's owner_cpu_ms below SCREENER_OWNER_CPU_MS refuses at the plan's value; above it, at the worker's
+ok 119 - Phase 3b: a plan's owner_cpu_ms below SCREENER_OWNER_CPU_MS refuses at the plan's value; above it, at the worker's
+  ---
+  duration_ms: 0.737424
+  type: 'test'
+  ...
+# Subtest: the README configuration table is what loadConfig reads, requires and accepts
+ok 120 - the README configuration table is what loadConfig reads, requires and accepts
+  ---
+  duration_ms: 6.746733
+  type: 'test'
+  ...
+# Subtest: the table check fails on each kind of drift (a row missing, a wrong line, a wrong minimum, values loadConfig refuses, optional wrong, a count wrong)
+ok 121 - the table check fails on each kind of drift (a row missing, a wrong line, a wrong minimum, values loadConfig refuses, optional wrong, a count wrong)
+  ---
+  duration_ms: 11.701024
+  type: 'test'
+  ...
+# Subtest: a publication loads: index read, files granted and verified, snapshot built, swapped; /ready, /health and the catalog follow
+ok 122 - a publication loads: index read, files granted and verified, snapshot built, swapped; /ready, /health and the catalog follow
+  ---
+  duration_ms: 1463.616696
+  type: 'test'
+  ...
+# Subtest: integrity: a wrong sha256 in the index fails the refresh (REFRESH_FAILED) and, with no earlier snapshot, the API answers 424 DATA_INTEGRITY
+ok 123 - integrity: a wrong sha256 in the index fails the refresh (REFRESH_FAILED) and, with no earlier snapshot, the API answers 424 DATA_INTEGRITY
+  ---
+  duration_ms: 376.369776
+  type: 'test'
+  ...
+# Subtest: integrity with a snapshot held: the failed publication keeps the previous one serving and the catalog says failed_keeping_previous
+ok 124 - integrity with a snapshot held: the failed publication keeps the previous one serving and the catalog says failed_keeping_previous
+  ---
+  duration_ms: 2239.328525
+  type: 'test'
+  ...
+# Subtest: integrity: a ticker whose rows or last date disagree with its /manifest, and a price ticker missing from the reference file, abort the refresh
+ok 125 - integrity: a ticker whose rows or last date disagree with its /manifest, and a price ticker missing from the reference file, abort the refresh
+  ---
+  duration_ms: 791.263343
+  type: 'test'
+  ...
+# Subtest: the caps: an indexed size above SCREENER_MAX_FILE_BYTES, or downloads above SCREENER_MAX_REFRESH_BYTES, are refused before any grant; a file inflating above SCREENER_MAX_INFLATED_BYTES aborts
+ok 126 - the caps: an indexed size above SCREENER_MAX_FILE_BYTES, or downloads above SCREENER_MAX_REFRESH_BYTES, are refused before any grant; a file inflating above SCREENER_MAX_INFLATED_BYTES aborts
+  ---
+  duration_ms: 608.890823
+  type: 'test'
+  ...
+# Subtest: the disk cache: a restart on a warm cache reads both files without a grant (a restart grants nothing)
+ok 127 - the disk cache: a restart on a warm cache reads both files without a grant (a restart grants nothing)
+  ---
+  duration_ms: 1680.052424
+  type: 'test'
+  ...
+# Subtest: skew: /xsection from a terminal-api process still on the previous publication is asked again, then deferred, never a failure; it loads once the processes agree
+ok 128 - skew: /xsection from a terminal-api process still on the previous publication is asked again, then deferred, never a failure; it loads once the processes agree
+  ---
+  duration_ms: 990.241413
+  type: 'test'
+  ...
+# Subtest: ERRORS M661: /manifest answers from a terminal-api process on another publication are a skew: asked again, then deferred, never DATA_INTEGRITY; they load once the processes agree
+ok 129 - ERRORS M661: /manifest answers from a terminal-api process on another publication are a skew: asked again, then deferred, never DATA_INTEGRITY; they load once the processes agree
+  ---
+  duration_ms: 1269.709827
+  type: 'test'
+  ...
+# Subtest: ERRORS M661: a skew that ends within the quick retries loads in the same refresh; a disagreement within one publication logs its tickers
+ok 130 - ERRORS M661: a skew that ends within the quick retries loads in the same refresh; a disagreement within one publication logs its tickers
+  ---
+  duration_ms: 1390.868422
+  type: 'test'
+  ...
+# Subtest: the same files on a new publication: no download, no recompute, no swap; only published_at advances (6d.2)
+ok 131 - the same files on a new publication: no download, no recompute, no swap; only published_at advances (6d.2)
+  ---
+  duration_ms: 1073.753202
+  type: 'test'
+  ...
+# Subtest: a screen still computing when the same files advance the publication is never cached under the newer one: the next run names the new published_at
+ok 132 - a screen still computing when the same files advance the publication is never cached under the newer one: the next run names the new published_at
+  ---
+  duration_ms: 8718.146794
+  type: 'test'
+  ...
+# Subtest: one refresh at a time: a poll while a refresh runs does nothing
+ok 133 - one refresh at a time: a poll while a refresh runs does nothing
+  ---
+  duration_ms: 902.513677
+  type: 'test'
+  ...
+# Subtest: versions: a run pinned to the previous snapshot is served in the grace window and refused after it (DATA_VERSION_CHANGED); one the replica has not loaded is DATA_VERSION_PENDING
+ok 134 - versions: a run pinned to the previous snapshot is served in the grace window and refused after it (DATA_VERSION_CHANGED); one the replica has not loaded is DATA_VERSION_PENDING
+  ---
+  duration_ms: 6659.559458
+  type: 'test'
+  ...
+# Subtest: idle: the /state poll pauses without keyed requests and the next keyed request resumes it
+ok 135 - idle: the /state poll pauses without keyed requests and the next keyed request resumes it
+  ---
+  duration_ms: 1798.156814
+  type: 'test'
+  ...
+# Subtest: idle: with no snapshot loaded the poll never pauses
+ok 136 - idle: with no snapshot loaded the poll never pauses
+  ---
+  duration_ms: 381.706617
+  type: 'test'
+  ...
+# {"ts":"2026-12-15T03:44:10.385Z","level":"warn","event":"broker_classes_unavailable","error":"DataError","code":"DATA_MISSING","message":"The brokers reference: terminal-api answered 404 (unknown_reference)."}
+# {"ts":"2026-12-15T03:44:10.387Z","level":"warn","event":"stock_lists_unavailable","error":"DataError","code":"DATA_MISSING","message":"The stock_lists reference: terminal-api answered 404 (unknown_reference)."}
+# {"ts":"2026-12-15T03:44:10.700Z","level":"info","event":"terminal_file","thread":"builder","what":"The actions cross-sectional file","bytes":178,"ms":23,"cached":false}
+# {"ts":"2026-12-15T03:44:10.709Z","level":"info","event":"terminal_file","thread":"builder","what":"The price cross-sectional file","bytes":127226,"ms":52,"cached":false}
+# {"ts":"2026-12-15T03:44:12.460Z","level":"info","event":"swap","data_version":"815bde735e02ec0834d1ecc1d9889dd329e79fcd2cfd7276a42c0af937587489","published_at":"2026-10-27T13:03:23Z","sid":"815bde735e02ec0834d1ecc1d9889dd3:4f53cda18c2baa0c:73160c93f38fdfdd:-","previous":null,"grace_s":600}
+# {"ts":"2026-12-15T03:44:12.460Z","level":"info","event":"refresh","published_at":"2026-10-27T13:03:23Z","broker_days":{"window":0,"loaded":0,"carried":0,"cached":0,"granted":0,"missing":0,"bytes":0,"first":null,"last":null,"read":0,"rows":0,"dropped_tickers":0,"dropped_rows":0,"store_bytes":182},"files":2,"bytes":127404,"cached":[],"granted":["price","actions"],"grant_ms":8,"grants":1,"download_ms":52,"decode_ms":85,"downloaded_bytes":127404,"tickers":31,"stocks":30,"bars":12400,"dropped_rows":0,"no_price":0,"actions":0,"pinned_series":235,"pinned_skipped":2,"pinned_skipped_first":[{"ref":"ichi.a","reason":"presets.ichi.conditions[0].test.pattern.type: ichimoku_above is not available: Ichimoku is not among the 53 indicators yet: it comes with a later release of the indicator list."},{"ref":"ichi.b","reason":"presets.ichi.conditions[1].test.signal.pattern.type: ichimoku_tk_cross is not available: Ichimoku is not among the 53 indicators yet: it comes with a later release of the indicator list."}],"market_cap":0,"check_ms":38,"data_version":"815bde735e02ec0834d1ecc1d9889dd329e79fcd2cfd7276a42c0af937587489","orphans":0,"defaults_ms":1173,"snapshot_digest":"e5491a8c64bcbc0d7e86c62b528c3828883372444308a6acabb8ce2346d2bab1","install_ms":13,"presets_ms":54,"catalog_bytes":472142,"universe_bytes":8008,"ms":2097,"rss":399269888}
+# {"ts":"2026-12-15T03:44:12.475Z","level":"info","event":"run","definition_hash":"8c1c77b659e7808db88aac7e7c3a853e2f47fcaba66fb79a09a327c9f26d91e9","data_version":"815bde735e02ec0834d1ecc1d9889dd329e79fcd2cfd7276a42c0af937587489","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":1,"cache_hit":false,"predicted_ms":0,"stages":[{"name":"S0","in":30,"out":30,"ms":0},{"name":"S1","in":30,"out":30,"ms":0},{"name":"S2","in":30,"out":30,"ms":0},{"name":"S3","in":30,"out":30,"ms":0},{"name":"S4","in":30,"out":9,"ms":0}],"conditions":[{"id":"a","source":"precomputed","evaluated":30,"exhaustive":true}],"pruned":0,"pinned_hits":30,"lru_hits":0,"series_computed":0,"series_reused":0,"queue_ms":0,"busy_ms":1,"total_ms":10,"payload_bytes":1154,"status":"ok"}
+# {"ts":"2026-12-15T03:44:12.476Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":11}
+# {"ts":"2026-12-15T03:44:12.503Z","level":"info","event":"run","definition_hash":"0ba054c0e26bfed24c11382756c770b833172b7b6d2b11853a8d8bb8b708f1b9","data_version":"815bde735e02ec0834d1ecc1d9889dd329e79fcd2cfd7276a42c0af937587489","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":1,"cache_hit":false,"predicted_ms":1,"stages":[{"name":"S0","in":30,"out":30,"ms":0},{"name":"S1","in":30,"out":30,"ms":0},{"name":"S2","in":30,"out":30,"ms":0},{"name":"S3","in":30,"out":30,"ms":6},{"name":"S4","in":30,"out":15,"ms":0}],"conditions":[{"id":"b","source":"dynamic","evaluated":30,"exhaustive":true}],"pruned":0,"pinned_hits":0,"lru_hits":0,"series_computed":30,"series_reused":0,"queue_ms":0,"busy_ms":7,"total_ms":11,"payload_bytes":1386,"status":"ok"}
+# {"ts":"2026-12-15T03:44:12.503Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":11}
+# {"ts":"2026-12-15T03:44:12.506Z","level":"info","event":"run","definition_hash":"8c1c77b659e7808db88aac7e7c3a853e2f47fcaba66fb79a09a327c9f26d91e9","data_version":"815bde735e02ec0834d1ecc1d9889dd329e79fcd2cfd7276a42c0af937587489","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":1,"cache_hit":true,"predicted_ms":0,"stages":[],"conditions":[],"pruned":0,"pinned_hits":0,"lru_hits":0,"series_computed":0,"series_reused":0,"queue_ms":0,"busy_ms":0,"total_ms":1,"payload_bytes":1154,"status":"ok"}
+# {"ts":"2026-12-15T03:44:12.507Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":1}
+# Subtest: VALUE on a pre-warmed default (RSI 14) and a custom length (RSI 7) equal F at the last bar; values on the wire are F rounded to 12 digits
+ok 137 - VALUE on a pre-warmed default (RSI 14) and a custom length (RSI 7) equal F at the last bar; values on the wire are F rounded to 12 digits
+  ---
+  duration_ms: 2171.317314
+  type: 'test'
+  ...
+# {"ts":"2026-12-15T03:44:12.513Z","level":"info","event":"run","definition_hash":"41940fb682d8fad15286b4286fe4757c1dc4f1f4c615789c0bb7fe6bf839a953","data_version":"815bde735e02ec0834d1ecc1d9889dd329e79fcd2cfd7276a42c0af937587489","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":1,"cache_hit":false,"predicted_ms":0,"stages":[{"name":"S0","in":30,"out":30,"ms":0},{"name":"S1","in":30,"out":30,"ms":0},{"name":"S2","in":30,"out":30,"ms":0},{"name":"S3","in":30,"out":30,"ms":0},{"name":"S4","in":30,"out":23,"ms":0}],"conditions":[{"id":"c","source":"precomputed","evaluated":30,"exhaustive":true}],"pruned":0,"pinned_hits":60,"lru_hits":0,"series_computed":0,"series_reused":0,"queue_ms":0,"busy_ms":1,"total_ms":2,"payload_bytes":1660,"status":"ok"}
+# {"ts":"2026-12-15T03:44:12.513Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":2}
+# {"ts":"2026-12-15T03:44:12.520Z","level":"info","event":"run","definition_hash":"14acefc30a8ff6e2184d3914f581c241c1b2272d74ccfd4e91624b83b58a9e97","data_version":"815bde735e02ec0834d1ecc1d9889dd329e79fcd2cfd7276a42c0af937587489","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":1,"cache_hit":false,"predicted_ms":0,"stages":[{"name":"S0","in":30,"out":30,"ms":0},{"name":"S1","in":30,"out":30,"ms":0},{"name":"S2","in":30,"out":30,"ms":1},{"name":"S3","in":30,"out":30,"ms":0},{"name":"S4","in":30,"out":8,"ms":0}],"conditions":[{"id":"d","source":"precomputed","evaluated":30,"exhaustive":true}],"pruned":0,"pinned_hits":60,"lru_hits":0,"series_computed":0,"series_reused":0,"queue_ms":0,"busy_ms":2,"total_ms":4,"payload_bytes":1297,"status":"ok"}
+# {"ts":"2026-12-15T03:44:12.520Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":4}
+# Subtest: STATE close > SMA(50) and EVENT MACD crosses above its signal within 5 bars equal the backtest core's compare on F
+ok 138 - STATE close > SMA(50) and EVENT MACD crosses above its signal within 5 bars equal the backtest core's compare on F
+  ---
+  duration_ms: 27.10484
+  type: 'test'
+  ...
+# {"ts":"2026-12-15T03:44:12.550Z","level":"info","event":"run","definition_hash":"0349bb1284aea4c7f59dcaf58806837f205e48533034a1969fd172fbf7b26439","data_version":"815bde735e02ec0834d1ecc1d9889dd329e79fcd2cfd7276a42c0af937587489","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":4,"cache_hit":false,"predicted_ms":5,"stages":[{"name":"S0","in":30,"out":30,"ms":0},{"name":"S1","in":30,"out":30,"ms":0},{"name":"S2","in":30,"out":30,"ms":1},{"name":"S3","in":30,"out":30,"ms":0},{"name":"S4","in":30,"out":4,"ms":0}],"conditions":[{"id":"a","source":"precomputed","evaluated":30,"exhaustive":true},{"id":"b","source":"dynamic","evaluated":30,"exhaustive":true},{"id":"c","source":"precomputed","evaluated":30,"exhaustive":true},{"id":"d","source":"precomputed","evaluated":30,"exhaustive":true}],"pruned":0,"pinned_hits":150,"lru_hits":30,"series_computed":0,"series_reused":0,"queue_ms":0,"busy_ms":3,"total_ms":12,"payload_bytes":1304,"status":"ok"}
+# {"ts":"2026-12-15T03:44:12.550Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":12}
+# {"ts":"2026-12-15T03:44:12.575Z","level":"info","event":"run","definition_hash":"396c1036898626892a2d739b097eb94337ddb7a970ac561e033b602f01719c8d","data_version":"815bde735e02ec0834d1ecc1d9889dd329e79fcd2cfd7276a42c0af937587489","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":4,"cache_hit":false,"predicted_ms":5,"stages":[{"name":"S0","in":30,"out":30,"ms":0},{"name":"S1","in":30,"out":30,"ms":0},{"name":"S2","in":30,"out":30,"ms":1},{"name":"S3","in":30,"out":30,"ms":0},{"name":"S4","in":30,"out":30,"ms":0}],"conditions":[{"id":"a","source":"precomputed","evaluated":30,"exhaustive":true},{"id":"b","source":"dynamic","evaluated":30,"exhaustive":true},{"id":"c","source":"precomputed","evaluated":30,"exhaustive":true},{"id":"d","source":"precomputed","evaluated":30,"exhaustive":true}],"pruned":0,"pinned_hits":150,"lru_hits":30,"series_computed":0,"series_reused":0,"queue_ms":0,"busy_ms":3,"total_ms":7,"payload_bytes":3570,"status":"ok"}
+# {"ts":"2026-12-15T03:44:12.575Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":7}
+# {"ts":"2026-12-15T03:44:12.600Z","level":"info","event":"run","definition_hash":"76e5ed1253e46088d09fbc52e727114d2713c857b3551d078914c35755251045","data_version":"815bde735e02ec0834d1ecc1d9889dd329e79fcd2cfd7276a42c0af937587489","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":4,"cache_hit":false,"predicted_ms":5,"stages":[{"name":"S0","in":30,"out":30,"ms":0},{"name":"S1","in":30,"out":30,"ms":0},{"name":"S2","in":30,"out":30,"ms":4},{"name":"S3","in":30,"out":30,"ms":4},{"name":"S4","in":30,"out":30,"ms":0}],"conditions":[{"id":"a","source":"precomputed","evaluated":30,"exhaustive":true},{"id":"b","source":"dynamic","evaluated":30,"exhaustive":true},{"id":"c","source":"precomputed","evaluated":30,"exhaustive":true},{"id":"d","source":"precomputed","evaluated":30,"exhaustive":true}],"pruned":0,"pinned_hits":150,"lru_hits":30,"series_computed":0,"series_reused":0,"queue_ms":0,"busy_ms":10,"total_ms":12,"payload_bytes":3580,"status":"ok"}
+# {"ts":"2026-12-15T03:44:12.600Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":12}
+# Subtest: ALL, ANY and AT LEAST 2 with the one near rule (near = not a match, need >= 2, met = need - 1), equal a brute force over the four conditions
+ok 139 - ALL, ANY and AT LEAST 2 with the one near rule (near = not a match, need >= 2, met = need - 1), equal a brute force over the four conditions
+  ---
+  duration_ms: 79.407421
+  type: 'test'
+  ...
+# {"ts":"2026-12-15T03:44:12.618Z","level":"info","event":"run","definition_hash":"0349bb1284aea4c7f59dcaf58806837f205e48533034a1969fd172fbf7b26439","data_version":"815bde735e02ec0834d1ecc1d9889dd329e79fcd2cfd7276a42c0af937587489","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":4,"cache_hit":true,"predicted_ms":0,"stages":[],"conditions":[],"pruned":0,"pinned_hits":0,"lru_hits":0,"series_computed":0,"series_reused":0,"queue_ms":0,"busy_ms":0,"total_ms":1,"payload_bytes":1304,"status":"ok"}
+# {"ts":"2026-12-15T03:44:12.619Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":1}
+# {"ts":"2026-12-15T03:44:12.623Z","level":"info","event":"run","definition_hash":"0349bb1284aea4c7f59dcaf58806837f205e48533034a1969fd172fbf7b26439","data_version":"815bde735e02ec0834d1ecc1d9889dd329e79fcd2cfd7276a42c0af937587489","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":4,"cache_hit":false,"predicted_ms":5,"stages":[{"name":"S0","in":30,"out":30,"ms":0},{"name":"S1","in":30,"out":30,"ms":0},{"name":"S2","in":30,"out":10,"ms":1},{"name":"S3","in":10,"out":4,"ms":0},{"name":"S4","in":4,"out":4,"ms":0}],"conditions":[{"id":"a","source":"precomputed","evaluated":30,"exhaustive":true},{"id":"b","source":"dynamic","evaluated":10,"exhaustive":false},{"id":"c","source":"precomputed","evaluated":30,"exhaustive":true},{"id":"d","source":"precomputed","evaluated":30,"exhaustive":true}],"pruned":26,"pinned_hits":150,"lru_hits":10,"series_computed":0,"series_reused":0,"queue_ms":0,"busy_ms":2,"total_ms":3,"payload_bytes":1310,"status":"ok"}
+# {"ts":"2026-12-15T03:44:12.623Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":4}
+# {"ts":"2026-12-15T03:44:12.640Z","level":"info","event":"run","definition_hash":"a3011cdd7a92687cf2db39780c31a9720935430bc65d57671e6782e93686350f","data_version":"815bde735e02ec0834d1ecc1d9889dd329e79fcd2cfd7276a42c0af937587489","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":4,"cache_hit":false,"predicted_ms":5,"stages":[{"name":"S0","in":30,"out":30,"ms":0},{"name":"S1","in":30,"out":30,"ms":0},{"name":"S2","in":30,"out":30,"ms":6},{"name":"S3","in":30,"out":30,"ms":0},{"name":"S4","in":30,"out":21,"ms":0}],"conditions":[{"id":"a","source":"precomputed","evaluated":30,"exhaustive":true},{"id":"b","source":"dynamic","evaluated":30,"exhaustive":true},{"id":"c","source":"precomputed","evaluated":30,"exhaustive":true},{"id":"d","source":"precomputed","evaluated":30,"exhaustive":true}],"pruned":0,"pinned_hits":150,"lru_hits":30,"series_computed":0,"series_reused":0,"queue_ms":0,"busy_ms":8,"total_ms":16,"payload_bytes":2809,"status":"ok"}
+# {"ts":"2026-12-15T03:44:12.640Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":16}
+# {"ts":"2026-12-15T03:44:12.646Z","level":"info","event":"run","definition_hash":"a3011cdd7a92687cf2db39780c31a9720935430bc65d57671e6782e93686350f","data_version":"815bde735e02ec0834d1ecc1d9889dd329e79fcd2cfd7276a42c0af937587489","owner_tag":"aaaaaaaaaaaaaaaa","replica":"local","n_conditions":4,"cache_hit":false,"predicted_ms":5,"stages":[{"name":"S0","in":30,"out":30,"ms":0},{"name":"S1","in":30,"out":30,"ms":0},{"name":"S2","in":30,"out":30,"ms":1},{"name":"S3","in":30,"out":21,"ms":0},{"name":"S4","in":21,"out":21,"ms":0}],"conditions":[{"id":"a","source":"precomputed","evaluated":30,"exhaustive":true},{"id":"b","source":"dynamic","evaluated":30,"exhaustive":true},{"id":"c","source":"precomputed","evaluated":30,"exhaustive":true},{"id":"d","source":"precomputed","evaluated":30,"exhaustive":true}],"pruned":9,"pinned_hits":150,"lru_hits":30,"series_computed":0,"series_reused":0,"queue_ms":0,"busy_ms":2,"total_ms":5,"payload_bytes":2807,"status":"ok"}
+# {"ts":"2026-12-15T03:44:12.646Z","level":"info","event":"http","method":"POST","path":"/v1/run","status":200,"ms":5}
+# Subtest: pruning never changes the result: the pruned run equals the exhaustive one for the match and near sets and every displayed row
+ok 140 - pruning never changes the result: the pruned run equals the exhaustive one for the match and near sets and every displayed row
+  ---
+  duration_ms: 30.399484
+  type: 'test'
+  ...
+# Subtest: the key: every route but /health and /ready needs x-screener-worker-key (401 UNAUTHORIZED); /health and /ready answer without it
+ok 141 - the key: every route but /health and /ready needs x-screener-worker-key (401 UNAUTHORIZED); /health and /ready answer without it
+  ---
+  duration_ms: 1642.622312
+  type: 'test'
+  ...
+# Subtest: protocol errors: an unknown route 404, a wrong method 405, a body that is not JSON 422 INVALID_INPUT, a body above SCREENER_MAX_REQUEST_BYTES 413, a malformed owner tag 422
+ok 142 - protocol errors: an unknown route 404, a wrong method 405, a body that is not JSON 422 INVALID_INPUT, a body above SCREENER_MAX_REQUEST_BYTES 413, a malformed owner tag 422
+  ---
+  duration_ms: 9.346035
+  type: 'test'
+  ...
+# Subtest: the envelope: schema_version, unknown fields, client_order, data_version and options are refused with the field and the fix
+ok 143 - the envelope: schema_version, unknown fields, client_order, data_version and options are refused with the field and the fix
+  ---
+  duration_ms: 8.378293
+  type: 'test'
+  ...
+# Subtest: ERRORS M520: the catalog carries the core's admin marks: access "admin" on exactly the Flow entries flowAdminOnly marks, on no other entry
+ok 144 - ERRORS M520: the catalog carries the core's admin marks: access "admin" on exactly the Flow entries flowAdminOnly marks, on no other entry
+  ---
+  duration_ms: 5.275584
+  type: 'test'
+  ...
+# Subtest: ERRORS M521: an admin-only Flow version from a session without the right is refused before the normalizer reads it, on every route, switched on or off: the refusal is the same whatever its parameters and names none of them
+ok 145 - ERRORS M521: an admin-only Flow version from a session without the right is refused before the normalizer reads it, on every route, switched on or off: the refusal is the same whatever its parameters and names none of them
+  ---
+  duration_ms: 1443.457422
+  type: 'test'
+  ...
+# Subtest: ERRORS M524: restrict reads a definition of any depth without calling itself, and names the first admin-only reference in document order with its whole path
+ok 146 - ERRORS M524: restrict reads a definition of any depth without calling itself, and names the first admin-only reference in document order with its whole path
+  ---
+  duration_ms: 101.11293
+  type: 'test'
+  ...
+# Subtest: ERRORS M524: a request nested thousands of levels deep gets, on every route, the answer the normalizer gives (as it did before M521), with or without the right; counts keeps its other entries
+ok 147 - ERRORS M524: a request nested thousands of levels deep gets, on every route, the answer the normalizer gives (as it did before M521), with or without the right; counts keeps its other entries
+  ---
+  duration_ms: 80.354521
+  type: 'test'
+  ...
+# Subtest: the catalog: versions and data first, every worker limit with its rule and examples generated from the environment value, ETag and 304
+ok 148 - the catalog: versions and data first, every worker limit with its rule and examples generated from the environment value, ETag and 304
+  ---
+  duration_ms: 6.4735
+  type: 'test'
+  ...
+# Subtest: the result cache: two owners with one definition share one computation, byte for byte; computed fresh for each, the answers differ only in timings_ms; nothing of the owner is in them
+ok 149 - the result cache: two owners with one definition share one computation, byte for byte; computed fresh for each, the answers differ only in timings_ms; nothing of the owner is in them
+  ---
+  duration_ms: 13.693962
+  type: 'test'
+  ...
+# Subtest: a screen without conditions lists the universe (universe_only)
+ok 150 - a screen without conditions lists the universe (universe_only)
+  ---
+  duration_ms: 2.266263
+  type: 'test'
+  ...
+# Subtest: P4 (EXEC-PRICE-DISTORTION): stale and price-break tickers are shown by default with their remarks and their values, a price-derived cell across the ex-date marked PRICE_BREAK_IN_LOOKBACK; the chips switched on hide and count them
+ok 151 - P4 (EXEC-PRICE-DISTORTION): stale and price-break tickers are shown by default with their remarks and their values, a price-derived cell across the ex-date marked PRICE_BREAK_IN_LOOKBACK; the chips switched on hide and count them
+  ---
+  duration_ms: 1012.336007
+  type: 'test'
+  ...
+# Subtest: compute_budget: a screen whose worst case is above SCREENER_MAX_CPU_MS is refused before compute, naming its costliest condition; a pre-warmed one passes
+ok 152 - compute_budget: a screen whose worst case is above SCREENER_MAX_CPU_MS is refused before compute, naming its costliest condition; a pre-warmed one passes
+  ---
+  duration_ms: 1178.580477
+  type: 'test'
+  ...
+# Subtest: P33: an owner over SCREENER_OWNER_CPU_MS per minute is refused with the seconds to wait; another owner is not; a cache hit is never refused
+ok 153 - P33: an owner over SCREENER_OWNER_CPU_MS per minute is refused with the seconds to wait; another owner is not; a cache hit is never refused
+  ---
+  duration_ms: 1166.922357
+  type: 'test'
+  ...
+# Subtest: the response cap and the counts cap are refused with their limit names
+ok 154 - the response cap and the counts cap are refused with their limit names
+  ---
+  duration_ms: 1160.977226
+  type: 'test'
+  ...
+# Subtest: counts: each definition counted (cached per definition), an invalid one is that entry's error; validate answers the normalized definition and its hash
+ok 155 - counts: each definition counted (cached per definition), an invalid one is that entry's error; validate answers the normalized definition and its hash
+  ---
+  duration_ms: 7.752233
+  type: 'test'
+  ...
+# Subtest: counts: every entry of the answer is counts or an error in request order (contract CountsEntry); an item the thread did not answer is that entry's error, never a null
+ok 156 - counts: every entry of the answer is counts or an error in request order (contract CountsEntry); an item the thread did not answer is that entry's error, never a null
+  ---
+  duration_ms: 0.301997
+  type: 'test'
+  ...
+# Subtest: preview: one ticker's cells and status (match.ts), bars, IHSG aligned, overlays, markers, perf; pinned to its data_version; an unknown ticker is refused
+ok 157 - preview: one ticker's cells and status (match.ts), bars, IHSG aligned, overlays, markers, perf; pinned to its data_version; an unknown ticker is refused
+  ---
+  duration_ms: 9.889117
+  type: 'test'
+  ...
+# Subtest: logs explain a request: stages with tickers in and out, conditions with their source, cache hits, queue and total ms; no key or URL in any line
+ok 158 - logs explain a request: stages with tickers in and out, conditions with their source, cache hits, queue and total ms; no key or URL in any line
+  ---
+  duration_ms: 3.689688
+  type: 'test'
+  ...
+# Subtest: the shown attributes are the catalog's universe entries that name their row field, and each is a universe attribute
+ok 159 - the shown attributes are the catalog's universe entries that name their row field, and each is a universe attribute
+  ---
+  duration_ms: 1317.187415
+  type: 'test'
+  ...
+# Subtest: every /universe row carries each shown attribute's field, and no row of /universe or of a result carries an attribute the catalog does not name
+ok 160 - every /universe row carries each shown attribute's field, and no row of /universe or of a result carries an attribute the catalog does not name
+  ---
+  duration_ms: 40.296526
+  type: 'test'
+  ...
+# Subtest: a plan holding no Screener metric screens on every shown attribute; another universe attribute is still gated
+ok 161 - a plan holding no Screener metric screens on every shown attribute; another universe attribute is still gated
+  ---
+  duration_ms: 27.87211
+  type: 'test'
+  ...
+# Subtest: the snapshot: price_data over every ticker's pack sha256, E = price_through, the stock rows from the core's own functions, IHSG apart
+ok 162 - the snapshot: price_data over every ticker's pack sha256, E = price_through, the stock rows from the core's own functions, IHSG apart
+  ---
+  duration_ms: 182.312679
+  type: 'test'
+  ...
+# Subtest: version stability: the same files give the same price_data, sid and digest; one changed bar changes them (TEST PLAN 10b.4)
+ok 163 - version stability: the same files give the same price_data, sid and digest; one changed bar changes them (TEST PLAN 10b.4)
+  ---
+  duration_ms: 661.017755
+  type: 'test'
+  ...
+# Subtest: the pre-warm: the 53 at their start configuration (76 outputs), the declared derived series and the presets' series, each tail equal to the dynamic series() on the same bars
+ok 164 - the pre-warm: the 53 at their start configuration (76 outputs), the declared derived series and the presets' series, each tail equal to the dynamic series() on the same bars
+  ---
+  duration_ms: 293.315279
+  type: 'test'
+  ...
+# Subtest: integrity: a price ticker outside the reference file, a tickers list that does not cover the columns, rows out of ticker order, a slice that is not its entry, no IHSG
+ok 165 - integrity: a price ticker outside the reference file, a tickers list that does not cover the columns, rows out of ticker order, a slice that is not its entry, no IHSG
+  ---
+  duration_ms: 508.166416
+  type: 'test'
+  ...
+# Subtest: no look-ahead (6.5 as-of policy): a price file with a bar after its publication's price_through is refused (DATA_INTEGRITY), never evaluated past E or off its tails
+ok 166 - no look-ahead (6.5 as-of policy): a price file with a bar after its publication's price_through is refused (DATA_INTEGRITY), never evaluated past E or off its tails
+  ---
+  duration_ms: 85.327505
+  type: 'test'
+  ...
+# Subtest: price breaks (EXEC-PRICE-DISTORTION): the one rule of pricecheck.ts on the closes: a split whose jump is in the history flags the row on any date, one the history already absorbed does not, an action under 10 % from ADJUSTED_HISTORY_BOUNDARY on is uncertain, a session beyond 35 % with no action is an anomaly; after the last bar or a dividend does not
+ok 167 - price breaks (EXEC-PRICE-DISTORTION): the one rule of pricecheck.ts on the closes: a split whose jump is in the history flags the row on any date, one the history already absorbed does not, an action under 10 % from ADJUSTED_HISTORY_BOUNDARY on is uncertain, a session beyond 35 % with no action is an anomaly; after the last bar or a dividend does not
+  ---
+  duration_ms: 131.952321
+  type: 'test'
+  ...
+# Subtest: groupings: the Backtest rule (backtest-worker catalog.ts groupingsOf) on the same reference file
+ok 168 - groupings: the Backtest rule (backtest-worker catalog.ts groupingsOf) on the same reference file
+  ---
+  duration_ms: 0.706333
+  type: 'test'
+  ...
+# Subtest: EXEC-MCAP M5-4: the mcap file gives each stock row its cap; checked as the publisher writes it; its content names the snapshot, none keeps the id it had
+ok 169 - EXEC-MCAP M5-4: the mcap file gives each stock row its cap; checked as the publisher writes it; its content names the snapshot, none keeps the id it had
+  ---
+  duration_ms: 100.804669
+  type: 'test'
+  ...
+# Subtest: parseStockLists reads the publisher's file and refuses any file it cannot have written
+ok 170 - parseStockLists reads the publisher's file and refuses any file it cannot have written
+  ---
+  duration_ms: 2.529583
+  type: 'test'
+  ...
+# Subtest: stockListsOf: memberships and counts over the listed stocks only, in the file's order; without a file the rows carry nothing
+ok 171 - stockListsOf: memberships and counts over the listed stocks only, in the file's order; without a file the rows carry nothing
+  ---
+  duration_ms: 0.554726
+  type: 'test'
+  ...
+# Subtest: referenceHash: unchanged without the file or while it is unavailable (the snapshots of before keep their identity); another sha256 is another reference
+ok 172 - referenceHash: unchanged without the file or while it is unavailable (the snapshots of before keep their identity); another sha256 is another reference
+  ---
+  duration_ms: 0.420933
+  type: 'test'
+  ...
+# Subtest: the file present: the catalog block, the universe rows' memberships, and runs by index, by group, both together and excluded
+ok 173 - the file present: the catalog block, the universe rows' memberships, and runs by index, by group, both together and excluded
+  ---
+  duration_ms: 1623.648766
+  type: 'test'
+  ...
+# Subtest: the file not published: the Screener runs, the lists are unavailable with the reason, and a list filter is refused naming it and how to pass
+ok 174 - the file not published: the Screener runs, the lists are unavailable with the reason, and a list filter is refused naming it and how to pass
+  ---
+  duration_ms: 964.276715
+  type: 'test'
+  ...
+# Subtest: a broken file never stops the Screener: not indexed, another sha256, another size, off the bucket origin, or not in the publisher's shape
+ok 175 - a broken file never stops the Screener: not indexed, another sha256, another size, off the bucket origin, or not in the publisher's shape
+  ---
+  duration_ms: 4979.764429
+  type: 'test'
+  ...
+# Subtest: a refresh when the file's sha256 changes (memberships follow, another snapshot); none when it is the same
+ok 176 - a refresh when the file's sha256 changes (memberships follow, another snapshot); none when it is the same
+  ---
+  duration_ms: 2736.95771
+  type: 'test'
+  ...
+# Subtest: typed views: the bars read back from the shared columns equal priceSeries value for value, and F gives bit-identical outputs on them (TEST PLAN 10b.1)
+ok 177 - typed views: the bars read back from the shared columns equal priceSeries value for value, and F gives bit-identical outputs on them (TEST PLAN 10b.1)
+  ---
+  duration_ms: 527.706489
+  type: 'test'
+  ...
+# Subtest: TickerView.missing (the snapshot's mask) equals the core's scan of the same bars for every ticker, field set and bar
+ok 178 - TickerView.missing (the snapshot's mask) equals the core's scan of the same bars for every ticker, field set and bar
+  ---
+  duration_ms: 327.828815
+  type: 'test'
+  ...
+# Subtest: a screen of pre-warmed series makes no price column and answers as the plain-array path does; a custom one makes them
+ok 179 - a screen of pre-warmed series makes no price column and answers as the plain-array path does; a custom one makes them
+  ---
+  duration_ms: 230.502067
+  type: 'test'
+  ...
+# Subtest: a request releases the Calc of the tickers that fall out of its LRU (CALC_KEEP): same answer, at most `keep` tickers hold computed outputs
+ok 180 - a request releases the Calc of the tickers that fall out of its LRU (CALC_KEEP): same answer, at most `keep` tickers hold computed outputs
+  ---
+  duration_ms: 206.656138
+  type: 'test'
+  ...
+# Subtest: return_rank (stage S1) is computed once per thread and snapshot by the core's functions: the same ranks as screen.ts computes, no column on the next request
+ok 181 - return_rank (stage S1) is computed once per thread and snapshot by the core's functions: the same ranks as screen.ts computes, no column on the next request
+  ---
+  duration_ms: 193.981676
+  type: 'test'
+  ...
+1..181
+# tests 181
+# suites 0
+# pass 179
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 131810.292846

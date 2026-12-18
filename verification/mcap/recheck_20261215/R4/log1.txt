@@ -1,0 +1,15 @@
+Starting Container
+OUT {"q": "bbca_cap", "ms": 12, "part": 0, "rows": [["BBCA", "2026-12-11", "5900.00000000", "724766332670000", "TV_FQ_HISTORY", "37.9477"], ["BBCA", "2026-12-14", "5800.00000000", "714995271875000", "TV_DAILY", "37.7702"], ["DOSS", "2026-12-11", "126.00000000", null, null, null], ["DOSS", "2026-12-14", "125.00000000", "215625000000", "TV_DAILY", null]]}
+OUT {"q": "fin_w", "ms": 12, "part": 0, "rows": [["2026-11-25", "Banks", 46, 2166184942060511.0, "market_cap", 78.58662988491025, -0.20805340741796105], ["2026-12-14", "Banks", 47, 2127119454982970.0, "market_cap", 76.2958155130616, -0.6657233474699907], ["2026-11-25", "Consumer Electronics", 1, null, null, null, null], ["2026-12-14", "Consumer Electronics", 1, 215625000000.0, "market_cap", null, null], ["2026-11-25", "Financials", 98, 2536026915768012.0, "market_cap", 86.20785325114927, -0.2916136838525621], ["2026-12-14", "Financials", 97, 2624911861343402.0, "market_cap", 83.97550854055478, -0.5743816555032097]]}
+OUT {"q": "fin_w", "ms": 12, "part": 1, "rows": [["2026-11-25", "Internet Applications & Services", 19, 90587903378355.0, "market_cap", 13.333221903679327, -0.9442468095251607], ["2026-12-14", "Internet Applications & Services", 19, 80862997453612.0, "market_cap", 11.768807525538325, -2.4276537832572407], ["2026-11-25", "Technology", 41, 470448138907715.0, "market_cap", 114.39323367625518, -0.33224705751539146], ["2026-12-14", "Technology", 41, 418769076913448.0, "market_cap", 99.40797649330307, -0.6154874412784612]]}
+OUT {"q": "basis", "ms": 289, "part": 0, "rows": [["market_cap", 96732, "2021-01-25", "2026-12-14"], [null, 2598, "2021-01-25", "2026-12-11"]]}
+ERR {"q": "cat_feat", "error": "UndefinedColumn: column \"interpretation\" does not exist\nLINE 1: ...re count%' or recommended_use ilike '%traded%' or interpreta...\n                                                             ^"}
+JOB_DECLARED db_long_job
+OUT {"q": "cat_col", "ms": 28, "part": 0, "rows": []}
+ERR {"q": "cat_tab", "error": "UndefinedColumn: column \"description\" does not exist\nLINE 1: select table_name,left(description,1500) d from public.\"Tabl...\n                               ^"}
+OUT {"q": "colcat_w", "ms": 3, "part": 0, "rows": [["weight_basis", "The weight basis of feature_08_weight on the date: market_cap (market capitalisation, stock_market_cap) on every date (every date from 2021-01-25 was recomputed on it on 2026-12-15)."], ["weight_sum", "Sum of the members' weights on the date (feature_08_weight; for market_cap the members' market capitalisation in IDR)."]]}
+ERR {"q": "catwide", "error": "UndefinedColumn: column \"formula\" does not exist\nLINE 1: ...alue%' or misuse_warning ilike '%adv20_value%' or formula il...\n                                                             ^"}
+OUT {"q": "fn", "ms": 11, "part": 0, "rows": [["feature_08_weight"], ["overview_stock_size"], ["stock_market_cap"], ["stock_traded_value_20d"]]}
+OUT {"q": "osize", "ms": 190, "part": 0, "rows": [[820]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

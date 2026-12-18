@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "registry_version": "59aa2d072cf43d75",
+  "registry_version": "e2869279eca9c5a2",
   "generated_by": "apps/backtest-worker/scripts/build-registry.mjs",
   "sources": [
     {
       "file": "apps/edge-bff/terminal/src/data/indRegistry.json",
-      "sha256": "386b5d6a69fde93c1c339b34d9c78a7dfa55211d40ab3318f5b71ba6437cb998"
+      "sha256": "e7a628d5467e1b2b111a887b32286b5548a3eb72dc155ebcf3b9868801bfaf1c"
     },
     {
       "file": "apps/edge-bff/terminal/src/calc/indicators.ts",
-      "sha256": "ea5e3aec598a96190772d7929e3b4096657d909b467263e4609e89120531af41"
+      "sha256": "216765c34df94a9999cd5d22507009b772224978c355b76a54019fd94e5c4298"
     }
   ],
   "indicators": [
@@ -24,7 +24,10 @@
       ],
       "price_input": "close",
       "outputs": [
-        "sma"
+        "sma",
+        "smooth_ma",
+        "smooth_upper",
+        "smooth_lower"
       ],
       "params": [
         {
@@ -47,6 +50,33 @@
             "hlc3",
             "ohlc4"
           ]
+        },
+        {
+          "key": "ma_type",
+          "type": "enum",
+          "default": "SMA",
+          "options": [
+            "SMA",
+            "EMA",
+            "WMA",
+            "RMA",
+            "VWMA"
+          ]
+        },
+        {
+          "key": "ma_length",
+          "type": "integer",
+          "default": 14,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "bb_mult",
+          "type": "number",
+          "default": 2,
+          "min": 0.0001,
+          "max": 50,
+          "step": 0.1
         }
       ],
       "not_accepted": [],
@@ -63,7 +93,10 @@
       ],
       "price_input": "close",
       "outputs": [
-        "ema"
+        "ema",
+        "smooth_ma",
+        "smooth_upper",
+        "smooth_lower"
       ],
       "params": [
         {
@@ -86,6 +119,33 @@
             "hlc3",
             "ohlc4"
           ]
+        },
+        {
+          "key": "ma_type",
+          "type": "enum",
+          "default": "SMA",
+          "options": [
+            "SMA",
+            "EMA",
+            "WMA",
+            "RMA",
+            "VWMA"
+          ]
+        },
+        {
+          "key": "ma_length",
+          "type": "integer",
+          "default": 14,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "bb_mult",
+          "type": "number",
+          "default": 2,
+          "min": 0.0001,
+          "max": 50,
+          "step": 0.1
         }
       ],
       "not_accepted": [],
@@ -528,7 +588,10 @@
       ],
       "price_input": "close",
       "outputs": [
-        "rsi"
+        "rsi",
+        "smooth_ma",
+        "smooth_upper",
+        "smooth_lower"
       ],
       "params": [
         {
@@ -551,6 +614,33 @@
             "hlc3",
             "ohlc4"
           ]
+        },
+        {
+          "key": "ma_type",
+          "type": "enum",
+          "default": "SMA",
+          "options": [
+            "SMA",
+            "EMA",
+            "WMA",
+            "RMA",
+            "VWMA"
+          ]
+        },
+        {
+          "key": "ma_length",
+          "type": "integer",
+          "default": 14,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "bb_mult",
+          "type": "number",
+          "default": 2,
+          "min": 0.0001,
+          "max": 50,
+          "step": 0.1
         }
       ],
       "not_accepted": [],
@@ -791,7 +881,10 @@
       ],
       "price_input": "close",
       "outputs": [
-        "cci"
+        "cci",
+        "smooth_ma",
+        "smooth_upper",
+        "smooth_lower"
       ],
       "params": [
         {
@@ -807,6 +900,33 @@
           "default": 0.015,
           "min": 0,
           "step": 0.001
+        },
+        {
+          "key": "ma_type",
+          "type": "enum",
+          "default": "SMA",
+          "options": [
+            "SMA",
+            "EMA",
+            "WMA",
+            "RMA",
+            "VWMA"
+          ]
+        },
+        {
+          "key": "ma_length",
+          "type": "integer",
+          "default": 14,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "bb_mult",
+          "type": "number",
+          "default": 2,
+          "min": 0.0001,
+          "max": 50,
+          "step": 0.1
         }
       ],
       "not_accepted": [],
@@ -1672,9 +1792,40 @@
       ],
       "price_input": "close",
       "outputs": [
-        "obv"
+        "obv",
+        "smooth_ma",
+        "smooth_upper",
+        "smooth_lower"
       ],
-      "params": [],
+      "params": [
+        {
+          "key": "ma_type",
+          "type": "enum",
+          "default": "SMA",
+          "options": [
+            "SMA",
+            "EMA",
+            "WMA",
+            "RMA",
+            "VWMA"
+          ]
+        },
+        {
+          "key": "ma_length",
+          "type": "integer",
+          "default": 14,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "bb_mult",
+          "type": "number",
+          "default": 2,
+          "min": 0.0001,
+          "max": 50,
+          "step": 0.1
+        }
+      ],
       "not_accepted": [
         {
           "key": "calculation_parameters",
@@ -2554,7 +2705,9 @@
         "swing_low",
         "high_class",
         "low_class",
-        "structure"
+        "structure",
+        "confirmed_high",
+        "confirmed_low"
       ],
       "params": [
         {
@@ -2680,6 +2833,378 @@
       ],
       "not_accepted": [],
       "available_for_backtest": true
+    },
+    {
+      "id": "I63",
+      "key": "alpha_stochastic",
+      "name": "Alpha Stochastic",
+      "category": "Momentum",
+      "function": "F.alpha_stochastic",
+      "inputs": [
+        "C"
+      ],
+      "price_input": "close",
+      "outputs": [
+        "wt1",
+        "wt2",
+        "ob",
+        "os",
+        "middle",
+        "wt1_color",
+        "wt2_color",
+        "cross_ob",
+        "cross_ob_up",
+        "cross_ob_down",
+        "cross_os",
+        "cross_os_up",
+        "cross_os_down",
+        "x_above_ob",
+        "x_above_ob_up",
+        "x_above_ob_down",
+        "x_below_os",
+        "x_below_os_up",
+        "x_below_os_down",
+        "cross_ob_or_os",
+        "x_ob_or_os",
+        "in_ob",
+        "in_os",
+        "in_ob_or_os",
+        "mid_up",
+        "mid_down"
+      ],
+      "params": [
+        {
+          "key": "show_pullback",
+          "type": "boolean",
+          "default": true
+        },
+        {
+          "key": "pullback_tuner",
+          "type": "integer",
+          "default": 5,
+          "min": 2,
+          "max": 30,
+          "step": 1
+        },
+        {
+          "key": "ob_level",
+          "type": "integer",
+          "default": 60,
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        {
+          "key": "os_level",
+          "type": "integer",
+          "default": -60,
+          "min": -100,
+          "max": 0,
+          "step": 1
+        }
+      ],
+      "not_accepted": [],
+      "available_for_backtest": true
+    },
+    {
+      "id": "I64",
+      "key": "alpha_price_structure_v2",
+      "name": "Alpha Price Structure V2",
+      "category": "Trend",
+      "function": "F.alpha_price_structure_v2",
+      "inputs": [
+        "H",
+        "L",
+        "C"
+      ],
+      "price_input": "close",
+      "outputs": [
+        "break_high",
+        "break_low",
+        "break_any",
+        "confirmed_high",
+        "confirmed_low",
+        "swing_high",
+        "swing_low",
+        "developing_price",
+        "swing_state",
+        "high_unbroken"
+      ],
+      "params": [
+        {
+          "key": "smi_k_length",
+          "type": "integer",
+          "default": 14,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "smi_d_length",
+          "type": "integer",
+          "default": 5,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "smi_ema_length",
+          "type": "integer",
+          "default": 5,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "smi_threshold",
+          "type": "integer",
+          "default": 20,
+          "min": 0,
+          "max": 80,
+          "step": 1
+        },
+        {
+          "key": "one_signal_per_level",
+          "type": "boolean",
+          "default": true
+        }
+      ],
+      "not_accepted": [],
+      "available_for_backtest": true
+    },
+    {
+      "id": "I65",
+      "key": "alpha_sma_band",
+      "name": "Alpha SMA Band",
+      "category": "Trend",
+      "function": "F.alpha_sma_band",
+      "inputs": [
+        "C"
+      ],
+      "price_input": "close",
+      "outputs": [
+        "sma",
+        "upper",
+        "lower",
+        "distance_pct",
+        "above_upper",
+        "below_lower",
+        "outside",
+        "inside",
+        "leave_up",
+        "leave_down",
+        "leave_any",
+        "back_in_from_above",
+        "back_in_from_below",
+        "back_in_any"
+      ],
+      "params": [
+        {
+          "key": "sma_length",
+          "type": "integer",
+          "default": 50,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "band_pct",
+          "type": "number",
+          "default": 1,
+          "min": 0,
+          "step": 0.1
+        }
+      ],
+      "not_accepted": [],
+      "available_for_backtest": true
+    },
+    {
+      "id": "I66",
+      "key": "alpha_atr_score",
+      "name": "Alpha ATR Score",
+      "category": "Volatility",
+      "function": "F.alpha_atr_score",
+      "inputs": [
+        "H",
+        "L",
+        "C"
+      ],
+      "price_input": "close",
+      "outputs": [
+        "score",
+        "atr_ratio_pct",
+        "upper",
+        "lower",
+        "below_lower",
+        "above_upper",
+        "outside",
+        "between",
+        "cross_up_upper",
+        "cross_down_lower",
+        "cross_any",
+        "cross_down_upper",
+        "cross_up_lower"
+      ],
+      "params": [
+        {
+          "key": "atr_length",
+          "type": "integer",
+          "default": 14,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "lookback",
+          "type": "integer",
+          "default": 100,
+          "min": 2,
+          "step": 1
+        },
+        {
+          "key": "upper_band",
+          "type": "integer",
+          "default": 70,
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        {
+          "key": "lower_band",
+          "type": "integer",
+          "default": 30,
+          "min": 0,
+          "max": 100,
+          "step": 1
+        }
+      ],
+      "not_accepted": [],
+      "available_for_backtest": true
+    },
+    {
+      "id": "I67",
+      "key": "alpha_smi_mtf",
+      "name": "Alpha SMI Multitimeframe",
+      "category": "Momentum",
+      "function": "F.alpha_smi_mtf",
+      "inputs": [
+        "H",
+        "L",
+        "C"
+      ],
+      "price_input": "close",
+      "outputs": [
+        "smi1",
+        "smi1_ema",
+        "smi2",
+        "smi2_ema",
+        "smi3",
+        "smi3_ema",
+        "smi1_ob",
+        "smi1_os",
+        "smi1_out",
+        "smi2_ob",
+        "smi2_os",
+        "smi2_out",
+        "smi3_ob",
+        "smi3_os",
+        "smi3_out",
+        "both_ob",
+        "both_os",
+        "both_out",
+        "all_ob",
+        "all_os",
+        "all_out",
+        "x12_ob",
+        "x12_ob_up",
+        "x12_ob_down",
+        "x12_os",
+        "x12_os_up",
+        "x12_os_down"
+      ],
+      "params": [
+        {
+          "key": "k_length",
+          "type": "integer",
+          "default": 10,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "d_length",
+          "type": "integer",
+          "default": 3,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "smi_ema_length",
+          "type": "integer",
+          "default": 3,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "ob_level",
+          "type": "integer",
+          "default": 40,
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        {
+          "key": "os_level",
+          "type": "integer",
+          "default": -40,
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        {
+          "key": "tf1",
+          "type": "enum",
+          "default": "1h",
+          "options": [
+            "5m",
+            "15m",
+            "1h",
+            "4h",
+            "daily"
+          ],
+          "reads_timeframe": true
+        },
+        {
+          "key": "tf2",
+          "type": "enum",
+          "default": "4h",
+          "options": [
+            "5m",
+            "15m",
+            "1h",
+            "4h",
+            "daily"
+          ],
+          "reads_timeframe": true
+        },
+        {
+          "key": "tf3",
+          "type": "enum",
+          "default": "daily",
+          "options": [
+            "5m",
+            "15m",
+            "1h",
+            "4h",
+            "daily"
+          ],
+          "reads_timeframe": true
+        }
+      ],
+      "not_accepted": [],
+      "available_for_backtest": true
+    }
+  ],
+  "terminal_only": [
+    {
+      "id": "I68",
+      "key": "chart_patterns",
+      "name": "Chart Patterns",
+      "reason": "EXEC-CHART-PATTERNS CP55 B (the user 2026-12-17): the Pattern Scan worker scans the patterns of every stock; the Screener and the Backtest read no pattern yet, so this indicator stays a Terminal one."
     }
   ]
 }

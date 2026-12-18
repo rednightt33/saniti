@@ -1,0 +1,16 @@
+OUT {"q": "engine_column", "ms": 37, "part": 0, "rows": [["data_version", "NO", null], ["engine", "NO", "''::text"], ["state", "NO", null]]}
+OUT {"q": "runtime_grants", "ms": 5, "part": 0, "rows": [["pattern_scan_events", "DELETE,INSERT,SELECT,UPDATE"], ["pattern_scan_results", "DELETE,INSERT,SELECT,UPDATE"]]}
+JOB_DECLARED db_long_job
+MIG DRYRUN 20261217_020_edge_bff_pattern_scan.sql sha256=26dd70c6a815e919c4d28f9949e5096d30cad9732cbc72e8e3939e9b35d8e154
+MIG DRYRUN_BODY_OK 20261217_020_edge_bff_pattern_scan.sql
+MIG DRYRUN 20261217_021_edge_bff_pattern_scan_capability.sql sha256=e34bddf052c6c7cbdbd63d13cc97e639f2c0ee77ce1a36477d23c45e3e443359
+MIG DRYRUN_BODY_OK 20261217_021_edge_bff_pattern_scan_capability.sql
+OUT {"q": "tables", "ms": 7, "part": 0, "rows": [["pattern_scan_events", "r"], ["pattern_scan_events_age", "i"], ["pattern_scan_events_due", "i"], ["pattern_scan_events_event_id_seq", "S"], ["pattern_scan_events_pkey", "i"], ["pattern_scan_results", "r"]]}
+OUT {"q": "tables", "ms": 7, "part": 1, "rows": [["pattern_scan_results_newest", "i"], ["pattern_scan_results_pkey", "i"], ["pattern_scan_results_result_id_seq", "S"], ["pattern_scan_results_version", "i"]]}
+OUT {"q": "result_unique_key", "ms": 9, "part": 0, "rows": [["pattern_scan_results_newest", "CREATE INDEX pattern_scan_results_newest ON edge_bff.pattern_scan_results USING btree (timeframe, profile, published_at DESC, result_id DESC) WHERE (state = 'done'::text)"], ["pattern_scan_results_pkey", "CREATE UNIQUE INDEX pattern_scan_results_pkey ON edge_bff.pattern_scan_results USING btree (result_id)"], ["pattern_scan_results_version", "CREATE UNIQUE INDEX pattern_scan_results_version ON edge_bff.pattern_scan_results USING btree (timeframe, profile, data_version, engine)"]]}
+OUT {"q": "capability", "ms": 1, "part": 0, "rows": [["pattern_scan.view", "flag", null]]}
+OUT {"q": "plans_holding", "ms": 1, "part": 0, "rows": [[0]]}
+OUT {"q": "capabilities", "ms": 1, "part": 0, "rows": [[80]]}
+JOB_DONE MIGRATION DRYRUN
+JOB_EXIT 0
+Starting Container

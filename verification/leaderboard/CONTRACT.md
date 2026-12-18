@@ -122,7 +122,7 @@ in the 20 newest broker dates, a Feature 01 row on `broker_date` or a non-regula
 | `industry` | | the stock's industry, null when `Undefined` | `IDX_Stock_Universe."Industry"` | new: the Universe picker's Industry group (58 industries, 8 stocks null on dev) |
 | `close` | Rp | final close on `broker_date` | Feature 01 `close` | sx `day.stocks.close`, read at the broker date |
 | `r1d`, `r5d`, `r1m` | % | the return over 1, 5, 20 price sessions ending on `broker_date` | Feature 01 `return_1d_pct`, `return_5d_pct`, `return_20d_pct` | sx, at the broker date (D-01) |
-| `size` | Rp | 20-session average value traded at `broker_date` | `public.overview_stock_size(broker_date)` (the Overview's size) | sx, at the broker date |
+| `size` | Rp | 20-session average value traded at `broker_date` (liquidity, not market cap) | `public.stock_traded_value_20d(broker_date)` (EXEC-MCAP M5-1, 2026-12-14; until then the Overview's `overview_stock_size`, which turns to market cap) | sx, at the broker date |
 | `value_1d`, `value_5d`, `value_10d`, `value_1m` | Rp | Σ Regular buy value of every broker and investor type over 1, 5, 10, 20 broker dates (= value traded) | Feature 05 | new (Net ÷ value over the same dates, b3; `value_10d`: p5 at 10D) |
 | `fnet_1d`, `fnet_5d`, `fnet_1m` | Rp | Σ (buy − sell) of foreign-client rows over 1, 5, 20 broker dates; Domestic = − this (exact on Regular) | Feature 05 (`investor_type` Foreign) | sx `fnet_*` (Feature 06 counts the stock's own sessions; this counts broker dates, as the worker does) |
 | `fnv_5d`, `fnv_1m` | % | `fnet_5d` ÷ `value_5d` × 100, `fnet_1m` ÷ `value_1m` × 100 (null when the value is 0) | | new: decision 3/4 Net ÷ value over the same sessions |
@@ -334,8 +334,8 @@ more only for a Custom range before its 60 dates or a broker filter on that tab.
 | Read | Plan and measurement (dev, read-only, 2026-12-07) | When |
 |---|---|---|
 | the 20 newest broker dates' Feature 05 Regular rows, summed per stock and broker with FILTERed windows (`WINDOW_SQL`) | `trade_date` index, about 420,000 rows read ([E4], HashAggregate cost 82k); 39,180 rows answered in 2.7 s | main part moved |
-| Feature 01 and `overview_stock_size` at `broker_date` | one date: 834 and 888 rows, 0.2-0.3 s | main part moved |
-| the stamp: round, profile, stocks, lists, size function, Feature 01 at the broker date | one statement, 0.5 s | every run of the maintained modes |
+| Feature 01 and `stock_traded_value_20d` (the same body as `overview_stock_size` had) at `broker_date` | one date: 834 and 888 rows, 0.2-0.3 s | main part moved |
+| the stamp: round, profile, stocks, lists, traded-value function, Feature 01 at the broker date | one statement, 0.5 s | every run of the maintained modes |
 | the stamp's closes of the nonreg window (`PRICE_STAMP_SQL`, 312 dates) | bitmap on `Price_Stock_Indonesia_IDX_date_idx`, 270,000 rows, 7,600 buffers, 0.36 s | every run of the maintained modes |
 | the market's Nego and Tunai value per date (`MARKET_NONREG_SQL`, section 0.1) | the primary key of `Feature_06_Foreign_Domestic_INDEX` (ticker, trade_date, market_board): 614 rows, 124 buffers, 82 ms cold for the 312 dates (EXPLAIN ANALYZE, dev, 2026-12-07) | every run of the maintained modes (the stamp) |
 | Feature 05 non-regular rows of the 312 nonreg dates (`NONREG_SQL`), one statement | through the partial index `Feature_05_Foreign_Domestic_Broker_Detail_nonregular_idx` (migration 20261207_001: the non-regular rows only, keyed by (trade_date, ticker), every selected column included): an index-only scan; measured on dev 2026-12-07 (job `6e2d6d56`): 20 dates 18.5 ms and 2,958 buffers (5,556 rows; before the index 68 ms, 15,642 buffers, 467,309 Regular rows dropped), 60 dates 24.6 ms (16,336 rows), 2025-08-01..2026-11-09 21.2 ms and 9,572 buffers | main part moved, and the manual mode |

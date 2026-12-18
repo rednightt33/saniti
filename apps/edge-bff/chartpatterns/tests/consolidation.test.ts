@@ -1,0 +1,144 @@
+/* EXEC-CHART-PATTERNS: the consolidation family (Triangle, Rectangle, Falling and Rising Wedge) on SYNTHETIC series:
+   the rules and the timing, not evidence of accuracy on market data. */
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { FLAG_V0, knownBy, patternSignals, scanPatterns, type PatternConfig, type ScanResult } from '../src/index.ts';
+import { shapeOf } from '../src/consolidation.ts';
+
+interface Raw { O: number[]; H: number[]; L: number[]; C: number[]; V: number[]; T: string[] }
+function fromCloses(closes: number[], wick = 0.2): Raw {
+  const B: Raw = { O: [], H: [], L: [], C: [], V: [], T: [] };
+  closes.forEach((c, i) => { const o = i ? closes[i - 1] : c; B.O.push(o); B.C.push(c); B.H.push(Math.max(o, c) + wick); B.L.push(Math.min(o, c) - wick); B.V.push(1000); B.T.push('b' + String(i).padStart(4, '0')) });
+  return B;
+}
+const mirror = (B: Raw, K: number): Raw => ({ O: B.O.map(v => K - v), C: B.C.map(v => K - v), H: B.L.map(v => K - v), L: B.H.map(v => K - v), V: B.V.slice(), T: B.T.slice() });
+const head = (B: Raw, n: number): Raw => ({ O: B.O.slice(0, n), H: B.H.slice(0, n), L: B.L.slice(0, n), C: B.C.slice(0, n), V: B.V.slice(0, n), T: B.T.slice(0, n) });
+function path(from: number, legs: [number, number][]): number[] {
+  const c: number[] = []; for(let i = 0; i < 30; i++) c.push(from + (i % 4 < 2 ? 0.3 : -0.3));
+  let p = from; for(const [to, n] of legs){ const s = (to - p) / n; for(let i = 1; i <= n; i++) c.push(p + s * i); p = to }
+  return c;
+}
+const ONLY: PatternConfig = { ...FLAG_V0, families: ['consolidation'] };
+const confirmed = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
+const show = (r: ScanResult) => JSON.stringify(r.patterns.map(p => [p.id, p.stage, p.duplicateOf, p.flags]));
+/* five points each: a low, a high, a low, a high, a last low, then the breakout */
+const RECT = path(100, [[90, 6], [110, 8], [90.3, 8], [110.2, 8], [91, 7], [125, 10]]);
+const ASC = path(100, [[90, 6], [110, 8], [96, 6], [110.2, 6], [101, 4], [125, 8]]);
+const SYM = path(100, [[90, 6], [112, 8], [95, 6], [107, 5], [99, 3], [125, 8]]);
+const WEDGE = path(130, [[100, 10], [112, 5], [94, 7], [102, 4], [91, 5], [120, 9]]);
+
+test('the shape of two lines: level, rising and falling sides; rising highs, or falling lows under level highs, are none', () => {
+  const s = (du: number, dl: number) => shapeOf(du, dl, 0.15, 1.25);
+  assert.equal(s(0, 0.1), 'rectangle'); assert.equal(s(0.1, 0.5), 'ascending'); assert.equal(s(-0.5, 0), 'descending');
+  assert.equal(s(-0.4, 0.4), 'symmetrical'); assert.equal(s(-0.9, -0.3), 'wedge');
+  /* the name of a triangle: a "level" line that leans towards the other by more than levelTol makes it symmetrical;
+     leaning away, or within levelTol, it keeps its name; two level lines stay a rectangle */
+  const n = (du: number, dl: number) => shapeOf(du, dl, 0.15, 1.25, 0.07);
+  assert.equal(n(-0.1, 0.5), 'symmetrical'); assert.equal(n(-0.05, 0.5), 'ascending'); assert.equal(n(0.1, 0.5), 'ascending');
+  assert.equal(n(-0.5, 0.1), 'symmetrical'); assert.equal(n(-0.5, 0.05), 'descending'); assert.equal(n(-0.5, -0.1), 'descending');
+  assert.equal(n(-0.1, 0.1), 'rectangle'); assert.equal(s(-0.1, 0.5), 'ascending', 'without levelTol the old name');
+  assert.equal(s(0, -0.5), null, 'level highs, falling lows: widening'); assert.equal(s(0.5, 0.9), null, 'rising highs');
+  assert.equal(s(-3.4, 0.7), null, 'a spike and its fade: the upper line falls by more than the limit');
+});
+
+test('rectangle: two flat lines through four pivots; target = the upper line + the width; signal on the breakout bar', () => {
+  const B = fromCloses(RECT), r = scanPatterns(B, ONLY), f = confirmed(r);
+  assert.equal(r.health.status, 'ok');
+  assert.deepEqual(f.map(p => p.type), ['rectangle_up'], show(r));
+  const p = f[0], a = Object.fromEntries(p.anchors.map(x => [x.role, x]));
+  assert.deepEqual(p.anchors.map(x => [x.role, x.kind]), [['low_1', 'L'], ['high_1', 'H'], ['low_2', 'L'], ['high_2', 'H'], ['low_3', 'L']]);
+  const up = p.lines.find(l => l.role === 'upper')!, lw = p.lines.find(l => l.role === 'lower')!;
+  assert.ok(up && lw && Math.abs(up.slope) < 0.05 && Math.abs(lw.slope) < 0.05);
+  const t = p.times.confirmed!, lineAt = a.high_1.price + up.slope * (t - a.high_1.index);
+  assert.ok(Math.abs(p.levels.breakout - lineAt) < 1e-9);
+  assert.ok(B.C[t] > lineAt && B.C[t - 1] <= a.high_1.price + up.slope * (t - 1 - a.high_1.index), 'confirmed on the first close above the line');
+  assert.ok(Math.abs(p.levels.target! - (p.levels.breakout + p.levels.height)) < 1e-9);
+  assert.ok(Math.abs(p.levels.height - 20) < 1.5, `height ${p.levels.height}`);
+  assert.ok(p.levels.invalidation <= a.low_3.price && p.levels.invalidation > 85);
+  assert.ok(p.anchors.every(x => x.knownAt <= t) && p.times.firstSeen >= a.high_2.knownAt);
+  assert.equal(patternSignals(r).rectangle_up[t], 1); assert.equal(patternSignals(r).rectangle_up.reduce((x, y) => x + y, 0), 1);
+  assert.ok(p.checks.every(c => c.pass) && p.checks.some(c => c.rule === 'shape_holds') && p.checks.some(c => c.rule === 'size_atr'));
+  for(const k of ['size_atr', 'convergence', 'width_end_to_start', 'apex_progress', 'prior_move', 'volume_late_to_early']) assert.ok(k in p.fingerprint, k);
+  /* the four-point reading of the same last high is its duplicate: one signal */
+  assert.ok(r.patterns.filter(x => x.times.confirmed !== null).every(x => x === p || x.duplicateOf === p.id), show(r));
+});
+
+test('ascending and symmetrical triangle and falling wedge: each is read as its own shape', () => {
+  for(const [closes, type] of [[ASC, 'ascending_triangle_up'], [SYM, 'symmetrical_triangle_up'], [WEDGE, 'falling_wedge']] as const){
+    const r = scanPatterns(fromCloses(closes), ONLY), f = confirmed(r);
+    assert.deepEqual(f.map(p => p.type), [type], show(r));
+    const p = f[0];
+    assert.equal(p.dir, 1); assert.ok(p.levels.target! > p.levels.breakout && p.levels.invalidation < p.levels.breakout);
+    assert.ok((p.fingerprint.convergence as number) > 0, 'the lines converge');
+    assert.equal(patternSignals(r)[type].reduce((x, y) => x + y, 0), 1);
+  }
+});
+
+test('the mirror: a breakdown is read by the same rules; the names are the real chart\'s', () => {
+  for(const [closes, type] of [[RECT, 'rectangle_down'], [ASC, 'descending_triangle_down'], [SYM, 'symmetrical_triangle_down'], [WEDGE, 'rising_wedge']] as const){
+    const up = scanPatterns(fromCloses(closes), ONLY), B = mirror(fromCloses(closes), 260), r = scanPatterns(B, ONLY), f = confirmed(r);
+    assert.deepEqual(f.map(p => p.type), [type], show(r));
+    const p = f[0], q = confirmed(up)[0];
+    assert.equal(p.dir, -1); assert.equal(p.times.confirmed, q.times.confirmed);
+    assert.ok(Math.abs(p.levels.breakout - (260 - q.levels.breakout)) < 1e-9 && Math.abs(p.levels.target! - (260 - q.levels.target!)) < 1e-9);
+    assert.ok(Math.abs(p.levels.invalidation - (260 - q.levels.invalidation)) < 1e-9);
+    assert.ok(p.levels.target! < p.levels.breakout && p.levels.invalidation > p.levels.breakout);
+    /* the real chart's upper line is the one the highs touch */
+    const upLine = p.lines.find(l => l.role === 'upper')!, lowLine = p.lines.find(l => l.role === 'lower')!;
+    assert.ok(upLine.a.price > lowLine.a.price);
+  }
+});
+
+test('no pattern: a breakout before the second high is known, lines that widen, a close through the lower line', () => {
+  const wide = path(100, [[92, 5], [104, 6], [88, 8], [110, 10], [86, 10], [125, 12]]);            // every swing larger: the lines widen
+  assert.equal(confirmed(scanPatterns(fromCloses(wide), ONLY)).length, 0);
+  const broken = path(100, [[90, 6], [110, 8], [90.3, 8], [110.2, 8], [80, 8], [125, 14]]);         // the last low closes far below the lower line
+  const r = scanPatterns(fromCloses(broken), ONLY);
+  assert.equal(confirmed(r).filter(p => p.type === 'rectangle_up').length, 0, show(r));
+});
+
+test('four points: the last low carries the lower line only once it has stood for the scale\'s bars', () => {
+  /* a high, a low, a lower high, a last low, then the breakout. No five-point shape exists here (the low before the
+     first high is the base, far below). Three bars after the last low the line through the two lows is a line */
+  /* (the two rules on where a breakout may come are tested below; here they are set aside) */
+  const FOUR: PatternConfig = { ...ONLY, consolidation: { ...ONLY.consolidation, minApexProgress: 0, maxOneSide: 1, minOpenWidth: 0.15 } };
+  const slow = scanPatterns(fromCloses(path(60, [[110, 10], [96, 9], [106, 8], [100, 4], [125, 6]])), FOUR), f = confirmed(slow);
+  assert.deepEqual(f.map(p => [p.type, p.anchors.length]), [['symmetrical_triangle_up', 4]], show(slow));
+  const stood = f[0].checks.find(c => c.rule === 'last_low_stood')!;
+  assert.ok(stood.pass && (stood.value as number) >= Math.min(...f[0].scales));
+  assert.deepEqual(f[0].anchors.map(x => x.role), ['high_1', 'low_1', 'high_2', 'low_2']);
+  /* the same shape with the breakout on the bar after the last low: that low is one bar old, no swing, and nothing is
+     confirmed; the event says which rule refused it */
+  const fast = scanPatterns(fromCloses(path(60, [[110, 10], [96, 9], [106, 8], [100, 4], [125, 2]])), FOUR);
+  assert.equal(fast.patterns.filter(p => p.times.confirmed !== null).length, 0, show(fast));
+});
+
+test('a line is trusted only near its points: a breakout long after them is none; lines that fall together are no wedge', () => {
+  /* the rectangle of the first test, then sixty bars at one price (no new swing) before the same breakout: the two
+     highs are 16 bars apart in a pattern now over a hundred bars long */
+  const flat: [number, number][] = Array.from({ length: 60 }, () => [100, 1] as [number, number]);
+  const late = scanPatterns(fromCloses(path(100, [[90, 6], [110, 8], [90.3, 8], [110.2, 8], [100, 4], ...flat, [125, 10]])), ONLY);
+  assert.equal(late.patterns.filter(p => p.times.confirmed !== null).length, 0, show(late));
+  assert.ok(late.patterns.some(p => p.stage === 'expired' && /too far back/.test(p.flags.deadReason ?? '')), show(late));
+  /* a falling channel: both lines fall by the same amount, the width does not shrink */
+  const channel = scanPatterns(fromCloses(path(130, [[100, 10], [112, 5], [88, 8], [100, 5], [76, 8], [120, 10]])), ONLY);
+  assert.equal(channel.patterns.filter(p => p.type === 'falling_wedge' && p.times.confirmed !== null).length, 0, show(channel));
+});
+
+test('a triangle breaks out past half of the way to its apex, and price fills the pattern (the literature\'s two rules)', () => {
+  const B = fromCloses(SYM), tri = (k: Partial<PatternConfig['consolidation']>) => confirmed(scanPatterns(B, { ...ONLY, consolidation: { ...ONLY.consolidation, ...k } })).map(p => p.type);
+  const p = confirmed(scanPatterns(B, ONLY))[0];
+  assert.ok((p.fingerprint.apex_progress as number) >= ONLY.consolidation.minApexProgress && (p.fingerprint.longest_one_side_share as number) <= ONLY.consolidation.maxOneSide);
+  assert.ok(p.checks.some(c => c.rule === 'breakout_not_too_early') && p.checks.some(c => c.rule === 'price_fills_the_pattern'));
+  /* the same triangle under a rule it does not meet is no triangle: each rule is one that can refuse */
+  assert.deepEqual(tri({ minApexProgress: 0.99, minOpenWidth: 0 }), []); assert.deepEqual(tri({ maxOneSide: 0.05 }), []);
+  /* a rectangle has no apex: the first rule is not asked of it */
+  assert.ok(!confirmed(scanPatterns(fromCloses(RECT), ONLY))[0].checks.some(c => c.rule === 'breakout_not_too_early'));
+});
+
+test('causal: a scan of the bars so far gives what the full scan fixes by then, at every cut', () => {
+  for(const closes of [RECT, ASC, SYM, WEDGE]) for(const B of [fromCloses(closes), mirror(fromCloses(closes), 260)]){
+    const full = scanPatterns(B, ONLY), n = B.C.length;
+    for(let t = 45; t < n; t++) assert.deepEqual(knownBy(scanPatterns(head(B, t + 1), ONLY), t), knownBy(full, t), `cut ${t}`);
+  }
+});

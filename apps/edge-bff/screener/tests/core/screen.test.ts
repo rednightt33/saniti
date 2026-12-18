@@ -152,7 +152,7 @@ describe('the run answer', () => {
     expect(r.conditions.map(c => [c.id, c.metric, c.is_default, c.kind, c.unit])).toEqual([
       ['a', 'I13.rsi', false, 'value', 'dimensionless'], ['b', 'I01.sma', false, 'state', 'price'],
       ['c', 'I06.macd x I06.signal', true, 'event', 'price_change'], ['d', 'I10.upper', true, 'state', 'price']]);
-    expect(r.conditions[1].params_resolved).toEqual({ length: 50, source: 'close' });
+    expect(r.conditions[1].params_resolved).toEqual({ length: 50, source: 'close', ma_type: 'SMA', ma_length: 14, bb_mult: 2 });
     expect(r.rows.every((x, i, a) => i === 0 || (a[i - 1].status === 'match' && x.status === 'near') || (a[i - 1].status === x.status && a[i - 1].met >= x.met))).toBe(true);
     const any = runScreen(SCREENS[1], cold());
     expect(any.warnings.map(w => w.code)).toContain('NO_PRUNING_FOR_ANY');
@@ -209,8 +209,8 @@ describe('is_default and params_resolved (report 8.5)', () => {
   it('are taken through transforms: the indicator inside at registry defaults, every argument at the catalog default', () => {
     const summary = (test: unknown) => bindCondition({ id: 'x', enabled: true, test: validateTest(test, 't', CTX) }, 'c', { ...OPTS, withinMax: WITHIN_MAX }).summary;
     const pd = (params?: Record<string, unknown>) => ({ kind: 'value', op: 'gt', value: 0, metric: { kind: 'transform', fn: 'pct_distance', of: ind('I01', 'sma', params) } });
-    expect([summary(pd()).is_default, summary(pd()).params_resolved]).toEqual([true, { length: 20, source: 'close' }]);
-    expect([summary(pd({ length: 50 })).is_default, summary(pd({ length: 50 })).params_resolved]).toEqual([false, { length: 50, source: 'close' }]);
+    expect([summary(pd()).is_default, summary(pd()).params_resolved]).toEqual([true, { length: 20, source: 'close', ma_type: 'SMA', ma_length: 14, bb_mult: 2 }]);
+    expect([summary(pd({ length: 50 })).is_default, summary(pd({ length: 50 })).params_resolved]).toEqual([false, { length: 50, source: 'close', ma_type: 'SMA', ma_length: 14, bb_mult: 2 }]);
     const hi52 = { kind: 'value', op: 'gt', value: -25, metric: { kind: 'transform', fn: 'pct_distance', of: { kind: 'transform', fn: 'rolling_max', of: { kind: 'price', field: 'high' }, args: { length: 252 } } } };
     expect(summary(hi52).is_default).toBe(true);
     const rising = (bars: number) => ({ kind: 'state', lhs: ind('I01', 'sma'), op: 'gt', rhs: { kind: 'transform', fn: 'lag', of: ind('I01', 'sma'), args: { bars } } });

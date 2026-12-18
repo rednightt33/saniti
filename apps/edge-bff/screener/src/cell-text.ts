@@ -42,7 +42,8 @@ export function cellText(e: Entry | undefined, c: Card, x: Cell | undefined, tf?
   if (x.status === 'not_evaluated') return '·';
   const kind = kindOfCard(c, e);
   if (kind === 'event') return x.status !== 'pass' && x.bars_ago == null ? 'No' : eventText(x, tf);
-  if (kind === 'state') return x.status === 'pass' ? 'Yes' : 'No';
+  // EXEC-FL-SD-REF: a Reference line condition ("Above the Average line") reads as a state does
+  if (kind === 'state' || (!c.op && e && optOf(e, c)?.pin)) return x.status === 'pass' ? 'Yes' : 'No';
   if (c.op && e?.ops) return opValueText(e.ops, e, c.op, x.value, x.status === 'pass', c.params);
   return fmtValue(x.value, formatOfOpt(e, e ? optOf(e, c) : undefined));
 }

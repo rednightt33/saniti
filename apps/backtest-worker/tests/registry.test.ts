@@ -12,8 +12,11 @@ test('the committed registry is the one the sources build (npm run registry)', a
 });
 
 test('every indicator of indRegistry.json (53 released, plus any at the lab stage), each mapped to a function of the calculation module with its outputs', () => {
-  assert.ok(REGISTRY.indicators.length >= 53 && REGISTRY.indicators.length === source.length, `${REGISTRY.indicators.length} indicators`);
-  assert.deepEqual(REGISTRY.indicators.map(r => r.id), source.map((r: any) => r.id));
+  // EXEC-CHART-PATTERNS CP55 B: a row with terminal_only (its reason) is a Terminal indicator only, listed apart
+  const terminalOnly = source.filter((r: { terminal_only?: string }) => r.terminal_only !== undefined);
+  assert.ok(REGISTRY.indicators.length >= 53 && REGISTRY.indicators.length === source.length - terminalOnly.length, `${REGISTRY.indicators.length} indicators`);
+  assert.deepEqual(REGISTRY.indicators.filter(r => terminalOnly.some((t: { id: string }) => t.id === r.id)), []);
+  assert.deepEqual(REGISTRY.indicators.map(r => r.id), source.filter((r: any) => r.terminal_only === undefined).map((r: any) => r.id));
   const bars = { O: [1, 2, 3], H: [2, 3, 4], L: [0.5, 1, 2], C: [1.5, 2.5, 3.5], V: [10, 20, 30], T: ['2024-01-02', '2024-01-03', '2024-01-04'] };
   for (const r of REGISTRY.indicators) {
     assert.equal(typeof F[r.key], 'function', r.id);

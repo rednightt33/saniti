@@ -1,0 +1,100 @@
+/* EXEC-TERMINAL-ALERTS A8: the Alerts page's look, as ALERTS_PAGE_MOCKUP.html ("Sudah OK"): the EDGE design system's spec
+   and canonical layer first (as Corporate Actions), then this page's own rules (unlayered, so they win). */
+@import './spec-v1.2.css';
+@import './edge-canonical.css';
+
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font, Inter, system-ui, sans-serif)}
+.page{max-width:1360px;margin:0 auto;padding:var(--s-8, 24px) var(--s-8, 24px) 48px;box-sizing:border-box}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.head h1{margin:0}
+.head p{margin:4px 0 0}
+.head .actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tabs{margin-bottom:12px}
+.tabs .newn{margin-left:6px}
+.tcard{overflow:hidden}
+.tbl td.l,.tbl th.l{text-align:left}
+.tbl td.chk,.tbl th.chk{width:28px;text-align:center;padding-right:0}
+.tbl td.act,.tbl th.act{width:36px;text-align:right}
+.tbl td.stk{white-space:nowrap}
+.tbl td.stk .stkw{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+.tbl td.stk .lg{width:18px;height:18px;flex:none;border-radius:50%;object-fit:contain;background:#fff;box-shadow:0 0 0 1px var(--border)}
+.tbl td.stk .lg.mono{display:inline-grid;place-items:center;background:var(--text);color:var(--surface);font-size:7.5px;font-weight:700;box-shadow:none}
+.tbl td.msg{max-width:420px;white-space:normal}
+.tbl td.snds{white-space:nowrap;color:var(--text-2)}
+.tbl .snd{display:inline-grid;place-items:center;width:20px}
+.tbl tbody tr[data-id]{cursor:pointer}
+.tbl tr.norow td.empty{text-align:center;padding:24px;color:var(--text-3)}
+.lgd{display:flex;align-items:center;gap:12px;padding:8px 12px;border-top:1px solid var(--border);font-size:12px;color:var(--text-3)}
+.lgd .sp{flex:1}
+.lnk{background:none;border:0;padding:0;color:var(--text);text-decoration:underline;cursor:pointer;font:inherit}
+.pop{position:fixed;z-index:60;min-width:160px}
+.backdrop{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgba(0,0,0,.28);padding:16px;box-sizing:border-box}
+.dialog{width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto}
+.fs{border:0;padding:0;margin:0 0 16px}
+.fs legend{font-weight:600;margin-bottom:8px}
+.ck{display:flex;align-items:center;gap:8px;min-height:28px}
+.days{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 0}
+.custom .field{display:inline-flex;flex-direction:column;margin-right:12px}
+.perm{margin:8px 0 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:none;align-items:center;gap:12px;z-index:80}
+.toast.show{display:flex}
+@media (max-width: 640px){
+  .page{padding:16px 12px 40px}
+  .flt .inp{width:100%}
+  .tbl td .nm,.tbl td .cd{max-width:200px}
+}
+
+/* UD343 (ALERTS_PAGE_MOCKUP.html, the user 2026-12-17: "UD343 ikuti mockup untuk semua item"): the filters, the bulk bar, the
+   table and its foot in one card; a name over its conditions in words; the channels as icons; an unread firing's blue dot
+   and bold name; the note under the card with its ⓘ; the menus' title and icons */
+.flt{display:flex;align-items:center;gap:var(--s-4);flex-wrap:wrap;padding:var(--s-6) var(--s-7);border-bottom:1px solid var(--border)}
+.flt .inp{width:260px;max-width:100%}
+.flt .grow,.bulk .grow{flex:1}
+.btn.dd{gap:4px}
+.btn.dd.on{border-color:var(--text-3)}
+.btn.dd .ic{color:var(--text-2)}
+.bulk{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-4);padding:var(--s-4) var(--s-7);background:var(--surface-2);border-bottom:1px solid var(--border);font-size:var(--fs-md)}
+.bulk b{font-weight:600}
+.cbx{width:16px;height:16px;box-sizing:border-box;border:1.5px solid var(--border-2);border-radius:4px;display:inline-grid;place-items:center;vertical-align:middle}
+.cbx.on{background:var(--text);border-color:var(--text)}
+.cbx.on::after{content:"";width:8px;height:4px;margin-top:-2px;border-left:2px solid var(--surface);border-bottom:2px solid var(--surface);transform:rotate(-45deg)}
+.tbl td .nm{display:block;font-weight:600;color:var(--text);max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tbl td .cd{display:block;font-size:var(--fs-sm);color:var(--text-3);max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tbl td.two{height:auto;padding-top:7px;padding-bottom:7px;line-height:1.35}
+.via{display:inline-flex;gap:6px;color:var(--text-3);vertical-align:middle}
+.tbl td.sent{white-space:nowrap}
+.tbl td.sent .pill{margin-left:6px}
+.tbl td.sent .pill:first-child{margin-left:0}
+.ud{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--blue);margin-right:8px;vertical-align:middle}
+.ud.read{background:transparent}
+tr.unread td .nm{font-weight:600}
+tr.read td .nm{font-weight:500;color:var(--text-2)}
+.pnote{display:flex;gap:8px;align-items:flex-start;margin-top:var(--s-6);padding:var(--s-5) var(--s-6);border-radius:var(--r-md);background:var(--surface-2);color:var(--text-2);font-size:var(--fs-sm)}
+.pnote .ic{flex:none;margin-top:1px;color:var(--text-3)}
+.pop .menu-title{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pop .menu-item .ic{flex:none;color:var(--text-2)}
+.pop .menu-item.danger,.pop .menu-item.danger .ic{color:var(--red)}
+.pop .ic-sp{display:inline-block;width:16px;flex:none}
+.stale{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:8px 12px;border-radius:var(--r-md);background:var(--amber-bg);color:var(--text-2);font-size:var(--fs-sm)}
+.stale .ic{flex:none;color:var(--text-3)}
+.stale span{flex:1}
+/* the known-slop probe before the re-check (KS-38 control-group-split, 360 px): the status filter stays one group; on a
+   phone it takes the row and its five choices share it */
+.flt .seg{flex-wrap:nowrap;max-width:100%}
+@media (max-width:420px){
+  .flt .seg{width:100%}
+  .flt .seg button{flex:1 1 auto;min-width:0;padding-left:4px;padding-right:4px;white-space:nowrap}
+}
+
+/* ERRORS P2-11 (the re-check's comparison of computed styles with ALERTS_PAGE_MOCKUP.html, 2026-12-18): the subtitle 2 px under
+   the title, 16 px from the tabs to the card, the foot as the mockup's (12/14 px, 11.5 px words, 42 px), the sort mark a
+   10 px glyph after a space, the row menu 220 px with ink icons, the delete dialog's sentence 12.5 px in text-2, and the
+   empty state's buttons 28 px with 12 px words */
+.head p{margin:2px 0 0}
+.tabs{margin-bottom:16px}
+.lgd{min-height:42px;box-sizing:border-box;padding:var(--s-6) var(--s-7);font-size:var(--fs-sm)}
+.tbl th .arr{margin-left:.3em;font-size:10px}
+.pop{min-width:220px}
+.pop .menu-item .ic{color:var(--text)}
+.dialog .dialog-body.dmsg{font-size:12.5px;line-height:1.5;color:var(--text-2)}
+.card.empty .row .btn.sm{flex:none;width:auto;height:28px;padding:0 9px;font-size:12px}

@@ -7,6 +7,7 @@ import type * as LWC from 'lightweight-charts';
 import type { Bar, Combo, CompareSpec, Instrument, MarketData, Point, VolumePoint } from '../data/types';
 import { fromChart } from '../data/chartTime';
 import { numberFormat } from '../data/intlCache';
+import { idr } from '../data/specFormat';
 import { onEveryDispose } from './life';
 import type { Nav, Range } from './smoothNav';
 
@@ -17,7 +18,8 @@ export const storeWatch = new Set<(k: string) => void>();
 const told = (k: string) => storeWatch.forEach(fn => { try { fn(k) } catch(e) {} });
 /* EXEC-TERMINAL-MULTICHART: chart 2, 3 or 4 of a multi-chart Terminal keeps its own settings (indicators, timeframe,
    chart type ...) under its own prefix (`mc.<k>.`, set by the lab code at boot), so the charts never overwrite each other;
-   a few settings stay shared (the indicator window's favourites and size, the timeframes the data offers) */
+   a few settings stay shared (the indicator window's favourites and size, the timeframes the data offers). UD424 B: in a
+   workspace tab the prefix is the tab's own, `mc.<tab>.<k>.` (app/grid/cell.ts cellBoot, grid/syncState.ts cellSpace) */
 let SPACE = '';
 const SHARED_KEYS = new Set(['ml.ind.favs', 'ml.ind.box', 'ml.ind.navw', 'ml.tfs']);
 export function setStoreSpace(prefix: string) { SPACE = prefix }
@@ -27,6 +29,24 @@ export const store = {
   set(k: string, v: string) { let was: string | null = null; try{ was = localStorage.getItem(at(k)); localStorage.setItem(at(k),v) }catch(e){ return } if(was !== v) told(k) },
   remove(k: string) { let was: string | null = null; try{ was = localStorage.getItem(at(k)); localStorage.removeItem(at(k)) }catch(e){ return } if(was !== null) told(k) }
 };
+/** ERRORS M821: a side panel's fold when a page starts: the person's own choice (kept), else folded while broker data
+    comes later (a stock whose broker data the principal holds) and open otherwise (broker data locked, a bond, the
+    fixture). One rule for the first paint (main.ts paintRights) and the panels (stats.ts, broker.ts). */
+/** ERRORS M829 (seen on the live site 2026-12-17 after the hourly candle's release: "Last 730 days of history" and
+    "Hourly · prices as of 15:00:00 WIB" drawn over each other): the chart's notes at its top right (the history window,
+    the intraday note, the live badge) are lines of one stack (`.tf-notes`), so two of them never draw over each other,
+    whichever appear together. A new note of the chart is made here, never placed on its own. */
+export function chartNote(container: HTMLElement, cls = ''): HTMLElement {
+  const host = container.parentElement || document.body;
+  let stack = host.querySelector<HTMLElement>(':scope > .tf-notes');
+  if (!stack) { stack = document.createElement('div'); stack.className = 'tf-notes'; host.appendChild(stack) }
+  const note = document.createElement('div');
+  note.className = `tf-note${cls ? ' ' + cls : ''}`;
+  stack.appendChild(note);
+  return note;
+}
+export const foldedAtStart = (side: 'stats' | 'broker', brokerLater: boolean) =>
+  ((side === 'stats' ? store.get('ml.stats.collapsed') : store.get('ml.broker.collapsed')) ?? (brokerLater ? '1' : '0')) === '1';
 
 export const nfCompact = new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:1});
 /** EXEC-QA5-FIX (QA 2026-11-07, S-08): an axis tick keeps two decimals, so 1,250 reads 1.25K, not "1.3K" beside 1.3K */
@@ -38,7 +58,8 @@ export const visibleBars = (r: { from: number; to: number } | null, N: number): 
 /** QA round 3 (one minus sign): a negative figure on the page takes the minus sign "−", never the hyphen "-"; text that
     already holds a hyphen-minus before a figure is turned the same way */
 export const minus = (s: string) => s.replace(/(^|[\s(>:=~≤≥|])-(?=\d|Rp|\.\d)/g, '$1−');
-export const rupiah = (n: number) => (n<0?'−':'')+'Rp '+nfCompact.format(Math.abs(n));
+/** EXEC-TERMINAL-REFINE R10 (UD280): the one rupiah short form of the Terminal (data/specFormat.ts idr), "Rp 774.3M" */
+export const rupiah = (n: number) => idr(n);
 export const keyOf = (t: any): string | null => typeof t === 'string' ? t
   : typeof t === 'number' ? fromChart(t)                    // an intraday candle (data/chartTime.ts)
   : (t && typeof t === 'object' ? `${t.year}-${String(t.month).padStart(2,'0')}-${String(t.day).padStart(2,'0')}` : null);
@@ -111,6 +132,14 @@ export interface IndSurface {
   onChartOf?: (defId: string) => { title: string; config: any; presetId?: string }[];
   savePreset?: (p: { defId: string; title: string; config: any }) => void;
   defName?: (defId: string) => string | null;
+  /** EXEC-TERMINAL-ALERTS A6: every output of every indicator on the chart, for the alert dialog (indicators.ts), and the
+      dialog opened on an indicator's first output (alerts.ts; the legend row's alarm button) */
+  alertSources?: () => { key: string; output: string; label: string; title: string; base: string; uid: number; pid: string | null; reg: any | null; flowId: string | null; params: Record<string, unknown> }[];
+  addAlert?: (instKey?: string) => void;
+  alertsOnPane?: (pid: string) => number;          // ERRORS I-03: the alerts reading the lines drawn on a pane
+  alertsChanged?: () => void;                       // the alerts list read again (after their drawings went)
+  okToRemoveAll?: () => Promise<boolean>;           // ERRORS I2-01: asks before every indicator goes when pane lines have alerts
+  saved?: (() => void)[];                 // called after every saved change of the indicators (ERRORS M845)
 }
 
 export interface HistEntry { undo(): void; redo(): void }
@@ -253,10 +282,15 @@ export interface Ctx {
   /** the view the chart settled into after it opened (bars shown, distance of the right edge from the last candle), for
       Reset chart view (drawings.ts); a build in place for live candles carries it to the new chart (main.ts) */
   homeView?: { span: number; end: number } | null;
+  /** EXEC-TERMINAL-ALERTS A6 (live): the alert dialog's ways in and the account's alerts of the ticker (app/alerts.ts) */
+  alerts?: import('./alerts').AlertsSurface;
+  alertTarget?: () => import('./alertDialog').AlertDrawingTarget | null;   // UD349 A: the one drawing chosen an alert can read
 }
 
 export interface BrokerShared {
   invSel: Set<string>; max: number; colors: string[];   // the brokers drawn in Broker inventory (panel and window)
+  /** EXEC-TERMINAL-REFINE R4: a broker's colour, its own whatever its place in the list (data/brokerColors.ts) */
+  color(b: string): string;
   pick(b: string): void;                                // highlight a broker and add it to Broker inventory
   changed(): void;                                      // after invSel changed: the panel and the windows redraw
   listen(fn: () => void): void;                         // a window's redraw (also on new broker data)

@@ -16,6 +16,7 @@ Per stock of IDX_Stock_Universe ("Security Type" stock):
     still right; the stored price is a matter of UPDATE_TABLE.md part C).
 
 params.json: {"dry_run": true, "tickers": [], "workers": 4, "max_dev_pct": 1.0, "bars_margin": 250}
+  (each stock's summary also counts the stored values the run would change and empty: "changed", "emptied")
   dry_run  true: read and report only; false: one transaction per stock: UPDATE the price rows without TV_DAILY (the
            Feature 01 trigger no longer fires on these columns, 20261214_001) and the FQ/FY rows of IDX_Shares_History.
 Prints OUT lines (8 stocks a line, 0.3 s apart: Railway drops fast lines, M0) and JOB_DONE.
@@ -80,23 +81,61 @@ def period_checks(quote, bars):
     return checks
 
 
-def share_spikes(history):
-    """{(period_type, period_end)} of share counts that differ more than 50 % from both their previous and next period
-    while those two agree within 10 %: a single wrong period (BNII 2021-12-31: 4.28 billion between 76.22 billion
-    quarters, and TradingView's own market cap of that quarter used the same wrong count, so its check passed). A real
-    change (a rights issue, a split TradingView re-based) is a step, not a spike."""
-    series = sorted(((r["period_end"], r["period_type"], r["shares_outstanding"]) for r in history
-                     if r["shares_outstanding"] is not None))
-    spikes = set()
-    for i, (end, kind, count) in enumerate(series):
-        before = [c for e, _, c in series[:i] if e < end]
-        after = [c for e, _, c in series[i + 1:] if e > end]
-        if not before or not after:
+# EXEC-MCAP check A-01 (ERRORS M724) and its re-check (agents_20261215-mcap-r1 R5-N2): TradingView leaves some quarters after
+# a split or bonus on the old share basis (ALDO, ASDM, SONA half the count for one quarter; SGER two runs at 0.53 of it)
+# while the periods around are re-based. A count that departs from the level by more than SPIKE_GAP is wrong when, within
+# SPIKE_RUN period ends, the series comes back to that level; a departure that does not come back is a real change.
+SPIKE_GAP = Decimal("0.10")      # within it a count is the same level (drift, small issues)
+SPIKE_RUN = 4                    # period ends a wrong run may span (a year of quarters)
+
+
+def _off(value, level):
+    """how far a count is from the level, as |ln(value / level)| (a halving and a doubling are as far)"""
+    return abs((value / level).ln())
+
+
+def share_spikes(history, current=None):
+    """{(period_type, period_end)} of the share counts in a wrong run. The series is walked from the newest period back,
+    from today's count (`current`, the daily quote) when given, else from the newest period: the level is the count last
+    accepted. A count within SPIKE_GAP of the level is accepted and becomes the level. A count off the level starts a
+    run of at most SPIKE_RUN ends, all at that count's own level; when the next older count comes back (at most a third
+    as far from the level as the run: SGER's 14.13 billion beside today's 15.59, its runs at 7.44), the run is wrong; otherwise the first count of the run
+    is a real change and becomes the level. The walk starts from the newest basis, which TradingView re-bases its
+    history to, so in an alternating series (SGER 14.13, 7.44, 14.13, 7.44, 7.44, 15.59 billion) the counts off that
+    basis are rejected, not the right ones between them. At an accepted end, a quarter or year count off the accepted
+    one by more than SPIKE_GAP is rejected too (a wrong year beside a right quarter). A count that differs from today's
+    by a definition (BUKA: today's count with treasury shares, 103.2 billion, its quarters without them, 91.8 to 94.5)
+    does not come back that close, so it is a real change, not a wrong run."""
+    by_end = {}
+    for r in history:
+        if r["shares_outstanding"] is not None:
+            by_end.setdefault(r["period_end"], []).append((r["period_type"], Decimal(r["shares_outstanding"])))
+    order = sorted(by_end, reverse=True)                                    # newest first
+    rep = {e: next((c for k, c in by_end[e] if k == "FQ"), by_end[e][0][1]) for e in order}   # a quarter wins a tie
+    if not order:
+        return set()
+    gap = (1 + SPIKE_GAP).ln()
+    level = Decimal(current) if current is not None else rep[order[0]]
+    spikes, i = set(), 0
+
+    def accept(e):
+        spikes.update((k, e) for k, c in by_end[e] if _off(c, rep[e]) > gap)
+
+    while i < len(order):
+        c = rep[order[i]]
+        if _off(c, level) <= gap:
+            accept(order[i]); level = c; i += 1
             continue
-        prev, nxt = before[-1], after[0]
-        if abs(prev / nxt - 1) <= Decimal("0.1") and abs(count / prev - 1) > Decimal("0.5") \
-                and abs(count / nxt - 1) > Decimal("0.5"):
-            spikes.add((kind, end))
+        far, j = _off(c, level), i
+        while j < len(order) and j - i < SPIKE_RUN and _off(rep[order[j]], c) <= gap:   # the run: counts at c's level
+            j += 1
+        back = j < len(order) and _off(rep[order[j]], level) <= far / 3
+        if back:
+            for e in order[i:j]:
+                spikes.update((k, e) for k, v in by_end[e] if _off(v, level) > gap)
+            i = j                                                            # order[j] is back at the level
+        else:
+            accept(order[i]); level = c; i += 1                              # a real change
     return spikes
 
 
@@ -107,7 +146,9 @@ def plan_stock(ticker, quote, bars, stored):
     stay NULL (a wrong value is worse than none). A period TradingView gives no market cap for is used unchecked."""
     history = pu.history_rows(ticker, quote)
     checks = period_checks(quote, bars)
-    bad = {key for key, dev in checks.items() if dev > MAX_DEV} | share_spikes(history)
+    current = next((pu._amount((quote or {}).get(f)) for f in ("total_shares_outstanding_calculated", "total_shares_outstanding")
+                    if pu._amount((quote or {}).get(f)) is not None), None)       # the daily count (daily_market_values)
+    bad = {key for key, dev in checks.items() if dev > MAX_DEV} | share_spikes(history, current)
     by_end = {}
     for r in history:
         if r["shares_outstanding"] is None:
@@ -234,11 +275,13 @@ def main():
         universe = [s for s in pu.read_universe(conn) if s.asset_type == "stock"]
         if P.get("tickers"):
             universe = [s for s in universe if s.ticker in set(P["tickers"])]
-        stored = {}
+        stored, stored_caps = {}, {}
         for symbol in universe:
-            stored[symbol.ticker] = conn.execute(
-                f"SELECT date, close, market_cap_source FROM {pu.PRICE_TABLE} WHERE ticker = %s ORDER BY date",
+            got = conn.execute(
+                f"SELECT date, close, market_cap_source, market_cap FROM {pu.PRICE_TABLE} WHERE ticker = %s ORDER BY date",
                 (symbol.ticker,)).fetchall()
+            stored[symbol.ticker] = [r[:3] for r in got]
+            stored_caps[symbol.ticker] = {r[0]: r[3] for r in got}
         conn.rollback()
     out("start", {"dry_run": DRY, "stocks": len(universe), "stored_rows": sum(len(v) for v in stored.values()),
                   "execution": EXECUTION})
@@ -252,19 +295,25 @@ def main():
     out("bars", {"stocks": len(bars), "seconds": round(time.monotonic() - started)})
 
     summaries, totals = [], {"cap_rows": 0, "ff_rows": 0, "updated": 0, "shares_rows": 0, "accepted": 0,
-                             "refused": [], "no_check": []}
+                             "changed": 0, "emptied": 0, "refused": [], "no_check": []}
     conn = None if DRY else psycopg.connect(os.environ["DATABASE_URL"])
     try:
         for symbol in universe:
             plan = plan_stock(symbol.ticker, quotes.get(symbol.tradingview_symbol.upper()),
                               bars.get(symbol.ticker, {}), stored[symbol.ticker])
             summary = plan["summary"]
+            # a run over rows already written (check A-01, ERRORS M724): how many values it changes, and empties
+            was = stored_caps[symbol.ticker]
+            summary["changed"] = sum(1 for day, cap, *_ in plan["rows"] if cap != was.get(day))
+            summary["emptied"] = sum(1 for day, cap, *_ in plan["rows"] if cap is None and was.get(day) is not None)
             if summary["check_n"] == 0:
                 totals["no_check"].append(symbol.ticker)
             elif not plan["accepted"]:
                 totals["refused"].append(symbol.ticker)
             if plan["accepted"]:
                 totals["accepted"] += 1
+                totals["changed"] += summary["changed"]
+                totals["emptied"] += summary["emptied"]
                 totals["cap_rows"] += summary["cap_rows"]
                 totals["ff_rows"] += summary["ff_rows"]
                 if conn is not None:

@@ -1,0 +1,60 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20261215_050_edge_bff_admin_notices.sql",
+  "20261215_051_edge_bff_tab_teasers.sql",
+  "20261215_055_edge_bff_terminal_multichart.sql"
+ ],
+ "probes": [
+  [
+   "notices_columns",
+   null,
+   "SELECT string_agg(column_name || ':' || data_type || ':' || is_nullable, ', ' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema = 'edge_bff' AND table_name = 'admin_notices'"
+  ],
+  [
+   "notices_grants",
+   null,
+   "SELECT string_agg(p, ',' ORDER BY p) FILTER (WHERE has_table_privilege('edge_bff_runtime', 'edge_bff.admin_notices', p)) AS runtime_holds, has_table_privilege('public', 'edge_bff.admin_notices', 'SELECT,INSERT,UPDATE,DELETE') AS public_any FROM unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE']) AS p"
+  ],
+  [
+   "notices_runtime_reads",
+   "edge_bff_runtime",
+   "SELECT count(*) FROM edge_bff.admin_notices"
+  ],
+  [
+   "plans",
+   null,
+   "SELECT p.plan_key, p.is_default, p.for_guests, count(c.capability_key) AS n, count(*) FILTER (WHERE c.capability_key = '*') AS star, count(*) FILTER (WHERE c.capability_key LIKE 'backtest.%') AS backtest FROM edge_bff.plans p LEFT JOIN edge_bff.plan_capabilities c USING (plan_key) GROUP BY 1, 2, 3 ORDER BY 1"
+  ],
+  [
+   "teaser_capabilities",
+   null,
+   "SELECT count(*) AS teasers, (SELECT count(*) FROM edge_bff.capabilities WHERE capability_key ~ '^[a-z][a-z0-9_]*\\.view$') AS views FROM edge_bff.capabilities WHERE capability_key LIKE '%.teaser'"
+  ],
+  [
+   "teaser_holders",
+   null,
+   "SELECT plan_key, string_agg(capability_key, ', ' ORDER BY capability_key) FROM edge_bff.plan_capabilities WHERE capability_key LIKE '%.teaser' GROUP BY 1 ORDER BY 1"
+  ],
+  [
+   "multichart_capabilities",
+   null,
+   "SELECT capability_key, kind, unit, display_name FROM edge_bff.capabilities WHERE capability_key IN ('terminal.multichart', 'terminal.charts_max') ORDER BY 1"
+  ],
+  [
+   "multichart_holders",
+   null,
+   "SELECT plan_key, capability_key, value::text FROM edge_bff.plan_capabilities WHERE capability_key IN ('terminal.multichart', 'terminal.charts_max') ORDER BY 1, 2"
+  ],
+  [
+   "overrides_touched",
+   null,
+   "SELECT count(*) FROM edge_bff.user_capability_overrides WHERE capability_key LIKE '%.teaser' OR capability_key IN ('terminal.multichart', 'terminal.charts_max')"
+  ],
+  [
+   "users_by_plan",
+   null,
+   "SELECT count(*) AS users FROM edge_bff.users"
+  ]
+ ]
+}

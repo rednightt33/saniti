@@ -162,12 +162,15 @@ try:
                'yticks': page.evaluate("() => [...document.querySelectorAll('.rp-yax span')].map(s => s.textContent)")}
         cbox = page.locator('#chart').bounding_box()
         page.mouse.move(cbox['x'] + cbox['width'] * .5, cbox['y'] + cbox['height'] * .4); page.wait_for_timeout(300)
-        inv['line_from_main'] = page.evaluate("() => document.querySelector('.inv-xh')?.getAttribute('visibility')")
-        inv['date_from_main'] = page.evaluate("() => document.querySelector('.rp-invdate')?.textContent")
+        # the panel's crosshair is the shared hover layer (shared/chart-zoom.ts g.axh: its lines while shown, its x chip the
+        # date); the old .inv-xh line and .rp-invdate chip are gone (updated 2026-12-17, FOLLOW-T)
+        axh = "() => { const g = document.querySelector('#invBody .inv-plot svg g.axh'); return { shown: !!g && g.querySelectorAll('line').length > 0, chips: g ? [...g.querySelectorAll('text')].map(t => t.textContent) : [] } }"
+        inv['line_from_main'] = page.evaluate(axh)
+        inv['date_from_main'] = inv['line_from_main']['chips']
         sv = page.locator('#invBody svg').bounding_box()
         page.mouse.move(sv['x'] + sv['width'] * .3, sv['y'] + sv['height'] / 2); page.wait_for_timeout(300)
         inv['main_tip_from_inventory'] = page.evaluate("() => document.getElementById('flowTip').innerText.split('  ')[0]")
-        inv['date_from_inventory'] = page.evaluate("() => document.querySelector('.rp-invdate')?.textContent")
+        inv['date_from_inventory'] = page.evaluate(axh)['chips']
         page.screenshot(path=str(out / 'inventory_crosshair.png'))
         page.mouse.move(2, 2)
         for _ in range(2):                                     # pan the chart: the period follows

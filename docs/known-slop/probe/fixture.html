@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KNOWN SLOP: stand-in pairs (wrong | right)</title>
+<!-- Stand-in UI for docs/known-slop (EXEC-TERMINAL-REFINE R2): each section draws one class of KNOWN_SLOP.md twice, as
+     the slop and as the rule wants it, with made-up words and numbers (no market data). The probe's self-test measures
+     each side (selftest.mjs); the screenshots in ../screenshots/ are crops of these sections. The design system's own
+     style sheets are loaded first, as a page loads them. -->
+<link rel="stylesheet" href="../../../.claude/skills/edge-design-system/assets/spec-v1.2.css">
+<link rel="stylesheet" href="../../../.claude/skills/edge-design-system/assets/edge-canonical.css">
+<style>
+  body{margin:0;padding:16px;background:var(--bg);font-size:13px}
+  .pair{display:flex;gap:16px;align-items:flex-start;margin:0 0 16px;padding:12px;background:var(--bg);width:max-content}
+  .side{display:flex;flex-direction:column;gap:6px}
+  .cap{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-3)}
+  .side.wrong .cap::before{content:"\2717  ";color:var(--red)}
+  .side.right .cap::before{content:"\2713  ";color:var(--green)}
+  .panel{width:316px;box-sizing:border-box;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px}
+  .row{display:flex;align-items:center;gap:8px;min-height:30px}
+  .row.end{justify-content:flex-end}
+  .row.spread{justify-content:space-between}
+  .lab{flex:0 0 78px;color:var(--text-2);font-size:12px}
+  .seg button{white-space:nowrap}
+  .num{font-weight:600;font-variant-numeric:tabular-nums}
+  /* KS-34: an 18 px round mark with a 12 px icon; the wrong one keeps the button's default padding */
+  .mark{width:18px;height:18px;display:grid;place-items:center;border-radius:9px;background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--border);border:0;cursor:pointer;padding:0 0 0 6px}  /* a padding the icon does not fit beside */
+  .mark.flush{padding:0}
+  .note{font-size:11px;color:var(--text-3)}
+  /* KS-35 */
+  .msg{width:200px;height:44px;font:inherit;font-size:12px}
+  .msgv{font-size:12px}
+  /* KS-01 */
+  .headline{font-size:13px;line-height:1.4;width:268px}
+  .ell{display:block;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tight{width:52px;height:auto;min-height:28px;white-space:normal;line-height:1.2;padding:2px 6px}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .cards div{background:var(--surface-2);border-radius:8px;padding:6px 8px}
+  .cards b{display:block;font-size:18px}
+  .cards span{font-size:11px;color:var(--text-3)}
+  .chiprow{display:flex;gap:6px;overflow:hidden;width:220px;height:24px;margin-top:8px}
+  .chiprow.wrap{flex-wrap:wrap;width:292px}
+  .chiprow .chip{flex:none;white-space:nowrap;height:24px;line-height:22px;box-sizing:border-box}
+  /* KS-02 */
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .two .lab2{display:block;font-size:11px;color:var(--text-3);margin:0 0 4px}
+  .two .seg{display:flex;width:100%;box-sizing:border-box}
+  .two .seg button{flex:1;padding:0 4px}
+  /* KS-03 */
+  .list{overflow:auto;border:1px solid var(--border);border-radius:8px;width:260px}
+  .list table{width:100%;border-collapse:collapse}
+  .list th,.list td{height:36px;box-sizing:border-box;padding:0 10px;text-align:right;border-bottom:1px solid var(--border)}
+  .list th:first-child,.list td:first-child{text-align:left}
+  .list th{position:sticky;top:0;background:var(--surface);color:var(--text-3);font-weight:500}
+  .list.cut{height:170px}
+  .list.whole{height:182px}
+  /* KS-04 */
+  .screen{position:relative;width:300px;height:190px;border:1px dashed var(--border-2);border-radius:8px;background:var(--surface)}
+  .screen .opener{position:absolute;left:16px;top:118px}
+  .pop{position:absolute;z-index:5;left:16px;width:200px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow-lg);padding:6px}
+  .pop .o{height:28px;display:flex;align-items:center;padding:0 8px;border-radius:6px}
+  .pop.below{top:154px}
+  .pop.above{top:8px}
+  /* KS-06 */
+  .slop-on{border:1.5px solid #2563eb !important}
+  .ds-on{border-color:transparent !important;box-shadow:var(--shadow)}
+  .native{accent-color:auto}
+  .bluish{accent-color:#0070f3}
+  .focus-me:focus{outline:2px solid #2563eb;outline-offset:2px}
+  .right .focus-me:focus{outline:2px solid var(--text-3)}
+  .q2{width:140px;height:30px;box-sizing:border-box;border:1px solid var(--border);border-radius:6px;padding:0 8px;background:var(--surface);color:var(--text)}
+  .wrong .q2:focus{outline:2px solid var(--text-3);box-shadow:0 0 0 3px rgba(0,0,0,.18)}
+  .right .q2:focus{outline:none;border-color:transparent;box-shadow:var(--shadow)}
+  /* KS-08 */
+  .plot{position:relative;width:260px;height:150px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
+  .plot .q{position:absolute;left:8px;top:8px;font-size:11px;font-weight:600;color:var(--text-3);letter-spacing:.04em}
+  .plot .reset{position:absolute;left:34px;top:3px;height:24px;font-size:11px;padding:0 8px}
+  .band{width:260px;display:flex;justify-content:flex-end;height:30px;align-items:center}
+  .band .reset{height:24px;font-size:11px;padding:0 8px}
+  /* KS-08, what is not drawn (R23): rows scrolled out of a list, the lines a clamp hides */
+  .clipcol{display:flex;flex-direction:column;gap:6px;width:260px}
+  .clipcol .h{font-size:11px;font-weight:600;color:var(--text-3);letter-spacing:.04em}
+  .sc{height:110px;overflow:auto;border:1px solid var(--border);border-radius:8px;width:260px;box-sizing:border-box}
+  .sc table{width:100%;border-collapse:collapse}
+  .sc td{height:36px;box-sizing:border-box;padding:0 10px;text-align:right;border-bottom:1px solid var(--border)}
+  .sc td:first-child{text-align:left}
+  .scwrap{position:relative}
+  .scwrap .tag{position:absolute;left:16px;top:44px;font-size:11px;font-weight:600;color:var(--red)}
+  .note{font-size:11px;color:var(--text-3);margin-top:-6px}
+  .clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:16px;font-size:12px;width:220px}
+  .clamp.cut{overflow:hidden}
+  .val{font-size:12px;font-weight:600}
+  /* KS-36 (EXEC-REFINE-17DEC RF22): a control row at a laptop width, a sticky head scrolled under */
+  .panel.wide{width:520px}
+  #ks36 .side{width:auto;flex:none}   /* the design system's .side is a 320 px side panel */
+  .cth{display:flex;flex-direction:column;gap:8px}
+  .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .ctl .sortg{display:flex;align-items:center;gap:6px}
+  .ctl .lbl{font-size:12px;color:var(--text-3)}
+  .ctl .seg{flex:none}
+  .wrong .ctl .push{margin-left:auto}
+  .wrong .ctl .narrowseg{flex-wrap:wrap;width:96px}
+  .stk{height:150px;overflow:auto;padding-top:14px;margin-top:10px;border:1px solid var(--border);border-radius:8px;box-sizing:border-box}
+  .stk .sh{position:sticky;top:0;z-index:1;height:28px;display:flex;align-items:center;padding:0 10px;background:var(--surface);font-size:11px;font-weight:600;color:var(--text-3);border-bottom:1px solid var(--border)}
+  .stk .rw{height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;font-size:12px;border-bottom:1px solid var(--border)}
+  .right .stk .sh::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:15px;background:var(--surface);pointer-events:none}
+</style>
+</head>
+<body>
+
+<section class="pair" id="ks01">
+  <div class="side wrong"><div class="cap">KS-01 text cut or wrapped at 316 px</div>
+    <div class="panel">
+      <div class="headline"><span class="num">&minus;0.8%</span> Group B leads &middot; 01 Jan 2026 &middot; &minus;0.3 SD from its mean</div>
+      <table class="tbl" style="margin-top:8px"><thead><tr><th>Code</th><th><span class="ell">Net &divide; value 5D</span></th><th>Days</th></tr></thead></table>
+      <div class="row end" style="margin-top:8px"><button class="btn tight">By type</button><button class="btn">Reset</button></div>
+      <div class="chiprow"><span class="chip">Alpha cross 8</span><span class="chip">Beta breakout 4</span><span class="chip">Gamma flip 2</span></div>
+    </div>
+  </div>
+  <div class="side right"><div class="cap">One line each, or a layout that fits</div>
+    <div class="panel">
+      <div class="cards"><div><b>&minus;0.8%</b><span>Now</span></div><div><b>&minus;0.3 SD</b><span>vs mean</span></div><div><b>No</b><span>Outside band</span></div></div>
+      <table class="tbl" style="margin-top:8px"><thead><tr><th>Code</th><th>Net &divide; value 5D</th><th>Days</th></tr></thead></table>
+      <div class="row end" style="margin-top:8px"><button class="btn">By type</button><button class="btn">Reset</button></div>
+      <!-- a row clamped to one line (its expand button aside): the chips of its hidden lines are not drawn, so not cut (R23) -->
+      <div class="chiprow wrap"><span class="chip">Alpha cross 8</span><span class="chip">Beta breakout 4</span><span class="chip">Gamma flip 2</span><span class="chip">Delta streak 12</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="pair" id="ks02">
+  <div class="side wrong"><div class="cap">KS-02 blank space beside stacked controls</div>
+    <div class="panel">
+      <div class="row"><span class="lab">Rolling days</span><div class="seg sm"><button class="on">20D</button><button>40D</button><button>60D</button></div></div>
+      <div class="row"><span class="lab">Display</span><div class="seg sm"><button class="on">Rolling</button><button>STD band</button></div></div>
+    </div>
+  </div>
+  <div class="side right"><div class="cap">Labels above, the row filled</div>
+    <div class="panel">
+      <div class="two">
+        <div><span class="lab2">Rolling days</span><div class="seg sm"><button class="on">20D</button><button>40D</button><button>60D</button></div></div>
+        <div><span class="lab2">Display</span><div class="seg sm"><button class="on">Rolling</button><button>STD</button></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pair" id="ks03">
+  <div class="side wrong"><div class="cap">KS-03 the last row cut (height in px)</div>
+    <div class="list cut"><table><thead><tr><th>Broker</th><th>Net</th></tr></thead><tbody>
+      <tr><td>AA</td><td>+1.2B</td></tr><tr><td>BB</td><td>+0.8B</td></tr><tr><td>CC</td><td>&minus;0.4B</td></tr><tr><td>DD</td><td>&minus;0.9B</td></tr><tr><td>EE</td><td>&minus;1.1B</td></tr><tr><td>FF</td><td>&minus;1.6B</td></tr>
+    </tbody></table></div>
+  </div>
+  <div class="side right"><div class="cap">Header plus whole rows</div>
+    <div class="list whole"><table><thead><tr><th>Broker</th><th>Net</th></tr></thead><tbody>
+      <tr><td>AA</td><td>+1.2B</td></tr><tr><td>BB</td><td>+0.8B</td></tr><tr><td>CC</td><td>&minus;0.4B</td></tr><tr><td>DD</td><td>&minus;0.9B</td></tr><tr><td>EE</td><td>&minus;1.1B</td></tr><tr><td>FF</td><td>&minus;1.6B</td></tr>
+    </tbody></table></div>
+  </div>
+</section>
+
+<section class="pair" id="ks04" style="padding-bottom:116px">
+  <div class="side wrong"><div class="cap">KS-04 a pop past the screen</div>
+    <div class="screen"><button class="btn opener">+ Add broker</button>
+      <div class="pop below"><div class="o">AA</div><div class="o">BB</div><div class="o">CC</div><div class="o">DD</div></div></div>
+  </div>
+  <div class="side right"><div class="cap">Placed where it fits whole (L7)</div>
+    <div class="screen"><button class="btn opener">+ Add broker</button>
+      <div class="pop above"><div class="o">AA</div><div class="o">BB</div><div class="o">CC</div><div class="o">DD</div></div></div>
+  </div>
+</section>
+
+<section class="pair" id="ks06">
+  <div class="side wrong"><div class="cap">KS-06 state marks the system lacks</div>
+    <div class="panel">
+      <div class="row spread"><button class="btn on slop-on" aria-pressed="true">EDGE algo</button><input class="q2" aria-label="Search" value="AA"><button class="btn focus-me">Focus</button></div>
+      <div class="row spread"><label><input type="checkbox" class="native" checked> Foreign</label><label><input type="checkbox" class="native"> Domestic</label><label><input type="checkbox" class="bluish" checked> Regular</label></div>
+    </div>
+  </div>
+  <div class="side right"><div class="cap">Soft shadow, ink checkbox, grey ring</div>
+    <div class="panel">
+      <div class="row spread"><button class="btn on ds-on" aria-pressed="true">EDGE algo</button><input class="q2" aria-label="Search" value="AA"><button class="btn focus-me">Focus</button></div>
+      <div class="row spread"><label><input type="checkbox" checked> Foreign</label><label><input type="checkbox"> Domestic</label><label><input type="checkbox" checked> Regular</label></div>
+    </div>
+  </div>
+</section>
+
+<section class="pair" id="ks08">
+  <div class="side wrong"><div class="cap">KS-08 a control over a plot's names</div>
+    <div class="plot"><span class="q">LEADING</span><button class="btn reset">Reset zoom</button></div>
+  </div>
+  <div class="side right"><div class="cap">A band above the plot holds it</div>
+    <div><div class="band"><button class="btn reset">Reset zoom</button></div>
+    <div class="plot"><span class="q">LEADING</span></div></div>
+  </div>
+</section>
+
+<section class="pair" id="ks08b">
+  <div class="side wrong"><div class="cap">KS-08 text over text you can see</div>
+    <div class="clipcol">
+      <div class="scwrap"><div class="sc"><table><tbody><tr><td>AA</td><td>+1.2B</td></tr><tr><td>BB</td><td>+0.8B</td></tr><tr><td>CC</td><td>&minus;0.4B</td></tr><tr><td>DD</td><td>&minus;0.9B</td></tr><tr><td>EE</td><td>&minus;1.1B</td></tr><tr><td>FF</td><td>&minus;1.6B</td></tr><tr><td>GG</td><td>&minus;2.0B</td></tr><tr><td>HH</td><td>&minus;2.4B</td></tr></tbody></table></div><span class="tag">NEW</span></div>
+      <div class="clamp">Net buy of the five largest brokers over 20 sessions above its 120-session band, on the Regular board only</div>
+      <div class="val">Value 12</div>
+    </div>
+  </div>
+  <div class="side right"><div class="cap">Scrolled out or clamped: not drawn</div>
+    <div class="clipcol">
+      <div class="h">BROKERS</div>
+      <div class="sc" data-scroll="72"><table><tbody><tr><td>AA</td><td>+1.2B</td></tr><tr><td>BB</td><td>+0.8B</td></tr><tr><td>CC</td><td>&minus;0.4B</td></tr><tr><td>DD</td><td>&minus;0.9B</td></tr><tr><td>EE</td><td>&minus;1.1B</td></tr><tr><td>FF</td><td>&minus;1.6B</td></tr><tr><td>GG</td><td>&minus;2.0B</td></tr><tr><td>HH</td><td>&minus;2.4B</td></tr></tbody></table></div>
+      <div class="note">Updated 01 Jan 2026</div>
+      <div class="clamp cut">Net buy of the five largest brokers over 20 sessions above its 120-session band, on the Regular board only</div>
+      <div class="val">Value 12</div>
+    </div>
+  </div>
+</section>
+<section class="pair" id="ks34">
+  <div class="side wrong"><div class="cap">KS-34 an icon off its badge's middle</div>
+    <div class="row"><button class="mark" type="button" aria-label="1 alert"><svg viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg></button><span class="note">a padding pushes it 3 px right</span></div>
+  </div>
+  <div class="side right"><div class="cap">The icon in the middle, both axes</div>
+    <div class="row"><button class="mark flush" type="button" aria-label="1 alert"><svg viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg></button><span class="note">padding 0, the grid centres it</span></div>
+  </div>
+</section>
+
+<section class="pair" id="ks35">
+  <div class="side wrong"><div class="cap">KS-35 a template's codes shown</div>
+    <div class="panel"><div class="row"><span class="lab">Message</span><textarea class="msg" aria-label="Message">{{ticker}}, {{interval}} Close crossing 4,300</textarea></div>
+    <div class="row end"><button class="btn sm">{{close}}</button></div></div>
+  </div>
+  <div class="side right"><div class="cap">Its words, with example values</div>
+    <div class="panel"><div class="row"><span class="lab">Message</span><span class="msgv">AAAQ, 1D Close crossing 4,300</span></div>
+    <div class="row end"><button class="btn sm">Close <span class="num">4,310</span></button></div></div>
+  </div>
+</section>
+<section class="pair" id="ks36">
+  <div class="side wrong"><div class="cap">KS-36 a row that wraps apart, a group split, a head that lets rows through</div>
+    <div class="panel wide">
+      <div class="cth"><b>Candidates</b>
+        <div class="ctl"><div class="sortg"><span class="lbl">Met</span><div class="seg sm"><button class="on">All 12</button><button>Fully met 8</button><button>Partly met 4</button></div></div>
+          <div class="sortg"><span class="lbl">Sort</span><div class="seg sm narrowseg"><button class="on">By net</button><button>New first</button></div></div>
+          <input class="q2 push" aria-label="Search" placeholder="Search"></div></div>
+      <div class="stk"><div class="sh">Stock &middot; Net 5D &middot; Days</div>
+        <div class="rw"><span>AAAA</span><b>+1.2B</b></div><div class="rw"><span>BBBB</span><b>+0.8B</b></div><div class="rw"><span>CCCC</span><b>&minus;0.4B</b></div><div class="rw"><span>DDDD</span><b>&minus;0.9B</b></div><div class="rw"><span>EEEE</span><b>&minus;1.1B</b></div><div class="rw"><span>FFFF</span><b>&minus;1.6B</b></div><div class="rw"><span>GGGG</span><b>&minus;2.0B</b></div><div class="rw"><span>HHHH</span><b>&minus;2.4B</b></div></div>
+    </div>
+  </div>
+  <div class="side right"><div class="cap">Whole groups on one start edge, the band covered</div>
+    <div class="panel wide">
+      <div class="cth"><b>Candidates</b>
+        <div class="ctl"><div class="sortg"><span class="lbl">Met</span><div class="seg sm"><button class="on">All 12</button><button>Fully met 8</button><button>Partly met 4</button></div></div>
+          <div class="sortg"><span class="lbl">Sort</span><div class="seg sm"><button class="on">By net</button><button>New first</button></div></div>
+          <input class="q2" aria-label="Search" placeholder="Search"></div></div>
+      <div class="stk"><div class="sh">Stock &middot; Net 5D &middot; Days</div>
+        <div class="rw"><span>AAAA</span><b>+1.2B</b></div><div class="rw"><span>BBBB</span><b>+0.8B</b></div><div class="rw"><span>CCCC</span><b>&minus;0.4B</b></div><div class="rw"><span>DDDD</span><b>&minus;0.9B</b></div><div class="rw"><span>EEEE</span><b>&minus;1.1B</b></div><div class="rw"><span>FFFF</span><b>&minus;1.6B</b></div><div class="rw"><span>GGGG</span><b>&minus;2.0B</b></div><div class="rw"><span>HHHH</span><b>&minus;2.4B</b></div></div>
+    </div>
+  </div>
+</section>
+<script>
+  // the right side's list starts scrolled (two rows above its top, three below its foot): their text lies under the heading
+  // and the note, where nothing of it is drawn
+  for (const el of document.querySelectorAll('[data-scroll]')) el.scrollTop = +el.dataset.scroll;
+</script>
+
+</body>
+</html>

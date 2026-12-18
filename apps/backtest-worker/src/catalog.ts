@@ -8,7 +8,8 @@
    published through (load.ts brokerDataThrough over every stock's manifest; asked only while flow is on), and the
    intraday timeframes IHSG has (EXEC-MULTI-TIMEFRAME: its /bundle answer's `timeframes`, the manifest's list). */
 import FLOW_REGISTRY from '../../edge-bff/terminal/src/data/flowRegistry.json' with { type: 'json' };
-import { FLOW_BY_ID } from '../../edge-bff/screener/src/core/flowmetrics.ts';
+import { FLOW_BY_ID, FLOW_DESIGN_SESSIONS, catalogParams } from '../../edge-bff/screener/src/core/flowmetrics.ts';
+import type { FlowRegistryEntry } from '../../edge-bff/screener/src/core/registry.ts';
 import { D_SPECS } from './pit/spec.ts';
 import type { Catalog, Grouping } from '../../edge-bff/backtest/src/core/contract.ts';
 import { INDEX_TICKER } from '../../edge-bff/backtest/src/core/datafile.ts';
@@ -65,7 +66,19 @@ export async function buildCatalog(client: TerminalClient, cfg: Pick<Config, 'li
 
 /** The Flow indicators of the grammar (contract.ts Catalog.flow_indicators), from the Terminal's registry: the clean ones
     the Screener computes with the Terminal module (grammar.ts), the point-in-time ones (pit/spec.ts, admins), and the
-    ones a backtest cannot read with the reason (FL31 and the rest of the registry). While flow is off none is available. */
+    ones a backtest cannot read with the reason (FL31 and the rest of the registry). While flow is off none is available.
+    A clean one carries (UD306, UD308, UD311; ERRORS M796):
+    - `defaults`: the numbers a Backtest card opens at, the registry's over the whole history this worker reads (the
+      Screener core's catalogParams with no session cap; a Reference line's numbers each at its own choice's);
+    - `filled`: for each number the Screener's window can lower (the core's K1 rule: a built-in baseline; a Reference
+      line's numbers, which the page states with their line, are not listed), the number a run takes when a request
+      leaves it out at the default setup. A run fills a left-out number as the validation does (grammar.ts checkTest:
+      the core's design window, FLOW_DESIGN_SESSIONS, the Screener's 60 sessions) and computes the filled request, so
+      FL08's baseline left out runs at 59, not at the 250 its card now shows (measured through the run's own path,
+      tests/flow-defaults.test.ts). The page therefore states such a number unless the card is at the default setup and
+      shows `filled` (grammar.ts withBacktestDefaults, forms.ts flowRef): what it shows is what runs, and a request saved
+      before computes and hashes as it did. Derived from the core's rule (a number a one-session window lowers), never a
+      list. */
 export function flowIndicators(flowOn: boolean): NonNullable<Catalog['flow_indicators']> {
   return (FLOW_REGISTRY as { indicators: { id: string; name: string }[] }).indicators.map(r => {
     const d = D_SPECS[r.id], e = FLOW_BY_ID[r.id], clean = !!e && e.compute === 'terminal' && !e.requires;
@@ -73,9 +86,17 @@ export function flowIndicators(flowOn: boolean): NonNullable<Catalog['flow_indic
       : e?.requires === 'insider' ? 'It needs insider transactions with the date they were made public, which are not published yet.'
       : r.id === 'FL52' ? 'It is FL23 on the price chart: use FL23.'
       : 'It is drawn on the Terminal only (its value is not a number per day).';
-    return { id: r.id, name: r.name, access: d || r.id === 'FL52' ? 'admin' : 'all', available: reason === null, reason, date_param: d ? d.date : null } as const;
+    return { id: r.id, name: r.name, access: d || r.id === 'FL52' ? 'admin' : 'all', available: reason === null, reason, date_param: d ? d.date : null,
+      ...(clean && !d ? backtestNumbers(e) : {}) } as const;
   });
 }
+/** `defaults` and `filled` (empty where the window lowers nothing) of a clean Flow indicator (see flowIndicators) */
+export function backtestNumbers(e: FlowRegistryEntry): { defaults: FlowNumbers; filled: FlowNumbers } {
+  const defaults = catalogParams(e, Number.MAX_SAFE_INTEGER), one = catalogParams(e, 1), at = catalogParams(e, FLOW_DESIGN_SESSIONS);
+  const keys = Object.keys(defaults).filter(k => !e.params.find(p => p.key === k)?.when && JSON.stringify(one[k]) !== JSON.stringify(defaults[k]));
+  return { defaults, filled: Object.fromEntries(keys.map(k => [k, at[k]])) };
+}
+type FlowNumbers = Record<string, number | string | boolean | string[]>;
 const FLOW_OFF = 'Flow conditions are not available: the broker data is switched off on the backtest worker.';
 
 /** EXEC-BACKTEST-LOAD (user 2026-10-27: "Agar waktu loading bisa sama. Seperti bagian terminal."; K1): what is derived

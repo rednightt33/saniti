@@ -1,0 +1,6 @@
+{"q":"cap","rows":["","Market cap from the stock list"]}
+{"q":"market","rows":["","Market cap from the stock list"]}
+{"q":"mkt","rows":[""]}
+{"q":"size","rows":[""]}
+{"q":"capitalisation","rows":[""]}
+{"q":"free float","rows":[""]}

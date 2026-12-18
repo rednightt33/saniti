@@ -14,14 +14,18 @@ import { LIST_TEXT, T } from '../texts.ts';
 import { store } from '../storage.ts';
 import { LKEYS } from './prefs.ts';
 import { tap } from '../../../shared/touch-words.ts';   // UD81: touch words on a touch screen
+import { CAP_ENTRY, capIndex, capOn, capRangeOf, capRangeText, capReason } from '../cap-filter.ts';
 
 /* ---- More filters: group list ---------------------------------------------------------------------------- */
 // EXEC-SCREENER-STOCK-LISTS: Index and Group follow Sector and Industry (universe-ui.ts listSec)
-export const FKEYS = ['sector', 'industry', 'index', 'group', 'liq', 'metric', 'quality'] as const;
+// EXEC-MCAP M5-4: Market cap after Liquidity & price (the size of a company beside how much it trades)
+export const FKEYS = ['sector', 'industry', 'index', 'group', 'liq', 'cap', 'metric', 'quality'] as const;
 export type FKey = typeof FKEYS[number];
-/** the groups More filters shows: Index and Group only with the catalog's lists, or while a list filter is set (a saved
-    screen's, to be removed); without data they are under "Not available yet" like the other groups without data */
-export const shownFKeys = (u: UState = S.universe): FKey[] => FKEYS.filter(k => (k !== 'index' && k !== 'group') || ctx.catalog?.stock_lists?.availability === 'AVAILABLE'
+/** the groups More filters shows: Index and Group only with the catalog's lists, Market cap only with the catalog's cap
+    entry (EXEC-MCAP M5-4), or while such a filter is set (a saved screen's, to be removed); without data they are under
+    "Not available yet" like the other groups without data */
+export const shownFKeys = (u: UState = S.universe): FKey[] => FKEYS.filter(k => k === 'cap' ? capOn() || capIndex(u.filters) >= 0
+  : (k !== 'index' && k !== 'group') || ctx.catalog?.stock_lists?.availability === 'AVAILABLE'
   || !!(u.indices_in?.length || u.indices_out?.length || u.groups_in?.length || u.groups_out?.length));
 const FICON: Record<FKey, string> = {
   sector:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9l7.8 4.5A9 9 0 1 1 12 3Z"/><path d="M15 3.5A9 9 0 0 1 20.5 12H15Z"/></svg>',
@@ -29,6 +33,7 @@ const FICON: Record<FKey, string> = {
   index:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16M8 16l4-5 3 3 5-7"/></svg>',
   group:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="3"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M10.5 8.6 7.5 14.4M13.5 8.6l3 5.8M9 17h6"/></svg>',
   liq:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11Z"/></svg>',
+  cap:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="13" width="4" height="7"/><rect x="10" y="8" width="4" height="12"/><rect x="16" y="4" width="4" height="16"/></svg>',
   metric:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M7 15l3-4 3 2 4-6"/></svg>',
   quality:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.4 3.4 8 8 9 4.6-1 8-4.6 8-9V6Z"/><path d="m9 12 2 2 4-4"/></svg>',
 };
@@ -46,7 +51,9 @@ export function fsum(k: FKey, u: UState = S.universe): { l: string; n: number; d
     const p = [u.adv20_min_idr != null ? 'Avg value ≥ ' + rpB(u.adv20_min_idr) : null, u.price_min != null ? 'Price ≥ Rp ' + nf(u.price_min) : null].filter(Boolean) as string[];
     return { l:'Liquidity & price', n:p.length, d:p.join(' · ') || 'No floor' };
   }
-  if (k === 'metric') { const m = u.filters.length; return { l:'Metric filters', n:m, d:m ? `${m} filter${m > 1 ? 's' : ''}` : 'None' } }
+  if (k === 'cap') { const set = capIndex(u.filters) >= 0; return { l:'Market cap', n:set ? 1 : 0, d:set ? capRangeText(capRangeOf(u.filters)) : 'All sizes' } }
+  // the market-cap card is counted in its own group (EXEC-MCAP M5-4)
+  if (k === 'metric') { const m = u.filters.length - (capIndex(u.filters) >= 0 ? 1 : 0); return { l:'Metric filters', n:m, d:m ? `${m} filter${m > 1 ? 's' : ''}` : 'None' } }
   const q = [u.traded_on_eval_date ? 'Hides stale' : null, u.exclude_price_breaks ? 'Hides price breaks' : null].filter(Boolean) as string[];
   return { l:'Stale stocks and price breaks', n:q.length, d:q.join(' · ') || 'Shows all, with remarks' };
 }
@@ -136,10 +143,12 @@ function naGroups(): NaGroup[] {
   // the universe fields the page shows without data (universe-ui.ts quick filters and More filters), with their reason
   // EXEC-SCREENER-STOCK-LISTS: index and group membership only while the catalog's lists are not available (its reason)
   const lists = ctx.catalog?.stock_lists, listsNa: [string, string][] = lists?.availability === 'AVAILABLE' ? [] : [[LIST_TEXT.na, lists?.reason || T.noIndex]];
-  const out: NaGroup[] = [['Universe filters', [...listsNa, ['Listing board', T.noBoard], ['Market cap', T.noCap], ['Free float', T.noFreeFloat], ['Special notation', T.noNotation]]]];
+  // EXEC-MCAP M5-4: market cap only while the catalog does not offer its entry (its reason), listed once, as a filter
+  const capNa: [string, string][] = !ctx.catalog || capOn() ? [] : [['Market cap', capReason()]];
+  const out: NaGroup[] = [['Universe filters', [...listsNa, ['Listing board', T.noBoard], ...capNa, ['Free float', T.noFreeFloat], ['Special notation', T.noNotation]]]];
   const by = new Map<string, { group: string; reason: string; names: string[] }>();
   for (const e of ctx.entries) {
-    if (e.available) continue;
+    if (e.available || e.key === CAP_ENTRY) continue;
     const k = e.group + '|' + (e.reason || '');
     if (!by.has(k)) by.set(k, { group:e.group, reason:e.reason || 'Not available.', names:[] });
     by.get(k)!.names.push(e.label);

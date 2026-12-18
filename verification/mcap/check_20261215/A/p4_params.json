@@ -1,0 +1,4 @@
+{"mode": "APPLY", "migrations": [],
+ "probes": [
+  ["basis_since_2021", null, "SELECT ticker, ex_date, event_types[1], round(factor,4), decision FROM public.corporate_action_price_basis() WHERE ex_date >= DATE '2021-01-01' AND ex_date <= DATE '2026-12-14' AND event_types[1] IN ('STOCK_SPLIT','REVERSE_SPLIT','BONUS_SHARE') ORDER BY ex_date"]
+ ]}

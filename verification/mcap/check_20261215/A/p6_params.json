@@ -1,0 +1,9 @@
+{"mode": "APPLY", "migrations": [],
+ "probes": [
+  ["sger_shares", null, "SELECT period_type, period_end, shares_outstanding, float_shares, fetched_on FROM public.\"IDX_Shares_History\" WHERE ticker='SGER' AND period_end BETWEEN DATE '2021-06-01' AND DATE '2023-01-31' ORDER BY period_type, period_end"],
+  ["sger_prices", null, "SELECT date, close, market_cap, market_cap_source, round(market_cap/close) AS implied_shares FROM public.\"Price_Stock_Indonesia_IDX\" WHERE ticker='SGER' AND date BETWEEN DATE '2022-06-22' AND DATE '2022-07-08' ORDER BY date"],
+  ["sger_ca", null, "SELECT event_type, ex_date, cum_date, ratio_old, ratio_new FROM public.idx_event_annotation WHERE ticker='SGER' AND event_type IN ('BONUS_SHARE','STOCK_SPLIT','RIGHT_ISSUE','REVERSE_SPLIT') ORDER BY ex_date"],
+  ["bpfi_shares", null, "SELECT period_type, period_end, shares_outstanding FROM public.\"IDX_Shares_History\" WHERE ticker='BPFI' AND period_end BETWEEN DATE '2021-01-01' AND DATE '2022-12-31' ORDER BY period_type, period_end"],
+  ["bpfi_prices", null, "SELECT date, close, market_cap, market_cap_source, round(market_cap/close) AS implied_shares FROM public.\"Price_Stock_Indonesia_IDX\" WHERE ticker='BPFI' AND date BETWEEN DATE '2022-01-26' AND DATE '2022-02-04' ORDER BY date"],
+  ["bpfi_ca", null, "SELECT event_type, ex_date, cum_date, ratio_old, ratio_new FROM public.idx_event_annotation WHERE ticker='BPFI' AND event_type IN ('BONUS_SHARE','STOCK_SPLIT','RIGHT_ISSUE','REVERSE_SPLIT') ORDER BY ex_date"]
+ ]}

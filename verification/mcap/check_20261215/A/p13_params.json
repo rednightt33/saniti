@@ -1,0 +1,7 @@
+{"mode": "APPLY", "migrations": [],
+ "probes": [
+  ["aldo", null, "SELECT date, close, market_cap, market_cap_source, round(market_cap/close) shares FROM public.\"Price_Stock_Indonesia_IDX\" WHERE ticker='ALDO' AND date IN (DATE '2024-09-27', DATE '2024-09-30', DATE '2024-12-30', DATE '2024-12-31') ORDER BY date"],
+  ["sona", null, "SELECT date, close, market_cap, market_cap_source, round(market_cap/close) shares FROM public.\"Price_Stock_Indonesia_IDX\" WHERE ticker='SONA' AND date IN (DATE '2024-03-28', DATE '2024-04-01', DATE '2024-06-28', DATE '2024-07-01') ORDER BY date"],
+  ["asdm", null, "SELECT date, close, market_cap, market_cap_source, round(market_cap/close) shares FROM public.\"Price_Stock_Indonesia_IDX\" WHERE ticker='ASDM' AND date IN (DATE '2023-12-28', DATE '2024-01-02', DATE '2024-03-28', DATE '2024-04-01') ORDER BY date"],
+  ["aldo_sona_asdm_ca", null, "SELECT ticker, event_type, ex_date, ratio_old, ratio_new FROM public.idx_event_annotation WHERE ticker IN ('ALDO','SONA','ASDM') AND event_type IN ('STOCK_SPLIT','BONUS_SHARE','REVERSE_SPLIT') ORDER BY 1,3"]
+ ]}

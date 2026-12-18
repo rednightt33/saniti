@@ -1,0 +1,58 @@
+{
+ "agent": "R1",
+ "run": "agents_20261215-mcap-r1",
+ "items": [
+  {
+   "key": "agents_20261215-mcap/D-01",
+   "verdict": "fixed",
+   "reproduction": "D_repro_samesid.test.ts on base 51ae001cb: SID0==SID1 (same sid true), run 2.5 s after swap = 500 INTERNAL_ERROR (R1/base_D_repro_samesid.out). On HEAD: sids differ (...:b3d8f5cef273ce87 vs ...:334089ed5f07bb50), both runs 200 (run after retire served from cache hit=true, so also see availability test D-01 which passes). Fix: snapshot.ts sid now hashes fileShas of every file read (snapshot.ts:~383-390, thread.ts:123 passes fileShas); server.ts retire() skips the drop when another held snapshot shares the sid (server.ts:~453).",
+   "same_mechanism_elsewhere": "sid keys: pool install (pool.ts:241 drop), results/counts caches (server.ts:148,175), run cache key (run.ts:426). Drop sites: retire (guarded), server.ts:390 (install-failure catch, unguarded but only reachable for a sid not yet current; a rebuild with identical inputs is skipped by refresh.ts:376 so no collision), server.ts:413 (advance, drops current's own caches intentionally). Rebuild triggers other than files: reference (referenceHash in sid) and broker days (flow_data in sid, snapshot.ts:375,390), so all covered. Frames are keyed by file entry, not sid. No remaining sid collision found.",
+   "collateral": {
+    "tests": "npm test in apps/screener-worker (183 tests, HEAD) and same on base 51ae001cb (181 tests)",
+    "results": "HEAD: 181 pass, 2 fail (heap-limit tests 91, 92); base: 179 pass, 2 fail (the same two, 89, 90). So the 2 failures are environmental and pre-existing. New tests added by the fix pass (availability.test.ts D-01, D-02; snapshot.test.ts). Consumers: sid format changed only inside the worker (run.ts:426 cache key); catalog/availability go through usableFiles (server.ts:55)."
+   },
+   "evidence": [
+    "verification/mcap/recheck_20261215/R1/base_D_repro_samesid.out",
+    "verification/mcap/recheck_20261215/R1/npm_test_head.out",
+    "verification/mcap/recheck_20261215/R1/npm_test_base.out",
+    "apps/screener-worker/src/server.ts:429-458",
+    "apps/screener-worker/src/snapshot.ts:383-390"
+   ],
+   "notes": "Retire guard logs retire_shared_sid and leaves the old install in place on collision (a leak of one install at worst, not a 500)."
+  },
+  {
+   "key": "agents_20261215-mcap/D-02",
+   "verdict": "partly",
+   "reproduction": "D_repro_badmcap.test.ts: base 51ae001cb stays on the 2026-10-27 snapshot, outcome failed_keeping_previous (R1/base_D_repro_badmcap.out). HEAD: newer snapshot 2026-10-28 serves, refresh log unusable:[{file:mcap, reason:'row 1 has market_cap -5...'}], market_cap:0. So a content-invalid mcap (negative, duplicate ticker, missing column, wrong dataset) is fixed. BUT the finding also lists 'a file over max_file_bytes'; my probe R1/R1_probe_optional.test.ts (output R1/probe_optional.out) on HEAD: oversize index bytes, a non-gzip body, a sha256 mismatch and an HTTP 500 on the mcap file each still fail the whole refresh (REFRESH_FAILED, current stays 2026-10-27, outcome failed_keeping_previous). wrong_dataset is handled (ready).",
+   "same_mechanism_elsewhere": "OPTIONAL_FILES has only mcap (snapshot.ts:93), so no other optional file. The unfixed throws for an optional file: refresh.ts:361-362 (max_file_bytes loop covers all reads, optional included), refresh.ts grant/origin checks (:403), and thread.ts:106-108 client.file (download, gzip, sha) which are not scoped to DATA_INTEGRITY field mcap in a catch. The new catch in buildSnapshot (snapshot.ts:296-301) only covers marketCaps' own DataError. Required files: stay required, as intended.",
+   "collateral": {
+    "tests": "same npm test run as D-01",
+    "results": "new D-02 availability test passes; catalog shows market cap REQUIRES_DATA via usableFiles (server.ts:55,376,405)."
+   },
+   "evidence": [
+    "verification/mcap/recheck_20261215/R1/base_D_repro_badmcap.out",
+    "verification/mcap/recheck_20261215/R1/R1_probe_optional.test.ts",
+    "verification/mcap/recheck_20261215/R1/probe_optional.out",
+    "apps/screener-worker/src/refresh.ts:358-363",
+    "apps/screener-worker/src/snapshot.ts:293-302"
+   ],
+   "notes": "Whether file-level failures of an optional file should also be tolerated is a judgement call (a corrupt or unreachable file may signal a bad publication); the original finding named the oversize case, so it is not closed. Left to the owner/user to decide; do not fix here."
+  }
+ ],
+ "new_findings": [
+  {
+   "id": "R1-N1",
+   "title": "Optional mcap file: file-level failures (over max_file_bytes, undecodable, sha mismatch, download error) still abandon the whole refresh",
+   "severity": "minor",
+   "status": "VERIFIED",
+   "what_is_wrong": "The D-02 fix leaves out only a mcap file whose content fails marketCaps. The same 'optional, never required' file still stalls the refresh when it exceeds SCREENER_MAX_FILE_BYTES (the finding's own example), is not valid gzip/JSON, has a wrong sha256, or its download fails. Same symptom as D-02: newer prices not served until the publisher is fixed.",
+   "evidence": [
+    "verification/mcap/recheck_20261215/R1/probe_optional.out (4 of 5 variants: failed_keeping_previous)",
+    "apps/screener-worker/src/refresh.ts:358-363"
+   ]
+  }
+ ],
+ "cannot_tell": [
+  "Whether stalling on a corrupt/unreachable optional file is intended policy (needs the user's decision per AGENTS rule 4); not a failure of the sid fix."
+ ]
+}

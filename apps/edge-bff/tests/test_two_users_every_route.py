@@ -26,7 +26,7 @@ import pytest
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
-from app import hooks, main as main_module
+from app import alerts as alerts_module, hooks, main as main_module
 from app.client import OrcError
 from app.main import create_app
 from conftest import FakeOrc
@@ -39,7 +39,7 @@ from test_screener import item_id, screen_item
 # path parameters that name one owner's row: another owner's request names nothing (404, or 409 on a create-or-replace
 # PUT, as for an id of one's own: nothing learned)
 OWNED_IDS = {'request_id', 'conversation_id', 'output_id', 'export_id', 'item_id', 'layout_id', 'preset_id', 'list_id',
-             'step_id', 'user_id', 'ticket_id'}
+             'step_id', 'user_id', 'ticket_id', 'alert_id'}
 # routes that change only the caller's own sign-in state: B would end its own session; they carry no owned id
 # The JSON answers a browser may keep, each by a decision of the user; every other answer of a session is no-store. A
 # kept answer is `private, no-cache` with an ETag: the browser asks again every time and the server checks the session
@@ -60,6 +60,14 @@ BODIES = {
     ('PATCH', '/api/v1/terminal/presets/{preset_id}'): {'favorite': True},
     ('PUT', '/api/v1/terminal/drawings/{ticker}/{set_id}'): {'drawings': [LINE]},
     ('POST', '/api/v1/watchlist/lists'): {'name': 'Alice banks', 'tickers': ['BBCA']},
+    # EXEC-TERMINAL-ALERTS A4: an alert, its settings and its log
+    ('POST', '/api/v1/alerts'): {'name': 'Alice alert', 'message': 'alice-only', 'ticker': 'BBCA', 'timeframe': '1D', 'trigger': 'bar',
+                                 'conditions': [{'kind': 'test', 'test': {'kind': 'state', 'lhs': {'kind': 'price', 'field': 'close'},
+                                                                          'op': 'gt', 'rhs': {'value': 9000}}}],
+                                 'notify': {'toast': True, 'browser': False, 'email': False, 'sound': None}},
+    ('PATCH', '/api/v1/alerts/{alert_id}'): {'name': 'Taken over', 'status': 'paused'},
+    ('POST', '/api/v1/alerts/bulk'): {'action': 'delete', 'ids': ['a_' + '0' * 20]},
+    ('PUT', '/api/v1/alerts/settings'): {'panel': 'alerts'},
     ('PATCH', '/api/v1/watchlist/lists/{list_id}'): {'name': 'Taken over'},
     ('POST', '/api/v1/watchlist/lists/{list_id}/tickers'): {'tickers': ['BMRI']},
     ('PUT', '/api/v1/screener/items/{item_id}'): screen_item(),
@@ -258,6 +266,15 @@ def test_b_reaches_nothing_of_a_on_any_route(on, store, workers, monkeypatch):
                 (('PUT', '/api/v1/preferences/ml.my'), BODIES[('PUT', '/api/v1/preferences/{key}')])):
             r = a.request(method, path, headers=ha, json=value)
             assert r.status_code in (200, 201, 204), (path, r.text)
+        # EXEC-TERMINAL-ALERTS A4: A's alert (the worker's reading stood in), its settings and one firing in its log
+        monkeypatch.setattr(alerts_module.WorkerClient, 'ready', property(lambda self: True))
+        monkeypatch.setattr(alerts_module.WorkerClient, 'validate', lambda self, x: {'ok': True, 'reads_flow': False, 'conditions': x['conditions']})
+        made_alert = a.post('/api/v1/alerts', headers=ha, json=BODIES[('POST', '/api/v1/alerts')])
+        assert made_alert.status_code == 201, made_alert.text
+        alert_id = made_alert.json()['alert_id']
+        assert a.put('/api/v1/alerts/settings', headers=ha, json={'panel': 'watchlist'}).status_code == 200
+        assert alerts_module.AlertStore(store, on.site).apply({'firing_id': 'alice-1', 'alert_id': alert_id, 'values': {}},
+                                                              app.state.auth.owner_principal, 60) is not None
         listed = a.post('/api/v1/watchlist/lists', headers=ha, json=BODIES[('POST', '/api/v1/watchlist/lists')])
         assert listed.status_code == 201, listed.text
         list_id = listed.json()['list']['id']
@@ -285,8 +302,8 @@ def test_b_reaches_nothing_of_a_on_any_route(on, store, workers, monkeypatch):
                'layout_id': LAYOUT, 'preset_id': PRESET, 'list_id': list_id, 'step_id': 'step_' + 'a' * 16,
                'ticker': lambda path: 'BBRI' if '/drawings/' in path else 'BBCA', 'set_id': 'chart',
                'key': 'ml.my', 'kind': 'indicator', 'name': 'radar-days', 'path': 'v1/bundle',
-               'user_id': str(alice['user_id']), 'ticket_id': str(ticket), 'position': '1'}
-        content = [alice['owner_key'], 'alice-only', 'Alice swing', 'Alice preset', 'Alice banks']
+               'user_id': str(alice['user_id']), 'ticket_id': str(ticket), 'position': '1', 'alert_id': alert_id}
+        content = [alice['owner_key'], 'alice-only', 'Alice swing', 'Alice preset', 'Alice banks', 'Alice alert']
         before, orc_before = rows_of(store, alice['owner_key'], tables), orc.state_of(alice['owner_key'])
         ubefore = user_rows_of(store, alice['user_id'], utables)
         problems, walked = [], 0

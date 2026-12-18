@@ -91,6 +91,7 @@ jobs:
         run: |
           (cd terminal && npm ci && npm run build)
           (cd watchlist && npm ci && npm run build)
+          (cd alerts && npm ci && npm run build)
           (cd backtest && npm ci && npm run build)
           (cd screener && npm ci && npm run build)
           (cd radar && npm ci && npm run build)
@@ -99,6 +100,7 @@ jobs:
           (cd corp_actions && npm ci && npm run build)
           (cd broker_pnl && npm ci && npm run build)
           (cd leaderboard && npm ci && npm run build)
+          (cd pattern_scan && npm ci && npm run build)
           (cd admin && npm ci && npm run build)
       # -rR and --rerun-show-tracebacks (the example-mode checker and its re-check, ERRORS M510 and M527): a test that
       # passed only on its rerun is named in the summary (-rR) and its first failure's traceback is printed, so a rerun
@@ -133,11 +135,17 @@ jobs:
       - name: Leaderboard (typecheck, build, tests; EXEC-LEADERBOARD)
         working-directory: apps/edge-bff/leaderboard
         run: npm ci && npm run build && npx vitest run
+      - name: Pattern Scan (typecheck, build, tests; EXEC-CHART-PATTERNS F3)
+        working-directory: apps/edge-bff/pattern_scan
+        run: npm ci && npm run build && npx vitest run
       - name: Radar (typecheck, build, tests)
         working-directory: apps/edge-bff/radar
         run: npm ci && npm run build && npx vitest run
       - name: Watchlist (typecheck, build, tests)
         working-directory: apps/edge-bff/watchlist
+        run: npm ci && npm run build && npx vitest run
+      - name: Alerts page (typecheck, build, tests; EXEC-TERMINAL-ALERTS A8)
+        working-directory: apps/edge-bff/alerts
         run: npm ci && npm run build && npx vitest run
       - name: Admin page (typecheck, build, tests; Phase 4)
         working-directory: apps/edge-bff/admin
@@ -267,6 +275,226 @@ jobs:
       - run: python -m pytest -q -p no:cacheprovider .
       - run: python -m pytest -q -p no:cacheprovider ../../verification/mcap/test_m3_history_job.py
 
+  # EXEC-MCAP MC9 (the user 2026-12-14: "MC9 layanan lain sekarang"; ERRORS M678 part 2): nine services whose suites
+  # ran in no workflow, each run in its folder on every push (all 652 tests passed in clean Python 3.12 venvs with
+  # PostgreSQL 16, none skipped, 2026-12-14). A suite with database tests gets a throwaway Postgres under the variable
+  # its tests read (each makes and drops its own scratch database).
+  ai-data-coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      COVERAGE_TEST_POSTGRES_URL: postgresql://postgres@127.0.0.1:5432/postgres
+    defaults:
+      run:
+        working-directory: apps/ai-data-coverage
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest==8.4.2
+      - run: python -m pytest -q -p no:cacheprovider
+
+  feature-01-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      FEATURE01_TEST_POSTGRES_URL: postgresql://postgres@127.0.0.1:5432/postgres
+    defaults:
+      run:
+        working-directory: apps/feature-01-worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest==8.4.2
+      - run: python -m pytest -q -p no:cacheprovider
+
+  # EXEC-MCAP check A-04 (ERRORS M726): the sandbox that runs the model's Python. Its 60 test files ran in no workflow:
+  # generated-files.yml runs only its generated_file-marked ones (-m), which the coverage guard
+  # (apps/edge-bff/tests/test_cdb_ci_coverage.py) counted as the suite until it compared the files a step selects.
+  market-python-sandbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/market-python-sandbox
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q -p no:cacheprovider
+
+  fixed-income-price-cron:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/fixed-income-price-cron
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q -p no:cacheprovider
+
+  market-audit-store:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      AUDIT_TEST_POSTGRES_URL: postgresql://postgres@127.0.0.1:5432/postgres
+      ORC_TEST_POSTGRES_URL: postgresql://postgres@127.0.0.1:5432/postgres
+    defaults:
+      run:
+        working-directory: apps/market-audit-store
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q -p no:cacheprovider
+
+  market-sql-governor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      GOVERNOR_TEST_POSTGRES_URL: postgresql://postgres@127.0.0.1:5432/postgres
+      ORC_TEST_POSTGRES_URL: postgresql://postgres@127.0.0.1:5432/postgres
+    defaults:
+      run:
+        working-directory: apps/market-sql-governor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q -p no:cacheprovider
+
+  market-web-governor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/market-web-governor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q -p no:cacheprovider
+
+  stockbit-broker-backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/stockbit-broker-backfill
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest==8.4.2
+      - run: python -m pytest -q -p no:cacheprovider
+
+  stockbit-updater:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      UPDATER_TEST_POSTGRES_URL: postgresql://postgres@127.0.0.1:5432/postgres
+      ORC_TEST_POSTGRES_URL: postgresql://postgres@127.0.0.1:5432/postgres
+    defaults:
+      run:
+        working-directory: apps/stockbit-updater
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest==8.4.2
+      - run: python -m pytest -q -p no:cacheprovider
+
+  telegram-trigger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/telegram-trigger
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest==8.4.2
+      - run: python -m pytest -q -p no:cacheprovider
+
   idx-redis-worker:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -372,4 +600,4 @@ jobs:
           node-version: "22"
       - run: pip install pytest==8.4.2
       # ERRORS M624: every Node service image holds every module its start command loads (services derived from the Dockerfiles)
-      - run: python -m pytest -q -p no:cacheprovider scripts/tests/test_railway_cli_scope.py scripts/tests/test_railway_ts_patterns.py scripts/tests/test_image_imports.py
+      - run: python -m pytest -q -p no:cacheprovider scripts/tests/test_railway_cli_scope.py scripts/tests/test_live_branch_services.py scripts/tests/test_railway_ts_patterns.py scripts/tests/test_image_imports.py

@@ -1,0 +1,8 @@
+JOB_DECLARED db_long_job
+Starting Container
+OUT {"q": "ca_types", "ms": 1254, "part": 0, "rows": [["RUPS", "MEETING_DATE", 6924, null, null], ["DIVIDEND", "EX_DATE", 5360, "2009-01-20", "2026-12-21"], ["PUBLIC_EXPOSE", "EXPOSE_DATE", 4167, null, null], ["WARRANT", "TRADING_START", 2266, null, null], ["RIGHT_ISSUE", "EX_DATE", 325, "2004-10-01", "2027-01-11"], ["STOCK_SPLIT", "EX_DATE", 259, "2003-01-10", "2026-12-18"]]}
+OUT {"q": "ca_types", "ms": 1254, "part": 1, "rows": [["TENDER_OFFER", "OFFER_START", 191, null, null], ["BONUS_SHARE", "EX_DATE", 92, "2008-05-22", "2026-11-06"], ["REVERSE_SPLIT", "EX_DATE", 34, "2004-04-29", "2024-10-22"]]}
+OUT {"q": "basis_fn_cols", "ms": 9, "part": 0, "rows": [["TABLE(ticker text, ex_date date, event_keys text[], event_types text[], factor numeric, decision text, factor_before numeric, uncertain_before boolean, window_sessions integer)"]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0
+OUT {"q": "basis_sample", "ms": 820, "part": 0, "rows": [["RDTX", "2026-11-24", ["CA:stocksplit:6101"], ["STOCK_SPLIT"], "20.0000000000000000", "carried", "20.0000000000000000", false, 5], ["BMAS", "2026-11-24", ["CA:rightissue:11572"], ["RIGHT_ISSUE"], "1.0256109619069344", "carried", "1.0256109619069344", false, 5], ["PSSI", "2026-11-06", ["CA:bonus:7733"], ["BONUS_SHARE"], "1.0333333333333333", "carried", "1.0333333333333333", false, 5], ["MGLV", "2026-11-05", ["CA:rightissue:11583"], ["RIGHT_ISSUE"], "1", "not_carried", "1", false, 5], ["PPGL", "2026-11-03", ["CA:bonus:7732"], ["BONUS_SHARE"], "1.6666666666666667", "carried", "1.6666666666666667", false, 5]]}

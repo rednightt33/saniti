@@ -43,11 +43,23 @@ export interface Market { tickers: Tk[]; byTicker: Map<string, Tk>; days: string
 export interface FixtureData { flow: FlowBindContext; groupings: readonly Grouping[]; lists?: StockListsRef;
   /** EXEC-MULTI-TIMEFRAME (the static preview of the page, 2026-12-10): the intraday timeframes whose synthetic bars
       the publication holds (frames below); absent: none, and a screen on one is refused as a publication without it */
-  intraday?: readonly string[] }
+  intraday?: readonly string[];
+  /** EXEC-MCAP M5-4: the publication carries the mcap file (the worker's snapshot.ts OPTIONAL_FILES): each row's cap
+      (fixtureCap), and the catalog's cap entry AVAILABLE; absent: a publication before it */
+  mcap?: boolean }
+/** The xsection index of the fixture's publication as availabilityMap reads it: the mcap file when it carries one. */
+export const fixtureIndex = (fx: Pick<FixtureData, 'mcap'>): Record<string, { columns: string[] }> => fx.mcap ? { mcap:{ columns:['t', 'market_cap', 'free_float_pct'] } } : {};
+/** FIXTURE ONLY: a stock's market cap, its last close times a share count drawn from its ticker (1 to 200 billion
+    shares); every 9th listing has none (a stock without a share count at the source). */
+export function fixtureCap(t: Tk, i: number): number | null {
+  if (i % 9 === 8) return null;
+  let h = 0; for (const ch of t.ticker) h = (h * 31 + ch.charCodeAt(0)) % 199;
+  return t.c[t.c.length - 1] * (h + 1) * 1e9;
+}
 /** The universe rows of a market with the indices and groups of `fx.lists` (the worker's stocklists.ts stockListsOf,
     as its snapshot build runs it), and the catalog block it gives. */
 export function universeRows(m: Market, fx: FixtureData): { rows: UniverseRow[]; block: StockListsBlock } {
-  const rows = m.tickers.map(t => universeRow(m, t));
+  const rows = m.tickers.map((t, i) => fx.mcap ? { ...universeRow(m, t), cap:fixtureCap(t, i) } : universeRow(m, t));
   return { rows, block: stockListsOf(fx.lists, rows) };
 }
 
@@ -178,7 +190,7 @@ export function groupingsOf(m: Market): Grouping[] {
 /** The worker's validation context on the fixture's publication (apps/screener-worker/src/server.ts vctx). */
 export function validateContext(m: Market, fx: FixtureData): ValidateContext {
   return { limits:LIMITS, capBudgetMs:CAP_BUDGET_MS, tickers:new Set(m.tickers.map(t => t.ticker)), groupings:fx.groupings,
-    metrics:METRICS_CATALOG, availability:availabilityMap({}, METRICS_CATALOG, undefined, fx.flow), flow:fx.flow, stockLists:stockListsBlock(m, fx),
+    metrics:METRICS_CATALOG, availability:availabilityMap(fixtureIndex(fx), METRICS_CATALOG, undefined, fx.flow), flow:fx.flow, stockLists:stockListsBlock(m, fx),
     ...(fx.intraday?.length ? { timeframes:fx.intraday } : {}) };
 }
 /** The catalog's stock_lists block of the fixture's publication (computed once per market and file). */

@@ -8,7 +8,10 @@ CODE_MINUTES = 5
 
 
 def _html(paragraphs):
-    body = ''.join(f'<p style="margin:0 0 14px">{p}</p>' for p in paragraphs)
+    # a table is a block of its own, never inside a paragraph (ERRORS I2-13: <p><table> is not valid HTML and mail readers
+    # move the table out of it)
+    body = ''.join(f'<div style="margin:0 0 14px">{p}</div>' if p.lstrip().startswith(('<table', '<div')) else f'<p style="margin:0 0 14px">{p}</p>'
+                   for p in paragraphs)
     return ('<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;'
             f'color:#1a1a1a;max-width:520px;margin:0 auto;padding:24px">{body}'
             '<p style="margin:24px 0 0;color:#666;font-size:13px">EDGE</p></body></html>')
@@ -86,3 +89,38 @@ def support_email(info):
     if sender.get('email'):
         mail['reply_to'] = sender['email']
     return mail
+
+
+def _when(moment):
+    """A moment for an admin's email: the Jakarta date and time the caller already converted to."""
+    return moment.strftime('%d %b %Y %H:%M WIB')
+
+
+def registration_email(info):
+    """EXEC-SYNC-15DES (app/notices.py): one new account, to the admins. `private`: the log mode never writes its text
+    (a person's name, address and phone)."""
+    who = info.get('username') or 'an account'
+    rows = [('Username', who), ('Name', info.get('name') or '-'), ('Email', info.get('email') or '-'),
+            ('Phone', info.get('phone') or '-'), ('Verified', _when(info['when'])), ('Site', info.get('site'))]
+    head = f'A new EDGE account was created: {who}.'
+    tail = f"Active accounts now: {info['total']}."
+    text = '\n\n'.join([head, '\n'.join(f'{k}: {v}' for k, v in rows), tail]) + '\n\nEDGE\n'
+    html = [escape(head), '<br>'.join(f'{escape(k)}: {escape(str(v))}' for k, v in rows), escape(tail)]
+    return {'subject': f'EDGE new account: {_one_line(who, 60)}', 'text': text, 'html': _html(html), 'mask': [],
+            'private': True}
+
+
+def registration_digest_email(info):
+    """EXEC-SYNC-15DES (app/notices.py): the accounts created on one day (Jakarta), to the admins."""
+    count = int(info['count'])
+    head = f"{count} new EDGE account{'' if count == 1 else 's'} on {info['date']} (Jakarta time)."
+    accounts = info.get('accounts') or []
+    rows = [f"{a['when'].strftime('%H:%M')}  {a.get('username') or '-'}  {a.get('email') or '-'}" for a in accounts]
+    gone = count - len(accounts)
+    if gone > 0:
+        rows.append(f"({gone} account{'' if gone == 1 else 's'} deleted since)")
+    tail = f"Active accounts now: {info['total']}."
+    text = '\n\n'.join([head, '\n'.join(rows), tail]) + '\n\nEDGE\n'
+    html = [escape(head), '<br>'.join(escape(r) for r in rows), escape(tail)]
+    return {'subject': f"EDGE registrations {info['date']}: {count}", 'text': text, 'html': _html(html), 'mask': [],
+            'private': True}

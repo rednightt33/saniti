@@ -59,6 +59,8 @@ class FakeConn:
     def __init__(self, prices, brokers, universe, events=None, actions=None, intraday=None, timeframes=None,
                  changes=None, now=None, fixed=None, fixed_universe=None, index_brokers=None, quality=None):
         self.prices, self.brokers, self.universe = prices, brokers, universe
+        # EXEC-MCAP M5-4: stock_market_cap rows (ticker, market_cap, free_float_pct); None = before migration 20261214_004
+        self.mcap = None
         # EXEC-IHSG-FLOW: rows of Feature_05_..._INDEX (an index's market aggregate), the same shape as `brokers`
         self.index_brokers = list(index_brokers or [])
         # EXEC-FI-TERMINAL: bond rows (ticker, metric_type, date, o, h, l, c, ingested) and Universe_Fixed_income
@@ -110,6 +112,12 @@ class FakeConn:
         return sorted(r for r in self.fixed if r[0] == ticker and r[1] == metric and lo <= r[2] <= hi)
 
     def _rows(self, sql, params):
+        if sql == pub.MCAP_READY_SQL:
+            return [(self.mcap is not None,)]
+        if sql == pub.MCAP_THROUGH_SQL:
+            return [(max(r[1] for r in self.prices),)]
+        if sql == pub.MCAP_XSECTION_SQL:
+            return list(self.mcap or [])
         if sql == pub.SCALE_BREAK_SQL:
             if self.scale_breaks is None:
                 raise pub.psycopg.errors.UndefinedTable('relation "public.price_scale_break" does not exist')
@@ -238,6 +246,9 @@ class FakeConn:
             return [(False,)]
         # EXEC-LEADERBOARD: its size function is absent here too (tests/test_leaderboard.py answers its statements)
         if sql == pub.leaderboard.PROBE_SQL:
+            return [(False,)]
+        # FUTURE_PLAN EDGE-ALGO-FLOW: its tables are absent here too (tests/test_edge_algo.py answers its statements)
+        if sql == pub.edge_algo.PROBE_SQL:
             return [(False,)]
         if sql == pub.STOCK_LISTS_SQL:
             if self.stock_lists is None:
@@ -1798,7 +1809,7 @@ def test_the_cleanup_comes_after_state_json_so_a_slow_or_failed_listing_never_ho
     assert names.index('done') < names.index('replaced') < names.index('gc_failed')
     assert 'price/IHSG/2019.json.gz' in bucket.objects and bucket.modified['state.json'] == bucket.clock
     done = [e for e in out if e['event'] == 'done'][0]
-    assert set(done['phases']) == {'plan', 'files', 'packs', 'intraday', 'xsection', 'radar', 'overview', 'watchlist', 'sector', 'corp_actions', 'broker_pnl', 'leaderboard', 'manifests', 'refs', 'state'}
+    assert set(done['phases']) == {'plan', 'files', 'packs', 'intraday', 'edge_algo', 'xsection', 'radar', 'overview', 'watchlist', 'sector', 'corp_actions', 'broker_pnl', 'leaderboard', 'manifests', 'refs', 'state'}
 
 
 def test_after_the_run_a_ticker_whose_manifest_a_run_that_did_not_finish_wrote_keeps_its_objects(capsys):
@@ -3431,3 +3442,20 @@ def test_the_daily_report_lists_the_recent_actions_that_need_attention(monkeypat
     conn.brokers = [r[:5] + (r[5] / 1.0, r[6]) + r[7:] for r in conn.brokers]
     p2, _, _ = run('daily', conn)
     assert p2.basis_report == []
+
+
+def test_the_mcap_file_holds_each_stocks_market_cap_and_is_skipped_before_its_function():
+    # EXEC-MCAP M5-4: the `mcap` xsection file (market cap at the newest market date, free float beside it) for the
+    # Screener; before migration 20261214_004 (no stock_market_cap) it is not built and no entry is written
+    conn = FakeConn(PRICES, BROKERS, UNIVERSE)
+    bucket = FakeBucket()
+    pub.Publisher(conn, bucket, today=TODAY).run('backfill')
+    assert 'mcap' not in bucket.get_json('state.json')['xsection']
+    conn.mcap = [('BBCA', 1.0e12, 40.0), ('IHSG', 5.0e15, None)]   # an index row is left out (stocks only)
+    bucket2 = FakeBucket()
+    pub.Publisher(conn, bucket2, today=TODAY).run('backfill')
+    entry = bucket2.get_json('state.json')['xsection']['mcap']
+    doc = json.loads(gzip.decompress(bucket2.objects[entry['key'][3:]]))
+    assert doc['name'] == 'mcap' and doc['columns'] == pub.MCAP_XSECTION_COLUMNS
+    assert entry['as_of'] == doc['as_of'] == max(r[1] for r in PRICES)
+    assert doc['t'] == ['BBCA'] and entry['rows'] == 1 and doc['market_cap'] == [1.0e12] and doc['free_float_pct'] == [40.0]

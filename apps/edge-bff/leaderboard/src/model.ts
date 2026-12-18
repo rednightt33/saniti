@@ -5,7 +5,7 @@
    shorter than its window gives no figure, never a zero (D-20); a missing input gives null, never a made-up number. */
 import type { NonReg, NRRow, Num, Series, Stock } from './types.ts';
 import { fin } from './fmt.ts';
-import type { SortKey } from '../../shared/table-sort.ts';
+import { orderRows, type SortKey } from '../../shared/table-sort.ts';
 export type { SortKey };
 
 /** the last index of `dates` (ascending) at or before `d`, or −1 */
@@ -223,14 +223,10 @@ export function ownAvgRatio(perSession: number[], E: number, n: number, first: n
 /** rows in the order of the keys (up to three): numbers and text, nulls last whatever the direction */
 export function multiSort<T>(rows: T[], keys: SortKey[], get: (r: T, k: string) => number | string | null | undefined): T[] {
   if (!keys.length) return rows;
-  return rows.slice().sort((a, b) => {
-    for (const { k, dir } of keys) {
-      const x = get(a, k), y = get(b, k), xn = x === null || x === undefined || (typeof x === 'number' && !Number.isFinite(x)), yn = y === null || y === undefined || (typeof y === 'number' && !Number.isFinite(y));
-      if (xn || yn) { if (xn && yn) continue; return xn ? 1 : -1 }
-      const c = typeof x === 'string' ? x.localeCompare(String(y)) : (x as number) - (y as number);
-      if (c) return c * dir;
-    }
-    return 0;
+  return orderRows(rows, keys, (a, b, { k, dir }) => {
+    const x = get(a, k), y = get(b, k), xn = x === null || x === undefined || (typeof x === 'number' && !Number.isFinite(x)), yn = y === null || y === undefined || (typeof y === 'number' && !Number.isFinite(y));
+    if (xn || yn) return xn && yn ? 0 : xn ? 1 : -1;
+    return (typeof x === 'string' ? x.localeCompare(String(y)) : (x as number) - (y as number)) * dir;
   });
 }
 /** the search of a table: ticker or name contains the query (case-insensitive) */

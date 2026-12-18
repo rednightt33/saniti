@@ -1,0 +1,4 @@
+{"mode": "APPLY", "migrations": ["20261214_003_stock_traded_value_20d.sql"],
+ "probes": [["exists", null, "SELECT to_regprocedure('public.stock_traded_value_20d(date)') IS NOT NULL, has_function_privilege('terminal_market_reader', 'public.stock_traded_value_20d(date)', 'EXECUTE'), md5(prosrc) FROM pg_proc WHERE oid = to_regprocedure('public.stock_traded_value_20d(date)')"],
+            ["same_as_overview_size", null, "SELECT count(*) AS n, count(*) FILTER (WHERE t.value_20d IS DISTINCT FROM s.size_value) AS differ FROM public.stock_traded_value_20d(DATE '2026-12-14') AS t FULL JOIN public.overview_stock_size(DATE '2026-12-14') AS s USING (ticker)"],
+            ["catalog", null, "SELECT 'stock_traded_value_20d(date)' = ANY (related_functions) FROM public.\"Table_Catalog\" WHERE table_name = 'Price_Stock_Indonesia_IDX'"]]}

@@ -1,0 +1,24 @@
+== HEAD
+change ONLY stock_market_cap (1 -> 2):
+  overview.SIZE_FN_SQL           changed=True
+  sector.WEIGHT_FN_SQL           changed=True
+  sector.TRADED_FN_SQL           changed=True
+  overview.STAMP_SQL             changed=True
+  sector.STAMP_SQL+WEIGHT_FN     changed=True
+  leaderboard.STAMP_SQL          changed=True
+  broker_pnl.STAMP_SQL           changed=False
+then change ONLY feature_09_walk (called by feature_09_positions):
+  broker_pnl.STAMP_SQL           changed=True
+FP_PRICE_SQL changed when only market_cap of a recent date changed: True
+== BASE
+change ONLY stock_market_cap (1 -> 2):
+  overview.SIZE_FN_SQL           changed=False
+  sector.WEIGHT_FN_SQL           changed=False
+  sector.TRADED_FN_SQL           changed=False
+  overview.STAMP_SQL             changed=False
+  sector.STAMP_SQL+WEIGHT_FN     changed=False
+  leaderboard.STAMP_SQL          changed=False
+  broker_pnl.STAMP_SQL           changed=False
+then change ONLY feature_09_walk (called by feature_09_positions):
+  broker_pnl.STAMP_SQL           changed=False
+FP_PRICE_SQL changed when only market_cap of a recent date changed: False
