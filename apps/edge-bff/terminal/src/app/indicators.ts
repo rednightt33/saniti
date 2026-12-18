@@ -639,7 +639,8 @@ export function initIndicators(ctx: Ctx) {
   const layoutPanes = () => {
     const panes = chart.panes(), subs = Math.max(0, panes.length - 1);
     /* ERRORS M758 (A7-03, A7-04): the maximised pane follows its owner; an owner gone ends it (the classes and the key too) */
-    if(maxBy !== null) { const k = maxPaneNow(); if(k === null || k >= panes.length) { setMax(null); return } if(k !== maxPane) { setMax(k, maxBy); return } layoutMax(panes); return }
+    if(maxBy !== null) { const k = maxPaneNow(); if(k === null || k >= panes.length) { setMax(null); return } if(k !== maxPane) { setMax(k, maxBy); return } layoutMax(panes); ctx.placeLogo?.(k); return }
+    ctx.placeLogo?.(0);                                     // EXEC-REFINE-17DEC RF30: the logo in the price pane (app/attribution.ts)
     /* QA round 3 (H1): a folded pane is as high as its own title row (a row that wraps, a long note, a touch-sized button)
        plus its margins, never a fixed height the row may overflow */
     const folded = new Map<number, number>();

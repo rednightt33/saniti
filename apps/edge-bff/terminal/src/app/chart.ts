@@ -7,6 +7,7 @@ import { parkHiddenSeries } from '../data/chartTime';
 import { dateFormat } from '../data/intlCache';
 import { attachSmoothNav, drawToolArmed } from './smoothNav';
 import { withRoom as priceRoom } from '../data/priceRoom';
+import { attributionLogo } from './attribution';
 
 export function initChart(ctx: Ctx) {
   const { L, container, SYMBOL, ohlc, lineData, volume, dates, active } = ctx;
@@ -56,6 +57,11 @@ export function initChart(ctx: Ctx) {
     localization: { locale:'en-US' }
   } as any);
   parkHiddenSeries(chart);                                   // ERRORS M423: a hidden indicator leaves no price on an empty axis
+  /* EXEC-REFINE-17DEC RF30 (UD466): the library's attribution logo at the price pane's bottom left, in place of the page's
+     footer (app/attribution.ts: why the page places it); indicators.ts places it again after every layout of the panes */
+  const logo = attributionLogo(chart);
+  ctx.placeLogo = k => logo.place(k);
+  logo.place(0);
 
   /* Auto-fit with headroom: widen the series' own range instead of using scale margins, so the price axis draws labels over
      the full pane height, like the right axis. EXEC-REFINE-17DEC RF28 (UD465 B): the visible candles fill 30 % of the pane

@@ -86,15 +86,12 @@ button{border:0;background:transparent;cursor:pointer;color:inherit}
 .heat-legend{display:flex;align-items:center;gap:6px;font-size:9px;color:#8a98ac;margin-top:8px}
 .heat-legend .grad{flex:1;height:6px;border-radius:3px;background:linear-gradient(90deg,#df454a,#eef1f6,#07835f)}
 @media(max-width:1400px){.mid-row{grid-template-columns:1fr}.side{display:none}}
-.foot{height:28px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:flex-end;padding:0 14px;color:#7b8798;font-size:11px}
-.foot a{color:#64748b;text-decoration:none}
 @media(max-width:900px){
   body{padding:0;background:#fff}
   .shell{width:100%;height:100%;min-height:100%;border:0;border-radius:0;box-shadow:none}
   .tvbar{height:auto;min-height:46px;padding:6px;align-items:flex-start;flex-wrap:wrap}
   .series-tabs{margin-left:0;max-width:100%;overflow:auto}
   .panel{left:8px;right:8px;width:auto;top:98px}
-  .foot{display:none}
 }
 .bottom{border-top:1px solid var(--line);background:#fbfcfe;display:flex;flex-direction:column;min-height:340px;max-height:460px}
 .bottom-tabs{display:flex;align-items:center;gap:2px;padding:8px 14px 0;flex-shrink:0}
@@ -187,8 +184,6 @@ input:where(:not([type=checkbox],[type=radio],[type=range],[type=color],[type=fi
 .catalog button{border-radius:6px;background:var(--surface);border-color:var(--border)}
 .catalog button:hover{background:var(--hover);border-color:var(--border-2)}
 .catalog small{color:var(--text-3)}
-.foot{color:var(--text-3);background:var(--surface);font-size:11px}
-.foot a{color:var(--text-2);text-decoration:underline;text-underline-offset:2px;text-decoration-color:var(--border-2)}
 
 /* side panels */
 .side{background:var(--bg)}
@@ -872,7 +867,7 @@ body{font-variant-numeric:tabular-nums}
    height left between the top and the footer, and the Flow Timeline its ratio (flow.ts). The fixture's 1:1 check
    removes .fit and keeps the reference's fixed 976 px column. */
 html.fit body{padding:0}
-html.fit .shell{width:100%;height:100vh;height:100dvh;min-height:0;border:0;border-radius:0;box-shadow:none;grid-template-rows:minmax(0,1fr) auto}
+html.fit .shell{width:100%;height:100vh;height:100dvh;min-height:0;border:0;border-radius:0;box-shadow:none;grid-template-rows:minmax(0,1fr)}   /* RF30: no footer row */
 html.fit .workspace{min-height:0;grid-template-rows:minmax(0,1fr)}
 html.fit .main-col{height:auto;min-height:0;grid-template-rows:46px minmax(200px,1fr) var(--flow-h)}
 html.fit .main-col.flow-collapsed{grid-template-rows:46px minmax(200px,1fr) auto}
@@ -977,8 +972,12 @@ html.fit .flow-wrap .flow-legend{align-items:center;padding-top:4px}
 .ml-full-btn:hover{background:var(--hover);color:var(--text)}
 .ml-full-btn[aria-pressed="true"]{background:var(--sel);color:var(--text)}
 
-/* full screen (screenshot B): the folded Flow Timeline bar and the footer leave the chart the whole height */
-html.ml-full #flowPanel,html.ml-full .foot{display:none}
+/* full screen (screenshot B): the folded Flow Timeline bar leaves the chart the whole height */
+html.ml-full #flowPanel{display:none}
+/* EXEC-REFINE-17DEC RF30 (UD466): the library's attribution logo at the price pane's bottom left, in place of the footer
+   "Charts by TradingView" (app/attribution.ts): the library's own place, size and colours (light chart: dark mark, white edge) */
+.tv-logo{--fill:#131722;--stroke:#fff;position:absolute;left:10px;bottom:10px;z-index:3;display:block;width:35px;height:19px;margin:0;padding:0;border:0;line-height:0}
+.tv-logo svg{display:block}
 
 /* EXEC-TERMINAL-POPOUT W1 + I2: a panel as a window over the page (src/ui/floatwin.ts, src/app/popout.ts), live */
 .st.has-pop{position:relative}
