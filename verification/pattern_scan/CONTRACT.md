@@ -192,6 +192,17 @@ from memory); claims a day old are deleted.
   exchange day, or a Screen of stale data) makes every other result stale; the same hourly run looks once more and scans
   them again on the same data. The table keeps one finished row per (timeframe, profile, data version, engine); the
   hourly claim is the row with engine `''`.
+- **The worker's sleep and its wake on the page** (the user 2026-12-18: "Pattern Scan saja", the rule UD203 gave Broker
+  P&L): the worker sleeps when idle (Railway Serverless; its `/state` poll pauses after `PATTERN_IDLE_POLL_S`). The
+  page's first request, `GET /stored`, also sends the worker `GET /ready` in the background, at most once a minute
+  (`app/pattern_scan.py` `WARMER`, `warm`; `app/wake.py` `Warmer`): the wake transport starts a sleeping worker, which
+  loads the newest publication as it starts (about 30 s on Railway, 2026-12-18: a 3 s start and a 24 s load), while the
+  person reads the stored results. `/stored` never waits for it, and a refused or failed wake is only logged
+  (`downstream_warm`). The scan and the bars routes ask the worker themselves and do not wake it again. A read that
+  reaches the worker while it starts (the chart's bars the page draws when it opens, a scan's key) is answered 503
+  `SCREENER_NOT_READY` with `Retry-After`; the page keeps it as loading and asks again after the wait while its waits stay
+  under two minutes (`pattern_scan/src/api.ts` `warmRead`, the shared rule `shared/warming.ts`, whose codes of a starting
+  worker are `WARMING` and `SCREENER_NOT_READY`); any other refusal is shown at once.
 
 ## 5. The port (CP57)
 

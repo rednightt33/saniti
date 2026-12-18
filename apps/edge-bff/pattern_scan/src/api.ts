@@ -12,10 +12,12 @@
    A refusal keeps edge-bff's {error: {code, field, message}}: the page shows its message, which names the fix. */
 import { accessText, edge, isAccessRefusal, readError } from '../../shared/edge-session.ts';
 import { issuerLogoSrc, readIssuerLogos } from '../../shared/issuer-logos.ts';
+import { warmDelay } from '../../shared/warming.ts';
 import type { Bars, PatternScanApi, Profile, ScanAnswer, Tf } from './types.ts';
 
 export class PatternScanError extends Error {
-  constructor(public code: string, message: string, public status: number, public field?: string) { super(message) }
+  constructor(public code: string, message: string, public status: number, public field?: string,
+    public retryAfter: number | null = null) { super(message) }
 }
 
 export const BASE = '/api/pattern-scan/v1';
@@ -31,7 +33,7 @@ async function answer<T>(r: Response): Promise<T> {
   // a plan refusal keeps the session and is shown as its message (shared/edge-session.ts)
   const info = readError(r.status, body, r.headers.get('Retry-After')), e = body && typeof body.error === 'object' ? body.error : null;
   if (isAccessRefusal(info)) throw new PatternScanError(info.code, accessText(info) as string, r.status, e?.field);
-  throw new PatternScanError(e?.code || `HTTP_${r.status}`, e?.message || UNAVAILABLE, r.status, e?.field);
+  throw new PatternScanError(e?.code || `HTTP_${r.status}`, e?.message || UNAVAILABLE, r.status, e?.field, info.retryAfter ?? null);
 }
 async function get<T>(url: string): Promise<T> {
   let r: Response;
@@ -63,14 +65,32 @@ export const live: PatternScanApi = {
   },
 };
 
-/** the bars of one stock on one timeframe, read once per page (a failed read is asked again next time) */
-export function cachedBars(api: PatternScanApi): (ticker: string, tf: Tf, from?: string | null) => Promise<Bars> {
+const pause = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
+
+/** a read of the worker kept as loading while the worker starts (the user 2026-12-18: "Pattern Scan saja"; UD203's rule,
+    shared/warming.ts): a 503 SCREENER_NOT_READY or WARMING is asked again after its Retry-After while the waits stay
+    under WARM_WAIT_MS; any other refusal reaches the page at once */
+export async function warmRead<T>(read: () => Promise<T>, sleep: (ms: number) => Promise<void> = pause): Promise<T> {
+  for (let waited = 0; ;) {
+    try { return await read() }
+    catch (e) {
+      const wait = e instanceof PatternScanError ? warmDelay(e.code, e.retryAfter, waited) : null;
+      if (wait === null) throw e;
+      waited += wait;
+      await sleep(wait);
+    }
+  }
+}
+
+/** the bars of one stock on one timeframe, read once per page (a failed read is asked again next time); a worker still
+    starting (asleep when the page opened) is waited for */
+export function cachedBars(api: PatternScanApi, sleep: (ms: number) => Promise<void> = pause): (ticker: string, tf: Tf, from?: string | null) => Promise<Bars> {
   const kept = new Map<string, Promise<Bars>>();
   return (ticker, tf, from = null) => {
     // `from`: the pattern's first bar, so a pattern that starts past the chart's year is drawn whole (the worker reaches
     // back to it); one read per stock, timeframe and start
     const k = `${ticker}|${tf}|${from ?? ''}`;
-    if (!kept.has(k)) kept.set(k, api.bars(ticker, tf, from).catch(e => { kept.delete(k); throw e }));
+    if (!kept.has(k)) kept.set(k, warmRead(() => api.bars(ticker, tf, from), sleep).catch(e => { kept.delete(k); throw e }));
     return kept.get(k) as Promise<Bars>;
   };
 }
@@ -85,7 +105,7 @@ export async function runScan(api: PatternScanApi, timeframes: Tf[], profile: Pr
     progress(a.progress);
     await new Promise(r => setTimeout(r, waitMs));
     if (cancelled()) return null;
-    try { a = await api.poll(a.key) }
+    try { a = await warmRead(() => api.poll(a.key)) }
     catch (e) { if (again && e instanceof PatternScanError && e.status === 404) { again = false; a = await api.scan(timeframes, profile); continue } throw e }
   }
   progress(1);

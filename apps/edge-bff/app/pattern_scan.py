@@ -70,7 +70,7 @@ from fastapi import Depends, Request, Response
 from fastapi.responses import JSONResponse
 from psycopg.types.json import Jsonb
 
-from . import terminal_access
+from . import terminal_access, wake
 from .backtest import CONTROL_TIMEOUT, accepts_gzip, dumps, error_of, loads
 from .config import LIVE
 from .principal import Principal, beta_only
@@ -93,6 +93,10 @@ RELAYED = {'INVALID_INPUT': 422, 'TIMEFRAME_UNAVAILABLE': 400, 'NOT_FOUND': 404,
 # Not derivable: the Retry-After of a SCREENER_NOT_READY that names no wait (the worker loads its publication in seconds
 # to a minute)
 RETRY_SECONDS = 10
+# The user 2026-12-18 ("Pattern Scan saja", UD203's rule for this page): the page's first request (GET /stored) wakes
+# the pattern-worker in the background, at most once a minute (wake.Warmer), so the chart, a Loose screen or a screen of
+# new data does not wait for its start (about 30 s measured on Railway: a 3 s start and the publication's load)
+WARMER = wake.Warmer('pattern-worker')
 # The bars of a frame being loaded: the worker's PATTERN_DEADLINE_MS (20 s proposed, apps/pattern-worker/README.md) plus a
 # control call
 BARS_WAIT_SECONDS = 20 + CONTROL_TIMEOUT
@@ -794,6 +798,18 @@ class PatternScan:
             sent += ok
         return sent
 
+    def warm(self):
+        """Wake the worker in the background when the page opens (WARMER: once a minute at most; its answer or its failure
+        is only logged, downstream_warm). GET /ready without the key: the worker's client starts a sleeping worker (its
+        wake transport), which loads the newest publication as it starts. False without a worker, or within the minute."""
+        if not self.worker:
+            return False
+
+        async def send():
+            return (await self.worker.call('GET', '/ready', key=False)).status
+
+        return WARMER.fire('patterns', send)
+
     # -- the routes --
     def routes(self, app, auth):
         # the guard refuses a page-sent terminal header; these routes read terminal-api's /state only for the data
@@ -823,7 +839,9 @@ class PatternScan:
         @app.get('/api/pattern-scan/v1/stored')
         async def pattern_scan_stored(request: Request, timeframes: str | None = None, profile: str | None = None,
                                       p: Principal = Depends(reader)):
-            """The stored results of the timeframes asked (the newest of each), as they are."""
+            """The stored results of the timeframes asked (the newest of each), as they are. The page's first request:
+            it also wakes the worker in the background (warm), so the next requests that need it find it started."""
+            self.warm()
             tfs = checked_timeframes(timeframes.split(',') if isinstance(timeframes, str) and timeframes else None)
             return await self.stored(request, tfs, checked_profile(profile))
 

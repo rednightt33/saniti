@@ -2,7 +2,8 @@
    the key polled while the worker answers 202 with its progress; a key the worker no longer knows (404 after a restart) is
    posted again once; a newer screen stops the older one's polling. */
 import { describe, expect, it } from 'vitest';
-import { cachedBars, PatternScanError, runScan } from '../src/api.ts';
+import { WARM_WAIT_MS } from '../../shared/warming.ts';
+import { cachedBars, PatternScanError, runScan, warmRead } from '../src/api.ts';
 import type { PatternScanApi, Result, ScanAnswer } from '../src/types.ts';
 
 const result: Result = { profile: 'strict', engine: 'cp-0.1.0', published_at: 'x', timeframes: {}, patterns: [] };
@@ -64,6 +65,48 @@ describe('runScan', () => {
       expect(seen).toEqual(['/api/pattern-scan/v1/stored?timeframes=4h%2C1D&profile=strict']);
       expect(await live.stored(['1D'], 'loose')).toBeNull();
       await expect(live.stored(['1D'], 'strict')).rejects.toThrow('profile is strict or loose.');
+    } finally { globalThis.fetch = was }
+  });
+});
+
+/* The user 2026-12-18 ("Pattern Scan saja"): the worker sleeps when idle and the page's first request wakes it; a read
+   that reaches it while it starts (503 SCREENER_NOT_READY with Retry-After) stays loading and is asked again
+   (shared/warming.ts, UD203's rule), so the chart drawn when the page opens appears once the worker is up. */
+describe('a worker that is starting', () => {
+  const starting = (s = 3) => new PatternScanError('SCREENER_NOT_READY', 'The screener is starting.', 503, undefined, s);
+  const bars = { ticker: 'BETQ', tf: '1D', t: [], o: [], h: [], l: [], c: [], v: [] } as never;
+  it('a starting worker is asked again after its Retry-After, then its answer is the read\'s', async () => {
+    const waits: number[] = [];
+    let n = 0;
+    const read = async () => { n++; if (n <= 2) throw starting(3); return 'ok' };
+    expect(await warmRead(read, async ms => { waits.push(ms) })).toBe('ok');
+    expect(waits).toEqual([3000, 3000]);
+  });
+  it('any other refusal reaches the page at once, and the waits stop at WARM_WAIT_MS', async () => {
+    const waits: number[] = [];
+    await expect(warmRead(async () => { throw new PatternScanError('TIMEFRAME_UNAVAILABLE', 'no 1h', 400) }, async ms => { waits.push(ms) }))
+      .rejects.toThrow('no 1h');
+    expect(waits).toEqual([]);
+    await expect(warmRead(async () => { throw starting(30) }, async ms => { waits.push(ms) })).rejects.toThrow('starting');
+    expect(waits.reduce((a, b) => a + b, 0)).toBe(WARM_WAIT_MS);
+  });
+  it('the chart\'s bars wait for the worker; one read per stock still', async () => {
+    let n = 0;
+    const { api } = fake([]);
+    api.bars = async () => { n++; if (n === 1) throw starting(1); return bars };
+    const get = cachedBars(api, async () => {});
+    expect(await get('BETQ', '1D')).toBe(bars);
+    expect(await get('BETQ', '1D')).toBe(bars);
+    expect(n).toBe(2);
+  });
+  it('the data path keeps the code and the wait of a starting worker', async () => {
+    const { live } = await import('../src/api.ts');
+    const was = globalThis.fetch;
+    globalThis.fetch = (async () => new Response(JSON.stringify({ error: { code: 'SCREENER_NOT_READY', message: 'The screener is starting.' } }),
+      { status: 503, headers: { 'content-type': 'application/json', 'Retry-After': '4' } })) as typeof fetch;
+    try {
+      const e = await live.bars('BETQ', '1D').catch(x => x);
+      expect(e).toBeInstanceOf(PatternScanError); expect(e.code).toBe('SCREENER_NOT_READY'); expect(e.retryAfter).toBe(4);
     } finally { globalThis.fetch = was }
   });
 });

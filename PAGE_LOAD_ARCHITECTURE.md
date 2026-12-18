@@ -61,6 +61,12 @@ answers are not needed for the page's first view (the default period and group a
   `app/terminal_access.py` `WARMING_MAX_S`); the page keeps that read as loading, says the figures are being prepared,
   and asks again after the wait, at most eight times (`shared/warming.ts`, used by both pages); any other refusal is
   shown at once.
+The Pattern Scan page (the user 2026-12-18: "Pattern Scan saja") follows the same rule with the pattern-worker: its
+first request, `GET /api/pattern-scan/v1/stored` (the stored results it shows at once), also sends the worker `GET /ready`
+in the background, at most once a minute (`app/pattern_scan.py` `WARMER`), so its chart and a screen that needs the
+worker find it started; a worker still loading answers 503 `SCREENER_NOT_READY` with `Retry-After`, which the page keeps
+as loading and asks again within the shared two minutes (`shared/warming.ts`, `pattern_scan/src/api.ts` `warmRead`: the
+chart's bars and a scan's key). Measured on Railway 2026-12-18: a 3 s start and a 24 s load of the publication.
 Measured: locally (the worker's bench, 2026-12-11, files served from the same machine) the Broker P&L part loads in
 5.9 s and the Leaderboard part in 4.7 s; on Railway, where the files come from the bucket, the worker's start of
 2026-12-08 (deployment `2828d612`, both parts at once) took 31.1 s and 29.2 s. A sleeping service itself starts in 1-3 s

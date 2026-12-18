@@ -18,6 +18,7 @@ import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import threading
+import time
 from urllib.parse import parse_qs, urlsplit
 
 import psycopg
@@ -99,6 +100,9 @@ class FakeWorker:
                     if self.headers.get('x-terminal-proxy-key') != PROXY or not self.headers.get('x-terminal-proxy-owner'):
                         return self.send(401, {'error': 'proxy_key_rejected'})
                     return self.send(200, worker.state)
+                if url.path == '/ready':                                         # no key, as the worker's server.ts
+                    return (self.send(200, {'ready': True}) if worker.ready else
+                            self.send(503, {'error': {'code': 'SCREENER_NOT_READY', 'message': 'loading'}}, headers={'Retry-After': '1'}))
                 if self.headers.get('x-pattern-worker-key') != KEY:
                     return self.send(401, {'error': {'code': 'UNAUTHORIZED'}})
                 if url.path in worker.answers:
@@ -170,6 +174,7 @@ def worker():
 
 @pytest.fixture(autouse=True)
 def clean(database):
+    pattern_scan.WARMER.last.clear()                 # each test opens the page afresh (one wake a minute)
     with psycopg.connect(database, autocommit=True) as c:
         c.execute('TRUNCATE edge_bff.pattern_scan_results, edge_bff.pattern_scan_events RESTART IDENTITY')
     yield
@@ -274,6 +279,43 @@ def test_no_private_value_or_internal_address_of_terminal_apis_state_reaches_a_p
     assert any(x['path'] == '/api/terminal/v1/state' for x in worker.calls), 'the state was read'
     assert seen[1].json()['result']['timeframes']['1D']['data_version'] == pattern_scan.data_version('1D', PRICE, None)
     assert [r.request.url.path for r in seen if planted in r.text or 'railway.internal' in r.text] == []
+
+
+def ready_calls(worker, count=1, within=3.0):
+    """The worker's GET /ready calls once there are `count` of them, waited for up to `within` seconds (the wake runs in
+    the background)."""
+    end = time.monotonic() + within
+    while True:
+        got = [x for x in worker.calls if x['path'] == '/ready']
+        if len(got) >= count or time.monotonic() > end:
+            return got
+        time.sleep(0.02)
+
+
+def test_opening_the_page_wakes_the_worker_in_the_background_once_a_minute_and_a_failed_wake_never_reaches_the_page(app, worker):
+    """The user 2026-12-18 ("Pattern Scan saja"): the page's first request (GET /stored) wakes the worker (UD203's rule),
+    so its chart and a screen that needs the worker do not wait for the worker's start."""
+    c, path = app, '/api/pattern-scan/v1/stored?timeframes=1D&profile=strict'
+    first = c.get(path)
+    assert first.status_code == 200 and first.json()['state'] == 'none'
+    (sent,) = ready_calls(worker)
+    assert sent['method'] == 'GET' and 'x-pattern-worker-key' not in sent['headers']        # /ready takes no key
+    assert worker.scans() == [] and worker.scans('/v1/pattern-bars') == []                # a wake, not a scan
+    assert c.get(path).json() == first.json()
+    time.sleep(0.2)
+    assert len(ready_calls(worker, 2, 0)) == 1                                                 # within the minute: none
+    # a worker still loading (503) or gone: the page's answer is the same, the wake only logged
+    pattern_scan.WARMER.last.clear()
+    worker.ready = False
+    assert c.get(path).json() == first.json()
+    assert len(ready_calls(worker, 2)) == 2
+    # the scan and the bars do not wake it: they ask the worker themselves
+    pattern_scan.WARMER.last.clear()
+    worker.ready = True
+    c.get('/api/pattern-scan/v1/bars?ticker=AAAA&tf=1D')
+    c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'})
+    time.sleep(0.2)
+    assert len(ready_calls(worker, 3, 0)) == 2
 
 
 def test_stored_answers_the_newest_stored_results_as_they_are_with_their_freshness(app, worker):
@@ -424,6 +466,7 @@ def test_without_a_worker_the_scan_and_bars_are_switched_off_and_the_stored_resu
             if want == 503:
                 assert r.json() == {'error': {'code': 'PATTERN_SCAN_DISABLED', 'message': pattern_scan.MESSAGES['PATTERN_SCAN_DISABLED']}}
         assert c.app.state.pattern_scan.start_loop() is None, 'no loop without a worker'
+        assert c.app.state.pattern_scan.warm() is False, 'nothing to wake without a worker'
         # a result stored by the beta's scan is read here, and answers a screen of the same data without any worker
         result = worker.result('1D', 'strict')
         gz = gzip.compress(json.dumps(result).encode())
