@@ -22,6 +22,8 @@ COPY apps/edge-bff/terminal/src/data/flowRegistry.json ./apps/edge-bff/terminal/
 COPY apps/edge-bff/shared/alert-output-kinds.json ./apps/edge-bff/shared/alert-output-kinds.json
 # the weekly and monthly candles: the Terminal's own rule (aggregateRows)
 COPY apps/edge-bff/terminal/src/data/timeframe.ts ./apps/edge-bff/terminal/src/data/timeframe.ts
+# its bar key (barKey) is read from the shared price-file reader since EXEC-CHART-PATTERNS CP70 B (ERRORS M922)
+COPY apps/edge-bff/shared/price-rows.ts ./apps/edge-bff/shared/price-rows.ts
 COPY apps/edge-bff/shared/broker-entries.ts ./apps/edge-bff/shared/broker-entries.ts
 COPY apps/edge-bff/shared/alert-geometry.ts ./apps/edge-bff/shared/alert-geometry.ts
 COPY apps/backtest-worker/package.json ./apps/backtest-worker/package.json
