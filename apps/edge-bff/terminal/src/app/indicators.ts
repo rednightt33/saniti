@@ -15,7 +15,7 @@ import { A_MARK } from './autoMark';
 import { DEFAULTS, DRAWINGS, F, isN } from '../calc/indicators';
 import { initFlowIndicators } from './flowIndicators';
 import type { Ctx } from './context';
-import { draggable } from './draggable';
+import { floatDialog } from '../ui/floatDialog';
 import * as spec from '../data/specFormat';
 import { $, nfCompact, rupiah, store, visibleBars } from './context';
 import { keyedMarkers } from '../data/chartTime';
@@ -1828,9 +1828,13 @@ export function initIndicators(ctx: Ctx) {
   /* ---- settings dialog (generic: the fields come from the definition) ---- */
   const back: any = document.createElement('div');
   back.className = 'idlg-back'; back.hidden = true; document.body.appendChild(back);
-  let openFor = null;
+  let openFor = null, closeOpen: ((keep: boolean) => void) | null = null;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
   function openSettings(inst) {
+    /* EXEC-REFINE-17DEC RF26: with the page usable behind the floating dialog, another indicator's gear can be pressed while
+       one is open: that press is a click outside (Ok, below), so the open one is applied first; one whose inputs are not
+       valid stays open and the other does not open */
+    if(openFor) { closeOpen?.(true); if(openFor) return }
     const def = inst.def, snap = JSON.stringify({ p:inst.params, s:inst.style }), restore = () => { const o = JSON.parse(snap); inst.params = o.p; inst.style = o.s };
     /* ERRORS M763 (check round agents_20261215-flupdate-r1, A3-01): the dialog's fields read and write the indicator's
        settings as they are NOW: a computation may replace inst.params with a new object (freezeTokens and a growing list's
@@ -1845,7 +1849,7 @@ export function initIndicators(ctx: Ctx) {
        This replaces UD279's "open when the dialog opens" (R7) and widens UD297 (closed on a phone, 2026-12-16) to all
        widths; the fold itself (UD279 A) stays */
     const meanShut = !!def.meaning;
-    back.innerHTML = `<div class="idlg" role="dialog" aria-modal="true" aria-label="${esc(def.name)} settings">
+    back.innerHTML = `<div class="idlg" role="dialog" aria-label="${esc(def.name)} settings">
         <div class="idlg-head"><h2></h2><button class="idlg-x" type="button" aria-label="Close">${XICON}</button></div>
         ${def.reg ? `<p class="idlg-info">${esc(def.reg.info)}</p>${def.reg.note ? `<p class="idlg-note">${esc(def.reg.note)}</p>` : ''}` : ''}
         ${def.meaning ? `<div class="idlg-mean"><button type="button" class="idlg-mean-tog" aria-expanded="${!meanShut}" aria-controls="idlg-mean-box"><span>Arti angka ini</span><small></small><i class="chev" aria-hidden="true"></i></button><div class="idlg-mean-box" id="idlg-mean-box" role="region" aria-label="Arti angka ini" aria-live="polite"${meanShut ? ' hidden' : ''}></div></div>` : ''}
@@ -1853,7 +1857,10 @@ export function initIndicators(ctx: Ctx) {
         <div class="idlg-body"></div>
         <div class="idlg-err" role="alert" hidden></div>
         <div class="idlg-foot"><button class="idlg-btn" type="button" data-act="reset">Reset</button>${PRESETS ? '<button class="idlg-btn" type="button" data-act="preset">Save as preset…</button>' : ''}<span class="sp"></span><button class="idlg-btn" type="button" data-act="cancel">Cancel</button><button class="idlg-btn pri" type="button" data-act="ok">Ok</button></div></div>`;
-    draggable(back.querySelector('.idlg'), back.querySelector('.idlg-head'));   // user 2026-11-01: moved by its header
+    /* EXEC-REFINE-17DEC RF26 (UD463 A): a floating window (ui/floatDialog.ts): moved by its title, the chart behind usable; a
+       plain click outside applies, as Ok (the user 2026-11-08); a press outside while a colour box is open closes the box only
+       (checker S-7) */
+    const unfloat = floatDialog(back, { press:() => cbox.pressOutside(), outside:() => close(true) });
     back.querySelector('h2').textContent = def.name;
     const body = back.querySelector('.idlg-body'), errBox = back.querySelector('.idlg-err'), dlg = back.querySelector('.idlg');
     dlg.classList.toggle('idlg-flow', !!def.flow);
@@ -2165,7 +2172,7 @@ export function initIndicators(ctx: Ctx) {
           Hist.push({ undo:() => set(snap), redo:() => set(after) });
         }
       }
-      back.hidden = true; document.removeEventListener('keydown', onKey, true); openFor = null;
+      back.hidden = true; document.removeEventListener('keydown', onKey, true); openFor = null; closeOpen = null; unfloat();
       /* audit U18: the focus goes back to the gear after Ok too (after the click that closed the dialog has ended) */
       /* the row's buttons are hidden unless the row is hovered or holds the focus: shown for the moment the focus moves in */
       const gear = inst.row.querySelector('[data-act="cfg"]'), had = inst.row.classList.contains('hov');
@@ -2182,14 +2189,12 @@ export function initIndicators(ctx: Ctx) {
         if(e.shiftKey && a === f[0]) { e.preventDefault(); f.at(-1).focus() } else if(!e.shiftKey && a === f.at(-1)) { e.preventDefault(); f[0].focus() }
       }
     };
-    back.onmousedown = (e: any) => cbox.backdropDown(e);
     back.onclick = (e: any) => {
       const t = e.target.closest('[data-tab]'), a = e.target.closest('[data-act]');
       /* user 2026-11-08 (TradingView: "langsung klik di luar box setting tersebut, maka itu sudah langsung apply"; "(4) OK"):
-         a click outside the dialog applies, as Ok; Cancel, × and Esc discard; invalid inputs keep it open with their message */
-      if(cbox.swallowClick(e)) return;                                    // checker S-7: that press closed the colour box only
-      if(e.target === back) close(true);
-      else if(t) { tab = t.dataset.tab; paint() }
+         a click outside the dialog applies, as Ok (floatDialog's `outside` above, RF26); Cancel, × and Esc discard; invalid
+         inputs keep it open with their message */
+      if(t) { tab = t.dataset.tab; paint() }
       else if(e.target.closest('.idlg-x')) close(false);
       else if(a && a.dataset.act === 'ok') close(true);
       else if(a && a.dataset.act === 'cancel') close(false);
@@ -2201,7 +2206,7 @@ export function initIndicators(ctx: Ctx) {
       }
     };
     document.addEventListener('keydown', onKey, true);
-    openFor = inst; back.hidden = false; paint(); paintMeaning();
+    openFor = inst; closeOpen = close; back.hidden = false; paint(); paintMeaning();
     /* EXEC-FL-UPDATE: box A's first broker choice is a first field too (the scope's pill above it stays in view) */
     ([...body.querySelectorAll('input:not([type=checkbox]),select,.fl-btn,.btp-seg button.on,.btp-add')].find((x: any) => x.offsetParent) as any || back.querySelector('.idlg-btn.pri')).focus();
   }

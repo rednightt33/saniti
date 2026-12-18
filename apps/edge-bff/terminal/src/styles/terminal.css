@@ -685,6 +685,11 @@ body{font-variant-numeric:tabular-nums}
 /* indicator settings dialog (generic: built from the indicator's schema) */
 .idlg-back{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:rgba(0,0,0,.28)}
 .idlg-back[hidden]{display:none}
+/* EXEC-REFINE-17DEC RF26 (UD463 A): the settings and alert dialogs float (ui/floatDialog.ts): no grey layer, the pointer passes
+   to the page around the dialog (the chart hovered, zoomed and dragged behind it); a 1 px edge, as the right panel's windows
+   have (.fw), sets the white dialog apart from the white chart */
+.idlg-back.idlg-float{background:none;pointer-events:none}
+.idlg-back.idlg-float > .idlg{pointer-events:auto;border:1px solid var(--border)}
 .idlg{width:min(420px,calc(100vw - 24px));box-sizing:border-box;padding:20px 24px 18px;background:var(--surface);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.28);color:var(--text)}
 .idlg-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .idlg-head h2{margin:0;font-size:18px;font-weight:600}

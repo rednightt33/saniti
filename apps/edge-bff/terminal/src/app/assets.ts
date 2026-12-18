@@ -13,7 +13,7 @@
                   locked to the chart's time range, crosshair and axis widths; its drawings are kept under its ticker */
 import type { Ctx, FilterApi } from './context';
 import { ColorBoxHost } from './colorPicker';
-import { draggable } from './draggable';
+import { floatDialog } from '../ui/floatDialog';
 import { followerEcho } from './crosshairLead';
 import { $, brokerEnd, cls, hasLogos, logoHtml, keyOf, onLogos, rupiah, spin, store } from './context';
 import { countedCandles, cumulativeFrom, fitFlowHead, FLOW_CUMULATIVE_FROM } from './flow';
@@ -278,12 +278,16 @@ export function initAssets(ctx: Ctx) {
   function openSettings(a: Asset) {
     const snap = JSON.stringify(a.opts);
     let tab = 'Inputs';
-    back.innerHTML = `<div class="idlg" role="dialog" aria-modal="true" aria-label="${esc(a.name)} settings">
+    if (!back.hidden) return;                                    // one at a time: its own outside click closes it first (RF26)
+    back.innerHTML = `<div class="idlg" role="dialog" aria-label="${esc(a.name)} settings">
         <div class="idlg-head"><h2></h2><button class="idlg-x" type="button" aria-label="Close">${XICON}</button></div>
         <div class="idlg-tabs" role="tablist">${['Inputs', 'Style', 'Visibility'].map(t => `<button type="button" role="tab" data-tab="${t}">${t}</button>`).join('')}</div>
         <div class="idlg-body"></div>
         <div class="idlg-foot"><select class="idlg-in sm as-defaults" aria-label="Defaults"><option value="" selected disabled>Defaults</option><option value="reset">Reset settings</option><option value="save">Save as default</option></select><span class="sp"></span><button class="idlg-btn" type="button" data-act="cancel">Cancel</button><button class="idlg-btn pri" type="button" data-act="ok">Ok</button></div></div>`;
-    draggable(back.querySelector('.idlg'), back.querySelector('.idlg-head'));   // user 2026-11-01: moved by its header
+    /* EXEC-REFINE-17DEC RF26 (UD463 A): a floating window (ui/floatDialog.ts), moved by its title, the chart behind usable; a
+       plain click outside discards, as a click on its grey layer did; a press outside while a colour box is open closes the box
+       only (checker S-7) */
+    const unfloat = floatDialog(back, { press:() => cbox.pressOutside(), outside:() => close(false) });
     back.querySelector('h2').textContent = `${a.name} · ${a.bond ? 'Yield' : 'IDX'}`;
     const body = back.querySelector('.idlg-body'), dlg = back.querySelector('.idlg');
     const o = a.opts;
@@ -348,7 +352,7 @@ export function initAssets(ctx: Ctx) {
     const close = (keep: boolean) => {
       closeCpop();
       if (!keep && assets.includes(a)) { Object.assign(a.opts, JSON.parse(snap)); apply(a) }
-      save(); back.hidden = true; document.removeEventListener('keydown', onKey, true);
+      save(); back.hidden = true; document.removeEventListener('keydown', onKey, true); unfloat();
       if (assets.includes(a)) (a.row.querySelector('[data-act="cfg"]') as HTMLElement).focus();
     };
     const onKey = (e: any) => {
@@ -357,12 +361,9 @@ export function initAssets(ctx: Ctx) {
       if (document.querySelector('.cs-pop:not([hidden])')) return;
       if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(false) }
     };
-    back.onmousedown = (e: any) => cbox.backdropDown(e);
     back.onclick = (e: any) => {
       const t = e.target.closest('[data-tab]'), act = e.target.closest('[data-act]');
-      if (cbox.swallowClick(e)) return;                                   // checker S-7: that press closed the colour box only
-      if (e.target === back) close(false);
-      else if (t) { tab = t.dataset.tab; paint() }
+      if (t) { tab = t.dataset.tab; paint() }
       else if (e.target.closest('.idlg-x')) close(false);
       else if (act && act.dataset.act === 'ok') close(true);
       else if (act && act.dataset.act === 'cancel') close(false);
