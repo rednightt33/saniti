@@ -9188,8 +9188,10 @@ in its staleness check.
 - **Lesson:** a push that cancels the previous run hides the previous commit's reds; the CI read at the end of a work reads
   the newest full run and names every red, its owner and its fix.
 
-### M926 — screener-worker never slept from 16 Dec 16:14 UTC to 18 Dec 05:50 UTC: a request every 30 s from the Railway host itself (found 2026-12-18 by the user, the memory chart; root cause partly verified; the fix asked, UD455; numbered M923, then M925, and UD452, then UD455, on the session branch until the merges of `main` `828a40f7` and `02e8454b`; the same finding as M925, investigated in parallel by another session: this entry holds the network evidence and the Railway support thread)
+### M926 — screener-worker never slept from 16 Dec 16:14 UTC to 18 Dec 05:50 UTC: a request every 30 s from the Railway host itself (found 2026-12-18 by the user, the memory chart; root cause partly verified; the fix asked, UD455; the same finding as M925, which another session investigated in parallel: this entry holds the network evidence and the Railway support thread)
 
+- **Numbering:** M923, then M925, and UD452, then UD454, on the session branch until the merges of `main` `828a40f7` and
+  `02e8454b`, which had taken those ids (`02e8454b` with M925 and UD454 for the same finding).
 - **Symptom:** the user (2026-12-18, a screenshot of the Railway memory chart): "Hampir tidak pernah tidur. As if screener
   dilakukan non-stop tanpa berhenti." The service's memory never drops to zero after 16 Dec; 1.54 GB held without a break
   from 17 Dec 18:30 to 18 Dec 05:30 UTC.
