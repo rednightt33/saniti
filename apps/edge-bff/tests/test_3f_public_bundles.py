@@ -11,8 +11,9 @@
   gives the lab module a formula marker. Every page is then built there with its own configuration, unchanged. Each
   bundle file of a public build carries every released and preview marker (the plant reached it) and no other, each
   preview list entry with its mark release 'preview' (EXEC-MU-ACCOUNTS "A preview release stage"); each one of a lab
-  build carries every marker; the lab formula is in the lab builds only; and each build names only its own files,
-  under its own base.
+  build carries every marker; the lab formula is in the lab builds of the pages that compute with it only (a lab build of
+  names only, the Alerts page's since ERRORS M841, carries every lab item of the registries it names and no formula);
+  and each build names only its own files, under its own base.
 - With EDGE_TEST_REQUIRE_NODE=1 (CI's edge-bff job builds every page first) a page that is not built, or node and the
   pages' packages missing, fails instead of skipping, so the scan can never pass by having nothing to read (checker B2).
 """
@@ -138,6 +139,13 @@ def copy_of_edge(dest):
     return dest / 'apps' / 'edge-bff'
 
 
+def formula_pages():
+    """The pages whose lab build computes with the lab formulas: their build resolves '@edge-lab' (labAlias), the rule of
+    terminal/tests/lab/public-entries.test.mjs FORMULA_PAGES. Another page's lab build differs from its public one only by
+    the lab items of the registries it names (the Alerts page's, ERRORS M841: "The page computes no figure")."""
+    return sorted(page for page in pages() if 'labAlias(' in (EDGE / page / 'vite.config.ts').read_text())
+
+
 def outputs(edge, page):
     """{'public': folder, 'lab': folder}: where the page's builds went (the Terminal's into static/, the others' into
     the page's dist folders)."""
@@ -204,5 +212,10 @@ def test_the_proof_builds_keep_each_planted_item_where_it_belongs(tmp_path):
             else:
                 labs.append(page)
                 mains = [f for f in (folder / 'assets').glob('index-*.js')]
-                assert len(mains) == 1 and plant['formula'] in mains[0].read_text(), f'{page}: the lab formula is not in the lab build'
-    assert labs == ['backtest', 'terminal'], labs
+                if page in formula_pages():
+                    assert len(mains) == 1 and plant['formula'] in mains[0].read_text(), f'{page}: the lab formula is not in the lab build'
+                else:           # a lab build of names only (ERRORS M841, M894): the lab items, no formula
+                    assert len(mains) == 1 and leaks(files_of(folder), [plant['formula']]) == [], (
+                        f'{page}: a lab build of names only carries the lab formula')
+    assert formula_pages() == ['backtest', 'terminal'], formula_pages()
+    assert labs == ['alerts', 'backtest', 'terminal'], labs

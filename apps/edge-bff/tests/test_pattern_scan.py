@@ -253,6 +253,29 @@ def test_a_screen_scans_each_stale_timeframe_at_the_worker_stores_it_and_then_an
     assert r.json()['result']['timeframes']['4h']['data_version'] == pattern_scan.data_version('4h', PRICE, 'f' * 64)
 
 
+def test_no_private_value_or_internal_address_of_terminal_apis_state_reaches_a_page(app, worker):
+    """ERRORS M852: these routes read terminal-api's /state for the data versions only (terminal_access.guard with
+    relays=False, so tests/test_decisions_small.py's relay walk leaves them out): the private values and the internal
+    address planted into /state, at the top and nested, reach no answer of any route, while the state is read and used."""
+    planted, internal = 'planted-private-value-0123456789', 'http://terminal-api.railway.internal:8080/api/terminal/v1/state'
+    state = publication()
+    state.update(api_key=planted, where=internal)
+    state['xsection']['price'].update(token=planted, note=internal)
+    worker.state = state
+    c, seen = app, []
+    worker.running = True
+    first = c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'})
+    worker.running = False
+    seen += [first, c.get(f'/api/pattern-scan/v1/scan/{first.json()["key"]}', headers={'Accept-Encoding': 'gzip'}),
+             c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'}),
+             c.get('/api/pattern-scan/v1/stored?timeframes=1D&profile=strict'),
+             c.get('/api/pattern-scan/v1/bars?ticker=AAAA&tf=1D')]
+    assert [r.status_code for r in seen] == [202, 200, 200, 200, 200], [r.text for r in seen]
+    assert any(x['path'] == '/api/terminal/v1/state' for x in worker.calls), 'the state was read'
+    assert seen[1].json()['result']['timeframes']['1D']['data_version'] == pattern_scan.data_version('1D', PRICE, None)
+    assert [r.request.url.path for r in seen if planted in r.text or 'railway.internal' in r.text] == []
+
+
 def test_stored_answers_the_newest_stored_results_as_they_are_with_their_freshness(app, worker):
     c = app
     r = c.get('/api/pattern-scan/v1/stored?timeframes=1D,4h&profile=strict')

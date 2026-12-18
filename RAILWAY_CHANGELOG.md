@@ -1,5 +1,71 @@
 # Railway changelog
 
+## 2026-12-18 — EXEC-REFINE-17DEC and EXEC-FEATURE-ADD-17DEC, the user's answers UD433-UD442 and six CI reds: the beta (`edge-bff`) on `05453e2b`
+
+- **The user's words (2026-12-18):** answering UD433-UD442 and the six reds of CI ("kamu perbaiki"), the deploy "setelah item
+  yang saya remark dijalankan dan sync done dilakukan", then "Jalankan diatas".
+- **Sync:** `origin/main` had moved to `cb4bede0` (EXEC-CHART-PATTERNS: M852 (3)-(5), pattern-worker connected; the beta on
+  `5b6ab40d`, edge-bff `26051504`, recorded by that session). Merged into the session branch (`05453e2b`): conflicts kept
+  both sides; the relay walk takes main's fix (M852 (5), `relays=False`), I68's alert kind stays `none` (ERRORS M893).
+  Before the push: the beta `/version` `5b6ab40d`, the live site `6c739f7f`; nothing WAITING or BUILDING (pattern-worker's
+  `ed0c86d2` on `cb4bede0`, 03:01 UTC, SLEEPING: not this session's, not in this changelog before). Tests on the merged
+  result: edge-bff 127 passed on a disposable Postgres (relay walk, Pattern Scan, tab states, alert kinds, terminal access,
+  lab tabs, releases, live switch); alert-worker 39; records 28; earlier on the same content: Terminal vitest 1816, look_check11
+  and multichart_sync_check PASS, page suites and look checks (Sector, Corporate Actions 77/77, Broker P&L 158/158).
+- **Order:** `main` `cb4bede0` → `05453e2b` (fast-forward): **`edge-bff` (the beta) `5840fb24`** SUCCESS 04:32 UTC (rollback:
+  `26051504` on `5b6ab40d`). Every other service unchanged: no watch path of screener-worker or pattern-worker touched;
+  alert-worker (a test file only) is not GitHub-connected.
+- **Checks (after):** the beta `/version` `05453e2b`, `/ready` 200, the served `edge-session.js` and `edge-workspace.js` equal
+  to the commit; the live site `/version` `6c739f7f` (unchanged). Not checked from the session: the pages signed in as the
+  admin.
+
+## 2026-12-18 — EXEC-CHART-PATTERNS: the beta (`edge-bff`) on `5b6ab40d`, connected to `pattern-worker` (PATTERN_WORKER_URL / PATTERN_WORKER_KEY); the CI fixes of ERRORS M852 (3)-(5)
+
+- **The user's words (2026-12-18):** "Hubungkan beta sekarang", answering the question that named the push of `main` with the
+  three CI fixes and the two edge-bff variables, one beta deploy, the live site unchanged.
+- **Sync:** `main` `2ea6301c` (records of another session's beta deploy of `0f5d9ee7`), contained in the session branch;
+  the beta `/version` `0f5d9ee7` (`0da25edd`), the live site `6c739f7f`; nothing WAITING or BUILDING. Tests of the content
+  (the same code as the branch's last test run): edge-bff 165 (Pattern Scan, the relay walk, terminal access, tab states,
+  alert kinds, plan catalog, guest, lab tabs, live switch, releases, deploy records, plan rights, the page), records 25,
+  the guide's pointers.
+- **Order:**
+  1. **edge-bff variables** (names and a reference only, set without a redeploy): `PATTERN_WORKER_URL`
+     `http://pattern-worker.railway.internal:8080`, `PATTERN_WORKER_KEY` `${{pattern-worker.PATTERN_WORKER_KEY}}`. Read
+     back: the key resolves to the worker's (equal fingerprints, never printed; 50 letters and digits, the rule is 32 or more).
+  2. **`main` `2ea6301c` → `5b6ab40d`** (fast-forward): **`edge-bff` (the beta) `26051504`** SUCCESS 02:39 UTC (rollback
+     `0da25edd` on `0f5d9ee7`, and remove the two variables). Every other service SKIPPED (pattern-worker's watch paths
+     unchanged).
+- **Checks (after):** the beta `/version` `5b6ab40d`. The hourly scan started with the deploy (CP56): the worker resumed its
+  poll and scanned Strict on the publication of 2026-12-18 00:41 UTC: 1D 38 s (837 of 862 stocks scanned, 25 stale skipped,
+  5,480 rows), 4h 126 s (5,782 rows), 1h 219 s (3,333 rows); edge-bff read each result (200) and logged no warning (stored).
+  The live site `/version` `6c739f7f` (unchanged; no variable there). Not checked from the session: the page signed in as
+  the admin.
+- **Still open:** the worker's settings (healthcheck `/ready`, restart ALWAYS, App Sleeping, 2 GB) are the user's;
+  `PATTERN_SCAN_EVENT_URL` / `_KEY` stay unset until the alert session's consumer exists (the events are kept).
+
+## 2026-12-18 — EXEC-CHART-PATTERNS CP55 B: the service `pattern-worker` created by the user and running (`aea2a62e`); edge-bff not yet connected
+
+- **The user's action (2026-12-18, ERRORS M514: creating a service and connecting it to GitHub is the user's own):** service
+  `pattern-worker` (`e4ded0c1-51d3-4fc6-a753-a272ad47a79a`, environment dev) from GitHub `rednightt33/saniti`, branch
+  `main`, root `/`, Dockerfile `apps/pattern-worker/Dockerfile`, Wait for CI off, the 13 watch paths of
+  `.railway/railway.ts` `patternWorker` (read back: equal); the variables the user set with the agent's step-by-step
+  (names only): `PORT`, `PATTERN_WORKER_KEY` (a secret of the user's, never shown), `TERMINAL_URL`, `TERMINAL_PROXY_KEY`
+  (`${{terminal-api.TERMINAL_SERVICE_KEY_SCREENER_WORKER}}`, CP59 A), `PATTERN_FILE_ORIGIN`, `PATTERN_MAX_FILE_BYTES`,
+  `PATTERN_MAX_INFLATED_BYTES`, `PATTERN_MAX_REFRESH_BYTES` (references to the screener-worker's `SCREENER_*` of the same
+  meaning), `PATTERN_THREADS` 2, `PATTERN_THREAD_HEAP_MB` 512, `PATTERN_CACHE_DIR`, `PATTERN_CACHE_DIR_BYTES`,
+  `PATTERN_DOWNLOAD_CONCURRENCY`, `PATTERN_DOWNLOAD_RETRIES`, `PATTERN_RETRY_BASE_MS`, `PATTERN_HTTP_TIMEOUT_MS`,
+  `PATTERN_DEADLINE_MS`, `PATTERN_SCANS_KEEP`, `PATTERN_MAX_REQUEST_BYTES` (the README's proposed values).
+- **Deployments:** `d1d16d74` (created with the service, before the variables) logged `PATTERN_WORKER_KEY is required.`
+  and restarted until it was replaced; **`aea2a62e` SUCCESS** on `2ea6301c` (02:32 UTC). Its log: `start` (port 8080, 2
+  threads, the limits as set, engine `ea2d18ae463ca3d7`, chart patterns `cp-0.1.0`); `refresh` and `swap` at 02:33:27 (the
+  publication of 2026-12-18 00:41 UTC: 951 tickers, 862 stocks, 1,494,295 bars, the three data versions; 32 s; RSS 442 MB):
+  terminal-api granted its files to the screener-worker's key.
+- **Not yet as declared** (read back with get-service-config): no healthcheck (`/ready`, 300 s), restart policy, App
+  Sleeping or 2 GB memory limit: the user's settings, next. `railway config pull` after them.
+- **Not changed:** edge-bff (the beta) has no `PATTERN_WORKER_URL` / `PATTERN_WORKER_KEY` yet, so the Pattern Scan page
+  still answers 503 `PATTERN_SCAN_DISABLED` and the hourly loop does not start; setting them redeploys the beta (asked).
+  The live site unchanged.
+
 ## 2026-12-17 — EXEC-REFINE-17DEC and EXEC-FEATURE-ADD-17DEC: the beta (`edge-bff`) on `0f5d9ee7` (RF1-RF25, FA1-FA6, the user's UD421-UD432 decisions, the 1:1 check with the agreed mockups)
 
 - **The user's words (2026-12-17):** "Ok push", answering the question that named the push of `main` to `0f5d9ee75` (106
@@ -39,6 +105,41 @@
   the served shell the centred Monitor glyph and the toast's data line. The live site stays `6c739f7f`. Not checked from the
   session: the pages as the signed-in admin, a real firing's toast and email.
 - **Rollback:** redeploy `9c1edf97` (`6e24ba60`) on `edge-bff`.
+
+## 2026-12-17 — EXEC-CHART-PATTERNS: the beta (`edge-bff`) on `6e24ba60` (F3 Pattern Scan as a lab tab, F4 I68 in the Terminal only, CP53 B lab tabs, CP55 B the pattern-worker's code, CP56-CP61); backtest-worker uploaded; migrations 020 and 021
+
+- **The user's words (2026-12-17):** "Siapkan deploy ke beta, lakukan sync terlebih dahulu.", then "Oke, sync to main
+  dulu." and, asked whether only `main` or the four steps (the M340 check, the backtest-worker upload, migrations 020 and
+  021, the push of `main`), "4 langkah sekaligus.". Before it: the visual check against the agreed mockups (Pattern Scan
+  v8 at 1384 and 390 px, the Terminal I68 mockup v2) that the user asked for.
+- **Sync:** `origin/main` `fd7e8b76` merged into the session branch (`c8559387`, EXEC-TERMINAL-ALERTS A7-A9 kept with
+  this work); the beta `/version` `28d6f79c`, the live site `6c739f7f`; nothing WAITING or BUILDING. Tests of the merged
+  result: edge-bff (lab tabs, live switch, releases, Pattern Scan backend and page, alerts, route table, plan rights,
+  deploy records), scripts/tests (ledger, record status, known slop, railway.ts patterns, access matrix, generated
+  files), pattern-worker 19/19, screener-worker (patterns, config, version, image, pointers), alert-worker 37/37,
+  backtest-worker with the look-ahead gate (only the heap test red, as on `main`), the Terminal's vitest, tsc of four
+  apps, the image imports of four workers.
+- **Order:**
+  1. **M340:** `scripts/restart_postgres.py` (check mode): no user run (edge jobs 0, orc turns 0).
+  2. **backtest-worker `24450fde`** SUCCESS 18:00 UTC: CLI upload (`railway up --path-as-root`) of `git archive c82063e4`
+     of the paths its Dockerfile copies; its start log `engine_version="018b65f978611638"
+     registry_version="e2869279eca9c5a2"`, the tripwire's record (`backtest_worker_baseline.json`). Rollback: `7e6d3327`.
+  3. **Migrations 20261217_020 and 20261217_021** (DATABASE_CHANGELOG.md this date): jobs `c4a1a552` (DRYRUN) and
+     `a56c7953` (APPLY) on orc-test-runner, `JOB_EXIT 0`, the variable removed.
+  4. **`main` `fd7e8b76` → `6e24ba60`** (fast-forward, 18:03 UTC): **`edge-bff` (the beta) `9c1edf97`** SUCCESS (rollback
+     `e4ae0aa5` on `28d6f79c`), **screener-worker `6bf853cc`** SUCCESS (its image copies `chartpatterns/src`; rollback
+     `2509c055`). SKIPPED: every other GitHub-connected service.
+- **Checks (after):** the beta `/version` `6e24ba60`, `/ready` ready, `/terminal` and `/alerts` 200; without a session
+  `/pattern_scan` and `/pattern_scan-app/` 404 (the lab tab is handed only to the admin on the beta) and
+  `/api/pattern-scan/v1/stored` 401. The live site `/version` `6c739f7f` (unchanged), its `/pattern_scan`,
+  `/pattern_scan-app/` and `/api/pattern-scan/v1/stored` 404. Not checked from the session: the page signed in as the
+  admin (the owner's login).
+- **Not changed:** edge-bff-live, terminal-api, terminal-api-live, alert-worker; no variable. **pattern-worker does not
+  exist yet:** creating it is the user's own action (ERRORS M514, fields in `apps/pattern-worker/README.md`); until it
+  runs and the beta has `PATTERN_WORKER_URL` / `PATTERN_WORKER_KEY` (a deploy, asked separately), the Pattern Scan page
+  shows edge-bff's 503 `PATTERN_SCAN_DISABLED` message and the hourly loop does not start
+  (`app/pattern_scan.py` `start_loop`). `.railway/railway.ts` screener-worker watch
+  paths (`chartpatterns/src`) are declared, not applied.
 
 ## 2026-12-17 — EXEC-TERMINAL-ALERTS M2: the beta (`edge-bff`) on `28d6f79c` (A7 live list prices and logos, A8 the Alerts page and the alert notifications, A9 the documents); migration 013
 

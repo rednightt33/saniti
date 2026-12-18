@@ -4,7 +4,11 @@ canonical layer; the pages that @import the layer read them from their copy (the
 carries the block as the system writes it. A page names a token from the sector's name and holds no list of sectors
 (sector/src/sector-colors.ts, overview/src/model.ts sectorColor); the browser steps are sector/tests/look/refine17.mjs.
 UD421 "B" (the user 2026-12-17): in the dark theme Infrastructures, Properties and Industrials take a lighter variant, the
-light theme unchanged; every one of the eleven reads at least 3:1 (WCAG 1.4.11, a line or a dot) on the dark surfaces."""
+light theme unchanged; every one of the eleven reads at least 3:1 (WCAG 1.4.11, a line or a dot) on the dark surfaces.
+UD434 "B" (the user 2026-12-18): Technology (#4f46e5: 3.00:1 on the dark --surface, 2.88:1 on --surface-2, a hovered or
+alternate row) takes a dark variant too, #818cf8, in the same dark block; the light theme unchanged. The 3:1 is measured on
+every dark surface a sector's line, dot or swatch sits on: the page (--bg), a card or window (--surface), an alternate or
+hovered row (--surface-2, --hover) and a selected row (--sel)."""
 import re
 from pathlib import Path
 
@@ -14,6 +18,9 @@ UD419 = {'financials': '#0070f3', 'infrastructures': '#17348c', 'properties-real
          'consumer-cyclicals': '#d6409f', 'basic-materials': '#a16207', 'consumer-non-cyclicals': '#65a30d', 'healthcare': '#0891b2',
          'industrials': '#475569', 'technology': '#4f46e5', 'transportation-logistic': '#e8590c'}
 UD421 = {'infrastructures': '#7d9bff', 'properties-real-estate': '#bf7af0', 'industrials': '#94a3b8'}
+UD434 = {'technology': '#818cf8'}
+DARK = {**UD421, **UD434}
+SURFACES = ('bg', 'surface', 'surface-2', 'hover', 'sel')
 SPEC = SYSTEM.parent / 'spec-v1.2.css'
 DARK_SEL = ':root.dark,:root[data-theme="dark"]{--sec-'
 
@@ -40,11 +47,12 @@ def contrast(a, b):
 
 
 def dark_surfaces():
-    """the dark theme's --surface (cards, windows) and --bg (the page) as spec v1.2 writes them"""
+    """the dark theme's surfaces as spec v1.2 writes them: --bg (the page), --surface (cards, windows), --surface-2 (an
+    alternate or hovered row, a track), --hover (a row under the pointer) and --sel (a selected row)"""
     css = SPEC.read_text()
     i = css.index(':root.dark,:root[data-theme="dark"]{')
     blk = css[i:css.index('}', i)]
-    return {k: v for k, v in re.findall(r'--(surface|bg):(#[0-9a-f]{6})', blk)}
+    return {k: v for k, v in re.findall(r'--(surface-2|surface|bg|hover|sel):(#[0-9a-f]{6})', blk)}
 
 
 def test_the_system_holds_the_eleven_approved_colours():
@@ -66,13 +74,13 @@ def test_the_pages_name_the_token_from_the_name_and_hold_no_list():
     # no page code writes a sector's colour itself (a picked stock's colour may not take one either: it would read as that sector)
     for p in list((EDGE / 'sector/src').rglob('*.ts')) + list((EDGE / 'overview/src').rglob('*.ts')):
         text = p.read_text().lower()
-        for hexv in [*UD419.values(), *UD421.values()]:
+        for hexv in [*UD419.values(), *DARK.values()]:
             assert hexv not in text, f'{p.relative_to(EDGE)} writes {hexv}'
 
 
-def test_the_dark_theme_gives_three_sectors_their_lighter_variant():
+def test_the_dark_theme_gives_four_sectors_their_lighter_variant():
     css = SYSTEM.read_text()
-    assert dict(re.findall(r'--sec-([a-z-]+):(#[0-9a-f]{6})', dark_block(css))) == UD421
+    assert dict(re.findall(r'--sec-([a-z-]+):(#[0-9a-f]{6})', dark_block(css))) == DARK
     # the block follows the light one, so it wins in the dark theme (same layer, a more specific selector)
     assert css.index(DARK_SEL) > css.index(':root{--sec-financials:')
 
@@ -87,9 +95,14 @@ def test_every_sector_reads_at_least_3_to_1_on_the_dark_surfaces():
     css = SYSTEM.read_text()
     dark = {**dict(re.findall(r'--sec-([a-z-]+):(#[0-9a-f]{6})', block(css))), **dict(re.findall(r'--sec-([a-z-]+):(#[0-9a-f]{6})', dark_block(css)))}
     surf = dark_surfaces()
-    assert set(surf) == {'surface', 'bg'} and surf['surface'] == '#111111'
+    assert set(surf) == set(SURFACES) and surf['surface'] == '#111111' and surf['surface-2'] == '#161616', surf
     low = {f'{k} on --{s}': round(contrast(v, c), 2) for k, v in dark.items() for s, c in surf.items() if contrast(v, c) < 3}
     assert not low, low
     # the three UD421 names read under 3:1 with their light colour (why they have a dark variant) and well over it now
     for k in UD421:
         assert contrast(UD419[k], surf['surface']) < 3 <= 6 < contrast(UD421[k], surf['surface']), k
+    # UD434: Technology read 3.00:1 on --surface and under 3:1 on a hovered row; its dark variant reads 6:1 or more on --surface
+    # and over 5:1 on every dark surface
+    t = 'technology'
+    assert contrast(UD419[t], surf['surface-2']) < 3 and contrast(UD419[t], surf['hover']) < 3, t
+    assert contrast(UD434[t], surf['surface']) > 6 and min(contrast(UD434[t], c) for c in surf.values()) > 5, t

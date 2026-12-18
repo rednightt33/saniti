@@ -34091,6 +34091,60 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M851; EXEC.md EXEC-TERMINAL-ALERTS, UD345"
   },
   {
+   "key": "errors/M852-3",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Tab lab: hak teaser",
+   "run": "",
+   "finding_id": "M852-3",
+   "title": "Pattern Scan, a lab tab, had no teaser flag that the tab-state test asks of every tab",
+   "finding": "ERRORS M852 (3): on main 6e24ba60, tests/test_tab_states.py::test_every_tab_with_a_view_has_a_teaser_and_a_teaser_is_held_only_where_nothing_else_is failed with AssertionError: pattern_scan (pattern_scan.view from migration 20261217_021, no pattern_scan.teaser).",
+   "errors": [
+    "M852"
+   ],
+   "fix_commits": [
+    "a1889131"
+   ],
+   "fix_note": "apps/edge-bff/tests/test_tab_states.py: the teaser flag asked of released tabs; no plan holds a lab tab's teaser; LIVE_PROMOTION.md section 3: a lab tab's release adds <tab>.teaser",
+   "runs_on": "beta",
+   "author_test": "By its author only: test_tab_states, test_plan_catalog, test_lab_tabs, test_live_switch, test_guest, test_plan_rights_snapshot 64 passed on a local test database",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run test_tab_states on main; check that a released tab without a teaser still fails it and that a plan holding a lab tab's teaser fails it; check the release steps of LIVE_PROMOTION.md section 3 name the teaser.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M852",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M852-4",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Alert: jenis output I68",
+   "run": "",
+   "finding_id": "M852-4",
+   "title": "I68's two outputs had no alert kind, which test_alert_output_kinds asks of every indicator output",
+   "finding": "ERRORS M852 (4): on the merged code of main 6e24ba60, tests/test_alert_output_kinds.py::test_every_indicator_output_has_a_known_kind_and_no_key_is_stale failed: \"I68 outputs without an alert kind: ['breakout_up', 'breakout_down']\".",
+   "errors": [
+    "M852"
+   ],
+   "fix_commits": [
+    "bb234cdf"
+   ],
+   "fix_note": "apps/edge-bff/shared/alert-output-kinds.json: I68 breakout_up and breakout_down are event. Superseded in the merge of 2026-12-18 (ERRORS M893, errors/M893): both outputs are none, since the alert-worker refuses an I68 condition (UNKNOWN_INDICATOR); an alert on I68 waits for UD451",
+   "runs_on": "beta",
+   "author_test": "By its author only: test_alert_output_kinds 3 passed; terminal npx vitest run tests/alert 5 passed",
+   "status": "obsolete",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta as the admin: the Terminal's alert dialog on I68 offers 'Appears' for both outputs; a public build of the Terminal holds no I68 kind; test_alert_output_kinds on main.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M852",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "run": "",
    "open_row": "",
    "recheck": [],
@@ -35252,6 +35306,338 @@
    "fix_note": "invWindow.css/ts: segments, heads, investor list, Add list as the mockup, a neutral dash for a broker not on the chart; leaderboard tile side padding 10 px and the words after the figure dropped under 153 px",
    "author_test": "comparison scripts (scratchpad parity/: side by side, computed styles, 25 interactions); look_check11 PASS; Leaderboard check 51/51, refine17 11/11",
    "evidence": "ERRORS_AND_SOLUTIONS.md M899"
+  },
+  {
+   "key": "errors/M852-5",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: rute dan data terminal-api",
+   "run": "",
+   "finding_id": "M852-5",
+   "title": "The relay walk of test_decisions_small could not reach the Pattern Scan routes (guarded, but not relaying terminal-api)",
+   "finding": "ERRORS M852 (5): on the merged code of main 6e24ba60, tests/test_decisions_small.py::test_no_private_key_or_internal_address_of_terminal_api_reaches_a_page and test_the_walk_finds_a_relay_without_the_filter failed: \"/api/pattern-scan/v1/scan: add the family v1 to FAMILY_SAMPLE\".",
+   "errors": [
+    "M852"
+   ],
+   "fix_commits": [
+    "b480d92e"
+   ],
+   "fix_note": "app/terminal_access.py guard(base, relays=True); app/pattern_scan.py relays=False; tests/test_decisions_small.py walks relaying routes only; tests/test_pattern_scan.py plants private values into /state and finds none in the four routes' answers; verification/pattern_scan/CONTRACT.md",
+   "runs_on": "beta",
+   "author_test": "By its author only: test_pattern_scan, test_decisions_small, test_terminal_access 56 passed on a local test database",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Check that every route whose answer carries terminal-api's data still relays (relays=True) and is walked; that a Pattern Scan answer can carry nothing of /state (read pattern_scan.py's use of read_state); that a page-sent terminal header is still refused on the Pattern Scan routes (400).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M852",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M874"
+   ],
+   "fix_commits": [
+    "85d1c5c49",
+    "2590b713e",
+    "ca348eb10",
+    "6f114db6b",
+    "2439340de",
+    "21e52fe31",
+    "9e5914c6b"
+   ],
+   "key": "errors/M874",
+   "finding_id": "M874",
+   "area": "Sector Analysis: kata \"Clicked\" di legenda Rank change pada layar sentuh",
+   "title": "The Sector Rank change legend wrote a mouse word outside tap()",
+   "finding": "CI red on main 2ea6301c: tests/test_touch_words.py found \"Clicked: thicker, in the sector's colour\" written in sector/src/xv-rs.ts:115, not through tap() of shared/touch-words.ts.",
+   "recheck_action": "Open the Rank change window on a touch screen and with a mouse: \"Tapped\" and \"Clicked\" each where it belongs; grep the windows built by EXEC-REFINE-17DEC for other mouse words outside tap().",
+   "fix_note": "85d1c5c49 the Sector legend word; the six other reds by FIX-CI (M893, M894)",
+   "author_test": "tests/test_touch_words.py 2 passed; sector vitest 172",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M874"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M875"
+   ],
+   "fix_commits": [
+    "80085f6fc"
+   ],
+   "key": "errors/M875",
+   "finding_id": "M875",
+   "area": "Tab workspace: nomor tab unik di semua jendela",
+   "title": "Workspace tab ids repeated across windows and after a reload",
+   "finding": "Two EDGE windows gave their new Terminal tabs the same id (t4) and their chart settings mixed after a reload; a closed last tab's id came back after a reload with its settings.",
+   "recheck_action": "Two EDGE windows open at once, each opening new Terminal tabs: different ids, settings not mixed after reloads; a saved workspace with old ids (t1, t2) restores with its settings; a closed tab's settings never reach a new tab.",
+   "fix_note": "randomTabId",
+   "author_test": "workspace-tabs.test.ts (8 new, red on the base); multichart_sync_check path 8",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M875; verification/refine17/follow2-t.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M876"
+   ],
+   "fix_commits": [
+    "80085f6fc",
+    "d5b6a280a"
+   ],
+   "key": "errors/M876",
+   "finding_id": "M876",
+   "area": "Tab workspace: tab duplikat membawa setelan asalnya",
+   "title": "A duplicated tab opened on the shared settings",
+   "finding": "A duplicated Terminal tab showed the shared chart 2-4 settings and the arrangement written last, not its source's.",
+   "recheck_action": "Duplicate a Terminal tab whose charts 2-4 and arrangement differ from the shared ones: the copy shows the source's; change either, the other keeps its own after reloads; several tabs duplicated at once; a copy moved to another page and back.",
+   "fix_note": "Tab.from, data-from, cell.ts handOver",
+   "author_test": "multichart_sync.test.ts; multichart_sync_check path 8 (red on the base)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M876; verification/refine17/follow2-t.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M877"
+   ],
+   "fix_commits": [
+    "80085f6fc"
+   ],
+   "key": "errors/M877",
+   "finding_id": "M877",
+   "area": "Terminal multi-chart: susunan tab ditulis saat pertama dibuka",
+   "title": "A tab with no own ml.grid entry followed the tab written last",
+   "finding": "A tab that never changed its arrangement had no own ml.grid entry: after another tab wrote, its reload and any copy of it showed the other tab's arrangement.",
+   "recheck_action": "Open tab A (2 charts, unchanged), set tab B to 3 charts, reload A and duplicate A: both show 2 charts.",
+   "fix_note": "setRights keep(false), writeGrid top=false",
+   "author_test": "multichart_sync.test.ts; path 8",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M877"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M885"
+   ],
+   "fix_commits": [
+    "a1c6c13a5"
+   ],
+   "key": "errors/M885",
+   "finding_id": "M885",
+   "area": "Corporate Actions: kepala panel History satu baris",
+   "title": "History head broke onto two lines",
+   "finding": "The probe's KS-36 control-group-split on the History head at 1184-1248 px; the head 65 px tall at 1,181-1,248 px, and with a two-digit count at every width with the panel beside the table.",
+   "recheck_action": "The History head at every page width 1152-1536 px, light and dark, counts of 1-4 digits and the loading count: one line; the switch's full names read aloud; the fold rail unchanged.",
+   "fix_note": "",
+   "author_test": "corp_actions look check 77/77 (3 new UD436 steps)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M885; verification/refine17/follow2-p.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M898"
+   ],
+   "fix_commits": [
+    "0cdf943c0"
+   ],
+   "key": "errors/M898",
+   "finding_id": "M898",
+   "area": "Broker P&L: tabel Stocks baris utuh",
+   "title": "Stocks table cut its last row",
+   "finding": "The Broker P&L page's Stocks table box ended inside a row: 10 px at 1152 px in the fixture; with the beta's 849 stocks at every size (15 px at 1440 x 900 with scrollbars, 4 px on a 390 px phone).",
+   "recheck_action": "The Stocks table at 1152-1536 px and the phones, light and dark, scrollbars hidden and shown, with many rows: whole rows at rest, at the end of the scroll, after sort, filter, resize and the row toggled; the timing budgets kept.",
+   "fix_note": "fitTable through fitList windowed form",
+   "author_test": "broker_pnl look check 158/158 (29 new UD441 steps); timing guards",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M898; verification/refine17/follow2-p.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "5591bfb53"
+   ],
+   "key": "feature/refine17-ud433",
+   "finding_id": "UD433",
+   "area": "Sector Analysis: kartu Rotation map berwarna sektor",
+   "title": "Rotation map card: chosen sectors in their sector colour",
+   "finding": "UD433 B: the card's chosen sectors' heads, tails and weekly points in their sector colour, as the window; quadrant tints and unchosen sectors as before; one rule (rotFill) for card and window; the click model unchanged.",
+   "recheck_action": "Choose one and several sectors on the Rotation map card and its window, light and dark: same colours on both; quadrant tints unchanged.",
+   "fix_note": "",
+   "author_test": "sector zoom_hover 13/13 (UD288 B comparison updated), refine17 16/16, windows 16/16",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC UD433; verification/refine17/follow2-p.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "25f4eadcc"
+   ],
+   "key": "feature/refine17-ud434",
+   "finding_id": "UD434",
+   "area": "Warna sektor Technology di mode gelap",
+   "title": "Technology dark variant",
+   "finding": "UD434 B: in dark mode Technology #818cf8 (6.3:1 on the dark surface, over 5:1 on hovered and selected rows), light unchanged; every copy of the canonical layer and the Overview hold the same dark block.",
+   "recheck_action": "Sector Analysis and the Overview in dark: Technology's lines and swatches in #818cf8; every canonical copy equal.",
+   "fix_note": "",
+   "author_test": "test_sector_colors.py (every sector 3:1 on five dark surfaces)",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC UD434; verification/refine17/follow2-p.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "80085f6fc",
+    "d5b6a280a"
+   ],
+   "key": "feature/refine17-ud439",
+   "finding_id": "UD439",
+   "area": "Tab workspace: duplikat menyalin setelan",
+   "title": "A duplicated tab starts from its source tab",
+   "finding": "UD439 B: a duplicated workspace tab starts its charts 2-4 and arrangement from its source tab; after that each keeps its own.",
+   "recheck_action": "See errors/M876; also a copy of a copy before it loaded, a Screener tab duplicated (no effect, no error).",
+   "fix_note": "",
+   "author_test": "multichart_sync_check path 8",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC UD439; verification/refine17/follow2-t.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "b6f008f42",
+    "1884cfbf0"
+   ],
+   "key": "feature/refine17-ud442",
+   "finding_id": "UD442",
+   "area": "Terminal: tombol kepala jendela Broker inventory",
+   "title": "The window head as the mockup: Pop in and Close",
+   "finding": "UD442 B: the Broker inventory window's head has the final mockup's two buttons, Pop in (back into the right panel) and Close, no pin; a window pinned before opens unpinned; every other Terminal window keeps pin, Back to panel and close.",
+   "recheck_action": "Open the window: Pop in and Close only, icons centred at rest and hovered; Pop in returns it to the panel; other windows unchanged; side by side with the mockup at 1440 px.",
+   "fix_note": "",
+   "author_test": "floatwin_head.test.ts; look_check11 UD442 B head",
+   "evidence": "EXEC.md EXEC-FEATURE-ADD-17DEC UD442; verification/refine17/follow2-t.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M893"
+   ],
+   "fix_commits": [
+    "2590b713e",
+    "ca348eb10"
+   ],
+   "key": "errors/M893",
+   "finding_id": "M893",
+   "area": "Terminal alert: pilihan yang tidak bisa dibaca mesin alert",
+   "title": "The alert dialog offered outputs the alert-worker cannot read",
+   "finding": "I68's outputs had no alert kind; as markers the test asked event, which the worker refuses (UNKNOWN_INDICATOR); FL31, FL34 upper/lower/band, FL49, FL50 foreign/domestic/verdict, FL55/FL56 zero were offered and refused at Save.",
+   "recheck_action": "In the Terminal's lab build, open Create alert with I68, FL34 (Display STD band), FL50, FL55 and FL31 on the chart: none of the listed outputs is offered; every offered output saves; run the alert-worker suite and test_alert_output_kinds.py.",
+   "fix_note": "",
+   "author_test": "alert-worker dialog-contract.test.ts (with a self-test); test_alert_output_kinds.py; alert-worker 39 passed",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M893; verification/refine17/fix-ci.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M894"
+   ],
+   "fix_commits": [
+    "6f114db6b",
+    "2439340de",
+    "21e52fe31",
+    "9e5914c6b"
+   ],
+   "key": "errors/M894",
+   "finding_id": "M894",
+   "area": "Tes edge-bff sesudah CP53 B, M841, CP56",
+   "title": "Five edge-bff tests kept the shape before another execution's change",
+   "finding": "The five reds of run 50134956671 other than the touch word and I68's kind (M874): the proof builds, the M260 walk twice, the Screener browser test, the tab states.",
+   "recheck_action": "Run the whole apps/edge-bff/tests folder with every page built (EDGE_TEST_REQUIRE_NODE=1); for each changed test, remove its fix's reason and see it fail.",
+   "fix_note": "The walk part of 2439340de was replaced in the merge of main cb4bede0 (2026-12-18) by EXEC-CHART-PATTERNS' own fix (ERRORS M852 (5), b480d92e: relays=False, row errors/M852-5); its path message was kept. The other four parts stand as built.",
+   "author_test": "the whole apps/edge-bff/tests folder: 1681 passed, 1 skipped",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M894; verification/refine17/fix-ci.md"
   }
  ]
 }

@@ -8,6 +8,7 @@ import { SEL_SECTOR } from './ov.ts';
 import { axisTicks, hotWire, putSvg, scatter, type Ink } from '../scat.ts';
 import { axHover, stepDecimals, winTicks } from '../../../shared/chart-zoom.ts';
 import { W } from '../words.ts';
+import { secC } from '../sector-colors.ts';
 
 /* one hue per quadrant (the prototype's Rotation colours, as tokens) */
 const QC: Record<M.Quad, string> = { Leading: 'var(--up)', Weakening: 'var(--amber-400)', Lagging: 'var(--down)', Improving: 'var(--blue)' };
@@ -16,10 +17,16 @@ const QB: Record<M.Quad, string> = { Leading: 'color-mix(in srgb,var(--up) 7%,tr
 /** UD288 B (the owner 2026-12-16: "288 = B") and the owner's rule for the Rotation map window (2026-12-13: "its card's own
     selected state (quadrant colours, chosen sector large and bold with a strong tail, others faded), no opsi 2"): how a
     chosen sector and the others look on the Rotation map, one rule for the card (rotA) and its window (xv-rot.ts rmWin).
-    Chosen: the head `r` px in its quadrant's colour, a `sw` px ring of the surface, the name bold (`weight`), the tail `tailW`
-    px at `tailOp` with `tailDot` px weekly points, in the head's colour. Once a sector is chosen the others fade: the head to
-    `op`, the tail to `tailOp`, the name to `labelOp`. No ink dot, guides or chips (opsi 2) on this map. */
+    Chosen: the head `r` px in its sector's colour (`rotFill`), a `sw` px ring of the surface, the name bold (`weight`), the
+    tail `tailW` px at `tailOp` with `tailDot` px weekly points, in the head's colour. Once a sector is chosen the others fade:
+    the head to `op`, the tail to `tailOp`, the name to `labelOp`. No ink dot, guides or chips (opsi 2) on this map. */
 export const ROT_SEL = { on: { r: 9, sw: 2, weight: 700, tailW: 2, tailOp: 0.95, tailDot: 2.4 }, off: { op: 0.28, tailOp: 0.1, labelOp: 0.3 } } as const;
+/** UD422 "B" (the user 2026-12-17, the window) and UD433 "B" (2026-12-18, the card "as the window"): the colour of a sector's
+    head, its tail and its weekly points (and the window's legend chip) on the Rotation map, one rule for the card (rotA) and
+    its window (xv-rot.ts rmWin): a chosen sector takes its own sector colour (sector-colors.ts, the token --sec-<name>, as its
+    swatch in every table and legend), every other sector its quadrant's colour `qc` (each map's quadrant hue, with its tints
+    unchanged) */
+export const rotFill = (name: string, chosen: boolean, qc: string) => (chosen ? secC(name) : qc);
 export const rotQ = (q: M.Quad | null) => (q ? `<span class="rq" style="--c:${QC[q]};--t:${QT[q]}">${esc(W.quad[q])}</span>` : '—');
 /** the 52 weekly points of the strip and the timeline: every 5 sessions back from the date */
 const weekly = (E: number) => Array.from({ length: 52 }, (_, j) => E - 5 * (51 - j)).filter(i => i >= 0);
@@ -122,9 +129,10 @@ export const rotA: Card = {
         const pOp = (nm: string) => (any && !on(nm) ? OFF.op : 1);
         const lOp = (nm: string) => (any && !on(nm) ? OFF.labelOp : 1);
         k.clip(() => {
-          // the chosen tails last, over the faded ones; each in its sector's quadrant colour (UD288 B: as the window)
+          // the chosen tails last, over the faded ones; a chosen one in its sector's colour, the others in their quadrant's
+          // (rotFill: UD288 B, UD433 B, one rule with the window)
           [...T].sort((p, q) => Number(on(p.nm)) - Number(on(q.nm))).forEach(t => {
-            const pk = on(t.nm), q = t.q as M.Quad, col = QC[q] || 'var(--text-3)', P = t.p.map(p => [X(p[0]), Y(p[1])] as [number, number]), a = tOp(t.nm);
+            const pk = on(t.nm), q = t.q as M.Quad, col = rotFill(t.nm, pk, QC[q] || 'var(--text-3)'), P = t.p.map(p => [X(p[0]), Y(p[1])] as [number, number]), a = tOp(t.nm);
             k.poly(P, { c: col, w: pk ? ON.tailW : 1.6, op: a, smooth: 12, n: t.nm });
             P.slice(0, -1).forEach(([x, y]) => k.dot(x, y, pk ? ON.tailDot : 2, { fill: col, op: a }));
           });
@@ -145,7 +153,7 @@ export const rotA: Card = {
             hidden.push(h.nm); return { h, bx: null as Bx | null };
           });
           // the chosen heads last, over the faded ones
-          [...heads].sort((p, q) => Number(on(p.nm)) - Number(on(q.nm))).forEach(h => { const pk = on(h.nm), q = h.q as M.Quad; k.dot(h.x, h.y, hr(h.nm), { fill: QC[q] || 'var(--text-3)', op: pOp(h.nm), stroke: 'var(--surface)', sw: pk ? ON.sw : 1.5, sop: 1, n: h.nm, tag: pk ? 'pt pk' : 'pt' }) });
+          [...heads].sort((p, q) => Number(on(p.nm)) - Number(on(q.nm))).forEach(h => { const pk = on(h.nm), q = h.q as M.Quad; k.dot(h.x, h.y, hr(h.nm), { fill: rotFill(h.nm, pk, QC[q] || 'var(--text-3)'), op: pOp(h.nm), stroke: 'var(--surface)', sw: pk ? ON.sw : 1.5, sop: 1, n: h.nm, tag: pk ? 'pt pk' : 'pt' }) });
           labs.forEach(({ h, bx }) => { if (bx) k.text(D.short(h.nm), bx.l + 2, bx.t + 10, { font: fnt(h.nm), c: 'var(--text)', halo: 3, op: lOp(h.nm), tag: 'lb' }) });
           footSet(el, W.rot.foot(false), (hidden.length > 0 ? W.rot.hidHint : '') + (full ? '' : ` · ${W.zoom.inView(heads.length, T.length, W.mm.what)}`));
         });

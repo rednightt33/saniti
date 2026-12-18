@@ -4,6 +4,10 @@
 import { describe, expect, it } from 'vitest';
 import { secC, secSlug } from '../src/sector-colors.ts';
 import { addTo, choose, chosenOf, dropLine, lineKind, colOf, treeOrder, type Pick } from '../src/xv.ts';
+import { rotFill } from '../src/cards/rot.ts';
+// the sources as text (Vite's ?raw): the Rotation map's colour rule is written once (UD433 B)
+import rotSrc from '../src/cards/rot.ts?raw';
+import xvRotSrc from '../src/xv-rot.ts?raw';
 
 const SECTORS = ['Financials', 'Infrastructures', 'Properties & Real Estate', 'Energy', 'Consumer Cyclicals', 'Basic Materials', 'Consumer Non-Cyclicals', 'Healthcare', 'Industrials', 'Technology', 'Transportation & Logistic'];
 // the swatch the user approved (UD419): the colour of each sector
@@ -58,5 +62,25 @@ describe('RF7/RF12: a tree sorts by its keys, each child under its parent', () =
     const P = [{ id: 'A', v: 1 }, { id: 'B', v: 3 }, { id: 'C', v: 2 }], K: Record<string, { id: string; v: number }[]> = { B: [{ id: 'B|x', v: 1 }, { id: 'B|y', v: 9 }] };
     expect(treeOrder(P, p => K[p.id] || [], [{ k: 'v', dir: -1 }], null).map(r => r.id)).toEqual(['B', 'B|y', 'B|x', 'C', 'A']);
     expect(treeOrder(P, p => K[p.id] || [], [{ k: 'v', dir: 1 }], null).map(r => r.id)).toEqual(['A', 'C', 'B', 'B|x', 'B|y']);
+  });
+});
+
+describe('UD433 B: the Rotation map card and its window colour a sector by one rule', () => {
+  it('a chosen sector takes its sector colour, any other its quadrant\'s colour (the map\'s own hue, passed in)', () => {
+    for (const n of SECTORS) {
+      expect(rotFill(n, true, 'var(--up)')).toBe(secC(n));
+      expect(rotFill(n, false, 'var(--up)')).toBe('var(--up)');
+      expect(rotFill(n, false, 'var(--amber-500,#d97706)')).toBe('var(--amber-500,#d97706)');
+    }
+    expect(rotFill('Some New Sector', true, 'var(--blue)')).toBe('var(--sec-some-new-sector,var(--text-3))');
+  });
+  it('the card\'s heads and tails and the window\'s dots, tails and chips go through rotFill; neither writes the choice itself', () => {
+    const card = rotSrc.split('export const rotA: Card')[1].split('detail(c): Detail')[0];
+    expect(card.match(/rotFill\(/g)?.length).toBe(2);                         // the tails (and their weekly points), the heads
+    expect(card).not.toMatch(/fill: QC\[q\]/);
+    const win = xvRotSrc.split('export const rmWin')[1].split('export const dsWin')[0];
+    expect(win).toMatch(/const cOf = \(n: string, on: boolean\) => rotFill\(n, on, qc\(n\)\)/);
+    expect(win).not.toMatch(/on \? secC\(/);
+    expect(win).not.toMatch(/c: secC\(n\)/);                                    // the legend's chips by the rule too
   });
 });

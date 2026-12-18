@@ -270,10 +270,12 @@ class Planted(FakeApi):
 
 
 def guarded_routes(app):
-    """Every route that calls terminal-api for a principal: the ones whose dependencies hold terminal_access.guard
-    (derived from the app, as tests/test_terminal_access.py finds them)."""
+    """Every route that relays terminal-api to a principal: the ones whose dependencies hold terminal_access.guard with
+    relays (derived from the app, as tests/test_terminal_access.py finds them). A guard with relays=False reads
+    terminal-api only for itself (Pattern Scan: tests/test_pattern_scan.py plants the same values into its /state)."""
     return [r for r in app.routes if isinstance(r, APIRoute)
-            and any(getattr(call, 'terminal_guard', False) for call in dependency_calls(r.dependant))]
+            and any(getattr(call, 'terminal_guard', False) and getattr(call, 'terminal_relay', True)
+                    for call in dependency_calls(r.dependant))]
 
 
 def top_alternatives(pattern):
@@ -314,6 +316,7 @@ def walk(c, app, h):
                 calls = [(method, *ROUTE_SAMPLE[route.path])]
             else:
                 parts = route.path.split('/')               # /api/v1/<family>/... or /api/v1/examples/<family>/...
+                assert parts[2] == 'v1', f'{route.path}: not a /api/v1/<family>/ path; add its sample call to ROUTE_SAMPLE'
                 family = parts[4] if parts[3] == 'examples' else parts[3]
                 assert family in FAMILY_SAMPLE, f'{route.path}: add the family {family} to FAMILY_SAMPLE'
                 calls = [(method, route.path.replace('{name}', FAMILY_SAMPLE[family]), None)]

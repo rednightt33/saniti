@@ -56,12 +56,17 @@ const local = await serve(), BASE = local.base;
 const ONLY = process.env.CHECK_ONLY ? new RegExp(process.env.CHECK_ONLY) : null, SHOTS = process.env.SHOTS || '';
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const OWN = '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome';
-const browser = await playwright.chromium.launch(existsSync(OWN) && !process.env.PW_OWN_CHROME ? { executablePath: OWN } : {});
+const LAUNCH = existsSync(OWN) && !process.env.PW_OWN_CHROME ? { executablePath: OWN } : {};
+const browser = await playwright.chromium.launch(LAUNCH);
+/* UD441: headless Chromium hides scrollbars (Playwright's --hide-scrollbars); a desktop browser draws the page's 4 px ones
+   (edge-canonical.css), which take height from a box that scrolls sideways. `open(.., { bars: true })` shows them */
+let barsB = null;
+const withBars = async () => (barsB ??= await playwright.chromium.launch({ ...LAUNCH, ignoreDefaultArgs: ['--hide-scrollbars'] }));
 const fails = [], done = [];
 let ctx, page, errs = [];
 async function open(w = 1440, theme = 'light', o = {}) {
   await ctx?.close();
-  ctx = await browser.newContext({ viewport: { width: w >= 1000 ? w - 56 : w, height: w >= 1000 ? 900 : 844 }, deviceScaleFactor: 1, ...(o.touch ? { hasTouch: true, isMobile: true } : {}) });
+  ctx = await (o.bars ? await withBars() : browser).newContext({ viewport: { width: w >= 1000 ? w - 56 : w, height: o.h ?? (w >= 1000 ? 900 : 844) }, deviceScaleFactor: 1, ...(o.touch ? { hasTouch: true, isMobile: true } : {}) });
   await ctx.addInitScript(t => { try { localStorage.setItem('edge-auth-monitor-theme', t) } catch {} }, theme);
   page = await ctx.newPage(); errs = [];
   // a refused logo image (404: the stock falls back to its monogram) is the page's case, not an error of it
@@ -1890,7 +1895,60 @@ for (const w of [1440, 1152, 390]) await step(`R24 the windows' tables show whol
   must(!bad.length, bad.slice(0, 8).join('; '));
 });
 
-await ctx?.close(); await browser.close(); local.srv.close();
+/* ---------- UD441 "A" (the user 2026-12-18; ERRORS M898, found by FOLLOW-P's KNOWN SLOP probe): the Stocks table's box took the
+   height its card left it, so its foot fell inside a row (10 px at 1152 x 720) whenever the rows did not all fit: at every
+   size with the beta's 849 stocks. It ends on a whole row (UI_TABLES_LAYOUT T2: the room less a sideways scrollbar, the rows
+   grown at most 1.5 times on the layout's grid; app.ts fitTable through shared/table-fit.ts fitList, its windowed form), at
+   rest and at the end of its scroll, again after a sort, a filter, a resize and the Stocks row shut and opened; laptop widths
+   and phones, light and dark, scrollbars hidden and shown ---------- */
+const stkFoot = () => page.evaluate(() => {
+  const x = document.querySelector('#stk .tbl-wrap'), r = x.getBoundingClientRect(), foot = r.top + x.clientTop + x.clientHeight;
+  const trs = [...x.querySelectorAll('#mt tbody tr[data-t]')], rs = trs.map(t => t.getBoundingClientRect());
+  const cut = rs.find(q => q.top < foot - 0.5 && q.bottom > foot + 0.5), li = rs.map((q, i) => [q, i]).filter(([q]) => q.bottom <= foot + 0.5).pop();
+  return { cut: cut ? +(cut.bottom - foot).toFixed(2) : 0, gap: li ? +(foot - li[0].bottom).toFixed(2) : null, last: li ? trs[li[1]].getAttribute('aria-rowindex') : null,
+    count: document.querySelector('#mt').getAttribute('aria-rowcount'), down: x.scrollHeight > x.clientHeight + 1, side: x.scrollWidth > x.clientWidth + 1,
+    bar: x.offsetHeight - x.clientHeight, rh: rs.length ? Math.max(...rs.map(q => q.height)) : 0, rmin: rs.length ? Math.min(...rs.map(q => q.height)) : 0 };
+});
+const stkWhole = (m, where) => {
+  must(!m.cut, `${where}: the box's foot cuts a row by ${m.cut} px`);
+  if (m.down) must(m.gap !== null && Math.abs(m.gap) <= 0.5, `${where}: the box ends ${m.gap} px below its last whole row`);
+  must(m.rh <= 36 * 1.5 + 0.5 && m.rmin >= 35.5, `${where}: rows ${m.rmin} to ${m.rh} px`);
+};
+const stkEnd = async where => {
+  await page.evaluate(() => { const w = document.querySelector('#stk .tbl-wrap'); w.scrollTop = w.scrollHeight }); await settle(300);
+  const m = await stkFoot(); stkWhole(m, where + ', scrolled to the end');
+  must(m.last === m.count, `${where}: the last whole row at the end is ${m.last} of ${m.count}`);
+  await page.evaluate(() => { document.querySelector('#stk .tbl-wrap').scrollTop = 0 }); await settle(200);
+};
+for (const [w, h] of [[1152, 720], [1280, 800], [1366, 768], [1440, 900], [1536, 864], [390, 844], [360, 740]]) for (const theme of ['light', 'dark']) for (const bars of [false, true]) await step(`UD441 ${w} x ${h} (${theme}${bars ? ', scrollbars shown' : ''}): the Stocks table box ends on a whole row at rest and at the end of its scroll (849 stocks)`, async () => {
+  await open(w, theme, { ...BIG, h, bars });
+  await page.evaluate(() => document.querySelector('#stk').scrollIntoView({ block: 'start' })); await settle(200);
+  const m = await stkFoot();
+  must(m.down && m.count === '851', `the step needs the 849 stocks scrolling down: ${JSON.stringify(m)}`);
+  if (w >= 1000 && w <= 1366) must(m.side && (m.bar > 0) === bars, `the step needs a table that scrolls sideways${bars ? ' with its scrollbar' : ''} at ${w}: ${JSON.stringify(m)}`);
+  stkWhole(m, `${w} ${theme}`);
+  await stkEnd(`${w} ${theme}`);
+});
+await step('UD441 the small table (12 stocks, every row drawn) at 1152 x 720 and the room changed: a sort, a Show filter, a resize, the Stocks row shut and opened, the 849 stocks sorted', async () => {
+  await open(1152, 'light', { h: 720, bars: true });
+  await page.evaluate(() => document.querySelector('#stk').scrollIntoView({ block: 'start' })); await settle(200);
+  const m0 = await stkFoot(); must(m0.down && +m0.count >= 13 && +m0.count <= 14, `the small table does not scroll down here: ${JSON.stringify(m0)}`);
+  stkWhole(m0, 'small');
+  await page.click('#mt th.sort[data-k="netL"]'); await settle(300); stkWhole(await stkFoot(), 'small, sorted');
+  await seg('st', 'uw'); stkWhole(await stkFoot(), 'small, Show underwater'); await seg('st', 'all');
+  await page.setViewportSize({ width: 1280 - 56, height: 777 }); await settle(700); stkWhole(await stkFoot(), 'small, 1280 x 777');
+  await page.click('.crl[data-c="stocks"]'); await settle(300); await page.click('.crl[data-c="stocks"]'); await settle(400);
+  await page.evaluate(() => document.querySelector('#stk').scrollIntoView({ block: 'start' })); await settle(200);
+  stkWhole(await stkFoot(), 'small, the Stocks row opened again');
+  await open(1440, 'dark', { ...BIG, h: 760, bars: true });
+  await page.evaluate(() => document.querySelector('#stk').scrollIntoView({ block: 'start' })); await settle(200);
+  await page.click('#mt th.sort[data-k="corr"]'); await settle(400); stkWhole(await stkFoot(), '849, sorted');
+  await page.setViewportSize({ width: 1152 - 56, height: 700 }); await settle(800);
+  await page.evaluate(() => document.querySelector('#stk').scrollIntoView({ block: 'start' })); await settle(200);
+  stkWhole(await stkFoot(), '849, 1152 x 700'); await stkEnd('849, 1152 x 700');
+});
+
+await ctx?.close(); await browser.close(); await barsB?.close(); local.srv.close();
 console.log(done.join('\n'));
 if (fails.length) { console.log(`\n${fails.length} failed:\n` + fails.join('\n')); process.exit(1) }
 console.log(`\nall ${done.length} steps passed`);
