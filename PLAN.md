@@ -1815,3 +1815,31 @@ untuk bobot dan kontribusi per saham belum dicek; pembangunan di aplikasi menung
 ## LIVE-SYNC-ACCESS — dipindah ke `EXEC.md` EXEC-SYNC-15DES (nama dari user 2026-12-15: "kita sebut ini EXEC SYNC 15 DES ya")
 
 ## TERMINAL-ALERTS — dipindah ke `EXEC.md` EXEC-TERMINAL-ALERTS (go user 2026-12-17: "Go 1A 2A")
+
+## ALERT-LINE-GAP — alert saat harga berjarak sekian dari sebuah garis (disetujui masuk rencana 2026-12-18; belum ada rencana eksekusi)
+
+**Kata-kata user 2026-12-18:** "Saat ini belum ada alert ya. Misalkan kalau indikator tersebut overlay, dan berbentuk line,
+misalkan harga sudah jatuh $3 di bawah atau 3% di atas. Atau harga saat ini berada di 2 standar deviasi di atas, 2 standar
+deviasi di bawah dari line tersebut?"; lalu, untuk usulan kondisi "Distance from line": "ya masukan, tapi jangan kata
+distance from line, ganti dengan kata user friendly...".
+
+**Keadaan sekarang (dibaca 2026-12-18):** 13 kondisi garis di dialog alert (`apps/edge-bff/shared/alert-words.ts`
+`LINE_GROUPS`) membandingkan tanpa selisih (Greater Than, Less Than, Crossing) atau dengan dua batas tanpa selisih
+(Channel); Moving Up/Down % adalah perubahan nilai itu sendiri selama N bar, bukan jarak dari garis lain. Pendekatan hari
+ini: Bollinger Bands (I27) pengali 2 dengan Greater Than Upper / Less Than Lower (hanya untuk SMA milik Bollinger); band
+VWAP (I43), tertahan A-01.
+
+**Usulan:** dua kondisi baru di kelompok "Cross & compare", nama yang dibaca user (bukan "Distance from line"):
+**"Above By"** dan **"Below By"**, dengan jumlah dan satuannya. Kalimat yang tampil di alert dan Log: "Close is 3% above
+SMA (50)", "Close is 3 below VWAP", "Close is 2 std dev above SMA (50)". Satuan:
+1. harga (selisih dalam satuan harga);
+2. persen dari nilai garis;
+3. deviasi standar: selisih (harga − garis) dibagi deviasi standar selisih itu selama N bar.
+Berlaku untuk setiap garis yang sudah bisa di-alert: indikator overlay, garis di pane indikator dan Flow, garis gambar.
+
+**Nama disetujui user 2026-12-18:** "sudah cocok" (Above By / Below By). Contoh user: FL43 Sell VWAP · Rolling, alert
+saat harga menyentuh 2 std dev di bawah garisnya (sumber Low, Below By 2 std dev).
+
+**Pertanyaan terbuka (ditanya saat rencana eksekusi disusun):** deviasi standar dari
+selisih harga−garis (usulan) atau dari harga saja; N bar untuk deviasi standar (bawaan dan batasnya); apakah Screener dan
+Backtest ikut menawarkan kondisi ini (tata bahasa kondisi dipakai bersama, jadi ia lolos uji look-ahead di ketiganya).

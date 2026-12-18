@@ -108,7 +108,7 @@ export const LOADER_COLORS = ['#8b5a2b', '#65a30d', '#475569', '#a16207', '#0f76
   '#1e3a8a', '#86198f', '#365314', '#0369a1', '#4d7c0f'];
 /** a line output that a bool parameter of the same key turns on (registry 'line': FL50 verdict; FL14 avg until UD186, now its reference line) */
 /** The outputs of an indicator whose registry entry says how each is drawn (`draw`, EXEC-ALPHA-INDICATORS): a `state`
-    output is not drawn; UD456 (the user 2026-12-18: "setiap garis ... diberi tombol nyala/mati, dan posisinya mati saat
+    output is not drawn; UD457 (the user 2026-12-18: "setiap garis ... diberi tombol nyala/mati, dan posisinya mati saat
     indikator ditambahkan. Warna batang yang membaca garis itu tetap bekerja walau garisnya disembunyikan"): where the
     indicator draws bars, the lines beside them (an average, a percentile line) start off, each with its switch in the Style
     tab; a line-only indicator keeps its line (it is the indicator). The bars' colours read their own states, never a drawn
@@ -558,7 +558,7 @@ export function initFlowIndicators(ctx: Ctx) {
         : k === 'band' ? { k, label:'Band', r:'state', role:'internal_state_not_plot', vis:false, w:1, rule:'', cond:'' }   // CHK1210-A2-5: never drawn
         : k === 'change'
         /* EXEC-TERMINAL-IND-EDIT (FL34 to-do 17, FL11 U2): the change line is a line on its own scale (left), in points.
-           UD456 (2026-12-18): beside the indicator's bars it is added off, with its switch in the Style tab */
+           UD457 (2026-12-18): beside the indicator's bars it is added off, with its switch in the Style tab */
         ? { k, label:'Change', r:'line', role:'numeric_line', vis:plotDefault !== 'histogram', w:2, rule:'', cond:'', scale:'left', fmt:spec.points, fk:'pt', minMove:.01 }
         /* re-test F8: beside a change line the level is "Level", not the title again */
         : { k, label:k === 'buy' ? 'Buy' : k === 'sell' ? 'Sell' : r.outputs.includes('change') ? 'Level' : r.name.split(' · ').pop()!, r:kind, role:'numeric_line', vis:true, w:2, rule:'', cond:'',
@@ -942,7 +942,7 @@ export function initFlowIndicators(ctx: Ctx) {
           if (p.accum === false || p.dist === false) parts.push(p.accum === false && p.dist === false ? 'no group shown' : p.accum === false ? 'Net dist only' : 'Net accum only') }
         // a window that caps a count reads "limit 60D" (QA F2-09: "60D" read as a 60-day window)
         if (p.window) parts.push(/limit/i.test(byKey.window?.label || '') ? `limit ${p.window}${letter}` : `${p.window}${letter}`);
-        // re-test N4: the change line's distance when it is not the window (FL11, FL34); UD456: only while that line is drawn
+        // re-test N4: the change line's distance when it is not the window (FL11, FL34); UD457: only while that line is drawn
         // (the legend passes `shown`; a line the Style tab switched off is not named in the title)
         if (byKey.lag && p.lag !== undefined && p.lag !== 'window' && (!shown || shown('change'))) parts.push(`change vs ${p.lag}${letter} ago`);
         /* EXEC-QA5-FIX (QA Q3, agent 5 F3): the periods compared, "last 5D vs 20D"; a baseline only where it is used (FL47

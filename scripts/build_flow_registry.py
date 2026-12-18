@@ -1046,7 +1046,7 @@ EXTRA_PARAMS = {
                 # opsi saja mau untuk atur rolling STDnya mau berapa hari"): FL34 drawn as its rolling bars or with a band of
                 # its mean ± 1 standard deviation over the sessions before each day (never a later one); the bars outside the
                 # band solid, inside it faded. The band and its look-back are the Terminal's only (the Screener keeps FL34 as is).
-                # UD455 A (the user 2026-12-18, "yes" to "saat FL34 ditambahkan, Display langsung STD band"): added with the band
+                # UD456 A (the user 2026-12-18, "yes" to "saat FL34 ditambahkan, Display langsung STD band"): added with the band
                 'FL34': [{'key': 'display', 'label': 'Display', 'status': 'DECIDED', 'kind': 'select',
                           'options': [['rolling', 'Rolling'], ['std', 'STD band']], 'default': 'std', 'terminal_only': True},
                          {'key': 'sd_len', 'label': 'STD look-back (sessions)', 'status': 'DECIDED', 'kind': 'int', 'default': 120,

@@ -92,7 +92,8 @@ names what to measure.
   whole number of rows; the list's own borders are counted as row room.
 - **Detect (measured).** Probe row `last-row-cut` (every scroll box with rows: the bottom of the last row in view against
   the box's bottom, ±0.5 px, `UI_TABLES_LAYOUT.md` T2). `apps/edge-bff/sector/tests/look/windows.mjs` XW-2/XW-3.
-- **Examples.** M803 (the Leaderboard's and Broker P&L's window tables in a flex share of the window, 2-34 px of the last row cut), M804 (the shared fit read rounded offsets: one row too few, a sliver of the next), a border added to a scroll box takes height from a fixed-height list and cut its last row by 1 px at 390/360 (EXEC-TERMINAL-REFINE R15, first version `e782d0fb5`, caught by the probe and replaced by an inset line in `15fd10aed` before the merge), rows of different heights (the members named under each session) given the first row's stretched height by `fillList`, which assumes one row height, so a 200 px row grew by half and left blank bands inside the rows (EDGE algo A6 tab, UD309, found by its builder in the browser before the commit; `edgeAlgo.ts` `fitRows` now fits rows of different heights whole, each given the same extra), M692 (Sector windows' lists, `flex:1`), M727 (Pair matrix at 390 px, 4 px, open), ledger
+- **Examples.** M803 (the Leaderboard's and Broker P&L's window tables in a flex share of the window, 2-34 px of the last row cut), M804 (the shared fit read rounded offsets: one row too few, a sliver of the next), a border added to a scroll box takes height from a fixed-height list and cut its last row by 1 px at 390/360 (EXEC-TERMINAL-REFINE R15, first version `e782d0fb5`, caught by the probe and replaced by an inset line in `15fd10aed` before the merge), rows of different heights (the members named under each session) given the first row's stretched height by `fillList`, which assumes one row height, so a 200 px row grew by half and left blank bands inside the rows (EDGE algo A6 tab, UD309, found by its builder in the browser before the commit; `edgeAlgo.ts` `fitRows` now fits rows of different heights whole, each given the same extra), M692 (Sector windows' lists, `flex:1`), M727 (Pair matrix at 390 px, 4 px, open), M935 (every Sector card table in a flex share of its card, 3.8-32 px cut;
+  fitted once in the page's card renderer, so every card of every tab), ledger
   `check/C1207/C1207-J04` (the Loaders box on a shorter window). Also found by the user: M628 (Loaders box, 2 of 3 sellers
   shown), M612 (the broker picker of a settings dialog, two rows visible).
 - **Code.** M692, `apps/edge-bff/sector/src/xv.ts:384` `t.fitRows` (rows grow at most 1.5 times to whole rows after each
@@ -114,7 +115,8 @@ names what to measure.
   or dialog first: `--click`). `verification/terminal_api/terminal_look/flupdate_check.mjs` (By type and "+ Add broker"
   whole in the window at 1440 × 900, 1152 × 720 and a phone; FL52's dialog on a 360 × 740 phone). `UI_TABLES_LAYOUT.md` L2,
   L5, L7.
-- **Examples.** The "+ EDGE pick" menu of the Broker inventory mockup, whose descriptions ran past its card (found by the user 2026-12-17, EXEC-FEATURE-ADD-17DEC FA6, fixed in the mockup before the build: two lines per choice; rule `UI_TABLES_LAYOUT.md` L7). M788 (the Terminal's legend line `nowrap` 92-122 px past a phone screen), M789 (the Flow Timeline's legend cut by an overflow-hidden shell at 360 × 740, no scroller), a window's first height taller than a 720 px screen (EXEC-TERMINAL-REFINE R5, caught by the probe before the commit), a table of four columns wider than its window once the window was dragged to 300 px (EDGE algo A6 tab, UD309, caught by look_check11's step after a resize before the commit: a tiny window drops the price column), M760 (By type opened downward, bottom 1242-1306 on a 900 px window), M761 (filters past the phone screen, a
+- **Examples.** M938 (a chart column with `flex:none` and no width took its legend's one-line width and pushed the
+  Broker P&L inventory list out of its card at 1480-1700 px; the cost list 29 px past a 360 px screen), The "+ EDGE pick" menu of the Broker inventory mockup, whose descriptions ran past its card (found by the user 2026-12-17, EXEC-FEATURE-ADD-17DEC FA6, fixed in the mockup before the build: two lines per choice; rule `UI_TABLES_LAYOUT.md` L7). M788 (the Terminal's legend line `nowrap` 92-122 px past a phone screen), M789 (the Flow Timeline's legend cut by an overflow-hidden shell at 360 × 740, no scroller), a window's first height taller than a 720 px screen (EXEC-TERMINAL-REFINE R5, caught by the probe before the commit), a table of four columns wider than its window once the window was dragged to 300 px (EDGE algo A6 tab, UD309, caught by look_check11's step after a resize before the commit: a tiny window drops the price column), M760 (By type opened downward, bottom 1242-1306 on a 900 px window), M761 (filters past the phone screen, a
   dialog of 844 px on a 740 px phone), M688 (body overflowed between 700 and 1300 px), M586 (V-1 the Remarks and Status
   columns off screen at laptop widths; V-2 a hidden inner scroller), M575 class 2 (a table wider than its card, no cue),
   M576 (OV2-1), M580 (RD-1: the Radar filter page scrolled 72-102 px sideways), M558 (the colour box off the screen), M408
@@ -413,7 +415,8 @@ names what to measure.
   from one module.
 - **Detect (measured).** Name the rule's one home; grep for a second implementation; feed both paths the same input.
 - **Examples.** M792 (two rupiah formatters in the Terminal), M757, M764, M765, M695, M759 (two owners of one option), M566, M485, M575 (D-2 a count from another
-  source), M699 (each window wrote its own), M558, M477; ledger `check/C1207/C1207-A04`, `C1207-F07`, `C1207-I01`.
+  source), M699 (each window wrote its own), M558, M477, M939 (the Rotation card and its window each wrote the four quadrant hues;
+  Weakening differed); ledger `check/C1207/C1207-A04`, `C1207-F07`, `C1207-I01`.
 
 ### KS-24 A change or gate on one path, the sibling paths left out
 
@@ -607,7 +610,9 @@ names what to measure.
   Its pair: `probe/fixture.html` section `ks36`, picture `screenshots/ks36-laptop-rows-and-sticky-heads.png`.
 - **Picture.** ![KS-36: a control row that wraps apart, a group split, a head that lets rows through; and the rule](screenshots/ks36-laptop-rows-and-sticky-heads.png)
 - **Examples.** Found by the user 2026-12-17 (EXEC-REFINE-17DEC RF21: the Radar's Candidates head on a 14" screen, and the
-  Terminal's Flow Timeline head); its ERRORS entry is written with the fix.
+  Terminal's Flow Timeline head); its ERRORS entry is written with the fix. M936 (Sector card heads: `.pctl{margin-left:auto}`
+  left the controls alone at the right of a second line; the title now grows into a shared line), M937 (Broker P&L's
+  Behaviour and Accumulation controls wider than a phone's bar broke inside; `segfit.ts` narrows, shortens, then scrolls).
 
 ### KS-37 Text in a font other than Inter
 
@@ -921,6 +926,15 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M921 | Pattern Scan: the heatmap's last row cut when its filter row wrapped; the page moved under the table's arrow keys | KS-05, KS-10 |
 | M923 | The 1:1 check before a deploy missed differences from the agreed mockups: text, insets, dividers, list rows | KS-38, KS-07, KS-03 |
 | M924 | Leaderboard p1 card's 1D figure cut at 1440 px | KS-01, KS-05 |
+| M925 | The screener-worker set to sleep has not slept since a date nobody measured: the sleep judged by its own poll, not by the platform | KS-27 |
+| M926 | CI red on `main`: a lab item's id in the shared shell's storage key, and a test passing an int where a time span is read | KS-29, KS-24 |
+| M930 | Terminal tabs still open in another window lost their settings: the store pruned by recency, not by which tabs exist | KS-24, KS-11 |
+| M931 | Copies of several duplicated tabs took their sources' later settings | KS-11, KS-24 |
+| M935 | Sector Analysis: every card table in a flex share ended inside a row | KS-03, KS-24 |
+| M936 | Sector Analysis: a card head's controls alone at the right of a second line | KS-36, KS-24 |
+| M937 | Broker P&L: segmented controls wider than a phone's bar broke inside | KS-36, KS-01, KS-24 |
+| M938 | Broker P&L: the cost and inventory lists past their card; a legend's one-line width pushed a list out | KS-04, KS-01, KS-03, KS-24 |
+| M939 | Sector Analysis: the Weakening quadrant hue written twice, different on card and window | KS-23, KS-24 |
 
 ### Checker findings with no ERRORS entry
 

@@ -109,7 +109,10 @@ bold, its tail and weekly points 2 px in that colour, the other sectors faded in
 and it has no ink dot, no dashed guides and no axis chips; one rule for both (`sector/src/cards/rot.ts` `ROT_SEL`, read by
 `xv-rot.ts`; `zoom_hover.mjs` UD288 B compares the card with its window). The colour is one rule for both
 (`cards/rot.ts` `rotFill`): a chosen sector in its sector colour (the window's legend chips too), the others in their
-quadrant's colour; the quadrants' tints unchanged. On the Leaderboard's Net foreign vs price (card and window), the Consistency vs
+quadrant's colour; the quadrants' tints unchanged. The quadrants' hues are one palette for the card, its window, both
+compasses and the window's tags and scatter (`sector/src/quad-colors.ts`, Weakening `--amber-500`; UD450 B f, ERRORS M939). A
+window opened from a card that highlights several sectors opens with every one of them chosen, each in its colour (UD449 B,
+the user 2026-12-18: "B: jendela terbuka dengan semua sektor yang disorot di kartu"; `xv.ts` `pickOf`, `Card.hi`). On the Leaderboard's Net foreign vs price (card and window), the Consistency vs
 strength and Non-regular value windows, and Broker P&L's Depth vs size; the scatters that keep another mark until they are
 next changed are listed in section 5. A zoomed scatter of a window with a table lists only its stocks in view ("N of M stocks in
 the chart's view"), as Depth vs size. The Leaderboard's rank chart ("Whole universe in rank order"): the wheel zooms its

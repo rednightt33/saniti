@@ -39313,6 +39313,31 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "fix_commits": [
+    "d4fdefe7"
+   ],
+   "step8_fate": null,
+   "step8_key": null,
+   "key": "feature/terminal-price-axis-density",
+   "errors": [],
+   "finding_id": "price-axis-density",
+   "area": "Terminal: jarak label sumbu harga",
+   "status": "to_check",
+   "title": "Price axes labelled 1.8 font heights apart on every Terminal chart",
+   "finding": "The user 2026-12-18: the Y axis labels stood too far apart beside TradingView (a 200 step 52 px on a 27-inch screen). Check that every price axis of the Terminal (the price, each indicator pane, the Flow Timeline, an added asset's timeline) labels closer steps (100 where 200 stood, 50 and 25 when zoomed), that labels never overlap or crowd the legend, at 1440, 1152, 390 and 360 px and a laptop width, and that the axis widths stay aligned between panes.",
+   "recheck_action": "Open the Terminal at 1440, 1152 and 1366 px with indicator panes and the Flow Timeline: read each axis's label gap (at least 22 px) and step; zoom in and out; compare with TradingView's picture.",
+   "author_test": "By its author only: tests/priceAxis.test.ts, tsc, look_check11 (only its known failure)",
+   "evidence": "commit d4fdefe7",
+   "fix_note": "feature",
+   "from": "feature"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
    "runs_on": "branch",
    "status": "waiting",
    "fix_note": "",
@@ -39410,14 +39435,14 @@
    "fix_commits": [
     "eec504785"
    ],
-   "key": "feature/refine17-UD455",
-   "finding_id": "UD455",
+   "key": "feature/refine17-ud456",
+   "finding_id": "UD456",
    "area": "FL34 tampil dengan STD band",
    "title": "FL34 is added with Display \"STD band\"",
-   "finding": "UD455 A (the user 2026-12-18): a new FL34 draws its ±1 SD band and colours its bars solid outside, faded inside; an FL34 already on a chart keeps its display; Rolling still offered.",
+   "finding": "UD456 A (the user 2026-12-18): a new FL34 draws its ±1 SD band and colours its bars solid outside, faded inside; an FL34 already on a chart keeps its display; Rolling still offered.",
    "recheck_action": "Add FL34 on the beta (a stock with 120 sessions of broker data or more): the band and the two shades as the user's picture; switch to Rolling and back; an older saved FL34 unchanged; the Screener and the Backtest unchanged by it.",
-   "author_test": "tests/data/ud456_lines_off.test.ts (UD455 block), look_check11 PASS (UD455/UD456 step)",
-   "evidence": "EXEC.md UD455"
+   "author_test": "tests/data/ud457_lines_off.test.ts (UD456 block), look_check11 PASS (UD456/UD457 step)",
+   "evidence": "EXEC.md UD456"
   },
   {
    "run": "",
@@ -39435,14 +39460,178 @@
    "fix_commits": [
     "eec504785"
    ],
-   "key": "feature/refine17-UD456",
-   "finding_id": "UD456",
+   "key": "feature/refine17-ud457",
+   "finding_id": "UD457",
    "area": "Garis FL mati saat ditambahkan",
    "title": "A line beside a Flow indicator's bars starts off, with its switch",
-   "finding": "UD456 (the user 2026-12-18): FL11 and FL34 Change, FL53 Average and Percentile, FL54 Average start off when added, each with its switch in the Style tab; line-only indicators keep their line; bar colours that read a line keep working; the title names no change distance while the line is off.",
+   "finding": "UD457 (the user 2026-12-18): FL11 and FL34 Change, FL53 Average and Percentile, FL54 Average start off when added, each with its switch in the Style tab; line-only indicators keep their line; bar colours that read a line keep working; the title names no change distance while the line is off.",
    "recheck_action": "Add FL11, FL34 (and FL53, FL54 in the lab build): the lines off, switch each on and off in the Style tab; FL53's bar colour \"Above the line\" with the line hidden; FL55, FL56 still drawn; an older saved instance keeps its look.",
-   "author_test": "tests/data/ud456_lines_off.test.ts (3 of 4 red on the old code), Terminal vitest 1828, look_check11 PASS",
-   "evidence": "EXEC.md UD456"
+   "author_test": "tests/data/ud457_lines_off.test.ts (3 of 4 red on the old code), Terminal vitest 1828, look_check11 PASS",
+   "evidence": "EXEC.md UD457"
+  },
+  {
+   "key": "feature/refine17-ud449",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Sector Analysis: jendela Rotation dengan semua sektor sorotan kartu",
+   "run": "",
+   "finding_id": "UD449",
+   "title": "A Rotation map, direction or detail window opens with every sector its card highlights",
+   "finding": "UD449 B (the user 2026-12-18: \"B: jendela terbuka dengan semua sektor yang disorot di kartu\"): a Rotation map, direction or detail window opened from a card with several highlighted sectors opens with every one chosen, drawn in its colour, their stocks in the table; one highlighted sector opens alone; without a highlight the lock's rule; the stock quadrant window keeps one sector; Esc clears the highlight before closing.",
+   "errors": [],
+   "fix_commits": [
+    "1fbb7083f",
+    "141f962eb"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "sector tests/follow3.test.ts (7 of 9 red on the old code), Sector vitest 186, look refine17.mjs step UD449 (red on the old build)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the Sector page's Rotation tab, Ctrl-click three sectors on the map card, open each of the map, direction and detail windows: all three chosen in their colours, their stocks listed; one sector, then none (the lock's rule); the stock quadrant window; Esc clears the highlight first. Check the other tabs' windows still open with the locked sector.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/follow3-p.md; EXEC.md UD449",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M935",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Sector Analysis: tabel kartu berakhir di baris utuh",
+   "run": "",
+   "finding_id": "M935",
+   "title": "Sector Analysis: card tables ended inside a row",
+   "finding": "ERRORS M935 symptom: the KNOWN SLOP probe's KS-03 last-row-cut on the Rotation detail ([data-card=rotB] .tbl-wrap) 5 px at 1152-1184 px and 18 px at 1216-1920 px (FOLLOW2-P Open 4, UD450 B a); measured: 31 px at 1152 px in the shell, 12 px on phones, and the Sector drill-down, Beta and correlation, Breadth by sector and Stock detail tables 3.8-32 px.",
+   "errors": [
+    "M935"
+   ],
+   "fix_commits": [
+    "172ce5cdb"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "sector look refine17.mjs 'UD450 B a, b' (red on the old build), Sector vitest 186, the probe",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Every card table of the five Sector tabs at 1152-1920 px (in the shell and alone), 360-430 px and after a resize ends on a whole row; run the probe (KS-03) on every tab; check the tables' sort, hover and scroll still work.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M935; verification/refine17/follow3-p.md",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M936",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Sector Analysis: kontrol kepala kartu di tepi judul",
+   "run": "",
+   "finding_id": "M936",
+   "title": "Sector Analysis: a card head's controls alone at the right of a second line",
+   "finding": "ERRORS M936 symptom: probe KS-36 control-row-lines-apart on the Rotation map and direction heads at 1216-1312 px (100-208 px apart; FOLLOW2-P Open 4, UD450 B b) and 25 more heads at laptop widths and on phones.",
+   "errors": [
+    "M936"
+   ],
+   "fix_commits": [
+    "377e6e0c4"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "sector tests/follow3.styles.test.mjs, look refine17.mjs 'UD450 B a, b', the probe (KS-36 rows gone)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Every Sector card head at every laptop width and on phones: one line with the controls at the right where they fit, else the controls on a second line from the title's edge; probe KS-36 on every tab, light and dark.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M936; verification/refine17/follow3-p.md",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M937",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Broker P&L: tombol pilihan filter tidak terpecah di ponsel",
+   "run": "",
+   "finding_id": "M937",
+   "title": "Broker P&L: the filter bar's segmented controls broke inside on a phone",
+   "finding": "ERRORS M937 symptom: probe KS-36 control-group-split at 360 and 390 px on the Behaviour and Accumulation controls (2-3 px; FOLLOW2-P 'Noticed', UD450 B c); measured: Accumulation at 430 px too.",
+   "errors": [
+    "M937"
+   ],
+   "fix_commits": [
+    "4d40ed11e",
+    "87c814033"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "broker_pnl tests/ud450.test.ts, look check.mjs UD450 c steps (red on the old build), Broker P&L vitest 181",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Broker P&L at 360, 375, 390, 412, 430 px and laptops: every strip's segmented control on one line of whole buttons (the page bar, the stock window's strip, the windows' tools); the short words with the full names as tooltip and accessible name; the scroll's fade and the chosen one in view; a choice still filters; resize back and forth.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M937; verification/refine17/follow3-p.md",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M938",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Broker P&L: daftar cost dan inventory di dalam kartu",
+   "run": "",
+   "finding_id": "M938",
+   "title": "Broker P&L: the cost and inventory lists past their card; the inventory legend's column pushed its list out",
+   "finding": "ERRORS M938 symptom: probe KS-04 Avg 29 px past a 360 px screen (the cost card's list) and KS-01 'XI-F' cut 2 px at 1504 px with 849 stocks (UD450 B d, e); measured: at page widths of about 1480-1700 px the inventory list 0 px wide outside its card, its body 242-302 px past its foot, and the list under its chart cutting its third row by 16 px at 1440 px.",
+   "errors": [
+    "M938"
+   ],
+   "fix_commits": [
+    "62bc2bb1a",
+    "87c814033"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "broker_pnl tests/ud450.test.ts, look check.mjs UD450 d, e steps (red on the old build), the probe",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Broker P&L at 360-430 px and 1152-2560 px (default data and 849 stocks): the cost and inventory lists inside their cards, their columns giving way in the stated order, no legend chip cut, the inventory list beside or under its chart on whole rows; resize.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M938; verification/refine17/follow3-p.md",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M939",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Sector Analysis: satu warna kuadran Weakening",
+   "run": "",
+   "finding_id": "M939",
+   "title": "Sector Analysis: the Weakening quadrant's hue differed between the Rotation card and its window",
+   "finding": "ERRORS M939 symptom: the Rotation card drew Weakening in --amber-400, its window in --amber-500 (FOLLOW2-P 'Noticed', UD450 B f), though UD288 B ties them to one look.",
+   "errors": [
+    "M939"
+   ],
+   "fix_commits": [
+    "696d43ac4",
+    "20481c48d"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "sector tests/follow3.test.ts and follow3.styles.test.mjs, look refine17.mjs 'UD450 B f' light and dark (red on the old build), test_sector_colors.py",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Rotation card, its compass and tints, the map window's tags, map, compass and scatter, light and dark: one hue per quadrant (Weakening --amber-500); an Energy head chosen is distinguishable from Weakening.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M939; verification/refine17/follow3-p.md",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

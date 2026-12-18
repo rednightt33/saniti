@@ -1274,7 +1274,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
    knob in its middle), the row one line, its list button inside the dialog; no reset button any more */
 for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['phone', devices['iPhone 13']]]) {
   const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('cls ' + nm + ' ' + e.message));
-  await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL34', params:{ display:'rolling' } }])) } });   // the Rolling display (STD band is the default since UD455 A)
+  await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL34', params:{ display:'rolling' } }])) } });   // the Rolling display (STD band is the default since UD456 A)
   await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
   await p.evaluate(() => document.querySelector('.ind-row[data-def="FL34"] [data-act="cfg"]').click()); await p.waitForSelector('.idlg .idlg-clssw', { timeout:5000 }).catch(() => {}); await p.waitForTimeout(300);
   const C = await p.evaluate(() => { const dlg = document.querySelector('.idlg').getBoundingClientRect();
@@ -2307,7 +2307,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['l
     F.h1 && F.head && !F.flt && F.cut <= 0 && F.bottom <= F.vh - 8 && /Solid line = Foreign clients · dashed = Domestic clients/.test(F.foot), F);
   await ctx.close();
 }
-/* UD455 A and UD456 (the user 2026-12-18): FL34 added with Display "STD band" (its ±1 SD lines drawn) and the Change line
+/* UD456 A and UD457 (the user 2026-12-18): FL34 added with Display "STD band" (its ±1 SD lines drawn) and the Change line
    beside its bars off, its switch in the Style tab; the title names no change distance while that line is off */
 { const ctx = await b.newContext({ viewport:{ width:1440, height:900 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('ud456 ' + e.message));
   await p.addInitScript(() => { if (!sessionStorage.getItem('u6')) { sessionStorage.setItem('u6', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL34', params:{} }])) } });
@@ -2316,8 +2316,8 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['l
   await p.evaluate(() => document.querySelector('.ind-row[data-def="FL34"] [data-act="cfg"]').click()); await p.waitForTimeout(400);
   await p.click('.idlg [data-tab="Style"]'); await p.waitForTimeout(150);
   const rows = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.idlg-body .idlg-row.compact')].filter(r => r.querySelector('.idlg-cb')).map(r => [r.querySelector('.idlg-lab').textContent.trim(), r.querySelector('.idlg-cb').checked])));
-  (R.ud456 ||= {}).fl34 = { rows, title:title.slice(0, 140) };
-  check('UD455 A, UD456: FL34 added with the STD band (+1 SD and −1 SD on), the Change line off with its switch, no change distance in the title',
+  (R.ud457 ||= {}).fl34 = { rows, title:title.slice(0, 140) };
+  check('UD456 A, UD457: FL34 added with the STD band (+1 SD and −1 SD on), the Change line off with its switch, no change distance in the title',
     rows.Level === true && rows.Change === false && rows['+1 SD'] === true && rows['−1 SD'] === true && !/change vs/.test(title), R.ud456.fl34);
   await ctx.close();
 }

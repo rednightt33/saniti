@@ -1,5 +1,5 @@
-// UD456 (the user 2026-12-18: "setiap garis di tabel diberi tombol nyala/mati, dan posisinya mati saat indikator
-// ditambahkan. Warna batang yang membaca garis itu tetap bekerja walau garisnya disembunyikan") and UD455 A ("saat FL34
+// UD457 (the user 2026-12-18: "setiap garis di tabel diberi tombol nyala/mati, dan posisinya mati saat indikator
+// ditambahkan. Warna batang yang membaca garis itu tetap bekerja walau garisnya disembunyikan") and UD456 A ("saat FL34
 // ditambahkan, Display langsung STD band"): read from the Terminal's own Flow definitions (app/flowIndicators.ts), every
 // indicator of the registry, not a list of ids.
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -22,7 +22,7 @@ const outs = (d: any) => d.outsOf(defaultsOf(d)).filter((o: any) => o.role !== '
 /** a line drawn by a display choice (FL34's ±1 SD band, shown with "STD band") belongs to that choice, not to this rule */
 const byDisplay = (o: any) => o.k === 'upper' || o.k === 'lower';
 
-describe('UD456: a line beside an indicator\'s bars is off when the indicator is added', () => {
+describe('UD457: a line beside an indicator\'s bars is off when the indicator is added', () => {
   it('every Flow indicator that draws bars adds its other lines off (each keeps its switch in the Style tab)', () => {
     const checked: string[] = [];
     for (const d of DEFS) {
@@ -53,13 +53,13 @@ describe('UD456: a line beside an indicator\'s bars is off when the indicator is
   });
 });
 
-describe('UD455 A: FL34 is added with Display "STD band"', () => {
+describe('UD456 A: FL34 is added with Display "STD band"', () => {
   it('its default display is the band: the ±1 SD lines drawn and the bars coloured by it', () => {
     const d = DEFS.find(x => x.id === 'FL34'), p = defaultsOf(d), o = d.outsOf(p);
     expect(p.display).toBe('std');
     expect(o.filter((x: any) => byDisplay(x)).map((x: any) => [x.k, !!x.hidden])).toEqual([['upper', false], ['lower', false]]);
     expect(o.find((x: any) => x.k === 'value').bandFade).toBe(true);
-    // the change line beside its bars starts off (UD456)
+    // the change line beside its bars starts off (UD457)
     expect(o.find((x: any) => x.k === 'change').vis).toBe(false);
     // and the title names the change's distance only while its line is drawn (the legend passes what is shown)
     const lagged = { ...p, lag:'1' };
