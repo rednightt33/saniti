@@ -9247,6 +9247,40 @@ in its staleness check.
 - **Lesson:** a box that holds wrapping controls refits on its own size, not the window's; a card that redraws above a
   list the person moves through takes no scroll anchoring.
 
+### M923 — The screener-worker has not slept since 2026-12-16 16:14 UTC: it holds about 1.5 GB around the clock while idle (found 2026-12-18 by the user, the service's memory chart: "Hampir tidak pernah tidur"; root cause partly verified; asked as UD452)
+
+- **Symptom:** the user's chart shows the screener-worker at 1-1.5 GB without a break and peaks of 2.6-3.1 GB. Railway's own
+  records (railql, 2026-12-18): until 2026-12-16 the worker slept many times a day: hours without a memory sample and a
+  "Stopping Container" 7-10 minutes after each `refresh_poll_paused` (2026-12-16 08:39 start, 08:44 poll paused, 08:51
+  stopped; the same on 12-14 and 12-15). From deployment `fbe7b073` (2026-12-16 16:14) on it never slept: `fbe7b073` ran
+  20.5 hours, `2509c055` 5 hours, `6bf853cc` 11.7 hours, each stopped only by the next deploy. The dashboard's line holds
+  the last value across the hours without samples, so the chart looked unbroken before 12-16 too.
+- **Verified:** (1) the worker does no work while awake: CPU 0.00005-0.00007 cores in every hour from 12-16 18:00 to 12-17
+  12:00, no request in its log, its poll paused as designed (`refresh_poll_paused` 16:19; EXEC-U4-WORKERS); it does not
+  run screens non-stop. (2) Nothing of ours changed at the switch: the service settings recorded with `99489537` (the last
+  deployment that slept) and `fbe7b073` are the same (`sleepApplication` true, `runtime` V2, healthcheck `/ready`), and the
+  image's files differ by one (`apps/edge-bff/backtest/src/core/contract.ts`, no timer, no network). (3) From `2509c055`
+  (2026-12-17 12:57) a caller opens a connection to port 8080 every 30 seconds from the host's gateway address
+  (`fd12:0:8:0:d000:26f:8000:1`): no service of the project (Railway names no peer), the worker has no public domain, the
+  project has no Railway monitor; the worker answers (about 400 bytes out). Railway puts a service to sleep only after
+  10 minutes without outbound traffic, so this caller alone keeps it awake. The same caller reaches edge-bff-live and
+  terminal-api-live from their deploys at 16:41 on 12-16, telegram-monitor from its deploy at 17:28 on 12-16 (which has not
+  slept since either), terminal-api and edge-bff; backtest-worker and broker-pnl-worker, not called, still sleep.
+  (4) The peaks of 2.6-3.1 GB are deploys: the old and the new container run together for about a minute (12-17 12:57,
+  18:04, 12-18 05:49), each holding its data.
+- **Suspected, not verified:** the 30-second caller is Railway's own (a health probe of the platform on newer
+  deployments). What kept `fbe7b073` awake for 20.5 hours with no network flow recorded at all is not known. The check
+  that settles both: Railway support (what calls from the host's gateway every 30 seconds; why `fbe7b073` did not sleep),
+  or a deployment of the worker without its healthcheck path watched for 30 minutes.
+- **General class:** a service set to sleep is judged by its own side (its poll stops) and never by the platform's (its
+  container stopped); nothing measures whether a sleeping service sleeps, so an outside caller or a platform change holds
+  its memory all day unseen (KS-27). Same mechanism: telegram-monitor (awake since 12-16 17:28), pattern-worker (the same
+  code and settings), backtest-worker, broker-pnl-worker, market-python-sandbox, telegram-trigger (every service with
+  `sleepApplication` in `.railway/railway.ts`).
+- **Status:** open; the user's decision asked as UD452 (EXEC-MU-ACCOUNTS "Pending decisions").
+- **Lesson:** a sleep setting is verified by the platform's record (a "Stopping Container" after the idle time, hours
+  without memory samples), never only by the service's own log.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',
