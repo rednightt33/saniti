@@ -86,15 +86,12 @@ button{border:0;background:transparent;cursor:pointer;color:inherit}
 .heat-legend{display:flex;align-items:center;gap:6px;font-size:9px;color:#8a98ac;margin-top:8px}
 .heat-legend .grad{flex:1;height:6px;border-radius:3px;background:linear-gradient(90deg,#df454a,#eef1f6,#07835f)}
 @media(max-width:1400px){.mid-row{grid-template-columns:1fr}.side{display:none}}
-.foot{height:28px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:flex-end;padding:0 14px;color:#7b8798;font-size:11px}
-.foot a{color:#64748b;text-decoration:none}
 @media(max-width:900px){
   body{padding:0;background:#fff}
   .shell{width:100%;height:100%;min-height:100%;border:0;border-radius:0;box-shadow:none}
   .tvbar{height:auto;min-height:46px;padding:6px;align-items:flex-start;flex-wrap:wrap}
   .series-tabs{margin-left:0;max-width:100%;overflow:auto}
   .panel{left:8px;right:8px;width:auto;top:98px}
-  .foot{display:none}
 }
 .bottom{border-top:1px solid var(--line);background:#fbfcfe;display:flex;flex-direction:column;min-height:340px;max-height:460px}
 .bottom-tabs{display:flex;align-items:center;gap:2px;padding:8px 14px 0;flex-shrink:0}
@@ -187,8 +184,6 @@ input:where(:not([type=checkbox],[type=radio],[type=range],[type=color],[type=fi
 .catalog button{border-radius:6px;background:var(--surface);border-color:var(--border)}
 .catalog button:hover{background:var(--hover);border-color:var(--border-2)}
 .catalog small{color:var(--text-3)}
-.foot{color:var(--text-3);background:var(--surface);font-size:11px}
-.foot a{color:var(--text-2);text-decoration:underline;text-underline-offset:2px;text-decoration-color:var(--border-2)}
 
 /* side panels */
 .side{background:var(--bg)}
@@ -322,6 +317,9 @@ input:where(:not([type=checkbox],[type=radio],[type=range],[type=color],[type=fi
    on the first, the filters as one line under the title from the left (never a group alone at the far side, never the
    chevron alone). Grid areas keep each part in its place, whatever is hidden (a note, the filters of a locked chart) */
 .flow-head.fh-one{flex-wrap:nowrap}.flow-head.fh-one>*{flex-shrink:0}.flow-head.fh-one .flow-filters{flex-wrap:nowrap}
+/* ERRORS M926: app/flow.ts fitFlowHead measures one line as the head's max-content width; an auto margin is 0 there */
+.flow-head.fh-measure{width:max-content;max-width:none}.flow-head.fh-measure .flow-filters{max-width:none}
+.flow-head.fh-measure.fh-nofilters>.flow-filters{display:none}
 .flow-head.fh-two{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"t s n c" "f f f f";align-items:center;gap:8px 22px}
 .flow-head.fh-two>.flow-title{grid-area:t}.flow-head.fh-two>.flow-summary{grid-area:s}.flow-head.fh-two>.flow-note{grid-area:n}
 .flow-head.fh-two>.flow-collapse{grid-area:c;justify-self:end;margin-left:0}
@@ -978,7 +976,7 @@ html.fit .flow-wrap .flow-legend{align-items:center;padding-top:4px}
 .ml-full-btn[aria-pressed="true"]{background:var(--sel);color:var(--text)}
 
 /* full screen (screenshot B): the folded Flow Timeline bar and the footer leave the chart the whole height */
-html.ml-full #flowPanel,html.ml-full .foot{display:none}
+html.ml-full #flowPanel{display:none}
 
 /* EXEC-TERMINAL-POPOUT W1 + I2: a panel as a window over the page (src/ui/floatwin.ts, src/app/popout.ts), live */
 .st.has-pop{position:relative}

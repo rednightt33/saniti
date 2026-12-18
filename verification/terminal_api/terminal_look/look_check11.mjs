@@ -2291,6 +2291,27 @@ for (const [nm, opt] of [...[1152, 1216, 1280, 1366, 1440, 1536].map(W => [`l${W
   }
   await ctx.close();
 }
+/* ERRORS M926 (the user's 27" picture 2026-12-18: the folded Flow Timeline on two lines with the width to spare) and the
+   footer row removed (the user 2026-12-18: "Yang B, I think we should remove it"): the Flow Timeline opened folded is one
+   line where its title, figures and chevron fit (a laptop to a 27" screen); the page has no footer row; the price chart
+   carries the chart library's attribution logo, the link to tradingview.com its licence asks for. */
+for (const W of [1440, 1920, 2560]) {
+  const ctx = await b.newContext({ viewport:{ width:W - 56, height:900 } }), p = await ctx.newPage();
+  p.on('pageerror', e => errs.push('m926 ' + W + ' ' + e.message));
+  await p.addInitScript(() => localStorage.setItem('ml.flow.collapsed', '1'));
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
+  const F = await p.evaluate(() => {
+    const h = document.getElementById('flowHead'), r = h.getBoundingClientRect();
+    const mids = [...h.children].filter(k => k.offsetWidth).map(k => { const q = k.getBoundingClientRect(); return Math.round(q.top + q.height / 2 - r.top) });
+    const logo = document.querySelector('#chart a#tv-attr-logo');
+    return { cls:h.className, h:Math.round(r.height), spread:Math.max(...mids) - Math.min(...mids), folded:document.querySelector('.main-col').classList.contains('flow-collapsed'),
+      foot:!!document.querySelector('footer'), logo:!!logo && logo.offsetWidth > 0, href:(logo?.getAttribute('href') || '').slice(0, 28) };
+  });
+  (R.m926 ||= {})[W] = F;
+  check(`M926 the Flow Timeline opened folded at ${W} px: one line (title, figures, chevron), no footer row, the attribution logo on the price chart`,
+    F.folded && !/fh-(two|three)/.test(F.cls) && F.spread <= 6 && !F.foot && F.logo && F.href === 'https://www.tradingview.com/', F);
+  await ctx.close();
+}
 /* UD452 (the user 2026-12-18, "Fix all a-d mockup"; ERRORS M923): the Broker Inventory box with Split Dom / Foreign on, as the FA5
    mockup v2: a line under its title row and one under its switches, none between the checkboxes and the table head; drawn at its
    full length (its table not cut) where the browser window has room, its foot passing the chart's (UD452 d) */
