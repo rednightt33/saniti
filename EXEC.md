@@ -24670,6 +24670,12 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
         - RECHECK: `feature/chart-patterns-cp68a-tight-1h`, `feature/chart-patterns-cp69b-pole-target`,
           `feature/pattern-scan-15m`, `feature/pattern-scan-v9-page` (to_check), `errors/M920`, `errors/M921` (waiting);
           `feature/chart-patterns-worker-wake` diperbarui (chart tidak lagi menunggu worker).
+        - Rute candle yang tidak dibaca lagi dihapus (`c14aed0d`, CP70 B): edge-bff `GET /api/pattern-scan/v1/bars` dan
+          worker `GET /v1/pattern-bars`. Bagian terbuka (aturan 1): variabel `PATTERN_DEADLINE_MS` pattern-worker kini tidak
+          membatasi apa pun (hanya rute itu yang memakainya), tetap wajib di `config.ts`; pemilik: sesi EXEC-CHART-PATTERNS;
+          pemicu: perubahan variabel pattern-worker berikutnya yang disetujui user (dicabut dari Railway, `config.ts`,
+          README, tes dan `.railway/railway.ts` dalam satu commit).
+        - Cacat image alert-worker tertangkap tes sebelum deploy: ERRORS M922 (`03040d14`).
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
