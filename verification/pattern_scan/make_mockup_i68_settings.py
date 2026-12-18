@@ -1,6 +1,10 @@
+# The I68 settings window mockup (EXEC-CHART-PATTERNS T-R1, CP73 A, CP74 A). Usage, from anywhere:
+#   python3 verification/pattern_scan/make_mockup_i68_settings.py
+# writes verification/pattern_scan/mockup_i68_settings_v1.html from the built Terminal stylesheet
+# (apps/edge-bff/static/terminal-app/assets/style-*.css; cd apps/edge-bff/terminal && npm run build first) and Inter.
 import base64, json, pathlib
-R = pathlib.Path('/home/user/saniti')
-css = (R/'apps/edge-bff/static/terminal-app/assets/style-DNu1S5Z1.css').read_text()
+R = pathlib.Path(__file__).resolve().parents[2]   # the repository root (this file is in verification/pattern_scan/)
+css = sorted((R/'apps/edge-bff/static/terminal-app/assets').glob('style-*.css'))[0].read_text()
 font = base64.b64encode((R/'apps/edge-bff/static/fonts/inter-latin-wght-normal.woff2').read_bytes()).decode()
 NAME = {'bullish_flag':'Bullish Flag','bearish_flag':'Bearish Flag','bullish_pennant':'Bullish Pennant','bearish_pennant':'Bearish Pennant',
  'bullish_tight_flag':'Bullish Tight Flag','bearish_tight_flag':'Bearish Tight Flag','double_bottom':'Double Bottom','double_top':'Double Top',
