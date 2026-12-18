@@ -635,7 +635,8 @@ names what to measure.
   screenshots side by side; read the computed size, font size, weight, colour, background, border and radius of each
   control both have; open each list and pop in both; run every interaction the mockup's notes list on the build and record
   pass or fail. A difference is fixed, or kept only with the user's decision named.
-- **Examples.** ERRORS M899 (EXEC-FEATURE-ADD-17DEC FA6 window, EXEC-REFINE-17DEC RF15 tiles).
+- **Examples.** ERRORS M899 (EXEC-FEATURE-ADD-17DEC FA6 window, EXEC-REFINE-17DEC RF15 tiles); M919 (the check of M899
+  compared controls and the first 1,500 characters of text, so a foot note, insets, dividers and pop notes still differed).
 
 ## Index
 
@@ -877,6 +878,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M897 | `shared/table-fit.ts` left a sideways scrollbar out of a list's frame | KS-03, KS-05 |
 | M898 | Broker P&L page: the Stocks table box cut its last row (every size at the real data size) | KS-03, KS-05 |
 | M899 | The Broker inventory window and the Leaderboard tiles departed from the agreed mockups in five details | KS-38, KS-07 |
+| M919 | The 1:1 check before a deploy missed differences from the agreed mockups: text, insets, dividers, list rows | KS-38, KS-07, KS-03 |
+| M920 | Leaderboard p1 card's 1D figure cut at 1440 px | KS-01, KS-05 |
 
 ### Checker findings with no ERRORS entry
 
