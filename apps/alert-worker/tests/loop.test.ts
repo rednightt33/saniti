@@ -167,3 +167,22 @@ test('price against a Flow line: the live bar is read against the latest publish
   assert.deepEqual(out.firings.map(f => f.bar_time), [nextDay(last)], 'the live bar against the carried line fires');
   assert.ok((out.firings[0].values.value as number) > 1000, 'the live close against the line\'s latest published value');
 });
+
+/* EXEC-ALERT-LINE-GAP (the load test of 2026-12-18, memory): a kept reading holds the message values of the bars its state
+   has not read yet, nothing of the frame's series. A state that went back (an alert taken out of the feed and handed again
+   with edge-bff's older state before the next reading) is read again, so the bars it now reads have their values. */
+test('a kept reading holds only the bars its state has not read; a state that went back is read again', async () => {
+  const { hist, sites, ev } = setup();
+  const last = A.dates[hist.through - 1], close = A.bars.C[hist.through - 1] as number;
+  sites.exchange('beta', 'v1', [priceAlert(40, close * 0.5)], []);
+  let r = await ev.cycle();
+  assert.deepEqual([r!.read, r!.failed], [1, 0]);
+  sites.exchange('beta', 'v2', [], []);
+  sites.exchange('beta', 'v3', [{ ...priceAlert(40, close * 0.5), state: { v: 1, seen: A.dates[hist.through - 4] } }], []);
+  r = await ev.cycle();
+  assert.deepEqual([r!.read, r!.failed], [1, 0], 'read again on the same bars: the state stands before the kept values');
+  const out = sites.exchange('beta', 'v3', null, []);
+  assert.deepEqual(out.firings.map(f => [f.bar_time, f.values.close]), [[last, close]], 'the bar closed within the day fires with its own close');
+  r = await ev.cycle();
+  assert.deepEqual([r!.read, r!.failed, r!.firings], [0, 0, 0], 'then kept');
+});

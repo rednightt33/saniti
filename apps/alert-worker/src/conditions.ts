@@ -257,9 +257,15 @@ export function currentOnlyIn(r: ResolvedSeries): boolean {
   return (r.key.match(/FL\d+/g) ?? []).some(id => (FLOW_BY_ID[id] as { current_only?: boolean } | undefined)?.current_only === true);
 }
 
-/** The bars of a Calc with broker data (its broker rows' dates): a Flow alert's evaluation points. */
+/** The bars of a Calc with broker data (its broker rows' dates): a Flow alert's evaluation points. One array per Calc,
+    shared by its alerts (never written after it is made). */
+const DATA_DAYS = new WeakMap<Calc, Uint8Array>();
 export function dataDaysOf(c: Calc): Uint8Array {
-  const dates = c.meta.dates ?? [], cols = c.meta.broker?.columns, out = new Uint8Array(dates.length);
+  let out = DATA_DAYS.get(c);
+  if (out) return out;
+  const dates = c.meta.dates ?? [], cols = c.meta.broker?.columns;
+  out = new Uint8Array(dates.length);
+  DATA_DAYS.set(c, out);
   if (!cols) return out;
   const have = new Set(cols.dates);
   for (let i = 0; i < dates.length; i++) out[i] = +have.has(dates[i]);
