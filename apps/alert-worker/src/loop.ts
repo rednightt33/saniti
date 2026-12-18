@@ -3,7 +3,13 @@
    on every bar (conditions.ts), their AND, and the trigger (engine.ts step); the firings and states go to the site
    (sites.ts) for edge-bff's next exchange. A condition's reading is kept while the bars (the frame's stamp) and the
    alert (its definition and its drawings' geometry) stay the same, so a quiet market costs a manifest check and a Redis
-   read per pair, not a computation. One pair that fails (its files, its data) is logged and passed over; the others go on. */
+   read per pair, not a computation. One pair that fails (its files, its data) is logged and passed over; the others go on.
+
+   What a reading computes and keeps (EXEC-ALERT-LINE-GAP, the load test of 2026-12-18; README "What a reading costs"):
+   - the series of a condition on every bar, as before (an indicator's newest value is its value on the whole history);
+   - the signal and the message values only on the bars the alert's state has not read (tailOf): step reads no other bar;
+   - a kept reading holds those and the frame's keys and closes, nothing of the frame's Calc; the Calc lets go of what it
+     computed when its alerts are read (conditions.ts releaseCalc). */
 import type { Calc } from '../../edge-bff/backtest/src/core/conditions.ts';
 import type { GrammarLimits } from '../../backtest-worker/src/grammar.ts';
 import { dataDaysOf, readCondition, releaseCalc } from './conditions.ts';

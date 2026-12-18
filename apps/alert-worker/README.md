@@ -12,8 +12,9 @@ read-only). The contract it serves: [`apps/edge-bff/alerts/CONTRACT.md`](../edge
   answers `resend` and edge-bff hands the feed again; the alerts' states come with it (edge-bff keeps them).
 - **Reads every alert every `ALERT_EVAL_SECONDS`** (`src/loop.ts`): for each (ticker, timeframe) the published bars from
   terminal-api through the backtest worker's client (`src/market.ts`), the live bars from Redis joined by their links
-  (`src/live.ts`, the Terminal's rule: the stored bars win, a broken link takes nothing), each condition on every bar
-  (`src/conditions.ts`), and the trigger (`src/engine.ts`). Firings wait for edge-bff's acknowledgement.
+  (`src/live.ts`, the Terminal's rule: the stored bars win, a broken link takes nothing), each condition's series on
+  every bar and its signal on the bars the alert has not read yet (`src/conditions.ts`; "What a reading costs" below),
+  and the trigger (`src/engine.ts`). Firings wait for edge-bff's acknowledgement.
 - **No formula of its own.** A test condition is the shared grammar (Screener core `bindCondition` + `conditionSignal`,
   with the A1 additions `crosses` and `channel`) on the series the Backtest reads (`backtest-worker/src/grammar.ts`
   `seriesOfRef`: IHSG, the whole broker history, today's broker classification, the point-in-time Flow versions); a
@@ -81,7 +82,51 @@ row over the budget, at a live source failing for five minutes, and when both ar
 
 ## Limits known now
 
-- One reading costs one Redis read per (ticker, timeframe) and, every `ALERT_REFRESH_SECONDS`, one terminal-api manifest
-  per (ticker, timeframe); a condition is computed again only when its bars or the alert changed.
+- One reading costs one Redis read per (ticker, timeframe) and, every `ALERT_REFRESH_SECONDS`, one terminal-api call
+  per (ticker, timeframe) for the names of its files (`/bundle`; a file is read only when it is a new one); a condition
+  is computed again only when its bars or the alert changed.
 - A Flow value is computed on the whole broker history at every new data date (as the Backtest reads it); a Flow alert is
   1D, once or once per bar (edge-bff refuses the others).
+
+## What a reading costs (EXEC-ALERT-LINE-GAP, the user 2026-12-18: "buat alert worker jadi efisien dan murah")
+
+Railway bills the memory the process holds and the processor time it uses, so the worker keeps and computes only what
+an alert's rules read. The rules themselves (CONTRACT.md 2.2, 2.3; `src/engine.ts`) did not change: the load test prints
+a `digest` of every firing and state per scenario, and it is the same before and after.
+
+- **A kept reading is small** (`src/loop.ts` `evaluate`, `tailOf`): the signal and the message values of the bars the
+  alert's state has not read (step fires on no other bar: `tests/engine.test.ts`), and the frame's keys and closes. It
+  holds nothing of the frame's Calc. An alert whose state went back (edge-bff handed an older one) is read again.
+- **A series is computed on every bar, the signal only where it is read** (`src/conditions.ts` `ReadContext.from`,
+  `signalReach`): an indicator's newest value is its value on the whole history, as the chart shows it; the comparison,
+  cross, channel, window and `within` rules read a bar and a known number of bars before it, so they run on the newest
+  bars only (`tests/dialog-contract.test.ts` reads every condition the dialog builds both ways).
+- **A frame's Calc lets go when its alerts are read** (`releaseCalc`): its indicator outputs and series, and the Flow
+  rows and rankings its lines were computed from (`backtest-worker/src/grammar.ts` `trimFlowShare`). The computed Flow
+  lines stay, per published broker data, so a live bar computes no Flow line again.
+- **The published files are decoded once** (`src/market.ts` `TerminalHistory`): every `ALERT_REFRESH_SECONDS` the worker
+  asks terminal-api for the files' names; while they are the same, the kept bars and broker data are answered as they
+  are (the same objects, so the Flow lines computed on them stay). A new price file alone keeps the broker data object.
+  The tickers first read together are asked again over many readings, not all in one.
+- **A frame's bars are joined with the live ones only when an alert of it is read** (a reading where nothing changed
+  copies nothing); a published column that is already numbers and nulls is not copied.
+- **The image** sets `MALLOC_ARENA_MAX=2` (resident memory nearer what is held); `ALERT_CACHE_BYTES` defaults to 64 MB
+  (the files as downloaded are hardly read again).
+
+Measured with `scripts/loadtest.ts` (a synthetic market: 950 tickers, 200 of them with broker data, 750 sessions, 45
+brokers; 40% of the alerts compare the live price with a Flow line; a 4-CPU container, 2026-12-18; `rss` includes about
+66 MB of the script's own market):
+
+| 10,000 alerts | before | after |
+|---|---|---|
+| live reading (every ticker's live bar moved) | 6.4-7.5 s | 1.7-2.0 s |
+| reading where nothing changed | 0.58-0.63 s | 0.13-0.16 s |
+| first reading after a start | 34 s | 14-15 s |
+| evening publish (every Flow line again) | 40 s | 14-16 s |
+| heap held after a collection | 892-972 MB | 217-251 MB |
+| resident memory | 1,815-2,447 MB | 657-858 MB |
+
+At 1,000 alerts: a live reading 0.26-0.30 s (before 0.83-1.09 s), resident memory 445-547 MB (before 839-1,020 MB). What
+is left of a live reading is mostly the indicators themselves on the whole history (the Terminal's own functions), and
+of the memory the published broker data (about 1.4 MB a ticker with a Flow alert in this market). The time grows with
+the length of the history and the memory with the tickers that have alerts; `/health` shows the real `last_cycle.ms`.
