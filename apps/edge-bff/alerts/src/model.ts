@@ -146,6 +146,9 @@ export function sentParts(sent: Record<string, string>): { went: string[]; not: 
   const went = ['toast', 'browser', 'sound', 'email'].filter(k => sent[k] === 'sent');
   return { went, not: [...new Set(Object.values(sent).filter(v => v !== 'sent' && v !== 'queued').map(v => SENT_WORDS[v] || v))] };
 }
+/** ERRORS R2-03, R2-04: an alert past its expiry cannot be turned on again without a later one, whatever its status (the
+    server refuses it); its menu offers Edit expiry, and a bulk Resume names it apart */
+export const expiredNow = (a: Pick<Alert, 'status' | 'expires_at'>, now = Date.now()) => a.status === 'expired' || (!!a.expires_at && Date.parse(a.expires_at) <= now);
 /** the counts of the status groups */
 export function counts(alerts: Pick<Alert, 'status'>[]): Record<Group | 'all', number> {
   const out = { all: alerts.length, active: 0, triggered: 0, paused: 0, stopped: 0 };

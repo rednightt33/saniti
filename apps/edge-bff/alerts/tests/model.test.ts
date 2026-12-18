@@ -1,6 +1,6 @@
 // EXEC-TERMINAL-ALERTS A8: the Alerts page's pure rules (src/model.ts).
 import { describe, expect, it } from 'vitest';
-import { conditionWords, conditionsWords, counts, dataOf, groupOf, intervalWords, isAlpha, kindOf, sentParts, sentWords, terminalTf, watches, whenWords } from '../src/model.ts';
+import { conditionWords, conditionsWords, counts, expiredNow, dataOf, groupOf, intervalWords, isAlpha, kindOf, sentParts, sentWords, terminalTf, watches, whenWords } from '../src/model.ts';
 
 const price = { kind: 'test', test: { kind: 'event', signal: { lhs: { kind: 'price', field: 'close' }, op: 'crosses', rhs: { value: 4300 } } } };
 const rsi = { kind: 'test', test: { kind: 'value', lhs: { kind: 'indicator', indicator: 'I13', output: 'rsi' }, op: 'gt', rhs: { value: 70 } } };
@@ -67,5 +67,17 @@ describe('the conditions in words', () => {
     expect(intervalWords('1D', 'Flow')).toBe('Daily'); expect(intervalWords('1D', 'Price')).toBe('1D'); expect(intervalWords('15m')).toBe('15m');
     expect(sentParts({ toast: 'sent', browser: 'sent', email: 'email_failed' })).toEqual({ went: ['toast', 'browser'], not: ['Email failed'] });
     expect(sentParts({ toast: 'muted_schedule', browser: 'muted_schedule' })).toEqual({ went: [], not: ['Muted'] });
+  });
+});
+
+// ERRORS R2-03, R2-04: an alert past its expiry, whatever its status, is offered Edit expiry (the server refuses a Resume)
+describe('an alert past its expiry', () => {
+  it('is expired by its status or by its date', () => {
+    const now = Date.parse('2026-12-18T05:00:00Z');
+    expect(expiredNow({ status: 'expired', expires_at: null }, now)).toBe(true);
+    expect(expiredNow({ status: 'paused', expires_at: '2026-12-18T04:59:00Z' }, now)).toBe(true);
+    expect(expiredNow({ status: 'triggered', expires_at: '2026-12-18T04:59:00Z' }, now)).toBe(true);
+    expect(expiredNow({ status: 'paused', expires_at: '2026-12-19T00:00:00Z' }, now)).toBe(false);
+    expect(expiredNow({ status: 'triggered', expires_at: null }, now)).toBe(false);
   });
 });

@@ -41,20 +41,23 @@ describe('the words of the shown quotes', () => {
 /* ERRORS R-04 (the 21-item check of 2026-12-17): a failed answer, or the route saying the live prices are off, leaves no old
    live figure on the screen: the page gets an empty set and goes back to the published closes */
 describe('the poll when the live prices fail', () => {
-  it('hands an empty set after a failed answer and after live: false', async () => {
-    const answers = [{ ok: true, status: 200, json: async () => ({ live: true, quotes: [{ t: 'AAAQ', day: '2026-12-17', c: 10 }] }) },
-      { ok: false, status: 503, json: async () => ({}) }, { ok: true, status: 200, json: async () => ({ live: false, quotes: [] }) }];
+  it('keeps young figures through one failed answer (R2-05), drops them after a second and after live: false', async () => {
+    const ok = { ok: true, status: 200, json: async () => ({ live: true, quotes: [{ t: 'AAAQ', day: '2026-12-17', c: 10 }] }) };
+    const bad = { ok: false, status: 503, json: async () => ({}) };
+    const answers = [ok, bad, bad, ok, { ok: true, status: 200, json: async () => ({ live: false, quotes: [] }) }];
     const got: number[] = [], real = globalThis.fetch, doc = (globalThis as { document?: unknown }).document;
     (globalThis as { document?: unknown }).document = { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} };
     vi.useFakeTimers();
     globalThis.fetch = (async () => answers.shift()) as unknown as typeof fetch;
     try {
       const stop = pollQuotes(['AAAQ'], m => { got.push(m.size) });
-      await vi.advanceTimersByTimeAsync(10);
-      await vi.advanceTimersByTimeAsync(31_000);
-      await vi.advanceTimersByTimeAsync(61_000);
+      await vi.advanceTimersByTimeAsync(10);          // ok: 1
+      await vi.advanceTimersByTimeAsync(31_000);      // 503 30 s after: kept (no call)
+      await vi.advanceTimersByTimeAsync(61_000);      // 503 again, 90 s after the last answer: dropped (0)
+      await vi.advanceTimersByTimeAsync(61_000);      // ok again: 1
+      await vi.advanceTimersByTimeAsync(31_000);      // live: false: dropped at once (0)
       stop();
-      expect(got).toEqual([1, 0, 0]);
+      expect(got).toEqual([1, 0, 1, 0]);
     } finally { globalThis.fetch = real; vi.useRealTimers(); (globalThis as { document?: unknown }).document = doc }
   });
 });

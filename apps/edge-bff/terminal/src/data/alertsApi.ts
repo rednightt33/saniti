@@ -43,6 +43,10 @@ export const alertsApi = {
 };
 
 /** The alerts of a ticker that read a drawing, by drawing id (the alarm mark on a drawing, the confirm before removing). */
+/** ERRORS R2-03 (re-check agents_20261218-alerts-r1): an alert past its expiry cannot be turned on again without a later one,
+    whatever its status (the server refuses it: app/alerts.py patch); the worker's expire() marks only active ones */
+export const expiredNow = (a: Pick<Alert, 'status' | 'expires_at'>, now = Date.now()) => a.status === 'expired' || (!!a.expires_at && Date.parse(a.expires_at) <= now);
+
 export function alertsByDrawing(alerts: readonly Alert[], ticker: string): Map<string, Alert[]> {
   const out = new Map<string, Alert[]>();
   for (const a of alerts) {

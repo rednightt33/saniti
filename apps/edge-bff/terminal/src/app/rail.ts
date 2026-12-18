@@ -10,7 +10,7 @@
      and the Watchlist page).
    - Alerts: the account's alerts (this ticker or all) with their status, Edit, Pause / Resume, Delete; the Log of the last
      30 days with Mark all read; a red dot on the rail's icon while a firing is unread (decision: a dot, not a count). */
-import { alertsApi } from '../data/alertsApi';
+import { alertsApi, expiredNow } from '../data/alertsApi';
 import type { Alert, AlertEvent } from '../data/alertsApi';
 import { watchlistApi, figuresOf } from '../data/watchlistApi';
 import type { StocksFile, WList } from '../data/watchlistApi';
@@ -193,7 +193,8 @@ export function initRail(ctx: Ctx): void {
   let alerts: Alert[] = [], events: AlertEvent[] = [], unread = 0, tab: 'list' | 'log' = 'list', scope: 'ticker' | 'all' = 'ticker';
   const alCtl = al.querySelector('.al-ctl') as HTMLElement, alBody = al.querySelector('.al-pane') as HTMLElement, alFoot = al.querySelector('.al-foot') as HTMLElement;
   const alSub = al.querySelector('.rl-sub') as HTMLElement, alActs = al.querySelector('.rl-acts') as HTMLElement, badge = rail.querySelector('.badge') as HTMLElement;
-  al.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab as typeof tab; al.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', String(x === b))); paintAlerts() });
+  // ERRORS R2-01: the Log is read again each time it is opened (a firing and a read elsewhere can leave the count as it was)
+  al.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab as typeof tab; if (tab === 'log') events = []; al.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', String(x === b))); paintAlerts() });
   const paintBadge = () => {
     badge.hidden = !unread;
     const tip = rail.querySelector('.rb[data-view="alerts"] .tip') as HTMLElement;   // ERRORS R-02: the rail's button, not the panel (which carries data-view too)
@@ -205,7 +206,12 @@ export function initRail(ctx: Ctx): void {
       const r = await alertsApi.list(), was = unread; alerts = r.alerts; unread = r.unread;
       if (view === 'alerts' && tab === 'log') events = (await alertsApi.log(30)).events;
       else if (unread !== was) events = [];       // ERRORS R-01: the Log is read again when it opens (the count changed)
-    } catch (e: any) { if (view === 'alerts') alBody.innerHTML = `<p class="rl-empty">${esc(e?.message || 'The alerts could not be read just now.')}</p>`; paintBadge(); return }
+    } catch (e: any) {
+      // ERRORS R2-02: a failed refresh keeps the list it has (and says so); only an empty panel shows the failure in its place
+      const m = e?.message || 'The alerts could not be read just now.';
+      if (view === 'alerts' && !alerts.length) alBody.innerHTML = `<p class="rl-empty">${esc(m)}</p>`; else if (view === 'alerts') say(m, true);
+      paintBadge(); return
+    }
     paintBadge(); if (view === 'alerts') paintAlerts();
   }
   function paintAlerts() {
@@ -227,7 +233,7 @@ export function initRail(ctx: Ctx): void {
       alBody.innerHTML = shown.length ? `<ul class="al-list">${shown.map(a => `<li data-id="${a.alert_id}" class="al-item ${a.status}">
           <div class="al-top"><span class="al-name">${esc(a.name)}</span><span class="al-date">${esc(whenText(a.created_at))}</span></div>
           <div class="al-meta"><b>${esc(a.ticker)}</b> · ${TF_WORD[a.timeframe] ?? a.timeframe} · <span class="al-st">${STATUS[a.status] ?? a.status}</span></div>
-          <div class="al-row-acts"><button type="button" data-act="edit">Edit</button><button type="button" data-act="${a.status === 'active' ? 'pause' : a.status === 'expired' ? 'edit' : 'resume'}">${a.status === 'active' ? 'Pause' : a.status === 'paused' ? 'Resume' : a.status === 'expired' ? 'Edit expiry' : 'Restart'}</button><button type="button" data-act="delete">Delete</button></div></li>`).join('')}</ul>`
+          <div class="al-row-acts"><button type="button" data-act="edit">Edit</button><button type="button" data-act="${a.status === 'active' ? 'pause' : expiredNow(a) ? 'edit' : 'resume'}">${a.status === 'active' ? 'Pause' : expiredNow(a) ? 'Edit expiry' : a.status === 'paused' ? 'Resume' : 'Restart'}</button><button type="button" data-act="delete">Delete</button></div></li>`).join('')}</ul>`
         : `<p class="rl-empty">${scope === 'ticker' ? `No alert on ${esc(ticker)} yet.` : 'No alert yet.'} Make one with + or the Alert button (Alt + A).</p>`;
       alBody.querySelectorAll<HTMLElement>('.al-item').forEach(li => li.onclick = async e => {
         const a = alerts.find(x => x.alert_id === li.dataset.id)!, act = (e.target as HTMLElement).closest('[data-act]') as HTMLElement | null;
@@ -244,7 +250,7 @@ export function initRail(ctx: Ctx): void {
       const read = document.createElement('button'); read.type = 'button'; read.className = 'idlg-btn rl-small'; read.textContent = 'Mark all read'; read.disabled = !unread;
       read.onclick = async () => { try { await alertsApi.read(); unread = 0; events = events.map(e => ({ ...e, read_at: e.read_at ?? new Date().toISOString() })); paintBadge(); paintAlerts() } catch (e: any) { say(e?.message || 'Not marked. Try again in a minute.', true) } };
       alCtl.appendChild(read);
-      if (!events.length) { alBody.innerHTML = '<p class="rl-empty">Loading…</p>'; alertsApi.log(30).then(r => { events = r.events; if (events.length) paintAlerts(); else alBody.innerHTML = '<p class="rl-empty">No alert has fired in the last 30 days.</p>' }, (e: any) => { alBody.innerHTML = `<p class="rl-empty">${esc(e?.message || 'The log could not be read just now.')}</p>` }); }
+      if (!events.length) { alBody.innerHTML = '<p class="rl-empty">Loading…</p>'; alertsApi.log(30).then(r => { if (view !== 'alerts' || tab !== 'log') return; events = r.events; if (events.length) paintAlerts(); else alBody.innerHTML = '<p class="rl-empty">No alert has fired in the last 30 days.</p>' }, (e: any) => { if (view === 'alerts' && tab === 'log') alBody.innerHTML = `<p class="rl-empty">${esc(e?.message || 'The log could not be read just now.')}</p>` }); }
       else alBody.innerHTML = `<ul class="al-list al-log">${events.map(e => `<li class="al-item${e.read_at ? '' : ' unread'}">
           <div class="al-top"><span class="al-name">${esc(e.alert_name)} · ${esc(e.ticker)}</span><span class="al-date">${esc(whenText(e.fired_at))}</span></div>
           <div class="al-meta">${esc(e.message)}${e.late ? ' · <span class="al-late">late</span>' : ''}</div></li>`).join('')}</ul>`;

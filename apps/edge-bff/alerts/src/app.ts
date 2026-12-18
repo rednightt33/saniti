@@ -199,7 +199,7 @@ export function start(api: Api, PAGE: HTMLElement) {
     const m = document.createElement('div'); m.className = 'pop'; m.setAttribute('role', 'menu'); m.setAttribute('aria-label', `Actions for ${a.name}`);
     const on = a.status === 'active';
     m.innerHTML = `<div class="menu-title">${esc(a.name)}</div>` + [['open', 'Open chart', 'terminal'], ['edit', 'Edit…', 'edit'], ['dup', 'Duplicate', 'copy'],
-      [on ? 'pause' : 'resume', on ? 'Pause' : a.status === 'paused' ? 'Resume' : 'Restart', on ? 'pause' : 'play'], ['del', 'Delete…', 'trash']]
+      on ? ['pause', 'Pause', 'pause'] : M.expiredNow(a) ? ['edit', 'Edit expiry…', 'edit'] : ['resume', a.status === 'paused' ? 'Resume' : 'Restart', 'play'], ['del', 'Delete…', 'trash']]
       .map(([k, l, i]) => `<button class="menu-item${k === 'del' ? ' danger' : ''}" role="menuitem" data-mact="${k}">${ic(i)}${l}</button>`).join('');
     placeMenu(m, btn, true);
     m.onclick = async e => {
@@ -323,7 +323,7 @@ export function start(api: Api, PAGE: HTMLElement) {
         const before = list.filter(x => (v === 'pause' ? x.status === 'active' : x.status !== 'active')).map(x => x.alert_id);
         // the toast says what the server changed (P-05): an expired alert is not turned on again by Resume (it needs a later
         // expiry: Edit), so it is named apart
-        const expired = v === 'resume' ? list.filter(x => x.status === 'expired').length : 0;
+        const expired = v === 'resume' ? list.filter(x => M.expiredNow(x)).length : 0;
         let changed = 0;
         await act(async () => { changed = (await api.bulk(v, ids))?.changed ?? before.length },
           () => `${v === 'pause' ? 'Paused' : 'Turned on'} ${changed} alert${changed === 1 ? '' : 's'}${expired ? `${DOT}${expired} expired: Edit to give a later expiry` : ''}`,
