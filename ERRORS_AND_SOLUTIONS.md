@@ -9513,6 +9513,32 @@ in its staleness check.
 - **Lesson:** a cached reading is keyed by what it reads, not by everything that changed; a scale is measured before it is
   offered.
 
+### M947 — The Terminal's Above By / Below By on Donchian's bands read the band of the same session, which holds that session's own high or low, while its Greater Than and Crossing on the same band read the session before (found 2026-12-18 by the builder of EXEC-ALERT-LINE-GAP step 6; open, the Terminal's dialog not changed; the Screener and Backtest cards read the session before)
+
+- **Symptom:** in the Terminal's alert dialog (step 5, `a4d26ca2`), "Close Above By X Donchian Upper" can never fire for X
+  above 0, and "Close Below By X Donchian Lower" never; the same band's "Close Greater Than Upper" fires. Measured on the
+  Screener core (synthetic ticker of 400 sessions, Donchian 20): gap in percent of the close against the same-session
+  upper band is at most −0.011 % on every session (0 of 380 above 0); against the band of the session before, 33 of 380.
+- **Root cause (verified in the code):** Donchian's upper band of a session is the highest high of its 20 sessions,
+  that session included, so it is at or above that session's close. The registry marks it with `price_compare_lag`
+  (I10 upper `gt` 1, lower `lt` 1), and the core reads the band at the session before when the close is compared with
+  it in a STATE or EVENT (`screener/src/core/condition.ts` `lagged`, `metrics.ts laggedSeries`). The transform `gap`
+  reads the line it is given at the session itself (`transforms.ts` case `gap`, `of.full(t)`), and the dialog gives it
+  the band as drawn (`terminal/src/app/alertModel.ts lineCondition`, `side(c.target)`): two readings of one band in one
+  dialog.
+- **General class:** a comparison of the price with a line read in two places, one of which applies the registry's
+  comparison lag and one not. Only I10's two bands carry a lag in the registry today.
+- **Solution (Screener and Backtest, step 6):** the card gives gap `lag(band, 1)` on the side the registry lags
+  (`screener/src/forms.ts gapLagged`), and names it "Close above upper (prior session) by", as its "Close above upper
+  (prior session)" does (`entries.ts lineWords`); `tests/page/line-gap.test.ts`, `backtest-worker/tests/grammar.test.ts`
+  (`gap_price_above_prior_band`, parity with the Screener on the data cut at each day). **Open (the Terminal):** the
+  dialog would give the same `lag(line, 1)` for an output whose registry lag is 1 on that side, or the core's gap would
+  apply its line's comparison lag (then the Screener card's own lag goes, and every saved gap condition on I10 changes):
+  which one is a decision for the owner of EXEC-ALERT-LINE-GAP (the Terminal dialog and the alert worker read it).
+- **Status:** open for the Terminal; the Screener and Backtest cards built not deployed, tested by their author only.
+- **Lesson:** a new comparison of the price with a line reads the line the way the existing comparisons of that line do
+  (its comparison lag), or says why not.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',

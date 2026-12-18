@@ -4,9 +4,8 @@
    only: the value comes from the worker's cell, its format from the catalog (an operator card's from operators.ts). */
 import type { Cell } from './core/contract.ts';
 import type { Entry } from './entries.ts';
-import { formatOfOpt } from './entries.ts';
 import { fmtValue } from './format.ts';
-import { optOf, type Card } from './forms.ts';
+import { formatOfCard, optOf, type Card } from './forms.ts';
 import { opCellNote, opValueText } from './operators.ts';
 import { eventText } from './texts.ts';
 import { onTimeframe } from '../../shared/bar-words.ts';   // ERRORS M632: an intraday condition counts bars, not sessions
@@ -25,7 +24,8 @@ export function readsFlow(c: Card, e: Entry | undefined): boolean {
 export function levelAtFlowDate(c: Card, e: Entry | undefined): boolean {
   if (!e?.flow) return false;
   if (c.op) return !!e.ops?.measures.find(m => m.fn === c.op!.measure)?.second && c.op.by.startsWith('price:');
-  return optOf(e, c)?.form === 'state_level';
+  const f = optOf(e, c)?.form;
+  return f === 'state_level' || f === 'gap';           // EXEC-ALERT-LINE-GAP: the close against the line, both of that date
 }
 /** The test kind a card's cells are: an operator card's test (a cross is an event, ever / K of N / in a row a window),
     else its condition's kind, else a kept card's wire kind. */
@@ -45,7 +45,7 @@ export function cellText(e: Entry | undefined, c: Card, x: Cell | undefined, tf?
   // EXEC-FL-SD-REF: a Reference line condition ("Above the Average line") reads as a state does
   if (kind === 'state' || (!c.op && e && optOf(e, c)?.pin)) return x.status === 'pass' ? 'Yes' : 'No';
   if (c.op && e?.ops) return opValueText(e.ops, e, c.op, x.value, x.status === 'pass', c.params);
-  return fmtValue(x.value, formatOfOpt(e, e ? optOf(e, c) : undefined));
+  return fmtValue(x.value, formatOfCard(e, c));      // a gap card's in its unit (EXEC-ALERT-LINE-GAP)
 }
 /** The cell's count in words, the tooltip line the table and the preview both add beside "Yes · 3/10" (QA of unit C
     item 1): a window operator's passing (a pattern's detected) sessions, bars of `tf` on an intraday timeframe (ERRORS
