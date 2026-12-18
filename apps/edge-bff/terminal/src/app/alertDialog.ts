@@ -8,6 +8,7 @@ import type { Alert, AlertBody, AlertTimeframe, Condition, Notify, Schedule, Tri
 import { LINE_GROUPS, OUTPUT_GROUPS, PLACEHOLDERS, PLACEHOLDER_WORDS, CHANNEL_OPS, MOVE_OPS, defaultMessage, drawingCondition, drawingOps, lineCondition, lineName, lineOps, messageOf, messageParts, messageWords, preferred, signalCondition, valueWords } from './alertModel';
 import type { LineOp, MessagePart, OutputKind, Placeholder, Source, Target } from './alertModel';
 import { say } from '../ui/dialogs';
+import { floatDialog } from '../ui/floatDialog';
 import { CALENDAR, OP_ICONS, TRIGGER_ICONS, closePicks, pick, pickOpen } from './alertPick';
 import type { PickOpt } from './alertPick';
 import { logoHtml } from './context';
@@ -94,6 +95,10 @@ export function expiryOf(choice: string, date: string, now = new Date()): string
 }
 
 export function openAlertDialog(o: AlertDialogOpen): void {
+  /* RF26: one at a time. With the page usable behind the floating dialog, a second one could be asked for while one holds
+     changes (a click outside closes only an untouched one): the open one stays and takes the focus */
+  const already = document.querySelector('.al-back .al-dlg') as HTMLElement | null;
+  if (already) { (already.querySelector('select, input, button') as HTMLElement | null)?.focus(); return }
   const opener = document.activeElement as HTMLElement | null;
   const byId = new Map(o.sources.map(s => [s.id, s]));
   const price = o.sources.find(s => s.source.kind === 'price' && s.source.field === 'close') ?? o.sources[0];
@@ -120,12 +125,15 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   if (!o.edit?.notify?.schedule) delete notify.schedule;
 
   const back = document.createElement('div'); back.className = 'idlg-back al-back';
-  back.innerHTML = `<div class="idlg al-dlg" role="dialog" aria-modal="true" aria-label="${o.edit ? 'Edit alert' : 'Create alert'}">
+  back.innerHTML = `<div class="idlg al-dlg" role="dialog" aria-label="${o.edit ? 'Edit alert' : 'Create alert'}">
     <div class="idlg-head"><h2>${o.edit ? 'Edit alert on' : 'Create alert on'} <span class="al-symw al-onsym">${logoHtml(o.ticker, 'tk-sm')}<span class="al-sym">${esc(o.ticker)}</span></span></h2><button class="idlg-x" type="button" aria-label="Close">${XICON}</button></div>
     <div class="idlg-body al-body"></div>
     <div class="al-err" role="alert" hidden></div>
     <div class="idlg-foot"><span class="sp"></span><button class="idlg-btn" type="button" data-act="cancel">Cancel</button><button class="idlg-btn pri" type="button" data-act="ok">${o.edit ? 'Save' : 'Create'}</button></div></div>`;
   document.body.appendChild(back);
+  /* EXEC-REFINE-17DEC RF26 (UD463 A): a floating window (ui/floatDialog.ts): moved by its title, the chart behind usable while
+     it is open; a plain click outside closes it while nothing was changed (ERRORS I-11, as a click on its grey layer did) */
+  const unfloat = floatDialog(back, { outside:() => { if (!dirty) close() } });
   const dlg = back.querySelector('.al-dlg') as HTMLElement;
   const body = back.querySelector('.al-body') as HTMLElement, err = back.querySelector('.al-err') as HTMLElement, ok = back.querySelector('[data-act="ok"]') as HTMLButtonElement;
 
@@ -502,10 +510,10 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     refreshName(); showMessage();
   }
 
-  const close = () => { closePicks(); document.removeEventListener('keydown', onKey, true); back.remove(); if (opener?.isConnected) opener.focus() };
+  const close = () => { closePicks(); document.removeEventListener('keydown', onKey, true); unfloat(); back.remove(); if (opener?.isConnected) opener.focus() };
   const onKey = (e: KeyboardEvent) => {
     if (document.querySelector('.cs-pop:not([hidden])') || pickOpen()) return;   // an open dropdown or list handles Esc itself
-    // ERRORS I-05: Tab and Shift+Tab stay in the dialog (a modal: the page behind it is not reached)
+    // ERRORS I-05: Tab and Shift+Tab stay in the dialog (RF26: no longer modal for the pointer; the page's keys wait while it is open)
     if (e.key === 'Tab') {
       const f = [...back.querySelectorAll<HTMLElement>('.al-dlg button:not([disabled]), .al-dlg input:not([disabled]), .al-dlg select:not([disabled]), .al-dlg textarea, .al-dlg [contenteditable="true"], .al-dlg [tabindex="0"]')]
         .filter(x => x.offsetParent !== null);
@@ -563,8 +571,8 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     const t = e.target as HTMLElement, act = t.closest('[data-act]') as HTMLElement | null;
     if (t.closest('.al-backbtn')) return;                                     // the editor's back (its own handler)
     // ERRORS I-11: a click outside a dialog that holds changes keeps it (Cancel, Esc or × close it); an untouched one closes
-    if (t === back) { if (!dirty) close() }
-    else if (t.closest('.idlg-x:not(.al-del)')) close();
+    // (floatDialog's `outside` above, RF26)
+    if (t.closest('.idlg-x:not(.al-del)')) close();
     else if (act?.dataset.act === 'cancel') { if (view === 'message') closeMessage(false); else if (view === 'notify') closeNotify(false); else close() }
     else if (act?.dataset.act === 'ok') { if (view === 'message') closeMessage(true); else if (view === 'notify') closeNotify(true); else save() }
   });

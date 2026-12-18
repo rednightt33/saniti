@@ -1129,7 +1129,9 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['s
       /* a box under the page's own elements at its middle or a corner (a legend row, an event's mark) is not read */
       const bare = q => [[.5, .5], [0, 0], [1, 0], [0, 1], [1, 1]].every(([u, v]) => { const t = document.elementFromPoint(q.x + 1 + u * (q.w - 2), q.y + 1 + v * (q.h - 2)); return !!t && t.tagName === 'CANVAS' });
       return uniq.filter(q => apart(q) && bare(q) && q.x >= 0 && q.y >= 0 && q.x + q.w <= innerWidth && q.y + q.h <= innerHeight) });
-    const tags = boxes.filter(q => /^[A-Z]{2}$/.test(q.s) && q.s !== 'IB').slice(0, 6), pine = boxes.filter(q => q.s === 'IB').slice(0, 4);
+    /* EXEC-REFINE-17DEC RF28: the candles fill 30 % of the pane (70 % before), so more of Inside Bar's labels touch a candle
+       beside them (a box drawn over is not read): up to 12 are looked at (4 before, all of them touched at d1440) */
+    const tags = boxes.filter(q => /^[A-Z]{2}$/.test(q.s) && q.s !== 'IB').slice(0, 6), pine = boxes.filter(q => q.s === 'IB').slice(0, 12);
     U.tags = [];
     for (const q of [...tags, ...pine]) U.tags.push({ s:q.s, ...(await inkIn(p, { x:q.x, y:q.y, width:q.w, height:q.h }, q.fg)) });
     const read = U.tags.filter(t => !t.dirty);
@@ -2320,6 +2322,258 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['l
   check('UD456 A, UD457: FL34 added with the STD band (+1 SD and −1 SD on), the Change line off with its switch, no change distance in the title',
     rows.Level === true && rows.Change === false && rows['+1 SD'] === true && rows['−1 SD'] === true && !/change vs/.test(title), R.ud457.fl34);
   await ctx.close();
+}
+/* ---- EXEC-REFINE-17DEC round 4 (the user 2026-12-18, "Sesuai, bangun semua"): RF26, RF27, RF28 and the Terminal's part of
+   RF30. Shared helpers: the main chart (its smooth navigation's chart), the dialog's box, the logo of a chart document ---- */
+const booted = async (p, ms = 2500) => { await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(ms) };
+const rangeOf = p => p.evaluate(() => JSON.stringify(document.querySelector('#chart').__smoothNav.chart.timeScale().getVisibleLogicalRange()));
+const dlgBox = (p, sel = '.idlg') => p.evaluate(sel => { const d = document.querySelector(sel); if (!d) return null; const r = d.getBoundingClientRect();
+  return { l:Math.round(r.left), t:Math.round(r.top), r:Math.round(r.right), b:Math.round(r.bottom), vw:innerWidth, vh:innerHeight } }, sel);
+const wholeIn = d => !!d && d.l >= 0 && d.t >= 0 && d.r <= d.vw && d.b <= d.vh;
+/* a floating dialog's layer (ui/floatDialog.ts): no grey, the pointer passes, the dialog not aria-modal, its 1 px edge, the focus in it */
+const layerOf = (p, host, dlg) => p.evaluate(([host, dlg]) => { const b = document.querySelector(host), d = document.querySelector(dlg); if (!b || !d) return null; const cs = getComputedStyle(b);
+  return { bg:cs.backgroundColor, pe:cs.pointerEvents, modal:d.getAttribute('aria-modal'), role:d.getAttribute('role'), edge:/0px 0px 0px 1px/.test(getComputedStyle(d).boxShadow), border:getComputedStyle(d).borderTopWidth, focus:d.contains(document.activeElement) } }, [host, dlg]);
+/* its 1 px edge is a ring of its shadow (no border: its fields keep their width) */
+const floats = L => !!L && L.bg === 'rgba(0, 0, 0, 0)' && L.pe === 'none' && L.modal === null && L.role === 'dialog' && L.edge && L.border === '0px' && L.focus;
+/* drag a dialog by its title (the point 10 px into its heading) by dx, dy */
+const dragTitle = async (p, sel, dx, dy) => { const h = await p.locator(sel).first().boundingBox(); await p.mouse.move(h.x + 10, h.y + h.height / 2); await p.mouse.down();
+  await p.mouse.move(h.x + 10 + dx, h.y + h.height / 2 + dy, { steps:10 }); await p.mouse.up(); await p.waitForTimeout(150) };
+/* the chart behind a dialog at (x, y): hovered (the legend's date follows the pointer), zoomed by the wheel, dragged */
+async function chartBehind(p, x, y) {
+  const date = () => p.evaluate(() => (document.getElementById('flowTip')?.textContent || '').trim().slice(0, 12));
+  await p.mouse.move(x, y); await p.waitForTimeout(150); const d1 = await date();
+  await p.mouse.move(x + 160, y); await p.waitForTimeout(150); const d2 = await date();
+  const v0 = await rangeOf(p); await p.mouse.wheel(0, -300); await p.waitForTimeout(700); const v1 = await rangeOf(p);
+  await p.mouse.move(x + 40, y + 40); await p.mouse.down(); await p.mouse.move(x + 220, y + 40, { steps:8 }); await p.mouse.up(); await p.waitForTimeout(700); const v2 = await rangeOf(p);
+  return { hover:[d1, d2], zoom:v0 !== v1, pan:v1 !== v2 };
+}
+const logoOf = f => f.evaluate(() => { const a = [...document.querySelectorAll('.tv-logo')]; if (a.length !== 1) return { n:a.length };
+  const l = a[0], r = l.getBoundingClientRect(), cell = l.parentElement.getBoundingClientRect(), ch = document.querySelector('#chart').__smoothNav.chart;
+  const pane = ch.panes().map(pn => pn.getHTMLElement()).indexOf(l.closest('tr')), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return { n:1, pane, dx:+(r.left - cell.left).toFixed(1), dy:+(cell.bottom - r.bottom).toFixed(1), size:[r.width, r.height], top:!!hit?.closest('.tv-logo'),
+    href:l.getAttribute('href'), title:l.title, foot:!!document.querySelector('.foot, footer'), drawn:r.height > 0 && r.bottom <= innerHeight } });
+const logoOk = (L, pane = 0) => !!L && L.n === 1 && L.pane === pane && L.dx === 10 && L.dy === 10 && L.size[0] === 35 && L.size[1] === 19 && L.top && L.drawn && !L.foot
+  && /^https:\/\/www\.tradingview\.com\/\?utm_medium=lwc-link&utm_campaign=lwc-chart&utm_source=127\.0\.0\.1\/terminal-app\/$/.test(L.href) && L.title === 'Charting by TradingView';
+
+/* RF26 (UD463 A, the user 2026-12-18: "ok" to "dialog setelan dibuat seperti jendela pop-up. Latar abu-abu hilang, dialog bisa
+   digeser lewat judulnya, dan chart tetap bisa di-hover dan di-zoom selama dialog terbuka. Tombol Ok, Cancel dan Esc tetap
+   seperti sekarang"): the indicator, compared-asset and alert dialogs, one mechanism (ui/floatDialog.ts). Each: its layer lets
+   the pointer through, dragged past the window's corner it stops whole inside, the chart behind is hovered, zoomed and dragged
+   with it open, the window narrowed pulls it back in; the indicator's: a press outside with a colour box open closes the box
+   only, a plain click outside applies and gives the focus back to its gear, Esc cancels; the asset's: a plain click outside
+   discards; the alert's: a plain click outside closes it untouched and keeps it once changed */
+{ const ctx = await b.newContext({ viewport:{ width:1440, height:900 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('rf26 ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('r26')) { sessionStorage.setItem('r26', '1'); localStorage.setItem('ml.broker.collapsed', '1');
+    localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL03', params:{} }])); localStorage.setItem('ml.assets.v1', JSON.stringify([{ ticker:'IHSG' }])) } });
+  await p.goto(origin + '/terminal-app/'); await booted(p);
+  const cb = await p.locator('#chart').boundingBox(), F = R.rf26 = {};
+  // the indicator's dialog
+  await p.evaluate(() => document.querySelector('.ind-row[data-def="FL03"] [data-act="cfg"]').click()); await p.waitForSelector('.idlg-back:not([hidden]) .idlg'); await p.waitForTimeout(300);
+  F.ind = { layer:await layerOf(p, '.idlg-back:not([hidden])', '.idlg') };
+  await dragTitle(p, '.idlg-head h2', 3000, 3000); F.ind.dragged = await dlgBox(p);
+  F.ind.chart = await chartBehind(p, cb.x + 260, cb.y + 220);
+  F.ind.open = await p.evaluate(() => !document.querySelector('.idlg-back').hidden);
+  await p.screenshot({ path:`${SP}/look11_rf26_dialog.png` });
+  await p.setViewportSize({ width:1152, height:720 }); await p.waitForTimeout(500); F.ind.narrowed = await dlgBox(p);
+  await p.setViewportSize({ width:1440, height:900 }); await p.waitForTimeout(500);
+  await p.click('.idlg [data-tab="Style"]'); await p.waitForTimeout(150);
+  const cbtn = p.locator('.idlg .idlg-cbtn'); if (await cbtn.count()) { await cbtn.first().click(); await p.waitForTimeout(200) }
+  F.ind.cbox = await p.evaluate(() => !!document.querySelector('.idlg-cpop'));
+  await p.mouse.click(cb.x + 260, cb.y + 300); await p.waitForTimeout(250);
+  F.ind.afterBoxPress = await p.evaluate(() => ({ box:!!document.querySelector('.idlg-cpop'), open:!document.querySelector('.idlg-back').hidden }));
+  await p.mouse.click(cb.x + 260, cb.y + 300); await p.waitForTimeout(300);
+  F.ind.afterClick = await p.evaluate(() => ({ open:!document.querySelector('.idlg-back').hidden, focus:(document.activeElement?.closest('.ind-row')?.dataset.def || '') + ':' + (document.activeElement?.dataset?.act || '') }));
+  await p.evaluate(() => document.querySelector('.ind-row[data-def="FL03"] [data-act="cfg"]').click()); await p.waitForTimeout(300);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  F.ind.esc = await p.evaluate(() => !document.querySelector('.idlg-back').hidden);
+  check('RF26 indicator dialog: a floating window (no grey layer, not aria-modal, its 1 px edge, the focus in it), dragged past the corner it stops whole inside, the chart behind hovered, zoomed and dragged with it open, pulled back in when the window narrows; a press outside with a colour box open closes the box only; a plain click outside applies and closes, the focus on its gear; Esc closes',
+    floats(F.ind.layer) && wholeIn(F.ind.dragged) && F.ind.dragged.r === 1440 && F.ind.dragged.b === 900 && F.ind.chart.hover[0] !== F.ind.chart.hover[1] && F.ind.chart.zoom && F.ind.chart.pan && F.ind.open
+      && wholeIn(F.ind.narrowed) && F.ind.cbox && !F.ind.afterBoxPress.box && F.ind.afterBoxPress.open && !F.ind.afterClick.open && F.ind.afterClick.focus === 'FL03:cfg' && !F.ind.esc, F.ind);
+  // the compared asset's dialog (IHSG added)
+  await p.waitForSelector('.as-rows [data-act="cfg"]', { timeout:15000 }).catch(() => {});
+  if (await p.$('.as-rows [data-act="cfg"]')) {
+    await p.evaluate(() => document.querySelector('.as-rows [data-act="cfg"]').click()); await p.waitForTimeout(300);
+    F.asset = { layer:await layerOf(p, '.idlg-back:not([hidden])', '.idlg-back:not([hidden]) .idlg') };
+    await dragTitle(p, '.idlg-back:not([hidden]) .idlg-head h2', -3000, 3000); F.asset.dragged = await dlgBox(p, '.idlg-back:not([hidden]) .idlg');
+    F.asset.chart = await chartBehind(p, cb.x + cb.width - 300, cb.y + 220);
+    await p.mouse.click(cb.x + cb.width - 300, cb.y + 300); await p.waitForTimeout(300);
+    F.asset.afterClick = await p.evaluate(() => [...document.querySelectorAll('.idlg-back')].some(b => !b.hidden));
+  } else F.asset = null;
+  check('RF26 compared asset dialog: a floating window, dragged past the corner it stops whole inside, the chart behind usable, a plain click outside closes it (discards, as its grey layer did)',
+    !!F.asset && floats(F.asset.layer) && wholeIn(F.asset.dragged) && F.asset.dragged.l === 0 && F.asset.dragged.b === 900 && F.asset.chart.zoom && F.asset.chart.pan && F.asset.chart.hover[0] !== F.asset.chart.hover[1] && !F.asset.afterClick, F.asset);
+  // the alert dialog (the toolbar's Alert)
+  if (await p.$('#alertBtn')) {
+    await p.click('#alertBtn'); await p.waitForSelector('.al-back .al-dlg', { timeout:5000 }).catch(() => {}); await p.waitForTimeout(300);
+    F.alert = { layer:await layerOf(p, '.al-back', '.al-dlg') };
+    await dragTitle(p, '.al-dlg .idlg-head h2', -3000, -3000); F.alert.dragged = await dlgBox(p, '.al-dlg');
+    F.alert.chart = await chartBehind(p, cb.x + cb.width - 300, cb.y + 260);
+    await p.mouse.click(cb.x + cb.width - 300, cb.y + 320); await p.waitForTimeout(300);
+    F.alert.untouched = await p.evaluate(() => !!document.querySelector('.al-back'));
+    await p.click('#alertBtn'); await p.waitForSelector('.al-back .al-dlg', { timeout:5000 }).catch(() => {}); await p.waitForTimeout(300);
+    await p.locator('.al-dlg input').first().fill('7777').catch(() => {}); await p.waitForTimeout(100);
+    await p.mouse.click(cb.x + cb.width - 300, cb.y + 320); await p.waitForTimeout(300);
+    F.alert.changed = await p.evaluate(() => !!document.querySelector('.al-back'));
+    await p.click('#alertBtn').catch(() => {}); await p.waitForTimeout(200);
+    F.alert.one = await p.evaluate(() => document.querySelectorAll('.al-back').length);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+    F.alert.esc = await p.evaluate(() => !!document.querySelector('.al-back'));
+  } else F.alert = null;
+  check('RF26 alert dialog: a floating window, dragged past the corner it stops whole inside, the chart behind usable; a plain click outside closes it untouched and keeps it once changed (ERRORS I-11), one at a time; Esc closes',
+    !!F.alert && floats(F.alert.layer) && wholeIn(F.alert.dragged) && F.alert.dragged.l === 0 && F.alert.dragged.t === 0 && F.alert.chart.zoom && F.alert.chart.pan && F.alert.chart.hover[0] !== F.alert.chart.hover[1]
+      && !F.alert.untouched && F.alert.changed && F.alert.one === 1 && !F.alert.esc, F.alert);
+  await ctx.close();
+}
+
+/* RF27 (UD464 B, the user 2026-12-18: "ini kondisi full screen benar, tapi termasuk juga kondisi full screen as a result double
+   klik kiri mouse di chart"): in Full screen and in the pane maximised by a double-click the right rail stays at the window's
+   right edge; its icon opens the panel without leaving the state, folding it gives the state back; leaving opens what was
+   open before and keeps what the user opened (ui/panelHold.ts). At 1100 px and below the drawer button opens the panel in the
+   maximised pane (it opened an invisible drawer before) */
+{ const ctx = await b.newContext({ viewport:{ width:1440, height:900 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('rf27 ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('r27')) { sessionStorage.setItem('r27', '1'); localStorage.setItem('ml.broker.collapsed', '1'); localStorage.setItem('ml.stats.collapsed', '1');
+    localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL03', params:{} }])) } });
+  await p.goto(origin + '/terminal-app/'); await booted(p);
+  const st = () => p.evaluate(() => { const ws = document.getElementById('workspace'), rail = document.getElementById('rpRail'), rr = rail?.getBoundingClientRect(), side = document.querySelector('#brokerPanel .side-inner');
+    const c = document.getElementById('chart').getBoundingClientRect();
+    return { full:document.documentElement.classList.contains('ml-full'), max:ws.classList.contains('chart-max'), panel:!ws.classList.contains('right-collapsed') && !!side && side.getBoundingClientRect().width > 200,
+      rail:!!rr && rr.width === 44 && Math.round(rr.right) === innerWidth && rr.height > 300, chartR:Math.round(c.right), key:localStorage.getItem('ml.broker.collapsed') } });
+  const T = R.rf27 = {};
+  await p.click('#fullBtn'); await p.waitForTimeout(400); T.full = await st();
+  await p.click('#rpRail .rb[data-view="broker"]'); await p.waitForTimeout(500); T.fullOpen = await st();
+  await p.screenshot({ path:`${SP}/look11_rf27_full_rail.png` });
+  await p.click('#rpCollapse'); await p.waitForTimeout(400); T.fullFolded = await st();
+  await p.click('#rpRail .rb[data-view="broker"]'); await p.waitForTimeout(400);
+  await p.click('#fullBtn'); await p.waitForTimeout(500); T.left = await st();
+  check('RF27 Full screen: the rail at the right edge; its icon opens Broker activity inside Full screen, » folds it back to Full screen; leaving keeps the panel the user opened, its stored choice open',
+    T.full.full && T.full.rail && !T.full.panel && T.fullOpen.full && T.fullOpen.panel && T.fullOpen.rail && T.fullFolded.full && !T.fullFolded.panel && !T.left.full && T.left.panel && T.left.key === '0', T);
+  // the pane maximised by a double-click (the panel open now)
+  const cb = await p.locator('#chart').boundingBox();
+  await p.mouse.dblclick(cb.x + cb.width * .45, cb.y + 140); await p.waitForTimeout(500); T.max = await st();
+  await p.click('#rpRail .rb[data-view="watchlist"]'); await p.waitForTimeout(500); T.maxOpen = await st();
+  T.maxView = await p.evaluate(() => document.getElementById('brokerPanel').dataset.view);
+  await p.screenshot({ path:`${SP}/look11_rf27_max_rail.png` });
+  await p.click('#rpRail .rb[data-view="watchlist"]'); await p.waitForTimeout(400); T.maxFolded = await st();
+  await p.mouse.move(cb.x + 200, cb.y + 200); await p.keyboard.press('Escape'); await p.waitForTimeout(500); T.maxLeft = await st();
+  check('RF27 maximised pane: the rail stays at the right edge (the panel folded to it); its icon opens the Watchlist beside the maximised pane, its active icon folds it back; Esc gives the panes back with the panel open as before',
+    T.max.max && T.max.rail && !T.max.panel && T.maxOpen.max && T.maxOpen.panel && T.maxOpen.rail && T.maxView === 'watchlist' && T.maxOpen.chartR < 1440 - 300 && T.maxFolded.max && !T.maxFolded.panel && !T.maxLeft.max && T.maxLeft.panel, T);
+  // 1100 px: the right panel is a drawer; in the maximised pane its button opens it
+  await p.setViewportSize({ width:1100, height:800 }); await p.waitForTimeout(500);
+  await p.mouse.dblclick(cb.x + 300, cb.y + 140); await p.waitForTimeout(500);
+  T.drawerBtn = await p.evaluate(() => { const b = document.getElementById('rpDrawerBtn'); return !!b && b.offsetWidth > 0 });
+  if (T.drawerBtn) { await p.click('#rpDrawerBtn'); await p.waitForTimeout(500) }
+  T.drawer = await p.evaluate(() => { const ws = document.getElementById('workspace'), a = document.getElementById('brokerPanel'), r = a.getBoundingClientRect();
+    return { max:ws.classList.contains('chart-max'), drawer:ws.classList.contains('rp-drawer'), shown:getComputedStyle(a).display !== 'none' && r.width > 300 && r.right <= innerWidth + .5 } });
+  check('RF27 maximised pane at 1100 px: the drawer button opens the right panel over the pane, the pane stays maximised', T.drawerBtn && T.drawer.max && T.drawer.drawer && T.drawer.shown, T.drawer);
+  await ctx.close();
+}
+
+/* RF28 (UD465 B, the user 2026-12-18: "B"): the visible candles fill about 30 % of the price pane (data/priceRoom.ts; in Price the
+   axis stops at 0, the fixture's BBRI reaches it: the fill a little above 30 %); a drag down the axis stretches it, a
+   double-click on it gives the 30 % back */
+for (const [nm, vp] of [['d1440', { width:1440, height:900 }], ['l1366', { width:1366, height:657 }]]) {
+  const ctx = await b.newContext({ viewport:vp }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('rf28 ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('r28')) { sessionStorage.setItem('r28', '1'); localStorage.setItem('ml.broker.collapsed', '1'); localStorage.setItem('ml.flow.collapsed', '1'); localStorage.setItem('ml.ind.v1', '[]') } });
+  await p.goto(origin + '/terminal-app/'); await booted(p);
+  const fill = () => p.evaluate(() => { const ch = document.querySelector('#chart').__smoothNav.chart, pn = ch.panes()[0], s = pn.getSeries().find(x => x.seriesType() === 'Candlestick');
+    const r = ch.timeScale().getVisibleLogicalRange(), d = s.data(); let lo = Infinity, hi = -Infinity;
+    for (let i = Math.max(0, Math.ceil(r.from)); i <= Math.min(d.length - 1, Math.floor(r.to)); i++) if (d[i].low !== undefined) { lo = Math.min(lo, d[i].low); hi = Math.max(hi, d[i].high) }
+    const H = pn.getHeight(), y = v => s.priceToCoordinate(v);
+    return { fill:+((y(lo) - y(hi)) / H).toFixed(3), lo, hi, top:Math.round(s.coordinateToPrice(0)), bottom:Math.round(s.coordinateToPrice(H)), H, axisW:ch.priceScale('left').width() } });
+  const M = (R.rf28 ||= {})[nm] = { first:await fill() };
+  const cb = await p.locator('#chart').boundingBox(), bar = await p.locator('.dr-bar').boundingBox();
+  const ax = bar.x + bar.width + M.first.axisW / 2, ay = cb.y + M.first.H * .4;              // the left axis, right of the drawing toolbar
+  await p.screenshot({ path:`${SP}/look11_rf28_${nm}.png` });
+  await p.mouse.move(ax, ay); await p.mouse.down(); await p.mouse.move(ax, ay + 90, { steps:8 }); await p.mouse.up(); await p.waitForTimeout(400); await glideDone(p);
+  M.stretched = await fill();
+  await p.mouse.dblclick(ax, ay); await p.waitForTimeout(400); await glideDone(p); await p.waitForTimeout(300);
+  M.back = await fill();
+  /* the axis stops at 0: its foot within 2 px of 0 (the library keeps about a pixel of its own below the range) */
+  check(`RF28 price pane (${nm}): the visible candles fill 30 % of it (up to 36 % where the axis stops at 0), no price below 0 on the axis; a drag on the axis stretches it, a double-click gives the fill back`,
+    M.first.fill >= .29 && M.first.fill <= .36 && M.first.bottom >= -2 * (M.first.top - M.first.bottom) / M.first.H && Math.abs(M.stretched.fill - M.first.fill) > .02 && Math.abs(M.back.fill - M.first.fill) <= .01, M);
+  await ctx.close();
+}
+
+/* RF30, the Terminal's part (UD466, the user 2026-12-18: "selalu di terminal, tapi ada opsi PIN"): no footer; the library's
+   attribution logo (app/attribution.ts) at the price pane's bottom left, 10 px in, 35 × 19, on top (not covered), its link
+   TradingView's; with an indicator pane, that pane folded, the price pane maximised: in the price pane; an indicator pane
+   maximised: in that pane. Each chart of a multi-chart grid has its own. The frame takes the room the shell gives it (ROUND4-S
+   hides its menu and tabs on the Terminal): opened at the size the shell left it (56 px narrower, 48 px lower) and grown to the
+   window, the chart fills it as a page opened at that size does, the toolbar one row, nothing scrolls sideways; inside EDGE
+   (?in=edge) with Statistics folded no control starts within 4 px of the frame's left edge or of its top (the shell reveals
+   its menu and tabs there) */
+{ const ctx = await b.newContext({ viewport:{ width:1440, height:900 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('rf30 ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('r30')) { sessionStorage.setItem('r30', '1'); localStorage.setItem('ml.broker.collapsed', '1');
+    localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL03', params:{} }])) } });
+  await p.goto(origin + '/terminal-app/'); await booted(p);
+  const L = R.rf30 = { pane:await logoOf(p) };
+  await p.screenshot({ path:`${SP}/look11_rf30_logo.png` });
+  await p.evaluate(() => [...document.querySelectorAll('.ind-fold')][0]?.click()); await p.waitForTimeout(500); L.folded = await logoOf(p);
+  await p.evaluate(() => [...document.querySelectorAll('.ind-fold')][0]?.click()); await p.waitForTimeout(500);
+  const cb = await p.locator('#chart').boundingBox();
+  await p.mouse.dblclick(cb.x + cb.width * .45, cb.y + 140); await p.waitForTimeout(500); L.priceMax = await logoOf(p);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+  const sub = await p.evaluate(() => { const ch = document.querySelector('#chart').__smoothNav.chart, r = ch.panes()[1]?.getHTMLElement()?.getBoundingClientRect(); return r ? { x:r.left + r.width * .45, y:r.top + r.height * .6 } : null });
+  if (sub) { await p.mouse.dblclick(sub.x, sub.y); await p.waitForTimeout(500); L.subMax = await logoOf(p); await p.keyboard.press('Escape'); await p.waitForTimeout(400) }
+  check('RF30 logo: no footer; the library\'s logo at the price pane\'s bottom left (10 px in, 35 × 19, on top, TradingView\'s link and title) with an indicator pane, that pane folded and the price pane maximised; in an indicator pane maximised',
+    logoOk(L.pane) && logoOk(L.folded) && logoOk(L.priceMax) && logoOk(L.subMax, 1), L);
+  await ctx.close();
+}
+{ const ctx = await b.newContext({ viewport:{ width:1440, height:900 } });
+  await ctx.addInitScript(() => { if (window.parent !== window || sessionStorage.getItem('r30g')) return; sessionStorage.setItem('r30g', '1');
+    localStorage.setItem('ml.symbol', 'BBRI'); localStorage.setItem('ml.tf', 'D'); localStorage.setItem('ml.broker.collapsed', '1');
+    localStorage.setItem('ml.grid', JSON.stringify({ a:'2h', active:0, max:false, cells:{ 1:{ s:'BBRI' } }, sizes:{}, sync:{ symbol:false, interval:false, crosshair:false, time:false, range:false } }));
+    localStorage.setItem('mc.1.ml.ind.v1', JSON.stringify([{ def:'bollinger', params:{} }])) });
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push('rf30 grid ' + e.message));
+  await p.goto(origin + '/terminal-app/');
+  await p.waitForFunction(() => window.__mcChart?.ctx?.chart && [...document.querySelectorAll('.mc-frame')].filter(f => f.style.display !== 'none').every(f => f.contentWindow?.__mcChart?.ctx?.chart), null, { timeout:60000 }).catch(() => {});
+  await p.waitForTimeout(3500);
+  const G = R.rf30grid = { main:await logoOf(p), cells:[] };
+  for (const f of p.frames()) if (f !== p.mainFrame() && /cell=/.test(f.url())) G.cells.push(await logoOf(f));
+  /* RF26 in a grid: chart 2's settings dialog (in its frame) centred over both charts; the pointer over its part above chart 1
+     goes to chart 2's frame, so its title drags it */
+  const fr = p.frames().find(f => /cell=1/.test(f.url()));
+  if (fr) {
+    await fr.evaluate(() => document.querySelector('.ind-row[data-def="bollinger"] [data-act="cfg"]')?.click()).catch(() => {});
+    await p.waitForTimeout(400);
+    G.dlg = await fr.evaluate(() => { const d = document.querySelector('.idlg-back:not([hidden]) .idlg'), h = d?.querySelector('.idlg-head h2'); if (!d || !h) return null;
+      const r = d.getBoundingClientRect(), q = h.getBoundingClientRect(); return { l:r.left, t:r.top, w:r.width, hx:q.left + 16, hy:q.top + q.height / 2 } });
+    const c1 = await p.evaluate(() => { const r = document.querySelector('#chart').getBoundingClientRect(); return { r:r.right } });
+    G.c1 = c1.r;
+    if (G.dlg && G.dlg.hx + 20 < c1.r) {
+      const hx = G.dlg.hx, hy = G.dlg.hy;
+      await p.mouse.move(hx - 40, hy + 200); await p.mouse.move(hx, hy, { steps:4 }); await p.waitForTimeout(100);
+      await p.mouse.down(); await p.mouse.move(hx + 120, hy + 60, { steps:8 }); await p.mouse.up(); await p.waitForTimeout(200);
+      const after = await fr.evaluate(() => { const r = document.querySelector('.idlg-back:not([hidden]) .idlg')?.getBoundingClientRect(); return r ? { l:r.left, t:r.top } : null });
+      G.grabbed = { from:[G.dlg.l, G.dlg.t], to:after && [after.l, after.t], overChart1:true };
+    }
+  }
+  check('RF30 logo in a multi-chart grid: chart 1 and chart 2 each have their own in their price pane; RF26: chart 2\'s floating dialog is dragged by the part of its title over chart 1',
+    logoOk(G.main) && G.cells.length === 1 && G.cells.every(c => c.n === 1 && c.pane === 0 && c.dx === 10 && c.dy === 10 && c.top) && !!G.dlg && !!G.grabbed?.to && G.grabbed.to[0] - G.grabbed.from[0] > 60, G);
+  await ctx.close();
+}
+/* the Flow Timeline folded and open as the user left it: its first fold on a frame under 650 px (flow.ts U1, a user who never
+   chose) is read once, at the start, and is not what is measured here (the report's open question: the 14" frame grows from 609
+   to 657 px when the shell hides its tabs, past that line) */
+for (const [W, H, flow] of [[1366, 657, '1'], [1366, 657, '0'], [1440, 900, '0'], [1152, 720, '1']]) {
+  const shot = async (w, h, grow) => { const c = await b.newContext({ viewport:{ width:w, height:h } }), q = await c.newPage(); q.on('pageerror', e => errs.push(`rf30 ${W} ` + e.message));
+    await q.addInitScript(flow => { if (!sessionStorage.getItem('r30s')) { sessionStorage.setItem('r30s', '1'); localStorage.setItem('ml.stats.collapsed', '1'); localStorage.setItem('ml.broker.collapsed', '1');
+      localStorage.setItem('ml.flow.collapsed', flow); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL03', params:{} }])) } }, flow);
+    await q.goto(origin + '/terminal-app/?in=edge'); await booted(q, 1500);
+    if (grow) { await q.setViewportSize({ width:W, height:H }); await q.waitForTimeout(900) }
+    const m = await q.evaluate(() => {
+      const box = s => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? [r.left, r.top, r.width, r.height].map(v => Math.round(v)) : null };
+      /* the controls a pointer reaches: their left and top edges (bands that run across the whole width or height, the Flow
+         Timeline's grip, are moved along their length, not from their end, and are left out) */
+      const ctl = [...document.querySelectorAll('button, a[href], input, select, [role="separator"], [tabindex="0"]')].filter(e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+        return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight && r.width < innerWidth * .6 && r.height < innerHeight * .6 });
+      const min = k => { const x = ctl.map(e => [e.getBoundingClientRect()[k], e.id || String(e.className).slice(0, 24)]).sort((a, b) => a[0] - b[0])[0]; return [+x[0].toFixed(1), x[1]] };
+      return { chart:box('#chart'), wrap:box('.chart-wrap'), bar:box('header.tvbar'), rail:box('#rpRail'), sx:document.documentElement.scrollWidth - innerWidth, left:min('left'), top:min('top'), edge:document.documentElement.classList.contains('edge-rail') } });
+    m.logo = await logoOf(q); await c.close(); return m };
+  const grown = await shot(W - 56, H - 48, true), fresh = await shot(W, H, false);
+  (R.rf30size ||= {})[`${W}x${H} flow ${flow === '1' ? 'folded' : 'open'}`] = { grown, fresh };
+  check(`RF30 the frame grown to ${W} × ${H}, Flow Timeline ${flow === '1' ? 'folded' : 'open'} (the shell's menu and tabs hidden): the chart fills it as a page opened at that size, the toolbar one row (46 px), the rail at the right edge, the logo in place, nothing scrolls sideways; no control within 4 px of the left or top edge (Statistics folded, inside EDGE)`,
+    grown.edge && JSON.stringify(grown.chart) === JSON.stringify(fresh.chart) && JSON.stringify(grown.wrap) === JSON.stringify(fresh.wrap) && grown.bar[3] === 46 && grown.bar[2] >= W - 44 - 1
+      && grown.rail && grown.rail[0] + grown.rail[2] === W && grown.sx <= 0 && logoOk(grown.logo) && grown.left[0] >= 4 && grown.top[0] >= 4, { grown, fresh });
 }
 console.log(JSON.stringify(R)); console.log('errs', errs); console.log(bad.length ? 'FAIL\n' + bad.join('\n') : 'PASS');
 await b.close(); close(); process.exit(bad.length || errs.length ? 1 : 0);

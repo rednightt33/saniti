@@ -240,6 +240,8 @@ export interface Ctx {
   /* the main chart's smooth navigation and its first view (app/smoothNav.ts, the user 2026-12-12) */
   nav?: Nav;
   navHome?: () => Range;
+  /** EXEC-REFINE-17DEC RF30: the library's attribution logo in pane k's plot (the price pane, or a maximised pane; app/attribution.ts) */
+  placeLogo?: (k?: number) => void;
   /* EXEC-TERMINAL-ASSETS, live: the ticker search used to add an asset (search.ts), the drawings of an asset's Flow
      Timeline (drawings.ts), the charts and heights the asset Flow Timelines add below the chart's own (assets.ts) */
   openTickerSearch?: (from: HTMLElement | null, use: { pick?: (r: Instrument) => void; tag?: (ticker: string) => string; label?: string }) => void;
