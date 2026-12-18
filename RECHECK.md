@@ -182,8 +182,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Pattern Scan: 15m bawaan | `feature/pattern-scan-15m-default` | The Pattern Scan page opens on 15m, 1h, 4h and 1D | `bb3e296f` | branch |
 | Terminal I68: pilihan pola dan Status | `feature/i68-settings-types-status` | I68 settings: 36 pattern types to tick (families, quick choice), Status All/Active/Reached/Failed, Show default Every pattern, the legend | `da7fa00d` | branch |
 | Pattern Scan: timeframe yang tidak terbit | `feature/pattern-scan-unserved-timeframe` | A Screen leaves out a timeframe the publication does not serve and screens the others | `a572b048` | branch |
-| Terminal I68: arsiran pola | `feature/i68-area-every-pattern` | Every pattern I68 draws has an area; none is shaded below 8% | - | branch |
-| Pattern Scan: pencarian | `feature/pattern-scan-search-all-columns` | The Pattern Scan search box reads every column as shown | - | branch |
+| Terminal I68: arsiran pola | `feature/i68-area-every-pattern` | Every pattern I68 draws has an area; none is shaded below 8% | `9259e295` | branch |
+| Pattern Scan: pencarian | `feature/pattern-scan-search-all-columns` | The Pattern Scan search box reads every column as shown | `9259e295` | branch |
 | Alert posisi: ujung kanan | `feature/exec-terminal-alerts-ud348` | UD348 C: a long or short position's alert reads up to the box's right edge and the dialog says the date | `9f841541` | beta |
 | Alt+A pada garis terpilih | `feature/exec-terminal-alerts-ud349` | UD349 A: Alt+A opens the alert of the one chosen drawing, its key shown on the menu item | `9f841541` | beta |
 | Sector Analysis: kartu Rotation map berwarna sektor | `feature/refine17-ud433` | Rotation map card: chosen sectors in their sector colour | `5591bfb53` | beta |
