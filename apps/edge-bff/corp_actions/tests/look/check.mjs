@@ -922,6 +922,24 @@ await step('CA-I11 a valid file with no event says so (not "no type selected")',
   must(t === 'No corporate actions published yet', `empty: ${t}`);
 });
 
+await step('M952 (the user 2026-12-18: "geser besarin/ kecilin kolom bit laggy"): a column border dragged over 60 moves on a CPU slowed 4 times: at most one long task in two moves and at most 25 ms of layout and style work per move (before: a long task on every move, 53 ms)', async () => {
+  await open(1440);
+  const th = await page.evaluate(() => { const r = document.querySelector('#tb th[data-sort="ev"]').getBoundingClientRect(), wr = document.querySelector('#wrap').getBoundingClientRect(); return { x:r.right, y:wr.top + 200 } });
+  const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate:4 }); await cdp.send('Performance.enable');
+  const met = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x => [x.name, x.value]));
+  await page.evaluate(() => { window.__lt = 0; new PerformanceObserver(l => { window.__lt += l.getEntries().length }).observe({ type:'longtask' }) });
+  await page.mouse.move(th.x, th.y); await settle(100);
+  const m0 = await met(); await page.mouse.down();
+  const N = 60; for (let i = 1; i <= N; i++) await page.mouse.move(th.x + i * 2, th.y);
+  await page.mouse.up(); await settle(300);
+  const m1 = await met(), lt = await page.evaluate(() => window.__lt);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate:1 });
+  const perMove = ((m1.LayoutDuration - m0.LayoutDuration) + (m1.RecalcStyleDuration - m0.RecalcStyleDuration)) * 1000 / N;
+  must(lt <= N / 2 && perMove <= 25, `long tasks ${lt} of ${N} moves, ${perMove.toFixed(1)} ms of layout and style per move`);
+  const w = await page.evaluate(() => Math.round(document.querySelector('#cols col.c-ev').getBoundingClientRect().width));
+  must(w > 100, `the column did not follow the drag: ${w}`);
+});
+
 await browser.close(); await barsB?.close(); local?.srv.close();
 console.log(done.join('\n'));
 console.log(`\n${done.length - fails.length} of ${done.length} steps passed`);

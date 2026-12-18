@@ -22,11 +22,18 @@ export function colBorders(o: {
   /** the narrowest a column becomes, in px */
   min?: number; title: string;
   onWidth: (k: string, w: number) => void; onReset: (k: string) => void;
+  /** a drag starts on column k (the page may read its layout once here) and ends (the page fits what it held back) */
+  onStart?: (k: string) => void; onEnd?: (k: string) => void;
 }): ColBorders {
   const min = o.min ?? 48, ctl = new AbortController(), sig = { signal:ctl.signal };
   const layer = document.createElement('div'); layer.className = 'colb'; layer.setAttribute('aria-hidden', 'true');
   o.box.insertBefore(layer, o.box.firstChild);
   let drag: null | { k: string; x0: number; w0: number; el: HTMLElement } = null;
+  /* ERRORS M952 (the user 2026-12-18: "geser besarin/ kecilin kolom bit laggy"): a pointer sends more moves than the screen
+     draws frames, and each move set a width, read the table's layout and placed every handle (a forced layout of the whole
+     table per move). The moves are gathered: the last one is applied once per animation frame. */
+  let pending: number | null = null, frame = 0;
+  const apply = () => { frame = 0; if (!drag || pending === null) return; const w = pending; pending = null; o.onWidth(drag.k, w); place() };
 
   function place() {
     const head = o.head(); if (!head || !layer.isConnected) return;
@@ -47,15 +54,21 @@ export function colBorders(o: {
     const el = (e.target as HTMLElement).closest('.colb-h') as HTMLElement | null; if (!el || e.button !== 0) return;
     const k = el.dataset.k!, col = o.colOf(k); if (!col) return;
     e.preventDefault(); e.stopPropagation();
-    drag = { k, x0:e.clientX, w0:col.getBoundingClientRect().width, el }; el.classList.add('on');
+    drag = { k, x0:e.clientX, w0:col.getBoundingClientRect().width, el }; el.classList.add('on'); o.onStart?.(k);
     try { el.setPointerCapture(e.pointerId) } catch { /* a synthetic pointer */ }
     document.documentElement.classList.add('colb-drag');
   }, sig);
   layer.addEventListener('pointermove', e => {
     if (!drag) return;
-    o.onWidth(drag.k, Math.max(min, Math.round(drag.w0 + e.clientX - drag.x0))); place();
+    pending = Math.max(min, Math.round(drag.w0 + e.clientX - drag.x0));
+    if (!frame) frame = requestAnimationFrame(apply);
   }, sig);
-  const end = () => { if (!drag) return; drag.el.classList.remove('on'); drag = null; document.documentElement.classList.remove('colb-drag'); place() };
+  const end = () => {
+    if (!drag) return;
+    if (frame) { cancelAnimationFrame(frame); frame = 0 }
+    if (pending !== null) { o.onWidth(drag.k, pending); pending = null }       // the last move is never lost
+    const k = drag.k; drag.el.classList.remove('on'); drag = null; document.documentElement.classList.remove('colb-drag'); place(); o.onEnd?.(k);
+  };
   layer.addEventListener('pointerup', end, sig); layer.addEventListener('pointercancel', end, sig);
   layer.addEventListener('lostpointercapture', end, sig);
   layer.addEventListener('dblclick', e => {
@@ -63,8 +76,9 @@ export function colBorders(o: {
     e.preventDefault(); e.stopPropagation(); o.onReset(el.dataset.k!); place();
   }, sig);
   o.box.addEventListener('scroll', place, { passive:true, signal:ctl.signal });
-  const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => place());
+  // during a drag the frame's own update places the handles; the observer would place them a second time
+  const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { if (!drag) place() });
   ro?.observe(o.box); ro?.observe(o.table);
   place();
-  return { place, destroy() { ctl.abort(); ro?.disconnect(); layer.remove() } };
+  return { place, destroy() { if (frame) cancelAnimationFrame(frame); ctl.abort(); ro?.disconnect(); layer.remove() } };
 }

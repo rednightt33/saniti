@@ -139,15 +139,24 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
      sets that column's width (at least 48 px), a double-click gives its default back; the table grows sideways (it
      scrolls) and never shrinks under its default. Kept for the visit (S.colw). A drag never sorts (it is not a header). */
   let borders: ColBorders | null = null;
+  /* ERRORS M952: while a border is dragged, the table's width follows from the widths read once when the drag starts (the
+     other columns do not move), so a frame of the drag reads no layout before the handles are placed; the rows are fitted
+     to whole rows once the drag ends (their heights change only as text wraps) */
+  let dragSum: { k: string; rest: number } | null = null;
   function fitTableWidth() {
-    const tb = $('#tb') as HTMLElement, cols = [...tb.querySelectorAll('col')] as HTMLElement[];
-    const sum = cols.reduce((n, c) => n + c.getBoundingClientRect().width, 0);
+    const tb = $('#tb') as HTMLElement;
+    let sum: number;
+    if (dragSum && S.colw[dragSum.k]) sum = dragSum.rest + S.colw[dragSum.k];
+    else sum = ([...tb.querySelectorAll('col')] as HTMLElement[]).reduce((n, c) => n + c.getBoundingClientRect().width, 0);
     tb.style.minWidth = Object.keys(S.colw).length ? `${Math.max(TABLE_DEFAULT_MIN, Math.round(sum))}px` : '';
   }
   function wireColResize() {
     borders = colBorders({ box:$('#wrap') as HTMLElement, table:$('#tb') as HTMLTableElement, head:() => $('#thr') as HTMLTableRowElement,
       keys:() => COLS.map(([k]) => k), colOf:k => $(`#cols col.c-${k}`) as HTMLElement | null, min:48, title:W.colResize,
-      onWidth:(k, w) => { S.colw[k] = w; const col = $(`#cols col.c-${k}`) as HTMLElement | null; if (col) col.style.width = w + 'px'; fitTableWidth(); fitSoon() },
+      onStart:k => { const cols = [...($('#tb') as HTMLElement).querySelectorAll('col')] as HTMLElement[];
+        dragSum = { k, rest: cols.filter(c => !c.classList.contains(`c-${k}`)).reduce((n, c) => n + c.getBoundingClientRect().width, 0) } },
+      onWidth:(k, w) => { S.colw[k] = w; const col = $(`#cols col.c-${k}`) as HTMLElement | null; if (col) col.style.width = w + 'px'; fitTableWidth(); if (!dragSum) fitSoon() },
+      onEnd:() => { dragSum = null; fitTableWidth(); fitSoon() },
       onReset:k => { delete S.colw[k]; renderHead(); fitSoon() } });
   }
   /* UD426 "A" (the user 2026-12-17: the Events table's last row was cut inside its sideways scroller at 1440 and 1152 px;
