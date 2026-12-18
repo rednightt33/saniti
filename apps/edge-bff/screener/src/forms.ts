@@ -286,7 +286,8 @@ export function toWire(e: Entry | undefined, c: Card): ConditionDef {
     return { ...base, test:{ kind:'event', within, signal:{ lhs:ref, op:o.op as 'crosses_above' | 'crosses_below', rhs:{ value:v } } } };
   }
   const out = o.output!, me = ind(e, c.params, out), field = (e.indicator!.outputs.find(x => x.key === out)?.comparable_with || 'close') as 'close' | 'volume';
-  if (o.form === 'gap') return { ...base, test:gapTest(o, c, gapLagged(e, o) ? { kind:'transform', fn:'lag', of:me, args:{ bars:1 } } as MetricRef : me, v) };
+  // the line as drawn: the core reads it at the session before where its comparison lag says so (ERRORS M950, condition.ts bindValue)
+  if (o.form === 'gap') return { ...base, test:gapTest(o, c, me, v) };
   // the category forms (EXEC-PINE-INDICATORS): VALUE in_categories(output) > 0.5; a change within N sessions is a window
   // "ever" over VALUE category_change(output) > 0.5 (the session before to the session itself, OR over the changes)
   if (o.pick && (o.form === 'state_category' || o.form === 'event_category_change')) {
@@ -429,7 +430,8 @@ function fromWireForm(cd: ConditionDef, entries: Map<string, Entry>): Card {
       indicator's line, of the close, in one of the three units, its sessions given only in Std dev (a length in another
       unit only at its default, which the catalog fills in); any other shape stays a kept card */
   const gapCard = (m: any): Card | null => {
-    // a line read at the session before (gapLagged) comes as lag(line, 1)
+    // the card sends the line as drawn (the core reads it at the session before where its comparison lag says so, ERRORS
+    // M950); a written lag(line, 1) on such a side reads the same and opens the same card
     const lagged = isTr(m.of, 'lag') && isInd(m.of.of) && m.of.args?.bars === 1 && Object.keys(m.of.args).length === 1, line = lagged ? m.of.of : m.of;
     const fe = flowEntryOf(line), e = fe ?? (isInd(line) ? entries.get(line.indicator) : undefined);
     const above = t.op === 'ge', a = (m.args ?? {}) as Record<string, unknown>, unit = (a.unit ?? GAP_UNIT_DEFAULT) as GapUnit, n = a.length ?? GAP_N.default;
@@ -439,7 +441,7 @@ function fromWireForm(cd: ConditionDef, entries: Map<string, Entry>): Card {
     const params = fe ? flowParamsFromWire(fe, line.params) : full(e, line.params), output = fe ? line.output ?? fe.flow!.default_output : line.output;
     if (!params || (fe && seriesOf(fe, output, params)?.comparable !== 'close')) return null;
     const o = e.opts.find(x => x.form === 'gap' && x.output === output && x.op === (above ? 'gt' : 'lt') && !x.disabled);
-    return o && gapLagged(e, o) === lagged ? { id:cd.id, on:cd.enabled !== false, entry:e.key, params, opt:o.key, value:above || t.value === 0 ? t.value : -t.value, value2:'', within:e.def.within,
+    return o && (!lagged || gapLagged(e, o)) ? { id:cd.id, on:cd.enabled !== false, entry:e.key, params, opt:o.key, value:above || t.value === 0 ? t.value : -t.value, value2:'', within:e.def.within,
       second:full(e), gapUnit:unit, gapN:n, ...(cd.label ? { label:cd.label } : {}) } : null;
   };
   try {

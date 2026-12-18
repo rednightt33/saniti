@@ -9570,7 +9570,7 @@ in its staleness check.
 - **Lesson:** a cached reading is keyed by what it reads, not by everything that changed; a scale is measured before it is
   offered.
 
-### M947 — The Terminal's Above By / Below By on Donchian's bands read the band of the same session, which holds that session's own high or low, while its Greater Than and Crossing on the same band read the session before (found 2026-12-18 by the builder of EXEC-ALERT-LINE-GAP step 6; open, the Terminal's dialog not changed; the Screener and Backtest cards read the session before)
+### M950 — The Terminal's Above By / Below By on Donchian's bands read the band of the same session, which holds that session's own high or low, while its Greater Than and Crossing on the same band read the session before (found 2026-12-18 by the builder of EXEC-ALERT-LINE-GAP step 6; fixed in the shared core the same day, not deployed; tested by its author only)
 
 - **Symptom:** in the Terminal's alert dialog (step 5, `a4d26ca2`), "Close Above By X Donchian Upper" can never fire for X
   above 0, and "Close Below By X Donchian Lower" never; the same band's "Close Greater Than Upper" fires. Measured on the
@@ -9592,7 +9592,18 @@ in its staleness check.
   dialog would give the same `lag(line, 1)` for an output whose registry lag is 1 on that side, or the core's gap would
   apply its line's comparison lag (then the Screener card's own lag goes, and every saved gap condition on I10 changes):
   which one is a decision for the owner of EXEC-ALERT-LINE-GAP (the Terminal dialog and the alert worker read it).
-- **Status:** open for the Terminal; the Screener and Backtest cards built not deployed, tested by their author only.
+- **Solution taken (the owner, 2026-12-18, by AGENTS.md's layer rule: the core owns how the price is compared with a
+  line):** the core's VALUE test of a `gap` reads its line at the session before where the line's `compareLag` says so for
+  the test's direction (`screener/src/core/condition.ts` `bindValue`: Above By `gt`/`ge` reads `compareLag.gt`, Below By
+  `lt`/`le` `compareLag.lt`; a range reads it as given), the same rule as `bindCompare`'s `lagged`. Every client sends the
+  line as drawn (the Terminal's dialog, the Screener and Backtest cards: `forms.ts` no longer wraps it; a written
+  `lag(line, 1)` reads the same, the lag transform carrying no compare lag, and opens the same card); the definition keeps
+  the line as drawn. It covers every line with a comparison lag, Donchian's bands and `rolling_max`/`rolling_min` of the
+  high and low, in the alert worker, the Screener, the Backtest. Tests: `screener/tests/core/alert-operators.test.ts`
+  (M950: plain equals written lag, it fires; Below By on the upper band reads the session's own band),
+  `tests/page/line-gap.test.ts`, `backtest-worker/tests/grammar.test.ts` (`gap_price_above_band`, parity on the data cut
+  at each day), the alert worker's suite (61).
+- **Status:** fixed in the shared core, not deployed; tested by its author only.
 - **Lesson:** a new comparison of the price with a line reads the line the way the existing comparisons of that line do
   (its comparison lag), or says why not.
 

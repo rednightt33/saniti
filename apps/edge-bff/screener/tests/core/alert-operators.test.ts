@@ -177,6 +177,18 @@ describe('grammar: Above By / Below By as a VALUE test of gap', () => {
       expect([cut, ...binds.map(b => conditionSignal(b, f2, cut + 1)![cut])]).toEqual([cut, ...whole.map(w => w[cut])]);
     }
   });
+  it('ERRORS M950: Above By on a band the price is compared with at the session before (Donchian upper) reads it there, as Greater Than does; Below By on it does not; the definition keeps the band as drawn', () => {
+    const dc = { kind: 'indicator', indicator: 'I10', output: 'upper' };
+    const bind = (of: unknown, op: string, value: number) => bindCondition({ id: 'g', enabled: true, test: { kind: 'value', metric: { kind: 'transform', fn: 'gap', of, args: { unit: 'pct' } }, op, value } } as never, 'c', env as never);
+    const sig = (b: ReturnType<typeof bind>) => Array.from(conditionSignal(b, r => full(r), n)!);
+    const plain = bind(dc, 'ge', 0.5), written = bind({ kind: 'transform', fn: 'lag', of: dc, args: { bars: 1 } }, 'ge', 0.5);
+    expect(sig(plain)).toEqual(sig(written));                                  // read at the session before, once (no double lag)
+    expect(sig(plain).some(x => x === 1)).toBe(true);                         // it can fire (on the same session's band it never could)
+    expect((plain.test as { metric: { of: unknown } }).metric.of).toMatchObject(dc);
+    const band = Array.from(full(resolveSeries(dc as never, 'b', OPTS)));
+    const same = gap(T.bars.C, band, T.bars.C, 'pct', 20).map(v => +(isN(v) && v <= -0.5));
+    expect(sig(bind(dc, 'le', -0.5))).toEqual(same);                           // Below By the upper band: the session's own band
+  });
   it('the Screener validation takes it as a value test, its arguments completed', () => {
     const t = validateTest({ kind: 'value', metric: { kind: 'transform', fn: 'gap', of: sma, args: { unit: 'sd' } }, op: 'le', value: -2 }, 't', vctx(['ALR'])) as { metric: { args: unknown } };
     expect(t.metric.args).toEqual({ unit: 'sd', base: 'close', length: 20 });

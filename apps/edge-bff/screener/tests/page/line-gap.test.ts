@@ -93,11 +93,12 @@ describe('the card: fields, wire, read back, words', () => {
     const dc = byKey.get('I10')!;
     expect(dc.opts.filter(o => o.form === 'gap' && o.output === 'upper').map(o => o.label)).toEqual(['Close above upper (prior session) by', 'Close below upper by']);
     const above = card(dc, 'gap|upper|gt', { value: 1 }), below = card(dc, 'gap|upper|lt', { value: 1 });
-    expect(wireOf(dc, above).metric.of).toEqual({ kind: 'transform', fn: 'lag', of: { kind: 'indicator', indicator: 'I10', output: 'upper' }, args: { bars: 1 } });
+    // the card sends the band as drawn; the core reads it at the session before (ERRORS M950, condition.ts bindValue)
+    expect(wireOf(dc, above).metric.of).toEqual({ kind: 'indicator', indicator: 'I10', output: 'upper' });
     expect(wireOf(dc, below).metric.of).toEqual({ kind: 'indicator', indicator: 'I10', output: 'upper' });
     for (const c of [above, below]) expect(fromWire(toWire(dc, c), byKey)).toMatchObject({ opt: c.opt, value: 1, gapUnit: 'pct' });
     // the other reading of the line on a side is not the card's: kept as saved
-    const swapped = toWire(dc, below); (swapped.test as any).metric.of = wireOf(dc, above).metric.of;
+    const swapped = toWire(dc, below); (swapped.test as any).metric.of = { kind: 'transform', fn: 'lag', of: wireOf(dc, above).metric.of, args: { bars: 1 } };
     expect(fromWire(swapped, byKey).raw).toBeDefined();
   });
   it('a flow line round-trips the same way', () => {

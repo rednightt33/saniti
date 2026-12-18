@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as G from '../../edge-bff/screener/scripts/build-screener-registry.mjs';
 import { Calc } from '../../edge-bff/backtest/src/core/conditions.ts';
-import { LINE_GROUPS, drawingCondition, drawingOps, kindOf, lineCondition, lineOps, signalCondition } from '../../edge-bff/terminal/src/app/alertModel.ts';
+import { GAP_OPS, GAP_UNITS, LINE_GROUPS, drawingCondition, drawingOps, kindOf, lineCondition, lineOps, signalCondition } from '../../edge-bff/terminal/src/app/alertModel.ts';
 import type { LineChoice, Source } from '../../edge-bff/terminal/src/app/alertModel.ts';
 import { AlertError, checkConditions, readCondition } from '../src/conditions.ts';
 import KINDS from '../../edge-bff/shared/alert-output-kinds.json' with { type: 'json' };
@@ -40,17 +40,28 @@ const bbU: Source = { kind: 'indicator', indicator: 'I27', output: 'upper', para
 
 test('the thirteen on a price, against a number, an indicator line and a channel', () => {
   for (const g of LINE_GROUPS) for (const { op } of g.ops) {
+    if (GAP_OPS.includes(op)) continue;                       // a line only: below, in each unit
     const c: LineChoice = { source: close, op, target: { value: Number(B.C[150]) }, upper: bbU, lower: bbL, amount: 10, bars: 5 };
     const [sig] = ok([lineCondition(c)]);
     assert.equal(sig.length, B.T.length, op);
     if (op === 'gt' || op === 'crosses') assert.ok(sig.reduce((a, b) => a + b, 0) > 0, `${op} fires somewhere`);
   }
+  // EXEC-ALERT-LINE-GAP: Above By / Below By on a price against a line on the price chart, in each unit (the dialog offers no
+  // number as their target, and nothing but a price as what they read: lineOps)
+  for (const op of GAP_OPS) for (const { v: gapUnit } of GAP_UNITS) {
+    const [sig] = ok([lineCondition({ source: close, op, target: sma, amount: gapUnit === 'price' ? 10 : 1, gapUnit, gapN: 20 })]);
+    assert.equal(sig.length, B.T.length, `${op} ${gapUnit}`);
+    assert.ok(sig.reduce((a, b) => a + b, 0) > 0, `${op} ${gapUnit} fires somewhere`);
+  }
   ok([lineCondition({ source: close, op: 'crosses_above', target: sma })]);
 });
 
 test('the thirteen on an oscillator and its smoothing line; the percent moves off where the unit can be below zero', () => {
-  for (const g of LINE_GROUPS) for (const { op } of g.ops)
+  // every condition the dialog offers on the oscillator (not those it shows off: Above By / Below By read a price only)
+  const offered = lineOps(rsi, 'index_0_100').filter(o => !o.off).map(o => o.op);
+  for (const op of offered)
     ok([lineCondition({ source: rsi, op, target: { value: 50 }, upper: { value: 70 }, lower: { value: 30 }, amount: 5, bars: 3 })]);
+  assert.deepEqual(lineOps(rsi, 'index_0_100').filter(o => GAP_OPS.includes(o.op)).map(o => !!o.off), [true, true]);
   ok([lineCondition({ source: rsi, op: 'crosses', target: smooth })]);
   assert.equal(lineOps(rsi, 'index_0_100').find(o => o.op === 'moving_up_pct')!.off, null);
   assert.match(lineOps({ kind: 'indicator', indicator: 'I06', output: 'histogram', params: {} }, 'oscillator').find(o => o.op === 'moving_up_pct')!.off!, /no meaning/);

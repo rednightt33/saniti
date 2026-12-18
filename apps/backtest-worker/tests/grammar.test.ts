@@ -47,6 +47,9 @@ const TESTS: Record<string, unknown> = {
   gap_sd_below: { kind: 'value', metric: { kind: 'transform', fn: 'gap', of: { kind: 'indicator', indicator: 'I01', output: 'sma', params: {} }, args: { unit: 'sd', base: 'close', length: 30 } }, op: 'le', value: -0.5 },
   gap_price_above_prior_band: { kind: 'value', metric: { kind: 'transform', fn: 'gap', of: { kind: 'transform', fn: 'lag', of: { kind: 'indicator', indicator: 'I10', output: 'upper', params: { length: 20 } }, args: { bars: 1 } },
     args: { unit: 'price', base: 'close' } }, op: 'ge', value: 0 },
+  // ERRORS M950: the band as drawn (the Terminal's alert and the cards send it so); the core reads it at the session before
+  gap_price_above_band: { kind: 'value', metric: { kind: 'transform', fn: 'gap', of: { kind: 'indicator', indicator: 'I10', output: 'upper', params: { length: 20 } },
+    args: { unit: 'price', base: 'close' } }, op: 'ge', value: 0 },
 };
 const U = { ...UNIVERSE_DEFAULTS, price_min: null, adv20_min_idr: null } as Definition['universe'];
 const calcOf = (t = A) => new Calc(t.bars as never, undefined, { ticker: t.ticker, dates: t.dates, index: { dates: IX.dates, bars: IX.bars as never } });
