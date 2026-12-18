@@ -880,6 +880,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M907 | The Alerts page: filters, bulk actions, the Log's period and paging, and its way to the chart | KS-11, KS-21, KS-22 |
 | M908 | Outputs the alert dialog offered that no alert could be made on | KS-22, KS-24 |
 | M909 | Alert emails on the beta, and two rules of sending the person decides | KS-27 |
+| M910 | The rail's Log and the expiry rule after the fixes of M906 | KS-11, KS-20, KS-24 |
 
 ### Checker findings with no ERRORS entry
 

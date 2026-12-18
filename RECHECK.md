@@ -178,7 +178,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | UD346 B: alert Once only berhenti bila notifikasi sampai | `feature/exec-terminal-alerts-ud346-once` | UD346 B (the user 2026-12-18: "B"): a once alert is spent only when a notice reached the person | `8bcc161f` | branch |
 | UD347 C: tanpa batas email bersama | `feature/exec-terminal-alerts-ud347-nocap` | UD347 C (the user 2026-12-18: "C"): no shared cap of alert emails, only each person's | `8bcc161f` | branch |
 
-## Menunggu uji ulang: 798 item
+## Menunggu uji ulang: 801 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -390,8 +390,9 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Mesin alert (worker) | EXEC-TERMINAL-ALERTS | 9 | 0 | 0 | 9 | 0 | 0 |
 | Pengiriman alert (edge-bff, shell) | EXEC-TERMINAL-ALERTS | 10 | 0 | 0 | 10 | 0 | 0 |
 | Dialog alert Terminal | EXEC-TERMINAL-ALERTS | 12 | 0 | 0 | 12 | 0 | 0 |
-| Rail kanan Terminal dan harga live | EXEC-TERMINAL-ALERTS | 4 | 0 | 0 | 4 | 0 | 0 |
+| Rail kanan Terminal dan harga live | EXEC-TERMINAL-ALERTS | 2 | 0 | 0 | 2 | 0 | 0 |
 | Halaman Alerts | EXEC-TERMINAL-ALERTS | 12 | 0 | 0 | 12 | 0 | 0 |
+| Re-check alert: rail | EXEC-TERMINAL-ALERTS | 5 | 0 | 0 | 5 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2205,14 +2206,12 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `check/agents_20261217-alerts/I-11` | Click outside the dialog closes it and drops everything typed, without a word | `09073a22` | branch | M903 | 0 |
 | `check/agents_20261217-alerts/I-12` | A Fibonacci alert is fixed on the 0.618 level and its name does not say so | `09073a22` | branch | M904 | 0 |
 
-### Rail kanan Terminal dan harga live (4)
+### Rail kanan Terminal dan harga live (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/agents_20261217-alerts/R-01` | Log tab shows an old log while the rail says 'N new in Log' | `09073a22` | branch | M906 | 0 |
-| `check/agents_20261217-alerts/R-02` | Tooltip 'Alerts · N new in Log' is written on the Broker activity icon | `09073a22` | branch | M906 | 0 |
-| `check/agents_20261217-alerts/R-03` | 'Restart' on an expired alert always fails | `09073a22` | branch | M906 | 0 |
-| `check/agents_20261217-alerts/R-04` | Live figures stay on screen with no sign they are stale after the live prices stop | `09073a22` | branch | M906 | 0 |
+| `check/agents_20261217-alerts/R-01` | Log tab shows an old log while the rail says 'N new in Log' | `09073a22`, `83f6b629` | branch | M906 | 1 |
+| `check/agents_20261217-alerts/R-03` | 'Restart' on an expired alert always fails | `09073a22`, `83f6b629` | branch | M906 | 1 |
 
 ### Halaman Alerts (12)
 
@@ -2231,12 +2230,22 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `check/agents_20261217-alerts/P-11` | Export CSV ignores the Log's ticker filter and writes names unguarded | `4ac16866` | branch | M907 | 0 |
 | `check/agents_20261217-alerts/P-12` | Page differs from ALERTS_PAGE_MOCKUP.html: no 'Broker data to ...' pill, no Alt+A on New alert | `9aa68870` | branch | M907 | 0 |
 
+### Re-check alert: rail (5)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/agents_20261218-alerts-r1/R2-01` | The rail's Log can still list an old log while it says 'N new in Log' (same count) | `83f6b629` | branch | M910 | 0 |
+| `check/agents_20261218-alerts-r1/R2-02` | A slow Log answer overwrites the Alerts list after the person went back to the Alerts tab | `83f6b629` | branch | M910 | 0 |
+| `check/agents_20261218-alerts-r1/R2-03` | Resume / Restart is still offered, and always refused, on a paused or triggered alert whose expiry has passed (Terminal panel) | `83f6b629` | branch | M910 | 0 |
+| `check/agents_20261218-alerts-r1/R2-04` | The Alerts page still offers 'Restart' on an expired alert (and Resume/Restart past expiry) that the server always refuses | `83f6b629` | branch | M910 | 0 |
+| `check/agents_20261218-alerts-r1/R2-05` | One failed live-quote answer drops every live figure to the previous close for up to 60 s without saying it is a pause | `83f6b629` | branch | M910 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 798 |
-| `fixed` | diuji ulang agen lain: beres | 260 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 801 |
+| `fixed` | diuji ulang agen lain: beres | 262 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 13 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 1 |
@@ -2245,7 +2254,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 152 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 47 |
-| **Total** | | **1400** |
+| **Total** | | **1405** |
 
 Dari 114 baris `open`, 47 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

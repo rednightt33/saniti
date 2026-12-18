@@ -36201,16 +36201,25 @@
     "M906"
    ],
    "fix_commits": [
-    "09073a22"
+    "09073a22",
+    "83f6b629"
    ],
    "fix_note": "ERRORS M906",
    "runs_on": "branch",
-   "author_test": "By its author only: see ERRORS M906 Status (the tests named there)",
+   "author_test": "By its author only: see ERRORS M906 Status (the tests named there); the rest after agents_20261218-alerts-r1 by its author only",
    "status": "waiting",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261218-alerts-r1",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-18",
+     "evidence": "agent rail: rail/termprobe.mjs r1 on the built Terminal (stand-in server, stateful /api/v1/alerts stub, 60 s timers fired by hand). The checker's repro: Log tab opened (ev1), back to Alerts tab, firing, poll -> dot + count 1, click Log -> now lists [ev2, ev1] (was [ev1] only). rail.ts:205-207.; Also fixed: firing while the Log tab is open (ev3 first), firing while the Watchlist panel is open (ev4..ev1), Mark all read then a new firing (ev5 first).; NOT fixed for a same-count change: Log opened with ev2 unread (count 1); the log is then read elsewhere (Alerts page or another tab) and ev3 fires within one 60 s poll -> unread is 1 again, rail.ts:207 sees unread === was and keeps the cached events; the Log tab says 1 new but lists only [ev2, ev1] (probe 'badge says {dot:true,n:1} log lists: [ev2, ev1]', logCalls 6 unchanged).; Same mechanism, async: a Log request in flight (empty log, 900 ms) and a clic Same mechanism: The cache is invalidated by the unread COUNT only (a heuristic): any change that leaves the count equal keeps an old log (read elsewhere + new firing; an old unread event leaving the 30-day window + a new firing). Simplest robust fix: read the log when the Log tab is clicked (or when the panel opens), or key the cache on the newest event id. The Alerts page reloads everything every 60 s (alerts/sr Collateral: Terminal vitest: 102 files, 1807 tests passed. Watchlist vitest: 31 passed, 1 skipped (bundle test, no dist). tests/test_live_prices.py: 26 passed (own Postgres 55504). Built bundle contains the fix (grep 'Edit expiry', '.rb[data-view=\"alerts\"] .tip')."
+    }
+   ],
    "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261218-alerts-r1 (5 agents Sonnet 5.5 high)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M906; check_run/journal_R.json",
    "from": "fix",
    "step8_fate": null,
@@ -36233,11 +36242,19 @@
    "fix_note": "ERRORS M906",
    "runs_on": "branch",
    "author_test": "By its author only: see ERRORS M906 Status (the tests named there)",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261218-alerts-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-18",
+     "evidence": "agent rail: rail/termprobe.mjs r2 with an unread firing: tips = broker 'Broker activity', watchlist 'Watchlist', alerts 'Alerts · 1 new in Log' with the Alerts panel open, then Watchlist open, Broker open, Alerts open again; only 1 .tip carries 'new in Log' at any time; hover shows opacity 1 'Alerts · 1 new in Log' on the Alerts button; after the log is read the tip returns to 'Alerts'. The panel does carry data-view too (2 elements [data-view=alerts] while the Alerts panel is open), so the old selector was the cause; rail.ts:199 now scopes it to .rb. Same mechanism: grep of data-view / .tip / querySelector across terminal/src: the only other unscoped matches are CSS rules that name .side.right[data-view=...] on purpose (terminal.css:2412-2414). rail.querySelector('.badge') and al.querySelector('.al-unread'/'.al-n') are scoped to one element each. No other selector found that matches the panel and the button. Collateral: Same suites as R-01 (all green). Pageerrors: none."
+    }
+   ],
    "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261218-alerts-r1 (5 agents Sonnet 5.5 high)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M906; check_run/journal_R.json",
    "from": "fix",
    "step8_fate": null,
@@ -36255,16 +36272,25 @@
     "M906"
    ],
    "fix_commits": [
-    "09073a22"
+    "09073a22",
+    "83f6b629"
    ],
    "fix_note": "ERRORS M906",
    "runs_on": "branch",
-   "author_test": "By its author only: see ERRORS M906 Status (the tests named there)",
+   "author_test": "By its author only: see ERRORS M906 Status (the tests named there); the rest after agents_20261218-alerts-r1 by its author only",
    "status": "waiting",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261218-alerts-r1",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-18",
+     "evidence": "agent rail: rail/termprobe.mjs r3: an expired alert now shows Edit / 'Edit expiry' (data-act=edit) / Delete; clicking 'Edit expiry' sends no PATCH and opens the edit dialog on its expiry date (screenshot rail/out/r3_expired_edit.png). Triggered (no expiry) still 'Restart' -> PATCH {status:active} which the server accepts (200).; Server probe rail/srv/test_rail_server.py (own Postgres, real AlertStore, PATCH status active): expired+past expiry 422 'this alert expired: give it a later expiry (edit it)...'; paused+past expiry 422 same; triggered+past expiry 422 same; triggered no expiry 200; paused no expiry 200. app/alerts.py:497-500 refuses on the expiry date, not on the status, and expire() (alerts.py:588) only moves ACTIVE alerts to expired, so a paused or triggered alert whose expiry has passed keeps its status.; The panel still labels those rows Resume / Restart (rail.ts:230 keys only on status== Same mechanism: Action offered by status while the server's rule is about the expiry date: panel rows (paused/triggered with a past expires_at) and the Alerts page row menu and bulk Resume (expired, paused, triggered with a past expires_at). Collateral: Terminal vitest 1807 passed; test_live_prices 26 passed."
+    }
+   ],
    "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261218-alerts-r1 (5 agents Sonnet 5.5 high)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M906; check_run/journal_R.json",
    "from": "fix",
    "step8_fate": null,
@@ -36287,11 +36313,19 @@
    "fix_note": "ERRORS M906",
    "runs_on": "branch",
    "author_test": "By its author only: see ERRORS M906 Status (the tests named there)",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261218-alerts-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-18",
+     "evidence": "agent rail: Terminal rail panel (rail/termprobe.mjs r4): live 4,250 / foot 'Delayed 10 min · updated 14:35 WIB'; 503 -> 4,200 / 'Prices to Wed 16 Dec · daily close' at once; the 60 s retry brings 4,260 back; live:false with quotes in the body -> published close; network error -> published close; recover. 401, 403 and 404 each: rows and foot repainted on the closes immediately, no timer pending and 0 further requests (rail.ts:106, live-quote.ts:65-72).; Watchlist page on a fixture build of the current source (rail/wlpage.mjs, cards and table views): 503, live:false, a network error and 401 all put Last, 1D and the pills back to the published close ('Prices to Fri 13 Nov', the 'Delayed 10 min' pill gone) in place, no page error; recovery restores them. After 401 no further poll; a view switch makes one extra request per re-render (syncQuotes restarts a stopped poll, app.ts:182-186), not a loop (liveSi Same mechanism: pollQuotes is used by exactly two pages (rail.ts, watchlist/src/app.ts); both repaint on every outcome now. The Terminal chart's live badge uses its own stream (not pollQuotes) and was not changed; alerts.ts:43 drops its marks on a failed read (no stale mark). No other poller keeps old figures: the Alerts page reload (app.ts:355) and the rail's 60 s alerts poll only keep an error line until the ne Collateral: watchlist/tests/live-quote.test.ts 6 passed (the new test covers the failed answer and live:false, not the onOff repaint); Terminal vitest 1807 passed; test_live_prices 26 passed."
+    }
+   ],
    "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched and check the pages and workers that use them.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261218-alerts-r1 (5 agents Sonnet 5.5 high)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M906; check_run/journal_R.json",
    "from": "fix",
    "step8_fate": null,
@@ -36745,6 +36779,141 @@
    "tested_out_by": "none",
    "evidence": "EXEC.md EXEC-TERMINAL-ALERTS (UD343, UD346, UD347)",
    "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261218-alerts-r1/R2-01",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Re-check alert: rail",
+   "run": "agents_20261218-alerts-r1 (5 agents Sonnet 5.5 high, 2026-12-18, the user's \"Re-check ... Sonnet 5.5 high\", on 2527ad60; journals in the session scratchpad recheck_run/journal_<engine|delivery|dialog|rail|page>.json)",
+   "finding_id": "agents_20261218-alerts-r1-R2-01",
+   "title": "The rail's Log can still list an old log while it says 'N new in Log' (same count)",
+   "finding": "agents_20261218-alerts-r1, agent rail, R2-01, low, apps/edge-bff/terminal/src/app/rail.ts:205-207 (cache dropped only when unread !== was) and :247 (non-empty events are drawn without a request): The rail's Log can still list an old log while it says 'N new in Log' (same count). Symptom: Open the Alerts panel, open Log (ev2 unread, count 1), return to Alerts tab. Mark all read from another tab or the Alerts page, then a new alert fires before the 60 s poll: unread is 1 again. After the poll the dot says 1 new, clicking Log lists only [ev2, ev1], the new firing ev3 is missing (no request made, logCalls unchanged). Mechanism: the cache key is the unread count, which can stay equal while the log changes Evidence: rail/termprobe.mjs r1, section 'same count, different events': 'badge says {dot:true,n:1} log lists (expect ev3 first): [ev2, ev1]'. Fix idea: read the log whenever the Log tab is opened, or compare the newest event id.",
+   "errors": [
+    "M910"
+   ],
+   "fix_commits": [
+    "83f6b629"
+   ],
+   "fix_note": "ERRORS M910",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M910",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M910; recheck_run/journal_rail.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261218-alerts-r1/R2-02",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Re-check alert: rail",
+   "run": "agents_20261218-alerts-r1 (5 agents Sonnet 5.5 high, 2026-12-18, the user's \"Re-check ... Sonnet 5.5 high\", on 2527ad60; journals in the session scratchpad recheck_run/journal_<engine|delivery|dialog|rail|page>.json)",
+   "finding_id": "agents_20261218-alerts-r1-R2-02",
+   "title": "A slow Log answer overwrites the Alerts list after the person went back to the Alerts tab",
+   "finding": "agents_20261218-alerts-r1, agent rail, R2-02, low, apps/edge-bff/terminal/src/app/rail.ts:247: A slow Log answer overwrites the Alerts list after the person went back to the Alerts tab. Symptom: Click Log while the log is not loaded (empty cache, slow answer), click Alerts again before it arrives: the Alerts tab (selected) then shows 'No alert has fired in the last 30 days.' with the list gone (1 alert held) until the next repaint (60 s poll or a click). The error branch writes the log error the same way. Mechanism: the then()/error callbacks write alBody without checking that tab is still 'log' (the non-empty branch calls paintAlerts, which is safe) Evidence: rail/termprobe.mjs r1, last section (logDelay 900 ms): {sel:list, body:'No alert has fired in the last 30 days.', items:0}",
+   "errors": [
+    "M910"
+   ],
+   "fix_commits": [
+    "83f6b629"
+   ],
+   "fix_note": "ERRORS M910",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M910",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M910; recheck_run/journal_rail.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261218-alerts-r1/R2-03",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Re-check alert: rail",
+   "run": "agents_20261218-alerts-r1 (5 agents Sonnet 5.5 high, 2026-12-18, the user's \"Re-check ... Sonnet 5.5 high\", on 2527ad60; journals in the session scratchpad recheck_run/journal_<engine|delivery|dialog|rail|page>.json)",
+   "finding_id": "agents_20261218-alerts-r1-R2-03",
+   "title": "Resume / Restart is still offered, and always refused, on a paused or triggered alert whose expiry has passed (Terminal panel)",
+   "finding": "agents_20261218-alerts-r1, agent rail, R2-03, medium, apps/edge-bff/terminal/src/app/rail.ts:230 (decision by status); server rule app/alerts.py:497-500 (by expiry date); expire() alerts.py:588 only converts ACTIVE alerts: Resume / Restart is still offered, and always refused, on a paused or triggered alert whose expiry has passed (Terminal panel). Symptom: A paused alert (or a once-alert that already fired) whose expires_at is in the past shows Resume / Restart in the rail's Alerts panel. Clicking sends PATCH {status:'active'}; the server answers 422 'this alert expired: give it a later expiry (edit it)...' and the panel shows an error line. Only status==='expired' got 'Edit expiry'. Mechanism: the refusal depends on expires_at, the label on status; a paused or triggered alert is never turned into 'expired' Evidence: rail/srv/test_rail_server.py: ('paused','past expiry') 422, ('triggered','past expiry') 422, ('expired','past expiry') 422, no expiry 200; rail/termprobe.mjs r3 rows A-paused-pastexp Resume(resume), A-triggered-pastexp Restart(resume) with PATCH status active sent",
+   "errors": [
+    "M910"
+   ],
+   "fix_commits": [
+    "83f6b629"
+   ],
+   "fix_note": "ERRORS M910",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M910",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M910; recheck_run/journal_rail.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261218-alerts-r1/R2-04",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Re-check alert: rail",
+   "run": "agents_20261218-alerts-r1 (5 agents Sonnet 5.5 high, 2026-12-18, the user's \"Re-check ... Sonnet 5.5 high\", on 2527ad60; journals in the session scratchpad recheck_run/journal_<engine|delivery|dialog|rail|page>.json)",
+   "finding_id": "agents_20261218-alerts-r1-R2-04",
+   "title": "The Alerts page still offers 'Restart' on an expired alert (and Resume/Restart past expiry) that the server always refuses",
+   "finding": "agents_20261218-alerts-r1, agent rail, R2-04, medium, apps/edge-bff/alerts/src/app.ts:202 (label and action by status), :216, :324-329 (bulk): The Alerts page still offers 'Restart' on an expired alert (and Resume/Restart past expiry) that the server always refuses. Symptom: On the Alerts page the row menu of a 'Stopped · expired' alert lists Restart; choosing it sends {status:'active'} and the toast shows the server's refusal. Bulk Resume does the same and only counts status 'expired' in its toast (the paused and triggered past-expiry ones are not counted). Mechanism: same as R-03; the fix (09073a22) changed only the Terminal's rail Evidence: rail/pageprobe.mjs on $W/apps/edge-bff/alerts/dist: row 5 'Stopped · expired' menu [Open chart, Edit…, Duplicate, Restart, Delete…]; patches [{status:active,revision:1}]; toast 'this alert expired: give it a later expiry (edit it) to turn it on again'",
+   "errors": [
+    "M910"
+   ],
+   "fix_commits": [
+    "83f6b629"
+   ],
+   "fix_note": "ERRORS M910",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M910",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M910; recheck_run/journal_rail.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "check/agents_20261218-alerts-r1/R2-05",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Re-check alert: rail",
+   "run": "agents_20261218-alerts-r1 (5 agents Sonnet 5.5 high, 2026-12-18, the user's \"Re-check ... Sonnet 5.5 high\", on 2527ad60; journals in the session scratchpad recheck_run/journal_<engine|delivery|dialog|rail|page>.json)",
+   "finding_id": "agents_20261218-alerts-r1-R2-05",
+   "title": "One failed live-quote answer drops every live figure to the previous close for up to 60 s without saying it is a pause",
+   "finding": "agents_20261218-alerts-r1, agent rail, R2-05, low, apps/edge-bff/shared/live-quote.ts:67-72 (onQuotes(new Map()) on any failure) ; RETRY_MS 60 s: One failed live-quote answer drops every live figure to the previous close for up to 60 s without saying it is a pause. Symptom: On a single 503 or network error (or live:false) both pages put Last and Chg back to the published close at once (e.g. 4,250 -> 4,200) and the live pill / 'Delayed 10 min' foot is replaced by 'Prices to Wed 16 Dec · daily close'; the next try is only RETRY_MS (60 s) later, then the live figures jump back. The foot is honest (names the date) but nothing says live prices are temporarily unavailable, and the Terminal panel's default sort (Chg%) re-orders the rows twice. Mechanism: the fix clears on the first failure, with no grace period or 'live paused' word Evidence: rail/termprobe.mjs r4 and rail/wlpage.mjs: '503 {bbri:4,200 ... foot:Prices to Wed 16 Dec · daily close}' then 'live ok (60 s retry) 4,260'. Judgement call, not a defect of the stated fix: a stale-but-marked figure or a shorter first retry would avoid the jump.",
+   "errors": [
+    "M910"
+   ],
+   "fix_commits": [
+    "83f6b629"
+   ],
+   "fix_note": "ERRORS M910",
+   "runs_on": "branch",
+   "author_test": "By its author only: see ERRORS M910",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M910; recheck_run/journal_rail.json",
+   "from": "fix",
    "step8_fate": null,
    "step8_key": null
   }
