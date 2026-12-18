@@ -38,7 +38,7 @@ export const alertsApi = {
   patch: (id: string, change: Partial<AlertBody> & { status?: 'active' | 'paused' }, revision: number) => call<Alert>('PATCH', `/${id}`, { ...change, revision }),
   remove: (id: string) => call<void>('DELETE', `/${id}`),
   bulk: (action: 'pause' | 'resume' | 'delete', ids: string[]) => call<{ changed: number }>('POST', '/bulk', { action, ids }),
-  log: (days = 30, ticker?: string) => call<{ events: AlertEvent[]; unread: number }>('GET', `/log?days=${days}${ticker ? `&ticker=${encodeURIComponent(ticker)}` : ''}`),
+  log: (days = 30, ticker?: string) => call<{ events: AlertEvent[]; unread: number; total?: number; more?: boolean }>('GET', `/log?days=${days}${ticker ? `&ticker=${encodeURIComponent(ticker)}` : ''}`),
   read: () => call<{ read: number }>('POST', '/log/read', {}),
   settings: () => call<{ settings: Record<string, unknown> }>('GET', '/settings'),
   putSettings: (settings: Record<string, unknown>) => call<{ settings: Record<string, unknown> }>('PUT', '/settings', settings),

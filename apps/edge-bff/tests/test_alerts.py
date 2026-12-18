@@ -471,6 +471,27 @@ def test_a_firing_is_dated_when_read_and_one_that_waited_is_late_or_logged_only(
     assert app.get(f'/api/v1/alerts/{b["alert_id"]}').json()['status'] == 'active'
 
 
+def test_r2_d01_the_stream_shows_a_firing_by_the_window_it_was_delivered_by(app, store, monkeypatch):
+    # check round r2 D-01: a firing read 15 minutes before it is applied (a worker restart, an edge-bff outage) is sent and
+    # spends a once alert, so the stream tells the shell to show it; one past the hour is logged only and shown to nobody.
+    # The shell had judged by 10 minutes of its own and dropped the first.
+    s = A.AlertStore(store, 'beta')
+    monkeypatch.setattr(A, 'page_open', lambda owner: True)
+    now = datetime.now(timezone.utc)
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='once', notify={**NOTIFY, 'email': False})).json()
+    s.apply({'firing_id': 'd1', 'alert_id': a['alert_id'], 'values': {}, 'detected_at': (now - timedelta(minutes=15)).timestamp() * 1000}, _star, now=now)
+    e = next(x for x in app.get('/api/v1/alerts/log').json()['events'] if x['alert_id'] == a['alert_id'])
+    assert e['sent'] == {'toast': 'sent', 'browser': 'sent'} and e['late'] is True
+    assert app.get(f'/api/v1/alerts/{a["alert_id"]}').json()['status'] == 'triggered'
+    with store.connect() as c:
+        row = c.execute('SELECT * FROM edge_bff.alert_events WHERE firing_id=%s', ('d1',)).fetchone()
+    assert A.event_of(row, now)['show'] is True
+    assert A.event_of(row, now + timedelta(minutes=44))['show'] is True
+    assert A.event_of(row, now + timedelta(minutes=46))['show'] is False      # a tab back after the hour: the dot only
+    assert 'show' not in A.event_of(row)                                       # the Log's rows carry no such mark
+    assert A.deliverable(now - timedelta(seconds=A.LOG_ONLY_SECONDS), now) and not A.deliverable(now - timedelta(seconds=A.LOG_ONLY_SECONDS + 1), now)
+
+
 def test_a_firing_not_applied_is_handed_again_and_dropped_only_after_tries(app, settings, store, monkeypatch):
     # ERRORS D-01: a database hiccup loses nothing: no acknowledgement until it is applied (or failed FIRING_TRIES times)
     a = app.post('/api/v1/alerts', headers=app.h, json=alert(notify={**NOTIFY, 'email': False})).json()
@@ -544,3 +565,44 @@ def test_without_an_edge_page_open_a_toast_is_not_sent_and_a_once_alert_reads_on
     monkeypatch.undo()
     A._pages_seen['someone'] = time.monotonic()
     assert A.page_open('someone') and not A.page_open('nobody')
+
+
+def test_r2_d02_a_schedule_takes_its_end_minute_whole():
+    # check round r2 D-02: a schedule to 16:30 holds 16:30:08 (the day's closing bar is read seconds after 16:30:00); the
+    # minute after it does not. The same for the market hours' end (17:15) and a start minute.
+    wib = lambda h, mi, se=0: datetime(2026, 12, 17, h, mi, se, tzinfo=A.WIB)          # a Thursday
+    custom = {'schedule': {'mode': 'custom', 'days': [1, 2, 3, 4, 5], 'from': '09:00', 'to': '16:30'}}
+    assert A.in_schedule(custom, wib(16, 30, 8)) and A.in_schedule(custom, wib(16, 30, 59)) and A.in_schedule(custom, wib(9, 0, 0))
+    assert not A.in_schedule(custom, wib(16, 31, 0)) and not A.in_schedule(custom, wib(8, 59, 59))
+    market = {'schedule': {'mode': 'market_hours'}}
+    assert A.in_schedule(market, wib(17, 15, 40)) and not A.in_schedule(market, wib(17, 16, 0))
+
+
+def test_r2_d06_an_alert_email_that_ends_unsent_turns_its_log_row(app, store):
+    # check round r2 D-06: "sent" for an email meant queued; when its outbox row fails after the last try (or is
+    # suppressed), the firing's Log row says so; other emails and other firings are left alone
+    from app import mailer
+    s = A.AlertStore(store, 'beta')
+    with store.connect() as c:
+        c.execute("UPDATE edge_bff.users SET email='owner@example.com' WHERE owner_key=(SELECT owner_key FROM edge_bff.users ORDER BY user_id LIMIT 1)")
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='bar', notify={**NOTIFY, 'email': True})).json()
+    now = datetime.now(timezone.utc)
+    s.apply({'firing_id': 'm1', 'alert_id': a['alert_id'], 'values': {}, 'detected_at': now.timestamp() * 1000}, _star, now=now)
+    with store.connect() as c:
+        ev = c.execute('SELECT sent FROM edge_bff.alert_events WHERE firing_id=%s', ('m1',)).fetchone()['sent']
+    assert ev['email'] == 'sent'                                         # queued
+    out = mailer.OutboxStore(store)
+    for _ in range(len(mailer.BACKOFF_SECONDS) + 1):
+        with store.connect() as c:
+            c.execute("UPDATE edge_bff.email_outbox SET next_at=now() WHERE purpose='alert' AND status='pending'")
+        row = out.claim()
+        assert row is not None and row['purpose'] == 'alert'
+        out.failed(row)
+    with store.connect() as c:
+        assert c.execute("SELECT status FROM edge_bff.email_outbox WHERE purpose='alert'").fetchone()['status'] == 'failed'
+        ev = c.execute('SELECT sent FROM edge_bff.alert_events WHERE firing_id=%s', ('m1',)).fetchone()['sent']
+    assert ev['email'] == 'email_failed' and ev['toast'] in ('sent', 'no_page')
+    # a key that is not an alert's, or a firing whose email went, is not touched
+    with store.connect() as c:
+        A.alert_email_unsent(c, 'ticket:abc', 'failed')
+        A.alert_email_unsent(c, 'alert:a_x:hash:not-a-time', 'failed')

@@ -165,7 +165,10 @@ One pure module, used by the worker (the firing) and the Terminal (the dialog's 
   jsonb, `revision`, `next_check`; an index on (owner_key) and on (status, ticker, timeframe) for the worker's feed.
 - `edge_bff.alert_events`: the log, one row per firing or not-sent notice: `alert_id`, `owner_key`, `fired_at`,
   `bar_time`, `data_date` (Flow), `late`, `message`, `values` jsonb, `sent` jsonb (toast, browser, email: sent |
-  muted_schedule | email_limit | email_failed), `read_at`. Purged after 90 days (UD335 8A) by edge-bff's hourly
+  no_page | muted_schedule | email_limit | email_failed | too_late | plan_ended; an email is `sent` when queued and turns
+  `email_failed`, `email_suppressed` or `email_expired` when its outbox row ends unsent, check round r2 D-06), `read_at`.
+  The stream's rows also carry `show` (check round r2 D-01): whether the firing is still within the hour it is delivered
+  in (`deliverable`, UD330 3A); the shell toasts and notifies only then. Purged after 90 days (UD335 8A) by edge-bff's hourly
   housekeeping. Every row the log route and the stream send carries `data_words`, the data the firing read in one wording
   ("Broker data of Wed 16 Dec", "15m bar of 10:30" on the day it fired, "15m bar of Wed 09 Dec, 10:15" before, " · late"; `app/alerts.py` `data_words`, ERRORS M847),
   which the toast, the browser notification, the email and the page's Log show as given.

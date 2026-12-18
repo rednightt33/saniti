@@ -1,6 +1,6 @@
 // EXEC-TERMINAL-ALERTS A8: the Alerts page's pure rules (src/model.ts).
 import { describe, expect, it } from 'vitest';
-import { conditionWords, conditionsWords, copyName, counts, expiredNow, dataOf, groupOf, intervalWords, isAlpha, kindOf, sentParts, sentWords, terminalTf, watches, whenWords } from '../src/model.ts';
+import { conditionWords, conditionsWords, copyName, counts, expiredNow, dataOf, groupOf, intervalWords, isAlpha, kindOf, olderKept, sentParts, sentWords, terminalTf, watches, whenWords } from '../src/model.ts';
 
 const price = { kind: 'test', test: { kind: 'event', signal: { lhs: { kind: 'price', field: 'close' }, op: 'crosses', rhs: { value: 4300 } } } };
 const rsi = { kind: 'test', test: { kind: 'value', lhs: { kind: 'indicator', indicator: 'I13', output: 'rsi' }, op: 'gt', rhs: { value: 70 } } };
@@ -102,5 +102,20 @@ describe('the re-check of 2026-12-18 (P2-09, P2-10)', () => {
     const kinds = { 's/f': 'fib-retracement' };
     expect(conditionWords(fib(0.618), kinds)).not.toBe(conditionWords(fib(0.5), kinds));
     expect(conditionWords(fib(0.618), kinds)).toMatch(/ 0\.618$/);
+  });
+});
+
+describe('check round r2 P-02: the Log keeps the older rows a reader opened only inside the period', () => {
+  const row = (id: number, at: string) => ({ event_id: id, fired_at: at });
+  const held = [row(14, '2026-12-17T08:00:00Z'), row(13, '2026-12-17T07:00:00Z'), row(12, '2026-12-17T06:00:00Z'), row(11, '2026-12-16T09:00:00Z'), row(10, '2026-12-16T08:00:00Z')];
+  it('after 00:00 WIB an empty Today page keeps nothing of yesterday', () => {
+    expect(olderKept(held, [], '2026-12-17T17:00:00+00:00')).toEqual([]);
+  });
+  it('a fresh page keeps the older rows still inside the period, below it', () => {
+    expect(olderKept(held, [row(14, '2026-12-17T08:00:00Z'), row(13, '2026-12-17T07:00:00Z')], '2026-12-16T17:00:00+00:00').map(x => x.event_id)).toEqual([12]);
+    expect(olderKept(held, [row(14, '2026-12-17T08:00:00Z')], '2026-12-10T17:00:00+00:00').map(x => x.event_id)).toEqual([13, 12, 11, 10]);
+  });
+  it('nothing is kept when the reader opened no older rows', () => {
+    expect(olderKept(held.slice(0, 2), held.slice(0, 2), null)).toEqual([]);
   });
 });

@@ -47,7 +47,7 @@ from psycopg.types.json import Jsonb
 from . import email_texts
 from .errors import plan_cap
 from .layouts import LayoutError, invalid, storable
-from .mailer import enqueue
+from .mailer import ON_UNSENT, enqueue
 from .principal import Principal
 
 logger = logging.getLogger('edge_bff.alerts')
@@ -279,12 +279,15 @@ def in_schedule(settings, moment):
     MARKET_HOURS WIB) or custom {days: [1..7], from: 'HH:MM', to: 'HH:MM'} (WIB; Monday is 1)."""
     s = (settings or {}).get('schedule') or {'mode': '24/7'}
     t = moment.astimezone(WIB)
+    # check round r2 D-02: the hours are said in minutes, so a minute is judged whole: the end minute is in (16:30:08 is
+    # inside a schedule to 16:30; the day's closing bar is read seconds after 16:30:00)
+    m = t.time().replace(second=0, microsecond=0)
     if s.get('mode') == 'market_hours':
-        return t.isoweekday() <= 5 and MARKET_HOURS[0] <= t.time() <= MARKET_HOURS[1]
+        return t.isoweekday() <= 5 and MARKET_HOURS[0] <= m <= MARKET_HOURS[1]
     if s.get('mode') == 'custom':
         days = s.get('days') or [1, 2, 3, 4, 5]
         a, b = (dtime.fromisoformat(s.get('from') or '00:00'), dtime.fromisoformat(s.get('to') or '23:59'))
-        return t.isoweekday() in days and a <= t.time() <= b
+        return t.isoweekday() in days and a <= m <= b
     return True
 
 
@@ -339,9 +342,21 @@ def data_words(timeframe, bar_time, data_date, late, fired_at=None):
     return 'late' if late else ''
 
 
-def event_of(row):
-    """A log or stream row as the browser reads it: the row with its data words (data_words)."""
-    return {**dict(row), 'data_words': data_words(row['timeframe'], row['bar_time'], row['data_date'], row['late'], row.get('fired_at'))}
+def deliverable(fired, now):
+    """Whether a firing read at `fired` is still delivered at `now` (a toast, a browser notice, an email; and a once alert
+    spent): within LOG_ONLY_SECONDS (UD330 3A). The one window apply and the stream judge by (check round r2 D-01: the shell
+    judged by 10 minutes, so a firing this side called sent and a once alert spent on it showed nothing)."""
+    return (now - fired).total_seconds() <= LOG_ONLY_SECONDS
+
+
+def event_of(row, now=None):
+    """A log or stream row as the browser reads it: the row with its data words (data_words). The stream (`now` given) says
+    whether the shell shows it (`show`: still within the delivery window, deliverable); an older row the tab gets after a
+    sleep or a long disconnect counts in the dot only."""
+    out = {**dict(row), 'data_words': data_words(row['timeframe'], row['bar_time'], row['data_date'], row['late'], row.get('fired_at'))}
+    if now is not None and isinstance(row.get('fired_at'), datetime):
+        out['show'] = deliverable(row['fired_at'], now)
+    return out
 
 
 TRIGGER_WORDS = {'once': 'Once only', 'bar': 'Once per bar', 'bar_close': 'Once per bar close', 'minute': 'Once per minute'}
@@ -717,7 +732,7 @@ class AlertStore:
                     fired = min(t, now)
             waited = (now - fired).total_seconds()
             late = late or waited > LATE_SECONDS
-            log_only = bool(firing.get('log_only')) or waited > LOG_ONLY_SECONDS
+            log_only = bool(firing.get('log_only')) or not deliverable(fired, now)
             settings = c.execute('SELECT settings FROM edge_bff.alert_settings WHERE owner_key=%s', (a['owner_key'],)).fetchone()
             own = (a['notify'] or {}).get('schedule')                  # UD343: the alert's own schedule, else the account's
             # ERRORS D2-06: judged at the moment the worker read the firing, not when edge-bff applies it
@@ -779,6 +794,25 @@ class AlertStore:
         enqueue(c, 'alert', to['email'], alert_email(a, text, now, bar_time, data_date, late, values, self.origin),
                 key=f'alert:{a["alert_id"]}:{hashlib.sha256(text.encode()).hexdigest()[:12]}:{now.isoformat()}')
         return 'sent'
+
+
+def alert_email_unsent(c, key, status):
+    """Check round r2 D-06 (mailer.ON_UNSENT): an alert's email that ended unsent (failed after the last try, suppressed,
+    expired) turns its firing's Log row from "sent" (queued) to what happened. The key is the one apply gave it,
+    alert:<alert id>:<message hash>:<fired_at>. The alert stays as apply left it (a once alert spent on an email that
+    failed is not read again, as one whose email cannot go, ERRORS D2-05)."""
+    parts = key.split(':', 3)
+    if len(parts) != 4 or parts[0] != 'alert':
+        return
+    try:
+        fired = datetime.fromisoformat(parts[3])
+    except ValueError:
+        return
+    c.execute('''UPDATE edge_bff.alert_events SET sent = jsonb_set(sent, '{email}', to_jsonb(%s::text))
+        WHERE alert_id=%s AND fired_at=%s AND sent->>'email' = 'sent' ''', ('email_' + status, parts[1], fired))
+
+
+ON_UNSENT['alert'] = alert_email_unsent
 
 
 # ---- the worker's client and the loop ----------------------------------------------------------------------------------
@@ -966,8 +1000,10 @@ class Alerts:
             rows = await asyncio.to_thread(store.log, p.owner_key, days, ticker or None, before or None)
             # ERRORS P-02: a page of LOG_PAGE rows, the period's total and whether older rows follow (?before=<oldest id>)
             total = await asyncio.to_thread(store.log_count, p.owner_key, days, ticker or None)
+            # check round r2 P-02: the period's start (since), so a page keeping the older rows a reader opened keeps only
+            # those still inside it (Today rolls at 00:00 WIB)
             return JSONResponse({'events': jsonable_encoder([event_of(r) for r in rows]), 'unread': await asyncio.to_thread(store.unread, p.owner_key),
-                                 'total': total, 'more': len(rows) == LOG_PAGE})
+                                 'total': total, 'more': len(rows) == LOG_PAGE, 'since': AlertStore.since(days).isoformat()})
 
         @app.get('/api/v1/alerts/log.csv')
         async def log_csv(days: int = 30, ticker: str = '', q: str = '', p: Principal = Depends(reader)):
@@ -1028,7 +1064,7 @@ class Alerts:
                     rows = await asyncio.to_thread(store.events_after, p.owner_key, last)
                     for r in rows:
                         last = r['event_id']
-                        yield f'id: {last}\nevent: fired\ndata: {json.dumps(jsonable_encoder(event_of(r)), ensure_ascii=False)}\n\n'
+                        yield f'id: {last}\nevent: fired\ndata: {json.dumps(jsonable_encoder(event_of(r, datetime.now(timezone.utc))), ensure_ascii=False)}\n\n'
                     if not rows:
                         yield f'id: {last}\nevent: ping\ndata: {{}}\n\n'
                     await asyncio.sleep(STREAM_POLL)

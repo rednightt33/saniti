@@ -152,7 +152,7 @@ export const dateWords = (iso: string | null) => (iso ? dayOf(new Date(iso)) : '
     browser notification and the email, ERRORS M847): the broker data's date (Flow) or the bar's time; "—" without */
 export const dataOf = (e: Pick<AlertEvent, 'data_words'>): string => e.data_words || '—';
 const SENT_WORDS: Record<string, string> = { no_page: 'Not shown: no EDGE page open', muted_schedule: 'Muted', email_limit: 'Email not sent: daily limit', email_failed: 'Email failed',
-  too_late: 'Not sent: too late', plan_ended: 'Not sent: plan ended' };
+  email_suppressed: 'Email not sent: the address refuses mail', email_expired: 'Email not sent: expired', too_late: 'Not sent: too late', plan_ended: 'Not sent: plan ended' };
 /** a log row's channels: "Toast, Browser, Email" for what went, the reasons for what did not */
 export function sentWords(sent: Record<string, string>): string {
   const went = Object.entries(sent).filter(([, v]) => v === 'sent').map(([k]) => k[0].toUpperCase() + k.slice(1));
@@ -173,4 +173,13 @@ export function counts(alerts: Pick<Alert, 'status'>[]): Record<Group | 'all', n
   const out = { all: alerts.length, active: 0, triggered: 0, paused: 0, stopped: 0 };
   for (const a of alerts) out[groupOf(a.status)]++;
   return out;
+}
+
+/** ERRORS P2-04 and check round r2 P-02: on a refresh of the Log, the older rows a reader opened with Show older (more
+    rows held than the fresh page) are kept below the fresh page: those older than its oldest row, and only while they are
+    still inside the period (the server's start, `since`: Today rolls at 00:00 WIB); a row that left it goes. */
+export function olderKept<T extends { event_id: number; fired_at: string }>(held: readonly T[], fresh: readonly T[], since?: string | null): T[] {
+  if (held.length <= fresh.length) return [];
+  const oldest = fresh.reduce((m, x) => Math.min(m, x.event_id), Infinity), from = since ? Date.parse(since) : -Infinity;
+  return held.filter(x => x.event_id < oldest && !(Date.parse(x.fired_at) < from));
 }

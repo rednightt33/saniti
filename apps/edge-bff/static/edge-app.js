@@ -3372,11 +3372,15 @@ const alertNotices = (() => {
         else if (t.hasAttribute("data-log")) { shown = []; paint(); if (shellGo) shellGo("alerts"); }
     });
     function fired(e) {
-        const sent = e.sent || {}, fresh = !(Date.parse(e.fired_at) < Date.now() - 600000);
-        // ERRORS D2-08 (the re-check of 2026-12-18): a firing over 10 minutes old (a tab back after a sleep or a long
-        // disconnect) only counts in the dot; the Log shows it, no toast, sound or notification for it
+        // ERRORS D2-08: a firing past its delivery window (a tab back after a sleep or a long disconnect) only counts in the
+        // dot; the Log shows it, no toast, sound or notification. Check round r2 D-01: the window is the server's (`show`,
+        // alerts.py deliverable, the hour of UD330 3A), the one by which it called the firing sent and spent a once alert;
+        // the shell's own 10 minutes dropped a late firing the server had delivered
+        const sent = e.sent || {}, fresh = typeof e.show === "boolean" ? e.show : !(Date.parse(e.fired_at) < Date.now() - 3600000);
         const toast = fresh && sent.toast === "sent", browser = fresh && sent.browser === "sent";
         unread += 1; dot();
+        // check round r2 P-03: the open pages (the Alerts page, the Terminal's Alerts panel) read the Log again at once
+        document.querySelectorAll("iframe.terminal-frame").forEach(f => { try { f.contentWindow?.postMessage({ source:"edge", type:"alert-fired", event_id:e.event_id }, location.origin); } catch { /* gone */ } });
         if (toast) { shown.push(e); paint(); }
         /* ERRORS D-08: the firings a tab gets after a long disconnect come at once: they toast (three shown, "+N more"), but
            the sound plays at most once in three seconds and a browser notification at most once in five */

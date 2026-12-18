@@ -289,7 +289,8 @@ export function initRail(ctx: Ctx): void {
   }
 
   /* ---- Alerts ---- */
-  let alerts: Alert[] = [], events: AlertEvent[] = [], unread = 0, tab: 'list' | 'log' = 'list', scope: 'ticker' | 'all' = 'ticker', aq = '', lq = '';
+  // logTotal: the 30 days' firings on the server (check round r2 P-04: the Log lists the newest page of them)
+  let alerts: Alert[] = [], events: AlertEvent[] = [], logTotal = 0, unread = 0, tab: 'list' | 'log' = 'list', scope: 'ticker' | 'all' = 'ticker', aq = '', lq = '';
   const alCtl = al.querySelector('.al-ctl') as HTMLElement, alBody = al.querySelector('.al-pane') as HTMLElement, alFoot = al.querySelector('.al-foot') as HTMLElement;
   const alSub = al.querySelector('.rl-sub') as HTMLElement, alActs = al.querySelector('.rl-acts') as HTMLElement, badge = rail.querySelector('.badge') as HTMLElement;
   // ERRORS R2-01: the Log is read again each time it is opened (a firing and a read elsewhere can leave the count as it was)
@@ -303,7 +304,7 @@ export function initRail(ctx: Ctx): void {
   async function loadAlerts() {
     try {
       const r = await alertsApi.list(), was = unread; alerts = r.alerts; unread = r.unread;
-      if (view === 'alerts' && tab === 'log') events = (await alertsApi.log(30)).events;
+      if (view === 'alerts' && tab === 'log') { const g = await alertsApi.log(30); events = g.events; logTotal = g.total ?? g.events.length }
       else if (unread !== was) events = [];       // ERRORS R-01: the Log is read again when it opens (the count changed)
     } catch (e: any) {
       // ERRORS R2-02: a failed refresh keeps the list it has (and says so); only an empty panel shows the failure in its place
@@ -386,15 +387,24 @@ export function initRail(ctx: Ctx): void {
             <div class="msg">${esc(e.message)}${e.late ? ' · <span class="al-late">late</span>' : ''}</div>${went.length ? `<div class="via">${went.map(([ic, t]) => `<span title="${t}" aria-label="${t}">${ic}</span>`).join('')}</div>` : ''}</div>`;
         }).join('') : `<p class="rl-empty c">${q ? 'No firing matches the search.' : 'No alert has fired in the last 30 days.'}</p>`;
       };
-      if (!events.length) { alBody.innerHTML = '<p class="rl-empty">Loading…</p>'; alertsApi.log(30).then(r => { if (view !== 'alerts' || tab !== 'log') return; events = r.events; paintLog() }, (e: any) => { if (view === 'alerts' && tab === 'log') alBody.innerHTML = `<p class="rl-empty">${esc(e?.message || 'The log could not be read just now.')}</p>` }); }
+      // check round r2 P-04: the Log lists the newest page of the 30 days; when more fired, the foot says how many are shown
+      const paintFoot = () => { alFoot.innerHTML = `<span class="rl-fw">${events.length && logTotal > events.length ? `Newest ${events.length.toLocaleString('en-US')} of ${logTotal.toLocaleString('en-US')} · 30 days` : 'Shown: 30 days'}</span>${link('/alerts#log', 'Full log')}` };
+      if (!events.length) { alBody.innerHTML = '<p class="rl-empty">Loading…</p>'; alertsApi.log(30).then(r => { if (view !== 'alerts' || tab !== 'log') return; events = r.events; logTotal = r.total ?? r.events.length; paintFoot(); paintLog() }, (e: any) => { if (view === 'alerts' && tab === 'log') alBody.innerHTML = `<p class="rl-empty">${esc(e?.message || 'The log could not be read just now.')}</p>` }); }
       else paintLog();
-      alFoot.innerHTML = `<span class="rl-fw">Shown: 30 days</span>${link('/alerts#log', 'Full log')}`;
+      paintFoot();
     }
   }
   const syncTabs = () => al.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', String((x as HTMLElement).dataset.tab === tab)));
   // the dot follows new firings: read again every minute while the page is in view
   const poll = () => { if (document.visibilityState === 'visible') loadAlerts() };
   setInterval(poll, 60_000); document.addEventListener('visibilitychange', poll);
+  /* check round r2 P-03: EDGE hands each firing to its open pages (edge-app.js fired()): the badge, the Log and a once
+     alert's status follow the toast at once (several firings at once: one reading) */
+  let pushed = 0;
+  if (window.parent !== window) addEventListener('message', (e: MessageEvent) => {
+    if (e.origin !== location.origin || e.source !== window.parent || e.data?.source !== 'edge' || e.data.type !== 'alert-fired') return;
+    clearTimeout(pushed); pushed = window.setTimeout(() => { loadAlerts() }, 400);
+  });
   loadAlerts();
   paintRail();
 }
