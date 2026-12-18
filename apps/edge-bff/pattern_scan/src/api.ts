@@ -58,12 +58,12 @@ const enc = encodeURIComponent;
 
 /* ---------- CP70 B: the candles from the stock's published files (the Terminal's path) ---------- */
 export const TERMINAL = '/api/terminal/v1';
-/** the window the chart draws, the pattern-worker's (apps/pattern-worker/src/patterns.ts CHART_BARS): about a year */
+/** the window the chart draws: about a year (15m: the 1,500 bars its file holds) */
 export const CHART_BARS: Record<Tf, number> = { '1D': 250, '4h': 500, '1h': 1500, '15m': 1500 };
 /** a pattern that starts before the window: the window reaches back to FROM_PAD bars before its start, at most three windows */
 const FROM_PAD = 10;
 /** the newest window of rows; from FROM_PAD bars before `from` (a pattern's start) when that is earlier, at most three windows
-    (the worker's rule, so the chart shows what it showed) */
+    (the rule of the worker's bars route, removed 2026-12-18, so the chart shows what it showed) */
 export function windowRows<T extends { d: string }>(rows: T[], tf: Tf, from: string | null = null): T[] {
   const n = rows.length; let a = Math.max(0, n - CHART_BARS[tf]);
   if (from) { let i = 0; while (i < n && rows[i].d < from) i++; a = Math.max(0, n - 3 * CHART_BARS[tf], Math.min(a, i - FROM_PAD)) }

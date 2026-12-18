@@ -24,7 +24,7 @@ worker the live site's Screener uses computes no pattern. The contract it keeps 
   frames, loaded on first use), `pool.ts` (the compute threads), `errors.ts` and `log.ts`. Their bars-only options
   (`Refresher` `barsOnly`, `BuildInput.barsOnly`) are the only change they took; the Screener's own path is as it was.
 - **Data access.** terminal-api only, with its key (`TERMINAL_PROXY_KEY`): `GET /state`, `POST /xsection` (the `price`
-  and `actions` files; an `intraday-{tf}` file when a scan or a chart first reads its timeframe), `GET /manifest/{ticker}`
+  and `actions` files; an `intraday-{tf}` file when a scan first reads its timeframe), `GET /manifest/{ticker}`
   (the cross-check) and `GET /reference/tickers` (names and sectors). No optional file (`mcap`), no broker day, no
   `brokers` or `stock_lists` reference: the Screener's data is not read here. Downloads only from presigned URLs on
   `PATTERN_FILE_ORIGIN`.
@@ -33,8 +33,8 @@ worker the live site's Screener uses computes no pattern. The contract it keeps 
 
 | File | Role |
 |---|---|
-| `src/server.ts` | `node:http` API: the key, `/health`, `/ready`, the scan routes and the chart's bars; the refresh host (bars-only build on a builder thread, install on every compute thread, all-or-nothing swap that stops the older publication's scans); the frame host; `main()` |
-| `src/patterns.ts` | the scans (`PatternScans`: per timeframe and profile, in chunks on the compute threads, shared by every caller, cached by data and engine), the rows and their keep rules (`patternRows`), the chart's bars (`chartBars`), the data version rule (`dataVersion`, CP56) |
+| `src/server.ts` | `node:http` API: the key, `/health`, `/ready`, the scan routes; the refresh host (bars-only build on a builder thread, install on every compute thread, all-or-nothing swap that stops the older publication's scans); the frame host; `main()` |
+| `src/patterns.ts` | the scans (`PatternScans`: per timeframe and profile, in chunks on the compute threads, shared by every caller, cached by data and engine), the rows and their keep rules (`patternRows`), the data version rule (`dataVersion`, CP56) |
 | `src/thread.ts` | a compute or builder thread: install or drop a snapshot or a frame (the screener-worker's thread protocol, so its Pool runs it), the bars-only build, a frame's build, one chunk of a scan |
 | `src/config.ts` | environment variables (no defaults for limits) and their checks |
 | `src/version.ts` | the engine version (sha256 over the files that decide an answer, and the Node major) |
@@ -51,7 +51,9 @@ worker the live site's Screener uses computes no pattern. The contract it keeps 
 | `GET /ready` | `200 {ready: true}` with a publication loaded, else `503 SCREENER_NOT_READY` with `Retry-After` (the Railway healthcheck) |
 | `POST /v1/patterns` | `{timeframes, profile}` -> `200 {state: done, key, result}` (gzip) once every timeframe's scan is held, else `202 {state: running, key, progress}`; `400 TIMEFRAME_UNAVAILABLE` for a timeframe not served |
 | `GET /v1/patterns/{key}` | the same shapes for a key a POST gave; `404 NOT_FOUND` once the scan is no longer held (a new publication, a restart) |
-| `GET /v1/pattern-bars?ticker=&tf=[&from=]` | one stock's bars for the chart (1D 250, 4h 500, 1h 1,500, 15m 1,500: what its file holds, about 79 sessions; with `from`, a pattern's start, back to 10 bars before it, at most three times that); `404 NOT_FOUND` for a ticker the publication does not list |
+
+The worker answers scans only. Its route of one stock's bars for the chart was removed 2026-12-18: the page reads the
+candles from the stock's published files through terminal-api (EXEC-CHART-PATTERNS CP70 B).
 
 Every timeframe of a result carries `data_version` (CP56: the first 32 hex of sha256 of `<tf>|<price file
 sha256>|<intraday-{tf} file sha256, empty for 1D>` over the publication's xsection index; edge-bff derives the same value
@@ -93,7 +95,7 @@ proposed values are **not measured on Railway**: the scan's cost is the screener
 | `PATTERN_DOWNLOAD_RETRIES` | required | retries of a network error or a 5xx | 3 |
 | `PATTERN_RETRY_BASE_MS` | required | backoff base: retry k waits base x 2^k | 500 |
 | `PATTERN_HTTP_TIMEOUT_MS` | required | longest one HTTP request may take, body included | 60000 |
-| `PATTERN_DEADLINE_MS` | required | longest `/v1/pattern-bars` waits for a frame being loaded | 20000 |
+| `PATTERN_DEADLINE_MS` | required | bounds no wait since 2026-12-18: it bounded the chart's bars route, removed then (CP70 B); still read and required until it is taken off the service | 20000 |
 | `PATTERN_SCANS_KEEP` | required | finished scans kept in memory (one timeframe, one profile, one publication each) | 16 (4 timeframes x 2 profiles x 2 publications; 12 set on Railway before 15m: to be raised with the user's go, a variable change redeploys) |
 | `PATTERN_MAX_FILE_BYTES` | required | gzip bytes of one xsection file, checked on the index before any grant | the screener-worker's `SCREENER_MAX_FILE_BYTES` |
 | `PATTERN_MAX_INFLATED_BYTES` | required | bytes one file may inflate to | the screener-worker's `SCREENER_MAX_INFLATED_BYTES` |
@@ -131,7 +133,7 @@ version is the same in the repository and in the image. It runs as the image's `
 
 | Suite | What it locks |
 |---|---|
-| `patterns.test.ts` | a scan answers 202 with its progress then 200; one scan shared by every caller and joined by concurrent ones; `TIMEFRAME_UNAVAILABLE`, bodies by field, an unknown key; the rows equal the engine's own patterns of a synthetic double bottom (fields, keep rules, keys, ADV20, rvol); each timeframe's `data_version` and `finished_at`; `/v1/pattern-bars`; a 1h scan on its frame; a 15m and a 1h scan of the same bars (the engine's tight flag on 1h only, CP68 A; the other families alike; 15m pattern-bars); a scan stopped by a publication swap leaves no job and kills no thread |
+| `patterns.test.ts` | a scan answers 202 with its progress then 200; one scan shared by every caller and joined by concurrent ones; `TIMEFRAME_UNAVAILABLE`, bodies by field, an unknown key; the rows equal the engine's own patterns of a synthetic double bottom (fields, keep rules, keys, ADV20, rvol); each timeframe's `data_version` and `finished_at`; a 1h scan on its frame; a 15m and a 1h scan of the same bars (the engine's tight flag on 1h only, CP68 A; the other families alike); a scan stopped by a publication swap leaves no job and kills no thread |
 | `server.test.ts` | `/health` and `/ready` before and after the first publication; the key on every other route; no Screener route; the body cap; the bars-only load (no series, no broker day, no optional file, no `brokers` or `stock_lists` reference); an advance (the intraday files and the data versions follow it, no rebuild); the idle pause and resume; the data version vectors edge-bff's tests hold too |
 | `config.test.ts` | every limit required with no default; errors name the variable, not the value; the optional variables; this README's table equals `VARIABLES` |
 | `version-sources.test.ts` | the engine version covers every module the image's start command loads (`scripts/engine_version_coverage.mjs`); a content hash |

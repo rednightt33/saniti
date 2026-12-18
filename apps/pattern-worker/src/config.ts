@@ -20,8 +20,9 @@
    PATTERN_DOWNLOAD_RETRIES     retries of a network error or a 5xx; also the quick retries of a skewed /xsection
    PATTERN_RETRY_BASE_MS        backoff base: retry k waits base x 2^k
    PATTERN_HTTP_TIMEOUT_MS      longest one HTTP request to terminal-api or the bucket may take, body included
-   PATTERN_DEADLINE_MS          longest /v1/pattern-bars may wait for an intraday frame being loaded (503
-                                SCREENER_NOT_READY with Retry-After past it; the frame goes on loading)
+   PATTERN_DEADLINE_MS          bounds no wait since 2026-12-18: it bounded the chart's bars route, removed then (the
+                                page reads the candles from the published files, EXEC-CHART-PATTERNS CP70 B); still read
+                                and required until it is taken off the service (a scan's chunks keep CHUNK_DEADLINE_MS)
    PATTERN_SCANS_KEEP           finished scans kept in memory, each one timeframe's scan of one profile on one
                                 publication (the least recently used go first; a scan running is never dropped)
    PATTERN_MAX_FILE_BYTES       gzip bytes of one xsection file (checked on the index before any grant)

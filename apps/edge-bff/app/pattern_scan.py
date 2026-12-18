@@ -17,7 +17,8 @@ data, runs the hourly scan EDGE issues itself, and writes the port's event of ev
                                           when it opens): 200 {state: "done", key, result, stored: {tf: {data_version,
                                           finished_at, fresh}}}; 200 {state: "none", stored: {}} when none is stored (not a
                                           404: the page reads it when it opens, and a browser logs every 404 as an error)
-  GET  /api/pattern-scan/v1/bars?ticker=&tf=[&from=]   one stock's bars for the chart -> the worker's GET /v1/pattern-bars
+The route of one stock's bars for the chart was removed 2026-12-18: the page reads the candles from the stock's published
+files through terminal-api (EXEC-CHART-PATTERNS CP70 B, the user 2026-12-18: "B").
 
 Freshness (CP56): a timeframe's data version is the first 32 hex of sha256("<tf>|<price file sha256>|<intraday-{tf} file
 sha256, empty for 1D>") over the publication's xsection index (data_version below; the worker's patterns.ts dataVersion,
@@ -47,9 +48,9 @@ Access: the tab pattern_scan (pattern_scan.view): a lab tab answers 404 NOT_FOUN
 it on the beta, and opens for the admin's '*'. Every refusal is {"error": {code, field?, message, details?}} naming where
 the problem is and how to fix it (AGENTS.md "Gates and evidence" (d)): edge-bff's own checks (422 INVALID_INPUT by field,
 400 TIMEFRAME_UNAVAILABLE for a timeframe the publication does not serve), the worker's refusals of the contract relayed
-at their status, its 503 SCREENER_NOT_READY with Retry-After (a POST answers 202 instead and asks again on the next
-poll), its 504 TIMEOUT, anything else from it 503 PATTERN_SCAN_UNAVAILABLE; without a worker 503 PATTERN_SCAN_DISABLED
-(the stored results stay readable)."""
+at their status (not its 503 SCREENER_NOT_READY: a scan answers 202 instead and asks again on the next poll), its 504
+TIMEOUT, anything else from it 503 PATTERN_SCAN_UNAVAILABLE; without a worker 503 PATTERN_SCAN_DISABLED (the stored
+results stay readable)."""
 import asyncio
 from collections import OrderedDict
 from contextlib import contextmanager
@@ -62,7 +63,6 @@ import logging
 import re
 import secrets
 import time
-from urllib.parse import quote
 
 import httpx
 import psycopg
@@ -86,8 +86,6 @@ DAILY = '1D'                                        # the timeframe read from th
 PROFILES = ('strict', 'loose')
 HOURLY_PROFILE = 'strict'                           # CP56 (2) A: the hourly scan scans Strict only
 KEY = re.compile(r'[0-9a-f]{16,64}')                # a scan key (32 hex); hexadecimal only
-TICKER = re.compile(r'[A-Z0-9]{1,12}')              # terminal-api's ticker rule (contract.ts TICKER)
-BAR_KEY = re.compile(r'\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?')   # a pattern's t_start (the worker's patterns.ts BAR_KEY)
 WORKER_KEY_HEADER = 'x-pattern-worker-key'          # the worker's server.ts KEY_HEADER
 # The worker's refusals edge-bff passes on, each at its status (CONTRACT.md section 2). Any other 4xx, a 5xx or an answer
 # that is not JSON is outside its API: 503 PATTERN_SCAN_UNAVAILABLE.
@@ -97,12 +95,9 @@ RELAYED = {'INVALID_INPUT': 422, 'TIMEFRAME_UNAVAILABLE': 400, 'NOT_FOUND': 404,
 # to a minute)
 RETRY_SECONDS = 10
 # The user 2026-12-18 ("Pattern Scan saja", UD203's rule for this page): the page's first request (GET /stored) wakes
-# the pattern-worker in the background, at most once a minute (wake.Warmer), so the chart, a Loose screen or a screen of
-# new data does not wait for its start (about 30 s measured on Railway: a 3 s start and the publication's load)
+# the pattern-worker in the background, at most once a minute (wake.Warmer), so a Loose screen or a screen of new data
+# does not wait for its start (about 30 s measured on Railway: a 3 s start and the publication's load)
 WARMER = wake.Warmer('pattern-worker')
-# The bars of a frame being loaded: the worker's PATTERN_DEADLINE_MS (20 s proposed, apps/pattern-worker/README.md) plus a
-# control call
-BARS_WAIT_SECONDS = 20 + CONTROL_TIMEOUT
 STATE_SECONDS = 60          # terminal-api's /state read again at most this often (terminal-api re-reads state.json each 60 s)
 TICK_SECONDS = 60           # the loop: the port's deliveries every tick
 HOURLY_SECONDS = 3600       # CP56 (b): the hourly check
@@ -484,12 +479,12 @@ class PatternScan:
             return self.state
 
     # -- the worker --
-    async def ask(self, method, path, body=None, wait=None):
+    async def ask(self, method, path, body=None):
         """One worker call; its 2xx answer, or its refusal as the contract names it (module docstring)."""
         if not self.worker:
             raise failure('PATTERN_SCAN_DISABLED', 503)
         try:
-            answer = await self.worker.call(method, path, body, wait or CONTROL_TIMEOUT, relay=True)
+            answer = await self.worker.call(method, path, body, CONTROL_TIMEOUT, relay=True)
         except WorkerTimeout as e:
             raise PatternScanError(504, e.error)
         except WorkerNotReady:
@@ -852,42 +847,6 @@ class PatternScan:
             self.warm()
             tfs = checked_timeframes(timeframes.split(',') if isinstance(timeframes, str) and timeframes else None)
             return await self.stored(request, tfs, checked_profile(profile))
-
-        @app.get('/api/pattern-scan/v1/bars')
-        async def pattern_scan_bars(request: Request, ticker: str | None = None, tf: str | None = None,
-                                    p: Principal = Depends(reader)):
-            """One stock's bars of one timeframe for the chart (about one year, or from a pattern's start `from` when it
-            is earlier), the newest last."""
-            if ticker is None or not TICKER.fullmatch(ticker):
-                raise invalid('ticker', 'ticker is 1 to 12 capital letters or digits (right: BBCA; wrong: bbca).')
-            if tf not in TIMEFRAMES:
-                raise invalid('tf', f'tf is one of {", ".join(TIMEFRAMES)}.')
-            start = request.query_params.get('from')
-            if start is not None and not BAR_KEY.fullmatch(start):
-                raise invalid('from', "from is a pattern's t_start as the rows give it (right: 2026-03-02 or 2026-03-02 09:00; wrong: 02/03/2026).")
-            extra = f'&from={quote(start)}' if start is not None else ''
-            try:
-                answer = await self.ask('GET', f'/v1/pattern-bars?ticker={ticker}&tf={tf}{extra}',
-                                        wait=httpx.Timeout(CONTROL_TIMEOUT, read=BARS_WAIT_SECONDS))
-            except WorkerNotReady as e:
-                raise PatternScanError(503, e.error, {'Retry-After': str(e.retry_after or RETRY_SECONDS)})
-            return await self.relayed(request, answer)
-
-    @staticmethod
-    async def relayed(request, answer):
-        """The worker's answer at its status: its gzip bytes as they are, with its ETag, to a client that takes gzip
-        (every browser); else its JSON bytes (inflated here only for a client that takes no gzip)."""
-        headers = {'Vary': 'Accept-Encoding', 'Cache-Control': 'private, no-store'}
-        if answer.etag:
-            headers['ETag'] = answer.etag
-        if answer.gz is not None and accepts_gzip(request):
-            return Response(answer.gz, status_code=answer.status, media_type='application/json',
-                            headers={**headers, 'Content-Encoding': 'gzip'})
-        try:
-            raw = answer.raw if answer.raw is not None else await inflated(answer.gz)
-        except ValueError:
-            raise failure('PATTERN_SCAN_UNAVAILABLE', 503)
-        return Response(raw, status_code=answer.status, media_type='application/json', headers=headers)
 
 
 class PatternScanLoop:
