@@ -24495,6 +24495,30 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
         - **PS-R5 pilihan timeframe tampilan chart** (baru): arti ditanyakan sebagai CP65.
         - Skor: jawaban dari catatan (CP50 A "Ok locked": tanpa skor, hanya Textbook; uji akhir
           `verification/chart_patterns/reports/final_test.md`); keputusan lanjutan ditanyakan sebagai CP66.
+      - **Jawaban user 2026-12-18 (kedua)** (verbatim): CP64 "Pattern Scan saja"; CP65 "Bukan misalkan tampilan pada
+        screenshot satu terlampir. Ini adalah tampilan 1 D. Tapi kita bisa men-switch timeframe 15 menit untuk melihat
+        detail dari pattern yang terbentuk 1D"; CP63 "15"; "Kemudian untuk titik invalidation, biasa itu di titik mana ya?
+        Untuk setiap pattern-patternnya?"; "Another fitur adalah misalkan kita sudah scroll down ke titik 2 terlampir.
+        Saya mau ditambahkan kayak semacam page interaction. Ketika kita mengklik jati, maka page automatically scroll ke
+        atas. Jadi user tidak perlu scroll up untuk melihat chartnya."
+        - CP63 diputuskan: 15m ditambahkan (mesin yang sama; worker memuat berkas `intraday-15m`; scan per jam ikut 15m)
+          dan 1h menyala secara bawaan.
+        - CP64 diputuskan: hanya di Pattern Scan: tombol Reset zoom hilang; klik kanan di chart membuka menu "Reset chart
+          view" (Alt+R) dan "Reset to EDGE target"; tekan lama di layar sentuh membuka menu yang sama; double-click sumbu
+          tetap.
+        - CP65 diputuskan: pilihan timeframe di chart (15m, 1h, 4h, 1D) mengganti candle yang digambar; pola yang dipilih
+          tetap digambar menurut tanggal dan jamnya (pola 1D dilihat detailnya di 15m). Batas: berkas intraday memuat 1.500
+          bar terakhir (15m ±79 sesi), jadi pola yang lebih tua dari itu tidak punya candle 15m: chart mengatakannya.
+        - **PS-R6** (baru): klik baris tabel (atau Enter) menggulir halaman ke chart bila chart di luar layar.
+        - Invalidation per pola dijawab dari mesin (`chartpatterns/src`, dibekukan saat breakout; pola turun dicerminkan,
+          titik tinggi menggantikan titik rendah): flag dan pennant = low terendah salurannya; tight flag = low pullback;
+          continuation (wave) = low koreksi; Rally-Base-Rally = low base; Drop-Base-Rally = low leg turunnya;
+          segitiga, rectangle, wedge = yang lebih rendah dari low terakhir dan garis bawah di bar breakout; cup = low
+          handle; double/triple bottom dan inverse head & shoulders = dasar terakhir (bahu kanan); resistance breakout =
+          garis bawah kotak.
+        - CP66 (skor) belum dijawab: tetap seperti CP50 (tanpa skor, hanya Textbook) sampai user memutuskan.
+        - Daftar bangun lengkap (dibangun sekaligus atas perintah user): PS-R1, PS-R2 (CP62 1A 2B 3B), PS-R3 (CP63),
+          PS-R4 (CP64), PS-R5 (CP65), PS-R6.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya

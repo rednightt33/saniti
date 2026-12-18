@@ -9351,7 +9351,7 @@ in its staleness check.
 - **Status:** fixed on the branch; tested by its author only (`verification/refine17/seg_dark.mjs`, 9 pages, both themes).
 - **Lesson:** a state token needs its dark value; a page that copies the system carries a tested copy.
 
-### M852 — CI on `main` `6e24ba60` (another session's push, EXEC-CHART-PATTERNS): the guide's pointers, the capability count of the two sessions' migrations, and Pattern Scan without a teaser (found 2026-12-17 in the sync before the M3 deploy; two parts fixed in the merge `4e5cb03e`; three more parts (the teaser, the alert kinds of I68, the relay walk) found and fixed by EXEC-CHART-PATTERNS in `a1889131`, `bb234cdf` and `b480d92e`, on `main` and the beta since `5b6ab40d`)
+### M852 — CI on `main` `6e24ba60` (another session's push, EXEC-CHART-PATTERNS): the guide's pointers, the capability count of the two sessions' migrations, and Pattern Scan without a teaser (found 2026-12-17 in the sync before the M3 deploy; two parts fixed in the merge `4e5cb03e`; three more parts (the teaser, the alert kinds of I68, the relay walk) found and fixed by EXEC-CHART-PATTERNS in `a1889131`, `bb234cdf` and `b480d92e`, on `main` and the beta since `5b6ab40d`; a sixth, the rail a browser test pins, fixed in `be69f67a`, waiting for the next push of `main`)
 
 - **Symptom:** run of `6e24ba60`, Backtest look-ahead gate, job screener-worker: the four `SCREENER_ONBOARDING.md`
   pointers into `apps/edge-bff/app/main.py` not on their symbols (the other session's lines moved them). On the merged code
@@ -9392,9 +9392,19 @@ in its staleness check.
   session a pattern confirms its breakout, its `cond`); the release filter leaves the lab id out of public builds.
   Tested by its author only (`test_alert_output_kinds` 3 passed, the Terminal's alert tests 5 passed); RECHECK
   `errors/M852-4`. (5) fixed in `b480d92e`: tested by its author only (`test_pattern_scan`, `test_decisions_small`,
-  `test_terminal_access` 56 passed); RECHECK `errors/M852-5`. The whole edge-bff suite on the merged branch before (5):
+  `test_terminal_access` 56 passed); RECHECK `errors/M852-5`. (6) The CI read of `cb4bede0` (run `50211885723`, job edge-bff, the first full run since
+  `6e24ba60`): `tests/test_screener.py::test_screener_tab_in_the_browser` expected the rail Monitor, Terminal, Backtest,
+  Screener; the beta's admin is also handed Pattern Scan (CP53 B). Fixed in `be69f67a` on the session branch, not deployed:
+  the expected rail adds the labels of `catalog/lab_tabs.json`; tested by its author only (the browser test passed
+  locally with Chromium); RECHECK `errors/M852-6`. The same run's two other failures are other executions' (Status).
+  The whole edge-bff suite on the merged branch before (5):
   1,420 passed, 3 failed (the two of (5), and `test_terminal_fix_round.py::test_a_browser_copy_named_only_by_its_etag_counts_once_an_hour`,
   which fails in this container on `fd7e8b76` too and passed in CI there: not this work's).
+- **Other failures of run `50211885723`, not this entry's mechanism (reported to the user 2026-12-18):**
+  `tests/test_3f_public_bundles.py::test_the_proof_builds_keep_each_planted_item_where_it_belongs` ("alerts: the lab
+  formula is not in the lab build": the Alerts page's lab build of EXEC-TERMINAL-ALERTS M841, `f98e69cf`) and
+  `tests/test_touch_words.py::test_the_pages_say_tap_on_a_touch_screen` (`sector/src/xv-rs.ts:115`, EXEC-REFINE-17DEC
+  `eda4d225`); both red on `2ea6301c` before this execution's push too.
 - **Lesson:** a sync before a deploy runs the tests that pin counts and lists on the merged result, and reads the CI of the
   `main` it merges (M849's class).
 
