@@ -7,7 +7,8 @@ import * as M from './model.ts';
 import { S, hooks, period, prefetchPeriod } from './state.ts';
 import { closePicker, cusPop, segHtml, uniBox, wireUniBox } from './controls.ts';
 import { openBrokerPicker, pickList, pickSummary } from '../../shared/broker-picker.ts';
-import { BEH, W } from './words.ts';
+import { BEH, BSH, W } from './words.ts';
+import { fitSegs } from './segfit.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as T[];
@@ -40,7 +41,7 @@ function accOpts(F: M.Filters): [string, string, string, boolean][] {
     return [c.id, M.critText(c.label, c, S.figures), off ? W.bar.accNeedsGroupTip : held ? `${tip}. ${held}` : tip, off] as [string, string, string, boolean];
   });
 }
-const seg = (name: keyof M.Filters, opts: [string, string, string?, boolean?][], val: string, label: string) => segHtml(name, opts, val, label, (M.DEF as any)[name]);
+const seg = (name: keyof M.Filters, opts: [string, string, string?, boolean?, string?][], val: string, label: string) => segHtml(name, opts, val, label, (M.DEF as any)[name]);
 /** the Accumulation control: Any pressed while the chosen criterion is off (the choice is kept: it applies again once an
     Investor type or a broker is picked), the note beside it when any criterion is off (UD152) */
 function accControl(F: M.Filters): string {
@@ -57,7 +58,8 @@ const FILTERS: Record<FKey, (F: M.Filters) => string> = {
     return g(W.bar.period, seg('per', per, F.per, W.bar.period));
   },
   st: F => g(W.bar.show, seg('st', [['all', W.bar.all], ['uw', W.bar.uw], ['pf', W.bar.pf]], F.st, W.bar.show)),
-  beh: F => g(W.bar.behaviour, seg('beh', [['all', W.bar.all], ...(M.BKEYS.map(k => [k, BEH[k]]) as [string, string][])], F.beh, W.bar.behaviour)),
+  // UD450 B c: on a narrow strip the behaviours take the short words the cost card's list writes (BSH), their full names kept
+  beh: F => g(W.bar.behaviour, seg('beh', [['all', W.bar.all], ...(M.BKEYS.map(k => [k, BEH[k], undefined, undefined, BSH[k]]) as [string, string, undefined, undefined, string][])], F.beh, W.bar.behaviour)),
   typ: F => g(W.bar.investor, typControl(F)),
   brk: F => g(W.bar.broker, brkControl(F)),
   acc: F => accControl(F),
@@ -85,6 +87,7 @@ export function wireFilters(root: HTMLElement, to: FilterSink = PAGE) {
     afterPaint(() => { if ((to.F() as any)[f] !== v) to.set(f, v) });
   }));
   const ub = $('.unq', root); if (ub) wireUniBox(ub, v => to.set('uni', v), to.F().uni);
+  fitSegs(root);                       // UD450 B c: each control whole on its line, its label beside it or above it
 }
 
 /** Broker: Chosen opens the shared picker on what the filter holds (UD162); All clears the brokers and their class */

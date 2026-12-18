@@ -7,7 +7,7 @@ import { FILE, SectorError, cached } from './api.ts';
 import { coverOnly } from '../../shared/example-view.ts';
 import * as M from './model.ts';
 import { calc, cloneState, DEFAULT_STATE, TABS, type Card, type Ctx, type State, type StocksState, type TabKey } from './ctx.ts';
-import { $, $$, DOT, esc, escTop, initTips, initLongPress, scrollCues, selTop, tipHide, closeRange } from './ui.ts';
+import { $, $$, DOT, esc, escTop, fitCardTables, initTips, initLongPress, scrollCues, selTop, tipHide, closeRange } from './ui.ts';
 import { closeWindow, openWindow, windowOpen } from './windows.ts';
 import { fitTouch } from './touch.ts';
 import { dayDates as pickable, open, stocksFile } from './loader.ts';
@@ -103,6 +103,7 @@ export function start(api: SectorApi, view: HTMLElement, opts: { example?: boole
     const a = document.activeElement as HTMLElement | null, focus = a && el.contains(a) ? focusKey(a) : null;
     morphing(el);       // SECTOR-QA-20261214 (J-03, J-05): the drawing keeps the card's tables, rows, rails and buttons (morph.ts)
     try { card.render(el, c) } catch (e) { console.error(e); el.innerHTML = `<div class="cv-empty pad">${esc(W.err.card)}</div>` }
+    if (!c.win) fitCardTables(el);       // UD450 B a: its tables end on a whole row (before their scroll comes back)
     $$('[data-scroll]', el).forEach((x, i) => {
       const s = scroll[i]; if (!s || s.k !== (x.dataset.scrollKey || '')) return;
       x.scrollTop = s.t; x.scrollLeft = s.l; x.dataset.kept = '1'; if (s.end) x.dataset.atEnd = '1';
@@ -110,7 +111,7 @@ export function start(api: SectorApi, view: HTMLElement, opts: { example?: boole
     if (focus) { const f = el.querySelector(focus) as HTMLElement | null; f?.focus({ preventScroll: true }) }
     watchSize(card, el, c);
     scrollCues(el);
-    requestAnimationFrame(() => scrollCues(el));
+    requestAnimationFrame(() => { if (!c.win && el.isConnected) fitCardTables(el); scrollCues(el) });
     // the touch areas once its chart is drawn (a card draws its chart in the next frame; check 2 MX2-4)
     requestAnimationFrame(() => requestAnimationFrame(() => fitTouch(el)));
   }

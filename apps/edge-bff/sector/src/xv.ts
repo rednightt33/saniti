@@ -22,6 +22,7 @@ import { morph, morphOne, morphing } from './morph.ts';
 import { labelInk } from './charts.ts';
 import type { StocksFile } from './types.ts';
 import { secC } from './sector-colors.ts';
+import { QUAD_CORNERS, QUAD_HUE } from './quad-colors.ts';
 export { secC };
 
 type N = M.N;
@@ -30,7 +31,7 @@ const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
    ink and told from the others by its dash (PD) and its end label; the old blue, amber, violet and green were sector colours */
 export const PC = ['var(--text)', 'var(--text-2)', 'var(--text)', 'var(--text-2)'];
 export const PD = ['', '6 3', '2 2', '8 3 2 3'];
-export const QC: Record<string, string> = { Leading: 'var(--up)', Weakening: 'var(--amber-500,#d97706)', Lagging: 'var(--down)', Improving: 'var(--blue)' };
+export const QC: Readonly<Record<string, string>> = QUAD_HUE;          // UD450 B f: the tab's one quadrant palette (quad-colors.ts)
 
 /* ===================== the window ===================== */
 export interface XEls {
@@ -65,6 +66,8 @@ export interface XV {
   lgClick: ((id: string) => boolean) | null;
   /** RF13: the window's sector pick (its lines and highlighted sectors), so Esc clears the highlight before it closes */
   pk: Pick | null;
+  /** UD449 B: the sectors the card highlighted when the window opened (Card.hi), in the card's order; pickOf chooses them */
+  hi: string[];
 }
 export interface XDef {
   /** 'chart': a chart above the right table; 'table': the right panel is the table only */
@@ -80,7 +83,7 @@ const vw = () => innerWidth, vh = () => innerHeight;
    window's body scrolled sideways); a phone always stacks */
 const narrowAt = (def: XDef) => vw() < 700 || vw() - 48 - 24 < 300 + 7 + (def.mode === 'chart' ? 480 : 360);
 
-export function openXv(def: XDef, page: Ctx, host: { ctx(S: State, win: boolean, redraw: () => void): Ctx & { alive: boolean } }, from: HTMLElement | null, title: string) {
+export function openXv(def: XDef, page: Ctx, host: { ctx(S: State, win: boolean, redraw: () => void): Ctx & { alive: boolean } }, from: HTMLElement | null, title: string, hi: readonly string[] = []) {
   const S = cloneState(page.S);
   const win = openExpandWindow({ title, cls: 'xvw', width: Math.min(vw() - 48, 1400), height: Math.min(vh() - 48, 880), from, closeLabel: W.win.close,
     keepEsc: '.xv-q input:not(:placeholder-shown)', onEsc: () => !!x?.esc?.(),
@@ -111,7 +114,7 @@ export function openXv(def: XDef, page: Ctx, host: { ctx(S: State, win: boolean,
   /* SECTOR-QA-20261214 (J-05, J-06, B-08, C-10): the rail, the lists and the tables keep their elements across drawings
      (morph.ts), so a choice keeps the focus and the scroll where they were; the chart's box keeps its own tooltip (B-01) */
   morphing(el.rail); morphing(el.lb); morphing(el.tw); el.cv.dataset.ownTip = '';
-  const x: XV = { c: null as any, get D() { return c.D }, el, win, q: '', hl: null, sorts: {}, fitted: false, chartOnly: false, tables: new Set(), esc: null, off: new Set(), lgClick: null, pk: null,
+  const x: XV = { c: null as any, get D() { return c.D }, el, win, q: '', hl: null, sorts: {}, fitted: false, chartOnly: false, tables: new Set(), esc: null, off: new Set(), lgClick: null, pk: null, hi: [...hi],
     draw: () => { if (!c.alive) return; try { render() } catch (e) { console.error(e) } if (!x.fitted) { x.fitted = true; requestAnimationFrame(() => fit(def, x)) } requestAnimationFrame(() => c.alive && scrollCues(x.win.body)) },
     repaint: () => { if (!c.alive) return; x.chartOnly = true; try { x.draw() } finally { x.chartOnly = false } },
     stocks: (s: string) => c.stocks(s) } as XV;
@@ -622,7 +625,7 @@ export function scatterChart(x: XV, box: HTMLElement, o: XScatOpts) {
   box.insertAdjacentHTML('afterbegin', `<svg width="${Wd}" height="${H}" role="img" aria-label="${esc(x.el.cht.textContent || 'Chart')}"></svg>`);
   const sv = box.querySelector(':scope > svg') as SVGSVGElement;
   ax = axHover(sv, [P.L, P.R]);
-  const QC = ['var(--up)', 'var(--amber-500,#d97706)', 'var(--down)', 'var(--blue)'], QO = [0.06, 0.06, 0.05, 0.05];
+  const QC = QUAD_CORNERS, QO = [0.06, 0.06, 0.05, 0.05];
   const ink = (k: Ink) => {
     const pts = shown(), sel = o.sel?.() || null, X = k.X, Y = k.Y;
     const cx = o.cx ?? 0, cy = o.cy ?? 0;
@@ -752,11 +755,20 @@ export function treemap(x: XV, box: HTMLElement, o: { id: string; key: string; a
    when absent) and makes it the stock table's; Ctrl/Cmd+click adds or removes another highlighted sector; a click on a
    highlighted sector, or Esc, clears the highlight; the × of a legend chip takes a line away. */
 export interface Pick { sel: string; extra: string[]; hl: string[] }
-/** a window's pick, registered for Esc. It opens on the card's sector (the stock table's) and its compared ones drawn; the
-    sector is highlighted only when the page has it locked (a choice of the viewer, S.pin), so a window opened on the
-    default (the strongest sector) has nothing highlighted and Esc closes it at once */
+/** a window's pick, registered for Esc. It opens on the card's sector (the stock table's) and its compared ones drawn. UD449
+    B (the user 2026-12-18: "B: jendela terbuka dengan semua sektor yang disorot di kartu"): a card that highlights several
+    sectors together (Card.hi, `x.hi`) opens its window with every one of them highlighted, each drawn (in `extra` when it is
+    not the table's sector), in the card's order; otherwise the sector is highlighted only when the page has it locked (a
+    choice of the viewer, S.pin), so a window opened on the default (the strongest sector) has nothing highlighted and Esc
+    closes it at once. One rule for every window with a sector pick (pickOf), whichever card opens it */
 export function pickOf<T extends { sel: string; extra: string[] }>(x: XV, st: T): T & Pick {
-  const p = st as T & Pick; if (!Array.isArray(p.hl)) p.hl = x.c.S.pin && x.c.S.pin === p.sel ? [p.sel] : []; x.pk = p; return p;
+  const p = st as T & Pick;
+  if (!Array.isArray(p.hl)) {
+    const many = (x.hi || []).filter((n, i, a) => x.D.names.includes(n) && a.indexOf(n) === i);
+    p.hl = many.length ? many : x.c.S.pin && x.c.S.pin === p.sel ? [p.sel] : [];
+    for (const n of p.hl) if (n !== p.sel && !p.extra.includes(n)) p.extra.push(n);
+  }
+  x.pk = p; return p;
 }
 /** whether a sector is highlighted */
 export const isHi = (st: Pick, n: string) => st.hl.includes(n);
