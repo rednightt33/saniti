@@ -9188,6 +9188,26 @@ in its staleness check.
 - **Lesson:** a push that cancels the previous run hides the previous commit's reds; the CI read at the end of a work reads
   the newest full run and names every red, its owner and its fix.
 
+### M922 — The alert-worker image would start without `shared/price-rows.ts`, which the Terminal's `timeframe.ts` now imports (found 2026-12-18 by the alert-worker's image test on the merged branch, before any deploy; fixed in `03040d14`, not deployed; tested by its author only)
+
+- **Symptom:** `apps/alert-worker/tests/image-imports.test.ts` failed on the session branch after the Pattern Scan page
+  merge: "apps/edge-bff/shared/price-rows.ts: not copied into the image". An upload of the alert-worker from this branch
+  would have stopped at start (`ERR_MODULE_NOT_FOUND`), the same way as M405.
+- **Verified cause:** CP70 B moved the published price files' reader (`priceRows`, `barRows`, `barKey`) from the Terminal
+  to `apps/edge-bff/shared/price-rows.ts`; `terminal/src/data/timeframe.ts` re-exports `barKey` from it. The alert-worker
+  loads `timeframe.ts` (`src/market.ts` `aggregateRows`) and its Dockerfile copies `timeframe.ts` by name, not the new
+  file. The page's builder ran the Terminal's and the page's suites, not the workers' image checks. `node
+  scripts/check_image_imports.mjs` on every `apps/*/Dockerfile` and `--stages apps/edge-bff/Dockerfile`: only the
+  alert-worker was short.
+- **General class:** a module moved into `shared/` reaches a service image that copies files by name (KS-24: a change
+  on one path, the sibling paths left out; M405, M919).
+- **Solution:** `apps/alert-worker/Dockerfile` copies `apps/edge-bff/shared/price-rows.ts`. The check now passes for
+  every service image and every edge-bff page stage.
+- **Status:** fixed on the branch, not deployed (the alert-worker is uploaded by CLI; nothing deploys it from `main`);
+  alert-worker tests all pass; tested by its author only (ledger `errors/M922`).
+- **Lesson:** a change that moves code into `shared/` runs `node scripts/check_image_imports.mjs` on every service's
+  Dockerfile and `--stages` on edge-bff's before it is pushed, not only the suites of the apps it edited.
+
 ### M920 — Pattern Scan: while a chosen row's candles loaded or were refused, the chart kept the previous pattern's subtitle, legend, figures and steps under the new row's title (found 2026-12-18 by the user, the MBMA screenshot; fixed in `28caba93`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** the user (2026-12-18, a screenshot of MBMA 4h on the beta): "Cek juga ini kenapa padahal harusnya kita pakai

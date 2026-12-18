@@ -38791,6 +38791,33 @@
    "step8_key": null
   },
   {
+   "key": "errors/M922",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Alert-worker: berkas shared di image",
+   "run": "",
+   "finding_id": "M922",
+   "title": "The alert-worker image would start without shared/price-rows.ts, which the Terminal's timeframe.ts now imports",
+   "finding": "ERRORS M922 (found 2026-12-18 by the alert-worker's image test on the merged branch): image-imports.test.ts failed, 'apps/edge-bff/shared/price-rows.ts: not copied into the image'; an upload would have stopped at start.",
+   "errors": [
+    "M922"
+   ],
+   "fix_commits": [
+    "03040d14"
+   ],
+   "fix_note": "apps/alert-worker/Dockerfile copies apps/edge-bff/shared/price-rows.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: alert-worker npm test all pass; node scripts/check_image_imports.mjs on every apps/*/Dockerfile and --stages apps/edge-bff/Dockerfile all in the image",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "node scripts/check_image_imports.mjs on every service Dockerfile and --stages on edge-bff; build the alert-worker image and start it; at its next upload, its start line.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M922",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "errors/M852-6",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Tab lab: rel di tes browser",
