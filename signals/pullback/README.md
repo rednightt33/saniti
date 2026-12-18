@@ -177,6 +177,22 @@ Catatan yang ditemukan saat membekukan (2026-12-18): dengan pandas 3 kolom teks 
 `str`, bukan `object`, sehingga drill (aturan, peta nilai, model) membacanya sebagai kosong. Drill H1a tidak pernah memakai
 ciri teks itu. Dibekukan apa adanya untuk uji ini; perbaikannya untuk drill berikutnya (lihat `SETUP_TEST_METHOD.md` bagian 9).
 
+## Drill ulang H1a dengan konstelasi IHSG (user 2026-12-18, menunggu "go")
+
+User 2026-12-18: "Coba untuk H1A kita drill down lagi. Kita kembali ke fase cari dan cek. Bisa nggak kamu drill lagi, include
+konstelasi IHSG accross timeframe, diatas atau dibawah EMA tertentu. 2026 indeed a tough year. IHSG kita saja sudah drop 40%
+YTD". Dicek di data: IHSG 8.647 di akhir 2025, 5.076 per 2026-12-16 (−41,3%); puncak 9.135 (2026-01-20), terendah 4.904
+(2026-11-03).
+
+Pilihan user (2026-12-18):
+- **1A:** hanya data latihan lama (cari sebelum 2025, cek Januari – Juni 2025). Periode Juli 2025 – Desember 2026 tidak dipakai.
+- **2B:** semua indikator EDGE ditambah grid moving average di IHSG 1 jam, 4 jam, harian, dan mingguan, diperlakukan seperti
+  timeframe lain saham.
+- **3 "ya":** kolom teks (kelas B/O/A, jalur flow FL34/FL56) dibuat terbaca oleh drill.
+
+User juga bertanya apakah metrik rentang keyakinan dan tumpang-tindih sudah ada di halaman uji akhir. Jawabannya: sebagian
+(lihat percakapan 2026-12-18).
+
 ## Item tertunda (user 2026-12-17)
 
 - **Divergence di timeframe lebih kecil sebelum tembus Candle A** (user 2026-12-17: "kalau di time frame misalkan 1 jam dia
