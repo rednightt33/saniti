@@ -9386,6 +9386,22 @@ in its staleness check.
   author only.
 - **Lesson:** a test that needs "X before Y" makes Y start from X's own event, never from a timer.
 
+### M946 — I68: the base of a Drop-Base-Rally or a Rally-Base-Drop drawn as a strip of a few rupiah, its breakout line alone above it (found 2026-12-18 by the sub-agent comparing every I68 type with the user's reference pictures; open, the fix asked with the drawing proposals, CP82)
+
+- **Symptom:** on synthetic bars (scratch pictures `i68cmp/pics/base_drop_base_rally.png`, `base_rally_base_drop.png`)
+  the Drop-Base-Rally's area spans 3,615 to 3,620 (5 rupiah) at the drop's low and its breakout line floats alone at
+  3,830; the Rally-Base-Drop's the same mirrored (a 35-rupiah strip at 6,555-6,590, the line at 6,020). Rally-Base-Rally
+  and Drop-Base-Drop draw their box (for example 4,390 to 4,635).
+- **Verified cause:** `terminal/src/lab/index.ts:747-748` draws a base as the box from the leg's end to the anchor
+  `base_low`; for the reversing bases (kind 1) the engine reads the base in the flipped view and its breakout line is the
+  base's other side (`chartpatterns/src/base.ts:88-89`, `c.data.lvl = b.hi`), while `base_low` sits next to the leg's end,
+  so the box has almost no height and does not reach the line.
+- **General class:** a drawing written for one form of a family and read on its siblings (KS-24).
+- **Solution:** not built: the box from the leg's end to the breakout line (the base the line was read against), with the
+  drawing proposals of CP82.
+- **Status:** open, asked 2026-12-18 (CP82).
+- **Lesson:** a family's drawing is checked on every type of the family, both directions, before it ships.
+
 ### M922 — The alert-worker image would start without `shared/price-rows.ts`, which the Terminal's `timeframe.ts` now imports (found 2026-12-18 by the alert-worker's image test on the merged branch, before any deploy; fixed in `03040d14`, on `main` since `1329b374`; the alert-worker, uploaded by CLI, takes it at its next upload; tested by its author only)
 
 - **Symptom:** `apps/alert-worker/tests/image-imports.test.ts` failed on the session branch after the Pattern Scan page
