@@ -178,8 +178,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart pattern: target pole 80% | `feature/chart-patterns-cp69b-pole-target` | A pole pattern's target is the breakout line + 0.8 x the pole; the page's own target moves by the same factor | `84397f50`, `e381b0f0`, `28caba93`, `36bcaa86` | branch |
 | Pattern Scan: timeframe 15m | `feature/pattern-scan-15m` | Pattern Scan on 15m: the worker scans it, edge-bff stores it once migration 20261218_020 is applied, the page offers it off by default | `c21899b4`, `28caba93` | branch |
 | Pattern Scan: halaman mockup v9 | `feature/pattern-scan-v9-page` | The Pattern Scan page as mockup v9: default view, pole start, menu, Candles, row scroll, heatmap filter, In play, sort line, candles from the published files | `28caba93`, `9bdd236d`, `c14aed0d` | branch |
-| Alert posisi: ujung kanan | `feature/exec-terminal-alerts-ud348` | UD348 C: a long or short position's alert reads up to the box's right edge and the dialog says the date | `9f841541` | branch |
-| Alt+A pada garis terpilih | `feature/exec-terminal-alerts-ud349` | UD349 A: Alt+A opens the alert of the one chosen drawing, its key shown on the menu item | `9f841541` | branch |
+| Alert posisi: ujung kanan | `feature/exec-terminal-alerts-ud348` | UD348 C: a long or short position's alert reads up to the box's right edge and the dialog says the date | `9f841541` | beta |
+| Alt+A pada garis terpilih | `feature/exec-terminal-alerts-ud349` | UD349 A: Alt+A opens the alert of the one chosen drawing, its key shown on the menu item | `9f841541` | beta |
 | Sector Analysis: kartu Rotation map berwarna sektor | `feature/refine17-ud433` | Rotation map card: chosen sectors in their sector colour | `5591bfb53` | beta |
 | Warna sektor Technology di mode gelap | `feature/refine17-ud434` | Technology dark variant | `25f4eadcc` | beta |
 | Tab workspace: duplikat menyalin setelan | `feature/refine17-ud439` | A duplicated tab starts from its source tab | `80085f6fc`, `d5b6a280a` | beta |
@@ -392,27 +392,27 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Corporate Actions: baris terakhir tabel Events | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tabel: scrollbar mendatar dihitung (table-fit) | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal dan Leaderboard: sama 1:1 dengan mockup yang disetujui | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
-| Mesin alert (worker) | EXEC-TERMINAL-ALERTS | 3 | 0 | 0 | 3 | 0 | 0 |
-| Pengiriman alert (edge-bff, shell) | EXEC-TERMINAL-ALERTS | 3 | 0 | 0 | 3 | 0 | 0 |
-| Dialog alert Terminal | EXEC-TERMINAL-ALERTS | 4 | 0 | 0 | 4 | 0 | 0 |
-| Rail kanan Terminal dan harga live | EXEC-TERMINAL-ALERTS | 2 | 0 | 0 | 2 | 0 | 0 |
-| Halaman Alerts | EXEC-TERMINAL-ALERTS | 2 | 0 | 0 | 2 | 0 | 0 |
-| Re-check alert: rail | EXEC-TERMINAL-ALERTS | 5 | 0 | 0 | 5 | 0 | 0 |
-| Re-check alert: engine | EXEC-TERMINAL-ALERTS | 7 | 0 | 0 | 7 | 0 | 0 |
-| Re-check alert: delivery | EXEC-TERMINAL-ALERTS | 11 | 0 | 0 | 11 | 0 | 0 |
-| Re-check alert: dialog | EXEC-TERMINAL-ALERTS | 12 | 0 | 0 | 12 | 0 | 0 |
-| Re-check alert: page | EXEC-TERMINAL-ALERTS | 11 | 0 | 0 | 11 | 0 | 0 |
-| Terminal: dialog alert 1:1 dengan mockup | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
-| Halaman Alerts: Notification settings | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
-| Terminal: suara alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Mesin alert (worker) | EXEC-TERMINAL-ALERTS | 3 | 0 | 3 | 0 | 0 | 0 |
+| Pengiriman alert (edge-bff, shell) | EXEC-TERMINAL-ALERTS | 3 | 0 | 3 | 0 | 0 | 0 |
+| Dialog alert Terminal | EXEC-TERMINAL-ALERTS | 4 | 0 | 4 | 0 | 0 | 0 |
+| Rail kanan Terminal dan harga live | EXEC-TERMINAL-ALERTS | 2 | 0 | 2 | 0 | 0 | 0 |
+| Halaman Alerts | EXEC-TERMINAL-ALERTS | 2 | 0 | 2 | 0 | 0 | 0 |
+| Re-check alert: rail | EXEC-TERMINAL-ALERTS | 5 | 0 | 5 | 0 | 0 | 0 |
+| Re-check alert: engine | EXEC-TERMINAL-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
+| Re-check alert: delivery | EXEC-TERMINAL-ALERTS | 11 | 0 | 11 | 0 | 0 | 0 |
+| Re-check alert: dialog | EXEC-TERMINAL-ALERTS | 12 | 0 | 12 | 0 | 0 | 0 |
+| Re-check alert: page | EXEC-TERMINAL-ALERTS | 11 | 0 | 11 | 0 | 0 | 0 |
+| Terminal: dialog alert 1:1 dengan mockup | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Halaman Alerts: Notification settings | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: suara alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tab lab: hak teaser | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Pattern Scan: rute dan data terminal-api | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Pattern Scan: teks panel baris sebelumnya | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
 | Pattern Scan: heatmap terpotong, halaman bergeser | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
 | Alert-worker: berkas shared di image | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
 | Tab lab: rel di tes browser | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
-| Terminal: panel kanan Watchlist dan Alerts | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
-| Build: halaman Alerts di image edge-bff | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: panel kanan Watchlist dan Alerts | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Build: halaman Alerts di image edge-bff | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Sector Analysis: kata "Clicked" di legenda Rank change pada layar sentuh | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tab workspace: nomor tab unik di semua jendela | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tab workspace: tab duplikat membawa setelan asalnya | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -2180,129 +2180,129 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/agents_20261217-alerts/T-04` | A 'Once only' alert is used up by a log-only catch-up firing after an outage and nothing is sent | `034d9525`, `0d78c6e2` | branch | M901 | 1 |
-| `check/agents_20261217-alerts/T-06` | A new indicator (I68 Chart Patterns) shipped without alert kinds; the guard test is red on the frozen code | `0d78c6e2`, `9aa68870` | branch | M908 | 1 |
-| `check/agents_20261217-alerts/T-08` | On intraday charts a trend line whose point lies after the last candle is placed on the wrong bar, so the line the worker reads differs from the chart | `034d9525`, `0d78c6e2` | branch | M900 | 1 |
+| `check/agents_20261217-alerts/T-04` | A 'Once only' alert is used up by a log-only catch-up firing after an outage and nothing is sent | `034d9525`, `0d78c6e2` | beta | M901 | 1 |
+| `check/agents_20261217-alerts/T-06` | A new indicator (I68 Chart Patterns) shipped without alert kinds; the guard test is red on the frozen code | `0d78c6e2`, `9aa68870` | beta | M908 | 1 |
+| `check/agents_20261217-alerts/T-08` | On intraday charts a trend line whose point lies after the last candle is placed on the wrong bar, so the line the worker reads differs from the chart | `034d9525`, `0d78c6e2` | beta | M900 | 1 |
 
 ### Pengiriman alert (edge-bff, shell) (3)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/agents_20261217-alerts/D-03` | A firing that waited hours (edge-bff down or slow) is shown, mailed and sounded as fresh | `034d9525`, `a2f87a81` | branch | M901 | 1 |
-| `check/agents_20261217-alerts/D-08` | After sleep or a long disconnect the page replays every missed firing as toasts with sounds | `034d9525`, `a2f87a81` | branch | M902 | 1 |
-| `check/agents_20261217-alerts/D-11` | If Redis is unreachable the worker silently reads published bars only: live price alerts stop firing until the bar is published, and nothing says so | `034d9525`, `a2f87a81` | branch | M902 | 1 |
+| `check/agents_20261217-alerts/D-03` | A firing that waited hours (edge-bff down or slow) is shown, mailed and sounded as fresh | `034d9525`, `a2f87a81` | beta | M901 | 1 |
+| `check/agents_20261217-alerts/D-08` | After sleep or a long disconnect the page replays every missed firing as toasts with sounds | `034d9525`, `a2f87a81` | beta | M902 | 1 |
+| `check/agents_20261217-alerts/D-11` | If Redis is unreachable the worker silently reads published bars only: live price alerts stop firing until the bar is published, and nothing says so | `034d9525`, `a2f87a81` | beta | M902 | 1 |
 
 ### Dialog alert Terminal (4)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/agents_20261217-alerts/I-03` | Removing an indicator silently deletes the alerts of its pane's drawings (no confirmation) | `09073a22`, `6cca8638` | branch | M905 | 1 |
-| `check/agents_20261217-alerts/I-06` | At 390 px wide the Value / bound number fields are pushed outside the dialog and cut | `09073a22`, `6cca8638` | branch | M904 | 1 |
-| `check/agents_20261217-alerts/I-07` | What is sent differs from the name shown for decimal bars | `09073a22`, `6cca8638` | branch | M903 | 1 |
-| `check/agents_20261217-alerts/I-11` | Click outside the dialog closes it and drops everything typed, without a word | `09073a22`, `6cca8638` | branch | M903 | 1 |
+| `check/agents_20261217-alerts/I-03` | Removing an indicator silently deletes the alerts of its pane's drawings (no confirmation) | `09073a22`, `6cca8638` | beta | M905 | 1 |
+| `check/agents_20261217-alerts/I-06` | At 390 px wide the Value / bound number fields are pushed outside the dialog and cut | `09073a22`, `6cca8638` | beta | M904 | 1 |
+| `check/agents_20261217-alerts/I-07` | What is sent differs from the name shown for decimal bars | `09073a22`, `6cca8638` | beta | M903 | 1 |
+| `check/agents_20261217-alerts/I-11` | Click outside the dialog closes it and drops everything typed, without a word | `09073a22`, `6cca8638` | beta | M903 | 1 |
 
 ### Rail kanan Terminal dan harga live (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/agents_20261217-alerts/R-01` | Log tab shows an old log while the rail says 'N new in Log' | `09073a22`, `83f6b629` | branch | M906 | 1 |
-| `check/agents_20261217-alerts/R-03` | 'Restart' on an expired alert always fails | `09073a22`, `83f6b629` | branch | M906 | 1 |
+| `check/agents_20261217-alerts/R-01` | Log tab shows an old log while the rail says 'N new in Log' | `09073a22`, `83f6b629` | beta | M906 | 1 |
+| `check/agents_20261217-alerts/R-03` | 'Restart' on an expired alert always fails | `09073a22`, `83f6b629` | beta | M906 | 1 |
 
 ### Halaman Alerts (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/agents_20261217-alerts/P-02` | The Log shows at most 200 rows but its footer says 'N of N' and there is no way to page | `4ac16866`, `6cca8638` | branch | M907 | 1 |
-| `check/agents_20261217-alerts/P-06` | Duplicate of an expired alert fails with a field name and no way forward | `4ac16866`, `6cca8638` | branch | M907 | 1 |
+| `check/agents_20261217-alerts/P-02` | The Log shows at most 200 rows but its footer says 'N of N' and there is no way to page | `4ac16866`, `6cca8638` | beta | M907 | 1 |
+| `check/agents_20261217-alerts/P-06` | Duplicate of an expired alert fails with a field name and no way forward | `4ac16866`, `6cca8638` | beta | M907 | 1 |
 
 ### Re-check alert: rail (5)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/agents_20261218-alerts-r1/R2-01` | The rail's Log can still list an old log while it says 'N new in Log' (same count) | `83f6b629` | branch | M910 | 0 |
-| `check/agents_20261218-alerts-r1/R2-02` | A slow Log answer overwrites the Alerts list after the person went back to the Alerts tab | `83f6b629` | branch | M910 | 0 |
-| `check/agents_20261218-alerts-r1/R2-03` | Resume / Restart is still offered, and always refused, on a paused or triggered alert whose expiry has passed (Terminal panel) | `83f6b629` | branch | M910 | 0 |
-| `check/agents_20261218-alerts-r1/R2-04` | The Alerts page still offers 'Restart' on an expired alert (and Resume/Restart past expiry) that the server always refuses | `83f6b629` | branch | M910 | 0 |
-| `check/agents_20261218-alerts-r1/R2-05` | One failed live-quote answer drops every live figure to the previous close for up to 60 s without saying it is a pause | `83f6b629` | branch | M910 | 0 |
+| `check/agents_20261218-alerts-r1/R2-01` | The rail's Log can still list an old log while it says 'N new in Log' (same count) | `83f6b629` | beta | M910 | 0 |
+| `check/agents_20261218-alerts-r1/R2-02` | A slow Log answer overwrites the Alerts list after the person went back to the Alerts tab | `83f6b629` | beta | M910 | 0 |
+| `check/agents_20261218-alerts-r1/R2-03` | Resume / Restart is still offered, and always refused, on a paused or triggered alert whose expiry has passed (Terminal panel) | `83f6b629` | beta | M910 | 0 |
+| `check/agents_20261218-alerts-r1/R2-04` | The Alerts page still offers 'Restart' on an expired alert (and Resume/Restart past expiry) that the server always refuses | `83f6b629` | beta | M910 | 0 |
+| `check/agents_20261218-alerts-r1/R2-05` | One failed live-quote answer drops every live figure to the previous close for up to 60 s without saying it is a pause | `83f6b629` | beta | M910 | 0 |
 
 ### Re-check alert: engine (7)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/agents_20261218-alerts-r1/E2-01` | A point after the last bar of a weekly or monthly chart is placed by weekdays, 5 to 21 times too far (T-08 fixed for intraday only) | `0d78c6e2` | branch | M914 | 0 |
-| `check/agents_20261218-alerts-r1/E2-02` | A catch-up after an outage spends the 50-firing cap on the oldest log-only firings, so a real hit in the last hour is never sent (T-04 incomplete) | `0d78c6e2` | branch | M914 | 0 |
-| `check/agents_20261218-alerts-r1/E2-03` | 'Add alert on <indicator>' is offered for an indicator with no alertable output and opens on Price / Close (T-06: the guard is green, the offer is not) | `0d78c6e2` | branch | M914 | 0 |
-| `check/agents_20261218-alerts-r1/E2-04` | A change of a pane's settings re-arms a finished (once) alert whose line is on that pane | `0d78c6e2` | branch | M914 | 0 |
-| `check/agents_20261218-alerts-r1/E2-05` | A line on a price-scale overlay or pane of FL18, FL19, FL20, FL44 or FL45 is refused with a wrong reason while the same output is accepted in a test | `0d78c6e2` | branch | M914 | 0 |
-| `check/agents_20261218-alerts-r1/E2-06` | A two-valued direction code made a 'state' can only be alerted when it turns to 1 (SuperTrend or SAR flipping down has no alert) | `0d78c6e2` | branch | M914 | 0 |
-| `check/agents_20261218-alerts-r1/E2-08` | Future points on an intraday chart assume every future day has the newest full day's times (IDX Friday sessions differ) | `0d78c6e2` | branch | M914 | 0 |
+| `check/agents_20261218-alerts-r1/E2-01` | A point after the last bar of a weekly or monthly chart is placed by weekdays, 5 to 21 times too far (T-08 fixed for intraday only) | `0d78c6e2` | beta | M914 | 0 |
+| `check/agents_20261218-alerts-r1/E2-02` | A catch-up after an outage spends the 50-firing cap on the oldest log-only firings, so a real hit in the last hour is never sent (T-04 incomplete) | `0d78c6e2` | beta | M914 | 0 |
+| `check/agents_20261218-alerts-r1/E2-03` | 'Add alert on <indicator>' is offered for an indicator with no alertable output and opens on Price / Close (T-06: the guard is green, the offer is not) | `0d78c6e2` | beta | M914 | 0 |
+| `check/agents_20261218-alerts-r1/E2-04` | A change of a pane's settings re-arms a finished (once) alert whose line is on that pane | `0d78c6e2` | beta | M914 | 0 |
+| `check/agents_20261218-alerts-r1/E2-05` | A line on a price-scale overlay or pane of FL18, FL19, FL20, FL44 or FL45 is refused with a wrong reason while the same output is accepted in a test | `0d78c6e2` | beta | M914 | 0 |
+| `check/agents_20261218-alerts-r1/E2-06` | A two-valued direction code made a 'state' can only be alerted when it turns to 1 (SuperTrend or SAR flipping down has no alert) | `0d78c6e2` | beta | M914 | 0 |
+| `check/agents_20261218-alerts-r1/E2-08` | Future points on an intraday chart assume every future day has the newest full day's times (IDX Friday sessions differ) | `0d78c6e2` | beta | M914 | 0 |
 
 ### Re-check alert: delivery (11)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/agents_20261218-alerts-r1/D2-01` | With Redis refusing connections the alert worker hangs for good and stops reading every alert | `a2f87a81` | branch | M915 | 0 |
-| `check/agents_20261218-alerts-r1/D2-02` | A Redis that answers with an error (LOADING, NOPERM) reads as healthy with no live bars; and nobody reads live_source | `a2f87a81` | branch | M915 | 0 |
-| `check/agents_20261218-alerts-r1/D2-03` | The last bar of every session fires after the Market hours schedule ends, so such an alert is always muted | `a2f87a81` | branch | M915 | 0 |
-| `check/agents_20261218-alerts-r1/D2-04` | A once alert is spent on a toast or browser notice that nobody saw (no tab open, permission not granted) | `a2f87a81` | branch | M915 | 0 |
-| `check/agents_20261218-alerts-r1/D2-05` | A once alert that can never send keeps firing on every bar and fills the Log | `a2f87a81` | branch | M915 | 0 |
-| `check/agents_20261218-alerts-r1/D2-06` | The schedule is still judged when the firing is applied, not when it was read | `a2f87a81` | branch | M915 | 0 |
-| `check/agents_20261218-alerts-r1/D2-07` | A firing that waited more than 2 days is treated as fresh again | `a2f87a81` | branch | M915 | 0 |
-| `check/agents_20261218-alerts-r1/D2-08` | After a long disconnect old firings still toast, notify and chime every 3 s while the backlog drains | `a2f87a81` | branch | M915 | 0 |
-| `check/agents_20261218-alerts-r1/D2-09` | Documents still describe the shared email guard and the old data wording | `a2f87a81` | branch | M915 | 0 |
-| `check/agents_20261218-alerts-r1/D2-10` | The shell keeps the newest firing id when the signed-in account changes | `a2f87a81` | branch | M915 | 0 |
-| `check/agents_20261218-alerts-r1/D2-11` | The worker's state is saved although its firing was not applied | `a2f87a81` | branch | M915 | 0 |
+| `check/agents_20261218-alerts-r1/D2-01` | With Redis refusing connections the alert worker hangs for good and stops reading every alert | `a2f87a81` | beta | M915 | 0 |
+| `check/agents_20261218-alerts-r1/D2-02` | A Redis that answers with an error (LOADING, NOPERM) reads as healthy with no live bars; and nobody reads live_source | `a2f87a81` | beta | M915 | 0 |
+| `check/agents_20261218-alerts-r1/D2-03` | The last bar of every session fires after the Market hours schedule ends, so such an alert is always muted | `a2f87a81` | beta | M915 | 0 |
+| `check/agents_20261218-alerts-r1/D2-04` | A once alert is spent on a toast or browser notice that nobody saw (no tab open, permission not granted) | `a2f87a81` | beta | M915 | 0 |
+| `check/agents_20261218-alerts-r1/D2-05` | A once alert that can never send keeps firing on every bar and fills the Log | `a2f87a81` | beta | M915 | 0 |
+| `check/agents_20261218-alerts-r1/D2-06` | The schedule is still judged when the firing is applied, not when it was read | `a2f87a81` | beta | M915 | 0 |
+| `check/agents_20261218-alerts-r1/D2-07` | A firing that waited more than 2 days is treated as fresh again | `a2f87a81` | beta | M915 | 0 |
+| `check/agents_20261218-alerts-r1/D2-08` | After a long disconnect old firings still toast, notify and chime every 3 s while the backlog drains | `a2f87a81` | beta | M915 | 0 |
+| `check/agents_20261218-alerts-r1/D2-09` | Documents still describe the shared email guard and the old data wording | `a2f87a81` | beta | M915 | 0 |
+| `check/agents_20261218-alerts-r1/D2-10` | The shell keeps the newest firing id when the signed-in account changes | `a2f87a81` | beta | M915 | 0 |
+| `check/agents_20261218-alerts-r1/D2-11` | The worker's state is saved although its firing was not applied | `a2f87a81` | beta | M915 | 0 |
 
 ### Re-check alert: dialog (12)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/agents_20261218-alerts-r1/I2-01` | 'Remove N indicators' in the chart menu deletes the alerts of pane lines without asking (I-03 half fixed) | `6cca8638` | branch | M916 | 0 |
-| `check/agents_20261218-alerts-r1/I2-02` | Value field still outside the dialog at 390/360 px with indicators on the chart; five conditions still wrap at 1152/1440 (I-06 partly fixed) | `6cca8638` | branch | M916 | 0 |
-| `check/agents_20261218-alerts-r1/I2-03` | An automatic name longer than 120 characters is cut mid-word on send without a word (I-07 second half open) | `6cca8638` | branch | M916 | 0 |
-| `check/agents_20261218-alerts-r1/I2-04` | A click outside the dialog still drops a typed value or name (I-11 partly fixed) | `6cca8638` | branch | M916 | 0 |
-| `check/agents_20261218-alerts-r1/I2-05` | A Flow pane line on a weekly or intraday chart shows 'Same as chart · Weekly' and is sent as 1W; the server refuses it | `6cca8638` | branch | M916 | 0 |
-| `check/agents_20261218-alerts-r1/I2-06` | Keyboard focus is lost after every list choice, channel toggle or screen change in the dialog | `6cca8638` | branch | M916 | 0 |
-| `check/agents_20261218-alerts-r1/I2-07` | Cancel or Esc while the browser asks for notification permission still creates the alert | `6cca8638` | branch | M916 | 0 |
-| `check/agents_20261218-alerts-r1/I2-08` | Saving the Edit dialog of an expired alert fails with a raw field sentence | `6cca8638` | branch | M916 | 0 |
-| `check/agents_20261218-alerts-r1/I2-09` | The dialog's layout departs from ALERTS_MOCKUP boxes 2-5 in structure and in every shared control | `6cca8638` | branch | M916 | 0 |
-| `check/agents_20261218-alerts-r1/I2-10` | The operator list is capped at 360 px and scrolls though the window has room; the mockup shows all thirteen | `6cca8638` | branch | M916 | 0 |
-| `check/agents_20261218-alerts-r1/I2-12` | Alpha signal, state and category choices are plain selects with '— Signals —' rows, not the mockup's list (box 4) | `6cca8638` | branch | M916 | 0 |
-| `check/agents_20261218-alerts-r1/I2-13` | Smaller differences from the mockup in the dialog body, the toast, the legend menu, the alarm mark and the email | `6cca8638` | branch | M916 | 0 |
+| `check/agents_20261218-alerts-r1/I2-01` | 'Remove N indicators' in the chart menu deletes the alerts of pane lines without asking (I-03 half fixed) | `6cca8638` | beta | M916 | 0 |
+| `check/agents_20261218-alerts-r1/I2-02` | Value field still outside the dialog at 390/360 px with indicators on the chart; five conditions still wrap at 1152/1440 (I-06 partly fixed) | `6cca8638` | beta | M916 | 0 |
+| `check/agents_20261218-alerts-r1/I2-03` | An automatic name longer than 120 characters is cut mid-word on send without a word (I-07 second half open) | `6cca8638` | beta | M916 | 0 |
+| `check/agents_20261218-alerts-r1/I2-04` | A click outside the dialog still drops a typed value or name (I-11 partly fixed) | `6cca8638` | beta | M916 | 0 |
+| `check/agents_20261218-alerts-r1/I2-05` | A Flow pane line on a weekly or intraday chart shows 'Same as chart · Weekly' and is sent as 1W; the server refuses it | `6cca8638` | beta | M916 | 0 |
+| `check/agents_20261218-alerts-r1/I2-06` | Keyboard focus is lost after every list choice, channel toggle or screen change in the dialog | `6cca8638` | beta | M916 | 0 |
+| `check/agents_20261218-alerts-r1/I2-07` | Cancel or Esc while the browser asks for notification permission still creates the alert | `6cca8638` | beta | M916 | 0 |
+| `check/agents_20261218-alerts-r1/I2-08` | Saving the Edit dialog of an expired alert fails with a raw field sentence | `6cca8638` | beta | M916 | 0 |
+| `check/agents_20261218-alerts-r1/I2-09` | The dialog's layout departs from ALERTS_MOCKUP boxes 2-5 in structure and in every shared control | `6cca8638` | beta | M916 | 0 |
+| `check/agents_20261218-alerts-r1/I2-10` | The operator list is capped at 360 px and scrolls though the window has room; the mockup shows all thirteen | `6cca8638` | beta | M916 | 0 |
+| `check/agents_20261218-alerts-r1/I2-12` | Alpha signal, state and category choices are plain selects with '— Signals —' rows, not the mockup's list (box 4) | `6cca8638` | beta | M916 | 0 |
+| `check/agents_20261218-alerts-r1/I2-13` | Smaller differences from the mockup in the dialog body, the toast, the legend menu, the alarm mark and the email | `6cca8638` | beta | M916 | 0 |
 
 ### Re-check alert: page (11)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/agents_20261218-alerts-r1/P2-01` | The page's New alert request is taken by whichever Terminal tab reads it first: with two Terminal tabs the dialog can open in a hidden tab | `6cca8638` | branch | M917 | 0 |
-| `check/agents_20261218-alerts-r1/P2-02` | A double click on Show older loads the same page twice: duplicate rows and a foot that reads "600 of 450" | `6cca8638` | branch | M917 | 0 |
-| `check/agents_20261218-alerts-r1/P2-03` | An answer for the period left arrives last and overwrites the period now chosen: "7D" shows Today's rows | `6cca8638` | branch | M917 | 0 |
-| `check/agents_20261218-alerts-r1/P2-04` | The 60 s refresh and every reload drop the older Log pages the reader opened | `6cca8638` | branch | M917 | 0 |
-| `check/agents_20261218-alerts-r1/P2-05` | The Log tab's count reads the loaded rows (200) while its foot says the period holds 270 | `6cca8638` | branch | M917 | 0 |
-| `check/agents_20261218-alerts-r1/P2-06` | After a refused action (changed elsewhere, already deleted) the page says "read it again" but does not read again | `6cca8638` | branch | M917 | 0 |
-| `check/agents_20261218-alerts-r1/P2-07` | A click on the empty part of the checkbox cell opens the Terminal | `6cca8638` | branch | M917 | 0 |
-| `check/agents_20261218-alerts-r1/P2-08` | Export CSV ignores the Log search and stops at 10,000 rows without saying | `6cca8638` | branch | M917 | 0 |
-| `check/agents_20261218-alerts-r1/P2-09` | Duplicate of an alert with a name over 113 characters fails with a field sentence and no way forward | `6cca8638` | branch | M917 | 0 |
-| `check/agents_20261218-alerts-r1/P2-10` | The conditions in words leave out a drawing's level: two alerts on different Fibonacci levels read the same | `6cca8638` | branch | M917 | 0 |
-| `check/agents_20261218-alerts-r1/P2-11` | Remaining departures from ALERTS_PAGE_MOCKUP.html | `6cca8638` | branch | M917 | 0 |
+| `check/agents_20261218-alerts-r1/P2-01` | The page's New alert request is taken by whichever Terminal tab reads it first: with two Terminal tabs the dialog can open in a hidden tab | `6cca8638` | beta | M917 | 0 |
+| `check/agents_20261218-alerts-r1/P2-02` | A double click on Show older loads the same page twice: duplicate rows and a foot that reads "600 of 450" | `6cca8638` | beta | M917 | 0 |
+| `check/agents_20261218-alerts-r1/P2-03` | An answer for the period left arrives last and overwrites the period now chosen: "7D" shows Today's rows | `6cca8638` | beta | M917 | 0 |
+| `check/agents_20261218-alerts-r1/P2-04` | The 60 s refresh and every reload drop the older Log pages the reader opened | `6cca8638` | beta | M917 | 0 |
+| `check/agents_20261218-alerts-r1/P2-05` | The Log tab's count reads the loaded rows (200) while its foot says the period holds 270 | `6cca8638` | beta | M917 | 0 |
+| `check/agents_20261218-alerts-r1/P2-06` | After a refused action (changed elsewhere, already deleted) the page says "read it again" but does not read again | `6cca8638` | beta | M917 | 0 |
+| `check/agents_20261218-alerts-r1/P2-07` | A click on the empty part of the checkbox cell opens the Terminal | `6cca8638` | beta | M917 | 0 |
+| `check/agents_20261218-alerts-r1/P2-08` | Export CSV ignores the Log search and stops at 10,000 rows without saying | `6cca8638` | beta | M917 | 0 |
+| `check/agents_20261218-alerts-r1/P2-09` | Duplicate of an alert with a name over 113 characters fails with a field sentence and no way forward | `6cca8638` | beta | M917 | 0 |
+| `check/agents_20261218-alerts-r1/P2-10` | The conditions in words leave out a drawing's level: two alerts on different Fibonacci levels read the same | `6cca8638` | beta | M917 | 0 |
+| `check/agents_20261218-alerts-r1/P2-11` | Remaining departures from ALERTS_PAGE_MOCKUP.html | `6cca8638` | beta | M917 | 0 |
 
 ### Terminal: dialog alert 1:1 dengan mockup (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M911` | The Terminal's alert dialog was not the agreed mockup (its structure) | `6cca8638` | branch | M911 | 0 |
+| `errors/M911` | The Terminal's alert dialog was not the agreed mockup (its structure) | `6cca8638` | beta | M911 | 0 |
 
 ### Halaman Alerts: Notification settings (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M912` | Notification settings opened after a delay on the Alerts page | `6cca8638` | branch | M912 | 0 |
+| `errors/M912` | Notification settings opened after a delay on the Alerts page | `6cca8638` | beta | M912 | 0 |
 
 ### Terminal: suara alert (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M913` | Choosing an alert sound played nothing | `6cca8638` | branch | M913 | 0 |
+| `errors/M913` | Choosing an alert sound played nothing | `6cca8638` | beta | M913 | 0 |
 
 ### Tab lab: hak teaser (1)
 
@@ -2344,13 +2344,13 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M918` | The right Alerts panel compared with a replaced mockup box, and not the agreed right panels | `9f841541` | branch | M918 | 0 |
+| `errors/M918` | The right Alerts panel compared with a replaced mockup box, and not the agreed right panels | `9f841541` | beta | M918 | 0 |
 
 ### Build: halaman Alerts di image edge-bff (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M919` | The Alerts page imported a Terminal source its Docker build stage does not copy; the beta's image build stopped | `57f3f3bd` | branch | M919 | 0 |
+| `errors/M919` | The Alerts page imported a Terminal source its Docker build stage does not copy; the beta's image build stopped | `57f3f3bd` | beta | M919 | 0 |
 
 ### Sector Analysis: kata "Clicked" di legenda Rank change pada layar sentuh (1)
 
