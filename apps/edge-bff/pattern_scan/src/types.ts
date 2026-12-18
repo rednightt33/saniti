@@ -1,7 +1,8 @@
 /* EXEC-CHART-PATTERNS F3: the shapes the page reads, as verification/pattern_scan/CONTRACT.md section 2 writes them (the
    pattern-worker's answers, stored and answered by edge-bff's /api/pattern-scan/v1 routes, section 3). The page computes no
    pattern. */
-export type Tf = '1D' | '4h' | '1h';
+/** PS-R3 (CP63, the user 2026-12-18: "15"): 15m beside 1h, 4h and 1D */
+export type Tf = '1D' | '4h' | '1h' | '15m';
 export type Profile = 'strict' | 'loose';
 export type Stage = 'forming' | 'awaiting' | 'confirmed' | 'reached' | 'failed' | 'expired';
 export type Dir = 1 | -1;
@@ -29,8 +30,12 @@ export interface Result {
 }
 /** POST /scan and GET /scan/{key}: done with its result, or running with the share of the stocks scanned */
 export type ScanAnswer = { state: 'done'; key: string; result: Result } | { state: 'running'; key: string; progress: number };
-/** GET /bars: one stock's bars, about one year (or from a pattern's start, `from`, when earlier), the newest last (1D a date; 4h, 1h "YYYY-MM-DD HH:MM" WIB) */
-export interface Bars { ticker: string; tf: Tf; t: string[]; o: number[]; h: number[]; l: number[]; c: number[]; v: number[] }
+/** the chart's bars of one stock (api.ts barsOf, from the stock's published files, CP70 B): about one year (or from a
+    pattern's start, `from`, when earlier; an intraday timeframe at most the newest 1,500 bars its file holds), the newest
+    last (1D a date; 4h, 1h, 15m "YYYY-MM-DD HH:MM" WIB, the bar's open time) */
+export interface Bars { ticker: string; tf: Tf; t: string[]; o: number[]; h: number[]; l: number[]; c: number[]; v: (number | null)[];
+  /** the bars the data holds of this timeframe (the chart draws the newest window of them, CHART_BARS) */
+  held?: number }
 
 export interface PatternScanApi {
   scan(timeframes: Tf[], profile: Profile): Promise<ScanAnswer>;

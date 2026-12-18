@@ -65,6 +65,15 @@ top right corner, 4 px in, or, where that corner holds a label (a quadrant's nam
 right edge on the plot's (`resetAbove`); it never covers a label or a figure. A repaint redraws only the chart's drawing:
 the host keeps the module's control (ERRORS M642: a box wiped on every repaint lost "Reset zoom" for good). A click on
 an axis belongs to the axis: it never reaches the chart's own click (the module stops it).
+Exception the user set (EXEC-CHART-PATTERNS PS-R4, CP64, 2026-12-18: "di fill ada tulisan reset zoom. Ini tidak perlu ada.
+Fungsi reset zoom kita bisa pindahkan dengan cara mengklik area chart, klik kanan, dan akan muncul pop-up tulisan reset chart
+view", then "Pattern Scan saja"): the Pattern Scan chart has no "Reset zoom" button. A right-click on it, a press held 550 ms
+on a touch screen, or the ContextMenu key or Shift+F10 on the focused chart opens its menu, drawn as the Terminal's
+(`terminal.css` `.dr-menu.ctx`, `.dr-mi`): "Reset chart view" (Alt + R) and, on a flag, pennant or tight flag, "Reset to
+EDGE target" with EDGE's target, off while no pole start of the person's is kept; ↑ ↓ Home End move between its items,
+Esc or Tab closes it and gives the focus back to the chart. Alt+R anywhere on the page and 0 on the focused chart give the
+default view back too, gliding (C15); a double-click on an axis stays as above. The module draws no control there
+(`dateZoom` `resetControl: false`) and the page calls `zoomReset(host)`; every other chart keeps its control.
 
 **C6. Selection, marked and linked.** A click on a point (or a day) selects it; the selection stays marked while the
 pointer is away: a point with the crosshair and both axis chips at its values (Broker P&L's depth window, the Foreign ×
@@ -328,6 +337,8 @@ zoomSync(host);                                                // after a drawin
   with Shift + drag; `dateScrollbar(el, { view, set })` (`set` keeps the window inside the dates with `clampWin`) draws the thin scrollbar under the date axis.
 - A chart's own "default" rule (`atDefault`/`toDefault`, Sector's Breadth) tells the default view exactly, not "at least as
   wide as the data" (an axis stretched wider is not the default).
+- A chart that offers its reset elsewhere (the user's exception, C5: Pattern Scan's right-click menu): `resetControl: false`
+  draws no control, and `zoomReset(host)` does what its click does (`toDefault`, the glide).
 - An open right edge, as the Terminal's main chart (EXEC-CHART-PATTERNS F3, the user 2026-12-17: "pure kayak di bagian
   terminal"): `openRight: { last, keep }` lets a pan, a throw, the wheel or a box move the dates past the data into empty
   sessions without end while at least `keep` (3) of the data's sessions stay in view; `F.x1 - F.x0` is then the widest span
@@ -393,7 +404,7 @@ chips). "—" = the chart has no such interaction.
 | Sector · expand windows, date charts (Cumulative return, Relative return, · stocks, pair ratio, Breadth vs price; `xv.ts` `lineChart`) | module, C15, the value axis follows the view until stretched | yes | row → line (peek, pick), a line click chooses its sector; the tables recompute for the view | right axis beside the plot (Breadth vs price) |
 | Sector · expand windows, scatters (Momentum, stock momentum quadrant, Beta; `xv.ts` `scatterChart`) | module, C15a (canvas), Ctrl box | yes | dot ↔ row, the selected dot as opsi 2 (C6a); the table lists the dots in view; labels never overlap (C10) | — |
 | Sector · expand windows, Rotation map and Market map (`xv.ts`) | module; C15a (canvas) on the Rotation map, C15 on the Market map | yes / tooltip | the card's own selected state (map: sectors only, by the card's rule `ROT_SEL`, the chosen ones in their sector's colour, UD422 B; a stock picked in the table is marked there only); a treemap tile picked by its shadow | — |
-| Pattern Scan · chart of the chosen pattern (EXEC-CHART-PATTERNS F3, lab on the beta, 2026-12-17) | module, C15; `home` = the pattern's view (the user 2026-12-17: the pattern from its first point with 0.8 of its length of history before and 0.5 of empty future after; the price axis on the formation, the target when it widens it by at most 1.3 times); the right edge open (`openRight`, 3 bars kept); a double-click on the price axis fits every candle in view and follows them (gliding 50 ms) until the axis is stretched; Reset zoom (`toDefault` returns the pattern's view); ← → + − 0 Esc on the focused chart | yes, the OHLC line follows | clicked day: band + dotted line; a table row (click or ↑ ↓) draws its pattern; badges placed by C10 (the pattern's name, Target, Invalidation never over each other or a point's label; one that fits nowhere is left out); legend spotlight C16 | — |
+| Pattern Scan · chart of the chosen pattern (EXEC-CHART-PATTERNS F3, lab on the beta, 2026-12-17; mockup v9 refinements 2026-12-18) | module, C15; `home` = the pattern's view (the user 2026-12-17: the pattern from its first point with 0.8 of its length of history before and 0.5 of empty future after; PS-R1/PS-R7 2026-12-18: the price axis on every candle of those dates, every point of the pattern with the pole's start and the person's own start, the channel's ends, the breakout and the invalidation, the target when it widens the axis by at most 1.3 times, 10 % room); the right edge open (`openRight`, 3 bars kept); a double-click on the price axis fits every candle in view and follows them (gliding 50 ms) until the axis is stretched; no Reset zoom button (C5 exception, PS-R4): the right-click menu (a held touch, ContextMenu, Shift+F10) with Reset chart view and Reset to EDGE target, Alt+R anywhere, 0 on the chart (`resetControl: false`, `zoomReset`); ← → + − Esc on the focused chart; PS-R2: on a flag, pennant or tight flag the pole's start is a handle (grab cursor, a ring), dragged or [ ] it snaps to a candle's low (high on a bearish pole) before the pole's top and moves the target line only ("Your target"); PS-R5: the Candles switch draws the pattern on 15m, 1h, 4h or 1D candles | yes, the OHLC line follows (none while the handle is dragged: its chip "Pole start X · target A → B") | clicked day: band + dotted line; a table row (click or Enter brings the chart into view, ↑ ↓ keep the page) draws its pattern; badges placed by C10 (the pattern's name, Target, Invalidation never over each other, a point's label or the handle; one that fits nowhere is left out); legend spotlight C16 | — |
 | Overview · % Above EMA | module | yes | — | — |
 | Overview · Sector Performance | module (since the user 2026-12-13) | yes | — | — |
 | Overview · IHSG | — | line and tooltip, no chips | — | — |

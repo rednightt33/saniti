@@ -139,7 +139,8 @@ names what to measure.
   box before its legend and font arrived.
 - **Detect (measured).** Measure at the first size and again after a resize (`UI_TABLES_LAYOUT.md` L3); read every scroll
   box, not the document (`apps/edge-bff/radar/tests/look/view.mjs`); for a chart, its box after the fonts load.
-- **Examples.** M688 (`fit` decided the narrow layout once, at opening), M619 (row windowing assumed its own box scrolls:
+- **Examples.** M921 part 1 (the Pattern Scan heatmap fitted its rows on the window's resize only: a wrapped filter row cut
+  its last row), M688 (`fit` decided the narrow layout once, at opening), M619 (row windowing assumed its own box scrolls:
   `.fw-r .fw-tab{flex:1}` beat `height:520px`), M580 class 1 (a page's own scroll box not measured), M575 class 1 (a chart
   sized before its box settles), M408 (U2 a sticky heading measured; U3, U8 the screen's width, not the container's).
 - **Code.** M619, `apps/edge-bff/leaderboard/src/styles` narrow block (fix `57faca31`): the table box grew to its full height
@@ -264,7 +265,8 @@ names what to measure.
 - **Detect (measured).** For each state: remove, reorder or replace its subject and read the state back; leave the chart and
   read the other charts' crosshair; change the period and read the selection.
   `verification/terminal_api/terminal_look/flupdate_check.mjs` (M758, M763 steps).
-- **Examples.** M786 (Broker inventory colours read by the broker's place in the list, so a removal shifted them), M758, M763, M759, M685, M686, M637, M575 (keys and quick picks racing), M558 (Reset and Customize forgot the
+- **Examples.** M920 (Pattern Scan: a chosen row's subtitle, legend, figures and steps kept the previous row's while its
+  candles loaded or were refused: they were written by the drawing, not by the choice), M786 (Broker inventory colours read by the broker's place in the list, so a removal shifted them), M758, M763, M759, M685, M686, M637, M575 (keys and quick picks racing), M558 (Reset and Customize forgot the
   category), M699; ledger `check/C1207/C1207-H02`, `C1207-H06`, `C1207-I02`, `C1207-I04`.
 - **Code.** M758, `apps/edge-bff/terminal/src/app/indicators.ts:533-538` (fix `e5ddf77f`): "the maximised pane is held by
   its owner" (`maxBy`; `maxPaneNow()` reads the owner's pane index now, an owner gone ends it).
@@ -455,8 +457,9 @@ names what to measure.
   nobody is told about.
 - **Why.** Shared stores and settings read with one site's or service's assumptions; configuration evaluated once.
 - **Detect (measured).** `python3 scripts/railway_reference_consumers.py`, `railway config plan`; a start of each site on
-  the shared database.
-- **Examples.** M491, M505, M498, M526, M289, M308, M545, M492, M486, M513, M477, M480; ledger
+  the shared database; an image's files, not the checkout's: `node scripts/check_image_imports.mjs --stages
+  apps/edge-bff/Dockerfile` (the page build stages, M919) and `apps/<worker>/tests/image-imports.test.ts` (M405).
+- **Examples.** M919 (a page build judged by the whole repository, not by the files its Docker stage copies), M491, M505, M498, M526, M289, M308, M545, M492, M486, M513, M477, M480; ledger
   `live-site/wf_0799ce99-16e/ops:F2`, `shared:SH1`, `wf_c72ae04c-a73/deploy-compat`.
 
 ### KS-28 Personal data, secrets and history kept or shown where no record names them
@@ -635,7 +638,24 @@ names what to measure.
   screenshots side by side; read the computed size, font size, weight, colour, background, border and radius of each
   control both have; open each list and pop in both; run every interaction the mockup's notes list on the build and record
   pass or fail. A difference is fixed, or kept only with the user's decision named.
-- **Examples.** ERRORS M899 (EXEC-FEATURE-ADD-17DEC FA6 window, EXEC-REFINE-17DEC RF15 tiles).
+  The structure first (ERRORS M911): before any control's style, lay the two screenshots over each other and list every
+  row, label and block one has and the other has not (a label column, a row, a box, a divider, a field split in two, a link
+  drawn as a button); a check that walks a list of controls finds only the controls it lists.
+- **The pictures go to the user (the user 2026-12-18: "Sebelum kamu deploy, saya minta screenshot hasil pengecekan
+  disandingkan dengan mockup yang tadi sudah kita agree ... terutama ketika user meminta agar apa yang sudah di-build dan
+  mockup harus disandingkan 1:1 agar sama visually").** When the user asks that a build and its mockup be the same 1:1,
+  the check's side-by-side pictures (each box of the mockup beside the build in the same state, at the same width, open
+  lists included) are sent to the user before the deploy question, with the list of what still differs. A report without
+  the pictures is not the check. `probe/side_by_side.mjs` lays them out (one picture per box: the mockup at the left, the
+  build at the right, the same scale, what is the same and what still differs under them); the page's own script takes the
+  shots (the alerts': `verification/terminal_api/alerts/mockup_pairs.mjs`, its notes in `mockup_pairs_notes.json`).
+  The reference of each part is the latest mockup the user agreed for it, whether or not it was attached to the request:
+  list every agreed mockup of the work first, and read a box another mockup replaced ("menggantikan …", a proposal not
+  chosen) in its successor (ERRORS M918: the right Alerts panel laid beside the replaced box 11).
+- **Examples.** ERRORS M899 (EXEC-FEATURE-ADD-17DEC FA6 window, EXEC-REFINE-17DEC RF15 tiles); ERRORS M911 (the Terminal's
+  alert dialog: its controls changed to the mockup's, its layout left as it was: a label column with controls at the right,
+  two source fields, the rows Operator, Drawing and Name, a bordered Add condition, no divider; the user's screenshot); ERRORS M923 (the check
+  of M899 compared controls and the first 1,500 characters of text, so a foot note, insets, dividers and pop notes still differed).
 
 ## Index
 
@@ -877,6 +897,31 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M897 | `shared/table-fit.ts` left a sideways scrollbar out of a list's frame | KS-03, KS-05 |
 | M898 | Broker P&L page: the Stocks table box cut its last row (every size at the real data size) | KS-03, KS-05 |
 | M899 | The Broker inventory window and the Leaderboard tiles departed from the agreed mockups in five details | KS-38, KS-07 |
+| M900 | The alert engine read some conditions differently from the chart | KS-14, KS-16, KS-17 |
+| M901 | Firings that were lost, misdated or never arrived | KS-22, KS-24 |
+| M902 | Alert notices repeated in every tab, worded apart, or silent about a broken live source | KS-21, KS-23 |
+| M903 | The alert dialog's Save and Create changed what the person did not change | KS-11, KS-15, KS-22 |
+| M904 | The alert dialog's keyboard, narrow layout and words | KS-01, KS-07, KS-21 |
+| M905 | Removing an indicator deleted the alerts of its pane's lines without asking | KS-24 |
+| M906 | The Terminal's right rail showed an old Log, a tooltip on the wrong icon, a Restart that fails, stale live prices | KS-10, KS-11, KS-21 |
+| M907 | The Alerts page: filters, bulk actions, the Log's period and paging, and its way to the chart | KS-11, KS-21, KS-22 |
+| M908 | Outputs the alert dialog offered that no alert could be made on | KS-22, KS-24 |
+| M909 | Alert emails on the beta, and two rules of sending the person decides | KS-27 |
+| M910 | The rail's Log and the expiry rule after the fixes of M906 | KS-11, KS-20, KS-24 |
+| M911 | The Terminal's alert dialog was not the agreed mockup (its structure) | KS-38 |
+| M912 | Notification settings opened after a delay on the Alerts page (read on the click) | KS-13 |
+| M913 | Choosing an alert sound played nothing (a native select with no sample) | KS-07 |
+| M914 | The alert engine after the fixes of M900, M901 and M908 | KS-16, KS-22, KS-24 |
+| M915 | Alert delivery after the fixes of M901, M902 and M909 | KS-11, KS-22, KS-24 |
+| M916 | The alert dialog after the fixes of M903, M904 and M905 | KS-10, KS-24, KS-26, KS-38 |
+| M917 | The Alerts page after the fixes of M907 | KS-10, KS-11, KS-21, KS-38 |
+| M918 | The right Alerts panel compared with a superseded mockup box, and not the agreed panel | KS-38 |
+| M919 | The Alerts page imported a Terminal source its Docker build stage does not copy; the beta's image build stopped | KS-24, KS-27 |
+| M920 | Pattern Scan: the chart kept the previous row's texts while a new row's candles loaded or were refused (found by the user) | KS-11 |
+| M921 | Pattern Scan: the heatmap's last row cut when its filter row wrapped; the page moved under the table's arrow keys | KS-05, KS-10 |
+| M923 | The 1:1 check before a deploy missed differences from the agreed mockups: text, insets, dividers, list rows | KS-38, KS-07, KS-03 |
+| M924 | Leaderboard p1 card's 1D figure cut at 1440 px | KS-01, KS-05 |
+| M925 | The screener-worker set to sleep has not slept since a date nobody measured: the sleep judged by its own poll, not by the platform | KS-27 |
 
 ### Checker findings with no ERRORS entry
 

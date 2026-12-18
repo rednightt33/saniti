@@ -74,3 +74,30 @@ if __name__ == '__main__':
     R.to_csv(out, index=False)
     pd.set_option('display.width', 260); pd.set_option('display.max_colwidth', 70)
     print(R.round(2).to_string(index=False))
+
+
+# the tuned versions (step 4, tune.py; signals/pullback/results/tuning_v3.md): a base setup plus one condition; a condition
+# written "q80:<feature>" is the feature at or above its 80th percentile over all signals of the timeframe
+TUNED = {
+    'H1a+': ('H1a', '+ struktur 4 jam turun (V2)', lambda F: pd.to_numeric(F['higher_4h:v2_structure'], errors='coerce') == 0),
+    'H1c+': ('H1c', '+ close 1 jam di atas EMA 55', lambda F: pd.to_numeric(F['1h:ma:ema55_above'], errors='coerce') == 1),
+    'D2+': ('D2', '+ Stochastic 4 jam oversold', lambda F: pd.to_numeric(F['lower_4h:alpha_stochastic.in_os'], errors='coerce') == 1),
+    'H4c+': ('H4c', '+ −DI mingguan di kuintil teratas', 'q80:higher_1W:adx.minus_di'),
+    'H4c+b': ('H4c', '+ Stochastic harian oversold', lambda F: pd.to_numeric(F['higher_1D:alpha_stochastic.in_os'], errors='coerce') == 1),
+    'H1b+': ('H1b', '+ close mingguan di bawah SMA 200', lambda F: pd.to_numeric(F['higher_1W:ma:sma200_above'], errors='coerce') == 0),
+}
+
+
+def all_setups():
+    """every setup: (id, timeframe, plain name, conditions), the base candidates then the tuned versions"""
+    base = {c[0]: c for c in CANDIDATES}
+    return list(CANDIDATES) + [(k, base[b][1], f'{base[b][2]} {lab}', list(base[b][3]) + [cond]) for k, (b, lab, cond) in TUNED.items()]
+
+
+def mask_of(F, conds):
+    m = np.ones(len(F), bool)
+    for c in conds:
+        if isinstance(c, str) and c.startswith('q80:'):
+            v = pd.to_numeric(F[c[4:]], errors='coerce'); m &= (v >= np.nanquantile(v, 0.8)).to_numpy()
+        else: m &= c(F).to_numpy()
+    return m

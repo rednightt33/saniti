@@ -16,6 +16,9 @@
 
 export const QUOTE_POLL_MS = 30_000;
 const RETRY_MS = 60_000;                 // after a 503 or a network error: the next try
+/** ERRORS R2-05: live figures kept through one failed answer while they are this young (two polls), so a single hiccup does
+    not drop every row to the close and back; older, they go (R-04) */
+export const QUOTE_GRACE_MS = 75_000;
 
 export interface LiveQuote {
   t: string; day: string; c: number; st: 'live' | 'closed';
@@ -52,7 +55,8 @@ export function quoteWords(shown: QuoteFigures[]): string {
  * Stops for good without the right or the route (401, 403, 404: onOff); a 503 or a network error waits RETRY_MS.
  * Returns stop(). */
 export function pollQuotes(tickers: string[], onQuotes: (q: Map<string, LiveQuote>) => void, onOff: () => void = () => {}): () => void {
-  let timer: ReturnType<typeof setTimeout> | null = null, stopped = !tickers.length, inFlight = false;
+  let timer: ReturnType<typeof setTimeout> | null = null, stopped = !tickers.length, inFlight = false, okAt = 0;
+  const failed = () => { if (!stopped && Date.now() - okAt > QUOTE_GRACE_MS) onQuotes(new Map()) };
   const url = `/api/v1/live/quotes?tickers=${tickers.map(encodeURIComponent).join(',')}`;
   const later = (ms: number) => { if (!stopped) timer = setTimeout(tick, ms) };
   async function tick() {
@@ -63,11 +67,14 @@ export function pollQuotes(tickers: string[], onQuotes: (q: Map<string, LiveQuot
     try {
       const r = await fetch(url, { credentials: 'same-origin', headers: { accept: 'application/json' } });
       if (r.status === 401 || r.status === 403 || r.status === 404) { stop(); onOff(); return }
-      if (!r.ok) { later(RETRY_MS); return }
-      const body = await r.json() as { quotes?: LiveQuote[] };
-      if (!stopped) onQuotes(new Map((body.quotes || []).map(q => [q.t, q])));
+      // ERRORS R-04: a failed answer, or the route saying the live prices are off, leaves no old live figure on the screen:
+      // the page goes back to the published closes (and their date) until the live prices answer again
+      if (!r.ok) { failed(); later(RETRY_MS); return }
+      const body = await r.json() as { quotes?: LiveQuote[]; live?: boolean };
+      if (!stopped) onQuotes(body.live === false ? new Map() : new Map((body.quotes || []).map(q => [q.t, q])));
+      okAt = body.live === false ? 0 : Date.now();
       later(QUOTE_POLL_MS);
-    } catch { later(RETRY_MS) } finally { inFlight = false }
+    } catch { failed(); later(RETRY_MS) } finally { inFlight = false }
   }
   const onVisible = () => { if (document.visibilityState === 'visible' && !stopped && timer === null) void tick() };
   document.addEventListener('visibilitychange', onVisible);

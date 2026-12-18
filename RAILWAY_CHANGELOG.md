@@ -1,5 +1,94 @@
 # Railway changelog
 
+## 2026-12-18 — The beta (`edge-bff`) on `896c61c9`: the Terminal's price axes labelled closer (tickMarkDensity 1.8)
+
+- **The user's words (2026-12-18):** "ok dengan saranmu" (the axis spacing, after "Bisa nggak diperkecil lagi? Misalkan 2400
+  ke 2200. Berapa gapnya sekarang?"), then "deploy ke beta" and "Ok. Lanjutkan".
+- **Sync:** `origin/main` had moved to `828a40f7` (another session: UD452 of EXEC-REFINE-17DEC, the beta on `a8c41614`,
+  recorded by it). Merged into the session branch (`21080dcf`): the two sessions had both taken ERRORS M923 and register
+  UD452; this session's screener-worker entry renumbered M925 and its question UD454 (main keeps its M923, M924, UD452,
+  UD453); the ledger merged by key. Before the push: the beta `/version` `a8c41614`, the live site `6c739f7f`, nothing
+  WAITING or BUILDING. Tests on the merged result: Terminal vitest 1827 (the crosshair guard caught the wrapper's first
+  place, moved innermost in `896c61c9`), tsc, the build, the page stages' import check, records 22; look_check11 on the
+  change: only its known failure (codes in boxes, s1280).
+- **Order:** `main` `828a40f7` → `896c61c9` (fast-forward): **`edge-bff` (the beta) `21e29424`** SUCCESS (rollback
+  `f2c99eac` on `a8c41614`). No other service: only `apps/edge-bff/terminal` and records moved. No migration.
+- **Checks (after):** the beta `/version` `896c61c9`, `/ready`, `/terminal`, `/terminal-app/` 200; the served Terminal holds
+  `tickMarkDensity:1.8`. The live site stays `6c739f7f`.
+- **Rollback:** redeploy `f2c99eac` (`a8c41614`) on `edge-bff`.
+
+## 2026-12-18 — UD452 (the user: "Fix all a-d mockup"): the beta (`edge-bff`) on `a8c41614`, the Broker inventory window and box 1:1 with the FA5/FA6 mockups, the Leaderboard tile figures whole (ERRORS M923, M924)
+
+- **The user's words (2026-12-18):** "Deploy to beta", answering the question that named the push of `main` with the window,
+  its lists, the Broker Inventory box and the Leaderboard tiles, one beta deploy, the workers and the live site unchanged.
+- **Sync:** `origin/main` `7dbb0463` (EXEC-CHART-PATTERNS records of the beta on `1329b374`, edge-bff `8452408a`, recorded by
+  that session) merged into the session branch (`a8c41614`; before it `90aac7ff` of EXEC-TERMINAL-ALERTS M4 in `e9e0b2ff`, this
+  branch's ERRORS M919/M920 renumbered M923/M924). Before the push: the beta `/version` `1329b374`, the live site `6c739f7f`;
+  nothing WAITING or BUILDING. Tests on the merged code: Terminal vitest 1824, look_check11 PASS (with the new UD452 steps),
+  Leaderboard refine17 17 steps, records 28.
+- **Order:** `main` `7dbb0463` → `a8c41614` (fast-forward): **`edge-bff` (the beta) `f2c99eac`** SUCCESS 06:28 UTC (rollback:
+  `8452408a` on `1329b374`). No watch path of screener-worker or pattern-worker touched.
+- **Checks (after):** the beta `/version` `a8c41614`, `/ready` 200; the served Terminal bundle (`index-TKTG6DR3.js`) holds the
+  mockup's Add note, EDGE pick note, foot sentence, the board choice and the box rule. The live site `/version` `6c739f7f`
+  (unchanged). Not checked from the session: the pages signed in as the admin.
+
+## 2026-12-18 — EXEC-CHART-PATTERNS: the beta (`edge-bff`), `pattern-worker` and `screener-worker` on `1329b374` (Pattern Scan mockup v9, engine cp-0.2.0, 15m), migration 20261218_020, `PATTERN_SCANS_KEEP` 16
+
+- **The user's words (2026-12-18):** "Deploy semua ke beta" (the question named the migration on the shared database,
+  `PATTERN_SCANS_KEEP` 12 → 16 on pattern-worker without its own restart, the push of `main` that redeploys the beta,
+  pattern-worker and screener-worker (screener-worker also serves the live site: same behaviour, a restart), the live site
+  unchanged, alert-worker and backtest-worker not uploaded).
+- **Sync:** `origin/main` merged into the session branch (`13380076`, `bdd972b9`: the other session's M4 records; ERRORS
+  ids M900/M901 of this work renumbered M920/M921 since main took M900-M919). Before the push: the beta `/version`
+  `4de55dc4` (recorded by its session in `87736a4e`), the live site `6c739f7f`, nothing WAITING or BUILDING. Tests on the
+  merged result: pattern-worker 19, the Pattern Scan page vitest 61 and tsc, its look check 36 steps, edge-bff 104
+  (pattern_scan, decisions_small, terminal_access, the page, lab tabs, page stage imports, storage, live switch, tab
+  states), alert-worker 48, Terminal data vitest 685 and tsc, chartpatterns 86, records 26;
+  `scripts/check_image_imports.mjs` on every `apps/*/Dockerfile` and `--stages apps/edge-bff/Dockerfile`: all in the image
+  (after ERRORS M922).
+- **Order:** migration `20261218_020` (DRYRUN `c9468548`, APPLY `2870f3c1`, DATABASE_CHANGELOG); `PATTERN_SCANS_KEEP` 12 →
+  16 on pattern-worker (`--skip-deploys`, read back 16); `main` `87736a4e` → `1329b374` (fast-forward): **`edge-bff` (the
+  beta) `8452408a`** SUCCESS (rollback: `8f91c5e7` on `4de55dc4`), **`pattern-worker` `896c5e17`** SUCCESS (watch path
+  `chartpatterns/src`, `pattern-worker`; rollback: its previous deployment), **`screener-worker` `1574c984`** SUCCESS
+  (watch path `terminal/src/lab`; rollback: its previous deployment). Not uploaded: `alert-worker` (only its tests and its
+  Dockerfile's copy of `shared/price-rows.ts` changed, ERRORS M922: the fix waits for its next upload), `backtest-worker`
+  (its `engine_version` moves with `terminal/src/lab` and the engine, but I68 is Terminal-only and the Backtest computes
+  nothing new; it stays on its upload). No other service deployed.
+- **Checks (after):** the beta `/version` `1329b374`, `/ready` 200, log `startup_done` commit `1329b374`; the removed
+  route `GET /api/pattern-scan/v1/bars` 404. pattern-worker: the hourly scan of the new edge-bff scanned 15m Strict at
+  start (862 stocks, 837 scanned, 25 stale, 1,437 rows, 162 s), then 1D, 4h and 1h again on the new engine (frames 4h and
+  1h loaded, 908 tickers). Read back (probe job `fe90745d`, `verification/pattern_scan/jobs/after_deploy_20261218.log`):
+  `edge_bff.pattern_scan_results` holds 15m strict `cp-0.2.0` done 05:53 UTC, 1D and 4h `cp-0.2.0` done 05:54 and 05:56,
+  1h running; events of 15m, 1D and 4h written. screener-worker: `swap` and `refresh` of the publication of 00:41 UTC.
+  The live site stays `6c739f7f`. Not checked from the session: the page as the signed-in admin (lab tab).
+- **Rollback:** redeploy `8f91c5e7` (`4de55dc4`) on `edge-bff` and the previous deployments of pattern-worker and
+  screener-worker; `PATTERN_SCANS_KEEP` back to 12; the migration stays (expand-only; its rollback block refuses while a
+  15m row is stored).
+
+## 2026-12-18 — EXEC-TERMINAL-ALERTS M4: the beta (`edge-bff`) on `4de55dc4` and `alert-worker` on `90aac7ff` (the dialog and the Alerts page 1:1 with the mockups M911-M917, the right panels M918, UD348 C, UD349 A, the build fix M919)
+
+- **The user's words (2026-12-18):** "Deploy M4 sekarang" (the question named the push of `main` that redeploys the beta,
+  the upload of `alert-worker`, and that the live site sees nothing new), after "Jalankan semuanya" (the right panels 1:1,
+  UD348 C, UD349 A; UD350 left open).
+- **Sync:** `origin/main` `a3b29f27` merged into the session branch (`90aac7ff`: the ledger merged by key, ERRORS both sides,
+  the alert kinds file and its tests main's side, M893's tests kept). Before the push: the beta `/version` `05453e2b`, the
+  live site `6c739f7f`, nothing WAITING or BUILDING. Tests on the merged result: Terminal vitest 1817, alert-worker 47,
+  the Alerts page 10, edge-bff 95 passed (alerts, the Alerts page, alert kinds, 3f bundles, storage, live switch, tab
+  states, releases), records 28, rail_check.
+- **Order:** `main` `a3b29f27` → `90aac7ff` (fast-forward): **`alert-worker` `f06802b6`** SUCCESS 05:12 UTC (CLI upload of
+  `90aac7ff`, 117 files; rollback: the previous deployment of `alert-worker`); **`edge-bff` `f3147bdc` FAILED** at
+  BUILD_IMAGE (the alerts stage, TS2307: ERRORS M919); the beta kept `05453e2b`. The fix `57f3f3bd` and its records:
+  `main` `90aac7ff` → `4de55dc4` (fast-forward, within the same confirmation; `origin/main` had not moved; nothing waiting):
+  **`edge-bff` (the beta) `8f91c5e7`** SUCCESS 05:35 UTC (rollback: `5840fb24` on `05453e2b`). `alert-worker` not
+  re-uploaded: no file its image copies changed between `90aac7ff` and `4de55dc4`. No migration. No other service
+  deployed: no watch path of screener-worker or pattern-worker touched.
+- **Checks (after):** the beta `/version` `4de55dc4`, `/ready` 200; `/terminal`, `/alerts`, `/alerts-app/`, `/terminal-app/`
+  200; `/api/v1/alerts` 401 without a session; `/alerts-app/lab/assets/lab-probe.svg` 404 to a visitor; the served Terminal
+  holds "Add alert on", "Alt + A", the position note of UD348 C and the right panels' classes (`rl-ssel`, `al-row`,
+  `lg-row`), the served Alerts page the condition words of `shared/alert-words.ts`. The live site stays `6c739f7f`. Not
+  checked from the session: the pages as the signed-in admin, a real firing's toast and email.
+- **Rollback:** redeploy `5840fb24` (`05453e2b`) on `edge-bff`; `alert-worker` its previous deployment.
+
 ## 2026-12-18 — EXEC-REFINE-17DEC and EXEC-FEATURE-ADD-17DEC, the user's answers UD433-UD442 and six CI reds: the beta (`edge-bff`) on `05453e2b`
 
 - **The user's words (2026-12-18):** answering UD433-UD442 and the six reds of CI ("kamu perbaiki"), the deploy "setelah item

@@ -1,0 +1,165 @@
+# Metode tes per setup (langkah C)
+
+User 2026-12-18: "catat bagaimana kamu melakukan tes per setup. Karena itu bagian yang paling berat yang tidak bisa dilakukan
+menggunakan mesin Excel biasa. Resultnya harus seperti kira-kira HTML terlampir nanti. Grid line dan lain-lain semua harus
+terdokumentasi dengan baik. We have to make this systemized." Lampirannya: halaman drill-down H1a (`drill_page.py`).
+
+Dokumen ini adalah resep lengkap langkah C dalam alur user (2026-12-18): **ide (A) > setup (B) > tes per setup dan statistiknya
+(C) > aturan saringan, disepakati bersama per jenis strategi, lalu saring (D) > masuk Git untuk fase alpha (E)**. Semua angka batas
+di bawah ini ada di kode yang disebut. Mengubah angka berarti mengubah kode dan dokumen ini sekaligus.
+
+## 0. Satu perintah
+
+```bash
+python3 -I verification/research/pullback/setup_test.py FP_DIR IND_DIR MARKET_DIR OUT_DIR H1a H1c+
+```
+
+Atau `--all` untuk semua setup di daftar. Untuk setiap setup, perintah ini menulis `drill_<ID>.json` dan `drill_<ID>.html`, lalu
+`setup_stats.json` dan `ringkasan_setup.html` (semua setup berdampingan). Masukannya disiapkan oleh langkah 1–4.
+
+## 1. Data (sekali, dibaca saja dari dev, tidak masuk Git)
+
+| Langkah | Perintah | Hasil |
+|---|---|---|
+| Harga | `export_prices.py OUTDIR TICKER...` | harian sejak 2018, 4 jam sejak 2020, 1 jam sejak 2023, per saham (dan `IHSG` untuk jam sesi dan kondisi pasar) |
+| Broker | `export_broker.py OUTDIR SEED_DIR TICKER...` | `IDX_Broker_Summary` sejak 2018 per saham |
+| Indikator | `compute_all.ts DATA PROFILE OUT` (dengan `MARKET=`), lalu `WEEKLY=1` | semua 67 indikator EDGE (setelan bawaan) di 1D/4h/1h/mingguan, 46 indikator Flow harian; dihitung dengan kode EDGE sendiri |
+| Cermin | `mirror_prices.py` lalu `compute_all.ts` lagi | harga dibalik (K / harga) untuk uji sisi jual; tanpa Flow |
+| Uji kausal | `compute_all.ts` dengan `CUT=0.35/0.55/0.75/0.9`, lalu `causality_check.py` | setiap kolom sama di data penuh dan data dipotong; terakhir 332 kolom, 0 yang membaca masa depan |
+
+Saham: KOMPAS100. Periode latihan: harian 2018 – Juni 2025, 4 jam 2020 – Juni 2025, 1 jam 2023 – Juni 2025. Periode uji akhir Juli
+2025 – Desember 2026 **terkunci** (`LOCK.json`): tidak ada langkah di dokumen ini yang membacanya.
+
+## 2. Sinyal, label, pembanding
+
+- **Sinyal** (`boa.py`): tembus Candle A (Alpha Price Action BUY, lookback 30, wick) di timeframe sinyal. B = BULL Alpha Extract,
+  O = candle pertama titik merah Alpha Volatile di bawah pita. B dan/atau O harus terjadi sebelum A atau di candle A, paling jauh
+  30 candle. Satu sinyal per Candle 1. Entri: open candle sesudah A.
+- **Label** (`label_v3.py`, `LOCK.json` version_3): **works** = close ≥ Reward (entri + 2 × (entri − low Candle 1)) sebelum ada
+  close < Risk (low Candle 1), tanpa batas waktu. **Tidak** = close < Risk lebih dulu. Hasil trade = close penentu ÷ entri − 1 −
+  0,4%. Yang belum selesai sampai akhir data latihan disisihkan.
+- **Pembanding** (candle acak dengan kondisi sama): untuk setiap sinyal, 20 candle acak dari saham, timeframe, dan tahun yang sama,
+  dengan struktur (Alpha Bullish Price Structure), Stochastic oversold, tersil kedalaman di bawah SMA 50, dan tersil volatilitas
+  (NATR) yang sama. Risk diambil pada jarak ATR yang sama, Reward 2R, aturan close yang sama. **Alpha** = hasil sinyal dikurangi
+  hasil pembanding.
+
+## 3. Ciri (fingerprint) setiap sinyal (`fingerprint.py`, lalu `relabel_features.py`)
+
+Semua dihitung di candle sinyal, hanya dari data yang sudah diketahui saat itu.
+
+| Kelompok | Isi |
+|---|---|
+| Timeframe sinyal | semua output 67 indikator; grid MA (EMA dan SMA 9, 10, 13, 20, 21, 26, 34, 50, 55, 89, 100, 144, 150, 200, 250: di atas/di bawah, jarak dalam ATR, kemiringan 5 candle); struktur V2 (HH/LH, HL/LL); divergence (candle sejak bull/bear div, dalam 30 candle) |
+| Timeframe lain | hal yang sama di timeframe lebih kecil dan lebih besar, masing-masing di candle terakhirnya yang sudah selesai: 1D melihat 4h, 1h, mingguan; 4h melihat 1h, harian, mingguan; 1h melihat 4h, harian, mingguan |
+| Kaki pullback | untuk osilator: nilai terendah, tertinggi, dan perubahan dari Candle 1 ke tembus |
+| Flow | 46 indikator Flow harian (sinyal intraday memakai sesi sebelumnya); jalur FL34/FL56: nilai di candle A dibanding 5 dan 8 hari sebelumnya |
+| Bentuk setup | risk (% dan ATR), kedalaman, panjang kaki, gap entri, posisi close candle tembus, jarak B/O ke A, urutan |
+| Pasar dan likuiditas | IHSG vs SMA 50/200, return 20/60 hari; nilai transaksi 20 hari; level harga |
+
+**Penyetaraan antar saham:** garis harga menjadi jarak ke close dalam ATR; selisih harga dalam ATR; volume dibagi rata-rata 20
+candle; deret kumulatif menjadi perubahan 20 candle dibagi simpangan baku 120 candle; Rupiah Flow dibagi nilai transaksi 20 hari.
+Keputusan "kolom ini level harga" dibuat **sekali per kolom dari semua saham** (`decide_price_levels`). Nama ciri diambil dari
+registry EDGE (`names.py`).
+
+## 4. Daftar setup (`candidates.py`)
+
+`CANDIDATES` (setup dasar) dan `TUNED` (setup dasar + satu ciri) membentuk satu daftar, `all_setups()`. Setup baru ditambahkan
+di sini sebagai daftar syarat. Syarat bisa berupa fungsi atas kolom ciri, atau `"q80:<ciri>"` (ciri di persentil 80 ke atas
+semua sinyal timeframe itu). Setelah itu `setup_test.py <ID>` langsung bisa dijalankan.
+
+## 5. Tes per setup (`drill.py`)
+
+**Pembagian data latihan:** bagian **cari** (awal) dan bagian **cek** (akhir; tidak pernah dipakai mencari).
+
+| Timeframe | Cari | Cek |
+|---|---|---|
+| 1 jam | 2023-01-01 s/d 2024-12-31 | 2025-01-01 s/d 2025-06-30 |
+| 4 jam | 2020-01-01 s/d 2023-12-31 | 2024-01-01 s/d 2025-06-30 |
+| Harian | 2018-01-01 s/d 2022-12-31 | 2023-01-01 s/d 2025-06-30 |
+
+**A. Peta nilai (grid).** Setiap ciri dibagi **5 kelompok kuintil** dari nilai sinyal setup itu (ciri kode dengan ≤ 6 nilai: per
+nilai). Kelompok dengan kurang dari 10 sinyal dibuang. Per kelompok: sinyal, works, pembanding, alpha, expectancy, alpha
+expectancy, dan alpha expectancy di bagian cek (ditampilkan bila ≥ 8 sinyal cek). Satu indikator ditampilkan berdampingan di
+setiap timeframe.
+
+**B. Aturan kombinasi, kedalaman ditentukan data.** Pencarian beam di bagian cari:
+- kandidat syarat: setiap ciri ≤ persentil 20 atau 40, atau ≥ persentil 60 atau 80 (dari bagian cari), atau satu nilai kode
+  (minimal 20 sinyal);
+- syarat ditambah satu per satu selama sisa sinyal ≥ **50** dan alpha naik ≥ **2 poin**;
+- lebar beam **20**, kedalaman maksimal **6**;
+- ciri yang bergerak bersama ciri yang sudah ada (|korelasi peringkat| > **0,8**) tidak ditambah;
+- aturan yang memilih sinyal yang persis sama digabung;
+- jumlah kondisi yang dicoba dicatat (misalnya 35.294 untuk H1a).
+
+Setiap aturan lalu diukur di bagian cek.
+
+**C. Model skor.** XGBoost (300 pohon, kedalaman 3, laju 0,05, subsample 0,8, kolom 0,3, min_child_weight 20) dilatih di bagian
+cari dari **semua** sinyal timeframe itu, dengan target works. Lalu dinilai di bagian cek: AUC populasi, dan sinyal populasi
+serta sinyal setup dibagi tiga menurut skor. Pengaruh ciri diukur dengan SHAP (kontribusi pohon sendiri) pada sinyal setup.
+Arahnya adalah korelasi peringkat antara nilai ciri dan kontribusinya.
+
+**D. Metrik dan ketahanan** (`metrics.py`): lihat bagian 6.
+
+## 6. Metrik (`metrics.py`)
+
+| Metrik | Rumus |
+|---|---|
+| Win rate (rentang) | works ÷ sinyal; rentang 95% Wilson |
+| Rata untung / rugi | rata-rata hasil trade works / tidak (sesudah biaya) |
+| Payoff | rata untung ÷ |rata rugi| |
+| Expectancy | rata-rata hasil semua trade sesudah biaya |
+| Profit factor | jumlah hasil positif ÷ |jumlah hasil negatif| |
+| Alpha expectancy | expectancy − expectancy pembanding |
+| Hold | candle sampai close penentu ÷ candle per hari (1 jam 6,99; 4 jam 2,0; harian 1; diukur dari IHSG) |
+| Exp per hari | expectancy ÷ hold |
+| Sinyal per bulan | sinyal ÷ bulan periode |
+| Rugi beruntun terpanjang | trade diurutkan waktu masuk |
+| Drawdown terdalam | penurunan terdalam dari jumlah hasil berurutan; halaman menampilkannya untuk 10% modal per trade |
+| Trade terburuk | hasil terendah |
+| Untung dari 5 trade terbaik | jumlah 5 hasil tertinggi ÷ jumlah hasil positif |
+| Expectancy per tahun, saham positif | per tahun kalender; saham dengan ≥ 3 sinyal yang rata-ratanya > 0 |
+| Rentang 95% expectancy | bootstrap 2.000 kali yang mengambil ulang **tanggal sinyal** (sinyal satu hari diambil bersama) |
+| Effective sample size | varians hasil satu trade ÷ varians rata-rata dari bootstrap |
+| Tanggal masuk unik | jumlah tanggal sinyal berbeda |
+| Overlap / overlap saham sama | % trade yang masa terbukanya bertemu dengan trade lain / dengan trade saham yang sama |
+| Posisi bersamaan rata / maks | jumlah trade terbuka per hari bursa |
+| Sinyal ditolak, modal terpakai | semua sinyal berurutan, 10 posisi × 10% modal; posisi terpakai sampai close penentu; sinyal saat 10 posisi penuh ditolak; modal terpakai = rata-rata posisi terisi per hari ÷ 10 |
+| Tanpa 5 terbaik | expectancy sesudah 5 hasil tertinggi dibuang |
+| Perkiraan sinyal uji akhir | sinyal per bulan × 18 |
+
+## 7. Cara membaca halaman (`drill_page.py`)
+
+1. **Ringkasan:**
+   - metrik inti untuk semua latihan, bagian cari, dan bagian cek;
+   - tabel risiko dan ketahanan;
+   - tabel keyakinan dan tumpang-tindih.
+2. **Model skor:**
+   - metrik per sepertiga skor, untuk populasi dan untuk setup (bagian cek);
+   - 25 ciri dengan pengaruh terbesar dan arahnya (+ berarti nilai lebih tinggi menaikkan peluang works).
+3. **Aturan kombinasi:**
+   - satu kartu per aturan: syarat, metrik bagian cari dan cek, serta risiko dan ketahanan (klik);
+   - label **bertahan** = di bagian cek ≥ 20 sinyal, expectancy > 0, alpha expectancy > 0;
+   - label **sampel cek kurang** = kurang dari 20 sinyal cek;
+   - label **tidak bertahan** = sisanya.
+4. **Peta nilai (grid):**
+   - satu kartu per indikator, baris = timeframe (1 jam, 4 jam, harian, harian flow, mingguan, setup/pasar), kolom = 5 kelompok nilai;
+   - isi sel: alpha expectancy (tebal), expectancy, win rate dan jumlah sinyal, rentang nilai, alpha expectancy di bagian cek;
+   - **warna** = alpha expectancy sel dikurangi alpha expectancy rata-rata setup: hijau berarti rentang ini menguatkan setup, merah
+     melemahkan; warna penuh di ±3 poin;
+   - kartu diurutkan dari beda terbesar antar-sel. Satu sel berisi sekitar seperlima sinyal setup, jadi bacalah pola yang searah
+     di beberapa sel dan yang muncul juga di angka cek.
+5. **Ringkasan semua setup** (`ringkasan_setup.html`): satu baris per setup dengan metrik di atas, ditautkan ke halamannya.
+
+## 8. Aturan kejujuran
+
+- Hanya data latihan. Periode uji akhir dibaca sekali, sesudah klaim dikunci dan dengan "go" user.
+- Setiap angka "cari" sudah terangkat oleh banyaknya percobaan. Yang dipercaya adalah angka **cek** dengan sampel cukup.
+- Belum ada saringan "layak". Aturan saringan disepakati bersama per jenis strategi (user 2026-12-18: "Filternya harus kita agree
+  bersama dulu nanti untuk setiap nature strategy").
+- Data pasar dan halaman berisi data pasar tidak masuk Git. Yang masuk hanya kode, dokumen, dan ringkasan angka.
+
+## 9. Batasan yang diketahui
+
+- Drawdown dan modal menganggap setiap sinyal diambil dengan ukuran sama. Sinyal yang tumpang-tindih tidak dihitung bersih.
+- Pembagian cari/cek di 1 jam hanya memberi 6 bulan cek. Setup yang jarang muncul punya sedikit sinyal cek.
+- Daftar saham adalah anggota KOMPAS100 saat ini (bias saham yang bertahan).

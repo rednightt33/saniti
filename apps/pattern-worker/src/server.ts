@@ -1,7 +1,7 @@
 /* The pattern-worker's private HTTP API (EXEC-CHART-PATTERNS CP55 B, the user 2026-12-17: "B — Worker hanya untuk halaman
    Pattern Scan"; verification/pattern_scan/CONTRACT.md section 2). edge-bff (app/pattern_scan.py) is its only caller, on
    the private network; the browser never reaches it. It holds the latest publication's bars (the daily bars in a
-   bars-only snapshot, the 4h and 1h intraday frames loaded on first use) and scans them for the chart patterns of the
+   bars-only snapshot, the 4h, 1h and 15m intraday frames loaded on first use) and scans them for the chart patterns of the
    EDGE engine; it computes nothing else, so the screener-worker (the Screener's) computes no pattern.
 
    GET  /health        no key: {ok, versions, published_at, data_versions, refresh, scans}
@@ -12,8 +12,8 @@
                        202 {state: running, key, progress}; a timeframe the publication does not serve 400
                        TIMEFRAME_UNAVAILABLE naming it
    GET  /v1/patterns/{key}  the same shapes for a key a POST gave; 404 NOT_FOUND for one this replica does not hold
-   GET  /v1/pattern-bars?ticker=&tf=[&from=]  one stock's bars for the chart (from: a pattern's t_start); 404 NOT_FOUND
-                       for a ticker the publication does not list
+   The worker answers scans only: its route of one stock's bars for the chart was removed 2026-12-18, the page reads the
+   candles from the stock's published files through terminal-api (EXEC-CHART-PATTERNS CP70 B).
    The publication is loaded by the screener-worker's refresh (refresh.ts Refresher, bars only: the price and actions
    files and the tickers reference, checked against every ticker's /manifest; no optional file, no broker day), built on a
    builder thread (thread.ts build: snapshot.ts buildSnapshot barsOnly, nothing pre-warmed), installed on every compute
@@ -27,7 +27,6 @@ import crypto from 'node:crypto';
 import http from 'node:http';
 import zlib from 'node:zlib';
 import { pathToFileURL } from 'node:url';
-import { TICKER } from '../../edge-bff/screener/src/core/contract.ts';
 import { DataError } from '../../edge-bff/backtest/src/core/datafile.ts';
 import { ScreenerError } from '../../edge-bff/screener/src/core/errors.ts';
 import { TerminalClient } from '../../backtest-worker/src/terminal.ts';
@@ -38,14 +37,14 @@ import type { ComputeThread } from '../../screener-worker/src/pool.ts';
 import { Refresher, TerminalApi } from '../../screener-worker/src/refresh.ts';
 import type { Held, RefreshHost } from '../../screener-worker/src/refresh.ts';
 import { BuilderLock, FrameStore, frameKey, intradayIndex } from '../../screener-worker/src/frames.ts';
-import type { FrameHost, FrameSource, StoreOptions } from '../../screener-worker/src/frames.ts';
+import type { FrameHost, StoreOptions } from '../../screener-worker/src/frames.ts';
 import { frameFile } from '../../screener-worker/src/intraday.ts';
 import type { FrameDesc } from '../../screener-worker/src/intraday.ts';
-import { materialize, referenceHash } from '../../screener-worker/src/snapshot.ts';
+import { referenceHash } from '../../screener-worker/src/snapshot.ts';
 import type { BuildStats, IndexEntry, PublicationState, SnapshotDesc, SnapshotReference, TickerEntry } from '../../screener-worker/src/snapshot.ts';
 import { THREAD_SCRIPT } from './thread.ts';
 import type { BarsBuildTask } from './thread.ts';
-import { BAR_KEY, CP_ENGINE_VERSION, PATTERN_TFS, PatternScans, chartBars, dataVersion, patternRequest, refuseUnserved } from './patterns.ts';
+import { CP_ENGINE_VERSION, PATTERN_TFS, PatternScans, dataVersion, patternRequest } from './patterns.ts';
 import type { PatternAnswer, PatternTf } from './patterns.ts';
 import { describeConfig, loadConfig } from './config.ts';
 import type { Config } from './config.ts';
@@ -173,8 +172,6 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
     drop: k => pool.drop(k),
   };
   const frames = new FrameStore(frameHost, opts.frames);
-  const sourcesOf = (s: Snap, tfs: readonly string[]): FrameSource[] =>
-    tfs.flatMap(tf => s.intraday[tf] ? [{ tf, entry: s.intraday[tf], through: s.desc.data.evaluation_date, known: s.desc.tickers }] : []);
   const patterns = new PatternScans({ slots: opts.patterns?.slots ?? cfg.threads, chunk: opts.patterns?.chunk, keep: L.scans_keep, acquire: src => frames.acquire(src),
     submit: (task, cost, deadlineAt) => pool.submit({ owner: SYSTEM, kind: 'system', page: null, order: null, cost, deadlineAt, task: task as never }) });
   /** A publication change: the frames the held publication no longer reads go (frames.ts prune). */
@@ -262,7 +259,7 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
       published_at: current?.finished_at ?? null, data_versions: current ? dataVersionsOf(current) : null, refresh,
       scans: { held: v.held.length, running: v.held.filter(x => x.state === 'running').length, slots: v.slots } };
   }
-  async function route(req: http.IncomingMessage, res: http.ServerResponse, path: string, raw: Buffer | null, arrived: number): Promise<void> {
+  async function route(req: http.IncomingMessage, res: http.ServerResponse, path: string, raw: Buffer | null): Promise<void> {
     const method = req.method ?? 'GET';
     const allow = (m: string) => { if (method !== m) throw new HttpError(405, 'METHOD_NOT_ALLOWED', `Use ${m}.`) };
     if (path === '/health') { allow('GET'); return sendJson(res, 200, health()) }
@@ -273,7 +270,6 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
     }
     if (!sameKey(req.headers[KEY_HEADER], key)) throw new HttpError(401, 'UNAUTHORIZED');
     refresher.touch();                                         // in use: the /state poll runs
-    const deadlineAt = arrived + L.deadline_ms;
     if (path === '/v1/patterns') {
       allow('POST');
       const b = patternRequest(parseJson(raw));
@@ -286,29 +282,6 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
       const found = /^[0-9a-f]{32}$/.test(scanKey[1]) ? patterns.get(scanKey[1]) : undefined;
       if (!found) throw new HttpError(404, 'NOT_FOUND', 'This worker holds no scan with this key (a new publication or a restart); post the scan again.', {}, 'key');
       return sendPatterns(req, res, await patterns.answer(found));
-    }
-    if (path === '/v1/pattern-bars') {
-      allow('GET');
-      const q = new URL(req.url ?? '/', 'http://worker').searchParams, ticker = q.get('ticker') ?? '', tf = q.get('tf') ?? '';
-      if (!TICKER.test(ticker)) throw refuse('INVALID_INPUT', 'ticker is 1 to 12 capital letters or digits (right: BBCA; wrong: bbca).', 'ticker');
-      if (!(PATTERN_TFS as readonly string[]).includes(tf)) throw refuse('INVALID_INPUT', `tf is one of ${PATTERN_TFS.join(', ')}.`, 'tf');
-      const fromKey = q.get('from');
-      if (fromKey !== null && !BAR_KEY.test(fromKey)) throw refuse('INVALID_INPUT', "from is a pattern's t_start as the rows give it (right: 2026-03-02 or 2026-03-02 09:00; wrong: 02/03/2026).", 'from');
-      const s = current;
-      if (!s) throw notReady();
-      refuseUnserved(s, [tf], 'tf');
-      if (!s.desc.rows.some(r => r.ticker === ticker)) throw new HttpError(404, 'NOT_FOUND', `${ticker} is not a listed stock of this publication; look up a listed ticker instead.`, {}, 'ticker');
-      let body: ReturnType<typeof chartBars>;
-      if (tf === '1D') body = chartBars(ticker, '1D', materialize(s.desc, s.position.get(ticker) as number), fromKey);
-      else {
-        const lease = await frames.acquire(sourcesOf(s, [tf]), deadlineAt);
-        try {
-          const f = (lease.frames.get(tf) as { desc: FrameDesc }).desc, j = f.tickers.indexOf(ticker);
-          body = chartBars(ticker, tf as PatternTf, j < 0 ? undefined : materialize(f, j), fromKey);
-        } finally { lease.release() }
-      }
-      const json = Buffer.from(JSON.stringify(body));
-      return sendGzip(req, res, zlib.gzipSync(json), `"${crypto.createHash('sha256').update(json).digest('hex')}"`);
     }
     throw new HttpError(404, 'NOT_FOUND', 'No such route.');
   }
@@ -334,7 +307,7 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
     req.on('data', (c: Buffer) => { if (!keep || over) return; size += c.length; if (size > L.max_request_bytes) { over = true; parts.length = 0 } else parts.push(c) });
     req.on('end', () => {
       if (over) return failed(refuse('REQUEST_TOO_LARGE', `The request has more than ${L.max_request_bytes} bytes.`, 'body', { limit: 'request_bytes', allowed: L.max_request_bytes }));
-      route(req, res, path, keep && parts.length ? Buffer.concat(parts) : null, performance.now()).catch(failed);
+      route(req, res, path, keep && parts.length ? Buffer.concat(parts) : null).catch(failed);
     });
     req.on('error', () => res.destroy());
   });

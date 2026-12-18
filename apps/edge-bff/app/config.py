@@ -204,12 +204,11 @@ class Settings:
     broker_pnl_worker_key: str = field(default='', repr=False)
     # EXEC-TERMINAL-ALERTS A4 (apps/edge-bff/alerts/CONTRACT.md): the private alert-worker and its shared key (both empty =
     # alerts cannot be made: 503 ALERTS_NOT_READY); every ALERT_EXCHANGE_SECONDS edge-bff hands it this site's active
-    # alerts and collects their firings. EDGE_ALERT_EMAIL_BUDGET: the alert emails every account together may receive in a
-    # day (WIB), the shared guard below the Resend quota the sign-in codes and MFA also use (register UD337); a variable.
+    # alerts and collects their firings. No cap of alert emails for every account together (UD347 C, the user 2026-12-18):
+    # each person's daily limit is the plan's (terminal.alert_emails_day).
     alert_worker_url: str = ''
     alert_worker_key: str = field(default='', repr=False)
     alert_exchange_seconds: float = 10.0
-    alert_email_budget: int = 60
     # EXEC-CHART-PATTERNS CP55 B, CP56, CP57 (the user 2026-12-17; verification/pattern_scan/CONTRACT.md): the private
     # pattern-worker and its shared key (both empty = Pattern Scan is off: 503 PATTERN_SCAN_DISABLED); the hourly scan
     # (EDGE_PATTERN_SCAN_LOOP_ENABLED, default on; it runs only where the tab is served) and the port of a finished scan:
@@ -361,7 +360,6 @@ class Settings:
                 alert_worker_url=os.environ.get('ALERT_WORKER_URL', '').strip().rstrip('/'),
                 alert_worker_key=os.environ.get('ALERT_WORKER_KEY', ''),
                 alert_exchange_seconds=float(os.environ.get('ALERT_EXCHANGE_SECONDS', '10')),
-                alert_email_budget=int(os.environ.get('EDGE_ALERT_EMAIL_BUDGET', '60')),
                 pattern_worker_url=os.environ.get('PATTERN_WORKER_URL', '').strip().rstrip('/'),
                 pattern_worker_key=os.environ.get('PATTERN_WORKER_KEY', ''),
                 pattern_scan_loop_enabled=switch_of('EDGE_PATTERN_SCAN_LOOP_ENABLED', 'true'),
@@ -518,8 +516,6 @@ class Settings:
             raise ValueError(f'ALERT_WORKER_URL must use the Railway private alert-worker endpoint: it {problem}')
         if not 1 <= self.alert_exchange_seconds <= 300:
             raise ValueError('ALERT_EXCHANGE_SECONDS is from 1 to 300')
-        if self.alert_email_budget < 0:
-            raise ValueError('EDGE_ALERT_EMAIL_BUDGET is a whole number of at least 0 (0 = no alert email)')
         if bool(self.pattern_worker_url) != bool(self.pattern_worker_key):
             raise ValueError('PATTERN_WORKER_URL and PATTERN_WORKER_KEY are set together or not at all')
         if self.pattern_worker_key and len(self.pattern_worker_key) < 32:

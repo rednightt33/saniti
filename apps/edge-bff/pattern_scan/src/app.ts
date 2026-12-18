@@ -1,16 +1,20 @@
 /* EXEC-CHART-PATTERNS F3: the Pattern Scan page (mockup v8, locked by the user "Ok locked"; the user's go 2026-12-17: "Gas
    both."). The market is screened on demand for the chart patterns of the EDGE engine on the timeframes the viewer turns
-   on beside the Screen button (1h, 4h, 1D; 4h and 1D by default; Alt+S), with the detection profile of the settings
+   on beside the Screen button (15m, 1h, 4h, 1D; 1h, 4h and 1D by default, CP63; Alt+S), with the detection profile of the settings
    (Strict or Loose); the pattern-worker finds them, edge-bff stores and relays them (src/api.ts) and this page draws,
    filters and sorts them: the filters only hide what the screen found, no score anywhere (the only quality mark is
    Textbook, CP50).
    The page opens with the stored results of its default timeframes (CP56: the hourly scan's or an earlier screen's, kept
    by edge-bff), then a screen of them, which answers from those results while they are of the newest data, else scans
-   (the progress shows in the Screen button). */
+   (the progress shows in the Screen button).
+   Mockup v9 (the user 2026-12-18: "Go bangun semuanya"): a row clicked (or Enter on it) brings the chart into view when the
+   page has scrolled past it (PS-R6); Alt+R anywhere resets the chart's view (PS-R4); the Candles switch draws the chosen
+   pattern on another timeframe's candles (PS-R5); a count of the heatmap filters the table (PS-R9). */
 import { cachedBars, PatternScanError, runScan } from './api.ts';
 import { makeChart } from './chart.ts';
 import { makeHeat } from './heatmap.ts';
 import { logosArrived, wireLogos } from './logos.ts';
+import { poleStore } from './poles.ts';
 import { ALL_TYPES, defaultFilters, DIRS, esc, FAMS, keyLab, LIQ, match, NEAR, parseKey, dayLab, PATTERNS, PBY, pglyph, plural, QUAL, readRows, rowKey, sectorsOf, STAGES, STG, TFS, tfList, tfOrder, TGT, VOL, type Filters } from './model.ts';
 import { makeTable } from './table.ts';
 import type { PatternScanApi, Profile, Result, Row, Tf } from './types.ts';
@@ -21,16 +25,26 @@ export function start(api: PatternScanApi, root: HTMLElement) {
   const bars = cachedBars(api);
   const S = {
     result: null as Result | null, rows: [] as Row[], F: defaultFilters() as Filters, sel: null as string | null,
-    scope: new Set<Tf>(['4h', '1D']), profile: 'strict' as Profile, scanned: new Set<Tf>(), scannedProfile: 'strict' as Profile,
+    scope: new Set<Tf>(['1h', '4h', '1D']), profile: 'strict' as Profile, scanned: new Set<Tf>(), scannedProfile: 'strict' as Profile,
     busy: false, seq: 0, scanAt: null as Date | null, error: '' as string, chartFor: '' as string,
+    /** PS-R5: the timeframe of the candles drawn under the chosen row (null: its own), kept while that row stays chosen */
+    vtf: null as Tf | null, vtfFor: '' as string,
   };
 
   /* ---------- the parts ---------- */
-  const chart = makeChart({ host: $('cvw'), title: $('cT'), sub: $('cS'), open: $<HTMLButtonElement>('bOpen'), openT: $('bOpenT'), lg: $('lg'), ohlc: $('ohlc'), lv: $('lv'), mk: $('mk'), steps: $('steps'), msg: $('cMsg') });
+  const chart = makeChart({ host: $('cvw'), title: $('cT'), sub: $('cS'), open: $<HTMLButtonElement>('bOpen'), openT: $('bOpenT'), lg: $('lg'), ctf: $('cTf'), note: $('cnote'),
+    ohlc: $('ohlc'), lv: $('lv'), mk: $('mk'), steps: $('steps'), msg: $('cMsg'), menu: $('ctx') }, { toast: m => toast(m) }, poleStore());
   const table = makeTable($('tw'), $<HTMLTableElement>('t'), $('tSort'), $('tS'), $('tF'), {
-    select: (r, how) => { S.sel = rowKey(r); drawChart(r); if (how === 'click') { /* the row is under the pointer already */ } },
+    // PS-R6: a row clicked, or Enter on it, brings the chart into view; the arrow keys keep the page where it is
+    select: (r, how) => { S.sel = rowKey(r); drawChart(r); if (how !== 'key') revealChart() },
     sortChanged: () => {},
   });
+  /** PS-R6 (the user 2026-12-18: "Ketika kita mengklik jati, maka page automatically scroll ke atas"): the chart's card back in
+      view, 12 px under the top, when the page has scrolled past its top (a glide; at once with reduced motion) */
+  function revealChart() {
+    const b = ($('cvw').closest('.pn') as HTMLElement).getBoundingClientRect();
+    if (b.top < 0) scrollTo({ top: scrollY + b.top - 12, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
   const heat = makeHeat($('mxw'), $<HTMLTableElement>('mx'), $('mSort'), $<HTMLButtonElement>('mxAll'), {
     pick(types, tf, cell) {
       if (!types) { S.F.tf = 'all'; S.F.pats = ALL_TYPES(); heat.state.cell = null }
@@ -83,12 +97,21 @@ export function start(api: PatternScanApi, root: HTMLElement) {
   }
 
   /* ---------- drawing ---------- */
+  /* the chosen row: its own lines at once (chart.message with the row), its drawing once its bars are read; PS-R5: under the
+     Candles switch the bars of that timeframe too, and its own (the formation's length) */
   function drawChart(r: Row | null) {
-    if (!r) { S.chartFor = ''; chart.message(S.result ? 'No pattern matches these filters.' : S.error || 'Screening the market for chart patterns…'); return }
-    const k = rowKey(r); if (S.chartFor === k) return; S.chartFor = k;
-    chart.message(`Loading ${r.ticker}'s ${r.tf} bars…`, r);
-    bars(r.ticker, r.tf, r.t_start).then(b => { if (S.chartFor === k) chart.show(r, b) },
-      e => { if (S.chartFor === k) chart.message(e instanceof PatternScanError ? e.message : 'The bars could not be read. Try again in a minute.', r) });
+    if (!r) { S.chartFor = ''; S.vtf = null; S.vtfFor = ''; chart.message(S.result ? 'No pattern matches these filters.' : S.error || 'Screening the market for chart patterns…'); return }
+    const k0 = rowKey(r); if (S.vtfFor !== k0) { S.vtf = null; S.vtfFor = k0 }
+    const tf = S.vtf || r.tf, k = `${k0}|${tf}`; if (S.chartFor === k) return; S.chartFor = k;
+    chart.message(`Loading ${r.ticker}'s ${tf} bars…`, r, tf);
+    const own = bars(r.ticker, r.tf, r.t_start), view = tf === r.tf ? own : bars(r.ticker, tf, r.t_start);
+    Promise.all([view, own.catch(() => null)]).then(([b, o]) => { if (S.chartFor === k) chart.show(r, b, tf, o || (tf === r.tf ? b : { ...b, t: [] })) },
+      e => { if (S.chartFor === k) chart.message(e instanceof PatternScanError ? e.message : 'The bars could not be read. Try again in a minute.', r, tf) });
+  }
+  /** PS-R5: the Candles switch: the chosen row drawn on another timeframe's candles (its own again: the dot) */
+  function candlesOf(tf: Tf) {
+    const r = S.rows.find(x => rowKey(x) === S.sel); if (!r) return;
+    S.vtf = tf === r.tf ? null : tf; S.vtfFor = rowKey(r); drawChart(r);
   }
   function all(o: { keepScroll?: boolean } = {}) {
     controls();
@@ -160,6 +183,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
   /* ---------- events ---------- */
   document.addEventListener('click', e => {
     const b = (e.target as Element).closest('button') as HTMLButtonElement | null; if (!b || b.disabled) return;
+    if (b.dataset.ctf) { candlesOf(b.dataset.ctf as Tf); return }
     const sp = b.parentElement?.classList.contains('seg') ? b.parentElement.id : '';
     if (b.dataset.sc) { const k = b.dataset.sc as Tf; if (S.scope.has(k)) S.scope.delete(k); else S.scope.add(k); controls(); return }
     if (sp === 'pProf') { dlgProfile = b.dataset.v as Profile; profSeg(); return }
@@ -189,6 +213,8 @@ export function start(api: PatternScanApi, root: HTMLElement) {
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !$('fPat').hidden) { popOpen(false); $('fPatB').focus() }
     if (e.altKey && (e.code === 'KeyS' || e.key === 's' || e.key === 'S')) { e.preventDefault(); void screen() }
+    // PS-R4: Alt+R anywhere on the page gives the chart its default view (the menu's "Reset chart view")
+    if (e.altKey && (e.code === 'KeyR' || e.key === 'r' || e.key === 'R')) { e.preventDefault(); chart.resetView() }
   });
 
   let tT = 0;

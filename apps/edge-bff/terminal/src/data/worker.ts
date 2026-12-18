@@ -5,7 +5,8 @@
    120 s). The shapes match what live.ts built before on the main thread. */
 import type { BrokerRow } from './types';
 import { boardIndex, investorIndex, type FlowRows } from '../calc/flow';
-import { barKey, buckets, type Buckets, type Timeframe } from './timeframe';
+import { buckets, type Buckets, type Timeframe } from './timeframe';
+import { barRows, priceRows, type PriceRow } from '../../../shared/price-rows';
 import { fileCache, readVerified, type FileRef } from './rack';
 
 /** one file to read: its presigned URL and, from /bundle, the sha256 (the browser cache key) and size of its bytes
@@ -20,7 +21,8 @@ export interface WorkerJob { id: number; price: FileRef[]; broker: FileRef[]; ev
   priceFirst?: boolean }
 /** EXEC-TERMINAL-SPEED step 1: what each download cost, for ?perf=1 */
 export interface FileStat { name: string; ms: number; bytes: number; cached: boolean }
-export interface PriceRow { d: string; o: number; h: number; l: number; c: number; v: number | null }
+/* the price rows and their reading are shared with the other pages that draw candles (shared/price-rows.ts, CP70 B) */
+export { barRows, priceRows, type PriceRow };
 export interface WorkerCombo { broker: string; investor: string; board: string; gross: number; net: Float64Array }
 export type WorkerAnswer =
   | { id: number; type: 'price'; rows: PriceRow[]; bars?: PriceRow[] }
@@ -54,31 +56,6 @@ export async function download(file: string | FileRef): Promise<Columnar> {
     return JSON.parse(await new Response(stream).text());
   }
   return JSON.parse(new TextDecoder().decode(bytes));
-}
-
-/* price rows with four finite prices, oldest first */
-export function priceRows(docs: Columnar[]): PriceRow[] {
-  const out: PriceRow[] = [];
-  for (const doc of docs) {
-    const { d, o, h, l, c, v } = doc;
-    for (let k = 0; k < d.length; k++) {
-      if ([o[k], h[k], l[k], c[k]].every(Number.isFinite)) out.push({ d:d[k], o:o[k], h:h[k], l:l[k], c:c[k], v:v ? v[k] : null });
-    }
-  }
-  return out.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
-}
-
-/* EXEC-INTRADAY-FEATURES C3: intraday bars (columns t,o,h,l,c,v; t the bar's open in UTC seconds) as price rows keyed by
-   their open time on the exchange's clock (timeframe.ts barKey); the archive and the current period do not overlap */
-export function barRows(docs: Columnar[], offset: number): PriceRow[] {
-  const out: PriceRow[] = [];
-  for (const doc of docs) {
-    const { t, o, h, l, c, v } = doc;
-    for (let k = 0; k < t.length; k++) {
-      if ([o[k], h[k], l[k], c[k]].every(Number.isFinite)) out.push({ d:barKey(t[k], offset), o:o[k], h:h[k], l:l[k], c:c[k], v:v ? v[k] : null });
-    }
-  }
-  return out.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
 }
 
 const board = (m: string) => /nego/i.test(m) ? 'Nego' : /cash|tunai/i.test(m) ? 'Cash' : 'Regular';

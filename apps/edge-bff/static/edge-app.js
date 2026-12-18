@@ -446,9 +446,18 @@ addEventListener("message", e => {
     if (!frames.includes(e.source) || Edge.tabState(e.data?.route) === "absent" || !["terminal", "backtest", "screener", "radar", "overview", "sector", "corp_actions", "broker_pnl", "leaderboard", "watchlist", "alerts"].includes(e.data.route)) return;
     // WORKSPACE-TABS decision 3: a page asked from another page opens in a tab of its own (the tab already showing it,
     // else a new one, else the active tab when 8 are open); the Terminal on the ticker the page has just stored
-    if (wsInUse()) { workspace.link(e.data.route, e.data.route === "terminal" ? storedSymbol() : null); return; }
-    shellGo(e.data.route);
+    if (wsInUse()) workspace.link(e.data.route, e.data.route === "terminal" ? storedSymbol() : null);
+    else shellGo(e.data.route);
+    if (e.data.route === "terminal" && typeof e.data.tf === "string") terminalTf(e.data.tf);
 });
+/* ERRORS P-08: an open Terminal (the active tab's, or the Terminal page's) is asked for an interval; a Terminal opened now
+   reads it from storage (ml.tf) as it loads */
+function terminalTf(tf) {
+    setTimeout(() => {
+        const f = (wsInUse() ? workspace.activeFrame() : null) || document.querySelector(".terminal-page iframe.terminal-frame");
+        try { f?.contentWindow?.postMessage({ source:"edge", type:"tf", tf }, location.origin); } catch { /* not there */ }
+    }, 0);
+}
 function Shell({ route, go, children, chart = false, mobilePanelOpen = false, guest = false }) {
     const viewRecord = currentView;
     // track guest (decision 1 of 2026-11-19): the box the Terminal asks for when the principal does not hold a ticker, an
@@ -3312,7 +3321,10 @@ function App() {
 // account's firings as edge-bff wrote them); what each firing may send was decided there (the alert's choices, the
 // schedule: a muted one is logged and shown nowhere). The Alerts tab carries a red dot while a firing is unread.
 const alertNotices = (() => {
-    let source = null, unread = 0, ctx = null, shown = [];
+    let source = null, unread = 0, ctx = null, shown = [], retryMs = 3000, retryT = 0, lastId = "", voice = typeof navigator.locks === "undefined", soundAt = 0, noticeAt = 0;
+    /* ERRORS D-07: one open EDGE tab speaks (the sound, the browser notification): the one holding the Web Lock, the next
+       one when it closes; every tab still toasts. A browser without Web Locks lets every tab speak, as before. */
+    if (!voice) navigator.locks.request("edge-alert-voice", () => new Promise(() => { voice = true; })).catch(() => { voice = true; });
     const MAX_SHOWN = 3, box = document.createElement("div");
     box.className = "edge-alert-toasts"; box.setAttribute("aria-live", "polite"); box.setAttribute("role", "region"); box.setAttribute("aria-label", "Alert notifications");
     document.body.appendChild(box);
@@ -3335,17 +3347,22 @@ const alertNotices = (() => {
             else if (sound === "pop") tone(420, 0, 0.09, "triangle", 0.25);
         } catch { /* no audio here */ }
     }
+    const TOAST_ALARM = '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg>';
+    // the date of the data it read (edge-bff's words); a price alert reads the live prices, about 10 minutes behind
+    const dataLine = e => [e.data_words || `Fired ${WIB.format(new Date(e.fired_at))} WIB`, e.data_date ? "" : "~10 min delayed"].filter(Boolean).join(" · ");
     function openChart(e) {
         try { localStorage.setItem("ml.symbol", e.ticker); const tf = { "1D":"D", "1W":"W", "1M":"M" }[e.timeframe] || e.timeframe; if (tf) localStorage.setItem("ml.tf", tf); } catch { /* storage off */ }
         if (shellGo) shellGo("terminal");
+        const tfk = { "1D":"D", "1W":"W", "1M":"M" }[e.timeframe] || e.timeframe; if (tfk) terminalTf(tfk);
     }
     function paint() {
         const more = shown.length - MAX_SHOWN;
+        // UD343 (ALERTS_MOCKUP box 10): the ticker, interval and name, the message, the data it read (a price alert's ~10 min delay)
         box.innerHTML = shown.slice(-MAX_SHOWN).reverse().map(e => `<div class="edge-alert-toast" data-ev="${e.event_id}" role="status">
-            <div class="eat-top"><b>${esc(e.alert_name)}</b><span class="eat-t">${esc(e.ticker)} · ${esc(WIB.format(new Date(e.fired_at)))} WIB</span>
-            <button type="button" class="eat-x" data-x="${e.event_id}" aria-label="Close this notification">×</button></div>
-            <div class="eat-m">${esc(e.message)}</div>${e.data_words ? `<div class="eat-d">${esc(e.data_words)}</div>` : ""}
-            <div class="eat-a"><button type="button" data-open="${e.event_id}">Open chart</button><button type="button" data-log>Log</button></div></div>`).join("")
+            <span class="eat-ic" aria-hidden="true">${TOAST_ALARM}</span><div class="eat-top">${esc(e.ticker)}, ${esc(e.timeframe)} · ${esc(e.alert_name)}</div>
+            <button type="button" class="eat-x" data-x="${e.event_id}" aria-label="Close this notification">×</button>
+            <div class="eat-m">${esc(e.message)}</div>
+            <div class="eat-a"><span class="eat-d">${esc(dataLine(e))}</span><button type="button" data-open="${e.event_id}">Open chart</button></div></div>`).join("")
             + (more > 0 ? `<button type="button" class="edge-alert-more" data-log>+${more} more</button>` : "");
     }
     box.addEventListener("click", ev => {
@@ -3355,24 +3372,51 @@ const alertNotices = (() => {
         else if (t.hasAttribute("data-log")) { shown = []; paint(); if (shellGo) shellGo("alerts"); }
     });
     function fired(e) {
-        const sent = e.sent || {}, toast = sent.toast === "sent", browser = sent.browser === "sent";
+        const sent = e.sent || {}, fresh = !(Date.parse(e.fired_at) < Date.now() - 600000);
+        // ERRORS D2-08 (the re-check of 2026-12-18): a firing over 10 minutes old (a tab back after a sleep or a long
+        // disconnect) only counts in the dot; the Log shows it, no toast, sound or notification for it
+        const toast = fresh && sent.toast === "sent", browser = fresh && sent.browser === "sent";
         unread += 1; dot();
         if (toast) { shown.push(e); paint(); }
-        if (browser && typeof Notification !== "undefined" && Notification.permission === "granted" && (document.hidden || !document.hasFocus())) {
+        /* ERRORS D-08: the firings a tab gets after a long disconnect come at once: they toast (three shown, "+N more"), but
+           the sound plays at most once in three seconds and a browser notification at most once in five */
+        const t = Date.now(), notice = voice && t - noticeAt > 5000, sound = voice && t - soundAt > 3000;
+        if (notice && browser && typeof Notification !== "undefined" && Notification.permission === "granted" && (document.hidden || !document.hasFocus())) {
+            noticeAt = t;
             // ERRORS M847: the notice says the date of the data it read (the server's words, as the toast and the Log)
-            try { const n = new Notification(`${e.alert_name} · ${e.ticker}`, { body:e.data_words ? `${e.message}\n${e.data_words}` : e.message, tag:`edge-alert-${e.event_id}` }); n.onclick = () => { window.focus(); openChart(e); n.close(); }; } catch { /* the browser refused */ }
+            try { const n = new Notification(`${e.ticker}, ${e.timeframe} · ${e.alert_name}`, { body:`${e.message} · ${dataLine(e)}`, tag:`edge-alert-${e.event_id}` }); n.onclick = () => { window.focus(); openChart(e); n.close(); }; } catch { /* the browser refused */ }
         }
-        if ((toast || browser) && e.sound) play(e.sound);
+        if (sound && (toast || browser) && e.sound) { soundAt = t; play(e.sound); }
     }
     function start() {
         const on = !!Edge.auth && Edge.can("terminal.alerts");
-        if (!on) { if (source) { source.close(); source = null; } shown = []; paint(); unread = 0; dot(); return; }
+        // ERRORS D2-10: signed out, the tab forgets the firing it had reached (another account signs in from scratch)
+        if (!on) { clearTimeout(retryT); lastId = ""; if (source) { source.close(); source = null; } shown = []; paint(); unread = 0; dot(); return; }
         if (source) return;
-        source = new EventSource("/api/v1/alerts/stream", { withCredentials:true });
-        source.addEventListener("fired", m => { try { fired(JSON.parse(m.data)); } catch { /* a broken line is skipped */ } });
+        clearTimeout(retryT);
+        // a stream opened again goes on from the newest firing this tab knows (?last=, the id the stream gave it)
+        source = new EventSource("/api/v1/alerts/stream" + (lastId ? `?last=${encodeURIComponent(lastId)}` : ""), { withCredentials:true });
+        const keep = m => { if (m.lastEventId) lastId = m.lastEventId; };
+        source.addEventListener("fired", m => { keep(m); try { fired(JSON.parse(m.data)); } catch { /* a broken line is skipped */ } });
+        source.addEventListener("ping", keep);
+        source.addEventListener("open", () => { retryMs = 3000; });
+        /* ERRORS D-04: an answer that is not the stream (a 502 while edge-bff deploys) closes an EventSource for good: the tab
+           opens it again after 3 s, doubling to a minute while it fails, and reads the unread count once it is back */
+        source.onerror = () => {
+            if (!source || source.readyState !== EventSource.CLOSED) return;      // the browser reconnects by itself
+            source.close(); source = null;
+            retryT = setTimeout(() => { start(); }, retryMs);
+            retryMs = Math.min(60000, retryMs * 2);
+        };
         readUnread();
     }
     addEventListener("edge-auth", start);
+    // UD343 (ALERTS_MOCKUP box 8): the alert dialog's ▶ plays the chosen sound (a page's frame of this origin only)
+    addEventListener("message", e => {
+        if (e.origin !== location.origin || e.data?.type !== "edge-alert-sound" || !["chime", "bell", "pop"].includes(e.data.sound)) return;
+        if (![...document.querySelectorAll("iframe.terminal-frame")].some(f => f.contentWindow === e.source)) return;
+        play(e.data.sound);
+    });
     addEventListener("focus", () => { if (source) readUnread(); });
     setInterval(() => { if (source && document.visibilityState === "visible") readUnread(); }, 300000);
     // the Alerts page marked the log read: the dot follows on the next route change

@@ -17299,15 +17299,20 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD334 | (answered 2026-12-17: "7B": the Watchlist page takes live prices too) EXEC-TERMINAL-ALERTS, after UD327 A: live prices also on the Watchlist page, or the page stays on the daily close it was designed with (user 2026-11-16: "selight as possible") | 2026-12-17 in the chat with context | the Watchlist page's scope | before the alerts' execution plan |
   | UD335 | (answered 2026-12-17: "8A": all three) EXEC-TERMINAL-ALERTS, the mockups' unconfirmed small proposals: the last right panel opened is remembered; the panel's Log shows 30 days; the log is kept 90 days | 2026-12-17 in the chat with context | small design values | before the alerts' execution plan |
   | UD336 | (answered 2026-12-17: "1A" every alert counts, paused and stopped included; "3A" the tab shown with the Sign in / upgrade box; email: "Ok limit 20 per hari / orang - ensure ini sifatnya variable jadi bisa kita adjust. - ini berlaku di LIVE - di MAIN which untuk saya, tidak usah ada limit": 20 alert emails a person a day on the live site as a plan right, the admin unlimited, with the shared quota guard; the Resend plan for the guard is UD337) EXEC-TERMINAL-ALERTS, the details of UD324 the user did not name: whether the 25 alerts count only active ones or every alert (paused and stopped included); the email limit a day (proposal 100); what a visitor and a Free account see of the Alerts tab (hidden, or shown with the Sign in / upgrade box as the other modules) | 2026-12-17 in the chat with context | the alerts' plan rights migration | before the alerts merge into `main` |
-  | UD337 | (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS: which Resend plan EDGE uses (Free: 100 emails a day, 3,000 a month, no overage; Pro: 50,000 a month, no daily limit; not recorded in the repository, the key is not readable from a session): it sets the shared guard that stops alert emails before the quota sign-in codes and MFA also use | 2026-12-17 in the chat with context | the guard's value (the rest of the email design is decided) | before the alerts merge into `main` |
+  | UD337 | (still open; since UD347 C of 2026-12-18 there is no shared cap of alert emails to set from it: the plan's daily quota covers the sign-in codes, MFA and every person's alert emails together) (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS: which Resend plan EDGE uses (Free: 100 emails a day, 3,000 a month, no overage; Pro: 50,000 a month, no daily limit; not recorded in the repository, the key is not readable from a session): it sets the shared guard that stops alert emails before the quota sign-in codes and MFA also use | 2026-12-17 in the chat with context | the guard's value (the rest of the email design is decided) | before the alerts merge into `main` |
   | UD338 | (answered 2026-12-17: "Option B prime": as built, the three settings shown in names and on cards only where a smoothing line is read; the internal hashes of saved screens and backtest requests that use SMA, EMA, RSI, CCI or OBV change once, reviewed and recomputed) (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS A2: how the smoothing (MA and Smoothing BB, decision 4B) is added to SMA, EMA, RSI, CCI and OBV. Found while building: three new parameters on these released indicators make every reference to them state the new defaults, so every saved Screener screen that uses them gets a new definition hash (reviewed once again), the Terminal legend reads "RSI (14, close, SMA, 14, 2)" for every RSI (against 6A: charts look as today), and the Screener's RSI card shows three more settings. Options: A the parameters scoped to the smoothing lines (registry `of`; no ripple; about a day more), B as built (the ripple accepted), C the smoothing as the Terminal's own display settings, the alerts reading the grammar's `ma` and `zscore` transforms (released formulas unchanged; SMA and EMA smoothing only, bands on SMA) | 2026-12-17 in the chat with context | A2's smoothing (the I61 confirmed swings, the one-stock binding and the worker are not held) | before A6's dialog offers the smoothing lines |
   | UD339 | (answered 2026-12-17: "A Accept as is": the rail stays beside the panel, the chart 44 px narrower; look_check11 R5/R6 also find the chart above the window, a point counted only when the plot's canvas is under the pointer) (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS A6: with the right rail (44 px beside the Broker activity panel, as the right-panel mockup) the chart is 44 px narrower while the panel is open. On a 1152 px screen the Broker inventory window opened from the panel (720 px, placed left of the panel) now covers the whole chart plot beside it; before, a strip of about 44 px stayed free to its right (look_check11 R5 zoom and R6 dim at 1152 find no free chart point, synthetic data). The chart stays reachable above the window and the window moves. Options: A accept (the check also looks above the window), B open the panel's windows narrower on screens under 1200 px so a strip of chart stays beside them, C the rail over the panel's edge instead of beside it (the panel 44 px narrower inside) | 2026-12-17 in the chat with context | nothing (the branch); the two look_check11 steps stay red until answered | before M1 (the beta deploy) |
   | UD340 | (answered 2026-12-17: "A": the alert worker's own terminal-api service account; migration 20261217_012 applied, the key on terminal-api, the worker and the beta's two settings set, RAILWAY_CHANGELOG M1 part 2) (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS M1: the key the new alert-worker reads terminal-api with (price history files). Found while deploying: the workers read terminal-api with a service account of their own (EXEC-MU-RUNTIME T1; the user chose the same for the Broker P&L worker, UD132 "B: buat kunci khusus dulu"), which for alert-worker needs one new terminal account row (migration 20261217_012, expand-only) and a new secret variable on terminal-api (TERMINAL_SERVICE_KEY_ALERT_WORKER, which restarts terminal-api, about a minute: the beta's Terminal data and the shared workers' reads pause), neither named in the M1 question. Options: A own service account (as UD132), B the EDGE gateway key (no terminal-api change; the worker gets the gateway's wider access and its reads count on the gateway's account) | 2026-12-17 in the chat with context | the alert-worker service and the beta's ALERT_WORKER_URL / ALERT_WORKER_KEY (M1 steps 2 and 3) | now |
-  | UD341 | (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS, when alerts reach the live site: the user noted (2026-12-17) "alert ini akan juga nanti serve live site" and that the two sites read different terminal-apis (verified: the beta's edge-bff reads terminal-api, edge-bff-live reads terminal-api-live; backtest-worker, screener-worker and broker-pnl-worker still read terminal-api for both sites with their own keys, terminal-api-live holds no worker key, SY8 "pekerja menyusul"). The alert worker is built to serve both sites (each site's alerts apart, apps/alert-worker/src/sites.ts) and edge-bff already accepts an alert-worker-live for the live site (config.py backend_hosts). Options: A one alert-worker for both sites reading terminal-api, as the other workers today; B alert-worker-live of its own reading terminal-api-live (its own key there, a restart of terminal-api-live) | 2026-12-17 in the chat with context | nothing now (M1 is the beta only) | before alerts go to the live site (M2 or its release) |
+  | UD341 | (answered 2026-12-18: "A satu alert-worker untuk dua situs, membaca terminal-api, seperti worker lain sekarang": as built (apps/alert-worker/src/sites.ts); no alert-worker-live) (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS, when alerts reach the live site: the user noted (2026-12-17) "alert ini akan juga nanti serve live site" and that the two sites read different terminal-apis (verified: the beta's edge-bff reads terminal-api, edge-bff-live reads terminal-api-live; backtest-worker, screener-worker and broker-pnl-worker still read terminal-api for both sites with their own keys, terminal-api-live holds no worker key, SY8 "pekerja menyusul"). The alert worker is built to serve both sites (each site's alerts apart, apps/alert-worker/src/sites.ts) and edge-bff already accepts an alert-worker-live for the live site (config.py backend_hosts). Options: A one alert-worker for both sites reading terminal-api, as the other workers today; B alert-worker-live of its own reading terminal-api-live (its own key there, a restart of terminal-api-live) | 2026-12-17 in the chat with context | nothing now (M1 is the beta only) | before alerts go to the live site (M2 or its release) |
   | UD342 | (answered 2026-12-17: "Perbaiki semua 7": A, all seven fixed on the session branch; M846 as its fix, A: a right-click selects the drawing under the pointer; the beta deploy M3 with the user's go) (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS, the visual check of `main` against the first two mockups (the user 2026-12-17: "verify visually kondisi main dengan mockup yang pertama kali dibuat"; report `LAPORAN_VISUAL_ALERTS.html` sent in the chat): seven findings that differ from the approved mockups in what they do, not only in look, ERRORS M841-M847: M841 the Alerts page names a lab indicator's alert by its id (no lab build); M842 two rows labelled "Condition" in a drawing's dialog; M843 a drawing's value with four decimals; M844 the source choice cuts the output's name; M845 no alert on a line drawn on an indicator or Flow pane (box 5, approved, unbuilt) nor the pane settings follow-up; M846 a right-click on an unselected drawing offers no alert (options: A the right-click selects the drawing under the pointer, as TradingView; B keep: click first); M847 the toast and the browser notification do not say the date of the data the firing read. Options: A fix all seven (M846 as answered) on the session branch, checked with the look checks, then a beta deploy (M3) with the user's go; B fix some (which); C later | 2026-12-17 in the chat with context | the fixes of M841-M847 | before the alerts are released to the live site |
-  | UD343 | (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS, the same visual check: differences of look from the approved mockups that change no behaviour. Terminal dialog: browser selects without icons, descriptions under the triggers or end dates beside the expirations; the message a text field with {{code}} placeholders (the mockup: an "Edit message" screen with chips and example values); the notifications one compact row without descriptions or a sound preview, and the schedule in the Alerts page's settings for the whole account (the mockup: per alert); the alarm mark small with the browser's tooltip; the delete confirm without its second sentence; the indicator entry an alarm icon on the legend row (the mockup: an item of its "…" menu); the email plain paragraphs without its table and button; the toast dark. Alerts page: no "Broker data to …" pill; New alert without Alt+A; the line under a name its kind and series (the mockup: the condition in words); search on the right; browser selects; the admin's use "7 of 1000 alerts used" (UD324: the admin unlimited on the beta; 1000 is the code's ceiling); the Log's unread mark a red bar (the mockup: a blue dot, unread names bold), its bar times raw ("1h bar of 2026-12-17 11:00"), its channels in words, no log search; the row menu without its title and icons; the empty state's main button New alert (the mockup: Open Terminal). Options: A follow the mockup in every item; B keep as built; C per item (which) | 2026-12-17 in the chat with context | the look of the dialog, the toast, the email and the Alerts page | before the alerts are released to the live site |
-  | UD344 | (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS, ERRORS M845's open part: a line drawn on the **Flow Timeline** (the panel under the chart: net buy and sell per day of the chosen brokers, boards and investor type, and its cumulative line) offers no alert, because no series of it exists that the alert worker can compute (the worker computes the registry's indicators and Flow indicators; the Flow Timeline is drawn by the Terminal itself, app/flow.ts). Lines on the indicator panes, FL34 included (the user's example), have alerts since `f98e69cf`. Options: A make the Flow Timeline's series computable by the worker (its net and cumulative for the timeline's filters, a new Flow series with the look-ahead gate) so its lines get alerts; B keep the Flow Timeline without alerts (draw the same line on a Flow indicator pane instead) | 2026-12-17 in the chat with context | alerts on Flow Timeline lines | before the alerts are released to the live site |
+  | UD343 | (answered 2026-12-17: "UD343 ikuti mockup untuk semua item": A, every item follows the mockups; the Message item already built in M3, M850) (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS, the same visual check: differences of look from the approved mockups that change no behaviour. Terminal dialog: browser selects without icons, descriptions under the triggers or end dates beside the expirations; the message a text field with {{code}} placeholders (the mockup: an "Edit message" screen with chips and example values); the notifications one compact row without descriptions or a sound preview, and the schedule in the Alerts page's settings for the whole account (the mockup: per alert); the alarm mark small with the browser's tooltip; the delete confirm without its second sentence; the indicator entry an alarm icon on the legend row (the mockup: an item of its "…" menu); the email plain paragraphs without its table and button; the toast dark. Alerts page: no "Broker data to …" pill; New alert without Alt+A; the line under a name its kind and series (the mockup: the condition in words); search on the right; browser selects; the admin's use "7 of 1000 alerts used" (UD324: the admin unlimited on the beta; 1000 is the code's ceiling); the Log's unread mark a red bar (the mockup: a blue dot, unread names bold), its bar times raw ("1h bar of 2026-12-17 11:00"), its channels in words, no log search; the row menu without its title and icons; the empty state's main button New alert (the mockup: Open Terminal). Options: A follow the mockup in every item; B keep as built; C per item (which) | 2026-12-17 in the chat with context | the look of the dialog, the toast, the email and the Alerts page | before the alerts are released to the live site |
+  | UD344 | (answered 2026-12-18: "B Flow Timeline tetap tanpa alert; gambar garisnya di panel indikator Flow saja.": as built; nothing to change) (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS, ERRORS M845's open part: a line drawn on the **Flow Timeline** (the panel under the chart: net buy and sell per day of the chosen brokers, boards and investor type, and its cumulative line) offers no alert, because no series of it exists that the alert worker can compute (the worker computes the registry's indicators and Flow indicators; the Flow Timeline is drawn by the Terminal itself, app/flow.ts). Lines on the indicator panes, FL34 included (the user's example), have alerts since `f98e69cf`. Options: A make the Flow Timeline's series computable by the worker (its net and cumulative for the timeline's filters, a new Flow series with the look-ahead gate) so its lines get alerts; B keep the Flow Timeline without alerts (draw the same line on a Flow indicator pane instead) | 2026-12-17 in the chat with context | alerts on Flow Timeline lines | before the alerts are released to the live site |
   | UD345 | (answered 2026-12-17: "A": both fixes built now and deployed to the beta with the seven fixes in M3; the Message item of UD343 answered by it) (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS, the user's two findings on the visual check's pictures (2026-12-17: "di alert box masih ada tulisan {{}}? kemudian icon jamnya tidak fully center di dalam lingkaran?", recorded as slop: ERRORS M850, M851, KNOWN_SLOP KS-35, KS-34; the rule written as UI_TABLES_LAYOUT.md L8). The fixes, not built: M851 `padding:0` on the Terminal's alarm mark (3 px off) and the shell's Monitor glyph moved to its middle (1.4 px off), each with a look-check step; M850 the alert dialog's message in words with example values and its "Edit message" editor with chips named in words (ALERTS_MOCKUP box 7; the Message item of UD343). Options: A build both now and deploy them with the seven fixes in M3; B M851 now, M850 with UD343's answer; C later | 2026-12-17 in the chat with context | the two fixes and the M3 deploy's content | before the M3 deploy |
+  | UD346 | (answered 2026-12-18: "B": a once alert is spent only when something reached the person; built in `8bcc161f`) (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS, ERRORS M909 D-05 (checker D of the 21-item check): an alert set to **Once only** fires once and then stops. When it fires outside its notification schedule (for example at night with the schedule "Market hours") or when the person's emails of the day are used up, the firing is written in the Log as "Muted" or "Email not sent" and the alert stops anyway: the person got nothing and the alert is spent. Options: A keep as now (it fired, the Log keeps it: the schedule decides only what is sent); B a once alert is spent only when something reached the person (a toast, a browser notification or an email went), else it keeps reading | 2026-12-17 in the chat with context | when a once alert stops | before the alerts are released to the live site |
+  | UD347 | (answered 2026-12-18: "C": no shared cap, only the per-person limit; built in `8bcc161f`) (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS, ERRORS M909 D-09: the alert emails of **all people together** are capped at 60 a day (the variable EDGE_ALERT_EMAIL_BUDGET, the cost guard of the email service), while one Paid person may get 20 a day (the user's "limit 20 per hari / orang"). Four Paid people at their limit use it up and the rest get no email that day ("Email not sent: daily limit" in the Log). Options: A raise the shared cap (a number the user names, to fit the email plan, UD337 Resend); B keep 60 while there are few accounts and raise it at the launch; C no shared cap, only the per-person limit | 2026-12-17 in the chat with context | the shared email cap | before the alerts are released to the live site |
+  | UD348 | (answered 2026-12-18: "C: berhenti di ujung kanan, dan dialog menyebutkannya"; built in `9f841541` with the go "Jalankan semuanya") (asked 2026-12-18 with context) EXEC-TERMINAL-ALERTS, ERRORS M914 E2-07 (re-check agents_20261218-alerts-r1): an alert on a **Long or Short Position** drawing (its target and stop lines) keeps reading the levels after the box's drawn right edge, while the code's comment says a position's level ends where it is drawn to. Options: A the alert stops reading at the drawn right edge (nothing fires after it); B it reads the levels forever (as a horizontal line); C it ends at the right edge and the dialog says so | 2026-12-18 in the chat with context | the position alert's end (E2-07 open) | before the alerts are released to the live site |
+  | UD349 | (answered 2026-12-18: "A: Alt+A membuka alert garis yang sedang dipilih, dan chip-nya ditampilkan"; built in `9f841541` with the go "Jalankan semuanya") (asked 2026-12-18 with context) EXEC-TERMINAL-ALERTS, ERRORS M911 (the side-by-side pictures of 2026-12-18, box 1): the mockup shows the shortcut chip "Alt + A" beside "Add alert on trend line…" in a line's right-click menu; today Alt+A opens a new alert on the chart (Price), not on the line chosen, so the chip is not drawn. Options: A Alt+A opens the alert of the line chosen when one is chosen (else the chart's), and the chip is drawn; B no chip, Alt+A stays the chart's | 2026-12-18 in the chat with context | the chip and Alt+A on a chosen line | before the next deploy of the Terminal's alert work |
+  | UD350 | (answered 2026-12-18: "A tanpa panah": the head keeps the chart's symbol without a chevron, as built; nothing to change) (asked 2026-12-18 with context) EXEC-TERMINAL-ALERTS, ERRORS M911 (box 2): the mockup draws a chevron after the symbol in the dialog's head ("BBCA, 15m ⌄"), which suggests the symbol can be changed there; the build shows the symbol without a chevron. Options: A no chevron (the alert is made on the chart's symbol; to change it, change the chart); B a chevron that opens the symbol search and makes the alert on another symbol (its drawings and indicators are then not offered) | 2026-12-18 in the chat with context | the head's symbol chevron | before the next deploy of the Terminal's alert work |
   | UD400 | (answered 2026-12-17: "1B": only a period picked with Alt+B leaves the view; the period buttons keep framing the new period as today) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF3: on the Broker P&L chart a period picked with Alt+B no longer moves the view; should the period buttons (20D, 1M, 3M, 6M, YTD, Custom) also leave the view where it is (A, recommended: the view moves only when the person zooms or presses Reset zoom, which frames the period), or only Alt+B (B: the buttons still frame the new period's last 63 sessions as today) | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
   | UD401 | (answered 2026-12-17: "2A": one fixed colour per sector everywhere, five new colours added to the design system (shown to the user before the build)) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF8/RF13: how a sector keeps its colour (today the Cumulative return card colours by the sector's place among the sectors turned on, the windows by the order a sector was added, the chosen one black): A, recommended, one fixed colour per sector everywhere (card, windows, legends, tables; the design system's six chart colours plus five new ones for the eleven sectors); B, the colour a sector takes when it is turned on is kept until it is turned off | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
   | UD402 | (answered 2026-12-17: "3A - benar, tapi garis 4 warna maksimal tidak dipakai": the click model as asked, no limit on the coloured lines in the Sector windows) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF13: the click model of the Sector windows' tables (Cumulative return Period statistics, Relative strength, Stocks and the other windows with the click/Ctrl chooser): a click highlights the sector (adds its line in its colour if absent, the other lines muted) and makes it the sector of the stock table; Ctrl/Cmd+click adds or removes another highlighted sector; a second click on a highlighted sector or Esc clears; the legend chip's x removes a line. Confirm, and whether the limit of four coloured lines (design system) stays | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
@@ -17360,6 +17365,9 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD449 | (asked 2026-12-18 with context) Sector Analysis, the Rotation map window opened from a card with several highlighted sectors (pre-existing): the window draws only its table's sector large; the others come in faded (xv.ts pickOf seeds from the locked sector only); since UD433 both draw chosen sectors in their sector colour, so the difference shows more. Options: A keep; B the window opens with every sector the card highlights chosen | 2026-12-18 in the chat with context | what the window shows when opened from a multi-highlight card | before the live release |
   | UD450 | (asked 2026-12-18 with context) Sector Analysis, Rotation tab (pre-existing, KNOWN SLOP probe at laptop widths): the Rotation detail table ends 5-18 px into a row (its foot fades as a 'more below' cue), and the Rotation map and Rotation direction card heads break onto a second line starting at another edge at 1,216-1,312 px. Also noticed on Broker P&L: at 390 px the Behaviour and Accumulation switches break inside, at 360 px the inventory list's Avg column is 29 px past the screen, with 849 stocks at 1504 px one legend chip cut by 2 px; and the Weakening quadrant hue differs between the Rotation card (#f5a623) and window (#d9890e). Options: A leave as they are; B fix them in the next refine round | 2026-12-18 in the chat with context | small pre-existing layout defects | the next refine round |
   | UD451 | (asked 2026-12-18 with context) EXEC-TERMINAL-ALERTS decision 1 was "semua alert"; the alert-worker computes with the Screener's formulas (3A), which leave out what is drawn in the Terminal only: I68 Chart Patterns (CP55 B), FL49 Daily Quadrant, FL50 Rotation, FL34's STD band lines, FL55/FL56's zero line, and FL31 (its insider data is not published to the worker). After ERRORS M893 the alert dialog no longer offers them (before, it offered some and the Save failed). Options: A keep them without alerts; B build alerts for some: chart patterns through the Pattern Scan event port (CP57), FL34's band through outputs the worker already reads (value above, below or outside the band), FL49, FL50 and FL31 by bringing them to the worker | 2026-12-18 in the chat with context | alerts on Terminal-only indicators | none; when the user wants those alerts |
+  | UD452 | (answered 2026-12-18: "Fix all a-d mockup": every visual difference fixed, and (a)-(d) as the mockup) (asked 2026-12-18 with context and side-by-side pictures) ERRORS M923: the re-check of the agreed mockups at the user's question found differences M899's check missed. Visual ones (proposed: made as the mockup): the board choice 28 px (mockup 24), the line and chart panes inset from the window's sides, the Add list's grey dash for a broker not on the chart, its cut last row and width, the Add and EDGE pick notes' words, the FA5 box's two dividers. Parts the builder changed for a reason (the user picks mockup or build): (a) the board choice offers Nego and Cash too; (b) the foot note says "lots" or "value" by the switch and "the line's" (Split lines), plus "The close is the daily close of each session."; (c) "Added" greyed where that side is drawn; (d) the FA5 box keeps the chart's height and scrolls with Split on. Also M924 (Leaderboard p1 1D figure cut at 1440 px): fix proposed | 2026-12-18 in the chat with context | the window and box 1:1 with the mockups; a beta deploy of the fixes | before the live release of FA5/FA6/RF15 |
+  | UD453 | (asked 2026-12-18 with context) ERRORS M923, UD452 follow-up: the FA6 mockup's Add list draws every broker with its own colour; EDGE gives a broker its colour only when a list first holds it (the user's R4, 2026-12-15: "warna legend tidak konsisten. Dan mengikuti jumlah broker"), so a broker not on the chart has no colour yet and the build draws a grey dash. Options: A keep the grey dash (no colour until added, R4 as is); B show on each row the colour that broker would take if added now (the same next free colour on most rows); C a fixed colour per broker everywhere (changes R4) | 2026-12-18 in the chat with context | the Add list's dashes | before the live release of FA6 |
+  | UD454 | (asked 2026-12-18 with context) ERRORS M925: the screener-worker has not slept since 2026-12-16 16:14 UTC and holds about 1.5 GB around the clock while idle (CPU near zero, no request, its poll paused); telegram-monitor the same since 12-16 17:28. Verified: a caller from the host's gateway, not a service of the project, opens a connection every 30 seconds since 12-17 12:57, and the answer is outbound traffic, which keeps Railway from putting it to sleep; nothing of ours changed at the switch. Not known: who the caller is, and what kept the deployment of 12-16 16:14 awake without any traffic. Options: A ask Railway support (a support thread only with the user's yes), B a daily watch that names every service set to sleep that has not slept (derived from `sleepApplication`), C the worker lets go of its data after an idle time and loads it again at the next request (about 60-75 s, as a wake does today), D nothing now. Holds back: the memory cost of the screener-worker and telegram-monitor. Needed: when the user chooses. |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -17444,6 +17452,15 @@ Order of the services (CONTRACT 17, rollback floors):
   | CP59 | (recorded 2026-12-17 in `889c9960`: apps/pattern-worker/README.md) (answered 2026-12-17: "Setuju CP58 sampai CP61" = A, the screener-worker's terminal-api key for now) EXEC-CHART-PATTERNS CP55 B: which terminal-api key the pattern worker reads the market data with (asked 2026-12-17). Facts: terminal-api gives each worker its own service account; one for the pattern worker needs a terminal-api change (whole-market reads), a migration row, a new secret and a redeploy of terminal-api, which also serves the live site; reusing the screener-worker's key works at once but its reads are logged under the screener-worker's name. Options: A reuse the screener-worker's key now, its own account later; B its own account now. Proposed: A. Holds back: the first deploy of the pattern worker. Needed: before that deploy. |
   | CP60 | (built 2026-12-17 in `889c9960`, not deployed) (answered 2026-12-17: "Setuju CP58 sampai CP61" = B, a stored result keyed by the engine version too) EXEC-CHART-PATTERNS CP56: a stored result after a new pattern engine (asked 2026-12-17). Facts: a stored result counts as fresh while the data is unchanged, so after a deploy of a changed engine the old patterns stay until the next data change (within the hour on a trading day). Options: A accept; B a result keyed by the engine version too, so a changed engine scans again at once (one more scan of each timeframe per engine deploy). Proposed: B (the page then never shows patterns of an older engine). Holds back: nothing now. Needed: before the first engine change after release. |
   | CP61 | (recorded 2026-12-17 in `889c9960`: LIVE_PROMOTION.md section 1a; the SHARED entry at the release) (answered 2026-12-17: "Setuju CP58 sampai CP61" = A, one shared worker as the screener-worker) EXEC-CHART-PATTERNS CP55 B: the pattern worker and the live site (asked 2026-12-17). Facts: while Pattern Scan is lab only the beta uses the worker; when it is released the live site's edge-bff would call a worker that deploys from `main`, not from `live` (scripts/live_branch_services.py lists which services are shared). Options: A one shared worker, listed "shared" as the screener-worker is; B a live copy of the worker deploying from `live`. Proposed: A, as the other workers. Holds back: the release of Pattern Scan. Needed: at its release. |
+  | CP62 | (answered 2026-12-18: "1A; 2B: disimpan per akun ... dengan rese to EDGE target; 3B: hanya garis target di chart"; built in `28caba93`, not deployed) EXEC-CHART-PATTERNS PS-R2: the pole start of a flag, pennant or tight flag dragged to a candle's low or high before the pole's top, kept per account, only the target line changes | 2026-12-18 with context | — | — |
+  | CP63 | (answered 2026-12-18: "15" and "1h dinyalakan secara bawaan"; built in `c21899b4`, `28caba93`; migration `20261218_020` not applied) PS-R3: 15m added, off by default; 1h on | 2026-12-18 with context | — | — |
+  | CP64 | (answered 2026-12-18: "Pattern Scan saja"; built in `28caba93`) PS-R4: no Reset zoom control on the Pattern Scan chart, a right-click menu instead | 2026-12-18 with context | — | — |
+  | CP65 | (answered 2026-12-18; built in `28caba93`) PS-R5: the Candles 15m/1h/4h/1D switch draws the chosen pattern on another timeframe's candles | 2026-12-18 with context | — | — |
+  | CP67 | (answered 2026-12-18: "tetap pisah nggak apa-apa. Ganti confirmed dengan \"In play\""; built in `28caba93`) PS-R10 | 2026-12-18 with context | — | — |
+  | CP68 | (answered 2026-12-18: A "Ok", "No, terminal juga tetap hide it"; built in `84397f50`) PS-R8: no tight flag on bars under one hour, in the engine (the Terminal too) | 2026-12-18 with context | — | — |
+  | CP69 | (answered 2026-12-18: A "betul", B "betul"; built in `84397f50`, `28caba93`) pole targets at 0.8 x the pole: flag, pennant, tight flag, continuation, RBR, DBD; the page's own target too | 2026-12-18 with context | — | — |
+  | CP70 | (answered 2026-12-18: "B"; built in `28caba93`) the Pattern Scan chart's candles from the published files through terminal-api `/bundle`; the worker only scans | 2026-12-18 with context | — | — |
+  | CP71 | (asked 2026-12-18 with context) EXEC-CHART-PATTERNS, a latent gap (rule 7): the stored Pattern Scan results are kept by chartpatterns `ENGINE_VERSION`, a text raised by hand (`cp-0.2.0`); an engine change that forgets the raise leaves the old scans counted as fresh until the data changes. Derive the identity from a hash of the engine's files and profiles (as the Backtest's `engine_version`), or keep the hand raise with CHART_PATTERNS.md step 8 | 2026-12-18 with context | nothing now | before the next engine change |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
@@ -24466,6 +24483,208 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
         `2ea6301c` → `5b6ab40d`, edge-bff `26051504` SUCCESS; scan per jam pertama selesai (1D, 4h, 1h Strict). Terbuka:
         Settings worker (healthcheck, restart, sleep, 2 GB) oleh user; `railway config pull` sesudahnya; cek halaman
         sebagai admin; uji ulang (izin user).
+      - Worker tidur dan biaya (user 2026-12-18: "Nanti sekalian juga dicek ya apakah ada worker yang serverless
+        enable-nya masih belum dicentang ... perlu dicek dibuat mekanisme untuk menidurkan workernya mengontrol cost tapi
+        jangan sacrifice kecepatan scan"). Dicek dari Railway (pengaturan dan pemakaian 7 hari): worker data berat sudah
+        tidur semua; yang tetap menyala punya alasan (database, situs, terminal-api, harga live, alert-worker,
+        web-governor keputusan EXEC-U4, audit-store dan pgweb tidak bisa tidur); belum dicek alasannya: market-ai-orc,
+        market-sql-governor, feature-01-worker, feature-04-worker, DB2, Postgres-E8GM, orc-test-runner (±0,43 GB rata-rata).
+        Usulan membangunkan worker saat halaman dibuka; pertanyaan: Pattern Scan saja atau juga Screener dan Backtest.
+        **Jawaban user 2026-12-18: "Pattern Scan saja".** Dibangun `462cd848`: `GET /stored` membangunkan pattern-worker
+        (`GET /ready`, paling sering sekali semenit, `wake.Warmer`); grafik dan polling scan menunggu worker yang sedang
+        menyala (503 `SCREENER_NOT_READY`, `shared/warming.ts`, maksimal 2 menit). Diuji penulisnya saja (RECHECK
+        `feature/chart-patterns-worker-wake`). Belum di `main`.
+    - **Penyempurnaan halaman Pattern Scan (gathering, user 2026-12-18; dibangun sekaligus hanya atas perintah user,
+      sebelum uji ulang oleh agen lain).** Kata user: "Pertama kali kita mengklik sebuah ticker ... kita harus men-zoom
+      out. Sampai kita bisa melihat ... poll awalnya. Ideally, ketika user mengklik ... yang tampil adalah seperti
+      screenshot nomor 2"; "Saat ini kan penentuan poll masih berdasarkan algo. Saya mau dibuatkan fitur ini di fitur
+      front end aja ya. Yang user bisa mendefine target price-nya ... user bisa mengklik bagian poll ... kemudian dia bisa
+      adjust where the poll. Start"; "saya cek belum ada time frame 15 menit, 1 jam, dan lain sebagainya ... menambahkan
+      pattern-pattern pada timeframe ini dengan pakai mesin typescript yang sama"; "di fill ada tulisan reset zoom. Ini
+      tidak perlu ada. Fungsi reset zoom kita bisa pindahkan dengan cara mengklik area chart, klik kanan, dan akan muncul
+      pop-up tulisan reset chart view".
+      - **PS-R1 tampilan awal memuat seluruh pola.** Akar (terverifikasi, kode): `pattern_scan/src/model.ts` `homeY`
+        mengambil harga hanya dari separuh kedua tiang ke kanan dan melewatkan garis tiang (`l.role !== 'pole'`), jadi
+        titik awal tiang (P0) di luar sumbu harga. Kelas: setiap pola yang dibuka tiang atau leg (bendera, pennant, pola
+        `leg_start`). Perbaikan: sumbu harga awal memuat semua titik pola (P0 termasuk). Jelas, tanpa pertanyaan.
+      - **PS-R2 target dari tiang yang digeser user** (hanya di halaman). Pertanyaan CP62.
+      - **PS-R3 timeframe tambahan.** Fakta: halaman sudah punya 1h (tombol di samping Screen, mati secara bawaan; bawaan
+        4h dan 1D, `app.ts`); database punya bar 5m, 15m, 1h, 4h, dan publisher menulis berkas `intraday-{tf}` per
+        timeframe; pattern-worker dan screener-worker baru memuat 4h dan 1h. Pertanyaan CP63.
+      - **PS-R4 tombol Reset zoom diganti menu klik kanan "Reset chart view"** (seperti Terminal, `drawings.ts`, Alt+R).
+        Tombol yang sama ada di Overview, Sector, Broker P&L dan jendela Terminal (`shared/chart-zoom.ts`); aturan
+        `CHART_INTERACTIONS.md` menyebut kontrol reset. Pertanyaan CP64.
+      - **Jawaban user 2026-12-18** (verbatim): "1A (rekomendasi): hanya pola bertiang (bendera, tight flag, pennant).
+        Titik awal tiang menempel ke low candle (pola naik) atau high candle (pola turun)."; "2B: disimpan per akun dan
+        muncul lagi di kunjungan berikutnya. Butuh penyimpanan baru. dengan rese to EDGE target"; "3B: hanya garis target
+        di chart."; "C: A atau B, di tambah 1h dinyalakan secara bawaan."; "Kemudian di bagian chart, bisa ditambahkan
+        opsi untuk memilih time frame in terms of how we display the chart?"; "Dan tadi kita sudah sempat backtest dll -
+        apa pattern yang kita agree untuk ini nanti di kasih "skor" - yang saya tahu potentially bullish TIGHT flag? what
+        else".
+        - CP62 diputuskan: 1A, 2B (dengan "Reset to EDGE target"), 3B. Koreksi agen: penyimpanan per akun sudah ada
+          (`app/preferences.py`, `edge_bff.user_preferences`, kunci sinkron registry `shared/edge-session.ts` STORAGE,
+          64 KB per kunci), jadi tidak perlu tabel baru; satu kunci peta pola → titik awal tiang, kunci pola dari id mesin
+          (tipe dan tanggal titiknya, stabil antar-scan).
+        - CP63: 1h menyala secara bawaan (diputuskan); 15m saja (A) atau 15m dan 5m (B) ditanyakan lagi.
+        - CP64 belum dijawab, ditanyakan lagi.
+        - **PS-R5 pilihan timeframe tampilan chart** (baru): arti ditanyakan sebagai CP65.
+        - Skor: jawaban dari catatan (CP50 A "Ok locked": tanpa skor, hanya Textbook; uji akhir
+          `verification/chart_patterns/reports/final_test.md`); keputusan lanjutan ditanyakan sebagai CP66.
+      - **Jawaban user 2026-12-18 (kedua)** (verbatim): CP64 "Pattern Scan saja"; CP65 "Bukan misalkan tampilan pada
+        screenshot satu terlampir. Ini adalah tampilan 1 D. Tapi kita bisa men-switch timeframe 15 menit untuk melihat
+        detail dari pattern yang terbentuk 1D"; CP63 "15"; "Kemudian untuk titik invalidation, biasa itu di titik mana ya?
+        Untuk setiap pattern-patternnya?"; "Another fitur adalah misalkan kita sudah scroll down ke titik 2 terlampir.
+        Saya mau ditambahkan kayak semacam page interaction. Ketika kita mengklik jati, maka page automatically scroll ke
+        atas. Jadi user tidak perlu scroll up untuk melihat chartnya."
+        - CP63 diputuskan: 15m ditambahkan (mesin yang sama; worker memuat berkas `intraday-15m`; scan per jam ikut 15m)
+          dan 1h menyala secara bawaan.
+        - CP64 diputuskan: hanya di Pattern Scan: tombol Reset zoom hilang; klik kanan di chart membuka menu "Reset chart
+          view" (Alt+R) dan "Reset to EDGE target"; tekan lama di layar sentuh membuka menu yang sama; double-click sumbu
+          tetap.
+        - CP65 diputuskan: pilihan timeframe di chart (15m, 1h, 4h, 1D) mengganti candle yang digambar; pola yang dipilih
+          tetap digambar menurut tanggal dan jamnya (pola 1D dilihat detailnya di 15m). Batas: berkas intraday memuat 1.500
+          bar terakhir (15m ±79 sesi), jadi pola yang lebih tua dari itu tidak punya candle 15m: chart mengatakannya.
+        - **PS-R6** (baru): klik baris tabel (atau Enter) menggulir halaman ke chart bila chart di luar layar.
+        - Invalidation per pola dijawab dari mesin (`chartpatterns/src`, dibekukan saat breakout; pola turun dicerminkan,
+          titik tinggi menggantikan titik rendah): flag dan pennant = low terendah salurannya; tight flag = low pullback;
+          continuation (wave) = low koreksi; Rally-Base-Rally = low base; Drop-Base-Rally = low leg turunnya;
+          segitiga, rectangle, wedge = yang lebih rendah dari low terakhir dan garis bawah di bar breakout; cup = low
+          handle; double/triple bottom dan inverse head & shoulders = dasar terakhir (bahu kanan); resistance breakout =
+          garis bawah kotak.
+        - CP66 (skor) belum dijawab: tetap seperti CP50 (tanpa skor, hanya Textbook) sampai user memutuskan.
+        - Daftar bangun lengkap (dibangun sekaligus atas perintah user): PS-R1, PS-R2 (CP62 1A 2B 3B), PS-R3 (CP63),
+          PS-R4 (CP64), PS-R5 (CP65), PS-R6.
+      - Mockup v9 (user 2026-12-18: "Coba kirimkan dulu mockup-nya lagi on top of the current mockup. Take into account my
+        above ask."): `verification/pattern_scan/mockup_v9.html`, v8 dengan PS-R1 sampai PS-R6 (data contoh). Diperiksa di
+        Chromium: 1440, 390 px dan tema gelap tanpa geser ke samping dan tanpa error; tampilan awal memuat tiang; seret titik
+        awal tiang (menempel ke low/high candle, garis "Your target" ikut, tersimpan; di mockup: browser ini); menu klik
+        kanan "Reset chart view" (Alt+R) dan "Reset to EDGE target"; pilihan candle 15m/1h/4h/1D dengan catatan bila data
+        15m tidak menjangkau awal pola; klik baris menggulir ke chart (posisi chart 11,5 px dari atas sesudah klik). Menunggu
+        tanggapan user sebelum dibangun.
+      - Tanggapan user 2026-12-18 (verbatim, dengan tiga tangkapan layar TINS Double Bottom 4h di beta): "Semua sudah oke, tapi
+        jadi masalah adalah kalau kita klik pertama kali tickernya. Secara spesifik, posisi zoom in and zoom out-nya. Mungkin
+        kamu perlu mainin di y-axis-nya supaya lebih tight kali ya. Jadi jarak antara padding atas dan padding bawah ada. Di
+        area chart ya. Ia memberikan space bagi user untuk melihat, tidak terlalu zoom in."
+        - **PS-R7 sumbu harga tampilan awal** (baru). Akar (terverifikasi, kode): `homeY` hanya memakai harga formasi
+          (v8: dari separuh kedua tiang; v9: dari titik pertama pola), bukan semua candle di jendela tanggal awal (`homeX`
+          menyertakan 0,8 kali panjang pola sebagai riwayat), jadi candle riwayat terpotong di atas atau bawah (tangkapan 2);
+          ruang 8% juga mepet ke label titik. Perbaikan di mockup v9 (diperbarui): sumbu awal memuat semua candle di jendela
+          tanggal awal, semua titik pola (awal tiang dan tiang buatan user), breakout, invalidation, target bila melebarkan
+          sumbu paling banyak 1,3 kali, dengan ruang 10% di atas dan bawah. Dicek pada double bottom, segitiga dan tight
+          flag (sebelum/sesudah dikirim), 1440, 390 px dan tema gelap tanpa error.
+      - User 2026-12-18 (verbatim): "Mockup sudah OK... mau tanya lagi, pattern yang saat ini sudah ada di ENGINE dengan kata
+        "TIGHT" ada apa saja ya? Also, another request adalah to ensure bahwa how the machine works, harus well documented
+        terkait dengan screener ini. Arahnya adalah kalau kita menambahkan pattern baru, workflow dan lain-lain untuk build
+        that new pattern harus bisa dilakukan dengan cara yang sama. Sama seperti we generate current patterns yg sudah di
+        refine".
+        - Dijawab dari mesin (`chartpatterns/src/types.ts` `PATTERN_TYPES`, `tightflag.ts`): dua tipe, `bullish_tight_flag` dan
+          `bearish_tight_flag` (satu bentuk "Tight flag"): tiang lalu SATU pullback, garis breakout dipasang ke high pullback;
+          tanda Textbook = jeda 7 bar atau lebih (CP32, CP33). "High Tight Flag" literatur (harga naik kira-kira dua kali dalam
+          4-8 minggu, jeda 3-5 minggu) bukan tipe tersendiri di mesin.
+        - **PS-D1 dokumentasi mesin dan alur menambah pola** (baru, usulan): `CHART_PATTERNS.md` di akar repo, seperti
+          `EDGE_ALGO.md`: cara mesin bekerja (pivot, detektor per keluarga, cermin untuk arah turun, siklus hidup, level beku
+          saat breakout, kausalitas, tanda, profil, versi mesin), di mana mesin berjalan (pattern-worker, Pattern Scan, scan
+          per jam, I68 Terminal, Backtest nanti, jenis output alert), tabel 36 tipe (titik, breakout, target, invalidation,
+          tanda, hasil ukur), dan alur langkah demi langkah menambah pola persis seperti pola sekarang dibangun (riset standar
+          industri, detektor, tes dan kausalitas, galeri dan verifikator, ukur lawan titik masuk acak, tanda, sambungan ke
+          halaman dan Terminal, versi mesin dan tripwire, catatan, rilis). AGENTS.md mewajibkan membacanya dan memperbaruinya
+          dalam commit yang sama; sebuah tes gagal bila satu tipe `PATTERN_TYPES` tidak punya barisnya. Menunggu go user.
+      - User 2026-12-18 (verbatim): "Apakah saat ini dipisahkan yang mana bullish flag bearish flag, dan yang tight." Dijawab:
+        enam tipe terpisah di keluarga Flag and pennant (CP17 C), terpisah di heatmap, tabel, filter dan pengukuran; satu tiang
+        memberi flag ATAU pennant, tight flag keluarga lain sehingga bisa dilaporkan di samping flag pada tiang yang sama
+        (berapa sering: belum diukur).
+      - User 2026-12-18 (verbatim): "tight kita exclude untuk time frame di bawah 1 jam. Also, nanti please ensure mengklik heat
+        map di sebelah kanan secara otomatis akan memfilter pattern table di bawah. Kemudian untuk stage active, dan confirm
+        kita bisa jadikan satu saja. Hilangkan teks yang saya screenshot [baris "Default order: new breakouts first, then
+        closest to the breakout. Click headers to sort by up to three columns; a second click turns one round, a third takes
+        it out."]. Kemudian boleh saya tahu bagaimana pattern worker currently work. apakah benar pemahaman saya, misalkan
+        ada user yang previously melakukan scan. Dan hasil scan ini semuanya di-store di somewhere. Jadi ketika ada another
+        user visit the scanner pattern scan page, result dari user satunya lagi yang sudah di-scan, akan keluar. Jadi scanner
+        tidak perlu melakukan scan untuk hasil yang sama Sampai dengan user yang baru melakukan screen sendiri."
+        - **PS-R8 tight flag tidak di timeframe di bawah 1 jam** (15m; di Terminal juga 5m). Cakupan ditanyakan sebagai CP68.
+        - **PS-R9 klik heatmap memfilter tabel**: sudah dibangun (`pattern_scan/src/heatmap.ts` `hooks.pick`, `app.ts`:
+          angka sebuah bentuk memfilter timeframe dan tipe itu, angka keluarga memfilter bentuk-bentuknya pada arah itu,
+          nama bentuk memfilter kedua arahnya; nama keluarga membuka/menutup). Diperiksa lagi pada cek 1:1.
+        - **PS-R10 stage Active dan Confirmed digabung**: arti ditanyakan sebagai CP67.
+        - **PS-R11 kalimat "Default order: …" di bawah judul tabel dihapus** (`pattern_scan/src/table.ts:136`); baris
+          "Ranked by … · Clear sort" tetap muncul saat user mengurutkan (UI_TABLES_LAYOUT T9).
+        - Cara kerja pattern-worker dijawab dari kode (CP56, `app/pattern_scan.py`): hasil disimpan per (timeframe, profil,
+          versi data, versi mesin) di `edge_bff.pattern_scan_results`, dipakai bersama semua user dan diisi juga oleh scan per
+          jam (Strict) begitu data berubah; Screen dijawab dari simpanan bila datanya terbaru, worker hanya memindai bila data
+          baru belum dipindai, profil Loose pertama kali untuk data itu, atau mesin berubah; scan yang sedang berjalan dibagi
+          oleh semua yang meminta; filter tidak pernah memindai ulang.
+      - Jawaban user 2026-12-18 (verbatim): CP67 "tetap pisah nggak apa-apa. Ganti confirmed dengan "In play""; CP68 A "Ok"
+        dan "No, terminal juga tetap hide it" (atas opsi B).
+        - CP67 diputuskan: tombol stage tetap terpisah (Active, Forming, Awaiting, In play, Closed); kata tahap "Confirmed" di
+          halaman Pattern Scan menjadi "In play" (tombol filter, kolom Stage tabel, tahap di bawah chart). Kartu pola I68 di
+          Terminal ("Breakout confirmed") tidak diubah karena tidak diminta.
+        - CP68 diputuskan: A, aturan di mesin: tight flag (bullish dan bearish) tidak dilaporkan pada timeframe di bawah 1 jam
+          (15m, 5m), berlaku di Pattern Scan, I68 Terminal, alert dan Backtest nanti; caranya diturunkan dari satu tabel tipe
+          ke timeframe minimum di profil mesin (bukan daftar per halaman), versi mesin naik (CP60: hasil lama dipindai ulang).
+        - Daftar bangun: PS-R1 sampai PS-R11 dan PS-D1, menunggu go user.
+      - **Go user 2026-12-18: "Go bangun semuanya".** PS-D1 ditulis (`658487a5`: `CHART_PATTERNS.md`, aturan AGENTS.md,
+        `scripts/tests/test_chart_patterns_doc.py` di workflow records); PS-R3 backend dan PS-R8 dikerjakan satu sub-agent,
+        halaman (PS-R1 sampai PS-R11) sub-agent lain, masing-masing di worktree sendiri.
+      - User 2026-12-18 (verbatim, dengan tangkapan layar MBMA 4h di beta): "Cek juga ini kenapa padahal harusnya kita pakai data
+        pre-publish kan. Sekalin aja diberesin." Diperiksa:
+        - Area chart menulis "The pattern scan is loading the published data; retry in 5 s.": candle chart diambil dari
+          pattern-worker (`/v1/pattern-bars`), yang tidur saat sepi; saat baru bangun ia menjawab 503 `SCREENER_NOT_READY` dan
+          halaman di beta (`5b6ab40d`) tidak mencoba lagi (sudah diperbaiki di cabang `462cd848`, belum di beta). Pilihan
+          sumber candle ditanyakan sebagai CP70.
+        - Cacat kedua (terverifikasi di kode, `pattern_scan/src/chart.ts` `message`): selama candle baris baru dimuat atau
+          gagal, judul baris baru tampil di atas subjudul, legenda, angka (Target 2,250 −11,1%, Invalidation 2,620) dan
+          langkah pola SEBELUMNYA, sehingga "Potential Bullish Flag" tampak bertarget turun. Mesin sendiri konsisten (37.955
+          pola 4h dari data lokal: tidak satu pun tipe dan arahnya berlawanan). Dikirim ke sub-agent halaman: semua yang
+          dijelaskan baris digambar dari baris itu saat dipilih, hanya chart yang menunggu candle. ERRORS dan KNOWN SLOP
+          dicatat saat perbaikannya masuk.
+      - User 2026-12-18 (verbatim): "Mungkin untuk yang sifatnya pole, targetnya kita potong 80% deh dari breakout. Just to be
+        safe." Cakupan ditanyakan sebagai CP69 (pola mana yang dihitung "bersifat tiang").
+      - Jawaban user 2026-12-18 (verbatim): CP69 A "betul", CP69 B "betul"; CP70 B "ada opsi lain? user scan > result > hasil
+        yang sudah di scan di taruh dimana?"
+        - CP69 dibaca sebagai B (B memuat A): target pola bertiang = breakout + 0,8 x tinggi tiang untuk flag, pennant, tight
+          flag, continuation wave, Rally-Base-Rally dan Drop-Base-Drop; target tiang buatan user ikut 0,8; Drop-Base-Rally,
+          Rally-Base-Drop dan keluarga lain tetap. Diteruskan ke kedua sub-agent (mesin: faktor di profil; halaman: tarikan).
+        - CP70 belum diputuskan: dijawab di mana hasil scan disimpan (`edge_bff.pattern_scan_results`: baris pola saja, gzip,
+          dua terbaru per timeframe dan profil; candle tidak ikut) dan opsi C (candle disimpan bersama hasil scan) ditambahkan
+          dengan perkiraan ukurannya; ditanyakan lagi.
+        - **CP70 diputuskan: B** (user 2026-12-18: "B"): candle chart Pattern Scan (timeframe pola dan pilihan Candles) dibaca
+          dari berkas per saham yang sudah dipublikasikan lewat terminal-api (`/api/terminal/v1/bundle`, jalur Terminal, kode
+          pembacanya dipakai bersama); worker hanya memindai (dan tetap dibangunkan saat halaman dibuka). Rute candle worker
+          (`/api/pattern-scan/v1/bars`, `/v1/pattern-bars`) dihapus saat penggabungan bila tidak ada lagi pembacanya.
+          Diteruskan ke sub-agent halaman.
+      - **Dibangun 2026-12-18 (di cabang `claude/clever-dijkstra-2od7tz`, belum di-deploy; diuji penulisnya saja):**
+        - Mesin, worker, edge-bff (`84397f50`, `c21899b4`, tripwire `e381b0f0`; digabung `888309f7`): PS-R8/CP68 A (panjang
+          bar dibaca dari kunci bar, `chartpatterns/src/barlength.ts`; profil `minBarMinutes` tight flag 60 menit; I68
+          Terminal ikut, cache scan I68 kini dikunci juga oleh kolom kunci), CP69 B (`poleTargetK` 0,8 untuk tipe bertiang),
+          `ENGINE_VERSION` cp-0.2.0 (hasil tersimpan dipindai ulang), PS-R3 15m (worker `PATTERN_TFS`, edge-bff
+          `TIMEFRAMES`, migrasi `20261218_020` melebarkan CHECK timeframe, BELUM diterapkan: sampai diterapkan 15m tidak
+          disimpan dan scan per jam melewatinya).
+        - Halaman (`28caba93`, `9bdd236d`; digabung `fbe76aba`): PS-R1/R7, PS-R2 (CP62 1A 2B 3B, kunci penyimpanan
+          `edge.chart_patterns.poles` disinkron per akun; `shared/build-shell.mjs` membuang kapabilitas tab lab dari salinan
+          publik shell), PS-R4 (CP64; opsi `resetControl:false` di `shared/chart-zoom.ts`, chart lain tidak berubah), PS-R5
+          (CP65), PS-R6, PS-R9 diperiksa, PS-R10 (CP67), PS-R11, CP70 B (candle lewat `/api/terminal/v1/bundle`, pembaca
+          dipindah ke `shared/price-rows.ts` dan diimpor balik oleh Terminal). Perbaikan panel basi dari tangkapan layar MBMA:
+          ERRORS M920 (KNOWN SLOP KS-11); dua cacat temuan pembangun: M921 (KS-05, KS-10).
+        - Dokumen dan penjaga (`36bcaa86`): `CHART_PATTERNS.md` (target 0,8 x tiang, kenaikan `ENGINE_VERSION`, jalur candle
+          CP70 B), README mesin, `CONTRACT.md` bagian 6 (mockup v9); tes `test_chart_patterns_doc.py` menahan konstanta
+          tiang halaman (`POLE_TARGET_FACTOR`) sama dengan `poleTargetK` setiap profil mesin.
+        - Output alert I68: sesi lain sudah menetapkannya `none` (ERRORS M893), sehingga dialog alert tidak menawarkan
+          alert yang ditolak alert-worker; baris `errors/M852-4` menjadi obsolete.
+        - RECHECK: `feature/chart-patterns-cp68a-tight-1h`, `feature/chart-patterns-cp69b-pole-target`,
+          `feature/pattern-scan-15m`, `feature/pattern-scan-v9-page` (to_check), `errors/M920`, `errors/M921` (waiting);
+          `feature/chart-patterns-worker-wake` diperbarui (chart tidak lagi menunggu worker).
+        - Rute candle yang tidak dibaca lagi dihapus (`c14aed0d`, CP70 B): edge-bff `GET /api/pattern-scan/v1/bars` dan
+          worker `GET /v1/pattern-bars`. Bagian terbuka (aturan 1): variabel `PATTERN_DEADLINE_MS` pattern-worker kini tidak
+          membatasi apa pun (hanya rute itu yang memakainya), tetap wajib di `config.ts`; pemilik: sesi EXEC-CHART-PATTERNS;
+          pemicu: perubahan variabel pattern-worker berikutnya yang disetujui user (dicabut dari Railway, `config.ts`,
+          README, tes dan `.railway/railway.ts` dalam satu commit).
+        - Cacat image alert-worker tertangkap tes sebelum deploy: ERRORS M922 (`03040d14`).
+      - **Deploy ke beta 2026-12-18** (user: "Deploy semua ke beta"): migrasi `20261218_020` diterapkan (DRYRUN `c9468548`,
+        APPLY `2870f3c1`), `PATTERN_SCANS_KEEP` 12 → 16, `main` → `1329b374`: edge-bff `8452408a`, pattern-worker `896c5e17`,
+        screener-worker `1574c984`, semuanya SUCCESS. Dibaca balik: hasil 15m tersimpan (`cp-0.2.0`, 1.437 pola), 1D dan 4h
+        dipindai ulang dengan mesin baru, 1h berjalan. alert-worker (M922) dan backtest-worker tidak di-upload. Situs live
+        tetap `6c739f7f`. RAILWAY_CHANGELOG, DATABASE_CHANGELOG, `deployed_commits.json`. Diuji penulisnya saja; cek ulang
+        menunggu persetujuan user (RECHECK).
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
@@ -26186,6 +26405,69 @@ Permintaan user 2026-12-17: "Susun rencana eksekusi"; go user 2026-12-17: "Go 1A
   halaman sebagai admin yang login, toast dan email dari alert sungguhan. Sisa: UD343 (beda tampilan lain), UD344 (Flow
   Timeline), UD337 (Resend), UD341 (worker live), M852 bagian 3 (milik EXEC-CHART-PATTERNS), re-check dengan persetujuan
   user (RECHECK.md: 21 baris alert menunggu).
+- 2026-12-17 cek 21 item (user 2026-12-17: "Lakukan pengecekan 21 item dengan 5 agent Sonnet 5,5 medium. fokus ke interaksi,
+  fokus ke kapan alert harusnya trigger tapi tidak trigger, fokus ke alert trigger tapi seberapa lama alert itu nyampai, dan
+  bug lainnya. You decide."; aturan 8, persetujuan eksplisit dengan model dan tingkat berpikir pilihan user): 12 fitur
+  `to_check` dan 9 perbaikan `waiting` di RECHECK.md, pada kode yang dijalankan beta (`a7f743ce`), lima agen per area
+  (mesin alert, pengiriman dan waktu sampai, dialog Terminal, rel kanan dan harga live, halaman Alerts dan hak paket).
+  UD343 (user: "ikuti mockup untuk semua item") dibangun bersamaan di branch; perubahannya masuk ledger sebagai fitur baru
+  untuk cek berikutnya.
+- 2026-12-17 UD343 dibangun di branch sesi (user: "UD343 ikuti mockup untuk semua item"): Terminal dan shell `c20f2679`
+  (pilihan dialog berikon dengan penjelasan dan tanggal berakhir, interval tetap untuk gambar dan Flow, layar Notifications
+  dengan jadwal per alert dan tombol coba suara, menu ⋯ di legend, tooltip tanda alarm, konfirmasi hapus dua kalimat, toast
+  kartu putih, email dengan tabel dan tautan); halaman Alerts `9aa68870` (dua pill tanggal data, New alert Alt+A, kondisi
+  dalam kata-kata, filter tombol, kotak ⓘ, Log titik biru dan ikon saluran, menu baris berjudul, bar massal, konfirmasi
+  hapus). Diperiksa penulisnya: rail_check, page_check (empat lebar dan gelap), look_check11 (hanya kegagalan lama s1280).
+- 2026-12-17 hasil cek 21 item (`agents_20261217-alerts`, 5 agen Sonnet 5.5 medium, pada `743a3ce1`, jurnal di scratchpad
+  sesi `check_run/`): 21 item dibaca semua putusannya. Fitur: 12 `checked`. Perbaikan: M841, M842, M843, M844, M846, M850,
+  M851 `fixed`; M845 dan M847 `partly` (bagiannya, T-03 dan D-10, lalu diperbaiki penulisnya). Temuan baru 48 (T 9, D 11,
+  I 12, R 4, P 12) ditambah A-01 dari tes penjaga agen utama, dicatat ERRORS M900-M909 dan 49 baris ledger
+  `check/agents_20261217-alerts/*`. Diperbaiki penulisnya (aturan 8, belum diuji agen lain): mesin dan pengiriman
+  `034d9525`, dialog dan rel `09073a22`, halaman `9aa68870` dan `4ac16866`, jenis keluaran `3cabddab`; 45 baris `waiting`, 4 `open`.
+  Bagian terbuka (pemilik: eksekusi ini): A-01 VWAP Session ditolak worker (penyempitan parameter Screener bersama;
+  pemicu: putaran mesin alert berikutnya, sebelum alert ke live); T-09 ujung kotak posisi tidak diketahui geometri
+  (pemicu sama; dengan aturan sentuhan pertama alert berbunyi sekali); D-02 email beta (outbox bersama dikirim pengirim
+  situs live: diverifikasi dengan alert email di beta sesudah deploy berikutnya). Ditanyakan: UD346 (D-05), UD347 (D-09).
+  CI merah `743a3ce1` dibaca sampai habis: dua tes milik alerts diperbaiki (`9aa68870`), sisanya milik EXEC-CHART-PATTERNS.
+- 2026-12-18 jawaban user: UD346 "B", UD347 "C", re-check "Sonnet 5.5 high" untuk lima area yang diusulkan (mesin,
+  pengiriman, dialog, rail, halaman), "jika ada temuan kamu verify dan fix it", "when done continue to M4" (konfirmasi
+  deploy M4: push `main` untuk beta dan upload alert-worker). UD346 B dan UD347 C dibangun `8bcc161f` (diuji penulisnya:
+  tests/test_alerts.py). Fitur baru untuk cek pertama masuk ledger `to_check`: UD343 dialog dan shell, UD343 halaman,
+  UD346 B, UD347 C; agen dialog dan halaman juga membandingkan build dengan mockup 1:1 (catatan memori sebelum deploy).
+- 2026-12-18 re-check `agents_20261218-alerts-r1` selesai dan temuannya diverifikasi lalu diperbaiki (semua diuji
+  penulisnya saja): mesin E2-01..E2-08 (ERRORS M914, `0d78c6e2`; E2-07 ditanyakan UD348), pengiriman D2-01..D2-11 (M915,
+  `a2f87a81`), rail R2-01..R2-05 (M910, `83f6b629`), dialog I2-01..I2-13 (M916, `6cca8638`), halaman P2-01..P2-11 (M917,
+  `6cca8638`). Temuan user hari ini: dialog tidak 1:1 dengan mockup (M911; struktur dibangun ulang, `6cca8638`), jeda
+  Notification settings (M912), suara tidak berbunyi saat dipilih (M913). Gambar berdampingan mockup | build (20 kotak,
+  `verification/terminal_api/alerts/mockup_pairs.mjs`, `docs/known-slop/probe/side_by_side.mjs`) dikirim ke user sebelum
+  pertanyaan deploy (KS-38). Ditanyakan: UD348 (akhir alert posisi), UD349 (chip Alt + A di menu garis), UD350 (panah
+  simbol di judul dialog). Bagian terbuka, masing-masing dengan pemilik dan pemicunya:
+  - I2-11 kalender Terminal untuk Custom date (`ui/calendar.ts` hanya memilih sesi yang lalu): pemilik sesi alerts;
+    pemicu: kalender tanggal depan dibangun untuk Terminal, atau user menolak dan input tanggal browser dipertahankan.
+  - D2-02 pembaca `live_source` (pemantauan): pemilik sesi alerts; pemicu: rilis alerts ke situs live (UD341).
+  - Catatan halaman terbuka (`page_open`) hanya dilihat satu proses edge-bff: pemicu: edge-bff lebih dari satu replika.
+  - Hari libur bursa di jadwal Market hours (tidak ada kalender bursa): pemicu: kalender bursa tersedia.
+  - Email: baris Condition belum ada (server belum punya kata kondisi), baris Fired dan label Compared with/Data berbeda
+    dari kotak 10: dicatat di gambar 13; diubah bila user meminta.
+- 2026-12-18 jawaban user: UD348 "C" (alert posisi berhenti di ujung kanan gambar dan dialog menyebutkannya), UD349 "A"
+  (Alt+A membuka alert garis yang dipilih, chip "Alt + A" tampil di menu garis); belum dibangun, menunggu go user.
+  Pertanyaan user "Mockup 11 beda ya?": ya. Kotak 11 ALERTS_MOCKUP adalah usulan yang digantikan
+  TERMINAL_RIGHT_PANELS_MOCKUP.html bagian 3, dan gambar 14 membandingkan panel dengan kotak 11, bukan dengan mockup
+  pengganti itu; terhadap bagian 3 panel kanan Alerts belum 1:1 (ERRORS M918: menu ⋯, Search alerts, baris kedua dengan
+  avatar, warna status dan ikon jenis, aksi hover berupa ikon, tautan Alerts page dan Full log). Bagian terbuka: panel
+  kanan Watchlist dan Alerts dibandingkan dan dibangun 1:1 dengan TERMINAL_RIGHT_PANELS_MOCKUP.html bagian 1-5; pemilik
+  sesi alerts; pemicu: go user. Deploy M4 ditahan sampai itu dan UD350 diputuskan, atau user memilih deploy lebih dulu.
+- 2026-12-18 go user "Jalankan semuanya": panel kanan Watchlist dan Alerts dibangun 1:1 dengan
+  TERMINAL_RIGHT_PANELS_MOCKUP.html bagian 1-5 (M918), UD348 C dan UD349 A dibangun (`9f841541`, diuji penulisnya saja:
+  vitest Terminal, alert-worker, rail_check dengan Alt+A, page_check, look_check11). 28 gambar berdampingan (dialog,
+  panel kanan, halaman Alerts) dikirim ke user sebelum pertanyaan deploy. UD350 (panah simbol di judul) masih terbuka.
+- 2026-12-18 konfirmasi user "Deploy M4 sekarang": `main` maju ke `90aac7ff`; alert-worker di-upload dari `90aac7ff`
+  (deployment `f06802b6`, SUCCESS). Build image beta (deployment `f3147bdc`) gagal di tahap halaman Alerts: halaman itu
+  mengimpor file Terminal yang tidak disalin tahapnya (ERRORS M919, dari `9aa68870`); beta tetap di `05453e2b`.
+  Diperbaiki di `57f3f3bd` (kata kondisi dan nama gambar pindah ke `shared/alert-words.ts`; pemeriksa tahap build halaman
+  `scripts/check_image_imports.mjs --stages` dengan tesnya), lalu didorong ke `main` dalam konfirmasi deploy yang sama:
+  beta `8f91c5e7` SUCCESS di `4de55dc4` (05:35 UTC); live tetap `6c739f7f`; alert-worker tidak di-upload ulang (tidak ada
+  file image-nya yang berubah). ERRORS M900-M919 kini "on the beta since `4de55dc4`", semuanya diuji penulisnya saja.
 
 ## EXEC-REFINE-17DEC — perapian modul yang sudah ada, bukan fitur baru (dibuka user 2026-12-17; dijalankan sejak 2026-12-17 dengan go user, di branch sesi)
 
@@ -26275,6 +26557,15 @@ sesi (`fa611f648`, `9bdc6c5d8`, `e7be24e25`, `2ad861082`; satu bentrok di SKILL.
     `main` `cb4bede0` EXEC-CHART-PATTERNS: jalan relay Pattern Scan memakai perbaikan sesi itu (M852 bagian 5,
     `relays=False`), I68 tetap tanpa alert (M893; `event` dari M852 bagian 4 ditolak mesin alert, UD451)); situs live tidak
     berubah (`6c739f7f`).
+  - **Cek ulang 1:1 (pertanyaan user 2026-12-18: "Boleh saya confirm berkaitan dengan desain yang sudah kita sepakati sudah
+    1:1. Coba cek slot terbaru"):** perbandingan struktur dulu (setiap baris, teks, kotak, garis) pada kode beta `05453e2b`
+    menemukan beda yang terlewat oleh cek M899: ERRORS M923 (jendela FA6, kotak FA5) dan M924 (angka 1D kartu p1
+    Leaderboard terpotong di 1440 px). RF15 selain M924 sama. Bagian terbuka (pemilik agen utama, pemicu jawaban UD452):
+    perbaikan, cek ulang dengan gambar berdampingan, lalu deploy beta dengan konfirmasi user.
+  - **Hasil UD452 (jawaban user 2026-12-18: "Fix all a-d mockup", lalu "Deploy to beta"):** jendela, daftar Add, Both/F/D,
+    EDGE pick dan kotak FA5 sama dengan mockup, angka ubin Leaderboard utuh (`6a6c046fa`); **di beta sejak `a8c41614`**
+    (edge-bff `f2c99eac`); situs live tidak berubah. Tersisa: bingkai kepala jendela (UD445) dan warna garis daftar Add
+    (UD453, karena aturan warna R4).
   - **Nomor yang dipakai dua kali (sinkron dengan `main` `a7f743ce`, aturan AGENTS "an id taken twice renumbered"):** sesi
     EXEC-TERMINAL-ALERTS di `main` sudah memakai ERRORS M850-M852, KNOWN SLOP KS-34/KS-35 dan UI_TABLES_LAYOUT L8; nomor
     cabang ini diganti: M850 → M858, M851 → M859, M852 → M873; KS-34 → KS-36 (lebar laptop), KS-35 → KS-37 (Inter),

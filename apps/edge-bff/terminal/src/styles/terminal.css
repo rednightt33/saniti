@@ -616,6 +616,10 @@ body{font-variant-numeric:tabular-nums}
 .dr-mi:focus-visible{outline-offset:-2px}
 .dr-menu.wide{width:272px}
 .dr-menu.ctx{width:256px;outline:none}
+/* UD343 (ALERTS_MOCKUP box 1): an indicator row's "…" menu, over the page (ui/floatPlace.ts) */
+.dr-menu.ind-menu{position:fixed;z-index:60;left:0;top:0;width:auto;min-width:220px;max-width:min(360px,calc(100vw - 16px))}
+.dr-menu.ind-menu .dr-mi svg{width:16px;height:16px;margin:0 4px}
+.dr-menu.ind-menu .dr-mi span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dr-mi[disabled]{opacity:.4;cursor:not-allowed}
 .dr-mi[disabled]:hover{background:none}
 .dr-msep{height:1px;margin:4px 2px;background:var(--border)}
@@ -1677,6 +1681,8 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
 .lay-dlg.wide{width:min(520px,100%)}
 .lay-dlg h3{margin:0 0 12px;font-size:15px;font-weight:600}
 .lay-dlg p{margin:0 0 14px;line-height:1.45}
+.lay-dlg p.lay-q{margin:0 0 6px;font-size:15px;font-weight:600}
+.lay-dlg p.lay-sub{color:var(--text-2)}
 .lay-in{width:100%;height:36px;padding:0 10px;border:1px solid var(--border-2);border-radius:8px;font:inherit;color:inherit;background:var(--surface);box-sizing:border-box}
 .lay-in:focus{outline:none;border-color:transparent;box-shadow:var(--sel-shadow)}   /* R25: a field's state (rule 8), no blue ring */
 .lay-err{min-height:18px;margin-top:6px;color:var(--down,#e5484d);font-size:12px}
@@ -2036,8 +2042,11 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
    Select on chart below, left), a compact table whose three columns share its width evenly (no column wider than the
    others), the "auto" tag replaced by a circled A beside the code (a click keeps the broker), and a row that highlights
    its broker's line when clicked (ctx.invHL) */
-.ldb-head2{display:block;padding:6px 8px 6px 10px}
+.ldb-head2{display:block;padding:6px 8px 4px 10px}
 .ldb-head2 .ldb-h1{display:flex;align-items:center;gap:8px;min-width:0}
+/* UD452 (the user 2026-12-18, "Fix all a-d mockup", ERRORS M923): the Broker Inventory box's lines as the FA5 mockup: one under
+   the title row, one under the switches, none between the checkboxes and the table head */
+.ldb-head2 .ldb-h1{margin:0 -8px 0 -10px;padding:0 8px 3px 10px;border-bottom:1px solid var(--border)}
 .ldb-head2 .ldb-h1 .ldb-x{margin-left:auto}
 .ldb-head2 .ldb-h2{display:flex;align-items:center;gap:12px;margin-top:4px;margin-left:-4px}
 /* the user 2026-12-08 ("ideally loaders seperti SS terlampir in terms of antar column gap"; "kotak hitam itu masih ada
@@ -2065,7 +2074,7 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .ldb-hint{box-sizing:border-box;width:0;min-width:100%;margin:2px 0 0;padding:6px 10px 8px;border-top:1px solid var(--border);color:var(--text-2);font-size:11px;line-height:1.45;text-wrap:balance}
 .ldb-hint span{white-space:nowrap}
 /* FA4, FA5 (UD409, UD410): Broker Inventory's checkboxes in one row under its head (the Loaders box's Cost lines checkbox) */
-.ldb-flt{gap:4px 12px;padding:5px 10px}
+.ldb-flt{gap:4px 12px;padding:3px 10px 5px;border-bottom:0}
 .ldb-flt .ldb-chk{margin-left:0}
 /* FA5 (C20, UD412 B4): a split row's side after its code; a Domestic line's key dashed, in its lighter shade (--c) */
 .ldb-side{margin-left:1px;font-weight:500;color:var(--text-2)}
@@ -2314,8 +2323,69 @@ html.fit #invLegend .rp-autosw{padding:0}
 .al-check{font-size:13px;font-weight:500}
 .al-err{margin-top:8px;padding:8px 10px;border-radius:8px;background:#fdecec;color:#b42318;font-size:12.5px;line-height:1.45}
 .al-del{width:28px;height:28px}
+/* UD343 (ALERTS_MOCKUP boxes 2, 3, 5, 6 and 8; the user 2026-12-17: "UD343 ikuti mockup untuk semua item"): the dialog's own
+   choices (app/alertPick.ts): a button with the choice's icon, a list over the page whose options carry an icon, what each
+   does and a value at the right; the selected option ink, as the mockup's menus */
+.al-symw{display:inline-flex;align-items:center;gap:7px;vertical-align:middle}
+.al-symw .tk-sm{margin:0;vertical-align:0}
+.idlg button.idlg-in.al-pick{display:inline-flex;align-items:center;gap:8px;width:min(260px,52vw);min-width:0;max-width:none;padding:0 10px;font:inherit;font-size:13px;font-weight:500;color:var(--text);text-align:left;cursor:pointer}
+.idlg button.idlg-in.al-pick.al-op{width:min(200px,40vw)}
+.al-pick > svg{flex:none;color:var(--text-2)}
+.al-pick-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.al-pick[aria-expanded="true"]{border-color:transparent;box-shadow:var(--sel-shadow)}
+.al-pop{position:fixed;z-index:120;display:flex;flex-direction:column;gap:2px;max-width:min(340px,calc(100vw - 16px));max-height:min(360px,calc(100vh - 16px));overflow:auto;padding:6px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 10px 30px rgba(0,0,0,.14)}
+.al-pop-head{padding:6px 8px 3px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-3)}
+.al-pop-head:not(:first-child){margin-top:4px;border-top:1px solid var(--border);padding-top:8px}
+.al-pop-opt{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:0 8px;border:0;border-radius:6px;background:none;font:inherit;font-size:13px;font-weight:500;color:var(--text);text-align:left;cursor:pointer}
+.al-pop-opt > svg{flex:none;color:var(--text-2)}
+.al-pop-opt:has(.al-pop-h){align-items:flex-start;padding:8px}
+.al-pop-opt:has(.al-pop-h) > svg{margin-top:1px}
+.al-pop-txt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.al-pop-t{white-space:nowrap}
+.al-pop-h{font-size:12px;font-weight:400;line-height:1.4;color:var(--text-3);white-space:normal}
+.al-pop-side{margin-left:auto;padding-left:12px;font-size:12px;font-weight:400;color:var(--text-3);white-space:nowrap}
+.al-pop-opt:hover:not([disabled]),.al-pop-opt:focus-visible{background:var(--hover);outline:none}
+.al-pop-opt.on,.al-pop-opt.on:hover{background:#171717;color:#fff}
+.al-pop-opt.on > svg,.al-pop-opt.on .al-pop-h,.al-pop-opt.on .al-pop-side{color:#cfcfcf}
+.al-pop-opt[disabled]{opacity:.42;cursor:not-allowed}
+/* a choice the alert cannot change (a drawing's interval, a Flow condition's): the mockup's grey box, the reason at its right */
+.al-fixedbox{display:inline-flex;align-items:center;gap:8px;width:min(260px,52vw);height:32px;padding:0 10px;border-radius:8px;background:var(--hover);font-size:13px;font-weight:500;color:var(--text);text-align:left}
+.al-fixedbox > span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.al-side{color:var(--text-3);font-weight:400;white-space:nowrap}
+/* the Notifications screen (ALERTS_MOCKUP box 8): each channel a checkbox with what it does, a line between them */
+.al-ntf{display:flex;flex-direction:column;gap:6px;padding:9px 0}
+.al-ntf + .al-ntf{border-top:1px solid var(--border)}
+.al-ntf-l{display:grid;grid-template-columns:18px minmax(0,1fr);gap:2px 10px;align-items:start;cursor:pointer}
+.al-ntf-l .idlg-cb{margin:2px 0 0}
+.al-ntf-l > span{display:flex;flex-direction:column;gap:2px}
+.al-ntf-l b{font-size:13px;font-weight:600}
+.al-ntf-l span span{font-size:12px;line-height:1.45;color:var(--text-3)}
+.al-ntf-x{display:flex;align-items:center;gap:8px;padding-left:28px}
+.idlg select.idlg-in.al-snd{width:150px;min-width:0}
+.al-play{display:inline-grid;place-items:center;width:32px;height:32px;padding:0}
+.al-ntf-sched{margin-top:4px;border-top:1px solid var(--border)}
+.al-days{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 4px}
+.al-day{height:30px;min-width:42px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font:inherit;font-size:12.5px;font-weight:500;color:var(--text-2);cursor:pointer}
+.al-day.on{background:#171717;border-color:#171717;color:#fff}
+.idlg input.idlg-in.al-time{width:132px}
+/* ERRORS I-06 (the 21-item check: at 390 px the value fields stood 62 px out of the dialog): on a narrow screen a row's
+   label goes above its controls, which take the dialog's width and shrink their choices before a field leaves it */
+@media (max-width:520px){
+  .al-dlg .al-row{flex-wrap:wrap;row-gap:6px;min-height:0;padding:6px 0}
+  .al-dlg .al-row > .idlg-ctl{flex:1 1 100%;min-width:0;justify-content:flex-start;flex-wrap:nowrap}
+  .al-dlg .al-row > .idlg-ctl > select.idlg-in,.al-dlg .al-row > .idlg-ctl > .al-pick,.al-dlg .al-row > .idlg-ctl > .al-fixedbox,
+  .al-dlg .al-row > .idlg-ctl > input.al-wide,.idlg.al-dlg select.idlg-in.al-grp,.idlg.al-dlg select.idlg-in.al-out,
+  .idlg.al-dlg button.idlg-in.al-pick{flex:1 1 0;width:auto;min-width:0;max-width:none}
+  .al-dlg .al-row > .idlg-ctl > input.idlg-in.sm{flex:0 0 96px;width:96px}
+  .al-dlg .al-msgbtn{max-width:100%}
+}
 /* EXEC-TERMINAL-ALERTS A6: a drawing an alert reads carries an alarm mark at its first point (app/drawings.ts paintMarks) */
 .dr-alarms{position:absolute;inset:0;pointer-events:none;z-index:4}
+/* UD343 (ALERTS_MOCKUP box 1): the mark's summary in a dark card beside it */
+.dr-alarm-tip{position:fixed;z-index:70;max-width:360px;padding:7px 10px;border-radius:8px;background:#171717;color:#fff;font:500 12px/1.35 var(--sans);pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.dr-alarm-tip[hidden]{display:none}
+.dr-alarm-tip b{display:block;font-weight:600}
+.dr-alarm-tip span{display:block;color:#bdbdbd;font-weight:400}
 /* ERRORS M851, UI_TABLES_LAYOUT L8: no padding of its own (a button keeps the browser's 1 px 6 px), so the 12 px clock sits in
    the middle of its 18 px circle */
 .dr-alarm{position:absolute;width:18px;height:18px;display:grid;place-items:center;padding:0;border-radius:9px;background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--border);pointer-events:auto;cursor:pointer}
@@ -2394,3 +2464,217 @@ a.rl-act{display:inline-grid;place-items:center;color:var(--text-2)}
 .al-row-acts button{height:22px;padding:0 7px;border:1px solid var(--border);border-radius:5px;background:var(--surface);font-size:11px;color:var(--text-2)}
 .al-row-acts button:hover{color:var(--text);background:var(--hover)}
 @media(max-width:1100px){.workspace.rp-drawer .side.right.has-rail{width:min(404px,100vw)}}
+/* ERRORS M911, I2-09 (the user's screenshot of 2026-12-18: the dialog was not the mockup's; ALERTS_MOCKUP.html boxes 2-8):
+   the alert dialog as the mockup draws it: 452 px, the symbol as a pill in the head, one grid of an 88 px label column and
+   controls the whole width of the other, every condition in one stack (no box), the fields 36 px with the value at the left
+   and what it is in grey at the right, the fixed boxes grey without a border, "+ Add condition" a blue link with its "?",
+   a line before the delivery rows, which are text with their chevron; the values are the mockup's (.dlg, .sel, .setv) */
+.idlg.al-dlg{width:min(452px,calc(100vw - 24px));padding:16px 18px 14px;border-radius:14px}
+.al-dlg .idlg-head{margin-bottom:12px}
+.al-dlg .idlg-head .idlg-x{width:28px;height:28px;border-radius:6px}
+.al-dlg .idlg-head h2{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;white-space:nowrap;min-width:0}
+.al-dlg .al-onsym{display:inline-flex;align-items:center;gap:7px;min-width:0;height:30px;padding:0 8px 0 5px;border-radius:999px;font-size:13px;font-weight:600}
+.al-dlg .al-onsym .al-sym{color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.al-dlg .idlg-body{max-height:none;min-height:0;flex:1 1 auto;overflow:auto;padding-top:2px}
+.al-grid{display:grid;grid-template-columns:88px minmax(0,1fr);column-gap:12px;row-gap:8px;align-items:start}
+.al-l{padding-top:8px;font-size:13px;line-height:1.5;font-weight:400;color:var(--text-3)}
+.al-l.mid{padding-top:0;align-self:center}
+.al-stack{display:flex;flex-direction:column;gap:8px;min-width:0}
+.idlg .al-sel,.idlg button.idlg-in.al-pick.al-sel{display:flex;align-items:center;gap:8px;width:100%;min-width:0;max-width:none;height:36px;padding:0 10px;
+  box-sizing:border-box;border:1px solid var(--border);border-radius:8px;background:var(--surface);font:500 13px var(--sans);color:var(--text);text-align:left}
+.idlg button.idlg-in.al-pick.al-sel:hover{background:var(--hover)}
+.idlg button.idlg-in.al-pick.al-sel[aria-expanded="true"]{border-color:transparent;box-shadow:var(--sel-shadow);background:var(--surface)}
+.al-sel .al-v,.al-sel .al-pick-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.al-sel .al-k,.al-sel .al-pick-k{color:var(--text-3);font-weight:400;white-space:nowrap}
+.al-sel .al-pick-pre{flex:none}
+.al-sel > .al-pick-chev{width:14px;height:14px;flex:none;color:var(--text-2)}
+.idlg .al-sel.al-fixedbox{background:var(--sel);border-color:transparent;cursor:default}
+.al-sel.al-fixedbox > svg{flex:none;color:var(--text-2)}
+.al-pair{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:8px;min-width:0}
+.al-pair.al-eq{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.al-pair.al-pr{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+.al-pair.al-pn{grid-template-columns:minmax(0,1fr) 96px}
+.idlg .al-stack input.idlg-in{width:100%;height:36px;padding:0 10px;border-radius:8px;font:500 13px var(--sans);font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
+/* the mockup's number fields (.inp) have no spin arrows */
+.al-dlg input[type=number]::-webkit-inner-spin-button,.al-dlg input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.al-unitbox{display:flex;align-items:center;gap:6px;min-width:0}
+.al-unitbox input.idlg-in{flex:1;min-width:0}
+.al-unitbox > span{color:var(--text-3);font-size:12.5px;white-space:nowrap}
+.al-andline{display:flex;align-items:center;gap:8px;color:var(--text-3);font-size:11.5px;font-weight:600;letter-spacing:.04em}
+.al-andline::before,.al-andline::after{content:"";flex:1;height:1px;background:var(--border)}
+.al-andline > span{order:0}
+.al-andline::after{order:1}
+.al-andx{order:2;display:grid;place-items:center;width:22px;height:22px;padding:0;border-radius:6px;color:var(--text-3)}
+.al-andx:hover{background:var(--hover);color:var(--text)}
+.al-andx svg{width:12px;height:12px}
+.al-addw{display:flex;align-items:center;gap:6px}
+.al-addc{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 6px;margin-left:-6px;border-radius:6px;color:var(--accent);font-size:13px;font-weight:500}
+.al-addc:hover{background:#f0f6ff}
+.al-hint{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#bdbdbd;color:#fff;font-size:10.5px;font-weight:700;cursor:help}
+.al-hr{grid-column:1/-1;height:1px;margin:6px 0 4px;background:var(--border)}
+.al-note{display:flex;gap:8px;padding:8px 10px;border-radius:8px;background:var(--hover);color:var(--text-2);font-size:12px;line-height:1.45}
+.al-note svg{flex:none;margin-top:1px;color:var(--text-3)}
+/* the delivery rows: their value as text with a chevron (.setv) */
+.idlg button.idlg-in.al-pick.al-setv,.idlg .al-msgbtn.al-setv{display:inline-flex;align-items:center;gap:4px;width:auto;max-width:100%;min-width:0;height:auto;min-height:28px;
+  padding:0 6px;margin-left:-6px;border:0;border-radius:6px;background:none;box-shadow:none;font:500 13px var(--sans);color:var(--text);text-align:left;justify-self:start}
+.idlg button.idlg-in.al-pick.al-setv:hover,.idlg .al-msgbtn.al-setv:hover,.idlg button.idlg-in.al-pick.al-setv[aria-expanded="true"]{background:var(--hover);box-shadow:none}
+.al-setv > svg:not(.al-pick-chev):not(:last-child){display:none}
+.al-setv .al-pick-t,.al-setv .al-msgtxt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.al-setv > svg:last-child{width:14px;height:14px;flex:none;color:var(--text-2)}
+.idlg .al-msgbtn.al-setv:hover .al-msgtxt{text-decoration:none}
+.al-expw{display:flex;align-items:center;gap:8px;min-width:0}
+.idlg input.idlg-in.al-date{width:150px;height:32px;font-size:13px}
+.al-dlg .idlg-foot{margin-top:14px}
+/* the message screen: the alert's name above its message (box 7) */
+.al-dlg .al-lab{margin:0 0 6px;font-size:12.5px;color:var(--text-3)}
+.idlg .al-dlg input.al-wide,.al-dlg .al-body > input.al-wide{width:100%;height:36px;margin-bottom:12px}
+/* the lists: every option shown up to the window's height (ERRORS I2-10: the thirteen operators were cut at 360 px) */
+.al-pop{max-height:min(620px,calc(100vh - 16px))}
+@media (max-width:420px){
+  .al-grid{grid-template-columns:minmax(0,1fr);row-gap:6px}
+  .al-l{padding-top:2px}
+  .al-l.mid{align-self:start}
+  .al-l:empty{display:none}
+}
+/* ERRORS M911 (boxes 7 and 8, the user's side-by-side request of 2026-12-18): the message and notification screens as the
+   mockup's small dialog: 372 px, the labels and fields of .lab/.inp, the chips named by their placeholder, the list of
+   placeholders a menu under its button, the checkboxes the mockup's box, the sound's field as wide as its words with a
+   small play button, the schedule a grey label with its field */
+.idlg.al-dlg.al-sm{width:min(372px,calc(100vw - 24px))}
+.al-dlg .al-lab2{margin-top:12px}
+.al-dlg .al-body > input.al-wide{margin-bottom:0}
+.idlg-in.al-msged{min-height:120px;padding:9px 10px;line-height:2;font-weight:400;border-radius:8px}
+.al-addph{position:relative;margin-top:10px}
+.idlg .al-addph .al-add{height:30px;margin:0;padding:0 12px;font-size:12.5px;font-weight:600;border-radius:8px}
+.idlg .al-addph .al-add[aria-expanded="true"]{border-color:transparent;box-shadow:var(--sel-shadow)}
+.al-addph .al-phlist{position:absolute;left:0;top:36px;z-index:5;width:236px;padding:6px;gap:2px;border-radius:8px}
+.al-addph .al-phopt{height:36px;padding:0 8px;font-weight:500}
+.al-addph .al-phx{color:var(--text-3);font-size:12px;font-weight:400}
+.al-ntf-l .idlg-cb{appearance:none;-webkit-appearance:none;display:grid;place-items:center;width:16px;height:16px;margin:2px 0 0;border:1.5px solid var(--border-2);border-radius:4px;background:var(--surface)}
+.al-ntf-l .idlg-cb:checked{background:#171717;border-color:#171717}
+.al-ntf-l .idlg-cb:checked::after{content:"";width:8px;height:4px;margin-top:-2px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg)}
+.al-ntf-l{gap:4px 10px}
+.al-ntf-l > span{gap:4px}
+.al-ntf-x{padding-left:28px;margin-top:2px}
+.idlg .al-ntf-x .al-sel.al-snd{width:auto;min-width:150px;flex:none}
+.idlg .al-btnsm{display:inline-grid;place-items:center;width:auto;height:30px;padding:0 12px;border:1px solid var(--border-2);border-radius:8px;background:var(--surface)}
+.al-btnsm svg{width:12px;height:12px}
+.al-ntf-sched.al-grid{grid-template-columns:auto minmax(0,1fr);margin-top:8px;padding-top:12px;border-top:1px solid var(--border)}
+.al-foot-note{margin:8px 0 0;color:var(--text-3);font-size:12px;line-height:1.45}
+/* the icons of the conditions, triggers, outputs: the mockup's svg.op, 20 px in the text's colour (ERRORS M911) */
+.idlg .al-pick > svg:not(.al-pick-chev),.al-pop-opt > svg,.al-sel.al-fixedbox > svg{width:20px;height:20px;flex:none;color:var(--text)}
+.al-pop-note{padding:8px 10px 4px;border-top:1px solid var(--border);margin-top:4px;color:var(--text-3);font-size:12px;line-height:1.45;max-width:280px}
+/* box 6: the trigger's list 300 px (its lines wrap), the expiration's 272 px, a line before Custom date and its calendar at
+   the right; box 7: the placeholders' list under its button, in the dialog (it grows), not over the body that scrolls;
+   box 8: the sound's field as wide as its words with the play button beside it */
+.al-pop[aria-label="Trigger"]{width:300px;max-width:calc(100vw - 16px)}
+.al-pop[aria-label="Expiration"]{width:272px;max-width:calc(100vw - 16px)}
+.al-pop-sep{height:1px;margin:4px 2px;background:var(--border)}
+.al-pop-sicon{margin-left:auto;display:inline-grid;place-items:center;color:var(--text-2)}
+.al-pop-sicon svg{width:16px;height:16px}
+.al-addph .al-phlist{position:static;margin-top:6px}
+.idlg .al-ntf-x button.idlg-in.al-pick.al-sel.al-snd{width:auto;min-width:150px;flex:none}
+/* box 7: a placeholder's example on one line, cut with "…" ("BBCA trend …"), its name never broken */
+.al-addph .al-phopt > span:first-child{white-space:nowrap}
+.al-addph .al-phx{min-width:0;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ERRORS M918 (TERMINAL_RIGHT_PANELS_MOCKUP.html sections 2 and 3, the user's "Jalankan semuanya" 2026-12-18): the right
+   panels as the agreed mockup draws them: a head of +, ⋯ and » (16 px icons), a control row of 28 px fields ("List
+   Mining ▾" with its kind in grey, "Show All ▾", a search), menus of 34 px items with a grey value at the right, the
+   table's selected row marked by a 3 px ink bar, a corporate action's orange dot and the Radar's black chips, the
+   alerts' rows (name and date, then the ticker's logo, interval, coloured status and what it reads, icon actions on
+   hover), the Log's rows (blue unread dot, message, channels), and a foot with the page's link */
+.rl-act svg.rl-ic{width:16px;height:16px}
+.rl-head .rl-fold svg{width:16px;height:16px}
+.rl-ctl{padding:8px 12px;gap:6px}
+.rl-ctl[hidden],.rl-foot[hidden]{display:none}
+.rl-ssel{display:inline-flex;align-items:center;gap:6px;height:28px;max-width:100%;min-width:0;padding:0 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);font:500 12px var(--sans);color:var(--text);white-space:nowrap;cursor:pointer}
+.rl-ssel .k{color:var(--text-3);font-weight:400}
+.rl-ssel .v{overflow:hidden;text-overflow:ellipsis}
+.rl-ssel svg{flex:none;color:var(--text-2)}
+.rl-ssel:hover{background:var(--hover)}
+.rl-ssel.on,.rl-ssel[aria-expanded="true"]{border-color:transparent;box-shadow:var(--sel-shadow);background:var(--surface)}
+.rl-ssel.rl-right{margin-left:auto;flex:none}
+.rl-sinp{flex:1;min-width:0;display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;box-sizing:border-box;border:1px solid var(--border);border-radius:6px;color:var(--text-3);font-size:12px;background:var(--surface)}
+.rl-sinp svg{flex:none}
+.rl-sinp input{flex:1;min-width:0;height:100%;border:0;outline:none;background:none;font:400 12px var(--sans);color:var(--text);padding:0}
+.rl-sinp input::placeholder{color:var(--text-3)}
+.rl-sinp input::-webkit-search-cancel-button{display:none}
+.rl-sinp:focus-within,.rl-sinp.open{border-color:transparent;box-shadow:var(--sel-shadow);color:var(--text)}
+.rl-btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:1px solid var(--border-2);border-radius:8px;background:var(--surface);font:600 12.5px var(--sans);color:var(--text);white-space:nowrap}
+.rl-btn.sm{height:28px;font-size:12px;flex:none}
+.rl-btn:hover{background:var(--hover)}
+.rl-btn:disabled{color:var(--text-3);cursor:default;background:var(--surface)}
+.rl-btn svg{width:13px;height:13px}
+.rl-menu{position:fixed;z-index:70;left:0;top:0;width:236px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:6px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);display:flex;flex-direction:column;gap:2px;overflow:auto}
+.rl-menu.rl-inline{position:static;width:auto;margin:4px 12px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.rl-mi{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;padding:0 8px;border:0;border-radius:6px;background:none;font:500 13px var(--sans);color:var(--text);text-align:left;white-space:nowrap;cursor:pointer}
+.rl-mi:hover,.rl-mi.hov,.rl-mi:focus-visible{background:var(--hover)}
+.rl-mi.on{background:#171717;color:#fff}
+.rl-mi.on .rl-mm{color:#cfcfcf}
+.rl-mi.danger{color:var(--red,#df454a)}
+.rl-mi svg{flex:none;width:16px;height:16px}
+.rl-mi .rl-mt{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rl-mm{margin-left:auto;padding-left:12px;color:var(--text-3);font-size:12px;font-weight:400;overflow:hidden;text-overflow:ellipsis}
+.rl-msep{height:1px;margin:4px 2px;background:var(--border)}
+.rl-mhead{padding:6px 8px 3px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-3)}
+.rl-mhead.rl-mnote{text-transform:none;letter-spacing:0;font-weight:400;font-size:12px}
+.rl-mhead.rl-mnote b{color:var(--text);font-weight:600}
+.rl-tbl th{height:28px;padding:0 12px 0 0;font-size:11px}
+.rl-tbl th:first-child,.rl-tbl td:first-child{padding-left:12px}
+.rl-tbl td{padding:0 12px 0 0;border-bottom:0}
+.rl-tbl th.num button,.rl-tbl th button{white-space:nowrap}
+.rl-tbl th .arr{margin-left:3px;font-size:9px}
+.rl-tbl tbody tr:hover td{background:var(--bg)}
+.rl-tbl tbody tr.on{box-shadow:none}
+.rl-tbl tbody tr.on td{background:var(--sel)}
+.rl-tbl tbody tr.on td:first-child{box-shadow:inset 3px 0 0 var(--text)}
+.rl-tbl .rl-symw{gap:7px}
+.rl-flag{display:inline-block;width:6px;height:6px;margin-left:4px;border-radius:50%;background:#f5a623;vertical-align:middle}
+.rl-rdr{display:inline-grid;place-items:center;height:15px;padding:0 4px;margin-left:4px;border-radius:4px;background:#171717;color:#fff;font-size:9px;font-weight:700}
+.rl-empty.c{padding:28px 18px;text-align:center}
+.rl-empty.c b{display:block;margin-bottom:4px;color:var(--text);font-size:13px;font-weight:600}
+.rl-empty .rl-btn{margin-top:10px}
+.rl-foot{padding:8px 12px;justify-content:flex-start}
+.rl-foot .rl-fw{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rl-foot a{margin-left:auto;display:inline-flex;align-items:center;gap:4px;color:var(--text);font-weight:500;flex:none}
+.rl-foot a svg{width:13px;height:13px}
+.rl-dot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--up)}
+.rl-dot.off{background:var(--text-3)}
+.rl-tabs button{display:inline-flex;align-items:center;gap:6px}
+.rl-tabs .al-n{margin-left:0}
+.rl-tabs .al-unread:not(:empty){display:inline-grid;place-items:center;min-width:16px;height:16px;margin-left:0;padding:0 4px;box-sizing:border-box;border-radius:8px;font-size:10px;font-weight:700}
+.al-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:9px 12px;border-bottom:1px solid var(--border);cursor:pointer}
+.al-row:hover,.al-row:focus-within{background:var(--bg)}
+.al-row .nm{font-size:12.5px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.al-row.off .nm{color:var(--text-2);font-weight:500}
+.al-row .when{grid-row:1;grid-column:2;font-size:11px;color:var(--text-3);white-space:nowrap;text-align:right}
+.al-row .meta{grid-column:1;display:flex;align-items:center;gap:6px;min-width:0;font-size:11.5px;color:var(--text-3);white-space:nowrap;overflow:hidden}
+.al-row .meta b{font-weight:600;color:var(--text)}
+.al-row .meta .tk-sm{margin:0}
+.al-row .meta svg{flex:none;width:13px;height:13px;color:var(--text-3)}
+.al-row .sp{flex:none;width:3px;height:3px;border-radius:50%;background:var(--border-2)}
+.al-row .st{font-weight:500}
+.al-row .st.on{color:var(--green,var(--up))}.al-row .st.trig{color:var(--amber,#b26a00)}.al-row .st.stop{color:var(--red,#df454a)}.al-row .st.pause{color:var(--text-3)}
+.al-row .acts{grid-row:2;grid-column:2;display:flex;gap:1px;visibility:hidden}
+.al-row:hover .acts,.al-row:focus-within .acts{visibility:visible}
+.al-row .acts button{display:grid;place-items:center;width:24px;height:22px;padding:0;border:0;border-radius:5px;background:none;color:var(--text-2)}
+.al-row .acts button:hover{background:#e9e9e9;color:var(--text)}
+.lg-row{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:2px 10px;padding:9px 12px;border-bottom:1px solid var(--border)}
+.lg-row .u{width:7px;height:7px;margin-top:6px;border-radius:50%;background:var(--accent,#0070f3)}
+.lg-row.read .u{background:transparent}
+.lg-row .nm{font-size:12.5px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lg-row.read .nm{font-weight:500;color:var(--text-2)}
+.lg-row .when{font-size:11px;color:var(--text-3);white-space:nowrap}
+.lg-row .msg{grid-column:2;font-size:11.5px;line-height:1.45;color:var(--text-2);font-variant-numeric:tabular-nums}
+.lg-row .via{grid-column:2;display:flex;gap:6px;color:var(--text-3)}
+.lg-row .via svg{width:13px;height:13px}
+.rl-sinp input:focus,.rl-sinp input:focus-visible{outline:none;box-shadow:none}   /* the field's own state shows the focus (rule 8) */
+.rl-faded{opacity:.35;pointer-events:none}
+/* section 4: a narrow panel drops the Chg column first, never cuts a figure */
+#wlView{container-type:inline-size}
+@container (max-width:300px){ #wlView .rl-tbl th:nth-child(3),#wlView .rl-tbl td:nth-child(3){display:none} }
+/* UD349 A (ALERTS_MOCKUP box 1): the chart menu as wide as its longest item with its key ("Add alert on trend line…
+   Alt + A" on one line), never narrower than before; its words and keys do not wrap */
+.dr-menu.ctx{width:auto;min-width:256px;max-width:calc(100% - 8px)}
+.dr-menu.ctx .dr-mi > span,.dr-mi kbd{white-space:nowrap}
+.dr-menu.ctx .dr-mi kbd{padding-left:16px}

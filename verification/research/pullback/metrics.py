@@ -10,6 +10,13 @@ import numpy as np
 import pandas as pd
 
 BARS_PER_DAY = {'1h': 6.99, '4h': 2.0, '1D': 1.0}     # measured on IHSG's bars (the training data)
+# the training data per timeframe (LOCK.json periods.train), its end, and the check part of the per-setup test (the last part
+# of the training data, never used to search): see signals/pullback/SETUP_TEST_METHOD.md
+TRAIN = {'1h': '2023-01-01', '4h': '2020-01-01', '1D': '2018-01-01'}
+TRAIN_END = '2025-07-01'
+SPLIT = {'1h': '2025-01-01', '4h': '2024-01-01', '1D': '2023-01-01'}
+FINAL_MONTHS = 18          # the locked final period: July 2025 - December 2026
+SLOTS, BOOT = 10, 2000     # capital: 10 equal positions of 10%; bootstrap draws
 
 
 def wilson(k, n, z=1.96):
@@ -55,3 +62,62 @@ def metrics(S, tf, months=None):
 def months_between(a, b):
     a, b = pd.Timestamp(a), pd.Timestamp(b)
     return max(1e-9, (b - a).days / 30.44)
+
+
+def intervals(S, ind, tf):
+    """entry and exit time of each trade: the bar after the signal, and the deciding bar (label_v3.py w3_bars)"""
+    ent, ext, keys = [], [], {}
+    for tk, key, bars in zip(S['_ticker'], S['_key'], S['_w3_bars']):
+        if tk not in keys:
+            k = pd.read_csv(f'{ind}/{tk}_{tf}.csv.gz', usecols=['key'])['key']
+            keys[tk] = k[k < TRAIN_END].to_numpy()
+        kk = keys[tk]; t = int(np.searchsorted(kk, key))
+        ent.append(kk[min(t + 1, len(kk) - 1)]); ext.append(kk[min(t + int(bars), len(kk) - 1)])
+    return np.array(ent), np.array(ext)
+
+
+def overlap(S, ent, ext, days):
+    """trade overlap and capital: a trade overlaps another when their open periods meet; positions open on a trading day;
+    every signal taken in entry order with SLOTS equal positions, a position busy until the close of its exit bar, a signal
+    arriving with every slot busy rejected; capital use = the average share of slots in use per trading day"""
+    n = len(S)
+    ov = (ent[:, None] <= ext[None, :]) & (ent[None, :] <= ext[:, None]); np.fill_diagonal(ov, False)
+    tk = S['_ticker'].to_numpy()
+    same = ov & (tk[:, None] == tk[None, :])
+    d0, d1 = np.array([x[:10] for x in ent]), np.array([x[:10] for x in ext])
+    open_per_day = np.array([((d0 <= d) & (d1 >= d)).sum() for d in days])
+    order = np.argsort(ent, kind='stable'); busy, taken = [], np.zeros(n, bool)
+    for i in order:
+        busy = [e for e in busy if e >= ent[i]]          # still open at this entry
+        if len(busy) < SLOTS: busy.append(ext[i]); taken[i] = True
+    used = np.array([((d0[taken] <= d) & (d1[taken] >= d)).sum() for d in days])
+    r = S['_ret3'].to_numpy(float)
+    return {'unique_dates': int(len(set(d0))), 'overlap%': round(100 * ov.any(1).mean(), 1), 'same_ticker_overlap%': round(100 * same.any(1).mean(), 1),
+            'avg_concurrent': round(float(open_per_day.mean()), 2), 'max_concurrent': int(open_per_day.max()) if len(days) else 0,
+            'rejection%': round(100 * (1 - taken.mean()), 1), 'capital_use%': round(100 * float(np.minimum(used, SLOTS).mean()) / SLOTS, 1),
+            'taken_exp%': round(100 * float(r[taken].mean()), 2) if taken.any() else None}
+
+
+def boot_ci(S, rng):
+    """95% interval of the expectancy, resampling whole entry dates (signals of one day move together), and the effective
+    sample size: the variance of one trade over the variance of the mean"""
+    r = S['_ret3'].to_numpy(float); day = S['_key'].str[:10].to_numpy()
+    u, inv = np.unique(day, return_inverse=True)
+    sums = np.bincount(inv, weights=r); cnt = np.bincount(inv)
+    means = np.array([sums[p].sum() / cnt[p].sum() for p in (rng.integers(0, len(u), len(u)) for _ in range(BOOT))])
+    lo, hi = np.percentile(means, [2.5, 97.5])
+    return round(100 * lo, 2), round(100 * hi, 2), round(float(r.var(ddof=1) / means.var(ddof=1)), 1) if means.var() > 0 else None
+
+
+def robustness(S, tf, ind, market, rng):
+    """the confidence interval, the effective sample size, overlap and capital, the expectancy without the five best trades
+    and the signals expected in the final period"""
+    import json
+    days = np.array([r[0] for r in json.load(open(f'{market}/IHSG/d1.json'))['rows']])
+    days = days[(days >= TRAIN[tf]) & (days < TRAIN_END)]
+    lo, hi, ess = boot_ci(S, rng)
+    ent, ext = intervals(S, ind, tf)
+    r = np.sort(S['_ret3'].to_numpy(float))[::-1]
+    per_month = len(S) / months_between(TRAIN[tf], TRAIN_END)
+    return {'exp_ci%': [lo, hi], 'ess': ess, **overlap(S, ent, ext, days),
+            'exp_without_top5%': round(100 * r[5:].mean(), 2) if len(r) > 5 else None, 'final_signals_est': round(per_month * FINAL_MONTHS)}

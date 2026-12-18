@@ -6,7 +6,8 @@ import { PATTERN_TYPES } from '../../chartpatterns/src/types.ts';
 import { orderRows } from '../../shared/table-sort.ts';
 import {
   ALL_TYPES, anchorLabel, cmpKey, COLS, counts, dateTicks, defaultCmp, defaultFilters, FAMS, famN, fitY, fPct, fPrice, fRp, fTimes, geoOf, GLYPH,
-  homeX, homeY, keyLab, limits, lineAt, match, parseKey, patOf, PATTERNS, placeBox, pname, readRows, SHAPES, shapeN, slotsOf, stageWord, timeAt, type Box,
+  homeX, homeY, keyLab, keyMin, limits, lineAt, match, ownTarget, parseKey, patOf, PATTERNS, periodOf, placeBox, pname, POLE_BYTES, POLE_CAP, POLE_TARGET_FACTOR,
+  poleNear, poleOf, poleOk, poleStep, putPole, readPoles, readRows, SHAPES, shapeN, slotsOf, STG, stageWord, TFS, tfPlace, timeAt, type Box, type Poles,
 } from '../src/model.ts';
 import type { Row } from '../src/types.ts';
 
@@ -30,8 +31,10 @@ describe('the catalogue: the engine\'s 36 types as 18 shapes in 7 families', () 
     expect(pname({ type: 'new_shape_up', dir: 1 })).toBe('Potential New Shape Up');
     expect(patOf('new_shape_up', 1).s).toBe('');
   });
-  it('the stage words: Confirmed without an arrow, a failure before any breakout "Failed early"', () => {
-    expect(stageWord({ stage: 'confirmed', t_confirmed: '2026-12-01' })).toBe('Confirmed');
+  it('the stage words: "In play" for the engine\'s confirmed (PS-R10, CP67), without an arrow; a failure before any breakout "Failed early"', () => {
+    expect(stageWord({ stage: 'confirmed', t_confirmed: '2026-12-01' })).toBe('In play');
+    expect(STG.map(x => x[1])).toEqual(['Active', 'Forming', 'Awaiting', 'In play', 'Closed']);
+    expect(STG.find(x => x[1] === 'In play')![0]).toBe('confirmed');
     expect(stageWord({ stage: 'failed', t_confirmed: null })).toBe('Failed early');
     expect(stageWord({ stage: 'failed', t_confirmed: '2026-12-01' })).toBe('Failed');
   });
@@ -125,16 +128,25 @@ describe('the chart\'s default view (the user 2026-12-17)', () => {
     const [a, b] = homeX(g), len = 199 - 120;
     expect(a).toBeCloseTo(120 - 0.8 * len, 9); expect(b).toBeCloseTo(199.5 + 0.5 * len, 9);
   });
-  it('the prices on the formation; the target only when it widens the axis by at most 1.3 times', () => {
-    const lo = keys.map((_, i) => (i < 130 ? 500 : 900)), hi = keys.map((_, i) => (i < 130 ? 600 : 1000));
-    // the formation spans 900 to 1000 (its bars from the pole's second half on, its lines, the breakout, the invalidation)
-    const lv = { breakout: 1000, target: 1020, invalidation: 920 };
-    const [y0, y1] = homeY(g, lo, hi, lv), pad = (1020 - 900) * 0.08;
-    expect(y0).toBeCloseTo(900 - pad, 6); expect(y1).toBeCloseTo(1020 + pad, 6);          // 120 of 100: at most 1.3 times, kept
-    const far = homeY(g, lo, hi, { ...lv, target: 1060 });
-    expect(far).toEqual([900 - 8, 1000 + 8]);                                               // 160 of 100: the target waits at the edge
-    expect(fitY(lo, hi, 0, 10)).toEqual([500 - 6, 600 + 6]);
+  it('PS-R1/PS-R7: the prices hold every candle of the first view\'s dates, every point (the pole\'s start too) and the levels, with 10 % of room', () => {
+    // the bars of the default dates (homeX: 56.8 to ...) lie between 850 and 1000; older bars far lower stay out
+    const lo = keys.map((_, i) => (i < 50 ? 100 : 850)), hi = keys.map((_, i) => (i < 50 ? 200 : 1000));
+    const hx = homeX(g), lv = { breakout: 1000, target: 1020, invalidation: 920 };
+    expect(Math.ceil(hx[0])).toBeGreaterThan(50);
+    const [y0, y1] = homeY(g, lo, hi, lv, hx), pad = (1020 - 800) * 0.1;
+    // 800: the pole's start (P0), below every candle of the view; 1020: the target, 220 of 200 (at most 1.3 times)
+    expect(y0).toBeCloseTo(800 - pad, 6); expect(y1).toBeCloseTo(1020 + pad, 6);
+    const far = homeY(g, lo, hi, { ...lv, target: 1300 }, hx);
+    expect(far).toEqual([800 - 20, 1000 + 20]);                                            // 500 of 200: the target waits at the edge
+    // the pole's start the person set (extra) and a candle of the dates count too
+    expect(homeY(g, lo, hi, lv, hx, [700])[0]).toBeCloseTo(700 - (1020 - 700) * 0.1, 6);
+    expect(fitY(lo, hi, 0, 10)).toEqual([100 - 6, 200 + 6]);
     const L = limits(lo, hi); expect(L.x1 - L.x0).toBeCloseTo(280, 6); expect(L.y0).toBeLessThan(0);
+  });
+  it('the dates reach back to the pole\'s start the person set when it is earlier', () => {
+    const [a] = homeX(g, 100), len = 199 - 100;
+    expect(a).toBeCloseTo(100 - 0.8 * len, 9);
+    expect(homeX(g, 130)).toEqual(homeX(g));                                                  // later than the first point: no change
   });
 });
 
@@ -147,5 +159,84 @@ describe('labels on the plot (C10) and the formats', () => {
   it('numbers through shared/fmt.ts', () => {
     expect(fPrice(12550)).toBe('12,550'); expect(fPct(0.052)).toBe('+5.2%'); expect(fPct(-0.078)).toBe('−7.8%'); expect(fPct(null)).toBe('—');
     expect(fRp(1.59e10)).toBe('Rp 15.9B'); expect(fTimes(2.1)).toBe('2.1×');
+  });
+});
+
+/* ---------- PS-R3 and PS-R5: 15m, and a pattern drawn on another timeframe's candles ---------- */
+describe('the timeframes and another timeframe\'s candles (PS-R3, PS-R5)', () => {
+  it('15m, 1h, 4h, 1D in the page\'s order', () => { expect(TFS.map(t => t.k)).toEqual(['15m', '1h', '4h', '1D']) });
+  it('a bar\'s period: its open time for its timeframe\'s length, inside its day; 1D its day', () => {
+    const d = keyMin('2026-12-14');
+    expect(periodOf('2026-12-14', '1D')).toEqual([d, d + 1440]);
+    expect(periodOf('2026-12-14 13:00', '4h')).toEqual([d + 780, d + 1020]);
+    expect(periodOf('2026-12-14 15:45', '15m')).toEqual([d + 945, d + 960]);
+  });
+  // 15m bars of two days: 09:00 .. 09:45 each (4 bars a day here), the low of day 2 on its third bar, its high on its first
+  const k15 = ['2026-12-10 09:00', '2026-12-10 09:15', '2026-12-10 09:30', '2026-12-10 09:45', '2026-12-11 09:00', '2026-12-11 09:15', '2026-12-11 09:30', '2026-12-11 09:45'];
+  const lo = [10, 9, 9.5, 9.8, 9.6, 9.4, 9.1, 9.3], hi = [11, 10.5, 10.4, 10.2, 12, 11.5, 11, 10.9];
+  const place = tfPlace(k15, lo, hi, '1D', '15m');
+  it('a 1D point goes to the 15m candle of its day that holds its low or its high; a time to its first or last candle', () => {
+    expect(place('2026-12-11', 9.1, 'L')).toBe(6); expect(place('2026-12-11', 12, 'H')).toBe(4);
+    expect(place('2026-12-10', 9, 'L')).toBe(1);
+    expect(place('2026-12-11', null, 'start')).toBe(4); expect(place('2026-12-11', null, 'end')).toBe(7);
+  });
+  it('a point before the first bar goes before 0 (off the chart), by the bars\' mean length; a stored start keeps its own timeframe', () => {
+    const x = place('2026-12-09', 8, 'L') as number;
+    expect(x).toBeLessThan(0);
+    expect(place('2026-12-11 09:15', 9.4, 'L', '15m')).toBe(5);
+    expect(place('2026-12-11 09:00', 9.1, 'L', '1h')).toBe(6);                               // a 1h start: the 15m candle of its hour with the low
+  });
+  it('a 15m point on 1D candles: the day that holds it', () => {
+    const p1 = tfPlace(['2026-12-10', '2026-12-11'], [9, 9.1], [11, 12], '15m', '1D');
+    expect(p1('2026-12-11 09:30', 9.1, 'L')).toBe(1); expect(p1('2026-12-10 09:45', 9.8, 'H')).toBe(0);
+  });
+  it('the pattern placed on the 15m candles: its points and lines move, its levels stay', () => {
+    const r = row({ type: 'bullish_tight_flag', t_start: '2026-12-10', anchors: [{ role: 'pole_start', t: '2026-12-10', price: 9, kind: 'L', provisional: false },
+      { role: 'pole_end', t: '2026-12-11', price: 12, kind: 'H', provisional: false }],
+      lines: [{ role: 'pole', a: { t: '2026-12-10', price: 9 }, b: { t: '2026-12-11', price: 12 } }], t_seen: '2026-12-11', t_confirmed: '2026-12-11' });
+    const g = geoOf(r, k15, place);
+    expect(g.an.map(a => a.x)).toEqual([1, 4]); expect(g.lines[0]).toEqual({ role: 'pole', xa: 1, pa: 9, xb: 4, pb: 12 });
+    expect(g.xSeen).toBe(7); expect(g.xConf).toBe(7); expect(g.xStart).toBe(1);
+  });
+});
+
+/* ---------- PS-R2: the pole's start the person sets (CP62 1A 2B 3B; CP69 B: the pole factor) ---------- */
+describe('the pole\'s start the person sets (PS-R2)', () => {
+  const bull = row({ type: 'bullish_flag', dir: 1, target: 1160, anchors: [{ role: 'pole_start', t: 'k0', price: 800, kind: 'L', provisional: false },
+    { role: 'pole_end', t: 'k5', price: 1000, kind: 'H', provisional: false }] });
+  it('1A: only the patterns that open with a pole: flags, pennants, tight flags', () => {
+    expect(poleOf(bull)?.top.price).toBe(1000);
+    expect(poleOf({ ...bull, type: 'double_bottom' })).toBeNull();
+    expect(poleOf({ ...bull, anchors: bull.anchors.slice(1) })).toBeNull();
+  });
+  it('3B, CP69 B: the target moves by the pole factor of the change of the pole\'s height; at EDGE\'s start it is EDGE\'s', () => {
+    const pole = poleOf(bull)!;
+    expect(POLE_TARGET_FACTOR).toBe(0.8);
+    expect(ownTarget(bull, pole, 800)).toBe(1160);
+    expect(ownTarget(bull, pole, 750)).toBeCloseTo(1160 + 0.8 * 50, 9);
+    const bear = { ...bull, dir: -1 as const, target: 640 }, bp = { start: { ...pole.start, price: 1200 }, top: { ...pole.top, price: 1000 } };
+    expect(ownTarget(bear, bp, 1250)).toBeCloseTo(640 - 0.8 * 50, 9);
+  });
+  it('1A: a start holds a candle\'s low (bullish) before the pole\'s top, below the top; [ and ] step over the others', () => {
+    const lo = [800, 1010, 790, 805, 900, 990, 950], hi = lo.map(v => v + 20);
+    expect(poleOk(lo, hi, 1, 5, 1000, 1)).toBe(false);                                    // its low above the top
+    expect(poleOk(lo, hi, 5, 5, 1000, 1)).toBe(false);                                    // the top's own candle
+    expect(poleNear(lo, hi, 1.2, 5, 1000, 1)).toBe(0);
+    expect(poleStep(lo, hi, 0, 1, 5, 1000, 1)).toBe(2); expect(poleStep(lo, hi, 4, 1, 5, 1000, 1)).toBeNull();
+    expect(poleStep(lo, hi, 2, -1, 5, 1000, 1)).toBe(0);
+    // bearish: a candle's high above the top
+    expect(poleOk([0, 0], [990, 1010], 0, 2, 1000, -1)).toBe(false); expect(poleOk([0, 0], [990, 1010], 1, 2, 1000, -1)).toBe(true);
+  });
+  it('2B: the starts kept read back; the newest POLE_CAP within POLE_BYTES; one taken out', () => {
+    let all: Poles = {};
+    for (let i = 0; i < POLE_CAP + 20; i++) all = putPole(all, `TK${i}|1D|bullish_flag:${i}`, { t: '2026-12-14', tf: '1D', p: 1000 + i, at: i });
+    expect(Object.keys(all).length).toBe(POLE_CAP);
+    expect(all['TK0|1D|bullish_flag:0']).toBeUndefined(); expect(all[`TK${POLE_CAP + 19}|1D|bullish_flag:${POLE_CAP + 19}`].p).toBe(1000 + POLE_CAP + 19);
+    expect(JSON.stringify(JSON.stringify(all)).length).toBeLessThanOrEqual(POLE_BYTES);
+    expect(readPoles(JSON.stringify(all))).toEqual(all);
+    const k = `TK${POLE_CAP}|1D|bullish_flag:${POLE_CAP}`;
+    expect(putPole(all, k, null)[k]).toBeUndefined();
+    expect(readPoles('{"a":{"t":"bad","tf":"1D","p":1},"b":{"t":"2026-12-14 09:15","tf":"15m","p":5,"at":3}}')).toEqual({ b: { t: '2026-12-14 09:15', tf: '15m', p: 5, at: 3 } });
+    expect(readPoles('not json')).toEqual({});
   });
 });

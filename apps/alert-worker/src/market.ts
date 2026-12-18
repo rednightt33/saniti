@@ -61,17 +61,34 @@ async function rows(ticker: string, base: string, flow: boolean, src: HistorySou
   if (live) {
     const last = n ? h.dates[n - 1] : null, since = last ? openOfKey(last) : 0;
     try {
-      const got = joinLive(last, await live.read(base, ticker, since), base);
+      // ERRORS D2-01: a live read is bounded, so no hang of the source can stop the worker's cycle
+      const got = joinLive(last, await within(live.read(base, ticker, since), LIVE_READ_MS), base);
       for (const x of got) { r.dates.push(x.key); r.O.push(x.o); r.H.push(x.h); r.L.push(x.l); r.C.push(x.c); r.V.push(x.v); r.closeMs.push(x.closedMs) }
       r.stamp += `:${got.length}:${got.length ? got[got.length - 1].seq : 0}`;
       r.live = true;
-    } catch { r.stamp += ':nolive' }
+      LIVE_HEALTH.ok_at = Date.now();
+    } catch (e) {
+      // ERRORS D-11: a live price source that cannot be read is no longer silent: /health says when it last answered and
+      // when it failed, and the log says so (at most once a minute); the alert reads the published bars meanwhile
+      r.stamp += ':nolive';
+      const t = Date.now(); LIVE_HEALTH.failed_at = t; LIVE_HEALTH.error = (e as Error)?.name || 'Error';
+      if (t - LIVE_HEALTH.logged_at > 60_000) { LIVE_HEALTH.logged_at = t; console.warn(JSON.stringify({ event: 'alert_live_unreadable', error: LIVE_HEALTH.error })) }
+    }
   }
   return { rows: r, history: h };
 }
 
-/** Weekly or monthly bars from daily rows (aggregateRows), each keyed by its first session; the running one closes when
-    its period has ended and its last session closed. */
+const LIVE_READ_MS = 8000;
+const within = <T,>(p: Promise<T>, ms: number): Promise<T> => new Promise<T>((resolve, reject) => {
+  const t = setTimeout(() => reject(new Error('The live price source did not answer in time.')), ms);
+  p.then(v => { clearTimeout(t); resolve(v) }, e => { clearTimeout(t); reject(e) });
+});
+
+/** When the live price source last answered and last failed (ERRORS D-11), for /health. */
+export const LIVE_HEALTH = { ok_at: 0, failed_at: 0, logged_at: 0, error: '' };
+
+/** Weekly or monthly bars from daily rows (aggregateRows), each keyed by its first session; the running one closes at its
+    last weekday's close (ERRORS T-02), else when its period has ended. */
 export function periodRows(d: Rows, tf: '1W' | '1M', now: number): Rows {
   const t = tf === '1W' ? 'W' : 'M';
   const agg = aggregateRows(d.dates.map((x, i) => ({ d: x, o: d.O[i], h: d.H[i], l: d.L[i], c: d.C[i], v: d.V[i] })), t);
@@ -82,10 +99,21 @@ export function periodRows(d: Rows, tf: '1W' | '1M', now: number): Rows {
     if (t === 'M') { const [y, m] = k.split('-').map(Number); return Date.parse(`${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, '0')}-01T00:00:00+07:00`) }
     return Date.parse(k + 'T00:00:00+07:00') + 7 * 86400_000;
   };
+  /* ERRORS T-02: the newest week or month closes at the close of its last weekday's session (Friday; a month's last
+     weekday), so a bar-close alert reads it then, within the catch-up window; when that weekday has no session (a holiday)
+     the period closes when it ends, dated then (a close 55 hours before would be passed over as too old) */
+  const lastWeekday = (first: string): string => {
+    for (let ms = end(first) - 86400_000; ; ms -= 86400_000) {
+      const wib = new Date(ms + 7 * 3600_000), w = wib.getUTCDay();
+      if (w !== 0 && w !== 6) return wib.toISOString().slice(0, 10);
+    }
+  };
   const closeMs = agg.map((b, j) => {
     const i = last.get(bucketKey(b.d, t)) as number, lastClose = d.closeMs[i];
     if (j < agg.length - 1) return lastClose ?? Date.parse(d.dates[i] + DAY_END);
-    return lastClose !== null && now >= end(b.d) ? lastClose : null;
+    if (lastClose === null) return null;
+    if (d.dates[i].slice(0, 10) === lastWeekday(b.d)) return lastClose;
+    return now >= end(b.d) ? Math.max(lastClose, end(b.d)) : null;
   });
   return { dates: agg.map(b => b.d), O: agg.map(b => b.o), H: agg.map(b => b.h), L: agg.map(b => b.l), C: agg.map(b => b.c), V: agg.map(b => b.v),
     closeMs, stamp: d.stamp, live: d.live };

@@ -1,0 +1,16 @@
+{
+ "mode": "DRYRUN",
+ "migrations": [],
+ "probes": [
+  [
+   "stored_by_timeframe_engine",
+   null,
+   "SELECT timeframe, profile, engine, state, count(*), max(finished_at) FROM edge_bff.pattern_scan_results GROUP BY 1, 2, 3, 4 ORDER BY 1, 2, 3, 4"
+  ],
+  [
+   "events_by_timeframe",
+   null,
+   "SELECT timeframe, count(*), max(created_at) FROM edge_bff.pattern_scan_events GROUP BY 1 ORDER BY 1"
+  ]
+ ]
+}

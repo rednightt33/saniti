@@ -185,7 +185,7 @@ def test_the_proof_builds_keep_each_planted_item_where_it_belongs(tmp_path):
     marked = sorted(m['P'] for part, m in plant['markers'].items() if part not in plant['keyed'])
     assert marked and len(plant['keyed']) >= 1, plant
     assert len(plant['markers']) == len({part for part in plant['markers']}) >= 10 and plant['entries'], plant
-    labs = []
+    labs, formulas = [], []
     for page in pages():
         lab_build = '--mode lab' in json.loads((edge / page / 'package.json').read_text())['scripts']['build']
         for lab in (False, True) if lab_build else (False,):

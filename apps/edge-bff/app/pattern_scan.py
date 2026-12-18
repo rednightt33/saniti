@@ -6,7 +6,7 @@ the result's gzip bytes and counts; the newest two of each kept), answers the pa
 data, runs the hourly scan EDGE issues itself, and writes the port's event of every finished scan
 (edge_bff.pattern_scan_events), sent signed to a consumer when one is configured.
 
-  POST /api/pattern-scan/v1/scan          {timeframes: 1 to 3 of "1D", "4h", "1h", profile: "strict" | "loose"}
+  POST /api/pattern-scan/v1/scan          {timeframes: 1 to 4 of "1D", "4h", "1h", "15m" (TIMEFRAMES), profile: "strict" | "loose"}
        -> 200 {state: "done", key, result} at once when every timeframe's stored result is of the newest data (CP56 (a)),
           else the timeframes that are not are scanned by the worker (one worker scan per timeframe, each stored when it
           ends): 202 {state: "running", key, progress}; CSRF (a write)
@@ -17,7 +17,8 @@ data, runs the hourly scan EDGE issues itself, and writes the port's event of ev
                                           when it opens): 200 {state: "done", key, result, stored: {tf: {data_version,
                                           finished_at, fresh}}}; 200 {state: "none", stored: {}} when none is stored (not a
                                           404: the page reads it when it opens, and a browser logs every 404 as an error)
-  GET  /api/pattern-scan/v1/bars?ticker=&tf=[&from=]   one stock's bars for the chart -> the worker's GET /v1/pattern-bars
+The route of one stock's bars for the chart was removed 2026-12-18: the page reads the candles from the stock's published
+files through terminal-api (EXEC-CHART-PATTERNS CP70 B, the user 2026-12-18: "B").
 
 Freshness (CP56): a timeframe's data version is the first 32 hex of sha256("<tf>|<price file sha256>|<intraday-{tf} file
 sha256, empty for 1D>") over the publication's xsection index (data_version below; the worker's patterns.ts dataVersion,
@@ -47,9 +48,9 @@ Access: the tab pattern_scan (pattern_scan.view): a lab tab answers 404 NOT_FOUN
 it on the beta, and opens for the admin's '*'. Every refusal is {"error": {code, field?, message, details?}} naming where
 the problem is and how to fix it (AGENTS.md "Gates and evidence" (d)): edge-bff's own checks (422 INVALID_INPUT by field,
 400 TIMEFRAME_UNAVAILABLE for a timeframe the publication does not serve), the worker's refusals of the contract relayed
-at their status, its 503 SCREENER_NOT_READY with Retry-After (a POST answers 202 instead and asks again on the next
-poll), its 504 TIMEOUT, anything else from it 503 PATTERN_SCAN_UNAVAILABLE; without a worker 503 PATTERN_SCAN_DISABLED
-(the stored results stay readable)."""
+at their status (not its 503 SCREENER_NOT_READY: a scan answers 202 instead and asks again on the next poll), its 504
+TIMEOUT, anything else from it 503 PATTERN_SCAN_UNAVAILABLE; without a worker 503 PATTERN_SCAN_DISABLED (the stored
+results stay readable)."""
 import asyncio
 from collections import OrderedDict
 from contextlib import contextmanager
@@ -62,7 +63,6 @@ import logging
 import re
 import secrets
 import time
-from urllib.parse import quote
 
 import httpx
 import psycopg
@@ -70,7 +70,7 @@ from fastapi import Depends, Request, Response
 from fastapi.responses import JSONResponse
 from psycopg.types.json import Jsonb
 
-from . import terminal_access
+from . import terminal_access, wake
 from .backtest import CONTROL_TIMEOUT, accepts_gzip, dumps, error_of, loads
 from .config import LIVE
 from .principal import Principal, beta_only
@@ -79,12 +79,13 @@ from .screener import ScreenerWorker, WorkerNotReady, WorkerTimeout, WorkerUnava
 logger = logging.getLogger('edge_bff.pattern_scan')
 
 VIEW = 'pattern_scan.view'
-TIMEFRAMES = ('1D', '4h', '1h')                     # CONTRACT.md section 2: the page's timeframes, in their order
+# CONTRACT.md section 2: the timeframes of a scan, in one fixed order (the daily, then the intraday from the longest; the
+# page orders its own display). 15m: EXEC-CHART-PATTERNS PS-R3, CP63 (the user 2026-12-18: "15"; the hourly scan scans it too)
+TIMEFRAMES = ('1D', '4h', '1h', '15m')
+DAILY = '1D'                                        # the timeframe read from the price file; every other one has an intraday-{tf} file
 PROFILES = ('strict', 'loose')
 HOURLY_PROFILE = 'strict'                           # CP56 (2) A: the hourly scan scans Strict only
 KEY = re.compile(r'[0-9a-f]{16,64}')                # a scan key (32 hex); hexadecimal only
-TICKER = re.compile(r'[A-Z0-9]{1,12}')              # terminal-api's ticker rule (contract.ts TICKER)
-BAR_KEY = re.compile(r'\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?')   # a pattern's t_start (the worker's patterns.ts BAR_KEY)
 WORKER_KEY_HEADER = 'x-pattern-worker-key'          # the worker's server.ts KEY_HEADER
 # The worker's refusals edge-bff passes on, each at its status (CONTRACT.md section 2). Any other 4xx, a 5xx or an answer
 # that is not JSON is outside its API: 503 PATTERN_SCAN_UNAVAILABLE.
@@ -93,13 +94,14 @@ RELAYED = {'INVALID_INPUT': 422, 'TIMEFRAME_UNAVAILABLE': 400, 'NOT_FOUND': 404,
 # Not derivable: the Retry-After of a SCREENER_NOT_READY that names no wait (the worker loads its publication in seconds
 # to a minute)
 RETRY_SECONDS = 10
-# The bars of a frame being loaded: the worker's PATTERN_DEADLINE_MS (20 s proposed, apps/pattern-worker/README.md) plus a
-# control call
-BARS_WAIT_SECONDS = 20 + CONTROL_TIMEOUT
+# The user 2026-12-18 ("Pattern Scan saja", UD203's rule for this page): the page's first request (GET /stored) wakes
+# the pattern-worker in the background, at most once a minute (wake.Warmer), so a Loose screen or a screen of new data
+# does not wait for its start (about 30 s measured on Railway: a 3 s start and the publication's load)
+WARMER = wake.Warmer('pattern-worker')
 STATE_SECONDS = 60          # terminal-api's /state read again at most this often (terminal-api re-reads state.json each 60 s)
 TICK_SECONDS = 60           # the loop: the port's deliveries every tick
 HOURLY_SECONDS = 3600       # CP56 (b): the hourly check
-SCAN_DEADLINE_SECONDS = 1200  # an hourly scan of one timeframe (the worker's 1h scan: about 4.5 minutes of one core)
+SCAN_DEADLINE_SECONDS = 1200  # an hourly scan of one timeframe (the worker's 1h or 15m scan: about 4.5 minutes of one core)
 POLL_SECONDS = 5            # the hourly scan asks the worker for its progress this often
 CLAIM_STALE_MINUTES = 30    # a claim no result followed: another instance may take it again
 KEEP_RESULTS = 2            # the newest and the one before it, per timeframe and profile (the "new since" comparison)
@@ -156,8 +158,8 @@ def scan_body(raw):
 def checked_timeframes(tfs):
     if (not isinstance(tfs, list) or not 1 <= len(tfs) <= len(TIMEFRAMES) or any(t not in TIMEFRAMES for t in tfs)
             or len(set(tfs)) != len(tfs)):
-        raise invalid('timeframes', 'timeframes is a list of 1 to 3 different timeframes of 1D, 4h, 1h '
-                                    '(right: ["1D", "4h"]; wrong: ["1D", "1D"] or ["15m"]).')
+        raise invalid('timeframes', f'timeframes is a list of 1 to {len(TIMEFRAMES)} different timeframes of {", ".join(TIMEFRAMES)} '
+                                    '(right: ["1D", "4h"]; wrong: ["1D", "1D"] or ["1d"]).')
     return [t for t in TIMEFRAMES if t in tfs]
 
 
@@ -176,14 +178,14 @@ def data_version(tf, price_sha, intraday_sha):
 
 def data_versions(state):
     """{tf: data version} of every timeframe a publication state (terminal-api GET /state) serves: 1D with its price
-    file, 4h and 1h with their intraday-{tf} files; {} without a price file."""
+    file, the intraday ones of TIMEFRAMES (4h, 1h, 15m) with their intraday-{tf} files; {} without a price file."""
     index = state.get('xsection') if isinstance(state, dict) else None
     index = index if isinstance(index, dict) else {}
     price = (index.get('price') or {}).get('sha256') if isinstance(index.get('price'), dict) else None
     if not isinstance(price, str) or not price:
         return {}
-    out = {'1D': data_version('1D', price, None)}
-    for tf in TIMEFRAMES[1:]:
+    out = {DAILY: data_version(DAILY, price, None)}
+    for tf in (t for t in TIMEFRAMES if t != DAILY):
         e = index.get(f'intraday-{tf}')
         if isinstance(e, dict) and isinstance(e.get('sha256'), str) and e['sha256']:
             out[tf] = data_version(tf, price, e['sha256'])
@@ -477,12 +479,12 @@ class PatternScan:
             return self.state
 
     # -- the worker --
-    async def ask(self, method, path, body=None, wait=None):
+    async def ask(self, method, path, body=None):
         """One worker call; its 2xx answer, or its refusal as the contract names it (module docstring)."""
         if not self.worker:
             raise failure('PATTERN_SCAN_DISABLED', 503)
         try:
-            answer = await self.worker.call(method, path, body, wait or CONTROL_TIMEOUT, relay=True)
+            answer = await self.worker.call(method, path, body, CONTROL_TIMEOUT, relay=True)
         except WorkerTimeout as e:
             raise PatternScanError(504, e.error)
         except WorkerNotReady:
@@ -730,7 +732,7 @@ class PatternScan:
             return {'skipped': 'state_unreadable'}
         finished_at, versions = newest
         engine = await self.current_engine()
-        todo = []
+        todo, refused = [], []
         for tf in TIMEFRAMES:
             version = versions.get(tf)
             if not version:
@@ -742,10 +744,15 @@ class PatternScan:
                 claim = await asyncio.to_thread(self.results.claim, tf, HOURLY_PROFILE, version, 'hourly')
             except NotStored:
                 return {'skipped': 'no_table'}
+            except psycopg.errors.CheckViolation:
+                # a timeframe the table does not take yet (15m before migration 20261218_020): the others go on
+                logger.warning(json.dumps({'event': 'pattern_scan_timeframe_not_storable', 'timeframe': tf}))
+                refused.append(tf)
+                continue
             if claim is not None:
                 todo.append((tf, version, claim))
         done = await asyncio.gather(*(self.scan_to_end(tf, v, finished_at) for tf, v, _ in todo), return_exceptions=True)
-        out = {'scanned': [], 'failed': []}
+        out = {'scanned': [], 'failed': [], **({'not_storable': refused} if refused else {})}
         for (tf, version, claim), got in zip(todo, done):
             if isinstance(got, BaseException):
                 out['failed'].append({'timeframe': tf, 'error': type(got).__name__})
@@ -794,6 +801,18 @@ class PatternScan:
             sent += ok
         return sent
 
+    def warm(self):
+        """Wake the worker in the background when the page opens (WARMER: once a minute at most; its answer or its failure
+        is only logged, downstream_warm). GET /ready without the key: the worker's client starts a sleeping worker (its
+        wake transport), which loads the newest publication as it starts. False without a worker, or within the minute."""
+        if not self.worker:
+            return False
+
+        async def send():
+            return (await self.worker.call('GET', '/ready', key=False)).status
+
+        return WARMER.fire('patterns', send)
+
     # -- the routes --
     def routes(self, app, auth):
         # the guard refuses a page-sent terminal header; these routes read terminal-api's /state only for the data
@@ -823,45 +842,11 @@ class PatternScan:
         @app.get('/api/pattern-scan/v1/stored')
         async def pattern_scan_stored(request: Request, timeframes: str | None = None, profile: str | None = None,
                                       p: Principal = Depends(reader)):
-            """The stored results of the timeframes asked (the newest of each), as they are."""
+            """The stored results of the timeframes asked (the newest of each), as they are. The page's first request:
+            it also wakes the worker in the background (warm), so the next requests that need it find it started."""
+            self.warm()
             tfs = checked_timeframes(timeframes.split(',') if isinstance(timeframes, str) and timeframes else None)
             return await self.stored(request, tfs, checked_profile(profile))
-
-        @app.get('/api/pattern-scan/v1/bars')
-        async def pattern_scan_bars(request: Request, ticker: str | None = None, tf: str | None = None,
-                                    p: Principal = Depends(reader)):
-            """One stock's bars of one timeframe for the chart (about one year, or from a pattern's start `from` when it
-            is earlier), the newest last."""
-            if ticker is None or not TICKER.fullmatch(ticker):
-                raise invalid('ticker', 'ticker is 1 to 12 capital letters or digits (right: BBCA; wrong: bbca).')
-            if tf not in TIMEFRAMES:
-                raise invalid('tf', 'tf is one of 1D, 4h, 1h.')
-            start = request.query_params.get('from')
-            if start is not None and not BAR_KEY.fullmatch(start):
-                raise invalid('from', "from is a pattern's t_start as the rows give it (right: 2026-03-02 or 2026-03-02 09:00; wrong: 02/03/2026).")
-            extra = f'&from={quote(start)}' if start is not None else ''
-            try:
-                answer = await self.ask('GET', f'/v1/pattern-bars?ticker={ticker}&tf={tf}{extra}',
-                                        wait=httpx.Timeout(CONTROL_TIMEOUT, read=BARS_WAIT_SECONDS))
-            except WorkerNotReady as e:
-                raise PatternScanError(503, e.error, {'Retry-After': str(e.retry_after or RETRY_SECONDS)})
-            return await self.relayed(request, answer)
-
-    @staticmethod
-    async def relayed(request, answer):
-        """The worker's answer at its status: its gzip bytes as they are, with its ETag, to a client that takes gzip
-        (every browser); else its JSON bytes (inflated here only for a client that takes no gzip)."""
-        headers = {'Vary': 'Accept-Encoding', 'Cache-Control': 'private, no-store'}
-        if answer.etag:
-            headers['ETag'] = answer.etag
-        if answer.gz is not None and accepts_gzip(request):
-            return Response(answer.gz, status_code=answer.status, media_type='application/json',
-                            headers={**headers, 'Content-Encoding': 'gzip'})
-        try:
-            raw = answer.raw if answer.raw is not None else await inflated(answer.gz)
-        except ValueError:
-            raise failure('PATTERN_SCAN_UNAVAILABLE', 503)
-        return Response(raw, status_code=answer.status, media_type='application/json', headers=headers)
 
 
 class PatternScanLoop:

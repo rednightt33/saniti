@@ -9986,20 +9986,22 @@ html.dark .side-nav>button:hover,html.dark .side-nav .side-actions>button:hover,
 /* EXEC-TERMINAL-ALERTS A8: the Alerts tab's red dot while a firing is unread; the alert notifications at the bottom right,
    each until closed, the newest first, three at most and "+N more" (UD326 box 10) */
 .side-nav>button.has-new::after{content:"";position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--red,#df454a);box-shadow:0 0 0 2px var(--surface,#fff)}
-.edge-alert-toasts{position:fixed;right:16px;bottom:16px;z-index:90;display:flex;flex-direction:column;gap:8px;width:min(340px,calc(100vw - 32px));pointer-events:none}
+.edge-alert-toasts{position:fixed;right:16px;bottom:16px;z-index:90;display:flex;flex-direction:column;gap:8px;width:min(344px,calc(100vw - 32px));pointer-events:none}
 .edge-alert-toast,.edge-alert-more{pointer-events:auto}
-.edge-alert-toast{background:#171717;color:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgb(0 0 0 / .22);font-size:13px;line-height:1.4}
-.eat-top{display:flex;align-items:baseline;gap:8px}
-.eat-top b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
-.eat-t{flex:none;font-size:11px;color:#bdbdbd}
-.eat-x{flex:none;width:24px;height:24px;margin:-4px -6px 0 0;border:0;border-radius:6px;background:none;color:#fff;font-size:16px;cursor:pointer}
-.eat-x:hover{background:rgb(255 255 255 / .12)}
-.eat-m{margin-top:4px;color:#e5e5e5}
-.eat-d{margin-top:2px;font-size:11px;color:#bdbdbd}  /* ERRORS M847: the date of the data the firing read */
-.eat-a{display:flex;gap:8px;margin-top:8px}
-.eat-a button{height:26px;padding:0 10px;border:1px solid rgb(255 255 255 / .25);border-radius:6px;background:none;color:#fff;font:inherit;font-size:12px;cursor:pointer}
-.eat-a button:hover{background:rgb(255 255 255 / .12)}
-.edge-alert-more{align-self:flex-end;height:28px;padding:0 12px;border:0;border-radius:14px;background:#171717;color:#fff;font:inherit;font-size:12px;cursor:pointer}
+/* UD343 (ALERTS_MOCKUP box 10, the user 2026-12-17: "ikuti mockup untuk semua item"): a white card with the alarm icon,
+   the ticker, interval and the alert's name, its message, the date of the data it read, and Open chart */
+.edge-alert-toast{display:grid;grid-template-columns:28px minmax(0,1fr) 24px;column-gap:10px;background:var(--surface,#fff);color:var(--text,#141414);border:1px solid var(--border,#eaeaea);border-radius:12px;padding:12px;box-shadow:0 8px 24px rgb(0 0 0 / .12);font-size:13px;line-height:1.4}
+.eat-ic{grid-row:1 / span 3;width:28px;height:28px;padding:0;display:grid;place-items:center;border-radius:14px;background:#171717;color:#fff}
+.eat-ic svg{display:block}
+.eat-top{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eat-x{grid-column:3;grid-row:1;width:24px;height:24px;padding:0;margin:-4px -4px 0 0;display:grid;place-items:center;border:0;border-radius:6px;background:none;color:var(--text-3,#6b6b6b);font-size:16px;line-height:1;cursor:pointer}
+.eat-x:hover{background:var(--hover,#f2f2f2);color:var(--text,#141414)}
+.eat-m{grid-column:2 / span 2;margin-top:2px;color:var(--text-2,#3d3d3d);font-size:12px;line-height:1.45;font-variant-numeric:tabular-nums}  /* ALERTS_MOCKUP box 10 (ERRORS M911): the mockup's .toast .d */
+.eat-a{grid-column:2 / span 2;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.eat-d{min-width:0;font-size:11.5px;color:var(--text-3,#6b6b6b)}  /* ERRORS M847: the date of the data the firing read */
+.eat-a button{flex:none;height:28px;padding:0 10px;border:1px solid var(--border,#eaeaea);border-radius:8px;background:var(--surface,#fff);color:var(--text,#141414);font:inherit;font-size:12px;font-weight:500;cursor:pointer}
+.eat-a button:hover{background:var(--hover,#f2f2f2)}
+.edge-alert-more{align-self:flex-end;height:28px;padding:0 12px;border:1px solid var(--border,#eaeaea);border-radius:14px;background:var(--surface,#fff);color:var(--text,#141414);font:inherit;font-size:12px;cursor:pointer;box-shadow:0 4px 12px rgb(0 0 0 / .08)}
 .eat-x:focus-visible,.eat-a button:focus-visible,.edge-alert-more:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
 .app>main{margin-left:56px}
 /* option 1: the Terminal page without the EDGE bar; the menu runs the full height with the logo and the account */

@@ -16,7 +16,7 @@
      minAnchorSpan of the way from the top to the breakout bar. It falls or is level; the pullback gives back at most
      maxRollback of the pole and lasts at most maxConsolBars and maxDurationRatio of the pole. (A rebound inside the
      way down closes above this line by its nature, so the pullback is one swing without a rule of its own.)
-   Breakout = a close above the line; target = the line at the breakout bar + targetK x pole; invalidation = the
+   Breakout = a close above the line; target = the line at the breakout bar + poleTargetK x pole; invalidation = the
    pullback's low. One signal per pole end. */
 import { check, type Cand, type Detector, type Draft, type View } from './core.ts';
 import { findPole, poleFingerprint } from './pole.ts';
@@ -81,7 +81,7 @@ export const tightFlag: Detector = {
     if(c.x4 >= 0 && (h1.p - c.p4) / c.data.P > config.maxRollback) return { how: 'failed', reason: 'rollback beyond the limit' };
     return null;
   },
-  measure: c => ({ M: c.data.P, I: c.x4 >= 0 ? c.p4 : c.pts[0].p }),
+  measure: c => ({ M: c.data.P, I: c.x4 >= 0 ? c.p4 : c.pts[0].p, pole: true }),
   lines(c, end) {
     const l0 = c.pts[0], h1 = c.pts[1];
     return [{ role: 'pole', a: [l0.x, l0.p], b: [h1.x, h1.p] }, { role: 'upper', a: [h1.x, c.data.b], b: [end, c.data.b + c.data.slope * (end - h1.x)] }];

@@ -92,10 +92,13 @@ export class Redis {
         this.parser.push(chunk);
         for (let r = this.parser.next(); r !== undefined; r = this.parser.next()) this.waiting.shift()?.resolve(r);
       });
-      const fail = (e: Error) => { this.drop(e); reject(e) };
+      /* ERRORS D2-01 (the re-check of 2026-12-18): a socket's events act on that socket only (the late 'close' of a refused
+         one destroyed the next connection, whose promise then never settled and the worker's cycle hung for good), and a
+         close before the connection is ready rejects it */
+      const fail = (e: Error) => { if (this.socket === s) this.drop(e); else s.destroy(); reject(e) };
       s.once('timeout', () => fail(new Error('Redis did not answer in time.')));
       s.once('error', e => fail(new Error(`Redis connection failed (${(e as NodeJS.ErrnoException).code ?? e.name}).`)));
-      s.once('close', () => this.drop(new Error('Redis closed the connection.')));
+      s.once('close', () => fail(new Error('Redis closed the connection.')));
     });
     this.ready.catch(() => { this.ready = null });
     return this.ready;

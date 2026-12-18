@@ -9,7 +9,8 @@
      the leg's bars, all within maxDepth of the leg from the leg's end, and going sideways (maxBaseEff: a straight
      run from the leg's end, a V, is no base);
    - continuation (the leg runs UP, the breakout goes on): Rally-Base-Rally, mirrored Drop-Base-Drop. Breakout = a close
-     above the highest high of the leg's end and the base; height M = the leg; invalidation = the base's low;
+     above the highest high of the leg's end and the base; height M = the leg (a pole: target = the line + poleTargetK x M,
+     CP69 B); invalidation = the base's low;
    - reversal (the leg runs DOWN, the breakout undoes it): Drop-Base-Rally, mirrored Rally-Base-Drop. The base holds
      above the leg's low; breakout = a close above the base's highest high; the target is the leg's START (the leg
      undone), so M = that start - the line; invalidation = the leg's low.
@@ -109,7 +110,7 @@ export const base: Detector = {
   },
   measure(c) {
     const e = c.pts[1].p, lvl = c.data.lvl;
-    if(c.data.kind === 0) return { M: c.data.P, I: c.x4 >= 0 ? c.p4 : e };
+    if(c.data.kind === 0) return { M: c.data.P, I: c.x4 >= 0 ? c.p4 : e, pole: true };   // the leg is a pole (CP69 B)
     return { M: Number.isFinite(lvl) ? Math.max(c.pts[0].p - lvl, 0) : c.data.P, I: e };
   },
   lines(c, end) {

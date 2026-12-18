@@ -12,7 +12,7 @@ import { S, type Who } from './state.ts';
 import { chosenLabel, chosenTitle } from './dialogs.ts';
 import * as C from './ctx.ts';
 import * as P from './panels.ts';
-import { drawBody, mapBody, p1Data, b1Data, tiles, p2Legend, p2Svg, p3Html, p6Html, scatterSpec, spCols, spRows, spBase, b4Cols, b4Rows, B4_BASE, b5Cols, b5Rows, b6Rows, b6Html, SEARCH } from './cards.ts';
+import { drawBody, mapBody, p1Data, b1Data, tiles, fitTiles, p2Legend, p2Svg, p3Html, p6Html, scatterSpec, spCols, spRows, spBase, b4Cols, b4Rows, B4_BASE, b5Cols, b5Rows, b6Rows, b6Html, SEARCH } from './cards.ts';
 import { drawDist, drawScatter, drawSessions, scatterPeek, sessMark } from './charts.ts';
 import { drawTable, type Col } from './table.ts';
 import { keepFocus } from './focus.ts';
@@ -201,7 +201,7 @@ const dayLink = (sid: string, tv: () => { select(reveal?: boolean): void } | nul
 });
 function p1Win(l: HTMLElement, r: HTMLElement) {
   const d = p1Data(); if (typeof d === 'string') { l.innerHTML = P.waitHtml(d); return }
-  l.innerHTML = `${tiles(d.tl)}<div class="sess big" id="wss-p1"></div>`;   // RF15: the card's tiles (cards.ts tiles)
+  l.innerHTML = `${tiles(d.tl)}<div class="sess big" id="wss-p1"></div>`; fitTiles(l);   // RF15: the card's tiles (cards.ts tiles)
   let tv: ReturnType<typeof drawTable> | null = null; const link = dayLink('wp1', () => tv);
   requestAnimationFrame(() => drawSessions($('#wss-p1', l) as HTMLElement, { id: 'wp1', dates: d.dates, bars: [{ name: 'Net', v: d.net }], sides: [W.p1.legend.buy, W.p1.legend.sell], right: { name: W.p1.legend.run, v: d.runL, color: 'var(--navy)', fmt: v => rpAxis(v) }, extra: { name: 'IHSG', v: d.ih, color: 'var(--c3)', fmt: v => int(v) }, barFmt: v => rp(v, true), day: link.chart }));
   const rows = d.dates.map((dt, i) => ({ d: dt, net: d.net[i], share: d.ser.share[d.a + i], buy: d.ser.buy[d.a + i], run: d.runL[i] }));
@@ -215,7 +215,7 @@ function p1Win(l: HTMLElement, r: HTMLElement) {
 }
 function b1Win(l: HTMLElement, r: HTMLElement) {
   const d = b1Data(); if (typeof d === 'string') { l.innerHTML = P.waitHtml(d); return }
-  l.innerHTML = `${tiles(d.tl)}<div class="sess big" id="wss-b1"></div>`;
+  l.innerHTML = `${tiles(d.tl)}<div class="sess big" id="wss-b1"></div>`; fitTiles(l);
   let tv: ReturnType<typeof drawTable> | null = null; const link = dayLink('wb1', () => tv);
   requestAnimationFrame(() => drawSessions($('#wss-b1', l) as HTMLElement, { id: 'wb1', dates: d.dates, bars: [{ name: W.b1.legend.nego, v: d.nego, color: 'var(--navy)' }, { name: W.b1.legend.cash, v: d.cash, color: 'var(--c3)' }], right: { name: W.b1.legend.ihsg, v: d.ih, color: 'var(--text-2)', fmt: v => int(v) }, barFmt: v => rp(v), day: link.chart }));
   const rows = d.dates.map((dt, i) => ({ d: dt, nego: d.nego[i], cash: d.cash[i], reg: d.reg[i], sh: d.share[i] }));

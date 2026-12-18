@@ -18,6 +18,14 @@ tables and functions, `apps/terminal-publisher/edge_algo.py`, `apps/edge-bff/ter
 and update it in the same commit (user 2026-12-17: "kalo ada algo baru, might need to check it as well how to add it jadi
 gampang kalo mau tambah hal baru. buat docs mdnya as reference").
 
+Before adding, changing or removing a chart pattern (a type, a family, a threshold or a mark of the engine
+`apps/edge-bff/chartpatterns`, or what shows one: the Pattern Scan page, the pattern-worker, `apps/edge-bff/app/pattern_scan.py`,
+the Terminal's indicator I68 and its alerts), read `CHART_PATTERNS.md`, build a new pattern by its section 6 (the road every
+current pattern took: research, detector, tests, galleries with the user, measurement, versions, page, records), and update
+it in the same commit (user 2026-12-18: "how the machine works, harus well documented ... kalau kita menambahkan pattern
+baru, workflow dan lain-lain untuk build that new pattern harus bisa dilakukan dengan cara yang sama";
+`scripts/tests/test_chart_patterns_doc.py` fails when an engine type has no row there).
+
 Before changing the backtest (`apps/edge-bff/backtest`, `apps/backtest-worker`, `apps/edge-bff/app/backtest.py`, or the
 publisher files and terminal-api routes it reads), read `BACKTEST_END_TO_END.md` (the flow from PostgreSQL to the page)
 and `apps/edge-bff/backtest/CONTRACT.md` (its rules).

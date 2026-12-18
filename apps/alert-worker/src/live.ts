@@ -8,7 +8,7 @@
    - When the close is known: a bar marked closed carries closed_at_ms (or, without it, its end end_s); a live bar none.
    The alert timeframes read Redis's: 5m, 15m, 1h and 4h their own, 1D (and 1W, 1M, built from the daily bars) its D. */
 import { barKey, dayOf } from '../../edge-bff/backtest/src/core/timekey.ts';
-import { hashOf } from './redis.ts';
+import { hashOf, RedisReplyError } from './redis.ts';
 import type { Redis } from './redis.ts';
 
 export const REDIS_TF: Readonly<Record<string, string>> = { '5m': '5m', '15m': '15m', '1h': '1h', '4h': '4h', '1D': 'D', '1W': 'D', '1M': 'D' };
@@ -40,9 +40,12 @@ export function barOfHash(tf: string, b: number, f: Record<string, string>, offs
 /** The bars Redis holds for (tf, ticker) whose open is at or after `sinceS`, oldest first. */
 export async function readLive(redis: Redis, tf: string, ticker: string, sinceS: number, offsetS = WIB_OFFSET_S): Promise<LiveBar[]> {
   const [opens] = await redis.pipeline([['ZREVRANGEBYSCORE', `idx:bars:${tf}:${ticker}`, '+inf', String(sinceS), 'LIMIT', '0', String(LIVE_BARS)]]);
+  // ERRORS D2-02 (the re-check of 2026-12-18): a refusal (LOADING, NOPERM, ...) is a failure of the live source, not "no bars"
+  if (opens instanceof RedisReplyError) throw opens;
   if (!Array.isArray(opens) || !opens.length) return [];
   const bs = opens.map(x => Number(x)).filter(Number.isSafeInteger);
   const hashes = await redis.pipeline(bs.map(b => ['HGETALL', `idx:ohlcv:${tf}:${ticker}:${b}`]));
+  const refused = hashes.find(h => h instanceof RedisReplyError); if (refused) throw refused;
   const out: LiveBar[] = [];
   bs.forEach((b, k) => { const bar = barOfHash(tf, b, hashOf(hashes[k]), offsetS); if (bar) out.push(bar) });
   return out.sort((x, y) => x.b - y.b);

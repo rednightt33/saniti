@@ -144,7 +144,8 @@ agree bersama dulu nanti untuk setiap nature strategy": aturan saringan disepaka
 
 Metrik tambahan yang diminta: rentang keyakinan expectancy; Total Signals, Unique Entry Dates, Overlapping Trades %,
 Same-Ticker Overlap %, Average / Maximum Concurrent Positions, Effective Sample Size, Trade Rejection Rate, Capital Utilization.
-Statistik dan saringan: `results/setup_stats.md` (`verification/research/pullback/setup_stats.py`).
+Statistik semua setup (tanpa saringan): `results/setup_stats.json` (`verification/research/pullback/setup_stats.py`).
+Metode tes per setup yang sistematis (satu perintah, setiap angka batas, cara membaca halaman): `SETUP_TEST_METHOD.md`.
 
 ## Item tertunda (user 2026-12-17)
 

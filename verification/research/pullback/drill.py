@@ -14,23 +14,21 @@ C. A score model over every feature at once: gradient-boosted trees (XGBoost) tr
    of the timeframe (the setup's included), read on the check part of the population and of the setup (works and alpha per
    score third), with each feature's contribution (the trees' own SHAP values) on the setup's signals.
 Writes drill_<setup>.json (the page's data) and prints the summary.
-  python3 -I drill.py FP_DIR SETUP_ID OUT_DIR"""
+D. Robustness (metrics.robustness): the 95% interval of the expectancy, the effective sample size, trade overlap and capital.
+  python3 -I drill.py FP_DIR SETUP_ID OUT_DIR IND_DIR MARKET_DIR"""
 import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 import pandas as pd
-from candidates import CANDIDATES
+from candidates import all_setups, mask_of
 from names import name
-from metrics import metrics, months_between
-
-TRAIN = {'1h': '2023-01-01', '4h': '2020-01-01', '1D': '2018-01-01'}; TRAIN_END = '2025-07-01'
+from metrics import metrics, months_between, robustness, TRAIN, TRAIN_END, SPLIT
 
 
 def aexp(F):
     """alpha in expectancy: the mean trade result minus the comparator's, in % (LOCK.json version 3, after costs)"""
     return None if len(F) == 0 or F['_ret3'].isna().all() else round(100 * (F['_ret3'].mean() - F['_c3_ret'].mean()), 2)
 
-SPLIT = {'1h': '2025-01-01', '4h': '2024-01-01', '1D': '2023-01-01'}   # check part from this date (to the end of training)
 MIN_DISC, STEP, BEAM, MAX_DEPTH = 50, 2.0, 20, 6
 PREFIX = re.compile(r'^(?:(lower|higher)_)?(1D|4h|1h|1W|D):')
 
@@ -176,13 +174,11 @@ def model(P, S, disc_p, disc_s):
 
 
 if __name__ == '__main__':
-    fp, sid, out = sys.argv[1:4]
-    cid, tf, sname, conds_ = next(c for c in CANDIDATES if c[0] == sid)
+    fp, sid, out, ind, market = sys.argv[1:6]
+    cid, tf, sname, conds_ = next(c for c in all_setups() if c[0] == sid)
     P = pd.read_csv(f'{fp}/features_{tf}.csv.gz', low_memory=False)
     P = P[P['_c2_works'].notna()].reset_index(drop=True)
-    m = np.ones(len(P), bool)
-    for c in conds_: m &= c(P).to_numpy()
-    S = P[m]
+    S = P[mask_of(P, conds_)]
     split = SPLIT[tf]
     disc_s = (S['_key'].str[:10] < split).to_numpy(); disc_p = (P['_key'].str[:10] < split).to_numpy()
     D, C = S[disc_s], S[~disc_s]
@@ -210,7 +206,8 @@ if __name__ == '__main__':
                'alpha_disc': round(alpha(D['_works'], D['_c2_works']), 1), 'alpha_check': round(alpha(C['_works'], C['_c2_works']), 1),
                'conditions_tried': tried, 'features': len(vm),
                'm_all': metrics(S, tf, months_between(TRAIN[tf], TRAIN_END)), 'm_disc': metrics(D, tf, months_between(TRAIN[tf], split)),
-               'm_check': metrics(C, tf, months_between(split, TRAIN_END))}
+               'm_check': metrics(C, tf, months_between(split, TRAIN_END)),
+               'robust': robustness(S[S['_ret3'].notna()], tf, ind, market, np.random.default_rng(20261218))}
     json.dump({'summary': summary, 'rules': rules, 'model': mod, 'map': vm}, open(f'{out}/drill_{cid}.json', 'w'), ensure_ascii=False)
     print(json.dumps(summary, ensure_ascii=False))
     print('rules (top 12 by discovery alpha):')

@@ -27,6 +27,9 @@ rata-rata semua trade sesudah biaya (yang terpenting). Profit factor = total unt
 expectancy dikurangi expectancy candle acak dengan kondisi sama. Hold = hari bursa sampai trade selesai.</p>
 <table>__MHEAD____MALL____MDISC____MCHECK__</table>
 <table>__RHEAD____RALL____RDISC____RCHECK__</table>
+<p><b>Keyakinan dan tumpang-tindih (semua data latihan).</b> Rentang 95% expectancy: tanggal sinyal diambil ulang 2.000 kali (sinyal satu hari diambil
+bersama). ESS = jumlah sinyal yang setara independen. Overlap = trade yang terbuka bersamaan dengan trade lain. Modal: semua sinyal diambil
+berurutan dengan 10 posisi masing-masing 10% modal; sinyal yang datang saat 10 posisi penuh ditolak.</p>__ROBUST__
 <h2>1. Model skor (semua ciri sekaligus)</h2>
 <p>Model pohon (XGBoost) dilatih di bagian cari dari <b>semua</b> sinyal 1 jam, lalu dinilai di bagian cek. Kemampuan membedakan di populasi (AUC):
 __AUC__ (0,5 = acak). Sinyal dibagi tiga menurut skornya:</p>__MODEL__
@@ -107,7 +110,17 @@ for i, r in enumerate(d['rules'][:20], 1):
            f"<p>{'<br>'.join('• ' + c for c in r['conditions'])}</p><table>{MHEAD}{mrow('cari', r['m_disc'])}{mrow('cek', r['m_check'])}</table>"
            f"<details><summary>Risiko dan ketahanan</summary><table>{RHEAD}{risk('cari', r['m_disc'])}{risk('cek', r['m_check'])}</table></details></div>")
 m = d['summary']
-page = (page.replace('__MHEAD__', MHEAD).replace('__RHEAD__', RHEAD)
+rb = m.get('robust') or {}
+robust = ('<table><tr><th>Expectancy</th><th>Rentang 95%</th><th>ESS</th><th>Sinyal</th><th>Tanggal unik</th><th>Overlap</th><th>Overlap saham sama</th>'
+          '<th>Posisi bersamaan rata / maks</th><th>Sinyal ditolak</th><th>Modal terpakai</th><th>Exp. sinyal yang diambil</th><th>Tanpa 5 terbaik</th>'
+          '<th>Perkiraan sinyal uji akhir (18 bulan)</th></tr>'
+          f"<tr><td class='n'><b>{f(m['m_all']['exp%'], 2, True, True)}</b></td><td class='n'>{f(rb.get('exp_ci%', [None])[0], 2, True, True)} s/d "
+          f"{f(rb.get('exp_ci%', [None, None])[1], 2, True, True)}</td><td class='n'>{f(rb.get('ess'), 0)}</td><td class='n'>{m['m_all']['n']}</td>"
+          f"<td class='n'>{rb.get('unique_dates', '–')}</td><td class='n'>{f(rb.get('overlap%'), 0, True)}</td><td class='n'>{f(rb.get('same_ticker_overlap%'), 0, True)}</td>"
+          f"<td class='n'>{f(rb.get('avg_concurrent'), 1)} / {rb.get('max_concurrent', '–')}</td><td class='n'>{f(rb.get('rejection%'), 0, True)}</td>"
+          f"<td class='n'>{f(rb.get('capital_use%'), 0, True)}</td><td class='n'>{f(rb.get('taken_exp%'), 2, True, True)}</td>"
+          f"<td class='n'>{f(rb.get('exp_without_top5%'), 2, True, True)}</td><td class='n'>{rb.get('final_signals_est', '–')}</td></tr></table>")
+page = (page.replace('__ROBUST__', robust).replace('__MHEAD__', MHEAD).replace('__RHEAD__', RHEAD)
         .replace('__MALL__', mrow('semua (latihan)', m['m_all'])).replace('__MDISC__', mrow('cari', m['m_disc'])).replace('__MCHECK__', mrow('cek', m['m_check']))
         .replace('__RALL__', risk('semua (latihan)', m['m_all'])).replace('__RDISC__', risk('cari', m['m_disc'])).replace('__RCHECK__', risk('cek', m['m_check'])))
 html = (page.replace('__MODEL__', mt).replace('__SHAP__', sh).replace('__RULES__', rt)

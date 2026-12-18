@@ -3,7 +3,7 @@
    session, highest high, lowest low, close of the last session, summed volume. A week runs Monday–Friday (its key is
    the Monday), a month is a calendar month. The candle carries the date of its first session (`starts`) and of its last
    one (`ends`); the running week or month is shown as it stands (K1). */
-import type { PriceRow } from './worker';
+import type { PriceRow } from '../../../shared/price-rows';
 import type { AssetBar, Bar } from './types';
 
 /* EXEC-INTRADAY-FEATURES C3 (user 2026-11-01): intraday timeframes are the manifest's ('5m', '15m', '1h', '4h' today),
@@ -32,9 +32,8 @@ export const asTimeframe = (v: unknown): Timeframe => v === 'W' || v === 'M' || 
 /* An intraday candle's key is its open time on the exchange's clock, 'YYYY-MM-DDTHH:MM': it sorts like the time, and its
    first ten characters are its session date, so every comparison with a session date keeps working (dayOfKey). */
 export const dayOfKey = (key: string) => key.slice(0, 10);
-export function barKey(epochSeconds: number, offsetSeconds: number): string {
-  return new Date((epochSeconds + offsetSeconds) * 1000).toISOString().slice(0, 16);
-}
+/* its reading is shared with the other pages that draw candles (shared/price-rows.ts, CP70 B) */
+export { barKey } from '../../../shared/price-rows';
 
 /** the key of the candle that holds a session date: the date itself (D), the Monday of its week (W), its month (M) */
 export function bucketKey(date: string, tf: Timeframe): string {

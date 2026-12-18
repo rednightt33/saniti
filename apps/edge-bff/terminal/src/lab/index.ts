@@ -668,19 +668,23 @@ const cpBars = (B: { O: ArrayLike<any>; H: ArrayLike<any>; L: ArrayLike<any>; C:
   return { T, O: cut(B.O), H: cut(B.H), L: cut(B.L), C: cut(B.C), V: cut(B.V) };
 };
 /* one scan serves the outputs and the drawing of the same bars (the Terminal asks both): the last scan is kept by the
-   close column it read, its length, its newest close and the profile */
-let cpLast: { C: unknown; n: number; c: unknown; profile: string; res: any } | null = null;
-const cpScan = (bars: any, profile: string, C?: unknown) => {
+   close column it read, the key column (the engine reads the bar length from the keys: no tight flag under one hour,
+   EXEC-CHART-PATTERNS CP68 A, the user 2026-12-18: "No, terminal juga tetap hide it"), its length, its newest close and
+   the profile. The keys are the chart's own (app/indicators.ts BARS.T: the candles' time, data/timeframe.ts barKey
+   'YYYY-MM-DDTHH:MM' on an intraday chart, the date on D, W and M); bars without keys get 'b0', 'b1' ..., which tell the
+   engine no length, so every type is reported */
+let cpLast: { C: unknown; T: unknown; n: number; c: unknown; profile: string; res: any } | null = null;
+const cpScan = (bars: any, profile: string, C?: unknown, T?: unknown) => {
   const n = bars.C.length, c = bars.C[n - 1];
-  if (C && cpLast && cpLast.C === C && cpLast.n === n && cpLast.c === c && cpLast.profile === profile) return cpLast.res;
+  if (C && cpLast && cpLast.C === C && cpLast.T === T && cpLast.n === n && cpLast.c === c && cpLast.profile === profile) return cpLast.res;
   const res = scanPatterns(bars, profile === 'Loose' ? FLAG_V0_LOOSE : FLAG_V0);
-  if (C) cpLast = { C, n, c, profile, res };
+  if (C) cpLast = { C, T, n, c, profile, res };
   return res;
 };
 F.chart_patterns = def('chart_patterns', ['breakout_up', 'breakout_down'], () => 'HLC', (B: Seg, p) => {
   const up = Array.from({ length: B.N }, () => 0), dn = Array.from({ length: B.N }, () => 0);
   if (B.N < 30) return { breakout_up: up, breakout_down: dn };
-  const res = cpScan(cpBars(B, 0, B.N), p.profile, B.C);
+  const res = cpScan(cpBars(B, 0, B.N), p.profile, B.C, B.T);
   for (const x of res.patterns as any[]) if (!x.duplicateOf && x.times.confirmed !== null && (!p.textbook_only || x.flags?.textbook)) (x.dir === 1 ? up : dn)[x.times.confirmed] = 1;
   return { breakout_up: up, breakout_down: dn };
 });
@@ -700,7 +704,7 @@ DRAWINGS.chart_patterns = (B: Bars, p0: Params) => {
   let s = 0; while (s < n && !Number.isFinite(B.C[s] as number)) s++;
   if (n - s < 30) return d;
   const bars = cpBars(B as any, s, n);
-  let res; try { res = cpScan(bars, p.profile, s === 0 ? B.C : null) } catch { return d }
+  let res; try { res = cpScan(bars, p.profile, s === 0 ? B.C : null, B.T) } catch { return d }
   const last = n - 1 - s, ACT = new Set(['forming', 'awaiting', 'confirmed']);
   const span = (x: any) => [x.times.start, x.times.confirmed ?? x.times.outcome ?? last];
   let ps = (res.patterns as any[]).filter(x => !x.duplicateOf && (p.direction === 'All' || (p.direction === 'Bullish') === (x.dir === 1)) && (!p.textbook_only || x.flags?.textbook));

@@ -45,7 +45,7 @@
   },
   "I09": {
    "supertrend": "value",
-   "direction": "category"
+   "direction": "value"
   },
   "I10": {
    "upper": "value",
@@ -59,7 +59,7 @@
   },
   "I12": {
    "sar": "value",
-   "direction": "category"
+   "direction": "value"
   },
   "I13": {
    "rsi": "value",
@@ -210,7 +210,7 @@
    "decile": "value",
    "upper_z": "value",
    "lower_z": "value",
-   "direction": "category",
+   "direction": "value",
    "outside_up": "state",
    "outside_down": "state",
    "outside_any": "state",
@@ -242,7 +242,7 @@
   "I58": {
    "kama": "value",
    "ema_x": "value",
-   "color_index": "category",
+   "color_index": "value",
    "color_state": "category",
    "long": "event",
    "short": "event"
@@ -256,7 +256,7 @@
    "lower_extreme": "value",
    "bull": "event",
    "bear": "event",
-   "positive": "category"
+   "positive": "state"
   },
   "I60": {
    "bull_div": "event",
@@ -290,8 +290,8 @@
    "ob": "value",
    "os": "value",
    "middle": "value",
-   "wt1_color": "category",
-   "wt2_color": "category",
+   "wt1_color": "value",
+   "wt2_color": "state",
    "cross_ob": "event",
    "cross_ob_up": "event",
    "cross_ob_down": "event",

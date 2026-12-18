@@ -1,0 +1,232 @@
+# Chart patterns: how the engine works end to end, and how to add a pattern
+
+The user, 2026-12-18 (EXEC-CHART-PATTERNS PS-D1): "to ensure bahwa how the machine works, harus well documented terkait
+dengan screener ini. Arahnya adalah kalau kita menambahkan pattern baru, workflow dan lain-lain untuk build that new
+pattern harus bisa dilakukan dengan cara yang sama. Sama seperti we generate current patterns yg sudah di refine." Read
+this before adding, changing or removing a chart pattern (a type of the engine, a family, a threshold, a mark) or what
+shows one (the Pattern Scan page, the Terminal's indicator I68, alerts, the Backtest), and update it in the same commit as
+such a change. The decisions behind every rule below, in the user's words, are in `EXEC.md` EXEC-CHART-PATTERNS (CP1-CP68,
+PS-R1-PS-R11); the industry standards with their sources in `verification/chart_patterns/reports/pattern_standards.md`.
+
+`scripts/tests/test_chart_patterns_doc.py` fails when a type of the engine (`apps/edge-bff/chartpatterns/src/types.ts`
+`PATTERN_TYPES`) has no row in section 4, or a row names a type the engine does not have.
+
+## 1. What it is
+
+One pure TypeScript engine, `apps/edge-bff/chartpatterns/src`, finds chart patterns in one stock's bars of one timeframe.
+It is written once and read by every place that shows a pattern:
+
+| Where | What it does with the engine | Stage |
+|---|---|---|
+| Pattern Scan page (`apps/edge-bff/pattern_scan`, tab `pattern_scan`) | the market's patterns on 15m, 1h, 4h and 1D, a heatmap, filters, a table, the chosen pattern's chart | lab (the beta's admin) |
+| pattern-worker (`apps/pattern-worker`) | scans every stock of a timeframe for the page | private service |
+| edge-bff (`apps/edge-bff/app/pattern_scan.py`) | stores every finished scan, answers a Screen from it, runs the hourly scan, the port of new patterns | beta |
+| Terminal indicator I68 "Chart Patterns" (`apps/edge-bff/terminal/src/lab/index.ts`) | draws the patterns on the chart of any timeframe; outputs `breakout_up`, `breakout_down` | lab, Terminal only (CP55 B) |
+| Alerts (`apps/alert-worker`, `apps/edge-bff/shared/alert-output-kinds.json`) | an alert on I68's two outputs (events) | lab |
+| Backtest | not yet (F5) | — |
+
+The engine never decides what a pattern means for a trade: every name on a page says "Potential …" (the user
+2026-12-17), and no score is shown (CP50 A, "Ok locked"); the only quality marks are `textbook` and `lowerTimeframe`
+(section 5).
+
+## 2. How the engine works
+
+Entry point: `engine.ts` `scanPatterns(bars, config)`; the life cycle and the time are `core.ts`; the shapes are the
+families. Pure module: no DOM, no Node API, no clock.
+
+1. **Bars in.** `{T, O, H, L, C, V}` of one stock and one timeframe, oldest first. `T` holds each bar's key (a daily key
+   `YYYY-MM-DD`, an intraday key with its time); every price that leaves the engine is a real one.
+2. **Pivots** (`pivots.ts`). A pivot of scale `s` is the highest high (or lowest low) of `s` bars on each side; it is known
+   only `s` bars later. The profile's scales are 2, 3, 5 and 8. The swing view alternates highs and lows per scale.
+3. **Candidates** (`Detector.propose`, one file per family). At the bar a pivot becomes known, each family proposes the
+   structures that end on it (its points, its lines). Every family is written once, for the side that breaks UP; `core.ts`
+   runs it a second time on the mirrored bars (highs and lows swapped, prices negated inside the engine) for the side that
+   breaks down. That is why every shape has an up type and a down type.
+4. **Checks.** Each family's rules (`check(rule, value, op, limit)` against the profile's thresholds) pass or reject a
+   candidate; rejections are kept for diagnostics.
+5. **Life cycle, bar by bar** (`core.ts`): `forming` (the rules pass, the last point still moving) → `awaiting` (the
+   structure has stood for its scale's bars) → `confirmed` (a close beyond the family's breakout line: the breakout, the
+   target, the invalidation and the height are frozen at that bar) → `reached` (target), `failed` (invalidation),
+   `expired` (no breakout in time, or no outcome within `maxOutcomeBars` 60) or `ambiguous` (target and invalidation in one
+   bar). A target at or below zero is null (CP13).
+6. **Causality.** At bar t the engine knows only bars up to t: a pivot is used from the bar it is known, indicator series
+   are the Terminal's causal formulas (`terminal/src/calc/indicators.ts` `F`), the last point of a structure is the running
+   extreme, and a breakout that happened before its structure was known ends the candidate. `causal.ts` `knownBy` is the
+   one definition the tests compare (the causality probe cuts real bars at t and compares).
+7. **One pattern per move.** Patterns of one family and direction that share a group (for the flags, the pole's end) are
+   duplicates of the first confirmed; the others carry `duplicateOf`. Families do not merge each other: a tight flag and a
+   channel flag on the same pole are both reported (how often: not measured).
+8. **Out** (`types.ts`): per pattern its type, direction, stage, anchors (role, index, key, price, kind, when known),
+   lines, levels (breakout, target, invalidation, height), times (start, first seen, complete, confirmed, outcome),
+   metrics, flags (marks), fingerprint (indicator values, never a gate) and checks. `patternSignals` gives the
+   Screener-style series (1 on the bar a type's breakout is confirmed).
+9. **Bar length.** The engine reads the bar length from the bar keys (daily, or the usual gap between intraday keys); a
+   family may need bars of a minimum length in the profile (CP68 A, the user 2026-12-18: tight flags only on bars of one
+   hour or longer: "tight kita exclude untuk time frame di bawah 1 jam", "No, terminal juga tetap hide it").
+
+The profile (`config.ts`) holds every threshold, validated (`configProblems`) and hashed (`configHash`): `FLAG_V0` is
+**Strict** and `FLAG_V0_LOOSE` is **Loose** on the page and in I68. A change of any threshold or of the engine's code
+changes the engine identity: stored scans of the old one are stale and scanned again (CP60 B), and the Backtest
+tripwire (section 7) moves. The stored identity is `ENGINE_VERSION` (core.ts), raised by hand with every change of what
+the engine reports (`cp-0.2.0` since 2026-12-18: CP68 A and CP69 B); a change of the profile alone also changes
+`configHash`, which the worker's result key holds.
+
+## 3. Where it runs and how a scan is shared
+
+- **pattern-worker** loads the newest publication (terminal-api `/state`, the market-wide `price` file and the
+  `intraday-{tf}` files of 15m, 1h, 4h: the newest 1,500 bars of each stock), scans one timeframe and one profile in chunks
+  on its threads, and answers `POST /v1/patterns` (202 with progress, then 200 with the rows). It answers scans only: its
+  route of one stock's bars for the chart was removed 2026-12-18, since the page reads the candles from the published
+  files (CP70 B, below). It sleeps when idle (Railway Serverless; its `/state` poll pauses after `PATTERN_IDLE_POLL_S`).
+- **Stored results** (edge-bff, `edge_bff.pattern_scan_results`): one per timeframe, profile, data version (the hash of
+  the files the scan read) and engine. They are shared by every person: a Screen whose data has not changed is answered
+  from them at once, without the worker; a scan runs only for new data the hourly scan has not reached yet, for Loose the
+  first time on that data, or after an engine change. Scans asked at the same time are one scan (CP56).
+- **Hourly scan** (`PatternScanLoop`): on exchange days, every hour, it reads `/state` (never the worker) and scans Strict
+  for each timeframe whose data changed (CP56 (1), (2) A), then stores it and writes the port's events of new patterns and
+  new breakouts (`edge_bff.pattern_scan_events`, sent signed to `PATTERN_SCAN_EVENT_URL` when set, CP57).
+- **The page** reads the stored results when it opens, wakes the worker in the background (`GET /ready`, once a minute,
+  the user: "Pattern Scan saja"), then screens. Its chart draws the candles of the pattern's own timeframe or of another
+  one (Candles 15m / 1h / 4h / 1D, CP65) from the stock's published files, through terminal-api `/api/terminal/v1/bundle`,
+  the Terminal's own path, decoded by the same code (`shared/price-rows.ts`; CP70 B, the user 2026-12-18: "B"), so the
+  chart works while the worker sleeps. A person's own pole start is kept in the account preferences (CP62 2B; storage key
+  `edge.chart_patterns.poles`).
+- **I68** runs the same engine in the browser on the chart's bars; **alerts** read its two outputs.
+
+Contracts: `verification/pattern_scan/CONTRACT.md` (the worker, edge-bff's routes, the page);
+`PAGE_LOAD_ARCHITECTURE.md` (the wake); `apps/pattern-worker/README.md` (variables, deploy).
+
+## 4. The pattern types
+
+All levels are frozen at the breakout. A down type is the up type's mirror: read "high" for "low" and "above" for
+"below". Height `M` is what the target adds to the breakout line, times `targetK` (1 in both profiles), or times
+`poleTargetK` (0.8 in both profiles) where the height is a pole: the flags, pennants, tight flags, continuation waves and
+Rally-Base-Rally / Drop-Base-Drop (CP69 B, the user 2026-12-18: "Mungkin untuk yang sifatnya pole, targetnya kita potong
+80% deh dari breakout. Just to be safe."; the detector's `measure` says `pole: true`). The page's own target from a
+dragged pole start moves by the same factor (`pattern_scan/src/model.ts` `POLE_TARGET_FACTOR`, held to the profiles by
+`scripts/tests/test_chart_patterns_doc.py`).
+
+| Type | Family (file) | Points | Breakout | Target | Invalidation | Marks |
+|---|---|---|---|---|---|---|
+| `bullish_flag` | flag (`flag.ts`) | pole L0-H1, channel H1-L2-H3, last low L4 | close above the upper line (H1-H3) | line + 0.8 × pole | the channel's lowest low | `textbook` (strict standard, never from a band pole), `volumeDriesUp` kept as a neutral fact (CP49) |
+| `bearish_flag` | flag (`flag.ts`) | mirror of `bullish_flag` | close below the lower line | line − 0.8 × pole | the channel's highest high | as `bullish_flag` |
+| `bullish_pennant` | flag (`flag.ts`) | pole, then converging lines (the width shrinks by `pennantMinConverge`) | close above the upper line | line + 0.8 × pole | the pennant's lowest low | as `bullish_flag`; one of flag or pennant per pole end |
+| `bearish_pennant` | flag (`flag.ts`) | mirror of `bullish_pennant` | close below the lower line | line − 0.8 × pole | the pennant's highest high | as `bullish_flag` |
+| `bullish_tight_flag` | tight_flag (`tightflag.ts`) | pole, then ONE pullback (no second swing high) | close above the pullback's falling edge (least squares of its highs, raised) | line + 0.8 × pole | the pullback's low | `textbook` = a pause of 7 bars or more (CP32, CP33); none on bars under 1 hour (CP68 A) |
+| `bearish_tight_flag` | tight_flag (`tightflag.ts`) | mirror of `bullish_tight_flag` | close below the pullback's rising edge | line − 0.8 × pole | the pullback's high | as `bullish_tight_flag` |
+| `double_bottom` | reversal (`reversal.ts`) | B1, neckline high N, B2 | close above the neckline | neckline + (neckline − lower bottom) | the last bottom (B2) | — |
+| `double_top` | reversal (`reversal.ts`) | mirror of `double_bottom` | close below the neckline | neckline − height | the last top | — |
+| `triple_bottom` | reversal (`reversal.ts`) | B1, H2, B2, H4, B3 | close above the higher of H2 and H4 | neckline + (neckline − lowest bottom) | the last bottom (B3) | — |
+| `triple_top` | reversal (`reversal.ts`) | mirror of `triple_bottom` | close below the neckline | neckline − height | the last top | — |
+| `inverse_head_and_shoulders` | reversal (`reversal.ts`) | LS, H2, head (clearly lowest), H4, RS | close above the neckline H2-H4 (may slope) | neckline at the breakout + (neckline at the head − head) | the right shoulder | — |
+| `head_and_shoulders` | reversal (`reversal.ts`) | mirror of `inverse_head_and_shoulders` | close below the neckline | neckline − height | the right shoulder | — |
+| `ascending_triangle_up` | consolidation (`consolidation.ts`) | level highs, rising lows (4 or 5 points) | close above the upper line | line + width at the first bar | the lower of the last low and the lower line at the breakout | — |
+| `ascending_triangle_down` | consolidation (`consolidation.ts`) | an ascending triangle that breaks down (the mirror of a descending one) | close below the lower line | line − width | the higher of the last high and the upper line | — |
+| `descending_triangle_up` | consolidation (`consolidation.ts`) | falling highs, level lows, breaking up | close above the upper line | line + width | as `ascending_triangle_up` | — |
+| `descending_triangle_down` | consolidation (`consolidation.ts`) | falling highs, level lows, breaking down | close below the lower line | line − width | as `ascending_triangle_down` | — |
+| `symmetrical_triangle_up` | consolidation (`consolidation.ts`) | falling highs, rising lows, breaking up | close above the upper line | line + width | as `ascending_triangle_up` | — |
+| `symmetrical_triangle_down` | consolidation (`consolidation.ts`) | mirror, breaking down | close below the lower line | line − width | as `ascending_triangle_down` | — |
+| `rectangle_up` | consolidation (`consolidation.ts`) | level highs and level lows, breaking up | close above the upper line | line + width | as `ascending_triangle_up` | — |
+| `rectangle_down` | consolidation (`consolidation.ts`) | level highs and lows, breaking down | close below the lower line | line − width | as `ascending_triangle_down` | — |
+| `falling_wedge` | consolidation (`consolidation.ts`) | both lines falling and converging, breaking up | close above the upper line | line + width | as `ascending_triangle_up` | — |
+| `rising_wedge` | consolidation (`consolidation.ts`) | mirror (both rising), breaking down | close below the lower line | line − width | as `ascending_triangle_down` | — |
+| `cup_and_handle` | cup (`cup.ts`) | left lip A, round bottom B, right lip C, handle of at least 10 bars | close above the right lip's high | lip + depth | the handle's low | — |
+| `inverted_cup_and_handle` | cup (`cup.ts`) | mirror of `cup_and_handle` | close below the right lip's low | lip − depth | the handle's high | — |
+| `cup_breakout` | cup (`cup.ts`) | a cup with no handle to speak of | close above the right lip's high | lip + depth | the handle's (running) low | — |
+| `inverted_cup_breakout` | cup (`cup.ts`) | mirror of `cup_breakout` | close below the right lip's low | lip − depth | the running high | — |
+| `cup_short_handle` | cup (`cup.ts`) | a cup with a handle of 6 to 9 bars | close above the right lip's high | lip + depth | the handle's low | — |
+| `inverted_cup_short_handle` | cup (`cup.ts`) | mirror of `cup_short_handle` | close below the right lip's low | lip − depth | the handle's high | — |
+| `rally_base_rally` | base (`base.ts`) | a leg up (a pole), a sideways base | close above the highest high of the leg's end and the base | line + 0.8 × leg | the base's low | — |
+| `drop_base_drop` | base (`base.ts`) | mirror of `rally_base_rally` | close below the base | line − 0.8 × leg | the base's high | — |
+| `drop_base_rally` | base (`base.ts`) | a leg down, a base above its low | close above the base's highest high | the leg's start (the leg undone) | the leg's low | — |
+| `rally_base_drop` | base (`base.ts`) | mirror of `drop_base_rally` | close below the base's lowest low | the leg's start | the leg's high | `textbook` = a base of 21 bars or more |
+| `continuation_up` | wave (`wave.ts`) | a pole, a correction of any shape above the pole's start | close above the pole's end | level + 0.8 × pole | the correction's low | `inside` names the patterns confirmed in the correction |
+| `continuation_down` | wave (`wave.ts`) | mirror of `continuation_up` | close below the pole's end | level − 0.8 × pole | the correction's high | as `continuation_up` |
+| `resistance_breakout` | sideways (`sideways.ts`) | a flat box (Choppiness, both lines touched twice or more) | close above the upper line | line + box height | the lower line | `lowerTimeframe` = a box under `lowerTfBelowBars` bars |
+| `support_breakdown` | sideways (`sideways.ts`) | mirror of `resistance_breakout` | close below the lower line | line − box height | the upper line | as `resistance_breakout` |
+
+The page groups the 36 types into 18 shapes and 7 families (`apps/edge-bff/pattern_scan/src/model.ts` `FAMS`, `SHAPES`,
+`GLYPH`); the Terminal names them in `terminal/src/lab/index.ts` `CP_NAME`.
+
+## 5. Marks, profiles and what was measured
+
+- **Marks** come from the user's eye on the shape, never from the outcome (the method the user approved): `textbook`
+  (flags, pennants: the verifiers' strict standard; tight flags: a pause of 7 bars or more; Rally-Base-Drop: a base of 21
+  bars or more), `lowerTimeframe` (a sideways box shorter than `lowerTfBelowBars`). `volumeDriesUp` stays in the output as a
+  neutral fact and is never shown as quality (CP49, after it failed the final test).
+- **Profiles:** Strict (`FLAG_V0`) for the hourly scan and by default; Loose (`FLAG_V0_LOOSE`) on a Screen with Loose.
+- **What was measured** (`verification/chart_patterns/reports/final_test.md`, read once on 2026-12-17 on 2025-01-01 to
+  2026-12-14): support breakdown, rectangle down, all patterns together and the bearish patterns together stood above
+  random entries that carry the market's drift; cup and handle and inverse head and shoulders below; the volume mark
+  failed. That period has been read: it is training data now, and a new claim needs a new locked period.
+
+## 6. How the current patterns were built: the workflow for a new one
+
+A new pattern takes the same road the 36 took (EXEC-CHART-PATTERNS steps 1.1-1.12, the rounds and galleries of
+2026-12-14 to 2026-12-17). The user decides at the marked steps (Questions to the user, AGENTS.md); nothing reaches a page
+before step 9.
+
+1. **Research the standard first** (the user 2026-12-15: "Untuk setiap pattern yg mau di tes, harus di jalankan research
+   dulu agar tahu standard industry pattern tsb dikatakan valid gimana"). Write its section in
+   `verification/chart_patterns/reports/pattern_standards.md` with the sources (read directly, secondary, or memory to
+   check) and the rules the engine will use; mark every number without a traceable source.
+2. **Plan and ask.** An EXEC.md entry: the type names (an up and a down type), the family (an existing file, or a new one),
+   its points, breakout, target, invalidation and marks; the user's decisions as numbered questions with context.
+3. **Write the detector.** A new family is one file with a `Detector` (`core.ts`: `propose`, `lines`, `levels`, `checks`,
+   `fingerprint`, optional `marks`, `group`, `order`) written for the side that breaks up; the core mirrors it, times it and
+   freezes its levels. Add its types to `types.ts` `PATTERN_TYPES`, its thresholds to both profiles in `config.ts` (with
+   their validation), and the family to `engine.ts` `DETECTORS` and the profiles' `families`. A threshold the profile holds
+   is never written into a caller.
+4. **Test it** (`apps/edge-bff/chartpatterns/tests`, `npm test`): synthetic series that must and must not match, the mirror
+   (the down type from the mirrored bars), the stages, and the causality probe on real bars
+   (`verification/chart_patterns/replay.ts --profile v0 --probe 60`). CI: `.github/workflows/backtest-lookahead.yml` job
+   `chartpatterns` (the look-ahead gate; a test is never skipped to pass it).
+5. **Replay on real bars, training set only.** `snapshot.py` (read-only, through pgweb; the datasets `idx_1d_300`,
+   `idx_4h_200`, `idx_1h_300`), then `replay.ts --profile loose` and `--profile v0`. Outputs stay in `out/` and `data/`
+   (ignored by Git: market data never goes into Git).
+6. **Look with the user.** Pictures cut at the breakout (`render.ts`, `sample.ts`, `gallery.ts`, `gallery3.ts`): two to
+   three verifier sub-agents judge blind to the engine's scores, the jury is code (`judge.ts`, `judge2.py`), and the user
+   answers a gallery (Y / N / R, one line, e.g. `R1b v029=Y/Y …`). Thresholds move only from these answers, on the training
+   set, and each move is recorded with the answers it came from.
+7. **Measure.** `measure_all.py` and `measure_matched.py --mode market` (random entries with the market's drift, same
+   target and invalidation), per timeframe and per period. A mark is kept only if the user's eye defines it; it is never
+   tuned on the outcome. Claims for a final test are written in `final_test_claims.json` before it is read, and a locked
+   period is read once (`--final-test`, `final_claims.py`).
+8. **Bump what depends on the engine.** Raise `ENGINE_VERSION` in `core.ts` (by hand: stored scans are kept by it and go
+   stale only when it changes, CP60 B; a change without the raise leaves old scans counted as fresh); re-record the Backtest
+   tripwire with the user's decision (`scripts/screener/check_backtest_untouched.mjs`, records in the order release,
+   screener, core, worker); the workers' version tests (`apps/backtest-worker/tests/version.test.ts`,
+   `apps/screener-worker/tests/version-sources.test.ts`) must still cover every module.
+9. **Show it.** The page: `pattern_scan/src/model.ts` (`SHAPES` with the shape, its family, its up and down types and
+   names; `GLYPH`, a 16 px line icon in the design system's style), the heatmap and filters follow from it; its pole start
+   is draggable only if it opens with a pole (`pole_start`), and its own target moves by `POLE_TARGET_FACTOR` (the profiles'
+   `poleTargetK`). The Terminal: `CP_NAME` in `terminal/src/lab/index.ts`. Alerts:
+   only if I68's outputs change (`shared/alert-output-kinds.json`). Then this file's section 4 row, `CONTRACT.md` if a field
+   changes, and the page's look check.
+10. **Records and release.** EXEC.md progress with the user's words; a defect found on the way goes to
+    `ERRORS_AND_SOLUTIONS.md` (and `docs/known-slop/` when a checker or the user found it); a feature tested by its author
+    only enters `verification/records/recheck_ledger.json` as `to_check` in the same commit (`RECHECK.md` rewritten). A new
+    type reaches the live site only with the page's release (lab → released, `LIVE_PROMOTION.md`,
+    `INDICATOR_BETA_TO_LIVE.md`), on the user's request.
+
+## 7. Changing an existing pattern
+
+The same steps from 3 on: change the detector or the profile, test (synthetic and causality), replay the training set and
+compare the counts before and after, show the changed pictures to the user when the change moves what is found, then
+step 8. The final-test period of 2026-12-17 cannot prove a change any more.
+
+## 8. Files
+
+| What | Where |
+|---|---|
+| Engine | `apps/edge-bff/chartpatterns/src` (`README.md` lists every file) |
+| Engine tests | `apps/edge-bff/chartpatterns/tests` |
+| Standards | `verification/chart_patterns/reports/pattern_standards.md` |
+| Studies, galleries, replays | `verification/chart_patterns/` (`README.md`), outputs in `out/`, `data/` (ignored) |
+| Final test | `verification/chart_patterns/reports/final_test.md`, `final_test_claims.json` |
+| Worker | `apps/pattern-worker` (`README.md`) |
+| edge-bff | `apps/edge-bff/app/pattern_scan.py`, migrations `20261217_020`, `20261217_021` |
+| Contract | `verification/pattern_scan/CONTRACT.md` |
+| Page | `apps/edge-bff/pattern_scan` (agreed design `verification/pattern_scan/mockup_v9.html`) |
+| Terminal I68 | `apps/edge-bff/terminal/src/lab/index.ts` (`F.chart_patterns`, `DRAWINGS.chart_patterns`) |
+| This guide's check | `scripts/tests/test_chart_patterns_doc.py` |
