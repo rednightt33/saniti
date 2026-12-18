@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M874 — CI red on `main` `2ea6301c` (Backend tests, edge-bff job: 7 failed): one from this branch's work, six from the meeting of EXEC-CHART-PATTERNS and EXEC-TERMINAL-ALERTS on `main` (found 2026-12-17 in the CI read at the end of the beta deploy of `0f5d9ee7`; every part fixed in `85d1c5c49`, `2590b713e`, `ca348eb10`, `6f114db6b`, `2439340de`, `21e52fe31` and `9e5914c6b` on the branch, not deployed; tested by their author only)
+### M874 — CI red on `main` `2ea6301c` (Backend tests, edge-bff job: 7 failed): one from this branch's work, six from the meeting of EXEC-CHART-PATTERNS and EXEC-TERMINAL-ALERTS on `main` (found 2026-12-17 in the CI read at the end of the beta deploy of `0f5d9ee7`; every part fixed in `85d1c5c49`, `2590b713e`, `ca348eb10`, `6f114db6b`, `2439340de`, `21e52fe31` and `9e5914c6b` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by their author only)
 
 - **Symptom:** run `50134956671`, job edge-bff: 7 failed, 1673 passed. Every Backend tests run on `main` from `6e24ba60` to
   `0f5d9ee7` was cancelled by the next push, so this is the first full run since the two sessions' work met on `main`.
@@ -9006,7 +9006,7 @@ in its staleness check.
 - **Lesson:** a push that cancels the previous run hides the previous commit's reds; the CI read at the end of a work reads
   the newest full run and names every red, its owner and its fix.
 
-### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the branch, not deployed; tested by its author only)
+### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',
   'breakout_down']". The test held a marker to `event`, but an `event` I68 condition is refused by the worker's check
@@ -9023,14 +9023,14 @@ in its staleness check.
 - **Solution:** those outputs `none`; `test_alert_output_kinds.py` (a Terminal-only output has no alert; the marker rule for
   the indicators the worker reads); `apps/alert-worker/tests/dialog-contract.test.ts` (every offered output passes the
   worker's identity check); ALERTS_RULES.md, INDICATOR_BETA_TO_LIVE.md.
-- **Status:** fixed on the branch (`2590b713e`, `ca348eb10`), not deployed; tested by its author only. Merged with `main`
+- **Status:** fixed in `2590b713e`, `ca348eb10`, on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only. Merged with `main`
   `cb4bede0` (2026-12-18): EXEC-CHART-PATTERNS had set I68's two outputs to `event` meanwhile (M852 (4), `bb234cdf`); the
   merge kept `none`, because the alert-worker refuses an I68 condition (UNKNOWN_INDICATOR, proven by
   `dialog-contract.test.ts`): `event` would offer an alert refused at Save. An alert on I68 is asked of the user (UD451).
 - **Lesson:** a list that decides what a page offers is checked against the service that must serve it, by asking the
   service, not by reading a third list.
 
-### M894 — Five edge-bff tests kept the shape before another execution's decided change (CP53 B lab tabs, M841's names-only lab build, CP56's guarded routes) (CI red on `main` `2ea6301c`, run `50134956671`; ERRORS M874, M852 part 3; fixed in `6f114db6b`, `2439340de`, `21e52fe31`, `9e5914c6b` on the branch, not deployed; tested by their author only)
+### M894 — Five edge-bff tests kept the shape before another execution's decided change (CP53 B lab tabs, M841's names-only lab build, CP56's guarded routes) (CI red on `main` `2ea6301c`, run `50134956671`; ERRORS M874, M852 part 3; fixed in `6f114db6b`, `2439340de`, `21e52fe31`, `9e5914c6b` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by their author only)
 
 - **Symptom:** the proof builds ("alerts: the lab formula is not in the lab build"); the M260 walk twice ("add the family
   v1 to FAMILY_SAMPLE"); the Screener browser test (the rail ends with Pattern Scan); the tab states ("pattern_scan" has no
@@ -9044,7 +9044,7 @@ in its staleness check.
 - **Solution:** each test brought to its decision with the reason cited (items 1, 3-6 above); no expectation loosened:
   the names-only lab build must now also carry no formula, the walk proves the worker-only routes call no terminal-api, the
   teaser is still asked of every released tab.
-- **Status:** fixed on the branch, not deployed; tested by their author only (the whole folder: see above). Merged with `main`
+- **Status:** fixed, on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by their author only (the whole folder: see above). Merged with `main`
   `cb4bede0` (2026-12-18): EXEC-CHART-PATTERNS had fixed the same walk its own way (ERRORS M852 (5), `b480d92e`: the Pattern
   Scan routes guarded with `relays=False`, left out of the relay walk and proven clean in `tests/test_pattern_scan.py`); the
   owner's version of `test_decisions_small.py` was kept and this branch's samples (`2439340de`) dropped, since the two
@@ -9053,7 +9053,7 @@ in its staleness check.
 - **Lesson:** a change that a test pins (a rail list, a route's family, a lab build's content, a capability per tab) runs
   the whole edge-bff folder, not the tests named for it; a merge of two executions reads the full run (M874's lesson).
 
-### M885 — Corporate Actions: the History panel's head broke onto two lines (found 2026-12-17 by FOLLOW-P's KNOWN SLOP probe, the user's UD436 B; fixed in `a1c6c13a5` on the branch, not deployed; tested by its author only)
+### M885 — Corporate Actions: the History panel's head broke onto two lines (found 2026-12-17 by FOLLOW-P's KNOWN SLOP probe, the user's UD436 B; fixed in `a1c6c13a5` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** the probe's KS-36 control-group-split on `#pv .cbar.h2` at 1184-1248 px; measured: the head 65 px tall at
   page widths 1,181-1,248 px, and with a two-digit count at every width with the panel beside the table.
@@ -9063,11 +9063,11 @@ in its staleness check.
 - **Solution (`a1c6c13a5`):** the switch reads "Selected | All" (the full names in its accessible name and title), placed at
   the end by its own margin; a panel under 280 px (330 px for the loading count) shows "History · 5" without "events" (read
   aloud and in the tooltip; asked, UD447). Look check: 3 new steps (26 page widths, counts of 1-4 digits, the loading count).
-- **Status:** fixed on the branch; tested by its author only.
+- **Status:** fixed, on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only.
 - **Lesson:** a head that holds a variable text and a control is measured with its longest text at its narrowest width; the
   text gives way, not the control.
 
-### M877 — A workspace tab that never changed its arrangement had no own entry in ml.grid, so its reload and any copy of it showed the arrangement another tab wrote last (found 2026-12-18 by FOLLOW2-T building UD439; fixed in `80085f6fc` on the branch, not deployed; tested by its author only)
+### M877 — A workspace tab that never changed its arrangement had no own entry in ml.grid, so its reload and any copy of it showed the arrangement another tab wrote last (found 2026-12-18 by FOLLOW2-T building UD439; fixed in `80085f6fc` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Verified cause:** `terminal/src/app/grid/coordinator.ts` `keep()` ran only from the change paths (the arrangement menu,
   a drag, Maximise, a ticker, the sync switches, a layout opened), and `syncState.ts` readGrid fell back to the top (the
@@ -9075,9 +9075,9 @@ in its staleness check.
 - **General class:** KS-24 (a per-instance state written on one path, its first load left out).
 - **Solution:** a tab's own entry is written once its page knows the account holds the grid (`setRights` `keep(false)`,
   `writeGrid(..., top=false)`: the entry only, the top unchanged) (`80085f6fc`). Tests: multichart_sync.test.ts, path 8.
-- **Status:** fixed on the branch; tested by its author only.
+- **Status:** fixed, on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only.
 
-### M876 — A duplicated workspace tab opened on the shared chart settings and the arrangement written last, not its source's (found 2026-12-17 by FOLLOW-T, the user's UD439 B; fixed in `80085f6fc` and `d5b6a280a` on the branch, not deployed; tested by its author only)
+### M876 — A duplicated workspace tab opened on the shared chart settings and the arrangement written last, not its source's (found 2026-12-17 by FOLLOW-T, the user's UD439 B; fixed in `80085f6fc` and `d5b6a280a` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** tab A with chart 2 on 1H and 2 charts, another tab on 3 charts; Duplicate of A: the copy's chart 2 on W (the
   shared setting) and 3 charts.
@@ -9087,9 +9087,9 @@ in its staleness check.
 - **Solution:** `Tab.from` and the frame's `data-from`; `grid/cell.ts` `handOver` at the copy's first page load takes the
   source's charts 2-4 and its `ml.grid` entry (`80085f6fc`, `d5b6a280a`). A copy opened later takes the source's settings as
   they are then (asked, UD446).
-- **Status:** fixed on the branch; tested by its author only.
+- **Status:** fixed, on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only.
 
-### M875 — Workspace tab ids repeated: two EDGE windows gave their new tabs one id, and a closed last tab's id came back after a reload, so tabs shared their chart settings (found 2026-12-17 by FOLLOW-T, the user's UD440 B; the reload part by FOLLOW2-T; fixed in `80085f6fc` on the branch, not deployed; tested by its author only)
+### M875 — Workspace tab ids repeated: two EDGE windows gave their new tabs one id, and a closed last tab's id came back after a reload, so tabs shared their chart settings (found 2026-12-17 by FOLLOW-T, the user's UD440 B; the reload part by FOLLOW2-T; fixed in `80085f6fc` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** two EDGE windows: a new Terminal tab in each got `t4`; chart 2 set to 4H in one and 15M in the other showed
   15M in both after a reload. A tab closed as the last one: after a reload a new tab took its id and opened on the closed
@@ -9100,7 +9100,7 @@ in its staleness check.
 - **Solution:** `randomTabId`: `'t'` and 8 random letters or digits inside the saved id form; old ids restore as they are
   (`80085f6fc`). Tests: workspace-tabs.test.ts (4), multichart_sync_check path 8. A second window still restores the first
   window's same saved tabs (asked, UD443); 8 tabs' settings kept (asked, UD444).
-- **Status:** fixed on the branch; tested by its author only.
+- **Status:** fixed, on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only.
 - **Lesson:** an id that keys stored state is unique over the store's whole scope (every window, every reload).
 
 ### M899 — The Broker inventory window and the Leaderboard tiles departed from the agreed mockups in five details (found 2026-12-17 by the coordinator comparing the build with the mockups at the user's request before the beta deploy; fixed in `32a6a215f`, on the beta since `0f5d9ee7`; tested by its author only)
@@ -9130,13 +9130,13 @@ in its staleness check.
 - **Status:** fixed on the branch; look_check11 PASS, Leaderboard check 51/51 and refine17 11/11, the comparison scripts
   (scratchpad `parity/`); tested by its author only.
 - **Update 2026-12-18:** the kept part (the window frame's buttons) built as the user's UD442 B: the Broker inventory
-  window's head has the mockup's two buttons, Pop in (⤢) and Close, no pin (`b6f008f42`, `1884cfbf0`; on the branch, tested
+  window's head has the mockup's two buttons, Pop in (⤢) and Close, no pin (`b6f008f42`, `1884cfbf0`; on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`), tested
   by its author only); every other Terminal window keeps its head. The head's band, button boxes and icon colour are still
   the Terminal's frame (asked, UD445).
 - **Lesson:** a mockup the user agreed is a check of its own before the deploy: side by side at the same width, the
   build in the shell's frame, each control's computed look and the mockup's interaction list (KS-38).
 
-### M898 — Broker P&L page: the Stocks table box cut its last row (at every size with the beta's 849 stocks; found 2026-12-17 by the FOLLOW-P builder's KNOWN SLOP probe, the user's UD441 A; fixed in `0cdf943c0` on the branch, not deployed; tested by its author only)
+### M898 — Broker P&L page: the Stocks table box cut its last row (at every size with the beta's 849 stocks; found 2026-12-17 by the FOLLOW-P builder's KNOWN SLOP probe, the user's UD441 A; fixed in `0cdf943c0` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** the probe's KS-03 row on `#stk div.tbl-wrap` at 1152 px; at the real data size (849 stocks) the last row was
   cut at every size: 15 px at 1440 × 900 with the sideways scrollbar shown, 4 px on a 390 px phone.
@@ -9146,7 +9146,7 @@ in its staleness check.
 - **Solution (`0cdf943c0`):** `app.ts` `fitTable` through `fitList`'s windowed form (`total` the table's rows, `setRow` the
   drawn rows' height with both spacers following; the windowed paint reads that height), after each drawing, sort, filter,
   resize and the row opened; the timing guards hold (sort 59 ms, Show 124 ms). Look check 158/158 with 29 new UD441 steps.
-- **Status:** fixed on the branch; tested by its author only.
+- **Status:** fixed, on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only.
 - **Lesson:** a windowed list's fit sets the drawn rows and its spacers by one height and its paint reads that height.
 
 ### M897 — `shared/table-fit.ts` `listMetrics` left a sideways scrollbar out of a list's frame (found 2026-12-17 by the FOLLOW-P builder, latent; fixed in `773e3b355`, on the beta since `0f5d9ee7`; tested by its author only)

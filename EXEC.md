@@ -26269,7 +26269,10 @@ sesi (`fa611f648`, `9bdc6c5d8`, `e7be24e25`, `2ad861082`; satu bentrok di SKILL.
     bingkai kepala ditanyakan UD445), UD433 B, UD434 B, UD436 B (M885), UD441 A (M898, terpotong di semua ukuran pada data
     asli); enam merah CI milik sesi lain diperbaiki (M893: dialog alert tidak lagi menawarkan 11 keluaran yang ditolak mesin
     alert; M894: lima tes disesuaikan dengan keputusan eksekusinya; M852 bagian 3 ditutup); folder tes edge-bff 1681 lulus.
-    Pertanyaan baru: UD443-UD451.
+    Pertanyaan baru: UD443-UD451. **Di beta sejak `05453e2b`** (2026-12-18, edge-bff `5840fb24`, sesudah sinkron dengan
+    `main` `cb4bede0` EXEC-CHART-PATTERNS: jalan relay Pattern Scan memakai perbaikan sesi itu (M852 bagian 5,
+    `relays=False`), I68 tetap tanpa alert (M893; `event` dari M852 bagian 4 ditolak mesin alert, UD451)); situs live tidak
+    berubah (`6c739f7f`).
   - **Nomor yang dipakai dua kali (sinkron dengan `main` `a7f743ce`, aturan AGENTS "an id taken twice renumbered"):** sesi
     EXEC-TERMINAL-ALERTS di `main` sudah memakai ERRORS M850-M852, KNOWN SLOP KS-34/KS-35 dan UI_TABLES_LAYOUT L8; nomor
     cabang ini diganti: M850 → M858, M851 → M859, M852 → M873; KS-34 → KS-36 (lebar laptop), KS-35 → KS-37 (Inter),
