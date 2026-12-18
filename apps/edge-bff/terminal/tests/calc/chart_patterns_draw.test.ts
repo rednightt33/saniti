@@ -59,11 +59,13 @@ describe('CP82: one colour per family, the name, no invalidation', () => {
     }
   });
 });
+/* CP83: a pattern that ended before its breakout carries no invalidation on its card (the level it never came to) */
+const sameInval = (x: any, p: any) => (x.times.confirmed === null && ['failed', 'expired'].includes(x.stage) ? p.info.inval === null : x.levels.invalidation === p.info.inval);
 /* the types a drawn pattern of a walk (every type ticked) can be: the engine's patterns with its breakout bar and levels */
 const scans = new Map<number, any[]>();
 function typesOf(seed: number, p: any): string[] {
   if(!scans.has(seed)) scans.set(seed, scanPatterns(walk(seed, 1500) as any, FLAG_V0).patterns.filter(x => !x.duplicateOf));
-  return scans.get(seed)!.filter(x => (x.times.confirmed ?? null) === (p.breakout?.i ?? null) && x.levels.breakout === p.info.breakout && x.levels.invalidation === p.info.inval).map(x => x.type);
+  return scans.get(seed)!.filter(x => (x.times.confirmed ?? null) === (p.breakout?.i ?? null) && x.levels.breakout === p.info.breakout && sameInval(x, p)).map(x => x.type);
 }
 
 describe('CP82: the lines, solid where the price drew them, dotted where projected, to the breakout bar', () => {
@@ -169,7 +171,7 @@ describe('CP82: every pattern of seeded walks (all 36 types ticked)', () => {
       expect(d.patterns.length).toBe(xs.length);
       const byStart = [...xs].sort((a, b) => a.times.start - b.times.start || 0);
       d.patterns.forEach((p: any) => {
-        const x = byStart.find(q => q.type === p.type && q.levels.breakout === p.info.breakout && q.levels.invalidation === p.info.inval && (q.times.confirmed ?? null) === (p.breakout?.i ?? null))!;
+        const x = byStart.find(q => q.type === p.type && q.levels.breakout === p.info.breakout && sameInval(q, p) && (q.times.confirmed ?? null) === (p.breakout?.i ?? null))!;
         expect(x, `${seed} ${p.name}`).toBeTruthy(); seen.add(x.type);
         expect(p.color, x.type).toBe(FAMCOL[familyOf(x.type)]);
         expect(p).not.toHaveProperty('inval');

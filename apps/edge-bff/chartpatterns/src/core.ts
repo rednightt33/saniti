@@ -176,9 +176,18 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
       else if(hasTarget && v.cl[u] >= T) { c.passedAtConfirm = true; end(c, u, 'reached', 'target passed at the breakout', true) }
       return;
     }
+    /* the bar's low is read as the new last low for the rules of over(), which judge the shape with it; when over() ends the
+       pattern on this bar, that bar was the move that broke it, not a part of it: the last low, its time and the bar the
+       structure was complete go back to what they were, so the levels and the anchors of the ended pattern are the
+       structure's own (ERRORS M947: a wedge that closed below its lower line was given that bar's low as its last low, its
+       height measured to it, a target of +99.8 % and an invalidation 1,335 on SSIA daily) */
+    const was = { x4: c.x4, p4: c.p4, sc: c.structureComplete };
     if(c.x4 < 0 || v.lo[u] < c.p4) { c.x4 = u; c.p4 = v.lo[u]; c.structureComplete = null }
     const failed = det.over(env, c, v, u);
-    if(failed && failed.how === 'failed') return end(c, u, c.reported ? 'failed' : 'dead', failed.reason, isLive);
+    if(failed && failed.how === 'failed') {
+      if(was.x4 >= 0) { c.x4 = was.x4; c.p4 = was.p4; c.structureComplete = was.sc }
+      return end(c, u, c.reported ? 'failed' : 'dead', failed.reason, isLive);
+    }
     const g = det.gates(env, c, v, u);
     c.checks = c.staticChecks.concat(g);
     const stage: State = !g.every(x => x.pass) ? 'pending' : u >= c.x4 + c.scale ? 'awaiting' : 'forming';

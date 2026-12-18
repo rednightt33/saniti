@@ -49,6 +49,18 @@ families. Pure module: no DOM, no Node API, no clock.
    target, the invalidation and the height are frozen at that bar) → `reached` (target), `failed` (invalidation),
    `expired` (no breakout in time, or no outcome within `maxOutcomeBars` 60) or `ambiguous` (target and invalidation in one
    bar). A target at or below zero is null (CP13).
+   - **How a pattern ended** (`outcome.ts`, CP83, the user 2026-12-18: "reached failed expired dan not breakout mesti
+     dipecah", "Setuju usulan"): `endKind` reads the stage with whether the breakout was confirmed: `reached`; `failed`
+     (ambiguous too) or `expired` after the breakout; `no_breakout` when it ended before it, whatever its stage (failed: it
+     broke the other way; expired: it ran out of time). `endReason` gives the engine's reason (`flags.deadReason`) in plain
+     words in the pattern's direction (a bearish pattern's "lower line" in the flipped view is the chart's upper one).
+     `tests/outcome.test.ts` reads every reason the engine's files give and fails when one has no words, or words outlive
+     their reason. I68 and the pattern-worker (so the Pattern Scan page) read both; neither shows a target or an
+     invalidation for a pattern that did not break out.
+   - **The bar that ends a pattern before its breakout** is not its last low (ERRORS M947): `over()` judges the shape with
+     that bar's low, and when it ends the pattern the last low, its time and the structure's completion go back to what
+     they were, so the ended pattern's anchors and levels are the structure's own (SSIA daily: a falling wedge closed below
+     its lower line and took that bar's low as its last low: a target of +99.8 % and an invalidation of 1,335).
 6. **Causality.** At bar t the engine knows only bars up to t: a pivot is used from the bar it is known, indicator series
    are the Terminal's causal formulas (`terminal/src/calc/indicators.ts` `F`), the last point of a structure is the running
    extreme, and a breakout that happened before its structure was known ends the candidate. `causal.ts` `knownBy` is the
@@ -114,8 +126,11 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
 - **I68** runs the same engine in the browser on the chart's bars; **alerts** read its two outputs. Its settings (the
   user 2026-12-18: T-R1, CP73 A and "yes"; T-R2; CP74 A; mockup `verification/pattern_scan/mockup_i68_settings_v2.html`):
   - **Show**: Every pattern (the default since CP74 A) or Recent, one per move (the three newest of the last 260 bars).
-  - **Status**: All, Active (forming, awaiting, confirmed), Reached (target), Failed (invalidation); expired and ambiguous
-    only under All. The drawing only: an output is known at its breakout's close, a stage only later (the look-ahead gate).
+  - **Status** (a select since CP83; six did not fit the pill): All, Active (forming, awaiting, confirmed), Reached
+    (target), Failed (invalidation after the breakout, ambiguous too), Expired (no outcome in time after the breakout), Not
+    broken out (ended before any breakout: it broke the other way or ran out of time; no target, no invalidation on its
+    card, its reason in plain words there). The drawing only: an output is known at its breakout's close, a stage only
+    later (the look-ahead gate).
   - **Patterns**: the 36 types in the page's 7 families, everything ticked by default, the quick choice All · Bullish ·
     Bearish · None. An unticked type is neither drawn nor counted in the outputs (the registry's `hidden_types`, the
     unticked ones). Duplicates are left out first, as the worker does.

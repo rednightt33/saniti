@@ -182,19 +182,37 @@ describe('Chart Patterns (I68): Status (T-R2) chooses the drawing by stage, neve
     expect(new Set(got)).toEqual(new Set([STAGE_WORD.reached]));
     expect(run(WALK, { status: 'Reached' })).toEqual(run(WALK));
   });
-  it('Failed draws the failed ones only; Active the forming, awaiting and confirmed ones only; the outputs stay as they are', () => {
-    const f = stagesOf('Failed'), a = stagesOf('Active');
-    expect(f.length).toBe(byStage(['failed']));
+  /* CP83 (the user 2026-12-18: "reached failed expired dan not breakout mesti dipecah", "Setuju usulan"): Failed and Expired
+     are endings after a breakout; a pattern that ended before its breakout is Not broken out, whatever its stage */
+  const broke = (p: any) => p.times.confirmed !== null;
+  const count = (f: (p: any) => boolean) => listed(WALK).filter(f).length;
+  it('Failed and Expired draw the endings after a breakout only; Not broken out the endings before one; Active the forming, awaiting and confirmed ones; the outputs stay as they are', () => {
+    const f = stagesOf('Failed'), e = stagesOf('Expired'), nb = stagesOf('Not broken out'), a = stagesOf('Active');
+    expect(f.length).toBe(count(p => broke(p) && ['failed', 'ambiguous'].includes(p.stage)));
     expect(new Set(f)).toEqual(new Set([STAGE_WORD.failed]));
+    expect(e.length).toBe(count(p => broke(p) && p.stage === 'expired'));
+    if(e.length) expect(new Set(e)).toEqual(new Set([STAGE_WORD.expired]));
+    expect(nb.length).toBe(count(p => !broke(p) && ['failed', 'expired'].includes(p.stage)));
+    expect(nb.length).toBeGreaterThan(0);
+    expect(new Set(nb)).toEqual(new Set(['Not broken out']));
     expect(a.length).toBe(byStage(['forming', 'awaiting', 'confirmed']));
     expect(a.every((w: string) => [STAGE_WORD.forming, STAGE_WORD.awaiting, STAGE_WORD.confirmed].includes(w))).toBe(true);
-    for(const status of ['Active', 'Failed']) expect(run(WALK, { status })).toEqual(run(WALK));
+    for(const status of ['Active', 'Failed', 'Expired', 'Not broken out']) expect(run(WALK, { status })).toEqual(run(WALK));
+  });
+  it('a pattern that did not break out: no target and no invalidation, its reason on its card in plain words; one that did keeps both', () => {
+    const d: any = DRAWINGS.chart_patterns(WALK as any, { show: 'Every pattern', status: 'Not broken out' });
+    for(const p of d.patterns) {
+      expect(p.target).toBeNull(); expect(p.info.target).toBeNull(); expect(p.info.inval).toBeNull();
+      expect(p.suffix).toBe(' · not broken out');
+      expect(p.why).toMatch(/^(broke the other way|ran out of time): /);
+    }
+    const f: any = DRAWINGS.chart_patterns(WALK as any, { show: 'Every pattern', status: 'Failed' });
+    for(const p of f.patterns) { expect(p.info.inval).not.toBeNull(); expect(p.why).toMatch(/invalidation/) }
   });
   it('All draws every stage, expired and closed included', () => {
     const all = stagesOf('All');
     expect(all.length).toBe(listed(WALK).length);
-    expect(all).toContain(STAGE_WORD.expired);
-    expect(all.length).toBeGreaterThan(stagesOf('Active').length + stagesOf('Reached').length + stagesOf('Failed').length);
+    expect(all.length).toBe(['Active', 'Reached', 'Failed', 'Expired', 'Not broken out'].reduce((n, s) => n + stagesOf(s).length, 0));
   });
   it('Recent, one per move with a Status keeps at most three patterns, all of that stage', () => {
     const d: any = DRAWINGS.chart_patterns(WALK as any, { show: 'Recent, one per move', status: 'Reached' });

@@ -5,7 +5,7 @@
 import { companyName } from '../../shared/company-name.ts';
 import { num, pct, price, rp } from '../../shared/fmt.ts';
 import type { SortKey } from '../../shared/table-sort.ts';
-import type { Anchor, Dir, Row, Stage, Tf } from './types.ts';
+import type { Anchor, Dir, EndKind, Row, Stage, Tf } from './types.ts';
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 
@@ -76,15 +76,33 @@ export const STAGES: Record<Stage, { n: string; act: boolean; c: string }> = {
   failed: { n: 'Failed', act: false, c: 'q-fail' }, expired: { n: 'Expired', act: false, c: 'q-exp' },
 };
 export const STAGE_ORDER: Stage[] = ['forming', 'awaiting', 'confirmed', 'reached', 'failed', 'expired'];
-/** the stage's word: "In play" without an arrow (the direction is the glyph's); a failure before any breakout "Failed early" */
-export const stageWord = (r: Pick<Row, 'stage' | 't_confirmed'>) => (r.stage === 'failed' && !r.t_confirmed ? 'Failed early' : (STAGES[r.stage]?.n ?? r.stage));
-export const stageTag = (r: Pick<Row, 'stage' | 't_confirmed'>) => `<span class="qt ${STAGES[r.stage]?.c ?? ''}"><i class="qd"></i>${esc(stageWord(r))}</span>`;
+/* CP83 (the user 2026-12-18: "reached failed expired dan not breakout mesti dipecah", "Setuju usulan", then "Ok boleh langsung
+   sama pattern SCAN"): a closed pattern reads how it ended. A failure or an expiry before any breakout is "Not broken out"
+   (it broke the other way, or ran out of time), never a failed or an expired breakout. The worker sends the kind
+   (`end_kind`, the engine's outcome.ts); a row without it reads it from its stage and its breakout, the same rule */
+export const END: Record<EndKind, { n: string; c: string }> = {
+  reached: { n: 'Reached', c: 'q-hit' }, failed: { n: 'Failed', c: 'q-fail' }, expired: { n: 'Expired', c: 'q-exp' }, no_breakout: { n: 'Not broken out', c: 'q-nob' },
+};
+export const endOf = (r: Pick<Row, 'stage' | 't_confirmed'> & { end_kind?: EndKind | null }): EndKind | null =>
+  r.end_kind !== undefined ? r.end_kind : r.stage === 'reached' ? 'reached' : r.stage !== 'failed' && r.stage !== 'expired' ? null : !r.t_confirmed ? 'no_breakout' : r.stage;
+/** the order of the Stage column: the active stages, then reached, failed, expired, not broken out */
+export const stageRank = (r: Row) => { const e = endOf(r); return e === null ? STAGE_ORDER.indexOf(r.stage) : 3 + (['reached', 'failed', 'expired', 'no_breakout'] as EndKind[]).indexOf(e) };
+/** the stage's word: "In play" without an arrow (the direction is the glyph's); a closed one by how it ended */
+export const stageWord = (r: Pick<Row, 'stage' | 't_confirmed'> & { end_kind?: EndKind | null }) => { const e = endOf(r); return e ? END[e].n : (STAGES[r.stage]?.n ?? r.stage) };
+/** the stage's tag; a closed one carries its reason as its title (the card and the chart's steps say it in full) */
+export const stageTag = (r: Pick<Row, 'stage' | 't_confirmed'> & { end_kind?: EndKind | null; end_reason?: string | null }) => {
+  const e = endOf(r), why = e && r.end_reason ? ` title="${esc(END[e].n + ': ' + r.end_reason)}"` : '';
+  return `<span class="qt ${e ? END[e].c : STAGES[r.stage]?.c ?? ''}"${why}><i class="qd"></i>${esc(stageWord(r))}</span>`;
+};
 
 /* ---------- the filters (they only hide what the scan found) ---------- */
 export const LIQ: [string, string, number][] = [['all', 'Any', 0], ['1b', '≥ 1B', 1e9], ['10b', '≥ 10B', 1e10], ['50b', '≥ 50B', 5e10]];
 export const VOL: [string, string, number][] = [['all', 'Any', 0], ['15', '≥ 1.5×', 1.5], ['2', '≥ 2×', 2]];
 export const DIRS: [string, string][] = [['all', 'All'], ['bull', 'Bullish'], ['bear', 'Bearish']];
-export const STG: [string, string][] = [['act', 'Active'], ['forming', 'Forming'], ['awaiting', 'Awaiting'], ['confirmed', STAGES.confirmed.n], ['closed', 'Closed']];
+/** the Stage filter (a select since CP83: nine choices, more than a segmented control holds): the active stages, then every
+    closed one and each way of closing */
+export const STG: [string, string][] = [['act', 'Active'], ['forming', 'Forming'], ['awaiting', 'Awaiting'], ['confirmed', STAGES.confirmed.n],
+  ['closed', 'Every closed'], ...(Object.keys(END) as EndKind[]).map(k => [k, END[k].n] as [string, string])];
 export const QUAL: [string, string][] = [['all', 'All'], ['tb', 'Textbook']];
 export const NEAR: [string, string][] = [['all', 'Any'], ['3', '≤ 3%'], ['5', '≤ 5%']];
 export const TGT: [string, string][] = [['0', 'Any'], ['5', '≥ 5%'], ['10', '≥ 10%'], ['20', '≥ 20%']];
@@ -96,7 +114,8 @@ export function match(r: Row, F: Filters, o: { noTf?: boolean; noPat?: boolean; 
   const act = STAGES[r.stage]?.act ?? false;
   if (F.st === 'act' && !act) return false;
   if (F.st === 'closed' && act) return false;
-  if (F.st !== 'act' && F.st !== 'closed' && r.stage !== F.st) return false;
+  if (F.st in END) { if (endOf(r) !== F.st) return false }
+  else if (F.st !== 'act' && F.st !== 'closed' && r.stage !== F.st) return false;
   if (!o.noTf && F.tf !== 'all' && r.tf !== F.tf) return false;
   if (!o.noPat && !F.pats.has(r.type)) return false;
   if (!o.noDir && ((F.dir === 'bull' && r.dir !== 1) || (F.dir === 'bear' && r.dir !== -1))) return false;
@@ -143,10 +162,10 @@ export const COLS: Col[] = [
   { k: 'tk', h: 'Ticker · name', l: true, text: true, v: r => r.ticker, show: r => [r.ticker, r.name, r.sector].filter(Boolean).join(' · ') },
   { k: 'tf', h: 'TF', l: true, v: r => TFS.findIndex(t => t.k === r.tf), show: r => r.tf },
   { k: 'pat', h: 'Pattern', l: true, text: true, v: r => patOf(r.type, r.dir).n, show: r => pname(r) + (r.textbook ? ' Textbook' : '') },
-  { k: 'stage', h: 'Stage', l: true, v: r => STAGE_ORDER.indexOf(r.stage), show: r => stageWord(r) },
+  { k: 'stage', h: 'Stage', l: true, v: r => stageRank(r), show: r => stageWord(r) },
   { k: 'c', h: 'Close', v: r => r.close, show: r => fPrice(r.close) },
   { k: 'b', h: 'Breakout', v: r => r.breakout, show: r => fPrice(r.breakout) },
-  { k: 'tob', h: 'To breakout', s: 'To go', tip: 'the move from the close to the breakout (passed once broken)', v: r => (r.stage === 'forming' || r.stage === 'awaiting' ? absOrNull(r.to_breakout) : null), show: r => (r.stage === 'forming' || r.stage === 'awaiting' ? fPct(r.to_breakout) : 'passed') },
+  { k: 'tob', h: 'To breakout', s: 'To go', tip: 'the move from the close to the breakout (passed once broken)', v: r => (r.stage === 'forming' || r.stage === 'awaiting' ? absOrNull(r.to_breakout) : null), show: r => (r.stage === 'forming' || r.stage === 'awaiting' ? fPct(r.to_breakout) : endOf(r) === 'no_breakout' ? '—' : 'passed') },
   { k: 't', h: 'Target', v: r => r.target, show: r => (r.target == null ? '—' : fPrice(r.target)) },
   { k: 'tot', h: 'To target', s: 'To go', tip: 'the move from the close to the target', v: r => (r.to_target == null ? null : r.dir * r.to_target), show: r => fPct(r.to_target) },
   { k: 'i', h: 'Invalidation', s: 'Fails at', tip: 'the price that ends the pattern', v: r => r.invalidation, show: r => (r.invalidation == null ? '—' : fPrice(r.invalidation)) },

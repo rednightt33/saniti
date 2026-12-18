@@ -6988,11 +6988,12 @@
 "All",
 "Active",
 "Reached",
-"Failed"
+"Failed",
+"Expired",
+"Not broken out"
 ],
-"control": "segment",
 "title_omit": "All",
-"hint": "Which stage a drawn pattern is in: Active = forming, awaiting or in play; Reached = target reached; Failed = invalidated (expired and closed patterns show under All). The chart only: the outputs count every confirmed breakout of a ticked type",
+"hint": "How a drawn pattern stands: Active = forming, awaiting or in play; Reached = target reached; Failed = invalidated after its breakout; Expired = no target or invalidation in time after its breakout; Not broken out = ended before any breakout (it broke the other way, or ran out of time). The chart only: the outputs count every confirmed breakout of a ticked type",
 "was": [
 {
 "k": "show",

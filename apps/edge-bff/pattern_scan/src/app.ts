@@ -88,7 +88,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     const F = S.F;
     seg('fTf', [['all', 'All'], ...TFS.map(t => [t.k, t.n] as [string, string])], F.tf, v => (v === 'all' || S.scanned.has(v as Tf) ? null
       : S.unserved.has(v as Tf) ? naWords(v as Tf) : `${v} was not in the last screen: turn it on beside Screen and screen again`));
-    seg('fQ', QUAL, F.q_); seg('fDir', DIRS, F.dir); seg('fSt', STG, F.st);
+    seg('fQ', QUAL, F.q_); seg('fDir', DIRS, F.dir); opts('fSt', STG, F.st, 'Stage');
     opts('fLiq', LIQ, F.liq, 'Liquidity'); opts('fVol', VOL, F.vol, 'Volume'); opts('fNear', NEAR, F.near, 'To breakout'); opts('fTgt', TGT, F.tgt, 'To target');
     const secs = sectorsOf(S.rows); if (F.sec !== 'all' && !secs.includes(F.sec)) F.sec = 'all';
     opts('fSec', [['all', 'All'], ...secs.map(s => [s, s] as [string, string])], F.sec, 'Sector');
@@ -189,7 +189,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     // the heatmap counts every timeframe, pattern and direction of the other filters
     const base = S.rows.filter(r => match(r, F, { noTf: true, noPat: true, noDir: true }));
     heat.set(base, S.scanned, F.dir, F.pats, S.unserved);
-    const stw = F.st === 'closed' ? 'closed' : F.st === 'act' ? 'active' : (STG.find(x => x[0] === F.st)?.[1] || '').toLowerCase();
+    const stw = F.st === 'act' ? 'active' : (STG.find(x => x[0] === F.st)?.[1] || '').toLowerCase();
     $('mS').textContent = S.result ? `${plural(base.length, `${stw} pattern`)} in the other filters` : '';
     headRow($('mS').parentElement as HTMLElement);   // CP77: the heatmap's title row (its count's length varies)
     const shown = S.rows.filter(r => match(r, F));
@@ -266,7 +266,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     if (b.dataset.sc) { const k = b.dataset.sc as Tf; if (S.scope.has(k)) S.scope.delete(k); else S.scope.add(k); controls(); return }
     if (sp === 'pProf') { dlgProfile = b.dataset.v as Profile; profSeg(); return }
     if (sp && b.dataset.v) {
-      const key = ({ fTf: 'tf', fDir: 'dir', fSt: 'st', fQ: 'q_' } as Record<string, keyof Filters>)[sp]; if (!key) return;
+      const key = ({ fTf: 'tf', fDir: 'dir', fQ: 'q_' } as Record<string, keyof Filters>)[sp]; if (!key) return;
       (S.F as any)[key] = b.dataset.v; if (key === 'tf' || key === 'dir') heat.clearCell(); all(); return;
     }
     switch (b.id) {
@@ -283,7 +283,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
   document.addEventListener('change', e => {
     const t = e.target as HTMLInputElement | HTMLSelectElement;
     if (t.matches('#fPat input[data-pk]')) { const k = (t as HTMLInputElement).dataset.pk as string; if ((t as HTMLInputElement).checked) S.F.pats.add(k); else if (S.F.pats.size > 1) S.F.pats.delete(k); else (t as HTMLInputElement).checked = true; heat.clearCell(); all(); return }
-    const key = ({ fSec: 'sec', fNear: 'near', fTgt: 'tgt', fLiq: 'liq', fVol: 'vol' } as Record<string, keyof Filters>)[t.id];
+    const key = ({ fSec: 'sec', fSt: 'st', fNear: 'near', fTgt: 'tgt', fLiq: 'liq', fVol: 'vol' } as Record<string, keyof Filters>)[t.id];
     if (key) { (S.F as any)[key] = t.value; all() }
   });
   $('q').addEventListener('input', e => { S.F.q = (e.target as HTMLInputElement).value.trim(); all() });

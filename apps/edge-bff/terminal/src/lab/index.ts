@@ -672,14 +672,19 @@ F.alpha_smi_mtf = alphaSmiMtf as unknown as typeof F[string];
    confirmed (Active). "Active only" left Show for it: a saved "Active only" reads as Recent, one per move with Status
    Active (the registry's `was`): that mode kept one pattern per move as Recent does, and drew the same patterns on 400
    of 400 synthetic walks of 900 bars (Every pattern with Active: 202 of 400, 2.4 patterns drawn for 0.8). */
-import { scanPatterns, FLAG_V0, FLAG_V0_LOOSE } from '../../../chartpatterns/src/index.ts';
+import { scanPatterns, FLAG_V0, FLAG_V0_LOOSE, endKind, endReason, END_KINDS, END_WORDS } from '../../../chartpatterns/src/index.ts';
 /* the formula reads the profile, the Textbook filter and the unticked types; Show and Status only choose what the drawing
    shows, so they are the drawing's defaults (CP_VIEW), not the formula's: the Backtest and the Screener record them as not
    read by the calculation module (backtest-worker scripts/build-registry.mjs) and never probe or offer them */
 DEFAULTS.chart_patterns = { textbook_only: false, hidden_types: [], profile: 'Strict' };
 const CP_VIEW = { show: 'Every pattern', status: 'All' };
-/** the stages of each Status (T-R2); All draws every stage */
-const CP_STATUS: Record<string, Set<string>> = { Active: new Set(['forming', 'awaiting', 'confirmed']), Reached: new Set(['reached']), Failed: new Set(['failed']) };
+/** what each Status draws (T-R2; CP83, the user 2026-12-18: "reached failed expired dan not breakout mesti dipecah", "Setuju
+    usulan"): Active the stages before an ending, the others how a pattern ended (the engine's outcome.ts `endKind`: a failure
+    or an expiry before any breakout is Not broken out, never Failed or Expired); All draws every pattern */
+const CP_STATUS: Record<string, (x: any) => boolean> = {
+  Active: x => ACT_STAGES.has(x.stage),
+  ...Object.fromEntries(END_KINDS.map(k => [END_WORDS[k], (x: any) => endKind(x.stage, x.times.confirmed !== null) === k])),
+};
 /** the unticked types of the parameters (a list of the engine's type names; anything else hides none) */
 const cpHidden = (p: Params) => new Set(Array.isArray(p.hidden_types) ? p.hidden_types.filter((t: unknown) => typeof t === 'string') : []);
 const cpBars = (B: { O: ArrayLike<any>; H: ArrayLike<any>; L: ArrayLike<any>; C: ArrayLike<any>; V?: ArrayLike<any>; T?: ArrayLike<string> }, s: number, n: number) => {
@@ -734,7 +739,8 @@ export const CP_FAMILIES: readonly { label: string; color: string; types: readon
   { label: 'Cup', color: '#c026d3', types: ['cup_and_handle', 'inverted_cup_and_handle', 'cup_breakout', 'inverted_cup_breakout', 'cup_short_handle', 'inverted_cup_short_handle'] },
 ];
 const CP_FAMILY: Record<string, { label: string; color: string }> = Object.fromEntries(CP_FAMILIES.flatMap(f => f.types.map(t => [t, f])));
-const STAGE_TXT: Record<string, string> = { forming: 'Forming', awaiting: 'Awaiting breakout', confirmed: 'Breakout confirmed', reached: 'Target reached', failed: 'Failed', expired: 'Expired', ambiguous: 'Closed' };
+/* the card's stage: an active one by its stage; a closed one by how it ended (CP83: Not broken out before any breakout) */
+const STAGE_TXT: Record<string, string> = { forming: 'Forming', awaiting: 'Awaiting breakout', confirmed: 'Breakout confirmed', reached: 'Target reached', failed: 'Failed', expired: 'Expired', no_breakout: 'Not broken out' };
 const ACT_STAGES = new Set(['forming', 'awaiting', 'confirmed']);
 type CpPt = [number, number];
 /** a stroke of a pattern: solid where the price drew it, dotted (`dash`) where it is the breakout line or projected */
@@ -817,7 +823,7 @@ DRAWINGS.chart_patterns = (B: Bars, p0: Params) => {
   const last = n - 1 - s, ACT = ACT_STAGES;
   const span = (x: any) => [x.times.start, x.times.confirmed ?? x.times.outcome ?? last];
   const hidden = cpHidden(p), stages = CP_STATUS[p.status];
-  let ps = (res.patterns as any[]).filter(x => !x.duplicateOf && !hidden.has(x.type) && (!stages || stages.has(x.stage)) && (!p.textbook_only || x.flags?.textbook));
+  let ps = (res.patterns as any[]).filter(x => !x.duplicateOf && !hidden.has(x.type) && (!stages || stages(x)) && (!p.textbook_only || x.flags?.textbook));
   if (p.show !== 'Every pattern') {
     /* one per move: a pattern whose bars mostly overlap one kept already is another reading of the same move (active and newer first) */
     ps.sort((a, b) => (ACT.has(b.stage) ? 1 : 0) - (ACT.has(a.stage) ? 1 : 0) || span(b)[1] - span(a)[1]);
@@ -828,15 +834,19 @@ DRAWINGS.chart_patterns = (B: Bars, p0: Params) => {
   ps.sort((a, b) => span(a)[0] - span(b)[0]);
   ps.forEach((x, k) => {
     const I = (i: number) => s + i, P = (q: CpPt): CpPt => [I(q[0]), q[1]], g = cpShape(x, last), fam = CP_FAMILY[x.type] ?? { label: '', color: CP_FAMILIES[0].color };
-    const stage = ACT.has(x.stage) ? '' : ' · ' + ({ reached: 'target reached', failed: 'failed', expired: 'expired', ambiguous: 'closed' } as any)[x.stage];
+    /* CP83: a closed pattern says how it ended beside its name and why on its card; one that ended before its breakout has
+       no target and no invalidation (the levels it never came to) */
+    const confirmed = x.times.confirmed !== null, ended = endKind(x.stage, confirmed), noBreak = ended === 'no_breakout';
+    const stage = ended === null ? '' : ' · ' + (ended === 'reached' ? 'target reached' : END_WORDS[ended].toLowerCase());
     const L = x.levels, bx = I(g.bi);
     /* CP82: no invalidation is drawn (the reference shows none); its level stays in the hover card (`info`) */
     d.patterns.push({ g: k, type: x.type, name: 'Potential ' + (CP_NAME[x.type] || x.type), suffix: stage, dir: x.dir, color: fam.color, family: fam.label,
-      closed: !ACT.has(x.stage), quietAll: p.show === 'Every pattern', stage: STAGE_TXT[x.stage], textbook: !!x.flags?.textbook,
+      closed: !ACT.has(x.stage), quietAll: p.show === 'Every pattern', stage: STAGE_TXT[ended ?? x.stage], textbook: !!x.flags?.textbook,
+      why: endReason(x.stage, confirmed, x.flags?.deadReason, x.dir),
       fill: g.fill.map(P), lines: g.lines.map(l => ({ ...l, i0: I(l.i0), i1: I(l.i1) })), zig: g.zig.map(P), zw: g.zw, pts: g.labels.map((q: any) => ({ ...q, i: I(q.i) })),
       nameAt: I(g.nameAt), breakout: x.times.confirmed !== null ? { i: bx, v: L.breakout } : null,
-      target: L.target !== null ? { i: bx, v0: L.breakout, v1: L.target } : null,
-      info: { breakout: L.breakout, target: L.target, inval: L.invalidation, close: bars.C[last] } });
+      target: L.target !== null && !noBreak ? { i: bx, v0: L.breakout, v1: L.target } : null,
+      info: { breakout: L.breakout, target: noBreak ? null : L.target, inval: noBreak ? null : L.invalidation, close: bars.C[last] } });
   });
   return d;
 };

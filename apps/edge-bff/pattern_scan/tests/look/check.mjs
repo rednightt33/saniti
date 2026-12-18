@@ -539,11 +539,14 @@ await step('B1 a heatmap count clicked with the heatmap\'s foot in view keeps th
   const mid = await page.evaluate(() => { const c = [...document.querySelectorAll('#mx td[data-fcell]')].find(td => +td.textContent >= 13 && +td.textContent <= 60); return c ? `#mx td[data-fcell="${c.dataset.fcell}"]` : null });
   must(mid, 'no family count of 13 to 60 patterns'); await page.locator(mid).click(); await page.waitForTimeout(250);
   const foot = async () => { await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(120) };
-  const tries = [['#fSt button[data-v="forming"]', '#fSt', 'Stage Forming'], ['#fSt button[data-v="act"]', '#fSt', 'Stage Active'], ['#fDir button[data-v="bear"]', '#fDir', 'Direction Bearish'], ['#fDir button[data-v="all"]', '#fDir', 'Direction All'],
-    ['#fSt button[data-v="closed"]', '#fSt', 'Stage Closed'], ['#fSt button[data-v="act"]', '#fSt', 'Stage Active']];
+  /* CP83: the Stage is a select (nine choices); a button press or a choice, the control used keeps its place */
+  const tries = [['sel', '#fSt', 'forming', 'Stage Forming'], ['sel', '#fSt', 'act', 'Stage Active'], ['btn', '#fDir', 'button[data-v="bear"]', 'Direction Bearish'], ['btn', '#fDir', 'button[data-v="all"]', 'Direction All'],
+    ['sel', '#fSt', 'closed', 'Stage Every closed'], ['sel', '#fSt', 'no_breakout', 'Stage Not broken out'], ['sel', '#fSt', 'act', 'Stage Active']];
   let shrank = 0;
-  for (const [c, g, what] of tries) {
-    await foot(); const a = await placeOf(g); await clickAt(c); await page.waitForTimeout(250); const b = await placeOf(g);
+  for (const [how, g, v, what] of tries) {
+    await foot(); const a = await placeOf(g);
+    if (how === 'sel') await page.selectOption(g, v); else await clickAt(`${g} ${v}`);
+    await page.waitForTimeout(250); const b = await placeOf(g);
     if (b.tw < a.tw) shrank++; samePlace(a, b, what);
   }
   await foot(); { const opts = await page.evaluate(() => [...document.getElementById('fNear').options].map(o => o.value)), a = await placeOf('#fNear');
@@ -633,14 +636,40 @@ await step('G1 smooth (PS-B2, C15): a wheel notch, a throw, Reset chart view, Al
   must(rz.frames === 0 && rz.v1.x1 - rz.v1.x0 < (rz.v0.x1 - rz.v0.x0) * 0.8, `reduced motion: the wheel glided or did not zoom (${said(rz)})`);
   must(rr.frames === 0 && Math.abs(rr.v1.x1 - rz.v0.x1) < 0.01, `reduced motion: Alt+R glided or did not reset (${said(rr)})`);
 });
-await step('ST1 the stage the engine calls confirmed reads "In play" (PS-R10): the Stage buttons, the table, the chart\'s line', async () => {
+await step('ST1 the stage the engine calls confirmed reads "In play" (PS-R10): the Stage choices, the table, the chart\'s line', async () => {
   await open(1440); await chartReady();
-  must(await page.locator('#fSt').innerText().then(t => t.replace(/\s+/g, ' ').trim()) === 'Active Forming Awaiting In play Closed', 'the Stage buttons');
-  await page.locator('#fSt button[data-v="confirmed"]').click(); await page.waitForTimeout(200);
+  const choices = await page.evaluate(() => [...document.getElementById('fSt').options].map(o => o.textContent));
+  must(choices.join('|') === ['Active', 'Forming', 'Awaiting', 'In play', 'Every closed', 'Reached', 'Failed', 'Expired', 'Not broken out'].map(x => 'Stage: ' + x).join('|'), `the Stage choices: ${choices}`);
+  await page.selectOption('#fSt', 'confirmed'); await page.waitForTimeout(200);
   const st = await page.evaluate(() => [...new Set([...document.querySelectorAll('#t tbody tr[data-k]')].map(r => r.cells[3].innerText.trim()))]);
   must(st.length === 1 && st[0] === 'In play', `the table's stages: ${st}`);
   must(/Stage\s+In play/.test(await page.locator('#lv').innerText()), 'the chart\'s line does not say In play');
   must(!(await page.locator('#t').innerText()).includes('Confirmed'), '"Confirmed" in the table');
+});
+await step('ST2 CP83: a pattern that ended before its breakout reads "Not broken out", with no target, no invalidation and its reason; each way of closing is a choice of its own', async () => {
+  await open(1440); await chartReady();
+  await page.selectOption('#fSt', 'no_breakout'); await page.waitForTimeout(250);
+  const t = await page.evaluate(() => {
+    const heads = [...document.querySelectorAll('#t thead th')].map(th => th.innerText.trim()), col = (re) => heads.findIndex(h => re.test(h));
+    const rows = [...document.querySelectorAll('#t tbody tr[data-k]')];
+    return { n: rows.length, st: [...new Set(rows.map(r => r.cells[3].innerText.trim()))], tg: [...new Set(rows.map(r => r.cells[col(/^Target/)].innerText.trim()))],
+      inv: [...new Set(rows.map(r => r.cells[col(/^(Invalidation|Fails at)/)].innerText.trim()))], tob: [...new Set(rows.map(r => r.cells[col(/^(To breakout|To go)/)].innerText.trim()))],
+      title: rows[0]?.cells[3].querySelector('.qt')?.getAttribute('title') ?? '' };
+  });
+  must(t.n > 0, 'the fixture has no pattern that ended before its breakout');
+  must(t.st.length === 1 && t.st[0] === 'Not broken out', `the stages: ${t.st}`);
+  must(t.tg.join() === '—' && t.inv.join() === '—' && t.tob.join() === '—', `target ${t.tg}, invalidation ${t.inv}, to breakout ${t.tob}`);
+  must(/^Not broken out: (broke the other way|ran out of time): /.test(t.title), `the tag's reason: "${t.title}"`);
+  const steps = await page.locator('#steps').innerText(), lv = await page.locator('#lv').innerText();
+  must(/Not broken out .*(broke the other way|ran out of time)/.test(steps.replace(/\s+/g, ' ')), `the chart's steps: ${steps}`);
+  must(!/Target|Invalidation/.test(lv), `the chart's figures name a target or an invalidation: ${lv}`);
+  for (const [v, w] of [['reached', 'Reached'], ['closed', null]]) {
+    await page.selectOption('#fSt', v); await page.waitForTimeout(200);
+    const st = await page.evaluate(() => [...new Set([...document.querySelectorAll('#t tbody tr[data-k]')].map(r => r.cells[3].innerText.trim()))]);
+    must(w ? st.length === 1 && st[0] === w : st.every(x => ['Reached', 'Failed', 'Expired', 'Not broken out'].includes(x)), `${v}: ${st}`);
+  }
+  must(!(await page.locator('#t').innerText()).includes('Failed early'), '"Failed early" in the table');
+  await page.selectOption('#fSt', 'act'); await page.waitForTimeout(200);
 });
 await step('SO1 no default-order line under the table\'s title (PS-R11); "Sorted by … · Clear sort" while sorted (T9)', async () => {
   await open(1440); await chartReady();

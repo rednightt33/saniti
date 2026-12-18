@@ -65,7 +65,7 @@ async function scan(port: number, body: unknown) {
 }
 const FIELDS = ['ticker', 'name', 'sector', 'tf', 'id', 'type', 'dir', 'stage', 'textbook', 'lower_tf', 'box_bars', 'vol_ratio',
   't_start', 't_seen', 't_complete', 't_confirmed', 't_outcome', 'close', 'breakout', 'target', 'invalidation', 'height',
-  'to_breakout', 'to_target', 'progress', 'rr', 'age_bars', 'anchors', 'lines', 'value20', 'rvol'].sort();
+  'end_kind', 'end_reason', 'to_breakout', 'to_target', 'progress', 'rr', 'age_bars', 'anchors', 'lines', 'value20', 'rvol'].sort();
 const near = (a: number | null, b: number | null, eps = 1e-3) => a !== null && b !== null && Math.abs(a - b) <= eps;
 
 let daily: Awaited<ReturnType<typeof start>>;
@@ -156,6 +156,32 @@ test('the row rules on their own: ambiguous is failed, a closed pattern older th
   assert.equal(rows[2].progress, -0.5); assert.equal(rows[2].rr, null); assert.equal(rows[2].age_bars, 99 - 60);
   assert.equal(barKeyOut('2026-12-14T13:00'), '2026-12-14 13:00'); assert.equal(barKeyOut('2026-12-14'), '2026-12-14');
   assert.equal(rvolAt([...Array(20).fill(10), 30], 20), 3); assert.equal(rvolAt([null, ...Array(19).fill(10), 30], 20), null); assert.equal(rvolAt([1, 2], 1), null);
+});
+test('CP83: how a row ended and why, in plain words; a pattern that ended before its breakout has no target and no invalidation', () => {
+  const T = Array.from({ length: 100 }, (_, i) => `2026-01-${String(i).padStart(3, '0')}`), C = T.map(() => 100), V = T.map(() => 10);
+  const base = { id: 'x', type: 'falling_wedge', dir: 1 as const, scales: [3], anchors: [], lines: [], fingerprint: {}, checks: [], flags: {} as Record<string, unknown>,
+    levels: { breakout: 110, target: 130, invalidation: 90, height: 20, conditional: true },
+    times: { start: 10, firstSeen: 40, structureComplete: 45, confirmed: null as number | null, outcome: null as number | null },
+    metrics: { close: 100, toBreakout: null, toTarget: null, progress: null, rr: null, ageBars: 0 }, duplicateOf: null as string | null };
+  const stock = { ticker: 'X', name: 'X', sector: null, value20: 5 };
+  const rows = patternRows([
+    { ...base, id: 'act', stage: 'awaiting' },
+    { ...base, id: 'down', stage: 'failed', flags: { deadReason: 'close below the lower line' }, times: { ...base.times, outcome: 90 } },
+    { ...base, id: 'late', stage: 'expired', dir: -1, flags: { deadReason: 'formation too long' }, times: { ...base.times, outcome: 91 },
+      levels: { breakout: 90, target: 70, invalidation: 110, height: 20, conditional: true } },
+    { ...base, id: 'inv', stage: 'failed', flags: { deadReason: 'invalidation' }, times: { ...base.times, confirmed: 85, outcome: 92 } },
+    { ...base, id: 'time', stage: 'expired', flags: { deadReason: 'no outcome in time' }, times: { ...base.times, confirmed: 60, outcome: 93 } },
+    { ...base, id: 'hit', stage: 'reached', flags: { deadReason: 'target' }, times: { ...base.times, confirmed: 60, outcome: 94 } },
+  ] as never, T, C, V, stock, '1D');
+  const by = Object.fromEntries(rows.map(r => [r.id, r]));
+  assert.deepEqual(rows.map(r => [r.id, r.end_kind]), [['act', null], ['down', 'no_breakout'], ['late', 'no_breakout'], ['inv', 'failed'], ['time', 'expired'], ['hit', 'reached']]);
+  assert.equal(by.act.end_reason, null); assert.equal(by.act.target, 130); assert.equal(by.act.invalidation, 90);
+  assert.equal(by.down.end_reason, 'broke the other way: closed below the lower line');
+  assert.equal(by.late.end_reason, 'ran out of time: the pattern took too long to break out');
+  for(const r of [by.down, by.late]) { assert.equal(r.target, null); assert.equal(r.invalidation, null); assert.equal(r.to_target, null); assert.equal(r.rr, null); assert.ok(r.breakout !== null) }
+  assert.equal(by.inv.end_reason, 'fell below its invalidation after the breakout'); assert.equal(by.inv.target, 130); assert.equal(by.inv.invalidation, 90);
+  assert.equal(by.time.end_reason, 'reached neither its target nor its invalidation in time after the breakout');
+  assert.equal(by.hit.end_reason, 'reached its target');
 });
 
 test('the cache is shared: a second POST and GET read the same scan at once; concurrent POSTs join one scan', async () => {
