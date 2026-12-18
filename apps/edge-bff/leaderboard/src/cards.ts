@@ -73,6 +73,25 @@ export function tiles(rows: Tile[]) {
     + `<span class="pb" role="img" aria-label="${esc(W.p1.pctlAria(t.pc == null ? '—' : String(t.pc)))}"><i style="left:10%"></i><i style="left:90%"></i>${t.pc == null ? '' : `<u style="left:${Math.max(0, Math.min(100, t.pc))}%"></u>`}</span>`
     + `<span class="pl" title="${esc(W.p1.pctlAria(t.pc == null ? '—' : String(t.pc)))}">${W.p1.pctlLine(t.pc == null ? '—' : String(t.pc))}</span></div>`).join('')}</div>`;
 }
+/* ERRORS M924 (2026-12-18): the width steps above were measured on one set of figures; a signed figure ("−Rp 385.9B", 114 px
+   at 20 px) cut to "−Rp 385…" in a 106 px tile at 1440 px. Each figure is measured after drawing and on every resize of its
+   row: one that is wider than its tile takes the font size that fits it whole (at least 12 px), so no figure is cut (L7) */
+const FITTED = new WeakSet<Element>();
+export function fitTiles(root: ParentNode) {
+  const fit = (row: Element) => row.querySelectorAll<HTMLElement>('.v').forEach(v => {
+    v.style.fontSize = ''; v.style.lineHeight = '';
+    if (v.scrollWidth <= v.clientWidth + 0.5 || !v.clientWidth) return;
+    const fs = parseFloat(getComputedStyle(v).fontSize), to = Math.max(12, Math.floor(fs * v.clientWidth / v.scrollWidth * 2) / 2);
+    v.style.fontSize = `${to}px`; v.style.lineHeight = `${Math.round(to * 1.2)}px`;
+  });
+  root.querySelectorAll('.kt3').forEach(row => {
+    fit(row);
+    if (FITTED.has(row) || typeof ResizeObserver === 'undefined') return;
+    FITTED.add(row); let last = -1;
+    const ro = new ResizeObserver(() => { if (!row.isConnected) { ro.disconnect(); return } const w = row.getBoundingClientRect().width; if (Math.abs(w - last) < 0.5) return; last = w; fit(row) });
+    ro.observe(row);
+  });
+}
 export function p1Data() {
   const ser = P.p1Series(); if (typeof ser === 'string') return ser;
   const E = ser.dates.length - 1, n = +P.wOf('p1');
@@ -85,7 +104,7 @@ export function p1Data() {
 function p1Body(_id: string, el: HTMLElement) {
   const d = p1Data(); if (typeof d === 'string') return wait(el, d);
   // the legend above the chart (drawSessions, shared/legend.ts): a click hides or shows a series (EXEC-UI-CONSISTENCY 10)
-  el.innerHTML = `${tiles(d.tl)}<div class="sess" id="ss-p1"></div>`;
+  el.innerHTML = `${tiles(d.tl)}<div class="sess" id="ss-p1"></div>`; fitTiles(el);
   drawSessions(el.querySelector('#ss-p1') as HTMLElement, { id: 'p1', dates: d.dates, bars: [{ name: 'Net', v: d.net }], sides: [W.p1.legend.buy, W.p1.legend.sell], right: { name: W.p1.legend.run, v: d.runL, color: 'var(--navy)', fmt: v => rpAxis(v) }, extra: { name: 'IHSG', v: d.ih, color: 'var(--c3)', fmt: v => int(v) }, barFmt: v => rp(v, true) });
 }
 export function b1Data() {
@@ -110,7 +129,7 @@ export function b1Data() {
 }
 function b1Body(_id: string, el: HTMLElement) {
   const d = b1Data(); if (typeof d === 'string') return wait(el, d);
-  el.innerHTML = `${tiles(d.tl)}<div class="sess" id="ss-b1"></div>`;
+  el.innerHTML = `${tiles(d.tl)}<div class="sess" id="ss-b1"></div>`; fitTiles(el);
   drawSessions(el.querySelector('#ss-b1') as HTMLElement, { id: 'b1', dates: d.dates, bars: [{ name: W.b1.legend.nego, v: d.nego, color: 'var(--navy)' }, { name: W.b1.legend.cash, v: d.cash, color: 'var(--c3)' }], right: { name: W.b1.legend.ihsg, v: d.ih, color: 'var(--text-2)', fmt: v => int(v) }, barFmt: v => rp(v) });
 }
 

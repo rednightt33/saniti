@@ -1,5 +1,20 @@
 # Railway changelog
 
+## 2026-12-18 — UD452 (the user: "Fix all a-d mockup"): the beta (`edge-bff`) on `a8c41614`, the Broker inventory window and box 1:1 with the FA5/FA6 mockups, the Leaderboard tile figures whole (ERRORS M923, M924)
+
+- **The user's words (2026-12-18):** "Deploy to beta", answering the question that named the push of `main` with the window,
+  its lists, the Broker Inventory box and the Leaderboard tiles, one beta deploy, the workers and the live site unchanged.
+- **Sync:** `origin/main` `7dbb0463` (EXEC-CHART-PATTERNS records of the beta on `1329b374`, edge-bff `8452408a`, recorded by
+  that session) merged into the session branch (`a8c41614`; before it `90aac7ff` of EXEC-TERMINAL-ALERTS M4 in `e9e0b2ff`, this
+  branch's ERRORS M919/M920 renumbered M923/M924). Before the push: the beta `/version` `1329b374`, the live site `6c739f7f`;
+  nothing WAITING or BUILDING. Tests on the merged code: Terminal vitest 1824, look_check11 PASS (with the new UD452 steps),
+  Leaderboard refine17 17 steps, records 28.
+- **Order:** `main` `7dbb0463` → `a8c41614` (fast-forward): **`edge-bff` (the beta) `f2c99eac`** SUCCESS 06:28 UTC (rollback:
+  `8452408a` on `1329b374`). No watch path of screener-worker or pattern-worker touched.
+- **Checks (after):** the beta `/version` `a8c41614`, `/ready` 200; the served Terminal bundle (`index-TKTG6DR3.js`) holds the
+  mockup's Add note, EDGE pick note, foot sentence, the board choice and the box rule. The live site `/version` `6c739f7f`
+  (unchanged). Not checked from the session: the pages signed in as the admin.
+
 ## 2026-12-18 — EXEC-CHART-PATTERNS: the beta (`edge-bff`), `pattern-worker` and `screener-worker` on `1329b374` (Pattern Scan mockup v9, engine cp-0.2.0, 15m), migration 20261218_020, `PATTERN_SCANS_KEEP` 16
 
 - **The user's words (2026-12-18):** "Deploy semua ke beta" (the question named the migration on the shared database,

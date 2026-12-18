@@ -39253,6 +39253,60 @@
    "fix_note": "The walk part of 2439340de was replaced in the merge of main cb4bede0 (2026-12-18) by EXEC-CHART-PATTERNS' own fix (ERRORS M852 (5), b480d92e: relays=False, row errors/M852-5); its path message was kept. The other four parts stand as built.",
    "author_test": "the whole apps/edge-bff/tests folder: 1681 passed, 1 skipped",
    "evidence": "ERRORS_AND_SOLUTIONS.md M894; verification/refine17/fix-ci.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "from": "fix",
+   "status": "waiting",
+   "fix_note": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "errors": [
+    "M923"
+   ],
+   "fix_commits": [
+    "6a6c046fa"
+   ],
+   "key": "errors/M923",
+   "finding_id": "M923",
+   "area": "Jendela Broker inventory dan kotak FA5: 1:1 dengan mockup",
+   "title": "The Broker inventory window and box still departed from the agreed FA5/FA6 mockups after M899",
+   "finding": "ERRORS M923 symptom: at 1440 px the board choice was 28 px with four boards (mockup 24 px, Regular and All boards); the line under the controls and the chart inset 15-35 px (mockup edge to edge); the foot worded otherwise (\"lots\"/\"value\", \"the line's\", an extra sentence); the Add list grey dashes, \"Added\", a cut last row, 360 px; the Add and EDGE pick notes worded otherwise; the FA5 box with no line under its title row and one above its table head, and scrolling with Split on (mockup full length).",
+   "recheck_action": "Lay verification/broker_inventory_window/EDGE_mockup_broker_inventory_window_final.html and the FA5 mockup v2 beside the build at 1440 x 900 and 1366 x 768 row by row (every text, box and divider), open every list in both, and read the foot and notes word for word; the Add list's grey dash is the open UD453.",
+   "author_test": "look_check11 PASS (UD452 FA6 and FA5 steps), Terminal vitest 1817, the mockup's interactions 23 of 25 (2 script errors)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M923; scratchpad p11 side-by-side pictures"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "from": "fix",
+   "status": "waiting",
+   "fix_note": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "execution": "EXEC-REFINE-17DEC",
+   "errors": [
+    "M924"
+   ],
+   "fix_commits": [
+    "6a6c046fa"
+   ],
+   "key": "errors/M924",
+   "finding_id": "M924",
+   "area": "Leaderboard: angka ubin terpotong",
+   "title": "The Leaderboard p1 card's 1D figure was cut to \"−Rp 385…\" at 1440 px",
+   "finding": "ERRORS M924 symptom: on the Participants tab at 1440 px the Net flow per session card's 1D tile showed \"−Rp 385…\" (the figure 114 px, its box 106); the p1 window's at 1152 px was cut by 1 px.",
+   "recheck_action": "Every tile figure of the p1 and b1 cards and windows at 1152-1920 px is whole (scrollWidth <= clientWidth), on every tab, light and dark; resizing the window refits them.",
+   "author_test": "leaderboard tests/look/refine17.mjs 17 steps (M924 at six widths; fails on the old code), vitest 97",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M924"
   }
  ]
 }

@@ -48,13 +48,16 @@ export const INV_STATE0 = (): InvState => ({ board:'Regular', unit:'lot', view:'
 /** a stored state read back: every field checked, a wrong one its default */
 export function invState(x: any): InvState {
   const d = INV_STATE0(), o = x && typeof x === 'object' ? x : {};
-  return { board:['All', 'Regular', 'Nego', 'Cash'].includes(o.board) ? o.board : d.board, unit:o.unit === 'value' ? 'value' : 'lot',
+  return { board:BOARDS.some(([v]) => v === o.board) ? o.board : d.board, unit:o.unit === 'value' ? 'value' : 'lot',
     view:o.view === 'day' ? 'day' : 'cum', tip:o.tip !== false, ps:Number.isFinite(o.ps) ? Math.max(0.15, Math.min(0.6, o.ps)) : d.ps,
     ch:Number.isFinite(o.ch) ? Math.max(220, o.ch) : d.ch, open:o.open !== false,
     sort:Array.isArray(o.sort) ? o.sort.filter((k: any) => k && COLS.some(c => c[0] === k.k) && (k.dir === 1 || k.dir === -1)).slice(0, 3) : d.sort,
     lines:cleanLines(o.lines), sym:typeof o.sym === 'string' ? o.sym : '' };
 }
 
+/** the board choice as the final mockup offers it (UD452 a, the user 2026-12-18: "Fix all a-d mockup"): Regular first, then
+    all boards; a stored Nego or Cash reads back as Regular */
+const BOARDS: [string, string][] = [['Regular', 'Regular'], ['All', 'All boards']];
 const COLS: [string, string, string][] = [['b', 'Broker', 'The line: the broker, and F or D for its foreign or domestic clients'],
   ['end', 'Net', 'The line at the last session: the net added up from the first session'], ['hi', 'High', 'The highest the line reached'],
   ['lo', 'Low', 'The lowest the line reached'], ['ab', 'Avg buy', 'Buy value ÷ (buy lots × 100) over the sessions'],
@@ -84,7 +87,7 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
   const body = w.body;
   body.innerHTML = `<div class="iw">
     <div class="iw-chips" role="toolbar" aria-label="Lines"></div>
-    <div class="iw-ctl"><select class="rp-sel" data-k="board" aria-label="Board">${['All', 'Regular', 'Nego', 'Cash'].map(v => `<option value="${v}">${v === 'All' ? 'All boards' : v}</option>`).join('')}</select>
+    <div class="iw-ctl"><select class="rp-sel iw-sel" data-k="board" aria-label="Board">${BOARDS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>
       ${IDX ? '' : `<div class="seg" role="group" aria-label="Unit">${[['lot', 'Lot'], ['value', 'Value']].map(([v, t]) => `<button type="button" data-k="unit" data-v="${v}">${t}</button>`).join('')}</div>`}
       <div class="seg" role="group" aria-label="Cumulative or daily">${[['cum', 'Cumulative'], ['day', 'Daily']].map(([v, t]) => `<button type="button" data-k="view" data-v="${v}">${t}</button>`).join('')}</div>
       <button type="button" class="ldb-sw iw-tipsw" role="switch" title="Show or hide the tooltip"><span class="ldb-sw-t" aria-hidden="true"><i></i></span>Tooltip</button></div>
@@ -178,7 +181,7 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
       folded (mockup v4: the window keeps its height) */
   let extra = 0;                        // px the chart takes over its own height so the table ends on a whole row (T2, KS-03)
   const layout = () => {
-    const fixed = [chipsEl, $('.iw-ctl'), znote, chrs, $('.iw-thead')].reduce((s, e) => s + e.offsetHeight, 0) + 6;
+    const fixed = [chipsEl, $('.iw-ctl'), znote, chrs, $('.iw-thead')].reduce((s, e) => s + e.offsetHeight, 0);   /* UD452: no gap under the control row, as the mockup */
     const room = iw.clientHeight - fixed, Hc = st.open ? Math.max(220, Math.min(st.ch, room - MIN_TABLE)) + extra : Math.max(260, room);
     if (chart.style.height !== Hc + 'px') chart.style.height = Hc + 'px';
     const pt = Hc - XB - GAP, h1 = Math.round(pt * st.ps);
@@ -425,7 +428,9 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
       if ([...tg2.querySelectorAll('.iw-col')].some(c => { const t = c.querySelector('table') as HTMLElement | null, col = c as HTMLElement;
         return !!t && t.getBoundingClientRect().width > col.clientWidth - parseFloat(getComputedStyle(col).paddingLeft) + 0.5 })) tg2.classList.add('stack');
       requestAnimationFrame(() => { if (!dead) wholeRows() });
-      foot.innerHTML = `Each line adds up the ${IDX ? 'net value' : `broker's net ${st.unit === 'lot' ? 'lots' : 'value'}`} bought since the first session drawn. <b>Corr.</b>: the line's daily net against the day's price change over the sessions in the view, or in the picked period (−1 to +1). ${IDX ? '' : '<b>vs close</b>: the last close against the line’s average buy price. '}Domestic lines are the broker's colour, lighter and dashed. The close is the daily close of each session.`;
+      /* the final mockup's words (UD452 b); the index window, which the mockup does not draw, its value and no vs close */
+      foot.innerHTML = IDX ? `Each line adds up the broker's net value bought since the first session drawn. <b>Corr.</b>: the broker's daily net against the day's price change over the sessions in the view, or in the picked period (−1 to +1). Domestic lines are the broker's colour, lighter and dashed.`
+        : `Each line adds up the broker's net lots (or value) bought since the first session drawn. <b>Corr.</b>: the broker's daily net against the day's price change over the sessions in the view, or in the picked period (−1 to +1). <b>vs close</b>: the last close against the broker's average buy price. Domestic lines are the broker's colour, lighter and dashed.`;
       active();
     });
   }
@@ -489,25 +494,28 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
   function openAdd(btn: HTMLElement) {
     const side: Record<string, Side> = {}, all = S.brokers();
     const p = pop(btn, `<input class="rp-sel iw-q" placeholder="Broker code or name" aria-label="Find a broker" autocomplete="off"><div class="iw-mlist"></div>
-      <p class="iw-mnote">Both = one line for all its clients · F / D = only its foreign or domestic clients. A broker added twice gives two lines.</p>`, 'iw-padd');
+      <p class="iw-mnote">Both = one line for all its clients · F / D = only its Foreign or Domestic clients. Add a broker twice for two lines.</p>`, 'iw-padd');
     const q = p.querySelector('.iw-q') as HTMLInputElement, list = p.querySelector('.iw-mlist') as HTMLElement;
     const draw = () => { const s = q.value.trim().toUpperCase(), codes = all.filter(b => !s || b.includes(s) || (names[b]?.name || '').toUpperCase().includes(s));
-      list.innerHTML = codes.map(b => { const sd = side[b] || 'B', has = st.lines.some(l => l.b === b && l.s === sd);
+      list.innerHTML = codes.map(b => { const sd = side[b] || 'B';
         const drawn = st.lines.some(l => l.b === b);
         return `<div class="iw-mr" data-b="${b}"><i class="iw-sw${drawn ? '' : ' none'}"${drawn ? ` style="--c:${brokerColor(b)}"` : ''}></i><b>${b}</b><span class="iw-nm" title="${esc(names[b]?.name || '')}">${esc(names[b]?.name || '')}</span>`
           + `<span class="seg iw-s3" role="group" aria-label="Investor type of ${b}">${(['B', 'F', 'D'] as Side[]).map(x => `<button type="button" data-s="${x}" class="${sd === x ? 'active' : ''}" aria-pressed="${sd === x}">${SIDE_WORD[x]}</button>`).join('')}</span>`
-          + `<button type="button" class="iw-go" data-go="${b}"${has ? ' disabled' : ''}>${has ? 'Added' : 'Add'}</button></div>` }).join('') || '<p class="iw-mnote">No broker matches</p>';
+          + `<button type="button" class="iw-go" data-go="${b}">Add</button></div>` }).join('') || '<p class="iw-mnote">No broker matches</p>';
+      /* ten whole rows, as the mockup shows ten (KS-03, T2): the list's height a whole number of its rows, the rest scrolled */
+      const r0 = list.querySelector('.iw-mr') as HTMLElement | null, rh = r0 ? r0.getBoundingClientRect().height : 0;
+      list.style.maxHeight = rh ? `${rh * Math.min(10, list.children.length)}px` : '';
       floatAt(p, btn, { align:'left' }) };
     q.oninput = draw; draw(); q.focus({ preventScroll:true });
     list.addEventListener('click', e => { const t = e.target as HTMLElement, r = t.closest('.iw-mr') as HTMLElement | null; if (!r) return; const b = r.dataset.b!;
       if (t.closest('[data-s]')) { side[b] = (t.closest('[data-s]') as HTMLElement).dataset.s as Side; draw(); return }
-      if (t.closest('[data-go]') && !(t.closest('[data-go]') as HTMLButtonElement).disabled) { closePop(); setLines([...st.lines, { b, s:side[b] || 'B' }]) } });
+      if (t.closest('[data-go]')) { const s = side[b] || 'B'; closePop(); if (!st.lines.some(l => l.b === b && l.s === s)) setLines([...st.lines, { b, s }]) } });
   }
   function openEdge(btn: HTMLElement) {
     const lab = !!M.algo, why = algoWhy();
     const items = EDGE_ITEMS.filter(([k]) => k === 'inv' || lab).map(([k, t, h]) => { const off = k !== 'inv' && !!why;
       return `<button type="button" role="menuitem" class="iw-it2" data-e="${k}"${off ? ` disabled title="${esc(why)}"` : ''}><b>${t}</b><small>${off ? esc(why) : h}</small></button>` }).join('');
-    const p = pop(btn, items + `<p class="iw-mnote">The rule adds brokers on Both, marked A.${lab ? ' Followers and Absorbers add their members on Both too, named.' : ''}</p>`, 'iw-pedge');
+    const p = pop(btn, items + `<p class="iw-mnote">${lab ? 'Added as Both and marked A; Followers and Absorbers also carry that name.' : 'Added as Both and marked A.'}</p>`, 'iw-pedge');
     p.addEventListener('click', async e => { const b = (e.target as Element).closest('[data-e]') as HTMLButtonElement | null; if (!b || b.disabled) return; closePop(); await addEdge(b.dataset.e as any) });
   }
   /* the Broker Inventory rule over the table's sessions (its period), on the window's board: its buyers in order, its sellers */
@@ -570,7 +578,7 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
     destroy:() => { dead = true; document.removeEventListener('keydown', onKey, true); document.removeEventListener('pointerdown', outside, true); setEscHook(null); offLock(); closePop(); BROKER_COLORS.release('invwin') },
     /** the window's height that shows everything (mockup v4): the chart at its height and the whole table */
     need:() => { const head = (w.el.querySelector('.fw-head') as HTMLElement).offsetHeight, cs = getComputedStyle(w.body);
-      const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom), fixed = [chipsEl, $('.iw-ctl'), znote, chrs, $('.iw-thead')].reduce((s, e) => s + e.offsetHeight, 0) + 6;
+      const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom), fixed = [chipsEl, $('.iw-ctl'), znote, chrs, $('.iw-thead')].reduce((s, e) => s + e.offsetHeight, 0);   /* UD452: no gap under the control row, as the mockup */
       const fs = getComputedStyle(foot), tblNeed = tg2.offsetHeight + foot.offsetHeight + parseFloat(fs.marginTop) + parseFloat(fs.marginBottom);
       return Math.ceil(head + pad + fixed + st.ch + (st.open ? tblNeed : 0) + 4) }
   };

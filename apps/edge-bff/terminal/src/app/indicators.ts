@@ -1277,12 +1277,14 @@ export function initIndicators(ctx: Ctx) {
     } else {
       const placedByUser = b => b && (b.x !== undefined || b.y !== undefined || b.w);
       const own = list.filter(o => o.box && !o.box.hidden && !placedByUser(o.style.box)), stackW = own.reduce((t, o) => t + o.box.offsetWidth, 0);
-      ({ x, y, h } = defaultSpot({ W, H, axis, top:Math.max(44, under), paneB:(chart.panes()[0]?.getHeight?.() ?? H) - 8, w, m, userH, narrow, others:boxesBefore(inst), stack:own.length, stackW }));
+      ({ x, y, h } = defaultSpot({ W, H, axis, top:Math.max(44, under), paneB:(chart.panes()[0]?.getHeight?.() ?? H) - 8, w, m, userH, narrow, others:boxesBefore(inst), stack:own.length, stackW,
+        ...(inst.def.boxGrow ? { foot:Math.max(H, VH - st.top) - BOX_M } : {}) }));
     }
     const hs = `${Math.round(h)}px`;
     if(el.style.height !== hs) el.style.height = hs;
     // a default place stays in the chart; a place the user gave stays in the window
-    const [x0, x1, y0, y1] = free ? [BOX_M - st.left, VW - st.left - w - BOX_M, BOX_M - st.top, VH - st.top - h - BOX_M] : [BOX_M, W - w - BOX_M, BOX_M, H - h - BOX_M];
+    const footY = !free && inst.def.boxGrow ? Math.max(H, VH - st.top) : H;   // UD452 d: the Broker Inventory box may reach the window's foot
+    const [x0, x1, y0, y1] = free ? [BOX_M - st.left, VW - st.left - w - BOX_M, BOX_M - st.top, VH - st.top - h - BOX_M] : [BOX_M, W - w - BOX_M, BOX_M, footY - h - BOX_M];
     const bx = Math.round(Math.min(Math.max(x0, x), Math.max(x0, x1))), by = Math.round(Math.min(Math.max(y0, y), Math.max(y0, y1)));
     el.dataset.x = String(bx); el.dataset.y = String(by);
     el.style.left = `${Math.round(st.left + bx)}px`; el.style.top = `${Math.round(st.top + by)}px`;
