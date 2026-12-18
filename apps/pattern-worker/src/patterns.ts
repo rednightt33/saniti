@@ -27,8 +27,8 @@
    - Skipped stocks (Result.timeframes[tf].skipped): `stale` (its last daily bar is before the publication's session:
      a suspended stock's patterns would be read at an old bar), `no_bars` (no bar of the timeframe), the engine's own
      `insufficient_history` and `bad_data`, `engine_error`, `scan_failed`.
-   Row fields and keep rules: CONTRACT.md section 2 "Row". Bar keys: 1D 'YYYY-MM-DD', intraday 'YYYY-MM-DD HH:MM' (the
-   frame's key 'YYYY-MM-DDTHH:MM', the exchange's clock, WIB, with a space), the same in rows and in /v1/pattern-bars. */
+   Row fields and keep rules: CONTRACT.md section 2 "Row". Bar keys in the rows: 1D 'YYYY-MM-DD', intraday
+   'YYYY-MM-DD HH:MM' (the frame's key 'YYYY-MM-DDTHH:MM', the exchange's clock, WIB, with a space). */
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { ENGINE_VERSION as CP_ENGINE_VERSION, FLAG_V0, FLAG_V0_LOOSE, configHash, scanPatterns } from '../../edge-bff/chartpatterns/src/index.ts';
@@ -57,9 +57,6 @@ export type Profile = keyof typeof PROFILES;
 /** a daily scan reads each stock's newest bars only: the longest formation is about 250 bars (cup.maxCupBars), so 600
     hold every family with its lead-in, at about 0.12 s a stock (CONTRACT.md; the task's measure) */
 export const DAILY_SCAN_BARS = 600;
-/** /v1/pattern-bars: about one year of bars per timeframe (CONTRACT.md), or what the worker holds (15m: the 1,500 bars
-    the intraday-15m file holds, publisher.py INTRADAY_XSECTION_BARS, about 79 sessions) */
-export const CHART_BARS: Record<PatternTf, number> = { '1D': 250, '4h': 500, '1h': 1500, '15m': 1500 };
 /** a closed pattern (reached, failed, expired) is kept while its outcome bar is among the newest this many bars */
 export const KEEP_CLOSED_BARS = 30;
 /** rvol: the newest bar's volume against the mean of this many bars before it */
@@ -438,25 +435,4 @@ export class PatternScans {
     }
     return null;
   }
-}
-
-/** /v1/pattern-bars `from`: a bar key as the rows give it ('YYYY-MM-DD', intraday 'YYYY-MM-DD HH:MM') */
-export const BAR_KEY = /^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$/;
-/** bars shown before a pattern's first bar (`from`), so its start is not on the chart's edge */
-export const FROM_PAD = 10;
-/** GET /v1/pattern-bars: one stock's newest CHART_BARS[tf] bars (or what is held), the newest last; keys as the rows'.
-    With `from` (a pattern's t_start) the bars reach back to FROM_PAD bars before it when that is earlier, at most
-    3 x CHART_BARS[tf] (a 1D scan reads 600 bars: a closed pattern kept 30 bars can start past one year back, and was
-    cut at the chart's first bar). */
-export function chartBars(ticker: string, tf: PatternTf, tb: TickerBars | undefined, fromKey: string | null = null): { ticker: string; tf: PatternTf; t: string[]; o: (number | null)[]; h: (number | null)[]; l: (number | null)[]; c: (number | null)[]; v: (number | null)[] } {
-  if (!tb || !tb.dates.length) return { ticker, tf, t: [], o: [], h: [], l: [], c: [], v: [] };
-  const n = tb.dates.length, B = tb.bars;
-  let from = Math.max(0, n - CHART_BARS[tf]);
-  if (fromKey) {
-    let i = 0;
-    while (i < n && barKeyOut(tb.dates[i]) < fromKey) i++;
-    from = Math.max(0, n - 3 * CHART_BARS[tf], Math.min(from, i - FROM_PAD));
-  }
-  const col = (xs: ArrayLike<number | null | undefined>) => { const out: (number | null)[] = []; for (let i = from; i < n; i++) { const v = xs[i]; out.push(typeof v === 'number' && Number.isFinite(v) ? Number(v.toPrecision(12)) : null) } return out };
-  return { ticker, tf, t: tb.dates.slice(from).map(barKeyOut), o: col(B.O), h: col(B.H), l: col(B.L), c: col(B.C), v: col(B.V) };
 }

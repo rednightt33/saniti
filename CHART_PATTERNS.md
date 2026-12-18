@@ -19,7 +19,7 @@ It is written once and read by every place that shows a pattern:
 | Where | What it does with the engine | Stage |
 |---|---|---|
 | Pattern Scan page (`apps/edge-bff/pattern_scan`, tab `pattern_scan`) | the market's patterns on 15m, 1h, 4h and 1D, a heatmap, filters, a table, the chosen pattern's chart | lab (the beta's admin) |
-| pattern-worker (`apps/pattern-worker`) | scans every stock of a timeframe for the page, serves the chart's bars | private service |
+| pattern-worker (`apps/pattern-worker`) | scans every stock of a timeframe for the page | private service |
 | edge-bff (`apps/edge-bff/app/pattern_scan.py`) | stores every finished scan, answers a Screen from it, runs the hourly scan, the port of new patterns | beta |
 | Terminal indicator I68 "Chart Patterns" (`apps/edge-bff/terminal/src/lab/index.ts`) | draws the patterns on the chart of any timeframe; outputs `breakout_up`, `breakout_down` | lab, Terminal only (CP55 B) |
 | Alerts (`apps/alert-worker`, `apps/edge-bff/shared/alert-output-kinds.json`) | an alert on I68's two outputs (events) | lab |
@@ -75,8 +75,9 @@ the engine reports (`cp-0.2.0` since 2026-12-18: CP68 A and CP69 B); a change of
 
 - **pattern-worker** loads the newest publication (terminal-api `/state`, the market-wide `price` file and the
   `intraday-{tf}` files of 15m, 1h, 4h: the newest 1,500 bars of each stock), scans one timeframe and one profile in chunks
-  on its threads, and answers `POST /v1/patterns` (202 with progress, then 200 with the rows). It only scans: its
-  `GET /v1/pattern-bars` is no longer read by the page (CP70 B, below). It sleeps when idle (Railway Serverless; its `/state` poll pauses after `PATTERN_IDLE_POLL_S`).
+  on its threads, and answers `POST /v1/patterns` (202 with progress, then 200 with the rows). It answers scans only: its
+  route of one stock's bars for the chart was removed 2026-12-18, since the page reads the candles from the published
+  files (CP70 B, below). It sleeps when idle (Railway Serverless; its `/state` poll pauses after `PATTERN_IDLE_POLL_S`).
 - **Stored results** (edge-bff, `edge_bff.pattern_scan_results`): one per timeframe, profile, data version (the hash of
   the files the scan read) and engine. They are shared by every person: a Screen whose data has not changed is answered
   from them at once, without the worker; a scan runs only for new data the hourly scan has not reached yet, for Loose the

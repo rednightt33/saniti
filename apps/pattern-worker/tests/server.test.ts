@@ -60,7 +60,7 @@ test('/health and /ready need no key; /ready is 503 with Retry-After until the p
   assert.deepEqual(h.scans, { held: 0, running: 0, slots: 2 });
   assert.ok(!JSON.stringify(h).includes(KEY));
   // the key on every other route; the method, an unknown route, a body past PATTERN_MAX_REQUEST_BYTES
-  for (const [m, p] of [['POST', '/v1/patterns'], ['GET', '/v1/patterns/' + '0'.repeat(32)], ['GET', '/v1/pattern-bars?ticker=T000&tf=1D']]) {
+  for (const [m, p] of [['POST', '/v1/patterns'], ['GET', '/v1/patterns/' + '0'.repeat(32)]]) {
     assert.equal((await call(w.port, m, p, m === 'POST' ? {} : undefined)).status, 401, p);
     assert.equal((await call(w.port, m, p, m === 'POST' ? {} : undefined, { 'x-pattern-worker-key': 'x'.repeat(40) })).status, 401, p);
   }
@@ -123,7 +123,8 @@ test('an idle worker pauses its /state poll and a keyed request resumes it (Rail
   await app.refresher.tick();
   assert.equal(fake.requests.filter((r: { path: string }) => r.path.endsWith('/state')).length, n, 'paused: no poll');
   assert.ok(logs.events('refresh_poll_paused').length >= 1);
-  await call(port, 'GET', '/v1/pattern-bars?ticker=T000&tf=1D', undefined, auth());
+  // any keyed request resumes it (server.ts route: refresher.touch() before the routes); a key no scan has answers 404
+  assert.equal((await call(port, 'GET', '/v1/patterns/' + '0'.repeat(32), undefined, auth())).status, 404);
   await until(() => fake.requests.filter((r: { path: string }) => r.path.endsWith('/state')).length > n);
   assert.ok(logs.events('refresh_poll_resumed').length >= 1);
 });

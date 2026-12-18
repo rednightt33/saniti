@@ -52,15 +52,8 @@ Otherwise the scan starts (or joins the one running) and the answer is `202 { "s
 The same shapes for the key a POST gave (`404 NOT_FOUND` for a key the worker does not know, e.g. after a restart: the page
 posts again).
 
-### `GET /v1/pattern-bars?ticker=BBCA&tf=1D`
-
-Optional `from` (a pattern's `t_start`, a bar key `YYYY-MM-DD` or `YYYY-MM-DD HH:MM`): the bars reach back to 10 bars
-before it when that is earlier than the usual window, at most three windows (added 2026-12-17: a closed pattern kept 30
-bars can start past the chart's year, and its first anchors fell off the chart). Any other `from` is 422 field `from`.
-One stock's bars for the chart: about one year (1D 250, 4h 500, 1h 1,500 bars; 15m 1,500, all its file holds, about 79
-sessions; or what the worker holds), the newest last.
-`200 { "ticker", "tf", "t": ["2026-12-14", ...] (1D a date; 4h/1h/15m "YYYY-MM-DD HH:MM" WIB), "o": [], "h": [], "l": [], "c": [],
-"v": [] }`; `404 NOT_FOUND` for a ticker the snapshot does not list.
+The worker answers scans only. Its route of one stock's bars for the chart was removed 2026-12-18: the page reads the
+candles from the stock's published files through terminal-api (CP70 B, the user 2026-12-18: "B"; section 3).
 
 ### Result
 ```json
@@ -92,7 +85,7 @@ Kept: every pattern whose stage is `forming`, `awaiting` or `confirmed` at the n
 | `lower_tf` | `flags.lowerTimeframe === true` (a sideways box short enough to read as a channel on a lower timeframe) |
 | `box_bars` | for the sideways types, the box's bars (`fingerprint.box_bars` when present), else null |
 | `vol_ratio` | for the flags and pennants, `fingerprint.volume_consolidation_to_pole` (a plain fact, CP49), else null |
-| `t_start`, `t_seen`, `t_complete`, `t_confirmed`, `t_outcome` | bar keys (as `t` of pattern-bars) of `times.*`, null when not yet |
+| `t_start`, `t_seen`, `t_complete`, `t_confirmed`, `t_outcome` | bar keys of `times.*` (1D `YYYY-MM-DD`; 4h, 1h, 15m `YYYY-MM-DD HH:MM`, the bar's open time in WIB), null when not yet |
 | `close` | the newest close |
 | `breakout`, `target`, `invalidation`, `height` | `levels.*` (target null when the engine gives none) |
 | `to_breakout` | (breakout - close) / close before the breakout, null after it |
@@ -139,11 +132,7 @@ The points the sections above leave open, as the worker answers them (the page r
   (its frame not loaded within 5 minutes: `503 SCREENER_NOT_READY`; a broken file: `424 DATA_INTEGRITY`) answers that
   error to its key until a POST starts it again. A publication whose daily files are the same advances: `published_at`
   and the intraday files follow it, no rebuild.
-- `/v1/pattern-bars`: a listed stock with no bar of the timeframe answers 200 with empty lists; a ticker the publication
-  does not list as a stock (IHSG included) `404 NOT_FOUND` (field `ticker`); a timeframe it does not serve `400
-  TIMEFRAME_UNAVAILABLE` (field `tf`); a malformed ticker or tf 422 `INVALID_INPUT`; a frame still loading `503
-  SCREENER_NOT_READY` with Retry-After (retry). Values to 12 significant digits, `v` null where the volume is missing.
-- `400 TIMEFRAME_UNAVAILABLE`: `{ "code", "field": "timeframes" | "tf", "message", "details": { "timeframes": [the ones not
+- `400 TIMEFRAME_UNAVAILABLE`: `{ "code", "field": "timeframes", "message", "details": { "timeframes": [the ones not
   served], "served": [...] } }`.
 
 ## 3. edge-bff routes (same origin, session cookie)
@@ -154,7 +143,10 @@ The points the sections above leave open, as the worker answers them (the page r
 | `POST /api/pattern-scan/v1/scan` | CSRF as the Screener's writes; body checked (timeframes, profile). `200 {state: done, key, result}` at once when every timeframe's newest stored result (section 4) is of the newest data; else each timeframe that is not is asked of the worker (`POST /v1/patterns` with that one timeframe) and stored when it ends: `202 {state: running, key, progress}` (progress: the mean share over the timeframes, a stored one counting 1). A timeframe the publication does not serve: `400 TIMEFRAME_UNAVAILABLE` before the worker |
 | `GET /api/pattern-scan/v1/scan/{key}` | the same shapes for a key a POST gave: each timeframe not finished asked of the worker again (its key polled; a key the worker lost posted again; a worker still loading asked again); `404 NOT_FOUND` (field `key`) for a key this edge-bff process does not hold (a restart): the page posts again |
 | `GET /api/pattern-scan/v1/stored?timeframes=1D,4h&profile=strict` | CP56: the newest stored result of each timeframe asked, whatever its data (the page shows it when it opens, then screens): `200 {state: done, key, result, stored: {tf: {data_version, finished_at, fresh}}}` (`fresh` true, false, or null when terminal-api could not be read); `200 {state: none, key: null, stored: {}, message}` when none is stored (not a 404: a browser logs every 404 as an error). Reads PostgreSQL only, never the worker |
-| `GET /api/pattern-scan/v1/bars?ticker=&tf=[&from=]` | relayed to `GET /v1/pattern-bars`; ticker `[A-Z0-9]{1,12}`, tf one of `TIMEFRAMES` (1D, 4h, 1h, 15m), `from` a bar key |
+
+The route of one stock's bars for the chart, relayed to the worker, was removed 2026-12-18: the page reads the candles
+from the stock's published files through terminal-api `POST /api/terminal/v1/bundle`, the Terminal's path (CP70 B, the
+user 2026-12-18: "B"; `pattern_scan/src/api.ts`).
 
 Access: the tab `pattern_scan`, the admin on the beta while the tab is not released (`catalog/releases.json` `tabs`).
 Refusals as `{ "error": { "code", "field", "message" } }` naming the fix (AGENTS.md gate rule).
@@ -163,13 +155,12 @@ As built (`apps/edge-bff/app/pattern_scan.py`; tests `tests/test_pattern_scan.py
 `pattern_scan.view` (`auth.need`, behind `terminal_access.guard` with `relays=False`: the scan and the stored routes read
 terminal-api's `/state` for the data versions only, so no value of it reaches an answer, ERRORS M852; the scan with CSRF): a lab tab answers 404 NOT_FOUND on the live site, 403 CAPABILITY_REQUIRED to a plan without
 it on the beta, and opens for the admin's `*`. edge-bff checks the body (422 `INVALID_INPUT`, field `body`, `timeframes`,
-`profile` or the unknown field), the key (`[0-9a-f]{16,64}`, field `key`), the ticker and tf (fields `ticker`, `tf`) before
-the worker; it answers a finished scan with its own gzip bytes and ETag (the merged result of the timeframes asked, each
-the worker's one-timeframe result as stored), relays the bars as the worker gave them, and relays the worker's refusals
-`TIMEFRAME_UNAVAILABLE` 400, `NOT_FOUND` 404, `INVALID_INPUT` 422, `DATA_*` 424 as it gave them, `SCREENER_NOT_READY` 503
-with Retry-After (the bars; a scan answers 202 and asks again), `TIMEOUT` 504; anything else from it is 503
-`PATTERN_SCAN_UNAVAILABLE`. Without a pattern-worker configured (`PATTERN_WORKER_URL`, `PATTERN_WORKER_KEY`, set together)
-the scan and the bars are 503 `PATTERN_SCAN_DISABLED`, while a stored result of the newest data still answers a scan and
+`profile` or the unknown field) and the key (`[0-9a-f]{16,64}`, field `key`) before the worker; it answers a finished
+scan with its own gzip bytes and ETag (the merged result of the timeframes asked, each the worker's one-timeframe result as
+stored), and relays the worker's refusals `TIMEFRAME_UNAVAILABLE` 400, `NOT_FOUND` 404, `INVALID_INPUT` 422, `DATA_*` 424
+as it gave them and `TIMEOUT` 504; its `SCREENER_NOT_READY` is not relayed (a scan answers 202 and asks again); anything
+else from it is 503 `PATTERN_SCAN_UNAVAILABLE`. Without a pattern-worker configured (`PATTERN_WORKER_URL`,
+`PATTERN_WORKER_KEY`, set together) the scan is 503 `PATTERN_SCAN_DISABLED`, while a stored result of the newest data still answers a scan and
 `/stored` stays readable. The page polls `GET .../scan/{key}` while it gets 202 and posts the scan again on 404.
 
 ## 4. The stored results and the hourly scan (CP56)
@@ -214,11 +205,11 @@ from memory); claims a day old are deleted.
   (`app/pattern_scan.py` `WARMER`, `warm`; `app/wake.py` `Warmer`): the wake transport starts a sleeping worker, which
   loads the newest publication as it starts (about 30 s on Railway, 2026-12-18: a 3 s start and a 24 s load), while the
   person reads the stored results. `/stored` never waits for it, and a refused or failed wake is only logged
-  (`downstream_warm`). The scan and the bars routes ask the worker themselves and do not wake it again. A read that
-  reaches the worker while it starts (the chart's bars the page draws when it opens, a scan's key) is answered 503
-  `SCREENER_NOT_READY` with `Retry-After`; the page keeps it as loading and asks again after the wait while its waits stay
-  under two minutes (`pattern_scan/src/api.ts` `warmRead`, the shared rule `shared/warming.ts`, whose codes of a starting
-  worker are `WARMING` and `SCREENER_NOT_READY`); any other refusal is shown at once.
+  (`downstream_warm`). The scan route asks the worker itself and does not wake it again; a scan that reaches the worker
+  while it starts is answered 202 and asked again on the next poll. A read answered 503 `WARMING` or `SCREENER_NOT_READY`
+  with `Retry-After` is kept as loading and asked again after the wait while the page's waits stay under two minutes
+  (`pattern_scan/src/api.ts` `warmRead`, the shared rule `shared/warming.ts`); any other refusal is shown at once. Since
+  2026-12-18 the chart's candles do not reach the worker (CP70 B, section 3).
 
 ## 5. The port (CP57)
 

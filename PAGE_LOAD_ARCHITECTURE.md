@@ -63,16 +63,17 @@ answers are not needed for the page's first view (the default period and group a
   shown at once.
 The Pattern Scan page (the user 2026-12-18: "Pattern Scan saja") follows the same rule with the pattern-worker: its
 first request, `GET /api/pattern-scan/v1/stored` (the stored results it shows at once), also sends the worker `GET /ready`
-in the background, at most once a minute (`app/pattern_scan.py` `WARMER`), so its chart and a screen that needs the
-worker find it started; a worker still loading answers 503 `SCREENER_NOT_READY` with `Retry-After`, which the page keeps
-as loading and asks again within the shared two minutes (`shared/warming.ts`, `pattern_scan/src/api.ts` `warmRead`: a
-scan's key, and a 503 WARMING of the candles' read). Measured on Railway 2026-12-18: a 3 s start and a 24 s load of the
+in the background, at most once a minute (`app/pattern_scan.py` `WARMER`), so a screen that needs the worker finds it
+started; a scan that reaches the worker while it still loads is answered 202 and asked again on the next poll, and a read
+answered 503 `WARMING` or `SCREENER_NOT_READY` with `Retry-After` is kept as loading and asked again within the shared two
+minutes (`shared/warming.ts`, `pattern_scan/src/api.ts` `warmRead`: a scan's key, and a 503 WARMING of the candles'
+read). Measured on Railway 2026-12-18: a 3 s start and a 24 s load of the
 publication. Since CP70 B (the user 2026-12-18: "B") the chart's candles do not wait for the worker: they are the stock's
 published files read as the Terminal reads them, `POST /api/terminal/v1/bundle` (1D: `datasets ['price']`, the price
 pack; 15m, 1h, 4h: `datasets []` with the `timeframe`, its intraday parts and `utc_offset_seconds`), each file from the
 browser's file cache by its sha256 or downloaded and checked (`shared/reference-file.ts`), decoded by the Terminal's own
 code (`shared/price-rows.ts`), the newest window drawn (1D 250, 4h 500, 1h and 15m 1,500 bars, or from 10 bars before the
-pattern's start, at most three windows: the worker's rule); a dataset the plan does not hold answers `locked` and the
+pattern's start, at most three windows: the rule of the worker's bars route, removed 2026-12-18 once nothing read it); a dataset the plan does not hold answers `locked` and the
 plot area says so.
 Measured: locally (the worker's bench, 2026-12-11, files served from the same machine) the Broker P&L part loads in
 5.9 s and the Leaderboard part in 4.7 s; on Railway, where the files come from the bucket, the worker's start of
