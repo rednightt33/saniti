@@ -264,12 +264,43 @@ UPDATE SKIP LOCKED`). Kept 90 days (the housekeeping's `pattern_scan_events` pur
 
 ## 6. The page (`apps/edge-bff/pattern_scan/`, base `/pattern_scan-app/`)
 
-The page opens with the stored results of its default timeframes (4h and 1D, Strict: `GET /stored`), then screens them
+The page opens with the stored results of its default timeframes (1h, 4h and 1D, Strict: `GET /stored`; 15m is offered
+and off by default, PS-R3, the user 2026-12-18: "1h dinyalakan secara bawaan", CP63 "15"), then screens them
 (`POST /scan`, which answers from those results while they are of the newest data, else scans with its progress in the
 Screen button); "Last screen" in the price pill is when the scans of the result shown ended (`finished_at`).
 
 Mockup v8 (`EDGE_mockup_pattern_scan_v8.html`, the user's design, locked) made with the shared modules, not the mockup's
-own code: `shared/chart-zoom.ts` (`dateZoom`, `axHover`, the reset control; C1-C6, C12, C15 smooth; the right edge open as
+own code: `shared/chart-zoom.ts` (`dateZoom`, `axHover`; C1-C6, C12, C15 smooth; the right edge open as
 the Terminal's, the user 2026-12-17), `shared/table-fit.ts` (T1 equal gaps, T2 whole rows), `shared/table-sort.ts`
 (T9, multiple by default), `shared/table-rove.ts` (T11), `shared/fmt.ts`, `shared/company-name.ts`,
 `shared/issuer-logos.ts` (the logo left of the ticker, the user 2026-12-17), `shared/focus-modality.ts`.
+
+Mockup v9 (`verification/pattern_scan/mockup_v9.html`, the user 2026-12-18: "Mockup sudah OK"; items PS-R1 to PS-R11):
+- **The chart's candles** (CP70 B, the user: "B") come from the stock's published files through terminal-api
+  `POST /api/terminal/v1/bundle` (1D: the `price` dataset; 15m, 1h, 4h: the `timeframe` packs, keys on the exchange's
+  clock by `utc_offset_seconds`), read by content (`shared/reference-file.ts`) and decoded by the Terminal's own code
+  (`shared/price-rows.ts`), so the chart is drawn while the worker sleeps. The window: 1D 250, 4h 500, 1h and 15m 1,500
+  bars, or from 10 bars before the pattern's start, at most three windows. A dataset the plan does not hold shows the
+  shell's words in the plot. The chart never asks the pattern-worker.
+- **The default view** (PS-R1, PS-R7) holds every candle of the default dates, every point of the pattern (the pole's
+  start too, and one before the drawn bars), the person's own start, the lines' ends, the breakout and the invalidation,
+  the target only if it widens the price axis by 1.3 times or less, and 10% room above and below (`model.ts` `homeX`,
+  `homeY`).
+- **The pole start** (PS-R2, CP62 1A 2B 3B) of a flag, pennant or tight flag is dragged (or moved with `[` `]`) to a
+  candle's low (bullish) or high (bearish) before the pole's top; only the target line and its badge ("Your target")
+  change: EDGE's target + direction x `POLE_TARGET_FACTOR` (0.8, the engine's `poleTargetK`, CP69 B) x the change of the
+  pole's height. It is kept per account in the preferences (storage key `edge.chart_patterns.poles`, synced, capability
+  `pattern_scan.view`; the shell's public copy leaves a lab tab's capability out, `shared/build-shell.mjs`), keyed by
+  ticker, timeframe and engine; "Reset to EDGE target" clears it.
+- **No reset control on the chart** (PS-R4, CP64 "Pattern Scan saja", CHART_INTERACTIONS.md C5 exception): a right-click,
+  a long press or the ContextMenu key opens a menu with "Reset chart view" (Alt+R) and, on a pole pattern, "Reset to EDGE
+  target" (`shared/chart-zoom.ts` `resetControl: false`, `zoomReset`).
+- **Candles** (PS-R5, CP65): the chosen pattern drawn on the candles of 15m, 1h, 4h or 1D, its points placed by time
+  (`model.ts` `tfPlace`); a note says when the data does not reach the pattern's start. Another row goes back to its own
+  timeframe.
+- **A row's own texts at once**: choosing a row writes its title, dates, legend, figures, marks and steps at once; only the
+  plot waits for its candles, and a refused read says so under the row's own title (the user's MBMA screenshot,
+  2026-12-18).
+- A row click or Enter brings the chart into view when it is scrolled past (PS-R6); a heatmap cell filters the table
+  (PS-R9); the stage `confirmed` reads "In play" on this page (PS-R10, CP67; the Terminal's card keeps its words); the
+  default-order sentence is gone and "Ranked by … · Clear sort" shows only after a sort (PS-R11).

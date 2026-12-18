@@ -381,8 +381,9 @@ export function poleOf(r: Pick<Row, 'type' | 'anchors'>): Pole | null {
 }
 /** CP69 B (the user 2026-12-18: "betul"): a pole pattern's target is the breakout plus 0.8 of the pole's height. This is the
     engine profile's pole factor (apps/edge-bff/chartpatterns, its profile's target of flags, pennants, tight flags,
-    continuation waves and Rally-Base-Rally / Drop-Base-Drop); the page reads it from here only. When the engine exports it
-    (chartpatterns/src/config.ts), this constant is that export. */
+    continuation waves and Rally-Base-Rally / Drop-Base-Drop: chartpatterns/src/config.ts poleTargetK); the page reads it
+    from here only. Its image build copies no chartpatterns/, so scripts/tests/test_chart_patterns_doc.py holds this
+    constant to every profile's poleTargetK and fails when they differ. */
 export const POLE_TARGET_FACTOR = 0.8;
 /** the target from a pole's start at price p: EDGE's target moved by the pole factor of the change of the pole's height (its
     direction kept); at EDGE's own start it is EDGE's target */

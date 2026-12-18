@@ -41,3 +41,33 @@ def test_the_check_sees_a_missing_and_an_unknown_row():
     assert engine_types(src) == ['a_up', 'a_down', 'b_up']
     doc = '## 4. The pattern types\n\n| Type | x |\n|---|---|\n| `a_up` | 1 |\n| `c_up` | 2 |\n\n## 5. Next\n| `b_up` | 3 |\n'
     assert documented_types(doc) == ['a_up', 'c_up']
+
+
+CONFIG = ROOT / 'apps/edge-bff/chartpatterns/src/config.ts'
+PAGE_MODEL = ROOT / 'apps/edge-bff/pattern_scan/src/model.ts'
+
+
+def pole_factors(config_text):
+    """Every `poleTargetK: <number>` the engine's profiles set (config.ts; the type's own line has no number)."""
+    return [float(v) for v in re.findall(r'^\s*poleTargetK:\s*([0-9.]+)\s*,', config_text, re.M)]
+
+
+def page_pole_factor(model_text):
+    m = re.search(r'export const POLE_TARGET_FACTOR\s*=\s*([0-9.]+)\s*;', model_text)
+    assert m, f'{PAGE_MODEL}: POLE_TARGET_FACTOR not found'
+    return float(m.group(1))
+
+
+def test_the_page_moves_a_pole_target_by_the_engines_own_factor():
+    """CP69 B (the user 2026-12-18: "betul"): a pole's target is the breakout + poleTargetK x the pole, and the Pattern Scan
+    page's own target (PS-R2, a pole start the person drags) moves by the same factor. The page cannot import the engine
+    (its image build copies no chartpatterns/), so its constant is held to every profile's value here: a change of the
+    engine's factor fails this test until the page's changes with it."""
+    engine, page = pole_factors(CONFIG.read_text(encoding='utf-8')), page_pole_factor(PAGE_MODEL.read_text(encoding='utf-8'))
+    assert engine, f'{CONFIG}: no profile sets poleTargetK'
+    assert all(abs(k - page) < 1e-12 for k in engine), f'engine poleTargetK {engine} but the page moves targets by {page}'
+
+
+def test_the_factor_readers_on_made_up_texts():
+    assert pole_factors('  poleTargetK: number;\n  poleTargetK: 0.8,\n  x: 1,\n  poleTargetK: 0.75,\n') == [0.8, 0.75]
+    assert page_pole_factor('export const POLE_TARGET_FACTOR = 0.8;') == 0.8

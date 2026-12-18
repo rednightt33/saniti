@@ -1,7 +1,9 @@
 # EDGE chart pattern engine (research stage)
 
 EXEC-CHART-PATTERNS F1 (EXEC.md; the user's go 2026-12-14). One pure TypeScript module meant for the Terminal, the
-Screener and the Backtest. **Not wired into any page or worker yet; the profiles are uncalibrated.** It lives outside
+Screener and the Backtest. Wired, at the lab stage, into the Terminal's indicator I68 and the pattern-worker behind the
+Pattern Scan page (F3, F4); not into the Backtest yet (F5). How it works, where it runs and how to add a pattern:
+`CHART_PATTERNS.md` at the repository root. It lives outside
 `backtest/src/core` on purpose while it is being tuned: that folder is hashed into `engine_version`, and a research
 engine that changes every round must not move the version of the live Backtest and Screener. It moves next to
 `candles.ts` when it is wired (F3), with the tripwire's core baseline recorded then.

@@ -67,14 +67,16 @@ families. Pure module: no DOM, no Node API, no clock.
 The profile (`config.ts`) holds every threshold, validated (`configProblems`) and hashed (`configHash`): `FLAG_V0` is
 **Strict** and `FLAG_V0_LOOSE` is **Loose** on the page and in I68. A change of any threshold or of the engine's code
 changes the engine identity: stored scans of the old one are stale and scanned again (CP60 B), and the Backtest
-tripwire (section 7) moves.
+tripwire (section 7) moves. The stored identity is `ENGINE_VERSION` (core.ts), raised by hand with every change of what
+the engine reports (`cp-0.2.0` since 2026-12-18: CP68 A and CP69 B); a change of the profile alone also changes
+`configHash`, which the worker's result key holds.
 
 ## 3. Where it runs and how a scan is shared
 
 - **pattern-worker** loads the newest publication (terminal-api `/state`, the market-wide `price` file and the
   `intraday-{tf}` files of 15m, 1h, 4h: the newest 1,500 bars of each stock), scans one timeframe and one profile in chunks
-  on its threads, and answers `POST /v1/patterns` (202 with progress, then 200 with the rows) and `GET /v1/pattern-bars`
-  (a chart's bars). It sleeps when idle (Railway Serverless; its `/state` poll pauses after `PATTERN_IDLE_POLL_S`).
+  on its threads, and answers `POST /v1/patterns` (202 with progress, then 200 with the rows). It only scans: its
+  `GET /v1/pattern-bars` is no longer read by the page (CP70 B, below). It sleeps when idle (Railway Serverless; its `/state` poll pauses after `PATTERN_IDLE_POLL_S`).
 - **Stored results** (edge-bff, `edge_bff.pattern_scan_results`): one per timeframe, profile, data version (the hash of
   the files the scan read) and engine. They are shared by every person: a Screen whose data has not changed is answered
   from them at once, without the worker; a scan runs only for new data the hourly scan has not reached yet, for Loose the
@@ -83,8 +85,11 @@ tripwire (section 7) moves.
   for each timeframe whose data changed (CP56 (1), (2) A), then stores it and writes the port's events of new patterns and
   new breakouts (`edge_bff.pattern_scan_events`, sent signed to `PATTERN_SCAN_EVENT_URL` when set, CP57).
 - **The page** reads the stored results when it opens, wakes the worker in the background (`GET /ready`, once a minute,
-  the user: "Pattern Scan saja"), then screens; its chart reads bars of the pattern's own timeframe or of another one
-  (Candles 15m / 1h / 4h / 1D, CP65), and a person's own pole start is kept in the account preferences (CP62 2B).
+  the user: "Pattern Scan saja"), then screens. Its chart draws the candles of the pattern's own timeframe or of another
+  one (Candles 15m / 1h / 4h / 1D, CP65) from the stock's published files, through terminal-api `/api/terminal/v1/bundle`,
+  the Terminal's own path, decoded by the same code (`shared/price-rows.ts`; CP70 B, the user 2026-12-18: "B"), so the
+  chart works while the worker sleeps. A person's own pole start is kept in the account preferences (CP62 2B; storage key
+  `edge.chart_patterns.poles`).
 - **I68** runs the same engine in the browser on the chart's bars; **alerts** read its two outputs.
 
 Contracts: `verification/pattern_scan/CONTRACT.md` (the worker, edge-bff's routes, the page);
@@ -93,16 +98,21 @@ Contracts: `verification/pattern_scan/CONTRACT.md` (the worker, edge-bff's route
 ## 4. The pattern types
 
 All levels are frozen at the breakout. A down type is the up type's mirror: read "high" for "low" and "above" for
-"below". `targetK` is 1 in both profiles. Height `M` is what the target adds to the breakout line.
+"below". Height `M` is what the target adds to the breakout line, times `targetK` (1 in both profiles), or times
+`poleTargetK` (0.8 in both profiles) where the height is a pole: the flags, pennants, tight flags, continuation waves and
+Rally-Base-Rally / Drop-Base-Drop (CP69 B, the user 2026-12-18: "Mungkin untuk yang sifatnya pole, targetnya kita potong
+80% deh dari breakout. Just to be safe."; the detector's `measure` says `pole: true`). The page's own target from a
+dragged pole start moves by the same factor (`pattern_scan/src/model.ts` `POLE_TARGET_FACTOR`, held to the profiles by
+`scripts/tests/test_chart_patterns_doc.py`).
 
 | Type | Family (file) | Points | Breakout | Target | Invalidation | Marks |
 |---|---|---|---|---|---|---|
-| `bullish_flag` | flag (`flag.ts`) | pole L0-H1, channel H1-L2-H3, last low L4 | close above the upper line (H1-H3) | line + pole | the channel's lowest low | `textbook` (strict standard, never from a band pole), `volumeDriesUp` kept as a neutral fact (CP49) |
-| `bearish_flag` | flag (`flag.ts`) | mirror of `bullish_flag` | close below the lower line | line − pole | the channel's highest high | as `bullish_flag` |
-| `bullish_pennant` | flag (`flag.ts`) | pole, then converging lines (the width shrinks by `pennantMinConverge`) | close above the upper line | line + pole | the pennant's lowest low | as `bullish_flag`; one of flag or pennant per pole end |
-| `bearish_pennant` | flag (`flag.ts`) | mirror of `bullish_pennant` | close below the lower line | line − pole | the pennant's highest high | as `bullish_flag` |
-| `bullish_tight_flag` | tight_flag (`tightflag.ts`) | pole, then ONE pullback (no second swing high) | close above the pullback's falling edge (least squares of its highs, raised) | line + pole | the pullback's low | `textbook` = a pause of 7 bars or more (CP32, CP33); none on bars under 1 hour (CP68 A) |
-| `bearish_tight_flag` | tight_flag (`tightflag.ts`) | mirror of `bullish_tight_flag` | close below the pullback's rising edge | line − pole | the pullback's high | as `bullish_tight_flag` |
+| `bullish_flag` | flag (`flag.ts`) | pole L0-H1, channel H1-L2-H3, last low L4 | close above the upper line (H1-H3) | line + 0.8 × pole | the channel's lowest low | `textbook` (strict standard, never from a band pole), `volumeDriesUp` kept as a neutral fact (CP49) |
+| `bearish_flag` | flag (`flag.ts`) | mirror of `bullish_flag` | close below the lower line | line − 0.8 × pole | the channel's highest high | as `bullish_flag` |
+| `bullish_pennant` | flag (`flag.ts`) | pole, then converging lines (the width shrinks by `pennantMinConverge`) | close above the upper line | line + 0.8 × pole | the pennant's lowest low | as `bullish_flag`; one of flag or pennant per pole end |
+| `bearish_pennant` | flag (`flag.ts`) | mirror of `bullish_pennant` | close below the lower line | line − 0.8 × pole | the pennant's highest high | as `bullish_flag` |
+| `bullish_tight_flag` | tight_flag (`tightflag.ts`) | pole, then ONE pullback (no second swing high) | close above the pullback's falling edge (least squares of its highs, raised) | line + 0.8 × pole | the pullback's low | `textbook` = a pause of 7 bars or more (CP32, CP33); none on bars under 1 hour (CP68 A) |
+| `bearish_tight_flag` | tight_flag (`tightflag.ts`) | mirror of `bullish_tight_flag` | close below the pullback's rising edge | line − 0.8 × pole | the pullback's high | as `bullish_tight_flag` |
 | `double_bottom` | reversal (`reversal.ts`) | B1, neckline high N, B2 | close above the neckline | neckline + (neckline − lower bottom) | the last bottom (B2) | — |
 | `double_top` | reversal (`reversal.ts`) | mirror of `double_bottom` | close below the neckline | neckline − height | the last top | — |
 | `triple_bottom` | reversal (`reversal.ts`) | B1, H2, B2, H4, B3 | close above the higher of H2 and H4 | neckline + (neckline − lowest bottom) | the last bottom (B3) | — |
@@ -125,12 +135,12 @@ All levels are frozen at the breakout. A down type is the up type's mirror: read
 | `inverted_cup_breakout` | cup (`cup.ts`) | mirror of `cup_breakout` | close below the right lip's low | lip − depth | the running high | — |
 | `cup_short_handle` | cup (`cup.ts`) | a cup with a handle of 6 to 9 bars | close above the right lip's high | lip + depth | the handle's low | — |
 | `inverted_cup_short_handle` | cup (`cup.ts`) | mirror of `cup_short_handle` | close below the right lip's low | lip − depth | the handle's high | — |
-| `rally_base_rally` | base (`base.ts`) | a leg up (a pole), a sideways base | close above the highest high of the leg's end and the base | line + leg | the base's low | — |
-| `drop_base_drop` | base (`base.ts`) | mirror of `rally_base_rally` | close below the base | line − leg | the base's high | — |
+| `rally_base_rally` | base (`base.ts`) | a leg up (a pole), a sideways base | close above the highest high of the leg's end and the base | line + 0.8 × leg | the base's low | — |
+| `drop_base_drop` | base (`base.ts`) | mirror of `rally_base_rally` | close below the base | line − 0.8 × leg | the base's high | — |
 | `drop_base_rally` | base (`base.ts`) | a leg down, a base above its low | close above the base's highest high | the leg's start (the leg undone) | the leg's low | — |
 | `rally_base_drop` | base (`base.ts`) | mirror of `drop_base_rally` | close below the base's lowest low | the leg's start | the leg's high | `textbook` = a base of 21 bars or more |
-| `continuation_up` | wave (`wave.ts`) | a pole, a correction of any shape above the pole's start | close above the pole's end | level + pole | the correction's low | `inside` names the patterns confirmed in the correction |
-| `continuation_down` | wave (`wave.ts`) | mirror of `continuation_up` | close below the pole's end | level − pole | the correction's high | as `continuation_up` |
+| `continuation_up` | wave (`wave.ts`) | a pole, a correction of any shape above the pole's start | close above the pole's end | level + 0.8 × pole | the correction's low | `inside` names the patterns confirmed in the correction |
+| `continuation_down` | wave (`wave.ts`) | mirror of `continuation_up` | close below the pole's end | level − 0.8 × pole | the correction's high | as `continuation_up` |
 | `resistance_breakout` | sideways (`sideways.ts`) | a flat box (Choppiness, both lines touched twice or more) | close above the upper line | line + box height | the lower line | `lowerTimeframe` = a box under `lowerTfBelowBars` bars |
 | `support_breakdown` | sideways (`sideways.ts`) | mirror of `resistance_breakout` | close below the lower line | line − box height | the upper line | as `resistance_breakout` |
 
@@ -181,13 +191,15 @@ before step 9.
    target and invalidation), per timeframe and per period. A mark is kept only if the user's eye defines it; it is never
    tuned on the outcome. Claims for a final test are written in `final_test_claims.json` before it is read, and a locked
    period is read once (`--final-test`, `final_claims.py`).
-8. **Bump what depends on the engine.** The engine identity changes (stored scans go stale, CP60 B); re-record the Backtest
+8. **Bump what depends on the engine.** Raise `ENGINE_VERSION` in `core.ts` (by hand: stored scans are kept by it and go
+   stale only when it changes, CP60 B; a change without the raise leaves old scans counted as fresh); re-record the Backtest
    tripwire with the user's decision (`scripts/screener/check_backtest_untouched.mjs`, records in the order release,
    screener, core, worker); the workers' version tests (`apps/backtest-worker/tests/version.test.ts`,
    `apps/screener-worker/tests/version-sources.test.ts`) must still cover every module.
 9. **Show it.** The page: `pattern_scan/src/model.ts` (`SHAPES` with the shape, its family, its up and down types and
    names; `GLYPH`, a 16 px line icon in the design system's style), the heatmap and filters follow from it; its pole start
-   is draggable only if it opens with a pole (`pole_start`). The Terminal: `CP_NAME` in `terminal/src/lab/index.ts`. Alerts:
+   is draggable only if it opens with a pole (`pole_start`), and its own target moves by `POLE_TARGET_FACTOR` (the profiles'
+   `poleTargetK`). The Terminal: `CP_NAME` in `terminal/src/lab/index.ts`. Alerts:
    only if I68's outputs change (`shared/alert-output-kinds.json`). Then this file's section 4 row, `CONTRACT.md` if a field
    changes, and the page's look check.
 10. **Records and release.** EXEC.md progress with the user's words; a defect found on the way goes to
