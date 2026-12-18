@@ -179,7 +179,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Warna sektor Technology di mode gelap | `feature/refine17-ud434` | Technology dark variant | `25f4eadcc` | beta |
 | Tab workspace: duplikat menyalin setelan | `feature/refine17-ud439` | A duplicated tab starts from its source tab | `80085f6fc`, `d5b6a280a` | beta |
 | Terminal: tombol kepala jendela Broker inventory | `feature/refine17-ud442` | The window head as the mockup: Pop in and Close | `b6f008f42`, `1884cfbf0` | beta |
-| Logo EDGE baru: favicon dan logo di header | `feature/logo-20261218` | The new EDGE logo in the favicon and the header | `11692174` | branch |
+| Logo EDGE baru: favicon dan logo di header | `feature/logo-20261218` | The new EDGE logo in the favicon and the header | `11692174`, `690d34d4` | branch |
 
 ## Menunggu uji ulang: 823 item
 
