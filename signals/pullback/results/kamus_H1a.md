@@ -1,0 +1,56 @@
+# Kamus strategi H1a: semua setup detail, seluruh data (2026-12-18)
+
+## Keputusan dan cakupan
+
+User 2026-12-18:
+- "Waktu yang dipakai juga semua yang ada. Bukan dipisah2 ya";
+- pilihan 1A, 2A, 3A;
+- "Ya wes, oke, coba kita lihat dulu lah hasilnya".
+
+Kode: `verification/research/pullback/dictionary.py` (build, run) dan `dictionary_page.py`.
+
+## Data
+
+- Sinyal H1a: 457 sinyal yang selesai, 100 saham, Maret 2023 – 11 Desember 2026. Per tahun: 2023 107, 2024 84, 2025 126, 2026 140.
+- Sebelum dipakai, pipeline diperiksa ulang: 293 sinyal latihan sama persis dengan drill di 4.142 kolom, dan labelnya 100% sama.
+- Setup detail: 14.832.
+  - Aturan 1–20 dari setiap drill.
+  - Sepertiga skor model setiap drill.
+  - Setiap kotak peta nilai dari dua drill.
+  - Batas nilainya persis seperti di halaman drill.
+- Setup detail yang memilih sinyal persis sama dihitung sekali, sehingga tersisa 8.646 himpunan sinyal berbeda.
+- Keluarga: anggota dengan Jaccard ≥ 0,8 terhadap pemimpinnya.
+
+## Hasil
+
+| | Jumlah |
+|---|---|
+| H1a seluruh data | expectancy +1,35%, rentang 95% −0,04 s/d +2,78; alpha +1,97; per tahun +2,05 / +0,86 / +2,05 / +0,47% |
+| Keluarga | 6.506 (5.523 berisi satu himpunan sinyal) |
+| Pemimpin keluarga dengan ≥ 50 sinyal | 6.308 |
+| ... rentang 95% di atas nol | 718 (11,4%) |
+| ... dan expectancy positif di setiap tahun | 439 |
+| Pemimpin dengan rentang di atas nol yang dijelaskan oleh level IHSG mentah | 11 (penanda waktu, ditandai) |
+
+## Pembanding kebetulan
+
+Pembandingnya adalah sinyal H1a yang dipilih acak, dengan ukuran kelompok yang sama dengan setup detail.
+
+- **Rentang 95% di atas nol:** 15,2% pada kelompok sinyal acak, 11,4% pada setup detail.
+- **Expectancy:** dibandingkan dengan dua cara memilih kelompok acak.
+
+  | Expectancy | Setup detail | Sinyal acak | Tanggal acak (satu hari diambil utuh) |
+  |---|---|---|---|
+  | persentil 95 | +3,48% | +3,05% | +4,12% |
+  | porsi di atas 4% | 2,3% | 0,7% | 5,7% |
+
+- **Kesimpulan:** setup detail sedikit lebih menyebar daripada sinyal acak, tapi tidak lebih menyebar daripada tanggal acak. Expectancy setup detail
+  teratas sebagian besar dijelaskan oleh **tanggal tempat sinyalnya jatuh**, bukan oleh syaratnya.
+
+## Batas
+
+1. Jaccard ≥ 0,8 terlalu ketat untuk kotak peta nilai. Satu kotak berisi sekitar seperlima sinyal H1a, dan kotak dari indikator yang berbeda
+   jarang berbagi 80% sinyalnya. Akibatnya jumlah keluarga jauh di atas perkiraan "beberapa ratus".
+2. Kolom IHSG yang berupa level harga mentah, belum diubah menjadi jarak dalam ATR, berfungsi sebagai penanda waktu. Di halaman, kolom ini
+   ditandai sebagai perbaikan sementara. Perbaikan permanennya: skala garis harga indeks diputuskan dari deret indeks itu sendiri.
+3. Tanpa data yang disisihkan, pembuktiannya hanya lewat uji maju.
