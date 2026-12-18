@@ -17,7 +17,9 @@ import { store } from '../app/context';
 import { onEveryDispose } from '../app/life';
 
 export type PanelName = 'stats' | 'right' | 'flow';
-interface Panel { key: string; folded(): boolean; fold(): void; open(): void }
+/** a panel: its stored choice ('1' folded; written by its own buttons, read and put back here: literal keys, so the storage
+    registry's scan reads them, apps/edge-bff/tests/test_storage_registry.py), whether it is folded, its fold and open */
+interface Panel { get(): string | null; put(v: string | null): void; folded(): boolean; fold(): void; open(): void }
 /** a held panel: open before the first state (`was`), its stored choice then (`stored`), opened by the user inside (`mine`),
     what it showed at the last look (`seen`), the states holding it (`by`) */
 interface Hold { was: boolean; stored: string | null; mine: boolean; seen: boolean; by: Set<string> }
@@ -27,9 +29,12 @@ const ws = () => byId('workspace'), mainCol = () => document.querySelector('.mai
 /* each panel's own buttons do the work (their renders, widths, the rail's marks and the shared time range follow), as
    Full screen always did; the Flow Timeline's one button toggles it */
 const PANELS: Record<PanelName, Panel> = {
-  stats:{ key:'ml.stats.collapsed', folded:() => !!ws()?.classList.contains('left-collapsed'), fold:() => byId('statsCollapse')?.click(), open:() => byId('statsExpand')?.click() },
-  right:{ key:'ml.broker.collapsed', folded:() => !!ws()?.classList.contains('right-collapsed'), fold:() => byId('rpCollapse')?.click(), open:() => byId('rpExpand')?.click() },
-  flow:{ key:'ml.flow.collapsed', folded:() => !!mainCol()?.classList.contains('flow-collapsed'), fold:() => byId('flowCollapse')?.click(), open:() => byId('flowCollapse')?.click() }
+  stats:{ get:() => store.get('ml.stats.collapsed'), put:v => v === null ? store.remove('ml.stats.collapsed') : store.set('ml.stats.collapsed', v),
+    folded:() => !!ws()?.classList.contains('left-collapsed'), fold:() => byId('statsCollapse')?.click(), open:() => byId('statsExpand')?.click() },
+  right:{ get:() => store.get('ml.broker.collapsed'), put:v => v === null ? store.remove('ml.broker.collapsed') : store.set('ml.broker.collapsed', v),
+    folded:() => !!ws()?.classList.contains('right-collapsed'), fold:() => byId('rpCollapse')?.click(), open:() => byId('rpExpand')?.click() },
+  flow:{ get:() => store.get('ml.flow.collapsed'), put:v => v === null ? store.remove('ml.flow.collapsed') : store.set('ml.flow.collapsed', v),
+    folded:() => !!mainCol()?.classList.contains('flow-collapsed'), fold:() => byId('flowCollapse')?.click(), open:() => byId('flowCollapse')?.click() }
 };
 
 let held = new Map<PanelName, Hold>();
@@ -37,7 +42,7 @@ const told = new Map<string, (mine: PanelName[]) => void>();       // each state
 let watcher: MutationObserver | null = null;
 onEveryDispose(() => { held = new Map(); told.clear(); watcher?.disconnect(); watcher = null });   // the panels went with the page
 
-const keep = (n: PanelName, h: Hold) => { try { if (h.stored === null) store.remove(PANELS[n].key); else store.set(PANELS[n].key, h.stored) } catch { /* storage off */ } };
+const keep = (n: PanelName, h: Hold) => { try { PANELS[n].put(h.stored) } catch { /* storage off */ } };
 /** the panels the user opened inside state `by` */
 export const mineOf = (by: string): PanelName[] => [...held].filter(([, h]) => h.by.has(by) && h.mine).map(([n]) => n);
 const tell = () => told.forEach((fn, by) => fn(mineOf(by)));
@@ -61,7 +66,7 @@ export function hold(by: string, names: PanelName[], mine: PanelName[] = [], onM
   for (const n of names) {
     const p = PANELS[n];
     let h = held.get(n);
-    if (!h) { h = { was:!p.folded(), stored:store.get(p.key), mine:false, seen:false, by:new Set() }; held.set(n, h); if (h.was) p.fold() }
+    if (!h) { h = { was:!p.folded(), stored:p.get(), mine:false, seen:false, by:new Set() }; held.set(n, h); if (h.was) p.fold() }
     h.by.add(by);
     if (mine.includes(n)) { if (p.folded()) p.open(); h.mine = true }
     keep(n, h); h.seen = !p.folded();
@@ -84,7 +89,7 @@ export function letGo(by: string) {
     held.delete(n);
     const p = PANELS[n], open = h.was || !p.folded();
     if (open && p.folded()) p.open();
-    if (h.mine && !h.was) { try { store.set(p.key, '0') } catch { /* storage off */ } } else keep(n, h);
+    if (h.mine && !h.was) { try { p.put('0') } catch { /* storage off */ } } else keep(n, h);
   });
   if (!held.size) { watcher?.disconnect(); watcher = null }
 }
