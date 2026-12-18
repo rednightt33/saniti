@@ -289,13 +289,17 @@ export function keyPlace(keys: string[]): Place {
   const ix = new Map<string, number>(); keys.forEach((k, i) => ix.set(k, i));
   return t => (t != null && ix.has(t) ? ix.get(t) as number : null);
 }
+/** EXEC-CHART-PATTERNS CP82: the points the page draws and dates a pattern by. The engine also reports a reversal's
+    `lead_in` (the high before its first bottom, the start of the move into it), which the Terminal's I68 draws as the
+    lead-in leg of the user's reference picture; this page's chart stays as agreed in mockup v9, so it leaves that point out */
+export const shapeAnchors = (r: Pick<Row, 'anchors'>): Row['anchors'] => r.anchors.filter(a => a.role !== 'lead_in');
 /** the pattern placed on bars (its own by their keys, or another timeframe's through `place`, PS-R5) */
 export function geoOf(r: Row, keys: string[], place: Place = keyPlace(keys)): Geo {
-  const kindAt = new Map(r.anchors.map(a => [a.t, a] as const));
+  const anchors = shapeAnchors(r), kindAt = new Map(anchors.map(a => [a.t, a] as const));
   const at = (t: string | null, k: PointKind) => (t == null ? null : place(t, null, k));
   // the start, when it is a point's, is placed as that point (a pole's start on another timeframe's candles)
   const startAt = (t: string | null) => { if (t == null) return null; const a = kindAt.get(t); return a ? place(t, a.price, a.kind) : place(t, null, 'start') };
-  const an = r.anchors.map(a => ({ x: place(a.t, a.price, a.kind), p: a.price, lab: anchorLabel(a.role, a.kind), prov: !!a.provisional, kind: a.kind, role: a.role }))
+  const an = anchors.map(a => ({ x: place(a.t, a.price, a.kind), p: a.price, lab: anchorLabel(a.role, a.kind), prov: !!a.provisional, kind: a.kind, role: a.role }))
     .filter(a => a.x != null).sort((a, b) => (a.x as number) - (b.x as number)) as Geo['an'];
   // a line's end that is no point: on the high of an upper line, the low of a lower one, else the breakout's side
   const endKind = (l: Row['lines'][number], t: string): PointKind => kindAt.get(t)?.kind ?? (l.role === 'upper' ? 'H' : l.role === 'lower' ? 'L' : r.dir === 1 ? 'H' : 'L');

@@ -125,6 +125,10 @@ test('the rows: the engine\'s own patterns of the stock, first of each group, ac
   assert.equal(row.rr, ['forming', 'awaiting', 'confirmed'].includes(row.stage) ? row.rr : null, 'no reward/risk once closed');
   assert.equal(row.age_bars, last - want.times.confirmed!);
   assert.deepEqual(row.anchors, [...want.anchors].sort((a, b) => a.index - b.index).map(a => ({ role: a.role, t: bars.T[a.index], price: Math.round(a.price * 1e4) / 1e4, kind: a.kind, provisional: a.provisional })));
+  /* CP82: a reversal's row opens with the engine's lead-in (the start of the leg into the first bottom, which I68 draws);
+     the row's start stays the first bottom's */
+  assert.deepEqual(row.anchors.slice(0, 2).map((a: any) => a.role), ['lead_in', 'extreme_1']);
+  assert.ok(row.anchors[0].t < row.t_start && row.anchors[1].t === row.t_start, 'the lead-in before the start');
   assert.deepEqual(row.lines.map((l: any) => [l.role, l.a.t, l.b.t]), want.lines.map(l => [l.role, bars.T[l.a.index], bars.T[l.b.index]]));
   assert.equal(row.value20, universeRow.adv20_idr, 'ADV20 of the universe row (close x volume, newest 20 sessions)');
   assert.equal(row.rvol, 1, 'a constant volume');

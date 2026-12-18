@@ -7,7 +7,7 @@ import { orderRows } from '../../shared/table-sort.ts';
 import {
   ALL_TYPES, anchorLabel, cmpKey, COLS, counts, dateTicks, defaultCmp, defaultFilters, FAMS, famN, fitY, fPct, fPrice, fRp, fTimes, geoOf, GLYPH,
   homeX, homeY, keyLab, keyMin, limits, lineAt, match, ownTarget, parseKey, patOf, PATTERNS, periodOf, placeBox, pname, POLE_BYTES, POLE_CAP, POLE_TARGET_FACTOR,
-  poleNear, poleOf, poleOk, poleStep, putPole, readPoles, readRows, SHAPES, shapeN, slotsOf, STG, stageWord, TFS, tfPlace, timeAt, type Box, type Poles,
+  poleNear, poleOf, poleOk, poleStep, putPole, readPoles, readRows, shapeAnchors, SHAPES, shapeN, slotsOf, STG, stageWord, TFS, tfPlace, timeAt, type Box, type Poles,
 } from '../src/model.ts';
 import type { Row } from '../src/types.ts';
 
@@ -145,6 +145,17 @@ describe('the chart\'s default view (the user 2026-12-17)', () => {
     expect(g.an.map(a => a.x)).toEqual([120, 140, 150, 160]); expect(g.xForm).toBe(140); expect(g.brk).toEqual({ xa: 140, pa: 1000, xb: 180, pb: 980 });
     expect(lineAt(g.brk!, 160)).toBeCloseTo(990, 9);
     expect(anchorLabel('pole_end', 'H')).toBe('P1'); expect(anchorLabel('extreme_2', 'L')).toBe('B2'); expect(anchorLabel('extreme_2', 'H')).toBe('T2'); expect(anchorLabel('neckline_1', 'H')).toBe('');
+  });
+  it('CP82: a reversal\'s lead-in (the engine\'s `lead_in`, drawn by the Terminal\'s I68) changes nothing the page draws or dates', () => {
+    const rev = row({ type: 'double_bottom', t_start: 'k130', anchors: [{ role: 'extreme_1', t: 'k130', price: 900, kind: 'L', provisional: false },
+      { role: 'neckline', t: 'k140', price: 1000, kind: 'H', provisional: false }, { role: 'extreme_2', t: 'k150', price: 905, kind: 'L', provisional: false }],
+      lines: [{ role: 'neckline', a: { t: 'k140', price: 1000 }, b: { t: 'k150', price: 1000 } }] });
+    const lead = { ...rev, anchors: [{ role: 'lead_in', t: 'k100', price: 1080, kind: 'H' as const, provisional: false }, ...rev.anchors] };
+    const a = geoOf(rev, keys), b = geoOf(lead, keys);
+    expect(b).toEqual(a);
+    expect(shapeAnchors(lead)).toEqual(rev.anchors);
+    expect(b.an.map(p => p.role)).toEqual(['extreme_1', 'neckline', 'extreme_2']); expect(b.xStart).toBe(130);
+    expect(homeX(b)).toEqual(homeX(a));
   });
   it('the dates: from the first point, 0.8 of its length before and 0.5 of empty future after the newest bar', () => {
     const [a, b] = homeX(g), len = 199 - 120;

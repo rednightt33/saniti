@@ -38,6 +38,9 @@ export interface Cand {
   id: string; family: string; type: PatternType; d: Dir; scale: number; scales: number[];
   /** the confirmed anchors, in time order, and the role of the running last low */
   pts: Point[]; runRole: string;
+  /** a point before the first anchor that is no part of the shape: the start of the move into it (reversal.ts `lead_in`,
+      CP82), reported as the first anchor; never read by the life cycle (times.start, the lines, the levels) */
+  lead?: Point;
   /** the running last low after the newest confirmed anchor (x4 -1: none yet) */
   x4: number; p4: number;
   /** the last bar at which the breakout line was a price (above zero): a sloping line drawn on far enough leaves the
@@ -54,7 +57,7 @@ export interface Cand {
 export interface Env { n: number; config: PatternConfig; atr: (number | null)[]; key: (i: number) => string | null;
   /** Bollinger %B per bar (the band pole finder of pole.ts reads it; a value at x uses bars up to x) */
   pctb?: ArrayLike<number | null> }
-export type Draft = Pick<Cand, 'id' | 'type' | 'pts' | 'runRole' | 'data' | 'staticChecks'> & { anchorsKey: string };
+export type Draft = Pick<Cand, 'id' | 'type' | 'pts' | 'runRole' | 'lead' | 'data' | 'staticChecks'> & { anchorsKey: string };
 export interface Detector {
   family: string;
   /** nothing of a candidate is announced before its breakout (a family whose candidates overlap by the hundred while
@@ -275,7 +278,7 @@ function materialize(env: Env, det: Detector, c: Cand, v: View, f: Feats): Patte
   const B = confirmed ? c.B : det.line(c, Math.min(ref, c.lineAt), v), I = now.I;   // an ended pattern's line is read where it last was a price
   const target = confirmed ? c.T : B + targetK(env.config, now) * now.M, hasTarget = d * target > 0;
   const hk = (k: 'H' | 'L'): 'H' | 'L' => d === 1 ? k : k === 'H' ? 'L' : 'H';
-  const anchors: Anchor[] = c.pts.map(p => ({ role: p.role, index: p.x, key: env.key(p.x), price: real(p.p), kind: hk(p.kind), knownAt: p.knownAt, provisional: false }));
+  const anchors: Anchor[] = (c.lead ? [c.lead, ...c.pts] : c.pts).map(p => ({ role: p.role, index: p.x, key: env.key(p.x), price: real(p.p), kind: hk(p.kind), knownAt: p.knownAt, provisional: false }));
   anchors.push({ role: c.runRole, index: c.x4, key: env.key(c.x4), price: real(c.p4), kind: hk('L'), knownAt: c.structureComplete ?? ref,
     provisional: !confirmed && c.structureComplete === null && !ENDED.has(c.state) });
   const end = Math.max(c.x4, c.pts[c.pts.length - 1].x);
