@@ -9344,7 +9344,40 @@ in its staleness check.
 - **Status:** fixed, on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only.
 - **Lesson:** an id that keys stored state is unique over the store's whole scope (every window, every reload).
 
-### M926 — CI red on `main` `828a40f7` (Backend tests, edge-bff job: 3 of 1,697 failed), all from two other executions (found 2026-12-18 in the CI read at the end of the beta deploy of `a8c41614`; OPEN: their owners, asked, UD454)
+### M930 — With more than 8 Terminal tabs open across EDGE windows, the oldest open tabs lost their arrangement and charts 2-4 (found 2026-12-18 by FOLLOW2-T, asked as UD444, the user's C; fixed in `7439f9b23` and `2af5c3f9e` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** since UD440 B (tab ids unique across windows), 12 Terminal tabs open over two windows: `ml.grid` kept 8
+  entries; the first tab, still open, reloaded on the state written last (one chart) and its chart 2 settings were removed.
+- **Verified cause:** `apps/edge-bff/terminal/src/app/grid/syncState.ts:51` `TABS_KEPT = 8` and `:88` (writeGrid) kept the
+  8 tabs written last whether open or not; `coordinator.ts:72` and `cell.ts:57` dropped the charts 2-4 of the tabs let go; no
+  page could know another window's open tabs (`shared/workspace-tabs.ts:393` saved one window's list).
+- **Class:** KS-24 (the sibling window), KS-11.
+- **Solution:** UD444 C (the user 2026-12-18: "Usul saya: C"): each window writes its open tab ids into
+  `edge-workspace-tabs` `open` (new `shared/workspace-open.ts`; at start, on a change, when shown again and every minute;
+  removed at `pagehide` and on `destroy`); a list counts a day after its last write, at most 16 windows; `keptTabs` keeps
+  every open tab's entry (at most 32) and lets the closed tabs' go first, oldest first, once more than 8 are held; with no
+  lists it keeps the 8 written last as before. Tests: multichart_sync.test.ts, workspace-tabs.test.ts (red on the old code),
+  multichart_sync_check path 9. The two bounds (a day, 32 tabs) are the builder's: asked, UD457.
+- **Status:** fixed in `7439f9b23` and `2af5c3f9e` on the branch, not deployed; tested by its author only.
+- **Lesson:** a store keyed by a per-instance id is pruned by whether the instance still exists, not by recency alone; the
+  owner of the instances publishes which exist, with a bound for an owner that ends without saying so.
+
+### M931 — Several tabs duplicated together: the copies not opened at once took their sources' later settings (found 2026-12-18 by FOLLOW2-T, asked as UD446, the user's B; fixed in `7439f9b23` and `2af5c3f9e` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** A, B and C duplicated; A then set to 3 charts and chart 2 D, B's chart 2 to W; after a reload A's copy opened
+  on 3 charts and D, B's on W (they showed 2 charts and 1H, 4H at the Duplicate).
+- **Verified cause:** `apps/edge-bff/shared/workspace-tabs.ts:691` Duplicate only created the copies; the hand-over ran in
+  the copy's own first page (`:470` `data-from`, `terminal/src/app/grid/coordinator.ts:56`); `syncState.ts:99` gave nothing
+  for a source without an entry and `:101` wrote the top on each hand-over.
+- **Class:** KS-11, KS-24.
+- **Solution:** UD446 B (the user 2026-12-18: "B, karena itulah arti duplikat yang biasa"): the shell hands the copies to a
+  loaded page of their kind at once (`edge-ws-copy`) or offers them to the next one that starts (`data-copies`); the
+  Terminal takes them by handOver; handOverGrid takes what the source shows and writes the copy's entry only. Tests: the
+  same files, path 9.
+- **Status:** fixed in `7439f9b23` and `2af5c3f9e` on the branch, not deployed; tested by its author only.
+- **Lesson:** a copy is taken when it is made; a deferred copy reads its source later, after changes.
+
+### M926 — CI red on `main` `828a40f7` (Backend tests, edge-bff job: 3 of 1,697 failed), all from two other executions (found 2026-12-18 in the CI read at the end of the beta deploy of `a8c41614`; fixed in `a8fe57377` and `e66c32f4e` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** run `50240906220`, job `edge-bff`: (1) `tests/test_3f_public_bundles.py::
   test_no_public_file_carries_a_lab_item_of_the_release_file`: every page bundle (the Terminal's `index-TKTG6DR3.js`,
@@ -9361,10 +9394,15 @@ in its staleness check.
   for a missing, inactive or repeated alert (`app/alerts.py:666-673`); the alert dialog, delivery and once rules changed in
   EXEC-TERMINAL-ALERTS today (`8bcc161f`, `a2f87a81`, `6cca8638`). None of the three touches this branch's files.
 - **Class:** KS-29 (a red no run showed: every Backend run on `main` cancelled by the next push, M874), KS-24.
-- **Proposed:** (1, 2) the key named without the tab (a lab key under a neutral prefix, or the registry entry moved to the
-  lab tab's own bundle), owner EXEC-CHART-PATTERNS; (3) the owner EXEC-TERMINAL-ALERTS reads which return path is taken and
-  fixes the code or the test. Asked who fixes (UD454); both sessions pushed to their branches minutes before this read.
-- **Status:** open (asked 2026-12-18, UD454).
+- **Solution** (the user 2026-12-18, UD454: "perbaiki"): (1, 2) `a8fe57377`: the key renamed `edge.pattern_poles` in the
+  registry, `catalog/storage_sync.json`, the Pattern Scan page (`pattern_scan/src/poles.ts`) and its look check; starts set
+  under the old key (the admin's, on the beta, built the same day) are not carried over (a move would name the old key in
+  code the storage test reads). (3) verified: the test passed `now=60`, a number, to `AlertStore.apply`, which since the D-03
+  rule (`034d9525`) computes `(now - fired).total_seconds()` (`app/alerts.py:685`: "'int' object has no attribute
+  'total_seconds'"); every other caller passes a datetime or none; `e66c32f4e` drops the number. Tests:
+  test_3f_public_bundles and test_releases (31 passed with the pages rebuilt), test_storage_registry, test_lab_tabs, Pattern
+  Scan vitest 61, test_two_users_every_route and test_alerts 24 passed on a disposable Postgres.
+- **Status:** fixed in `a8fe57377` and `e66c32f4e` on the branch, not deployed; tested by its author only.
 - **Lesson:** a CI read at the end of a deploy reads the newest run that reached its end on the commits it carries; when
   every run was cancelled, the read waits for the last one and names the owners of its reds.
 
