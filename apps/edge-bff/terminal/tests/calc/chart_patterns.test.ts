@@ -250,5 +250,42 @@ describe('Chart Patterns (I68): an old saved Direction and Show "Active only" ke
       drawn += d.patterns.length;
     }
     expect(drawn).toBeGreaterThan(0);
+  }, 30000);   // 18 scans of 700 bars: about 2.7 s alone, past vitest's 5 s default when the suite shares the CPU (2026-12-18)
+});
+
+/* CP80 (the user 2026-12-18, option 2: "Semua pola diberi arsiran. Continuation dan Tight flag diarsir di bagian
+   koreksinya, dan pola yang tidak disorot tidak dipudarkan sekeras sekarang, misalnya tetap minimal 8%"): every pattern
+   drawn has an area, as on the Pattern Scan chart; none is shaded below 8%. */
+import { CP_AREA_MIN, cpAreaAlpha } from '../../src/app/cpArea';
+describe('Chart Patterns (I68): every pattern drawn has an area (CP80)', () => {
+  const TIGHT = fromCloses(path(104, [[106, 10], [104, 10], [100, 4], [130, 8], [121, 5], [145, 8]]));
+  const WAVE = fromCloses(path(100, [[100.5, 10], [130, 8], [121, 6], [123, 4], [131, 3], [150, 8]]));
+  const hourly = (B: Raw): Raw => ({ ...B, T: B.T.map((_, i) => `2026-01-${String(5 + Math.floor(i / 6)).padStart(2, '0')}T${String(9 + (i % 6)).padStart(2, '0')}:00`) });
+  const charts: [string, Raw][] = [['double', DOUBLE], ['tight 1h', hourly(TIGHT)], ['tight 1h down', hourly(mirror(TIGHT, 260))], ['wave', WAVE], ['wave down', mirror(WAVE, 260)]];
+  const drawn = charts.flatMap(([k, B]) => ((DRAWINGS.chart_patterns(B as any, { show: 'Every pattern' }) as any).patterns as any[]).map(x => ({ k, x })));
+  it('the charts hold a tight flag and a continuation wave, both ways', () => {
+    for(const re of [/Bullish Tight Flag/, /Bearish Tight Flag/, /Continuation Up/, /Continuation Down/]) expect(drawn.some(({ x }) => re.test(x.name)), String(re)).toBe(true);
+  });
+  it('each pattern drawn has an area of three points or more, all of them on the chart', () => {
+    for(const { k, x } of drawn) {
+      expect(x.fill.length, `${k}: ${x.name}`).toBeGreaterThanOrEqual(3);
+      expect(x.fill.every((q: number[]) => Number.isFinite(q[0]) && Number.isFinite(q[1])), `${k}: ${x.name}`).toBe(true);
+    }
+  });
+  it('a tight flag\'s and a continuation wave\'s area is its pullback: from the pole\'s end to the pullback\'s extreme, under (over) the breakout line', () => {
+    for(const { k, x } of drawn.filter(({ x }) => /Tight Flag|Continuation/.test(x.name))) {
+      const ps = x.fill.map((q: number[]) => q[1]), zs = x.zig.map((q: number[]) => q[1]);
+      const deep = x.dir === 1 ? Math.min(...zs) : Math.max(...zs);
+      expect(x.dir === 1 ? Math.min(...ps) : Math.max(...ps), `${k}: ${x.name}`).toBeCloseTo(deep, 6);   // reaches the pullback's extreme
+      expect(Math.min(...x.fill.map((q: number[]) => q[0])), `${k}: ${x.name}`).toBe(x.zig[0][0]);    // starts at the pole's end, not its start
+    }
+  });
+  it('the area\'s opacity: the pattern in focus 22%, an active one 14%, a closed one 9%, none below 8% (another in focus, Every pattern)', () => {
+    expect(cpAreaAlpha(2, 2, true, true)).toBe(0.22);
+    expect(cpAreaAlpha(null, 1, false, false)).toBe(0.14);
+    expect(cpAreaAlpha(null, 1, true, false)).toBe(0.09);
+    expect(cpAreaAlpha(null, 1, true, true)).toBe(CP_AREA_MIN);
+    for(const closed of [false, true]) for(const quiet of [false, true]) expect(cpAreaAlpha(0, 1, closed, quiet)).toBe(CP_AREA_MIN);
+    expect(CP_AREA_MIN).toBe(0.08);
   });
 });

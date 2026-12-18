@@ -17478,6 +17478,8 @@ Order of the services (CONTRACT 17, rollback floors):
   | CP77 | (built 2026-12-18 on the branch: ERRORS M942, M943, `a572b048`; not deployed) (answered 2026-12-18: "Diperbaiki sekarang") (asked 2026-12-18 with context) The KNOWN SLOP probe on the Pattern Scan page (before this work too): table heads that wrap (KS-01) and control rows that break apart at 1152, 390 and 360 px (KS-36: the chart card's title row, the legend and Candles row, the Patterns heading, the Stage group); fix in this work or a later round | 2026-12-18 with context | the page's look at those widths | before the release to the live site |
   | CP78 | (asked 2026-12-18 with context and side-by-side pictures, `scratchpad` sbs_06) The 1:1 check against mockup v9 before the deploy question: at a 1152 px screen (a 1096 px page inside the shell) v9 stacks the chart over the heatmap (its break at 1139 px, measured on a mockup without the shell), while the page keeps them side by side down to a 1083 px page (1139 less the shell's 56 px rail; on the beta since `1329b374`, before CP77). Options: keep side by side at a 1152 px screen (recommended: the heatmap fits whole beside the chart), or stack as v9 does from a 1139 px page. Holds back nothing of the deploy; needed before the page's release. |
   | CP79 | (asked 2026-12-18 with context) CP77's short table heads (M942): below a page of about 1,490 px (so at a 1440 px screen too) Breakout's distance and Target's distance both read "To go" (each right of its own column, the full name in its title and the notes line). Options: keep (recommended), or two different short words. Holds back nothing of the deploy. |
+  | CP80 | (built 2026-12-18 on the branch, before the deploy as asked; ledger `feature/i68-area-every-pattern`; not deployed) (answered 2026-12-18: option 2 quoted, "ini", "buat dulu, sebelum deploy agar sekalian") (asked 2026-12-18 with context: the user's screenshot, "Ada yang arsir. Biru, ada yang tidak ada arsiran sama sekali") Terminal I68's areas: (1) the tight flags and continuation waves had lines only (`lab/index.ts`), (2) another pattern in focus faded an area to 22% of its own (as little as 1%). Options: keep; 2 every pattern shaded, the pullback of a tight flag or a continuation wave, none below 8%; 3 only the pattern in focus shaded. |
+  | CP81 | (built 2026-12-18 on the branch, before the deploy as asked; ledger `feature/pattern-scan-search-all-columns`; not deployed) (the user 2026-12-18, with a screenshot of "resistance" finding no pattern: "keyword search jg harus semua table, not just ticker ^ tambahan item sebelum deploy") Pattern Scan's search box read only the ticker (its start) and the company's name; it now reads every column as shown. Other EDGE tables with a search box were not looked at in this item. |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
@@ -24800,6 +24802,15 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
             - Terbuka (pemilik: sesi EXEC-CHART-PATTERNS; pemicu: perubahan probe berikutnya atau ronde cek yang disetujui
               user): probe belum menandai satu item sendirian di baris yang mulai dari tepi baris (Reset sendirian, M943);
               cek halaman KR1 yang mengukurnya untuk Pattern Scan.
+          - **CP80 dan CP81 dibangun 2026-12-18 (sebelum deploy, atas permintaan user; diuji penulisnya saja):**
+            - CP80: setiap pola I68 berarsir (tight flag dan continuation di bagian koreksinya, `lab/index.ts`); arsiran
+              tidak di bawah 8% (`app/cpArea.ts`: disorot 22%, aktif 14%, selesai 9%). Tes `chart_patterns.test.ts`
+              (CP80, gagal di kode lama); Terminal vitest 1.873; cek I68 65/65. Tripwire Backtest dicatat ulang (versi
+              mesin berubah karena `lab/index.ts`; gambar saja, output tidak berubah).
+            - CP81: kotak cari Pattern Scan membaca semua kolom seperti yang tampil (`model.ts` `show`, `rowText`,
+              `searchHit`); tes mengunci `show` tiap kolom sama dengan teks sel; cek halaman 41/41.
+            - Cek tampilan Terminal `look_check11.mjs` merah di satu baris (label Inside Bar "IB" tidak bersih di layar
+              1280), sama persis di kode sebelum CP80: bukan dari perubahan ini; dilaporkan ke user.
             - Penggabungan `main` `202b1ace`: kunci tiang memakai `edge.pattern_poles` milik sesi lain (temuan yang sama,
               M926 (1, 2)); nomor sesi ini diganti: M926 → M940, M930 → M941, UD455 → UD463 (sesi lain memakai nomor itu).
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y

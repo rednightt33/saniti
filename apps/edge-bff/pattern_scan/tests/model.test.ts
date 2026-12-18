@@ -262,3 +262,36 @@ describe('the pole\'s start the person sets (PS-R2)', () => {
     expect(readPoles('not json')).toEqual({});
   });
 });
+
+/* CP81 (the user 2026-12-18: "keyword search jg harus semua table, not just ticker"; the screenshot: "resistance" found no
+   pattern): the search box reads every column as the table shows it. */
+import { rowText, searchHit, STAGE_ORDER } from '../src/model.ts';
+import { cell } from '../src/table.ts';
+describe('the search reads every column as shown (CP81)', () => {
+  const F = defaultFilters();
+  const rs = row({ type: 'resistance_breakout', dir: 1, stage: 'confirmed', t_confirmed: '2026-12-01', textbook: true, tf: '4h', close: 1234, breakout: 1780, to_target: -0.097, progress: 0.36 });
+  it('finds a row by its pattern, sector, timeframe, stage, Textbook and figures, each word in any order and case', () => {
+    for (const q of ['resistance', 'Resistance Breakout', 'potential resistance', 'financials', '4h', 'in play', 'textbook', '1,780', '1780', '1,234', '−9.7', '-9.7', '36%', 'bank beta', 'BETQ', 'betq 4h resistance'])
+      expect(match(rs, { ...F, q }), q).toBe(true);
+    for (const q of ['support', '1h', 'reached', 'zz', 'resistance zz']) expect(match(rs, { ...F, q }), q).toBe(false);
+    expect(match(row(), { ...F, q: 'textbook' })).toBe(false);          // the Textbook tag only where the row has it
+  });
+  it('the heatmap counts follow the search as the table does (the same match)', () => {
+    const rows = [rs, row({ ticker: 'ZEDQ', name: 'Zed Tbk' })];
+    expect(rows.filter(r => match(r, { ...F, q: 'resistance' }, { noTf: true, noPat: true, noDir: true })).map(r => r.ticker)).toEqual(['BETQ']);
+  });
+  /** the text a cell shows: its markup without the logo, the tags taken as words */
+  const shown = (html: string) => html.replace(/<(img|span) class="slg[^>]*>(<\/span>)?|<span class="slg[\s\S]*?<\/span>/g, ' ').replace(/<[^>]+>/g, ' ')
+    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/[\s·]+/g, ' ').trim();
+  const norm = (t: string) => t.replace(/[\s·]+/g, ' ').trim();
+  it('each column\'s searched text is what its cell shows, for every stage, with and without a target, textbook or not', () => {
+    const rows = STAGE_ORDER.flatMap(st => [false, true].flatMap(tb => [null, 1200].flatMap(t => [null, '2026-12-01'].map(tc => row({ stage: st, textbook: tb, target: t, invalidation: t && 950, progress: st === 'forming' ? null : 0.5, t_confirmed: tc })))));
+    expect(rows.length).toBeGreaterThan(10);
+    for (const r of rows) for (const c of COLS) expect(shown(cell(r, c.k)), `${c.k} ${r.stage}`).toBe(norm(c.show(r)));
+  });
+  it('a row\'s text is every column\'s, so a column added to the table is searched too', () => {
+    const t = rowText(rs);
+    for (const c of COLS) expect(t.includes(norm(c.show(rs)).toLowerCase().replace(/\u2212/g, '-').split(' ')[0]), c.k).toBe(true);
+    expect(searchHit(rs, '   ')).toBe(true);
+  });
+});

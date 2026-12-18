@@ -23,7 +23,7 @@ const VIRT = () => ((globalThis as any).__PS_VIRT as number) || 160, MARGIN = 20
 const NAME_MAX = 180, NAME_MID = 120, NAME_MIN = 72, PAD_MIN = 4, PAT_MIN = 160;
 const tags = (r: Row) => (r.textbook ? '<span class="tag tb" title="Meets the strict published standard of this pattern">Textbook</span>' : '')
   + (r.lower_tf ? `<span class="tag ltf" title="A box of ${r.box_bars ?? '—'} bars: it may read as a sideways channel on a lower timeframe">Lower TF</span>` : '');
-function cell(r: Row, k: string): string {
+export function cell(r: Row, k: string): string {
   switch (k) {
     case 'tk': { const sub = [r.name, r.sector].filter(Boolean).join(' · '); return `<td class="l" title="${esc([r.ticker, r.name, r.sector].filter(Boolean).join(' · '))}"><div class="tkc">${logo(r.ticker, 24)}<div><b>${esc(r.ticker)}</b><small>${esc(sub)}</small></div></div></td>` }
     case 'tf': return `<td class="l">${esc(r.tf)}</td>`;

@@ -43,6 +43,7 @@ import { groupState, hiddenSet, migrateParams, quickChoices, quickOf, quickValue
 import { lifeId } from './life';
 import { BROKER_COLORS, brokerColor } from '../data/brokerColors';
 import { typedPicker, typedSummary } from './brokerTypePicker';
+import { cpAreaAlpha } from './cpArea';
 import { entryLabel, isTyped, parseEntry, typeOfInvestors } from '../../../shared/broker-entries';
 /** an open dialog (a window, the indicator dialog's shown backdrop, any shown dialog): Escape is the dialog's then */
 const OPEN_DIALOG = '.fw, .idlg-back:not([hidden]), [role="dialog"]:not([hidden])';
@@ -355,7 +356,7 @@ export function initIndicators(ctx: Ctx) {
       if(sx0 !== null && sx1 !== null && (Math.max(sx0, sx1) < -CP_EDGE || Math.min(sx0, sx1) > w + CP_EDGE)) continue;
       const on = focus === null || focus === pt.g, a = on ? 1 : .22, quiet = pt.closed && pt.quietAll && focus !== pt.g, past = pt.closed && focus !== pt.g, col = pt.color;
       const xy = (q: number[]) => [X(q[0]), Y(q[1])], poly = (pt.fill.length ? pt.fill : pt.zig).map(xy); if(!poly.length || poly.some(q => q[0] === null || q[1] === null)) continue;
-      if(layer === 'bg') { if(!P.on.area || !pt.fill.length) continue; c.fillStyle = cpRGBA(col, (quiet ? .05 : focus === pt.g ? .22 : past ? .09 : .14) * a); c.beginPath(); poly.forEach((q, k) => k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fill(); continue }
+      if(layer === 'bg') { if(!P.on.area || !pt.fill.length) continue; c.fillStyle = cpRGBA(col, cpAreaAlpha(focus, pt.g, pt.closed, pt.quietAll)); c.beginPath(); poly.forEach((q, k) => k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fill(); continue }
       if(layer === 'mid') {
         c.globalAlpha = a * (quiet ? .5 : past ? .8 : 1);
         if(P.on.lines) {

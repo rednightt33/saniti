@@ -2,9 +2,9 @@
   "schema": 1,
   "about": "The approved state of apps/edge-bff/backtest/src/core for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a core that differs from origin/main only while its content hash is core_tree (and, while the worker is the base's, the versions are these). Recorded with --record-core and changed only by a deliberate commit (EXEC-SCREENER-FLOW-CANDLES, K2 A).",
   "base_commit": "1630f254eddd9cabaad09e9c3c2b2dc89c476606",
-  "recorded_on": "36204612c22aba3dad8711484aac6774de9405ff",
+  "recorded_on": "0135c843eeef7408599686b76a01eee2bde75ff6",
   "recorded_at": "2026-12-18",
-  "engine_version": "cea773583c9cae4d",
+  "engine_version": "c2ad8a30a718bd9f",
   "base_engine_version": "73af5ddc639d9e98",
   "registry_version": "077fd717bb45c455",
   "core_tree": "358cbcae814ef75dba091459ddc23ead0705f80e0442ad3e9a51d4c85cad8d14",
@@ -14,5 +14,5 @@
     "decision": "Ok semua. Jalankan (the user 2026-12-18, EXEC-CHART-PATTERNS, after \"yes\" to the four questions); CP71 A \"A ya\"; CP74 A \"yes\"",
     "date": "2026-12-18"
   },
-  "note": "backtest-registry.json regenerated for I68's registry row (the hidden_types and status params); the Backtest computes no I68 (terminal_only) Re-recorded on the merge of main 1630f254 (its FL34 change moved the engine version)."
+  "note": "backtest-registry.json regenerated for I68's registry row (the hidden_types and status params); the Backtest computes no I68 (terminal_only) Re-recorded for CP80 (the user 2026-12-18: I68 draws an area for every pattern; the drawing only, no output changed)."
 }

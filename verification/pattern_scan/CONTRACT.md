@@ -357,6 +357,12 @@ Mockup v9 (`verification/pattern_scan/mockup_v9.html`, the user 2026-12-18: "Moc
   where it was on the screen: the page keeps the height its scroll needs (a min-height on `#view`, given back as the page
   scrolls up or grows again) and the scroll makes up for a change of height above the control (the chart's card in the
   stacked layout); a change nobody started (a screen's result) keeps the scroll (`src/app.ts` `keepPlace`; `check.mjs` B1).
+- **The search** (CP81, the user 2026-12-18: "keyword search jg harus semua table, not just ticker"): the box above the
+  table reads every column as the table shows it (`src/model.ts` each column's `show`, `rowText`, `searchHit`): the ticker,
+  the company's name and sector, the timeframe, the pattern's name ("resistance" finds Potential Resistance Breakout),
+  Textbook, the stage's word and the figures; each word typed must be found, in any order and case; a figure also without
+  its thousands commas and with a plain minus. The heatmap's counts follow it as the table does. `tests/model.test.ts`
+  locks each column's `show` to the text its cell draws, so a column added is searched too.
 - **The chart's glides** (PS-B2, the user 2026-12-18: "kamu belum apply smooth dari page interaction MD di chart pattern
   scan"; CHART_INTERACTIONS.md C15, PAGE_PERFORMANCE.md rule 3): a frame while the view moves writes the picture only;
   the svg and its hover layer stay, the crosshair stays at the pointer, and its chips and the OHLC line are drawn once the

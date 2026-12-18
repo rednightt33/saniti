@@ -744,9 +744,11 @@ DRAWINGS.chart_patterns = (B: Bars, p0: Params) => {
     const fe = Math.min(end, Math.max(...an.map((a: any) => a.index)));
     let fill: number[][];
     if (upper && lower) { const f0 = Math.min(upper.a.index, lower.a.index); fill = [[I(f0), at(upper, f0)], [I(fe), at(upper, fe)], [I(fe), at(lower, fe)], [I(f0), at(lower, f0)]] }
-    else if (/tight_flag|continuation_/.test(x.type)) fill = [];   // a pole and one pullback: lines only, no area
     else if (/_base_/.test(x.type)) { const e0 = an.find((a: any) => a.role === 'leg_end'), b0 = an.find((a: any) => a.role === 'base_low');
       fill = e0 && b0 ? [[I(e0.index), e0.price], [I(fe), e0.price], [I(fe), b0.price], [I(e0.index), b0.price]] : [] }
+    /* every other pattern: its points from the pole's end (or the first point after the start) closed to the breakout line;
+       a tight flag's or a continuation wave's is its pullback under (over) that line (the user 2026-12-18, CP80 option 2:
+       "Semua pola diberi arsiran", as the Pattern Scan chart shades them; before, they had lines only) */
     else { const z = an.filter((a: any) => !/pole_start|leg_start/.test(a.role)).map((a: any) => [I(a.index), a.price]); fill = br ? [...z, [I(fe), at(br, fe)], [z[0][0], at(br, z[0][0] - s)]] : z }
     const stage = ACT.has(x.stage) ? '' : ' · ' + ({ reached: 'target reached', failed: 'failed', expired: 'expired', ambiguous: 'closed' } as any)[x.stage];
     const lines = x.lines.map((l: any) => ({ i0: I(l.a.index), v0: l.a.price, i1: I(Math.max(l.b.index, l.role === 'pole' ? l.b.index : fe)), v1: l.role === 'pole' ? l.b.price : at(l, Math.max(l.b.index, fe)), dash: l.role === 'pole' }));

@@ -121,6 +121,13 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
   - A chart saved before (Direction Bullish or Bearish; Show "Active only") reads as the matching column unticked, and as
     Recent, one per move with Status Active (the registry's `was`, `terminal/src/data/typeChoice.ts` `migrateParams`).
   - The legend: "Chart Patterns (Every pattern, Reached, 31 of 36, Strict)" (Status only when not All).
+  - **Areas** (CP80, the user 2026-12-18, option 2: "Semua pola diberi arsiran. Continuation dan Tight flag diarsir di
+    bagian koreksinya, dan pola yang tidak disorot tidak dipudarkan sekeras sekarang, misalnya tetap minimal 8%"): every
+    pattern drawn has an area, as on the Pattern Scan chart: between its two lines (triangles, wedges, rectangles,
+    channels, flags, pennants), over the base (the base patterns), else its points from the pole's end closed to the
+    breakout line, a tight flag's or a continuation wave's pullback included (they had lines only before). The pattern
+    clicked or under the pointer 22%, an active one 14%, a closed one 9%, none below 8% (`terminal/src/app/cpArea.ts`;
+    before, another pattern in focus faded an area to 22% of its own, as little as 1%).
   - Check: `verification/terminal_api/terminal_look/i68_settings_check.mjs` (synthetic rows, the lab build).
 
 Contracts: `verification/pattern_scan/CONTRACT.md` (the worker, edge-bff's routes, the page);
