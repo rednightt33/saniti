@@ -38,7 +38,18 @@ svg{flex:none}
 .tb .plab{font-size:var(--fs-12);color:var(--text-3)}
 /* one selected pill on the page (the user 2026-12-06: the window strips showed white pills, the page bar black ones): the
    filter bar, the cards' own choices and every window strip draw a pressed button filled with the text colour */
-.tb .seg button,.fw-tbar .seg button,.pctl .seg button{padding:0 9px}
+.tb .seg button,.fw-tbar .seg button,.pctl .seg button{padding:0 var(--sp,9px)}
+/* UD450 B c (the user 2026-12-18; L9, KS-36; segfit.ts): a strip's segmented control is one line of whole buttons, never broken
+   inside; a group whose label and control do not fit side by side puts its label above (.g.stk, a column by design); a control
+   wider than its line narrows its buttons' padding (--sp) and gaps (--sg), then, as the last resort, scrolls in its line with
+   the hidden side faded (.seg.scr) */
+.tb .seg,.fw-tbar .seg,.fw-dtools .seg{flex-wrap:nowrap;gap:var(--sg,2px)}
+.tb .seg button,.fw-tbar .seg button,.fw-dtools .seg button{flex:none;white-space:nowrap}
+.tb .g.stk,.fw-tbar .g.stk,.fw-dtools .g.stk{flex-direction:column;align-items:flex-start;flex-wrap:nowrap;max-width:100%;min-width:0}
+.seg.scr{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.seg.scr::-webkit-scrollbar{display:none}
+.seg.scr.cr{-webkit-mask-image:linear-gradient(to right,black calc(100% - 28px),transparent);mask-image:linear-gradient(to right,black calc(100% - 28px),transparent)}
+.seg.scr.cl{-webkit-mask-image:linear-gradient(to left,black calc(100% - 28px),transparent);mask-image:linear-gradient(to left,black calc(100% - 28px),transparent)}
+.seg.scr.cl.cr{-webkit-mask-image:linear-gradient(to right,transparent,black 28px,black calc(100% - 28px),transparent);mask-image:linear-gradient(to right,transparent,black 28px,black calc(100% - 28px),transparent)}
 .tb .seg button.on,.tb .seg button[aria-checked="true"],.fw-tbar .seg button.on,.fw-tbar .seg button[aria-checked="true"],.pctl .seg button.on,.pctl .seg button[aria-checked="true"]{background:var(--text);color:var(--surface);box-shadow:none}
 .tb .seg button:not(.on):not(:disabled):hover,.fw-tbar .seg button:not(.on):not(:disabled):hover,.pctl .seg button:not(.on):not(:disabled):hover{color:var(--text);background:color-mix(in srgb,var(--text) 6%,transparent)}
 /* UD152: an Accumulation criterion over the group's own net, off while the group is every broker-side, and its note */
