@@ -358,7 +358,7 @@ names (`MAX_XSECTION_NAMES`, `main.py:117`). Tests: `apps/terminal-api/tests/tes
 `test_xsection_index_keeps_only_well_formed_entries`, `test_xsection_presigns_only_keys_of_the_xsection_family`,
 `test_xsection_grants_the_indexed_files_to_the_gateway_in_one_audit_row_under_ref` and the other `test_xsection_*`.
 
-Neither route is in edge-bff's browser allow-list (`TERMINAL_ROUTES`, `apps/edge-bff/app/main.py:93`), so the browser
+Neither route is in edge-bff's browser allow-list (`TERMINAL_ROUTES`, `apps/edge-bff/app/main.py:94`), so the browser
 can never pull a whole-universe file. **A new xsection name needs no terminal-api code change**: names are validated
 against the index, not against a list in code; only the size matters for the quota (section 1.15).
 
@@ -497,7 +497,7 @@ lists are data, read from `screener-metrics.json` (section 1.11), never kept in 
 | Test | Rule (`evaluate.ts`) |
 |---|---|
 | VALUE | the metric at the evaluation bar; `gt`/`lt` strict; `between` inclusive and counted as one condition; `value > value2` refused (`INVALID_CONDITION`), never reordered |
-| STATE | `compare(lhs, op, rhs)[at]` of the backtest core (`apps/edge-bff/backtest/src/core/conditions.ts:140` `compare`): bar 0 never true, a missing side false; lhs and rhs from a bar field, an output, a value or a second instance (SMA 50 vs SMA 200); a pattern state is its 0/1 signal at `at` |
+| STATE | `compare(lhs, op, rhs)[at]` of the backtest core (`apps/edge-bff/backtest/src/core/conditions.ts:149` `compare`): bar 0 never true, a missing side false; lhs and rhs from a bar field, an output, a value or a second instance (SMA 50 vs SMA 200); a pattern state is its 0/1 signal at `at` |
 | EVENT | a cross (both sides finite on the bar and the bar before) or a pattern signal within the last `within` bars (1 to `SCREENER_WITHIN_MAX`) on the ticker's own bars; returns `event_date`, `bars_ago`, `market_sessions_ago` (IHSG calendar) and `last_event_date`; never reduced to a state |
 
 A bar field compared with an output whose `price_compare_lag` is 1 (Donchian's prior band, `rolling_max` of the high)
@@ -523,7 +523,7 @@ test `tests/core/lookback.test.ts` "a window-class pattern reads exactly its sta
 counts the ticker's own bars. Every series a condition reads is causal (test `tests/core/asof.test.ts`).
 
 **Match and near** (`match.ts`): `need = entryNeed(logic, at_least, active)` of the backtest core
-(`apps/edge-bff/backtest/src/core/conditions.ts:445` `entryNeed`); `met` counts PASS only; `near = !match && need >= 2 && met == need - 1`
+(`apps/edge-bff/backtest/src/core/conditions.ts:454` `entryNeed`); `met` counts PASS only; `near = !match && need >= 2 && met == need - 1`
 (`match.ts:23` `isNear`), one rule for the table, the preview and the CSV.
 
 **Cross-section** (`xsection.ts`): `return_rank` ranks over a fixed population (active, non-stale stocks without a
@@ -685,7 +685,7 @@ included), UD174 A (the Screener reads everything known when it runs), UD176 A (
 
 ## 1.8 Stage 5: edge-bff (FACT)
 
-`apps/edge-bff/app/screener.py` (`Screeners`, `:735`), mounted like the Backtest module (`apps/edge-bff/app/main.py:1062`
+`apps/edge-bff/app/screener.py` (`Screeners`, `:735`), mounted like the Backtest module (`apps/edge-bff/app/main.py:1071`
 `screeners.routes`):
 
 Auth (EXEC-MU-ACCOUNTS Phase 3a, CONTRACT.md 8b): every route needs the session and the capability named; with
@@ -727,8 +727,8 @@ Auth (EXEC-MU-ACCOUNTS Phase 3a, CONTRACT.md 8b): every route needs the session 
   worker's `SCREENER_DEADLINE_MS` / 1000. The saved-item limits are constants (`SCREEN_LIMIT` 50, `WATCHLIST_LIMIT`
   50, `screener.py:88, 117` `SCREEN_LIMIT`; since EXEC-WATCHLIST 2A the star fills the first watchlist, so the limit is that list's
   `PER_LIST`, `apps/edge-bff/app/watchlist.py`).
-- **Page and frame**: `/screener` (`main.py:726` `screener`) and `/screener-app/` with its assets (`main.py:845-911` `page_app`) under
-  `SCREENER_CSP` (`apps/edge-bff/app/main.py:166-169`: `connect-src 'self'`) until 2026-12-06; since then under `WATCHLIST_CSP` (the
+- **Page and frame**: `/screener` (`main.py:735` `screener`) and `/screener-app/` with its assets (`main.py:854-920` `page_app`) under
+  `SCREENER_CSP` (`apps/edge-bff/app/main.py:167-170`: `connect-src 'self'`) until 2026-12-06; since then under `WATCHLIST_CSP` (the
   Terminal page's policy: connect-src adds the bucket), because the page shows the Terminal's issuer logos beside its
   tickers (the user: "tambahkan company logo di screener dan backtest"; `src/logos.ts`, `shared/issuer-logos.ts`), whose
   list is a presigned bucket file; the images come from `/api/terminal/v1/logo/<T>` on this origin.
@@ -1552,7 +1552,7 @@ The user (2026-10-27): "nanti indikator di backtesting bisa kita tambahkan apabi
 lebih banyak". FACT: the Backtest accepts four condition kinds (`apps/edge-bff/backtest/src/core/contract.ts:79` `Condition`,
 `Condition = IndicatorCondition | PriceActionCondition | FlowCondition | TestCondition`, the last a Screener test read
 through its validation), flow types `fnet`, `broker`, `top5`
-(`FLOW`, `apps/edge-bff/backtest/src/core/conditions.ts:321-325`), and within-N windows of 1 to 20 bars (`WINDOW_BARS`, `apps/edge-bff/backtest/src/core/conditions.ts:441`).
+(`FLOW`, `apps/edge-bff/backtest/src/core/conditions.ts:330-334`), and within-N windows of 1 to 20 bars (`WINDOW_BARS`, `apps/edge-bff/backtest/src/core/conditions.ts:450`).
 
 To make a screener-only metric transferable:
 

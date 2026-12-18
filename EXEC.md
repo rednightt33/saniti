@@ -27203,6 +27203,26 @@ dengan go user. alert-worker tidak tidur (tidak `sleepApplication`; ia harus mem
 8. Catatan: ALERTS_RULES.md, kontrak alerts dan Backtest, baris `to_check` di ledger, gambar berdampingan, cek KNOWN SLOP.
 9. Deploy beta dengan konfirmasi user, bersama `90f2b41c` (M926, footer; keputusan 4).
 
+**Kemajuan 2026-12-18 (semua di branch sesi, belum di-deploy, diuji penulisnya saja):**
+- Langkah 1-2: uji beban dan pengaman (`6140113a`, ERRORS M928); berbagi hitungan Flow antar tick dan ikatan kondisi per tes
+  (`bb5a91cb`). 10.000 alert dengan 40% harga terhadap garis Flow: tick 6,5-7,6 dtk; tanpa itu 3,3-4,1 dtk.
+- Langkah 3: transformasi `gap` di grammar bersama (`2ac0a3ec`, agen pembantu; label katalog "Above or below a line by").
+- Langkah 4: pembacaan intraday terhadap garis Flow T-1 dan cek malam (`d811d20f`).
+- Langkah 7: `/health` dengan anggaran putaran, pengawas di edge-bff beta, sumber Telegram `Alert_Worker_Health`
+  (`c76f42e5`, agen pembantu; urutan deploy: telegram-monitor dulu, lalu alert-worker, lalu edge-bff beta).
+- Efisiensi worker (permintaan user 2026-12-18: "Consult stronger model, buat alert worker jadi efisien dan murah"):
+  dikerjakan model yang lebih kuat di worktree terpisah; hasil diukur sebelum digabung.
+
+**Bagian terbuka (pemilik: sesi EXEC-TERMINAL-ALERTS):**
+- Gerbang admin (keputusan B): edge-bff menandai alert admin; worker membaca jalur intraday hanya untuk alert bertanda;
+  dialog dan API menolak Above By / Below By untuk pengguna lain; Screener dan Backtest worker menolak `gap` kecuali admin
+  (AGENTS.md: item lab harus digerbangi worker). Pemicu: langkah 5-6, sebelum deploy.
+- `gap` satuan sd: nilai benar, tetapi aturan jendela tanda patahan harga (PRICE_BREAK_IN_LOOKBACK) membaca 2 sesi, bukan
+  N + garis. Pemicu: sebelum halaman Screener/Backtest menawarkan `gap` (langkah 6).
+- Estimasi biaya screener-worker menghitung `length` untuk semua satuan (lebih tinggi untuk harga dan persen). Pemicu: sama.
+- Pengawas Telegram: tidak ada pesan bila `/health` worker tidak terbaca sama sekali; putaran yang macet baru terhitung
+  saat selesai. Pemicu: sebelum alert dibawa ke situs live.
+
 
 **Kata-kata user 2026-12-18:** "Saat ini belum ada alert ya. Misalkan kalau indikator tersebut overlay, dan berbentuk line,
 misalkan harga sudah jatuh $3 di bawah atau 3% di atas. Atau harga saat ini berada di 2 standar deviasi di atas, 2 standar

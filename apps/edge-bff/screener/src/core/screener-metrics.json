@@ -596,7 +596,7 @@
     },
     {
       "fn": "gap",
-      "label": "Distance from a line",
+      "label": "Above or below a line by",
       "args": [
         {
           "key": "unit",

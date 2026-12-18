@@ -39411,6 +39411,82 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M928",
    "fix_note": "ERRORS M928",
    "from": "fix"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "fix_commits": [
+    "2ac0a3ec"
+   ],
+   "step8_fate": null,
+   "step8_key": null,
+   "key": "feature/alert-line-gap-transform",
+   "errors": [],
+   "finding_id": "alert-line-gap-transform",
+   "area": "Grammar: transformasi gap (Above/Below By)",
+   "status": "to_check",
+   "title": "The transform gap: a price an amount, a percent or standard deviations above or below a line",
+   "finding": "EXEC-ALERT-LINE-GAP step 3 (the user 2026-12-18: units price, percent, std dev; std dev = RMS of close - line over the N sessions before t; N 20, 5-250). Check the arithmetic of each unit and base, the nulls, that the sd window excludes bar t, the look-ahead gate's 12 cases, the refusal of a line that is not a price level, and the Screener and Backtest unchanged otherwise.",
+   "recheck_action": "Run apps/edge-bff/screener tests/core transforms, alert-operators, flow, asof; apps/backtest-worker npm test (look-ahead gate); compute a few values by hand on fixture bars.",
+   "author_test": "By its author only (a helper agent): transforms 25/25, alert-operators 14/14, backtest-worker 324/326 (two environment failures), alert-worker 53/53",
+   "evidence": "commit 2ac0a3ec",
+   "fix_note": "feature",
+   "from": "feature"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "fix_commits": [
+    "d811d20f",
+    "bb5a91cb"
+   ],
+   "step8_fate": null,
+   "step8_key": null,
+   "key": "feature/alert-flow-intraday",
+   "errors": [],
+   "finding_id": "alert-flow-intraday",
+   "area": "Alert worker: garis Flow intraday dan cek malam",
+   "status": "to_check",
+   "title": "An alert on the bars and the broker data read on the live bar against the T-1 Flow line, and again on the day's data",
+   "finding": "EXEC-ALERT-LINE-GAP decisions 6 and 7 (the user 2026-12-18): such an alert is read on the live bar against the latest published Flow line (a measure over the line reads the live price against it), then each new broker data date; a candle that fired during the day does not fire again. Check against the engine's rules, a Flow-only alert unchanged (data dates only), the firing ids, the state across restarts.",
+   "recheck_action": "Run apps/alert-worker npm test; build a fixture day: a live bar crossing the carried line, the evening data that confirms or not; a Flow-only alert during the day.",
+   "author_test": "By its author only: engine and loop tests (the loop test fails without the line's carry), the load test's firings",
+   "evidence": "commit d811d20f",
+   "fix_note": "feature",
+   "from": "feature"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "fix_commits": [
+    "c76f42e5"
+   ],
+   "step8_fate": null,
+   "step8_key": null,
+   "key": "feature/alert-worker-health-watch",
+   "errors": [],
+   "finding_id": "alert-worker-health-watch",
+   "area": "Alert worker: anggaran putaran dan peringatan Telegram",
+   "status": "to_check",
+   "title": "The alert worker's cycle budget in /health, the beta's watcher and the Alert_Worker_Health Telegram source",
+   "finding": "EXEC-ALERT-LINE-GAP step 7: /health cycle_budget_ms, slow_cycles, slow_since; edge-bff beta reads it every 60 s and tells Telegram after 3 slow readings or 5 minutes of the live source failing, once per kind per hour, and when normal again; telegram-monitor accepts the fixed shape only from edge-bff's secret. Check the shape on both sides, the rate limit, beta only, no secret or user data in the message.",
+   "recheck_action": "Run apps/alert-worker npm test, apps/edge-bff tests/test_alert_health.py, apps/telegram-monitor test_telegram_monitor.py; a fake worker over budget and back.",
+   "author_test": "By its author only (a helper agent): alert-worker 53/53, test_alert_health 13/13, telegram-monitor 70",
+   "evidence": "commit c76f42e5",
+   "fix_note": "feature",
+   "from": "feature"
   }
  ]
 }
