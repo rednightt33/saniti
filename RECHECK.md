@@ -200,7 +200,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Alert worker: anggaran putaran dan peringatan Telegram | `feature/alert-worker-health-watch` | The alert worker's cycle budget in /health, the beta's watcher and the Alert_Worker_Health Telegram source | `c76f42e5` | branch |
 | Alerts: batas alert garis (5 dari 25) | `feature/alert-line-limit` | Line alerts within the alerts held: Paid 5 of 25 (UD465) | `6458bfbc` | branch |
 
-## Menunggu uji ulang: 845 item
+## Menunggu uji ulang: 847 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -425,7 +425,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Pattern Scan: teks panel baris sebelumnya | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Pattern Scan: heatmap terpotong, halaman bergeser | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Alert-worker: berkas shared di image | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Chart pattern: perbaikan | EXEC-CHART-PATTERNS | 5 | 0 | 5 | 0 | 0 | 0 |
+| Chart pattern: perbaikan | EXEC-CHART-PATTERNS | 7 | 0 | 7 | 0 | 0 | 0 |
 | Tab lab: rel di tes browser | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: panel kanan Watchlist dan Alerts | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Build: halaman Alerts di image edge-bff | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -2362,7 +2362,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M922` | The alert-worker image would start without shared/price-rows.ts, which the Terminal's timeframe.ts now imports | `03040d14` | beta | M922 | 0 |
 
-### Chart pattern: perbaikan (5)
+### Chart pattern: perbaikan (7)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -2371,6 +2371,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M941` | I68 refused keyless bars past the tenth: stand-in keys b10 sorted before b9 | `da7fa00d` | beta | M941 | 0 |
 | `errors/M942` | Pattern Scan: table heads wrapped onto two lines, and a sorted head cut | `a572b048` | beta | M942 | 0 |
 | `errors/M943` | Pattern Scan: control rows broken apart, a title's button alone on its own line and a group split | `a572b048`, `50ef1580` | beta | M943 | 0 |
+| `errors/M944` | CI red: a SCREENER_ONBOARDING.md line pointer into config.py left behind by PS-R12 | `4b05e212` | beta | M944 | 0 |
+| `errors/M945` | CI red: the sleeping-worker wake test raced its own timer | `e5857021` | beta | M945 | 0 |
 
 ### Tab lab: rel di tes browser (1)
 
@@ -2502,19 +2504,19 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M944` | The Flow Timeline opened folded stood on three lines at every width | `90f2b41c` | branch | M944 | 0 |
+| `errors/M946` | The Flow Timeline opened folded stood on three lines at every width | `90f2b41c` | branch | M946 | 0 |
 
 ### Alert worker: beban 10.000 alert (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M946` | The alert worker did not hold 10,000 alerts: a live reading took 26-28 s | `6140113a`, `43c2bbcc`, `1d491e62`, `8ffcdf5a`, `4191cd7b`, `734188a8`, `c04ed6b2`, `30907e9d`, `72617731`, `c99b28ec`, `0dac71a4`, `4e346d2e`, `fa9034cd`, `c2038daf` | branch | M946 | 0 |
+| `errors/M948` | The alert worker did not hold 10,000 alerts: a live reading took 26-28 s | `6140113a`, `43c2bbcc`, `1d491e62`, `8ffcdf5a`, `4191cd7b`, `734188a8`, `c04ed6b2`, `30907e9d`, `72617731`, `c99b28ec`, `0dac71a4`, `4e346d2e`, `fa9034cd`, `c2038daf` | branch | M948 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 845 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 847 |
 | `fixed` | diuji ulang agen lain: beres | 294 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 14 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2524,7 +2526,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 8 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 174 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 51 |
-| **Total** | | **1513** |
+| **Total** | | **1515** |
 
 Dari 116 baris `open`, 47 punya baris pemilik di PLAN.md atau EXEC.md dan 69 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

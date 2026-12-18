@@ -39159,6 +39159,60 @@
    "step8_key": null
   },
   {
+   "key": "errors/M944",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart pattern: perbaikan",
+   "run": "",
+   "finding_id": "M944",
+   "title": "CI red: a SCREENER_ONBOARDING.md line pointer into config.py left behind by PS-R12",
+   "finding": "ERRORS M944 symptom: onboarding_pointers.test.ts failed (runs 50292362136, 50292367098): SCREENER_ONBOARDING.md:724 cites apps/edge-bff/app/config.py:536-545 for screener_worker_url, which is on line 533.",
+   "errors": [
+    "M944"
+   ],
+   "fix_commits": [
+    "4b05e212"
+   ],
+   "fix_note": "SCREENER_ONBOARDING.md:724 -> config.py:533-541",
+   "runs_on": "beta",
+   "author_test": "By its author only: onboarding_pointers.test.ts 2 of 2",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "The screener-worker suite on CI green; every pointer of SCREENER_ONBOARDING.md into a file this execution changed names its symbol.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M944",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M945",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart pattern: perbaikan",
+   "run": "",
+   "finding_id": "M945",
+   "title": "CI red: the sleeping-worker wake test raced its own timer",
+   "finding": "ERRORS M945 symptom: run 50292362242 job edge-bff: test_a_screen_starts_a_sleeping_worker_through_the_wake_transport: assert ('GET', '/health') in [('POST', '/v1/patterns')]; the other run of the same commit passed.",
+   "errors": [
+    "M945"
+   ],
+   "fix_commits": [
+    "e5857021"
+   ],
+   "fix_note": "tests/test_pattern_scan.py: the worker starts at the wake transport first wait",
+   "runs_on": "beta",
+   "author_test": "By its author only: 3 of 3 alone, 41 of 41 with test_wake.py",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Backend tests on CI green on several runs; the test fails if the worker is started before the Screen call.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M945",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "errors/M852-6",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Tab lab: rel di tes browser",
@@ -39993,7 +40047,7 @@
    "title": "The Terminal's footer row removed; the chart library's attribution logo on the price chart",
    "finding": "The user 2026-12-18: 'Yang B, I think we should remove it' (the footer row 'Charts by TradingView'). Check that no footer row is drawn at any width and in full screen and the multi-chart cells, that the price chart shows the attribution logo linking to tradingview.com (the licence's link) and that it covers nothing that must be read (candles, volume, a drawing tool, a note), at 1440, 1152, 390 and 360 px.",
    "recheck_action": "Open the Terminal at the four widths, full screen and a multi-chart layout: no footer, the logo on the price chart only, its link; compare the free height with the build before.",
-   "author_test": "By its author only: look_check11 step M944 (no footer, the logo and its link at 1440, 1920, 2560 px), a picture at 2504 px",
+   "author_test": "By its author only: look_check11 step M946 (no footer, the logo and its link at 1440, 1920, 2560 px), a picture at 2504 px",
    "evidence": "commit 90f2b41c",
    "fix_note": "feature",
    "from": "feature"
@@ -40086,19 +40140,19 @@
    ],
    "step8_fate": null,
    "step8_key": null,
-   "key": "errors/M944",
+   "key": "errors/M946",
    "errors": [
-    "M944"
+    "M946"
    ],
-   "finding_id": "M944",
+   "finding_id": "M946",
    "area": "Terminal: kepala Flow Timeline",
    "status": "waiting",
    "title": "The Flow Timeline opened folded stood on three lines at every width",
    "finding": "The user 2026-12-18 (a picture on a 27-inch screen): 'Itu kenapa dibuat menjadi 2 row seperti itu ya? Padahal ada space di sebelah kanan.' The Terminal opened with the Flow Timeline folded drew its head as the phone's layout (title and chevron, then the figures; 100 px) at 1384, 1864 and 2504 px.",
    "recheck_action": "Open the Terminal with ml.flow.collapsed 1 at 1366, 1440, 1920 and 2560 px, and an added asset's timeline folded: one line; open and fold it, resize, change a filter: one line where it fits, the designed two or three lines where it does not (RF21); a phone: three.",
-   "author_test": "By its author only: the probe at 1384, 1864 and 2504 px folded and open, the Terminal vitest 1827, look_check11 step M944",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M944",
-   "fix_note": "ERRORS M944",
+   "author_test": "By its author only: the probe at 1384, 1864 and 2504 px folded and open, the Terminal vitest 1827, look_check11 step M946",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M946",
+   "fix_note": "ERRORS M946",
    "from": "fix"
   },
   {
@@ -40126,19 +40180,19 @@
    ],
    "step8_fate": null,
    "step8_key": null,
-   "key": "errors/M946",
+   "key": "errors/M948",
    "errors": [
-    "M946"
+    "M948"
    ],
-   "finding_id": "M946",
+   "finding_id": "M948",
    "area": "Alert worker: beban 10.000 alert",
    "status": "waiting",
    "title": "The alert worker did not hold 10,000 alerts: a live reading took 26-28 s",
    "finding": "The load test (apps/alert-worker/scripts/loadtest.ts, 10,000 synthetic alerts, 950 tickers, 750 sessions, 40% Flow): every live reading 26-28 s against a 5 s budget of the 15 s cycle; Flow alerts recomputed at every live bar though they read their broker data dates only; the published bars converted again every reading; IHSG read once per pair.",
    "recheck_action": "Run scripts/loadtest.ts at 10,000 alerts and at 3,000 with flow-share 0 and 1: a live reading within 5 s, the firings the same as before the fix (compare with the commit before 6140113a), the heap held stable over ticks; read tests/loop.test.ts's work count; check a Flow alert still fires day by day when broker data arrives and a price alert on the live bar. Also: the kept tail (loop.ts tailOf) and signalReach (conditions.ts) against the engine's rules; trimFlowShare (backtest-worker grammar.ts) leaves the Backtest and the Screener unchanged; TerminalHistory's file identity and spread refresh.",
    "author_test": "By its author only: the load test before and after (the same firings; digests per scenario after the efficiency commits), the worker's 60 tests (a property test of the kept tail, the signal from a bar on equal to the full signal)",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M946",
-   "fix_note": "ERRORS M946",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M948",
+   "fix_note": "ERRORS M948",
    "from": "fix"
   },
   {

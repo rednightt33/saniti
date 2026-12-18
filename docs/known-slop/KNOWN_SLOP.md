@@ -961,9 +961,11 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M941 | I68: keyless bars named b0..b10 sorted b10 before b9, the engine refused them | KS-16 |
 | M942 | Pattern Scan: table heads wrapped or cut: the sort mark's room assumed (16 px for a 20 px mark), the heads measured in an empty canvas font, the columns wider than the box at laptop widths | KS-01 |
 | M943 | Pattern Scan: control rows broken apart (a title's button alone at the right of its own line, Reset and the Sector select alone on a second line, a group split on a phone), two of them only inside the shell's width | KS-36 |
-| M944 | The Flow Timeline opened folded on three lines at every width: an auto margin counted as needed width | KS-05 |
-| M945 | A look check step that failed once in two runs of the same build (the map axis' double-click) | KS-29 |
-| M946 | The alert worker recomputed every alert at every live bar, Flow alerts included; 10,000 alerts took 26-28 s a reading | KS-13 |
+| M944 | CI red: a guide's line pointer into `config.py` left behind by a change above it; its test in another service's suite | KS-24 |
+| M945 | A test's "before" state held by a 0.5 s timer that raced the app's start on CI | KS-29 |
+| M946 | The Flow Timeline opened folded on three lines at every width: an auto margin counted as needed width | KS-05 |
+| M947 | A look check step that failed once in two runs of the same build (the map axis' double-click) | KS-29 |
+| M948 | The alert worker recomputed every alert at every live bar, Flow alerts included; 10,000 alerts took 26-28 s a reading | KS-13 |
 
 ### Checker findings with no ERRORS entry
 

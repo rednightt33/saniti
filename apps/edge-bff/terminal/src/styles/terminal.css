@@ -317,7 +317,7 @@ input:where(:not([type=checkbox],[type=radio],[type=range],[type=color],[type=fi
    on the first, the filters as one line under the title from the left (never a group alone at the far side, never the
    chevron alone). Grid areas keep each part in its place, whatever is hidden (a note, the filters of a locked chart) */
 .flow-head.fh-one{flex-wrap:nowrap}.flow-head.fh-one>*{flex-shrink:0}.flow-head.fh-one .flow-filters{flex-wrap:nowrap}
-/* ERRORS M944: app/flow.ts fitFlowHead measures one line as the head's max-content width; an auto margin is 0 there */
+/* ERRORS M946: app/flow.ts fitFlowHead measures one line as the head's max-content width; an auto margin is 0 there */
 .flow-head.fh-measure{width:max-content;max-width:none}.flow-head.fh-measure .flow-filters{max-width:none}
 .flow-head.fh-measure.fh-nofilters>.flow-filters{display:none}
 .flow-head.fh-two{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"t s n c" "f f f f";align-items:center;gap:8px 22px}

@@ -9351,6 +9351,41 @@ in its staleness check.
   starts at the row's edge (EXEC-CHART-PATTERNS, open item; KNOWN_SLOP.md KS-36).
 - **Lesson:** a page shown in the shell is measured at its own width, the screen less the rail, as well as the screen's.
 
+### M944 — CI red on `main` after the Pattern Scan beta deploy (Backtest look-ahead gate, screener-worker job): a line pointer of SCREENER_ONBOARDING.md left behind by a change of `config.py` (found 2026-12-18 in the CI read at the end of that deploy; fixed in `4b05e212`, on the beta since `7a0a7cf5` (2026-12-18, edge-bff `e03fda79`); tested by its author only)
+
+- **Symptom:** runs `50292362136` and `50292367098` (commit `7bfaea75`; the runs of `6f25a68e` were cancelled by it), job
+  screener-worker: `onboarding_pointers.test.ts` "every line
+  pointer of SCREENER_ONBOARDING.md names one file, existing lines, and the symbol written next to it on its first line"
+  failed: `SCREENER_ONBOARDING.md:724` cites `apps/edge-bff/app/config.py:536-545` for `screener_worker_url`, which is on
+  line 533 now.
+- **Verified cause:** PS-R12 (`98425562`) removed the Pattern Scan warmer's settings from `apps/edge-bff/app/config.py`,
+  which moved the lines below them up by three; the guide's pointer was not moved with them. The test that checks it runs
+  in the screener-worker suite, which the targeted tests of that change (edge-bff, the page) did not include.
+- **General class:** a document that cites code by line numbers goes stale when an unrelated change above those lines
+  moves them; the guard lives in another service's suite (KS-24: a guard run on one path).
+- **Solution (`4b05e212`):** the pointer now reads `config.py:533-541`; `onboarding_pointers.test.ts` passes (2 of 2).
+- **Status:** on `main` and the beta since `7a0a7cf5` (2026-12-18, edge-bff `e03fda79`; a document); tested by its author only.
+- **Lesson:** a change to a file that a guide cites by lines (`grep -rn "<path>:" *.md`) runs the pointer tests of those
+  guides (`apps/screener-worker/tests/onboarding_pointers.test.ts`) before the push.
+
+### M945 — CI red on `main` after the Pattern Scan beta deploy (Backend tests, edge-bff job, one of two runs of the same commit): the wake test raced its own timer (found 2026-12-18 in the CI read at the end of that deploy; fixed in `e5857021`, on the beta since `7a0a7cf5` (2026-12-18, edge-bff `e03fda79`); tested by its author only)
+
+- **Symptom:** run `50292362242` (commit `7bfaea75`), job edge-bff, 1 failed of 1,700:
+  `test_pattern_scan.py::test_a_screen_starts_a_sleeping_worker_through_the_wake_transport`: `assert ('GET', '/health') in
+  [('POST', '/v1/patterns')]`. The other run of the same commit (`50292367177`) passed it.
+- **Verified cause:** the test (PS-R12, `98425562`) started the fake worker on a 0.5 s timer begun before the app's start
+  and the sign-in; on a slow runner those took longer, the worker was already listening when the Screen called, so no
+  connection was refused and no `/health` probe was sent. The code under test was right; the test's order depended on time.
+- **General class:** a test whose "before" state is held by a wall-clock timer rather than by the event it waits for
+  (KS-29: a test that does not hold what it claims). The three other timers of the file (0.3 s, setting `running` or
+  `behind` back) were read: their assertions hold whether the timer fires before or after the call, so they do not race.
+- **Solution (`e5857021`):** the fake worker starts at the wake transport's first wait before a probe (its `sleep` hook), so
+  only after the Screen's call was refused; no timer. Passed 3 of 3 alone, and `test_pattern_scan.py` with `test_wake.py`
+  41 of 41.
+- **Status:** on the beta since `7a0a7cf5` (2026-12-18, edge-bff `e03fda79`; the user: "Push perbaikan CI"); tested by its
+  author only.
+- **Lesson:** a test that needs "X before Y" makes Y start from X's own event, never from a timer.
+
 ### M922 — The alert-worker image would start without `shared/price-rows.ts`, which the Terminal's `timeframe.ts` now imports (found 2026-12-18 by the alert-worker's image test on the merged branch, before any deploy; fixed in `03040d14`, on `main` since `1329b374`; the alert-worker, uploaded by CLI, takes it at its next upload; tested by its author only)
 
 - **Symptom:** `apps/alert-worker/tests/image-imports.test.ts` failed on the session branch after the Pattern Scan page
@@ -9444,9 +9479,9 @@ in its staleness check.
 - **Lesson:** a sleep setting is verified by the platform's record (a "Stopping Container" after the idle time, hours
   without memory samples), never only by the service's own log.
 
-### M944 — The Flow Timeline opened folded stood on three lines at every width, the screen's width to spare (found 2026-12-18 by the user, a picture on a 27" screen: "Itu kenapa dibuat menjadi 2 row seperti itu ya? Padahal ada space di sebelah kanan"; fixed in `90f2b41c`, not deployed; tested by its author only)
+### M946 — The Flow Timeline opened folded stood on three lines at every width, the screen's width to spare (found 2026-12-18 by the user, a picture on a 27" screen: "Itu kenapa dibuat menjadi 2 row seperti itu ya? Padahal ada space di sebelah kanan"; fixed in `90f2b41c`, not deployed; tested by its author only)
 
-- **Numbered:** M926 until the merge of `main` `7bfaea75` on 2026-12-18, where another session's the CI entry took M926.
+- **Numbered:** M926 until the merge of `main` `7bfaea75` on 2026-12-18, where another session's CI entry took M926; M944 until the merge of `main` `37a07d99` the same day, where another session's look-ahead gate CI entry took M944.
 - **Symptom:** the Terminal opened with the Flow Timeline folded (remembered `ml.flow.collapsed` 1) drew its head as the
   phone's layout: the title and the chevron on one line, the figures on a second (100 px high). Reproduced at 1384, 1864 and
   2504 px (`fh-three`); folding or unfolding afterwards gave one line, so only a page opened folded showed it.
@@ -9459,14 +9494,14 @@ in its staleness check.
   chevron has the same auto margin); the RF21 look check measured open heads only, never one opened folded.
 - **Solution:** the need is the head's own max-content width (`fh-measure`: `width:max-content`, no wrap), with the
   filters hidden for the first line of two (`fh-nofilters`): padding, gaps and fixed margins in, an auto margin 0 there,
-  whatever part carries one now or later. `look_check11.mjs` step M944: opened folded at 1440, 1920 and 2560 px, one line.
+  whatever part carries one now or later. `look_check11.mjs` step M946: opened folded at 1440, 1920 and 2560 px, one line.
 - **Status:** fixed in `90f2b41c`, not deployed; tested by its author only (the probe at 1384, 1864 and 2504 px folded
   and open, the Terminal vitest 1827, `look_check11` twice: only its known failure, codes in boxes at s1280).
 - **Lesson:** a fit measures the box at its natural size (max-content), never the parts' computed margins.
 
-### M945 — The look check's UD188 step on the Foreign x Domestic map's Y axis failed once in two runs of the same build: the double-click left the stretched scale (found 2026-12-18 running `look_check11` on `90f2b41c`; open)
+### M947 — The look check's UD188 step on the Foreign x Domestic map's Y axis failed once in two runs of the same build: the double-click left the stretched scale (found 2026-12-18 running `look_check11` on `90f2b41c`; open)
 
-- **Numbered:** M927 until the merge of `main` `7bfaea75` on 2026-12-18, where another session's the I68 key entry took M927.
+- **Numbered:** M927 until the merge of `main` `7bfaea75` on 2026-12-18, where another session's I68 key entry took M927; M945 until the merge of `main` `37a07d99` the same day, where another session's wake test CI entry took M945.
 - **Symptom:** `UD188 fd Y axis (d1152)`: the labels before, after a drag down, after a drag up and after the double-click
   read `+15% +7.5% 0% −7.5% −15%`, `+20% 0% −20%`, `+5% 0% −5%`, `+5% 0% −5%`: the double-click did not give the scale back.
   The next run of the same build passed it; a probe of the same gestures at 1152 x 800, twice, gave the scale back
@@ -9477,9 +9512,9 @@ in its staleness check.
 - **Status:** open; owner the EXEC-TERMINAL-ALERTS session; trigger: the next change of the Terminal's right panel maps or
   of `look_check11`'s UD188 step, whichever comes first (EXEC-TERMINAL-ALERTS open parts).
 
-### M946 — The alert worker did not hold 10,000 alerts: a live reading took 26-28 s of a 15 s cycle (found 2026-12-18 by the load test EXEC-ALERT-LINE-GAP asked for: "assuming 10000 alerts"; fixed in `6140113a`, not deployed; tested by its author only)
+### M948 — The alert worker did not hold 10,000 alerts: a live reading took 26-28 s of a 15 s cycle (found 2026-12-18 by the load test EXEC-ALERT-LINE-GAP asked for: "assuming 10000 alerts"; fixed in `6140113a`, not deployed; tested by its author only)
 
-- **Numbered:** M928 until the merge of `main` `7bfaea75` on 2026-12-18, where another session's the Pattern Scan heatmap entry took M928.
+- **Numbered:** M928 until the merge of `main` `7bfaea75` on 2026-12-18, where another session's Pattern Scan heatmap entry took M928; M946 until the merge of `main` `37a07d99` the same day, where M944 and M945 were taken by another session and the three entries of this session moved up by two.
 - **Symptom:** `apps/alert-worker/scripts/loadtest.ts` (the worker's own Evaluator on a synthetic market: 950 tickers, 750
   sessions, 45 brokers, 10,000 alerts of which 40% on Flow lines, CPU of the session's container): the first reading 27.5 s,
   every live reading 26-28 s (the budget 5 s of the 15 s cycle), the evening's publish 29.7 s, a reading with nothing new

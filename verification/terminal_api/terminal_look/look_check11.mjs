@@ -2291,7 +2291,7 @@ for (const [nm, opt] of [...[1152, 1216, 1280, 1366, 1440, 1536].map(W => [`l${W
   }
   await ctx.close();
 }
-/* ERRORS M944 (the user's 27" picture 2026-12-18: the folded Flow Timeline on two lines with the width to spare) and the
+/* ERRORS M946 (the user's 27" picture 2026-12-18: the folded Flow Timeline on two lines with the width to spare) and the
    footer row removed (the user 2026-12-18: "Yang B, I think we should remove it"): the Flow Timeline opened folded is one
    line where its title, figures and chevron fit (a laptop to a 27" screen); the page has no footer row; the price chart
    carries the chart library's attribution logo, the link to tradingview.com its licence asks for. */
@@ -2308,7 +2308,7 @@ for (const W of [1440, 1920, 2560]) {
       foot:!!document.querySelector('footer'), logo:!!logo && logo.offsetWidth > 0, href:(logo?.getAttribute('href') || '').slice(0, 28) };
   });
   (R.m926 ||= {})[W] = F;
-  check(`M944 the Flow Timeline opened folded at ${W} px: one line (title, figures, chevron), no footer row, the attribution logo on the price chart`,
+  check(`M946 the Flow Timeline opened folded at ${W} px: one line (title, figures, chevron), no footer row, the attribution logo on the price chart`,
     F.folded && !/fh-(two|three)/.test(F.cls) && F.spread <= 6 && !F.foot && F.logo && F.href === 'https://www.tradingview.com/', F);
   await ctx.close();
 }

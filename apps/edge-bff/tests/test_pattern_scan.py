@@ -317,17 +317,21 @@ def test_opening_the_page_never_reaches_the_worker_only_a_screen_does(app, worke
 def test_a_screen_starts_a_sleeping_worker_through_the_wake_transport(settings, store, worker, monkeypatch):
     """PS-R12: the Screen is what wakes the worker. A sleeping worker (Railway Serverless) refuses the connection; the
     client's wake transport (app/wake.py async_transport, used by the worker client of app/screener.py) probes its /health
-    until it answers, then sends the Screen's call once more. Here the worker starts listening half a second after the
-    Screen (the wait between probes shortened)."""
+    until it answers, then sends the Screen's call once more. Here the worker starts listening at the first wait before a
+    probe, so only after the Screen's call was refused (ERRORS M945: a timer of half a second raced the app's start on a
+    slow CI runner, and the worker was already up when the Screen called)."""
     import socket
     with socket.socket() as probe:
         probe.bind(('127.0.0.1', 0))
         port = probe.getsockname()[1]
-    monkeypatch.setattr(wake, 'async_transport', lambda service, **kw: wake.AsyncWakeTransport(
-        httpx.AsyncHTTPTransport(**kw), service, delays=(0.2,) * 15))
     started = []
-    timer = threading.Timer(0.5, lambda: started.append(FakeWorker(port=port)))
-    timer.start()
+
+    async def first_wait_starts_it(delay):
+        if not started:
+            started.append(FakeWorker(port=port))
+        await asyncio.sleep(delay)
+    monkeypatch.setattr(wake, 'async_transport', lambda service, **kw: wake.AsyncWakeTransport(
+        httpx.AsyncHTTPTransport(**kw), service, delays=(0.2,) * 15, sleep=first_wait_starts_it))
     site = dataclasses.replace(with_worker(settings, worker), pattern_worker_url=f'http://127.0.0.1:{port}')
     try:
         with TestClient(create_app(site, store, FakeOrc())) as c:
@@ -340,7 +344,6 @@ def test_a_screen_starts_a_sleeping_worker_through_the_wake_transport(settings, 
             assert ('GET', '/health') in paths and paths[-1] == ('POST', '/v1/patterns'), paths
             assert worker.reached() == [], 'the awake fake served terminal-api only'
     finally:
-        timer.join()
         for w in started:
             w.close()
 
