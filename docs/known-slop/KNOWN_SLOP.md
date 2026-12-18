@@ -485,7 +485,7 @@ names what to measure.
 - **Why.** The test was written to pass, not to fail on the defect; nobody ran it against the old code.
 - **Detect (measured).** Every new test fails on the code before its fix (a mutation: remove the fix, watch it go red), and
   a workflow runs it (`apps/edge-bff/tests/test_cdb_ci_coverage.py`).
-- **Examples.** M809 (a change tested on a helper's path, `seriesOfRef` with raw parameters, while the run fills numbers first), EXEC-TERMINAL-REFINE R23 (the KNOWN SLOP probe counted as text over text the rows scrolled out of a list,
+- **Examples.** M940 (a test that read the dark rule's text but did not prove the rule wins over a page rule with an id), M809 (a change tested on a helper's path, `seriesOfRef` with raw parameters, while the run fills numbers first), EXEC-TERMINAL-REFINE R23 (the KNOWN SLOP probe counted as text over text the rows scrolled out of a list,
   59 rows in the Broker P&L stock window at 1440, and the lines a clamp hides, the Screener card's summary; found by the
   wave-1 and wave-2 builders S3 and S6; its text boxes are now cut to what is drawn, fixture pair `ks08b`), M795 (the look-ahead gate varied the Reference line's look-backs with the line Off), M785 (the Sector look check read the new ink dot's presence, never the old coloured ring's absence under it), M502, M726, M417, M728, M509, M510, M541, M546, M525, M534, M523, M716 (a tripwire whose only way to pass
   was to re-record its record); ledger `3f/TR-4`, `3f/B2`, `example-mode/wf_33a88511-3e1/tests-ci-5` and the rest in the
@@ -935,6 +935,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M937 | Broker P&L: segmented controls wider than a phone's bar broke inside | KS-36, KS-01, KS-24 |
 | M938 | Broker P&L: the cost and inventory lists past their card; a legend's one-line width pushed a list out | KS-04, KS-01, KS-03, KS-24 |
 | M939 | Sector Analysis: the Weakening quadrant hue written twice, different on card and window | KS-23, KS-24 |
+| M940 | A page rule outranked the system's dark selected-segment rule (Backtest condition window); dead light-only rules left | KS-06, KS-23, KS-29, KS-24 |
+| M941 | Radar Candidates table cut at the card's edge on real lists, sideways scroll without a cue | KS-04 |
 
 ### Checker findings with no ERRORS entry
 

@@ -189,7 +189,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Garis FL mati saat ditambahkan | `feature/refine17-ud457` | A line beside a Flow indicator's bars starts off, with its switch | `eec504785` | beta |
 | Sector Analysis: jendela Rotation dengan semua sektor sorotan kartu | `feature/refine17-ud449` | A Rotation map, direction or detail window opens with every sector its card highlights | `1fbb7083f`, `141f962eb` | beta |
 
-## Menunggu uji ulang: 838 item
+## Menunggu uji ulang: 839 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -435,6 +435,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Broker P&L: tombol pilihan filter tidak terpecah di ponsel | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Broker P&L: daftar cost dan inventory di dalam kartu | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Sector Analysis: satu warna kuadran Weakening | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Halaman: tombol terpilih di mode gelap (jendela kondisi Backtest) | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2474,11 +2475,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M939` | Sector Analysis: the Weakening quadrant's hue differed between the Rotation card and its window | `696d43ac4`, `20481c48d` | beta | M939 | 0 |
 
+### Halaman: tombol terpilih di mode gelap (jendela kondisi Backtest) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M940` | A page rule outranked the system's dark selected-segment rule: the Backtest condition window's Entry / Exit invisible in dark | `f397a553e` | branch | M940 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 838 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 839 |
 | `fixed` | diuji ulang agen lain: beres | 294 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 14 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2488,7 +2495,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 6 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 163 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 51 |
-| **Total** | | **1493** |
+| **Total** | | **1494** |
 
 Dari 116 baris `open`, 47 punya baris pemilik di PLAN.md atau EXEC.md dan 69 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

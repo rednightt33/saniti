@@ -9378,6 +9378,33 @@ in its staleness check.
 - **Status:** fixed, on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only.
 - **Lesson:** an id that keys stored state is unique over the store's whole scope (every window, every reload).
 
+### M940 — Backtest condition window: the selected Entry / Exit (and any `#cw` segment) invisible in the dark theme; the Backtest's dead `.ws-tabs` rules (found 2026-12-18 by the main agent's overdue RF4 check, run by a fork; fixed in `f397a553e` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** dark theme, the Backtest's condition window open: the selected side drawn #111 on a #232323 track
+  (`sel_dark.mjs`); RF4 itself (`.ws-tabs` in dark) had nothing to measure: the workspace tabs' markup was removed in
+  `af1fe1866` and only their CSS was left.
+- **Verified cause:** the page's `#cw .seg button.on` and `#cw #cwSide button.on` carry an id and outrank the design
+  system's dark selected-segment rule (`edge-canonical.css`, decision 3 dark); a layered copy loses to any unlayered page
+  rule. M858's test read the rule's text, not that it wins.
+- **Class:** KS-06, KS-23, KS-29, KS-24 (the system file, its 7 page copies, the 4 pages that carry the rule inline).
+- **Solution:** the dark rule's three declarations `!important` in `.claude/skills/edge-design-system/assets/edge-canonical.css`,
+  its page copies (admin, alerts, broker_pnl, corp_actions, leaderboard, pattern_scan, sector) and the inline carriers
+  (overview, screener, watchlist, backtest `design.css`); the side switch's count disc turned in dark as in light; the
+  dead `.ws-tabs` rules removed. Tests: `tests/test_seg_selected_dark.py` (4 of 6 red on the old code), `seg_dark.mjs`
+  (9 pages, both themes). The claude.ai copy of the design system is rebuilt with the next deploy (EXEC-DESIGN-SYSTEM).
+- **Status:** fixed in `f397a553e` on the branch, not deployed; tested by its author only.
+- **Lesson:** a system rule that no page may override needs the weight to win; a test of its text does not prove it applies.
+
+### M941 — Radar Candidates table cut at the card's edge with no cue on real lists (found 2026-12-18 by the main agent's overdue RF1 check on the beta, run by a fork; open, asked as UD468)
+
+- **Symptom:** on the beta with real lists the Candidates columns need 1160 px in a box of 938 px (1440), 1046 px (1152)
+  or 356 px (390); the box scrolls sideways with no mask or fade, so the "In radar" and "Also in" badges are cut at the
+  card's edge. The fixture's narrower lists hide it.
+- **Verified cause:** the Radar Candidates `.tbl-wrap` `overflow-x:auto` with columns wider than the card and no cue.
+- **Class:** KS-04.
+- **Status:** open; the remedy is the user's choice (UD468: a fade at the cut edge, fewer columns at laptop widths, or keep).
+  Owner the main agent; trigger the answer to UD468.
+
 ### M935 — Sector Analysis: card tables ended inside a row (found 2026-12-18 by FOLLOW2-P's probe, asked as UD450, the user's B "perbaiki di ronde refine sekarang"; fixed in `172ce5cdb` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only)
 
 - **Symptom:** the KNOWN SLOP probe's KS-03 last-row-cut on the Rotation detail (`[data-card=rotB] .tbl-wrap`) 5 px at
@@ -9790,7 +9817,7 @@ in its staleness check.
 - **Status:** fixed on the branch; tested by its author only.
 - **Lesson:** a chart with a single value axis gives the shared chart module no other axis zone.
 
-### M870 — Broker inventory window: the close did not reach the left while the broker lines did (ANTM, 1H; found 2026-12-17 by the user, EXEC-FEATURE-ADD-17DEC FA6; the window part fixed in `e09786970`, on the beta since `0f5d9ee7`; the data check OPEN: EXEC-FEATURE-ADD-17DEC FA6)
+### M870 — Broker inventory window: the close did not reach the left while the broker lines did (ANTM, 1H; found 2026-12-17 by the user, EXEC-FEATURE-ADD-17DEC FA6; the window part fixed in `e09786970`, on the beta since `0f5d9ee7`; the data check done 2026-12-18: a data gap, asked as UD467)
 
 - **Symptom (the user's screenshot):** in the window the close started later than the broker lines.
 - **Cause: not confirmed.** The path EXEC named (`popout.ts:232` preferring intraday closes) reads the same full daily price
@@ -9803,6 +9830,11 @@ in its staleness check.
   the first session in view (KS-14: a line that stops short says why) (`e09786970`).
 - **Status:** window part fixed on the branch; the data check is open, owned by EXEC-FEATURE-ADD-17DEC FA6, triggered by the
   beta deploy of this work.
+- **Data check (2026-12-18, the overdue part the user approved: "Ok ini kerjakan juga sebelum deploy nanti"; dev database,
+  read only; `verification/refine17/overdue4.md` part 3):** the daily price table starts on 2 Jan 2018 for all 951 tickers;
+  the broker data starts on 4 Jan 2016. ANTM's window on the beta covers 04 Jan 16 - 15 Dec 26 at 1H and D and reads "The
+  close starts 02 Jan 18: no daily price before it". Not a code defect: about two years of broker sessions have no close.
+  Asked as UD467 (keep, pull the 2016-2017 prices, or start the window's view where prices begin).
 
 ### M869 — Terminal Statistics subtitle cut at every width with both panels open (found 2026-12-17 by the REFINE-B builder's laptop sweep, RF21; closed 2026-12-17 by the user's decision UD432 D: left as is, the full range in its tooltip)
 

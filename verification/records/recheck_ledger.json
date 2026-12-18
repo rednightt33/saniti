@@ -39632,6 +39632,33 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M940",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Halaman: tombol terpilih di mode gelap (jendela kondisi Backtest)",
+   "run": "",
+   "finding_id": "M940",
+   "title": "A page rule outranked the system's dark selected-segment rule: the Backtest condition window's Entry / Exit invisible in dark",
+   "finding": "ERRORS M940 symptom: dark theme, the Backtest condition window: the selected Entry / Exit drawn #111 on a #232323 track; the page's #cw rules outrank the design system's dark rule.",
+   "errors": [
+    "M940"
+   ],
+   "fix_commits": [
+    "f397a553e"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "test_seg_selected_dark.py (4 of 6 red on the old code), seg_dark.mjs on 9 pages both themes, page style tests, Backtest 149, Watchlist 31, Overview 29 vitest",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Dark theme, every page and its windows and dialogs: every selected segment fills with the ink; the Backtest condition window's Entry / Exit with its count disc; light unchanged.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M940; verification/refine17/overdue4.md",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
