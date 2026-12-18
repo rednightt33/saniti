@@ -6,6 +6,7 @@ import { priceText, recentDecimals } from '../data/priceFormat';
 import { parkHiddenSeries } from '../data/chartTime';
 import { dateFormat } from '../data/intlCache';
 import { attachSmoothNav, drawToolArmed } from './smoothNav';
+import { withRoom as priceRoom } from '../data/priceRoom';
 
 export function initChart(ctx: Ctx) {
   const { L, container, SYMBOL, ohlc, lineData, volume, dates, active } = ctx;
@@ -56,14 +57,10 @@ export function initChart(ctx: Ctx) {
   } as any);
   parkHiddenSeries(chart);                                   // ERRORS M423: a hidden indicator leaves no price on an empty axis
 
-  /* Auto-fit with headroom: widen the series' own range by the usual top/bottom share instead of using scale margins.
-     Same picture as before, but the price axis then draws labels over the full pane height, like the right axis. */
-  const ROOM = { top:.08, bottom:.22 };
-  const withRoom = (orig: () => any) => {
-    const r = orig(); if(!r || !r.priceRange) return r;
-    const lo = r.priceRange.minValue, hi = r.priceRange.maxValue, k = ((hi - lo) || Math.abs(hi) * .02 || 1) / (1 - ROOM.top - ROOM.bottom);
-    return { ...r, priceRange:{ minValue:lo - k * ROOM.bottom, maxValue:hi + k * ROOM.top } };
-  };
+  /* Auto-fit with headroom: widen the series' own range instead of using scale margins, so the price axis draws labels over
+     the full pane height, like the right axis. EXEC-REFINE-17DEC RF28 (UD465 B): the visible candles fill 30 % of the pane
+     (data/priceRoom.ts, the one home of this fit); in Price the axis stops at 0 */
+  const withRoom = priceRoom(() => ctx.displayMode === 'return' ? null : 0);
   ctx.mainTitle = { candle:SYMBOL, line:SYMBOL };
   ctx.pageLabels = ctx.M.mode === 'live' && !!ctx.M.live;   // ERRORS M681: the page draws the main labels (see below)
   const candle = ctx.candle = chart.addSeries(L.CandlestickSeries, {

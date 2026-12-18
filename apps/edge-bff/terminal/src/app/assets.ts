@@ -25,6 +25,7 @@ import { askLocked, LockedData, lockMark, lockWord, type LockedItem } from './lo
 import { dateFormat } from '../data/intlCache';
 import { liveFeed } from '../data/liveFeed';
 import { attachSmoothNav, drawToolArmed, type Nav } from './smoothNav';
+import { withRoom } from '../data/priceRoom';
 
 export const MAX_ASSETS = 2;
 export const ASSET_COLORS = ['#2962ff', '#f57c00'];
@@ -189,17 +190,21 @@ export function initAssets(ctx: Ctx) {
       : { time:b.time, open:v(b.open), high:v(b.high), low:v(b.low), close:v(b.close), ...faded(b) });
     return a.bars.map(b => b.gap ? { time:b.time } : { time:b.time, value:v(sourceOf(b, o.source)), ...faded(b) });
   }
+  const ownRoom = withRoom(() => ret() ? null : 0);
   function apply(a: Asset) {
     if (a.series) { try { chart.removeSeries(a.series) } catch (_) {} a.series = null }
     if (a.state === 'ready') {
       const o = a.opts, base = { priceScaleId:scaleId(a), priceLineVisible:o.priceLine, priceLineColor:o.color,
         // an own scale has no axis: its last-value label would sit on the chart's axis as if it were that price
-        lastValueVisible:o.scale !== 'own', visible:o.visible, title:'', priceFormat:priceFormat(a) };
+        lastValueVisible:o.scale !== 'own', visible:o.visible, title:'', priceFormat:priceFormat(a),
+        /* EXEC-REFINE-17DEC RF28 (UD465 B): on its own scale it is drawn over the candles to compare their shapes, so it
+           fills the pane as they do (data/priceRoom.ts); the right axis keeps its margins (Broker Inventory's lots share it) */
+        ...(o.scale === 'own' ? { autoscaleInfoProvider:ownRoom } : {}) };
       a.series = o.style === 'area' ? chart.addSeries(L.AreaSeries, { ...base, lineColor:o.color, lineWidth:o.width as any, topColor:rgba(o.color, .22), bottomColor:rgba(o.color, 0) })
         : o.style === 'bars' ? chart.addSeries(L.BarSeries, { ...base, upColor:o.color, downColor:o.color })
         : o.style === 'candles' ? chart.addSeries(L.CandlestickSeries, { ...base, upColor:o.color, downColor:rgba(o.color, .25), borderUpColor:o.color, borderDownColor:o.color, wickUpColor:o.color, wickDownColor:o.color })
         : chart.addSeries(L.LineSeries, { ...base, color:o.color, lineWidth:o.width as any, lineType:o.style === 'step' ? L.LineType.WithSteps : L.LineType.Simple, crosshairMarkerRadius:3 });
-      if (o.scale === 'own') chart.priceScale(scaleId(a)).applyOptions({ scaleMargins:{ top:.08, bottom:.22 } });
+      if (o.scale === 'own') chart.priceScale(scaleId(a)).applyOptions({ scaleMargins:{ top:0, bottom:0 } });   // the room is ownRoom's
       a.series.setData(dataOf(a));
     }
     paintRow(a);
