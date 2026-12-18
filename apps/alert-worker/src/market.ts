@@ -168,26 +168,42 @@ export async function buildFrame(ticker: string, timeframe: string, flow: boolea
 
 /* ---- terminal-api ------------------------------------------------------------------------------------------------- */
 
-/** terminal-api through the backtest worker's client: a ticker's published bars, kept `refreshMs`. */
+/** terminal-api through the backtest worker's client: a ticker's published bars, kept `refreshMs`, then asked again.
+    When terminal-api names the same files as the kept ones (their sha256 and the manifest's time), the kept History is
+    answered as it is: no file is read or decoded again, and what is kept per History object stays (the converted bars
+    above; the Flow computations of its broker data, CalcMeta.flowShare). Before, every refresh decoded every ticker again
+    and handed new objects, so each ticker's Flow lines were computed again at the next live bar, every `refreshMs`. */
 export class TerminalHistory implements HistorySource {
-  private kept = new Map<string, { at: number; h: History | null }>();
+  private kept = new Map<string, { at: number; h: History | null; files: string | null }>();
   private refs: { at: number; c: Record<string, string> } | null = null;
-  private client: TerminalClient; private refreshMs: number; private now: () => number;
-  constructor(client: TerminalClient, refreshMs: number, now: () => number = Date.now) { this.client = client; this.refreshMs = refreshMs; this.now = now }
+  private client: Pick<TerminalClient, 'bundle' | 'loadTicker' | 'reference'>; private refreshMs: number; private now: () => number;
+  /** files decoded and refreshes answered by the kept History (for the tests and the log) */
+  stats = { loads: 0, same: 0 };
+  constructor(client: Pick<TerminalClient, 'bundle' | 'loadTicker' | 'reference'>, refreshMs: number, now: () => number = Date.now) { this.client = client; this.refreshMs = refreshMs; this.now = now }
   async history(ticker: string, timeframe: string, flow: boolean): Promise<History | null> {
     const k = `${ticker}|${timeframe}|${flow}`, got = this.kept.get(k);
     if (got && this.now() - got.at < this.refreshMs) return got.h;
-    const datasets: Dataset[] = flow ? ['price', 'broker', 'events'] : ['price'];
-    let h: History | null = null;
+    const datasets: Dataset[] = flow ? ['price', 'broker', 'events'] : ['price'], tf = timeframe !== 'D' ? timeframe : undefined;
+    const filesOf = (generated: string | null, files: readonly { dataset: string; sha256: string }[]) => `${generated ?? ''}|${files.map(f => `${f.dataset}:${f.sha256}`).sort().join(',')}`;
+    let h: History | null = null, files: string | null = null;
     try {
-      const t = await this.client.loadTicker(ticker, datasets, { keepBrokerRows: false, keepBrokerColumns: flow, ...(timeframe !== 'D' ? { timeframe } : {}) });
+      if (got?.h && got.files !== null) {
+        const b = await this.client.bundle(ticker, datasets, tf);
+        const named = Object.entries(b.datasets).flatMap(([dataset, d]) => (d?.files ?? []).map(f => ({ dataset, sha256: f.sha256 })));
+        if (filesOf(b.generated_at, named) === got.files) { got.at = this.now(); this.stats.same++; return got.h }
+      }
+      const t = await this.client.loadTicker(ticker, datasets, { keepBrokerRows: false, keepBrokerColumns: flow, ...(tf !== undefined ? { timeframe: tf } : {}) });
+      this.stats.loads++;
       const s = timeframe === 'D' ? t.prices : t.intraday?.series ?? null;
-      if (s) h = { dates: s.dates, bars: s.bars, generated: t.generated_at,
-        broker: flow && t.broker_columns ? { columns: t.broker_columns, ...(t.broker_basis ? { basis: t.broker_basis } : {}) } : null };
+      if (s) {
+        h = { dates: s.dates, bars: s.bars, generated: t.generated_at,
+          broker: flow && t.broker_columns ? { columns: t.broker_columns, ...(t.broker_basis ? { basis: t.broker_basis } : {}) } : null };
+        files = filesOf(t.generated_at, t.files);
+      }
     } catch (e) {
       if (!(e instanceof DataError && e.code === 'DATA_MISSING')) { if (got) return got.h; throw e }
     }
-    this.kept.set(k, { at: this.now(), h });
+    this.kept.set(k, { at: this.now(), h, files });
     if (this.kept.size > 5000) this.kept.delete(this.kept.keys().next().value as string);
     return h;
   }
