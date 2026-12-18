@@ -27211,7 +27211,9 @@ dengan go user. alert-worker tidak tidur (tidak `sleepApplication`; ia harus mem
 - Langkah 7: `/health` dengan anggaran putaran, pengawas di edge-bff beta, sumber Telegram `Alert_Worker_Health`
   (`c76f42e5`, agen pembantu; urutan deploy: telegram-monitor dulu, lalu alert-worker, lalu edge-bff beta).
 - Efisiensi worker (permintaan user 2026-12-18: "Consult stronger model, buat alert worker jadi efisien dan murah"):
-  dikerjakan model yang lebih kuat di worktree terpisah; hasil diukur sebelum digabung.
+  model yang lebih kuat, 12 commit, digabung di `c2038daf` (ERRORS M928). 10.000 alert: tick 1,7-2,0 dtk (dari 6,4-7,5),
+  RSS 657-858 MB (dari 1,8-2,4 GB), sidik bunyi alert sama; diulang sesi utama di branch gabungan. Biaya perkiraan
+  ~US$1,1/bulan tanpa alert, ~US$4,4 di 1.000, ~US$7,7 di 10.000.
 
 **Bagian terbuka (pemilik: sesi EXEC-TERMINAL-ALERTS):**
 - Gerbang admin (keputusan B): edge-bff menandai alert admin; worker membaca jalur intraday hanya untuk alert bertanda;

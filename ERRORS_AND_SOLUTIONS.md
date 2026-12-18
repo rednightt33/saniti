@@ -9329,10 +9329,21 @@ in its staleness check.
   alert of the frame is computed again; a Flow alert's frame takes no live bar, so its stamp and kept reading hold until
   the files change. After: a live reading 3.3-4.1 s, a quiet one 0.19-0.24 s, the same firings in every scenario, the heap
   held stable (about 820 MB). `CycleReport.read` counts the readings computed; `tests/loop.test.ts` locks it by count.
-- **Status:** fixed in `6140113a`, not deployed; tested by its author only. Open parts (EXEC-ALERT-LINE-GAP): the evening's
-  publish still 27 s (every Flow series of every alert computed again: once a day, after the session); a Flow line read
-  against the live price (decision 6) adds its intraday reading with the step 4 design; the cycle time in `/health` and a
-  Telegram warning (step 7).
+- **Further fix (the user 2026-12-18: "Consult stronger model, buat alert worker jadi efisien dan murah"; a helper agent of the
+  stronger model, commits `43c2bbcc`, `1d491e62`, `8ffcdf5a`, `4191cd7b`, `734188a8`, `c04ed6b2`, `30907e9d`, `72617731`, `c99b28ec`, `0dac71a4`, `4e346d2e`, `fa9034cd`, merged in `c2038daf`):** a kept reading holds only the
+  signal and message values of the bars its state has not read (not the frame's Calc); a condition bound once without
+  IHSG's bars; a series read once per Calc for every alert of the frame, the Calc's memos released once its alerts are
+  read; the Flow rows and Top-N caches let go after a frame is read (`trimFlowShare`, alert worker only), the computed lines
+  kept; a test's signal computed on the bars the engine reads plus each rule's reach; TerminalHistory keeps the decoded
+  files while terminal-api names the same ones and spreads the refreshes; `MALLOC_ARENA_MAX=2` and a 64 MB file cache in the
+  image. At 10,000 alerts (40% a price against a Flow line): a live reading 1.7-2.0 s (was 6.4-7.5 s), held heap 217-251 MB
+  (was 892-972), RSS 657-858 MB (was 1,815-2,447); the firings and states the same in every scenario by digest (checked
+  again by the main session on the merged branch). Estimated cost: ~US$1.1 a month idle, ~$4.4 at 1,000 alerts, ~$7.7 at
+  10,000 (was ~$20-26).
+- **Status:** fixed in `6140113a` and the commits above, not deployed; tested by its author only (the helper agent's 60
+  worker tests and the load test's digests; the main session's rerun on `c2038daf`). Open parts (EXEC-ALERT-LINE-GAP): the
+  cycle time watched on `/health` (built, `c76f42e5`); caching resolved series across readings (~12% of a reading) left as
+  the next step.
 - **Lesson:** a cached reading is keyed by what it reads, not by everything that changed; a scale is measured before it is
   offered.
 

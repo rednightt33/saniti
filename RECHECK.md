@@ -2431,7 +2431,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M928` | The alert worker did not hold 10,000 alerts: a live reading took 26-28 s | `6140113a` | branch | M928 | 0 |
+| `errors/M928` | The alert worker did not hold 10,000 alerts: a live reading took 26-28 s | `6140113a`, `43c2bbcc`, `1d491e62`, `8ffcdf5a`, `4191cd7b`, `734188a8`, `c04ed6b2`, `30907e9d`, `72617731`, `c99b28ec`, `0dac71a4`, `4e346d2e`, `fa9034cd`, `c2038daf` | branch | M928 | 0 |
 
 ## Hitungan per status
 
