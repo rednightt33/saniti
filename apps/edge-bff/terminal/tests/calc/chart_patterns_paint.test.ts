@@ -112,7 +112,8 @@ describe('CP82: I68\'s painter, every type', () => {
         moved++; expect(bs.slice(0, i).some(o => over(o, { x0: cx - hw, y0: cy - 13, x1: cx + hw, y1: cy + 13 })), `${t} ${q.label}: moved from a free place`).toBe(true);
         expect(q.below ? c.y0 > y : c.y1 < y, `${t} ${q.label}: still on its side`).toBe(true) }
       const k = ws.findIndex(q => q.t === drawn.name), b = bs[k];
-      expect(b.x0, t).toBeCloseTo(fr.X(drawn.nameAt), 9);
+      /* above its first point, kept whole inside the plot (CP83: the mockup's triple bottom ran 6 px past the left edge) */
+      expect(b.x0, t).toBeCloseTo(Math.max(2, Math.min(fr.X(drawn.nameAt), W - 4 - (b.x1 - b.x0))), 9);
       expect(b.y0, t).toBeGreaterThanOrEqual(3);
       /* the highest of the candles under it (the lines and points are under those or the label's own check) */
       const j0 = Math.floor(fr.ts.coordinateToLogical(b.x0)), j1 = Math.ceil(fr.ts.coordinateToLogical(b.x1));
@@ -158,5 +159,19 @@ describe('CP82: the Style switches and an ended pattern', () => {
     const leg = drawn.lines.find((l: any) => l.role === 'breakout_leg'), mx = (fr.X(leg.i0) + fr.X(leg.i1)) / 2, my = (fr.Y(leg.v0) + fr.Y(leg.v1)) / 2;
     expect(cpHit(prim, mx, my + 4)).toBe(drawn.g);
     expect(cpHit(prim, 2, 2)).toBe(null);
+  });
+});
+
+describe('CP83: the name stays whole inside the plot', () => {
+  it('a name with how the pattern ended, its first point near either edge, slides in rather than being cut', () => {
+    for(const t of ['double_bottom', 'bullish_flag', 'rising_wedge']) {
+      const fr = frame(t), name = fr.drawn.name + ' · not broken out';
+      for(const at of [fr.last + 4, fr.A - 6]) {
+        const { ops } = paint(t, { fr, drawing: { ...fr.drawing, patterns: [{ ...fr.drawn, suffix: ' · not broken out', nameAt: at }] } });
+        const txt = texts(ops).find(q => q.t === name), b = boxes(ops).find(q => txt && q.x0 <= txt.x && txt.x <= q.x1);
+        expect(txt, `${t} at ${at}`).toBeTruthy();
+        expect(b!.x0, `${t} at ${at}`).toBeGreaterThanOrEqual(0); expect(b!.x1, `${t} at ${at}`).toBeLessThanOrEqual(W);
+      }
+    }
   });
 });

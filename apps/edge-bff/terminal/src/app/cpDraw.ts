@@ -97,7 +97,9 @@ export function cpPaint(prim: any, c: CanvasRenderingContext2D, w: number, h: nu
       used.push(cpBadge(c, at2[0], at2[1], q.label, col)) }
     if(P.on.names) {
       c.globalAlpha = a * (past ? .85 : 1);
-      const t = pt.name + (pt.suffix || ''), bw = cpBadgeW(c, t), x0 = X(pt.nameAt);
+      /* above its first point, kept whole inside the plot: a pattern near an edge (or a long name with how it ended, CP83)
+         slides in from the edge rather than being cut by it */
+      const t = pt.name + (pt.suffix || ''), bw = cpBadgeW(c, t), xa = X(pt.nameAt), x0 = xa === null ? null : Math.max(2, Math.min(xa, w - 4 - bw));
       if(x0 !== null) {
         /* above the highest of what lies under the label: the candles, the pattern's points and its lines (CP82) */
         let top = Infinity; const x1 = x0 + bw, under = (y: number | null) => { if(y !== null && Number.isFinite(y)) top = Math.min(top, y) };
