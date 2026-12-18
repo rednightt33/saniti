@@ -1,0 +1,7 @@
+JOB_DECLARED db_long_job
+OUT {"q": "stored_by_timeframe_engine", "ms": 3, "part": 0, "rows": [["15m", "strict", "cp-0.2.0", "done", 1, "2026-12-18 05:53:03.767918+00:00"], ["1D", "strict", "cp-0.1.0", "done", 1, "2026-12-18 02:40:09.635072+00:00"], ["1D", "strict", "cp-0.2.0", "done", 1, "2026-12-18 05:54:09.819255+00:00"], ["1h", "strict", "", "running", 1, null], ["1h", "strict", "cp-0.1.0", "done", 1, "2026-12-18 02:43:10.158097+00:00"], ["4h", "strict", "cp-0.1.0", "done", 1, "2026-12-18 02:41:39.928292+00:00"]]}
+OUT {"q": "stored_by_timeframe_engine", "ms": 3, "part": 1, "rows": [["4h", "strict", "cp-0.2.0", "done", 1, "2026-12-18 05:56:30.254500+00:00"]]}
+OUT {"q": "events_by_timeframe", "ms": 2, "part": 0, "rows": [["15m", 1, "2026-12-18 05:53:03.767918+00:00"], ["1D", 2, "2026-12-18 05:54:09.819255+00:00"], ["1h", 1, "2026-12-18 02:43:10.158097+00:00"], ["4h", 2, "2026-12-18 05:56:30.254500+00:00"]]}
+JOB_DONE MIGRATION DRYRUN
+JOB_EXIT 0
+Starting Container

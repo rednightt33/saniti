@@ -1,5 +1,38 @@
 # Railway changelog
 
+## 2026-12-18 — EXEC-CHART-PATTERNS: the beta (`edge-bff`), `pattern-worker` and `screener-worker` on `1329b374` (Pattern Scan mockup v9, engine cp-0.2.0, 15m), migration 20261218_020, `PATTERN_SCANS_KEEP` 16
+
+- **The user's words (2026-12-18):** "Deploy semua ke beta" (the question named the migration on the shared database,
+  `PATTERN_SCANS_KEEP` 12 → 16 on pattern-worker without its own restart, the push of `main` that redeploys the beta,
+  pattern-worker and screener-worker (screener-worker also serves the live site: same behaviour, a restart), the live site
+  unchanged, alert-worker and backtest-worker not uploaded).
+- **Sync:** `origin/main` merged into the session branch (`13380076`, `bdd972b9`: the other session's M4 records; ERRORS
+  ids M900/M901 of this work renumbered M920/M921 since main took M900-M919). Before the push: the beta `/version`
+  `4de55dc4` (recorded by its session in `87736a4e`), the live site `6c739f7f`, nothing WAITING or BUILDING. Tests on the
+  merged result: pattern-worker 19, the Pattern Scan page vitest 61 and tsc, its look check 36 steps, edge-bff 104
+  (pattern_scan, decisions_small, terminal_access, the page, lab tabs, page stage imports, storage, live switch, tab
+  states), alert-worker 48, Terminal data vitest 685 and tsc, chartpatterns 86, records 26;
+  `scripts/check_image_imports.mjs` on every `apps/*/Dockerfile` and `--stages apps/edge-bff/Dockerfile`: all in the image
+  (after ERRORS M922).
+- **Order:** migration `20261218_020` (DRYRUN `c9468548`, APPLY `2870f3c1`, DATABASE_CHANGELOG); `PATTERN_SCANS_KEEP` 12 →
+  16 on pattern-worker (`--skip-deploys`, read back 16); `main` `87736a4e` → `1329b374` (fast-forward): **`edge-bff` (the
+  beta) `8452408a`** SUCCESS (rollback: `8f91c5e7` on `4de55dc4`), **`pattern-worker` `896c5e17`** SUCCESS (watch path
+  `chartpatterns/src`, `pattern-worker`; rollback: its previous deployment), **`screener-worker` `1574c984`** SUCCESS
+  (watch path `terminal/src/lab`; rollback: its previous deployment). Not uploaded: `alert-worker` (only its tests and its
+  Dockerfile's copy of `shared/price-rows.ts` changed, ERRORS M922: the fix waits for its next upload), `backtest-worker`
+  (its `engine_version` moves with `terminal/src/lab` and the engine, but I68 is Terminal-only and the Backtest computes
+  nothing new; it stays on its upload). No other service deployed.
+- **Checks (after):** the beta `/version` `1329b374`, `/ready` 200, log `startup_done` commit `1329b374`; the removed
+  route `GET /api/pattern-scan/v1/bars` 404. pattern-worker: the hourly scan of the new edge-bff scanned 15m Strict at
+  start (862 stocks, 837 scanned, 25 stale, 1,437 rows, 162 s), then 1D, 4h and 1h again on the new engine (frames 4h and
+  1h loaded, 908 tickers). Read back (probe job `fe90745d`, `verification/pattern_scan/jobs/after_deploy_20261218.log`):
+  `edge_bff.pattern_scan_results` holds 15m strict `cp-0.2.0` done 05:53 UTC, 1D and 4h `cp-0.2.0` done 05:54 and 05:56,
+  1h running; events of 15m, 1D and 4h written. screener-worker: `swap` and `refresh` of the publication of 00:41 UTC.
+  The live site stays `6c739f7f`. Not checked from the session: the page as the signed-in admin (lab tab).
+- **Rollback:** redeploy `8f91c5e7` (`4de55dc4`) on `edge-bff` and the previous deployments of pattern-worker and
+  screener-worker; `PATTERN_SCANS_KEEP` back to 12; the migration stays (expand-only; its rollback block refuses while a
+  15m row is stored).
+
 ## 2026-12-18 — EXEC-TERMINAL-ALERTS M4: the beta (`edge-bff`) on `4de55dc4` and `alert-worker` on `90aac7ff` (the dialog and the Alerts page 1:1 with the mockups M911-M917, the right panels M918, UD348 C, UD349 A, the build fix M919)
 
 - **The user's words (2026-12-18):** "Deploy M4 sekarang" (the question named the push of `main` that redeploys the beta,
