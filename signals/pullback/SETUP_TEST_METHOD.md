@@ -153,7 +153,12 @@ Arahnya adalah korelasi peringkat antara nilai ciri dan kontribusinya.
 ## 8. Aturan kejujuran
 
 - Hanya data latihan. Periode uji akhir dibaca sekali, sesudah klaim dikunci dan dengan "go" user.
-- Setiap angka "cari" sudah terangkat oleh banyaknya percobaan. Yang dipercaya adalah angka **cek** dengan sampel cukup.
+- Setiap angka "cari" sudah terangkat oleh banyaknya percobaan. Di dalam drill (aturan kombinasi, model skor, peta nilai)
+  yang dipercaya adalah angka **cek** dengan sampel cukup.
+- **Angka cek di tingkat setup bukan uji bersih** (dicatat 2026-12-18). Setup dasar (D1 sampai H1c) dipilih dari sisir
+  fingerprint, dan versi "+" dari tuning (`tune.py`), keduanya membaca seluruh data latihan termasuk bagian cek. Jadi
+  kolom "Exp. cek" di ringkasan dan baris cek di ringkasan atas halaman drill sudah ikut terangkat oleh pemilihan itu.
+  Uji bersih untuk sebuah setup hanya uji akhir.
 - Belum ada saringan "layak". Aturan saringan disepakati bersama per jenis strategi (user 2026-12-18: "Filternya harus kita agree
   bersama dulu nanti untuk setiap nature strategy").
 - Data pasar dan halaman berisi data pasar tidak masuk Git. Yang masuk hanya kode, dokumen, dan ringkasan angka.

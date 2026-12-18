@@ -160,6 +160,10 @@ Metode tes per setup yang sistematis (satu perintah, setiap angka batas, cara me
   2025-11-03, 1h sejak 2023-01-02, 4h sejak 2020-01-02; 30m tidak ada. Untuk riset (data latihan sebelum Juli 2025)
   timeframe terkecil yang bisa dipakai adalah 1 jam, jadi item ini dijalankan sebagai divergence 1 jam sebelum tembus
   Candle A di 4 jam atau harian.
+- **Setup 15 menit sebagai riset tersendiri** (user 2026-12-18: "gak usah, 15 menit, 1 jam dan 4 jam nanti setup finding
+  tersendiri"). Drill 15 menit tidak ditambahkan ke drill H1a. Pemicu: sesudah uji akhir setup 1 jam, 4 jam dan harian
+  (data 15 menit sejak 2025-11-03 seluruhnya di periode uji akhir; dicek ulang 2026-12-18 untuk BBRI, ANTM, TLKM). Riset itu
+  punya pembagian cari/cek sendiri di data 15 menit, dan ujian aslinya uji maju (fase alpha).
 
 ## Metode langkah demi langkah
 
