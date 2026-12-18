@@ -35266,7 +35266,13 @@
     "M874"
    ],
    "fix_commits": [
-    "85d1c5c49"
+    "85d1c5c49",
+    "2590b713e",
+    "ca348eb10",
+    "6f114db6b",
+    "2439340de",
+    "21e52fe31",
+    "9e5914c6b"
    ],
    "key": "errors/M874",
    "finding_id": "M874",
@@ -35274,7 +35280,7 @@
    "title": "The Sector Rank change legend wrote a mouse word outside tap()",
    "finding": "CI red on main 2ea6301c: tests/test_touch_words.py found \"Clicked: thicker, in the sector's colour\" written in sector/src/xv-rs.ts:115, not through tap() of shared/touch-words.ts.",
    "recheck_action": "Open the Rank change window on a touch screen and with a mouse: \"Tapped\" and \"Clicked\" each where it belongs; grep the windows built by EXEC-REFINE-17DEC for other mouse words outside tap().",
-   "fix_note": "W.rsB.picked = tap(...) in sector/src/words.ts, read by xv-rs.ts",
+   "fix_note": "85d1c5c49 the Sector legend word; the six other reds by FIX-CI (M893, M894)",
    "author_test": "tests/test_touch_words.py 2 passed; sector vitest 172",
    "evidence": "ERRORS_AND_SOLUTIONS.md M874"
   },
@@ -35497,6 +35503,60 @@
    "fix_note": "",
    "author_test": "floatwin_head.test.ts; look_check11 UD442 B head",
    "evidence": "EXEC.md EXEC-FEATURE-ADD-17DEC UD442; verification/refine17/follow2-t.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M893"
+   ],
+   "fix_commits": [
+    "2590b713e",
+    "ca348eb10"
+   ],
+   "key": "errors/M893",
+   "finding_id": "M893",
+   "area": "Terminal alert: pilihan yang tidak bisa dibaca mesin alert",
+   "title": "The alert dialog offered outputs the alert-worker cannot read",
+   "finding": "I68's outputs had no alert kind; as markers the test asked event, which the worker refuses (UNKNOWN_INDICATOR); FL31, FL34 upper/lower/band, FL49, FL50 foreign/domestic/verdict, FL55/FL56 zero were offered and refused at Save.",
+   "recheck_action": "In the Terminal's lab build, open Create alert with I68, FL34 (Display STD band), FL50, FL55 and FL31 on the chart: none of the listed outputs is offered; every offered output saves; run the alert-worker suite and test_alert_output_kinds.py.",
+   "fix_note": "",
+   "author_test": "alert-worker dialog-contract.test.ts (with a self-test); test_alert_output_kinds.py; alert-worker 39 passed",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M893; verification/refine17/fix-ci.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M894"
+   ],
+   "fix_commits": [
+    "6f114db6b",
+    "2439340de",
+    "21e52fe31",
+    "9e5914c6b"
+   ],
+   "key": "errors/M894",
+   "finding_id": "M894",
+   "area": "Tes edge-bff sesudah CP53 B, M841, CP56",
+   "title": "Five edge-bff tests kept the shape before another execution's change",
+   "finding": "The five reds of run 50134956671 other than the touch word and I68's kind (M874): the proof builds, the M260 walk twice, the Screener browser test, the tab states.",
+   "recheck_action": "Run the whole apps/edge-bff/tests folder with every page built (EDGE_TEST_REQUIRE_NODE=1); for each changed test, remove its fix's reason and see it fail.",
+   "fix_note": "",
+   "author_test": "the whole apps/edge-bff/tests folder: 1681 passed, 1 skipped",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M894; verification/refine17/fix-ci.md"
   }
  ]
 }

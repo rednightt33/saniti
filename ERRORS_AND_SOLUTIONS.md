@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M874 — CI red on `main` `2ea6301c` (Backend tests, edge-bff job: 7 failed): one from this branch's work, six from the meeting of EXEC-CHART-PATTERNS and EXEC-TERMINAL-ALERTS on `main` (found 2026-12-17 in the CI read at the end of the beta deploy of `0f5d9ee7`; this branch's part fixed in `85d1c5c49` on the branch, not deployed; the six asked of their owners)
+### M874 — CI red on `main` `2ea6301c` (Backend tests, edge-bff job: 7 failed): one from this branch's work, six from the meeting of EXEC-CHART-PATTERNS and EXEC-TERMINAL-ALERTS on `main` (found 2026-12-17 in the CI read at the end of the beta deploy of `0f5d9ee7`; every part fixed in `85d1c5c49`, `2590b713e`, `ca348eb10`, `6f114db6b`, `2439340de`, `21e52fe31` and `9e5914c6b` on the branch, not deployed; tested by their author only)
 
 - **Symptom:** run `50134956671`, job edge-bff: 7 failed, 1673 passed. Every Backend tests run on `main` from `6e24ba60` to
   `0f5d9ee7` was cancelled by the next push, so this is the first full run since the two sessions' work met on `main`.
@@ -8997,9 +8997,53 @@ in its staleness check.
   admin (EXEC-CHART-PATTERNS CP53 B; the ALERTS session's M852 part 3 reported it). Proposed fixes: an alert kind for each I68
   output (`event`); a `FAMILY_SAMPLE` entry for the pattern-scan family; the browser test's rail list taking the lab tab the
   admin holds; the Alerts lab build carrying the planted formula. Asked of the user (who owns which fix), not built here.
-- **Status:** this branch's part fixed on the branch, not deployed (its deploy asked); the six open, asked.
+- **Status:** the user (2026-12-18): "kamu perbaiki". This branch's part fixed in `85d1c5c49`; the six other reds (the five
+  listed and `test_tab_states.py`, M852 part 3, not named here before) fixed on the branch by FIX-CI: ERRORS M893 (I68 `none`,
+  not `event`: the worker cannot read a Terminal-only indicator, so `event` would offer an alert refused at Save; ten more
+  outputs of six Flow indicators the worker cannot read, `2590b713e`, `ca348eb10`) and M894 (`6f114db6b`, `2439340de`: the
+  walk needed `ROUTE_SAMPLE` samples, not a `FAMILY_SAMPLE` entry; `21e52fe31`; `9e5914c6b` closes M852 part 3); the whole
+  `apps/edge-bff/tests` folder 1681 passed, 1 skipped (FIX-CI); not deployed; tested by their author only.
 - **Lesson:** a push that cancels the previous run hides the previous commit's reds; the CI read at the end of a work reads
   the newest full run and names every red, its owner and its fix.
+
+### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',
+  'breakout_down']". The test held a marker to `event`, but an `event` I68 condition is refused by the worker's check
+  ("I68 is not an indicator of the registry", UNKNOWN_INDICATOR). Asking the worker about every output the kinds file
+  offers: FL31 value ("needs data not published: insider"), FL34 `upper`, `lower`, `band`, FL55/FL56 `zero` ("is not an
+  output of ..."), FL49 value and FL50 foreign, domestic, verdict ("is not a flow indicator"): each offered by the dialog
+  (`terminal/src/app/alerts.ts:54-55`, every kind but none) and refused at Save.
+- **Cause (verified):** the kinds file (A2) was written from the Terminal's registries, which keep the Terminal-only
+  indicators and outputs; the worker reads the Screener's registry (3A), which leaves out `terminal_only` (I68, CP55 B;
+  FL49-FL52) and `terminal_only_outputs` (FL34's band, FL55/FL56's zero), and refuses a Flow whose data is not
+  published to it (FL31). Nothing compared the two.
+- **Class:** KS-24 (a decided change, Terminal-only, applied to the Screener and Backtest registries and not to the alert
+  kinds), KS-23 (what can be alerted written in two places), KS-26 (a refusal for something the page offered).
+- **Solution:** those outputs `none`; `test_alert_output_kinds.py` (a Terminal-only output has no alert; the marker rule for
+  the indicators the worker reads); `apps/alert-worker/tests/dialog-contract.test.ts` (every offered output passes the
+  worker's identity check); ALERTS_RULES.md, INDICATOR_BETA_TO_LIVE.md.
+- **Status:** fixed on the branch (`2590b713e`, `ca348eb10`), not deployed; tested by its author only.
+- **Lesson:** a list that decides what a page offers is checked against the service that must serve it, by asking the
+  service, not by reading a third list.
+
+### M894 — Five edge-bff tests kept the shape before another execution's decided change (CP53 B lab tabs, M841's names-only lab build, CP56's guarded routes) (CI red on `main` `2ea6301c`, run `50134956671`; ERRORS M874, M852 part 3; fixed in `6f114db6b`, `2439340de`, `21e52fe31`, `9e5914c6b` on the branch, not deployed; tested by their author only)
+
+- **Symptom:** the proof builds ("alerts: the lab formula is not in the lab build"); the M260 walk twice ("add the family
+  v1 to FAMILY_SAMPLE"); the Screener browser test (the rail ends with Pattern Scan); the tab states ("pattern_scan" has no
+  teaser).
+- **Cause (verified):** each execution updated the tests it ran and left siblings that pin the same thing: M841 updated
+  `public-entries.test.mjs` and `test_3f_lab_pages.py`, not the proof test; CP56 updated `test_terminal_access.py`, not the
+  walk; CP53 B updated `test_backtest.py` and `test_radar.py`, not `test_screener.py`; the teaser rule predates CP53 B
+  (M852 part 3, left open). Every Backend tests run on `main` from `6e24ba60` to `0f5d9ee7` was cancelled by the next push
+  (M874), so none was seen until `2ea6301c`.
+- **Class:** KS-24, KS-29.
+- **Solution:** each test brought to its decision with the reason cited (items 1, 3-6 above); no expectation loosened:
+  the names-only lab build must now also carry no formula, the walk proves the worker-only routes call no terminal-api, the
+  teaser is still asked of every released tab.
+- **Status:** fixed on the branch, not deployed; tested by their author only (the whole folder: see above).
+- **Lesson:** a change that a test pins (a rail list, a route's family, a lab build's content, a capability per tab) runs
+  the whole edge-bff folder, not the tests named for it; a merge of two executions reads the full run (M874's lesson).
 
 ### M885 — Corporate Actions: the History panel's head broke onto two lines (found 2026-12-17 by FOLLOW-P's KNOWN SLOP probe, the user's UD436 B; fixed in `a1c6c13a5` on the branch, not deployed; tested by its author only)
 

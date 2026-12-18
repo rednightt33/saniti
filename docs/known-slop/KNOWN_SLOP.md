@@ -870,6 +870,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M890 | Broker inventory window: a CSS rule overrode the SVG text fill, every end badge's text grey | KS-06, KS-29 |
 | M891 | White text on the light palette colours of a line's end badge | KS-06 |
 | M892 | Live and asset checks read the removed Broker inventory window and panel classes | KS-24, KS-30 |
+| M893 | The alert dialog offered outputs the alert-worker cannot read, refused at Save | KS-24, KS-23, KS-26 |
+| M894 | Five edge-bff tests kept the shape before another execution's decided change | KS-24, KS-29 |
 | M895 | Corporate Actions: the Events table's last row cut inside its sideways scroller | KS-03, KS-05 |
 | M896 | Corporate Actions: Period ranges across two years ended in "…" | KS-01, KS-29 |
 | M897 | `shared/table-fit.ts` left a sideways scrollbar out of a list's frame | KS-03, KS-05 |
