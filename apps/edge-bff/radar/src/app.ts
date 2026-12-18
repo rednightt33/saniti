@@ -41,6 +41,20 @@ const ic = (n: string, c = 'ic ic-sm') => `<svg class="${c}"><use href="#i-${n}"
     (4 px here, classic or none elsewhere), so it is measured, not assumed. */
 const SCROLLBAR_DELAY_MS = 2000;
 /** the board's stock cards two to a column, the first above the second (option 10, the user 2026-11-29) */
+/** UD468 A (ERRORS M941; KNOWN SLOP KS-04; EXEC-RADAR-VIEW R-V1 for the board's rows): a box that scrolls sideways fades
+    at each side where more of it lies (`xs-r` more to the right, `xs-l` scrolled from the left; radar.css), none at the
+    scroll's end, read again on a scroll and on any change of the box's or its content's size (a resize, logos arriving).
+    `also`: boxes that show the same columns and scroll with it (the Candidates column heads copied under the stuck head) */
+export function sideCue(box: HTMLElement, also: () => (HTMLElement | null)[] = () => []) {
+  const cue = () => {
+    const right = box.scrollLeft + box.clientWidth < box.scrollWidth - 1, left = box.scrollLeft > 1;
+    for (const b of [box, ...also()]) if (b) { b.classList.toggle('xs-r', right); b.classList.toggle('xs-l', left) }
+  };
+  box.addEventListener('scroll', cue, { passive: true });
+  if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(cue); ro.observe(box); if (box.firstElementChild) ro.observe(box.firstElementChild) }
+  cue();
+  return cue;
+}
 const pairs = (cards: string[]) => { let out = ''; for (let i = 0; i < cards.length; i += 2) out += `<div class="kcol">${cards[i]}${cards[i + 1] ?? ''}</div>`; return out };
 function fitRows(kb: HTMLElement) {
   let most = 0;
@@ -258,8 +272,7 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
     const r = $('#rst'); if (r) r.onclick = () => { Object.assign(ST, { uni: 'all', gate: 'broad', lv: 1, show: 'all', q: '' }); renderRadar() };
     // EXEC-RADAR-VIEW R-V1 (UD86 "1A"): a filter is a row, its stock cards scroll sideways; a fade marks the side with more
     $$('.kl', kb).forEach(l => {
-      const cue = () => { l.classList.toggle('xs-r', l.scrollLeft + l.clientWidth < l.scrollWidth - 1); l.classList.toggle('xs-l', l.scrollLeft > 1) };
-      l.addEventListener('scroll', cue, { passive: true }); cue(); keepFocusClear(l);
+      sideCue(l); keepFocusClear(l);
       // the scrollbar shows once the pointer has rested on the row 2 s (the user 2026-11-28; radar.css .kl.sb)
       let t = 0; l.addEventListener('mouseenter', () => { clearTimeout(t); t = window.setTimeout(() => l.classList.add('sb'), SCROLLBAR_DELAY_MS) });
       l.addEventListener('mouseleave', () => { clearTimeout(t); l.classList.toggle('sb', false) });
@@ -379,6 +392,8 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
             box!.scrollLeft = wrap.scrollLeft; $$('th[data-k]', box!).forEach(x => x.setAttribute('tabindex', '-1')); wireSort(box!) };
           fill(); new ResizeObserver(fill).observe(wrap);
           wrap.addEventListener('scroll', () => { box!.scrollLeft = wrap.scrollLeft }, { passive: true });
+          // UD468 A (ERRORS M941): the table and its copied heads fade at the side where more columns are
+          sideCue(wrap, () => [box]);
         } else if (box) box.innerHTML = '';
         const th = tb?.querySelector('thead th') as HTMLElement | null, first = (th || $('#cg', view)) as HTMLElement | null;
         ch.classList.toggle('nosth', !tb);   // Cards: no copied column heads; the head's own bottom border is its edge (RD-12)
