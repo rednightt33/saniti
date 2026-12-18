@@ -121,8 +121,8 @@ brokers; 40% of the alerts compare the live price with a Flow line; a 4-CPU cont
 |---|---|---|
 | live reading (every ticker's live bar moved) | 6.4-7.5 s | 1.7-2.0 s |
 | reading where nothing changed | 0.58-0.63 s | 0.13-0.16 s |
-| first reading after a start | 34 s | 14-15 s |
-| evening publish (every Flow line again) | 40 s | 14-16 s |
+| first reading after a start | 34 s | 14-21 s |
+| evening publish (every Flow line again) | 40 s | 14-22 s |
 | heap held after a collection | 892-972 MB | 217-251 MB |
 | resident memory | 1,815-2,447 MB | 657-858 MB |
 
@@ -130,3 +130,10 @@ At 1,000 alerts: a live reading 0.26-0.30 s (before 0.83-1.09 s), resident memor
 is left of a live reading is mostly the indicators themselves on the whole history (the Terminal's own functions), and
 of the memory the published broker data (about 1.4 MB a ticker with a Flow alert in this market). The time grows with
 the length of the history and the memory with the tickers that have alerts; `/health` shows the real `last_cycle.ms`.
+
+The first reading after a start and the evening publish reading are outside `ALERT_CYCLE_BUDGET_MS` (it covers the live
+readings): at 10,000 alerts they take longer than `ALERT_EVAL_SECONDS` (the check round of 2026-12-18 measured 21 and
+22 s, findings r2 L-07 and E-03; the table's lower figures are the author's runs). The tick that falls inside them is
+skipped, so their firings come up to about 10 s after the cycle would have read them; each counts once in
+`slow_cycles`. Making them shorter (the Flow lines of a publish on more than one thread) is an item of `PLAN.md`, due when
+the active alerts of a site pass 3,000.

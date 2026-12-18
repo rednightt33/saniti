@@ -137,14 +137,23 @@ alert diberi tanda jam. Sebaliknya, menghapus alert **tidak** menghapus gambarny
 ## 5. Notifikasi
 
 - **Toast** di halaman EDGE yang terbuka (semua halaman, bukan hanya Terminal): tetap tampil sampai ditutup, paling
-  banyak tiga, sisanya "+N more" (kotak 10 mockup). Tombolnya: Open chart dan Log.
+  banyak tiga, sisanya "+N more" (kotak 10 mockup). Tombolnya: Open chart dan Log. Alert yang terbaca sampai 1 jam
+  sebelumnya (misalnya sesudah worker atau EDGE dimulai ulang) tetap tampil, dengan tanda terlambat; yang lebih tua dari
+  1 jam hanya masuk Log dan titik merah. Server dan browser memakai batas yang sama (pemeriksaan 18 Des, D-01). Log di
+  halaman Alerts dan panel kanan Terminal ikut diperbarui saat toast muncul, tanpa menunggu satu menit (P-03).
 - **Notifikasi browser**: hanya selama ada tab EDGE terbuka (keputusan 5A), dan muncul bila tab itu sedang tidak dilihat.
   Izinnya diminta dari browser (tombol Allow di Notification settings, atau saat menyimpan alert dengan pilihan browser).
 - **Bunyi**: Chime, Bell, atau Pop, dimainkan bersama toast atau notifikasi browser yang terkirim. Dibuat oleh browser
-  sendiri (tanpa file suara).
-- **Email**: lewat antrean email EDGE yang sama dengan kode masuk (Resend), dengan batas di bagian 6.
+  sendiri (tanpa file suara). Browser baru mengizinkan bunyi sesudah ada klik atau tombol keyboard di halaman, jadi EDGE
+  menyiapkannya pada klik pertama (D-05); tab yang dibuka lalu tidak pernah disentuh bisa tetap diam.
+- **Email**: lewat antrean email EDGE yang sama dengan kode masuk (Resend), dengan batas di bagian 6. Log menulis "sent"
+  saat email masuk antrean; bila email itu akhirnya gagal (sesudah 4 kali coba) atau alamatnya menolak email, Log berubah
+  menjadi "Email failed" atau "Email not sent: the address refuses mail" (D-06).
 - **Jadwal** (Notification settings): 24/7, Market hours (Senin–Jumat, jam bursa, waktu Jakarta), atau Custom (hari dan
   jam sendiri). Di luar jadwal alert **tetap diperiksa**, tetapi yang berbunyi hanya dicatat di Log sebagai **Muted**.
+  Jam jadwal dihitung per menit utuh: jadwal sampai 16:30 masih mencakup 16:30:59 (D-02). Alert Flow membaca data broker
+  yang terbit malam hari, jadi dengan jadwal Market hours bunyinya selalu Muted; aturannya menunggu keputusan user
+  (UD467).
 - **Titik merah** di tab Alerts (menu kiri) dan di ikon Alerts pada rel kanan Terminal selama ada bunyi yang belum dibaca.
 
 ## 6. Batas

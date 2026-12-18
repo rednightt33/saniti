@@ -9607,6 +9607,134 @@ in its staleness check.
 - **Lesson:** a new comparison of the price with a line reads the line the way the existing comparisons of that line do
   (its comparison lag), or says why not.
 
+### M951 — The alert engine: a week or month ending on a holiday was lost, an Above By on a Flow line repeated the day before's distance, an edited alert kept its old reading (found 2026-12-18 by check round agents_20261218-alerts-r2, E-01, P-01, E-04; fixed in `857c6a4c`, `dcfb1e71` and `25972daf`, on the branch; tested by its author only)
+
+- **Symptom:** E-01 (high): a 1W or 1M "Once per bar close" alert whose period's last weekday had no session (Fri 25 Dec
+  2026, Thu 31 Dec 2026) never fired: the running period's reading was kept until the next period's first bar, which dated
+  the old close at its last session, past the 24-hour catch-up window. P-01 (high): "Close Above By 60 FL43" read, on a
+  session whose Flow line was empty though the broker data was out and on every session after it, the distance of the
+  session before (fixture AAAA bar 131: 38.70 where close 1,611 minus the last line 1,537.30 is 73.70), so it neither moved
+  with the close nor fired. E-04 (low, suspected by the checker, verified by the session in the code): after an edit of an
+  alert's conditions, its interval or its trigger, the worker handed the state its old definition left in the very
+  exchange that brought the edit, and edge-bff saved it onto the edited alert (a cycle running across the edit recorded its
+  old reading onto the new definition too); after a worker restart the edited alert read on from the old `seen`.
+- **Root cause (verified):** E-01: `market.ts buildFrame` stamped a weekly or monthly frame with the files only, so the
+  reading kept for the running period never learnt the period had ended (`periodRows` closes it by the clock, ERRORS
+  T-02), and an earlier period was dated at its last session. P-01: `conditions.ts` carried the resolved series as a whole
+  (`carried(s)` for every series that reads Flow, ERRORS T-07), so a transform over a Flow line and the price repeated its
+  last result; the Flow series itself carried its value only onto the bars after the broker data. E-04: `Sites.exchange`
+  replaced the feed but kept the old definition's waiting state, `Sites.record` wrote by alert id whatever definition the
+  reading was of, and `save_states` and `apply` wrote states with no check of the alert's edit.
+- **General class:** a value carried, kept or saved under a key that leaves out what it depends on (the clock of a period,
+  the input a transform reads, the definition a state was read under; KS-20), and a guard on one path only (KS-24).
+- **Solution:** E-01: the frame's stamp says whether the newest period has ended (`:ended`/`:open`), and an earlier period
+  whose last weekday had no session is dated at its end (`periodEnd`); `tests/period.test.ts` (1W and 1M fire within a
+  reading of the period's end; a worker first reading Monday's bar still reads the week, in the Log as any bar read hours
+  late). P-01: the Flow series carries the latest published value onto every empty bar from its first value
+  (`flowmetrics.ts TickerFlow.carry`, set only by the alert worker, now for every frame that reads broker data), and
+  `conditions.ts` carries only a Flow series read as it is, never a transform's result; the Screener and the Backtest never
+  set the carry (the tripwire records the Screener core change; backtest-worker look-ahead, flow and version tests 50 pass,
+  conditions-unchanged 8 pass); `tests/conditions.test.ts` "r2 P-01" (gap in price and percent, pct_distance, the plain
+  line; fails on the old code). E-04: the worker drops an old definition's waiting state and the state of its waiting
+  firings when the feed changes the definition, and records a reading only onto the definition it read; edge-bff saves no
+  state onto an alert edited after the exchange began (`save_states`/`apply` `since`); `tests/loop.test.ts` "r2 E-04",
+  `tests/test_alerts.py` "r2 e04".
+- **Status:** fixed in `857c6a4c` (E-01), `dcfb1e71` (P-01), `25972daf` (E-04), on the branch; tested by its author only
+  (alert-worker 70 pass, edge-bff alert tests 28 pass).
+- **Lesson:** a reading kept between cycles is kept under everything it depends on, the clock included; a value carried
+  over a gap is carried at its source, before anything combines it.
+
+### M952 — The alert worker's speed and health: a hanging source stretched a cycle, a stall and an unreadable worker were never told, firings past 5,000 dropped silently (found 2026-12-18 by check round agents_20261218-alerts-r2, L-01 to L-07, E-02, E-03; fixed in `b24197cd`, on the branch, L-07 and E-03 stated in the README with an item in PLAN.md; tested by its author only)
+
+- **Symptom:** L-01 (high): a Redis that accepts the connection and never answers stretched one cycle to minutes (each
+  frame waited its own timeout). L-02 (high): a cycle that never ends was invisible: `/health` showed the last finished
+  cycle, and the watch read nothing wrong. L-03: a worker whose `/health` cannot be read was never told on Telegram. L-04:
+  no check that the live bars are fresh (a source that answers with old bars reads as healthy). L-05: a terminal-api that
+  fails was asked again on every cycle with no pause and no word. L-06 and E-02: past PENDING_MAX the oldest waiting
+  firings were dropped with no log or count, and edge-bff took 500 a page every 10 s (3,550 firings took six minutes).
+  L-07 and E-03 (low): at 10,000 alerts the first reading after a start (21 s) and the evening publish reading (22 s)
+  exceed the 15 s cycle, while the README said 14-16 s.
+- **Root cause (verified):** no pause between failing reads of a source (`market.ts`), no clock on a running cycle
+  (`loop.ts`), no event for an unreadable or stalled worker in the watch (`alert_health.py`), `PENDING_MAX` with no account
+  (`sites.ts`), one page per exchange (`alerts.py`); the README's figures were one machine's runs.
+- **General class:** a failure judged by the last success only (KS-39), and a limit without accounting (KS-29).
+- **Solution:** `SourceGate` (a pause of 15 s doubling to 120 s after a failed read, one log a minute) on the live source
+  and the files; `/health` carries `live_source`, `files_source` (failing, down until, the newest live bar), the running
+  cycle's age and the dropped firings; a watchdog ends the process when a cycle runs past `ALERT_CYCLE_HARD_MS` (Railway
+  restarts it); the watch sends `stalled`, `down` (three readings), `stale` (live bars older than 45 minutes in the
+  sessions) and `files` events, with their minutes, through telegram-monitor; the dropped firings are counted and logged,
+  and edge-bff asks again at once while the worker says `more` (up to 40 pages). L-07 and E-03: the README states the two
+  long readings and their effect (a tick skipped, firings up to about 10 s later, one `slow_cycles`); making them shorter
+  is the item ALERT-WORKER-LONG-READINGS of PLAN.md (trigger: a site's active alerts pass 3,000).
+- **Status:** fixed in `b24197cd`, on the branch; tested by its author only (alert-worker, `test_alert_health.py`,
+  `test_alerts.py`, `test_telegram_monitor.py`); L-07 and E-03: the README in this commit, the speed-up open (PLAN.md).
+- **Lesson:** a loop that reads outside sources says, in its health, how long its current turn has run and when each
+  source last answered.
+
+### M953 — Alert delivery: a late firing the server called sent showed nothing, a schedule's end minute muted the closing bar, firings after a restart were "no page", a queued email read as sent, sounds not unlocked (found 2026-12-18 by check round agents_20261218-alerts-r2, D-01, D-02, D-04, D-05, D-06; D-03 and D-07 asked as UD467 and UD468; fixed in `f7c6457d` and `19611c32`, on the branch; tested by its author only)
+
+- **Symptom:** D-01 (high): a firing read 10 to 60 minutes before it reached the stream (a worker restart, an edge-bff
+  outage) was marked sent and spent a "Once only" alert, but the shell showed no toast, no sound and no notification.
+  D-02: a Custom schedule ending 16:30 muted the daily closing bar read at 16:30:08. D-04 (suspected by the checker,
+  verified by the session in the code): after an edge-bff start the loop applied the worker's waiting firings before any
+  tab had reconnected, as "no_page", so an open tab never toasted them. D-05 (suspected): the sounds' AudioContext was made
+  only when a firing came, outside any click, so a browser could keep it silent. D-06: an alert email was "sent" when it
+  was queued; one that failed after its last try, or went to an address that refuses mail, still read "sent" in the Log.
+  D-03: a Flow alert under the Market hours schedule never notifies (its data comes in the evening). D-07: a browser-only
+  alert on a focused tab shows nothing but counts as sent.
+- **Root cause (verified):** D-01: two windows for one decision, the server's hour (`LOG_ONLY_SECONDS`, UD330 3A) and the
+  shell's 10 minutes (D2-08's fix). D-02: `in_schedule` compared the clock with seconds against a minute. D-04: the mark of
+  an open page is the process's own (`_pages_seen`), empty after a start. D-05: `play()` made and resumed the context in the
+  stream's handler only. D-06: no link from the outbox's end back to the firing. D-03 and D-07: the rules as decided (the
+  schedule judges every firing at its read time; a browser notice only when the tab is not looked at, UD332 5A) meet
+  cases the decisions did not name.
+- **General class:** one rule written in two places (KS-23); a state of one process judged as the site's (KS-27); a
+  status written before the outcome it names (KS-21).
+- **Solution:** D-01: the stream's row says `show` (`deliverable`, the window apply calls it sent by) and the shell shows
+  by it. D-02: the minute is judged whole (start and end minutes in), for Market hours too. D-04: the loop's first exchange
+  waits `PAGE_SEEN_SECONDS` after a start, the time the tabs take to reconnect and mark. D-05: the context is made and
+  resumed on the first click or key in EDGE, its pages' frames included. D-06: `mailer.ON_UNSENT` turns the firing's
+  email from "sent" to `email_failed`, `email_suppressed` or `email_expired` when its outbox row ends unsent (the alert
+  stays as apply left it, as D2-05 decided for an email that cannot go). D-03 and D-07: asked (UD467, UD468 in EXEC.md).
+- **Status:** D-01, D-02 and D-06 fixed in `f7c6457d`, D-04 and D-05 in `19611c32`, on the branch; tested by its author
+  only (`tests/test_alerts.py` r2 d01, d02, d04, d06; `tests/test_alerts_page.py` 4 pass in Chromium; D-05 has no headless
+  measure: Chromium starts audio contexts running); D-03 and D-07 open (the user's decisions).
+- **Lesson:** when the server decides whether something reached the person, the browser shows by the server's verdict,
+  not by a clock of its own.
+
+### M954 — The Alerts page and the Terminal panel: the Log kept rows that left its period, followed a firing a minute late, and hid that more fired (found 2026-12-18 by check round agents_20261218-alerts-r2, P-02, P-03, P-04, P-05; fixed in `f7c6457d`, on the branch, P-05 verified not a defect; tested by its author only)
+
+- **Symptom:** P-02: after 00:00 WIB a refresh of "Today" kept yesterday's rows (an empty page kept every old row); P-03:
+  a toast came at once while the Alerts page's Log, the Terminal panel's Log and badge and a once alert's status followed
+  up to 60 s later; P-04: the Terminal panel's Log listed the newest 200 firings of 30 days with no word that more fired;
+  P-05: an Above By stored in percent or price carries `length: 20`, a length its unit never reads.
+- **Root cause (verified):** P-02: P2-04's merge kept older rows by id only, never by the period's start; P-03: two 60 s
+  polls beside the stream, and no hand-off from the shell's firing to the page frames; P-04: P-02's count shown on the
+  page only. P-05: the shared grammar's binding fills the catalog's default length for every unit (the Screener's binding
+  gives the same arguments, probe 2026-12-18), and `transforms.ts argsRead` keeps it unread for the lookback and the cost.
+- **General class:** a fix on one path, its siblings left out (KS-24); a list redrawn without its period's rule (KS-11).
+- **Solution:** P-02: the server answers the period's start (`since`), and the page keeps an older row only inside it
+  (`model.ts olderKept`, tested). P-03: the shell posts each firing to its page frames; the Alerts page and the Terminal
+  panel read again at once (a menu or a window open: the minute's reading). P-04: the panel's foot says "Newest N of M ·
+  30 days" when more fired. P-05: no change (not a defect: one normalized form for the alert, the Screener and the
+  Backtest).
+- **Status:** fixed in `f7c6457d`, on the branch; tested by its author only (alerts vitest 13 pass, Terminal alertChoices
+  12 pass, typecheck); P-05 closed with the probe.
+- **Lesson:** a page that keeps rows across refreshes keeps the server's rule of which rows belong.
+
+### M955 — The alert dialog: focus after a repaint went to the first condition, an Above By's name carried the line's label twice (found 2026-12-18 by check round agents_20261218-alerts-r2, I-01, I-02; fixed in `afcf6a90`, on the branch; tested by its author only)
+
+- **Symptom:** I-01: with two conditions, a change in the second moved the focus to the same control of the first (both
+  carried the same `data-fk`); I-02: an Above By on an SMA was named "Close Above By 2% SMA · SMA", the mockup's name being
+  "Close Above By 2% SMA".
+- **Root cause (verified):** I-01: the focus key named the control, not its condition; I-02: the name joined the group's
+  label and the output's label for a one-line group.
+- **General class:** a view state re-keyed without its subject (KS-11); words of their own beside the shared ones (KS-07).
+- **Solution:** I-01: each condition's keys carry its number (`c<k>:`); I-02: `gapLineLabel` names the group and, only
+  when the group has more than one line, the line.
+- **Status:** fixed in `afcf6a90`, on the branch; tested by its author only (Terminal `alertChoices.test.ts` 12 pass).
+- **Lesson:** a focus or selection key is unique on the page, not in its component.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',
