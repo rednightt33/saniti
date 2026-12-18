@@ -3,7 +3,7 @@
    inverse; consolidation.ts: Triangle, Rectangle, Falling and Rising Wedge; cup.ts: Cup and Handle and its inverse; sideways.ts: the sideways channel's Resistance Breakout and Support Breakdown). Research stage: wired into no page or worker, the profile uncalibrated (config.ts). */
 import type { Bars } from '../../terminal/src/calc/indicators.ts';
 import type { PatternConfig } from './config.ts';
-import { ENGINE_VERSION, patternSignals as signalsOf, scan, type Detector } from './core.ts';
+import { patternSignals as signalsOf, scan, type Detector } from './core.ts';
 import { base } from './base.ts';
 import { consolidation } from './consolidation.ts';
 import { cup } from './cup.ts';
@@ -14,7 +14,6 @@ import { tightFlag } from './tightflag.ts';
 import { wave } from './wave.ts';
 import { PATTERN_TYPES, type PatternType, type ScanResult } from './types.ts';
 
-export { ENGINE_VERSION };
 const DETECTORS: Record<string, Detector> = { flag, tight_flag: tightFlag, reversal, consolidation, cup, base, wave, sideways };
 /** Scan one stock's bars of one timeframe for the profile's pattern families (core.ts `scan`). */
 export function scanPatterns(bars: Bars, config: PatternConfig): ScanResult {

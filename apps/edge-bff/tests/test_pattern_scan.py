@@ -4,11 +4,13 @@ CONTRACT.md sections 3-5) against a fake pattern-worker that is a real local HTT
 (the publication's xsection index the data versions are read from). It checks: the session, the tab's access (lab: the
 live site 404, a plan without the tab 403, the beta's admin through), CSRF on the scan, the checks by field; a Screen of
 the timeframes whose stored result is not of the newest data scanned at the worker one timeframe at a time and stored,
-then answered at once from the stored results without the worker; GET /stored; a worker still loading answered 202 and
-asked again; the worker's refusals relayed; the hourly scan (only the timeframes whose data changed, Strict only, on the
-exchange's days, once per data version with two instances, where the tab is served); the port's events (the patterns new
-since the previous scan, signed delivery, retry); the newest two results kept; the migration's grants. The fake's answers
-are small test documents, not market data."""
+then answered at once from the stored results without the worker; GET /stored, which never reaches the worker (PS-R12:
+opening the page wakes nothing, only a Screen does, and a Screen starts a sleeping worker through the wake transport); a
+worker still loading answered 202 and asked again; the worker's refusals relayed; the scheduled scans (PS-R13: at 11:00
+and 15:00 WIB on the exchange's days, every timeframe, Strict then Loose, only what is not of the newest data and engine,
+once per data version with two instances, a slot missed while edge-bff restarted run once at start and never twice, where
+the tab is served); the port's events (the patterns new since the previous scan, signed delivery, retry); the newest two
+results kept; the migration's grants. The fake's answers are small test documents, not market data."""
 import asyncio
 import dataclasses
 from datetime import datetime, timedelta, timezone
@@ -25,7 +27,9 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
-from app import pattern_scan, store as store_module
+import httpx
+
+from app import pattern_scan, store as store_module, wake
 from app.main import create_app
 from app.principal import switch_off_principal
 from conftest import FakeOrc
@@ -58,7 +62,7 @@ class FakeWorker:
     scan answers 202 while `running`, else 200 with the timeframe's result of the publication (`behind`: of the one before);
     `rows[tf]` its patterns; `ready` False answers 503 SCREENER_NOT_READY; `answers` replaces a route's answer."""
 
-    def __init__(self):
+    def __init__(self, port=0):
         self.lock, self.calls, self.answers, self.running, self.ready, self.behind = threading.Lock(), [], {}, False, True, None
         self.engine = 'cp-0.1.0'                                         # the engine version its results carry (CP60 B)
         self.state = publication()
@@ -131,7 +135,7 @@ class FakeWorker:
                 self.handle_one('POST')
 
         self.keys = {}
-        self.server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        self.server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
         self.url = f'http://127.0.0.1:{self.server.server_address[1]}'
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
@@ -145,6 +149,10 @@ class FakeWorker:
 
     def scans(self, path_prefix='/v1/patterns'):
         return [c for c in self.calls if c['path'].startswith(path_prefix)]
+
+    def reached(self):
+        """The calls that reached the worker (any route of it, /ready and /health included), not terminal-api's /state."""
+        return [c for c in self.calls if not c['path'].startswith('/api/terminal/')]
 
     def close(self):
         self.server.shutdown()
@@ -173,7 +181,6 @@ def worker():
 
 @pytest.fixture(autouse=True)
 def clean(database):
-    pattern_scan.WARMER.last.clear()                 # each test opens the page afresh (one wake a minute)
     with psycopg.connect(database, autocommit=True) as c:
         c.execute('TRUNCATE edge_bff.pattern_scan_results, edge_bff.pattern_scan_events RESTART IDENTITY')
     yield
@@ -284,40 +291,58 @@ def test_no_private_value_or_internal_address_of_terminal_apis_state_reaches_a_p
     assert [r.request.url.path for r in seen if planted in r.text or 'railway.internal' in r.text] == []
 
 
-def ready_calls(worker, count=1, within=3.0):
-    """The worker's GET /ready calls once there are `count` of them, waited for up to `within` seconds (the wake runs in
-    the background)."""
-    end = time.monotonic() + within
-    while True:
-        got = [x for x in worker.calls if x['path'] == '/ready']
-        if len(got) >= count or time.monotonic() > end:
-            return got
-        time.sleep(0.02)
+def test_opening_the_page_never_reaches_the_worker_only_a_screen_does(app, worker):
+    """PS-R12 (the user 2026-12-18: "visiting the pattern scan page harusnya tidak membangunkan worker. hanya melakukan klik
+    screen now (1) yang akan membangunkan dan menjalankan screen"): GET /stored, the page's first request, reads PostgreSQL
+    and terminal-api's /state only, never the worker (no /ready, no scan, not in the background either); a Screen of data
+    not yet scanned reaches it; a Screen of data already scanned is answered from storage without it (CP72 (c), option 1)."""
+    c, path = app, '/api/pattern-scan/v1/stored?timeframes=1D,4h&profile=strict'
+    for _ in range(3):
+        r = c.get(path)
+        assert r.status_code == 200 and r.json()['state'] == 'none'
+    time.sleep(0.3)                                      # a wake sent in the background would have reached the worker by now
+    assert worker.reached() == [], 'opening the page wakes nothing'
+    screen = {'timeframes': ['1D', '4h'], 'profile': 'strict'}
+    assert c.post('/api/pattern-scan/v1/scan', headers=c.h, json=screen).status_code == 200
+    assert [(x['method'], x['path']) for x in worker.reached()] == [('POST', '/v1/patterns')] * 2, 'the Screen asks the worker'
+    n = len(worker.reached())
+    r = c.get(path)
+    assert r.status_code == 200 and r.json()['state'] == 'done' and r.json()['stored']['4h']['fresh'] is True
+    assert c.post('/api/pattern-scan/v1/scan', headers=c.h, json=screen).status_code == 200
+    time.sleep(0.3)
+    assert len(worker.reached()) == n, 'the stored results answer the page and a Screen of the same data'
+    assert not hasattr(pattern_scan, 'WARMER') and not hasattr(pattern_scan.PatternScan, 'warm')
 
 
-def test_opening_the_page_wakes_the_worker_in_the_background_once_a_minute_and_a_failed_wake_never_reaches_the_page(app, worker):
-    """The user 2026-12-18 ("Pattern Scan saja"): the page's first request (GET /stored) wakes the worker (UD203's rule),
-    so a screen that needs the worker does not wait for the worker's start."""
-    c, path = app, '/api/pattern-scan/v1/stored?timeframes=1D&profile=strict'
-    first = c.get(path)
-    assert first.status_code == 200 and first.json()['state'] == 'none'
-    (sent,) = ready_calls(worker)
-    assert sent['method'] == 'GET' and 'x-pattern-worker-key' not in sent['headers']        # /ready takes no key
-    assert worker.scans() == []                                                           # a wake, not a scan
-    assert c.get(path).json() == first.json()
-    time.sleep(0.2)
-    assert len(ready_calls(worker, 2, 0)) == 1                                                 # within the minute: none
-    # a worker still loading (503) or gone: the page's answer is the same, the wake only logged
-    pattern_scan.WARMER.last.clear()
-    worker.ready = False
-    assert c.get(path).json() == first.json()
-    assert len(ready_calls(worker, 2)) == 2
-    # the scan does not wake it: it asks the worker itself
-    pattern_scan.WARMER.last.clear()
-    worker.ready = True
-    c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'})
-    time.sleep(0.2)
-    assert len(ready_calls(worker, 3, 0)) == 2
+def test_a_screen_starts_a_sleeping_worker_through_the_wake_transport(settings, store, worker, monkeypatch):
+    """PS-R12: the Screen is what wakes the worker. A sleeping worker (Railway Serverless) refuses the connection; the
+    client's wake transport (app/wake.py async_transport, used by the worker client of app/screener.py) probes its /health
+    until it answers, then sends the Screen's call once more. Here the worker starts listening half a second after the
+    Screen (the wait between probes shortened)."""
+    import socket
+    with socket.socket() as probe:
+        probe.bind(('127.0.0.1', 0))
+        port = probe.getsockname()[1]
+    monkeypatch.setattr(wake, 'async_transport', lambda service, **kw: wake.AsyncWakeTransport(
+        httpx.AsyncHTTPTransport(**kw), service, delays=(0.2,) * 15))
+    started = []
+    timer = threading.Timer(0.5, lambda: started.append(FakeWorker(port=port)))
+    timer.start()
+    site = dataclasses.replace(with_worker(settings, worker), pattern_worker_url=f'http://127.0.0.1:{port}')
+    try:
+        with TestClient(create_app(site, store, FakeOrc())) as c:
+            h = login(c)
+            r = c.post('/api/pattern-scan/v1/scan', headers=h, json={'timeframes': ['1D'], 'profile': 'strict'})
+            assert r.status_code == 200, r.text
+            assert r.json()['result']['timeframes']['1D']['data_version'] == pattern_scan.data_version('1D', PRICE, None)
+            (woken,) = started
+            paths = [(x['method'], x['path']) for x in woken.calls]
+            assert ('GET', '/health') in paths and paths[-1] == ('POST', '/v1/patterns'), paths
+            assert worker.reached() == [], 'the awake fake served terminal-api only'
+    finally:
+        timer.join()
+        for w in started:
+            w.close()
 
 
 def test_stored_answers_the_newest_stored_results_as_they_are_with_their_freshness(app, worker):
@@ -455,7 +480,6 @@ def test_without_a_worker_the_scan_is_switched_off_and_the_stored_results_stay_r
             if want == 503:
                 assert r.json() == {'error': {'code': 'PATTERN_SCAN_DISABLED', 'message': pattern_scan.MESSAGES['PATTERN_SCAN_DISABLED']}}
         assert c.app.state.pattern_scan.start_loop() is None, 'no loop without a worker'
-        assert c.app.state.pattern_scan.warm() is False, 'nothing to wake without a worker'
         # a result stored by the beta's scan is read here, and answers a screen of the same data without any worker
         result = worker.result('1D', 'strict')
         gz = gzip.compress(json.dumps(result).encode())
@@ -471,7 +495,7 @@ def test_without_a_worker_the_scan_is_switched_off_and_the_stored_results_stay_r
 
 def test_the_tab_is_lab_the_live_site_has_no_route_and_no_loop(settings, store, worker):
     """pattern_scan is lab in catalog/releases.json: the live site answers 404 to everyone, the admin included, and runs
-    no hourly scan (the tab is served there to nobody)."""
+    no scheduled scan (the tab is served there to nobody)."""
     site = with_worker(live_of(settings), worker)
     with TestClient(create_app(site, store, FakeOrc())) as c:
         assert c.app.state.pattern_scan.served() is False and c.app.state.pattern_scan.start_loop() is None
@@ -505,10 +529,22 @@ def test_on_the_beta_a_plan_without_the_tab_is_refused_and_the_admin_reaches_it(
             assert r.status_code in (200, 202) or (r.status_code == 404 and '/scan/' in path), (path, r.status_code, r.text)
 
 
-# ---- the hourly scan (CP56 (b)) --------------------------------------------------------------------------------------
+# ---- the scheduled scans (PS-R13; CP56 (b)) ---------------------------------------------------------------------------
 
-WEEKDAY = datetime(2026, 12, 17, 10, 0, tzinfo=pattern_scan.WIB)       # a Thursday
-SATURDAY = datetime(2026, 12, 19, 10, 0, tzinfo=pattern_scan.WIB)
+def at(day, hour, minute=0, second=30):
+    """A moment of December 2026 in WIB (the 14th is a Monday; the 19th a Saturday). Every one is before the database's own
+    clock, which writes claimed_at, so a row written in a test is claimed after every slot here (ran_at moves it back)."""
+    return datetime(2026, 12, day, hour, minute, second, tzinfo=pattern_scan.WIB)
+
+
+def ran_at(database, when):
+    """Every row as if it had been claimed or marked at `when` (a slot's run), so a later slot finds it handled before it."""
+    with psycopg.connect(database, autocommit=True) as c:
+        c.execute('UPDATE edge_bff.pattern_scan_results SET claimed_at = %s', (when,))
+
+
+def posts(worker, since=0):
+    return [x['body'] for x in worker.scans()[since:] if x['method'] == 'POST']
 
 
 def scans_of(settings, store, worker, **over):
@@ -517,38 +553,163 @@ def scans_of(settings, store, worker, **over):
     return s
 
 
-def test_the_hourly_scan_scans_only_the_timeframes_whose_data_changed_strict_only_on_the_exchange_days(settings, store, worker, database, monkeypatch):
+def test_the_schedule_is_11_and_15_wib_on_exchange_days_and_a_slot_of_an_earlier_day_is_never_due():
+    """PS-R13, CP72 (a) (the user 2026-12-18: "setiap jam 11 dan setiap jam 3", "yes"): the slot due is the latest of
+    11:00 and 15:00 WIB that has passed today, Monday to Friday; none before 11:00 (yesterday's 15:00 is not caught up) and
+    none on a weekend."""
+    assert pattern_scan.SCHEDULE_WIB == ('11:00', '15:00')
+    due = pattern_scan.due_slot
+    assert due(at(17, 10, 59, 59)) is None
+    assert due(at(17, 11, 0, 0)) == at(17, 11, 0, 0) and due(at(17, 14, 59)) == at(17, 11, 0, 0)
+    assert due(at(17, 15, 0, 0)) == at(17, 15, 0, 0) and due(at(17, 23, 59)) == at(17, 15, 0, 0)
+    assert due(at(19, 12)) is None and due(at(20, 16)) is None, 'Saturday, Sunday'
+    assert due(at(21, 9)) is None, "Monday before 11:00: Friday's 15:00 is not due"
+    assert due(datetime(2026, 12, 17, 4, 0, tzinfo=timezone.utc)) == at(17, 11, 0, 0), 'the WIB clock decides'
+
+
+def test_the_scheduled_scan_scans_every_timeframe_strict_then_loose_only_what_changed_and_only_at_its_times(settings, store, worker, database, monkeypatch):
+    """PS-R13 (the user 2026-12-18: "Scan juga bukan dilakukan per jam, tapi dilakukan setiap jam 11 dan setiap jam 3");
+    CP72 (b) "seluruh", confirmed "yes": every timeframe the publication serves, Strict and Loose (Strict first); a
+    (timeframe, profile) whose newest result is of the newest data and engine is not asked of the worker, so a slot whose
+    data did not change wakes nothing (an exchange holiday)."""
     monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.01)
 
     async def go():
         s = scans_of(settings, store, worker)
         try:
-            assert await s.hourly(SATURDAY) == {'skipped': 'not_an_exchange_day'}
-            assert worker.calls == [], 'neither terminal-api nor the worker on a weekend'
+            assert await s.scheduled(at(19, 11, 30)) == {'skipped': 'not_an_exchange_day'}
+            assert await s.scheduled(at(16, 10, 59)) == {'skipped': 'outside_schedule'}
+            assert worker.calls == [], 'neither terminal-api nor the worker outside the schedule'
             worker.running = True
             threading.Timer(0.3, lambda: setattr(worker, 'running', False)).start()
-            assert await s.hourly(WEEKDAY) == {'scanned': ['1D', '4h'], 'failed': []}
-            assert sorted(x['body']['timeframes'][0] for x in worker.scans() if x['method'] == 'POST') == ['1D', '4h']
-            assert {x['body']['profile'] for x in worker.scans() if x['method'] == 'POST'} == {'strict'}
-            assert rows_of(database, "SELECT timeframe, source, state FROM edge_bff.pattern_scan_results ORDER BY timeframe") == \
-                [('1D', 'hourly', 'done'), ('4h', 'hourly', 'done')]
-            # nothing changed: terminal-api is read, the worker is not asked
+            assert await s.scheduled(at(16, 11)) == {'slot': '2026-12-16 11:00', 'failed': [],
+                                                      'scanned': ['1D/strict', '4h/strict', '1D/loose', '4h/loose']}
+            assert [p['profile'] for p in posts(worker)] == ['strict', 'strict', 'loose', 'loose'], 'Strict first'
+            assert sorted((p['timeframes'][0], p['profile']) for p in posts(worker)) == [('1D', 'loose'), ('1D', 'strict'), ('4h', 'loose'), ('4h', 'strict')]
+            assert rows_of(database, "SELECT timeframe, profile, source, state FROM edge_bff.pattern_scan_results ORDER BY timeframe, profile") == \
+                [('1D', 'loose', 'hourly', 'done'), ('1D', 'strict', 'hourly', 'done'), ('4h', 'loose', 'hourly', 'done'), ('4h', 'strict', 'hourly', 'done')]
+            # the same slot again (a restart, another instance): handled, read from the table; the worker not asked
             n = len(worker.scans())
-            assert await s.hourly(WEEKDAY) == {'scanned': [], 'failed': []}
+            assert await s.scheduled(at(16, 11, 40)) == {'slot': '2026-12-16 11:00', 'scanned': [], 'failed': [],
+                                                          'already': ['1D/strict', '4h/strict', '1D/loose', '4h/loose']}
+            # the next slot with nothing changed: terminal-api is read, the worker is not asked
+            ran_at(database, at(16, 11, 1))
+            assert await s.scheduled(at(16, 15)) == {'slot': '2026-12-16 15:00', 'scanned': [], 'failed': []}
             assert len(worker.scans()) == n and worker.calls[-1]['path'] == '/api/terminal/v1/state'
-            # a new 1h file: only 1h
+            # a new 1h file: only 1h, both profiles
+            ran_at(database, at(16, 15, 1))
             worker.state = publication(h1=H1, finished='2026-10-27T15:03:23Z')
-            assert await s.hourly(WEEKDAY) == {'scanned': ['1h'], 'failed': []}
-            assert [x['body'] for x in worker.scans()[n:] if x['method'] == 'POST'] == [{'timeframes': ['1h'], 'profile': 'strict'}]
+            assert await s.scheduled(at(17, 11)) == {'slot': '2026-12-17 11:00', 'scanned': ['1h/strict', '1h/loose'], 'failed': []}
+            assert posts(worker, n) == [{'timeframes': ['1h'], 'profile': 'strict'}, {'timeframes': ['1h'], 'profile': 'loose'}]
         finally:
             await s.aclose()
     run(go())
 
 
-def test_15m_is_a_timeframe_of_the_scan_and_the_hourly_scan(app, settings, store, worker, database, monkeypatch):
-    """EXEC-CHART-PATTERNS PS-R3, CP63 (the user 2026-12-18: "15"; decided: the worker loads intraday-15m, the hourly scan
-    scans 15m too): a publication with an intraday-15m file serves 15m; a Screen of it is the worker's 15m scan, stored
-    (migration 20261218_020); /stored takes it; the hourly scan scans it when its file changes."""
+def test_a_slot_missed_while_edge_bff_restarted_runs_once_at_start_and_a_restart_never_runs_a_slot_twice(settings, store, worker, database, monkeypatch):
+    """PS-R13, the missed-run rule: the loop that starts after a slot runs it once; whether a (timeframe, profile) was run
+    for the slot is read from the table (a result claimed or marked since the slot began, or a live claim), never from the
+    process, so a restart after the slot ran asks the worker nothing, even when the data changed after the slot (that data
+    is the next slot's), also when the slot found every result fresh (each one marked for it)."""
+    monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.01)
+    worker.state = publication(h4=None)                  # 1D only: (1D, strict) and (1D, loose)
+
+    async def go():
+        s, clock = scans_of(settings, store, worker), [at(16, 10, 30)]
+
+        async def start_and_tick():
+            loop = pattern_scan.PatternScanLoop(s, clock=lambda: clock[0])   # a process that has just started
+            task = await loop.once()
+            if task is not None:
+                await task
+            return loop
+        try:
+            assert (await start_and_tick()).task is None and worker.calls == [], 'before 11:00: nothing'
+            # edge-bff restarted over 11:00: the loop that starts at 11:20 runs the missed slot once
+            clock[0] = at(16, 11, 20)
+            loop = await start_and_tick()
+            assert sorted((p['timeframes'][0], p['profile']) for p in posts(worker)) == [('1D', 'loose'), ('1D', 'strict')]
+            n = len(worker.scans())
+            clock[0] = at(16, 11, 25)
+            assert await loop.once() is loop.task and len(worker.scans()) == n, 'the next tick of the same slot: nothing'
+            # new data after the slot, and edge-bff restarts again: the slot is not run twice, the new data waits for 15:00
+            worker.state = publication(price='7' * 64, h4=None, finished='2026-10-28T13:03:23Z')
+            s.state_at = -1e18
+            clock[0] = at(16, 11, 40)
+            await start_and_tick()
+            assert len(worker.scans()) == n, 'handled since 11:00, read from the table'
+            # 15:00: the new data, once
+            ran_at(database, at(16, 11, 21))
+            clock[0] = at(16, 15, 0, 20)
+            await start_and_tick()
+            assert len(posts(worker, n)) == 2
+            n = len(worker.scans())
+            # the next slot finds every result fresh: each one marked for the slot, the worker not asked; new data at 11:30
+            # and a restart at 11:40 do not scan it either
+            ran_at(database, at(16, 15, 1))
+            clock[0] = at(17, 11, 0, 20)
+            await start_and_tick()
+            assert len(worker.scans()) == n
+            worker.state = publication(price='8' * 64, h4=None, finished='2026-10-29T13:03:23Z')
+            s.state_at = -1e18
+            clock[0] = at(17, 11, 40)
+            await start_and_tick()
+            assert len(worker.scans()) == n, 'the slot found them fresh and marked them'
+        finally:
+            await s.aclose()
+    run(go())
+
+
+def test_the_loop_runs_each_slot_once_in_a_task_of_its_own_while_the_port_keeps_its_tick():
+    """The slot's scan runs in a task of its own, so the port's delivery goes on every tick while it runs (a run of
+    both profiles can take many minutes); one slot's run at a time; a stopped loop stops a running one."""
+    class Scans:
+        settings = dataclasses.make_dataclass('S', [('site', str)])('beta')
+
+        def __init__(self):
+            self.delivered, self.runs, self.gate = 0, [], asyncio.Event()
+
+        async def deliver(self):
+            self.delivered += 1
+
+        async def scheduled(self, now):
+            self.runs.append(now)
+            await self.gate.wait()
+            return {'slot': pattern_scan.due_slot(now).strftime('%Y-%m-%d %H:%M'), 'scanned': [], 'failed': []}
+
+    async def go():
+        scans, clock = Scans(), [at(16, 10, 59)]
+        loop = pattern_scan.PatternScanLoop(scans, clock=lambda: clock[0])
+        assert await loop.once() is None and scans.runs == []
+        clock[0] = at(16, 11, 0, 5)
+        first = await loop.once()
+        await asyncio.sleep(0)
+        assert scans.runs == [at(16, 11, 0, 5)] and not first.done()
+        clock[0] = at(16, 15, 0, 5)                       # the 11:00 run still going at 15:00: one run at a time
+        assert await loop.once() is first and len(scans.runs) == 1 and scans.delivered == 3
+        scans.gate.set()
+        await first
+        second = await loop.once()                        # the 15:00 slot now
+        await second
+        assert scans.runs == [at(16, 11, 0, 5), at(16, 15, 0, 5)] and scans.delivered == 4
+        assert await loop.once() is second and len(scans.runs) == 2
+        # a shutdown stops a running slot's scan with the loop
+        scans.gate.clear()
+        clock[0] = at(17, 11, 0, 5)
+        runner = asyncio.create_task(loop.run())
+        await asyncio.sleep(0.05)
+        assert len(scans.runs) == 3 and not loop.task.done()
+        loop.stop()
+        runner.cancel()
+        await asyncio.gather(runner, return_exceptions=True)
+        assert loop.task.cancelled()
+    run(go())
+
+
+def test_15m_is_a_timeframe_of_the_scan_and_the_scheduled_scans(app, settings, store, worker, database, monkeypatch):
+    """EXEC-CHART-PATTERNS PS-R3, CP63 (the user 2026-12-18: "15"; decided: the worker loads intraday-15m, the scheduled
+    scans scan 15m too): a publication with an intraday-15m file serves 15m; a Screen of it is the worker's 15m scan,
+    stored (migration 20261218_020); /stored takes it; the scheduled scan scans it when its file changes."""
     monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.01)
     c = app
     worker.state = publication(h1=H1, m15=M15)
@@ -562,24 +723,27 @@ def test_15m_is_a_timeframe_of_the_scan_and_the_hourly_scan(app, settings, store
     assert rows_of(database, "SELECT timeframe FROM edge_bff.pattern_scan_events WHERE timeframe='15m'") == [('15m',)]
     stored = c.get('/api/pattern-scan/v1/stored?timeframes=15m&profile=strict')
     assert stored.status_code == 200 and stored.json()['stored']['15m']['fresh'] is True
-    # the hourly scan: 1D and 4h first stored here, 1h and 15m by the Screen; a new 15m file: only 15m again
+    # the scheduled scan: 1h and 15m Strict stored by the Screen within the slot (handled), the rest scanned; a new 15m file:
+    # only 15m again, at the next slot
 
     async def go():
         s = scans_of(settings, store, worker)
         try:
-            assert await s.hourly(WEEKDAY) == {'scanned': ['1D', '4h'], 'failed': []}
+            assert await s.scheduled(at(16, 11)) == {'slot': '2026-12-16 11:00', 'failed': [], 'already': ['1h/strict', '15m/strict'],
+                                                      'scanned': ['1D/strict', '4h/strict', '1D/loose', '4h/loose', '1h/loose', '15m/loose']}
             n = len(worker.scans())
+            ran_at(database, at(16, 11, 1))
             worker.state = publication(h1=H1, m15='9' * 64, finished='2026-10-27T15:48:00Z')
-            assert await s.hourly(WEEKDAY) == {'scanned': ['15m'], 'failed': []}
-            assert [x['body'] for x in worker.scans()[n:] if x['method'] == 'POST'] == [{'timeframes': ['15m'], 'profile': 'strict'}]
+            assert await s.scheduled(at(16, 15)) == {'slot': '2026-12-16 15:00', 'scanned': ['15m/strict', '15m/loose'], 'failed': []}
+            assert posts(worker, n) == [{'timeframes': ['15m'], 'profile': 'strict'}, {'timeframes': ['15m'], 'profile': 'loose'}]
         finally:
             await s.aclose()
     run(go())
 
 
-def test_before_the_15m_migration_the_hourly_scan_leaves_15m_out_and_scans_the_others(settings, store, worker, database, monkeypatch):
+def test_before_the_15m_migration_the_scheduled_scan_leaves_15m_out_and_scans_the_others(settings, store, worker, database, monkeypatch):
     """Migration 20261218_020 widens the tables' timeframe CHECK; until it is applied a 15m claim is refused by the database
-    (CheckViolation): the hourly scan logs pattern_scan_timeframe_not_storable and scans every other timeframe."""
+    (CheckViolation): the scheduled scan logs pattern_scan_timeframe_not_storable and scans every other timeframe."""
     monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.01)
     claim = pattern_scan.PatternStore.claim
 
@@ -593,7 +757,8 @@ def test_before_the_15m_migration_the_hourly_scan_leaves_15m_out_and_scans_the_o
     async def go():
         s = scans_of(settings, store, worker)
         try:
-            assert await s.hourly(WEEKDAY) == {'scanned': ['1D', '4h', '1h'], 'failed': [], 'not_storable': ['15m']}
+            assert await s.scheduled(at(16, 11)) == {'slot': '2026-12-16 11:00', 'failed': [], 'not_storable': ['15m'],
+                                                      'scanned': ['1D/strict', '4h/strict', '1h/strict', '1D/loose', '4h/loose', '1h/loose']}
         finally:
             await s.aclose()
     run(go())
@@ -602,24 +767,33 @@ def test_before_the_15m_migration_the_hourly_scan_leaves_15m_out_and_scans_the_o
 def test_a_new_engine_makes_the_stored_results_of_the_old_one_stale_and_they_are_scanned_again(settings, store, worker, database, monkeypatch):
     """CP60 B (the user 2026-12-17: "Setuju CP58 sampai CP61"): a stored result counts as fresh only while its data and its
     engine are the newest; the engine the worker reported last decides, so the first scan after a new engine (here a new 1h
-    file) makes the other timeframes' results stale, and the same hourly run scans them again on the same data."""
+    file) makes the other results stale, and the same scheduled run scans them again on the same data (Loose at once, after
+    the Strict scan reported it; Strict in the run's second look)."""
     monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.01)
 
     async def go():
         s = scans_of(settings, store, worker)
         try:
-            assert await s.hourly(WEEKDAY) == {'scanned': ['1D', '4h'], 'failed': []}
+            assert (await s.scheduled(at(16, 11)))['scanned'] == ['1D/strict', '4h/strict', '1D/loose', '4h/loose']
             n = len(worker.scans())
             worker.engine = 'cp-0.2.0'
-            assert await s.hourly(WEEKDAY) == {'scanned': [], 'failed': []}, 'the engine is learnt from a scan, not guessed'
+            ran_at(database, at(16, 11, 1))
+            assert await s.scheduled(at(16, 15)) == {'slot': '2026-12-16 15:00', 'scanned': [], 'failed': []}, \
+                'the engine is learnt from a scan, not guessed'
+            ran_at(database, at(16, 15, 1))
             worker.state = publication(h1=H1, finished='2026-10-27T15:03:23Z')
-            got = await s.hourly(WEEKDAY)
-            assert got['failed'] == [] and sorted(got['scanned']) == ['1D', '1h', '4h']
-            assert sorted(x['body']['timeframes'][0] for x in worker.scans()[n:] if x['method'] == 'POST') == ['1D', '1h', '4h']
+            got = await s.scheduled(at(17, 11))
+            assert got['failed'] == [] and got['scanned'] == ['1h/strict', '1D/loose', '4h/loose', '1h/loose', '1D/strict', '4h/strict']
+            assert sorted((p['timeframes'][0], p['profile']) for p in posts(worker, n)) == \
+                sorted((tf, p) for tf in ('1D', '4h', '1h') for p in ('strict', 'loose'))
             # one finished row per data version and engine: the 1D and 4h data are scanned twice, once by each engine
-            assert rows_of(database, """SELECT timeframe, engine FROM edge_bff.pattern_scan_results WHERE state='done'
-                ORDER BY timeframe, result_id""") == [('1D', 'cp-0.1.0'), ('1D', 'cp-0.2.0'), ('1h', 'cp-0.2.0'), ('4h', 'cp-0.1.0'), ('4h', 'cp-0.2.0')]
-            assert await s.hourly(WEEKDAY) == {'scanned': [], 'failed': []}
+            assert rows_of(database, """SELECT timeframe, profile, engine FROM edge_bff.pattern_scan_results WHERE state='done'
+                ORDER BY timeframe, profile, result_id""") == [
+                ('1D', 'loose', 'cp-0.1.0'), ('1D', 'loose', 'cp-0.2.0'), ('1D', 'strict', 'cp-0.1.0'), ('1D', 'strict', 'cp-0.2.0'),
+                ('1h', 'loose', 'cp-0.2.0'), ('1h', 'strict', 'cp-0.2.0'),
+                ('4h', 'loose', 'cp-0.1.0'), ('4h', 'loose', 'cp-0.2.0'), ('4h', 'strict', 'cp-0.1.0'), ('4h', 'strict', 'cp-0.2.0')]
+            ran_at(database, at(17, 11, 1))
+            assert await s.scheduled(at(17, 15)) == {'slot': '2026-12-17 15:00', 'scanned': [], 'failed': []}
         finally:
             await s.aclose()
     run(go())
@@ -642,7 +816,7 @@ def test_a_screen_answers_from_a_stored_result_only_of_the_engine_the_worker_rep
     assert len(worker.scans()) > asked, 'the 1D result of the old engine is stale'
 
 
-def test_the_hourly_scan_runs_once_per_data_version_across_instances_and_takes_over_a_stale_claim(settings, store, worker, database, monkeypatch):
+def test_a_scheduled_scan_runs_once_per_data_version_across_instances_and_takes_over_a_stale_claim(settings, store, worker, database, monkeypatch):
     monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.01)
     worker.state = publication(h4=None)
     version = pattern_scan.data_version('1D', PRICE, None)
@@ -650,31 +824,35 @@ def test_the_hourly_scan_runs_once_per_data_version_across_instances_and_takes_o
     async def go():
         beta, live = scans_of(settings, store, worker), scans_of(settings, store, worker, site='live')
         try:
-            # another instance holds a fresh claim: this one scans nothing
+            # another instance holds a fresh claim of Strict: this one leaves it and scans Loose
             assert beta.results.claim('1D', 'strict', version, 'hourly') is not None
-            assert await live.hourly(WEEKDAY) == {'scanned': [], 'failed': []} and worker.scans() == []
-            # a claim no result followed for CLAIM_STALE_MINUTES is taken over
-            db(store, "UPDATE edge_bff.pattern_scan_results SET claimed_at = now() - interval '31 minutes'")
-            assert await live.hourly(WEEKDAY) == {'scanned': ['1D'], 'failed': []}
-            assert rows_of(database, 'SELECT site, state FROM edge_bff.pattern_scan_results') == [('live', 'done')]
-            # both at once on a new version: one scan, one stored result, one event
+            assert await live.scheduled(at(16, 11)) == {'slot': '2026-12-16 11:00', 'scanned': ['1D/loose'], 'failed': [], 'already': ['1D/strict']}
+            assert posts(worker) == [{'timeframes': ['1D'], 'profile': 'loose'}]
+            # a claim no result followed for CLAIM_STALE_MINUTES (its instance stopped) is taken over within the slot
+            db(store, "UPDATE edge_bff.pattern_scan_results SET claimed_at = now() - interval '31 minutes' WHERE state = 'running'")
+            assert await live.scheduled(at(16, 11, 40)) == {'slot': '2026-12-16 11:00', 'scanned': ['1D/strict'], 'failed': [], 'already': ['1D/loose']}
+            assert rows_of(database, 'SELECT profile, site, state FROM edge_bff.pattern_scan_results ORDER BY profile') == [('loose', 'live', 'done'), ('strict', 'live', 'done')]
+            # both at once at the next slot on a new version: one scan per profile, one stored result, one event each
+            ran_at(database, at(16, 11, 41))
             worker.state = publication(price='9' * 64, h4=None, finished='2026-10-28T13:03:23Z')
             worker.running = True
             threading.Timer(0.3, lambda: setattr(worker, 'running', False)).start()
-            n = len([x for x in worker.scans() if x['method'] == 'POST'])
-            a, b = await asyncio.gather(beta.hourly(WEEKDAY), live.hourly(WEEKDAY))
-            assert sorted(a['scanned'] + b['scanned']) == ['1D']
-            assert len([x for x in worker.scans() if x['method'] == 'POST']) == n + 1, 'one scan for the new version'
-            assert rows_of(database, 'SELECT count(*) FROM edge_bff.pattern_scan_events')[0][0] == 2
-            assert rows_of(database, "SELECT count(*) FROM edge_bff.pattern_scan_results WHERE data_version = %s",
-                           (pattern_scan.data_version('1D', '9' * 64, None),))[0][0] == 1
+            n = len(posts(worker))
+            a, b = await asyncio.gather(beta.scheduled(at(16, 15)), live.scheduled(at(16, 15)))
+            assert sorted(a['scanned'] + b['scanned']) == ['1D/loose', '1D/strict'] and a['failed'] == b['failed'] == []
+            assert len(posts(worker)) == n + 2, 'one scan for the new version of each profile'
+            assert rows_of(database, 'SELECT count(*) FROM edge_bff.pattern_scan_events')[0][0] == 4
+            assert rows_of(database, "SELECT profile FROM edge_bff.pattern_scan_results WHERE data_version = %s ORDER BY profile",
+                           (pattern_scan.data_version('1D', '9' * 64, None),)) == [('loose',), ('strict',)]
         finally:
             await beta.aclose()
             await live.aclose()
     run(go())
 
 
-def test_a_failed_hourly_scan_gives_its_claim_back_and_a_worker_behind_is_asked_again(settings, store, worker, database, monkeypatch):
+def test_a_failed_scheduled_scan_gives_its_claim_back_and_a_worker_behind_is_asked_again(settings, store, worker, database, monkeypatch):
+    """A scan that fails gives its claim back (a restart within the slot runs it again; else the next slot); a worker that
+    still holds the publication before the one terminal-api names is asked again until it has the new one."""
     monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.01)
     worker.state = publication(h4=None)
 
@@ -682,16 +860,16 @@ def test_a_failed_hourly_scan_gives_its_claim_back_and_a_worker_behind_is_asked_
         s = scans_of(settings, store, worker)
         try:
             worker.answers['/v1/patterns'] = (500, {'error': {'code': 'INTERNAL_ERROR'}}, None)
-            assert await s.hourly(WEEKDAY) == {'scanned': [], 'failed': [{'timeframe': '1D', 'error': 'PatternScanError'}]}
-            assert rows_of(database, 'SELECT count(*) FROM edge_bff.pattern_scan_results')[0][0] == 0, 'the claim given back'
+            assert await s.scheduled(at(16, 11)) == {'slot': '2026-12-16 11:00', 'scanned': [], 'failed': [
+                {'timeframe': '1D', 'profile': 'strict', 'error': 'PatternScanError'}, {'timeframe': '1D', 'profile': 'loose', 'error': 'PatternScanError'}]}
+            assert rows_of(database, 'SELECT count(*) FROM edge_bff.pattern_scan_results')[0][0] == 0, 'the claims given back'
             worker.answers.clear()
-            # the worker still holds the publication before the one terminal-api names: asked again until it has the new one
             old = publication(h4=None)
             worker.state = publication(price='9' * 64, h4=None, finished='2026-10-28T13:03:23Z')
             worker.behind = old
             threading.Timer(0.3, lambda: setattr(worker, 'behind', None)).start()
-            assert await s.hourly(WEEKDAY) == {'scanned': ['1D'], 'failed': []}
-            assert rows_of(database, 'SELECT data_version FROM edge_bff.pattern_scan_results')[0][0] == pattern_scan.data_version('1D', '9' * 64, None)
+            assert await s.scheduled(at(16, 11, 40)) == {'slot': '2026-12-16 11:00', 'scanned': ['1D/strict', '1D/loose'], 'failed': []}
+            assert rows_of(database, 'SELECT DISTINCT data_version FROM edge_bff.pattern_scan_results') == [(pattern_scan.data_version('1D', '9' * 64, None),)]
         finally:
             await s.aclose()
     run(go())
@@ -786,24 +964,25 @@ def test_the_port_sends_each_event_once_signed_and_retries_a_failure(settings, s
         off = scans_of(settings, store, worker)
         try:
             worker.state = publication(h4=None)
-            assert await s.hourly(WEEKDAY) == {'scanned': ['1D'], 'failed': []}
+            assert await s.scheduled(at(16, 11)) == {'slot': '2026-12-16 11:00', 'scanned': ['1D/strict', '1D/loose'], 'failed': []}
             assert await off.deliver() == 0 and consumer.got == [], 'no consumer configured: stored only'
             consumer.status = 503
-            assert await s.deliver() == 0 and len(consumer.got) == 1
-            attempts, due, error = rows_of(database, 'SELECT attempts, next_attempt_at > now(), last_error FROM edge_bff.pattern_scan_events')[0]
-            assert (attempts, due, error) == (1, True, 'status 503')
-            assert await s.deliver() == 0 and len(consumer.got) == 1, 'not before its backoff'
+            assert await s.deliver() == 0 and len(consumer.got) == 2
+            attempts = rows_of(database, 'SELECT attempts, next_attempt_at > now(), last_error FROM edge_bff.pattern_scan_events ORDER BY event_id')
+            assert attempts == [(1, True, 'status 503')] * 2
+            assert await s.deliver() == 0 and len(consumer.got) == 2, 'not before its backoff'
             db(store, 'UPDATE edge_bff.pattern_scan_events SET next_attempt_at = now()')
             consumer.status = 204
-            assert await s.deliver() == 1
+            assert await s.deliver() == 2
             headers, body = consumer.got[-1]
             stamp, eid = headers['x-edge-event-timestamp'], headers['x-edge-event-id']
             want = 'v1=' + hmac.new(EVENT_KEY.encode(), f'{eid}.{stamp}.'.encode() + body, hashlib.sha256).hexdigest()
             assert headers['x-edge-event-signature'] == want and headers['content-type'] == 'application/json'
             sent = json.loads(body)
             assert sent['event_id'] == int(eid) and sent['kind'] == 'pattern_scan.finished' and sent['scan']['timeframe'] == '1D'
-            assert rows_of(database, 'SELECT delivered_at IS NOT NULL, last_error FROM edge_bff.pattern_scan_events')[0] == (True, None)
-            assert await s.deliver() == 0 and len(consumer.got) == 2, 'once'
+            assert sent['scan']['source'] == 'hourly' and sent['scan']['profile'] == 'loose', 'the scheduled scan, Loose after Strict'
+            assert rows_of(database, 'SELECT delivered_at IS NOT NULL, last_error FROM edge_bff.pattern_scan_events') == [(True, None)] * 2
+            assert await s.deliver() == 0 and len(consumer.got) == 4, 'once'
         finally:
             await s.aclose()
             await off.aclose()

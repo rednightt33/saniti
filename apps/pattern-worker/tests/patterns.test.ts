@@ -8,7 +8,8 @@
    /state with) and when its scan finished. */
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { ENGINE_VERSION as CP_ENGINE, FLAG_V0, FLAG_V0_LOOSE, scanPatterns } from '../../edge-bff/chartpatterns/src/index.ts';
+import { FLAG_V0, FLAG_V0_LOOSE, scanPatterns } from '../../edge-bff/chartpatterns/src/index.ts';
+import { CHART_PATTERNS_VERSION as CP_ENGINE } from '../src/version.ts';
 import { createApp } from '../src/server.ts';
 import type { WorkerApp } from '../src/server.ts';
 import { DAILY_SCAN_BARS, KEEP_CLOSED_BARS, barKeyOut, dataVersion, patternRows, rvolAt } from '../src/patterns.ts';

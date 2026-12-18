@@ -318,7 +318,7 @@ def create_app(settings=None, store=None, orc=None):
     corp_actions = CorpActions(settings)                # EXEC-CORP-ACTION F4
     broker_pnl = BrokerPnl(settings)                    # EXEC-BROKER-PNL P4
     leaderboard = Leaderboard(settings, overview)       # EXEC-LEADERBOARD (and the Overview files, under leaderboard.view)
-    pattern_scan = PatternScan(settings, store)         # EXEC-CHART-PATTERNS F3, CP55 B-CP57: the pattern-worker, stored results, the hourly scan
+    pattern_scan = PatternScan(settings, store)         # EXEC-CHART-PATTERNS F3, CP55 B-CP57, PS-R13: the pattern-worker, stored results, the scheduled scans
     watchlist = Watchlist(settings, store)              # EXEC-WATCHLIST L3
     examples = Examples(store, overview, watchlist.files, sector=sector)   # 3e, the example mode (ERRORS M527)
     support = support_module.Support(settings, store)   # Phase 4, the contact-support panel (the user, 2026-11-22)
@@ -386,8 +386,8 @@ def create_app(settings=None, store=None, orc=None):
         # EXEC-TERMINAL-ALERTS A4: the exchange with the alert-worker (none while ALERT_WORKER_URL is unset)
         if alerts.start_loop(auth.owner_principal):
             started['tasks'].append(asyncio.create_task(alerts.loop.run()))
-        # EXEC-CHART-PATTERNS CP56 (b), CP57: the hourly pattern scan and the port's sending (none without a pattern-worker,
-        # nor where the tab is not served: a lab tab, the beta only)
+        # EXEC-CHART-PATTERNS CP56 (b), CP57, PS-R13: the scheduled pattern scans (11:00 and 15:00 WIB) and the port's sending
+        # (none without a pattern-worker, nor where the tab is not served: a lab tab, the beta only)
         if pattern_scan.start_loop():
             started['tasks'].append(asyncio.create_task(pattern_scan.loop.run()))
         if settings.housekeeping_enabled:

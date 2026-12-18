@@ -64,7 +64,9 @@ export type EventType = 'seen' | 'stage' | 'confirmed' | 'outcome' | 'dead';
 export interface PatternEvent { t: number; id: string; type: EventType; stage: Stage | 'pending' | 'dead'; detail?: string }
 export interface Rejection { t: number; dir: Dir; scale: number; reason: string; anchors: number[] }
 export interface ScanResult {
-  engine: { version: string; profile: string; configHash: string };
+  /** the profile read and its hash. The engine's own identity is not here: it is derived from the engine's files by the
+      process that has them (the pattern-worker's version.ts CHART_PATTERNS_VERSION, CP71 A), never a number in the code */
+  engine: { profile: string; configHash: string };
   /** barMinutes: the bar length every key given tells (barlength.ts: a date key a day, an intraday key the most common gap
       of a date), null when the keys do not tell it; the engine decides at each bar by the keys up to it (core.ts) */
   input: { bars: number; first: string | null; last: string | null; barMinutes: number | null };
