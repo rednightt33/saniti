@@ -1274,7 +1274,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
    knob in its middle), the row one line, its list button inside the dialog; no reset button any more */
 for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['phone', devices['iPhone 13']]]) {
   const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('cls ' + nm + ' ' + e.message));
-  await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL34', params:{} }])) } });
+  await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL34', params:{ display:'rolling' } }])) } });   // the Rolling display (STD band is the default since UD456 A)
   await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
   await p.evaluate(() => document.querySelector('.ind-row[data-def="FL34"] [data-act="cfg"]').click()); await p.waitForSelector('.idlg .idlg-clssw', { timeout:5000 }).catch(() => {}); await p.waitForTimeout(300);
   const C = await p.evaluate(() => { const dlg = document.querySelector('.idlg').getBoundingClientRect();
@@ -2291,7 +2291,7 @@ for (const [nm, opt] of [...[1152, 1216, 1280, 1366, 1440, 1536].map(W => [`l${W
   }
   await ctx.close();
 }
-/* ERRORS M926 (the user's 27" picture 2026-12-18: the folded Flow Timeline on two lines with the width to spare) and the
+/* ERRORS M944 (the user's 27" picture 2026-12-18: the folded Flow Timeline on two lines with the width to spare) and the
    footer row removed (the user 2026-12-18: "Yang B, I think we should remove it"): the Flow Timeline opened folded is one
    line where its title, figures and chevron fit (a laptop to a 27" screen); the page has no footer row; the price chart
    carries the chart library's attribution logo, the link to tradingview.com its licence asks for. */
@@ -2308,7 +2308,7 @@ for (const W of [1440, 1920, 2560]) {
       foot:!!document.querySelector('footer'), logo:!!logo && logo.offsetWidth > 0, href:(logo?.getAttribute('href') || '').slice(0, 28) };
   });
   (R.m926 ||= {})[W] = F;
-  check(`M926 the Flow Timeline opened folded at ${W} px: one line (title, figures, chevron), no footer row, the attribution logo on the price chart`,
+  check(`M944 the Flow Timeline opened folded at ${W} px: one line (title, figures, chevron), no footer row, the attribution logo on the price chart`,
     F.folded && !/fh-(two|three)/.test(F.cls) && F.spread <= 6 && !F.foot && F.logo && F.href === 'https://www.tradingview.com/', F);
   await ctx.close();
 }
@@ -2326,6 +2326,20 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['l
   (R.fa5 ||= {})[nm] = F;
   check(`UD452 FA5 box as the mockup (${nm}): a line under the title row and under the switches, none under the checkboxes; the whole table and its foot in view (the box inside the window)`,
     F.h1 && F.head && !F.flt && F.cut <= 0 && F.bottom <= F.vh - 8 && /Solid line = Foreign clients · dashed = Domestic clients/.test(F.foot), F);
+  await ctx.close();
+}
+/* UD456 A and UD457 (the user 2026-12-18): FL34 added with Display "STD band" (its ±1 SD lines drawn) and the Change line
+   beside its bars off, its switch in the Style tab; the title names no change distance while that line is off */
+{ const ctx = await b.newContext({ viewport:{ width:1440, height:900 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('ud456 ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('u6')) { sessionStorage.setItem('u6', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL34', params:{} }])) } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
+  const title = await p.evaluate(() => document.querySelector('.ind-row[data-def="FL34"] .ind-name, .ind-row[data-def="FL34"]')?.textContent || '');
+  await p.evaluate(() => document.querySelector('.ind-row[data-def="FL34"] [data-act="cfg"]').click()); await p.waitForTimeout(400);
+  await p.click('.idlg [data-tab="Style"]'); await p.waitForTimeout(150);
+  const rows = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.idlg-body .idlg-row.compact')].filter(r => r.querySelector('.idlg-cb')).map(r => [r.querySelector('.idlg-lab').textContent.trim(), r.querySelector('.idlg-cb').checked])));
+  (R.ud457 ||= {}).fl34 = { rows, title:title.slice(0, 140) };
+  check('UD456 A, UD457: FL34 added with the STD band (+1 SD and −1 SD on), the Change line off with its switch, no change distance in the title',
+    rows.Level === true && rows.Change === false && rows['+1 SD'] === true && rows['−1 SD'] === true && !/change vs/.test(title), R.ud457.fl34);
   await ctx.close();
 }
 console.log(JSON.stringify(R)); console.log('errs', errs); console.log(bad.length ? 'FAIL\n' + bad.join('\n') : 'PASS');

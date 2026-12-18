@@ -3,8 +3,9 @@
    tab's own (src/app/grid/syncState.ts). The six paths of EXEC.md RF19 are each a case here; the browser check is
    verification/terminal_api/terminal_look/multichart_sync_check.mjs. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { asksFor, CELL_SPACE, cellSpace, droppedTabs, fromOf, handOverGrid, hasTab, need, readGrid, seedPlan, STARTED, startOf, tabOf, tabSpace, TABS_KEPT, writeGrid } from '../../src/app/grid/syncState';
-import { dropTabSpaces, handOver, seedCell } from '../../src/app/grid/cell';
+import { asksFor, CELL_SPACE, cellSpace, droppedTabs, fromOf, handOverGrid, hasTab, keptTabs, need, readGrid, seedPlan, STARTED, startOf, tabOf, tabSpace, TABS_KEPT, TABS_OPEN_MAX, writeGrid } from '../../src/app/grid/syncState';
+import { dropTabSpaces, handOver, openNow, seedCell, takeCopies, takeOffered } from '../../src/app/grid/cell';
+import { OPEN_TTL, WS_KEY, withOpen } from '../../../shared/workspace-open';
 import { applyState, snapshotOf } from '../../src/app/layouts';
 
 const ON = { symbol:true, interval:true }, SYM = { symbol:true, interval:false }, IVL = { symbol:false, interval:true }, OFF = { symbol:false, interval:false };
@@ -79,7 +80,7 @@ describe('the grid\'s state per workspace tab (path 5)', () => {
     expect(readGrid(old, 't1')).toEqual(g('4q'));
     expect(JSON.parse(writeGrid(old, null, g('2v'), 5))).toEqual(g('2v'));
   });
-  it(`the ${TABS_KEPT} tabs written last are kept, the oldest go`, () => {
+  it(`with no tab open (the Terminal alone, or a shell before UD444 C) the ${TABS_KEPT} tabs written last are kept, the oldest go`, () => {
     let raw: string | null = null;
     for (let i = 1; i <= TABS_KEPT + 3; i++) raw = writeGrid(raw, `t${i}`, g('2h'), i);
     const tabs = Object.keys(JSON.parse(raw!).tabs);
@@ -214,14 +215,16 @@ describe('UD439 B: a duplicated tab starts from its source tab', () => {
     expect(seedPlan(keys, get, 't9', 1, 't9')).toEqual(seedPlan(keys, get, 't9', 1, null));               // itself: the shared
   });
 
-  it('the copy takes the source\'s arrangement as its own entry; nothing when it has one, or the source has none', () => {
+  it('the copy takes the source\'s arrangement as its own entry; nothing when it has one, or nothing is stored', () => {
     const raw = BEFORE['ml.grid'];
     const next = handOverGrid(raw, 't9', 't1', 9)!;
     expect(readGrid(next, 't9')).toEqual(g('3h'));
     expect(JSON.parse(next).tabs.t9.at).toBe(9);
     expect(readGrid(next, 't1')).toEqual(g('3h'));                                   // the source's own unchanged
     expect(handOverGrid(next, 't9', 't1', 10)).toBeNull();                           // the copy's own now: never again
-    expect(handOverGrid(raw, 't9', 't7', 9)).toBeNull();                             // a source with no entry: none
+    /* UD446 B: a source with no entry of its own shows the state written last: the copy takes that one now (before, it read
+       the top when it first opened, whatever any tab had written since) */
+    expect(readGrid(handOverGrid(raw, 't9', 't7', 9)!, 't9')).toEqual(g('2h', 'BBRI'));
     expect(handOverGrid(null, 't9', 't1', 9)).toBeNull(); expect(handOverGrid('nope', 't9', 't1', 9)).toBeNull();
     expect(handOverGrid(raw, 't9', null, 9)).toBeNull(); expect(handOverGrid(raw, null, 't1', 9)).toBeNull(); expect(handOverGrid(raw, 't1', 't1', 9)).toBeNull();
   });
@@ -275,5 +278,152 @@ describe('UD439 B: a duplicated tab starts from its source tab', () => {
     expect(st.getItem('ml.grid')).toBe(BEFORE['ml.grid']);
     vi.stubGlobal('localStorage', { getItem() { throw new Error('off') }, setItem() { throw new Error('off') }, removeItem() { throw new Error('off') } });
     expect(() => handOver('t9', 't1', 'ml.grid')).not.toThrow();
+  });
+});
+
+/* UD444 C (the user 2026-12-18, "Usul saya: C."): every workspace tab still open in any EDGE window of this browser keeps
+   its arrangement and charts 2-4; when the store must shrink the closed tabs' go first, the oldest written first. The open
+   tabs are the shell's lists (shared/workspace-open.ts, in the saved value `edge-workspace-tabs`); before, the TABS_KEPT
+   tabs written last were kept, open or not. Browser check: multichart_sync_check.mjs path 9. */
+describe('UD444 C: every tab still open keeps its arrangement and charts 2-4', () => {
+  class Store { getItem(k: string) { return Object.prototype.hasOwnProperty.call(this, k) ? (this as any)[k] : null }
+    setItem(k: string, v: string) { (this as any)[k] = String(v) } removeItem(k: string) { delete (this as any)[k] } }
+  const ls = (init: Record<string, string> = {}) => { const st = new Store(); for (const [k, v] of Object.entries(init)) st.setItem(k, v); vi.stubGlobal('localStorage', st); return st };
+  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() });
+  const g = (a: string) => ({ a, active:0, max:false, sync:{ symbol:false, interval:false }, cells:{}, sizes:{} });
+  const id = (p: string, i: number) => 't' + p + String(i).padStart(7, '0');
+  const winA = Array.from({ length:6 }, (_, i) => id('a', i)), winB = Array.from({ length:6 }, (_, i) => id('b', i));
+  const tabsIn = (raw: string | null) => Object.keys(JSON.parse(raw!).tabs).sort();
+
+  it('12 tabs open over two windows (more than the 8 kept before): each written in turn, all 12 keep their entries', () => {
+    const open = new Set([...winA, ...winB]);
+    let raw: string | null = null, t = 0;
+    for (let i = 0; i < 6; i++) { raw = writeGrid(raw, winA[i], g('2h'), ++t, true, open); raw = writeGrid(raw, winB[i], g('3h'), ++t, true, open) }
+    expect(tabsIn(raw)).toEqual([...winA, ...winB].sort());
+    /* the oldest open tab writes again, and so does the newest: nobody goes */
+    raw = writeGrid(raw, winA[0], g('4q'), ++t, true, open); raw = writeGrid(raw, winB[5], g('1'), ++t, true, open);
+    expect(tabsIn(raw)).toHaveLength(12); expect(readGrid(raw, winA[0])).toEqual(g('4q')); expect(readGrid(raw, winB[0])).toEqual(g('3h'));
+  });
+
+  it(`closed tabs go first, the oldest written first, once the store holds more than ${TABS_KEPT}; open tabs never`, () => {
+    const closed = Array.from({ length:6 }, (_, i) => id('c', i));
+    let raw: string | null = null, t = 0;
+    for (const c of closed) raw = writeGrid(raw, c, g('2h'), ++t);                     // six tabs, closed since
+    const open = new Set(winA.slice(0, 4));
+    for (const o of open) raw = writeGrid(raw, o, g('3h'), ++t, true, open);
+    /* 4 open + 6 closed = 10 > 8: the two closed written longest ago go */
+    expect(tabsIn(raw)).toEqual([...winA.slice(0, 4), ...closed.slice(2)].sort());
+    /* the oldest open tab (written before every closed one) stays: open tabs never go for closed ones */
+    const older = writeGrid(null, winA[5], g('1'), 0, true, new Set([winA[5]]));
+    raw = writeGrid(JSON.stringify({ ...JSON.parse(raw!), tabs:{ ...JSON.parse(raw!).tabs, ...JSON.parse(older).tabs } }), winA[4], g('2v'), ++t, true, new Set([...open, winA[4], winA[5]]));
+    expect(tabsIn(raw)).toContain(winA[5]);
+    expect(tabsIn(raw)).toEqual([...winA, ...closed.slice(4)].sort());                 // 6 open, then the 2 newest closed
+    /* 7 open: room for the newest closed one only; 8 open: the closed ones all go */
+    const eight = new Set([...winA, ...winB.slice(0, 2)]);
+    raw = writeGrid(raw, winB[0], g('1'), ++t, true, eight);
+    expect(tabsIn(raw)).toEqual([...winA, winB[0], closed[5]].sort());
+    const next = writeGrid(raw, winB[1], g('1'), ++t, true, eight);
+    expect(droppedTabs(raw, next)).toEqual([closed[5]]); expect(tabsIn(next)).toEqual([...eight].sort());
+  });
+
+  it(`bounded: at most ${TABS_OPEN_MAX} open tabs keep their entries (the ones written longest ago go past it), so the store never holds more`, () => {
+    const many = Array.from({ length:TABS_OPEN_MAX + 6 }, (_, i) => id('m', i)), open = new Set(many);
+    let raw: string | null = null;
+    many.forEach((m, i) => { raw = writeGrid(raw, m, g('2h'), i + 1, true, open) });
+    expect(tabsIn(raw)).toEqual(many.slice(6).sort());
+    expect(keptTabs(Object.fromEntries(many.map((m, i) => [m, { at:i }])), open)).toHaveLength(TABS_OPEN_MAX);
+    expect(keptTabs(Object.fromEntries(many.map((m, i) => [m, { at:i }])), new Set())).toHaveLength(TABS_KEPT);
+    /* the tab writing is open whatever the lists say (its page is running; its window's list may not name it yet): its entry
+       is never the one let go, even with an older clock */
+    const eight = Array.from({ length:TABS_KEPT }, (_, i) => id('f', i));
+    let full: string | null = null;
+    eight.forEach((f, i) => { full = writeGrid(full, f, g('2h'), 100 + i) });
+    const next = writeGrid(full, id('z', 1), g('1'), 50, true, new Set());
+    expect(tabsIn(next)).toEqual([...eight.slice(1), id('z', 1)].sort());
+  });
+
+  it('the open tabs are read from the shell\'s saved value: two windows\' lists; a list that stopped counting is not read; none without the shell', () => {
+    vi.useFakeTimers(); vi.setSystemTime(1_800_000_000_000); const now = Date.now();
+    const open = withOpen(withOpen(null, 'waaaaaaaa', winA, now - 1000), 'wbbbbbbbb', winB, now - OPEN_TTL - 1);
+    ls({ [WS_KEY]:JSON.stringify({ v:1, tabs:[], active:null, recent:[], open }) });
+    expect([...openNow()].sort()).toEqual([...winA].sort());                                  // window B ended a day ago
+    ls({ [WS_KEY]:JSON.stringify({ v:1, open:withOpen(withOpen(null, 'waaaaaaaa', winA, now), 'wbbbbbbbb', winB, now) }) });
+    expect(openNow().size).toBe(12);
+    ls({}); expect(openNow().size).toBe(0);
+    vi.stubGlobal('localStorage', { getItem() { throw new Error('off') } }); expect(openNow().size).toBe(0);
+  });
+
+  it('in the browser\'s storage: a copy written while 12 tabs are open over two windows lets none of them go, nor their charts 2-4', () => {
+    vi.useFakeTimers(); vi.setSystemTime(1_800_000_000_000); const now = Date.now();
+    let raw: string | null = null; const init: Record<string, string> = {};
+    [...winA, ...winB].forEach((t, i) => { raw = writeGrid(raw, t, g('2h'), now - 1000 + i, true, new Set([...winA, ...winB])); init[`mc.${t}.1.ml.tf`] = '1h'; init[`mc.${t}.1.started`] = '1' });
+    const copy = id('d', 1);
+    const st = ls({ ...init, 'ml.grid':raw!, [WS_KEY]:JSON.stringify({ v:1, open:withOpen(withOpen(null, 'waaaaaaaa', [...winA, copy], now), 'wbbbbbbbb', winB, now) }) });
+    expect(handOver(copy, winA[0], 'ml.grid')).toBe(true);
+    expect(tabsIn(st.getItem('ml.grid'))).toEqual([...winA, ...winB, copy].sort());
+    expect([...winA, ...winB].every(t => st.getItem(`mc.${t}.1.ml.tf`) === '1h')).toBe(true);
+    expect(st.getItem(`mc.${copy}.1.ml.tf`)).toBe('1h');
+  });
+});
+
+/* UD446 B (the user 2026-12-18, "Usul saya: B, karena itulah arti "duplikat" yang biasa."): a copy takes its source's
+   settings as they are at the moment of Duplicate, also when several tabs are duplicated together and only the last copy
+   opens. The shell hands the waiting copies to a loaded Terminal of the window at once (COPY_EVENT; coordinator.ts) or to
+   the next Terminal that starts (`data-copies`); the Terminal takes them from the browser's storage (cell.ts takeCopies).
+   Browser check: multichart_sync_check.mjs path 9. */
+describe('UD446 B: a copy holds its source\'s settings of the moment of Duplicate', () => {
+  class Store { getItem(k: string) { return Object.prototype.hasOwnProperty.call(this, k) ? (this as any)[k] : null }
+    setItem(k: string, v: string) { (this as any)[k] = String(v) } removeItem(k: string) { delete (this as any)[k] } }
+  const ls = (init: Record<string, string> = {}) => { const st = new Store(); for (const [k, v] of Object.entries(init)) st.setItem(k, v); vi.stubGlobal('localStorage', st); return st };
+  afterEach(() => { vi.unstubAllGlobals() });
+  const g = (a: string, s2 = 'IHSG') => ({ a, active:1, max:false, sync:{ symbol:false, interval:false }, cells:{ 1:{ s:s2 } }, sizes:{} });
+  /* three Terminal tabs: t1 (3 charts, chart 2 on 1H), t2 (2 charts, chart 2 on 4H with RSI), t3 (never set up: no entry) */
+  const BEFORE = () => ({ 'mc.1.ml.tf':'W', 'mc.t1.1.ml.tf':'1h', 'mc.t1.1.started':'1', 'mc.t2.1.ml.tf':'4h', 'mc.t2.1.ml.ind.v1':'[{"def":"RSI"}]', 'mc.t2.1.started':'1',
+    'ml.grid':JSON.stringify({ ...g('2h', 'BBRI'), tabs:{ t1:{ ...g('3h'), at:5 }, t2:{ ...g('2v', 'TLKM'), at:6 } } }) });
+
+  it('three tabs duplicated together: every copy takes its source\'s now; a source changed before its copy opens does not reach it, nor after a reload', () => {
+    const st = ls(BEFORE());
+    expect(takeCopies('t9a:t1 t9b:t2 t9c:t3', 'ml.grid')).toBe(true);                  // the moment of Duplicate
+    expect(readGrid(st.getItem('ml.grid'), 't9a')).toEqual(g('3h')); expect(readGrid(st.getItem('ml.grid'), 't9b')).toEqual(g('2v', 'TLKM'));
+    expect(readGrid(st.getItem('ml.grid'), 't9c')).toEqual(g('2h', 'BBRI'));             // t3 shows the state written last: so does its copy
+    /* then the sources change (another arrangement, chart 2 on D, RSI removed), and another tab writes the state written last */
+    st.setItem('ml.grid', writeGrid(st.getItem('ml.grid'), 't2', g('4q', 'ASII'), 20)); st.setItem('mc.t2.1.ml.tf', 'D'); st.removeItem('mc.t2.1.ml.ind.v1');
+    st.setItem('mc.t1.1.ml.tf', '15m'); st.setItem('ml.grid', writeGrid(st.getItem('ml.grid'), 't7', g('1'), 21));
+    /* the copy of t2 opens (its first page: the shell's data-from, handOver), then the whole browser reloads and it opens again */
+    for (let i = 0; i < 2; i++) {
+      handOver('t9b', 't2', 'ml.grid'); seedCell('t9b', 1, 't2');
+      expect(readGrid(st.getItem('ml.grid'), 't9b')).toEqual(g('2v', 'TLKM'));
+      expect(st.getItem('mc.t9b.1.ml.tf')).toBe('4h'); expect(st.getItem('mc.t9b.1.ml.ind.v1')).toBe('[{"def":"RSI"}]');
+      expect(st.getItem('mc.t9a.1.ml.tf')).toBe('1h');
+      expect(readGrid(st.getItem('ml.grid'), 't9c')).toEqual(g('2h', 'BBRI'));
+    }
+    expect(readGrid(st.getItem('ml.grid'), 't2')).toEqual(g('4q', 'ASII')); expect(st.getItem('mc.t2.1.ml.tf')).toBe('D');   // the sources keep their own
+  });
+
+  it('one copy too: taken at once, so a change of its source before it is opened does not reach it', () => {
+    const st = ls(BEFORE());
+    expect(takeCopies('t9a:t1', 'ml.grid')).toBe(true);
+    st.setItem('mc.t1.1.ml.tf', 'M'); st.setItem('ml.grid', writeGrid(st.getItem('ml.grid'), 't1', g('1'), 30));
+    handOver('t9a', 't1', 'ml.grid'); seedCell('t9a', 1, 't1');
+    expect(st.getItem('mc.t9a.1.ml.tf')).toBe('1h'); expect(readGrid(st.getItem('ml.grid'), 't9a')).toEqual(g('3h'));
+  });
+
+  it('copies offered to a page as it starts (no loaded page took them at the Duplicate): taken, and the offer removed to say so', () => {
+    const st = ls(BEFORE());
+    const frame = (attrs: Record<string, string>) => ({ attrs, hasAttribute(n: string) { return n in this.attrs }, getAttribute(n: string) { return this.attrs[n] ?? null }, removeAttribute(n: string) { delete this.attrs[n] } });
+    const f = frame({ 'data-tab':'t9c', 'data-from':'t3', 'data-copies':'t9a:t1 t9b:t2' });
+    expect(takeOffered(f, 'ml.grid')).toBe(true);
+    expect(f.attrs).toEqual({ 'data-tab':'t9c', 'data-from':'t3' });
+    expect(st.getItem('mc.t9a.1.ml.tf')).toBe('1h'); expect(readGrid(st.getItem('ml.grid'), 't9b')).toEqual(g('2v', 'TLKM'));
+    expect(takeOffered(f, 'ml.grid')).toBe(false); expect(takeOffered(frame({}), 'ml.grid')).toBe(false); expect(takeOffered(null, 'ml.grid')).toBe(false);
+    const g2 = frame({ 'data-copies':'nonsense' }); expect(takeOffered(g2, 'ml.grid')).toBe(true); expect(g2.attrs).toEqual({});   // read and removed: nothing to take
+  });
+
+  it('nothing to take: no pair in the text (a malformed one, a tab copied onto itself); storage off does not throw', () => {
+    const st = ls(BEFORE()), before = JSON.stringify(st);
+    for (const bad of [null, '', 't1:t1', 'T9:t1', 't9:', 7, ['t9:t1']]) expect(takeCopies(bad, 'ml.grid')).toBe(false);
+    expect(JSON.stringify(st)).toBe(before);
+    vi.stubGlobal('localStorage', { getItem() { throw new Error('off') }, setItem() { throw new Error('off') }, removeItem() { throw new Error('off') } });
+    expect(() => takeCopies('t9:t1', 'ml.grid')).not.toThrow();
   });
 });

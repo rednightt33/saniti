@@ -69,7 +69,7 @@ export function sumOverDays(net: ArrayLike<number>, length: number | null, dayOf
    the right (1152-1376 px), or the chevron alone at the left of a second line (1408-1472 px). Decided by measuring the
    one-line need (fh-one) at every size and whenever its words change (a figure, a filter's value, a note shown or gone):
    one line only with 16 px to spare, so a figure that grows by a digit while the chart is zoomed does not flip it (the need
-   is the head's max-content width, ERRORS M926). Where
+   is the head's max-content width, ERRORS M944). Where
    the first line of two does not fit either (a phone, a narrow tablet), three: the title and the chevron, the figures,
    the filters, each from the left (before: the chevron alone under the filters pushed to the right) */
 export const FH_SPARE = 16;
@@ -80,7 +80,7 @@ export function fitFlowHead(head: HTMLElement | null) {
     if (!head.isConnected || !head.offsetWidth) return;
     const was = head.classList.contains('fh-two') ? 2 : head.classList.contains('fh-three') ? 3 : 1;
     head.classList.remove('fh-two', 'fh-three');
-    // ERRORS M926 (the user's 27" picture 2026-12-18: the folded timeline on three lines with the screen's width to spare):
+    // ERRORS M944 (the user's 27" picture 2026-12-18: the folded timeline on three lines with the screen's width to spare):
     // the one-line need is the head's own max-content width (fh-measure: no wrap, no stretch), padding, gaps and every
     // fixed margin in, an auto margin out. The sum of the parts' widths plus their computed margins it replaced read an
     // auto margin as the free space it takes (the folded chevron's margin-left:auto), so a folded head never fit one line.

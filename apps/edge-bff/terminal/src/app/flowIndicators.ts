@@ -107,6 +107,17 @@ const PART_COLORS: Record<string, string> = { foreign:'#0070f3', domestic:'#d98a
 export const LOADER_COLORS = ['#8b5a2b', '#65a30d', '#475569', '#a16207', '#0f766e', '#9f1239', '#4338ca', '#78716c', '#c2410c', '#15803d',
   '#1e3a8a', '#86198f', '#365314', '#0369a1', '#4d7c0f'];
 /** a line output that a bool parameter of the same key turns on (registry 'line': FL50 verdict; FL14 avg until UD186, now its reference line) */
+/** The outputs of an indicator whose registry entry says how each is drawn (`draw`, EXEC-ALPHA-INDICATORS): a `state`
+    output is not drawn; UD457 (the user 2026-12-18: "setiap garis ... diberi tombol nyala/mati, dan posisinya mati saat
+    indikator ditambahkan. Warna batang yang membaca garis itu tetap bekerja walau garisnya disembunyikan"): where the
+    indicator draws bars, the lines beside them (an average, a percentile line) start off, each with its switch in the Style
+    tab; a line-only indicator keeps its line (it is the indicator). The bars' colours read their own states, never a drawn
+    line, so a hidden line changes no bar. */
+export function drawnOuts(outputs: readonly string[], draw: Record<string, any>, kind: string) {
+  const bars = outputs.some(k => draw[k]?.r === 'histogram');
+  return outputs.map(k => ({ k, label:k, r:kind, role:draw[k]?.r === 'state' ? 'internal_state_not_plot' : 'numeric_line', vis:draw[k]?.r !== 'state',
+    w:2, rule:'', cond:'', ...(draw[k] || {}), ...(bars && draw[k]?.r === 'line' ? { vis:false } : {}) }));
+}
 const lineParam = (r: FlowRegIndicator, k: string) => r.params.find(q => q.kind === 'bool' && q.key === k && (q as any).line);
 /** FL51's box: one row in HTML (the broker is a button: it joins Broker Inventory) */
 const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' } as any)[c]);
@@ -536,8 +547,7 @@ export function initFlowIndicators(ctx: Ctx) {
       /* EXEC-ALPHA-INDICATORS: an indicator whose registry entry says how each output is drawn (`draw`: r, label, colors,
          palette, as indRegistry.json's outs) is drawn so, whatever the plot choice; a `state` output is not drawn */
       const draw = (r as any).draw as Record<string, any> | undefined;
-      if (draw) return r.outputs.map(k => ({ k, label:k, r:kind, role:draw[k]?.r === 'state' ? 'internal_state_not_plot' : 'numeric_line', vis:draw[k]?.r !== 'state',
-        w:2, rule:'', cond:'', ...(draw[k] || {}) }));
+      if (draw) return drawnOuts(r.outputs, draw, kind);
       return r.outputs.map(k => lineParam(r, k) ? { k, label:lineParam(r, k)!.label.split(' (')[0].replace(/ line$/, ''), r:'line', role:'numeric_line', vis:true, w:2, rule:'', cond:'',
           color:PART_COLORS[k] ?? '#7928ca', hidden:p ? !p[k] : !lineParam(r, k)!.default, ...(PART_COLORS[k] ? { fmt:fdPct, fk:'fd', minMove:.01 } : {}) }
         : PART_COLORS[k] ? { k, label:k[0].toUpperCase() + k.slice(1), r:kind, role:'numeric_line', vis:true, w:2, rule:'', cond:'', color:PART_COLORS[k], fmt:fdPct, fk:'fd', minMove:.01 }
@@ -547,8 +557,9 @@ export function initFlowIndicators(ctx: Ctx) {
         : k === 'upper' || k === 'lower' ? { k, label:k === 'upper' ? '+1 SD' : '−1 SD', r:'line', role:'numeric_line', vis:true, w:1, rule:'', cond:'', colors:['#8f8f8f'], lineStyle:'Dashed', hidden:(p ? p.display : byKey.display?.default) !== 'std' }
         : k === 'band' ? { k, label:'Band', r:'state', role:'internal_state_not_plot', vis:false, w:1, rule:'', cond:'' }   // CHK1210-A2-5: never drawn
         : k === 'change'
-        /* EXEC-TERMINAL-IND-EDIT (FL34 to-do 17, FL11 U2): the change line is a line on its own scale (left), in points */
-        ? { k, label:'Change', r:'line', role:'numeric_line', vis:true, w:2, rule:'', cond:'', scale:'left', fmt:spec.points, fk:'pt', minMove:.01 }
+        /* EXEC-TERMINAL-IND-EDIT (FL34 to-do 17, FL11 U2): the change line is a line on its own scale (left), in points.
+           UD457 (2026-12-18): beside the indicator's bars it is added off, with its switch in the Style tab */
+        ? { k, label:'Change', r:'line', role:'numeric_line', vis:plotDefault !== 'histogram', w:2, rule:'', cond:'', scale:'left', fmt:spec.points, fk:'pt', minMove:.01 }
         /* re-test F8: beside a change line the level is "Level", not the title again */
         : { k, label:k === 'buy' ? 'Buy' : k === 'sell' ? 'Sell' : r.outputs.includes('change') ? 'Level' : r.name.split(' · ').pop()!, r:kind, role:'numeric_line', vis:true, w:2, rule:'', cond:'',
             ...(k === 'value' && r.outputs.includes('band') && (p ? p.display : byKey.display?.default) === 'std' ? { palette:BAND_PALETTE, paletteFrom:'band', paletteLabels:['Positive', 'Negative'], bandFade:true } : {}),
@@ -907,7 +918,7 @@ export function initFlowIndicators(ctx: Ctx) {
       /* a ratio's neutral line is 1, an imbalance's 0 (FL48 "Show as"; verification 2026-11-05): the default guide follows */
       guidesFor:(p: any, lv: number[]) => p && p.form === 'ratio' && lv.length === 1 && lv[0] === 0 ? [1] : lv,
       /* Design Spec v1.2: the parameters in parentheses, "Bandar Balance · % (Top 3, 10D)" */
-      title:(p0: any) => {
+      title:(p0: any, shown?: (k: string) => boolean) => {
         const p = noLot({ ...p0 });            // the parameters the calculation uses (on an index a saved Lot reads Rupiah)
         const parts = [relabel(r.name)];
         if (DAY) parts.push('Daily');
@@ -931,8 +942,9 @@ export function initFlowIndicators(ctx: Ctx) {
           if (p.accum === false || p.dist === false) parts.push(p.accum === false && p.dist === false ? 'no group shown' : p.accum === false ? 'Net dist only' : 'Net accum only') }
         // a window that caps a count reads "limit 60D" (QA F2-09: "60D" read as a 60-day window)
         if (p.window) parts.push(/limit/i.test(byKey.window?.label || '') ? `limit ${p.window}${letter}` : `${p.window}${letter}`);
-        // re-test N4: the change line's distance when it is not the window (FL11, FL34)
-        if (byKey.lag && p.lag !== undefined && p.lag !== 'window') parts.push(`change vs ${p.lag}${letter} ago`);
+        // re-test N4: the change line's distance when it is not the window (FL11, FL34); UD457: only while that line is drawn
+        // (the legend passes `shown`; a line the Style tab switched off is not named in the title)
+        if (byKey.lag && p.lag !== undefined && p.lag !== 'window' && (!shown || shown('change'))) parts.push(`change vs ${p.lag}${letter} ago`);
         /* EXEC-QA5-FIX (QA Q3, agent 5 F3): the periods compared, "last 5D vs 20D"; a baseline only where it is used (FL47
            reads its baseline only for a percentile or z-score) */
         const baseUsed = !(byKey.stat && (p.stat ?? byKey.stat.default) === 'value');

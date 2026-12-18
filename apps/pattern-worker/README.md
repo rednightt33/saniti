@@ -10,9 +10,18 @@ worker the live site's Screener uses computes no pattern. The contract it keeps 
 `verification/pattern_scan/CONTRACT.md` (section 2, the routes and the result).
 
 - **Caller.** edge-bff (`apps/edge-bff/app/pattern_scan.py`) is the only caller, on the private network, with
-  `x-pattern-worker-key`; the browser never reaches it. edge-bff stores the results (the hourly scan's and each Screen's)
-  in PostgreSQL and answers the page from them (CP56); this worker holds no database credential and writes nothing but
-  its disk cache.
+  `x-pattern-worker-key`; the browser never reaches it. edge-bff stores the results (the scheduled scans' of 11:00 and
+  15:00 WIB, PS-R13, and each Screen's) in PostgreSQL and answers the page from them (CP56); it calls this worker only for
+  a Screen or a scheduled scan of data not yet scanned, never when the page opens (PS-R12). This worker holds no database
+  credential and writes nothing but its disk cache.
+- **The engine's identity** (EXEC-CHART-PATTERNS CP71 A, the user 2026-12-18: "A ya"). `src/version.ts`
+  `CHART_PATTERNS_VERSION`: `cp-` and the first 16 hex of the sha256 over every file of `apps/edge-bff/chartpatterns/src`
+  (the folder walked whole) and every module outside it those files load at run time (today
+  `apps/edge-bff/terminal/src/calc/indicators.ts`), in path order, each as its path, NUL, its byte length, NUL, its bytes.
+  Never raised by hand. Every result names it (`engine`), edge-bff stores the results by it (a result of another engine
+  is stale and scanned again, CP60 B), each scan here is keyed by it with the profile's `configHash`, and `/health` names
+  it `versions.chart_patterns`. It is computed once in the main thread when the worker starts (the compute threads never
+  read the files: `PatternScans` is given it). It replaced chartpatterns `ENGINE_VERSION` (`cp-0.2.0`).
 - **Runtime.** Node 22 with type stripping and no npm dependency, started with the backtest worker's module loader
   (`apps/backtest-worker/loader/register.mjs`, imported, never copied or changed), as the screener-worker.
 - **What computes a number.** The chart pattern engine only (`src/patterns.ts` turns its patterns into rows: the keep
@@ -37,7 +46,7 @@ worker the live site's Screener uses computes no pattern. The contract it keeps 
 | `src/patterns.ts` | the scans (`PatternScans`: per timeframe and profile, in chunks on the compute threads, shared by every caller, cached by data and engine), the rows and their keep rules (`patternRows`), the data version rule (`dataVersion`, CP56) |
 | `src/thread.ts` | a compute or builder thread: install or drop a snapshot or a frame (the screener-worker's thread protocol, so its Pool runs it), the bars-only build, a frame's build, one chunk of a scan |
 | `src/config.ts` | environment variables (no defaults for limits) and their checks |
-| `src/version.ts` | the engine version (sha256 over the files that decide an answer, and the Node major) |
+| `src/version.ts` | the engine version (sha256 over the files that decide an answer, and the Node major) and the chart pattern engine's identity (`CHART_PATTERNS_VERSION`, CP71 A: sha256 over the engine's folder and the modules it loads) |
 | `tests/` | `node:test` suites on the screener-worker's fake terminal-api (`apps/screener-worker/tests/fake-terminal.mjs`) |
 
 ## API
@@ -47,7 +56,7 @@ worker the live site's Screener uses computes no pattern. The contract it keeps 
 
 | Route | Answer |
 |---|---|
-| `GET /health` | `{ok, versions: {pattern_engine, chart_patterns, price_data}, published_at, data_versions: {1D, 4h?, 1h?, 15m?}, refresh, scans: {held, running, slots}}` |
+| `GET /health` | `{ok, versions: {pattern_engine, chart_patterns, price_data}, published_at, data_versions: {1D, 4h?, 1h?, 15m?}, refresh, scans: {held, running, slots}}` (`chart_patterns`: the engine's identity, `cp-` and 16 hex) |
 | `GET /ready` | `200 {ready: true}` with a publication loaded, else `503 SCREENER_NOT_READY` with `Retry-After` (the Railway healthcheck) |
 | `POST /v1/patterns` | `{timeframes, profile}` -> `200 {state: done, key, result}` (gzip) once every timeframe's scan is held, else `202 {state: running, key, progress}`; `400 TIMEFRAME_UNAVAILABLE` for a timeframe not served |
 | `GET /v1/patterns/{key}` | the same shapes for a key a POST gave; `404 NOT_FOUND` once the scan is no longer held (a new publication, a restart) |
@@ -136,7 +145,7 @@ version is the same in the repository and in the image. It runs as the image's `
 | `patterns.test.ts` | a scan answers 202 with its progress then 200; one scan shared by every caller and joined by concurrent ones; `TIMEFRAME_UNAVAILABLE`, bodies by field, an unknown key; the rows equal the engine's own patterns of a synthetic double bottom (fields, keep rules, keys, ADV20, rvol); each timeframe's `data_version` and `finished_at`; a 1h scan on its frame; a 15m and a 1h scan of the same bars (the engine's tight flag on 1h only, CP68 A; the other families alike); a scan stopped by a publication swap leaves no job and kills no thread |
 | `server.test.ts` | `/health` and `/ready` before and after the first publication; the key on every other route; no Screener route; the body cap; the bars-only load (no series, no broker day, no optional file, no `brokers` or `stock_lists` reference); an advance (the intraday files and the data versions follow it, no rebuild); the idle pause and resume; the data version vectors edge-bff's tests hold too |
 | `config.test.ts` | every limit required with no default; errors name the variable, not the value; the optional variables; this README's table equals `VARIABLES` |
-| `version-sources.test.ts` | the engine version covers every module the image's start command loads (`scripts/engine_version_coverage.mjs`); a content hash |
+| `version-sources.test.ts` | the engine version covers every module the image's start command loads (`scripts/engine_version_coverage.mjs`); a content hash; the chart pattern identity (CP71 A): its format, stable on a copy of its files, another identity for a change of any file it reads (a byte added, a byte changed), a new or renamed file of the folder, a missing module refused by name, and every file it reads in the image |
 | `image-imports.test.ts` | the image holds every module its start command loads (`scripts/check_image_imports.mjs`, ERRORS M405) |
 
 ## Deploy
@@ -147,5 +156,6 @@ Created by the user on 2026-12-18 (service `e4ded0c1-51d3-4fc6-a753-a272ad47a79a
 `rednightt33/saniti`, branch `main`, root directory `/`, Dockerfile `apps/pattern-worker/Dockerfile`, Wait for CI off as
 the other workers). Changing its source or settings on Railway is the user's own action (ERRORS M514); every deploy waits
 for the user's go (AGENTS.md "Deploys"). edge-bff (the beta) reaches it at `http://pattern-worker.railway.internal:8080`
-with `${{pattern-worker.PATTERN_WORKER_KEY}}`, and wakes it when the Pattern Scan page opens
-(`verification/pattern_scan/CONTRACT.md`, "The worker's sleep and its wake on the page").
+with `${{pattern-worker.PATTERN_WORKER_KEY}}`. A sleeping worker is woken by edge-bff's call itself (its wake transport),
+which only a Screen or a scheduled scan of data not yet scanned makes, never the page's opening
+(`verification/pattern_scan/CONTRACT.md` section 4, "The worker's sleep, and what wakes it").

@@ -64,7 +64,7 @@ describe('arithmetic', () => {
     expect(() => rollingMax([1], 0)).toThrow(RangeError);
     expect(() => lag([1], 1.5)).toThrow(RangeError);
   });
-  /* EXEC-ALERT-LINE-GAP (the user 2026-12-18, UD455): the alerts' Above By / Below By are VALUE tests of gap */
+  /* EXEC-ALERT-LINE-GAP (the user 2026-12-18, UD464): the alerts' Above By / Below By are VALUE tests of gap */
   it('gap: price base - x; pct (base / x - 1) x 100; sd (base - x) / the root mean square of (close - x) over the N sessions before t; null where an input is missing, x is 0 (pct), fewer than 2 sessions or a zero spread (sd)', () => {
     const close = [10, 12, 9, 11, 14], x = [10, 10, 10, 10, 10], low = [9, 11, 8, 10, 12];
     expect(gap([110, 90, null, 5], [100, 100, 100, null], [0, 0, 0, 0], 'price', 5)).toEqual([10, -10, null, null]);

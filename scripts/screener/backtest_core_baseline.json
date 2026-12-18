@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "about": "The approved state of apps/edge-bff/backtest/src/core for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a core that differs from origin/main only while its content hash is core_tree (and, while the worker is the base's, the versions are these). Recorded with --record-core and changed only by a deliberate commit (EXEC-SCREENER-FLOW-CANDLES, K2 A).",
-  "base_commit": "fd7e8b76b1adb5986f3f79d669b1f4a9d2ac2a4d",
-  "recorded_on": "c8559387f0e2d9db050be3959096560b2bce2a33",
-  "recorded_at": "2026-12-17",
-  "engine_version": "018b65f978611638",
-  "base_engine_version": "0e3ce7b697556246",
-  "registry_version": "e2869279eca9c5a2",
-  "core_tree": "6d7f7c36490b5b50e141e550acece91742ad7b61e511efa14bd918eeb0860d6a",
+  "base_commit": "1630f254eddd9cabaad09e9c3c2b2dc89c476606",
+  "recorded_on": "0135c843eeef7408599686b76a01eee2bde75ff6",
+  "recorded_at": "2026-12-18",
+  "engine_version": "c2ad8a30a718bd9f",
+  "base_engine_version": "73af5ddc639d9e98",
+  "registry_version": "077fd717bb45c455",
+  "core_tree": "358cbcae814ef75dba091459ddc23ead0705f80e0442ad3e9a51d4c85cad8d14",
   "core_files": 22,
   "exec": {
     "section": "EXEC-CHART-PATTERNS",
-    "decision": "Gas both. (F3 and F4, 2026-12-17); CP55 B: \"B — Worker hanya untuk halaman Pattern Scan; I68 hanya di Terminal.\"",
-    "date": "2026-12-17"
+    "decision": "Ok semua. Jalankan (the user 2026-12-18, EXEC-CHART-PATTERNS, after \"yes\" to the four questions); CP71 A \"A ya\"; CP74 A \"yes\"",
+    "date": "2026-12-18"
   },
-  "note": "backtest-registry.json regenerated: registry_version of the I68 row and its terminal_only list (I68 out of the Backtest, CP55 B)"
+  "note": "backtest-registry.json regenerated for I68's registry row (the hidden_types and status params); the Backtest computes no I68 (terminal_only) Re-recorded for CP80 (the user 2026-12-18: I68 draws an area for every pattern; the drawing only, no output changed)."
 }

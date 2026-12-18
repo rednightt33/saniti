@@ -60,7 +60,11 @@ svg{display:block;flex:none}
 .tc .card-h{flex-wrap:wrap;row-gap:var(--s-3)}
 .tc .card-h .ttl{flex:1 1 220px;min-width:0}
 .tc .card-h .ttl-s{overflow-wrap:anywhere}
-.tc .card-h .pctl{flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end;row-gap:var(--s-3);min-width:0}
+/* UD450 B b (the user 2026-12-18; UI_TABLES_LAYOUT L9, KNOWN SLOP KS-36): a head is one line where its title and controls fit
+   (the title grows into the line, so the controls end at the card's right edge); where they do not, the controls go whole to a
+   second line that starts at the title's edge, and a control group too wide for a line breaks between whole groups, its lines
+   on that edge too. They were pushed to the right (margin-left:auto, justify-content:flex-end): a line alone at the far side */
+.tc .card-h .pctl{flex:0 1 auto;flex-wrap:wrap;justify-content:flex-start;margin-left:0;row-gap:var(--s-3);min-width:0}
 .card-h h3{display:flex;align-items:center;min-width:0;max-width:100%}
 .card-h h3>.h3t{min-width:0;overflow-wrap:anywhere}                    /* a title wraps, never cut (check 1 OR-7) */
 .fwx{display:inline-flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;margin:-6px 0 -6px 4px;padding:0;border:0;border-radius:var(--r-sm);background:none;color:var(--text-3);box-shadow:none}

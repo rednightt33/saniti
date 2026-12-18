@@ -39,9 +39,11 @@ import { snapBox, snapTo } from '../data/pixelSnap';
 import { drawnColors } from '../data/drawnColors';
 import { paletteSource } from '../data/palette';
 import { migrateSaved } from '../data/migrateSaved';
+import { groupState, hiddenSet, migrateParams, quickChoices, quickOf, quickValue, setTypes, shownCount, titleValue, typesOf } from '../data/typeChoice';
 import { lifeId } from './life';
 import { BROKER_COLORS, brokerColor } from '../data/brokerColors';
 import { typedPicker, typedSummary } from './brokerTypePicker';
+import { cpAreaAlpha } from './cpArea';
 import { entryLabel, isTyped, parseEntry, typeOfInvestors } from '../../../shared/broker-entries';
 /** an open dialog (a window, the indicator dialog's shown backdrop, any shown dialog): Escape is the dialog's then */
 const OPEN_DIALOG = '.fw, .idlg-back:not([hidden]), [role="dialog"]:not([hidden])';
@@ -167,7 +169,10 @@ export function initIndicators(ctx: Ctx) {
       if(q.type === 'integer') return { ...base, kind:'int', min:q.min ?? 1, max:q.max ?? 5000, def:q.def };
       if(q.type === 'number') return { ...base, kind:'num', min:q.min ?? -1e12, max:q.max ?? 1e12, step:q.step || 'any', def:q.def };
       if(q.type === 'boolean') return { ...base, kind:'bool', def:!!q.def };
-      return { ...base, kind:'select', options:q.opts, def:fitAnchor(q) };
+      /* EXEC-CHART-PATTERNS T-R1: a grouped list of ticks (data/typeChoice.ts), its value the unticked types */
+      if(q.type === 'types') return { ...base, kind:'types', def:Array.isArray(q.def) ? q.def : [], reg:q };
+      /* T-R2: a choice the registry draws as the dialog's segmented pill (`control` "segment") */
+      return { ...base, kind:'select', options:q.opts, def:fitAnchor(q), ...(q.control === 'segment' ? { segment:true } : {}) };
     });
     const fill = r.fill ? (r.fill.match(/(\w+)\s*↔\s*(\w+)/) || []).slice(1) : null;
     return {
@@ -194,8 +199,9 @@ export function initIndicators(ctx: Ctx) {
         }
         return '';
       },
-      // "RSI (14, close)" (Design Spec v1.2); the smoothing settings only while a smoothing line is shown (titleParams)
-      title:(p, shown?: (k: string) => boolean) => spec.titled(r.short, spec.titleParams(r.params, shown).map(q => p[q.k]))
+      // "RSI (14, close)" (Design Spec v1.2); the smoothing settings only while a smoothing line is shown (titleParams); a
+      // list of ticks as "N of M", a choice the registry leaves out at one value (`title_omit`) not named then (typeChoice.ts)
+      title:(p, shown?: (k: string) => boolean) => spec.titled(r.short, spec.titleParams(r.params, shown).map(q => titleValue(q, p[q.k])))
     };
   }
   /* EXEC-DQ-COLORS: a quadrant code's colour, the user's own (style) first, else the definition's (a flat part grey) */
@@ -329,6 +335,16 @@ export function initIndicators(ctx: Ctx) {
     if(tail === 'up') { c.beginPath(); c.moveTo(x + w - 10, y); c.lineTo(x + w - 3, y); c.lineTo(x + w - 2, y - 6); c.closePath(); c.fill() }
     c.fillStyle = '#ffffff'; c.textBaseline = 'middle'; c.fillText(text, x + 6, y + h / 2 + .5); return [x, y, x + w, y + h];
   }
+  /* EXEC-CHART-PATTERNS CP74 A (Show "Every pattern" by default, every pattern of the chart's history: 649 on 6,204 1h bars of
+     the synthetic check, verification/terminal_api/terminal_look/i68_settings_check.mjs): a pattern wholly outside the view,
+     its badges' room (CP_EDGE px) included, is not drawn nor hit-tested on a frame. Its bars' span is read once per drawing */
+  const CP_EDGE = 320;
+  const cpSpan = (pt: any): [number, number] => {
+    if(pt._span) return pt._span;
+    const is = [...pt.fill.map((q: number[]) => q[0]), ...pt.zig.map((q: number[]) => q[0]), ...pt.lines.flatMap((l: any) => [l.i0, l.i1]), ...pt.pts.map((q: any) => q.i),
+      ...(pt.breakout ? [pt.breakout.i] : []), ...(pt.target ? [pt.target.i] : []), ...(pt.inval ? [pt.inval.i] : [])].filter(Number.isFinite);
+    return pt._span = (is.length ? [Math.min(...is), Math.max(...is)] : [0, 0]) as [number, number];
+  };
   function cpPaint(prim, c, w: number, h: number, layer: 'bg' | 'mid' | 'top') {
     const P = prim.d.patterns, ts = prim.chart.timeScale(), S = prim.series, X = (i: number) => ts.logicalToCoordinate(i + P.off), Y = (v: number) => S.priceToCoordinate(P.conv(v));
     const focus = prim.sel ?? prim.hot, used: number[][] = [], free = (q: number[]) => q[0] > 2 && q[2] < w - 4 && q[1] > 2 && q[3] < h - 2 && !used.some(o => Math.min(q[2], o[2]) - Math.max(q[0], o[0]) > -3 && Math.min(q[3], o[3]) - Math.max(q[1], o[1]) > -3);
@@ -336,9 +352,11 @@ export function initIndicators(ctx: Ctx) {
     /* the badges of an active pattern take their places first; a closed one's go where room is left */
     const order = layer === 'top' ? [...P.list].sort((x, y) => (x.closed ? 1 : 0) - (y.closed ? 1 : 0)) : P.list;
     for(const pt of order) {
+      const sp = cpSpan(pt), sx0 = X(sp[0]), sx1 = X(sp[1]);
+      if(sx0 !== null && sx1 !== null && (Math.max(sx0, sx1) < -CP_EDGE || Math.min(sx0, sx1) > w + CP_EDGE)) continue;
       const on = focus === null || focus === pt.g, a = on ? 1 : .22, quiet = pt.closed && pt.quietAll && focus !== pt.g, past = pt.closed && focus !== pt.g, col = pt.color;
       const xy = (q: number[]) => [X(q[0]), Y(q[1])], poly = (pt.fill.length ? pt.fill : pt.zig).map(xy); if(!poly.length || poly.some(q => q[0] === null || q[1] === null)) continue;
-      if(layer === 'bg') { if(!P.on.area || !pt.fill.length) continue; c.fillStyle = cpRGBA(col, (quiet ? .05 : focus === pt.g ? .22 : past ? .09 : .14) * a); c.beginPath(); poly.forEach((q, k) => k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fill(); continue }
+      if(layer === 'bg') { if(!P.on.area || !pt.fill.length) continue; c.fillStyle = cpRGBA(col, cpAreaAlpha(focus, pt.g, pt.closed, pt.quietAll)); c.beginPath(); poly.forEach((q, k) => k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fill(); continue }
       if(layer === 'mid') {
         c.globalAlpha = a * (quiet ? .5 : past ? .8 : 1);
         if(P.on.lines) {
@@ -2001,23 +2019,101 @@ export function initIndicators(ctx: Ctx) {
       return def.inputs.find(x => x.kind === 'brokers' && x.key === f.key.replace(/scope$/, 'brokers')) || null;
     }
     const scoped = new Set(def.inputs.filter(x => x.kind === 'select' && brokersOfScope(x)).map(x => brokersOfScope(x).key));
+    /* the dialog's segmented choice (option A7, .seg-pill.idlg-seg): a click or the arrow keys pick; the arrows step from
+       the button that holds the focus (else the one pressed), and the focus goes with the pick */
+    function segPill(key: string, opts: { v: string; text: string; title?: string }[], cur: string, pick: (v: string) => void) {
+      const seg = document.createElement('div'); seg.className = 'seg-pill idlg-seg'; seg.setAttribute('role', 'group'); seg.dataset.key = key;
+      seg.innerHTML = opts.map(o => { const on = o.v === cur;
+        return `<button type="button" data-v="${esc(o.v)}" data-text="${esc(o.text)}"${o.title ? ` title="${esc(o.title)}"` : ''} aria-pressed="${on}"${on ? ' class="active"' : ''}>${esc(o.text)}</button>` }).join('');
+      seg.onclick = (e: any) => { const b = e.target.closest('button'); if(b) pick(b.dataset.v) };
+      seg.onkeydown = (e: any) => { if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault();
+        const bs = [...seg.querySelectorAll('button')] as HTMLElement[], at = bs.indexOf(document.activeElement as HTMLElement);
+        const i = at >= 0 ? at : bs.findIndex(b => b.getAttribute('aria-pressed') === 'true'), j = Math.min(bs.length - 1, Math.max(0, i + (e.key === 'ArrowRight' ? 1 : -1)));
+        if(j !== i || at < 0) pick(bs[j].dataset.v!) };
+      return seg;
+    }
+    /* the pressed button of a segmented choice set in place (nothing redrawn, the focus where it was); none for '' */
+    const pressSeg = (seg: Element, v: string) => seg.querySelectorAll('button').forEach((b: any) => { const on = b.dataset.v === v; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)) });
     function scopeField(f, bf, store_, recomputes) {
       const wrap = document.createElement('div'); wrap.className = 'idlg-row idlg-brk';
       const lab = document.createElement('span'); lab.id = `idlg-lab-${f.key}`; lab.textContent = bf.label; if(f.hint || bf.hint) lab.title = [f.hint, bf.hint].filter(Boolean).join(' ');
-      const seg = document.createElement('div'); seg.className = 'seg-pill idlg-seg'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-labelledby', lab.id); seg.dataset.key = f.key;
       const opts = [...SCOPE_ORDER.filter(o => f.options.includes(o)), ...f.options.filter(o => !SCOPE_ORDER.includes(o))], cur = String(store_[f.key]);
-      seg.innerHTML = opts.map(o => { const w = esc(SCOPE_WORD[o] ?? f.labels?.[o] ?? o), on = String(o) === cur;
-        return `<button type="button" data-v="${esc(o)}" data-text="${w}" title="${esc(f.labels?.[o] ?? o)}" aria-pressed="${on}"${on ? ' class="active"' : ''}>${w}</button>` }).join('');
       const pick = (v: string) => { if(v === String(store_[f.key])) return; store_[f.key] = v; live(recomputes); paint();
         (body.querySelector(`.idlg-seg[data-key="${f.key}"] button[data-v="${v}"]`) as HTMLElement | null)?.focus() };
-      seg.onclick = (e: any) => { const b = e.target.closest('button'); if(b) pick(b.dataset.v) };
-      seg.onkeydown = (e: any) => { if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault();
-        const i = opts.indexOf(cur), j = Math.min(opts.length - 1, Math.max(0, i + (e.key === 'ArrowRight' ? 1 : -1))); pick(String(opts[j])) };
+      const seg = segPill(f.key, opts.map(o => ({ v:String(o), text:SCOPE_WORD[o] ?? f.labels?.[o] ?? String(o), title:f.labels?.[o] ?? String(o) })), cur, pick);
+      seg.setAttribute('aria-labelledby', lab.id);
       wrap.append(lab, seg);
       if(cur === 'selected' && (!bf.when || bf.when(store_))) { const host = bf.typed ? typedHost(bf, store_, recomputes) : brokersPicker(bf, store_, recomputes); host.classList.add('idlg-brk-list'); wrap.appendChild(host) }
       return wrap;
     }
+    /* EXEC-CHART-PATTERNS T-R2 (mockup v2): a choice of a few words as the segmented pill in its row (registry `control`
+       "segment": I68's Status); a pick changes the pill in place, the focus stays on it */
+    function segField(f, store_, recomputes) {
+      const wrap = document.createElement('div'); wrap.className = 'idlg-row idlg-segrow';
+      const lab = document.createElement('span'); lab.id = `idlg-lab-${f.key}`; lab.textContent = f.label; if(f.hint) lab.title = f.hint;
+      const seg = segPill(f.key, f.options.map(o => ({ v:String(o), text:f.labels?.[o] ?? String(o) })), String(store_[f.key]), v => {
+        const b = seg.querySelector(`button[data-v="${CSS.escape(v)}"]`) as HTMLElement | null;
+        if(v !== String(store_[f.key])) { store_[f.key] = typeof f.options[0] === 'number' ? +v : v; pressSeg(seg, v); live(recomputes) }
+        b?.focus() });
+      seg.setAttribute('aria-labelledby', lab.id);
+      wrap.append(lab, seg);
+      return wrap;
+    }
+    /* EXEC-CHART-PATTERNS T-R1 (CP73 A; mockup v2 verification/pattern_scan/mockup_i68_settings_v2.html): a grouped list of
+       ticks (registry type "types", data/typeChoice.ts): its head with the count ticked and the quick choice (All, one per
+       column, None) on the dialog's pill, the columns' words, then each group with its own box (mixed while some of it is
+       ticked) and its count, its types in the columns. A tick changes the value (the unticked types) and redraws the counts,
+       the group boxes and the pressed quick choice in place: the list keeps its scroll and the focus its box. Drawn after the
+       dialog's rows (paint), as the mockup places it. */
+    function typesField(f, store_, recomputes) {
+      const q = f.reg, total = typesOf(q).length, id = `idlg-lab-${f.key}`;
+      const wrap = document.createElement('div'); wrap.className = 'idlg-types'; wrap.dataset.key = f.key;
+      const head = document.createElement('div'); head.className = 'idlg-types-head';
+      const lab = document.createElement('span'); lab.id = id; lab.className = 'idlg-types-lab'; lab.textContent = f.label;
+      const n = document.createElement('b'); n.className = 'idlg-types-n'; lab.append(' ', n);
+      const quick = segPill(f.key + '-quick', quickChoices(q).map(c => ({ v:c.id, text:c.label })), quickOf(q, store_[f.key]), v => {
+        if(quickOf(q, store_[f.key]) !== v) set(quickValue(q, v)); (quick.querySelector(`button[data-v="${v}"]`) as HTMLElement | null)?.focus() });
+      quick.classList.add('idlg-types-quick'); quick.setAttribute('aria-label', `${f.label}: quick choice`);
+      head.append(lab, quick);
+      const cols = document.createElement('div'); cols.className = 'idlg-types-cols'; cols.setAttribute('aria-hidden', 'true');
+      cols.innerHTML = (q.cols || []).map(c => `<span><i class="idlg-types-ar ${c.dir === 'down' ? 'down' : 'up'}">${c.dir === 'down' ? '▼' : '▲'}</i> ${esc(c.label)}</span>`).join('');
+      wrap.append(head, cols);
+      const groups = (q.groups || []).map((g, k) => {
+        const box = document.createElement('div'); box.className = 'idlg-types-fam'; box.setAttribute('role', 'group'); box.setAttribute('aria-labelledby', `${id}-g${k}`);
+        const hd = document.createElement('label'); hd.className = 'idlg-types-famhd';
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'idlg-cb'; cb.dataset.group = String(k);
+        const name = document.createElement('span'); name.id = `${id}-g${k}`; name.textContent = g.label;
+        const cnt = document.createElement('small');
+        hd.append(cb, name, cnt);
+        const grid = document.createElement('div'); grid.className = 'idlg-types-grid';
+        const types = g.rows.flat().filter((t): t is string => typeof t === 'string');
+        /* a box is named with its column too (the columns' words are drawn once, hidden from a screen reader): "Ascending
+           Triangle, Bearish" */
+        for(const row of g.rows) (q.cols || []).forEach((col, c) => {
+          const t = row[c], it = document.createElement('label'); it.className = 'idlg-types-it';
+          if(typeof t === 'string') { const x = document.createElement('input'); x.type = 'checkbox'; x.className = 'idlg-cb'; x.dataset.t = t; const w = document.createElement('span'); w.textContent = q.names?.[t] ?? t;
+            x.setAttribute('aria-label', `${w.textContent}, ${col.label}`); it.append(x, w) }
+          grid.appendChild(it);
+        });
+        cb.onchange = () => set(setTypes(q, store_[f.key], types, cb.checked));
+        box.append(hd, grid); wrap.appendChild(box);
+        return { g, cb, cnt, types };
+      });
+      wrap.addEventListener('change', (e: any) => { const t = e.target?.dataset?.t; if(t) set(setTypes(q, store_[f.key], [t], e.target.checked)) });
+      const sync = () => {
+        const hidden = hiddenSet(q, store_[f.key]);
+        n.textContent = `${shownCount(q, store_[f.key])} of ${total}`;
+        wrap.querySelectorAll('input[data-t]').forEach((x: any) => { x.checked = !hidden.has(x.dataset.t) });
+        for(const x of groups) { const st = groupState(x.g, hidden); x.cb.checked = st === 'all'; x.cb.indeterminate = st === 'some';
+          x.cnt.textContent = `${x.types.filter(t => !hidden.has(t)).length} of ${x.types.length}` }
+        pressSeg(quick, quickOf(q, store_[f.key]));
+      };
+      function set(v: string[]) { store_[f.key] = v; sync(); live(recomputes) }
+      sync();
+      return wrap;
+    }
     function field(f, store_, recomputes) {
+      if(f.kind === 'types') return typesField(f, store_, recomputes);
       if(f.kind === 'fixed') { const s = document.createElement('span'); s.className = 'idlg-fixed'; s.textContent = f.text; return row(f.label, s, f.hint) }
       if(f.kind === 'bool') {
         const t = document.createElement('span'); t.className = 'toggle t02';
@@ -2026,6 +2122,7 @@ export function initIndicators(ctx: Ctx) {
         return row(f.labelOf ? f.labelOf(store_) : f.label, t, f.hint);   // EXEC-FL-SD-REF: a label that follows another field's choice
       }
       if(f.kind === 'select' && brokersOfScope(f)) return scopeField(f, brokersOfScope(f), store_, recomputes);
+      if(f.kind === 'select' && f.segment) return segField(f, store_, recomputes);
       if(f.kind === 'select') {
         const s = document.createElement('select'); s.className = 'idlg-in';
         f.options.forEach(o => s.add(new Option(f.labels ? f.labels[o] ?? String(o) : String(o), String(o), false, String(store_[f.key]) === String(o))));
@@ -2133,7 +2230,10 @@ export function initIndicators(ctx: Ctx) {
       closeCpop();
       back.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
       body.innerHTML = '';
-      if(tab === 'Inputs') def.inputs.forEach(f => { if(!scoped.has(f.key) && (!f.when || f.when(inst.params))) { const el = field(f, LIVE_P, true); if(el) body.appendChild(el) } });
+      /* a list of ticks (T-R1) comes after the rows, as its own section */
+      if(tab === 'Inputs') { const later: HTMLElement[] = [];
+        def.inputs.forEach(f => { if(!scoped.has(f.key) && (!f.when || f.when(inst.params))) { const el = field(f, LIVE_P, true); if(el) (f.kind === 'types' ? later.push(el) : body.appendChild(el)) } });
+        later.forEach(el => body.appendChild(el)) }
       else if(def.multi) styleMulti();
       else def.style.forEach(f => body.appendChild(field(f, LIVE_S, false)));
       check();
@@ -2344,7 +2444,9 @@ export function initIndicators(ctx: Ctx) {
      indicator with a Side) goes back to the default, rather than staying as a value the dialog cannot show */
   const dropStale = o => {
     const d = defOf(o.def); if(!d) return o;
-    const params = { ...(o.params || {}) };
+    /* EXEC-CHART-PATTERNS T-R1, T-R2: a choice an older version of the registry offered reads as what it means now (the
+       registry's `was`: I68's Direction Bullish as the bearish types unticked, its Show "Active only" as Status Active) */
+    const params: any = d.reg ? migrateParams(o.params, d.reg.params) : { ...(o.params || {}) };
     for (const f of d.inputs || []) { const all = f.allOptions || f.options; if(f.kind === 'select' && Array.isArray(all) && params[f.key] !== undefined && !all.includes(params[f.key])) delete params[f.key] }
     /* CHK1210-A4-5: a setting that took the place of an old on/off line (registry `replaces`, FL14's 10-day average): a
        layout saved with that line on opens with the new setting on its choice, and the old line's colour goes to the line

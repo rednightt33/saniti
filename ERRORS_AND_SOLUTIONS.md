@@ -9188,6 +9188,169 @@ in its staleness check.
 - **Lesson:** a push that cancels the previous run hides the previous commit's reds; the CI read at the end of a work reads
   the newest full run and names every red, its owner and its fix.
 
+### M927 — The lab item I68's key in every public bundle: the pole-start storage key `edge.chart_patterns.poles` (CI red on `main` since `1329b374`; found 2026-12-18 by the I68 settings builder and the CI read; the same finding as M926 (1, 2), fixed there in `a8fe57377`; this session's `170af642` set aside at the merge of `202b1ace`)
+
+- **Symptom:** CI on `main` `828a40f7` and `02e8454b` (run `50252505568`, job edge-bff): `test_releases.py::
+  test_an_item_the_shipped_code_names_is_never_lab` and `test_3f_public_bundles.py::
+  test_no_public_file_carries_a_lab_item_of_the_release_file` fail: `static/edge-session.js` and 12 public page bundles
+  (Terminal, Backtest, Screener, Radar, Overview, Watchlist, Sector, Corporate Actions, Broker P&L, ...) carry
+  `chart_patterns`, the key of the lab indicator I68.
+- **Verified cause:** PS-R2 (`28caba93`) registered the storage key `edge.chart_patterns.poles` in `shared/edge-session.ts`
+  `STORAGE`, which the shell and every page bundle; the tests match a lab item's key as `.chart_patterns` there. The page's
+  builder kept the lab tab's capability out of the shell copy (`build-shell.mjs`) but not the lab item's key in the key's
+  own name. Locally the test ran green because the page bundles were not built and the shell test was not in the set run.
+- **General class:** a name that is a lab item's id or key written into code every visitor downloads (KS-24: the guard
+  run on one path, the bundles left out).
+- **Solution:** `170af642` renamed the key `edge.pole_starts`. Another session found the same CI red in parallel and
+  fixed it as M926 (1, 2) with `edge.pattern_poles` (`a8fe57377`, on `main`). At the merge of `main` `202b1ace`
+  (2026-12-18) its key was kept everywhere (the page, the registry, the shell copy and `storage_sync.json` rebuilt, the
+  storage test, CONTRACT.md, CHART_PATTERNS.md) and `170af642` set aside, so that one key holds the pole starts.
+- **Status:** the same finding as M926 (1, 2), fixed there; `test_storage_registry` passes on the merged branch; its
+  re-check follows M926's ledger row (this entry's row `errors/M927` is obsolete).
+- **Lesson:** a new storage key, route or label of a lab feature is named after nothing that is a lab id; run the
+  public-bundle tests with every page built before a push that adds one.
+
+### M928 — Pattern Scan: clicking a heatmap count (or a filter at the page's foot) threw the page up (found 2026-12-18 by the user, the screenshot "bug, Ketika klik 1 heatmap maka auto scroll up"; fixed in `bb3e296f`, on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); tested by its author only)
+
+- **Symptom:** a heatmap count clicked with the page scrolled down moved the page up (1440 px: scrollY 439 to 268, the
+  count 60 to 231 px from the top; 1152 px: 19 px); Direction "Bearish" at the page's foot took scrollY 488 to 0.
+- **Verified cause:** the table's box holds 5 to 12 rows by the rows that match (`table.ts` `height`): a filter that
+  leaves few rows makes the page shorter and the browser clamps the scroll to it. Not the chart card, not focus.
+- **General class:** a redraw that loses the reader's place (KS-10).
+- **Solution (`bb3e296f`):** `app.ts` `keepPlace` in `all()` (every filter path): the control just used stays where it
+  was on the screen (a held min-height on `#view` given back as the person scrolls up or the page grows; a height change
+  above the control made up by the scroll). Look step B1 (heatmap at 1440, 1152, 390; Stage, Direction, Pattern, To
+  breakout, search at the foot): 0 px.
+- **Status:** on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); look check 39 of 39; tested by its author only (ledger `errors/M928`).
+- **Lesson:** a list whose height follows its rows keeps the page's height while a filter shrinks it.
+
+### M929 — Pattern Scan: the chart's zoom and pan were not smooth (C15) although its glides ran (found 2026-12-18 by the user: "kamu belum apply smooth dari page interaction MD di chart pattern scan"; fixed in `bb3e296f`, on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); tested by its author only)
+
+- **Symptom:** the chart's wheel zoom and throw felt jerky; CHART_INTERACTIONS.md's table claimed C15.
+- **Verified cause:** every frame of a glide built a new svg and hover layer and measured the crosshair's chips and tick
+  labels (`getBBox`): 448 measurements in one wheel notch's glide, about 4 forced layouts a frame; at 4x CPU 28-84 ms a
+  frame, 15 of 18 over 25 ms; badges hopped 9 times in a throw; future dates recomputed in square time.
+- **General class:** work redone each frame where it could be kept (KS-13); a claim in a compliance table not measured
+  (KS-30).
+- **Solution (`bb3e296f`):** while the view moves a frame redraws the picture only (the svg and hover layer kept, the
+  chips and OHLC line once at rest); data attributes written on change; a badge keeps a free place; `model.ts` `dateTicks`
+  steps once. Measured after: 1.3-2.0 ms a frame (4x: 5.4-7.6 ms, max 9-14 ms), badge hops 9 to 1. Look step G1.
+- **Status:** on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); the glide-frame budget written (CP75); tested by its author only (ledger
+  `errors/M929`).
+- **Lesson:** a chart's C15 row is written from a measurement of its frames, not from the module it calls.
+
+### M941 — I68 refused bars without keys past the tenth bar: their stand-in keys 'b10' sorted before 'b9' (found 2026-12-18 by the I68 settings builder; fixed in `da7fa00d`, on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); tested by its author only)
+
+- **Symptom:** I68 on bars given without time keys reported no pattern (the engine refused the bars as out of order).
+- **Verified cause:** `terminal/src/lab/index.ts` `cpBars` named keyless bars 'b0', 'b1', ... 'b10', which sort as text
+  before 'b9'; the engine (CP68 A) reads the bar length and order from the keys.
+- **General class:** an index made into a sortable text without padding (KS-16).
+- **Solution (`da7fa00d`):** zero-padded stand-in keys; a test that fails on the old code.
+- **Numbering:** M930 on the session branch until the merge of `main` `202b1ace` (2026-12-18), where another session's
+  entry (Terminal tabs) had taken it.
+- **Status:** on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); Terminal vitest 1,853; tested by its author only (ledger `errors/M941`).
+
+### M940 — screener-worker never slept from 16 Dec 16:14 UTC to 18 Dec 05:50 UTC: a request every 30 s from the Railway host itself (found 2026-12-18 by the user, the memory chart; root cause partly verified; the fix asked, UD463; the same finding as M925, which another session investigated in parallel: this entry holds the network evidence and the Railway support thread)
+
+- **Numbering:** M923, then M925, then M926, and UD452, then UD454, then UD455, on the session branch until the merges of
+  `main` `828a40f7`, `02e8454b` and `202b1ace` (2026-12-18), which had taken those ids (`02e8454b` with M925 and UD454 for
+  the same finding).
+- **Symptom:** the user (2026-12-18, a screenshot of the Railway memory chart): "Hampir tidak pernah tidur. As if screener
+  dilakukan non-stop tanpa berhenti." The service's memory never drops to zero after 16 Dec; 1.54 GB held without a break
+  from 17 Dec 18:30 to 18 Dec 05:30 UTC.
+- **Verified:**
+  - Sleep is on (`.railway/railway.ts` `sleepApplication: true`, since EXEC-U4-WORKERS 2026-11-02). The worker itself was
+    idle: the log of deployment `6bf853cc` shows `refresh_poll_paused` at 17 Dec 18:09 UTC and no request until 05:24 UTC
+    (11 hours), so it sent nothing of its own.
+  - Railway's network flows (railql `flows{service=screener-worker}`): an inbound request to port 8080 every 30.000 s
+    (465 bytes in, 400 out, a second packet 6 s later) from `fd12:0:8:0:d000:26f:8000:1`, the gateway of the replica's own
+    Metal host (`d000:26f`), the same address that sent Railway's deploy health checks (656 bytes, 18:04:14-18:04:45);
+    the first 30 s request at 18:04:57, the last at 05:50:27, when the replica stopped. The deployment before it
+    (`2509c055`, host `d000:269`) received the same from its own host's gateway. No service of the project sent them (no
+    egress flow to the worker at those times), the worker has no public domain and the project has no Railway monitor.
+    The worker does not log `/health` and `/ready` (`apps/screener-worker/src/server.ts:733`), so its log showed nothing.
+  - Memory (railql, 2 h steps from 8 Dec): the worker slept often until deployment `99489537` (16 Dec 05:01, Metal too);
+    from deployment `fbe7b073` (16 Dec 16:14) it never slept. Their code differs by 13 lines of
+    `backtest/src/core/contract.ts` only, so the worker's code is not the cause.
+  - The deployment of 18 Dec (`1574c984`, host `d000:19c`): Railway's deploy checks until 05:50:26, then no 30 s request
+    (28 minutes read); its later requests are real ones from the project. backtest-worker, also on Metal, sleeps and
+    receives no such request; broker-pnl-worker slept all night; pattern-worker slept between its scans.
+- **Suspected, not verified:** which Railway component sends the 30 s requests and why only some replicas receive them (a
+  platform probe on certain hosts). Checks that would confirm it: Railway support with these flows, or the worker counting
+  its `/health` and `/ready` requests with their source and user agent.
+- **General class:** a service whose cost control is "sleeps when idle" kept awake by traffic the application does not
+  see, with no measurement of the outcome (no check reads whether a sleep-enabled service sleeps): the same can hit every
+  service with `sleepApplication: true` (screener-worker, pattern-worker, backtest-worker, broker-pnl-worker,
+  market-python-sandbox, telegram-trigger) and any later one (KNOWN SLOP KS-39).
+- **Solution:** not built; options asked (UD463): a daily sleep check derived from `.railway/railway.ts`, the workers
+  counting their health requests, a Railway support thread with the evidence; the redeploy of 18 Dec (`1574c984`) ended
+  it for now (TEMPORARY: a later replica can receive the requests again).
+- **Status:** asked 2026-12-18 (UD463). The replica of 18 Dec (`1574c984`) slept at 06:19:33 UTC (log `stop`, status
+  `SLEEPING`, memory 0), about 10 minutes after its poll paused at 06:08:55, with no 30 s request since its deploy checks.
+  The user (2026-12-18): "dengan opsi A sekarang, apakah masalahnya bisa selesai? ... Opsi C bisa dibuat, siapkan draft
+  emailnya dan documentations necessary, nanti." Option C prepared, not sent:
+  `verification/railway_support/M940_screener_worker_never_sleeps.md` (the draft to Railway and its evidence, with
+  `2509c055`'s requests from 12:58:30 while its deploy checks ran to 12:58:52; no domain, TCP proxy or monitor read on
+  the service). Option A answered: it detects, it does not stop the requests. The user then pasted an answer about the service (2026-12-18): replies
+  to inbound connections are outbound packets and count as activity (agreed: the egress replies every 30 s), the settings
+  (Serverless on, Static Outbound IPs off) do not explain it, and "short ICMP pings leaving the container to public
+  addresses" were seen; read against `flows`: no ICMP row for this service from 17 Dec 12:00 UTC, the worker's code sends
+  no ping (draft section 2a, with the follow-up questions). The replica slept at 06:19:33 and started again at 06:28:58 UTC
+  with no inbound connection to port 8080 in its flows (what woke it not seen).
+  The user sent the first draft to Railway; their answer (pasted 2026-12-18): the replies count as activity, the
+  inactivity window is 5 minutes, and the host-side requests cannot be switched off by a service setting, the
+  healthcheck configuration or a choice of host; which component sends them and why only some replicas get them was not
+  answered (draft section 2b).
+  At the user's request, what changed on 16 Dec (draft section 2c): our deployment `fbe7b073` changed one file of the
+  worker (`backtest/src/core/contract.ts`) and no setting; Railway began writing `healthcheckType: HTTP` on every
+  deployment with a healthcheck path between 16 Dec 05:01 and 14:32 UTC (edge-bff `22fab229` none, `ec135c2c` `HTTP`);
+  `fbe7b073` was the worker's first deployment after it. Every deployment that received the 30 s requests has
+  `HTTP`, none without it did; not every `HTTP` deployment receives them (`1574c984`, pattern-worker `896c5e17`). Suspected,
+  not verified: the requests are a periodic HTTP check Railway started with that change on some hosts.
+- **Lesson:** a setting that saves cost is checked by its outcome (the service slept), not by the absence of requests in
+  the application's own log.
+
+### M942 — Pattern Scan: table heads wrapped onto two lines, and a sorted head cut (found 2026-12-18 by the main agent's KNOWN SLOP probe before the check the user asked for, asked as CP77, the user's "Diperbaiki sekarang"; fixed in `a572b048`, on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); tested by its author only)
+
+- **Symptom:** the probe's `label-wraps` rows on the Patterns table: 5 heads on two lines at 1440, 1152, 390 and 360 px
+  (To breakout, To target, Invalidation, Age bars, Volume ÷ 20 bars); at laptop widths the columns were wider than their
+  box (1216 px in 1046 px at a 1152 px screen) and the table scrolled sideways; a head sorted third (" ▼3") cut.
+- **Verified cause:** the table kept 16 px for a sort mark the browser draws 20 px wide in a sorted head's weight, and the
+  heads were measured on a canvas whose font string was empty (the default 10 px), so every head looked narrower than it
+  is; nothing gave way when the columns did not fit the box.
+- **General class:** a text measured against an assumed width rather than as drawn (KS-01).
+- **Solution (`a572b048`):** the sort mark's room measured as drawn and the canvas given the head's own font; the whole
+  heads where the columns fit with them (a page of about 1,490 px or more), else To go, To go, Fails at, Age, Value, Vol,
+  the whole names in each head's title and the notes line under the table; on a laptop the name line, the cell padding and
+  the pattern's name give way in turn, then the 12 px dense size; on a phone the table scrolls in its box with one-line
+  heads. Look steps HD1 (every head on one line and whole at every laptop width as a screen and as a page, 390, 360, dark,
+  three columns sorted) and T1 (the columns fit at 1440 and 1152): each fails on `cea2d273`.
+- **Status:** on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); look check 41 of 41 on the merged branch; probe `label-wraps` 0 at the four
+  widths (5 each before); tested by its author only (ledger `errors/M942`).
+- **Lesson:** a column's room for a mark or a head is read from the browser in the font it is drawn in, never assumed.
+
+### M943 — Pattern Scan: control rows broken apart, a title's button alone on its own line and a group split (found 2026-12-18 by the main agent's KNOWN SLOP probe, asked as CP77, the user's "Diperbaiki sekarang"; two parts found by the page's builder inside the shell's width; fixed in `a572b048`, on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`), the probe's `--shell` in `50ef1580`; tested by its author only)
+
+- **Symptom:** the probe's `control-row-lines-apart` and `control-group-split` rows: 2 at a 1152 px page, 4 at 390 and
+  5 at 360 (the chart card's title row with "Open … in Terminal" alone at the right of its own line, the legend and Candles
+  341 px apart, the Patterns heading, the Stage group on two lines); 81 failing rows from 1152 to 1536 px; inside the shell
+  (the screen less its 56 px rail) 85, among them the heatmap's "Expand all" alone on its line and Reset alone on a second
+  line of the filter bar at a 1152 px screen, and the Sector select alone on a second line at 1440.
+- **Verified cause:** each row was a flex row with wrapping and `margin-left:auto` groups, so it broke wherever its content
+  met the width; the probe measured the page at the screen's width, not the page's inside the shell, and does not flag a
+  line that starts at the row's edge with one item alone, so two of them were seen only by the page's builder.
+- **General class:** a layout measured only at the listed widths (KS-36).
+- **Solution (`a572b048`):** `src/headrow.ts` keeps a title's button on the title's line and puts the dates or the count
+  under them (each on a line on a phone); the legend and Candles on one line, Candles under the legend on a phone; the
+  heatmap's toggles on one line and its three selects sharing the next; the distance selects and Reset one group; on a phone
+  each filter's label over its control. Look step KR1 (each row's lines from one left edge, no group split, Reset never
+  alone, every laptop width as a screen and as a page, 390, 360, dark): 48 failing rows on `cea2d273`, 0 now. The probe
+  takes `--shell` (`50ef1580`: each desktop width again as the page's own width; CHECKLIST.md section 0).
+- **Status:** on the beta since `6f25a68e` (2026-12-18, edge-bff `b66b8de1`); probe 0 failing rows at the four widths, the laptop widths and inside the shell;
+  tested by its author only (ledger `errors/M943`). Open part: the probe does not yet flag one item alone on a line that
+  starts at the row's edge (EXEC-CHART-PATTERNS, open item; KNOWN_SLOP.md KS-36).
+- **Lesson:** a page shown in the shell is measured at its own width, the screen less the rail, as well as the screen's.
+
 ### M922 — The alert-worker image would start without `shared/price-rows.ts`, which the Terminal's `timeframe.ts` now imports (found 2026-12-18 by the alert-worker's image test on the merged branch, before any deploy; fixed in `03040d14`, on `main` since `1329b374`; the alert-worker, uploaded by CLI, takes it at its next upload; tested by its author only)
 
 - **Symptom:** `apps/alert-worker/tests/image-imports.test.ts` failed on the session branch after the Pattern Scan page
@@ -9281,8 +9444,9 @@ in its staleness check.
 - **Lesson:** a sleep setting is verified by the platform's record (a "Stopping Container" after the idle time, hours
   without memory samples), never only by the service's own log.
 
-### M926 — The Flow Timeline opened folded stood on three lines at every width, the screen's width to spare (found 2026-12-18 by the user, a picture on a 27" screen: "Itu kenapa dibuat menjadi 2 row seperti itu ya? Padahal ada space di sebelah kanan"; fixed in `90f2b41c`, not deployed; tested by its author only)
+### M944 — The Flow Timeline opened folded stood on three lines at every width, the screen's width to spare (found 2026-12-18 by the user, a picture on a 27" screen: "Itu kenapa dibuat menjadi 2 row seperti itu ya? Padahal ada space di sebelah kanan"; fixed in `90f2b41c`, not deployed; tested by its author only)
 
+- **Numbered:** M926 until the merge of `main` `7bfaea75` on 2026-12-18, where another session's the CI entry took M926.
 - **Symptom:** the Terminal opened with the Flow Timeline folded (remembered `ml.flow.collapsed` 1) drew its head as the
   phone's layout: the title and the chevron on one line, the figures on a second (100 px high). Reproduced at 1384, 1864 and
   2504 px (`fh-three`); folding or unfolding afterwards gave one line, so only a page opened folded showed it.
@@ -9295,13 +9459,14 @@ in its staleness check.
   chevron has the same auto margin); the RF21 look check measured open heads only, never one opened folded.
 - **Solution:** the need is the head's own max-content width (`fh-measure`: `width:max-content`, no wrap), with the
   filters hidden for the first line of two (`fh-nofilters`): padding, gaps and fixed margins in, an auto margin 0 there,
-  whatever part carries one now or later. `look_check11.mjs` step M926: opened folded at 1440, 1920 and 2560 px, one line.
+  whatever part carries one now or later. `look_check11.mjs` step M944: opened folded at 1440, 1920 and 2560 px, one line.
 - **Status:** fixed in `90f2b41c`, not deployed; tested by its author only (the probe at 1384, 1864 and 2504 px folded
   and open, the Terminal vitest 1827, `look_check11` twice: only its known failure, codes in boxes at s1280).
 - **Lesson:** a fit measures the box at its natural size (max-content), never the parts' computed margins.
 
-### M927 — The look check's UD188 step on the Foreign x Domestic map's Y axis failed once in two runs of the same build: the double-click left the stretched scale (found 2026-12-18 running `look_check11` on `90f2b41c`; open)
+### M945 — The look check's UD188 step on the Foreign x Domestic map's Y axis failed once in two runs of the same build: the double-click left the stretched scale (found 2026-12-18 running `look_check11` on `90f2b41c`; open)
 
+- **Numbered:** M927 until the merge of `main` `7bfaea75` on 2026-12-18, where another session's the I68 key entry took M927.
 - **Symptom:** `UD188 fd Y axis (d1152)`: the labels before, after a drag down, after a drag up and after the double-click
   read `+15% +7.5% 0% −7.5% −15%`, `+20% 0% −20%`, `+5% 0% −5%`, `+5% 0% −5%`: the double-click did not give the scale back.
   The next run of the same build passed it; a probe of the same gestures at 1152 x 800, twice, gave the scale back
@@ -9312,8 +9477,9 @@ in its staleness check.
 - **Status:** open; owner the EXEC-TERMINAL-ALERTS session; trigger: the next change of the Terminal's right panel maps or
   of `look_check11`'s UD188 step, whichever comes first (EXEC-TERMINAL-ALERTS open parts).
 
-### M928 — The alert worker did not hold 10,000 alerts: a live reading took 26-28 s of a 15 s cycle (found 2026-12-18 by the load test EXEC-ALERT-LINE-GAP asked for: "assuming 10000 alerts"; fixed in `6140113a`, not deployed; tested by its author only)
+### M946 — The alert worker did not hold 10,000 alerts: a live reading took 26-28 s of a 15 s cycle (found 2026-12-18 by the load test EXEC-ALERT-LINE-GAP asked for: "assuming 10000 alerts"; fixed in `6140113a`, not deployed; tested by its author only)
 
+- **Numbered:** M928 until the merge of `main` `7bfaea75` on 2026-12-18, where another session's the Pattern Scan heatmap entry took M928.
 - **Symptom:** `apps/alert-worker/scripts/loadtest.ts` (the worker's own Evaluator on a synthetic market: 950 tickers, 750
   sessions, 45 brokers, 10,000 alerts of which 40% on Flow lines, CPU of the session's container): the first reading 27.5 s,
   every live reading 26-28 s (the budget 5 s of the 15 s cycle), the evening's publish 29.7 s, a reading with nothing new
@@ -9444,6 +9610,165 @@ in its staleness check.
 - **Status:** fixed, on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only.
 - **Lesson:** an id that keys stored state is unique over the store's whole scope (every window, every reload).
 
+### M935 — Sector Analysis: card tables ended inside a row (found 2026-12-18 by FOLLOW2-P's probe, asked as UD450, the user's B "perbaiki di ronde refine sekarang"; fixed in `172ce5cdb` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only)
+
+- **Symptom:** the KNOWN SLOP probe's KS-03 last-row-cut on the Rotation detail (`[data-card=rotB] .tbl-wrap`) 5 px at
+  1152-1184 px and 18 px at 1216-1920 px (FOLLOW2-P Open 4); measured by FOLLOW3-P: 31 px at 1152 px in the shell, 12 px on
+  phones, and the same on the other tabs: Sector drill-down 15-32 px, Beta and correlation 5-31 px, Breadth by sector
+  3.8-21 px, Stock detail 7-25 px.
+- **Verified cause:** `apps/edge-bff/sector/src/styles/sector.css:133` `.tc .tbl-wrap{flex:1 1 0;min-height:0;overflow:auto}`:
+  a card's table takes the flex share its card leaves it and nothing fitted that share to rows; on a phone `sector.css:587`
+  caps five of them at 420 px.
+- **Class:** KS-03, KS-24 (every tab's card tables, not only the one the probe named).
+- **Solution:** `sector/src/ui.ts fitCardTables`: the shared `shared/table-fit.ts fitList` on each card table after the card
+  is drawn and again in the next frame (`app.ts renderCard`); rows grow at most 1.5x; a card drawn in a window is the
+  window's to fit. Tests: look `tests/look/refine17.mjs` "UD450 B a, b" (shell 1152-1920 px, the page alone 1208-1592 px,
+  phones, after a resize; red on the old build).
+- **Status:** fixed in `172ce5cdb` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only.
+- **Lesson:** a list in a flex share is fitted where every card is drawn; one call in the page's card renderer covers every
+  card of every tab.
+
+### M936 — Sector Analysis: a card head's controls alone at the right of a second line (found 2026-12-18 by FOLLOW2-P's probe, asked as UD450, the user's B; fixed in `377e6e0c4` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only)
+
+- **Symptom:** probe KS-36 control-row-lines-apart on the Rotation map and Rotation direction heads at 1216-1312 px (100-208
+  px apart; FOLLOW2-P Open 4) and on 25 more heads of the five tabs at laptop widths and on phones.
+- **Verified cause:** the canonical layer's `.card-h .pctl{margin-left:auto}` (`apps/edge-bff/sector/src/styles/edge-canonical.css:146`,
+  the page's copy of the design system's file) and `apps/edge-bff/sector/src/styles/sector.css:63` `justify-content:flex-end`: a head whose title and controls did not
+  fit on one line put its controls alone at the right of a second line, and a control group that wrapped put its own lines
+  at the right too.
+- **Class:** KS-36, KS-24 (every card head of the five tabs).
+- **Same mechanism elsewhere (open part):** the rule is in the design system (`.claude/skills/edge-design-system/assets/
+  edge-canonical.css:146`) and in every page's copy (Admin, Alerts, Broker P&L, Corporate Actions, Leaderboard, Pattern
+  Scan); the fix is Sector's own (`.tc` cards). Other pages' card heads were swept at laptop widths by REFINE-B (RF21, KS-36);
+  at phone widths they are not measured. Owner: the main agent; trigger: the next check round the user approves (the probe's
+  KS-36 on every page at 360-430 px), recorded in EXEC-REFINE-17DEC.
+- **Solution:** `.tc .card-h .pctl{margin-left:0;justify-content:flex-start}`; the title (`flex:1 1 220px`) grows into a
+  shared line, so a one-line head still ends its controls at the card's right edge, and a wrapped head starts them at the
+  title's edge. Tests: `tests/follow3.styles.test.mjs`, look `refine17.mjs` "UD450 B a, b", the probe (no KS-36 row left).
+- **Status:** fixed in `377e6e0c4` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only.
+- **Lesson:** a group pushed right by `margin-left:auto` stays at the far side when the row wraps; let the item before it
+  grow instead, so one line still ends at the right.
+
+### M937 — Broker P&L: the filter bar's segmented controls broke inside on a phone (found 2026-12-18 by FOLLOW2-P's probe, asked as UD450, the user's B; fixed in `4d40ed11e` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only)
+
+- **Symptom:** probe KS-36 control-group-split at 360 and 390 px on Behaviour and Accumulation (2-3 px; FOLLOW2-P
+  "Noticed"); measured by FOLLOW3-P: Accumulation at 430 px too.
+- **Verified cause:** the design spec's `.seg{flex-wrap:wrap}` (`apps/edge-bff/broker_pnl/src/styles/spec-v1.2.css:185`, the
+  page's copy) and `broker_pnl.css` `.tb .seg{max-width:100%}` under 760 px: Behaviour (364 px) and Accumulation (375 px) are wider than the
+  bar's room (302 px at 360 px, 332 at 390, 372 at 430), so their buttons wrapped inside the control, and each group
+  (`filters.ts g()`, a wrapping flex row) put its label alone above wherever the browser broke it.
+- **Class:** KS-36, KS-01, KS-24 (every strip: the page bar, the stock window's strip, the windows' tools).
+- **Same mechanism elsewhere (open part):** `.seg{flex-wrap:wrap}` is in the spec and every page's copy; `fitSegs` is Broker
+  P&L's own. A segmented control wider than its row on another page wraps the same way. Owner and trigger as M936 (the
+  probe's KS-36 on every page at 360-430 px in the next approved check round).
+- **Solution:** new `apps/edge-bff/broker_pnl/src/segfit.ts fitSegs`, run by `filters.ts wireFilters` after every drawing
+  of a strip: the label beside its control where both fit, else above it as a designed column; the buttons' padding narrows
+  (9 to 4 px, gaps 2 to 1 px); then the page's existing short words (Behaviour "Dip buy", "Dip sell", "Rally buy", "Rally
+  sell", `words.ts BSH`; the full names stay the accessible name and title; attribute `data-sw`); as the last resort a
+  sideways scroll in its line with a fade, the chosen one in view. 390 px: both whole on full words; 360-375 px: Behaviour
+  on its short words, Accumulation scrolls (asked, UD459); laptops unchanged. Tests: `tests/ud450.test.ts`, look
+  `check.mjs` UD450 c steps (red on the old build).
+- **Status:** fixed in `4d40ed11e` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only.
+- **Lesson:** a control wider than its row needs a designed fallback, never the browser's wrap.
+
+### M938 — Broker P&L: the cost and inventory lists past their card; the inventory legend's column pushed its list out of the card (found 2026-12-18 by FOLLOW2-P's probe, asked as UD450, the user's B; the larger part found by FOLLOW3-P; fixed in `62bc2bb1a` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only)
+
+- **Symptom:** probe KS-04 Avg 29 px past a 360 px screen (the cost card's list "Close and avg cost"; FOLLOW2-P named the
+  inventory's) and KS-01 "XI-F" cut 2 px at 1504 px with 849 stocks; measured by FOLLOW3-P: the inventory's "vs cost" past
+  its card at 360-375 px, its rows 4 px sideways at 390 px; at page widths of about 1480-1700 px the inventory list 0 px
+  wide outside its card (the default data too), "Other" and "Close" hidden, the card's body 242-302 px past its foot; under
+  its chart at 1440 px the list cut its third row by 16 px.
+- **Verified cause:** the cost list's fixed px columns with 16 px gaps (`3749c03f9` `broker_pnl/src/cards.ts:294-297`, `:315`);
+  the inventory's six `minmax` columns over a 2 px gap floor (`:449-466`); `broker_pnl.css:204` `.icol{flex:none}` without a
+  width (`cards.ts:458`), so the chart's column took its legend's one-line width (789 px at 1504 px); a 700 px threshold and a
+  fixed 58/42 split for the side-by-side layout (`:437`, `:442`).
+- **Class:** KS-04, KS-01, KS-03, KS-24 (both lists).
+- **Solution:** gaps narrow first, then columns give way (cost list: Behaviour, then Lots, `TRAP_GIVE`; inventory: Share,
+  then Corr., `INV_GIVE`; the broker, its average cost and the close against it always stay; asked, UD460); the chart's
+  column as wide as its chart, its legend wrapping inside; the list beside the chart only where its measured columns fit
+  beside a chart of at least half the card, else under it (asked, UD461); the card's body bounded and the list on whole rows
+  (`fitList`). Tests: `tests/ud450.test.ts`, look `check.mjs` UD450 d, e steps (red on the old build).
+- **Status:** fixed in `62bc2bb1a` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only.
+- **Lesson:** a box sized by its content (`flex:none`) takes its widest child's one-line width: give it the width of what it
+  holds; decide a two-column layout from the columns' measured widths, not a fixed threshold.
+
+### M939 — Sector Analysis: the Weakening quadrant's hue differed between the Rotation card and its window (found 2026-12-18 by FOLLOW2-P, asked as UD450, the user's B; fixed in `696d43ac4` and `20481c48d` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only)
+
+- **Symptom:** the Rotation card drew Weakening in `--amber-400`, its window in `--amber-500` (FOLLOW2-P "Noticed"), though
+  UD288 B ties the card and its window to one look; `--amber-400` is also Energy's sector colour (UD419), so a chosen Energy
+  head took exactly the card's Weakening hue.
+- **Verified cause:** three palettes written apart: `sector/src/cards/rot.ts:14` `QC`, its tint `:16` and compass `:279`;
+  the window's `xv.ts:33` `QC` and its scatter's `:625`; the window compass `xv-rot.ts:25`.
+- **Class:** KS-23, KS-24 (card, tints, both compasses, tags, map, scatter, CSS marks).
+- **Solution:** new `sector/src/quad-colors.ts` holds the four hues once; every drawing reads it; Weakening `--amber-500`
+  (a mark's contrast 2.79:1 on the light card against 2.03 for `--amber-400`; 6.78 on dark); a test keeps the window CSS
+  marks equal. The sector colours (UD419) are not touched. Tests: `tests/follow3.test.ts`, `follow3.styles.test.mjs`, look
+  `refine17.mjs` "UD450 B f" light and dark, `test_sector_colors.py`.
+- **Status:** fixed in `696d43ac4` and `20481c48d` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only.
+- **Lesson:** what a card and its window must draw alike lives in one module both import.
+
+### M930 — With more than 8 Terminal tabs open across EDGE windows, the oldest open tabs lost their arrangement and charts 2-4 (found 2026-12-18 by FOLLOW2-T, asked as UD444, the user's C; fixed in `7439f9b23` and `2af5c3f9e` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only)
+
+- **Symptom:** since UD440 B (tab ids unique across windows), 12 Terminal tabs open over two windows: `ml.grid` kept 8
+  entries; the first tab, still open, reloaded on the state written last (one chart) and its chart 2 settings were removed.
+- **Verified cause:** `apps/edge-bff/terminal/src/app/grid/syncState.ts:51` `TABS_KEPT = 8` and `:88` (writeGrid) kept the
+  8 tabs written last whether open or not; `coordinator.ts:72` and `cell.ts:57` dropped the charts 2-4 of the tabs let go; no
+  page could know another window's open tabs (`shared/workspace-tabs.ts:393` saved one window's list).
+- **Class:** KS-24 (the sibling window), KS-11.
+- **Solution:** UD444 C (the user 2026-12-18: "Usul saya: C"): each window writes its open tab ids into
+  `edge-workspace-tabs` `open` (new `shared/workspace-open.ts`; at start, on a change, when shown again and every minute;
+  removed at `pagehide` and on `destroy`); a list counts a day after its last write, at most 16 windows; `keptTabs` keeps
+  every open tab's entry (at most 32) and lets the closed tabs' go first, oldest first, once more than 8 are held; with no
+  lists it keeps the 8 written last as before. Tests: multichart_sync.test.ts, workspace-tabs.test.ts (red on the old code),
+  multichart_sync_check path 9. The two bounds (a day, 32 tabs) are the builder's: asked, UD458.
+- **Status:** fixed in `7439f9b23` and `2af5c3f9e` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only.
+- **Lesson:** a store keyed by a per-instance id is pruned by whether the instance still exists, not by recency alone; the
+  owner of the instances publishes which exist, with a bound for an owner that ends without saying so.
+
+### M931 — Several tabs duplicated together: the copies not opened at once took their sources' later settings (found 2026-12-18 by FOLLOW2-T, asked as UD446, the user's B; fixed in `7439f9b23` and `2af5c3f9e` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only)
+
+- **Symptom:** A, B and C duplicated; A then set to 3 charts and chart 2 D, B's chart 2 to W; after a reload A's copy opened
+  on 3 charts and D, B's on W (they showed 2 charts and 1H, 4H at the Duplicate).
+- **Verified cause:** `apps/edge-bff/shared/workspace-tabs.ts:691` Duplicate only created the copies; the hand-over ran in
+  the copy's own first page (`:470` `data-from`, `terminal/src/app/grid/coordinator.ts:56`); `syncState.ts:99` gave nothing
+  for a source without an entry and `:101` wrote the top on each hand-over.
+- **Class:** KS-11, KS-24.
+- **Solution:** UD446 B (the user 2026-12-18: "B, karena itulah arti duplikat yang biasa"): the shell hands the copies to a
+  loaded page of their kind at once (`edge-ws-copy`) or offers them to the next one that starts (`data-copies`); the
+  Terminal takes them by handOver; handOverGrid takes what the source shows and writes the copy's entry only. Tests: the
+  same files, path 9.
+- **Status:** fixed in `7439f9b23` and `2af5c3f9e` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only.
+- **Lesson:** a copy is taken when it is made; a deferred copy reads its source later, after changes.
+
+### M926 — CI red on `main` `828a40f7` (Backend tests, edge-bff job: 3 of 1,697 failed), all from two other executions (found 2026-12-18 in the CI read at the end of the beta deploy of `a8c41614`; fixed in `a8fe57377` and `e66c32f4e` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only)
+
+- **Symptom:** run `50240906220`, job `edge-bff`: (1) `tests/test_3f_public_bundles.py::
+  test_no_public_file_carries_a_lab_item_of_the_release_file`: every page bundle (the Terminal's `index-TKTG6DR3.js`,
+  Backtest, Screener, Radar, Overview, Watchlist, Sector, Corporate Actions, ...) carries "chart_patterns"; (2)
+  `tests/test_releases.py::test_an_item_the_shipped_code_names_is_never_lab`: `('indicator', 'I68')` at the lab stage but
+  named by `apps/edge-bff/static/edge-session.js`; (3) `tests/test_two_users_every_route.py::test_b_reaches_nothing_of_a_on_any_route`
+  (`:276`): `AlertStore.apply` returned None for a fresh firing of an alert just created by the test (reproduced locally on a
+  disposable Postgres). No earlier run on `main` reached the end: the Backend tests of `90aac7ff`, `7dbb0463`, `a8c41614`,
+  `05453e2b`, `43f11f96` and `a3b29f27` were each cancelled by the next push.
+- **Cause (verified for 1 and 2):** the storage registry entry `edge.chart_patterns.poles` added to
+  `apps/edge-bff/shared/edge-session.ts` (EXEC-CHART-PATTERNS `28caba93`, the Pattern Scan page's pole starts) is built into
+  the shared shell file that every page loads, so the lab tab's name (and I68's marker) ships to every principal
+  (LIVE_PROMOTION.md section 3: no public shell file names a lab tab). (3) not verified: the firing apply returns None only
+  for a missing, inactive or repeated alert (`app/alerts.py:666-673`); the alert dialog, delivery and once rules changed in
+  EXEC-TERMINAL-ALERTS today (`8bcc161f`, `a2f87a81`, `6cca8638`). None of the three touches this branch's files.
+- **Class:** KS-29 (a red no run showed: every Backend run on `main` cancelled by the next push, M874), KS-24.
+- **Solution** (the user 2026-12-18, UD455 (numbered UD454 until the merge of `main` `02e8454b`): "perbaiki"): (1, 2) `a8fe57377`: the key renamed `edge.pattern_poles` in the
+  registry, `catalog/storage_sync.json`, the Pattern Scan page (`pattern_scan/src/poles.ts`) and its look check; starts set
+  under the old key (the admin's, on the beta, built the same day) are not carried over (a move would name the old key in
+  code the storage test reads). (3) verified: the test passed `now=60`, a number, to `AlertStore.apply`, which since the D-03
+  rule (`034d9525`) computes `(now - fired).total_seconds()` (`app/alerts.py:685`: "'int' object has no attribute
+  'total_seconds'"); every other caller passes a datetime or none; `e66c32f4e` drops the number. Tests:
+  test_3f_public_bundles and test_releases (31 passed with the pages rebuilt), test_storage_registry, test_lab_tabs, Pattern
+  Scan vitest 61, test_two_users_every_route and test_alerts 24 passed on a disposable Postgres.
+- **Status:** fixed in `a8fe57377` and `e66c32f4e` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only.
+- **Lesson:** a CI read at the end of a deploy reads the newest run that reached its end on the commits it carries; when
+  every run was cancelled, the read waits for the last one and names the owners of its reds.
+
 ### M923 — The 1:1 check before the deploy of `0f5d9ee7` missed differences from the agreed mockups (FA6 window, FA5 box): text, insets, dividers and list rows (numbered M919 until the merge of `main` `90aac7ff` on 2026-12-18; found 2026-12-18 by the main agent re-checking at the user's question "Boleh saya confirm berkaitan dengan desain yang sudah kita sepakati sudah 1:1"; fixed in `6a6c046fa`, on the beta since `a8c41614` (2026-12-18, edge-bff `f2c99eac`); tested by its author only)
 
 - **Symptom:** M899's check had reported the window and box 1:1 after five fixes. A structure-first comparison of the beta's code
@@ -9475,9 +9800,11 @@ in its staleness check.
   the controls, the plot and its axis where the mockup draws them); the foot in the mockup's words; Add always "Add" (a side
   already drawn adds nothing, the list closes); the Add list 340 px, ten whole rows at the mockup's 1.45 line height, its
   note in the mockup's words; the side and EDGE pick lists sized and worded as the mockup's; the FA5 box's lines as the
-  mockup's and the box drawn at full length down to the browser window's foot (`boxPlace.ts` `foot`, `def.boxGrow`). Left:
-  the Add list's grey dash for a broker not on the chart, because the mockup's fixed per-broker colours contradict the
-  user's colour rule R4 (a broker takes a colour when a list first holds it): asked, UD453; the window's head frame (UD445).
+  mockup's and the box drawn at full length down to the browser window's foot (`boxPlace.ts` `foot`, `def.boxGrow`). Kept
+  with the user's decision: the Add list's grey dash for a broker not on the chart (UD453, the user 2026-12-18: "A keep
+  grey"; the mockup's fixed per-broker colours contradict the colour rule R4: a broker takes a colour when a list first
+  holds it); the window's head frame stays the Terminal's (UD445 A, the user 2026-12-18: "A: tetap pakai bingkai Terminal,
+  sama dengan jendela Terminal lain"). Every part is now made or kept by the user's decision.
   Checks: `look_check11.mjs` steps "UD452 FA6 as the mockup" and "UD452 FA5 box as the mockup" (1440 x 900 and 1366 x 768),
   the C1207-J01 and FA6 control-row rules read against the mockup's layout, `tests/data/box_place.test.ts`; the
   structure outline per row, the computed sizes of the lists' rows and the side-by-side pictures (scratchpad `p11/`).

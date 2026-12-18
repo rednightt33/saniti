@@ -5,8 +5,8 @@ dengan screener ini. Arahnya adalah kalau kita menambahkan pattern baru, workflo
 pattern harus bisa dilakukan dengan cara yang sama. Sama seperti we generate current patterns yg sudah di refine." Read
 this before adding, changing or removing a chart pattern (a type of the engine, a family, a threshold, a mark) or what
 shows one (the Pattern Scan page, the Terminal's indicator I68, alerts, the Backtest), and update it in the same commit as
-such a change. The decisions behind every rule below, in the user's words, are in `EXEC.md` EXEC-CHART-PATTERNS (CP1-CP68,
-PS-R1-PS-R11); the industry standards with their sources in `verification/chart_patterns/reports/pattern_standards.md`.
+such a change. The decisions behind every rule below, in the user's words, are in `EXEC.md` EXEC-CHART-PATTERNS (CP1-CP74,
+PS-R1-PS-R14); the industry standards with their sources in `verification/chart_patterns/reports/pattern_standards.md`.
 
 `scripts/tests/test_chart_patterns_doc.py` fails when a type of the engine (`apps/edge-bff/chartpatterns/src/types.ts`
 `PATTERN_TYPES`) has no row in section 4, or a row names a type the engine does not have.
@@ -20,8 +20,8 @@ It is written once and read by every place that shows a pattern:
 |---|---|---|
 | Pattern Scan page (`apps/edge-bff/pattern_scan`, tab `pattern_scan`) | the market's patterns on 15m, 1h, 4h and 1D, a heatmap, filters, a table, the chosen pattern's chart | lab (the beta's admin) |
 | pattern-worker (`apps/pattern-worker`) | scans every stock of a timeframe for the page | private service |
-| edge-bff (`apps/edge-bff/app/pattern_scan.py`) | stores every finished scan, answers a Screen from it, runs the hourly scan, the port of new patterns | beta |
-| Terminal indicator I68 "Chart Patterns" (`apps/edge-bff/terminal/src/lab/index.ts`) | draws the patterns on the chart of any timeframe; outputs `breakout_up`, `breakout_down` | lab, Terminal only (CP55 B) |
+| edge-bff (`apps/edge-bff/app/pattern_scan.py`) | stores every finished scan, answers a Screen from it, runs the scheduled scans (11:00 and 15:00 WIB), the port of new patterns | beta |
+| Terminal indicator I68 "Chart Patterns" (`apps/edge-bff/terminal/src/lab/index.ts`) | draws the patterns on the chart of any timeframe (the types ticked in its settings, by Status); outputs `breakout_up`, `breakout_down` of the ticked types | lab, Terminal only (CP55 B) |
 | Alerts (`apps/alert-worker`, `apps/edge-bff/shared/alert-output-kinds.json`) | an alert on I68's two outputs (events) | lab |
 | Backtest | not yet (F5) | — |
 
@@ -65,11 +65,22 @@ families. Pure module: no DOM, no Node API, no clock.
    hour or longer: "tight kita exclude untuk time frame di bawah 1 jam", "No, terminal juga tetap hide it").
 
 The profile (`config.ts`) holds every threshold, validated (`configProblems`) and hashed (`configHash`): `FLAG_V0` is
-**Strict** and `FLAG_V0_LOOSE` is **Loose** on the page and in I68. A change of any threshold or of the engine's code
-changes the engine identity: stored scans of the old one are stale and scanned again (CP60 B), and the Backtest
-tripwire (section 7) moves. The stored identity is `ENGINE_VERSION` (core.ts), raised by hand with every change of what
-the engine reports (`cp-0.2.0` since 2026-12-18: CP68 A and CP69 B); a change of the profile alone also changes
-`configHash`, which the worker's result key holds.
+**Strict** and `FLAG_V0_LOOSE` is **Loose** on the page and in I68.
+
+**The engine's identity** (CP71 A, the user 2026-12-18: "A ya") is derived, never raised by hand: the pattern-worker's
+`src/version.ts` `chartPatternsVersion` hashes every file of `apps/edge-bff/chartpatterns/src` (the folder walked whole,
+its subfolders too, so a new file is covered without a list) and every module outside it that those files load at run
+time, followed through their own imports (today the Terminal's formula file `terminal/src/calc/indicators.ts`, whose ATR,
+Bollinger, Keltner, RVOL, EMA, ADX and RSI the engine reads), in path order, each as its path, NUL, its byte length, NUL,
+its bytes: `cp-` and the first 16 hex of the sha256, e.g. `cp-9f86e2d6bb487a76`. The profiles are `config.ts`, so a
+threshold is covered. It is the `engine` of every result of the worker, the key edge-bff stores the results by and a part
+of the worker's scan key (with the profile's `configHash`); `/health` names it `chart_patterns`. So a change of any
+threshold, of the engine's code or of a formula it reads is another identity: stored scans of the old one are stale and
+scanned again (CP60 B), and the Backtest tripwire (section 7) moves. It replaced `ENGINE_VERSION` of core.ts (`cp-0.2.0`,
+raised by hand, which a change could forget). The engine itself carries no identity (it cannot read its files: it runs in
+the browser for I68); its result's `engine` holds the profile and its `configHash`. The worker's row rules
+(`apps/pattern-worker/src/patterns.ts`: which patterns are kept, the rounding, the ratios) are part of it too (that file
+itself, `ROW_RULES_FILE`), so a change of them also makes the stored results stale.
 
 ## 3. Where it runs and how a scan is shared
 
@@ -80,18 +91,44 @@ the engine reports (`cp-0.2.0` since 2026-12-18: CP68 A and CP69 B); a change of
   files (CP70 B, below). It sleeps when idle (Railway Serverless; its `/state` poll pauses after `PATTERN_IDLE_POLL_S`).
 - **Stored results** (edge-bff, `edge_bff.pattern_scan_results`): one per timeframe, profile, data version (the hash of
   the files the scan read) and engine. They are shared by every person: a Screen whose data has not changed is answered
-  from them at once, without the worker; a scan runs only for new data the hourly scan has not reached yet, for Loose the
-  first time on that data, or after an engine change. Scans asked at the same time are one scan (CP56).
-- **Hourly scan** (`PatternScanLoop`): on exchange days, every hour, it reads `/state` (never the worker) and scans Strict
-  for each timeframe whose data changed (CP56 (1), (2) A), then stores it and writes the port's events of new patterns and
-  new breakouts (`edge_bff.pattern_scan_events`, sent signed to `PATTERN_SCAN_EVENT_URL` when set, CP57).
-- **The page** reads the stored results when it opens, wakes the worker in the background (`GET /ready`, once a minute,
-  the user: "Pattern Scan saja"), then screens. Its chart draws the candles of the pattern's own timeframe or of another
+  from them at once, without the worker (CP72 (c), option 1); a scan runs only for data the scheduled scans have not
+  reached yet, or after an engine change. Scans asked at the same time are one scan (CP56).
+- **Scheduled scans** (`PatternScanLoop`, PS-R13, the user 2026-12-18: "Scan juga bukan dilakukan per jam, tapi dilakukan
+  setiap jam 11 dan setiap jam 3 Ini adalah jadwalnya. Di luar jadwal itu, maka kembali ke poin 1"): at 11:00 and 15:00
+  WIB, Monday to Friday (`SCHEDULE_WIB`), it reads `/state` and scans every timeframe the publication serves with both
+  profiles, Strict first then Loose (CP72 (b) "seluruh"), each one only when its newest result is not of the newest data
+  and engine, so a slot whose data did not change wakes nothing; then it stores it and writes the port's events of new
+  patterns and new breakouts (`edge_bff.pattern_scan_events`, sent signed to `PATTERN_SCAN_EVENT_URL` when set, CP57).
+  A slot missed while edge-bff restarted is run once when the loop starts, read from the table (`CONTRACT.md` section 4).
+  Outside the schedule only a Screen scans.
+- **The page** reads the stored results when it opens (`GET /stored`: PostgreSQL only, never the worker; PS-R12, the user
+  2026-12-18: "visiting the pattern scan page harusnya tidak membangunkan worker. hanya melakukan klik screen now (1) yang
+  akan membangunkan dan menjalankan screen"); only the Screen button reaches the worker, which a sleeping worker is woken
+  by (edge-bff's wake transport); the page screens only when the person presses Screen or Alt+S, and it opens on 15m, 1h,
+  4h and 1D (PS-R14). Its chart draws the candles of the pattern's own timeframe or of another
   one (Candles 15m / 1h / 4h / 1D, CP65) from the stock's published files, through terminal-api `/api/terminal/v1/bundle`,
   the Terminal's own path, decoded by the same code (`shared/price-rows.ts`; CP70 B, the user 2026-12-18: "B"), so the
   chart works while the worker sleeps. A person's own pole start is kept in the account preferences (CP62 2B; storage key
-  `edge.chart_patterns.poles`).
-- **I68** runs the same engine in the browser on the chart's bars; **alerts** read its two outputs.
+  `edge.pattern_poles`).
+- **I68** runs the same engine in the browser on the chart's bars; **alerts** read its two outputs. Its settings (the
+  user 2026-12-18: T-R1, CP73 A and "yes"; T-R2; CP74 A; mockup `verification/pattern_scan/mockup_i68_settings_v2.html`):
+  - **Show**: Every pattern (the default since CP74 A) or Recent, one per move (the three newest of the last 260 bars).
+  - **Status**: All, Active (forming, awaiting, confirmed), Reached (target), Failed (invalidation); expired and ambiguous
+    only under All. The drawing only: an output is known at its breakout's close, a stage only later (the look-ahead gate).
+  - **Patterns**: the 36 types in the page's 7 families, everything ticked by default, the quick choice All · Bullish ·
+    Bearish · None. An unticked type is neither drawn nor counted in the outputs (the registry's `hidden_types`, the
+    unticked ones). Duplicates are left out first, as the worker does.
+  - A chart saved before (Direction Bullish or Bearish; Show "Active only") reads as the matching column unticked, and as
+    Recent, one per move with Status Active (the registry's `was`, `terminal/src/data/typeChoice.ts` `migrateParams`).
+  - The legend: "Chart Patterns (Every pattern, Reached, 31 of 36, Strict)" (Status only when not All).
+  - **Areas** (CP80, the user 2026-12-18, option 2: "Semua pola diberi arsiran. Continuation dan Tight flag diarsir di
+    bagian koreksinya, dan pola yang tidak disorot tidak dipudarkan sekeras sekarang, misalnya tetap minimal 8%"): every
+    pattern drawn has an area, as on the Pattern Scan chart: between its two lines (triangles, wedges, rectangles,
+    channels, flags, pennants), over the base (the base patterns), else its points from the pole's end closed to the
+    breakout line, a tight flag's or a continuation wave's pullback included (they had lines only before). The pattern
+    clicked or under the pointer 22%, an active one 14%, a closed one 9%, none below 8% (`terminal/src/app/cpArea.ts`;
+    before, another pattern in focus faded an area to 22% of its own, as little as 1%).
+  - Check: `verification/terminal_api/terminal_look/i68_settings_check.mjs` (synthetic rows, the lab build).
 
 Contracts: `verification/pattern_scan/CONTRACT.md` (the worker, edge-bff's routes, the page);
 `PAGE_LOAD_ARCHITECTURE.md` (the wake); `apps/pattern-worker/README.md` (variables, deploy).
@@ -154,7 +191,8 @@ The page groups the 36 types into 18 shapes and 7 families (`apps/edge-bff/patte
   (flags, pennants: the verifiers' strict standard; tight flags: a pause of 7 bars or more; Rally-Base-Drop: a base of 21
   bars or more), `lowerTimeframe` (a sideways box shorter than `lowerTfBelowBars`). `volumeDriesUp` stays in the output as a
   neutral fact and is never shown as quality (CP49, after it failed the final test).
-- **Profiles:** Strict (`FLAG_V0`) for the hourly scan and by default; Loose (`FLAG_V0_LOOSE`) on a Screen with Loose.
+- **Profiles:** Strict (`FLAG_V0`) by default; Loose (`FLAG_V0_LOOSE`) on a Screen with Loose; the scheduled scans scan
+  both (CP72 (b)).
 - **What was measured** (`verification/chart_patterns/reports/final_test.md`, read once on 2026-12-17 on 2025-01-01 to
   2026-12-14): support breakdown, rectangle down, all patterns together and the bearish patterns together stood above
   random entries that carry the market's drift; cup and handle and inverse head and shoulders below; the volume mark
@@ -192,15 +230,22 @@ before step 9.
    target and invalidation), per timeframe and per period. A mark is kept only if the user's eye defines it; it is never
    tuned on the outcome. Claims for a final test are written in `final_test_claims.json` before it is read, and a locked
    period is read once (`--final-test`, `final_claims.py`).
-8. **Bump what depends on the engine.** Raise `ENGINE_VERSION` in `core.ts` (by hand: stored scans are kept by it and go
-   stale only when it changes, CP60 B; a change without the raise leaves old scans counted as fresh); re-record the Backtest
+8. **What depends on the engine.** Nothing is raised by hand: the engine's identity is derived from its files (section 2,
+   CP71 A), so the change itself makes every stored scan stale; they are scanned again at the next scheduled scan or Screen
+   after the first scan of the new engine (CP60 B). A new file of the folder is covered without a list; a new module the
+   engine imports from outside the folder is followed too, and must be in the pattern-worker's image
+   (`node scripts/check_image_imports.mjs apps/pattern-worker/Dockerfile`; `apps/pattern-worker/tests/version-sources.test.ts`).
+   A change of the worker's row rules (`apps/pattern-worker/src/patterns.ts`) changes it too (`ROW_RULES_FILE` of
+   `version.ts`). Re-record the Backtest
    tripwire with the user's decision (`scripts/screener/check_backtest_untouched.mjs`, records in the order release,
    screener, core, worker); the workers' version tests (`apps/backtest-worker/tests/version.test.ts`,
    `apps/screener-worker/tests/version-sources.test.ts`) must still cover every module.
 9. **Show it.** The page: `pattern_scan/src/model.ts` (`SHAPES` with the shape, its family, its up and down types and
    names; `GLYPH`, a 16 px line icon in the design system's style), the heatmap and filters follow from it; its pole start
    is draggable only if it opens with a pole (`pole_start`), and its own target moves by `POLE_TARGET_FACTOR` (the profiles'
-   `poleTargetK`). The Terminal: `CP_NAME` in `terminal/src/lab/index.ts`. Alerts:
+   `poleTargetK`). The Terminal: `CP_NAME` in `terminal/src/lab/index.ts`, and the up and down types as a row of their
+   family in I68's Patterns list with their names (`terminal/src/data/indRegistry.json` I68 `hidden_types`: `groups`,
+   `names`; `terminal/tests/data/type_choice.test.ts` fails when the list and the engine's types differ). Alerts:
    only if I68's outputs change (`shared/alert-output-kinds.json`). Then this file's section 4 row, `CONTRACT.md` if a field
    changes, and the page's look check.
 10. **Records and release.** EXEC.md progress with the user's words; a defect found on the way goes to
@@ -228,5 +273,5 @@ step 8. The final-test period of 2026-12-17 cannot prove a change any more.
 | edge-bff | `apps/edge-bff/app/pattern_scan.py`, migrations `20261217_020`, `20261217_021` |
 | Contract | `verification/pattern_scan/CONTRACT.md` |
 | Page | `apps/edge-bff/pattern_scan` (agreed design `verification/pattern_scan/mockup_v9.html`) |
-| Terminal I68 | `apps/edge-bff/terminal/src/lab/index.ts` (`F.chart_patterns`, `DRAWINGS.chart_patterns`) |
+| Terminal I68 | `apps/edge-bff/terminal/src/lab/index.ts` (`F.chart_patterns`, `DRAWINGS.chart_patterns`); its settings in `terminal/src/data/indRegistry.json` (I68), drawn by `terminal/src/app/indicators.ts` (`typesField`, `segField`) with `terminal/src/data/typeChoice.ts`; check `verification/terminal_api/terminal_look/i68_settings_check.mjs` |
 | This guide's check | `scripts/tests/test_chart_patterns_doc.py` |

@@ -17,7 +17,8 @@
      from terminal-api's /state the same way, so it knows whether a stored result is of the newest data without asking
      this worker, and `finished_at`, when its scan ended.
    - Cache: a timeframe's scan is kept by (timeframe, the snapshot's sid and, for an intraday timeframe, the frame's
-     identity, the profile, the engine's ENGINE_VERSION and its profile's configHash), shared by every caller; a request
+     identity, the profile, the engine's identity (version.ts CHART_PATTERNS_VERSION, given by the host: CP71 A) and its
+     profile's configHash), shared by every caller; a request
      names the scans of its timeframes by one key (`/v1/patterns/{key}`). The first caller after a publication waits
      (202 with the share of stocks scanned), the next ones read the cache (200).
    - Life: a scan of a snapshot that is no longer the current one stops at the swap (its chunks cancelled through the
@@ -31,7 +32,7 @@
    'YYYY-MM-DD HH:MM' (the frame's key 'YYYY-MM-DDTHH:MM', the exchange's clock, WIB, with a space). */
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
-import { ENGINE_VERSION as CP_ENGINE_VERSION, FLAG_V0, FLAG_V0_LOOSE, configHash, scanPatterns } from '../../edge-bff/chartpatterns/src/index.ts';
+import { FLAG_V0, FLAG_V0_LOOSE, configHash, scanPatterns } from '../../edge-bff/chartpatterns/src/index.ts';
 import type { Pattern, PatternConfig } from '../../edge-bff/chartpatterns/src/index.ts';
 import type { Bars } from '../../edge-bff/terminal/src/calc/indicators.ts';
 import type { TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
@@ -46,7 +47,6 @@ import { ScreenerError } from '../../edge-bff/screener/src/core/errors.ts';
 /** A chunk stopped by its cancel flag (a publication swap stopped its scan): the thread answers it as cancelled. */
 export class ChunkCancelled extends Error { constructor() { super('cancelled'); this.name = 'ChunkCancelled' } }
 
-export { CP_ENGINE_VERSION };
 /** The page's timeframes, in one fixed order: the daily, then the intraday from the longest (CONTRACT.md: 1 to all of
     them; the page orders its own display); 1D is the daily snapshot, the others a frame (15m: CP63, the user
     2026-12-18). */
@@ -197,6 +197,10 @@ export interface PatternHost {
   chunk?: number;
   /** finished scans kept (PATTERN_SCANS_KEEP; SCANS_KEEP when absent) */
   keep?: number;
+  /** the chart pattern engine's identity (CP71 A: version.ts CHART_PATTERNS_VERSION, derived from the engine's files):
+      every result's `engine`, and a part of each scan's key. Given here, so the compute threads, which import this
+      module, never hash the files. */
+  engine: string;
 }
 interface TfScan {
   key: string; tf: PatternTf; profile: Profile; snap: ScanSnap;
@@ -254,7 +258,7 @@ export class PatternScans {
   /** The scan key of one timeframe on snapshot s (throws TIMEFRAME_UNAVAILABLE for one it does not serve). */
   private scanKey(s: ScanSnap, tf: PatternTf, profile: Profile): string {
     const data = tf === '1D' ? s.sid : `${s.sid}|${s.intraday[tf].sha256}:${s.desc.data.evaluation_date}`;
-    return sha([tf, data, profile, CP_ENGINE_VERSION, configHash(PROFILES[profile])].join('|')).slice(0, 32);
+    return sha([tf, data, profile, this.host.engine, configHash(PROFILES[profile])].join('|')).slice(0, 32);
   }
   /** POST: every timeframe's scan started or joined (a failed one started again); the request's key. */
   start(s: ScanSnap, tfs: readonly PatternTf[], profile: Profile): PatternRequest {
@@ -295,7 +299,7 @@ export class PatternScans {
     let pending = this.packing.get(id);
     if (!pending) {
       const timeframes = Object.fromEntries(scans.map(x => [x.tf, this.meta(x)]));
-      const head = { profile: req.profile, engine: CP_ENGINE_VERSION, published_at: published, timeframes };
+      const head = { profile: req.profile, engine: this.host.engine, published_at: published, timeframes };
       const result = `${JSON.stringify(head).slice(0, -1)},"patterns":[${scans.map(x => x.parts.join(',')).filter(Boolean).join(',')}]}`;
       const json = Buffer.from(`{"state":"done","key":${JSON.stringify(req.key)},"result":${result}}`);
       pending = gzipAsync(json).then(gz => {

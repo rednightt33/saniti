@@ -317,7 +317,7 @@ input:where(:not([type=checkbox],[type=radio],[type=range],[type=color],[type=fi
    on the first, the filters as one line under the title from the left (never a group alone at the far side, never the
    chevron alone). Grid areas keep each part in its place, whatever is hidden (a note, the filters of a locked chart) */
 .flow-head.fh-one{flex-wrap:nowrap}.flow-head.fh-one>*{flex-shrink:0}.flow-head.fh-one .flow-filters{flex-wrap:nowrap}
-/* ERRORS M926: app/flow.ts fitFlowHead measures one line as the head's max-content width; an auto margin is 0 there */
+/* ERRORS M944: app/flow.ts fitFlowHead measures one line as the head's max-content width; an auto margin is 0 there */
 .flow-head.fh-measure{width:max-content;max-width:none}.flow-head.fh-measure .flow-filters{max-width:none}
 .flow-head.fh-measure.fh-nofilters>.flow-filters{display:none}
 .flow-head.fh-two{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"t s n c" "f f f f";align-items:center;gap:8px 22px}
@@ -1979,6 +1979,30 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .idlg-brk .idlg-seg{grid-column:2;grid-row:1;min-width:176px;height:var(--h-md)}
 .idlg-brk .idlg-seg button{height:calc(var(--h-md) - 4px);font-size:var(--fs-base)}
 .idlg-brk .idlg-brk-list{grid-column:2;grid-row:2;width:100%;min-width:176px}
+/* EXEC-CHART-PATTERNS T-R2 (mockup v2, verification/pattern_scan/mockup_i68_settings_v2.html): a choice drawn as the pill in
+   its row (registry `control` "segment", I68's Status), each choice as wide as its word */
+.idlg-segrow .idlg-seg{grid-auto-columns:auto}
+/* T-R1 (CP73 A, mockup v2): a grouped list of ticks (registry type "types", I68's Patterns) after the dialog's rows: its head
+   (the label, "N of M" and the quick choice on the pill), the columns' words, each group's box with its count, its types
+   in two columns; the Terminal's checkbox (.idlg-cb) and pill (.seg-pill.idlg-seg) */
+.idlg-types{border-top:1px solid var(--border);margin-top:var(--s-3);padding:var(--s-6) 0 var(--s-2)}
+.idlg-types-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-4);min-height:34px;font-size:var(--fs-base);font-weight:var(--fw-medium)}
+.idlg-types-lab{white-space:nowrap}
+.idlg-types-n{margin-left:var(--s-3);font-size:var(--fs-12);font-weight:var(--fw-medium);color:var(--text-3)}
+.idlg-types-quick.idlg-seg{grid-auto-columns:auto;margin-left:auto}   /* at the right, also on its own line on a phone */
+.idlg-types-quick.idlg-seg button{padding:0 var(--s-4);font-size:var(--fs-md)}
+.idlg-types-cols,.idlg-types-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--s-6)}
+.idlg-types-cols{margin-top:var(--s-4);font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--text-3)}
+.idlg-types-cols span,.idlg-types-grid{padding-left:26px}
+.idlg-types-ar{font-style:normal;font-size:9px}
+.idlg-types-ar.up{color:var(--up)}.idlg-types-ar.down{color:var(--down)}
+.idlg-types-fam{margin-top:var(--s-5)}
+.idlg-types-famhd,.idlg-types-it{display:flex;align-items:center;gap:var(--s-5);min-height:30px;font-size:var(--fs-base);cursor:pointer}
+.idlg-types-famhd{font-weight:var(--fw-semibold)}
+.idlg-types-famhd small{font-size:var(--fs-sm);font-weight:var(--fw-medium);color:var(--text-3)}
+.idlg-types-it{font-weight:var(--fw-regular);line-height:1.25}
+.idlg-types-famhd .idlg-cb,.idlg-types-it .idlg-cb{flex:none}
+@media (pointer:coarse){.idlg-types-famhd,.idlg-types-it{min-height:40px}}
 /* EXEC-FL-UPDATE F3, box A (UD267 = A; the mockup EXEC-FL-UPDATE_UD260_mockup.html): a typed list spans the row under the
    label and the scope, one row per broker or group with its F / D / Both; the Terminal's own tokens and its pill look */
 .idlg-brk .btp.idlg-brk-list{grid-column:1 / -1}

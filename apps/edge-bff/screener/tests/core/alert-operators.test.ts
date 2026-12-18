@@ -143,7 +143,7 @@ describe('grammar: EVENT crosses and the CHANNEL test', () => {
   });
 });
 
-/* EXEC-ALERT-LINE-GAP (the user 2026-12-18, UD455; transforms.ts gap): "Above By X" is the VALUE test gap ge X and
+/* EXEC-ALERT-LINE-GAP (the user 2026-12-18, UD464; transforms.ts gap): "Above By X" is the VALUE test gap ge X and
    "Below By X" gap le -X, in a price amount, a percent of the line or standard deviations of the price around the line. */
 describe('grammar: Above By / Below By as a VALUE test of gap', () => {
   const sma = { kind: 'indicator', indicator: 'I01', output: 'sma', params: { length: 50 } } as const;

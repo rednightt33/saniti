@@ -49,7 +49,8 @@ names what to measure.
 - **Examples.** M802 (the Terminal's chips in three fixed columns at a 280 px panel, a hint ending in "…"), M767 (A9-08: the multi-chart legend cut at the cell's edge), M768 (A10-02, A10-03: search fields squashed to
   17 px), M761 (A6-06: "By type" wrapped on a phone), M694 (matrix heads cut, 44 px columns), M693, M687, M578 (one
   industry name widened both aligned tables to 1080 px in a 1020 px scroller), M575 (BD-2, MX-1: distances cut "+104…"),
-  M580 class 4 (a label measured against no width); ledger `check/C1207/C1207-D01` ("+15...."), `C1207-E04`, `C1207-E07`,
+  M580 class 4 (a label measured against no width), M942 (Pattern Scan's heads: 16 px kept for a sort mark drawn 20 px
+  wide, and the heads measured in an empty canvas font string, the default 10 px; a sorted head was cut); ledger `check/C1207/C1207-D01` ("+15...."), `C1207-E04`, `C1207-E07`,
   `C1207-F09`, `C1207-H08`. Also found by the user: M410 (37 names cut with "…" at 1440 px), EXEC-TERMINAL-REFINE R1 (the
   Institutional vs Retail headline wrapped at 316 px, 2026-12-15), and the same wrap in R1's own options before they were
   sent.
@@ -92,7 +93,8 @@ names what to measure.
   whole number of rows; the list's own borders are counted as row room.
 - **Detect (measured).** Probe row `last-row-cut` (every scroll box with rows: the bottom of the last row in view against
   the box's bottom, ±0.5 px, `UI_TABLES_LAYOUT.md` T2). `apps/edge-bff/sector/tests/look/windows.mjs` XW-2/XW-3.
-- **Examples.** M803 (the Leaderboard's and Broker P&L's window tables in a flex share of the window, 2-34 px of the last row cut), M804 (the shared fit read rounded offsets: one row too few, a sliver of the next), a border added to a scroll box takes height from a fixed-height list and cut its last row by 1 px at 390/360 (EXEC-TERMINAL-REFINE R15, first version `e782d0fb5`, caught by the probe and replaced by an inset line in `15fd10aed` before the merge), rows of different heights (the members named under each session) given the first row's stretched height by `fillList`, which assumes one row height, so a 200 px row grew by half and left blank bands inside the rows (EDGE algo A6 tab, UD309, found by its builder in the browser before the commit; `edgeAlgo.ts` `fitRows` now fits rows of different heights whole, each given the same extra), M692 (Sector windows' lists, `flex:1`), M727 (Pair matrix at 390 px, 4 px, open), ledger
+- **Examples.** M803 (the Leaderboard's and Broker P&L's window tables in a flex share of the window, 2-34 px of the last row cut), M804 (the shared fit read rounded offsets: one row too few, a sliver of the next), a border added to a scroll box takes height from a fixed-height list and cut its last row by 1 px at 390/360 (EXEC-TERMINAL-REFINE R15, first version `e782d0fb5`, caught by the probe and replaced by an inset line in `15fd10aed` before the merge), rows of different heights (the members named under each session) given the first row's stretched height by `fillList`, which assumes one row height, so a 200 px row grew by half and left blank bands inside the rows (EDGE algo A6 tab, UD309, found by its builder in the browser before the commit; `edgeAlgo.ts` `fitRows` now fits rows of different heights whole, each given the same extra), M692 (Sector windows' lists, `flex:1`), M727 (Pair matrix at 390 px, 4 px, open), M935 (every Sector card table in a flex share of its card, 3.8-32 px cut;
+  fitted once in the page's card renderer, so every card of every tab), ledger
   `check/C1207/C1207-J04` (the Loaders box on a shorter window). Also found by the user: M628 (Loaders box, 2 of 3 sellers
   shown), M612 (the broker picker of a settings dialog, two rows visible).
 - **Code.** M692, `apps/edge-bff/sector/src/xv.ts:384` `t.fitRows` (rows grow at most 1.5 times to whole rows after each
@@ -114,7 +116,8 @@ names what to measure.
   or dialog first: `--click`). `verification/terminal_api/terminal_look/flupdate_check.mjs` (By type and "+ Add broker"
   whole in the window at 1440 × 900, 1152 × 720 and a phone; FL52's dialog on a 360 × 740 phone). `UI_TABLES_LAYOUT.md` L2,
   L5, L7.
-- **Examples.** The "+ EDGE pick" menu of the Broker inventory mockup, whose descriptions ran past its card (found by the user 2026-12-17, EXEC-FEATURE-ADD-17DEC FA6, fixed in the mockup before the build: two lines per choice; rule `UI_TABLES_LAYOUT.md` L7). M788 (the Terminal's legend line `nowrap` 92-122 px past a phone screen), M789 (the Flow Timeline's legend cut by an overflow-hidden shell at 360 × 740, no scroller), a window's first height taller than a 720 px screen (EXEC-TERMINAL-REFINE R5, caught by the probe before the commit), a table of four columns wider than its window once the window was dragged to 300 px (EDGE algo A6 tab, UD309, caught by look_check11's step after a resize before the commit: a tiny window drops the price column), M760 (By type opened downward, bottom 1242-1306 on a 900 px window), M761 (filters past the phone screen, a
+- **Examples.** M938 (a chart column with `flex:none` and no width took its legend's one-line width and pushed the
+  Broker P&L inventory list out of its card at 1480-1700 px; the cost list 29 px past a 360 px screen), The "+ EDGE pick" menu of the Broker inventory mockup, whose descriptions ran past its card (found by the user 2026-12-17, EXEC-FEATURE-ADD-17DEC FA6, fixed in the mockup before the build: two lines per choice; rule `UI_TABLES_LAYOUT.md` L7). M788 (the Terminal's legend line `nowrap` 92-122 px past a phone screen), M789 (the Flow Timeline's legend cut by an overflow-hidden shell at 360 × 740, no scroller), a window's first height taller than a 720 px screen (EXEC-TERMINAL-REFINE R5, caught by the probe before the commit), a table of four columns wider than its window once the window was dragged to 300 px (EDGE algo A6 tab, UD309, caught by look_check11's step after a resize before the commit: a tiny window drops the price column), M760 (By type opened downward, bottom 1242-1306 on a 900 px window), M761 (filters past the phone screen, a
   dialog of 844 px on a 740 px phone), M688 (body overflowed between 700 and 1300 px), M586 (V-1 the Remarks and Status
   columns off screen at laptop widths; V-2 a hidden inner scroller), M575 class 2 (a table wider than its card, no cue),
   M576 (OV2-1), M580 (RD-1: the Radar filter page scrolled 72-102 px sideways), M558 (the colour box off the screen), M408
@@ -246,7 +249,7 @@ names what to measure.
 - **Detect (measured).** After each choice: `document.activeElement` is still the control (or its row), `scrollTop` and the
   content's top unchanged (`overflow-anchor:none` where needed); node identity kept (`PAGE_PERFORMANCE.md` rule 3; the
   page's look check guards). `apps/edge-bff/sector/tests/look/windows.mjs` XW-15 (Tab in and out of a table).
-- **Examples.** M689 (Enter on a dot sent the focus to BODY), M696 (a pick rebuilt the whole card), M580 class 2 (RD-4,
+- **Examples.** M928 (Pattern Scan: a filter that left few rows made the page shorter and the browser clamped the scroll, so the clicked heatmap count jumped up), M689 (Enter on a dot sent the focus to BODY), M696 (a pick rebuilt the whole card), M580 class 2 (RD-4,
   RD-9, RD-10), M408 (U5), M768 (the redraw dropped the focus), M558 (a colour pick dropped the focus); ledger
   `check/C1207/C1207-D04`, `C1207-D05`, `C1207-E03`, `C1207-F05`, `C1207-H07`.
 - **Code.** Shared: `apps/edge-bff/shared/table-rove.ts:27` (one Tab stop per table, T11), `shared/focus-in-view.ts:15`
@@ -300,7 +303,7 @@ names what to measure.
   rebuilds a trusted answer instead of passing its bytes; an O(N·n) window; files read that the loading rule does not list.
 - **Detect (measured).** `PAGE_PERFORMANCE.md` budgets and checks (timing and node identity in the page's look check);
   count nodes replaced per interaction; the time of the CI step.
-- **Examples.** M696, M620, M714, M743, M619, M638 (controls rebuilt on every view change), M558 (L-1 a window sorted anew on
+- **Examples.** M929 (Pattern Scan: every glide frame built a new svg and measured the crosshair's labels, 448 getBBox in one wheel notch), M696, M620, M714, M743, M619, M638 (controls rebuilt on every view change), M558 (L-1 a window sorted anew on
   every bar); ledger `check/C1207/C1207-F06`, `C1207-H03`, `C1207-H04`, `C1207-H05`, `C1207-H12`.
 
 ## C. Figures and data
@@ -413,7 +416,8 @@ names what to measure.
   from one module.
 - **Detect (measured).** Name the rule's one home; grep for a second implementation; feed both paths the same input.
 - **Examples.** M792 (two rupiah formatters in the Terminal), M757, M764, M765, M695, M759 (two owners of one option), M566, M485, M575 (D-2 a count from another
-  source), M699 (each window wrote its own), M558, M477; ledger `check/C1207/C1207-A04`, `C1207-F07`, `C1207-I01`.
+  source), M699 (each window wrote its own), M558, M477, M939 (the Rotation card and its window each wrote the four quadrant hues;
+  Weakening differed); ledger `check/C1207/C1207-A04`, `C1207-F07`, `C1207-I01`.
 
 ### KS-24 A change or gate on one path, the sibling paths left out
 
@@ -603,11 +607,20 @@ names what to measure.
   (EXEC-REFINE-17DEC RF22): `control-row-lines-apart` (a wrapping row of controls whose lines start at different edges),
   `control-group-split` (a segmented control, a radio group, a tab list or a labelled control on two lines) and
   `sticky-head-lets-rows-through` (the band from the scroll box's top to a stuck head's bottom changes its pixels while
-  the list scrolls under it, read twice at 40 and 80 px past the stick point); `--widths laptop` runs every width above.
-  Its pair: `probe/fixture.html` section `ks36`, picture `screenshots/ks36-laptop-rows-and-sticky-heads.png`.
+  the list scrolls under it, read twice at 40 and 80 px past the stick point); `--widths laptop` runs every width above,
+  and `--shell` each again as a page inside the shell sees it (the screen less the 56 px rail: M943's "Expand all" and
+  Reset broke only at a 1152 px screen, a 1096 px page, which the screen widths alone missed). Not caught yet: a line that
+  starts at the row's edge but holds one item alone (Reset alone on a second line, M943), which the page's own check
+  measures (open item, EXEC-CHART-PATTERNS). Its pair: `probe/fixture.html` section `ks36`, picture
+  `screenshots/ks36-laptop-rows-and-sticky-heads.png`.
 - **Picture.** ![KS-36: a control row that wraps apart, a group split, a head that lets rows through; and the rule](screenshots/ks36-laptop-rows-and-sticky-heads.png)
 - **Examples.** Found by the user 2026-12-17 (EXEC-REFINE-17DEC RF21: the Radar's Candidates head on a 14" screen, and the
-  Terminal's Flow Timeline head); its ERRORS entry is written with the fix.
+  Terminal's Flow Timeline head); its ERRORS entry is written with the fix. M936 (Sector card heads: `.pctl{margin-left:auto}`
+  left the controls alone at the right of a second line; the title now grows into a shared line), M937 (Broker P&L's
+  Behaviour and Accumulation controls wider than a phone's bar broke inside; `segfit.ts` narrows, shortens, then scrolls),
+  M943 (Pattern Scan: the chart's "Open … in Terminal" and the heatmap's "Expand all" alone at the right of their own line,
+  Reset and the Sector select alone on a second line, the Stage group split on a phone; `headrow.ts` keeps a title's button
+  on its line and puts the note under them, the selects share a line, the distance selects and Reset are one group).
 
 ### KS-37 Text in a font other than Inter
 
@@ -656,6 +669,17 @@ names what to measure.
   alert dialog: its controls changed to the mockup's, its layout left as it was: a label column with controls at the right,
   two source fields, the rows Operator, Drawing and Name, a bordered Add condition, no divider; the user's screenshot); ERRORS M923 (the check
   of M899 compared controls and the first 1,500 characters of text, so a foot note, insets, dividers and pop notes still differed).
+
+### KS-39 A cost or resource setting trusted without a measurement of its outcome
+
+- **Looks like.** A service set to sleep when idle that never sleeps; the application's log shows no request, so it looks
+  idle, while its memory stays held for days.
+- **Why.** The setting is checked by its cause (the worker stops its own polling, nobody calls it) and not by its outcome
+  (the platform put it to sleep); the log leaves out the requests that keep it awake (health and readiness probes).
+- **Detect (measured).** For every service with `sleepApplication: true` in `.railway/railway.ts`, the platform's memory
+  metric has gaps (asleep) over a quiet night; where it has none, its network flows name what reached it.
+- **Examples.** M940 (screener-worker awake 16-18 Dec; the same finding as M925, which another session classed KS-27: a request every 30 s from the Railway host's own gateway, not in the
+  worker's log).
 
 ## Index
 
@@ -922,9 +946,24 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M923 | The 1:1 check before a deploy missed differences from the agreed mockups: text, insets, dividers, list rows | KS-38, KS-07, KS-03 |
 | M924 | Leaderboard p1 card's 1D figure cut at 1440 px | KS-01, KS-05 |
 | M925 | The screener-worker set to sleep has not slept since a date nobody measured: the sleep judged by its own poll, not by the platform | KS-27 |
-| M926 | The Flow Timeline opened folded on three lines at every width: an auto margin counted as needed width | KS-05 |
-| M927 | A look check step that failed once in two runs of the same build (the map axis' double-click) | KS-29 |
-| M928 | The alert worker recomputed every alert at every live bar, Flow alerts included; 10,000 alerts took 26-28 s a reading | KS-13 |
+| M926 | CI red on `main`: a lab item's id in the shared shell's storage key, and a test passing an int where a time span is read | KS-29, KS-24 |
+| M927 | The lab item I68's key (`chart_patterns`) in the shell and every public bundle through a storage key's name (the same finding as M926 (1, 2)) | KS-24 |
+| M928 | Pattern Scan: a heatmap count or a filter at the foot threw the page up (the page shortened by the filter) (found by the user) | KS-10 |
+| M929 | Pattern Scan: the chart not smooth: every glide frame rebuilt the svg and measured its labels (found by the user) | KS-13, KS-30 |
+| M930 | Terminal tabs still open in another window lost their settings: the store pruned by recency, not by which tabs exist | KS-24, KS-11 |
+| M931 | Copies of several duplicated tabs took their sources' later settings | KS-11, KS-24 |
+| M935 | Sector Analysis: every card table in a flex share ended inside a row | KS-03, KS-24 |
+| M936 | Sector Analysis: a card head's controls alone at the right of a second line | KS-36, KS-24 |
+| M937 | Broker P&L: segmented controls wider than a phone's bar broke inside | KS-36, KS-01, KS-24 |
+| M938 | Broker P&L: the cost and inventory lists past their card; a legend's one-line width pushed a list out | KS-04, KS-01, KS-03, KS-24 |
+| M939 | Sector Analysis: the Weakening quadrant hue written twice, different on card and window | KS-23, KS-24 |
+| M940 | screener-worker never slept for 37 hours: a request every 30 s from the Railway host, not in its log (found by the user) | KS-39 |
+| M941 | I68: keyless bars named b0..b10 sorted b10 before b9, the engine refused them | KS-16 |
+| M942 | Pattern Scan: table heads wrapped or cut: the sort mark's room assumed (16 px for a 20 px mark), the heads measured in an empty canvas font, the columns wider than the box at laptop widths | KS-01 |
+| M943 | Pattern Scan: control rows broken apart (a title's button alone at the right of its own line, Reset and the Sector select alone on a second line, a group split on a phone), two of them only inside the shell's width | KS-36 |
+| M944 | The Flow Timeline opened folded on three lines at every width: an auto margin counted as needed width | KS-05 |
+| M945 | A look check step that failed once in two runs of the same build (the map axis' double-click) | KS-29 |
+| M946 | The alert worker recomputed every alert at every live bar, Flow alerts included; 10,000 alerts took 26-28 s a reading | KS-13 |
 
 ### Checker findings with no ERRORS entry
 

@@ -9,11 +9,13 @@ import { axisTicks, hotWire, putSvg, scatter, type Ink } from '../scat.ts';
 import { axHover, stepDecimals, winTicks } from '../../../shared/chart-zoom.ts';
 import { W } from '../words.ts';
 import { secC } from '../sector-colors.ts';
+import { QUAD_HUE, angHue } from '../quad-colors.ts';
 
-/* one hue per quadrant (the prototype's Rotation colours, as tokens) */
-const QC: Record<M.Quad, string> = { Leading: 'var(--up)', Weakening: 'var(--amber-400)', Lagging: 'var(--down)', Improving: 'var(--blue)' };
+/* one hue per quadrant (the prototype's Rotation colours, as tokens): the tab's one palette with the windows (UD450 B f,
+   quad-colors.ts); the quadrants' tints are mixed from it */
+const QC: Readonly<Record<M.Quad, string>> = QUAD_HUE;
 const QT: Record<M.Quad, string> = { Leading: 'var(--green-tag)', Weakening: 'var(--amber-tag)', Lagging: 'var(--red-tag)', Improving: 'var(--blue-tag)' };
-const QB: Record<M.Quad, string> = { Leading: 'color-mix(in srgb,var(--up) 7%,transparent)', Weakening: 'color-mix(in srgb,var(--amber-400) 8%,transparent)', Lagging: 'color-mix(in srgb,var(--down) 6%,transparent)', Improving: 'color-mix(in srgb,var(--blue) 6%,transparent)' };
+const QB: Record<M.Quad, string> = { Leading: `color-mix(in srgb,${QC.Leading} 7%,transparent)`, Weakening: `color-mix(in srgb,${QC.Weakening} 8%,transparent)`, Lagging: `color-mix(in srgb,${QC.Lagging} 6%,transparent)`, Improving: `color-mix(in srgb,${QC.Improving} 6%,transparent)` };
 /** UD288 B (the owner 2026-12-16: "288 = B") and the owner's rule for the Rotation map window (2026-12-13: "its card's own
     selected state (quadrant colours, chosen sector large and bold with a strong tail, others faded), no opsi 2"): how a
     chosen sector and the others look on the Rotation map, one rule for the card (rotA) and its window (xv-rot.ts rmWin).
@@ -47,6 +49,9 @@ function pick(c: Ctx, nm: string) {
   if (S.rotSel.length) { S.rotSel = [nm]; S.pin = nm; c.redraw(); return }
   c.lock(nm);
 }
+/** UD449 B: the sectors the Rotation cards highlight together (the map's large heads, the compass's and the detail's marked
+    tiles and rows), the page's order; their windows open with every one chosen (Card.hi) */
+export const rotHi = (c: Ctx) => c.S.rotSel.filter(n => c.D.names.includes(n));
 /** a click on a tile or a detail row: highlight it alone (Ctrl or Cmd: add or remove it) and lock it */
 function multi(c: Ctx, nm: string, add: boolean) {
   const S = c.S, s = new Set(S.rotSel);
@@ -62,7 +67,7 @@ function multi(c: Ctx, nm: string, add: boolean) {
 export const rotA: Card = {
   // visual round 2 (V8): in a window the Timeline takes the whole width (no readings table, as the prototype); the Map
   // keeps its readings on the right, the window as tall as they are so the plot keeps the prototype's wide proportions
-  id: 'rotA', tab: 'rot', cls: 'rot-a', wide: true, fit: ['.rrg'], hideDetail: c => c.S.rotV === 'tl',
+  id: 'rotA', tab: 'rot', cls: 'rot-a', wide: true, fit: ['.rrg'], hideDetail: c => c.S.rotV === 'tl', hi: rotHi,
   render(el, c) {
     const D = c.D, S = c.S, Kc = calc(D), V = S.rotV, TW = S.rotT, K = mapDate(c), wk = weekly(D.E), sel = S.rotSel, dl = (i: number) => M.dateIn(D.dates[i], D.ref);
     el.classList.toggle('noih', !S.rotIh);
@@ -270,13 +275,13 @@ function timeline(c: Ctx, box: HTMLElement, K: number) {
 
 /* ===================== direction and speed (logic.js L425-438): every tile shown (defect D05) ===================== */
 export const rotD: Card = {
-  id: 'rotD', tab: 'rot', cls: 'rot-d',
+  id: 'rotD', tab: 'rot', cls: 'rot-d', hi: rotHi,
   render(el, c) {
     const D = c.D, S = c.S, Kc = calc(D), K = mapDate(c), NW = S.cmpW, LB = 5 * NW, sel = S.rotSel;
     const v = D.names.map(nm => ({ nm, m: M.move(Kc.rot[nm], K, LB), q: Kc.q[nm][K] as M.Quad })).filter(x => x.m) as { nm: string; m: NonNullable<ReturnType<typeof M.move>>; q: M.Quad }[];
     const mx = Math.max(...v.map(x => x.m.sp)) || 1;
     v.sort((p, q) => (S.cmpS === 'sp' ? q.m.sp - p.m.sp : p.m.deg - q.m.deg));
-    const CMPC = (deg: number) => (deg < 90 ? 'var(--up)' : deg < 180 ? 'var(--blue)' : deg < 270 ? 'var(--down)' : 'var(--amber-400)');
+    const CMPC = angHue;
     el.innerHTML = H3(W.rotD.title, W.rotD.sub(NW, M.dateIn(D.dates[K], D.ref)), SEG('w', W.rotD.window, [[1, '1W'], [2, '2W'], [4, '4W']], NW) + SEG('s', W.rotD.sort, [['ang', W.rotD.angle], ['sp', W.rotD.speed]], S.cmpS), c.win ? null : 'rotD')
       + `<div class="cmp">${v.map(x => {
         const L2 = 10 + (22 * x.m.sp) / mx, col = CMPC(x.m.deg), a0 = (x.m.deg * Math.PI) / 180, ex = 40 + L2 * Math.cos(a0), ey = 40 - L2 * Math.sin(a0);
@@ -342,7 +347,7 @@ function c1Pick(c: Ctx, nm: string, add: boolean, cur: string[]) {
   c.redraw();
 }
 export const rotB: Card = {
-  id: 'rotB', tab: 'rot', cls: 'rot-b', layout: 'c1',
+  id: 'rotB', tab: 'rot', cls: 'rot-b', layout: 'c1', hi: rotHi,
   render(el, c) {
     const D = c.D, S = c.S, { rows, SK, DEF, E, pk, pl, mo } = rbRows(c), sel = S.rotSel;
     const LAB = { sn: W.col.sector, qo: W.rotB.now, po: W.rotB.prev(pl), sp: W.rotD.speed, li: W.rotB.last };

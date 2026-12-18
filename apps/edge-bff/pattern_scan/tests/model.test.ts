@@ -109,6 +109,28 @@ describe('bar keys and the date axis through the empty future', () => {
     ticks.slice(1).forEach((t, i) => expect(t.x - ticks[i].x).toBeGreaterThanOrEqual(56));
     expect(ticks.some(t => t.i > keys.length - 1)).toBe(true);                               // the empty future has dates too
   });
+  it('the future\'s sessions stepped one from the other give the labels timeAt gives (PS-B2: no square of the future per frame)', () => {
+    const naive = (keys: string[], slots: string[], i0: number, i1: number, X: (i: number) => number, L: number, R: number) => {
+      // the former dateTicks: timeAt from the last bar for every session
+      const bpd = Math.max(1, slots.length), days = (i1 - i0) / bpd, unit = days > 400 ? 'm3' : days > 160 ? 'm' : days > 50 ? 'w2' : days > 20 ? 'w' : 'd';
+      const out: { i: number; lab: string }[] = []; let lastK = '', px: number[] = [], yrs: boolean[] = [];
+      for (let i = Math.max(0, Math.ceil(i0)); i <= Math.floor(i1); i++) {
+        const tm = timeAt(keys, slots, i), d = tm.d; if (slots.length && tm.h !== slots[0]) continue;
+        const key = unit === 'm3' ? `${d.getUTCFullYear()}-${Math.floor(d.getUTCMonth() / 3)}` : unit === 'm' ? `${d.getUTCFullYear()}-${d.getUTCMonth()}` : unit === 'w2' ? String(Math.floor(+d / 864e5 / 14)) : unit === 'w' ? String(Math.floor((+d / 864e5 + 3) / 7)) : d.toISOString().slice(0, 10);
+        if (key === lastK) continue; lastK = key; const x = X(i); if (x < L + 18 || x > R - 18) continue;
+        const yr = (unit === 'm3' || unit === 'm') && d.getUTCMonth() === 0;
+        if (out.length && x - px[px.length - 1] < 56) { if (yr && !yrs[yrs.length - 1]) { out.pop(); px.pop(); yrs.pop() } else continue }
+        out.push({ i, lab: d.toISOString().slice(0, 10) + (tm.h || '') }); px.push(x); yrs.push(yr);
+      }
+      return out.map(o => o.i);
+    };
+    const days = Array.from({ length: 40 }, (_, k) => new Date(Date.UTC(2026, 9, 1 + Math.floor(k * 7 / 5))).toISOString().slice(0, 10));
+    const sl = ['09:00', '13:00'], h4 = days.flatMap(d => sl.map(h => `${d} ${h}`));
+    for (const [keys, slots] of [[days, []], [h4, sl]] as [string[], string[]][]) for (const [i0, i1, k] of [[0, keys.length + 300, 2], [keys.length - 5, keys.length + 40, 9], [keys.length + 3, keys.length + 90, 6], [10.4, keys.length + 25.6, 12]]) {
+      const X = (i: number) => 56 + (i - i0) * k, R = 56 + (i1 - i0) * k;
+      expect(dateTicks(keys, slots, i0, i1, X, 56, R).map(t => t.i)).toEqual(naive(keys, slots, i0, i1, X, 56, R));
+    }
+  });
 });
 
 describe('the chart\'s default view (the user 2026-12-17)', () => {
@@ -238,5 +260,38 @@ describe('the pole\'s start the person sets (PS-R2)', () => {
     expect(putPole(all, k, null)[k]).toBeUndefined();
     expect(readPoles('{"a":{"t":"bad","tf":"1D","p":1},"b":{"t":"2026-12-14 09:15","tf":"15m","p":5,"at":3}}')).toEqual({ b: { t: '2026-12-14 09:15', tf: '15m', p: 5, at: 3 } });
     expect(readPoles('not json')).toEqual({});
+  });
+});
+
+/* CP81 (the user 2026-12-18: "keyword search jg harus semua table, not just ticker"; the screenshot: "resistance" found no
+   pattern): the search box reads every column as the table shows it. */
+import { rowText, searchHit, STAGE_ORDER } from '../src/model.ts';
+import { cell } from '../src/table.ts';
+describe('the search reads every column as shown (CP81)', () => {
+  const F = defaultFilters();
+  const rs = row({ type: 'resistance_breakout', dir: 1, stage: 'confirmed', t_confirmed: '2026-12-01', textbook: true, tf: '4h', close: 1234, breakout: 1780, to_target: -0.097, progress: 0.36 });
+  it('finds a row by its pattern, sector, timeframe, stage, Textbook and figures, each word in any order and case', () => {
+    for (const q of ['resistance', 'Resistance Breakout', 'potential resistance', 'financials', '4h', 'in play', 'textbook', '1,780', '1780', '1,234', '−9.7', '-9.7', '36%', 'bank beta', 'BETQ', 'betq 4h resistance'])
+      expect(match(rs, { ...F, q }), q).toBe(true);
+    for (const q of ['support', '1h', 'reached', 'zz', 'resistance zz']) expect(match(rs, { ...F, q }), q).toBe(false);
+    expect(match(row(), { ...F, q: 'textbook' })).toBe(false);          // the Textbook tag only where the row has it
+  });
+  it('the heatmap counts follow the search as the table does (the same match)', () => {
+    const rows = [rs, row({ ticker: 'ZEDQ', name: 'Zed Tbk' })];
+    expect(rows.filter(r => match(r, { ...F, q: 'resistance' }, { noTf: true, noPat: true, noDir: true })).map(r => r.ticker)).toEqual(['BETQ']);
+  });
+  /** the text a cell shows: its markup without the logo, the tags taken as words */
+  const shown = (html: string) => html.replace(/<(img|span) class="slg[^>]*>(<\/span>)?|<span class="slg[\s\S]*?<\/span>/g, ' ').replace(/<[^>]+>/g, ' ')
+    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/[\s·]+/g, ' ').trim();
+  const norm = (t: string) => t.replace(/[\s·]+/g, ' ').trim();
+  it('each column\'s searched text is what its cell shows, for every stage, with and without a target, textbook or not', () => {
+    const rows = STAGE_ORDER.flatMap(st => [false, true].flatMap(tb => [null, 1200].flatMap(t => [null, '2026-12-01'].map(tc => row({ stage: st, textbook: tb, target: t, invalidation: t && 950, progress: st === 'forming' ? null : 0.5, t_confirmed: tc })))));
+    expect(rows.length).toBeGreaterThan(10);
+    for (const r of rows) for (const c of COLS) expect(shown(cell(r, c.k)), `${c.k} ${r.stage}`).toBe(norm(c.show(r)));
+  });
+  it('a row\'s text is every column\'s, so a column added to the table is searched too', () => {
+    const t = rowText(rs);
+    for (const c of COLS) expect(t.includes(norm(c.show(rs)).toLowerCase().replace(/\u2212/g, '-').split(' ')[0]), c.k).toBe(true);
+    expect(searchHit(rs, '   ')).toBe(true);
   });
 });

@@ -38618,10 +38618,10 @@
    "fix_commits": [
     "462cd848"
    ],
-   "fix_note": "app/pattern_scan.py WARMER, warm; pattern_scan/src/api.ts warmRead, cachedBars, runScan; shared/warming.ts WARMING_CODES; docs CONTRACT.md, PAGE_LOAD_ARCHITECTURE.md, apps/pattern-worker/README.md",
+   "fix_note": "app/pattern_scan.py WARMER, warm; pattern_scan/src/api.ts warmRead, cachedBars, runScan; shared/warming.ts WARMING_CODES; docs CONTRACT.md, PAGE_LOAD_ARCHITECTURE.md, apps/pattern-worker/README.md. Superseded 2026-12-18 by PS-R12 (the user: the page wakes no worker; 98425562 removed the wake on open, bb3e296f the screen on open)",
    "runs_on": "beta",
    "author_test": "By its author only: test_pattern_scan and test_wake 35 passed (the new test fails without the wake call); the page's vitest 45 passed and tsc clean; the Broker P&L and Leaderboard warming tests 4 and 4 passed",
-   "status": "to_check",
+   "status": "obsolete",
    "open_row": "",
    "recheck": [],
    "recheck_action": "As in finding: the wake on open, once a minute, never blocking; the scan poll waiting for a starting worker; the chart drawn while the worker sleeps; the other pages' warming unchanged; a live run on the beta with the worker asleep.",
@@ -38717,7 +38717,7 @@
    "run": "",
    "finding_id": "PS-R1-R11",
    "title": "The Pattern Scan page as mockup v9: default view, pole start, menu, Candles, row scroll, heatmap filter, In play, sort line, candles from the published files",
-   "finding": "Check (the user 2026-12-18: \"Mockup sudah OK\", \"Go bangun semuanya\", CP62-CP70) against verification/pattern_scan/mockup_v9.html and CONTRACT.md section 6: PS-R1/R7 the default view holds every candle of the default dates, every pattern point (the pole start too), the own start, the levels, the target only within 1.3 x, 10% room; PS-R2 the pole start of a flag, pennant or tight flag dragged (or [ ]) snaps to a low (bullish) or high (bearish) before the pole's top, only the target line and its badge change, kept per account (storage key edge.chart_patterns.poles, synced, cap pattern_scan.view kept out of the public shell copy), Reset to EDGE target; PS-R4 no reset control, a right-click / long-press / ContextMenu menu with Reset chart view (Alt+R) and Reset to EDGE target, keyboard in the menu; PS-R5 the Candles 15m/1h/4h/1D switch places the pattern by time, its note when the data falls short; PS-R6 a row click or Enter brings the chart into view; PS-R9 a heatmap cell filters the table; PS-R10 In play for confirmed on this page only; PS-R11 no default-order sentence, the sort line only after a sort; CP70 B the candles from POST /api/terminal/v1/bundle (1D price, intraday packs), decoded by shared/price-rows.ts (moved from the Terminal, which imports it), a dataset the plan lacks shown in the plot; the shared chart-zoom resetControl option leaves every other chart's reset control as it was. At 1440, 1152, 390 and 360 px, light and dark. The chart-bars routes nothing reads any more are removed (edge-bff GET /api/pattern-scan/v1/bars, the worker's GET /v1/pattern-bars; c14aed0d): both answer 404, the scan, stored and wake routes unchanged.",
+   "finding": "Check (the user 2026-12-18: \"Mockup sudah OK\", \"Go bangun semuanya\", CP62-CP70) against verification/pattern_scan/mockup_v9.html and CONTRACT.md section 6: PS-R1/R7 the default view holds every candle of the default dates, every pattern point (the pole start too), the own start, the levels, the target only within 1.3 x, 10% room; PS-R2 the pole start of a flag, pennant or tight flag dragged (or [ ]) snaps to a low (bullish) or high (bearish) before the pole's top, only the target line and its badge change, kept per account (storage key edge.pole_starts, synced, cap pattern_scan.view kept out of the public shell copy), Reset to EDGE target; PS-R4 no reset control, a right-click / long-press / ContextMenu menu with Reset chart view (Alt+R) and Reset to EDGE target, keyboard in the menu; PS-R5 the Candles 15m/1h/4h/1D switch places the pattern by time, its note when the data falls short; PS-R6 a row click or Enter brings the chart into view; PS-R9 a heatmap cell filters the table; PS-R10 In play for confirmed on this page only; PS-R11 no default-order sentence, the sort line only after a sort; CP70 B the candles from POST /api/terminal/v1/bundle (1D price, intraday packs), decoded by shared/price-rows.ts (moved from the Terminal, which imports it), a dataset the plan lacks shown in the plot; the shared chart-zoom resetControl option leaves every other chart's reset control as it was. At 1440, 1152, 390 and 360 px, light and dark. The chart-bars routes nothing reads any more are removed (edge-bff GET /api/pattern-scan/v1/bars, the worker's GET /v1/pattern-bars; c14aed0d): both answer 404, the scan, stored and wake routes unchanged.",
    "errors": [],
    "fix_commits": [
     "28caba93",
@@ -38815,6 +38815,346 @@
    "tested_out_by": "none",
    "evidence": "ERRORS M922",
    "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/pattern-scan-scheduled-no-wake",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: jadwal 11:00/15:00, tanpa bangun saat dibuka",
+   "run": "",
+   "finding_id": "PS-R12-R13",
+   "title": "The page wakes no worker and screens nothing on open; scheduled scans at 11:00 and 15:00 WIB of every timeframe and both profiles",
+   "finding": "Check (the user 2026-12-18: \"visiting the pattern scan page harusnya tidak membangunkan worker. hanya melakukan klik screen now (1) yang akan membangunkan dan menjalankan screen. Scan juga bukan dilakukan per jam, tapi dilakukan setiap jam 11 dan setiap jam 3\"; CP72 (a) yes, (b) every timeframe and both profiles, (c) option 1): GET /stored reads PostgreSQL only and sends the worker nothing; the page opens with the stored results and runs no /scan (fresh, older or none stored; older marks Screen ready; none says to press Screen); a Screen of data already scanned is answered from storage without the worker; PatternScanLoop runs at 11:00 and 15:00 WIB Mon-Fri, Strict then Loose for every timeframe served, only what is not of the newest data and engine; a slot missed during a restart runs once at start, read from the table (claims and marks), never twice on two instances; the port delivery tick unchanged.",
+   "errors": [],
+   "fix_commits": [
+    "98425562",
+    "bb3e296f"
+   ],
+   "fix_note": "app/pattern_scan.py SCHEDULE_WIB, due_slot, scheduled(), PatternStore.handled; WARMER and warm removed; pattern_scan/src/app.ts boot, api.ts stored stale; CONTRACT.md sections 4 and 6, PAGE_LOAD_ARCHITECTURE.md, CHART_PATTERNS.md",
+   "runs_on": "beta",
+   "author_test": "By its author only: test_pattern_scan 31 (5 new, failing on the old code), the page look W1 (no /scan or poll on open) and 39 steps, edge-bff 89 on the merge",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding: open the page on the beta and read the pattern-worker log (no request); a Screen of fresh data (no worker call); the 11:00 and 15:00 runs in the edge-bff log (pattern_scan_scheduled) and the worker log; a restart after 11:00.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (2026-12-18 afternoon, PS-R12, PS-R13, CP72)",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/chart-patterns-engine-identity",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart pattern: identitas mesin otomatis",
+   "run": "",
+   "finding_id": "CP71A",
+   "title": "The stored results' engine identity is derived from the engine's files, the formulas it loads and the worker's row rules",
+   "finding": "Check (the user 2026-12-18, CP71: \"A ya\"): the pattern-worker reports engine cp-<16 hex>, a sha256 over every file of apps/edge-bff/chartpatterns/src (walked, no list), the modules they load at run time (followed through imports: terminal/src/calc/indicators.ts today) and apps/pattern-worker/src/patterns.ts itself (the row rules); a change of any byte of any of them is another identity, the same files the same identity anywhere; ENGINE_VERSION (cp-0.2.0) removed; the image holds every file the hash reads; the first deploy makes every stored result stale once.",
+   "errors": [],
+   "fix_commits": [
+    "98425562",
+    "f927ea2d"
+   ],
+   "fix_note": "apps/pattern-worker/src/version.ts chartPatternsFiles, chartPatternsVersion, ROW_RULES_FILE; chartpatterns core.ts, engine.ts, index.ts, types.ts; CHART_PATTERNS.md sections 2 and 6",
+   "runs_on": "beta",
+   "author_test": "By its author only: pattern-worker 21 (version-sources fails on the old version.ts, on three deliberate breakages, and without ROW_RULES_FILE), chartpatterns 86",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding: change one byte of a detector, of config.ts, of calc/indicators.ts and of patterns.ts in a copy: the identity changes each time; /health chart_patterns on the beta after the deploy.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP71, 2026-12-18)",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/pattern-scan-15m-default",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: 15m bawaan",
+   "run": "",
+   "finding_id": "PS-R14",
+   "title": "The Pattern Scan page opens on 15m, 1h, 4h and 1D",
+   "finding": "Check (the user 2026-12-18: \"pattern 15 menit belum ada ya. By default. Harus dipencet screener dulu baru nongol\", then \"yes\"): the four toggles on at open, the stored read asks for 15m/1h/4h/1D, 15m rows and heatmap counts show at open.",
+   "errors": [],
+   "fix_commits": [
+    "bb3e296f"
+   ],
+   "fix_note": "pattern_scan/src/app.ts scope (TFS), index.html; look S1",
+   "runs_on": "beta",
+   "author_test": "By its author only: look S1 (fails on the old code: 15m off)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open the page on the beta: 15m shown with the others.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (PS-R14)",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/i68-settings-types-status",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal I68: pilihan pola dan Status",
+   "run": "",
+   "finding_id": "T-R1-R2",
+   "title": "I68 settings: 36 pattern types to tick (families, quick choice), Status All/Active/Reached/Failed, Show default Every pattern, the legend",
+   "finding": "Check against verification/pattern_scan/mockup_i68_settings_v2.html (the user 2026-12-18: CP73 A, \"yes\" to an unticked type leaving the drawing and the outputs and to Direction replaced by the quick choice; \"bisa tambahkan yang achieve dan yang fail filter dan all di settingsnya nanti?\"; CP74 A): the 36 types in 7 families, two columns, family tri-state and counts, All/Bullish/Bearish/None on seg-pill; an unticked type leaves the drawing and breakout_up/breakout_down; Status filters the drawing only (outputs stay causal); Show Recent, one per move or Every pattern, default Every pattern (off-screen patterns skipped); old params migrated (Direction Bullish/Bearish to the other side unticked, Active only to Recent + Status Active); the legend \"Chart Patterns (Every pattern, Reached, 31 of 36, Strict)\"; keyboard, 1440/1152/390/360, presets.",
+   "errors": [],
+   "fix_commits": [
+    "da7fa00d"
+   ],
+   "fix_note": "terminal/src/lab/index.ts, src/data/indRegistry.json (hidden_types, status), src/data/typeChoice.ts, src/app/indicators.ts segPill and the types list; registries regenerated; verification/terminal_api/terminal_look/i68_settings_check.mjs",
+   "runs_on": "beta",
+   "author_test": "By its author only: Terminal vitest 1,853 (29 new, failing on the old code), i68_settings_check 65 of 65 with made-up rows, look_check11 on made-up rows (no new failure), side by side with mockup v2",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding, on the beta as the admin with real data: tick and untick, Status, the legend, a saved chart from before (migration), a preset; pan at Every pattern on a long 1h chart.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (T-R1, T-R2, CP73, CP74)",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M927",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart pattern: perbaikan",
+   "run": "",
+   "finding_id": "M927",
+   "title": "The lab item I68's key chart_patterns in the shell and every public bundle (storage key edge.chart_patterns.poles)",
+   "finding": "ERRORS M927: The lab item I68's key chart_patterns in the shell and every public bundle (storage key edge.chart_patterns.poles).",
+   "errors": [
+    "M927"
+   ],
+   "fix_commits": [
+    "170af642"
+   ],
+   "fix_note": "170af642 renamed the key edge.pole_starts; set aside at the merge of main 202b1ace (2026-12-18): another session fixed the same finding as ERRORS M926 (1, 2) with edge.pattern_poles (a8fe57377), kept everywhere. Its re-check is errors/M926.",
+   "runs_on": "beta",
+   "author_test": "By its author only (ERRORS M927)",
+   "status": "obsolete",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Follows errors/M926 (the same finding).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M927",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M928",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart pattern: perbaikan",
+   "run": "",
+   "finding_id": "M928",
+   "title": "Pattern Scan: a heatmap count or a filter at the foot threw the page up",
+   "finding": "ERRORS M928: Pattern Scan: a heatmap count or a filter at the foot threw the page up.",
+   "errors": [
+    "M928"
+   ],
+   "fix_commits": [
+    "bb3e296f"
+   ],
+   "fix_note": "pattern_scan/src/app.ts keepPlace in all(); look B1",
+   "runs_on": "beta",
+   "author_test": "By its author only (ERRORS M928)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "At 1440, 1152, 390, scrolled down: click a heatmap count, Direction, Stage, Pattern, a select, the search: the control stays where it was.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M928",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M929",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart pattern: perbaikan",
+   "run": "",
+   "finding_id": "M929",
+   "title": "Pattern Scan: the chart's zoom and pan not smooth (a new svg and label measurements every glide frame)",
+   "finding": "ERRORS M929: Pattern Scan: the chart's zoom and pan not smooth (a new svg and label measurements every glide frame).",
+   "errors": [
+    "M929"
+   ],
+   "fix_commits": [
+    "bb3e296f"
+   ],
+   "fix_note": "pattern_scan/src/chart.ts (picture only while moving, chips at rest), model.ts dateTicks; look G1",
+   "runs_on": "beta",
+   "author_test": "By its author only (ERRORS M929)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Wheel, throw, Reset chart view, Alt+R, axis double-click on the beta: a glide of 8+ frames, frames within 16.7 ms (4x CPU 9 in 10).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M929",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M941",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart pattern: perbaikan",
+   "run": "",
+   "finding_id": "M941",
+   "title": "I68 refused keyless bars past the tenth: stand-in keys b10 sorted before b9",
+   "finding": "ERRORS M941: I68 refused keyless bars past the tenth: stand-in keys b10 sorted before b9.",
+   "errors": [
+    "M941"
+   ],
+   "fix_commits": [
+    "da7fa00d"
+   ],
+   "fix_note": "terminal/src/lab/index.ts cpBars zero-padded keys; a test",
+   "runs_on": "beta",
+   "author_test": "By its author only (ERRORS M941)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "I68 on bars without time keys (over ten): patterns reported.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M941 (numbered M930 until the merge of main 202b1ace on 2026-12-18)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/pattern-scan-unserved-timeframe",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: timeframe yang tidak terbit",
+   "run": "",
+   "finding_id": "CP76",
+   "title": "A Screen leaves out a timeframe the publication does not serve and screens the others",
+   "finding": "Check (the user 2026-12-18: \"Diubah: halaman tetap memindai timeframe yang tersedia, lalu menulis bahwa 15m sedang tidak ada. Perubahannya kecil.\"): a 400 TIMEFRAME_UNAVAILABLE (POST or poll) leaves out the timeframes it names and screens the others chosen; the heatmap note and toast \"15m data is not available right now; screened 1h, 4h and 1D.\"; the 15m toggle stays chosen, striped grey, with its title; the next Screen asks it again; with none served the refusal reaches the page and the last screen stays; any timeframe, not only 15m.",
+   "errors": [],
+   "fix_commits": [
+    "a572b048"
+   ],
+   "fix_note": "pattern_scan/src/api.ts runServedScan, unservedOf; app.ts, heatmap.ts; tests/look/serve.mjs unavailable=; CONTRACT.md section 6",
+   "runs_on": "beta",
+   "author_test": "By its author only: look S3 and five api.test.ts tests (each fails on cea2d273)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta with a publication that serves no 15m (or the stand-in server with unavailable=15m and unavailable=15m,4h): Screen screens the others and names the missing one; the next Screen asks again.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP76)",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M942",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart pattern: perbaikan",
+   "run": "",
+   "finding_id": "M942",
+   "title": "Pattern Scan: table heads wrapped onto two lines, and a sorted head cut",
+   "finding": "ERRORS M942 symptom: the probe's label-wraps rows on the Patterns table: 5 heads on two lines at 1440, 1152, 390 and 360 px; at laptop widths the columns wider than their box (1216 px in 1046 px at a 1152 px screen); a head sorted third cut.",
+   "errors": [
+    "M942"
+   ],
+   "fix_commits": [
+    "a572b048"
+   ],
+   "fix_note": "pattern_scan/src/model.ts, app.ts, styles; look HD1, T1",
+   "runs_on": "beta",
+   "author_test": "By its author only (ERRORS M942)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Probe at 1440, 1152, 390, 360 and --widths laptop --shell: no label-wraps on the table heads; sort three columns: every head whole on one line; at 1440 and 1152 no sideways scroll.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M942",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M943",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart pattern: perbaikan",
+   "run": "",
+   "finding_id": "M943",
+   "title": "Pattern Scan: control rows broken apart, a title's button alone on its own line and a group split",
+   "finding": "ERRORS M943 symptom: the probe's control-row-lines-apart and control-group-split rows (2 at a 1152 px page, 4 at 390, 5 at 360; 81 from 1152 to 1536 px; 85 inside the shell): the chart card's \"Open … in Terminal\" and the heatmap's \"Expand all\" alone at the right of their own line, the legend and Candles apart, the Stage group on two lines, Reset and the Sector select alone on a second line.",
+   "errors": [
+    "M943"
+   ],
+   "fix_commits": [
+    "a572b048",
+    "50ef1580"
+   ],
+   "fix_note": "pattern_scan/src/headrow.ts, app.ts, index.html, styles; look KR1; the probe --shell (50ef1580)",
+   "runs_on": "beta",
+   "author_test": "By its author only (ERRORS M943)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Probe with --widths laptop --shell, 390, 360 and --dark: no control-row-lines-apart or control-group-split; Reset never alone on a line; a title's button stays on the title's line.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M943",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/i68-area-every-pattern",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal I68: arsiran pola",
+   "run": "",
+   "finding_id": "CP80",
+   "title": "Every pattern I68 draws has an area; none is shaded below 8%",
+   "finding": "Check (the user 2026-12-18, option 2: \"Semua pola diberi arsiran. Continuation dan Tight flag diarsir di bagian koreksinya, dan pola yang tidak disorot tidak dipudarkan sekeras sekarang, misalnya tetap minimal 8%\"): on the Terminal with I68, every pattern drawn shows an area, a tight flag and a continuation wave over their pullback; with a pattern clicked or hovered the others stay visible (at least 8%); the area toggle in Style still hides them all.",
+   "errors": [],
+   "fix_commits": [
+    "9259e295"
+   ],
+   "fix_note": "terminal/src/lab/index.ts (no lines-only case), src/app/cpArea.ts, src/app/indicators.ts",
+   "runs_on": "beta",
+   "author_test": "By its author only: chart_patterns.test.ts CP80 (fails on the old code), Terminal vitest 1,873, i68_settings_check 65/65",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Terminal on the beta, I68 on a 1h chart: tight flags and continuation waves shaded; click one pattern: the others keep a visible area.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP80)",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/pattern-scan-search-all-columns",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: pencarian",
+   "run": "",
+   "finding_id": "CP81",
+   "title": "The Pattern Scan search box reads every column as shown",
+   "finding": "Check (the user 2026-12-18: \"keyword search jg harus semua table, not just ticker\"): \"resistance\" finds Resistance Breakout rows; a sector, a timeframe, a stage word, Textbook and a figure (with or without its commas) find their rows; several words narrow; the heatmap counts follow the search.",
+   "errors": [],
+   "fix_commits": [
+    "9259e295"
+   ],
+   "fix_note": "pattern_scan/src/model.ts (Col.show, rowText, searchHit), table.ts cell exported, index.html placeholder",
+   "runs_on": "beta",
+   "author_test": "By its author only: model.test.ts CP81 (each column's show equals its cell's text), look 41/41",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Pattern Scan on the beta: type \"resistance\", a sector, \"4h\", \"in play\", a price: the rows that show them, and only those.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP81)",
+   "from": "feature",
    "step8_fate": null,
    "step8_key": null
   },
@@ -39277,7 +39617,7 @@
    "area": "Jendela Broker inventory dan kotak FA5: 1:1 dengan mockup",
    "title": "The Broker inventory window and box still departed from the agreed FA5/FA6 mockups after M899",
    "finding": "ERRORS M923 symptom: at 1440 px the board choice was 28 px with four boards (mockup 24 px, Regular and All boards); the line under the controls and the chart inset 15-35 px (mockup edge to edge); the foot worded otherwise (\"lots\"/\"value\", \"the line's\", an extra sentence); the Add list grey dashes, \"Added\", a cut last row, 360 px; the Add and EDGE pick notes worded otherwise; the FA5 box with no line under its title row and one above its table head, and scrolling with Split on (mockup full length).",
-   "recheck_action": "Lay verification/broker_inventory_window/EDGE_mockup_broker_inventory_window_final.html and the FA5 mockup v2 beside the build at 1440 x 900 and 1366 x 768 row by row (every text, box and divider), open every list in both, and read the foot and notes word for word; the Add list's grey dash is the open UD453.",
+   "recheck_action": "Lay verification/broker_inventory_window/EDGE_mockup_broker_inventory_window_final.html and the FA5 mockup v2 beside the build at 1440 x 900 and 1366 x 768 row by row (every text, box and divider), open every list in both, and read the foot and notes word for word; the Add list's grey dash for a broker not on the chart is kept by the user's decision (UD453 A), not a difference to report.",
    "author_test": "look_check11 PASS (UD452 FA6 and FA5 steps), Terminal vitest 1817, the mockup's interactions 23 of 25 (2 script errors)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M923; scratchpad p11 side-by-side pictures"
   },
@@ -39338,27 +39678,300 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
-   "execution": "EXEC-TERMINAL-ALERTS",
-   "fix_commits": [
-    "90f2b41c"
-   ],
+   "runs_on": "beta",
+   "status": "waiting",
+   "fix_note": "",
    "step8_fate": null,
    "step8_key": null,
-   "key": "errors/M926",
+   "from": "fix",
+   "execution": "EXEC-REFINE-17DEC",
    "errors": [
     "M926"
    ],
+   "fix_commits": [
+    "a8fe57377",
+    "e66c32f4e"
+   ],
+   "key": "errors/M926",
    "finding_id": "M926",
-   "area": "Terminal: kepala Flow Timeline",
+   "area": "CI: kunci lab di shell, uji dua pengguna alert",
+   "title": "CI red on main 828a40f7: a lab item named in the shared shell, and the two-user walk's alert firing",
+   "finding": "ERRORS M926 symptom: run 50240906220 edge-bff job: test_3f_public_bundles and test_releases found \"chart_patterns\" (I68's formula key) in every public bundle and static/edge-session.js; test_two_users_every_route failed at AlertStore.apply ('int' object has no attribute 'total_seconds', app/alerts.py:685).",
+   "recheck_action": "Build every page and run test_3f_public_bundles, test_releases, test_storage_registry and test_two_users_every_route on a disposable Postgres; read every public bundle for any lab marker; open the Pattern Scan page as the admin and check the pole starts are kept under the new key and synced.",
+   "author_test": "test_3f_public_bundles + test_releases 31 passed (pages rebuilt), test_storage_registry, test_lab_tabs, Pattern Scan vitest 61, test_two_users_every_route + test_alerts 24 passed",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M926"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
    "status": "waiting",
-   "title": "The Flow Timeline opened folded stood on three lines at every width",
-   "finding": "The user 2026-12-18 (a picture on a 27-inch screen): 'Itu kenapa dibuat menjadi 2 row seperti itu ya? Padahal ada space di sebelah kanan.' The Terminal opened with the Flow Timeline folded drew its head as the phone's layout (title and chevron, then the figures; 100 px) at 1384, 1864 and 2504 px.",
-   "recheck_action": "Open the Terminal with ml.flow.collapsed 1 at 1366, 1440, 1920 and 2560 px, and an added asset's timeline folded: one line; open and fold it, resize, change a filter: one line where it fits, the designed two or three lines where it does not (RF21); a phone: three.",
-   "author_test": "By its author only: the probe at 1384, 1864 and 2504 px folded and open, the Terminal vitest 1827, look_check11 step M926",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M926",
-   "fix_note": "ERRORS M926",
-   "from": "fix"
+   "fix_note": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "from": "fix",
+   "execution": "EXEC-REFINE-17DEC",
+   "errors": [
+    "M930"
+   ],
+   "fix_commits": [
+    "7439f9b23",
+    "2af5c3f9e",
+    "835ff3a1e"
+   ],
+   "key": "errors/M930",
+   "finding_id": "M930",
+   "area": "Tab kerja Terminal: setelan tab yang masih terbuka",
+   "title": "More than 8 Terminal tabs open across windows: the oldest open tabs lost their settings",
+   "finding": "ERRORS M930 symptom: 12 Terminal tabs open over two windows: ml.grid kept 8 entries; the first tab, still open, reloaded on one chart and its chart 2 settings were removed.",
+   "recheck_action": "Open 12 or more Terminal tabs over two EDGE windows, set the first tab's arrangement and chart 2 first: every open tab keeps its settings after a reload; close tabs: theirs go first at the next change; close a window: its tabs count as closed (killed without closing: after a day); sign out and in: nothing of the lists stays.",
+   "author_test": "Terminal vitest 1833, workspace-tabs tests, multichart_sync_check 24 items (path 9 red on the base), look_check11 PASS",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M930; verification/refine17/follow3-t.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "status": "waiting",
+   "fix_note": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "from": "fix",
+   "execution": "EXEC-REFINE-17DEC",
+   "errors": [
+    "M931"
+   ],
+   "fix_commits": [
+    "7439f9b23",
+    "2af5c3f9e",
+    "835ff3a1e"
+   ],
+   "key": "errors/M931",
+   "finding_id": "M931",
+   "area": "Tab kerja Terminal: salinan saat Duplicate",
+   "title": "Copies not opened at once took their sources' later settings",
+   "finding": "ERRORS M931 symptom: A, B and C duplicated; A then set to 3 charts and chart 2 D, B's chart 2 to W; after a reload A's copy opened on 3 charts and D, B's on W.",
+   "recheck_action": "Duplicate one and several Terminal tabs (Ctrl, Shift, after a reload with the sources not loaded), change the sources, open the copies with and without a reload: each copy shows its source of the moment of Duplicate; a copy of a copy; a Screener tab duplicated (no effect, no error).",
+   "author_test": "Terminal vitest 1833, workspace-tabs tests, multichart_sync_check path 9",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M931; verification/refine17/follow3-t.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "status": "to_check",
+   "fix_note": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "from": "feature",
+   "execution": "EXEC-REFINE-17DEC",
+   "errors": [],
+   "fix_commits": [
+    "eec504785"
+   ],
+   "key": "feature/refine17-ud456",
+   "finding_id": "UD456",
+   "area": "FL34 tampil dengan STD band",
+   "title": "FL34 is added with Display \"STD band\"",
+   "finding": "UD456 A (the user 2026-12-18): a new FL34 draws its ±1 SD band and colours its bars solid outside, faded inside; an FL34 already on a chart keeps its display; Rolling still offered.",
+   "recheck_action": "Add FL34 on the beta (a stock with 120 sessions of broker data or more): the band and the two shades as the user's picture; switch to Rolling and back; an older saved FL34 unchanged; the Screener and the Backtest unchanged by it.",
+   "author_test": "tests/data/ud457_lines_off.test.ts (UD456 block), look_check11 PASS (UD456/UD457 step)",
+   "evidence": "EXEC.md UD456"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "status": "to_check",
+   "fix_note": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "from": "feature",
+   "execution": "EXEC-REFINE-17DEC",
+   "errors": [],
+   "fix_commits": [
+    "eec504785"
+   ],
+   "key": "feature/refine17-ud457",
+   "finding_id": "UD457",
+   "area": "Garis FL mati saat ditambahkan",
+   "title": "A line beside a Flow indicator's bars starts off, with its switch",
+   "finding": "UD457 (the user 2026-12-18): FL11 and FL34 Change, FL53 Average and Percentile, FL54 Average start off when added, each with its switch in the Style tab; line-only indicators keep their line; bar colours that read a line keep working; the title names no change distance while the line is off.",
+   "recheck_action": "Add FL11, FL34 (and FL53, FL54 in the lab build): the lines off, switch each on and off in the Style tab; FL53's bar colour \"Above the line\" with the line hidden; FL55, FL56 still drawn; an older saved instance keeps its look.",
+   "author_test": "tests/data/ud457_lines_off.test.ts (3 of 4 red on the old code), Terminal vitest 1828, look_check11 PASS",
+   "evidence": "EXEC.md UD457"
+  },
+  {
+   "key": "feature/refine17-ud449",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Sector Analysis: jendela Rotation dengan semua sektor sorotan kartu",
+   "run": "",
+   "finding_id": "UD449",
+   "title": "A Rotation map, direction or detail window opens with every sector its card highlights",
+   "finding": "UD449 B (the user 2026-12-18: \"B: jendela terbuka dengan semua sektor yang disorot di kartu\"): a Rotation map, direction or detail window opened from a card with several highlighted sectors opens with every one chosen, drawn in its colour, their stocks in the table; one highlighted sector opens alone; without a highlight the lock's rule; the stock quadrant window keeps one sector; Esc clears the highlight before closing.",
+   "errors": [],
+   "fix_commits": [
+    "1fbb7083f",
+    "141f962eb"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "sector tests/follow3.test.ts (7 of 9 red on the old code), Sector vitest 186, look refine17.mjs step UD449 (red on the old build)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the Sector page's Rotation tab, Ctrl-click three sectors on the map card, open each of the map, direction and detail windows: all three chosen in their colours, their stocks listed; one sector, then none (the lock's rule); the stock quadrant window; Esc clears the highlight first. Check the other tabs' windows still open with the locked sector.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/follow3-p.md; EXEC.md UD449",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M935",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Sector Analysis: tabel kartu berakhir di baris utuh",
+   "run": "",
+   "finding_id": "M935",
+   "title": "Sector Analysis: card tables ended inside a row",
+   "finding": "ERRORS M935 symptom: the KNOWN SLOP probe's KS-03 last-row-cut on the Rotation detail ([data-card=rotB] .tbl-wrap) 5 px at 1152-1184 px and 18 px at 1216-1920 px (FOLLOW2-P Open 4, UD450 B a); measured: 31 px at 1152 px in the shell, 12 px on phones, and the Sector drill-down, Beta and correlation, Breadth by sector and Stock detail tables 3.8-32 px.",
+   "errors": [
+    "M935"
+   ],
+   "fix_commits": [
+    "172ce5cdb"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "sector look refine17.mjs 'UD450 B a, b' (red on the old build), Sector vitest 186, the probe",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Every card table of the five Sector tabs at 1152-1920 px (in the shell and alone), 360-430 px and after a resize ends on a whole row; run the probe (KS-03) on every tab; check the tables' sort, hover and scroll still work.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M935; verification/refine17/follow3-p.md",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M936",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Sector Analysis: kontrol kepala kartu di tepi judul",
+   "run": "",
+   "finding_id": "M936",
+   "title": "Sector Analysis: a card head's controls alone at the right of a second line",
+   "finding": "ERRORS M936 symptom: probe KS-36 control-row-lines-apart on the Rotation map and direction heads at 1216-1312 px (100-208 px apart; FOLLOW2-P Open 4, UD450 B b) and 25 more heads at laptop widths and on phones.",
+   "errors": [
+    "M936"
+   ],
+   "fix_commits": [
+    "377e6e0c4"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "sector tests/follow3.styles.test.mjs, look refine17.mjs 'UD450 B a, b', the probe (KS-36 rows gone)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Every Sector card head at every laptop width and on phones: one line with the controls at the right where they fit, else the controls on a second line from the title's edge; probe KS-36 on every tab, light and dark.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M936; verification/refine17/follow3-p.md",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M937",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Broker P&L: tombol pilihan filter tidak terpecah di ponsel",
+   "run": "",
+   "finding_id": "M937",
+   "title": "Broker P&L: the filter bar's segmented controls broke inside on a phone",
+   "finding": "ERRORS M937 symptom: probe KS-36 control-group-split at 360 and 390 px on the Behaviour and Accumulation controls (2-3 px; FOLLOW2-P 'Noticed', UD450 B c); measured: Accumulation at 430 px too.",
+   "errors": [
+    "M937"
+   ],
+   "fix_commits": [
+    "4d40ed11e",
+    "87c814033"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "broker_pnl tests/ud450.test.ts, look check.mjs UD450 c steps (red on the old build), Broker P&L vitest 181",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Broker P&L at 360, 375, 390, 412, 430 px and laptops: every strip's segmented control on one line of whole buttons (the page bar, the stock window's strip, the windows' tools); the short words with the full names as tooltip and accessible name; the scroll's fade and the chosen one in view; a choice still filters; resize back and forth.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M937; verification/refine17/follow3-p.md",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M938",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Broker P&L: daftar cost dan inventory di dalam kartu",
+   "run": "",
+   "finding_id": "M938",
+   "title": "Broker P&L: the cost and inventory lists past their card; the inventory legend's column pushed its list out",
+   "finding": "ERRORS M938 symptom: probe KS-04 Avg 29 px past a 360 px screen (the cost card's list) and KS-01 'XI-F' cut 2 px at 1504 px with 849 stocks (UD450 B d, e); measured: at page widths of about 1480-1700 px the inventory list 0 px wide outside its card, its body 242-302 px past its foot, and the list under its chart cutting its third row by 16 px at 1440 px.",
+   "errors": [
+    "M938"
+   ],
+   "fix_commits": [
+    "62bc2bb1a",
+    "87c814033"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "broker_pnl tests/ud450.test.ts, look check.mjs UD450 d, e steps (red on the old build), the probe",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Broker P&L at 360-430 px and 1152-2560 px (default data and 849 stocks): the cost and inventory lists inside their cards, their columns giving way in the stated order, no legend chip cut, the inventory list beside or under its chart on whole rows; resize.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M938; verification/refine17/follow3-p.md",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M939",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Sector Analysis: satu warna kuadran Weakening",
+   "run": "",
+   "finding_id": "M939",
+   "title": "Sector Analysis: the Weakening quadrant's hue differed between the Rotation card and its window",
+   "finding": "ERRORS M939 symptom: the Rotation card drew Weakening in --amber-400, its window in --amber-500 (FOLLOW2-P 'Noticed', UD450 B f), though UD288 B ties them to one look.",
+   "errors": [
+    "M939"
+   ],
+   "fix_commits": [
+    "696d43ac4",
+    "20481c48d"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "sector tests/follow3.test.ts and follow3.styles.test.mjs, look refine17.mjs 'UD450 B f' light and dark (red on the old build), test_sector_colors.py",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Rotation card, its compass and tints, the map window's tags, map, compass and scatter, light and dark: one hue per quadrant (Weakening --amber-500); an Energy head chosen is distinguishable from Weakening.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M939; verification/refine17/follow3-p.md",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   },
   {
    "run": "",
@@ -39380,50 +39993,10 @@
    "title": "The Terminal's footer row removed; the chart library's attribution logo on the price chart",
    "finding": "The user 2026-12-18: 'Yang B, I think we should remove it' (the footer row 'Charts by TradingView'). Check that no footer row is drawn at any width and in full screen and the multi-chart cells, that the price chart shows the attribution logo linking to tradingview.com (the licence's link) and that it covers nothing that must be read (candles, volume, a drawing tool, a note), at 1440, 1152, 390 and 360 px.",
    "recheck_action": "Open the Terminal at the four widths, full screen and a multi-chart layout: no footer, the logo on the price chart only, its link; compare the free height with the build before.",
-   "author_test": "By its author only: look_check11 step M926 (no footer, the logo and its link at 1440, 1920, 2560 px), a picture at 2504 px",
+   "author_test": "By its author only: look_check11 step M944 (no footer, the logo and its link at 1440, 1920, 2560 px), a picture at 2504 px",
    "evidence": "commit 90f2b41c",
    "fix_note": "feature",
    "from": "feature"
-  },
-  {
-   "run": "",
-   "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
-   "runs_on": "branch",
-   "execution": "EXEC-TERMINAL-ALERTS",
-   "fix_commits": [
-    "6140113a",
-    "43c2bbcc",
-    "1d491e62",
-    "8ffcdf5a",
-    "4191cd7b",
-    "734188a8",
-    "c04ed6b2",
-    "30907e9d",
-    "72617731",
-    "c99b28ec",
-    "0dac71a4",
-    "4e346d2e",
-    "fa9034cd",
-    "c2038daf"
-   ],
-   "step8_fate": null,
-   "step8_key": null,
-   "key": "errors/M928",
-   "errors": [
-    "M928"
-   ],
-   "finding_id": "M928",
-   "area": "Alert worker: beban 10.000 alert",
-   "status": "waiting",
-   "title": "The alert worker did not hold 10,000 alerts: a live reading took 26-28 s",
-   "finding": "The load test (apps/alert-worker/scripts/loadtest.ts, 10,000 synthetic alerts, 950 tickers, 750 sessions, 40% Flow): every live reading 26-28 s against a 5 s budget of the 15 s cycle; Flow alerts recomputed at every live bar though they read their broker data dates only; the published bars converted again every reading; IHSG read once per pair.",
-   "recheck_action": "Run scripts/loadtest.ts at 10,000 alerts and at 3,000 with flow-share 0 and 1: a live reading within 5 s, the firings the same as before the fix (compare with the commit before 6140113a), the heap held stable over ticks; read tests/loop.test.ts's work count; check a Flow alert still fires day by day when broker data arrives and a price alert on the live bar. Also: the kept tail (loop.ts tailOf) and signalReach (conditions.ts) against the engine's rules; trimFlowShare (backtest-worker grammar.ts) leaves the Backtest and the Screener unchanged; TerminalHistory's file identity and spread refresh.",
-   "author_test": "By its author only: the load test before and after (the same firings; digests per scenario after the efficiency commits), the worker's 60 tests (a property test of the kept tail, the signal from a bar on equal to the full signal)",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M928",
-   "fix_note": "ERRORS M928",
-   "from": "fix"
   },
   {
    "run": "",
@@ -39500,6 +40073,73 @@
    "evidence": "commit c76f42e5",
    "fix_note": "feature",
    "from": "feature"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "fix_commits": [
+    "90f2b41c"
+   ],
+   "step8_fate": null,
+   "step8_key": null,
+   "key": "errors/M944",
+   "errors": [
+    "M944"
+   ],
+   "finding_id": "M944",
+   "area": "Terminal: kepala Flow Timeline",
+   "status": "waiting",
+   "title": "The Flow Timeline opened folded stood on three lines at every width",
+   "finding": "The user 2026-12-18 (a picture on a 27-inch screen): 'Itu kenapa dibuat menjadi 2 row seperti itu ya? Padahal ada space di sebelah kanan.' The Terminal opened with the Flow Timeline folded drew its head as the phone's layout (title and chevron, then the figures; 100 px) at 1384, 1864 and 2504 px.",
+   "recheck_action": "Open the Terminal with ml.flow.collapsed 1 at 1366, 1440, 1920 and 2560 px, and an added asset's timeline folded: one line; open and fold it, resize, change a filter: one line where it fits, the designed two or three lines where it does not (RF21); a phone: three.",
+   "author_test": "By its author only: the probe at 1384, 1864 and 2504 px folded and open, the Terminal vitest 1827, look_check11 step M944",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M944",
+   "fix_note": "ERRORS M944",
+   "from": "fix"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "fix_commits": [
+    "6140113a",
+    "43c2bbcc",
+    "1d491e62",
+    "8ffcdf5a",
+    "4191cd7b",
+    "734188a8",
+    "c04ed6b2",
+    "30907e9d",
+    "72617731",
+    "c99b28ec",
+    "0dac71a4",
+    "4e346d2e",
+    "fa9034cd",
+    "c2038daf"
+   ],
+   "step8_fate": null,
+   "step8_key": null,
+   "key": "errors/M946",
+   "errors": [
+    "M946"
+   ],
+   "finding_id": "M946",
+   "area": "Alert worker: beban 10.000 alert",
+   "status": "waiting",
+   "title": "The alert worker did not hold 10,000 alerts: a live reading took 26-28 s",
+   "finding": "The load test (apps/alert-worker/scripts/loadtest.ts, 10,000 synthetic alerts, 950 tickers, 750 sessions, 40% Flow): every live reading 26-28 s against a 5 s budget of the 15 s cycle; Flow alerts recomputed at every live bar though they read their broker data dates only; the published bars converted again every reading; IHSG read once per pair.",
+   "recheck_action": "Run scripts/loadtest.ts at 10,000 alerts and at 3,000 with flow-share 0 and 1: a live reading within 5 s, the firings the same as before the fix (compare with the commit before 6140113a), the heap held stable over ticks; read tests/loop.test.ts's work count; check a Flow alert still fires day by day when broker data arrives and a price alert on the live bar. Also: the kept tail (loop.ts tailOf) and signalReach (conditions.ts) against the engine's rules; trimFlowShare (backtest-worker grammar.ts) leaves the Backtest and the Screener unchanged; TerminalHistory's file identity and spread refresh.",
+   "author_test": "By its author only: the load test before and after (the same firings; digests per scenario after the efficiency commits), the worker's 60 tests (a property test of the kept tail, the signal from a bar on equal to the full signal)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M946",
+   "fix_note": "ERRORS M946",
+   "from": "fix"
   }
  ]
 }

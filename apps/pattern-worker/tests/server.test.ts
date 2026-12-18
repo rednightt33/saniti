@@ -9,8 +9,7 @@ import { after, test } from 'node:test';
 import { createApp } from '../src/server.ts';
 import type { WorkerApp } from '../src/server.ts';
 import { dataVersion } from '../src/patterns.ts';
-import { ENGINE_VERSION } from '../src/version.ts';
-import { ENGINE_VERSION as CP_ENGINE } from '../../edge-bff/chartpatterns/src/index.ts';
+import { CHART_PATTERNS_VERSION as CP_ENGINE, ENGINE_VERSION } from '../src/version.ts';
 import { brokerRowsOf, intradayDoc, startFakeTerminal, universe } from '../../screener-worker/tests/fake-terminal.mjs';
 import { KEY, PROXY, auth, call, captureLogs, configFor, until } from './helpers.ts';
 

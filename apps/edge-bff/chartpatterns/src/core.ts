@@ -26,10 +26,6 @@ import { features, num, type Feats } from './features.ts';
 import { Swings, highPivotAt, lowPivotAt, type Pivot } from './pivots.ts';
 import type { Anchor, Check, Dir, Line, Pattern, PatternEvent, PatternType, Rejection, ScanResult, Stage } from './types.ts';
 
-/* the engine's identity in every result (the Pattern Scan stores a result per engine, CP60 B: a result of another engine
-   is scanned again). cp-0.2.0 (EXEC-CHART-PATTERNS, 2026-12-18): PS-R8, CP68 A, a pattern type held back on bars shorter
-   than the profile's minBarMinutes (the tight flags under one hour); CP69 B, a pole's target at poleTargetK (80 %) */
-export const ENGINE_VERSION = 'cp-0.2.0';
 export type State = 'pending' | Stage | 'dead';
 const TERMINAL = new Set<State>(['reached', 'failed', 'expired', 'ambiguous', 'dead']);
 const ENDED = new Set<string>(['reached', 'failed', 'expired', 'ambiguous']);
@@ -106,7 +102,7 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
   if(problems.length) throw new Error('chart patterns: invalid profile: ' + problems.join('; '));
   const n = bars.C.length, key = (i: number) => bars.T ? bars.T[i] ?? null : null;
   const base = {
-    engine: { version: ENGINE_VERSION, profile: config.profile, configHash: configHash(config) },
+    engine: { profile: config.profile, configHash: configHash(config) },
     input: { bars: n, first: n ? key(0) : null, last: n ? key(n - 1) : null, barMinutes: barMinutes(bars.T) },
   };
   let withVolume = 0;

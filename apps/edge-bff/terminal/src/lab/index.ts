@@ -654,25 +654,45 @@ F.alpha_smi_mtf = alphaSmiMtf as unknown as typeof F[string];
    The Terminal's drawing (DRAWINGS `patterns`, never an output; drawn by app/indicators.ts DrawingPrim): the area, the
    lines and zigzag, the name and the points (Bottom 1, Head ...) as badges, the target as a dotted measured move ending in a
    flag, the invalidation as a dashed level; hover lifts one pattern with a card, a click marks it (CHART_INTERACTIONS
-   C6a). Show: "Recent, one per move" (the three newest of the last 260 bars; a pattern whose bars mostly overlap a newer
-   or active one is another reading of the same move), "Active only", "Every pattern". */
+   C6a). Show: "Every pattern" (the default since CP74 A, the user 2026-12-18 "yes": the old default drew only the three
+   newest of the last 260 bars, "cumaujung2nya aja yang ada") or "Recent, one per move" (those three newest; a pattern
+   whose bars mostly overlap a newer or active one is another reading of the same move).
+   EXEC-CHART-PATTERNS T-R1 (CP73 A, the user 2026-12-18 "yes", and "yes" to "keduanya"): Patterns, the 36 types of the
+   engine ticked in the settings (the registry's `hidden_types`, the list of the types left unticked; data/typeChoice.ts):
+   an unticked type is neither drawn nor counted in the outputs. Its quick choice All · Bullish · Bearish · None replaced
+   Direction ("yes"); a saved Direction Bullish or Bearish reads as the other column unticked (the registry's `was`).
+   Duplicates are left out before the types, as the Pattern Scan worker does (apps/pattern-worker patterns.ts): a reading
+   the engine holds as a duplicate stays out when the first of its group is of an unticked type.
+   T-R2 (the user: "bisa tambahkan yang achieve dan yang fail filter dan all di settingsnya nanti? jadi nant tidak perlu
+   terlalu penuh chartnya"; mockup v2 "Ok"): Status All · Active (forming, awaiting, confirmed) · Reached (target) ·
+   Failed (invalidation); expired and ambiguous only under All. The drawing only: an output is the breakout on its
+   confirmation bar, known at that bar's close, while Reached and Failed are known only on a later bar, so a Status on
+   the outputs would make a bar's value depend on later bars (the look-ahead gate); at the breakout every pattern is
+   confirmed (Active). "Active only" left Show for it: a saved "Active only" reads as Recent, one per move with Status
+   Active (the registry's `was`): that mode kept one pattern per move as Recent does, and drew the same patterns on 400
+   of 400 synthetic walks of 900 bars (Every pattern with Active: 202 of 400, 2.4 patterns drawn for 0.8). */
 import { scanPatterns, FLAG_V0, FLAG_V0_LOOSE } from '../../../chartpatterns/src/index.ts';
-/* the formula reads the profile and the Textbook filter; Show and Direction only choose what the drawing shows, so they
-   are the drawing's defaults (CP_VIEW), not the formula's: the Backtest and the Screener record them as not read by the
-   calculation module (backtest-worker scripts/build-registry.mjs) and never probe or offer them */
-DEFAULTS.chart_patterns = { textbook_only: false, profile: 'Strict' };
-const CP_VIEW = { show: 'Recent, one per move', direction: 'All' };
+/* the formula reads the profile, the Textbook filter and the unticked types; Show and Status only choose what the drawing
+   shows, so they are the drawing's defaults (CP_VIEW), not the formula's: the Backtest and the Screener record them as not
+   read by the calculation module (backtest-worker scripts/build-registry.mjs) and never probe or offer them */
+DEFAULTS.chart_patterns = { textbook_only: false, hidden_types: [], profile: 'Strict' };
+const CP_VIEW = { show: 'Every pattern', status: 'All' };
+/** the stages of each Status (T-R2); All draws every stage */
+const CP_STATUS: Record<string, Set<string>> = { Active: new Set(['forming', 'awaiting', 'confirmed']), Reached: new Set(['reached']), Failed: new Set(['failed']) };
+/** the unticked types of the parameters (a list of the engine's type names; anything else hides none) */
+const cpHidden = (p: Params) => new Set(Array.isArray(p.hidden_types) ? p.hidden_types.filter((t: unknown) => typeof t === 'string') : []);
 const cpBars = (B: { O: ArrayLike<any>; H: ArrayLike<any>; L: ArrayLike<any>; C: ArrayLike<any>; V?: ArrayLike<any>; T?: ArrayLike<string> }, s: number, n: number) => {
   const cut = (x: ArrayLike<any> | undefined) => Array.from({ length: n - s }, (_, i) => x && x.length > s + i ? x[s + i] : null);
-  const T = B.T && B.T.length >= n ? cut(B.T) as string[] : Array.from({ length: n - s }, (_, i) => 'b' + i);
+  const T = B.T && B.T.length >= n ? cut(B.T) as string[] : Array.from({ length: n - s }, (_, i) => 'b' + String(i).padStart(7, '0'));
   return { T, O: cut(B.O), H: cut(B.H), L: cut(B.L), C: cut(B.C), V: cut(B.V) };
 };
 /* one scan serves the outputs and the drawing of the same bars (the Terminal asks both): the last scan is kept by the
    close column it read, the key column (the engine reads the bar length from the keys: no tight flag under one hour,
    EXEC-CHART-PATTERNS CP68 A, the user 2026-12-18: "No, terminal juga tetap hide it"), its length, its newest close and
    the profile. The keys are the chart's own (app/indicators.ts BARS.T: the candles' time, data/timeframe.ts barKey
-   'YYYY-MM-DDTHH:MM' on an intraday chart, the date on D, W and M); bars without keys get 'b0', 'b1' ..., which tell the
-   engine no length, so every type is reported */
+   'YYYY-MM-DDTHH:MM' on an intraday chart, the date on D, W and M); bars without keys get 'b0000000', 'b0000001' ...,
+   which tell the engine no length, so every type is reported (padded: the engine wants keys in time order as text, and
+   'b10' before 'b9' made it refuse the bars as bad data) */
 let cpLast: { C: unknown; T: unknown; n: number; c: unknown; profile: string; res: any } | null = null;
 const cpScan = (bars: any, profile: string, C?: unknown, T?: unknown) => {
   const n = bars.C.length, c = bars.C[n - 1];
@@ -684,8 +704,8 @@ const cpScan = (bars: any, profile: string, C?: unknown, T?: unknown) => {
 F.chart_patterns = def('chart_patterns', ['breakout_up', 'breakout_down'], () => 'HLC', (B: Seg, p) => {
   const up = Array.from({ length: B.N }, () => 0), dn = Array.from({ length: B.N }, () => 0);
   if (B.N < 30) return { breakout_up: up, breakout_down: dn };
-  const res = cpScan(cpBars(B, 0, B.N), p.profile, B.C, B.T);
-  for (const x of res.patterns as any[]) if (!x.duplicateOf && x.times.confirmed !== null && (!p.textbook_only || x.flags?.textbook)) (x.dir === 1 ? up : dn)[x.times.confirmed] = 1;
+  const res = cpScan(cpBars(B, 0, B.N), p.profile, B.C, B.T), hidden = cpHidden(p);
+  for (const x of res.patterns as any[]) if (!x.duplicateOf && !hidden.has(x.type) && x.times.confirmed !== null && (!p.textbook_only || x.flags?.textbook)) (x.dir === 1 ? up : dn)[x.times.confirmed] = 1;
   return { breakout_up: up, breakout_down: dn };
 });
 const CP_NAME: Record<string, string> = { bullish_flag: 'Bullish Flag', bearish_flag: 'Bearish Flag', bullish_pennant: 'Bullish Pennant', bearish_pennant: 'Bearish Pennant',
@@ -707,14 +727,14 @@ DRAWINGS.chart_patterns = (B: Bars, p0: Params) => {
   let res; try { res = cpScan(bars, p.profile, s === 0 ? B.C : null, B.T) } catch { return d }
   const last = n - 1 - s, ACT = new Set(['forming', 'awaiting', 'confirmed']);
   const span = (x: any) => [x.times.start, x.times.confirmed ?? x.times.outcome ?? last];
-  let ps = (res.patterns as any[]).filter(x => !x.duplicateOf && (p.direction === 'All' || (p.direction === 'Bullish') === (x.dir === 1)) && (!p.textbook_only || x.flags?.textbook));
-  if (p.show === 'Active only') ps = ps.filter(x => ACT.has(x.stage));
+  const hidden = cpHidden(p), stages = CP_STATUS[p.status];
+  let ps = (res.patterns as any[]).filter(x => !x.duplicateOf && !hidden.has(x.type) && (!stages || stages.has(x.stage)) && (!p.textbook_only || x.flags?.textbook));
   if (p.show !== 'Every pattern') {
     /* one per move: a pattern whose bars mostly overlap one kept already is another reading of the same move (active and newer first) */
     ps.sort((a, b) => (ACT.has(b.stage) ? 1 : 0) - (ACT.has(a.stage) ? 1 : 0) || span(b)[1] - span(a)[1]);
     const one: any[] = [];
     for (const x of ps) { const [a0, a1] = span(x); if (!one.some(y => { const [b0, b1] = span(y); return Math.min(a1, b1) - Math.max(a0, b0) > 0.4 * Math.min(a1 - a0, b1 - b0) })) one.push(x) }
-    ps = p.show === 'Active only' ? one : one.filter(x => span(x)[1] > last - 260).slice(0, 3);
+    ps = one.filter(x => span(x)[1] > last - 260).slice(0, 3);
   }
   ps.sort((a, b) => span(a)[0] - span(b)[0]);
   ps.forEach((x, k) => {
@@ -724,9 +744,11 @@ DRAWINGS.chart_patterns = (B: Bars, p0: Params) => {
     const fe = Math.min(end, Math.max(...an.map((a: any) => a.index)));
     let fill: number[][];
     if (upper && lower) { const f0 = Math.min(upper.a.index, lower.a.index); fill = [[I(f0), at(upper, f0)], [I(fe), at(upper, fe)], [I(fe), at(lower, fe)], [I(f0), at(lower, f0)]] }
-    else if (/tight_flag|continuation_/.test(x.type)) fill = [];   // a pole and one pullback: lines only, no area
     else if (/_base_/.test(x.type)) { const e0 = an.find((a: any) => a.role === 'leg_end'), b0 = an.find((a: any) => a.role === 'base_low');
       fill = e0 && b0 ? [[I(e0.index), e0.price], [I(fe), e0.price], [I(fe), b0.price], [I(e0.index), b0.price]] : [] }
+    /* every other pattern: its points from the pole's end (or the first point after the start) closed to the breakout line;
+       a tight flag's or a continuation wave's is its pullback under (over) that line (the user 2026-12-18, CP80 option 2:
+       "Semua pola diberi arsiran", as the Pattern Scan chart shades them; before, they had lines only) */
     else { const z = an.filter((a: any) => !/pole_start|leg_start/.test(a.role)).map((a: any) => [I(a.index), a.price]); fill = br ? [...z, [I(fe), at(br, fe)], [z[0][0], at(br, z[0][0] - s)]] : z }
     const stage = ACT.has(x.stage) ? '' : ' · ' + ({ reached: 'target reached', failed: 'failed', expired: 'expired', ambiguous: 'closed' } as any)[x.stage];
     const lines = x.lines.map((l: any) => ({ i0: I(l.a.index), v0: l.a.price, i1: I(Math.max(l.b.index, l.role === 'pole' ? l.b.index : fe)), v1: l.role === 'pole' ? l.b.price : at(l, Math.max(l.b.index, fe)), dash: l.role === 'pole' }));

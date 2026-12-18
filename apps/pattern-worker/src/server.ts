@@ -44,11 +44,11 @@ import { referenceHash } from '../../screener-worker/src/snapshot.ts';
 import type { BuildStats, IndexEntry, PublicationState, SnapshotDesc, SnapshotReference, TickerEntry } from '../../screener-worker/src/snapshot.ts';
 import { THREAD_SCRIPT } from './thread.ts';
 import type { BarsBuildTask } from './thread.ts';
-import { CP_ENGINE_VERSION, PATTERN_TFS, PatternScans, dataVersion, patternRequest } from './patterns.ts';
+import { PATTERN_TFS, PatternScans, dataVersion, patternRequest } from './patterns.ts';
 import type { PatternAnswer, PatternTf } from './patterns.ts';
 import { describeConfig, loadConfig } from './config.ts';
 import type { Config } from './config.ts';
-import { ENGINE_VERSION } from './version.ts';
+import { CHART_PATTERNS_VERSION, ENGINE_VERSION } from './version.ts';
 
 export const KEY_HEADER = 'x-pattern-worker-key';
 export const LOADING_RETRY_SECONDS = 5;      // Retry-After while the first publication loads (a hint, not a limit)
@@ -172,7 +172,7 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
     drop: k => pool.drop(k),
   };
   const frames = new FrameStore(frameHost, opts.frames);
-  const patterns = new PatternScans({ slots: opts.patterns?.slots ?? cfg.threads, chunk: opts.patterns?.chunk, keep: L.scans_keep, acquire: src => frames.acquire(src),
+  const patterns = new PatternScans({ slots: opts.patterns?.slots ?? cfg.threads, chunk: opts.patterns?.chunk, keep: L.scans_keep, engine: CHART_PATTERNS_VERSION, acquire: src => frames.acquire(src),
     submit: (task, cost, deadlineAt) => pool.submit({ owner: SYSTEM, kind: 'system', page: null, order: null, cost, deadlineAt, task: task as never }) });
   /** A publication change: the frames the held publication no longer reads go (frames.ts prune). */
   function pruneFrames(): void {
@@ -255,7 +255,7 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
   function health() {
     const refresh = refresher.phase === 'refreshing' ? 'refreshing' : !current ? 'loading' : outcome === 'failed_keeping_previous' ? 'failed_keeping_previous' : 'ready';
     const v = patterns.view();
-    return { ok: true, versions: { pattern_engine: ENGINE_VERSION, chart_patterns: CP_ENGINE_VERSION, price_data: current?.price_data ?? null },
+    return { ok: true, versions: { pattern_engine: ENGINE_VERSION, chart_patterns: CHART_PATTERNS_VERSION, price_data: current?.price_data ?? null },
       published_at: current?.finished_at ?? null, data_versions: current ? dataVersionsOf(current) : null, refresh,
       scans: { held: v.held.length, running: v.held.filter(x => x.state === 'running').length, slots: v.slots } };
   }
@@ -338,7 +338,7 @@ async function main(): Promise<void> {
   try { cfg = loadConfig() } catch (e) { log('error', 'config_invalid', { message: (e as Error).message }); process.exit(1) }
   const app = createApp(cfg);
   const port = await app.listen();
-  log('info', 'start', { ...describeConfig(cfg), port, pattern_engine: ENGINE_VERSION, chart_patterns: CP_ENGINE_VERSION, node: process.version, replica: REPLICA });
+  log('info', 'start', { ...describeConfig(cfg), port, pattern_engine: ENGINE_VERSION, chart_patterns: CHART_PATTERNS_VERSION, node: process.version, replica: REPLICA });
   app.start();
   const stop = (signal: string) => { log('info', 'stop', { signal }); app.close().finally(() => process.exit(0)) };
   process.once('SIGTERM', () => stop('SIGTERM'));

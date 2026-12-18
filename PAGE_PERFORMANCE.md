@@ -30,6 +30,7 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
 | A worker answer under load (20 different asks at once) | all answered, ≤ 2 s | 20 of 20 in 1.41 s | 9 of 20 refused |
 | One stock opened for the first time (its files read from storage) | ≤ 2.5 s (open: UD141) | 1.5-2.5 s | 4.0 s |
 | The same stock opened again | ≤ 400 ms | 230-310 ms | 212-346 ms |
+| A frame of a chart's glide, on **every chart that glides** (C15 of CHART_INTERACTIONS.md: a wheel's zoom, a throw, a reset; adopted by the user 2026-12-18, CP75: "Berlaku untuk semua chart yang beranimasi", "tambahkan aturan ni juga ke page_performance"; first measured on the Pattern Scan chart, EXEC-CHART-PATTERNS PS-B2, 2026-12-18: each animation frame that moved the view, at a 4x slower processor, `pattern_scan/tests/look/check.mjs` G1, the best of three glides) | nine frames in ten ≤ 16.7 ms (one 60 Hz frame), none over 33.4 ms; the same svg; nothing measured while the view moves (rule 3) | median 5.9-7.6 ms, max 9-13 ms (1.2-2.0 ms median at full speed) | max 28-84 ms, 15 of 18 frames over 25 ms; a new svg and hover layer each frame, 448 getBBox in a notch's glide |
 | The shell: a switch to a page kept in a workspace tab (EXEC-WORKSPACE-TABS, beta data, 2026-12-10; every open tab kept since UD202, `933c7edd`, ERRORS M655: hidden pages send nothing, 0 requests in 180 s, and cost the browser about 40 MB per Terminal, 1-6 MB per light page; guard in `tests/test_workspace_tabs_browser.py`) | ≤ 100 ms (a view change) | 18-32 ms | 0.4-1.7 s (the page started again on every visit) |
 
 ## 2. Rules
@@ -60,7 +61,8 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
    A glide or a drag of a chart is such a view change on every frame: only the picture moves; an overlay, a hover layer,
    a list or a count that follows the view is kept while it moves and drawn once when it rests (`shared/chart-zoom.ts`
    `viewMoving`, `atRest`), a text width is measured once, and an attribute or a style is written only when its value
-   changes (M704).
+   changes (M704). Every chart that glides meets the glide-frame budget of section 1 (CP75, the user 2026-12-18: "Berlaku
+   untuk semua chart yang beranimasi"): nine frames in ten within 16.7 ms and none over 33.4 ms at a 4x slower processor.
 4. **Long lists draw what is visible.** A table or list over about 160 rows draws the rows in view plus a margin, keeps
    the column widths and the scroll height, and keeps the keyboard and the jump search working past the drawn rows
    (M599).
@@ -94,6 +96,9 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   opened in the browser as a visitor, a Free and a Paid principal, no such part changes after it was first drawn, it is
   drawn before the data where the page can tell it, and the page reads its session once per load (the shell's answer).
   The Terminal's: `apps/edge-bff/tests/test_rights_first_paint_browser.py`.
+- **A glide-frame guard** for every chart that glides (CP75): the page's look check zooms with the wheel, throws and
+  resets the chart at a 4x slower processor and fails over the budget of section 1, as `pattern_scan/tests/look/check.mjs`
+  G1 does (the frames of the glide timed with `requestAnimationFrame`, the best of three glides).
 - Before a release of a page: the timings in its record (RAILWAY_CHANGELOG or the EXEC section) with the date.
 
 ## 4. A new page: the checklist
@@ -108,6 +113,12 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
    answers kept by content, a growing file in parts), measured as a first visit and a reload.
 
 ## 5. Open items
+
+- **The glide-frame budget on the other gliding charts (CP75, 2026-12-18):** measured on the Pattern Scan chart only. Not
+  measured yet: the Terminal's main chart, Flow Timeline and asset Flow Timelines (`smooth-nav`), the hand-drawn charts of
+  `shared/chart-zoom.ts` (the Terminal's right panels and windows, Market Overview, Sector Analysis, Broker P&L,
+  Leaderboard), the scatters (`smooth-scatter`) and the Leaderboard's rank chart. Owner: EXEC-CHART-PATTERNS; trigger: a
+  chart's next change adds its guard, or a measurement round the user approves (asked with CP75's answer).
 
 - **UD141:** a stock opened for the first time takes 1.5-2.5 s (the Terminal bundle and its storage downloads).
 - **The look checks do not run in CI** (only vitest does), so the timing guards run when a page is changed locally; a

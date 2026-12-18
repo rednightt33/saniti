@@ -290,7 +290,8 @@ export default defineRailway(() => {
   // repository root as context (as the screener-worker); its watch paths are every path its Dockerfile copies
   // (scripts/tests/test_railway_ts_patterns.py). Private network only; edge-bff (the beta) reaches it with
   // PATTERN_WORKER_URL / PATTERN_WORKER_KEY. Sleeps when idle: its /state poll pauses after PATTERN_IDLE_POLL_S without a
-  // request, and edge-bff's first call wakes it (app/wake.py); the hourly scan asks it only when the data changed.
+  // request, and edge-bff's first call wakes it (app/wake.py); only a Screen and the scans of 11:00 and 15:00 WIB call it,
+  // and only when the data changed (EXEC-CHART-PATTERNS PS-R12, PS-R13); opening the page does not.
   // 2 GB proposed, not measured (apps/pattern-worker/README.md "Configuration").
   const patternWorker = service("pattern-worker", {
     source: github("rednightt33/saniti", { checkSuites: false, rootDirectory: "/" }),

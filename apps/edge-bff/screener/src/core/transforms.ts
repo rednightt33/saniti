@@ -45,13 +45,13 @@ export function pctDistance(base: In, of: In): Series {
 
 /** The units of gap: a price amount, a percent of the line, standard deviations of the price around the line. */
 export type GapUnit = 'price' | 'pct' | 'sd';
-/** gap(of = x, base, unit, length = N) (EXEC-ALERT-LINE-GAP, the user 2026-12-18, UD455): how far the price `base` of
+/** gap(of = x, base, unit, length = N) (EXEC-ALERT-LINE-GAP, the user 2026-12-18, UD464): how far the price `base` of
     each bar (its close, high, low or open) is from the line x, the alerts' "Above By X" (VALUE gap ge X) and "Below By X"
     (VALUE gap le -X). Per bar t:
     - price: base_t - x_t;
     - pct: (base_t / x_t - 1) x 100, null where x_t is 0;
     - sd: (base_t - x_t) / S_t, S_t = sqrt(the mean of (close_j - x_j)^2 over the N sessions before t, t-N .. t-1), the
-      spread of the price around the line itself (UD455 1A: "Sebaran harga di sekitar garis itu sendiri"), over the
+      spread of the price around the line itself (UD464 1A: "Sebaran harga di sekitar garis itu sendiri"), over the
       sessions where both are present; null with fewer than 2 such sessions or where S_t is 0. The spread reads the close
       whatever `base` is (base is the price compared: the low for "touches"), and never bar t (the window "before t" of
       OPERATORS.md 1: today is set against the past spread and never widens it).
