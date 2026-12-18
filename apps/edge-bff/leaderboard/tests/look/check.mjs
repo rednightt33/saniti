@@ -27,7 +27,12 @@ const local = await serve({ stocks: 860 }), BASE = local.base, ORIGIN = local.or
 const ONLY = process.env.CHECK_ONLY ? new RegExp(process.env.CHECK_ONLY) : null, SHOTS = process.env.SHOTS || '';
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const OWN = '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome';
-const browser = await playwright.chromium.launch(existsSync(OWN) && !process.env.PW_OWN_CHROME ? { executablePath: OWN } : {});
+const LAUNCH = existsSync(OWN) && !process.env.PW_OWN_CHROME ? { executablePath: OWN } : {};
+const browser = await playwright.chromium.launch(LAUNCH);
+/* round4-u: headless Chromium hides scrollbars (Playwright's --hide-scrollbars); a desktop browser draws the page's 4 px ones.
+   `open(.., { bars: true })` shows them, so a step measures where a list's scrollbar sits (as Broker P&L's check, UD441) */
+let barsB = null;
+const withBars = async () => (barsB ??= await playwright.chromium.launch({ ...LAUNCH, ignoreDefaultArgs: ['--hide-scrollbars'] }));
 const fails = [], done = [];
 let ctx, page, errs = [], expected = [];
 const set = q => fetch(`${ORIGIN}/__set?${q}`).then(r => r.json());
@@ -35,7 +40,7 @@ async function open(w = 1440, theme = 'light', o = {}) {
   await ctx?.close();
   await set('fail=0&worker=1&slow=0&nonreg=1&daily=1&reason=0');
   if (o.set) await set(o.set);
-  ctx = await browser.newContext({ viewport: { width: w >= 1000 ? w - 56 : w, height: w >= 1000 ? 900 : 844 }, deviceScaleFactor: 1 });
+  ctx = await (o.bars ? await withBars() : browser).newContext({ viewport: { width: w >= 1000 ? w - 56 : w, height: o.h ?? (w >= 1000 ? 900 : 844) }, deviceScaleFactor: 1 });
   await ctx.addInitScript(t => { try { localStorage.setItem('edge-auth-monitor-theme', t) } catch {} }, theme);
   page = await ctx.newPage(); errs = []; expected = [...(o.expect503 ? [/status of 503/] : []), ...(o.expect400 ? [/status of 400/] : [])];
   page.on('console', m => { if (m.type() === 'error' && !expected.some(x => x.test(m.text()))) errs.push(m.text()) });
@@ -299,8 +304,8 @@ await step('F5 the Universe picker: a sector applies everywhere, Apply is off wh
   await open();
   await page.click('#unib'); await settle(300);
   must(await count('.pk[role=dialog][aria-modal=true]') === 1, 'no Universe dialog');
-  const lab = await page.locator('.pk .ug').first().locator('.ur span:nth-child(2)').first().textContent();
-  await page.locator('.pk .ug').first().locator('.ur input').first().check(); await settle(150);
+  const lab = await page.locator('.pk .ugp-s').first().locator('.ugp-r .ugp-l').first().textContent();
+  await page.locator('.pk .ugp-s').first().locator('.ugp-r input').first().check(); await settle(150);
   must(/\d+ of \d+ stocks match/.test(await text('.pk .pk-m')), await text('.pk .pk-m'));
   await page.click('.pk [data-apply]'); await settle(700);
   must((await text('#unib')).includes(lab.trim()), `the button does not name ${lab}`);
@@ -851,7 +856,83 @@ await step('R1 at 390 and 800 px every window table scrolls in its own box: the 
   must(!fails.length, fails.slice(0, 6).join('; '));
 });
 
-await ctx?.close(); await browser.close(); local.srv.close();
+/* ---------- UNI: the Universe picker (round4-u; the user 2026-12-18 on this dialog: three columns each with its own scrollbar,
+   the names cut "Consumer Non-Cy…", the last row of each column cut: "table perlu diperbaiki bagian leader board, yang
+   terimpact.. kamu liat scrollbar sampingnya ada 3", "terlalu dempet"). The same picker as Broker P&L's
+   (shared/uni-picker.ts; its check has the same steps and the same rule, UNI_RULE), measured on the made-up files at the
+   published size (12 sectors, 58 industries, 33 index lists of long names), scrollbars shown ---------- */
+const UNI_RULE = { w: 760, cols: 3, divider: 1, gap: 4, countGap: 8, gutter: 'stable' };
+const uniBad = sel => page.evaluate(([sel, R]) => {
+  const out = [], d = document.querySelector(sel); if (!d) return ['no Universe dialog'];
+  const dr = d.getBoundingClientRect(), want = Math.min(R.w, innerWidth - 16), phone = innerWidth <= 600;
+  if (Math.abs(dr.width - want) > 0.5) out.push(`the dialog is ${dr.width.toFixed(1)} px wide, not ${want}`);
+  if (dr.left < 7.5 || dr.top < 7.5 || dr.right > innerWidth - 7.5 || dr.bottom > innerHeight - 7.5) out.push(`the dialog is not inside the window: ${[dr.left, dr.top, dr.right, dr.bottom].map(Math.round)} in ${innerWidth} x ${innerHeight}`);
+  const g = d.querySelector('.ugp'), secs = [...g.querySelectorAll(':scope > .ugp-s')];
+  const cols = getComputedStyle(g).gridTemplateColumns.trim().split(/\s+/).length;
+  if (secs.length !== 3 || cols !== (phone ? 1 : R.cols)) out.push(`${secs.length} groups in ${cols} columns`);
+  if (!phone) { const ws = secs.map(x => x.getBoundingClientRect().width); if (Math.max(...ws) - Math.min(...ws) > 1) out.push(`columns of ${ws.map(Math.round)} px`) }
+  secs.forEach((x, i) => {
+    const k = x.dataset.g, xr = x.getBoundingClientRect(), div = parseFloat(getComputedStyle(x).borderRightWidth) || 0;
+    if (!phone && i < secs.length - 1 && div !== R.divider) out.push(`${k}: no ${R.divider} px divider (${div})`);
+    const l = x.querySelector('.ugp-list'), lr = l.getBoundingClientRect(), lc = getComputedStyle(l);
+    if (lc.scrollbarGutter !== R.gutter) out.push(`${k}: scrollbar-gutter ${lc.scrollbarGutter}`);
+    // the scrollbar inside its own column: its room kept (the gutter) and the list's right edge (the bar's) clear of the divider
+    const bar = l.offsetWidth - l.clientWidth - l.clientLeft * 2, room = xr.right - div - lr.right;
+    if (bar < 2) out.push(`${k}: no room for the scrollbar (${bar} px)`);
+    if (room < R.gap - 0.5) out.push(`${k}: the scrollbar ${room.toFixed(1)} px from the divider (at least ${R.gap})`);
+    for (const r of l.querySelectorAll('.ugp-r')) {
+      const n = r.querySelector('.ugp-l'), c = r.querySelector('.ugp-c'), rg = document.createRange(); rg.selectNodeContents(n);
+      const tr = rg.getBoundingClientRect(), nr = n.getBoundingClientRect(), cr = c.getBoundingClientRect(), nc = getComputedStyle(n);
+      if (nc.textOverflow === 'ellipsis' || n.scrollWidth > n.clientWidth + 0.5 || tr.right > nr.right + 0.5 || tr.left < nr.left - 0.5 || nr.right > cr.left + 0.5) out.push(`${k}: "${n.textContent}" cut`);
+      if (cr.right > lr.left + l.clientLeft + l.clientWidth - R.countGap + 0.5) out.push(`${k}: the count of "${n.textContent}" ${(lr.left + l.clientWidth - cr.right).toFixed(1)} px from the scrollbar`);
+    }
+    // at rest the list ends on its last whole row (UI_TABLES_LAYOUT T2)
+    if (l.scrollHeight > l.clientHeight + 1 && l.scrollTop === 0) {
+      const foot = lr.top + l.clientTop + l.clientHeight, rows = [...l.querySelectorAll('.ugp-r')].map(y => y.getBoundingClientRect()).filter(y => y.top < foot - 0.5);
+      const end = rows[rows.length - 1].bottom; if (Math.abs(end - foot) > 0.5) out.push(`${k}: the list ends ${(end - foot).toFixed(1)} px off its last row's foot`);
+    }
+  });
+  // side by side the three lists end on one line (no blank band above the foot line)
+  if (!phone) { const ends = secs.map(x => x.querySelector('.ugp-list').getBoundingClientRect().bottom); if (Math.max(...ends) - Math.min(...ends) > 1) out.push(`the lists end at ${ends.map(v => v.toFixed(1))}`) }
+  // nothing between the dialog and the groups scrolls (every group in view)
+  for (let e = g.parentElement; e && e !== d.parentElement; e = e.parentElement) if (/auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1) out.push(`${e.className} scrolls ${e.scrollHeight - e.clientHeight} px`);
+  return out;
+}, [sel, UNI_RULE]);
+for (const [w, theme, h] of [[1440, 'light', 900], [1440, 'dark', 900], [1152, 'light', 650], [1152, 'dark', 650], [390, 'light', 844], [360, 'dark', 740]]) await step(`UNI1 the Universe picker at ${w} x ${h} ${theme}: 760 px (the window's width on a phone), three equal columns with dividers (one on a phone), every name whole, every list on a whole row, its scrollbar ${UNI_RULE.gap} px or more from the divider, the lists ending on one line, the dialog inside the window`, async () => {
+  await open(w, theme, { bars: true, h });
+  await page.click('#unib'); await settle(400);
+  const bad = await uniBad('.pk.ugp-dlg'); must(!bad.length, bad.slice(0, 6).join(' | '));
+  must(/Members as of 9 Nov 2026/.test(await text('.pk .ugp-s[data-g="idx"]')), 'the Index group does not say the date of its members');
+  must(await count('.pk .ugp-s[data-g="ind"] .ugp-r') === 58 && await count('.pk .ugp-s[data-g="idx"] .ugp-r') === 33, 'not 58 industries and 33 indexes');
+});
+await step('UNI2 the Universe picker keeps a list where it is: a tick scrolled down the Industry list keeps its scroll, its node and the focus; a search draws the rows anew without moving the dialog; "No match"; a resize and a short window fit it again', async () => {
+  await open(1440, 'light', { bars: true });
+  await page.click('#unib'); await settle(400);
+  const h0 = await page.evaluate(() => document.querySelector('.pk').getBoundingClientRect().height);
+  await page.evaluate(() => { const l = document.querySelector('.pk .ugp-s[data-g="ind"] .ugp-list'); l.scrollTop = Math.round((l.scrollHeight - l.clientHeight) * 0.4) }); await settle(100);
+  const at = await page.evaluate(() => { const l = document.querySelector('.pk .ugp-s[data-g="ind"] .ugp-list'), r = l.getBoundingClientRect(), row = [...l.querySelectorAll('.ugp-r')].find(x => x.getBoundingClientRect().top > r.top + 40); window.__row = row; return { top: l.scrollTop, v: row.querySelector('input').value } });
+  await page.locator(`.pk .ugp-s[data-g="ind"] input[value="${at.v}"]`).click(); await settle(150);
+  const after = await page.evaluate(v => { const l = document.querySelector('.pk .ugp-s[data-g="ind"] .ugp-list'), c = l.querySelector(`input[value="${v}"]`); return { top: l.scrollTop, same: window.__row.isConnected && window.__row.contains(c), focus: document.activeElement === c, on: c.checked, head: document.querySelector('.pk .ugp-s[data-g="ind"] .ugp-on').textContent } }, at.v);
+  must(after.top === at.top && after.same && after.focus && after.on && after.head === '1 picked', `after a tick: ${JSON.stringify({ ...after, before: at.top })}`);
+  await page.fill('.pk .q input', 'zzzz'); await settle(150);
+  must(JSON.stringify(await page.locator('.pk .ugp-e').allInnerTexts()) === JSON.stringify(['No match', 'No match', 'No match']), 'a search that hides every choice does not say "No match" in each group: ' + await page.locator('.pk .ugp-e').allInnerTexts());
+  await page.fill('.pk .q input', 'agricultural'); await settle(150);
+  const q = await page.evaluate(() => ({ h: document.querySelector('.pk').getBoundingClientRect().height, n: document.querySelectorAll('.pk .ugp-s[data-g="ind"] .ugp-r').length, top: document.querySelector('.pk .ugp-s[data-g="ind"] .ugp-list').scrollTop }));
+  must(Math.abs(q.h - h0) <= 1 && q.n === 3 && q.top === 0, `a search moved the dialog or kept the old scroll: ${JSON.stringify({ ...q, h0 })}`);
+  await page.fill('.pk .q input', ''); await settle(150);
+  must(await page.locator(`.pk .ugp-s[data-g="ind"] input[value="${at.v}"]`).isChecked() && await count('.pk .ugp-s[data-g="ind"] .ugp-r') === 58, 'the search lost the tick or the rows');
+  let bad = await uniBad('.pk.ugp-dlg'); must(!bad.length, 'after the search: ' + bad.slice(0, 4).join(' | '));
+  const secH = () => page.evaluate(() => document.querySelector('.pk .ugp-s[data-g="sec"] .ugp-list').getBoundingClientRect().height);
+  for (const [vw, vh] of [[1096, 650], [390, 844], [1384, 440], [1384, 900]]) {
+    await page.setViewportSize({ width: vw, height: vh }); await settle(300);
+    bad = await uniBad('.pk.ugp-dlg'); must(!bad.length, `resized to ${vw} x ${vh}: ` + bad.slice(0, 4).join(' | '));
+    const lh = await secH();
+    if (vh === 440) must(lh < 255, `a 440 px window: the lists keep ${lh.toFixed(0)} px (the dialog must give way)`);
+    if (vh === 900) must(lh > 255, `back at 900 px the lists do not take their room back (${lh.toFixed(0)} px)`);
+  }
+});
+
+await ctx?.close(); await browser.close(); await barsB?.close(); local.srv.close();
 console.log(done.join('\n'));
 if (fails.length) { console.log(`\n${fails.length} failed:\n` + fails.join('\n')); process.exit(1) }
 console.log(`\nall ${done.length} steps passed`);

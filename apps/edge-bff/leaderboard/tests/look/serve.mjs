@@ -17,7 +17,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 export function serve(o = {}) {
   const dist = join(app, '..', 'static', 'leaderboard-app'), fonts = join(app, '..', 'static', 'fonts');
   if (!existsSync(join(dist, 'index.html'))) throw new Error('serve: run `npm run build` first');
-  const B = build({ real: process.env.LB_FILES || o.real, stocks: o.stocks });
+  // the Universe picker's real size (round4-u): 58 made-up industries and 33 made-up index lists, unless `uni` says otherwise
+  const B = build({ real: process.env.LB_FILES || o.real, stocks: o.stocks, uni: o.uni ?? 'big' });
   const cfg = { fail: false, worker: true, slow: 0, nonreg: true, daily: true, fullslow: 0, reason: false };
   const asks = { group: 0, custom: 0, files: {} };
   const idx = fam => ({ finished_at: '2026-12-07T01:00:00Z', files: Object.fromEntries(Object.keys(B.files).filter(k => (fam === 'overview' ? k.startsWith('overview-') : k.startsWith('leaderboard-')))

@@ -73,3 +73,22 @@ export function fakeSha(text) {
   for (let k = 0; k < 8; k++) { for (let i = 0; i < text.length; i += 1 + k) h = Math.imul(h ^ text.charCodeAt(i) ^ k, 16777619) >>> 0; out += h.toString(16).padStart(8, '0') }
   return out;
 }
+
+/* round4-u (the user 2026-12-18, the Universe picker: "terlalu dempet"): the published files hold about 12 sectors, 58
+   industries and 33 index lists, many of them with long names. uniBig(meta) gives the made-up meta that many (made-up names
+   of those lengths, made-up members): each stock takes the k-th sector and industry by its place, so 58 stocks or more
+   (?many=60) put a stock in every industry; the lists hold LQ45, IDX30 and 31 more. The default fixture is unchanged. */
+const SECTORS12 = ['Financials', 'Energy', 'Basic Materials', 'Industrials', 'Consumer Non-Cyclicals', 'Consumer Cyclicals', 'Healthcare', 'Properties & Real Estate', 'Technology', 'Infrastructures', 'Transportation & Logistic', 'Other'];
+const IND_A = ['Agricultural', 'Real Estate', 'Specialty', 'Industrial', 'Consumer', 'Diversified', 'Heavy', 'Integrated', 'Regional', 'Digital', 'Marine', 'Renewable', 'Household', 'Medical', 'Construction', 'Packaged', 'Leisure', 'Electronic', 'Logistics', 'Commercial'];
+const IND_B = ['Food Products & Processing', 'Management & Development', 'Retail & Distribution', 'Machinery & Equipment', 'Services', 'Holding Companies', 'Materials & Supplies', 'Transport Infrastructure', 'Goods'];
+export const BIG_INDUSTRIES = Array.from({ length: 58 }, (_, i) => `${IND_A[i % 20]} ${IND_B[(i + Math.floor(i / 20)) % 9]}`);
+const LIST_A = ['High Dividend', 'Growth', 'Value', 'Quality', 'Low Volatility', 'ESG Sector Leaders', 'Sharia', 'Small-Mid Cap', 'Momentum', 'Infrastructure', 'Consumer'];
+const LIST_B = ['20', 'Leaders', 'Select Liquid 45'];
+export function uniBig(meta) {
+  const ts = meta.stocks.map(s => s.t);
+  meta.stocks.forEach((s, k) => { s.sector = SECTORS12[k % 12]; s.industry = BIG_INDUSTRIES[k % 58] });
+  const asOf = meta.lists?.as_of ?? '2026-11-28', row = (code, name, tickers) => [code, name, asOf, tickers];
+  meta.lists = { as_of: asOf, columns: ['code', 'name', 'as_of', 'tickers'], rows: [row('LQ45', 'LQ45', ts.slice(0, 45)), row('IDX30', 'IDX30', ts.slice(0, 30)),
+    ...Array.from({ length: 31 }, (_, i) => row(`EX${String(i + 1).padStart(2, '0')}`, `${LIST_A[i % 11]} ${LIST_B[(i + Math.floor(i / 11)) % 3]}`, ts.filter((_, k) => (k * (i + 3)) % (7 + (i % 5)) === 0)))] };
+  return meta;
+}

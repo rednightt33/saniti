@@ -556,15 +556,7 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .unc .unb:focus-visible,.unx:focus-visible{border-radius:4px;box-shadow:0 0 0 2px var(--focus-ring)}
 .unx{all:unset;flex:none;width:18px;height:18px;border-radius:50%;text-align:center;font-size:14px;line-height:18px;cursor:pointer}
 .unx:hover{background:color-mix(in srgb,var(--surface) 22%,transparent)}
-.pk.pku{width:min(760px,calc(100vw - 16px))}
-.un-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
-.un-s{min-width:0;border-right:1px solid var(--border)}.un-s:last-child{border-right:0}
-.un-s .pk-h b{color:var(--text-2);font-weight:var(--fw-semibold)}
-.un-on{color:var(--text)}
-.un-as{padding:6px 12px 0;color:var(--text-3);font-size:11px}
-.pk-r.un-r{grid-template-columns:16px minmax(0,1fr) auto}
-.un-l{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.un-l i{color:var(--text-3);font-size:11px;font-style:normal}
-.un-c{font-variant-numeric:tabular-nums}
+/* its width and its three groups: the shared body (shared/uni-picker.css, the same picker as the Leaderboard's; round4-u) */
 .pku .pk-f{align-items:center}.un-n{margin-right:auto;color:var(--text-3);font-size:11.5px}.un-clr{margin-right:4px}
 /* the stock window's stock: a search box showing the stock (windows.ts, controls.ts stockBox) */
 .tkq.fw-sq{position:relative;width:auto;min-width:250px;max-width:360px}
@@ -573,7 +565,6 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .fw-sq .tkq-i{min-width:60px}
 .fw-sq .pk.pk1{top:36px;left:0}
 @media (max-width:600px){
-  .un-g{grid-template-columns:1fr}.un-s{border-right:0;border-bottom:1px solid var(--border)}.un-s:last-child{border-bottom:0}.un-s .pk-list{height:132px}
   .tkq.fw-sq{width:100%;min-width:0;max-width:none;height:32px;padding:0 5px 0 10px;border:1px solid var(--border);background:var(--surface)}
   .tkq.fw-sq>.tkq-ic,.tkq.fw-sq .tkq-i{display:block}
 }

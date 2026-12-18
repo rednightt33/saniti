@@ -1,0 +1,29 @@
+/* round4-u (the user 2026-12-18 on the Leaderboard's Universe dialog: "kamu liat scrollbar sampingnya ada 3", "terlalu
+   dempet"): the Universe picker's one look on the Leaderboard and Broker P&L (shared/uni-picker.ts). The pages' tokens
+   (spec v1.2, edge-canonical.css). The dialog is 760 px wide (the shared broker picker's width); three columns with a divider
+   between them; a head row per group; each name whole (a second line where it does not fit, never "…"); each list scrolls
+   inside its own column, its scrollbar 4 px from the divider (`scrollbar-gutter:stable` keeps the bar's room whether the
+   list scrolls or not, so a row never moves when it starts to), the counts 8 px from the bar; a list's height is set by
+   fitUni to whole rows (the heights here are its room before the fit). One column on a phone. */
+.ugp-dlg[role="dialog"]{width:min(760px,calc(100vw - 16px))}
+.ugp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.ugp-s{display:flex;flex-direction:column;min-width:0;border-right:1px solid var(--border)}
+.ugp-s:last-child{border-right:0}
+.ugp-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;height:32px;padding:0 12px;border-bottom:1px solid var(--border);font-size:11.5px;color:var(--text-3);white-space:nowrap}
+.ugp-h b{color:var(--text-2);font-weight:var(--fw-semibold)}
+.ugp-on{color:var(--text)}
+.ugp-as{flex:none;padding:6px 12px 0;font-size:11px;line-height:16px;color:var(--text-3)}
+.ugp-list{flex:none;box-sizing:border-box;height:256px;margin-right:4px;padding:4px 0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;cursor:default}
+.ugp-r{display:grid;grid-template-columns:16px minmax(0,1fr) auto;column-gap:8px;align-items:start;align-content:center;box-sizing:border-box;min-height:28px;padding:6px 8px 6px 12px;font-size:12px;line-height:16px;color:var(--text);cursor:pointer}
+.ugp-r:hover{background:var(--hover)}
+.ugp-r input{width:13px;height:13px;margin:1.5px 0 0;accent-color:var(--text)}
+.ugp-l{min-width:0;overflow-wrap:anywhere}
+.ugp-l i{font-size:11px;font-style:normal;color:var(--text-3)}
+.ugp-c{color:var(--text-3);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.ugp-r.zero .ugp-l{color:var(--text-3)}
+.ugp-e{padding:8px 12px;font-size:12px;color:var(--text-3)}
+@media (max-width:600px){
+  .ugp{grid-template-columns:minmax(0,1fr)}
+  .ugp-s{border-right:0;border-bottom:1px solid var(--border)}.ugp-s:last-child{border-bottom:0}
+  .ugp-list{height:144px}
+}
