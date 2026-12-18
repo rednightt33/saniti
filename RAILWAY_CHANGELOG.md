@@ -1,5 +1,29 @@
 # Railway changelog
 
+## 2026-12-18 — EXEC-CHART-PATTERNS: the beta (`edge-bff`) on `5b6ab40d`, connected to `pattern-worker` (PATTERN_WORKER_URL / PATTERN_WORKER_KEY); the CI fixes of ERRORS M852 (3)-(5)
+
+- **The user's words (2026-12-18):** "Hubungkan beta sekarang", answering the question that named the push of `main` with the
+  three CI fixes and the two edge-bff variables, one beta deploy, the live site unchanged.
+- **Sync:** `main` `2ea6301c` (records of another session's beta deploy of `0f5d9ee7`), contained in the session branch;
+  the beta `/version` `0f5d9ee7` (`0da25edd`), the live site `6c739f7f`; nothing WAITING or BUILDING. Tests of the content
+  (the same code as the branch's last test run): edge-bff 165 (Pattern Scan, the relay walk, terminal access, tab states,
+  alert kinds, plan catalog, guest, lab tabs, live switch, releases, deploy records, plan rights, the page), records 25,
+  the guide's pointers.
+- **Order:**
+  1. **edge-bff variables** (names and a reference only, set without a redeploy): `PATTERN_WORKER_URL`
+     `http://pattern-worker.railway.internal:8080`, `PATTERN_WORKER_KEY` `${{pattern-worker.PATTERN_WORKER_KEY}}`. Read
+     back: the key resolves to the worker's (equal fingerprints, never printed; 50 letters and digits, the rule is 32 or more).
+  2. **`main` `2ea6301c` → `5b6ab40d`** (fast-forward): **`edge-bff` (the beta) `26051504`** SUCCESS 02:39 UTC (rollback
+     `0da25edd` on `0f5d9ee7`, and remove the two variables). Every other service SKIPPED (pattern-worker's watch paths
+     unchanged).
+- **Checks (after):** the beta `/version` `5b6ab40d`. The hourly scan started with the deploy (CP56): the worker resumed its
+  poll and scanned Strict on the publication of 2026-12-18 00:41 UTC: 1D 38 s (837 of 862 stocks scanned, 25 stale skipped,
+  5,480 rows), 4h 126 s (5,782 rows), 1h 219 s (3,333 rows); edge-bff read each result (200) and logged no warning (stored).
+  The live site `/version` `6c739f7f` (unchanged; no variable there). Not checked from the session: the page signed in as
+  the admin.
+- **Still open:** the worker's settings (healthcheck `/ready`, restart ALWAYS, App Sleeping, 2 GB) are the user's;
+  `PATTERN_SCAN_EVENT_URL` / `_KEY` stay unset until the alert session's consumer exists (the events are kept).
+
 ## 2026-12-18 — EXEC-CHART-PATTERNS CP55 B: the service `pattern-worker` created by the user and running (`aea2a62e`); edge-bff not yet connected
 
 - **The user's action (2026-12-18, ERRORS M514: creating a service and connecting it to GitHub is the user's own):** service

@@ -9351,7 +9351,7 @@ in its staleness check.
 - **Status:** fixed on the branch; tested by its author only (`verification/refine17/seg_dark.mjs`, 9 pages, both themes).
 - **Lesson:** a state token needs its dark value; a page that copies the system carries a tested copy.
 
-### M852 — CI on `main` `6e24ba60` (another session's push, EXEC-CHART-PATTERNS): the guide's pointers, the capability count of the two sessions' migrations, and Pattern Scan without a teaser (found 2026-12-17 in the sync before the M3 deploy; two parts fixed in the merge `4e5cb03e`; three more parts (the teaser, the alert kinds of I68, the relay walk) found and fixed by EXEC-CHART-PATTERNS in `a1889131`, `bb234cdf` and `b480d92e` on its session branch, not deployed)
+### M852 — CI on `main` `6e24ba60` (another session's push, EXEC-CHART-PATTERNS): the guide's pointers, the capability count of the two sessions' migrations, and Pattern Scan without a teaser (found 2026-12-17 in the sync before the M3 deploy; two parts fixed in the merge `4e5cb03e`; three more parts (the teaser, the alert kinds of I68, the relay walk) found and fixed by EXEC-CHART-PATTERNS in `a1889131`, `bb234cdf` and `b480d92e`, on `main` and the beta since `5b6ab40d`)
 
 - **Symptom:** run of `6e24ba60`, Backtest look-ahead gate, job screener-worker: the four `SCREENER_ONBOARDING.md`
   pointers into `apps/edge-bff/app/main.py` not on their symbols (the other session's lines moved them). On the merged code
@@ -9381,7 +9381,7 @@ in its staleness check.
   `tests/test_pattern_scan.py` plants private values and an internal address into its `/state` and finds none in any
   answer of its four routes (the state read and used).
 - **Status:** (1), (2) fixed in `4e5cb03e`, on `main` and the beta since `a7f743ce`; (3) fixed by EXEC-CHART-PATTERNS (its CI read of `6e24ba60`, 2026-12-17) in
-  `a1889131` on its session branch, not deployed: the test asks the teaser flag of every released tab and, of a lab tab, that no plan
+  `a1889131`, on `main` and the beta since `5b6ab40d`: the test asks the teaser flag of every released tab and, of a lab tab, that no plan
   holds its teaser (a lab tab is handed only to the holders of its view, CP53 B, so it has no lock page); the release
   of a lab tab adds `<tab>.teaser` with a forward migration and the user decides who holds it (LIVE_PROMOTION.md section
   3). No migration and no right changed. The author of `6e24ba60` ran the plan-rights snapshot but not

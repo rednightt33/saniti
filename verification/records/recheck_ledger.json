@@ -34105,7 +34105,7 @@
     "a1889131"
    ],
    "fix_note": "apps/edge-bff/tests/test_tab_states.py: the teaser flag asked of released tabs; no plan holds a lab tab's teaser; LIVE_PROMOTION.md section 3: a lab tab's release adds <tab>.teaser",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_tab_states, test_plan_catalog, test_lab_tabs, test_live_switch, test_guest, test_plan_rights_snapshot 64 passed on a local test database",
    "status": "waiting",
    "open_row": "",
@@ -34132,7 +34132,7 @@
     "bb234cdf"
    ],
    "fix_note": "apps/edge-bff/shared/alert-output-kinds.json: I68 breakout_up and breakout_down are event",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_alert_output_kinds 3 passed; terminal npx vitest run tests/alert 5 passed",
    "status": "waiting",
    "open_row": "",
@@ -35322,7 +35322,7 @@
     "b480d92e"
    ],
    "fix_note": "app/terminal_access.py guard(base, relays=True); app/pattern_scan.py relays=False; tests/test_decisions_small.py walks relaying routes only; tests/test_pattern_scan.py plants private values into /state and finds none in the four routes' answers; verification/pattern_scan/CONTRACT.md",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_pattern_scan, test_decisions_small, test_terminal_access 56 passed on a local test database",
    "status": "waiting",
    "open_row": "",
