@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { CHART_PATTERNS_DIR, CHART_PATTERNS_VERSION, ENGINE_SOURCES, ENGINE_VERSION, REPO_ROOT, chartPatternsFiles, chartPatternsVersion, engineVersion } from '../src/version.ts';
+import { CHART_PATTERNS_DIR, CHART_PATTERNS_VERSION, ROW_RULES_FILE, ENGINE_SOURCES, ENGINE_VERSION, REPO_ROOT, chartPatternsFiles, chartPatternsVersion, engineVersion } from '../src/version.ts';
 import { versionCoverage } from '../../../scripts/engine_version_coverage.mjs';
 import { checkImage, imageOf } from '../../../scripts/check_image_imports.mjs';
 
@@ -57,6 +57,7 @@ test('CP71 A: the chart pattern identity is derived from every file of the engin
   const files = chartPatternsFiles(), outside = files.filter(f => !f.startsWith(`${CHART_PATTERNS_DIR}/`));
   assert.deepEqual(files.filter(f => f.startsWith(`${CHART_PATTERNS_DIR}/`)), filesUnder(REPO_ROOT, CHART_PATTERNS_DIR), 'the folder, whole');
   assert.ok(outside.includes('apps/edge-bff/terminal/src/calc/indicators.ts'), 'the formulas the engine reads (ATR, Bollinger, ...)');
+  assert.ok(outside.includes(ROW_RULES_FILE), "the worker's row rules: a change of them is another identity too");
   const loaded = new Set(checkImage('apps/pattern-worker/Dockerfile').files);
   assert.deepEqual(outside.filter(f => !loaded.has(f)), [], 'outside the folder: only modules the worker loads at run time');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'chart-patterns-id-'));

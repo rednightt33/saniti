@@ -62,6 +62,10 @@ export const ENGINE_VERSION = engineVersion();
 /** CP71 A: the folder of the chart pattern engine, hashed whole (every file, its subfolders too: a new file is covered
     without a list here) */
 export const CHART_PATTERNS_DIR = 'apps/edge-bff/chartpatterns/src';
+/** the worker's own row rules (patternRows: which patterns are kept, their rounding and ratios) shape every stored result
+    too, so the identity reads this file as well (itself only, not the modules it imports: a change of the scan's plumbing
+    is no other result). The user's CP71 A, "A ya": a stored result never outlives a change of what made it */
+export const ROW_RULES_FILE = 'apps/pattern-worker/src/patterns.ts';
 /** a module's relative imports that load at run time (the rule of scripts/check_image_imports.mjs importsOf: type-only
     imports are erased by the type stripping and load nothing; the image holds every module these name, ERRORS M405) */
 const RUNTIME_IMPORTS = [/(?:^|\n)\s*import\s+(?!type\b)[^'"`;]*?from\s*['"](\.{1,2}\/[^'"]+)['"]/g,
@@ -69,7 +73,8 @@ const RUNTIME_IMPORTS = [/(?:^|\n)\s*import\s+(?!type\b)[^'"`;]*?from\s*['"](\.{
   /\bimport\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g];
 
 /** The files the chart pattern engine's identity reads, from the repository root, in path order: every file of
-    CHART_PATTERNS_DIR, and every module outside it that they load at run time, followed through its own imports (today the
+    CHART_PATTERNS_DIR, the worker's row rules (ROW_RULES_FILE, itself only), and every module outside the folder that its
+    files load at run time, followed through its own imports (today the
     Terminal's formula file apps/edge-bff/terminal/src/calc/indicators.ts: the ATR, Bollinger, Keltner, RVOL, EMA, ADX and
     RSI the engine reads). Resolved as the workers' loader does: as written, then .ts, then /index.ts. Throws on an import
     that resolves to no file, so a missing file stops the worker at its start rather than giving another identity. */
@@ -80,6 +85,7 @@ export function chartPatternsFiles(root = REPO_ROOT): string[] {
       if (d.isDirectory()) walk(`${rel}/${d.name}`); else queue.push(`${rel}/${d.name}`);
   };
   walk(CHART_PATTERNS_DIR);
+  found.add(ROW_RULES_FILE);
   while (queue.length) {
     const rel = queue.shift() as string;
     if (found.has(rel)) continue;

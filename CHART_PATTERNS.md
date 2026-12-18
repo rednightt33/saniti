@@ -79,7 +79,8 @@ threshold, of the engine's code or of a formula it reads is another identity: st
 scanned again (CP60 B), and the Backtest tripwire (section 7) moves. It replaced `ENGINE_VERSION` of core.ts (`cp-0.2.0`,
 raised by hand, which a change could forget). The engine itself carries no identity (it cannot read its files: it runs in
 the browser for I68); its result's `engine` holds the profile and its `configHash`. The worker's row rules
-(`apps/pattern-worker/src/patterns.ts`: which patterns are kept, the rounding, the ratios) are not part of it.
+(`apps/pattern-worker/src/patterns.ts`: which patterns are kept, the rounding, the ratios) are part of it too (that file
+itself, `ROW_RULES_FILE`), so a change of them also makes the stored results stale.
 
 ## 3. Where it runs and how a scan is shared
 
@@ -215,8 +216,8 @@ before step 9.
    after the first scan of the new engine (CP60 B). A new file of the folder is covered without a list; a new module the
    engine imports from outside the folder is followed too, and must be in the pattern-worker's image
    (`node scripts/check_image_imports.mjs apps/pattern-worker/Dockerfile`; `apps/pattern-worker/tests/version-sources.test.ts`).
-   A change of the worker's row rules (`apps/pattern-worker/src/patterns.ts`) does not change the identity: stored results
-   keep the old rows until their data changes. Re-record the Backtest
+   A change of the worker's row rules (`apps/pattern-worker/src/patterns.ts`) changes it too (`ROW_RULES_FILE` of
+   `version.ts`). Re-record the Backtest
    tripwire with the user's decision (`scripts/screener/check_backtest_untouched.mjs`, records in the order release,
    screener, core, worker); the workers' version tests (`apps/backtest-worker/tests/version.test.ts`,
    `apps/screener-worker/tests/version-sources.test.ts`) must still cover every module.
