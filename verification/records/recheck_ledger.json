@@ -39159,6 +39159,85 @@
    "step8_key": null
   },
   {
+   "key": "feature/cp83-end-split",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart pattern: status",
+   "run": "",
+   "finding_id": "CP83",
+   "title": "How a pattern ended: Reached, Failed, Expired and Not broken out, on I68 and the Pattern Scan page",
+   "finding": "Check (the user 2026-12-18, SSIA daily: \"reached failed expired dan not breakout mesti dipecah ... alasan failed i think mesti di specify\", then \"Setuju usulan\" and \"Ok boleh langsung sama pattern SCAN\"): I68's Status offers All, Active, Reached, Failed, Expired, Not broken out; Failed and Expired draw only endings after a breakout; a pattern that ended before its breakout is Not broken out, its card says why in plain words (\"broke the other way: …\", \"ran out of time: …\") and shows no target or invalidation. The Pattern Scan page: its Stage filter offers the same split (plus Every closed), the table reads \"Not broken out\" (never \"Failed early\"), To breakout \"—\" for it, Target and Invalidation \"—\", the chart's steps say how and why each pattern ended.",
+   "errors": [],
+   "fix_commits": [
+    "9f04d0ff"
+   ],
+   "fix_note": "chartpatterns/src/outcome.ts, core.ts; pattern-worker/src/patterns.ts (end_kind, end_reason); terminal/src/lab/index.ts, app/indicators.ts, data/indRegistry.json; pattern_scan/src/model.ts, chart.ts, table.ts, app.ts, index.html",
+   "runs_on": "branch",
+   "author_test": "By its author only: chartpatterns 92/92 (outcome.test.ts), pattern-worker 22/22, Terminal vitest 1,896, i68_settings_check 69/69, Pattern Scan vitest 73 and look check 42/42 (ST2)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta: I68 on a daily chart with closed patterns, each Status; the Pattern Scan page, Stage Not broken out and each other ending: words, reasons, no target or invalidation for Not broken out.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP83)",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M952",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart pattern: perbaikan",
+   "run": "",
+   "finding_id": "M952",
+   "title": "A pattern that ended before its breakout took the bar that ended it as its last low",
+   "finding": "ERRORS M952 symptom (the user, SSIA daily): I68's card of a Potential Falling Wedge reads \"Failed, Breakout 1,705, Target 2,128 +99.8%, Invalidation 1,335 +25.4%\"; the drawing's last leg runs down to about 1,335, far below the wedge, where the price broke down.",
+   "errors": [
+    "M952"
+   ],
+   "fix_commits": [
+    "9f04d0ff"
+   ],
+   "fix_note": "chartpatterns/src/core.ts step: the last low put back when over() ends the pattern on a bar; I68, the worker and the page show no target or invalidation for a pattern that did not break out",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/outcome.test.ts M952 tests (fail on the old engine: last low 59.8 at the crash bar against 90.8), both directions, four families",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta, I68 on SSIA daily (or any chart with a pattern broken the other way): the ended pattern's last point is a bar of its structure, no target or invalidation; the engine tests of the mechanism on other families.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M952",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M953",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart pattern: perbaikan",
+   "run": "",
+   "finding_id": "M953",
+   "title": "I68: a pattern's name cut at the plot's edge",
+   "finding": "ERRORS M953 symptom: on the synthetic 1h walk, the hover of a Continuation Down that did not break out drew its name \"Potential Continuation Down · not broken out\" past the chart's right edge, cut after \"not broker\".",
+   "errors": [
+    "M953"
+   ],
+   "fix_commits": [
+    "4b3c764a"
+   ],
+   "fix_note": "terminal/src/app/cpDraw.ts: the name slides in from an edge it would cross",
+   "runs_on": "branch",
+   "author_test": "By its author only: chart_patterns_paint.test.ts \"CP83: the name stays whole inside the plot\" (fails on the old painter); the rendered hover on the walk",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta, I68 with a pattern near the chart's right or left edge, and a closed one (\"· not broken out\"): its name whole inside the chart.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M953",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "errors/M951",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart pattern: perbaikan",

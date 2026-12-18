@@ -9405,7 +9405,22 @@ in its staleness check.
   on the fix and `[47,4635]` on the old code (ledger `errors/M951`).
 - **Lesson:** a family's drawing is checked on every type of the family, both directions, before it ships.
 
-### M952 — Chart patterns: a pattern that ended before its breakout shows a target and an invalidation measured on the bar that ended it, that bar's low taken as its last low (found 2026-12-18 by the user, SSIA daily, a Potential Falling Wedge "Failed" with Target 2,128 +99.8% and Invalidation 1,335; open, asked as CP83)
+### M953 — I68: a pattern's name cut at the plot's edge (found 2026-12-18 by the agent, pictures of CP83 before the deploy question; fixed on the branch in `4b3c764a`, not deployed)
+
+- **Symptom:** on the synthetic 1h walk of `i68_settings_check.mjs`, the hover of a Continuation Down that did not break
+  out drew its name "Potential Continuation Down · not broken out" past the chart's right edge, cut after "not broker".
+- **Verified cause:** `terminal/src/app/cpDraw.ts` placed the name at its first point's x (`X(pt.nameAt)`) with no limit
+  on either side; a pattern near the right edge, or a name made longer by how it ended (CP83), ran past the plot. Mockup
+  v1 does the same at the left (the triple bottom's name starts 6 px before its card's plot), and the painter's test held
+  that position to the pixel.
+- **General class:** a label placed by its anchor alone, never measured against its box (KS-04).
+- **Solution:** the name keeps its first point's x where it fits and slides in from the edge where it does not
+  (`Math.max(2, Math.min(x, w - 4 - width))`); `tests/calc/chart_patterns_paint.test.ts` "CP83: the name stays whole inside
+  the plot" (fails on the old painter) and the name's place in the CP82 test follow it.
+- **Status:** fixed on the branch in `4b3c764a`, not deployed. Tested by its author only (ledger `errors/M953`).
+- **Lesson:** a label's place is checked against the plot's edges as well as against the other labels.
+
+### M952 — Chart patterns: a pattern that ended before its breakout shows a target and an invalidation measured on the bar that ended it, that bar's low taken as its last low (found 2026-12-18 by the user, SSIA daily, a Potential Falling Wedge "Failed" with Target 2,128 +99.8% and Invalidation 1,335; fixed on the branch in `9f04d0ff` with CP83, not deployed)
 
 - **Symptom:** the user (screenshots of SSIA, timeframe D): "lihat ada beberapa yang targetnya ngacok". I68's hover card of a
   Potential Falling Wedge reads "Failed, Breakout 1,705, Target 2,128 +99.8%, Invalidation 1,335 +25.4%"; the drawing's
@@ -9420,8 +9435,22 @@ in its staleness check.
 - **General class:** a value computed for a state the object never reached, shown as if it were reached (KS-21); every
   detector with a last low that follows the price before the breakout shares the mechanism (flags, triangles, wedges,
   rectangles, reversals, cups, bases, continuation waves, sideways boxes).
-- **Solution:** not built; asked with the split of the stages (CP83).
-- **Status:** open, asked 2026-12-18 (CP83).
+- **Solution (CP83, the user 2026-12-18: "Setuju usulan", "Ok boleh langsung sama pattern SCAN"; `9f04d0ff`):**
+  - the engine: when `over()` ends a pattern on a bar, `core.ts` `step` puts back the last low, its time and the
+    structure's completion it had before that bar, so the ended pattern's anchors and levels are the structure's own (one
+    place for every detector: flags, tight flags, waves, bases, reversals, cups, consolidations);
+  - how a pattern ended, in one place (`chartpatterns/src/outcome.ts`): `endKind` (reached; failed or expired after the
+    breakout; `no_breakout` before it) and `endReason` (the engine's reason in plain words, in the pattern's direction);
+    `tests/outcome.test.ts` reads every reason from the engine's files, so a reason added without words fails;
+  - the other places with the same mechanism, where an ending was read from the stage alone: I68 (Status All, Active,
+    Reached, Failed, Expired, Not broken out; the card says why; no target or invalidation for a pattern that did not break
+    out), the pattern-worker's rows (`end_kind`, `end_reason`; target and invalidation null for it) and the Pattern Scan
+    page ("Not broken out" for "Failed early"; To breakout read "passed" for a pattern that never broke out and now reads
+    "—"; the chart's steps had no line for an expiry after the breakout and now say how and why every pattern ended).
+- **Status:** fixed on the branch in `9f04d0ff`, not deployed. Tested by its author only: `tests/outcome.test.ts` (the two
+  M952 tests fail on the old engine: the wedge's last low at its crash bar, 59.8 against 90.8), the worker's row test, the
+  page's model and look checks (ST2), the Terminal's I68 tests and `i68_settings_check.mjs` (69 checks); ledger
+  `errors/M952`, `feature/cp83-end-split`.
 - **Lesson:** a pattern that did not break out has no target or invalidation to show; the bar that ends a pattern is not
   part of its structure.
 
