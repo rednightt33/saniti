@@ -108,6 +108,13 @@ export interface ResolvedSeries {
   readonly flowReads?: readonly FlowRead[];
   readonly flowFromStart?: boolean;
   readonly flowPriceSides?: readonly ResolvedSeries[];
+  /** EXEC-ALERT-LINE-GAP (open part a): set on a local operator (transforms.ts LOCAL, whose value at a session reads only
+      the N sessions before it): the series it reads, its operands and the bar fields it reads itself, each with the
+      sessions it reads them over before the evaluated one (transforms.ts operatorSessions, the rule operandReach and the
+      cost read). The lookback rule reads each of them as well as the series' own first value (evaluate.ts lookbackSides):
+      gap in standard deviations has a value two sessions after its line has one, yet at t it reads the line over the N
+      sessions before t, so its own first value understates what it reads. */
+  readonly lookbackOperands?: readonly { readonly series: ResolvedSeries; readonly sessions: number }[];
   full(t: TickerCalc): ArrayLike<Num | undefined>;
 }
 export interface ResolvedIndicator extends ResolvedSeries {

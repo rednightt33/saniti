@@ -375,15 +375,48 @@ export function categoryArg(fn: string, kind: 'set' | 'changes', v: unknown, of:
 export function resolveTransform(ref: TransformRef, field: string, ctx: ParamOptions & { index?: TickerBars; flow?: FlowBindContext; flowReach?: number | null }): ResolvedSeries {
   const operands: ResolvedSeries[] = [];
   const r = resolveTransformCore(ref, field, ctx, operands);
-  return withFlow(r, (r.ref as TransformRef).fn, ((r.ref as TransformRef).args || {}) as Record<string, unknown>, operands);
+  const fn = (r.ref as TransformRef).fn, args = ((r.ref as TransformRef).args || {}) as Record<string, unknown>;
+  return withFlow(withLookback(r, fn, args, operands), fn, args, operands);
+}
+/** The arguments a transform reads at these arguments: every one, except gap's length outside its unit sd (only the
+    spread of the unit sd reads sessions before t; in price and percent the length, filled in at its default by the
+    catalog, changes nothing). The one place this is said: the sessions an operator reads (operatorSessions, hence the
+    lookback rule, K1 and the reach of its operands) and the work it is costed at (apps/screener-worker/src/run.ts
+    costUnits) read it (EXEC-ALERT-LINE-GAP open part b: the cost counted gap's length in every unit). */
+export function argsRead(fn: string, args: Record<string, unknown>): Record<string, unknown> {
+  if (fn !== 'gap' || args.unit === 'sd' || !('length' in args)) return args;
+  const { length: _unread, ...rest } = args;
+  return rest;
 }
 /** K1 (OPERATORS.md section 3): the sessions an operator reads before its operand's own: N for 2, 3, 4, 6, 12 and 14
     (and the lag, moving average and rolling windows), 2N for 13 (acceleration); a relative comparison or a ratio reads
     none; gap (EXEC-ALERT-LINE-GAP) N in its unit sd (the spread over the N sessions before t), none in price and pct
-    (base_t against x_t). */
-function operatorSessions(fn: string, args: Record<string, unknown>): number {
-  const n = typeof args.length === 'number' ? args.length : typeof args.bars === 'number' ? args.bars : 0;
-  return fn === 'acceleration' ? 2 * n : fn === 'category_change' ? 1 : fn === 'gap' ? (args.unit === 'sd' ? n : 0) : n;
+    (base_t against x_t: argsRead). */
+function operatorSessions(fn: string, args0: Record<string, unknown>): number {
+  const args = argsRead(fn, args0), n = typeof args.length === 'number' ? args.length : typeof args.bars === 'number' ? args.bars : 0;
+  return fn === 'acceleration' ? 2 * n : fn === 'category_change' ? 1 : n;
+}
+/** The local operators whose window ends at t, today included (t-N+1 .. t: OPERATORS.md 1; their functions above): their
+    value at t reads N - 1 sessions before t (acceleration, the slope at t and at t - N, 2N - 1). */
+const ENDS_AT_T = ['rolling_max', 'rolling_min', 'distance_to_extreme', 'slope', 'acceleration'];
+/** The sessions before t a local operator's value at t reads its operands over, exactly, for the lookback rule: K1's
+    operatorSessions, which counts a window ending at t as N (safe for a depth, one too many for the price-break mark),
+    less one for a window ending at t (ENDS_AT_T). A lag, a change or category_change reads x[t - N]; gap in its unit sd
+    the N sessions before t (t-N .. t-1), in price and percent none. */
+const lookbackSessions = (fn: string, args: Record<string, unknown>): number => { const n = operatorSessions(fn, args); return ENDS_AT_T.includes(fn) && n > 0 ? n - 1 : n };
+/** A series read over `n` sessions before the evaluated one (a bar field a local operator reads over its window: gap's
+    close in its unit sd), for the lookback rule (metrics.ts ResolvedSeries.lookbackOperands); the series itself for 0. */
+const readOver = (s: ResolvedSeries, n: number): ResolvedSeries => n > 0 ? { ...s, lookbackOperands: [{ series: s, sessions: n }] } : s;
+/** EXEC-ALERT-LINE-GAP open part a (metrics.ts ResolvedSeries.lookbackOperands): a local operator (LOCAL) reads its
+    operands and the bar fields it reads itself over lookbackSessions before the evaluated session, which the lookback
+    rule reads beside the series' own first value (evaluate.ts lookbackSides). For an operator that waits for its whole
+    window the two agree; gap in its unit sd has a value 2 sessions after its line, so only its operands show its
+    window. Any other transform is left as it is (its first value comes after its whole window, or it reads the whole
+    history). */
+function withLookback(r: ResolvedSeries, fn: string, args: Record<string, unknown>, operands: readonly ResolvedSeries[]): ResolvedSeries {
+  if (!LOCAL.includes(fn)) return r;
+  const sessions = lookbackSessions(fn, args);
+  return { ...r, lookbackOperands: [...operands, ...ownPriceReads(fn, args)].map(series => ({ series, sessions })) };
 }
 /** The operators whose value at a session reads only the N sessions before it, each exactly (no running sum, no
     recursion): a reader of their result at its last `reach` sessions reads their operand at its last reach + N. */
@@ -421,10 +454,12 @@ function withFlow(r: ResolvedSeries, fn: string, args: Record<string, unknown>, 
   // EXEC-PRICE-DISTORTION D-5 (metrics.ts ResolvedSeries.flowReads): the flow operands' reads; from the window's start
   // when one of them reads so or the operator reads its operand's whole history (operandReach null: a moving average, a
   // rising run); beside them, every operand that is not flow and the close the operator reads itself, each with its own
-  // lookback
+  // lookback, read over the sessions a local operator reads before the evaluated one (readOver; EXEC-ALERT-LINE-GAP open
+  // part a: gap's close in its unit sd is read over the N sessions before t, not on t alone)
   const reads = new Set(flows.flatMap(o => o.flowReads ?? FLOW_READS));
   const fromStart = flows.some(o => o.flowFromStart !== false) || operandReach(fn, args, 0, operands[0]?.kind) === null;
-  const priceSides = [...flows.flatMap(o => o.flowPriceSides ?? []), ...operands.filter(o => o.flowDepth === undefined), ...ownPriceReads(fn, args)];
+  const over = LOCAL.includes(fn) ? lookbackSessions(fn, args) : 0;
+  const priceSides = [...flows.flatMap(o => o.flowPriceSides ?? []), ...operands.filter(o => o.flowDepth === undefined), ...ownPriceReads(fn, args)].map(s => readOver(s, over));
   return { ...r, ...kind, flowDepth: depth, flowOwn: own, flowReads: FLOW_READS.filter(x => reads.has(x)), flowFromStart: fromStart, flowPriceSides: priceSides };
 }
 /** The transforms that read the close themselves, besides their operands (pct_distance, band_position, vs_index). */

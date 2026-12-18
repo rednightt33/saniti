@@ -47,7 +47,7 @@ import type { FlowContext, FlowOut } from '../../edge-bff/terminal/src/calc/flow
 import { SOURCES as SCREENER_SOURCES, registryProblems } from '../../edge-bff/screener/src/core/registry.ts';
 import { IMPLEMENTED_PATTERNS, IMPLEMENTED_TRANSFORMS } from '../../edge-bff/screener/src/core/transforms.ts';
 import { availabilityMap, validateTest } from '../../edge-bff/screener/src/core/validate.ts';
-import { seriesLookbackStarts } from '../../edge-bff/screener/src/core/evaluate.ts';
+import { lookbackSides, seriesLookbackStarts } from '../../edge-bff/screener/src/core/evaluate.ts';
 import type { ValidateContext } from '../../edge-bff/screener/src/core/validate.ts';
 
 /** The grammar's limits (the Screener's own dev values: SCREENER_CAP_BUDGET_MS 4500, SCREENER_WITHIN_MAX 130). */
@@ -406,11 +406,14 @@ function perBar(b: BoundCondition, full: (r: ResolvedSeries) => ArrayLike<number
     recursive output's effective window, UD55, in moving bars on this ticker's bars; else lookbackStart from the series'
     history class at its parameters, UD52, and its first value on this ticker; a Flow series its sessions, flowDepth;
     the whole history, 0), `extra` the test's within or window length; the earliest over every series computed on this
-    Calc. A remark never changes a result: the reach only decides which price distortions a trade is flagged with. */
-function noteReach(c: Calc, series: readonly ResolvedSeries[], full: (r: ResolvedSeries) => ArrayLike<number | null | undefined>, extra: number): void {
+    Calc and, for a local operator, over each series it reads over its sessions (evaluate.ts lookbackSides, as the
+    Screener's cell mark: gap in standard deviations over N sessions of a line reads the line N sessions further back;
+    EXEC-ALERT-LINE-GAP open part a; a bar field reads its bar and those sessions). A remark never changes a result: the
+    reach only decides which price distortions a trade is flagged with. */
+function noteReach(c: Calc, series: readonly ResolvedSeries[], full: (r: ResolvedSeries) => ArrayLike<number | null | undefined>, extra0: number): void {
   const n = c.n, reach = c.reach ??= Int32Array.from({ length: n }, (_, i) => i);
-  for (const r of series) {
-    const s = full(r);
+  for (const { r, extra } of series.flatMap(r0 => lookbackSides(r0, extra0))) {
+    const s = r.kind === 'price' ? [] : full(r);
     let first = -1;
     for (let i = 0; i < s.length; i++) { const v = s[i]; if (typeof v === 'number' && Number.isFinite(v)) { first = i; break } }
     const depth = readsFlow(r) ? (r as { flowDepth?: number | null }).flowDepth : undefined;
@@ -547,7 +550,7 @@ function pitSignal(c: Calc, test: Record<string, unknown>, field: string, cfield
         for (let i = a; i < n; i++) if (a < reach[i]) reach[i] = a;
       } else if (resolved) {
         const r0 = resolved;
-        noteReach(c, [r0], () => s, 0);
+        noteReach(c, [r0], x => x === r0 ? s : memoFull(c, x, f), 0);
         noteEntryFlow(c, [r0], () => s);
       }
     }
@@ -567,9 +570,14 @@ export function seriesOfRef(c: Calc, ref: unknown, field: string, limits: Gramma
   try { r = resolveSeries(ref as never, field, { capBudgetMs: limits.capBudgetMs, index, flow: flowBind(flow), catalog: METRICS_CATALOG }) }
   catch (e) { throw asValidation(e, field) }
   onResolved?.(r);
+  return memoFull(c, r, field);
+}
+/** A resolved series on this Calc, through its memo (the series a side reads, and an operand the lookback rule reads of
+    it: noteReach). */
+function memoFull(c: Calc, r: ResolvedSeries, field: string): ArrayLike<number | null | undefined> {
   let s = c.seriesMemo.get(r.key);
   if (!s) {
-    const tc = { ticker: c.meta.ticker ?? '', dates: [...(c.meta.dates ?? [])], bars: c.bars, calc: c, ...(flow ? { flow } : {}) };
+    const flow = tickerFlow(c), tc = { ticker: c.meta.ticker ?? '', dates: [...(c.meta.dates ?? [])], bars: c.bars, calc: c, ...(flow ? { flow } : {}) };
     try {
       s = r.full(tc as never) as ArrayLike<number | null>;
       s = pointInTime(c, r, s, () => r.full({ ...tc, flow: tickerFlow(c, true) } as never) as ArrayLike<number | null>);

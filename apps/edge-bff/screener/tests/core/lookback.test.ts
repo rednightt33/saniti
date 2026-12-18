@@ -105,6 +105,13 @@ const FORMS: [string, unknown, number][] = [
   ['EVENT volspike(20) within 7', { kind: 'event', within: W, signal: { pattern: { kind: 'pattern', type: 'volspike', params: { length: N, threshold: 1.5 } } } }, AT - W + 1 - N],
   ['EVENT new_high(close, 20) within 7', { kind: 'event', within: W, signal: { pattern: { kind: 'pattern', type: 'new_high', params: { of: 'close', length: N } } } }, AT - W + 1 - N],
   ['VALUE return_rank(20)', { kind: 'value', op: 'gt', value: -1, metric: { kind: 'xsection', metric: 'return_rank', params: { window: N } } }, AT - N],
+  // EXEC-ALERT-LINE-GAP open part a: gap reads its line at t in price and percent, and in standard deviations the line
+  // and the close over the N sessions before t as well (the line's window and N, never only the 2 sessions after the
+  // line's first value where its own first value is)
+  ['VALUE gap of SMA(20) in percent (the line\'s window)', { kind: 'value', op: 'ge', value: -1000, metric: { kind: 'transform', fn: 'gap', of: ind('I01', 'sma', { length: N }), args: { unit: 'pct' } } }, AT - N + 1],
+  ['VALUE gap of SMA(20) in price, the low (the line\'s window)', { kind: 'value', op: 'le', value: 1e9, metric: { kind: 'transform', fn: 'gap', of: ind('I01', 'sma', { length: N }), args: { unit: 'price', base: 'low' } } }, AT - N + 1],
+  ['VALUE gap of SMA(20) in std dev over 30 sessions (the line\'s window and the 30 sessions before t)', { kind: 'value', op: 'ge', value: -1000, metric: { kind: 'transform', fn: 'gap', of: ind('I01', 'sma', { length: N }), args: { unit: 'sd', length: 30 } } }, AT - 30 - N + 1],
+  ['VALUE gap of the Bollinger(20) upper band in std dev over 5, the high', { kind: 'value', op: 'ge', value: -1000, metric: { kind: 'transform', fn: 'gap', of: ind('I27', 'upper', { length: N }), args: { unit: 'sd', length: 5, base: 'high' } } }, AT - 5 - N + 1],
 ];
 
 describe('PRICE_BREAK_IN_LOOKBACK at the edge of each lookback', () => {
