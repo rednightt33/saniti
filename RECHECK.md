@@ -194,7 +194,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: ruang chart (menu dan tab tersembunyi, pin, logo) | `feature/refine17-rf30` | On the Terminal the left menu and the tab strip are hidden, revealed at the edges, pinned per browser; the TradingView logo in the chart in place of the footer | `b70631bb9`, `941e22600`, `3bd9f1df7` | branch |
 | Menu kiri: pita terpilih di kanan | `feature/refine17-rf29` | The left menu's selected ribbon at the menu's right edge | `f91d1ff10` | branch |
 
-## Menunggu uji ulang: 846 item
+## Menunggu uji ulang: 849 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -448,6 +448,9 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Radar: judul kolom salinan sejajar | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 | Menu kiri: pita terpilih di layar pendek | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 | Radar: kepala tabel tidak tembus | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Leaderboard: dialog Universe lega | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Broker P&L: dialog Universe nama utuh | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Universe: satu rancangan untuk dua halaman | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2535,11 +2538,29 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M950` | The Radar's stuck Candidates head let rows show through (UD468 A's first build) | `2ecaf39f0` | branch | M950 | 0 |
 
+### Leaderboard: dialog Universe lega (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M953` | The Leaderboard's Universe dialog cut its names and last rows and grew past the window | `87f72171f` | branch | M953 | 0 |
+
+### Broker P&L: dialog Universe nama utuh (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M954` | The Broker P&L Universe picker cut long names and its phone lists; scrollbars on the dividers | `87f72171f` | branch | M954 | 0 |
+
+### Universe: satu rancangan untuk dua halaman (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M955` | The Universe picker drawn two ways on the Leaderboard and Broker P&L | `87f72171f` | branch | M955 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 846 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 849 |
 | `fixed` | diuji ulang agen lain: beres | 294 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 14 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2549,7 +2570,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 6 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 168 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 51 |
-| **Total** | | **1506** |
+| **Total** | | **1509** |
 
 Dari 116 baris `open`, 47 punya baris pemilik di PLAN.md atau EXEC.md dan 69 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

@@ -39979,6 +39979,87 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M953",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Leaderboard: dialog Universe lega",
+   "run": "",
+   "finding_id": "M953",
+   "title": "The Leaderboard's Universe dialog cut its names and last rows and grew past the window",
+   "finding": "ERRORS M953 symptom (the user 2026-12-18: \"kamu liat scrollbar sampingnya ada 3\", \"terlalu dempet\"): three columns of about 169 px, names cut, each scrollbar 12 px from the next column, each last row cut, the dialog past a short window.",
+   "errors": [
+    "M953"
+   ],
+   "fix_commits": [
+    "87f72171f"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "leaderboard check.mjs UNI1, UNI2; vitest uni_picker tests",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Beta Leaderboard with the real lists at 1440, 1152, 390 px, light and dark, a short window: names whole, each list's last row whole, scrollbars inside their columns, the dialog inside the window, a tick keeps the scroll, search and No match.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M953; verification/refine17/round4-u.md",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M954",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Broker P&L: dialog Universe nama utuh",
+   "run": "",
+   "finding_id": "M954",
+   "title": "The Broker P&L Universe picker cut long names and its phone lists; scrollbars on the dividers",
+   "finding": "ERRORS M954 symptom: 32 long names cut with an ellipsis at 1440 and 1152 px, the phone lists 12 px into a row, each scrollbar against its divider.",
+   "errors": [
+    "M954"
+   ],
+   "fix_commits": [
+    "87f72171f"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "broker_pnl check.mjs UNI1, UNI2; vitest uni_picker test",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Beta Broker P&L (filter bar and the stock window's strip) with the real lists: as M953's check; a press on a list does not drag the picker.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M954; verification/refine17/round4-u.md",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M955",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Universe: satu rancangan untuk dua halaman",
+   "run": "",
+   "finding_id": "M955",
+   "title": "The Universe picker drawn two ways on the Leaderboard and Broker P&L",
+   "finding": "ERRORS M955 symptom: the same Sector / Industry / Index filter 560 px on the Leaderboard and 760 px on Broker P&L, with different heads, labels, notes and empty states.",
+   "errors": [
+    "M955"
+   ],
+   "fix_commits": [
+    "87f72171f"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "leaderboard tests/uni_picker_styles.test.mjs; both checks' UNI_RULE",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open both pickers side by side at 1440 px: one width, one column rule, the same heads and notes; each page keeps its own frame (UD477 asked).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M955; verification/refine17/round4-u.md",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

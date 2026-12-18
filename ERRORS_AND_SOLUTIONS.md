@@ -9455,6 +9455,48 @@ in its staleness check.
 - **Status:** fixed in `2ecaf39f0` on the branch, never deployed; tested by its author only.
 - **Lesson:** a cue on a part that covers others is painted, never a mask.
 
+### M953 — Leaderboard: the Universe dialog cut its names, its last rows and its room, and grew past the window (found 2026-12-18 by the user: "table perlu diperbaiki bagian leader board, yang terimpact.. kamu liat scrollbar sampingnya ada 3", "terlalu dempet"; fixed in `87f72171f` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** three columns of about 169 px, names cut ("Consumer Non-Cy…", "Real Estate Manag…"), each column's scrollbar 12 px
+  from the next column's ticks, each column's last row cut; measured on made-up data of the published size (12 sectors, 58
+  industries, 33 indexes): 74 names cut at 1440 px, the last row 10 px cut (6 px on a phone), the dialog 63 px past a 1152 x 650
+  window and 180 px past a phone; a search with no industry said "Industries are not in the published files yet".
+- **Verified cause:** `leaderboard/src/styles/leaderboard.css:327` (560 px), `:341-345` (three columns with a 12 px gap, one
+  300 px `max-height` box for title and rows, names `nowrap` with an ellipsis), `:348` (160 px on a phone); `src/dialogs.ts:19-25`
+  centred the dialog before the groups were drawn; `:94` one empty sentence for any empty list.
+- **Class:** KS-01, KS-03, KS-04, KS-21.
+- **Solution:** the shared picker body (M955); the dialog centred as drawn and kept in the window on a resize; "No match" for a
+  search. Tests: `leaderboard/tests/uni_picker.test.ts`, `uni_picker_styles.test.mjs`, look `check.mjs` UNI1, UNI2.
+- **Status:** fixed in `87f72171f` on the branch, not deployed; tested by its author only.
+- **Lesson:** a dialog is placed after its content is drawn; a list of names is tried with the longest real names at the
+  narrowest column.
+
+### M954 — Broker P&L: the Universe picker cut its long names and its phone lists, its scrollbars on the dividers (found 2026-12-18 by ROUND4-U checking the sibling of M953; fixed in `87f72171f` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** on the made-up meta at the published size: 32 names cut with "…" at 1440 and 1152 px, the phone lists 12 px into
+  a row, each scrollbar against its divider.
+- **Verified cause:** `broker_pnl/src/styles/broker_pnl.css:566` `.un-l` (`nowrap`, ellipsis), `:576` (132 px with 4 px padding
+  over 28 px rows), `:73` (the list's scrollbar at the section's edge).
+- **Class:** KS-01, KS-03. **Solution:** the shared body (M955); `view.ts` `PK_NO_DRAG` with `.ugp-list` (a press on a list does
+  not drag the picker). Tests: `broker_pnl/tests/uni_picker.test.ts`, look `check.mjs` UNI1, UNI2.
+- **Status:** fixed in `87f72171f` on the branch, not deployed; tested by its author only.
+- **Lesson:** a fixed list height in px is whole rows only for one row height; names that may wrap need the cut measured from
+  the rows.
+
+### M955 — The Universe picker drawn two ways on two pages (found 2026-12-18 by ROUND4-U; fixed in `87f72171f` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the same filter (Sector, Industry, Index) was 560 px on the Leaderboard and 760 px on Broker P&L, with different
+  heads, index labels, notes and empty states, and each page's own defects (M953, M954).
+- **Verified cause:** two copies of the markup and the style (`leaderboard/src/dialogs.ts:86-115` with `leaderboard.css:341-348`;
+  `broker_pnl/src/controls.ts:184-211` with `broker_pnl.css:559-576`).
+- **Class:** KS-23, KS-24.
+- **Solution:** `apps/edge-bff/shared/uni-picker.ts` and `.css`: one body (760 px, dividers, head rows with the count and "n
+  picked", the Index column's "Members as of" note, names whole on two lines where needed, whole rows of any height `wholeRows` /
+  `fitWhole`, the scrollbar inside its column `scrollbar-gutter:stable`, a tick that keeps the list's scroll, nodes and focus) drawn
+  by both pages with their own choices and frame; a vitest guards that no page styles the groups again.
+- **Status:** fixed in `87f72171f` on the branch, not deployed; tested by its author only.
+- **Lesson:** what two pages show alike lives in one module both import.
+
 ### M952 — Corporate Actions: a column border drag lagged (found 2026-12-18 by the user: "liat juga masalah corporate action ini, geser besarin/ kecilin kolom bit laggy"; fixed in `96ba835ba` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** dragging a column border of the Events table moves in jerks. Measured on the fixture with the CPU slowed 4 times
