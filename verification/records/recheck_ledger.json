@@ -39134,6 +39134,58 @@
    "step8_key": null
   },
   {
+   "key": "feature/i68-drawing-mockup-v1",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal I68: gambar pola",
+   "run": "",
+   "finding_id": "CP82",
+   "title": "I68 draws every pattern as mockup v1 with its recommended switches",
+   "finding": "Check (the user 2026-12-18: \"chart pattern masih kurang yang di terminal, tulisan target dll.. bandingkan dengan SS terlampir for every pattern\"; then \"Pakai rekomendasi\" for mockup v1 `verification/pattern_scan/mockup_i68_drawing_v1.html`): on the Terminal with I68, every one of the 36 types draws as its mockup v1 card: \"Potential\" and the name, no arrow; a \"Target\" label without its price at the end of a dotted measured move; no invalidation line; one colour per family; solid lines where the price drew them, dotted where projected (the neckline carried to the breakout, the leg from the last point to the breakout); two-line shapes from their first touches to the breakout or the apex; the sideways channel a square box; a base box reaching its breakout line (ERRORS M946); a reversal's lead-in leg; the hover card keeps Target and Invalidation with their prices; the Style label \"Target\" and a saved chart still loads.",
+   "errors": [],
+   "fix_commits": [
+    "fe7cd63b"
+   ],
+   "fix_note": "terminal/src/app/cpDraw.ts (new painter), src/lab/index.ts (CP_FAMILIES, drawings), chartpatterns/src/reversal.ts (anchor lead_in), pattern_scan/src/model.ts (shapeAnchors)",
+   "runs_on": "branch",
+   "author_test": "By its author only: chart_patterns_draw.test.ts (11 of 12 fail on the old code), chart_patterns_paint.test.ts, reversal.test.ts (4 of 8 fail on the old code), Terminal vitest 1,895, chartpatterns 87/87, pattern-worker 21/21, i68_settings_check 65/65, side-by-sides of 13 types against the mockup",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Terminal on the beta, I68 on a daily chart of a stock with patterns of several families: compare each family with its mockup v1 card (colour, labels, lines, area); hover shows both prices.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP82)",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M946",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart pattern: perbaikan",
+   "run": "",
+   "finding_id": "M946",
+   "title": "I68 drew the base of a Drop-Base-Rally or a Rally-Base-Drop as a strip of a few rupiah",
+   "finding": "ERRORS M946 symptom: on synthetic bars the Drop-Base-Rally's area spans 3,615 to 3,620 (5 rupiah) at the drop's low and its breakout line floats alone at 3,830; the Rally-Base-Drop's the same mirrored (a 35-rupiah strip at 6,555-6,590, the line at 6,020).",
+   "errors": [
+    "M946"
+   ],
+   "fix_commits": [
+    "fe7cd63b"
+   ],
+   "fix_note": "terminal/src/lab/index.ts: the base box from the leg's end to the breakout line",
+   "runs_on": "branch",
+   "author_test": "By its author only: chart_patterns_draw.test.ts base box [47,4640] (old code [47,4635]), the 36-type drawing test",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Terminal on the beta, I68 on a chart with a Drop-Base-Rally and a Rally-Base-Drop: the base box reaches its breakout line.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M946",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "feature/pattern-scan-search-all-columns",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: pencarian",

@@ -9386,7 +9386,7 @@ in its staleness check.
   author only.
 - **Lesson:** a test that needs "X before Y" makes Y start from X's own event, never from a timer.
 
-### M946 — I68: the base of a Drop-Base-Rally or a Rally-Base-Drop drawn as a strip of a few rupiah, its breakout line alone above it (found 2026-12-18 by the sub-agent comparing every I68 type with the user's reference pictures; open, the fix asked with the drawing proposals, CP82)
+### M946 — I68: the base of a Drop-Base-Rally or a Rally-Base-Drop drawn as a strip of a few rupiah, its breakout line alone above it (found 2026-12-18 by the sub-agent comparing every I68 type with the user's reference pictures; fixed on the branch in `fe7cd63b` with the drawing of CP82, not deployed)
 
 - **Symptom:** on synthetic bars (scratch pictures `i68cmp/pics/base_drop_base_rally.png`, `base_rally_base_drop.png`)
   the Drop-Base-Rally's area spans 3,615 to 3,620 (5 rupiah) at the drop's low and its breakout line floats alone at
@@ -9397,9 +9397,12 @@ in its staleness check.
   base's other side (`chartpatterns/src/base.ts:88-89`, `c.data.lvl = b.hi`), while `base_low` sits next to the leg's end,
   so the box has almost no height and does not reach the line.
 - **General class:** a drawing written for one form of a family and read on its siblings (KS-24).
-- **Solution:** not built: the box from the leg's end to the breakout line (the base the line was read against), with the
-  drawing proposals of CP82.
-- **Status:** open, asked 2026-12-18 (CP82).
+- **Solution:** the base box spans from the leg's end to the breakout line, the base the line was read against, for every
+  base type (`terminal/src/lab/index.ts`, CP82, `fe7cd63b`). The other places with the same mechanism: every family's
+  drawing is now built from one table per family and tested on all 36 types against the mockup's instances
+  (`terminal/tests/calc/chart_patterns_draw.test.ts`, `cp_instances.ts`).
+- **Status:** fixed on the branch in `fe7cd63b`, not deployed. Tested by its author only: the box test gives `[47,4640]`
+  on the fix and `[47,4635]` on the old code (ledger `errors/M946`).
 - **Lesson:** a family's drawing is checked on every type of the family, both directions, before it ships.
 
 ### M947 — Chart patterns: a pattern that ended before its breakout shows a target and an invalidation measured on the bar that ended it, that bar's low taken as its last low (found 2026-12-18 by the user, SSIA daily, a Potential Falling Wedge "Failed" with Target 2,128 +99.8% and Invalidation 1,335; open, asked as CP83)
