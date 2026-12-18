@@ -9375,9 +9375,10 @@ in its staleness check.
   the controls, the plot and its axis where the mockup draws them); the foot in the mockup's words; Add always "Add" (a side
   already drawn adds nothing, the list closes); the Add list 340 px, ten whole rows at the mockup's 1.45 line height, its
   note in the mockup's words; the side and EDGE pick lists sized and worded as the mockup's; the FA5 box's lines as the
-  mockup's and the box drawn at full length down to the browser window's foot (`boxPlace.ts` `foot`, `def.boxGrow`). Left:
-  the Add list's grey dash for a broker not on the chart, because the mockup's fixed per-broker colours contradict the
-  user's colour rule R4 (a broker takes a colour when a list first holds it): asked, UD453; the window's head frame (UD445).
+  mockup's and the box drawn at full length down to the browser window's foot (`boxPlace.ts` `foot`, `def.boxGrow`). Kept
+  with the user's decision: the Add list's grey dash for a broker not on the chart (UD453, the user 2026-12-18: "A keep
+  grey"; the mockup's fixed per-broker colours contradict the colour rule R4: a broker takes a colour when a list first
+  holds it). Open: the window's head frame (UD445).
   Checks: `look_check11.mjs` steps "UD452 FA6 as the mockup" and "UD452 FA5 box as the mockup" (1440 x 900 and 1366 x 768),
   the C1207-J01 and FA6 control-row rules read against the mockup's layout, `tests/data/box_place.test.ts`; the
   structure outline per row, the computed sizes of the lists' rows and the side-by-side pictures (scratchpad `p11/`).

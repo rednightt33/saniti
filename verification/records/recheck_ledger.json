@@ -39277,7 +39277,7 @@
    "area": "Jendela Broker inventory dan kotak FA5: 1:1 dengan mockup",
    "title": "The Broker inventory window and box still departed from the agreed FA5/FA6 mockups after M899",
    "finding": "ERRORS M923 symptom: at 1440 px the board choice was 28 px with four boards (mockup 24 px, Regular and All boards); the line under the controls and the chart inset 15-35 px (mockup edge to edge); the foot worded otherwise (\"lots\"/\"value\", \"the line's\", an extra sentence); the Add list grey dashes, \"Added\", a cut last row, 360 px; the Add and EDGE pick notes worded otherwise; the FA5 box with no line under its title row and one above its table head, and scrolling with Split on (mockup full length).",
-   "recheck_action": "Lay verification/broker_inventory_window/EDGE_mockup_broker_inventory_window_final.html and the FA5 mockup v2 beside the build at 1440 x 900 and 1366 x 768 row by row (every text, box and divider), open every list in both, and read the foot and notes word for word; the Add list's grey dash is the open UD453.",
+   "recheck_action": "Lay verification/broker_inventory_window/EDGE_mockup_broker_inventory_window_final.html and the FA5 mockup v2 beside the build at 1440 x 900 and 1366 x 768 row by row (every text, box and divider), open every list in both, and read the foot and notes word for word; the Add list's grey dash for a broker not on the chart is kept by the user's decision (UD453 A), not a difference to report.",
    "author_test": "look_check11 PASS (UD452 FA6 and FA5 steps), Terminal vitest 1817, the mockup's interactions 23 of 25 (2 script errors)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M923; scratchpad p11 side-by-side pictures"
   },
