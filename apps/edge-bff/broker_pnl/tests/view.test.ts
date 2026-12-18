@@ -52,7 +52,7 @@ describe('the floating ticker picker', () => {
     const el = (...inside: string[]) => ({ closest: (s: string) => (s.split(',').some(k => inside.includes(k)) ? {} : null) });
     expect(pkHandle(el('.pk-hd'))).toBe(true);
     expect(pkHandle(el('.pk-f'))).toBe(true);
-    for (const k of ['input', 'button', 'label', '.pk-list', '.pk-sec', '.pk-r', '.pk-o']) expect(pkHandle(el(k)), k).toBe(false);
+    for (const k of ['input', 'button', 'label', '.pk-list', '.pk-sec', '.pk-r', '.pk-o', '.ugp-list']) expect(pkHandle(el(k)), k).toBe(false);
     expect(pkHandle(null)).toBe(false);
     expect(PK_NO_DRAG.split(',')).toContain('input');
   });
