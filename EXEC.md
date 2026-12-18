@@ -22062,3 +22062,15 @@ life global).
 - UD239: go untuk membangun fase 0 dan fase 1 di cabang (deploy beta tiap fase dengan konfirmasi terpisah).
 - UD240: chart utama selalu chart 1, atau chart lain bisa dijadikan utama (misalnya klik kanan "Make main").
 - UD241 (pemicu: sebelum fase 2): batas chart per plan di situs live.
+
+## EXEC-EDGE-LOGO — logo EDGE baru: favicon dan logo di header (go user 2026-12-18)
+
+- **Kata user (2026-12-18):** "Coba boleh lihat favicon logo Edge kita, kirim ke saya dalam bentuk PNG. Kita mau refine
+  logonya. Boleh kamu propose, itu kan huruf E-nya tajam semua. Boleh mungkin kasih 10 opsi yang proper." Dari 10 opsi
+  bentuk: "8 OK" (huruf E lembut di kotak bersudut bulat), lalu 10 opsi gradien: "no 7 ya" (slate dingin), lalu "kash
+  yang versi grafit juga" (dikirim sebagai file saja) dan "Favicon and header".
+- **Dibangun (`11692174`, session branch):** `static/favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` (180 px,
+  persegi penuh: ponsel membulatkan sudutnya sendiri) dan `.brand-mark` di bilah atas dan bilah samping shell serta
+  bilah samping Radar memakai gambar yang sama; tautan ikon `?v=20261218`. Logo kartu bersama (`edge-logo.svg`,
+  ekspor PNG/PDF) tidak berubah.
+- **Status:** di session branch; ke beta hanya dengan konfirmasi deploy user. RECHECK `feature/logo-20261218` (to_check).

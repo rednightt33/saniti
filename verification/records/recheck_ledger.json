@@ -25180,7 +25180,7 @@
   },
   {
    "key": "feature/logo-20261218",
-   "execution": "EDGE logo 2026-12-18",
+   "execution": "EXEC-EDGE-LOGO",
    "area": "Logo EDGE baru: favicon dan logo di header",
    "run": "",
    "finding_id": "logo-20261218",
