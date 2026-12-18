@@ -7,11 +7,18 @@
                                         the page posts again)
      GET  /stored?timeframes=&profile=  CP56: the stored results as they are (the page shows them when it opens); state
                                         "none" when none is stored
-     GET  /bars?ticker=&tf=             one stock's bars for the chart
      /api/terminal/v1/reference/logos, /logo/<T>   the Terminal's issuer logos (shared/issuer-logos.ts)
+   The chart's candles (CP70 B, the user 2026-12-18: "B"): no longer the worker's /bars (which waited for a sleeping worker)
+   but the stock's published files through terminal-api, the path the Terminal reads: POST /api/terminal/v1/bundle
+   {ticker, datasets: ['price'], packs: true} for 1D (the daily rows), {ticker, datasets: [], packs: true, timeframe} for 15m,
+   1h and 4h (the intraday parts, keyed by their open time with the answer's utc_offset_seconds); each file read by its
+   content (shared/reference-file.ts: the browser's file cache, checked against the announced sha256 and size) and decoded
+   by the Terminal's own code (shared/price-rows.ts). A dataset the plan does not hold answers locked: its message.
    A refusal keeps edge-bff's {error: {code, field, message}}: the page shows its message, which names the fix. */
 import { accessText, edge, isAccessRefusal, readError } from '../../shared/edge-session.ts';
 import { issuerLogoSrc, readIssuerLogos } from '../../shared/issuer-logos.ts';
+import { barRows, priceRows, type PriceRow } from '../../shared/price-rows.ts';
+import { readReferenceBytes, refCache, referenceJson, type RefAnswer, type RefCache } from '../../shared/reference-file.ts';
 import { warmDelay } from '../../shared/warming.ts';
 import type { Bars, PatternScanApi, Profile, ScanAnswer, Tf } from './types.ts';
 
@@ -49,12 +56,59 @@ async function post<T>(url: string, body: unknown): Promise<T> {
 }
 const enc = encodeURIComponent;
 
+/* ---------- CP70 B: the candles from the stock's published files (the Terminal's path) ---------- */
+export const TERMINAL = '/api/terminal/v1';
+/** the window the chart draws, the pattern-worker's (apps/pattern-worker/src/patterns.ts CHART_BARS): about a year */
+export const CHART_BARS: Record<Tf, number> = { '1D': 250, '4h': 500, '1h': 1500, '15m': 1500 };
+/** a pattern that starts before the window: the window reaches back to FROM_PAD bars before its start, at most three windows */
+const FROM_PAD = 10;
+/** the newest window of rows; from FROM_PAD bars before `from` (a pattern's start) when that is earlier, at most three windows
+    (the worker's rule, so the chart shows what it showed) */
+export function windowRows<T extends { d: string }>(rows: T[], tf: Tf, from: string | null = null): T[] {
+  const n = rows.length; let a = Math.max(0, n - CHART_BARS[tf]);
+  if (from) { let i = 0; while (i < n && rows[i].d < from) i++; a = Math.max(0, n - 3 * CHART_BARS[tf], Math.min(a, i - FROM_PAD)) }
+  return rows.slice(a);
+}
+/** a file's key as the rows of a pattern write it: a date, or 'YYYY-MM-DD HH:MM' WIB (the files' 'YYYY-MM-DDTHH:MM') */
+export const rowKeyOf = (d: string) => (d.length > 10 ? d.slice(0, 10) + ' ' + d.slice(11, 16) : d);
+/** the rows (oldest first) as the chart's bars, `held` the bars the data holds */
+export function barsOf(ticker: string, tf: Tf, rows: PriceRow[], from: string | null): Bars {
+  const keyed = rows.map(r => ({ ...r, d: rowKeyOf(r.d) })), w = windowRows(keyed, tf, from);
+  return { ticker, tf, t: w.map(r => r.d), o: w.map(r => r.o), h: w.map(r => r.h), l: w.map(r => r.l), c: w.map(r => r.c), v: w.map(r => r.v), held: keyed.length };
+}
+const LOCK_NAME: Record<string, string> = { 'terminal.dataset:intraday': 'Intraday charts', 'terminal.dataset:price': 'Price data', 'terminal.history_days': 'The history these candles need' };
+/** a dataset the plan does not hold: the shell's words for it (static/edge-labels.js locked, as the Terminal's lock box) */
+export function lockedText(capability: string | undefined, tf: Tf): string {
+  let L: any = null;
+  try { L = (parent as any)?.EdgeLabels?.locked } catch { L = null }
+  const name = (L?.features?.[capability || ''] as string) || LOCK_NAME[capability || ''] || 'This data';
+  const title = (typeof L?.upgradeTitle === 'string' ? L.upgradeTitle : '{name} is not in your plan').replace('{name}', name);
+  return `${title}. ` + (tf === '1D' ? 'Your EDGE plan does not include this yet.' : `The ${tf} candles need it; choose 1D in Candles to see the pattern on daily candles.`);
+}
+const READ_FAILED = 'The bars could not be read. Try again in a minute.';
+const CHECK_FAILED = 'A data file did not match its published checksum; reload the page.';
+let files: RefCache | null = null;
+/** one stock's candles of `tf` from its published files; `read` reads one announced file's bytes (a test passes its own) */
+export async function bundleBars(ticker: string, tf: Tf, from: string | null = null,
+  read: (a: RefAnswer) => Promise<Uint8Array> = a => readReferenceBytes(a, files ||= refCache())): Promise<Bars> {
+  const intraday = tf !== '1D';
+  const a = await post<any>(`${TERMINAL}/bundle`, intraday ? { ticker, datasets: [], packs: true, timeframe: tf } : { ticker, datasets: ['price'], packs: true });
+  const ds = a?.datasets?.[intraday ? 'intraday' : 'price'];
+  if (ds?.locked === true) throw new PatternScanError('LOCKED', lockedText(ds.capability, tf), 403);
+  const list: RefAnswer[] = Array.isArray(ds?.files) ? ds.files.filter((f: any) => f && typeof f.url === 'string').map((f: any) => ({ url: f.url, sha256: f.sha256 ?? null, bytes: f.bytes ?? null })) : [];
+  let docs: any[];
+  try { docs = await Promise.all(list.map(f => read(f).then(referenceJson))) }
+  catch (e) { throw new PatternScanError('DATA_UNAVAILABLE', /announced bytes/.test(String((e as Error)?.message)) ? CHECK_FAILED : READ_FAILED, 0) }
+  const rows = intraday ? barRows(docs, Number(ds?.utc_offset_seconds) || 0) : priceRows(docs);
+  return barsOf(ticker, tf, rows, from);
+}
+
 export const live: PatternScanApi = {
   scan: (timeframes: Tf[], profile: Profile) => post<ScanAnswer>(`${BASE}/scan`, { timeframes, profile }),
   poll: (key: string) => get<ScanAnswer>(`${BASE}/scan/${enc(key)}`),
   stored: (timeframes: Tf[], profile: Profile) => get<ScanAnswer | { state: 'none' }>(`${BASE}/stored?timeframes=${enc(timeframes.join(','))}&profile=${enc(profile)}`)
     .then(a => (a && a.state === 'done' ? a.result : null)),
-  bars: (ticker: string, tf: Tf, from?: string | null) => get<Bars>(`${BASE}/bars?ticker=${enc(ticker)}&tf=${enc(tf)}${from ? `&from=${enc(from)}` : ''}`),
+  bars: (ticker: string, tf: Tf, from?: string | null) => bundleBars(ticker, tf, from ?? null),
   // the Terminal's issuer logos: the Watchlist's list and images (shared/issuer-logos.ts); a viewer without them sees
   // monograms (the reference answers a presigned URL on the bucket: the page's policy is the Watchlist's, app/main.py)
   logos: () => readIssuerLogos(() => get<{ url: string; sha256: string | null }>('/api/terminal/v1/reference/logos')).catch(() => ({})),
@@ -82,8 +136,8 @@ export async function warmRead<T>(read: () => Promise<T>, sleep: (ms: number) =>
   }
 }
 
-/** the bars of one stock on one timeframe, read once per page (a failed read is asked again next time); a worker still
-    starting (asleep when the page opened) is waited for */
+/** the bars of one stock on one timeframe, read once per page (a failed read is asked again next time); a service still
+    starting (503 WARMING or SCREENER_NOT_READY) is waited for */
 export function cachedBars(api: PatternScanApi, sleep: (ms: number) => Promise<void> = pause): (ticker: string, tf: Tf, from?: string | null) => Promise<Bars> {
   const kept = new Map<string, Promise<Bars>>();
   return (ticker, tf, from = null) => {

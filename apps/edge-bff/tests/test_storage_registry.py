@@ -171,7 +171,8 @@ CAP = re.compile(r"\{ key:'((?:[^'\\]|\\.)*)', match:'exact', area:'local', kind
 SYNCED = {'edge-model-choice', 'ml.symbol', 'ml.tf', 'ml.fi.metric', 'ml.chart.style', 'ml.chart.mode', 'ml.vol.on',
           'ml.vol.removed', 'ml.ind.v1', 'ml.ind.filters', 'ml.ind.favs', 'ml.legend.hidden', 'ml.events.v1',
           'ml.flow.filters', 'ml.flow.cum', 'ml.assets.v1', 'ml.my', 'scr.last', 'scr.extraCols', 'edge.watchlist.view',
-          'ml.session.lines'}   # EXEC-TERMINAL-SESSION-TOGGLE (UD49, 2026-11-24): kept with the layout, like ml.chart.style
+          'ml.session.lines',   # EXEC-TERMINAL-SESSION-TOGGLE (UD49, 2026-11-24): kept with the layout, like ml.chart.style
+          'edge.chart_patterns.poles'}   # EXEC-CHART-PATTERNS PS-R2 (CP62 2B, 2026-12-18): kept per account, with "Reset to EDGE target"
 
 
 def test_every_user_key_is_sync_or_cache():

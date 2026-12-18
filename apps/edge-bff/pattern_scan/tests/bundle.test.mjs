@@ -13,10 +13,11 @@ describe.skipIf(!existsSync(dir))('the production bundle', () => {
     expect(t).not.toMatch(/storageapi\.dev|X-Amz-|fonts\.googleapis|https?:\/\/(?!www\.w3\.org)/);
     expect(t).not.toMatch(/20\d\d-\d\d-\d\d/);                                         // no date of its own: the data's
   });
-  it('reads edge-bff\'s Pattern Scan routes and the Terminal\'s logos', () => {
+  it('reads edge-bff\'s Pattern Scan routes, the candles from the published files (CP70 B) and the Terminal\'s logos', () => {
     const t = js();
     expect(t).toContain('/api/pattern-scan/v1');
-    for (const r of ['/scan', '/bars?ticker=']) expect(t).toContain(r);
+    expect(t).toContain('/scan'); expect(t).not.toContain('/bars?ticker=');
+    expect(t).toContain('/api/terminal/v1'); expect(t).toContain('/bundle');
     expect(t).toContain('/api/terminal/v1/logo/'); expect(t).toContain('/api/terminal/v1/reference/logos');
   });
   it('keeps the decisions: Potential names, no score, the shell\'s Terminal and theme', () => {

@@ -163,10 +163,10 @@ function resetButton(host: Host, label: string): HTMLButtonElement {
 }
 /** `above` (UD188, CHART_INTERACTIONS.md): a plot whose top right corner holds a label (a quadrant's name) has the button
     in the band above the plot, its right edge on the plot's, never over the label */
-function placeReset(host: Host, svg: SVGSVGElement | null, p: Plot, b: HTMLButtonElement, above = false) {
+function placeReset(host: Host, svg: SVGSVGElement | null, p: Plot, b: HTMLButtonElement | null, above = false) {
   const pb = [p.L, p.R, p.T, p.B].map(v => +v.toFixed(1)).join(',');
   if (host.dataset.plot !== pb) host.dataset.plot = pb;      // the plot box in the svg's px (the browser checks read it); written when it changes (SMOOTH-SCATTER-PERF)
-  if (!svg || b.hidden) return;
+  if (!svg || !b || b.hidden) return;
   /* while the view moves (a glide, a drag) the boxes stay where they are: the place is read once (reading it each frame forced
      a layout per frame; SMOOTH-SCATTER-PERF) */
   const key = `${pb}|${above}`, bb = b as HTMLButtonElement & { __at?: { svg: SVGSVGElement; key: string } };
@@ -502,6 +502,10 @@ export interface DateBind {
       widest span (clampOpenRight). Off by default: every other chart keeps its dates inside F */
   openRight?: { last: number; keep?: number };
   reset: string;
+  /** EXEC-CHART-PATTERNS PS-R4 (CP64, the user 2026-12-18: "Pattern Scan saja"): false draws no reset control (`reset`
+      is then unused); the chart offers the reset elsewhere (Pattern Scan: its right-click menu, Alt+R, 0) and calls
+      zoomReset(host), which does what the control's click does. Every other chart keeps its control (the default) */
+  resetControl?: boolean;
   /** false: the plot never pans or zooms by gesture (a static example); the crosshair stays */
   gestures?: boolean;
   /** the default view of the axes (a double-click on an axis gives it back); F is then the limits an axis may be stretched to */
@@ -515,7 +519,7 @@ export interface DateBind {
 }
 /** binds the gestures of a date chart to its box (once per drawing of the card; the drawing may come later) */
 export function dateZoom(host: Host, o: DateBind) {
-  const rs = resetButton(host, o.reset);
+  const rs = o.resetControl === false ? null : resetButton(host, o.reset);
   const V = () => o.view();
   const zone = (mx: number, my: number) => {
     const v = V(); if (!v) return null;
@@ -543,7 +547,7 @@ export function dateZoom(host: Host, o: DateBind) {
      stretched wider than its data is not the default: Reset shows and the plot pans) */
   const full = () => { const v = V(); return !v || (o.home ? isFullDate(v.z, v.F) : AXES.every(a => g0(v.F, a) === undefined || (Math.abs((g0(v.z, a) as number) - (g0(v.F, a) as number)) < 1e-9 && Math.abs((g1(v.z, a) as number) - (g1(v.F, a) as number)) < 1e-9))) };
   const atDefault = () => (o.atDefault ? o.atDefault() : full());
-  const sync = () => { hideOf(rs, atDefault()); placeReset(host, o.svg(), o.plot(), rs, o.resetAbove) };
+  const sync = () => { if (rs) hideOf(rs, atDefault()); placeReset(host, o.svg(), o.plot(), rs, o.resetAbove) };
   const upd = () => { o.paint(); sync(); o.commit?.() };
   /* C15: the window glides to a zoom, a box, a reset or a double-click, and a throw glides on (one glide per host, across
      redrawings; a new window object, e.g. new data, stops the old glide) */
@@ -644,15 +648,19 @@ export function dateZoom(host: Host, o: DateBind) {
   host.onpointerup = end; host.onpointercancel = end; host.onlostpointercapture = () => end();
   host.ondblclick = e => { const sv = o.svg(), v = V(); if (!sv || !v) return; const zn = zone(...at(sv, e)); const Hm = o.home ? o.home() : v.F;
     if (zn && zn !== 'plot') { const w = base() as DWin; set(zn as Ax, g0(Hm, zn as Ax) as number, g1(Hm, zn as Ax) as number, w); glideTo(host, w as unknown as Wd) } };
-  rs.onclick = e => { e.stopPropagation(); const v = V(); if (!v) return;
+  const resetNow = () => { const v = V(); if (!v) return;
     if (o.toDefault) { glideStop(host); const h = o.toDefault(); if (!h) return;
       // a window returned: Reset glides there (C15), each axis kept inside its limits
       const w = { ...v.z }; AXES.forEach(a => { if (g0(v.F, a) !== undefined && g0(h, a) !== undefined) set(a, g0(h, a) as number, g1(h, a) as number, w) }); glideTo(host, w as unknown as Wd); return }
     const w = { ...v.z }; AXES.forEach(a => { if (g0(v.F, a) !== undefined) set(a, g0(v.F, a) as number, g1(v.F, a) as number, w) }); glideTo(host, w as unknown as Wd) };
+  if (rs) rs.onclick = e => { e.stopPropagation(); resetNow() };
+  (host as any).__zoomReset = resetNow;
   sync();
 }
 /** after a chart drew itself outside a gesture (its first drawing, a highlight), the Reset button follows the window */
 export const zoomSync = (host: HTMLElement) => (host as any).__zoomSync?.();
+/** what the reset control's click does (C5, gliding back, C15), for a chart that offers it elsewhere (`resetControl: false`) */
+export const zoomReset = (host: HTMLElement) => (host as any).__zoomReset?.();
 
 /* ===================== C3: the thin scrollbar under a date axis ===================== */
 /** CHART_INTERACTIONS.md C3 (EXEC-IR-TIDY, the user 2026-12-11: "kasih scroll barnya tipis saja"): where the view sits in

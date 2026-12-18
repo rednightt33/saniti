@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=376ac414116d1e675b9e23828c343c26cd5c9695263ef78d68e05ee8edae83de by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=c515b49f5a180563e70e9ea7f3f15ea847238e2516472d79c0b2bbf10ac78f9d by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -153,7 +153,10 @@ var EdgeSession = (() => {
     { key: "edge.broker_pnl.scatter", match: "exact", area: "local", kind: "browser", where: "Broker P&L", what: "Depth vs size: the Top 30, Top 100 or All stocks drawn in full (UD130)" },
     { key: "edge.broker_pnl.search_group", match: "exact", area: "local", kind: "browser", where: "Broker P&L", what: "the ticker search grouped by sector or not" },
     // the Corporate Actions (corp_actions/src)
-    { key: "edge.corp_actions.history", match: "exact", area: "local", kind: "browser", where: "Corporate Actions", what: "the History panel folded to its rail (EXEC-REFINE-17DEC RF18)" }
+    { key: "edge.corp_actions.history", match: "exact", area: "local", kind: "browser", where: "Corporate Actions", what: "the History panel folded to its rail (EXEC-REFINE-17DEC RF18)" },
+    // EXEC-CHART-PATTERNS PS-R2 (CP62 2B): a lab tab's page; its capability stays out of the public shell copy
+    // (shared/build-shell.mjs leaves a lab tab's cap out of static/edge-session.js; catalog/storage_sync.json keeps it)
+    { key: "edge.chart_patterns.poles", match: "exact", area: "local", kind: "user", sync: true, where: "a lab tab's page", what: "the pole starts set on chart patterns, for the targets they give" }
   ]);
   function classify(key, area = "local") {
     let best = null;

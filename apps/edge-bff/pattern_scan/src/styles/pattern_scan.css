@@ -51,6 +51,9 @@ body{background:var(--bg);color:var(--text);margin:0}
 /* the top row, of a fixed height so the table shows without scrolling the page: the chart | patterns × timeframe */
 .top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:var(--s-8);margin-bottom:var(--s-8);align-items:stretch;height:476px}
 .top>.pn{height:100%}
+/* PS-R6: the chart's card changes inside as a row is drawn (its figures, marks and steps wrap to one line or two): no node in it
+   anchors the page's scroll, so the arrow keys in the table never move the page (the browser's scroll anchoring moved it) */
+.top{overflow-anchor:none}
 .lgw{display:flex;gap:4px 14px;flex-wrap:wrap;align-items:center;padding:0 12px;font-size:12px;color:var(--text-2)}
 .lgw .xlg{margin:0}
 .lgw .xlg-i:hover{background:none;color:var(--text)}   /* C16: the hovered item only darkens its text */
@@ -61,8 +64,30 @@ body{background:var(--bg);color:var(--text);margin:0}
 #cvw{flex:1;min-height:0;position:relative;cursor:crosshair;touch-action:pan-y}
 #cvw>svg{position:absolute;inset:0;display:block;user-select:none}
 #cvw:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
-.zrs{position:absolute;z-index:4;height:22px;padding:0 var(--s-4);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);color:var(--text);font:var(--fw-medium) 11.5px/20px var(--sans);cursor:pointer;box-shadow:var(--shadow-sm)}
-.zrs:hover{background:var(--hover)}.zrs:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}.zrs[hidden]{display:none}
+#cvw{-webkit-touch-callout:none}
+/* PS-R4 (CP64, the user 2026-12-18: "Pattern Scan saja"): no Reset zoom button; the chart's menu (right-click, a press held,
+   the ContextMenu key) drawn as the Terminal's (terminal/src/styles/terminal.css .dr-menu.ctx, .dr-mi; mockup v9 .ctxm),
+   fixed on the page */
+.dr-menu.ctx{position:fixed;z-index:var(--z-pop);width:256px;box-sizing:border-box;padding:6px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px color-mix(in srgb,var(--gray-900) 12%,transparent);display:flex;flex-direction:column;gap:2px;outline:none;cursor:default}
+.dr-mi{display:flex;align-items:center;gap:10px;width:100%;height:40px;padding:0 8px;border:0;border-radius:6px;background:none;box-shadow:none;font:500 13px var(--sans);color:var(--text);text-align:left;cursor:pointer}
+.dr-mi svg{flex:0 0 auto;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.dr-mi:hover,.dr-mi:focus-visible{background:var(--hover);box-shadow:none}
+.dr-mi:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
+.dr-mi[disabled]{opacity:.4;cursor:not-allowed}.dr-mi[disabled]:hover{background:none}
+.dr-mi kbd{margin-left:auto;font:500 12px var(--sans);color:var(--text-3);background:none;border:0;padding:0}
+.dr-mi .v{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--text-3)}
+/* PS-R5: the candles' timeframe at the right of the legend's row (the pattern's own marked with a dot) and its note; PS-R2: the
+   pole's start as a handle (a ring under the pointer and while dragged) and the chip while it is dragged */
+.lgrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding-right:16px}.lgrow .lgw{flex:1 1 auto}.lgrow .ctfw{margin-left:auto}
+.ctfw{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto}
+.ctfw .seg button{cursor:pointer}
+.ctfw .seg button .own{display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;margin:0 5px 1px 0;vertical-align:middle;opacity:.55}
+.cnote{padding:4px 16px 0;font-size:12px;color:var(--text-3)}
+#cvw .ph0{cursor:grab}#cvw .ph0 .ring{opacity:0;transition:opacity .12s}#cvw .ph0:hover .ring,#cvw .ph0.on .ring{opacity:1}
+#cvw.dragp,#cvw.dragp *{cursor:grabbing!important}
+#cvw .chip rect{fill:var(--gray-900)}#cvw .chip text{fill:var(--gray-50);font-size:10.5px;font-weight:600;font-variant-numeric:tabular-nums}
+:root.dark #cvw .chip rect,:root[data-theme="dark"] #cvw .chip rect{fill:var(--gray-200)}
+:root.dark #cvw .chip text,:root[data-theme="dark"] #cvw .chip text{fill:var(--gray-900)}
 .cmsg{position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center;color:var(--text-3);font-size:12.5px}
 .ax{font-size:10.5px;fill:var(--text-3);font-variant-numeric:tabular-nums}
 .grid{stroke:var(--chart-grid)}.axl{stroke:var(--chart-base)}
@@ -135,7 +160,7 @@ table.pmx tr.fr th.l .fc{color:var(--text-3);font-weight:400;margin-left:4px;fon
 table.pmx tr.sub th.l{padding-left:22px;color:var(--text-2);font-weight:400;cursor:pointer}
 table.pmx tr.sub th.l.on{color:var(--text);font-weight:600}
 table.pmx th[tabindex]:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
-@media (prefers-reduced-motion:reduce){table.pmx tr.fr th.l .cv{transition:none}#cvw .ser{transition:none}}
+@media (prefers-reduced-motion:reduce){table.pmx tr.fr th.l .cv{transition:none}#cvw .ser{transition:none}#cvw .ph0 .ring{transition:none}}
 
 /* the table: whole rows (T2), equal gaps (T1), sortable heads (T9) */
 .tw{overflow:auto;position:relative}

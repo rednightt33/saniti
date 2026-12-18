@@ -1,4 +1,5 @@
-/* EXEC-CHART-PATTERNS F3: Patterns × timeframe (mockup v8, the heatmap option the user chose): the 7 families, each opened
+/* EXEC-CHART-PATTERNS F3: Patterns × timeframe (mockup v8, the heatmap option the user chose; four timeframes since mockup v9,
+   PS-R3: 15m, 1h, 4h, 1D; PS-R9: a count filters the table, app.ts hooks.pick): the 7 families, each opened
    to its shapes by a click or "Expand all", every timeframe with its up and its down count as tiles (UI_TABLES_LAYOUT T10);
    its head as Broker P&L's "Price to" group (a line on top, a line under each timeframe over its two columns, a line under
    the head); sortable by its heads (T9, several keys, shared/table-sort.ts); whole rows in its own scroll (T2,
@@ -97,7 +98,9 @@ export function makeHeat(box: HTMLElement, table: HTMLTableElement, sortHint: HT
   });
   sortHint.addEventListener('click', e => { if ((e.target as Element).closest('[data-mclr]')) { H.keys = []; draw() } });
   allBtn.addEventListener('click', () => { if (H.open.size === FAMS.length) H.open.clear(); else FAMS.forEach((_, f) => H.open.add(f)); draw() });
-  if (typeof ResizeObserver !== 'undefined') { let h0 = 0; new ResizeObserver(() => { const h = box.parentElement?.clientHeight || 0; if (h !== h0) { h0 = h; fit() } }).observe(box.parentElement as HTMLElement) }
+  /* the room changes with the panel, and with the filters' row above the list when it wraps to a second line (a narrower
+     panel; 15m's button since PS-R3): either fits the rows again */
+  if (typeof ResizeObserver !== 'undefined') { let h0 = 0, b0 = 0; const ro = new ResizeObserver(() => { const h = box.parentElement?.clientHeight || 0, b = box.clientHeight; if (h !== h0 || b !== b0) { h0 = h; b0 = b; fit() } }); ro.observe(box.parentElement as HTMLElement); ro.observe(box) }
   return {
     state: H,
     /** the rows the other filters keep (every timeframe, pattern and direction), the timeframes of the last screen, the
