@@ -113,17 +113,24 @@ export function step(alertId: string, trigger: Trigger, e: Evaluated, state: Ale
     if (live && e.signal[last] && trigger !== 'bar_close') fire(last, {}, trigger === 'minute' ? `${alertId}:${e.keys[last]}:${minuteOf(now)}` : undefined);
     return { firings, state: s };
   }
-  // closed bars after `seen`, in order
-  for (let i = 0; i <= newestClosed && !done; i++) {
+  // closed bars after `seen`: the ones that hold, then which of them fire (ERRORS E2-02, the re-check of 2026-12-18): after a
+  // long gap the firings that reach the person (closed within the hour) come first and the log-only ones (older) fill
+  // what is left of MAX_FIRINGS, newest first, so a real hit is never crowded out by the catch-up; a "once only" alert
+  // records at most its newest log-only bar, then fires its first real hit
+  const cand: { i: number; old: boolean; late: boolean }[] = [];
+  for (let i = 0; i <= newestClosed; i++) {
     const key = e.keys[i];
     if (key <= s.seen) continue;
-    s.seen = key;
-    const closed = e.closeMs[i] as number, age = now - closed;
+    const age = now - (e.closeMs[i] as number);
     if (age > CATCH_UP_MS || !e.signal[i]) continue;
     if (trigger !== 'bar_close' && s.fired === key) continue;     // fired while it was forming
-    fire(i, { late: age > LATE_MS, ...(age > LOG_ONLY_MS ? { log_only: true } : {}) },
-      trigger === 'minute' ? `${alertId}:${key}:close` : undefined);
+    cand.push({ i, old: age > LOG_ONLY_MS, late: age > LATE_MS });
   }
+  if (newestClosed >= 0 && e.keys[newestClosed] > s.seen) s.seen = e.keys[newestClosed];
+  const real = cand.filter(c => !c.old), old = cand.filter(c => c.old);
+  const chosen = trigger === 'once' ? [...old.slice(-1), ...real.slice(0, 1)]
+    : [...old.slice(Math.max(0, old.length - Math.max(0, MAX_FIRINGS - real.length))), ...real.slice(-MAX_FIRINGS)];
+  for (const c of chosen) fire(c.i, { late: c.late, ...(c.old ? { log_only: true } : {}) }, trigger === 'minute' ? `${alertId}:${e.keys[c.i]}:close` : undefined);
   // the live bar
   if (live && !done && trigger !== 'bar_close' && e.signal[last]) {
     const key = e.keys[last];

@@ -7,6 +7,10 @@
    Ported line for line; closure values the reference reassigns are read from ctx. */
 import { floatAt } from '../ui/floatPlace';
 import { confirmBox } from '../ui/dialogs';
+import { hasAlertKind } from './alertModel';
+/* ERRORS E2-03 (the re-check of 2026-12-18): "Add alert on …" only on an indicator with an output an alert can read (its kinds
+   in shared/alert-output-kinds.json): Loaders (FL51, FL52) and the lab Chart Patterns (I68) have none */
+const alertable = (inst: any) => !!(inst.def.reg || inst.def.flow) && hasAlertKind(inst.def.reg?.id ?? inst.def.flowId ?? inst.def.id, !!inst.def.flow);
 import { A_MARK } from './autoMark';
 import { DEFAULTS, DRAWINGS, F, isN } from '../calc/indicators';
 import { initFlowIndicators } from './flowIndicators';
@@ -600,7 +604,7 @@ export function initIndicators(ctx: Ctx) {
     const m = rowMenu; m.innerHTML = '';
     const item = (icon: string, label: string, run: () => void) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'dr-mi'; b.setAttribute('role', 'menuitem');
       b.innerHTML = icon + '<span></span>'; (b.lastChild as HTMLElement).textContent = label; b.onclick = () => { closeRowMenu(); run() }; m.appendChild(b) };
-    if(Ind.addAlert && (inst.def.reg || inst.def.flow)) {
+    if(Ind.addAlert && alertable(inst)) {
       item(ALARM, `Add alert on ${inst.def.title(inst.params)}…`, () => Ind.addAlert?.(`${list.indexOf(inst)}:`));
       m.appendChild(Object.assign(document.createElement('i'), { className:'dr-msep' }));
     }
@@ -860,7 +864,7 @@ export function initIndicators(ctx: Ctx) {
        the name keeps its room; they press the row's own buttons */
     const acts = document.createElement('span'); acts.className = 'ind-act';
     /* EXEC-TERMINAL-LAYOUTS: a pane indicator's Collapse joins them there too (on a phone the row keeps one line) */
-    for(const [act, label] of [['eye', 'Hide or show'], ...(Ind.addAlert && (inst.def.reg || inst.def.flow) ? [['alert', 'Add alert']] : []), ['cfg', 'Settings'], ...(PRESETS ? [['preset', 'Save as preset']] : []), ...(inst.def.box ? [['box', 'Show or hide the box']] : []), ...(inst.def.pickPeriod ? [['pick', inst.def.pickLabel]] : []), ...(inst.def.grow && !inst.def.box ? [['repick', 'Auto: choose the brokers again']] : []), ['del', 'Remove']] as [string, string][]) {
+    for(const [act, label] of [['eye', 'Hide or show'], ...(Ind.addAlert && alertable(inst) ? [['alert', 'Add alert']] : []), ['cfg', 'Settings'], ...(PRESETS ? [['preset', 'Save as preset']] : []), ...(inst.def.box ? [['box', 'Show or hide the box']] : []), ...(inst.def.pickPeriod ? [['pick', inst.def.pickLabel]] : []), ...(inst.def.grow && !inst.def.box ? [['repick', 'Auto: choose the brokers again']] : []), ['del', 'Remove']] as [string, string][]) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'ind-actbtn'; b.textContent = label; b.dataset.act = act;
       b.onclick = e => { e.stopPropagation(); if(act === 'alert') Ind.addAlert?.(`${list.indexOf(inst)}:`); else (inst.row.querySelector(`:scope > [data-act="${act}"]`) as HTMLElement | null)?.click(); if(act !== 'eye') fltClose() };
       acts.appendChild(b);
@@ -1684,7 +1688,7 @@ export function initIndicators(ctx: Ctx) {
     r.tabIndex = 0;                                         // QA round 3 (round-1 M5): Tab reaches every row, which then shows its buttons
     r.innerHTML = '<span class="ind-k"></span><b></b>'
       + `<button class="ind-eye" type="button" data-act="eye" aria-pressed="true" data-label="Hide" aria-label="Show or hide">${EYE}</button>`
-      + (Ind.addAlert && (inst.def.reg || inst.def.flow) ? `<button class="ind-eye ind-more" type="button" data-act="more" data-label="More" aria-haspopup="menu" aria-expanded="false" aria-label="More for ${inst.def.name}: add an alert, settings, remove">${DOTS}</button>` : '')
+      + (Ind.addAlert && alertable(inst) ? `<button class="ind-eye ind-more" type="button" data-act="more" data-label="More" aria-haspopup="menu" aria-expanded="false" aria-label="More for ${inst.def.name}: add an alert, settings, remove">${DOTS}</button>` : '')
       + `<button class="ind-eye ind-cfg" type="button" data-act="cfg" data-label="Settings" aria-label="Settings">${GEAR}</button>`
       + (PRESETS ? `<button class="ind-eye ind-save" type="button" data-act="preset" data-label="Save as preset" aria-label="Save as preset">${BOOKMARK}</button>` : '')
       /* EXEC-INV-AUTO (user 2026-12-07: "display box harus di sebelah indikator name agar mudah mau display box atau tidak"):

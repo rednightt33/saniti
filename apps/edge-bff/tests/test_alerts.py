@@ -353,7 +353,11 @@ def test_a_plain_edit_keeps_the_state_and_a_stopped_alert_stays_stopped(app, sto
     assert got.json()['status'] == 'triggered' and got.json()['name'] == 'Renamed'
     with store.connect() as c:
         assert c.execute('SELECT state FROM edge_bff.alerts WHERE alert_id=%s', (a['alert_id'],)).fetchone()['state'] == {'v': 1, 'fired': '2026-12-17'}
-    again = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'trigger': 'bar', 'revision': got.json()['revision']}).json()
+    # ERRORS E2-04: new conditions alone (the Terminal following a pane's settings) do not run a stopped alert again
+    cond = {**RSI_CROSS, 'test': {**RSI_CROSS['test'], 'signal': {**RSI_CROSS['test']['signal'], 'rhs': {'value': 60}}}}
+    moved = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'conditions': [cond], 'revision': got.json()['revision']}).json()
+    assert moved['status'] == 'triggered'
+    again = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'trigger': 'bar', 'revision': moved['revision']}).json()
     assert again['status'] == 'active'                                   # a real change runs it again, afresh
     with store.connect() as c:
         assert c.execute('SELECT state FROM edge_bff.alerts WHERE alert_id=%s', (a['alert_id'],)).fetchone()['state'] == {}

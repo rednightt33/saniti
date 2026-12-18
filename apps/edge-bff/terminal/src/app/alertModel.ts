@@ -94,6 +94,13 @@ export type TestCondition = { kind: 'test'; test: Record<string, unknown> };
 const isValue = (t: Target): t is { value: number } => !('kind' in t);
 const side = (t: Target) => (isValue(t) ? { value: t.value } : t);
 
+/** ERRORS E2-03 (the re-check of 2026-12-18): whether an indicator or a Flow indicator has an output an alert can read (a kind
+    other than none in shared/alert-output-kinds.json); the Terminal offers "Add alert on …" only then */
+export function hasAlertKind(id: string, flow: boolean): boolean {
+  const k = (flow ? (KINDS as any).flows : (KINDS as any).indicators)?.[id] as Record<string, string> | undefined;
+  return !!k && Object.values(k).some(x => x !== 'none');
+}
+
 /** A line choice (one of the thirteen) as a grammar condition. */
 export function lineCondition(c: LineChoice): TestCondition {
   const s = c.source;

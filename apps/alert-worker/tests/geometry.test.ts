@@ -36,6 +36,16 @@ test('a point sits on the bar that holds it; after the last bar, per bar (weekda
   const open = intra.slice(0, 5);                                 // the last day still open: 18 Dec 10:00 the last bar
   assert.equal(barIndexOf(open, '2026-12-18T11:00'), 5);          // the same day, later: the bar of that time
   assert.equal(barIndexOf(open, '2026-12-18T10:30'), 4);
+  // ERRORS E2-08: a weekday with sessions of its own (a Friday's shorter day here) is counted by its own times
+  const fri = ['2026-12-10T09:00', '2026-12-10T10:00', '2026-12-10T11:00', '2026-12-10T14:00', '2026-12-11T09:00', '2026-12-11T10:00', '2026-12-11T14:00',
+    '2026-12-14T09:00', '2026-12-14T10:00', '2026-12-14T11:00', '2026-12-14T14:00'];
+  assert.equal(barIndexOf(fri, '2026-12-18T14:00'), 10 + 4 * 3 + 3);   // Tue, Wed, Thu, of 4 bars (Thursday's), Friday's 3
+  // ERRORS E2-01: weekly bars (keyed by their first session) and monthly bars count weeks and months after the last one
+  const weeks = ['2026-11-16', '2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14'];
+  assert.equal(barIndexOf(weeks, '2026-12-30'), 4 + 2);
+  assert.equal(barIndexOf(weeks, '2026-12-18'), 4);
+  const months = ['2026-08-03', '2026-09-01', '2026-10-01', '2026-11-02', '2026-12-01'];
+  assert.equal(barIndexOf(months, '2027-03-15'), 4 + 3);
 });
 
 test('a trend line goes on per bar to the right and starts at its first bar; an extended line reaches left too', () => {

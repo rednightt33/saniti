@@ -1,5 +1,5 @@
 {
- "about": "EXEC-TERMINAL-ALERTS A2 (decision 2A, user 2026-12-17: the alert menu is built from a column of output kinds, so a new indicator gets its alerts without a code change): the kind of every output of terminal/src/data/indRegistry.json (indicators) and flowRegistry.json (flows). value: a number, the 13 conditions apply; event: 1 on the bar it happens (an alert \"Appears\"); state: 1 while it holds (an alert \"Starts\" or \"Holds for N bars\"); category: a code that changes (an alert \"From ... To ...\"); none: no alert (a set of lines per broker; or every output of an indicator the alert worker does not compute, such as the lab indicator I68 whose pattern engine the worker does not run: apps/alert-worker/tests/dialog-contract.test.ts fails when an output the dialog offers is one the worker refuses). A code output whose categories the registry does not list is a state when it has two values (1 on, else 0 or -1: I09, I12, I54 direction, I59 positive, I63 wt2_color) and a value when it has more (I58 color_index, I63 wt1_color), so the dialog never offers empty From/To lists (ERRORS T-05). Kept by hand beside the registries: apps/edge-bff/tests/test_alert_output_kinds.py fails when an output has no kind, a kind is unknown, a marker is not an event, or a key names no output. The registry text alone does not tell state from event reliably (I54 outside_up reads \"1 when ...\" and holds while it lasts), so each internal state output was decided here.",
+ "about": "EXEC-TERMINAL-ALERTS A2 (decision 2A, user 2026-12-17: the alert menu is built from a column of output kinds, so a new indicator gets its alerts without a code change): the kind of every output of terminal/src/data/indRegistry.json (indicators) and flowRegistry.json (flows). value: a number, the 13 conditions apply; event: 1 on the bar it happens (an alert \"Appears\"); state: 1 while it holds (an alert \"Starts\" or \"Holds for N bars\"); category: a code that changes (an alert \"From ... To ...\"); none: no alert (a set of lines per broker; or every output of an indicator the alert worker does not compute, such as the lab indicator I68 whose pattern engine the worker does not run: apps/alert-worker/tests/dialog-contract.test.ts fails when an output the dialog offers is one the worker refuses). A code output whose categories the registry does not list is a state when it has two values 1 and 0 (I59 positive, I63 wt2_color: \"Starts\", \"Holds for\"), a value when it has 1 and -1 (I09, I12, I54 direction: either way is a condition, crossing 0 up or down; ERRORS E2-06) or more values (I58 color_index, I63 wt1_color), so the dialog never offers empty From/To lists (ERRORS T-05). Kept by hand beside the registries: apps/edge-bff/tests/test_alert_output_kinds.py fails when an output has no kind, a kind is unknown, a marker is not an event, or a key names no output. The registry text alone does not tell state from event reliably (I54 outside_up reads \"1 when ...\" and holds while it lasts), so each internal state output was decided here.",
  "kinds": [
   "value",
   "event",
@@ -45,7 +45,7 @@
   },
   "I09": {
    "supertrend": "value",
-   "direction": "state"
+   "direction": "value"
   },
   "I10": {
    "upper": "value",
@@ -59,7 +59,7 @@
   },
   "I12": {
    "sar": "value",
-   "direction": "state"
+   "direction": "value"
   },
   "I13": {
    "rsi": "value",
@@ -210,7 +210,7 @@
    "decile": "value",
    "upper_z": "value",
    "lower_z": "value",
-   "direction": "state",
+   "direction": "value",
    "outside_up": "state",
    "outside_down": "state",
    "outside_any": "state",

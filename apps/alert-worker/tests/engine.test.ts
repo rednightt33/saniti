@@ -71,6 +71,18 @@ test('after a gap: late within the hour, log only beyond it, nothing beyond the 
   assert.equal(r.state.seen, '2026-12-17T09:20');
   const many = run('bar_close', bars(Array(200).fill(1), Array(200).fill(T0 - min)), stateOf({ v: 1, seen: '' }), T0);
   assert.equal(many.firings.length, MAX_FIRINGS);
+  assert.equal(many.firings.at(-1)!.bar_time, many.state.seen);               // the newest, not the oldest
+});
+
+/* ERRORS E2-02 (the re-check of 2026-12-18): sixty old bars that hold and one real hit 35 minutes ago: the hit is fired (not
+   crowded out by fifty log-only firings); a once alert records one log-only bar, then its real hit */
+test('after a long gap the real hit fires first; the log-only ones fill what is left; a once alert writes one of them', () => {
+  const sig = [0, ...Array(60).fill(1), 1], close = [T0 - 6 * 3600e3, ...Array(60).fill(0).map((_, k) => T0 - 5 * 3600e3 + k * 60e3), T0 - 35 * min];
+  const r = run('bar_close', bars(sig, close), stateOf({ v: 1, seen: bars([0]).keys[0] }), T0);
+  assert.equal(r.firings.length, MAX_FIRINGS);
+  assert.ok(r.firings.some(f => !f.log_only && f.bar_time === bars(sig).keys[61]), 'the real hit is fired');
+  const o = run('once', bars(sig, close), stateOf({ v: 1, seen: bars([0]).keys[0] }), T0);
+  assert.deepEqual(o.firings.map(f => !!f.log_only), [true, false]);
 });
 
 test('a Flow alert: each data date after the last one read, in order, with its data date; the first reading reads none', () => {

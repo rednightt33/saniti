@@ -501,7 +501,9 @@ class AlertStore:
                     args.append(Jsonb(change[k]))
             if {'conditions', 'timeframe', 'trigger'} & moved or (change.get('status') == 'active' and row['status'] != 'active'):
                 sets.append("state='{}'")
-            if {'conditions', 'timeframe', 'trigger', 'expires_at'} & moved and 'status' not in change and row['status'] in ('triggered', 'expired'):
+            # ERRORS E2-04 (the re-check of 2026-12-18): new conditions alone (the Terminal following a pane's settings) do not
+            # run a stopped alert again; the dialog's own fields (interval, trigger, expiry) do
+            if {'timeframe', 'trigger', 'expires_at'} & moved and 'status' not in change and row['status'] in ('triggered', 'expired'):
                 sets.append("status='active'")      # an edited stopped alert runs again (the dialog's Save)
             return c.execute(f'''UPDATE edge_bff.alerts SET {", ".join(sets)}, revision=revision+1, updated_at=now()
                 WHERE owner_key=%s AND alert_id=%s RETURNING {", ".join(FIELDS)}''', (*args, owner, alert_id)).fetchone()

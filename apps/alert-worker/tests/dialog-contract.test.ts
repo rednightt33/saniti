@@ -106,3 +106,17 @@ test('every output the dialog offers passes the worker\'s check', () => {
   assert.deepEqual(refused, [], 'outputs the dialog offers but the worker refuses: mark them none in shared/alert-output-kinds.json, or teach the worker');
   assert.deepEqual(closed, [], 'a known gap is closed: take it out of KNOWN (and record the fix)');
 });
+
+/* ERRORS E2-03, E2-05 (the re-check of 2026-12-18): "Add alert on …" is offered only on an indicator with an output an alert
+   can read; a drawing on a point-in-time Flow output (FL18) is checked as a test's side is, not refused as the Screener's
+   own entry */
+import { hasAlertKind } from '../../edge-bff/terminal/src/app/alertModel.ts';
+test('the alert is offered only where an output can be read; a drawing on a point-in-time Flow output passes', () => {
+  assert.equal(hasAlertKind('I13', false), true);
+  assert.equal(hasAlertKind('I68', false), false);
+  assert.equal(hasAlertKind('FL51', true), false);
+  assert.equal(hasAlertKind('FL34', true), true);
+  const geometry = { type: 'horizontal-line', points: [{ time: B.T[200], price: 0 }] };
+  const [c] = checkConditions([{ kind: 'drawing', subject: { kind: 'flow', metric: 'FL18', output: 'value', params: { anchor: B.T[5] } }, op: 'crosses', drawing: { set_id: 'pane_0123456789abcdef', drawing_id: 'h' }, geometry }]).conditions;
+  assert.equal(c.kind, 'drawing');
+});

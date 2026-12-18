@@ -165,12 +165,13 @@ export function checkSubject(x: unknown, field: string, limits: GrammarLimits = 
   if (!isObj(x) || typeof x.kind !== 'string')
     return bad(field, `${field} is the price field or a series the drawing is compared with (right: {"kind": "price", "field": "close"}; wrong: "close").`);
   if (NOT_A_SERIES.has(x.kind)) bad(`${field}.kind`, `${field}: a ${x.kind} reference has no value on every bar, so a drawing cannot be compared with it; use a price field, an indicator or a Flow output.`);
+  // a point-in-time Flow version is checked by the Backtest's own check of its parameters (as a side of a state test), before
+  // the refusal of the Screener's own entries, which it is not (ERRORS E2-05: a drawing on FL18-FL20, FL44, FL45 was refused)
+  if (x.kind === 'flow' && isD(x.metric)) return (checkAlertTest({ kind: 'state', lhs: x, op: 'gt', rhs: { value: 0 } }, field.replace(/\.subject$/, ''), limits) as unknown as { lhs: Record<string, unknown> }).lhs;
   for (const r of flowRefs(x, field)) {
     const e = typeof r.ref.metric === 'string' ? FLOW_BY_ID[r.ref.metric] as { id: string; compute?: string; requires?: string } | undefined : undefined;
     if (e && (e.requires || e.compute !== 'terminal')) bad(`${r.field}.metric`, `${r.field}.metric: ${e.id} has no value on every bar of the stock (${e.requires ? `it needs data not published: ${e.requires}` : "it is the Screener's own entry on its broker window"}); use a Terminal Flow indicator.`);
   }
-  // a point-in-time Flow version is checked by the Backtest's own check of its parameters (as a side of a state test)
-  if (x.kind === 'flow' && isD(x.metric)) return (checkAlertTest({ kind: 'state', lhs: x, op: 'gt', rhs: { value: 0 } }, field.replace(/\.subject$/, ''), limits) as unknown as { lhs: Record<string, unknown> }).lhs;
   try { return resolveSeries(x as never, field, { capBudgetMs: limits.capBudgetMs, catalog: METRICS_CATALOG }).ref as unknown as Record<string, unknown> }
   catch (e) { throw asAlert(e) }
 }
@@ -310,7 +311,8 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
     // a long position's target is above it, its stop below; a short position's the other way round (the price touches
     // the level within the bar: the high for a level above, the low for a level below)
     // ERRORS T-09: a hit is the bar the price first reaches the level after the entry (one firing, as a position closes
-    // there), not every bar it stays beyond; the level ends where the position is drawn to (alert-geometry.ts)
+    // there), not every bar it stays beyond; the level runs from the entry to the newest bar (ERRORS E2-07: whether it should
+    // end at the position's drawn edge is the user's, register UD348)
     const long = kind === 'long-position', H = c.bars.H, L = c.bars.L;
     const above = (cond.op === 'target_hit') === long, level = above ? geo.upper : geo.lower;
     for (let i = 1, hit = false; i < n && !hit; i++) {
