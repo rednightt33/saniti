@@ -9061,13 +9061,13 @@ in its staleness check.
 - **Status:** T-05 and T-06 fixed, tested by their author only; A-01 open: the fix is a change of the Screener's shared narrowing for a one-stock reading (the Backtest and the Screener read it too, the look-ahead gate); EXEC open parts, trigger: the next alerts engine round, before alerts reach the live site.
 - **Lesson:** derive what a dialog offers from what its reader accepts, and test the two together.
 
-### M909 — Alert emails on the beta, and two rules of sending the person decides (found 2026-12-17 by check round agents_20261217-alerts, D-02, D-05, D-09; open: D-02 to verify on the beta, D-05 and D-09 asked (EXEC register UD346, UD347))
+### M909 — Alert emails on the beta, and two rules of sending the person decides (found 2026-12-17 by check round agents_20261217-alerts, D-02, D-05, D-09; D-05 and D-09 fixed by the user's decisions UD346 B and UD347 C in `8bcc161f`, not deployed, tested by its author only; D-02 open: to verify on the beta)
 
 - **Symptom:** checker D: on a beta app alone no alert email is sent while the Log says "sent" (D-02, reproduced in a test: the outbox row stays pending); a once alert that fires out of its schedule or over the email limit is spent and notifies nobody (D-05, code read); the shared email budget is 60 a day for everyone together while a Paid person may have 20 (D-09).
 - **Root cause (verified):** D-02: the email sender runs only where multiuser is on (`main.py`), the beta runs with it off (`config.py`); the outbox is one table both sites share (`mailer.py` claim), so on Railway the live site's sender drains the beta's rows, not verified yet; "sent" is written when the email is queued. D-05: the status update spends a once alert whatever was sent. D-09: `EDGE_ALERT_EMAIL_BUDGET` defaults to 60.
 - **General class:** two sites judged by one side's view (KS-27).
-- **Solution:** none yet: D-02 is to be checked on the beta (an alert with email on, its outbox row sent by the live site's sender), then either recorded as working or the sender started on the beta; D-05 and D-09 are the user's (register UD346, UD347).
-- **Status:** open.
+- **Solution:** D-05: the user's UD346 "B" (2026-12-18): a once alert is spent only when a toast, a browser notification or an email went (one with every channel off stops on its firing: the Log is its only channel). D-09: the user's UD347 "C": no shared cap, only each person's daily limit (the plan's); the variable EDGE_ALERT_EMAIL_BUDGET is no longer read. D-02 is to be checked on the beta (an alert with email on, its outbox row sent by the live site's sender), then either recorded as working or the sender started on the beta.
+- **Status:** D-05 and D-09 fixed in `8bcc161f`, not deployed; tested by its author only (`tests/test_alerts.py`); D-02 open.
 - **Lesson:** a shared table's worker is one site's: say which site does the work, and check it there.
 ### M899 — The Broker inventory window and the Leaderboard tiles departed from the agreed mockups in five details (found 2026-12-17 by the coordinator comparing the build with the mockups at the user's request before the beta deploy; fixed in `32a6a215f`, on the beta since `0f5d9ee7`; tested by its author only)
 

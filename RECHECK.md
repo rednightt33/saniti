@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 148 item
+## Fitur baru menunggu cek pertama: 152 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -173,8 +173,12 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Broker P&L: kartu biaya membingkai periode baru | `feature/refine17-ud423` | Close and avg cost card frames the new period after Alt+B | `7856a388d` | beta |
 | Terminal multi-chart: setelan chart 2-4 per tab | `feature/refine17-ud424` | Charts 2-4 settings per workspace tab | `0cee09f62` | beta |
 | Terminal: pilihan EDGE algo sebagai Both | `feature/refine17-ud428` | EDGE algo picks added as Both | `62eec6b15`, `14f6edf29` | beta |
+| Dialog alert Terminal sesuai mockup (UD343) | `feature/exec-terminal-alerts-ud343-dialog` | The Terminal's alert dialog and its ways in as ALERTS_MOCKUP.html draws them (UD343, the user 2026-12-17: "UD343 ikuti mockup untuk semua item") | `c20f2679`, `09073a22` | branch |
+| Halaman Alerts sesuai mockup (UD343) | `feature/exec-terminal-alerts-ud343-page` | The Alerts page as ALERTS_PAGE_MOCKUP.html draws it (UD343) | `9aa68870`, `4ac16866` | branch |
+| UD346 B: alert Once only berhenti bila notifikasi sampai | `feature/exec-terminal-alerts-ud346-once` | UD346 B (the user 2026-12-18: "B"): a once alert is spent only when a notice reached the person | `8bcc161f` | branch |
+| UD347 C: tanpa batas email bersama | `feature/exec-terminal-alerts-ud347-nocap` | UD347 C (the user 2026-12-18: "C"): no shared cap of alert emails, only each person's | `8bcc161f` | branch |
 
-## Menunggu uji ulang: 796 item
+## Menunggu uji ulang: 798 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -384,7 +388,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tabel: scrollbar mendatar dihitung (table-fit) | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal dan Leaderboard: sama 1:1 dengan mockup yang disetujui | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Mesin alert (worker) | EXEC-TERMINAL-ALERTS | 9 | 0 | 0 | 9 | 0 | 0 |
-| Pengiriman alert (edge-bff, shell) | EXEC-TERMINAL-ALERTS | 8 | 0 | 0 | 8 | 0 | 0 |
+| Pengiriman alert (edge-bff, shell) | EXEC-TERMINAL-ALERTS | 10 | 0 | 0 | 10 | 0 | 0 |
 | Dialog alert Terminal | EXEC-TERMINAL-ALERTS | 12 | 0 | 0 | 12 | 0 | 0 |
 | Rail kanan Terminal dan harga live | EXEC-TERMINAL-ALERTS | 4 | 0 | 0 | 4 | 0 | 0 |
 | Halaman Alerts | EXEC-TERMINAL-ALERTS | 12 | 0 | 0 | 12 | 0 | 0 |
@@ -2169,16 +2173,18 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `check/agents_20261217-alerts/T-08` | On intraday charts a trend line whose point lies after the last candle is placed on the wrong bar, so the line the worker reads differs from the chart | `034d9525` | branch | M900 | 0 |
 | `check/agents_20261217-alerts/T-09` | Target Hit / Stop Hit on a position is a state: it fires on every bar while the high is above the target (or the low below the stop), and after the position's drawn end | `034d9525` | branch | M900 | 0 |
 
-### Pengiriman alert (edge-bff, shell) (8)
+### Pengiriman alert (edge-bff, shell) (10)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `check/agents_20261217-alerts/D-01` | A firing is acknowledged and lost when applying it fails once (a database hiccup) | `034d9525` | branch | M901 | 0 |
 | `check/agents_20261217-alerts/D-03` | A firing that waited hours (edge-bff down or slow) is shown, mailed and sounded as fresh | `034d9525` | branch | M901 | 0 |
 | `check/agents_20261217-alerts/D-04` | The shell's alert stream dies for good after one non-200 answer (every deploy of edge-bff can do it) | `034d9525` | branch | M901 | 0 |
+| `check/agents_20261217-alerts/D-05` | A 'once' alert that fires out of the schedule or over the email limit is spent and never notifies | `8bcc161f` | branch | M909 | 0 |
 | `check/agents_20261217-alerts/D-06` | A firing made during the 240 s stream reconnect is not delivered to a tab that has seen no event yet | `034d9525` | branch | M901 | 0 |
 | `check/agents_20261217-alerts/D-07` | Two open tabs both play the sound and both toast; several devices each notify | `034d9525` | branch | M902 | 0 |
 | `check/agents_20261217-alerts/D-08` | After sleep or a long disconnect the page replays every missed firing as toasts with sounds | `034d9525` | branch | M902 | 0 |
+| `check/agents_20261217-alerts/D-09` | The shared email budget is 60 a day for all people together (EDGE_ALERT_EMAIL_BUDGET default) while a Paid person has 20 | `8bcc161f` | branch | M909 | 0 |
 | `check/agents_20261217-alerts/D-10` | The email words the late flag and the intraday bar differently from the toast and Log | `034d9525` | branch | M902 | 0 |
 | `check/agents_20261217-alerts/D-11` | If Redis is unreachable the worker silently reads published bars only: live price alerts stop firing until the bar is published, and nothing says so | `034d9525` | branch | M902 | 0 |
 
@@ -2229,17 +2235,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 796 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 798 |
 | `fixed` | diuji ulang agen lain: beres | 260 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 13 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 1 |
-| `open` | belum diperbaiki | 116 |
+| `open` | belum diperbaiki | 114 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 148 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 152 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 47 |
-| **Total** | | **1396** |
+| **Total** | | **1400** |
 
-Dari 116 baris `open`, 47 punya baris pemilik di PLAN.md atau EXEC.md dan 69 belum
+Dari 114 baris `open`, 47 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
