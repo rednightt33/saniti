@@ -46,7 +46,7 @@ async function open(w, route = '#/radar', theme = 'light', o = {}) {
   page = await ctx.newPage(); errs = [];
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text()) });
   page.on('pageerror', e => errs.push(e.message));
-  // o.data: made-up files in place of the saved ones (tests/fixture/madeup.ts; 'wide' for UD468 A)
+  // o.data: made-up files in place of the saved ones (tests/fixture/madeup.ts; 'wide' for UD488 A)
   const q = [theme === 'dark' && 'theme=dark', o.data && `data=${o.data}`].filter(Boolean).join('&');
   await page.goto(BASE + (q ? `?${q}` : '') + route, { waitUntil: 'load' });
   await page.waitForSelector(route.startsWith('#/filter') ? '.ct-head' : '#kb .kc', { timeout: 20000 });
@@ -262,7 +262,7 @@ await step('RD-13 an amount of Rp 1,000 B and more reads in T', async () => {
   for (const f of FILTERS) { await open(1440, `#/filter/${f}`); const r = await page.evaluate(() => [...document.querySelectorAll('#tb td, #pv')].map(t => t.textContent).join(' ').match(/Rp [\d,]{5,}\.\dB/g)); must(!r, `${f}: ${r}`) }
 });
 
-/* ---------- UD468 A (ERRORS M941; the user 2026-12-18, "Sesuai, bangun semua"): the Candidates table, wider than its card
+/* ---------- UD488 A (ERRORS M961; the user 2026-12-18, "Sesuai, bangun semua"): the Candidates table, wider than its card
    with rows as wide as the beta's real lists (tests/fixture/madeup.ts `wide`: 1209 px of columns in a 934 px card at 1440 px,
    where the beta measured 1160 in 938), fades at the side where more columns are and at neither side once nothing more lies
    there; its column heads copied under the stuck head fade with it; a table that fits has no fade; the cue follows a resize
@@ -275,7 +275,7 @@ const cue = () => page.evaluate(() => { const w = document.querySelector('.ct .t
            sth: s && s.offsetWidth ? [!!band('.sth-fr'), !!band('.sth-fl')] : null, edges: s && s.offsetWidth ? { r: band('.sth-fr'), l: band('.sth-fl') } : null,
            sthMask: s ? (getComputedStyle(s).maskImage || 'none') : 'none' } });
 const scrollTable = to => page.evaluate(to => { const w = document.querySelector('.ct .tbl-wrap'); w.scrollLeft = to === 'end' ? w.scrollWidth : to === 'mid' ? (w.scrollWidth - w.clientWidth) / 2 : 0 }, to);
-for (const w of [1440, 1152, 390]) for (const theme of ['light', 'dark']) await step(`UD468 A the Candidates table fades at the side with more columns, none at its end (${w}, ${theme})`, async () => {
+for (const w of [1440, 1152, 390]) for (const theme of ['light', 'dark']) await step(`UD488 A the Candidates table fades at the side with more columns, none at its end (${w}, ${theme})`, async () => {
   await open(w, '#/filter/S1', theme, { data: 'wide' });
   let c = await cue();
   must(c.over > 0, `the wide rows fit their card (${c.over} px): nothing to cue`);
@@ -296,9 +296,9 @@ for (const w of [1440, 1152, 390]) for (const theme of ['light', 'dark']) await 
   const leaks = (await stickyBands(page, { root: '#view' })).filter(r => r.kind === 'sticky-head-lets-rows-through');
   must(!leaks.length, `rows show through the stuck head: ${JSON.stringify(leaks)}`);
 });
-// ERRORS M947 (found building UD468 A): the copied heads sit on their columns whatever came first, the sideways scroll or the
+// ERRORS M967 (found building UD488 A): the copied heads sit on their columns whatever came first, the sideways scroll or the
 // scroll that sticks the head (they were 136 px off at 1440 after a sideways scroll, then a scroll down)
-for (const w of [1440, 1152]) await step(`M947 the copied column heads stay on their columns after a sideways scroll, then a scroll down (${w})`, async () => {
+for (const w of [1440, 1152]) await step(`M967 the copied column heads stay on their columns after a sideways scroll, then a scroll down (${w})`, async () => {
   await open(w, '#/filter/S1', 'light', { data: 'wide' });
   const off = () => page.evaluate(() => { const a = [...document.querySelectorAll('#tb thead th')], b = [...document.querySelectorAll('.ct-head .sth thead th')];
     return { stuck: document.querySelector('.ct-head').classList.contains('stuck'), n: b.length, off: Math.max(0, ...a.map((t, i) => b[i] ? Math.abs(t.getBoundingClientRect().left - b[i].getBoundingClientRect().left) : 99)) } });
@@ -309,11 +309,11 @@ for (const w of [1440, 1152]) await step(`M947 the copied column heads stay on t
     const r = await off(); must(r.stuck && r.n > 3 && r.off <= 1, `${to}: ${JSON.stringify(r)}`);
   }
 });
-await step('UD468 A a table that fits its card has no fade (made-up rows of the usual width, 1152)', async () => {
+await step('UD488 A a table that fits its card has no fade (made-up rows of the usual width, 1152)', async () => {
   await open(1152, '#/filter/S1', 'light', { data: 'madeup' });
   const c = await cue(); must(c.over <= 0 && !c.r && !c.l && c.mask === 'none', JSON.stringify(c));
 });
-await step('UD468 A the cue follows a resize: 1152, then 2560 (the table fits), then 1152 again', async () => {
+await step('UD488 A the cue follows a resize: 1152, then 2560 (the table fits), then 1152 again', async () => {
   await open(1152, '#/filter/S1', 'light', { data: 'wide' });
   let c = await cue(); must(c.r, `1152: ${JSON.stringify(c)}`);
   await page.setViewportSize({ width: 2560 - 56, height: 1100 }); await settle(500);

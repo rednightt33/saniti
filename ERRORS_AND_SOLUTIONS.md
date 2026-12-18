@@ -9378,7 +9378,7 @@ in its staleness check.
 - **Status:** fixed, on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only.
 - **Lesson:** an id that keys stored state is unique over the store's whole scope (every window, every reload).
 
-### M942 — Terminal: the right panel across Full screen and the pane maximised by a double-click (found 2026-12-18 by ROUND4-T building RF27, UD464 B; fixed in `889307a35` and `cfe327aa4` on the branch, not deployed; tested by its author only)
+### M962 — Terminal: the right panel across Full screen and the pane maximised by a double-click (found 2026-12-18 by ROUND4-T building RF27, UD484 B; fixed in `889307a35` and `cfe327aa4` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** in the maximised pane the right rail was gone (at 1100 px its drawer button opened nothing visible); a panel
   opened from the rail in Full screen was folded again by a timeframe switch, stayed open after leaving while its stored choice
@@ -9393,7 +9393,7 @@ in its staleness check.
 - **Status:** fixed in `889307a35`, `cfe327aa4` on the branch, not deployed; tested by its author only.
 - **Lesson:** a state kept across lives keeps what the user did inside it, not only that it is on.
 
-### M943 — Terminal: the chart's menus lay under the pane borders' resize handles (found 2026-12-18 by ROUND4-T's rail_check after the footer's removal moved the panes; fixed in `78a8c2676` on the branch, not deployed; tested by its author only)
+### M963 — Terminal: the chart's menus lay under the pane borders' resize handles (found 2026-12-18 by ROUND4-T's rail_check after the footer's removal moved the panes; fixed in `78a8c2676` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** an item of the right-click menu or a drawing tool's group over a pane border could not be pressed ("Add alert on
   horizontal line..." timed out in `rail_check.mjs`).
@@ -9403,14 +9403,14 @@ in its staleness check.
 - **Status:** fixed in `78a8c2676` on the branch, not deployed; tested by its author only.
 - **Lesson:** a page layer that must be pressed stands above the chart library's own handles.
 
-### M944 — Terminal: Search markets' icon off its box's middle when the box shrinks to it (found 2026-12-18 by ROUND4-T's KNOWN SLOP probe, the same on the starting commit; open)
+### M964 — Terminal: Search markets' icon off its box's middle when the box shrinks to it (found 2026-12-18 by ROUND4-T's KNOWN SLOP probe, the same on the starting commit; open)
 
 - **Symptom:** probe KS-34: `#symSearch` shrunk to its icon sits 2.9 px left of its box's middle at 1152 px with the right panel
   open.
 - **Verified cause:** its `padding:0 8px 0 10px` and the hidden text's 8 px gap push the icon left (`terminal.css:624`).
 - **Class:** KS-34. **Status:** open; owner the main agent; trigger the next Terminal round.
 
-### M945 — Two fixed Terminal entries whose browser checks fail on the starting commit of round 4 (M761 phone Reset, M845 pane line alert) (found 2026-12-18 by ROUND4-T running `flupdate_check.mjs` and `rail_check.mjs`; open)
+### M965 — Two fixed Terminal entries whose browser checks fail on the starting commit of round 4 (M761 phone Reset, M845 pane line alert) (found 2026-12-18 by ROUND4-T running `flupdate_check.mjs` and `rail_check.mjs`; open)
 
 - **Symptom:** `flupdate_check.mjs` M761 (phone): the Flow Timeline's Reset is not on the screen (`"reset":{"in":false}`);
   `rail_check.mjs` M845: "the pane line's alert reads the pane's series (FL34 Level)" fails. Both identical on `15d9ab836`.
@@ -9418,17 +9418,17 @@ in its staleness check.
 - **Class:** KS-29 (a check that no longer holds what it claims) or a regression. **Status:** open; owner the main agent;
   trigger: before the next check round (re-check M761 and M845 with the original findings).
 
-### M947 — Radar: the copied Candidates column heads off their columns after a sideways scroll (found 2026-12-18 by ROUND4-S building UD468 A, the same before; fixed in `08a03a7a1` on the branch, not deployed; tested by its author only)
+### M967 — Radar: the copied Candidates column heads off their columns after a sideways scroll (found 2026-12-18 by ROUND4-S building UD488 A, the same before; fixed in `08a03a7a1` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** after a sideways scroll then a scroll down, the copied heads under the stuck head sat 136-138 px off their columns
   at 1440 px, 84 px at 1152 px.
 - **Verified cause:** `radar/src/app.ts:381` (at `15d9ab836`) synced the copy on the table's scroll only, while `radar.css:1021-1022`
   hides the copy until the head sticks.
-- **Class:** KS-11, KS-05. **Solution:** the copy syncs when the head sticks (`mark()`). Test: check3 M947.
+- **Class:** KS-11, KS-05. **Solution:** the copy syncs when the head sticks (`mark()`). Test: check3 M967.
 - **Status:** fixed in `08a03a7a1` on the branch, not deployed; tested by its author only.
 - **Lesson:** a copy shown later takes its source's state when it shows, not only on the source's events.
 
-### M948 — The left menu's selected ribbon a 2 px dash on a short window (found 2026-12-18 by ROUND4-S building RF29; fixed in `f91d1ff10` on the branch, not deployed; tested by its author only)
+### M968 — The left menu's selected ribbon a 2 px dash on a short window (found 2026-12-18 by ROUND4-S building RF29; fixed in `f91d1ff10` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** at 1366 x 657 the page buttons are 22 px tall and the ribbon (`top:10px;bottom:10px`) was 2 px.
 - **Verified cause:** `static/index.html:9984` sized the ribbon by insets of a button that the menu (`:9978`, a shrinking flex
@@ -9438,24 +9438,24 @@ in its staleness check.
 - **Status:** fixed in `f91d1ff10` on the branch, not deployed; tested by its author only.
 - **Lesson:** a mark's size never follows a box that shrinks with the window.
 
-### M949 — The left menu runs past the bottom of a short window (found 2026-12-18 by ROUND4-S measuring RF30, the same before; open, asked as UD470)
+### M969 — The left menu runs past the bottom of a short window (found 2026-12-18 by ROUND4-S measuring RF30, the same before; open, asked as UD490)
 
 - **Symptom (beta, the admin):** at 1366 x 657 on the Terminal the menu's last button ends at 774 px (778 before this work): theme,
   settings and account out of reach when the menu is shown; at 1152 x 720 settings and account; on other pages at 657 px the
   account button cut by 12 px. The live site's visitor and account fit (647 px).
 - **Verified cause:** `static/index.html:9978` `.side-nav` is a fixed flex column with no overflow handling; its tooltips and the
   account menu are drawn outside the menu, so `overflow:auto` alone would cut them.
-- **Class:** KS-04, KS-36. **Status:** open; owner the main agent; trigger the answer to UD470.
+- **Class:** KS-04, KS-36. **Status:** open; owner the main agent; trigger the answer to UD490.
 
-### M950 — UD468 A's first build let the rows show through the stuck Candidates head (found 2026-12-18 by ROUND4-S's KNOWN SLOP probe before its report; fixed in `2ecaf39f0` on the branch, never deployed; tested by its author only)
+### M970 — UD488 A's first build let the rows show through the stuck Candidates head (found 2026-12-18 by ROUND4-S's KNOWN SLOP probe before its report; fixed in `2ecaf39f0` on the branch, never deployed; tested by its author only)
 
 - **Symptom:** probe `sticky-head-lets-rows-through` at 1440 and 1152 px with the wide made-up rows.
 - **Verified cause:** `8261ecdee` masked the copied heads (`.ct-head .sth`) like the table; a masked box is see-through.
-- **Class:** KS-36. **Solution:** painted bands, sticky at the copy's edges. Test: check3 UD468 A.
+- **Class:** KS-36. **Solution:** painted bands, sticky at the copy's edges. Test: check3 UD488 A.
 - **Status:** fixed in `2ecaf39f0` on the branch, never deployed; tested by its author only.
 - **Lesson:** a cue on a part that covers others is painted, never a mask.
 
-### M953 — Leaderboard: the Universe dialog cut its names, its last rows and its room, and grew past the window (found 2026-12-18 by the user: "table perlu diperbaiki bagian leader board, yang terimpact.. kamu liat scrollbar sampingnya ada 3", "terlalu dempet"; fixed in `87f72171f` on the branch, not deployed; tested by its author only)
+### M973 — Leaderboard: the Universe dialog cut its names, its last rows and its room, and grew past the window (found 2026-12-18 by the user: "table perlu diperbaiki bagian leader board, yang terimpact.. kamu liat scrollbar sampingnya ada 3", "terlalu dempet"; fixed in `87f72171f` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** three columns of about 169 px, names cut ("Consumer Non-Cy…", "Real Estate Manag…"), each column's scrollbar 12 px
   from the next column's ticks, each column's last row cut; measured on made-up data of the published size (12 sectors, 58
@@ -9465,28 +9465,28 @@ in its staleness check.
   300 px `max-height` box for title and rows, names `nowrap` with an ellipsis), `:348` (160 px on a phone); `src/dialogs.ts:19-25`
   centred the dialog before the groups were drawn; `:94` one empty sentence for any empty list.
 - **Class:** KS-01, KS-03, KS-04, KS-21.
-- **Solution:** the shared picker body (M955); the dialog centred as drawn and kept in the window on a resize; "No match" for a
+- **Solution:** the shared picker body (M975); the dialog centred as drawn and kept in the window on a resize; "No match" for a
   search. Tests: `leaderboard/tests/uni_picker.test.ts`, `uni_picker_styles.test.mjs`, look `check.mjs` UNI1, UNI2.
 - **Status:** fixed in `87f72171f` on the branch, not deployed; tested by its author only.
 - **Lesson:** a dialog is placed after its content is drawn; a list of names is tried with the longest real names at the
   narrowest column.
 
-### M954 — Broker P&L: the Universe picker cut its long names and its phone lists, its scrollbars on the dividers (found 2026-12-18 by ROUND4-U checking the sibling of M953; fixed in `87f72171f` on the branch, not deployed; tested by its author only)
+### M974 — Broker P&L: the Universe picker cut its long names and its phone lists, its scrollbars on the dividers (found 2026-12-18 by ROUND4-U checking the sibling of M973; fixed in `87f72171f` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** on the made-up meta at the published size: 32 names cut with "…" at 1440 and 1152 px, the phone lists 12 px into
   a row, each scrollbar against its divider.
 - **Verified cause:** `broker_pnl/src/styles/broker_pnl.css:566` `.un-l` (`nowrap`, ellipsis), `:576` (132 px with 4 px padding
   over 28 px rows), `:73` (the list's scrollbar at the section's edge).
-- **Class:** KS-01, KS-03. **Solution:** the shared body (M955); `view.ts` `PK_NO_DRAG` with `.ugp-list` (a press on a list does
+- **Class:** KS-01, KS-03. **Solution:** the shared body (M975); `view.ts` `PK_NO_DRAG` with `.ugp-list` (a press on a list does
   not drag the picker). Tests: `broker_pnl/tests/uni_picker.test.ts`, look `check.mjs` UNI1, UNI2.
 - **Status:** fixed in `87f72171f` on the branch, not deployed; tested by its author only.
 - **Lesson:** a fixed list height in px is whole rows only for one row height; names that may wrap need the cut measured from
   the rows.
 
-### M955 — The Universe picker drawn two ways on two pages (found 2026-12-18 by ROUND4-U; fixed in `87f72171f` on the branch, not deployed; tested by its author only)
+### M975 — The Universe picker drawn two ways on two pages (found 2026-12-18 by ROUND4-U; fixed in `87f72171f` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** the same filter (Sector, Industry, Index) was 560 px on the Leaderboard and 760 px on Broker P&L, with different
-  heads, index labels, notes and empty states, and each page's own defects (M953, M954).
+  heads, index labels, notes and empty states, and each page's own defects (M973, M974).
 - **Verified cause:** two copies of the markup and the style (`leaderboard/src/dialogs.ts:86-115` with `leaderboard.css:341-348`;
   `broker_pnl/src/controls.ts:184-211` with `broker_pnl.css:559-576`).
 - **Class:** KS-23, KS-24.
@@ -9497,7 +9497,7 @@ in its staleness check.
 - **Status:** fixed in `87f72171f` on the branch, not deployed; tested by its author only.
 - **Lesson:** what two pages show alike lives in one module both import.
 
-### M952 — Corporate Actions: a column border drag lagged (found 2026-12-18 by the user: "liat juga masalah corporate action ini, geser besarin/ kecilin kolom bit laggy"; fixed in `96ba835ba` on the branch, not deployed; tested by its author only)
+### M972 — Corporate Actions: a column border drag lagged (found 2026-12-18 by the user: "liat juga masalah corporate action ini, geser besarin/ kecilin kolom bit laggy"; fixed in `96ba835ba` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** dragging a column border of the Events table moves in jerks. Measured on the fixture with the CPU slowed 4 times
   (a laptop under load), 60-90 moves: a long task on every move, 53 ms of layout and style work per move, the drag of 90 moves
@@ -9511,13 +9511,13 @@ in its staleness check.
 - **Solution:** `shared/col-borders.ts` gathers the moves and applies the last one once per animation frame, never loses the last
   move at the end, and does not place the handles a second time during a drag; it gains `onStart` and `onEnd`. Corporate Actions
   reads the other columns' widths once when a drag starts (the table's width follows from them) and fits the rows to whole rows
-  when it ends. After: 13 ms of layout and style per move, one long task in three moves or fewer. Look step M952 (red on the old
+  when it ends. After: 13 ms of layout and style per move, one long task in three moves or fewer. Look step M972 (red on the old
   build: 61 long tasks of 60 moves, 51-55 ms per move); the whole look check 78/78; vitest 68.
 - **Status:** fixed in `96ba835ba` on the branch, not deployed; tested by its author only.
 - **Lesson:** an input that fires faster than the screen draws is applied once per frame; a fit that depends on the end state
   runs at the end of the gesture, not on every step.
 
-### M940 — Backtest condition window: the selected Entry / Exit (and any `#cw` segment) invisible in the dark theme; the Backtest's dead `.ws-tabs` rules (found 2026-12-18 by the main agent's overdue RF4 check, run by a fork; fixed in `f397a553e` on the branch, not deployed; tested by its author only)
+### M960 — Backtest condition window: the selected Entry / Exit (and any `#cw` segment) invisible in the dark theme; the Backtest's dead `.ws-tabs` rules (found 2026-12-18 by the main agent's overdue RF4 check, run by a fork; fixed in `f397a553e` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** dark theme, the Backtest's condition window open: the selected side drawn #111 on a #232323 track
   (`sel_dark.mjs`); RF4 itself (`.ws-tabs` in dark) had nothing to measure: the workspace tabs' markup was removed in
@@ -9534,18 +9534,18 @@ in its staleness check.
 - **Status:** fixed in `f397a553e` on the branch, not deployed; tested by its author only.
 - **Lesson:** a system rule that no page may override needs the weight to win; a test of its text does not prove it applies.
 
-### M941 — Radar Candidates table cut at the card's edge with no cue on real lists (found 2026-12-18 by the main agent's overdue RF1 check on the beta, run by a fork; UD468 A; fixed in `8261ecdee` and `2ecaf39f0` on the branch, not deployed; tested by its author only)
+### M961 — Radar Candidates table cut at the card's edge with no cue on real lists (found 2026-12-18 by the main agent's overdue RF1 check on the beta, run by a fork; UD488 A; fixed in `8261ecdee` and `2ecaf39f0` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** on the beta with real lists the Candidates columns need 1160 px in a box of 938 px (1440), 1046 px (1152)
   or 356 px (390); the box scrolls sideways with no mask or fade, so the "In radar" and "Also in" badges are cut at the
   card's edge. The fixture's narrower lists hide it.
 - **Verified cause:** the Radar Candidates `.tbl-wrap` `overflow-x:auto` with columns wider than the card and no cue.
 - **Class:** KS-04.
-- **Status:** UD468 A ("Sesuai, bangun semua", 2026-12-18, read as A): `radar/src/app.ts` `sideCue`, one function for the board
+- **Status:** UD488 A ("Sesuai, bangun semua", 2026-12-18, read as A): `radar/src/app.ts` `sideCue`, one function for the board
   rows and the Candidates table, fades the side where more columns are and nothing at the scroll's end; the copied heads under
-  the stuck table head get painted bands (M950). Made-up rows as wide as the real ones (`radar/tests/fixture/madeup.ts`,
+  the stuck table head get painted bands (M970). Made-up rows as wide as the real ones (`radar/tests/fixture/madeup.ts`,
   `?data=wide`: 1209 px of columns in a 934 px card). Fixed in `8261ecdee`, `2ecaf39f0` on the branch, not deployed; tested by
-  its author only (`radar/tests/look/check3.mjs` UD468 A at 1440, 1152, 390, light and dark). Other pages' tables that scroll
+  its author only (`radar/tests/look/check3.mjs` UD488 A at 1440, 1152, 390, light and dark). Other pages' tables that scroll
   sideways with no cue (measured on fixtures, not changed): the Screener results, the Broker P&L Stocks table; a shared side-cue
   module for them is a later choice of the user.
 
@@ -9961,7 +9961,7 @@ in its staleness check.
 - **Status:** fixed on the branch; tested by its author only.
 - **Lesson:** a chart with a single value axis gives the shared chart module no other axis zone.
 
-### M870 — Broker inventory window: the close did not reach the left while the broker lines did (ANTM, 1H; found 2026-12-17 by the user, EXEC-FEATURE-ADD-17DEC FA6; the window part fixed in `e09786970`, on the beta since `0f5d9ee7`; the data check done 2026-12-18: a data gap, asked as UD467)
+### M870 — Broker inventory window: the close did not reach the left while the broker lines did (ANTM, 1H; found 2026-12-17 by the user, EXEC-FEATURE-ADD-17DEC FA6; the window part fixed in `e09786970`, on the beta since `0f5d9ee7`; the data check done 2026-12-18: a data gap, asked as UD487)
 
 - **Symptom (the user's screenshot):** in the window the close started later than the broker lines.
 - **Cause: not confirmed.** The path EXEC named (`popout.ts:232` preferring intraday closes) reads the same full daily price
@@ -9978,7 +9978,7 @@ in its staleness check.
   read only; `verification/refine17/overdue4.md` part 3):** the daily price table starts on 2 Jan 2018 for all 951 tickers;
   the broker data starts on 4 Jan 2016. ANTM's window on the beta covers 04 Jan 16 - 15 Dec 26 at 1H and D and reads "The
   close starts 02 Jan 18: no daily price before it". Not a code defect: about two years of broker sessions have no close.
-  Asked as UD467 (keep, pull the 2016-2017 prices, or start the window's view where prices begin).
+  Asked as UD487 (keep, pull the 2016-2017 prices, or start the window's view where prices begin).
 
 ### M869 — Terminal Statistics subtitle cut at every width with both panels open (found 2026-12-17 by the REFINE-B builder's laptop sweep, RF21; closed 2026-12-17 by the user's decision UD432 D: left as is, the full range in its tooltip)
 

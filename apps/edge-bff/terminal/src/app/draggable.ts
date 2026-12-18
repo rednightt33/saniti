@@ -2,7 +2,7 @@
    moves with its header: press on the header (not on a button or a field in it) and drag left, right, up or down. The
    box keeps at least 80 px of its header on screen, so it can always be dragged back. A box that stays in the page keeps
    its place while the page is open; a box built anew on each opening starts centred.
-   EXEC-REFINE-17DEC RF26 (UD463 A): `keep: 'all'` (the floating settings and alert dialogs, ui/floatDialog.ts) keeps the
+   EXEC-REFINE-17DEC RF26 (UD483 A): `keep: 'all'` (the floating settings and alert dialogs, ui/floatDialog.ts) keeps the
    whole box inside the window instead, its Ok and Cancel included, also after the window or the box changed size (a box
    larger than the window keeps its top left corner, its title, in view). */
 export type Keep = 'head' | 'all';

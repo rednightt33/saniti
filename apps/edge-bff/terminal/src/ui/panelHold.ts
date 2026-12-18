@@ -1,4 +1,4 @@
-/* EXEC-REFINE-17DEC RF27 (UD464 B, the user 2026-12-18: "B", then "ini kondisi full screen benar, tapi termasuk juga kondisi
+/* EXEC-REFINE-17DEC RF27 (UD484 B, the user 2026-12-18: "B", then "ini kondisi full screen benar, tapi termasuk juga kondisi
    full screen as a result double klik kiri mouse di chart"): the two states that give the chart the room, Full screen
    (ui/fullscreen.ts: Statistics, the right panel and the Flow Timeline) and a pane maximised by a double-click on the chart
    (app/indicators.ts setMax: the right panel), fold their panels through this one mechanism. The right rail stays in both, and
@@ -9,7 +9,7 @@
    Both states are kept across lives (ERRORS M679 ml.full, M754 ml.chart.max): a panel the user opened inside one is named in
    that state's own key (`mine`), so a timeframe switch or a reload in the state opens it again instead of folding it, and the
    state's leaving does not mistake it for one that was open before.
-   The verified defects it replaces (ERRORS M942): ui/fullscreen.ts put the stored choices back as they were at its entry, so a
+   The verified defects it replaces (ERRORS M962): ui/fullscreen.ts put the stored choices back as they were at its entry, so a
    panel opened from the rail in Full screen stayed open after leaving while its choice said folded (a reload folded it); the
    next life in Full screen read the rail's opening as "open before" and folded it, and leaving then opened a panel that had
    been folded before Full screen; the maximised pane hid the rail with the whole right column. */

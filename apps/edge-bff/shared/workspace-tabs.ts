@@ -390,7 +390,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
   const host = doc.createElement('div');
   host.className = 'app edge-ws';
   host.setAttribute('data-ws', 'off');
-  /* EXEC-REFINE-17DEC RF30 (UD466): the strip's pin at its right end, shown on the Terminal only (static/index.html
+  /* EXEC-REFINE-17DEC RF30 (UD486): the strip's pin at its right end, shown on the Terminal only (static/index.html
      html[data-room-tabs]); the shell's `room` (static/edge-app.js) handles its click and writes its state and words */
   host.innerHTML = `<div class="ws-strip"><div class="ws-tabs" role="tablist" aria-label="${esc(W.strip)}"></div>
     <button type="button" class="ws-add" aria-label="${esc(W.add)}" title="${esc(W.add)}">${PLUS_ICON}</button>

@@ -2,7 +2,7 @@
    (tests/fixture/save.py), for the look check. Never part of the production bundle.
    Test hook of tests/look/check3.mjs (2026-11-28): ?slowFile=<ms> answers a filter's file (radar-f-*) late, as a first
    visit on the beta does, so what is drawn before it arrives can be seen. ?data=madeup or ?data=wide: made-up files
-   (tests/fixture/madeup.ts; UD468 A, rows as wide as the beta's real lists) in place of the saved ones. */
+   (tests/fixture/madeup.ts; UD488 A, rows as wide as the beta's real lists) in place of the saved ones. */
 import '../../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
 import '../../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 import '../../src/styles/radar.css';
@@ -12,7 +12,7 @@ import type { RadarApi } from '../../src/types.ts';
 import { madeUpFiles } from './madeup.ts';
 
 const slowFile = +(new URLSearchParams(location.search).get('slowFile') || 0);
-/* ?data=madeup or ?data=wide (UD468 A): made-up files made here (tests/fixture/madeup.ts), in place of the saved ones */
+/* ?data=madeup or ?data=wide (UD488 A): made-up files made here (tests/fixture/madeup.ts), in place of the saved ones */
 const made = new URLSearchParams(location.search).get('data');
 const docs = made === 'madeup' || made === 'wide'
   ? Object.fromEntries(Object.entries(madeUpFiles(made === 'wide')).map(([n, d]) => [`./data/${n}.json`, d])) as Record<string, any>

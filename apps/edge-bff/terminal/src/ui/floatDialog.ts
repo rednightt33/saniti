@@ -1,4 +1,4 @@
-/* EXEC-REFINE-17DEC RF26 (UD463 A, the user 2026-12-18: "ok" to "dialog setelan dibuat seperti jendela pop-up. Latar abu-abu
+/* EXEC-REFINE-17DEC RF26 (UD483 A, the user 2026-12-18: "ok" to "dialog setelan dibuat seperti jendela pop-up. Latar abu-abu
    hilang, dialog bisa digeser lewat judulnya, dan chart tetap bisa di-hover dan di-zoom selama dialog terbuka. Tombol Ok,
    Cancel dan Esc tetap seperti sekarang. Berlaku untuk setelan indikator, setelan aset pembanding, dan dialog alert"; first
    asked as "ini harus bisa di hover kiri kanan spt panel kanan sub panel pop up"): the one mechanism of the three settings

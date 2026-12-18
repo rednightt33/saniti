@@ -9,8 +9,8 @@ proposed below. Every fix here was tested by its author only.
 
 | Part | Verdict | Fix |
 |---|---|---|
-| 1. Radar RF1, RF2, RF20 on the beta, real lists | pass at 1440, 1152, 390 px, light and dark | none needed; one finding outside the part (M941, open) |
-| 2. RF4, Backtest `.ws-tabs` in dark | not rendered since `af1fe1866` (dead CSS). The same measurement found the condition window's selected segments invisible in dark | `f397a553e` (ERRORS M940) |
+| 1. Radar RF1, RF2, RF20 on the beta, real lists | pass at 1440, 1152, 390 px, light and dark | none needed; one finding outside the part (M961, open) |
+| 2. RF4, Backtest `.ws-tabs` in dark | not rendered since `af1fe1866` (dead CSS). The same measurement found the condition window's selected segments invisible in dark | `f397a553e` (ERRORS M960) |
 | 3. M870, ANTM price against broker dates | the window is right: no stock has a daily price before 2018-01-02, while broker data starts 2016-01-04 | none (a data gap; question Q1) |
 | 4. RF21, Alerts page at laptop widths | pass: 0 failing rows | none |
 
@@ -36,7 +36,7 @@ proposed below. Every fix here was tested by its author only.
     (38px). Under Partly met it is the Near misses band (26 px) plus the 12 px row gap.
   - Same in both themes and at all three widths. Pictures: `shots/rf20-*-{all,full,part}.png`.
   - Verdict: **pass** (M868's fix holds on real lists).
-- **Found while measuring (outside the part, not fixed): ERRORS M941 proposed.**
+- **Found while measuring (outside the part, not fixed): ERRORS M961 proposed.**
   - The Candidates table is 1160 px wide in a 938 px box at 1440, 1046 px at 1152 and 356 px at 390. Its box scrolls
     sideways (`overflow-x:auto`) with no cue: no mask, no fade, no `::before`/`::after`.
   - So at laptop widths the "In radar" column's second badge and the "Also in" badges are cut at the card's edge
@@ -57,7 +57,7 @@ proposed below. Every fix here was tested by its author only.
     inherits a light-only selected state.
   - The neighbouring `.ews*` rules (`.ews-h`, `.ews-rule`, `.ews-stats`, `design.css:224-238`) are dead too. They have no
     selected state and are left alone.
-- **The same measurement on every visible selected state (ERRORS M940):**
+- **The same measurement on every visible selected state (ERRORS M960):**
   - Script `ov4/sel_dark.mjs`: every `.on` / `aria-pressed` / `aria-selected` element, its fill against the box it sits on,
     and its text against its fill, on load and with the condition window open, dark and light.
   - In dark, the condition window's Entry / Exit switch (`#cwSide`, a `.seg`) filled its selected button with `--surface`
@@ -160,9 +160,9 @@ proposed below. Every fix here was tested by its author only.
 
 ## Proposed records
 
-**ERRORS (ids M940-M944 reserved; M940 and M941 used):**
+**ERRORS (ids M960-M964 reserved; M960 and M961 used):**
 
-- **M940 — Backtest condition window: the selected Entry / Exit (and any `#cw` segment) invisible in the dark theme; the
+- **M960 — Backtest condition window: the selected Entry / Exit (and any `#cw` segment) invisible in the dark theme; the
   Backtest's dead `.ws-tabs` rules** (found 2026-12-18 by the main agent's overdue RF4 check; fixed in `f397a553e` on the
   branch, not deployed; tested by its author only).
   - Symptom: dark, condition window open: the selected side #111 on a #232323 track (`sel_dark.mjs`).
@@ -174,7 +174,7 @@ proposed below. Every fix here was tested by its author only.
   - Tests: `test_seg_selected_dark.py`, `seg_dark.mjs`.
   - Lesson: a system rule a page must not override needs the weight to win; a test of its text does not prove it applies.
   - Classes: KS-06, KS-23, KS-29.
-- **M941 — Radar Candidates table cut at the card's edge with no cue on real lists** (found 2026-12-18 by the main
+- **M961 — Radar Candidates table cut at the card's edge with no cue on real lists** (found 2026-12-18 by the main
   agent's overdue RF1 check on the beta; open).
   - Symptom: 1160 px of columns in a 938 px (1440), 1046 px (1152) or 356 px (390) box. The box scrolls sideways with no
     mask or fade. The "In radar" and "Also in" badges are cut at the card's edge.
@@ -185,23 +185,23 @@ proposed below. Every fix here was tested by its author only.
   tickers, broker data 2016-01-04. The window's note on the beta reads "The close starts 02 Jan 18: no daily price before
   it" at 1H and D. Not a code defect; the data gap is question Q1.
 
-**Re-check ledger:** `errors/M940` (`f397a553e`; Backtest condition window and every page's selected segment in dark),
+**Re-check ledger:** `errors/M960` (`f397a553e`; Backtest condition window and every page's selected segment in dark),
 `waiting`. The finding as above; recheck action: "dark theme, every page and its windows and dialogs: every selected
 segment fills with the ink; the Backtest condition window's Entry / Exit with its count disc; light unchanged".
 
 **KNOWN SLOP index:**
-- `| M940 | A page rule outranked the system's dark selected-segment rule (Backtest condition window); dead light-only rules
+- `| M960 | A page rule outranked the system's dark selected-segment rule (Backtest condition window); dead light-only rules
   left | KS-06, KS-23, KS-29 |`
-- `| M941 | Radar Candidates table cut at the card's edge, sideways scroll without a cue | KS-04 |`
-- KS-29 example: M940 (a test of a rule's text that did not prove the rule applies).
+- `| M961 | Radar Candidates table cut at the card's edge, sideways scroll without a cue | KS-04 |`
+- KS-29 example: M960 (a test of a rule's text that did not prove the rule applies).
 
 **UI_TABLES_LAYOUT.md section 5:** the Alerts page row adds "laptop widths 1096-1536 px (the page alone and in the
 shell), light and dark, 6 and 42 alerts: the probe, 0 failing (overdue RF21, 2026-12-18)". The Radar Candidates row adds
-M941 (open).
+M961 (open).
 
 **EXEC-REFINE-17DEC:**
 - The four overdue parts done, as in the table at the top.
-- EXEC-DESIGN-SYSTEM: the dark rule `!important` (M940), with the user's RF4 words.
+- EXEC-DESIGN-SYSTEM: the dark rule `!important` (M960), with the user's RF4 words.
 - The claude.ai copy of the design system to rebuild and publish (README "Changing it" step 3). Not done here: publishing
   is outside this fork.
 
@@ -218,7 +218,7 @@ M941 (open).
     - B: pull the 2016-2017 daily prices for every stock. This is a large price refill (UPDATE_TABLE, the user's go,
       Postgres memory procedure).
     - C: the window's default view starts where the price starts; the older broker sessions stay reachable by zooming out.
-- **Q2 (M941): the Radar Candidates table on a laptop.**
+- **Q2 (M961): the Radar Candidates table on a laptop.**
   - What it is: the table of a filter's candidates (Stock, Conditions, 1D, ..., In radar, Also in).
   - The facts: with real lists the columns need 1160 px; the card is 938 px at 1440, 1046 px at 1152 and 356 px on a
     phone. The table scrolls sideways with no sign that it does, so the last badges are cut at the edge.
@@ -229,6 +229,6 @@ M941 (open).
 
 ## Commits (branch `refine17/overdue4`)
 
-- `f397a553e` RF4 overdue check (ERRORS M940): the dark selected-segment rule outranks every page rule; the Backtest's dead
+- `f397a553e` RF4 overdue check (ERRORS M960): the dark selected-segment rule outranks every page rule; the Backtest's dead
   workspace-tab rules removed
 - this report

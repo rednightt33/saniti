@@ -1,4 +1,4 @@
-/* EXEC-REFINE-17DEC RF26 (UD463 A, the user 2026-12-18: "ok" to the settings dialogs as floating windows: no grey layer, moved
+/* EXEC-REFINE-17DEC RF26 (UD483 A, the user 2026-12-18: "ok" to the settings dialogs as floating windows: no grey layer, moved
    by the title, the chart hoverable and zoomable while one is open, Ok, Cancel and Esc as now; the indicator, compared-asset
    and alert dialogs). One mechanism (src/ui/floatDialog.ts, app/draggable.ts keep 'all'); the browser check is look_check11
    "RF26" (a dialog dragged with the chart hovered, zoomed and dragged behind it). Here: the clamp that keeps the whole dialog in

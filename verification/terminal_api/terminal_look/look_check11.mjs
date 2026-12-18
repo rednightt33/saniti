@@ -2355,7 +2355,7 @@ const logoOf = f => f.evaluate(() => { const a = [...document.querySelectorAll('
 const logoOk = (L, pane = 0) => !!L && L.n === 1 && L.pane === pane && L.dx === 10 && L.dy === 10 && L.size[0] === 35 && L.size[1] === 19 && L.top && L.drawn && !L.foot
   && /^https:\/\/www\.tradingview\.com\/\?utm_medium=lwc-link&utm_campaign=lwc-chart&utm_source=127\.0\.0\.1\/terminal-app\/$/.test(L.href) && L.title === 'Charting by TradingView';
 
-/* RF26 (UD463 A, the user 2026-12-18: "ok" to "dialog setelan dibuat seperti jendela pop-up. Latar abu-abu hilang, dialog bisa
+/* RF26 (UD483 A, the user 2026-12-18: "ok" to "dialog setelan dibuat seperti jendela pop-up. Latar abu-abu hilang, dialog bisa
    digeser lewat judulnya, dan chart tetap bisa di-hover dan di-zoom selama dialog terbuka. Tombol Ok, Cancel dan Esc tetap
    seperti sekarang"): the indicator, compared-asset and alert dialogs, one mechanism (ui/floatDialog.ts). Each: its layer lets
    the pointer through, dragged past the window's corner it stops whole inside, the chart behind is hovered, zoomed and dragged
@@ -2424,7 +2424,7 @@ const logoOk = (L, pane = 0) => !!L && L.n === 1 && L.pane === pane && L.dx === 
   await ctx.close();
 }
 
-/* RF27 (UD464 B, the user 2026-12-18: "ini kondisi full screen benar, tapi termasuk juga kondisi full screen as a result double
+/* RF27 (UD484 B, the user 2026-12-18: "ini kondisi full screen benar, tapi termasuk juga kondisi full screen as a result double
    klik kiri mouse di chart"): in Full screen and in the pane maximised by a double-click the right rail stays at the window's
    right edge; its icon opens the panel without leaving the state, folding it gives the state back; leaving opens what was
    open before and keeps what the user opened (ui/panelHold.ts). At 1100 px and below the drawer button opens the panel in the
@@ -2467,7 +2467,7 @@ const logoOk = (L, pane = 0) => !!L && L.n === 1 && L.pane === pane && L.dx === 
   await ctx.close();
 }
 
-/* RF28 (UD465 B, the user 2026-12-18: "B"): the visible candles fill about 30 % of the price pane (data/priceRoom.ts; in Price the
+/* RF28 (UD485 B, the user 2026-12-18: "B"): the visible candles fill about 30 % of the price pane (data/priceRoom.ts; in Price the
    axis stops at 0, the fixture's BBRI reaches it: the fill a little above 30 %); a drag down the axis stretches it, a
    double-click on it gives the 30 % back */
 for (const [nm, vp] of [['d1440', { width:1440, height:900 }], ['l1366', { width:1366, height:657 }]]) {
@@ -2493,7 +2493,7 @@ for (const [nm, vp] of [['d1440', { width:1440, height:900 }], ['l1366', { width
   await ctx.close();
 }
 
-/* RF30, the Terminal's part (UD466, the user 2026-12-18: "selalu di terminal, tapi ada opsi PIN"): no footer; the library's
+/* RF30, the Terminal's part (UD486, the user 2026-12-18: "selalu di terminal, tapi ada opsi PIN"): no footer; the library's
    attribution logo (app/attribution.ts) at the price pane's bottom left, 10 px in, 35 × 19, on top (not covered), its link
    TradingView's; with an indicator pane, that pane folded, the price pane maximised: in the price pane; an indicator pane
    maximised: in that pane. Each chart of a multi-chart grid has its own. The frame takes the room the shell gives it (ROUND4-S

@@ -39634,15 +39634,15 @@
    "step8_key": null
   },
   {
-   "key": "errors/M940",
+   "key": "errors/M960",
    "execution": "EXEC-REFINE-17DEC",
    "area": "Halaman: tombol terpilih di mode gelap (jendela kondisi Backtest)",
    "run": "",
-   "finding_id": "M940",
+   "finding_id": "M960",
    "title": "A page rule outranked the system's dark selected-segment rule: the Backtest condition window's Entry / Exit invisible in dark",
-   "finding": "ERRORS M940 symptom: dark theme, the Backtest condition window: the selected Entry / Exit drawn #111 on a #232323 track; the page's #cw rules outrank the design system's dark rule.",
+   "finding": "ERRORS M960 symptom: dark theme, the Backtest condition window: the selected Entry / Exit drawn #111 on a #232323 track; the page's #cw rules outrank the design system's dark rule.",
    "errors": [
-    "M940"
+    "M960"
    ],
    "fix_commits": [
     "f397a553e"
@@ -39655,34 +39655,34 @@
    "recheck": [],
    "recheck_action": "Dark theme, every page and its windows and dialogs: every selected segment fills with the ink; the Backtest condition window's Entry / Exit with its count disc; light unchanged.",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M940; verification/refine17/overdue4.md",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M960; verification/refine17/overdue4.md",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
   },
   {
-   "key": "errors/M952",
+   "key": "errors/M972",
    "execution": "EXEC-REFINE-17DEC",
    "area": "Corporate Actions: geser lebar kolom tidak patah-patah",
    "run": "",
-   "finding_id": "M952",
+   "finding_id": "M972",
    "title": "Corporate Actions: a column border drag lagged (the whole table laid out several times per pointer move)",
-   "finding": "ERRORS M952 symptom: dragging a column border of the Events table moves in jerks (the user 2026-12-18: \"geser besarin/ kecilin kolom bit laggy\"); on the fixture with the CPU slowed 4 times a long task on every move, 53 ms of layout and style per move.",
+   "finding": "ERRORS M972 symptom: dragging a column border of the Events table moves in jerks (the user 2026-12-18: \"geser besarin/ kecilin kolom bit laggy\"); on the fixture with the CPU slowed 4 times a long task on every move, 53 ms of layout and style per move.",
    "errors": [
-    "M952"
+    "M972"
    ],
    "fix_commits": [
     "96ba835ba"
    ],
    "fix_note": "",
    "runs_on": "branch",
-   "author_test": "corp_actions look check 78/78 (M952 red on the old build), vitest 68, tsc",
+   "author_test": "corp_actions look check 78/78 (M972 red on the old build), vitest 68, tsc",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
-   "recheck_action": "On the beta's Corporate Actions with all events shown, drag several column borders quickly and slowly at 1440 and 1152 px, light and dark (DevTools CPU throttling 4x as well): the column follows without jerks, the last position is kept on release, the rows end on a whole row after the drag, a double-click gives the default width back; look step M952.",
+   "recheck_action": "On the beta's Corporate Actions with all events shown, drag several column borders quickly and slowly at 1440 and 1152 px, light and dark (DevTools CPU throttling 4x as well): the column follows without jerks, the last position is kept on release, the rows end on a whole row after the drag, a double-click gives the default width back; look step M972.",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M952",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M972",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -39694,7 +39694,7 @@
    "run": "",
    "finding_id": "RF26",
    "title": "The indicator, compared-asset and alert dialogs float: no grey layer, dragged by the title, the chart usable behind",
-   "finding": "RF26 (UD463 A, the user 2026-12-18: \"ok\"): the three settings dialogs are floating windows: no grey layer, not aria-modal, dragged by the title and kept whole inside the window (also after a resize), the chart behind hovered, zoomed and dragged while one is open; Ok, Cancel, x and Esc as before; a click outside keeps each dialog's rule; one dialog of each kind; in a grid the pointer over chart 2's dialog reaches chart 2; the modal boxes (a name, a confirmation, Search markets, the Indicators menu) stay modal.",
+   "finding": "RF26 (UD483 A, the user 2026-12-18: \"ok\"): the three settings dialogs are floating windows: no grey layer, not aria-modal, dragged by the title and kept whole inside the window (also after a resize), the chart behind hovered, zoomed and dragged while one is open; Ok, Cancel, x and Esc as before; a click outside keeps each dialog's rule; one dialog of each kind; in a grid the pointer over chart 2's dialog reaches chart 2; the modal boxes (a name, a confirmation, Search markets, the Indicators menu) stay modal.",
    "errors": [],
    "fix_commits": [
     "0291f3054",
@@ -39720,7 +39720,7 @@
    "run": "",
    "finding_id": "RF27",
    "title": "The right rail usable in Full screen and in the pane maximised by a double-click",
-   "finding": "RF27 (UD464 B, the user 2026-12-18: \"ini kondisi full screen benar, tapi termasuk juga kondisi full screen as a result double klik kiri mouse di chart\"): in both states the rail stays, a click on its icon opens the panel without leaving the state, folding it returns to the state, leaving keeps what was opened meanwhile, the next life (a timeframe switch) keeps it.",
+   "finding": "RF27 (UD484 B, the user 2026-12-18: \"ini kondisi full screen benar, tapi termasuk juga kondisi full screen as a result double klik kiri mouse di chart\"): in both states the rail stays, a click on its icon opens the panel without leaving the state, folding it returns to the state, leaving keeps what was opened meanwhile, the next life (a timeframe switch) keeps it.",
    "errors": [],
    "fix_commits": [
     "889307a35",
@@ -39746,7 +39746,7 @@
    "run": "",
    "finding_id": "RF28",
    "title": "The price pane's auto-fit: the visible candles fill about 30 % of the pane",
-   "finding": "RF28 (UD465 B): the candles and main line (grid cells included) and a compared asset on its own scale fill about 30 % of the price pane; the axis stops at 0 in Price (UD474 asked); the right axis keeps 70 % (UD475 asked); label spacing 1.8 unchanged; a double-click on the axis gives the 30 % back; dragging the axis still stretches.",
+   "finding": "RF28 (UD485 B): the candles and main line (grid cells included) and a compared asset on its own scale fill about 30 % of the price pane; the axis stops at 0 in Price (UD494 asked); the right axis keeps 70 % (UD495 asked); label spacing 1.8 unchanged; a double-click on the axis gives the 30 % back; dragging the axis still stretches.",
    "errors": [],
    "fix_commits": [
     "e83734180"
@@ -39771,7 +39771,7 @@
    "run": "",
    "finding_id": "RF30",
    "title": "On the Terminal the left menu and the tab strip are hidden, revealed at the edges, pinned per browser; the TradingView logo in the chart in place of the footer",
-   "finding": "RF30 (UD466, the user 2026-12-18: \"selalu di terminal, tapi ada opsi PIN kali ya baik panel kiri dan atas (tab)\"): on the Terminal (beta with tabs, live without) the menu and the strip start hidden, the frame full; shown over the page after a 300 ms rest at the left (4 px) or top (6 px) edge, not when passing by, not during a drag, by keyboard focus; hidden after the pointer leaves; pins remembered per browser; other pages and the phone unchanged; the footer gone and the library's logo at the price pane's bottom left (each grid cell its own); the Terminal lays out as opened at its new size; its left-edge controls usable.",
+   "finding": "RF30 (UD486, the user 2026-12-18: \"selalu di terminal, tapi ada opsi PIN kali ya baik panel kiri dan atas (tab)\"): on the Terminal (beta with tabs, live without) the menu and the strip start hidden, the frame full; shown over the page after a 300 ms rest at the left (4 px) or top (6 px) edge, not when passing by, not during a drag, by keyboard focus; hidden after the pointer leaves; pins remembered per browser; other pages and the phone unchanged; the footer gone and the library's logo at the price pane's bottom left (each grid cell its own); the Terminal lays out as opened at its new size; its left-edge controls usable.",
    "errors": [],
    "fix_commits": [
     "b70631bb9",
@@ -39817,15 +39817,15 @@
    "step8_key": null
   },
   {
-   "key": "errors/M941",
+   "key": "errors/M961",
    "execution": "EXEC-REFINE-17DEC",
    "area": "Radar: tanda tabel Candidates bisa digeser",
    "run": "",
-   "finding_id": "M941",
+   "finding_id": "M961",
    "title": "Radar Candidates table cut at the card's edge with no cue",
-   "finding": "ERRORS M941 symptom: with real lists the Candidates columns need 1160 px in a 938 px card (1440), 1046 px (1152), 356 px (phone); the table scrolls sideways with no sign, the In radar and Also in badges cut.",
+   "finding": "ERRORS M961 symptom: with real lists the Candidates columns need 1160 px in a 938 px card (1440), 1046 px (1152), 356 px (phone); the table scrolls sideways with no sign, the In radar and Also in badges cut.",
    "errors": [
-    "M941"
+    "M961"
    ],
    "fix_commits": [
     "8261ecdee",
@@ -39833,27 +39833,27 @@
    ],
    "fix_note": "",
    "runs_on": "branch",
-   "author_test": "radar check3.mjs UD468 A (red on the old code)",
+   "author_test": "radar check3.mjs UD488 A (red on the old code)",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
    "recheck_action": "Beta Radar with real lists at 1440, 1152, 390 px, light and dark: a fade on the side with more columns, none at the end; the stuck head's copied heads opaque and aligned.",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M941",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M961",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
   },
   {
-   "key": "errors/M942",
+   "key": "errors/M962",
    "execution": "EXEC-REFINE-17DEC",
    "area": "Terminal: panel kanan di Full screen dan panel diperbesar",
    "run": "",
-   "finding_id": "M942",
+   "finding_id": "M962",
    "title": "The right panel lost or restored wrongly across Full screen and the maximised pane",
-   "finding": "ERRORS M942 symptom: in the maximised pane the rail was gone; a panel opened in Full screen was folded by a timeframe switch, stayed open after leaving while stored folded, and leaving could open a panel folded before.",
+   "finding": "ERRORS M962 symptom: in the maximised pane the rail was gone; a panel opened in Full screen was folded by a timeframe switch, stayed open after leaving while stored folded, and leaving could open a panel folded before.",
    "errors": [
-    "M942"
+    "M962"
    ],
    "fix_commits": [
     "889307a35",
@@ -39867,21 +39867,21 @@
    "recheck": [],
    "recheck_action": "As RF27's check, with a reload and a timeframe switch inside each state.",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M942",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M962",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
   },
   {
-   "key": "errors/M943",
+   "key": "errors/M963",
    "execution": "EXEC-REFINE-17DEC",
    "area": "Terminal: menu di atas garis batas panel",
    "run": "",
-   "finding_id": "M943",
+   "finding_id": "M963",
    "title": "The chart's menus lay under the pane borders' resize handles",
-   "finding": "ERRORS M943 symptom: an item of the right-click menu or a drawing tool's group over a pane border could not be pressed.",
+   "finding": "ERRORS M963 symptom: an item of the right-click menu or a drawing tool's group over a pane border could not be pressed.",
    "errors": [
-    "M943"
+    "M963"
    ],
    "fix_commits": [
     "78a8c2676"
@@ -39894,48 +39894,48 @@
    "recheck": [],
    "recheck_action": "Open the right-click menu and the drawing groups over a pane border with an indicator pane: every item presses.",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M943",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M963",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
   },
   {
-   "key": "errors/M947",
+   "key": "errors/M967",
    "execution": "EXEC-REFINE-17DEC",
    "area": "Radar: judul kolom salinan sejajar",
    "run": "",
-   "finding_id": "M947",
+   "finding_id": "M967",
    "title": "The Radar's copied Candidates heads off their columns after a sideways scroll",
-   "finding": "ERRORS M947 symptom: after a sideways scroll then a scroll down, the copied heads 136-138 px off their columns at 1440 px, 84 px at 1152 px.",
+   "finding": "ERRORS M967 symptom: after a sideways scroll then a scroll down, the copied heads 136-138 px off their columns at 1440 px, 84 px at 1152 px.",
    "errors": [
-    "M947"
+    "M967"
    ],
    "fix_commits": [
     "08a03a7a1"
    ],
    "fix_note": "",
    "runs_on": "branch",
-   "author_test": "radar check3.mjs M947 (red on the old code)",
+   "author_test": "radar check3.mjs M967 (red on the old code)",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
    "recheck_action": "Radar at 1440 and 1152 px: scroll the Candidates table sideways, then down until the head sticks: every copied head over its column.",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M947",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M967",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
   },
   {
-   "key": "errors/M948",
+   "key": "errors/M968",
    "execution": "EXEC-REFINE-17DEC",
    "area": "Menu kiri: pita terpilih di layar pendek",
    "run": "",
-   "finding_id": "M948",
+   "finding_id": "M968",
    "title": "The left menu's selected ribbon a 2 px dash on a short window",
-   "finding": "ERRORS M948 symptom: at 1366 x 657 the page buttons are 22 px tall and the ribbon was 2 px.",
+   "finding": "ERRORS M968 symptom: at 1366 x 657 the page buttons are 22 px tall and the ribbon was 2 px.",
    "errors": [
-    "M948"
+    "M968"
    ],
    "fix_commits": [
     "f91d1ff10"
@@ -39948,48 +39948,48 @@
    "recheck": [],
    "recheck_action": "Every page at 1366 x 657: the ribbon 20 px.",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M948",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M968",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
   },
   {
-   "key": "errors/M950",
+   "key": "errors/M970",
    "execution": "EXEC-REFINE-17DEC",
    "area": "Radar: kepala tabel tidak tembus",
    "run": "",
-   "finding_id": "M950",
-   "title": "The Radar's stuck Candidates head let rows show through (UD468 A's first build)",
-   "finding": "ERRORS M950 symptom: probe sticky-head-lets-rows-through at 1440 and 1152 px with the wide rows.",
+   "finding_id": "M970",
+   "title": "The Radar's stuck Candidates head let rows show through (UD488 A's first build)",
+   "finding": "ERRORS M970 symptom: probe sticky-head-lets-rows-through at 1440 and 1152 px with the wide rows.",
    "errors": [
-    "M950"
+    "M970"
    ],
    "fix_commits": [
     "2ecaf39f0"
    ],
    "fix_note": "",
    "runs_on": "branch",
-   "author_test": "radar check3.mjs UD468 A, the probe",
+   "author_test": "radar check3.mjs UD488 A, the probe",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
    "recheck_action": "Radar with wide rows: scroll under the stuck head: no row shows through.",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M950",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M970",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
   },
   {
-   "key": "errors/M953",
+   "key": "errors/M973",
    "execution": "EXEC-REFINE-17DEC",
    "area": "Leaderboard: dialog Universe lega",
    "run": "",
-   "finding_id": "M953",
+   "finding_id": "M973",
    "title": "The Leaderboard's Universe dialog cut its names and last rows and grew past the window",
-   "finding": "ERRORS M953 symptom (the user 2026-12-18: \"kamu liat scrollbar sampingnya ada 3\", \"terlalu dempet\"): three columns of about 169 px, names cut, each scrollbar 12 px from the next column, each last row cut, the dialog past a short window.",
+   "finding": "ERRORS M973 symptom (the user 2026-12-18: \"kamu liat scrollbar sampingnya ada 3\", \"terlalu dempet\"): three columns of about 169 px, names cut, each scrollbar 12 px from the next column, each last row cut, the dialog past a short window.",
    "errors": [
-    "M953"
+    "M973"
    ],
    "fix_commits": [
     "87f72171f"
@@ -40002,21 +40002,21 @@
    "recheck": [],
    "recheck_action": "Beta Leaderboard with the real lists at 1440, 1152, 390 px, light and dark, a short window: names whole, each list's last row whole, scrollbars inside their columns, the dialog inside the window, a tick keeps the scroll, search and No match.",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M953; verification/refine17/round4-u.md",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M973; verification/refine17/round4-u.md",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
   },
   {
-   "key": "errors/M954",
+   "key": "errors/M974",
    "execution": "EXEC-REFINE-17DEC",
    "area": "Broker P&L: dialog Universe nama utuh",
    "run": "",
-   "finding_id": "M954",
+   "finding_id": "M974",
    "title": "The Broker P&L Universe picker cut long names and its phone lists; scrollbars on the dividers",
-   "finding": "ERRORS M954 symptom: 32 long names cut with an ellipsis at 1440 and 1152 px, the phone lists 12 px into a row, each scrollbar against its divider.",
+   "finding": "ERRORS M974 symptom: 32 long names cut with an ellipsis at 1440 and 1152 px, the phone lists 12 px into a row, each scrollbar against its divider.",
    "errors": [
-    "M954"
+    "M974"
    ],
    "fix_commits": [
     "87f72171f"
@@ -40027,23 +40027,23 @@
    "status": "waiting",
    "open_row": "",
    "recheck": [],
-   "recheck_action": "Beta Broker P&L (filter bar and the stock window's strip) with the real lists: as M953's check; a press on a list does not drag the picker.",
+   "recheck_action": "Beta Broker P&L (filter bar and the stock window's strip) with the real lists: as M973's check; a press on a list does not drag the picker.",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M954; verification/refine17/round4-u.md",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M974; verification/refine17/round4-u.md",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
   },
   {
-   "key": "errors/M955",
+   "key": "errors/M975",
    "execution": "EXEC-REFINE-17DEC",
    "area": "Universe: satu rancangan untuk dua halaman",
    "run": "",
-   "finding_id": "M955",
+   "finding_id": "M975",
    "title": "The Universe picker drawn two ways on the Leaderboard and Broker P&L",
-   "finding": "ERRORS M955 symptom: the same Sector / Industry / Index filter 560 px on the Leaderboard and 760 px on Broker P&L, with different heads, labels, notes and empty states.",
+   "finding": "ERRORS M975 symptom: the same Sector / Industry / Index filter 560 px on the Leaderboard and 760 px on Broker P&L, with different heads, labels, notes and empty states.",
    "errors": [
-    "M955"
+    "M975"
    ],
    "fix_commits": [
     "87f72171f"
@@ -40054,9 +40054,9 @@
    "status": "waiting",
    "open_row": "",
    "recheck": [],
-   "recheck_action": "Open both pickers side by side at 1440 px: one width, one column rule, the same heads and notes; each page keeps its own frame (UD477 asked).",
+   "recheck_action": "Open both pickers side by side at 1440 px: one width, one column rule, the same heads and notes; each page keeps its own frame (UD497 asked).",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M955; verification/refine17/round4-u.md",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M975; verification/refine17/round4-u.md",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null

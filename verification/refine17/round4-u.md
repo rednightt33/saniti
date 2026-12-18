@@ -15,7 +15,7 @@ P&L's Universe picker, built on similar code, is checked for the same.
 | Part | State | Commit | Files |
 |---|---|---|---|
 | Made-up fixtures at the published size (12 sectors, 58 industries, 33 index lists, long names) | done | `01c0624cd` | `leaderboard/tests/fixture/make.mjs`, `tests/look/serve.mjs`; `broker_pnl/tests/fixture/make.mjs`, `tests/fixture/main.ts` (`?uni=big`) |
-| One picker body for both pages, names whole, whole rows, the scrollbar in its column, the dialog in the window (M953, M954, M955) | done | `87f72171f` | `shared/uni-picker.ts` (new), `shared/uni-picker.css` (new), `leaderboard/src/dialogs.ts`, `src/main.ts`, `src/styles/leaderboard.css`; `broker_pnl/src/controls.ts`, `src/view.ts`, `src/words.ts`, `src/main.ts`, `src/styles/broker_pnl.css`, `tests/fixture/main.ts` |
+| One picker body for both pages, names whole, whole rows, the scrollbar in its column, the dialog in the window (M973, M974, M975) | done | `87f72171f` | `shared/uni-picker.ts` (new), `shared/uni-picker.css` (new), `leaderboard/src/dialogs.ts`, `src/main.ts`, `src/styles/leaderboard.css`; `broker_pnl/src/controls.ts`, `src/view.ts`, `src/words.ts`, `src/main.ts`, `src/styles/broker_pnl.css`, `tests/fixture/main.ts` |
 | Tests (vitest, look checks UNI1, UNI2, old steps on the new names) | done | `55f261415` | `leaderboard/tests/uni_picker.test.ts`, `uni_picker_styles.test.mjs`, `tests/look/check.mjs`; `broker_pnl/tests/uni_picker.test.ts`, `view.test.ts`, `tests/look/check.mjs` |
 
 ### Root causes (verified in the code at `96ba835ba` and measured in the browser on the made-up real-size data)
@@ -158,9 +158,9 @@ Pictures (made-up data, not committed), `/tmp/claude-0/s/171970430511/scratchpad
 - KS-30: comments in the code; UI_TABLES_LAYOUT.md and KNOWN_SLOP.md wording proposed below.
 - KS-14 to KS-20, KS-22, KS-25 to KS-28, KS-31 to KS-35: not touched. n/a.
 
-## Proposed ERRORS entries (range M953-M955)
+## Proposed ERRORS entries (range M973-M975)
 
-- **M953 Leaderboard: the Universe dialog cut its names, its last rows and its room, and grew past the window.** Symptom
+- **M973 Leaderboard: the Universe dialog cut its names, its last rows and its room, and grew past the window.** Symptom
   (the user 2026-12-18, screenshot: "kamu liat scrollbar sampingnya ada 3", "terlalu dempet"): three columns of about 169 px,
   names cut "Consumer Non-Cy…", "Real Estate Manag…", each column's scrollbar 12 px from the next column's ticks, the last row
   of each column cut; measured on made-up data of the published size: 74 names cut at 1440 px, the last row 10 px cut (6 px on
@@ -168,18 +168,18 @@ Pictures (made-up data, not committed), `/tmp/claude-0/s/171970430511/scratchpad
   not in the published files yet". Cause: `leaderboard.css:327` (560 px), `:341-345` (three columns with a 12 px gap, a
   300 px `max-height` box for title and rows, names `nowrap` with an ellipsis), `:348` (160 px on a phone),
   `dialogs.ts:19-25` (centred before the groups were drawn), `:94` (the empty sentence for any empty list). Solution: the
-  shared picker body (M955), the dialog centred as drawn and kept in the window on a resize, "No match" for a search;
+  shared picker body (M975), the dialog centred as drawn and kept in the window on a resize, "No match" for a search;
   commit `87f72171f`. Lesson: a dialog is placed after its content is drawn; a list of names is tried with the longest real
   names at the narrowest column. Classes KS-01, KS-03, KS-04, KS-21.
-- **M954 Broker P&L: the Universe picker cut its long names and its phone lists, its scrollbars on the dividers.** Symptom:
+- **M974 Broker P&L: the Universe picker cut its long names and its phone lists, its scrollbars on the dividers.** Symptom:
   measured on the made-up meta at the published size: 32 names cut with "…" at 1440 and 1152 px, the phone lists 12 px into
   a row, each scrollbar against the divider. Cause: `broker_pnl.css:566` `.un-l` (`nowrap`, ellipsis), `:576` (132 px with
-  4 px padding over 28 px rows), `:73` (the list's scrollbar at the section's edge). Solution: the shared body (M955); commit
+  4 px padding over 28 px rows), `:73` (the list's scrollbar at the section's edge). Solution: the shared body (M975); commit
   `87f72171f`. Lesson: a fixed list height in px is whole rows only for one row height; names that may wrap need the cut
   measured from the rows. Classes KS-01, KS-03.
-- **M955 The Universe picker drawn two ways on two pages.** Symptom: the same filter (Sector, Industry, Index) was 560 px on
+- **M975 The Universe picker drawn two ways on two pages.** Symptom: the same filter (Sector, Industry, Index) was 560 px on
   the Leaderboard and 760 px on Broker P&L, with different heads, index labels, notes and empty states, and each page's
-  defects of its own (M953, M954). Cause: two copies of the markup and the style (`leaderboard/src/dialogs.ts:86-115` with
+  defects of its own (M973, M974). Cause: two copies of the markup and the style (`leaderboard/src/dialogs.ts:86-115` with
   `leaderboard.css:341-348`; `broker_pnl/src/controls.ts:184-211` with `broker_pnl.css:559-576`). Solution:
   `apps/edge-bff/shared/uni-picker.ts` and `.css`, one body (760 px, dividers, head rows, the note, names whole, whole rows of
   any height, the scrollbar in its column, a tick that keeps the list) that both pages draw with their own choices and
@@ -188,11 +188,11 @@ Pictures (made-up data, not committed), `/tmp/claude-0/s/171970430511/scratchpad
 
 ## Proposed re-check ledger rows
 
-- `fix/refine17-uni-picker-lb` (`87f72171f`; Leaderboard, the Universe dialog), status `waiting`, finding M953 as written
+- `fix/refine17-uni-picker-lb` (`87f72171f`; Leaderboard, the Universe dialog), status `waiting`, finding M973 as written
   above, tested by its author with the Leaderboard check's UNI1, UNI2 and F5 steps.
 - `fix/refine17-uni-picker-bp` (`87f72171f`; Broker P&L, the Universe picker on the filter bar and the stock window's
-  strip), `waiting`, M954, tested by its author with the Broker P&L check's UNI1, UNI2, UF1, UF2 and PP1 steps.
-- `fix/refine17-uni-picker-one` (`87f72171f`, tests `55f261415`; both pages), `waiting`, M955: one body, one width, one
+  strip), `waiting`, M974, tested by its author with the Broker P&L check's UNI1, UNI2, UF1, UF2 and PP1 steps.
+- `fix/refine17-uni-picker-one` (`87f72171f`, tests `55f261415`; both pages), `waiting`, M975: one body, one width, one
   column rule on both pages (the same UNI_RULE in both checks; `leaderboard/tests/uni_picker_styles.test.mjs`).
 
 ## Needs from others
@@ -208,8 +208,8 @@ Pictures (made-up data, not committed), `/tmp/claude-0/s/171970430511/scratchpad
      note's height given from its list so the three lists end on one line; again on a resize and in a short window) | yes
      (the lists end on one line) | each page's `tests/look/check.mjs` UNI1, UNI2 (1440 and 1152 light and dark, 390, 360,
      scrollbars shown, a 440 px window)".
-2. `docs/known-slop/KNOWN_SLOP.md` (main agent): examples M953 (KS-01, KS-03, KS-04 "a dialog centred on its empty body",
-   KS-21), M954 (KS-01, KS-03 "a fixed list height in px is whole rows only for one row height"), M955 (KS-23, KS-24), and
+2. `docs/known-slop/KNOWN_SLOP.md` (main agent): examples M973 (KS-01, KS-03, KS-04 "a dialog centred on its empty body",
+   KS-21), M974 (KS-01, KS-03 "a fixed list height in px is whole rows only for one row height"), M975 (KS-23, KS-24), and
    their Index rows.
 3. Optional, the Terminal's owner: `apps/edge-bff/terminal/src/app/algo/edgeAlgo.ts:291-316` `fitRows` holds the same
    arithmetic for rows of different heights as `shared/uni-picker.ts` `wholeRows` (KS-23). Not changed here (another

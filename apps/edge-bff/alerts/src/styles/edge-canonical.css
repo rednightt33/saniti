@@ -92,7 +92,7 @@ svg :is([tabindex],[role="button"]):focus-visible{outline:2px solid var(--focus-
    track there, darker than its track, so the selected button fills with the dark theme's ink (--text, #ededed) and its text
    takes --surface (16.9:1), under the pointer too. Every EDGE page reads this block: the pages that hold spec v1.2 inside
    their own CSS carry it as written here (apps/edge-bff/tests/test_seg_selected_dark.py). Its three declarations are !important (ERRORS
-   M940, 2026-12-18): a page's own rule for a selected segment (unlayered, or scoped by an id such as the Backtest condition
+   M960, 2026-12-18): a page's own rule for a selected segment (unlayered, or scoped by an id such as the Backtest condition
    window's #cw) outranked it and kept the light raised white in the dark theme; the user's rule is for every selector,
    windows and dialogs included, so no page rule may outrank it. A focus mark is an outline, which this rule leaves alone ---- */
 :root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]),

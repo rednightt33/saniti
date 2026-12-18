@@ -922,7 +922,7 @@ await step('CA-I11 a valid file with no event says so (not "no type selected")',
   must(t === 'No corporate actions published yet', `empty: ${t}`);
 });
 
-await step('M952 (the user 2026-12-18: "geser besarin/ kecilin kolom bit laggy"): a column border dragged over 60 moves on a CPU slowed 4 times: at most one long task in two moves and at most 25 ms of layout and style work per move (before: a long task on every move, 53 ms)', async () => {
+await step('M972 (the user 2026-12-18: "geser besarin/ kecilin kolom bit laggy"): a column border dragged over 60 moves on a CPU slowed 4 times: at most one long task in two moves and at most 25 ms of layout and style work per move (before: a long task on every move, 53 ms)', async () => {
   await open(1440);
   const th = await page.evaluate(() => { const r = document.querySelector('#tb th[data-sort="ev"]').getBoundingClientRect(), wr = document.querySelector('#wrap').getBoundingClientRect(); return { x:r.right, y:wr.top + 200 } });
   const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate:4 }); await cdp.send('Performance.enable');

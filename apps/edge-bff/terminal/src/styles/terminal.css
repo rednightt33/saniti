@@ -604,7 +604,7 @@ body{font-variant-numeric:tabular-nums}
 .dr-btn[aria-expanded="true"]::after{opacity:0!important}
 .dr-menu{position:absolute;z-index:12;left:46px;width:208px;box-sizing:border-box;padding:6px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);display:flex;flex-direction:column;gap:2px}
 .dr-menu[hidden]{display:none}
-/* ERRORS M943: above the chart library's border between two panes (lightweight-charts 5.2.1 draws its resize handle, 9 px
+/* ERRORS M963: above the chart library's border between two panes (lightweight-charts 5.2.1 draws its resize handle, 9 px
    tall, at z-index 50 in the page's stacking): at 12 the right-click menu's item over that border could not be pressed (the
    pointer reached the border); 60 as the indicator row's menu (.dr-menu.ind-menu), over the floating windows too */
 .dr-menu{z-index:60}
@@ -689,7 +689,7 @@ body{font-variant-numeric:tabular-nums}
 /* indicator settings dialog (generic: built from the indicator's schema) */
 .idlg-back{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:rgba(0,0,0,.28)}
 .idlg-back[hidden]{display:none}
-/* EXEC-REFINE-17DEC RF26 (UD463 A): the settings and alert dialogs float (ui/floatDialog.ts): no grey layer, the pointer passes
+/* EXEC-REFINE-17DEC RF26 (UD483 A): the settings and alert dialogs float (ui/floatDialog.ts): no grey layer, the pointer passes
    to the page around the dialog (the chart hovered, zoomed and dragged behind it); a 1 px edge, as the right panel's windows
    have (.fw), sets the white dialog apart from the white chart: a ring of its shadow, not a border, so its fields keep their
    width (a border took 2 px and wrapped "Average of the last (sessions)" on a phone, look_check11 EXEC-FL-SD-REF) */
@@ -984,7 +984,7 @@ html.fit .flow-wrap .flow-legend{align-items:center;padding-top:4px}
 
 /* full screen (screenshot B): the folded Flow Timeline bar leaves the chart the whole height */
 html.ml-full #flowPanel{display:none}
-/* EXEC-REFINE-17DEC RF30 (UD466): the library's attribution logo at the price pane's bottom left, in place of the footer
+/* EXEC-REFINE-17DEC RF30 (UD486): the library's attribution logo at the price pane's bottom left, in place of the footer
    "Charts by TradingView" (app/attribution.ts): the library's own place, size and colours (light chart: dark mark, white edge) */
 .tv-logo{--fill:#131722;--stroke:#fff;position:absolute;left:10px;bottom:10px;z-index:3;display:block;width:35px;height:19px;margin:0;padding:0;border:0;line-height:0}
 .tv-logo svg{display:block}
@@ -1894,7 +1894,7 @@ select.idlg-in,.side.right select{-webkit-appearance:none;appearance:none;backgr
    handles and the Flow Timeline are put away (the toolbar stays) */
 .workspace.chart-max{grid-template-columns:minmax(0,1fr) !important}
 .workspace.chart-max > .side.left,.workspace.chart-max > .side-resize,.workspace.chart-max:not(.has-rail) .side.right,.workspace.chart-max #statsPanel,.workspace.chart-max:not(.has-rail) #brokerPanel,.workspace.chart-max #flowPanel,.workspace.chart-max .flow-grip,.workspace.chart-max .side-rail{display:none !important}
-/* EXEC-REFINE-17DEC RF27 (UD464 B, the user 2026-12-18: "termasuk juga kondisi full screen as a result double klik kiri mouse di
+/* EXEC-REFINE-17DEC RF27 (UD484 B, the user 2026-12-18: "termasuk juga kondisi full screen as a result double klik kiri mouse di
    chart"): with the right rail (live) the maximised pane keeps it, as Full screen does; the panel is folded to it on the double
    click and a rail icon opens it beside the pane (ui/panelHold.ts); at 1100 px and below the drawer button opens it */
 @media(min-width:1101px){.workspace.chart-max.has-right.has-rail{grid-template-columns:minmax(0,1fr) calc(var(--right-w) + var(--rail-w)) !important}}

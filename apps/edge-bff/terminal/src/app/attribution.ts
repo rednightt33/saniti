@@ -1,4 +1,4 @@
-/* EXEC-REFINE-17DEC RF30 (UD466, the user 2026-12-18, after the mockup RF30_ruang_chart_terminal.html: the footer "Charts by
+/* EXEC-REFINE-17DEC RF30 (UD486, the user 2026-12-18, after the mockup RF30_ruang_chart_terminal.html: the footer "Charts by
    TradingView" gives its 28 px to the chart, "logo kecil bawaan library di pojok chart" in its place): the chart library's
    attribution logo, a link to TradingView as lightweight-charts' licence asks, at the bottom left of the price pane, 10 px in
    (the library's own place and size). One per price chart: a multi-chart cell is a page of its own and has its own.

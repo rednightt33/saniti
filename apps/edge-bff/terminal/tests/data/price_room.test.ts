@@ -1,4 +1,4 @@
-/* EXEC-REFINE-17DEC RF28 (UD465 B, the user 2026-12-18: "B"): the price pane's auto-fit makes the visible candles fill 30 % of
+/* EXEC-REFINE-17DEC RF28 (UD485 B, the user 2026-12-18: "B"): the price pane's auto-fit makes the visible candles fill 30 % of
    the pane, the room above and below split as the 70 % fit's (8 : 22), the pictures the user chose from were made with
    ROOM = { top:(1-F)*.08/.3, bottom:(1-F)*.22/.3 }, F = .3; a price axis stops at 0 (src/data/priceRoom.ts). The pages that use
    it: the main chart (and a multi-chart cell, the same page) and a compared asset on its own scale; the label spacing of

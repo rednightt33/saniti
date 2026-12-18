@@ -1,4 +1,4 @@
-/* EXEC-REFINE-17DEC RF28 (UD465 B, the user 2026-12-18: "B", chosen from pictures of the price pane with the visible candles
+/* EXEC-REFINE-17DEC RF28 (UD485 B, the user 2026-12-18: "B", chosen from pictures of the price pane with the visible candles
    filling 70 %, 50 % and 30 % of its height; before that: "mungkin dimaksud perkecil bukan itu ... jadi setiap 100 gapnya.
    Padahal ideally dia 200 seperti screenshot saya misalkan. ini tentu akan mempengaruhi seberapa panjang candle, which
    gapapa"): the price pane's auto-fit makes the visible candles fill PRICE_FILL of the pane, so a tall pane labels every 200

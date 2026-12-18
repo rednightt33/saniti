@@ -1,6 +1,6 @@
 # ROUND4-S: the shell and the Radar (EXEC-REFINE-17DEC round 4, 2026-12-18)
 
-The user's go 2026-12-18: "Sesuai, bangun semua" (RF26-RF30, UD463-UD466, UD468 A). Branch `refine17/round4-s` from
+The user's go 2026-12-18: "Sesuai, bangun semua" (RF26-RF30, UD483-UD486, UD488 A). Branch `refine17/round4-s` from
 `15d9ab836`. No push, no deploy, no Railway or database change; the browser tests ran on two disposable local Postgres
 instances (ports 55457, 55458), stopped and removed at the end. Every figure below comes from made-up data (the Live
 harness's fakes, the Radar's made-up files); no market data in Git. The shared records are not edited: their entries are
@@ -10,11 +10,11 @@ proposed below. **Every fix and feature here was tested by its author only.**
 |---|---|---|
 | RF29 the menu's selected ribbon at the right | done | `f91d1ff10` |
 | RF30 the shell's part (menu and tabs hidden on the Terminal, shown at the edges, pins) | done | `941e22600`, `3bd9f1df7` |
-| UD468 A (ERRORS M941) the Radar Candidates table's side cue | done | `8261ecdee`, `2ecaf39f0` |
-| M947 (found) the Radar's copied column heads off their columns | fixed | `08a03a7a1` |
-| M948 (found) the ribbon a 2 px dash on a short window | fixed with RF29 | `f91d1ff10` |
-| M949 (found) the menu runs past the bottom of a short window | open, asked (Q2) | none |
-| M950 (found in this build) the first UD468 build let rows show through the stuck head | fixed before the report | `2ecaf39f0` |
+| UD488 A (ERRORS M961) the Radar Candidates table's side cue | done | `8261ecdee`, `2ecaf39f0` |
+| M967 (found) the Radar's copied column heads off their columns | fixed | `08a03a7a1` |
+| M968 (found) the ribbon a 2 px dash on a short window | fixed with RF29 | `f91d1ff10` |
+| M969 (found) the menu runs past the bottom of a short window | open, asked (Q2) | none |
+| M970 (found in this build) the first UD488 build let rows show through the stuck head | fixed before the report | `2ecaf39f0` |
 
 ## 1. RF29: the selected ribbon at the menu's right edge
 
@@ -29,7 +29,7 @@ proposed below. **Every fix and feature here was tested by its author only.**
     unchanged.
   - `side-stats` hides the ribbon (`display:none`): unchanged.
   - The phone's pages menu is another component: unchanged.
-- **M948 (found while building, fixed in the same rule):**
+- **M968 (found while building, fixed in the same rule):**
   - **Symptom:** at 1366 × 657 (the 14" laptop of the RF30 mockup) the page buttons are squeezed to their 22 px icon.
     There `top:10px; bottom:10px` left the ribbon a 2 px dash (measured: `base_1366.png`).
   - **Cause:** index.html:9984 sized the ribbon by insets from a button whose height follows the window. The menu
@@ -46,7 +46,7 @@ proposed below. **Every fix and feature here was tested by its author only.**
 
 ## 2. RF30, the shell's part
 
-**Behaviour built** (the user's design read back before the go; UD466 "selalu di terminal, tapi ada opsi PIN kali ya
+**Behaviour built** (the user's design read back before the go; UD486 "selalu di terminal, tapi ada opsi PIN kali ya
 baik panel kiri dan atas (tab)"):
 - **Where:** on the Terminal only: `TerminalPage` (the visitor's too) and a workspace tab showing the Terminal. Not on a
   phone, other pages or the Monitor. The left menu (56 px) and the tab strip (48 px) are hidden from the start, and the
@@ -97,7 +97,7 @@ baik panel kiri dan atas (tab)"):
   costs nothing: the visitor's menu has 14 gaps, 28 px less, against the pin's 24 px row and its 4 px gap. At
   1366 × 657 the live visitor's last button stays inside the window (asserted by the test). It ended at 647 px before
   the pin; by the sum above, it still does.
-  The beta admin's menu ran past the bottom before this work and still does (M949, below): its last button at 774 px
+  The beta admin's menu ran past the bottom before this work and still does (M969, below): its last button at 774 px
   against 778 px before.
 
 **The edge rule (agreed with ROUND4-T through this report):**
@@ -115,7 +115,7 @@ baik panel kiri dan atas (tab)"):
   Statistics, pages, actions).
 - Different, each by the user's later decisions:
   - the ribbon is on the right (RF29);
-  - the pins (UD466 came after the mockup): the menu's under the logo, the strip's at its right end.
+  - the pins (UD486 came after the mockup): the menu's under the logo, the strip's at its right end.
   - The Terminal inside (the logo in place of the footer, RF28's scale) is ROUND4-T's.
 - Build pictures:
   - light: `r4s/build_hidden.png`, `r4s/build_hover_menu.png`, `r4s/build_hover_tabs.png`;
@@ -153,7 +153,7 @@ viewport"):
   the tabs as before.
 - Every other browser test passed unchanged: the whole browser suite ran twice, the second time 346 passed, 1 skipped.
 
-## 3. UD468 A (ERRORS M941): the Radar Candidates table's side cue
+## 3. UD488 A (ERRORS M961): the Radar Candidates table's side cue
 
 - **Verified cause:**
   - `apps/edge-bff/radar/src/app.ts:342` (at `15d9ab836`) draws the Candidates table in `.tbl-wrap`, which
@@ -167,13 +167,13 @@ viewport"):
   - `radar.css`: the board's 40 px fade (a mask) on `.ct .tbl-wrap`.
   - The column heads copied under the stuck head (`.ct-head .sth`) take the same cue, painted: two bands of the card's
     colour (`.sth-fl`, `.sth-fr`) that stick at the copy's edges while it scrolls with the table.
-- **M950 (my own first build, caught before this report by the KNOWN SLOP probe):**
+- **M970 (my own first build, caught before this report by the KNOWN SLOP probe):**
   - The first build (`8261ecdee`) masked the copy like the table.
   - The probe's sticky band check then measured rows showing through the stuck head (KS-36
     `sticky-head-lets-rows-through`, 1440 and 1152). A masked copy is see-through.
   - Fixed in `2ecaf39f0` with the painted bands above. The look check now also requires the copy unmasked and the band
     covered; a mask on the copy fails it (checked).
-- **M947 (found while building, the same mechanism, fixed):**
+- **M967 (found while building, the same mechanism, fixed):**
   - **Symptom:** after a sideways scroll of the table, then a scroll down that sticks the head, the copied column heads
     stood at the table's start: 136-138 px off their columns at 1440, 84 px at 1152. The same on the code before this
     branch (measured).
@@ -187,12 +187,12 @@ viewport"):
   - It gives 1209 px of columns in a 934 px card at 1440, and 1042 px at 1152. The beta measured 1160 px in 938 and 1046.
   - `radar/tests/bundle.test.mjs`: none of it in the production bundle.
 - **Tests** (`radar/tests/look/check3.mjs`, 10 new steps, each failing without its fix, checked):
-  - UD468 A at 1440, 1152 and 390, light and dark: the fade at the start, both sides in the middle, the left alone at
+  - UD488 A at 1440, 1152 and 390, light and dark: the fade at the start, both sides in the middle, the left alone at
     the end with every badge inside the card, back at the start; the copied heads' bands at their edges, unmasked; no row
     through the stuck head (the probe's `stickyBands`).
   - A table that fits has no fade.
   - The cue follows a resize from 1152 to 2560 (fits) and back.
-  - M947 at 1440 and 1152 (the middle, the end, the start).
+  - M967 at 1440 and 1152 (the middle, the end, the start).
   - Pictures (made-up data): `r4s/radar_wide_1440.png`, `r4s/radar_cue_{start,end,stuck}_{light,dark}.png`.
 
 **Other pages' tables that scroll sideways without a cue (measured, not changed):**
@@ -245,14 +245,14 @@ viewport"):
     - 1860 are the hidden parts off the window, by design. The probe has no notion of a part hidden on purpose; it is
       moved off the window so the keyboard still reaches it.
     - 52 are the account button cut at the window's bottom in the shown and pinned states at 720 px and lower. This is
-      M949, the same before this work.
+      M969, the same before this work.
     - No other fail. No icon off its badge's middle (the pins). No blue mark.
   - Radar: `slop_probe.mjs` on `?data=wide#/filter/S1`, light and dark, gave the same 31 rows on this branch as on the
     code before it (diffed). Those fails are not of this work:
     - KS-03 on the page's own scroll box `main#view` (3.7 px at 1440, a page scroller);
     - KS-06 on the "entered on this date" chips `.tkc`, whose blue border is their data colour;
     - KS-36 control-row-lines-apart on the head's `div.actions` at 390 and 360.
-    - The KS-36 sticky band rows of the first UD468 build (M950) are gone.
+    - The KS-36 sticky band rows of the first UD488 build (M970) are gone.
 
 **1. Layout and look**
 - **KS-38:** compared with the mockup (section 2); the main agent's side-by-side for the user is still due before the
@@ -263,7 +263,7 @@ viewport"):
 - **KS-02:** not applicable (no new row of controls beside a list or chart).
 - **KS-03:** not applicable (no new scrolling list).
 - **KS-04:** pass. The Radar table shows its cue. The hidden menu and strip are off the window by design, and reachable
-  by the pointer at the edge and by the keyboard. The menu running past a short window is M949 (open).
+  by the pointer at the edge and by the keyboard. The menu running past a short window is M969 (open).
 - **KS-05:** pass.
   - The Radar's cue is read after a resize (tested 1152 to 2560 to 1152).
   - The room is read again on each render.
@@ -283,7 +283,7 @@ viewport"):
 **2. Interaction and page state**
 - **KS-10:** pass.
   - A pin keeps its focus: the menu's pin is the same node after the render, the strip's is static.
-  - The Radar's sideways scroll is kept by the copy (M947).
+  - The Radar's sideways scroll is kept by the copy (M967).
 - **KS-11:** pass. A shown part ends when the pointer leaves, when the page changes (room off), or on a phone. A tab
   change keeps what the pointer holds.
 - **KS-12:**
@@ -314,9 +314,9 @@ live site has no tabs, tested).
 
 ## 6. Proposed records (for the main agent)
 
-**ERRORS entries** (range M947-M951):
-- **M947 — Radar: the copied Candidates column heads off their columns after a sideways scroll** (found 2026-12-18 by
-  ROUND4-S building UD468 A; fixed in `08a03a7a1` on the branch, not deployed; tested by its author only).
+**ERRORS entries** (range M967-M971):
+- **M967 — Radar: the copied Candidates column heads off their columns after a sideways scroll** (found 2026-12-18 by
+  ROUND4-S building UD488 A; fixed in `08a03a7a1` on the branch, not deployed; tested by its author only).
   - **Symptom:** 136-138 px off at 1440, 84 px at 1152, after a sideways scroll then a scroll down. The same before this
     branch.
   - **Cause:** `radar/src/app.ts:381` (at `15d9ab836`) synced the copy on the table's scroll only; `radar.css:1021-1022`
@@ -324,7 +324,7 @@ live site has no tabs, tested).
   - **Solution:** `mark()` syncs on sticking.
   - **Class:** KS-11 (a view state not carried when its part shows), KS-05.
   - **Lesson:** a copy shown later takes its source's state when it shows, not only on the source's events.
-- **M948 — the left menu's selected ribbon a 2 px dash on a short window** (found 2026-12-18 by ROUND4-S building RF29;
+- **M968 — the left menu's selected ribbon a 2 px dash on a short window** (found 2026-12-18 by ROUND4-S building RF29;
   fixed in `f91d1ff10`; tested by its author only).
   - **Symptom:** at 1366 × 657 the page buttons are 22 px tall and the ribbon `top:10px;bottom:10px` was 2 px.
   - **Cause:** `static/index.html:9984` sized the ribbon by insets of a button that the menu (`:9978`, a shrinking flex
@@ -332,7 +332,7 @@ live site has no tabs, tested).
   - **Solution:** a fixed 20 px height in the middle.
   - **Class:** KS-01 (squeezed), KS-36 (measured only at the listed sizes).
   - **Lesson:** a mark's size never follows a box that shrinks with the window.
-- **M949 — the left menu runs past the bottom of a short window** (found 2026-12-18 by ROUND4-S measuring RF30; open, Q2;
+- **M969 — the left menu runs past the bottom of a short window** (found 2026-12-18 by ROUND4-S measuring RF30; open, Q2;
   owner the main agent; trigger the user's answer).
   - **Symptom** (beta, the admin):
     - at 1366 × 657 on the Terminal the menu's last button ends at 778 px before this work and 774 after; theme,
@@ -345,15 +345,15 @@ live site has no tabs, tested).
     shrink to their 22 px icon and the rest runs past the window. The tooltips (`[data-tip]::after`) and the account menu
     are drawn outside the menu, so `overflow:auto` alone would cut them.
   - **Class:** KS-04, KS-36.
-- **M950 — UD468 A's first build let the rows show through the stuck Candidates head** (found 2026-12-18 by ROUND4-S's
+- **M970 — UD488 A's first build let the rows show through the stuck Candidates head** (found 2026-12-18 by ROUND4-S's
   KNOWN SLOP probe run before the report; fixed in `2ecaf39f0` on the branch, never deployed; tested by its author only).
   - **Symptom:** `sticky-head-lets-rows-through` at 1440 and 1152 with the wide made-up rows.
   - **Cause:** `8261ecdee` masked the copied heads (`.ct-head .sth`) like the table, and a masked box is see-through.
   - **Solution:** painted bands, sticky at the copy's edges.
   - **Class:** KS-36.
   - **Lesson:** a cue on a part that covers others is painted, never a mask.
-- **M941:** status to "fixed in `8261ecdee` and `2ecaf39f0` on the branch, not deployed; tested by its author only"
-  (UD468 A).
+- **M961:** status to "fixed in `8261ecdee` and `2ecaf39f0` on the branch, not deployed; tested by its author only"
+  (UD488 A).
 
 **Re-check ledger rows:**
 - `feature/refine17-RF29`, status `to_check`.
@@ -367,18 +367,18 @@ live site has no tabs, tested).
   - pins remembered per browser;
   - other pages and the phone unchanged;
   - the Terminal's left-edge controls (drawing tools, Statistics) usable.
-- `errors/M941`, status `waiting`.
+- `errors/M961`, status `waiting`.
   - Fix commits: `8261ecdee`, `2ecaf39f0`. Runs on the branch.
-  - Tested by `radar/tests/look/check3.mjs` UD468 A.
-- `errors/M947`, `waiting`, `08a03a7a1` (check3 M947).
-- `errors/M948`, `waiting`, `f91d1ff10` (test_terminal_room_browser ribbon test).
-- `errors/M950`, `waiting`, `2ecaf39f0` (check3 UD468 A: unmasked copy, `stickyBands`).
+  - Tested by `radar/tests/look/check3.mjs` UD488 A.
+- `errors/M967`, `waiting`, `08a03a7a1` (check3 M967).
+- `errors/M968`, `waiting`, `f91d1ff10` (test_terminal_room_browser ribbon test).
+- `errors/M970`, `waiting`, `2ecaf39f0` (check3 UD488 A: unmasked copy, `stickyBands`).
 
 **KNOWN SLOP** (the index is the main agent's):
-- M947 under KS-11.
-- M948 under KS-01 and KS-36.
-- M949 under KS-04 and KS-36.
-- M950 under KS-36, with its lesson: a mask makes a covering part see-through.
+- M967 under KS-11.
+- M968 under KS-01 and KS-36.
+- M969 under KS-04 and KS-36.
+- M970 under KS-36, with its lesson: a mask makes a covering part see-through.
 - KS-04's "Code" could cite `radar/src/app.ts` `sideCue` as the reference cue.
 
 ## 7. Needs from others
@@ -395,7 +395,7 @@ live site has no tabs, tested).
 - **Main agent:**
   - the records of section 6;
   - `UI_TABLES_LAYOUT.md` §5: a compliance row for the Radar Candidates table (sideways cue `app.ts sideCue`, copied heads'
-    bands; check `radar/tests/look/check3.mjs` UD468 A and M947);
+    bands; check `radar/tests/look/check3.mjs` UD488 A and M967);
   - the 1:1 comparison of RF30 with its mockup and the pictures for the user (KS-38) before the deploy question.
   - A later choice: a shared side-cue module for Sector (`sector/src/ui.ts:89`), Corporate Actions
     (`corp_actions/src/app.ts:239`) and the Radar, and a cue for the Screener and Broker P&L tables of section 3, if the
@@ -414,7 +414,7 @@ live site has no tabs, tested).
     - A. keep, as built;
     - B. for a visitor (not signed in) the menu starts pinned, and can be unpinned;
     - C. the menu shows once for a moment (a peek) the first time it hides in a browser.
-- **Q2 — M949, the menu on a short window.**
+- **Q2 — M969, the menu on a short window.**
   - **What:** the left menu of every page.
   - **Facts:** at 1366 × 657 (a 14" laptop) the beta admin's menu ends 117 px below the window on the Terminal (theme,
     settings and account unreachable) and 12 px below on other pages. A live account's fits.
@@ -444,8 +444,8 @@ Branch `refine17/round4-s` (from `15d9ab836`):
 |---|---|
 | `f91d1ff10` | RF29: the left menu's selected ribbon at the menu's right edge, 20 px in the middle of its button |
 | `941e22600` | RF30 (shell): on the Terminal the left menu and the tab strip hide, show at the window's edges, and pin |
-| `8261ecdee` | UD468 A (ERRORS M941): the Radar Candidates table fades at the side where more columns are |
+| `8261ecdee` | UD488 A (ERRORS M961): the Radar Candidates table fades at the side where more columns are |
 | `3bd9f1df7` | RF30 (shell): the strip's pin draws the shell's one pin; a part the pointer leaves for a frame hides |
-| `2ecaf39f0` | UD468 A: the copied column heads take the cue as painted bands, not a mask (the stuck head's band stays covered) |
-| `08a03a7a1` | ERRORS M947 (found building UD468 A): the Radar's copied column heads off their columns after a sideways scroll |
+| `2ecaf39f0` | UD488 A: the copied column heads take the cue as painted bands, not a mask (the stuck head's band stays covered) |
+| `08a03a7a1` | ERRORS M967 (found building UD488 A): the Radar's copied column heads off their columns after a sideways scroll |
 | (this report) | ROUND4-S report |

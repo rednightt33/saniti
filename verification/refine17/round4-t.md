@@ -1,13 +1,13 @@
 # ROUND4-T report: RF26, RF27, RF28 and the Terminal's part of RF30 (branch `refine17/round4-t`)
 
 Builder ROUND4-T, 2026-12-18. The user's go of 2026-12-18 for EXEC-REFINE-17DEC round 4 ("Sesuai, bangun semua"; register
-UD463 A, UD464 B, UD465 B, UD466). Base `15d9ab836` (branch `claude/peaceful-allen-ntlwnr`). Nothing pushed, deployed or written
+UD483 A, UD484 B, UD485 B, UD486). Base `15d9ab836` (branch `claude/peaceful-allen-ntlwnr`). Nothing pushed, deployed or written
 to a database; no market data in Git (the BBRI export in the scratchpad was only read by the browser checks; the screenshots
 are listed, not committed). Files touched: `apps/edge-bff/terminal/**` and `verification/terminal_api/terminal_look/look_check11.mjs`
 only, plus this report. "Verified" below means read in the code and measured in the browser on the starting commit's build
 (a side worktree of `15d9ab836`, built the same way); "suspected" is said where it is not.
 
-## RF26 (UD463 A): the indicator, compared-asset and alert dialogs as floating windows (done)
+## RF26 (UD483 A): the indicator, compared-asset and alert dialogs as floating windows (done)
 
 - **What was there (verified on `15d9ab836`).** The three dialogs sat on `.idlg-back` (`terminal.css:691`: `position:fixed;
   inset:0; z-index:100; background:rgba(0,0,0,.28)`), so the chart behind took no pointer, and were `aria-modal="true"`
@@ -45,7 +45,7 @@ only, plus this report. "Verified" below means read in the code and measured in 
 - Files: `src/ui/floatDialog.ts` (new), `src/app/draggable.ts`, `src/app/indicators.ts`, `src/app/assets.ts`,
   `src/app/alertDialog.ts`, `src/app/colorPicker.ts`, `src/app/grid/coordinator.ts`, `src/styles/terminal.css`.
 
-## RF27 (UD464 B): the right rail in Full screen and in the maximised pane (done; ERRORS M942)
+## RF27 (UD484 B): the right rail in Full screen and in the maximised pane (done; ERRORS M962)
 
 - **Current behaviour, verified on `15d9ab836` before building.** Full screen: the rail stayed at the right edge (44 px) and its
   Broker activity icon opened the panel inside Full screen (`ml-full` kept): that part held. The maximised pane (double
@@ -67,7 +67,7 @@ only, plus this report. "Verified" below means read in the code and measured in 
   1100 px.
 - Files: `src/ui/panelHold.ts` (new), `src/ui/fullscreen.ts`, `src/app/indicators.ts` (setMax, the key), `src/styles/terminal.css`.
 
-## RF28 (UD465 B): the visible candles fill 30 % of the price pane (done)
+## RF28 (UD485 B): the visible candles fill 30 % of the price pane (done)
 
 - One home: `src/data/priceRoom.ts` (`PRICE_FILL = .3`; the room above and below split 8 : 22 as the 70 % fit's, i.e.
   `ROOM = { top:(1-F)*.08/.3, bottom:(1-F)*.22/.3 }` of the pictures the user chose). Used by the candles and the main line
@@ -86,7 +86,7 @@ only, plus this report. "Verified" below means read in the code and measured in 
   look_check11's box-codes step read only the first 4 Inside Bar labels: with the candles at 30 % all 4 touched a candle
   beside them at 1440 px (a box drawn over is not read), so it reads up to 12 (`85cc69036`; its ink rule unchanged).
 
-## RF30, the Terminal's part (UD466): no footer, the library's logo in the chart (done)
+## RF30, the Terminal's part (UD486): no footer, the library's logo in the chart (done)
 
 - The footer "Charts by TradingView" (`index.html:279-282`, `.foot` 28 px) is gone and its grid row with it
   (`html.fit .shell{grid-template-rows:minmax(0,1fr)}`). The chart library's attribution logo (its mark, its link
@@ -118,21 +118,21 @@ only, plus this report. "Verified" below means read in the code and measured in 
 
 ## Found in passing
 
-- **ERRORS M943 (fixed, `78a8c2676`):** the chart's menus (`.dr-menu`: the right-click menu, the drawing tools' groups, z-index
+- **ERRORS M963 (fixed, `78a8c2676`):** the chart's menus (`.dr-menu`: the right-click menu, the drawing tools' groups, z-index
   12, `terminal.css:605`) lay under lightweight-charts' resize handle of a pane border (9 px, `z-index:50`, dist line 8683): an
   item over a border could not be pressed. `alerts/rail_check.mjs` hit it once the footer's 28 px moved the panes ("Add alert on
   horizontal line…" timed out: the handle took the click); on the starting commit the menu missed the border by chance. Now
   60, as `.dr-menu.ind-menu`. rail_check then gives the starting commit's results line for line.
 - **Pre-existing, not fixed (same results on `15d9ab836`):** (1) known-slop probe KS-34 FAIL: `#symSearch` (Search markets
-  shrunk to its icon) off its badge's middle by −2.9 px at 1152 px with the right panel open (proposed ERRORS M944, open: its
+  shrunk to its icon) off its badge's middle by −2.9 px at 1152 px with the right panel open (proposed ERRORS M964, open: its
   `padding:0 8px 0 10px` and the hidden text's 8 px gap push the icon left; `terminal.css:624`); (2) `flupdate_check.mjs` M761
   (phone): the Flow Timeline's Reset is not on the screen (`"reset":{"in":false}`); (3) `rail_check.mjs` M845: "the pane line's
   alert reads the pane's series (FL34 Level)…" fails. (2) and (3) are fixed ERRORS entries whose checks fail on the base:
   for the main agent to re-open or re-check.
 
-## Proposed ERRORS entries (range M942-M946)
+## Proposed ERRORS entries (range M962-M966)
 
-- **M942 — Terminal: the right panel across Full screen and the maximised pane (RF27, UD464 B).** Symptom: in the pane
+- **M962 — Terminal: the right panel across Full screen and the maximised pane (RF27, UD484 B).** Symptom: in the pane
   maximised by a double-click the right rail was gone (and at 1100 px the drawer button opened nothing visible); a panel
   opened from the rail in Full screen was folded again by a timeframe switch, stayed open after leaving while its stored
   choice said folded (a reload folded it), and leaving could open a panel folded before Full screen. Cause:
@@ -140,9 +140,9 @@ only, plus this report. "Verified" below means read in the code and measured in 
   recomputed `was` from them at every life (M679). Solution: `ui/panelHold.ts`, one hold for both states (above). Status:
   fixed on the branch (`889307a35`, `cfe327aa4`, CSS in `889307a35`), tested by its author only. Lesson: a state kept across
   lives keeps what the user did inside it, not only that it is on.
-- **M943 — Terminal: the chart's menus under the pane borders.** Above. Status: fixed on the branch (`78a8c2676`), tested by its
+- **M963 — Terminal: the chart's menus under the pane borders.** Above. Status: fixed on the branch (`78a8c2676`), tested by its
   author only. Lesson: a page layer that must be pressed stands above the chart library's own handles (z-index 50).
-- **M944 — Terminal: Search markets' icon off its box's middle when the box shrinks to it** (pre-existing, KS-34, open; see
+- **M964 — Terminal: Search markets' icon off its box's middle when the box shrinks to it** (pre-existing, KS-34, open; see
   above). Owner: a later Terminal round.
 
 ## Proposed re-check ledger rows
@@ -155,7 +155,7 @@ only, plus this report. "Verified" below means read in the code and measured in 
 - `feature/refine17-RF28` to_check — 30 % fill, the 0 floor, the own-scale asset, the right axis unchanged. Commit `e83734180`.
 - `feature/refine17-RF30-terminal` to_check — no footer, the logo's place in every pane state and in a grid, the relayout when
   the frame grows, the frame edges. Commit `b70631bb9`.
-- `errors/M942` waiting (fix `889307a35`, `cfe327aa4`); `errors/M943` waiting (fix `78a8c2676`).
+- `errors/M962` waiting (fix `889307a35`, `cfe327aa4`); `errors/M963` waiting (fix `78a8c2676`).
 
 ## Known-slop checklist (what applies)
 
@@ -163,7 +163,7 @@ only, plus this report. "Verified" below means read in the code and measured in 
   1440, 1366, 1152, 390: 0 FAIL (2 look rows: "Search markets" text cut at 1366, the phone's flow filters' blank: both on the
   base too); the alert dialog (`--click '#alertBtn' --root '.al-dlg'`, 1440/1366/1152/390): 0 FAIL (4 look rows: "Add condition"
   row's blank, the design); Full screen with the Watchlist opened from the rail (1440/1366/1152): 1 FAIL KS-34 `#symSearch`
-  — pre-existing, identical on `15d9ab836` (M944). Pass for what was built.
+  — pre-existing, identical on `15d9ab836` (M964). Pass for what was built.
 - [KS-38] mockup parity: the logo stands where the mockup's p1.png shows it (the price pane's bottom left, over the volume) at
   the library's size and offsets (35 × 19, 10 px in; measured in the page, not against the mockup's pixels); the hide/pin is
   ROUND4-S's; the 1:1 comparison in the shell is the main agent's (not done here).
@@ -174,7 +174,7 @@ only, plus this report. "Verified" below means read in the code and measured in 
 - [KS-04] every dialog whole inside the window after drags and a resize (look_check11 RF26, three dialogs). Pass.
 - [KS-05] measured at the first size and after a resize (RF26 narrowed window; RF30 grown frame). Pass.
 - [KS-06] no new selected/focus marks (the rail's existing `.on`). n/a.
-- [KS-08] layers: the dialog over the chart, the menus over the pane borders (M943, fixed). Pass after the fix.
+- [KS-08] layers: the dialog over the chart, the menus over the pane borders (M963, fixed). Pass after the fix.
 - [KS-09] a hover or zoom behind a dialog: the dialog is fixed and its box is not re-laid by the chart; not measured as a
   separate step. n/a for the rest (no card or chart part moves on a pick).
 - [KS-10] the focus after Ok/click-outside is the gear (look_check11 RF26: "FL03:cfg"); Esc likewise. Pass.
@@ -207,8 +207,8 @@ only, plus this report. "Verified" below means read in the code and measured in 
    - While the menu or the tabs lie over the frame (no relayout) the Terminal is not resized; pinned or unpinned it is, and it
      lays out again as a page opened at that size (measured at the three sizes). The Statistics button is the shell's inside EDGE (EXEC-NAV-LEFT M412): with the menu hidden
      it is reached by revealing the menu.
-2. **Main agent, records:** ERRORS M942-M944 and the ledger rows above; KNOWN_SLOP index rows: M942 (KS-11, a state across
-   lives), M943 (KS-08, a layer under the library's handle), M944 (KS-34); RECHECK.md; EXEC RF26-RF28/RF30 status; the
+2. **Main agent, records:** ERRORS M962-M964 and the ledger rows above; KNOWN_SLOP index rows: M962 (KS-11, a state across
+   lives), M963 (KS-08, a layer under the library's handle), M964 (KS-34); RECHECK.md; EXEC RF26-RF28/RF30 status; the
    pending questions Q1-Q4 into the register.
 3. **Main agent, documents (not in my files):** `CHART_INTERACTIONS.md` C15's exception list or a line of its own: "the
    Terminal's indicator, compared-asset and alert dialogs are floating windows (no grey layer, moved by the title, the chart
@@ -269,12 +269,12 @@ only, plus this report. "Verified" below means read in the code and measured in 
 ## Branch and commits
 
 Branch `refine17/round4-t`, on `15d9ab836`:
-- `e83734180` Terminal RF28 (UD465 B): the price pane's auto-fit makes the visible candles fill 30 % of the pane
-- `b70631bb9` Terminal RF30 (UD466): the footer "Charts by TradingView" goes; the library's attribution logo stands at the price pane's bottom left
-- `889307a35` Terminal RF27 (UD464 B, ERRORS M942): the right rail opens its panel inside Full screen and inside a pane maximised by a double-click
-- `0291f3054` Terminal RF26 (UD463 A): the indicator, compared-asset and alert dialogs become floating windows
+- `e83734180` Terminal RF28 (UD485 B): the price pane's auto-fit makes the visible candles fill 30 % of the pane
+- `b70631bb9` Terminal RF30 (UD486): the footer "Charts by TradingView" goes; the library's attribution logo stands at the price pane's bottom left
+- `889307a35` Terminal RF27 (UD484 B, ERRORS M962): the right rail opens its panel inside Full screen and inside a pane maximised by a double-click
+- `0291f3054` Terminal RF26 (UD483 A): the indicator, compared-asset and alert dialogs become floating windows
 - `4e17716e2` Terminal RF26: the floating dialog's 1 px edge is a ring of its shadow, not a border
 - `85cc69036` look_check11: round 4 of EXEC-REFINE-17DEC (RF26, RF27, RF28, RF30's Terminal part), 14 new checks
 - `cfe327aa4` Terminal RF27: the panel hold reads and writes the panels' stored choices by their literal keys
-- `78a8c2676` Terminal ERRORS M943: the chart's menus stand above the library's border between two panes
+- `78a8c2676` Terminal ERRORS M963: the chart's menus stand above the library's border between two panes
 - the commit of this report (the last one)

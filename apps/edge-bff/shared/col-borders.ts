@@ -29,7 +29,7 @@ export function colBorders(o: {
   const layer = document.createElement('div'); layer.className = 'colb'; layer.setAttribute('aria-hidden', 'true');
   o.box.insertBefore(layer, o.box.firstChild);
   let drag: null | { k: string; x0: number; w0: number; el: HTMLElement } = null;
-  /* ERRORS M952 (the user 2026-12-18: "geser besarin/ kecilin kolom bit laggy"): a pointer sends more moves than the screen
+  /* ERRORS M972 (the user 2026-12-18: "geser besarin/ kecilin kolom bit laggy"): a pointer sends more moves than the screen
      draws frames, and each move set a width, read the table's layout and placed every handle (a forced layout of the whole
      table per move). The moves are gathered: the last one is applied once per animation frame. */
   let pending: number | null = null, frame = 0;

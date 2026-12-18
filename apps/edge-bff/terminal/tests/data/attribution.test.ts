@@ -1,4 +1,4 @@
-/* EXEC-REFINE-17DEC RF30 (UD466, the user 2026-12-18): the footer "Charts by TradingView" gives way to the chart library's own
+/* EXEC-REFINE-17DEC RF30 (UD486, the user 2026-12-18): the footer "Charts by TradingView" gives way to the chart library's own
    attribution logo in the price chart's corner (src/app/attribution.ts). The page draws the library's mark, link and title
    itself (the library builds its logo only in the lowest pane: app/attribution.ts says why); this test holds them equal to the
    installed lightweight-charts, so an upgrade that changes its logo or link fails here. The place (the price pane's bottom

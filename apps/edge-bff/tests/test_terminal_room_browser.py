@@ -1,4 +1,4 @@
-"""EXEC-REFINE-17DEC RF30 (UD466, the user 2026-12-18: "selalu di terminal, tapi ada opsi PIN kali ya baik panel kiri dan
+"""EXEC-REFINE-17DEC RF30 (UD486, the user 2026-12-18: "selalu di terminal, tapi ada opsi PIN kali ya baik panel kiri dan
 atas (tab)"; go "Sesuai, bangun semua") and RF29 ("buat selected riboon ini di sebelah kanan ya"): the shell in Chromium.
 
 RF30, the Terminal's room (static/edge-app.js `room`, static/index.html): on the Terminal the left menu and the tab strip

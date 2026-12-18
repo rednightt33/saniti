@@ -131,7 +131,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     <div class="al-err" role="alert" hidden></div>
     <div class="idlg-foot"><span class="sp"></span><button class="idlg-btn" type="button" data-act="cancel">Cancel</button><button class="idlg-btn pri" type="button" data-act="ok">${o.edit ? 'Save' : 'Create'}</button></div></div>`;
   document.body.appendChild(back);
-  /* EXEC-REFINE-17DEC RF26 (UD463 A): a floating window (ui/floatDialog.ts): moved by its title, the chart behind usable while
+  /* EXEC-REFINE-17DEC RF26 (UD483 A): a floating window (ui/floatDialog.ts): moved by its title, the chart behind usable while
      it is open; a plain click outside closes it while nothing was changed (ERRORS I-11, as a click on its grey layer did) */
   const unfloat = floatDialog(back, { outside:() => { if (!dirty) close() } });
   const dlg = back.querySelector('.al-dlg') as HTMLElement;

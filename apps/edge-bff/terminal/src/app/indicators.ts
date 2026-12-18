@@ -682,7 +682,7 @@ export function initIndicators(ctx: Ctx) {
   let maxPane: number | null = null, maxBy: any = null;
   const ownerOf = (k: number) => k === 0 ? 'price' : list.find(i => i.def.pane === 'sub' && paneOfInst(i)?.paneIndex() === k) ?? null;
   const maxPaneNow = (): number | null => maxBy === null ? null : maxBy === 'price' ? 0 : (k => typeof k === 'number' && k > 0 ? k : null)(paneOfInst(maxBy)?.paneIndex());
-  /* EXEC-REFINE-17DEC RF27 (UD464 B): the maximised pane keeps the right rail; the panel is folded to it and opened from it
+  /* EXEC-REFINE-17DEC RF27 (UD484 B): the maximised pane keeps the right rail; the panel is folded to it and opened from it
      through ui/panelHold.ts, as Full screen does; the key ends with "|" and the letters of the panels the user opened in it
      ("price|r"), so the next life opens them again */
   const keyOfMax = () => { const base = maxBy === 'price' ? 'price' : maxBy && list.includes(maxBy) ? 'ind:' + list.indexOf(maxBy) : null, mine = mineText(mineOf('max'));
@@ -1857,7 +1857,7 @@ export function initIndicators(ctx: Ctx) {
         <div class="idlg-body"></div>
         <div class="idlg-err" role="alert" hidden></div>
         <div class="idlg-foot"><button class="idlg-btn" type="button" data-act="reset">Reset</button>${PRESETS ? '<button class="idlg-btn" type="button" data-act="preset">Save as preset…</button>' : ''}<span class="sp"></span><button class="idlg-btn" type="button" data-act="cancel">Cancel</button><button class="idlg-btn pri" type="button" data-act="ok">Ok</button></div></div>`;
-    /* EXEC-REFINE-17DEC RF26 (UD463 A): a floating window (ui/floatDialog.ts): moved by its title, the chart behind usable; a
+    /* EXEC-REFINE-17DEC RF26 (UD483 A): a floating window (ui/floatDialog.ts): moved by its title, the chart behind usable; a
        plain click outside applies, as Ok (the user 2026-11-08); a press outside while a colour box is open closes the box only
        (checker S-7) */
     const unfloat = floatDialog(back, { press:() => cbox.pressOutside(), outside:() => close(true) });

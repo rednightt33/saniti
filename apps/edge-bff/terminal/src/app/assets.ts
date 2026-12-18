@@ -197,7 +197,7 @@ export function initAssets(ctx: Ctx) {
       const o = a.opts, base = { priceScaleId:scaleId(a), priceLineVisible:o.priceLine, priceLineColor:o.color,
         // an own scale has no axis: its last-value label would sit on the chart's axis as if it were that price
         lastValueVisible:o.scale !== 'own', visible:o.visible, title:'', priceFormat:priceFormat(a),
-        /* EXEC-REFINE-17DEC RF28 (UD465 B): on its own scale it is drawn over the candles to compare their shapes, so it
+        /* EXEC-REFINE-17DEC RF28 (UD485 B): on its own scale it is drawn over the candles to compare their shapes, so it
            fills the pane as they do (data/priceRoom.ts); the right axis keeps its margins (Broker Inventory's lots share it) */
         ...(o.scale === 'own' ? { autoscaleInfoProvider:ownRoom } : {}) };
       a.series = o.style === 'area' ? chart.addSeries(L.AreaSeries, { ...base, lineColor:o.color, lineWidth:o.width as any, topColor:rgba(o.color, .22), bottomColor:rgba(o.color, 0) })
@@ -284,7 +284,7 @@ export function initAssets(ctx: Ctx) {
         <div class="idlg-tabs" role="tablist">${['Inputs', 'Style', 'Visibility'].map(t => `<button type="button" role="tab" data-tab="${t}">${t}</button>`).join('')}</div>
         <div class="idlg-body"></div>
         <div class="idlg-foot"><select class="idlg-in sm as-defaults" aria-label="Defaults"><option value="" selected disabled>Defaults</option><option value="reset">Reset settings</option><option value="save">Save as default</option></select><span class="sp"></span><button class="idlg-btn" type="button" data-act="cancel">Cancel</button><button class="idlg-btn pri" type="button" data-act="ok">Ok</button></div></div>`;
-    /* EXEC-REFINE-17DEC RF26 (UD463 A): a floating window (ui/floatDialog.ts), moved by its title, the chart behind usable; a
+    /* EXEC-REFINE-17DEC RF26 (UD483 A): a floating window (ui/floatDialog.ts), moved by its title, the chart behind usable; a
        plain click outside discards, as a click on its grey layer did; a press outside while a colour box is open closes the box
        only (checker S-7) */
     const unfloat = floatDialog(back, { press:() => cbox.pressOutside(), outside:() => close(false) });

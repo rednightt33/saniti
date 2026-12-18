@@ -460,7 +460,7 @@ function terminalTf(tf) {
         try { f?.contentWindow?.postMessage({ source:"edge", type:"tf", tf }, location.origin); } catch { /* not there */ }
     }, 0);
 }
-/* EXEC-REFINE-17DEC RF30 (UD466, the user 2026-12-18: "selalu di terminal, tapi ada opsi PIN kali ya baik panel kiri dan
+/* EXEC-REFINE-17DEC RF30 (UD486, the user 2026-12-18: "selalu di terminal, tapi ada opsi PIN kali ya baik panel kiri dan
    atas (tab)"; go "Sesuai, bangun semua"): room for the Terminal's chart on a laptop. On the Terminal (its page, or a tab
    showing it; never on a phone, where the menu is not drawn) the left menu and the tab strip are hidden from the start
    and the Terminal's frame takes their room. Each slides in over the page:
@@ -684,7 +684,7 @@ function Shell({ route, go, children, chart = false, mobilePanelOpen = false, gu
         again = setInterval(hello, 1000);
         return () => { removeEventListener("message", onMsg); f?.removeEventListener("load", hello); clearInterval(again); };
     }, [slim, route, wsTabId]);
-    /* EXEC-REFINE-17DEC RF30 (UD466): the Terminal's room (`room`, above): on the Terminal's page or a tab showing it, not on
+    /* EXEC-REFINE-17DEC RF30 (UD486): the Terminal's room (`room`, above): on the Terminal's page or a tab showing it, not on
        a phone. Set after this render's patch, before the browser paints: the Terminal's frame starts at its full size. */
     const roomOn = terminalRoom && slim;
     onLifecycle(viewRecord, "terminal-room", () => { room.set(roomOn, () => { if (appView) updateValue(appView, "wsTick", n => n + 1); }); }, [roomOn, wsOn, wsTabId]);

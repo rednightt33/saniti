@@ -432,7 +432,7 @@ def admin_sign_in(page, live):
     return uid
 
 
-# EXEC-REFINE-17DEC RF30 (UD466): on the Terminal the shell's left menu and tab strip hide until the pointer rests at the
+# EXEC-REFINE-17DEC RF30 (UD486): on the Terminal the shell's left menu and tab strip hide until the pointer rests at the
 # window's left or top edge, each with a pin kept by the browser (static/edge-app.js `room`, key edge-terminal-pins).
 # A test about something else that works the menu or the tabs while the Terminal shows pins both in its context with this
 # init script, which keeps the layout of every other page there; tests/test_terminal_room_browser.py checks the room itself.

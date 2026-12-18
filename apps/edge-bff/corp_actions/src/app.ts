@@ -139,7 +139,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
      sets that column's width (at least 48 px), a double-click gives its default back; the table grows sideways (it
      scrolls) and never shrinks under its default. Kept for the visit (S.colw). A drag never sorts (it is not a header). */
   let borders: ColBorders | null = null;
-  /* ERRORS M952: while a border is dragged, the table's width follows from the widths read once when the drag starts (the
+  /* ERRORS M972: while a border is dragged, the table's width follows from the widths read once when the drag starts (the
      other columns do not move), so a frame of the drag reads no layout before the handles are placed; the rows are fitted
      to whole rows once the drag ends (their heights change only as text wraps) */
   let dragSum: { k: string; rest: number } | null = null;

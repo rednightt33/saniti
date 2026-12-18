@@ -2494,67 +2494,67 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M940` | A page rule outranked the system's dark selected-segment rule: the Backtest condition window's Entry / Exit invisible in dark | `f397a553e` | branch | M940 | 0 |
+| `errors/M960` | A page rule outranked the system's dark selected-segment rule: the Backtest condition window's Entry / Exit invisible in dark | `f397a553e` | branch | M960 | 0 |
 
 ### Corporate Actions: geser lebar kolom tidak patah-patah (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M952` | Corporate Actions: a column border drag lagged (the whole table laid out several times per pointer move) | `96ba835ba` | branch | M952 | 0 |
+| `errors/M972` | Corporate Actions: a column border drag lagged (the whole table laid out several times per pointer move) | `96ba835ba` | branch | M972 | 0 |
 
 ### Radar: tanda tabel Candidates bisa digeser (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M941` | Radar Candidates table cut at the card's edge with no cue | `8261ecdee`, `2ecaf39f0` | branch | M941 | 0 |
+| `errors/M961` | Radar Candidates table cut at the card's edge with no cue | `8261ecdee`, `2ecaf39f0` | branch | M961 | 0 |
 
 ### Terminal: panel kanan di Full screen dan panel diperbesar (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M942` | The right panel lost or restored wrongly across Full screen and the maximised pane | `889307a35`, `cfe327aa4` | branch | M942 | 0 |
+| `errors/M962` | The right panel lost or restored wrongly across Full screen and the maximised pane | `889307a35`, `cfe327aa4` | branch | M962 | 0 |
 
 ### Terminal: menu di atas garis batas panel (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M943` | The chart's menus lay under the pane borders' resize handles | `78a8c2676` | branch | M943 | 0 |
+| `errors/M963` | The chart's menus lay under the pane borders' resize handles | `78a8c2676` | branch | M963 | 0 |
 
 ### Radar: judul kolom salinan sejajar (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M947` | The Radar's copied Candidates heads off their columns after a sideways scroll | `08a03a7a1` | branch | M947 | 0 |
+| `errors/M967` | The Radar's copied Candidates heads off their columns after a sideways scroll | `08a03a7a1` | branch | M967 | 0 |
 
 ### Menu kiri: pita terpilih di layar pendek (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M948` | The left menu's selected ribbon a 2 px dash on a short window | `f91d1ff10` | branch | M948 | 0 |
+| `errors/M968` | The left menu's selected ribbon a 2 px dash on a short window | `f91d1ff10` | branch | M968 | 0 |
 
 ### Radar: kepala tabel tidak tembus (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M950` | The Radar's stuck Candidates head let rows show through (UD468 A's first build) | `2ecaf39f0` | branch | M950 | 0 |
+| `errors/M970` | The Radar's stuck Candidates head let rows show through (UD488 A's first build) | `2ecaf39f0` | branch | M970 | 0 |
 
 ### Leaderboard: dialog Universe lega (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M953` | The Leaderboard's Universe dialog cut its names and last rows and grew past the window | `87f72171f` | branch | M953 | 0 |
+| `errors/M973` | The Leaderboard's Universe dialog cut its names and last rows and grew past the window | `87f72171f` | branch | M973 | 0 |
 
 ### Broker P&L: dialog Universe nama utuh (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M954` | The Broker P&L Universe picker cut long names and its phone lists; scrollbars on the dividers | `87f72171f` | branch | M954 | 0 |
+| `errors/M974` | The Broker P&L Universe picker cut long names and its phone lists; scrollbars on the dividers | `87f72171f` | branch | M974 | 0 |
 
 ### Universe: satu rancangan untuk dua halaman (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M955` | The Universe picker drawn two ways on the Leaderboard and Broker P&L | `87f72171f` | branch | M955 | 0 |
+| `errors/M975` | The Universe picker drawn two ways on the Leaderboard and Broker P&L | `87f72171f` | branch | M975 | 0 |
 
 ## Hitungan per status
 

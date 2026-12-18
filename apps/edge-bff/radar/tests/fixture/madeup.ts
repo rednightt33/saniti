@@ -2,7 +2,7 @@
    made in the browser by the fixture build for the look checks (tests/fixture/main.ts: ?data=madeup or ?data=wide), so a
    check runs on any machine, without a rehearsal's saved files (tests/fixture/save.py).
 
-   UD468 A (ERRORS M941; EXEC-REFINE-17DEC, the user 2026-12-18 "Sesuai, bangun semua"): `wide` makes the rows as wide as
+   UD488 A (ERRORS M961; EXEC-REFINE-17DEC, the user 2026-12-18 "Sesuai, bangun semua"): `wide` makes the rows as wide as
    the beta's real lists, where the Candidates columns took 1160 px against a 938 px card at 1440 px (1046 at 1152, 356 on a
    phone): company names as long as the real ones, stocks found by several filters at once (one "Also in" badge each), and
    rupiah amounts in the trillions. The saved rehearsal files are narrower, which is why the cut edge was not seen. */

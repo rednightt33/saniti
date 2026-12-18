@@ -329,7 +329,7 @@ body.bx .condlist{grid-template-columns:repeat(2,minmax(0,1fr));align-items:star
 #cw #cwSide .n{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--sel);font-size:10.5px;font-weight:700;color:var(--text-2)}
 #cw #cwSide button.on{background:var(--surface);box-shadow:0 1px 2px #00000014,0 0 0 1px var(--border-2);font-weight:600}
 #cw #cwSide button.on .n{background:var(--text);color:var(--surface)}
-/* ERRORS M940: in the dark theme the selected side fills with the ink (the design system's dark rule), so its count turns the
+/* ERRORS M960: in the dark theme the selected side fills with the ink (the design system's dark rule), so its count turns the
    other way round, a dark disc with a light number, as the light theme draws it on the white button */
 :root:is(.dark,[data-theme="dark"]) #cw #cwSide button.on .n{background:var(--surface);color:var(--text)}
 #cw .ib{width:28px;height:28px;padding:0;border:0;background:none;border-radius:6px;display:inline-grid;place-items:center;color:var(--text-3);box-shadow:none}
