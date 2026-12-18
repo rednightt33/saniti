@@ -805,6 +805,65 @@ await step('UD426 the table box ends on a whole row again after each change of i
   const ph = await page.evaluate(() => ({ box: document.querySelector('#wrap').style.height, rows: [...document.querySelectorAll('#tbody tr')].filter(r => r.style.height).length }));
   must(!ph.box && !ph.rows, `a phone keeps fitted heights: ${JSON.stringify(ph)}`);
 });
+/* UD436 "B" (the user 2026-12-18; found by FOLLOW-P's KNOWN SLOP probe, KS-36 control-group-split): the History panel's head
+   (its count and the Selected / All types switch) broke onto two lines at 1,184 to 1,248 px, and at every width with a count
+   of two digits. It stays on one line at every laptop width (KS-36: 1,152 to 1,536 px), as the shell shows the page (56 px
+   narrower) and as the page alone (the probe's widths), the panel's narrowest 244 px (1,181 px) included, light and dark:
+   the switch's labels are short ("Selected", "All"; their full meaning in their names and titles), and a narrow panel leaves
+   out the count's last words, which stay readable to a screen reader and in the count's title. The count of 1 to 4 digits
+   and the loading count are measured (written into the head as the page writes them). */
+const LAPTOP = [...Array.from({ length: 13 }, (_, k) => 1152 + 32 * k), 1280, 1366].filter((w, i, a) => a.indexOf(w) === i).sort((a, b) => a - b);
+const PAGE_W = [...new Set([...LAPTOP.map(w => w - 56), ...LAPTOP, 1181, 1272])].filter(w => w > 1000).sort((a, b) => a - b);
+const headOf = () => page.evaluate(() => {
+  const h = document.querySelector('#pv .cbar.h2'); if (!h) return { err: 'no History head' };
+  const r = h.getBoundingClientRect(), cs = getComputedStyle(h), inL = r.left + parseFloat(cs.paddingLeft) + h.clientLeft, inR = r.right - parseFloat(cs.paddingRight) - (r.width - h.clientWidth - h.clientLeft);
+  const kids = [...h.children].filter(e => e.getClientRects().length).map(e => e.getBoundingClientRect());
+  // its lines: the items whose boxes share a band are on one line
+  const lines = []; for (const q of [...kids].sort((a, b) => a.top - b.top)) { const l = lines.find(L => q.top < L.b - 1); if (l) l.b = Math.max(l.b, q.bottom); else lines.push({ t: q.top, b: q.bottom }) }
+  const t = h.querySelector('.ttlx'), opt = t?.querySelector('.opt'), seg = h.querySelector('.seg'), bs = seg ? [...seg.querySelectorAll('button')] : [];
+  return { lines: lines.length, h: +r.height.toFixed(2), pv: +document.querySelector('#pv').getBoundingClientRect().width.toFixed(1),
+    out: kids.filter(q => q.left < inL - 0.5 || q.right > inR + 0.5).length, cut: t ? t.scrollWidth - t.clientWidth : 0,
+    shown: t ? t.firstChild.nodeValue + (opt && opt.getBoundingClientRect().width > 1 ? opt.textContent : '') : '', said: t?.textContent, title: t?.getAttribute('title'),
+    labels: bs.map(b => [b.textContent, b.getAttribute('aria-label'), !!b.getAttribute('title')]) };
+});
+/** the head at each page width (a resize, not a new page: the container query follows the panel), with the count of 1 to 4
+    digits written in */
+async function headSweep(bad, tag, counts) {
+  for (const pw of PAGE_W) {
+    await page.setViewportSize({ width: pw, height: 800 }); await settle(120);
+    for (const c of counts) {
+      if (c) await page.evaluate(c => { const t = document.querySelector('#pv .ttlx'), o = t.querySelector('.opt'); if (o) { t.firstChild.nodeValue = c[0]; o.textContent = c[1] } else t.textContent = c[0] + c[1]; t.title = c[0] + c[1] }, c);
+      const m = await headOf(); if (m.err) { bad.push(`${tag} ${pw}: ${m.err}`); continue }
+      const narrow = m.pv < 280, full = m.said, want = narrow && pw > 1180 && !/loading/.test(full) ? full.replace(/ events?$/, '') : full;
+      if (m.lines !== 1 || m.h > 44.5) bad.push(`${tag} ${pw} (panel ${m.pv}) "${m.shown}": ${m.lines} lines, ${m.h} px`);
+      if (m.out || m.cut > 1) bad.push(`${tag} ${pw}: ${m.out} items out of the head, the count cut by ${m.cut} px`);
+      if (!/loading/.test(full) && m.shown !== want) bad.push(`${tag} ${pw} (panel ${m.pv}): shows "${m.shown}", not "${want}"`);
+      if (m.title !== full) bad.push(`${tag} ${pw}: the count's title "${m.title}" is not "${full}"`);
+      if (JSON.stringify(m.labels) !== JSON.stringify([['Selected', 'Selected types', true], ['All', 'All types', true]])) bad.push(`${tag} ${pw}: the switch ${JSON.stringify(m.labels)}`);
+    }
+  }
+}
+for (const theme of ['light', 'dark']) await step(`UD436 (${theme}) the History head (its count and the Selected / All switch) on one line at every laptop width, in the shell and alone (the panel 244 to 332 px), a count of 1 to 4 digits; a narrow panel shows "History · 5", the full count read aloud and in its title`, async () => {
+  await open(1440, theme); const bad = [];
+  await search('q', 'AAAA'); await page.click('#tbody tr[data-tk="AAAA"]'); await settle();
+  must(sp(await page.locator('#pv .ttlx').textContent()) === 'History · 4 events', 'the fixture\'s AAAA history');
+  await headSweep(bad, theme, [null, ['History · 1', ' event'], ['History · 12', ' events'], ['History · 128', ' events'], ['History · 1,284', ' events']]);
+  // the switch still switches (its short label, its full name)
+  await page.setViewportSize({ width: 1184, height: 800 }); await settle(150);
+  await page.click('#pv [data-hist="all"]'); await settle();
+  must(sp(await page.locator('#pv .ttlx').textContent()) === 'History · 5 events' && await page.locator('#pv [data-hist="all"]').getAttribute('aria-checked') === 'true', 'All did not switch the history');
+  bad.sort((p, q) => Number(/ lines,/.test(q)) - Number(/ lines,/.test(p)));       // a broken head first
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
+await step('UD436 the loading count ("History · loading earlier events", the older part held back) beside the switch on one line at every laptop width; under a 330 px panel it shows "History · loading"', async () => {
+  await open(1440, 'light', { query: 'older=hold' }); const bad = [];
+  must(/loading earlier events/.test(sp(await page.locator('#pv .ttlx').textContent())), 'the history is not loading');
+  await headSweep(bad, 'loading', [null]);
+  for (const pw of [1181, 1272]) { await page.setViewportSize({ width: pw, height: 800 }); await settle(120);
+    const m = await headOf(), want = m.pv < 330 ? 'History · loading' : 'History · loading earlier events';
+    if (m.shown !== want) bad.push(`${pw} (panel ${m.pv}): "${m.shown}", not "${want}"`) }
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
 for (const w of [360, 390, 430]) await step(`CA-V2 a ${w} px phone: every type row of the panel is on the page, no inner scroller`, async () => {
   await open(w);
   const r = await page.evaluate(() => { const f = document.querySelector('#types'); return { inner: f.scrollHeight - f.clientHeight, rows: [...f.querySelectorAll('.frow')].filter(b => { const x = b.getBoundingClientRect(), y = f.getBoundingClientRect(); return x.bottom > y.bottom + 1 || x.top < y.top - 1 }).map(b => b.dataset.kind) } });
