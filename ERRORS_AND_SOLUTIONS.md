@@ -9188,7 +9188,7 @@ in its staleness check.
 - **Lesson:** a push that cancels the previous run hides the previous commit's reds; the CI read at the end of a work reads
   the newest full run and names every red, its owner and its fix.
 
-### M922 — The alert-worker image would start without `shared/price-rows.ts`, which the Terminal's `timeframe.ts` now imports (found 2026-12-18 by the alert-worker's image test on the merged branch, before any deploy; fixed in `03040d14`, not deployed; tested by its author only)
+### M922 — The alert-worker image would start without `shared/price-rows.ts`, which the Terminal's `timeframe.ts` now imports (found 2026-12-18 by the alert-worker's image test on the merged branch, before any deploy; fixed in `03040d14`, on `main` since `1329b374`; the alert-worker, uploaded by CLI, takes it at its next upload; tested by its author only)
 
 - **Symptom:** `apps/alert-worker/tests/image-imports.test.ts` failed on the session branch after the Pattern Scan page
   merge: "apps/edge-bff/shared/price-rows.ts: not copied into the image". An upload of the alert-worker from this branch
@@ -9203,12 +9203,13 @@ in its staleness check.
   on one path, the sibling paths left out; M405, M919).
 - **Solution:** `apps/alert-worker/Dockerfile` copies `apps/edge-bff/shared/price-rows.ts`. The check now passes for
   every service image and every edge-bff page stage.
-- **Status:** fixed on the branch, not deployed (the alert-worker is uploaded by CLI; nothing deploys it from `main`);
+- **Status:** on `main` since `1329b374` (2026-12-18); the alert-worker is uploaded by CLI and was not uploaded with it, so
+  its next upload carries the fix;
   alert-worker tests all pass; tested by its author only (ledger `errors/M922`).
 - **Lesson:** a change that moves code into `shared/` runs `node scripts/check_image_imports.mjs` on every service's
   Dockerfile and `--stages` on edge-bff's before it is pushed, not only the suites of the apps it edited.
 
-### M920 — Pattern Scan: while a chosen row's candles loaded or were refused, the chart kept the previous pattern's subtitle, legend, figures and steps under the new row's title (found 2026-12-18 by the user, the MBMA screenshot; fixed in `28caba93`, on the branch, not deployed; tested by its author only)
+### M920 — Pattern Scan: while a chosen row's candles loaded or were refused, the chart kept the previous pattern's subtitle, legend, figures and steps under the new row's title (found 2026-12-18 by the user, the MBMA screenshot; fixed in `28caba93`, on the beta since `1329b374` (2026-12-18, edge-bff `8452408a`); tested by its author only)
 
 - **Symptom:** the user (2026-12-18, a screenshot of MBMA 4h on the beta): "Cek juga ini kenapa padahal harusnya kita pakai
   data pre-publish kan. Sekalin aja diberesin." The panel's title named the new row (MBMA) while its subtitle, legend,
@@ -9224,12 +9225,12 @@ in its staleness check.
   control at once; only the plot waits for its candles; a refused read is said under the row's own title. The candles no
   longer wait for the worker at all (CP70 B: they come from the published files). Look step TX1 (a pending read,
   `barsdelay`, and a refused one, `barsfail`) reads every text of the panel against the chosen row.
-- **Status:** on the branch, not deployed; pattern_scan vitest 61/61 and the look check (36 steps) on the merged result;
-  tested by its author only (ledger `errors/M920`).
+- **Status:** on the beta since `1329b374` (2026-12-18, edge-bff `8452408a`); pattern_scan vitest 61/61 and the look
+  check (36 steps) on the merged result; tested by its author only (ledger `errors/M920`).
 - **Lesson:** for a panel that follows a selection, write everything the selection alone decides at the moment of the
   choice; let only what needs the data wait, and test the panel while the data is pending and when it is refused.
 
-### M921 — Pattern Scan: the heatmap's last row cut when its filter row wrapped, and the page moved under the table's arrow keys (found 2026-12-18 by the page's builder while building mockup v9; fixed in `28caba93`, on the branch, not deployed; tested by its author only)
+### M921 — Pattern Scan: the heatmap's last row cut when its filter row wrapped, and the page moved under the table's arrow keys (found 2026-12-18 by the page's builder while building mockup v9; fixed in `28caba93`, on the beta since `1329b374` (2026-12-18, edge-bff `8452408a`); tested by its author only)
 
 - **Symptom:** (1) with the fourth timeframe column (15m, PS-R3) the heatmap's filter row wrapped at 1152 px and the last
   shape row was cut by 5 px; (2) moving through the table with the arrow keys moved the whole page as the chart card
@@ -9241,7 +9242,8 @@ in its staleness check.
   place (KS-10).
 - **Solution (`28caba93`):** the heatmap also observes its own box (`ResizeObserver`); `.top{overflow-anchor:none}` on the
   chart card, and the table's arrow keys scroll only the list's box (`table.ts`). Look steps H2 and SO1.
-- **Status:** on the branch, not deployed; tested by its author only (ledger `errors/M921`).
+- **Status:** on the beta since `1329b374` (2026-12-18, edge-bff `8452408a`); tested by its author only (ledger
+  `errors/M921`).
 - **Lesson:** a box that holds wrapping controls refits on its own size, not the window's; a card that redraws above a
   list the person moves through takes no scroll anchoring.
 
@@ -9718,7 +9720,7 @@ in its staleness check.
 - **Status:** fixed on the branch; tested by its author only (`verification/refine17/seg_dark.mjs`, 9 pages, both themes).
 - **Lesson:** a state token needs its dark value; a page that copies the system carries a tested copy.
 
-### M852 — CI on `main` `6e24ba60` (another session's push, EXEC-CHART-PATTERNS): the guide's pointers, the capability count of the two sessions' migrations, and Pattern Scan without a teaser (found 2026-12-17 in the sync before the M3 deploy; two parts fixed in the merge `4e5cb03e`; three more parts (the teaser, the alert kinds of I68, the relay walk) found and fixed by EXEC-CHART-PATTERNS in `a1889131`, `bb234cdf` and `b480d92e`, on `main` and the beta since `5b6ab40d`; a sixth, the rail a browser test pins, fixed in `be69f67a`, waiting for the next push of `main`)
+### M852 — CI on `main` `6e24ba60` (another session's push, EXEC-CHART-PATTERNS): the guide's pointers, the capability count of the two sessions' migrations, and Pattern Scan without a teaser (found 2026-12-17 in the sync before the M3 deploy; two parts fixed in the merge `4e5cb03e`; three more parts (the teaser, the alert kinds of I68, the relay walk) found and fixed by EXEC-CHART-PATTERNS in `a1889131`, `bb234cdf` and `b480d92e`, on `main` and the beta since `5b6ab40d`; a sixth, the rail a browser test pins, fixed in `be69f67a`, on `main` and the beta since `1329b374`)
 
 - **Symptom:** run of `6e24ba60`, Backtest look-ahead gate, job screener-worker: the four `SCREENER_ONBOARDING.md`
   pointers into `apps/edge-bff/app/main.py` not on their symbols (the other session's lines moved them). On the merged code
@@ -9763,8 +9765,8 @@ in its staleness check.
   `errors/M852-4`. (5) fixed in `b480d92e`: tested by its author only (`test_pattern_scan`, `test_decisions_small`,
   `test_terminal_access` 56 passed); RECHECK `errors/M852-5`. (6) The CI read of `cb4bede0` (run `50211885723`, job edge-bff, the first full run since
   `6e24ba60`): `tests/test_screener.py::test_screener_tab_in_the_browser` expected the rail Monitor, Terminal, Backtest,
-  Screener; the beta's admin is also handed Pattern Scan (CP53 B). Fixed in `be69f67a` on the session branch, not deployed:
-  the expected rail adds the labels of `catalog/lab_tabs.json`; tested by its author only (the browser test passed
+  Screener; the beta's admin is also handed Pattern Scan (CP53 B). Fixed in `be69f67a`, on `main` and the beta since `1329b374`
+  (2026-12-18): the expected rail adds the labels of `catalog/lab_tabs.json`; tested by its author only (the browser test passed
   locally with Chromium); RECHECK `errors/M852-6`. The same run's two other failures are other executions' (Status).
   The whole edge-bff suite on the merged branch before (5):
   1,420 passed, 3 failed (the two of (5), and `test_terminal_fix_round.py::test_a_browser_copy_named_only_by_its_etag_counts_once_an_hour`,

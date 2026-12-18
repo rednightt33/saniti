@@ -173,11 +173,11 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Broker P&L: kartu biaya membingkai periode baru | `feature/refine17-ud423` | Close and avg cost card frames the new period after Alt+B | `7856a388d` | beta |
 | Terminal multi-chart: setelan chart 2-4 per tab | `feature/refine17-ud424` | Charts 2-4 settings per workspace tab | `0cee09f62` | beta |
 | Terminal: pilihan EDGE algo sebagai Both | `feature/refine17-ud428` | EDGE algo picks added as Both | `62eec6b15`, `14f6edf29` | beta |
-| Pattern Scan: worker tidur dan dibangunkan | `feature/chart-patterns-worker-wake` | The Pattern Scan page wakes the pattern-worker when it opens and waits for a starting worker on its chart and scan poll | `462cd848` | branch |
-| Chart pattern: tight flag hanya di bar 1 jam ke atas | `feature/chart-patterns-cp68a-tight-1h` | The engine reports no tight flag on bars shorter than one hour, in the Pattern Scan and in the Terminal's I68 | `84397f50` | branch |
-| Chart pattern: target pole 80% | `feature/chart-patterns-cp69b-pole-target` | A pole pattern's target is the breakout line + 0.8 x the pole; the page's own target moves by the same factor | `84397f50`, `e381b0f0`, `28caba93`, `36bcaa86` | branch |
-| Pattern Scan: timeframe 15m | `feature/pattern-scan-15m` | Pattern Scan on 15m: the worker scans it, edge-bff stores it once migration 20261218_020 is applied, the page offers it off by default | `c21899b4`, `28caba93` | branch |
-| Pattern Scan: halaman mockup v9 | `feature/pattern-scan-v9-page` | The Pattern Scan page as mockup v9: default view, pole start, menu, Candles, row scroll, heatmap filter, In play, sort line, candles from the published files | `28caba93`, `9bdd236d`, `c14aed0d` | branch |
+| Pattern Scan: worker tidur dan dibangunkan | `feature/chart-patterns-worker-wake` | The Pattern Scan page wakes the pattern-worker when it opens and waits for a starting worker on its chart and scan poll | `462cd848` | beta |
+| Chart pattern: tight flag hanya di bar 1 jam ke atas | `feature/chart-patterns-cp68a-tight-1h` | The engine reports no tight flag on bars shorter than one hour, in the Pattern Scan and in the Terminal's I68 | `84397f50` | beta |
+| Chart pattern: target pole 80% | `feature/chart-patterns-cp69b-pole-target` | A pole pattern's target is the breakout line + 0.8 x the pole; the page's own target moves by the same factor | `84397f50`, `e381b0f0`, `28caba93`, `36bcaa86` | beta |
+| Pattern Scan: timeframe 15m | `feature/pattern-scan-15m` | Pattern Scan on 15m: the worker scans it, edge-bff stores it once migration 20261218_020 is applied, the page offers it off by default | `c21899b4`, `28caba93` | beta |
+| Pattern Scan: halaman mockup v9 | `feature/pattern-scan-v9-page` | The Pattern Scan page as mockup v9: default view, pole start, menu, Candles, row scroll, heatmap filter, In play, sort line, candles from the published files | `28caba93`, `9bdd236d`, `c14aed0d` | beta |
 | Alert posisi: ujung kanan | `feature/exec-terminal-alerts-ud348` | UD348 C: a long or short position's alert reads up to the box's right edge and the dialog says the date | `9f841541` | beta |
 | Alt+A pada garis terpilih | `feature/exec-terminal-alerts-ud349` | UD349 A: Alt+A opens the alert of the one chosen drawing, its key shown on the menu item | `9f841541` | beta |
 | Sector Analysis: kartu Rotation map berwarna sektor | `feature/refine17-ud433` | Rotation map card: chosen sectors in their sector colour | `5591bfb53` | beta |
@@ -407,10 +407,10 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: suara alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tab lab: hak teaser | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Pattern Scan: rute dan data terminal-api | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Pattern Scan: teks panel baris sebelumnya | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
-| Pattern Scan: heatmap terpotong, halaman bergeser | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
-| Alert-worker: berkas shared di image | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
-| Tab lab: rel di tes browser | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Pattern Scan: teks panel baris sebelumnya | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Pattern Scan: heatmap terpotong, halaman bergeser | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Alert-worker: berkas shared di image | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Tab lab: rel di tes browser | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: panel kanan Watchlist dan Alerts | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Build: halaman Alerts di image edge-bff | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Sector Analysis: kata "Clicked" di legenda Rank change pada layar sentuh | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -2320,25 +2320,25 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M920` | While a chosen row's candles loaded or were refused, the chart kept the previous pattern's subtitle, legend, figures and steps | `28caba93` | branch | M920 | 0 |
+| `errors/M920` | While a chosen row's candles loaded or were refused, the chart kept the previous pattern's subtitle, legend, figures and steps | `28caba93` | beta | M920 | 0 |
 
 ### Pattern Scan: heatmap terpotong, halaman bergeser (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M921` | The heatmap's last row cut when its filter row wrapped; the page moved under the table's arrow keys | `28caba93` | branch | M921 | 0 |
+| `errors/M921` | The heatmap's last row cut when its filter row wrapped; the page moved under the table's arrow keys | `28caba93` | beta | M921 | 0 |
 
 ### Alert-worker: berkas shared di image (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M922` | The alert-worker image would start without shared/price-rows.ts, which the Terminal's timeframe.ts now imports | `03040d14` | branch | M922 | 0 |
+| `errors/M922` | The alert-worker image would start without shared/price-rows.ts, which the Terminal's timeframe.ts now imports | `03040d14` | beta | M922 | 0 |
 
 ### Tab lab: rel di tes browser (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M852-6` | The Screener browser test pinned a rail without the lab tab the beta's admin is handed | `be69f67a` | branch | M852 | 0 |
+| `errors/M852-6` | The Screener browser test pinned a rail without the lab tab the beta's admin is handed | `be69f67a` | beta | M852 | 0 |
 
 ### Terminal: panel kanan Watchlist dan Alerts (1)
 

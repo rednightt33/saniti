@@ -38619,7 +38619,7 @@
     "462cd848"
    ],
    "fix_note": "app/pattern_scan.py WARMER, warm; pattern_scan/src/api.ts warmRead, cachedBars, runScan; shared/warming.ts WARMING_CODES; docs CONTRACT.md, PAGE_LOAD_ARCHITECTURE.md, apps/pattern-worker/README.md",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_pattern_scan and test_wake 35 passed (the new test fails without the wake call); the page's vitest 45 passed and tsc clean; the Broker P&L and Leaderboard warming tests 4 and 4 passed",
    "status": "to_check",
    "open_row": "",
@@ -38644,7 +38644,7 @@
     "84397f50"
    ],
    "fix_note": "chartpatterns/src/barlength.ts, config.ts minBarMinutes, core.ts; terminal/src/lab/index.ts cpScan keyed by T; pattern-worker tests; CHART_PATTERNS.md section 2 point 9 and section 4",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: chartpatterns 86/86 (tight flag on 5m/15m/1h/4h/1D keys both directions and profiles; causality on 15m and 1h keys; three of the four CP68 tests fail with the rule off); pattern-worker 20/20; Terminal vitest calc+lab 1137/1137",
    "status": "to_check",
    "open_row": "",
@@ -38672,7 +38672,7 @@
     "36bcaa86"
    ],
    "fix_note": "chartpatterns core.ts targetK(), config.ts poleTargetK, each detector's measure; pattern_scan/src/model.ts ownTarget; scripts/tests/test_chart_patterns_doc.py; CHART_PATTERNS.md section 4",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: chartpatterns 86/86 (pole targets at 0.8 for flag, pennant, tight flag, wave, RBR; double bottom and DBR unchanged); the page's model tests (ownTarget equals EDGE's target at EDGE's start); test_chart_patterns_doc 4 passed, the factor test fails with the page's constant at 0.75",
    "status": "to_check",
    "open_row": "",
@@ -38698,7 +38698,7 @@
     "28caba93"
    ],
    "fix_note": "apps/pattern-worker/src/patterns.ts PATTERN_TFS; apps/edge-bff/app/pattern_scan.py TIMEFRAMES, not_storable; database/migrations/20261218_020_edge_bff_pattern_scan_15m.sql (not applied); pattern_scan/src/model.ts TFS, app.ts scope",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pattern-worker 20/20; test_pattern_scan 26 passed (2 new: a 15m Screen without the migration, the hourly scan's not_storable); pattern_scan vitest 61/61, look check 36 steps",
    "status": "to_check",
    "open_row": "",
@@ -38725,7 +38725,7 @@
     "c14aed0d"
    ],
    "fix_note": "pattern_scan/src (app, api, chart, model, poles, table, heatmap, types, index.html, css); shared/chart-zoom.ts resetControl, zoomReset; shared/price-rows.ts; terminal/src/data/worker.ts, timeframe.ts re-export; shared/edge-session.ts, build-shell.mjs, catalog/storage_sync.json; CHART_INTERACTIONS.md C5 exception, UI_TABLES_LAYOUT.md, PAGE_LOAD_ARCHITECTURE.md, PAGE_PERFORMANCE.md",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pattern_scan vitest 61/61 and tsc; look check 36 steps (R1, P2, M1, CS1, LK1, RV1, H2, ST1, SO1, TX1 new); edge-bff page, storage, lab-tab, live-switch and preference tests; Terminal data vitest 685/685, tsc; side-by-side screenshots with mockup v9 at 1440, 1152 and 390 px, light and dark; after the route removal: pattern-worker 19/19, edge-bff 104 passed (pattern_scan, decisions_small, terminal_access, page, lab tabs, stage imports, storage, live switch, tab states)",
    "status": "to_check",
    "open_row": "",
@@ -38752,7 +38752,7 @@
     "28caba93"
    ],
    "fix_note": "pattern_scan/src/chart.ts message(text, row, tf) writes the row's own texts at the choice; look step TX1 (barsdelay, barsfail)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: look check TX1 (a pending and a refused read) and the 36 steps; pattern_scan vitest 61/61",
    "status": "waiting",
    "open_row": "",
@@ -38779,7 +38779,7 @@
     "28caba93"
    ],
    "fix_note": "pattern_scan/src/heatmap.ts observes its own box; .top{overflow-anchor:none}; table.ts arrow keys scroll the list's box only; look steps H2, SO1",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: look check H2 and SO1 and the 36 steps",
    "status": "waiting",
    "open_row": "",
@@ -38806,7 +38806,7 @@
     "03040d14"
    ],
    "fix_note": "apps/alert-worker/Dockerfile copies apps/edge-bff/shared/price-rows.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: alert-worker npm test all pass; node scripts/check_image_imports.mjs on every apps/*/Dockerfile and --stages apps/edge-bff/Dockerfile all in the image",
    "status": "waiting",
    "open_row": "",
@@ -38833,7 +38833,7 @@
     "be69f67a"
    ],
    "fix_note": "apps/edge-bff/tests/test_screener.py: the expected rail adds catalog/lab_tabs.json's labels",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the browser test passed locally with Chromium",
    "status": "waiting",
    "open_row": "",
