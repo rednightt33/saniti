@@ -9281,6 +9281,37 @@ in its staleness check.
 - **Lesson:** a sleep setting is verified by the platform's record (a "Stopping Container" after the idle time, hours
   without memory samples), never only by the service's own log.
 
+### M926 — The Flow Timeline opened folded stood on three lines at every width, the screen's width to spare (found 2026-12-18 by the user, a picture on a 27" screen: "Itu kenapa dibuat menjadi 2 row seperti itu ya? Padahal ada space di sebelah kanan"; fixed in `90f2b41c`, not deployed; tested by its author only)
+
+- **Symptom:** the Terminal opened with the Flow Timeline folded (remembered `ml.flow.collapsed` 1) drew its head as the
+  phone's layout: the title and the chevron on one line, the figures on a second (100 px high). Reproduced at 1384, 1864 and
+  2504 px (`fh-three`); folding or unfolding afterwards gave one line, so only a page opened folded showed it.
+- **Root cause (verified):** `fitFlowHead` (`apps/edge-bff/terminal/src/app/flow.ts`, RF21) took the one-line need as the
+  sum of the parts' widths plus each part's computed `margin-left`. Folded, the chevron has `margin-left:auto`
+  (`terminal.css`, `.main-col.flow-collapsed .flow-collapse`), whose computed value is the free space it takes, so the need
+  always exceeded the room. The filters' own auto margin was left out by name; the chevron's was not.
+- **General class:** a layout fitted by summing parts and their computed margins counts an auto margin's free space as
+  need (KS-05). It holds for every head `fitFlowHead` fits: the chart's Flow Timeline and each added asset's (whose folded
+  chevron has the same auto margin); the RF21 look check measured open heads only, never one opened folded.
+- **Solution:** the need is the head's own max-content width (`fh-measure`: `width:max-content`, no wrap), with the
+  filters hidden for the first line of two (`fh-nofilters`): padding, gaps and fixed margins in, an auto margin 0 there,
+  whatever part carries one now or later. `look_check11.mjs` step M926: opened folded at 1440, 1920 and 2560 px, one line.
+- **Status:** fixed in `90f2b41c`, not deployed; tested by its author only (the probe at 1384, 1864 and 2504 px folded
+  and open, the Terminal vitest 1827, `look_check11` twice: only its known failure, codes in boxes at s1280).
+- **Lesson:** a fit measures the box at its natural size (max-content), never the parts' computed margins.
+
+### M927 — The look check's UD188 step on the Foreign x Domestic map's Y axis failed once in two runs of the same build: the double-click left the stretched scale (found 2026-12-18 running `look_check11` on `90f2b41c`; open)
+
+- **Symptom:** `UD188 fd Y axis (d1152)`: the labels before, after a drag down, after a drag up and after the double-click
+  read `+15% +7.5% 0% −7.5% −15%`, `+20% 0% −20%`, `+5% 0% −5%`, `+5% 0% −5%`: the double-click did not give the scale back.
+  The next run of the same build passed it; a probe of the same gestures at 1152 x 800, twice, gave the scale back
+  (`+35% … −35%`, its double-click landing on the map's `svg.fdm-px`).
+- **Root cause:** not found (suspected: the double-click read while the map's glide of the drag up still ran, or landing
+  between two redraws). Check: run the step alone twenty times with the map's glide state logged at the double-click.
+- **General class:** a browser check that passes or fails on timing (KS-29).
+- **Status:** open; owner the EXEC-TERMINAL-ALERTS session; trigger: the next change of the Terminal's right panel maps or
+  of `look_check11`'s UD188 step, whichever comes first (EXEC-TERMINAL-ALERTS open parts).
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',

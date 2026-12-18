@@ -26468,6 +26468,11 @@ Permintaan user 2026-12-17: "Susun rencana eksekusi"; go user 2026-12-17: "Go 1A
   `scripts/check_image_imports.mjs --stages` dengan tesnya), lalu didorong ke `main` dalam konfirmasi deploy yang sama:
   beta `8f91c5e7` SUCCESS di `4de55dc4` (05:35 UTC); live tetap `6c739f7f`; alert-worker tidak di-upload ulang (tidak ada
   file image-nya yang berubah). ERRORS M900-M919 kini "on the beta since `4de55dc4`", semuanya diuji penulisnya saja.
+- 2026-12-18 permintaan user dari gambar 27" ("ok dengan saranmu", "deploy ke beta", "Ok. Lanjutkan"): jarak label sumbu
+  harga Terminal dirapatkan (tickMarkDensity 1.8, `d4fdefe7`, `896c61c9`; beta `21e29424`); kepala Flow Timeline yang dibuka
+  terlipat kini satu baris (ERRORS M926) dan baris footer dihapus, tautan lisensi TradingView menjadi logo di chart harga
+  (`90f2b41c`). Bagian terbuka: ERRORS M927 (langkah UD188 peta Foreign x Domestic di look_check11 gagal sekali dari dua
+  kali jalan): pemilik sesi alerts; pemicu: perubahan berikutnya pada peta panel kanan atau langkah UD188.
 
 ## EXEC-REFINE-17DEC — perapian modul yang sudah ada, bukan fitur baru (dibuka user 2026-12-17; dijalankan sejak 2026-12-17 dengan go user, di branch sesi)
 

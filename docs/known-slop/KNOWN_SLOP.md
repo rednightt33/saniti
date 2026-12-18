@@ -922,6 +922,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M923 | The 1:1 check before a deploy missed differences from the agreed mockups: text, insets, dividers, list rows | KS-38, KS-07, KS-03 |
 | M924 | Leaderboard p1 card's 1D figure cut at 1440 px | KS-01, KS-05 |
 | M925 | The screener-worker set to sleep has not slept since a date nobody measured: the sleep judged by its own poll, not by the platform | KS-27 |
+| M926 | The Flow Timeline opened folded on three lines at every width: an auto margin counted as needed width | KS-05 |
+| M927 | A look check step that failed once in two runs of the same build (the map axis' double-click) | KS-29 |
 
 ### Checker findings with no ERRORS entry
 

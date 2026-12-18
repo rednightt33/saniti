@@ -39332,6 +39332,58 @@
    "evidence": "commit d4fdefe7",
    "fix_note": "feature",
    "from": "feature"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "fix_commits": [
+    "90f2b41c"
+   ],
+   "step8_fate": null,
+   "step8_key": null,
+   "key": "errors/M926",
+   "errors": [
+    "M926"
+   ],
+   "finding_id": "M926",
+   "area": "Terminal: kepala Flow Timeline",
+   "status": "waiting",
+   "title": "The Flow Timeline opened folded stood on three lines at every width",
+   "finding": "The user 2026-12-18 (a picture on a 27-inch screen): 'Itu kenapa dibuat menjadi 2 row seperti itu ya? Padahal ada space di sebelah kanan.' The Terminal opened with the Flow Timeline folded drew its head as the phone's layout (title and chevron, then the figures; 100 px) at 1384, 1864 and 2504 px.",
+   "recheck_action": "Open the Terminal with ml.flow.collapsed 1 at 1366, 1440, 1920 and 2560 px, and an added asset's timeline folded: one line; open and fold it, resize, change a filter: one line where it fits, the designed two or three lines where it does not (RF21); a phone: three.",
+   "author_test": "By its author only: the probe at 1384, 1864 and 2504 px folded and open, the Terminal vitest 1827, look_check11 step M926",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M926",
+   "fix_note": "ERRORS M926",
+   "from": "fix"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "fix_commits": [
+    "90f2b41c"
+   ],
+   "step8_fate": null,
+   "step8_key": null,
+   "key": "feature/terminal-footer-attribution-logo",
+   "errors": [],
+   "finding_id": "footer-removed",
+   "area": "Terminal: baris footer dan logo TradingView",
+   "status": "to_check",
+   "title": "The Terminal's footer row removed; the chart library's attribution logo on the price chart",
+   "finding": "The user 2026-12-18: 'Yang B, I think we should remove it' (the footer row 'Charts by TradingView'). Check that no footer row is drawn at any width and in full screen and the multi-chart cells, that the price chart shows the attribution logo linking to tradingview.com (the licence's link) and that it covers nothing that must be read (candles, volume, a drawing tool, a note), at 1440, 1152, 390 and 360 px.",
+   "recheck_action": "Open the Terminal at the four widths, full screen and a multi-chart layout: no footer, the logo on the price chart only, its link; compare the free height with the build before.",
+   "author_test": "By its author only: look_check11 step M926 (no footer, the logo and its link at 1440, 1920, 2560 px), a picture at 2504 px",
+   "evidence": "commit 90f2b41c",
+   "fix_note": "feature",
+   "from": "feature"
   }
  ]
 }
