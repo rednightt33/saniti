@@ -27397,6 +27397,14 @@ LIMIT_REACHED, `terminal.line_alerts_max`), migrasi `20261218_030`.
   sebelumnya bila `compareLag` garis itu berkata begitu, aturan yang sama dengan Greater Than). Gambar berdampingan kotak 4:
   kartu Screener, jendela Add a condition, jendela kondisi Backtest.
 
+**Putaran cek 2026-12-18 sesudah deploy beta** (user: "once done deploy, lakukan pengecekan lagi dengan 5 agents 5.5 sonnet
+medium. check lagi hal2 sebelumnya, Utamanya adalah jangan sampai ketika alert trigger tapi dia tidak trigger, ataupun alert
+trigger tapi lambat, dan lain sebagainya. Setiap temuan kamu verifikasi ulang dan kamu yang akan perbaiki. Konfirmasi ke saya
+once done perbaikan before we deploy to main again."): run `agents_20261218-alerts-r2`, lima area (E mesin, L kecepatan dan
+kelangsungan, D pengiriman, I dialog, P halaman dan kesamaan Screener/Backtest), Sonnet medium; checklist KNOWN SLOP dijalankan
+sesi utama sebelumnya. Hasil, verifikasi ulang dan perbaikan dicatat di ERRORS dan ledger; deploy berikutnya ke `main` hanya
+sesudah konfirmasi user.
+
 **Bagian terbuka (pemilik: sesi EXEC-TERMINAL-ALERTS):**
 - Batas alert garis (UD465, dibangun di branch): migrasi `20261218_030` diterapkan di database bersama (job dry-run lalu
   apply, DATABASE_CHANGELOG) sebelum edge-bff yang membaca kolomnya; alert-worker (yang melaporkan `line_gap`) sebelum
