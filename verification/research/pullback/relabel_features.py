@@ -7,7 +7,8 @@ import pandas as pd
 
 fp, signals, out = sys.argv[1:4]
 os.makedirs(out, exist_ok=True)
-s = pd.read_csv(signals, low_memory=False)[['ticker', 'tf', 'key', 'cls', 'w3', 'w3_bars', 'c3_works', 'c3_resolved']]
+s = pd.read_csv(signals, low_memory=False)
+s = s[['ticker', 'tf', 'key', 'cls', 'w3', 'w3_bars', 'c3_works', 'c3_resolved'] + [c for c in ('ret3', 'c3_ret', 'c3_bars') if c in s.columns]]
 s = s.rename(columns={'ticker': '_ticker', 'tf': '_tf', 'key': '_key'})
 for f in sorted(glob.glob(f'{fp}/features_*.csv.gz')):
     F = pd.read_csv(f, low_memory=False)
@@ -16,5 +17,7 @@ for f in sorted(glob.glob(f'{fp}/features_*.csv.gz')):
     F = F[F['w3'].notna()].copy()
     F['_works'] = F.pop('w3'); F['_c2_works'] = F['c3_works']; F['_c_works'] = F.pop('c3_works')
     F['_w3_bars'] = F.pop('w3_bars'); F['_c3_resolved'] = F.pop('c3_resolved')
+    for c in ('ret3', 'c3_ret', 'c3_bars'):
+        if c in F.columns: F['_' + c] = F.pop(c)
     F.to_csv(f'{out}/{os.path.basename(f)}', index=False)
     print(os.path.basename(f), n0, '->', len(F))

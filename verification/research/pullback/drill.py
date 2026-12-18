@@ -21,6 +21,14 @@ import numpy as np
 import pandas as pd
 from candidates import CANDIDATES
 from names import name
+from metrics import metrics, months_between
+
+TRAIN = {'1h': '2023-01-01', '4h': '2020-01-01', '1D': '2018-01-01'}; TRAIN_END = '2025-07-01'
+
+
+def aexp(F):
+    """alpha in expectancy: the mean trade result minus the comparator's, in % (LOCK.json version 3, after costs)"""
+    return None if len(F) == 0 or F['_ret3'].isna().all() else round(100 * (F['_ret3'].mean() - F['_c3_ret'].mean()), 2)
 
 SPLIT = {'1h': '2025-01-01', '4h': '2024-01-01', '1D': '2023-01-01'}   # check part from this date (to the end of training)
 MIN_DISC, STEP, BEAM, MAX_DEPTH = 50, 2.0, 20, 6
@@ -56,7 +64,9 @@ def value_map(S, disc):
             mc = m & ~disc
             rows.append({'bin': lev, 'n': int(m.sum()), 'works': round(100 * S['_works'][m].mean(), 1), 'cmp': round(100 * S['_c2_works'][m].mean(), 1),
                          'alpha': round(alpha(S['_works'][m], S['_c2_works'][m]), 1),
-                         'n_check': int(mc.sum()), 'alpha_check': None if mc.sum() < 8 else round(alpha(S['_works'][mc], S['_c2_works'][mc]), 1)})
+                         'exp': round(100 * S['_ret3'][m].mean(), 2), 'aexp': aexp(S[m]),
+                         'n_check': int(mc.sum()), 'alpha_check': None if mc.sum() < 8 else round(alpha(S['_works'][mc], S['_c2_works'][mc]), 1),
+                         'aexp_check': None if mc.sum() < 8 else aexp(S[mc])})
         if len(rows) < 2: continue
         al = [r['alpha'] for r in rows]
         tf = PREFIX.match(c)
@@ -123,6 +133,9 @@ def beam(D, C):
     return conds, found, tried, base
 
 
+TF_OF = ['1h']
+
+
 def model(P, S, disc_p, disc_s):
     import xgboost as xgb
     X = P[[c for c in P.columns if not c.startswith('_') and not c.startswith('gate:')]].copy()
@@ -144,7 +157,8 @@ def model(P, S, disc_p, disc_s):
         cuts = np.quantile(sc, [1 / 3, 2 / 3]); g = np.digitize(sc, cuts)
         res[lab] = [{'third': ['skor rendah', 'skor tengah', 'skor tinggi'][k], 'n': int((g == k).sum()),
                      'works': round(100 * sub['_works'][g == k].mean(), 1), 'cmp': round(100 * sub['_c2_works'][g == k].mean(), 1),
-                     'alpha': round(alpha(sub['_works'][g == k], sub['_c2_works'][g == k]), 1)} for k in range(3)]
+                     'alpha': round(alpha(sub['_works'][g == k], sub['_c2_works'][g == k]), 1),
+                     'm': metrics(sub[g == k], TF_OF[0])} for k in range(3)]
     booster = clf.get_booster()
     Xs = X.loc[S.index]
     contrib = booster.predict(xgb.DMatrix(Xs), pred_contribs=True)[:, :-1]
@@ -187,12 +201,16 @@ if __name__ == '__main__':
                       'works_disc': round(100 * D['_works'][mask].mean(), 1), 'cmp_disc': round(100 * D['_c2_works'][mask].mean(), 1), 'alpha_disc': round(a, 1),
                       'n_check': int(mc.sum()), 'works_check': None if mc.sum() == 0 else round(100 * C['_works'][mc].mean(), 1),
                       'cmp_check': None if mc.sum() == 0 else round(100 * C['_c2_works'][mc].mean(), 1),
-                      'alpha_check': None if mc.sum() < 5 else round(alpha(C['_works'][mc], C['_c2_works'][mc]), 1)})
+                      'alpha_check': None if mc.sum() < 5 else round(alpha(C['_works'][mc], C['_c2_works'][mc]), 1),
+                      'm_disc': metrics(D[mask], tf, months_between(TRAIN[tf], split)), 'm_check': metrics(C[mc], tf, months_between(split, TRAIN_END))})
+    TF_OF[0] = tf
     mod = model(P, S, disc_p, disc_s)
     summary = {'setup': cid, 'tf': tf, 'name': sname, 'split': split, 'n': len(S), 'n_disc': int(disc_s.sum()), 'n_check': int((~disc_s).sum()),
                'works': round(100 * S['_works'].mean(), 1), 'cmp': round(100 * S['_c2_works'].mean(), 1),
                'alpha_disc': round(alpha(D['_works'], D['_c2_works']), 1), 'alpha_check': round(alpha(C['_works'], C['_c2_works']), 1),
-               'conditions_tried': tried, 'features': len(vm)}
+               'conditions_tried': tried, 'features': len(vm),
+               'm_all': metrics(S, tf, months_between(TRAIN[tf], TRAIN_END)), 'm_disc': metrics(D, tf, months_between(TRAIN[tf], split)),
+               'm_check': metrics(C, tf, months_between(split, TRAIN_END))}
     json.dump({'summary': summary, 'rules': rules, 'model': mod, 'map': vm}, open(f'{out}/drill_{cid}.json', 'w'), ensure_ascii=False)
     print(json.dumps(summary, ensure_ascii=False))
     print('rules (top 12 by discovery alpha):')

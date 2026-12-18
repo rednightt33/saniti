@@ -23,3 +23,19 @@ hasil sisir sebelumnya (`sweep_v4_effects.csv`) dibangun dengan aturan lama dan 
   high baru di 1 jam, institusi asing net jual harian (FL57), SMI 4 jam naik selama kaki pullback.
 - Peta nilai: 1.238 ciri × 5 kelompok di setiap timeframe; satu sel sekitar 58 sinyal (ketidakpastian ±13 poin), jadi yang
   dibaca adalah pola yang searah di beberapa sel dan di bagian cek, bukan satu sel.
+
+## Metrik strategi (user 2026-12-18: "Oke, terapkan semua metrik itu untuk H1A dulu")
+
+Skrip `verification/research/pullback/metrics.py`; hasil per trade dari `label_v3.py` (`ret3`: keluar di close penentu, sesudah
+biaya 0,4%; pembanding `c3_ret`). Drawdown dan rugi beruntun: semua sinyal berurutan waktu dengan ukuran sama (trade yang tumpang
+tindih tidak dihitung bersih); halaman menampilkan drawdown bila tiap trade memakai 10% modal.
+
+| H1a | Sinyal | Win rate (rentang) | Rata untung | Rata rugi | Payoff | Expectancy | Profit factor | Alpha expectancy | Hold (hari) | Sinyal/bulan |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Semua latihan | 293 | 46,4% (41–52) | +10,1% | −5,4% | 1,88 | +1,81% | 1,63 | +2,09% | 7,3 | 9,8 |
+| Cari (2023–2024) | 191 | 46,1% (39–53) | +9,0% | −4,9% | 1,85 | +1,53% | 1,58 | +1,75% | 7,9 | 8,0 |
+| Cek (Jan–Jun 2025) | 102 | 47,1% (38–57) | +12,1% | −6,4% | 1,90 | +2,33% | 1,69 | +2,73% | 6,1 | 17,1 |
+
+Risiko (semua latihan): rugi beruntun terpanjang 11; drawdown terdalam 15,5% modal bila tiap trade 10% modal; trade terburuk
+−14,8%; 15% untung dari 5 trade terbaik; per tahun 2023 +2,05%, 2024 +0,86%, 2025 +2,33%; 60% saham positif.
+Model skor di sinyal H1a bagian cek: expectancy skor rendah +0,77% (PF 1,21), tengah +2,20% (1,66), tinggi +4,03% (2,32).

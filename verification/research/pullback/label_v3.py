@@ -6,7 +6,8 @@ aside. The comparator is the condition-matched one of boa_cmp2.py (same stock, t
 Structure, Alpha Stochastic Oversold, depth and volatility terciles; 20 bars), each with risk at the signal's distance in
 ATR(14) and reward at 2R; its works share is read over the comparator entries that resolved.
 Adds to each signal: w3 (1 works, 0 tidak, empty unresolved), w3_bars (bars to the deciding close), c3_works (the
-comparator's share), c3_resolved (how many of its 20 resolved).
+comparator's share), c3_resolved (how many of its 20 resolved), ret3 (the trade's result: the deciding close over the entry,
+minus the 0.4% cost), c3_ret and c3_bars (the comparator's mean result and bars).
   python3 -I label_v3.py IND_DIR SIGNALS_CSV OUT_CSV"""
 import glob, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -15,6 +16,7 @@ import pandas as pd
 from boa import FINAL_START, N_PA, SEED
 
 K = 20
+COST = 0.004       # LOCK.json: round trip
 COLS = ['key', 'open', 'high', 'low', 'close', 'atr.atr', 'alpha_price_structure.structure', 'alpha_stochastic.in_os',
         'alpha_sma_band.distance_pct', 'natr.natr']
 
@@ -62,9 +64,9 @@ if __name__ == '__main__':
         ok[g['t'].astype(int).to_numpy()] = False
         for idx, r in g.iterrows():
             t = int(r.t)
-            if r.not_entered == 1 or t + 1 >= n: res.append((idx, np.nan, np.nan, np.nan, 0)); continue
+            if r.not_entered == 1 or t + 1 >= n: res.append((idx, np.nan, np.nan, np.nan, 0, np.nan, np.nan, np.nan)); continue
             w, bars = first_close(C, t + 1, r.entry + 2 * (r.entry - r.cut), r.cut)
-            c3, nres = np.nan, 0
+            c3, nres, c3r, c3b = np.nan, 0, np.nan, np.nan
             r_atr = (r.entry - r.cut) / atr[t] if np.isfinite(atr[t]) and atr[t] > 0 else np.nan
             if np.isfinite(r_atr) and not np.isnan(st[t]) and not np.isnan(os_[t]):
                 base = ok & (year == year[t]) & (st == st[t]) & (os_ == os_[t])
@@ -72,16 +74,18 @@ if __name__ == '__main__':
                     pool = np.flatnonzero(m)
                     if len(pool) >= 5: break
                 if len(pool):
-                    outs = []
+                    outs, rets, hb = [], [], []
                     for i in rng.choice(pool, size=K, replace=len(pool) < K):
                         e = O[i + 1]; risk = e - r_atr * atr[i]
-                        wi, _ = first_close(C, i + 1, e + 2 * (e - risk), risk)
-                        if wi is not None: outs.append(wi)
+                        wi, bi = first_close(C, i + 1, e + 2 * (e - risk), risk)
+                        if wi is not None: outs.append(wi); rets.append(C[i + bi] / e - 1 - COST); hb.append(bi)
                     nres = len(outs)
-                    if outs: c3 = float(np.mean(outs))
-            res.append((idx, np.nan if w is None else float(w), np.nan if bars is None else float(bars), c3, nres))
+                    if outs: c3, c3r, c3b = float(np.mean(outs)), float(np.mean(rets)), float(np.mean(hb))
+            # the trade's result: exit at the deciding close (a gap past a line is taken as it came), minus the cost
+            ret = np.nan if w is None else float(C[t + bars] / r.entry - 1 - COST)
+            res.append((idx, np.nan if w is None else float(w), np.nan if bars is None else float(bars), c3, nres, ret, c3r, c3b))
         print(tk, tf, flush=True)
-    R = pd.DataFrame(res, columns=['idx', 'w3', 'w3_bars', 'c3_works', 'c3_resolved']).set_index('idx')
+    R = pd.DataFrame(res, columns=['idx', 'w3', 'w3_bars', 'c3_works', 'c3_resolved', 'ret3', 'c3_ret', 'c3_bars']).set_index('idx')
     sig = sig.join(R)
     sig.to_csv(out, index=False)
     e = sig[sig.not_entered == 0]
