@@ -435,6 +435,8 @@ const wsLink = {
     frameTitle: page => labTab(page)?.label || EdgeLabels[page]?.frameTitle || tabName(page),
     framed: tabOpens,
     tickerPage: "terminal",
+    // EXEC-REFINE-17DEC RF30: the strip's pin draws the shell's one pin (ROOM_PIN_D, read when the strip is made)
+    get pinIcon() { return `<svg class="room-pin-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="${ROOM_PIN_D}"/></svg>`; },
     defaultSymbol: storedSymbol,
     tickersAllowed: () => tabOpens("terminal"),
     route: (page, sym, how) => appRoute?.(page, sym, how),
@@ -534,8 +536,16 @@ const room = (() => {
         for (const part of PARTS) pointer(part, !!t?.closest(SEL[part]), part === "menu" ? left : up, e.buttons !== 0);
     }
     // the pointer left a document for the outside of the window (or for another of these documents, which reads it next):
-    // a rest at the edge starts again (a pointer going to the browser's own bars through the top edge opens nothing)
-    function onOut(e) { if (on && !e.relatedTarget) for (const part of PARTS) clear(reveal, part); }
+    // a rest at the edge starts again (a pointer going to the browser's own bars through the top edge opens nothing). The
+    // pointer leaving a part (in the top document) for anything not of it counts as elsewhere: a backup for a frame whose
+    // document is not read yet (one still loading); a frame read already says so itself with its next move
+    function onOut(e) {
+        if (!on) return;
+        if (!e.relatedTarget) for (const part of PARTS) clear(reveal, part);
+        if (e.currentTarget !== document || !(e.target instanceof Element)) return;
+        const to = e.relatedTarget instanceof Element ? e.relatedTarget : null;
+        for (const part of PARTS) if (e.target.closest(SEL[part]) && !to?.closest(SEL[part])) pointer(part, false, false, false);
+    }
     function onOver(e) { if (e.target?.tagName === "IFRAME") watch(e.target); }
     function listen(doc) {
         if (!doc || docs.has(doc)) return;

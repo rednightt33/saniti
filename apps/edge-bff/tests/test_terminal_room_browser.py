@@ -281,6 +281,23 @@ def test_the_terminal_room_on_the_beta(beta):
             wait_state(page, 'shown', 'hidden')
             page.mouse.move(700, 320)
             wait_state(page, 'hidden', 'hidden')
+            # a frame inside the Terminal's frame made after the room started (as a chart of the multi-chart grid is): the
+            # pointer going straight from the shown menu into it hides the menu, and its own moves are read once entered
+            active = next(f for f in page.frames if '/terminal-app/' in f.url and f.frame_element().evaluate('e => e.classList.contains("on")'))
+            active.evaluate("""() => { const i = document.createElement('iframe'); i.id = 'room-cell';
+              i.style.cssText = 'position:fixed;left:300px;top:150px;width:500px;height:300px;border:0;z-index:2147483647;background:#fff';
+              document.body.appendChild(i); i.contentDocument.body.innerHTML = '<p>a chart cell</p>' }""")
+            page.mouse.move(1, 320)
+            wait_state(page, 'shown', 'hidden')
+            page.mouse.move(30, 320)
+            page.mouse.move(500, 300)                                      # one step: from the menu into the cell
+            wait_state(page, 'hidden', 'hidden')
+            page.mouse.move(1, 320)
+            wait_state(page, 'shown', 'hidden')
+            page.mouse.move(520, 300, steps=4)
+            page.mouse.move(540, 310, steps=4)
+            wait_state(page, 'hidden', 'hidden')
+            active.evaluate("() => document.getElementById('room-cell').remove()")
 
             # dark: the ribbon in the dark theme's ink
             page.evaluate('() => localStorage.setItem("edge-auth-monitor-theme", "dark")')
