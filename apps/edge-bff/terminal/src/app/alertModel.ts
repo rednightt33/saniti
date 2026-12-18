@@ -7,6 +7,7 @@
    holds. */
 import KINDS from '../../../shared/alert-output-kinds.json' with { type: 'json' };
 import { numberFormat } from '../data/intlCache';
+import { LINE_GROUPS, OP_LABEL, DRAWING_NAMES, type LineOp } from '../../../shared/alert-words';
 
 export type PriceField = 'close' | 'high' | 'low' | 'open' | 'volume';
 export type Source =
@@ -14,18 +15,11 @@ export type Source =
   | { kind: 'indicator'; indicator: string; output: string; params: Record<string, unknown> }
   | { kind: 'flow'; metric: string; output: string; params: Record<string, unknown> };
 export type Target = { value: number } | Source;
-export type LineOp = 'crosses' | 'crosses_above' | 'crosses_below' | 'gt' | 'lt' | 'enters' | 'exits' | 'inside' | 'outside'
-  | 'moving_up' | 'moving_down' | 'moving_up_pct' | 'moving_down_pct';
 export type OutputKind = 'value' | 'event' | 'state' | 'category' | 'none';
 
-/** The thirteen in the dialog's three groups (ALERTS_MOCKUP box 3). */
-export const LINE_GROUPS: { label: string; ops: { op: LineOp; label: string }[] }[] = [
-  { label: 'Cross & compare', ops: [{ op: 'crosses', label: 'Crossing' }, { op: 'crosses_above', label: 'Crossing Up' }, { op: 'crosses_below', label: 'Crossing Down' },
-    { op: 'gt', label: 'Greater Than' }, { op: 'lt', label: 'Less Than' }] },
-  { label: 'Channel', ops: [{ op: 'enters', label: 'Entering Channel' }, { op: 'exits', label: 'Exiting Channel' }, { op: 'inside', label: 'Inside Channel' }, { op: 'outside', label: 'Outside Channel' }] },
-  { label: 'Movement', ops: [{ op: 'moving_up', label: 'Moving Up' }, { op: 'moving_down', label: 'Moving Down' }, { op: 'moving_up_pct', label: 'Moving Up %' }, { op: 'moving_down_pct', label: 'Moving Down %' }] },
-];
-export const OP_LABEL: Record<string, string> = Object.fromEntries(LINE_GROUPS.flatMap(g => g.ops.map(o => [o.op, o.label])));
+/* The thirteen's words and a drawing's name live in shared/alert-words.ts (ERRORS M919: the Alerts page reads them too). */
+export { LINE_GROUPS, OP_LABEL, DRAWING_NAMES };
+export type { LineOp };
 export const CHANNEL_OPS: readonly LineOp[] = ['enters', 'exits', 'inside', 'outside'];
 export const MOVE_OPS: readonly LineOp[] = ['moving_up', 'moving_down', 'moving_up_pct', 'moving_down_pct'];
 
@@ -140,11 +134,6 @@ export function drawingOps(kind: string): { op: string; label: string }[] {
   if (kind === 'long-position' || kind === 'short-position') return [{ op: 'target_hit', label: 'Target Hit' }, { op: 'stop_hit', label: 'Stop Hit' }];
   return [];
 }
-export const DRAWING_NAMES: Record<string, string> = {
-  'trend-line': 'trend line', ray: 'ray', 'extended-line': 'extended line', 'horizontal-line': 'horizontal line',
-  'horizontal-ray': 'horizontal ray', 'parallel-channel': 'parallel channel', rectangle: 'rectangle', 'price-range': 'price range',
-  'fib-retracement': 'fib retracement', 'long-position': 'long position', 'short-position': 'short position',
-};
 export function drawingCondition(subject: Source, op: string, setId: string, drawingId: string, level?: number) {
   return { kind: 'drawing' as const, subject, op, drawing: { set_id: setId, drawing_id: drawingId, ...(level === undefined ? {} : { level }) } };
 }

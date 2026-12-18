@@ -4,7 +4,7 @@
 import REG from '../../terminal/src/data/indRegistry.json';
 import FLOW from '../../terminal/src/data/flowRegistry.json';
 import OUT_KINDS from '../../shared/alert-output-kinds.json';
-import { OP_LABEL, DRAWING_NAMES } from '../../terminal/src/app/alertModel.ts';
+import { OP_LABEL, DRAWING_NAMES } from '../../shared/alert-words.ts';
 import type { Alert, AlertEvent, Status, Trigger } from './types.ts';
 
 export type Kind = 'Price' | 'Indicator' | 'Alpha' | 'Flow' | 'Drawing';
