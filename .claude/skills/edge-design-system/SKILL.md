@@ -34,7 +34,8 @@ this folder is the source, the artifact follows it.
 3. **Segmented control** (`.seg`, periods, 2–5 choices): the selected button is raised white on a grey track. In the
    dark theme it fills with the dark theme's ink (`--text`, #ededed) and its text takes `--surface`, under the pointer
    too (the user 2026-12-17, EXEC-REFINE-17DEC RF4: "dark theme selectornya tdk visible / buat jd fillnya putih? /
-   berlaku untuk semua"; the raised white was darker than its track there). A page that holds spec v1.2 inside its own
+   berlaku untuk semua"; the raised white was darker than its track there). That dark rule is `!important`, so no page rule outranks it, a
+   window's or a dialog's included (ERRORS M940). A page that holds spec v1.2 inside its own
    CSS carries that dark rule as the canonical layer writes it, outside any layer. (The Radar's ink fill, in both themes,
    stays a Radar exception.)
 4. **Tabs** (`.tabs`, switching views): underline tabs, 40 px, a 2 px ink bar under the selected one, optional `.cnt`.

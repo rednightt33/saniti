@@ -56,7 +56,8 @@ Example: Overview KPI strip (`overview/src/app.ts`).
 <div class="seg" role="group" aria-label="View"><button type="button">Table</button><button type="button" class="on" aria-pressed="true">Cards</button></div>
 ```
 `.seg.sm` (22 px) inside card headers. The selected button is raised white on the grey track (decision 3); in the dark theme
-it is filled with the ink (`--text`) and its text is `--surface` (RF4, 2026-12-17). On a touch
+it is filled with the ink (`--text`) and its text is `--surface` (RF4, 2026-12-17), a rule no page rule outranks (`!important`,
+ERRORS M940). On a touch
 screen each button takes 44 px of height to a tap (decision 14), its width stopping at its neighbours.
 
 ## Tabs (switching views or lists)
