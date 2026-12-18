@@ -1,5 +1,28 @@
 # Railway changelog
 
+## 2026-12-18 — EXEC-CHART-PATTERNS CP55 B: the service `pattern-worker` created by the user and running (`aea2a62e`); edge-bff not yet connected
+
+- **The user's action (2026-12-18, ERRORS M514: creating a service and connecting it to GitHub is the user's own):** service
+  `pattern-worker` (`e4ded0c1-51d3-4fc6-a753-a272ad47a79a`, environment dev) from GitHub `rednightt33/saniti`, branch
+  `main`, root `/`, Dockerfile `apps/pattern-worker/Dockerfile`, Wait for CI off, the 13 watch paths of
+  `.railway/railway.ts` `patternWorker` (read back: equal); the variables the user set with the agent's step-by-step
+  (names only): `PORT`, `PATTERN_WORKER_KEY` (a secret of the user's, never shown), `TERMINAL_URL`, `TERMINAL_PROXY_KEY`
+  (`${{terminal-api.TERMINAL_SERVICE_KEY_SCREENER_WORKER}}`, CP59 A), `PATTERN_FILE_ORIGIN`, `PATTERN_MAX_FILE_BYTES`,
+  `PATTERN_MAX_INFLATED_BYTES`, `PATTERN_MAX_REFRESH_BYTES` (references to the screener-worker's `SCREENER_*` of the same
+  meaning), `PATTERN_THREADS` 2, `PATTERN_THREAD_HEAP_MB` 512, `PATTERN_CACHE_DIR`, `PATTERN_CACHE_DIR_BYTES`,
+  `PATTERN_DOWNLOAD_CONCURRENCY`, `PATTERN_DOWNLOAD_RETRIES`, `PATTERN_RETRY_BASE_MS`, `PATTERN_HTTP_TIMEOUT_MS`,
+  `PATTERN_DEADLINE_MS`, `PATTERN_SCANS_KEEP`, `PATTERN_MAX_REQUEST_BYTES` (the README's proposed values).
+- **Deployments:** `d1d16d74` (created with the service, before the variables) logged `PATTERN_WORKER_KEY is required.`
+  and restarted until it was replaced; **`aea2a62e` SUCCESS** on `2ea6301c` (02:32 UTC). Its log: `start` (port 8080, 2
+  threads, the limits as set, engine `ea2d18ae463ca3d7`, chart patterns `cp-0.1.0`); `refresh` and `swap` at 02:33:27 (the
+  publication of 2026-12-18 00:41 UTC: 951 tickers, 862 stocks, 1,494,295 bars, the three data versions; 32 s; RSS 442 MB):
+  terminal-api granted its files to the screener-worker's key.
+- **Not yet as declared** (read back with get-service-config): no healthcheck (`/ready`, 300 s), restart policy, App
+  Sleeping or 2 GB memory limit: the user's settings, next. `railway config pull` after them.
+- **Not changed:** edge-bff (the beta) has no `PATTERN_WORKER_URL` / `PATTERN_WORKER_KEY` yet, so the Pattern Scan page
+  still answers 503 `PATTERN_SCAN_DISABLED` and the hourly loop does not start; setting them redeploys the beta (asked).
+  The live site unchanged.
+
 ## 2026-12-17 — EXEC-REFINE-17DEC and EXEC-FEATURE-ADD-17DEC: the beta (`edge-bff`) on `0f5d9ee7` (RF1-RF25, FA1-FA6, the user's UD421-UD432 decisions, the 1:1 check with the agreed mockups)
 
 - **The user's words (2026-12-17):** "Ok push", answering the question that named the push of `main` to `0f5d9ee75` (106
