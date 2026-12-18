@@ -9329,7 +9329,7 @@ in its staleness check.
   widths (5 each before); tested by its author only (ledger `errors/M942`).
 - **Lesson:** a column's room for a mark or a head is read from the browser in the font it is drawn in, never assumed.
 
-### M943 — Pattern Scan: control rows broken apart, a title's button alone on its own line and a group split (found 2026-12-18 by the main agent's KNOWN SLOP probe, asked as CP77, the user's "Diperbaiki sekarang"; two parts found by the page's builder inside the shell's width; fixed in `a572b048`, the probe's `--shell` in the merge of `main` `202b1ace`, not deployed; tested by its author only)
+### M943 — Pattern Scan: control rows broken apart, a title's button alone on its own line and a group split (found 2026-12-18 by the main agent's KNOWN SLOP probe, asked as CP77, the user's "Diperbaiki sekarang"; two parts found by the page's builder inside the shell's width; fixed in `a572b048`, the probe's `--shell` in `50ef1580`, not deployed; tested by its author only)
 
 - **Symptom:** the probe's `control-row-lines-apart` and `control-group-split` rows: 2 at a 1152 px page, 4 at 390 and
   5 at 360 (the chart card's title row with "Open … in Terminal" alone at the right of its own line, the legend and Candles
@@ -9345,7 +9345,7 @@ in its staleness check.
   heatmap's toggles on one line and its three selects sharing the next; the distance selects and Reset one group; on a phone
   each filter's label over its control. Look step KR1 (each row's lines from one left edge, no group split, Reset never
   alone, every laptop width as a screen and as a page, 390, 360, dark): 48 failing rows on `cea2d273`, 0 now. The probe
-  takes `--shell` (each desktop width again as the page's own width; CHECKLIST.md section 0).
+  takes `--shell` (`50ef1580`: each desktop width again as the page's own width; CHECKLIST.md section 0).
 - **Status:** on the branch, not deployed; probe 0 failing rows at the four widths, the laptop widths and inside the shell;
   tested by its author only (ledger `errors/M943`). Open part: the probe does not yet flag one item alone on a line that
   starts at the row's edge (EXEC-CHART-PATTERNS, open item; KNOWN_SLOP.md KS-36).

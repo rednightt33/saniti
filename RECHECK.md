@@ -2361,7 +2361,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M929` | Pattern Scan: the chart's zoom and pan not smooth (a new svg and label measurements every glide frame) | `bb3e296f` | branch | M929 | 0 |
 | `errors/M941` | I68 refused keyless bars past the tenth: stand-in keys b10 sorted before b9 | `da7fa00d` | branch | M941 | 0 |
 | `errors/M942` | Pattern Scan: table heads wrapped onto two lines, and a sorted head cut | `a572b048` | branch | M942 | 0 |
-| `errors/M943` | Pattern Scan: control rows broken apart, a title's button alone on its own line and a group split | `a572b048` | branch | M943 | 0 |
+| `errors/M943` | Pattern Scan: control rows broken apart, a title's button alone on its own line and a group split | `a572b048`, `50ef1580` | branch | M943 | 0 |
 
 ### Tab lab: rel di tes browser (1)
 

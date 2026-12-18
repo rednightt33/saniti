@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "about": "The approved indicator release for scripts/screener/check_backtest_untouched.mjs: the tripwire passes apps/edge-bff/terminal/src/calc/indicators.ts and apps/edge-bff/terminal/src/data/indRegistry.json that differ from origin/main only while their content hash is formula_tree and the difference stays within ids (no row of another id added, changed or gone; every other formula computing as the base's), and, while the core and the worker are the base's, only while the versions are these. Recorded with --record-release and changed only by a deliberate commit (EXEC-TRIPWIRE-LAB, ERRORS M553).",
-  "base_commit": "02e8454b402f17bdda6a99a11008c0ac6b6ab865",
-  "recorded_on": "f6e1d958dad9d752315977e440cab73da24d996e",
+  "base_commit": "1630f254eddd9cabaad09e9c3c2b2dc89c476606",
+  "recorded_on": "36204612c22aba3dad8711484aac6774de9405ff",
   "recorded_at": "2026-12-18",
-  "engine_version": "d6da8222d546bc3e",
-  "base_engine_version": "2b5894b1a7aa7300",
+  "engine_version": "cea773583c9cae4d",
+  "base_engine_version": "73af5ddc639d9e98",
   "registry_version": "077fd717bb45c455",
   "base_registry_version": "e2869279eca9c5a2",
   "formula_tree": "3e6b58d1a8d687dcf907040889a1a8b44c76e4e2a62ddaf899941c7eb57baa5b",
@@ -18,5 +18,5 @@
     "decision": "Ok semua. Jalankan (the user 2026-12-18, EXEC-CHART-PATTERNS, after \"yes\" to the four questions: an unticked pattern type leaves the drawing and the outputs, Direction replaced by the quick choice, both profiles at 11:00 and 15:00, 15m by default); CP71 A \"A ya\"; CP74 A \"yes\"",
     "date": "2026-12-18"
   },
-  "note": "I68 Chart Patterns (lab): the types ticked in its settings (hidden_types) leave the drawing and the outputs; Status (All, Active, Reached, Failed) filters the drawing; Show default Every pattern; Direction replaced (old params migrated); keyless bars zero-padded; the engine identity derived from the engine's files (CP71 A, ENGINE_VERSION removed from chartpatterns)"
+  "note": "I68 Chart Patterns (lab): the types ticked in its settings (hidden_types) leave the drawing and the outputs; Status (All, Active, Reached, Failed) filters the drawing; Show default Every pattern; Direction replaced (old params migrated); keyless bars zero-padded; the engine identity derived from the engine's files (CP71 A, ENGINE_VERSION removed from chartpatterns) Re-recorded on the merge of main 1630f254 (its FL34 change moved the engine version)."
 }
