@@ -83,5 +83,11 @@ describe('J04: a box cut by its room ends under a whole row', () => {
   it('a height the user gave is kept (no snap)', () => {
     const r = defaultSpot({ W:956, H:508, axis:60, top:186, paneB:448, w:388, m, userH:203, narrow:false, others:[] });
     expect(r.h).toBe(203);
+  });  it('UD452 d (the FA5 mockup): the Broker Inventory box, given the browser window\'s foot, takes its whole height past the chart area\'s foot; the window\'s foot still cuts it, on a whole row', () => {
+    // the same chart as the J04 cap above (450 px, 256 px of room): with the window 200 px lower the box is whole
+    const r = defaultSpot({ W:956, H:450, axis:60, top:186, paneB:400, w:388, m, userH:null, narrow:false, others:[], foot:650 - BOX_M });
+    expect(r.h).toBe(m.natural);
+    const short = defaultSpot({ W:956, H:450, axis:60, top:186, paneB:400, w:388, m, userH:null, narrow:false, others:[], foot:470 - BOX_M });
+    expect(short.h).toBeLessThan(m.natural); expect(m.rows.includes(short.h - m.chrome)).toBe(true);
   });
 });

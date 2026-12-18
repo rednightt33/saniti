@@ -2042,8 +2042,11 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
    Select on chart below, left), a compact table whose three columns share its width evenly (no column wider than the
    others), the "auto" tag replaced by a circled A beside the code (a click keeps the broker), and a row that highlights
    its broker's line when clicked (ctx.invHL) */
-.ldb-head2{display:block;padding:6px 8px 6px 10px}
+.ldb-head2{display:block;padding:6px 8px 4px 10px}
 .ldb-head2 .ldb-h1{display:flex;align-items:center;gap:8px;min-width:0}
+/* UD452 (the user 2026-12-18, "Fix all a-d mockup", ERRORS M923): the Broker Inventory box's lines as the FA5 mockup: one under
+   the title row, one under the switches, none between the checkboxes and the table head */
+.ldb-head2 .ldb-h1{margin:0 -8px 0 -10px;padding:0 8px 3px 10px;border-bottom:1px solid var(--border)}
 .ldb-head2 .ldb-h1 .ldb-x{margin-left:auto}
 .ldb-head2 .ldb-h2{display:flex;align-items:center;gap:12px;margin-top:4px;margin-left:-4px}
 /* the user 2026-12-08 ("ideally loaders seperti SS terlampir in terms of antar column gap"; "kotak hitam itu masih ada
@@ -2071,7 +2074,7 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .ldb-hint{box-sizing:border-box;width:0;min-width:100%;margin:2px 0 0;padding:6px 10px 8px;border-top:1px solid var(--border);color:var(--text-2);font-size:11px;line-height:1.45;text-wrap:balance}
 .ldb-hint span{white-space:nowrap}
 /* FA4, FA5 (UD409, UD410): Broker Inventory's checkboxes in one row under its head (the Loaders box's Cost lines checkbox) */
-.ldb-flt{gap:4px 12px;padding:5px 10px}
+.ldb-flt{gap:4px 12px;padding:3px 10px 5px;border-bottom:0}
 .ldb-flt .ldb-chk{margin-left:0}
 /* FA5 (C20, UD412 B4): a split row's side after its code; a Domestic line's key dashed, in its lighter shade (--c) */
 .ldb-side{margin-left:1px;font-weight:500;color:var(--text-2)}

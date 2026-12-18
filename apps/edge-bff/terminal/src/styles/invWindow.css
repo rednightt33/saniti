@@ -1,8 +1,10 @@
 /* EXEC-FEATURE-ADD-17DEC FA6: the Broker inventory window (app/invWindow.ts), after the final mockup
    (verification/broker_inventory_window/EDGE_mockup_broker_inventory_window_final.html) in the Terminal's tokens. */
-.fw[data-win="inv"] .fw-body{padding:8px 14px 8px;overflow:hidden}
+/* UD452 (the user 2026-12-18, "Fix all a-d mockup", ERRORS M923): the body as the mockup's: the line under the controls, the
+   chart and the line over the table from edge to edge; the rows 12 px in */
+.fw[data-win="inv"] .fw-body{padding:6px 0 0;overflow:hidden}
 .iw{flex:1;min-height:0;display:flex;flex-direction:column;font-size:12px;color:var(--text)}
-.iw-chips{display:flex;flex-wrap:wrap;align-items:center;gap:5px;flex:none;padding:0 0 6px}
+.iw-chips{display:flex;flex-wrap:wrap;align-items:center;gap:5px;flex:none;padding:0 12px 2px}
 .iw-chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 3px 0 7px;border:1px solid var(--border);border-radius:6px;background:var(--surface);cursor:pointer;
   transition:opacity .12s,box-shadow .12s;white-space:nowrap}
 .iw-chip:hover{background:var(--hover)}
@@ -25,7 +27,8 @@
 .iw-btn:hover{background:var(--hover)}
 .iw-btn[aria-pressed="true"]{background:var(--sel);border-color:transparent;box-shadow:var(--sel-shadow);font-weight:600}
 .iw-btn kbd{font:500 10.5px var(--sans);color:var(--text-3);border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--bg);line-height:14px}
-.iw-ctl{display:flex;align-items:center;gap:8px;flex:none;padding:0 0 6px;border-bottom:1px solid var(--border);margin-bottom:6px}
+.iw-ctl{display:flex;align-items:center;gap:8px;flex:none;padding:6px 12px;border-bottom:1px solid var(--border)}
+.iw-ctl .iw-sel{height:24px;border-radius:6px;font-size:12px;padding:0 4px}   /* the mockup's .sel */
 .iw-ctl .seg{margin:0}
 /* the final mockup's segments (the user 2026-12-17, "1:1 dengan mockup"): a grey track, the chosen one raised white */
 .iw-ctl .seg{border:0;background:var(--sel);border-radius:6px;padding:2px;gap:0}
@@ -64,11 +67,11 @@
 .iw-tip .up{color:var(--up)}.iw-tip .down{color:var(--down)}
 .iw-clear{position:absolute;top:1px;z-index:4;height:22px;padding:0 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font:500 11.5px/20px var(--sans);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .iw-clear:hover{background:var(--hover)}.iw-clear[hidden]{display:none}
-.iw-znote{flex:none;height:18px;font-size:11px;line-height:16px;color:var(--text-3);padding:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* one line: the chart's height never follows the note */
+.iw-znote{flex:none;height:16px;font-size:11px;line-height:14px;color:var(--text-3);padding:2px 12px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* one line: the chart's height never follows the note */
 .iw-chrs{flex:none;height:9px;position:relative;cursor:row-resize;touch-action:none}
 .iw-chrs::after{content:"";position:absolute;left:0;right:0;top:4px;height:1px;background:var(--border)}
 .iw-chrs:hover::after,.iw-chrs.on::after{background:var(--text)}
-.iw-thead{display:flex;align-items:center;gap:8px;flex:none;padding:4px 0;font-size:11px;color:var(--text-3)}
+.iw-thead{display:flex;align-items:center;gap:8px;flex:none;padding:6px 12px 4px;font-size:11px;color:var(--text-3)}
 .iw-thead .iw-tt{color:var(--text);font-weight:600;font-size:12px}
 .iw-grow{flex:1}
 .iw-tog{border:0;background:none;font:inherit;font-weight:600;color:var(--text);cursor:pointer;padding:0 6px 0 0;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
@@ -77,10 +80,10 @@
 .iw-lnk{border:0;background:none;padding:0;font:inherit;color:var(--blue);cursor:pointer}
 .iw-tbl{flex:1 1 auto;min-height:0;overflow:auto;container-type:inline-size}
 .iw-tbl[hidden]{display:none}
-.iw-tg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+.iw-tg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;padding:0 12px}
 .iw-col{min-width:0}.iw-col+.iw-col{border-left:1px solid var(--border);padding-left:24px}
 @container (max-width:900px){.iw-tg2{grid-template-columns:1fr}.iw-col+.iw-col{border-left:0;padding-left:0}}
-.iw-ghd{display:flex;align-items:center;gap:8px;margin:6px 0 2px;padding:5px 10px 7px;border-radius:6px;font-size:12.5px;font-weight:600;color:var(--text)}
+.iw-ghd{display:flex;align-items:center;gap:8px;margin:8px 0 2px;padding:5px 10px 7px;border-radius:6px;font-size:12.5px;font-weight:600;color:var(--text)}
 .iw-ghd .iw-dot{width:8px;height:8px;border-radius:50%;flex:none}
 .iw-ghd .iw-n{font-size:11px;font-weight:600;border-radius:999px;padding:0 7px;line-height:18px}
 .iw-ghd small{font-weight:400;color:var(--text-3);font-size:11px;margin-left:auto;white-space:nowrap}
@@ -104,16 +107,18 @@
 .iw-t tr.r:hover .iw-rm,.iw-rm:focus-visible{visibility:visible}
 .iw-t td.iw-emp{color:var(--text-3);height:30px}
 .iw-empty{color:var(--text-3);padding:14px 2px;margin:0}
-.iw-foot{font-size:11px;color:var(--text-3);margin:8px 0 2px;text-wrap:pretty}
+.iw-foot{font-size:11px;color:var(--text-3);margin:0;padding:8px 12px 10px;text-wrap:pretty}
 .iw-pop{position:fixed;z-index:90;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.12);padding:6px;overflow:auto;max-width:calc(100vw - 16px)}
-.iw-pop.iw-padd{width:360px}.iw-pop.iw-pedge{width:300px}.iw-pop.iw-pside{width:200px}
+.iw-pop.iw-padd{width:340px}
+.iw-pop{line-height:1.45}.iw-pop .iw-it2{padding:7px 9px;gap:2px}.iw-pop .iw-q{padding:0 8px}   /* the mockup's pops: its 1.45 line height (rows 28 px), its search field's 8 px inset */.iw-pop.iw-pedge{width:300px}.iw-pop.iw-pside{width:200px}
 .iw-it,.iw-it2{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;border:0;background:none;font:inherit;color:var(--text);text-align:left;padding:6px 8px;border-radius:6px;cursor:pointer;white-space:normal}
 .iw-it:hover:not(:disabled),.iw-it2:hover:not(:disabled),.iw-it.on{background:var(--hover)}
 .iw-it small,.iw-it2 small{color:var(--text-3);font-size:11px;line-height:1.35}
 .iw-it:disabled,.iw-it2:disabled{cursor:default;opacity:.55}
 .iw-mnote{font-size:10.5px;color:var(--text-3);padding:5px 6px 2px;margin:0;white-space:normal}
 .iw-q{width:100%;margin-bottom:6px}
-.iw-mlist{max-height:300px;overflow:auto}
+.iw-mlist{overflow:auto;scroll-snap-type:y mandatory}   /* its height: whole rows, set by app/invWindow.ts openAdd (KS-03, T2) */
+.iw-mlist .iw-mr{scroll-snap-align:start}
 .iw-mr{display:flex;align-items:center;gap:7px;padding:4px 6px;border-radius:6px}
 .iw-mr:hover{background:var(--hover)}
 .iw-mr .iw-nm{color:var(--text-2);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -126,7 +131,8 @@
 .rp-chip[data-b]{cursor:pointer}
 .iw-tg2.stack{grid-template-columns:1fr}.iw-tg2.stack .iw-col+.iw-col{border-left:0;padding-left:0}
 /* the final mockup's investor list: one line each, the word and its note side by side */
-.iw-pop.iw-pside{width:auto;min-width:180px}
+.iw-pop.iw-pside{width:auto;min-width:0}   /* as wide as its rows, as the mockup's */
 .iw-pside .iw-it{flex-direction:row;align-items:center;gap:8px;padding:5px 8px;white-space:nowrap}
+.iw-pside .iw-it small{font-size:10px;line-height:1.45}   /* the mockup's note beside the word */
 /* a broker not on the chart has no colour yet: a neutral dash, not the next free colour every row would share */
 .iw-mr .iw-sw.none{background:var(--text-3);opacity:.45}

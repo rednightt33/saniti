@@ -654,7 +654,8 @@ names what to measure.
   chosen) in its successor (ERRORS M918: the right Alerts panel laid beside the replaced box 11).
 - **Examples.** ERRORS M899 (EXEC-FEATURE-ADD-17DEC FA6 window, EXEC-REFINE-17DEC RF15 tiles); ERRORS M911 (the Terminal's
   alert dialog: its controls changed to the mockup's, its layout left as it was: a label column with controls at the right,
-  two source fields, the rows Operator, Drawing and Name, a bordered Add condition, no divider; the user's screenshot).
+  two source fields, the rows Operator, Drawing and Name, a bordered Add condition, no divider; the user's screenshot); ERRORS M923 (the check
+  of M899 compared controls and the first 1,500 characters of text, so a foot note, insets, dividers and pop notes still differed).
 
 ## Index
 
@@ -918,7 +919,9 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M919 | The Alerts page imported a Terminal source its Docker build stage does not copy; the beta's image build stopped | KS-24, KS-27 |
 | M920 | Pattern Scan: the chart kept the previous row's texts while a new row's candles loaded or were refused (found by the user) | KS-11 |
 | M921 | Pattern Scan: the heatmap's last row cut when its filter row wrapped; the page moved under the table's arrow keys | KS-05, KS-10 |
-| M923 | The screener-worker set to sleep has not slept since a date nobody measured: the sleep judged by its own poll, not by the platform | KS-27 |
+| M923 | The 1:1 check before a deploy missed differences from the agreed mockups: text, insets, dividers, list rows | KS-38, KS-07, KS-03 |
+| M924 | Leaderboard p1 card's 1D figure cut at 1440 px | KS-01, KS-05 |
+| M925 | The screener-worker set to sleep has not slept since a date nobody measured: the sleep judged by its own poll, not by the platform | KS-27 |
 
 ### Checker findings with no ERRORS entry
 

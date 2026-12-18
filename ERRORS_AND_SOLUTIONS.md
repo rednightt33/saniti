@@ -9247,7 +9247,7 @@ in its staleness check.
 - **Lesson:** a box that holds wrapping controls refits on its own size, not the window's; a card that redraws above a
   list the person moves through takes no scroll anchoring.
 
-### M923 — The screener-worker has not slept since 2026-12-16 16:14 UTC: it holds about 1.5 GB around the clock while idle (found 2026-12-18 by the user, the service's memory chart: "Hampir tidak pernah tidur"; root cause partly verified; asked as UD452)
+### M925 — The screener-worker has not slept since 2026-12-16 16:14 UTC: it holds about 1.5 GB around the clock while idle (found 2026-12-18 by the user, the service's memory chart: "Hampir tidak pernah tidur"; root cause partly verified; asked as UD454)
 
 - **Symptom:** the user's chart shows the screener-worker at 1-1.5 GB without a break and peaks of 2.6-3.1 GB. Railway's own
   records (railql, 2026-12-18): until 2026-12-16 the worker slept many times a day: hours without a memory sample and a
@@ -9277,7 +9277,7 @@ in its staleness check.
   its memory all day unseen (KS-27). Same mechanism: telegram-monitor (awake since 12-16 17:28), pattern-worker (the same
   code and settings), backtest-worker, broker-pnl-worker, market-python-sandbox, telegram-trigger (every service with
   `sleepApplication` in `.railway/railway.ts`).
-- **Status:** open; the user's decision asked as UD452 (EXEC-MU-ACCOUNTS "Pending decisions").
+- **Status:** open; the user's decision asked as UD454 (EXEC-MU-ACCOUNTS "Pending decisions").
 - **Lesson:** a sleep setting is verified by the platform's record (a "Stopping Container" after the idle time, hours
   without memory samples), never only by the service's own log.
 
@@ -9377,6 +9377,66 @@ in its staleness check.
   window's same saved tabs (asked, UD443); 8 tabs' settings kept (asked, UD444).
 - **Status:** fixed, on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only.
 - **Lesson:** an id that keys stored state is unique over the store's whole scope (every window, every reload).
+
+### M923 — The 1:1 check before the deploy of `0f5d9ee7` missed differences from the agreed mockups (FA6 window, FA5 box): text, insets, dividers and list rows (numbered M919 until the merge of `main` `90aac7ff` on 2026-12-18; found 2026-12-18 by the main agent re-checking at the user's question "Boleh saya confirm berkaitan dengan desain yang sudah kita sepakati sudah 1:1"; fixed in `6a6c046fa`, on the beta since `a8c41614` (2026-12-18, edge-bff `f2c99eac`); tested by its author only)
+
+- **Symptom:** M899's check had reported the window and box 1:1 after five fixes. A structure-first comparison of the beta's code
+  (`05453e2b`) with `verification/broker_inventory_window/EDGE_mockup_broker_inventory_window_final.html` (FA6) and the FA5
+  mockup v2, at 1440 px, row by row (every text, box and divider with its position), finds: FA6 window: (1) the board
+  choice 28 px tall (mockup 24) and offering All boards, Regular, Nego, Cash (mockup Regular, All boards); (2) the line under
+  the controls and both chart panes inset 15-35 px from the window's sides (mockup edge to edge; plot 1,358 px wide, mockup
+  1,406), with a 6 px gap under the line; (3) the foot note: "net lots (or value)" written as "net lots" or "net value" by
+  the switch, "the broker's daily net" and "the broker's average buy price" written "the line's" (one with a curly
+  apostrophe), and a sentence the mockup does not have ("The close is the daily close of each session."); (4) the Add
+  list: a broker not on the chart drawn with a grey dash (mockup: its own colour; changed on purpose in M899 without the
+  user's decision), "Added" (greyed) where the chosen side is already drawn (mockup: always Add), its note worded otherwise
+  ("A broker added twice gives two lines."; mockup "Add a broker twice for two lines."), 20 px wider, and its last visible
+  row cut in half at the bottom (KS-03); (5) the EDGE pick note worded otherwise ("The rule adds brokers on Both, marked
+  A."; mockup "Added as Both and marked A; Followers and Absorbers also carry that name."); (6) the head frame (asked
+  before, UD445). FA5 box: (7) no line under the head and one above the table head (mockup: the other way round); (8) with
+  Split on, the box keeps the chart's height and scrolls, so the foot with "Solid line = Foreign clients · dashed = Domestic
+  clients" is out of view (mockup drawn at full length). Matched: the window's chips, segments, two panes, end badges,
+  grouped tables and their heads, the side and Add pops' rows, the FA5 checkboxes, grouped rows, foot wording and the B4
+  badges; RF15's tiles and table heads (A2 + B1), apart from M924.
+- **Verified cause:** M899's script compared a list of controls (computed size, font, colour) and the first 1,500
+  characters of the window's text, not the structure: the foot note lay past that cut, the insets and dividers are not
+  controls, and the pops were compared by picture without their notes' words. The same gap the alerts session met
+  (KS-38, the memory note of 2026-12-18).
+- **General class:** KS-38 (a build that departs from the agreed mockup), KS-07 (a word of its own beside the mockup's),
+  KS-03 (a scrolling list that cuts its last visible row).
+- **Solution:** asked as UD452, answered "Fix all a-d mockup" (the user 2026-12-18): every part made as the mockup
+  (`6a6c046fa`): the board choice Regular | All boards at 24 px; the window's body edge to edge (rows 12 px in, no gap under
+  the controls, the plot and its axis where the mockup draws them); the foot in the mockup's words; Add always "Add" (a side
+  already drawn adds nothing, the list closes); the Add list 340 px, ten whole rows at the mockup's 1.45 line height, its
+  note in the mockup's words; the side and EDGE pick lists sized and worded as the mockup's; the FA5 box's lines as the
+  mockup's and the box drawn at full length down to the browser window's foot (`boxPlace.ts` `foot`, `def.boxGrow`). Left:
+  the Add list's grey dash for a broker not on the chart, because the mockup's fixed per-broker colours contradict the
+  user's colour rule R4 (a broker takes a colour when a list first holds it): asked, UD453; the window's head frame (UD445).
+  Checks: `look_check11.mjs` steps "UD452 FA6 as the mockup" and "UD452 FA5 box as the mockup" (1440 x 900 and 1366 x 768),
+  the C1207-J01 and FA6 control-row rules read against the mockup's layout, `tests/data/box_place.test.ts`; the
+  structure outline per row, the computed sizes of the lists' rows and the side-by-side pictures (scratchpad `p11/`).
+- **Status:** fixed in `6a6c046fa`, on the beta since `a8c41614` (2026-12-18, edge-bff `f2c99eac`); tested by its author only (look_check11 PASS, Terminal
+  vitest 1817, the mockup's 25 interactions 23 PASS with the 2 script errors M899 named).
+- **Lesson:** a 1:1 check compares the structure first, every row with its texts, boxes and dividers, the whole text of
+  every note and pop, then the styles; a difference kept on purpose is named to the user, never only in a commit.
+
+### M924 — Leaderboard: the p1 card's 1D figure cut to "−Rp 385…" at 1440 px (numbered M920 until the merge of `main` `90aac7ff` on 2026-12-18; found 2026-12-18 by the main agent in the same re-check; fixed in `6a6c046fa`, on the beta since `a8c41614` (2026-12-18, edge-bff `f2c99eac`); tested by its author only)
+
+- **Symptom:** on the Participants tab at a 1440 px screen (the page 1,384 px), the Net flow per session card's 1D tile
+  shows "−Rp 385…": the figure needs 114 px, its box gives 106 (text-overflow ellipsis). 1152, 1536 and 1920 px are whole;
+  the b1 card is whole at all four.
+- **Verified cause:** RF15's tile (`leaderboard/src/cards.ts`, `2ff6d083c`, M899's padding change `32a6a215f`) drops the
+  words and shrinks the figure by width steps measured on b1's figures; a signed figure with a minus and "B" at that width
+  falls between two steps.
+- **General class:** KS-01 (text cut at a width), KS-05 (fitted to one set of figures).
+- **Solution:** `leaderboard/src/cards.ts` `fitTiles`: each tile figure measured after drawing and on every resize of
+  its row; one wider than its tile takes the font size that fits it whole (at least 12 px). The look check
+  `tests/look/refine17.mjs` "M924 at N px" (six widths, every tile of the p1 and b1 cards and windows) fails on the old code
+  at 1152 px (the p1 window, 114/113 px) and 1440 px (the p1 card, 114/106) and passes on the fix; LEADERBOARD_FORMULAS.md.
+- **Status:** fixed in `6a6c046fa`, on the beta since `a8c41614` (2026-12-18, edge-bff `f2c99eac`); tested by its author only (refine17 17 steps, Leaderboard
+  vitest 97).
+- **Lesson:** a fit rule is measured on the widest figure it can show, signed figures included.
+
 ### M899 — The Broker inventory window and the Leaderboard tiles departed from the agreed mockups in five details (found 2026-12-17 by the coordinator comparing the build with the mockups at the user's request before the beta deploy; fixed in `32a6a215f`, on the beta since `0f5d9ee7`; tested by its author only)
 
 - **Symptom:** the user asked (2026-12-17): "Sebelum nanti kau deploy, pastikan secara visual dan interaksi yang kamu sudah

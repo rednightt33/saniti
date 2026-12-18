@@ -89,6 +89,18 @@ for (const theme of ['dark', 'light']) await step(`RF4 (${theme}): every selecte
   for (const [tab, id] of [['who', 'p1'], ['blk', 'b1'], ['blk', 'b6']]) { await openWin(tab, id); check(id, await read()); await page.keyboard.press('Escape'); await page.waitForTimeout(250) }
   must(!bad.length, bad.slice(0, 5).join(' | '));
 });
+/* ERRORS M924 (2026-12-18): the p1 card's 1D figure "−Rp 385.9B" (114 px) cut to "−Rp 385…" in its 106 px tile at 1440 px; every
+   tile figure, on each card and window, is whole at each listed width (cards.ts fitTiles) */
+for (const w of [1152, 1280, 1366, 1440, 1536, 1920]) await step(`M924 at ${w} px: every tile figure of the p1 and b1 cards and windows whole (none cut by its tile)`, async () => {
+  await open(w); const bad = [];
+  const cutOf = sel => page.evaluate(sel => [...document.querySelectorAll(`${sel} .kt3 .v`)].filter(v => v.scrollWidth > v.clientWidth + 0.5).map(v => `${v.textContent} ${v.scrollWidth}/${v.clientWidth}`), sel);
+  for (const [tab, id] of [['who', 'p1'], ['blk', 'b1']]) {
+    await page.click(`#tab-${tab}`); await page.waitForTimeout(900);
+    bad.push(...(await cutOf(`#card-${id}`)).map(x => `${id} card: ${x}`));
+    await openWin(tab, id); bad.push(...(await cutOf('.fw')).map(x => `${id} window: ${x}`)); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  }
+  must(!bad.length, bad.slice(0, 4).join(' | '));
+});
 for (const w of [1152, 1280, 1366, 1440, 1536]) await step(`L9 at ${w} px (the shell's frame 56 px narrower): no sideways scroll; a card's head controls inside it, no segmented control broken inside; the windows' filter rows the same`, async () => {
   await open(w); const bad = [];
   const scan = where => page.evaluate(where => { const out = []; if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`${where}: the page scrolls sideways`);
