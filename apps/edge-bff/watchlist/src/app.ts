@@ -182,7 +182,8 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
     const ts = tk(l), key = ts.join(',');
     if (key === qKey && stopQ) return;
     stopQ?.(); qKey = key;
-    stopQ = ts.length ? pollQuotes(ts, m => { QUOTES = m; liveChanged() }, () => { QUOTES = new Map(); stopQ = null }) : null;
+    // ERRORS R-04: when the live prices stop, the figures go back to the published closes at once
+    stopQ = ts.length ? pollQuotes(ts, m => { QUOTES = m; liveChanged() }, () => { QUOTES = new Map(); stopQ = null; liveChanged() }) : null;
   }
   /** a new answer: nothing when no shown figure changed; the figures written in place (the page is not built again, so a
       focus, a hover or an open menu stays); the table built again only when it is sorted by Last or 1D (the order may

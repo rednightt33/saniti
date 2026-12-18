@@ -151,7 +151,9 @@ One pure module, used by the worker (the firing) and the Terminal (the dialog's 
 - A parallel channel: its two lines (upper, lower) by the same rule; a rectangle and a price range: their top and bottom,
   only between their two times unless extended.
 - A fib retracement: the price of the chosen level between its two points.
-- A long position: its target and stop prices from the bar of its entry point.
+- A long position: its target and stop prices from the bar of its entry point to the bar of its second point (the box's
+  right edge; UD348 C, the user 2026-12-18), NaN after it; without a second point, on to the last bar. The dialog says the
+  edge's date ("Read up to the box's right edge, Fri 26 Dec").
 
 ## 4. Tables (migrations under `database/migrations/`, expand-only)
 
@@ -161,7 +163,7 @@ One pure module, used by the worker (the firing) and the Terminal (the dialog's 
   `bar_time`, `data_date` (Flow), `late`, `message`, `values` jsonb, `sent` jsonb (toast, browser, email: sent |
   muted_schedule | email_limit | email_failed), `read_at`. Purged after 90 days (UD335 8A) by edge-bff's hourly
   housekeeping. Every row the log route and the stream send carries `data_words`, the data the firing read in one wording
-  ("Broker data of Wed 16 Dec", "15m bar of 2026-12-17 10:30", " · late"; `app/alerts.py` `data_words`, ERRORS M847),
+  ("Broker data of Wed 16 Dec", "15m bar of 10:30" on the day it fired, "15m bar of Wed 09 Dec, 10:15" before, " · late"; `app/alerts.py` `data_words`, ERRORS M847),
   which the toast, the browser notification, the email and the page's Log show as given.
 - `edge_bff.alert_settings`: per owner: default notify, the schedule (`24/7`, `market_hours`, or custom days and hours),
   the last right panel opened.
@@ -204,8 +206,12 @@ geometry, timeframe, trigger) stays the same, edge-bff's when it changed or the 
 - Alerts per account: the plan's number (Paid 25); the admin none.
 - Alert emails per person per day (WIB day): the plan's number (Paid 20); the admin none. A firing past it is shown as
   toast and browser notification and logged "Email not sent: daily limit".
-- Shared guard: alert emails stop for the day before they reach the Resend quota that sign-in codes and MFA also use; its
-  value follows EDGE's Resend plan (UD337), set as a variable of edge-bff.
+- No shared cap (UD347 C, the user 2026-12-18): only each person's limit above; the Resend quota that sign-in codes and MFA
+  also use is weighed with EDGE's Resend plan (UD337).
+- A "once only" alert stops when a notice reached the person (UD346 B): a toast or a browser notification sent while one of
+  their EDGE pages had the stream open, or an email queued; one muted by the schedule, over the day's email limit or with no
+  page open reads on; one none of whose channels can ever send (no channel on, an email with no address, a plan that ended)
+  stops on its firing.
 - Emails go through the existing outbox (`app/mailer.py` `enqueue`, purpose `alert`), so the suppression list, retries
   and the Resend webhook apply as to every EDGE email.
 - Browser notifications only while an EDGE tab is open (UD332 5A); Web Push, Telegram and webhooks come later.

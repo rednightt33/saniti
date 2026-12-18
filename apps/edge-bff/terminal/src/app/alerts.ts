@@ -7,7 +7,7 @@
    unit from the registries (alertModel.ts). The account's alerts are read once and after each save, for the drawings'
    marks and the confirm before a drawing with an alert is removed (drawings.ts). */
 import { alertsApi, alertsByDrawing } from '../data/alertsApi';
-import type { Alert, AlertTimeframe, Notify } from '../data/alertsApi';
+import type { Alert, AlertTimeframe, Notify, Schedule } from '../data/alertsApi';
 import { openAlertDialog } from './alertDialog';
 import type { AlertDrawingTarget, AlertSourceOption } from './alertDialog';
 import { kindOf, outputLabel, preferred } from './alertModel';
@@ -37,13 +37,15 @@ export interface AlertsSurface {
 
 export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   const ticker = ctx.SYMBOL, timeframe = alertTimeframe(tf);
-  let alerts: Alert[] = [], notify: Partial<Notify> | undefined;
+  let alerts: Alert[] = [], notify: Partial<Notify> | undefined, schedule: Schedule | undefined;
   const watchers: (() => void)[] = [];
   const refresh = async () => {
     try { alerts = (await alertsApi.list(ticker)).alerts } catch { alerts = [] }      // no account, no plan: no marks
     watchers.forEach(f => f());
   };
-  alertsApi.settings().then(s => { const n = (s.settings as { notify?: Partial<Notify> }).notify; if (n && typeof n === 'object') notify = n }, () => {});
+  alertsApi.settings().then(s => { const st = s.settings as { notify?: Partial<Notify>; schedule?: Schedule };
+    if (st.notify && typeof st.notify === 'object') notify = st.notify;
+    if (st.schedule && typeof st.schedule === 'object') schedule = st.schedule }, () => {});
 
   function sources(): AlertSourceOption[] {
     const out: AlertSourceOption[] = PRICE.map(([s, label]) => ({ id: `price:${s.field}`, label, source: s, unit: s.field === 'volume' ? 'raw_volume' : 'price', kind: 'value',
@@ -68,7 +70,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   function open(key?: string, drawing?: AlertDrawingTarget) {
     const all = sources(), pick = key ? all.find(s => s.id === key) ?? preferred(all.filter(s => s.id.startsWith(key))) : undefined;
     const target = drawing ? { ...drawing, subjects: subjectsOf(all, drawing.setId).map(s => s.id) } : undefined;
-    openAlertDialog({ ticker, timeframe, sources: all, priceNow: ctx.closes[ctx.closes.length - 1] ?? null, ...(pick ? { source: pick.id } : {}), ...(target ? { drawing: target } : {}), ...(notify ? { notify } : {}),
+    openAlertDialog({ ticker, timeframe, sources: all, priceNow: ctx.closes[ctx.closes.length - 1] ?? null, ...(pick ? { source: pick.id } : {}), ...(target ? { drawing: target } : {}), ...(notify ? { notify } : {}), ...(schedule ? { schedule } : {}),
       onSaved: () => { refresh() } });
   }
 
@@ -83,11 +85,16 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
     ev.after(b);
   }
   document.addEventListener('keydown', e => {
-    if (!e.altKey || e.ctrlKey || e.metaKey || e.key.toLowerCase() !== 'a' || (e.target as HTMLElement)?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+    // ERRORS I-08: the key's place (KeyA), as every other Alt shortcut: Option+A on a Mac types "å"
+    if (!e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyA' || (e.target as HTMLElement)?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
     if (document.querySelector('.idlg-back:not([hidden]), .lay-back')) return;
-    e.preventDefault(); open();
+    // UD349 A (the user 2026-12-18): with one drawing chosen that an alert can read, Alt+A opens that drawing's alert
+    e.preventDefault(); const t = ctx.alertTarget?.(); if (t) open(undefined, t); else open();
   });
   ctx.Ind.addAlert = (key?: string) => open(key);
+  // ERRORS I-03: the indicators ask how many alerts read the lines drawn on a pane before it goes (its drawings go with it)
+  ctx.Ind.alertsOnPane = (pid: string) => alerts.filter(a => a.ticker === ticker && a.conditions.some(c => c.kind === 'drawing' && c.drawing.set_id === `pane_${pid}`)).length;
+  ctx.Ind.alertsChanged = () => { setTimeout(() => refresh(), 1500) };
   /* ERRORS M845, the user 2026-12-17 ("Alert mengikuti aturan panel yang baru ... yang still adalah letak horizontal
      linenya"): an alert on a line drawn on an indicator's pane reads the pane as it is set. After the pane's settings
      change, each such alert gets the pane's series with its new settings (CONTRACT.md 2.1: PATCH with the new conditions,
@@ -116,21 +123,35 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   }
   (ctx.Ind.saved ||= []).push(() => { clearTimeout(followTimer); followTimer = setTimeout(followPanes, 600) });
   refresh();
-  const edit = (a: Alert) => openAlertDialog({ ticker, timeframe: a.timeframe, sources: sources(), edit: a, onSaved: () => { refresh() } });
+  const edit = (a: Alert) => openAlertDialog({ ticker, timeframe: a.timeframe, sources: sources(), edit: a, ...(schedule ? { schedule } : {}), onSaved: () => { refresh() } });
   /* EXEC-TERMINAL-ALERTS A8: the Alerts page's New alert and Edit open this dialog (one dialog for both pages) through the
      session key edge-alert-open ('new' or an alert's id), read at the start and when the page sets it while this Terminal
      is already open (a storage event of the tab's frames). Taken only on the alert's own ticker: when the page also
      changed the ticker, the Terminal built again on it takes the key. */
   const OPEN_KEY = 'edge-alert-open';
+  /* ERRORS P2-01: every Terminal frame of the tab shares the key; only the one the user is shown takes it (a frame in a
+     hidden workspace tab has no box), and an id is taken before its alert is read, so two frames on one ticker do not both
+     open it. The frame the shell shows after the page's request takes it then (its resize, or the next look within 8 s). */
+  const shown = () => {
+    if (document.visibilityState !== 'visible' || innerWidth < 1 || innerHeight < 1) return false;
+    try { const fe = window.frameElement as HTMLElement | null; return !fe || (fe.getClientRects().length > 0 && getComputedStyle(fe).visibility !== 'hidden') }
+    catch { return true }                                       // not framed by EDGE: the page itself
+  };
   const takeOpen = () => {
     let v: string | null = null;
     try { v = sessionStorage.getItem(OPEN_KEY) } catch { return }
-    if (!v) return;
-    const take = () => { try { sessionStorage.removeItem(OPEN_KEY) } catch { /* storage off */ } };
-    if (v === 'new') { take(); open(); return }
-    alertsApi.get(v).then(a => { if (a.ticker === ticker) { take(); edit(a) } }, () => take());
+    if (!v || !shown()) return;
+    const known = v === 'new' ? null : alerts.find(a => a.alert_id === v);
+    if (known && known.ticker !== ticker) return;              // another ticker's alert: the Terminal built on it takes it
+    try { sessionStorage.removeItem(OPEN_KEY) } catch { /* storage off */ }
+    if (v === 'new') { open(); return }
+    alertsApi.get(v).then(a => { if (a.ticker === ticker) edit(a); else try { sessionStorage.setItem(OPEN_KEY, v!); looks = 99 } catch { /* storage off */ } }, () => { /* gone: nothing to open */ });
   };
-  setTimeout(takeOpen, 0);
-  addEventListener('storage', e => { if (e.key === OPEN_KEY && e.newValue) setTimeout(takeOpen, 300) });
+  let looks = 0, lookT = 0;
+  const lookFor = () => { clearTimeout(lookT); looks = 0; const go = () => { takeOpen(); let v: string | null = null; try { v = sessionStorage.getItem(OPEN_KEY) } catch { /* off */ }
+    if (v && ++looks < 32) lookT = window.setTimeout(go, 250) }; lookT = window.setTimeout(go, 0) };
+  lookFor();
+  addEventListener('storage', e => { if (e.key === OPEN_KEY && e.newValue) lookFor() });
+  addEventListener('resize', () => takeOpen());
   return { open, edit, byDrawing: () => alertsByDrawing(alerts, ticker), refresh, onChange: fn => { watchers.push(fn) } };
 }

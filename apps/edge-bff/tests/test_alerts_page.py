@@ -64,11 +64,13 @@ def test_a_firing_reaches_the_open_shell_as_a_toast_with_the_red_dot(settings, s
                     owner = c.execute("SELECT owner_key FROM edge_bff.sessions ORDER BY created_at DESC LIMIT 1").fetchone()['owner_key']
                 aid = put_alert(store, owner)
                 s = A.AlertStore(store, 'beta')
-                assert s.apply({'firing_id': 'f1', 'alert_id': aid, 'bar_time': '2026-12-17', 'values': {'close': 4580}}, lambda k: _Can(), 60) is not None
+                assert s.apply({'firing_id': 'f1', 'alert_id': aid, 'bar_time': '2026-12-17', 'values': {'close': 4580}}, lambda k: _Can()) is not None
                 toast = page.locator('.edge-alert-toast', has_text='INTQ breakout')
                 toast.wait_for(timeout=15000)
                 assert 'INTQ at 4,580' in toast.inner_text()
-                assert toast.locator('.eat-d').inner_text() == '1D bar of 2026-12-17'          # ERRORS M847: the data's date
+                assert toast.locator('.eat-d').inner_text() == '1D bar of Thu 17 Dec · ~10 min delayed'          # ERRORS M847: the data's date
+                if os.environ.get('EDGE_SHOT_DIR'):                       # the side-by-side with ALERTS_MOCKUP box 10 (KS-38)
+                    toast.screenshot(path=os.path.join(os.environ['EDGE_SHOT_DIR'], 'toast.png'))
                 page.locator('.side-nav button.nav-alerts.has-new').wait_for(timeout=5000)
                 toast.locator('.eat-x').click()
                 assert page.locator('.edge-alert-toast').count() == 0
@@ -77,10 +79,45 @@ def test_a_firing_reaches_the_open_shell_as_a_toast_with_the_red_dot(settings, s
                     c.execute('''INSERT INTO edge_bff.alert_settings(owner_key, settings) VALUES (%s, %s)
                         ON CONFLICT (owner_key) DO UPDATE SET settings = EXCLUDED.settings''',
                               (owner, Jsonb({'schedule': {'mode': 'custom', 'days': [1], 'from': '00:00', 'to': '00:01'}})))
-                s.apply({'firing_id': 'f2', 'alert_id': aid, 'values': {'close': 4590}}, lambda k: _Can(), 60)
+                s.apply({'firing_id': 'f2', 'alert_id': aid, 'values': {'close': 4590}}, lambda k: _Can())
                 page.wait_for_timeout(2500)
                 assert page.locator('.edge-alert-toast').count() == 0
                 assert errors == []
+            finally:
+                browser.close()
+    finally:
+        stop()
+
+
+def test_the_shell_stream_comes_back_after_a_failed_answer_and_misses_nothing(settings, store, monkeypatch):
+    """ERRORS D-04, D-06 (the 21-item check of 2026-12-17): a stream answer that fails (a 502 while edge-bff deploys) closes
+    the EventSource; the shell opens it again, and a firing made while it was away comes as a toast (the stream named the
+    newest firing at its start, so the tab reconnects from it)."""
+    playwright = pytest.importorskip('playwright.sync_api')
+    from test_screener import serve
+    monkeypatch.setattr(A, 'STREAM_POLL', 0.2)
+    monkeypatch.setattr(A, 'STREAM_SECONDS', 2)
+    local, stop = serve(configured(settings), store)
+    try:
+        with store.connect() as c:
+            c.execute('DELETE FROM edge_bff.alert_events'); c.execute('DELETE FROM edge_bff.alerts'); c.execute('DELETE FROM edge_bff.alert_settings')
+        with playwright.sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=CHROMIUM, headless=True, args=['--no-sandbox'])
+            try:
+                page = signed_in_page(browser, local)
+                page.locator('.side-nav button.nav-alerts').wait_for()
+                page.wait_for_timeout(1500)
+                with store.connect() as c:
+                    owner = c.execute("SELECT owner_key FROM edge_bff.sessions ORDER BY created_at DESC LIMIT 1").fetchone()['owner_key']
+                aid = put_alert(store, owner)
+                failed = []
+                page.route('**/api/v1/alerts/stream*', lambda r: (failed.append(1), r.fulfill(status=502, body='bad gateway')))
+                page.wait_for_timeout(4500)                                 # the stream ended and its reconnect was refused
+                assert failed
+                A.AlertStore(store, 'beta').apply({'firing_id': 'gap1', 'alert_id': aid, 'bar_time': '2026-12-17', 'values': {'close': 4600}},
+                                                  lambda k: _Can())
+                page.unroute('**/api/v1/alerts/stream*')
+                page.locator('.edge-alert-toast', has_text='INTQ at 4,600').wait_for(timeout=20000)
             finally:
                 browser.close()
     finally:
@@ -93,3 +130,44 @@ class _Can:
 
     def limit(self, key, default=None):
         return default
+
+
+AUDIO_STUB = """(() => { window.__tones = [];
+  class Node_ { connect(n) { return n } }
+  class Osc extends Node_ { constructor() { super(); this.frequency = { setValueAtTime: f => { this.f = f } } } start() { window.__tones.push(this.f) } stop() {} }
+  class Gain extends Node_ { constructor() { super(); this.gain = { setValueAtTime() {}, exponentialRampToValueAtTime() {} } } }
+  window.AudioContext = class { constructor() { this.state = 'running'; this.currentTime = 0; this.destination = new Node_() } resume() { return Promise.resolve() }
+    createOscillator() { return new Osc() } createGain() { return new Gain() } } })();"""
+
+
+@pytest.mark.skipif(not os.path.exists(CHROMIUM), reason='no Chromium')
+def test_a_sound_chosen_in_the_terminal_plays_in_the_shell(settings, store):
+    """The user 2026-12-18 ("ketika saya klik pop, seharusnya ... browser mengeluarkan suara"): the alert dialog's sound,
+    chosen or tried, is played by the shell (static/edge-app.js, the one player of the alerts' sounds): a Terminal frame
+    asks it with an edge-alert-sound message. Each sound has its own tones (pop one triangle tone at 420 Hz); a message
+    from a page that is not one of the shell's frames, or an unknown sound, plays nothing."""
+    playwright = pytest.importorskip('playwright.sync_api')
+    from test_screener import serve
+    local, stop = serve(configured(settings), store)
+    try:
+        with playwright.sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=CHROMIUM, headless=True, args=['--no-sandbox'])
+            try:
+                page = signed_in_page(browser, local)
+                page.locator('.side-nav button.nav-alerts').wait_for()              # signed in
+                page.add_init_script(AUDIO_STUB)
+                page.goto(local.origin + '/terminal')
+                page.locator('iframe.terminal-frame').first.wait_for(state='attached')
+                page.wait_for_timeout(800)
+                frame = next(f for f in page.frames if f.parent_frame is not None and '/terminal-app/' in f.url)
+                for sound in ('pop', 'chime', 'nope'):
+                    frame.evaluate("s => parent.postMessage({ type: 'edge-alert-sound', sound: s }, location.origin)", sound)
+                page.wait_for_timeout(300)
+                assert page.evaluate('window.__tones') == [420, 880, 1318.5]
+                page.evaluate("postMessage({ type: 'edge-alert-sound', sound: 'pop' }, location.origin)")   # not a frame
+                page.wait_for_timeout(200)
+                assert page.evaluate('window.__tones') == [420, 880, 1318.5]
+            finally:
+                browser.close()
+    finally:
+        stop()

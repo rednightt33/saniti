@@ -79,6 +79,48 @@ test('a drawing condition of each kind the dialog offers', () => {
   }
 });
 
+/* ERRORS T-06 (the 21-item check of 2026-12-17: I68 shipped with no alert kind): every output the dialog offers (a kind other
+   than none in shared/alert-output-kinds.json), with the registry's default parameters and its own categories, is one the
+   worker's check accepts, so an indicator the worker does not compute (I68, the lab Chart Patterns) is marked none, never
+   offered to be refused; derived from the files, so a new indicator is held to it without a change here.
+   KNOWN: TEMPORARY, the gaps found and recorded, each to be closed by its fix (the test fails when one closes, so the list
+   only shrinks): A-01 (found by this test), VWAP's default anchor Session, which the worker does not offer (an alert on a
+   VWAP as the chart opens it is refused). T-05 (the category outputs whose categories the registry does not list) was closed
+   by their kinds in the file: a state for a two-valued code, a value for more. */
+import REG from '../../edge-bff/terminal/src/data/indRegistry.json' with { type: 'json' };
+const KNOWN = new Set(['I43.vwap', 'I43.upper1', 'I43.lower1', 'I43.upper2', 'I43.lower2', 'I43.upper3', 'I43.lower3']);   // A-01
+test('every output the dialog offers passes the worker\'s check', () => {
+  const cats = new Map<string, string[]>((REG as { id: string; outs: { k: string; categories?: { key: string }[] }[] }[])
+    .flatMap(r => r.outs.filter(o => o.categories?.length).map(o => [`${r.id}.${o.k}`, o.categories!.map(c => String(c.key))] as [string, string[]])));
+  const refused: string[] = [], closed: string[] = [];
+  for (const [id, outs] of Object.entries((KINDS as { indicators: Record<string, Record<string, string>> }).indicators))
+    for (const [out, kind] of Object.entries(outs)) {
+      if (kind === 'none') continue;
+      const key = `${id}.${out}`, source: Source = { kind: 'indicator', indicator: id, output: out, params: {} }, keys = cats.get(key) ?? ['a', 'b'];
+      const cond = kind === 'value' ? lineCondition({ source, op: 'gt', target: { value: 0 } })
+        : kind === 'category' ? signalCondition({ source, way: 'changes', from: null, to: keys[0], keys }) : signalCondition({ source, way: kind === 'state' ? 'starts' : 'appears' });
+      let ok = true;
+      try { checkConditions([cond]) } catch (e) { ok = false; if (!KNOWN.has(key)) refused.push(`${key} (${kind}): ${(e as Error).message.slice(0, 140)}`) }
+      if (ok && KNOWN.has(key)) closed.push(key);
+    }
+  assert.deepEqual(refused, [], 'outputs the dialog offers but the worker refuses: mark them none in shared/alert-output-kinds.json, or teach the worker');
+  assert.deepEqual(closed, [], 'a known gap is closed: take it out of KNOWN (and record the fix)');
+});
+
+/* ERRORS E2-03, E2-05 (the re-check of 2026-12-18): "Add alert on …" is offered only on an indicator with an output an alert
+   can read; a drawing on a point-in-time Flow output (FL18) is checked as a test's side is, not refused as the Screener's
+   own entry */
+import { hasAlertKind } from '../../edge-bff/terminal/src/app/alertModel.ts';
+test('the alert is offered only where an output can be read; a drawing on a point-in-time Flow output passes', () => {
+  assert.equal(hasAlertKind('I13', false), true);
+  assert.equal(hasAlertKind('I68', false), false);
+  assert.equal(hasAlertKind('FL51', true), false);
+  assert.equal(hasAlertKind('FL34', true), true);
+  const geometry = { type: 'horizontal-line', points: [{ time: B.T[200], price: 0 }] };
+  const [c] = checkConditions([{ kind: 'drawing', subject: { kind: 'flow', metric: 'FL18', output: 'value', params: { anchor: B.T[5] } }, op: 'crosses', drawing: { set_id: 'pane_0123456789abcdef', drawing_id: 'h' }, geometry }]).conditions;
+  assert.equal(c.kind, 'drawing');
+});
+
 /* ERRORS M893 (CI red on main 2ea6301c, ERRORS M874: I68 had no alert kind): every output the dialog offers is one the
    worker reads. The dialog lists an indicator's or a Flow's output when its kind is not `none` (alerts.ts sources, kindOf),
    with the instance's parameters; the worker resolves it through the Screener's registry (decision 3A), which leaves out

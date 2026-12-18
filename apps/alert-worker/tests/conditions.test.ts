@@ -72,7 +72,9 @@ test('the reading equals the Terminal formulas: RSI crossing 50, the close over 
   const pos = { type: 'long-position', points: [{ time: B.T[380], price: C[380] }], style: { profitLevel: C[380] * 0.02, stopLevel: C[380] * 0.02 } };
   const [p] = checkConditions([{ kind: 'drawing', subject: close, op: 'target_hit', drawing: { set_id: 'chart', drawing_id: 'p' }, geometry: pos }]).conditions;
   const hit = readCondition(c, withGeo(p, pos), 'c', { prev: {} }).signal, target = C[380] * 1.02, H = Array.from(B.H);
-  for (let i = 0; i < n; i++) assert.equal(hit[i], +(i >= 380 && i > 0 && H[i] >= target), `bar ${i}`);
+  // ERRORS T-09: the bar the high first reaches the target after the entry, once (a position closes there)
+  const first = H.findIndex((h, i) => i >= 380 && i > 0 && h >= target);
+  for (let i = 0; i < n; i++) assert.equal(hit[i], +(i === first), `bar ${i}`);
 });
 
 test('no look-ahead: a bar\'s signal is the same on the bars cut at it (a channel test, a drawing condition)', () => {
@@ -114,4 +116,19 @@ test('I68 Chart Patterns is not an alert indicator here (Terminal-only); making 
   try { checkConditions([{ kind: 'test', test: { kind: 'event', within: 1, signal: { lhs: { kind: 'indicator', indicator: 'I68', output: 'breakout_up' }, op: 'crosses_above', rhs: { value: 0.5 } } } } as AlertCondition]) }
   catch (e) { code = e instanceof AlertError ? e.code : String(e) }
   assert.equal(code, 'UNKNOWN_INDICATOR', 'I68 became evaluable: pass the frame keys to the engine (market.ts barsOf) and test 15m against 1h first');
+});
+
+/* ERRORS T-01 (the 21-item check of 2026-12-17): "Appears" on an event output fires on every bar the event is 1, two bars in
+   a row included; an alert stored the old way (a cross above 0.5) is read the new way */
+test('"appears" fires on each bar an event output is 1; the old cross of 0.5 is read the same', () => {
+  const ib = { kind: 'indicator', indicator: 'I55', output: 'ib' };
+  const now = { kind: 'test', test: { kind: 'state', lhs: ib, op: 'gt', rhs: { value: 0.5 } } };
+  const old = { kind: 'test', test: { kind: 'event', within: 1, signal: { lhs: ib, op: 'crosses_above', rhs: { value: 0.5 } } } };
+  const [a, b] = checkConditions([now, old]).conditions;
+  assert.equal((b as { test: { kind: string } }).test.kind, 'state');
+  const c = calcOf(), sa = readCondition(c, a, 'a', { prev: {} }), sb = readCondition(c, b, 'b', { prev: {} });
+  assert.deepEqual(Array.from(sb.signal), Array.from(sa.signal));
+  const on = Array.from(sa.signal), raw = Array.from(sa.value as ArrayLike<number>);
+  for (let i = 1; i < n; i++) assert.equal(on[i], +(raw[i] > 0.5), `bar ${i}`);
+  assert.ok(on.some((x, i) => x && on[i - 1]), 'the fixture holds an event on two bars in a row');
 });

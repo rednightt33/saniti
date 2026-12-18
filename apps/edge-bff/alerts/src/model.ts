@@ -3,6 +3,8 @@
    data date and channels. The page computes no figure: every value is the alert's or the log row's as edge-bff wrote it. */
 import REG from '../../terminal/src/data/indRegistry.json';
 import FLOW from '../../terminal/src/data/flowRegistry.json';
+import OUT_KINDS from '../../shared/alert-output-kinds.json';
+import { OP_LABEL, DRAWING_NAMES } from '../../shared/alert-words.ts';
 import type { Alert, AlertEvent, Status, Trigger } from './types.ts';
 
 export type Kind = 'Price' | 'Indicator' | 'Alpha' | 'Flow' | 'Drawing';
@@ -44,10 +46,84 @@ export function watches(a: Pick<Alert, 'conditions'>): string {
   }
   return [k, ...[...names].slice(0, 2)].join(' · ');
 }
+/* UD343 (ALERTS_PAGE_MOCKUP, the user 2026-12-17: "UD343 ikuti mockup untuk semua item"): the line under an alert's name says
+   its conditions in words ("Close Crossing trend line", "Alpha KAMA · ENTER LONG appears", "RSI Crossing 70"), read back
+   from the shared grammar (the Terminal's alertModel.ts writes it: lineCondition, signalCondition, drawingCondition) with
+   the operators' and drawings' words of that same file and the outputs' names and kinds of the registries; derived, so a
+   new indicator, output or drawing needs no change here. */
+const OUTS = new Map<string, { label: string; categories?: { key: string; label: string }[] }>((REG as any[]).flatMap(r => (r.outs || [])
+  .map((o: any) => [`${r.id}.${o.k}`, { label: String(o.label || o.k), categories: o.categories }])));
+const FIRST_OUT = new Map<string, string>((REG as any[]).map(r => [r.id, r.outs?.[0]?.k]));
+const NUM = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 });
+const outKind = (s: Record<string, any>): string => s?.kind === 'indicator' ? (OUT_KINDS as any).indicators?.[s.indicator]?.[s.output]
+  : s?.kind === 'flow' ? (OUT_KINDS as any).flows?.[s.metric]?.[s.output] : 'value';
+/** a series or a value in words: "Close", "RSI", "Alpha KAMA · ENTER LONG", "Institutional vs Retail Net · change", "70" */
+export function seriesWords(s: unknown): string {
+  if (!s || typeof s !== 'object') return '';
+  const o = s as Record<string, any>;
+  if (!('kind' in o) && typeof o.value === 'number') return NUM.format(o.value);
+  if (o.kind === 'price') return o.field ? o.field[0].toUpperCase() + o.field.slice(1) : 'Close';
+  if (o.kind === 'indicator') {
+    const n = IND.get(String(o.indicator))?.short || String(o.indicator), out = OUTS.get(`${o.indicator}.${o.output}`)?.label || String(o.output || '');
+    return o.output && o.output !== FIRST_OUT.get(String(o.indicator)) && out !== n ? `${n} · ${out}` : n;
+  }
+  if (o.kind === 'flow') { const n = FLOWS.get(String(o.metric)) || String(o.metric); return o.output && o.output !== 'value' ? `${n} · ${o.output}` : n }
+  if (o.kind === 'transform') return seriesWords(o.of);
+  return '';
+}
+const opWords = (op: unknown) => OP_LABEL[String(op)] || String(op ?? '').replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+/** a signal output read the dialog's way (a 0/1 series past 0.5): "appears" (an event), "starts" (a state) */
+const isSignal = (lhs: any, rhs: any) => !!rhs && rhs.value === 0.5 && ['event', 'state'].includes(outKind(lhs));
+function testWords(t: Record<string, any>): string {
+  if (t.kind === 'event' && t.signal) {
+    const g = t.signal;
+    if (g.op === 'crosses_above' && isSignal(g.lhs, g.rhs)) return `${seriesWords(g.lhs)} ${outKind(g.lhs) === 'state' ? 'starts' : 'appears'}`;
+    return `${seriesWords(g.lhs)} ${opWords(g.op)} ${seriesWords(g.rhs)}`;
+  }
+  // ERRORS T-01: the dialog writes "appears" as the event output on this bar (over 0.5)
+  if (t.kind === 'state' && t.op === 'gt' && isSignal(t.lhs, t.rhs)) return `${seriesWords(t.lhs)} ${outKind(t.lhs) === 'event' ? 'appears' : 'is on'}`;
+  if (t.kind === 'state') return `${seriesWords(t.lhs)} ${opWords(t.op)} ${seriesWords(t.rhs)}`;
+  if (t.kind === 'window' && t.mode === 'streak' && t.test) return `${seriesWords(t.test.lhs)} holds ${t.length} bars`;
+  if (t.kind === 'channel') return `${seriesWords(t.of)} ${opWords(t.op)} ${seriesWords(t.upper)}–${seriesWords(t.lower)}`;
+  if (t.kind === 'value' && t.metric?.kind === 'transform') {
+    const m = t.metric, of = seriesWords(m.of);
+    if (m.fn === 'category_change') {
+      const to = String(m.args?.changes || '').split(',')[0].split('>')[1] || '';
+      const cat = OUTS.get(`${m.of?.indicator}.${m.of?.output}`)?.categories?.find(c => c.key === to)?.label || to;
+      return `${of} changes to ${cat}`;
+    }
+    if (m.fn === 'change' || m.fn === 'change_pct')
+      return `${of} ${opWords(`moving_${t.op === 'ge' ? 'up' : 'down'}${m.fn === 'change_pct' ? '_pct' : ''}`)} ${NUM.format(Math.abs(Number(t.value)))}${m.fn === 'change_pct' ? '%' : ''} in ${m.args?.bars} bars`;
+  }
+  return 'Custom condition';
+}
+/** one condition in words; `kinds` names the drawings by "<set_id>/<drawing_id>" (the list route's drawing_kinds) */
+export function conditionWords(c: Record<string, any>, kinds: Record<string, string> = {}): string {
+  if (c.kind === 'drawing') {
+    const k = kinds[`${c.drawing?.set_id}/${c.drawing?.drawing_id}`];
+    // ERRORS P2-10: a Fibonacci or other level drawing names its level, as the Terminal's name does (alertDialog.ts conditionOf)
+    const lv = typeof c.drawing?.level === 'number' && Number.isFinite(c.drawing.level) ? ` ${c.drawing.level}` : '';
+    return `${seriesWords(c.subject)} ${opWords(String(c.op))} ${k ? `${DRAWING_NAMES[k] || k.replace(/-/g, ' ')}${lv}` : 'a drawing no longer on the chart'}`;
+  }
+  return testWords(c.test || {});
+}
+/** ERRORS P2-09: a copy's name within the 120 characters a name may have: "(copy)", then "(copy 2)", … for a copy of a copy,
+    the name before it cut on a word when the whole does not fit */
+export function copyName(name: string, max = 120): string {
+  const m = /^(.*?) \(copy(?: (\d+))?\)$/.exec(name), base = m ? m[1] : name, n = m ? (m[2] ? +m[2] + 1 : 2) : 1;
+  const tail = n === 1 ? ' (copy)' : ` (copy ${n})`;
+  if (base.length + tail.length <= max) return base + tail;
+  const room = max - tail.length - 1, cut = base.slice(0, room), sp = cut.lastIndexOf(' ');
+  return `${(sp > room * 0.6 ? cut.slice(0, sp) : cut).trimEnd()}…${tail}`;
+}
+/** the line under an alert's name: its conditions in words, joined */
+export const conditionsWords = (a: Pick<Alert, 'conditions'> & { drawing_kinds?: Record<string, string> }) =>
+  a.conditions.map(c => conditionWords(c, a.drawing_kinds || {})).join(' · ');
 export const groupOf = (s: Status): Group => (s === 'expired' ? 'stopped' : s);
 export const STATUS_WORDS: Record<Status, string> = { active: 'Active', paused: 'Paused', triggered: 'Triggered · stopped', expired: 'Stopped · expired' };
 export const TRIGGER_WORDS: Record<Trigger, string> = { once: 'Once only', bar: 'Once per bar', bar_close: 'Once per bar close', minute: 'Once per minute' };
-export const intervalWords = (tf: string) => ({ '1D': '1D', '1W': '1W', '1M': '1M' } as Record<string, string>)[tf] || tf;
+/** an alert's interval: its timeframe; a Flow alert's "Daily" (it reads the day's broker data, ALERTS_PAGE_MOCKUP) */
+export const intervalWords = (tf: string, kind?: Kind) => kind === 'Flow' ? 'Daily' : tf;
 /** the Terminal's own timeframe key for an alert's (data/timeframe.ts: D, W, M, 5m ... 4h) */
 export const terminalTf = (tf: string) => ({ '1D': 'D', '1W': 'W', '1M': 'M' } as Record<string, string>)[tf] || tf;
 
@@ -67,7 +143,7 @@ export const dateWords = (iso: string | null) => (iso ? dayOf(new Date(iso)) : '
 /** what a log row's firing read, in the server's words (app/alerts.py data_words: one wording for the Log, the toast, the
     browser notification and the email, ERRORS M847): the broker data's date (Flow) or the bar's time; "—" without */
 export const dataOf = (e: Pick<AlertEvent, 'data_words'>): string => e.data_words || '—';
-const SENT_WORDS: Record<string, string> = { muted_schedule: 'Muted', email_limit: 'Email not sent: daily limit', email_failed: 'Email failed',
+const SENT_WORDS: Record<string, string> = { no_page: 'Not shown: no EDGE page open', muted_schedule: 'Muted', email_limit: 'Email not sent: daily limit', email_failed: 'Email failed',
   too_late: 'Not sent: too late', plan_ended: 'Not sent: plan ended' };
 /** a log row's channels: "Toast, Browser, Email" for what went, the reasons for what did not */
 export function sentWords(sent: Record<string, string>): string {
@@ -75,6 +151,15 @@ export function sentWords(sent: Record<string, string>): string {
   const not = [...new Set(Object.values(sent).filter(v => v !== 'sent' && v !== 'queued').map(v => SENT_WORDS[v] || v))];
   return [...(went.length ? [went.join(', ')] : []), ...not].join(' · ') || '—';
 }
+/** UD343 (ALERTS_PAGE_MOCKUP, Log): a log row's channels as the page draws them: those that went (icons, in the alert's
+    order) and the reasons of those that did not (pills: "Muted", "Email failed") */
+export function sentParts(sent: Record<string, string>): { went: string[]; not: string[] } {
+  const went = ['toast', 'browser', 'sound', 'email'].filter(k => sent[k] === 'sent');
+  return { went, not: [...new Set(Object.values(sent).filter(v => v !== 'sent' && v !== 'queued').map(v => SENT_WORDS[v] || v))] };
+}
+/** ERRORS R2-03, R2-04: an alert past its expiry cannot be turned on again without a later one, whatever its status (the
+    server refuses it); its menu offers Edit expiry, and a bulk Resume names it apart */
+export const expiredNow = (a: Pick<Alert, 'status' | 'expires_at'>, now = Date.now()) => a.status === 'expired' || (!!a.expires_at && Date.parse(a.expires_at) <= now);
 /** the counts of the status groups */
 export function counts(alerts: Pick<Alert, 'status'>[]): Record<Group | 'all', number> {
   const out = { all: alerts.length, active: 0, triggered: 0, paused: 0, stopped: 0 };

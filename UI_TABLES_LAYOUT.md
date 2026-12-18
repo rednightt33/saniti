@@ -257,7 +257,9 @@ swatch by its box), in the table's own pixels while its window scales in. EXEC-S
 A new or changed table or window adds browser steps to its page's look check that measure, at two sizes and after a
 resize: the median row's gaps (T1), the last row's cut (T2), the side column's bottom against the chart's (T3), the
 window body's overflow (L2) and no sideways scroll (L5); a new or changed badge with an icon is measured by the known-slop
-probe's `icon-off-centre-in-badge` in each state it is drawn (L8). The pure arithmetic has unit tests
+probe's `icon-off-centre-in-badge` in each state it is drawn (L8). Work drawn from a mockup the user agreed is compared
+with it side by side, its structure first, and the pictures are sent to the user before its deploy (the user 2026-12-18;
+`docs/known-slop/KNOWN_SLOP.md` KS-38). The pure arithmetic has unit tests
 (`apps/edge-bff/terminal/tests/data/table_fit.test.ts`). A failure is fixed or reported to the user, never skipped.
 
 ## 5. Where it holds (2026-12-10; 2026-12-12 EXEC-UI-CONSISTENCY)

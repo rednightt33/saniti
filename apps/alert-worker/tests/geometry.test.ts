@@ -27,7 +27,25 @@ test('a point sits on the bar that holds it; after the last bar, per bar (weekda
   const intra = ['2026-12-17T09:00', '2026-12-17T10:00', '2026-12-17T11:00', '2026-12-18T09:00', '2026-12-18T10:00', '2026-12-18T11:00'];
   assert.equal(barsPerDay(intra), 3);
   assert.equal(barIndexOf(intra, '2026-12-17T10:30'), 1);
-  assert.equal(barIndexOf(intra, '2026-12-21T09:00'), 5 + 3);   // one weekday on, three bars a day
+  // ERRORS T-08: after the last bar a point lands on the bar of its time of day (Monday 09:00 is the first bar after
+  // Friday 11:00, Monday 10:30 the second); a date alone is the start of its day (the last bar before it)
+  assert.equal(barIndexOf(intra, '2026-12-21T09:00'), 6);
+  assert.equal(barIndexOf(intra, '2026-12-21T10:30'), 7);
+  assert.equal(barIndexOf(intra, '2026-12-22T11:00'), 11);
+  assert.equal(barIndexOf(intra, '2026-12-21'), 5);
+  const open = intra.slice(0, 5);                                 // the last day still open: 18 Dec 10:00 the last bar
+  assert.equal(barIndexOf(open, '2026-12-18T11:00'), 5);          // the same day, later: the bar of that time
+  assert.equal(barIndexOf(open, '2026-12-18T10:30'), 4);
+  // ERRORS E2-08: a weekday with sessions of its own (a Friday's shorter day here) is counted by its own times
+  const fri = ['2026-12-10T09:00', '2026-12-10T10:00', '2026-12-10T11:00', '2026-12-10T14:00', '2026-12-11T09:00', '2026-12-11T10:00', '2026-12-11T14:00',
+    '2026-12-14T09:00', '2026-12-14T10:00', '2026-12-14T11:00', '2026-12-14T14:00'];
+  assert.equal(barIndexOf(fri, '2026-12-18T14:00'), 10 + 4 * 3 + 3);   // Tue, Wed, Thu, of 4 bars (Thursday's), Friday's 3
+  // ERRORS E2-01: weekly bars (keyed by their first session) and monthly bars count weeks and months after the last one
+  const weeks = ['2026-11-16', '2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14'];
+  assert.equal(barIndexOf(weeks, '2026-12-30'), 4 + 2);
+  assert.equal(barIndexOf(weeks, '2026-12-18'), 4);
+  const months = ['2026-08-03', '2026-09-01', '2026-10-01', '2026-11-02', '2026-12-01'];
+  assert.equal(barIndexOf(months, '2027-03-15'), 4 + 3);
 });
 
 test('a trend line goes on per bar to the right and starts at its first bar; an extended line reaches left too', () => {
@@ -68,6 +86,15 @@ test('a long position: target above, stop below, from its entry bar; a short pos
   const short = drawingSeries({ type: 'short-position', points: [{ time: '2026-12-14', price: 1000 }], style: { profitLevel: 80, stopLevel: 30 } }, DAYS)!;
   near(short.upper!.slice(5) as unknown as number[], [1030, 1030, 1030, 1030, 1030]);       // the stop above
   near(short.lower!.slice(5) as unknown as number[], [920, 920, 920, 920, 920]);            // the target below
+});
+
+test('UD348 C: a position is read up to the box\'s right edge (its second point\'s bar), nothing after it', () => {
+  const box = drawingSeries({ type: 'long-position', points: [{ time: '2026-12-09', price: 1000 }, { time: '2026-12-15', price: 1080 }], style: { profitLevel: 80, stopLevel: 30 } }, DAYS)!;
+  near(box.upper!, [N, N, 1080, 1080, 1080, 1080, 1080, N, N, N]);
+  near(box.lower!, [N, N, 970, 970, 970, 970, 970, N, N, N]);
+  // a right edge drawn after the last bar: read to the last bar
+  const open = drawingSeries({ type: 'short-position', points: [{ time: '2026-12-16', price: 1000 }, { time: '2026-12-31', price: 920 }], style: { profitLevel: 80, stopLevel: 30 } }, DAYS)!;
+  near(open.lower!, [N, N, N, N, N, N, N, 920, 920, 920]);
 });
 
 test('drawings without an alert, and the ops each kind offers', () => {

@@ -39,6 +39,7 @@ import { isD } from '../../backtest-worker/src/pit/spec.ts';
 import { drawingSeries, opsOf } from '../../edge-bff/shared/alert-geometry.ts';
 import type { AlertDrawing } from '../../edge-bff/shared/alert-geometry.ts';
 import type { AlertState } from './engine.ts';
+import KINDS from '../../edge-bff/shared/alert-output-kinds.json' with { type: 'json' };
 
 export const MAX_CONDITIONS = 5;
 export const LINE_OPS = ['crosses', 'crosses_above', 'crosses_below', 'gt', 'lt'] as const;
@@ -53,6 +54,13 @@ export class AlertError extends Error {
 }
 const bad = (field: string, message: string, details?: Record<string, unknown>): never => { throw new AlertError('INVALID_CONDITION', field, message, details) };
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+/** a series with each missing value the last one before it (none before the first value): only the past is read */
+function carried(s: ArrayLike<number | null | undefined>): (number | null)[] {
+  const out: (number | null)[] = new Array(s.length);
+  let last: number | null = null;
+  for (let i = 0; i < s.length; i++) { const v = s[i]; if (typeof v === 'number' && Number.isFinite(v)) last = v; out[i] = typeof v === 'number' && Number.isFinite(v) ? v : last }
+  return out;
+}
 
 export interface TestCondition { kind: 'test'; test: Test }
 export interface DrawingRef { set_id: string; drawing_id: string; level?: number }
@@ -157,14 +165,28 @@ export function checkSubject(x: unknown, field: string, limits: GrammarLimits = 
   if (!isObj(x) || typeof x.kind !== 'string')
     return bad(field, `${field} is the price field or a series the drawing is compared with (right: {"kind": "price", "field": "close"}; wrong: "close").`);
   if (NOT_A_SERIES.has(x.kind)) bad(`${field}.kind`, `${field}: a ${x.kind} reference has no value on every bar, so a drawing cannot be compared with it; use a price field, an indicator or a Flow output.`);
+  // a point-in-time Flow version is checked by the Backtest's own check of its parameters (as a side of a state test), before
+  // the refusal of the Screener's own entries, which it is not (ERRORS E2-05: a drawing on FL18-FL20, FL44, FL45 was refused)
+  if (x.kind === 'flow' && isD(x.metric)) return (checkAlertTest({ kind: 'state', lhs: x, op: 'gt', rhs: { value: 0 } }, field.replace(/\.subject$/, ''), limits) as unknown as { lhs: Record<string, unknown> }).lhs;
   for (const r of flowRefs(x, field)) {
     const e = typeof r.ref.metric === 'string' ? FLOW_BY_ID[r.ref.metric] as { id: string; compute?: string; requires?: string } | undefined : undefined;
     if (e && (e.requires || e.compute !== 'terminal')) bad(`${r.field}.metric`, `${r.field}.metric: ${e.id} has no value on every bar of the stock (${e.requires ? `it needs data not published: ${e.requires}` : "it is the Screener's own entry on its broker window"}); use a Terminal Flow indicator.`);
   }
-  // a point-in-time Flow version is checked by the Backtest's own check of its parameters (as a side of a state test)
-  if (x.kind === 'flow' && isD(x.metric)) return (checkAlertTest({ kind: 'state', lhs: x, op: 'gt', rhs: { value: 0 } }, field.replace(/\.subject$/, ''), limits) as unknown as { lhs: Record<string, unknown> }).lhs;
   try { return resolveSeries(x as never, field, { capBudgetMs: limits.capBudgetMs, catalog: METRICS_CATALOG }).ref as unknown as Record<string, unknown> }
   catch (e) { throw asAlert(e) }
+}
+
+/* ERRORS T-01: "Appears" on an event output (1 on each bar it happens) is the output on this bar. The dialog wrote it before
+   as a cross above 0.5, which misses an event on two bars in a row and one right after a bar without data; an alert stored
+   that way is read the new way (the output's kind from shared/alert-output-kinds.json, the file the dialog reads). */
+const KIND_OF = KINDS as { indicators: Record<string, Record<string, string>>; flows: Record<string, Record<string, string>> };
+const eventOutput = (r: unknown) => isObj(r) && ((r.kind === 'indicator' && KIND_OF.indicators[String(r.indicator)]?.[String(r.output)] === 'event')
+  || (r.kind === 'flow' && KIND_OF.flows[String(r.metric)]?.[String(r.output)] === 'event'));
+export function appearsOf(t: unknown): unknown {
+  if (!isObj(t) || t.kind !== 'event' || (t.within ?? 1) !== 1 || !isObj(t.signal)) return t;
+  const g = t.signal as Record<string, unknown>, rhs = g.rhs as Record<string, unknown> | undefined;
+  return g.op === 'crosses_above' && isObj(rhs) && !('kind' in rhs) && rhs.value === 0.5 && eventOutput(g.lhs)
+    ? { kind: 'state', lhs: g.lhs, op: 'gt', rhs: { value: 0.5 } } : t;
 }
 
 /** The conditions of an alert checked (CONTRACT 2.1): 1-5 conditions, each a test or a drawing condition. */
@@ -176,7 +198,7 @@ export function checkConditions(conditions: unknown, limits: GrammarLimits = GRA
     const field = `conditions[${k}]`;
     if (!isObj(c) || (c.kind !== 'test' && c.kind !== 'drawing')) return bad(`${field}.kind`, `${field} is {"kind": "test", "test": {...}} or {"kind": "drawing", "subject": ..., "op": ..., "drawing": {...}}.`);
     if (c.kind === 'test') {
-      const test = checkAlertTest(c.test, field, limits);
+      const test = checkAlertTest(appearsOf(c.test), field, limits);
       flow ||= flowRefs(test, `${field}.test`).length > 0;
       return { kind: 'test', test };
     }
@@ -245,6 +267,9 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
     let s: ArrayLike<number | null | undefined>;
     try { s = seriesOfRef(c, ref, field, limits) } catch (e) { throw asAlert(e) }
     if (r && currentOnlyIn(r)) s = currentOnlySeries(s, r.key, dates, days ??= dataDaysOf(c), ctx.prev);
+    // ERRORS T-07: a Flow value on a session without broker data is the last one known (only the past), so a cross or a
+    // change on the next data day compares with the data day before it instead of reading nothing
+    else if (r && readsFlow(r)) s = carried(s);
     return s;
   };
   if (cond.kind === 'test') {
@@ -269,8 +294,11 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
     const target = rhs && typeof rhs.value === 'number' ? rhs.value : b.series.length > 1 ? full(b.series[1]) : null;
     return { signal, value, target };
   }
-  // a drawing condition: the subject against the drawing's value per bar
-  const subject = series(cond.subject), keys = dates as string[];
+  // a drawing condition: the subject against the drawing's value per bar; the subject resolved as a test's side, so a
+  // current-only Flow output (FL34, FL56, FL57) is read as CONTRACT 2.4 says (ERRORS T-03) and a Flow one carried (T-07)
+  let subjectRef: ResolvedSeries | undefined;
+  try { subjectRef = resolveSeries(cond.subject as never, `${field}.subject`, { capBudgetMs: limits.capBudgetMs, catalog: METRICS_CATALOG }) } catch { subjectRef = undefined }
+  const subject = series(cond.subject, subjectRef), keys = dates as string[];
   const geo = cond.geometry ? drawingSeries(cond.geometry, keys, cond.drawing.level) : null;
   const signal = new Uint8Array(n);
   if (!geo) return { signal, value: subject, target: null };
@@ -282,12 +310,16 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
   if (geo.upper && geo.lower && (cond.op === 'target_hit' || cond.op === 'stop_hit')) {
     // a long position's target is above it, its stop below; a short position's the other way round (the price touches
     // the level within the bar: the high for a level above, the low for a level below)
+    // ERRORS T-09: a hit is the bar the price first reaches the level after the entry (one firing, as a position closes
+    // there), not every bar it stays beyond; the level runs from the entry to the newest bar (ERRORS E2-07: whether it should
+    // end at the position's drawn edge is the user's, register UD348)
     const long = kind === 'long-position', H = c.bars.H, L = c.bars.L;
     const above = (cond.op === 'target_hit') === long, level = above ? geo.upper : geo.lower;
-    for (let i = 1; i < n; i++) {
+    for (let i = 1, hit = false; i < n && !hit; i++) {
       const lv = level[i], h = H[i] as number | null, l = L[i] as number | null;
       if (!Number.isFinite(lv)) continue;
-      signal[i] = above ? +(typeof h === 'number' && h >= lv) : +(typeof l === 'number' && l <= lv);
+      hit = above ? typeof h === 'number' && h >= lv : typeof l === 'number' && l <= lv;
+      signal[i] = +hit;
     }
     return { signal, value: subject, target: level };
   }

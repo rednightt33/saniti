@@ -7,6 +7,7 @@
    holds. */
 import KINDS from '../../../shared/alert-output-kinds.json' with { type: 'json' };
 import { numberFormat } from '../data/intlCache';
+import { LINE_GROUPS, OP_LABEL, DRAWING_NAMES, type LineOp } from '../../../shared/alert-words';
 
 export type PriceField = 'close' | 'high' | 'low' | 'open' | 'volume';
 export type Source =
@@ -14,18 +15,11 @@ export type Source =
   | { kind: 'indicator'; indicator: string; output: string; params: Record<string, unknown> }
   | { kind: 'flow'; metric: string; output: string; params: Record<string, unknown> };
 export type Target = { value: number } | Source;
-export type LineOp = 'crosses' | 'crosses_above' | 'crosses_below' | 'gt' | 'lt' | 'enters' | 'exits' | 'inside' | 'outside'
-  | 'moving_up' | 'moving_down' | 'moving_up_pct' | 'moving_down_pct';
 export type OutputKind = 'value' | 'event' | 'state' | 'category' | 'none';
 
-/** The thirteen in the dialog's three groups (ALERTS_MOCKUP box 3). */
-export const LINE_GROUPS: { label: string; ops: { op: LineOp; label: string }[] }[] = [
-  { label: 'Cross & compare', ops: [{ op: 'crosses', label: 'Crossing' }, { op: 'crosses_above', label: 'Crossing Up' }, { op: 'crosses_below', label: 'Crossing Down' },
-    { op: 'gt', label: 'Greater Than' }, { op: 'lt', label: 'Less Than' }] },
-  { label: 'Channel', ops: [{ op: 'enters', label: 'Entering Channel' }, { op: 'exits', label: 'Exiting Channel' }, { op: 'inside', label: 'Inside Channel' }, { op: 'outside', label: 'Outside Channel' }] },
-  { label: 'Movement', ops: [{ op: 'moving_up', label: 'Moving Up' }, { op: 'moving_down', label: 'Moving Down' }, { op: 'moving_up_pct', label: 'Moving Up %' }, { op: 'moving_down_pct', label: 'Moving Down %' }] },
-];
-export const OP_LABEL: Record<string, string> = Object.fromEntries(LINE_GROUPS.flatMap(g => g.ops.map(o => [o.op, o.label])));
+/* The thirteen's words and a drawing's name live in shared/alert-words.ts (ERRORS M919: the Alerts page reads them too). */
+export { LINE_GROUPS, OP_LABEL, DRAWING_NAMES };
+export type { LineOp };
 export const CHANNEL_OPS: readonly LineOp[] = ['enters', 'exits', 'inside', 'outside'];
 export const MOVE_OPS: readonly LineOp[] = ['moving_up', 'moving_down', 'moving_up_pct', 'moving_down_pct'];
 
@@ -94,6 +88,13 @@ export type TestCondition = { kind: 'test'; test: Record<string, unknown> };
 const isValue = (t: Target): t is { value: number } => !('kind' in t);
 const side = (t: Target) => (isValue(t) ? { value: t.value } : t);
 
+/** ERRORS E2-03 (the re-check of 2026-12-18): whether an indicator or a Flow indicator has an output an alert can read (a kind
+    other than none in shared/alert-output-kinds.json); the Terminal offers "Add alert on …" only then */
+export function hasAlertKind(id: string, flow: boolean): boolean {
+  const k = (flow ? (KINDS as any).flows : (KINDS as any).indicators)?.[id] as Record<string, string> | undefined;
+  return !!k && Object.values(k).some(x => x !== 'none');
+}
+
 /** A line choice (one of the thirteen) as a grammar condition. */
 export function lineCondition(c: LineChoice): TestCondition {
   const s = c.source;
@@ -110,7 +111,10 @@ export function lineCondition(c: LineChoice): TestCondition {
 /** A signal output's choice (an event, a state, a category) as a grammar condition (CONTRACT.md 2.1 table). */
 export function signalCondition(c: SignalChoice): TestCondition {
   const s = c.source;
-  if (c.way === 'appears' || c.way === 'starts')
+  // ERRORS T-01: an event output is 1 on each bar it happens, so "appears" is the output on this bar (two events on two
+  // bars in a row are two firings; one after a bar without data is read); a state "starts" on the bar it turns on
+  if (c.way === 'appears') return { kind: 'test', test: { kind: 'state', lhs: s, op: 'gt', rhs: { value: 0.5 } } };
+  if (c.way === 'starts')
     return { kind: 'test', test: { kind: 'event', within: 1, signal: { lhs: s, op: 'crosses_above', rhs: { value: 0.5 } } } };
   if (c.way === 'holds')
     return { kind: 'test', test: { kind: 'window', mode: 'streak', length: Math.max(1, Math.round(c.bars)), test: { kind: 'state', lhs: s, op: 'gt', rhs: { value: 0.5 } } } };
@@ -130,11 +134,6 @@ export function drawingOps(kind: string): { op: string; label: string }[] {
   if (kind === 'long-position' || kind === 'short-position') return [{ op: 'target_hit', label: 'Target Hit' }, { op: 'stop_hit', label: 'Stop Hit' }];
   return [];
 }
-export const DRAWING_NAMES: Record<string, string> = {
-  'trend-line': 'trend line', ray: 'ray', 'extended-line': 'extended line', 'horizontal-line': 'horizontal line',
-  'horizontal-ray': 'horizontal ray', 'parallel-channel': 'parallel channel', rectangle: 'rectangle', 'price-range': 'price range',
-  'fib-retracement': 'fib retracement', 'long-position': 'long position', 'short-position': 'short position',
-};
 export function drawingCondition(subject: Source, op: string, setId: string, drawingId: string, level?: number) {
   return { kind: 'drawing' as const, subject, op, drawing: { set_id: setId, drawing_id: drawingId, ...(level === undefined ? {} : { level }) } };
 }
