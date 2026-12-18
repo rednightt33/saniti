@@ -392,5 +392,14 @@ export function start(api: Api, PAGE: HTMLElement) {
   const tick = () => { clearTimeout(timer); timer = window.setTimeout(async () => { if (document.visibilityState === 'visible' && !MENU && !document.querySelector('.backdrop')) await reload(); tick() }, 60_000) };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !MENU && !document.querySelector('.backdrop')) void reload() });
 
-  return { async boot() { await reload(); tick() }, rerender: () => render() };
+  /* ERRORS M918 (TERMINAL_RIGHT_PANELS_MOCKUP section 3): the Terminal's Alerts panel opens this page at #log (Full log) or
+     #settings (Notification settings…); the mark is read once from the address of the EDGE page around it and removed */
+  function fromAddress() {
+    let h = '';
+    try { h = (top ?? window).location.hash } catch { return }
+    if (h !== '#log' && h !== '#settings') return;
+    try { const t = top ?? window; t.history.replaceState(t.history.state, '', t.location.pathname + t.location.search) } catch { /* not ours */ }
+    if (h === '#log') { tab = 'log'; render() } else void settingsDialog();
+  }
+  return { async boot() { await reload(); tick(); fromAddress() }, rerender: () => render() };
 }

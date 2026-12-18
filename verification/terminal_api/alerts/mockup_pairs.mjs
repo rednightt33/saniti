@@ -24,6 +24,8 @@ const playwright = createRequire(join(execSync('npm root -g', { encoding: 'utf8'
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null };
 const OUT = args[0] && !args[0].startsWith('--') ? args[0] : 'mockup-pairs', HERE = new URL('.', import.meta.url).pathname;
 const DIALOG_MOCK = opt('--dialog') || join(HERE, 'ALERTS_MOCKUP.html'), PAGE_MOCK = opt('--page') || join(HERE, 'ALERTS_PAGE_MOCKUP.html');
+// ERRORS M918: every mockup the user agreed for the work; the right panels' (it replaced box 11 of ALERTS_MOCKUP)
+const PANELS_MOCK = opt('--panels') || join(HERE, 'TERMINAL_RIGHT_PANELS_MOCKUP.html');
 const SHOTS = opt('--shots') || OUT, DATA = join(OUT, 'data');
 mkdirSync(DATA, { recursive: true });
 const P = n => join(OUT, n + '.png'), notes = JSON.parse(readFileSync(join(HERE, 'mockup_pairs_notes.json'), 'utf8'));
@@ -54,6 +56,14 @@ try {
       await pg.locator('.sec2 .dialog').screenshot({ path: P('mock_page_confirm') });
     });
     await pg.close();
+    // the right panels' mockup: its sections, and each small panel of sections 2 and 3 (left to right, top to bottom)
+    const rp = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+    await rp.goto('file://' + PANELS_MOCK); await rp.waitForTimeout(600);
+    await step('right panels mockup', async () => {
+      for (const id of ['r1', 'r4']) await rp.locator(`#${id} .frame`).first().screenshot({ path: P(`mock_rp_${id}`) });
+      for (const id of ['r2', 'r3']) { const minis = rp.locator(`#${id} .mini`); for (let i = 0; i < await minis.count(); i++) await minis.nth(i).screenshot({ path: P(`mock_rp_${id}_${i}`) }) }
+    });
+    await rp.close();
   }
 
   /* ---------- 2. the Terminal (made-up bars, as rail_check.mjs) ---------- */
@@ -183,7 +193,67 @@ try {
   await step('box 11: the rail\'s Alerts panel', async () => {
     await esc(2); await page.locator('#rpRail [data-view="alerts"]').click({ timeout: 8000 }); await page.waitForTimeout(800); await el(page, '#brokerPanel', 'build_s11_0');
   });
-  await page.close(); await s.close?.();
+  await page.close();
+
+  /* ---------- 2b. the right panels (TERMINAL_RIGHT_PANELS_MOCKUP sections 1-4) on made-up lists and alerts ---------- */
+  await step('the right panels', async () => {
+    const T = ['BBRI', 'MBMA', 'INCO', 'ANTM', 'PTBA', 'UNTR', 'MDKA', 'ADRO', 'ITMG', 'TINS', 'MEDC', 'MPMX', 'MTEL'];
+    const N = ['Bank Rakyat Indonesia', 'Merdeka Battery', 'Vale Indonesia', 'Aneka Tambang', 'Bukit Asam', 'United Tractors', 'Merdeka Copper', 'Alamtri', 'Indo Tambangraya', 'Timah', 'Medco Energi', 'Mitra Pinasthika', 'Dayamitra Telekom.'];
+    const stocks = { prices_through: '2026-12-16', ticker: T, name: N, last: [4200, 392, 3490, 2560, 2710, 24800, 1605, 2240, 23150, 1035, 1290, 1180, 640],
+      r1d: [1.2, 3.16, 1.16, 0.39, 0, -0.1, -0.93, -1.32, -1.8, -2.36, 0.5, -0.4, 0.8], events: { INCO: [['RUPS', '2026-12-19', '']] }, event_days: 30 };
+    const lists = [{ id: 'wl_1', name: 'Mining', position: 0, indicators: null, tickers: ['BBRI', 'MBMA', 'INCO', 'ANTM', 'PTBA', 'UNTR', 'MDKA', 'ADRO', 'ITMG', 'TINS'].map((t, i) => ({ ticker: t, position: i })) },
+      { id: 'wl_2', name: 'Banks', position: 1, indicators: null, tickers: [{ ticker: 'BBRI', position: 0 }] }, { id: 'wl_3', name: 'Short-term ideas', position: 2, indicators: null, tickers: [] }];
+    const iso = ms => new Date(ms).toISOString(), now = Date.now();
+    const mkA = (id, name, t, tf, st, cond, last) => ({ ...ALERT, alert_id: `a_${String(id).padStart(20, '0')}`, name, ticker: t, timeframe: tf, status: st, conditions: [cond], last_fired_at: last, created_at: iso(now - 9 * 864e5) });
+    const dc = { kind: 'drawing', subject: { kind: 'price', field: 'close' }, op: 'crosses', drawing: { set_id: 'chart', drawing_id: 'd' } };
+    const ic = { kind: 'test', test: { kind: 'event', signal: { lhs: { kind: 'indicator', indicator: 'I13', output: 'rsi' }, op: 'crosses', rhs: { value: 70 } } } };
+    const fc = { kind: 'test', test: { kind: 'event', signal: { lhs: { kind: 'flow', metric: 'FL34', output: 'value' }, op: 'crosses_above', rhs: { value: 12.7 } } } };
+    const AL = [mkA(1, 'BBRI trend line break', 'BBRI', '1D', 'active', dc, iso(now - 864e5)), mkA(2, 'Institutional vs Retail Net Crossing Up 12.7%', 'BBRI', '1D', 'active', fc, iso(now - 864e5)),
+      mkA(3, 'RSI (14, close) Crossing 70', 'BBCA', '1D', 'triggered', ic, iso(now - 2 * 864e5)), mkA(4, 'Alpha KAMA ENTER LONG', 'TLKM', '1h', 'active', ic, iso(now - 3 * 864e5)),
+      mkA(5, 'Close Entering Channel BB (20, 2)', 'BBRI', '15m', 'expired', ic, iso(now - 8 * 864e5)), mkA(6, 'WT1 Currently Oversold · holds 3 bars', 'ADRO', '4h', 'paused', ic, iso(now - 9 * 864e5))];
+    const EV = [{ event_id: 3, alert_id: AL[0].alert_id, alert_name: AL[0].name, ticker: 'BBRI', timeframe: '1D', fired_at: iso(now - 3600e3), bar_time: '2026-12-17', data_date: null, late: false, message: 'Close 4,260 crossed the line at 4,248 · 1D bar of Thu 17 Dec', sent: { toast: 'sent', browser: 'sent' }, read_at: null },
+      { event_id: 2, alert_id: AL[1].alert_id, alert_name: AL[1].name, ticker: 'BBRI', timeframe: '1D', fired_at: iso(now - 7200e3), bar_time: null, data_date: '2026-12-16', late: false, message: 'Crossing Up 12.7% (now 13.4%) · broker data of Tue 16 Dec', sent: { browser: 'sent', email: 'sent' }, read_at: null },
+      { event_id: 1, alert_id: AL[2].alert_id, alert_name: AL[2].name, ticker: 'BBCA', timeframe: '1D', fired_at: iso(now - 2 * 864e5), bar_time: '2026-12-16', data_date: null, late: false, message: 'RSI 70.8 crossed 70 on the 1D bar of Tue 16 Dec. Once only: stopped.', sent: { browser: 'sent', email: 'sent' }, read_at: iso(now - 864e5) }];
+    const s2 = await serve(DATA, 'BBRI');
+    const shotPanel = async (pg, name) => { await pg.mouse.move(2, 895); await pg.waitForTimeout(150); await pg.locator('#brokerPanel').screenshot({ path: P(name) }) };
+    const open = async (empty = false) => {
+      const pg = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+      pg.on('pageerror', e => log.push(`panels page error: ${e}`));
+      await pg.addInitScript(() => { if (!sessionStorage.getItem('v')) { sessionStorage.setItem('v', '1'); localStorage.setItem('ml.broker.collapsed', '0'); localStorage.setItem('ml.wl.list', 'wl_1') } });
+      await pg.route('**/api/v1/alerts**', r => { const u = new URL(r.request().url());
+        if (u.pathname === '/api/v1/alerts/settings') return r.fulfill({ json: { settings: {} } });
+        if (u.pathname === '/api/v1/alerts/log') return r.fulfill({ json: { events: EV, unread: 2 } });
+        if (u.pathname === '/api/v1/alerts') return r.fulfill({ json: { alerts: AL, held: AL.length, unread: 2, limits: { alerts: 25, emails_day: 20, conditions: 5, plan_limited: true } } });
+        return r.fulfill({ json: {} }) });
+      await pg.route('**/api/v1/live/quotes**', r => r.fulfill({ json: { live: false, worker: null, quotes: [] } }));
+      await pg.route('**/api/v1/watchlist/**', r => { const u = new URL(r.request().url());
+        if (u.pathname.endsWith('/lists')) return r.fulfill({ json: { lists: empty ? [] : lists, limits: [{ name: 'tickers', value: 50, unit: 'stocks', rule: '' }, { name: 'lists', value: 20, unit: 'lists', rule: '' }] } });
+        if (u.pathname.endsWith('/index')) return r.fulfill({ json: { finished_at: null, files: { 'watchlist-stocks': { sha256: 'a'.repeat(64) }, 'watchlist-radar': { sha256: 'b'.repeat(64) } } } });
+        if (u.pathname.includes('/file/watchlist-radar')) return r.fulfill({ json: { radar_date: '2026-12-16', radar: { PTBA: ['S6'] } } });
+        if (u.pathname.includes('/file/')) return r.fulfill({ json: stocks });
+        return r.fulfill({ json: {} }) });
+      await pg.goto(s2.origin + '/terminal-app/'); await pg.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout: 30000 }); await pg.waitForTimeout(2500);
+      await pg.click('#rpRail [data-view="watchlist"]'); await pg.waitForTimeout(900);
+      return pg;
+    };
+    let pg = await open();
+    await shotPanel(pg, 'build_rp_r1');
+    await pg.locator('#wlView .rl-ssel').first().click(); await pg.waitForTimeout(250); await region(pg, ['#brokerPanel', '.rl-menu'], 'build_rp_r2_0', 0); await pg.keyboard.press('Escape');
+    await pg.locator('#wlView .rl-act').first().click(); await pg.waitForTimeout(200); await pg.keyboard.type('ME'); await pg.waitForTimeout(300); await shotPanel(pg, 'build_rp_r2_1'); await pg.keyboard.press('Escape');
+    await pg.locator('#wlView .rl-ssel.rl-right').click(); await pg.waitForTimeout(200); await pg.locator('.rl-menu .rl-mi', { hasText: 'Radar' }).click(); await pg.waitForTimeout(300);
+    await pg.locator('#wlView .rl-act').nth(1).click(); await pg.waitForTimeout(250); await region(pg, ['#brokerPanel', '.rl-menu'], 'build_rp_r2_3', 0); await pg.keyboard.press('Escape');
+    await pg.click('#rpRail [data-view="alerts"]'); await pg.waitForTimeout(900);
+    await pg.locator('#alView .al-row').nth(1).hover(); await pg.waitForTimeout(150); await pg.locator('#brokerPanel').screenshot({ path: P('build_rp_r3_0') });
+    await pg.click('#alView [data-tab="log"]'); await pg.waitForTimeout(700); await shotPanel(pg, 'build_rp_r3_1');
+    await pg.click('#alView [data-tab="list"]'); await pg.waitForTimeout(300);
+    await pg.locator('#alView .rl-act').nth(1).click(); await pg.waitForTimeout(250); await region(pg, ['#brokerPanel', '.rl-menu'], 'build_rp_r3_2', 0); await pg.keyboard.press('Escape');
+    await pg.click('#rpRail [data-view="alerts"]'); await pg.waitForTimeout(500);       // folded: the rail alone
+    await pg.locator('#brokerPanel').screenshot({ path: P('build_rp_r4') });
+    await pg.close();
+    pg = await open(true); await shotPanel(pg, 'build_rp_r2_2'); await pg.close();
+    await s2.close?.();
+  });
+  await s.close?.();
 
   /* ---------- 3. the Alerts page (page_check.mjs's made-up rows) ---------- */
   const DIST = new URL('../../../apps/edge-bff/alerts/dist/', import.meta.url).pathname;
@@ -252,7 +322,15 @@ try {
     ['9 · Menghapus gambar yang punya alert', 'mock_s9_0', ['build_s9_0']],
     ['10 · Toast', 'mock_s10_1', [S('toast.png')], { build: 1 }],
     ['10 · Email', 'mock_s10_3', [S('email.png')]],
-    ['11 · Daftar alert di Terminal (panel kanan)', 'mock_s11_0', ['build_s11_0']],
+    ['Panel kanan 1 · Rel ikon dan panel Watchlist di Terminal', 'mock_rp_r1', ['build_rp_r1']],
+    ['Panel kanan 2 · Watchlist: pilihan list', 'mock_rp_r2_0', ['build_rp_r2_0']],
+    ['Panel kanan 2 · Watchlist: + mencari ticker', 'mock_rp_r2_1', ['build_rp_r2_1']],
+    ['Panel kanan 2 · Watchlist: belum ada list', 'mock_rp_r2_2', ['build_rp_r2_2']],
+    ['Panel kanan 2 · Watchlist: menu ⋯ dan Show Radar', 'mock_rp_r2_3', ['build_rp_r2_3']],
+    ['Panel kanan 3 · Alerts: daftar (kursor di baris kedua)', 'mock_rp_r3_0', ['build_rp_r3_0']],
+    ['Panel kanan 3 · Alerts: Log', 'mock_rp_r3_1', ['build_rp_r3_1']],
+    ['Panel kanan 3 · Alerts: menu ⋯', 'mock_rp_r3_2', ['build_rp_r3_2']],
+    ['Panel kanan 4 · Panel dilipat', 'mock_rp_r4', ['build_rp_r4']],
     ['Halaman Alerts: tab Alerts (dua baris dipilih)', 'mock_page_alerts', ['build_page_alerts']],
     ['Halaman Alerts: tab Log', 'mock_page_log', ['build_page_log']],
     ['Halaman Alerts: menu baris', 'mock_page_menu', ['build_page_menu']],

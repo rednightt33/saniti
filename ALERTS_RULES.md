@@ -74,7 +74,7 @@ Garis dan bentuk yang digambar di chart bisa menjadi target (klik kanan gambar â
 - **Parallel channel, rectangle, price range**: dua sisinya (atas, bawah); rectangle dan price range hanya di antara
   kedua waktunya kecuali diperpanjang.
 - **Fib retracement**: harga level yang dipilih.
-- **Long/short position**: target dan stop.
+- **Long/short position**: target dan stop, dibaca dari bar entry sampai ujung kanan kotak yang digambar; sesudah ujung kanan alert berhenti membaca, dan dialog menyebutkan tanggal ujungnya (UD348 C, user 2026-12-18). Geser ujung kanan untuk membaca lebih lama.
 - Garis yang digambar di **pane indikator** (mis. pane Flow FL34) dibuat lewat klik kanan garis itu, "Add alert on
   horizontal lineâ€¦". Alert membaca seri pane itu (pengguna memilih seri bila pane menggambar lebih dari satu) dan
   mengikuti pengaturan pane: bila pengaturan pane berubah, Terminal mengirim seri dengan pengaturan baru ke alertnya,

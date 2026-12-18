@@ -6,9 +6,8 @@
  ],
  "1 · Membuat alert: menu klik kanan garis, dan tanda alarm": [
   "Angka, ticker, tanggal dan isi alert adalah contoh buatan (bukan data pasar), jadi boleh beda dari mockup.",
-  "Sama: \"Add alert on trend line…\" paling atas, garis pemisah, tooltip tanda alarm \"1 alert · Crossing · Once per bar / Click to edit the alert\".",
-  "Beda: tanda pintas \"Alt + A\" di samping \"Add alert on trend line…\" belum ada. Alt+A sekarang membuka alert untuk grafik, bukan untuk garis yang dipilih (perlu keputusan, lihat pertanyaan).",
-  "Beda: kotak pintas \"Alt + R\" tampil sebagai teks biasa (gaya menu Terminal yang sudah ada). \"Remove 5 indicators\" aktif karena grafik contoh punya 5 indikator."
+  "Sama: \"Add alert on trend line…\" paling atas dengan tanda \"Alt + A\" (UD349 A: Alt+A membuka alert garis yang dipilih), garis pemisah, tooltip tanda alarm \"1 alert · Crossing · Once per bar / Click to edit the alert\".",
+  "Beda: tanda \"Alt + R\" dan \"Alt + A\" bergaya kbd menu Terminal yang sudah ada. \"Remove 5 indicators\" aktif karena grafik contoh punya 5 indikator."
  ],
  "2 · Dialog: harga terhadap garis gambar": [
   "Angka, ticker, tanggal dan isi alert adalah contoh buatan (bukan data pasar), jadi boleh beda dari mockup.",
@@ -65,9 +64,6 @@
   "Beda: baris \"Condition\" tidak ada (server belum punya kata-kata kondisi; nama alert sudah jadi judul).",
   "Beda: ada baris pesan alert dan baris \"Fired\"; label \"Compared with\" dan \"Data\" (mockup \"Trend line\" dan \"Bar\"). Huruf Arial karena email tidak bisa memuat Inter."
  ],
- "11 · Daftar alert di Terminal (panel kanan)": [
-  "Kotak 11 di mockup adalah usulan yang belum diputuskan (pop-up). Yang dibangun adalah panel kanan sesuai keputusan \"Continue right panel\", jadi bentuknya memang berbeda."
- ],
  "Halaman Alerts: tab Alerts (dua baris dipilih)": [
   "Angka, ticker, tanggal dan isi alert adalah contoh buatan (bukan data pasar), jadi boleh beda dari mockup.",
   "Sama: judul, dua pil tanggal data, tombol, tab, filter, bar pilihan, kolom, ikon Sends (gelembung, lonceng, amplop, speaker), pil status, catatan ⓘ.",
@@ -90,5 +86,53 @@
  ],
  "Halaman Alerts: konfirmasi hapus": [
   "Sama: judul, nama alert dan \"Their log stays.\", kalimat gambar 12.5 px abu-abu, tombol merah."
+ ],
+ "Panel kanan 1 · Rel ikon dan panel Watchlist di Terminal": [
+  "Angka, ticker, tanggal dan isi alert adalah contoh buatan (bukan data pasar), jadi boleh beda dari mockup.",
+  "Referensi: TERMINAL_RIGHT_PANELS_MOCKUP.html (menggantikan kotak 11 ALERTS_MOCKUP, ERRORS M918).",
+  "Sama: rel 44 px dengan tiga ikon dan titik merah, judul \"Watchlist · Mining · 10 stocks\", +, ⋯, », \"List Mining ▾\" dan \"Show All ▾\", kolom Symbol/Last/Chg/Chg% dengan Chg% ▼, baris ticker grafik bergaris kiri, titik oranye aksi korporasi, chip Radar hitam, kaki panel dengan titik dan \"Watchlist page ↗\".",
+  "Beda: avatar ticker memakai logo emiten atau monogram hitam (aturan logo EDGE). Kaki panel \"Prices to Wed 16 Dec\" karena data contoh tanpa harga live; dengan harga live tertulis jeda dan jam pembaruannya.",
+  "Gambar build hanya panelnya; letak rel di tepi kanan Terminal sama (lihat gambar dialog sebelumnya)."
+ ],
+ "Panel kanan 2 · Watchlist: pilihan list": [
+  "Angka, ticker, tanggal dan isi alert adalah contoh buatan (bukan data pasar), jadi boleh beda dari mockup.",
+  "Referensi: TERMINAL_RIGHT_PANELS_MOCKUP.html (menggantikan kotak 11 ALERTS_MOCKUP, ERRORS M918).",
+  "Sama: menu \"YOUR LISTS · 3 OF 20\" dengan jumlah ticker di kanan, list terpilih hitam, garis, \"+ New list…\"."
+ ],
+ "Panel kanan 2 · Watchlist: + mencari ticker": [
+  "Angka, ticker, tanggal dan isi alert adalah contoh buatan (bukan data pasar), jadi boleh beda dari mockup.",
+  "Referensi: TERMINAL_RIGHT_PANELS_MOCKUP.html (menggantikan kotak 11 ALERTS_MOCKUP, ERRORS M918).",
+  "Sama: + membuka kolom cari (bayangan, tanpa garis), saran ticker dengan nama di kanan, \"Enter adds to Mining · 10 of 50\", tabel tetap terlihat pudar di bawahnya.",
+  "Beda: data contoh hanya punya satu ticker yang cocok dengan \"ME\" (MEDC)."
+ ],
+ "Panel kanan 2 · Watchlist: belum ada list": [
+  "Referensi: TERMINAL_RIGHT_PANELS_MOCKUP.html (menggantikan kotak 11 ALERTS_MOCKUP, ERRORS M918).",
+  "Sama: \"No watchlist yet\", kalimatnya, tombol \"+ Add BBRI to a new list\"; judul \"No list yet\" dengan » saja."
+ ],
+ "Panel kanan 2 · Watchlist: menu ⋯ dan Show Radar": [
+  "Angka, ticker, tanggal dan isi alert adalah contoh buatan (bukan data pasar), jadi boleh beda dari mockup.",
+  "Referensi: TERMINAL_RIGHT_PANELS_MOCKUP.html (menggantikan kotak 11 ALERTS_MOCKUP, ERRORS M918).",
+  "Sama: Open Watchlist page, Rename list…, Sort by Chg% ▼, garis, Delete list… merah; Show Radar menampilkan \"1 of 10 stocks pass a Radar screen (Radar of Tue 16 Dec)\"."
+ ],
+ "Panel kanan 3 · Alerts: daftar (kursor di baris kedua)": [
+  "Angka, ticker, tanggal dan isi alert adalah contoh buatan (bukan data pasar), jadi boleh beda dari mockup.",
+  "Referensi: TERMINAL_RIGHT_PANELS_MOCKUP.html (menggantikan kotak 11 ALERTS_MOCKUP, ERRORS M918).",
+  "Sama: judul \"6 alerts · 3 active\", +, ⋯, », tab Alerts 6 | Log dengan angka merah, Search alerts, pilihan ticker, baris nama dan tanggal, logo ticker, interval, status berwarna, ikon jenis (garis, Flow, indikator), aksi ikon saat kursor di atas baris, kaki \"3 active · 1 paused · 2 stopped\" dan \"Alerts page ↗\".",
+  "Beda: bawaannya hanya ticker grafik (\"BBRI only\"); mockup menggambar \"All tickers\". Pilihannya ada di tombol yang sama dan di menu ⋯."
+ ],
+ "Panel kanan 3 · Alerts: Log": [
+  "Angka, ticker, tanggal dan isi alert adalah contoh buatan (bukan data pasar), jadi boleh beda dari mockup.",
+  "Referensi: TERMINAL_RIGHT_PANELS_MOCKUP.html (menggantikan kotak 11 ALERTS_MOCKUP, ERRORS M918).",
+  "Sama: judul \"Log · last 30 days\", Search the log, Mark all read, titik biru belum dibaca, nama · ticker, jam, pesan, ikon saluran, \"Shown: 30 days\" dan \"Full log ↗\" (membuka tab Log di halaman Alerts)."
+ ],
+ "Panel kanan 3 · Alerts: menu ⋯": [
+  "Angka, ticker, tanggal dan isi alert adalah contoh buatan (bukan data pasar), jadi boleh beda dari mockup.",
+  "Referensi: TERMINAL_RIGHT_PANELS_MOCKUP.html (menggantikan kotak 11 ALERTS_MOCKUP, ERRORS M918).",
+  "Sama: Open Alerts page, Notification settings… (membuka jendela pengaturan di halaman Alerts), SHOW, This ticker only dengan \"BBRI · 3\", All tickers 6, garis, Pause all."
+ ],
+ "Panel kanan 4 · Panel dilipat": [
+  "Referensi: TERMINAL_RIGHT_PANELS_MOCKUP.html (menggantikan kotak 11 ALERTS_MOCKUP, ERRORS M918).",
+  "Sama: dilipat hanya rel yang tersisa, titik merah tetap terlihat.",
+  "Panel sempit (di bawah 300 px) menyembunyikan kolom Chg lebih dulu."
  ]
 }

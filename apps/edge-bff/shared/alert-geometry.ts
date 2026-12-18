@@ -14,8 +14,9 @@
      the line through its third point parallel to it (upper, lower), by the same rule. A rectangle and a price range:
      their top and bottom, between their two bars, or beyond where the drawing is extended (style.extendLeft/Right). A fib retracement: the price of a level
      (0 at the second point, 1 at the first, the library's own rule, reversed with style.reverse), from the later point
-     on. A long or short position: its target and stop from its entry bar on (style.profitLevel, style.stopLevel; the
-     library's defaults of 100 price steps when unset).
+     on. A long or short position: its target and stop from its entry bar to the box's right edge (its second point's
+     bar; UD348 C, the user 2026-12-18: "berhenti di ujung kanan, dan dialog menyebutkannya"), without a second point
+     from its entry bar on (style.profitLevel, style.stopLevel; the library's defaults of 100 price steps when unset).
    A value outside where the drawing is defined is NaN: no condition reads it. */
 
 export interface AlertPoint { time: unknown; price: number }
@@ -185,7 +186,8 @@ export function drawingSeries(d: AlertDrawing, keys: readonly string[], level?: 
     const profit = finite(s.profitLevel) ? s.profitLevel as number : span || PRICE_STEP * 100;
     const stop = finite(s.stopLevel) ? s.stopLevel as number : span || PRICE_STEP * 100;
     const from = at[0] ?? 0, target = nan(), stopAt = nan();
-    for (let i = Math.max(0, from); i < n; i++) { target[i] = entry + side * profit; stopAt[i] = entry - side * stop }
+    const to = pts[1] && at[1] !== null && at[1] !== undefined ? Math.max(at[1] as number, from) : n - 1;   // UD348 C: its right edge
+    for (let i = Math.max(0, from); i <= to && i < n; i++) { target[i] = entry + side * profit; stopAt[i] = entry - side * stop }
     return side > 0 ? { upper: target, lower: stopAt } : { upper: stopAt, lower: target };
   }
   return null;

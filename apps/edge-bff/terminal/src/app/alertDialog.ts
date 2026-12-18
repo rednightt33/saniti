@@ -22,7 +22,9 @@ export interface AlertSourceOption {
 }
 /** A drawing an alert reads (its set: chart, flow or pane_<pid>); subjects: the options its condition can read (ERRORS M845:
     a pane's lines for a drawing on that pane), every value option when not given */
-export interface AlertDrawingTarget { setId: string; drawingId: string; kind: string; name: string; now?: number | null; level?: number; subjects?: string[] }
+export interface AlertDrawingTarget { setId: string; drawingId: string; kind: string; name: string; now?: number | null; level?: number; subjects?: string[];
+  /** UD348 C: a long or short position's right edge in words ("Fri 26 Dec"): its alert reads the levels up to there */
+  ends?: string }
 export interface AlertDialogOpen {
   ticker: string; timeframe: AlertTimeframe; sources: AlertSourceOption[];
   source?: string;                       // the option the condition opens on (the legend menu's indicator)
@@ -231,6 +233,9 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       // ERRORS M843: the drawing's level now in the unit of the place it is drawn on (a price on the chart, the pane's unit)
       const unit = c.drawing.setId === 'chart' ? 'price' : src.unit, name = c.drawing.name.charAt(0).toUpperCase() + c.drawing.name.slice(1);
       out.push(fixedBox(`${name}${c.drawing.level !== undefined ? ` ${c.drawing.level}` : ''}`, typeof c.drawing.now === 'number' && Number.isFinite(c.drawing.now) ? `${c.drawing.setId === 'chart' ? 'now ' : ''}${valueWords(c.drawing.now, unit)}` : ''));
+      // UD348 C (the user 2026-12-18): a position's alert stops at the box's right edge, and the dialog says so
+      if (c.drawing.ends) { const n = document.createElement('div'); n.className = 'al-note'; n.innerHTML = `${INFO}<span></span>`;
+        (n.lastChild as HTMLElement).textContent = `Read up to the box's right edge, ${c.drawing.ends}; after it the alert stops. Move the edge to read longer.`; out.push(n) }
       return out;
     }
     if (src.kind === 'event') { out.push(fixedBox('Appears', '')); (out[out.length - 1] as HTMLElement).insertAdjacentHTML('afterbegin', OP_ICONS.signal); return out }

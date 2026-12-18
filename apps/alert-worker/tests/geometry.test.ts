@@ -88,6 +88,15 @@ test('a long position: target above, stop below, from its entry bar; a short pos
   near(short.lower!.slice(5) as unknown as number[], [920, 920, 920, 920, 920]);            // the target below
 });
 
+test('UD348 C: a position is read up to the box\'s right edge (its second point\'s bar), nothing after it', () => {
+  const box = drawingSeries({ type: 'long-position', points: [{ time: '2026-12-09', price: 1000 }, { time: '2026-12-15', price: 1080 }], style: { profitLevel: 80, stopLevel: 30 } }, DAYS)!;
+  near(box.upper!, [N, N, 1080, 1080, 1080, 1080, 1080, N, N, N]);
+  near(box.lower!, [N, N, 970, 970, 970, 970, 970, N, N, N]);
+  // a right edge drawn after the last bar: read to the last bar
+  const open = drawingSeries({ type: 'short-position', points: [{ time: '2026-12-16', price: 1000 }, { time: '2026-12-31', price: 920 }], style: { profitLevel: 80, stopLevel: 30 } }, DAYS)!;
+  near(open.lower!, [N, N, N, N, N, N, N, 920, 920, 920]);
+});
+
 test('drawings without an alert, and the ops each kind offers', () => {
   assert.equal(drawingSeries({ type: 'brush', points: [{ time: '2026-12-08', price: 1 }, { time: '2026-12-09', price: 2 }] }, DAYS), null);
   assert.deepEqual(opsOf('brush'), []);

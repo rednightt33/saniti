@@ -770,6 +770,26 @@ export function initDrawings(ctx: Ctx) {
     m.innerHTML = icon + '<span>' + label + '</span>' + (keys ? '<kbd>' + keys + '</kbd>' : '');
     m.onclick = () => { into.hidden = true; run() }; into.appendChild(m);
   }
+  /* the alert of a chosen drawing (one, that an alert can read): the target the dialog opens on; UD348 C: a position's
+     right edge in words, where its alert stops */
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const timeWords = (t: unknown) => {
+    const iso = typeof t === 'number' ? fromChart(t) : typeof t === 'string' ? t : typeof t === 'object' && t && 'year' in (t as any) ? `${(t as any).year}-${String((t as any).month).padStart(2, '0')}-${String((t as any).day).padStart(2, '0')}` : '';
+    const d = new Date(iso.slice(0, 10) + 'T00:00:00Z'); if (Number.isNaN(d.getTime())) return '';
+    const hm = iso.length > 10 ? iso.slice(11, 16) : ''; return `${WD[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]}${hm && hm !== '00:00' ? ` ${hm}` : ''}`;
+  };
+  function targetOf(c: { o: { set: string }; d: any }) {
+    const d = c.d;
+    if(!ctx.alerts || drawLocked || !drawingOps(d.kind).length) return null;
+    const ends = (d.kind === 'long-position' || d.kind === 'short-position') && d.points?.[1] ? timeWords(d.points[1].time) : '';
+    return { setId:c.o.set, drawingId:d.id, kind:d.kind, name:DRAWING_NAMES[d.kind] ?? 'drawing',
+      now:valueNow(d, d.kind === 'fib-retracement' ? 0.618 : undefined), ...(d.kind === 'fib-retracement' ? { level:0.618 } : {}), ...(ends ? { ends } : {}) };
+  }
+  ctx.alertTarget = () => {
+    const owners = [{ m:dm, set:'chart' }, ...[...paneHosts.values()].map((h: any) => ({ m:h.m, set:`pane_${h.inst.pid}` }))];
+    const chosen = owners.flatMap(o => o.m.selection().map((id: string) => ({ o, d:o.m.get(id) }))).filter(c => c.d);
+    return chosen.length === 1 ? targetOf(chosen[0]) : null;
+  };
   function openCtx(x: number, y: number) {
     /* the drawings chosen on the price chart and (ERRORS M845) on the indicators' panes, each with the set it is kept in */
     const owners = [{ m:dm, set:'chart' }, ...[...paneHosts.values()].map((h: any) => ({ m:h.m, set:`pane_${h.inst.pid}` }))];
@@ -778,11 +798,10 @@ export function initDrawings(ctx: Ctx) {
     menuEl.innerHTML = '';
     // EXEC-TERMINAL-ALERTS A6 (ALERTS_MOCKUP box 1): one drawing chosen that an alert can read: its alert first; a line on an
     // indicator's pane reads that pane (ERRORS M845, ALERTS_MOCKUP box 5)
-    const one = sel === 1 ? chosen[0] : null;
-    if(one && ctx.alerts && drawingOps(one.d.kind).length && !drawLocked) {
-      const d = one.d, name = DRAWING_NAMES[d.kind] ?? 'drawing';
-      ctxItem(iconAlarm, `Add alert on ${name}…`, '', true, () => ctx.alerts!.open(undefined, { setId:one.o.set, drawingId:d.id, kind:d.kind, name,
-        now:valueNow(d, d.kind === 'fib-retracement' ? 0.618 : undefined), ...(d.kind === 'fib-retracement' ? { level:0.618 } : {}) }));
+    const one = sel === 1 ? chosen[0] : null, target = one ? targetOf(one) : null;
+    if(target) {
+      // UD349 A: Alt+A opens this alert while the drawing is chosen (alerts.ts), so the item shows the key (ALERTS_MOCKUP box 1)
+      ctxItem(iconAlarm, `Add alert on ${target.name}…`, 'Alt + A', true, () => ctx.alerts!.open(undefined, target));
       menuEl.appendChild(Object.assign(document.createElement('i'), { className:'dr-msep' }));
     }
     ctxItem(iconReset, 'Reset chart view', 'Alt + R', true, resetView);

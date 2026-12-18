@@ -88,7 +88,8 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
     // ERRORS I-08: the key's place (KeyA), as every other Alt shortcut: Option+A on a Mac types "å"
     if (!e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyA' || (e.target as HTMLElement)?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
     if (document.querySelector('.idlg-back:not([hidden]), .lay-back')) return;
-    e.preventDefault(); open();
+    // UD349 A (the user 2026-12-18): with one drawing chosen that an alert can read, Alt+A opens that drawing's alert
+    e.preventDefault(); const t = ctx.alertTarget?.(); if (t) open(undefined, t); else open();
   });
   ctx.Ind.addAlert = (key?: string) => open(key);
   // ERRORS I-03: the indicators ask how many alerts read the lines drawn on a pane before it goes (its drawings go with it)

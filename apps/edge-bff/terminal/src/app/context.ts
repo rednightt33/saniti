@@ -284,6 +284,7 @@ export interface Ctx {
   homeView?: { span: number; end: number } | null;
   /** EXEC-TERMINAL-ALERTS A6 (live): the alert dialog's ways in and the account's alerts of the ticker (app/alerts.ts) */
   alerts?: import('./alerts').AlertsSurface;
+  alertTarget?: () => import('./alertDialog').AlertDrawingTarget | null;   // UD349 A: the one drawing chosen an alert can read
 }
 
 export interface BrokerShared {

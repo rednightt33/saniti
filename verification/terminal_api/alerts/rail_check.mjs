@@ -89,10 +89,12 @@ try {
     await page.click('#rpRail [data-view="watchlist"]'); await page.waitForTimeout(800);
     const wl = await page.evaluate(() => ({ view: document.getElementById('brokerPanel').dataset.view, rows: [...document.querySelectorAll('#wlView tbody tr')].map(tr => tr.dataset.t), on: document.querySelector('#wlView tr.on')?.dataset.t, w: Math.round(document.getElementById('wlView').getBoundingClientRect().width) }));
     check(`${width}: the Watchlist panel opens from its icon with the list's rows, the chart's ticker marked`, wl.view === 'watchlist' && wl.rows.length === 3 && wl.on === 'BBRI' && wl.w >= 240, wl);
-    const wlLook = await page.evaluate(() => { const sel = document.querySelector('#wlView .rl-sel'), foot = document.querySelector('#wlView .rl-foot span'), cs = sel && getComputedStyle(sel);
+    /* ERRORS M918 (TERMINAL_RIGHT_PANELS_MOCKUP section 2): "List Banks ▾" a 28 px field of 12 px words, the foot one line
+       with the live quotes' delay and time, then the Watchlist page's link */
+    const wlLook = await page.evaluate(() => { const sel = document.querySelector('#wlView .rl-ssel'), foot = document.querySelector('#wlView .rl-foot .rl-fw'), cs = sel && getComputedStyle(sel);
       const g = document.createRange(); if (foot) g.selectNodeContents(foot); const tops = foot ? new Set([...g.getClientRects()].filter(q => q.width > 0).map(q => Math.round(q.top))).size : 0;
-      return { sub: document.querySelector('#wlView .rl-sub').textContent, selH: cs && Math.round(parseFloat(cs.height)), selFont: cs && cs.fontSize, footLines: tops, foot: foot?.textContent } });
-    check(`${width}: the list's count against the plan's limit in the title, the Terminal's select, the foot on one line with the live quotes' delay and time`, wlLook.sub === 'Banks · 3 of 50 stocks' && wlLook.selH === 28 && wlLook.selFont === '12px' && wlLook.footLines === 1 && /^Delayed 10 min · updated 14:35 WIB$/.test(wlLook.foot), wlLook);
+      return { sub: document.querySelector('#wlView .rl-sub').textContent, selH: cs && Math.round(parseFloat(cs.height)), selFont: cs && cs.fontSize, footLines: tops, foot: foot?.textContent, link: document.querySelector('#wlView .rl-foot a')?.textContent, field: sel?.textContent } });
+    check(`${width}: the list's count in the title, "List Banks ▾" a 28 px field, the foot on one line with the live quotes' delay and time and the Watchlist page's link (M918)`, wlLook.sub === 'Banks · 3 stocks' && wlLook.field === 'ListBanks' && wlLook.link === 'Watchlist page' && wlLook.selH === 28 && wlLook.selFont === '12px' && wlLook.footLines === 1 && /^Delayed 10 min · updated 14:35 WIB$/.test(wlLook.foot), wlLook);
     /* A7: a quote over the published close (BBRI 4,250, +50 against 16 Dec's 4,200), the published close where there is none
        (BBCA); the user 2026-12-17 ("ini perlu ada company logo disampingnya"): each symbol with its logo or monogram, in the
        middle of the symbol's line */
@@ -100,11 +102,11 @@ try {
       const mid = (e) => { const q = e.getBoundingClientRect(); return q.top + q.height / 2 };
       return { t: tr.dataset.t, last: tds[1].textContent, chg: tds[2].textContent, logo: !!lg, dy: lg && b ? +(mid(lg) - mid(b)).toFixed(1) : null, oneLine: tds[0].getBoundingClientRect().height < 34 } }));
     const bbri = rowsNow.find(r => r.t === 'BBRI'), bbca = rowsNow.find(r => r.t === 'BBCA');
-    check(`${width}: a live quote over the published close and its change against the session it links to; the published close where there is no quote`, bbri?.last === '4,250' && bbri?.chg === '+50' && bbca?.last === '9,800' && bbca?.chg === '−49', rowsNow);
+    check(`${width}: a live quote over the published close and its change against the session it links to; the published close where there is no quote`, bbri?.last === '4,250' && bbri?.chg === '50' && bbca?.last === '9,800' && bbca?.chg === '−49', rowsNow);
     check(`${width}: every symbol with its company logo (or monogram) beside it, in the middle of its line, the cell one line`, rowsNow.length === 3 && rowsNow.every(r => r.logo && r.dy !== null && Math.abs(r.dy) <= 1 && r.oneLine), rowsNow);
     await page.screenshot({ path: join(OUT, `rail_${width}_watchlist.png`) });
     await page.click('#rpRail [data-view="alerts"]'); await page.waitForTimeout(800);
-    const al = await page.evaluate(() => ({ items: document.querySelectorAll('#alView .al-item').length, sub: document.querySelector('#alView .rl-sub').textContent }));
+    const al = await page.evaluate(() => ({ items: document.querySelectorAll('#alView .al-row').length, sub: document.querySelector('#alView .rl-sub').textContent }));
     check(`${width}: the Alerts panel lists the account's alerts`, al.items === 1 && /1 alert/.test(al.sub), al);
     await page.screenshot({ path: join(OUT, `rail_${width}_alerts.png`) });
     await page.click('#rpRail [data-view="alerts"]'); await page.waitForTimeout(500);
@@ -191,12 +193,20 @@ try {
     const mx = cv.x + cv.w * 0.55, my = cv.y + cv.h * 0.275;
     await page.mouse.move(mx - 20, my + 3); await page.mouse.move(mx, my); await page.waitForTimeout(200); await page.mouse.click(mx, my, { button: 'right' }); await page.waitForTimeout(400);
     const items = await page.evaluate(() => [...document.querySelectorAll('.dr-menu.ctx:not([hidden]) .dr-mi span')].map(e => e.textContent));
+    const altKey = await page.evaluate(() => document.querySelector('.dr-menu.ctx:not([hidden]) .dr-mi kbd')?.textContent ?? null);
+    check('UD349 A: the line\'s alert item shows its key "Alt + A"', altKey === 'Alt + A', altKey);
     check('fixes: a right-click on a line not chosen before offers its alert first (M846)', items[0] === 'Add alert on trend line…' && items.includes('Remove 1 drawing'), items);
     await page.locator('.dr-menu.ctx:not([hidden]) .dr-mi', { hasText: 'Add alert' }).first().click(); await page.waitForTimeout(500);
     const drw = await state();
     check('fixes: the drawing\'s dialog: Condition (Price, Close) then Operator, its level in the price\'s format (M842, M843)',
       !!drw && drw.labels[0] === 'Condition' && drw.grp === 'Price' && drw.out === 'Close' && drw.op === 'Crossing' && /^Trend line · now \d{1,3}(,\d{3})*$/.test(drw.fixed ?? ''), drw);
     await page.click('.al-dlg [data-act="ok"]'); await page.waitForTimeout(800);          // created: the chart's mark (L8 below)
+    // UD349 A (the user 2026-12-18): with the line chosen, Alt+A opens the alert on that line, not the chart's
+    await page.mouse.move(mx - 20, my + 3); await page.mouse.move(mx, my); await page.waitForTimeout(150); await page.mouse.click(mx, my); await page.waitForTimeout(300);
+    await page.keyboard.press('Alt+KeyA'); await page.waitForTimeout(500);
+    const altDlg = await state();
+    check('UD349 A: Alt+A with the line chosen opens the alert on that line', !!altDlg && /^Trend line · /.test(altDlg.fixed ?? ''), altDlg);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300); await page.mouse.click(5, 450); await page.waitForTimeout(300);
     const fp = await page.evaluate(() => { const r = [...document.querySelectorAll('.ind-row')].find(e => /Institutional/.test(e.textContent))?.getBoundingClientRect(); return r ? { x: r.x, y: r.y } : null });
     if (!fp) check('fixes: the FL34 pane is drawn', false, fp);
     else {

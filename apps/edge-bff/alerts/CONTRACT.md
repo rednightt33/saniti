@@ -151,7 +151,9 @@ One pure module, used by the worker (the firing) and the Terminal (the dialog's 
 - A parallel channel: its two lines (upper, lower) by the same rule; a rectangle and a price range: their top and bottom,
   only between their two times unless extended.
 - A fib retracement: the price of the chosen level between its two points.
-- A long position: its target and stop prices from the bar of its entry point.
+- A long position: its target and stop prices from the bar of its entry point to the bar of its second point (the box's
+  right edge; UD348 C, the user 2026-12-18), NaN after it; without a second point, on to the last bar. The dialog says the
+  edge's date ("Read up to the box's right edge, Fri 26 Dec").
 
 ## 4. Tables (migrations under `database/migrations/`, expand-only)
 

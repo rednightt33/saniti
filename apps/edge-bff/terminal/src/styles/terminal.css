@@ -2574,3 +2574,104 @@ a.rl-act{display:inline-grid;place-items:center;color:var(--text-2)}
 /* box 7: a placeholder's example on one line, cut with "…" ("BBCA trend …"), its name never broken */
 .al-addph .al-phopt > span:first-child{white-space:nowrap}
 .al-addph .al-phx{min-width:0;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ERRORS M918 (TERMINAL_RIGHT_PANELS_MOCKUP.html sections 2 and 3, the user's "Jalankan semuanya" 2026-12-18): the right
+   panels as the agreed mockup draws them: a head of +, ⋯ and » (16 px icons), a control row of 28 px fields ("List
+   Mining ▾" with its kind in grey, "Show All ▾", a search), menus of 34 px items with a grey value at the right, the
+   table's selected row marked by a 3 px ink bar, a corporate action's orange dot and the Radar's black chips, the
+   alerts' rows (name and date, then the ticker's logo, interval, coloured status and what it reads, icon actions on
+   hover), the Log's rows (blue unread dot, message, channels), and a foot with the page's link */
+.rl-act svg.rl-ic{width:16px;height:16px}
+.rl-head .rl-fold svg{width:16px;height:16px}
+.rl-ctl{padding:8px 12px;gap:6px}
+.rl-ctl[hidden],.rl-foot[hidden]{display:none}
+.rl-ssel{display:inline-flex;align-items:center;gap:6px;height:28px;max-width:100%;min-width:0;padding:0 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);font:500 12px var(--sans);color:var(--text);white-space:nowrap;cursor:pointer}
+.rl-ssel .k{color:var(--text-3);font-weight:400}
+.rl-ssel .v{overflow:hidden;text-overflow:ellipsis}
+.rl-ssel svg{flex:none;color:var(--text-2)}
+.rl-ssel:hover{background:var(--hover)}
+.rl-ssel.on,.rl-ssel[aria-expanded="true"]{border-color:transparent;box-shadow:var(--sel-shadow);background:var(--surface)}
+.rl-ssel.rl-right{margin-left:auto;flex:none}
+.rl-sinp{flex:1;min-width:0;display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;box-sizing:border-box;border:1px solid var(--border);border-radius:6px;color:var(--text-3);font-size:12px;background:var(--surface)}
+.rl-sinp svg{flex:none}
+.rl-sinp input{flex:1;min-width:0;height:100%;border:0;outline:none;background:none;font:400 12px var(--sans);color:var(--text);padding:0}
+.rl-sinp input::placeholder{color:var(--text-3)}
+.rl-sinp input::-webkit-search-cancel-button{display:none}
+.rl-sinp:focus-within,.rl-sinp.open{border-color:transparent;box-shadow:var(--sel-shadow);color:var(--text)}
+.rl-btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:1px solid var(--border-2);border-radius:8px;background:var(--surface);font:600 12.5px var(--sans);color:var(--text);white-space:nowrap}
+.rl-btn.sm{height:28px;font-size:12px;flex:none}
+.rl-btn:hover{background:var(--hover)}
+.rl-btn:disabled{color:var(--text-3);cursor:default;background:var(--surface)}
+.rl-btn svg{width:13px;height:13px}
+.rl-menu{position:fixed;z-index:70;left:0;top:0;width:236px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:6px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);display:flex;flex-direction:column;gap:2px;overflow:auto}
+.rl-menu.rl-inline{position:static;width:auto;margin:4px 12px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.rl-mi{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;padding:0 8px;border:0;border-radius:6px;background:none;font:500 13px var(--sans);color:var(--text);text-align:left;white-space:nowrap;cursor:pointer}
+.rl-mi:hover,.rl-mi.hov,.rl-mi:focus-visible{background:var(--hover)}
+.rl-mi.on{background:#171717;color:#fff}
+.rl-mi.on .rl-mm{color:#cfcfcf}
+.rl-mi.danger{color:var(--red,#df454a)}
+.rl-mi svg{flex:none;width:16px;height:16px}
+.rl-mi .rl-mt{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rl-mm{margin-left:auto;padding-left:12px;color:var(--text-3);font-size:12px;font-weight:400;overflow:hidden;text-overflow:ellipsis}
+.rl-msep{height:1px;margin:4px 2px;background:var(--border)}
+.rl-mhead{padding:6px 8px 3px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-3)}
+.rl-mhead.rl-mnote{text-transform:none;letter-spacing:0;font-weight:400;font-size:12px}
+.rl-mhead.rl-mnote b{color:var(--text);font-weight:600}
+.rl-tbl th{height:28px;padding:0 12px 0 0;font-size:11px}
+.rl-tbl th:first-child,.rl-tbl td:first-child{padding-left:12px}
+.rl-tbl td{padding:0 12px 0 0;border-bottom:0}
+.rl-tbl th.num button,.rl-tbl th button{white-space:nowrap}
+.rl-tbl th .arr{margin-left:3px;font-size:9px}
+.rl-tbl tbody tr:hover td{background:var(--bg)}
+.rl-tbl tbody tr.on{box-shadow:none}
+.rl-tbl tbody tr.on td{background:var(--sel)}
+.rl-tbl tbody tr.on td:first-child{box-shadow:inset 3px 0 0 var(--text)}
+.rl-tbl .rl-symw{gap:7px}
+.rl-flag{display:inline-block;width:6px;height:6px;margin-left:4px;border-radius:50%;background:#f5a623;vertical-align:middle}
+.rl-rdr{display:inline-grid;place-items:center;height:15px;padding:0 4px;margin-left:4px;border-radius:4px;background:#171717;color:#fff;font-size:9px;font-weight:700}
+.rl-empty.c{padding:28px 18px;text-align:center}
+.rl-empty.c b{display:block;margin-bottom:4px;color:var(--text);font-size:13px;font-weight:600}
+.rl-empty .rl-btn{margin-top:10px}
+.rl-foot{padding:8px 12px;justify-content:flex-start}
+.rl-foot .rl-fw{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rl-foot a{margin-left:auto;display:inline-flex;align-items:center;gap:4px;color:var(--text);font-weight:500;flex:none}
+.rl-foot a svg{width:13px;height:13px}
+.rl-dot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--up)}
+.rl-dot.off{background:var(--text-3)}
+.rl-tabs button{display:inline-flex;align-items:center;gap:6px}
+.rl-tabs .al-n{margin-left:0}
+.rl-tabs .al-unread:not(:empty){display:inline-grid;place-items:center;min-width:16px;height:16px;margin-left:0;padding:0 4px;box-sizing:border-box;border-radius:8px;font-size:10px;font-weight:700}
+.al-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:9px 12px;border-bottom:1px solid var(--border);cursor:pointer}
+.al-row:hover,.al-row:focus-within{background:var(--bg)}
+.al-row .nm{font-size:12.5px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.al-row.off .nm{color:var(--text-2);font-weight:500}
+.al-row .when{grid-row:1;grid-column:2;font-size:11px;color:var(--text-3);white-space:nowrap;text-align:right}
+.al-row .meta{grid-column:1;display:flex;align-items:center;gap:6px;min-width:0;font-size:11.5px;color:var(--text-3);white-space:nowrap;overflow:hidden}
+.al-row .meta b{font-weight:600;color:var(--text)}
+.al-row .meta .tk-sm{margin:0}
+.al-row .meta svg{flex:none;width:13px;height:13px;color:var(--text-3)}
+.al-row .sp{flex:none;width:3px;height:3px;border-radius:50%;background:var(--border-2)}
+.al-row .st{font-weight:500}
+.al-row .st.on{color:var(--green,var(--up))}.al-row .st.trig{color:var(--amber,#b26a00)}.al-row .st.stop{color:var(--red,#df454a)}.al-row .st.pause{color:var(--text-3)}
+.al-row .acts{grid-row:2;grid-column:2;display:flex;gap:1px;visibility:hidden}
+.al-row:hover .acts,.al-row:focus-within .acts{visibility:visible}
+.al-row .acts button{display:grid;place-items:center;width:24px;height:22px;padding:0;border:0;border-radius:5px;background:none;color:var(--text-2)}
+.al-row .acts button:hover{background:#e9e9e9;color:var(--text)}
+.lg-row{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:2px 10px;padding:9px 12px;border-bottom:1px solid var(--border)}
+.lg-row .u{width:7px;height:7px;margin-top:6px;border-radius:50%;background:var(--accent,#0070f3)}
+.lg-row.read .u{background:transparent}
+.lg-row .nm{font-size:12.5px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lg-row.read .nm{font-weight:500;color:var(--text-2)}
+.lg-row .when{font-size:11px;color:var(--text-3);white-space:nowrap}
+.lg-row .msg{grid-column:2;font-size:11.5px;line-height:1.45;color:var(--text-2);font-variant-numeric:tabular-nums}
+.lg-row .via{grid-column:2;display:flex;gap:6px;color:var(--text-3)}
+.lg-row .via svg{width:13px;height:13px}
+.rl-sinp input:focus,.rl-sinp input:focus-visible{outline:none;box-shadow:none}   /* the field's own state shows the focus (rule 8) */
+.rl-faded{opacity:.35;pointer-events:none}
+/* section 4: a narrow panel drops the Chg column first, never cuts a figure */
+#wlView{container-type:inline-size}
+@container (max-width:300px){ #wlView .rl-tbl th:nth-child(3),#wlView .rl-tbl td:nth-child(3){display:none} }
+/* UD349 A (ALERTS_MOCKUP box 1): the chart menu as wide as its longest item with its key ("Add alert on trend line…
+   Alt + A" on one line), never narrower than before; its words and keys do not wrap */
+.dr-menu.ctx{width:auto;min-width:256px;max-width:calc(100% - 8px)}
+.dr-menu.ctx .dr-mi > span,.dr-mi kbd{white-space:nowrap}
+.dr-menu.ctx .dr-mi kbd{padding-left:16px}
