@@ -26,7 +26,7 @@ export function evaluate(a: HeldAlert, f: Frame, state: AlertState | null, limit
   for (let i = 0; i < n; i++) signal[i] = +reads.every(r => r.signal[i] === 1);
   const first = reads[0], C = c.bars.C;
   const values = (i: number): Values => ({ close: r12(C[i]), value: first ? at(first.value, i) : null, target: first ? at(first.target, i) : null, time: f.keys[i] });
-  return { e: { keys: f.keys, closeMs: f.closeMs, signal, values, dataDays: a.reads_flow ? dataDaysOf(c) : null }, prev: Object.keys(prev).length ? prev : undefined };
+  return { e: { keys: f.keys, closeMs: f.closeMs, signal, values, dataDays: a.reads_flow ? dataDaysOf(c) : null, intraday: a.reads_flow && a.reads_bars }, prev: Object.keys(prev).length ? prev : undefined };
 }
 
 /** One reading's report. `read`: the alerts whose conditions were computed again (a stamp or a definition they had not
@@ -52,12 +52,14 @@ export class Evaluator {
     const now = this.o.now ?? Date.now, t0 = now(), log = this.o.log ?? (() => {});
     const report: CycleReport = { alerts: 0, pairs: 0, read: 0, firings: 0, failed: 0, ms: 0 };
     try {
-      const groups = new Map<string, { ticker: string; timeframe: string; flow: boolean; items: [Site, HeldAlert][] }>();
+      const groups = new Map<string, { ticker: string; timeframe: string; flow: boolean; mixed: boolean; items: [Site, HeldAlert][] }>();
       for (const site of SITES) for (const a of this.sites.alerts(site)) {
         if (a.error) continue;
-        const k = `${a.ticker}|${a.timeframe}|${a.reads_flow}`;
+        // a frame per (ticker, timeframe, what its alerts read): the bars with the live bar; the broker data without it; both,
+        // the live bar against the latest published Flow values (market.ts buildFrame `mixed`)
+        const mixed = a.reads_flow && a.reads_bars, k = `${a.ticker}|${a.timeframe}|${a.reads_flow}|${mixed}`;
         let g = groups.get(k);
-        if (!g) groups.set(k, g = { ticker: a.ticker, timeframe: a.timeframe, flow: a.reads_flow, items: [] });
+        if (!g) groups.set(k, g = { ticker: a.ticker, timeframe: a.timeframe, flow: a.reads_flow, mixed, items: [] });
         g.items.push([site, a]);
         report.alerts++;
       }
@@ -68,7 +70,7 @@ export class Evaluator {
           const g = list[next++];
           report.pairs++;
           let f: Frame | null;
-          try { f = await buildFrame(g.ticker, g.timeframe, g.flow, this.src, this.live, now(), once) }
+          try { f = await buildFrame(g.ticker, g.timeframe, g.flow, this.src, this.live, now(), once, g.mixed) }
           catch (e) { report.failed++; log('warn', 'alert_frame_failed', { ticker: g.ticker, timeframe: g.timeframe, error: (e as Error).name, message: (e as Error).message }); continue }
           if (!f) continue;
           for (const [site, a] of g.items) {

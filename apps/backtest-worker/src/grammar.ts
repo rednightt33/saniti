@@ -265,7 +265,7 @@ function tickerFlow(c: Calc, traded = false): TickerFlow | undefined {
       set(k, out!);
       return memo.get(k);
     };
-    f = { first, last, rows: () => cols, classification: b.classification, memo: { get: k => memo.get(k) ?? members(k), set },
+    f = { first, last, rows: () => cols, classification: b.classification, memo: { get: k => memo.get(k) ?? members(k), set }, ...(c.meta.carryFlow ? { carry: true } : {}),
       meter: { context: <T>(build: () => T): T => { const x = build(); ctx = x as unknown as FlowContext; return x } } };
     map.set(c, f);
   }

@@ -55,6 +55,11 @@ export interface CalcMeta {
   /** EXEC-ALPHA-SMI-MTF: a daily run's other timeframes of the ticker, for the formulas that read them only (Calc
       withFrames); `frames` stays the intraday run's mark */
   readFrames?: Frames;
+  /** EXEC-ALERT-LINE-GAP decision 6 (the user 2026-12-18): the alert worker's reading of a live bar against a Flow line.
+      Set only by the alert worker on a frame of an alert that reads the bars and the broker data: a Flow value series
+      carries its last value in the broker data's window onto the bars after the window (the latest published value, as
+      the chart shows it while the day's broker data is not out). Never set by the Screener or the Backtest. */
+  carryFlow?: boolean;
 }
 /** What the grammar noted while it read the ticker's broker data (EXEC-BACKTEST-REVAMP P3; the engine turns it into the
     run's FLOW_* warnings for the period and the trades' flags): the most sessions a Flow series read before its bar

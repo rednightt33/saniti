@@ -129,3 +129,25 @@ test('a weekly bar closes at its last weekday\'s close; a holiday Friday closes 
   const monday = Date.parse('2026-12-21T00:00:00+07:00');
   assert.equal(periodRows(holiday as never, '1W', monday + 60_000).closeMs.at(-1), monday);
 });
+
+/* EXEC-ALERT-LINE-GAP decisions 6 and 7 (the user 2026-12-18): an alert that reads the bars and the broker data is read on
+   the live bar (against the latest published Flow values) and again on each new broker data date; a candle that fired
+   during the day does not fire again when its broker data is out; one that did not, fires then with its data date. */
+test('an alert on the bars and the broker data: the live bar fires; the day\'s data re-reads it without a second firing', () => {
+  const mixed = (sig: number[], closes: (number | null)[], data: number[]): Evaluated => ({ ...bars(sig, closes, data), intraday: true });
+  // the first reading: the live bar (index 2) holds against the carried line; the data dates up to index 1 mark `day`
+  let r = run('bar', mixed([0, 0, 1], [T0 - 10 * min, T0 - 5 * min, null], [1, 1, 0]), null, T0);
+  assert.deepEqual(r.firings.map(f => [f.bar_time, f.data_date]), [[bars([0, 0, 0], [0, 0, 0]).keys[2], undefined]]);
+  assert.equal(r.state.day, bars([0, 0, 0], [0, 0, 0]).keys[1]);
+  // the day's broker data out: the candle (now closed, index 2) holds on its own data too: no second firing
+  r = run('bar', mixed([0, 0, 1], [T0 - 10 * min, T0 - 5 * min, T0 + min], [1, 1, 1]), r.state, T0 + 2 * min);
+  assert.equal(r.firings.length, 0, 'decision 7: once per candle');
+  assert.equal(r.state.day, bars([0, 0, 0], [0, 0, 0]).keys[2]);
+  // the next candle did not hold during the day (against yesterday's line) but holds on its own day's data: it fires then
+  r = run('bar', mixed([0, 0, 0, 0], [T0 - 10 * min, T0 - 5 * min, T0 + min, T0 + 6 * min], [1, 1, 1, 0]), r.state, T0 + 7 * min);
+  assert.equal(r.firings.length, 0);
+  r = run('bar', mixed([0, 0, 0, 1], [T0 - 10 * min, T0 - 5 * min, T0 + min, T0 + 6 * min], [1, 1, 1, 1]), r.state, T0 + 8 * min);
+  assert.deepEqual(r.firings.map(f => f.data_date), [bars([0, 0, 0, 0], [0, 0, 0, 0]).keys[3]]);
+  // a Flow-only alert (no intraday) is still read at its data dates only: the live bar fires nothing
+  assert.equal(run('bar', bars([0, 0, 1], [T0 - 10 * min, T0 - 5 * min, null], [1, 1, 0]), null, T0).firings.length, 0);
+});

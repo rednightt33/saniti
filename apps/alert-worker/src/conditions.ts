@@ -66,7 +66,31 @@ export interface TestCondition { kind: 'test'; test: Test }
 export interface DrawingRef { set_id: string; drawing_id: string; level?: number }
 export interface DrawingCondition { kind: 'drawing'; subject: Record<string, unknown>; op: string; drawing: DrawingRef; geometry?: AlertDrawing | null }
 export type AlertCondition = TestCondition | DrawingCondition;
-export interface Checked { reads_flow: boolean; conditions: AlertCondition[] }
+/** reads_flow: a condition reads broker data (a Flow series); reads_bars: one reads the ticker's own bars (a price, an
+    indicator, a pattern, a transform of one, a drawing's price subject). An alert that reads both is read on the live bar
+    against the latest published Flow values and again when the day's broker data is out (EXEC-ALERT-LINE-GAP decisions 6
+    and 7; engine.ts); one that reads broker data only, at its data dates. */
+export interface Checked { reads_flow: boolean; reads_bars: boolean; conditions: AlertCondition[] }
+/** Whether a checked reference tree names the ticker's own bars: a price, an indicator or a pattern anywhere in it (a
+    Flow series reads broker data; a transform reads its operands). */
+export function readsBars(x: unknown): boolean {
+  if (Array.isArray(x)) return x.some(readsBars);
+  if (!isObj(x)) return false;
+  if (x.kind === 'price' || x.kind === 'indicator' || x.kind === 'pattern') return true;
+  if (x.kind === 'flow') return false;
+  return Object.values(x).some(readsBars);
+}
+/** Whether a checked test reads the ticker's own bars, from the grammar's own account of what each series reads (a
+    resolved series' `inputs`: a transform that reads the close itself, as a distance from a line does, counts though it
+    names no price); a test the binding does not take here (a point-in-time Flow version) by its references. */
+function testReadsBars(test: unknown, limits: GrammarLimits): boolean {
+  if (readsBars(test)) return true;
+  if (hasD(test)) return false;
+  try {
+    const b = bindCondition({ id: 'bars', enabled: true, test } as unknown as ConditionDef, 'bars', { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, oneStock: true });
+    return b.series.some(r => (r.inputs ?? []).length > 0);
+  } catch { return false }
+}
 
 /** A grammar refusal (the Backtest's ValidationError or the Screener's ScreenerError) as an AlertError, with `rename`
     applied to its field and words (a channel checked as its sides names the channel's own fields). */
@@ -193,17 +217,19 @@ export function appearsOf(t: unknown): unknown {
 export function checkConditions(conditions: unknown, limits: GrammarLimits = GRAMMAR_DEFAULTS): Checked {
   if (!Array.isArray(conditions) || conditions.length < 1 || conditions.length > MAX_CONDITIONS)
     bad('conditions', `conditions is a list of 1 to ${MAX_CONDITIONS} conditions, all read on the same bar.`);
-  let flow = false;
+  let flow = false, bars = false;
   const out = (conditions as unknown[]).map((c, k): AlertCondition => {
     const field = `conditions[${k}]`;
     if (!isObj(c) || (c.kind !== 'test' && c.kind !== 'drawing')) return bad(`${field}.kind`, `${field} is {"kind": "test", "test": {...}} or {"kind": "drawing", "subject": ..., "op": ..., "drawing": {...}}.`);
     if (c.kind === 'test') {
       const test = checkAlertTest(appearsOf(c.test), field, limits);
       flow ||= flowRefs(test, `${field}.test`).length > 0;
+      bars ||= testReadsBars(test, limits);
       return { kind: 'test', test };
     }
     const subject = checkSubject(c.subject, `${field}.subject`, limits);
     flow ||= flowRefs(subject, `${field}.subject`).length > 0;
+    bars ||= testReadsBars({ kind: 'state', lhs: subject, op: 'gt', rhs: { value: 0 } }, limits);
     const d = c.drawing as Record<string, unknown> | undefined;
     if (!isObj(d) || typeof d.set_id !== 'string' || typeof d.drawing_id !== 'string')
       bad(`${field}.drawing`, `${field}.drawing is {"set_id": "chart" | "flow" | "pane_<16 hex>", "drawing_id": "...", "level"?: number}.`);
@@ -217,7 +243,7 @@ export function checkConditions(conditions: unknown, limits: GrammarLimits = GRA
     const drawing: DrawingRef = { set_id: d!.set_id as string, drawing_id: d!.drawing_id as string, ...(typeof d!.level === 'number' ? { level: d!.level as number } : {}) };
     return { kind: 'drawing', subject, op: String(c.op), drawing };
   });
-  return { reads_flow: flow, conditions: out };
+  return { reads_flow: flow, reads_bars: bars, conditions: out };
 }
 
 /* ---- reading on every bar -------------------------------------------------------------------------------------------- */

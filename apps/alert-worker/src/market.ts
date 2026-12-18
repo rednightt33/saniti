@@ -143,10 +143,12 @@ const barsOf = (r: Rows): Bars => ({ O: r.O, H: r.H, L: r.L, C: r.C, V: r.V as n
     cycle (IHSG's bars, read once for every pair of the cycle rather than once per pair). The Calc is built only when an
     alert of the frame is read again (a stamp it has not read), so a reading where nothing changed costs no Calc.
     A Flow alert (reads_flow) is read at its broker data dates only (engine.ts), so its frame takes no live bar: its stamp,
-    and the reading kept with it, hold through the session until the published files change (EXEC-ALERT-LINE-GAP L2). */
+    and the reading kept with it, hold through the session until the published files change (EXEC-ALERT-LINE-GAP L2).
+    `mixed` (an alert that reads the bars and the broker data, EXEC-ALERT-LINE-GAP decision 6): the frame takes the live bar
+    and its Flow series carry the latest published value onto the bars after the broker data (CalcMeta.carryFlow). */
 export async function buildFrame(ticker: string, timeframe: string, flow: boolean, src: HistorySource, live: LiveSource | null, now: number,
-  once: Map<string, Promise<unknown>> = new Map()): Promise<Frame | null> {
-  const base = isIntradayAlertTf(timeframe) ? timeframe : 'D', liveOf = flow ? null : live;
+  once: Map<string, Promise<unknown>> = new Map(), mixed = false): Promise<Frame | null> {
+  const base = isIntradayAlertTf(timeframe) ? timeframe : 'D', liveOf = flow && !mixed ? null : live;
   const own = await rows(ticker, base, flow, src, liveOf);
   if (!own) return null;
   let r = own.rows;
@@ -160,7 +162,7 @@ export async function buildFrame(ticker: string, timeframe: string, flow: boolea
   }
   const broker = flow && own.history.broker ? { broker: { columns: own.history.broker.columns, classification: await src.classification(), ...(own.history.broker.basis ? { basis: own.history.broker.basis } : {}) } } : {};
   let calc: Calc | undefined;
-  return { keys: r.dates, closeMs: r.closeMs, get calc() { return calc ??= new Calc(barsOf(r), undefined, { ticker, dates: r.dates, ...(index ? { index } : {}), ...broker }) },
+  return { keys: r.dates, closeMs: r.closeMs, get calc() { return calc ??= new Calc(barsOf(r), undefined, { ticker, dates: r.dates, ...(index ? { index } : {}), ...broker, ...(flow && mixed ? { carryFlow: true } : {}) }) },
     stamp: `${timeframe}:${r.stamp}`, live: r.live };
 }
 
