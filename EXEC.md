@@ -24578,6 +24578,15 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
           jam (Strict) begitu data berubah; Screen dijawab dari simpanan bila datanya terbaru, worker hanya memindai bila data
           baru belum dipindai, profil Loose pertama kali untuk data itu, atau mesin berubah; scan yang sedang berjalan dibagi
           oleh semua yang meminta; filter tidak pernah memindai ulang.
+      - Jawaban user 2026-12-18 (verbatim): CP67 "tetap pisah nggak apa-apa. Ganti confirmed dengan "In play""; CP68 A "Ok"
+        dan "No, terminal juga tetap hide it" (atas opsi B).
+        - CP67 diputuskan: tombol stage tetap terpisah (Active, Forming, Awaiting, In play, Closed); kata tahap "Confirmed" di
+          halaman Pattern Scan menjadi "In play" (tombol filter, kolom Stage tabel, tahap di bawah chart). Kartu pola I68 di
+          Terminal ("Breakout confirmed") tidak diubah karena tidak diminta.
+        - CP68 diputuskan: A, aturan di mesin: tight flag (bullish dan bearish) tidak dilaporkan pada timeframe di bawah 1 jam
+          (15m, 5m), berlaku di Pattern Scan, I68 Terminal, alert dan Backtest nanti; caranya diturunkan dari satu tabel tipe
+          ke timeframe minimum di profil mesin (bukan daftar per halaman), versi mesin naik (CP60: hasil lama dipindai ulang).
+        - Daftar bangun: PS-R1 sampai PS-R11 dan PS-D1, menunggu go user.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
