@@ -112,6 +112,16 @@ timeframes; the built page draws the same again. The ticker a page opens on come
 170-220 ms before the chart; on the code before, every case drew a part and then changed it (a visitor's panels open
 then gone, a kept ticker after MAPI, the timeframes D then D W M).
 
+**What the browser already knows is drawn with the first paint (ERRORS M1007, EXEC-REFINE-17DEC RF45, KS-33).** The parts of
+the live Terminal that depend on this browser's settings and not on the ticker's data are drawn by `main.ts` `chromeFirst` in
+the page's first script, before any read answers: no exchange label, the icon rail (`rail.ts` `railFirst`), the drawing tools'
+column (`drawings.ts` `drawBarFirst`), the Alert, arrangement, Layout (named from the open layout) and Full screen buttons, and
+the toolbar fitted with them; `paintRights` adds the Flow Timeline's fold (`data/flowFold.ts`, the panel's own rule) and the
+ticker's logo (the version this browser last drew, `ml.logo.seen`, else the logo's empty frame). Each module draws its part
+with one markup and its init in `start()` takes it over, so the first paint and the built page cannot differ. Measured on the
+beta (AALI D, 2026-12-19): before, these parts changed 2.1 s after the first paint, when the chart was drawn; after, only the
+chart area changes. Guard: `tests/test_rights_first_paint_browser.py` (`CHROME`).
+
 ## 3. Hints: how a read starts with its document
 
 A read whose address the server knows while it writes a document is named in that document as

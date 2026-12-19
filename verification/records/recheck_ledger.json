@@ -37134,11 +37134,13 @@
    "errors": [
     "M908"
    ],
-   "fix_commits": [],
-   "fix_note": "ERRORS M908 (open)",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
+   "fix_commits": [
+    "9d359818"
+   ],
+   "fix_note": "ERRORS M908 A-01: EXEC-ALERT-LAYOUTS L7: ParamOptions.oneStock and GrammarLimits.oneStock (alert-worker only) skip the Screener narrowing; seriesOfRef passes it to resolveSeries; KNOWN in dialog-contract.test.ts emptied",
+   "runs_on": "beta",
+   "author_test": "By its author only: conditions.test.ts \"L7\" (VWAP Session accepted, equal to F.vwap; the Screener binding still refuses); dialog-contract.test.ts; backtest-worker grammar, flow-grammar, pit, conditions-unchanged, version, hash-golden, lookahead 47 of 47; Screener core vitest; tripwire re-recorded",
+   "status": "waiting",
    "open_row": "",
    "recheck": [],
    "recheck_action": "The Screener's parameter narrowing (resolveScreenerParams) to offer a one-stock reading the base options (VWAP Session), with the look-ahead gate; then KNOWN in dialog-contract.test.ts emptied.",
@@ -37646,11 +37648,13 @@
    "errors": [
     "M914"
    ],
-   "fix_commits": [],
-   "fix_note": "ERRORS M914 (open)",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
+   "fix_commits": [
+    "9f841541"
+   ],
+   "fix_note": "ERRORS M914: the user's UD348 C (a position's alert reads up to the box's right edge), built in 9f841541",
+   "runs_on": "beta",
+   "author_test": "By its author only: alert-worker tests/geometry.test.ts \"UD348 C\"",
+   "status": "waiting",
    "open_row": "",
    "recheck": [],
    "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
@@ -41907,6 +41911,1527 @@
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M957; CI run 50353804472",
    "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M980",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Halaman: tombol terpilih di mode gelap (jendela kondisi Backtest)",
+   "run": "",
+   "finding_id": "M980",
+   "title": "A page rule outranked the system's dark selected-segment rule: the Backtest condition window's Entry / Exit invisible in dark",
+   "finding": "ERRORS M980 symptom: dark theme, the Backtest condition window: the selected Entry / Exit drawn #111 on a #232323 track; the page's #cw rules outrank the design system's dark rule.",
+   "errors": [
+    "M980"
+   ],
+   "fix_commits": [
+    "f397a553e"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "test_seg_selected_dark.py (4 of 6 red on the old code), seg_dark.mjs on 9 pages both themes, page style tests, Backtest 149, Watchlist 31, Overview 29 vitest",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Dark theme, every page and its windows and dialogs: every selected segment fills with the ink; the Backtest condition window's Entry / Exit with its count disc; light unchanged.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M980; verification/refine17/overdue4.md",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M972",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Corporate Actions: geser lebar kolom tidak patah-patah",
+   "run": "",
+   "finding_id": "M972",
+   "title": "Corporate Actions: a column border drag lagged (the whole table laid out several times per pointer move)",
+   "finding": "ERRORS M972 symptom: dragging a column border of the Events table moves in jerks (the user 2026-12-18: \"geser besarin/ kecilin kolom bit laggy\"); on the fixture with the CPU slowed 4 times a long task on every move, 53 ms of layout and style per move.",
+   "errors": [
+    "M972"
+   ],
+   "fix_commits": [
+    "96ba835ba"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "corp_actions look check 78/78 (M972 red on the old build), vitest 68, tsc",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta's Corporate Actions with all events shown, drag several column borders quickly and slowly at 1440 and 1152 px, light and dark (DevTools CPU throttling 4x as well): the column follows without jerks, the last position is kept on release, the rows end on a whole row after the drag, a double-click gives the default width back; look step M972.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M972",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf26",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: dialog setelan mengambang",
+   "run": "",
+   "finding_id": "RF26",
+   "title": "The indicator, compared-asset and alert dialogs float: no grey layer, dragged by the title, the chart usable behind",
+   "finding": "RF26 (UD483 A, the user 2026-12-18: \"ok\"): the three settings dialogs are floating windows: no grey layer, not aria-modal, dragged by the title and kept whole inside the window (also after a resize), the chart behind hovered, zoomed and dragged while one is open; Ok, Cancel, x and Esc as before; a click outside keeps each dialog's rule; one dialog of each kind; in a grid the pointer over chart 2's dialog reaches chart 2; the modal boxes (a name, a confirmation, Search markets, the Indicators menu) stay modal.",
+   "errors": [],
+   "fix_commits": [
+    "0291f3054",
+    "4e17716e2"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "terminal tests/data/float_dialog.test.ts, look_check11 RF26 steps, multichart_sync_check",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open each dialog on the Terminal (single chart and a 2x2 grid), drag it, hover and zoom the chart behind, resize the window, Ok / Cancel / Esc / a click outside; check the modal boxes are still modal.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/round4-t.md; EXEC.md RF26",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf27",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: rel kanan di Full screen dan panel diperbesar",
+   "run": "",
+   "finding_id": "RF27",
+   "title": "The right rail usable in Full screen and in the pane maximised by a double-click",
+   "finding": "RF27 (UD484 B, the user 2026-12-18: \"ini kondisi full screen benar, tapi termasuk juga kondisi full screen as a result double klik kiri mouse di chart\"): in both states the rail stays, a click on its icon opens the panel without leaving the state, folding it returns to the state, leaving keeps what was opened meanwhile, the next life (a timeframe switch) keeps it.",
+   "errors": [],
+   "fix_commits": [
+    "889307a35",
+    "cfe327aa4"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "terminal tests (panelHold), look_check11 RF27 steps",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Full screen and a double-click maximised pane at 1440, 1152 and 1100 px: open and fold each rail panel, leave the state, switch the timeframe, reload.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/round4-t.md; EXEC.md RF27",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf28",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: candle mengisi 30% panel harga",
+   "run": "",
+   "finding_id": "RF28",
+   "title": "The price pane's auto-fit: the visible candles fill about 30 % of the pane",
+   "finding": "RF28 (UD485 B): the candles and main line (grid cells included) and a compared asset on its own scale fill about 30 % of the price pane; the axis stops at 0 in Price (UD494 asked); the right axis keeps 70 % (UD495 asked); label spacing 1.8 unchanged; a double-click on the axis gives the 30 % back; dragging the axis still stretches.",
+   "errors": [],
+   "fix_commits": [
+    "e83734180"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "terminal tests/data/price_room.test.ts, look_check11",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Price and Return on several stocks and timeframes, a grid, a compared asset on its own scale and on the right axis: the fill, the floor, the axis double-click and drag.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/round4-t.md; EXEC.md RF28",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf30",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: ruang chart (menu dan tab tersembunyi, pin, logo)",
+   "run": "",
+   "finding_id": "RF30",
+   "title": "On the Terminal the left menu and the tab strip are hidden, revealed at the edges, pinned per browser; the TradingView logo in the chart in place of the footer",
+   "finding": "RF30 (UD486, the user 2026-12-18: \"selalu di terminal, tapi ada opsi PIN kali ya baik panel kiri dan atas (tab)\"): on the Terminal (beta with tabs, live without) the menu and the strip start hidden, the frame full; shown over the page after a 300 ms rest at the left (4 px) or top (6 px) edge, not when passing by, not during a drag, by keyboard focus; hidden after the pointer leaves; pins remembered per browser; other pages and the phone unchanged; the footer gone and the library's logo at the price pane's bottom left (each grid cell its own); the Terminal lays out as opened at its new size; its left-edge controls usable.",
+   "errors": [],
+   "fix_commits": [
+    "b70631bb9",
+    "941e22600",
+    "3bd9f1df7"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "tests/test_terminal_room_browser.py (4), look_check11 RF30 steps, terminal tests/data/attribution.test.ts",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Beta at 1366 x 657, 1440 x 900, 1152 x 720: the hidden state, the reveals at both edges (and not on a pass, not during a drag), keyboard, both pins and a reload, another page and a second tab, a phone; the logo in each pane state and a grid; compare with the RF30 mockup.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/round4-s.md; verification/refine17/round4-t.md; EXEC.md RF30",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf29",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Menu kiri: pita terpilih di kanan",
+   "run": "",
+   "finding_id": "RF29",
+   "title": "The left menu's selected ribbon at the menu's right edge",
+   "finding": "RF29 (the user 2026-12-18: \"buat selected riboon ini di sebelah kanan ya\"): the ribbon at the menu's right edge, 3 x 20 px in the button's middle, rounded towards it, ink; every page, light and dark.",
+   "errors": [],
+   "fix_commits": [
+    "f91d1ff10"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "tests/test_terminal_room_browser.py ribbon test",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Every page at 1366 x 657 and 1440 x 900, light and dark: the ribbon's place and size.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/round4-s.md; EXEC.md RF29",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M981",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Radar: tanda tabel Candidates bisa digeser",
+   "run": "",
+   "finding_id": "M981",
+   "title": "Radar Candidates table cut at the card's edge with no cue",
+   "finding": "ERRORS M981 symptom: with real lists the Candidates columns need 1160 px in a 938 px card (1440), 1046 px (1152), 356 px (phone); the table scrolls sideways with no sign, the In radar and Also in badges cut.",
+   "errors": [
+    "M981"
+   ],
+   "fix_commits": [
+    "8261ecdee",
+    "2ecaf39f0"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "radar check3.mjs UD488 A (red on the old code)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Beta Radar with real lists at 1440, 1152, 390 px, light and dark: a fade on the side with more columns, none at the end; the stuck head's copied heads opaque and aligned.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M981",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M993",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: panel kanan di Full screen dan panel diperbesar",
+   "run": "",
+   "finding_id": "M993",
+   "title": "The right panel lost or restored wrongly across Full screen and the maximised pane",
+   "finding": "ERRORS M993 symptom: in the maximised pane the rail was gone; a panel opened in Full screen was folded by a timeframe switch, stayed open after leaving while stored folded, and leaving could open a panel folded before.",
+   "errors": [
+    "M993"
+   ],
+   "fix_commits": [
+    "889307a35",
+    "cfe327aa4"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "terminal panelHold tests (red on the old fullscreen.ts), look_check11",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As RF27's check, with a reload and a timeframe switch inside each state.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M993",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M963",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: menu di atas garis batas panel",
+   "run": "",
+   "finding_id": "M963",
+   "title": "The chart's menus lay under the pane borders' resize handles",
+   "finding": "ERRORS M963 symptom: an item of the right-click menu or a drawing tool's group over a pane border could not be pressed.",
+   "errors": [
+    "M963"
+   ],
+   "fix_commits": [
+    "78a8c2676"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "rail_check.mjs (same results as the base otherwise)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open the right-click menu and the drawing groups over a pane border with an indicator pane: every item presses.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M963",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M967",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Radar: judul kolom salinan sejajar",
+   "run": "",
+   "finding_id": "M967",
+   "title": "The Radar's copied Candidates heads off their columns after a sideways scroll",
+   "finding": "ERRORS M967 symptom: after a sideways scroll then a scroll down, the copied heads 136-138 px off their columns at 1440 px, 84 px at 1152 px.",
+   "errors": [
+    "M967"
+   ],
+   "fix_commits": [
+    "08a03a7a1"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "radar check3.mjs M967 (red on the old code)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Radar at 1440 and 1152 px: scroll the Candidates table sideways, then down until the head sticks: every copied head over its column.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M967",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M968",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Menu kiri: pita terpilih di layar pendek",
+   "run": "",
+   "finding_id": "M968",
+   "title": "The left menu's selected ribbon a 2 px dash on a short window",
+   "finding": "ERRORS M968 symptom: at 1366 x 657 the page buttons are 22 px tall and the ribbon was 2 px.",
+   "errors": [
+    "M968"
+   ],
+   "fix_commits": [
+    "f91d1ff10"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "tests/test_terminal_room_browser.py",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Every page at 1366 x 657: the ribbon 20 px.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M968",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M970",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Radar: kepala tabel tidak tembus",
+   "run": "",
+   "finding_id": "M970",
+   "title": "The Radar's stuck Candidates head let rows show through (UD488 A's first build)",
+   "finding": "ERRORS M970 symptom: probe sticky-head-lets-rows-through at 1440 and 1152 px with the wide rows.",
+   "errors": [
+    "M970"
+   ],
+   "fix_commits": [
+    "2ecaf39f0"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "radar check3.mjs UD488 A, the probe",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Radar with wide rows: scroll under the stuck head: no row shows through.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M970",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M973",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Leaderboard: dialog Universe lega",
+   "run": "",
+   "finding_id": "M973",
+   "title": "The Leaderboard's Universe dialog cut its names and last rows and grew past the window",
+   "finding": "ERRORS M973 symptom (the user 2026-12-18: \"kamu liat scrollbar sampingnya ada 3\", \"terlalu dempet\"): three columns of about 169 px, names cut, each scrollbar 12 px from the next column, each last row cut, the dialog past a short window.",
+   "errors": [
+    "M973"
+   ],
+   "fix_commits": [
+    "87f72171f"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "leaderboard check.mjs UNI1, UNI2; vitest uni_picker tests",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Beta Leaderboard with the real lists at 1440, 1152, 390 px, light and dark, a short window: names whole, each list's last row whole, scrollbars inside their columns, the dialog inside the window, a tick keeps the scroll, search and No match.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M973; verification/refine17/round4-u.md",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M974",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Broker P&L: dialog Universe nama utuh",
+   "run": "",
+   "finding_id": "M974",
+   "title": "The Broker P&L Universe picker cut long names and its phone lists; scrollbars on the dividers",
+   "finding": "ERRORS M974 symptom: 32 long names cut with an ellipsis at 1440 and 1152 px, the phone lists 12 px into a row, each scrollbar against its divider.",
+   "errors": [
+    "M974"
+   ],
+   "fix_commits": [
+    "87f72171f"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "broker_pnl check.mjs UNI1, UNI2; vitest uni_picker test",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Beta Broker P&L (filter bar and the stock window's strip) with the real lists: as M973's check; a press on a list does not drag the picker.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M974; verification/refine17/round4-u.md",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M975",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Universe: satu rancangan untuk dua halaman",
+   "run": "",
+   "finding_id": "M975",
+   "title": "The Universe picker drawn two ways on the Leaderboard and Broker P&L",
+   "finding": "ERRORS M975 symptom: the same Sector / Industry / Index filter 560 px on the Leaderboard and 760 px on Broker P&L, with different heads, labels, notes and empty states.",
+   "errors": [
+    "M975"
+   ],
+   "fix_commits": [
+    "87f72171f"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "leaderboard tests/uni_picker_styles.test.mjs; both checks' UNI_RULE",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open both pickers side by side at 1440 px: one width, one column rule, the same heads and notes; each page keeps its own frame (UD497 asked).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M975; verification/refine17/round4-u.md",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M976",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: memilih periode di chart tanpa tertutup jendela",
+   "run": "",
+   "finding_id": "M976",
+   "title": "Terminal: a pick of a period on the chart left a pop-out window and other floating surfaces over the chart",
+   "finding": "ERRORS M976 symptom: the Top brokers pop-out window, Custom then Select on chart: the window stayed over the chart and took the pick's presses (the user 2026-12-19: \"ketika klik periode custom, maka pop up box tidak auto hide untuk bisa select period ... takutnya ini masalah struktural\"); Alt+B under a window set no period; the right panel's drawer at 1024 px was closed by the first press.",
+   "errors": [
+    "M976"
+   ],
+   "fix_commits": [
+    "4328dbc3c",
+    "ff8485348"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look_check11 round 5 (RF35, 7 checks), terminal tests/data/refine17_round5.test.ts, multichart_sync_check",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta's Terminal open the Top brokers and Broker summary pop-out windows over the chart, Custom then Select on chart: every floating surface over the chart steps aside while choosing and comes back as it was (done, Esc, Cancel), focus back on the opener; the same from a floating indicator dialog's On chart, Alt+B with a window over the chart, the drawer at a narrow width, an indicator box over the newest candles, and in a 2x2 grid.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M976; verification/refine17/round5-t.md T1",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M964",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: ikon Search markets di tengah",
+   "run": "",
+   "finding_id": "M964",
+   "title": "Terminal: Search markets' icon off its box's middle when the box shrinks to it",
+   "finding": "ERRORS M964 symptom: probe KS-34: #symSearch shrunk to its icon sits 2.9 px left of its box's middle at 1152 px with the right panel open.",
+   "errors": [
+    "M964"
+   ],
+   "fix_commits": [
+    "078e776d9"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look_check11 (the KS-34 measure, 0 px off), KNOWN SLOP probe",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Shrink the Terminal (1152 px with the right panel open, then narrower) until Search markets shows only its icon: the icon is in the box's middle (probe KS-34), light and dark.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M964; verification/refine17/round5-t.md T6",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M977",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: nama seri alert garis pane",
+   "run": "",
+   "finding_id": "M977",
+   "title": "Terminal alert dialog: a pane line's series named with its indicator's whole title (M845's check red since UD457)",
+   "finding": "ERRORS M977 symptom: the alert dialog's series field for a pane line read \"Level · Institutional vs Retail Net (Regular, 20D)\" instead of \"Level\" (rail_check M845 red since eec504785).",
+   "errors": [
+    "M977",
+    "M965"
+   ],
+   "fix_commits": [
+    "434b0e3a9"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "rail_check.mjs 40/40 (M845), alertChoices unit tests",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Draw a line in an indicator pane (FL34 Level and another Flow indicator), open its alert: the series field names the output alone; other outputs with their own settings name only what their settings add.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M977; verification/refine17/round5-t.md T7",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M978",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: cek Reset Flow Timeline di ponsel",
+   "run": "",
+   "finding_id": "M978",
+   "title": "flupdate_check M761 (phone) no longer matched the page (Reset reachable in its scrolling panel)",
+   "finding": "ERRORS M978 symptom: flupdate_check.mjs M761 (phone): the Flow Timeline's Reset not on the screen (\"reset\":{\"in\":false}), 3 px under its edge while reachable in the panel that scrolls.",
+   "errors": [
+    "M978",
+    "M965"
+   ],
+   "fix_commits": [
+    "434b0e3a9"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "flupdate_check.mjs PASS (base FAIL on M761 phone)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On a phone width open the Flow Timeline: Reset is within the screen's width and reachable by scrolling its panel; read the check and confirm it tests that and fails when Reset is cut sideways.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M978; verification/refine17/round5-t.md T7",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf38",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: klik broker menyorot di Broker inventory",
+   "run": "",
+   "finding_id": "RF38",
+   "title": "A broker picked anywhere becomes the one locked broker of Broker inventory",
+   "finding": "RF38 (the user 2026-12-19: \"ketika broker di klik, maka akan menambah broker inventory (panel kanan, which sudah) dan menghilightnya di panel kanan broker inventory\"): a broker picked from every path (the panel's Top brokers, the pop-out windows, a legend box, Inst vs Retail) is added and becomes the one locked (highlighted) broker of Broker inventory in the panel and its window; a second pick keeps it; undo/redo with the list; the price chart's Broker Inventory box keeps its own highlight.",
+   "errors": [],
+   "fix_commits": [
+    "ff8485348"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look_check11 round 5 (RF38 from the window and the panel), refine17_round5.test.ts",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Click brokers in Top brokers (panel and pop-out window), a legend box and Inst vs Retail: each is added and highlighted in Broker inventory (panel and window), a second click keeps it, Ctrl+Z restores list and highlight, the price chart's box unchanged.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/round5-t.md T2; EXEC.md RF38",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf34",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: jendela Broker inventory mulai dari harga pertama",
+   "run": "",
+   "finding_id": "RF34",
+   "title": "The Broker inventory window opens at the first session with a daily close",
+   "finding": "RF34 (UD487 changed to C, the user 2026-12-19: \"mulai dari 2018 saja agar tidak ada blank space merah\"): the default view and Reset zoom start at the first session with a daily close (from the data), the older broker sessions reachable by zooming out, the note only while they exist and are out of view; a stock whose broker data starts after its price.",
+   "errors": [],
+   "fix_commits": [
+    "523b37735"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "refine17_round5.test.ts (home with the close later, at 0, never), look_check11 round 5",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open Broker inventory's window for a stock with broker data from 2016 (ANTM): it opens at 2 Jan 2018, no blank price pane; zoom out reaches 2016-2017 with the note; Reset returns; a recent IPO opens at its first session.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/round5-t.md T3; EXEC.md RF34",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-ud491",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: tombol Statistics milik Terminal",
+   "run": "",
+   "finding_id": "UD491",
+   "title": "The Terminal's own Statistics opener inside EDGE",
+   "finding": "UD491 B (the user 2026-12-19: \"B Terminal punya tombol Statistics kecil sendiri di sisi kiri\"): a small opener in the toolbar's left corner over the drawing tools column, clear of the reveal band, the tools, the left axis and the symbol pill; shows whether the panel is open, in step with EDGE's menu button; not shown outside EDGE.",
+   "errors": [],
+   "fix_commits": [
+    "9c477e38c"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look_check11 round 5 (UD491)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta's Terminal (menu hidden) open and close Statistics from the new opener and from the revealed menu's button: both show the same state; the opener covers nothing at 1440, 1366 x 657 and 1152.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/round5-t.md T4",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-ud496",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: Flow Timeline terlipat di bawah 700 px dan pin",
+   "run": "",
+   "finding_id": "UD496",
+   "title": "The Flow Timeline folds by itself under 700 px, and a pin keeps it open",
+   "finding": "UD496 B (the user 2026-12-19: \"B naikkan ke 700 - tapi harus ada tombol auto pin supaya gak auto terlipat\"): the fold height 700 px; a pin on the Flow Timeline's head (state, tooltip): pinned it never folds by itself, the user's own fold still works; kept per browser (ml.flow.pin).",
+   "errors": [],
+   "fix_commits": [
+    "8f3d58f15"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look_check11 round 5 (657 px folds, pinned stays open after reload and resize, 760 px open)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "At 1366 x 657 the Flow Timeline starts folded; pin it, reload and resize: it stays open; fold it by hand while pinned; unpin; at 760 px tall it starts open.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/round5-t.md T5",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf33",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Menu kiri Terminal bisa dilebarkan",
+   "run": "",
+   "finding_id": "RF33",
+   "title": "The Terminal's left menu dragged wider from its edge (56 to 240 px, names beside the icons)",
+   "finding": "RF33 / UD499 A (the user 2026-12-19: \"untuk hovereted menu terminal harus bisa juga di resize ya, lebih kurang sama spt expandable panel, panel kanan terminal\"; \"A seperti usulan\"): the menu (revealed or pinned) drags from its right edge from 56 px to 240 px, names beside the icons once every name fits whole, icons never move sideways, the ribbon at the menu's edge, a double-click back to 56, arrow keys by 16 px, kept per browser (edge-menu-width); the drag follows the M972 rule.",
+   "errors": [],
+   "fix_commits": [
+    "78140ccb5",
+    "21a870fe2"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "test_terminal_room_browser.py (RF33 steps), drag measured at CPU x4 (revealed 0 long tasks, 9-11 ms a move; pinned 6-8 long tasks, about 10 ms)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta's Terminal reveal and pin the menu, drag its edge slowly and quickly (CPU x4 too), double-click, keyboard arrows, reload: names whole, icons fixed, ribbon at the edge, width kept, no blank strip while the pinned room moves at the end.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/round5-s.md S1; EXEC.md RF33",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-ud489",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Menu dipin untuk pengunjung",
+   "run": "",
+   "finding_id": "UD489",
+   "title": "A visitor's menu starts pinned on the Terminal",
+   "finding": "UD489 B (the user 2026-12-19: \"B untuk pengunjung, menu dipin sejak awal\"): on the live site a visitor (not signed in) gets the menu pinned on the Terminal at every start, Sign in on screen at 1366 x 657; a visitor's pin changes never stored over an account's; a signed-in account keeps RF30.",
+   "errors": [],
+   "fix_commits": [
+    "78140ccb5"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "test_terminal_room_browser.py (the live-site visitor test rewritten for UD489 B; both ways of the pins)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Signed out on the live site (after a promotion) or the live harness: the Terminal's menu is pinned, Sign in visible at 1366 x 657; change a pin, sign in: the account's own pins unchanged.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/round5-s.md S2",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M969",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Menu kiri bisa digulir di layar pendek",
+   "run": "",
+   "finding_id": "M969",
+   "title": "The left menu ran past the bottom of a short window",
+   "finding": "ERRORS M969 symptom: at 1366 x 657 on the Terminal the menu's last button ended at 774 px (theme, settings and account out of reach), at 1152 x 720 settings and account; on other pages at 657 px the account button cut by 12 px.",
+   "errors": [
+    "M969"
+   ],
+   "fix_commits": [
+    "78140ccb5"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "test_the_menu_scrolls_on_a_short_window (1366 x 657, 1152 x 720, 1920 x 1080, light and dark; red with the base styles)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "At 1366 x 657 and 1152 x 720 on the Terminal (shown and pinned) and other pages: the menu scrolls to its last button, the tooltips and the account menu show whole outside it, no system scrollbar, the end shadow and the thin bar; nothing scrolls on a tall window.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M969; verification/refine17/round5-s.md S3",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M982",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Alt+T di Terminal untuk trend line",
+   "run": "",
+   "finding_id": "M982",
+   "title": "Terminal in a tab: Alt+T opened a new tab instead of arming the trend line",
+   "finding": "ERRORS M982 symptom: the user 2026-12-19: \"Bug di terminal, alt + T malah nambah tab, bukannya trend line\"; with the focus in the Terminal of a workspace tab Alt+T opened a new tab, the trend line armed behind it.",
+   "errors": [
+    "M982"
+   ],
+   "fix_commits": [
+    "cef4e4e34"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "tests/test_shell_keys.py (sources rule with a self-test), the browser test on the Terminal, the Screener and the shell (red on the base)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta in tabs: on the Terminal Alt+T arms the trend line and opens no tab, Alt+H/J/V/R/B/A still the Terminal's; on the Screener and the Overview Alt+T opens a tab and Alt+W closes one; read test_shell_keys.py and confirm it fails when a page binds a shell key without taking it.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M982; verification/refine17/round5-s.md S4",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M983",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Menu akun satu baris",
+   "run": "",
+   "finding_id": "M983",
+   "title": "The account menu's items without an icon broke into one word a line",
+   "finding": "ERRORS M983 symptom: in every account menu \"Password and sign-in\" 74 px tall in 4 lines, \"Admin page\" in 2 (the left menu's and the phone's).",
+   "errors": [
+    "M983"
+   ],
+   "fix_commits": [
+    "78140ccb5"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "measured at 1440, 1366, 390 and 360 px (the phone's menu too)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open the account menu at 1440, 1366, 390 and 360 px, light and dark, as an admin and as a live account: every item on one line, Settings hidden on a desktop.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M983; verification/refine17/round5-s.md section 5",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M984",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Tes browser yang mengklik menu Terminal",
+   "run": "",
+   "finding_id": "M984",
+   "title": "Three browser tests broken by the Terminal's hidden menu (RF30)",
+   "finding": "ERRORS M984 symptom: test_fix_plans.py, test_mfa_replace_live.py and test_page_titles.py timed out on a menu button \"outside of the viewport\" on the Terminal since RF30.",
+   "errors": [
+    "M984"
+   ],
+   "fix_commits": [
+    "28e1749b5"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "the three files with a disposable Postgres: 14 passed",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run the three files and search the tests for other clicks on the left menu while the Terminal shows (nav.side-nav, Account menu): each reveals the menu first.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M984",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M990",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: gambar per layout",
+   "run": "",
+   "finding_id": "M990",
+   "title": "A new Terminal layout showed the drawings of the layout before it",
+   "finding": "ERRORS M990 symptom (the user 2026-12-19: \"Ketika create another layout, maka drawing from previous layout masih terbawa.\"): after creating another layout the drawings of the previous layout are still on the chart.",
+   "errors": [
+    "M990"
+   ],
+   "fix_commits": [
+    "a8c1591de",
+    "086552c81",
+    "363adf84f",
+    "636216785",
+    "346f1ef86",
+    "b6ed1ca7d",
+    "89f756d93"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "tests/test_layout_drawings.py (27); terminal tests/data/layout_drawings.test.ts (11); a browser run against the real edge-bff (21 steps, verification/refine17/round5-d.md section 5); migration 20261219_020 on a disposable PostgreSQL 16; UD502 B: test_layout_drawings.py 28, layout_drawings.test.ts 13, a browser run (an older alert stays on the per-ticker line, no question on removal, a toast)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta after the migration: two layouts, a line in one, absent in a new one, present in Make a copy and the copy's own after; an older layout shows today's drawings and keeps them after its first change; an alert on a layout's drawing follows that layout, its mark absent in a copy; deleting a layout whose drawing an alert reads asks again; chart 2 of a multi-chart layout shows and writes that layout's drawings; Undo after Make a copy does not bring the source's drawings. UD502 B: an alert made before RF36 stays on the per-ticker drawing; in an older layout its mark shows until that layout changes the set, then a toast says it stays outside the layout; removing that drawing in the layout asks nothing and the alert still fires on the per-ticker line.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M990; verification/refine17/round5-d.md",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M987",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Sector: tampilan kuadran jendela sama dengan kartu",
+   "run": "",
+   "finding_id": "M987",
+   "title": "Sector: the Rotation map window and the windows' quadrant words drawn from their own values, below 4.5:1",
+   "finding": "ERRORS M987 symptom (UD462; the user 2026-12-19: \"B samakan dengan kartu\"): the same corners looked different on the Rotation card and its window; on light the window's WEAKENING about 2.6:1, the windows' tags 2.79, 3.57 and 3.90:1, the Direction window's angles from 2.79:1.",
+   "errors": [
+    "M987"
+   ],
+   "fix_commits": [
+    "b3b10013e",
+    "f22dddd24"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "sector tests/round5.test.ts, look tests/look/refine17.mjs UD462 and UD422 (red on the base)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the Sector page open the Rotation map card and its window, the stock momentum quadrant, Momentum and Beta and correlation windows, light and dark: corner names in the tag inks at 4.5:1 or more, tints as the card, the windows' Quadrant tags and the Direction window's angles readable.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M987; verification/refine17/round5-u.md U1",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-ud497",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Satu bingkai dialog Universe",
+   "run": "",
+   "finding_id": "UD497",
+   "title": "One frame for both Universe dialogs (Leaderboard and Broker P&L)",
+   "finding": "UD497 B (the user 2026-12-19: \"B satu bingkai untuk keduanya\"), ERRORS M988: one frame module shared/uni-frame.ts: the head (grip, Universe, Drag to move, x) moves it, the 32 px search, the rule under the groups, Clear, Cancel and Apply as one set; each page's Apply rule, close, focus back and outside press kept; the phone foot both lines from the edge.",
+   "errors": [
+    "M988"
+   ],
+   "fix_commits": [
+    "3ecb51683",
+    "be144671b"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "Leaderboard and Broker P&L look steps UNI1-UNI3, F5, UF1, UF2, PP1; vitest",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open Universe on the Leaderboard and on Broker P&L at 1440, 1152, 390 and 360 px, light and dark: the same frame, drag by the head, search, the rule, Clear/Cancel/Apply, Escape and focus; each page's other pickers still work.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/round5-u.md U2",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M989",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Broker P&L: chart mulai dari harga pertama",
+   "run": "",
+   "finding_id": "M989",
+   "title": "Broker P&L: the inventory and Close and avg cost charts opened on a stretch with no close",
+   "finding": "ERRORS M989 symptom: a stock listed inside the 3M period drew its close from x 478 of a plot starting at 60 (made-up data, 20 of 63 sessions with a close); the Close and avg cost card opened at the period's first bar.",
+   "errors": [
+    "M989"
+   ],
+   "fix_commits": [
+    "d47f69132",
+    "b52a6db97"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "broker_pnl tests/rf34.test.ts (7), look step RF34 (red on the base)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On Broker P&L pick a stock listed inside the period (or the fixture's ?ipo= and ?latep=): the inventory card and the Close and avg cost card open at its first close, Reset and a double-click on the date axis return there, zooming out reaches the earlier sessions with the note.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M989; verification/refine17/round5-u.md U3",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M994",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Alert: CI",
+   "run": "",
+   "finding_id": "M994",
+   "title": "CI red once on main 265964f6: the Backtest timeout test's next job under the same 1-second limit",
+   "finding": "ERRORS M994 symptom: run 50455549100, job backtest-worker: server.test.ts \"a job over BACKTEST_TIMEOUT_SECONDS ends FAILED TIMEOUT ... and the next job runs\" ended the next job FAILED; the same commit's other run passed.",
+   "errors": [
+    "M994"
+   ],
+   "fix_commits": [
+    "b9e097b9"
+   ],
+   "fix_note": "ERRORS M994: the user's UD469 \"A, perlebar margin\" (2026-12-19): the test's limit 3 s, download 3.5 s, bound 3,450 ms",
+   "runs_on": "beta",
+   "author_test": "By its author only: the test 3 of 3 alone and 4 of 4 run at once; the tripwire OK",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "After the fix: run the backtest-worker server tests under load (several in parallel) and see the next job finish.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M994; CI run 50455549100",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M995",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Alert: dialog",
+   "run": "",
+   "finding_id": "M995",
+   "title": "A drawing with an alert offers Add alert again on right-click and Alt+A",
+   "finding": "ERRORS M995 symptom: right-click on a horizontal ray that holds an alert shows \"Add alert on horizontal ray…\", which opens a new alert; Alt+A with the ray chosen does the same.",
+   "errors": [
+    "M995"
+   ],
+   "fix_commits": [
+    "9d359818"
+   ],
+   "fix_note": "ERRORS M995: EXEC-ALERT-LAYOUTS L2 (the user's \"Go gelombang 1\", 2026-12-19): alertOfDrawing() with the mark's layout rule; \"Edit alert on …\" opens the newest, Alt+A the same",
+   "runs_on": "beta",
+   "author_test": "By its author only: Terminal typecheck; vitest alertChoices.test.ts \"M995\" and layout_drawings.test.ts (26 of 26)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the symptom as ERRORS writes it on the build with the fix; look for the same mechanism on the other paths.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M995",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M996",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Alert: mesin",
+   "run": "",
+   "finding_id": "M996",
+   "title": "An alert's worker state not saved after it was edited soon after its first reading",
+   "finding": "ERRORS M996 symptom: the beta's ANTM alert held state {} 6 and 9 minutes after its last edit while the worker read ANTM every cycle.",
+   "errors": [
+    "M996"
+   ],
+   "fix_commits": [
+    "9d359818"
+   ],
+   "fix_note": "ERRORS M996: EXEC-ALERT-LAYOUTS L3: the feed carries revision, the worker hands revs and re-hands a state on a new revision of the same definition; save_states writes onto that revision",
+   "runs_on": "beta",
+   "author_test": "By its author only: alert-worker suite 72 of 72 (loop.test.ts \"L3\"); edge-bff test_alerts.py and test_alerts_page.py 38 of 38 (test_l3_a_state_is_saved_onto_the_revision_it_was_read_under)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the symptom as ERRORS writes it on the build with the fix; look for the same mechanism on the other paths.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M996",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/alert-layouts-l6",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: mesin",
+   "run": "",
+   "finding_id": "UD470",
+   "title": "An alert made while its newest candle (or data date) already meets every condition fires once at once",
+   "finding": "UD470 B (the user 2026-12-19: \"langsung lah\"; with two pictures: \"A harusnya alert langsung bunyi, B tidak\"): the first reading of an alert with no live bar (the market closed) fires the newest closed candle once, at_creation, when every condition holds on it, sent as any firing whatever the trigger; a Flow alert its newest data date; a line that starts after the newest candle has no value on it and does not fire; older candles never fire; an edit of the definition reads anew but a candle that fired does not fire twice (firing id).",
+   "errors": [],
+   "fix_commits": [
+    "9d359818"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "By its author only: engine.test.ts and loop.test.ts first-reading tests (price and Flow) rewritten for the rule; E-04 test acknowledges the creation firing; alert-worker suite 72 of 72",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta with the market closed: make a close-above alert on a horizontal ray under the newest candle (fires once at once, toast and Log dated by that candle) and one on a ray that starts after the newest candle (nothing); a Flow alert whose newest data date meets it (fires once); edit the name (no second firing), edit the level (reads anew, the same candle not twice); with the market open the live bar is judged as before.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-ALERT-LAYOUTS L6; apps/edge-bff/alerts/CONTRACT.md 2.2",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M997",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: CI",
+   "run": "",
+   "finding_id": "M997",
+   "title": "CI red on main 3920f48d: SCREENER_ONBOARDING.md's line pointer into the Screener registry moved by L7",
+   "finding": "ERRORS M997 symptom: run 50479362868, job screener-worker: onboarding_pointers.test.ts \"every line pointer of SCREENER_ONBOARDING.md names one file, existing lines, and the symbol written next to it\": SCREENER_ONBOARDING.md:456 registry.ts:435 startParams is on line 438.",
+   "errors": [
+    "M997"
+   ],
+   "fix_commits": [
+    "52628034"
+   ],
+   "fix_note": "ERRORS M997: the pointer reads registry.ts:438; a change to a file a document cites by line runs the pointer check with its targeted tests",
+   "runs_on": "not_code",
+   "author_test": "By its author only: onboarding_pointers.test.ts 2 of 2",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run apps/screener-worker/tests/onboarding_pointers.test.ts on main; look for other documents that cite the files of 9d359818 by line (alerts.py, engine.ts, sites.ts, loop.ts, conditions.ts, grammar.ts, registry.ts, terminal alerts.ts and drawings.ts) whose lines moved.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M997; CI run 50479362868",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/alert-layouts-l1",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: dialog",
+   "run": "",
+   "finding_id": "UD464",
+   "title": "An indicator alert follows its indicator's later settings (iid, src)",
+   "finding": "UD464 nomor 5 (the user 2026-12-19: \"alert should stick to value\"), EXEC-ALERT-LAYOUTS L1: a condition names the chart's indicator each source was read from (src: at, iid, layout_id?); a change of that indicator's settings on a page of its layout sends its alerts (every ticker) the new settings, the default name and message with the new title; a copy of the layout or another tab never sends its own back; removing the indicator asks, naming the tickers, and deletes its alerts; deleting the layout counts and deletes them; an alert made before keeps its parameters; edge-bff checks src and never sends it to the worker.",
+   "errors": [],
+   "fix_commits": [
+    "4efefa6c"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "By its author only: vitest alertFollow.test.ts 7 and the Terminal 1,998; edge-bff test_alerts.py L1 and 173 alert, layout and storage tests; layouts_check.mjs L1 steps (5 PASS)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta: put an SMA and an RSI on the chart, make an alert from each legend menu, change their settings (the alerts and their default names follow; one renamed by hand keeps its name), copy the layout and change the copy's RSI (the original layout's alert stays), remove the SMA (asked with the ticker, its alert deleted), delete a layout with an indicator alert (counted and deleted); the worker reads the followed alert anew.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-ALERT-LAYOUTS gelombang 2; apps/edge-bff/alerts/CONTRACT.md 2.1",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/alert-layouts-l4",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: halaman, panel, Screener/Backtest",
+   "run": "",
+   "finding_id": "L4",
+   "title": "A click on an alert in the Terminal's Alerts panel shows its line",
+   "finding": "EXEC-ALERT-LAYOUTS L4 (the user 2026-12-19: \"ketika di klik maka akan auto hover/ mengarahkan langsung ke respective alert linenya\"; plan answer \"ya\"): a drawing alert's row moves the chart to the line's start with the newest bars at the right edge, chooses the line and marks its alarm mark; a line of another layout is named with an Open layout button; an indicator alert marks its legend row; another ticker's alert is shown once the Terminal opened on its ticker; a price alert shows nothing.",
+   "errors": [],
+   "fix_commits": [
+    "4efefa6c"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "By its author only: layouts_check.mjs L4 steps (5 PASS, the mark's middle on the line's pixels); rail_check.mjs all PASS",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta at 1440 and 1152 px: click each kind of alert row (a line far in the past or future, a line of another layout then Open layout, an indicator alert with the names hidden, another ticker's alert) and read where the chart goes, what is chosen and marked, that no blank space opens beside the bars, and that the price scale shows the line.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-ALERT-LAYOUTS gelombang 2; verification/terminal_api/alerts/layouts_check.mjs",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1000",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: CI",
+   "run": "",
+   "finding_id": "M1000",
+   "title": "The alerts browser check's Alt+A step red since the M995 fix",
+   "finding": "ERRORS M1000 symptom: rail_check.mjs \"UD349 A: Alt+A with the line chosen opens the alert on that line\" fails: the dialog has no condition fields (also on main fd772493).",
+   "errors": [
+    "M1000"
+   ],
+   "fix_commits": [
+    "4efefa6c"
+   ],
+   "fix_note": "ERRORS M1000: the step reads the edit dialog of the line's alert; a new step reads the menu's Edit alert on",
+   "runs_on": "beta",
+   "author_test": "By its author only: rail_check.mjs all PASS",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run rail_check.mjs on the build; look for other browser checks of the Terminal's alert actions that M995 changed.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1000",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1002",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: halaman, panel, Screener/Backtest",
+   "run": "",
+   "finding_id": "M1002",
+   "title": "The Terminal's Alerts panel stale after the page's own alert changes",
+   "finding": "ERRORS M1002 symptom: an alert made from the dialog, one following its indicator, and those deleted with an indicator stayed as they were in the right panel until its once-a-minute read.",
+   "errors": [
+    "M1002"
+   ],
+   "fix_commits": [
+    "4efefa6c"
+   ],
+   "fix_note": "ERRORS M1002: the panel reads again 300 ms after ctx.alerts.onChange",
+   "runs_on": "beta",
+   "author_test": "By its author only: layouts_check.mjs (the new alert's row clicked right after it was made)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Make, edit, follow and delete alerts with the Alerts panel open and read that the list changes at once; look for other views of the alerts on the page.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1002",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1003",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: halaman, panel, Screener/Backtest",
+   "run": "",
+   "finding_id": "M1003",
+   "title": "A drawing's alarm mark left at the old height after the price scale settled",
+   "finding": "ERRORS M1003 symptom: after the chart moved, a line's alarm mark could stay at the height of the price scale before the move, away from its line.",
+   "errors": [
+    "M1003"
+   ],
+   "fix_commits": [
+    "4efefa6c"
+   ],
+   "fix_note": "ERRORS M1003: the marks placed once more 350 ms after the last time-range change",
+   "runs_on": "beta",
+   "author_test": "By its author only: layouts_check.mjs (the mark's middle on the line's pixels after the move)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Scroll and glide the chart with line alerts on the price chart and on a pane; read that each mark sits on its line after the move ends.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1003",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1004",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: halaman, panel, Screener/Backtest",
+   "run": "",
+   "finding_id": "M1004",
+   "title": "The Alerts page's Mark all read read as plain text",
+   "finding": "ERRORS M1004 symptom (found by the user): in the Log tab's filter row, Mark all read had no border or fill beside Export CSV drawn as a button, so it looked like a label.",
+   "errors": [
+    "M1004"
+   ],
+   "fix_commits": [
+    "413070e4"
+   ],
+   "fix_note": "ERRORS M1004: btn sm with its check icon, as Export CSV",
+   "runs_on": "beta",
+   "author_test": "By its author only: test_alerts_page.py (Chromium: border and background as Export CSV's, the icon)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open the Alerts page's Log at 1440, 1152, 390 and 360 px, light and dark: Mark all read reads as a button beside Export CSV, off when nothing is unread; look for other quiet buttons in rows of bordered ones.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1004",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/alert-log-row-read",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: halaman, panel, Screener/Backtest",
+   "run": "",
+   "finding_id": "log-row-read",
+   "title": "A click on an unread firing in the Log marks it read",
+   "finding": "The user 2026-12-19 (\"opsi juga untuk klik row alert ya maka otomatis akan mark alert as read\"): on the Alerts page's Log and the Terminal panel's Log, a click (or Enter) on an unread firing marks that firing read (POST /log/read {ids}); its dot and the N new count follow at once; a failure puts it back and says so; the Alerts tab's rows still open the chart.",
+   "errors": [],
+   "fix_commits": [
+    "413070e4"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "By its author only: test_alerts_page.py (the clicked firing only read in the database, then Mark all read); layouts_check.mjs (the panel's Log)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta with two unread firings: click one in the Alerts page's Log and one in the Terminal panel's Log; read the dot, the N new count, the rail's red dot and the shell's Alerts tab mark, and the other page after a reload; keyboard Enter on a row; a failure (offline) puts the row back.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-ALERT-LAYOUTS gelombang 2 (tambahan user)",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1005",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: CI",
+   "run": "",
+   "finding_id": "M1005",
+   "title": "CI red on main since fd772493: SCREENER_ONBOARDING.md's pointers into main.py moved by RF41",
+   "finding": "ERRORS M1005 symptom: run 50494007939, job screener-worker: onboarding_pointers.test.ts: SCREENER_ONBOARDING.md:688 main.py:1071 screeners.routes (on 1072) and :730 main.py:854-920 page_app (on 855).",
+   "errors": [
+    "M1005"
+   ],
+   "fix_commits": [
+    "9e69bc4a"
+   ],
+   "fix_note": "ERRORS M1005: the pointers read 1072 and 855-921",
+   "runs_on": "not_code",
+   "author_test": "By its author only: onboarding_pointers.test.ts 2 of 2",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run apps/screener-worker/tests/onboarding_pointers.test.ts on main; look for other line pointers into apps/edge-bff/app/main.py in the documents.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1005; CI run 50494007939",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M998",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Label sumbu harga utuh dan jarak di bawah toolbar",
+   "run": "",
+   "finding_id": "M998",
+   "title": "Terminal: the top price label cut by or touching the toolbar's border",
+   "finding": "ERRORS M998 symptom (the user 2026-12-19: \"y-axis-nya itu berbenturan dengan border kalau kamu lihat. Bandingkan dengan bagaimana TradingView mendisplay y-axis-nya.\"): ANTM's top label 6,600 cut under the toolbar's line; reproduced: 5,000 and 5,250 half cut at the pane's top, 5,600 and 6,000 2-3 px under the line.",
+   "errors": [
+    "M998"
+   ],
+   "fix_commits": [
+    "168784ca7"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "terminal vitest (priceAxis.test.ts), Backtest vitest 152, Screener vitest 2093, builds, look_check11, tests/test_chart_whole_labels.py 3",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta's Terminal stretch and move the price axis until a label reaches the top: no cut label is drawn and the top label stands clear of the toolbar's line; the same on the Flow Timeline, an asset's window, the Backtest's charts and the Screener preview; read test_chart_whole_labels.py and confirm it fails on a chart without the rule.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M998; EXEC.md RF39",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf40",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Ikon Indicators baru",
+   "run": "",
+   "finding_id": "RF40",
+   "title": "The Terminal's Indicators icon a curve inside its axes",
+   "finding": "RF40, UD505 C (the user 2026-12-19: \"hanya ikon indikator yang dirubah, kita pakai C\"): the toolbar's Indicators button shows a curve inside X-Y axes (16 px, stroke 1.5); Events and Alert unchanged.",
+   "errors": [],
+   "fix_commits": [
+    "168784ca7"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look_check11, the shell screenshots",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open the Terminal at 1440, 1366 and a narrow width (icons only): the Indicators icon is the curve in its axes, centred, the same weight as Events and Alert.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md RF40",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf41",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Logo baru dan favicon",
+   "run": "",
+   "finding_id": "RF41",
+   "title": "The user's new logo as every brand mark and the favicon",
+   "finding": "RF41 (the user 2026-12-19: \"ini akan kita gunakan untuk logo di pojok kiri atas dan logo di favicon\"): the brand mark of the left menu, the phone bar and the public pages is the new logo; favicon.svg, favicon-32.png (rounded, transparent) and apple-touch-icon.png (180, full square) from it; every page's icon links ?v=20261219.",
+   "errors": [],
+   "fix_commits": [
+    "168784ca7"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "tests/test_ui_1015c.py, test_ui_1019b.py, the shell screenshots light and dark",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta (a fresh tab) the tab icon is the new logo on every page; the left menu's top-left mark, the phone bar's and the sign-in page's are the logo, crisp in light and dark; add the site to a phone's home screen: the icon is the full square logo.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md RF41",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M999",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Tema gelap: kartu lebih jelas",
+   "run": "",
+   "finding_id": "M999",
+   "title": "The dark theme's cards barely stood out from their page, on every page",
+   "finding": "ERRORS M999 symptom (the user 2026-12-19: \"Most of the cards kurang jelas atau kurang terlihat. Misalkan AHSG KPI cards LQ45 dan lain sebagainya ... Semuanya juga kena impact.\"): card #111111 on page #0a0a0a 1.05:1, line #262626 1.31:1.",
+   "errors": [
+    "M999"
+   ],
+   "fix_commits": [
+    "4ef766a30"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "tests/test_dark_theme_tokens.py, test_sector_colors.py, test_focus_ring.py, test_seg_selected_dark.py, every page's vitest and build, the look checks with dark steps",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Switch the beta to the dark theme and open every page (Overview, Watchlist, Radar, Sector, Screener, Backtest, Broker P&L, Leaderboard, Corporate Actions, Alerts, Pattern Scan, Monitor, Admin): cards, KPI tiles and tables stand out from the page, lines visible, texts and the sector colours readable on rows (hover, selected); the light theme unchanged; the Terminal unchanged.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M999; EXEC.md RF42",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1006",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: view-change work",
+   "run": "",
+   "finding_id": "M1006",
+   "title": "The 15M chart not smooth in a two-chart layout: work redone on every frame of a pan or zoom, and in parts no one sees",
+   "finding": "ERRORS M1006 symptom: the user 2026-12-19, \"1D kiri ANTM, 15M kanan AALI. 15M layoutnya lag / tidak smooth\"; on the beta at 4x CPU the 15M drag ran at a median 33 ms a frame with long tasks; the Flow Timeline's cumulative line was summed and all its points set on every frame (also in chart frames and with the Flow Timeline folded), the legend written unchanged, the grid read every element of the frame under the pointer every 250 ms, the drawing library made an Intl formatter per label per frame.",
+   "errors": [
+    "M1006"
+   ],
+   "fix_commits": [
+    "e417135df",
+    "72af22ee4"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: Terminal vitest 2001, view_work_check.mjs W1-W5, drawing_patches.test.ts, multichart_check, look_check11, the beta measurement at 4x (15M drag median 33 -> 16.7 ms, long tasks 8 -> 0)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta with a two-chart layout (D left, 15M right, Sync Crosshair on), drag, wheel and hover each chart at a 4x slower CPU and read frame times and long tasks; run view_work_check.mjs; look for other view-following parts made every frame or in hidden parts (other right-panel sections, Statistics, indicator panes).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1006; scratchpad rf44 runs 6, 7, 10, 11",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1007",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: first paint",
+   "run": "",
+   "finding_id": "M1007",
+   "title": "The Terminal opened with the shipped page's defaults, then changed to the person's settings once the chart was drawn",
+   "finding": "ERRORS M1007 symptom: the user's screenshots A (first open: AALI IDX, folded Broker activity label, Flow Timeline open, no Alert or Layout button) and B (the icon rail, the folded Flow Timeline, the buttons, the logo) a moment later.",
+   "errors": [
+    "M1007"
+   ],
+   "fix_commits": [
+    "e417135df",
+    "72af22ee4"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_rights_first_paint_browser.py 5 (CHROME parts), the beta recording (only the chart area changes after the first paint), before/after screenshots",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open the Terminal on the beta fresh and after a reload, single chart and grid, a visitor, a Free and a Paid account; record every frame from the first paint: the rail, the drawing column, the toolbar buttons and labels, the Flow Timeline's fold and the logo must not change after it.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1007; scratchpad rf44/rf45_before_after.png",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1008",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: grid",
+   "run": "",
+   "finding_id": "M1008",
+   "title": "Chart 1 of a grid ended 8 px inside the chart below it (RF39's gap), the chart frames had no gap",
+   "finding": "ERRORS M1008 symptom: multichart_check \"every arrangement fills the chart area ... no overlap\": 2v overlap 6965 px2 (8 px by the chart's width) on the build with RF39.",
+   "errors": [
+    "M1008"
+   ],
+   "fix_commits": [
+    "e417135df",
+    "72af22ee4"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: multichart_check.mjs PASS",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open every vertical arrangement on the beta and check chart 1 ends at its cell's border and every chart keeps the 8 px gap at its top; run multichart_check.mjs.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1008",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf43",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: room",
+   "run": "",
+   "finding_id": "RF43",
+   "title": "RF43: a Show tabs / Hide tabs button at the top of the Terminal's right rail",
+   "finding": "Check the new feature (UD508, mockup rf43/mockup_tab_toggle.html): at the top of the Terminal's right rail on the beta, set apart by a line, a button that pins the top tabs (Show tabs) and hides them at once (Hide tabs), pressed with its bar filled while pinned, in step with the strip's Pin tabs, kept per browser; hidden on the live site and in the Terminal opened alone; no other rail button affected.",
+   "errors": [],
+   "fix_commits": [
+    "0ea9b962f"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_terminal_room_browser.py 8 (the new test and the live site), test_workspace_tabs_browser, look_check11, the mockup-vs-build pictures",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta, click the rail's top button in a Terminal tab: the tabs pin and the frame makes room, the strip's pin is pressed, the tooltip reads Hide tabs; click again: hidden at once; reload: kept; another Terminal tab: same state; the live site: no button.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC RF43; scratchpad rf43/rf43_mockup_vs_build.png",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf46",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: price axis",
+   "run": "",
+   "finding_id": "RF46",
+   "title": "RF46: the Terminal's price axes keep TradingView's least gap between two labels (30 px)",
+   "finding": "Check the change (UD509): on the beta, zoom a Terminal chart's price axis in and out beside TradingView on the same ticker and window: a step is kept where TradingView keeps it (10 at 31 px) and merged where TradingView merges it (20 at 29.9 px); the state the user called B (steps of 50) unchanged; every pane, the Flow Timeline and the asset timelines follow.",
+   "errors": [],
+   "fix_commits": [
+    "f1cd91f96"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: priceAxis.test.ts, Terminal vitest 2001, look_check11, rf46_tv_vs_terminal.png",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Compare the Terminal's price axis with TradingView at three zooms on the same ticker (MAPA): the steps match; report any step of 4 (40, 400) the Terminal shows (UD511).",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC RF46; scratchpad rf46/rf46_tv_vs_terminal.png",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf47",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Shell: favicon",
+   "run": "",
+   "finding_id": "RF47",
+   "title": "RF47: the favicon's stripes 20% larger, the top-left mark unchanged",
+   "finding": "Check the change (UD510 A): the browser tab's icon, the 32 px icon and the 180 px home-screen icon show the stripes 20% larger; the top-left mark (light: brand-light.svg, dark: brand-dark.svg) unchanged; every page asks for the new icon (?v=20261219b).",
+   "errors": [],
+   "fix_commits": [
+    "8881ff1c6"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_ui_1019b, test_ui_1015c (16), favicon_before_after.png",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open the beta in a new browser: the tab icon, a page's top-left mark in light and dark, /apple-touch-icon.png.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC RF47; scratchpad rf46/favicon_before_after.png",
+   "from": "feature",
    "step8_fate": null,
    "step8_key": null
   }

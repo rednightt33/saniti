@@ -6,13 +6,16 @@
    What the dialog can read is the chart's (Ind.alertSources: every output of every indicator) with each output's kind and
    unit from the registries (alertModel.ts). The account's alerts are read once and after each save, for the drawings'
    marks and the confirm before a drawing with an alert is removed (drawings.ts). */
-import { alertsApi, alertsByDrawing } from '../data/alertsApi';
+import { alertsApi } from '../data/alertsApi';
 import type { Alert, AlertTimeframe, Notify, Schedule } from '../data/alertsApi';
+import { drawingScope } from '../data/drawingsApi';
 import { openAlertDialog } from './alertDialog';
 import type { AlertDrawingTarget, AlertSourceOption } from './alertDialog';
-import { kindOf, outputLabel, preferred } from './alertModel';
+import { followed, kindOf, outputLabel, preferred, srcInScope, srcOf } from './alertModel';
+import type { LiveIndicator } from './alertModel';
 import type { Source } from './alertModel';
 import type { Ctx } from './context';
+import { say } from '../ui/dialogs';
 import FLOW_REG from '../data/flowRegistry.json';
 
 const ALARM = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg>';
@@ -29,10 +32,68 @@ export function alertTimeframe(tf: string | undefined): AlertTimeframe {
 
 export interface AlertsSurface {
   open(key?: string, drawing?: AlertDrawingTarget): void;
+  /** ERRORS M995 (the user 2026-12-19: "kalau di drawing/ apapun itu sudah ada alert, maka klik kanan harusnya merubah jadi
+      edit alert, bukan add alert lagi"): the alert a drawing already has on this page (byDrawing: the sets the page shows),
+      the newest when it has several; null when it has none */
+  alertOf(drawing: AlertDrawingTarget): Alert | null;
+  /** every way into a drawing's alert (the drawing's menu, Alt+A): its alert to edit when it has one, a new one otherwise */
+  openFor(drawing: AlertDrawingTarget): void;
   edit(a: Alert): void;
+  /** EXEC-ALERT-LAYOUTS L4: what an alert reads shown on the chart (its line, its indicator's legend row), or a note naming
+      where it is; an alert of another ticker is shown once the Terminal opened on it (`later`) */
+  focus(a: Alert): Promise<void>;
+  later(a: Alert): void;
   byDrawing(): Map<string, Alert[]>;
+  /** UD502 B: the alerts a removal of each drawing on this page deletes (drawingScope.removes), by "<set_id>/<drawing_id>" */
+  removedBy(): Map<string, Alert[]>;
+  /** UD502 B: the alerts made before RF36 (naming no layout) that read this ticker's set `setId` */
+  keptOutside(setId: string): number;
   refresh(): Promise<void>;
   onChange(fn: () => void): void;
+}
+
+/** RF36 (UD500 A): the alerts of this ticker by the drawing they read ("<set_id>/<drawing_id>"), each condition counted only
+    where it reads a set this page shows (drawingScope.reads: the open layout's, or one shown from the sets kept without a
+    layout): a copy of a layout holds drawings with the same ids, whose alerts are the source layout's, not its own. */
+export function alertsByShownDrawing(alerts: readonly Alert[], ticker: string, reads = drawingScope.reads): Map<string, Alert[]> {
+  const out = new Map<string, Alert[]>();
+  for (const a of alerts) {
+    if (a.ticker !== ticker) continue;
+    for (const c of a.conditions) if (c.kind === 'drawing' && reads(ticker, c.drawing as { set_id: string; layout_id?: string })) {
+      const k = `${c.drawing.set_id}/${c.drawing.drawing_id}`, l = out.get(k) ?? [];
+      if (!l.includes(a)) l.push(a);
+      out.set(k, l);
+    }
+  }
+  return out;
+}
+
+/** ERRORS M995: the alert a drawing already has on this page (the sets it shows), the newest when it has several, or null */
+export function alertOfDrawing(alerts: readonly Alert[], ticker: string, setId: string, drawingId: string, reads = drawingScope.reads): Alert | null {
+  const list = alertsByShownDrawing(alerts, ticker, reads).get(`${setId}/${drawingId}`) ?? [];
+  return list.reduce<Alert | null>((m, a) => !m || Date.parse(a.created_at) > Date.parse(m.created_at) ? a : m, null);
+}
+
+/** UD502 B (the user 2026-12-19: "B: alert tetap pada gambar lama yang tidak terikat layout, dan tandanya hilang dari layout
+    yang sudah mengubah gambar itu."): the note when a layout takes a set that alerts made before RF36 read. Not a question:
+    nothing of theirs is deleted; they stay on the drawing kept outside layouts and their marks leave this layout. */
+export function keptNote(n: number): string {
+  return `${n === 1 ? 'An alert made' : `${n} alerts made`} before drawings were kept per layout ${n === 1 ? 'stays' : 'stay'} on the drawing outside this layout, `
+    + `so ${n === 1 ? 'its mark no longer shows' : 'their marks no longer show'} here. Manage ${n === 1 ? 'it' : 'them'} on the Alerts page.`;
+}
+const refOf = (c: { drawing: unknown }) => c.drawing as { set_id: string; drawing_id: string; layout_id?: string };
+
+/** the toolbar's Alert button, after Events (the fitted bar keeps it on its line: toolbarFit.ts). EXEC-REFINE-17DEC RF45
+    (ERRORS M1007, KS-33): the same for every principal and ticker of the live page, so drawn with the first paint
+    (main.ts chromeFirst); initAlerts gives it its click when the page is built */
+export function alertButtonFirst(): void {
+  const ev = document.getElementById('evBtn');
+  if (!ev || document.getElementById('alertBtn')) return;
+  const b = document.createElement('button');
+  b.className = 'tool-btn ind-btn'; b.id = 'alertBtn'; b.type = 'button'; b.title = 'Create alert (Alt + A)';
+  b.setAttribute('aria-keyshortcuts', 'Alt+A'); b.setAttribute('aria-haspopup', 'dialog');
+  b.innerHTML = `${ALARM}<span data-text="Alert">Alert</span>`;
+  ev.after(b);
 }
 
 export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
@@ -58,7 +119,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
       const o = x.reg?.outs?.find((y: any) => y.k === x.output);
       const label = x.title.endsWith(x.label) || x.label === x.title ? x.title : `${x.title} · ${x.label}`;
       out.push({ id: x.key, label, source, kind, unit: x.flowId ? FLOW_UNIT[x.flowId] ?? null : x.reg?.unit ?? null, flow: !!x.flowId,
-        group: `ind:${x.uid}`, groupLabel: x.base, outLabel: outputLabel(x.label, x.title, x.base), pid: x.pid,
+        group: `ind:${x.uid}`, groupLabel: x.base, outLabel: outputLabel(x.label, x.title, x.base), pid: x.pid, iid: x.iid,
         ...(Array.isArray(o?.categories) ? { categories: o.categories.map((c: any) => ({ key: String(c.key), label: String(c.label) })) } : {}) });
     }
     return out;
@@ -71,29 +132,40 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
     const all = sources(), pick = key ? all.find(s => s.id === key) ?? preferred(all.filter(s => s.id.startsWith(key))) : undefined;
     const target = drawing ? { ...drawing, subjects: subjectsOf(all, drawing.setId).map(s => s.id) } : undefined;
     openAlertDialog({ ticker, timeframe, sources: all, priceNow: ctx.closes[ctx.closes.length - 1] ?? null, ...(pick ? { source: pick.id } : {}), ...(target ? { drawing: target } : {}), ...(notify ? { notify } : {}), ...(schedule ? { schedule } : {}),
-      onSaved: () => { refresh() } });
+      layoutId: drawingScope.layout(),
+      onSaved: (a: Alert) => {
+        // EXEC-ALERT-LAYOUTS L1: an alert names its indicators by their ids: they are saved with the chart's indicators now
+        if (a?.conditions?.some(c => srcOf(c).length)) ctx.Ind.keepIds?.();
+        /* RF36: an alert made in a layout on a drawing it shows from the set kept without a layout made that set the
+           layout's own (apps/edge-bff/app/alerts.py drawing_exists); the older alerts on it stay there (UD502 B) */
+        if (target?.layoutId && drawingScope.isInherited(ticker, target.setId)) {
+          drawingScope.inherit(ticker, target.setId, false);
+          const n = keptOutside(target.setId); if (n) say(keptNote(n));
+        }
+        refresh();
+      } });
   }
+  const keptOutside = (setId: string) => alerts.filter(a => a.ticker === ticker
+    && a.conditions.some(c => c.kind === 'drawing' && refOf(c).set_id === setId && !refOf(c).layout_id)).length;
 
   // the toolbar's Alert button, after Events (the fitted bar keeps it on its line: toolbarFit.ts)
-  const ev = document.getElementById('evBtn');
-  if (ev && !document.getElementById('alertBtn')) {
-    const b = document.createElement('button');
-    b.className = 'tool-btn ind-btn'; b.id = 'alertBtn'; b.type = 'button'; b.title = 'Create alert (Alt + A)';
-    b.setAttribute('aria-keyshortcuts', 'Alt+A'); b.setAttribute('aria-haspopup', 'dialog');
-    b.innerHTML = `${ALARM}<span data-text="Alert">Alert</span>`;
-    b.onclick = () => open();
-    ev.after(b);
-  }
+  // RF45: the one drawn with the first paint (alertButtonFirst), else a new one
+  alertButtonFirst();
+  const ab = document.getElementById('alertBtn');
+  if (ab) ab.onclick = () => open();
   document.addEventListener('keydown', e => {
     // ERRORS I-08: the key's place (KeyA), as every other Alt shortcut: Option+A on a Mac types "å"
     if (!e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyA' || (e.target as HTMLElement)?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
     if (document.querySelector('.idlg-back:not([hidden]), .lay-back')) return;
     // UD349 A (the user 2026-12-18): with one drawing chosen that an alert can read, Alt+A opens that drawing's alert
-    e.preventDefault(); const t = ctx.alertTarget?.(); if (t) open(undefined, t); else open();
+    // ERRORS M995: a chosen drawing that already has an alert opens that alert to edit
+    e.preventDefault(); const t = ctx.alertTarget?.(); if (t) openFor(t); else open();
   });
   ctx.Ind.addAlert = (key?: string) => open(key);
   // ERRORS I-03: the indicators ask how many alerts read the lines drawn on a pane before it goes (its drawings go with it)
-  ctx.Ind.alertsOnPane = (pid: string) => alerts.filter(a => a.ticker === ticker && a.conditions.some(c => c.kind === 'drawing' && c.drawing.set_id === `pane_${pid}`)).length;
+  // RF36, UD502 B: the alerts a removal of the pane deletes (those of this layout's pane; with no layout open, those naming none)
+  ctx.Ind.alertsOnPane = (pid: string) => alerts.filter(a => a.ticker === ticker && a.conditions.some(c => c.kind === 'drawing' && c.drawing.set_id === `pane_${pid}`
+    && drawingScope.removes(refOf(c)))).length;
   ctx.Ind.alertsChanged = () => { setTimeout(() => refresh(), 1500) };
   /* ERRORS M845, the user 2026-12-17 ("Alert mengikuti aturan panel yang baru ... yang still adalah letak horizontal
      linenya"): an alert on a line drawn on an indicator's pane reads the pane as it is set. After the pane's settings
@@ -110,7 +182,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
       if (a.ticker !== ticker) continue;
       let changed = false;
       const conditions = a.conditions.map(c => {
-        if (c.kind !== 'drawing' || !c.drawing.set_id.startsWith('pane_')) return c;
+        if (c.kind !== 'drawing' || !c.drawing.set_id.startsWith('pane_') || srcOf(c).some(r => r.at === 'subject')) return c;
         const pid = c.drawing.set_id.slice(5), subject = c.subject as Record<string, unknown>;
         const cur = now.find(s => s.pid === pid && s.kind === 'value' && sameSeries(s.source, subject));
         if (!cur || JSON.stringify(cur.source) === JSON.stringify(subject)) return c;
@@ -121,9 +193,60 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
     }
     if (patched) refresh();
   }
-  (ctx.Ind.saved ||= []).push(() => { clearTimeout(followTimer); followTimer = setTimeout(followPanes, 600) });
+  /* EXEC-ALERT-LAYOUTS L1 (UD464 nomor 5, the user 2026-12-19: "Kalau value indikator berubah karena settingsnya berubah,
+     otomatis ya alert ngikut valuenya. Jadi alert should stick to value."): an alert whose condition names the chart's
+     indicator it reads (`src`: its iid on this page's layout) takes that indicator's new settings when they change here, on
+     every ticker (an indicator's settings are the chart's, not one ticker's): PATCH with the new parameters (edge-bff and the
+     worker check them again; the worker reads the alert anew), and its default name and message with the new title. Only
+     an indicator whose settings changed in this page is followed (a copy of the layout, or another tab holding the same
+     indicator, never sends its own settings back on an unrelated save). An alert made before L1 (no `src`) keeps its own;
+     a line drawn on a pane keeps following the pane (followPanes, ERRORS M845). */
+  type Live = LiveIndicator & { params: Record<string, unknown> };
+  const indicatorsNow = () => {
+    const out = new Map<string, Live>();
+    for (const x of ctx.Ind.alertSources?.() ?? []) {
+      if (!x.iid) continue;
+      const params = Object.fromEntries(Object.entries(x.params).filter(([, v]) => v !== undefined));
+      const e = out.get(x.iid) ?? { params, titleOf: x.titleOf, base: x.base, outs: new Map() };
+      e.outs.set(`${x.flowId ? 'flow' : 'indicator'}:${x.flowId ?? x.reg?.id}:${x.output}`, params);
+      out.set(x.iid, e);
+    }
+    return out;
+  };
+  let seen = new Map<string, string>();
+  const snapshot = (now: Map<string, Live>) => new Map([...now].map(([k, v]) => [k, JSON.stringify(v.params)]));
+  async function followIndicators() {
+    const now = indicatorsNow(), changed = new Map<string, { live: Live; was: string }>();
+    for (const [iid, live] of now) { const w = seen.get(iid); if (w !== undefined && w !== JSON.stringify(live.params)) changed.set(iid, { live, was: w }) }
+    seen = snapshot(now);
+    if (!changed.size) return;
+    const layout = drawingScope.layout();
+    let all: Alert[];
+    try { all = (await alertsApi.list()).alerts } catch { return }          // no account, no plan: nothing to follow
+    let patched = 0;
+    const live = new Map([...changed].map(([k, v]) => [k, v.live]));
+    for (const a of all) {
+      const f = followed(a, live, layout);
+      if (!f) continue;
+      try { await alertsApi.patch(a.alert_id, { conditions: f.conditions, ...(f.name !== a.name ? { name: f.name } : {}), ...(f.message !== a.message ? { message: f.message } : {}) }, a.revision); patched++ }
+      catch { /* refused (the worker's check) or changed meanwhile: it keeps its settings; read again below */ }
+    }
+    if (patched) refresh();
+  }
+  seen = snapshot(indicatorsNow());
+  (ctx.Ind.saved ||= []).push(() => { clearTimeout(followTimer); followTimer = setTimeout(() => { followPanes(); followIndicators() }, 600) });
+  /* L1: the alerts that read the indicators themselves (their iid on this layout), every ticker's: asked about and deleted
+     when the indicators are removed (indicators.ts okToRemove), as a drawing's alerts go with it */
+  ctx.Ind.alertsOfIndicators = async (iids: string[]) => {
+    if (!iids.length) return [];
+    let all: Alert[];
+    try { all = (await alertsApi.list()).alerts } catch { return [] }
+    const layout = drawingScope.layout(), set = new Set(iids);
+    return all.filter(a => a.conditions.some(c => srcOf(c).some(r => set.has(r.iid) && srcInScope(r, layout)))).map(a => ({ id: a.alert_id, ticker: a.ticker }));
+  };
+  ctx.Ind.deleteAlerts = (ids: string[]) => { if (ids.length) alertsApi.bulk('delete', ids).then(() => refresh(), () => refresh()) };
   refresh();
-  const edit = (a: Alert) => openAlertDialog({ ticker, timeframe: a.timeframe, sources: sources(), edit: a, ...(schedule ? { schedule } : {}), onSaved: () => { refresh() } });
+  const edit = (a: Alert) => openAlertDialog({ ticker, timeframe: a.timeframe, sources: sources(), edit: a, ...(schedule ? { schedule } : {}), layoutId: drawingScope.layout(), onSaved: () => { refresh() } });
   /* EXEC-TERMINAL-ALERTS A8: the Alerts page's New alert and Edit open this dialog (one dialog for both pages) through the
      session key edge-alert-open ('new' or an alert's id), read at the start and when the page sets it while this Terminal
      is already open (a storage event of the tab's frames). Taken only on the alert's own ticker: when the page also
@@ -153,5 +276,56 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   lookFor();
   addEventListener('storage', e => { if (e.key === OPEN_KEY && e.newValue) lookFor() });
   addEventListener('resize', () => takeOpen());
-  return { open, edit, byDrawing: () => alertsByDrawing(alerts, ticker), refresh, onChange: fn => { watchers.push(fn) } };
+  /* EXEC-ALERT-LAYOUTS L4 (the user 2026-12-19: "ketika di klik maka akan auto hover/ mengarahkan langsung ke respective alert
+     linenya"; plan answer L4 "ya": a line in another layout is named with an Open layout button): a click on an alert in the
+     Alerts panel shows what it reads. A drawing this page shows: the chart moves to it, it is chosen and its mark marked for
+     a moment (drawings.ts revealDrawing). An indicator (its `src`, L1): its legend row marked. A line or an indicator of
+     another layout: a note naming that layout, with Open layout (the page opens it and shows the alert there). A price alert
+     reads no line: nothing to show. Another ticker's alert: the Terminal opens on its ticker (rail.ts) and shows it then
+     (the session key edge-alert-focus, read once the chart's drawings and indicators are built). */
+  const FOCUS_KEY = 'edge-alert-focus';
+  const later = (a: Alert) => { try { sessionStorage.setItem(FOCUS_KEY, a.alert_id) } catch { /* storage off: the chart opens without it */ } };
+  const elsewhere = async (a: Alert, layoutId: string | undefined, what: 'line' | 'indicator') => {
+    if (!layoutId) { say(`This alert's ${what} is on the chart without a layout. Close the layout to see it.`); return }
+    const name = await ctx.layoutNameOf?.(layoutId);
+    if (!name || !ctx.openLayout) { say(`This alert's ${what} is on a layout that no longer exists.`); return }
+    say(`This alert's ${what} is on the layout “${name}”.`, false, { label: 'Open layout', run: () => { later(a); ctx.openLayout!(layoutId) } });
+  };
+  async function focus(a: Alert, tries = 0): Promise<void> {
+    if (a.ticker !== ticker) { later(a); return }
+    const layout = drawingScope.layout();
+    const drawn = a.conditions.find(c => c.kind === 'drawing') as Extract<Alert['conditions'][number], { kind: 'drawing' }> | undefined;
+    if (drawn) {
+      const ref = refOf(drawn);
+      if (!drawingScope.reads(ticker, ref)) return elsewhere(a, ref.layout_id, 'line');
+      if (ctx.revealDrawing?.(ref.set_id, ref.drawing_id)) return;
+      // the drawings may still be on their way (a reload): asked again for a few seconds, then said
+      if (tries < 12) { setTimeout(() => focus(a, tries + 1), 300); return }
+      say('This alert\'s line is not on the chart any more.'); return;
+    }
+    const refs = a.conditions.flatMap(c => srcOf(c));
+    if (refs.length) {
+      const r = refs.find(x => srcInScope(x, layout));
+      if (!r) return elsewhere(a, refs[0].layout_id, 'indicator');
+      if (ctx.Ind.revealIndicator?.(r.iid)) return;
+      if (tries < 12) { setTimeout(() => focus(a, tries + 1), 300); return }
+      say('This alert\'s indicator is no longer on the chart.');
+    }
+  }
+  /* the alert to show after the page opened on its ticker or its layout (taken once, when this ticker's alerts are read) */
+  const takeFocus = () => {
+    let id: string | null = null;
+    try { id = sessionStorage.getItem(FOCUS_KEY) } catch { return }
+    if (!id || !shown()) return;
+    const a = alerts.find(x => x.alert_id === id);
+    if (!a || a.ticker !== ticker) return;                     // another ticker's (the Terminal built on it takes it)
+    try { sessionStorage.removeItem(FOCUS_KEY) } catch { /* storage off */ }
+    setTimeout(() => focus(a), 600);                          // after the chart's first view is set
+  };
+  watchers.push(takeFocus);
+  const alertOf = (d: AlertDrawingTarget): Alert | null => alertOfDrawing(alerts, ticker, d.setId, d.drawingId);
+  const openFor = (d: AlertDrawingTarget) => { const a = alertOf(d); if (a) edit(a); else open(undefined, d) };
+  return { open, edit, focus: a => focus(a), later, alertOf, openFor, byDrawing: () => alertsByShownDrawing(alerts, ticker),
+    removedBy: () => alertsByShownDrawing(alerts, ticker, (_t, ref) => drawingScope.removes(ref)), keptOutside,
+    refresh, onChange: fn => { watchers.push(fn) } };
 }

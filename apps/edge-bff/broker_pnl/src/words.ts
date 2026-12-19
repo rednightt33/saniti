@@ -2,6 +2,7 @@
    words are static/edge-labels.js). Taken from the user's prototype (edge-broker-pnl-final.html), its Client filter and
    its "Dummy data" wording dropped (UD118; real files), its empty states made one kind (D-12). */
 import type { Beh } from './model.ts';
+import { UNI_FRAME_WORDS } from '../../shared/uni-frame.ts';
 
 export const BEH: Record<Beh, string> = { dipadd: 'Add on dip', dipsell: 'Sell on dip', rallyadd: 'Add on rally', rallysell: 'Sell on rally' };
 export const BSH: Record<Beh, string> = { dipadd: 'Dip buy', dipsell: 'Dip sell', rallyadd: 'Rally buy', rallysell: 'Rally sell' };
@@ -51,14 +52,14 @@ export const W = {
   // page's jump to one stock, not this
   // the Universe filter (the user 2026-12-06: "filter by sektor, by industry, ataupun by index")
   uni: {
-    label: 'Universe', all: 'All stocks', panel: 'Sector, industry and index', search: 'Search a sector, industry or index',
+    // the dialog's title, search, rule sentence, buttons and match line: its shared frame's (shared/uni-frame.ts
+    // UNI_FRAME_WORDS, UD497 B); the filter's hover reads the same rule sentence (`tip`)
+    label: 'Universe', all: 'All stocks',
     edit: 'Change the sector, industry and index filter', clear: 'Clear the sector, industry and index filter',
     groups: { sector: 'Sector', industry: 'Industry', index: 'Index' } as Record<string, string>,
     many: (g: string, n: number) => `${n} ${g === 'sector' ? 'sectors' : g === 'industry' ? 'industries' : 'indexes'}`,
-    on: (n: number) => `${n} picked`, asOf: (d: string) => `Members as of ${d}`,
     noLists: 'The index lists are not in this publication yet: the next one carries them.',
-    match: (n: number, of: number) => `${n} of ${of} stocks match`,
-    tip: 'Picks in one group: any of them. Picks in two groups: both.',
+    tip: UNI_FRAME_WORDS.rule,
   },
   tkq: {
     ph: 'Filter by ticker or company', more: 'Add or change tickers', label: 'Filter the Stocks table by ticker',
@@ -146,6 +147,8 @@ export const W = {
     foot: (n: number, lots: string) => `${n} holders · ${lots} lots · click to select`,
     other: (n: number) => `Other ${n}`, close: 'Close', legend: 'Layers of the chart',
     axX: 'Session date', axY: 'Lots held', axR: 'Close (Rp)',
+    // RF34: lots held before the stock's first close, out of the default view (cards.ts invHome)
+    early: (d: string) => `Lots held before the first close (${d}): zoom out to see them`, earlyShort: 'Lots before the first close: zoom out',
   },
   // a window's working set of brokers (the user 2026-12-06: "remove all broker ... start from scratch")
   ws: {

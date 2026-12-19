@@ -32,6 +32,9 @@ export interface HeldAlert {
   def: string;                          // the definition's identity (conditions without geometry, timeframe, trigger)
   look: string;                         // def plus the geometry: an evaluation is kept while it stays
   state: AlertState | null;
+  /** EXEC-ALERT-LAYOUTS L3 (ERRORS M996): edge-bff's revision of the alert; a state is handed with it, and handed again when
+      a feed brings a new revision of the same definition (an edit of its name, its notices), so edge-bff never loses it */
+  rev: number | null;
   error?: { code: string; field: string; message: string };
 }
 interface SiteHeld { version: string; alerts: Map<string, HeldAlert> }
@@ -49,7 +52,8 @@ export function heldOf(a: unknown, before: HeldAlert | undefined, limits?: Gramm
   const def = JSON.stringify([raw.map(c => isObj(c) ? Object.fromEntries(Object.entries(c).filter(([k]) => k !== 'geometry')) : c), timeframe, trigger]);
   const look = def + JSON.stringify(raw.map(c => isObj(c) ? c.geometry ?? null : null));
   const state = before && before.def === def ? before.state : stateOf(a.state);
-  const base = { alert_id: a.alert_id, ticker, timeframe, trigger, def, look, state };
+  const rev = typeof a.revision === 'number' && Number.isInteger(a.revision) ? a.revision : null;
+  const base = { alert_id: a.alert_id, ticker, timeframe, trigger, def, look, state, rev };
   if (!ticker || !timeframe) return { ...base, conditions: [], reads_flow: false, reads_bars: false, error: { code: 'INVALID_ALERT', field: !ticker ? 'ticker' : 'timeframe', message: 'the alert names no ticker or timeframe the worker reads' } };
   try {
     const checked = checkConditions(raw, limits);
@@ -99,7 +103,7 @@ export class Sites {
   }
 
   /** POST /v1/exchange: the acks applied, the feed replaced when one came, the waiting firings and changed states. */
-  exchange(site: Site, version: string, alerts: unknown[] | null, acks: readonly string[]): { firings: Firing[]; states: Record<string, AlertState>; resend: boolean; more?: boolean } {
+  exchange(site: Site, version: string, alerts: unknown[] | null, acks: readonly string[]): { firings: Firing[]; states: Record<string, AlertState>; revs?: Record<string, number | null>; resend: boolean; more?: boolean } {
     const p = this.pending.get(site);
     for (const id of acks) p?.delete(id);
     if (alerts === null) {
@@ -116,14 +120,19 @@ export class Sites {
         if (was && was.def !== h.def) {
           this.changed.get(site)?.delete(h.alert_id);
           for (const f of this.pending.get(site)?.values() ?? []) if (f.alert_id === h.alert_id) delete (f as { state?: unknown }).state;
+        } else if (was && was.rev !== h.rev && h.state) {
+          // L3 (ERRORS M996): the same definition at a new revision: its state is handed again, under the new revision
+          let m = this.changed.get(site); if (!m) this.changed.set(site, m = new Map()); m.set(h.alert_id, h.state);
         }
       }
       this.held.set(site, { version, alerts: next });
     }
     const states = Object.fromEntries(this.changed.get(site) ?? []);
     this.changed.delete(site);
+    // L3: the revision each state was read under (the alert's revision held now: a reading records only onto its definition)
+    const held = this.held.get(site)?.alerts, revs = Object.fromEntries(Object.keys(states).map(k => [k, held?.get(k)?.rev ?? null]));
     const waiting = this.pending.get(site)?.size ?? 0;
     // r2 L-06: `more` tells edge-bff that more firings wait than one answer carries, so it asks again at once
-    return { firings: [...(this.pending.get(site)?.values() ?? [])].slice(0, FIRINGS_PER_ANSWER), states, resend: false, more: waiting > FIRINGS_PER_ANSWER };
+    return { firings: [...(this.pending.get(site)?.values() ?? [])].slice(0, FIRINGS_PER_ANSWER), states, revs, resend: false, more: waiting > FIRINGS_PER_ANSWER };
   }
 }

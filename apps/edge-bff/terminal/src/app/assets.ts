@@ -13,10 +13,11 @@
                   locked to the chart's time range, crosshair and axis widths; its drawings are kept under its ticker */
 import type { Ctx, FilterApi } from './context';
 import { ColorBoxHost } from './colorPicker';
-import { draggable } from './draggable';
+import { floatDialog } from '../ui/floatDialog';
 import { followerEcho } from './crosshairLead';
 import { $, brokerEnd, cls, hasLogos, logoHtml, keyOf, onLogos, rupiah, spin, store } from './context';
-import { countedCandles, cumulativeFrom, fitFlowHead, FLOW_CUMULATIVE_FROM } from './flow';
+import { countedCandles, cumulativeFrom, fitFlowHead, FLOW_CUMULATIVE_FROM, VIEW_REST_MS } from './flow';
+import { lifeId } from './life';
 import type { AssetBar, Bar, Combo, Instrument } from '../data/types';
 import { priceText, recentDecimals } from '../data/priceFormat';
 import { UNIT } from '../data/timeframe';
@@ -25,6 +26,7 @@ import { askLocked, LockedData, lockMark, lockWord, type LockedItem } from './lo
 import { dateFormat } from '../data/intlCache';
 import { liveFeed } from '../data/liveFeed';
 import { attachSmoothNav, drawToolArmed, type Nav } from './smoothNav';
+import { withRoom } from '../data/priceRoom';
 
 export const MAX_ASSETS = 2;
 export const ASSET_COLORS = ['#2962ff', '#f57c00'];
@@ -189,17 +191,21 @@ export function initAssets(ctx: Ctx) {
       : { time:b.time, open:v(b.open), high:v(b.high), low:v(b.low), close:v(b.close), ...faded(b) });
     return a.bars.map(b => b.gap ? { time:b.time } : { time:b.time, value:v(sourceOf(b, o.source)), ...faded(b) });
   }
+  const ownRoom = withRoom(() => ret() ? null : 0);
   function apply(a: Asset) {
     if (a.series) { try { chart.removeSeries(a.series) } catch (_) {} a.series = null }
     if (a.state === 'ready') {
       const o = a.opts, base = { priceScaleId:scaleId(a), priceLineVisible:o.priceLine, priceLineColor:o.color,
         // an own scale has no axis: its last-value label would sit on the chart's axis as if it were that price
-        lastValueVisible:o.scale !== 'own', visible:o.visible, title:'', priceFormat:priceFormat(a) };
+        lastValueVisible:o.scale !== 'own', visible:o.visible, title:'', priceFormat:priceFormat(a),
+        /* EXEC-REFINE-17DEC RF28 (UD485 B): on its own scale it is drawn over the candles to compare their shapes, so it
+           fills the pane as they do (data/priceRoom.ts); the right axis keeps its margins (Broker Inventory's lots share it) */
+        ...(o.scale === 'own' ? { autoscaleInfoProvider:ownRoom } : {}) };
       a.series = o.style === 'area' ? chart.addSeries(L.AreaSeries, { ...base, lineColor:o.color, lineWidth:o.width as any, topColor:rgba(o.color, .22), bottomColor:rgba(o.color, 0) })
         : o.style === 'bars' ? chart.addSeries(L.BarSeries, { ...base, upColor:o.color, downColor:o.color })
         : o.style === 'candles' ? chart.addSeries(L.CandlestickSeries, { ...base, upColor:o.color, downColor:rgba(o.color, .25), borderUpColor:o.color, borderDownColor:o.color, wickUpColor:o.color, wickDownColor:o.color })
         : chart.addSeries(L.LineSeries, { ...base, color:o.color, lineWidth:o.width as any, lineType:o.style === 'step' ? L.LineType.WithSteps : L.LineType.Simple, crosshairMarkerRadius:3 });
-      if (o.scale === 'own') chart.priceScale(scaleId(a)).applyOptions({ scaleMargins:{ top:.08, bottom:.22 } });
+      if (o.scale === 'own') chart.priceScale(scaleId(a)).applyOptions({ scaleMargins:{ top:0, bottom:0 } });   // the room is ownRoom's
       a.series.setData(dataOf(a));
     }
     paintRow(a);
@@ -273,12 +279,16 @@ export function initAssets(ctx: Ctx) {
   function openSettings(a: Asset) {
     const snap = JSON.stringify(a.opts);
     let tab = 'Inputs';
-    back.innerHTML = `<div class="idlg" role="dialog" aria-modal="true" aria-label="${esc(a.name)} settings">
+    if (!back.hidden) return;                                    // one at a time: its own outside click closes it first (RF26)
+    back.innerHTML = `<div class="idlg" role="dialog" aria-label="${esc(a.name)} settings">
         <div class="idlg-head"><h2></h2><button class="idlg-x" type="button" aria-label="Close">${XICON}</button></div>
         <div class="idlg-tabs" role="tablist">${['Inputs', 'Style', 'Visibility'].map(t => `<button type="button" role="tab" data-tab="${t}">${t}</button>`).join('')}</div>
         <div class="idlg-body"></div>
         <div class="idlg-foot"><select class="idlg-in sm as-defaults" aria-label="Defaults"><option value="" selected disabled>Defaults</option><option value="reset">Reset settings</option><option value="save">Save as default</option></select><span class="sp"></span><button class="idlg-btn" type="button" data-act="cancel">Cancel</button><button class="idlg-btn pri" type="button" data-act="ok">Ok</button></div></div>`;
-    draggable(back.querySelector('.idlg'), back.querySelector('.idlg-head'));   // user 2026-11-01: moved by its header
+    /* EXEC-REFINE-17DEC RF26 (UD483 A): a floating window (ui/floatDialog.ts), moved by its title, the chart behind usable; a
+       plain click outside discards, as a click on its grey layer did; a press outside while a colour box is open closes the box
+       only (checker S-7) */
+    const unfloat = floatDialog(back, { press:() => cbox.pressOutside(), outside:() => close(false) });
     back.querySelector('h2').textContent = `${a.name} · ${a.bond ? 'Yield' : 'IDX'}`;
     const body = back.querySelector('.idlg-body'), dlg = back.querySelector('.idlg');
     const o = a.opts;
@@ -343,7 +353,7 @@ export function initAssets(ctx: Ctx) {
     const close = (keep: boolean) => {
       closeCpop();
       if (!keep && assets.includes(a)) { Object.assign(a.opts, JSON.parse(snap)); apply(a) }
-      save(); back.hidden = true; document.removeEventListener('keydown', onKey, true);
+      save(); back.hidden = true; document.removeEventListener('keydown', onKey, true); unfloat();
       if (assets.includes(a)) (a.row.querySelector('[data-act="cfg"]') as HTMLElement).focus();
     };
     const onKey = (e: any) => {
@@ -352,12 +362,9 @@ export function initAssets(ctx: Ctx) {
       if (document.querySelector('.cs-pop:not([hidden])')) return;
       if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(false) }
     };
-    back.onmousedown = (e: any) => cbox.backdropDown(e);
     back.onclick = (e: any) => {
       const t = e.target.closest('[data-tab]'), act = e.target.closest('[data-act]');
-      if (cbox.swallowClick(e)) return;                                   // checker S-7: that press closed the colour box only
-      if (e.target === back) close(false);
-      else if (t) { tab = t.dataset.tab; paint() }
+      if (t) { tab = t.dataset.tab; paint() }
       else if (e.target.closest('.idlg-x')) close(false);
       else if (act && act.dataset.act === 'ok') close(true);
       else if (act && act.dataset.act === 'cancel') close(false);
@@ -633,6 +640,7 @@ export function initAssets(ctx: Ctx) {
     p.cum.applyOptions({ visible:cumOn() });
     p.chart.applyOptions({ leftPriceScale:{ textColor:cumOn() ? '#666666' : 'rgba(0,0,0,0)' } } as any);
   }
+  const written = new WeakMap<FlowPane, string>();         // RF44: each pane's totals as last written
   function paneSummary(p: FlowPane) {
     const [a0, b0] = visibleRange(), b = Math.min(b0, p.end), from = Math.max(a0, p.from);
     const counted = countedCandles(from, b, DAY_OF);
@@ -640,7 +648,8 @@ export function initAssets(ctx: Ctx) {
     const last = p.end >= 0 && p.end >= p.from ? p.net[p.end] : 0, avg = total / (counted.length || 1);
     const tone = (v: number) => v > 0 ? 'up' : v < 0 ? 'down' : 'flat';
     const stat = (l: string, v: number) => `<div class="flow-stat"><span class="flow-stat-label">${l}</span><span class="flow-stat-val ${tone(v)}">${p.state === 'loading' || !p.combos.length ? '–' : rupiah(v)}</span></div>`;
-    (p.el.querySelector('.flow-summary') as HTMLElement).innerHTML = stat(`Latest ${U.one} net`, last) + stat('Period net total', total) + stat(`Avg ${U.adj} net`, avg);
+    const html = stat(`Latest ${U.one} net`, last) + stat('Period net total', total) + stat(`Avg ${U.adj} net`, avg);
+    if (written.get(p) !== html) { written.set(p, html); (p.el.querySelector('.flow-summary') as HTMLElement).innerHTML = html }   // RF44: only when it changes
   }
   function paneTip(a: Asset, i: number) {
     const p = a.pane; if (!p) return;
@@ -668,11 +677,14 @@ export function initAssets(ctx: Ctx) {
     const c = to.timeScale().getVisibleLogicalRange(); if (c && Math.abs(c.from - r.from) < 1e-6 && Math.abs(c.to - r.to) < 1e-6) return;
     rLock = true; try { to.timeScale().setVisibleLogicalRange(r) } finally { rLock = false }
   }
-  let raf = 0;
+  /* RF44 (ERRORS M1006, PAGE_PERFORMANCE.md rule 3): the panes' cumulative start and totals follow the view, so they are made
+     again once it rests (VIEW_REST_MS, as the chart's own Flow Timeline), not on every frame of a drag, a wheel or a glide;
+     the time range itself follows on every frame */
+  let rest = 0; const life = lifeId();
   chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
     panes().forEach(p => syncRange(chart, p.chart));
-    cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(() => assets.forEach(a => { if (a.pane) { if (cumFrom === 'view') computeCum(a.pane); paneSummary(a.pane); paneTip(a, ctx.lastTipIdx) } }));
+    clearTimeout(rest);
+    rest = window.setTimeout(() => { if (life !== lifeId()) return; assets.forEach(a => { if (a.pane) { if (cumFrom === 'view') computeCum(a.pane); paneSummary(a.pane); paneTip(a, ctx.lastTipIdx) } }) }, VIEW_REST_MS);
   });
   const follow = (p: any) => {
     if (xLock) return;

@@ -44,9 +44,10 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse, StreamingResponse
 from psycopg.types.json import Jsonb
 
+from . import drawing_sets
 from . import email_texts
 from .errors import plan_cap
-from .layouts import LayoutError, invalid, storable
+from .layouts import LAYOUT_ID, LayoutError, invalid, storable
 from .mailer import ON_UNSENT, enqueue
 from .principal import Principal
 
@@ -64,6 +65,10 @@ FIRING_TRIES = 5                       # a firing that fails this many exchanges
 TICKER = re.compile(r'[A-Z0-9]{1,12}')
 ALERT_ID = re.compile(r'a_[0-9a-f]{20}')
 SET_ID = re.compile(r'chart|flow|pane_[0-9a-f]{16}')
+# EXEC-ALERT-LAYOUTS L1: a condition's `src`, the chart's indicator each of its sources was read from (edge-bff's alone)
+IID = re.compile(r'[0-9a-f]{16}')
+SRC_AT = re.compile(r'[a-z_]{1,24}(\.[a-z_]{1,24}){0,5}')
+SRC_MAX = 8
 TIMEFRAMES = ('5m', '15m', '1h', '4h', '1D', '1W', '1M')
 TRIGGERS = ('once', 'bar', 'bar_close', 'minute')
 STATUSES = ('active', 'paused', 'triggered', 'expired')
@@ -143,22 +148,70 @@ def _text(body, key, maximum, required):
     return v.strip() if required else v
 
 
+def value_at(c, at):
+    """what stands at a dotted place of a condition (None when nothing does)"""
+    for k in at.split('.'):
+        if not isinstance(c, dict) or k not in c:
+            return None
+        c = c[k]
+    return c
+
+
+def checked_src(c, field):
+    """EXEC-ALERT-LAYOUTS L1 (UD464 nomor 5, the user 2026-12-19: "alert should stick to value"): `src` names, for sources of
+    the condition, the chart's indicator each was read from: `at` the source's place in the condition ("test.signal.lhs",
+    "subject"), `iid` the indicator's id on the chart (16 lowercase hexadecimal digits), `layout_id` the layout it is in
+    (absent: the chart without a layout). The Terminal gives the alert that indicator's new settings when they change; the
+    worker never reads it (the feed leaves it out)."""
+    src = c.get('src')
+    if src is None:
+        return
+    rule = 'src lists the indicators the sources were read from: [{"at": "test.lhs", "iid": "<16 hex>", "layout_id"?: "lay_<32 hex>"}], at most 8, each place once'
+    if not isinstance(src, list) or not 1 <= len(src) <= SRC_MAX:
+        raise invalid(f'{field}.src', rule)
+    places = set()
+    for i, r in enumerate(src):
+        f = f'{field}.src[{i}]'
+        if not isinstance(r, dict) or set(r) - {'at', 'iid', 'layout_id'} or not {'at', 'iid'} <= set(r):
+            raise invalid(f, rule)
+        if not isinstance(r['at'], str) or not SRC_AT.fullmatch(r['at']) or r['at'].split('.')[0] == 'src' or r['at'] in places:
+            raise invalid(f'{f}.at', 'at is the place of an indicator or Flow source in this condition, e.g. "test.lhs" or "subject", each place once')
+        got = value_at(c, r['at'])
+        if not isinstance(got, dict) or got.get('kind') not in ('indicator', 'flow'):
+            raise invalid(f'{f}.at', f'at names {r["at"]}, which is not an indicator or Flow source of this condition')
+        if not isinstance(r['iid'], str) or not IID.fullmatch(r['iid']):
+            raise invalid(f'{f}.iid', 'iid is the indicator\'s id on the chart, 16 lowercase hexadecimal digits')
+        if 'layout_id' in r and (not isinstance(r['layout_id'], str) or not LAYOUT_ID.fullmatch(r['layout_id'])):
+            raise invalid(f'{f}.layout_id', 'layout_id is the layout the indicator is in, lay_ followed by 32 lowercase hexadecimal digits (absent: no layout)')
+        places.add(r['at'])
+
+
+def for_worker(c):
+    """a condition as the worker reads it: without `src`, edge-bff's own (L1)"""
+    return {k: v for k, v in c.items() if k != 'src'} if isinstance(c, dict) and 'src' in c else c
+
+
 def checked_condition(c, field):
     if not isinstance(c, dict) or c.get('kind') not in ('test', 'drawing'):
         raise invalid(f'{field}.kind', 'a condition is {"kind": "test", "test": {...}} or {"kind": "drawing", "subject": ..., "op": ..., "drawing": {...}}')
     if c['kind'] == 'test':
-        if set(c) - {'kind', 'test'} or not isinstance(c.get('test'), dict):
-            raise invalid(f'{field}.test', 'a test condition holds kind and test (a test of the shared condition grammar)')
+        if set(c) - {'kind', 'test', 'src'} or not isinstance(c.get('test'), dict):
+            raise invalid(f'{field}.test', 'a test condition holds kind and test (a test of the shared condition grammar), and src (the indicators its sources were read from)')
+        checked_src(c, field)
         return c
-    if set(c) - {'kind', 'subject', 'op', 'drawing'}:
-        raise invalid(field, 'a drawing condition holds kind, subject, op and drawing')
+    if set(c) - {'kind', 'subject', 'op', 'drawing', 'src'}:
+        raise invalid(field, 'a drawing condition holds kind, subject, op and drawing, and src (the indicator its subject was read from)')
+    checked_src(c, field)
     if not isinstance(c.get('subject'), dict):
         raise invalid(f'{field}.subject', 'subject is the price field or the series the drawing is compared with, e.g. {"kind": "price", "field": "close"}')
     if c.get('op') not in LINE_OPS + ZONE_OPS + POSITION_OPS:
         raise invalid(f'{field}.op', f'op is one of {", ".join(LINE_OPS + ZONE_OPS + POSITION_OPS)}')
     d = c.get('drawing')
-    if not isinstance(d, dict) or set(d) - {'set_id', 'drawing_id', 'level'}:
-        raise invalid(f'{field}.drawing', 'drawing is {"set_id": "chart" | "flow" | "pane_<16 hex>", "drawing_id": "...", "level"?: number}')
+    if not isinstance(d, dict) or set(d) - {'set_id', 'drawing_id', 'level', 'layout_id'}:
+        raise invalid(f'{field}.drawing', 'drawing is {"set_id": "chart" | "flow" | "pane_<16 hex>", "drawing_id": "...", "level"?: number, "layout_id"?: "lay_<32 hex>"}')
+    # RF36 (UD500 A): the layout the drawing is in (absent: the drawings kept without a layout, every alert made before)
+    if 'layout_id' in d and (not isinstance(d['layout_id'], str) or not LAYOUT_ID.fullmatch(d['layout_id'])):
+        raise invalid(f'{field}.drawing.layout_id', 'layout_id is the layout the drawing is in, lay_ followed by 32 lowercase hexadecimal digits (absent: no layout)')
     if not isinstance(d.get('set_id'), str) or not SET_ID.fullmatch(d['set_id']):
         raise invalid(f'{field}.drawing.set_id', 'set_id is chart, flow, or pane_ followed by 16 lowercase hexadecimal digits')
     if not isinstance(d.get('drawing_id'), str) or not 1 <= len(d['drawing_id']) <= 64:
@@ -177,11 +230,32 @@ def line_alert_of(got):
 
 def normalized_by_worker(got, conditions):
     """The worker's normalized conditions (parameters complete) when it sent one per condition, else the conditions as
-    given; each checked again here, so only a condition's own fields are stored (never a drawing's geometry)."""
+    given; each checked again here, so only a condition's own fields are stored (never a drawing's geometry). Where a
+    drawing is kept (its layout, RF36) is edge-bff's: the given reference's layout_id stays on the worker's condition."""
     out = got.get('conditions') if isinstance(got, dict) else None
     if not isinstance(out, list) or len(out) != len(conditions) or not all(isinstance(c, dict) for c in out):
         return conditions
-    return [checked_condition({k: v for k, v in c.items() if k != 'geometry'}, f'conditions[{i}]') for i, c in enumerate(out)]
+    def kept(c, given):
+        c = {k: v for k, v in c.items() if k != 'geometry'}
+        lay = given.get('drawing', {}).get('layout_id') if given.get('kind') == 'drawing' else None
+        if lay is not None and c.get('kind') == 'drawing' and isinstance(c.get('drawing'), dict):
+            c = {**c, 'drawing': {**c['drawing'], 'layout_id': lay}}
+        if 'src' in given:                      # L1: edge-bff's; checked again against the worker's normalized condition
+            c = {**c, 'src': given['src']}
+        return c
+    return [checked_condition(kept(c, conditions[i]), f'conditions[{i}]') for i, c in enumerate(out)]
+
+
+def drawing_key(owner, ticker, ref):
+    """the set a drawing reference reads: (owner, ticker, set_id, layout_id or None)"""
+    return (owner, ticker, ref['set_id'], ref.get('layout_id'))
+
+
+def drawing_in(sets, c, key, drawing_id):
+    """The drawing of a reference as its set holds it now (drawing_sets.resolve, one read per set), None when gone."""
+    if key not in sets:
+        sets[key] = drawing_sets.resolve(c, *key) or []
+    return next((d for d in sets[key] if isinstance(d, dict) and d.get('id') == drawing_id), None)
 
 
 def checked_notify(n):
@@ -442,15 +516,27 @@ def purge_alert_events(c, limit=None):
         WHERE fired_at < now() - make_interval(days => %s) ORDER BY event_id LIMIT %s)''', (LOG_DAYS, limit)).rowcount
 
 
-def delete_orphans(c, owner, ticker, set_id, drawings):
+def delete_orphans(c, owner, ticker, set_id, drawings, layout_id=None):
     """Decision 5 held by the server: the alerts of every drawing a saved set no longer holds go with it (the Terminal asks
-    first; any other client is held to the same rule). Called inside the drawings' own transaction; no table, no alert."""
+    first; any other client is held to the same rule). Called inside the drawings' own transaction; no table, no alert.
+    RF36: the alerts whose reference reads this set (drawing_sets.resolve): a layout's set, the alerts naming that layout;
+    the per-ticker set, the alerts naming no layout and those naming a layout that reads it by inheritance."""
     if c.execute("SELECT to_regclass('edge_bff.alerts') IS NOT NULL AS ok").fetchone()['ok'] is not True:
         return 0
     kept = [d.get('id') for d in drawings or [] if isinstance(d, dict) and isinstance(d.get('id'), str)]
-    return c.execute('''DELETE FROM edge_bff.alerts a WHERE owner_key=%s AND ticker=%s AND EXISTS (
-            SELECT 1 FROM jsonb_array_elements(a.conditions) x WHERE x->>'kind'='drawing' AND x->'drawing'->>'set_id'=%s
-              AND NOT (x->'drawing'->>'drawing_id' = ANY(%s)))''', (owner, ticker, set_id, kept)).rowcount
+    if layout_id is not None:
+        scope = "x->'drawing'->>'layout_id' = %(l)s"
+    elif drawing_sets.ready(c):
+        scope = '''(NOT (x->'drawing' ? 'layout_id') OR EXISTS (SELECT 1 FROM edge_bff.terminal_layouts l
+            WHERE l.owner_key = a.owner_key AND l.layout_id = x->'drawing'->>'layout_id' AND l.drawings_inherit
+              AND NOT EXISTS (SELECT 1 FROM edge_bff.terminal_layout_drawings d WHERE d.owner_key = a.owner_key
+                AND d.layout_id = l.layout_id AND d.ticker = a.ticker AND d.set_id = %(s)s)))'''
+    else:
+        scope = "NOT (x->'drawing' ? 'layout_id')"           # before migration 20261219_020 no reference names a layout
+    return c.execute(f'''DELETE FROM edge_bff.alerts a WHERE owner_key=%(o)s AND ticker=%(t)s AND EXISTS (
+            SELECT 1 FROM jsonb_array_elements(a.conditions) x WHERE x->>'kind'='drawing' AND x->'drawing'->>'set_id'=%(s)s
+              AND NOT (x->'drawing'->>'drawing_id' = ANY(%(kept)s)) AND {scope})''',
+                     {'o': owner, 't': ticker, 's': set_id, 'kept': kept, 'l': layout_id}).rowcount
 
 
 class AlertStore:
@@ -492,27 +578,30 @@ class AlertStore:
             raise failure(code, status, message=message, details=details)
 
     def drawing_exists(self, c, owner, ticker, ref):
-        row = c.execute('''SELECT 1 FROM edge_bff.terminal_drawings t, jsonb_array_elements(t.drawings) d
-            WHERE t.owner_key=%s AND t.ticker=%s AND t.set_id=%s AND d->>'id'=%s LIMIT 1''',
-                        (owner, ticker, ref['set_id'], ref['drawing_id'])).fetchone()
-        return row is not None
+        """The drawing is saved where the reference says (drawing_sets.resolve). RF36: an alert made on a drawing a layout
+        shows from the per-ticker set makes that set the layout's own first (drawing_sets.take, a copy), so a layout's alert
+        never reads a set the page with no layout open would change. The alerts made before RF36 on that set stay on the
+        per-ticker set (UD502 B)."""
+        lay = ref.get('layout_id')
+        if lay is not None and drawing_sets.ready(c) and drawing_sets.own_row(c, owner, lay, ticker, ref['set_id']) is None \
+                and drawing_sets.layout_inherits(c, owner, lay, lock=True):
+            shown = drawing_sets.ticker_row(c, owner, ticker, ref['set_id'], lock=True)
+            if shown is not None and any(isinstance(d, dict) and d.get('id') == ref['drawing_id'] for d in shown['drawings']):
+                drawing_sets.take(c, owner, lay, ticker, ref['set_id'], shown)
+        return drawing_in({}, c, drawing_key(owner, ticker, ref), ref['drawing_id']) is not None
 
     def with_geometry(self, owner, a):
         """The alert with each drawing condition's drawing as it is saved now (`geometry`, None when gone): what the worker
-        checks the op against (a trend line offers crosses, a rectangle enters; CONTRACT.md 2.1). Never stored."""
+        checks the op against (a trend line offers crosses, a rectangle enters; CONTRACT.md 2.1). Never stored. The worker's
+        view of the alert: without the conditions' `src` (EXEC-ALERT-LAYOUTS L1, edge-bff's alone)."""
+        a = {**a, 'conditions': [for_worker(cond) for cond in a['conditions']]}
         if not any(cond.get('kind') == 'drawing' for cond in a['conditions']):
             return a
         with self.connect() as c:
             sets, conds = {}, []
             for cond in a['conditions']:
                 if cond.get('kind') == 'drawing':
-                    key = (owner, a['ticker'], cond['drawing']['set_id'])
-                    if key not in sets:
-                        row = c.execute('''SELECT drawings FROM edge_bff.terminal_drawings WHERE owner_key=%s AND ticker=%s
-                            AND set_id=%s''', key).fetchone()
-                        sets[key] = row['drawings'] if row else []
-                    geo = next((d for d in sets[key] if isinstance(d, dict) and d.get('id') == cond['drawing']['drawing_id']), None)
-                    cond = {**cond, 'geometry': geo}
+                    cond = {**cond, 'geometry': drawing_in(sets, c, drawing_key(owner, a['ticker'], cond['drawing']), cond['drawing']['drawing_id'])}
                 conds.append(cond)
         return {**a, 'conditions': conds}
 
@@ -525,12 +614,7 @@ class AlertStore:
                 for cond in r['conditions']:
                     if cond.get('kind') != 'drawing':
                         continue
-                    key = (owner, r['ticker'], cond['drawing']['set_id'])
-                    if key not in sets:
-                        got = c.execute('''SELECT drawings FROM edge_bff.terminal_drawings WHERE owner_key=%s AND ticker=%s
-                            AND set_id=%s''', key).fetchone()
-                        sets[key] = got['drawings'] if got else []
-                    d = next((x for x in sets[key] if isinstance(x, dict) and x.get('id') == cond['drawing']['drawing_id']), None)
+                    d = drawing_in(sets, c, drawing_key(owner, r['ticker'], cond['drawing']), cond['drawing']['drawing_id'])
                     if d and isinstance(d.get('kind'), str):
                         out.setdefault(r['alert_id'], {})[f"{cond['drawing']['set_id']}/{cond['drawing']['drawing_id']}"] = d['kind']
         return out
@@ -754,43 +838,47 @@ class AlertStore:
         with self.connect() as c:
             row = c.execute('''SELECT count(*) AS n, coalesce(max(updated_at), 'epoch') AS u FROM edge_bff.alerts
                 WHERE site=%s AND status='active' ''', (self.site,)).fetchone()
-            d = c.execute('''SELECT coalesce(max(t.updated_at), 'epoch') AS u FROM edge_bff.terminal_drawings t
-                WHERE EXISTS (SELECT 1 FROM edge_bff.alerts a WHERE a.site=%s AND a.status='active' AND a.owner_key=t.owner_key
-                  AND a.ticker=t.ticker)''', (self.site,)).fetchone()
-        return f'{row["n"]}:{row["u"].isoformat()}:{d["u"].isoformat()}'
+            # the drawings the active alerts may read: the newest change and the count (a set deleted, also by a layout's
+            # delete, changes the count where it may not change the newest time), per-ticker and (RF36) per layout
+            drawn = []
+            for table in ('edge_bff.terminal_drawings', 'edge_bff.terminal_layout_drawings') if drawing_sets.ready(c) else ('edge_bff.terminal_drawings',):
+                d = c.execute(f'''SELECT coalesce(max(t.updated_at), 'epoch') AS u, count(*) AS n FROM {table} t
+                    WHERE EXISTS (SELECT 1 FROM edge_bff.alerts a WHERE a.site=%s AND a.status='active' AND a.owner_key=t.owner_key
+                      AND a.ticker=t.ticker)''', (self.site,)).fetchone()
+                drawn.append(f'{d["u"].isoformat()}:{d["n"]}')
+        return f'{row["n"]}:{row["u"].isoformat()}:' + ':'.join(drawn)
 
     def feed(self):
         """This site's active alerts in evaluation form: each drawing condition carries its drawing as it is saved now (the
         alert follows the drawing, decision 5)."""
         with self.connect() as c:
-            rows = c.execute('''SELECT alert_id, ticker, timeframe, conditions, trigger, state, owner_key FROM edge_bff.alerts
+            rows = c.execute('''SELECT alert_id, ticker, timeframe, conditions, trigger, state, owner_key, revision FROM edge_bff.alerts
                 WHERE site=%s AND status='active' ORDER BY ticker, timeframe, alert_id''', (self.site,)).fetchall()
             sets = {}
             out = []
             for r in rows:
                 conds = []
                 for cond in r['conditions']:
+                    cond = for_worker(cond)             # L1: the worker never reads src
                     if cond['kind'] == 'drawing':
-                        key = (r['owner_key'], r['ticker'], cond['drawing']['set_id'])
-                        if key not in sets:
-                            row = c.execute('''SELECT drawings FROM edge_bff.terminal_drawings WHERE owner_key=%s AND ticker=%s
-                                AND set_id=%s''', key).fetchone()
-                            sets[key] = row['drawings'] if row else []
-                        geo = next((d for d in sets[key] if isinstance(d, dict) and d.get('id') == cond['drawing']['drawing_id']), None)
-                        cond = {**cond, 'geometry': geo}
+                        cond = {**cond, 'geometry': drawing_in(sets, c, drawing_key(r['owner_key'], r['ticker'], cond['drawing']), cond['drawing']['drawing_id'])}
                     conds.append(cond)
+                # EXEC-ALERT-LAYOUTS L3 (ERRORS M996): the alert's revision, so the worker hands each state with the revision it
+                # read under and hands it again after an edit (save_states); the base of a feed by revision (L5)
                 out.append({'alert_id': r['alert_id'], 'ticker': r['ticker'], 'timeframe': r['timeframe'], 'conditions': conds,
-                            'trigger': r['trigger'], 'state': r['state']})
+                            'trigger': r['trigger'], 'state': r['state'], 'revision': r['revision']})
         return out
 
     def db_now(self):
         with self.connect() as c:
             return c.execute('SELECT now() AS t').fetchone()['t']
 
-    def save_states(self, states, since=None):
-        """The worker's states of its alerts. `since`: when the exchange that brought them began (the database's clock); an
-        alert edited after it keeps the state its edit set (check round r2 E-04: a state the worker read under the old
-        definition was saved onto the edited alert; the worker hands the new one after its next reading)."""
+    def save_states(self, states, since=None, revs=None):
+        """The worker's states of its alerts. `revs` (EXEC-ALERT-LAYOUTS L3, ERRORS M996): the revision of the alert each
+        state was read under; a state is saved only onto that revision (an alert edited since keeps the state its edit set,
+        check round r2 E-04), and the worker hands its state again when the feed brings a new revision, so no state is lost.
+        A worker that sends no revision (before L3): `since`, when the exchange began (an alert edited after it keeps its
+        state; that state was then not handed again, M996)."""
         if not states:
             return 0
         with self.connect() as c:
@@ -801,8 +889,14 @@ class AlertStore:
                 if len(json.dumps(state)) > STATE_BYTES:
                     logger.warning(json.dumps({'event': 'alert_state_too_large', 'alert_id': alert_id}))
                     continue
-                n += c.execute('''UPDATE edge_bff.alerts SET state=%s WHERE alert_id=%s AND site=%s
-                    AND (%s::timestamptz IS NULL OR updated_at < %s)''', (Jsonb(state), alert_id, self.site, since, since)).rowcount
+                rev = (revs or {}).get(alert_id)
+                rev = rev if isinstance(rev, int) and not isinstance(rev, bool) else None
+                if rev is not None:
+                    n += c.execute('UPDATE edge_bff.alerts SET state=%s WHERE alert_id=%s AND site=%s AND revision=%s',
+                                   (Jsonb(state), alert_id, self.site, rev)).rowcount
+                else:
+                    n += c.execute('''UPDATE edge_bff.alerts SET state=%s WHERE alert_id=%s AND site=%s
+                        AND (%s::timestamptz IS NULL OR updated_at < %s)''', (Jsonb(state), alert_id, self.site, since, since)).rowcount
         return n
 
     def apply(self, firing, principal_of, now=None, since=None):
@@ -1019,7 +1113,8 @@ class AlertLoop:
         # ERRORS D2-11: the worker's state of an alert whose firing was not applied is not saved (a restart of the worker
         # before it hands the firing again would otherwise read on past it)
         held = {f.get('alert_id') for f in got.get('firings') or [] if isinstance(f.get('firing_id'), str) and f['firing_id'] in self.failures}
-        self.alerts.save_states({k: v for k, v in (got.get('states') or {}).items() if k not in held}, since=started)
+        revs = got.get('revs') if isinstance(got.get('revs'), dict) else None
+        self.alerts.save_states({k: v for k, v in (got.get('states') or {}).items() if k not in held}, since=started, revs=revs)
         if got.get('resend'):                        # the worker restarted and holds no feed: hand it again next time
             self.sent_version = None
         # check round r2 L-06: the worker holds more firings than one answer carries (`more`): ask again at once, the acks of

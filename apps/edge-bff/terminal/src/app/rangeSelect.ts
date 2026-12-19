@@ -1,10 +1,15 @@
 /* EXEC-TERMINAL-PANELS C1 (user 2026-10-26: "kita tinggal draw, maka broker summary dan lain sebagainya langsung
    terupdate di panel sebelah kanan"): drag across the main chart to choose a period. While the mode is on, a layer over
    the chart takes the pointer (the chart neither pans nor zooms), shades the chosen sessions and hands the first and
-   last session dates to `done`. Escape cancels. */
+   last session dates to `done`. Escape cancels.
+   EXEC-REFINE-17DEC RF35 (src/ui/aside.ts): for the pick's life every floating surface over the chart steps aside (a pop-out
+   window, a floating dialog, the calendar, the drawer, an indicator's box: each marked by its constructor) and comes back as
+   it was when the pick ends, the focus on the control that started it; Esc is the pick's alone meanwhile. A caller only asks
+   for the period: it never hides or brings back anything itself. */
 import type { Ctx } from './context';
 import { $ } from './context';
 import { longDay } from '../ui/calendar';
+import { FLOAT_MARK, focusKey, isAside, stepAside, type SurfaceEl } from '../ui/aside';
 
 /** the sessions between two logical positions, clamped to the chart's dates; null when nothing is covered */
 export function sessionsBetween(dates: string[], a: number, b: number): [string, string] | null {
@@ -24,6 +29,14 @@ export function initRangeSelect(ctx: Ctx) {
 
   ctx.selectRangeOnChart = (done: (from: string, to: string) => void, cancelled?: () => void) => {
     active?.();
+    /* RF35: the control that started the pick (the focus now: a window's Custom, the calendar hands it back to its anchor),
+       then every marked surface over the chart's box steps aside; one that held the focus lets it go */
+    const opener = focusKey(document.activeElement);
+    const comeBack = stepAside(wrap.getBoundingClientRect(), document.querySelectorAll(`[${FLOAT_MARK}]`) as unknown as Iterable<SurfaceEl>);
+    if (isAside(document.activeElement)) (document.activeElement as HTMLElement).blur();
+    /* the focus back on the opener once the pick has ended and its result is drawn, unless that result placed it itself */
+    const refocus = () => { const el = opener?.(), at = document.activeElement;
+      if (el && (!at || at === document.body || at === document.documentElement) && !isAside(el)) el.focus({ preventScroll:true }) };
     const layer = document.createElement('div'); layer.className = 'rs-layer';
     const band = document.createElement('div'); band.className = 'rs-band'; band.hidden = true;
     /* the hint carries a Cancel button: a touch screen has no Esc (front-end audit 2026-10-30, I4) */
@@ -85,21 +98,23 @@ export function initRangeSelect(ctx: Ctx) {
       const x1 = xOf(e);
       if (!firstClick && Math.abs(x1 - x0) < 3) { firstClick = true; paint(x1); return }   // the first click: wait for the second
       const s = sessions(x0, x1);
-      stop(!!s); if (s) done(s[0].slice(0, 10), endOf(s[1]));
+      stop(!!s); if (s) { done(s[0].slice(0, 10), endOf(s[1])); refocus() }
     };
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); stop() } };
-    /* a pick that ends without a range (Esc, Cancel, a cancelled pointer, another pick) tells its caller, so a dialog that
-       stepped aside comes back (front-end audit I2) */
+    /* RF35: Esc is the pick's alone (window, capture: before a stepped-aside dialog's own Esc, the lock's, the drawer's) */
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); stop() } };
+    /* a pick that ends without a range (Esc, Cancel, a cancelled pointer, another pick) tells its caller, whose own state goes
+       back (front-end audit I2: a box's period switch, indicators.ts paintBox); what stepped aside comes back here first (RF35) */
     function stop(picked = false) {
-      layer.remove(); wrap.classList.remove('rs-on'); document.removeEventListener('keydown', key);
+      layer.remove(); wrap.classList.remove('rs-on'); removeEventListener('keydown', key, true);
       cross(null); chart.applyOptions({ ...keep, ...keepXh } as any); active = null;
-      if (!picked) cancelled?.();
+      comeBack();                                                     // RF35: every surface stepped aside, back as it was
+      if (!picked) { cancelled?.(); refocus() }
     }
     cancel.addEventListener('click', () => stop());
     layer.addEventListener('pointerdown', down); layer.addEventListener('pointermove', move);
     layer.addEventListener('pointerleave', () => cross(null));
     layer.addEventListener('pointerup', up); layer.addEventListener('pointercancel', () => stop());
-    document.addEventListener('keydown', key);
+    addEventListener('keydown', key, true);
     active = () => stop();
   };
 }

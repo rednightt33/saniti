@@ -12,8 +12,10 @@ import { anchorTimeScale } from '../data/chartTime';
 import type { Ctx, FilterApi } from './context';
 import { $, cls, keyOf, nfCompact, rupiah, spin, store } from './context';
 import { dateFormat } from '../data/intlCache';
+import { PIN_KEY, startsFolded } from '../data/flowFold';
 import { changeText } from '../data/priceFormat';
 import { legendSessionSwitch } from './chart';
+import { lifeId } from './life';
 /** the legend line's candle change (UD249 1A): " +15 (+0.53%)" after its other figures, none on the first candle */
 const candleChange = (ohlc: { close: number }[], i: number, decimals: number) => {
   const c = i > 0 && i < ohlc.length ? changeText(ohlc[i - 1]?.close, ohlc[i]?.close, decimals) : null;
@@ -25,6 +27,9 @@ import { attachSmoothNav, drawToolArmed } from './smoothNav';
 /** EXEC-TERMINAL-CUM: where the Flow's cumulative line starts, live: 'view' = the first visible candle (Stockbit's F
     Flow), 'history' = the first session of the data (the line before 2026-10-27). */
 export const FLOW_CUMULATIVE_FROM: 'view' | 'history' = 'view';
+/** RF44 (ERRORS M1006, PAGE_PERFORMANCE.md rule 3): how long the view stays still before what follows it is made again (the
+    cumulative line's start, the totals): every Flow Timeline, the chart's and the added assets' (assets.ts) */
+export const VIEW_REST_MS = 120;
 
 /** the running sum of `net` from session `start` (0 before it, so the first value is that session's net); NaN before
     `start` (EXEC-TERMINAL-CUM). EXEC-INTRADAY-FEATURES C4: with `dayOf` (an intraday chart, every candle of a day showing
@@ -245,6 +250,7 @@ export function initFlow(ctx: Ctx) {
     const look = () => { const st = wrap.querySelector(':scope > .tf-notes'); if(st && st !== seen) { seen = st; ro.observe(st) } };
     new MutationObserver(look).observe(wrap, { childList:true }); look() }
   const flowSummary = () => {
+    if(inFrame) return;
     /* EXEC-TERMINAL-1026C C2 (user 2026-10-26: "kalau negatif ya di show saja huruf merah. Dengan minus"): live, the latest
        day is the last session with broker rows (the newest price session may not have them yet) and carries its date;
        a negative figure is red with its minus, zero is neutral */
@@ -258,11 +264,14 @@ export function initFlow(ctx: Ctx) {
     const stat = (l: string, v: number) => `<div class="flow-stat"><span class="flow-stat-label">${l}${LIVE ? info(l) : ''}</span><span class="flow-stat-val ${tone(v)}">${rupiah(v)}</span></div>`;
     /* QA R2-M3 (2026-11-06): broker files that failed are not a zero: the figures read "—" */
     if(ctx.brokerFailed) { const dash = (l: string) => `<div class="flow-stat"><span class="flow-stat-label">${l}</span><span class="flow-stat-val flat">—</span></div>`;
-      $('flowSummary').innerHTML = dash(LATEST) + dash('Period net total') + dash(AVG); return }
-    $('flowSummary').innerHTML = stat(LATEST, last) + stat('Period net total', total) + stat(AVG, avg);
+      putSummary(dash(LATEST) + dash('Period net total') + dash(AVG)); return }
+    putSummary(stat(LATEST, last) + stat('Period net total', total) + stat(AVG, avg));
   };
-  let summaryRaf = 0;
-  if(LIVE) chart.timeScale().subscribeVisibleLogicalRangeChange(() => { cancelAnimationFrame(summaryRaf); summaryRaf = requestAnimationFrame(flowSummary) });
+  /* RF44 (PAGE_PERFORMANCE.md rule 3): the totals follow the view, so they are summed once the view rests (with the cumulative
+     line, below), written only when they change, and not at all in a chart frame of the grid, which shows no Flow Timeline */
+  let summaryHtml = '';
+  const putSummary = (html: string) => { if(html !== summaryHtml) { summaryHtml = html; $('flowSummary').innerHTML = html; try { performance.mark('terminal:flow-summary') } catch { /* optional */ } } };
+  const inFrame = document.documentElement.classList.contains('ml-cell');
   {
     const host = $('flowSummary'), tip = (t: HTMLElement | null, x: number, y: number) => t ? ctx.showStTip(x, y, ctx.tipHtml(t.dataset.tip!)) : ctx.hideStTip();
     host.addEventListener('pointermove', (e: any) => tip(e.target.closest('.flow-info'), e.clientX, e.clientY));
@@ -280,13 +289,14 @@ export function initFlow(ctx: Ctx) {
   const noData = document.createElement('div'); noData.className = 'flow-nodata'; noData.hidden = true;
   noData.innerHTML = '<span>Broker data not yet loaded</span>';
   if(LIVE) ($('flowChart').parentElement as HTMLElement).appendChild(noData);     // the fixture's markup stays the reference's
+  const hideNoData = () => { if(!noData.hidden) noData.hidden = true };     // RF44: written only when it changes
   function placeNoData() {
-    if(!LIVE || ctx.brokerEnd >= N - 1 || flowLoading){ noData.hidden = true; return }
+    if(!LIVE || ctx.brokerEnd >= N - 1 || flowLoading){ hideNoData(); return }
     // the right edge of the last session with broker data: its centre plus half a bar (logicalToCoordinate answers 0 for a
     // fractional position in lightweight-charts 5.2, so the centre of the whole session is read)
     const ts = flowChart.timeScale(), c = ts.logicalToCoordinate(ctx.brokerEnd as any), w = ts.width();
     const x = c === null ? null : c + ts.options().barSpacing / 2;
-    if(x === null || x >= w){ noData.hidden = true; return }
+    if(x === null || x >= w){ hideNoData(); return }
     const left = flowChart.priceScale('left').width(), from = Math.max(0, x);
     noData.hidden = false; noData.style.left = (left + from) + 'px'; noData.style.width = (w - from) + 'px';
     noData.style.height = (($('flowChart') as HTMLElement).clientHeight - ts.height()) + 'px';
@@ -340,16 +350,33 @@ export function initFlow(ctx: Ctx) {
      Stockbit's). Sessions before the first visible candle and after the broker data are not drawn. Fallback: 'history'
      here (or /terminal-app/?cum=history) sums from the first session of the data, as before; the fixture keeps it. */
   const cumFrom = LIVE && FLOW_CUMULATIVE_FROM === 'view' && new URLSearchParams(location.search).get('cum') !== 'history' ? 'view' : 'history';
+  /* EXEC-REFINE-17DEC RF44 (ERRORS M1006; the user 2026-12-19: "15M layoutnya lag / tidak smooth ... perhatikan page
+     performance"): the line follows the view, so it is summed again once the view rests (PAGE_PERFORMANCE.md rule 3), not on
+     every frame of a drag, a wheel or a glide, where summing the sessions and setting every point cost each frame in
+     proportion to the candles (15M has four times the daily candles, 5M twelve). Its points are set only while the line can be
+     seen (cumShown): a chart frame of the grid has no Flow Timeline, a folded one shows none, and the switch may be off; the
+     figures (flowCumArr: the legend's Cumulative, the badge) are always current, the points follow when the line shows. */
+  let cumStart = 0, cumPoints = false;                       // cumPoints: the line's points are stale and wait to be set
+  const cumShown = () => cumOn && !inFrame && !document.querySelector('.main-col')?.classList.contains('flow-collapsed');
   function computeCum() {
-    const start = cumFrom === 'view' ? visible()[0] : 0, E = ctx.brokerEnd;
-    flowCumArr = cumulativeFrom(flowNet, start, DAY_OF);
+    cumStart = cumFrom === 'view' ? visible()[0] : 0;
+    flowCumArr = cumulativeFrom(flowNet, cumStart, DAY_OF);
+    cumPoints = true; drawCum();
+  }
+  function drawCum() {
+    if(!cumPoints || !cumShown()) return;
+    cumPoints = false;
+    try { performance.mark('terminal:flow-cum') } catch { /* marks are optional */ }   // counted by view_work_check.mjs
+    const start = cumStart, E = ctx.brokerEnd;
     flowCum.setData(ohlc.map((b,i)=> i > E || i < start ? { time:b.time } : { time:b.time, value:Math.round(flowCumArr[i]) }));
   }
+  ctx.drawFlowCum = drawCum;                                 // the Flow Timeline opened (finishFlow setCollapsed)
   if(cumFrom === 'view') document.querySelector('.pill-toggle')?.setAttribute('title', 'Cumulative from the first candle visible on the chart (show or hide)');
-  let cumRaf = 0;
-  if(cumFrom === 'view') chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
-    cancelAnimationFrame(cumRaf);
-    cumRaf = requestAnimationFrame(() => { computeCum(); showTip(ctx.lastTipIdx) });
+  const life = lifeId();
+  let cumRest = 0;
+  if(LIVE) chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
+    clearTimeout(cumRest);
+    cumRest = window.setTimeout(() => { if(life !== lifeId()) return; if(cumFrom === 'view') { computeCum(); showTip(ctx.lastTipIdx) } flowSummary() }, VIEW_REST_MS);
   });
 
   /* ---- hover read-out ---- */
@@ -407,9 +434,14 @@ export function initFlow(ctx: Ctx) {
   /* the height of another reading of the line at this width (a hidden copy in the legend: the same font and box) */
   const sampleH = (tip: HTMLElement, html: string) => { const c = tip.cloneNode(false) as HTMLElement; c.removeAttribute('id'); c.hidden = false;
     c.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;min-height:0'; c.innerHTML = html; tip.parentElement!.appendChild(c); const h = c.offsetHeight; c.remove(); return h };
+  /* RF44 (PAGE_PERFORMANCE.md rule 3: a node is written only when its value changes): the same line on the same width is left as
+     it is, so the view resting or moving under the same candle writes nothing and forces no layout */
+  let tipHtml = '';
   const put = (i: number, html: string) => {
-    const tip = $('flowTip'); tip.innerHTML = html + candleChange(ohlc, i, ctx.priceDecimals);
-    const sw = legendSessionSwitch(ctx); if (sw) { const day = tip.querySelector(':scope > b'); if (day) day.after(sw); else tip.appendChild(sw) }   // UD251: after the date
+    const tip = $('flowTip'), full = html + candleChange(ohlc, i, ctx.priceDecimals), sw = legendSessionSwitch(ctx);
+    if (full === tipHtml && tip.isConnected && (!sw || sw.parentElement === tip) && (tip.parentElement as HTMLElement).clientWidth === tipW) return;
+    tipHtml = full; tip.innerHTML = full;
+    if (sw) { const day = tip.querySelector(':scope > b'); if (day) day.after(sw); else tip.appendChild(sw) }   // UD251: after the date
     const box = (tip.parentElement as HTMLElement).clientWidth;
     if (box !== tipW) { tipW = box; tipH = 0; tip.style.minHeight = '';
       /* a new width: the taller of this candle's line, the newest broker candle's values and, when the prices run past the
@@ -674,7 +706,7 @@ export function initFlow(ctx: Ctx) {
 
   /* ---- pill toggle (T02): show / hide the cumulative line ---- */
   const setCum = (on: boolean) => {
-    cumOn = on; flowCum.applyOptions({ visible:on }); $('tglCum').checked = on;
+    cumOn = on; flowCum.applyOptions({ visible:on }); $('tglCum').checked = on; drawCum();
     // keep the axis width (so plot areas stay aligned) but blank its labels when there is no line to read them against
     flowChart.applyOptions({ leftPriceScale:{ textColor: on ? '#666666' : 'rgba(0,0,0,0)' } } as any);
     store.set('ml.flow.cum', on ? '1' : '0'); showTip(ctx.lastTipIdx);
@@ -751,13 +783,29 @@ export function finishFlow(ctx: Ctx, flow: ReturnType<typeof initFlow>) {
     const t = on ? 'Expand Flow Timeline' : 'Collapse Flow Timeline';
     collapseBtn.setAttribute('aria-label', t); collapseBtn.title = t;
     if(save) store.set('ml.flow.collapsed', on ? '1' : '0');
+    if(!on) ctx.drawFlowCum?.();                            // RF44: the line's points wait while it is folded
     // the main chart grows / shrinks with the panel; re-sync the shared time range and axis widths afterwards
     requestAnimationFrame(() => requestAnimationFrame(() => { try{ pushRange(chart, flowChart); syncAxisWidths() }catch(_){} }));
   }
-  collapseBtn.addEventListener('click', () => setCollapsed(!mainCol.classList.contains('flow-collapsed')));
-  // U1: on a short screen (frame under 650 px) the Flow Timeline starts folded until the user opens it (remembered)
-  const folded = store.get('ml.flow.collapsed');
-  if(folded === '1' || (folded === null && document.documentElement.classList.contains('fit') && innerHeight < 650)) setCollapsed(true, false);
+  collapseBtn.addEventListener('click', () => { autoFolded = false; setCollapsed(!mainCol.classList.contains('flow-collapsed')) });
+  /* U1: on a short screen (a frame under FOLD_BELOW, 700 px since UD496 B) the Flow Timeline starts folded until the user opens it
+     (remembered); UD496 B: unless the head's pin is on (data/flowFold.ts, per browser) */
+  const pinBtn = document.getElementById('flowPin');
+  const pinned = () => store.get(PIN_KEY) === '1';
+  const showPin = () => { if(!pinBtn) return; const on = pinned();
+    pinBtn.setAttribute('aria-pressed', String(on));
+    const t = on ? 'Pinned open: the Flow Timeline does not fold by itself on a short screen (click to unpin)' : 'Pin open: keep the Flow Timeline from folding by itself on a short screen';
+    pinBtn.title = t; pinBtn.setAttribute('aria-label', t) };
+  let autoFolded = startsFolded(store.get('ml.flow.collapsed'), pinned(), document.documentElement.classList.contains('fit'), innerHeight);
+  if(autoFolded) setCollapsed(true, false);
+  autoFolded = autoFolded && store.get('ml.flow.collapsed') === null;          // folded by the rule, not by the user's stored choice
+  showPin();
+  /* the pin: on, the rule never folds it (a fold the rule made now opens; the user's own fold stays); off, the rule applies at
+     the next start. Neither is a fold choice of the user's, so `ml.flow.collapsed` (a layout setting) is not written */
+  if(pinBtn) pinBtn.onclick = () => {
+    if(pinned()) store.remove(PIN_KEY); else { store.set(PIN_KEY, '1'); if(autoFolded && mainCol.classList.contains('flow-collapsed')) setCollapsed(false, false) }
+    autoFolded = false; showPin();
+  };
 
   recomputeFlow();
   pushRange(chart, flowChart);

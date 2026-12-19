@@ -9,6 +9,7 @@ describe.skipIf(!existsSync(dir))('the production bundle', () => {
       const js = readFileSync(new URL(f, dir), 'utf8');
       expect(js).not.toContain('tests/fixture');
       expect(js).not.toContain('"schema":1');
+      expect(js).not.toContain('Made-up');                       // the made-up files of the look checks (tests/fixture/madeup.ts)
       expect(js).not.toMatch(/storageapi\.dev|X-Amz-/);
       // its two data paths: the live files and, in the example mode (3e, ERRORS M527), the example's (src/api.ts)
       expect(js).toMatch(/["'`]\/api\/v1\/radar["'`]/);

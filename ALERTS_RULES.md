@@ -77,16 +77,26 @@ alasannya, karena persen dari angka negatif atau nol tidak bermakna.
 
 Sampai **5 kondisi** dalam satu alert; semuanya harus terpenuhi pada bar yang sama (AND).
 
+**Pilihan parameter sama dengan chart**: alert membaca satu saham, jadi pilihan parameter indikator adalah pilihan chart,
+bukan pilihan Screener yang dipersempit untuk menyaring banyak saham. Contoh: VWAP dengan anchor **Session** (bawaan chart)
+bisa diberi alert dan dihitung sama dengan garis VWAP di chart (ERRORS M908 A-01, EXEC-ALERT-LAYOUTS L7).
+
 **Garis smoothing** (MA dan Smoothing BB pada SMA, EMA, RSI, CCI, OBV; keputusan 4B, mati di chart secara bawaan, 6A)
 bisa dipilih sebagai garis alert seperti output lain. Pengaturannya (jenis MA, panjang, pengali BB) disebut di nama alert
 hanya bila garis smoothing dibaca (UD338 "Option B prime").
 
-**Parameter indikator disimpan bersama alert** (keputusan 7A): mengubah pengaturan indikator di chart sesudahnya tidak
-mengubah alert yang sudah dibuat. Nama bawaan alert memuat parameternya, mis. "RSI (14, close) Crossing 70".
+**Alert ikut pengaturan indikatornya** (UD464 nomor 5, user 2026-12-19: "alert should stick to value"; menggantikan
+keputusan 7A; EXEC-ALERT-LAYOUTS L1): alert yang dibuat pada indikator di chart mengingat indikator itu. Bila pengaturan
+indikator itu diubah (mis. RSI 14 menjadi 21), alertnya ikut membaca pengaturan baru, di semua ticker, dan nama bawaannya
+ikut berganti ("RSI (14, close) Crossing 70" menjadi "RSI (21, close) Crossing 70"); nama yang ditulis sendiri tidak diubah.
+Hanya indikator di layout yang sama: salinan layout lain tidak ikut. Menghapus indikator itu bertanya dulu (menyebut
+ticker alertnya) lalu menghapus alertnya; menghapus layout juga menghitung dan menghapus alert indikator layout itu. Alert
+yang dibuat sebelum aturan ini tetap dengan parameternya.
 
 ## 3. Alert pada gambar
 
-Garis dan bentuk yang digambar di chart bisa menjadi target (klik kanan gambar → "Add alert on …"):
+Garis dan bentuk yang digambar di chart bisa menjadi target (klik kanan gambar → "Add alert on …"; bila gambar itu sudah
+punya alert, menunya "Edit alert on …" dan membuka alert itu, yang terbaru bila ada beberapa; Alt+A sama; ERRORS M995):
 - **Garis tren, ray, extended line**: harganya di setiap bar mengikuti kemiringan garis, **diperpanjang per bar**
   (keputusan 2A). Ray dimulai dari titik pertamanya.
 - **Garis horizontal, horizontal ray**: harganya tetap.
@@ -104,6 +114,11 @@ Garis dan bentuk yang digambar di chart bisa menjadi target (klik kanan gambar �
 - Setiap pemberitahuan (toast, notifikasi browser, email, Log) menyebut **tanggal data** yang dibaca: "Broker data of
   Wed 16 Dec" untuk alert Flow, "15m bar of 10:30" (hari itu) atau "15m bar of Wed 09 Dec, 10:15" (hari sebelumnya) untuk alert harga, dengan " · late" bila terlambat
   (ERRORS M847).
+
+**Klik alert di panel Alerts** (kanan; EXEC-ALERT-LAYOUTS L4): alert pada gambar membawa chart ke garisnya, garis dipilih
+dan tanda jamnya disorot sebentar; garis di layout lain: catatan "This alert's line is on the layout …" dengan tombol Open
+layout; alert pada indikator: baris legend indikatornya disorot; alert ticker lain: Terminal pindah ke ticker itu lalu
+menunjukkannya; alert harga biasa tidak punya garis.
 
 **Alert mengikuti gambarnya:** menggeser gambar menggeser alertnya. Menghapus gambar yang dipakai alert bertanya dulu
 ("This drawing is used in an alert. Remove it anyway?") dan, bila diteruskan, ikut menghapus alertnya. Gambar yang dipakai
@@ -125,6 +140,14 @@ alert diberi tanda jam. Sebaliknya, menghapus alert **tidak** menghapus gambarny
   (EXEC-ALERT-LINE-GAP keputusan 6 dan 7). Aturan Trigger tetap: Once per bar berbunyi sekali per candle, jadi pengecekan
   malam hanya berbunyi bila candle hari itu belum berbunyi; Once berhenti sesudah bunyi pertama. Dialog menulis kepalanya
   "BBRI, 1D" dan catatan kapan alert ini dibaca.
+- **Saat alert dibuat** (UD470 B, user 2026-12-19: "langsung lah"; "A harusnya alert langsung bunyi, B tidak"): alert
+  langsung menilai harga sekarang. Bila bursa buka, bar yang sedang berjalan dinilai. Bila bursa tutup, candle tutup
+  terakhir adalah harga sekarang: kalau candle itu sudah memenuhi semua kondisi, alert **langsung berbunyi sekali** (dikirim
+  seperti bunyi biasa, diberi tanggal candle itu), apa pun Trigger-nya; Once only lalu berhenti. Contoh: ANTM tutup 2.580
+  di atas horizontal ray 2.555,66 yang mulai sebelum candle itu: bunyi saat dibuat. Garis yang **mulainya sesudah** candle
+  terakhir belum punya candle di atasnya, jadi belum dibandingkan; bunyi menunggu candle yang sampai ke garis. Candle yang
+  lebih lama tidak berbunyi. Alert Flow: tanggal data broker terakhir dengan aturan yang sama. Mengedit kondisi alert
+  sama dengan membuat ulang (dinilai lagi), tetapi candle yang sudah berbunyi tidak berbunyi dua kali.
 - **Expiration**: Open-ended, End of day, 1 week, 1 month, atau tanggal sendiri (jam Jakarta). Sesudah lewat, status
   "Stopped · expired"; untuk menyalakannya lagi, beri tanggal yang lebih jauh (Edit).
 - **Bar terlewat** (worker restart atau deploy): bar yang terlewat diperiksa saat worker kembali dan dikirim dengan tanda
@@ -184,6 +207,8 @@ alert diberi tanda jam. Sebaliknya, menghapus alert **tidak** menghapus gambarny
   (dulu `EDGE_ALERT_EMAIL_BUDGET`, 60 sehari) dihapus. Kuota Resend untuk kode masuk dan MFA ditinjau bersama paket Resend
   EDGE (register UD337).
 - **Log** disimpan **90 hari** (keputusan 8A); panel Alerts di Terminal menampilkan 30 hari terakhir.
+- **Sudah dibaca** (user 2026-12-19): bunyi yang belum dibaca bertitik biru dan dihitung di "N new". Klik barisnya di Log
+  (halaman Alerts atau panel Alerts Terminal) menandai bunyi itu sudah dibaca; tombol **Mark all read** menandai semuanya.
 - **Siapa melihat apa**: Paid membuat alert dan membuka halaman Alerts; tidak login dan Free melihat tab Alerts dengan
   kotak Sign in / upgrade (keputusan 3A); `ACCESS_MATRIX.md`.
 

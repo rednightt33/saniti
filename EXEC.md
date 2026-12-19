@@ -17371,17 +17371,48 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD455 | (built 2026-12-18 on the branch: ERRORS M926, `a8fe57377`, `e66c32f4e`; on the beta since `202b1ace`) (numbered UD454 until the merge of `main` `02e8454b` on 2026-12-18, where another session's question took UD454) (answered 2026-12-18: "perbaiki" (B: this session fixes the three reds)) (asked 2026-12-18 with context) ERRORS M926: CI on main `828a40f7` red in 3 tests, none from this execution: two because the Pattern Scan page's storage key `edge.chart_patterns.poles` (EXEC-CHART-PATTERNS `28caba93`) puts the lab tab's name into the shared shell every page loads; one because an alert firing is not recorded in the two-user test (EXEC-TERMINAL-ALERTS changes of today). Both sessions are working now. Options: A leave each red to its own session (this session tells them through the records); B this session fixes them now | 2026-12-18 in the chat with context | a green Backend run on main | before the next live promotion |
   | UD456 | (built 2026-12-18 on the branch: `eec504785`, ledger `feature/refine17-ud456`; on the beta since `202b1ace`) (numbered UD455 until the merge of `main` `02e8454b` on 2026-12-18, where another session's question took UD454) (answered 2026-12-18: "yes" to A (FL34 added with Display "STD band")) (asked 2026-12-18 with context) The user 2026-12-18 with a picture of a histogram (green and red bars, solid outside a dashed band and faded inside it): "minta untuk indikator insti vs ind FL34, agar warna bisa dibuat seperti ini?". FL34 already colours so when its Display is "STD band" (UD185, 2026-12-10: #089981 / #f23645 solid outside the ±1 SD band, #9fd5cb / #f8b2b8 faded inside, the band dashed); its default Display is "Rolling" (one green, one red, no band). Options: A "STD band" the default Display when FL34 is added; B the Rolling display coloured by the band too (faded inside, solid outside), without the band lines; C something else in the picture | 2026-12-18 in the chat with context | FL34's default look | before building it |
   | UD457 | (built 2026-12-18 on the branch: `eec504785`, ledger `feature/refine17-ud457`; on the beta since `202b1ace`) (numbered UD456 until the merge of `main` `02e8454b` on 2026-12-18, where another session's question took UD454) (answered 2026-12-18: the proposal repeated as the answer: "setiap garis di tabel diberi tombol nyala/mati, dan posisinya mati saat indikator ditambahkan. Warna batang yang membaca garis itu tetap bekerja walau garisnya disembunyikan.") (asked 2026-12-18 with context) The user 2026-12-18: "coba sortir lagi setiap indikator FL kita di terminal yang ketika di display ada line chart di dalamnya ... ada histogram dan ada change ... Saya mau line di disable by default". The list read from the registry: FL11 Net Flow / Turnover (change line, always drawn, no switch), FL34 Institutional vs Retail (change line, always drawn, no switch), FL53 Alpha Frequency Analyzer (Average and Percentile lines over its bars), FL54 Alpha Block Frequency Anomaly (FA Average line over its bars); FL50's Verdict line is already off; FL55 and FL56 are lines only (their line is the indicator); FL34's ±1 SD lines come only with its "STD band" display. Proposal: a switch for each of these lines, off when the indicator is added (FL11, FL34: "Change line"; FL53, FL54: their average and percentile lines), the bar colours that read the lines unchanged | 2026-12-18 in the chat with context | the list and the go | before building it |
-  | UD458 | (numbered UD457 until the merge of `main` `02e8454b` on 2026-12-18, where another session's question took UD454) (asked 2026-12-18 with context) UD444 C as built (ERRORS M930): every Terminal tab still open in a window of this browser keeps its arrangement and charts 2-4. Two bounds the builder chose: a window that ends without saying so (a crash, a tab the browser put to sleep) still counts as open for 24 hours after its last write, and at most 32 open tabs keep their settings (four windows of 8). Options: A keep 24 hours and 32 (built); B other values, e.g. 72 hours (a weekend asleep) | 2026-12-18 in the chat with context | how long a vanished window's tabs keep their settings | before the live release of UD444 |
-  | UD459 | (asked 2026-12-18 with context) UD450 B c as built (ERRORS M937): Broker P&L's Accumulation choice (Any, Net buy ≥ 6%, Bought on weakness, Steady buying) takes its labels from the criteria file edge-bff serves (`catalog/broker_pnl_criteria.json`); the four need 332 px at the least, a 360-375 px phone has 302-317 px, so there it scrolls sideways in its own line with a fade, the chosen one in view; from 390 px it shows whole. Options: A keep the scroll (built); B short labels in the criteria file (e.g. "Net ≥ 6%", "On weakness", "Steady"), shown only where the full ones do not fit (a change of the file, its start check and its contract) | 2026-12-18 in the chat with context | Accumulation on phones under 390 px | before the live release of UD450 |
-  | UD460 | (asked 2026-12-18 with context) UD450 B c, d as built (ERRORS M937, M938): on a 360 px phone Broker P&L's Behaviour choice shows "Dip buy, Dip sell, Rally buy, Rally sell" (the words the cost list already writes; full names in the tooltip and for screen readers); a list that does not fit leaves out columns in order: the cost list Behaviour, then Lots; the inventory Share (Lots held over their total), then Corr.; the broker, its average cost and the close against it always stay. Options: A keep (built); B other words or another order | 2026-12-18 in the chat with context | the phone words and column order | before the live release of UD450 |
+  | UD458 | (answered 2026-12-19: "A biarkan" (24 hours and 32 tabs kept)) (numbered UD457 until the merge of `main` `02e8454b` on 2026-12-18, where another session's question took UD454) (asked 2026-12-18 with context) UD444 C as built (ERRORS M930): every Terminal tab still open in a window of this browser keeps its arrangement and charts 2-4. Two bounds the builder chose: a window that ends without saying so (a crash, a tab the browser put to sleep) still counts as open for 24 hours after its last write, and at most 32 open tabs keep their settings (four windows of 8). Options: A keep 24 hours and 32 (built); B other values, e.g. 72 hours (a weekend asleep) | 2026-12-18 in the chat with context | how long a vanished window's tabs keep their settings | before the live release of UD444 |
+  | UD459 | (answered 2026-12-19: "A biarkan digeser") (asked 2026-12-18 with context) UD450 B c as built (ERRORS M937): Broker P&L's Accumulation choice (Any, Net buy ≥ 6%, Bought on weakness, Steady buying) takes its labels from the criteria file edge-bff serves (`catalog/broker_pnl_criteria.json`); the four need 332 px at the least, a 360-375 px phone has 302-317 px, so there it scrolls sideways in its own line with a fade, the chosen one in view; from 390 px it shows whole. Options: A keep the scroll (built); B short labels in the criteria file (e.g. "Net ≥ 6%", "On weakness", "Steady"), shown only where the full ones do not fit (a change of the file, its start check and its contract) | 2026-12-18 in the chat with context | Accumulation on phones under 390 px | before the live release of UD450 |
+  | UD460 | (answered 2026-12-19: "A setuju") (asked 2026-12-18 with context) UD450 B c, d as built (ERRORS M937, M938): on a 360 px phone Broker P&L's Behaviour choice shows "Dip buy, Dip sell, Rally buy, Rally sell" (the words the cost list already writes; full names in the tooltip and for screen readers); a list that does not fit leaves out columns in order: the cost list Behaviour, then Lots; the inventory Share (Lots held over their total), then Corr.; the broker, its average cost and the close against it always stay. Options: A keep (built); B other words or another order | 2026-12-18 in the chat with context | the phone words and column order | before the live release of UD450 |
   | UD461 | (asked 2026-12-18 with context) UD450 B e as built (ERRORS M938): Broker P&L's "Who holds the inventory" card at page widths of about 1480-1700 px (the card 700-970 px wide): before, its list was pushed out of the card (invisible); now the list goes under the chart, leaving the 430 px card a 160 px chart and two whole rows of the list (it scrolls); beside the chart only from a card of about 970 px. Options: A keep (built); B a taller card at those widths; C list beside a chart narrower than half the card | 2026-12-18 in the chat with context | the inventory card at 1480-1700 px | before the live release of UD450 |
-  | UD462 | (asked 2026-12-18 with context) Seen by FOLLOW3-P while unifying the quadrant hue (UD450 B f), not changed: the Rotation card writes its corner names (LEADING, WEAKENING ...) in the darker tag colours and tints its quadrants 7/8/6/6 %; the Rotation map window writes them in the quadrant hue itself (WEAKENING 2.6:1 on light) and tints 6/6/5/5 %. Options: A keep; B the window as the card (tag colours for the names, the card's tints) | 2026-12-18 in the chat with context | the window's corner names and tints | none; when the user wants it |
+  | UD462 | (built 2026-12-19 on the branch: ERRORS M987, `b3b10013e`, `f22dddd24`, ROUND5-U U1) (answered 2026-12-19: "B samakan dengan kartu" (the window's corner names and tints as the card; to build)) (asked 2026-12-18 with context) Seen by FOLLOW3-P while unifying the quadrant hue (UD450 B f), not changed: the Rotation card writes its corner names (LEADING, WEAKENING ...) in the darker tag colours and tints its quadrants 7/8/6/6 %; the Rotation map window writes them in the quadrant hue itself (WEAKENING 2.6:1 on light) and tints 6/6/5/5 %. Options: A keep; B the window as the card (tag colours for the names, the card's tints) | 2026-12-18 in the chat with context | the window's corner names and tints | none; when the user wants it |
   | UD463 | (numbered UD455 until the merge of `main` `202b1ace` on 2026-12-18, where another session's question took it) (asked 2026-12-18 with context; the user 2026-12-18: "Opsi C bisa dibuat, siapkan draft emailnya dan documentations necessary, nanti": the draft to Railway prepared, `verification/railway_support/M940_screener_worker_never_sleeps.md`, sent only with the user's yes; A asked whether it solves it: it detects only) ERRORS M940, the user's memory chart: screener-worker never slept from 16 Dec 16:14 to 18 Dec 05:50 UTC, kept awake by a request every 30 s from the Railway host itself (not our code; the redeploy of 18 Dec ended it for now). Which of: (a) a daily sleep check of every sleep-enabled service, derived from `.railway/railway.ts`, alerting on Telegram; (b) the workers count their `/health` and `/ready` requests with source and user agent in an hourly log line; (c) a Railway support thread with the network evidence; or only watch | 2026-12-18 with context | the cost of a worker that stays awake | before the next sleepless night |
-  | UD464 | (numbered UD455 until the merge of `main` `7bfaea75` on 2026-12-18, where another session's question took UD455) (partly answered 2026-12-18: (2) "ya" to 20 bars by default, 5-250, on the alert's timeframe; (3) "B — Ketiganya": the Screener and the Backtest offer Above By / Below By too, with the look-ahead gate; (4) "A — Ditahan, lalu di-deploy bersama ALERT-LINE-GAP setelah selesai dibangun"; (1) "A — Sebaran harga di sekitar garis itu sendiri" (2026-12-18: the root mean square of price − line over N bars), after a question: "Konsepnya sama seperti Bollinger Band, tapi ... yang dipakai adalah VWAP cost ... Titik line tergantung dari apa yang user pilih. How we handle this?", asked again with the two Bollinger-like definitions, and (5) whether an alert on an indicator line follows a later change of the indicator's settings, answered with a question on the worker's load for many users; then the user asked a check of the accuracy, the trigger and the load at 10,000 alerts, answered 2026-12-18 with the facts read and a measurement (PLAN ALERT-LINE-GAP), and (6) answered 2026-12-18: "ok" to A (intraday against the latest published line, T-1; the Screener and the Backtest the same, t-1), then "A dan B / kalau intraday pakai A, once data broker hari H terbit, maka otomatis line akan berubah, maka alert akan terbit lagi": the evening re-check against day H's line asked, answered: (7) "benar" (the trigger rule stays: Once per bar once per candle, Once ends; the evening fires only where the day's candle has not), (8) "Line terbaru, back test as is" (the Screener the newest line, the Backtest unchanged); (5) still open, after the question: a price against a Flow line read intraday against the latest published line (T-1), at the day's broker data only (as today), or both; and whether the Screener and the Backtest read a Flow line the same way) (asked 2026-12-18 with context) PLAN ALERT-LINE-GAP (the alert conditions Above By / Below By: the price an amount, a percent or standard deviations above or below a line; name agreed 2026-12-18 "sudah cocok"): (1) the standard deviation of the gap (price − line) over N bars, or of the price over N bars as Bollinger Bands; (2) N's default and range; (3) the alerts only (as the channel conditions, decision 1A) or the Screener and the Backtest offer it too; (4) the user's "deploy bersamaan itu": the Flow Timeline head fix (M946) and the footer's removal (`90f2b41c`, on the branch) held to deploy with ALERT-LINE-GAP, or deployed now | 2026-12-18 in the chat with context | ALERT-LINE-GAP's execution plan and build; the deploy of `90f2b41c` | before ALERT-LINE-GAP is built |
+  | UD464 | (numbered UD455 until the merge of `main` `7bfaea75` on 2026-12-18, where another session's question took UD455) (partly answered 2026-12-18: (2) "ya" to 20 bars by default, 5-250, on the alert's timeframe; (3) "B — Ketiganya": the Screener and the Backtest offer Above By / Below By too, with the look-ahead gate; (4) "A — Ditahan, lalu di-deploy bersama ALERT-LINE-GAP setelah selesai dibangun"; (1) "A — Sebaran harga di sekitar garis itu sendiri" (2026-12-18: the root mean square of price − line over N bars), after a question: "Konsepnya sama seperti Bollinger Band, tapi ... yang dipakai adalah VWAP cost ... Titik line tergantung dari apa yang user pilih. How we handle this?", asked again with the two Bollinger-like definitions, and (5) whether an alert on an indicator line follows a later change of the indicator's settings, answered with a question on the worker's load for many users; then the user asked a check of the accuracy, the trigger and the load at 10,000 alerts, answered 2026-12-18 with the facts read and a measurement (PLAN ALERT-LINE-GAP), and (6) answered 2026-12-18: "ok" to A (intraday against the latest published line, T-1; the Screener and the Backtest the same, t-1), then "A dan B / kalau intraday pakai A, once data broker hari H terbit, maka otomatis line akan berubah, maka alert akan terbit lagi": the evening re-check against day H's line asked, answered: (7) "benar" (the trigger rule stays: Once per bar once per candle, Once ends; the evening fires only where the day's candle has not), (8) "Line terbaru, back test as is" (the Screener the newest line, the Backtest unchanged); (5) answered 2026-12-19: "Yes, alert itu ikut value indikator yang dikasih alertnya. Kalau value indikator berubah karena settingsnya berubah, otomatis ya alert ngikut valuenya. Jadi alert should stick to value": an alert on an indicator reads the indicator as it is set on the chart, its later settings included (this replaces decision 7A, "parameters kept with the alert"; ALERTS_RULES section 2); built 2026-12-19 in EXEC-ALERT-LAYOUTS L1 after the user's "jalankan gelombang 2": it follows the indicator of the layout it was made in, on the beta since `2649005c`) (asked 2026-12-18 with context) PLAN ALERT-LINE-GAP (the alert conditions Above By / Below By: the price an amount, a percent or standard deviations above or below a line; name agreed 2026-12-18 "sudah cocok"): (1) the standard deviation of the gap (price − line) over N bars, or of the price over N bars as Bollinger Bands; (2) N's default and range; (3) the alerts only (as the channel conditions, decision 1A) or the Screener and the Backtest offer it too; (4) the user's "deploy bersamaan itu": the Flow Timeline head fix (M946) and the footer's removal (`90f2b41c`, on the branch) held to deploy with ALERT-LINE-GAP, or deployed now | 2026-12-18 in the chat with context | ALERT-LINE-GAP's execution plan and build; the deploy of `90f2b41c` | before ALERT-LINE-GAP is built |
   | UD465 | (built 2026-12-18: migration `20261218_030` applied, `terminal.line_alerts_max`; on the beta since `0ca09496`) (answered 2026-12-18: "benar, tetap 25 yang basic, maksimal 5 diantaranya jenis baru" to B with 5 in place of 10; Free not named: it stays without alerts, as the question said) (asked 2026-12-18 with context) The user 2026-12-18: "buka untuk semua pengguna ketika di live, maks 10 per users", then "maksudnya 10 alerts". Today on the live site a Paid account may hold at most 25 alerts of every kind (UD324, UD336 1A), a Free account none (it sees the upgrade box, UD336 3A), the admin no limit. Options: A every account that may make alerts holds at most 10 alerts of every kind on the live site (25 becomes 10); B the 25 stays and at most 10 of them may be Above By / Below By or price against a Flow line; and whether Free accounts get alerts (10) or stay without | 2026-12-18 in the chat with context | the plan limit for the live release of alerts (ACCESS_MATRIX.md section 1, a migration) | before alerts are released to the live site |
+  | UD470 | (answered 2026-12-19: "langsung lah" (B), and with two pictures: "A harusnya alert langsung bunyi, B tidak": A a horizontal ray that starts on or before the newest candle, which closed above it, fires at once; B a ray that starts after the newest candle (in the future) does not, as no candle lies on it yet; built 2026-12-19 in EXEC-ALERT-LAYOUTS L6 after the user's "Go gelombang 1", on the beta since `3920f48d`) (asked 2026-12-19 with context) The ANTM alert (close above a horizontal ray, made on a Saturday): the first reading does not fire bars that closed before the alert was made, only the live bar (engine.ts step), so it fires at Monday's first live price if still above the line. Options: A keep it (as TradingView: an alert reads prices that come after it); B an alert made while its condition already holds on the newest closed bar fires once at once (a late notice of that bar) | 2026-12-19 in the chat with context | alerts made outside the session | before alerts reach the live site |
+  | UD469 | (answered 2026-12-19: "A, perlebar margin": the test's limit 3 s, built, ERRORS M994 (numbered M958, then M962, until the merges of `main` `158b782f` and `f9293d88`)) (asked 2026-12-19 with context) ERRORS M994: the Backtest worker's timeout test failed once in CI (the job it runs after the timed-out one works under the same 1-second limit, and a slow runner timed it out too); the other run of the same commit passed. Options: A widen the test's margin (2 s limit, the bound scaled) or accept the next job's own TIMEOUT on a slow runner, recorded in the Backtest tripwire (a change of apps/backtest-worker, tests included, needs that record with the user's decision); B leave it and rerun the job when it happens | 2026-12-19 in the chat with context | the Backtest look-ahead gate's flake | before the next Backtest worker change |
   | UD467 | (answered 2026-12-19: "A: dikirim saat bursa buka keesokan harinya"; and for a Custom schedule: "Pilihan 1, Custom ikut aturan A: notifikasi dikirim saat jendela Custom berikutnya buka"; then "Go, abis itu kamu ensure that it works.. then langsung deploy": built in `5eff4f01`, `804d1f15`, migration 20261219_010 applied) Check round r2 D-03 (ERRORS M953): a Flow alert reads the broker data published in the evening (about 19:00 WIB), so under the Market hours schedule (08:45-17:15) every one of its firings is muted (logged, nothing sent; a "Once only" alert keeps reading). Options: A a firing whose data came after the session is judged by the schedule at the next session's open (sent at 08:45 the next weekday); B the Market hours schedule does not mute a Flow alert's firings (they go when the data comes); C keep it, and the dialog and the settings say that Market hours mutes Flow alerts | 2026-12-18 in the chat with context | Flow alerts under Market hours | before alerts reach the live site |
   | UD468 | (answered 2026-12-18: "468 a dan b jalankan": both A and B, built in `edge-app.js` fired(), `tests/test_alerts_page.py` ud468) Check round r2 D-07 (ERRORS M953): an alert whose only screen channel is the browser notification (toast off) shows nothing while the person is looking at the EDGE tab (UD332 5A: a browser notice only when the tab is not looked at), yet it counts as sent and a "Once only" alert stops. Options: A on a tab being looked at, such a firing shows a toast instead; B the browser notification shows on a tab being looked at too; C keep it (the Log and the red dot only) | 2026-12-18 in the chat with context | browser-only alerts | before alerts reach the live site |
   | UD466 | (asked 2026-12-18 with context) Decision 8 "Line terbaru, back test as is": on the Screener, a test of the price against a Flow line (FL43 and the like) is built reading the close and the line of the stock's latest broker-data session (the way the existing Flow "Close above" test reads). Options: A keep it (one date for both); B today's close against the line as last published (as the intraday alert reads it), a change in the Screener core | 2026-12-18 in the chat with context | the Screener's reading of Flow lines in Above By / Below By | before alerts and these tests reach the live site |
+  | UD483 | (answered 2026-12-18: "ok" to A (the indicator, compared-asset and alert settings dialogs become floating windows: no grey backdrop, dragged by the title, the chart hoverable and zoomable while one is open; Ok, Cancel and Esc as now)) (asked 2026-12-18 with context) RF26: the Terminal's indicator settings dialog sits on a grey backdrop that covers the chart and cannot be moved, though its fields already change the chart live; the right panel's pop-up windows can be dragged and leave the chart usable. Options: A the settings dialogs (indicator, compared asset, alert) become floating windows like the pop-ups: no grey backdrop, dragged by the title, the chart stays hoverable, zoomable while one is open; Ok, Cancel and Esc as now; B only draggable, the grey backdrop and the blocked chart kept; C A for the indicator and asset settings only, the alert dialog unchanged | 2026-12-18 in the chat with context | RF26 | before RF26 is built |
+  | UD484 | (answered 2026-12-18: B, "ini kondisi full screen benar, tapi termasuk juga kondisi full screen as a result double klik kiri mouse di chart" (Full screen and the pane maximised by a double-click on the chart: the right rail stays and a rail icon opens its panel without leaving the state)) (asked 2026-12-18 with context) RF27: screenshot B (the chart wide, no right panel, no panes below) matches the Terminal's Full screen mode, which folds Statistics, Broker activity and the Flow Timeline by the user's decision of 2026-10-27 (EXEC-TERMINAL-FULL-2); the right rail and its three icons (Broker activity, Watchlist, Alerts) stay. Options: A Full screen keeps the right panel as it was (open stays open; only Statistics and the Flow Timeline fold); B Full screen still folds it, and a rail icon opens its panel inside Full screen without leaving it (checked and fixed if it does not); C B is not Full screen (the user says which state) | 2026-12-18 in the chat with context | RF27 | before RF27 is built |
+  | UD485 | (answered 2026-12-18: "B" (the visible candles fill about 30 % of the price pane)) (asked 2026-12-18 with context and pictures) RF28: the price pane's vertical scale. The auto-fit makes the visible candles fill 70 % of the pane (8 % room above, 22 % below, `chart.ts:61`); since `896c61c9` labels stand at least 22 px apart, so a tall pane labels every 100 where the user wants 200 with the distance between two prices smaller. Options: A candles fill 50 % of the pane; B candles fill about 30 % (the user's ideal screenshot: on the fixture every 200, the axis reaching far below the candles); C no compression, the label spacing back to 30 px (before today: every 200 but about 60 px apart, candles unchanged) | 2026-12-18 in the chat with context | RF28 | before RF28 is built |
+  | UD486 | (answered 2026-12-18, after the mockup `RF30_ruang_chart_terminal.html` and the question whether it holds only in Full screen: "selalu di terminal, tapi ada opsi PIN kali ya baik panel kiri dan atas (tab)": on the Terminal the left menu and the tab strip are hidden by default, slide in at the left or top edge, and each can be pinned to stay) (asked 2026-12-18 with context) RF30: room for the Terminal's chart on a 14" screen. Measured in the code: the shell's left menu 56 px wide (`static/index.html:9978`), the tab strip 48 px tall (`:11276`), the Terminal's toolbar 46 px (`terminal.css:499`), the "Charts by TradingView" footer 28 px (`terminal.css:89`). Options: P1 always on the Terminal: the library's own attribution logo in the chart in place of the footer (+28 px), a slimmer tab strip on the Terminal 48 to 36 px (+12 px); P2 Full screen (the button and the double-click) also hides the shell's left menu and the tab strip, which slide back when the pointer reaches the left or top edge (+56 px wide, +48 px tall), with a choice of the browser's real full screen (the browser's own bars too); P3 the tab strip and the Terminal's toolbar on one row (+48 px always, the row crowded on a laptop) | 2026-12-18 in the chat with context | RF30 | before RF30 is built |
+  | UD487 | (changed 2026-12-19 to C: the user, with a screenshot of the Broker inventory window for ANTM and its blank price pane before 2018 boxed in red: "mulai dari 2018 saja agar tidak ada blank space merah spt terlampir"; RF34, building in round 5, ROUND5-T T3) (answered 2026-12-19: "A biarkan") (asked 2026-12-18 with context) ERRORS M870 data check: EDGE's daily price table starts on 2 Jan 2018 for every stock (951 tickers) while the broker data starts on 4 Jan 2016, so about two years of broker sessions have no close; the Broker inventory window says "The close starts 02 Jan 18: no daily price before it". Options: A keep; B pull the 2016-2017 daily prices for every stock (a large price refill, UPDATE_TABLE.md, the Postgres memory procedure); C the window's view starts where prices begin, the older broker sessions reachable by zooming out | 2026-12-18 in the chat with context | M870 | none; when the user wants it |
+  | UD488 | (answered 2026-12-18 by "Sesuai, bangun semua" to a list that named "UD488: kalau Anda pilih A, tabel Radar diberi efek memudar di tepi yang terpotong"; read as A, told to the user with the build report) (asked 2026-12-18 with context) ERRORS M981: the Radar Candidates table needs 1160 px of columns with real lists while the card is 938 px (1440), 1046 px (1152) and 356 px (phone); it scrolls sideways with no sign, so the "In radar" and "Also in" badges are cut. Options: A a fade at the cut edge while more columns are to the side; B fewer columns at laptop widths ("Also in" on a row's hover); C keep | 2026-12-18 in the chat with context | M981 | before the next deploy if the fix is wanted in it |
+  | UD489 | (answered 2026-12-19 after the illustration page: "B untuk pengunjung, menu dipin sejak awal"; building in round 5, ROUND5-S S2) (asked 2026-12-18 with context) RF30 as built by ROUND4-S: on the live site a visitor (not signed in) who opens the Terminal finds the left menu hidden, and that menu holds the only "Sign in" button. Options: A keep (the menu shows at the left edge); B the menu starts pinned for a visitor, hidden only for a signed-in account; C the menu shows for a few seconds on a visitor's first visit, then hides | 2026-12-18 in the chat with context | RF30 for visitors | before RF30 reaches the live site |
+  | UD490 | (answered 2026-12-19 after the illustration page: "A menu bisa digulir"; building in round 5, ROUND5-S S3) (asked 2026-12-18 with context) ERRORS M969 (found by ROUND4-S, before this work too): on a short window (1366 x 657) the left menu runs past the bottom: the theme, settings and account buttons are out of reach on the Terminal when the menu is shown, and the account button is cut 12 px on other pages. Options: A the menu scrolls; B the menu's gaps tighten below a window height so every button fits, scrolling only if still too short; C theme and settings move into the account menu | 2026-12-18 in the chat with context | M969 | before the next deploy if wanted in it |
+  | UD491 | (answered 2026-12-19 after the illustration page: "B Terminal punya tombol Statistics kecil sendiri di sisi kiri"; building in round 5, ROUND5-T T4) (asked 2026-12-18 with context) RF30 as built: the Terminal's Statistics opener ("» Statistics") lives in the left menu, which is now hidden on the Terminal, so opening Statistics needs the menu revealed first. Options: A keep it in the menu; B the Terminal shows its own small Statistics opener at its left side as well | 2026-12-18 in the chat with context | RF30 | before the next deploy |
+  | UD492 | (answered 2026-12-19 after the illustration page: "A biarkan") (asked 2026-12-18 with context) RF30 as built: the Terminal's example page (for a visitor) and its locked page keep the left menu shown (the hiding applies to the working Terminal only). Options: A keep; B hide there too | 2026-12-18 in the chat with context | RF30 | none; when the user wants it |
+  | UD493 | (answered 2026-12-19 after the illustration page: "A biarkan") (asked 2026-12-18 with context) RF26 as built by ROUND4-T: with the settings dialogs floating, a plain click on the chart while a dialog is open keeps each dialog's old rule: the indicator dialog applies its changes, the compared asset's dialog discards them, the alert dialog closes only while unchanged. Options: A keep; B a click outside never closes a dialog (only Ok, Cancel, × and Esc do); C the compared asset's dialog applies like the indicator's | 2026-12-18 in the chat with context | RF26 | before the next deploy |
+  | UD494 | (answered 2026-12-19 after the illustration page: "A batas 0") (asked 2026-12-18 with context) RF28 as built: with the candles filling 30 % of the price pane, the axis would go below 0 for a stock that doubled in view (ANTM 1,500 to 4,800: down to about -4,100); the builder put a floor at 0 in Price (Return may still go below 0). Options: A keep the floor at 0; B exactly 30 %, negative prices shown | 2026-12-18 in the chat with context | RF28 | before the next deploy |
+  | UD495 | (answered 2026-12-19 after the illustration page: "A tetap 70%") (asked 2026-12-18 with context) RF28 as built: a compared asset on "Right axis" keeps the old 70 % fill, because that axis is shared with Broker Inventory's lots lines. Options: A keep 70 % there; B 30 % there too (the lots lines get squeezed) | 2026-12-18 in the chat with context | RF28 | none; when the user wants it |
+  | UD496 | (answered 2026-12-19 after the illustration page: "B naikkan ke 700 - tapi harus ada tombol auto pin supaya gak auto terlipat" (700 px and a pin that stops the fold); building in round 5, ROUND5-T T5) (asked 2026-12-18 with context) RF30 and the Flow Timeline: it starts folded only on a Terminal frame under 650 px tall; with the tabs hidden a 14" laptop frame is 657 px, so a new user there gets the Flow Timeline open and a 404 px chart instead of 486 px. Options: A keep 650; B raise it to 700; C use the browser window's height | 2026-12-18 in the chat with context | RF30 | before the next deploy |
+  | UD497 | (built 2026-12-19 on the branch: ERRORS M988, `3ecb51683`, `be144671b`, ROUND5-U U2) (answered 2026-12-19: "B satu bingkai untuk keduanya" (one frame for both Universe dialogs; to build)) (asked 2026-12-18 with context) RF31 as built by ROUND4-U: the Universe picker's body (the three groups) is one module for the Leaderboard and Broker P&L now, but the frames around it differ: the Leaderboard's is titled "Universe" with a close button and a 28 px search; Broker P&L's is titled "Sector, industry and index" with a drag grip and "Drag to move". Options: A keep each page's frame; B one frame for both (it would change how that page's other pickers look beside it) | 2026-12-18 in the chat with context | RF31 | none; when the user wants it |
+  | UD498 | (answered 2026-12-19: "A biarkan") (asked 2026-12-18 with context) RF31 as built: to end each list on a whole row (rule T2) the rows grow a few px (on the test data the Index rows 32.8 px, the Sector rows 28 px). Options: A keep; B rows at their natural height, a column then ending up to one row (44 px) shorter than the others | 2026-12-18 in the chat with context | RF31 | none; when the user wants it |
+  | UD499 | (answered 2026-12-19 after the illustration page: "A seperti usulan"; building in round 5 as RF33, ROUND5-S S1) (asked 2026-12-19 with context) RF33: the left menu revealed on the Terminal is 56 px wide with icons only; the Terminal's right panel can be dragged wider from its edge. Proposed: the menu (revealed or pinned) can be dragged wider from its right edge, from 56 px (icons) up to about 240 px where each page's name shows beside its icon, a double-click returns to 56 px, the width remembered per browser; the tab strip unchanged. Options: A as proposed; B the menu widens but keeps icons only (more room around them); C something else (the user says what) | 2026-12-19 in the chat with context | RF33 | before RF33 is built |
+  | UD500 | (answered 2026-12-19: "A Gambar per layout"; building in round 5, ROUND5-D) (asked 2026-12-19 with context) RF36, the user 2026-12-19: "Ketika create another layout, maka drawing from previous layout masih terbawa." Read: the drawings are kept per ticker on the EDGE account (`terminal/src/app/drawings.ts:149-170`, sets `chart`, `flow`, `pane_<id>` per ticker, `terminal/src/data/drawingsApi.ts:45-46`) and are left out of a layout on purpose (`terminal/src/app/layouts.ts:33-35` NOT_LAYOUT `ml.draw.`, `ml.drawings`; EXEC-DRAW-ALL-TF, EXEC-DRAW-PANES "semua gambar harus di simpan di akun EDGE, sama seperti trading view"); no decision ever said whether drawings follow the layout. Options: A drawings belong to the layout (each layout its own drawings per ticker; a new layout starts empty, "Save as" copies them; the drawings of today go to every layout that exists, so none is lost); B drawings stay per ticker for every layout (as now; a new layout shows them); C per layout with a switch "Same drawings in every layout" (TradingView-like). A and C change the account store (a layout key on the drawings, a forward migration, expand-only while the live site runs older code) | 2026-12-19 in the chat with context | RF36 | before RF36 is built |
+  | UD501 | (asked 2026-12-19 with context) RF36 as built by ROUND5-D: the plan's "Places with drawings" (5,000 on the paid plan; a place is a ticker's price chart, its Flow Timeline or one indicator pane) with drawings per layout, where Make a copy copies every drawing of a layout. Built: the 5,000 counts each place once whatever the layouts holding it, and the code keeps at most 20,000 stored sets per account across layouts (at most about 2 GB per account instead of 500 MB). Options: A keep as built; B every stored copy counts toward the 5,000 (no extra ceiling; an account with several copied layouts meets 5,000 sooner; changes what a plan allows, ACCESS_MATRIX.md); C as A with another ceiling (the user names it) | 2026-12-19 in the chat with context | RF36 | before RF36 reaches the live site |
+  | UD502 | (answered 2026-12-19: "B: alert tetap pada gambar lama yang tidak terikat layout, dan tandanya hilang dari layout yang sudah mengubah gambar itu." (the alerts made before RF36 stay on the per-ticker drawings; built A is changed to B before the deploy, ROUND5-D)) (asked 2026-12-19 with context) RF36 as built by ROUND5-D: alerts made on a drawing before RF36 name no layout and follow the drawings kept without a layout, which every existing layout shows until it changes that ticker's chart, Flow Timeline or pane. Built (A): the first change a layout makes to such a set moves this site's alerts on that set into that layout, so each keeps following the line edited there (in the other layouts the line stays without the alert's mark). B: they stay with the drawings kept without a layout; once a layout changes that set, the alert's mark disappears from that layout and the alert keeps reading the old line (seen with no layout open) | 2026-12-19 in the chat with context | RF36 | before the next deploy |
+  | UD503 | (asked 2026-12-19 with context) UD462 B as built by ROUND5-U: three more Sector expand windows draw quadrant corners with the Rotation map window's chart code (the stock momentum quadrant, Momentum: horizon vs horizon, Beta and correlation) and took its new look (corner names in the tag inks at 4.97-5.10:1, tints 7/8/6/6 %; their bottom-right name was amber at about 2.6:1 before); their own cards write the names in grey with no tints (Beta and correlation's card has no quadrants). Options: A keep (one quadrant look in every window); B the stock momentum and Momentum windows as their own cards (grey names, no tints), Beta and correlation as A | 2026-12-19 in the chat with context | UD462 | none; when the user wants it |
+  | UD504 | (asked 2026-12-19 with context) RF34's class on the Leaderboard (found by ROUND5-U): the stock window of a Flow or Participants panel shows a picked stock's last 60 sessions of net buying with its close (`leaderboard/src/windows.ts:290-293`, the 60 sessions from the group's dates, no zoom); a stock listed inside them has a blank left part. Options: A keep 60 sessions (the blank shows the listing); B start at the stock's first close (fewer bars for a new stock) | 2026-12-19 in the chat with context | RF34 class | none; when the user wants it |
+  | UD505 | (answered 2026-12-19: "hanya ikon indikator yang dirubah, kita pakai C" (only the Indicators icon, option C; Events and Alert unchanged); built `168784ca7`) (asked 2026-12-19 with context) RF40: the Terminal toolbar's Indicators, Events and Alert icons (now a wave, a notched flag and an alarm clock with two bells, which the user finds cartoon-like). Options on the page `opsi_ikon_toolbar.html`: A a line chart on an axis, a calendar, a plain bell; B three bars, a diamond marker on a time line, a bell with a dot; C a curve inside X-Y axes, a square flag, a price line with a triangle marker; D labels only (on a narrow screen the labels then must stay, the toolbar fills sooner) | 2026-12-19 in the chat with context | RF40 | before RF40 is built |
+  | UD506 | (answered 2026-12-19, after the HTML illustration: "Ok usual 1 dan 2. Jalankaen"; built `168784ca7`) (asked 2026-12-19 with context) RF39: the Terminal's top price label cut by or touching the toolbar's border line (verified: lightweight-charts draws a corner label even when cut, `entireTextOnly` not set; the pane starts right at the border). Options: 1 hide a label that does not fit whole, as TradingView does (one shared default for every EDGE chart); 1 + 2 also an 8 px gap between the toolbar's line and the price pane (the chart 8 px shorter) | 2026-12-19 in the chat with context | RF39 | before RF39 is built |
+  | UD507 | (answered 2026-12-19: "C aight" (C, dim); built `4ef766a30`, on the beta since `fd772493`) (asked 2026-12-19 with context) RF42, the dark theme: every page's cards (KPI tiles, cards, tables) barely stand out from the page in the dark theme. Measured: the card #111111 on the page #0a0a0a 1.05:1 and the card's line #262626 1.31:1, while the texts already read 5.5:1 and more. Options (page `usulan_tema_gelap.html`, the design system's components with the tokens changed, all pages at once): A neutral elevation (page #0a0a0a, card #1c1c1e, line #3d3d42); B slate, with the new logo (page #0d1117, card #1a2029, line #3a4553); C dim (page #141414, card #212121, line #3f3f3f); the Terminal keeps no dark theme | 2026-12-19 in the chat with context | RF42, the deploy of RF39-RF41 (the user: "sebelum kamu deploy, kita akan menambahkan satu item lagi") | before the next deploy |
+  | UD508 | (answered 2026-12-19: "ok", then "ok itu dijalankan setelah ini" (built after RF44 and RF45)) (asked 2026-12-19 with context) RF43: a button at the very top of the Terminal's right rail (above Broker activity, Watchlist and Alerts, set apart by a thin line) that shows the top tabs and keeps them, and hides them again on a second click; it is the tabs' pin (`edge-terminal-pins`, the same state as "Pin tabs" in the strip), its icon a window with a top bar (empty while hidden, filled while shown), tooltip "Show tabs" / "Hide tabs", only where the tabs exist (the beta). Mockup sent: `mockup_tab_toggle.html` (scratchpad `rf43/`). Question: build it as drawn? | 2026-12-19 in the chat with context | RF43 | before RF43 is built |
+  | UD509 | (answered 2026-12-19 with two pictures of MAPA beside TradingView: "A adalah kondisi sebelum Y axis kalau di kecilin akan merubah jadi B. Sederhananya, saya mau kondisi A seperti tradingview (sebelah kiri). yang B sudah benar leave as is. Mungkin kita perlu cek keliatan harga setiap Y axis di tradingview, dan bandingkan diterminal?": TradingView's least gap, 30 px, built) (asked 2026-12-19 with context) RF46: the Terminal's price axis, the closest two labels may stand (lightweight-charts tickMarkDensity x the axis font, 12 px). Now 22 px (1.8, the user 2026-12-18: "jarak harga di y-axis ... masih terlalu lebar ... Misalkan 2400 ke 2200"); the user's picture shows a 100 step at 28 px as too tight and 41 px as the most it should be. The steps grow by 2 or 2.5 (100, 200, 250, 500), so where a 100 step is 28 px any minimum above 28 px shows a 200 step at 56 px. Options (picture `rf46_axis_options.png`): A 22 px (as now), B 30 px (the library's default), C 36 px, D 41 px (the user's left picture) | 2026-12-19 in the chat with context | RF46, the deploy of RF43-RF45 (the user: "Sebelum kamu deploy") | before the deploy |
+  | UD510 | (answered 2026-12-19: "go with A" (the stripes 20% larger), built) (asked 2026-12-19 with context) RF47: the favicon's three stripes larger (the user: "icon stripnya kurang gede dikit di favicon"); the favicon only (the tab, the 32 px icon, the 180 px home-screen icon), the top-left mark unchanged (its own file `brand-light.svg`). Options (picture `favicon_before_after.png`): A the stripes 20% larger (built on the branch), B 35% larger | 2026-12-19 in the chat with context | RF47, the same deploy | before the deploy |
+  | UD511 | (asked 2026-12-19 with context) RF46: lightweight-charts picks its price step from three sequences, one of which gives steps of 4 (40, 400: "3,840 / 3,800 / 3,760") where 25 is too close and 50 not needed; TradingView in the user's pictures shows 10, 20 (and EDGE 25, 50). Question: does TradingView show steps of 4 (the user can check on TradingView), and if not, should the Terminal keep to 1, 2, 2.5 and 5 (a build-time patch of the library's third sequence)? | 2026-12-19 in the chat with context | RF46's last part (not the deploy) | before the next Terminal round |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -26738,6 +26769,19 @@ sesi (`fa611f648`, `9bdc6c5d8`, `e7be24e25`, `2ad861082`; satu bentrok di SKILL.
     Bagian terbuka (pemilik agen utama, pemicu: ronde cek berikutnya yang disetujui user): aturan desain
     `.card-h .pctl{margin-left:auto}` dan `.seg{flex-wrap:wrap}` (mekanisme M936, M937) ada di semua halaman; halaman lain
     disapu di lebar laptop oleh RF21, belum di lebar ponsel: probe KS-36 di semua halaman pada 360-430 px.
+  - **Nomor yang dipakai dua kali (sinkron dengan `main` `046b3236`, 2026-12-19):** sesi lain (EXEC-ALERT-LAYOUTS) memakai ERRORS
+    M994-M997; nomor cabang ini M994 (label sumbu harga) menjadi M998 dan M995 (tema gelap) menjadi M999.
+  - **Nomor yang dipakai dua kali (sinkron dengan `main` `870fa082`, 2026-12-19):** sesi lain memakai ERRORS M962; nomor cabang
+    ini M962 (panel kanan Terminal di Full screen) menjadi M993.
+  - **Nomor yang dipakai dua kali (sinkron dengan `main` `158b782f`, 2026-12-19):** sesi lain (EXEC-CHART-PATTERNS) memakai
+    ERRORS M958-M961; nomor cabang ini M960 (warna segmen terpilih di mode gelap) menjadi M980 dan M961 (tabel Candidates Radar)
+    menjadi M981, di semua catatan, kunci ledger dan komentar kode. Commit sebelum penggantian ini menyebut nomor lama.
+  - **Nomor yang dipakai dua kali (sinkron dengan `main` `0ca09496`, 2026-12-18):** sesi lain (EXEC-ALERT-LINE-GAP, Pattern Scan)
+    memakai ERRORS M940-M950 dan register UD463-UD466; nomor cabang ini diganti dengan selisih 20: ERRORS M940-M955 menjadi
+    M960-M975 (M960 dan M961 kemudian menjadi M980 dan M981, sinkron 2026-12-19; misalnya Corporate Actions M952 menjadi M972, Universe M953-M955 menjadi M973-M975) dan UD463-UD478 menjadi
+    UD483-UD498 (dialog mengambang UD463 menjadi UD483, Full screen UD464 menjadi UD484, candle 30 % UD465 menjadi UD485, ruang
+    chart UD466 menjadi UD486, harga sebelum 2018 UD467 menjadi UD487, tabel Radar UD468 menjadi UD488). Commit cabang sebelum
+    penggantian ini dan laporan subagent menyebut nomor lama.
   - **Nomor yang dipakai dua kali (sinkron dengan `main` `02e8454b`, 2026-12-18):** sesi lain memakai UD454 (screener-worker
     tidak tidur, M925); nomor cabang ini diganti: UD454 → UD455, UD455 → UD456, UD456 → UD457, UD457 → UD458; berkas tes
     `ud456_lines_off.test.ts` → `ud457_lines_off.test.ts`. Commit cabang sebelum penggantian ini menyebut nomor lama.
@@ -27066,6 +27110,378 @@ tidak dipakai", "4 boleh", "5 ya - ...", "6 B"); UD406 dijawab dengan screenshot
 RF21); UD407 (RF15) dijawab 2026-12-17: "Usulan saya: A2 + B1 - pakai ini / Masukan ke EXEC refine" (kartu KPI design system dengan
 garis persentil, kepala tabel standar sejajar kartu; di kedua jendela dan kartu p1/b1).
 
+**Hasil empat bagian terbuka yang terlewat (go user 2026-12-18 "Ok ini kerjakan juga sebelum deploy nanti"; fork, laporan
+`verification/refine17/overdue4.md`, digabung ke branch sesi; belum di-deploy):**
+- RF1, RF2, RF20 Radar di beta dengan daftar asli (1440, 1152, 390 px, terang dan gelap): lulus. Ditemukan M981 (tabel Candidates
+  terpotong di tepi kartu tanpa tanda; UD488).
+- RF4 `.ws-tabs` Backtest: markup-nya sudah dihapus (`af1fe1866`), CSS sisanya dibuang; pengukuran semua state terpilih di mode
+  gelap menemukan M980 (Entry / Exit jendela kondisi tak terlihat), diperbaiki di sistem desain dan semua salinannya
+  (`f397a553e`). Bagian terbuka (pemilik agen utama, pemicu: deploy beta berikutnya): salinan claude.ai design system
+  dibangun ulang dan diterbitkan (EXEC-DESIGN-SYSTEM).
+- M870 ANTM: data, bukan kode (harga harian mulai 2 Jan 2018, broker 4 Jan 2016); UD487.
+- RF21 halaman Alerts di lebar laptop (30 lebar, terang dan gelap, 6 dan 42 alert): lulus.
+
+**RF26. Terminal: dialog setelan indikator bisa digeser dan grafik di belakangnya tetap bisa di-hover.** Kata-kata user
+2026-12-18 (screenshot: dialog "Alpha Price Structure V2", tab Style, di tengah layar dengan latar abu-abu di atas grafik ANTM
+1H): "ini harus bisa di hover kiri kanan spt panel kanan sub panel pop up", lalu "^ tambahkan item diatas".
+- Dibaca 2026-12-18: dialog setelan indikator (`apps/edge-bff/terminal/src/app/indicators.ts:1817-1836`, kelas `idlg`) duduk
+  di atas latar `.idlg-back` (`src/styles/terminal.css:691`: `position:fixed;inset:0`, abu-abu 28 %), `aria-modal="true"`,
+  tidak bisa digeser; grafik di belakangnya tertutup dan tidak bisa di-hover. Isian dialog langsung mengubah indikator di
+  grafik (`liveRef`, Cancel mengembalikan). Jendela pop-up sub panel kanan (`src/ui/floatwin.ts` `openWin`) bisa digeser
+  lewat kepalanya, diubah ukurannya, dan tidak menghalangi grafik. Dialog lain dengan latar yang sama: setelan aset pembanding
+  (`assets.ts:272`) dan dialog alert (`alertDialog.ts:122`).
+- Ditanyakan: UD483 (cara kerja dan dialog mana saja). Belum dibangun.
+
+**RF27. Terminal: kondisi B (panel kanan terlipat) tetap punya panel A (Broker activity).** Kata-kata user 2026-12-18
+(screenshot A: Terminal dengan panel kanan Broker activity terbuka, dilingkari "A"; screenshot B: grafik melebar tanpa panel
+kanan dan tanpa panel indikator di bawahnya, rel kanan diperbesar dengan tiga ikon): "Ketika kondisi B maka panel A juga harus
+ada, especially opsi panel kanan ini", lalu "^ tambahkan item diatas".
+- Dibaca 2026-12-18: rel kanan (`apps/edge-bff/terminal/src/app/rail.ts:27-76`) selalu punya tiga ikon: garis = Broker
+  activity, mata = Watchlist, jam = Alerts; klik membuka panelnya. Screenshot B cocok dengan mode Full screen (tombol kanan
+  Search markets, `src/ui/fullscreen.ts`): sesuai keputusan user 2026-10-27 (EXEC-TERMINAL-FULL-2: "Full screen basically
+  hanya meng-hide indikator sebelah kiri, sebelah kanan, dan panel di bawah") mode itu melipat Statistics, Broker activity dan
+  Flow Timeline; rel kanan tetap ada. Belum dicek di beta apakah klik ikon di mode itu membuka panelnya.
+- Ditanyakan: UD484 (apakah B memang Full screen, dan apa yang diinginkan). Belum dibangun.
+
+**RF28. Terminal: skala vertikal panel harga lebih rapat (jarak antara dua harga diperkecil), label tetap per 200.** Kata-kata
+user 2026-12-18 (tiga gambar: "1000 / 2000, Jarak ini yang di perkecil"; sumbu ANTM berlabel per 200 dari 600 sampai 5.400 sebagai
+yang ideal; sumbu ANTM berlabel per 100 dari 1.200 sampai 4.800 dicoret "X"): "mungkin dimaksud perkecil bukan itu Kalau saya
+lihat, yes, dia diperkecil, tapi kalau kita kecilkan lebih dalam, dia jadi banyak nih. Kalau kamu lihat di screenshot saya, jadi
+setiap 100 gapnya. Padahal ideally dia 200 seperti screenshot saya misalkan. ini tentu akan mempengaruhi seberapa panjang
+candle, which gapapa / yang X yang salah / konfirmasi dulu ya".
+- Dibaca 2026-12-18: sesi lain (`d4fdefe7`, `896c61c9`, di beta sejak pagi ini) mengubah jarak label minimum sumbu harga dari 2,5
+  ke 1,8 kali tinggi huruf (30 ke 22 px, `src/ui/priceAxis.ts`) atas kata user "Bisa nggak diperkecil lagi? Misalkan 2400 ke
+  2200" dan "ok dengan saranmu"; skala tidak berubah, jadi panel yang tinggi kini berlabel per 100. Yang dimaksud user: skala
+  vertikal dirapatkan (candle lebih pendek), label tetap renggang. Skala diatur oleh `chart.ts:61-66` `withRoom` (candle yang
+  terlihat mengisi 70 % tinggi panel).
+- Gambar contoh (fixture BBRI 1D, 1440 px, build sementara yang tidak di-commit): 70 % per 100; 50 % per 100 lebih rapat; 30 % per
+  200, sumbu sampai 0. Ditanyakan: UD485. Belum dibangun.
+
+**RF29. Menu kiri EDGE: pita item terpilih di sisi kanan.** Kata-kata user 2026-12-18 (gambar: ikon Terminal di menu kiri dengan
+garis gelap di sisi kirinya, dilingkari): "buat selected riboon ini di sebelah kanan ya".
+- Dibaca 2026-12-18: `apps/edge-bff/static/index.html:9984` `.side-nav>button.active::before` (garis 3 px di `left:-8px`, sudut
+  kanan membulat); menu kiri sama untuk semua halaman. Belum dibangun.
+
+**RF30. Terminal: ruang chart lebih lega, terutama di layar 14".** Kata-kata user 2026-12-18 (screenshot Terminal ANTM dengan menu
+kiri EDGE dan baris tab dikotak merah): "also kamu ada ide bagaimana kita bisa memperluas chart Kalau kamu lihat chart kita,
+screenshot saya, jika dibandingkan dengan TradingView, space in terms of the chart sangat pendek karena kemakan oleh yang saya
+kotakin merah. Boleh kamu suggest gimana caranya agar kita bisa memperluas hanya terminal saja. Jadi meskipun di layar yang 14
+inch sekalipun chart terasa lega."
+- Diukur di kode 2026-12-18: menu kiri 56 px, baris tab 48 px, toolbar Terminal 46 px, kaki "Charts by TradingView" 28 px
+  (lisensi lightweight-charts meminta tautan ke TradingView di halaman: logo bawaan library di chart memenuhinya). Usulan
+  P1-P3 ditanyakan: UD486. Belum dibangun.
+- Mockup 2026-12-18 (tampilan EDGE asli, data contoh, 1366 × 657 px): sekarang 1266 × 511 px area chart; P1 +36 px tinggi; P2
+  +56 px lebar dan +76 px tinggi (+187 px dengan full screen browser); P3 toolbar sesak. Jawaban user (UD486): "selalu di
+  terminal, tapi ada opsi PIN kali ya baik panel kiri dan atas (tab)".
+- Rancangan yang dikonfirmasi ke user sebelum dibangun: di Terminal saja, menu kiri dan baris tab tersembunyi sejak halaman
+  dibuka; muncul menumpang di atas halaman saat mouse di tepi kiri atau atas (jeda singkat agar tidak muncul tak sengaja) atau
+  saat fokus keyboard masuk ke sana, hilang lagi saat mouse pergi; masing-masing punya tombol pin: dipin, ia tetap tampil dan
+  Terminal menyempit seperti sekarang; pilihan pin disimpan per browser (laptop dan layar besar bisa berbeda); tulisan "Charts
+  by TradingView" diganti logo kecil bawaan library di pojok chart (bagian P1); halaman lain dan ponsel tidak berubah; tombol
+  Full screen tetap melipat Statistics, Broker activity dan Flow Timeline.
+
+**Hasil ronde 4 (go 2026-12-18 "Sesuai, bangun semua"; tiga subagent, laporan `verification/refine17/round4-t.md`, `round4-s.md`,
+`round4-u.md`, digabung ke branch sesi; belum di-deploy):**
+- RF26 dialog setelan mengambang (`terminal/src/ui/floatDialog.ts`); RF27 rel kanan di Full screen dan panel diperbesar (M993,
+  `ui/panelHold.ts`); RF28 candle 30 % (`data/priceRoom.ts`, lantai 0 di Price: UD494); RF30 bagian Terminal: kaki dihapus, logo
+  TradingView di panel harga (`app/attribution.ts`); M963 (menu di bawah garis batas panel) diperbaiki.
+- RF29 pita di kanan (M968 pita 2 px di layar pendek diperbaiki); RF30 bagian shell: menu kiri dan baris tab tersembunyi di
+  Terminal, muncul setelah 300 ms di tepi kiri (4 px) atau atas (6 px), tidak saat tombol mouse ditekan, pin per browser
+  (`edge-terminal-pins`); UD488 A efek memudar tabel Radar (M981, M967, M970).
+- RF31 pemilih Universe satu modul (`shared/uni-picker.ts`; M973-M975); RF32 geser kolom Corporate Actions (M972).
+- Cek 1:1 RF30 dengan mockup (build di harness, 1366 x 657): keadaan tersembunyi, muncul di tepi kiri dan atas, dipin dan logo sama
+  dengan mockup; beda karena keputusan user sesudahnya: tombol pin dan pita di kanan; Flow Timeline terlipat tampil sebagai
+  kepalanya di data contoh (mockup menyembunyikannya).
+- Terbuka: M964 (ikon Search markets, ronde Terminal berikutnya), M965 (cek M761 dan M845 gagal di commit awal, sebelum ronde cek
+  berikutnya), M969 (UD490). Pertanyaan baru: UD489-UD498.
+
+**Aturan geser yang tidak patah-patah (permintaan user 2026-12-19 atas penjelasan M972: "masukan ini ke page interaction dan
+slop, untuk pastikan tidak terjadi lagi... nanti sekaligus push to main"):** dicatat di `PAGE_PERFORMANCE.md` aturan 3,
+`UI_TABLES_LAYOUT.md` T12, KNOWN SLOP KS-13 (cara mengukur) dan `CHECKLIST.md` KS-13; ikut push ke `main` bersama deploy
+berikutnya. Bagian terbuka (pemilik agen utama, pemicu: ronde cek berikutnya): ukur geser lain dengan cara yang sama (pembatas
+dan tepi panel Terminal, jendela mengambang, pembatas Sector, Broker P&L dan Leaderboard).
+
+**Jawaban 2026-12-19 dan permintaan ilustrasi:** UD458 A, UD459 A, UD460 A, UD462 B, UD487 A, UD497 B, UD498 A; untuk UD461,
+UD489-UD496 dan UD499 user meminta ilustrasi dulu ("minta quick HTML untuk illustrate agar saya pilihan saya informed";
+untuk RF26 dan RF28 "ini juga, minta quick HTML untuk illusrtate setia opsi"; untuk UD461 "minta illustrasinya dalam quick
+HTML"). Yang dibangun dari jawaban ini (UD462 B, UD497 B) menunggu sisa jawaban, bersama RF33.
+
+**RF33. Terminal: menu yang muncul saat hover bisa diubah ukurannya.** Kata-kata user 2026-12-19: "also, untuk hovereted menu
+terminal harus bisa juga di resize ya, lebih kurang sama spt expandable panel, panel kanan terminal. ini nanti dikerjakan saja
+setelah saya jawab pending Q kamu".
+- Dibaca 2026-12-19: menu kiri EDGE di Terminal (RF30, `static/edge-app.js` `room`, `static/index.html:9978` lebar 56 px, ikon saja)
+  muncul di atas halaman saat mouse di tepi kiri; panel kanan Terminal bisa digeser lebarnya dari tepinya (dobel klik kembali ke
+  bawaan, `terminal/src/app/broker.ts:327`). Ditanyakan: UD499 (apa yang berubah saat menu dilebarkan). Dikerjakan sesudah user
+  menjawab pertanyaan yang tertunda.
+
+**RF31. Leaderboard (dan Broker P&L): dialog Universe terlalu dempet.** Kata-kata user 2026-12-18 (screenshot dialog Universe
+Leaderboard: Sector 12, Industry 58, Index 33, tiga scrollbar abu-abu, nama terpotong, baris terakhir terpotong): "table perlu
+diperbaiki bagian leader board, yang terimpact.. kamu liat scrollbar sampingnya ada 3", lalu "terlalu dempet".
+- Dibaca 2026-12-18: Leaderboard `src/dialogs.ts:86-118` dan `leaderboard.css:327-348` (dialog 560 px, tiga kolom sekitar 169 px
+  dengan jarak 12 px, tiap kolom menggulir sendiri dengan tinggi 300 px yang bukan kelipatan baris, nama dengan "…"); Broker P&L
+  `controls.ts:190-215` dan `broker_pnl.css:559-576` (760 px, pembatas antar kolom, baris utuh 256 px, nama "…" bila panjang).
+  Pemilih yang sama digambar dua cara (KS-23). Dikerjakan subagent ROUND4-U (satu rancangan untuk kedua halaman: bingkai Broker
+  P&L, nama utuh dua baris bila perlu, baris terakhir utuh, scrollbar berjarak dari pembatas). Belum di-deploy.
+- Hasil (ROUND4-U, laporan `verification/refine17/round4-u.md`, digabung): satu modul `shared/uni-picker.ts` untuk kedua halaman
+  (ERRORS M973, M974, M975, `87f72171f`); pertanyaan UD497 (bingkai) dan UD498 (tinggi baris).
+
+**RF32. Corporate Actions: geser lebar kolom patah-patah.** Kata-kata user 2026-12-18 (screenshot tabel Events dengan garis
+batas kolom): "liat juga masalah corporate action ini, geser besarin/ kecilin kolom bit laggy." Diperbaiki (ERRORS M972,
+`96ba835ba`, di branch sesi, belum di-deploy).
+
+**Go 2026-12-18 untuk RF26-RF30 (dan UD488 A):** user, sesudah rancangan RF30 dibacakan ulang (sembunyi otomatis di Terminal,
+pin per browser, logo TradingView di chart) dan daftar RF26 (UD483 A), RF27 (UD484 B, termasuk perbesar lewat dobel klik), RF28
+(UD485 B), RF29, RF30 (UD486) dan UD488: "Sesuai, bangun semua". Dibangun dua subagent tanpa deploy: ROUND4-T (Terminal: RF26,
+RF27, RF28, logo RF30) dan ROUND4-S (shell: RF29, RF30 sembunyi otomatis dan pin; Radar: UD488 A); catatan, cek 1:1 dengan
+mockup RF30 dan deploy (dengan konfirmasi user) oleh agen utama.
+
+**Go 2026-12-18 untuk bagian terbuka milik agen utama:** user mengutip empat bagian yang terlewat (RF1/RF2/RF20 di beta
+dengan daftar asli; RF4 `.ws-tabs` Backtest di mode gelap; M870 tanggal harga dan broker ANTM; sapuan lebar laptop RF21
+halaman Alerts) dan menulis "Ok ini kerjakan juga sebelum deploy nanti". Dikerjakan sebelum deploy beta berikutnya.
+
+**Jawaban 2026-12-19 sesudah halaman ilustrasi (ronde 5):** user menjawab per pilihan di halaman ilustrasi: UD499 A ("A
+seperti usulan"), UD489 B ("B untuk pengunjung, menu dipin sejak awal"), UD490 A ("A menu bisa digulir"), UD491 B ("B Terminal
+punya tombol Statistics kecil sendiri di sisi kiri"), UD492 A, UD496 B dengan tambahan ("B naikkan ke 700 - tapi harus ada
+tombol auto pin supaya gak auto terlipat"), UD493 A, UD494 A ("A batas 0"), UD495 A ("A tetap 70%"). UD461 belum dijawab (tetap A,
+yang terpasang). Go: RF33 dikerjakan sesudah jawaban ini (kata user 2026-12-19 "ini nanti dikerjakan saja setelah saya jawab
+pending Q kamu"); bug baru: "Nanti dicek sekalian. Terutama point 1 takutnya ini masalah struktural." Dibangun tiga subagent
+tanpa deploy (brief `round5`): ROUND5-T (Terminal: RF34, RF35, RF38, UD491 B, UD496 B dengan pin, M964, M965), ROUND5-S (shell:
+RF33, UD489 B, UD490 A/M969, RF37), ROUND5-U (UD462 B, UD497 B). RF36 menunggu UD500.
+
+**RF34. Terminal: jendela Broker inventory mulai dari tanggal harga pertama (UD487 berubah ke C).** Kata-kata user 2026-12-19
+(screenshot jendela untuk ANTM 04 Jan 16 – 15 Dec 26, panel harga kosong 2016-2018 dikotak merah, catatan "The close starts 02
+Jan 18: no daily price before it"): "mulai dari 2018 saja agar tidak ada blank space merah spt terlampir".
+- Dibaca 2026-12-19: `terminal/src/app/invWindow.ts:148` `home()` mulai dari sesi broker pertama (`x0:0`), apa pun tanggal
+  harga pertama (`data/invWindow.ts:51-61` `first`); catatannya di `invWindow.ts:285`. Kelas: chart angka broker di samping harga
+  yang tampilan awalnya diambil dari tanggal broker saja. Rencana: tampilan awal dan Reset zoom mulai dari sesi pertama yang
+  punya harga penutupan (diturunkan dari data, bukan tahun yang ditulis di kode); sesi broker yang lebih tua tetap bisa dicapai
+  dengan zoom out (UD487 C). ROUND5-T T3.
+
+**RF35. Terminal: jendela pop-out tetap menutupi chart saat memilih periode Custom di chart.** Kata-kata user 2026-12-19:
+"Terminal > top broker > expandable table, ketika klik periode custom, maka pop up box tidak auto hide untuk bisa select
+period ... Terutama point 1 takutnya ini masalah struktural."
+- Dibaca 2026-12-19 (penyebab terverifikasi): `terminal/src/app/rangeSelect.ts:25-104` memegang mode pilih periode di chart tapi
+  tidak memegang apa yang menutupi chart; tiap pemanggil memutuskan sendiri: `app/popout.ts:98-107` (semua jendela pop-out)
+  tidak menyingkir, `app/indicators.ts:2175-2181` menyembunyikan dialognya sendiri, `app/broker.ts:238` (Alt+B) hanya menutup
+  kalender. Benar struktural: kelasnya mode yang butuh chart bebas, dengan "menyingkir" diserahkan ke tiap pemanggil, sehingga
+  permukaan mengambang mana pun (jendela pop-out, dialog mengambang RF26, kalender, laci panel kanan di layar sempit) bisa
+  menutupi chart. Rencana: pemilih periode sendiri yang menyingkirkan setiap permukaan mengambang yang menutupi chart selama
+  memilih dan mengembalikannya sesudahnya (diturunkan dari tanda yang dipasang pembuat jendela dan dialog, bukan daftar
+  pemanggil). ROUND5-T T1.
+
+**RF36. Terminal: gambar dari layout sebelumnya ikut terbawa ke layout baru.** Kata-kata user 2026-12-19: "Ketika create another
+layout, maka drawing from previous layout masih terbawa."
+- Dibaca 2026-12-19: gambar disimpan per ticker di akun EDGE (`terminal/src/app/drawings.ts:149-170`, set `chart`, `flow`,
+  `pane_<id>`; `data/drawingsApi.ts:45-46`) dan sengaja tidak masuk layout (`app/layouts.ts:33-35` NOT_LAYOUT `ml.draw.`,
+  `ml.drawings`); belum pernah ada keputusan apakah gambar ikut layout. Mengubahnya mengubah penyimpanan di akun (kunci layout
+  pada gambar, migrasi maju). Ditanyakan: UD500. Dibangun sesudah jawaban.
+- Jawaban user 2026-12-19: "A Gambar per layout" (go). Rancangan (subagent ROUND5-D, tanpa deploy): gambar per layout di tabel
+  baru di skema `edge_bff` (migrasi maju, hanya menambah: situs live masih memakai kode lama di database yang sama, dan tetap
+  membaca gambar per ticker); layout yang sudah ada mewarisi gambar per ticker sampai pertama kali disimpan, layout baru mulai
+  kosong, "Save as" menyalin; tanpa layout terbuka tetap gambar per ticker. Alert pada gambar mengikuti gambar di layout tempat
+  alert dibuat (rujukan gambarnya menyimpan id layout; alert lama tetap membaca gambar per ticker); hapus layout bertanya dulu
+  bila ada alert aktif yang membaca gambarnya; ekspor dan hapus akun ikut tabel baru. Migrasi diterapkan di database bersama
+  hanya dengan go user pada saat deploy.
+
+**RF37. Terminal: Alt+T membuka tab baru, bukan trend line.** Kata-kata user 2026-12-19 (screenshot Terminal): "Bug di terminal,
+alt + T malah nambah tab, bukannya trend line".
+- Dibaca 2026-12-19 (penyebab terverifikasi): `shared/workspace-tabs.ts:784-798` memasang Alt+T (tab baru) dan Alt+W di dokumen
+  shell dan, lewat `watchFrame`, di dokumen setiap halaman tab, tanpa memeriksa apakah halaman memakai tombol itu; Terminal
+  memasang Alt+T untuk trend line (`terminal/src/app/drawings.ts:712-716`). Keduanya jalan, tab baru menang. Kelas: tombol
+  pintas yang dipasang shell di dalam halaman dan oleh halaman itu sendiri, tanpa aturan siapa mengalah. Rencana: tombol milik
+  halaman menang di halaman itu; shell hanya bertindak atas tombol yang tidak diambil halaman; tes yang gagal bila halaman
+  memakai tombol shell tanpa aturan itu. ROUND5-S S4.
+
+**RF38. Terminal: klik broker di Top brokers juga menyorot broker itu di Broker inventory panel kanan.** Kata-kata user
+2026-12-19 (screenshot jendela Top brokers, kakinya "click a broker to add it to Broker inventory"): "menu top broker ini kalau
+bisa ketika broker di klik, maka akan menambah broker inventory (panel kanan, which sudah) dan menghilightnya di panel kanan
+broker inventory."
+- Dibaca 2026-12-19: `terminal/src/app/broker.ts:211-215` `brokerShared.pick` menambah broker dan memilihnya, tapi kunci sorot
+  Broker inventory (`app/invSpot.ts`, RF11) hanya dipasang oleh klik di chip, baris atau garisnya. Pemanggil pick: bagian panel
+  (`broker.ts:915`), jendela pop-out (`popout.ts:112`), kotak legend (`indicators.ts:1340`), Inst vs Retail (`instRetail.ts:479`).
+  Rencana: pick juga mengunci sorot broker itu, sehingga semua jalan menyorotnya; kotak Broker Inventory di chart harga tetap
+  dengan sorotnya sendiri (UD405 "6 B"). ROUND5-T T2.
+
+**Hasil ROUND5-T (digabung 2026-12-19, laporan `verification/refine17/round5-t.md`; di branch, belum di-deploy, diuji pembuatnya
+saja):** RF35 (ERRORS M976, `ui/aside.ts`, `4328dbc3c`, `ff8485348`); RF38 (`ff8485348`; undo klik yang menambah broker
+mengembalikan daftar dan sorot sebelumnya); RF34 (`523b37735`; jendela Inst vs Retail, peta Foreign × Domestic dan Flow Timeline
+tidak terkena mekanisme yang sama); UD491 B (`9c477e38c`, tombol kecil di pojok kiri toolbar, hanya di dalam EDGE); UD496 B
+(`8f3d58f15`, batas 700 px, pin per browser `ml.flow.pin`); M964 (`078e776d9`); M965 selesai lewat M977 (halaman rusak sejak
+UD457, `434b0e3a9`) dan M978 (cek ponsel tidak cocok lagi, `434b0e3a9`). Terbuka: M979 (teks rentang Statistics terpotong, sudah
+ada sebelumnya; pemilik agen utama, pemicu ronde Terminal atau ronde cek berikutnya); kartu "Who holds the inventory" Broker P&L
+untuk kelas RF34 diberikan ke ROUND5-U (U3).
+
+**Hasil ROUND5-S (digabung 2026-12-19, laporan `verification/refine17/round5-s.md`; di branch, belum di-deploy, diuji pembuatnya
+saja):** RF33 (`78140ccb5`, `21a870fe2`: tepi menu 56-240 px, nama di samping ikon begitu semua nama muat utuh, ikon tidak
+bergeser, dobel klik kembali 56, lebar per browser `edge-menu-width`; ukuran geser dicatat di PAGE_PERFORMANCE aturan 3); UD489 B
+(`78140ccb5`, pin pengunjung tidak pernah disimpan menimpa pin akun); UD490 A / M969 (`78140ccb5`, menu bergulir di semua
+halaman; jendela pendek tetap lebih dulu memperkecil tombol halaman ke ikonnya, lalu bergulir: tanpa itu tombol Sign in
+pengunjung jatuh 202 px di bawah layar 657 px); RF37 / M982 (`cef4e4e34`, tombol milik halaman menang; `tests/test_shell_keys.py`);
+ditemukan dan diperbaiki: M983 (item menu akun tanpa ikon pecah satu kata per baris); M984 (tiga tes browser yang mengklik menu
+Terminal sejak RF30; diperbaiki agen utama `28e1749b5`, 14 lulus).
+
+**Hasil ROUND5-D (digabung 2026-12-19, laporan `verification/refine17/round5-d.md`; di branch, belum di-deploy, diuji pembuatnya
+saja):** RF36 / ERRORS M990 (`a8c1591de`, `086552c81`, `363adf84f`, `636216785`, `346f1ef86`): tabel baru
+`edge_bff.terminal_layout_drawings` dan kolom `terminal_layouts.drawings_inherit` (migrasi `20261219_020`, hanya menambah,
+belum diterapkan: butuh go user saat deploy, sebelum beta menjalankan kode ini); layout lama mewarisi gambar per ticker sampai
+pertama kali diubah; layout baru kosong; Save layout dan Make a copy menyalin; hapus layout menghapus gambarnya dan bertanya lagi
+bila ada alert yang membacanya; alert menyimpan id layout. Pertanyaan baru: UD501 (batas gambar paket), UD502 (alert lama).
+
+**Hasil ROUND5-U (digabung 2026-12-19, laporan `verification/refine17/round5-u.md`; di branch, belum di-deploy, diuji pembuatnya
+saja):** UD462 B / M987 (`b3b10013e`, `f22dddd24`, `sector/src/quad-colors.ts` satu sumber untuk kartu dan semua jendela; ikut
+berubah tiga jendela kuadran lain, ditanyakan UD503); UD497 B / M988 (`3ecb51683`, `be144671b`, `shared/uni-frame.ts`); kelas
+RF34 di Broker P&L / M989 (`d47f69132`, `b52a6db97`: kartu inventory dan Close and avg cost mulai dari harga pertama); kelas
+yang sama di jendela saham Leaderboard ditanyakan UD504.
+
+**Go deploy ronde 4 dan 5 ke beta (user 2026-12-19):** sesudah pertanyaan deploy (migrasi `20261219_020` di database bersama
+lalu push `main`, hanya edge-bff/beta; live tidak berubah) dan jawaban UD502 B: "Ok, once done kamu check yourself. Jika tidak
+ada yang perlu saya confirm, sync to main and deploy." Syaratnya: perubahan UD502 B selesai, dicek agen utama sendiri, dan tidak
+ada hal baru yang perlu konfirmasi user; lalu sinkron dengan `main`, terapkan migrasi, push `main`.
+
+**Deploy beta 2026-12-19 (ronde 4 dan 5):** cek sendiri lulus, tidak ada yang perlu dikonfirmasi; sinkron dengan `main`
+`870fa082` (nomor cabang M960, M961, M962 diganti M980, M981, M993); migrasi `20261219_020` diterapkan (DRYRUN `83f744fa`, APPLY
+`4d2b4675`, dibaca ulang: 11 layout mewarisi, 34 set per ticker); `main` `870fa082` → `8ee3a90f`, edge-bff `df919684` SUCCESS,
+layanan lain SKIPPED; live tetap `6c739f7f` (RAILWAY_CHANGELOG dan DATABASE_CHANGELOG tanggal ini). Belum diuji agen lain: re-check
+aturan 8 menunggu persetujuan user (model dan tingkat berpikir pilihan user).
+
+**RF39. Terminal: label sumbu harga teratas berbenturan dengan garis batas toolbar.** Kata-kata user 2026-12-19 (screenshot
+TradingView dan EDGE ANTM, label "6,600" terpotong di bawah toolbar dilingkari biru): "Semua sudah bagus, sepanjang penglihatan
+saya. Ada 2 feedback ... Yang saya bulutin warna biru, di mana kondisi sekarang y-axis-nya itu berbenturan dengan border kalau
+kamu lihat. Bandingkan dengan bagaimana TradingView mendisplay y-axis-nya."
+- Dibaca 2026-12-19 (penyebab terverifikasi, direproduksi di harness look check: sumbu ditarik bertahap, label "5,000" dan
+  "5,250" terpotong separuh di tepi atas, "5,600" dan "6,000" menempel 2-3 px di bawah garis toolbar): skala harga Terminal
+  dibuat tanpa `entireTextOnly` (`terminal/src/app/chart.ts:51-52`, juga `flow.ts:154`, `assets.ts:446`, `ui/priceAxis.ts:15`),
+  jadi lightweight-charts menggambar label di tepi panel meski terpotong; Broker P&L sudah memakainya (`broker_pnl/src/lw.ts:115`,
+  `:142`, `:168`). Panel chart juga dimulai tepat di garis toolbar tanpa jarak. Kelas: chart lightweight-charts yang
+  menggambar label sumbu terpotong atau menempel di tepi panelnya; halaman lain dengan chart yang sama: Backtest
+  (`signals.ts:161`, `results/overview.ts:58`), Screener (`preview.ts:263`).
+- Usul (gambar sebelum/sesudah dikirim ke user): (1) label yang tidak muat utuh disembunyikan, seperti TradingView
+  (`entireTextOnly` lewat satu bawaan bersama untuk semua chart, dengan tes yang membaca setiap pemanggil `createChart`);
+  (2) jarak 8 px antara garis toolbar dan panel harga. Ditanyakan UD506 (1 saja atau 1 + 2). ERRORS M998.
+
+**RF40. Terminal: opsi ikon toolbar yang tidak terlalu kartun.** Kata-kata user 2026-12-19 (screenshot tombol Indicators,
+Events, Alert): "Kemudian, boleh saya minta opsi indikator icon yang tidak terlalu seperti cartoon like".
+- Dibaca 2026-12-19: ikon Indicators (gelombang, `terminal/index.html:127`), Events (bendera berlekuk, `index.html:131`), Alert
+  (jam weker dengan dua telinga, `src/app/alerts.ts:20`; juga `indicators.ts:602` untuk alert di legend). Halaman opsi dikirim:
+  A garis grafik + kalender + lonceng, B geometris minimal, C teknis, D tanpa ikon. Ditanyakan UD505.
+
+**Jawaban 2026-12-19 untuk RF39 dan RF40, dan RF41 logo:** UD505 C hanya untuk ikon Indicators ("hanya ikon indikator yang dirubah,
+kita pakai C"); UD506 1 dan 2 sesudah ilustrasi HTML ("ilustrasi dalam HTML cepat saja agar ada gambaran", lalu "Ok usual 1 dan 2.
+Jalankaen"). Dibangun di branch (`168784ca7`, belum di-deploy): `shared/lw-axis.ts` (label sumbu utuh saja untuk semua chart:
+Terminal lewat `densePriceAxes`, Backtest dan Screener lewat `wholeLabels`; `tests/test_chart_whole_labels.py` membaca setiap
+`createChart`), jarak 8 px di bawah toolbar Terminal (`--chart-top`), ikon Indicators kurva dalam sumbu.
+
+**RF41. Logo baru di pojok kiri atas dan favicon.** Kata-kata user 2026-12-19 (melampirkan `edge-logo-final.svg`, kotak gelap
+gradasi slate dengan huruf E putih): "Kemudian lihat logo terlampir, ini akan kita gunakan untuk logo di pojok kiri atas dan logo
+di favicon." Dibangun (`168784ca7`): `static/favicon.svg` = logo itu, `favicon-32.png` (sudut membulat, transparan) dan
+`apple-touch-icon.png` (180 px, kotak penuh: iOS membulatkan sendiri) digambar dari SVG itu; ketiga tanda merek di kiri atas
+(menu kiri, bar ponsel, halaman publik) memakai gambar yang sama (`edge-app.js`, `.brand-logo`); versi ikon `?v=20261219` di
+semua halaman supaya browser tidak memakai ikon lama. Kartu berbagi (`edge-logo.svg`) tidak diubah.
+- Lanjutan 2026-12-19: user mengirim bentuk logo tiga garis dalam dua warna (gambar a slate dan b abu, beserta versi 180 px):
+  "favicon pakai A / pojok kiri atas: kalau terang pakai A / gelap pakai B". Dibangun ulang sebagai SVG dari gambar itu (garis
+  dan warna diukur dari gambar 180 px; selisih rata-rata piksel 1,1 untuk A dan B): `static/favicon.svg` = A (favicon, PNG 32 dan
+  180 digambar darinya), `static/brand-dark.svg` = B; tanda merek kiri atas digambar sebagai latar, A di tema terang dan B di tema
+  gelap (`html.dark`), satu aturan untuk menu kiri, bar ponsel dan halaman publik; `/brand-dark.svg` disajikan publik seperti
+  favicon (`app/main.py`, `tests/test_ui_1019b.py`).
+
+**RF42. Tema gelap: kartu kurang terlihat di semua halaman.** Kata-kata user 2026-12-19 (screenshot Market Overview gelap):
+"Hai, sebelum kamu deploy, kita akan menambahkan satu item lagi ... Ini adalah versi gelap. Most of the cards kurang jelas atau
+kurang terlihat. Misalkan AHSG KPI cards LQ45 dan lain sebagainya. Ini berlaku bukan hanya di table atau di module overview,
+leaderboard, alerts, pattern scan, dan lain sebagainya. Semuanya juga kena impact. Saya minta nanti untuk dipropose bagaimana
+meskipun kita menggunakan tema gelap, tapi visually ini masih nyaman untuk dilihat oleh user. Tanpa membreakdown dari this dark
+theme."
+- Dibaca 2026-12-19: token gelap design system (`.claude/skills/edge-design-system/assets/spec-v1.2.css:96-105`, kanonik
+  `edge-canonical.css:50`): latar `--bg` #0a0a0a, kartu `--surface` #111111 (1,05:1 terhadap latar), garis `--border` #262626
+  (1,31:1); teks sudah 5,47:1 (`--text-3`) dan 9,11:1 (`--text-2`). Kelas: elevasi tema gelap terlalu datar di token, jadi
+  semua halaman yang memakai token itu kena. Usul di halaman `usulan_tema_gelap.html` (A netral, B slate, C redup), ditanyakan
+  UD507; perubahan token design system butuh persetujuan user (README langkah 1). Deploy RF39-RF41 menunggu item ini.
+
+**RF42 dibangun (UD507 C, user 2026-12-19: "C aight"):** token gelap design system dan setiap salinannya: latar #141414, kartu
+#212121, `--surface-2` #282828, `--hover` #2f2f2f, `--sel` #363636, garis #3f3f3f (1,75:1 terhadap latar), `--border-2` #4b4b4b,
+teks #f0f0f0 / #c8c8c8 / #a0a0a0, hijau #45d497, merah #ff6b70 (`spec-v1.2.css`, `edge-canonical.css`, tujuh salinan halaman,
+Overview, Watchlist, Radar, Screener, Backtest dua berkas, shell `static/index.html`, plus aturan gelap shell yang menulis warna
+langsung: menu seleksi dan palet Monitor). Pasangan naik/turun opsional (`data-market`) tidak diubah. Karena kartu lebih terang,
+Financials, Consumer Cyclicals dan Basic Materials turun di bawah 3:1 pada baris hover/terpilih, jadi mendapat versi gelap
+(#4c95ff, #e46ab5, #ca8a04), warna terang tetap. Aturan 15 design system (elevasi tema gelap) dan
+`tests/test_dark_theme_tokens.py` (membaca setiap blok token gelap dari sumber) menjaga nilainya; `test_sector_colors.py`,
+`test_focus_ring.py` dan tes sektor halaman diperbarui. Terminal tetap tanpa tema gelap.
+
+**RF39-RF42 di beta (2026-12-19):** user: "Deploy ke beta"; `main` `046b3236` → `fd772493`, edge-bff `3e868389` SUCCESS, layanan lain SKIPPED, tanpa migrasi; live tetap `6c739f7f` (RAILWAY_CHANGELOG tanggal ini). Salinan claude.ai design system dibangun ulang (artifact `SQwji2RLWXAf8ZKEcfcNww` versi `1797681760-6d38`: token gelap C, aturan 15, aturan chart C4a). Belum diuji agen lain: re-check aturan 8 menunggu persetujuan user.
+
+**RF43. Terminal: tombol show/hide tab atas di rail kanan.** Kata-kata user 2026-12-19 (screenshot rail kanan Terminal: ikon Broker activity, Watchlist, Alerts), menanggapi penjelasan cara memunculkan tab atas: "tambahkan menu saja di paling atas ya saya SS, lebih kurang untuk show tab atau hide tab atas.", lalu "mockupdulu".
+- Dibaca 2026-12-19: rail kanan dibuat `terminal/src/app/rail.ts` (`initRail`, tiga tombol `.rb`, CSS `terminal.css:2470-2480`) di dalam frame Terminal; keadaan tab atas dimiliki shell (`static/edge-app.js` `room`: `pins.tabs`, `edge-terminal-pins`, `data-room-tabs` di `<html>`), dan klik pin hanya didengar di dokumen atas (`edge-app.js:618`), sedangkan gerakan mouse sudah dibaca di dokumen frame (`listen`). Kelas: kontrol shell yang perlu dipasang di halaman dalam frame; usul: shell juga mendengar klik dan menggambar keadaan tombol `[data-room-pin]` di dokumen frame yang dibacanya, jadi tombol di halaman mana pun dalam frame bekerja tanpa jalur kedua.
+- Mockup dikirim (`rf43/mockup_tab_toggle.html`): tombol di paling atas rail dengan garis pemisah, ikon jendela dengan bilah atas (kosong saat tersembunyi, terisi saat tampil), tooltip "Show tabs" / "Hide tabs", sama dengan pin "Pin tabs" di baris tab, hanya di beta (situs live belum punya tab). Ditanyakan UD508; tidak dibangun sebelum disetujui.
+
+**RF43 disetujui (UD508):** user 2026-12-19 menanggapi mockup: "ok", lalu "ok itu dijalankan setelah ini" (dibangun sesudah
+RF44 dan RF45 di bawah).
+
+**RF43 dibangun (sesudah RF44 dan RF45, sesuai "ok itu dijalankan setelah ini"):** tombol tab paling atas di rail kanan Terminal,
+dipisah garis tipis; shell EDGE yang memilikinya (`static/edge-app.js` room: mendengar kliknya di dokumen frame, menampilkannya hanya
+di tempat yang punya baris tab, menekannya selama tab di-pin, namanya "Show tabs" / "Hide tabs" dari `edge-labels.js`), Terminal
+hanya menggambarnya (`rail.ts` `roomPin`, event "edge-room-pins"); bilah atas ikon terisi saat aktif; klik lagi menyembunyikan
+tab saat itu juga. Sama dengan pin "Pin tabs" di baris tab (`edge-terminal-pins`). Situs live tidak punya tab, jadi tombolnya tidak
+muncul. Dibandingkan 1:1 dengan mockup (`rf43_mockup_vs_build.png`). Penjaga: `tests/test_terminal_room_browser.py`
+(`test_the_rail_pin_shows_and_hides_the_tabs`, dan di situs live tombolnya tersembunyi).
+
+**RF46. Terminal: jarak minimum label sumbu harga.** Kata-kata user 2026-12-19 (dua gambar sumbu): "Sebelum kamu deploy, coba lihat
+screenshot lampir. Ini adalah kondisi existing. Kalau y-axis kita rapetin. Bisa nggak ideally maksimal seperti yang di sebelah kiri?
+Which is ada minimum gap. Dan kalau gap itu dilewati, maka akan menggabungkan harganya. Paham nggak maksud saya?"
+- Dibaca 2026-12-19: aturan itu sudah ada di lightweight-charts (`tickMarkDensity` x font 12 px; Terminal `ui/priceAxis.ts`
+  `PRICE_TICK_DENSITY` 1.8 = 22 px, dipasang 2026-12-18 atas permintaan user agar lebih rapat); gambar kanan user = langkah 100
+  pada 28 px, gambar kiri = 41 px. Langkah harga naik x2 atau x2,5, jadi di zoom antara keduanya pilihannya 28 px atau 56 px.
+  Gambar opsi dikirim (`rf46_axis_options.png`), ditanyakan UD509; belum dibangun.
+- Jawaban (UD509): "saya mau kondisi A seperti tradingview ... yang B sudah benar leave as is" dengan dua gambar MAPA di samping
+  TradingView. Dibaca dari gambar itu: TradingView mempertahankan kelipatan 10 pada 31 px dan menggabungnya jadi 20 pada 29,9 px,
+  jadi jarak minimumnya 30 px = 2,5 x font 12 px, bawaan lightweight-charts. Dibangun: `ui/priceAxis.ts` `PRICE_TICK_DENSITY` 2.5
+  (tes `priceAxis.test.ts`); keadaan B tetap (kelipatan 50). Dibandingkan di Terminal pada zoom yang sama
+  (`rf46_tv_vs_terminal.png`): 10 pada 31 px tetap, 20 pada 29,9 px seperti TradingView. Satu hal ditanyakan (UD511): pada zoom
+  tertentu library memilih kelipatan 40.
+
+**RF47. Favicon: garis logo sedikit lebih besar.** Kata-kata user 2026-12-19: "icon stripnya kurang gede dikit di favicon", lalu
+"kasih dulu nanti how it looks like". Dibangun di branch sebagai opsi A (garis 20% lebih besar di `favicon.svg`, PNG 32 dan 180
+digambar ulang, versi ikon `?v=20261219b`), logo pojok kiri atas tetap (berkas sendiri `brand-light.svg`, rute di `app/main.py`,
+penunjuk SCREENER_ONBOARDING.md ikut digeser dan dicek). Gambar A dan B (35%) dikirim, ditanyakan UD510. Jawaban: "go with A".
+
+**RF44. Terminal: 15M di layout dua grafik terasa lag.** Kata-kata user 2026-12-19: "1D kiri ANTM / 15M kanan AALI / 15M
+layoutnya lag / tidak smooth", dan "perhatikan page performance when carry out these fixes".
+- Dibaca 2026-12-19 (hanya membaca): layout aktif user "Untitled 5 copy" berisi dua grafik (AALI D dengan FL34 di kiri, AALI 15M
+  di kanan), Sync Crosshair menyala, Flow Timeline terlipat; AALI punya 6.065 candle 15M di database. Diukur di beta dengan data
+  asli (admin masuk, semua tulisan ke akun diblok di browser uji), CPU 4x lebih lambat: geser 15M median 33 ms per frame dengan
+  long task, grafik 1D 33-50 ms dengan 34-52 long task. Profil CPU: garis kumulatif Flow dihitung ulang dan semua titiknya
+  di-set di setiap frame (juga di frame grafik 2 yang tidak punya Flow Timeline dan saat Flow Timeline terlipat), legend ditulis
+  ulang walau sama, grid memindai seluruh elemen frame grafik 2 tiap 250 ms, pustaka gambar membuat formatter Intl baru per label
+  per frame; panel Flow aset tambahan mengulang hal yang sama. ERRORS M1006.
+- Dibangun (`e417135df`, nomor `72af22ee4`): semua yang mengikuti tampilan dihitung sekali saat tampilan diam (120 ms) dan hanya
+  di bagian yang terlihat; tulisan hanya saat nilainya berubah; pemindaian pop-up grid hanya saat ada perubahan di luar grafik;
+  formatter pustaka gambar di-cache (`drawing-patches.mjs`). Diukur ulang di beta dengan build ini (hanya untuk browser uji):
+  geser 15M median 16,7 ms tanpa long task, zoom 15M 16,7 ms; grafik 1D long task 42 -> 0-10. Penjaga: `view_work_check.mjs`
+  (W1-W5) dan `drawing_patches.test.ts`. Sisa waktu frame adalah gambar kanvas grafik itu sendiri: anggaran glide (9 dari 10
+  frame ≤ 16,7 ms pada CPU 4x) belum terpenuhi (p90 33,4 ms); bagian terbuka di PAGE_PERFORMANCE.md bagian 5 (pemilik agen utama;
+  pemicu: ronde performa Terminal berikutnya atau laporan grafik lambat berikutnya dari user).
+
+**RF45. Terminal: tampilan bawaan sekilas sebelum pengaturan user.** Kata-kata user 2026-12-19 (dua screenshot): "ss terlampir A
+adalah pertama kali terninal dibuk / abis refresh, B setelahnya after x miliseconds."
+- Dibaca 2026-12-19: rail ikon, kolom alat gambar, tombol Alert, arrangement, Layout dan Full screen, lipatan Flow Timeline, logo
+  dan label "IDX" dibuat oleh `start()` sesudah data ticker datang, padahal semuanya hanya bergantung pada pengaturan browser
+  (diukur di beta: semuanya berubah 2,1 detik sesudah tampilan pertama, lebih lama di 15M). Kelas KS-33 (perbaikan M821 hanya
+  untuk bagian yang bergantung hak akses). ERRORS M1007.
+- Dibangun (`e417135df`): bagian-bagian itu digambar bersama tampilan pertama (`main.ts` `chromeFirst`, `paintRights`), masing-masing
+  oleh modulnya sendiri lalu diambil alih saat halaman dibangun; logo memakai versi yang terakhir digambar browser
+  (`ml.logo.seen`), atau bingkai kosong seukuran logo. Direkam ulang di beta: sesudah tampilan pertama hanya area grafik yang
+  berubah. Penjaga: `test_rights_first_paint_browser.py` (bagian `CHROME`).
+
+**M1008 (ditemukan saat RF44):** jarak 8 px RF39 membuat grafik 1 di grid meluber 8 px ke sel di bawahnya pada susunan vertikal,
+dan frame grafik 2-4 tidak punya jarak itu. Diperbaiki (`e417135df`): tinggi grafik 1 dikurangi jarak itu, semua frame memakai
+jarak yang sama; `multichart_check.mjs` lulus.
+
+**Terbuka sesudah ronde 5 (pemilik agen utama):** M979 (teks rentang Statistics terpotong; pemicu ronde Terminal atau ronde cek
+berikutnya); M991 (kode lama situs live bisa menghapus alert beta pada gambar layout; selesai sendiri saat `live` dipindah ke
+commit yang memuat RF36; pemicu pemindahan `live` itu); migrasi `20261219_020` diterapkan dengan go user sebelum deploy beta;
+salinan claude.ai design system dibangun ulang sesudah sampai di `main` (M980, catatan UD462 di SKILL.md; selesai 2026-12-19:
+artifact Design System `SQwji2RLWXAf8ZKEcfcNww` versi `1797675158-5b84`, enam berkas yang berubah: README, design-system.json,
+tokens.json, bundle.css, dua standar; berkas komponen sama); UD461, UD501-UD504
+menunggu jawaban. M992 (tes browser halaman admin gagal juga di `main`, karena waktu; pemicu ronde cek berikutnya).
+
 ## EXEC-FEATURE-ADD-17DEC — tambahan fitur Terminal: Loaders dan Broker Inventory di chart harga, dan jendela Broker inventory (dibuka user 2026-12-17; dijalankan sejak 2026-12-17 dengan go user, di branch sesi; pembagian kerja di EXEC-REFINE-17DEC "Eksekusi")
 
 **Kata-kata user 2026-12-17:** "Confirm lagi jika ada. Jika tidak masukan ini ke EXEC-FEATURE-ADD-17DEC / Confirm karna
@@ -27337,6 +27753,132 @@ buat draft mockupnya dulu dan kirim ke saya."
   diperbarui ke `.iw-*` atau dipensiunkan.
 - Pertanyaan ke user: UD427-UD431 (register).
 
+## EXEC-ALERT-LAYOUTS — alert mengikuti layout dan indikator, siap multiuser (go gelombang 1 dan 2 user 2026-12-19; gelombang 3 menunggu go)
+
+**Permintaan user 2026-12-19:** "Multi layout sudah dibuat. Coba kamu cek latest kondisi main dan comeup dengan plan. Design
+plan yang ready untuk multiuser ketika nanti di plug di live. Aware bahwa beta dan live might be different strucutrally
+wise, dan addiitional build might be needed when we bring this to live, jadi tidak apa. Yang penting strkturnya saja
+disiapkan agar tidak terlalu sulit nantinya." Untuk A-01: "siapkan plan". Rencana saja; eksekusi sesudah go user.
+
+**Keadaan `main` `f9293d88` (dibaca 2026-12-19):** gambar per layout sudah ada (EXEC-REFINE-17DEC RF36, UD500 A, migrasi
+`20261219_020`): referensi drawing di alert membawa `layout_id` (milik edge-bff, worker tidak membacanya;
+`alerts/CONTRACT.md` 2.1), feed mengambil set milik layout itu, lalu set tanpa layout (`drawing_sets.resolve`), dan
+`delete_orphans` dibatasi per layout. Alert yang dibuat sebelum RF36 tetap pada gambar per ticker (UD502 B). Indikator
+disimpan per layout di `terminal_layouts.state['ml.ind.v1']`; indikator di luar layout hanya di browser. Indikator pane
+punya id tetap (`pid`), indikator overlay (SMA di harga) tidak; alert indikator menyimpan parameternya saat dibuat
+(keputusan 7A, kini diganti UD464 nomor 5).
+
+**Prinsip:** perubahan pengaturan hanya terjadi di Terminal, jadi Terminal yang mengikuti (seperti `followPanes`, M845);
+server tidak membaca bentuk state Terminal (bentuknya milik Terminal). Setiap alert milik satu pemilik (`owner_key`) dan
+satu situs; semua perubahan lewat PATCH yang diperiksa ulang worker. Migrasi expand-only.
+
+**L1 — Alert mengikuti pengaturan indikator (UD464 nomor 5, user 2026-12-19: "alert should stick to value").**
+- Setiap indikator (overlay dan pane) mendapat id tetap `iid`, disimpan bersama pengaturannya di `ml.ind.v1` (layout dan
+  browser); pengaturan lama diberi id sekali (`migrateSaved`). Pane tetap memakai `pid`.
+- Kondisi alert indikator membawa referensi milik edge-bff `src: {layout_id?, chart?, iid}` (diperiksa edge-bff seperti
+  `layout_id` drawing; worker mengabaikannya).
+- Saat pengaturan indikator disimpan di Terminal, setiap alert pemilik itu dengan `src` yang sama (layout yang terbuka,
+  `iid` itu) di-PATCH dengan parameter baru (satu fungsi untuk garis pane dan alert indikator). Worker melihat definisi
+  berubah: bacaan pertama lagi, tanpa bunyi ulang candle lama. Nama bawaan alert ("RSI (14, close) Crossing 70") ikut
+  berubah bila namanya belum diubah orang.
+- Indikator dihapus: pertanyaan dan penghapusan yang ada (I-03) mencakup alert indikator lewat `iid`; layout dihapus:
+  pertanyaan `LAYOUT_ALERTS` RF36 mencakup alert indikator layout itu.
+- Alert yang dibuat sebelum L1 (tanpa `src`) tetap dengan parameternya (seperti UD502 B).
+
+**L2 — Klik kanan / Alt+A membuka alert yang sudah ada (ERRORS M995).** Menu drawing dan Alt+A mencari alert drawing itu
+dengan aturan layout yang sama dengan tandanya (`drawingScope.reads`): ada → "Edit alert on …"; dua atau lebih → yang
+terbaru; tidak ada → "Add alert on …".
+
+**L3 — State worker tidak hilang sesudah edit (ERRORS M996).** Feed membawa `revision` tiap alert; worker mengirim state
+bersama revision yang ia baca; edge-bff menyimpannya bila revision masih yang sekarang (menggantikan penjaga `since`),
+dan worker mengirim ulang state-nya bila feed membawa revision baru dengan definisi yang sama.
+
+**L4 — Klik baris panel Alerts mengarah ke garisnya (fitur user 2026-12-19).** Ticker yang sama: alert drawing yang
+garisnya ada di layout terbuka: chart bergeser agar garis terlihat, garis dipilih dan disorot sebentar; garis di layout
+lain: catatan "Garis alert ini ada di layout <nama>" dengan tombol Open layout; alert indikator: baris legend
+indikatornya (`iid`) disorot; alert harga: tidak ada garis. Ticker lain: pindah ticker, lalu hal yang sama sesudah chart
+terbuka.
+
+**L5 — Struktur multiuser untuk live.** Sekarang edge-bff mengirim seluruh alert aktif situs setiap ada alert atau gambar
+yang berubah; dengan ribuan pengguna, satu geseran garis mengirim ulang semuanya. Struktur: feed per revision (hanya alert
+yang berubah sejak versi terakhir worker, plus daftar yang dihapus; feed penuh saat worker mulai ulang). Revision dari L3
+adalah dasarnya. Di beta cukup kontraknya dan sisi edge-bff/worker yang bisa memakai keduanya; dinyalakan saat live.
+Situs live menjalankan loop alert sendiri (`site` live) pada worker yang sama dan database bersama, jadi tidak perlu
+struktur lain; yang berbeda di live (paket, batas, email) sudah hak paket.
+
+**L6 — Alert bunyi bila kondisinya sudah terpenuhi saat dibuat (UD470 B, user 2026-12-19: "langsung lah"; "A harusnya
+alert langsung bunyi, B tidak": garis yang sudah berada di bawah/di candle terakhir dibandingkan sekarang; garis yang
+mulainya sesudah candle terakhir belum punya candle, jadi belum dibandingkan).** Bacaan pertama:
+bila candle tutup terakhir sudah memenuhi semua kondisi, bunyi sekali sebagai "sudah terpenuhi saat dibuat", dikirim
+(bukan hanya Log) walau candle itu tutup berjam-jam sebelumnya; trigger tetap berlaku sesudahnya.
+
+**L7 — VWAP anchor Session (A-01, ERRORS M908).** Penyebab: worker membaca parameter lewat penyempitan Screener
+(`registry.ts resolveScreenerParams`, keputusan Screener P17 a: anchor Session tidak ditawarkan di Screener). Rencana:
+bacaan satu saham (`oneStock`, hanya dipakai alert-worker) memakai pilihan registry dasar, yaitu yang dihitung chart;
+Screener dan Backtest tidak berubah. Diteruskan juga ke jalur hitung worker (`seriesOfRef` → `resolveSeries`). Tes:
+alert VWAP Session intraday sama dengan VWAP chart; celah A-01 di `dialog-contract.test.ts` ditutup. Perubahan inti
+Screener dicatat di tripwire Backtest.
+
+**Urutan:** gelombang 1: L2, L3, L7, L6 (bila B); gelombang 2: L1, L4; gelombang 3 (menjelang live): L5. Setiap gelombang
+diuji, catatan ditulis, deploy beta dengan konfirmasi user.
+
+**Pertanyaan ke user:** UD470 (opsi B?); L4 garis di layout lain (catatan + Open layout, atau langsung pindah layout); L5
+dibangun sekarang atau menjelang live.
+
+**Jawaban user 2026-12-19:** rencana A-01 (L7): "Ok"; L4 garis di layout lain, catatan + Open layout: "ya"; L5 kontrak
+disiapkan sekarang, dinyalakan menjelang live: "ya". UD470: "langsung lah" (B), dengan dua gambar: "A harusnya alert
+langsung bunyi, B tidak".
+
+**Go user 2026-12-19:** "Go gelombang 1" (L2, L3, L7, L6). Sesudah deploy gelombang 1: "jalankan gelombang 2" (L1, L4).
+Gelombang 3 (L5) menunggu go.
+
+**Gelombang 1 dibangun 2026-12-19, di beta sejak `3920f48d` (konfirmasi user "Deploy wave 1 to beta"; edge-bff, screener-worker, pattern-worker, upload alert-worker dan backtest-worker; RAILWAY_CHANGELOG 2026-12-19):**
+- L2 (ERRORS M995): `alertOfDrawing()` di `terminal/src/app/alerts.ts` mencari alert drawing dengan aturan layout tandanya
+  (`alertsByShownDrawing`); menu drawing menulis "Edit alert on …" bila ada dan membuka yang terbaru, Alt+A sama
+  (`openFor`). Tes: `terminal/tests/alertChoices.test.ts` "M995".
+- L3 (ERRORS M996): feed membawa `revision`; worker menyimpan `rev` per alert dan mengirim `revs`; edge-bff menyimpan state
+  hanya pada revision itu (worker lama tanpa `revs`: penjaga `since` tetap); revision baru dengan definisi sama membuat
+  worker mengirim state lagi. Tes: `alert-worker/tests/loop.test.ts` "L3", `edge-bff/tests/test_alerts.py` L3.
+- L7 (ERRORS M908 A-01): `ParamOptions.oneStock` (Screener registry) dan `GrammarLimits.oneStock` (grammar Backtest,
+  diteruskan `seriesOfRef` → `resolveSeries`); hanya alert-worker yang mengisinya. Screener dan Backtest tidak berubah
+  (gerbang look-ahead 47/47, suite inti Screener, tripwire Backtest direkam ulang: `engine_version` berubah karena inti
+  Screener dan `grammar.ts` berubah). `dialog-contract.test.ts` `KNOWN` dikosongkan.
+- L6 (UD470 B): bacaan pertama tanpa bar berjalan membunyikan candle tutup terakhir sekali bila semua kondisinya terpenuhi
+  (`at_creation: true`); alert Flow tanggal data terbarunya (`tailOf` menyimpan nilainya). Tes engine dan loop ditulis ulang
+  untuk aturan baru. Alert ANTM di beta (state masih `{}`) dibaca ulang dari awal sesudah worker di-upload dan berbunyi
+  11:11 UTC untuk candle 18 Des (toast, browser, email terkirim); state-nya kini tersimpan (L3).
+- Catatan: `alerts/CONTRACT.md` (2.1, 2.2, 5), `ALERTS_RULES.md` (bagian 2, 3, 4), ERRORS M995, M996, M908; baris ledger
+  `waiting`/`to_check`, RECHECK.md.
+
+**Gelombang 2 dibangun 2026-12-19 di `4efefa6c`, di beta sejak `2649005c` (go user "jalankan gelombang 2"; deploy: "buat itu then deploy gel 2"; edge-bff `4c990f36`; RAILWAY_CHANGELOG 2026-12-19):**
+- L1 (UD464 nomor 5): setiap indikator punya `iid` tetap (pane: `pid`-nya; overlay: dibuat saat alert pertama kali bisa
+  membacanya, disimpan dengan `ml.ind.v1` saat alert dibuat, `Ind.keepIds`), jadi layout yang tidak pernah diberi alert
+  indikator tidak berubah. Kondisi membawa `src: [{at, iid, layout_id?}]` (dialog, `withSrc`); edge-bff memeriksa,
+  menyimpan, dan tidak mengirimkannya ke worker (`checked_src`, `for_worker` di `with_geometry` dan feed). Pengaturan
+  indikator berubah di halaman ini: alert dengan `iid` itu di layout yang sama (semua ticker) di-PATCH dengan pengaturan
+  baru, nama bawaan dan pesannya ikut judul baru (`followed`, `alerts.ts followIndicators`); hanya indikator yang benar-benar
+  berubah di halaman ini (salinan layout atau tab lain tidak mengirim balik). Menghapus indikator bertanya (menyebut ticker
+  alertnya) lalu menghapus alertnya (`alertsOfIndicators`, `deleteAlerts`); menghapus layout menghitung alert indikatornya
+  (`drawing_sets.READING_LAYOUT`, kata-kata "drawings or indicators"). Alert lama tanpa `src` tetap.
+- L4: klik baris panel Alerts (`rail.ts`): alert gambar: chart bergeser sampai awal garis terlihat dengan bar terbaru tetap di
+  tepi kanan (tanpa ruang kosong), garis dipilih, tanda jamnya disorot 2,4 dtk (`drawings.ts revealDrawing`); garis layout
+  lain: catatan dengan Open layout (`say` dengan aksi, `ctx.openLayout`, `ctx.layoutNameOf`); alert indikator: baris legend
+  disorot (nama yang disembunyikan ditampilkan untuk sesaat); ticker lain: pindah ticker lalu ditunjukkan (kunci sesi
+  `edge-alert-focus`, terdaftar di `edge-session.ts`).
+- Ditemukan dan diperbaiki saat membangun: ERRORS M1000 (cek browser alert merah sejak M995), M1002 (panel Alerts tidak ikut
+  perubahan alert di halaman yang sama), M1003 (tanda jam tertinggal sesudah skala harga berubah).
+- Tes: `terminal/tests/alertFollow.test.ts` (7), vitest Terminal 1.998, edge-bff `test_alerts.py` L1, `test_layout_drawings.py`,
+  `test_storage_registry.py`; cek browser baru `verification/terminal_api/alerts/layouts_check.mjs` (11 PASS) dan
+  `rail_check.mjs` (semua PASS).
+- **Tambahan user 2026-12-19 (dibangun bersama gelombang 2, `413070e4`):** "1. tulisan mark all read shud be somehow highlight
+  that its a button 2. opsi juga untuk klik row alert ya maka otomatis akan mark alert as read. buat itu then deploy gel 2."
+  Mark all read di halaman Alerts kini tombol berbingkai dengan ikon centang seperti Export CSV (ERRORS M1004); klik baris
+  Log yang belum dibaca menandai bunyi itu sudah dibaca (halaman Alerts dan panel Alerts Terminal; `POST /log/read {ids}`
+  yang sudah ada). Baris di tab Alerts (daftar alert) tidak berubah: kliknya tetap membuka chart.
+- **Temuan di luar lingkup:** ERRORS M1001, `look_check11.mjs` berhenti di jendela Indicators pada `main` `fd772493` (juga tanpa
+  perubahan ini). Pemilik: sesi yang berikutnya mengubah tampilan Terminal (EXEC-REFINE-17DEC); pemicu: perubahan tampilan
+  Terminal berikutnya.
+
 ## EXEC-ALERT-LINE-GAP — kondisi Above By / Below By: harga sekian di atas atau di bawah sebuah garis (go user 2026-12-18; dijalankan di branch sesi)
 
 **Go user 2026-12-18:** "Ya, kamu siapkan saja untuk uji beban. Alternatively, jika nanti hasilnya bad, maka kalau
@@ -27456,6 +27998,13 @@ screener-worker, pattern-worker, telegram-monitor) dan upload alert-worker `b3d9
   oleh loop alert edge-bff (`deliver_due`); `5eff4f01`, `804d1f15`. Ditutup. Alert browser-saja di tab yang sedang dilihat (UD468): dijawab user 2026-12-18 "468 a dan b
   jalankan": di tab yang sedang dilihat muncul toast (A) dan notifikasi browser juga muncul (B); dibangun dan dites.
 
+
+**Item user 2026-12-19 (gambar ANTM dan panel Alerts): dipindah ke EXEC-ALERT-LAYOUTS.** Klik kanan / Alt+A pada drawing
+yang sudah punya alert (ERRORS M995): L2. ANTM belum bunyi (bacaan pertama tidak membunyikan candle yang tutup sebelum alert
+dibuat; UD470 dijawab B): L6. State worker tidak tersimpan sesudah edit (ERRORS M996): L3. Ketiganya dibangun di gelombang
+1 (2026-12-19, di beta sejak `3920f48d`). Dugaan salinan layout: bukan penyebabnya; drawing per layout
+sudah dibangun sesi lain (RF36) dengan alert ikut layout-nya. Klik baris panel Alerts mengarah ke garisnya: L4 (gelombang 2,
+menunggu go).
 
 **Kata-kata user 2026-12-18:** "Saat ini belum ada alert ya. Misalkan kalau indikator tersebut overlay, dan berbentuk line,
 misalkan harga sudah jatuh $3 di bawah atau 3% di atas. Atau harga saat ini berada di 2 standar deviasi di atas, 2 standar

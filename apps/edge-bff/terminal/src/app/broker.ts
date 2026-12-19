@@ -14,7 +14,8 @@ import { NO_AUTO, addBroker, autoOff, autoOn, drawnList, dropBroker, growList, i
 import { followPointer } from './viewFollow';
 import { lifeId, onEveryDispose } from './life';
 import { BROKER_COLORS, INV_PALETTE, brokerColor } from '../data/brokerColors';
-import { applySpot, bindLockEsc, lockByClick, lockToggle, nearestLine, setSpot, spotByPointer } from './invSpot';
+import { applySpot, bindLockEsc, lockByClick, lockKeys, lockOnly, lockSet, lockToggle, nearestLine, setSpot, spotByPointer } from './invSpot';
+import { isAside, markFloating } from '../ui/aside';
 import { dailyCloses } from '../data/invWindow';
 import { axHover, dateZoom, scatterZoom, winTicks, zoomSync, EASE_MS, type DWin } from '../../../shared/chart-zoom';
 import { smoothDraw } from '../../../shared/smooth-scatter';
@@ -111,6 +112,9 @@ export function initBroker(ctx: Ctx) {
   const { M, ws, showStTip, hideStTip, tipHtml, makeFilter } = ctx;
   if(M.hide.bandar) ($('brokerPanel').querySelector('.st[data-sec="bd"]') as HTMLElement).hidden = true;   // a page that hides it (none since EXEC-TERMINAL-FLOW-IND)
   const rpAside = $('brokerPanel');
+  /* RF35 (ui/aside.ts): the panel is a floating surface where it is the drawer over the chart (1100 px and below); beside the
+     chart it overlaps nothing, so a pick on the chart leaves it alone */
+  markFloating(rpAside);
   // panel state kept across redraws (declared before the first draw below can run)
   const live = M.mode === 'live';
   const kept: Record<string, { bn: string; f: string; t: string }> = {};      // each panel's period, by date
@@ -207,12 +211,19 @@ export function initBroker(ctx: Ctx) {
   ctx.brokerShared = { invSel, max:INV_MAX, colors:INV_COLORS, color:brokerColor, changed, ensureDefaults, brokers:brokerCodes, autoPick, isAuto:(b: string) => live && isAuto(inv, b), keep:(b: string) => { if(live) userInv(keepBroker(inv, b)) },
     isKept:(b: string) => live && isKept(inv, b), unkeep:(b: string) => { if(live) userInv(unkeepBroker(inv, b)) },
     /* a pick that adds the broker: one of the user's (live: on a full list the oldest added broker makes room); one
-       already on it only highlights it */
-    pick(b){ const before = [...invSel], was = inv; RS.broker = b;
+       already on it only highlights it.
+       RF38 (the user 2026-12-19): every pick path (the panel's sections, the pop-out windows, a legend box's broker, Inst vs
+       Retail) also locks the broker's highlight in Broker inventory, the panel's section and its window (app/invSpot.ts, one
+       lock for both): the picked broker is the only one locked; a second pick of it keeps it. The price chart's Broker
+       Inventory box keeps its own highlight (UD405 "6 B"). Undo of a pick that added the broker gives back the list and the
+       lock as they were before the click (redo adds and locks it again); a pick of a broker already on the list moves only
+       the highlight, as a click on its chip does, and like that click is not a step of the undo timeline */
+    pick(b){ const before = [...invSel], was = inv, lockWas = [...lockKeys()]; RS.broker = b;
       if(!invSel.has(b)){ if(live) setInv(addBroker(inv, b, INV_MAX)); else { if(invSel.size >= INV_MAX) invSel.delete(invSel.values().next().value!); invSel.add(b) } }
-      redraw(); const now = inv;
+      lockOnly(b); redraw(); const now = inv;
       /* one undo step with the indicators that follow the picks (user 2026-11-08); undo brings back the list's kinds too */
-      ctx.Ind?.brokerPicked?.(b, { before, after:[...invSel], restore:codes => { if(live) setInv(codes === before ? was : now); else { invSel.clear(); codes.forEach(c => invSel.add(c)) } redraw() } }) },
+      ctx.Ind?.brokerPicked?.(b, { before, after:[...invSel], restore:codes => { if(live) setInv(codes === before ? was : now); else { invSel.clear(); codes.forEach(c => invSel.add(c)) }
+        if(codes === before) lockSet(lockWas); else lockOnly(b); redraw() } }) },
     listen:fn => { listeners.push(fn) }, ready:() => ready, selected:() => RS.broker };
   let applyChartRange = (_f: string, _t: string) => {};
   /* EXEC-TERMINAL-BS-SIDE (user 2026-10-28: "Bisa nggak dibuatkan shortcut seperti alt apa kek? ... tombol select on
@@ -284,8 +295,9 @@ export function initBroker(ctx: Ctx) {
   };
   $('rpDrawerBtn').onclick = () => setDrawer(!ws.classList.contains('rp-drawer'));
   document.addEventListener('keydown', (e: KeyboardEvent) => { if(e.key === 'Escape' && ws.classList.contains('rp-drawer') && !document.querySelector('.fw, .idlg-back:not([hidden])')) { setDrawer(false); ($('rpDrawerBtn') as HTMLElement).focus() } });
+  /* RF35: while the drawer is stepped aside for a pick on the chart, a press on the chart is the pick's: the drawer comes back */
   document.addEventListener('pointerdown', (e: PointerEvent) => { const t = e.target as HTMLElement;
-    if(ws.classList.contains('rp-drawer') && !t.closest('#brokerPanel, #rpDrawerBtn, .fw, .rc-pop, .cs-pop, .st-tip, .idlg-back, .lay-pop')) setDrawer(false) });
+    if(ws.classList.contains('rp-drawer') && !isAside(rpAside) && !t.closest('#brokerPanel, #rpDrawerBtn, .fw, .rc-pop, .cs-pop, .st-tip, .idlg-back, .lay-pop')) setDrawer(false) });
   addEventListener('resize', () => { if(!drawerMode() && ws.classList.contains('rp-drawer')) setDrawer(false) });
   $('rpCollapse').onclick = () => { if(drawerMode() && ws.classList.contains('rp-drawer')) { setDrawer(false); return } setRightCollapsed(true) };
   $('rpExpand').onclick = () => setRightCollapsed(false);

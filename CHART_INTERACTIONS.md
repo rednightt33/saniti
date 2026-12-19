@@ -57,6 +57,18 @@ value axis may stretch three of the default's spans beyond it in either directio
 date chart never go past the data. A chart passes `home` when its default view is not its full window (the Terminal's
 panels: the main chart's dates); without one the full window is the default and the module adds the room (UD188, the
 user: "Kemana fitur ini?" when a drag did nothing at the first view).
+The Terminal's price pane (RF28, UD485 B, the user 2026-12-18, from pictures: the candles filling about 30 % of the pane; "ini
+tentu akan mempengaruhi seberapa panjang candle, which gapapa"): its default view fits the visible candles and main line (grid
+cells too) and a compared asset on its own scale into about 30 % of the pane (`terminal/src/data/priceRoom.ts`), the axis
+stopping at 0 in Price (UD494 asked); the right axis shared with the lots lines keeps 70 % (UD495 asked); a double-click on the
+axis gives this view back. The Terminal's settings dialogs (indicator, compared asset, alert) float over the chart (RF26, UD483
+A): no grey layer, moved by the title, the chart behind hovered, zoomed and dragged while one is open; the boxes that ask one
+thing (a name, a confirmation, Search markets, the Indicators menu) stay modal.
+
+**C4a. Whole axis labels.** A price axis draws whole labels only: a label its pane would cut at the top or the bottom edge
+is left out, as TradingView's axis does, and a chart under a toolbar starts a little below its line (the Terminal 8 px). Every
+chart takes it from `apps/edge-bff/shared/lw-axis.ts` (lightweight-charts `entireTextOnly`); `tests/test_chart_whole_labels.py`
+fails on a `createChart` without it (RF39, the user 2026-12-19, ERRORS M998).
 
 **C5. Getting back.** A double-click on an axis gives that axis its default back. The reset control gives every axis its
 default back and hides at the default view. It is the module's: the text button "Reset zoom" on the pages' cards and
@@ -395,8 +407,8 @@ chips). "—" = the chart has no such interaction.
 | Terminal · Stats (drawdown, volatility, relative performance, distributions) | — | line and tooltip, no chips | — | — |
 | Broker P&L · Depth vs size card | module, Ctrl box, C15a (canvas) | yes, tooltip | dot ↔ row marked; no scroll to the row | — |
 | Broker P&L · Depth vs size window | module, Ctrl box, C15a (canvas) | yes | row → crosshair and chips kept; dot → row scrolled into view | — |
-| Broker P&L · Who holds the inventory (card, window) | module | yes | layer ↔ list row | — |
-| Broker P&L · Close and avg cost, stock window | LW, smooth (C15, `shared/smooth-nav.ts`), own Reset (glides back) | LW labels | cost line ↔ row; a picked bar marked in the lots pane only | LW panes; the picked day not marked on the price pane |
+| Broker P&L · Who holds the inventory (card, window) | module; default view and Reset from the stock's first close when the period starts before it (C5; RF34, `lw.ts closeStart`, ERRORS M989; look step RF34) | yes | layer ↔ list row | — |
+| Broker P&L · Close and avg cost, stock window | LW, smooth (C15, `shared/smooth-nav.ts`), own Reset (glides back); the default view from the stock's first close (RF34, ERRORS M989) | LW labels | cost line ↔ row; a picked bar marked in the lots pane only | LW panes; the picked day not marked on the price pane |
 | Leaderboard · scatters (card, window) | module, Ctrl box, C15a (canvas) | yes | dot ↔ row marked; no scroll | — |
 | Leaderboard · per-session charts (card, windows) | module | yes | — (p1/b1 tables not linked) | — |
 | Leaderboard · rank chart (windows) | own wheel zoom with its glide (C15), Shift + wheel and a sideways swipe move along the ranks (C2, R13; `wheelPx`, `clampWin` of the module), Reset zoom, double-click on the rank axis | yes (C6a) | click picks; drag picks a range | — |

@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=a88925c41d059133eae22ac01e14c4fc54ed288546874ee87632570f9523b3f7 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=3e2d6fdaa0e71403fd787e3f584871af096a8fad7980550b5b6a234121cc740f by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -34,6 +34,7 @@ var EdgeWorkspace = (() => {
     RECENT_MAX: () => RECENT_MAX,
     RECENT_SHOWN: () => RECENT_SHOWN,
     RESULTS_SHOWN: () => RESULTS_SHOWN,
+    SHELL_KEYS: () => SHELL_KEYS,
     TAB_ID: () => TAB_ID,
     WIN_ID: () => WIN_ID,
     WS_KEY: () => WS_KEY,
@@ -249,6 +250,7 @@ var EdgeWorkspace = (() => {
   var RECENT_SHOWN = 8;
   var RESULTS_SHOWN = 8;
   var NEW = "new";
+  var SHELL_KEYS = { KeyT: "new tab", KeyW: "close the tab" };
   var TICKER = /^[A-Z0-9]{1,12}$/;
   var DAY = /^\d{4}-\d{2}-\d{2}$/;
   var ID_CHARS = 8;
@@ -562,7 +564,8 @@ var EdgeWorkspace = (() => {
     host.className = "app edge-ws";
     host.setAttribute("data-ws", "off");
     host.innerHTML = `<div class="ws-strip"><div class="ws-tabs" role="tablist" aria-label="${esc(W.strip)}"></div>
-    <button type="button" class="ws-add" aria-label="${esc(W.add)}" title="${esc(W.add)}">${PLUS_ICON}</button></div>
+    <button type="button" class="ws-add" aria-label="${esc(W.add)}" title="${esc(W.add)}">${PLUS_ICON}</button>
+    <button type="button" class="ws-room-pin" data-room-pin="tabs" aria-pressed="false" aria-label="${esc(W.pinTabs)}" title="${esc(W.pinTabs)}">${link.pinIcon || ""}</button></div>
     <div class="ws-stage"></div>`;
     doc.body.appendChild(host);
     const strip = host.querySelector(".ws-tabs"), stage = host.querySelector(".ws-stage");
@@ -1117,7 +1120,7 @@ var EdgeWorkspace = (() => {
       return !!el && !el.closest?.(".ws-ntp") && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
     };
     const onKey = (e) => {
-      if (!shown || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || typing(e.target)) return;
+      if (!shown || e.defaultPrevented || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || typing(e.target)) return;
       if (e.code === "KeyT") {
         e.preventDefault();
         newTab();
@@ -1126,13 +1129,14 @@ var EdgeWorkspace = (() => {
         closeTabs(model.targets(model.active));
       }
     };
-    doc.addEventListener("keydown", onKey);
+    const view = doc.defaultView || window;
+    view.addEventListener("keydown", onKey);
     function watchFrame(f, id) {
       try {
-        const d = f.contentWindow.document;
-        d.addEventListener("keydown", onKey);
+        const w = f.contentWindow, d = w.document;
+        w.addEventListener("keydown", onKey);
         d.addEventListener("mousedown", () => closeMenu(), true);
-        f.contentWindow.addEventListener("pagehide", () => {
+        w.addEventListener("pagehide", () => {
           if (frames.get(id) === f) {
             starting.add(id);
             drawLoad();
@@ -1245,7 +1249,7 @@ var EdgeWorkspace = (() => {
         host.remove();
         frames.clear();
         frameUrl.clear();
-        doc.removeEventListener("keydown", onKey);
+        view.removeEventListener("keydown", onKey);
         clearInterval(beatTimer);
         removeEventListener("pagehide", leave);
         removeEventListener("pageshow", onShow);

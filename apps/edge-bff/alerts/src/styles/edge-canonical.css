@@ -37,7 +37,7 @@
   --sec-consumer-cyclicals:#d6409f;--sec-basic-materials:#a16207;--sec-consumer-non-cyclicals:#65a30d;--sec-healthcare:#0891b2;
   --sec-industrials:#475569;--sec-technology:#4f46e5;--sec-transportation-logistic:#e8590c}
 :root.dark,:root[data-theme="dark"]{--sec-infrastructures:#7d9bff;--sec-properties-real-estate:#bf7af0;--sec-industrials:#94a3b8;
-  --sec-technology:#818cf8}
+  --sec-technology:#818cf8;--sec-financials:#4c95ff;--sec-consumer-cyclicals:#e46ab5;--sec-basic-materials:#ca8a04}
 
 /* ---- decision 12 (the user 2026-11-27, UD73 "4A": every EDGE page): text reads at least 4.5:1 ----
    --text-3, the grey of labels, table heads and notes, reads 4.5:1 or more on every surface token it sits on (--surface,
@@ -47,7 +47,7 @@
    --surface, --bg and --surface-2; --green and --red stay the colours of every up and down figure. Dark tags already
    read 4.6:1 or more, so their ink is the hue itself. */
 :root{--text-3:#6b6b6b;--green-tag:#087855;--red-tag:#c92535;--blue-tag:#0064d8;--amber-tag:#ad5009}
-:root.dark,:root[data-theme="dark"]{--text-3:#8a8a8a;--green-tag:var(--green);--red-tag:var(--red);--blue-tag:var(--blue);--amber-tag:var(--amber)}
+:root.dark,:root[data-theme="dark"]{--text-3:#a0a0a0;--green-tag:var(--green);--red-tag:var(--red);--blue-tag:var(--blue);--amber-tag:var(--amber)}
 :root[data-market]{--green-tag:var(--green);--red-tag:var(--red)}   /* an opt-in up/down pair keeps its own hue */
 .pill.pos{color:var(--green-tag)} .pill.neg{color:var(--red-tag)} .pill.warn{color:var(--amber-tag)} .pill.info{color:var(--blue-tag)}
 
@@ -91,10 +91,13 @@ svg :is([tabindex],[role="button"]):focus-visible{outline:2px solid var(--focus-
    fillnya putih? / berlaku untuk semua yang seperti SS kotak merah"): the raised white was --surface #111111 on a #161616
    track there, darker than its track, so the selected button fills with the dark theme's ink (--text, #ededed) and its text
    takes --surface (16.9:1), under the pointer too. Every EDGE page reads this block: the pages that hold spec v1.2 inside
-   their own CSS carry it as written here (apps/edge-bff/tests/test_seg_selected_dark.py) ---- */
+   their own CSS carry it as written here (apps/edge-bff/tests/test_seg_selected_dark.py). Its three declarations are !important (ERRORS
+   M980, 2026-12-18): a page's own rule for a selected segment (unlayered, or scoped by an id such as the Backtest condition
+   window's #cw) outranked it and kept the light raised white in the dark theme; the user's rule is for every selector,
+   windows and dialogs included, so no page rule may outrank it. A focus mark is an outline, which this rule leaves alone ---- */
 :root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]),
 :root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]):hover{
-  background:var(--text);color:var(--surface);box-shadow:none}
+  background:var(--text) !important;color:var(--surface) !important;box-shadow:none !important}
 
 /* ---- decision 4: tabs are underline tabs (40px, 2px ink bar under the selected one, optional count) ---- */
 .tabs{display:flex;flex-wrap:nowrap;gap:var(--s-7);align-items:stretch;border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}

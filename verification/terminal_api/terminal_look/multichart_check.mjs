@@ -115,7 +115,9 @@ for (const id of ['2h', '2v', '3h', '3v', '3l', '3r', '3t', '3b', '4q', '4h', '4
   await openMenu();
   await p.click(`.mc-lay[data-a="${id}"]`); await p.waitForTimeout(150); if (id !== '1') await ready(); await p.waitForTimeout(300);
   const g = await p.evaluate(() => { const ov = document.querySelector('.mc-ov').getBoundingClientRect(), main = document.querySelector('#chart').getBoundingClientRect(), dr = document.querySelector('.dr-bar').getBoundingClientRect();
-    const cells = [{ k:0, x:main.left + dr.width, y:main.top, w:main.width - dr.width, h:main.height }];
+    /* ERRORS M1008: chart 1's cell holds the gap at the chart's top (RF39 --chart-top, CHART_INTERACTIONS.md C4a) above its #chart */
+    const gap = parseFloat(getComputedStyle(document.querySelector('#chart')).top) || 0;
+    const cells = [{ k:0, x:main.left + dr.width, y:main.top - gap, w:main.width - dr.width, h:main.height + gap }];
     for (const f of document.querySelectorAll('.mc-frame')) { if (f.style.display === 'none') continue; const w = f.contentDocument.querySelector('.chart-wrap').getBoundingClientRect(); cells.push({ x:w.left + dr.width, y:w.top, w:w.width - dr.width, h:w.height }) }
     const area = cells.reduce((a, c) => a + c.w * c.h, 0), on = document.querySelector('.mc-on'), ring = on && getComputedStyle(on).boxShadow;
     let overlap = 0; for (let i = 0; i < cells.length; i++) for (let j = i + 1; j < cells.length; j++) { const a = cells[i], c = cells[j];

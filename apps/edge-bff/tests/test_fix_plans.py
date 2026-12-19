@@ -9,6 +9,7 @@ from test_principal import db, on, sign_in, workers  # noqa: F401 (fixtures)
 from test_phase3a_gates import override, paid_user
 from test_auth_pages import page  # noqa: F401 (fixture)
 from test_auth_pages_live import live  # noqa: F401 (fixture)
+from e2e_people import reveal_menu
 
 
 def test_every_preference_capability_is_a_flag_of_the_catalog(store):
@@ -100,6 +101,7 @@ def test_the_account_menu_changes_the_password_and_signs_out_everywhere(live, pa
     uid = db(store, "SELECT user_id FROM edge_bff.users WHERE username = 'paula'")[0]['user_id']
     db(store, "INSERT INTO edge_bff.sessions(token_hash, owner_key, user_id, expires_at) SELECT %s, owner_key, user_id, "
               "now() + interval '1 day' FROM edge_bff.users WHERE user_id = %s", token_hash(other), uid)
+    reveal_menu(page)                    # RF30: on the Terminal the menu shows at the left edge (ERRORS M984)
     page.get_by_role('button', name='Account menu').first.click()
     page.get_by_role('menuitem', name='Password and sign-in').click()
     page.get_by_label('Current password', exact=True).fill('paula-password')

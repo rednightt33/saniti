@@ -47,6 +47,7 @@ const IC = {
   flow: SV('<path d="M3 13V9M6 13V5M9 13V7M12 13V3"/>', 13), bell: SV('<path d="M4 11V7.5a4 4 0 0 1 8 0V11l1 1.5H3zM6.5 14h3"/>', 13),
   msg: SV('<rect x="2" y="3" width="12" height="8" rx="1.5"/><path d="M5 13.5l2-2.5"/>', 13), mail: SV('<rect x="2" y="3.5" width="12" height="9" rx="1.5"/><path d="M2.5 4.5L8 9l5.5-4.5"/>', 13),
   sound: SV('<path d="M3 6.5h2.5L9 3.5v9l-3.5-3H3z"/><path d="M11.5 6a3 3 0 0 1 0 4"/>', 13),
+  check: SV('<path d="M3 8.5l3 3 7-7"/>', 13),                  // Mark all read (the user 2026-12-19: plainly a button)
 };
 const TF_WORD: Record<string, string> = { '5m': '5m', '15m': '15m', '1h': '1h', '4h': '4h', '1D': '1D', '1W': '1W', '1M': '1M' };
 const STATUS: Record<string, string> = { active: 'Active', paused: 'Paused', triggered: 'Triggered · stopped', expired: 'Stopped · expired' };
@@ -60,23 +61,57 @@ const whenText = (iso: string) => {
 /** a session date as the pages write it: "Tue 16 Dec" (design system rule 5) */
 const dayWords = (d: string) => { const t = new Date(d + 'T00:00:00Z'); return Number.isNaN(t.getTime()) ? d : `${t.toUTCString().slice(0, 3)} ${t.getUTCDate()} ${t.toUTCString().slice(8, 11)}` };
 
-export function initRail(ctx: Ctx): void {
-  const aside = document.getElementById('brokerPanel'), ws = document.getElementById('workspace'), inner = aside?.querySelector('.side-inner');
-  if (!aside || !ws || !inner || document.getElementById('rpRail')) return;
-  const ticker = ctx.SYMBOL;
-  let view: View = 'broker';
-  aside.classList.add('has-rail'); ws.classList.add('has-rail'); aside.dataset.view = view;
-
-  // the rail
+/** the rail's buttons (no behaviour: initRail gives it) */
+/* EXEC-REFINE-17DEC RF43 (UD508, the user 2026-12-19: "tambahkan menu saja di paling atas ya ... untuk show tab atau hide tab atas",
+   the mockup "ok"): at the top of the rail, set apart by a line, EDGE's pin of the top tabs. EDGE's shell owns it (static/edge-app.js
+   room: it hears its click, shows it only where the tabs are, presses it while the tabs are pinned and names it Show tabs / Hide
+   tabs); the page only draws it, hidden, and says when it drew it (the event "edge-room-pins"). Its bar fills while pressed. */
+const ROOM_ICON = '<svg class="ri" viewBox="0 0 28 28" aria-hidden="true"><rect x="6" y="7" width="16" height="14" rx="2"/><path class="room-bar" d="M6 9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5H6z"/><path d="M6 11.5h16"/></svg>';
+function roomPin(): HTMLButtonElement {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'rb rb-room'; b.hidden = true;
+  b.setAttribute('data-room-pin', 'tabs'); b.setAttribute('data-room-words', 'show'); b.setAttribute('data-room-tip', 'own');
+  b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', 'Show tabs');
+  b.innerHTML = ROOM_ICON + '<span class="tip" role="tooltip">Show tabs</span>';
+  const tip = b.querySelector('.tip') as HTMLElement;
+  new MutationObserver(() => { const t = b.getAttribute('aria-label') || ''; if (tip.textContent !== t) tip.textContent = t }).observe(b, { attributes:true, attributeFilter:['aria-label'] });
+  return b;
+}
+function railNav(): HTMLElement {
   const rail = document.createElement('nav'); rail.className = 'rl-rail'; rail.id = 'rpRail'; rail.setAttribute('aria-label', 'Right panels');
+  rail.append(roomPin(), Object.assign(document.createElement('span'), { className:'rl-sep' }));
   for (const v of ['broker', 'watchlist', 'alerts'] as View[]) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'rb'; b.dataset.view = v;
     b.setAttribute('aria-label', TITLE[v]); b.setAttribute('aria-pressed', 'false');
     b.innerHTML = ICONS[v] + (v === 'alerts' ? '<i class="badge" hidden></i>' : '') + `<span class="tip" role="tooltip">${TITLE[v]}</span>`;
-    b.onclick = () => choose(v, true);
     rail.appendChild(b);
   }
-  aside.appendChild(rail);
+  return rail;
+}
+/** EXEC-REFINE-17DEC RF45 (ERRORS M1007, KNOWN SLOP KS-33; the user 2026-12-19, two screenshots: the page first opened with
+    the folded "Broker activity" label, the Flow Timeline open and no Alert or Layout button, then the icon rail, the folded
+    Flow Timeline and the buttons once the chart was drawn): the rail is the same for every principal and ticker of the live
+    page, so it is drawn with the first paint (main.ts chromeFirst) and initRail takes it over when the page is built */
+export function railFirst(): void {
+  const aside = document.getElementById('brokerPanel'), ws = document.getElementById('workspace');
+  if (!aside || !ws || document.getElementById('rpRail')) return;
+  aside.classList.add('has-rail'); ws.classList.add('has-rail'); aside.dataset.view = 'broker';
+  aside.appendChild(railNav());
+  document.dispatchEvent(new Event('edge-room-pins'));      // RF43: EDGE paints its pin
+}
+
+export function initRail(ctx: Ctx): void {
+  const aside = document.getElementById('brokerPanel'), ws = document.getElementById('workspace'), inner = aside?.querySelector('.side-inner');
+  const pre = document.getElementById('rpRail');
+  if (!aside || !ws || !inner || pre?.dataset.live) return;   // this build's rail is there already
+  const ticker = ctx.SYMBOL;
+  let view: View = 'broker';
+  aside.classList.add('has-rail'); ws.classList.add('has-rail'); aside.dataset.view = view;
+
+  // the rail: the one drawn with the first paint (railFirst), else a new one
+  const rail = pre ?? railNav();
+  rail.dataset.live = '1';
+  rail.querySelectorAll<HTMLButtonElement>('.rb[data-view]').forEach(b => { b.onclick = () => choose(b.dataset.view as View, true) });
+  if (!pre) { aside.appendChild(rail); document.dispatchEvent(new Event('edge-room-pins')) }   // RF43: EDGE paints its pin
 
   // the two panels, each with its own head (Broker activity keeps its own)
   const panel = (v: 'watchlist' | 'alerts', body: string) => {
@@ -92,7 +127,7 @@ export function initRail(ctx: Ctx): void {
     <div class="rl-ctl al-ctl"></div><div class="side-scroll rl-scroll al-pane"></div><div class="rl-foot al-foot"></div>`);
 
   const collapsed = () => ws.classList.contains('right-collapsed') && !ws.classList.contains('rp-drawer');
-  const paintRail = () => rail.querySelectorAll<HTMLButtonElement>('.rb').forEach(b => {
+  const paintRail = () => rail.querySelectorAll<HTMLButtonElement>('.rb[data-view]').forEach(b => {   // RF43: the tabs pin is EDGE's
     const on = !collapsed() && b.dataset.view === view;
     b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
   });
@@ -366,7 +401,9 @@ export function initRail(ctx: Ctx): void {
             if (act?.dataset.act === 'edit') ctx.alerts?.edit(a);
             else if (act?.dataset.act === 'pause' || act?.dataset.act === 'resume') { await alertsApi.patch(a.alert_id, { status: act.dataset.act === 'pause' ? 'paused' : 'active' }, a.revision); await loadAlerts() }
             else if (act?.dataset.act === 'delete') { if (await confirmBox(`Delete the alert “${a.name}”?`, 'Delete')) { await alertsApi.remove(a.alert_id); await loadAlerts(); ctx.alerts?.refresh() } }
-            else if (a.ticker !== ticker) { store.set('ml.symbol', a.ticker); followTab(a.ticker); location.reload() }
+            // EXEC-ALERT-LAYOUTS L4: the alert's line shown (another ticker's: once the Terminal opened on it)
+            else if (a.ticker !== ticker) { ctx.alerts?.later(a); store.set('ml.symbol', a.ticker); followTab(a.ticker); location.reload() }
+            else await ctx.alerts?.focus(a);
           } catch (err: any) { say(err?.message || 'Not changed. Try again in a minute.', true) }
         }; li.onkeydown = e => { if (e.key === 'Enter' && e.target === li) li.click() } });
       };
@@ -376,16 +413,24 @@ export function initRail(ctx: Ctx): void {
     } else {
       const { w } = searchField('Search the log', lq, v => { lq = v; paintLog() });
       alCtl.appendChild(w);
-      const read = document.createElement('button'); read.type = 'button'; read.className = 'rl-btn sm'; read.textContent = 'Mark all read'; read.disabled = !unread;
+      const read = document.createElement('button'); read.type = 'button'; read.className = 'rl-btn sm'; read.innerHTML = `${IC.check}<span>Mark all read</span>`; read.disabled = !unread;
       read.onclick = async () => { try { await alertsApi.read(); unread = 0; events = events.map(e => ({ ...e, read_at: e.read_at ?? new Date().toISOString() })); paintBadge(); paintAlerts() } catch (e: any) { say(e?.message || 'Not marked. Try again in a minute.', true) } };
       alCtl.appendChild(read);
       const paintLog = () => {
         const q = lq.trim().toLowerCase(), rows = events.filter(e => !q || `${e.alert_name} ${e.ticker} ${e.message}`.toLowerCase().includes(q));
         alBody.innerHTML = rows.length ? rows.map(e => {
           const went = Object.entries(e.sent ?? {}).filter(([, v]) => v === 'sent').map(([k]) => VIA[k]).filter(Boolean);
-          return `<div class="lg-row${e.read_at ? ' read' : ''}"><span class="u"${e.read_at ? '' : ' title="Not read yet"'}></span><div class="nm">${esc(e.alert_name)} · ${esc(e.ticker)}</div><span class="when">${esc(whenText(e.fired_at))}</span>
+          return `<div class="lg-row${e.read_at ? ' read' : ''}" data-ev="${e.event_id}"${e.read_at ? '' : ' tabindex="0" title="Click to mark as read"'}><span class="u"${e.read_at ? '' : ' title="Not read yet"'}></span><div class="nm">${esc(e.alert_name)} · ${esc(e.ticker)}</div><span class="when">${esc(whenText(e.fired_at))}</span>
             <div class="msg">${esc(e.message)}${e.late ? ' · <span class="al-late">late</span>' : ''}</div>${went.length ? `<div class="via">${went.map(([ic, t]) => `<span title="${t}" aria-label="${t}">${ic}</span>`).join('')}</div>` : ''}</div>`;
         }).join('') : `<p class="rl-empty c">${q ? 'No firing matches the search.' : 'No alert has fired in the last 30 days.'}</p>`;
+        /* the user 2026-12-19 ("klik row alert ya maka otomatis akan mark alert as read"): a click on an unread firing marks it
+           read; the dot and the count follow at once, a failure puts it back and says so */
+        alBody.querySelectorAll<HTMLElement>('.lg-row:not(.read)').forEach(row => {
+          const go = async () => { const ev = events.find(x => x.event_id === +row.dataset.ev!); if (!ev || ev.read_at) return;
+            ev.read_at = new Date().toISOString(); unread = Math.max(0, unread - 1); paintBadge(); paintAlerts();
+            try { await alertsApi.readSome([ev.event_id]) } catch (err: any) { ev.read_at = null; unread += 1; paintBadge(); paintAlerts(); say(err?.message || 'Not marked. Try again in a minute.', true) } };
+          row.onclick = () => { void go() }; row.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); void go() } };
+        });
       };
       // check round r2 P-04: the Log lists the newest page of the 30 days; when more fired, the foot says how many are shown
       const paintFoot = () => { alFoot.innerHTML = `<span class="rl-fw">${events.length && logTotal > events.length ? `Newest ${int(events.length)} of ${int(logTotal)} · 30 days` : 'Shown: 30 days'}</span>${link('/alerts#log', 'Full log')}` };
@@ -405,6 +450,10 @@ export function initRail(ctx: Ctx): void {
     if (e.origin !== location.origin || e.source !== window.parent || e.data?.source !== 'edge' || e.data.type !== 'alert-fired') return;
     clearTimeout(pushed); pushed = window.setTimeout(() => { loadAlerts() }, 400);
   });
+  /* EXEC-ALERT-LAYOUTS L1: the Terminal's own changes of the alerts (one made or edited in the dialog, one following its
+     indicator's new settings, those deleted with an indicator) read again here at once, not at the next minute's look */
+  let changed = 0;
+  ctx.alerts?.onChange(() => { clearTimeout(changed); changed = window.setTimeout(() => { loadAlerts() }, 300) });
   loadAlerts();
   paintRail();
 }

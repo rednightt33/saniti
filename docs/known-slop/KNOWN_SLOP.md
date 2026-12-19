@@ -93,7 +93,7 @@ names what to measure.
   whole number of rows; the list's own borders are counted as row room.
 - **Detect (measured).** Probe row `last-row-cut` (every scroll box with rows: the bottom of the last row in view against
   the box's bottom, ±0.5 px, `UI_TABLES_LAYOUT.md` T2). `apps/edge-bff/sector/tests/look/windows.mjs` XW-2/XW-3.
-- **Examples.** M803 (the Leaderboard's and Broker P&L's window tables in a flex share of the window, 2-34 px of the last row cut), M804 (the shared fit read rounded offsets: one row too few, a sliver of the next), a border added to a scroll box takes height from a fixed-height list and cut its last row by 1 px at 390/360 (EXEC-TERMINAL-REFINE R15, first version `e782d0fb5`, caught by the probe and replaced by an inset line in `15fd10aed` before the merge), rows of different heights (the members named under each session) given the first row's stretched height by `fillList`, which assumes one row height, so a 200 px row grew by half and left blank bands inside the rows (EDGE algo A6 tab, UD309, found by its builder in the browser before the commit; `edgeAlgo.ts` `fitRows` now fits rows of different heights whole, each given the same extra), M692 (Sector windows' lists, `flex:1`), M727 (Pair matrix at 390 px, 4 px, open), M935 (every Sector card table in a flex share of its card, 3.8-32 px cut;
+- **Examples.** M973, M974 (a list of a fixed px height is whole rows only for one row height; rows that wrap are cut from their measured bottoms, `shared/uni-picker.ts` `wholeRows`), M803 (the Leaderboard's and Broker P&L's window tables in a flex share of the window, 2-34 px of the last row cut), M804 (the shared fit read rounded offsets: one row too few, a sliver of the next), a border added to a scroll box takes height from a fixed-height list and cut its last row by 1 px at 390/360 (EXEC-TERMINAL-REFINE R15, first version `e782d0fb5`, caught by the probe and replaced by an inset line in `15fd10aed` before the merge), rows of different heights (the members named under each session) given the first row's stretched height by `fillList`, which assumes one row height, so a 200 px row grew by half and left blank bands inside the rows (EDGE algo A6 tab, UD309, found by its builder in the browser before the commit; `edgeAlgo.ts` `fitRows` now fits rows of different heights whole, each given the same extra), M692 (Sector windows' lists, `flex:1`), M727 (Pair matrix at 390 px, 4 px, open), M935 (every Sector card table in a flex share of its card, 3.8-32 px cut;
   fitted once in the page's card renderer, so every card of every tab), ledger
   `check/C1207/C1207-J04` (the Loaders box on a shorter window). Also found by the user: M628 (Loaders box, 2 of 3 sellers
   shown), M612 (the broker picker of a settings dialog, two rows visible).
@@ -154,7 +154,8 @@ names what to measure.
 - **Looks like.** A blue border on a selected or open button ("EDGE algo" in a mockup), a blue focus ring, the browser's
   native blue checkbox, a black outline around a clicked tile, an ink fill for a toggle that should be raised white, a
   double focus mark (an outline and a ring together), white text on a mid-green tile below 4.5:1, a dark theme that keeps
-  light grey dots, a page that does not follow the dark theme.
+  light grey dots, a page that does not follow the dark theme, dark cards the same tone as their page (M999: card 1.05:1, line
+  1.31:1 on the page; measured by `apps/edge-bff/tests/test_dark_theme_tokens.py`, design system rule 15).
 - **Why.** A mockup's or a page's own CSS (or the browser's default) instead of the system's state: rule 2 (selected:
   `.on`, a shadow, no border), rule 8 (a field's focus: the border goes, the soft shadow), rule 11 (the Terminal's selected
   state: `--sel-shadow`), rule 12 (contrast 4.5:1), rule 13 (focus: one neutral grey ring, never blue). The spec's
@@ -303,7 +304,10 @@ names what to measure.
   rebuilds a trusted answer instead of passing its bytes; an O(N·n) window; files read that the loading rule does not list.
 - **Detect (measured).** `PAGE_PERFORMANCE.md` budgets and checks (timing and node identity in the page's look check);
   count nodes replaced per interaction; the time of the CI step.
-- **Examples.** M929 (Pattern Scan: every glide frame built a new svg and measured the crosshair's labels, 448 getBBox in one wheel notch), M696, M620, M714, M743, M619, M638 (controls rebuilt on every view change), M558 (L-1 a window sorted anew on
+  A drag (a column border, a splitter, an edge): count the long tasks and the layout and style time per pointer move at a 4x
+  slower processor (`corp_actions/tests/look/check.mjs` M972); a handler that sets a width and reads layout per move, or refits
+  every row on each, is this class: gather the moves into one update per frame, measure the still parts at the start, fit at the end.
+- **Examples.** M972 (a column drag applied every pointer move and refitted every row on each; now once per frame and the rows at the end), M929 (Pattern Scan: every glide frame built a new svg and measured the crosshair's labels, 448 getBBox in one wheel notch), M696, M620, M714, M743, M619, M638 (controls rebuilt on every view change), M558 (L-1 a window sorted anew on
   every bar); ledger `check/C1207/C1207-F06`, `C1207-H03`, `C1207-H04`, `C1207-H05`, `C1207-H12`.
 
 ## C. Figures and data
@@ -488,7 +492,7 @@ names what to measure.
 - **Why.** The test was written to pass, not to fail on the defect; nobody ran it against the old code.
 - **Detect (measured).** Every new test fails on the code before its fix (a mutation: remove the fix, watch it go red), and
   a workflow runs it (`apps/edge-bff/tests/test_cdb_ci_coverage.py`).
-- **Examples.** M809 (a change tested on a helper's path, `seriesOfRef` with raw parameters, while the run fills numbers first), EXEC-TERMINAL-REFINE R23 (the KNOWN SLOP probe counted as text over text the rows scrolled out of a list,
+- **Examples.** M980 (a test that read the dark rule's text but did not prove the rule wins over a page rule with an id), M809 (a change tested on a helper's path, `seriesOfRef` with raw parameters, while the run fills numbers first), EXEC-TERMINAL-REFINE R23 (the KNOWN SLOP probe counted as text over text the rows scrolled out of a list,
   59 rows in the Broker P&L stock window at 1440, and the lines a clamp hides, the Screener card's summary; found by the
   wave-1 and wave-2 builders S3 and S6; its text boxes are now cut to what is drawn, fixture pair `ks08b`), M795 (the look-ahead gate varied the Reference line's look-backs with the line Off), M785 (the Sector look check read the new ink dot's presence, never the old coloured ring's absence under it), M502, M726, M417, M728, M509, M510, M541, M546, M525, M534, M523, M716 (a tripwire whose only way to pass
   was to re-record its record); ledger `3f/TR-4`, `3f/B2`, `example-mode/wf_33a88511-3e1/tests-ci-5` and the rest in the
@@ -540,7 +544,10 @@ names what to measure.
   after it was first painted, and the rights' state is painted within the page's budget of the rights answer. Read the
   requests: one session read per load (the shell's). The Terminal's guard: `apps/edge-bff/tests/test_rights_first_paint_browser.py`
   (a recorder in the frame's document, every animation frame and DOM change from the first painted frame).
-- **Examples.** M821 (the Terminal on the live site, 2026-12-17, found by the user).
+- **Examples.** M821 (the Terminal on the live site, 2026-12-17, found by the user). M1007 (the same mechanism with the browser's
+  own settings instead of the rights: the folded "Broker activity" label, the Flow Timeline open, no Alert or Layout button, then
+  the icon rail, the folded Flow Timeline and the buttons once the chart was drawn; the user, 2026-12-19). Detect it the same way:
+  the Terminal's guard records these parts too (`CHROME` in `test_rights_first_paint_browser.py`).
 - **Code.** M821, `apps/edge-bff/terminal/src/main.ts` `paintRights` (fix `30e36616`): the rights drawn in one step that
   the first paint and the built page share, so the two cannot differ:
   ```ts
@@ -979,6 +986,48 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M959 | Chart patterns: a pattern that never broke out shows a target and invalidation measured on the bar that ended it (found by the user) | KS-21 |
 | M961 | Pattern Scan: the Pattern menu cut at the filter bar's edge, a popover inside a panel that clips its content (found by the user) | KS-04 |
 | M962 | Pattern Scan: the scheduled scan checked for a stored result, then claimed outside that check; two instances scanned one version twice (CI) | KS-22 |
+| M963 | Terminal: the chart's menus under the chart library's pane-border handles | KS-08, KS-24 |
+| M964 | Terminal: Search markets' icon off its box's middle when the box shrinks | KS-34 |
+| M965 | Two fixed Terminal entries whose checks fail on a later commit (M761, M845) | KS-29 |
+| M967 | Radar: the copied table heads off their columns after a sideways scroll | KS-11, KS-05 |
+| M968 | The left menu's selected ribbon sized by a button that shrinks with the window | KS-01, KS-36 |
+| M969 | The left menu runs past the bottom of a short window | KS-04, KS-36 |
+| M970 | A masked (see-through) copy of a sticky head let rows show through | KS-36 |
+| M972 | Corporate Actions: a column border drag laid out the whole table several times per pointer move | KS-13, KS-24 |
+| M973 | Leaderboard: the Universe dialog cut its names and last rows, centred on its empty body and grew past the window | KS-01, KS-03, KS-04, KS-21 |
+| M974 | Broker P&L: the Universe picker cut long names and its phone lists (a px height whole only for one row height) | KS-01, KS-03 |
+| M975 | The Universe picker drawn two ways on two pages | KS-23, KS-24 |
+| M976 | Terminal: a pick of a period on the chart left pop-out windows and other floating surfaces over the chart (each caller stepped aside or not) | KS-24, KS-23 |
+| M977 | Terminal alert dialog: a pane line's series named with its indicator's whole title after a change of titles | KS-24 |
+| M978 | A phone check of "on the screen" that no longer matched a panel that scrolls | KS-29 |
+| M979 | Terminal: the Statistics panel's range text cut at its default width | KS-01 |
+| M980 | A page rule outranked the system's dark selected-segment rule (Backtest condition window); dead light-only rules left | KS-06, KS-23, KS-29, KS-24 |
+| M981 | Radar Candidates table cut at the card's edge on real lists, sideways scroll without a cue | KS-04 |
+| M982 | Terminal in a tab: Alt+T opened a new tab instead of arming the trend line (one key bound by the shell and the page) | KS-23 |
+| M983 | The account menu's items without an icon broke into one word a line | KS-01, KS-07 |
+| M984 | Three browser tests broken by a hidden menu since round 4 | KS-24, KS-29 |
+| M987 | Sector: a window drew its quadrant names and tints from its own values, its words in the hue below 4.5:1 | KS-23, KS-06 |
+| M988 | The Universe dialog's frame built by each page | KS-23, KS-07, KS-36 |
+| M989 | Broker P&L charts opened on the stretch before a stock's first close | KS-02 |
+| M990 | Terminal: a new layout shows the drawings of the layout before it (their owner, ticker or layout, never decided) | KS-11 |
+| M991 | The live site's older code can orphan the beta's alerts on a layout's drawings (rows given a new meaning) | KS-27 |
+| M992 | A browser test of the admin page failing by timing on main too (the reference requests' 503 caught by its watch) | KS-29 |
+| M993 | Terminal: the right panel lost or restored wrongly across Full screen and the maximised pane | KS-11, KS-24 |
+| M994 | CI red once: a timeout test's next job held to the same 1-second limit on a slow runner | KS-29 |
+| M995 | A drawing with an alert offered Add alert again on right-click and Alt+A (found by the user) | KS-24 |
+| M996 | An alert's worker state dropped by edge-bff's edit guard and never sent again | KS-22 |
+| M997 | CI red: a document's line pointer into the Screener registry moved by a change whose targeted tests left out the pointer check | KS-30, KS-29 |
+| M998 | Terminal: the top price label cut by or touching the toolbar's border (no whole-label rule on its charts) | KS-07, KS-04 |
+| M999 | The dark theme's cards barely stood out from their page on every page (the surfaces never measured) | KS-06, KS-23 |
+| M1000 | A browser check of the alerts left red by a behaviour change it was not run with (Alt+A now edits a line's alert) | KS-29, KS-24 |
+| M1001 | The Terminal look check stops at the Indicators window on main (left red by an earlier change) | KS-29 |
+| M1002 | The Terminal's Alerts panel not told of the page's own alert changes (up to a minute stale) | KS-24 |
+| M1003 | A drawing's alarm mark left at the old height after the price scale settled | KS-05 |
+| M1004 | The Alerts page's Mark all read drawn as text beside a bordered Export CSV (found by the user) | KS-07 |
+| M1005 | CI red: line pointers into edge-bff's main.py moved by another session's change (M997 again) | KS-30, KS-29 |
+| M1006 | The Terminal's 15M chart not smooth: a view-following line, total and legend made on every frame, in hidden parts too, and a pop-up scan every 250 ms (found by the user) | KS-13, KS-24 |
+| M1007 | The Terminal opened with the shipped defaults (rail, buttons, Flow fold, logo), changed to the browser's settings once the chart was drawn (found by the user) | KS-33 |
+| M1008 | Chart 1 of a grid drawn 8 px into the chart below: a chart-box change not carried to the grid | KS-24, KS-08 |
 
 ### Checker findings with no ERRORS entry
 

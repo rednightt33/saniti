@@ -45,7 +45,20 @@ export function outputLabel(label: string, title: string, base: string): string 
     const extra = title.slice(open.length, -1).replace(/^[,\s]+/, '');
     if (extra) return `${label} (${extra})`;
   }
+  /* ERRORS M977 (M845's check failing since UD457): the indicator's title may name a setting of another of its outputs (FL34's
+     "change vs 1D ago" while its Change line is drawn), so an output's own title holds fewer settings than the indicator's:
+     what it adds is its settings the indicator's title lacks (none: its name alone, "Level") */
+  const t = settingsOf(title), b = settingsOf(base);
+  if (t && b && t.name === b.name) {
+    const left = [...b.args], extra = t.args.filter(a => { const k = left.indexOf(a); if (k < 0) return true; left.splice(k, 1); return false });
+    return extra.length ? `${label} (${extra.join(', ')})` : label;
+  }
   return `${label} · ${title}`;
+}
+/** a title "Name (a, b, c)": its name and its settings in order; null for a title without them */
+function settingsOf(s: string): { name: string; args: string[] } | null {
+  const i = s.indexOf(' (');
+  return i > 0 && s.endsWith(')') ? { name:s.slice(0, i), args:s.slice(i + 2, -1).split(',').map(x => x.trim()).filter(Boolean) } : null;
 }
 /** A value in its series' unit, as the dialog shows a drawing's level now (ERRORS M843): a price rounded with thousands
     commas, a percent with at most two decimals and its % sign, any other at most two decimals (four below 1). */
@@ -92,7 +105,7 @@ export type SignalChoice =
   | { source: Source; way: 'starts' }
   | { source: Source; way: 'holds'; bars: number }
   | { source: Source; way: 'changes'; from: string | null; to: string; keys: readonly string[] };
-export type TestCondition = { kind: 'test'; test: Record<string, unknown> };
+export type TestCondition = { kind: 'test'; test: Record<string, unknown>; src?: SrcRef[] };
 
 const isValue = (t: Target): t is { value: number } => !('kind' in t);
 const side = (t: Target) => (isValue(t) ? { value: t.value } : t);
@@ -149,6 +162,89 @@ export function signalCondition(c: SignalChoice): TestCondition {
   // From any (every other category) or from one, to one: the bar the category changes so
   const from = c.from === null ? c.keys.filter(k => k !== c.to) : [c.from];
   return { kind: 'test', test: { kind: 'value', metric: { kind: 'transform', fn: 'category_change', of: s, args: { changes: from.map(f => `${f}>${c.to}`).join(',') } }, op: 'gt', value: 0.5 } };
+}
+
+/* ---- the indicator each source was read from (EXEC-ALERT-LAYOUTS L1, UD464 nomor 5) ---------------------------------
+   The user 2026-12-19: "alert itu ikut value indikator yang dikasih alertnya. Kalau value indikator berubah karena
+   settingsnya berubah, otomatis ya alert ngikut valuenya. Jadi alert should stick to value." A condition names, beside its
+   sources, the chart's indicator each one was read from (`src`, edge-bff's alone: the worker never reads it): `at` the
+   source's place in the condition, `iid` the indicator's id on the chart (kept with its settings, ml.ind.v1) and `layout_id`
+   the layout it is in (absent: the chart without a layout). When that indicator's settings change, the Terminal gives the
+   alert the new ones (alerts.ts followIndicators). */
+export interface SrcRef { at: string; iid: string; layout_id?: string }
+export const IID = /^[0-9a-f]{16}$/;
+const isRec = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+/** the places of the indicator and Flow sources in a condition ("test.signal.lhs", "subject"), in their order; `src` not read */
+export function sourcePaths(x: unknown, at = ''): string[] {
+  if (!isRec(x)) return [];
+  if (at && (x.kind === 'indicator' || x.kind === 'flow') && isRec(x.params)) return [at];
+  return Object.entries(x).flatMap(([k, v]) => k === 'src' && !at ? [] : sourcePaths(v, at ? `${at}.${k}` : k));
+}
+/** what stands at a place of a condition */
+export function valueAt(x: unknown, at: string): unknown {
+  return at.split('.').reduce<unknown>((o, k) => isRec(o) ? o[k] : undefined, x);
+}
+/** a condition with what stands at one place replaced (a copy; the rest shared) */
+export function replacedAt<T>(x: T, at: string, v: unknown): T {
+  const [k, ...rest] = at.split('.');
+  if (!isRec(x)) return x;
+  return { ...x, [k]: rest.length ? replacedAt(x[k], rest.join('.'), v) : v } as T;
+}
+/** a condition with the indicator of each of its sources named (`used`: the sources the dialog chose, each with the id of
+    the chart's indicator it was read from; a price field or an option without an id names none) */
+export function withSrc<C extends object>(cond: C, used: readonly { source: Source; iid?: string | null }[], layoutId?: string | null): C {
+  const refs: SrcRef[] = [];
+  for (const at of sourcePaths(cond)) {
+    const v = JSON.stringify(valueAt(cond, at)), u = used.find(x => x.iid && IID.test(x.iid) && JSON.stringify(x.source) === v);
+    if (u) refs.push({ at, iid: u.iid!, ...(layoutId ? { layout_id: layoutId } : {}) });
+  }
+  const { src: _old, ...rest } = cond as C & { src?: unknown };
+  return (refs.length ? { ...rest, src: refs } : rest) as C;
+}
+/** the references of a condition (none for one made before L1) */
+export const srcOf = (cond: unknown): SrcRef[] => isRec(cond) && Array.isArray(cond.src)
+  ? (cond.src as unknown[]).filter((r): r is SrcRef => isRec(r) && typeof r.at === 'string' && typeof r.iid === 'string') : [];
+/** whether a reference names an indicator of this page (the layout rule of the drawings, drawingScope.removes: one naming the
+    open layout; one naming none while no layout is open) */
+export const srcInScope = (r: SrcRef, layout: string | null) => r.layout_id ? r.layout_id === layout : layout === null;
+/** An indicator's new settings as an alert's source takes them: only the settings the source holds (the worker completed
+    them when it was saved), each the indicator's now; null when none changed. */
+export function followedParams(was: Record<string, unknown>, now: Record<string, unknown>): Record<string, unknown> | null {
+  let changed = false;
+  const out = { ...was };
+  for (const k of Object.keys(was)) if (k in now && now[k] !== undefined && JSON.stringify(now[k]) !== JSON.stringify(was[k])) { out[k] = now[k]; changed = true }
+  return changed ? out : null;
+}
+/** An alert's name or message after its indicator's title changed (the default name holds the title with its settings:
+    "RSI (14, close) Crossing 70"); a name the person wrote without the title stays as it is. */
+export const retitled = (text: string, was: string, now: string) => !was || was === now || !text.includes(was) ? text : text.split(was).join(now);
+/** An indicator of the chart as it is now: its settings per output ("indicator:I13:rsi", "flow:FL34:value"), its title and its
+    title under other settings. */
+export interface LiveIndicator { outs: Map<string, Record<string, unknown>>; base: string; titleOf: (p: Record<string, unknown>) => string }
+/** EXEC-ALERT-LAYOUTS L1: an alert after the indicators of `changed` (by iid) took new settings on this page (layout `layout`):
+    each source naming one of them in scope takes the settings it holds from the indicator now, and the name and message
+    the new title; null when nothing of the alert changes (no reference, another layout, an output no longer drawn, the
+    same settings). */
+export function followed<A extends { conditions: readonly unknown[]; name: string; message: string }>(a: A, changed: ReadonlyMap<string, LiveIndicator>, layout: string | null):
+    { conditions: A['conditions']; name: string; message: string } | null {
+  let conditions = [...a.conditions], name = a.name, message = a.message, moved = false;
+  a.conditions.forEach((c, k) => {
+    for (const r of srcOf(c)) {
+      const live = changed.get(r.iid);
+      if (!live || !srcInScope(r, layout)) continue;
+      const was = valueAt(conditions[k], r.at) as { kind?: string; indicator?: string; metric?: string; output?: string; params?: Record<string, unknown> } | undefined;
+      if (!isRec(was) || !isRec(was.params) || (was.kind !== 'indicator' && was.kind !== 'flow')) continue;
+      const now = live.outs.get(`${was.kind}:${was.kind === 'flow' ? was.metric : was.indicator}:${was.output}`);
+      if (!now) continue;
+      const params = followedParams(was.params, now);
+      if (!params) continue;
+      conditions = conditions.map((x, j) => j === k ? replacedAt(x, r.at, { ...was, params }) : x);
+      const before = live.titleOf(was.params);
+      name = retitled(name, before, live.base).slice(0, 120); message = retitled(message, before, live.base).slice(0, 2000);
+      moved = true;
+    }
+  });
+  return moved ? { conditions: conditions as unknown as A['conditions'], name, message } : null;
 }
 
 /* ---- drawings ---------------------------------------------------------------------------------------------------- */

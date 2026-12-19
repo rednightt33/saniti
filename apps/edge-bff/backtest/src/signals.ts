@@ -10,6 +10,7 @@ import type { Card } from './api/types.ts';
 import { API, CAT, DATA, dataTimeframe, load, loaded, useTimeframe } from './env.ts';
 import { $, COLORS, css, esc, OPS, PAL, toast, toastError } from './format.ts';
 import { cls, num, rp } from '../../shared/fmt.ts';
+import { wholeLabels } from '../../shared/lw-axis.ts';
 import { catOf, condReady, evalCond, needsFlow, opLabel, regName } from './reg.ts';
 import { S } from './state.ts';
 import { renderNav, updateViewbar } from './builder.ts';
@@ -158,9 +159,9 @@ let pc: L.IChartApi, candle: L.ISeriesApi<'Candlestick'>, markers: L.ISeriesMark
 const LANE_GUTTER = 200;
 export const initPriceChart = () => {
   const el = $('priceChart');
-  pc = L.createChart(el, { autoSize:true, localization:{locale:'en-US', priceFormatter:(v: number)=>num(v, Math.abs(v)<100?2:0)}, layout:{background:{type:L.ColorType.Solid,color:css('--surface')}, textColor:css('--text-3'), fontFamily:'Inter, "Segoe UI", system-ui, sans-serif', attributionLogo:false, panes:{separatorColor:css('--border'), enableResize:true}},
+  pc = L.createChart(el, wholeLabels({ autoSize:true, localization:{locale:'en-US', priceFormatter:(v: number)=>num(v, Math.abs(v)<100?2:0)}, layout:{background:{type:L.ColorType.Solid,color:css('--surface')}, textColor:css('--text-3'), fontFamily:'Inter, "Segoe UI", system-ui, sans-serif', attributionLogo:false, panes:{separatorColor:css('--border'), enableResize:true}},
     grid:{vertLines:{visible:false},horzLines:{visible:false}}, rightPriceScale:{borderColor:css('--border')}, leftPriceScale:{visible:!NARROW.matches, minimumWidth:LANE_GUTTER, borderColor:css('--border'), ticksVisible:false}, timeScale:{borderColor:css('--border'), rightOffset:4},
-    crosshair:{mode:L.CrosshairMode.Normal} });
+    crosshair:{mode:L.CrosshairMode.Normal} }));
   candle = pc.addSeries(L.CandlestickSeries, {upColor:PAL.up,downColor:PAL.dn,borderUpColor:PAL.up,borderDownColor:PAL.dn,wickUpColor:PAL.up,wickDownColor:PAL.dn, priceLineVisible:false, priceFormat:{type:'price',precision:0,minMove:1}});
   markers = L.createSeriesMarkers(candle, []);
   pc.timeScale().subscribeVisibleLogicalRangeChange(() => requestAnimationFrame(drawLanes));

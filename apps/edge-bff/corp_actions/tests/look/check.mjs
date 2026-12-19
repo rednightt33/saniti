@@ -113,7 +113,7 @@ for (const w of WIDTHS) for (const theme of ['light', 'dark']) await step(`L1 th
   const issues = await layout(); must(!issues.length, issues.slice(0, 6).join('; '));
   must(!(await page.locator('.apprail, nav').count()), 'the page draws a rail of its own (D8)');
   const dark = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  must(theme === 'dark' ? dark === 'rgb(10, 10, 10)' : dark === 'rgb(250, 250, 250)', `the ${theme} background is ${dark}`);
+  must(theme === 'dark' ? dark === 'rgb(20, 20, 20)' : dark === 'rgb(250, 250, 250)', `the ${theme} background is ${dark}`);
   await shot(`${w}-${theme}`);
   // the History panel and the Status and Period controls stay inside the window too (stacked under 1180 px)
   await page.locator('#pv').scrollIntoViewIfNeeded(); await settle(100);
@@ -413,7 +413,7 @@ await step('C4 UI-ENHANCE-BATCH 9, UD248: a column border dragged anywhere over 
     const dk = await page.evaluate(([x, y]) => { const d = document.documentElement, was = [d.className, d.dataset.theme]; d.classList.add('dark'); d.dataset.theme = 'dark';
       const el = document.elementFromPoint(x, y), cs = el && getComputedStyle(el, '::after'), r = { bg:cs?.backgroundColor, shadow:cs?.boxShadow };
       d.className = was[0]; if (was[1] == null) delete d.dataset.theme; else d.dataset.theme = was[1]; return r }, [geo.h.x, y]);
-    must(dk.bg === 'rgb(237, 237, 237)' && dk.shadow === 'none', `the border under the pointer in dark: ${JSON.stringify(dk)}`);
+    must(dk.bg === 'rgb(240, 240, 240)' && dk.shadow === 'none', `the border under the pointer in dark: ${JSON.stringify(dk)}`);
   }
   await page.mouse.down(); await page.mouse.move(geo.h.x + 90, y, { steps: 6 }); await page.mouse.up(); await settle(200);
   const after = await w('ev');
@@ -582,7 +582,7 @@ await step('RF18 EXEC-REFINE-17DEC: the History panel folds to a 40 px rail (its
   await page.click('#pv [data-act="pvfold"]'); await settle(100);
   await page.setViewportSize({ width: 1100, height: 800 }); await settle(250);
   must(await page.locator('#pv').isVisible() && await page.locator('#pvRail').isHidden() && await page.locator('#pv [data-act="pvfold"]').isHidden(), 'at one column the panel is folded or a control shows');
-  for (const theme of ['dark']) { await open(1440, theme); await page.click('#pv [data-act="pvfold"]'); await settle(150); must(await page.locator('#pvRail').isVisible(), 'no rail in the dark theme'); const c = await page.evaluate(() => getComputedStyle(document.querySelector('#pvRail .rail-t')).color); must(c === 'rgb(138, 138, 138)', `the rail's label colour in dark: ${c}`); await shot('rf18-folded-dark') }
+  for (const theme of ['dark']) { await open(1440, theme); await page.click('#pv [data-act="pvfold"]'); await settle(150); must(await page.locator('#pvRail').isVisible(), 'no rail in the dark theme'); const c = await page.evaluate(() => getComputedStyle(document.querySelector('#pvRail .rail-t')).color); must(c === 'rgb(160, 160, 160)', `the rail's label colour in dark: ${c}`); await shot('rf18-folded-dark') }
   await page.evaluate(() => localStorage.removeItem('edge.corp_actions.history'));
 });
 
@@ -920,6 +920,24 @@ await step('CA-I11 a valid file with no event says so (not "no type selected")',
   await open(1440, 'light', { query: 'emptyfile=1' });
   const t = sp(await page.locator('#tbody .empty strong').textContent());
   must(t === 'No corporate actions published yet', `empty: ${t}`);
+});
+
+await step('M972 (the user 2026-12-18: "geser besarin/ kecilin kolom bit laggy"): a column border dragged over 60 moves on a CPU slowed 4 times: at most one long task in two moves and at most 25 ms of layout and style work per move (before: a long task on every move, 53 ms)', async () => {
+  await open(1440);
+  const th = await page.evaluate(() => { const r = document.querySelector('#tb th[data-sort="ev"]').getBoundingClientRect(), wr = document.querySelector('#wrap').getBoundingClientRect(); return { x:r.right, y:wr.top + 200 } });
+  const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate:4 }); await cdp.send('Performance.enable');
+  const met = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x => [x.name, x.value]));
+  await page.evaluate(() => { window.__lt = 0; new PerformanceObserver(l => { window.__lt += l.getEntries().length }).observe({ type:'longtask' }) });
+  await page.mouse.move(th.x, th.y); await settle(100);
+  const m0 = await met(); await page.mouse.down();
+  const N = 60; for (let i = 1; i <= N; i++) await page.mouse.move(th.x + i * 2, th.y);
+  await page.mouse.up(); await settle(300);
+  const m1 = await met(), lt = await page.evaluate(() => window.__lt);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate:1 });
+  const perMove = ((m1.LayoutDuration - m0.LayoutDuration) + (m1.RecalcStyleDuration - m0.RecalcStyleDuration)) * 1000 / N;
+  must(lt <= N / 2 && perMove <= 25, `long tasks ${lt} of ${N} moves, ${perMove.toFixed(1)} ms of layout and style per move`);
+  const w = await page.evaluate(() => Math.round(document.querySelector('#cols col.c-ev').getBoundingClientRect().width));
+  must(w > 100, `the column did not follow the drag: ${w}`);
 });
 
 await browser.close(); await barsB?.close(); local?.srv.close();

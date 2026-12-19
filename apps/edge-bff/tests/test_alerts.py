@@ -735,3 +735,49 @@ def test_ud467_a_held_firing_whose_alert_stopped_or_whose_custom_window_moved(ap
     assert s.deliver_due(_star, now=wib(18, 13, 0)) == 1
     with store.connect() as c:
         assert c.execute('SELECT sent FROM edge_bff.alert_events WHERE firing_id=%s', ('c1',)).fetchone()['sent'] == {'toast': 'stopped', 'browser': 'stopped'}
+
+
+def test_l3_a_state_is_saved_onto_the_revision_it_was_read_under(app, store):
+    # EXEC-ALERT-LAYOUTS L3 (ERRORS M996): the worker hands each state with the alert's revision it read under; edge-bff saves
+    # it only onto that revision, so an edit made meanwhile keeps its own state, and the worker's next hand-over (the new
+    # revision) is saved; the feed carries each alert's revision
+    s = A.AlertStore(store, 'beta')
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='bar')).json()
+    assert [r['revision'] for r in s.feed() if r['alert_id'] == a['alert_id']] == [a['revision']]
+    renamed = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'name': 'Renamed', 'revision': a['revision']}).json()
+    assert s.save_states({a['alert_id']: {'v': 1, 'seen': '2026-12-17'}}, revs={a['alert_id']: a['revision']}) == 0     # an older revision
+    assert s.save_states({a['alert_id']: {'v': 1, 'seen': '2026-12-18'}}, revs={a['alert_id']: renamed['revision']}) == 1
+    with store.connect() as c:
+        assert c.execute('SELECT state FROM edge_bff.alerts WHERE alert_id=%s', (a['alert_id'],)).fetchone()['state'] == {'v': 1, 'seen': '2026-12-18'}
+
+
+def test_l1_a_condition_names_its_indicators_kept_by_edge_bff_and_never_sent_to_the_worker(app, store):
+    """EXEC-ALERT-LAYOUTS L1 (UD464 nomor 5, the user 2026-12-19: "alert should stick to value"): `src` names the chart's
+    indicator each source was read from; edge-bff checks and keeps it, the worker never sees it (its check, its feed), and a
+    layout's deletion counts the alerts that name one of its indicators."""
+    from app import drawing_sets
+    lay = 'lay_' + 'a' * 32
+    src = [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef', 'layout_id': lay}]
+    r = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[{**RSI_CROSS, 'src': src}]))
+    assert r.status_code == 201, r.text
+    a = r.json()
+    assert 'src' not in app.calls[-1]['conditions'][0]                          # the worker's check reads the test alone
+    assert a['conditions'][0]['src'] == src and app.get(f'/api/v1/alerts/{a["alert_id"]}').json()['conditions'][0]['src'] == src
+    assert 'src' not in A.AlertStore(store, 'beta').feed()[0]['conditions'][0]  # nor does its feed
+    # a change of the conditions (the Terminal following the indicator's new settings) keeps it
+    moved = {**RSI_CROSS, 'test': {**RSI_CROSS['test'], 'signal': {**RSI_CROSS['test']['signal'], 'lhs': {**RSI_CROSS['test']['signal']['lhs'], 'params': {'length': 21}}}}, 'src': src}
+    r = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'conditions': [moved], 'revision': a['revision']})
+    assert r.status_code == 200, r.text
+    assert r.json()['conditions'][0]['src'] == src and r.json()['conditions'][0]['test']['signal']['lhs']['params'] == {'length': 21}
+    with store.connect() as c:
+        assert drawing_sets.alerts_reading(c, owner(store), lay) == 1 and drawing_sets.alerts_reading(c, owner(store), 'lay_' + 'b' * 32) == 0
+
+    def field(cond):
+        r = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[cond]))
+        return r.status_code, r.json()['error'].get('field')
+    assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.rhs', 'iid': '0123456789abcdef'}]}) == (422, 'conditions[0].src[0].at')   # a value, not a source
+    assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': 'XYZ'}]}) == (422, 'conditions[0].src[0].iid')
+    assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef', 'layout_id': 'mine'}]}) == (422, 'conditions[0].src[0].layout_id')
+    assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef'}] * 2}) == (422, 'conditions[0].src[1].at')  # each place once
+    assert field({**RSI_CROSS, 'src': []}) == (422, 'conditions[0].src')
+    assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef', 'colour': 'red'}]}) == (422, 'conditions[0].src[0]')

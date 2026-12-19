@@ -84,7 +84,7 @@ for (const theme of ['dark', 'light']) await step(`RF4 (${theme}): every selecte
   const lum = c => { const m = c.match(/[\d.]+/g).map(Number); const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }; return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]) };
   const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) };
   const read = () => page.$$eval('.seg button:is(.on,[aria-pressed="true"],[aria-checked="true"])', b => b.filter(x => x.getClientRects().length).map(x => [x.textContent.trim(), getComputedStyle(x).backgroundColor, getComputedStyle(x).color]));
-  const check = (where, list) => list.forEach(([t, bg, fg]) => { if (bg !== 'rgba(0, 0, 0, 0)' && ratio(bg, fg) < 4.5) bad.push(`${where} "${t}" ${fg} on ${bg}`); if (theme === 'dark' && bg !== 'rgb(237, 237, 237)') bad.push(`${where} "${t}" fill ${bg}`) });
+  const check = (where, list) => list.forEach(([t, bg, fg]) => { if (bg !== 'rgba(0, 0, 0, 0)' && ratio(bg, fg) < 4.5) bad.push(`${where} "${t}" ${fg} on ${bg}`); if (theme === 'dark' && bg !== 'rgb(240, 240, 240)')   /* the dark ink --text #f0f0f0 since UD507 C (#ededed before) */ bad.push(`${where} "${t}" fill ${bg}`) });
   check('page', await read());
   for (const [tab, id] of [['who', 'p1'], ['blk', 'b1'], ['blk', 'b6']]) { await openWin(tab, id); check(id, await read()); await page.keyboard.press('Escape'); await page.waitForTimeout(250) }
   must(!bad.length, bad.slice(0, 5).join(' | '));

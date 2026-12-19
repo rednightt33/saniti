@@ -15,7 +15,8 @@ import { A_MARK } from './autoMark';
 import { DEFAULTS, DRAWINGS, F, isN } from '../calc/indicators';
 import { initFlowIndicators } from './flowIndicators';
 import type { Ctx } from './context';
-import { draggable } from './draggable';
+import { floatDialog } from '../ui/floatDialog';
+import { isAside, markFloating } from '../ui/aside';
 import * as spec from '../data/specFormat';
 import { $, nfCompact, rupiah, store, visibleBars } from './context';
 import { keyedMarkers } from '../data/chartTime';
@@ -41,6 +42,7 @@ import { paletteSource } from '../data/palette';
 import { migrateSaved } from '../data/migrateSaved';
 import { groupState, hiddenSet, migrateParams, quickChoices, quickOf, quickValue, setTypes, shownCount, titleValue, typesOf } from '../data/typeChoice';
 import { lifeId } from './life';
+import { hold, letGo, mineFrom, mineOf, mineText, type PanelName } from '../ui/panelHold';
 import { BROKER_COLORS, brokerColor } from '../data/brokerColors';
 import { typedPicker, typedSummary } from './brokerTypePicker';
 import { cpAxis, cpHit, cpPaint } from './cpDraw';
@@ -634,7 +636,7 @@ export function initIndicators(ctx: Ctx) {
 
   /* ERRORS M845: after every saved change of the chart's indicators, whoever follows them (the alerts on a pane's line read
      the pane as it is set now: app/alerts.ts) */
-  const save = () => { store.set(KEY, JSON.stringify(withParked(list.map(i => ({ def:i.def.id, params:i.params, style:i.style, on:i.on, base:i.base, ...(i.fold ? { fold:true } : {}), ...(i.pid ? { pid:i.pid } : {}) })), parked))); (Ind.saved || []).forEach(f => f()) };
+  const save = () => { store.set(KEY, JSON.stringify(withParked(list.map(i => ({ def:i.def.id, params:i.params, style:i.style, on:i.on, base:i.base, ...(i.fold ? { fold:true } : {}), ...(i.pid ? { pid:i.pid } : {}), ...(i.iid && i.iid !== i.pid ? { iid:i.iid } : {}) })), parked))); (Ind.saved || []).forEach(f => f()) };
   const defaults = (fields, over?) => Object.fromEntries(fields.filter(f => f.kind !== 'fixed' && f.kind !== 'button' && (f.kind !== 'color' || f.def !== undefined)).map(f => [f.key, over && over[f.key] !== undefined ? over[f.key] : f.def]));
 
   /* ---- EXEC-CHART-PATTERNS CP85: a pattern of I68 hidden from the chart (app/cpHide.ts). The list is the I68 entry's style
@@ -699,7 +701,8 @@ export function initIndicators(ctx: Ctx) {
   const layoutPanes = () => {
     const panes = chart.panes(), subs = Math.max(0, panes.length - 1);
     /* ERRORS M758 (A7-03, A7-04): the maximised pane follows its owner; an owner gone ends it (the classes and the key too) */
-    if(maxBy !== null) { const k = maxPaneNow(); if(k === null || k >= panes.length) { setMax(null); return } if(k !== maxPane) { setMax(k, maxBy); return } layoutMax(panes); return }
+    if(maxBy !== null) { const k = maxPaneNow(); if(k === null || k >= panes.length) { setMax(null); return } if(k !== maxPane) { setMax(k, maxBy); return } layoutMax(panes); ctx.placeLogo?.(k); return }
+    ctx.placeLogo?.(0);                                     // EXEC-REFINE-17DEC RF30: the logo in the price pane (app/attribution.ts)
     /* QA round 3 (H1): a folded pane is as high as its own title row (a row that wraps, a long note, a touch-sized button)
        plus its margins, never a fixed height the row may overflow */
     const folded = new Map<number, number>();
@@ -740,8 +743,13 @@ export function initIndicators(ctx: Ctx) {
   let maxPane: number | null = null, maxBy: any = null;
   const ownerOf = (k: number) => k === 0 ? 'price' : list.find(i => i.def.pane === 'sub' && paneOfInst(i)?.paneIndex() === k) ?? null;
   const maxPaneNow = (): number | null => maxBy === null ? null : maxBy === 'price' ? 0 : (k => typeof k === 'number' && k > 0 ? k : null)(paneOfInst(maxBy)?.paneIndex());
-  const keyOfMax = () => maxBy === 'price' ? 'price' : maxBy && list.includes(maxBy) ? 'ind:' + list.indexOf(maxBy) : null;
-  const ownerOfKey = (v: string | null) => v === 'price' ? 'price' : /^ind:\d+$/.test(v || '') ? list[+v!.slice(4)] ?? null : null;
+  /* EXEC-REFINE-17DEC RF27 (UD484 B): the maximised pane keeps the right rail; the panel is folded to it and opened from it
+     through ui/panelHold.ts, as Full screen does; the key ends with "|" and the letters of the panels the user opened in it
+     ("price|r"), so the next life opens them again */
+  const keyOfMax = () => { const base = maxBy === 'price' ? 'price' : maxBy && list.includes(maxBy) ? 'ind:' + list.indexOf(maxBy) : null, mine = mineText(mineOf('max'));
+    return base && mine ? base + '|' + mine : base };
+  const ownerOfKey = (v: string | null) => { const b = (v || '').split('|')[0]; return b === 'price' ? 'price' : /^ind:\d+$/.test(b) ? list[+b.slice(4)] ?? null : null };
+  let maxMine: PanelName[] = [], holdingMax = false;        // the panels opened in the maximised pane before this life (its key)
   const layoutMax = (panes) => {
     panes.forEach((pn, k) => pn.setStretchFactor(k === maxPane ? 1 : 0.0001));
     const text = (chart.options() as any).layout?.textColor || '#191919';
@@ -751,7 +759,12 @@ export function initIndicators(ctx: Ctx) {
   };
   const setMax = (k: number | null, by: any = k === null ? null : ownerOf(k)) => {
     if(k !== null && by === null) return;                   // no owner found: nothing to give the chart to
+    const was = maxPane;
     maxBy = by; maxPane = k;
+    /* after the page's start (a kept pane is given the chart before the right panel's buttons are wired, main.ts) */
+    if(was === null && k !== null) queueMicrotask(() => { if(maxPane === null || holdingMax) return; holdingMax = true;
+      hold('max', ['right'], maxMine, () => { const key = keyOfMax(); if(key) store.set(MAX_KEY, key) }); maxMine = [] });
+    else if(was !== null && k === null && holdingMax) { holdingMax = false; letGo('max') }
     const key = keyOfMax();
     if(key) store.set(MAX_KEY, key); else store.remove(MAX_KEY);
     const ws = document.getElementById('workspace');
@@ -1366,6 +1379,7 @@ export function initIndicators(ctx: Ctx) {
     let el = inst.box;
     if(!el) {
       el = inst.box = document.createElement('div'); el.className = 'ind-box'; el.dataset.def = inst.def.id; document.body.appendChild(el);   // over the page (placeBox)
+      markFloating(el);                                   // RF35 (ui/aside.ts): over the chart, a pick on the chart steps it aside
       inst.boxBody = document.createElement('div'); inst.boxBody.className = 'ind-box-c'; el.appendChild(inst.boxBody);
       for(const k of ['l', 'r', 'b', 'c']) { const h = document.createElement('span'); h.className = `ind-box-rz rz-${k}`; h.dataset.rz = k; h.setAttribute('aria-hidden', 'true'); el.appendChild(h) }
       el.addEventListener('click', (e: any) => {
@@ -1851,6 +1865,11 @@ export function initIndicators(ctx: Ctx) {
     inst.hid = inst.uid;
     /* EXEC-DRAW-PANES (2A: a pane's drawings belong to that pane): a pane indicator keeps one id for its life, saved with it */
     if(def.pane === 'sub') inst.pid = saved && typeof saved.pid === 'string' && /^[0-9a-f]{16}$/.test(saved.pid) ? saved.pid : newPaneId();
+    /* EXEC-ALERT-LAYOUTS L1 (UD464 nomor 5, the user 2026-12-19: "alert should stick to value"): every indicator keeps one id for
+       its life (`iid`, saved with it), so an alert names the indicator it reads and follows its settings (app/alerts.ts). A
+       pane indicator's is its pane's id; another's is made the first time an alert can read it (alertSources), so a chart
+       nobody makes an indicator alert on keeps its saved list as it was */
+    inst.iid = saved && typeof saved.iid === 'string' && /^[0-9a-f]{16}$/.test(saved.iid) ? saved.iid : inst.pid || null;
     if(def.multi) { inst.base = (saved && saved.base) || nextBase(); inst.style = merge(regStyle(def, inst.base), saved && saved.style) }
     else inst.style = { ...defaults(def.style, saved && saved.style), ...(def.style.some(f => f.key === 'color' && f.def !== undefined) ? {} : { color:(saved && saved.style && saved.style.color) || PALETTE[list.length % PALETTE.length] }) };
     if(def.validate && def.validate(inst.params)) inst.params = defaults(def.inputs);     // a saved set that breaks a rule falls back to defaults
@@ -1883,9 +1902,13 @@ export function initIndicators(ctx: Ctx) {
   /* ---- settings dialog (generic: the fields come from the definition) ---- */
   const back: any = document.createElement('div');
   back.className = 'idlg-back'; back.hidden = true; document.body.appendChild(back);
-  let openFor = null;
+  let openFor = null, closeOpen: ((keep: boolean) => void) | null = null;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
   function openSettings(inst) {
+    /* EXEC-REFINE-17DEC RF26: with the page usable behind the floating dialog, another indicator's gear can be pressed while
+       one is open: that press is a click outside (Ok, below), so the open one is applied first; one whose inputs are not
+       valid stays open and the other does not open */
+    if(openFor) { closeOpen?.(true); if(openFor) return }
     const def = inst.def, snap = JSON.stringify({ p:inst.params, s:inst.style }), restore = () => { const o = JSON.parse(snap); inst.params = o.p; inst.style = o.s };
     /* ERRORS M763 (check round agents_20261215-flupdate-r1, A3-01): the dialog's fields read and write the indicator's
        settings as they are NOW: a computation may replace inst.params with a new object (freezeTokens and a growing list's
@@ -1900,7 +1923,7 @@ export function initIndicators(ctx: Ctx) {
        This replaces UD279's "open when the dialog opens" (R7) and widens UD297 (closed on a phone, 2026-12-16) to all
        widths; the fold itself (UD279 A) stays */
     const meanShut = !!def.meaning;
-    back.innerHTML = `<div class="idlg" role="dialog" aria-modal="true" aria-label="${esc(def.name)} settings">
+    back.innerHTML = `<div class="idlg" role="dialog" aria-label="${esc(def.name)} settings">
         <div class="idlg-head"><h2></h2><button class="idlg-x" type="button" aria-label="Close">${XICON}</button></div>
         ${def.reg ? `<p class="idlg-info">${esc(def.reg.info)}</p>${def.reg.note ? `<p class="idlg-note">${esc(def.reg.note)}</p>` : ''}` : ''}
         ${def.meaning ? `<div class="idlg-mean"><button type="button" class="idlg-mean-tog" aria-expanded="${!meanShut}" aria-controls="idlg-mean-box"><span>Arti angka ini</span><small></small><i class="chev" aria-hidden="true"></i></button><div class="idlg-mean-box" id="idlg-mean-box" role="region" aria-label="Arti angka ini" aria-live="polite"${meanShut ? ' hidden' : ''}></div></div>` : ''}
@@ -1908,7 +1931,10 @@ export function initIndicators(ctx: Ctx) {
         <div class="idlg-body"></div>
         <div class="idlg-err" role="alert" hidden></div>
         <div class="idlg-foot"><button class="idlg-btn" type="button" data-act="reset">Reset</button>${PRESETS ? '<button class="idlg-btn" type="button" data-act="preset">Save as preset…</button>' : ''}<span class="sp"></span><button class="idlg-btn" type="button" data-act="cancel">Cancel</button><button class="idlg-btn pri" type="button" data-act="ok">Ok</button></div></div>`;
-    draggable(back.querySelector('.idlg'), back.querySelector('.idlg-head'));   // user 2026-11-01: moved by its header
+    /* EXEC-REFINE-17DEC RF26 (UD483 A): a floating window (ui/floatDialog.ts): moved by its title, the chart behind usable; a
+       plain click outside applies, as Ok (the user 2026-11-08); a press outside while a colour box is open closes the box only
+       (checker S-7) */
+    const unfloat = floatDialog(back, { press:() => cbox.pressOutside(), outside:() => close(true) });
     back.querySelector('h2').textContent = def.name;
     const body = back.querySelector('.idlg-body'), errBox = back.querySelector('.idlg-err'), dlg = back.querySelector('.idlg');
     dlg.classList.toggle('idlg-flow', !!def.flow);
@@ -2195,19 +2221,16 @@ export function initIndicators(ctx: Ctx) {
       if(f.kind === 'brokers' && f.typed) { const w = document.createElement('div'); w.className = 'idlg-row idlg-brk'; const lab = document.createElement('span'); lab.textContent = f.label; if(f.hint) lab.title = f.hint;
         const host = typedHost(f, store_, recomputes); host.classList.add('idlg-brk-list'); w.append(lab, host); return w }
       if(f.kind === 'brokers') return row(f.label, brokersPicker(f, store_, recomputes), f.hint);
-      /* a date: empty = the first visible candle; "On chart" picks it with the range tool (the dialog steps aside) */
+      /* a date: empty = the first visible candle; "On chart" picks it with the range tool. RF35: the dialog steps aside and
+         comes back by the picker's own rule (ui/aside.ts), as every surface over the chart does; the focus goes to the date
+         field after a pick, back to "On chart" after Esc or Cancel (the picker's) */
       if(f.kind === 'date') {
         const box = document.createElement('span'); box.className = 'idlg-ctl';
         const inp: any = document.createElement('input'); inp.type = 'date'; inp.className = 'idlg-in'; inp.value = store_[f.key] === 'view' ? '' : store_[f.key];
         inp.title = 'Empty: the first visible candle'; inp.setAttribute('aria-label', f.label);
         inp.onchange = () => { store_[f.key] = inp.value || 'view'; live(recomputes) };
         const pick = document.createElement('button'); pick.type = 'button'; pick.className = 'idlg-btn'; pick.textContent = 'On chart';
-        pick.onclick = () => {
-          back.hidden = true;
-          const back_ = (sel: string) => { back.hidden = false; (body.querySelector(sel) as any)?.focus() };
-          ctx.selectRangeOnChart(from => { store_[f.key] = from; live(recomputes); paint(); back_(`input[aria-label="${f.label}"]`) },
-            () => back_(`input[aria-label="${f.label}"] + .idlg-btn`));
-        };
+        pick.onclick = () => ctx.selectRangeOnChart(from => { store_[f.key] = from; live(recomputes); paint(); (body.querySelector(`input[aria-label="${f.label}"]`) as any)?.focus() });
         box.append(inp, pick);
         return row(f.label, box, f.hint);
       }
@@ -2302,14 +2325,14 @@ export function initIndicators(ctx: Ctx) {
           Hist.push({ undo:() => set(snap), redo:() => set(after) });
         }
       }
-      back.hidden = true; document.removeEventListener('keydown', onKey, true); openFor = null;
+      back.hidden = true; document.removeEventListener('keydown', onKey, true); openFor = null; closeOpen = null; unfloat();
       /* audit U18: the focus goes back to the gear after Ok too (after the click that closed the dialog has ended) */
       /* the row's buttons are hidden unless the row is hovered or holds the focus: shown for the moment the focus moves in */
       const gear = inst.row.querySelector('[data-act="cfg"]'), had = inst.row.classList.contains('hov');
       inst.row.classList.add('hov'); gear?.focus({ focusVisible:false } as any); if(!had) inst.row.classList.remove('hov');
     };
     const onKey = (e: any) => {
-      if(back.hidden) return;                                            // stepped aside for a pick on the chart: its keys are the chart's
+      if(back.hidden || isAside(back)) return;                           // closed, or stepped aside for a pick on the chart (RF35): its keys are the chart's
       if(e.key === 'Escape' && cbox.open) { e.stopPropagation(); e.preventDefault(); cbox.escape(); return }
       if(document.querySelector('.cs-pop:not([hidden]), .idlg .fl-pop:not([hidden]), .idlg .btp-pop')) return;      // a dropdown list is open (box A's too, EXEC-FL-UPDATE): it handles Esc itself
       if(e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(false) }
@@ -2319,14 +2342,12 @@ export function initIndicators(ctx: Ctx) {
         if(e.shiftKey && a === f[0]) { e.preventDefault(); f.at(-1).focus() } else if(!e.shiftKey && a === f.at(-1)) { e.preventDefault(); f[0].focus() }
       }
     };
-    back.onmousedown = (e: any) => cbox.backdropDown(e);
     back.onclick = (e: any) => {
       const t = e.target.closest('[data-tab]'), a = e.target.closest('[data-act]');
       /* user 2026-11-08 (TradingView: "langsung klik di luar box setting tersebut, maka itu sudah langsung apply"; "(4) OK"):
-         a click outside the dialog applies, as Ok; Cancel, × and Esc discard; invalid inputs keep it open with their message */
-      if(cbox.swallowClick(e)) return;                                    // checker S-7: that press closed the colour box only
-      if(e.target === back) close(true);
-      else if(t) { tab = t.dataset.tab; paint() }
+         a click outside the dialog applies, as Ok (floatDialog's `outside` above, RF26); Cancel, × and Esc discard; invalid
+         inputs keep it open with their message */
+      if(t) { tab = t.dataset.tab; paint() }
       else if(e.target.closest('.idlg-x')) close(false);
       else if(a && a.dataset.act === 'ok') close(true);
       else if(a && a.dataset.act === 'cancel') close(false);
@@ -2342,7 +2363,7 @@ export function initIndicators(ctx: Ctx) {
       }
     };
     document.addEventListener('keydown', onKey, true);
-    openFor = inst; back.hidden = false; paint(); paintMeaning();
+    openFor = inst; closeOpen = close; back.hidden = false; paint(); paintMeaning();
     /* EXEC-FL-UPDATE: box A's first broker choice is a first field too (the scope's pill above it stays in view) */
     ([...body.querySelectorAll('input:not([type=checkbox]),select,.fl-btn,.btp-seg button.on,.btp-add')].find((x: any) => x.offsetParent) as any || back.querySelector('.idlg-btn.pri')).focus();
   }
@@ -2355,7 +2376,7 @@ export function initIndicators(ctx: Ctx) {
   /* undo / redo: an indicator comes back with the same inputs, style and visibility */
   /* every step names its indicator by a history id that a revived indicator keeps (front-end audit I3: a step holding the
      object lost it after remove + undo, and a redo then added a second copy) */
-  const snapOf = inst => JSON.parse(JSON.stringify({ def:inst.def.id, params:inst.params, style:inst.style, on:inst.on, base:inst.base, hid:inst.hid, at:list.indexOf(inst), ...(inst.fold ? { fold:true } : {}), ...(inst.pid ? { pid:inst.pid } : {}) }));
+  const snapOf = inst => JSON.parse(JSON.stringify({ def:inst.def.id, params:inst.params, style:inst.style, on:inst.on, base:inst.base, hid:inst.hid, at:list.indexOf(inst), ...(inst.fold ? { fold:true } : {}), ...(inst.pid ? { pid:inst.pid } : {}), ...(inst.iid ? { iid:inst.iid } : {}) }));
   /* QA round 3 (agent 4 L4): an indicator brought back by Undo returns to its place: in the list, its legend row, its pane */
   const placeAt = (inst, at) => {
     const i = list.indexOf(inst); if(typeof at !== 'number' || at < 0 || at >= i) return;
@@ -2402,13 +2423,26 @@ export function initIndicators(ctx: Ctx) {
      legend's Remove, its pane's ×, the chart menu's "Remove N indicators"): when its pane holds lines with alerts, as
      removing such a drawing asks (ALERTS_MOCKUP box 9): its drawings go with it and the server deletes their alerts (Undo
      brings the lines back, not the alerts). The answer: whether to go on. */
+  /* EXEC-ALERT-LAYOUTS L1: an alert that reads the indicator itself (a condition naming its iid, every ticker's) is asked about
+     with those on its pane's lines and deleted with it, as a drawing's alert goes with the drawing */
   async function okToRemove(insts: any[]): Promise<boolean> {
     const n = insts.reduce((a, i) => a + (i.pid ? Ind.alertsOnPane?.(i.pid) ?? 0 : 0), 0);
-    if(!n) return true;
+    const own = await (Ind.alertsOfIndicators?.(insts.map(i => i.iid).filter(Boolean)) ?? Promise.resolve([] as { id: string; ticker: string }[]));
+    if(!n && !own.length) return true;
     const one = insts.length === 1, what = one ? insts[0].def.title(insts[0].params) : `these ${insts.length} indicators`;
-    return confirmBox(`The lines on ${what} are used in ${n === 1 ? 'an alert' : `${n} alerts`}. Remove ${one ? 'it' : 'them'} anyway?`, 'Remove', true,
-      `Removing ${one ? 'the indicator' : 'them'} removes the lines drawn on ${one ? 'its pane' : 'their panes'} and deletes their ${n === 1 ? 'alert' : `${n} alerts`} too.`);
+    const tickers = [...new Set(own.map(a => a.ticker))], m = n + own.length;
+    const where = tickers.length ? ` (${tickers.slice(0, 4).join(', ')}${tickers.length > 4 ? ` and ${tickers.length - 4} more` : ''})` : '';
+    const head = n && !own.length ? `The lines on ${what} are used in ${n === 1 ? 'an alert' : `${n} alerts`}.`
+      : `${one ? 'This indicator' : 'These indicators'}${n ? ' and the lines on ' + (one ? 'its pane' : 'their panes') : ''} ${one && !n ? 'is' : 'are'} used in ${m === 1 ? 'an alert' : `${m} alerts`}${where}.`;
+    const ok = await confirmBox(`${head} Remove ${one ? 'it' : 'them'} anyway?`, 'Remove', true,
+      `Removing ${one ? 'the indicator' : 'them'} deletes ${m === 1 ? 'that alert' : `those ${m} alerts`} too${n ? `, with the lines drawn on ${one ? 'its pane' : 'their panes'}` : ''}.`);
+    if(ok && own.length) pendingAlertDrops.push(...own.map(a => a.id));
+    return ok;
   }
+  /* the alerts of the indicators the person agreed to remove, deleted once they are gone (Undo brings the indicator back, not
+     its alerts, as for a drawing) */
+  const pendingAlertDrops: string[] = [];
+  const dropAlerts = () => { if(!pendingAlertDrops.length) return false; Ind.deleteAlerts?.(pendingAlertDrops.splice(0)); return true };
   Ind.okToRemoveAll = () => okToRemove(list);
   async function userRemove(inst) {
     const n = inst.pid ? Ind.alertsOnPane?.(inst.pid) ?? 0 : 0;
@@ -2417,7 +2451,7 @@ export function initIndicators(ctx: Ctx) {
     if(inst.pid) ctx.paneDraw?.forget(inst);                 // EXEC-DRAW-PANES 2A: its drawings go with it; Undo brings them back
     remove(inst);
     Hist.push({ undo:() => revive(snap), redo:() => dropForget(snap.hid) });
-    if(n) Ind.alertsChanged?.();
+    if(!dropAlerts() && n) Ind.alertsChanged?.();
   }
   Ind.add = id => userAdd(id);
   /* EXEC-IND-PRESETS (user 2026-11-06: "men-save indikator beserta dengan filternya"): an indicator from a preset comes with
@@ -2440,10 +2474,27 @@ export function initIndicators(ctx: Ctx) {
     const outs = ((i.outs || i.def.reg?.outs || []) as any[]).filter(o => o && o.k && !o.hidden);
     /* ERRORS M844: the indicator (uid, its title without an output's extras) and the pane it is drawn in (pid, a sub pane's
        drawings are its set pane_<pid>, ERRORS M845), so the dialog chooses the indicator, then its output */
+    /* EXEC-ALERT-LAYOUTS L1: the indicator's id (made now when it has none; saved with the next save, at the latest when an
+       alert names it: Ind.keepIds) and its title under other settings (an alert's default name follows the new title) */
+    i.iid ||= newPaneId();
     return outs.map(o => ({ key:`${list.indexOf(i)}:${o.k}`, output:o.k, label:o.label || o.k, title:i.def.title(i.params, (k: string) => k === o.k),
-      base:i.def.title(i.params), uid:i.uid, pid:i.pid || null,
+      base:i.def.title(i.params), uid:i.uid, pid:i.pid || null, iid:i.iid as string,
+      titleOf:(p: Record<string, unknown>) => { try { return i.def.title({ ...i.params, ...p }) } catch { return '' } },
       reg:i.def.flow ? null : i.def.reg, flowId:i.def.flow ? i.def.id : null, params:{ ...i.params } }));
   });
+  /** L1: the ids made for alerts kept with the chart's indicators (an alert names one) */
+  Ind.keepIds = () => save();
+  /* EXEC-ALERT-LAYOUTS L4: an indicator alert clicked in the Alerts panel: its indicator's legend row shown (the legend opened
+     when its names are hidden, the row scrolled into view) and marked for a moment */
+  Ind.revealIndicator = (iid: string) => {
+    const inst = list.find(i => i.iid === iid);
+    if(!inst?.row) return false;
+    const row = inst.row as HTMLElement;
+    if(lgHidden()) setLg(false, false);                      // the names shown for this look (the kept choice unchanged)
+    try { row.scrollIntoView({ block:'nearest', inline:'nearest' }) } catch(e) { /* no layout */ }
+    row.classList.add('ind-flash'); clearTimeout(inst.flashT); inst.flashT = setTimeout(() => row.classList.remove('ind-flash'), 2400);
+    return true;
+  };
   const askPreset = inst => {
     const m = inst.def.validate ? inst.def.validate(inst.params) : '';
     if(m) return m;
@@ -2488,7 +2539,7 @@ export function initIndicators(ctx: Ctx) {
     list.forEach(i => { if(i.pid) ctx.paneDraw?.forget(i) });
     [...list].forEach(remove);
     Hist.push({ undo:() => snaps.forEach(revive), redo:() => snaps.forEach(s => dropForget(s.hid)) });
-    if(alerted) Ind.alertsChanged?.();                       // ERRORS I2-01: the rail and the marks read the list again
+    if(!dropAlerts() && alerted) Ind.alertsChanged?.();      // ERRORS I2-01: the rail and the marks read the list again
   };
 
   /* saved lists from before the registry used 'ma' / 'ema' (one MA indicator with a type switch): migrated by their shape,
@@ -2539,6 +2590,7 @@ export function initIndicators(ctx: Ctx) {
   save();
   /* ERRORS M754: the pane kept maximised gets the whole chart again; one this life no longer has is forgotten */
   { const by = ownerOfKey(store.get(MAX_KEY)), k = by === null ? null : by === 'price' ? 0 : paneOfInst(by)?.paneIndex() ?? null;
+    maxMine = mineFrom((store.get(MAX_KEY) || '').split('|')[1] || '');
     if(k !== null && (k === 0 || by !== 'price')) setMax(k, by); else store.remove(MAX_KEY) }
   const Indicators = {
     defs: DEFS,

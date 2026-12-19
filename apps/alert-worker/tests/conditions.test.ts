@@ -250,3 +250,22 @@ test('r2 P-01: a gap over a Flow line reads the day\'s price against the last pu
   const plain = value(calc(false), { kind: 'transform', fn: 'gap', of: line, args: { unit: 'price', base: 'close' } });
   for (let i = 0; i <= end; i++) if (typeof raw[i] === 'number') assert.equal(gapPrice[i], plain[i], `bar ${i}`);
 });
+
+/* EXEC-ALERT-LAYOUTS L7 (ERRORS M908 A-01, the user's "Ok" to the plan 2026-12-19): VWAP with its default anchor Session, as
+   the chart opens it, was refused (the Screener's narrowing, P17 a, read by the worker); an alert reads one stock, so it
+   takes every option the chart computes, and reads the same VWAP as the chart. The Screener keeps its narrowing. */
+test('L7: an alert on VWAP at anchor Session is accepted and reads the chart\'s VWAP', async () => {
+  const vwap = { kind: 'indicator', indicator: 'I43', output: 'vwap', params: {} };
+  const cond = checkConditions([{ kind: 'test', test: { kind: 'state', lhs: close, op: 'gt', rhs: vwap } }]).conditions[0];
+  assert.equal(((cond as { test: { rhs: { params: { anchor: string } } } }).test.rhs.params.anchor), 'Session');
+  const r = readCondition(calcOf(), cond, 'c', { prev: {} });
+  const want = F.vwap({ O: B.O, H: B.H, L: B.L, C: B.C, V: B.V, T: B.T } as never, { anchor: 'Session', source: 'hlc3', bands_mode: 'StdDev', band_1_multiplier: 1 }).vwap as (number | null)[];
+  const got = Array.from(r.target as ArrayLike<number | null>);
+  let same = 0;
+  for (let i = 0; i < n; i++) if (typeof want[i] === 'number') { assert.ok(Math.abs((got[i] as number) - (want[i] as number)) < 1e-9, `bar ${i}`); same++ }
+  assert.ok(same > 400);
+  // the Screener's own narrowing stays: its binding (no oneStock) still refuses Session
+  const { bindCondition } = await import('../../edge-bff/screener/src/core/condition.ts');
+  const { METRICS_CATALOG } = await import('../../edge-bff/screener/src/core/catalog.ts');
+  assert.throws(() => bindCondition({ id: 's', enabled: true, test: { kind: 'state', lhs: close, op: 'gt', rhs: vwap } } as never, 's', { capBudgetMs: 4500, withinMax: 130, catalog: METRICS_CATALOG } as never), /not offered/);
+});

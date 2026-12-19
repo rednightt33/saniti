@@ -4,6 +4,7 @@
    are remembered per window (`ml.win.<id>`). */
 import { store } from '../app/context';
 import { onEveryDispose } from '../app/life';
+import { markFloating } from './aside';
 
 export interface WinTool { act: string; label: string; icon: string }
 export interface WinOptions {
@@ -37,7 +38,7 @@ let order: string[] = [];                               // back to front
    tooltips, dialogs, the phone's panel drawer) stay above it. */
 let dim: HTMLElement | null = null;
 const dimPage = (on: boolean) => {
-  if (on && !dim) { dim = document.createElement('div'); dim.className = 'fw-dim'; dim.setAttribute('aria-hidden', 'true'); document.body.appendChild(dim) }
+  if (on && !dim) { dim = document.createElement('div'); dim.className = 'fw-dim'; dim.setAttribute('aria-hidden', 'true'); markFloating(dim); document.body.appendChild(dim) }
   else if (!on && dim) { dim.remove(); dim = null }
 };
 onEveryDispose(() => { open.clear(); order = []; dim = null });     // EXEC-TERMINAL-SESSION-TOGGLE: the windows (and the dim) went with the page
@@ -88,6 +89,7 @@ export function openWin(o: WinOptions): Win {
   let box = clampBox({ x:saved.x ?? o.x, y:saved.y ?? o.y, w:saved.w ?? o.w, h:saved.h ?? o.h }, innerWidth, innerHeight, minW, minH);
   const el = document.createElement('section');
   el.className = 'fw'; el.dataset.win = o.id; el.setAttribute('role', 'region'); el.setAttribute('aria-label', o.title + ' window');
+  markFloating(el);                                                 // RF35 (ui/aside.ts): a pick on the chart steps it aside
   el.innerHTML = `<header class="fw-head"><strong>${o.title}</strong><span class="fw-sub"></span><span class="fw-tools">${headButtons(o)}</span></header>
     <div class="fw-body"></div><div class="fw-grip" aria-hidden="true"></div>`;
   dimPage(true);                                                    // R6: under the window (its z-index is below every window's)

@@ -66,5 +66,7 @@ html.ml-cell #statsPanel,html.ml-cell #brokerPanel,html.ml-cell #flowPanel,html.
 html.ml-cell header.tvbar{visibility:hidden!important;position:fixed!important;left:var(--tb-x,0)!important;top:var(--tb-y,0)!important;width:var(--tb-w,1080px)!important;height:var(--tb-h,46px)!important;z-index:1}
 html.ml-cell .shell,html.ml-cell .workspace,html.ml-cell .main-col{background:transparent!important;border:0!important;box-shadow:none!important}
 html.ml-cell .chart-wrap{position:fixed!important;left:var(--mc-x,0)!important;top:var(--mc-y,0)!important;width:var(--mc-w,600px)!important;height:var(--mc-h,400px)!important;z-index:5;background:var(--surface,#fff);clip-path:inset(0 0 0 var(--mc-dw,41px))}
-html.ml-cell .chart-wrap #chart{inset:0!important}
+/* ERRORS M1008: every chart of the grid keeps the gap at its top (RF39 --chart-top, terminal.css: the top price label never touches
+   the line above it, the toolbar's or a divider), as chart 1 does */
+html.ml-cell .chart-wrap #chart{inset:0!important;top:var(--chart-top,0px)!important}
 html.ml-cell .chart-wrap>.tf-notes,html.ml-cell .chart-wrap>.tf-note{display:none!important}

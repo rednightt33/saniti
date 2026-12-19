@@ -226,11 +226,6 @@ body.bx .condlist{grid-template-columns:repeat(2,minmax(0,1fr));align-items:star
 .ews-h{padding:14px 18px;gap:12px}
 .ews-t b{font-size:15px;font-weight:600;line-height:1.3}
 .ews-t span{font-size:11.5px;color:var(--text-3)}
-.ws-tabs{background:var(--sel);border-radius:8px;padding:2px;gap:2px}
-.ws-tabs button{height:28px;padding:0 10px;border-radius:6px;font-size:12.5px;font-weight:500;color:var(--text-2)}
-.ws-tabs button:hover{color:var(--text)}
-.ws-tabs button.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 1px 2px #00000014,0 0 0 1px var(--border-2)}
-.ws-tabs button span{font-size:10.5px;font-weight:700;min-width:18px;height:18px;padding:0 5px;display:inline-grid;place-items:center}
 .ews-rule{font-size:12.5px;padding:4px 8px;border-radius:8px;gap:6px}
 .ews-rule .inp,.ews-rule .sel{height:28px;font-size:12.5px}
 .ews-stats{font-size:11.5px;gap:14px}
@@ -334,6 +329,9 @@ body.bx .condlist{grid-template-columns:repeat(2,minmax(0,1fr));align-items:star
 #cw #cwSide .n{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--sel);font-size:10.5px;font-weight:700;color:var(--text-2)}
 #cw #cwSide button.on{background:var(--surface);box-shadow:0 1px 2px #00000014,0 0 0 1px var(--border-2);font-weight:600}
 #cw #cwSide button.on .n{background:var(--text);color:var(--surface)}
+/* ERRORS M980: in the dark theme the selected side fills with the ink (the design system's dark rule), so its count turns the
+   other way round, a dark disc with a light number, as the light theme draws it on the white button */
+:root:is(.dark,[data-theme="dark"]) #cw #cwSide button.on .n{background:var(--surface);color:var(--text)}
 #cw .ib{width:28px;height:28px;padding:0;border:0;background:none;border-radius:6px;display:inline-grid;place-items:center;color:var(--text-3);box-shadow:none}
 #cw .ib:hover:not(:disabled){background:var(--hover);color:var(--text);box-shadow:none}
 #cw .ib .ico{width:15px;height:15px}
@@ -575,10 +573,10 @@ body.bx .condlist{grid-template-columns:repeat(2,minmax(0,1fr));align-items:star
   color-scheme:light;
 }
 :root.dark,:root[data-theme="dark"],:root[data-theme=dark]{
-  --bg:#0a0a0a; --surface:#111111; --surface-2:#161616; --hover:#1c1c1c; --sel:#232323;
-  --border:#262626; --border-2:#333333;
-  --text:#ededed; --text-2:#b4b4b4; --text-3:#8a8a8a;
-  --green:#3ecf8e; --green-bg:rgba(62,207,142,.12); --red:#ff6369; --red-bg:rgba(255,99,105,.12);
+  --bg:#141414; --surface:#212121; --surface-2:#282828; --hover:#2f2f2f; --sel:#363636;
+  --border:#3f3f3f; --border-2:#4b4b4b;
+  --text:#f0f0f0; --text-2:#c8c8c8; --text-3:#a0a0a0;
+  --green:#45d497; --green-bg:rgba(69,212,151,.12); --red:#ff6b70; --red-bg:rgba(255,107,112,.12);
   --blue:#52a8ff; --blue-bg:rgba(82,168,255,.12); --amber:#f5b041; --amber-bg:rgba(245,176,65,.14);
   --green-tag:var(--green); --red-tag:var(--red); --blue-tag:var(--blue); --amber-tag:var(--amber);
   --violet:#bf7af0; --navy:#7d9bff;
@@ -1016,5 +1014,5 @@ html,body{font:var(--fw-regular) var(--fs-base)/var(--lh-base) var(--sans);font-
    shared rule, so they take the same fill by the line after it ===== */
 :root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]),
 :root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]):hover{
-  background:var(--text);color:var(--surface);box-shadow:none}
+  background:var(--text) !important;color:var(--surface) !important;box-shadow:none !important}
 :root:is(.dark,[data-theme="dark"]) :is(#modeSeg,.exseg) button.on{background:var(--text);color:var(--surface);box-shadow:none}

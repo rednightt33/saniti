@@ -8,6 +8,7 @@
    the previous ticker's candles. */
 import { CandlestickSeries, ColorType, createChart, createSeriesMarkers, LineSeries, type IChartApi, type ISeriesApi, type ISeriesMarkersPluginApi, type SeriesMarker, type Time } from 'lightweight-charts';
 import { legendHtml, wireLegend } from '../../shared/legend.ts';
+import { wholeLabels } from '../../shared/lw-axis.ts';
 import type { PerfPeriod, PreviewResponse } from './core/contract.ts';
 import { PERF_PERIODS } from './core/contract.ts';
 import { capText, compact, esc, fmtValue, pts, sectorTag, timeText } from './format.ts';
@@ -260,8 +261,8 @@ export const candleOverlays = (ov: PreviewResponse['overlays']) => ov.filter(o =
 function drawChart(a: PreviewResponse) {
   const el = document.getElementById('dChart'); if (!el) return;
   const css = (v: string) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-  chart = createChart(el, { autoSize:true, localization:{ locale:'en-US' }, layout:{ background:{ type:ColorType.Solid, color:css('--surface') }, textColor:css('--text-3'), fontFamily:'Inter, sans-serif', fontSize:11, attributionLogo:false },
-    grid:{ vertLines:{ visible:false }, horzLines:{ visible:false } }, rightPriceScale:{ borderColor:css('--border') }, timeScale:{ borderColor:css('--border') }, handleScroll:false, handleScale:false });
+  chart = createChart(el, wholeLabels({ autoSize:true, localization:{ locale:'en-US' }, layout:{ background:{ type:ColorType.Solid, color:css('--surface') }, textColor:css('--text-3'), fontFamily:'Inter, sans-serif', fontSize:11, attributionLogo:false },
+    grid:{ vertLines:{ visible:false }, horzLines:{ visible:false } }, rightPriceScale:{ borderColor:css('--border') }, timeScale:{ borderColor:css('--border') }, handleScroll:false, handleScale:false }));
   const N = a.bars.d.length, from = Math.max(0, N - CHART_BARS), days = a.bars.d.slice(from);
   // an intraday preview's axis shows the exchange's hours (shared/bar-time.ts chartTime)
   if (a.timeframe && a.timeframe !== 'daily') chart.applyOptions({ timeScale:{ timeVisible:true, secondsVisible:false } });

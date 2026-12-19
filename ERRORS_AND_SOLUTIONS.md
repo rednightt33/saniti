@@ -9032,7 +9032,7 @@ in its staleness check.
 - **Root cause (verified):** `shared/alert-geometry.ts` stepped future points by weekdays for every timeframe and sampled the running day's times; `engine.ts` took candidates oldest first up to the cap; the legend's offer read the registry without the output kinds; the follow-up of a pane's settings re-armed on any moved field; `conditions.ts` refused before its daily test; `alert-output-kinds.json` listed I09, I12 and I54's codes as `direction`.
 - **General class:** a rule fixed on the path observed and not on the others the same mechanism reaches (KS-24).
 - **Solution:** `periodOf` places weekly and monthly future points by period; real hits first and log-only ones fill the rest (a once alert gets one log-only and its first real hit); `hasAlertKind` decides the offer; a stopped alert re-arms only when its timeframe, trigger or expiry moved; the daily test before the refusal; I09, I12 and I54 `value`, I68 `none` (the merge with `main` of 2026-12-18 met ERRORS M852 (4), which marked I68's breakouts `event` so that every output has a kind; the worker's registry does not hold I68 (M840: Terminal-only), so the dialog would offer an alert the worker refuses at Create; `tests/dialog-contract.test.ts` fails on `event`, and `none` is also a kind, so both tests pass; I68 becomes alertable when the worker reads it); `weekdayTimes` per weekday without the running day. E2-07 is the user's decision (UD348: should a position alert stop at its drawn right edge?).
-- **Status:** E2-01 to E2-06 and E2-08 fixed in `0d78c6e2`, on the beta since `4de55dc4`; tested by its author only (the worker's tests, the geometry tests). E2-07 open (UD348).
+- **Status:** E2-01 to E2-06 and E2-08 fixed in `0d78c6e2`, on the beta since `4de55dc4`; tested by its author only (the worker's tests, the geometry tests). E2-07: the user's UD348 C built in `9f841541` (a position's alert reads up to the box's right edge), on the beta since `202b1ace`; tested by its author only.
 - **Lesson:** a re-check reads the mechanism on every path; the rest of a partly fixed item is a finding of its own.
 
 ### M915 — Alert delivery after the fixes of M901, M902 and M909 (found 2026-12-18 by the re-check agents_20261218-alerts-r1, D2-01 to D2-11; fixed in `a2f87a81` except D2-02's reader of the health, on the beta since `4de55dc4` (2026-12-18, M4); tested by its author only)
@@ -9144,13 +9144,19 @@ in its staleness check.
 - **Status:** fixed in `9aa68870` and `4ac16866`, on the beta since `4de55dc4`; tested by its author only (`page_check.mjs` at four widths and dark, `tests/test_alerts.py` the Log's days, paging and CSV, the page's vitest).
 - **Lesson:** a page's counts and periods come from where the limits are counted.
 
-### M908 — Outputs the alert dialog offered that no alert could be made on (found 2026-12-17 by check round agents_20261217-alerts, T-05, T-06, A-01; T-06 fixed in `9aa68870` and T-05 in `3cabddab`, on the beta since `4de55dc4` (2026-12-18, M4); A-01 open; tested by their author only)
+### M908 — Outputs the alert dialog offered that no alert could be made on (found 2026-12-17 by check round agents_20261217-alerts, T-05, T-06, A-01; T-06 fixed in `9aa68870` and T-05 in `3cabddab`, on the beta since `4de55dc4` (2026-12-18, M4); A-01 fixed in `9d359818` (EXEC-ALERT-LAYOUTS L7, 2026-12-19), on the beta since `3920f48d` (2026-12-19, with the alert-worker upload); tested by their author only)
 
 - **Symptom:** checker T: eight category outputs (I09, I12, I54 direction, I58 color_index, I59 positive, I63 wt1_color, wt2_color) were offered with empty From/To lists (T-05); I68 Chart Patterns shipped with no alert kind and its guard test was red (T-06). The main agent's guard test (A-01): VWAP with its registry default anchor Session, as the chart opens it, is refused by the worker ("use one of Week, Month, Quarter, Year").
 - **Root cause (verified):** T-05: their kind was category but the registry lists no categories for them; T-06: a new lab indicator the worker does not compute (I68) entered the registry without a kind; A-01: the worker binds through the Screener's parameter narrowing (`screener/src/core/registry.ts` resolveScreenerParams), which offers VWAP's anchors without Session.
 - **General class:** the dialog's offer and the worker's acceptance kept apart (KS-24, KS-22).
 - **Solution:** I68's outputs are none (the worker does not run the pattern engine); the eight listless codes are a state (two values) or a value (more); `apps/alert-worker/tests/dialog-contract.test.ts` holds every output the dialog offers to the worker's check, derived from the kinds file, with the open gap A-01 named until fixed.
-- **Status:** T-05 and T-06 fixed, tested by their author only; A-01 open: the fix is a change of the Screener's shared narrowing for a one-stock reading (the Backtest and the Screener read it too, the look-ahead gate); EXEC open parts, trigger: the next alerts engine round, before alerts reach the live site.
+- **Status:** T-05 and T-06 fixed, tested by their author only; A-01 fixed on the branch (EXEC-ALERT-LAYOUTS L7, the user's
+  "Ok" to the plan and "Go gelombang 1", 2026-12-19; on the beta since `3920f48d`): a one-stock reading (`ParamOptions.oneStock`, `GrammarLimits.oneStock`,
+  set only by alert-worker) skips the Screener's narrowing of the choices (P17 a) and takes the registry's own, the ones the
+  chart computes; `seriesOfRef` passes it to `resolveSeries`, so the worker computes VWAP Session as the chart does
+  (`apps/alert-worker/tests/conditions.test.ts` "L7": accepted and equal to `F.vwap`; the Screener's binding still refuses
+  it); `dialog-contract.test.ts` `KNOWN` emptied. The Screener and the Backtest pass no `oneStock` and read as before (the
+  look-ahead gate 47 of 47, the Screener core suite, the Backtest tripwire re-recorded); tested by its author only.
 - **Lesson:** derive what a dialog offers from what its reader accepts, and test the two together.
 
 ### M909 — Alert emails on the beta, and two rules of sending the person decides (found 2026-12-17 by check round agents_20261217-alerts, D-02, D-05, D-09; D-05 and D-09 fixed by the user's decisions UD346 B and UD347 C in `8bcc161f`, on the beta since `4de55dc4` (2026-12-18, M4), tested by its author only; D-02 open: to verify on the beta)
@@ -9887,6 +9893,262 @@ in its staleness check.
   its author only. The Screener test: a timing flake, not a defect of this work: the rerun of the failed jobs (run `50353804472`, attempt 2) passed the edge-bff job whole (job `155370925050`); edge-bff-pages failed again on the formatter alone (job `155370925706`, 1 of 1880), as `main` does not hold `51dc1a3a` yet.
 - **Lesson:** a page's new figure takes the page's shared formatter, whatever its size.
 
+### M994 — CI red on `main` `265964f6` (Backtest look-ahead gate, backtest-worker job, one of the commit's two runs): the timeout test's next job ran under the same 1-second limit on a slow runner (found 2026-12-19 in the CI read at the end of the UD467 deploy, run `50455549100`; not this work's code; the user's UD469 A "perlebar margin", fixed in `b9e097b9`, on the beta since `3920f48d` (2026-12-19, the commit of `main` the backtest-worker upload came from); tested by its author only)
+
+- **Symptom:** `apps/backtest-worker/tests/server.test.ts` "a job over BACKTEST_TIMEOUT_SECONDS ends FAILED TIMEOUT, its
+  thread is stopped, and the next job runs" (line 583): the next job ended `FAILED` where `FINISHED` was expected; 327 of 328
+  passed. The same commit's other run of the gate (`50455546756`) passed it whole; it passes locally 3 of 3. The commits of
+  this deploy change no file of `apps/backtest-worker`. The red of `0bc3c7ab` (Record statuses: ERRORS M953's heading
+  named a commit the beta ran only once the deploy ended) is the records' order, mended by `265964f6`; its other runs were
+  cancelled by that push.
+- **Root cause (verified in the test):** the test starts the app with `BACKTEST_TIMEOUT_SECONDS=1` for the job it makes time
+  out, and the job it then runs to show the thread was freed works under that same 1-second limit: on a runner slow enough
+  that BBCA's default job takes over a second, it times out too.
+- **General class:** a test whose limit is the size of the work it measures (KS-29).
+- **Solution:** the user's UD469 (2026-12-19): "A, perlebar margin". The test runs under a 3 s limit (was 1 s), the
+  timed-out job's download 3.5 s and its deadline bound 3,450 ms, so the next job has three times the room; the Backtest
+  tripwire's worker record names the change (`scripts/screener/backtest_worker_baseline.json`, EXEC-TERMINAL-ALERTS);
+  `engine_version` unchanged (`9d5143a0`: no source file changed).
+- **Numbered:** M958, then M962, until the merges of `main` `158b782f` and `f9293d88` (2026-12-19), where other sessions' entries took them.
+- **Status:** fixed in `b9e097b9`, in `main` since `3920f48d` (2026-12-19; CI reads it on that push); tested by its author only (the
+  test 3 of 3 alone and 4 of 4 run at once; the server suite 29 of 30, the one failure the heap-limit test that fails in the
+  session's container without this change too).
+- **Lesson:** a test that proves a limit stops work runs the work after it with room to spare.
+
+### M995 — A drawing that already has an alert offers "Add alert" again on right-click (and on Alt+A), not its alert to edit (found 2026-12-19 by the user, a picture of the ANTM horizontal ray with its alarm mark: "kalau di drawing/ apapun itu sudah ada alert, maka klik kanan harusnya merubah jadi edit alert, bukan add alert lagi"; fixed in `9d359818` (EXEC-ALERT-LAYOUTS L2, gelombang 1, the user's "Go gelombang 1" 2026-12-19), on the beta since `3920f48d` (2026-12-19); tested by its author only)
+
+- **Symptom:** right-click on a horizontal ray that holds an alert shows "Add alert on horizontal ray… Alt + A", which opens
+  a new alert's dialog; Alt+A with the ray chosen does the same.
+- **Root cause (verified in the code):** the chart menu writes the item whatever the drawing holds
+  (`apps/edge-bff/terminal/src/app/drawings.ts:804`, `ctx.alerts.open(undefined, target)`), and Alt+A with one drawing
+  chosen opens a new alert too (`terminal/src/app/alerts.ts:92`); the alerts module knows a drawing's alerts
+  (`byDrawing()`) and has `edit(a)`, which only the alarm mark on the chart and the right panel use.
+- **General class:** an entry point that opens a new item where one exists, its siblings opening the existing one (KS-24).
+- **Solution:** every way into a drawing's alert (the chart menu, Alt+A on a chosen drawing) opens its alert to edit when it
+  has one ("Edit alert on horizontal ray…"), a new one only when it has none; with two or more alerts on one drawing, the
+  newest, the others in the right panel. One lookup, `alertOfDrawing()` (`terminal/src/app/alerts.ts`), reads the drawing's
+  alerts with the same layout rule as its alarm mark (`alertsByShownDrawing`, `drawingScope.reads`), so an alert on the same
+  drawing id in another layout is not offered; the surface's `alertOf()` names the menu item and `openFor()` opens it
+  (EXEC-ALERT-LAYOUTS L2; `terminal/tests/alertChoices.test.ts` "M995").
+- **Numbered:** M963 until the merge of `main` `f9293d88` (2026-12-19), where another session's entry took M963.
+- **Status:** fixed, on the beta since `3920f48d` (2026-12-19); tested by its author only (the Terminal's typecheck and
+  its vitest, 26 of 26 in the two files).
+- **Lesson:** an action on a thing that may already exist asks first whether it does, on every path to it.
+
+### M996 — An alert's worker state not saved after it was edited soon after its first reading (found 2026-12-19 by the main agent reading the beta for the user's ANTM question; the mechanism suspected, the check named; fixed in `9d359818` (EXEC-ALERT-LAYOUTS L3, gelombang 1), on the beta since `3920f48d` (2026-12-19, with the alert-worker upload); tested by its author only)
+
+- **Symptom:** the beta's only alert (ANTM 1D, close above a horizontal ray, made 08:41 UTC, edited 08:44 UTC) still held
+  the state `{}` at 08:50 and 08:53 UTC, while the alert worker read ANTM on every cycle (its log: the ANTM files read at
+  08:42, 08:43, 08:48) and reports no unreadable alert. The firing itself does not depend on it (the worker reads with the
+  state it holds); after a worker restart the alert would start again from its first reading.
+- **Root cause (suspected):** the worker hands a state once, when it changes (`sites.ts record`); edge-bff skips a state
+  whose alert was edited after the exchange began (`alerts.py save_states` `since`, check round r2 E-04), so a state handed
+  in the exchange an edit overlapped is dropped, and an edit that leaves the definition as it was (a name, a message, the
+  notices) makes the worker keep that state and never hand it again. The worker hands the state after an edit in a
+  reproduction (`antm_repro`), and edge-bff's loop saves a state handed after an edit (a loop simulation): the gap is the
+  dropped hand-over. Check that confirms it: make an alert on the beta, wait a minute without editing it, read its state
+  (expected saved); then edit only its name within the next exchange and read it again (expected `{}` kept).
+- **General class:** a value sent once and skipped on the receiving side with no way to send it again (KS-22).
+- **Solution:** the feed carries each alert's revision (`alerts.py feed`); the worker holds it (`sites.ts HeldAlert.rev`)
+  and hands each state with the revision it holds (`revs` in the exchange's answer); edge-bff saves a state only onto that
+  revision (`save_states`, `revision=%s`), and the worker hands its state again when a feed brings a new revision of the same
+  definition (an edit of the name, the message or the notices), so the state dropped for an overlapping edit is sent again
+  under the new revision. A worker that sends no `revs` keeps the `since` guard (both sides deploy apart). A firing's own
+  state keeps the `since` guard in `apply`; the re-hand covers it too (the held state includes the firing). The base of the
+  feed by revision of L5 (EXEC-ALERT-LAYOUTS L3; tests: `apps/alert-worker/tests/loop.test.ts` "L3",
+  `apps/edge-bff/tests/test_alerts.py::test_l3_a_state_is_saved_onto_the_revision_it_was_read_under`).
+- **Numbered:** M964 until the merge of `main` `f9293d88` (2026-12-19), where another session's entry took M964.
+- **Status:** fixed, on the beta since `3920f48d` (2026-12-19, alert-worker `9cfab84c`): the beta's ANTM alert, whose state
+  held `{}`, has its state saved since the first exchange after the upload (11:11 UTC; revision 3). The suspected cause not
+  confirmed on the beta (the check above was not run: the fix removes the path either way); tested by its author only (the alert-worker suite 72 of 72,
+  edge-bff `test_alerts.py` and `test_alerts_page.py` 38 of 38).
+- **Lesson:** a guard that drops a message needs the sender to send it again.
+
+### M997 — CI red on `main` `3920f48d` (Backtest look-ahead gate, screener-worker job): a document's line pointer into the Screener registry moved by EXEC-ALERT-LAYOUTS L7 (found 2026-12-19 in the CI read at the end of the gelombang 1 deploy, run `50479362868`; fixed by the records commit that follows `10c8a6d5` in `main`, a document only, from which no service deploys; tested by its author only)
+
+- **Symptom:** `apps/screener-worker/tests/onboarding_pointers.test.ts` "every line pointer of SCREENER_ONBOARDING.md names
+  one file, existing lines, and the symbol written next to it": `SCREENER_ONBOARDING.md:456`
+  `apps/edge-bff/screener/src/core/registry.ts:435` `startParams` is on line 438. Every other job of the gate passed
+  (alert-worker, backtest-worker, pattern-worker, chartpatterns, the Screener and Backtest pages). The deployed code is
+  not affected: a document's pointer only.
+- **Root cause (verified in the diff):** `9d359818` added three lines above `startParams` in `registry.ts` (`ParamOptions.oneStock`
+  and the skip of the narrowing), and the commit did not run the pointer check that guards `SCREENER_ONBOARDING.md`
+  (it lives in the screener-worker suite, which the targeted tests of the change left out: the Screener core and the
+  Backtest gate suites were run).
+- **General class:** a document that cites a file by line, kept by a check in another service's suite that the targeted
+  tests of a change to that file do not include (KS-30, KS-29).
+- **Solution:** the pointer reads `registry.ts:438`; the check passes (2 of 2). For the class: a change to a file that a
+  document cites by line (`SCREENER_ONBOARDING.md` points into the Screener core, the Backtest core and the workers) runs
+  `apps/screener-worker/tests/onboarding_pointers.test.ts` with its targeted tests. A scan of every Markdown file for line
+  pointers into the nine files of `9d359818` whose line changed found no other live one (the others name another
+  `engine.ts`, the Backtest's or the Screener's, or are dated check records).
+- **Status:** fixed by the records commit that follows `10c8a6d5` in `main` (no service deploys from it); its CI run read at
+  the end of the work; tested by its author only.
+- **Lesson:** a targeted test run of a shared file includes the checks of the documents that cite it by line.
+
+### M1000 — The alerts browser check's step "Alt+A on the chosen line opens its alert" red since the M995 fix: the check not updated, nor run with the fix (found 2026-12-19 by the main agent running `rail_check.mjs` for EXEC-ALERT-LAYOUTS gelombang 2; fixed in `4efefa6c` (EXEC-ALERT-LAYOUTS gelombang 2), on the beta since `2649005c` (2026-12-19, edge-bff `4c990f36`); tested by its author only)
+
+- **Symptom:** `verification/terminal_api/alerts/rail_check.mjs` "UD349 A: Alt+A with the line chosen opens the alert on that
+  line" fails: the dialog has no condition fields; the same on `main` `fd772493` without this work's change.
+- **Root cause (verified in the code and the run):** `9d359818` (M995, gelombang 1) made Alt+A on a chosen drawing that has an
+  alert open that alert to edit; the check's line already has the alert it made a step before, so the edit dialog opens
+  (its condition shown as words, not fields), which the check read as the create dialog. Gelombang 1 ran the Terminal's
+  vitest and typecheck, not this browser check (it is not in CI: it needs the build and Chromium).
+- **General class:** a behaviour change whose browser check, outside CI, is not run with it (KS-29, KS-24).
+- **Solution:** the step reads the edit dialog of the line's alert ("Edit alert on", the condition in words names the line's
+  alert) and a new step reads the menu's "Edit alert on trend line…" (M995); gelombang 2 runs the check (`rail_check.mjs`
+  all PASS) with its own (`layouts_check.mjs`).
+- **Status:** fixed in `4efefa6c`, on the beta since `2649005c` (2026-12-19, edge-bff `4c990f36`); tested by its author only.
+- **Lesson:** a change of what a Terminal action opens runs the browser checks of that action, not only the unit tests.
+
+### M1001 — The Terminal look check stops at the Indicators window on `main` `fd772493`, the public build too (found 2026-12-19 by the main agent running `look_check11.mjs` for EXEC-ALERT-LAYOUTS gelombang 2; open; not caused by this work)
+
+- **Symptom:** `node verification/terminal_api/terminal_look/look_check11.mjs` times out at its first step waiting for
+  `#indMenu:not([hidden])` (line 172), on the build of this work and on the build of `main` `fd772493` without it.
+- **Root cause (SUSPECTED, not verified):** a change of the Terminal's toolbar or the stand-in since the last passing run
+  (look checks of round r2, 2026-12-18); a probe with the check's settings (FL03, the right panel open) opens `#indMenu` on
+  the same build, so the difference is in the check's own stand-in data or steps. M708 (the lab build) is the older form.
+  Check that confirms it: run the check on the commits between `f0b38993` and `fd772493` and find the first that fails.
+- **General class:** a look check left red by a change it was not run with (KS-29).
+- **Solution:** none yet; owner: the session that changes the Terminal's look next (EXEC-REFINE-17DEC), trigger: its next look
+  change. Gelombang 2's own look is measured by `layouts_check.mjs` and `rail_check.mjs`.
+- **Status:** open (EXEC-ALERT-LAYOUTS, "Temuan di luar lingkup").
+- **Lesson:** a look check is run on every Terminal look change, and its red is fixed or reported then.
+
+### M1002 — The Terminal's Alerts panel showed an alert made, changed or deleted on the same page only at its next minute's read (found 2026-12-19 by the main agent building EXEC-ALERT-LAYOUTS L1; fixed in `4efefa6c` (EXEC-ALERT-LAYOUTS gelombang 2), on the beta since `2649005c` (2026-12-19, edge-bff `4c990f36`); tested by its author only)
+
+- **Symptom:** an alert made from the alert dialog, an alert following its indicator's new settings (L1, a new name), and the
+  alerts deleted with an indicator stayed as they were in the right panel's list until its once-a-minute read.
+- **Root cause (verified in the code):** the panel (`terminal/src/app/rail.ts`) reads the alerts on its own (opening, the minute's
+  poll, a firing pushed by EDGE) and did not follow the Terminal's alert list (`alerts.ts` `onChange`, after every save).
+- **General class:** two lists of the same data on one page, one not told of the other's changes (KS-24).
+- **Solution:** the panel reads again 300 ms after the Terminal's alert list changes (`ctx.alerts.onChange`).
+- **Status:** fixed in `4efefa6c`, on the beta since `2649005c` (2026-12-19, edge-bff `4c990f36`); tested by its author only (`layouts_check.mjs`).
+- **Lesson:** a second view of a list subscribes to the first's changes.
+
+### M1003 — A drawing's alarm mark left at the old height after the price scale settled (found 2026-12-19 by the main agent building EXEC-ALERT-LAYOUTS L4; fixed in `4efefa6c` (EXEC-ALERT-LAYOUTS gelombang 2), on the beta since `2649005c` (2026-12-19, edge-bff `4c990f36`); tested by its author only)
+
+- **Symptom:** after the chart moved (a glide, a scroll that changes the price range), a line's alarm mark could stay at the
+  height of the price scale before the move, away from its line, until the next move.
+- **Root cause (verified in the run, `layouts_check.mjs` picture):** the marks are placed on each change of the visible time
+  range (`drawings.ts` `paintMarks`), but the price scale's autoscale (and smoothNav's glide) settles after the last such
+  change, and no event says so.
+- **General class:** a position computed from a scale that changes after the event it listens to (KS-05).
+- **Solution:** the marks are placed once more 350 ms after the last time-range change, and after a line is shown from the
+  Alerts panel.
+- **Status:** fixed in `4efefa6c`, on the beta since `2649005c` (2026-12-19, edge-bff `4c990f36`); tested by its author only (`layouts_check.mjs`: the mark's
+  middle on the line's pixels).
+- **Lesson:** an overlay on a chart is placed again once the chart's scales settle.
+
+### M1004 — The Alerts page's "Mark all read" read as plain text, not a button (found 2026-12-19 by the user, a picture of the Log tab's "1 new": "tulisan mark all read shud be somehow highlight that its a button"; fixed in `413070e4`, on the beta since `2649005c` (2026-12-19, edge-bff `4c990f36`); tested by its author only)
+
+- **Symptom:** in the Log tab's filter row, "Mark all read" had no border or fill, beside "Export CSV" drawn as a button, so it
+  looked like a label; the user asked how to clear "1 new" and did not see it as the way.
+- **Root cause (verified in the code):** `apps/edge-bff/alerts/src/app.ts` drew it as `btn sm ghost` (the design system's text
+  button, for a quiet action in a toolbar), while the row's other action took the bordered `btn sm`.
+- **General class:** an action drawn in a style of its own beside the shared one, so it reads as something else (KS-07).
+- **Solution:** `btn sm` with its check icon, as Export CSV (the same border and fill, measured in `test_alerts_page.py`); the
+  Terminal panel's own (already bordered) takes the icon too. With it, the user's request of the same day: a click on an
+  unread firing marks it read (both pages).
+- **Status:** fixed in `413070e4`, on the beta since `2649005c` (2026-12-19, edge-bff `4c990f36`); tested by its author only.
+- **Lesson:** an action in a row of actions takes the row's button style; a quiet style is chosen only where no other action stands.
+
+### M1005 — CI red on `main` since `fd772493` (Backtest look-ahead gate, screener-worker job): two line pointers of SCREENER_ONBOARDING.md into `apps/edge-bff/app/main.py` moved one line by RF41 (found 2026-12-19 in the CI read at the end of the gelombang 2 deploy, run `50494007939`; fixed in `9e69bc4a` in `main`, a document only, from which no service deploys; tested by its author only)
+
+- **Number:** the same fix was also made on the session branch `claude/peaceful-allen-ntlwnr` (`80f3a259a`, whose commit and records named it M1000 before the merge of `main` `b2799165`, where this entry and another session's M1000 stood); merged, the document reads the same, and only this entry stays.
+- **Symptom:** `apps/screener-worker/tests/onboarding_pointers.test.ts`: `SCREENER_ONBOARDING.md:688` `main.py:1071` `screeners.routes`
+  (on line 1072) and `:730` `main.py:854-920` `page_app` (on line 855). The same job of `fd772493`'s own run (another
+  session's merge, deployed to the beta at 12:01 UTC) was red before this work's pushes.
+- **Root cause (verified in the diff):** `5b756a16` (EXEC-REFINE-17DEC RF41, the dark logo served) added one line above both
+  places in `main.py`; its targeted tests left out the pointer check, as in M997.
+- **General class:** a document that cites a file by line, kept by a check in another service's suite that the targeted tests
+  of a change to that file do not include (KS-30, KS-29); the second time in a day (M997), across two sessions.
+- **Solution:** the two pointers read 1072 and 855-921; the check passes (2 of 2). For the class (proposed, not built, asked
+  in the report): the check names the line where each symbol now is, and a `--write` of the pointers moves them there, so a
+  red run is mended by one command and a session's targeted tests of `edge-bff/app` or the cited cores run it.
+- **Status:** fixed in `9e69bc4a` in `main`; tested by its author only.
+- **Lesson:** as M997.
+
+### M1006 — The Terminal's 15M chart not smooth in a two-chart layout: work redone on every frame of a pan or zoom, and in parts no one sees (found 2026-12-19 by the user: "1D kiri ANTM, 15M kanan AALI. 15M layoutnya lag / tidak smooth ... perhatikan page performance when carry out these fixes"; fixed in `e417135df` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the user's layout "Untitled 5 copy" (read, read-only): two charts, AALI D left with FL34, AALI 15M right, Sync
+  Crosshair on. Measured on the beta with its real data (6,065 15M candles of AALI in the database), the admin signed in and every
+  write blocked in the test browser: at a 4x slower processor the 15M chart's drag ran at a median of 33 ms a frame (63 of 140
+  frames over 33 ms, 8 long tasks) and its wheel zoom at 33 ms (6 long tasks); the 1D chart 33-50 ms with 34-52 long tasks
+  (2.0-3.1 s of them). At full speed in the test machine every frame took 16.7 ms: the lag shows on a slower computer.
+- **Verified cause (CPU profiles of the unminified build at 4x, `scratchpad/rf44`):** on every frame of a view change the page
+  (1) summed the Flow Timeline's cumulative line again and set all its points (`flow.ts` `computeCum`: 577 ms of a 4.9 s 15M drag;
+  its cost grows with the candles, 15M four times the daily ones, 5M twelve), also in a chart frame of the grid, which shows no
+  Flow Timeline, and with the Flow Timeline folded (the user's layout); (2) wrote the legend line and forced a layout even when
+  the line had not changed (`put`, 430 ms), and rewrote the Flow totals, the no-data note and the events tip in hidden panels
+  (73 writes in one drag in the 15M frame); (3) the grid read the computed style of every element of the chart frame under the
+  pointer every 250 ms to tell whether it had a pop-up open (`coordinator.ts` `popupOpen`, 145-180 ms), the 15M chart being that
+  frame; (4) the drawing library made a new Intl formatter for every time label of a drawing on every frame (`formatTime`, 440 ms
+  of the 1D drag). The added assets' Flow panes repeated (1) and (2) (`assets.ts`), and a chart frame drew the Institutional vs
+  Retail section of a right panel it never shows.
+- **General class:** a part that follows a chart's view (a line from the first visible candle, a total of the visible range, a
+  legend, an overlay) made again on every frame instead of at rest, written when unchanged, or made in a part the page does not
+  show (KS-13, KS-24: the sibling paths, the assets' panes and the chart frames); PAGE_PERFORMANCE.md rule 3.
+- **Solution (RF44):** the cumulative line, the totals and the asset panes are made again once the view rests (`VIEW_REST_MS`
+  120 ms, one value) and set their points only while they can be seen (a chart frame has no Flow Timeline, a folded one shows
+  none; the figures the legend reads stay current); the legend, the totals, the no-data note and the events tip are written only
+  when they change; a chart frame lays out no events layer and draws no Institutional vs Retail section; the grid reads a frame's
+  pop-ups again only after something outside its chart and toolbar changed (a mutation observer, and once more after a
+  transition), not every 250 ms; the drawing library's time label and fixed-number formatter use one formatter per locale and
+  option set (`terminal/drawing-patches.mjs`, applied by the build, each replacement found exactly once or the build fails).
+  Measured again on the beta with the same layout and data (the changed build served to the test browser only), at 4x: the 15M
+  drag median 16.7 ms (22 of 176 frames over 33 ms, no long task), its wheel 16.7 ms (no long task); the 1D drag 0-10 long tasks
+  instead of 42, its hover 4 instead of 52. Guards: `verification/terminal_api/terminal_look/view_work_check.mjs` (W1-W5: no
+  cumulative point or total while the view moves, once at rest, none when folded or in a chart frame, no pop-up read every 250 ms,
+  nothing outside a frame's chart changed) and `terminal/tests/data/drawing_patches.test.ts`.
+- **Not covered (said in the report):** the remaining frame time is the charts' own drawing (lightweight-charts' canvases,
+  "(program)" in the profiles) and, with Sync Crosshair, chart 1's panes following chart 2's pointer; the fixture of the look
+  checks is ten times smaller than production, so the budget's frame times are measured on the beta (PAGE_PERFORMANCE.md rule 5).
+- **Status:** fixed in `e417135df` on the branch, not deployed; tested by its author only (Terminal vitest 2001, the build,
+  look_check11, view_work_check, multichart_check, `test_rights_first_paint_browser.py` 5, the beta measurement).
+- **Lesson:** a view that follows the chart is made at rest and only where it shows; a fix measured on the user's own layout
+  finds the part a default layout hides (Sync Crosshair, a folded Flow Timeline).
+
+### M1007 — The Terminal opened with the shipped page's defaults, then changed to the person's settings once the chart was drawn (found 2026-12-19 by the user, two screenshots: "A adalah pertama kali terminal dibuka / abis refresh, B setelahnya after x miliseconds"; fixed in `e417135df` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** A: "AALI IDX" without a logo, the folded right panel's "Broker activity" label, the Flow Timeline open, no Alert,
+  arrangement, Layout or Full screen button, no drawing tools' column, "Loading AALI"; B (seconds later): the icon rail, the
+  Flow Timeline folded (the layout's choice), the buttons, the logo and the drawing column. Recorded on the beta at every frame
+  from the first paint: every one of these parts changed when the chart was drawn (2.1 s after the first paint on AALI D; later
+  on 15M or 5M).
+- **Verified cause:** these parts depend on this browser's settings and the live page, not on the ticker's data, but each was made
+  by its module's init inside `start()`, after the ticker's data loaded (`main.ts`: `initRail`, `initAlerts`, `initLayouts`,
+  `initFullscreen`, `initDrawings`, `finishFlow`'s fold, `initSearch`'s logo, the exchange label's removal, `fitToolbar`); M821's
+  fix drew only the parts that depend on the person's rights before the data.
+- **General class:** a first paint that the page's own stored state then changes, the rights' case of KS-33 extended to the
+  browser's settings (KS-33).
+- **Solution (RF45):** the live page draws them with its first paint (`main.ts` `chromeFirst`, `paintRights`): the exchange label
+  goes; the icon rail (`rail.ts` `railFirst`), the drawing tools' column (`drawings.ts` `drawBarFirst`, its tools put in when the
+  chart is built), the Alert, arrangement, Layout (named from the open layout) and Full screen buttons (`alerts.ts`,
+  `grid` `chrome`, `layouts.ts`, `fullscreen.ts` `…First`), the toolbar fitted with them; at the ticker's answer the Flow
+  Timeline's fold (the panel's own rule, `data/flowFold.ts`) and the logo (the version this browser last drew for the ticker,
+  `ml.logo.seen`, else the logo's empty frame of the same size, and no monogram before the logo list says there is no logo). Each
+  module draws its part with one markup and its init takes the part over. Recorded again on the beta: from the first paint to
+  the drawn chart only the chart area changed. Guard: `apps/edge-bff/tests/test_rights_first_paint_browser.py` records these
+  parts (`CHROME`) for a visitor, a Free and a Paid account and fails on any change after the first paint.
+- **Status:** fixed in `e417135df` on the branch, not deployed; tested by its author only.
+- **Lesson:** what the browser already knows is drawn with the first paint; only what the data says waits for the data.
+
+### M1008 — Chart 1 of a grid ended 8 px inside the chart below it (RF39's gap kept in the cell's full height), and the chart frames had no gap (found 2026-12-19 by the main agent running `multichart_check.mjs` for RF44; fixed in `e417135df` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** `multichart_check.mjs` "every arrangement fills the chart area ... no overlap": in "2v" chart 1 and chart 2
+  overlapped by 6,965 px² (8 px by the chart's width), and in every vertical arrangement; the same failure on the build before
+  this work, so it came with RF39 (on the beta since `fd772493`).
+- **Verified cause:** RF39 (`168784ca7`, ERRORS M998) starts the Terminal's chart 8 px under its top (`#chart{top:var(--chart-top)}`);
+  in a grid, the coordinator gives chart 1 its cell's height (`coordinator.ts` `mainSize`, `height:${c0.h}px`) with the top left at
+  8 px, so chart 1 reached 8 px into the cell below; the chart frames set `inset:0` (`grid.css`), so their charts had no gap.
+- **General class:** a change of one layout rule on one path, the grid's sibling path left out (KS-24), one chart drawn over
+  another (KS-08).
+- **Solution:** chart 1's height in a grid is its cell's less the gap (`calc(... - var(--chart-top))`), and every chart frame keeps
+  the gap (`grid.css`); the check counts the gap as part of chart 1's cell. `multichart_check.mjs` passes.
+- **Status:** fixed in `e417135df` on the branch, not deployed; tested by its author only.
+- **Lesson:** a change of the chart's box is checked in the grid's arrangements too.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',
@@ -9983,6 +10245,410 @@ in its staleness check.
   window's same saved tabs (asked, UD443); 8 tabs' settings kept (asked, UD444).
 - **Status:** fixed, on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only.
 - **Lesson:** an id that keys stored state is unique over the store's whole scope (every window, every reload).
+
+### M993 — Terminal: the right panel across Full screen and the pane maximised by a double-click (found 2026-12-18 by ROUND4-T building RF27, UD484 B; fixed in `889307a35` and `cfe327aa4` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
+
+- **Number:** numbered M962 until the merge of `main` `870fa082` on 2026-12-19, where another session's entry took M962; commits and reports made before name it M962.
+- **Symptom:** in the maximised pane the right rail was gone (at 1100 px its drawer button opened nothing visible); a panel
+  opened from the rail in Full screen was folded again by a timeframe switch, stayed open after leaving while its stored choice
+  said folded (a reload folded it), and leaving could open a panel folded before Full screen.
+- **Verified cause:** `terminal/src/styles/terminal.css:1887` hid the right column in `chart-max`; `terminal/src/ui/fullscreen.ts:33-55`
+  restored the stored choices of its entry and recomputed what was open from them at every life (M679).
+- **Class:** KS-11 (a state across lives), KS-24 (two states, one rule).
+- **Solution:** `terminal/src/ui/panelHold.ts`, one hold for Full screen and the maximised pane: leaving opens what was open
+  before plus what the user opened meanwhile; the stored choices keep their pre-state value while the state lasts; a panel the user
+  opened is named in the state's own key (`ml.full` "1r", `ml.chart.max` "price|r"), so the next life opens it again; the rail
+  stays in both states. Tests red on the old `fullscreen.ts`; look_check11 RF27 steps.
+- **Status:** fixed in `889307a35`, `cfe327aa4` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only.
+- **Lesson:** a state kept across lives keeps what the user did inside it, not only that it is on.
+
+### M963 — Terminal: the chart's menus lay under the pane borders' resize handles (found 2026-12-18 by ROUND4-T's rail_check after the footer's removal moved the panes; fixed in `78a8c2676` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
+
+- **Symptom:** an item of the right-click menu or a drawing tool's group over a pane border could not be pressed ("Add alert on
+  horizontal line..." timed out in `rail_check.mjs`).
+- **Verified cause:** `.dr-menu` at z-index 12 (`terminal.css:605`) under lightweight-charts' 9 px pane-border handle (z-index 50).
+- **Class:** KS-08 (a layer under another), KS-24.
+- **Solution:** the menus at z-index 60, as `.dr-menu.ind-menu`.
+- **Status:** fixed in `78a8c2676` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only.
+- **Lesson:** a page layer that must be pressed stands above the chart library's own handles.
+
+### M964 — Terminal: Search markets' icon off its box's middle when the box shrinks to it (found 2026-12-18 by ROUND4-T's KNOWN SLOP probe, the same on the starting commit; fixed in `078e776d9` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
+
+- **Symptom:** probe KS-34: `#symSearch` shrunk to its icon sits 2.9 px left of its box's middle at 1152 px with the right panel
+  open.
+- **Verified cause:** its `padding:0 8px 0 10px` and the hidden text's 8 px gap push the icon left (`terminal.css:624`).
+- **Class:** KS-34. **Solution (round 5, ROUND5-T):** squeezed to its icon, the box shows the icon alone in its middle
+  (measured 0 px off; the look check measures it). **Status:** fixed in `078e776d9` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only.
+
+### M965 — Two fixed Terminal entries whose browser checks fail on the starting commit of round 4 (M761 phone Reset, M845 pane line alert) (found 2026-12-18 by ROUND4-T running `flupdate_check.mjs` and `rail_check.mjs`; resolved by M977 and M978, fixed in `434b0e3a9` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
+
+- **Symptom:** `flupdate_check.mjs` M761 (phone): the Flow Timeline's Reset is not on the screen (`"reset":{"in":false}`);
+  `rail_check.mjs` M845: "the pane line's alert reads the pane's series (FL34 Level)" fails. Both identical on `15d9ab836`.
+- **Cause:** not yet read: a later change broke the fix, or the checks no longer match the page (suspected, to verify).
+- **Class:** KS-29 (a check that no longer holds what it claims) or a regression. **Status:** open; owner the main agent;
+  trigger: before the next check round (re-check M761 and M845 with the original findings).
+- **Resolved (round 5, ROUND5-T, 2026-12-19):** M845 was a regression of the page (M977, fixed in `434b0e3a9`); M761's phone
+  check no longer matched the page (M978, fixed in `434b0e3a9`). Both fixes tested by their author only.
+
+### M967 — Radar: the copied Candidates column heads off their columns after a sideways scroll (found 2026-12-18 by ROUND4-S building UD488 A, the same before; fixed in `08a03a7a1` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
+
+- **Symptom:** after a sideways scroll then a scroll down, the copied heads under the stuck head sat 136-138 px off their columns
+  at 1440 px, 84 px at 1152 px.
+- **Verified cause:** `radar/src/app.ts:381` (at `15d9ab836`) synced the copy on the table's scroll only, while `radar.css:1021-1022`
+  hides the copy until the head sticks.
+- **Class:** KS-11, KS-05. **Solution:** the copy syncs when the head sticks (`mark()`). Test: check3 M967.
+- **Status:** fixed in `08a03a7a1` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only.
+- **Lesson:** a copy shown later takes its source's state when it shows, not only on the source's events.
+
+### M968 — The left menu's selected ribbon a 2 px dash on a short window (found 2026-12-18 by ROUND4-S building RF29; fixed in `f91d1ff10` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
+
+- **Symptom:** at 1366 x 657 the page buttons are 22 px tall and the ribbon (`top:10px;bottom:10px`) was 2 px.
+- **Verified cause:** `static/index.html:9984` sized the ribbon by insets of a button that the menu (`:9978`, a shrinking flex
+  column) squeezes.
+- **Class:** KS-01, KS-36. **Solution:** a fixed 20 px height in the button's middle, now at the menu's right edge (RF29).
+  Test: `tests/test_terminal_room_browser.py` (the ribbon at 1366 x 657 and 1440 x 900, light and dark).
+- **Status:** fixed in `f91d1ff10` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only.
+- **Lesson:** a mark's size never follows a box that shrinks with the window.
+
+### M969 — The left menu runs past the bottom of a short window (found 2026-12-18 by ROUND4-S measuring RF30, the same before; answered UD490 A 2026-12-19, fixed in `78140ccb5` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
+
+- **Symptom (beta, the admin):** at 1366 x 657 on the Terminal the menu's last button ends at 774 px (778 before this work): theme,
+  settings and account out of reach when the menu is shown; at 1152 x 720 settings and account; on other pages at 657 px the
+  account button cut by 12 px. The live site's visitor and account fit (647 px).
+- **Verified cause:** `static/index.html:9978` `.side-nav` is a fixed flex column with no overflow handling; its tooltips and the
+  account menu are drawn outside the menu, so `overflow:auto` alone would cut them.
+- **Class:** KS-04, KS-36. **Solution (UD490 A, the user 2026-12-19: "A menu bisa digulir"; ROUND5-S):** the menu scrolls on
+  every page (a short window still first narrows the page buttons to their icon, then scrolls); the tooltips are one box in
+  `<body>` and the account menu is fixed beside the menu, so neither is cut; no system scrollbar (it would take 11-15 px of the
+  55 px): a soft shadow at the end with more buttons and a thin bar while the pointer is over the menu. Measured at 1366 x 657,
+  1152 x 720 and 1920 x 1080, light and dark (`test_the_menu_scrolls_on_a_short_window`). **Status:** fixed in `78140ccb5` on
+  the branch, not deployed; tested by its author only.
+
+### M970 — UD488 A's first build let the rows show through the stuck Candidates head (found 2026-12-18 by ROUND4-S's KNOWN SLOP probe before its report; fixed in `2ecaf39f0` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
+
+- **Symptom:** probe `sticky-head-lets-rows-through` at 1440 and 1152 px with the wide made-up rows.
+- **Verified cause:** `8261ecdee` masked the copied heads (`.ct-head .sth`) like the table; a masked box is see-through.
+- **Class:** KS-36. **Solution:** painted bands, sticky at the copy's edges. Test: check3 UD488 A.
+- **Status:** fixed in `2ecaf39f0` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only.
+- **Lesson:** a cue on a part that covers others is painted, never a mask.
+
+### M973 — Leaderboard: the Universe dialog cut its names, its last rows and its room, and grew past the window (found 2026-12-18 by the user: "table perlu diperbaiki bagian leader board, yang terimpact.. kamu liat scrollbar sampingnya ada 3", "terlalu dempet"; fixed in `87f72171f` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
+
+- **Symptom:** three columns of about 169 px, names cut ("Consumer Non-Cy…", "Real Estate Manag…"), each column's scrollbar 12 px
+  from the next column's ticks, each column's last row cut; measured on made-up data of the published size (12 sectors, 58
+  industries, 33 indexes): 74 names cut at 1440 px, the last row 10 px cut (6 px on a phone), the dialog 63 px past a 1152 x 650
+  window and 180 px past a phone; a search with no industry said "Industries are not in the published files yet".
+- **Verified cause:** `leaderboard/src/styles/leaderboard.css:327` (560 px), `:341-345` (three columns with a 12 px gap, one
+  300 px `max-height` box for title and rows, names `nowrap` with an ellipsis), `:348` (160 px on a phone); `src/dialogs.ts:19-25`
+  centred the dialog before the groups were drawn; `:94` one empty sentence for any empty list.
+- **Class:** KS-01, KS-03, KS-04, KS-21.
+- **Solution:** the shared picker body (M975); the dialog centred as drawn and kept in the window on a resize; "No match" for a
+  search. Tests: `leaderboard/tests/uni_picker.test.ts`, `uni_picker_styles.test.mjs`, look `check.mjs` UNI1, UNI2.
+- **Status:** fixed in `87f72171f` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only.
+- **Lesson:** a dialog is placed after its content is drawn; a list of names is tried with the longest real names at the
+  narrowest column.
+
+### M974 — Broker P&L: the Universe picker cut its long names and its phone lists, its scrollbars on the dividers (found 2026-12-18 by ROUND4-U checking the sibling of M973; fixed in `87f72171f` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
+
+- **Symptom:** on the made-up meta at the published size: 32 names cut with "…" at 1440 and 1152 px, the phone lists 12 px into
+  a row, each scrollbar against its divider.
+- **Verified cause:** `broker_pnl/src/styles/broker_pnl.css:566` `.un-l` (`nowrap`, ellipsis), `:576` (132 px with 4 px padding
+  over 28 px rows), `:73` (the list's scrollbar at the section's edge).
+- **Class:** KS-01, KS-03. **Solution:** the shared body (M975); `view.ts` `PK_NO_DRAG` with `.ugp-list` (a press on a list does
+  not drag the picker). Tests: `broker_pnl/tests/uni_picker.test.ts`, look `check.mjs` UNI1, UNI2.
+- **Status:** fixed in `87f72171f` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only.
+- **Lesson:** a fixed list height in px is whole rows only for one row height; names that may wrap need the cut measured from
+  the rows.
+
+### M975 — The Universe picker drawn two ways on two pages (found 2026-12-18 by ROUND4-U; fixed in `87f72171f` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
+
+- **Symptom:** the same filter (Sector, Industry, Index) was 560 px on the Leaderboard and 760 px on Broker P&L, with different
+  heads, index labels, notes and empty states, and each page's own defects (M973, M974).
+- **Verified cause:** two copies of the markup and the style (`leaderboard/src/dialogs.ts:86-115` with `leaderboard.css:341-348`;
+  `broker_pnl/src/controls.ts:184-211` with `broker_pnl.css:559-576`).
+- **Class:** KS-23, KS-24.
+- **Solution:** `apps/edge-bff/shared/uni-picker.ts` and `.css`: one body (760 px, dividers, head rows with the count and "n
+  picked", the Index column's "Members as of" note, names whole on two lines where needed, whole rows of any height `wholeRows` /
+  `fitWhole`, the scrollbar inside its column `scrollbar-gutter:stable`, a tick that keeps the list's scroll, nodes and focus) drawn
+  by both pages with their own choices and frame; a vitest guards that no page styles the groups again.
+- **Status:** fixed in `87f72171f` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only.
+- **Lesson:** what two pages show alike lives in one module both import.
+
+### M972 — Corporate Actions: a column border drag lagged (found 2026-12-18 by the user: "liat juga masalah corporate action ini, geser besarin/ kecilin kolom bit laggy"; fixed in `96ba835ba` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
+
+- **Symptom:** dragging a column border of the Events table moves in jerks. Measured on the fixture with the CPU slowed 4 times
+  (a laptop under load), 60-90 moves: a long task on every move, 53 ms of layout and style work per move, the drag of 90 moves
+  taking 9.4-10 s.
+- **Verified cause:** every pointer move ran the whole update: `shared/col-borders.ts` (pointermove) called the page's `onWidth`
+  and `place()` per move; `corp_actions/src/app.ts` `onWidth` set the width, then `fitTableWidth` read every column's box (a
+  forced layout of the whole table), then `fitSoon` refitted every row's height in the next frame (`fitRows`: heights cleared,
+  read, written), `place()` read every header cell again, and the table's ResizeObserver placed the handles a second time.
+- **Class:** KS-13 (work redone on every move instead of once per frame or at the end), KS-24 (the shared module every resizable
+  table uses).
+- **Solution:** `shared/col-borders.ts` gathers the moves and applies the last one once per animation frame, never loses the last
+  move at the end, and does not place the handles a second time during a drag; it gains `onStart` and `onEnd`. Corporate Actions
+  reads the other columns' widths once when a drag starts (the table's width follows from them) and fits the rows to whole rows
+  when it ends. After: 13 ms of layout and style per move, one long task in three moves or fewer. Look step M972 (red on the old
+  build: 61 long tasks of 60 moves, 51-55 ms per move); the whole look check 78/78; vitest 68.
+- **Status:** fixed in `96ba835ba` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only.
+- **Lesson:** an input that fires faster than the screen draws is applied once per frame; a fit that depends on the end state
+  runs at the end of the gesture, not on every step.
+
+### M990 — Terminal: a new layout shows the drawings of the layout before it (found 2026-12-19 by the user: "Ketika create another layout, maka drawing from previous layout masih terbawa."; answered UD500 A 2026-12-19; fixed in `a8c1591de`, `086552c81`, `363adf84f`, `636216785`, `346f1ef86`, `b6ed1ca7d`, `89f756d93` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only; migration `20261219_020` applied 2026-12-19)
+
+- **Symptom:** after creating another layout in the Terminal, the drawings made in the previous layout are still on the chart.
+- **Verified cause:** a design gap, not a fault of the code as written: the drawings are kept per ticker on the EDGE account
+  (`terminal/src/app/drawings.ts:149-170`: the sets `chart`, `flow`, `pane_<id>` of a ticker; `terminal/src/data/drawingsApi.ts:45-46`)
+  and are left out of a layout on purpose (`terminal/src/app/layouts.ts:33-35` NOT_LAYOUT `ml.draw.`, `ml.drawings`); no
+  decision ever said whether drawings follow the layout (EXEC-DRAW-ALL-TF and EXEC-DRAW-PANES decided per ticker and on the
+  account, not the layout).
+- **Class:** a piece of a page's state whose owner (the ticker, the layout, the browser) was never decided, so it follows the
+  owner its storage happened to get; the same question stands for every account-side store a layout could hold (drawings,
+  compared assets `ml.assets.`, the side panels `ml.stats.`, `ml.broker.`).
+- **Status:** the user's decision UD500 (asked with A drawings per layout, B per ticker as now, C per layout with a "same drawings
+  in every layout" switch) answered 2026-12-19: "A Gambar per layout". **Solution (ROUND5-D):** a layout owns its drawings per
+  ticker (`edge_bff.terminal_layout_drawings`, migration `20261219_020`, expand-only; `terminal_layouts.drawings_inherit`):
+  layouts saved before inherit the per-ticker set until their first change of it (no copy job; nothing lost); a new layout
+  starts empty; Save layout and Make a copy copy the drawings shown; deleting a layout deletes its drawings (a foreign key, also
+  when the live site's older code deletes it) and asks again while an alert reads one (409 `LAYOUT_ALERTS`); an alert names its
+  layout (`drawing.layout_id`) and every reader resolves through `app/drawing_sets.py`; with no layout open, the per-ticker set
+  as before; the account's export and deletion include the new table. Tests: `tests/test_layout_drawings.py` 27, terminal
+  `layout_drawings.test.ts` 11, a browser run against the real edge-bff (21 steps). **Status:** fixed in `a8c1591de`, `086552c81`, `363adf84f`, `636216785`, `346f1ef86` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only; migration
+  `20261219_020` not applied (the user's go at the deploy). Questions UD501 (the plan's cap) and UD502 (alerts made before).
+  **UD502 B (the user 2026-12-19: "B: alert tetap pada gambar lama yang tidak terikat layout, dan tandanya hilang dari layout yang
+  sudah mengubah gambar itu."):** an alert made before RF36 (no layout in its reference) is never moved into a layout and keeps
+  reading the per-ticker set; a layout's save never deletes or changes it; its mark shows in a layout only while that layout
+  inherits the set, and a toast says so when the layout takes the set; removing that drawing in the layout asks nothing
+  (`drawingScope.removes`). Fixed in `b6ed1ca7d`, `89f756d93` on the branch; tested by its author only (test_layout_drawings 28,
+  layout_drawings.test.ts 13, a browser run).
+- **Lesson:** when a store is added, say which owner it follows (ticker, layout, browser, account) in the code and the docs.
+
+### M976 — Terminal: a pick of a period on the chart left a pop-out window and other floating surfaces over the chart (found 2026-12-19 by the user: "Terminal > top broker > expandable table, ketika klik periode custom, maka pop up box tidak auto hide untuk bisa select period ... Terutama point 1 takutnya ini masalah struktural."; fixed in `4328dbc3c`, `ff8485348` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
+
+- **Symptom:** the Top brokers pop-out window, Custom then "Select on chart": the window stayed over the chart and took the
+  pick's presses. ROUND5-T confirmed on the base build that Alt+B with a window over the chart set no period and that the right
+  panel's drawer at 1024 px was closed by the first press.
+- **Verified cause:** `terminal/src/app/rangeSelect.ts:25-104` owned the pick but not what covers the chart; each caller decided:
+  `app/popout.ts:98-107` nothing, `app/indicators.ts:2175` hid its own dialog, `app/broker.ts:238` (Alt+B) only closed the
+  calendar, `broker.ts:460`, `indicators.ts:1355` and `:1586` nothing. The user's "structural" reading was right.
+- **Class:** KS-24 (a gate on one path, the sibling paths left out), KS-23 (one rule written in each caller).
+- **Solution:** `terminal/src/ui/aside.ts`: the constructors mark their floating surfaces (pop-out windows and their dim layer,
+  floating dialogs, the range calendar, the right panel's drawer, indicator boxes); for the pick's life the picker steps aside
+  every marked surface over the chart and brings each back as it was (done, Esc, Cancel, another pick), the focus to the opener,
+  Esc the pick's. The date field's own hiding removed (one way). Per chart in the grid.
+- **Status:** fixed in `4328dbc3c`, `ff8485348` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only (look_check11 round 5, RF35's 7 checks; `refine17_round5.test.ts`).
+- **Lesson:** a mode that needs a region free clears it itself, from marks its surfaces carry, never by its callers.
+
+### M977 — Terminal alert dialog: a pane line's series named with its indicator's whole title (found 2026-12-19 by ROUND5-T reading M965: rail_check M845 red since UD457; fixed in `434b0e3a9` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
+
+- **Symptom:** the alert dialog's series field for a line in an indicator pane read "Level · Institutional vs Retail Net (Regular,
+  20D)" instead of "Level" (`rail_check.mjs` M845 red since `eec504785`).
+- **Verified cause:** `terminal/src/app/alertModel.ts` `outputLabel` assumed an output's title extends its indicator's; since
+  UD457 (`eec504785`) an output's title names only its own settings.
+- **Class:** KS-24 (a change of titles not followed to every reader).
+- **Solution:** name what the output's settings add (none: its name).
+- **Status:** fixed in `434b0e3a9` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only (`rail_check.mjs` 40/40, alertChoices unit tests).
+- **Lesson:** a rule that reads another rule's text breaks silently when that text changes shape; test it with the current shape.
+
+### M978 — The phone check of M761 no longer matched the page (found 2026-12-19 by ROUND5-T reading M965; fixed in `434b0e3a9` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
+
+- **Symptom:** `flupdate_check.mjs` M761 (phone): the Flow Timeline's Reset "not on the screen", 3 px under its edge.
+- **Verified cause:** the check was written before R20 (`6d1ed6e05`, the Flow Timeline scrolls inside itself on a phone) and
+  RF21 (`595b73b80`); Reset is within the screen's width and reachable in its scrolling panel.
+- **Class:** KS-29 (a check that no longer holds what it claims).
+- **Solution:** the check reads the width and the panel scrolled to Reset.
+- **Status:** fixed in `434b0e3a9` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only (`flupdate_check.mjs` PASS; FAIL on the base).
+- **Lesson:** a check of "on the screen" says which scroll box it allows.
+
+### M979 — Terminal: the Statistics panel's range text cut at its default width (found 2026-12-19 by ROUND5-T's KNOWN SLOP probe, the same on `6580fdc07`; open)
+
+- **Symptom:** `#statsRange` ("184 sessions · 09 Mar 2026 – 10 Dec 2026") cut by 75 px at 1440 px and 105 px at 1152 px with
+  the Statistics panel open (probe KS-01).
+- **Verified cause:** not read yet (outside round 5's items).
+- **Class:** KS-01. **Status:** open; owner the main agent; trigger the next Terminal round or check round (EXEC-REFINE-17DEC,
+  round 5 "Terbuka").
+
+### M982 — Terminal in a tab: Alt+T opened a new tab instead of arming the trend line (found 2026-12-19 by the user: "Bug di terminal, alt + T malah nambah tab, bukannya trend line"; fixed in `cef4e4e34` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
+
+- **Symptom:** with the focus in the Terminal of a workspace tab, Alt+T opened a new tab (the trend line was armed behind it).
+- **Verified cause:** `apps/edge-bff/shared/workspace-tabs.ts:787-795` (at `6580fdc07`) bound Alt+T and Alt+W on each tab page's
+  document and read neither `defaultPrevented` nor whether the page took the key; `terminal/src/app/drawings.ts:712-716` binds
+  Alt+T on the same document. Both ran; the new tab won the screen.
+- **Class:** KS-23 (one key with two homes and no rule of who yields).
+- **Solution:** the shell's keys listed once (`SHELL_KEYS`); the shell reads them on the page's window in the bubble phase, after
+  the page's own handlers (a handler added late included), and acts only on a key no handler took. `tests/test_shell_keys.py`
+  reads every page's sources (a binding of a shell key must take it) with a self-test on made-up code; a browser test: on the
+  Terminal Alt+T arms the trend line and opens no tab, on the Screener it opens a tab, Alt+W likewise (red on the base).
+- **Status:** fixed in `cef4e4e34` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only.
+- **Lesson:** a layer that binds keys inside another's document acts last and only on what was not taken.
+
+### M983 — The account menu's items without an icon broke into one word a line (found 2026-12-19 by ROUND5-S building UD490 A, the same on the base; fixed in `78140ccb5` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
+
+- **Symptom:** in every account menu (the left menu's and the phone's, the live site's accounts too) "Password and sign-in" was
+  74 px tall in 4 lines and "Admin page" in 2.
+- **Verified cause:** `static/index.html:1897-1901` lays each item out as an 18 px icon column, a label and a chevron; the
+  text-only items (`edge-app.js:805-807` at the base) landed in the icon column.
+- **Class:** KS-01 (a label not whole on one line), KS-07 (items of one menu drawn two ways).
+- **Solution:** an item without an icon takes the whole row; in the left menu the Sign out row's look.
+- **Status:** fixed in `78140ccb5` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only (1440, 1366, 390 and 360 px).
+- **Lesson:** a grid made for an icon row checks the rows without one.
+
+### M984 — Three browser tests broken by RF30 since round 4 (found 2026-12-19 by ROUND5-S running the shell's browser tests; fixed in `28e1749b5` by the main agent, on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
+
+- **Symptom:** `test_fix_plans.py` (the account menu changes the password), `test_mfa_replace_live.py` (a new authenticator from
+  Password and sign-in) and `test_page_titles.py` (the tab title names each page) timed out on a menu button "outside of the
+  viewport", on the base `6580fdc07` too.
+- **Verified cause:** they click the left menu on the Terminal, which RF30 (`941e22600`) hides until the pointer rests at the left
+  edge; round 4 adapted `test_support_browser.py` and `test_workspace_tabs_browser.py` only.
+- **Class:** KS-24 (a sibling path of a change left untested), KS-29.
+- **Solution:** `e2e_people.reveal_menu(page)` before those clicks. 14 passed (the three files, a disposable Postgres).
+- **Status:** fixed in `28e1749b5` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only.
+- **Lesson:** a change that hides a control runs every test that clicks it (search the tests for its name), not only the ones
+  of its own page.
+
+### M991 — The live site's older code can delete or orphan the beta's alerts on a layout's drawings (found 2026-12-19 by ROUND5-D while building RF36; open until `live` moves)
+
+- **Symptom (expected, not seen):** an admin who saves or removes drawings of a ticker's place on the live site loses a beta
+  alert on a layout's own drawing of that place; a layout deleted on the live site leaves its beta alerts reading a drawing that
+  is gone.
+- **Verified cause:** the older code's `delete_orphans` (`apps/edge-bff/app/alerts.py:445-453` at `5b201bc7e`) filters by owner,
+  ticker and set only, and its layout delete neither asks nor removes the alerts; it does not know `drawing.layout_id`.
+- **Class:** KS-27 (two sites judged by one side's view of shared rows).
+- **Status:** open; no code change needed: moving `live` to a commit holding RF36 ends it; until then only an owner using both
+  sites on one ticker and place (the admin) is reached. Owner the main agent; trigger the move of `live` with RF36
+  (EXEC-REFINE-17DEC round 5 "Terbuka").
+- **Lesson:** an expand-only migration keeps the older code's statements working, but the older code's side effects on rows the
+  new code gives a new meaning to (an alert's reference) need their own check before the release.
+
+### M987 — Sector: the Rotation map window and the windows' quadrant words drawn from their own values, below 4.5:1 (found 2026-12-18 by FOLLOW3-P, asked as UD462; answered 2026-12-19 "B samakan dengan kartu"; fixed in `b3b10013e`, `f22dddd24` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
+
+- **Symptom:** the same corners looked different on the Rotation card and its window; on the light theme the window's WEAKENING
+  about 2.6:1, the windows' Weakening, Leading and Lagging tags 2.79, 3.57 and 3.90:1, the Direction window's angles from 2.79:1.
+- **Verified cause:** two sets of values: `sector/src/cards/rot.ts:17-18` (tag inks, tints 7/8/6/6 %) and `xv.ts:628` (`QO =
+  [0.06, 0.06, 0.05, 0.05]` with the hue), `:643-648` (the names in the hue); `xv.ts:423` with `sector.css:672` (tags) and
+  `xv-rot.ts:101` (angles) in the hue; a dead third copy in `sector.css:681-683`.
+- **Class:** KS-23 (one rule in two places), KS-06 (a quadrant's words in its hue).
+- **Solution:** `sector/src/quad-colors.ts` (`QUAD_TEXT`, `QUAD_TINT_PCT`, `QUAD_NAME`, `quadTints`, `quadName`) drawn by the card
+  and every window's quadrant scatter; the tags and angles in `QUAD_TEXT`; the dead rules removed. Light 4.97-5.10:1, dark
+  6.25-9.12:1. The stock momentum quadrant, Momentum and Beta and correlation windows share the scatter and took the same look
+  (asked as UD503).
+- **Status:** fixed in `b3b10013e`, `f22dddd24` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only (`sector/tests/round5.test.ts`, look `refine17.mjs` UD462 and UD422).
+- **Lesson:** two surfaces of one chart draw through one function, not two copies of its values; a hue is a mark's colour, its
+  words take the tag ink (design system rule 12).
+
+### M988 — Leaderboard and Broker P&L: the Universe dialog had two frames (found 2026-12-18 by ROUND4-U, asked as UD497; answered 2026-12-19 "B satu bingkai untuk keduanya"; fixed in `3ecb51683`, `be144671b` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
+
+- **Symptom:** the same dialog was "Universe" with a close button, a 28 px search and the rule under the groups on the
+  Leaderboard, "Sector, industry and index" with a grip, "Drag to move", a 32 px search and Clear as a blue link on Broker P&L.
+- **Verified cause:** each page built its frame: `leaderboard/src/dialogs.ts:106-107` (`leaderboard.css:224`, `:343-346`) and
+  `broker_pnl/src/controls.ts:191-209` (`broker_pnl.css:65`, `:72`, `:560`).
+- **Class:** KS-23, KS-07; in the build, KS-36 (the phone foot's buttons alone at the right of its second line, fixed in
+  `be144671b`).
+- **Solution:** `apps/edge-bff/shared/uni-frame.ts` (`openUniFrame`, `UNI_FRAME_WORDS`), its look `.ugf` in `shared/uni-picker.css`:
+  a head (grip, "Universe", "Drag to move", ×) that moves it 8 px inside the window, a 32 px search, the rule under the groups,
+  the foot's match line then Clear, Cancel and "Apply · n" as one set; Escape, focus kept inside; each page's Apply rule, close,
+  focus back and outside press kept.
+- **Status:** fixed in `3ecb51683`, `be144671b` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only (both pages' look steps UNI1-UNI3, F5, UF1, UF2, PP1 and vitest).
+- **Lesson:** what two pages show alike lives in one module, the frame with the body; a foot that may wrap is tried at phone widths.
+
+### M989 — Broker P&L: the inventory and Close and avg cost charts opened on a stretch with no close (found 2026-12-19 by ROUND5-U checking the RF34 class; fixed in `d47f69132`, `b52a6db97` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
+
+- **Symptom:** a stock listed inside the 3M period (or whose prices start after its broker rows) drew its close from x 478 of a
+  plot starting at 60 (made-up data, 20 of 63 sessions with a close); the Close and avg cost card opened at the period's first bar.
+- **Verified cause:** `broker_pnl/src/cards.ts:416-417`, `:449` (default view and Reset the whole period, `x0: 0`) and `lw.ts:207`
+  (the period's start), whatever the first close; the closes are NaN before the stock's first (`model.ts:127`). Not the 2016-2018
+  gap: Broker P&L data starts 2025-01-02 on the beta (`app/broker_pnl.py:91-92`).
+- **Class:** KS-02 (blank space beside a chart), the RF34 class.
+- **Solution:** `lw.ts closeStart` (the first session with a close, from the data, at least 4 sessions shown) used by `cards.ts
+  invHome` (default view, Reset, a double-click on the date axis; the limits keep every session; the date axis names lots held
+  before the first close when out of view) and the Close and avg cost card's default view.
+- **Status:** fixed in `d47f69132`, `b52a6db97` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only (`broker_pnl/tests/rf34.test.ts` 7, look step RF34).
+- **Lesson:** a chart of broker figures beside a price takes its default view from where both exist; try a stock listed inside
+  the period. The Leaderboard's fixed 60-session stock window has the same mechanism (asked as UD504).
+
+### M992 — A browser test of the admin page fails on `main` too: the reference requests' 503 caught by its watch (found 2026-12-19 by the main agent running round 5's targeted tests; open)
+
+- **Symptom:** `apps/edge-bff/tests/test_admin_page.py::test_a_sign_in_stays_at_a_page_the_account_opens_and_lands_as_before_elsewhere`
+  fails on its watch with two unexpected requests, `GET /api/terminal/v1/reference/brokers` and `/reference/tickers` answered
+  503; the same on `main` `158b782f`, on `6580fdc07` and on this branch, with or without the Terminal page built (a disposable
+  Postgres, Chromium). ROUND5-S saw it pass alone in its worktree, so it depends on timing.
+- **Verified cause:** not read yet (suspected: a page the account lands on asks for the reference lists, which the test server
+  answers 503, and the watch counts them when they arrive before the page closes).
+- **Class:** KS-29 (a test that does not hold what it claims on every run). **Status:** open; owner the main agent; trigger the
+  next check round (EXEC-REFINE-17DEC round 5 "Terbuka").
+
+### M998 — Terminal: the top price label cut by or touching the toolbar's border (found 2026-12-19 by the user: "y-axis-nya itu berbenturan dengan border kalau kamu lihat. Bandingkan dengan bagaimana TradingView mendisplay y-axis-nya."; answered UD506 "1 dan 2"; fixed in `168784ca7`, on the beta since `fd772493` (2026-12-19, another session's deploy, edge-bff `3e868389`); tested by its author only)
+
+- **Number:** numbered M994 until the merge of `main` `046b3236` on 2026-12-19, where another session's entry took M994; commits made before name it M994.
+- **Symptom:** ANTM on the beta: the left axis' top label "6,600" cut under the toolbar's line; reproduced in the look-check
+  harness by stretching the axis step by step: "5,000" and "5,250" half cut at the pane's top, "5,600" and "6,000" 2-3 px under
+  the line.
+- **Verified cause:** the Terminal's price scales are made without `entireTextOnly` (`terminal/src/app/chart.ts:51-52`, the Flow
+  Timeline `flow.ts:154`, the asset window `assets.ts:446`, `ui/priceAxis.ts:15`), so lightweight-charts draws a corner label
+  even when the pane cuts it; Broker P&L sets it (`broker_pnl/src/lw.ts:115`, `:142`, `:168`). The price pane also starts right at
+  the toolbar's line.
+- **Class:** KS-07 (one page's chart rule beside the shared one), KS-04 (drawn outside its box); the same mechanism on every
+  lightweight-charts chart of EDGE without the option (Backtest `signals.ts:161`, `results/overview.ts:58`, Screener `preview.ts:263`).
+- **Solution (UD506, the user 2026-12-19: "Ok usual 1 dan 2. Jalankaen"):** `apps/edge-bff/shared/lw-axis.ts` (`WHOLE_LABELS`,
+  `wholeLabels`): every chart's price scales draw whole labels only; the Terminal takes it in `ui/priceAxis.ts` `densePriceAxes`
+  (every chart and pane main.ts makes), Backtest (`signals.ts`, `results/overview.ts`) and Screener (`preview.ts`) through
+  `wholeLabels`; `tests/test_chart_whole_labels.py` reads every `createChart` of the pages' sources (with a self-test). The
+  Terminal's price pane starts 8 px under the toolbar's line (`terminal.css` `--chart-top`; the legend, the timeframe notes and
+  the period band follow it).
+- **Status:** fixed in `168784ca7`, on the beta since `fd772493` (2026-12-19, another session's deploy, edge-bff `3e868389`); tested by its author only (Terminal vitest, Backtest 152, Screener
+  2093, the builds, look_check11, `test_chart_whole_labels.py` 3).
+
+### M999 — The dark theme's cards barely stood out from their page, on every page (found 2026-12-19 by the user: "Most of the cards kurang jelas atau kurang terlihat ... Semuanya juga kena impact"; fixed in `4ef766a30`, on the beta since `fd772493` (2026-12-19, another session's deploy, edge-bff `3e868389`); tested by its author only)
+
+- **Number:** numbered M995 until the merge of `main` `046b3236` on 2026-12-19, where another session's entry took M995; commits made before name it M995.
+- **Symptom:** in the dark theme the KPI tiles, cards and tables of the Market Overview, Leaderboard, Alerts, Pattern Scan and every
+  other page were hard to tell from the page around them.
+- **Verified cause:** the design system's dark tokens (`.claude/skills/edge-design-system/assets/spec-v1.2.css:96-105`): a card
+  `--surface` #111111 on the page `--bg` #0a0a0a reads 1.05:1 and the card's line `--border` #262626 1.31:1; the texts already
+  read 5.47:1 and more. Every page carries these values (the system's copies and pages that write the tokens themselves), so all
+  were alike.
+- **Class:** KS-06 (a dark theme whose surfaces the system never measured), KS-23 (one set of values in many copies).
+- **Solution (UD507 C, the user 2026-12-19: "C aight", after the options page):** page #141414, card #212121 (1.14:1), line #3f3f3f
+  (1.75:1), the other surfaces and texts one step lighter (design system rule 15), in the system and every copy; three sector
+  colours got dark variants to keep 3:1 on the lighter rows. `apps/edge-bff/tests/test_dark_theme_tokens.py` reads every dark
+  token block from the sources.
+- **Status:** fixed in `4ef766a30`, on the beta since `fd772493` (2026-12-19, another session's deploy, edge-bff `3e868389`); tested by its author only (the pages' vitest and builds, `test_sector_colors.py`,
+  `test_focus_ring.py`, `test_seg_selected_dark.py`, `test_dark_theme_tokens.py`, the look checks of the pages with dark steps).
+- **Lesson:** a theme's surfaces get a measure of their own (card on page, line on page), not only its texts.
+
+### M980 — Backtest condition window: the selected Entry / Exit (and any `#cw` segment) invisible in the dark theme; the Backtest's dead `.ws-tabs` rules (found 2026-12-18 by the main agent's overdue RF4 check, run by a fork; fixed in `f397a553e` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
+
+- **Number:** numbered M960 until the merge of `main` `158b782f` on 2026-12-19, where another session's entry took M960; commits and reports made before name it M960.
+- **Symptom:** dark theme, the Backtest's condition window open: the selected side drawn #111 on a #232323 track
+  (`sel_dark.mjs`); RF4 itself (`.ws-tabs` in dark) had nothing to measure: the workspace tabs' markup was removed in
+  `af1fe1866` and only their CSS was left.
+- **Verified cause:** the page's `#cw .seg button.on` and `#cw #cwSide button.on` carry an id and outrank the design
+  system's dark selected-segment rule (`edge-canonical.css`, decision 3 dark); a layered copy loses to any unlayered page
+  rule. M858's test read the rule's text, not that it wins.
+- **Class:** KS-06, KS-23, KS-29, KS-24 (the system file, its 7 page copies, the 4 pages that carry the rule inline).
+- **Solution:** the dark rule's three declarations `!important` in `.claude/skills/edge-design-system/assets/edge-canonical.css`,
+  its page copies (admin, alerts, broker_pnl, corp_actions, leaderboard, pattern_scan, sector) and the inline carriers
+  (overview, screener, watchlist, backtest `design.css`); the side switch's count disc turned in dark as in light; the
+  dead `.ws-tabs` rules removed. Tests: `tests/test_seg_selected_dark.py` (4 of 6 red on the old code), `seg_dark.mjs`
+  (9 pages, both themes). The claude.ai copy of the design system is rebuilt with the next deploy (EXEC-DESIGN-SYSTEM).
+- **Status:** fixed in `f397a553e` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only.
+- **Lesson:** a system rule that no page may override needs the weight to win; a test of its text does not prove it applies.
+
+### M981 — Radar Candidates table cut at the card's edge with no cue on real lists (found 2026-12-18 by the main agent's overdue RF1 check on the beta, run by a fork; UD488 A; fixed in `8261ecdee` and `2ecaf39f0` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
+
+- **Number:** numbered M961 until the merge of `main` `158b782f` on 2026-12-19, where another session's entry took M961; commits and reports made before name it M961.
+- **Symptom:** on the beta with real lists the Candidates columns need 1160 px in a box of 938 px (1440), 1046 px (1152)
+  or 356 px (390); the box scrolls sideways with no mask or fade, so the "In radar" and "Also in" badges are cut at the
+  card's edge. The fixture's narrower lists hide it.
+- **Verified cause:** the Radar Candidates `.tbl-wrap` `overflow-x:auto` with columns wider than the card and no cue.
+- **Class:** KS-04.
+- **Status:** UD488 A ("Sesuai, bangun semua", 2026-12-18, read as A): `radar/src/app.ts` `sideCue`, one function for the board
+  rows and the Candidates table, fades the side where more columns are and nothing at the scroll's end; the copied heads under
+  the stuck table head get painted bands (M970). Made-up rows as wide as the real ones (`radar/tests/fixture/madeup.ts`,
+  `?data=wide`: 1209 px of columns in a 934 px card). Fixed in `8261ecdee`, `2ecaf39f0` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by
+  its author only (`radar/tests/look/check3.mjs` UD488 A at 1440, 1152, 390, light and dark). Other pages' tables that scroll
+  sideways with no cue (measured on fixtures, not changed): the Screener results, the Broker P&L Stocks table; a shared side-cue
+  module for them is a later choice of the user.
 
 ### M935 — Sector Analysis: card tables ended inside a row (found 2026-12-18 by FOLLOW2-P's probe, asked as UD450, the user's B "perbaiki di ronde refine sekarang"; fixed in `172ce5cdb` on the beta since `202b1ace` (2026-12-18, edge-bff `8e9b3288`); tested by its author only)
 
@@ -10396,7 +11062,7 @@ in its staleness check.
 - **Status:** fixed on the branch; tested by its author only.
 - **Lesson:** a chart with a single value axis gives the shared chart module no other axis zone.
 
-### M870 — Broker inventory window: the close did not reach the left while the broker lines did (ANTM, 1H; found 2026-12-17 by the user, EXEC-FEATURE-ADD-17DEC FA6; the window part fixed in `e09786970`, on the beta since `0f5d9ee7`; the data check OPEN: EXEC-FEATURE-ADD-17DEC FA6)
+### M870 — Broker inventory window: the close did not reach the left while the broker lines did (ANTM, 1H; found 2026-12-17 by the user, EXEC-FEATURE-ADD-17DEC FA6; the window part fixed in `e09786970`, on the beta since `0f5d9ee7`; the data check done 2026-12-18: a data gap, asked as UD487)
 
 - **Symptom (the user's screenshot):** in the window the close started later than the broker lines.
 - **Cause: not confirmed.** The path EXEC named (`popout.ts:232` preferring intraday closes) reads the same full daily price
@@ -10409,6 +11075,11 @@ in its staleness check.
   the first session in view (KS-14: a line that stops short says why) (`e09786970`).
 - **Status:** window part fixed on the branch; the data check is open, owned by EXEC-FEATURE-ADD-17DEC FA6, triggered by the
   beta deploy of this work.
+- **Data check (2026-12-18, the overdue part the user approved: "Ok ini kerjakan juga sebelum deploy nanti"; dev database,
+  read only; `verification/refine17/overdue4.md` part 3):** the daily price table starts on 2 Jan 2018 for all 951 tickers;
+  the broker data starts on 4 Jan 2016. ANTM's window on the beta covers 04 Jan 16 - 15 Dec 26 at 1H and D and reads "The
+  close starts 02 Jan 18: no daily price before it". Not a code defect: about two years of broker sessions have no close.
+  Asked as UD487 (keep, pull the 2016-2017 prices, or start the window's view where prices begin).
 
 ### M869 — Terminal Statistics subtitle cut at every width with both panels open (found 2026-12-17 by the REFINE-B builder's laptop sweep, RF21; closed 2026-12-17 by the user's decision UD432 D: left as is, the full range in its tooltip)
 

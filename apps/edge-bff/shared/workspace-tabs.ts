@@ -37,6 +37,10 @@ export const RECENT_SHOWN = 8;
 export const RESULTS_SHOWN = 8;
 /** the page of a new tab (its search and Recently opened), never a page of the rail */
 export const NEW = 'new';
+/** EXEC-REFINE-17DEC RF37: the keys the shell binds inside the tabs' pages, with Alt (KeyboardEvent.code): a new tab, close
+    the tab. A page's own binding of one of them wins inside that page (mount's onKey); tests/test_shell_keys.py reads this
+    list and every page's sources */
+export const SHELL_KEYS = { KeyT: 'new tab', KeyW: 'close the tab' } as const;
 const TICKER = /^[A-Z0-9]{1,12}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** UD440 B (the user 2026-12-18, "B"): a new tab's id is unique across the browser's windows, not only in its own: 't' and
@@ -292,6 +296,8 @@ export interface Words {
   tabsCount: string; duplicated: string; full: string; refreshed: string; heading: string; placeholder: string; searchLabel: string;
   pagesHeading: string; recentHeading: string; recentNone: string; recentOpen: string; noResults: string; noTickers: string;
   ago: { now: string; min: string; hour: string; day: string };
+  /** EXEC-REFINE-17DEC RF30: the strip's pin on the Terminal (the shell writes the one that applies) */
+  pinTabs: string; unpinTabs: string;
   /** a Terminal tab's price (UD194): its hover lines; {price} {date} {abs} {pct} */
   quote: { close: string; change: string; remembered: string };
   /** a tab's page while it starts (ERRORS M648, UD192 A): {name} the ticker of a Terminal tab, else the page's name */
@@ -301,6 +307,8 @@ export interface ShellLink {
   /** the rail's pages this account is offered, in its order, with their names and icons (SVG markup of the rail) */
   pages(): (PageInfo & { icon: string })[];
   words: Words;
+  /** EXEC-REFINE-17DEC RF30: the SVG of the strip's pin, the shell's own pin (static/edge-app.js), so it has one home */
+  pinIcon?: string;
   /** the frame of a page (the Terminal with its ticker) */
   frameSrc(page: string, sym: string | null): string;
   frameTitle(page: string): string;
@@ -386,8 +394,11 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
   const host = doc.createElement('div');
   host.className = 'app edge-ws';
   host.setAttribute('data-ws', 'off');
+  /* EXEC-REFINE-17DEC RF30 (UD486): the strip's pin at its right end, shown on the Terminal only (static/index.html
+     html[data-room-tabs]); the shell's `room` (static/edge-app.js) handles its click and writes its state and words */
   host.innerHTML = `<div class="ws-strip"><div class="ws-tabs" role="tablist" aria-label="${esc(W.strip)}"></div>
-    <button type="button" class="ws-add" aria-label="${esc(W.add)}" title="${esc(W.add)}">${PLUS_ICON}</button></div>
+    <button type="button" class="ws-add" aria-label="${esc(W.add)}" title="${esc(W.add)}">${PLUS_ICON}</button>
+    <button type="button" class="ws-room-pin" data-room-pin="tabs" aria-pressed="false" aria-label="${esc(W.pinTabs)}" title="${esc(W.pinTabs)}">${link.pinIcon || ''}</button></div>
     <div class="ws-stage"></div>`;
   doc.body.appendChild(host);
   const strip = host.querySelector('.ws-tabs') as HTMLElement, stage = host.querySelector('.ws-stage') as HTMLElement;
@@ -777,16 +788,22 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
   /* ---------------- Alt+T a new tab, Alt+W close (in the shell and in the tabs' pages; never in a text field) ---------------- */
   // a new tab's own search field is not a page's text field: Alt+T and Alt+W work there too
   const typing = (t: EventTarget | null) => { const el = t as HTMLElement | null; return !!el && !el.closest?.('.ws-ntp') && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) };
+  /* EXEC-REFINE-17DEC RF37 (the user 2026-12-19: "Bug di terminal, alt + T malah nambah tab, bukannya trend line"): a page's
+     own shortcut wins inside that page; the shell acts only on a key the page did not take (SHELL_KEYS). The shell's
+     listener is on the window, in the bubble phase: the last place a key reaches, after every handler of the page's document
+     and elements, whenever the page added it (the Terminal binds its drawing keys after its chart loads, after this
+     listener). A page takes a key by calling preventDefault on it (tests/test_shell_keys.py reads every page's sources) */
   const onKey = (e: KeyboardEvent) => {
-    if (!shown || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || typing(e.target)) return;
+    if (!shown || e.defaultPrevented || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || typing(e.target)) return;
     if (e.code === 'KeyT') { e.preventDefault(); newTab() }
     else if (e.code === 'KeyW' && model.active) { e.preventDefault(); closeTabs(model.targets(model.active)) }
   };
-  doc.addEventListener('keydown', onKey);
+  const view = doc.defaultView || window;
+  view.addEventListener('keydown', onKey);
   function watchFrame(f: HTMLIFrameElement, id: string) {
-    try { const d = f.contentWindow!.document; d.addEventListener('keydown', onKey); d.addEventListener('mousedown', () => closeMenu(), true);
+    try { const w = f.contentWindow!, d = w.document; w.addEventListener('keydown', onKey); d.addEventListener('mousedown', () => closeMenu(), true);
       // the page leaves (a Refresh, a reload of its own): the ring shows until the next page has painted
-      f.contentWindow!.addEventListener('pagehide', () => { if (frames.get(id) === f) { starting.add(id); drawLoad() } }) }
+      w.addEventListener('pagehide', () => { if (frames.get(id) === f) { starting.add(id); drawLoad() } }) }
     catch { /* another origin: never the case (every page is this site's) */ }
   }
 
@@ -850,7 +867,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     tabOfWindow(w) { for (const [id, f] of frames) if (f.contentWindow === w) return model.get(id); return null },
     destroy(forget = false) {
       destroyed = true; closeMenu(); host.remove(); frames.clear(); frameUrl.clear();
-      doc.removeEventListener('keydown', onKey);
+      view.removeEventListener('keydown', onKey);
       clearInterval(beatTimer); removeEventListener('pagehide', leave); removeEventListener('pageshow', onShow);
       doc.removeEventListener('visibilitychange', onVisible); doc.removeEventListener('resume', beat);
       if (forget) try { localStorage.removeItem(WS_KEY) } catch { /* storage off */ }
