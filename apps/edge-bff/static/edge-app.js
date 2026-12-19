@@ -483,12 +483,33 @@ function terminalTf(tf) {
 const ROOM_KEY = "edge-terminal-pins", ROOM_EDGE = { menu: 4, tabs: 6 }, ROOM_REVEAL_MS = 300, ROOM_HIDE_MS = 300;
 // the pin (both parts): the shell's push pin drawn in the design system's 16 px box, stroke 1.6 (index.html .room-pin-ic)
 const ROOM_PIN_D = "M8 11.3v3.4M6 2h4l-.7 4 2.7 2.7H4l2.7-2.7z";
+/* EXEC-REFINE-17DEC RF33 (the user 2026-12-19: "untuk hovereted menu terminal harus bisa juga di resize ya, lebih kurang sama
+   spt expandable panel, panel kanan terminal"; UD499 A "A seperti usulan"): on the Terminal the menu, shown or pinned, is
+   dragged wider from its right edge, from MENU_W.min (icons, as on every page) to MENU_W.max; the names show beside the
+   icons once every one fits whole (`namesAt`, measured; a name longer than the widest menu ends in "…" there only); a
+   double-click on the edge gives the icons back. The width is this browser's (MENU_W_KEY, a `browser` key: it is about the
+   screen). The edge is the Terminal's right panel's (terminal/src/app/broker.ts): a 7 px handle, the col-resize cursor,
+   the double-click, the arrows by 16 px. The drag follows PAGE_PERFORMANCE.md rule 3 (ERRORS M972): the moves are gathered
+   and the last one applied once per animation frame, the names' width measured once when it starts, and the room a pinned
+   menu takes from the page (`--side-room`, which resizes the Terminal's frame) given once when it ends: while it moves the
+   menu lies over the page as a shown menu does, never narrower than that room (index.html). */
+const MENU_W = { min: 56, max: 240 }, MENU_W_KEY = "edge-menu-width", MENU_W_STEP = 16;
+// where a name starts in a row of the wide menu (the row's 7.5 px inset and the 40 px icon box) and what follows it (its
+// 10 px and the row's 8.5 px inset with the menu's 1 px line): index.html, the RF33 block
+const MENU_NAME_X = 47.5, MENU_NAME_END = 18.5;
 const room = (() => {
     const root = document.documentElement, PARTS = ["menu", "tabs"];
     const SEL = { menu: ".side-nav", tabs: ".edge-ws .ws-strip, .edge-ws .ws-menu" };
     const read = () => { try { const v = JSON.parse(localStorage.getItem(ROOM_KEY) || "null"); return { menu: v?.menu === true, tabs: v?.tabs === true }; } catch { return { menu: false, tabs: false }; } };
-    let on = false, pins = read(), changed = () => {};
-    const holds = { menu: new Set(), tabs: new Set() };          // what keeps a part shown: "pointer", "focus"
+    /* UD489 B (the user 2026-12-19: "B untuk pengunjung, menu dipin sejak awal"): a visitor (not signed in) finds the menu
+       pinned on the Terminal at every start, its Sign in at once; an account keeps its own pins (hidden until it pins). A
+       visitor's pin changes hold for this page only: they are never written over the account's pins of this browser */
+    const visitorPins = () => ({ menu: true, tabs: false });
+    const clampW = w => Math.max(MENU_W.min, Math.min(MENU_W.max, Math.round(w)));
+    const readW = () => { try { const v = Number(localStorage.getItem(MENU_W_KEY)); return Number.isFinite(v) && v > 0 ? clampW(v) : MENU_W.min; } catch { return MENU_W.min; } };
+    let on = false, guest = false, pins = read(), changed = () => {};
+    let width = MENU_W.min, roomW = MENU_W.min, namesAt = MENU_W.max, drag = null;
+    const holds = { menu: new Set(), tabs: new Set() };          // what keeps a part shown: "pointer", "focus", "drag"
     const reveal = { menu: 0, tabs: 0 }, hide = { menu: 0, tabs: 0 };
     const docs = new WeakSet(), frames = new WeakSet();
     const exists = part => part === "menu" ? !!document.querySelector(".side-nav") : !!document.querySelector('.edge-ws[data-ws="on"] .ws-strip');
@@ -496,15 +517,43 @@ const room = (() => {
     // a pop of the part is open: the account menu in the menu; a tab's menu or a tab being dragged on the strip
     const popOpen = part => part === "menu" ? !!document.querySelector(".side-nav [role='menu']") : !!document.querySelector(".edge-ws .ws-menu, .edge-ws .ws-tab.drag");
     const words = part => { const L = part === "menu" ? EdgeLabels.shell : EdgeLabels.workspace; return pins[part] ? (part === "menu" ? L.unpinMenu : L.unpinTabs) : (part === "menu" ? L.pinMenu : L.pinTabs); };
+    const setAttr = (name, v) => { if (v === null) root.removeAttribute(name); else if (root.getAttribute(name) !== v) root.setAttribute(name, v); };
+    const setVar = (name, v) => { if (v === null) root.style.removeProperty(name); else if (root.style.getPropertyValue(name) !== v) root.style.setProperty(name, v); };
+    /* the menu's width on <html>: --side-w the menu drawn, --side-room the room a pinned menu takes (equal at rest), and
+       data-room-names while the names show. Written only when a value changes (PAGE_PERFORMANCE.md rule 3) */
+    function paintWidth() {
+        setVar("--side-w", on ? `${width}px` : null);
+        setVar("--side-room", on ? `${roomW}px` : null);
+        setAttr("data-room-names", on && width >= namesAt ? "on" : null);
+        const edge = document.querySelector(".side-nav .side-edge");
+        if (edge && edge.getAttribute("aria-valuenow") !== String(width)) edge.setAttribute("aria-valuenow", String(width));
+    }
     function paint() {
         // the tabs' state only where the tabs are (the live site has none: its Terminal hides the menu alone)
-        for (const part of PARTS) { const name = `data-room-${part}`, v = on && (part === "menu" || exists(part)) ? state(part) : null;
-            if (v === null) root.removeAttribute(name); else if (root.getAttribute(name) !== v) root.setAttribute(name, v); }
+        for (const part of PARTS) setAttr(`data-room-${part}`, on && (part === "menu" || exists(part)) ? state(part) : null);
         // the strip's pin is drawn once by shared/workspace-tabs.ts; the menu's by the shell's render (Shell), the same words
         for (const b of document.querySelectorAll(".ws-room-pin[data-room-pin]")) {
             const part = b.getAttribute("data-room-pin"), w = words(part);
             b.setAttribute("aria-pressed", String(!!pins[part])); b.setAttribute("aria-label", w); b.title = w;
         }
+        paintWidth();
+    }
+    /* the width from which every name of the menu shows whole: the widest name measured in the names' own font (a canvas,
+       no layout read), plus the row's room before and after it; MENU_W.max when one does not fit even there (it ends in
+       "…" at the widest only). Read when the menu's width or its names may have changed, never during a drag */
+    const canvas = document.createElement("canvas").getContext("2d");
+    function measureNames() {
+        const labels = [...document.querySelectorAll(".side-nav .side-label")];
+        if (!labels.length || !canvas) return MENU_W.max;
+        // the font the wide menu gives every name (--side-name-font, index.html), the logo's name bold: the names are hidden
+        // while the menu is narrow, so their own computed font is not the one to read
+        const font = getComputedStyle(labels[0].closest(".side-nav")).getPropertyValue("--side-name-font").trim() || "13px sans-serif";
+        let widest = 0;
+        for (const l of labels) {
+            canvas.font = `${l.closest(".side-brand") ? 700 : 500} ${font}`;
+            widest = Math.max(widest, canvas.measureText(l.textContent || "").width);
+        }
+        return Math.min(MENU_W.max, Math.ceil(MENU_NAME_X + widest + MENU_NAME_END));
     }
     const clear = (t, part) => { clearTimeout(t[part]); t[part] = 0; };
     function show(part, why) { clear(hide, part); if (!holds[part].has(why)) { holds[part].add(why); paint(); } }
@@ -568,10 +617,13 @@ const room = (() => {
     // a pin: the strip's (shared/workspace-tabs.ts) and the menu's (Shell), one click handler for both
     document.addEventListener("click", e => { const b = e.target instanceof Element ? e.target.closest("[data-room-pin]") : null;
         if (b && on) toggle(b.getAttribute("data-room-pin")); });
+    // the names' font arrived after the first measure (Inter loads after the shell's first paint): measured again
+    document.fonts?.addEventListener?.("loadingdone", () => { if (on && width > MENU_W.min && !drag) { namesAt = measureNames(); paintWidth(); } });
     function toggle(part) {
         if (!PARTS.includes(part)) return;
         pins[part] = !pins[part];
-        try { localStorage.setItem(ROOM_KEY, JSON.stringify(pins)); } catch { /* storage off: this page only */ }
+        // a visitor's pins are this page's only (UD489 B): the account's pins of this browser stay as they are
+        if (!guest) try { localStorage.setItem(ROOM_KEY, JSON.stringify(pins)); } catch { /* storage off: this page only */ }
         // unpinned with its own pin: it stays until the pointer leaves it, or the keyboard's focus does
         const a = document.activeElement;
         if (pins[part]) holds[part].clear();
@@ -579,22 +631,120 @@ const room = (() => {
         clear(reveal, part); clear(hide, part);
         paint(); changed();
     }
+    /* the width: the drag's frames move the menu (`rest` false); at rest the room follows and the value is kept */
+    function setWidth(w, rest) {
+        const next = clampW(w);
+        width = next;
+        if (rest) { roomW = next; try { localStorage.setItem(MENU_W_KEY, String(next)); } catch { /* storage off: this page only */ } }
+        paintWidth();
+    }
+    function dragStart(e) {
+        if (!on || e.button !== 0 || drag) return;
+        e.preventDefault();
+        const edge = e.currentTarget;
+        try { edge.setPointerCapture(e.pointerId); } catch { /* a pointer the browser no longer knows */ }
+        namesAt = measureNames();                                   // once, when the drag starts (M972)
+        drag = { edge, x0: e.clientX, w0: width, x: e.clientX, frame: 0 };
+        show("menu", "drag");                                       // a shown menu stays while it is dragged
+        root.classList.add("side-resizing");                        // on <html>: the edge's line and the cursor (index.html)
+        const apply = () => { drag.frame = 0; setWidth(drag.w0 + drag.x - drag.x0, false); };
+        const move = ev => { drag.x = ev.clientX; if (!drag.frame) drag.frame = requestAnimationFrame(apply); };
+        const end = ev => {
+            if (!drag) return;
+            for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) edge.removeEventListener(t, end);
+            edge.removeEventListener("pointermove", move);
+            if (ev.type === "pointerup") drag.x = ev.clientX;
+            if (drag.frame) cancelAnimationFrame(drag.frame);
+            setWidth(drag.w0 + drag.x - drag.x0, true);             // the last move, never lost; the room follows once
+            root.classList.remove("side-resizing");
+            const outside = drag.x > width;
+            drag = null;
+            drop("menu", "drag");
+            // let go beyond the menu (past its widest): it hides as when the pointer leaves it
+            if (outside) pointer("menu", false, false, false);
+            changed();
+        };
+        // let go, or the capture lost (the edge taken away by a render): the drag ends where the pointer last was
+        edge.addEventListener("pointermove", move);
+        for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) edge.addEventListener(t, end);
+    }
+    function widthKey(e) {
+        const next = e.key === "ArrowRight" ? width + MENU_W_STEP : e.key === "ArrowLeft" ? width - MENU_W_STEP
+            : e.key === "Home" ? MENU_W.min : e.key === "End" ? MENU_W.max : null;
+        if (next === null) return;
+        e.preventDefault();
+        namesAt = measureNames();
+        setWidth(next, true);
+        changed();
+    }
     return {
-        /** the Terminal shows (true) or not; `onChange` renders the shell again after a pin */
-        set(next, onChange) {
+        /** the Terminal shows (true) or not; `onChange` renders the shell again after a pin or a width; `visitor`: the
+            principal is a visitor (UD489 B) */
+        set(next, onChange, visitor = false) {
             if (onChange) changed = onChange;
             next = !!next;
-            if (next && !on) pins = read();
+            if (next && (!on || visitor !== guest)) { guest = visitor; pins = visitor ? visitorPins() : read(); width = roomW = readW(); }
             if (next !== on) { on = next; for (const part of PARTS) { holds[part].clear(); clear(reveal, part); clear(hide, part); } }
             // the frames shown now (the Terminal's page, a tab's new frame) are read from here; a frame made later is found
             // when the pointer enters it (onOver), a frame's next document when it loads (watch)
             if (on) { listen(document); for (const f of document.querySelectorAll("iframe")) watch(f); }
+            if (on && width > MENU_W.min && !drag) namesAt = measureNames();
             paint();
         },
+        /** after a render of the menu: its names may have changed (a theme, the pages a plan holds) */
+        names() { if (on && width > MENU_W.min && !drag) { const at = measureNames(); if (at !== namesAt) { namesAt = at; paintWidth(); } } },
         pinned: part => !!pins[part],
         words,
+        width: () => width,
+        dragStart, widthKey,
+        resetWidth() { if (on) { setWidth(MENU_W.min, true); changed(); } },
         get on() { return on; },
     };
+})();
+/* EXEC-REFINE-17DEC UD490 A (ERRORS M969; the user 2026-12-19: "A menu bisa digulir"): the left menu scrolls inside itself
+   on a window too short for it (static/index.html .side-nav), on every page. A scroll box cuts what passes its edge, so what
+   the menu draws beside itself is no longer a child's ::after:
+   - menuTip: its tooltips are one box in <body>, 12 px right of the button the pointer is over or the keyboard's focus
+     reached (its data-tip, the words as before, read again when they change), hidden when the button goes, the menu
+     scrolls or the window resizes. A button that shows its name (the wide menu of RF33) shows no tooltip;
+   - menuScroll: the thin bar while the pointer is over a menu that scrolls (UI_TABLES_LAYOUT T4), its size and place in
+     the menu's style (--sb-h, --sb-y), written on a scroll and when the pointer enters (never on every move);
+   - AccountMenu (below) fixes the account menu beside the menu. */
+const menuTip = (() => {
+    let box = null, cur = null, hover = null, focus = null;
+    const seen = typeof MutationObserver === "function" ? new MutationObserver(() => draw()) : null;
+    const named = el => document.documentElement.hasAttribute("data-room-names") && !!el.querySelector(":scope > .side-label");
+    function draw() {
+        const el = hover?.isConnected ? hover : focus?.isConnected ? focus : null;
+        const text = el && !named(el) ? el.getAttribute("data-tip") : null;
+        if (el !== cur) { seen?.disconnect(); cur = el; if (el) seen?.observe(el, { attributes: true, attributeFilter: ["data-tip"] }); }
+        if (!text) { if (box && !box.hidden) box.hidden = true; return; }
+        if (!box) { box = document.createElement("div"); box.className = "side-tip"; box.setAttribute("aria-hidden", "true"); document.body.appendChild(box); }
+        const r = el.getBoundingClientRect();
+        if (box.textContent !== text) box.textContent = text;
+        box.style.left = `${Math.round(r.right + 12)}px`; box.style.top = `${Math.round(r.top + r.height / 2)}px`;
+        box.hidden = false;
+    }
+    const tipOf = t => t instanceof Element ? t.closest(".side-nav [data-tip]") : null;
+    document.addEventListener("pointerover", e => { const t = tipOf(e.target); if (t !== hover) { hover = t; draw(); } }, true);
+    document.addEventListener("pointerout", e => { if (hover && !(e.relatedTarget instanceof Node && hover.contains(e.relatedTarget))) { hover = null; draw(); } }, true);
+    document.addEventListener("focusin", e => { const t = tipOf(e.target); let key = false; try { key = !!t?.matches(":focus-visible"); } catch { /* an old browser */ } focus = key ? t : null; draw(); }, true);
+    document.addEventListener("focusout", () => { if (focus) { focus = null; draw(); } }, true);
+    const off = () => { hover = focus = null; draw(); };
+    addEventListener("resize", off);
+    return { off, check: () => { if (cur && !cur.isConnected) draw(); } };
+})();
+const menuScroll = (() => {
+    function paint(nav) {
+        const ch = nav.clientHeight, sh = nav.scrollHeight;
+        let h = 0, y = 0;
+        if (sh > ch + 1) { h = Math.max(24, Math.round(ch * ch / sh)); y = Math.round(nav.scrollTop + nav.scrollTop / (sh - ch) * (ch - h)); }
+        for (const [name, v] of [["--sb-h", `${h}px`], ["--sb-y", `${y}px`]]) if (nav.style.getPropertyValue(name) !== v) nav.style.setProperty(name, v);
+    }
+    document.addEventListener("scroll", e => { if (e.target instanceof Element && e.target.classList.contains("side-nav")) { paint(e.target); menuTip.off(); } }, { capture: true, passive: true });
+    document.addEventListener("pointerover", e => { const nav = e.target instanceof Element ? e.target.closest(".side-nav") : null;
+        if (nav && !(e.relatedTarget instanceof Node && nav.contains(e.relatedTarget))) paint(nav); }, { capture: true, passive: true });
+    return { paint };
 })();
 function Shell({ route, go, children, chart = false, mobilePanelOpen = false, guest = false, terminalRoom = false }) {
     const viewRecord = currentView;
@@ -687,11 +837,21 @@ function Shell({ route, go, children, chart = false, mobilePanelOpen = false, gu
     /* EXEC-REFINE-17DEC RF30 (UD486): the Terminal's room (`room`, above): on the Terminal's page or a tab showing it, not on
        a phone. Set after this render's patch, before the browser paints: the Terminal's frame starts at its full size. */
     const roomOn = terminalRoom && slim;
-    onLifecycle(viewRecord, "terminal-room", () => { room.set(roomOn, () => { if (appView) updateValue(appView, "wsTick", n => n + 1); }); }, [roomOn, wsOn, wsTabId]);
+    // UD489 B: a visitor's menu starts pinned (room.set's third argument)
+    onLifecycle(viewRecord, "terminal-room", () => { room.set(roomOn, () => { if (appView) updateValue(appView, "wsTick", n => n + 1); }, guest); }, [roomOn, wsOn, wsTabId, guest]);
     onLifecycle(viewRecord, "terminal-room-end", () => () => room.set(false), []);
+    // RF33: the names of the menu may change with any render (the theme's word, the pages a plan holds): measured again
+    onLifecycle(viewRecord, "terminal-room-names", () => { room.names(); menuTip.check(); }, undefined);
+    /* RF33 (UD499 A): on the Terminal each button of the menu holds its name, shown beside its icon while the menu is wide
+       (index.html, data-room-names); the same words as its tooltip. Off the Terminal the menu is as it was: no names */
+    const sideName = text => roomOn && element("span", { className: "side-label" }, text);
     const roomPin = roomOn && element("button", { type: "button", className: "side-pin", "data-room-pin": "menu", "aria-pressed": room.pinned("menu"),
         "aria-label": room.words("menu"), "data-tip": room.words("menu") },
-        element("svg", { className: "room-pin-ic", viewBox: "0 0 16 16", "aria-hidden": true }, element("path", { d: ROOM_PIN_D })));
+        element("svg", { className: "room-pin-ic", viewBox: "0 0 16 16", "aria-hidden": true }, element("path", { d: ROOM_PIN_D })), sideName(room.words("menu")));
+    // RF33: the menu's right edge on the Terminal (the Terminal's right panel's edge: terminal/src/app/broker.ts)
+    const menuEdge = roomOn && element("div", { className: "side-edge", role: "separator", "aria-orientation": "vertical", tabindex: "0",
+        "aria-label": EdgeLabels.shell.resizeMenu, "aria-valuemin": MENU_W.min, "aria-valuemax": MENU_W.max, "aria-valuenow": room.width(),
+        onPointerDown: room.dragStart, onDoubleClick: room.resetWidth, onKeyDown: room.widthKey });
     return element("div", { className: `app ${theme === "dark" ? "dark" : ""} ${chart ? "chart-app" : ""} ${slim ? "slim-top" : ""} ${wsOn ? "ws-on" : ""}` },
         !slim && element("header", { className: "topbar", inert: mobilePanelOpen },
             element("button", { type: "button", ref: pagesRef, className: `pages-btn ${pagesOpen ? "open" : ""}`, onClick: () => setPagesOpen(!pagesOpen),
@@ -718,26 +878,28 @@ Edge.offers("monitor") && element(Button, { kind: "ghost", icon: "spark", onClic
         /* EXEC-NAV-LEFT (user 2026-11-09: "kita akan pindahkan 4 tersebut ke kiri", menu A: icons only, the name in the
            tooltip): the four pages in a 56 px menu on the left, under the top bar */
         element("nav", { className: "side-nav", "aria-label": "Pages", inert: mobilePanelOpen },
-            slim && element("button", { type: "button", className: "side-brand", "data-tip": Edge.offers("monitor") ? "EDGE · Monitor" : "EDGE · Terminal", "aria-label": Edge.offers("monitor") ? "EDGE: Monitor" : "EDGE: Terminal", onClick: () => go(homeRoute()) }, element("span", { className: "brand-mark" }, "E")),
+            slim && element("button", { type: "button", className: "side-brand", "data-tip": Edge.offers("monitor") ? "EDGE · Monitor" : "EDGE · Terminal", "aria-label": Edge.offers("monitor") ? "EDGE: Monitor" : "EDGE: Terminal", onClick: () => go(homeRoute()) }, element("span", { className: "brand-mark" }, "E"), sideName("EDGE")),
             roomPin,
             slim && route === "terminal" && element("button", { type: "button", className: `side-stats ${statsOpen ? "active" : ""}`, "data-tip": !statsReady ? "Statistics: loading…" : statsOpen ? "Close Statistics" : "Open Statistics", "aria-label": "Statistics", "aria-expanded": statsOpen, "aria-disabled": !statsReady,
                 onClick: () => statsReady && termFrame()?.contentWindow?.postMessage({ source: "edge", type: "stats", open: !statsOpen }, location.origin) },
-                element("span", { className: "side-stats-chev" }, statsOpen ? "«" : "»"), element("span", { className: "side-stats-label" }, "Statistics")),
+                element("span", { className: "side-stats-chev" }, statsOpen ? "«" : "»"), element("span", { className: `side-stats-label${roomOn ? " side-label" : ""}` }, "Statistics")),
             slim && route === "terminal" && element("span", { className: "side-sep", "aria-hidden": true }),
             railNav().filter(navShown).map(([label, r]) => { const active = route === "monitor" ? label === "Monitor" : route === r;
             return element("button", { key: label, type: "button", "aria-current": active ? "page" : undefined, "aria-label": label, "data-tip": label, className: `nav-${r} ${active ? "active" : ""}${r === "alerts" && alertNotices.unread() > 0 ? " has-new" : ""}`,
                 onClick: e => wsInUse() && slim && !guest && r !== "monitor" ? wsRail(r, e.ctrlKey || e.metaKey) : go(r) },
-                element(Icon, { name: navIcon(r), size: 22 })); }),
+                element(Icon, { name: navIcon(r), size: 22 }), sideName(label)); }),
             slim && element("div", { className: "side-actions" },
-                Edge.offers("monitor") && element("button", { type: "button", "data-tip": "Research", "aria-label": "Research", onClick: () => { sessionStorage.removeItem("edge-research-context"); go("monitor"); } }, element(Icon, { name: "spark", size: 20 })),
-                adminOpen() && element("button", { type: "button", className: `side-admin ${route === "admin" ? "active" : ""}`, "data-tip": EdgeLabels.admin.nav, "aria-label": EdgeLabels.admin.nav, "aria-current": route === "admin" ? "page" : undefined, onClick: () => go("admin") }, element(Icon, { name: "shield", size: 20 })),
-                Edge.offers("support") && element("button", { type: "button", ref: supportRef, className: `side-support ${supportOpen ? "active" : ""}`, "data-tip": EdgeLabels.support.open, "aria-label": EdgeLabels.support.open, "aria-haspopup": "dialog", onClick: openSupport }, element(Icon, { name: "mailbox", size: 20 })),
-                element("button", { type: "button", "data-tip": theme === "dark" ? "Light theme" : "Dark theme", "aria-label": `Switch to ${theme === "dark" ? "light" : "dark"} theme`, onClick: toggle }, element(Icon, { name: "theme", size: 20 })),
-                element("button", { type: "button", ref: settingsRef, "data-tip": "Settings", "aria-label": "Settings", className: settingsOpen ? "active" : "", onClick: () => setSettingsOpen(true) }, element(Icon, { name: "settings", size: 20 })),
+                Edge.offers("monitor") && element("button", { type: "button", "data-tip": "Research", "aria-label": "Research", onClick: () => { sessionStorage.removeItem("edge-research-context"); go("monitor"); } }, element(Icon, { name: "spark", size: 20 }), sideName("Research")),
+                adminOpen() && element("button", { type: "button", className: `side-admin ${route === "admin" ? "active" : ""}`, "data-tip": EdgeLabels.admin.nav, "aria-label": EdgeLabels.admin.nav, "aria-current": route === "admin" ? "page" : undefined, onClick: () => go("admin") }, element(Icon, { name: "shield", size: 20 }), sideName(EdgeLabels.admin.nav)),
+                Edge.offers("support") && element("button", { type: "button", ref: supportRef, className: `side-support ${supportOpen ? "active" : ""}`, "data-tip": EdgeLabels.support.open, "aria-label": EdgeLabels.support.open, "aria-haspopup": "dialog", onClick: openSupport }, element(Icon, { name: "mailbox", size: 20 }), sideName(EdgeLabels.support.open)),
+                element("button", { type: "button", "data-tip": theme === "dark" ? "Light theme" : "Dark theme", "aria-label": `Switch to ${theme === "dark" ? "light" : "dark"} theme`, onClick: toggle }, element(Icon, { name: "theme", size: 20 }), sideName(theme === "dark" ? "Light theme" : "Dark theme")),
+                element("button", { type: "button", ref: settingsRef, "data-tip": "Settings", "aria-label": "Settings", className: settingsOpen ? "active" : "", onClick: () => setSettingsOpen(true) }, element(Icon, { name: "settings", size: 20 }), sideName("Settings")),
                 element("span", { className: "side-account" },
-                    guest ? element("button", { type: "button", className: "avatar side-signin", "data-tip": EdgeLabels.auth.login.signInTop, "aria-label": EdgeLabels.auth.login.signInTop, onClick: () => go("/login") }, element(Icon, { name: "user" })) :
-                    element("button", { ref: avatarRef, className: `avatar ${accountOpen ? "open" : ""}`, "data-tip": accountOpen ? undefined : "Account", onClick: () => setAccountOpen(!accountOpen), "aria-label": "Account menu", "aria-haspopup": "menu", "aria-expanded": accountOpen }, "E"),
-                    accountOpen && element(AccountMenu, { trigger: avatarRef, close: closeAccount, openSettings: () => setSettingsOpen(true), openSecurity: accountsOn ? () => setSecurityOpen(true) : null, openAdmin: adminOpen() ? () => go("admin") : null, openView: openAccountView, signOut: async () => { try { await Edge.signout(); closeAccount(); go("/login"); } catch(e) { notify(e.message); } } })))),
+                    // RF33: on the Terminal the round mark is its own box, so the wide menu draws the name beside it
+                    guest ? element("button", { type: "button", className: "avatar side-signin", "data-tip": EdgeLabels.auth.login.signInTop, "aria-label": EdgeLabels.auth.login.signInTop, onClick: () => go("/login") }, roomOn ? element("span", { className: "side-av" }, element(Icon, { name: "user" })) : element(Icon, { name: "user" }), sideName(EdgeLabels.auth.login.signInTop)) :
+                    element("button", { ref: avatarRef, className: `avatar ${accountOpen ? "open" : ""}`, "data-tip": accountOpen ? undefined : EdgeLabels.shell.account, onClick: () => setAccountOpen(!accountOpen), "aria-label": "Account menu", "aria-haspopup": "menu", "aria-expanded": accountOpen }, roomOn ? element("span", { className: "side-av" }, "E") : "E", sideName(EdgeLabels.shell.account)),
+                    accountOpen && element(AccountMenu, { trigger: avatarRef, close: closeAccount, openSettings: () => setSettingsOpen(true), openSecurity: accountsOn ? () => setSecurityOpen(true) : null, openAdmin: adminOpen() ? () => go("admin") : null, openView: openAccountView, signOut: async () => { try { await Edge.signout(); closeAccount(); go("/login"); } catch(e) { notify(e.message); } } }))),
+            menuEdge),
         children,
         false && element(AccountDialog, { view: accountView, setView: setAccountView, close: () => setAccountView(null), returnFocusRef: avatarRef }),
         settingsOpen && element(SettingsDialog, { close: () => setSettingsOpen(false), notify: notify, returnFocusRef: settingsRef }),
@@ -796,7 +958,16 @@ function AccountMenu({signOut,close,trigger,openSettings,openSecurity,openAdmin}
    const outside=e=>{if(!menu.current?.contains(e.target)&&!trigger.current?.contains(e.target))close(false);};
    const key=e=>{if(e.key==="Escape"){e.preventDefault();close();}};
    const off=[onAllDocuments("pointerdown",outside),onAllDocuments("keydown",key)];   // ERRORS M611: a page's frame too
-   requestAnimationFrame(()=>menu.current?.querySelector("button")?.focus());
+   /* UD490 A (ERRORS M969): in the left menu, which scrolls, the menu is fixed 6 px right of it, its top at the button's and
+      inside the window (index.html .side-account .account-menu); placed again when the left menu scrolls or the window
+      resizes. The phone's bar keeps its own place */
+   const place=()=>{const m=menu.current,t=trigger.current,nav=t?.closest(".side-nav");if(!m||!nav)return;
+     const a=t.getBoundingClientRect(),n=nav.getBoundingClientRect(),h=m.offsetHeight;
+     m.style.left=`${Math.round(n.right+6)}px`;m.style.top=`${Math.round(Math.max(8,Math.min(a.top,innerHeight-h-8)))}px`;};
+   const onScroll=e=>{if(e.target instanceof Element&&e.target.classList.contains("side-nav"))place();};
+   place();document.addEventListener("scroll",onScroll,{capture:true,passive:true});addEventListener("resize",place);
+   off.push(()=>{document.removeEventListener("scroll",onScroll,{capture:true});removeEventListener("resize",place);});
+   requestAnimationFrame(()=>menu.current?.querySelector("button")?.focus({preventScroll:true}));
    return()=>off.forEach(f=>f());
  },[]);
  return element("div",{ref:menu,className:"account-menu",role:"menu"},

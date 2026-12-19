@@ -59,6 +59,7 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'edge-flow-open', match:'exact', area:'local', kind:'browser', where:'shell', what:'flow panel open' },
   { key:'edge-sources-open:', match:'prefix', area:'local', kind:'browser', where:'shell', what:'a Sources part opened (by its title)' },
   { key:'edge-terminal-pins', match:'exact', area:'local', kind:'browser', where:'shell', what:'the left menu and the tab strip pinned on the Terminal ({menu, tabs}; EXEC-REFINE-17DEC RF30, UD486): pinned, a part stays; else it hides on the Terminal and shows at the window\'s left or top edge. Per browser: a laptop and a large screen may differ' },
+  { key:'edge-menu-width', match:'exact', area:'local', kind:'browser', where:'shell', what:'the left menu\'s width on the Terminal in px (EXEC-REFINE-17DEC RF33, UD499 A): dragged from its right edge, 56 icons only up to 240 with the pages\' names; a double-click on the edge gives 56 back. Per browser: it is about the screen' },
   { key:'edge-last-login', match:'exact', area:'local', kind:'browser', where:'shared/edge-session.ts', what:'the identity signed in last (owner:<owner key>, else the login), to see a change of user; removed on sign-out' },
   { key:'edge-side-attach:', match:'prefix', area:'session', kind:'user', cache:true, where:'shell', what:'a passage quoted into a side chat (by conversation id)' },
   // WORKSPACE-TABS (PLAN.md, decision 6 of 2026-12-10: this browser only, never the account): the open tabs and Recently
