@@ -19,33 +19,68 @@
    T a triangle, S a falling channel, N no pattern, R unsure), a note box per picture. The key (stock, pattern, class,
    fingerprint) goes to out/wedge_gallery/key-W1.json; --stats prints the counts only.
 
+   Gallery W2 (--tag W2; the user 2026-12-19: "Merah level breakout", "X jarak antar titik", "Jarak minimal, which kita
+   belum tau berapa, we need to find out berdasarkan data latihan"; falling and rising wedge only): what is the smallest
+   distance between a wedge's points the eye still accepts? Loose profile's confirmed falling wedges of the training set,
+   by two distances in bars: S the shortest leg between two consecutive points (the last low included) and X the distance
+   between the two points of the upper line. The cells cross them, so the answers can say which of the two decides. Each
+   picture is cut at the user's breakout, the first close above the last high (the red level line), not at the engine's
+   close above the falling line; a wedge whose close never gets there within 60 bars, or that first closes below its
+   invalidation level, is left out. The box shows the shape's measures and every distance, no outcome.
+
      CP_DATASET=idx_1d_300 node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \
        verification/chart_patterns/wedge_gallery.ts --out verification/chart_patterns/out/gallery_W1.html [--seed 5] [--stats] */
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FLAG_V0, scanPatterns, type Pattern } from '../../apps/edge-bff/chartpatterns/src/index.ts';
+import { FLAG_V0, FLAG_V0_LOOSE, scanPatterns, type Pattern } from '../../apps/edge-bff/chartpatterns/src/index.ts';
 import { rng } from './items.ts';
 import { renderSvg } from './render.ts';
 import { DATA_DIR, load, setOf, type Stock } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
 const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
-const target = opt('--out'), seed = Number(opt('--seed', '5')), statsOnly = process.argv.includes('--stats'), TAG = 'W1';
+const target = opt('--out'), seed = Number(opt('--seed', '5')), statsOnly = process.argv.includes('--stats'), TAG = opt('--tag', 'W1');
+if(TAG !== 'W1' && TAG !== 'W2') throw new Error('wedge_gallery: --tag W1 or W2');
 if(!target && !statsOnly) throw new Error('wedge_gallery: --out <file.html> (or --stats)');
 const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8'));
 const K = FLAG_V0.consolidation, strict = { ...FLAG_V0, families: ['consolidation'] };
 const open = (o: Partial<typeof K>) => ({ ...strict, consolidation: { ...K, ...o } });
 const VARIANTS = { span: open({ minAnchorSpan: 0.2 }), converge: open({ minConverge: 0 }), steep: open({ maxDrift: 2 }) };
-type Item = Pattern & { ticker: string; cls: string; sub: number; engine: string; why: string };
-const pools: Record<string, Item[]> = { name: [], span: [], converge: [], steep: [], now: [] };
+type Item = Pattern & { ticker: string; cls: string; sub: number; engine: string; why: string; cut?: number; level?: { from: number; price: number }; dist?: Record<string, number> };
+const pools: Record<string, Item[]> = TAG === 'W1' ? { name: [], span: [], converge: [], steep: [], now: [] } : {};
+/* W2: the cells, S (shortest leg) x X (bars between the upper line's two points); [S from, S to, X from, X to, pictures] */
+const CELLS: [number, number, number, number, number][] = [
+  [1, 1, 0, 999, 2], [2, 3, 0, 14, 3], [2, 3, 15, 20, 3], [2, 3, 21, 30, 3], [2, 3, 31, 999, 2],
+  [4, 5, 0, 14, 3], [4, 5, 15, 20, 3], [4, 5, 21, 30, 3], [4, 5, 31, 999, 2],
+  [6, 8, 0, 20, 3], [6, 8, 21, 30, 2], [6, 8, 31, 999, 1],
+  [9, 12, 0, 30, 2], [9, 12, 31, 999, 1], [13, 999, 0, 999, 2]];
+const loose = { ...FLAG_V0_LOOSE, families: ['consolidation'] }, WAIT = 60, reach = { same_bar: 0, later: 0, never: 0 };
 const tail = (id: string) => id.slice(id.indexOf(':') + 1);
 const tally = { stocks: 0, strict_falling_wedge: 0, strict_descending_triangle_up: 0, descending_lower_leans_down: 0, of_those_converging_30: 0,
   expired_while_a_rule_fails: 0, of_those_hiding_a_twin_whose_rules_pass: 0 };
 const stocks = new Map<string, Stock>();
 for(const { ticker } of manifest.tickers){
   const st = load(ticker); if(st.dropped) continue; stocks.set(ticker, st); tally.stocks++;
+  if(TAG === 'W2'){
+    for(const p of scanPatterns(st, loose).patterns as Pattern[]){
+      if(p.type !== 'falling_wedge' || p.times.confirmed === null || p.duplicateOf || setOf(p, st.T, manifest.split.test_from, loose.maxOutcomeBars).set !== 'train') continue;
+      const hs = p.anchors.filter(a => a.kind === 'H'), ls = p.anchors.filter(a => a.kind === 'L'), hi1 = hs[0], hi2 = hs[hs.length - 1], at = p.times.confirmed;
+      let cut = -1;                                    // the user's breakout: the first close above the last high
+      for(let u = at; u <= Math.min(st.C.length - 1, at + WAIT) && st.T[u] < manifest.split.test_from; u++){
+        if(st.C[u] > hi2.price) { cut = u; break }
+        if(st.C[u] < p.levels.invalidation) break;
+      }
+      if(cut < 0) { reach.never++; continue } reach[cut === at ? 'same_bar' : 'later']++;
+      const legs = p.anchors.slice(1).map((a, i) => a.index - p.anchors[i].index), S = Math.min(...legs), X = hi2.index - hi1.index;
+      const sub = CELLS.findIndex(([s0, s1, x0, x1]) => S >= s0 && S <= s1 && X >= x0 && X <= x1);
+      const dist: Record<string, number> = { shortest_leg: S, upper_points: X, lower_points: ls[ls.length - 1].index - ls[0].index, last_point_to_breakout: cut - p.anchors[p.anchors.length - 1].index, length_to_breakout: cut - p.anchors[0].index };
+      legs.forEach((v, i) => { dist[`leg_${i + 1}`] = v });
+      (pools[`c${sub}`] ??= []).push({ ...p, ticker, cls: 'dist', sub, engine: 'Falling Wedge (profil Loose)', why: 'Garis merah = puncak terakhir; gambar dipotong di candle pertama yang ditutup di atasnya.', cut, level: { from: hi2.index, price: hi2.price }, dist });
+    }
+    continue;
+  }
   const train = (c: typeof strict) => (scanPatterns(st, c).patterns as Pattern[]).filter(p => setOf(p, st.T, manifest.split.test_from, c.maxOutcomeBars).set === 'train');   // the final-test period stays out
   const base = train(strict), confirmed = (ps: Pattern[]) => ps.filter(p => p.times.confirmed !== null && !p.duplicateOf);
   const had = new Set(confirmed(base).map(p => tail(p.id)));
@@ -78,7 +113,8 @@ for(const { ticker } of manifest.tickers){
   }
 }
 const sizes = Object.fromEntries(Object.entries(pools).map(([k, v]) => [k, { pool: v.length, by_sub: [0, 1, 2].map(s => v.filter(p => p.sub === s).length) }]));
-console.log(JSON.stringify({ snapshot: manifest.snapshot_id, set: 'train', before: manifest.split.test_from, ...tally, pools: sizes }));
+console.log(JSON.stringify(TAG === 'W1' ? { snapshot: manifest.snapshot_id, set: 'train', before: manifest.split.test_from, ...tally, pools: sizes }
+  : { snapshot: manifest.snapshot_id, set: 'train', before: manifest.split.test_from, stocks: tally.stocks, close_above_last_high: reach, cells: CELLS.map(([s0, s1, x0, x1, n], i) => ({ S: [s0, s1], X: [x0, x1], pool: pools[`c${i}`]?.length ?? 0, shown: n })) }));
 if(statsOnly) process.exit(0);
 
 /* the sample: fixed seed, one stock at most once while a cell has another */
@@ -87,10 +123,13 @@ const take = (cell: Item[], n: number) => { for(let i = 0; i < n && cell.length;
   const fresh = cell.filter(p => !used.has(p.ticker)), from = fresh.length ? fresh : cell, p = from[Math.floor(r() * from.length)];
   cell.splice(cell.indexOf(p), 1); used.add(p.ticker); picked.push(p) } };
 const cell = (cls: string, sub: number) => pools[cls].filter(p => p.sub === sub);
-for(const s of [0, 1, 2]) take(cell('name', s), 2);
-take(cell('span', 0), 3); take(cell('span', 1), 2);
-take(cell('converge', 0), 3); take(cell('converge', 1), 3);
-take(cell('steep', 0), 4); take(cell('now', 0), 3);
+if(TAG === 'W2') CELLS.forEach(([, , , , n], i) => take(pools[`c${i}`] ?? [], n));
+else {
+  for(const s of [0, 1, 2]) take(cell('name', s), 2);
+  take(cell('span', 0), 3); take(cell('span', 1), 2);
+  take(cell('converge', 0), 3); take(cell('converge', 1), 3);
+  take(cell('steep', 0), 4); take(cell('now', 0), 3);
+}
 for(let k = picked.length - 1; k > 0; k--){ const j = Math.floor(r() * (k + 1)); [picked[k], picked[j]] = [picked[j], picked[k]] }
 
 /* the fingerprint shown: the shape's measures first, then the indicator values at the breakout bar. No outcome. */
@@ -105,12 +144,19 @@ const FP: [string, string, (v: number) => string][] = [
   ['rvol_at_ref', 'Volume relatif candle breakout', x2], ['breakout_distance_atr', 'Jarak tutup breakout di atas garis (× ATR)', x2], ['breakout_thrust_atr', 'Dorongan candle breakout (× ATR)', x2],
   ['close_location_at_ref', 'Letak tutup di dalam candle breakout', pct], ['adx_at_ref', 'ADX di breakout', whole], ['rsi_at_ref', 'RSI di breakout', whole], ['position_52w', 'Posisi dalam rentang 52 minggu', pct],
 ];
+/* W2: the distances in bars first, then the shape's measures only (the indicator values of W1 belong to the engine's own breakout bar) */
+const DIST: [string, string][] = [['shortest_leg', 'Jarak terpendek antara dua titik berurutan (candle)'], ['upper_points', 'Jarak dua titik garis atas (candle)'], ['lower_points', 'Jarak dua titik garis bawah (candle)'],
+  ['leg_1', 'Titik 1 ke titik 2 (candle)'], ['leg_2', 'Titik 2 ke titik 3 (candle)'], ['leg_3', 'Titik 3 ke titik 4 (candle)'], ['leg_4', 'Titik 4 ke titik 5 (candle)'],
+  ['last_point_to_breakout', 'Titik terakhir ke breakout (candle)'], ['length_to_breakout', 'Panjang pola sampai breakout (candle)']];
+const SHAPE = new Set(['upper_drift', 'lower_drift', 'convergence', 'points', 'size_atr', 'size_pct', 'prior_move', 'trend_vs_ema50_atr']);
 const shots: string[] = [], key: unknown[] = [], items: { id: string; dir: string; why: string; fp: [string, string][] }[] = [];
 picked.forEach((p, i) => {
   const id = 'w' + String(i + 1).padStart(2, '0'), f = p.fingerprint as Record<string, number | null>;
-  shots.push(renderSvg(stocks.get(p.ticker)!, p, { lines: true, hideAfter: p.times.confirmed as number, after: 8, width: 640, height: 380 }));
-  items.push({ id, dir: p.engine, why: p.why, fp: FP.filter(([k]) => typeof f[k] === 'number' && Number.isFinite(f[k] as number)).map(([k, label, fmt]) => [label, fmt(f[k] as number)]) });
-  key.push({ id, ticker: p.ticker, type: p.type, patternId: p.id, class: p.cls, sub: p.sub, stage: p.stage, fingerprint: f });
+  const cut = p.cut ?? (p.times.confirmed as number);
+  shots.push(renderSvg(stocks.get(p.ticker)!, p.cut === undefined ? p : { ...p, times: { ...p.times, confirmed: cut } }, { lines: true, hideAfter: cut, after: 8, width: 640, height: 380, level: p.level, linesTo: p.cut === undefined ? undefined : p.times.confirmed as number }));
+  const rows = FP.filter(([k]) => (!p.dist || SHAPE.has(k)) && typeof f[k] === 'number' && Number.isFinite(f[k] as number)).map(([k, label, fmt]) => [label, fmt(f[k] as number)] as [string, string]);
+  items.push({ id, dir: p.engine, why: p.why, fp: [...DIST.filter(([k]) => p.dist?.[k] !== undefined).map(([k, label]) => [label, String(p.dist![k])] as [string, string]), ...rows] });
+  key.push({ id, ticker: p.ticker, type: p.type, patternId: p.id, class: p.cls, sub: p.sub, stage: p.stage, ...(p.dist ? { cell: CELLS[p.sub], distances: p.dist, cut_date_index: cut } : {}), fingerprint: f });
 });
 fs.mkdirSync(path.join(OUT, 'wedge_gallery'), { recursive: true });
 fs.writeFileSync(path.join(OUT, 'wedge_gallery', `key-${TAG}.json`), JSON.stringify({ tag: TAG, seed, snapshot_id: manifest.snapshot_id, pools: sizes, items: key }, null, 1));
@@ -124,7 +170,7 @@ for(let k = 0; k < shots.length; k += 12){
 }
 await browser.close();
 const BTN = [['Y', 'Ya, falling wedge'], ['T', 'Bukan: triangle'], ['S', 'Bukan: saluran turun'], ['N', 'Bukan pola'], ['R', 'Ragu']];
-const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Galeri falling wedge (W1)</title>
+const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Galeri falling wedge (${TAG})</title>
 <style>body{font:14px/1.5 Inter,system-ui,sans-serif;margin:0;background:#fafafa;color:#1a1a1a}main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
 h1{font-size:20px;margin:0 0 4px}p{color:#6b6b6b;margin:4px 0 12px}.card{background:#fff;border:1px solid #e6e6e6;border-radius:10px;padding:12px}
 img{width:100%;display:block;border-radius:6px}.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #d0d0d0;background:#fff;cursor:pointer;min-height:44px}
@@ -132,7 +178,7 @@ button.on{background:#1a1a1a;color:#fff;border-color:#1a1a1a}button:disabled{opa
 .done{background:#eefaf3;border-color:#9ad3b0}kbd{font:11px ui-monospace,monospace;border:1px solid #ccc;border-radius:4px;padding:0 4px;margin-left:6px}
 details{margin-top:10px;border:1px solid #e6e6e6;border-radius:8px;padding:8px 10px}summary{cursor:pointer;font-weight:600;min-height:28px}
 table{border-collapse:collapse;width:100%;margin-top:6px}td{padding:4px 0;border-top:1px solid #f0f0f0}td:last-child{text-align:right;font-variant-numeric:tabular-nums;padding-left:12px;white-space:nowrap}#why{color:#6b6b6b;margin:6px 0 0}</style></head><body><main>
-<h1>Galeri falling wedge (W1)</h1><p>${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian, sebelum 2025. Falling wedge = dua garis yang sama-sama turun dan makin menyempit, lalu harga ditutup di atas garis atas. Dua garis hitam = garis pola menurut mesin; titik biru = titik pembentuknya; segitiga ungu = candle breakout. Chart berhenti di candle breakout. Isinya: pola yang sekarang dinamai Descending Triangle padahal garis bawahnya agak turun, pola yang sekarang ditolak oleh satu aturan saja, dan beberapa falling wedge yang sudah dilaporkan. Nilai dulu dari bentuknya; kotak "Fingerprint" di bawah gambar boleh dibuka sesudahnya.</p>
+<h1>Galeri falling wedge (${TAG})</h1><p>${TAG === 'W1' ? `${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian, sebelum 2025. Falling wedge = dua garis yang sama-sama turun dan makin menyempit, lalu harga ditutup di atas garis atas. Dua garis hitam = garis pola menurut mesin; titik biru = titik pembentuknya; segitiga ungu = candle breakout. Chart berhenti di candle breakout. Isinya: pola yang sekarang dinamai Descending Triangle padahal garis bawahnya agak turun, pola yang sekarang ditolak oleh satu aturan saja, dan beberapa falling wedge yang sudah dilaporkan. Nilai dulu dari bentuknya; kotak "Fingerprint" di bawah gambar boleh dibuka sesudahnya.` : `${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian, sebelum 2025. Semuanya falling wedge menurut mesin (profil Loose), dipilih supaya jarak antar titiknya beragam: dari titik yang sangat berdekatan sampai yang berjauhan. Dua garis hitam = garis pola; titik biru = titik pembentuknya; garis merah = puncak terakhir (level breakout); segitiga ungu = candle pertama yang ditutup di atas garis merah. Chart berhenti di candle itu. Yang dicari: seberapa dekat titik-titiknya boleh berada supaya masih layak disebut falling wedge. Nilai dulu dari bentuknya; kotak "Fingerprint" berisi jarak tiap titik dalam candle.`}</p>
 <div class="card"><div id="hd" style="font-weight:600;margin-bottom:6px"></div><img id="im" alt="chart"><div style="margin-top:10px;font-weight:600">Apakah ini falling wedge yang layak dilaporkan?</div>
 <div class="row">${BTN.map(([v, t], n) => `<button data-v="${v}" class="grow ans">${t}<kbd>${n + 1}</kbd></button>`).join('')}</div>
 <details id="fpd"><summary>Fingerprint menurut mesin (tanpa hasil akhirnya)</summary><p id="why"></p><table id="fp"></table></details>

@@ -11,7 +11,11 @@ export interface RenderOptions { lines: boolean; hideAfter: number; before?: num
   /** the "formed" picture: the target and the invalidation level drawn from the breakout bar on (only with bars after it shown) */
   levels?: boolean;
   /** extra lines over the candles (Bollinger bands): one value a bar, null where there is none; they do not set the price range */
-  bands?: ArrayLike<number | null>[] }
+  bands?: ArrayLike<number | null>[];
+  /** one level line (red) from a bar to the cut, e.g. the last high a breakout must close above; it sets the price range */
+  level?: { from: number; price: number };
+  /** the pattern's lines stop at this bar instead of the breakout bar (a picture cut later than the lines hold) */
+  linesTo?: number }
 export function renderSvg(s: Stock, p: Pattern, o: RenderOptions): string {
   const W = o.width ?? 720, H = o.height ?? 420, padL = 8, padR = 8, padT = o.title ? 26 : 8, padB = 8;
   const start = p.anchors[0].index, last = Math.min(o.hideAfter, s.C.length - 1);
@@ -21,6 +25,7 @@ export function renderSvg(s: Stock, p: Pattern, o: RenderOptions): string {
   const shown = (i: number) => i >= 0 && i <= last, anchorsShown = p.anchors.every(a => shown(a.index));
   if(o.lines && p.times.confirmed !== null && shown(p.times.confirmed)) { lo = Math.min(lo, p.levels.breakout); hi = Math.max(hi, p.levels.breakout) }
   if(o.lines && o.levels && p.times.confirmed !== null && p.times.confirmed < last && p.levels.target !== null && Math.abs(p.levels.target - p.levels.breakout) < (hi - lo) * 1.5) { lo = Math.min(lo, p.levels.target); hi = Math.max(hi, p.levels.target) }
+  if(o.level && shown(o.level.from)) { lo = Math.min(lo, o.level.price); hi = Math.max(hi, o.level.price) }
   const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
   const pw = W - padL - padR, ph = H - padT - padB;
   const X = (i: number) => padL + (i - i0 + 0.5) / slots * pw, Y = (v: number) => padT + (hi - v) / (hi - lo) * ph;
@@ -38,7 +43,7 @@ export function renderSvg(s: Stock, p: Pattern, o: RenderOptions): string {
     g += `<path d="${d}" fill="none" stroke="#f5a623" stroke-width="1.2"/>`;
   }
   if(o.lines){
-    const end = Math.min(last, p.times.confirmed ?? last);
+    const end = Math.min(last, o.linesTo ?? p.times.confirmed ?? last);
     for(const l of p.lines){
       if(l.role === 'pole' ? !(shown(l.a.index) && shown(l.b.index)) : !anchorsShown) continue;   // the channel lines are built from every anchor, the last low included
       const m = l.slope, at = (x: number) => l.a.price + m * (x - l.a.index), b = l.role === 'pole' ? l.b.index : end;
@@ -58,6 +63,7 @@ export function renderSvg(s: Stock, p: Pattern, o: RenderOptions): string {
     for(const [v, c] of [[p.levels.target, p.dir === 1 ? '#089981' : '#f23645'], [p.levels.invalidation, '#6b6b6b']] as [number | null, string][])
       if(v !== null && v > lo && v < hi) g += `<line x1="${f(x0)}" x2="${f(x1)}" y1="${f(Y(v))}" y2="${f(Y(v))}" stroke="${c}" stroke-width="1.3" stroke-dasharray="5 4"/>`;
   }
+  if(o.level && shown(o.level.from)) g += `<line x1="${f(X(o.level.from))}" x2="${f(X(last))}" y1="${f(Y(o.level.price))}" y2="${f(Y(o.level.price))}" stroke="#e5484d" stroke-width="1.5"/>`;
   if(o.title) g += `<text x="${padL}" y="17" font-family="Inter,Arial,sans-serif" font-size="12" fill="#171717">${o.title.replace(/[<&>]/g, '')}</text>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
 }
@@ -69,6 +75,7 @@ export function renderWindow(s: Stock, i0: number, bars: number, o: { width?: nu
   const last = Math.min(s.C.length - 1, i0 + bars - 1);
   let lo = Infinity, hi = -Infinity;
   for(let i = i0; i <= last; i++){ lo = Math.min(lo, s.L[i]); hi = Math.max(hi, s.H[i]) }
+  if(o.level && shown(o.level.from)) { lo = Math.min(lo, o.level.price); hi = Math.max(hi, o.level.price) }
   const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
   const pw = W - padL - padR, ph = H - padT - padB, f = (v: number) => v.toFixed(1);
   const X = (i: number) => padL + (i - i0 + 0.5) / bars * pw, Y = (v: number) => padT + (hi - v) / (hi - lo) * ph;
