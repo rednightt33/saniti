@@ -4,8 +4,8 @@
    the price chart of the cost card is lightweight-charts (lw.ts). The table's figures come from the published files; a
    card's broker list and charts come from the selected stock's own walk (state.ts detail). */
 import * as M from './model.ts';
-import { atRest, axHover, clampWin, dateView, dateZoom, isFullWin, scatterView, scatterZoom, stepDecimals, winTicks, zoomSync, EASE_MS, type AxLayer, type DWin, type Win } from '../../shared/chart-zoom.ts';
-import { smoothClear, smoothDraw, smoothRepaint, type Ink } from '../../shared/smooth-scatter.ts';
+import { atRest, axHover, clampWin, dateView, dateZoom, isFullWin, scatterView, scatterZoom, stepDecimals, widen, winTicks, zoomSync, EASE_MS, type AxLayer, type DWin, type Win } from '../../shared/chart-zoom.ts';
+import { smoothClear, smoothDraw, smoothRepaint, widthOf, type Ink } from '../../shared/smooth-scatter.ts';
 import { S, UI, GCOL, TOPS, filtTxt, hooks, perLabel, setTop, topN, type Detail } from './state.ts';
 import { bgList, bgPill, bgWire, bgName, GCOLV, gk, pinSync, pinToggle, pinsFor, type Grp } from './groups.ts';
 import { lwChart, type RsHost } from './lw.ts';
@@ -390,7 +390,24 @@ export function invPick(k: string | null) { UI.INVSEL = k && UI.INVSEL !== k ? k
 const niceR = M.niceR;
 const fullAx = (z: DWin, F: DWin, a: 'y' | 'r') => (z as any)[a + '1'] - (z as any)[a + '0'] >= (F as any)[a + '1'] - (F as any)[a + '0'] - 1e-9;
 const tzDates = (z: DWin) => { const a = Math.ceil(z.x0 - 1e-9), b = Math.floor(z.x1 + 1e-9); return [a, Math.round((a + b) / 2), b] };
-export interface InvChart { top: M.Pos[]; rest: M.Pos[]; layers: number[][]; tot: number[]; PS: number[]; mark(i: number | null): void }
+export interface InvChart { top: M.Pos[]; rest: M.Pos[]; layers: number[][]; tot: number[]; PS: number[]; home: number; mark(i: number | null): void }
+/** the inventory chart's narrowest span of dates, in sessions (its dateZoom min.x) */
+export const INV_MIN_X = 4;
+/** RF34 (the user 2026-12-19 on the Terminal's Broker inventory window, UD487 C: "mulai dari 2018 saja agar tidak ada blank
+    space merah spt terlampir"; the same class here, ROUND5-T's note): where the inventory chart's default view (and Reset
+    zoom, and a double-click on its date axis) starts, read from the data, never a date written in code. `ps` the period's
+    closes (NaN before the stock's first close: a stock listed inside the period, or one whose prices start after its broker
+    rows), `tot` the lots held each session. `x0`: the first session with a close (0 when the close is there from the start
+    or there is none at all), never so late that fewer than `min` sessions follow it; the sessions before it stay reachable by
+    a zoom out or a move left (the limits keep 0). `early`: the first session before x0 that holds lots (-1: none), so the
+    chart says they exist while they are out of view */
+export function invHome(ps: ArrayLike<number>, tot: ArrayLike<number>, min = INV_MIN_X): { x0: number; early: number } {
+  const n = ps.length; let c = -1;
+  for (let i = 0; i < n; i++) if (M.fin(ps[i])) { c = i; break }
+  const x0 = c <= 0 ? 0 : Math.max(0, Math.min(c, n - 1 - min));
+  let early = -1; for (let i = 0; i < x0; i++) if (tot[i] > 0) { early = i; break }
+  return { x0, early };
+}
 /** the plot's left edge in the inventory chart (its legend starts there, UD142) */
 export const INV_L = 60;
 /** the inventory chart's legend (EXEC-UI-CONSISTENCY decision 10, shared/legend.ts): above the chart, its layers, Other and
@@ -414,7 +431,18 @@ export function invChart(host: HTMLElement, o: { r: M.StockResult; prep: M.Stock
   // the close scale over the sessions with a close (none before the stock's first close: check C1207-G02)
   const PF = PS.filter(M.fin), lt = niceR(0, Math.max(1, ...tot), 4), pt = PF.length ? niceR(Math.min(...PF), Math.max(...PF), 4) : niceR(0, 1, 4);
   const FF: DWin = { x0: 0, x1: n - 1, y0: 0, y1: lt.hi, r0: pt.lo, r1: pt.hi };
-  const z = dateView(id, [r.row.t, prep.dates[r.s0], n, lt.hi, pt.lo, pt.hi, [...hide].join()].join('|'), FF);
+  /* RF34: a period that starts before the stock's first close opens where the close starts (invHome); its limits keep every
+     session of the period (a value axis may still be stretched three spans either way, as without a default view of its own) */
+  const H = invHome(PS, tot), HOME: DWin = { ...FF, x0: H.x0 }, [ly0, ly1] = widen(FF.y0, FF.y1), [lr0, lr1] = widen(FF.r0 as number, FF.r1 as number);
+  const LIM: DWin = H.x0 ? { x0: 0, x1: n - 1, y0: ly0, y1: ly1, r0: lr0, r1: lr1 } : FF;
+  const atHome = () => (['x0', 'x1', 'y0', 'y1', 'r0', 'r1'] as const).every(k => Math.abs((z as any)[k] - (HOME as any)[k]) < 1e-9);
+  const z = dateView(id, [r.row.t, prep.dates[r.s0], n, lt.hi, pt.lo, pt.hi, [...hide].join()].join('|'), H.x0 ? HOME : FF);
+  /* the date axis' title says when lots held before the first close are out of view (the longest words that fit) */
+  const axisTitle = () => {
+    if (H.early < 0 || z.x0 <= H.early + 1e-9) return W.inv.axX;
+    const fit = (t: string) => widthOf('500 11px Inter, sans-serif', t) <= R - L;
+    return [W.inv.early(M.fD(prep.dates[r.s0 + H.x0])), W.inv.earlyShort].find(fit) ?? W.inv.earlyShort;
+  };
   let X = (i: number) => 0, Y = (v: number) => 0, Yp = (v: number) => 0, ax: AxLayer | null = null, sv: SVGSVGElement | null = null;
   host.innerHTML = '<div class="ctip" style="display:none"></div>';
   const tip = $('.ctip', host) as HTMLElement;
@@ -435,7 +463,7 @@ export function invChart(host: HTMLElement, o: { r: M.StockResult; prep: M.Stock
     if (showClose) { let d = '', pen = false; PS.forEach((v, i) => { if (!M.fin(v)) { pen = false; return } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ',' + Yp(v).toFixed(1); pen = true }); if (d) s += `<path d="${d}" fill="none" stroke="var(--text)" stroke-width="1.6"/>` }
     s += `</g><line class="mk" x1="0" x2="0" y1="${T}" y2="${Bt}" stroke="var(--text)" stroke-width="1" visibility="hidden"/>`;
     const st = 'font-size="11" font-weight="500" fill="var(--text-2)" font-family="var(--sans)"', cy = (T + Bt) / 2;
-    s += `<text ${st} x="${(L + R) / 2}" y="${h - 2}" text-anchor="middle">${W.inv.axX}</text><text ${st} transform="rotate(-90 11 ${cy})" x="11" y="${cy}" text-anchor="middle">${W.inv.axY}</text>${showClose ? `<text ${st} transform="rotate(90 ${w - 11} ${cy})" x="${w - 11}" y="${cy}" text-anchor="middle">${W.inv.axR}</text>` : ''}`;
+    s += `<text ${st} x="${(L + R) / 2}" y="${h - 2}" text-anchor="middle" data-inv-x>${esc(axisTitle())}</text><text ${st} transform="rotate(-90 11 ${cy})" x="11" y="${cy}" text-anchor="middle">${W.inv.axY}</text>${showClose ? `<text ${st} transform="rotate(90 ${w - 11} ${cy})" x="${w - 11}" y="${cy}" text-anchor="middle">${W.inv.axR}</text>` : ''}`;
     tzDates(z).forEach((i, q) => (s += `<text data-ax="x" x="${q === 0 ? L : q === 2 ? R : X(i)}" y="${Bt + 15}" font-size="10.5" fill="var(--text-3)" text-anchor="${['start', 'middle', 'end'][q]}">${M.fD(prep.dates[r.s0 + i])}</text>`));
     host.querySelector(':scope > svg')?.remove();
     host.insertAdjacentHTML('afterbegin', s + '</svg>');
@@ -446,7 +474,8 @@ export function invChart(host: HTMLElement, o: { r: M.StockResult; prep: M.Stock
   const layerAt = (mx: number, my: number) => { const i = at(mx), v = z.y0 + ((Bt - my) / ih) * (z.y1 - z.y0); let a = 0; for (let k = 0; k < layers.length; k++) { if (off(k)) continue; const b = a + layers[k][i]; if (v >= a && v < b && layers[k][i] > 0) return k; a = b } return -1 };
   const rsVisible = () => !(host.querySelector(':scope > .zrs') as HTMLElement | null)?.hidden;
   dateZoom(host, {
-    view: () => ({ z, F: FF }), svg: () => sv, plot: () => ({ L, R, T, B: Bt }), min: { x: 4, r: 4 }, paint, reset: W.zoom.reset,
+    view: () => ({ z, F: LIM }), svg: () => sv, plot: () => ({ L, R, T, B: Bt }), min: { x: INV_MIN_X, r: 4 }, paint, reset: W.zoom.reset,
+    ...(H.x0 ? { home: () => HOME, atDefault: atHome, toDefault: () => HOME } : {}),
     leave: () => { ax?.hide(); tip.style.display = 'none' },
     hover: (mx, my) => {
       const i = at(mx), fr = (Bt - my) / ih;
@@ -462,7 +491,7 @@ export function invChart(host: HTMLElement, o: { r: M.StockResult; prep: M.Stock
   });
   host.onclick = e => { if (!sv) return; const b = sv.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top; if (mx < L || mx > R || my < T || my > Bt) return; const k = layerAt(mx, my); invPick(k >= 0 && k < top.length ? top[k].key : null) };
   zoomSync(host);
-  return { top, rest, layers, tot, PS, mark: i => { const mk = sv?.querySelector('.mk'); if (!mk) return; if (i == null || i < z.x0 || i > z.x1) { mk.setAttribute('visibility', 'hidden'); ax?.hide(); return } const x = X(i); mk.setAttribute('x1', String(x)); mk.setAttribute('x2', String(x)); mk.setAttribute('visibility', 'visible'); ax?.show({ chips: [{ ax: 'x', x, y: Bt + 15, a: 'middle', t: M.fD(prep.dates[r.s0 + i]) }] }) } };
+  return { top, rest, layers, tot, PS, home: H.x0, mark: i => { const mk = sv?.querySelector('.mk'); if (!mk) return; if (i == null || i < z.x0 || i > z.x1) { mk.setAttribute('visibility', 'hidden'); ax?.hide(); return } const x = X(i); mk.setAttribute('x1', String(x)); mk.setAttribute('x2', String(x)); mk.setAttribute('visibility', 'visible'); ax?.show({ chips: [{ ax: 'x', x, y: Bt + 15, a: 'middle', t: M.fD(prep.dates[r.s0 + i]) }] }) } };
 }
 /** a column of the Broker inventory card's list: its key, its head (`short`: the short words of a list under its chart) and its
     cell */

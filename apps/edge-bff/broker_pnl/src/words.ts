@@ -147,6 +147,8 @@ export const W = {
     foot: (n: number, lots: string) => `${n} holders · ${lots} lots · click to select`,
     other: (n: number) => `Other ${n}`, close: 'Close', legend: 'Layers of the chart',
     axX: 'Session date', axY: 'Lots held', axR: 'Close (Rp)',
+    // RF34: lots held before the stock's first close, out of the default view (cards.ts invHome)
+    early: (d: string) => `Lots held before the first close (${d}): zoom out to see them`, earlyShort: 'Lots before the first close: zoom out',
   },
   // a window's working set of brokers (the user 2026-12-06: "remove all broker ... start from scratch")
   ws: {
