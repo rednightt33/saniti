@@ -9,7 +9,7 @@
 import { equalWidth, gapExtrasLR, median } from '../../shared/table-fit.ts';
 import { stepOf } from '../../shared/table-rove.ts';
 import { orderRows, sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';
-import { cmpKey, COL, colName, COLS, defaultCmp, esc, fPct, fPrice, fRp, fTimes, patOf, pglyph, pname, rowKey, stageTag, stocksOf, upDown } from './model.ts';
+import { cmpKey, COL, colName, COLS, defaultCmp, endOf, esc, fPct, fPrice, fRp, fTimes, patOf, pglyph, pname, rowKey, stageTag, stocksOf, upDown } from './model.ts';
 import { logo } from './logos.ts';
 import type { Row } from './types.ts';
 
@@ -31,7 +31,7 @@ export function cell(r: Row, k: string): string {
     case 'stage': return `<td class="l">${stageTag(r)}</td>`;
     case 'c': return `<td>${fPrice(r.close)}</td>`;
     case 'b': return `<td>${fPrice(r.breakout)}</td>`;
-    case 'tob': return r.stage === 'forming' || r.stage === 'awaiting' ? `<td>${fPct(r.to_breakout)}</td>` : '<td class="mut">passed</td>';
+    case 'tob': return r.stage === 'forming' || r.stage === 'awaiting' ? `<td>${fPct(r.to_breakout)}</td>` : `<td class="mut">${endOf(r) === 'no_breakout' ? '—' : 'passed'}</td>`;
     case 't': return r.target == null ? '<td class="mut" title="The engine gives no target for this pattern">—</td>' : `<td>${fPrice(r.target)}</td>`;
     case 'tot': return `<td class="${upDown(r.to_target)}">${fPct(r.to_target)}</td>`;
     case 'i': return r.invalidation == null ? '<td class="mut">—</td>' : `<td>${fPrice(r.invalidation)}</td>`;

@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "about": "The approved state of apps/edge-bff/backtest/src/core for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a core that differs from origin/main only while its content hash is core_tree (and, while the worker is the base's, the versions are these). Recorded with --record-core and changed only by a deliberate commit (EXEC-SCREENER-FLOW-CANDLES, K2 A).",
-  "base_commit": "37a07d992ec43ae81632a6b4246168c3e21eb67b",
-  "recorded_on": "2263eb4814d798a25d017e267c24e310d45b7bd1",
-  "recorded_at": "2026-12-18",
-  "engine_version": "e2c30fc8e9612412",
-  "base_engine_version": "c2ad8a30a718bd9f",
-  "registry_version": "077fd717bb45c455",
-  "core_tree": "3f86cd70011589d42627f4245c20b4ea31feddf369c1ce979b90727c56d10a61",
+  "base_commit": "265964f6b68b26560b1ae77cf8105ae885dfba9c",
+  "recorded_on": "c7cc58395c364ae8a6f33ae523d5f14eb0258a38",
+  "recorded_at": "2026-12-19",
+  "engine_version": "ae4b98090bbbbd05",
+  "base_engine_version": "9d5143a07a23e48e",
+  "registry_version": "cfac082009bea381",
+  "core_tree": "0f5e05840197a6114999dcfe64833266920796e569c73da21f0ea2f0c40723bb",
   "core_files": 22,
   "exec": {
     "section": "EXEC-ALERT-LINE-GAP",
     "decision": "\"B — Ketiganya\" (alert, Screener and Backtest offer Above By / Below By, decision 3), \"Consult stronger model, buat alert worker jadi efisien dan murah\" (the shared Flow computation and binding cache), and the mockup v1 approval \"aight G thats good\"",
     "date": "2026-12-18"
   },
-  "note": "CalcMeta.carryFlow and flowShare: the alert worker's live-bar frames share the published Flow computations (EXEC-ALERT-LINE-GAP decision 6, ERRORS M948)"
+  "note": "CalcMeta.carryFlow and flowShare: the alert worker's live-bar frames share the published Flow computations (EXEC-ALERT-LINE-GAP decision 6, ERRORS M948) Re-recorded for CP82 and CP83 (the user 2026-12-18: \"Pakai rekomendasi\", \"Setuju usulan\", \"Ok boleh langsung sama pattern SCAN\": I68 draws as mockup v1, its Status split by how a pattern ended; the engine's reversal anchor lead_in and the last low kept when a pattern ends before its breakout; the Backtest output unchanged). Re-recorded for CP82-CP85 (the user 2026-12-18 and 2026-12-19: \"Pakai rekomendasi\", \"Setuju usulan\", \"Ok boleh langsung sama pattern SCAN\", CP84 \"A. Sumbu dilebarkan sampai target\", CP85 \"sudah OK\": I68 draws as mockup v1, its Status split by how a pattern ended, the axis widened to the targets in view, a pattern hidden from the drawing; the engine's reversal anchor lead_in and the last low kept when a pattern ends before its breakout; the Backtest output unchanged)."
 }

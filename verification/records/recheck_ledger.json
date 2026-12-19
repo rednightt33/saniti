@@ -39582,6 +39582,214 @@
    "step8_key": null
   },
   {
+   "key": "feature/i68-drawing-mockup-v1",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal I68: gambar pola",
+   "run": "",
+   "finding_id": "CP82",
+   "title": "I68 draws every pattern as mockup v1 with its recommended switches",
+   "finding": "Check (the user 2026-12-18: \"chart pattern masih kurang yang di terminal, tulisan target dll.. bandingkan dengan SS terlampir for every pattern\"; then \"Pakai rekomendasi\" for mockup v1 `verification/pattern_scan/mockup_i68_drawing_v1.html`): on the Terminal with I68, every one of the 36 types draws as its mockup v1 card: \"Potential\" and the name, no arrow; a \"Target\" label without its price at the end of a dotted measured move; no invalidation line; one colour per family; solid lines where the price drew them, dotted where projected (the neckline carried to the breakout, the leg from the last point to the breakout); two-line shapes from their first touches to the breakout or the apex; the sideways channel a square box; a base box reaching its breakout line (ERRORS M958); a reversal's lead-in leg; the hover card keeps Target and Invalidation with their prices; the Style label \"Target\" and a saved chart still loads.",
+   "errors": [],
+   "fix_commits": [
+    "fe7cd63b"
+   ],
+   "fix_note": "terminal/src/app/cpDraw.ts (new painter), src/lab/index.ts (CP_FAMILIES, drawings), chartpatterns/src/reversal.ts (anchor lead_in), pattern_scan/src/model.ts (shapeAnchors)",
+   "runs_on": "beta",
+   "author_test": "By its author only: chart_patterns_draw.test.ts (11 of 12 fail on the old code), chart_patterns_paint.test.ts, reversal.test.ts (4 of 8 fail on the old code), Terminal vitest 1,895, chartpatterns 87/87, pattern-worker 21/21, i68_settings_check 65/65, side-by-sides of 13 types against the mockup",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Terminal on the beta, I68 on a daily chart of a stock with patterns of several families: compare each family with its mockup v1 card (colour, labels, lines, area); hover shows both prices.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP82)",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/cp83-end-split",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart pattern: status",
+   "run": "",
+   "finding_id": "CP83",
+   "title": "How a pattern ended: Reached, Failed, Expired and Not broken out, on I68 and the Pattern Scan page",
+   "finding": "Check (the user 2026-12-18, SSIA daily: \"reached failed expired dan not breakout mesti dipecah ... alasan failed i think mesti di specify\", then \"Setuju usulan\" and \"Ok boleh langsung sama pattern SCAN\"): I68's Status offers All, Active, Reached, Failed, Expired, Not broken out; Failed and Expired draw only endings after a breakout; a pattern that ended before its breakout is Not broken out, its card says why in plain words (\"broke the other way: …\", \"ran out of time: …\") and shows no target or invalidation. The Pattern Scan page: its Stage filter offers the same split (plus Every closed), the table reads \"Not broken out\" (never \"Failed early\"), To breakout \"—\" for it, Target and Invalidation \"—\", the chart's steps say how and why each pattern ended.",
+   "errors": [],
+   "fix_commits": [
+    "9f04d0ff"
+   ],
+   "fix_note": "chartpatterns/src/outcome.ts, core.ts; pattern-worker/src/patterns.ts (end_kind, end_reason); terminal/src/lab/index.ts, app/indicators.ts, data/indRegistry.json; pattern_scan/src/model.ts, chart.ts, table.ts, app.ts, index.html",
+   "runs_on": "beta",
+   "author_test": "By its author only: chartpatterns 92/92 (outcome.test.ts), pattern-worker 22/22, Terminal vitest 1,896, i68_settings_check 69/69, Pattern Scan vitest 73 and look check 42/42 (ST2)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta: I68 on a daily chart with closed patterns, each Status; the Pattern Scan page, Stage Not broken out and each other ending: words, reasons, no target or invalidation for Not broken out.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP83)",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/cp84-axis-to-target",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal I68: sumbu harga",
+   "run": "",
+   "finding_id": "CP84",
+   "title": "I68 widens the price axis to the targets of the patterns in view, at most 1.3 times",
+   "finding": "Check (the user 2026-12-19: CP84 \"A. Sumbu dilebarkan sampai target\", with \"A — Pakai aturan A2\"): on the Terminal with I68 in auto scale, the target of an active pattern in view widens the price axis when it widens it by at most 1.3 times the candles' range; a farther target keeps the axis and its \"Target ↑\" (\"Target ↓\") label waits at the plot's edge, its dotted line running to it; a hidden pattern's target widens nothing; an axis the person stretched stays theirs; pan frames within 100 ms.",
+   "errors": [],
+   "fix_commits": [
+    "ba1639b7"
+   ],
+   "fix_note": "terminal/src/app/cpDraw.ts cpAxis and the edge label; app/indicators.ts autoscaleInfo",
+   "runs_on": "beta",
+   "author_test": "By its author and re-run by the coordinator: chart_patterns_hide.test.ts (axis tests fail on the old code), i68_hide_check 60/60 (the axis steps), Terminal vitest 1,929",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta, I68 on charts with patterns whose target is near and far: the axis widens for the near one, the far one's label at the edge; stretch the axis: it stays.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP84)",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/cp85-hide-pattern",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal I68: sembunyikan pola",
+   "run": "",
+   "finding_id": "CP85",
+   "title": "Hide a pattern from the I68 drawing; the selection rule",
+   "finding": "Check (the user 2026-12-19: CP85 answers (1) A, (2) A, (3) B; mockup v1 `verification/pattern_scan/mockup_i68_hide_v1.html` \"sudah OK\"; \"unselected adalah kalau user klik area chart patternya lagi\"): a pattern under the pointer (or selected) shows a Hide button at its name's end that stays reachable while the pointer moves to it (another pattern takes the hover only after 250 ms); the card never covers it; Hide removes the drawing only (signals and alerts unchanged), \"… hidden · Undo\" for 5 s, \"N hidden\" in the legend opens the list with Show and Show all; the list survives a reload, per ticker and timeframe; a click selects (others dimmed), a second click on it clears, a click on empty chart keeps it, a click on another switches.",
+   "errors": [],
+   "fix_commits": [
+    "ba1639b7"
+   ],
+   "fix_note": "terminal/src/app/cpHide.ts (new), cpDraw.ts, indicators.ts, styles/terminal.css",
+   "runs_on": "beta",
+   "author_test": "By its author and re-run by the coordinator: chart_patterns_hide.test.ts 25 (22 fail on the old code), i68_hide_check 60/60, i68_settings_check 69/69, look_check11 (only the old IB row red)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta, I68 on a busy chart: hover, Hide, Undo, the list, Show, Show all, a reload; the selection rules; a touch screen: tap selects, Hide reachable.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP85)",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M959",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart pattern: perbaikan",
+   "run": "",
+   "finding_id": "M959",
+   "title": "A pattern that ended before its breakout took the bar that ended it as its last low",
+   "finding": "ERRORS M959 symptom (the user, SSIA daily): I68's card of a Potential Falling Wedge reads \"Failed, Breakout 1,705, Target 2,128 +99.8%, Invalidation 1,335 +25.4%\"; the drawing's last leg runs down to about 1,335, far below the wedge, where the price broke down.",
+   "errors": [
+    "M959"
+   ],
+   "fix_commits": [
+    "9f04d0ff"
+   ],
+   "fix_note": "chartpatterns/src/core.ts step: the last low put back when over() ends the pattern on a bar; I68, the worker and the page show no target or invalidation for a pattern that did not break out",
+   "runs_on": "beta",
+   "author_test": "By its author only: tests/outcome.test.ts M959 tests (fail on the old engine: last low 59.8 at the crash bar against 90.8), both directions, four families",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta, I68 on SSIA daily (or any chart with a pattern broken the other way): the ended pattern's last point is a bar of its structure, no target or invalidation; the engine tests of the mechanism on other families.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M959",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M960",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart pattern: perbaikan",
+   "run": "",
+   "finding_id": "M960",
+   "title": "I68: a pattern's name cut at the plot's edge",
+   "finding": "ERRORS M960 symptom: on the synthetic 1h walk, the hover of a Continuation Down that did not break out drew its name \"Potential Continuation Down · not broken out\" past the chart's right edge, cut after \"not broker\".",
+   "errors": [
+    "M960"
+   ],
+   "fix_commits": [
+    "4b3c764a"
+   ],
+   "fix_note": "terminal/src/app/cpDraw.ts: the name slides in from an edge it would cross",
+   "runs_on": "beta",
+   "author_test": "By its author only: chart_patterns_paint.test.ts \"CP83: the name stays whole inside the plot\" (fails on the old painter); the rendered hover on the walk",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta, I68 with a pattern near the chart's right or left edge, and a closed one (\"· not broken out\"): its name whole inside the chart.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M960",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M961",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: perbaikan",
+   "run": "",
+   "finding_id": "M961",
+   "title": "Pattern Scan: the Pattern menu cut at the filter bar's edge",
+   "finding": "ERRORS M961 symptom (the user, a screenshot of the beta): \"ada yang terpotong\": the Pattern menu (\"All 36\") opens as a sliver under its button, the list of 36 types cut by the filter bar's edge.",
+   "errors": [
+    "M961"
+   ],
+   "fix_commits": [
+    "a8359408"
+   ],
+   "fix_note": "pattern_scan/src/styles/pattern_scan.css: .fbar overflow visible",
+   "runs_on": "beta",
+   "author_test": "By its author only: look check step PM1 (fails on the old style) at 1440, 1152 and 390 px; all 43 look steps pass",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta, the Pattern Scan page at 1440, 1152 and 390 px: open Pattern \"All 36\": the whole list shows over the table.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M961",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M958",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart pattern: perbaikan",
+   "run": "",
+   "finding_id": "M958",
+   "title": "I68 drew the base of a Drop-Base-Rally or a Rally-Base-Drop as a strip of a few rupiah",
+   "finding": "ERRORS M958 symptom: on synthetic bars the Drop-Base-Rally's area spans 3,615 to 3,620 (5 rupiah) at the drop's low and its breakout line floats alone at 3,830; the Rally-Base-Drop's the same mirrored (a 35-rupiah strip at 6,555-6,590, the line at 6,020).",
+   "errors": [
+    "M958"
+   ],
+   "fix_commits": [
+    "fe7cd63b"
+   ],
+   "fix_note": "terminal/src/lab/index.ts: the base box from the leg's end to the breakout line",
+   "runs_on": "beta",
+   "author_test": "By its author only: chart_patterns_draw.test.ts base box [47,4640] (old code [47,4635]), the 36-type drawing test",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Terminal on the beta, I68 on a chart with a Drop-Base-Rally and a Rally-Base-Drop: the base box reaches its breakout line.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M958",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "feature/pattern-scan-search-all-columns",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: pencarian",
@@ -41628,20 +41836,20 @@
    "step8_key": null
   },
   {
-   "key": "errors/M958",
+   "key": "errors/M962",
    "execution": "EXEC-TERMINAL-ALERTS",
    "area": "Alert: CI",
    "run": "",
-   "finding_id": "M958",
+   "finding_id": "M962",
    "title": "CI red once on main 265964f6: the Backtest timeout test's next job under the same 1-second limit",
-   "finding": "ERRORS M958 symptom: run 50455549100, job backtest-worker: server.test.ts \"a job over BACKTEST_TIMEOUT_SECONDS ends FAILED TIMEOUT ... and the next job runs\" ended the next job FAILED; the same commit's other run passed.",
+   "finding": "ERRORS M962 symptom: run 50455549100, job backtest-worker: server.test.ts \"a job over BACKTEST_TIMEOUT_SECONDS ends FAILED TIMEOUT ... and the next job runs\" ended the next job FAILED; the same commit's other run passed.",
    "errors": [
-    "M958"
+    "M962"
    ],
    "fix_commits": [
     "b9e097b9"
    ],
-   "fix_note": "ERRORS M958: the user's UD469 \"A, perlebar margin\" (2026-12-19): the test's limit 3 s, download 3.5 s, bound 3,450 ms",
+   "fix_note": "ERRORS M962: the user's UD469 \"A, perlebar margin\" (2026-12-19): the test's limit 3 s, download 3.5 s, bound 3,450 ms",
    "runs_on": "branch",
    "author_test": "By its author only: the test 3 of 3 alone and 4 of 4 run at once; the tripwire OK",
    "status": "waiting",
@@ -41649,7 +41857,7 @@
    "recheck": [],
    "recheck_action": "After the fix: run the backtest-worker server tests under load (several in parallel) and see the next job finish.",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M958; CI run 50455549100",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M962; CI run 50455549100",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null

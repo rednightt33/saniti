@@ -651,10 +651,11 @@ F.alpha_smi_mtf = alphaSmiMtf as unknown as typeof F[string];
    Causal outputs (the Screener and the Backtest; the look-ahead gate): breakout_up and breakout_down, 1 on the bar a
    pattern of that direction confirms its breakout (the engine's `times.confirmed`, known at that bar's close, the engine's
    knownBy property), else 0; a reading the engine hides as a duplicate of another (`duplicateOf`) is not counted.
-   The Terminal's drawing (DRAWINGS `patterns`, never an output; drawn by app/indicators.ts DrawingPrim): the area, the
-   lines and zigzag, the name and the points (Bottom 1, Head ...) as badges, the target as a dotted measured move ending in a
-   flag, the invalidation as a dashed level; hover lifts one pattern with a card, a click marks it (CHART_INTERACTIONS
-   C6a). Show: "Every pattern" (the default since CP74 A, the user 2026-12-18 "yes": the old default drew only the three
+   The Terminal's drawing (DRAWINGS `patterns`, never an output; painted by app/cpDraw.ts for app/indicators.ts
+   DrawingPrim): the area, the lines and zigzag, the name and the points (Bottom 1, Head ...) as labels, the target as a
+   dotted measured move ending in a "Target" label (CP82, mockup v1: one colour per family, the lines to the breakout bar,
+   no invalidation drawn: its level is in the card); hover lifts one pattern with a card, a click marks it
+   (CHART_INTERACTIONS C6a). Show: "Every pattern" (the default since CP74 A, the user 2026-12-18 "yes": the old default drew only the three
    newest of the last 260 bars, "cumaujung2nya aja yang ada") or "Recent, one per move" (those three newest; a pattern
    whose bars mostly overlap a newer or active one is another reading of the same move).
    EXEC-CHART-PATTERNS T-R1 (CP73 A, the user 2026-12-18 "yes", and "yes" to "keduanya"): Patterns, the 36 types of the
@@ -671,14 +672,19 @@ F.alpha_smi_mtf = alphaSmiMtf as unknown as typeof F[string];
    confirmed (Active). "Active only" left Show for it: a saved "Active only" reads as Recent, one per move with Status
    Active (the registry's `was`): that mode kept one pattern per move as Recent does, and drew the same patterns on 400
    of 400 synthetic walks of 900 bars (Every pattern with Active: 202 of 400, 2.4 patterns drawn for 0.8). */
-import { scanPatterns, FLAG_V0, FLAG_V0_LOOSE } from '../../../chartpatterns/src/index.ts';
+import { scanPatterns, FLAG_V0, FLAG_V0_LOOSE, endKind, endReason, END_KINDS, END_WORDS } from '../../../chartpatterns/src/index.ts';
 /* the formula reads the profile, the Textbook filter and the unticked types; Show and Status only choose what the drawing
    shows, so they are the drawing's defaults (CP_VIEW), not the formula's: the Backtest and the Screener record them as not
    read by the calculation module (backtest-worker scripts/build-registry.mjs) and never probe or offer them */
 DEFAULTS.chart_patterns = { textbook_only: false, hidden_types: [], profile: 'Strict' };
 const CP_VIEW = { show: 'Every pattern', status: 'All' };
-/** the stages of each Status (T-R2); All draws every stage */
-const CP_STATUS: Record<string, Set<string>> = { Active: new Set(['forming', 'awaiting', 'confirmed']), Reached: new Set(['reached']), Failed: new Set(['failed']) };
+/** what each Status draws (T-R2; CP83, the user 2026-12-18: "reached failed expired dan not breakout mesti dipecah", "Setuju
+    usulan"): Active the stages before an ending, the others how a pattern ended (the engine's outcome.ts `endKind`: a failure
+    or an expiry before any breakout is Not broken out, never Failed or Expired); All draws every pattern */
+const CP_STATUS: Record<string, (x: any) => boolean> = {
+  Active: x => ACT_STAGES.has(x.stage),
+  ...Object.fromEntries(END_KINDS.map(k => [END_WORDS[k], (x: any) => endKind(x.stage, x.times.confirmed !== null) === k])),
+};
 /** the unticked types of the parameters (a list of the engine's type names; anything else hides none) */
 const cpHidden = (p: Params) => new Set(Array.isArray(p.hidden_types) ? p.hidden_types.filter((t: unknown) => typeof t === 'string') : []);
 const cpBars = (B: { O: ArrayLike<any>; H: ArrayLike<any>; L: ArrayLike<any>; C: ArrayLike<any>; V?: ArrayLike<any>; T?: ArrayLike<string> }, s: number, n: number) => {
@@ -716,19 +722,109 @@ const CP_NAME: Record<string, string> = { bullish_flag: 'Bullish Flag', bearish_
   cup_breakout: 'Cup Breakout', inverted_cup_breakout: 'Inverted Cup Breakout', cup_short_handle: 'Cup with Short Handle', inverted_cup_short_handle: 'Inverted Cup with Short Handle',
   rally_base_rally: 'Rally-Base-Rally', drop_base_drop: 'Drop-Base-Drop', drop_base_rally: 'Drop-Base-Rally', rally_base_drop: 'Rally-Base-Drop', continuation_up: 'Continuation Up', continuation_down: 'Continuation Down',
   resistance_breakout: 'Resistance Breakout', support_breakdown: 'Support Breakdown' };
-/* EDGE's series colours (--c1 ... --c6), the ones that do not read as up or down first */
-const CP_COLORS = ['#0070f3', '#f5a623', '#7928ca', '#17348c', '#089981', '#e5484d'];
-const STAGE_TXT: Record<string, string> = { forming: 'Forming', awaiting: 'Awaiting breakout', confirmed: 'Breakout confirmed', reached: 'Target reached', failed: 'Failed', expired: 'Expired', ambiguous: 'Closed' };
+/* EXEC-CHART-PATTERNS CP82 (the user 2026-12-18, after two reference pictures: "chart pattern masih kurang yang di terminal,
+   tulisan target dll.. bandingkan dengan SS terlampir for every pattern"; mockup v1 verification/pattern_scan/
+   mockup_i68_drawing_v1.html, its recommended switches: "Pakai rekomendasi"): one colour per family, whatever the drawing
+   order or the direction (before: EDGE's six series colours in turn, so a bullish pattern could be red). The families are
+   the Patterns list's (data/indRegistry.json I68 hidden_types groups; tests/calc/chart_patterns.test.ts holds the two
+   equal). The one place of these colours. */
+export const CP_FAMILIES: readonly { label: string; color: string; types: readonly string[] }[] = [
+  { label: 'Flag and pennant', color: '#e8890c', types: ['bullish_flag', 'bearish_flag', 'bullish_pennant', 'bearish_pennant', 'bullish_tight_flag', 'bearish_tight_flag'] },
+  { label: 'Continuation', color: '#7928ca', types: ['continuation_up', 'continuation_down'] },
+  { label: 'Base', color: '#17348c', types: ['rally_base_rally', 'drop_base_drop', 'drop_base_rally', 'rally_base_drop'] },
+  { label: 'Sideways channel', color: '#a16207', types: ['resistance_breakout', 'support_breakdown'] },
+  { label: 'Triangle and rectangle', color: '#2962ff', types: ['ascending_triangle_up', 'ascending_triangle_down', 'descending_triangle_up', 'descending_triangle_down',
+    'symmetrical_triangle_up', 'symmetrical_triangle_down', 'rectangle_up', 'rectangle_down', 'falling_wedge', 'rising_wedge'] },
+  { label: 'Reversal', color: '#0e8f7e', types: ['double_bottom', 'double_top', 'triple_bottom', 'triple_top', 'inverse_head_and_shoulders', 'head_and_shoulders'] },
+  { label: 'Cup', color: '#c026d3', types: ['cup_and_handle', 'inverted_cup_and_handle', 'cup_breakout', 'inverted_cup_breakout', 'cup_short_handle', 'inverted_cup_short_handle'] },
+];
+const CP_FAMILY: Record<string, { label: string; color: string }> = Object.fromEntries(CP_FAMILIES.flatMap(f => f.types.map(t => [t, f])));
+/* the card's stage: an active one by its stage; a closed one by how it ended (CP83: Not broken out before any breakout) */
+const STAGE_TXT: Record<string, string> = { forming: 'Forming', awaiting: 'Awaiting breakout', confirmed: 'Breakout confirmed', reached: 'Target reached', failed: 'Failed', expired: 'Expired', no_breakout: 'Not broken out' };
+const ACT_STAGES = new Set(['forming', 'awaiting', 'confirmed']);
+type CpPt = [number, number];
+/** a stroke of a pattern: solid where the price drew it, dotted (`dash`) where it is the breakout line or projected */
+interface CpLine { i0: number; v0: number; i1: number; v1: number; dash: boolean; role: string }
+const cpLineAt = (l: any, i: number) => l.b.index === l.a.index ? l.a.price : l.a.price + (l.b.price - l.a.price) / (l.b.index - l.a.index) * (i - l.a.index);
+const cpSlope = (l: any) => l.b.index === l.a.index ? 0 : (l.b.price - l.a.price) / (l.b.index - l.a.index);
+/* CP82: one pattern's geometry in the scan's bar indices, as mockup v1 draws it (its generator's `draw`, view "Usulan"):
+   - the breakout bar `bi`: the confirmation's; before it, the newest bar for a pattern still in play (the target is drawn
+     from there, as before), else the last point (an ended one projects nothing);
+   - two lines (flags, pennants, triangles, wedges, rectangles, the sideways box): each from its first touch (the first high
+     on the upper line, the first low on the lower, the pole's points excepted; the box square from its start) to the
+     breakout bar, or to the apex where the lines meet before it; solid, the area between them, the zigzag thinner;
+   - a base: a box from the leg's end to the breakout bar between the breakout line and the base's far side (ERRORS M958:
+     before, a box to the anchor `base_low`, which on a base that reverses is the leg's own low: a strip of a few rupiah);
+     the breakout line dotted;
+   - every other shape (reversals, cups, continuation waves, tight flags): the zigzag solid, the breakout line (neckline,
+     rim) dotted from the first point to the breakout bar, a dotted leg from the last point to the breakout, the area its
+     points closed to the line up to the breakout; a reversal's lead-in leg (the engine's `lead_in`) solid, its area from
+     where that leg crosses the neckline;
+   - a pole (flags, bases, continuation waves) solid: the price drew it (before: dotted).
+   Every pattern keeps an area (CP80, the user 2026-12-18: "Semua pola diberi arsiran"), a tight flag's and a continuation
+   wave's its pullback. */
+function cpShape(x: any, last: number) {
+  const up = x.dir === 1, an = [...x.anchors].sort((a: any, b: any) => a.index - b.index);
+  const lead = an.find((a: any) => a.role === 'lead_in'), own = an.filter((a: any) => a.role !== 'lead_in');
+  const role = (r: string) => x.lines.find((l: any) => l.role === r);
+  const upper = role('upper'), lower = role('lower'), neck = role('neckline'), pole = role('pole');
+  const conf: number | null = x.times.confirmed, brk: number = x.levels.breakout, fe = own[own.length - 1].index;
+  const bi = conf ?? (ACT_STAGES.has(x.stage) ? Math.max(fe, last) : fe);
+  const zigA = own.filter((a: any) => !/^(pole_start|leg_start|box_start)$/.test(a.role));
+  const fill: CpPt[] = [], lines: CpLine[] = [], seg = (i0: number, v0: number, i1: number, v1: number, dash: boolean, r: string) => lines.push({ i0, v0, i1, v1, dash, role: r });
+  let zig: CpPt[] = zigA.length > 1 ? zigA.map((a: any) => [a.index, a.price]) : [], zw = 2, nameAt: number = own[0].index;
+  if (upper && lower) {
+    let xe = bi;
+    const du = cpSlope(upper), dl = cpSlope(lower);
+    if (Math.abs(du - dl) > 1e-12) { const xa = (cpLineAt(lower, 0) - cpLineAt(upper, 0)) / (du - dl); if (xa > Math.max(upper.a.index, lower.a.index) && xa < xe) xe = xa }
+    const touch = (k: 'H' | 'L') => own.find((a: any) => a.kind === k && !/^pole_/.test(a.role));
+    let ux = Math.max(upper.a.index, touch('H')?.index ?? upper.a.index), lx = Math.max(lower.a.index, touch('L')?.index ?? lower.a.index);
+    if (/^(resistance_breakout|support_breakdown)$/.test(x.type)) ux = lx = Math.min(upper.a.index, lower.a.index);
+    xe = Math.max(xe, ux, lx);
+    fill.push([ux, cpLineAt(upper, ux)], [xe, cpLineAt(upper, xe)], [xe, cpLineAt(lower, xe)], [lx, cpLineAt(lower, lx)]);
+    seg(ux, cpLineAt(upper, ux), xe, cpLineAt(upper, xe), false, 'upper'); seg(lx, cpLineAt(lower, lx), xe, cpLineAt(lower, xe), false, 'lower');
+    if (!pole) nameAt = Math.min(ux, lx);
+    zw = 1.6;
+  } else if (/_base_/.test(x.type)) {
+    const e = own.find((a: any) => a.role === 'leg_end'), b = own.find((a: any) => a.role === 'base_low');
+    if (e && b) { const far = Math.abs(b.price - brk) > Math.abs(e.price - brk) ? b.price : e.price;
+      fill.push([e.index, brk], [bi, brk], [bi, far], [e.index, far]); seg(e.index, brk, bi, brk, true, 'neckline') }
+    zig = [];
+  } else {
+    const br = neck || (up ? upper : lower) || upper || lower, P = (i: number) => br ? cpLineAt(br, i) : brk;
+    let pts: CpPt[] = zigA.map((a: any) => [a.index, a.price]);
+    if (lead && zigA.length) {
+      const f = zigA[0], t = (P(lead.index) - lead.price) / ((f.price - lead.price) - (P(f.index) - P(lead.index)) || 1), cx = lead.index + t * (f.index - lead.index);
+      seg(lead.index, lead.price, f.index, f.price, false, 'lead_in');
+      if (t > 0 && t < 1) pts = [[cx, P(cx)], ...pts];
+      nameAt = lead.index;
+    }
+    const lastA = own[own.length - 1];
+    if (conf !== null && lastA.index < bi) seg(lastA.index, lastA.price, bi, brk, true, 'breakout_leg');
+    if (pts.length) fill.push(...pts, conf !== null ? [bi, brk] : [lastA.index, P(lastA.index)], [pts[0][0], P(pts[0][0])]);
+    const nx0 = Math.min(pts.length ? pts[0][0] : bi, br ? br.a.index : bi);
+    seg(nx0, P(nx0), bi, P(bi), true, br ? br.role : 'neckline');
+  }
+  if (pole) seg(pole.a.index, pole.a.price, pole.b.index, pole.b.price, false, 'pole');
+  /* the points TradingView names: the bottoms or tops of a double or triple, the shoulders and the head */
+  const word = /double|triple/.test(x.type) ? (/bottom/.test(x.type) ? 'Bottom' : 'Top') : '', hs = /head_and_shoulders/.test(x.type);
+  const named = hs ? own.filter((a: any) => /^(shoulder_left|head|shoulder_right)$/.test(a.role)) : word ? own.filter((a: any) => /^extreme_\d+$/.test(a.role)) : [];
+  const labels = named.map((a: any, j: number) => ({ i: a.index, v: a.price, label: word ? `${word} ${j + 1}` : ['Left shoulder', 'Head', 'Right shoulder'][j] ?? '', below: a.kind === 'L' }));
+  return { fill, lines, zig, zw, nameAt, bi, labels };
+}
 DRAWINGS.chart_patterns = (B: Bars, p0: Params) => {
-  const p: Params = { ...CP_VIEW, ...DEFAULTS.chart_patterns, ...p0 }, d: any = { marks: [], segments: [], shades: [], patterns: [] }, n = B.C.length;
+  const p: Params = { ...CP_VIEW, ...DEFAULTS.chart_patterns, ...p0 }, n = B.C.length;
+  /* `high`: the candles' highs, so the painter keeps a pattern's name clear of the candles under it (CP82); `low` and `close`
+     with it: the price axis widens to the targets in view over the candles' range (CP84 (1), app/cpDraw.ts cpAxis) */
+  const d: any = { marks: [], segments: [], shades: [], patterns: [], high: B.H, low: B.L, close: B.C };
   let s = 0; while (s < n && !Number.isFinite(B.C[s] as number)) s++;
   if (n - s < 30) return d;
   const bars = cpBars(B as any, s, n);
   let res; try { res = cpScan(bars, p.profile, s === 0 ? B.C : null, B.T) } catch { return d }
-  const last = n - 1 - s, ACT = new Set(['forming', 'awaiting', 'confirmed']);
+  const last = n - 1 - s, ACT = ACT_STAGES;
   const span = (x: any) => [x.times.start, x.times.confirmed ?? x.times.outcome ?? last];
   const hidden = cpHidden(p), stages = CP_STATUS[p.status];
-  let ps = (res.patterns as any[]).filter(x => !x.duplicateOf && !hidden.has(x.type) && (!stages || stages.has(x.stage)) && (!p.textbook_only || x.flags?.textbook));
+  let ps = (res.patterns as any[]).filter(x => !x.duplicateOf && !hidden.has(x.type) && (!stages || stages(x)) && (!p.textbook_only || x.flags?.textbook));
   if (p.show !== 'Every pattern') {
     /* one per move: a pattern whose bars mostly overlap one kept already is another reading of the same move (active and newer first) */
     ps.sort((a, b) => (ACT.has(b.stage) ? 1 : 0) - (ACT.has(a.stage) ? 1 : 0) || span(b)[1] - span(a)[1]);
@@ -738,32 +834,25 @@ DRAWINGS.chart_patterns = (B: Bars, p0: Params) => {
   }
   ps.sort((a, b) => span(a)[0] - span(b)[0]);
   ps.forEach((x, k) => {
-    const up = x.dir === 1, col = CP_COLORS[k % CP_COLORS.length], I = (i: number) => s + i, an = [...x.anchors].sort((a: any, b: any) => a.index - b.index);
-    const end = x.times.confirmed ?? Math.min(last, x.times.outcome ?? last), br = x.lines.find((l: any) => l.role === 'neckline' || (up ? l.role === 'upper' : l.role === 'lower')) || x.lines.find((l: any) => l.role !== 'pole');
-    const at = (l: any, i: number) => l.b.index === l.a.index ? l.a.price : l.a.price + (l.b.price - l.a.price) / (l.b.index - l.a.index) * (i - l.a.index), upper = x.lines.find((l: any) => l.role === 'upper'), lower = x.lines.find((l: any) => l.role === 'lower');
-    const fe = Math.min(end, Math.max(...an.map((a: any) => a.index)));
-    let fill: number[][];
-    if (upper && lower) { const f0 = Math.min(upper.a.index, lower.a.index); fill = [[I(f0), at(upper, f0)], [I(fe), at(upper, fe)], [I(fe), at(lower, fe)], [I(f0), at(lower, f0)]] }
-    else if (/_base_/.test(x.type)) { const e0 = an.find((a: any) => a.role === 'leg_end'), b0 = an.find((a: any) => a.role === 'base_low');
-      fill = e0 && b0 ? [[I(e0.index), e0.price], [I(fe), e0.price], [I(fe), b0.price], [I(e0.index), b0.price]] : [] }
-    /* every other pattern: its points from the pole's end (or the first point after the start) closed to the breakout line;
-       a tight flag's or a continuation wave's is its pullback under (over) that line (the user 2026-12-18, CP80 option 2:
-       "Semua pola diberi arsiran", as the Pattern Scan chart shades them; before, they had lines only) */
-    else { const z = an.filter((a: any) => !/pole_start|leg_start/.test(a.role)).map((a: any) => [I(a.index), a.price]); fill = br ? [...z, [I(fe), at(br, fe)], [z[0][0], at(br, z[0][0] - s)]] : z }
-    const stage = ACT.has(x.stage) ? '' : ' · ' + ({ reached: 'target reached', failed: 'failed', expired: 'expired', ambiguous: 'closed' } as any)[x.stage];
-    const lines = x.lines.map((l: any) => ({ i0: I(l.a.index), v0: l.a.price, i1: I(Math.max(l.b.index, l.role === 'pole' ? l.b.index : fe)), v1: l.role === 'pole' ? l.b.price : at(l, Math.max(l.b.index, fe)), dash: l.role === 'pole' }));
-    const zig = an.filter((a: any) => !/pole_start|leg_start/.test(a.role)).map((a: any) => [I(a.index), a.price]);
-    /* the points TradingView names: the bottoms or tops of a double or triple, the shoulders and the head */
-    const pts: any[] = [], fam = /double|triple/.test(x.type) ? 'ext' : /head_and_shoulders/.test(x.type) ? 'hs' : '';
-    if (fam) { const ext = an.filter((a: any) => /extreme|shoulder|head|low_|^l/.test(a.role) ? true : false).filter((a: any) => (a.kind === 'L') === (x.type.includes('bottom') || x.type.startsWith('inverse')));
-      const word = x.type.includes('bottom') || x.type.startsWith('inverse') ? 'Bottom' : 'Top', hs = ['Left shoulder', 'Head', 'Right shoulder'];
-      ext.forEach((a: any, j: number) => pts.push({ i: I(a.index), v: a.price, label: fam === 'hs' ? hs[j] ?? '' : `${word} ${j + 1}`, below: a.kind === 'L' })) }
-    const L = x.levels, bx = I(end), act = ACT.has(x.stage);
-    d.patterns.push({ g: k, name: 'Potential ' + (CP_NAME[x.type] || x.type), suffix: stage, dir: x.dir, color: col, closed: !act, quietAll: p.show === 'Every pattern', stage: STAGE_TXT[x.stage], textbook: !!x.flags?.textbook,
-      fill, lines, zig, pts, top: Math.max(...an.map((a: any) => a.price), ...(upper ? [at(upper, fe)] : [])), bottom: Math.min(...an.map((a: any) => a.price), ...(lower ? [at(lower, fe)] : [])),
-      mid: ((fill[0] || zig[0] || [I(fe)])[0] + I(fe)) / 2, breakout: x.times.confirmed !== null ? { i: bx, v: L.breakout } : null,
-      target: L.target !== null ? { i: bx, v0: L.breakout, v1: L.target } : null, inval: { i: bx, v: L.invalidation },
-      info: { breakout: L.breakout, target: L.target, inval: L.invalidation, close: bars.C[last] } });
+    const I = (i: number) => s + i, P = (q: CpPt): CpPt => [I(q[0]), q[1]], g = cpShape(x, last), fam = CP_FAMILY[x.type] ?? { label: '', color: CP_FAMILIES[0].color };
+    /* CP83: a closed pattern says how it ended beside its name and why on its card; one that ended before its breakout has
+       no target and no invalidation (the levels it never came to) */
+    const confirmed = x.times.confirmed !== null, ended = endKind(x.stage, confirmed), noBreak = ended === 'no_breakout';
+    const stage = ended === null ? '' : ' · ' + (ended === 'reached' ? 'target reached' : END_WORDS[ended].toLowerCase());
+    const L = x.levels, bx = I(g.bi);
+    /* CP82: no invalidation is drawn (the reference shows none); its level stays in the hover card (`info`).
+       CP85 (3) B, saved with the chart: `key`, the engine's id of the pattern, its type and the bar keys (dates, or dates and
+       times) of its points, never their indices ("Pola dikenali dari jenisnya dan tanggal titik-titiknya, jadi tetap dikenali
+       walaupun data bertambah"); `t0` and `t1` the bar keys of its start and of its breakout, end or newest bar, for the list
+       of hidden patterns (app/cpHide.ts) */
+    d.patterns.push({ g: k, key: x.id, t0: bars.T[x.times.start] ?? null, t1: bars.T[span(x)[1]] ?? null,
+      type: x.type, name: 'Potential ' + (CP_NAME[x.type] || x.type), suffix: stage, dir: x.dir, color: fam.color, family: fam.label,
+      closed: !ACT.has(x.stage), quietAll: p.show === 'Every pattern', stage: STAGE_TXT[ended ?? x.stage], textbook: !!x.flags?.textbook,
+      why: endReason(x.stage, confirmed, x.flags?.deadReason, x.dir),
+      fill: g.fill.map(P), lines: g.lines.map(l => ({ ...l, i0: I(l.i0), i1: I(l.i1) })), zig: g.zig.map(P), zw: g.zw, pts: g.labels.map((q: any) => ({ ...q, i: I(q.i) })),
+      nameAt: I(g.nameAt), breakout: x.times.confirmed !== null ? { i: bx, v: L.breakout } : null,
+      target: L.target !== null && !noBreak ? { i: bx, v0: L.breakout, v1: L.target } : null,
+      info: { breakout: L.breakout, target: noBreak ? null : L.target, inval: noBreak ? null : L.invalidation, close: bars.C[last] } });
   });
   return d;
 };

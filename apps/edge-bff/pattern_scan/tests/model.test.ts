@@ -7,7 +7,7 @@ import { orderRows } from '../../shared/table-sort.ts';
 import {
   ALL_TYPES, anchorLabel, cmpKey, COLS, counts, dateTicks, defaultCmp, defaultFilters, FAMS, famN, fitY, fPct, fPrice, fRp, fTimes, geoOf, GLYPH,
   homeX, homeY, keyLab, keyMin, limits, lineAt, match, ownTarget, parseKey, patOf, PATTERNS, periodOf, placeBox, pname, POLE_BYTES, POLE_CAP, POLE_TARGET_FACTOR,
-  poleNear, poleOf, poleOk, poleStep, putPole, readPoles, readRows, SHAPES, shapeN, slotsOf, STG, stageWord, TFS, tfPlace, timeAt, type Box, type Poles,
+  poleNear, poleOf, poleOk, poleStep, putPole, readPoles, readRows, shapeAnchors, SHAPES, shapeN, slotsOf, STG, stageRank, stageTag, stageWord, endOf, TFS, tfPlace, timeAt, type Box, type Poles,
 } from '../src/model.ts';
 import type { Row } from '../src/types.ts';
 
@@ -31,12 +31,27 @@ describe('the catalogue: the engine\'s 36 types as 18 shapes in 7 families', () 
     expect(pname({ type: 'new_shape_up', dir: 1 })).toBe('Potential New Shape Up');
     expect(patOf('new_shape_up', 1).s).toBe('');
   });
-  it('the stage words: "In play" for the engine\'s confirmed (PS-R10, CP67), without an arrow; a failure before any breakout "Failed early"', () => {
+  it('the stage words: "In play" for the engine\'s confirmed (PS-R10, CP67), without an arrow; a closed one by how it ended (CP83)', () => {
     expect(stageWord({ stage: 'confirmed', t_confirmed: '2026-12-01' })).toBe('In play');
-    expect(STG.map(x => x[1])).toEqual(['Active', 'Forming', 'Awaiting', 'In play', 'Closed']);
+    expect(STG.map(x => x[1])).toEqual(['Active', 'Forming', 'Awaiting', 'In play', 'Every closed', 'Reached', 'Failed', 'Expired', 'Not broken out']);
     expect(STG.find(x => x[1] === 'In play')![0]).toBe('confirmed');
-    expect(stageWord({ stage: 'failed', t_confirmed: null })).toBe('Failed early');
+    /* a failure or an expiry before any breakout is not a failed or an expired breakout, with or without the worker's kind */
+    expect(stageWord({ stage: 'failed', t_confirmed: null })).toBe('Not broken out');
+    expect(stageWord({ stage: 'expired', t_confirmed: null })).toBe('Not broken out');
     expect(stageWord({ stage: 'failed', t_confirmed: '2026-12-01' })).toBe('Failed');
+    expect(stageWord({ stage: 'expired', t_confirmed: '2026-12-01' })).toBe('Expired');
+    expect(stageWord({ stage: 'reached', t_confirmed: '2026-12-01' })).toBe('Reached');
+    expect(stageWord({ stage: 'failed', t_confirmed: null, end_kind: 'no_breakout' })).toBe('Not broken out');
+    expect(stageWord({ stage: 'awaiting', t_confirmed: null, end_kind: null })).toBe('Awaiting');
+    const tag = stageTag({ stage: 'failed', t_confirmed: null, end_kind: 'no_breakout', end_reason: 'broke the other way: closed below the lower line' });
+    expect(tag).toContain('title="Not broken out: broke the other way: closed below the lower line"'); expect(tag).toContain('q-nob');
+    /* the Stage column orders the active stages, then reached, failed, expired, not broken out */
+    const order = [row({ stage: 'failed', t_confirmed: null }), row({ stage: 'reached', t_confirmed: 'x' }), row({ stage: 'expired', t_confirmed: 'x' }), row({ stage: 'forming' }), row({ stage: 'failed', t_confirmed: 'x' })]
+      .map(r => [stageRank(r), stageWord(r)] as const).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    expect(order).toEqual(['Forming', 'Reached', 'Failed', 'Expired', 'Not broken out']);
+    /* "To breakout" reads "passed" only after a breakout */
+    const tob = COLS.find(c => c.k === 'tob')!;
+    expect(tob.show(row({ stage: 'failed', t_confirmed: null }))).toBe('—'); expect(tob.show(row({ stage: 'failed', t_confirmed: 'x' }))).toBe('passed');
   });
   it('company names through the one display rule (UD71)', () => {
     expect(readRows([row({ name: 'Pt Cipta Sarana Tbk' })])[0].name).toBe('PT Cipta Sarana Tbk');
@@ -49,6 +64,15 @@ describe('the filters only hide what the screen found', () => {
     expect(['forming', 'awaiting', 'confirmed'].every(s => match(row({ stage: s as Row['stage'] }), F))).toBe(true);
     expect(['reached', 'failed', 'expired'].some(s => match(row({ stage: s as Row['stage'] }), F))).toBe(false);
     expect(match(row({ stage: 'reached' }), { ...F, st: 'closed' })).toBe(true);
+  });
+  it('CP83: each way of closing is a choice of its own; a pattern that never broke out is not a failed or an expired one', () => {
+    const early = row({ stage: 'failed', t_confirmed: null }), late = row({ stage: 'expired', t_confirmed: null });
+    const fail = row({ stage: 'failed', t_confirmed: '2026-12-01' }), exp = row({ stage: 'expired', t_confirmed: '2026-12-01' }), hit = row({ stage: 'reached', t_confirmed: '2026-12-01' });
+    const pick = (st: string) => [early, late, fail, exp, hit].filter(r => match(r, { ...F, st })).map(stageWord);
+    expect(pick('no_breakout')).toEqual(['Not broken out', 'Not broken out']);
+    expect(pick('failed')).toEqual(['Failed']); expect(pick('expired')).toEqual(['Expired']); expect(pick('reached')).toEqual(['Reached']);
+    expect(pick('closed')).toHaveLength(5); expect(pick('act')).toHaveLength(0);
+    expect(endOf(row({ stage: 'failed', t_confirmed: '2026-12-01', end_kind: 'no_breakout' }))).toBe('no_breakout');   // the worker's kind wins
   });
   it('quality, liquidity, volume, sector, distance, target and search', () => {
     expect(match(row(), { ...F, q_: 'tb' })).toBe(false); expect(match(row({ textbook: true }), { ...F, q_: 'tb' })).toBe(true);
@@ -145,6 +169,17 @@ describe('the chart\'s default view (the user 2026-12-17)', () => {
     expect(g.an.map(a => a.x)).toEqual([120, 140, 150, 160]); expect(g.xForm).toBe(140); expect(g.brk).toEqual({ xa: 140, pa: 1000, xb: 180, pb: 980 });
     expect(lineAt(g.brk!, 160)).toBeCloseTo(990, 9);
     expect(anchorLabel('pole_end', 'H')).toBe('P1'); expect(anchorLabel('extreme_2', 'L')).toBe('B2'); expect(anchorLabel('extreme_2', 'H')).toBe('T2'); expect(anchorLabel('neckline_1', 'H')).toBe('');
+  });
+  it('CP82: a reversal\'s lead-in (the engine\'s `lead_in`, drawn by the Terminal\'s I68) changes nothing the page draws or dates', () => {
+    const rev = row({ type: 'double_bottom', t_start: 'k130', anchors: [{ role: 'extreme_1', t: 'k130', price: 900, kind: 'L', provisional: false },
+      { role: 'neckline', t: 'k140', price: 1000, kind: 'H', provisional: false }, { role: 'extreme_2', t: 'k150', price: 905, kind: 'L', provisional: false }],
+      lines: [{ role: 'neckline', a: { t: 'k140', price: 1000 }, b: { t: 'k150', price: 1000 } }] });
+    const lead = { ...rev, anchors: [{ role: 'lead_in', t: 'k100', price: 1080, kind: 'H' as const, provisional: false }, ...rev.anchors] };
+    const a = geoOf(rev, keys), b = geoOf(lead, keys);
+    expect(b).toEqual(a);
+    expect(shapeAnchors(lead)).toEqual(rev.anchors);
+    expect(b.an.map(p => p.role)).toEqual(['extreme_1', 'neckline', 'extreme_2']); expect(b.xStart).toBe(130);
+    expect(homeX(b)).toEqual(homeX(a));
   });
   it('the dates: from the first point, 0.8 of its length before and 0.5 of empty future after the newest bar', () => {
     const [a, b] = homeX(g), len = 199 - 120;

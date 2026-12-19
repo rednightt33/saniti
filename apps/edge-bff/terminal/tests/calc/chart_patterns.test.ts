@@ -58,14 +58,22 @@ describe('Chart Patterns (I68): the engine\'s confirmed breakouts', () => {
       for(const k of ['breakout_up', 'breakout_down']) expect(cut[k]).toEqual(full[k].slice(0, t + 1));
     }
   });
-  it('the drawing: a Potential name, the bottoms as points, the target and the invalidation of an active pattern', () => {
+  it('the drawing: a Potential name, the bottoms as points, the target of an active pattern; the invalidation in the card only (CP82)', () => {
     const B = head(DOUBLE, 60), d: any = DRAWINGS.chart_patterns(B as any, { show: 'Every pattern' });
     const db = d.patterns.find((x: any) => /Double Bottom/.test(x.name));
     expect(db.name).toBe('Potential Double Bottom');
     expect(db.pts.map((q: any) => q.label)).toEqual(['Bottom 1', 'Bottom 2']);
     expect(db.target && db.target.v1 > db.target.v0).toBe(true);
-    expect(db.inval.v).toBeLessThan(db.target.v0);
+    /* CP82 (mockup v1, "Pakai rekomendasi"): no invalidation is drawn; its level stays in the hover card's figures */
+    expect(db).not.toHaveProperty('inval');
+    expect(db.info.inval).toBeLessThan(db.target.v0);
     expect(d.patterns.every((x: any) => x.name.startsWith('Potential '))).toBe(true);
+    /* the constructed double bottom's lead-in (the engine's lead_in, bar 34: the highest high of the 7 bars before the first
+       bottom at 41), its leg solid into the first bottom, the area from where it crosses the neckline at 114.2 */
+    const leg = db.lines.find((l: any) => l.role === 'lead_in');
+    expect([leg.i0, leg.i1, leg.dash]).toEqual([34, 41, false]);
+    expect(db.fill[0][1]).toBeCloseTo(114.2, 9); expect(db.fill[0][0] > 34 && db.fill[0][0] < 41).toBe(true);
+    expect(db.color).toBe('#0e8f7e');
   });
 });
 
@@ -174,19 +182,37 @@ describe('Chart Patterns (I68): Status (T-R2) chooses the drawing by stage, neve
     expect(new Set(got)).toEqual(new Set([STAGE_WORD.reached]));
     expect(run(WALK, { status: 'Reached' })).toEqual(run(WALK));
   });
-  it('Failed draws the failed ones only; Active the forming, awaiting and confirmed ones only; the outputs stay as they are', () => {
-    const f = stagesOf('Failed'), a = stagesOf('Active');
-    expect(f.length).toBe(byStage(['failed']));
+  /* CP83 (the user 2026-12-18: "reached failed expired dan not breakout mesti dipecah", "Setuju usulan"): Failed and Expired
+     are endings after a breakout; a pattern that ended before its breakout is Not broken out, whatever its stage */
+  const broke = (p: any) => p.times.confirmed !== null;
+  const count = (f: (p: any) => boolean) => listed(WALK).filter(f).length;
+  it('Failed and Expired draw the endings after a breakout only; Not broken out the endings before one; Active the forming, awaiting and confirmed ones; the outputs stay as they are', () => {
+    const f = stagesOf('Failed'), e = stagesOf('Expired'), nb = stagesOf('Not broken out'), a = stagesOf('Active');
+    expect(f.length).toBe(count(p => broke(p) && ['failed', 'ambiguous'].includes(p.stage)));
     expect(new Set(f)).toEqual(new Set([STAGE_WORD.failed]));
+    expect(e.length).toBe(count(p => broke(p) && p.stage === 'expired'));
+    if(e.length) expect(new Set(e)).toEqual(new Set([STAGE_WORD.expired]));
+    expect(nb.length).toBe(count(p => !broke(p) && ['failed', 'expired'].includes(p.stage)));
+    expect(nb.length).toBeGreaterThan(0);
+    expect(new Set(nb)).toEqual(new Set(['Not broken out']));
     expect(a.length).toBe(byStage(['forming', 'awaiting', 'confirmed']));
     expect(a.every((w: string) => [STAGE_WORD.forming, STAGE_WORD.awaiting, STAGE_WORD.confirmed].includes(w))).toBe(true);
-    for(const status of ['Active', 'Failed']) expect(run(WALK, { status })).toEqual(run(WALK));
+    for(const status of ['Active', 'Failed', 'Expired', 'Not broken out']) expect(run(WALK, { status })).toEqual(run(WALK));
+  });
+  it('a pattern that did not break out: no target and no invalidation, its reason on its card in plain words; one that did keeps both', () => {
+    const d: any = DRAWINGS.chart_patterns(WALK as any, { show: 'Every pattern', status: 'Not broken out' });
+    for(const p of d.patterns) {
+      expect(p.target).toBeNull(); expect(p.info.target).toBeNull(); expect(p.info.inval).toBeNull();
+      expect(p.suffix).toBe(' · not broken out');
+      expect(p.why).toMatch(/^(broke the other way|ran out of time): /);
+    }
+    const f: any = DRAWINGS.chart_patterns(WALK as any, { show: 'Every pattern', status: 'Failed' });
+    for(const p of f.patterns) { expect(p.info.inval).not.toBeNull(); expect(p.why).toMatch(/invalidation/) }
   });
   it('All draws every stage, expired and closed included', () => {
     const all = stagesOf('All');
     expect(all.length).toBe(listed(WALK).length);
-    expect(all).toContain(STAGE_WORD.expired);
-    expect(all.length).toBeGreaterThan(stagesOf('Active').length + stagesOf('Reached').length + stagesOf('Failed').length);
+    expect(all.length).toBe(['Active', 'Reached', 'Failed', 'Expired', 'Not broken out'].reduce((n, s) => n + stagesOf(s).length, 0));
   });
   it('Recent, one per move with a Status keeps at most three patterns, all of that stage', () => {
     const d: any = DRAWINGS.chart_patterns(WALK as any, { show: 'Recent, one per move', status: 'Reached' });
@@ -279,6 +305,20 @@ describe('Chart Patterns (I68): every pattern drawn has an area (CP80)', () => {
       expect(x.dir === 1 ? Math.min(...ps) : Math.max(...ps), `${k}: ${x.name}`).toBeCloseTo(deep, 6);   // reaches the pullback's extreme
       expect(Math.min(...x.fill.map((q: number[]) => q[0])), `${k}: ${x.name}`).toBe(x.zig[0][0]);    // starts at the pole's end, not its start
     }
+  });
+  it('CP82 on these constructed charts: one colour per family, no invalidation drawn, every dotted line to its breakout bar, the pole solid', () => {
+    const COL: Record<string, string> = { 'Tight Flag': '#e8890c', Continuation: '#7928ca', 'Double Bottom': '#0e8f7e' };
+    let dotted = 0;
+    for(const { k, x } of drawn) {
+      const fam = Object.keys(COL).find(w => x.name.includes(w));
+      if(fam) expect(x.color, `${k}: ${x.name}`).toBe(COL[fam]);
+      expect(x, `${k}: ${x.name}`).not.toHaveProperty('inval');
+      for(const l of x.lines) {
+        if(l.role === 'pole') expect(l.dash, `${k}: ${x.name}`).toBe(false);
+        if(l.dash && x.breakout) { dotted++; expect(l.i1, `${k}: ${x.name} ${l.role}`).toBe(x.breakout.i) }
+      }
+    }
+    expect(dotted).toBeGreaterThan(4);
   });
   it('the area\'s opacity: the pattern in focus 22%, an active one 14%, a closed one 9%, none below 8% (another in focus, Every pattern)', () => {
     expect(cpAreaAlpha(2, 2, true, true)).toBe(0.22);

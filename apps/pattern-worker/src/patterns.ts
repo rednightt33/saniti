@@ -32,8 +32,8 @@
    'YYYY-MM-DD HH:MM' (the frame's key 'YYYY-MM-DDTHH:MM', the exchange's clock, WIB, with a space). */
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
-import { FLAG_V0, FLAG_V0_LOOSE, configHash, scanPatterns } from '../../edge-bff/chartpatterns/src/index.ts';
-import type { Pattern, PatternConfig } from '../../edge-bff/chartpatterns/src/index.ts';
+import { FLAG_V0, FLAG_V0_LOOSE, configHash, endKind, endReason, scanPatterns } from '../../edge-bff/chartpatterns/src/index.ts';
+import type { EndKind, Pattern, PatternConfig } from '../../edge-bff/chartpatterns/src/index.ts';
 import type { Bars } from '../../edge-bff/terminal/src/calc/indicators.ts';
 import type { TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
 import { HttpError, refuse } from '../../screener-worker/src/errors.ts';
@@ -88,6 +88,7 @@ export interface PatternRow {
   box_bars: number | null; vol_ratio: number | null;
   t_start: string | null; t_seen: string | null; t_complete: string | null; t_confirmed: string | null; t_outcome: string | null;
   close: number | null; breakout: number | null; target: number | null; invalidation: number | null; height: number | null;
+  end_kind: EndKind | null; end_reason: string | null;
   to_breakout: number | null; to_target: number | null; progress: number | null; rr: number | null; age_bars: number;
   anchors: { role: string; t: string | null; price: number | null; kind: 'H' | 'L'; provisional: boolean }[];
   lines: { role: string; a: { t: string | null; price: number | null }; b: { t: string | null; price: number | null } }[];
@@ -106,9 +107,12 @@ export function patternRows(patterns: readonly Pattern[], T: readonly string[], 
     if (p.duplicateOf !== null) continue;
     const stage = p.stage === 'ambiguous' ? 'failed' : p.stage;
     if (!ACTIVE.has(stage) && !(p.times.outcome !== null && p.times.outcome >= n - KEEP_CLOSED_BARS)) continue;
-    const d = p.dir, confirmed = p.times.confirmed !== null, L = p.levels, target = L.target;
+    /* CP83 (the user 2026-12-18, "Setuju usulan"): how the pattern ended (src/outcome.ts of the engine) and the reason in
+       plain words; a pattern that ended before its breakout has no target and no invalidation, the levels it never reached */
+    const d = p.dir, confirmed = p.times.confirmed !== null, L = p.levels, ended = endKind(p.stage, confirmed);
+    const noBreak = ended === 'no_breakout', target = noBreak ? null : L.target, inval = noBreak ? null : L.invalidation;
     const progressDen = target === null ? 0 : d * (target - L.breakout);
-    const rrNum = target === null ? 0 : d * (target - close), rrDen = d * (close - L.invalidation);
+    const rrNum = target === null ? 0 : d * (target - close), rrDen = inval === null ? 0 : d * (close - inval);
     out.push({
       ticker: stock.ticker, name: stock.name, sector: stock.sector, tf,
       id: p.id, type: p.type, dir: d, stage, textbook: p.flags.textbook === true, lower_tf: p.flags.lowerTimeframe === true,
@@ -116,7 +120,8 @@ export function patternRows(patterns: readonly Pattern[], T: readonly string[], 
       vol_ratio: FLAGGISH.test(p.type) ? ratio(p.fingerprint.volume_consolidation_to_pole) : null,
       t_start: key(p.times.start), t_seen: key(p.times.firstSeen), t_complete: key(p.times.structureComplete),
       t_confirmed: key(p.times.confirmed), t_outcome: key(p.times.outcome),
-      close: price(close), breakout: price(L.breakout), target: price(target), invalidation: price(L.invalidation), height: price(L.height),
+      close: price(close), breakout: price(L.breakout), target: price(target), invalidation: price(inval), height: price(L.height),
+      end_kind: ended, end_reason: endReason(p.stage, confirmed, p.flags.deadReason, d),
       to_breakout: confirmed ? null : ratio((L.breakout - close) / close),
       to_target: target === null ? null : ratio((target - close) / close),
       progress: confirmed && progressDen > 0 ? ratio(d * (close - L.breakout) / progressDen) : null,
