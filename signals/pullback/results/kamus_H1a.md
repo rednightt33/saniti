@@ -102,3 +102,23 @@ Aturan simulasi:
 - Semua untung karena 710 keluarga ini dipilih dari data yang sama (saringan kualitas).
 - Turun terdalam dihitung dari modal terealisasi. Posisi yang masih terbuka tidak dinilai ulang ke harga pasar.
 - Hasil per keluarga yang sinyalnya sedikit dibatasi oleh modal yang menganggur, karena setiap posisi hanya 10% modal.
+
+## Uji 1–4 (user 2026-12-19: "Jalankan 1 sampai 4")
+
+Kode: `verification/research/pullback/dictionary_tests.py`.
+
+**Cek terpisah sebelumnya** (`dictionary_verify.py`): 204 setup detail dipilih ulang tanpa kode kamus. Hasilnya 204/204 sama dengan halaman
+drill (di sinyal latihannya sendiri) dan 204/204 sama dengan kamus (jumlah sinyal dan expectancy di seluruh data).
+
+| Uji | Hasil |
+|---|---|
+| 1. Data-snooping yang memperhitungkan kemiripan antar strategi (bootstrap tanggal stasioner, blok 5, 5.000 kali; 6.308 pemimpin) | Romano–Wolf: batas t 4,69 (lawan H1a) dan 4,60 (lawan nol). Terbaik t 4,07 (K797). **Tidak ada yang lolos**, baik "lebih baik dari H1a" maupun "menghasilkan uang". SPA p 0,26 (lawan H1a) dan 0,22 (lawan nol); Reality Check sama. |
+| 2. PBO (CSCV, 16 blok waktu, 12.870 pembagian) | **PBO 0,43**: strategi terbaik di separuh data jatuh ke separuh bawah di separuh lainnya 43% kali (0,5 = memilih sama dengan acak). Expectancy-nya di separuh lain median +1,46% (H1a +1,35%); rugi 22,5% kali; di bawah H1a 46% kali. |
+| 3. Monte Carlo modal (10% per trade, urutan tanggal diacak dalam blok, 10.000 kali) | H1a: turun terdalam median 16,4%, 95% kasus di bawah 29,1%. Peluang turun lebih dari 20% = 29%, lebih dari 30% = 4%. Peluang berakhir di bawah 10 jt = 5,4%. Uji ini tidak memakai batas 10 posisi dan pembulatan lot, jadi angka modal akhirnya lebih tinggi dari simulasi historis. Pakai untuk risiko turun, bukan untuk modal akhir. |
+| 4. Kepekaan (ambang dilonggarkan satu langkah; biaya 0,8% dan 1,2%) | 223 dari 710 tetap di atas H1a dengan rentang 95% > 0 sesudah ambangnya dilonggarkan. Semua 710 tetap positif dengan biaya 0,8% dan 1,2%. |
+
+**Corong baru:** 710 (kualitas) → 552 (kondisi pasar) → **0** (uji 1) → 0 → 0.
+
+Kesimpulan: dengan uji yang memperhitungkan kemiripan antar strategi pun, tidak ada syarat tambahan yang terbukti di atas kebetulan. PBO
+juga menunjukkan bahwa memilih strategi teratas dari daftar hampir sama dengan memilih H1a. Yang paling mendekati (t lawan H1a): K797 4,07,
+K503 3,75, K874 3,70, K1665 3,58, K437 3,41. Batas lolosnya 4,69.

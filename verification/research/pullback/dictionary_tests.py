@@ -33,6 +33,7 @@ masks = {}
 for k, spec in enumerate(specs, 1):
     dj, _, mj = spec.partition(':')
     for sid, kind, desc, m in details_of(S, dj, mj or None, f'drill{k}'): masks[sid] = m
+masks['H1a'] = np.ones(len(S), bool)                              # the setup itself is a family leader too
 mask_of = lambda r: masks[r['id']] if r['id'] in masks else next(masks[a] for a in r['aliases'] if a in masks)
 L = [r for r in d['details'] if r['leader'] and r['n'] >= 50]
 M = np.array([mask_of(r) for r in L], dtype=np.float32)          # strategies x signals
