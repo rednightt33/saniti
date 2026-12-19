@@ -12,7 +12,7 @@ import { store } from './context';
 import { onDispose } from './life';
 import { fromChart, toChart } from '../data/chartTime';
 import { accountDrawings, drawingScope, SCOPE_MESSAGE } from '../data/drawingsApi';
-import { activeLayoutId } from './layouts';
+import { ACTIVE_KEY, activeLayoutId } from './layouts';
 import { CELL } from './grid/cell';
 import { confirmBox, say } from '../ui/dialogs';
 import { DRAWING_NAMES, drawingOps } from './alertModel';
@@ -175,7 +175,7 @@ export function initDrawings(ctx: Ctx) {
      (repo.key), and the undo history takes no drawing from one layout into another (push). */
   const layoutsHeld = ctx.M.mode === 'live' && !guest && !ctx.M.locks?.feature('terminal.layouts');
   drawingScope.readFrom(() => !layoutsHeld ? null : CELL ? (() => { try { return (window.parent as any).__mlDrawingLayout?.() ?? null } catch { return null } })()
-    : activeLayoutId(k => store.get(k)));
+    : activeLayoutId(store.get(ACTIVE_KEY)));
   if (!CELL) (window as any).__mlDrawingLayout = () => drawingScope.layout();
   const acct = ctx.M.mode === 'live' && !guest ? accountDrawings(say, 400, () => { ctx.alerts?.refresh() }) : null;
   if (acct && !CELL) drawingScope.flushWith(acct.flush);

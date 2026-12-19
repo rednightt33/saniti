@@ -174,12 +174,10 @@ describe('the page', () => {
   });
 
   it('reads the open layout from its mark', () => {
-    const m = new Map<string, string>([[ACTIVE_KEY, JSON.stringify({ id:L1, name:'Swing', revision:3 })]]);
-    expect(activeLayoutId(k => m.get(k) ?? null)).toBe(L1);
-    m.set(ACTIVE_KEY, JSON.stringify({ id:'nope' }));
-    expect(activeLayoutId(k => m.get(k) ?? null)).toBeNull();
-    m.set(ACTIVE_KEY, '{bad');
-    expect(activeLayoutId(k => m.get(k) ?? null)).toBeNull();
-    expect(activeLayoutId(() => null)).toBeNull();
+    expect(ACTIVE_KEY).toBe('ml.layout.active');
+    expect(activeLayoutId(JSON.stringify({ id:L1, name:'Swing', revision:3 }))).toBe(L1);
+    expect(activeLayoutId(JSON.stringify({ id:'nope' }))).toBeNull();
+    expect(activeLayoutId('{bad')).toBeNull();
+    expect(activeLayoutId(null)).toBeNull();
   });
 });

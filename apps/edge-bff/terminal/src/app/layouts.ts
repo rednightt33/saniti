@@ -51,9 +51,9 @@ export const NOT_LAYOUT = ['ml.symbol', 'ml.tfs', 'ml.draw.', 'ml.drawings', 'ml
 
 export const ACTIVE_KEY = 'ml.layout.active';
 const AUTO_KEY = 'ml.layout.autosave', BASE_KEY = 'ml.layout.base', REBASE_KEY = 'ml.layout.rebase';
-/** RF36: the open layout's id as this browser marks it (ACTIVE_KEY, written when a layout is opened or saved), or null */
-export function activeLayoutId(get: (k: string) => string | null): string | null {
-  try { const a = JSON.parse(get(ACTIVE_KEY) || 'null'); return a && typeof a.id === 'string' && /^lay_[0-9a-f]{32}$/.test(a.id) ? a.id : null }
+/** RF36: the open layout's id in its mark (the stored text of ACTIVE_KEY, written when a layout is opened or saved), or null */
+export function activeLayoutId(mark: string | null): string | null {
+  try { const a = JSON.parse(mark || 'null'); return a && typeof a.id === 'string' && /^lay_[0-9a-f]{32}$/.test(a.id) ? a.id : null }
   catch { return null }
 }
 const GRID_BASE_KEY = 'ml.layout.gridbase';      // step 1.5: the saved grid of the open layout (as BASE_KEY for chart 1's settings)
