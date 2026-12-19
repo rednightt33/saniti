@@ -636,7 +636,7 @@ export function initIndicators(ctx: Ctx) {
 
   /* ERRORS M845: after every saved change of the chart's indicators, whoever follows them (the alerts on a pane's line read
      the pane as it is set now: app/alerts.ts) */
-  const save = () => { store.set(KEY, JSON.stringify(withParked(list.map(i => ({ def:i.def.id, params:i.params, style:i.style, on:i.on, base:i.base, ...(i.fold ? { fold:true } : {}), ...(i.pid ? { pid:i.pid } : {}) })), parked))); (Ind.saved || []).forEach(f => f()) };
+  const save = () => { store.set(KEY, JSON.stringify(withParked(list.map(i => ({ def:i.def.id, params:i.params, style:i.style, on:i.on, base:i.base, ...(i.fold ? { fold:true } : {}), ...(i.pid ? { pid:i.pid } : {}), ...(i.iid && i.iid !== i.pid ? { iid:i.iid } : {}) })), parked))); (Ind.saved || []).forEach(f => f()) };
   const defaults = (fields, over?) => Object.fromEntries(fields.filter(f => f.kind !== 'fixed' && f.kind !== 'button' && (f.kind !== 'color' || f.def !== undefined)).map(f => [f.key, over && over[f.key] !== undefined ? over[f.key] : f.def]));
 
   /* ---- EXEC-CHART-PATTERNS CP85: a pattern of I68 hidden from the chart (app/cpHide.ts). The list is the I68 entry's style
@@ -1865,6 +1865,11 @@ export function initIndicators(ctx: Ctx) {
     inst.hid = inst.uid;
     /* EXEC-DRAW-PANES (2A: a pane's drawings belong to that pane): a pane indicator keeps one id for its life, saved with it */
     if(def.pane === 'sub') inst.pid = saved && typeof saved.pid === 'string' && /^[0-9a-f]{16}$/.test(saved.pid) ? saved.pid : newPaneId();
+    /* EXEC-ALERT-LAYOUTS L1 (UD464 nomor 5, the user 2026-12-19: "alert should stick to value"): every indicator keeps one id for
+       its life (`iid`, saved with it), so an alert names the indicator it reads and follows its settings (app/alerts.ts). A
+       pane indicator's is its pane's id; another's is made the first time an alert can read it (alertSources), so a chart
+       nobody makes an indicator alert on keeps its saved list as it was */
+    inst.iid = saved && typeof saved.iid === 'string' && /^[0-9a-f]{16}$/.test(saved.iid) ? saved.iid : inst.pid || null;
     if(def.multi) { inst.base = (saved && saved.base) || nextBase(); inst.style = merge(regStyle(def, inst.base), saved && saved.style) }
     else inst.style = { ...defaults(def.style, saved && saved.style), ...(def.style.some(f => f.key === 'color' && f.def !== undefined) ? {} : { color:(saved && saved.style && saved.style.color) || PALETTE[list.length % PALETTE.length] }) };
     if(def.validate && def.validate(inst.params)) inst.params = defaults(def.inputs);     // a saved set that breaks a rule falls back to defaults
@@ -2371,7 +2376,7 @@ export function initIndicators(ctx: Ctx) {
   /* undo / redo: an indicator comes back with the same inputs, style and visibility */
   /* every step names its indicator by a history id that a revived indicator keeps (front-end audit I3: a step holding the
      object lost it after remove + undo, and a redo then added a second copy) */
-  const snapOf = inst => JSON.parse(JSON.stringify({ def:inst.def.id, params:inst.params, style:inst.style, on:inst.on, base:inst.base, hid:inst.hid, at:list.indexOf(inst), ...(inst.fold ? { fold:true } : {}), ...(inst.pid ? { pid:inst.pid } : {}) }));
+  const snapOf = inst => JSON.parse(JSON.stringify({ def:inst.def.id, params:inst.params, style:inst.style, on:inst.on, base:inst.base, hid:inst.hid, at:list.indexOf(inst), ...(inst.fold ? { fold:true } : {}), ...(inst.pid ? { pid:inst.pid } : {}), ...(inst.iid ? { iid:inst.iid } : {}) }));
   /* QA round 3 (agent 4 L4): an indicator brought back by Undo returns to its place: in the list, its legend row, its pane */
   const placeAt = (inst, at) => {
     const i = list.indexOf(inst); if(typeof at !== 'number' || at < 0 || at >= i) return;
@@ -2418,13 +2423,26 @@ export function initIndicators(ctx: Ctx) {
      legend's Remove, its pane's ×, the chart menu's "Remove N indicators"): when its pane holds lines with alerts, as
      removing such a drawing asks (ALERTS_MOCKUP box 9): its drawings go with it and the server deletes their alerts (Undo
      brings the lines back, not the alerts). The answer: whether to go on. */
+  /* EXEC-ALERT-LAYOUTS L1: an alert that reads the indicator itself (a condition naming its iid, every ticker's) is asked about
+     with those on its pane's lines and deleted with it, as a drawing's alert goes with the drawing */
   async function okToRemove(insts: any[]): Promise<boolean> {
     const n = insts.reduce((a, i) => a + (i.pid ? Ind.alertsOnPane?.(i.pid) ?? 0 : 0), 0);
-    if(!n) return true;
+    const own = await (Ind.alertsOfIndicators?.(insts.map(i => i.iid).filter(Boolean)) ?? Promise.resolve([] as { id: string; ticker: string }[]));
+    if(!n && !own.length) return true;
     const one = insts.length === 1, what = one ? insts[0].def.title(insts[0].params) : `these ${insts.length} indicators`;
-    return confirmBox(`The lines on ${what} are used in ${n === 1 ? 'an alert' : `${n} alerts`}. Remove ${one ? 'it' : 'them'} anyway?`, 'Remove', true,
-      `Removing ${one ? 'the indicator' : 'them'} removes the lines drawn on ${one ? 'its pane' : 'their panes'} and deletes their ${n === 1 ? 'alert' : `${n} alerts`} too.`);
+    const tickers = [...new Set(own.map(a => a.ticker))], m = n + own.length;
+    const where = tickers.length ? ` (${tickers.slice(0, 4).join(', ')}${tickers.length > 4 ? ` and ${tickers.length - 4} more` : ''})` : '';
+    const head = n && !own.length ? `The lines on ${what} are used in ${n === 1 ? 'an alert' : `${n} alerts`}.`
+      : `${one ? 'This indicator' : 'These indicators'}${n ? ' and the lines on ' + (one ? 'its pane' : 'their panes') : ''} ${one && !n ? 'is' : 'are'} used in ${m === 1 ? 'an alert' : `${m} alerts`}${where}.`;
+    const ok = await confirmBox(`${head} Remove ${one ? 'it' : 'them'} anyway?`, 'Remove', true,
+      `Removing ${one ? 'the indicator' : 'them'} deletes ${m === 1 ? 'that alert' : `those ${m} alerts`} too${n ? `, with the lines drawn on ${one ? 'its pane' : 'their panes'}` : ''}.`);
+    if(ok && own.length) pendingAlertDrops.push(...own.map(a => a.id));
+    return ok;
   }
+  /* the alerts of the indicators the person agreed to remove, deleted once they are gone (Undo brings the indicator back, not
+     its alerts, as for a drawing) */
+  const pendingAlertDrops: string[] = [];
+  const dropAlerts = () => { if(!pendingAlertDrops.length) return false; Ind.deleteAlerts?.(pendingAlertDrops.splice(0)); return true };
   Ind.okToRemoveAll = () => okToRemove(list);
   async function userRemove(inst) {
     const n = inst.pid ? Ind.alertsOnPane?.(inst.pid) ?? 0 : 0;
@@ -2433,7 +2451,7 @@ export function initIndicators(ctx: Ctx) {
     if(inst.pid) ctx.paneDraw?.forget(inst);                 // EXEC-DRAW-PANES 2A: its drawings go with it; Undo brings them back
     remove(inst);
     Hist.push({ undo:() => revive(snap), redo:() => dropForget(snap.hid) });
-    if(n) Ind.alertsChanged?.();
+    if(!dropAlerts() && n) Ind.alertsChanged?.();
   }
   Ind.add = id => userAdd(id);
   /* EXEC-IND-PRESETS (user 2026-11-06: "men-save indikator beserta dengan filternya"): an indicator from a preset comes with
@@ -2456,10 +2474,27 @@ export function initIndicators(ctx: Ctx) {
     const outs = ((i.outs || i.def.reg?.outs || []) as any[]).filter(o => o && o.k && !o.hidden);
     /* ERRORS M844: the indicator (uid, its title without an output's extras) and the pane it is drawn in (pid, a sub pane's
        drawings are its set pane_<pid>, ERRORS M845), so the dialog chooses the indicator, then its output */
+    /* EXEC-ALERT-LAYOUTS L1: the indicator's id (made now when it has none; saved with the next save, at the latest when an
+       alert names it: Ind.keepIds) and its title under other settings (an alert's default name follows the new title) */
+    i.iid ||= newPaneId();
     return outs.map(o => ({ key:`${list.indexOf(i)}:${o.k}`, output:o.k, label:o.label || o.k, title:i.def.title(i.params, (k: string) => k === o.k),
-      base:i.def.title(i.params), uid:i.uid, pid:i.pid || null,
+      base:i.def.title(i.params), uid:i.uid, pid:i.pid || null, iid:i.iid as string,
+      titleOf:(p: Record<string, unknown>) => { try { return i.def.title({ ...i.params, ...p }) } catch { return '' } },
       reg:i.def.flow ? null : i.def.reg, flowId:i.def.flow ? i.def.id : null, params:{ ...i.params } }));
   });
+  /** L1: the ids made for alerts kept with the chart's indicators (an alert names one) */
+  Ind.keepIds = () => save();
+  /* EXEC-ALERT-LAYOUTS L4: an indicator alert clicked in the Alerts panel: its indicator's legend row shown (the legend opened
+     when its names are hidden, the row scrolled into view) and marked for a moment */
+  Ind.revealIndicator = (iid: string) => {
+    const inst = list.find(i => i.iid === iid);
+    if(!inst?.row) return false;
+    const row = inst.row as HTMLElement;
+    if(lgHidden()) setLg(false, false);                      // the names shown for this look (the kept choice unchanged)
+    try { row.scrollIntoView({ block:'nearest', inline:'nearest' }) } catch(e) { /* no layout */ }
+    row.classList.add('ind-flash'); clearTimeout(inst.flashT); inst.flashT = setTimeout(() => row.classList.remove('ind-flash'), 2400);
+    return true;
+  };
   const askPreset = inst => {
     const m = inst.def.validate ? inst.def.validate(inst.params) : '';
     if(m) return m;
@@ -2504,7 +2539,7 @@ export function initIndicators(ctx: Ctx) {
     list.forEach(i => { if(i.pid) ctx.paneDraw?.forget(i) });
     [...list].forEach(remove);
     Hist.push({ undo:() => snaps.forEach(revive), redo:() => snaps.forEach(s => dropForget(s.hid)) });
-    if(alerted) Ind.alertsChanged?.();                       // ERRORS I2-01: the rail and the marks read the list again
+    if(!dropAlerts() && alerted) Ind.alertsChanged?.();      // ERRORS I2-01: the rail and the marks read the list again
   };
 
   /* saved lists from before the registry used 'ma' / 'ema' (one MA indicator with a type switch): migrated by their shape,

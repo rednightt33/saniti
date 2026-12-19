@@ -339,7 +339,7 @@ class LayoutStore:
             if drawing_sets.ready(c):
                 n = drawing_sets.alerts_reading(c, owner, layout_id)
                 if n and not with_alerts:
-                    raise failure('LAYOUT_ALERTS', 409, 'alerts', f'The drawings of this layout are used in {n} alert{"s" if n != 1 else ""}: '
+                    raise failure('LAYOUT_ALERTS', 409, 'alerts', f'The drawings or indicators of this layout are used in {n} alert{"s" if n != 1 else ""}: '
                                   f'deleting the layout deletes {"them" if n != 1 else "it"} too. Confirm to delete the layout with '
                                   f'{"those alerts" if n != 1 else "that alert"}.', {'alerts': n})
                 drawing_sets.delete_alerts_reading(c, owner, layout_id)

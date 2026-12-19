@@ -366,7 +366,9 @@ export function initRail(ctx: Ctx): void {
             if (act?.dataset.act === 'edit') ctx.alerts?.edit(a);
             else if (act?.dataset.act === 'pause' || act?.dataset.act === 'resume') { await alertsApi.patch(a.alert_id, { status: act.dataset.act === 'pause' ? 'paused' : 'active' }, a.revision); await loadAlerts() }
             else if (act?.dataset.act === 'delete') { if (await confirmBox(`Delete the alert “${a.name}”?`, 'Delete')) { await alertsApi.remove(a.alert_id); await loadAlerts(); ctx.alerts?.refresh() } }
-            else if (a.ticker !== ticker) { store.set('ml.symbol', a.ticker); followTab(a.ticker); location.reload() }
+            // EXEC-ALERT-LAYOUTS L4: the alert's line shown (another ticker's: once the Terminal opened on it)
+            else if (a.ticker !== ticker) { ctx.alerts?.later(a); store.set('ml.symbol', a.ticker); followTab(a.ticker); location.reload() }
+            else await ctx.alerts?.focus(a);
           } catch (err: any) { say(err?.message || 'Not changed. Try again in a minute.', true) }
         }; li.onkeydown = e => { if (e.key === 'Enter' && e.target === li) li.click() } });
       };
@@ -405,6 +407,10 @@ export function initRail(ctx: Ctx): void {
     if (e.origin !== location.origin || e.source !== window.parent || e.data?.source !== 'edge' || e.data.type !== 'alert-fired') return;
     clearTimeout(pushed); pushed = window.setTimeout(() => { loadAlerts() }, 400);
   });
+  /* EXEC-ALERT-LAYOUTS L1: the Terminal's own changes of the alerts (one made or edited in the dialog, one following its
+     indicator's new settings, those deleted with an indicator) read again here at once, not at the next minute's look */
+  let changed = 0;
+  ctx.alerts?.onChange(() => { clearTimeout(changed); changed = window.setTimeout(() => { loadAlerts() }, 300) });
   loadAlerts();
   paintRail();
 }

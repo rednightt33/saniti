@@ -749,3 +749,35 @@ def test_l3_a_state_is_saved_onto_the_revision_it_was_read_under(app, store):
     assert s.save_states({a['alert_id']: {'v': 1, 'seen': '2026-12-18'}}, revs={a['alert_id']: renamed['revision']}) == 1
     with store.connect() as c:
         assert c.execute('SELECT state FROM edge_bff.alerts WHERE alert_id=%s', (a['alert_id'],)).fetchone()['state'] == {'v': 1, 'seen': '2026-12-18'}
+
+
+def test_l1_a_condition_names_its_indicators_kept_by_edge_bff_and_never_sent_to_the_worker(app, store):
+    """EXEC-ALERT-LAYOUTS L1 (UD464 nomor 5, the user 2026-12-19: "alert should stick to value"): `src` names the chart's
+    indicator each source was read from; edge-bff checks and keeps it, the worker never sees it (its check, its feed), and a
+    layout's deletion counts the alerts that name one of its indicators."""
+    from app import drawing_sets
+    lay = 'lay_' + 'a' * 32
+    src = [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef', 'layout_id': lay}]
+    r = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[{**RSI_CROSS, 'src': src}]))
+    assert r.status_code == 201, r.text
+    a = r.json()
+    assert 'src' not in app.calls[-1]['conditions'][0]                          # the worker's check reads the test alone
+    assert a['conditions'][0]['src'] == src and app.get(f'/api/v1/alerts/{a["alert_id"]}').json()['conditions'][0]['src'] == src
+    assert 'src' not in A.AlertStore(store, 'beta').feed()[0]['conditions'][0]  # nor does its feed
+    # a change of the conditions (the Terminal following the indicator's new settings) keeps it
+    moved = {**RSI_CROSS, 'test': {**RSI_CROSS['test'], 'signal': {**RSI_CROSS['test']['signal'], 'lhs': {**RSI_CROSS['test']['signal']['lhs'], 'params': {'length': 21}}}}, 'src': src}
+    r = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'conditions': [moved], 'revision': a['revision']})
+    assert r.status_code == 200, r.text
+    assert r.json()['conditions'][0]['src'] == src and r.json()['conditions'][0]['test']['signal']['lhs']['params'] == {'length': 21}
+    with store.connect() as c:
+        assert drawing_sets.alerts_reading(c, owner(store), lay) == 1 and drawing_sets.alerts_reading(c, owner(store), 'lay_' + 'b' * 32) == 0
+
+    def field(cond):
+        r = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[cond]))
+        return r.status_code, r.json()['error'].get('field')
+    assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.rhs', 'iid': '0123456789abcdef'}]}) == (422, 'conditions[0].src[0].at')   # a value, not a source
+    assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': 'XYZ'}]}) == (422, 'conditions[0].src[0].iid')
+    assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef', 'layout_id': 'mine'}]}) == (422, 'conditions[0].src[0].layout_id')
+    assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef'}] * 2}) == (422, 'conditions[0].src[1].at')  # each place once
+    assert field({**RSI_CROSS, 'src': []}) == (422, 'conditions[0].src')
+    assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef', 'colour': 'red'}]}) == (422, 'conditions[0].src[0]')
