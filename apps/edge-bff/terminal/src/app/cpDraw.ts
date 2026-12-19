@@ -66,6 +66,15 @@ export function cpX(ts: { logicalToCoordinate(i: number): number | null }, off: 
     const b = ts.logicalToCoordinate(f + 1 + off); return b === null ? null : a + (i - f) * (b - a);
   };
 }
+/** CP88 B (the user 2026-12-19: "Pakai opsi B"): the target a pattern draws. An active pattern draws its own; a selected one
+    draws its own even when it ended (reached, failed, expired), and one that never broke out the target it would have had,
+    worded "Target if broken"; a closed pattern not selected draws none (CP83). */
+export function cpShownTarget(pt: any, sel: number | null | undefined): { t: { i: number; v0: number; v1: number }; word: string } | null {
+  const chosen = sel !== null && sel !== undefined && sel === pt.g;
+  if(pt.target && (!pt.closed || chosen)) return { t: pt.target, word: 'Target' };
+  if(chosen && pt.ifTarget) return { t: pt.ifTarget, word: 'Target if broken' };
+  return null;
+}
 export function cpPaint(prim: any, c: CanvasRenderingContext2D, w: number, h: number, layer: 'bg' | 'mid' | 'top') {
   const P = prim.d.patterns, ts = prim.chart.timeScale(), S = prim.series, X = cpX(ts, P.off), Y = (v: number): number | null => S.priceToCoordinate(P.conv(v));
   /* `prim.avoid`: the chart's notes over the plot (its top right, "1H history … · Data through …"), boxes no label takes
@@ -92,8 +101,9 @@ export function cpPaint(prim: any, c: CanvasRenderingContext2D, w: number, h: nu
         for(const l of pt.lines) { const x0 = X(l.i0), x1 = X(l.i1), y0 = Y(l.v0), y1 = Y(l.v1); if(x0 === null || x1 === null || y0 === null || y1 === null) continue;
           c.setLineDash(l.dash ? CP_DOT : []); c.lineWidth = CP_LINE_W; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke() }
       }
-      if(P.on.levels && !pt.closed && pt.target && !muted) {
-        const x = X(pt.target.i), yb = Y(pt.target.v0), yt = Y(pt.target.v1);
+      const st = muted ? null : cpShownTarget(pt, prim.sel);
+      if(P.on.levels && st) {
+        const x = X(st.t.i), yb = Y(st.t.v0), yt = Y(st.t.v1);
         if(x !== null && yb !== null && yt !== null) { c.lineWidth = CP_LINE_W; c.setLineDash(CP_DOT); c.beginPath(); c.moveTo(x, yb);
           /* CP84 (1): a target beyond the plot: the dotted line runs to the edge, where its label waits (top layer) */
           if(yt < 0 || yt > h) c.lineTo(x, yt < 0 ? 0 : h); else { c.lineTo(x, yt); c.lineTo(x + CP_TARGET_RUN, yt) }
@@ -135,21 +145,22 @@ export function cpPaint(prim: any, c: CanvasRenderingContext2D, w: number, h: nu
         const nb = cpBadge(c, x0, at, t, col); used.push(nb); prim.names.set(pt.g, nb);
       }
     }
-    if(P.on.levels && !pt.closed && pt.target) { const x = X(pt.target.i), yt = Y(pt.target.v1); if(x !== null && yt !== null) {
-      const up = pt.target.v1 > pt.target.v0;
+    const sw = cpShownTarget(pt, prim.sel);
+    if(P.on.levels && sw) { const x = X(sw.t.i), yt = Y(sw.t.v1); if(x !== null && yt !== null) {
+      const up = sw.t.v1 > sw.t.v0;
       if(yt < 0 || yt > h) {
         /* CP84 (1), A2: beyond the plot (farther than the axis widens, or an axis the person set): "Target ↑" at the top
            edge (↓ at the bottom), its left CP_EDGE_INSET px before the target's x, a step in where a label is */
-        if(x >= 0 && x <= w) { const t = up ? 'Target ↑' : 'Target ↓', bw = cpBadgeW(c, t), ex = Math.max(2, Math.min(x - CP_EDGE_INSET, w - 4 - bw));
+        if(x >= 0 && x <= w) { const t = sw.word + (up ? ' ↑' : ' ↓'), bw = cpBadgeW(c, t), ex = Math.max(2, Math.min(x - CP_EDGE_INSET, w - 4 - bw));
           const ys = up ? [4, 34, 64] : [h - 4 - H, h - 34 - H, h - 64 - H], ey = ys.find(y => !hit([ex, y, ex + bw, y + H])) ?? ys[0];
           const eb = cpBadge(c, ex, ey, t, col); used.push(eb); prim.edges.push([pt.g, eb]) }
       } else {
-        const ex = x + CP_TARGET_RUN, bw = cpBadgeW(c, 'Target'), tx = ex - CP_TARGET_INSET - bw;
+        const ex = x + CP_TARGET_RUN, bw = cpBadgeW(c, sw.word), tx = ex - CP_TARGET_INSET - bw;
         /* over its line (under it, bearish), kept whole inside the plot (a target near the edge of a short pane: the room above
            it is 8 % of the pane); on the other side of the line where that place is taken (a widened axis puts a target at
            the top, where the chart's notes are) */
         const fit = (y: number) => Math.max(2, Math.min(h - 2 - CP_LABEL.h, y)), ys = (up ? [yt - CP_LABEL.h - 5, yt + 5] : [yt + 5, yt - CP_LABEL.h - 5]).map(fit);
-        const tb = cpBadge(c, tx, ys.find(y => !hit([tx, y, tx + bw, y + CP_LABEL.h])) ?? ys[0], 'Target', col, [ex, yt]); used.push(tb); prim.targets.push([pt.g, tb])
+        const tb = cpBadge(c, tx, ys.find(y => !hit([tx, y, tx + bw, y + CP_LABEL.h])) ?? ys[0], sw.word, col, [ex, yt]); used.push(tb); prim.targets.push([pt.g, tb])
       } } }
     c.globalAlpha = 1;
   }
@@ -168,7 +179,7 @@ export function cpPaint(prim: any, c: CanvasRenderingContext2D, w: number, h: nu
 export const CP_AXIS_MAX = 1.3;
 /** `base` the candles' range in view, `range` with the targets taken (null: none taken), `taken` their patterns */
 export interface CpAxis { base: [number, number]; range: [number, number] | null; taken: number[] }
-export function cpAxis(P: any, from: number, to: number): CpAxis | null {
+export function cpAxis(P: any, from: number, to: number, sel: number | null = null): CpAxis | null {
   if(!P || !P.list) return null;
   const conv = P.conv || ((v: number) => v), lo: ArrayLike<any> | undefined = P.line ? P.close : P.low, hi: ArrayLike<any> | undefined = P.line ? P.close : P.high;
   if(!lo || !hi) return null;
@@ -178,10 +189,15 @@ export function cpAxis(P: any, from: number, to: number): CpAxis | null {
   }
   if(!(b > a)) return null;
   const off = P.off | 0, want: { g: number; v: number }[] = [];
+  /* the targets drawn: with a pattern selected only its own (the others are muted, CP87; CP88 B: its target even when it
+     ended, or the one it would have had) */
+  const chosen = sel !== null && sel !== undefined && P.list.some((pt: any) => pt.g === sel && !(P.hidden && P.hidden.has(pt.key)));
   if(P.on?.levels !== false) for(const pt of P.list) {
-    if(pt.closed || !pt.target || (P.hidden && P.hidden.has(pt.key))) continue;
-    const ti = pt.target.i + off; if(ti < from || ti > to) continue;
-    const v = conv(pt.target.v1); if(Number.isFinite(v)) want.push({ g: pt.g, v });
+    if(chosen && pt.g !== sel) continue;
+    const st = cpShownTarget(pt, chosen ? sel : null);
+    if(!st || (P.hidden && P.hidden.has(pt.key))) continue;
+    const ti = st.t.i + off; if(ti < from || ti > to) continue;
+    const v = conv(st.t.v1); if(Number.isFinite(v)) want.push({ g: pt.g, v });
   }
   const out = (v: number) => Math.max(0, v - b, a - v), cap = CP_AXIS_MAX * (b - a) * (1 + 1e-9);
   want.sort((x, y) => out(x.v) - out(y.v));

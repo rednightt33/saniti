@@ -182,6 +182,9 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
     2026-12-19: "bukan hanya warnanya tambah contrast, tapi warna lain harus termute"): grey `#a3a3a3`, area 5 %, lines at 35 %,
     no labels, no target (`terminal/src/app/cpArea.ts` `cpMuted`), while a pattern only under the pointer fades the others in
     their colours (CP80, area at least 8 %);
+    the selected pattern draws a target even when it ended (CP88, the user 2026-12-19: "Pakai opsi B"): its own when it
+    broke out (reached, failed, expired), the one it would have had when it never broke out, worded "Target if broken"
+    (`cpDraw.ts` `cpShownTarget`; the drawing's `ifTarget`), and only that target widens the axis while it is selected;
     only a click on the selected pattern clears it (Esc too); a click on another selects that one; a click on the empty chart
     keeps it; a press dragged more than 5 px is a pan, never a click (`terminal/src/app/cpHide.ts` `cpNextSel`). The selected
     and the hovered pattern are found again by their key when the drawing is computed again (new bars, a setting).

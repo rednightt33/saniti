@@ -852,6 +852,9 @@ DRAWINGS.chart_patterns = (B: Bars, p0: Params) => {
       fill: g.fill.map(P), lines: g.lines.map(l => ({ ...l, i0: I(l.i0), i1: I(l.i1) })), zig: g.zig.map(P), zw: g.zw, pts: g.labels.map((q: any) => ({ ...q, i: I(q.i) })),
       nameAt: I(g.nameAt), breakout: x.times.confirmed !== null ? { i: bx, v: L.breakout } : null,
       target: L.target !== null && !noBreak ? { i: bx, v0: L.breakout, v1: L.target } : null,
+      /* CP88 B (the user 2026-12-19: "Pakai opsi B"): a pattern that never broke out has no target (CP83) unless it is
+         selected: then the target it would have had, marked "if broken" (the engine's conditional level, M959) */
+      ifTarget: L.target !== null && noBreak ? { i: bx, v0: L.breakout, v1: L.target } : null,
       info: { breakout: L.breakout, target: noBreak ? null : L.target, inval: noBreak ? null : L.invalidation, close: bars.C[last] } });
   });
   return d;

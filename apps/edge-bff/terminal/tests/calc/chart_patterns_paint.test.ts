@@ -5,7 +5,7 @@
 // 34 % above). The chart's coordinate answers whole bars only, as lightweight-charts 5.2 does.
 import { describe, expect, it } from 'vitest';
 import { INSTANCES, MOCKUP, instance, walk } from './cp_instances';
-import { CP_DOT, CP_LABEL, cpHit, cpPaint } from '../../src/app/cpDraw';
+import { CP_DOT, CP_LABEL, cpAxis, cpHit, cpPaint } from '../../src/app/cpDraw';
 import { DRAWINGS } from '../../src/calc/indicators';
 
 const FAMCOL: Record<string, string> = { flag: '#e8890c', continuation: '#7928ca', base: '#17348c', sideways: '#a16207', triangle: '#2962ff', reversal: '#0e8f7e', cup: '#c026d3' };
@@ -199,5 +199,37 @@ describe('the user 2026-12-19: a selected pattern mutes the others; one under th
     expect(areas(ops).some(q => q.fillStyle === 'rgba(233,30,99,0.08)')).toBe(true);
     expect(ops.some(q => q.op === 'stroke' && q.strokeStyle === '#e91e63')).toBe(true);
     expect(ops.some(q => q.op === 'stroke' && q.strokeStyle === '#a3a3a3')).toBe(false);
+  });
+});
+
+describe('CP88 B (the user 2026-12-19: "Pakai opsi B"): a selected pattern draws a target, also when it ended', () => {
+  const words = (ops: any[]) => texts(ops).map(q => q.t);
+  it('ended after its breakout: no target unless selected; selected: its own "Target"', () => {
+    for (const t of ['double_bottom', 'bullish_flag', 'falling_wedge']) {
+      const fr = frame(t), ended = { ...fr.drawn, closed: true }, drawing = { ...fr.drawing, patterns: [ended] };
+      expect(words(paint(t, { fr, drawing }).ops), t).not.toContain('Target');
+      const sel = words(paint(t, { fr, drawing, sel: ended.g }).ops);
+      expect(sel.some(w => w === 'Target' || w === 'Target ↑' || w === 'Target ↓'), t).toBe(true);
+    }
+  });
+  it('never broken out: no target unless selected; selected: the target it would have had, "Target if broken"', () => {
+    for (const t of ['double_bottom', 'symmetrical_triangle_down']) {
+      const fr = frame(t), nb = { ...fr.drawn, closed: true, target: null, ifTarget: fr.drawn.target, suffix: ' · not broken out' }, drawing = { ...fr.drawing, patterns: [nb] };
+      expect(words(paint(t, { fr, drawing }).ops).filter(w => /Target/.test(w)), t).toEqual([]);
+      const w = words(paint(t, { fr, drawing, sel: nb.g }).ops).filter(x => /Target/.test(x));
+      expect(w.length, t).toBe(1); expect(w[0], t).toMatch(/^Target if broken( [↑↓])?$/);
+      /* its dotted run is drawn too */
+      expect(paint(t, { fr, drawing, sel: nb.g }).ops.some(q => q.op === 'stroke' && q.dash.length > 0 && q.path.length >= 2 && q.strokeStyle === fr.drawn.color), t).toBe(true);
+    }
+  });
+  it('the axis: with a pattern selected only its target widens it, its would-be one too; with none selected an ended pattern\'s target widens nothing', () => {
+    const fr = frame('double_bottom'), d = fr.drawing, inRange = d.high[fr.last] as number;   // targets inside the candles' range: always taken
+    const A = { ...fr.drawn, g: 1, target: { ...fr.drawn.target, v1: inRange } }, B = { ...fr.drawn, g: 2, closed: true, target: null, ifTarget: { ...fr.drawn.target, v1: inRange } };
+    const P = { list: [A, B], off: 0, conv: (v: number) => v, high: d.high, low: d.low, close: d.close, on: { levels: true } };
+    const from = fr.A, to = fr.last, none = cpAxis(P, from, to), selB = cpAxis(P, from, to, 2), selA = cpAxis(P, from, to, 1);
+    expect(none?.taken ?? [], 'none selected: the active pattern only').not.toContain(2);
+    expect(selB?.taken, 'B selected: its would-be target, not A\'s').toEqual([2]);
+    expect(none?.taken).toEqual([1]); expect(selA?.taken).toEqual([1]);
+    expect(selA?.taken ?? []).not.toContain(2);
   });
 });
