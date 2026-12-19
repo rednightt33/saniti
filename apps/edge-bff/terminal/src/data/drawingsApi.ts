@@ -62,7 +62,10 @@ const scoped = (layout: string | null, first: '?' | '&') => layout ? `${first}la
    layouts); then changed only by app/layouts.ts: Save layout or Make a copy (another layout, holding a copy of the drawings
    shown), the open layout deleted (none: `gone`, its drawings are deleted with it). Opening a layout reloads the page.
    `inherited`: the sets this page shows from those kept without a layout (a layout saved before RF36), so an alert made
-   without a layout still marks its drawing there (reads). */
+   without a layout still marks its drawing there (reads). Register UD502 B (the user 2026-12-19: "B: alert tetap pada
+   gambar lama yang tidak terikat layout, dan tandanya hilang dari layout yang sudah mengubah gambar itu."): such an alert
+   stays on the set kept without a layout; once the layout holds the set as its own, its mark is gone from that layout, and
+   a removal in a layout never deletes it (removes). */
 export const SCOPE_MESSAGE = 'ml-drawing-layout';
 type ScopeWatch = (layout: string | null, gone: boolean) => void;
 export const drawingScope = (() => {
@@ -86,11 +89,20 @@ export const drawingScope = (() => {
     },
     onChange(fn: ScopeWatch) { watch.add(fn); return () => { watch.delete(fn) } },
     inherit(t: string, s: string, yes: boolean) { yes ? inherited.add(`${t}/${s}`) : inherited.delete(`${t}/${s}`) },
+    /** whether this page shows the set from those kept without a layout */
+    isInherited: (t: string, s: string) => inherited.has(`${t}/${s}`),
     /** whether an alert's drawing reference reads a set this page shows: one naming the open layout, or one naming none
         while no layout is open or the layout shows that set from the sets kept without a layout */
     reads(ticker: string, ref: { set_id: string; layout_id?: string }) {
       const lay = at();
       return ref.layout_id ? ref.layout_id === lay : lay === null || inherited.has(`${ticker}/${ref.set_id}`);
+    },
+    /** whether removing the drawing on this page deletes the alert (the server's rule, apps/edge-bff/app/alerts.py
+        delete_orphans): one naming the open layout; one naming none only while no layout is open (UD502 B: a layout's
+        save leaves it on the set kept without a layout) */
+    removes(ref: { layout_id?: string }) {
+      const lay = at();
+      return ref.layout_id ? ref.layout_id === lay : lay === null;
     },
     /** every change still waiting is written (Make a copy copies what the account holds) */
     flush: () => flusher(),
@@ -108,9 +120,10 @@ export const drawingsApi = {
 
 /** keeps the stored text of every set in step with the account: load (with the one-time move of this browser's set), save
     (a short pause after the last change, then one write), remove; `say` reports a refusal in a plain sentence. RF36: the
-    sets are the open layout's (drawingScope); setLayout moves to another, `taken` hears a layout's first save of a set it
-    showed from those kept without a layout (its alerts on that set now name the layout, apps/edge-bff/app/drawing_sets.py) */
-export function accountDrawings(say: (text: string, error?: boolean) => void, SAVE_MS = 400, taken: () => void = () => {}) {
+    sets are the open layout's (drawingScope); setLayout moves to another, `taken` hears a layout's first save or removal of
+    a set it showed from those kept without a layout: the set is the layout's own now, and the alerts made before RF36 on it
+    stay on the kept set (UD502 B; apps/edge-bff/app/drawing_sets.py take), so their marks leave this layout */
+export function accountDrawings(say: (text: string, error?: boolean) => void, SAVE_MS = 400, taken: (t: string, s: string) => void = () => {}) {
   // per ticker: its sets, null (unreachable), 'gone' (the open layout was deleted elsewhere), or the plan's refusal
   const lists = new Map<string, Promise<Map<string, ServerSet> | LayoutApiError | 'gone' | null>>();
   let locked = false;                                                        // the plan refused the drawings
@@ -198,7 +211,7 @@ export function accountDrawings(say: (text: string, error?: boolean) => void, SA
       const r = await drawingsApi.put(t, s, JSON.parse(text), rev.get(key), lay);
       if (g !== gen) return true;                                            // another layout since: its caches are its own
       rev.set(key, r.revision); last.set(key, text);
-      if (shownInherited.has(key)) { inherits(t, s, false); taken() }       // the layout's own now, with its alerts
+      if (shownInherited.has(key)) { inherits(t, s, false); taken(t, s) }   // the layout's own now (UD502 B: its older alerts stay)
       return true;
     } catch (e: any) {
       if (gone(e)) { layoutGone(); return false }
@@ -255,10 +268,11 @@ export function accountDrawings(say: (text: string, error?: boolean) => void, SA
     const key = k(t, s), was = pending.get(key);
     if (was) { clearTimeout(was.timer); pending.delete(key) }
     if (!fits(t, s) || rev.get(key) == null) return;
-    const g = gen;
+    const g = gen, wasInherited = shownInherited.has(key);
     try { await drawingsApi.remove(t, s, layout) } catch { /* already gone */ }
     if (g !== gen) return;
     rev.set(key, null); last.delete(key); inherits(t, s, false);
+    if (wasInherited && layout) taken(t, s);                                // a kept empty set: the layout's own now
   }
 
   /* a change still waiting as the page goes away is sent then (keepalive; a set over the browser's 64 KB keepalive limit

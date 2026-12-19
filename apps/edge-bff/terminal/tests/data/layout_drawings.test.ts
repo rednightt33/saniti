@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { edge } from '../../../shared/edge-session';
 import { accountDrawings, drawingScope } from '../../src/data/drawingsApi';
 import { layoutHistory, localKey } from '../../src/app/drawings';
-import { alertsByShownDrawing } from '../../src/app/alerts';
+import { alertsByShownDrawing, keptNote } from '../../src/app/alerts';
 import { withLayout } from '../../src/app/alertDialog';
 import { activeLayoutId, ACTIVE_KEY, NOT_LAYOUT } from '../../src/app/layouts';
 import type { Alert, Condition } from '../../src/data/alertsApi';
@@ -108,7 +108,7 @@ describe('accountDrawings with a layout', () => {
     expect(calls.length).toBe(before);
   });
 
-  it('an older layout shows the set kept without a layout until its first save, which takes the set and its alerts', async () => {
+  it('an older layout shows the set kept without a layout until its first save, which takes the set (UD502 B: not its alerts)', async () => {
     sets[L1] = { chart:{ drawings:[{ id:'t1' }], revision:4, inherited:true } };
     drawingScope.set(L1);
     const taken = vi.fn();
@@ -120,7 +120,43 @@ describe('accountDrawings with a layout', () => {
     await wait();
     expect(JSON.parse(String((fetch as any).mock.calls.find((c: any[]) => c[1]?.method === 'PUT')[1].body)).revision).toBe(4);   // the inherited revision
     expect(taken).toHaveBeenCalledTimes(1);
+    expect(taken).toHaveBeenCalledWith('BBCA', 'chart');
     expect(drawingScope.reads('BBCA', { set_id:'chart' })).toBe(false);
+  });
+
+  /* UD502 B (the user 2026-12-19: "B: alert tetap pada gambar lama yang tidak terikat layout, dan tandanya hilang dari layout
+     yang sudah mengubah gambar itu."): an alert made before RF36 marks its drawing in an older layout while the layout shows
+     the kept set, never counts in a removal there, and its mark leaves the layout once the layout holds the set */
+  it('UD502 B: an older alert marks while the layout inherits, is never deleted by a removal in a layout, and its mark leaves', async () => {
+    sets[L1] = { chart:{ drawings:[{ id:'d1' }], revision:4, inherited:true }, [`pane_${'a'.repeat(16)}`]:{ drawings:[{ id:'p1' }], revision:2, inherited:true } };
+    drawingScope.set(L1);
+    const taken = vi.fn();
+    const d = accountDrawings(() => {}, 0, taken);
+    await edge.session();
+    const older = { alert_id:'old', ticker:'BBCA', conditions:[{ kind:'drawing', subject:{}, op:'crosses', drawing:{ set_id:'chart', drawing_id:'d1' } }] } as unknown as Alert;
+    const mine = { alert_id:'mine', ticker:'BBCA', conditions:[{ kind:'drawing', subject:{}, op:'crosses', drawing:{ set_id:'chart', drawing_id:'d1', layout_id:L1 } }] } as unknown as Alert;
+    const marks = () => [...(alertsByShownDrawing([older, mine], 'BBCA').get('chart/d1') ?? [])].map(a => a.alert_id);
+    const removed = () => [...(alertsByShownDrawing([older, mine], 'BBCA', (_t, ref) => drawingScope.removes(ref)).get('chart/d1') ?? [])].map(a => a.alert_id);
+    await d.load('BBCA', 'chart', localKey(L1, 'BBCA'));
+    expect(marks()).toEqual(['old', 'mine']);                    // the layout still shows the kept set
+    expect(removed()).toEqual(['mine']);                          // a removal here deletes the layout's alert only
+    d.save('BBCA', 'chart', '[]', localKey(L1, 'BBCA'));          // the layout removes d1: its first save takes the set
+    await wait();
+    expect(marks()).toEqual(['mine']);                            // the older alert's mark has left this layout
+    expect(removed()).toEqual(['mine']);
+    // a pane the layout removes (a kept empty set) is taken too
+    const pane = `pane_${'a'.repeat(16)}`;
+    await d.load('BBCA', pane, localKey(L1, `pane.BBCA.${'a'.repeat(16)}`));
+    await d.remove('BBCA', pane);
+    expect(taken.mock.calls).toEqual([['BBCA', 'chart'], ['BBCA', pane]]);
+    // with no layout open the older alert is the one a removal deletes
+    drawingScope.set(null);
+    expect([drawingScope.removes({}), drawingScope.removes({ layout_id:L1 })]).toEqual([true, false]);
+  });
+
+  it('UD502 B: the note says the older alert stays, in plain words', () => {
+    expect(keptNote(1)).toBe('An alert made before drawings were kept per layout stays on the drawing outside this layout, so its mark no longer shows here. Manage it on the Alerts page.');
+    expect(keptNote(2)).toMatch(/^2 alerts made before .* stay on the drawing outside this layout, so their marks no longer show here\. Manage them on the Alerts page\.$/);
   });
 
   it('a layout deleted elsewhere: said once, nothing kept in this browser', async () => {
