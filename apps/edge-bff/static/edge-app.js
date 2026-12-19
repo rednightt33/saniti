@@ -859,7 +859,7 @@ function Shell({ route, go, children, chart = false, mobilePanelOpen = false, gu
                 element(Icon, { name: "menu", size: 20 })),
             pagesOpen && element(PagesMenu, { route: route, go: go, trigger: pagesRef, close: closePages }),
             element("button", { className: "brand", onClick: () => go(homeRoute()) },
-                element("img", { className: "brand-mark brand-logo", src: "/favicon.svg?v=20261219", alt: "", width: 32, height: 32, draggable: false }),
+                element("span", { className: "brand-mark brand-logo", "aria-hidden": "true" }),
                 element("strong", null, "EDGE")),
             element("div", { className: "top-actions" },
                 element("span",{className:"market-search-anchor"},
@@ -878,7 +878,7 @@ Edge.offers("monitor") && element(Button, { kind: "ghost", icon: "spark", onClic
         /* EXEC-NAV-LEFT (user 2026-11-09: "kita akan pindahkan 4 tersebut ke kiri", menu A: icons only, the name in the
            tooltip): the four pages in a 56 px menu on the left, under the top bar */
         element("nav", { className: "side-nav", "aria-label": "Pages", inert: mobilePanelOpen },
-            slim && element("button", { type: "button", className: "side-brand", "data-tip": Edge.offers("monitor") ? "EDGE · Monitor" : "EDGE · Terminal", "aria-label": Edge.offers("monitor") ? "EDGE: Monitor" : "EDGE: Terminal", onClick: () => go(homeRoute()) }, element("img", { className: "brand-mark brand-logo", src: "/favicon.svg?v=20261219", alt: "", width: 32, height: 32, draggable: false }), sideName("EDGE")),
+            slim && element("button", { type: "button", className: "side-brand", "data-tip": Edge.offers("monitor") ? "EDGE · Monitor" : "EDGE · Terminal", "aria-label": Edge.offers("monitor") ? "EDGE: Monitor" : "EDGE: Terminal", onClick: () => go(homeRoute()) }, element("span", { className: "brand-mark brand-logo", "aria-hidden": "true" }), sideName("EDGE")),
             roomPin,
             slim && route === "terminal" && element("button", { type: "button", className: `side-stats ${statsOpen ? "active" : ""}`, "data-tip": !statsReady ? "Statistics: loading…" : statsOpen ? "Close Statistics" : "Open Statistics", "aria-label": "Statistics", "aria-expanded": statsOpen, "aria-disabled": !statsReady,
                 onClick: () => statsReady && termFrame()?.contentWindow?.postMessage({ source: "edge", type: "stats", open: !statsOpen }, location.origin) },
@@ -1332,7 +1332,7 @@ function AppLink({ to, go, children, className = "" }) {
 }
 function PublicBrand({ go }) {
     return element(AppLink, { to: "/", go: go, className: "brand public-brand" },
-        element("img", { className: "brand-mark brand-logo", src: "/favicon.svg?v=20261219", alt: "", width: 32, height: 32, draggable: false }),
+        element("span", { className: "brand-mark brand-logo", "aria-hidden": "true" }),
         element("strong", null, "EDGE"));
 }
 function PublicThemeButton() {

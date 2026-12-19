@@ -27367,6 +27367,12 @@ di favicon." Dibangun (`168784ca7`): `static/favicon.svg` = logo itu, `favicon-3
 `apple-touch-icon.png` (180 px, kotak penuh: iOS membulatkan sendiri) digambar dari SVG itu; ketiga tanda merek di kiri atas
 (menu kiri, bar ponsel, halaman publik) memakai gambar yang sama (`edge-app.js`, `.brand-logo`); versi ikon `?v=20261219` di
 semua halaman supaya browser tidak memakai ikon lama. Kartu berbagi (`edge-logo.svg`) tidak diubah.
+- Lanjutan 2026-12-19: user mengirim bentuk logo tiga garis dalam dua warna (gambar a slate dan b abu, beserta versi 180 px):
+  "favicon pakai A / pojok kiri atas: kalau terang pakai A / gelap pakai B". Dibangun ulang sebagai SVG dari gambar itu (garis
+  dan warna diukur dari gambar 180 px; selisih rata-rata piksel 1,1 untuk A dan B): `static/favicon.svg` = A (favicon, PNG 32 dan
+  180 digambar darinya), `static/brand-dark.svg` = B; tanda merek kiri atas digambar sebagai latar, A di tema terang dan B di tema
+  gelap (`html.dark`), satu aturan untuk menu kiri, bar ponsel dan halaman publik; `/brand-dark.svg` disajikan publik seperti
+  favicon (`app/main.py`, `tests/test_ui_1019b.py`).
 
 **RF42. Tema gelap: kartu kurang terlihat di semua halaman.** Kata-kata user 2026-12-19 (screenshot Market Overview gelap):
 "Hai, sebelum kamu deploy, kita akan menambahkan satu item lagi ... Ini adalah versi gelap. Most of the cards kurang jelas atau

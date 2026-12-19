@@ -10048,9 +10048,11 @@ html .app .topbar .pages-btn:focus-visible,.pages-menu>button:focus-visible{outl
 .app.slim-top .terminal-page{height:100vh}
 .side-nav .side-brand{margin-bottom:6px}
 .side-nav .side-brand .brand-mark{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--text,#111);color:var(--surface,#fff);font-weight:700}
-/* The user 2026-12-19 (the logo sent as edge-logo-final.svg): "ini akan kita gunakan untuk logo di pojok kiri atas dan logo di favicon":
-   every brand mark (the left menu, the phone bar, the public pages) is the favicon's own picture, its rounded dark square drawn by itself */
-.brand-mark.brand-logo,.side-nav .side-brand .brand-mark.brand-logo,html .app .topbar .brand-mark.brand-logo{display:block;width:32px;height:32px;background:none;border-radius:0;object-fit:contain;flex:none}
+/* The user 2026-12-19 (the logo sent as edge-logo-final.svg): "ini akan kita gunakan untuk logo di pojok kiri atas dan logo di favicon",
+   then its three-bar form in two tones: every brand mark (the left menu, the phone bar, the public pages) is that picture, its rounded square drawn by itself */
+.brand-mark.brand-logo,.side-nav .side-brand .brand-mark.brand-logo,html .app .topbar .brand-mark.brand-logo{display:block;width:32px;height:32px;border-radius:0;flex:none;background:url(/favicon.svg?v=20261219) center/contain no-repeat}
+/* the user 2026-12-19 (pictures a and b): "favicon pakai A; pojok kiri atas: kalau terang pakai A, gelap pakai B" */
+html.dark .brand-mark.brand-logo,html.dark .side-nav .side-brand .brand-mark.brand-logo,html.dark .app .topbar .brand-mark.brand-logo{background-image:url(/brand-dark.svg?v=20261219)}
 .side-nav .side-actions{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:4px;padding-top:10px;border-top:1px solid var(--border);width:36px}
 .side-nav .side-actions>button{width:36px;height:36px}
 .side-nav .side-account{position:relative;display:grid;place-items:center;margin-top:4px}
