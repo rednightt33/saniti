@@ -42045,15 +42045,15 @@
    "step8_key": null
   },
   {
-   "key": "errors/M962",
+   "key": "errors/M993",
    "execution": "EXEC-REFINE-17DEC",
    "area": "Terminal: panel kanan di Full screen dan panel diperbesar",
    "run": "",
-   "finding_id": "M962",
+   "finding_id": "M993",
    "title": "The right panel lost or restored wrongly across Full screen and the maximised pane",
-   "finding": "ERRORS M962 symptom: in the maximised pane the rail was gone; a panel opened in Full screen was folded by a timeframe switch, stayed open after leaving while stored folded, and leaving could open a panel folded before.",
+   "finding": "ERRORS M993 symptom: in the maximised pane the rail was gone; a panel opened in Full screen was folded by a timeframe switch, stayed open after leaving while stored folded, and leaving could open a panel folded before.",
    "errors": [
-    "M962"
+    "M993"
    ],
    "fix_commits": [
     "889307a35",
@@ -42067,7 +42067,7 @@
    "recheck": [],
    "recheck_action": "As RF27's check, with a reload and a timeframe switch inside each state.",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M962",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M993",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null

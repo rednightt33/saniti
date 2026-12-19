@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=6afdb2af604b5cd63238e1c6244c121aaa21e1e18dbb0334f17c92be475e3a0e by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=e4fee66d99738d6e4a87f8709c46aa6f83842cd8b34ea6b7476ac9507f2db11b by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -111,10 +111,10 @@ var EdgeSession = (() => {
     { key: "ml.flow.cum", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "Flow Timeline cumulative line" },
     { key: "ml.flow.collapsed", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline folded" },
     { key: "ml.flow.pin", match: "exact", area: "local", kind: "browser", where: "Terminal", what: `the Flow Timeline pinned open ("1"): it never folds by itself on a short frame (under 700 px; EXEC-REFINE-17DEC UD496 B). Per browser: it is about this screen's height, not the chart, so no layout holds it` },
-    { key: "ml.full", match: "exact", area: "local", kind: "browser", where: "Terminal", what: 'full screen on ("1"), kept across a timeframe switch and a reload (ERRORS M679), with the letters of the panels opened in it ("r", "s"; ERRORS M962)' },
+    { key: "ml.full", match: "exact", area: "local", kind: "browser", where: "Terminal", what: 'full screen on ("1"), kept across a timeframe switch and a reload (ERRORS M679), with the letters of the panels opened in it ("r", "s"; ERRORS M993)' },
     { key: "ml.wl.list", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "the list the Watchlist panel shows (EXEC-TERMINAL-ALERTS A6)" },
     { key: "edge-alert-open", match: "exact", area: "session", kind: "browser", where: "Alerts page, Terminal", what: "the alert dialog the Terminal opens next: new or an alert id (EXEC-TERMINAL-ALERTS A8)" },
-    { key: "ml.chart.max", match: "exact", area: "local", kind: "browser", where: "Terminal", what: `the pane a double click gave the whole chart (the price pane or an indicator's), kept across a timeframe switch and a reload (ERRORS M754), then "|r" when the right panel was opened in it (ERRORS M962)` },
+    { key: "ml.chart.max", match: "exact", area: "local", kind: "browser", where: "Terminal", what: `the pane a double click gave the whole chart (the price pane or an indicator's), kept across a timeframe switch and a reload (ERRORS M754), then "|r" when the right panel was opened in it (ERRORS M993)` },
     // EXEC-SYNC-15DES SY6: the grid is an account's (the plan's right), and it names the tickers of charts 2-4 and their
     // indicators: a sign-out or another user clears it; a saved layout holds the copy that follows the account
     { key: "ml.grid", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (multi-chart)", what: "the chart arrangement, the selected chart, Maximise, Sync across charts and the tickers of charts 2-4 (EXEC-TERMINAL-MULTICHART); each workspace tab its own under `tabs`, by the tab id, the last written also at the top (EXEC-REFINE-17DEC RF19); every tab still open in a window of this browser keeps its entry, at most 32, and the closed tabs' go first once more than 8 are held (UD444 C); a duplicated tab takes its source tab's entry at the moment of Duplicate (UD439 B, UD446 B)" },

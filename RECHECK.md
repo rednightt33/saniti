@@ -2491,7 +2491,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M962` | The right panel lost or restored wrongly across Full screen and the maximised pane | `889307a35`, `cfe327aa4` | branch | M962 | 0 |
+| `errors/M993` | The right panel lost or restored wrongly across Full screen and the maximised pane | `889307a35`, `cfe327aa4` | branch | M993 | 0 |
 
 ### Terminal: menu di atas garis batas panel (1)
 

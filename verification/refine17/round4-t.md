@@ -45,7 +45,7 @@ only, plus this report. "Verified" below means read in the code and measured in 
 - Files: `src/ui/floatDialog.ts` (new), `src/app/draggable.ts`, `src/app/indicators.ts`, `src/app/assets.ts`,
   `src/app/alertDialog.ts`, `src/app/colorPicker.ts`, `src/app/grid/coordinator.ts`, `src/styles/terminal.css`.
 
-## RF27 (UD484 B): the right rail in Full screen and in the maximised pane (done; ERRORS M962)
+## RF27 (UD484 B): the right rail in Full screen and in the maximised pane (done; ERRORS M993)
 
 - **Current behaviour, verified on `15d9ab836` before building.** Full screen: the rail stayed at the right edge (44 px) and its
   Broker activity icon opened the panel inside Full screen (`ml-full` kept): that part held. The maximised pane (double
@@ -130,9 +130,9 @@ only, plus this report. "Verified" below means read in the code and measured in 
   alert reads the pane's series (FL34 Level)…" fails. (2) and (3) are fixed ERRORS entries whose checks fail on the base:
   for the main agent to re-open or re-check.
 
-## Proposed ERRORS entries (range M962-M966)
+## Proposed ERRORS entries (range M993-M966)
 
-- **M962 — Terminal: the right panel across Full screen and the maximised pane (RF27, UD484 B).** Symptom: in the pane
+- **M993 — Terminal: the right panel across Full screen and the maximised pane (RF27, UD484 B).** Symptom: in the pane
   maximised by a double-click the right rail was gone (and at 1100 px the drawer button opened nothing visible); a panel
   opened from the rail in Full screen was folded again by a timeframe switch, stayed open after leaving while its stored
   choice said folded (a reload folded it), and leaving could open a panel folded before Full screen. Cause:
@@ -155,7 +155,7 @@ only, plus this report. "Verified" below means read in the code and measured in 
 - `feature/refine17-RF28` to_check — 30 % fill, the 0 floor, the own-scale asset, the right axis unchanged. Commit `e83734180`.
 - `feature/refine17-RF30-terminal` to_check — no footer, the logo's place in every pane state and in a grid, the relayout when
   the frame grows, the frame edges. Commit `b70631bb9`.
-- `errors/M962` waiting (fix `889307a35`, `cfe327aa4`); `errors/M963` waiting (fix `78a8c2676`).
+- `errors/M993` waiting (fix `889307a35`, `cfe327aa4`); `errors/M963` waiting (fix `78a8c2676`).
 
 ## Known-slop checklist (what applies)
 
@@ -207,7 +207,7 @@ only, plus this report. "Verified" below means read in the code and measured in 
    - While the menu or the tabs lie over the frame (no relayout) the Terminal is not resized; pinned or unpinned it is, and it
      lays out again as a page opened at that size (measured at the three sizes). The Statistics button is the shell's inside EDGE (EXEC-NAV-LEFT M412): with the menu hidden
      it is reached by revealing the menu.
-2. **Main agent, records:** ERRORS M962-M964 and the ledger rows above; KNOWN_SLOP index rows: M962 (KS-11, a state across
+2. **Main agent, records:** ERRORS M993-M964 and the ledger rows above; KNOWN_SLOP index rows: M993 (KS-11, a state across
    lives), M963 (KS-08, a layer under the library's handle), M964 (KS-34); RECHECK.md; EXEC RF26-RF28/RF30 status; the
    pending questions Q1-Q4 into the register.
 3. **Main agent, documents (not in my files):** `CHART_INTERACTIONS.md` C15's exception list or a line of its own: "the
@@ -271,7 +271,7 @@ only, plus this report. "Verified" below means read in the code and measured in 
 Branch `refine17/round4-t`, on `15d9ab836`:
 - `e83734180` Terminal RF28 (UD485 B): the price pane's auto-fit makes the visible candles fill 30 % of the pane
 - `b70631bb9` Terminal RF30 (UD486): the footer "Charts by TradingView" goes; the library's attribution logo stands at the price pane's bottom left
-- `889307a35` Terminal RF27 (UD484 B, ERRORS M962): the right rail opens its panel inside Full screen and inside a pane maximised by a double-click
+- `889307a35` Terminal RF27 (UD484 B, ERRORS M993): the right rail opens its panel inside Full screen and inside a pane maximised by a double-click
 - `0291f3054` Terminal RF26 (UD483 A): the indicator, compared-asset and alert dialogs become floating windows
 - `4e17716e2` Terminal RF26: the floating dialog's 1 px edge is a ring of its shadow, not a border
 - `85cc69036` look_check11: round 4 of EXEC-REFINE-17DEC (RF26, RF27, RF28, RF30's Terminal part), 14 new checks

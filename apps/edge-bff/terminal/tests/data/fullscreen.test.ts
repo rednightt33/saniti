@@ -2,7 +2,7 @@
    --> balik jadi tidak full size"): full screen is kept (ml.full), so the next life (a timeframe switch builds the page
    again) and a reload start in it again; the panels' stored choices stay as they were, so leaving opens what was open.
    A stand-in page: the panel buttons fold and open their panel and store the choice, as stats.ts, broker.ts and flow.ts do.
-   EXEC-REFINE-17DEC RF27 (UD484 B, ERRORS M962): the folding is ui/panelHold.ts's, shared with the pane maximised by a
+   EXEC-REFINE-17DEC RF27 (UD484 B, ERRORS M993): the folding is ui/panelHold.ts's, shared with the pane maximised by a
    double-click; the right rail opens its panel inside the state, leaving keeps open what the user opened meanwhile, and a next
    life in the state opens it again. The stand-in's MutationObserver reports a class change after the click, as the page's. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -87,7 +87,7 @@ describe('full screen (ui/fullscreen.ts, ERRORS M679)', () => {
 });
 
 const open = (cls: string, el = ws) => !el.classList.contains(cls);
-describe('RF27: the right panel in Full screen and in the maximised pane (ui/panelHold.ts, ERRORS M962)', () => {
+describe('RF27: the right panel in Full screen and in the maximised pane (ui/panelHold.ts, ERRORS M993)', () => {
   it('a panel opened from the rail in Full screen stays open after leaving, and its stored choice says so (a reload keeps it)', async () => {
     store.set('ml.broker.collapsed', '1');                                // folded before Full screen
     await life(); btn().click();

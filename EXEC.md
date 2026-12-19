@@ -26755,6 +26755,8 @@ sesi (`fa611f648`, `9bdc6c5d8`, `e7be24e25`, `2ad861082`; satu bentrok di SKILL.
     Bagian terbuka (pemilik agen utama, pemicu: ronde cek berikutnya yang disetujui user): aturan desain
     `.card-h .pctl{margin-left:auto}` dan `.seg{flex-wrap:wrap}` (mekanisme M936, M937) ada di semua halaman; halaman lain
     disapu di lebar laptop oleh RF21, belum di lebar ponsel: probe KS-36 di semua halaman pada 360-430 px.
+  - **Nomor yang dipakai dua kali (sinkron dengan `main` `870fa082`, 2026-12-19):** sesi lain memakai ERRORS M962; nomor cabang
+    ini M962 (panel kanan Terminal di Full screen) menjadi M993.
   - **Nomor yang dipakai dua kali (sinkron dengan `main` `158b782f`, 2026-12-19):** sesi lain (EXEC-CHART-PATTERNS) memakai
     ERRORS M958-M961; nomor cabang ini M960 (warna segmen terpilih di mode gelap) menjadi M980 dan M961 (tabel Candidates Radar)
     menjadi M981, di semua catatan, kunci ledger dan komentar kode. Commit sebelum penggantian ini menyebut nomor lama.
@@ -27164,7 +27166,7 @@ inch sekalipun chart terasa lega."
 
 **Hasil ronde 4 (go 2026-12-18 "Sesuai, bangun semua"; tiga subagent, laporan `verification/refine17/round4-t.md`, `round4-s.md`,
 `round4-u.md`, digabung ke branch sesi; belum di-deploy):**
-- RF26 dialog setelan mengambang (`terminal/src/ui/floatDialog.ts`); RF27 rel kanan di Full screen dan panel diperbesar (M962,
+- RF26 dialog setelan mengambang (`terminal/src/ui/floatDialog.ts`); RF27 rel kanan di Full screen dan panel diperbesar (M993,
   `ui/panelHold.ts`); RF28 candle 30 % (`data/priceRoom.ts`, lantai 0 di Price: UD494); RF30 bagian Terminal: kaki dihapus, logo
   TradingView di panel harga (`app/attribution.ts`); M963 (menu di bawah garis batas panel) diperbaiki.
 - RF29 pita di kanan (M968 pita 2 px di layar pendek diperbaiki); RF30 bagian shell: menu kiri dan baris tab tersembunyi di

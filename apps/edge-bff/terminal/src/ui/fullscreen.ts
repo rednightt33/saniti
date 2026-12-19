@@ -9,7 +9,7 @@
    --> balik jadi tidak full size"; "M679 juga di benarkan"): full screen itself is kept (FULL_KEY), so a new life (a
    timeframe switch builds the page again) and a reload start in full screen again; the panels' stored choices stay as
    they are, so leaving still opens what was open.
-   EXEC-REFINE-17DEC RF27 (UD484 B, ERRORS M962): the folding is ui/panelHold.ts's, shared with the maximised pane: the right
+   EXEC-REFINE-17DEC RF27 (UD484 B, ERRORS M993): the folding is ui/panelHold.ts's, shared with the maximised pane: the right
    rail stays and opens its panel inside Full screen, leaving keeps open what the user opened meanwhile, and the stored value
    is '1' followed by the letters of the panels the user opened in it (panelHold.ts mineText), so the next life opens them
    again. */

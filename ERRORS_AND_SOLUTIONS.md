@@ -9963,8 +9963,9 @@ in its staleness check.
 - **Status:** fixed, on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only.
 - **Lesson:** an id that keys stored state is unique over the store's whole scope (every window, every reload).
 
-### M962 — Terminal: the right panel across Full screen and the pane maximised by a double-click (found 2026-12-18 by ROUND4-T building RF27, UD484 B; fixed in `889307a35` and `cfe327aa4` on the branch, not deployed; tested by its author only)
+### M993 — Terminal: the right panel across Full screen and the pane maximised by a double-click (found 2026-12-18 by ROUND4-T building RF27, UD484 B; fixed in `889307a35` and `cfe327aa4` on the branch, not deployed; tested by its author only)
 
+- **Number:** numbered M962 until the merge of `main` `870fa082` on 2026-12-19, where another session's entry took M962; commits and reports made before name it M962.
 - **Symptom:** in the maximised pane the right rail was gone (at 1100 px its drawer button opened nothing visible); a panel
   opened from the rail in Full screen was folded again by a timeframe switch, stayed open after leaving while its stored choice
   said folded (a reload folded it), and leaving could open a panel folded before Full screen.
