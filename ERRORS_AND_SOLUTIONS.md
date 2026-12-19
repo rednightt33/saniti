@@ -9032,7 +9032,7 @@ in its staleness check.
 - **Root cause (verified):** `shared/alert-geometry.ts` stepped future points by weekdays for every timeframe and sampled the running day's times; `engine.ts` took candidates oldest first up to the cap; the legend's offer read the registry without the output kinds; the follow-up of a pane's settings re-armed on any moved field; `conditions.ts` refused before its daily test; `alert-output-kinds.json` listed I09, I12 and I54's codes as `direction`.
 - **General class:** a rule fixed on the path observed and not on the others the same mechanism reaches (KS-24).
 - **Solution:** `periodOf` places weekly and monthly future points by period; real hits first and log-only ones fill the rest (a once alert gets one log-only and its first real hit); `hasAlertKind` decides the offer; a stopped alert re-arms only when its timeframe, trigger or expiry moved; the daily test before the refusal; I09, I12 and I54 `value`, I68 `none` (the merge with `main` of 2026-12-18 met ERRORS M852 (4), which marked I68's breakouts `event` so that every output has a kind; the worker's registry does not hold I68 (M840: Terminal-only), so the dialog would offer an alert the worker refuses at Create; `tests/dialog-contract.test.ts` fails on `event`, and `none` is also a kind, so both tests pass; I68 becomes alertable when the worker reads it); `weekdayTimes` per weekday without the running day. E2-07 is the user's decision (UD348: should a position alert stop at its drawn right edge?).
-- **Status:** E2-01 to E2-06 and E2-08 fixed in `0d78c6e2`, on the beta since `4de55dc4`; tested by its author only (the worker's tests, the geometry tests). E2-07 open (UD348).
+- **Status:** E2-01 to E2-06 and E2-08 fixed in `0d78c6e2`, on the beta since `4de55dc4`; tested by its author only (the worker's tests, the geometry tests). E2-07: the user's UD348 C built in `9f841541` (a position's alert reads up to the box's right edge), on the beta since `202b1ace`; tested by its author only.
 - **Lesson:** a re-check reads the mechanism on every path; the rest of a partly fixed item is a finding of its own.
 
 ### M915 — Alert delivery after the fixes of M901, M902 and M909 (found 2026-12-18 by the re-check agents_20261218-alerts-r1, D2-01 to D2-11; fixed in `a2f87a81` except D2-02's reader of the health, on the beta since `4de55dc4` (2026-12-18, M4); tested by its author only)
@@ -9779,7 +9779,7 @@ in its staleness check.
   its author only. The Screener test: a timing flake, not a defect of this work: the rerun of the failed jobs (run `50353804472`, attempt 2) passed the edge-bff job whole (job `155370925050`); edge-bff-pages failed again on the formatter alone (job `155370925706`, 1 of 1880), as `main` does not hold `51dc1a3a` yet.
 - **Lesson:** a page's new figure takes the page's shared formatter, whatever its size.
 
-### M958 — CI red on `main` `265964f6` (Backtest look-ahead gate, backtest-worker job, one of the commit's two runs): the timeout test's next job ran under the same 1-second limit on a slow runner (found 2026-12-19 in the CI read at the end of the UD467 deploy, run `50455549100`; not this work's code; a fix proposed, UD469)
+### M958 — CI red on `main` `265964f6` (Backtest look-ahead gate, backtest-worker job, one of the commit's two runs): the timeout test's next job ran under the same 1-second limit on a slow runner (found 2026-12-19 in the CI read at the end of the UD467 deploy, run `50455549100`; not this work's code; the user's UD469 A "perlebar margin", fixed in `b9e097b9`, on the branch; tested by its author only)
 
 - **Symptom:** `apps/backtest-worker/tests/server.test.ts` "a job over BACKTEST_TIMEOUT_SECONDS ends FAILED TIMEOUT, its
   thread is stopped, and the next job runs" (line 583): the next job ended `FAILED` where `FINISHED` was expected; 327 of 328
@@ -9791,11 +9791,13 @@ in its staleness check.
   out, and the job it then runs to show the thread was freed works under that same 1-second limit: on a runner slow enough
   that BBCA's default job takes over a second, it times out too.
 - **General class:** a test whose limit is the size of the work it measures (KS-29).
-- **Solution (proposed, not built):** the next job is judged by the thread being free and the job not stopped for the earlier
-  one (its own TIMEOUT accepted on a slow runner), or the test's limit and delay doubled (2 s, a 2.5 s download, the 1,450 ms
-  bound scaled). A change of `apps/backtest-worker` (tests included) needs the Backtest tripwire's record with the user's
-  decision (`check_backtest_untouched.mjs --record`), so it is asked (UD469).
-- **Status:** open: the user's decision (UD469).
+- **Solution:** the user's UD469 (2026-12-19): "A, perlebar margin". The test runs under a 3 s limit (was 1 s), the
+  timed-out job's download 3.5 s and its deadline bound 3,450 ms, so the next job has three times the room; the Backtest
+  tripwire's worker record names the change (`scripts/screener/backtest_worker_baseline.json`, EXEC-TERMINAL-ALERTS);
+  `engine_version` unchanged (`9d5143a0`: no source file changed).
+- **Status:** fixed in `b9e097b9`, on the branch (CI reads it at the next push of `main`); tested by its author only (the
+  test 3 of 3 alone and 4 of 4 run at once; the server suite 29 of 30, the one failure the heap-limit test that fails in the
+  session's container without this change too).
 - **Lesson:** a test that proves a limit stops work runs the work after it with room to spare.
 
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)

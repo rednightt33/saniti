@@ -37646,11 +37646,13 @@
    "errors": [
     "M914"
    ],
-   "fix_commits": [],
-   "fix_note": "ERRORS M914 (open)",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
+   "fix_commits": [
+    "9f841541"
+   ],
+   "fix_note": "ERRORS M914: the user's UD348 C (a position's alert reads up to the box's right edge), built in 9f841541",
+   "runs_on": "beta",
+   "author_test": "By its author only: alert-worker tests/geometry.test.ts \"UD348 C\"",
+   "status": "waiting",
    "open_row": "",
    "recheck": [],
    "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
@@ -41636,12 +41638,14 @@
    "errors": [
     "M958"
    ],
-   "fix_commits": [],
-   "fix_note": "ERRORS M958: proposed, asked (UD469)",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS \"Pending decisions\" UD469",
+   "fix_commits": [
+    "b9e097b9"
+   ],
+   "fix_note": "ERRORS M958: the user's UD469 \"A, perlebar margin\" (2026-12-19): the test's limit 3 s, download 3.5 s, bound 3,450 ms",
+   "runs_on": "branch",
+   "author_test": "By its author only: the test 3 of 3 alone and 4 of 4 run at once; the tripwire OK",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
    "recheck_action": "After the fix: run the backtest-worker server tests under load (several in parallel) and see the next job finish.",
    "tested_out_by": "none",
