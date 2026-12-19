@@ -9480,7 +9480,18 @@ in its staleness check.
   bar, `maxWaitBars` 60; U7 withdrawn; a later extreme is the last point only). 91 of the 95 accepted pictures are
   confirmed at the same bar. Lesson: a rule is built as the accepted pictures were made, step for step, and the engine's
   own output is shown before anything else is added.
-- **Status:** fixed in `1629773f` and `8ce30c60` on the session branch, not deployed. Tested by its author only (ledger `errors/M999`).
+- **Lines through non-consecutive swings (CP96 to CP98, the user 2026-12-19 on AALI 1H: "cek dengan mesin terakhir ini, bisa
+  detect pattern wedge rising?"; "A"; "Keduanya, S2 dulu"; "Pilih B"; `7b0d663`, `5190e47`, `e5906ce`):** the engine drew a
+  line only through consecutive swings of one scale, so the rising wedge the user drew on AALI hourly (upper line through
+  the highs of 4 and 18 Sep 2026 over the high of 10 Sep) was read as rectangles and an ascending triangle. A wedge line
+  now passes over up to 2 swing points that stay within containTol of it (`wedge.maxSkip` 2); gallery S1: 22 of 24 new
+  wedges Y, none N; S2 (a wedge drawn both ways): both are wedges. Found on the way and fixed: (1) the count of points
+  passed over put a drawing reached at one scale behind a triangle of its group (11 wedges lost): it only breaks a tie;
+  (2) a structure drawn two ways ended at two highs and was reported twice (Loose 476 of 2,459): the consolidation
+  family's group is now the last point, every shape (the user's "B"; about 146 triangles and rectangles that shared a
+  last point with another pattern are no longer reported apart). Training set, Loose: confirmed wedges 504 to about 1,920.
+  Scan time 20 to 45% longer (BBRI, ANTM, TLKM daily, 2,165 bars: 0.33-0.46 s to 0.42-0.62 s).
+- **Status:** fixed in `1629773f`, `8ce30c60`, `3811db55` and `e5906ce` on the session branch, not deployed. Tested by its author only (ledger `errors/M999`).
 - **Lesson:** a breakout level, a spacing rule and a last point are read from the user's eye on pictures cut at the
   claimed breakout; a limit shared by a family is not assumed to fit each of its shapes.
 
