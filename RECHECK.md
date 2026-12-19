@@ -220,9 +220,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Alert: halaman, panel, Screener/Backtest | `feature/alert-log-row-read` | A click on an unread firing in the Log marks it read | `413070e4` | beta |
 | Ikon Indicators baru | `feature/refine17-rf40` | The Terminal's Indicators icon a curve inside its axes | `168784ca7` | beta |
 | Logo baru dan favicon | `feature/refine17-rf41` | The user's new logo as every brand mark and the favicon | `168784ca7` | beta |
-| Terminal: room | `feature/refine17-rf43` | RF43: a Show tabs / Hide tabs button at the top of the Terminal's right rail | `0ea9b962f` | branch |
-| Terminal: price axis | `feature/refine17-rf46` | RF46: the Terminal's price axes keep TradingView's least gap between two labels (30 px) | `f1cd91f96` | branch |
-| Shell: favicon | `feature/refine17-rf47` | RF47: the favicon's stripes 20% larger, the top-left mark unchanged | `8881ff1c6` | branch |
+| Terminal: room | `feature/refine17-rf43` | RF43: a Show tabs / Hide tabs button at the top of the Terminal's right rail | `0ea9b962f` | beta |
+| Terminal: price axis | `feature/refine17-rf46` | RF46: the Terminal's price axes keep TradingView's least gap between two labels (30 px) | `f1cd91f96` | beta |
+| Shell: favicon | `feature/refine17-rf47` | RF47: the favicon's stripes 20% larger, the top-left mark unchanged | `8881ff1c6` | beta |
 
 ## Menunggu uji ulang: 858 item
 
@@ -491,10 +491,10 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Broker P&L: chart mulai dari harga pertama | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Label sumbu harga utuh dan jarak di bawah toolbar | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tema gelap: kartu lebih jelas | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
-| Terminal: view-change work | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
-| Terminal: first paint | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
-| Terminal: grid | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
-| Terminal I68: perbaikan | EXEC-CHART-PATTERNS | 2 | 0 | 0 | 2 | 0 | 0 |
+| Terminal: view-change work | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: first paint | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: grid | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal I68: perbaikan | EXEC-CHART-PATTERNS | 2 | 0 | 2 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2658,26 +2658,26 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1006` | The 15M chart not smooth in a two-chart layout: work redone on every frame of a pan or zoom, and in parts no one sees | `e417135df`, `72af22ee4` | branch | M1006 | 0 |
+| `errors/M1006` | The 15M chart not smooth in a two-chart layout: work redone on every frame of a pan or zoom, and in parts no one sees | `e417135df`, `72af22ee4` | beta | M1006 | 0 |
 
 ### Terminal: first paint (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1007` | The Terminal opened with the shipped page's defaults, then changed to the person's settings once the chart was drawn | `e417135df`, `72af22ee4` | branch | M1007 | 0 |
+| `errors/M1007` | The Terminal opened with the shipped page's defaults, then changed to the person's settings once the chart was drawn | `e417135df`, `72af22ee4` | beta | M1007 | 0 |
 
 ### Terminal: grid (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1008` | Chart 1 of a grid ended 8 px inside the chart below it (RF39's gap), the chart frames had no gap | `e417135df`, `72af22ee4` | branch | M1008 | 0 |
+| `errors/M1008` | Chart 1 of a grid ended 8 px inside the chart below it (RF39's gap), the chart frames had no gap | `e417135df`, `72af22ee4` | beta | M1008 | 0 |
 
 ### Terminal I68: perbaikan (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1009` | I68 drew shapes the price did not draw (continuation and tight flag triangles, areas over the move into the pattern) | `2a783a62` | branch | M1009 | 0 |
-| `errors/M1010` | The I68 browser check red on main since RF28 (its axis checks kept the old 70 % price fit) | `735ad27f` | branch | M1010 | 0 |
+| `errors/M1009` | I68 drew shapes the price did not draw (continuation and tight flag triangles, areas over the move into the pattern) | `2a783a62` | beta | M1009 | 0 |
+| `errors/M1010` | The I68 browser check red on main since RF28 (its axis checks kept the old 70 % price fit) | `735ad27f` | beta | M1010 | 0 |
 
 ## Hitungan per status
 

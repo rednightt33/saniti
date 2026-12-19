@@ -1,5 +1,29 @@
 # Railway changelog
 
+## 2026-12-19 — EXEC-CHART-PATTERNS CP89, CP90 (ERRORS M1009, M1010): the beta (`edge-bff`), pattern-worker and screener-worker on `c921a35b`; another session's beta deploy of `65ae72fa` recorded
+
+- **The user's words (2026-12-19):** on the before/after page, "ganti dengan your proposed kecuali yang diatas" (the wedges,
+  Support Breakdown, Double and Triple Top, Head and Shoulders, both Inverted Cups "keep as is"), then "Opsi B — Satu aturan
+  untuk semua: tidak bergeser", then, to the deploy question (a push of `main` deploying the beta's edge-bff, pattern-worker
+  and screener-worker, no upload, no migration, the live site unchanged, the beta on another session's `65ae72fa`): "ok".
+- **What moved:** I68 (lab, the beta's admin only): continuation waves and tight flags drawn as measured moves (the pole, the
+  breakout line, a dotted leg to Target; no area); two-line areas from the later first touch, the wedges as before; labels
+  unchanged (M1009). The I68 browser check reads the price pane's fill from `priceRoom.ts` (M1010). The refinement handoff's
+  method section, three mockups and records (documents). The workers rebuilt because they watch the Terminal's lab folder;
+  their outputs are the same. No migration, no variable.
+- **Sync:** `origin/main` `65ae72fa`, merged into the session branch (140 commits, no conflict); no push after. The beta
+  `/version` `65ae72fa`, the live site `6c739f7f`; edge-bff `272e6b0e` SUCCESS (15:30 UTC), pattern-worker and screener-worker
+  SKIPPED on `65ae72fa`; nothing WAITING or BUILDING. **Not recorded before:** the beta's `65ae72fa` (edge-bff `272e6b0e`,
+  another session's push of `main`), recorded here. Checks on the merged result by the agent itself: Terminal vitest 2,004
+  and build; `i68_hide_check` 60/60 (3 red before M1010, the same on `main` alone), `i68_settings_check` 69/69, `look_check11`
+  on the change (only the Inside Bar "IB" row at 1280 red, as before); the Backtest registry check current; five types
+  rendered beside the approved pictures.
+- **Push:** `main` `65ae72fa` → `c921a35b` (fast-forward, 16:57 UTC): **`edge-bff` (the beta) `07d8ac87`**, **pattern-worker
+  `25042e21`**, **screener-worker `1211b45c`**, all SUCCESS.
+- **Checks (after):** the beta `/version` `c921a35b`; `/ready` and `/terminal-app/` 200; the live site stays `6c739f7f`.
+- **Rollback:** redeploy edge-bff `272e6b0e` (`65ae72fa`), pattern-worker `7a9ac5fc` and screener-worker `a7e19586`
+  (`3920f48d`, their last builds before this one).
+
 ## 2026-12-19 — EXEC-ALERT-LAYOUTS gelombang 2 and the Log's read: the beta (`edge-bff`) on `2649005c`; another session's beta deploy of `fd772493` recorded
 
 - **The user's words (2026-12-19):** "jalankan gelombang 2", then, after the deploy question (a push of `main` deploying the

@@ -10069,7 +10069,7 @@ in its staleness check.
 - **Status:** fixed in `9e69bc4a` in `main`; tested by its author only.
 - **Lesson:** as M997.
 
-### M1006 — The Terminal's 15M chart not smooth in a two-chart layout: work redone on every frame of a pan or zoom, and in parts no one sees (found 2026-12-19 by the user: "1D kiri ANTM, 15M kanan AALI. 15M layoutnya lag / tidak smooth ... perhatikan page performance when carry out these fixes"; fixed in `e417135df` on the branch, not deployed; tested by its author only)
+### M1006 — The Terminal's 15M chart not smooth in a two-chart layout: work redone on every frame of a pan or zoom, and in parts no one sees (found 2026-12-19 by the user: "1D kiri ANTM, 15M kanan AALI. 15M layoutnya lag / tidak smooth ... perhatikan page performance when carry out these fixes"; fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19, edge-bff `272e6b0e`, another session's deploy, recorded with `c921a35b`); tested by its author only)
 
 - **Symptom:** the user's layout "Untitled 5 copy" (read, read-only): two charts, AALI D left with FL34, AALI 15M right, Sync
   Crosshair on. Measured on the beta with its real data (6,065 15M candles of AALI in the database), the admin signed in and every
@@ -10104,12 +10104,12 @@ in its staleness check.
 - **Not covered (said in the report):** the remaining frame time is the charts' own drawing (lightweight-charts' canvases,
   "(program)" in the profiles) and, with Sync Crosshair, chart 1's panes following chart 2's pointer; the fixture of the look
   checks is ten times smaller than production, so the budget's frame times are measured on the beta (PAGE_PERFORMANCE.md rule 5).
-- **Status:** fixed in `e417135df` on the branch, not deployed; tested by its author only (Terminal vitest 2001, the build,
+- **Status:** fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19, edge-bff `272e6b0e`, another session's deploy); tested by its author only (Terminal vitest 2001, the build,
   look_check11, view_work_check, multichart_check, `test_rights_first_paint_browser.py` 5, the beta measurement).
 - **Lesson:** a view that follows the chart is made at rest and only where it shows; a fix measured on the user's own layout
   finds the part a default layout hides (Sync Crosshair, a folded Flow Timeline).
 
-### M1007 — The Terminal opened with the shipped page's defaults, then changed to the person's settings once the chart was drawn (found 2026-12-19 by the user, two screenshots: "A adalah pertama kali terminal dibuka / abis refresh, B setelahnya after x miliseconds"; fixed in `e417135df` on the branch, not deployed; tested by its author only)
+### M1007 — The Terminal opened with the shipped page's defaults, then changed to the person's settings once the chart was drawn (found 2026-12-19 by the user, two screenshots: "A adalah pertama kali terminal dibuka / abis refresh, B setelahnya after x miliseconds"; fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19, edge-bff `272e6b0e`, another session's deploy, recorded with `c921a35b`); tested by its author only)
 
 - **Symptom:** A: "AALI IDX" without a logo, the folded right panel's "Broker activity" label, the Flow Timeline open, no Alert,
   arrangement, Layout or Full screen button, no drawing tools' column, "Loading AALI"; B (seconds later): the icon rail, the
@@ -10131,10 +10131,10 @@ in its staleness check.
   module draws its part with one markup and its init takes the part over. Recorded again on the beta: from the first paint to
   the drawn chart only the chart area changed. Guard: `apps/edge-bff/tests/test_rights_first_paint_browser.py` records these
   parts (`CHROME`) for a visitor, a Free and a Paid account and fails on any change after the first paint.
-- **Status:** fixed in `e417135df` on the branch, not deployed; tested by its author only.
+- **Status:** fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19, edge-bff `272e6b0e`, another session's deploy); tested by its author only.
 - **Lesson:** what the browser already knows is drawn with the first paint; only what the data says waits for the data.
 
-### M1008 — Chart 1 of a grid ended 8 px inside the chart below it (RF39's gap kept in the cell's full height), and the chart frames had no gap (found 2026-12-19 by the main agent running `multichart_check.mjs` for RF44; fixed in `e417135df` on the branch, not deployed; tested by its author only)
+### M1008 — Chart 1 of a grid ended 8 px inside the chart below it (RF39's gap kept in the cell's full height), and the chart frames had no gap (found 2026-12-19 by the main agent running `multichart_check.mjs` for RF44; fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19, edge-bff `272e6b0e`, another session's deploy, recorded with `c921a35b`); tested by its author only)
 
 - **Symptom:** `multichart_check.mjs` "every arrangement fills the chart area ... no overlap": in "2v" chart 1 and chart 2
   overlapped by 6,965 px² (8 px by the chart's width), and in every vertical arrangement; the same failure on the build before
@@ -10146,10 +10146,10 @@ in its staleness check.
   another (KS-08).
 - **Solution:** chart 1's height in a grid is its cell's less the gap (`calc(... - var(--chart-top))`), and every chart frame keeps
   the gap (`grid.css`); the check counts the gap as part of chart 1's cell. `multichart_check.mjs` passes.
-- **Status:** fixed in `e417135df` on the branch, not deployed; tested by its author only.
+- **Status:** fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19, edge-bff `272e6b0e`, another session's deploy); tested by its author only.
 - **Lesson:** a change of the chart's box is checked in the grid's arrangements too.
 
-### M1009 — I68 drew shapes the price did not draw: a continuation wave's and a tight flag's correction closed into a triangle, and two-line areas that shaded the move into the pattern (found 2026-12-19 by the user, a MAPA daily continuation down with the triangle marked: "Saya bingung kenapa bentuknya ada segitiga yang saya tanda merahin ya", then "banyak yang ngaco nih"; the main agent's audit of the 36 types the same day, CP90; fixed in `2a783a62` on the branch, not deployed; tested by its author only)
+### M1009 — I68 drew shapes the price did not draw: a continuation wave's and a tight flag's correction closed into a triangle, and two-line areas that shaded the move into the pattern (found 2026-12-19 by the user, a MAPA daily continuation down with the triangle marked: "Saya bingung kenapa bentuknya ada segitiga yang saya tanda merahin ya", then "banyak yang ngaco nih"; the main agent's audit of the 36 types the same day, CP90; fixed in `2a783a62`, on the beta since `c921a35b` (2026-12-19, edge-bff `07d8ac87`); tested by its author only)
 
 - **Symptom:** on the Terminal's chart a continuation wave showed a solid line from the pole's end to the correction's low,
   closed to the dotted breakout line and shaded: a triangle under the breakout line that no candle traced (the user's MAPA
@@ -10174,11 +10174,11 @@ in its staleness check.
   edge per type, the measured move's strokes), `chart_patterns_paint.test.ts` (the leg, its label, a lines-only hit); each
   fails on the old drawing. Browser: `i68_hide_check.mjs` 60 of 60, `i68_settings_check.mjs` 69 of 69; 44 renders of the 36
   types compared with the beta's, pixel by pixel (scratch, made-up bars).
-- **Status:** fixed in `2a783a62` on the branch, not deployed. Tested by its author only (ledger `errors/M1009`).
+- **Status:** fixed in `2a783a62`, on the beta since `c921a35b` (2026-12-19, edge-bff `07d8ac87`). Tested by its author only (ledger `errors/M1009`).
 - **Lesson:** a drawing draws what the data holds: where the engine keeps only two points of a part, that part is a line
   between them at most, never an area.
 
-### M1010 — The I68 browser check red on `main` since RF28: its axis checks still expected the price pane's old 70 % fit (found 2026-12-19 by the main agent running `i68_hide_check.mjs` for M1009 on the merge with `main` `65ae72fa`; the same 3 of 60 red on `main` alone, built in a worktree; fixed in `735ad27f` on the branch, not deployed; tested by its author only)
+### M1010 — The I68 browser check red on `main` since RF28: its axis checks still expected the price pane's old 70 % fit (found 2026-12-19 by the main agent running `i68_hide_check.mjs` for M1009 on the merge with `main` `65ae72fa`; the same 3 of 60 red on `main` alone, built in a worktree; fixed in `735ad27f`, in `main` since `c921a35b` (2026-12-19; a check only, nothing on the site changes); tested by its author only)
 
 - **Symptom:** "the active pattern's target in view widens the axis", "the pattern hidden: its target no longer widens the
   axis" and "zoomed in: the target past 1.3 times leaves the axis on the candles" red: the price axis read
@@ -10192,7 +10192,7 @@ in its staleness check.
   Terminal's unit tests read `roomed` itself.
 - **Solution:** the check reads `PRICE_FILL` from `priceRoom.ts` and computes the room as `roomed` does (split, floor at 0);
   60 of 60 on the merged build.
-- **Status:** fixed in `735ad27f` on the branch, not deployed (a check only; nothing on the site changes).
+- **Status:** fixed in `735ad27f`, in `main` since `c921a35b` (2026-12-19; a check only, nothing on the site changes).
   Tested by its author only (ledger `errors/M1010`).
 - **Lesson:** a check derives a value its subject owns from the subject's one place, never a copy.
 
