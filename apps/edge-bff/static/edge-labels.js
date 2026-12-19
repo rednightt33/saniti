@@ -178,7 +178,10 @@ window.EdgeLabels = {
   // EDGE bar lists the same pages
   // EXEC-REFINE-17DEC RF30 (UD486): on the Terminal the left menu hides until the pointer reaches the left edge; its pin
   shell: { pagesMenu:"Pages", openPages:"Open the pages menu", closePages:"Close the pages menu",
-    pinMenu:"Pin menu", unpinMenu:"Unpin menu" },
+    pinMenu:"Pin menu", unpinMenu:"Unpin menu",
+    // EXEC-REFINE-17DEC RF33 (UD499 A): the menu's right edge on the Terminal, dragged to show the pages' names; the
+    // account button's name beside it when the menu is wide (its tooltip's word)
+    resizeMenu:"Resize menu", account:"Account" },
   // WORKSPACE-TABS (PLAN.md; the user 2026-12-10, mockup option 1): the tabs over the pages (shared/workspace-tabs.ts);
   // {n} a count, {name} a tab's page (and ticker)
   workspace: { strip:"Open pages", add:"New tab (Alt+T)", newTab:"New tab", close:"Close {name}", pinned:"pinned",

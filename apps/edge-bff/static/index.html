@@ -1924,6 +1924,12 @@ h1 {
 .account-menu>button.sign-out {
   grid-template-columns: 18px 1fr;
 }
+/* ROUND5-S (found measuring UD490 A): an item with no icon (Password and sign-in, Admin page) took the grid's 18 px icon
+   column and broke into one word a line ("Password / and / sign- / in", 74 px tall, in every account menu): its words
+   take the row */
+.account-menu>button:not(:has(>.icon)) {
+  grid-template-columns: minmax(0,1fr);
+}
 .account-menu>button.sign-out:hover,.account-menu>button.sign-out:focus-visible {
   color: var(--destructive);
   background: var(--destructive);
@@ -9975,7 +9981,24 @@ html.dark .edge-flow-done{background:#1e9a59;}
  .conversation-bookmark-anchor {display:flex;}
 }
 /* EXEC-NAV-LEFT: the left menu (icons only, 56 px); the pages start right of it */
-.side-nav{position:fixed;z-index:29;left:0;top:var(--topbar);bottom:0;width:56px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0;border-right:1px solid var(--border);background:var(--surface,var(--background))}
+/* EXEC-REFINE-17DEC UD490 A (ERRORS M969; the user 2026-12-19: "A menu bisa digulir"): a window too short for the menu
+   scrolls the menu, on every page. As before, a short window first narrows the page buttons down to their icon (the
+   visitor's menu still fits at 1366 x 657, its Sign in on screen: UD489 B); what still does not fit then scrolls.
+   - What it draws beside itself is not cut by its scroll box: the tooltips are one box outside it (.side-tip, edge-app.js
+     menuTip) and the account menu is fixed beside it (edge-app.js AccountMenu).
+   - Its line at the right is an inset shadow with 1 px of padding, not a border: a scroll box cuts at its padding edge,
+     and the selected ribbon (RF29) lies over that line.
+   - No system scrollbar (it would take 11-15 px of the 55 px and cut the ribbon): the cue is a soft shadow at the side
+     where more buttons lie (the local and scroll backgrounds below, no script), and a thin bar while the pointer is over
+     the menu (UI_TABLES_LAYOUT T4; ::after, placed by edge-app.js menuScroll) */
+.side-nav{position:fixed;z-index:29;left:0;top:var(--topbar);bottom:0;width:56px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 1px 10px 0;box-shadow:inset -1px 0 0 var(--border);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;
+  --side-bg:var(--surface,var(--background));--side-cue:rgb(0 0 0 / .13);
+  background:linear-gradient(var(--side-bg) 40%,transparent) top / 100% 32px no-repeat local,linear-gradient(transparent,var(--side-bg) 60%) bottom / 100% 32px no-repeat local,
+    linear-gradient(var(--side-cue),transparent) top / 100% 16px no-repeat scroll,linear-gradient(transparent,var(--side-cue)) bottom / 100% 16px no-repeat scroll,var(--side-bg)}
+html.dark .side-nav{--side-cue:rgb(0 0 0 / .7)}
+.side-nav::-webkit-scrollbar{display:none}
+.side-nav::after{content:"";position:absolute;top:0;right:4px;width:3px;height:var(--sb-h,0px);transform:translateY(var(--sb-y,0px));border-radius:2px;background:var(--border-2,var(--border));opacity:0;transition:opacity .15s;pointer-events:none}
+.side-nav:hover::after{opacity:1}
 .side-nav>button,.side-nav .side-actions>button{position:relative;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:10px;background:none;color:var(--text-2,var(--muted-foreground));cursor:pointer}
 .side-nav>button:hover,.side-nav .side-actions>button:hover,.side-nav .side-account .avatar:hover{background:#e6e8ec;color:var(--text,var(--foreground))}
 html.dark .side-nav>button:hover,html.dark .side-nav .side-actions>button:hover,html.dark .side-nav .side-account .avatar:hover{background:rgb(255 255 255 / .1)}
@@ -10028,11 +10051,16 @@ html .app .topbar .pages-btn:focus-visible,.pages-menu>button:focus-visible{outl
 .side-nav .side-actions{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:4px;padding-top:10px;border-top:1px solid var(--border);width:36px}
 .side-nav .side-actions>button{width:36px;height:36px}
 .side-nav .side-account{position:relative;display:grid;place-items:center;margin-top:4px}
-.side-nav .side-account .account-menu{left:50px;right:auto;top:0;bottom:auto}
-/* user 2026-11-09 ("Tooltipnya juga harus jelas"): a dark label right of the button, at once on hover or keyboard focus */
+/* UD490 A: fixed beside the menu (edge-app.js AccountMenu places it: 6 px right of the menu, its top at the button's,
+   inside the window), so the menu's scroll box does not cut it */
+.side-nav .side-account .account-menu{position:fixed;left:62px;right:auto;top:auto;bottom:auto}
+/* user 2026-11-09 ("Tooltipnya juga harus jelas"): a dark label right of the button, at once on hover or keyboard focus.
+   UD490 A: one box outside the menu, in <body> (edge-app.js menuTip writes its words and its place: 12 px right of the
+   button, on its middle), so the menu's scroll box does not cut it */
 .side-nav [data-tip]{position:relative}
-.side-nav [data-tip]:hover::after,.side-nav [data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;z-index:200;left:calc(100% + 12px);top:50%;transform:translateY(-50%);padding:6px 10px;border-radius:6px;background:#111;color:#fff;font:500 12px/1.2 var(--font-sans,Inter,sans-serif);white-space:nowrap;pointer-events:none;box-shadow:0 4px 12px rgb(0 0 0 / .18)}
-html.dark .side-nav [data-tip]:hover::after,html.dark .side-nav [data-tip]:focus-visible::after{background:#f4f4f5;color:#111}
+.side-tip{position:fixed;z-index:200;transform:translateY(-50%);padding:6px 10px;border-radius:6px;background:#111;color:#fff;font:500 12px/1.2 var(--font-sans,Inter,sans-serif);white-space:nowrap;pointer-events:none;box-shadow:0 4px 12px rgb(0 0 0 / .18)}
+.side-tip[hidden]{display:none}
+html.dark .side-tip{background:#f4f4f5;color:#111}
 /* the Terminal's Statistics in the menu (the picture: » and the word upright), a line under it */
 .side-nav>button.side-stats{height:auto;padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:8px}
 .side-stats-chev{font-size:14px;line-height:1}
@@ -10043,7 +10071,7 @@ html.dark .side-nav [data-tip]:hover::after,html.dark .side-nav [data-tip]:focus
 .side-account .account-menu{width:220px;padding:8px;border-radius:8px;}
 .side-account .account-menu>.account-summary{padding:8px 10px 12px;margin-bottom:4px;border-bottom:1px solid var(--border);}
 .side-account .account-menu>.account-summary>strong{font-size:12px;font-weight:500;line-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.side-account .account-menu>button.sign-out{display:flex;align-items:center;justify-content:flex-start;min-height:36px;padding:8px 10px;white-space:nowrap;font-size:12px;line-height:18px;border-radius:5px;}
+.side-account .account-menu>button.sign-out,.side-account .account-menu>button:not(:has(>.icon)):not(.account-settings){display:flex;align-items:center;justify-content:flex-start;min-height:36px;padding:8px 10px;white-space:nowrap;font-size:12px;line-height:18px;border-radius:5px;}
 .side-account .account-menu>button.sign-out:is(:focus,:focus-visible,:active){outline:none;border:0;box-shadow:none;}
 @media(max-width:720px) {
  .side-nav{display:none}
@@ -11416,9 +11444,13 @@ html .app .ws-q input,html .app .ws-q input:focus,html .app .ws-q input:focus-vi
 html:is([data-room-menu="hidden"],[data-room-menu="shown"]) .app>main{margin-left:0}
 html:is([data-room-menu="hidden"],[data-room-menu="shown"]) .edge-ws{left:0}
 html:is([data-room-menu="hidden"],[data-room-menu="shown"]) .ws-toast{left:50%}
+/* RF33: pinned, the page starts where the menu ends (--side-room, the menu's width at rest: edge-app.js room) */
+html[data-room-menu="pinned"] .app>main{margin-left:var(--side-room,56px)}
+html[data-room-menu="pinned"] .edge-ws{left:var(--side-room,56px)}
+html[data-room-menu="pinned"] .ws-toast{left:calc(50% + var(--side-room,56px) / 2)}
 html[data-room-menu="hidden"] .side-nav{transform:translateX(calc(-100% - 32px))}
-html[data-room-menu="shown"] .side-nav{box-shadow:12px 0 28px -18px rgb(0 0 0 / .45)}
-html.dark[data-room-menu="shown"] .side-nav{box-shadow:12px 0 28px -16px rgb(0 0 0 / .9)}
+html[data-room-menu="shown"] .side-nav,html.side-resizing[data-room-menu="pinned"] .side-nav{box-shadow:inset -1px 0 0 var(--border),12px 0 28px -18px rgb(0 0 0 / .45)}
+html.dark[data-room-menu="shown"] .side-nav,html.dark.side-resizing[data-room-menu="pinned"] .side-nav{box-shadow:inset -1px 0 0 var(--border),12px 0 28px -16px rgb(0 0 0 / .9)}
 /* the menu on the Terminal holds its pin under the logo: 4 px gaps in place of 6 give its row back (1366 x 657: the
    visitor's account button ends where it ended without the pin) */
 html[data-room-menu] .side-nav{gap:4px}
@@ -11437,6 +11469,40 @@ html[data-room-tabs] .ws-room-pin{display:grid}
 .ws-room-pin:hover{background:var(--hover);color:var(--text)}
 .ws-room-pin[aria-pressed="true"]{background:var(--sel);color:var(--text)}
 .ws-room-pin:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}
+/* =====================================================================================================================
+   EXEC-REFINE-17DEC RF33 (the user 2026-12-19: "untuk hovereted menu terminal harus bisa juga di resize ya, lebih kurang
+   sama spt expandable panel, panel kanan terminal"; UD499 A): on the Terminal the menu, shown or pinned, is dragged wider
+   from its right edge (.side-edge, the Terminal's right panel's edge: 7 px, col-resize, a 2 px line under the pointer, a
+   double-click back to 56 px). Its width is --side-w on <html> (edge-app.js room); data-room-names while every name fits
+   beside its icon. Wide, every button is a row from 7.5 px to 8.5 px before the menu's edge (the 40 px buttons' own
+   insets, the 1 px line), its icon in a 40 px box where it stood at 56 px (no icon moves), its name after it.
+   ===================================================================================================================== */
+html[data-room-menu] .side-nav{width:var(--side-w,56px);--side-name-font:var(--fs-base,13px) var(--sans)}
+/* a pinned menu dragged: the page keeps its room until the drag ends (PAGE_PERFORMANCE.md rule 3: the Terminal's frame
+   resized on every frame cost 24-29 ms of layout per move and a long task on most moves at a 4x slower processor), so the
+   menu is never drawn narrower than that room meanwhile (no blank strip): its edge's line marks the new width */
+html.side-resizing[data-room-menu="pinned"] .side-nav{width:max(var(--side-w,56px),var(--side-room,56px))}
+.side-nav .side-label:not(.side-stats-label){display:none}
+.side-nav .side-av{display:contents}
+.side-nav>.side-edge{position:fixed;z-index:3;top:0;bottom:0;left:calc(var(--side-w,56px) - 7px);width:7px;cursor:col-resize;touch-action:none;outline:none}
+.side-nav>.side-edge::after{content:"";position:absolute;right:0;top:0;bottom:0;width:2px;background:transparent;transition:background .12s}
+.side-nav>.side-edge:hover::after,html.side-resizing .side-nav>.side-edge::after,.side-nav>.side-edge:focus-visible::after{background:var(--text-3)}
+html.side-resizing,html.side-resizing *{cursor:col-resize!important;user-select:none}
+html.side-resizing iframe{pointer-events:none}
+html[data-room-names] .side-nav{align-items:stretch;padding-left:7.5px;padding-right:8.5px}
+html[data-room-names] .side-nav>button,html[data-room-names] .side-nav .side-actions>button,html[data-room-names] .side-nav .side-account>.avatar{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;justify-items:start;width:auto;min-width:0;padding:0;text-align:left}
+html[data-room-names] .side-nav>button>:first-child,html[data-room-names] .side-nav .side-actions>button>:first-child,html[data-room-names] .side-nav .side-account>.avatar>:first-child{justify-self:center}
+html[data-room-names] .side-nav .side-label{display:block;box-sizing:border-box;max-width:100%;padding-right:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 var(--side-name-font);line-height:1.25;color:inherit;writing-mode:horizontal-tb;letter-spacing:normal}
+html[data-room-names] .side-nav .side-brand .side-label{font-weight:700;color:var(--text,var(--foreground))}
+html[data-room-names] .side-nav>button.side-stats{height:40px;gap:0}
+html[data-room-names] .side-nav .side-sep{width:auto}
+html[data-room-names] .side-nav .side-actions{width:auto;align-items:stretch}
+html[data-room-names] .side-nav .side-account{place-items:stretch}
+html[data-room-names] .side-nav .side-account>.avatar{height:36px;margin:0;border:0;border-radius:10px;background:none;color:var(--text-2,var(--muted-foreground))}
+html[data-room-names] .side-nav .side-account>.avatar:is(:hover,.open){background:#e6e8ec;color:var(--text,var(--foreground))}
+html.dark[data-room-names] .side-nav .side-account>.avatar:is(:hover,.open){background:rgb(255 255 255 / .1)}
+html[data-room-names] .side-nav .side-account>.avatar>.side-av{display:grid;place-items:center;box-sizing:border-box;width:32px;height:32px;border:1px solid var(--border);border-radius:50%;background:var(--secondary);color:var(--secondary-foreground);font-size:.75rem}
+html[data-room-names] .side-nav>button.has-new::after{right:auto;left:25px}
 </style>
 </head>
 <body><div id="root"></div>
