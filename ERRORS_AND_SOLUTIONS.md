@@ -10276,6 +10276,17 @@ in its staleness check.
 - **Lesson:** a chart of broker figures beside a price takes its default view from where both exist; try a stock listed inside
   the period. The Leaderboard's fixed 60-session stock window has the same mechanism (asked as UD504).
 
+### M992 — A browser test of the admin page fails on `main` too: the reference requests' 503 caught by its watch (found 2026-12-19 by the main agent running round 5's targeted tests; open)
+
+- **Symptom:** `apps/edge-bff/tests/test_admin_page.py::test_a_sign_in_stays_at_a_page_the_account_opens_and_lands_as_before_elsewhere`
+  fails on its watch with two unexpected requests, `GET /api/terminal/v1/reference/brokers` and `/reference/tickers` answered
+  503; the same on `main` `158b782f`, on `6580fdc07` and on this branch, with or without the Terminal page built (a disposable
+  Postgres, Chromium). ROUND5-S saw it pass alone in its worktree, so it depends on timing.
+- **Verified cause:** not read yet (suspected: a page the account lands on asks for the reference lists, which the test server
+  answers 503, and the watch counts them when they arrive before the page closes).
+- **Class:** KS-29 (a test that does not hold what it claims on every run). **Status:** open; owner the main agent; trigger the
+  next check round (EXEC-REFINE-17DEC round 5 "Terbuka").
+
 ### M980 — Backtest condition window: the selected Entry / Exit (and any `#cw` segment) invisible in the dark theme; the Backtest's dead `.ws-tabs` rules (found 2026-12-18 by the main agent's overdue RF4 check, run by a fork; fixed in `f397a553e` on the branch, not deployed; tested by its author only)
 
 - **Number:** numbered M960 until the merge of `main` `158b782f` on 2026-12-19, where another session's entry took M960; commits and reports made before name it M960.

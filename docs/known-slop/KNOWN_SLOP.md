@@ -1007,6 +1007,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M989 | Broker P&L charts opened on the stretch before a stock's first close | KS-02 |
 | M990 | Terminal: a new layout shows the drawings of the layout before it (their owner, ticker or layout, never decided) | KS-11 |
 | M991 | The live site's older code can orphan the beta's alerts on a layout's drawings (rows given a new meaning) | KS-27 |
+| M992 | A browser test of the admin page failing by timing on main too (the reference requests' 503 caught by its watch) | KS-29 |
 
 ### Checker findings with no ERRORS entry
 

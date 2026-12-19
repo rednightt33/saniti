@@ -27319,7 +27319,7 @@ yang sama di jendela saham Leaderboard ditanyakan UD504.
 berikutnya); M991 (kode lama situs live bisa menghapus alert beta pada gambar layout; selesai sendiri saat `live` dipindah ke
 commit yang memuat RF36; pemicu pemindahan `live` itu); migrasi `20261219_020` diterapkan dengan go user sebelum deploy beta;
 salinan claude.ai design system dibangun ulang sesudah sampai di `main` (M980, catatan UD462 di SKILL.md); UD461, UD501-UD504
-menunggu jawaban.
+menunggu jawaban. M992 (tes browser halaman admin gagal juga di `main`, karena waktu; pemicu ronde cek berikutnya).
 
 ## EXEC-FEATURE-ADD-17DEC — tambahan fitur Terminal: Loaders dan Broker Inventory di chart harga, dan jendela Broker inventory (dibuka user 2026-12-17; dijalankan sejak 2026-12-17 dengan go user, di branch sesi; pembagian kerja di EXEC-REFINE-17DEC "Eksekusi")
 
