@@ -10149,6 +10149,35 @@ in its staleness check.
 - **Status:** fixed in `e417135df` on the branch, not deployed; tested by its author only.
 - **Lesson:** a change of the chart's box is checked in the grid's arrangements too.
 
+### M1009 — I68 drew shapes the price did not draw: a continuation wave's and a tight flag's correction closed into a triangle, and two-line areas that shaded the move into the pattern (found 2026-12-19 by the user, a MAPA daily continuation down with the triangle marked: "Saya bingung kenapa bentuknya ada segitiga yang saya tanda merahin ya", then "banyak yang ngaco nih"; the main agent's audit of the 36 types the same day, CP90; fixed in `2a783a62` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** on the Terminal's chart a continuation wave showed a solid line from the pole's end to the correction's low,
+  closed to the dotted breakout line and shaded: a triangle under the breakout line that no candle traced (the user's MAPA
+  daily picture). The audit (made-up bars, the beta's build `26e09be5`) found the same for the two tight flags, and for seven
+  two-line patterns (ascending and descending triangle down, symmetrical triangle up and down, rectangle up, falling and
+  rising wedge) an area whose left edge ran from one line's first touch to the other's, shading the rise (fall) into the
+  pattern as a large triangle.
+- **Verified cause (code):** `terminal/src/lab/index.ts` `cpShape`. (1) The engine keeps two points of a continuation
+  wave's or tight flag's correction (`chartpatterns/src/wave.ts`: its start and its extreme, the correction's shape is free);
+  the drawing joined them with a straight line and closed it to the breakout line (`fill` of the points, the breakout point
+  and the line), per CP80 ("Continuation dan Tight flag diarsir di bagian koreksinya"). (2) A two-line area was the
+  quadrilateral from the upper line's first touch to the lower line's (`[ux, …], …, [lx, …]`); when the touches are far
+  apart its left edge is the leg that leads into the pattern.
+- **General class:** a drawing that joins stored points with a shape the data does not have: straight edges between points
+  where the price ran its own way, closed areas whose edge is no line of the pattern (KS-21). Same mechanism checked on the
+  other shapes: the reversals' area from where the lead-in crosses the neckline (the user kept it, "keep as is"), the bases'
+  box (M958, its far side the base's own), the cups' rim (their points are the price's swings): no other.
+- **Solution:** (1) a measured move (CP89, the user's sketch "Opsi D tapi yang di draw hanya garis merah saja"; CP90 (1)):
+  the pole, the breakout line from the pole's end and a dotted leg to the target's level; no correction line, no area. (2)
+  the area from the later of the two first touches (CP90 (2)), the wedges kept as they were at the user's word. Tests:
+  `chart_patterns.test.ts` (measured moves have no area, their leg's end), `chart_patterns_draw.test.ts` (the area's left
+  edge per type, the measured move's strokes), `chart_patterns_paint.test.ts` (the leg, its label, a lines-only hit); each
+  fails on the old drawing. Browser: `i68_hide_check.mjs` 60 of 60, `i68_settings_check.mjs` 69 of 69; 44 renders of the 36
+  types compared with the beta's, pixel by pixel (scratch, made-up bars).
+- **Status:** fixed in `2a783a62` on the branch, not deployed. Tested by its author only (ledger `errors/M1009`).
+- **Lesson:** a drawing draws what the data holds: where the engine keeps only two points of a part, that part is a line
+  between them at most, never an area.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',

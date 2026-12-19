@@ -43434,6 +43434,33 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M1009",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal I68: perbaikan",
+   "run": "",
+   "finding_id": "M1009",
+   "title": "I68 drew shapes the price did not draw (continuation and tight flag triangles, areas over the move into the pattern)",
+   "finding": "ERRORS M1009 symptom: the user's MAPA daily continuation down showed a triangle under the breakout line that no candle traced (\"kenapa bentuknya ada segitiga yang saya tanda merahin\"); the audit of the 36 types found the same for both tight flags, and seven two-line patterns whose area's left edge ran from one line's first touch to the other's, shading the move into the pattern.",
+   "errors": [
+    "M1009"
+   ],
+   "fix_commits": [
+    "2a783a62"
+   ],
+   "fix_note": "terminal/src/lab/index.ts cpShape: continuation waves and tight flags as measured moves (pole, breakout line, leg to the target; no area); a two-line area from the later first touch, the wedges as before (the user); app/cpDraw.ts paints the leg and finds a lines-only pattern near its lines",
+   "runs_on": "branch",
+   "author_test": "By its author only: chart_patterns.test.ts, chart_patterns_draw.test.ts, chart_patterns_paint.test.ts (each new test fails on the old drawing), the Terminal suite 1937 of 1937; i68_hide_check 60 of 60, i68_settings_check 69 of 69; 44 renders compared with the beta's",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta, a daily chart with a continuation wave and a tight flag: only the pole, the dotted breakout line and a dotted leg to Target; a triangle, rectangle or flag shaded from the later first touch, the two wedges as before; the reversals unchanged.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1009",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
