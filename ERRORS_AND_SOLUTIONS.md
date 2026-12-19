@@ -10315,6 +10315,20 @@ in its staleness check.
 - **Class:** KS-29 (a test that does not hold what it claims on every run). **Status:** open; owner the main agent; trigger the
   next check round (EXEC-REFINE-17DEC round 5 "Terbuka").
 
+### M994 — Terminal: the top price label cut by or touching the toolbar's border (found 2026-12-19 by the user: "y-axis-nya itu berbenturan dengan border kalau kamu lihat. Bandingkan dengan bagaimana TradingView mendisplay y-axis-nya."; open, asked as UD506)
+
+- **Symptom:** ANTM on the beta: the left axis' top label "6,600" cut under the toolbar's line; reproduced in the look-check
+  harness by stretching the axis step by step: "5,000" and "5,250" half cut at the pane's top, "5,600" and "6,000" 2-3 px under
+  the line.
+- **Verified cause:** the Terminal's price scales are made without `entireTextOnly` (`terminal/src/app/chart.ts:51-52`, the Flow
+  Timeline `flow.ts:154`, the asset window `assets.ts:446`, `ui/priceAxis.ts:15`), so lightweight-charts draws a corner label
+  even when the pane cuts it; Broker P&L sets it (`broker_pnl/src/lw.ts:115`, `:142`, `:168`). The price pane also starts right at
+  the toolbar's line.
+- **Class:** KS-07 (one page's chart rule beside the shared one), KS-04 (drawn outside its box); the same mechanism on every
+  lightweight-charts chart of EDGE without the option (Backtest `signals.ts:161`, `results/overview.ts:58`, Screener `preview.ts:263`).
+- **Status:** open; the fix proposed (hide a label that does not fit whole through one shared default for every chart, with a
+  test that reads every `createChart`; and an 8 px gap) waits for UD506; RF39.
+
 ### M980 — Backtest condition window: the selected Entry / Exit (and any `#cw` segment) invisible in the dark theme; the Backtest's dead `.ws-tabs` rules (found 2026-12-18 by the main agent's overdue RF4 check, run by a fork; fixed in `f397a553e` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
 
 - **Number:** numbered M960 until the merge of `main` `158b782f` on 2026-12-19, where another session's entry took M960; commits and reports made before name it M960.

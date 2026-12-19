@@ -1009,6 +1009,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M991 | The live site's older code can orphan the beta's alerts on a layout's drawings (rows given a new meaning) | KS-27 |
 | M992 | A browser test of the admin page failing by timing on main too (the reference requests' 503 caught by its watch) | KS-29 |
 | M993 | Terminal: the right panel lost or restored wrongly across Full screen and the maximised pane | KS-11, KS-24 |
+| M994 | Terminal: the top price label cut by or touching the toolbar's border (no whole-label rule on its charts) | KS-07, KS-04 |
 
 ### Checker findings with no ERRORS entry
 
