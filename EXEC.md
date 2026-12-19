@@ -27680,6 +27680,9 @@ diuji, catatan ditulis, deploy beta dengan konfirmasi user.
 **Pertanyaan ke user:** UD470 (opsi B?); L4 garis di layout lain (catatan + Open layout, atau langsung pindah layout); L5
 dibangun sekarang atau menjelang live.
 
+**Jawaban user 2026-12-19:** rencana A-01 (L7): "Ok"; L4 garis di layout lain, catatan + Open layout: "ya"; L5 kontrak
+disiapkan sekarang, dinyalakan menjelang live: "ya". Masih terbuka: go eksekusi rencana ini dan UD470 (opsi B).
+
 ## EXEC-ALERT-LINE-GAP — kondisi Above By / Below By: harga sekian di atas atau di bawah sebuah garis (go user 2026-12-18; dijalankan di branch sesi)
 
 **Go user 2026-12-18:** "Ya, kamu siapkan saja untuk uji beban. Alternatively, jika nanti hasilnya bad, maka kalau
