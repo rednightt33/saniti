@@ -10453,6 +10453,23 @@ in its staleness check.
   `test_focus_ring.py`, `test_seg_selected_dark.py`, `test_dark_theme_tokens.py`, the look checks of the pages with dark steps).
 - **Lesson:** a theme's surfaces get a measure of their own (card on page, line on page), not only its texts.
 
+### M1000 — CI red on `main` `fd772493` (Backtest look-ahead gate, screener-worker job): two line pointers of SCREENER_ONBOARDING.md into edge-bff's `main.py` moved by RF41's route, the class of M997 again (found 2026-12-19 in the CI read at the end of the RF39-RF42 deploy, run `50484842979`; fixed on the session branch in the records commit after `400cf0c58`, a document only, from which no service deploys; tested by its author only)
+
+- **Symptom:** `apps/screener-worker/tests/onboarding_pointers.test.ts`: `SCREENER_ONBOARDING.md:688` `apps/edge-bff/app/main.py:1071`
+  (`screeners.routes` is on line 1072) and `:730` `main.py:854-920` (`page_app` is on line 855). Every other job of the gate
+  and every other workflow of the commit passed. The deployed code is not affected: a document's pointers only.
+- **Root cause (verified in the diff):** `5b756a16c` (RF41) added one line to `apps/edge-bff/app/main.py` (the `/brand-dark.svg`
+  route beside the favicon's), above both cited lines; the targeted tests of the change did not include the screener-worker
+  pointer check. M997's solution was a working rule ("a change to a file a document cites by line runs the pointer check
+  with its targeted tests"), with nothing that applies it: the same agent broke it the same day.
+- **General class:** a document that cites a file by line, guarded only by a check in another service's suite, and a working
+  rule as the only protection between a change and a red run (KS-30, KS-29; M997).
+- **Solution:** the pointers read `main.py:1072` and `main.py:855-921`; the check passes (2 of 2). For the class (open, asked in
+  the report): the pointer check can write the right line itself, because it already finds the symbol each pointer names
+  (a `--write` mode beside the check), and edge-bff's targeted tests can run it whenever a cited file changes.
+- **Status:** fixed on the session branch (a document only); goes to `main` with the next push; tested by its author only.
+- **Lesson:** a rule that only a person remembers recurs; a check that can say the right value should also be able to write it.
+
 ### M980 — Backtest condition window: the selected Entry / Exit (and any `#cw` segment) invisible in the dark theme; the Backtest's dead `.ws-tabs` rules (found 2026-12-18 by the main agent's overdue RF4 check, run by a fork; fixed in `f397a553e` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
 
 - **Number:** numbered M960 until the merge of `main` `158b782f` on 2026-12-19, where another session's entry took M960; commits and reports made before name it M960.
