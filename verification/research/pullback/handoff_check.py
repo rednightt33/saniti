@@ -6,9 +6,10 @@ import numpy as np
 import pandas as pd
 
 spec = json.load(open(sys.argv[1])); vd = sys.argv[2]
-V = pd.read_csv(f'{vd}/H1a_feature_values.csv', low_memory=False, float_precision='round_trip')   # exact doubles: many values sit exactly on a threshold
-sig = pd.read_csv(f'{vd}/H1a_signals.csv')
-want = pd.read_csv(f'{vd}/H1a_family_signals.csv').set_index('signal_id')['signal_nos']
+VF = spec.get('vector_files', {'signals': 'H1a_signals.csv', 'family_signals': 'H1a_family_signals.csv', 'feature_values': 'H1a_feature_values.csv'})
+V = pd.read_csv(f"{vd}/{VF['feature_values']}", low_memory=False, float_precision='round_trip')   # exact doubles: many values sit exactly on a threshold
+sig = pd.read_csv(f"{vd}/{VF['signals']}")
+want = pd.read_csv(f"{vd}/{VF['family_signals']}").set_index('signal_id')['signal_nos']
 r = sig['result_after_cost%'].to_numpy(float); win = (sig['outcome'] == 'target').to_numpy()
 bad = []
 for f in spec['families']:
@@ -16,6 +17,8 @@ for f in spec['families']:
     for c in f['conditions_all_must_hold']:
         col = V[c['feature']]
         if c['type'] in ('is', 'equals_text'): ok &= (col.astype(str) == str(c['value'])).to_numpy() & col.notna().to_numpy(); continue
+        if c['type'] == 'equals_g6':
+            ok &= pd.to_numeric(col, errors='coerce').map(lambda z: '' if pd.isna(z) else format(z, 'g')).to_numpy() == c['value_text']; continue
         x = pd.to_numeric(col, errors='coerce').to_numpy(float)
         if c['type'] == 'range':
             m = ~np.isnan(x)

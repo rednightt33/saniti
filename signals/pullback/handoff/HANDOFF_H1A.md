@@ -107,6 +107,7 @@ memilih ≥ 80% sinyal yang sama; mereka variasi, bukan sinyal terpisah.
 | `range` | nilai ≥ `from_inclusive` **dan** nilai < `to_exclusive` (batas yang kosong berarti terbuka). Halaman drill menulis kelompok pertama sebagai "≤ a" dan terakhir "> b"; perhitungan sebenarnya < a dan ≥ b. |
 | `le` / `ge` | nilai ≤ / ≥ ambang |
 | `eq` / `equals` | nilai == ambang (kode atau flag) |
+| `equals_g6` | nilai yang ditulis dengan 6 digit bermakna (`format(nilai, "g")` di Python) sama dengan `value_text`. Untuk kode atau flag sama dengan `==`; untuk level kolom yang nilainya sedikit, misalnya level IHSG mentah, inilah cara drill mencocokkannya. |
 | `is` / `equals_text` | teks sama persis (urutan B/O/A, jalur flow) |
 | nilai kosong | syarat dianggap salah |
 

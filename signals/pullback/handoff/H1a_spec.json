@@ -34,11 +34,12 @@
  },
  "portfolio_rule_used_in_results": "10% of the capital at the entry (cash plus open positions at cost), whole lots of 100 shares, at most 10 open positions; a signal arriving with 10 open or too dear for one lot is skipped",
  "open_decisions": [
-  "a new signal on a stock whose position is still open: the results open a second position (24% of H1a trades overlap another on the same stock)",
+  "a new signal on a stock whose position is still open: the results open a second position (30.6% of H1a trades overlap another on the same stock)",
   "per-stock history in the signal card: three levels (this stock as examples, similar stocks with >= 20 signals, all stocks) - proposed, to be confirmed"
  ],
  "condition_semantics": {
   "range": "value >= from_inclusive and value < to_exclusive (a missing bound is open); the drill page wrote the first group as \"≤ a\" and the last as \"> b\": the computation is < a and >= b",
+  "equals_g6": "the value written with 6 significant digits (Python format(value, \"g\")) equals value_text; for a code or a flag this is plain equality",
   "le": "value <= threshold",
   "ge": "value >= threshold",
   "eq / equals": "value == threshold (a code or a flag)",
@@ -28564,9 +28565,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "higher_1W:alpha_volatile.direction",
-     "type": "equals",
+     "type": "equals_g6",
      "value": -1.0,
-     "rule": "value == -1"
+     "value_text": "-1",
+     "rule": "format(value, \"g\") == \"-1\""
     }
    ],
    "highest_timeframe": "mingguan",
@@ -33451,9 +33453,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "mkt_IHSG_1D:alpha_stochastic.in_ob_or_os",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 1.0,
-     "rule": "value == 1"
+     "value_text": "1",
+     "rule": "format(value, \"g\") == \"1\""
     }
    ],
    "highest_timeframe": "harian",
@@ -33594,9 +33597,10 @@
      "conditions": [
       {
        "feature": "mkt_IHSG_1D:alpha_stochastic.wt1_color",
-       "type": "equals",
+       "type": "equals_g6",
        "value": 4.0,
-       "rule": "value == 4"
+       "value_text": "4",
+       "rule": "format(value, \"g\") == \"4\""
       }
      ]
     },
@@ -33608,9 +33612,10 @@
      "conditions": [
       {
        "feature": "mkt_IHSG_1D:alpha_stochastic.wt2_color",
-       "type": "equals",
+       "type": "equals_g6",
        "value": 1.0,
-       "rule": "value == 1"
+       "value_text": "1",
+       "rule": "format(value, \"g\") == \"1\""
       }
      ]
     },
@@ -33622,9 +33627,10 @@
      "conditions": [
       {
        "feature": "mkt_IHSG_1D:alpha_stochastic.in_os",
-       "type": "equals",
+       "type": "equals_g6",
        "value": 1.0,
-       "rule": "value == 1"
+       "value_text": "1",
+       "rule": "format(value, \"g\") == \"1\""
       }
      ]
     }
@@ -34006,9 +34012,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "mkt_IHSG_1D:alpha_volatile.direction",
-     "type": "equals",
+     "type": "equals_g6",
      "value": -1.0,
-     "rule": "value == -1"
+     "value_text": "-1",
+     "rule": "format(value, \"g\") == \"-1\""
     }
    ],
    "highest_timeframe": "harian",
@@ -34119,9 +34126,10 @@
      "conditions": [
       {
        "feature": "mkt_IHSG_1D:alpha_volatile.outside_down",
-       "type": "equals",
+       "type": "equals_g6",
        "value": 1.0,
-       "rule": "value == 1"
+       "value_text": "1",
+       "rule": "format(value, \"g\") == \"1\""
       }
      ]
     }
@@ -36508,9 +36516,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "higher_1W:alpha_block_money.fa_spike",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 1.0,
-     "rule": "value == 1"
+     "value_text": "1",
+     "rule": "format(value, \"g\") == \"1\""
     }
    ],
    "highest_timeframe": "mingguan",
@@ -68967,9 +68976,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "mkt_IHSG_4h:alpha_price_structure.structure",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 2.0,
-     "rule": "value == 2"
+     "value_text": "2",
+     "rule": "format(value, \"g\") == \"2\""
     }
    ],
    "highest_timeframe": "4 jam",
@@ -69207,9 +69217,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "higher_4h:alpha_smi_mtf.x12_os",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 1.0,
-     "rule": "value == 1"
+     "value_text": "1",
+     "rule": "format(value, \"g\") == \"1\""
     }
    ],
    "highest_timeframe": "4 jam",
@@ -72547,9 +72558,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "mkt_IHSG_1W:alpha_price_structure_v2.swing_state",
-     "type": "equals",
+     "type": "equals_g6",
      "value": -1.0,
-     "rule": "value == -1"
+     "value_text": "-1",
+     "rule": "format(value, \"g\") == \"-1\""
     }
    ],
    "highest_timeframe": "mingguan",
@@ -77489,9 +77501,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "higher_1D:alpha_block_money.fa_spike",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 1.0,
-     "rule": "value == 1"
+     "value_text": "1",
+     "rule": "format(value, \"g\") == \"1\""
     }
    ],
    "highest_timeframe": "harian",
@@ -77852,9 +77865,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "1h:ma:sma26_above",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 1.0,
-     "rule": "value == 1"
+     "value_text": "1",
+     "rule": "format(value, \"g\") == \"1\""
     }
    ],
    "highest_timeframe": "1 jam",
@@ -77967,9 +77981,10 @@
      "conditions": [
       {
        "feature": "1h:ma:ema26_above",
-       "type": "equals",
+       "type": "equals_g6",
        "value": 1.0,
-       "rule": "value == 1"
+       "value_text": "1",
+       "rule": "format(value, \"g\") == \"1\""
       }
      ]
     }
@@ -81697,9 +81712,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "mkt_IHSG_1h:alpha_sma_band.outside",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 0.0,
-     "rule": "value == 0"
+     "value_text": "0",
+     "rule": "format(value, \"g\") == \"0\""
     }
    ],
    "highest_timeframe": "1 jam",
@@ -84160,9 +84176,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "mkt_IHSG_1D:alpha_price_structure_v2.swing_state",
-     "type": "equals",
+     "type": "equals_g6",
      "value": -1.0,
-     "rule": "value == -1"
+     "value_text": "-1",
+     "rule": "format(value, \"g\") == \"-1\""
     }
    ],
    "highest_timeframe": "harian",
@@ -88360,9 +88377,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "D:FL12.value",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 80.0,
-     "rule": "value == 80"
+     "value_text": "80",
+     "rule": "format(value, \"g\") == \"80\""
     }
    ],
    "highest_timeframe": "harian",
@@ -88963,9 +88981,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "higher_1D:v2_low_class",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 1.0,
-     "rule": "value == 1"
+     "value_text": "1",
+     "rule": "format(value, \"g\") == \"1\""
     }
    ],
    "highest_timeframe": "harian",
@@ -89447,9 +89466,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "higher_4h:alpha_volatile.direction",
-     "type": "equals",
+     "type": "equals_g6",
      "value": -1.0,
-     "rule": "value == -1"
+     "value_text": "-1",
+     "rule": "format(value, \"g\") == \"-1\""
     }
    ],
    "highest_timeframe": "4 jam",
@@ -90776,9 +90796,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "1h:inside_bar.break_up",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 1.0,
-     "rule": "value == 1"
+     "value_text": "1",
+     "rule": "format(value, \"g\") == \"1\""
     }
    ],
    "highest_timeframe": "1 jam",
@@ -91379,9 +91400,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "D:FL57[retail.Domestic].shown",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 1.0,
-     "rule": "value == 1"
+     "value_text": "1",
+     "rule": "format(value, \"g\") == \"1\""
     }
    ],
    "highest_timeframe": "harian",
@@ -91496,9 +91518,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "mkt_IHSG_4h:alpha_atr_score.below_lower",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 1.0,
-     "rule": "value == 1"
+     "value_text": "1",
+     "rule": "format(value, \"g\") == \"1\""
     }
    ],
    "highest_timeframe": "4 jam",
@@ -93902,9 +93925,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "higher_4h:v2_low_class",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 0.0,
-     "rule": "value == 0"
+     "value_text": "0",
+     "rule": "format(value, \"g\") == \"0\""
     }
    ],
    "highest_timeframe": "4 jam",
@@ -94017,9 +94041,10 @@
      "conditions": [
       {
        "feature": "higher_4h:v2_structure",
-       "type": "equals",
+       "type": "equals_g6",
        "value": 0.0,
-       "rule": "value == 0"
+       "value_text": "0",
+       "rule": "format(value, \"g\") == \"0\""
       }
      ]
     }
@@ -94159,9 +94184,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "higher_1W:inside_bar.break_down",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 1.0,
-     "rule": "value == 1"
+     "value_text": "1",
+     "rule": "format(value, \"g\") == \"1\""
     }
    ],
    "highest_timeframe": "mingguan",
@@ -95597,9 +95623,10 @@
      "conditions": [
       {
        "feature": "mkt_IHSG_1D:alpha_kama.color_state",
-       "type": "equals",
+       "type": "equals_g6",
        "value": 4.0,
-       "rule": "value == 4"
+       "value_text": "4",
+       "rule": "format(value, \"g\") == \"4\""
       }
      ]
     },
@@ -98672,9 +98699,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "mkt_IHSG_1h:alpha_price_structure.low_class",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 0.0,
-     "rule": "value == 0"
+     "value_text": "0",
+     "rule": "format(value, \"g\") == \"0\""
     }
    ],
    "highest_timeframe": "1 jam",
@@ -98791,9 +98819,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "mkt_IHSG_1h:alpha_atr_score.outside",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 1.0,
-     "rule": "value == 1"
+     "value_text": "1",
+     "rule": "format(value, \"g\") == \"1\""
     }
    ],
    "highest_timeframe": "1 jam",
@@ -98904,9 +98933,10 @@
      "conditions": [
       {
        "feature": "mkt_IHSG_1h:alpha_atr_score.below_lower",
-       "type": "equals",
+       "type": "equals_g6",
        "value": 1.0,
-       "rule": "value == 1"
+       "value_text": "1",
+       "rule": "format(value, \"g\") == \"1\""
       }
      ]
     }
@@ -100511,9 +100541,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "mkt_IHSG_1W:alpha_price_structure.structure",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 2.0,
-     "rule": "value == 2"
+     "value_text": "2",
+     "rule": "format(value, \"g\") == \"2\""
     }
    ],
    "highest_timeframe": "mingguan",
@@ -101124,9 +101155,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "mkt_IHSG_4h:alpha_smi_mtf.both_out",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 0.0,
-     "rule": "value == 0"
+     "value_text": "0",
+     "rule": "format(value, \"g\") == \"0\""
     }
    ],
    "highest_timeframe": "4 jam",
@@ -101865,9 +101897,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "mkt_IHSG_1h:v2_low_class",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 0.0,
-     "rule": "value == 0"
+     "value_text": "0",
+     "rule": "format(value, \"g\") == \"0\""
     }
    ],
    "highest_timeframe": "1 jam",
@@ -102103,9 +102136,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "mkt_IHSG_1h:alpha_smi_mtf.both_os",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 0.0,
-     "rule": "value == 0"
+     "value_text": "0",
+     "rule": "format(value, \"g\") == \"0\""
     }
    ],
    "highest_timeframe": "1 jam",
@@ -102216,9 +102250,10 @@
      "conditions": [
       {
        "feature": "mkt_IHSG_1h:alpha_smi_mtf.smi1_os",
-       "type": "equals",
+       "type": "equals_g6",
        "value": 0.0,
-       "rule": "value == 0"
+       "value_text": "0",
+       "rule": "format(value, \"g\") == \"0\""
       }
      ]
     },
@@ -102230,9 +102265,10 @@
      "conditions": [
       {
        "feature": "mkt_IHSG_1h:alpha_smi_mtf.both_out",
-       "type": "equals",
+       "type": "equals_g6",
        "value": 0.0,
-       "rule": "value == 0"
+       "value_text": "0",
+       "rule": "format(value, \"g\") == \"0\""
       }
      ]
     },
@@ -102244,9 +102280,10 @@
      "conditions": [
       {
        "feature": "mkt_IHSG_1h:alpha_smi_mtf.all_out",
-       "type": "equals",
+       "type": "equals_g6",
        "value": 0.0,
-       "rule": "value == 0"
+       "value_text": "0",
+       "rule": "format(value, \"g\") == \"0\""
       }
      ]
     }
@@ -103010,9 +103047,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "higher_4h:alpha_atr_score.outside",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 1.0,
-     "rule": "value == 1"
+     "value_text": "1",
+     "rule": "format(value, \"g\") == \"1\""
     }
    ],
    "highest_timeframe": "4 jam",
@@ -103125,9 +103163,10 @@
      "conditions": [
       {
        "feature": "higher_4h:alpha_atr_score.below_lower",
-       "type": "equals",
+       "type": "equals_g6",
        "value": 1.0,
-       "rule": "value == 1"
+       "value_text": "1",
+       "rule": "format(value, \"g\") == \"1\""
       }
      ]
     }
@@ -103265,9 +103304,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "mkt_IHSG_1D:ma:ema250_above",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 1.0,
-     "rule": "value == 1"
+     "value_text": "1",
+     "rule": "format(value, \"g\") == \"1\""
     }
    ],
    "highest_timeframe": "harian",
@@ -103378,9 +103418,10 @@
      "conditions": [
       {
        "feature": "mkt_IHSG_1D:ma:sma150_above",
-       "type": "equals",
+       "type": "equals_g6",
        "value": 1.0,
-       "rule": "value == 1"
+       "value_text": "1",
+       "rule": "format(value, \"g\") == \"1\""
       }
      ]
     },
@@ -103392,9 +103433,10 @@
      "conditions": [
       {
        "feature": "mkt_IHSG_1D:ma:ema200_above",
-       "type": "equals",
+       "type": "equals_g6",
        "value": 1.0,
-       "rule": "value == 1"
+       "value_text": "1",
+       "rule": "format(value, \"g\") == \"1\""
       }
      ]
     },
@@ -103406,9 +103448,10 @@
      "conditions": [
       {
        "feature": "mkt_IHSG_1D:ma:sma200_above",
-       "type": "equals",
+       "type": "equals_g6",
        "value": 1.0,
-       "rule": "value == 1"
+       "value_text": "1",
+       "rule": "format(value, \"g\") == \"1\""
       }
      ]
     },
@@ -103420,9 +103463,10 @@
      "conditions": [
       {
        "feature": "mkt_IHSG_1D:ma:sma250_above",
-       "type": "equals",
+       "type": "equals_g6",
        "value": 1.0,
-       "rule": "value == 1"
+       "value_text": "1",
+       "rule": "format(value, \"g\") == \"1\""
       }
      ]
     }
@@ -103439,9 +103483,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "mkt_IHSG_1h:alpha_sma_band.below_lower",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 0.0,
-     "rule": "value == 0"
+     "value_text": "0",
+     "rule": "format(value, \"g\") == \"0\""
     }
    ],
    "highest_timeframe": "1 jam",
@@ -103921,9 +103966,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "higher_4h:alpha_price_structure.structure",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 0.0,
-     "rule": "value == 0"
+     "value_text": "0",
+     "rule": "format(value, \"g\") == \"0\""
     }
    ],
    "highest_timeframe": "4 jam",
@@ -104163,9 +104209,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "higher_1D:alpha_atr_score.outside",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 1.0,
-     "rule": "value == 1"
+     "value_text": "1",
+     "rule": "format(value, \"g\") == \"1\""
     }
    ],
    "highest_timeframe": "harian",
@@ -104278,9 +104325,10 @@
      "conditions": [
       {
        "feature": "higher_1D:alpha_atr_score.below_lower",
-       "type": "equals",
+       "type": "equals_g6",
        "value": 1.0,
-       "rule": "value == 1"
+       "value_text": "1",
+       "rule": "format(value, \"g\") == \"1\""
       }
      ]
     }
@@ -104297,9 +104345,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "mkt_IHSG_1D:alpha_price_structure_v2.high_unbroken",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 0.0,
-     "rule": "value == 0"
+     "value_text": "0",
+     "rule": "format(value, \"g\") == \"0\""
     }
    ],
    "highest_timeframe": "harian",
@@ -104652,9 +104701,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "mkt_IHSG_4h:alpha_smi_mtf.all_out",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 0.0,
-     "rule": "value == 0"
+     "value_text": "0",
+     "rule": "format(value, \"g\") == \"0\""
     }
    ],
    "highest_timeframe": "4 jam",
@@ -104890,9 +104940,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "mkt_IHSG_1h:price_action_buy.break_a",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 0.0,
-     "rule": "value == 0"
+     "value_text": "0",
+     "rule": "format(value, \"g\") == \"0\""
     }
    ],
    "highest_timeframe": "1 jam",
@@ -105130,9 +105181,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "higher_4h:alpha_stochastic.wt1_color",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 4.0,
-     "rule": "value == 4"
+     "value_text": "4",
+     "rule": "format(value, \"g\") == \"4\""
     }
    ],
    "highest_timeframe": "4 jam",
@@ -105750,9 +105802,10 @@
    "conditions_all_must_hold": [
     {
      "feature": "1h:alpha_block_money.spike",
-     "type": "equals",
+     "type": "equals_g6",
      "value": 0.0,
-     "rule": "value == 0"
+     "value_text": "0",
+     "rule": "format(value, \"g\") == \"0\""
     }
    ],
    "highest_timeframe": "1 jam",
@@ -105865,9 +105918,10 @@
      "conditions": [
       {
        "feature": "1h:alpha_block_money.fa_spike",
-       "type": "equals",
+       "type": "equals_g6",
        "value": 0.0,
-       "rule": "value == 0"
+       "value_text": "0",
+       "rule": "format(value, \"g\") == \"0\""
       }
      ]
     }
@@ -106175,6 +106229,206 @@
    "members": []
   }
  ],
+ "top10": {
+  "rule": "tier A = not chance by test 1 against zero or by the random-date step; tier B = t against zero >= 3 with the IHSG states, sense and sensitivity passed; within a tier, fewer weak points first (IHSG states, sense, sensitivity failed), then the mean percentile of win rate, the lower end of the 95% interval of the expectancy and t against zero; a family sharing > 70% of its entry dates with one listed above is skipped",
+  "list": [
+   {
+    "rank": 1,
+    "tier": "B",
+    "signal_id": "H1a-K5512",
+    "plain": "IHSG 1 jam: SMA 21: kemiringan 5 candle (ATR) di kelompok 3 (-0.575 – -0.258)",
+    "signals": 72,
+    "win%": 66.67,
+    "payoff": 1.87,
+    "expectancy%": 5.1,
+    "expectancy_ci95%": [
+     2.39,
+     7.98
+    ],
+    "t_vs_zero": 3.63,
+    "t_vs_setup": 3.12,
+    "not_chance_evidence": "t against zero >= 3 (not corrected for the number tried)",
+    "weak_points": [],
+    "balanced_score": 0.923
+   },
+   {
+    "rank": 2,
+    "tier": "B",
+    "signal_id": "H1a-K1957",
+    "plain": "4 jam: Ease of Movement · EOM ≥ -5.07 (persentil 60) & 4 jam: Struktur V2 (0 turun, 1 campur, 2 naik) = 0 & 1 jam: Alpha SMA Band · Back inside from below = 0",
+    "signals": 94,
+    "win%": 61.7,
+    "payoff": 2.02,
+    "expectancy%": 5.36,
+    "expectancy_ci95%": [
+     2.66,
+     8.16
+    ],
+    "t_vs_zero": 3.2,
+    "t_vs_setup": 3.05,
+    "not_chance_evidence": "t against zero >= 3 (not corrected for the number tried)",
+    "weak_points": [],
+    "balanced_score": 0.795
+   },
+   {
+    "rank": 3,
+    "tier": "B",
+    "signal_id": "H1a-K1665",
+    "plain": "IHSG Harian: Commodity Channel Index · CCI di kelompok 2 (-160 – -123)",
+    "signals": 97,
+    "win%": 62.89,
+    "payoff": 2.18,
+    "expectancy%": 6.72,
+    "expectancy_ci95%": [
+     2.2,
+     9.38
+    ],
+    "t_vs_zero": 3.49,
+    "t_vs_setup": 3.58,
+    "not_chance_evidence": "t against zero >= 3 (not corrected for the number tried)",
+    "weak_points": [],
+    "balanced_score": 0.769
+   },
+   {
+    "rank": 4,
+    "tier": "B",
+    "signal_id": "H1a-K797",
+    "plain": "1 jam: Ease of Movement · EOM ≥ -0.00036 (persentil 60) & 4 jam: Struktur V2 (0 turun, 1 campur, 2 naik) = 0",
+    "signals": 108,
+    "win%": 60.19,
+    "payoff": 1.76,
+    "expectancy%": 4.89,
+    "expectancy_ci95%": [
+     2.28,
+     7.33
+    ],
+    "t_vs_zero": 3.98,
+    "t_vs_setup": 4.07,
+    "not_chance_evidence": "t against zero >= 3 (not corrected for the number tried)",
+    "weak_points": [],
+    "balanced_score": 0.744
+   },
+   {
+    "rank": 5,
+    "tier": "B",
+    "signal_id": "H1a-K874",
+    "plain": "Mingguan: Volume Rate of Change · VROC di kelompok 5 (> 134)",
+    "signals": 107,
+    "win%": 61.68,
+    "payoff": 2.01,
+    "expectancy%": 5.34,
+    "expectancy_ci95%": [
+     2.15,
+     8.37
+    ],
+    "t_vs_zero": 3.5,
+    "t_vs_setup": 3.7,
+    "not_chance_evidence": "t against zero >= 3 (not corrected for the number tried)",
+    "weak_points": [],
+    "balanced_score": 0.718
+   },
+   {
+    "rank": 6,
+    "tier": "B",
+    "signal_id": "H1a-K437",
+    "plain": "Harian: Group Activity Bubbles inst.Foreign · net ≤ -0.0351 (persentil 40) & IHSG 1 jam: EMA 200: close di atas = 0 & 4 jam: Alpha Stochastic · WT1 Currently Oversold = 1",
+    "signals": 134,
+    "win%": 60.45,
+    "payoff": 1.87,
+    "expectancy%": 4.32,
+    "expectancy_ci95%": [
+     1.9,
+     6.56
+    ],
+    "t_vs_zero": 3.4,
+    "t_vs_setup": 3.41,
+    "not_chance_evidence": "t against zero >= 3 (not corrected for the number tried)",
+    "weak_points": [],
+    "balanced_score": 0.538
+   },
+   {
+    "rank": 7,
+    "tier": "B",
+    "signal_id": "H1a-K2428",
+    "plain": "Mingguan: Relative Strength Index · RSI di kelompok 1 (≤ 25.9)",
+    "signals": 92,
+    "win%": 59.78,
+    "payoff": 1.79,
+    "expectancy%": 4.06,
+    "expectancy_ci95%": [
+     1.37,
+     6.5
+    ],
+    "t_vs_zero": 3.68,
+    "t_vs_setup": 3.29,
+    "not_chance_evidence": "t against zero >= 3 (not corrected for the number tried)",
+    "weak_points": [],
+    "balanced_score": 0.513
+   },
+   {
+    "rank": 8,
+    "tier": "B",
+    "signal_id": "H1a-K5487",
+    "plain": "IHSG Harian: SMA 13: kemiringan 5 candle (ATR) di kelompok 2 (-0.748 – -0.514)",
+    "signals": 72,
+    "win%": 59.72,
+    "payoff": 2.35,
+    "expectancy%": 6.09,
+    "expectancy_ci95%": [
+     2.37,
+     9.42
+    ],
+    "t_vs_zero": 3.01,
+    "t_vs_setup": 2.81,
+    "not_chance_evidence": "t against zero >= 3 (not corrected for the number tried)",
+    "weak_points": [],
+    "balanced_score": 0.423
+   },
+   {
+    "rank": 9,
+    "tier": "B",
+    "signal_id": "H1a-K4582",
+    "plain": "Harian: SMA 55: jarak close (ATR) di kelompok 2 (-6.04 – -5.32)",
+    "signals": 80,
+    "win%": 57.5,
+    "payoff": 1.94,
+    "expectancy%": 4.23,
+    "expectancy_ci95%": [
+     1.62,
+     6.8
+    ],
+    "t_vs_zero": 3.15,
+    "t_vs_setup": 2.88,
+    "not_chance_evidence": "t against zero >= 3 (not corrected for the number tried)",
+    "weak_points": [],
+    "balanced_score": 0.359
+   },
+   {
+    "rank": 10,
+    "tier": "B",
+    "signal_id": "H1a-K5884",
+    "plain": "IHSG 1 jam: SMA 100: kemiringan 5 candle (ATR) di kelompok 3 (-0.251 – -0.143)",
+    "signals": 67,
+    "win%": 56.72,
+    "payoff": 2.32,
+    "expectancy%": 4.56,
+    "expectancy_ci95%": [
+     1.99,
+     8.03
+    ],
+    "t_vs_zero": 3.01,
+    "t_vs_setup": 2.24,
+    "not_chance_evidence": "t against zero >= 3 (not corrected for the number tried)",
+    "weak_points": [],
+    "balanced_score": 0.269
+   }
+  ]
+ },
+ "vector_files": {
+  "signals": "H1a_signals.csv",
+  "family_signals": "H1a_family_signals.csv",
+  "feature_values": "H1a_feature_values.csv"
+ },
  "results_summary": {
   "families": 710,
   "funnel": {

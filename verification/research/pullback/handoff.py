@@ -17,7 +17,12 @@ import fingerprint as fpm
 from names import name, IND, FLOW
 from dictionary import details_of
 
-out, ind, drills, lock_path, spec_dir, vec_dir = sys.argv[1], sys.argv[2], sys.argv[3].split(','), sys.argv[4], sys.argv[5], sys.argv[6]
+out, ind, drill_specs, lock_path, spec_dir, vec_dir = sys.argv[1], sys.argv[2], sys.argv[3].split(','), sys.argv[4], sys.argv[5], sys.argv[6]
+drills = [x.partition(':')[0] for x in drill_specs]; models = [x.partition(':')[2] or None for x in drill_specs]   # DRILL_JSON[:MODEL_JSON]
+# the setup handed off (default H1a): its name, the tag of its files, the conditions it adds to H1a, the user's words for this handoff
+SETUP = os.environ.get('SETUP', 'H1a'); TAG = os.environ.get('SETUP_TAG', SETUP.replace('+', '_plus'))
+SETUP_EXTRA = json.loads(os.environ.get('SETUP_EXTRA', '[]'))
+DECISION = os.environ.get('SETUP_DECISION', '"Oke coba kirim handoffnya, ini nanti akan jadikan based pembuatan 710 signal, jadi kriteria kondisi harus cukup as clear as possible" (2026-12-19)')
 os.makedirs(spec_dir, exist_ok=True); os.makedirs(vec_dir, exist_ok=True)
 HERE = os.path.dirname(os.path.abspath(__file__))
 REG = {r['key']: r for r in json.load(open(os.path.join(HERE, '../../../apps/edge-bff/terminal/src/data/indRegistry.json')))}
@@ -104,6 +109,8 @@ def indicator_def(base):
 
 
 def feature_def(fe):
+    if fe.startswith('model_score:'):
+        return {'feature': fe, 'plain_name': f'score of the frozen model of {fe.split(":")[1]}', 'formula': 'see the condition\'s "model" block (file, columns in order, text codes)', 'read': 'the signal bar, every feature as the drill read it'}
     out_ = {'feature': fe, 'plain_name': name(fe)}
     if fe in SHAPE:
         out_.update(formula=SHAPE[fe][0], meaning=SHAPE[fe][1], read='the signal (shape) or the last daily session before the signal (liquidity, IHSG)')
@@ -145,9 +152,27 @@ def feature_def(fe):
     return out_
 
 
+def model_scores(S_, k):
+    """the drill's frozen score model on every signal (dictionary.details_of's way): its columns in order, its text columns as codes"""
+    import xgboost as xgb
+    fr = pages[k - 1]['model']['frozen']
+    X = pd.DataFrame({c: (S_[c] if c in S_.columns else np.nan) for c in fr['features']})
+    for c in X.columns:
+        if c in fr['categories']:
+            X[c] = pd.Categorical(X[c].astype(str).where(X[c].notna(), None), categories=fr['categories'][c]).codes.astype(float); X.loc[X[c] < 0, c] = np.nan
+    X = X.apply(pd.to_numeric, errors='coerce').astype(float); X.columns = [f'f{i}' for i in range(len(fr['features']))]
+    b = xgb.Booster(); b.load_model(models[k - 1]); return b.predict(xgb.DMatrix(X)).astype(np.float64)   # float64: the written value reads back exactly
+
+
 def conditions_of(sid):
     """the exact conditions of a setup detail, as its drill page froze them"""
     k = int(sid.split('-')[0][5:]); page = pages[k - 1]
+    if '-model-' in sid:
+        third = int(sid.rsplit('-', 1)[1]); cuts = page['model']['frozen']['cuts']['setup']; lo = None if third == 1 else cuts[third - 2]; hi = None if third == 3 else cuts[third - 1]
+        return [{'feature': f'model_score:drill{k}', 'type': 'range', 'from_inclusive': lo, 'to_exclusive': hi,
+                 'rule': ('value >= %r' % lo if lo is not None else '') + (' and ' if lo is not None and hi is not None else '') + ('value < %r' % hi if hi is not None else ''),
+                 'model': {'file': f'model_drill{k}.json', 'columns_in_order': page['model']['frozen']['features'], 'text_columns_codes': page['model']['frozen']['categories'],
+                           'how': 'XGBoost booster; the columns renamed f0..fN in this order; a text column turned into its code by this category list (others empty); a column the setup lacks is empty; the score = predicted probability of "works"'}}]
     if '-peta-' in sid:
         feat, kk = sid.split('-peta-', 1)[1].rsplit('-k', 1); row = next(m for m in page['map'] if m['f'] == feat); b = row['bins'][int(kk) - 1]
         df = row['def']
@@ -157,7 +182,9 @@ def conditions_of(sid):
             return [{'feature': feat, 'type': 'range', 'from_inclusive': lo, 'to_exclusive': hi, 'page_label': b['bin'],
                      'rule': ('value >= %r' % lo if lo is not None else '') + (' and ' if lo is not None and hi is not None else '') + ('value < %r' % hi if hi is not None else '')}]
         if df['kind'] == 'word': return [{'feature': feat, 'type': 'equals_text', 'value': b['bin'], 'rule': f'value == "{b["bin"]}"'}]
-        return [{'feature': feat, 'type': 'equals', 'value': float(b['bin']), 'rule': f'value == {b["bin"]}'}]
+        # a level of a column with few values: the drill matched the value written with 6 significant digits (%g), so 7833.2734 is
+        # "7833.27"; for a code (0, 1, -1) this is plain equality
+        return [{'feature': feat, 'type': 'equals_g6', 'value': float(b['bin']), 'value_text': b['bin'], 'rule': f'format(value, "g") == "{b["bin"]}"'}]
     rule = page['rules'][int(sid.split('aturan')[1]) - 1]
     sym = {'le': '<=', 'ge': '>=', 'eq': '==', 'is': '=='}
     return [{'feature': c, 'type': op, 'value': th, 'rule': f'value {sym[op]} {th!r}', 'page_text': t} for (c, op, th), t in zip(rule['defs'], rule['conditions'])]
@@ -170,21 +197,22 @@ for r in d['details']:
 features = set(); families = []
 for x in flt['rows']:
     fam = x['family']; lead = next(r for r in members[fam] if r['leader'])
-    sid = lead['id'] if ('-peta-' in lead['id'] or 'aturan' in lead['id']) else lead['aliases'][0]
+    if lead['kind'] == 'setup': continue                      # the setup itself: described in the setup block, not a setup detail
+    sid = lead['id'] if any(t in lead['id'] for t in ('-peta-', 'aturan', '-model-')) else lead['aliases'][0]
     conds = conditions_of(sid)
     for c in conds: features.add(c['feature'])
     mem = []
     for r in members[fam]:
         if r['leader']: continue
-        s2 = r['id'] if ('-peta-' in r['id'] or 'aturan' in r['id']) else (r['aliases'] or [r['id']])[0]
+        s2 = r['id'] if any(t in r['id'] for t in ('-peta-', 'aturan', '-model-')) else (r['aliases'] or [r['id']])[0]
         try: cc = conditions_of(s2)
         except Exception: cc = []
         for c in cc: features.add(c['feature'])
         mem.append({'id': r['id'], 'identical_sets': r['aliases'], 'signals': r['n'], 'expectancy%': r['m'].get('exp%'), 'conditions': cc})
     t = T.get(x['id'], {}); pr = port.get(fam, {}); g = groups.loc[f'K{fam}'] if f'K{fam}' in groups.index else None
     families.append({
-        'signal_id': f'H1a-K{fam}', 'family': fam, 'leader_setup_detail': lead['id'], 'identical_sets': lead['aliases'], 'kind': x['kind'],
-        'plain': x['desc'], 'base_setup': 'H1a', 'conditions_all_must_hold': conds,
+        'signal_id': f'{SETUP}-K{fam}', 'family': fam, 'leader_setup_detail': lead['id'], 'identical_sets': lead['aliases'], 'kind': x['kind'],
+        'plain': x['desc'], 'base_setup': SETUP, 'conditions_all_must_hold': conds,
         'highest_timeframe': None if g is None else g['tf_tertinggi'], 'uses_ihsg': None if g is None else g['ihsg'] == 'pakai IHSG',
         'measures': {'signals': lead['n'], 'win%': lead['m'].get('win%'), 'payoff': lead['m'].get('payoff'), 'expectancy%': lead['m'].get('exp%'),
                      'expectancy_ci95%': (lead['robust'] or {}).get('exp_ci%'), 'profit_factor': lead['m'].get('pf'), 'alpha_vs_matched_random%': lead['m'].get('alpha_exp%'),
@@ -196,14 +224,53 @@ for x in flt['rows']:
                   'test1_t_vs_h1a': t.get('t_vs_h1a'), 'test1_t_vs_zero': t.get('t_vs_0'), 'test1_romano_wolf_pass_vs_h1a': t.get('rw_vs_h1a'),
                   'test1_romano_wolf_pass_vs_zero': t.get('rw_vs_0'), 'test1_critical_t': tests['test1']['H1a']['rw_critical_first'],
                   'test4_sensitivity_pass': (t.get('sens') or {}).get('pass'), 'test4': t.get('sens')},
-        'status': 'passed the quality step only; NOT proven better than chance (test 1); a hypothesis for a forward test',
+        'status': (f'profitable beyond chance after the correction for every setup detail tried (test 1, Romano-Wolf against zero); NOT proven better than {SETUP} itself; a candidate for a forward test'
+                   if t.get('rw_vs_0') else 'passed the random-date step (q <= 0.10) but not test 1; a hypothesis for a forward test' if x.get('p3')
+                   else 'passed the quality step only; NOT proven better than chance (test 1); a hypothesis for a forward test'),
         'members': mem})
 families.sort(key=lambda f_: -(f_['measures']['expectancy%'] or -99))
+for c in SETUP_EXTRA: features.add(c['feature'])
+# the top 10 (the user 2026-12-19: "top 10 ... yang likely, balance, win rate, ekspektansi bagus tapi juga bukan merupakan kebetulan"):
+# tier A = the evidence that it is not chance (test 1 against zero, or the random-date step); tier B = t against zero >= 3 with the
+# IHSG states, sense and sensitivity passed; within a tier the balanced score = the mean percentile of the win rate, the lower end of
+# the 95% interval of the expectancy and t against zero; a family entering on > 70% of the entry dates of one already listed is skipped
+S_all = pd.read_pickle(f'{out}/signals_full.pkl'); S_all = S_all[S_all['_ret3'].notna()].reset_index(drop=True)
+_m = {}
+for k, dj in enumerate(drills, 1):
+    for sid_, kind_, desc_, m_ in details_of(S_all, dj, models[k - 1], f'drill{k}'): _m[sid_] = m_
+_days = S_all['_key'].str[:10].to_numpy()
+def _dates(f_):
+    sid_ = f_['leader_setup_detail'] if f_['leader_setup_detail'] in _m else f_['identical_sets'][0]
+    return set(_days[_m[sid_]])
+pool = []
+for f_ in families:
+    t_ = f_['tests']; mm = f_['measures']
+    tierA = bool(t_['test1_romano_wolf_pass_vs_zero'] or (f_['tests']['q_bh'] is not None and f_['tests']['q_bh'] <= 0.10))
+    tierB = bool((t_['test1_t_vs_zero'] or 0) >= 3 and t_['step2_ihsg_states'] and t_['step4_sense'] and t_['test4_sensitivity_pass'])
+    if tierA or tierB: pool.append((f_, 'A' if tierA else 'B'))
+P = pd.DataFrame([{'win': f_['measures']['win%'], 'lo': (f_['measures']['expectancy_ci95%'] or [None])[0], 't0': f_['tests']['test1_t_vs_zero']} for f_, _ in pool])
+score = P.rank(pct=True).mean(axis=1).to_numpy() if len(P) else []
+def _weak(f_):
+    t_ = f_['tests']; return [w for w, ok in (('IHSG states', t_['step2_ihsg_states']), ('sense', t_['step4_sense']), ('sensitivity', t_['test4_sensitivity_pass'])) if not ok]
+order = sorted(range(len(pool)), key=lambda i: (pool[i][1], len(_weak(pool[i][0])), -score[i]))   # tier, then fewer weak points, then the score
+top, taken = [], []
+for i in order:
+    f_, tier = pool[i]; dts = _dates(f_)
+    if any(len(dts & d0) / max(len(dts), 1) > 0.70 for d0 in taken): continue
+    taken.append(dts)
+    t_ = f_['tests']; mm = f_['measures']
+    top.append({'rank': len(top) + 1, 'tier': tier, 'signal_id': f_['signal_id'], 'plain': f_['plain'], 'signals': mm['signals'], 'win%': mm['win%'], 'payoff': mm['payoff'],
+                'expectancy%': mm['expectancy%'], 'expectancy_ci95%': mm['expectancy_ci95%'], 't_vs_zero': t_['test1_t_vs_zero'], 't_vs_setup': t_['test1_t_vs_h1a'],
+                'not_chance_evidence': ('test 1 against zero passed (Romano-Wolf)' if t_['test1_romano_wolf_pass_vs_zero'] else 'random-date step passed (q %.3f)' % t_['q_bh'] if tier == 'A'
+                                        else 't against zero >= 3 (not corrected for the number tried)'),
+                'weak_points': _weak(f_),
+                'balanced_score': round(float(score[i]), 3)})
+    if len(top) == 10: break
 fdefs = {fe: feature_def(fe) for fe in sorted(features)}
 spec = {
-    'what': 'H1a and its 710 setup details (families passing the quality step of the strategy dictionary): everything needed to compute each signal exactly as the research computed it',
+    'what': f'{SETUP} and its {len(families)} setup details (families passing the quality step of the strategy dictionary): everything needed to compute each signal exactly as the research computed it',
     'version': '2026-12-19', 'source_commit_note': 'verification/research/pullback (dictionary.py, dictionary_filter.py, dictionary_tests.py, portfolio.py, handoff.py)',
-    'user_decisions': ['"Oke coba kirim handoffnya, ini nanti akan jadikan based pembuatan 710 signal, jadi kriteria kondisi harus cukup as clear as possible" (2026-12-19)',
+    'user_decisions': [DECISION,
                        '"Waktu yang dipakai juga semua yang ada. Bukan dipisah2 ya" (2026-12-18)', 'label version 3 "Benar" (2026-12-17)'],
     'universe': 'KOMPAS100 members as of 2026-12-16 (Stock_List INDEX:555); the list is in the bundle (universe_KOMPAS100.txt)',
     'data': {'stock_bars': 'public.price_stock_idx_intraday (1h from 2023-01-02, 4h from 2020-01-02, keys = the bar\'s open time in WIB) and "Price_Stock_Indonesia_IDX" Daily (from 2018)',
@@ -211,8 +278,8 @@ spec = {
              'calendar': 'session ends from IHSG\'s 1-hour bars (a bar closes at open + its length, held to the session end of its day)',
              'weekly': 'built from the daily bars: ISO weeks, open = first open, high = highest, low = lowest, close = last close, volume = sum, key = the week\'s last session',
              'indicators': 'EDGE\'s own code (apps/edge-bff/terminal/src/calc/indicators.ts F, at DEFAULTS; Flow through apps/backtest-worker grammar seriesOfRef); causality checked: 0 values read the future (stocks 40.6M values, IHSG 4.3M)',
-             'period_measured': '2023-03 to 2026-12-16, 457 resolved H1a signals, 79 stocks'},
-    'setup_H1a': {
+             'period_measured': f"2023-03 to 2026-12-16, {len(S_all)} resolved {SETUP} signals, {S_all['_ticker'].nunique()} stocks"},
+    f'setup_{SETUP}': {
         'timeframe': '1h',
         'trigger_A': 'Alpha Price Action BUY (I56; lookback 30, break source High) break_a = 1 on bar t. Candle 1 = the lowest low of the 30 completed bars before t (a tie: the most recent); Candle A = the first older bar whose high is above Candle 1\'s high; the break = the high of bar t above Candle A\'s high',
         'B': 'Alpha Extract (I59, defaults) bull = 1 (BDO crosses above -Upper or -Extreme)',
@@ -223,18 +290,22 @@ spec = {
         'entry': 'the open of bar t + 1; no trade when entry <= the Candle 1 low',
         'stop': 'the first 1-hour close below the Candle 1 low', 'target': 'the first 1-hour close at or above entry + 2 x (entry - Candle 1 low)',
         'exit': 'at that close, whichever comes first, no time limit; cost 0.4% round trip', 'long_only': True,
-        'conditions_evaluated': 'at the close of bar t (shape features that use the entry price: at the open of t + 1, before the order)'},
+        'conditions_evaluated': 'at the close of bar t (shape features that use the entry price: at the open of t + 1, before the order)',
+        **({'extra_conditions_of_this_setup': SETUP_EXTRA} if SETUP_EXTRA else {})},
     'portfolio_rule_used_in_results': '10% of the capital at the entry (cash plus open positions at cost), whole lots of 100 shares, at most 10 open positions; a signal arriving with 10 open or too dear for one lot is skipped',
-    'open_decisions': ['a new signal on a stock whose position is still open: the results open a second position (24% of H1a trades overlap another on the same stock)',
+    'open_decisions': [f"a new signal on a stock whose position is still open: the results open a second position ({(next(r for r in d['details'] if r['kind'] == 'setup')['robust'] or {}).get('same_ticker_overlap%')}% of {SETUP} trades overlap another on the same stock)",
                        'per-stock history in the signal card: three levels (this stock as examples, similar stocks with >= 20 signals, all stocks) - proposed, to be confirmed'],
     'condition_semantics': {'range': 'value >= from_inclusive and value < to_exclusive (a missing bound is open); the drill page wrote the first group as "≤ a" and the last as "> b": the computation is < a and >= b',
+                            'equals_g6': 'the value written with 6 significant digits (Python format(value, "g")) equals value_text; for a code or a flag this is plain equality',
                             'le': 'value <= threshold', 'ge': 'value >= threshold', 'eq / equals': 'value == threshold (a code or a flag)', 'is / equals_text': 'the text equals the value',
                             'missing value': 'a condition on an empty value is false', 'thresholds': 'frozen numbers: never recomputed from new data'},
     'reading_rules': READ, 'frozen_price_level_decisions': PL,
     'comparator': lock['comparator'], 'label': lock['label_rule'],
     'features': fdefs, 'families': families,
+    'top10': {'rule': 'tier A = not chance by test 1 against zero or by the random-date step; tier B = t against zero >= 3 with the IHSG states, sense and sensitivity passed; within a tier, fewer weak points first (IHSG states, sense, sensitivity failed), then the mean percentile of win rate, the lower end of the 95% interval of the expectancy and t against zero; a family sharing > 70% of its entry dates with one listed above is skipped', 'list': top},
+    'vector_files': {'signals': f'{TAG}_signals.csv', 'family_signals': f'{TAG}_family_signals.csv', 'feature_values': f'{TAG}_feature_values.csv'},
     'results_summary': {'families': len(families), 'funnel': tests['funnel'], 'pbo': tests['test2'], 'romano_wolf': {k: {kk: vv for kk, vv in v.items() if kk != 'rejected_ids'} for k, v in tests['test1'].items()}}}
-json.dump(spec, open(f'{spec_dir}/H1a_spec.json', 'w'), ensure_ascii=False, indent=1)
+json.dump(spec, open(f'{spec_dir}/{TAG}_spec.json', 'w'), ensure_ascii=False, indent=1)
 rows = []
 for f_ in families:
     for i, c in enumerate(f_['conditions_all_must_hold'], 1):
@@ -242,7 +313,7 @@ for f_ in families:
         rows.append({'signal_id': f_['signal_id'], 'condition': i, 'feature': c['feature'], 'plain_name': fd.get('plain_name'), 'rule': c['rule'],
                      'instrument': fd.get('instrument', 'the stock'), 'timeframe': fd.get('timeframe', '1h'), 'read': fd.get('read'),
                      'signals': f_['measures']['signals'], 'win%': f_['measures']['win%'], 'expectancy%': f_['measures']['expectancy%'], 'warning': fd.get('warning', '')})
-pd.DataFrame(rows).to_csv(f'{spec_dir}/H1a_conditions.csv', index=False)
+pd.DataFrame(rows).to_csv(f'{spec_dir}/{TAG}_conditions.csv', index=False)
 print('spec:', len(families), 'families,', len(fdefs), 'features,', len(rows), 'conditions')
 
 # ---------------------------------------------------------------- test vectors (stocks and dates: outside Git)
@@ -256,16 +327,17 @@ for i, (tk, key, bars) in enumerate(zip(S['_ticker'], S['_key'], S['_w3_bars']))
     vec.append({'signal_no': i + 1, 'ticker': tk, 'signal_bar': key, 'order': S['cls'].iat[i], 'entry_bar': keys[t + 1], 'entry': round(entry, 4), 'stop_candle1_low': round(stop, 4),
                 'target_2R': round(entry + 2 * (entry - stop), 4), 'exit_bar': keys[t + int(bars)], 'exit_close': round(c[t + int(bars)], 4),
                 'outcome': 'target' if S['_works'].iat[i] == 1 else 'stop', 'result_after_cost%': round(100 * S['_ret3'].iat[i], 3)})
-pd.DataFrame(vec).to_csv(f'{vec_dir}/H1a_signals.csv', index=False)
+pd.DataFrame(vec).to_csv(f'{vec_dir}/{TAG}_signals.csv', index=False)
 masks = {}
 for k, dj in enumerate(drills, 1):
-    for sid, kind, desc, m in details_of(S, dj, None, f'drill{k}'): masks[sid] = m
+    for sid, kind, desc, m in details_of(S, dj, models[k - 1], f'drill{k}'): masks[sid] = m
+    if models[k - 1] and any(c.startswith(f'model_score:drill{k}') for c in features): S[f'model_score:drill{k}'] = model_scores(S, k)
 mem_rows = []
 for f_ in families:
     sid = f_['leader_setup_detail'] if f_['leader_setup_detail'] in masks else f_['identical_sets'][0]
     mem_rows.append({'signal_id': f_['signal_id'], 'signal_nos': ' '.join(str(j + 1) for j in np.flatnonzero(masks[sid]))})
-pd.DataFrame(mem_rows).to_csv(f'{vec_dir}/H1a_family_signals.csv', index=False)
+pd.DataFrame(mem_rows).to_csv(f'{vec_dir}/{TAG}_family_signals.csv', index=False)
 fv = S[[c for c in sorted(features) if c in S.columns]].copy(); fv.insert(0, 'signal_no', np.arange(1, len(S) + 1))
-fv.to_csv(f'{vec_dir}/H1a_feature_values.csv', index=False)
-open(f'{vec_dir}/stocks_with_H1a_signals.txt', 'w').write('\n'.join(sorted(S['_ticker'].unique())) + '\n')
+fv.to_csv(f'{vec_dir}/{TAG}_feature_values.csv', index=False)
+open(f'{vec_dir}/stocks_with_{TAG}_signals.txt', 'w').write('\n'.join(sorted(S['_ticker'].unique())) + '\n')
 print('vectors:', len(vec), 'signals;', len(mem_rows), 'families;', fv.shape[1] - 1, 'feature columns')
