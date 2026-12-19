@@ -10149,7 +10149,7 @@ in its staleness check.
 - **Status:** fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19); tested by its author only.
 - **Lesson:** a change of the chart's box is checked in the grid's arrangements too.
 
-### M1010 — The Terminal froze 0.4-0.9 s on 1H, 15M and 5M (0.2-0.45 s on D, 0.06-0.15 s on W) at a timeframe switch and at every live price change: the Chart Patterns indicator (I68) scans the whole candle history again on the page's main thread (found 2026-12-19 by the user; measured on the beta; open, the fix waits for UD513)
+### M1010 — The Terminal froze 0.4-0.9 s on 1H, 15M and 5M (0.2-0.45 s on D, 0.06-0.15 s on W) at a timeframe switch and at every live price change: the Chart Patterns indicator (I68) scans the whole candle history again on the page's main thread (found 2026-12-19 by the user; measured on the beta; fixed in `caabeecca` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** the user 2026-12-19: "ini kalau kita switch ke time frame dibawah 1 jam (15 M 5 M) jadi lebih ga smooth dibanding
   daily/ weekly." Measured on the beta (real data, AALI, one chart with the user's layout "Untitled 5 copy" chart-1 indicators:
@@ -10173,9 +10173,25 @@ in its staleness check.
   number of candles. Same mechanism: every registry price indicator recomputed by the live pass (cheap today, each under 50 ms
   except I68), the page rebuild for a new intraday candle (every 5 minutes on 5M), the Flow indicators' broker data placed on
   intraday candles (`onTheCandles`, 123 ms on the 15M switch), and cross-asset or macro series added to intraday charts later.
-- **Solution:** open; options asked as UD513 (A: heavy indicators computed in a Web Worker; B: on a live change an indicator over 50 ms
-  follows at the candle's close; C TEMPORARY: the scan cut into pieces of at most 50 ms).
-- **Status:** open; the fix waits for the user's choice (UD513, EXEC-REFINE-17DEC RF49).
+- **Solution (UD513 A, the user 2026-12-19: "Oke, jalankan 70% dan perbaikan 15 dan 5 menit ... 1 jam juga"; permanent, at the
+  layer that owns the mechanism, the indicator engine):** every computation is timed per definition and candle in the viewer's
+  browser (`app/offCompute.ts`, the browser key `ml.calc.cost`); a registry indicator expected to take a frame (16.7 ms) or more
+  on the chart's candles is computed in a Web Worker (`calc/computeWorker.ts`, the same computation as the page's: `calc/
+  computeJob.ts`) and drawn when its answer comes. Decided by the measure, never by a name: Alpha Price Structure V2 measured
+  19 ms on 5M goes too, a cheap one stays at once. The first computation a browser ever makes of a definition runs on the page
+  and measures it; a worker that fails or refuses an answer leaves the page computing as before. An answer for a rebuilt chart
+  or a removed indicator is dropped, one asked again while it runs is asked once more, and the legend's title follows a choice at
+  once. Same class, same switch: the broker data placed on intraday candles (`data/live.ts` `onTheCandles`, 134-142 ms) now a
+  plain loop, about a tenth. Guards: `terminal/tests/calc/compute_job.test.ts` (every registry formula: the worker's answer
+  after a structured clone equals the page's; the cost rule), `view_work_check.mjs` W6/W7.
+- **Measured after (the beta's data, the same harness, `assess/`; longest block, median of the runs):** switch to 1H 653 → 172 ms,
+  15M 571 → 140, 5M 594 → 116, D 253 → 78, W 224 → 72; a live price change 1H 396 → 0, 15M 378 → 0, 5M 434 → 0, D 199 → 0;
+  a ticker switch on 15M 764 → 212; the Terminal opened again in the same browser 422 → 90. Unchanged within this machine's
+  noise: the first opening in a new browser (406 → 376), the chart's hover, wheel and drag on every timeframe, the Flow
+  Timeline, the right panel, Statistics and the Indicators menu (no long task before or after). Not fixed here (open parts,
+  EXEC-REFINE-17DEC RF49): the Flow indicators are still computed on the page (FL34 about 0.007 ms a candle, 50 ms on 5M), and
+  the grid's daily chart with Chart Patterns still drags heavily (PAGE_PERFORMANCE.md section 5, the glide budget).
+- **Status:** fixed in `caabeecca` on the branch, not deployed; tested by its author only.
 - **Lesson:** an indicator whose work grows with the candles is measured on the longest timeframe history (5M) and on the live pass,
   not only on the daily chart it was built on.
 

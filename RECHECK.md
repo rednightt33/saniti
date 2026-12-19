@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 198 item
+## Fitur baru menunggu cek pertama: 199 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -223,8 +223,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: room | `feature/refine17-rf43` | RF43: a Show tabs / Hide tabs button at the top of the Terminal's right rail | `0ea9b962f` | beta |
 | Terminal: price axis | `feature/refine17-rf46` | RF46: the Terminal's price axes keep TradingView's least gap between two labels (30 px) | `f1cd91f96` | beta |
 | Shell: favicon | `feature/refine17-rf47` | RF47: the favicon's stripes 20% larger, the top-left mark unchanged | `8881ff1c6`, `8b9c0fdb5` | branch |
+| Terminal: price pane fit | `feature/refine17-rf48` | RF48: the price pane's auto-fit makes the visible candles fill 70 % of the pane again (UD512 A) | `60c02d937` | branch |
 
-## Menunggu uji ulang: 857 item
+## Menunggu uji ulang: 858 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -495,6 +496,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: first paint | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: grid | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Shell: favicon | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: indicator computations | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2678,11 +2680,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1009` | CI red on main 65ae72fa: the Screener's bundle test refused the icon version 20261219b | `8b9c0fdb5`, `ea5fa2c23` | branch | M1009 | 0 |
 
+### Terminal: indicator computations (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1010` | The Terminal froze 0.4-0.9 s on 1H, 15M and 5M at a timeframe switch and at every live price change: Chart Patterns scanned the whole history on the main thread | `caabeecca` | branch | M1010 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 857 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 858 |
 | `fixed` | diuji ulang agen lain: beres | 351 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2690,9 +2698,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 116 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 9 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 198 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 199 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 56 |
-| **Total** | | **1615** |
+| **Total** | | **1617** |
 
 Dari 116 baris `open`, 49 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

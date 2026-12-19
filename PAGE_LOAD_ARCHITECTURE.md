@@ -122,6 +122,15 @@ with one markup and its init in `start()` takes it over, so the first paint and 
 beta (AALI D, 2026-12-19): before, these parts changed 2.1 s after the first paint, when the chart was drawn; after, only the
 chart area changes. Guard: `tests/test_rights_first_paint_browser.py` (`CHROME`).
 
+**What grows with the candles is computed beside the page (ERRORS M1010, EXEC-REFINE-17DEC RF49, PAGE_PERFORMANCE.md rule 9).**
+When the Terminal's page is built (its first load, a timeframe or ticker switch in place, a new intraday candle) and when a live
+price changes the last candle, each indicator is computed again. One expected to take a frame or more on the chart's candles
+(timed in this browser, `app/offCompute.ts`, `ml.calc.cost`) is computed in a second Web Worker beside the data worker
+(`calc/computeWorker.ts`), so the chart is drawn and answers the mouse first, and the indicator is drawn when its answer comes;
+an answer for a chart built again is dropped. Measured on the beta (AALI, the user's layout with Chart Patterns): the longest
+block of a 15M switch 571 → 140 ms, a live change 378 → 0 ms. The first time a browser meets an indicator it computes it on the
+page once, to measure it.
+
 ## 3. Hints: how a read starts with its document
 
 A read whose address the server knows while it writes a document is named in that document as
