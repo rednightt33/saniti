@@ -25218,6 +25218,21 @@ dulu", "ANTM daily", tiga screenshot Terminal dengan garis wedge yang ia gambar 
   dengan ayunan berikutnya. Garis user: garis atas dari puncak kedua (705) menyentuh puncak-puncak sesudahnya, garis
   bawah dari low pertama (699) menyentuh low-low sesudahnya. Dijawab ke user; perubahan cara garis dibentuk belum
   diusulkan sebagai build (menunggu arahan).
+- **Koreksi user 2026-12-19 (dengan `gallery_W5.html`, `gallery_V1.html` dan jawaban V1):** "Sampe sini latest good point,
+  dibawah sini lo ngaco. Ini udah bener". Akar (kode): build CP93/CP95 tidak membuat wedge seperti galeri yang diterima
+  dibuat. Galeri W4, W5, V1: wedge mesin lama yang lolos SEMUA aturan di candle harga tutup keluar dari garis miring,
+  garis dan low terakhir seperti di candle itu, lalu tutup di atas puncak terakhir dalam 60 candle, sebelum tutup di bawah
+  invalidasi. Build: aturan dibaca di candle breakout level dengan low terakhir yang terus bergerak (di pola empat titik
+  low itu membawa garis bawah, jadi garis ikut bergeser), menunggu tanpa batas, U7 sebagai tambalan. **Dibangun ulang**
+  (cabang sesi, belum deploy): dua langkah seperti galeri (`consolidation.ts` `over`, `lastLow`; `WEDGE_V1.maxWaitBars`
+  60 menggantikan `maxLastLowRunBars`; U7 dicabut); low yang lebih rendah selama menunggu hanya menjadi TITIK terakhir
+  (catatan V1 w12, w14), tidak menggeser garis; U6 20% tetap. Arah "garis dari semua ayunan" dibatalkan. Tes cepat saja
+  (arahan user): tes wedge, alasan dan konfigurasi 22 lulus. Label (Loose, `wedge_retention.ts`): 91 dari 95 Y
+  dikonfirmasi di candle yang sama, semua Y dari W4, W5 dan V1; 4 yang hilang dari W2/W3; 20 dari 36 bukan-Y terbuang.
+  Wedge terkonfirmasi di data latihan (Loose): 504. **Galeri G1** (`wedge_gallery.ts --tag G1 --seed 11`,
+  `out/gallery_G1.html`; tidak masuk Git): hasil mesin sekarang, 12 falling dan 12 rising acak yang belum pernah dilihat,
+  digambar seperti W5/V1. Belum dijalankan (di akhir, arahan user): suite penuh, replay dua profil, uji look-ahead.
+  Jawaban G1 ditunggu.
 - **Sesudah jawaban W1:** apa yang diputuskan jawaban per kelas; usulan perubahan dengan hitungannya; go; tes sintetis yang
   gagal di kode lama, cermin (`rising_wedge`), probe kausalitas; hitungan sebelum dan sesudah; ukur tanpa menyetel; lalu
   langkah 8-10 bagian 6 `CHART_PATTERNS.md`.

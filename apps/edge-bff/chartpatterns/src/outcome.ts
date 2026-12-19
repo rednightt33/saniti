@@ -35,6 +35,7 @@ const AFTER: Record<string, W> = {
 };
 const OTHER_WAY: Record<string, W> = {
   'close below the lower line': ['closed below the lower line', 'closed above the upper line'],
+  'close below the invalidation before the breakout': ['closed below its invalidation before the breakout', 'closed above its invalidation before the breakout'],
   'the leg went on': ['the move before the base went on', 'the move before the base went on'],
   'the base gave back too much of the leg': 'the base gave back too much of the move before it',
   'handle too deep': ['the handle fell too deep', 'the handle rose too high'],
@@ -51,7 +52,8 @@ const OUT_OF_TIME: Record<string, W> = {
   'box too long': 'the range lasted too long',
   'the breakout line\'s points are too far back': 'its breakout line\'s points are too far back',
   'the upper line\'s points are too far back': ['its upper line\'s points are too far back', 'its lower line\'s points are too far back'],
-  'the last low ran on after the price left the wedge': ['the price kept falling long after it left the wedge', 'the price kept rising long after it left the wedge'],
+  'left the wedge while a rule fails': 'the price left the wedge while one of its rules failed',
+  'no close above the last high in time': ['no close above its last high in time', 'no close below its last low in time'],
   'the lines met': 'its lines met before a breakout',
   'breakout line left the price range': 'its breakout line left the price range',
 };

@@ -9473,6 +9473,13 @@ in its staleness check.
   the accepted wedges is 23), then the candidate ends. U6 is 20% (two accepted wedges were 12% and 17% short). Loose now
   confirms 102 of the 106 accepted pictures and drops 17 of 41 refused; confirmed wedges of the training set: Strict
   falling 385 to 381, rising 320 to 313; Loose 849 to 718 and 524 to 467. Three refused pictures of D1 have no figure yet.
+- **Corrected by the user 2026-12-19 ("Sampe sini latest good point, dibawah sini lo ngaco", on galleries W5 and V1):** the
+  build read the rules at the level breakout with a last low that kept moving (in four points it carries the lower line)
+  and waited without a limit; the accepted galleries were wedges whose rules pass at the bar the close leaves the sloping
+  line, with the close beyond the last high within 60 bars. Rebuilt that way (the lines and the last low fixed at that
+  bar, `maxWaitBars` 60; U7 withdrawn; a later extreme is the last point only). 91 of the 95 accepted pictures are
+  confirmed at the same bar. Lesson: a rule is built as the accepted pictures were made, step for step, and the engine's
+  own output is shown before anything else is added.
 - **Status:** fixed in `1629773f` and `8ce30c60` on the session branch, not deployed. Tested by its author only (ledger `errors/M999`).
 - **Lesson:** a breakout level, a spacing rule and a last point are read from the user's eye on pictures cut at the
   claimed breakout; a limit shared by a family is not assumed to fit each of its shapes.

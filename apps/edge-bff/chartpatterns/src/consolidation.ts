@@ -41,8 +41,10 @@
    - every leg between two consecutive points lasts at least wedge.minLegBars bars, the last one (last high to last low)
      at least wedge.minLastLegBars;
    - the last low is at most wedge.maxLastLowAbove of the pattern's height above the low before it;
-   - the last low follows the price for at most wedge.maxLastLowRunBars bars after the close left the wedge through its
-     falling line: a price that keeps falling long after it is no longer the wedge its early points drew (U7);
+   - the wedge is the one the galleries W4, W5 and V1 showed (the user 2026-12-19: "Sampe sini latest good point"): every
+     rule passes at the bar the close leaves the wedge through its falling line, the lines and the last low are fixed
+     there, and the close above the last high comes within wedge.maxWaitBars bars, before a close below the invalidation;
+     a lower low made while it waits is the last POINT (drawn, and read by the rule above), never a point of a line;
    - a triangle's "level" lower line that leans down by more than levelTol, under falling highs, is a wedge's (W1: the
      user called 4 of 6 such descending triangles falling wedges), and the wedge has its own maxDrift, minConverge and
      minAnchorSpan. */
@@ -79,11 +81,15 @@ const isWedge = (c: Cand) => SHAPES[c.data.shape] === 'wedge';
     kept by over(): the first close above that line once there is a last low), or bar u
     while the price is still inside. Read from bars up to u only. */
 const wedgeEnd = (c: Cand, u: number) => c.data.lb >= 0 ? Math.min(c.data.lb, u) : u;
+/** the last low the lines and the rules read: a wedge's is fixed at the bar the close left the wedge (c.data.lx, lp: the
+    galleries W4, W5 and V1 the user accepted drew the lines as they stood at that bar); every other shape's, and a
+    wedge's before that bar, is the running last low */
+const lastLow = (c: Cand) => c.data.lb >= 0 ? { x: c.data.lx, p: c.data.lp } : { x: c.x4, p: c.p4 };
 const geom = (c: Cand) => {
   const five = c.data.layout === 0, hi1 = c.pts[five ? 1 : 0], hi2 = c.pts[five ? 3 : 2], first = c.pts[0];
   const mU = (hi2.p - hi1.p) / (hi2.x - hi1.x), lineU = (x: number) => hi1.p + mU * (x - hi1.x);
   /* the lower line: through the two confirmed lows, or through the confirmed low and the running last low */
-  const lowA = five ? c.pts[0] : c.pts[1], lowB = five ? c.pts[2] : (c.x4 >= 0 ? { x: c.x4, p: c.p4 } : null);
+  const run = lastLow(c), lowA = five ? c.pts[0] : c.pts[1], lowB = five ? c.pts[2] : (run.x >= 0 ? run : null);
   const mL = lowB ? (lowB.p - lowA.p) / (lowB.x - lowA.x) : NaN, lineL = (x: number) => lowA.p + mL * (x - lowA.x);
   const Z = c.data.Z, w0 = lineU(first.x) - lineL(first.x);
   return { five, first, hi1, hi2, lowA, lowB, mU, mL, lineU, lineL, Z, w0, du: (hi2.p - hi1.p) / Z, dl: lowB ? (lowB.p - lowA.p) / Z : NaN };
@@ -145,7 +151,7 @@ export const consolidation: Detector = {
         const type = NAMES[shape][v.d === 1 ? 0 : 1];
         out.push({ id: `${type}:${anchors.map(name).join(':')}`, type, anchorsKey: `${shape}|${anchors.join('|')}`,
           pts: layout === 0 ? [point('low_1', first), point('high_1', hi1), point('low_2', lo), point('high_2', hi2)] : [point('high_1', hi1), point('low_1', lo), point('high_2', hi2)],
-          runRole: layout === 0 ? 'low_3' : 'low_2', data: { layout, shape: SHAPES.indexOf(shape), Z, atrRef: a, lb: -1 }, staticChecks: shape === 'wedge' ? [...checks0, legs] : checks0 } satisfies Draft);
+          runRole: layout === 0 ? 'low_3' : 'low_2', data: { layout, shape: SHAPES.indexOf(shape), Z, atrRef: a, lb: -1, lx: -1, lp: NaN, inv: NaN, seen: -1 }, staticChecks: shape === 'wedge' ? [...checks0, legs] : checks0 } satisfies Draft);
       }
     }
     return out;
@@ -156,12 +162,13 @@ export const consolidation: Detector = {
     const k = env.config.consolidation, g = geom(c), tol = k.containTol * g.Z;
     if(!g.lowB || c.x4 < 0) return [check('last_low', 0, '>=', 1)];
     let below = 0, still = 0;
-    for(let x = g.first.x; x <= u; x++){ if(v.cl[x] < g.lineL(x) - tol) below++; if(v.hi[x] === v.lo[x]) still++ }
+    const upTo = isWedge(c) ? wedgeEnd(c, u) : u;                         // a wedge's lower line holds the closes while the price is inside it
+    for(let x = g.first.x; x <= u; x++){ if(x <= upTo && v.cl[x] < g.lineL(x) - tol) below++; if(v.hi[x] === v.lo[x]) still++ }
     const shape = shapeOf(g.du, g.dl, k.flatTol, k.maxDrift, k.levelTol, k.wedge.maxDrift);
     if(isWedge(c)){
       /* judged where the price left the lines (header) */
       const e = wedgeEnd(c, u), open = g.w0 > 0 ? (g.lineU(e) - g.lineL(e)) / g.w0 : 0, len = Math.max(1, e - g.first.x);
-      const prev = g.five ? c.pts[2] : c.pts[1], height = Math.max(g.hi1.p, g.hi2.p) - Math.min(g.lowA.p, prev.p, c.p4);
+      const L = lastLow(c), prev = g.five ? c.pts[2] : c.pts[1], height = Math.max(g.hi1.p, g.hi2.p) - Math.min(g.lowA.p, prev.p, c.p4);
       return [
         check('shape_holds', shape === 'wedge' ? 1 : 0, '>=', 1),
         check('open_where_price_leaves', open, '>=', k.minOpenWidth),
@@ -170,10 +177,10 @@ export const consolidation: Detector = {
         check('upper_anchor_span', (g.hi2.x - g.hi1.x) / len, '>=', k.wedge.minAnchorSpan),
         check('lower_anchor_span', (g.lowB.x - g.lowA.x) / len, '>=', k.wedge.minAnchorSpan),
         check('closes_below_lower_line', below, '<=', 0),
-        check('last_low_above_lower_line', (g.lineL(c.x4) - c.p4) / g.Z, '<=', k.containTol),
-        check('last_leg_bars', c.x4 - g.hi2.x, '>=', k.wedge.minLastLegBars),
+        check('last_low_above_lower_line', (g.lineL(L.x) - L.p) / g.Z, '<=', k.containTol),
+        check('last_leg_bars', L.x - g.hi2.x, '>=', k.wedge.minLastLegBars),
         check('last_low_reaches_previous_low', height > 0 ? (c.p4 - prev.p) / height : Infinity, '<=', k.wedge.maxLastLowAbove),
-        ...(g.five ? [] : [check('last_low_stood', u - c.x4, '>=', c.scale), check('last_leg', (g.hi2.p - c.p4) / g.Z, '>=', k.minLastLeg)]),
+        ...(g.five ? [] : [check('last_low_stood', e - L.x, '>=', c.scale), check('last_leg', (g.hi2.p - L.p) / g.Z, '>=', k.minLastLeg)]),
         check('bars_without_range', still / (u - g.first.x + 1), '<=', env.config.maxStillShare),
       ];
     }
@@ -201,12 +208,26 @@ export const consolidation: Detector = {
          wear the lines out, and a lower low made while it waits moves the last point (and what is measured from it:
          the last leg, the low against the low before it, the lower line of four points), not this bar (V1 w12 and w14:
          the user took both as rising wedges with their last point at the later extreme) */
-      if(c.data.lb < 0 && c.x4 >= 0 && v.cl[u] > g.lineU(u)) c.data.lb = u;
-      const e = wedgeEnd(c, u);
-      if(c.data.lb >= 0 && c.x4 - c.data.lb > k.wedge.maxLastLowRunBars) return { how: 'expired', reason: 'the last low ran on after the price left the wedge' };
-      if(e > g.first.x && (g.hi2.x - g.hi1.x) / (e - g.first.x) < k.wedge.minAnchorSpan) return { how: 'expired', reason: 'the upper line\'s points are too far back' };
+      /* Two steps, as the galleries the user accepted were made (W4, W5, V1). Step 1, the old breakout: the close leaves
+         the wedge through its falling line with every rule passing at that bar and the last low as it stood before it;
+         the lines and that low are fixed there (a wedge whose rules fail at that bar is no wedge). Step 2: within
+         wedge.maxWaitBars bars a close above the last high confirms it (core.ts, `line`); a close below the
+         invalidation of step 1 ends it. core.ts asks twice a bar (before and after the bar's low is read): step 1
+         reads the first, as the old breakout did. */
+      const first = c.data.seen !== u; c.data.seen = u;
+      if(c.data.lb < 0 && first && c.x4 >= 0 && v.cl[u] > g.lineU(u) + env.config.breakoutBufferAtr * (env.atr[u] ?? 0)){
+        if(!consolidation.gates(env, c, v, u).every(x => x.pass)) return { how: 'expired', reason: 'left the wedge while a rule fails' };
+        c.data.inv = consolidation.measure(c, u).I; c.data.lx = c.x4; c.data.lp = c.p4; c.data.lb = u;
+        return null;
+      }
+      if(c.data.lb >= 0){
+        if(u - c.data.lb > k.wedge.maxWaitBars) return { how: 'expired', reason: 'no close above the last high in time' };
+        if(v.cl[u] < c.data.inv) return { how: 'failed', reason: 'close below the invalidation before the breakout' };
+        return null;
+      }
+      if(u > g.first.x && (g.hi2.x - g.hi1.x) / (u - g.first.x) < k.wedge.minAnchorSpan) return { how: 'expired', reason: 'the upper line\'s points are too far back' };
       if(g.five && v.cl[u] < g.lineL(u) - k.containTol * g.Z) return { how: 'failed', reason: 'close below the lower line' };
-      if(g.five && g.lineU(e) - g.lineL(e) <= 0) return { how: 'expired', reason: 'the lines met' };
+      if(g.five && g.lineU(u) - g.lineL(u) <= 0) return { how: 'expired', reason: 'the lines met' };
       return null;
     }
     if((g.hi2.x - g.hi1.x) / (u - g.first.x) < k.minAnchorSpan) return { how: 'expired', reason: 'the breakout line\'s points are too far back' };
@@ -243,8 +264,8 @@ export const consolidation: Detector = {
       last_low_to_lower_line: has && c.x4 >= 0 ? (c.p4 - g.lineL(c.x4)) / g.Z : null,
       last_low_age: c.x4 >= 0 ? ref - c.x4 : null,
       /* the distances between the points, in bars, and the last low against the low before it (the wedge's rules read them) */
-      last_leg_bars: c.x4 >= 0 ? c.x4 - g.hi2.x : null,
-      shortest_leg_bars: Math.min(...c.pts.slice(1).map((p, i) => p.x - c.pts[i].x), c.x4 >= 0 ? c.x4 - g.hi2.x : Infinity),
+      last_leg_bars: c.x4 >= 0 ? lastLow(c).x - g.hi2.x : null,
+      shortest_leg_bars: Math.min(...c.pts.slice(1).map((p, i) => p.x - c.pts[i].x), c.x4 >= 0 ? lastLow(c).x - g.hi2.x : Infinity),
       last_low_vs_previous_low: c.x4 >= 0 ? (c.p4 - (g.five ? c.pts[2].p : c.pts[1].p)) / Math.max(1e-12, Math.max(g.hi1.p, g.hi2.p) - Math.min(g.lowA.p, g.five ? c.pts[2].p : c.pts[1].p, c.p4)) : null,
       /* the move into the pattern: the close at its first bar against the close 60 bars before, in sizes, seen from the
          breakout side (+ = the pattern continues that move) */
