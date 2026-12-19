@@ -61,7 +61,7 @@ one resolution (`apps/edge-bff/app/drawing_sets.py` `resolve`) is the rule every
    (own row, else inherited, else gone). `delete_orphans` is scoped: a layout's save removes the alerts naming that layout; a
    per-ticker save removes those naming none and those naming an inheriting layout that reads that set. `feed_version` adds both
    tables' row counts, so a set deleted (also by a cascade) hands the feed again.
-9. **Alerts made before RF36 (no layout) and a layout's first change.** A layout's take of a set also moves this site's alerts on
+9. **(Superseded by UD502 B, section 15.) Alerts made before RF36 (no layout) and a layout's first change.** A layout's take of a set also moves this site's alerts on
    that set (naming no layout) to the layout (their revision moves on, so a page holding them reads them again), and an alert
    made in an inheriting layout on a drawing it inherits makes that set the layout's own first. Reason: an alert then always
    follows the line the person sees and edits in that layout, and a removal question always counts exactly what the removal
@@ -261,3 +261,52 @@ Branch `refine17/round5-d` (from `5b201bc7e`):
   inventory; the migration job's parameters
 - `346f1ef86` RF36: the two-users walk owns a layout's drawings set and checks another owner's layout named in `layout`
 - this report
+
+## 15. UD502 B (the user's answer to Q2, 2026-12-19)
+
+The user, verbatim: "B: alert tetap pada gambar lama yang tidak terikat layout, dan tandanya hilang dari layout yang sudah
+mengubah gambar itu." Built on branch `refine17/round5-d2` from `3dc2a3152`; nothing pushed or deployed; the migration is
+unchanged.
+
+What changed:
+- **Server.** `drawing_sets.take` no longer moves alerts (`take_alerts` removed, with the `site` parameter of `take` and
+  `DrawingStore`). Every path that relied on the move now leaves an alert naming no layout on the per-ticker set: a layout's
+  first save of an inherited set, its removal of one (the kept empty set), and an alert made on an inherited drawing
+  (`alerts.py drawing_exists` still makes the set the layout's own, a copy, so the new alert reads the layout's set; the older
+  alerts stay). A layout's save never deletes or changes such an alert (`delete_orphans` with `layout_id` was already scoped to
+  that layout); a save with no layout open still deletes their orphans, as before.
+- **Page.** `drawingScope.removes(ref)`: a removal in a layout deletes only the alerts naming that layout; with no layout
+  open, those naming none (the server's rule). The removal question (`drawings.ts alertedBy`, through `alerts.ts removedBy`)
+  and a pane's count (`alertsOnPane`) use it, so removing a drawing in a layout that only an older alert reads asks nothing and
+  promises no deletion. The marks keep `drawingScope.reads`: an older alert's mark shows while the layout still inherits the
+  set and leaves once the layout holds it. Chosen behaviour: no question, then a short note (a toast, `keptNote`) when the
+  layout takes a set that older alerts read (its first save or removal, or an alert made there): "An alert made before
+  drawings were kept per layout stays on the drawing outside this layout, so its mark no longer shows here. Manage it on the
+  Alerts page." Reason: nothing is deleted, but the person should know an alert still fires on a line this layout no longer
+  shows; the Alerts page is where it can be managed (a layout has no "close layout" action to reach the kept drawing).
+- **Docs.** `apps/edge-bff/README.md` and `apps/edge-bff/alerts/CONTRACT.md` say B; design choice 9 above is superseded.
+
+Tests (a disposable local PostgreSQL 16, removed after):
+- `tests/test_layout_drawings.py`: 28 passed. Rewritten for B: `test_a_layouts_first_save_leaves_the_alerts_made_before_on_the_per_ticker_set`
+  (no move, revisions unchanged, the live site's alert unchanged, geometry still the per-ticker line, a no-layout save still
+  deletes the orphan), `test_an_alert_on_a_drawing_an_old_layout_inherits_makes_the_set_the_layouts_and_leaves_the_older_alerts`;
+  new `test_a_layouts_save_removing_a_drawing_an_older_alert_reads_keeps_the_alert` (first save, a later save, a removal and a
+  pane removal: the alert stays, reads the per-ticker line). The three fail on the code before the change (checked).
+- `tests/test_layout_drawings.py test_drawings.py test_alerts.py test_layouts.py test_storage_registry.py test_contract_records.py`: 167 passed.
+- terminal vitest: 114 files, 1985 tests passed; `tests/data/layout_drawings.test.ts` 13 (new: an older alert marks while the
+  layout inherits, never counts in a removal in a layout, its mark leaves after the layout's first save and after a pane
+  removal, `taken` hears both; the note's words). Turning `removes` back to count older alerts turns it red.
+- `npm run build`: ok.
+- browser run against the real edge-bff (`/tmp/claude-0/s/171970430511/scratchpad/r5d/ud502_browser.mjs`): PASS: an older
+  layout shows the kept line with its alarm mark; Delete on it asks nothing, the note shows, the line and its mark leave the
+  layout, the alert stays naming no layout, the kept line unchanged, the layout holds an empty set. Screenshot (made-up rows,
+  not committed): `/tmp/claude-0/s/171970430511/scratchpad/r5d/out/ud502_note.png`.
+
+Ledger: the row `errors/M990` (section 8) takes these commits too, and its re-check action adds: in an older layout, removing
+or moving a drawing an alert made before RF36 reads asks nothing, shows the note, the mark leaves, and the alert still reads
+the drawing kept outside layouts.
+
+Commits (branch `refine17/round5-d2`):
+- `b6ed1ca7d` UD502 B: alerts made before RF36 stay on the per-ticker drawings (edge-bff)
+- `89f756d93` UD502 B: the Terminal leaves the older alerts on the per-ticker drawings
+- this report section
