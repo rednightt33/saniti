@@ -54,3 +54,29 @@ Pembandingnya adalah sinyal H1a yang dipilih acak, dengan ukuran kelompok yang s
 2. Kolom IHSG yang berupa level harga mentah, belum diubah menjadi jarak dalam ATR, berfungsi sebagai penanda waktu. Di halaman, kolom ini
    ditandai sebagai perbaikan sementara. Perbaikan permanennya: skala garis harga indeks diputuskan dari deret indeks itu sendiri.
 3. Tanpa data yang disisihkan, pembuktiannya hanya lewat uji maju.
+
+## Saringan lima langkah (user 2026-12-19: "Ok. Pilih yg expentancy and wrnya bagus while take into account above", "Ok")
+
+Kode: `verification/research/pullback/dictionary_filter.py`.
+
+| Langkah | Tersisa |
+|---|---|
+| Pemimpin keluarga | 6.506 (6.308 dengan ≥ 50 sinyal) |
+| 1. Kualitas dasar: ≥ 50 sinyal, ≥ 20 tanggal, 3 saham ≤ 40%, rentang 95% > 0, PF ≥ 1,5, tanpa 5 terbaik > 0 | 710 |
+| 2. Positif di setiap kondisi IHSG yang berisi ≥ 10 sinyal (IHSG di atas atau di bawah SMA 200 × 60 hari naik atau turun) | 552 |
+| 3. Mengalahkan kelompok tanggal acak dengan ukuran sama (20.000 kali), q ≤ 0,10 sesudah koreksi untuk 6.308 kandidat | **0** |
+| 4–5 | 0 |
+
+**Pembanding kebetulan.** Dari 6.308 pemimpin, hanya 27 yang p < 0,01 melawan tanggal acak. Kalau semuanya kebetulan dan p-nya
+tersebar rata, kita akan mengharapkan sekitar 63. Pembanding tanggal acak memang lebih ketat dari pembanding sinyal acak, tapi tetap
+tidak ada satu pun setup detail yang menonjol di atas kebetulan.
+
+**Yang paling mendekati lolos.** Keduanya belum terbukti:
+
+| Keluarga | Syarat | Sinyal | Win rate | Expectancy | Rentang 95% | p (acak) | q |
+|---|---|---|---|---|---|---|---|
+| K1665 | IHSG harian: CCI di kelompok 2 (−160 s/d −123) | 97 | 62,9% | +6,72% | +2,20 s/d +9,38 | 0,00005 | 0,16 |
+| K213 | ROC mingguan saham ≤ −19,4 & swing low V2 IHSG 1 jam LL & … IHSG 4 jam | 179 | 59,2% | +4,47% | +1,65 s/d +6,89 | 0,0002 | 0,32 |
+
+Keduanya bertumpu pada kondisi IHSG yang sedang jenuh jual. Sebagian besar sinyalnya terjadi saat IHSG di bawah SMA 200 dan 60 hari turun
+(69 dari 97 sinyal; 150 dari 179 sinyal). Daftar lengkap 710 kandidat beserta status setiap langkah ada di `saringan_710.csv` (di luar Git).
