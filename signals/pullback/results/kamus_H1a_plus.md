@@ -12,7 +12,7 @@ Dua versi drill di data latihan:
 ## Kamus (Maret 2023 – Desember 2026)
 - **H1a+ sendiri:** 285 sinyal, win 50,5%, RR 1,86, **expectancy +2,74%, rentang 95% +1,04 s/d +4,36**, alpha +3,16. Per tahun +4,13 / +1,50 /
   +3,80 / +1,18%.
-- **Setup detail:** 14.698 → 8.546 himpunan berbeda → 6.413 keluarga.
+- **Setup detail:** 14.698 → 8.548 himpunan berbeda → 6.413 keluarga.
 - **Cek terpisah:** 200/200 sama dengan halaman drill dan kamus.
 
 ## Saringan dan uji
