@@ -9,7 +9,7 @@ import { WHOLE_LABELS } from '../../../shared/lw-axis';
 
 export const PRICE_TICK_DENSITY = 1.8;
 
-/* RF39 (ERRORS M994): and whole labels only (shared/lw-axis.ts), for the same charts and panes */
+/* RF39 (ERRORS M998): and whole labels only (shared/lw-axis.ts), for the same charts and panes */
 const DENSE = { tickMarkDensity: PRICE_TICK_DENSITY, ...WHOLE_LABELS };
 
 /** the lightweight-charts module whose every chart labels its price axes PRICE_TICK_DENSITY apart (main.ts) */

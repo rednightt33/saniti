@@ -42826,15 +42826,15 @@
    "step8_key": null
   },
   {
-   "key": "errors/M994",
+   "key": "errors/M998",
    "execution": "EXEC-REFINE-17DEC",
    "area": "Label sumbu harga utuh dan jarak di bawah toolbar",
    "run": "",
-   "finding_id": "M994",
+   "finding_id": "M998",
    "title": "Terminal: the top price label cut by or touching the toolbar's border",
-   "finding": "ERRORS M994 symptom (the user 2026-12-19: \"y-axis-nya itu berbenturan dengan border kalau kamu lihat. Bandingkan dengan bagaimana TradingView mendisplay y-axis-nya.\"): ANTM's top label 6,600 cut under the toolbar's line; reproduced: 5,000 and 5,250 half cut at the pane's top, 5,600 and 6,000 2-3 px under the line.",
+   "finding": "ERRORS M998 symptom (the user 2026-12-19: \"y-axis-nya itu berbenturan dengan border kalau kamu lihat. Bandingkan dengan bagaimana TradingView mendisplay y-axis-nya.\"): ANTM's top label 6,600 cut under the toolbar's line; reproduced: 5,000 and 5,250 half cut at the pane's top, 5,600 and 6,000 2-3 px under the line.",
    "errors": [
-    "M994"
+    "M998"
    ],
    "fix_commits": [
     "168784ca7"
@@ -42847,7 +42847,7 @@
    "recheck": [],
    "recheck_action": "On the beta's Terminal stretch and move the price axis until a label reaches the top: no cut label is drawn and the top label stands clear of the toolbar's line; the same on the Flow Timeline, an asset's window, the Backtest's charts and the Screener preview; read test_chart_whole_labels.py and confirm it fails on a chart without the rule.",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M994; EXEC.md RF39",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M998; EXEC.md RF39",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -42903,15 +42903,15 @@
    "step8_key": null
   },
   {
-   "key": "errors/M995",
+   "key": "errors/M999",
    "execution": "EXEC-REFINE-17DEC",
    "area": "Tema gelap: kartu lebih jelas",
    "run": "",
-   "finding_id": "M995",
+   "finding_id": "M999",
    "title": "The dark theme's cards barely stood out from their page, on every page",
-   "finding": "ERRORS M995 symptom (the user 2026-12-19: \"Most of the cards kurang jelas atau kurang terlihat. Misalkan AHSG KPI cards LQ45 dan lain sebagainya ... Semuanya juga kena impact.\"): card #111111 on page #0a0a0a 1.05:1, line #262626 1.31:1.",
+   "finding": "ERRORS M999 symptom (the user 2026-12-19: \"Most of the cards kurang jelas atau kurang terlihat. Misalkan AHSG KPI cards LQ45 dan lain sebagainya ... Semuanya juga kena impact.\"): card #111111 on page #0a0a0a 1.05:1, line #262626 1.31:1.",
    "errors": [
-    "M995"
+    "M999"
    ],
    "fix_commits": [
     "4ef766a30"
@@ -42924,7 +42924,7 @@
    "recheck": [],
    "recheck_action": "Switch the beta to the dark theme and open every page (Overview, Watchlist, Radar, Sector, Screener, Backtest, Broker P&L, Leaderboard, Corporate Actions, Alerts, Pattern Scan, Monitor, Admin): cards, KPI tiles and tables stand out from the page, lines visible, texts and the sector colours readable on rows (hover, selected); the light theme unchanged; the Terminal unchanged.",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M995; EXEC.md RF42",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M999; EXEC.md RF42",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null

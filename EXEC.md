@@ -26761,6 +26761,8 @@ sesi (`fa611f648`, `9bdc6c5d8`, `e7be24e25`, `2ad861082`; satu bentrok di SKILL.
     Bagian terbuka (pemilik agen utama, pemicu: ronde cek berikutnya yang disetujui user): aturan desain
     `.card-h .pctl{margin-left:auto}` dan `.seg{flex-wrap:wrap}` (mekanisme M936, M937) ada di semua halaman; halaman lain
     disapu di lebar laptop oleh RF21, belum di lebar ponsel: probe KS-36 di semua halaman pada 360-430 px.
+  - **Nomor yang dipakai dua kali (sinkron dengan `main` `046b3236`, 2026-12-19):** sesi lain (EXEC-ALERT-LAYOUTS) memakai ERRORS
+    M994-M997; nomor cabang ini M994 (label sumbu harga) menjadi M998 dan M995 (tema gelap) menjadi M999.
   - **Nomor yang dipakai dua kali (sinkron dengan `main` `870fa082`, 2026-12-19):** sesi lain memakai ERRORS M962; nomor cabang
     ini M962 (panel kanan Terminal di Full screen) menjadi M993.
   - **Nomor yang dipakai dua kali (sinkron dengan `main` `158b782f`, 2026-12-19):** sesi lain (EXEC-CHART-PATTERNS) memakai
@@ -27347,7 +27349,7 @@ kamu lihat. Bandingkan dengan bagaimana TradingView mendisplay y-axis-nya."
   (`signals.ts:161`, `results/overview.ts:58`), Screener (`preview.ts:263`).
 - Usul (gambar sebelum/sesudah dikirim ke user): (1) label yang tidak muat utuh disembunyikan, seperti TradingView
   (`entireTextOnly` lewat satu bawaan bersama untuk semua chart, dengan tes yang membaca setiap pemanggil `createChart`);
-  (2) jarak 8 px antara garis toolbar dan panel harga. Ditanyakan UD506 (1 saja atau 1 + 2). ERRORS M994.
+  (2) jarak 8 px antara garis toolbar dan panel harga. Ditanyakan UD506 (1 saja atau 1 + 2). ERRORS M998.
 
 **RF40. Terminal: opsi ikon toolbar yang tidak terlalu kartun.** Kata-kata user 2026-12-19 (screenshot tombol Indicators,
 Events, Alert): "Kemudian, boleh saya minta opsi indikator icon yang tidak terlalu seperti cartoon like".

@@ -1,5 +1,5 @@
 """EXEC-REFINE-17DEC RF39 (the user 2026-12-19: "y-axis-nya itu berbenturan dengan border ... Bandingkan dengan bagaimana
-TradingView mendisplay y-axis-nya."; "Ok usual 1 dan 2. Jalankaen"; ERRORS M994): every lightweight-charts chart of EDGE draws
+TradingView mendisplay y-axis-nya."; "Ok usual 1 dan 2. Jalankaen"; ERRORS M998): every lightweight-charts chart of EDGE draws
 whole price labels only (shared/lw-axis.ts). The list of charts is read from the sources, so a new page's chart is held to it
 without a line here: a file that calls createChart either passes its options through wholeLabels / WHOLE_LABELS (or sets
 entireTextOnly: true itself), or is a Terminal file whose charts come from the module main.ts wraps with densePriceAxes."""

@@ -40,7 +40,7 @@ button{border:0;background:transparent;cursor:pointer;color:inherit}
 .catalog strong{display:flex;align-items:center;gap:7px;font-size:12px}
 .catalog small{display:block;margin-top:3px;color:#64748b;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chart-wrap{position:relative;min-height:0;--chart-top:8px}
-/* RF39 (the user 2026-12-19: "Ok usual 1 dan 2"; ERRORS M994): the price pane starts 8 px under the toolbar's line, so its top
+/* RF39 (the user 2026-12-19: "Ok usual 1 dan 2"; ERRORS M998): the price pane starts 8 px under the toolbar's line, so its top
    label never touches that line (with whole labels only, shared/lw-axis.ts); what sits on the chart's top follows --chart-top */
 #chart{position:absolute;inset:0;top:var(--chart-top)}
 .mid-row{display:grid;grid-template-columns:272px 1fr 272px;min-height:0;height:100%;overflow:hidden}

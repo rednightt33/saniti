@@ -1,5 +1,5 @@
 /* EXEC-REFINE-17DEC RF39 (the user 2026-12-19, beside TradingView's axis: "y-axis-nya itu berbenturan dengan border kalau
-   kamu lihat. Bandingkan dengan bagaimana TradingView mendisplay y-axis-nya."; "Ok usual 1 dan 2. Jalankaen"; ERRORS M994):
+   kamu lihat. Bandingkan dengan bagaimana TradingView mendisplay y-axis-nya."; "Ok usual 1 dan 2. Jalankaen"; ERRORS M998):
    every lightweight-charts price axis of EDGE draws whole labels only: a label its pane would cut at the top or the bottom
    edge is left out, as TradingView's axis does (lightweight-charts' entireTextOnly; Broker P&L set it first, lw.ts). Every
    chart takes it from here (the Terminal through ui/priceAxis.ts densePriceAxes, the other pages through wholeLabels at

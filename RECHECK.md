@@ -2612,13 +2612,13 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M994` | Terminal: the top price label cut by or touching the toolbar's border | `168784ca7` | branch | M994 | 0 |
+| `errors/M998` | Terminal: the top price label cut by or touching the toolbar's border | `168784ca7` | branch | M998 | 0 |
 
 ### Tema gelap: kartu lebih jelas (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M995` | The dark theme's cards barely stood out from their page, on every page | `4ef766a30` | branch | M995 | 0 |
+| `errors/M999` | The dark theme's cards barely stood out from their page, on every page | `4ef766a30` | branch | M999 | 0 |
 
 ## Hitungan per status
 

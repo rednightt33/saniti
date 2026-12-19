@@ -11,7 +11,7 @@ describe('densePriceAxes', () => {
     const W = densePriceAxes(L);
     const c = W.createChart('host', { rightPriceScale: { visible: true } }) as any;
     expect(c.opts).toEqual({ rightPriceScale: { visible: true } });
-    // RF39 (ERRORS M994): and whole labels only, the shared rule of every EDGE chart (shared/lw-axis.ts)
+    // RF39 (ERRORS M998): and whole labels only, the shared rule of every EDGE chart (shared/lw-axis.ts)
     const axis = { tickMarkDensity: PRICE_TICK_DENSITY, entireTextOnly: true };
     expect(calls).toEqual([{ rightPriceScale: axis, leftPriceScale: axis, overlayPriceScales: axis }]);
     expect((W as any).other).toBe(1);
