@@ -25081,6 +25081,11 @@ dulu", "ANTM daily", tiga screenshot Terminal dengan garis wedge yang ia gambar 
   fingerprint lain bebas beragam. Jawaban: Y ya; W sumbu titik terlalu panjang; G garis tidak pas; S tidak menyempit; E
   low terakhir janggal; N alasan lain; R ragu; kotak catatan. Tujuan: memberi nama pada kelas kesalahan yang belum punya
   angka (16 bukan-Y tersisa). Ditanyakan di CP88.
+- **Jawaban W4 (user 2026-12-19):** "W4 w01=Y w02=Y w03=Y w04=Y w05=Y w06=Y w07=Y w08=Y w09=R w10=Y w11=Y w12=Y w13=Y
+  w14=Y w15=Y w16=Y w17=R w18=Y w19=Y w20=Y w21=Y w22=Y w23=Y w24=Y" (tanpa catatan): 22 Y, 2 R dari 24; tidak ada W, G,
+  S, E, N. Bacaan: pada wedge profil Loose dengan breakout di atas puncak terakhir, kaki terpendek >= 4 candle dan D-E
+  >= 5 candle, 92% layak di mata user; jarak antar titik adalah penyebab utama penolakan di W2/W3, bukan bentuk garisnya.
+  Sumbu panjang (W3 w03, w19) tidak muncul di 24 gambar acak: jarang, tetap terbuka di CP88 (4).
 - **Sesudah jawaban W1:** apa yang diputuskan jawaban per kelas; usulan perubahan dengan hitungannya; go; tes sintetis yang
   gagal di kode lama, cermin (`rising_wedge`), probe kausalitas; hitungan sebelum dan sesudah; ukur tanpa menyetel; lalu
   langkah 8-10 bagian 6 `CHART_PATTERNS.md`.
