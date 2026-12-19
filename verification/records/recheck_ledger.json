@@ -39761,6 +39761,33 @@
    "step8_key": null
   },
   {
+   "key": "errors/M962",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: perbaikan",
+   "run": "",
+   "finding_id": "M962",
+   "title": "Pattern Scan: two instances could scan the same data version twice",
+   "finding": "ERRORS M962 symptom: CI run 50462112904, test_a_scheduled_scan_runs_once_per_data_version_across_instances_and_takes_over_a_stale_claim line 845: the two instances' scanned lists held three entries, one profile scanned twice; the same commit passed in run 50462115245.",
+   "errors": [
+    "M962"
+   ],
+   "fix_commits": [
+    "0a2bf3da"
+   ],
+   "fix_note": "app/pattern_scan.py claim: under the save lock, refused when the version of the engine is stored",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_a_claim_after_another_instance_stored_the_version_is_refused (the old claim inserts a second running row), test_pattern_scan.py 32, the scheduled test 5 of 5",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Backend tests on CI green on several runs; read the beta log at an 11:00 or 15:00 WIB slot: one scan per timeframe and profile.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M962",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "errors/M958",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart pattern: perbaikan",

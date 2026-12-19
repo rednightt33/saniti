@@ -9422,6 +9422,27 @@ in its staleness check.
 - **Status:** fixed in `4b3c764a`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`). Tested by its author only (ledger `errors/M960`).
 - **Lesson:** a label's place is checked against the plot's edges as well as against the other labels.
 
+### M962 — Pattern Scan: two instances could scan the same data version twice (found 2026-12-19 by CI, Backend tests run `50462112904` on the session branch's `158b782f`; the same commit passed on `main`, run `50462115245`; fixed on the branch in `0a2bf3da`, not deployed)
+
+- **Symptom:** `tests/test_pattern_scan.py::test_a_scheduled_scan_runs_once_per_data_version_across_instances_and_takes_over_a_stale_claim`
+  line 845: the two instances' `scanned` lists held three entries, one profile scanned by both (`['1D/loose', …,
+  '1D/strict']` against `['1D/loose', '1D/strict']`); the same commit passed in the other run.
+- **Verified cause (code):** `app/pattern_scan.py` `scheduled` reads the newest stored result (`results.newest`, `fresh`)
+  and only then claims (`results.claim`: an insert keyed by timeframe, profile, data version and engine `''`). When
+  another instance stores its result between the two steps, its claim row becomes the result (`save` sets its engine), so
+  the key with engine `''` is free again and the late instance's claim inserts a new row and scans the version a second
+  time. The check stood outside the step it guards; on a slow runner the gap was wide enough.
+- **General class:** a guard around the wrong step: a check, then an act that assumes it still holds (KS-22). Same
+  mechanism elsewhere in the file: `save` already reads the stored result inside its lock (`pg_advisory_xact_lock`); the
+  Screen path (`scan`) stores through `save`, which keeps one row per version and engine, so only the scheduled claim had
+  the gap.
+- **Solution:** `claim` takes the lock `save` holds for the same timeframe and profile and refuses inside it when the
+  version of the current engine is stored (`NOT EXISTS` a done row); `scheduled` passes the engine. Test
+  `test_a_claim_after_another_instance_stored_the_version_is_refused` (the stored version refused, a new engine still
+  claims; on the old code the claim inserts a second running row); the scheduled test passed 5 of 5 runs.
+- **Status:** fixed on the branch in `0a2bf3da`, not deployed. Tested by its author only (ledger `errors/M962`).
+- **Lesson:** a claim that depends on a check makes the check inside its own atomic step.
+
 ### M961 — Pattern Scan: the Pattern menu cut at the filter bar's edge (found 2026-12-19 by the user on the beta, a screenshot; fixed in `a8359408`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`))
 
 - **Symptom:** the user (screenshot of the filter bar, "Pattern All 36" open): "ada yang terpotong, nanti di bereskan sekalian
