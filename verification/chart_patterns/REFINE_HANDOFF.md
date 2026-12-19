@@ -80,6 +80,14 @@ What to do with the data, in order (each command from the repository root, prefi
 `node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs`
 for the `.ts` files):
 
+**During a fine-tune, no heavy check per round** (the user 2026-12-19: "Uji look ahead nanti setelah beres semua";
+"SIAPA YANG SURUH TES PENUH MESIN? INI BELOM BERES PROSES FINE TUNE."; "WOI CATET YA JANGAN SAMPE TERULANG LAGI"). While
+the user is still refining patterns with galleries, steps 2 and 4 below (the replays and counts over the whole set, the
+causality probe) and the whole engine suite (`npm test`, `tests/*.test.ts`, about 8 minutes) do NOT run. Per round only:
+the test file of the family being changed (for example `tests/reversal.test.ts`), the user's screenshot cases, and the
+labels or gallery of the pictures the user answered. The heavy checks run once, when the user says the fine-tune is done,
+before the deploy question. A step that will take more than a minute is announced before it starts.
+
 1. **Find the user's case.** When they sent a screenshot, find the same stock and bars (ask for the ticker and timeframe
    if they are not visible), scan them with the engine (`scanPatterns` from `apps/edge-bff/chartpatterns/src/index.ts`),
    and say from the code (file:line) why it reports or misses what they see. Keep the verified cause apart from the
@@ -106,7 +114,8 @@ for the `.ts` files):
    show, the options with what each changes, your recommendation. Wait for the go.
 4. **Change the detector or the profile** (never a threshold written into a caller: both profiles in `config.ts` with
    their validation), with synthetic tests in `apps/edge-bff/chartpatterns/tests` that fail on the old code, the mirror
-   (the down type from the mirrored bars), the stages, and the causality probe. `npm test` in `apps/edge-bff/chartpatterns`.
+   (the down type from the mirrored bars), the stages, and the causality probe. `npm test` in `apps/edge-bff/chartpatterns` (during a fine-tune: only the family's
+   own test file, see section 3; the probe and `npm test` at the end).
 5. **A gallery for the user's eye** (section 5): 24 pictures cut at the breakout, no stock name, date or price, drawn so
    the question can be answered by eye; the user answers in the page and pastes one line. Optionally two or three
    verifier sub-agents judge the same pictures blind to the engine's scores first (only with the user's approval of the
