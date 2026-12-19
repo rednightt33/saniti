@@ -9697,11 +9697,13 @@ in its staleness check.
   email from "sent" to `email_failed`, `email_suppressed` or `email_expired` when its outbox row ends unsent (the alert
   stays as apply left it, as D2-05 decided for an email that cannot go). D-07: the user's UD468 (2026-12-18, "468 a dan b
   jalankan"): on a tab being looked at, a firing whose alert sends a browser notification and no toast shows a toast (A),
-  and the browser notification shows there too (B; UD332 5A had it only for a tab not looked at). D-03: asked (UD467).
+  and the browser notification shows there too (B; UD332 5A had it only for a tab not looked at). D-03: the user's UD467
+  (2026-12-19, "A: dikirim saat bursa buka keesokan harinya"): a Flow firing read after the session is held and sent at the
+  schedule's next opening; not built yet (the user's go awaited; EXEC.md EXEC-TERMINAL-ALERTS open parts).
 - **Status:** D-01, D-02 and D-06 fixed in `f7c6457d`, D-04 and D-05 in `19611c32`, D-07 in `ce6e3bef`, on the
   beta since `f0b38993`; tested by its author only (`tests/test_alerts.py` r2 d01, d02, d04, d06; `tests/test_alerts_page.py` 5 pass in
   Chromium, ud468 failing on the shell before it; D-05 has no headless measure: Chromium starts audio contexts running);
-  D-03 open (the user's decision, UD467).
+  D-03 open (decided UD467 A, build awaiting the user's go).
 - **Lesson:** when the server decides whether something reached the person, the browser shows by the server's verdict,
   not by a clock of its own.
 

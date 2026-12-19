@@ -41260,11 +41260,11 @@
     "M953"
    ],
    "fix_commits": [],
-   "fix_note": "ERRORS M953: asked: the user decides",
+   "fix_note": "ERRORS M953: decided by the user's UD467 \"A: dikirim saat bursa buka keesokan harinya\" (2026-12-19); build awaiting the user's go",
    "runs_on": "none",
    "author_test": "",
    "status": "open",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS \"Pending decisions\" UD467",
+   "open_row": "EXEC.md EXEC-TERMINAL-ALERTS open parts (UD467 A)",
    "recheck": [],
    "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
    "tested_out_by": "none",
