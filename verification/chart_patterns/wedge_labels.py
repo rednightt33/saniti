@@ -10,7 +10,9 @@ import json,sys
 d='verification/chart_patterns/datasets/idx_1d_300/'
 ANS={'W1':"w01=Y w02=Y w03=R w04=Y w05=Y w06=R w07=Y w08=R w09=Y w10=Y w11=Y w12=R w13=R w14=R w15=Y w16=R w17=Y w18=Y w19=Y w20=Y w21=R w22=R w23=R w24=Y",
 'W2':"w01=R w02=R w03=N w04=R w05=N w06=R w07=R w08=R w09=N w10=Y w11=Y w12=Y w13=R w14=R w15=N w16=R w17=Y w18=R w19=N w20=Y w21=N w22=Y w23=Y w24=Y w25=N w26=Y w27=N w28=R w29=Y w30=Y w31=R w32=Y w33=Y w34=R w35=Y",
-'W3':"w01=Y w02=Y w03=R w04=Y w05=R w06=Y w07=Y w08=Y w09=Y w10=Y w11=Y w12=R w13=R w14=R w15=Y w16=Y w17=Y w18=Y w19=R w20=Y w21=Y w22=Y w23=R w24=R"}
+'W3':"w01=Y w02=Y w03=R w04=Y w05=R w06=Y w07=Y w08=Y w09=Y w10=Y w11=Y w12=R w13=R w14=R w15=Y w16=Y w17=Y w18=Y w19=R w20=Y w21=Y w22=Y w23=R w24=R",
+'W4':"w01=Y w02=Y w03=Y w04=Y w05=Y w06=Y w07=Y w08=Y w09=R w10=Y w11=Y w12=Y w13=Y w14=Y w15=Y w16=Y w17=R w18=Y w19=Y w20=Y w21=Y w22=Y w23=Y w24=Y",
+'W5':" ".join(f"w{n:02d}=Y" for n in range(1,25))}
 rows=[]
 for tag,ans in ANS.items():
     a=dict(x.split('=') for x in ans.split())
