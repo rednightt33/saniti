@@ -10053,6 +10053,21 @@ in its staleness check.
 - **Status:** fixed in `413070e4`, on the beta since `2649005c` (2026-12-19, edge-bff `4c990f36`); tested by its author only.
 - **Lesson:** an action in a row of actions takes the row's button style; a quiet style is chosen only where no other action stands.
 
+### M1005 — CI red on `main` since `fd772493` (Backtest look-ahead gate, screener-worker job): two line pointers of SCREENER_ONBOARDING.md into `apps/edge-bff/app/main.py` moved one line by RF41 (found 2026-12-19 in the CI read at the end of the gelombang 2 deploy, run `50494007939`; fixed in `9e69bc4a` in `main`, a document only, from which no service deploys; tested by its author only)
+
+- **Symptom:** `apps/screener-worker/tests/onboarding_pointers.test.ts`: `SCREENER_ONBOARDING.md:688` `main.py:1071` `screeners.routes`
+  (on line 1072) and `:730` `main.py:854-920` `page_app` (on line 855). The same job of `fd772493`'s own run (another
+  session's merge, deployed to the beta at 12:01 UTC) was red before this work's pushes.
+- **Root cause (verified in the diff):** `5b756a16` (EXEC-REFINE-17DEC RF41, the dark logo served) added one line above both
+  places in `main.py`; its targeted tests left out the pointer check, as in M997.
+- **General class:** a document that cites a file by line, kept by a check in another service's suite that the targeted tests
+  of a change to that file do not include (KS-30, KS-29); the second time in a day (M997), across two sessions.
+- **Solution:** the two pointers read 1072 and 855-921; the check passes (2 of 2). For the class (proposed, not built, asked
+  in the report): the check names the line where each symbol now is, and a `--write` of the pointers moves them there, so a
+  red run is mended by one command and a session's targeted tests of `edge-bff/app` or the cited cores run it.
+- **Status:** fixed in `9e69bc4a` in `main`; tested by its author only.
+- **Lesson:** as M997.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',

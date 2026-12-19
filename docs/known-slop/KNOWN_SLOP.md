@@ -1021,6 +1021,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1002 | The Terminal's Alerts panel not told of the page's own alert changes (up to a minute stale) | KS-24 |
 | M1003 | A drawing's alarm mark left at the old height after the price scale settled | KS-05 |
 | M1004 | The Alerts page's Mark all read drawn as text beside a bordered Export CSV (found by the user) | KS-07 |
+| M1005 | CI red: line pointers into edge-bff's main.py moved by another session's change (M997 again) | KS-30, KS-29 |
 
 ### Checker findings with no ERRORS entry
 

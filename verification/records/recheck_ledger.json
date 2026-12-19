@@ -43146,6 +43146,33 @@
    "step8_key": null
   },
   {
+   "key": "errors/M1005",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: CI",
+   "run": "",
+   "finding_id": "M1005",
+   "title": "CI red on main since fd772493: SCREENER_ONBOARDING.md's pointers into main.py moved by RF41",
+   "finding": "ERRORS M1005 symptom: run 50494007939, job screener-worker: onboarding_pointers.test.ts: SCREENER_ONBOARDING.md:688 main.py:1071 screeners.routes (on 1072) and :730 main.py:854-920 page_app (on 855).",
+   "errors": [
+    "M1005"
+   ],
+   "fix_commits": [
+    "9e69bc4a"
+   ],
+   "fix_note": "ERRORS M1005: the pointers read 1072 and 855-921",
+   "runs_on": "not_code",
+   "author_test": "By its author only: onboarding_pointers.test.ts 2 of 2",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run apps/screener-worker/tests/onboarding_pointers.test.ts on main; look for other line pointers into apps/edge-bff/app/main.py in the documents.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1005; CI run 50494007939",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "errors/M998",
    "execution": "EXEC-REFINE-17DEC",
    "area": "Label sumbu harga utuh dan jarak di bawah toolbar",
