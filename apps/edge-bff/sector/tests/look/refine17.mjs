@@ -43,7 +43,7 @@ let ctx, page, errs = [];
 const WIDTHS = [1440, 1152, 390, 360];
 async function open(w, theme = 'light', o = {}) {
   await ctx?.close();
-  ctx = await browser.newContext({ viewport: { width: w >= 1000 ? w - 56 : w, height: w >= 1000 ? (w === 1440 ? 900 : 800) : w === 390 ? 844 : 740 }, deviceScaleFactor: 1, ...(o.touch ? { hasTouch: true, isMobile: true } : {}) });
+  ctx = await browser.newContext({ viewport: { width: w >= 1000 ? w - 56 : w, height: w >= 1000 ? (w === 1440 ? 900 : 800) : w === 390 ? 844 : 740 }, deviceScaleFactor: o.dsf ?? 1, ...(o.touch ? { hasTouch: true, isMobile: true } : {}) });
   await ctx.addInitScript(t => { try { localStorage.setItem('edge-auth-monitor-theme', t) } catch {} }, theme);
   page = await ctx.newPage(); errs = [];
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text()) });
@@ -238,9 +238,9 @@ await step('UD422 B Rotation map window: a chosen sector\'s dot, tail and legend
   await open(1440); await tab('rot');
   await win('rotA'); const bad = [];
   const a = await rmCheck(bad, 'opened');
-  // the quadrants' tints as before UD422: Leading --up at 6 %, Lagging --down at 5 % (the canvas pixel holds the colour and its
-  // alpha; at an alpha of 13-15 of 255 the colour is kept to about 1/15, so 12 levels either way)
-  const tint = { lead: [...(await resolve('var(--up)')).match(/\d+/g).slice(0, 3).map(Number), 0.06 * 255], lag: [...(await resolve('var(--down)')).match(/\d+/g).slice(0, 3).map(Number), 0.05 * 255] };
+  // the quadrants' tints: the card's since UD462 B (quad-colors.ts), Leading --up at 7 %, Lagging --down at 6 % (the canvas pixel
+  // holds the colour and its alpha; at an alpha of 15-18 of 255 the colour is kept to about 1/15, so 12 levels either way)
+  const tint = { lead: [...(await resolve('var(--up)')).match(/\d+/g).slice(0, 3).map(Number), 0.07 * 255], lag: [...(await resolve('var(--down)')).match(/\d+/g).slice(0, 3).map(Number), 0.06 * 255] };
   for (const k of ['lead', 'lag']) if (a.s[k].some((v, i) => Math.abs(v - tint[k][i]) > (i === 3 ? 2 : 12))) bad.push(`the ${k} quadrant's tint ${a.s[k]} is not ${tint[k].map(Math.round)}`);
   // each chosen sector's legend chip in its dot's colour (the chips name a sector by its short name: matched by colour)
   for (const d of a.chosen) { const want = await resolve(secTok(d.n)); if (!a.s.chips.some(c => c.c === want)) bad.push(`no legend chip in ${d.n}'s colour ${want}: ${JSON.stringify(a.s.chips)}`) }
@@ -437,6 +437,91 @@ for (const theme of ['light', 'dark']) await step(`UD450 B f ${theme}: the Rotat
   const tag = await page.evaluate(() => { const t = [...document.querySelectorAll('.xvw .xv-qt')].find(x => /Weakening/.test(x.textContent)); return t ? getComputedStyle(t).getPropertyValue('--qc').trim() : null });
   if (!tag || await resolve(tag) !== want) bad.push(`window's Weakening tag --qc ${tag}`);
   await closeWin();
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
+/* ---------- UD462 B (the user 2026-12-19: "B samakan dengan kartu"): the Rotation map window's corner names and tints as the
+   card's, from one place (src/quad-colors.ts quadTints, quadName). Read from the canvases at 2x, where a name's fully covered
+   pixels hold its colour: each quadrant's tint (the commonest pixel of a 6 px patch inside each outer corner of the plot) and
+   each corner name's colour (the commonest of its opaque pixels) are the same on the card and in the window, the tint its
+   hue at 7/8/6/6 %, the name its quadrant's tag ink at 4.5:1 or more on its tint over the surface (design system rule 12), in
+   one type; the window's Quadrant tags write their word in the tag ink. The stock momentum quadrant window, drawn by the same
+   scatter, names its corners in the same inks. Red on the old code (the window's names in the hue, WEAKENING 2.6:1; its
+   tints 6/6/5/5 %). ---------- */
+const QUADS = ['Leading', 'Weakening', 'Lagging', 'Improving'];
+const QTEXT = { Leading: 'var(--green-tag)', Weakening: 'var(--amber-tag)', Lagging: 'var(--red-tag)', Improving: 'var(--blue-tag)' };
+const QHUE = { Leading: 'var(--up)', Weakening: 'var(--amber-500)', Lagging: 'var(--down)', Improving: 'var(--blue)' }, QPCT = { Leading: 7, Weakening: 8, Lagging: 6, Improving: 6 };
+/** a quadrant chart's tints and corner names as its canvas holds them; `plot` its plot box in the host (a negative R or B: from
+    the host's right or bottom edge), `tag` its corner names' tag in __drawn */
+const quadLook = (host, plot, tag) => page.evaluate(([host, plot, tag]) => {
+  const h = document.querySelector(host), D = h?.__drawn, cv = h?.querySelector(':scope > canvas.ssc'); if (!D || !cv) return null;
+  const g = cv.getContext('2d'), dpr = cv.width / cv.clientWidth, W = cv.clientWidth, H = cv.clientHeight;
+  const P = { L: plot.L, T: plot.T, R: plot.R < 0 ? W + plot.R : plot.R, B: plot.B < 0 ? H + plot.B : plot.B };
+  const mode = (x0, y0, x1, y1, keep) => {
+    const d = g.getImageData(Math.round(x0 * dpr), Math.round(y0 * dpr), Math.max(1, Math.round((x1 - x0) * dpr)), Math.max(1, Math.round((y1 - y0) * dpr))).data, n = new Map();
+    for (let i = 0; i < d.length; i += 4) { const px = [d[i], d[i + 1], d[i + 2], d[i + 3]]; if (keep && !keep(px)) continue; const k = px.join(','); n.set(k, (n.get(k) || 0) + 1) }
+    let best = null, bn = 0; for (const [k, c] of n) if (c > bn) { best = k; bn = c }
+    return best ? best.split(',').map(Number) : null;
+  };
+  const tints = { Leading: mode(P.R - 7, P.T + 1, P.R - 1, P.T + 7), Weakening: mode(P.R - 7, P.B - 7, P.R - 1, P.B - 1), Lagging: mode(P.L + 1, P.B - 7, P.L + 7, P.B - 1), Improving: mode(P.L + 1, P.T + 1, P.L + 7, P.T + 7) };
+  const c = document.createElement('canvas').getContext('2d');
+  const names = D.texts.filter(t => t.tag === tag).map(t => {
+    c.font = t.font; c.letterSpacing = (t.ls || 0) + 'px'; const m = c.measureText(t.t), w = m.width, l = t.a === 'end' ? t.x - w : t.a === 'middle' ? t.x - w / 2 : t.x;
+    const right = t.x > (P.L + P.R) / 2, top = t.y < (P.T + P.B) / 2;
+    return { t: t.t, corner: right ? (top ? 'Leading' : 'Weakening') : (top ? 'Improving' : 'Lagging'), font: t.font.replace(/\s+\S+$/, '').replace(/"[^"]*"|,.*$/g, '').trim(), ls: t.ls, ink: mode(l, t.y - m.actualBoundingBoxAscent, l + w, t.y + m.actualBoundingBoxDescent, px => px[3] === 255) };
+  });
+  const bgOf = e => { for (; e; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; if (b && !/rgba\(0, 0, 0, 0\)|transparent/.test(b)) return b } return 'rgb(255, 255, 255)' };
+  return { tints, names, surface: bgOf(h) };
+}, [host, plot, tag]);
+/** a computed colour's r, g, b (contrast: `cr` above, the UD421 step's) */
+const nums = s => s.match(/[\d.]+/g).slice(0, 3).map(Number);
+/** the tint pixel [r, g, b, a] laid over the surface */
+const over = (px, surf) => px.slice(0, 3).map((v, i) => v * (px[3] / 255) + surf[i] * (1 - px[3] / 255));
+async function quadCheck(bad, where, look, want) {
+  if (!look) { bad.push(`${where}: no drawing`); return }
+  const surf = nums(look.surface);
+  for (const q of QUADS) {
+    const t = look.tints[q], w = want.tint[q];
+    if (!t || t.some((v, i) => Math.abs(v - w[i]) > (i === 3 ? 2 : 12))) bad.push(`${where}: the ${q} tint ${t} is not ${w.map(Math.round)}`);
+  }
+  for (const n of look.names) {
+    const ink = want.ink[n.corner];
+    if (!n.ink || n.ink.slice(0, 3).some((v, i) => Math.abs(v - ink[i]) > 3)) { bad.push(`${where}: ${n.t} written ${n.ink}, not its tag ink ${ink}`); continue }
+    const bg = over(look.tints[n.corner] || [0, 0, 0, 0], surf), ratio = cr(n.ink.slice(0, 3), bg);
+    if (ratio < 4.5) bad.push(`${where}: ${n.t} reads ${ratio.toFixed(2)}:1 on its tint`);
+    want.ratios.push(`${where} ${n.t} ${ratio.toFixed(2)}`);
+  }
+}
+for (const theme of ['light', 'dark']) await step(`UD462 B ${theme}: the Rotation map card and its window draw the corner names in the tag inks and the tints at 7/8/6/6 %, one type, 4.5:1 or more; the window's Quadrant tags and the stock quadrant window's corners take the same inks`, async () => {
+  await open(1440, theme, { dsf: 2 }); await tab('rot'); const bad = [];
+  const want = { tint: {}, ink: {}, ratios: [] };
+  for (const q of QUADS) { want.tint[q] = [...nums(await resolve(QHUE[q])), QPCT[q] / 100 * 255]; want.ink[q] = nums(await resolve(QTEXT[q])) }
+  const box = '[data-card=rotA] .rrg'; await page.locator(box).evaluate(e => e.scrollIntoView({ block: 'center' })); await settle(400);
+  const card = await quadLook(box, { L: 56, T: 10, R: -10, B: -42 }, 'qn');
+  await quadCheck(bad, 'card', card, want);
+  if ((card?.names || []).length !== 4) bad.push(`the card names ${card?.names.length} corners`);
+  if (SHOTS) await page.locator('[data-card=rotA]').screenshot({ path: join(SHOTS, `ud462-card-${theme}.png`) });
+  await win('rotA');
+  const w = await quadLook('.xvw .xv-cv', { L: 70, T: 30, R: -16, B: -44 }, 'xv-ql');
+  await quadCheck(bad, 'window', w, want);
+  if (!(w?.names || []).length) bad.push('the window names no corner');
+  // the same names in the card's type; the same tints and inks as the card's
+  for (const n of w?.names || []) { const cn = card?.names.find(x => x.corner === n.corner); if (cn && (cn.font !== n.font || cn.ls !== n.ls)) bad.push(`${n.t}: the window's type ${n.font} ${n.ls}, the card's ${cn.font} ${cn.ls}`) }
+  for (const q of QUADS) if (card?.tints[q] && w?.tints[q] && card.tints[q].some((v, i) => Math.abs(v - w.tints[q][i]) > (i === 3 ? 2 : 12))) bad.push(`${q}: card tint ${card.tints[q]}, window ${w.tints[q]}`);
+  // the window's Quadrant tags: the word in the tag ink (4.5:1 on the table), the dot in the hue
+  const tags = await page.evaluate(() => [...document.querySelectorAll('.xvw .xv-qt')].slice(0, 40).map(t => ({ w: t.textContent.trim(), c: getComputedStyle(t).color, dot: getComputedStyle(t, '::before').backgroundColor, bg: (e => { for (; e; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; if (b && !/rgba\(0, 0, 0, 0\)|transparent/.test(b)) return b } return 'rgb(255, 255, 255)' })(t) })));
+  if (!tags.length) bad.push('no Quadrant tag in the window');
+  for (const q of QUADS) { const t = tags.find(x => x.w === q); if (!t) continue;
+    if (nums(t.c).some((v, i) => Math.abs(v - want.ink[q][i]) > 1)) bad.push(`the ${q} tag's word ${t.c}, not ${want.ink[q]}`);
+    const hue = nums(await resolve(QHUE[q])); if (nums(t.dot).some((v, i) => Math.abs(v - hue[i]) > 1)) bad.push(`the ${q} tag's dot ${t.dot}`);
+    const ratio = cr(nums(t.c), nums(t.bg)); if (ratio < 4.5) bad.push(`the ${q} tag reads ${ratio.toFixed(2)}:1`); want.ratios.push(`tag ${q} ${ratio.toFixed(2)}`) }
+  if (SHOTS) await page.locator('.xvw').screenshot({ path: join(SHOTS, `ud462-window-${theme}.png`) });
+  await closeWin();
+  // the stock momentum quadrant window: the same scatter, the same inks by corner
+  await win('rotC');
+  const s = await quadLook('.xvw .xv-cv', { L: 70, T: 30, R: -16, B: -44 }, 'xv-ql');
+  await quadCheck(bad, 'stock quadrant window', s, want);
+  await closeWin();
+  console.log(`     UD462 ${theme} contrast: ${want.ratios.join(', ')}`);
   must(!bad.length, bad.slice(0, 6).join(' | '));
 });
 await browser.close(); local?.srv.close();

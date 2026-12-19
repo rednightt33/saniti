@@ -68,7 +68,9 @@ describe('the sheet of check 2', () => {
 describe('the sources of check 2', () => {
   it('BD2-2: a tint never carries the up/down colours as text; the quadrant pills take the tag inks', () => {
     for (const f of ['cards/ov.ts', 'cards/rs.ts', 'cards/rot.ts', 'cards/pm.ts', 'cards/br.ts', 'ui.ts', 'windows.ts']) expect(src(f)).not.toMatch(/-bg\)[^`]{0,80}color:var\(--(green|red|blue|amber)\)/);
-    expect(src('cards/rs.ts')).toMatch(/const QFG[^;]*'var\(--green-tag\)'[^;]*'var\(--amber-tag\)'[^;]*'var\(--red-tag\)'[^;]*'var\(--blue-tag\)'/);
+    // the tab's one map of a quadrant's words (UD462 B: quad-colors.ts QUAD_TEXT, which cards/rs.ts reads)
+    expect(src('cards/rs.ts')).toMatch(/const QFG: Readonly<Record<M\.Quad, string>> = QUAD_TEXT;/);
+    expect(src('quad-colors.ts')).toMatch(/export const QUAD_TEXT[^;]*'var\(--green-tag\)'[^;]*'var\(--amber-tag\)'[^;]*'var\(--red-tag\)'[^;]*'var\(--blue-tag\)'/);
   });
   it('BD2-3: the Stock detail\'s tip gets no reason sentence in its "since" place', () => {
     expect(src('cards/br.ts')).toContain('W.brD.tip(r.ab, lab, days(r.dy, r.more), r.since ? M.dateLabel(r.since, false, true) : null)');

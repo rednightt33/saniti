@@ -6,13 +6,14 @@ import { cumChart, cumHover, cumSync, type Geo, type Line } from '../charts.ts';
 import { $, $$, DOT, H3, SEG, esc, heat, sortLine, sortTh, sortWire, na, onSeg, openRange } from '../ui.ts';
 import { customRange, periodOpts, rangeNote, SEL_SECTOR } from './ov.ts';
 import { secC } from '../sector-colors.ts';
+import { QUAD_TEXT } from '../quad-colors.ts';
 import { W } from '../words.ts';
 import { legendHtml, wireLegend } from '../../../shared/legend.ts';
 
 const QBG: Record<M.Quad, string> = { Leading: 'var(--green-bg)', Weakening: 'var(--amber-bg)', Lagging: 'var(--red-bg)', Improving: 'var(--blue-bg)' };
 // a tag's text on its tint takes the tag ink (design system decision 12, UD73 "4A"; check 2 BD2-2: Lagging 4.39:1 and
-// Improving 4.08:1 with --red / --blue)
-const QFG: Record<M.Quad, string> = { Leading: 'var(--green-tag)', Weakening: 'var(--amber-tag)', Lagging: 'var(--red-tag)', Improving: 'var(--blue-tag)' };
+// Improving 4.08:1 with --red / --blue): the tab's one map of a quadrant's words (UD462 B, quad-colors.ts QUAD_TEXT)
+const QFG: Readonly<Record<M.Quad, string>> = QUAD_TEXT;
 export const quadTag = (q: M.Quad | null) => (q ? `<span class="tg" style="background:${QBG[q]};color:${QFG[q]}">${esc(W.quad[q])}</span>` : '—');
 const stockCols = (c: Ctx) => ({
   t: { k: 'name', l: W.col.ticker, b: true, term: true },
