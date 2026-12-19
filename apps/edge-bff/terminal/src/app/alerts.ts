@@ -6,8 +6,9 @@
    What the dialog can read is the chart's (Ind.alertSources: every output of every indicator) with each output's kind and
    unit from the registries (alertModel.ts). The account's alerts are read once and after each save, for the drawings'
    marks and the confirm before a drawing with an alert is removed (drawings.ts). */
-import { alertsApi, alertsByDrawing } from '../data/alertsApi';
+import { alertsApi } from '../data/alertsApi';
 import type { Alert, AlertTimeframe, Notify, Schedule } from '../data/alertsApi';
+import { drawingScope } from '../data/drawingsApi';
 import { openAlertDialog } from './alertDialog';
 import type { AlertDrawingTarget, AlertSourceOption } from './alertDialog';
 import { kindOf, outputLabel, preferred } from './alertModel';
@@ -33,6 +34,22 @@ export interface AlertsSurface {
   byDrawing(): Map<string, Alert[]>;
   refresh(): Promise<void>;
   onChange(fn: () => void): void;
+}
+
+/** RF36 (UD500 A): the alerts of this ticker by the drawing they read ("<set_id>/<drawing_id>"), each condition counted only
+    where it reads a set this page shows (drawingScope.reads: the open layout's, or one shown from the sets kept without a
+    layout): a copy of a layout holds drawings with the same ids, whose alerts are the source layout's, not its own. */
+export function alertsByShownDrawing(alerts: readonly Alert[], ticker: string, reads = drawingScope.reads): Map<string, Alert[]> {
+  const out = new Map<string, Alert[]>();
+  for (const a of alerts) {
+    if (a.ticker !== ticker) continue;
+    for (const c of a.conditions) if (c.kind === 'drawing' && reads(ticker, c.drawing as { set_id: string; layout_id?: string })) {
+      const k = `${c.drawing.set_id}/${c.drawing.drawing_id}`, l = out.get(k) ?? [];
+      if (!l.includes(a)) l.push(a);
+      out.set(k, l);
+    }
+  }
+  return out;
 }
 
 export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
@@ -93,7 +110,8 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   });
   ctx.Ind.addAlert = (key?: string) => open(key);
   // ERRORS I-03: the indicators ask how many alerts read the lines drawn on a pane before it goes (its drawings go with it)
-  ctx.Ind.alertsOnPane = (pid: string) => alerts.filter(a => a.ticker === ticker && a.conditions.some(c => c.kind === 'drawing' && c.drawing.set_id === `pane_${pid}`)).length;
+  ctx.Ind.alertsOnPane = (pid: string) => alerts.filter(a => a.ticker === ticker && a.conditions.some(c => c.kind === 'drawing' && c.drawing.set_id === `pane_${pid}`
+    && drawingScope.reads(ticker, c.drawing as { set_id: string; layout_id?: string }))).length;      // RF36: the pane's drawings of this layout
   ctx.Ind.alertsChanged = () => { setTimeout(() => refresh(), 1500) };
   /* ERRORS M845, the user 2026-12-17 ("Alert mengikuti aturan panel yang baru ... yang still adalah letak horizontal
      linenya"): an alert on a line drawn on an indicator's pane reads the pane as it is set. After the pane's settings
@@ -153,5 +171,5 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   lookFor();
   addEventListener('storage', e => { if (e.key === OPEN_KEY && e.newValue) lookFor() });
   addEventListener('resize', () => takeOpen());
-  return { open, edit, byDrawing: () => alertsByDrawing(alerts, ticker), refresh, onChange: fn => { watchers.push(fn) } };
+  return { open, edit, byDrawing: () => alertsByShownDrawing(alerts, ticker), refresh, onChange: fn => { watchers.push(fn) } };
 }

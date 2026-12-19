@@ -11,7 +11,9 @@ import type { Ctx } from './context';
 import { store } from './context';
 import { onDispose } from './life';
 import { fromChart, toChart } from '../data/chartTime';
-import { accountDrawings } from '../data/drawingsApi';
+import { accountDrawings, drawingScope, SCOPE_MESSAGE } from '../data/drawingsApi';
+import { activeLayoutId } from './layouts';
+import { CELL } from './grid/cell';
 import { confirmBox, say } from '../ui/dialogs';
 import { DRAWING_NAMES, drawingOps } from './alertModel';
 import { drawingSeries, keyOfTime } from '../../../shared/alert-geometry';
@@ -133,6 +135,19 @@ export function storedTimes(json: string, memo: TimeMemo): string {
   return JSON.stringify(doc);
 }
 
+/** RF36: this browser's key for a set (the guest's page memory, the fixture, a copy kept while the account is away): the
+    open layout's own (`ml.drawings.<layout>.<symbol>`), or the one kept without a layout (`ml.drawings.<symbol>`) */
+export const localKey = (layout: string | null, symbol: string) => `ml.drawings.${layout ? `${layout}.` : ''}${symbol}`;
+
+/** RF36: an undo step runs only in the layout it was taken in (`scope()` the same as when it was pushed): after Make a copy,
+    or the open layout deleted, an older step does nothing instead of bringing one layout's drawings into another */
+export function layoutHistory(hist: { push(e: { undo(): void; redo(): void }): void }, scope: () => number) {
+  return (undo: () => void, redo: () => void) => {
+    const at = scope();
+    hist.push({ undo:() => { if(scope() === at) undo() }, redo:() => { if(scope() === at) redo() } });
+  };
+}
+
 export function initDrawings(ctx: Ctx) {
   const { chart, candle, container, SYMBOL, dates, Hist, volCtl, Ind } = ctx;
   const LibAny = Lib as any;
@@ -152,13 +167,24 @@ export function initDrawings(ctx: Ctx) {
   /* track guest: a visitor without an account has no account to keep drawings in, and its browser keeps nothing either
      (as for a plan whose drawings the account refuses, re-check R1-19): its drawings last as long as the page */
   const guest = ctx.M.mode === 'live' && !!ctx.M.locks?.guest;
-  const acct = ctx.M.mode === 'live' && !guest ? accountDrawings(say) : null;
+  /* EXEC-REFINE-17DEC RF36 (ERRORS M990; the user 2026-12-19, UD500: "A Gambar per layout"): every set is the open layout's
+     (data/drawingsApi.ts drawingScope). The page learns it once: the open layout's mark (app/layouts.ts), while the plan
+     holds layouts; a chart frame of a multi-chart Terminal takes its main page's, so the charts of one layout share a
+     ticker's drawings. Save layout, Make a copy or the open layout deleted change it in place (onChange below); opening a
+     layout reloads the page. The guest's page memory and the fixture's browser keys are keyed by the layout as well
+     (repo.key), and the undo history takes no drawing from one layout into another (push). */
+  const layoutsHeld = ctx.M.mode === 'live' && !guest && !ctx.M.locks?.feature('terminal.layouts');
+  drawingScope.readFrom(() => !layoutsHeld ? null : CELL ? (() => { try { return (window.parent as any).__mlDrawingLayout?.() ?? null } catch { return null } })()
+    : activeLayoutId(k => store.get(k)));
+  if (!CELL) (window as any).__mlDrawingLayout = () => drawingScope.layout();
+  const acct = ctx.M.mode === 'live' && !guest ? accountDrawings(say, 400, () => { ctx.alerts?.refresh() }) : null;
+  if (acct && !CELL) drawingScope.flushWith(acct.flush);
   const page = new Map<string, string>();
   const keep = guest ? { get:(k: string) => page.get(k) ?? null, set:(k: string, v: string) => { page.set(k, v) }, remove:(k: string) => { page.delete(k) } } : store;
   const where = (key: string): [string, string] => key.startsWith('flow.') ? [key.slice(5), 'flow']
     : key.startsWith('pane.') ? [key.split('.')[1], 'pane_' + key.split('.')[2]] : [key, 'chart'];
   const repo = {
-    key: (symbol: string) => `ml.drawings.${symbol}`,
+    key: (symbol: string) => localKey(drawingScope.layout(), symbol),
     load: async (symbol: string) => {
       const legacy = keep.get(`${repo.key(symbol)}.intraday`);
       if (legacy !== null) { keep.set(repo.key(symbol), mergeSets(keep.get(repo.key(symbol)) || '[]', legacy)); keep.remove(`${repo.key(symbol)}.intraday`) }
@@ -228,20 +254,23 @@ export function initDrawings(ctx: Ctx) {
   const listeners: ((json: string) => void)[] = [];
   /* live: the drawings of each Flow Timeline (EXEC-TERMINAL-FRESH: the chart's own; EXEC-TERMINAL-ASSETS: one more per added
      asset), each with its chart, plot element and .flow-wrap */
-  interface FlowHost { m: any; chart: any; el: HTMLElement; wrap: HTMLElement; input: HTMLInputElement; kind?: 'flow' | 'pane' }
+  interface FlowHost { m: any; chart: any; el: HTMLElement; wrap: HTMLElement; input: HTMLInputElement; kind?: 'flow' | 'pane'; reload?: () => void }
   const hosts = new Set<FlowHost>();
   const flowArmed = () => [...hosts].find(h => h.m.tool()) || null;
   // EXEC-IDX-REDIS-PILOT tahap 1: an armed drawing tool holds back the page's build for a new live candle (app/liveBar.ts)
   (ctx.busyHooks ||= []).push(() => !!dm.tool() || !!flowArmed());
 
   /* ---- history: one snapshot per finished gesture / command ---- */
+  /* RF36: a step is the layout's it was taken in; after Make a copy, or the open layout deleted, it does nothing */
+  let scopeGen = 0;
+  const push = layoutHistory(Hist, () => scopeGen);
   let base = dm.exportJSON(), pressed = false, timer: any = 0;
   const setDrawings = (json: string) => { dm.importJSON(json); base = dm.exportJSON(); repo.save(SYMBOL, base); listeners.forEach(fn => fn(base)); syncRemove() };
   const settle = () => {
     const now = dm.exportJSON();
     if(now === base) return;
     const before = base; base = now;
-    Hist.push({ undo:() => setDrawings(before), redo:() => setDrawings(now) });
+    push(() => setDrawings(before), () => setDrawings(now));
     repo.save(SYMBOL, now); listeners.forEach(fn => fn(now)); syncRemove();
   };
   const queueSettle = () => { clearTimeout(timer); timer = setTimeout(settle, 0) };
@@ -655,7 +684,7 @@ export function initDrawings(ctx: Ctx) {
       const now = fdm.exportJSON();
       if(now === fbase) return;
       const before = fbase; fbase = now;
-      Hist.push({ undo:() => fset(before), redo:() => fset(now) });
+      push(() => fset(before), () => fset(now));
       repo.save(fkey, now); syncRemove();
     };
     const fqueue = () => { clearTimeout(ftimer); ftimer = setTimeout(fsettle, 0) };
@@ -691,7 +720,8 @@ export function initDrawings(ctx: Ctx) {
       fdm.setTool(kind); syncTool(kind);
     }, true);
     flowMenu(host);
-    repo.load(fkey).then(json => { if(!alive) return; fdm.importJSON(json); fbase = fdm.exportJSON(); syncRemove() });
+    host.reload = () => { const g = scopeGen; repo.load(fkey).then(json => { if(!alive || g !== scopeGen) return; fdm.importJSON(json); fbase = fdm.exportJSON(); syncRemove() }) };
+    host.reload();
     return { manager:fdm, detach(){
       alive = false; clearTimeout(ftimer); window.removeEventListener('pointerup', onUp);
       if(fdm.tool()){ fdm.setTool(null); if(!dm.tool() && !flowArmed()) syncTool(null) }
@@ -782,7 +812,8 @@ export function initDrawings(ctx: Ctx) {
     const d = c.d;
     if(!ctx.alerts || drawLocked || !drawingOps(d.kind).length) return null;
     const ends = (d.kind === 'long-position' || d.kind === 'short-position') && d.points?.[1] ? timeWords(d.points[1].time) : '';
-    return { setId:c.o.set, drawingId:d.id, kind:d.kind, name:DRAWING_NAMES[d.kind] ?? 'drawing',
+    const layoutId = drawingScope.layout();               // RF36: the alert keeps the layout the drawing is in
+    return { setId:c.o.set, drawingId:d.id, ...(layoutId ? { layoutId } : {}), kind:d.kind, name:DRAWING_NAMES[d.kind] ?? 'drawing',
       now:valueNow(d, d.kind === 'fib-retracement' ? 0.618 : undefined), ...(d.kind === 'fib-retracement' ? { level:0.618 } : {}), ...(ends ? { ends } : {}) };
   }
   ctx.alertTarget = () => {
@@ -939,7 +970,7 @@ export function initDrawings(ctx: Ctx) {
         if(!paneHosts.has(key)) return;
         const now = host.m.exportJSON(); if(now === host.base) return;
         const before = host.base; host.base = now;
-        Hist.push({ undo:() => setPane(key, before), redo:() => setPane(key, now) });
+        push(() => setPane(key, before), () => setPane(key, now));
         repo.save(key, now); syncRemove();
       }, 0) };
       host.m = paneManager(host, series);
@@ -958,8 +989,9 @@ export function initDrawings(ctx: Ctx) {
       input.addEventListener('blur', () => close(true));
       hosts.add(host); paneHosts.set(key, host);
       const back = forgotten.get(key);
+      host.reload = () => { const g = scopeGen; repo.load(key).then(json => { if(paneHosts.get(key) !== host || g !== scopeGen) return; host.m.importJSON(json); host.base = host.m.exportJSON(); paneDraw.show(inst); syncRemove() }) };
       if(back !== undefined){ forgotten.delete(key); host.m.importJSON(back); host.base = host.m.exportJSON(); repo.save(key, host.base); syncRemove() }
-      else repo.load(key).then(json => { if(paneHosts.get(key) !== host) return; host.m.importJSON(json); host.base = host.m.exportJSON(); paneDraw.show(inst); syncRemove() });
+      else host.reload();
       paneDraw.show(inst);
     },
     /* the indicator drew itself again on new series (a plot type or a line set changed): the manager moves with its drawings */
@@ -994,7 +1026,25 @@ export function initDrawings(ctx: Ctx) {
   /* drawings are price-based: hide them while the chart shows % returns */
   ctx.onDisplayMode = () => dm.setDrawingsVisible(ctx.displayMode !== 'return');
 
-  repo.load(SYMBOL).then(json => { dm.importJSON(json); base = dm.exportJSON(); syncRemove() });
+  const loadChart = () => { const g = scopeGen; repo.load(SYMBOL).then(json => { if(g !== scopeGen) return; dm.importJSON(json); base = dm.exportJSON(); syncRemove(); queueMarks() }) };
+  loadChart();
+
+  /* RF36: another layout holds the drawings shown (Save layout, Make a copy: a copy of them) or none does (the open layout
+     deleted: the drawings kept without a layout show). Changes still waiting reach the layout they were made in first;
+     then every set is read again from the new one, the price chart's, each Flow Timeline's and each pane's. */
+  const offScope = drawingScope.onChange(async (next, gone) => {
+    scopeGen++; const g = scopeGen;
+    if(acct) await acct.setLayout(next, gone);
+    if(g !== scopeGen) return;
+    memos.clear(); forgotten.clear();
+    loadChart(); hosts.forEach(h => h.reload?.());
+    ctx.alerts?.refresh();
+  });
+  onDispose(offScope);
+  if(CELL) {
+    const fromMain = (e: MessageEvent) => { if(e.source === window.parent && e.data?.type === SCOPE_MESSAGE) drawingScope.set(e.data.layout ?? null, !!e.data.gone) };
+    addEventListener('message', fromMain); onDispose(() => removeEventListener('message', fromMain));
+  }
 
   /* public surface for the backend integration (the reference's importJSON also cleared an undefined history list,
      which threw; the undo timeline is shared with the indicators and is left as is) */

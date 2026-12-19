@@ -16,8 +16,11 @@ export interface LayoutGrid { v: 1; a: string; max?: boolean; sync?: Record<stri
   /** UD247: the shares of the columns (c) and rows (r) where the user dragged the borders; absent: equal */
   sizes?: { c?: number[]; r?: number[] } }
 export interface Layout extends LayoutMeta { state: Record<string, string>; grid?: LayoutGrid | null }
-/** a save: without `grid` the stored grid stays as it is (the page of one chart); null makes it a layout of one chart */
-export interface LayoutBody { name: string; state: Record<string, string>; summary: string; revision?: number; grid?: LayoutGrid | null }
+/** a save: without `grid` the stored grid stays as it is (the page of one chart); null makes it a layout of one chart.
+    drawings_from (a new layout only, RF36): the drawings it starts with, a copy of the open layout's or ('no_layout') of
+    those kept without a layout; absent, it starts with none (apps/edge-bff/app/layouts.py) */
+export interface LayoutBody { name: string; state: Record<string, string>; summary: string; revision?: number; grid?: LayoutGrid | null;
+  drawings_from?: string }
 
 import { accessText, edge, isAccessRefusal, readError, SessionError, type EdgeError } from '../../../shared/edge-session';
 
@@ -92,7 +95,8 @@ export const layoutsApi = {
   get: (id: string) => call<Layout>('GET', `/${id}`),
   put: (id: string, body: LayoutBody) => call<Layout>('PUT', `/${id}`, body),
   mark: (id: string, body: { favorite?: boolean; opened?: true }) => call<LayoutMeta>('PATCH', `/${id}`, body),
-  remove: (id: string) => call<void>('DELETE', `/${id}`),
+  /** RF36: withAlerts, the person said yes to deleting the alerts that read the layout's drawings (409 LAYOUT_ALERTS before) */
+  remove: (id: string, withAlerts = false) => call<void>('DELETE', `/${id}${withAlerts ? '?alerts=delete' : ''}`),
   prime: () => { token().catch(() => {}) },
   /** QA round 3 (L2): a change still waiting for its autosave is sent as the page goes away (keepalive; no answer read) */
   putOnLeave: (id: string, body: LayoutBody & { revision: number }) => {

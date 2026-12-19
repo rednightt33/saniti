@@ -24,6 +24,8 @@ export interface AlertSourceOption {
 /** A drawing an alert reads (its set: chart, flow or pane_<pid>); subjects: the options its condition can read (ERRORS M845:
     a pane's lines for a drawing on that pane), every value option when not given */
 export interface AlertDrawingTarget { setId: string; drawingId: string; kind: string; name: string; now?: number | null; level?: number; subjects?: string[];
+  /** RF36 (UD500 A): the layout the drawing is in (absent: the drawings kept without a layout); the alert keeps it */
+  layoutId?: string;
   /** UD348 C: a long or short position's right edge in words ("Fri 26 Dec"): its alert reads the levels up to there */
   ends?: string }
 export interface AlertDialogOpen {
@@ -33,6 +35,12 @@ export interface AlertDialogOpen {
   edit?: Alert; notify?: Partial<Notify>; onSaved?: (a: Alert) => void;
   priceNow?: number | null;              // the newest close: a price condition's value opens on it
   schedule?: Schedule;                   // the account's notification schedule, a new alert's own unless changed (UD343)
+}
+
+/** RF36: a drawing condition's reference names the layout its drawing is in (apps/edge-bff/app/alerts.py checked_condition) */
+export function withLayout(cond: Condition, layoutId?: string): Condition {
+  if (!layoutId || cond.kind !== 'drawing') return cond;
+  return { ...cond, drawing: { ...cond.drawing, layout_id: layoutId } } as Condition;
 }
 
 export const TIMEFRAMES: { v: AlertTimeframe; t: string }[] = [
@@ -158,7 +166,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   function conditionOf(c: CondState, k: number): { cond?: Condition; name?: string; missing?: string } {
     const src = byId.get(c.src);
     if (!src) return { missing: `condition ${k + 1}: choose what it reads` };
-    if (c.drawing) return { cond: drawingCondition(src.source, c.op, c.drawing.setId, c.drawing.drawingId, c.drawing.level) as Condition,
+    if (c.drawing) return { cond: withLayout(drawingCondition(src.source, c.op, c.drawing.setId, c.drawing.drawingId, c.drawing.level) as Condition, c.drawing.layoutId),
       name: `${src.label} ${drawingOps(c.drawing.kind).find(x => x.op === c.op)?.label ?? c.op} ${c.drawing.name}${c.drawing.level !== undefined ? ` ${c.drawing.level}` : ''}` };   // ERRORS I-12: the fib level read
     if (src.kind === 'event' || src.kind === 'state' || src.kind === 'category') {
       if (c.way === 'changes') {
