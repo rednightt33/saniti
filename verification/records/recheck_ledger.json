@@ -43384,6 +43384,56 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf46",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: price axis",
+   "run": "",
+   "finding_id": "RF46",
+   "title": "RF46: the Terminal's price axes keep TradingView's least gap between two labels (30 px)",
+   "finding": "Check the change (UD509): on the beta, zoom a Terminal chart's price axis in and out beside TradingView on the same ticker and window: a step is kept where TradingView keeps it (10 at 31 px) and merged where TradingView merges it (20 at 29.9 px); the state the user called B (steps of 50) unchanged; every pane, the Flow Timeline and the asset timelines follow.",
+   "errors": [],
+   "fix_commits": [
+    "f1cd91f96"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: priceAxis.test.ts, Terminal vitest 2001, look_check11, rf46_tv_vs_terminal.png",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Compare the Terminal's price axis with TradingView at three zooms on the same ticker (MAPA): the steps match; report any step of 4 (40, 400) the Terminal shows (UD511).",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC RF46; scratchpad rf46/rf46_tv_vs_terminal.png",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf47",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Shell: favicon",
+   "run": "",
+   "finding_id": "RF47",
+   "title": "RF47: the favicon's stripes 20% larger, the top-left mark unchanged",
+   "finding": "Check the change (UD510 A): the browser tab's icon, the 32 px icon and the 180 px home-screen icon show the stripes 20% larger; the top-left mark (light: brand-light.svg, dark: brand-dark.svg) unchanged; every page asks for the new icon (?v=20261219b).",
+   "errors": [],
+   "fix_commits": [
+    "8881ff1c6"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_ui_1019b, test_ui_1015c (16), favicon_before_after.png",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open the beta in a new browser: the tab icon, a page's top-left mark in light and dark, /apple-touch-icon.png.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC RF47; scratchpad rf46/favicon_before_after.png",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
