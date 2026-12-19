@@ -39692,7 +39692,7 @@
     "4f6f7bf3"
    ],
    "fix_note": "terminal/src/app/cpArea.ts cpMuted, cpDraw.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: chart_patterns_paint.test.ts (the muting test fails on the old painter), Terminal vitest 1,931, i68_hide_check 60/60 (its selected picture)",
    "status": "to_check",
    "open_row": "",
@@ -39717,7 +39717,7 @@
     "d1ef73d1"
    ],
    "fix_note": "terminal/src/app/cpDraw.ts cpShownTarget and cpAxis(sel), src/lab/index.ts ifTarget, app/indicators.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: chart_patterns_paint.test.ts CP88 (3 tests fail on the old code), chart_patterns.test.ts, Terminal vitest 1,934, i68_hide_check 60/60, the rendered selection of a not-broken-out and an expired pattern",
    "status": "to_check",
    "open_row": "",
@@ -39825,7 +39825,7 @@
     "0a2bf3da"
    ],
    "fix_note": "app/pattern_scan.py claim: under the save lock, refused when the version of the engine is stored",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_a_claim_after_another_instance_stored_the_version_is_refused (the old claim inserts a second running row), test_pattern_scan.py 32, the scheduled test 5 of 5",
    "status": "waiting",
    "open_row": "",

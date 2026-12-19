@@ -1,5 +1,24 @@
 # Railway changelog
 
+## 2026-12-19 — CP87, CP88 and the fix of ERRORS M962: the beta (`edge-bff`), pattern-worker and screener-worker on `26e09be5`
+
+- **The user's words (2026-12-19):** "ketika select pattern, bukan hanya warnanya tambah contrast, tapi warna lain harus
+  termute, lalu blm ada targetnya juga. Ini sekalian saja di kerjakan, dan you test ensure it works. Sekalian nanti deploy
+  perbaikan M962." and, for the target, "Pakai opsi B".
+- **What moved:** I68: a selected pattern mutes every other one (CP87) and draws its target even when it ended, "Target
+  if broken" when it never broke out, only that target widening the axis (CP88); edge-bff's scheduled Pattern Scan claims
+  under the save lock and refuses a stored version of the engine (M962); the refinement handoff (documents only). Lab only;
+  no migration, no variable.
+- **Sync:** `origin/main` `158b782f`, contained in the session branch; the beta `/version` `48d08751` (recorded), the live
+  site `6c739f7f`; the three services SKIPPED on `158b782f`, nothing WAITING or BUILDING. Checks before the push by the
+  agent itself: Terminal vitest 1,934 and build; `i68_hide_check` 60/60, `i68_settings_check` 69/69, `look_check11` (only
+  the Inside Bar "IB" row at 1280 red, as before); the selection of a not-broken-out and an expired pattern rendered on the
+  build; edge-bff pytest (pattern scan, releases, storage registry) 77; the Backtest tripwire's release record re-recorded.
+- **Push:** `main` `158b782f` → `26e09be5` (fast-forward, 09:17 UTC): **`edge-bff` (the beta) `3083d773`**, **pattern-worker
+  `9bef80d5`**, **screener-worker `54d4c089`**, all SUCCESS.
+- **Checks (after):** the beta `/version` `26e09be5`; `/ready` and `/terminal-app/` 200; the live site stays `6c739f7f`.
+- **Rollback:** redeploy edge-bff `65d4badc`, pattern-worker `39871b02`, screener-worker `ac2adcd6` (`48d08751`).
+
 ## 2026-12-19 — EXEC-CHART-PATTERNS CP82-CP85: the beta (`edge-bff`), pattern-worker and screener-worker on `48d08751`
 
 - **The user's words (2026-12-19):** "Once done, kamu check ensure that it works (bukan dengan subagents) jika tidak ada yang
