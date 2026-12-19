@@ -75,9 +75,17 @@ SHOWN_SETTINGS = ('site', 'multiuser', 'prelaunch_enabled', 'guests_enabled', 'e
                   'privacy_url', 'terms_url', 'guest_calls_per_hour', 'commit_sha')
 # the image's own type and a policy that runs nothing (main.py keeps a response's own default-src 'none' sandbox policy)
 IMAGE_CSP = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"
+# RF36 (UD500 A, migration 20261219_020): a layout's own drawings are the owner's data as the per-ticker sets are; a table
+# a migration has not made yet counts nothing (usage_tables)
 USAGE = (('backtest_jobs', 'edge_bff.backtest_jobs', 'owner_key'), ('screener_items', 'edge_bff.screener_items', 'owner_key'),
          ('watchlist_items', 'edge_bff.watchlist_items', 'owner_key'), ('terminal_layouts', 'edge_bff.terminal_layouts', 'owner_key'),
-         ('terminal_drawings', 'edge_bff.terminal_drawings', 'owner_key'))
+         ('terminal_drawings', 'edge_bff.terminal_drawings', 'owner_key'),
+         ('terminal_layout_drawings', 'edge_bff.terminal_layout_drawings', 'owner_key'))
+
+
+def usage_tables(c):
+    """The USAGE rows whose table exists (a later migration's table counts nothing until it is applied)."""
+    return [u for u in USAGE if c.execute('SELECT to_regclass(%s) IS NOT NULL AS ok', (u[1],)).fetchone()['ok'] is True]
 
 # the plan an account resolves to now: its live subscription's, else the default plan (accounts.py resolve, the same rule)
 PLAN_OF = '''coalesce((SELECT s.plan_key FROM edge_bff.subscriptions s WHERE s.user_id = u.user_id AND s.status = 'active'
@@ -304,7 +312,7 @@ class AdminStore:
             # checker's page-tests-records-6), as the detail counts them
             keys = [r['owner_key'] for r in rows]
             usage = {r['owner_key']: {name: 0 for name, _, _ in USAGE} for r in rows}
-            for name, table, column in USAGE:
+            for name, table, column in usage_tables(c):
                 for row in c.execute(f'SELECT {column} AS k, count(*) AS n FROM {table} WHERE {column} = ANY(%s) '
                                      f'GROUP BY {column}', (keys,)).fetchall():
                     usage[row['k']][name] = row['n']
@@ -329,8 +337,8 @@ class AdminStore:
                 max(last_seen_at) AS last_seen FROM edge_bff.sessions WHERE user_id = %s''', (user_id,)).fetchone()
             mfa = c.execute('SELECT confirmed_at IS NOT NULL AS confirmed FROM edge_bff.mfa_totp WHERE user_id = %s',
                             (user_id,)).fetchone()
-            usage = {name: c.execute(f'SELECT count(*) AS n FROM {table} WHERE {column} = %s',
-                                     (r['owner_key'],)).fetchone()['n'] for name, table, column in USAGE}
+            usage = {name: 0 for name, _, _ in USAGE} | {name: c.execute(f'SELECT count(*) AS n FROM {table} WHERE {column} = %s',
+                                     (r['owner_key'],)).fetchone()['n'] for name, table, column in usage_tables(c)}
             usage['support_tickets'] = c.execute('SELECT count(*) AS n FROM edge_bff.support_tickets WHERE user_id = %s',
                                                  (user_id,)).fetchone()['n']
             trail = c.execute('''SELECT a.audit_id, a.at, a.action, a.actor_user_id, x.username AS actor, a.before, a.after,
