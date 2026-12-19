@@ -9428,7 +9428,7 @@ in its staleness check.
 - **Status:** fixed in `4b3c764a`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`). Tested by its author only (ledger `errors/M960`).
 - **Lesson:** a label's place is checked against the plot's edges as well as against the other labels.
 
-### M999 — Chart patterns: a falling or rising wedge breaks out on its sloping line, has no minimum distance between its points, freezes its last point early, and is named a triangle or refused by Strict limits the user's eye does not use (found 2026-12-19 by the user, ANTM daily, three screenshots and six galleries; fixed in `1629773f` on the session branch, not deployed)
+### M999 — Chart patterns: a falling or rising wedge breaks out on its sloping line, has no minimum distance between its points, freezes its last point early, and is named a triangle or refused by Strict limits the user's eye does not use (found 2026-12-19 by the user, ANTM daily, three screenshots and six galleries; fixed in `1629773f` and `8ce30c60` on the session branch, not deployed)
 
 - **Symptom:** the user's three falling wedges on ANTM daily (2018, 2022, 2024-2025): the engine named one a descending
   triangle, expired one on its breakout bar and refused one. In the galleries of the training set (W1 to W5, V1: 155
@@ -9467,7 +9467,13 @@ in its staleness check.
   wedges in both profiles (breakouts 2018-12-03, 2022-11-15, 2025-02-20).
 - **Not covered:** the long wick (W3 w03, w19; CP92 (4)); M998 (every family); triangles and rectangles (outside the
   user's scope); the pages draw no line at the breakout level (a drawing change starts with a mockup).
-- **Status:** fixed in `1629773f` on the session branch, not deployed. Tested by its author only (ledger `errors/M999`).
+- **After gallery D1 (CP95, the user 2026-12-19: "Ok coba 20%"; `8ce30c60`):** of the 16 wedges the build added in Strict the
+  user took 11; two refused ("trendlinenya salah, therefore titik break jadi salah") had a last point that kept following
+  the price for 44 and 52 bars after the close left the wedge: U5 had no bound. U7: at most 24 bars (the longest run among
+  the accepted wedges is 23), then the candidate ends. U6 is 20% (two accepted wedges were 12% and 17% short). Loose now
+  confirms 102 of the 106 accepted pictures and drops 17 of 41 refused; confirmed wedges of the training set: Strict
+  falling 385 to 381, rising 320 to 313; Loose 849 to 718 and 524 to 467. Three refused pictures of D1 have no figure yet.
+- **Status:** fixed in `1629773f` and `8ce30c60` on the session branch, not deployed. Tested by its author only (ledger `errors/M999`).
 - **Lesson:** a breakout level, a spacing rule and a last point are read from the user's eye on pictures cut at the
   claimed breakout; a limit shared by a family is not assumed to fit each of its shapes.
 

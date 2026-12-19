@@ -42974,15 +42974,16 @@
     "M999"
    ],
    "fix_commits": [
-    "1629773f"
+    "1629773f",
+    "8ce30c60"
    ],
    "fix_note": "ERRORS M999",
    "runs_on": "branch",
-   "author_test": "By its author only: chartpatterns suite 99 pass (7 new wedge tests, causality at every cut), pattern-worker 22 pass, replay --probe 60 pass (5,045 cuts), wedge_retention.ts on the user's 131 labels (Loose 85 of 95 yes kept, Strict 47), ANTM three cases",
+   "author_test": "By its author only: chartpatterns suite 100 pass (8 new wedge tests, causality at every cut), pattern-worker 22 pass, replay --probe 60 pass (5,045 cuts), wedge_retention.ts on the user's 131 labels (Loose 102 of 106 yes kept after CP95), ANTM three cases",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
-   "recheck_action": "Scan ANTM daily in both profiles and read the three falling wedges and their breakout bars; run wedge_retention.ts on the gallery keys; check that no wedge has a leg under 4 bars or a last leg under 5, that the breakout bar is the first close beyond the last high/low, and that triangles, rectangles and every other family give the patterns of the commit before; run the chartpatterns, pattern-worker, Terminal I68 and Pattern Scan tests.",
+   "recheck_action": "Scan ANTM daily in both profiles and read the three falling wedges and their breakout bars; run wedge_retention.ts on the gallery keys; check that no wedge has a leg under 4 bars or a last leg under 5, that the breakout bar is the first close beyond the last high/low, and that triangles, rectangles and every other family give the patterns of the commit before; run the chartpatterns, pattern-worker, Terminal I68 and Pattern Scan tests. After CP95: no confirmed wedge whose last point moved more than 24 bars after the close left its sloping line, and the last point at most 20% of the height short of the previous one.",
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M999; EXEC.md EXEC-CHART-PATTERNS CP93",
    "from": "fix",
