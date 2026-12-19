@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 182 item
+## Fitur baru menunggu cek pertama: 183 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -207,8 +207,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: Flow Timeline terlipat di bawah 700 px dan pin | `feature/refine17-ud496` | The Flow Timeline folds by itself under 700 px, and a pin keeps it open | `8f3d58f15` | branch |
 | Menu kiri Terminal bisa dilebarkan | `feature/refine17-rf33` | The Terminal's left menu dragged wider from its edge (56 to 240 px, names beside the icons) | `78140ccb5`, `21a870fe2` | branch |
 | Menu dipin untuk pengunjung | `feature/refine17-ud489` | A visitor's menu starts pinned on the Terminal | `78140ccb5` | branch |
+| Satu bingkai dialog Universe | `feature/refine17-ud497` | One frame for both Universe dialogs (Leaderboard and Broker P&L) | `3ecb51683`, `be144671b` | branch |
 
-## Menunggu uji ulang: 832 item
+## Menunggu uji ulang: 835 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -467,6 +468,9 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alt+T di Terminal untuk trend line | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 | Menu akun satu baris | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 | Tes browser yang mengklik menu Terminal | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: gambar per layout | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Sector: tampilan kuadran jendela sama dengan kartu | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Broker P&L: chart mulai dari harga pertama | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2565,11 +2569,29 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M984` | Three browser tests broken by the Terminal's hidden menu (RF30) | `28e1749b5` | branch | M984 | 0 |
 
+### Terminal: gambar per layout (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M990` | A new Terminal layout showed the drawings of the layout before it | `a8c1591de`, `086552c81`, `363adf84f`, `636216785`, `346f1ef86` | branch | M990 | 0 |
+
+### Sector: tampilan kuadran jendela sama dengan kartu (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M987` | Sector: the Rotation map window and the windows' quadrant words drawn from their own values, below 4.5:1 | `b3b10013e`, `f22dddd24` | branch | M987 | 0 |
+
+### Broker P&L: chart mulai dari harga pertama (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M989` | Broker P&L: the inventory and Close and avg cost charts opened on a stretch with no close | `d47f69132`, `b52a6db97` | branch | M989 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 832 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 835 |
 | `fixed` | diuji ulang agen lain: beres | 351 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2577,9 +2599,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 118 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 9 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 182 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 183 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 56 |
-| **Total** | | **1576** |
+| **Total** | | **1580** |
 
 Dari 118 baris `open`, 49 punya baris pemilik di PLAN.md atau EXEC.md dan 69 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

@@ -42422,6 +42422,121 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M990",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: gambar per layout",
+   "run": "",
+   "finding_id": "M990",
+   "title": "A new Terminal layout showed the drawings of the layout before it",
+   "finding": "ERRORS M990 symptom (the user 2026-12-19: \"Ketika create another layout, maka drawing from previous layout masih terbawa.\"): after creating another layout the drawings of the previous layout are still on the chart.",
+   "errors": [
+    "M990"
+   ],
+   "fix_commits": [
+    "a8c1591de",
+    "086552c81",
+    "363adf84f",
+    "636216785",
+    "346f1ef86"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "tests/test_layout_drawings.py (27); terminal tests/data/layout_drawings.test.ts (11); a browser run against the real edge-bff (21 steps, verification/refine17/round5-d.md section 5); migration 20261219_020 on a disposable PostgreSQL 16",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta after the migration: two layouts, a line in one, absent in a new one, present in Make a copy and the copy's own after; an older layout shows today's drawings and keeps them after its first change; an alert on a layout's drawing follows that layout, its mark absent in a copy; deleting a layout whose drawing an alert reads asks again; chart 2 of a multi-chart layout shows and writes that layout's drawings; Undo after Make a copy does not bring the source's drawings.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M990; verification/refine17/round5-d.md",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M987",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Sector: tampilan kuadran jendela sama dengan kartu",
+   "run": "",
+   "finding_id": "M987",
+   "title": "Sector: the Rotation map window and the windows' quadrant words drawn from their own values, below 4.5:1",
+   "finding": "ERRORS M987 symptom (UD462; the user 2026-12-19: \"B samakan dengan kartu\"): the same corners looked different on the Rotation card and its window; on light the window's WEAKENING about 2.6:1, the windows' tags 2.79, 3.57 and 3.90:1, the Direction window's angles from 2.79:1.",
+   "errors": [
+    "M987"
+   ],
+   "fix_commits": [
+    "b3b10013e",
+    "f22dddd24"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "sector tests/round5.test.ts, look tests/look/refine17.mjs UD462 and UD422 (red on the base)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the Sector page open the Rotation map card and its window, the stock momentum quadrant, Momentum and Beta and correlation windows, light and dark: corner names in the tag inks at 4.5:1 or more, tints as the card, the windows' Quadrant tags and the Direction window's angles readable.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M987; verification/refine17/round5-u.md U1",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-ud497",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Satu bingkai dialog Universe",
+   "run": "",
+   "finding_id": "UD497",
+   "title": "One frame for both Universe dialogs (Leaderboard and Broker P&L)",
+   "finding": "UD497 B (the user 2026-12-19: \"B satu bingkai untuk keduanya\"), ERRORS M988: one frame module shared/uni-frame.ts: the head (grip, Universe, Drag to move, x) moves it, the 32 px search, the rule under the groups, Clear, Cancel and Apply as one set; each page's Apply rule, close, focus back and outside press kept; the phone foot both lines from the edge.",
+   "errors": [
+    "M988"
+   ],
+   "fix_commits": [
+    "3ecb51683",
+    "be144671b"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "Leaderboard and Broker P&L look steps UNI1-UNI3, F5, UF1, UF2, PP1; vitest",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open Universe on the Leaderboard and on Broker P&L at 1440, 1152, 390 and 360 px, light and dark: the same frame, drag by the head, search, the rule, Clear/Cancel/Apply, Escape and focus; each page's other pickers still work.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/round5-u.md U2",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M989",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Broker P&L: chart mulai dari harga pertama",
+   "run": "",
+   "finding_id": "M989",
+   "title": "Broker P&L: the inventory and Close and avg cost charts opened on a stretch with no close",
+   "finding": "ERRORS M989 symptom: a stock listed inside the 3M period drew its close from x 478 of a plot starting at 60 (made-up data, 20 of 63 sessions with a close); the Close and avg cost card opened at the period's first bar.",
+   "errors": [
+    "M989"
+   ],
+   "fix_commits": [
+    "d47f69132",
+    "b52a6db97"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "broker_pnl tests/rf34.test.ts (7), look step RF34 (red on the base)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On Broker P&L pick a stock listed inside the period (or the fixture's ?ipo= and ?latep=): the inventory card and the Close and avg cost card open at its first close, Reset and a double-click on the date axis return there, zooming out reaches the earlier sessions with the note.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M989; verification/refine17/round5-u.md U3",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

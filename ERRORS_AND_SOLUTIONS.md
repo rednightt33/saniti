@@ -10023,7 +10023,7 @@ in its staleness check.
 - **Lesson:** an input that fires faster than the screen draws is applied once per frame; a fit that depends on the end state
   runs at the end of the gesture, not on every step.
 
-### M990 — Terminal: a new layout shows the drawings of the layout before it (found 2026-12-19 by the user: "Ketika create another layout, maka drawing from previous layout masih terbawa."; answered UD500 A 2026-12-19, being built in round 5)
+### M990 — Terminal: a new layout shows the drawings of the layout before it (found 2026-12-19 by the user: "Ketika create another layout, maka drawing from previous layout masih terbawa."; answered UD500 A 2026-12-19; fixed in `a8c1591de`, `086552c81`, `363adf84f`, `636216785`, `346f1ef86` on the branch, not deployed; tested by its author only; migration `20261219_020` not applied)
 
 - **Symptom:** after creating another layout in the Terminal, the drawings made in the previous layout are still on the chart.
 - **Verified cause:** a design gap, not a fault of the code as written: the drawings are kept per ticker on the EDGE account
@@ -10035,7 +10035,15 @@ in its staleness check.
   owner its storage happened to get; the same question stands for every account-side store a layout could hold (drawings,
   compared assets `ml.assets.`, the side panels `ml.stats.`, `ml.broker.`).
 - **Status:** the user's decision UD500 (asked with A drawings per layout, B per ticker as now, C per layout with a "same drawings
-  in every layout" switch) answered 2026-12-19: "A Gambar per layout"; being built in round 5 (ROUND5-D), not on the branch yet.
+  in every layout" switch) answered 2026-12-19: "A Gambar per layout". **Solution (ROUND5-D):** a layout owns its drawings per
+  ticker (`edge_bff.terminal_layout_drawings`, migration `20261219_020`, expand-only; `terminal_layouts.drawings_inherit`):
+  layouts saved before inherit the per-ticker set until their first change of it (no copy job; nothing lost); a new layout
+  starts empty; Save layout and Make a copy copy the drawings shown; deleting a layout deletes its drawings (a foreign key, also
+  when the live site's older code deletes it) and asks again while an alert reads one (409 `LAYOUT_ALERTS`); an alert names its
+  layout (`drawing.layout_id`) and every reader resolves through `app/drawing_sets.py`; with no layout open, the per-ticker set
+  as before; the account's export and deletion include the new table. Tests: `tests/test_layout_drawings.py` 27, terminal
+  `layout_drawings.test.ts` 11, a browser run against the real edge-bff (21 steps). **Status:** fixed in `a8c1591de`, `086552c81`, `363adf84f`, `636216785`, `346f1ef86` on the branch, not deployed; tested by its author only; migration
+  `20261219_020` not applied (the user's go at the deploy). Questions UD501 (the plan's cap) and UD502 (alerts made before).
 - **Lesson:** when a store is added, say which owner it follows (ticker, layout, browser, account) in the code and the docs.
 
 ### M976 — Terminal: a pick of a period on the chart left a pop-out window and other floating surfaces over the chart (found 2026-12-19 by the user: "Terminal > top broker > expandable table, ketika klik periode custom, maka pop up box tidak auto hide untuk bisa select period ... Terutama point 1 takutnya ini masalah struktural."; fixed in `4328dbc3c`, `ff8485348` on the branch, not deployed; tested by its author only)
@@ -10120,6 +10128,66 @@ in its staleness check.
 - **Status:** fixed in `28e1749b5` on the branch, not deployed; tested by its author only.
 - **Lesson:** a change that hides a control runs every test that clicks it (search the tests for its name), not only the ones
   of its own page.
+
+### M991 — The live site's older code can delete or orphan the beta's alerts on a layout's drawings (found 2026-12-19 by ROUND5-D while building RF36; open until `live` moves)
+
+- **Symptom (expected, not seen):** an admin who saves or removes drawings of a ticker's place on the live site loses a beta
+  alert on a layout's own drawing of that place; a layout deleted on the live site leaves its beta alerts reading a drawing that
+  is gone.
+- **Verified cause:** the older code's `delete_orphans` (`apps/edge-bff/app/alerts.py:445-453` at `5b201bc7e`) filters by owner,
+  ticker and set only, and its layout delete neither asks nor removes the alerts; it does not know `drawing.layout_id`.
+- **Class:** KS-27 (two sites judged by one side's view of shared rows).
+- **Status:** open; no code change needed: moving `live` to a commit holding RF36 ends it; until then only an owner using both
+  sites on one ticker and place (the admin) is reached. Owner the main agent; trigger the move of `live` with RF36
+  (EXEC-REFINE-17DEC round 5 "Terbuka").
+- **Lesson:** an expand-only migration keeps the older code's statements working, but the older code's side effects on rows the
+  new code gives a new meaning to (an alert's reference) need their own check before the release.
+
+### M987 — Sector: the Rotation map window and the windows' quadrant words drawn from their own values, below 4.5:1 (found 2026-12-18 by FOLLOW3-P, asked as UD462; answered 2026-12-19 "B samakan dengan kartu"; fixed in `b3b10013e`, `f22dddd24` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the same corners looked different on the Rotation card and its window; on the light theme the window's WEAKENING
+  about 2.6:1, the windows' Weakening, Leading and Lagging tags 2.79, 3.57 and 3.90:1, the Direction window's angles from 2.79:1.
+- **Verified cause:** two sets of values: `sector/src/cards/rot.ts:17-18` (tag inks, tints 7/8/6/6 %) and `xv.ts:628` (`QO =
+  [0.06, 0.06, 0.05, 0.05]` with the hue), `:643-648` (the names in the hue); `xv.ts:423` with `sector.css:672` (tags) and
+  `xv-rot.ts:101` (angles) in the hue; a dead third copy in `sector.css:681-683`.
+- **Class:** KS-23 (one rule in two places), KS-06 (a quadrant's words in its hue).
+- **Solution:** `sector/src/quad-colors.ts` (`QUAD_TEXT`, `QUAD_TINT_PCT`, `QUAD_NAME`, `quadTints`, `quadName`) drawn by the card
+  and every window's quadrant scatter; the tags and angles in `QUAD_TEXT`; the dead rules removed. Light 4.97-5.10:1, dark
+  6.25-9.12:1. The stock momentum quadrant, Momentum and Beta and correlation windows share the scatter and took the same look
+  (asked as UD503).
+- **Status:** fixed in `b3b10013e`, `f22dddd24` on the branch, not deployed; tested by its author only (`sector/tests/round5.test.ts`, look `refine17.mjs` UD462 and UD422).
+- **Lesson:** two surfaces of one chart draw through one function, not two copies of its values; a hue is a mark's colour, its
+  words take the tag ink (design system rule 12).
+
+### M988 — Leaderboard and Broker P&L: the Universe dialog had two frames (found 2026-12-18 by ROUND4-U, asked as UD497; answered 2026-12-19 "B satu bingkai untuk keduanya"; fixed in `3ecb51683`, `be144671b` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the same dialog was "Universe" with a close button, a 28 px search and the rule under the groups on the
+  Leaderboard, "Sector, industry and index" with a grip, "Drag to move", a 32 px search and Clear as a blue link on Broker P&L.
+- **Verified cause:** each page built its frame: `leaderboard/src/dialogs.ts:106-107` (`leaderboard.css:224`, `:343-346`) and
+  `broker_pnl/src/controls.ts:191-209` (`broker_pnl.css:65`, `:72`, `:560`).
+- **Class:** KS-23, KS-07; in the build, KS-36 (the phone foot's buttons alone at the right of its second line, fixed in
+  `be144671b`).
+- **Solution:** `apps/edge-bff/shared/uni-frame.ts` (`openUniFrame`, `UNI_FRAME_WORDS`), its look `.ugf` in `shared/uni-picker.css`:
+  a head (grip, "Universe", "Drag to move", ×) that moves it 8 px inside the window, a 32 px search, the rule under the groups,
+  the foot's match line then Clear, Cancel and "Apply · n" as one set; Escape, focus kept inside; each page's Apply rule, close,
+  focus back and outside press kept.
+- **Status:** fixed in `3ecb51683`, `be144671b` on the branch, not deployed; tested by its author only (both pages' look steps UNI1-UNI3, F5, UF1, UF2, PP1 and vitest).
+- **Lesson:** what two pages show alike lives in one module, the frame with the body; a foot that may wrap is tried at phone widths.
+
+### M989 — Broker P&L: the inventory and Close and avg cost charts opened on a stretch with no close (found 2026-12-19 by ROUND5-U checking the RF34 class; fixed in `d47f69132`, `b52a6db97` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** a stock listed inside the 3M period (or whose prices start after its broker rows) drew its close from x 478 of a
+  plot starting at 60 (made-up data, 20 of 63 sessions with a close); the Close and avg cost card opened at the period's first bar.
+- **Verified cause:** `broker_pnl/src/cards.ts:416-417`, `:449` (default view and Reset the whole period, `x0: 0`) and `lw.ts:207`
+  (the period's start), whatever the first close; the closes are NaN before the stock's first (`model.ts:127`). Not the 2016-2018
+  gap: Broker P&L data starts 2025-01-02 on the beta (`app/broker_pnl.py:91-92`).
+- **Class:** KS-02 (blank space beside a chart), the RF34 class.
+- **Solution:** `lw.ts closeStart` (the first session with a close, from the data, at least 4 sessions shown) used by `cards.ts
+  invHome` (default view, Reset, a double-click on the date axis; the limits keep every session; the date axis names lots held
+  before the first close when out of view) and the Close and avg cost card's default view.
+- **Status:** fixed in `d47f69132`, `b52a6db97` on the branch, not deployed; tested by its author only (`broker_pnl/tests/rf34.test.ts` 7, look step RF34).
+- **Lesson:** a chart of broker figures beside a price takes its default view from where both exist; try a stock listed inside
+  the period. The Leaderboard's fixed 60-session stock window has the same mechanism (asked as UD504).
 
 ### M960 — Backtest condition window: the selected Entry / Exit (and any `#cw` segment) invisible in the dark theme; the Backtest's dead `.ws-tabs` rules (found 2026-12-18 by the main agent's overdue RF4 check, run by a fork; fixed in `f397a553e` on the branch, not deployed; tested by its author only)
 

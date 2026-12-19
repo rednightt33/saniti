@@ -999,7 +999,11 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M982 | Terminal in a tab: Alt+T opened a new tab instead of arming the trend line (one key bound by the shell and the page) | KS-23 |
 | M983 | The account menu's items without an icon broke into one word a line | KS-01, KS-07 |
 | M984 | Three browser tests broken by a hidden menu since round 4 | KS-24, KS-29 |
+| M987 | Sector: a window drew its quadrant names and tints from its own values, its words in the hue below 4.5:1 | KS-23, KS-06 |
+| M988 | The Universe dialog's frame built by each page | KS-23, KS-07, KS-36 |
+| M989 | Broker P&L charts opened on the stretch before a stock's first close | KS-02 |
 | M990 | Terminal: a new layout shows the drawings of the layout before it (their owner, ticker or layout, never decided) | KS-11 |
+| M991 | The live site's older code can orphan the beta's alerts on a layout's drawings (rows given a new meaning) | KS-27 |
 
 ### Checker findings with no ERRORS entry
 

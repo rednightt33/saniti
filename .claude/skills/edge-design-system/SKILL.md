@@ -105,7 +105,9 @@ Also, from the pages and the spec (not up for choice):
   colours read under 3:1 on the dark `--surface` or on a hovered row); the light theme is unchanged, and every sector reads
   at least 3:1 on every dark surface it sits on, `--bg`, `--surface`, `--surface-2`, `--hover` and `--sel`
   (`apps/edge-bff/tests/test_sector_colors.py`). On the Sector Rotation map (card and window, one rule: `cards/rot.ts`
-  `rotFill`) a chosen sector is drawn in its sector colour, the others in their quadrant's colour (UD422 B, UD433 B). A picked stock on a sector chart is drawn in ink with a dash, never in a
+  `rotFill`) a chosen sector is drawn in its sector colour, the others in their quadrant's colour (UD422 B, UD433 B). Its
+  quadrants' corner names, tags and angles take the tag inks and its tints 7/8/6/6 % of the quadrant hue, one look for the card
+  and every window (`sector/src/quad-colors.ts` `quadTints`, `quadName`, `QUAD_TEXT`; UD462 B, ERRORS M987). A picked stock on a sector chart is drawn in ink with a dash, never in a
   sector's colour. In the Sector Analysis windows there is no limit on the coloured lines (the user's exception to the four
   coloured series below).
 - Charts: up/down colour from the first vs last point; series colours `--c1`…`--c6` in that order; ticks in steps of
