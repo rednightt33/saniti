@@ -182,7 +182,7 @@ export const reversal: Detector = {
     if(c.x4 < 0) return null;
     const M = height(c);
     if(shapeOf(c) === 'hs') { if((c.p4 - c.pts[2].p) / M < r.headProminence) return { how: 'failed', reason: 'right shoulder too close to the head' } }
-    else { const before = Math.min(...c.pts.filter(p => p.kind === 'L').map(p => p.p)); if((before - c.p4) / M > r.extremumTol) return { how: 'failed', reason: 'last bottom too far below the others' } }
+    else { const before = Math.min(...c.pts.filter(p => p.kind === 'L').map(p => p.p)); if((before - c.p4) / M > r.maxLastPast) return { how: 'failed', reason: 'last bottom too far below the others' } }
     return null;
   },
   measure: c => ({ M: height(c), I: c.p4 }),

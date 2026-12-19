@@ -29,6 +29,9 @@ export interface ReversalConfig {
       top: its first top on 13 Nov over the smaller bounce of 17 Nov): 0 joins consecutive swings only. A swing passed
       over stays inside the leg (between its two points' prices) */
   maxSkip: number;
+  /** double and triple: the last bottom may pass the lowest bottom before it (a lower low; mirrored, a higher high) by at
+      most this share of the height (CP101; before it the limit was extremumTol, both sides) */
+  maxLastPast: number;
 }
 /** The wedge's own rules (consolidation.ts; the user 2026-12-19, CP93, from galleries W1 to W5 and V1 of the training
     set: 131 falling and 24 rising wedges judged by eye). They hold for Falling Wedge and its mirror, Rising Wedge, only. */
@@ -214,11 +217,11 @@ export interface FlagConfig {
 export const REVERSAL_V0: ReversalConfig = {
   minHeightAtr: 4, minPriorTrend: 1.5, trendLookback: 60, extremumTol: 0.15, necklineTol: 0.25,
   headProminence: 0.2, shoulderTol: 0.35, maxNeckSlope: 0.35, minTimeSymmetry: 0.3, minSeparation: 10, maxFormationBars: 150, containTol: 0.05, maxInnerRebound: 0.5,
-  leadInSpan: 1.4, leadInMinBars: 5, maxSkip: 0,
+  leadInSpan: 1.4, leadInMinBars: 5, maxSkip: 0, maxLastPast: 0.15,
 };
 export const REVERSAL_V0_LOOSE: ReversalConfig = {
   ...REVERSAL_V0, minHeightAtr: 3, minPriorTrend: 1.2, extremumTol: 0.25, necklineTol: 0.4,
-  headProminence: 0.15, shoulderTol: 0.5, maxNeckSlope: 0.6, minTimeSymmetry: 0.2, minSeparation: 7, maxFormationBars: 250, containTol: 0.1, maxInnerRebound: 0.6,
+  headProminence: 0.15, shoulderTol: 0.5, maxNeckSlope: 0.6, minTimeSymmetry: 0.2, minSeparation: 7, maxFormationBars: 250, containTol: 0.1, maxInnerRebound: 0.6, maxLastPast: 0.25,
 };
 /** one set for both profiles: the galleries drew from the loose profile's wedges, and no shape figure separated the
     user's yes from the rest (verification/chart_patterns/wedge_labels.py) */
@@ -308,7 +311,7 @@ const REVERSAL_RULES: [keyof ReversalConfig, number, number, boolean][] = [
   ['minHeightAtr', 0, 100, false], ['minPriorTrend', 0, 20, false], ['trendLookback', 5, 1000, true], ['extremumTol', 0, 1, false],
   ['necklineTol', 0, 1, false], ['headProminence', 0.01, 1, false], ['shoulderTol', 0, 2, false], ['maxNeckSlope', 0, 5, false],
   ['minTimeSymmetry', 0, 1, false], ['minSeparation', 1, 500, true], ['maxFormationBars', 5, 5000, true], ['containTol', 0, 1, false], ['maxInnerRebound', 0, 5, false],
-  ['leadInSpan', 0, 20, false], ['leadInMinBars', 1, 500, true], ['maxSkip', 0, 10, true],
+  ['leadInSpan', 0, 20, false], ['leadInMinBars', 1, 500, true], ['maxSkip', 0, 10, true], ['maxLastPast', 0, 1, false],
 ];
 /** The pattern types a mark can stand on: those its detector sets it for (flag.ts marks, base.ts marks). */
 export const MARK_TYPES = {
