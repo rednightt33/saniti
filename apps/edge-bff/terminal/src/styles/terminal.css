@@ -39,8 +39,10 @@ button{border:0;background:transparent;cursor:pointer;color:inherit}
 .catalog button:hover{background:#eef2f7}
 .catalog strong{display:flex;align-items:center;gap:7px;font-size:12px}
 .catalog small{display:block;margin-top:3px;color:#64748b;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chart-wrap{position:relative;min-height:0}
-#chart{position:absolute;inset:0}
+.chart-wrap{position:relative;min-height:0;--chart-top:8px}
+/* RF39 (the user 2026-12-19: "Ok usual 1 dan 2"; ERRORS M994): the price pane starts 8 px under the toolbar's line, so its top
+   label never touches that line (with whole labels only, shared/lw-axis.ts); what sits on the chart's top follows --chart-top */
+#chart{position:absolute;inset:0;top:var(--chart-top)}
 .mid-row{display:grid;grid-template-columns:272px 1fr 272px;min-height:0;height:100%;overflow:hidden}
 .side{display:flex;flex-direction:column;min-height:0;background:#fbfcfe}
 .side.left{border-right:1px solid var(--line)}
@@ -474,7 +476,7 @@ body{font-variant-numeric:tabular-nums}
 .flow-title strong{cursor:default}
 
 /* main-chart legend: tooltip row, then one row per visible indicator (TradingView-style, top-left) */
-.chart-legend{position:absolute;z-index:5;top:6px;left:var(--ax-l,94px);display:grid;gap:4px;justify-items:start;pointer-events:none}
+.chart-legend{position:absolute;z-index:5;top:calc(6px + var(--chart-top,0px));left:var(--ax-l,94px);display:grid;gap:4px;justify-items:start;pointer-events:none}
 .ind-row{display:inline-flex;align-items:center;gap:8px;padding:0;border:0;background:none;font-size:11px;color:var(--text-2);white-space:nowrap;pointer-events:auto}
 .ind-row b{font-weight:500;color:var(--text)}
 .ind-row b.up{color:var(--green)}.ind-row b.down{color:var(--red)}
@@ -953,7 +955,7 @@ body.st-dragging,body.st-dragging *{cursor:grabbing!important;user-select:none}
 .rs-layer{position:absolute;inset:0;z-index:30;cursor:col-resize;touch-action:none}
 /* EXEC-REFINE-17DEC RF35 (src/ui/aside.ts): a floating surface over the chart stepped aside while a period is picked on it */
 [data-aside],[data-aside] *{visibility:hidden!important;pointer-events:none!important}
-.rs-band{position:absolute;top:0;bottom:0;background:rgba(0,112,243,.12);border-left:1px solid rgba(0,112,243,.6);border-right:1px solid rgba(0,112,243,.6)}
+.rs-band{position:absolute;top:var(--chart-top,0px);bottom:0;background:rgba(0,112,243,.12);border-left:1px solid rgba(0,112,243,.6);border-right:1px solid rgba(0,112,243,.6)}
 .chart-wrap.ev-rail .rs-band{bottom:24px}
 .rs-hint{position:absolute;top:8px;left:50%;transform:translateX(-50%);padding:4px 10px;border-radius:6px;background:var(--text);color:#fff;font-size:11.5px;white-space:nowrap;pointer-events:none}
 /* EXEC-TERMINAL-PANELS-2 E: accumulators and distributors side by side */
@@ -1235,7 +1237,7 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
    axes and the drawing tools) */
 /* ERRORS M829: every note of the chart is a line of one stack at that place (context.ts chartNote), right-aligned, so
    the history window, the intraday note and the live badge never draw over each other */
-.tf-notes{position:absolute;top:6px;right:calc(var(--ax-r, 0px) + 12px);z-index:3;display:flex;flex-direction:column;
+.tf-notes{position:absolute;top:calc(6px + var(--chart-top,0px));right:calc(var(--ax-r, 0px) + 12px);z-index:3;display:flex;flex-direction:column;
   align-items:flex-end;gap:2px;pointer-events:none}
 .tf-note{font-size:11px;color:#7b8798;pointer-events:none;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
 @media(max-width:900px){.tf-notes{top:auto;bottom:40px;right:8px}.tf-note{font-size:10px}}

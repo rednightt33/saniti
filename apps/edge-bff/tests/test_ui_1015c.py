@@ -150,10 +150,10 @@ def test_the_favicon_is_public(fixture_server):
         page = response.read().decode()
     # the links carry a version (user 2026-11-03: the tab kept the old round "E"; a browser keeps a favicon by its URL),
     # and the versioned URL is the same file
-    for link in ('href="/favicon.svg?v=20261103"', 'href="/favicon-32.png?v=20261103"',
-                 'rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261103"'):
+    for link in ('href="/favicon.svg?v=20261219"', 'href="/favicon-32.png?v=20261219"',
+                 'rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261219"'):
         assert link in page
-    with urllib.request.urlopen(origin + '/favicon.svg?v=20261103') as response:
+    with urllib.request.urlopen(origin + '/favicon.svg?v=20261219') as response:
         assert response.status == 200 and response.headers['Content-Type'].startswith('image/svg+xml')
 
 

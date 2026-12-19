@@ -5,9 +5,12 @@
    reach 50 and 25 as TradingView's do. One value for every chart (the price, its indicator panes, the Flow Timeline and
    the added assets' timelines, their overlay scales), set where the module creates a chart (main.ts), so a new chart or
    pane takes it without a line of its own. */
+import { WHOLE_LABELS } from '../../../shared/lw-axis';
+
 export const PRICE_TICK_DENSITY = 1.8;
 
-const DENSE = { tickMarkDensity: PRICE_TICK_DENSITY };
+/* RF39 (ERRORS M994): and whole labels only (shared/lw-axis.ts), for the same charts and panes */
+const DENSE = { tickMarkDensity: PRICE_TICK_DENSITY, ...WHOLE_LABELS };
 
 /** the lightweight-charts module whose every chart labels its price axes PRICE_TICK_DENSITY apart (main.ts) */
 export function densePriceAxes<T extends { createChart: (...a: any[]) => any }>(L: T): T {

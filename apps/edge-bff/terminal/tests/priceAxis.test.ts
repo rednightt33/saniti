@@ -11,8 +11,9 @@ describe('densePriceAxes', () => {
     const W = densePriceAxes(L);
     const c = W.createChart('host', { rightPriceScale: { visible: true } }) as any;
     expect(c.opts).toEqual({ rightPriceScale: { visible: true } });
-    expect(calls).toEqual([{ rightPriceScale: { tickMarkDensity: PRICE_TICK_DENSITY }, leftPriceScale: { tickMarkDensity: PRICE_TICK_DENSITY },
-      overlayPriceScales: { tickMarkDensity: PRICE_TICK_DENSITY } }]);
+    // RF39 (ERRORS M994): and whole labels only, the shared rule of every EDGE chart (shared/lw-axis.ts)
+    const axis = { tickMarkDensity: PRICE_TICK_DENSITY, entireTextOnly: true };
+    expect(calls).toEqual([{ rightPriceScale: axis, leftPriceScale: axis, overlayPriceScales: axis }]);
     expect((W as any).other).toBe(1);
   });
   it('is closer than the library default (2.5) and still at least one and a half label heights', () => {
