@@ -43473,7 +43473,9 @@
    "errors": [
     "M1010"
    ],
-   "fix_commits": [],
+   "fix_commits": [
+    "735ad27f"
+   ],
    "fix_note": "verification/terminal_api/terminal_look/i68_hide_check.mjs: PRICE_FILL read from terminal/src/data/priceRoom.ts, the room as roomed computes it",
    "runs_on": "branch",
    "author_test": "By its author only: i68_hide_check 60 of 60 on the merged build (3 red before)",

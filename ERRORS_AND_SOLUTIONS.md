@@ -10178,7 +10178,7 @@ in its staleness check.
 - **Lesson:** a drawing draws what the data holds: where the engine keeps only two points of a part, that part is a line
   between them at most, never an area.
 
-### M1010 — The I68 browser check red on `main` since RF28: its axis checks still expected the price pane's old 70 % fit (found 2026-12-19 by the main agent running `i68_hide_check.mjs` for M1009 on the merge with `main` `65ae72fa`; the same 3 of 60 red on `main` alone, built in a worktree; fixed in the commit after `e5371738` on the branch, not deployed; tested by its author only)
+### M1010 — The I68 browser check red on `main` since RF28: its axis checks still expected the price pane's old 70 % fit (found 2026-12-19 by the main agent running `i68_hide_check.mjs` for M1009 on the merge with `main` `65ae72fa`; the same 3 of 60 red on `main` alone, built in a worktree; fixed in `735ad27f` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** "the active pattern's target in view widens the axis", "the pattern hidden: its target no longer widens the
   axis" and "zoomed in: the target past 1.3 times leaves the axis on the candles" red: the price axis read
@@ -10192,7 +10192,7 @@ in its staleness check.
   Terminal's unit tests read `roomed` itself.
 - **Solution:** the check reads `PRICE_FILL` from `priceRoom.ts` and computes the room as `roomed` does (split, floor at 0);
   60 of 60 on the merged build.
-- **Status:** fixed in the commit after `e5371738` on the branch, not deployed (a check only; nothing on the site changes).
+- **Status:** fixed in `735ad27f` on the branch, not deployed (a check only; nothing on the site changes).
   Tested by its author only (ledger `errors/M1010`).
 - **Lesson:** a check derives a value its subject owns from the subject's one place, never a copy.
 
