@@ -336,6 +336,51 @@ def test_the_terminal_room_on_the_beta(beta):
             browser.close()
 
 
+def test_the_rail_pin_shows_and_hides_the_tabs(beta):
+    """EXEC-REFINE-17DEC RF43 (UD508, the user 2026-12-19: "tambahkan menu saja di paling atas ya ... untuk show tab atau hide
+    tab atas", the mockup "ok"): at the top of the Terminal's right rail, EDGE's pin of the tabs: "Show tabs" while they hide,
+    a click pins them (the frame makes room, the strip's own pin pressed too) and the button reads "Hide tabs" with its bar
+    filled; a click again hides them at once, with no pointer holding them"""
+    playwright = pytest.importorskip('playwright.sync_api')
+    with playwright.sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=CHROMIUM, headless=True, args=beta.terminal.browser_args())
+        try:
+            page = context(browser, W, H).new_page()
+            errors = []
+            page.on('pageerror', lambda e: errors.append(str(e) + ' ' + (e.stack or '')[:600]))
+            page.goto(beta.origin + '/monitor')
+            page.locator('#auth-login').fill('owner')
+            page.locator('#auth-password').fill('local-test-password')
+            page.get_by_role('button', name='Sign In', exact=True).click()
+            page.wait_for_selector('.side-nav > button.active', timeout=20000)
+            page.locator('.side-nav .nav-terminal').click()
+            page.wait_for_selector('.edge-ws[data-ws="on"] .ws-tab', timeout=20000)
+            f = terminal_frame(page)
+            wait_state(page, 'hidden', 'hidden')
+            pin = f.locator('#rpRail .rb-room')
+            f.wait_for_function('() => { const b = document.querySelector("#rpRail .rb-room"); return b && !b.hidden }', timeout=10000)
+            first = f.evaluate('() => [...document.querySelectorAll("#rpRail > *")].slice(0, 3).map(e => e.className)')
+            assert first[:2] == ['rb rb-room', 'rl-sep'], first                       # at the top, set apart by a line
+            read = lambda: f.evaluate('() => { const b = document.querySelector("#rpRail .rb-room");'
+                                      ' return [b.getAttribute("aria-pressed"), b.getAttribute("aria-label"), b.querySelector(".tip").textContent,'
+                                      ' b.title, getComputedStyle(b.querySelector(".room-bar")).fill] }')
+            assert read()[:4] == ['false', 'Show tabs', 'Show tabs', ''], read()
+            frame0 = rect(page, '.ws-frame.on')
+            pin.click()
+            wait_state(page, 'hidden', 'pinned')
+            got = read()
+            assert got[:3] == ['true', 'Hide tabs', 'Hide tabs'] and got[4] not in ('none', ''), got
+            assert page.locator('.ws-room-pin').get_attribute('aria-pressed') == 'true'
+            assert rect(page, '.ws-frame.on')[1] > frame0[1], (frame0, rect(page, '.ws-frame.on'))   # the frame made room
+            assert page.evaluate(f'JSON.parse(localStorage.getItem("{KEY}") || "{{}}").tabs') is True
+            pin.click()
+            wait_state(page, 'hidden', 'hidden')                                    # at once: no pointer holds the strip
+            assert read()[:3] == ['false', 'Show tabs', 'Show tabs'] and rect(page, '.ws-strip')[3] <= 0
+            assert errors == [], errors
+        finally:
+            browser.close()
+
+
 def test_the_ribbon_at_a_laptops_height_and_a_large_screen(beta):
     """RF29 on the pages of the menu, light and dark, at 1366 x 657 (the buttons squeezed to their 22 px icon: the ribbon
     was a 2 px dash there) and 1440 x 900"""
@@ -381,8 +426,10 @@ def test_the_live_site_hides_the_menu_alone(live_site):
             frame_box = lambda: rect(page, '.terminal-page iframe.terminal-frame')
             # a visitor: pinned from the start, the Terminal beside it, Sign in on screen without a reveal
             page.goto(live_site.origin + '/terminal')
-            terminal_frame(page)
+            f = terminal_frame(page)
             wait_state(page, 'pinned', None)
+            # RF43: no tabs on the live site, so no tabs pin at the top of the Terminal's rail
+            assert f.evaluate('() => { const b = document.querySelector("#rpRail .rb-room"); return !!b && b.hidden }')
             assert page.locator('.edge-ws').count() == 0
             assert frame_box() == [56, 0, W, H] and rect(page, '.side-nav')[:3] == [0, 0, 56]
             pin = page.locator('.side-nav .side-pin')

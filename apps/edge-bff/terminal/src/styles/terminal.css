@@ -2487,6 +2487,13 @@ html.fit #invLegend .rp-autosw{padding:0}
 .rl-rail .rb:hover .badge{box-shadow:0 0 0 2px var(--hover)}
 .rl-rail .rb .tip{position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);padding:4px 8px;border-radius:5px;background:#171717;color:#fff;font-size:11px;font-weight:500;white-space:nowrap;pointer-events:none;visibility:hidden;opacity:0}
 .rl-rail .rb:hover .tip,.rl-rail .rb:focus-visible .tip{visibility:visible;opacity:1}
+/* EXEC-REFINE-17DEC RF43 (UD508): EDGE's tabs pin at the top of the rail, set apart by a line; pressed while the tabs are pinned
+   (the panels' selected fill) with the icon's top bar filled */
+.rl-rail .rb-room[aria-pressed="true"]{background:var(--sel);color:var(--text)}
+.rl-rail .rb-room .room-bar{stroke:none;fill:none}
+.rl-rail .rb-room[aria-pressed="true"] .room-bar{fill:currentColor}
+.rl-rail .rl-sep{flex:none;width:20px;height:1px;background:var(--border);margin:4px 0}
+.rl-rail .rb-room[hidden],.rl-rail .rb-room[hidden]+.rl-sep{display:none}
 .rl-view{display:none;flex:1;min-height:0;flex-direction:column}
 .side.right[data-view="watchlist"] #wlView,.side.right[data-view="alerts"] #alView{display:flex}
 .side.right[data-view="watchlist"] .side-inner > .side-head:not(.rl-head),.side.right[data-view="alerts"] .side-inner > .side-head:not(.rl-head),

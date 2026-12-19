@@ -62,8 +62,23 @@ const whenText = (iso: string) => {
 const dayWords = (d: string) => { const t = new Date(d + 'T00:00:00Z'); return Number.isNaN(t.getTime()) ? d : `${t.toUTCString().slice(0, 3)} ${t.getUTCDate()} ${t.toUTCString().slice(8, 11)}` };
 
 /** the rail's buttons (no behaviour: initRail gives it) */
+/* EXEC-REFINE-17DEC RF43 (UD508, the user 2026-12-19: "tambahkan menu saja di paling atas ya ... untuk show tab atau hide tab atas",
+   the mockup "ok"): at the top of the rail, set apart by a line, EDGE's pin of the top tabs. EDGE's shell owns it (static/edge-app.js
+   room: it hears its click, shows it only where the tabs are, presses it while the tabs are pinned and names it Show tabs / Hide
+   tabs); the page only draws it, hidden, and says when it drew it (the event "edge-room-pins"). Its bar fills while pressed. */
+const ROOM_ICON = '<svg class="ri" viewBox="0 0 28 28" aria-hidden="true"><rect x="6" y="7" width="16" height="14" rx="2"/><path class="room-bar" d="M6 9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5H6z"/><path d="M6 11.5h16"/></svg>';
+function roomPin(): HTMLButtonElement {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'rb rb-room'; b.hidden = true;
+  b.setAttribute('data-room-pin', 'tabs'); b.setAttribute('data-room-words', 'show'); b.setAttribute('data-room-tip', 'own');
+  b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', 'Show tabs');
+  b.innerHTML = ROOM_ICON + '<span class="tip" role="tooltip">Show tabs</span>';
+  const tip = b.querySelector('.tip') as HTMLElement;
+  new MutationObserver(() => { const t = b.getAttribute('aria-label') || ''; if (tip.textContent !== t) tip.textContent = t }).observe(b, { attributes:true, attributeFilter:['aria-label'] });
+  return b;
+}
 function railNav(): HTMLElement {
   const rail = document.createElement('nav'); rail.className = 'rl-rail'; rail.id = 'rpRail'; rail.setAttribute('aria-label', 'Right panels');
+  rail.append(roomPin(), Object.assign(document.createElement('span'), { className:'rl-sep' }));
   for (const v of ['broker', 'watchlist', 'alerts'] as View[]) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'rb'; b.dataset.view = v;
     b.setAttribute('aria-label', TITLE[v]); b.setAttribute('aria-pressed', 'false');
@@ -81,6 +96,7 @@ export function railFirst(): void {
   if (!aside || !ws || document.getElementById('rpRail')) return;
   aside.classList.add('has-rail'); ws.classList.add('has-rail'); aside.dataset.view = 'broker';
   aside.appendChild(railNav());
+  document.dispatchEvent(new Event('edge-room-pins'));      // RF43: EDGE paints its pin
 }
 
 export function initRail(ctx: Ctx): void {
@@ -94,8 +110,8 @@ export function initRail(ctx: Ctx): void {
   // the rail: the one drawn with the first paint (railFirst), else a new one
   const rail = pre ?? railNav();
   rail.dataset.live = '1';
-  rail.querySelectorAll<HTMLButtonElement>('.rb').forEach(b => { b.onclick = () => choose(b.dataset.view as View, true) });
-  if (!pre) aside.appendChild(rail);
+  rail.querySelectorAll<HTMLButtonElement>('.rb[data-view]').forEach(b => { b.onclick = () => choose(b.dataset.view as View, true) });
+  if (!pre) { aside.appendChild(rail); document.dispatchEvent(new Event('edge-room-pins')) }   // RF43: EDGE paints its pin
 
   // the two panels, each with its own head (Broker activity keeps its own)
   const panel = (v: 'watchlist' | 'alerts', body: string) => {
@@ -111,7 +127,7 @@ export function initRail(ctx: Ctx): void {
     <div class="rl-ctl al-ctl"></div><div class="side-scroll rl-scroll al-pane"></div><div class="rl-foot al-foot"></div>`);
 
   const collapsed = () => ws.classList.contains('right-collapsed') && !ws.classList.contains('rp-drawer');
-  const paintRail = () => rail.querySelectorAll<HTMLButtonElement>('.rb').forEach(b => {
+  const paintRail = () => rail.querySelectorAll<HTMLButtonElement>('.rb[data-view]').forEach(b => {   // RF43: the tabs pin is EDGE's
     const on = !collapsed() && b.dataset.view === view;
     b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
   });

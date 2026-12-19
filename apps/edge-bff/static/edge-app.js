@@ -512,11 +512,16 @@ const room = (() => {
     const holds = { menu: new Set(), tabs: new Set() };          // what keeps a part shown: "pointer", "focus", "drag"
     const reveal = { menu: 0, tabs: 0 }, hide = { menu: 0, tabs: 0 };
     const docs = new WeakSet(), frames = new WeakSet();
+    // RF43: the frame documents read (their pins are painted with the strip's; a document gone is dropped at the next paint)
+    const frameDocs = new Set();
     const exists = part => part === "menu" ? !!document.querySelector(".side-nav") : !!document.querySelector('.edge-ws[data-ws="on"] .ws-strip');
     const state = part => pins[part] ? "pinned" : holds[part].size ? "shown" : "hidden";
     // a pop of the part is open: the account menu in the menu; a tab's menu or a tab being dragged on the strip
     const popOpen = part => part === "menu" ? !!document.querySelector(".side-nav [role='menu']") : !!document.querySelector(".edge-ws .ws-menu, .edge-ws .ws-tab.drag");
     const words = part => { const L = part === "menu" ? EdgeLabels.shell : EdgeLabels.workspace; return pins[part] ? (part === "menu" ? L.unpinMenu : L.unpinTabs) : (part === "menu" ? L.pinMenu : L.pinTabs); };
+    /* EXEC-REFINE-17DEC RF43 (UD508, the user 2026-12-19: "tambahkan menu saja di paling atas ... untuk show tab atau hide tab atas"):
+       a pin in a page's own frame (the Terminal's right rail) says Show tabs / Hide tabs (data-room-words="show") */
+    const showWords = part => pins[part] ? EdgeLabels.workspace.hideTabs : EdgeLabels.workspace.showTabs;
     const setAttr = (name, v) => { if (v === null) root.removeAttribute(name); else if (root.getAttribute(name) !== v) root.setAttribute(name, v); };
     const setVar = (name, v) => { if (v === null) root.style.removeProperty(name); else if (root.style.getPropertyValue(name) !== v) root.style.setProperty(name, v); };
     /* the menu's width on <html>: --side-w the menu drawn, --side-room the room a pinned menu takes (equal at rest), and
@@ -536,8 +541,26 @@ const room = (() => {
             const part = b.getAttribute("data-room-pin"), w = words(part);
             b.setAttribute("aria-pressed", String(!!pins[part])); b.setAttribute("aria-label", w); b.title = w;
         }
+        for (const d of frameDocs) { if (!d.defaultView) { frameDocs.delete(d); continue; } paintFramePins(d); }
         paintWidth();
     }
+    /* RF43: a frame's pins: shown only while the part is there (the live site has no tabs), pressed while pinned, named by
+       their words; a pin that draws its own tooltip (data-room-tip="own") gets no title. Written only when a value changes.
+       A frame that draws its pins anew (a page built again in place) says so with the event "edge-room-pins" */
+    function paintFramePins(doc) {
+        let list; try { list = doc.querySelectorAll("[data-room-pin]"); } catch { return; }
+        for (const b of list) {
+            const part = b.getAttribute("data-room-pin"), there = on && PARTS.includes(part) && exists(part);
+            if (b.hidden === there) b.hidden = !there;
+            if (!there) continue;
+            const w = b.getAttribute("data-room-words") === "show" && part === "tabs" ? showWords(part) : words(part), p = String(!!pins[part]);
+            if (b.getAttribute("aria-pressed") !== p) b.setAttribute("aria-pressed", p);
+            if (b.getAttribute("aria-label") !== w) b.setAttribute("aria-label", w);
+            if (b.getAttribute("data-room-tip") !== "own" && b.title !== w) b.title = w;
+        }
+    }
+    function onFrameClick(e) { const b = e.target instanceof Element || (e.target && e.target.nodeType === 1) ? e.target.closest("[data-room-pin]") : null;
+        if (b && on) { e.preventDefault(); toggle(b.getAttribute("data-room-pin"), b); } }
     /* the width from which every name of the menu shows whole: the widest name measured in the names' own font (a canvas,
        no layout read), plus the row's room before and after it; MENU_W.max when one does not fit even there (it ends in
        "…" at the widest only). Read when the menu's width or its names may have changed, never during a drag */
@@ -599,6 +622,8 @@ const room = (() => {
     function listen(doc) {
         if (!doc || docs.has(doc)) return;
         docs.add(doc);
+        // RF43: a pin in a frame (the Terminal's rail) toggles the part as the strip's does, and is painted with it
+        if (doc !== document) { frameDocs.add(doc); doc.addEventListener("click", onFrameClick, true); doc.addEventListener("edge-room-pins", () => paintFramePins(doc)); paintFramePins(doc); }
         doc.addEventListener("pointermove", onMove, { capture: true, passive: true });
         doc.addEventListener("pointerout", onOut, { capture: true, passive: true });
         doc.addEventListener("pointerover", onOver, { capture: true, passive: true });
@@ -619,7 +644,7 @@ const room = (() => {
         if (b && on) toggle(b.getAttribute("data-room-pin")); });
     // the names' font arrived after the first measure (Inter loads after the shell's first paint): measured again
     document.fonts?.addEventListener?.("loadingdone", () => { if (on && width > MENU_W.min && !drag) { namesAt = measureNames(); paintWidth(); } });
-    function toggle(part) {
+    function toggle(part, from = null) {
         if (!PARTS.includes(part)) return;
         pins[part] = !pins[part];
         // a visitor's pins are this page's only (UD489 B): the account's pins of this browser stay as they are
@@ -627,6 +652,8 @@ const room = (() => {
         // unpinned with its own pin: it stays until the pointer leaves it, or the keyboard's focus does
         const a = document.activeElement;
         if (pins[part]) holds[part].clear();
+        // RF43: unpinned from a button outside the part (the Terminal's rail), it hides at once: no pointer holds it
+        else if (from && !from.closest(SEL[part])) holds[part].clear();
         else holds[part].add(a instanceof Element && a.closest(SEL[part]) && keyboardFocus(a) ? "focus" : "pointer");
         clear(reveal, part); clear(hide, part);
         paint(); changed();
