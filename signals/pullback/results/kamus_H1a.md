@@ -80,3 +80,25 @@ tidak ada satu pun setup detail yang menonjol di atas kebetulan.
 
 Keduanya bertumpu pada kondisi IHSG yang sedang jenuh jual. Sebagian besar sinyalnya terjadi saat IHSG di bawah SMA 200 dan 60 hari turun
 (69 dari 97 sinyal; 150 dari 179 sinyal). Daftar lengkap 710 kandidat beserta status setiap langkah ada di `saringan_710.csv` (di luar Git).
+
+## Modal Rp 10 juta mengikuti setiap sinyal (user 2026-12-19: 1A "iya", 2A "ok")
+
+Kode: `verification/research/pullback/portfolio.py`, `portfolio_page.py`.
+
+Aturan simulasi:
+- setiap sinyal dibeli 10% dari modal saat itu, dibulatkan ke lot 100 lembar;
+- maksimal 10 posisi bersamaan;
+- keluar sesuai label versi 3;
+- biaya 0,4%.
+
+| | Modal akhir (dari Rp 10 juta, Maret 2023 – Desember 2026) |
+|---|---|
+| H1a sendiri (393 trade diambil, 55 dilewati karena penuh) | 12,51 jt (+6,1% per tahun; turun terdalam modal terealisasi 15,2%) |
+| 710 keluarga: terendah / median / tertinggi | 10,85 / 12,69 / 16,94 jt |
+| Keluarga yang berakhir di bawah 10 jt | 0 |
+| K1957 (94 sinyal, semua diambil) | 16,03 jt (+60,3%; 13,3% per tahun; turun terdalam 5,5%; rugi beruntun 8; 80% bulan positif) |
+
+**Catatan:**
+- Semua untung karena 710 keluarga ini dipilih dari data yang sama (saringan kualitas).
+- Turun terdalam dihitung dari modal terealisasi. Posisi yang masih terbuka tidak dinilai ulang ke harga pasar.
+- Hasil per keluarga yang sinyalnya sedikit dibatasi oleh modal yang menganggur, karena setiap posisi hanya 10% modal.
