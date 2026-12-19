@@ -16,6 +16,13 @@ describe('the alert dialog choices', () => {
     expect(outputLabel('Level', 'Institutional vs Retail Net (Regular, 20D, change vs 1D ago) · Level',
       'Institutional vs Retail Net (Regular, 20D, change vs 1D ago)')).toBe('Level');
     expect(outputLabel('Upper', 'Another title', 'BB (20, 2)')).toBe('Upper · Another title');   // nothing shared: both
+    /* ERRORS M977: since UD457 an output's title names only its own settings, so the indicator's title may hold more (FL34's
+       change line while it is drawn): the Level output is "Level", the Change output too; a setting of its own still shows */
+    const fl34 = 'Institutional vs Retail Net (Regular, 20D, change vs 1D ago)';
+    expect(outputLabel('Level', 'Institutional vs Retail Net (Regular, 20D)', fl34)).toBe('Level');
+    expect(outputLabel('Change', fl34, fl34)).toBe('Change');
+    expect(outputLabel('Signal', 'Institutional vs Retail Net (Regular, 20D, SMA 14)', fl34)).toBe('Signal (SMA 14)');
+    expect(outputLabel('Smoothing MA', 'RSI (14, close, SMA, 14, 2)', 'RSI (14, close, change vs 1D ago)')).toBe('Smoothing MA (SMA, 14, 2)');
   });
 
   it('opens an indicator on its first signal, then state, category, line, in that order', () => {

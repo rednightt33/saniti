@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=d47e3a5c2165fb38a884579522fc837b2a647b6f169039079910aba4c5e994a9 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=af8b36c9ffa57b793050260c2f920ac54a5da543a8d2be780bbb78c3619b0714 by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -109,6 +109,7 @@ var EdgeSession = (() => {
     { key: "ml.flow.filters", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "Flow Timeline filters" },
     { key: "ml.flow.cum", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "Flow Timeline cumulative line" },
     { key: "ml.flow.collapsed", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline folded" },
+    { key: "ml.flow.pin", match: "exact", area: "local", kind: "browser", where: "Terminal", what: `the Flow Timeline pinned open ("1"): it never folds by itself on a short frame (under 700 px; EXEC-REFINE-17DEC UD496 B). Per browser: it is about this screen's height, not the chart, so no layout holds it` },
     { key: "ml.full", match: "exact", area: "local", kind: "browser", where: "Terminal", what: 'full screen on ("1"), kept across a timeframe switch and a reload (ERRORS M679), with the letters of the panels opened in it ("r", "s"; ERRORS M962)' },
     { key: "ml.wl.list", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "the list the Watchlist panel shows (EXEC-TERMINAL-ALERTS A6)" },
     { key: "edge-alert-open", match: "exact", area: "session", kind: "browser", where: "Alerts page, Terminal", what: "the alert dialog the Terminal opens next: new or an alert id (EXEC-TERMINAL-ALERTS A8)" },

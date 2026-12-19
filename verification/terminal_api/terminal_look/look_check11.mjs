@@ -2572,9 +2572,9 @@ for (const [nm, vp] of [['d1440', { width:1440, height:900 }], ['l1366', { width
     logoOk(G.main) && G.cells.length === 1 && G.cells.every(c => c.n === 1 && c.pane === 0 && c.dx === 10 && c.dy === 10 && c.top) && !!G.dlg && !!G.grabbed?.to && G.grabbed.to[0] - G.grabbed.from[0] > 60, G);
   await ctx.close();
 }
-/* the Flow Timeline folded and open as the user left it: its first fold on a frame under 650 px (flow.ts U1, a user who never
-   chose) is read once, at the start, and is not what is measured here (the report's open question: the 14" frame grows from 609
-   to 657 px when the shell hides its tabs, past that line) */
+/* the Flow Timeline folded and open as the user left it: its first fold on a frame under 700 px (data/flowFold.ts, a user who
+   never chose; 650 px until UD496 B, the user 2026-12-19, who also added the pin measured in "UD496 B" below) is read once, at the
+   start, and is not what is measured here */
 for (const [W, H, flow] of [[1366, 657, '1'], [1366, 657, '0'], [1440, 900, '0'], [1152, 720, '1']]) {
   const shot = async (w, h, grow) => { const c = await b.newContext({ viewport:{ width:w, height:h } }), q = await c.newPage(); q.on('pageerror', e => errs.push(`rf30 ${W} ` + e.message));
     await q.addInitScript(flow => { if (!sessionStorage.getItem('r30s')) { sessionStorage.setItem('r30s', '1'); localStorage.setItem('ml.stats.collapsed', '1'); localStorage.setItem('ml.broker.collapsed', '1');
@@ -2595,6 +2595,281 @@ for (const [W, H, flow] of [[1366, 657, '1'], [1366, 657, '0'], [1440, 900, '0']
   check(`RF30 the frame grown to ${W} × ${H}, Flow Timeline ${flow === '1' ? 'folded' : 'open'} (the shell's menu and tabs hidden): the chart fills it as a page opened at that size, the toolbar one row (46 px), the rail at the right edge, the logo in place, nothing scrolls sideways; no control within 4 px of the left or top edge (Statistics folded, inside EDGE)`,
     grown.edge && JSON.stringify(grown.chart) === JSON.stringify(fresh.chart) && JSON.stringify(grown.wrap) === JSON.stringify(fresh.wrap) && grown.bar[3] === 46 && grown.bar[2] >= W - 44 - 1
       && grown.rail && grown.rail[0] + grown.rail[2] === W && grown.sx <= 0 && logoOk(grown.logo) && grown.left[0] >= 4 && grown.top[0] >= 4, { grown, fresh });
+}
+/* ---- EXEC-REFINE-17DEC round 5 (the user's answers and reports of 2026-12-19): RF35, RF38, RF34, UD491 B, UD496 B, M964.
+   Shared helpers: a marked surface's state during a pick (ui/aside.ts), a day's x on the main chart, a drag across it ---- */
+/* stepped aside: carries data-aside, not drawn (its points reach what is under it), the pick's layer on; back: the reverse */
+const surfOf = (f, sel) => f.evaluate(sel => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect();
+  const pts = [[.5, .5], [.3, .35], [.7, .65]].map(([fx, fy]) => document.elementFromPoint(Math.max(0, Math.min(innerWidth - 1, r.left + r.width * fx)), Math.max(0, Math.min(innerHeight - 1, r.top + r.height * fy))));
+  return { aside:e.hasAttribute('data-aside'), vis:getComputedStyle(e).visibility, covers:pts.some(t => !!t && e.contains(t)), layer:!!document.querySelector('.rs-layer') } }, sel);
+const steppedAside = s => !!s && s.aside && s.vis === 'hidden' && !s.covers && s.layer;
+const cameBack = s => !!s && !s.aside && s.vis === 'visible' && s.covers && !s.layer;
+/* the x of the k-th of the broker sessions inside [lo, hi] at share `at` of them, on the main chart (page coordinates) */
+const xOfShare = (f, at, lo = '2026-07-01', hi = '2026-10-30') => f.evaluate(([at, lo, hi]) => { const ctx = window.__mcChart?.ctx, el = document.querySelector('#chart'), ch = el.__smoothNav.chart;
+  const vr = ch.timeScale().getVisibleLogicalRange(), inView = ctx.dates.filter((_, i) => i >= Math.ceil(vr.from) && i <= Math.floor(vr.to));
+  let ds = ctx.dates.filter(d => d >= lo && d <= hi && inView.includes(d)); if (!ds.length) ds = inView.slice(Math.floor(inView.length * .2), Math.ceil(inView.length * .8));   // a chart on other dates (an intraday cell)
+  const d = ds[Math.floor((ds.length - 1) * at)], x = ch.timeScale().timeToCoordinate(d), r = el.getBoundingClientRect();
+  return x == null ? null : { x:r.left + ch.priceScale('left').width() + x, d } }, [at, lo, hi]);
+const dragAcross = async (p, x0, x1, y) => { await p.mouse.move(x0, y); await p.mouse.down(); await p.mouse.move(x1, y, { steps:8 }); await p.mouse.up(); await p.waitForTimeout(400) };
+const focusOf = f => f.evaluate(() => { const a = document.activeElement; return a ? `${a.closest('.fw')?.dataset.win || (a.closest('.idlg') ? 'dialog' : '')}|${a.tagName.toLowerCase()}|${a.dataset?.k || ''}|${a.dataset?.v || ''}|${a.getAttribute('aria-label') || a.textContent.trim().slice(0, 12)}` : '' });
+
+/* RF35 (the user 2026-12-19: "Terminal > top broker > expandable table, ketika klik periode custom, maka pop up box tidak auto hide
+   untuk bisa select period ... takutnya ini masalah struktural"): for a pick on the chart every floating surface over it steps
+   aside and comes back as it was (ui/aside.ts, rangeSelect.ts). Top brokers' window over the chart: Custom, Select on chart: hidden
+   while choosing (its dim too), a drag under it sets its period, back with the focus on Custom; Esc: back unchanged; the Broker
+   summary window likewise; Alt+B while a window covers the chart; a floating indicator dialog's "On chart" (FL18's Anchor date):
+   hidden, back with the date and the focus on the field, open (the press on the chart was the pick's, not a click outside); Esc
+   gives it back with the focus on "On chart"; the drawer at 1024 px: hidden, back open with the period set */
+{ const ctx = await b.newContext({ viewport:{ width:1440, height:900 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('rf35 ' + e.message));
+  await p.addInitScript(() => { if (sessionStorage.getItem('r35')) return; sessionStorage.setItem('r35', '1'); localStorage.setItem('ml.broker.collapsed', '0'); localStorage.setItem('ml.stats.collapsed', '1');
+    localStorage.setItem('ml.win.acc', JSON.stringify({ x:300, y:150, w:640, h:460 })); localStorage.setItem('ml.win.bs', JSON.stringify({ x:260, y:170, w:820, h:500 }));
+    localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL18', params:{} }])) });
+  await p.goto(origin + '/terminal-app/'); await booted(p, 3500);
+  const F = R.rf35 = {}, W = k => `.fw[data-win="${k}"]`;
+  const pickIn = async (k, how) => {                         // Custom -> Select on chart in window k, then `how` (a drag or Esc)
+    await p.evaluate(s => document.querySelector(s + ' [data-k="p"][data-v="custom"]').click(), W(k)); await p.waitForSelector('.rc-pop [data-chart]', { timeout:5000 });
+    await p.click('.rc-pop [data-chart]'); await p.waitForTimeout(250);
+    const during = { win:await surfOf(p, W(k)), dim:await surfOf(p, '.fw-dim'), cal:await p.evaluate(() => !!document.querySelector('.rc-pop')) };
+    const sub0 = await p.evaluate(s => document.querySelector(s + ' .fw-sub').textContent, W(k));
+    if (how === 'esc') { await p.keyboard.press('Escape'); await p.waitForTimeout(300) }
+    else { const a = await xOfShare(p, .35), z = await xOfShare(p, .65); await dragAcross(p, a.x, z.x, 300); during.days = [a.d, z.d] }
+    const after = { win:await surfOf(p, W(k)), dim:await p.evaluate(() => { const d = document.querySelector('.fw-dim'); return !!d && !d.hasAttribute('data-aside') && getComputedStyle(d).visibility === 'visible' }),
+      sub:await p.evaluate(s => document.querySelector(s + ' .fw-sub').textContent, W(k)), custom:await p.evaluate(s => document.querySelector(s + ' [data-k="p"][data-v="custom"]').classList.contains('active'), W(k)), focus:await focusOf(p) };
+    return { during, sub0, after };
+  };
+  await p.evaluate(() => document.querySelector('.st[data-sec="acc"] .st-pop').click()); await p.waitForSelector(W('acc') + ' [data-v="custom"]'); await p.waitForTimeout(500);
+  F.over = await p.evaluate(s => { const w = document.querySelector(s).getBoundingClientRect(), c = document.querySelector('.chart-wrap').getBoundingClientRect(); return Math.min(w.right, c.right) - Math.max(w.left, c.left) > 100 }, W('acc'));
+  F.acc = await pickIn('acc', 'drag');
+  await p.screenshot({ path:`${SP}/look11_rf35_acc_after.png` });
+  check('RF35 Top brokers window over the chart: Custom → Select on chart steps it (and the page\'s dim) aside, the calendar gone; a drag under it sets its period; it comes back with the period set and the focus on Custom',
+    F.over && steppedAside(F.acc.during.win) && steppedAside(F.acc.during.dim) && !F.acc.during.cal && cameBack(F.acc.after.win) && F.acc.after.dim && F.acc.after.custom
+      && F.acc.after.sub !== F.acc.sub0 && /sessions/.test(F.acc.after.sub) && F.acc.after.focus === 'acc|button|p|custom|Custom', F.acc);
+  F.accEsc = await pickIn('acc', 'esc');
+  check('RF35 Top brokers window: Esc during the pick brings it back unchanged (its period as it was), the focus on Custom',
+    steppedAside(F.accEsc.during.win) && cameBack(F.accEsc.after.win) && F.accEsc.after.sub === F.accEsc.sub0 && F.accEsc.after.focus === 'acc|button|p|custom|Custom', F.accEsc);
+  await p.evaluate(s => document.querySelector(s + ' [data-act=close]').click(), W('acc')); await p.waitForTimeout(200);
+  await p.evaluate(() => document.querySelector('.st[data-sec="bs"] .st-pop').click()); await p.waitForSelector(W('bs') + ' [data-v="custom"]'); await p.waitForTimeout(500);
+  F.bs = await pickIn('bs', 'drag');
+  check('RF35 Broker summary window over the chart: the same (aside while choosing, back with the period set, the focus on Custom)',
+    steppedAside(F.bs.during.win) && cameBack(F.bs.after.win) && F.bs.after.custom && F.bs.after.sub !== F.bs.sub0 && F.bs.after.focus === 'bs|button|p|custom|Custom', F.bs);
+  /* Alt+B with the window over the chart: the right panel's period from the chart, the window aside meanwhile */
+  await p.evaluate(() => document.activeElement?.blur?.()); await p.waitForTimeout(150);
+  const bsCustom = () => p.evaluate(() => !!document.querySelector('#bsBody')?.closest('.st')?.querySelector('.seg [data-n="custom"].active'));
+  F.altB = { before:await bsCustom() };
+  await p.keyboard.press('Alt+KeyB'); await p.waitForTimeout(300);
+  F.altB.during = await surfOf(p, W('bs'));
+  { const a = await xOfShare(p, .4), z = await xOfShare(p, .6); await dragAcross(p, a.x, z.x, 320) }
+  F.altB.after = await surfOf(p, W('bs')); F.altB.panel = await bsCustom();
+  check('RF35 Alt+B while the Broker summary window covers the chart: the window steps aside, the drag sets the right panel\'s period (Custom), the window comes back',
+    steppedAside(F.altB.during) && cameBack(F.altB.after) && F.altB.panel, F.altB);
+  await p.evaluate(s => document.querySelector(s + ' [data-act=close]').click(), W('bs')); await p.waitForTimeout(200);
+  /* a floating settings dialog's date field: FL18's Anchor date, "On chart" */
+  await p.evaluate(() => document.querySelector('.ind-row[data-def="FL18"] [data-act="cfg"]').click()); await p.waitForSelector('.idlg-back:not([hidden]) .idlg'); await p.waitForTimeout(300);
+  const field = 'input[aria-label="Anchor date"]', onChart = field + ' + .idlg-btn';
+  const dlgState = () => p.evaluate(f => ({ open:!document.querySelector('.idlg-back').hidden, value:document.querySelector('.idlg ' + f)?.value ?? null }), field);
+  F.dlg = { before:await dlgState() };
+  await p.click('.idlg ' + onChart); await p.waitForTimeout(250);
+  F.dlg.during = await surfOf(p, '.idlg-back:not([hidden]) .idlg'); F.dlg.hostAside = await p.evaluate(() => document.querySelector('.idlg-back').hasAttribute('data-aside'));
+  { const a = await xOfShare(p, .3), z = await xOfShare(p, .5); await dragAcross(p, a.x, z.x, 300); F.dlg.day = a.d }
+  F.dlg.after = { ...(await dlgState()), box:await surfOf(p, '.idlg-back:not([hidden]) .idlg'), focus:await focusOf(p) };
+  await p.click('.idlg ' + onChart); await p.waitForTimeout(250);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  F.dlg.esc = { ...(await dlgState()), box:await surfOf(p, '.idlg-back:not([hidden]) .idlg'), focus:await focusOf(p) };
+  check('RF35 a floating indicator dialog\'s "On chart" (FL18 Anchor date): the dialog steps aside, the drag sets the date, it comes back open (the press on the chart is the pick\'s, not a click outside) with the focus on the date field; Esc brings it back open, the date kept, the focus on "On chart"',
+    F.dlg.hostAside && F.dlg.during && F.dlg.during.vis === 'hidden' && !F.dlg.during.covers && F.dlg.after.open && F.dlg.after.value === F.dlg.day && cameBack(F.dlg.after.box)
+      && /^dialog\|input\|\|\|Anchor date$/.test(F.dlg.after.focus) && F.dlg.esc.open && F.dlg.esc.value === F.dlg.day && cameBack(F.dlg.esc.box) && /^dialog\|button\|\|\|On chart$/.test(F.dlg.esc.focus), F.dlg);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  /* the drawer at 1024 px: the panel's Broker summary Custom → Select on chart */
+  await p.setViewportSize({ width:1024, height:768 }); await p.waitForTimeout(600);
+  await p.click('#rpDrawerBtn'); await p.waitForTimeout(500);
+  const drawerOpen = () => p.evaluate(() => document.getElementById('workspace').classList.contains('rp-drawer'));
+  F.drawer = { open:await drawerOpen() };
+  await p.evaluate(() => document.querySelector('#bsBody').closest('.st').querySelector('.seg [data-n="7"], .seg [data-n="5"]')?.click()); await p.waitForTimeout(200);
+  await p.evaluate(() => document.querySelector('#bsBody').closest('.st').querySelector('.seg [data-n="custom"]').click()); await p.waitForSelector('.rc-pop [data-chart]', { timeout:5000 });
+  await p.click('.rc-pop [data-chart]'); await p.waitForTimeout(250);
+  F.drawer.during = await surfOf(p, '#brokerPanel');
+  { const a = await xOfShare(p, .4), z = await xOfShare(p, .6); await dragAcross(p, Math.min(a.x, 500), Math.min(z.x, 620), 300) }
+  F.drawer.after = { box:await surfOf(p, '#brokerPanel'), open:await drawerOpen(), custom:await bsCustom() };
+  await p.screenshot({ path:`${SP}/look11_rf35_drawer_after.png` });
+  check('RF35 the drawer at 1024 px: Custom → Select on chart steps it aside; the press on the chart does not close it; it comes back open with the period set',
+    F.drawer.open && steppedAside(F.drawer.during) && cameBack(F.drawer.after.box) && F.drawer.after.open && F.drawer.after.custom, F.drawer);
+  await ctx.close();
+}
+/* RF35 in a multi-chart grid: chart 2's settings dialog (in its frame) steps aside for a pick on chart 2, the pick sets its date;
+   chart 1 (the main page) never enters the pick */
+{ const ctx = await b.newContext({ viewport:{ width:1440, height:900 } });
+  await ctx.addInitScript(() => { if (window.parent !== window || sessionStorage.getItem('r35g')) return; sessionStorage.setItem('r35g', '1');
+    localStorage.setItem('ml.symbol', 'BBRI'); localStorage.setItem('ml.tf', 'D'); localStorage.setItem('ml.broker.collapsed', '1');
+    localStorage.setItem('ml.grid', JSON.stringify({ a:'2h', active:0, max:false, cells:{ 1:{ s:'BBRI' } }, sizes:{}, sync:{ symbol:false, interval:false, crosshair:false, time:false, range:false } }));
+    localStorage.setItem('mc.1.ml.ind.v1', JSON.stringify([{ def:'FL18', params:{} }])) });
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push('rf35 grid ' + e.message));
+  await p.goto(origin + '/terminal-app/');
+  await p.waitForFunction(() => window.__mcChart?.ctx?.chart && [...document.querySelectorAll('.mc-frame')].filter(f => f.style.display !== 'none').every(f => f.contentWindow?.__mcChart?.ctx?.chart), null, { timeout:60000 }).catch(() => {});
+  await p.waitForTimeout(3500);
+  const G = R.rf35grid = {}, fr = p.frames().find(f => /cell=1/.test(f.url()));
+  if (fr) {
+    await fr.evaluate(() => document.querySelector('.ind-row[data-def="FL18"] [data-act="cfg"]')?.click()).catch(() => {}); await p.waitForTimeout(500);
+    const ob = await fr.evaluate(() => { const b = document.querySelector('.idlg input[aria-label="Anchor date"] + .idlg-btn')?.getBoundingClientRect(); return b ? { x:b.left + b.width / 2, y:b.top + b.height / 2 } : null });
+    if (ob) { await p.mouse.move(ob.x - 30, ob.y + 120); await p.mouse.move(ob.x, ob.y, { steps:4 }); await p.waitForTimeout(150); await p.mouse.click(ob.x, ob.y); await p.waitForTimeout(300) }
+    G.during = await surfOf(fr, '.idlg-back:not([hidden]) .idlg'); G.hostAside = await fr.evaluate(() => document.querySelector('.idlg-back')?.hasAttribute('data-aside'));
+    G.mainLayer = await p.evaluate(() => !!document.querySelector('.rs-layer'));
+    const a = await xOfShare(fr, .3), z = await xOfShare(fr, .5), cy = await fr.evaluate(() => { const r = document.querySelector('#chart').getBoundingClientRect(); return r.top + r.height * .45 });
+    if (a && z) { await p.mouse.move(a.x - 20, cy + 10); await p.mouse.move(a.x, cy, { steps:3 }); await p.waitForTimeout(150); await dragAcross(p, a.x, z.x, cy); G.day = a.d }
+    G.after = { box:await surfOf(fr, '.idlg-back:not([hidden]) .idlg'), value:await fr.evaluate(() => document.querySelector('.idlg input[aria-label="Anchor date"]')?.value ?? null), open:await fr.evaluate(() => !document.querySelector('.idlg-back').hidden) };
+  }
+  check('RF35 in a multi-chart grid: chart 2\'s floating dialog steps aside for a pick on chart 2 ("On chart"), the drag on chart 2 sets its date, the dialog comes back open; chart 1 never enters a pick',
+    !!fr && G.hostAside && G.during?.vis === 'hidden' && !G.mainLayer && G.after?.open && !!G.day && G.after.value === G.day.slice(0, 10) && cameBack(G.after.box), G);
+  await ctx.close();
+}
+
+/* RF38 (the user 2026-12-19: "ketika broker di klik, maka akan menambah broker inventory (panel kanan, which sudah) dan
+   menghilightnya di panel kanan broker inventory"): a broker clicked in the Top brokers window joins Broker inventory and is its one
+   locked broker (its chip's lock and spotlight, the other chips faded); clicked again it stays locked; Ctrl+Z takes it off and
+   gives the lock back as it was, Ctrl+Y adds and locks it again; a broker clicked in the panel's own Top brokers section moves the
+   lock to it */
+{ const ctx = await b.newContext({ viewport:{ width:1440, height:900 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('rf38 ' + e.message));
+  await p.addInitScript(() => { if (sessionStorage.getItem('r38')) return; sessionStorage.setItem('r38', '1'); localStorage.setItem('ml.broker.collapsed', '0'); localStorage.setItem('ml.stats.collapsed', '1');
+    localStorage.setItem('ml.win.acc', JSON.stringify({ x:200, y:150, w:640, h:460 })) });
+  await p.goto(origin + '/terminal-app/'); await booted(p, 3500);
+  const F = R.rf38 = {};
+  const inv = () => p.evaluate(() => { const root = document.querySelector('#invBody').closest('.st-body'), chips = [...root.querySelectorAll('.rp-chip[data-b]')];
+    return { spot:root.classList.contains('inv-spot'), chips:chips.map(c => c.dataset.b), locked:chips.filter(c => c.classList.contains('lock')).map(c => c.dataset.b), lit:chips.filter(c => c.classList.contains('spot-on')).map(c => c.dataset.b) } });
+  await p.evaluate(() => document.querySelector('.st[data-sec="acc"] .st-pop').click()); await p.waitForSelector('.fw[data-win="acc"] [data-b]'); await p.waitForTimeout(500);
+  F.before = await inv();
+  const X = await p.evaluate(have => [...document.querySelectorAll('.fw[data-win="acc"] [data-b]')].map(e => e.dataset.b).find(b => !have.includes(b)) || null, F.before.chips);
+  F.X = X;
+  await p.evaluate(x => document.querySelector(`.fw[data-win="acc"] [data-b="${x}"]`).click(), X); await p.waitForTimeout(500);
+  F.picked = await inv();
+  await p.evaluate(x => document.querySelector(`.fw[data-win="acc"] [data-b="${x}"]`).click(), X); await p.waitForTimeout(400);
+  F.again = await inv();
+  await p.evaluate(() => document.activeElement?.blur?.()); await p.keyboard.press('Control+KeyZ'); await p.waitForTimeout(500);
+  F.undo = await inv();
+  await p.keyboard.press('Control+KeyY'); await p.waitForTimeout(500);
+  F.redo = await inv();
+  await p.screenshot({ path:`${SP}/look11_rf38_window_pick.png` });
+  check('RF38 a broker clicked in the Top brokers window joins Broker inventory as its one locked broker (lock, spotlight, the others faded); a second click keeps it; Ctrl+Z takes it off with the lock as before, Ctrl+Y adds and locks it again',
+    !!X && F.picked.chips.includes(X) && F.picked.locked.join() === X && F.picked.lit.join() === X && F.picked.spot && F.again.locked.join() === X
+      && !F.undo.chips.includes(X) && F.undo.locked.join() === F.before.locked.join() && F.redo.chips.includes(X) && F.redo.locked.join() === X, F);
+  await p.evaluate(() => document.querySelector('.fw[data-win="acc"] [data-act=close]').click()); await p.waitForTimeout(200);
+  const Y = await p.evaluate(x => [...document.querySelectorAll('.st[data-sec="acc"] [data-b]')].map(e => e.dataset.b).find(b => b !== x) || null, X);
+  F.Y = Y;
+  if (Y) { await p.evaluate(y => document.querySelector(`.st[data-sec="acc"] [data-b="${y}"]`).click(), Y); await p.waitForTimeout(500) }
+  F.panel = await inv();
+  check('RF38 a broker clicked in the panel\'s own Top brokers section becomes the one locked broker of Broker inventory', !!Y && F.panel.chips.includes(Y) && F.panel.locked.join() === Y, F.panel);
+  await ctx.close();
+}
+
+/* RF34 (UD487 C, the user 2026-12-19: "mulai dari 2018 saja agar tidak ada blank space merah"): on a copy of the data whose daily
+   prices start 30 broker sessions after the broker data (made up from the export), the Broker inventory window opens on the first
+   session with a close, its note says the older broker sessions are reached by a zoom out or a move left; a zoom out reaches them
+   (the note then names where the close starts); Reset zoom comes back to the first close. On the export (the broker data starting
+   after the prices) it opens on the first broker session, with no such note */
+{ const late = join(SP, 'look-late'); mkdirSync(late, { recursive:true });
+  for (const f of readdirSync(DATA)) copyFileSync(join(DATA, f), join(late, f));
+  const bk = JSON.parse(readFileSync(join(DATA, 'bk_BBRI.json'), 'utf8')).rows, days = [...new Set(bk.map(r => r[0]))].sort(), cut = days[30];
+  const px = JSON.parse(readFileSync(join(DATA, 'px_BBRI.json'), 'utf8')); px.rows = px.rows.filter(r => r[0] >= cut); writeFileSync(join(late, 'px_BBRI.json'), JSON.stringify(px));
+  const S2 = await serve(late, 'BBRI'), F = R.rf34 = { cut };
+  const open = async (o) => { const ctx = await b.newContext({ viewport:{ width:1440, height:900 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('rf34 ' + e.message));
+    await p.addInitScript(() => { if (sessionStorage.getItem('r34')) return; sessionStorage.setItem('r34', '1'); localStorage.setItem('ml.broker.collapsed', '0'); localStorage.removeItem('ml.win.inv') });
+    await p.goto(o + '/terminal-app/'); await booted(p, 3500);
+    await p.evaluate(() => document.querySelector('.st[data-sec="inv"] .st-pop').click()); await p.waitForSelector('.fw[data-win="inv"] .iw-pane > svg', { timeout:15000 }); await p.waitForTimeout(900);
+    return { ctx, p } };
+  const view = p => p.evaluate(() => { const c = document.querySelector('.fw[data-win="inv"] .iw-chart'), v = c.__iw(); return { x0:+v.z[0].x0.toFixed(2), home:v.home, note:document.querySelector('.fw[data-win="inv"] .iw-znote').textContent } });
+  { const { ctx, p } = await open(S2.origin);
+    F.home = await view(p);
+    await p.screenshot({ path:`${SP}/look11_rf34_late_home.png` });
+    const P2 = '.fw[data-win="inv"] .iw-pane[data-p="2"]', sb = await p.locator(P2 + ' > svg').first().boundingBox();
+    await p.mouse.move(sb.x + sb.width * .5, sb.y + sb.height * .4);
+    for (let k = 0; k < 6; k++) { await p.mouse.wheel(0, 400); await p.waitForTimeout(120) }
+    await p.waitForTimeout(900); F.out = await view(p);
+    await p.evaluate(() => document.querySelector('.fw[data-win="inv"] .iw-pane[data-p="1"] > .zrs')?.click()); await p.waitForTimeout(1200);
+    F.reset = await view(p);
+    await ctx.close() }
+  { const { ctx, p } = await open(origin); F.export = await view(p); await ctx.close() }
+  await S2.close();
+  check('RF34 the Broker inventory window opens on the first session with a daily close (30 broker sessions before it), its note says how to reach the older ones; a zoom out reaches them (the note names the close\'s start); Reset zoom returns to the first close; with the broker data starting after the prices it opens on its first session, no such note',
+    F.home.x0 === 30 && F.home.home && /Broker data from .+ before the first close: zoom out or move left/.test(F.home.note) && F.out.x0 < 30 && /The close starts/.test(F.out.note)
+      && F.reset.x0 === 30 && F.export.x0 === 0 && !/Broker data from/.test(F.export.note), F);
+}
+
+/* UD491 B (the user 2026-12-19: "B Terminal punya tombol Statistics kecil sendiri di sisi kiri"): inside EDGE (?in=edge) the
+   Terminal's own Statistics opener sits in the toolbar's left corner over the drawing tools' column: clear of EDGE's reveal band
+   (the left and top 4 px), the drawing tools, the chart's left axis and the symbol pill, its icon in its middle; it opens and
+   closes the panel and shows its state; outside EDGE it is not shown (the Terminal's own folded rail is) */
+for (const [nm, vp] of [['l1366', { width:1366, height:657 }], ['d1440', { width:1440, height:900 }]]) {
+  const ctx = await b.newContext({ viewport:vp }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('ud491 ' + e.message));
+  await p.addInitScript(() => { if (sessionStorage.getItem('u491')) return; sessionStorage.setItem('u491', '1'); localStorage.setItem('ml.stats.collapsed', '1'); localStorage.setItem('ml.broker.collapsed', '1') });
+  await p.goto(origin + '/terminal-app/?in=edge'); await booted(p, 2500);
+  const geo = () => p.evaluate(() => { const box = s => { const r = document.querySelector(s)?.getBoundingClientRect(); return r && r.width ? { l:r.left, t:r.top, r:r.right, b:r.bottom } : null };
+    const ch = document.querySelector('#chart'), cr = ch.getBoundingClientRect(), lw = ch.__smoothNav.chart.priceScale('left').width(), o = document.getElementById('statsOpen');
+    const svg = o.querySelector('svg'); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const sh of svg.querySelectorAll('rect,path')) { const bb = sh.getBBox(), m = sh.getScreenCTM(), h = .75;
+      for (const [px, py] of [[bb.x - h, bb.y - h], [bb.x + bb.width + h, bb.y + bb.height + h]]) { const X = m.a * px + m.c * py + m.e, Y = m.b * px + m.d * py + m.f; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y) } }
+    const ob = o.getBoundingClientRect();
+    return { open:box('#statsOpen'), draw:box('.dr-bar'), axis:{ l:cr.left, t:cr.top, r:cr.left + lw, b:cr.bottom }, pill:box('#symbolPill'), bar:box('header.tvbar'),
+      ink:[+((x0 + x1) / 2 - (ob.left + ob.width / 2)).toFixed(2), +((y0 + y1) / 2 - (ob.top + ob.height / 2)).toFixed(2)],
+      expanded:o.getAttribute('aria-expanded'), active:o.classList.contains('active'), title:o.title, panel:!document.getElementById('workspace').classList.contains('left-collapsed') } });
+  const apart = (a, c) => !a || !c || a.r <= c.l + .5 || c.r <= a.l + .5 || a.b <= c.t + .5 || c.b <= a.t + .5;
+  const U = R['ud491_' + nm] = { shut:await geo() };
+  await p.screenshot({ path:`${SP}/look11_ud491_${nm}.png`, clip:{ x:0, y:0, width:420, height:160 } });
+  await p.click('#statsOpen'); await p.waitForTimeout(500); U.opened = await geo();
+  await p.click('#statsOpen'); await p.waitForTimeout(500); U.closed = await geo();
+  const g = U.shut;
+  check(`UD491 B (${nm}): inside EDGE the Statistics opener stands in the toolbar's left corner, clear of the reveal band (4 px), the drawing tools, the left axis and the symbol pill, its icon in its middle; it opens the panel (pressed, "Close Statistics") and closes it`,
+    !!g.open && g.open.l >= 4 && g.open.t >= 4 && g.open.b <= g.bar.b && apart(g.open, g.draw) && apart(g.open, g.axis) && apart(g.open, g.pill) && Math.abs(g.ink[0]) <= 1 && Math.abs(g.ink[1]) <= 1
+      && g.expanded === 'false' && !g.panel && U.opened.panel && U.opened.expanded === 'true' && U.opened.active && U.opened.title === 'Close Statistics' && !U.closed.panel && U.closed.expanded === 'false' && !U.closed.active, U);
+  await ctx.close();
+}
+{ const ctx = await b.newContext({ viewport:{ width:1366, height:768 } }), p = await ctx.newPage();
+  await p.goto(origin + '/terminal-app/'); await booted(p, 1500);
+  R.ud491_outside = await p.evaluate(() => getComputedStyle(document.getElementById('statsOpen')).display);
+  check('UD491 B: outside EDGE the opener is not shown (the Terminal\'s own folded rail is)', R.ud491_outside === 'none', R.ud491_outside);
+  await ctx.close();
+}
+
+/* UD496 B (the user 2026-12-19: "B naikkan ke 700 - tapi harus ada tombol auto pin supaya gak auto terlipat"): a user who never
+   chose: at 657 px the Flow Timeline starts folded; pinned (its head's pin, pressed, with its tooltip) it opens and stays open after
+   a reload and a resize to 600 px, `ml.flow.collapsed` untouched; the user's own fold still works while pinned and is kept; unpinned
+   it folds by itself again at the next start; at 760 px it starts open */
+{ const F = R.ud496 = {};
+  const st = p => p.evaluate(() => { const b = document.getElementById('flowPin'); return { folded:document.querySelector('.main-col').classList.contains('flow-collapsed'), pressed:b?.getAttribute('aria-pressed'), title:b?.title || '',
+    stored:localStorage.getItem('ml.flow.collapsed'), pin:localStorage.getItem('ml.flow.pin'), h:innerHeight } });
+  { const ctx = await b.newContext({ viewport:{ width:1366, height:657 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('ud496 ' + e.message));
+    await p.addInitScript(() => { if (sessionStorage.getItem('u496')) return; sessionStorage.setItem('u496', '1'); localStorage.removeItem('ml.flow.collapsed'); localStorage.removeItem('ml.flow.pin'); localStorage.setItem('ml.broker.collapsed', '1') });
+    await p.goto(origin + '/terminal-app/?in=edge'); await booted(p, 1500);
+    F.start = await st(p);
+    await p.click('#flowPin'); await p.waitForTimeout(400); F.pinned = await st(p);
+    { const h = await p.locator('#flowHead').boundingBox(); await p.screenshot({ path:`${SP}/look11_ud496_pinned.png`, clip:{ x:0, y:h.y, width:Math.min(720, h.width), height:h.height } }) }
+    await p.reload(); await booted(p, 1500); F.reload = await st(p);
+    await p.setViewportSize({ width:1366, height:600 }); await p.waitForTimeout(700); F.resized = await st(p);
+    await p.click('#flowCollapse'); await p.waitForTimeout(300); await p.reload(); await booted(p, 1500); F.ownFold = await st(p);
+    await p.click('#flowCollapse'); await p.waitForTimeout(300); await p.evaluate(() => localStorage.removeItem('ml.flow.collapsed'));
+    await p.click('#flowPin'); await p.waitForTimeout(200); await p.setViewportSize({ width:1366, height:657 }); await p.reload(); await booted(p, 1500); F.unpinned = await st(p);
+    await ctx.close() }
+  { const ctx = await b.newContext({ viewport:{ width:1366, height:760 } }), p = await ctx.newPage();
+    await p.addInitScript(() => { if (sessionStorage.getItem('u496b')) return; sessionStorage.setItem('u496b', '1'); localStorage.removeItem('ml.flow.collapsed'); localStorage.removeItem('ml.flow.pin') });
+    await p.goto(origin + '/terminal-app/?in=edge'); await booted(p, 1500); F.tall = await st(p); await ctx.close() }
+  check('UD496 B: at 657 px a new user\'s Flow Timeline starts folded; pinned it opens (pressed, its tooltip) and stays open after a reload and a resize to 600 px, its fold choice untouched; the user\'s own fold still works pinned; unpinned it folds by itself again; at 760 px it starts open',
+    F.start.folded && F.start.pressed === 'false' && /^Pin open/.test(F.start.title) && !F.pinned.folded && F.pinned.pressed === 'true' && /^Pinned open/.test(F.pinned.title) && F.pinned.stored === null && F.pinned.pin === '1'
+      && !F.reload.folded && F.reload.pressed === 'true' && !F.resized.folded && F.ownFold.folded && F.ownFold.stored === '1' && F.unpinned.folded && F.unpinned.pin === null && F.unpinned.stored === null && !F.tall.folded, F);
+}
+
+/* M964 (KS-34): Search markets squeezed to its icon: the icon alone, in the box's middle within 1 px both ways (the probe's measure:
+   the drawn shapes' box against the box's), its name and key hint not drawn; wide, its name shows. 1152 px with the right panel
+   open (the probe's finding), and narrower and wider bars */
+for (const [nm, vp, stats] of [['w1152', { width:1152, height:720 }, '1'], ['w1152s', { width:1152, height:720 }, '0'], ['w1280', { width:1280, height:800 }, '0'], ['w1440', { width:1440, height:900 }, '1']]) {
+  const ctx = await b.newContext({ viewport:vp }), p = await ctx.newPage();
+  await p.addInitScript(s => { if (sessionStorage.getItem('m964')) return; sessionStorage.setItem('m964', '1'); localStorage.setItem('ml.broker.collapsed', '0'); localStorage.setItem('ml.stats.collapsed', s) }, stats);
+  await p.goto(origin + '/terminal-app/?in=edge'); await booted(p, 2000);
+  const m = R['m964_' + nm] = await p.evaluate(() => { const s = document.getElementById('symSearch'), r = s.getBoundingClientRect(), svg = s.querySelector('svg'), span = s.querySelector('span');
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const sh of svg.querySelectorAll('circle,path')) { const bb = sh.getBBox(), mm = sh.getScreenCTM(), h = (parseFloat(getComputedStyle(sh).strokeWidth) || 0) / 2;
+      for (const [px, py] of [[bb.x - h, bb.y - h], [bb.x + bb.width + h, bb.y + bb.height + h]]) { const X = mm.a * px + mm.c * py + mm.e, Y = mm.b * px + mm.d * py + mm.f; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y) } }
+    return { w:+r.width.toFixed(1), words:getComputedStyle(span).display !== 'none' && span.getBoundingClientRect().width > 0, dx:+((x0 + x1) / 2 - (r.left + r.width / 2)).toFixed(2), dy:+((y0 + y1) / 2 - (r.top + r.height / 2)).toFixed(2) } });
+  const iconOnly = m.w <= 72.5;
+  check(`M964 (${nm}): Search markets ${iconOnly ? 'squeezed to its icon: the icon alone in the box\'s middle within 1 px' : 'wide: its name shows'} (box ${m.w} px)`,
+    iconOnly ? !m.words && Math.abs(m.dx) <= 1 && Math.abs(m.dy) <= 1 : m.words, m);
+  await ctx.close();
 }
 console.log(JSON.stringify(R)); console.log('errs', errs); console.log(bad.length ? 'FAIL\n' + bad.join('\n') : 'PASS');
 await b.close(); close(); process.exit(bad.length || errs.length ? 1 : 0);

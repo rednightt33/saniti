@@ -170,6 +170,15 @@ export function rightRoom(N: number, badgeW: number, plotW: number): number {
   const fr = Math.min(0.3, (Math.max(40, badgeW) + 20) / Math.max(200, plotW));
   return Math.max(Math.round(N * 0.04), Math.ceil(N * fr / (1 - fr)));
 }
+/** EXEC-REFINE-17DEC RF34 (UD487 C, the user 2026-12-19: "mulai dari 2018 saja agar tidak ada blank space merah spt terlampir"):
+    the window's default view (and Reset zoom) starts at the first broker session that has a daily close (`first`, from
+    sessionPrices), so no price pane is drawn empty before the prices begin; with no close at all (first < 0) or the close
+    there from the first session, the whole range. The older sessions stay reachable: a zoom out or a move left reaches 0.
+    Its end and the room after the last session as before (rightRoom over the sessions it shows). [x0, x1] */
+export function homeSpan(N: number, first: number, badgeW: number, plotW: number): [number, number] {
+  const x0 = first > 0 && first < N ? first : 0;
+  return [x0, Math.max(N - 1, x0 + 1) + rightRoom(N - x0, badgeW, plotW)];
+}
 /** the view after a pick (mockup v13): it starts exactly at the pick's first session, with a little room after its last */
 export const pickView = (p0: number, p1: number): [number, number] => { const m = Math.max(2, Math.round((p1 - p0 + 1) * 0.04)); return [p0, p1 + m] };
 /** the line-end badges that fit the pane's height (C10: a label that fits nowhere is left out and counted): all of them,

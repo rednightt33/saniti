@@ -19,6 +19,7 @@
    The modal boxes stay modal: a name or a confirmation (ui/dialogs.ts, app/layouts.ts), the ticker search (app/search.ts) and
    the Indicators menu (app/indMenu.ts) ask one thing that the page waits for. */
 import { draggable } from '../app/draggable';
+import { isAside, markFloating } from './aside';
 
 export interface FloatOpts {
   /** a press outside the dialog: true when it only closed something of the dialog's own (an open colour box), so the
@@ -46,13 +47,15 @@ export function isOutside(host: HTMLElement, t: Element | null): boolean {
     dialog's close calls it) */
 export function floatDialog(host: HTMLElement, o: FloatOpts = {}): () => void {
   host.classList.add('idlg-float');
+  markFloating(host, '.idlg');            // RF35 (ui/aside.ts): its dialog over the chart steps aside for a pick on the chart
   const dlg = host.querySelector('.idlg') as HTMLElement | null;
   dlg?.removeAttribute('aria-modal');
   draggable(dlg, host.querySelector('.idlg-head'), 'all');
   let down: { id: number; x: number; y: number; t: Element | null } | null = null, swallow = false;
   const onDown = (e: PointerEvent) => {
     down = null; swallow = false;
-    if (host.hidden || e.button !== 0 || !isOutside(host, e.target as Element)) return;
+    // RF35: stepped aside for a pick on the chart, a press on the chart is the pick's (the dialog neither applies nor closes)
+    if (host.hidden || isAside(host) || e.button !== 0 || !isOutside(host, e.target as Element)) return;
     down = { id:e.pointerId, x:e.clientX, y:e.clientY, t:e.target as Element };
     swallow = !!o.press?.(e);
   };

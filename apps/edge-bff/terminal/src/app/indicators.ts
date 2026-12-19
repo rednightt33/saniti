@@ -16,6 +16,7 @@ import { DEFAULTS, DRAWINGS, F, isN } from '../calc/indicators';
 import { initFlowIndicators } from './flowIndicators';
 import type { Ctx } from './context';
 import { floatDialog } from '../ui/floatDialog';
+import { isAside, markFloating } from '../ui/aside';
 import * as spec from '../data/specFormat';
 import { $, nfCompact, rupiah, store, visibleBars } from './context';
 import { keyedMarkers } from '../data/chartTime';
@@ -1331,6 +1332,7 @@ export function initIndicators(ctx: Ctx) {
     let el = inst.box;
     if(!el) {
       el = inst.box = document.createElement('div'); el.className = 'ind-box'; el.dataset.def = inst.def.id; document.body.appendChild(el);   // over the page (placeBox)
+      markFloating(el);                                   // RF35 (ui/aside.ts): over the chart, a pick on the chart steps it aside
       inst.boxBody = document.createElement('div'); inst.boxBody.className = 'ind-box-c'; el.appendChild(inst.boxBody);
       for(const k of ['l', 'r', 'b', 'c']) { const h = document.createElement('span'); h.className = `ind-box-rz rz-${k}`; h.dataset.rz = k; h.setAttribute('aria-hidden', 'true'); el.appendChild(h) }
       el.addEventListener('click', (e: any) => {
@@ -2165,19 +2167,16 @@ export function initIndicators(ctx: Ctx) {
       if(f.kind === 'brokers' && f.typed) { const w = document.createElement('div'); w.className = 'idlg-row idlg-brk'; const lab = document.createElement('span'); lab.textContent = f.label; if(f.hint) lab.title = f.hint;
         const host = typedHost(f, store_, recomputes); host.classList.add('idlg-brk-list'); w.append(lab, host); return w }
       if(f.kind === 'brokers') return row(f.label, brokersPicker(f, store_, recomputes), f.hint);
-      /* a date: empty = the first visible candle; "On chart" picks it with the range tool (the dialog steps aside) */
+      /* a date: empty = the first visible candle; "On chart" picks it with the range tool. RF35: the dialog steps aside and
+         comes back by the picker's own rule (ui/aside.ts), as every surface over the chart does; the focus goes to the date
+         field after a pick, back to "On chart" after Esc or Cancel (the picker's) */
       if(f.kind === 'date') {
         const box = document.createElement('span'); box.className = 'idlg-ctl';
         const inp: any = document.createElement('input'); inp.type = 'date'; inp.className = 'idlg-in'; inp.value = store_[f.key] === 'view' ? '' : store_[f.key];
         inp.title = 'Empty: the first visible candle'; inp.setAttribute('aria-label', f.label);
         inp.onchange = () => { store_[f.key] = inp.value || 'view'; live(recomputes) };
         const pick = document.createElement('button'); pick.type = 'button'; pick.className = 'idlg-btn'; pick.textContent = 'On chart';
-        pick.onclick = () => {
-          back.hidden = true;
-          const back_ = (sel: string) => { back.hidden = false; (body.querySelector(sel) as any)?.focus() };
-          ctx.selectRangeOnChart(from => { store_[f.key] = from; live(recomputes); paint(); back_(`input[aria-label="${f.label}"]`) },
-            () => back_(`input[aria-label="${f.label}"] + .idlg-btn`));
-        };
+        pick.onclick = () => ctx.selectRangeOnChart(from => { store_[f.key] = from; live(recomputes); paint(); (body.querySelector(`input[aria-label="${f.label}"]`) as any)?.focus() });
         box.append(inp, pick);
         return row(f.label, box, f.hint);
       }
@@ -2279,7 +2278,7 @@ export function initIndicators(ctx: Ctx) {
       inst.row.classList.add('hov'); gear?.focus({ focusVisible:false } as any); if(!had) inst.row.classList.remove('hov');
     };
     const onKey = (e: any) => {
-      if(back.hidden) return;                                            // stepped aside for a pick on the chart: its keys are the chart's
+      if(back.hidden || isAside(back)) return;                           // closed, or stepped aside for a pick on the chart (RF35): its keys are the chart's
       if(e.key === 'Escape' && cbox.open) { e.stopPropagation(); e.preventDefault(); cbox.escape(); return }
       if(document.querySelector('.cs-pop:not([hidden]), .idlg .fl-pop:not([hidden]), .idlg .btp-pop')) return;      // a dropdown list is open (box A's too, EXEC-FL-UPDATE): it handles Esc itself
       if(e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(false) }

@@ -40,6 +40,19 @@ export function lockToggle(key: string, add: boolean) {
   else { const only = LOCK.size === 1 && LOCK.has(key); LOCK.clear(); if (!only) LOCK.add(key) }
   tell();
 }
+/** EXEC-REFINE-17DEC RF38 (the user 2026-12-19: "ketika broker di klik, maka akan menambah broker inventory ... dan menghilightnya
+    di panel kanan broker inventory"): a broker picked anywhere (Top brokers, Broker summary, a legend box, Inst vs Retail, the
+    windows) becomes the one locked key; picked again it stays locked (a pick never releases, unlike a click on a chip) */
+export function lockOnly(key: string) {
+  if (LOCK.size === 1 && LOCK.has(key)) return;
+  LOCK.clear(); LOCK.add(key); tell();
+}
+/** the lock set to exactly `keys` (the undo of a pick gives back the lock it replaced) */
+export function lockSet(keys: Iterable<string>) {
+  const next = new Set(keys);
+  if (next.size === LOCK.size && [...next].every(k => LOCK.has(k))) return;
+  LOCK.clear(); next.forEach(k => LOCK.add(k)); tell();
+}
 /** every lock released; false when there was none */
 export function lockClear(): boolean { if (!LOCK.size) return false; LOCK.clear(); tell(); return true }
 /** keys taken off a list let go of their lock (a line removed) */
