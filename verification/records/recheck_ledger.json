@@ -42963,6 +42963,216 @@
    "step8_key": null
   },
   {
+   "key": "feature/alert-layouts-l1",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: dialog",
+   "run": "",
+   "finding_id": "UD464",
+   "title": "An indicator alert follows its indicator's later settings (iid, src)",
+   "finding": "UD464 nomor 5 (the user 2026-12-19: \"alert should stick to value\"), EXEC-ALERT-LAYOUTS L1: a condition names the chart's indicator each source was read from (src: at, iid, layout_id?); a change of that indicator's settings on a page of its layout sends its alerts (every ticker) the new settings, the default name and message with the new title; a copy of the layout or another tab never sends its own back; removing the indicator asks, naming the tickers, and deletes its alerts; deleting the layout counts and deletes them; an alert made before keeps its parameters; edge-bff checks src and never sends it to the worker.",
+   "errors": [],
+   "fix_commits": [
+    "4efefa6c"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "By its author only: vitest alertFollow.test.ts 7 and the Terminal 1,998; edge-bff test_alerts.py L1 and 173 alert, layout and storage tests; layouts_check.mjs L1 steps (5 PASS)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta: put an SMA and an RSI on the chart, make an alert from each legend menu, change their settings (the alerts and their default names follow; one renamed by hand keeps its name), copy the layout and change the copy's RSI (the original layout's alert stays), remove the SMA (asked with the ticker, its alert deleted), delete a layout with an indicator alert (counted and deleted); the worker reads the followed alert anew.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-ALERT-LAYOUTS gelombang 2; apps/edge-bff/alerts/CONTRACT.md 2.1",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/alert-layouts-l4",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: halaman, panel, Screener/Backtest",
+   "run": "",
+   "finding_id": "L4",
+   "title": "A click on an alert in the Terminal's Alerts panel shows its line",
+   "finding": "EXEC-ALERT-LAYOUTS L4 (the user 2026-12-19: \"ketika di klik maka akan auto hover/ mengarahkan langsung ke respective alert linenya\"; plan answer \"ya\"): a drawing alert's row moves the chart to the line's start with the newest bars at the right edge, chooses the line and marks its alarm mark; a line of another layout is named with an Open layout button; an indicator alert marks its legend row; another ticker's alert is shown once the Terminal opened on its ticker; a price alert shows nothing.",
+   "errors": [],
+   "fix_commits": [
+    "4efefa6c"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "By its author only: layouts_check.mjs L4 steps (5 PASS, the mark's middle on the line's pixels); rail_check.mjs all PASS",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta at 1440 and 1152 px: click each kind of alert row (a line far in the past or future, a line of another layout then Open layout, an indicator alert with the names hidden, another ticker's alert) and read where the chart goes, what is chosen and marked, that no blank space opens beside the bars, and that the price scale shows the line.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-ALERT-LAYOUTS gelombang 2; verification/terminal_api/alerts/layouts_check.mjs",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1000",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: CI",
+   "run": "",
+   "finding_id": "M1000",
+   "title": "The alerts browser check's Alt+A step red since the M995 fix",
+   "finding": "ERRORS M1000 symptom: rail_check.mjs \"UD349 A: Alt+A with the line chosen opens the alert on that line\" fails: the dialog has no condition fields (also on main fd772493).",
+   "errors": [
+    "M1000"
+   ],
+   "fix_commits": [
+    "4efefa6c"
+   ],
+   "fix_note": "ERRORS M1000: the step reads the edit dialog of the line's alert; a new step reads the menu's Edit alert on",
+   "runs_on": "beta",
+   "author_test": "By its author only: rail_check.mjs all PASS",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run rail_check.mjs on the build; look for other browser checks of the Terminal's alert actions that M995 changed.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1000",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1002",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: halaman, panel, Screener/Backtest",
+   "run": "",
+   "finding_id": "M1002",
+   "title": "The Terminal's Alerts panel stale after the page's own alert changes",
+   "finding": "ERRORS M1002 symptom: an alert made from the dialog, one following its indicator, and those deleted with an indicator stayed as they were in the right panel until its once-a-minute read.",
+   "errors": [
+    "M1002"
+   ],
+   "fix_commits": [
+    "4efefa6c"
+   ],
+   "fix_note": "ERRORS M1002: the panel reads again 300 ms after ctx.alerts.onChange",
+   "runs_on": "beta",
+   "author_test": "By its author only: layouts_check.mjs (the new alert's row clicked right after it was made)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Make, edit, follow and delete alerts with the Alerts panel open and read that the list changes at once; look for other views of the alerts on the page.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1002",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1003",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: halaman, panel, Screener/Backtest",
+   "run": "",
+   "finding_id": "M1003",
+   "title": "A drawing's alarm mark left at the old height after the price scale settled",
+   "finding": "ERRORS M1003 symptom: after the chart moved, a line's alarm mark could stay at the height of the price scale before the move, away from its line.",
+   "errors": [
+    "M1003"
+   ],
+   "fix_commits": [
+    "4efefa6c"
+   ],
+   "fix_note": "ERRORS M1003: the marks placed once more 350 ms after the last time-range change",
+   "runs_on": "beta",
+   "author_test": "By its author only: layouts_check.mjs (the mark's middle on the line's pixels after the move)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Scroll and glide the chart with line alerts on the price chart and on a pane; read that each mark sits on its line after the move ends.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1003",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1004",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: halaman, panel, Screener/Backtest",
+   "run": "",
+   "finding_id": "M1004",
+   "title": "The Alerts page's Mark all read read as plain text",
+   "finding": "ERRORS M1004 symptom (found by the user): in the Log tab's filter row, Mark all read had no border or fill beside Export CSV drawn as a button, so it looked like a label.",
+   "errors": [
+    "M1004"
+   ],
+   "fix_commits": [
+    "413070e4"
+   ],
+   "fix_note": "ERRORS M1004: btn sm with its check icon, as Export CSV",
+   "runs_on": "beta",
+   "author_test": "By its author only: test_alerts_page.py (Chromium: border and background as Export CSV's, the icon)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open the Alerts page's Log at 1440, 1152, 390 and 360 px, light and dark: Mark all read reads as a button beside Export CSV, off when nothing is unread; look for other quiet buttons in rows of bordered ones.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1004",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/alert-log-row-read",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: halaman, panel, Screener/Backtest",
+   "run": "",
+   "finding_id": "log-row-read",
+   "title": "A click on an unread firing in the Log marks it read",
+   "finding": "The user 2026-12-19 (\"opsi juga untuk klik row alert ya maka otomatis akan mark alert as read\"): on the Alerts page's Log and the Terminal panel's Log, a click (or Enter) on an unread firing marks that firing read (POST /log/read {ids}); its dot and the N new count follow at once; a failure puts it back and says so; the Alerts tab's rows still open the chart.",
+   "errors": [],
+   "fix_commits": [
+    "413070e4"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "By its author only: test_alerts_page.py (the clicked firing only read in the database, then Mark all read); layouts_check.mjs (the panel's Log)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta with two unread firings: click one in the Alerts page's Log and one in the Terminal panel's Log; read the dot, the N new count, the rail's red dot and the shell's Alerts tab mark, and the other page after a reload; keyboard Enter on a row; a failure (offline) puts the row back.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-ALERT-LAYOUTS gelombang 2 (tambahan user)",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1005",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: CI",
+   "run": "",
+   "finding_id": "M1005",
+   "title": "CI red on main since fd772493: SCREENER_ONBOARDING.md's pointers into main.py moved by RF41",
+   "finding": "ERRORS M1005 symptom: run 50494007939, job screener-worker: onboarding_pointers.test.ts: SCREENER_ONBOARDING.md:688 main.py:1071 screeners.routes (on 1072) and :730 main.py:854-920 page_app (on 855).",
+   "errors": [
+    "M1005"
+   ],
+   "fix_commits": [
+    "9e69bc4a"
+   ],
+   "fix_note": "ERRORS M1005: the pointers read 1072 and 855-921",
+   "runs_on": "not_code",
+   "author_test": "By its author only: onboarding_pointers.test.ts 2 of 2",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run apps/screener-worker/tests/onboarding_pointers.test.ts on main; look for other line pointers into apps/edge-bff/app/main.py in the documents.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1005; CI run 50494007939",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "errors/M998",
    "execution": "EXEC-REFINE-17DEC",
    "area": "Label sumbu harga utuh dan jarak di bawah toolbar",
@@ -43062,33 +43272,6 @@
    "recheck_action": "Switch the beta to the dark theme and open every page (Overview, Watchlist, Radar, Sector, Screener, Backtest, Broker P&L, Leaderboard, Corporate Actions, Alerts, Pattern Scan, Monitor, Admin): cards, KPI tiles and tables stand out from the page, lines visible, texts and the sector colours readable on rows (hover, selected); the light theme unchanged; the Terminal unchanged.",
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M999; EXEC.md RF42",
-   "from": "fix",
-   "step8_fate": null,
-   "step8_key": null
-  },
-  {
-   "key": "errors/M1000",
-   "execution": "EXEC-REFINE-17DEC",
-   "area": "Refine: CI",
-   "run": "",
-   "finding_id": "M1000",
-   "title": "CI red on main fd772493: SCREENER_ONBOARDING.md's line pointers into edge-bff main.py moved by RF41's route",
-   "finding": "ERRORS M1000 symptom: run 50484842979, job screener-worker: onboarding_pointers.test.ts: SCREENER_ONBOARDING.md:688 apps/edge-bff/app/main.py:1071 (screeners.routes is on line 1072) and :730 main.py:854-920 (page_app is on line 855).",
-   "errors": [
-    "M1000"
-   ],
-   "fix_commits": [
-    "80f3a259a"
-   ],
-   "fix_note": "ERRORS M1000: the pointers read main.py:1072 and main.py:855-921",
-   "runs_on": "not_code",
-   "author_test": "By its author only: onboarding_pointers.test.ts 2 of 2",
-   "status": "waiting",
-   "open_row": "",
-   "recheck": [],
-   "recheck_action": "Run apps/screener-worker/tests/onboarding_pointers.test.ts on main; look for other documents that cite apps/edge-bff/app/main.py by line whose lines moved with 5b756a16c.",
-   "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1000; CI run 50484842979",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null

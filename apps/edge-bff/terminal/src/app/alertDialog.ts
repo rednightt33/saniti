@@ -5,7 +5,7 @@
    the Terminal's own dropdown (ui/select.ts). Esc closes it and the focus goes back to what opened it. */
 import { alertsApi } from '../data/alertsApi';
 import type { Alert, AlertBody, AlertTimeframe, Condition, Notify, Schedule, Trigger } from '../data/alertsApi';
-import { LINE_GROUPS, OUTPUT_GROUPS, PLACEHOLDERS, PLACEHOLDER_WORDS, CHANNEL_OPS, MOVE_OPS, GAP_OPS, GAP_UNITS, GAP_N, defaultMessage, drawingCondition, drawingOps, gapBars, gapLineLabel, lineCondition, lineName, lineOps, messageOf, messageParts, messageWords, preferred, signalCondition, valueWords } from './alertModel';
+import { LINE_GROUPS, OUTPUT_GROUPS, PLACEHOLDERS, PLACEHOLDER_WORDS, CHANNEL_OPS, MOVE_OPS, GAP_OPS, GAP_UNITS, GAP_N, defaultMessage, drawingCondition, drawingOps, gapBars, gapLineLabel, lineCondition, lineName, lineOps, messageOf, messageParts, messageWords, preferred, signalCondition, valueWords, withSrc } from './alertModel';
 import type { GapUnit, LineOp, MessagePart, OutputKind, Placeholder, Source, Target } from './alertModel';
 import { say } from '../ui/dialogs';
 import { floatDialog } from '../ui/floatDialog';
@@ -20,6 +20,8 @@ export interface AlertSourceOption {
   /* ERRORS M844: the dialog chooses the indicator (group, 'price' for the price fields), then its output (outLabel);
      pid: the pane an indicator is drawn in (null on the price chart) */
   group?: string; groupLabel?: string; outLabel?: string; pid?: string | null;
+  /** EXEC-ALERT-LAYOUTS L1: the chart's indicator the option is an output of (its iid), so the alert follows its settings */
+  iid?: string | null;
 }
 /** A drawing an alert reads (its set: chart, flow or pane_<pid>); subjects: the options its condition can read (ERRORS M845:
     a pane's lines for a drawing on that pane), every value option when not given */
@@ -35,6 +37,8 @@ export interface AlertDialogOpen {
   edit?: Alert; notify?: Partial<Notify>; onSaved?: (a: Alert) => void;
   priceNow?: number | null;              // the newest close: a price condition's value opens on it
   schedule?: Schedule;                   // the account's notification schedule, a new alert's own unless changed (UD343)
+  /** L1: the layout the chart's indicators are in (null: none open); a condition's source names its indicator there */
+  layoutId?: string | null;
 }
 
 /** RF36: a drawing condition's reference names the layout its drawing is in (apps/edge-bff/app/alerts.py checked_condition) */
@@ -623,7 +627,9 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     const built = conds.map(conditionOf), missing = built.find(b => b.missing);
     if (missing) { err.textContent = `${missing.missing[0].toUpperCase()}${missing.missing.slice(1)}.`; err.hidden = false; return }
     if (expiry === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(expDate)) { err.textContent = 'Choose the expiry date.'; err.hidden = false; return }
-    const body: AlertBody = { name: (name || autoName() || 'Alert').slice(0, 120), message, ticker: o.ticker, timeframe: tf, conditions: built.map(b => b.cond!),
+    /* EXEC-ALERT-LAYOUTS L1: each condition names the chart's indicator each of its sources is read from (the options it chose) */
+    const used = (c: CondState) => [c.src, c.target, c.upper, c.lower].map(id => byId.get(id)).filter((x): x is AlertSourceOption => !!x).map(x => ({ source: x.source, iid: x.iid }));
+    const body: AlertBody = { name: (name || autoName() || 'Alert').slice(0, 120), message, ticker: o.ticker, timeframe: tf, conditions: built.map((b, k) => withSrc(b.cond!, used(conds[k]), o.layoutId)),
       trigger, expires_at: expiryOf(expiry, expDate), notify };
     ok.disabled = true;
     if (notify.browser && typeof Notification !== 'undefined' && Notification.permission === 'default') { try { await Notification.requestPermission() } catch { /* the browser refused to ask */ } }

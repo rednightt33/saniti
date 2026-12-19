@@ -59,8 +59,19 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
   | a state that lasts | window `streak` N on state `gt` 0.5 ("Holds for N bars"); "Starts" = the signal case |
   | a category changes | transform `category_change` / `in_categories` (From … To …) |
 
-  An indicator in a `test` keeps the parameters it was made with (7B); the chart changing them later does not change
-  the alert.
+  An indicator in a condition follows the indicator's settings on the chart (UD464 nomor 5, the user 2026-12-19: "alert should
+  stick to value"; replacing 7A/7B; EXEC-ALERT-LAYOUTS L1). A condition names the chart's indicator each of its sources was
+  read from: `src: [{at, iid, layout_id?}]`, `at` the source's place in the condition ("test.signal.lhs", "subject"), `iid`
+  the indicator's id on the chart (16 lowercase hexadecimal digits, kept with its settings in `ml.ind.v1`; a pane
+  indicator's is its pane's id), `layout_id` the layout it is in (absent: the chart without a layout). It is edge-bff's
+  alone: edge-bff checks it (each place an indicator or Flow source of the condition, each once, at most 8), keeps it
+  through the worker's normalization and leaves it out of the worker's check and feed. When that indicator's settings
+  change on a page of that layout, the Terminal sends the alert the new settings (PATCH conditions: the settings the source
+  holds, each the indicator's now; the default name and message with the new title), on every ticker; the worker reads
+  the alert anew. A copy of the layout, or another tab, never sends its own settings back on an unrelated save (only an
+  indicator whose settings changed on that page is followed). Removing the indicator asks first and deletes its alerts;
+  deleting the layout counts and deletes them with its drawings' (LAYOUT_ALERTS). An alert made before L1 (no `src`) keeps
+  the parameters it was made with.
 
   The worker checks a test with the grammar's binding (every reference resolved, its parameters completed and capped, the
   sides' units comparable, the channel's and the cross's own rules), not with the Screener's catalog of offered forms, and

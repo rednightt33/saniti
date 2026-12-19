@@ -159,8 +159,10 @@ def copy(c, owner, source, target):
         WHERE jsonb_array_length(s.drawings) > 0''', args).rowcount
 
 
+# EXEC-ALERT-LAYOUTS L1: an alert also reads the layout when a condition names one of its indicators (src[].layout_id)
 READING_LAYOUT = '''EXISTS (SELECT 1 FROM jsonb_array_elements(a.conditions) x
-    WHERE x->>'kind' = 'drawing' AND x->'drawing'->>'layout_id' = %(l)s)'''
+    WHERE (x->>'kind' = 'drawing' AND x->'drawing'->>'layout_id' = %(l)s)
+       OR (jsonb_typeof(x->'src') = 'array' AND EXISTS (SELECT 1 FROM jsonb_array_elements(x->'src') r WHERE r->>'layout_id' = %(l)s)))'''
 
 
 def alerts_reading(c, owner, layout_id):

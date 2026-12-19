@@ -273,6 +273,9 @@ export function initLayouts(ctx: Ctx) {
     store.set(ACTIVE_KEY, JSON.stringify(a)); store.set(BASE_KEY, canonical(state)); store.set(REBASE_KEY, '1');
     location.reload();
   };
+  /* EXEC-ALERT-LAYOUTS L4: the Alerts panel names the layout an alert's line is in and opens it (app/alerts.ts focus) */
+  ctx.layoutNameOf = async (id: string) => { if (!list.length) await fetchList(); return list.find(l => l.layout_id === id)?.name ?? null };
+  ctx.openLayout = (id: string) => openLayout(id);
   const openLayout = async (id: string) => {
     if (active && id === active.id && !dirty()) { closeMenu(true); return }
     await flush(); if (!(await okToLeave())) return;
@@ -489,7 +492,7 @@ export function initLayouts(ctx: Ctx) {
             if (!(er instanceof LayoutApiError && er.code === 'LAYOUT_ALERTS') || armedAlerts) throw er;
             armedAlerts = Math.max(1, Number(er.details?.alerts) || 1);
             const l = list.find(x => x.layout_id === id);
-            say(`The drawings of “${l?.name ?? 'this layout'}” are used in ${alertWords(armedAlerts)}: deleting the layout deletes ${armedAlerts === 1 ? 'it' : 'them'} too. Click Delete again to delete both.`);
+            say(`The drawings or indicators of “${l?.name ?? 'this layout'}” are used in ${alertWords(armedAlerts)}: deleting the layout deletes ${armedAlerts === 1 ? 'it' : 'them'} too. Click Delete again to delete both.`);
             draw(`[data-del="${id}"]`); return;
           }
           list = list.filter(l => l.layout_id !== id); armed = ''; armedAlerts = 0;

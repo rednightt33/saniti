@@ -9986,6 +9986,89 @@ in its staleness check.
   the end of the work; tested by its author only.
 - **Lesson:** a targeted test run of a shared file includes the checks of the documents that cite it by line.
 
+### M1000 — The alerts browser check's step "Alt+A on the chosen line opens its alert" red since the M995 fix: the check not updated, nor run with the fix (found 2026-12-19 by the main agent running `rail_check.mjs` for EXEC-ALERT-LAYOUTS gelombang 2; fixed in `4efefa6c` (EXEC-ALERT-LAYOUTS gelombang 2), on the beta since `2649005c` (2026-12-19, edge-bff `4c990f36`); tested by its author only)
+
+- **Symptom:** `verification/terminal_api/alerts/rail_check.mjs` "UD349 A: Alt+A with the line chosen opens the alert on that
+  line" fails: the dialog has no condition fields; the same on `main` `fd772493` without this work's change.
+- **Root cause (verified in the code and the run):** `9d359818` (M995, gelombang 1) made Alt+A on a chosen drawing that has an
+  alert open that alert to edit; the check's line already has the alert it made a step before, so the edit dialog opens
+  (its condition shown as words, not fields), which the check read as the create dialog. Gelombang 1 ran the Terminal's
+  vitest and typecheck, not this browser check (it is not in CI: it needs the build and Chromium).
+- **General class:** a behaviour change whose browser check, outside CI, is not run with it (KS-29, KS-24).
+- **Solution:** the step reads the edit dialog of the line's alert ("Edit alert on", the condition in words names the line's
+  alert) and a new step reads the menu's "Edit alert on trend line…" (M995); gelombang 2 runs the check (`rail_check.mjs`
+  all PASS) with its own (`layouts_check.mjs`).
+- **Status:** fixed in `4efefa6c`, on the beta since `2649005c` (2026-12-19, edge-bff `4c990f36`); tested by its author only.
+- **Lesson:** a change of what a Terminal action opens runs the browser checks of that action, not only the unit tests.
+
+### M1001 — The Terminal look check stops at the Indicators window on `main` `fd772493`, the public build too (found 2026-12-19 by the main agent running `look_check11.mjs` for EXEC-ALERT-LAYOUTS gelombang 2; open; not caused by this work)
+
+- **Symptom:** `node verification/terminal_api/terminal_look/look_check11.mjs` times out at its first step waiting for
+  `#indMenu:not([hidden])` (line 172), on the build of this work and on the build of `main` `fd772493` without it.
+- **Root cause (SUSPECTED, not verified):** a change of the Terminal's toolbar or the stand-in since the last passing run
+  (look checks of round r2, 2026-12-18); a probe with the check's settings (FL03, the right panel open) opens `#indMenu` on
+  the same build, so the difference is in the check's own stand-in data or steps. M708 (the lab build) is the older form.
+  Check that confirms it: run the check on the commits between `f0b38993` and `fd772493` and find the first that fails.
+- **General class:** a look check left red by a change it was not run with (KS-29).
+- **Solution:** none yet; owner: the session that changes the Terminal's look next (EXEC-REFINE-17DEC), trigger: its next look
+  change. Gelombang 2's own look is measured by `layouts_check.mjs` and `rail_check.mjs`.
+- **Status:** open (EXEC-ALERT-LAYOUTS, "Temuan di luar lingkup").
+- **Lesson:** a look check is run on every Terminal look change, and its red is fixed or reported then.
+
+### M1002 — The Terminal's Alerts panel showed an alert made, changed or deleted on the same page only at its next minute's read (found 2026-12-19 by the main agent building EXEC-ALERT-LAYOUTS L1; fixed in `4efefa6c` (EXEC-ALERT-LAYOUTS gelombang 2), on the beta since `2649005c` (2026-12-19, edge-bff `4c990f36`); tested by its author only)
+
+- **Symptom:** an alert made from the alert dialog, an alert following its indicator's new settings (L1, a new name), and the
+  alerts deleted with an indicator stayed as they were in the right panel's list until its once-a-minute read.
+- **Root cause (verified in the code):** the panel (`terminal/src/app/rail.ts`) reads the alerts on its own (opening, the minute's
+  poll, a firing pushed by EDGE) and did not follow the Terminal's alert list (`alerts.ts` `onChange`, after every save).
+- **General class:** two lists of the same data on one page, one not told of the other's changes (KS-24).
+- **Solution:** the panel reads again 300 ms after the Terminal's alert list changes (`ctx.alerts.onChange`).
+- **Status:** fixed in `4efefa6c`, on the beta since `2649005c` (2026-12-19, edge-bff `4c990f36`); tested by its author only (`layouts_check.mjs`).
+- **Lesson:** a second view of a list subscribes to the first's changes.
+
+### M1003 — A drawing's alarm mark left at the old height after the price scale settled (found 2026-12-19 by the main agent building EXEC-ALERT-LAYOUTS L4; fixed in `4efefa6c` (EXEC-ALERT-LAYOUTS gelombang 2), on the beta since `2649005c` (2026-12-19, edge-bff `4c990f36`); tested by its author only)
+
+- **Symptom:** after the chart moved (a glide, a scroll that changes the price range), a line's alarm mark could stay at the
+  height of the price scale before the move, away from its line, until the next move.
+- **Root cause (verified in the run, `layouts_check.mjs` picture):** the marks are placed on each change of the visible time
+  range (`drawings.ts` `paintMarks`), but the price scale's autoscale (and smoothNav's glide) settles after the last such
+  change, and no event says so.
+- **General class:** a position computed from a scale that changes after the event it listens to (KS-05).
+- **Solution:** the marks are placed once more 350 ms after the last time-range change, and after a line is shown from the
+  Alerts panel.
+- **Status:** fixed in `4efefa6c`, on the beta since `2649005c` (2026-12-19, edge-bff `4c990f36`); tested by its author only (`layouts_check.mjs`: the mark's
+  middle on the line's pixels).
+- **Lesson:** an overlay on a chart is placed again once the chart's scales settle.
+
+### M1004 — The Alerts page's "Mark all read" read as plain text, not a button (found 2026-12-19 by the user, a picture of the Log tab's "1 new": "tulisan mark all read shud be somehow highlight that its a button"; fixed in `413070e4`, on the beta since `2649005c` (2026-12-19, edge-bff `4c990f36`); tested by its author only)
+
+- **Symptom:** in the Log tab's filter row, "Mark all read" had no border or fill, beside "Export CSV" drawn as a button, so it
+  looked like a label; the user asked how to clear "1 new" and did not see it as the way.
+- **Root cause (verified in the code):** `apps/edge-bff/alerts/src/app.ts` drew it as `btn sm ghost` (the design system's text
+  button, for a quiet action in a toolbar), while the row's other action took the bordered `btn sm`.
+- **General class:** an action drawn in a style of its own beside the shared one, so it reads as something else (KS-07).
+- **Solution:** `btn sm` with its check icon, as Export CSV (the same border and fill, measured in `test_alerts_page.py`); the
+  Terminal panel's own (already bordered) takes the icon too. With it, the user's request of the same day: a click on an
+  unread firing marks it read (both pages).
+- **Status:** fixed in `413070e4`, on the beta since `2649005c` (2026-12-19, edge-bff `4c990f36`); tested by its author only.
+- **Lesson:** an action in a row of actions takes the row's button style; a quiet style is chosen only where no other action stands.
+
+### M1005 — CI red on `main` since `fd772493` (Backtest look-ahead gate, screener-worker job): two line pointers of SCREENER_ONBOARDING.md into `apps/edge-bff/app/main.py` moved one line by RF41 (found 2026-12-19 in the CI read at the end of the gelombang 2 deploy, run `50494007939`; fixed in `9e69bc4a` in `main`, a document only, from which no service deploys; tested by its author only)
+
+- **Number:** the same fix was also made on the session branch `claude/peaceful-allen-ntlwnr` (`80f3a259a`, whose commit and records named it M1000 before the merge of `main` `b2799165`, where this entry and another session's M1000 stood); merged, the document reads the same, and only this entry stays.
+- **Symptom:** `apps/screener-worker/tests/onboarding_pointers.test.ts`: `SCREENER_ONBOARDING.md:688` `main.py:1071` `screeners.routes`
+  (on line 1072) and `:730` `main.py:854-920` `page_app` (on line 855). The same job of `fd772493`'s own run (another
+  session's merge, deployed to the beta at 12:01 UTC) was red before this work's pushes.
+- **Root cause (verified in the diff):** `5b756a16` (EXEC-REFINE-17DEC RF41, the dark logo served) added one line above both
+  places in `main.py`; its targeted tests left out the pointer check, as in M997.
+- **General class:** a document that cites a file by line, kept by a check in another service's suite that the targeted tests
+  of a change to that file do not include (KS-30, KS-29); the second time in a day (M997), across two sessions.
+- **Solution:** the two pointers read 1072 and 855-921; the check passes (2 of 2). For the class (proposed, not built, asked
+  in the report): the check names the line where each symbol now is, and a `--write` of the pointers moves them there, so a
+  red run is mended by one command and a session's targeted tests of `edge-bff/app` or the cited cores run it.
+- **Status:** fixed in `9e69bc4a` in `main`; tested by its author only.
+- **Lesson:** as M997.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',
@@ -10414,7 +10497,7 @@ in its staleness check.
 - **Class:** KS-29 (a test that does not hold what it claims on every run). **Status:** open; owner the main agent; trigger the
   next check round (EXEC-REFINE-17DEC round 5 "Terbuka").
 
-### M998 — Terminal: the top price label cut by or touching the toolbar's border (found 2026-12-19 by the user: "y-axis-nya itu berbenturan dengan border kalau kamu lihat. Bandingkan dengan bagaimana TradingView mendisplay y-axis-nya."; answered UD506 "1 dan 2"; fixed in `168784ca7`, on the beta since `fd772493` (2026-12-19); tested by its author only)
+### M998 — Terminal: the top price label cut by or touching the toolbar's border (found 2026-12-19 by the user: "y-axis-nya itu berbenturan dengan border kalau kamu lihat. Bandingkan dengan bagaimana TradingView mendisplay y-axis-nya."; answered UD506 "1 dan 2"; fixed in `168784ca7`, on the beta since `fd772493` (2026-12-19, another session's deploy, edge-bff `3e868389`); tested by its author only)
 
 - **Number:** numbered M994 until the merge of `main` `046b3236` on 2026-12-19, where another session's entry took M994; commits made before name it M994.
 - **Symptom:** ANTM on the beta: the left axis' top label "6,600" cut under the toolbar's line; reproduced in the look-check
@@ -10432,10 +10515,10 @@ in its staleness check.
   `wholeLabels`; `tests/test_chart_whole_labels.py` reads every `createChart` of the pages' sources (with a self-test). The
   Terminal's price pane starts 8 px under the toolbar's line (`terminal.css` `--chart-top`; the legend, the timeframe notes and
   the period band follow it).
-- **Status:** fixed in `168784ca7` on the branch, not deployed; tested by its author only (Terminal vitest, Backtest 152, Screener
+- **Status:** fixed in `168784ca7`, on the beta since `fd772493` (2026-12-19, another session's deploy, edge-bff `3e868389`); tested by its author only (Terminal vitest, Backtest 152, Screener
   2093, the builds, look_check11, `test_chart_whole_labels.py` 3).
 
-### M999 — The dark theme's cards barely stood out from their page, on every page (found 2026-12-19 by the user: "Most of the cards kurang jelas atau kurang terlihat ... Semuanya juga kena impact"; fixed in `4ef766a30`, on the beta since `fd772493` (2026-12-19); tested by its author only)
+### M999 — The dark theme's cards barely stood out from their page, on every page (found 2026-12-19 by the user: "Most of the cards kurang jelas atau kurang terlihat ... Semuanya juga kena impact"; fixed in `4ef766a30`, on the beta since `fd772493` (2026-12-19, another session's deploy, edge-bff `3e868389`); tested by its author only)
 
 - **Number:** numbered M995 until the merge of `main` `046b3236` on 2026-12-19, where another session's entry took M995; commits made before name it M995.
 - **Symptom:** in the dark theme the KPI tiles, cards and tables of the Market Overview, Leaderboard, Alerts, Pattern Scan and every
@@ -10449,26 +10532,9 @@ in its staleness check.
   (1.75:1), the other surfaces and texts one step lighter (design system rule 15), in the system and every copy; three sector
   colours got dark variants to keep 3:1 on the lighter rows. `apps/edge-bff/tests/test_dark_theme_tokens.py` reads every dark
   token block from the sources.
-- **Status:** fixed in `4ef766a30` on the branch, not deployed; tested by its author only (the pages' vitest and builds, `test_sector_colors.py`,
+- **Status:** fixed in `4ef766a30`, on the beta since `fd772493` (2026-12-19, another session's deploy, edge-bff `3e868389`); tested by its author only (the pages' vitest and builds, `test_sector_colors.py`,
   `test_focus_ring.py`, `test_seg_selected_dark.py`, `test_dark_theme_tokens.py`, the look checks of the pages with dark steps).
 - **Lesson:** a theme's surfaces get a measure of their own (card on page, line on page), not only its texts.
-
-### M1000 — CI red on `main` `fd772493` (Backtest look-ahead gate, screener-worker job): two line pointers of SCREENER_ONBOARDING.md into edge-bff's `main.py` moved by RF41's route, the class of M997 again (found 2026-12-19 in the CI read at the end of the RF39-RF42 deploy, run `50484842979`; fixed on the session branch in the records commit after `400cf0c58`, a document only, from which no service deploys; tested by its author only)
-
-- **Symptom:** `apps/screener-worker/tests/onboarding_pointers.test.ts`: `SCREENER_ONBOARDING.md:688` `apps/edge-bff/app/main.py:1071`
-  (`screeners.routes` is on line 1072) and `:730` `main.py:854-920` (`page_app` is on line 855). Every other job of the gate
-  and every other workflow of the commit passed. The deployed code is not affected: a document's pointers only.
-- **Root cause (verified in the diff):** `5b756a16c` (RF41) added one line to `apps/edge-bff/app/main.py` (the `/brand-dark.svg`
-  route beside the favicon's), above both cited lines; the targeted tests of the change did not include the screener-worker
-  pointer check. M997's solution was a working rule ("a change to a file a document cites by line runs the pointer check
-  with its targeted tests"), with nothing that applies it: the same agent broke it the same day.
-- **General class:** a document that cites a file by line, guarded only by a check in another service's suite, and a working
-  rule as the only protection between a change and a red run (KS-30, KS-29; M997).
-- **Solution:** the pointers read `main.py:1072` and `main.py:855-921`; the check passes (2 of 2). For the class (open, asked in
-  the report): the pointer check can write the right line itself, because it already finds the symbol each pointer names
-  (a `--write` mode beside the check), and edge-bff's targeted tests can run it whenever a cited file changes.
-- **Status:** fixed on the session branch (a document only); goes to `main` with the next push; tested by its author only.
-- **Lesson:** a rule that only a person remembers recurs; a check that can say the right value should also be able to write it.
 
 ### M980 — Backtest condition window: the selected Entry / Exit (and any `#cw` segment) invisible in the dark theme; the Backtest's dead `.ws-tabs` rules (found 2026-12-18 by the main agent's overdue RF4 check, run by a fork; fixed in `f397a553e` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
 

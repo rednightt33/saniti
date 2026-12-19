@@ -339,7 +339,7 @@ export function initDrawings(ctx: Ctx) {
     markTip.style.top = `${Math.max(8, Math.min(r.top + r.height / 2 - h / 2, innerHeight - h - 8))}px`;
   }
   function hideMarkTip() { markTip.hidden = true }
-  let marksFrame = 0;
+  let marksFrame = 0, flash: { key: string; until: number } | null = null;
   function paintMarks() {
     marksFrame = 0;
     const m = ctx.alerts?.byDrawing(); marks.innerHTML = '';
@@ -358,6 +358,7 @@ export function initDrawings(ctx: Ctx) {
       if(x === null || y0 === null) continue;
       const y = y0 + pl.dy;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'dr-alarm'; b.innerHTML = ALARM_MARK;
+      if(flash && flash.key === `${pl.set}/${d.id}` && Date.now() < flash.until) b.classList.add('dr-flash');   // L4: just shown from the Alerts panel
       b.style.left = `${Math.round(x + lw) - 20}px`; b.style.top = `${Math.round(y) - 9}px`;
       /* ALERTS_MOCKUP box 1 (ERRORS M911): "1 alert · Crossing · Once per bar": what each alert does with this line (its
          condition's operator), not its name (the name can be long and is in the dialog) */
@@ -372,10 +373,14 @@ export function initDrawings(ctx: Ctx) {
     }
   }
   const queueMarks = () => { if(!marksFrame) marksFrame = requestAnimationFrame(paintMarks) };
+  /* EXEC-ALERT-LAYOUTS L4: the price scale settles after the view moved (its autoscale, a glide of smoothNav), and no event says
+     so: the marks are placed once more after the moves end, so a mark stays on its line */
+  let settleT: ReturnType<typeof setTimeout> | undefined;
+  const marksOnRange = () => { queueMarks(); clearTimeout(settleT); settleT = setTimeout(queueMarks, 350) };
   if(ctx.alerts) {
     ctx.alerts.onChange(queueMarks); dm.on('change', queueMarks);
-    chart.timeScale().subscribeVisibleLogicalRangeChange(queueMarks);
-    onDispose(() => { cancelAnimationFrame(marksFrame); try { chart.timeScale().unsubscribeVisibleLogicalRangeChange(queueMarks) } catch(e) { /* the chart is gone */ } });
+    chart.timeScale().subscribeVisibleLogicalRangeChange(marksOnRange);
+    onDispose(() => { cancelAnimationFrame(marksFrame); clearTimeout(settleT); try { chart.timeScale().unsubscribeVisibleLogicalRangeChange(marksOnRange) } catch(e) { /* the chart is gone */ } });
   }
   /** the drawing's value at the newest candle, for the dialog's "now 9,860" (shared/alert-geometry.ts) */
   const valueNow = (d: any, level?: number): number | null => {
@@ -837,6 +842,43 @@ export function initDrawings(ctx: Ctx) {
     return { setId:c.o.set, drawingId:d.id, ...(layoutId ? { layoutId } : {}), kind:d.kind, name:DRAWING_NAMES[d.kind] ?? 'drawing',
       now:valueNow(d, d.kind === 'fib-retracement' ? 0.618 : undefined), ...(d.kind === 'fib-retracement' ? { level:0.618 } : {}), ...(ends ? { ends } : {}) };
   }
+  /* EXEC-ALERT-LAYOUTS L4 (the user 2026-12-19: "ketika di klik maka akan auto hover/ mengarahkan langsung ke respective alert
+     linenya"): a click on an alert in the Alerts panel shows its line: the chart moves to it when it is outside the view (its
+     time, and its price on a plain price scale), the line is chosen and its alarm mark marked for a moment. */
+  const REACHES = new Set(['ray', 'extended-line', 'horizontal-line', 'horizontal-ray']);
+  ctx.revealDrawing = (setId: string, drawingId: string) => {
+    const host: any = setId === 'chart' ? { m:dm, series:candle } : setId.startsWith('pane_') ? [...paneHosts.values()].find((h: any) => `pane_${h.inst?.pid}` === setId) : null;
+    const d = host?.m.get(drawingId);
+    if(!host || !d) return false;
+    const keys = ctx.dates.map((t: any) => keyOfTime(t) ?? '');
+    const at = (t: unknown) => { const k = keyOfTime(t as any) ?? ''; if(!k) return -1; const i = keys.findIndex(x => x >= k); return i < 0 ? keys.length - 1 : i };
+    const idx = ((d.points ?? []) as any[]).map(p => at(p.time)).filter(i => i >= 0);
+    const ts = chart.timeScale(), r = ts.getVisibleLogicalRange();
+    if(idx.length && r) {
+      /* in view: a line that reaches right from its first point (where its mark is), with the newest bars at the right edge as
+         the chart's own view keeps them when both fit in four times the view; any other drawing whole. The view never ends
+         past the newest bars' place (no blank chart beside them, UI_TABLES_LAYOUT). */
+      const lo = Math.min(...idx), hi = Math.max(...idx), span = r.to - r.from, pad = Math.max(3, span * 0.08);
+      const end = keys.length - 1 + Math.max(1, ctx.homeView?.end ?? 3);
+      const show = (from: number, to: number) => { if(to > end) { from -= to - end; to = end } ts.setVisibleLogicalRange({ from, to }) };
+      if(REACHES.has(d.kind)) {
+        if(lo < r.from || lo > r.to) { const from = Math.min(lo - pad, end - span); if(end - from <= span * 4) show(from, end); else show(lo - span * 0.3, lo + span * 0.7) }
+      } else if(lo < r.from || hi > r.to) { const w = Math.max(span, (hi - lo) * 1.4 + 10), mid = (lo + hi) / 2; show(mid - w / 2, mid + w / 2) }
+    }
+    /* its price in the pane's view, read once the moved view is drawn (its own scale first: the candles of the new view);
+       still outside, the scale takes the line in (a plain price scale only: a log or percent scale keeps its own) */
+    const priceIn = () => { try {
+      const ps = host.series.priceScale(), prices = ((d.points ?? []) as any[]).map(p => p.price).filter((v: unknown) => typeof v === 'number' && Number.isFinite(v)) as number[];
+      const pane = host.series.getPane?.().getHTMLElement?.(), h = pane?.clientHeight || 0, vr = ps.getVisibleRange?.();
+      const out = prices.some(v => { const y = host.series.priceToCoordinate(v); return y === null || y < 0 || y > h });
+      if(out && vr && ps.options().mode === 0) { const lo = Math.min(vr.from, ...prices), hi = Math.max(vr.to, ...prices), pad = (hi - lo) * 0.08; ps.setVisibleRange({ from:lo - pad, to:hi + pad }) }
+    } catch(e) { /* the scale keeps its view */ } marksOnRange() };       // the marks placed on the scale as drawn now
+    requestAnimationFrame(() => requestAnimationFrame(priceIn));
+    [dm, ...[...paneHosts.values()].map((x: any) => x.m), ...[...hosts].map(x => x.m)].forEach((m: any) => { if(m !== host.m && m.selection().length) m.select([]) });
+    host.m.select([drawingId]);
+    flash = { key:`${setId}/${drawingId}`, until:Date.now() + 2400 }; queueMarks(); setTimeout(queueMarks, 2500);
+    return true;
+  };
   ctx.alertTarget = () => {
     const owners = [{ m:dm, set:'chart' }, ...[...paneHosts.values()].map((h: any) => ({ m:h.m, set:`pane_${h.inst.pid}` }))];
     const chosen = owners.flatMap(o => o.m.selection().map((id: string) => ({ o, d:o.m.get(id) }))).filter(c => c.d);

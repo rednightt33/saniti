@@ -1737,6 +1737,13 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
 .lay-toast.err{background:#7a1d22}
 .lay-tx{flex:0 0 auto;width:22px;height:22px;margin:-2px -4px -2px 0;border:0;border-radius:5px;background:transparent;color:inherit;font-size:16px;line-height:1;cursor:pointer}
 .lay-tx:hover{background:rgba(255,255,255,.15)}
+/* EXEC-ALERT-LAYOUTS L4: the line's action ("Open layout"), a text button in the line's own colours */
+.lay-tact{flex:0 0 auto;height:22px;margin:-2px 0;padding:0 8px;border:0;border-radius:5px;background:rgba(255,255,255,.14);color:inherit;font:600 12px/22px var(--sans);cursor:pointer;white-space:nowrap}
+.lay-tact:hover{background:rgba(255,255,255,.24)}
+/* L4: the alert's line and its legend row shown for a moment after a click on the alert in the Alerts panel (the Terminal's
+   selected look: the soft shadow, no colour of its own) */
+.dr-alarm.dr-flash{box-shadow:0 0 0 1px var(--text-3),var(--sel-shadow)}
+.ind-row.ind-flash{background:var(--surface);box-shadow:var(--sel-shadow);border-radius:6px}
 @media (pointer:coarse){.lay-mi kbd{display:none}}
 @media (max-width:640px){.lay-btn{max-width:120px;padding:0 6px}.lay-menu{width:min(300px,calc(100vw - 16px))}}
 /* QA round 3 (agent 5 L5): at the narrowest right panel "Big Dist" / "Big Acc" fit their step, and a panel title keeps one
@@ -2734,6 +2741,8 @@ a.rl-act{display:inline-grid;place-items:center;color:var(--text-2)}
 .lg-row{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:2px 10px;padding:9px 12px;border-bottom:1px solid var(--border)}
 .lg-row .u{width:7px;height:7px;margin-top:6px;border-radius:50%;background:var(--accent,#0070f3)}
 .lg-row.read .u{background:transparent}
+.lg-row:not(.read){cursor:pointer}                              /* the user 2026-12-19: clicked, an unread firing is read */
+.lg-row:not(.read):hover{background:var(--hover)}
 .lg-row .nm{font-size:12.5px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lg-row.read .nm{font-weight:500;color:var(--text-2)}
 .lg-row .when{font-size:11px;color:var(--text-3);white-space:nowrap}

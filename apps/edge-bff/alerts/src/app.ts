@@ -163,11 +163,12 @@ export function start(api: Api, PAGE: HTMLElement) {
     const flt = `<div class="flt"><div class="seg sm" role="group" aria-label="Period">${LOG_DAYS.map(([d, l]) => `<button type="button" data-act="days" data-v="${d}" class="${logDays === d ? 'on' : ''}" aria-pressed="${logDays === d}">${l}</button>`).join('')}</div>
       <input class="inp" data-act="logquery" type="search" placeholder="Search the log" aria-label="Search the log" value="${esc(logQuery)}">
       ${dd('logticker', logTicker || 'All tickers', !!logTicker)}<span class="grow"></span>
-      <button class="btn sm ghost" data-act="readall" ${unread ? '' : 'disabled'}>Mark all read</button>
+      <button class="btn sm" data-act="readall" ${unread ? '' : 'disabled'}>${ic('check')}Mark all read</button>
       <a class="btn sm" href="${esc(api.csv(logDays, logTicker, logQuery))}" download title="${logTotal > CSV_ROWS ? `The newest ${CSV_ROWS.toLocaleString('en-US')} firings of the period` : 'The firings of the period, as filtered'}">${ic('down')}Export CSV${logTotal > CSV_ROWS ? ` (newest ${CSV_ROWS.toLocaleString('en-US')})` : ''}</a></div>`;
     // an unread firing: a blue dot and its name bold; Sent: the channels that went as icons, what did not as pills
     const sent = (e: AlertEvent) => { const p = M.sentParts(e.sent); return (via(p.went) + p.not.map(n => `<span class="pill${/failed|not sent/i.test(n) ? ' neg' : ''}">${esc(n)}</span>`).join('')) || '—' };
-    const body = rows.map(e => `<tr data-ev="${e.event_id}" class="${e.read_at ? 'read' : 'unread'}"><td class="l mono"><span class="ud${e.read_at ? ' read' : ''}"${e.read_at ? '' : ' title="Not read yet"'}></span>${esc(M.whenWords(e.fired_at))}</td>
+    // the user 2026-12-19 ("klik row alert ya maka otomatis akan mark alert as read"): a click on an unread firing marks it read
+    const body = rows.map(e => `<tr data-ev="${e.event_id}" class="${e.read_at ? 'read' : 'unread'}"${e.read_at ? '' : ' tabindex="0" title="Click to mark as read"'}><td class="l mono"><span class="ud${e.read_at ? ' read' : ''}"${e.read_at ? '' : ' title="Not read yet"'}></span>${esc(M.whenWords(e.fired_at))}</td>
       <td class="l"><span class="nm">${esc(e.alert_name)}</span></td><td class="l stk"><span class="stkw">${logo(e.ticker)}<b>${esc(e.ticker)}</b></span></td>
       <td class="l msg">${esc(e.message)}</td><td class="l mono">${esc(M.dataOf(e))}</td><td class="l sent">${sent(e)}</td></tr>`).join('');
     const none = `<tr class="norow"><td colspan="6" class="empty">${q || logTicker ? 'No firing matches the search.' : `No alert fired ${logDays === 1 ? 'today' : `in ${logDays === 90 ? 'the 90 days kept' : `${logDays} days`}`}.`}</td></tr>`;
@@ -325,6 +326,10 @@ export function start(api: Api, PAGE: HTMLElement) {
     if (!act_ && a && cell?.classList.contains('chk')) { picked.has(a.alert_id) ? picked.delete(a.alert_id) : picked.add(a.alert_id); render(); return }
     if (!act_ && a && cell?.classList.contains('act')) return;
     if (!act_ && a) { openTerminal(a.ticker, a.timeframe); return }
+    // the Log: a click on an unread firing marks it read (the user 2026-12-19: "klik row alert ya maka otomatis akan mark alert
+    // as read"); the count and the dot follow at once, the server's answer kept (a failure puts the row back and says so)
+    const ev = (e.target as HTMLElement).closest<HTMLElement>('tr[data-ev].unread');
+    if (!act_ && ev) { void readOne(+ev.dataset.ev!); return }
     switch (act_) {
       case 'tab': tab = el!.dataset.v as typeof tab; render(); break;
       case 'group': group = el!.dataset.v as typeof group; render(); break;
@@ -376,6 +381,15 @@ export function start(api: Api, PAGE: HTMLElement) {
       case 'retry': PAGE.setAttribute('aria-busy', 'true'); await reload(); break;
     }
   });
+  async function readOne(id: number) {
+    const ev = events.find(x => x.event_id === id);
+    if (!ev || ev.read_at) return;
+    ev.read_at = new Date().toISOString(); unread = Math.max(0, unread - 1); render();
+    try { await api.read([id]) }
+    catch (err) { ev.read_at = null; unread += 1; render(); toast(esc(msg(err, 'Not marked. Try again in a minute.'))) }
+  }
+  PAGE.addEventListener('keydown', e => { const ev = (e.target as HTMLElement).closest<HTMLElement>('tr[data-ev].unread');
+    if (ev && (e.key === 'Enter' || e.key === ' ') && e.target === ev) { e.preventDefault(); void readOne(+ev.dataset.ev!) } });
   PAGE.addEventListener('input', e => { const el = e.target as HTMLInputElement;
     if (el.dataset.act === 'query') { query = el.value; render() } else if (el.dataset.act === 'logquery') { logQuery = el.value; render() } });
   PAGE.addEventListener('keydown', e => { const th = (e.target as HTMLElement).closest<HTMLElement>('th[data-act=sort], th[data-act=logsort]'); if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); th.click() } });

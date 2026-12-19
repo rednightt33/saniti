@@ -201,11 +201,16 @@ try {
     check('fixes: the drawing\'s dialog: Condition (Price, Close) then Operator, its level in the price\'s format (M842, M843)',
       !!drw && drw.labels[0] === 'Condition' && drw.grp === 'Price' && drw.out === 'Close' && drw.op === 'Crossing' && /^Trend line · now \d{1,3}(,\d{3})*$/.test(drw.fixed ?? ''), drw);
     await page.click('.al-dlg [data-act="ok"]'); await page.waitForTimeout(800);          // created: the chart's mark (L8 below)
-    // UD349 A (the user 2026-12-18): with the line chosen, Alt+A opens the alert on that line, not the chart's
+    // UD349 A (the user 2026-12-18): with the line chosen, Alt+A opens the alert on that line, not the chart's; ERRORS M995 (the
+    // user 2026-12-19): the line has an alert now, so Alt+A opens that alert to edit, and the line's menu says "Edit alert on"
     await page.mouse.move(mx - 20, my + 3); await page.mouse.move(mx, my); await page.waitForTimeout(150); await page.mouse.click(mx, my); await page.waitForTimeout(300);
     await page.keyboard.press('Alt+KeyA'); await page.waitForTimeout(500);
-    const altDlg = await state();
-    check('UD349 A: Alt+A with the line chosen opens the alert on that line', !!altDlg && /^Trend line · /.test(altDlg.fixed ?? ''), altDlg);
+    const altDlg = await page.evaluate(() => ({ head: document.querySelector('.al-dlg .idlg-head h2')?.textContent ?? null, name: document.querySelector('.al-dlg input[aria-label="Alert name"]')?.value ?? null, text: document.querySelector('.al-dlg .al-body')?.innerText.slice(0, 300) ?? null }));
+    check('UD349 A, M995: Alt+A with the line chosen opens that line\'s alert to edit (it has one now)', /^Edit alert on/.test(altDlg.head ?? '') && (altDlg.text ?? '').startsWith(`Condition\n${created.at(-1)?.name}\n`), { altDlg, made: created.at(-1)?.name });
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    await page.mouse.move(mx - 20, my + 3); await page.mouse.move(mx, my); await page.waitForTimeout(200); await page.mouse.click(mx, my, { button: 'right' }); await page.waitForTimeout(400);
+    const editItem = await page.evaluate(() => document.querySelector('.dr-menu.ctx:not([hidden]) .dr-mi span')?.textContent ?? null);
+    check('M995: the menu of a line that has an alert says "Edit alert on trend line…"', editItem === 'Edit alert on trend line…', editItem);
     await page.keyboard.press('Escape'); await page.waitForTimeout(300); await page.mouse.click(5, 450); await page.waitForTimeout(300);
     const fp = await page.evaluate(() => { const r = [...document.querySelectorAll('.ind-row')].find(e => /Institutional/.test(e.textContent))?.getBoundingClientRect(); return r ? { x: r.x, y: r.y } : null });
     if (!fp) check('fixes: the FL34 pane is drawn', false, fp);

@@ -157,7 +157,17 @@ export interface IndSurface {
   defName?: (defId: string) => string | null;
   /** EXEC-TERMINAL-ALERTS A6: every output of every indicator on the chart, for the alert dialog (indicators.ts), and the
       dialog opened on an indicator's first output (alerts.ts; the legend row's alarm button) */
-  alertSources?: () => { key: string; output: string; label: string; title: string; base: string; uid: number; pid: string | null; reg: any | null; flowId: string | null; params: Record<string, unknown> }[];
+  alertSources?: () => { key: string; output: string; label: string; title: string; base: string; uid: number; pid: string | null; reg: any | null; flowId: string | null; params: Record<string, unknown>;
+    /** EXEC-ALERT-LAYOUTS L1: the indicator's id on the chart (kept with its settings) and its title under other settings */
+    iid: string; titleOf: (params: Record<string, unknown>) => string }[];
+  /** L1: the ids made for alerts saved with the chart's indicators (an alert was made that names one) */
+  keepIds?: () => void;
+  /** L1: the alerts (every ticker's) whose conditions read one of these indicators (their iid) on this page's layout */
+  alertsOfIndicators?: (iids: string[]) => Promise<{ id: string; ticker: string }[]>;
+  /** L1: those alerts deleted with their indicators (the person said yes) */
+  deleteAlerts?: (ids: string[]) => void;
+  /** L4: the indicator's legend row shown and marked for a moment (false when the chart has no indicator with this id) */
+  revealIndicator?: (iid: string) => boolean;
   addAlert?: (instKey?: string) => void;
   alertsOnPane?: (pid: string) => number;          // ERRORS I-03: the alerts reading the lines drawn on a pane
   alertsChanged?: () => void;                       // the alerts list read again (after their drawings went)
@@ -312,6 +322,12 @@ export interface Ctx {
   /** EXEC-TERMINAL-ALERTS A6 (live): the alert dialog's ways in and the account's alerts of the ticker (app/alerts.ts) */
   alerts?: import('./alerts').AlertsSurface;
   alertTarget?: () => import('./alertDialog').AlertDrawingTarget | null;   // UD349 A: the one drawing chosen an alert can read
+  /** EXEC-ALERT-LAYOUTS L4: the name of a saved layout (null when gone) and opening one (app/layouts.ts; the main page only) */
+  layoutNameOf?: (id: string) => Promise<string | null>;
+  openLayout?: (id: string) => Promise<void>;
+  /** L4: the drawing of a set shown, chosen and marked for a moment, the chart moved to it (app/drawings.ts); false when this
+      page does not hold it */
+  revealDrawing?: (setId: string, drawingId: string) => boolean;
 }
 
 export interface BrokerShared {

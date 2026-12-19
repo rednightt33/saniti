@@ -1,5 +1,29 @@
 # Railway changelog
 
+## 2026-12-19 — EXEC-ALERT-LAYOUTS gelombang 2 and the Log's read: the beta (`edge-bff`) on `2649005c`; another session's beta deploy of `fd772493` recorded
+
+- **The user's words (2026-12-19):** "jalankan gelombang 2", then, after the deploy question (a push of `main` deploying the
+  beta's edge-bff only, no upload, no migration, the live site unchanged, the beta on another session's `fd772493`): "1. tulisan
+  mark all read shud be somehow highlight that its a button 2. opsi juga untuk klik row alert ya maka otomatis akan mark alert
+  as read. buat itu then deploy gel 2." Both additions are edge-bff's (the Alerts page and the Terminal), so the deploy stayed
+  as asked.
+- **Sync:** `origin/main` `fd772493`, contained in the session branch (no other push since); the beta `/version` `fd772493`, the
+  live site `6c739f7f`; edge-bff `3e868389` SUCCESS (12:01 UTC), alert-worker `9cfab84c` SUCCESS, screener-worker `a7e19586`
+  and pattern-worker `7a9ac5fc` SLEEPING; nothing WAITING or BUILDING. **Not recorded before:** the beta's `fd772493` (edge-bff
+  `3e868389`, 12:01 UTC) is another session's deploy (EXEC-REFINE-17DEC RF39-RF42: whole price labels, the new logo, the
+  lighter dark theme); recorded here, its ERRORS M998 and M999 moved to the beta. Tests on the head: Terminal vitest 1,998,
+  edge-bff alerts, Alerts page in Chromium, layouts, drawings and storage 173 and the page's new test, the Alerts page vitest
+  14, `layouts_check.mjs` 13 PASS, `rail_check.mjs` all PASS, records 22. `look_check11.mjs` stops at the Indicators window on
+  `main` without this work too (ERRORS M1001, open).
+- **Order:** **`main` `fd772493` → `2649005c`** (fast-forward, 13:28 UTC): **`edge-bff` (the beta) `4c990f36`** SUCCESS;
+  screener-worker and pattern-worker SKIPPED; edge-bff-live deploys from `live` only. No worker upload (the alert worker is
+  unchanged: edge-bff leaves the conditions' `src` out of its feed), no migration.
+- **Checks (after):** the beta `/version` `2649005c`; `/ready`, `/alerts-app/`, `/terminal-app/` 200; `/api/v1/alerts` 401
+  without a session; no `alert_exchange_failed` in the beta's log; the live site stays `6c739f7f`. Not checked from the
+  session: L1, L4 and the Log's read in a signed-in browser on the beta (the stand-in checks above).
+- **Rollback:** redeploy `3e868389` on `edge-bff` (`fd772493`, the other session's). The older edge-bff refuses a condition's
+  `src` on a new save (its check) and reads stored ones without fault (its feed hands them to the worker, which ignores the
+  key: probed on the worker's check); the Terminal's follow and the Log's row read go with it.
 ## 2026-12-19 — EXEC-REFINE-17DEC RF39-RF42: the beta (`edge-bff`) on `fd772493` (axis labels, Indicators icon C, logo A/B, dark theme C)
 
 - **The user's words (2026-12-19):** "Deploy ke beta", answering the question that named the push of `main` (RF39 the price

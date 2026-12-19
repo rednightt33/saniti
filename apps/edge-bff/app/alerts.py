@@ -65,6 +65,10 @@ FIRING_TRIES = 5                       # a firing that fails this many exchanges
 TICKER = re.compile(r'[A-Z0-9]{1,12}')
 ALERT_ID = re.compile(r'a_[0-9a-f]{20}')
 SET_ID = re.compile(r'chart|flow|pane_[0-9a-f]{16}')
+# EXEC-ALERT-LAYOUTS L1: a condition's `src`, the chart's indicator each of its sources was read from (edge-bff's alone)
+IID = re.compile(r'[0-9a-f]{16}')
+SRC_AT = re.compile(r'[a-z_]{1,24}(\.[a-z_]{1,24}){0,5}')
+SRC_MAX = 8
 TIMEFRAMES = ('5m', '15m', '1h', '4h', '1D', '1W', '1M')
 TRIGGERS = ('once', 'bar', 'bar_close', 'minute')
 STATUSES = ('active', 'paused', 'triggered', 'expired')
@@ -144,15 +148,60 @@ def _text(body, key, maximum, required):
     return v.strip() if required else v
 
 
+def value_at(c, at):
+    """what stands at a dotted place of a condition (None when nothing does)"""
+    for k in at.split('.'):
+        if not isinstance(c, dict) or k not in c:
+            return None
+        c = c[k]
+    return c
+
+
+def checked_src(c, field):
+    """EXEC-ALERT-LAYOUTS L1 (UD464 nomor 5, the user 2026-12-19: "alert should stick to value"): `src` names, for sources of
+    the condition, the chart's indicator each was read from: `at` the source's place in the condition ("test.signal.lhs",
+    "subject"), `iid` the indicator's id on the chart (16 lowercase hexadecimal digits), `layout_id` the layout it is in
+    (absent: the chart without a layout). The Terminal gives the alert that indicator's new settings when they change; the
+    worker never reads it (the feed leaves it out)."""
+    src = c.get('src')
+    if src is None:
+        return
+    rule = 'src lists the indicators the sources were read from: [{"at": "test.lhs", "iid": "<16 hex>", "layout_id"?: "lay_<32 hex>"}], at most 8, each place once'
+    if not isinstance(src, list) or not 1 <= len(src) <= SRC_MAX:
+        raise invalid(f'{field}.src', rule)
+    places = set()
+    for i, r in enumerate(src):
+        f = f'{field}.src[{i}]'
+        if not isinstance(r, dict) or set(r) - {'at', 'iid', 'layout_id'} or not {'at', 'iid'} <= set(r):
+            raise invalid(f, rule)
+        if not isinstance(r['at'], str) or not SRC_AT.fullmatch(r['at']) or r['at'].split('.')[0] == 'src' or r['at'] in places:
+            raise invalid(f'{f}.at', 'at is the place of an indicator or Flow source in this condition, e.g. "test.lhs" or "subject", each place once')
+        got = value_at(c, r['at'])
+        if not isinstance(got, dict) or got.get('kind') not in ('indicator', 'flow'):
+            raise invalid(f'{f}.at', f'at names {r["at"]}, which is not an indicator or Flow source of this condition')
+        if not isinstance(r['iid'], str) or not IID.fullmatch(r['iid']):
+            raise invalid(f'{f}.iid', 'iid is the indicator\'s id on the chart, 16 lowercase hexadecimal digits')
+        if 'layout_id' in r and (not isinstance(r['layout_id'], str) or not LAYOUT_ID.fullmatch(r['layout_id'])):
+            raise invalid(f'{f}.layout_id', 'layout_id is the layout the indicator is in, lay_ followed by 32 lowercase hexadecimal digits (absent: no layout)')
+        places.add(r['at'])
+
+
+def for_worker(c):
+    """a condition as the worker reads it: without `src`, edge-bff's own (L1)"""
+    return {k: v for k, v in c.items() if k != 'src'} if isinstance(c, dict) and 'src' in c else c
+
+
 def checked_condition(c, field):
     if not isinstance(c, dict) or c.get('kind') not in ('test', 'drawing'):
         raise invalid(f'{field}.kind', 'a condition is {"kind": "test", "test": {...}} or {"kind": "drawing", "subject": ..., "op": ..., "drawing": {...}}')
     if c['kind'] == 'test':
-        if set(c) - {'kind', 'test'} or not isinstance(c.get('test'), dict):
-            raise invalid(f'{field}.test', 'a test condition holds kind and test (a test of the shared condition grammar)')
+        if set(c) - {'kind', 'test', 'src'} or not isinstance(c.get('test'), dict):
+            raise invalid(f'{field}.test', 'a test condition holds kind and test (a test of the shared condition grammar), and src (the indicators its sources were read from)')
+        checked_src(c, field)
         return c
-    if set(c) - {'kind', 'subject', 'op', 'drawing'}:
-        raise invalid(field, 'a drawing condition holds kind, subject, op and drawing')
+    if set(c) - {'kind', 'subject', 'op', 'drawing', 'src'}:
+        raise invalid(field, 'a drawing condition holds kind, subject, op and drawing, and src (the indicator its subject was read from)')
+    checked_src(c, field)
     if not isinstance(c.get('subject'), dict):
         raise invalid(f'{field}.subject', 'subject is the price field or the series the drawing is compared with, e.g. {"kind": "price", "field": "close"}')
     if c.get('op') not in LINE_OPS + ZONE_OPS + POSITION_OPS:
@@ -191,6 +240,8 @@ def normalized_by_worker(got, conditions):
         lay = given.get('drawing', {}).get('layout_id') if given.get('kind') == 'drawing' else None
         if lay is not None and c.get('kind') == 'drawing' and isinstance(c.get('drawing'), dict):
             c = {**c, 'drawing': {**c['drawing'], 'layout_id': lay}}
+        if 'src' in given:                      # L1: edge-bff's; checked again against the worker's normalized condition
+            c = {**c, 'src': given['src']}
         return c
     return [checked_condition(kept(c, conditions[i]), f'conditions[{i}]') for i, c in enumerate(out)]
 
@@ -541,7 +592,9 @@ class AlertStore:
 
     def with_geometry(self, owner, a):
         """The alert with each drawing condition's drawing as it is saved now (`geometry`, None when gone): what the worker
-        checks the op against (a trend line offers crosses, a rectangle enters; CONTRACT.md 2.1). Never stored."""
+        checks the op against (a trend line offers crosses, a rectangle enters; CONTRACT.md 2.1). Never stored. The worker's
+        view of the alert: without the conditions' `src` (EXEC-ALERT-LAYOUTS L1, edge-bff's alone)."""
+        a = {**a, 'conditions': [for_worker(cond) for cond in a['conditions']]}
         if not any(cond.get('kind') == 'drawing' for cond in a['conditions']):
             return a
         with self.connect() as c:
@@ -806,6 +859,7 @@ class AlertStore:
             for r in rows:
                 conds = []
                 for cond in r['conditions']:
+                    cond = for_worker(cond)             # L1: the worker never reads src
                     if cond['kind'] == 'drawing':
                         cond = {**cond, 'geometry': drawing_in(sets, c, drawing_key(r['owner_key'], r['ticker'], cond['drawing']), cond['drawing']['drawing_id'])}
                     conds.append(cond)

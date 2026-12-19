@@ -68,6 +68,9 @@ html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font
 .ud{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--blue);margin-right:8px;vertical-align:middle}
 .ud.read{background:transparent}
 tr.unread td .nm{font-weight:600}
+/* the user 2026-12-19: an unread firing's row is clicked to mark it read */
+tr.unread[data-ev]{cursor:pointer}
+tr.unread[data-ev]:hover td{background:var(--hover, var(--gray-50))}
 tr.read td .nm{font-weight:500;color:var(--text-2)}
 .pnote{display:flex;gap:8px;align-items:flex-start;margin-top:var(--s-6);padding:var(--s-5) var(--s-6);border-radius:var(--r-md);background:var(--surface-2);color:var(--text-2);font-size:var(--fs-sm)}
 .pnote .ic{flex:none;margin-top:1px;color:var(--text-3)}
