@@ -628,7 +628,17 @@ body{font-variant-numeric:tabular-nums}
 .ind-soon{font-size:11px;color:var(--text-3)}
 .symbol-pill{cursor:pointer}
 .symbol-pill{flex:0 0 auto}
-.mk-search{margin-left:auto;flex:0 1 210px;min-width:40px;height:32px;display:flex;align-items:center;gap:8px;padding:0 8px 0 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-3);font-size:12.5px;text-align:left}
+.mk-search{margin-left:auto;flex:0 1 210px;min-width:40px;height:32px;display:flex;align-items:center;gap:8px;padding:0 var(--mk-pr) 0 var(--mk-pl);border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-3);font-size:12.5px;text-align:left;
+  --mk-pl:10px;--mk-pr:8px;container:mk-search / inline-size}
+/* ERRORS M964 (KS-34): squeezed to its icon (too narrow for three letters of its name) the box shows the icon alone in its middle:
+   its name and key hint are not drawn, so the hidden name's gap no longer pushes the icon left, and the icon is moved by half the
+   difference of the two paddings (its content box is not the box's middle). The query reads the content box: 52 px is a box of
+   72 px. At 900 px and below the toolbar scrolls and the box takes its content's width (flex auto), so it is no container there */
+@media(max-width:900px){.mk-search{container-type:normal}}
+@container mk-search (max-width: 52px){
+  .mk-search span,.mk-search kbd{display:none}
+  .mk-search svg{margin-inline:auto;translate:calc((var(--mk-pr) - var(--mk-pl)) / 2) 0}
+}
 .mk-search span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* EXEC-TERMINAL-SESSION-TOGGLE: the Session lines pill (intraday only) sits right before Search markets, at the bar's right */
 .mk-search kbd{flex:none;font:500 11px var(--sans);color:var(--text-3);padding:2px 5px;border:1px solid var(--border);border-radius:5px;background:var(--hover)}
