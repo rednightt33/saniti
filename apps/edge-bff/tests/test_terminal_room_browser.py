@@ -770,9 +770,13 @@ def test_a_pages_own_shortcut_wins_over_the_shells(beta):
             page.locator('.side-nav .nav-screener').click()
             page.wait_for_function('() => location.pathname === "/screener"')
             page.wait_for_function('() => [...document.querySelectorAll(".ws-frame.on")].some(f => /screener-app/.test(f.src) && f.contentDocument?.readyState === "complete")', timeout=20000)
+            # the shell reads a tab page's keys from its frame's load (watchFrame), and hides the tab's ring after it
+            page.wait_for_function('() => document.querySelector(".ws-load")?.hidden === true', timeout=20000)
             scr = next(f for f in page.frames if '/screener-app/' in f.url)
-            focus_page = lambda: page.evaluate('() => { document.querySelector(".ws-frame.on").focus(); return document.activeElement?.tagName }')
-            assert focus_page() == 'IFRAME'
+            # the focus in the Screener's page, on no text field (a text field keeps Alt+T and Alt+W its own)
+            focus_page = lambda: page.evaluate('() => { const f = document.querySelector(".ws-frame.on"); f.contentDocument.activeElement?.blur?.(); f.focus();'
+                                               ' return document.activeElement?.tagName + ":" + f.contentDocument.activeElement?.tagName }')
+            assert focus_page() == 'IFRAME:BODY'
             page.keyboard.press('Alt+t')
             page.wait_for_function('k => document.querySelectorAll(".ws-tab").length === k', arg=n + 1)
             page.wait_for_function('() => document.activeElement && document.activeElement.matches(".ws-ntp input")', timeout=2000)
@@ -790,7 +794,7 @@ def test_a_pages_own_shortcut_wins_over_the_shells(beta):
             scr = next(f for f in page.frames if '/screener-app/' in f.url)
             scr.evaluate("""() => { window.__took = 0; window.__altW = e => { if (e.altKey && e.code === 'KeyW') { e.preventDefault(); window.__took++ } };
               document.addEventListener('keydown', window.__altW) }""")
-            assert focus_page() == 'IFRAME'
+            assert focus_page() == 'IFRAME:BODY'
             page.keyboard.press('Alt+w')
             page.wait_for_timeout(400)
             assert count() == n and scr.evaluate('window.__took') == 1
