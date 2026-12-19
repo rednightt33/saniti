@@ -1562,7 +1562,7 @@ def test_the_image_builds_the_backtest_page_beside_the_sources_it_imports():
         'COPY backtest/ ./', 'RUN npm run build']
     root = Path(__file__).resolve().parents[1].resolve()
     page = root / 'backtest'
-    spec_rx = re.compile(r"""(?:\bfrom|\bimport)\s*\(?\s*['"]([^'"]+)['"]""")
+    from import_walk import specs_of           # the specifiers, comments left out
     todo, seen, outside, packages = list((page / 'src').rglob('*.ts')), set(), set(), set()
     while todo:
         f = todo.pop().resolve()
@@ -1574,7 +1574,7 @@ def test_the_image_builds_the_backtest_page_beside_the_sources_it_imports():
             outside.add(f.relative_to(root).as_posix())
         if f.suffix in ('.json', '.css'):
             continue        # data and styles import nothing (flowRegistry.json's tips hold "from '...'" prose)
-        for spec in spec_rx.findall(f.read_text()):
+        for spec in specs_of(f.read_text()):
             if spec.startswith('.'):
                 if spec.endswith(('.ts', '.json', '.css')):
                     todo.append(f.parent / spec)

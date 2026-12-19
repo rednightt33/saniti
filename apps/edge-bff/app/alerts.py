@@ -47,7 +47,7 @@ from psycopg.types.json import Jsonb
 from . import email_texts
 from .errors import plan_cap
 from .layouts import LayoutError, invalid, storable
-from .mailer import enqueue
+from .mailer import ON_UNSENT, enqueue
 from .principal import Principal
 
 logger = logging.getLogger('edge_bff.alerts')
@@ -85,7 +85,8 @@ MARKET_HOURS = (dtime(8, 45), dtime(17, 15))
 # ERRORS D2-04 (the re-check of 2026-12-18): a toast or a browser notification reaches the person only through an EDGE page
 # with the alert stream open (UD332 5A); the stream marks its owner here at every poll, and a firing is "sent" to those two
 # channels only when one of the owner's pages had it open within PAGE_SEEN_SECONDS (a reconnect's gap included), else
-# "no_page". One process's view: a site served by several edge-bff replicas needs this in the database first.
+# "no_page". One process's view: a site served by several edge-bff replicas needs this in the database first. After a
+# start the alert loop waits PAGE_SEEN_SECONDS before its first exchange, so the tabs that reconnect mark first (r2 D-04).
 PAGE_SEEN_SECONDS = 30
 _pages_seen = {}
 
@@ -279,13 +280,39 @@ def in_schedule(settings, moment):
     MARKET_HOURS WIB) or custom {days: [1..7], from: 'HH:MM', to: 'HH:MM'} (WIB; Monday is 1)."""
     s = (settings or {}).get('schedule') or {'mode': '24/7'}
     t = moment.astimezone(WIB)
+    # check round r2 D-02: the hours are said in minutes, so a minute is judged whole: the end minute is in (16:30:08 is
+    # inside a schedule to 16:30; the day's closing bar is read seconds after 16:30:00)
+    m = t.time().replace(second=0, microsecond=0)
     if s.get('mode') == 'market_hours':
-        return t.isoweekday() <= 5 and MARKET_HOURS[0] <= t.time() <= MARKET_HOURS[1]
+        return t.isoweekday() <= 5 and MARKET_HOURS[0] <= m <= MARKET_HOURS[1]
     if s.get('mode') == 'custom':
         days = s.get('days') or [1, 2, 3, 4, 5]
         a, b = (dtime.fromisoformat(s.get('from') or '00:00'), dtime.fromisoformat(s.get('to') or '23:59'))
-        return t.isoweekday() in days and a <= t.time() <= b
+        return t.isoweekday() in days and a <= m <= b
     return True
+
+
+def next_open(settings, moment):
+    """UD467 (the user 2026-12-19: "A: dikirim saat bursa buka keesokan harinya"; a Custom schedule the same: "Pilihan 1,
+    Custom ikut aturan A"): the first moment at or after `moment` (UTC) when the owner's schedule lets a notification go:
+    `moment` itself inside it; else the start of its next window (Market hours: the next weekday's MARKET_HOURS start; a
+    Custom schedule: its next day's `from`). None when it never opens (no day chosen)."""
+    if in_schedule(settings, moment):
+        return moment
+    s = (settings or {}).get('schedule') or {'mode': '24/7'}
+    if s.get('mode') == 'market_hours':
+        days, start = [1, 2, 3, 4, 5], MARKET_HOURS[0]
+    elif s.get('mode') == 'custom':
+        days, start = s.get('days') or [1, 2, 3, 4, 5], dtime.fromisoformat(s.get('from') or '00:00')
+    else:
+        return moment
+    t = moment.astimezone(WIB)
+    for k in range(8):
+        d = t.date() + timedelta(days=k)
+        at = datetime.combine(d, start, WIB)
+        if d.isoweekday() in days and at >= t.replace(second=0, microsecond=0):
+            return at.astimezone(timezone.utc) if at > moment else moment
+    return None
 
 
 def checked_settings(body):
@@ -339,9 +366,35 @@ def data_words(timeframe, bar_time, data_date, late, fired_at=None):
     return 'late' if late else ''
 
 
-def event_of(row):
-    """A log or stream row as the browser reads it: the row with its data words (data_words)."""
-    return {**dict(row), 'data_words': data_words(row['timeframe'], row['bar_time'], row['data_date'], row['late'], row.get('fired_at'))}
+def deliverable(fired, now):
+    """Whether a firing read at `fired` is still delivered at `now` (a toast, a browser notice, an email; and a once alert
+    spent): within LOG_ONLY_SECONDS (UD330 3A). The one window apply and the stream judge by (check round r2 D-01: the shell
+    judged by 10 minutes, so a firing this side called sent and a once alert spent on it showed nothing)."""
+    return (now - fired).total_seconds() <= LOG_ONLY_SECONDS
+
+
+# the reasons a notice did not go that pass (the schedule, the day's email limit, no page open, a firing held for the
+# schedule): a "once only" alert keeps reading through them
+PASSING = {'muted_schedule', 'email_limit', 'no_page', 'deferred'}
+
+
+def reached_person(sent):
+    """ERRORS T-04, UD346 B, D2-05: whether a firing reached the person, so a "once only" alert stops: a toast, a browser
+    notification or an email went; or nothing can ever go (every channel off, an email with no address, a plan that
+    ended); only a passing reason (PASSING) keeps it reading."""
+    return any(v == 'sent' for v in sent.values()) or not any(v in PASSING for v in sent.values())
+
+
+def event_of(row, now=None):
+    """A log or stream row as the browser reads it: the row with its data words (data_words). The stream (`now` given) says
+    whether the shell shows it (`show`: still within the delivery window, deliverable); an older row the tab gets after a
+    sleep or a long disconnect counts in the dot only."""
+    out = {**dict(row), 'data_words': data_words(row['timeframe'], row['bar_time'], row['data_date'], row['late'], row.get('fired_at'))}
+    if now is not None and isinstance(row.get('fired_at'), datetime):
+        # UD467: a firing held for the schedule is judged from when it was sent (deliver_at), not when it was read
+        sent_at = row.get('deliver_at') if isinstance(row.get('deliver_at'), datetime) else row['fired_at']
+        out['show'] = deliverable(sent_at, now)
+    return out
 
 
 TRIGGER_WORDS = {'once': 'Once only', 'bar': 'Once per bar', 'bar_close': 'Once per bar close', 'minute': 'Once per minute'}
@@ -586,7 +639,7 @@ class AlertStore:
     def log(self, owner, days, ticker=None, before=None, limit=LOG_PAGE):
         with self.connect() as c:
             return c.execute('''SELECT event_id, alert_id, alert_name, ticker, timeframe, fired_at, bar_time, data_date, late,
-                    message, "values", sent, read_at FROM edge_bff.alert_events WHERE owner_key=%s AND site=%s
+                    message, "values", sent, read_at, deliver_at FROM edge_bff.alert_events WHERE owner_key=%s AND site=%s
                     AND fired_at >= %s AND (%s::text IS NULL OR ticker=%s)
                     AND (%s::bigint IS NULL OR event_id < %s) ORDER BY event_id DESC LIMIT %s''',
                              (owner, self.site, self.since(days), ticker, ticker, before, before, limit)).fetchall()
@@ -612,10 +665,13 @@ class AlertStore:
         now (the alert's notify.sound; null when the alert is gone or plays none); the shell plays it only with a toast or a
         browser notification that was sent (the schedule decided those here, apply)."""
         with self.connect() as c:
+            # UD467: a firing held for the schedule is not sent to the page until it is delivered (deliver_due gives it a
+            # new event id then, so the stream sends it as it goes)
             return c.execute('''SELECT e.event_id, e.alert_id, e.alert_name, e.ticker, e.timeframe, e.fired_at, e.bar_time,
-                    e.data_date, e.late, e.message, e.sent, a.notify->>'sound' AS sound
+                    e.data_date, e.late, e.message, e.sent, e.deliver_at, a.notify->>'sound' AS sound
                     FROM edge_bff.alert_events e LEFT JOIN edge_bff.alerts a ON a.alert_id = e.alert_id AND a.owner_key = e.owner_key
                     WHERE e.owner_key=%s AND e.site=%s AND e.event_id > %s
+                      AND NOT (e.deliver_at IS NOT NULL AND e.sent::text LIKE '%%"deferred"%%')
                     ORDER BY e.event_id LIMIT 20''', (owner, self.site, after)).fetchall()
 
     def last_event(self, owner):
@@ -635,6 +691,59 @@ class AlertStore:
                 RETURNING settings''', (owner, Jsonb(change))).fetchone()['settings']
 
     # -- the loop's side (no session: the worker's view of the site) --
+
+    def deliver_due(self, principal_of, now=None, limit=200):
+        """UD467: send the held firings whose schedule has opened (deliver_at reached): toast and browser to an open page,
+        the email through the outbox, each judged now; a "once only" alert stops when one reached the person. A firing
+        whose alert stopped first (paused, deleted, expired, already spent) is not sent (`stopped`); one whose schedule
+        changed and is still closed waits for its next opening. Each sent row takes a new event id, so the page's stream
+        sends it as it goes; its deliver_at becomes the moment it went (the shell's delivery window, the day's email
+        limit). Returns how many rows were sent or stopped."""
+        now = now or datetime.now(timezone.utc)
+        n = 0
+        with self.connect() as c:
+            rows = c.execute('''SELECT event_id, alert_id, owner_key, fired_at, bar_time, data_date, late, message, "values", sent
+                FROM edge_bff.alert_events WHERE site=%s AND deliver_at IS NOT NULL AND deliver_at <= %s
+                  AND sent::text LIKE '%%"deferred"%%'
+                ORDER BY deliver_at, event_id LIMIT %s FOR UPDATE SKIP LOCKED''', (self.site, now, limit)).fetchall()
+            for e in rows:
+                a = c.execute('''SELECT alert_id, owner_key, name, message, ticker, timeframe, trigger, notify, status
+                    FROM edge_bff.alerts WHERE alert_id=%s AND site=%s FOR UPDATE''', (e['alert_id'], self.site)).fetchone()
+                sent, held = dict(e['sent']), [k for k, v in e['sent'].items() if v == 'deferred']
+                if a and a['status'] == 'active':
+                    settings = c.execute('SELECT settings FROM edge_bff.alert_settings WHERE owner_key=%s', (a['owner_key'],)).fetchone()
+                    own = (a['notify'] or {}).get('schedule')
+                    sched = {'schedule': own} if own else (settings['settings'] if settings else {})
+                    if not in_schedule(sched, now):
+                        later = next_open(sched, now)
+                        if later is not None:             # the schedule changed and is closed now: its next opening
+                            c.execute('UPDATE edge_bff.alert_events SET deliver_at=%s WHERE event_id=%s', (later, e['event_id']))
+                            continue
+                        for k in held:
+                            sent[k] = 'muted_schedule'     # a schedule with no day left: muted, as before UD467
+                    else:
+                        p = principal_of(a['owner_key'])
+                        if not p.can(CAPABILITY):
+                            for k in held:
+                                sent[k] = 'plan_ended'
+                        else:
+                            seen = page_open(a['owner_key'])
+                            for k in held:
+                                if k == 'email':
+                                    sent[k] = self._email(c, a, p, True, e['fired_at'], e['message'], e['bar_time'], e['data_date'],
+                                                          e['late'], e['values'], sending=now)
+                                else:
+                                    sent[k] = 'sent' if seen else 'no_page'
+                else:
+                    for k in held:
+                        sent[k] = 'stopped'
+                c.execute('''UPDATE edge_bff.alert_events SET sent=%s, deliver_at=%s,
+                    event_id=nextval(pg_get_serial_sequence('edge_bff.alert_events', 'event_id')) WHERE event_id=%s''',
+                          (Jsonb(sent), now, e['event_id']))
+                if a and a['status'] == 'active' and a['trigger'] == 'once' and reached_person(sent):
+                    c.execute("UPDATE edge_bff.alerts SET status='triggered' WHERE alert_id=%s", (a['alert_id'],))
+                n += 1
+        return n
 
     def expire(self):
         with self.connect() as c:
@@ -674,7 +783,14 @@ class AlertStore:
                             'trigger': r['trigger'], 'state': r['state']})
         return out
 
-    def save_states(self, states):
+    def db_now(self):
+        with self.connect() as c:
+            return c.execute('SELECT now() AS t').fetchone()['t']
+
+    def save_states(self, states, since=None):
+        """The worker's states of its alerts. `since`: when the exchange that brought them began (the database's clock); an
+        alert edited after it keeps the state its edit set (check round r2 E-04: a state the worker read under the old
+        definition was saved onto the edited alert; the worker hands the new one after its next reading)."""
         if not states:
             return 0
         with self.connect() as c:
@@ -685,11 +801,11 @@ class AlertStore:
                 if len(json.dumps(state)) > STATE_BYTES:
                     logger.warning(json.dumps({'event': 'alert_state_too_large', 'alert_id': alert_id}))
                     continue
-                n += c.execute('UPDATE edge_bff.alerts SET state=%s WHERE alert_id=%s AND site=%s',
-                               (Jsonb(state), alert_id, self.site)).rowcount
+                n += c.execute('''UPDATE edge_bff.alerts SET state=%s WHERE alert_id=%s AND site=%s
+                    AND (%s::timestamptz IS NULL OR updated_at < %s)''', (Jsonb(state), alert_id, self.site, since, since)).rowcount
         return n
 
-    def apply(self, firing, principal_of, now=None):
+    def apply(self, firing, principal_of, now=None, since=None):
         """One firing from the worker (CONTRACT.md section 5): the trigger state, the schedule, the email limits, the log row,
         the outbox row; idempotent by its firing id (a firing handed again after a lost acknowledgement writes nothing).
         Returns the log row's id, or None when nothing was written (the alert is gone, not active, or a repeat)."""
@@ -717,11 +833,16 @@ class AlertStore:
                     fired = min(t, now)
             waited = (now - fired).total_seconds()
             late = late or waited > LATE_SECONDS
-            log_only = bool(firing.get('log_only')) or waited > LOG_ONLY_SECONDS
+            log_only = bool(firing.get('log_only')) or not deliverable(fired, now)
             settings = c.execute('SELECT settings FROM edge_bff.alert_settings WHERE owner_key=%s', (a['owner_key'],)).fetchone()
             own = (a['notify'] or {}).get('schedule')                  # UD343: the alert's own schedule, else the account's
+            sched = {'schedule': own} if own else (settings['settings'] if settings else {})
             # ERRORS D2-06: judged at the moment the worker read the firing, not when edge-bff applies it
-            open_now = in_schedule({'schedule': own} if own else (settings['settings'] if settings else {}), fired)
+            open_now = in_schedule(sched, fired)
+            # UD467 (check round r2 D-03): a firing that read broker data (its data date: a Flow alert, a price alert's evening
+            # check) comes when the data is published, in the evening; out of the schedule it is held, its log row written now
+            # with its channels `deferred`, and sent when the schedule next opens (deliver_due), not muted for good
+            deliver_at = next_open(sched, fired) if not open_now and isinstance(data_date, str) else None
             sent = {}
             if log_only:
                 # a bar that closed more than an hour before (the worker caught up after a restart): the log only, nothing
@@ -730,6 +851,10 @@ class AlertStore:
             elif not p.can(CAPABILITY):
                 # the plan no longer holds alerts: the firing is kept in the log, nothing is sent
                 sent = {k: 'plan_ended' for k in ('toast', 'browser', 'email') if a['notify'].get(k)}
+            elif deliver_at is not None:
+                sent = {k: 'deferred' for k in ('toast', 'browser', 'email') if a['notify'].get(k)}
+                if not sent:
+                    deliver_at = None                        # nothing to send: the Log is its only channel, written now
             else:
                 seen = page_open(a['owner_key'])
                 for k in ('toast', 'browser'):
@@ -737,13 +862,14 @@ class AlertStore:
                         sent[k] = ('sent' if seen else 'no_page') if open_now else 'muted_schedule'
                 if a['notify'].get('email'):
                     sent['email'] = self._email(c, a, p, open_now, fired, text, bar_time, data_date, late, values)
+            held = not log_only and p.can(CAPABILITY) and deliver_at is not None
             row = c.execute('''INSERT INTO edge_bff.alert_events(alert_id, owner_key, site, firing_id, alert_name, ticker, timeframe,
-                    fired_at, bar_time, data_date, late, message, "values", sent)
-                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING event_id''',
+                    fired_at, bar_time, data_date, late, message, "values", sent, deliver_at)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING event_id''',
                             (a['alert_id'], a['owner_key'], self.site, fid, a['name'], a['ticker'], a['timeframe'], fired,
                              bar_time if isinstance(bar_time, str) else None,
                              date.fromisoformat(data_date) if isinstance(data_date, str) else None, late, text,
-                             Jsonb(values), Jsonb(sent))).fetchone()
+                             Jsonb(values), Jsonb(sent), deliver_at if held else None)).fetchone()
             # ERRORS T-04: a log-only firing does not spend a "once only" alert (the worker reads on). UD346 B (the user
             # 2026-12-18: "B", ERRORS M909 D-05): a once alert stops only when something reached the person (a toast, a
             # browser notification or an email went); one muted by its schedule or over its email limit keeps reading,
@@ -752,22 +878,26 @@ class AlertStore:
             # ERRORS D2-05: an alert none of whose channels can ever send (an email with no address, a plan that ended) also
             # stops, instead of logging a row on every later bar; only a passing reason (the schedule, the day's email
             # limit, no page open) keeps it reading
-            passing = {'muted_schedule', 'email_limit', 'no_page'}
-            reached = any(v == 'sent' for v in sent.values()) or not any(v in passing for v in sent.values())
+            reached = reached_person(sent)
             spent = not log_only and reached
+            # check round r2 E-04: the firing's state is not written onto an alert edited after its exchange began (`since`)
             c.execute('''UPDATE edge_bff.alerts SET last_fired_at=%s, status=CASE WHEN trigger='once' AND %s THEN 'triggered' ELSE status END,
-                state=CASE WHEN %s::jsonb IS NULL THEN state ELSE %s::jsonb END WHERE alert_id=%s''',
-                      (fired, spent, Jsonb(firing['state']) if isinstance(firing.get('state'), dict) else None,
+                state=CASE WHEN %s::jsonb IS NULL OR (%s::timestamptz IS NOT NULL AND updated_at >= %s) THEN state ELSE %s::jsonb END WHERE alert_id=%s''',
+                      (fired, spent, Jsonb(firing['state']) if isinstance(firing.get('state'), dict) else None, since, since,
                        Jsonb(firing['state']) if isinstance(firing.get('state'), dict) else None, a['alert_id']))
             return row['event_id']
 
-    def _email(self, c, a, p, open_now, now, text, bar_time, data_date, late, values=None):
+    def _email(self, c, a, p, open_now, now, text, bar_time, data_date, late, values=None, sending=None):
+        """`now`: when the firing was read (the email's words and key); `sending`: when it goes (a held firing's delivery,
+        UD467), the day whose limit it counts in."""
         if not open_now:
             return 'muted_schedule'
-        day = now.astimezone(WIB).date()
+        day = (sending or now).astimezone(WIB).date()
         start = datetime.combine(day, dtime(0, 0), WIB)
-        mine = c.execute('''SELECT count(*) AS n FROM edge_bff.alert_events WHERE owner_key=%s AND fired_at >= %s
-            AND (sent->>'email')='sent' ''', (a['owner_key'], start)).fetchone()['n']
+        # a held firing sent today counts in today's limit, whenever it was read (UD467: deliver_at is when it went)
+        mine = c.execute('''SELECT count(*) AS n FROM edge_bff.alert_events WHERE owner_key=%s
+            AND (fired_at >= %s OR deliver_at >= %s) AND coalesce(deliver_at, fired_at) >= %s
+            AND (sent->>'email')='sent' ''', (a['owner_key'], start, start, start)).fetchone()['n']
         limit = p.limit(EMAIL_KEY)                   # None: no row (the admin's '*'), no limit (the user 2026-12-17)
         if isinstance(limit, int) and not isinstance(limit, bool) and mine >= limit:
             return 'email_limit'
@@ -779,6 +909,25 @@ class AlertStore:
         enqueue(c, 'alert', to['email'], alert_email(a, text, now, bar_time, data_date, late, values, self.origin),
                 key=f'alert:{a["alert_id"]}:{hashlib.sha256(text.encode()).hexdigest()[:12]}:{now.isoformat()}')
         return 'sent'
+
+
+def alert_email_unsent(c, key, status):
+    """Check round r2 D-06 (mailer.ON_UNSENT): an alert's email that ended unsent (failed after the last try, suppressed,
+    expired) turns its firing's Log row from "sent" (queued) to what happened. The key is the one apply gave it,
+    alert:<alert id>:<message hash>:<fired_at>. The alert stays as apply left it (a once alert spent on an email that
+    failed is not read again, as one whose email cannot go, ERRORS D2-05)."""
+    parts = key.split(':', 3)
+    if len(parts) != 4 or parts[0] != 'alert':
+        return
+    try:
+        fired = datetime.fromisoformat(parts[3])
+    except ValueError:
+        return
+    c.execute('''UPDATE edge_bff.alert_events SET sent = jsonb_set(sent, '{email}', to_jsonb(%s::text))
+        WHERE alert_id=%s AND fired_at=%s AND sent->>'email' = 'sent' ''', ('email_' + status, parts[1], fired))
+
+
+ON_UNSENT['alert'] = alert_email_unsent
 
 
 # ---- the worker's client and the loop ----------------------------------------------------------------------------------
@@ -820,6 +969,9 @@ class WorkerClient:
         return self.post('/v1/exchange', {'site': site, 'version': version, 'alerts': alerts, 'acks': acks}, 30)
 
 
+EXCHANGE_PAGES = 40                           # check round r2 L-06: pages of firings taken in a row (500 each, the worker's)
+
+
 class AlertLoop:
     """Every ALERT_EXCHANGE_SECONDS: expire, hand the worker the site's active alerts when they changed, apply its firings,
     keep the states it sends, acknowledge what was applied (the next call carries the acks)."""
@@ -828,20 +980,26 @@ class AlertLoop:
         self.settings, self.alerts, self.client, self.principal_of = settings, alerts, client, principal_of
         self.stopping = asyncio.Event()
         self.sent_version, self.acks, self.failures = None, [], {}
+        # check round r2 D-04: a page's mark (page_open) is this process's; after a start (a deploy, a restart) the open
+        # tabs reconnect within seconds (EventSource retry 3 s) and mark again, so the first exchange waits that long: a
+        # firing waiting in the worker is applied once the pages are known, not as "no_page" to a tab that is open
+        self.boot_wait = PAGE_SEEN_SECONDS
 
     def stop(self):
         self.stopping.set()
 
     def once(self):
         self.alerts.expire()
+        self.alerts.deliver_due(self.principal_of)      # UD467: the held firings whose schedule opened
         version = self.alerts.feed_version()
         feed = None if version == self.sent_version else self.alerts.feed()
+        started = self.alerts.db_now()              # r2 E-04: an alert edited from here on keeps the state its edit set
         got = self.client.exchange(self.settings.site, feed, version, self.acks)
         self.sent_version, self.acks = version, []
         for f in got.get('firings') or []:
             fid = f.get('firing_id') if isinstance(f.get('firing_id'), str) else None
             try:
-                self.alerts.apply(f, self.principal_of)
+                self.alerts.apply(f, self.principal_of, since=started)
             except LayoutError:
                 raise
             except Exception as e:
@@ -861,14 +1019,25 @@ class AlertLoop:
         # ERRORS D2-11: the worker's state of an alert whose firing was not applied is not saved (a restart of the worker
         # before it hands the firing again would otherwise read on past it)
         held = {f.get('alert_id') for f in got.get('firings') or [] if isinstance(f.get('firing_id'), str) and f['firing_id'] in self.failures}
-        self.alerts.save_states({k: v for k, v in (got.get('states') or {}).items() if k not in held})
+        self.alerts.save_states({k: v for k, v in (got.get('states') or {}).items() if k not in held}, since=started)
         if got.get('resend'):                        # the worker restarted and holds no feed: hand it again next time
             self.sent_version = None
+        # check round r2 L-06: the worker holds more firings than one answer carries (`more`): ask again at once, the acks of
+        # this page with it, rather than one page every ALERT_EXCHANGE_SECONDS (3,550 firings took six minutes)
+        return got.get('more') is True and not got.get('resend')
 
     async def run(self):
+        if self.boot_wait > 0:
+            try:
+                await asyncio.wait_for(self.stopping.wait(), timeout=self.boot_wait)
+            except asyncio.TimeoutError:
+                pass
         while not self.stopping.is_set():
             try:
-                await asyncio.to_thread(self.once)
+                # r2 L-06: the pages that wait are taken one after the other (at most EXCHANGE_PAGES in a row, then the pause)
+                for _ in range(EXCHANGE_PAGES):
+                    if not await asyncio.to_thread(self.once) or self.stopping.is_set():
+                        break
             except LayoutError:
                 pass                                 # ALERTS_NOT_READY: the tables are not there yet
             except Exception as e:
@@ -957,8 +1126,10 @@ class Alerts:
             rows = await asyncio.to_thread(store.log, p.owner_key, days, ticker or None, before or None)
             # ERRORS P-02: a page of LOG_PAGE rows, the period's total and whether older rows follow (?before=<oldest id>)
             total = await asyncio.to_thread(store.log_count, p.owner_key, days, ticker or None)
+            # check round r2 P-02: the period's start (since), so a page keeping the older rows a reader opened keeps only
+            # those still inside it (Today rolls at 00:00 WIB)
             return JSONResponse({'events': jsonable_encoder([event_of(r) for r in rows]), 'unread': await asyncio.to_thread(store.unread, p.owner_key),
-                                 'total': total, 'more': len(rows) == LOG_PAGE})
+                                 'total': total, 'more': len(rows) == LOG_PAGE, 'since': AlertStore.since(days).isoformat()})
 
         @app.get('/api/v1/alerts/log.csv')
         async def log_csv(days: int = 30, ticker: str = '', q: str = '', p: Principal = Depends(reader)):
@@ -1019,7 +1190,7 @@ class Alerts:
                     rows = await asyncio.to_thread(store.events_after, p.owner_key, last)
                     for r in rows:
                         last = r['event_id']
-                        yield f'id: {last}\nevent: fired\ndata: {json.dumps(jsonable_encoder(event_of(r)), ensure_ascii=False)}\n\n'
+                        yield f'id: {last}\nevent: fired\ndata: {json.dumps(jsonable_encoder(event_of(r, datetime.now(timezone.utc))), ensure_ascii=False)}\n\n'
                     if not rows:
                         yield f'id: {last}\nevent: ping\ndata: {{}}\n\n'
                     await asyncio.sleep(STREAM_POLL)

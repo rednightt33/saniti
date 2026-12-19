@@ -384,7 +384,9 @@ names what to measure.
 - **Why.** The key hashes part of the inputs; a change detector compares rows, not content; a cache keyed by identity whose
   content changes in place.
 - **Detect (measured).** Change each input alone and read whether the key changes (the stamp tests of the publisher).
-- **Examples.** M718, M717, M749, M736, M567, M564, M490, M522, M526, M482 (C2 F2); ledger `recheck-r1/R1-5`,
+- **Examples.** M951 (a reading kept for a running week under a stamp without the clock: a holiday-ended week lost; a
+  transform's result carried over a gap instead of its Flow input; a state saved without the definition it was read
+  under), M718, M717, M749, M736, M567, M564, M490, M522, M526, M482 (C2 F2); ledger `recheck-r1/R1-5`,
   `wf_c72ae04c-a73/round:R1-5`, `3f/TR-10`.
 
 ### KS-21 A figure or label that does not say what it is, or says something else
@@ -418,7 +420,7 @@ names what to measure.
 - **Why.** The rule (a broker list's form, a day count, a figure) was copied per validator or per window instead of read
   from one module.
 - **Detect (measured).** Name the rule's one home; grep for a second implementation; feed both paths the same input.
-- **Examples.** M792 (two rupiah formatters in the Terminal), M757, M764, M765, M695, M759 (two owners of one option), M566, M485, M575 (D-2 a count from another
+- **Examples.** M953 (the server's hour and the shell's 10 minutes deciding whether one firing is shown), M792 (two rupiah formatters in the Terminal), M757, M764, M765, M695, M759 (two owners of one option), M566, M485, M575 (D-2 a count from another
   source), M699 (each window wrote its own), M558, M477, M939 (the Rotation card and its window each wrote the four quadrant hues;
   Weakening differed); ledger `check/C1207/C1207-A04`, `C1207-F07`, `C1207-I01`.
 
@@ -969,6 +971,13 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M946 | The Flow Timeline opened folded on three lines at every width: an auto margin counted as needed width | KS-05 |
 | M947 | A look check step that failed once in two runs of the same build (the map axis' double-click) | KS-29 |
 | M948 | The alert worker recomputed every alert at every live bar, Flow alerts included; 10,000 alerts took 26-28 s a reading | KS-13 |
+| M951 | The alert engine: a holiday-ended week lost, an Above By on a Flow line repeating the day before's distance, an edited alert keeping its old reading | KS-20, KS-24 |
+| M952 | The alert worker: a hanging source stretched a cycle, a stall and an unreadable worker never told, firings dropped without a count | KS-39, KS-29 |
+| M953 | Alert delivery: two windows for one decision, a schedule's end minute, a process's own page mark, a queued email read as sent | KS-23, KS-27, KS-21 |
+| M954 | The Alerts page and panel: a Log keeping rows that left its period, following a firing late, hiding that more fired | KS-24, KS-11 |
+| M955 | The alert dialog: a focus key shared by two conditions, a line's label twice in a name | KS-11, KS-07 |
+| M956 | CI red: a new capability without the count test, a page's import walk reading a comment as an import | KS-24, KS-29 |
+| M957 | CI red: a panel's counts formatted with toLocaleString beside the Terminal's shared formatter | KS-07 |
 | M960 | A page rule outranked the system's dark selected-segment rule (Backtest condition window); dead light-only rules left | KS-06, KS-23, KS-29, KS-24 |
 | M961 | Radar Candidates table cut at the card's edge on real lists, sideways scroll without a cue | KS-04 |
 | M962 | Terminal: the right panel lost or restored wrongly across Full screen and the maximised pane | KS-11, KS-24 |

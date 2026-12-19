@@ -3494,6 +3494,17 @@ const alertNotices = (() => {
             else if (sound === "pop") tone(420, 0, 0.09, "triangle", 0.25);
         } catch { /* no audio here */ }
     }
+    /* check round r2 D-05: a browser lets a page's sound start only after a click or a key on it (Safari: only inside
+       one), so the sounds' AudioContext is made and resumed on the first click or key in EDGE, its pages' frames included,
+       while the alert stream is on; a firing that comes later then plays */
+    const unlock = () => {
+        if (!source) return;
+        try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === "suspended") ctx.resume().catch(() => {}); } catch { /* no audio here */ }
+    };
+    const hook = w => { try { ["pointerdown", "keydown"].forEach(t => w.addEventListener(t, unlock, { capture:true, passive:true })); } catch { /* not ours */ } };
+    hook(window);
+    document.addEventListener("load", ev => { const f = ev.target; if (f instanceof HTMLIFrameElement && f.classList.contains("terminal-frame")) hook(f.contentWindow); }, true);
+    document.querySelectorAll("iframe.terminal-frame").forEach(f => hook(f.contentWindow));
     const TOAST_ALARM = '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg>';
     // the date of the data it read (edge-bff's words); a price alert reads the live prices, about 10 minutes behind
     const dataLine = e => [e.data_words || `Fired ${WIB.format(new Date(e.fired_at))} WIB`, e.data_date ? "" : "~10 min delayed"].filter(Boolean).join(" · ");
@@ -3519,16 +3530,25 @@ const alertNotices = (() => {
         else if (t.hasAttribute("data-log")) { shown = []; paint(); if (shellGo) shellGo("alerts"); }
     });
     function fired(e) {
-        const sent = e.sent || {}, fresh = !(Date.parse(e.fired_at) < Date.now() - 600000);
-        // ERRORS D2-08 (the re-check of 2026-12-18): a firing over 10 minutes old (a tab back after a sleep or a long
-        // disconnect) only counts in the dot; the Log shows it, no toast, sound or notification for it
+        // ERRORS D2-08: a firing past its delivery window (a tab back after a sleep or a long disconnect) only counts in the
+        // dot; the Log shows it, no toast, sound or notification. Check round r2 D-01: the window is the server's (`show`,
+        // alerts.py deliverable, the hour of UD330 3A), the one by which it called the firing sent and spent a once alert;
+        // the shell's own 10 minutes dropped a late firing the server had delivered
+        const sent = e.sent || {}, fresh = typeof e.show === "boolean" ? e.show : !(Date.parse(e.fired_at) < Date.now() - 3600000);
         const toast = fresh && sent.toast === "sent", browser = fresh && sent.browser === "sent";
         unread += 1; dot();
-        if (toast) { shown.push(e); paint(); }
+        // check round r2 P-03: the open pages (the Alerts page, the Terminal's Alerts panel) read the Log again at once
+        document.querySelectorAll("iframe.terminal-frame").forEach(f => { try { f.contentWindow?.postMessage({ source:"edge", type:"alert-fired", event_id:e.event_id }, location.origin); } catch { /* gone */ } });
+        /* UD468 A (the user 2026-12-18, "468 a dan b jalankan"; check round r2 D-07): a firing whose alert sends a browser
+           notification and no toast shows a toast too on a tab being looked at (the person is on EDGE: the notice alone
+           was easy to miss there, and a "Once only" alert was spent on it) */
+        const looked = !document.hidden && document.hasFocus();
+        if (toast || (browser && looked)) { shown.push(e); paint(); }
         /* ERRORS D-08: the firings a tab gets after a long disconnect come at once: they toast (three shown, "+N more"), but
            the sound plays at most once in three seconds and a browser notification at most once in five */
         const t = Date.now(), notice = voice && t - noticeAt > 5000, sound = voice && t - soundAt > 3000;
-        if (notice && browser && typeof Notification !== "undefined" && Notification.permission === "granted" && (document.hidden || !document.hasFocus())) {
+        // UD468 B: the browser notification shows on a tab being looked at too (it was only for a tab not looked at, UD332 5A)
+        if (notice && browser && typeof Notification !== "undefined" && Notification.permission === "granted") {
             noticeAt = t;
             // ERRORS M847: the notice says the date of the data it read (the server's words, as the toast and the Log)
             try { const n = new Notification(`${e.ticker}, ${e.timeframe} · ${e.alert_name}`, { body:`${e.message} · ${dataLine(e)}`, tag:`edge-alert-${e.event_id}` }); n.onclick = () => { window.focus(); openChart(e); n.close(); }; } catch { /* the browser refused */ }

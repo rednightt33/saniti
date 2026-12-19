@@ -91,6 +91,8 @@ export class Evaluator {
   private running = false;
   last: CycleReport | null = null;
   lastAt: number | null = null;
+  /** when the reading now running started (null between readings): check round r2 L-02 */
+  startedAt: number | null = null;
   private sites: Sites; private src: HistorySource; private live: LiveSource | null;
   private o: { limits?: GrammarLimits; now?: () => number; log?: Log; concurrency?: number };
   constructor(sites: Sites, src: HistorySource, live: LiveSource | null, o: { limits?: GrammarLimits; now?: () => number; log?: Log; concurrency?: number } = {}) {
@@ -102,6 +104,7 @@ export class Evaluator {
     if (this.running) return null;
     this.running = true;
     const now = this.o.now ?? Date.now, t0 = now(), log = this.o.log ?? (() => {});
+    this.startedAt = t0;                // check round r2 L-02: a reading still running is seen (/health, the watchdog)
     const report: CycleReport = { alerts: 0, pairs: 0, read: 0, firings: 0, failed: 0, ms: 0 };
     try {
       const groups = new Map<string, { ticker: string; timeframe: string; flow: boolean; mixed: boolean; items: [Site, HeldAlert][] }>();
@@ -141,7 +144,7 @@ export class Evaluator {
               const out = step(a.alert_id, a.trigger, k.e, a.state, now());
               const state = k.prev ? { ...out.state, prev: k.prev } : out.state;
               for (const x of out.firings) if (k.prev) x.state = { ...x.state, prev: k.prev };
-              this.sites.record(site, a.alert_id, out.firings, state);
+              this.sites.record(site, a.alert_id, out.firings, state, a.def);
               report.firings += out.firings.length;
             } catch (e) {
               report.failed++;
@@ -155,7 +158,7 @@ export class Evaluator {
       await Promise.all(Array.from({ length: Math.max(1, Math.min(this.o.concurrency ?? 4, list.length)) }, lane));
       for (const k of this.kept.keys()) if (!seen.has(k)) this.kept.delete(k);
     } finally {
-      this.running = false;
+      this.running = false; this.startedAt = null;
       report.ms = now() - t0;
       this.last = report; this.lastAt = now();
     }

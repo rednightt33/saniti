@@ -209,3 +209,44 @@ test('UD465: an Above By / Below By condition (the transform gap) is reported as
   const plain = checkConditions([{ kind: 'test', test: { kind: 'event', within: 1, signal: { lhs: close, op: 'crosses_above', rhs: sma } } }]);
   assert.equal(plain.line_gap, false);
 });
+
+/* Check round r2 P-01 (run agents_20261218-alerts-r2, verified): Above By against a Flow line, on a bar whose line is empty
+   though the broker data is out (and on every bar after it), read the distance of the bar before, so the close moving did
+   not move it: the result of the transform was carried as a whole (conditions.ts). Now the Flow series carries the latest
+   published line itself (flowmetrics.ts TickerFlow.carry) and the transform reads the day's price against it; the same
+   for any transform over a Flow line and the price (pct_distance), and a Flow series read as it is keeps T-07. */
+test('r2 P-01: a gap over a Flow line reads the day\'s price against the last published line on a bar where the line is empty', async () => {
+  const { brokerColumns, head, market } = await import('../../backtest-worker/tests/lookahead/fixture.ts');
+  const M = market(), A = M.stocks[0], h = head(A, 500), cols = brokerColumns(M.rows[A.ticker].filter(r => r.d <= h.dates[h.dates.length - 1]));
+  const cls = { AA: 'Institutional-heavy', BK: 'Retail-heavy', SQ: 'Institutional-heavy', YP: 'Retail-heavy', XL: 'Mixed' };
+  const calc = (carry: boolean) => new Calc({ O: Array.from(h.bars.O), H: Array.from(h.bars.H), L: Array.from(h.bars.L), C: Array.from(h.bars.C), V: Array.from(h.bars.V) } as never, undefined,
+    { ticker: A.ticker, dates: h.dates, broker: { columns: cols, classification: cls }, ...(carry ? { carryFlow: true } : {}) });
+  const line = { kind: 'flow', metric: 'FL43', output: 'value' };
+  const value = (c: Calc, metric: unknown) => Array.from(readCondition(c, checkConditions([{ kind: 'test', test: { kind: 'value', metric, op: 'ge', value: 60 } }]).conditions[0], 'c', { prev: {} }).value as ArrayLike<number | null>);
+  // the line as published (a Calc that carries nothing): a bar inside the broker data with no value, after one with a value
+  const { seriesOfRef } = await import('../../backtest-worker/src/grammar.ts');
+  const raw = Array.from(seriesOfRef(calc(false), checkConditions([{ kind: 'test', test: { kind: 'value', metric: line, op: 'ge', value: 0 } }]).conditions[0].test.metric, 'c') as ArrayLike<number | null>), close = Array.from(h.bars.C) as number[];
+  const lastDate = cols.dates[cols.dates.length - 1], end = h.dates.lastIndexOf(lastDate);
+  const empty: number[] = [];
+  for (let i = 1, seen = false; i <= end; i++) { if (typeof raw[i - 1] === 'number') seen = true; if (seen && raw[i] === null) empty.push(i) }
+  assert.ok(empty.length > 0, 'the fixture has a bar with broker data and an empty line after a value');
+  const lastLine = (i: number) => { for (let j = i; j >= 0; j--) if (typeof raw[j] === 'number') return raw[j] as number; return null };
+  const c = calc(true);
+  const gapPrice = value(c, { kind: 'transform', fn: 'gap', of: line, args: { unit: 'price', base: 'close' } });
+  const gapPct = value(c, { kind: 'transform', fn: 'gap', of: line, args: { unit: 'pct', base: 'close' } });
+  const dist = value(c, { kind: 'transform', fn: 'pct_distance', of: line });
+  const carried = value(c, line);
+  for (const i of [...empty.slice(0, 5), end + 1, h.dates.length - 1].filter(i => i > 0 && i < h.dates.length)) {
+    const L = lastLine(i) as number;
+    assert.equal(carried[i], L, `bar ${i}: the line read as it is is the last published (T-07)`);
+    assert.ok(Math.abs((gapPrice[i] as number) - (close[i] - L)) < 1e-9, `bar ${i}: gap price ${gapPrice[i]} = close ${close[i]} - line ${L}`);
+    assert.ok(Math.abs((gapPct[i] as number) - (close[i] - L) / L * 100) < 1e-9, `bar ${i}: gap pct ${gapPct[i]}`);
+    assert.equal(typeof dist[i], 'number', `bar ${i}: pct_distance has a value`);
+  }
+  // the close moving moves the distance on consecutive bars without a line (before: the day before's distance repeated)
+  const after = Array.from({ length: h.dates.length - end - 1 }, (_, k) => end + 1 + k).filter(i => close[i] !== close[i - 1]);
+  for (const i of after) assert.notEqual(gapPrice[i], gapPrice[i - 1], `bar ${i}: the distance follows the close`);
+  // where the line has its own value, nothing changes
+  const plain = value(calc(false), { kind: 'transform', fn: 'gap', of: line, args: { unit: 'price', base: 'close' } });
+  for (let i = 0; i <= end; i++) if (typeof raw[i] === 'number') assert.equal(gapPrice[i], plain[i], `bar ${i}`);
+});

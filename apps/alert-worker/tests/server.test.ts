@@ -86,7 +86,11 @@ test('/health: the budget, the readings in a row over it and since when, beside 
     let h = await read();
     for (const k of ['ok', 'live', 'live_source', 'sites', 'last_cycle', 'last_cycle_at']) assert.ok(k in h, k);   // unchanged
     assert.deepEqual([h.cycle_budget_ms, h.slow_cycles, h.slow_since, h.last_cycle], [5000, 0, null, null]);
-    assert.deepEqual(Object.keys(h.live_source), ['ok_at', 'failed_at', 'failing']);
+    // check round r2 L-01, L-04: the live source's backoff and the newest live bar it held
+    assert.deepEqual(Object.keys(h.live_source), ['ok_at', 'failed_at', 'failing', 'down_until', 'newest_bar_at']);
+    // r2 L-05, L-02, L-06: the files' source, a reading still running, the waiting firings dropped
+    assert.deepEqual(Object.keys(h.files_source), ['ok_at', 'failed_at', 'failing', 'down_until']);
+    assert.deepEqual([h.cycle_running_ms, h.pending_dropped], [null, 0]);
     const t0 = Date.parse('2026-12-18T03:14:00.000Z');
     for (const [k, ms] of [[0, 6200], [1, 26000], [2, 7100]]) {               // three readings over, one /health each
       ev.last = reading(ms); ev.lastAt = t0 + k * 30_000;
@@ -103,4 +107,27 @@ test('/health: the budget, the readings in a row over it and since when, beside 
     const h = await (await fetch(url + '/health')).json();
     assert.deepEqual([h.cycle_budget_ms, h.slow_cycles, h.slow_since], [null, null, null]);
   });
+});
+
+test('r2 L-02: a reading still running shows in /health with its age, so a hang is seen while it lasts', async () => {
+  const ev = { last: null, lastAt: null, startedAt: Date.now() - 42_000 } as unknown as Evaluator;
+  await withServer(async url => {
+    const h = await (await fetch(url + '/health')).json();
+    assert.ok(h.cycle_running_ms >= 42_000 && h.cycle_running_ms < 60_000, String(h.cycle_running_ms));
+  }, ev);
+});
+
+test('r2 L-06: waiting firings past one answer are flagged `more`; past PENDING_MAX they are counted, never dropped unseen', async () => {
+  const { PENDING_MAX, FIRINGS_PER_ANSWER } = await import('../src/sites.ts');
+  const sites = new Sites();
+  sites.exchange('beta', 'v1', [{ alert_id: 'a_00000000000000000001', ticker: 'BBCA', timeframe: '1D', trigger: 'bar', state: null,
+    conditions: [{ kind: 'test', test: { kind: 'state', lhs: { kind: 'price', field: 'close' }, op: 'gt', rhs: { value: 1 } } }] }], []);
+  const fire = (n: number, from = 0) => Array.from({ length: n }, (_, i) => ({ firing_id: `f${from + i}`, alert_id: 'a_00000000000000000001' }) as never);
+  sites.record('beta', 'a_00000000000000000001', fire(FIRINGS_PER_ANSWER + 1), null as never);
+  let out = sites.exchange('beta', 'v1', null, []);
+  assert.deepEqual([out.firings.length, out.more], [FIRINGS_PER_ANSWER, true]);
+  out = sites.exchange('beta', 'v1', null, out.firings.map(f => (f as { firing_id: string }).firing_id));
+  assert.deepEqual([out.firings.length, out.more], [1, false]);
+  sites.record('beta', 'a_00000000000000000001', fire(PENDING_MAX + 3, 10_000), null as never);
+  assert.equal(sites.dropped, 4);
 });

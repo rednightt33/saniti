@@ -1344,6 +1344,27 @@ class AlertWorkerHealthTests(unittest.TestCase):
         self.assertIn("di atas 7,5 dtk (terakhir 27 dtk, 1.234.567 alert)",
                       self.read(self.SLOW, budget_ms=7500, last_ms=27000, alerts=1234567))
 
+    def test_r2_the_stalled_down_stale_and_files_warnings_read_in_plain_words(self):
+        # check round r2 L-02 to L-05 (run agents_20261218-alerts-r2): a stalled reading, a worker away, a live feed that
+        # stopped, the published files unreadable; each with how long, in minutes
+        quiet = dict(slow_cycles=0, budget_ms=None, last_ms=None, alerts=None)
+        self.assertIn("macet: tidak ada putaran baca yang selesai selama 3 menit\n",
+                      self.read("alert-worker-beta-stalled-2026-12-18-101600", event="stalled", minutes=3, **quiet))
+        self.assertIn("tidak bisa dihubungi sejak sekitar 3 menit\n",
+                      self.read("alert-worker-beta-down-2026-12-18-101600", event="down", minutes=3, **quiet))
+        self.assertIn("bar live terbaru sudah 52 menit lalu, di jam bursa",
+                      self.read("alert-worker-beta-stale-2026-12-18-101600", event="stale", minutes=52, **quiet))
+        self.assertIn("terminal-api) tidak terbaca sejak sekitar 2 jam",
+                      self.read("alert-worker-beta-files-2026-12-18-101600", event="files", minutes=130, **quiet))
+        import telegram_monitor as tm
+        for event in ("stalled", "down", "stale", "files"):
+            for bad in (None, 0, -1, "3", True):
+                with self.assertRaises(ValueError, msg=(event, bad)):
+                    tm.parse_alert_worker_health(f"alert-worker-beta-{event}-2026-12-18-101600",
+                                                 self.details(event=event, minutes=bad, **quiet))
+        # a sender before r2 (no "minutes") is still read
+        self.assertIsNone(tm.parse_alert_worker_health(self.SLOW, self.details()).minutes)
+
     def test_anything_else_is_refused(self):
         import telegram_monitor as tm
         live = dict(event="live", live_failing=True)

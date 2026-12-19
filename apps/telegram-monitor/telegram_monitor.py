@@ -1124,8 +1124,10 @@ def build_account_message(notice: AccountNotice) -> str:
     return "\n".join(lines)
 
 
-ALERT_HEALTH_ID = re.compile(r"^alert-worker-(beta|live)-(slow|live|normal)-(\d{4}-\d{2}-\d{2})-(\d{6})$")
-ALERT_HEALTH_EVENTS = ("slow", "live", "normal")          # apps/edge-bff/app/alert_health.py EVENTS
+ALERT_HEALTH_ID = re.compile(r"^alert-worker-(beta|live)-(slow|live|stalled|down|stale|files|normal)-(\d{4}-\d{2}-\d{2})-(\d{6})$")
+# apps/edge-bff/app/alert_health.py EVENTS; stalled, down, stale and files since check round r2 (L-02 to L-05)
+ALERT_HEALTH_EVENTS = ("slow", "live", "stalled", "down", "stale", "files", "normal")
+ALERT_HEALTH_MINUTES_MAX = 10_000_000
 ALERT_HEALTH_BUDGET_MS = (100, 300_000)                     # apps/alert-worker/src/config.ts ALERT_CYCLE_BUDGET_MS bounds
 ALERT_HEALTH_COUNT_MAX = 10_000_000
 ALERT_HEALTH_MS_MAX = 86_400_000                            # one reading longer than a day is not a reading
@@ -1143,16 +1145,20 @@ class AlertWorkerHealth:
     alerts: int | None
     live_failing: bool
     live_since: datetime | None
+    minutes: int | None = None          # how long a stalled, down, stale or files condition has lasted (r2)
 
 
 def parse_alert_worker_health(execution_id: str, details: object) -> AlertWorkerHealth:
     """edge-bff's report of the alert worker's health (app/alert_health.py telegram_details), checked field by field;
     anything else is a ValueError (400). The id names the site, the event and the time (WIB) the details carry."""
     match = ALERT_HEALTH_ID.fullmatch(execution_id)
-    keys = ("event", "site", "at", "slow_cycles", "budget_ms", "last_ms", "alerts", "live_failing", "live_since")
+    keys = ("event", "site", "at", "slow_cycles", "budget_ms", "last_ms", "alerts", "live_failing", "live_since", "minutes")
+    # a sender before check round r2 has no "minutes": read as None
+    if isinstance(details, dict) and "minutes" not in details:
+        details = {**details, "minutes": None}
     if not match or not isinstance(details, dict) or set(details) != set(keys):
         raise ValueError("invalid alert worker health")
-    event, site, at, slow, budget, last, alerts, failing, since = (details[k] for k in keys)
+    event, site, at, slow, budget, last, alerts, failing, since, minutes = (details[k] for k in keys)
     if site != match.group(1) or event != match.group(2):
         raise ValueError("invalid alert worker health")
 
@@ -1173,14 +1179,16 @@ def parse_alert_worker_health(execution_id: str, details: object) -> AlertWorker
     if (not whole(slow, ALERT_HEALTH_COUNT_MAX) or not isinstance(failing, bool)
             or not (budget is None or (whole(budget, ALERT_HEALTH_BUDGET_MS[1]) and budget >= ALERT_HEALTH_BUDGET_MS[0]))
             or not maybe(last, ALERT_HEALTH_MS_MAX) or not maybe(alerts, ALERT_HEALTH_COUNT_MAX)
-            or (live_since is not None and (not failing or live_since > when))):
+            or (live_since is not None and (not failing or live_since > when))
+            or not maybe(minutes, ALERT_HEALTH_MINUTES_MAX)):
         raise ValueError("invalid alert worker health detail")
     # each event's own facts: over the budget with a reading to show; the live source failing; both clear
     if ((event == "slow" and not (slow >= 1 and budget is not None and last is not None and last > budget
                                   and alerts is not None))
-            or (event == "live" and not failing) or (event == "normal" and (failing or slow != 0))):
+            or (event == "live" and not failing) or (event == "normal" and (failing or slow != 0))
+            or (event in ("stalled", "down", "stale", "files") and not (isinstance(minutes, int) and minutes >= 1))):
         raise ValueError("invalid alert worker health detail")
-    return AlertWorkerHealth(execution_id, site, event, when, slow, budget, last, alerts, failing, live_since)
+    return AlertWorkerHealth(execution_id, site, event, when, slow, budget, last, alerts, failing, live_since, minutes)
 
 
 def _seconds_id(ms: int) -> str:
@@ -1212,6 +1220,23 @@ def build_alert_worker_health_message(health: AlertWorkerHealth) -> str:
             head = f"⚠️ Sumber harga live tidak terbaca sejak {clock} WIB (sekitar {span})"
         return (f"{head}\nSampai terbaca lagi, alert hanya membaca bar yang sudah terbit (tanpa bar live dari Redis). "
                 f"{where} Lihat log layanan alert-worker (alert_live_unreadable) dan idx-redis-worker di Railway.")
+    span = (lambda m: f"{m} menit" if m < 120 else f"{round(m / 60)} jam")(health.minutes or 1)
+    if health.event == "stalled":
+        return (f"⚠️ Alert worker macet: tidak ada putaran baca yang selesai selama {span}\n"
+                "Selama itu tidak ada alert yang dibaca. Bila macet sampai 10 menit, worker berhenti sendiri dan dijalankan "
+                f"lagi oleh Railway, lalu bar yang terlewat dibaca menyusul. {where} Lihat log layanan alert-worker di Railway "
+                "(alert_cycle_stuck).")
+    if health.event == "down":
+        return (f"🔴 Alert worker tidak bisa dihubungi sejak sekitar {span}\n"
+                f"Selama itu tidak ada alert yang dibaca. {where} Lihat status dan log layanan alert-worker di Railway.")
+    if health.event == "stale":
+        return (f"⚠️ Harga live berhenti diperbarui: bar live terbaru sudah {span} lalu, di jam bursa\n"
+                "Alert harga membaca harga yang tidak bergerak sampai harga live masuk lagi. "
+                f"{where} Lihat layanan idx-redis-worker di Railway.")
+    if health.event == "files":
+        return (f"⚠️ Data terbit (terminal-api) tidak terbaca sejak sekitar {span}\n"
+                "Alert membaca data terakhir yang tersimpan; bar dan data broker baru belum masuk. "
+                f"{where} Lihat log layanan alert-worker (alert_files_unreadable) dan terminal-api di Railway.")
     line = "Sumber harga live tidak bermasalah."
     if health.last_ms is not None:
         inside = ([f"anggaran {_seconds_id(health.budget_ms)} dtk"] if health.budget_ms is not None else []) + (

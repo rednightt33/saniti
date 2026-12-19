@@ -64,8 +64,7 @@ export function start(api: Api, PAGE: HTMLElement) {
     try {
       const [l, g] = await Promise.all([api.list(), api.log(days)]);
       if (seq !== loadSeq) return false;
-      const newest = g.events.reduce((m, x) => Math.min(m, x.event_id), Infinity);
-      const older = days === eventsDays && events.length > g.events.length ? events.filter(x => x.event_id < newest) : [];
+      const older = days === eventsDays ? M.olderKept(events, g.events, g.since) : [];
       alerts = l.alerts; limits = l.limits; held = l.held ?? l.alerts.length; lineHeld = l.line_held ?? 0; unread = g.unread; failed = null; stale = null;
       events = [...g.events, ...older]; eventsDays = days;
       logTotal = g.total ?? g.events.length; logMore = older.length ? logMore : !!g.more;
@@ -393,6 +392,14 @@ export function start(api: Api, PAGE: HTMLElement) {
   let timer = 0;
   const tick = () => { clearTimeout(timer); timer = window.setTimeout(async () => { if (document.visibilityState === 'visible' && !MENU && !document.querySelector('.backdrop')) await reload(); tick() }, 60_000) };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !MENU && !document.querySelector('.backdrop')) void reload() });
+  /* check round r2 P-03: EDGE hands each firing to its open pages (edge-app.js fired()), so the Log, the counts and a once
+     alert's status follow the toast at once instead of at the next minute (a menu or a window open: the minute's reading) */
+  let pushed = 0;
+  if (window.parent !== window) addEventListener('message', e => {
+    if (e.origin !== location.origin || e.source !== window.parent || e.data?.source !== 'edge' || e.data.type !== 'alert-fired') return;
+    clearTimeout(pushed);
+    pushed = window.setTimeout(() => { if (!MENU && !document.querySelector('.backdrop')) void reload() }, 400);
+  });
 
   /* ERRORS M918 (TERMINAL_RIGHT_PANELS_MOCKUP section 3): the Terminal's Alerts panel opens this page at #log (Full log) or
      #settings (Notification settings…); the mark is read once from the address of the EDGE page around it and removed */

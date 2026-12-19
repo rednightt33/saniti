@@ -1,0 +1,9 @@
+JOB_DECLARED db_long_job
+MIG APPLY 20261219_010_edge_bff_alert_deliver_at.sql sha256=40cd11a61a2533688dd678dd9894693e4f159f96f72a77dc53eb923be01c20e6
+OUT {"q": "deliver_at_column", "ms": 7, "part": 0, "rows": [["deliver_at", "timestamp with time zone", "YES"]]}
+OUT {"q": "deliver_index", "ms": 2, "part": 0, "rows": [["alert_events_deliver", "CREATE INDEX alert_events_deliver ON edge_bff.alert_events USING btree (deliver_at) WHERE (deliver_at IS NOT NULL)"]]}
+OUT {"q": "events", "ms": 1, "part": 0, "rows": [[0]]}
+OUT {"q": "alerts", "ms": 1, "part": 0, "rows": [[2]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0
+Starting Container
