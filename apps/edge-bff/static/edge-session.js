@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=b114b26bc83ddfb50f129c8da5507f3acfda1c673653ee0c053486bc00f12263 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=98a03a9a4c7fbe65da3890698da838e36cc81c47fe9e90e807dd3382d3cf3154 by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -95,6 +95,7 @@ var EdgeSession = (() => {
     { key: "ml.tf", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "timeframe" },
     { key: "ml.tfs", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "timeframes the data offered" },
     { key: "ml.logo.seen", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "the logo version of each ticker this browser drew, so the ticker pill shows it at the first paint (RF45)" },
+    { key: "ml.calc.cost", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "what each indicator computation cost in this browser (ms per candle), so one that holds a frame runs in a Web Worker beside the chart (RF49)" },
     { key: "ml.fi.metric", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "bond yield or price" },
     { key: "ml.chart.style", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "candle or line" },
     { key: "ml.chart.mode", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "price or return" },

@@ -520,12 +520,18 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const firstCandleOn = (d: string) => { let lo = 0, hi = N; while (lo < hi) { const m = (lo + hi) >> 1; if (ends[m] < d) lo = m + 1; else hi = m } return lo };
   const barOf = (d: string) => intraday ? (N ? dates[Math.min(firstCandleOn(d), N - 1)] : null) : candleOf(d, groups, sessions);
   /* the daily figures on the candles: a session's values on the candles that show it (dayOf), its broker rows' first and
-     last session as candle indices */
+     last session as candle indices. EXEC-REFINE-17DEC RF49 (ERRORS M1010): one plain loop per combination; the typed array's
+     `from` with a function per candle held the page 134-142 ms at a 15M switch (AALI, 6,065 candles), the loop 10 times less */
   const onTheCandles = <T extends { combos: any[]; flowFrom: number; flowTo: number; flow?: any }>(b: T): T => {
     if (!dayOf) return onAllCandles(b, N);
     let from = N, to = -1;
     dayOf.forEach((d, i) => { if (d >= 0 && d >= b.flowFrom && d <= b.flowTo) { if (i < from) from = i; to = i } });
-    return { ...b, flowFrom:from, flowTo:to, combos:b.combos.map(c => ({ ...c, net:Float64Array.from(dayOf, d => d >= 0 ? c.net[d] || 0 : 0) })) };
+    const n = dayOf.length;
+    return { ...b, flowFrom:from, flowTo:to, combos:b.combos.map(c => {
+      const src = c.net, out = new Float64Array(n);
+      for (let i = 0; i < n; i++) { const d = dayOf[i]; if (d >= 0) out[i] = src[d] || 0 }
+      return { ...c, net:out };
+    }) };
   };
 
   /* IHSG for Statistics → Relative performance; sessions before its first close take its first close */

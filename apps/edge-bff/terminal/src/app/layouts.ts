@@ -46,6 +46,7 @@ export const NOT_LAYOUT = ['ml.symbol', 'ml.tfs', 'ml.draw.', 'ml.drawings', 'ml
   'ml.ir.',                                  // UD185: the Institutional vs Retail section and window (the panel's, as ml.fd.)
   'ml.full',                                 // ERRORS M679: full screen is the browser's view, not the chart's
   'ml.logo.seen',                            // RF45: the logo versions this browser drew (context.ts logoSlot), the browser's
+  'ml.calc.cost',                            // RF49: what each indicator computation cost in this browser (app/offCompute.ts), the browser's
   'ml.chart.max',                            // ERRORS M754: the maximised pane, a view as full screen is, not a setting
   'ml.grid',                                 // EXEC-TERMINAL-MULTICHART: the browser's own arrangement; a layout holds it as its grid (step 1.5), not as a setting
   'ml.flow.pin',                             // UD496 B: the Flow Timeline kept from folding by itself on this screen (data/flowFold.ts), the screen's, not the chart's
