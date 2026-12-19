@@ -1,5 +1,25 @@
 # Railway changelog
 
+## 2026-12-19 — UD467: the beta (`edge-bff`) on `0bc3c7ab` (a firing that read broker data out of the schedule held until it opens); migration 20261219_010
+
+- **The user's words (2026-12-19):** "A: dikirim saat bursa buka keesokan harinya", for a Custom schedule "Pilihan 1, Custom
+  ikut aturan A", then "Go, abis itu kamu ensure that it works.. then langsung deploy".
+- **Sync:** `origin/main` `743b175e`, contained in the session branch; the beta `/version` `743b175e`, the live site
+  `6c739f7f`; edge-bff `c5a5e510` SUCCESS, screener-worker, pattern-worker and telegram-monitor SKIPPED, nothing WAITING or
+  BUILDING. The push moves `apps/edge-bff` (alerts.py, the Alerts page's words, tests) and records. Tests: edge-bff alerts
+  31 (ud467 3), the Alerts page in Chromium 6 (ud467 1), health, output kinds, plan catalog, storage, auth, support, ops and
+  life 163 in all; the Alerts page vitest 14 and typecheck.
+- **Order:**
+  1. **Migration `20261219_010`** (DATABASE_CHANGELOG.md this date): DRYRUN then APPLY on orc-test-runner, `JOB_EXIT 0`,
+     the variable removed; read back.
+  2. **`main` `743b175e` → `0bc3c7ab`** (fast-forward, 06:31 UTC): **`edge-bff` (the beta) `6d58e798`** SUCCESS;
+     pattern-worker and telegram-monitor SKIPPED (screener-worker not listed). The alert worker took the beta's feed again
+     at 06:32:33 (the loop's first exchange after its start).
+- **Checks (after):** the beta `/version` `0bc3c7ab`; `/ready`, `/alerts-app/`, `/terminal-app/` 200; `/api/v1/alerts`
+  401 without a session; no `alert_exchange_failed` in the beta's log; the live site stays `6c739f7f`. Not checked from the
+  session: a real held firing (the next evening's broker data under Market hours).
+- **Rollback:** redeploy `c5a5e510` on `edge-bff` (the column stays: expand-only).
+
 ## 2026-12-19 — The beta (`edge-bff`) on `743b175e`: the Terminal panel's Log foot through the shared formatter (ERRORS M957, the CI red of `f0b38993`)
 
 - **The user's words (2026-12-19):** "Ok", answering the question that named the push of `main` redeploying the beta's

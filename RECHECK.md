@@ -433,7 +433,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Sector Analysis: satu warna kuadran Weakening | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Alert: mesin | EXEC-TERMINAL-ALERTS | 3 | 0 | 3 | 0 | 0 | 0 |
 | Alert: kecepatan dan kesehatan worker | EXEC-TERMINAL-ALERTS | 6 | 0 | 6 | 0 | 0 | 0 |
-| Alert: pengiriman | EXEC-TERMINAL-ALERTS | 7 | 0 | 6 | 1 | 0 | 0 |
+| Alert: pengiriman | EXEC-TERMINAL-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
 | Alert: dialog | EXEC-TERMINAL-ALERTS | 2 | 0 | 2 | 0 | 0 | 0 |
 | Alert: halaman, panel, Screener/Backtest | EXEC-TERMINAL-ALERTS | 4 | 0 | 4 | 0 | 0 | 0 |
 | Alert: CI | EXEC-TERMINAL-ALERTS | 2 | 0 | 2 | 0 | 0 | 0 |
@@ -2392,7 +2392,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `check/agents_20261218-alerts-r2/D-01` | A firing the server calls 'sent' but older than 10 minutes never toasts, sounds or notifies in the shell | `f7c6457d` | beta | M953 | 0 |
 | `check/agents_20261218-alerts-r2/D-02` | A Custom schedule ending at HH:MM mutes the closing bar read seconds after HH:MM (same mechanism as D2-03) | `f7c6457d` | beta | M953 | 0 |
-| `check/agents_20261218-alerts-r2/D-03` | A Flow alert (and a price-vs-Flow alert's evening check) under the Market hours schedule can never notify | `5eff4f01`, `804d1f15` | branch | M953 | 0 |
+| `check/agents_20261218-alerts-r2/D-03` | A Flow alert (and a price-vs-Flow alert's evening check) under the Market hours schedule can never notify | `5eff4f01`, `804d1f15` | beta | M953 | 0 |
 | `check/agents_20261218-alerts-r2/D-04` | After an edge-bff restart or during a deploy overlap, firings are 'no_page' although the person's tab is open | `19611c32` | beta | M953 | 0 |
 | `check/agents_20261218-alerts-r2/D-05` | No audio unlock: a tab never clicked after load may play no alert sound | `19611c32` | beta | M953 | 0 |
 | `check/agents_20261218-alerts-r2/D-06` | Email 'sent' means queued: a once alert with email as its only reaching channel is spent although the email may fail later | `f7c6457d` | beta | M953 | 0 |

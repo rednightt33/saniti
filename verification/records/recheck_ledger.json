@@ -41264,7 +41264,7 @@
     "804d1f15"
    ],
    "fix_note": "ERRORS M953: the user's UD467 A (2026-12-19, \"A: dikirim saat bursa buka keesokan harinya\"; Custom \"Pilihan 1, Custom ikut aturan A\"): a broker-data firing out of the schedule held and sent at its next opening; migration 20261219_010",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: edge-bff tests/test_alerts.py ud467 (3) and tests/test_alerts_page.py ud467 in Chromium; alerts vitest 14",
    "status": "waiting",
    "open_row": "",
