@@ -43292,7 +43292,7 @@
     "72af22ee4"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: Terminal vitest 2001, view_work_check.mjs W1-W5, drawing_patches.test.ts, multichart_check, look_check11, the beta measurement at 4x (15M drag median 33 -> 16.7 ms, long tasks 8 -> 0)",
    "status": "waiting",
    "open_row": "",
@@ -43320,7 +43320,7 @@
     "72af22ee4"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_rights_first_paint_browser.py 5 (CHROME parts), the beta recording (only the chart area changes after the first paint), before/after screenshots",
    "status": "waiting",
    "open_row": "",
@@ -43348,7 +43348,7 @@
     "72af22ee4"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: multichart_check.mjs PASS",
    "status": "waiting",
    "open_row": "",
@@ -43373,7 +43373,7 @@
     "0ea9b962f"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_terminal_room_browser.py 8 (the new test and the live site), test_workspace_tabs_browser, look_check11, the mockup-vs-build pictures",
    "status": "to_check",
    "open_row": "",
@@ -43398,7 +43398,7 @@
     "f1cd91f96"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: priceAxis.test.ts, Terminal vitest 2001, look_check11, rf46_tv_vs_terminal.png",
    "status": "to_check",
    "open_row": "",
@@ -43423,7 +43423,7 @@
     "8881ff1c6"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_ui_1019b, test_ui_1015c (16), favicon_before_after.png",
    "status": "to_check",
    "open_row": "",

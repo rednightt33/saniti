@@ -27413,6 +27413,11 @@ Financials, Consumer Cyclicals dan Basic Materials turun di bawah 3:1 pada baris
 **RF43 disetujui (UD508):** user 2026-12-19 menanggapi mockup: "ok", lalu "ok itu dijalankan setelah ini" (dibangun sesudah
 RF44 dan RF45 di bawah).
 
+**RF43-RF47 dan M1006-M1008 di beta (2026-12-19):** user: "Deploy ke beta"; `main` `b2799165` → `65ae72fa`, edge-bff `272e6b0e`
+SUCCESS, layanan lain SKIPPED, tanpa migrasi; live tetap `6c739f7f` (RAILWAY_CHANGELOG tanggal ini). Dicek di beta: tampilan awal
+Terminal stabil sampai grafik tergambar; geser 15M pada CPU 4x tanpa long task (sebelumnya 8). Belum diuji agen lain: re-check
+aturan 8 menunggu persetujuan user.
+
 **RF43 dibangun (sesudah RF44 dan RF45, sesuai "ok itu dijalankan setelah ini"):** tombol tab paling atas di rail kanan Terminal,
 dipisah garis tipis; shell EDGE yang memilikinya (`static/edge-app.js` room: mendengar kliknya di dokumen frame, menampilkannya hanya
 di tempat yang punya baris tab, menekannya selama tab di-pin, namanya "Show tabs" / "Hide tabs" dari `edge-labels.js`), Terminal

@@ -10069,7 +10069,7 @@ in its staleness check.
 - **Status:** fixed in `9e69bc4a` in `main`; tested by its author only.
 - **Lesson:** as M997.
 
-### M1006 — The Terminal's 15M chart not smooth in a two-chart layout: work redone on every frame of a pan or zoom, and in parts no one sees (found 2026-12-19 by the user: "1D kiri ANTM, 15M kanan AALI. 15M layoutnya lag / tidak smooth ... perhatikan page performance when carry out these fixes"; fixed in `e417135df` on the branch, not deployed; tested by its author only)
+### M1006 — The Terminal's 15M chart not smooth in a two-chart layout: work redone on every frame of a pan or zoom, and in parts no one sees (found 2026-12-19 by the user: "1D kiri ANTM, 15M kanan AALI. 15M layoutnya lag / tidak smooth ... perhatikan page performance when carry out these fixes"; fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19, edge-bff `272e6b0e`); tested by its author only)
 
 - **Symptom:** the user's layout "Untitled 5 copy" (read, read-only): two charts, AALI D left with FL34, AALI 15M right, Sync
   Crosshair on. Measured on the beta with its real data (6,065 15M candles of AALI in the database), the admin signed in and every
@@ -10104,12 +10104,12 @@ in its staleness check.
 - **Not covered (said in the report):** the remaining frame time is the charts' own drawing (lightweight-charts' canvases,
   "(program)" in the profiles) and, with Sync Crosshair, chart 1's panes following chart 2's pointer; the fixture of the look
   checks is ten times smaller than production, so the budget's frame times are measured on the beta (PAGE_PERFORMANCE.md rule 5).
-- **Status:** fixed in `e417135df` on the branch, not deployed; tested by its author only (Terminal vitest 2001, the build,
+- **Status:** fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19); tested by its author only (Terminal vitest 2001, the build,
   look_check11, view_work_check, multichart_check, `test_rights_first_paint_browser.py` 5, the beta measurement).
 - **Lesson:** a view that follows the chart is made at rest and only where it shows; a fix measured on the user's own layout
   finds the part a default layout hides (Sync Crosshair, a folded Flow Timeline).
 
-### M1007 — The Terminal opened with the shipped page's defaults, then changed to the person's settings once the chart was drawn (found 2026-12-19 by the user, two screenshots: "A adalah pertama kali terminal dibuka / abis refresh, B setelahnya after x miliseconds"; fixed in `e417135df` on the branch, not deployed; tested by its author only)
+### M1007 — The Terminal opened with the shipped page's defaults, then changed to the person's settings once the chart was drawn (found 2026-12-19 by the user, two screenshots: "A adalah pertama kali terminal dibuka / abis refresh, B setelahnya after x miliseconds"; fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19, edge-bff `272e6b0e`); tested by its author only)
 
 - **Symptom:** A: "AALI IDX" without a logo, the folded right panel's "Broker activity" label, the Flow Timeline open, no Alert,
   arrangement, Layout or Full screen button, no drawing tools' column, "Loading AALI"; B (seconds later): the icon rail, the
@@ -10131,10 +10131,10 @@ in its staleness check.
   module draws its part with one markup and its init takes the part over. Recorded again on the beta: from the first paint to
   the drawn chart only the chart area changed. Guard: `apps/edge-bff/tests/test_rights_first_paint_browser.py` records these
   parts (`CHROME`) for a visitor, a Free and a Paid account and fails on any change after the first paint.
-- **Status:** fixed in `e417135df` on the branch, not deployed; tested by its author only.
+- **Status:** fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19); tested by its author only.
 - **Lesson:** what the browser already knows is drawn with the first paint; only what the data says waits for the data.
 
-### M1008 — Chart 1 of a grid ended 8 px inside the chart below it (RF39's gap kept in the cell's full height), and the chart frames had no gap (found 2026-12-19 by the main agent running `multichart_check.mjs` for RF44; fixed in `e417135df` on the branch, not deployed; tested by its author only)
+### M1008 — Chart 1 of a grid ended 8 px inside the chart below it (RF39's gap kept in the cell's full height), and the chart frames had no gap (found 2026-12-19 by the main agent running `multichart_check.mjs` for RF44; fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19, edge-bff `272e6b0e`); tested by its author only)
 
 - **Symptom:** `multichart_check.mjs` "every arrangement fills the chart area ... no overlap": in "2v" chart 1 and chart 2
   overlapped by 6,965 px² (8 px by the chart's width), and in every vertical arrangement; the same failure on the build before
@@ -10146,7 +10146,7 @@ in its staleness check.
   another (KS-08).
 - **Solution:** chart 1's height in a grid is its cell's less the gap (`calc(... - var(--chart-top))`), and every chart frame keeps
   the gap (`grid.css`); the check counts the gap as part of chart 1's cell. `multichart_check.mjs` passes.
-- **Status:** fixed in `e417135df` on the branch, not deployed; tested by its author only.
+- **Status:** fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19); tested by its author only.
 - **Lesson:** a change of the chart's box is checked in the grid's arrangements too.
 
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
