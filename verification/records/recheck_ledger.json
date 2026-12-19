@@ -41861,6 +41861,56 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M963",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Alert: dialog",
+   "run": "",
+   "finding_id": "M963",
+   "title": "A drawing with an alert offers Add alert again on right-click and Alt+A",
+   "finding": "ERRORS M963 symptom: right-click on a horizontal ray that holds an alert shows \"Add alert on horizontal ray…\", which opens a new alert; Alt+A with the ray chosen does the same.",
+   "errors": [
+    "M963"
+   ],
+   "fix_commits": [],
+   "fix_note": "ERRORS M963: proposed, the build waits for the user's go",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md EXEC-TERMINAL-ALERTS \"Item user 2026-12-19\"",
+   "recheck": [],
+   "recheck_action": "Reproduce the symptom as ERRORS writes it on the build with the fix; look for the same mechanism on the other paths.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M963",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M964",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Alert: mesin",
+   "run": "",
+   "finding_id": "M964",
+   "title": "An alert's worker state not saved after it was edited soon after its first reading",
+   "finding": "ERRORS M964 symptom: the beta's ANTM alert held state {} 6 and 9 minutes after its last edit while the worker read ANTM every cycle.",
+   "errors": [
+    "M964"
+   ],
+   "fix_commits": [],
+   "fix_note": "ERRORS M964: proposed, the build waits for the user's go",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md EXEC-TERMINAL-ALERTS \"Item user 2026-12-19\"",
+   "recheck": [],
+   "recheck_action": "Reproduce the symptom as ERRORS writes it on the build with the fix; look for the same mechanism on the other paths.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M964",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

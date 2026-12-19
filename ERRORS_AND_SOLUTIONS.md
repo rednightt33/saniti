@@ -9888,6 +9888,41 @@ in its staleness check.
   session's container without this change too).
 - **Lesson:** a test that proves a limit stops work runs the work after it with room to spare.
 
+### M963 — A drawing that already has an alert offers "Add alert" again on right-click (and on Alt+A), not its alert to edit (found 2026-12-19 by the user, a picture of the ANTM horizontal ray with its alarm mark: "kalau di drawing/ apapun itu sudah ada alert, maka klik kanan harusnya merubah jadi edit alert, bukan add alert lagi"; open: the build waits for the user's go)
+
+- **Symptom:** right-click on a horizontal ray that holds an alert shows "Add alert on horizontal ray… Alt + A", which opens
+  a new alert's dialog; Alt+A with the ray chosen does the same.
+- **Root cause (verified in the code):** the chart menu writes the item whatever the drawing holds
+  (`apps/edge-bff/terminal/src/app/drawings.ts:804`, `ctx.alerts.open(undefined, target)`), and Alt+A with one drawing
+  chosen opens a new alert too (`terminal/src/app/alerts.ts:92`); the alerts module knows a drawing's alerts
+  (`byDrawing()`) and has `edit(a)`, which only the alarm mark on the chart and the right panel use.
+- **General class:** an entry point that opens a new item where one exists, its siblings opening the existing one (KS-24).
+- **Solution (proposed, not built):** every way into a drawing's alert (the chart menu, Alt+A on a chosen drawing) opens
+  its alert to edit when it has one ("Edit alert on horizontal ray…"), a new one only when it has none; with two or more
+  alerts on one drawing, the newest, the others in the right panel.
+- **Status:** open (the user's go).
+- **Lesson:** an action on a thing that may already exist asks first whether it does, on every path to it.
+
+### M964 — An alert's worker state not saved after it was edited soon after its first reading (found 2026-12-19 by the main agent reading the beta for the user's ANTM question; the mechanism suspected, the check named; open)
+
+- **Symptom:** the beta's only alert (ANTM 1D, close above a horizontal ray, made 08:41 UTC, edited 08:44 UTC) still held
+  the state `{}` at 08:50 and 08:53 UTC, while the alert worker read ANTM on every cycle (its log: the ANTM files read at
+  08:42, 08:43, 08:48) and reports no unreadable alert. The firing itself does not depend on it (the worker reads with the
+  state it holds); after a worker restart the alert would start again from its first reading.
+- **Root cause (suspected):** the worker hands a state once, when it changes (`sites.ts record`); edge-bff skips a state
+  whose alert was edited after the exchange began (`alerts.py save_states` `since`, check round r2 E-04), so a state handed
+  in the exchange an edit overlapped is dropped, and an edit that leaves the definition as it was (a name, a message, the
+  notices) makes the worker keep that state and never hand it again. The worker hands the state after an edit in a
+  reproduction (`antm_repro`), and edge-bff's loop saves a state handed after an edit (a loop simulation): the gap is the
+  dropped hand-over. Check that confirms it: make an alert on the beta, wait a minute without editing it, read its state
+  (expected saved); then edit only its name within the next exchange and read it again (expected `{}` kept).
+- **General class:** a value sent once and skipped on the receiving side with no way to send it again (KS-22).
+- **Solution (proposed):** the feed carries each alert's revision and the worker hands each state with the revision it
+  read under; edge-bff saves it when the revision is the alert's current one, and the worker hands its state again when a
+  feed brings a new revision of the same definition (so an edit of a name re-sends it).
+- **Status:** open (to confirm with the check above, then the user's go).
+- **Lesson:** a guard that drops a message needs the sender to send it again.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',

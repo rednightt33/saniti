@@ -979,6 +979,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M959 | Chart patterns: a pattern that never broke out shows a target and invalidation measured on the bar that ended it (found by the user) | KS-21 |
 | M961 | Pattern Scan: the Pattern menu cut at the filter bar's edge, a popover inside a panel that clips its content (found by the user) | KS-04 |
 | M962 | CI red once: a timeout test's next job held to the same 1-second limit on a slow runner | KS-29 |
+| M963 | A drawing with an alert offered Add alert again on right-click and Alt+A (found by the user) | KS-24 |
+| M964 | An alert's worker state dropped by edge-bff's edit guard and never sent again | KS-22 |
 
 ### Checker findings with no ERRORS entry
 
