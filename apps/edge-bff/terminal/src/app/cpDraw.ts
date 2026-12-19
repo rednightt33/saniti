@@ -11,7 +11,14 @@
    top; "Bottom 1", "Head" ... under a low and over a high; the target dotted from the breakout to its level, then 28 px to
    the right, ending in a "Target" label (no price: the card has it) with a tail; no invalidation and no breakout dot. An
    ended pattern stays as before: faded, its labels on hover only, its stage after its name, no target. Moved here from
-   app/indicators.ts so that tests/calc/chart_patterns.test.ts can paint on a recording canvas. */
+   app/indicators.ts so that tests/calc/chart_patterns.test.ts can paint on a recording canvas.
+   CP84 (1) (the user 2026-12-19: "A. Sumbu dilebarkan sampai target", with the Pattern Scan page's limit, "A — Pakai aturan
+   A2"): the price axis takes the targets of the patterns in view, widening the candles' range by at most 1.3 times
+   (cpAxis); a target beyond the plot keeps the axis and its label "Target ↑"
+   ("Target ↓" for a bearish one) waits at the plot's top (bottom) edge at the target's x, its dotted line running to the edge.
+   CP85 (the user 2026-12-19, (1) A "Pola ini saja: hanya gambarnya yang hilang dari chart. Sinyal dan alert tidak berubah"):
+   a pattern hidden from the chart (`P.hidden`, the keys of app/cpHide.ts) is neither drawn nor found by the pointer; the
+   name label of each pattern drawn is kept (`prim.names`) so its Hide button can sit at the label's end. */
 import { cpAreaAlpha } from './cpArea';
 
 /** CP82: every label of a pattern (its name, its points, its target) */
@@ -20,6 +27,8 @@ export const CP_LABEL = { h: 26, px: 13, padX: 10, r: 4, font: '600 13px Inter, 
 export const CP_LINE_W = 2, CP_DOT = [2, 4];
 /** CP82: the target's run to the right of the breakout bar, px; its label sits this far left of the run's end */
 export const CP_TARGET_RUN = 28, CP_TARGET_INSET = 4;
+/** CP84 (1): a far target's label at the plot's edge starts this far left of the target's x (the illustration's A2) */
+export const CP_EDGE_INSET = 6;
 /** CP82: a label's middle this far from its point (a point's label, the name over the highest price under it) */
 export const CP_LABEL_GAP = 22;
 export function cpRGBA(hex: string, a: number) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})` }
@@ -59,12 +68,15 @@ export function cpX(ts: { logicalToCoordinate(i: number): number | null }, off: 
 }
 export function cpPaint(prim: any, c: CanvasRenderingContext2D, w: number, h: number, layer: 'bg' | 'mid' | 'top') {
   const P = prim.d.patterns, ts = prim.chart.timeScale(), S = prim.series, X = cpX(ts, P.off), Y = (v: number): number | null => S.priceToCoordinate(P.conv(v));
-  const focus = prim.sel ?? prim.hot, used: number[][] = [], hit = (q: number[]) => used.some(o => Math.min(q[2], o[2]) - Math.max(q[0], o[0]) > -3 && Math.min(q[3], o[3]) - Math.max(q[1], o[1]) > -3);
+  /* `prim.avoid`: the chart's notes over the plot (its top right, "1H history … · Data through …"), boxes no label takes
+     where another place is free (C10's fixed names) */
+  const focus = prim.sel ?? prim.hot, used: number[][] = layer === 'top' && Array.isArray(prim.avoid) ? [...prim.avoid] : [], hit = (q: number[]) => used.some(o => Math.min(q[2], o[2]) - Math.max(q[0], o[0]) > -3 && Math.min(q[3], o[3]) - Math.max(q[1], o[1]) > -3);
   const free = (q: number[]) => q[0] > 2 && q[2] < w - 4 && q[1] > 2 && q[3] < h - 2 && !hit(q);
-  if(layer === 'top') { prim.hits = []; c.save() }
+  if(layer === 'top') { prim.hits = []; prim.names = new Map(); prim.edges = []; prim.targets = []; c.save() }
   /* the labels of an active pattern take their places first; a closed one's go where room is left */
   const order = layer === 'top' ? [...P.list].sort((x, y) => (x.closed ? 1 : 0) - (y.closed ? 1 : 0)) : P.list;
   for(const pt of order) {
+    if(P.hidden && P.hidden.has(pt.key)) continue;      // CP85: hidden from the chart, its outputs and alerts untouched
     const sp = cpSpan(pt), sx0 = X(sp[0]), sx1 = X(sp[1]);
     if(sx0 !== null && sx1 !== null && (Math.max(sx0, sx1) < -CP_EDGE || Math.min(sx0, sx1) > w + CP_EDGE)) continue;
     const on = focus === null || focus === pt.g, a = on ? 1 : .22, quiet = pt.closed && pt.quietAll && focus !== pt.g, past = pt.closed && focus !== pt.g, col = pt.color;
@@ -79,7 +91,10 @@ export function cpPaint(prim: any, c: CanvasRenderingContext2D, w: number, h: nu
       }
       if(P.on.levels && !pt.closed && pt.target) {
         const x = X(pt.target.i), yb = Y(pt.target.v0), yt = Y(pt.target.v1);
-        if(x !== null && yb !== null && yt !== null) { c.lineWidth = CP_LINE_W; c.setLineDash(CP_DOT); c.beginPath(); c.moveTo(x, yb); c.lineTo(x, yt); c.lineTo(x + CP_TARGET_RUN, yt); c.stroke() }
+        if(x !== null && yb !== null && yt !== null) { c.lineWidth = CP_LINE_W; c.setLineDash(CP_DOT); c.beginPath(); c.moveTo(x, yb);
+          /* CP84 (1): a target beyond the plot: the dotted line runs to the edge, where its label waits (top layer) */
+          if(yt < 0 || yt > h) c.lineTo(x, yt < 0 ? 0 : h); else { c.lineTo(x, yt); c.lineTo(x + CP_TARGET_RUN, yt) }
+          c.stroke() }
       }
       c.setLineDash([]); c.globalAlpha = 1; continue;
     }
@@ -114,15 +129,62 @@ export function cpPaint(prim: any, c: CanvasRenderingContext2D, w: number, h: nu
         /* its place is above its first point, so only its height moves: up a step where a label is (wherever the point is, in
            view or just outside it) */
         const tries = [pref, pref - 30, pref - 60].filter(y => y >= 3), at = tries.find(y => y + H < h - 2 && !hit([x0, y, x1, y + H])) ?? pref;
-        used.push(cpBadge(c, x0, at, t, col));
+        const nb = cpBadge(c, x0, at, t, col); used.push(nb); prim.names.set(pt.g, nb);
       }
     }
     if(P.on.levels && !pt.closed && pt.target) { const x = X(pt.target.i), yt = Y(pt.target.v1); if(x !== null && yt !== null) {
-      const up = pt.target.v1 > pt.target.v0, ex = x + CP_TARGET_RUN, bw = cpBadgeW(c, 'Target');
-      used.push(cpBadge(c, ex - CP_TARGET_INSET - bw, up ? yt - CP_LABEL.h - 5 : yt + 5, 'Target', col, [ex, yt])) } }
+      const up = pt.target.v1 > pt.target.v0;
+      if(yt < 0 || yt > h) {
+        /* CP84 (1), A2: beyond the plot (farther than the axis widens, or an axis the person set): "Target ↑" at the top
+           edge (↓ at the bottom), its left CP_EDGE_INSET px before the target's x, a step in where a label is */
+        if(x >= 0 && x <= w) { const t = up ? 'Target ↑' : 'Target ↓', bw = cpBadgeW(c, t), ex = Math.max(2, Math.min(x - CP_EDGE_INSET, w - 4 - bw));
+          const ys = up ? [4, 34, 64] : [h - 4 - H, h - 34 - H, h - 64 - H], ey = ys.find(y => !hit([ex, y, ex + bw, y + H])) ?? ys[0];
+          const eb = cpBadge(c, ex, ey, t, col); used.push(eb); prim.edges.push([pt.g, eb]) }
+      } else {
+        const ex = x + CP_TARGET_RUN, bw = cpBadgeW(c, 'Target'), tx = ex - CP_TARGET_INSET - bw;
+        /* over its line (under it, bearish), kept whole inside the plot (a target near the edge of a short pane: the room above
+           it is 8 % of the pane); on the other side of the line where that place is taken (a widened axis puts a target at
+           the top, where the chart's notes are) */
+        const fit = (y: number) => Math.max(2, Math.min(h - 2 - CP_LABEL.h, y)), ys = (up ? [yt - CP_LABEL.h - 5, yt + 5] : [yt + 5, yt - CP_LABEL.h - 5]).map(fit);
+        const tb = cpBadge(c, tx, ys.find(y => !hit([tx, y, tx + bw, y + CP_LABEL.h])) ?? ys[0], 'Target', col, [ex, yt]); used.push(tb); prim.targets.push([pt.g, tb])
+      } } }
     c.globalAlpha = 1;
   }
   if(layer === 'top') c.restore();
+}
+/* ---- CP84 (1): the price axis and the targets in view ----
+   The Pattern Scan page's rule (pattern_scan/src/model.ts homeY, "A — Pakai aturan A2"): a target is taken when the range
+   with it spans at most CP_AXIS_MAX times the candles'. Here the candles are those in view (lightweight-charts' auto-fit
+   window, `from`..`to`), their lows and highs (their closes on a line or return chart: what the series fits), in the
+   chart's unit (`P.conv`: a return chart reads returns); the targets those of the active patterns drawn with their target
+   (the Style switch Target on), hidden ones left out, whose breakout bar is in view. Nearer targets first, so the most are
+   taken within the limit. The range is the primitive's part of the series' auto-fit (app/indicators.ts DrawingPrim
+   autoscaleInfo): lightweight-charts merges it with the candles' range inside the series' own fit, before the series'
+   provider gives it its room (app/chart.ts withRoom: the candles keep their place over the volume band) and the shared
+   smooth-nav glides it (C15). Only the auto-fitted axis reads it: a price axis the person stretched stays as they set it. */
+export const CP_AXIS_MAX = 1.3;
+/** `base` the candles' range in view, `range` with the targets taken (null: none taken), `taken` their patterns */
+export interface CpAxis { base: [number, number]; range: [number, number] | null; taken: number[] }
+export function cpAxis(P: any, from: number, to: number): CpAxis | null {
+  if(!P || !P.list) return null;
+  const conv = P.conv || ((v: number) => v), lo: ArrayLike<any> | undefined = P.line ? P.close : P.low, hi: ArrayLike<any> | undefined = P.line ? P.close : P.high;
+  if(!lo || !hi) return null;
+  let a = Infinity, b = -Infinity;
+  for(let j = Math.max(0, Math.ceil(from)); j <= Math.min(lo.length - 1, Math.floor(to)); j++) {
+    for(const v of [lo[j], hi[j]]) if(typeof v === 'number' && Number.isFinite(v)) { const u = conv(v); if(Number.isFinite(u)) { if(u < a) a = u; if(u > b) b = u } }
+  }
+  if(!(b > a)) return null;
+  const off = P.off | 0, want: { g: number; v: number }[] = [];
+  if(P.on?.levels !== false) for(const pt of P.list) {
+    if(pt.closed || !pt.target || (P.hidden && P.hidden.has(pt.key))) continue;
+    const ti = pt.target.i + off; if(ti < from || ti > to) continue;
+    const v = conv(pt.target.v1); if(Number.isFinite(v)) want.push({ g: pt.g, v });
+  }
+  const out = (v: number) => Math.max(0, v - b, a - v), cap = CP_AXIS_MAX * (b - a) * (1 + 1e-9);
+  want.sort((x, y) => out(x.v) - out(y.v));
+  let a2 = a, b2 = b; const taken: number[] = [];
+  for(const t of want) { const na = Math.min(a2, t.v), nb = Math.max(b2, t.v); if(nb - na <= cap) { a2 = na; b2 = nb; taken.push(t.g) } }
+  return { base: [a, b], range: a2 < a || b2 > b ? [a2, b2] : null, taken };
 }
 /** the pattern under (x, y): inside its area, or within 6 px of its zigzag or one of its lines */
 export function cpHit(prim: any, x: number, y: number): number | null {

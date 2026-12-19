@@ -20,7 +20,7 @@ import * as spec from '../data/specFormat';
 import { $, nfCompact, rupiah, store, visibleBars } from './context';
 import { keyedMarkers } from '../data/chartTime';
 import { ColorBoxHost, lineOptions, LINE_STYLE_KEYS, type LineStyleKey } from './colorPicker';
-import { isIntraday, onCandles, UNIT } from '../data/timeframe';
+import { isIntraday, onCandles, tfLabel, UNIT } from '../data/timeframe';
 import { closeKey, sessionEnds, type FrameBars, type MtfInput } from '../calc/mtf';
 import { frameRows } from '../data/live';
 import { SETTLE, cutOf, settled, unsettledAt } from '../calc/settle';
@@ -43,7 +43,8 @@ import { groupState, hiddenSet, migrateParams, quickChoices, quickOf, quickValue
 import { lifeId } from './life';
 import { BROKER_COLORS, brokerColor } from '../data/brokerColors';
 import { typedPicker, typedSummary } from './brokerTypePicker';
-import { cpHit, cpPaint } from './cpDraw';
+import { cpAxis, cpHit, cpPaint } from './cpDraw';
+import { CP_CHIP_ICON, CpHideUi, CpHover, closeHiddenList, cpDates, cpEntry, cpHiddenOf, cpHide, cpNextSel, cpScope, cpShow, hiddenListOpen, openHiddenList } from './cpHide';
 import { entryLabel, isTyped, parseEntry, typeOfInvestors } from '../../../shared/broker-entries';
 /** an open dialog (a window, the indicator dialog's shown backdrop, any shown dialog): Escape is the dialog's then */
 const OPEN_DIALOG = '.fw, .idlg-back:not([hidden]), [role="dialog"]:not([hidden])';
@@ -324,7 +325,9 @@ export function initIndicators(ctx: Ctx) {
   /* a price of a pattern's card: whole rupiah with thousands commas, through the cached formatter (intlCache) */
   const cpNum = (v: number) => numberFormat('en-US', { maximumFractionDigits:0 }).format(Math.round(v));
   const cpEsc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' } as Record<string, string>)[c]);
-  function cpTip(prim, g, x: number, y: number) {
+  /* `x`, `y` the pointer in the chart element's coordinates; `avoid` the Hide button's box there (CP85, mockup v1: the card
+     follows the pointer above and right of it, and goes under the pointer where it would cover the button) */
+  function cpTip(prim, g, x: number, y: number, avoid: number[] | null = null) {
     let el = prim.tip; const host = prim.chart.chartElement();
     if(!el) { el = prim.tip = document.createElement('div'); el.className = 'cp-tip'; el.style.cssText = 'position:absolute;z-index:20;pointer-events:none;background:var(--surface,#fff);border:1px solid var(--border,#eaeaea);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.12);padding:8px 10px;font:12px/1.5 Inter,system-ui,sans-serif;color:var(--text,#171717);min-width:190px'; host.style.position = host.style.position || 'relative'; host.appendChild(el) }
     if(g === null) { el.style.display = 'none'; return }
@@ -334,37 +337,103 @@ export function initIndicators(ctx: Ctx) {
       + `<div style="display:grid;grid-template-columns:auto auto;gap:0 14px;font-variant-numeric:tabular-nums"><span style="color:var(--text-2,#666)">Breakout</span><b style="text-align:right;font-weight:500">${f(p.info.breakout)}</b>`
       + (p.info.target !== null ? `<span style="color:var(--text-2,#666)">Target</span><b style="text-align:right;font-weight:500">${f(p.info.target)} <span style="color:${p.dir === 1 ? '#089981' : '#e5484d'}">${pc(p.info.target)}</span></b>` : '')
       + (p.info.inval !== null ? `<span style="color:var(--text-2,#666)">Invalidation</span><b style="text-align:right;font-weight:500">${f(p.info.inval)} <span style="color:var(--text-2,#666)">${pc(p.info.inval)}</span></b>` : '') + '</div>';
-    el.style.display = 'block'; const W = host.clientWidth, bw = el.offsetWidth; el.style.left = Math.min(W - bw - 70, x + 16) + 'px'; el.style.top = Math.max(8, y - el.offsetHeight - 12) + 'px';
+    el.style.display = 'block'; const W = host.clientWidth, bw = el.offsetWidth, bh = el.offsetHeight, left = Math.min(W - bw - 70, x + 16);
+    let top = Math.max(8, y - bh - 12);
+    if(avoid && left < avoid[2] + 6 && left + bw > avoid[0] - 6 && top < avoid[3] + 6 && top + bh > avoid[1] - 6) top = Math.max(8, Math.min(host.clientHeight - bh - 8, y + 22));
+    el.style.left = left + 'px'; el.style.top = top + 'px';
   }
   class DrawingPrim {
-    d: any; views: any[]; chart: any; series: any; req: any; h = 0;
-    hot = null; sel = null; hits = []; tip = null; esc = null; el = null; onMove = null; onLeave = null; onClick = null;
+    d: any; views: any[]; chart: any; series: any; req: any; h = 0; w = 0;
+    hot = null; sel = null; hits: any[] = []; names = new Map<number, number[]>(); tip = null; esc = null; el = null; onMove = null; onLeave = null; onClick = null; onDown = null;
+    /* CP85: the hover's intent, the Hide button and its note, the pointer (the chart element's coordinates), the press, the
+       left price axis' width; `cp` what the indicator does with a hidden pattern (refresh sets it) */
+    hover: CpHover | null = null; ui: CpHideUi | null = null; ptr: number[] | null = null; down: number[] | null = null; lw = 0;
+    cp: { hide(pt: any, focus: boolean): void } | null = null; sizeRO: ResizeObserver | null = null; avoid: number[][] = [];
     constructor() {
       this.d = null; const self = this;
       // the ranges under the candles (as BandFill), the segments over them
       this.views = [{ zOrder:() => 'bottom', renderer:() => ({ draw:() => {}, drawBackground:t => self.paint(t, true) }) }, { zOrder:() => 'normal', renderer:() => ({ draw:t => self.paint(t, false) }) },
-        { zOrder:() => 'top', renderer:() => ({ draw:t => { if(self.d && self.chart) { const ts = self.chart.timeScale(), ratio = labelRatio(t); t.useMediaCoordinateSpace(({ context:c, mediaSize }) => { self.h = mediaSize.height; paintLabels(c, self.d.labels, ts, self.series, mediaSize.height, ratio); if(self.d.patterns) cpPaint(self, c, mediaSize.width, mediaSize.height, 'top') }) } } }) }];
+        { zOrder:() => 'top', renderer:() => ({ draw:t => { if(self.d && self.chart) { const ts = self.chart.timeScale(), ratio = labelRatio(t); t.useMediaCoordinateSpace(({ context:c, mediaSize }) => { self.h = mediaSize.height; self.w = mediaSize.width; paintLabels(c, self.d.labels, ts, self.series, mediaSize.height, ratio); if(self.d.patterns) { cpPaint(self, c, mediaSize.width, mediaSize.height, 'top'); self.placeHide() } }) } } }) }];
     }
     attached(p) { this.chart = p.chart; this.series = p.series; this.req = p.requestUpdate;
       /* the pointer over the chart itself (its plot: the left price scale's width taken off), not the crosshair's event:
          the crosshair belongs to the session (ctx.onCross) and fires again for a chart that follows another */
-      const el = this.el = p.chart.chartElement(), at = (ev: MouseEvent) => { const r = el.getBoundingClientRect(); let lw = 0; try { lw = this.chart.priceScale('left').width() } catch { lw = 0 } return [ev.clientX - r.left - lw, ev.clientY - r.top] };
-      /* hover lifts one pattern with its card; leaving the chart drops it */
-      this.onMove = ev => { if(!this.d?.patterns || !this.chart) return; const [x, y] = at(ev), g = cpHit(this, x, y); if(g !== this.hot) { this.hot = g; this.req && this.req() }
-        cpTip(this, g, x, y); el.style.cursor = g !== null ? 'pointer' : '' };
-      this.onLeave = () => { if(!this.d?.patterns) return; if(this.hot !== null) { this.hot = null; this.req && this.req() } cpTip(this, null, 0, 0); el.style.cursor = '' };
-      /* a click marks a pattern (C6a: marked in place, no popover); a second click or Esc clears it. Read from the DOM: the
-         Terminal's own gestures take the library's click */
-      this.onClick = ev => { if(!this.d?.patterns || !this.chart) return; const [x, y] = at(ev), g = cpHit(this, x, y); if(g === null && this.sel === null) return; this.sel = g === this.sel ? null : g; this.req && this.req() };
-      el.addEventListener('pointermove', this.onMove); el.addEventListener('pointerleave', this.onLeave); el.addEventListener('click', this.onClick);
+      const el = this.el = p.chart.chartElement(), at = (ev: MouseEvent) => { const r = el.getBoundingClientRect(); this.lw = this.leftW(); return [ev.clientX - r.left - this.lw, ev.clientY - r.top] };
+      /* CP85: the pointer on a pattern lifts it with its card; another pattern takes it only once the pointer rests on it, and
+         off a pattern it stays a moment (app/cpHide.ts CpHover), so the pointer can reach the Hide button */
+      this.hover = new CpHover(g => { this.hot = g; this.req && this.req(); const q = this.ptr; if(q) cpTip(this, g, q[0], q[1], this.ui?.rect() ?? null) });
+      this.onMove = ev => { if(!this.d?.patterns || !this.chart || this.ui?.owns(ev.target)) return;
+        const [x, y] = at(ev), g = cpHit(this, x, y); this.ptr = [x + this.lw, y];
+        this.hover!.over(g);
+        cpTip(this, g !== null && g === this.hot ? g : null, x + this.lw, y, this.ui?.rect() ?? null); el.style.cursor = g !== null ? 'pointer' : '' };
+      this.onLeave = () => { if(!this.d?.patterns) return; this.ptr = null; this.hover!.away(); cpTip(this, null, 0, 0); el.style.cursor = '' };
+      /* a click marks a pattern (C6a: marked in place, no popover). CP85 (the user 2026-12-19: "unselected adalah kalau user klik
+         area chart patternya lagi"): only a click on the marked pattern clears it (Esc too); a click on another marks that
+         one; a click on the empty chart keeps it (app/cpHide.ts cpNextSel). A press dragged more than 5 px is a pan, not a
+         click (C3). Read from the DOM: the Terminal's own gestures take the library's click */
+      this.onDown = ev => { this.down = [ev.clientX, ev.clientY] };
+      this.onClick = ev => { if(!this.d?.patterns || !this.chart || this.ui?.owns(ev.target)) return;
+        if(this.down && Math.hypot(ev.clientX - this.down[0], ev.clientY - this.down[1]) > 5) return;
+        const [x, y] = at(ev), next = cpNextSel(this.sel, cpHit(this, x, y)); if(next !== this.sel) { this.sel = next; this.req && this.req() } };
+      el.addEventListener('pointermove', this.onMove); el.addEventListener('pointerleave', this.onLeave); el.addEventListener('pointerdown', this.onDown); el.addEventListener('click', this.onClick);
       this.esc = e => { if(e.key === 'Escape' && this.sel !== null) { this.sel = null; this.req && this.req() } }; document.addEventListener('keydown', this.esc) }
     detached() {
-      if(this.el) { this.el.removeEventListener('pointermove', this.onMove); this.el.removeEventListener('pointerleave', this.onLeave); this.el.removeEventListener('click', this.onClick); this.el.style.cursor = ''; this.el = null }
+      if(this.el) { this.el.removeEventListener('pointermove', this.onMove); this.el.removeEventListener('pointerleave', this.onLeave); this.el.removeEventListener('pointerdown', this.onDown); this.el.removeEventListener('click', this.onClick); this.el.style.cursor = ''; this.el = null }
+      this.hover?.drop(); this.ui?.destroy(); this.ui = null; this.sizeRO?.disconnect(); this.sizeRO = null;
       this.chart = null; if(this.esc) document.removeEventListener('keydown', this.esc); if(this.tip) { this.tip.remove(); this.tip = null } }
-    set(d) { this.d = d ? { ...d, labels:sortLabels(d.labels) } : null; if(this.req) this.req() }
+    leftW() { try { return this.chart.priceScale('left').width() } catch { return 0 } }
+    /** the chart's notes over the plot (app/context.ts chartNote: its top right), in the plot's coordinates, for the labels to
+        keep clear of (cpPaint `avoid`); read when a drawing is set and when the chart's size changes, never while it moves */
+    measureAvoid() {
+      const el = this.el; if(!el) return;
+      let up: HTMLElement | null = el, stack: Element | null = null;
+      for(let k = 0; k < 4 && up && !stack; k++) { stack = up.querySelector(':scope > .tf-notes'); up = up.parentElement }
+      const r = el.getBoundingClientRect(), lw = this.leftW();
+      this.avoid = stack ? [...stack.children].map(n => n.getBoundingClientRect()).filter(b => b.width > 0).map(b => [b.left - r.left - lw, b.top - r.top, b.right - r.left - lw, b.bottom - r.top]) : [];
+    }
+    /* a new drawing (new bars, a setting) numbers its patterns again: the hovered and the marked one are found again by their key */
+    set(d) {
+      const old = this.d?.patterns?.list, keyOf = (g: number | null) => g === null || !old ? null : old.find(q => q.g === g)?.key ?? null;
+      const hk = keyOf(this.hot), sk = keyOf(this.sel);
+      this.d = d ? { ...d, labels:sortLabels(d.labels) } : null;
+      const now = this.d?.patterns, find = (k: string | null) => k === null || !now ? null : now.list.find(q => q.key === k && !now.hidden?.has(k))?.g ?? null;
+      if(old) { this.sel = find(sk); const h = find(hk); if(h === null) this.hover?.drop(); else if(this.hover) this.hover.hot = this.hot = h }
+      /* the I68 check (verification/terminal_api/terminal_look/i68_hide_check.mjs) reads the patterns in view, their name
+         labels, the hit test and the axis rule from here; nothing on the page reads it */
+      if(now) (window as any).__i68 = { prim:this, hit:(x: number, y: number) => cpHit(this, x, y), axis:(f: number, t: number) => cpAxis(this.d?.patterns, f, t) };
+      if(now && !this.ui && this.el) { this.ui = new CpHideUi(this.el, { hide:() => this.hidePick(), enter:() => { this.hover?.onButton(); cpTip(this, null, 0, 0) }, leave:() => this.hover?.away() });
+        this.sizeRO = new ResizeObserver(() => { this.measureAvoid(); this.req && this.req() }); this.sizeRO.observe(this.el) }
+      if(now) this.measureAvoid();
+      if(!now) { this.hover?.drop(); this.sel = null; this.ui?.place(null, 0, 0) }
+      if(this.req) this.req();
+    }
+    /** CP85: the Hide button at the end of the name of the marked pattern, else of the one under the pointer (none while the
+        pattern is out of view); a pattern drawn without its name (the Style switch Names off) has it over its first point */
+    placeHide() {
+      if(!this.ui) return;
+      const g = this.sel ?? this.hot; let box = g === null ? null : this.names.get(g) ?? null;
+      if(g !== null && !box) { const hb = this.hits.find(q => q.g === g)?.box; if(hb && hb[2] > 0 && hb[0] < this.w) { const y = Math.max(3, hb[1] - 30); box = [Math.max(2, hb[0]), y, Math.max(2, hb[0]), y + 26] } }
+      if(box && !this.lw) this.lw = this.leftW();
+      this.ui.place(box, this.lw, this.w);
+    }
+    /** the Hide button pressed: the pattern leaves the chart (its outputs and alerts stay), the marking with it */
+    hidePick() {
+      const g = this.sel ?? this.hot, pt = g === null ? null : this.d?.patterns?.list.find(q => q.g === g);
+      if(!pt || !this.cp) return;
+      const focus = document.activeElement === this.ui?.btn;
+      if(this.sel === g) this.sel = null;
+      this.hover?.drop(); cpTip(this, null, 0, 0); this.ui?.place(null, 0, 0);
+      this.cp.hide(pt, focus);
+    }
     updateAllViews() {}
     paneViews() { return this.views }
-    autoscaleInfo(from, to) { return this.d ? labelScale(this.d.labels, from, to, this.h) : null }
+    /* CP84 (1): the targets in view widen the auto-fitted price axis by at most 1.3 times (app/cpDraw.ts cpAxis); the library
+       merges this range with the candles' inside the series' own fit, which then takes its room and glides (C15) */
+    autoscaleInfo(from, to) {
+      const lab = this.d ? labelScale(this.d.labels, from, to, this.h) : null, ax = this.d?.patterns ? cpAxis(this.d.patterns, from, to) : null;
+      if(!ax?.range) return lab;
+      return { priceRange:{ minValue:Math.min(ax.range[0], lab?.priceRange.minValue ?? Infinity), maxValue:Math.max(ax.range[1], lab?.priceRange.maxValue ?? -Infinity) }, ...(lab?.margins ? { margins:lab.margins } : {}) };
+    }
     paint(target, bg) {
       const d = this.d; if(!d || !this.chart) return;
       const ts = this.chart.timeScale(), vr = ts.getVisibleLogicalRange(), from = vr ? vr.from - 2 : -Infinity, to = vr ? vr.to + 2 : Infinity;
@@ -567,6 +636,51 @@ export function initIndicators(ctx: Ctx) {
      the pane as it is set now: app/alerts.ts) */
   const save = () => { store.set(KEY, JSON.stringify(withParked(list.map(i => ({ def:i.def.id, params:i.params, style:i.style, on:i.on, base:i.base, ...(i.fold ? { fold:true } : {}), ...(i.pid ? { pid:i.pid } : {}) })), parked))); (Ind.saved || []).forEach(f => f()) };
   const defaults = (fields, over?) => Object.fromEntries(fields.filter(f => f.kind !== 'fixed' && f.kind !== 'button' && (f.kind !== 'color' || f.def !== undefined)).map(f => [f.key, over && over[f.key] !== undefined ? over[f.key] : f.def]));
+
+  /* ---- EXEC-CHART-PATTERNS CP85: a pattern of I68 hidden from the chart (app/cpHide.ts). The list is the I68 entry's style
+     (`cpHidden`, per ticker and timeframe), saved with the chart's indicators (`ml.ind.v1`, kept on the account and in a saved
+     layout), never its parameters: the outputs, the Backtest, the Screener and the alerts read those, and hiding changes none
+     of them ("Sinyal dan alert tidak berubah"). The chart is rebuilt for another ticker or timeframe, so the scope is fixed
+     for this closure. ---- */
+  const CP_TF = (ctx.M as any).tf || 'D', CP_SCOPE = cpScope(ctx.SYMBOL, CP_TF), CP_SCOPE_TEXT = `${ctx.SYMBOL} · ${tfLabel(CP_TF)}`;
+  function cpSetHidden(inst, style) {
+    const inList = !!document.activeElement?.closest?.('.cp-hidlist');
+    inst.style = style; save();
+    const prim = inst.drawPrim, P = prim?.d?.patterns;
+    if(P) { P.hidden = new Set(cpHiddenOf(style, CP_SCOPE).map(e => e.k)); prim.req?.() }
+    paintCpChip(inst);
+    if(hiddenListOpen(inst.cpChip)) openCpList(inst, inList);
+    else if(inList && inst.row) inst.row.focus({ preventScroll:true });   // the list closed with its last pattern shown
+  }
+  function cpHidePattern(inst, pt, focus: boolean) {
+    cpSetHidden(inst, cpHide(inst.style, CP_SCOPE, cpEntry(pt)));
+    const prim = inst.drawPrim;
+    prim?.ui?.toast(`${pt.name} hidden`, () => cpSetHidden(inst, cpShow(inst.style, CP_SCOPE, pt.key)), prim.lw || prim.leftW(), prim.w, prim.h, focus);
+  }
+  /* the legend row's "N hidden" (mockup v1: after the title and its value, before the row's buttons), made for an indicator
+     whose drawing holds patterns (I68), the first time it does; hidden while none is hidden */
+  function cpChipOf(inst) {
+    if(inst.cpChip || !inst.row) return;
+    const b = inst.cpChip = document.createElement('button');
+    b.type = 'button'; b.className = 'ind-cphid'; b.dataset.act = 'cphid'; b.hidden = true; b.title = 'Patterns hidden on this chart: click to show them again';
+    b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', 'false'); b.innerHTML = CP_CHIP_ICON + '<span></span>';
+    inst.row.querySelector(':scope > b')?.after(b);
+  }
+  function paintCpChip(inst) {
+    const b = inst.cpChip; if(!b) return;
+    const n = cpHiddenOf(inst.style, CP_SCOPE).length, t = `${n} hidden`, s = b.lastElementChild as HTMLElement;
+    if(b.hidden !== (n === 0)) b.hidden = n === 0;
+    if(s.textContent !== t) s.textContent = t;
+    if(!n && hiddenListOpen(b)) closeHiddenList();
+  }
+  /** the list of the hidden patterns: each as drawn now (its name, colour, dates and stage), else as it was hidden */
+  function openCpList(inst, keepFocus = false, focusAt = -1) {
+    const P = inst.drawPrim?.d?.patterns, at = keepFocus ? [...document.querySelectorAll('.cp-hidlist button[data-show]')].indexOf(document.activeElement as Element) : focusAt;
+    const items = cpHiddenOf(inst.style, CP_SCOPE).map(e => { const pt = P?.list.find(q => q.key === e.k);
+      return { k:e.k, n:pt?.name ?? e.n, c:pt?.color ?? e.c, dates:cpDates(pt?.t0 ?? e.t0, pt?.t1 ?? e.t1), stage:pt ? pt.stage : 'Not drawn with these settings' } });
+    if(!items.length) { closeHiddenList(); return }
+    openHiddenList(inst.cpChip, CP_SCOPE_TEXT, items, k => cpSetHidden(inst, cpShow(inst.style, CP_SCOPE, k)), at, inst.row || inst.cpChip);
+  }
 
   /* EXEC-TERMINAL-LAYOUTS (user 2026-11-06: "kalau misalkan user menambahkan indikator di bawah, saya mau untuk ditambahkan
      opsi untuk collapse. Sama seperti fungsi collapse flow timeline"): a pane indicator can be folded to its title row; its
@@ -1158,7 +1272,12 @@ export function initIndicators(ctx: Ctx) {
       inst.drawPrim.set(D ? { segments:(D.segments || []).filter(g => on(g.layer)).map(g => ({ ...g, i0:g.i0 + off, i1:g.i1 + off, v0:conv(g.v0), v1:conv(g.v1), color:alpha(g.color, op) })),
         shades:(D.shades || []).filter(h => on(h.layer)).map(h => ({ ...h, i0:h.i0 + off, i1:h.i1 + off, color:alpha(h.color, .12 * op) })),
         labels:marks.filter(m => m.style === 'label' && isN(m.price)).map(m => ({ i:m.i, price:conv(m.price), text:m.text || '', bg:alpha(m.color, op), fg:m.textColor || '#ffffff', dir:m.position === 'aboveBar' ? 'down' : 'up', size:m.size })),
-        patterns:D.patterns ? { list:D.patterns, high:D.high, off, conv, on:{ area:on('area'), lines:on('lines'), names:on('names'), points:on('points'), levels:on('levels') } } : null } : null);
+        /* CP84 (1): `low`, `close` and `line` (the series the drawing sits on fits closes) for the axis; CP85: the patterns hidden
+           on this chart (its ticker and timeframe) */
+        patterns:D.patterns ? { list:D.patterns, high:D.high, low:D.low, close:D.close, line:host === ctx.mainLine, off, conv, hidden:new Set(cpHiddenOf(st, CP_SCOPE).map(e => e.k)),
+          on:{ area:on('area'), lines:on('lines'), names:on('names'), points:on('points'), levels:on('levels') } } : null } : null);
+      if(D?.patterns) { inst.drawPrim.cp = { hide:(pt: any, focus: boolean) => cpHidePattern(inst, pt, focus) }; cpChipOf(inst) }
+      paintCpChip(inst);
     }
     (inst.fillPrims || []).forEach(({ f, prim }) => {
       /* `level` instead of `b`: the area between an output and a parameter's level (EXEC-ALPHA-SMI-MTF, `guideParams`) */
@@ -1698,6 +1817,8 @@ export function initIndicators(ctx: Ctx) {
     r.addEventListener('click', (e: any) => {
       const a = e.target.closest('[data-act]'); if(!a) return;
       if(a.dataset.act === 'fold') { setFold(inst, !inst.fold); return }
+      /* the list opens with the focus on its first Show (it sits at the page's end: Tab would not reach it); Esc gives it back */
+      if(a.dataset.act === 'cphid') { if(hiddenListOpen(a)) closeHiddenList(); else openCpList(inst, false, 0); return }
       if(a.dataset.act === 'eye') { inst.on = !inst.on; refresh(inst); save() }
       else if(a.dataset.act === 'cfg') openSettings(inst)
       else if(a.dataset.act === 'more') { if(rowMenu && !rowMenu.hidden && (rowMenu as any).opener === a) closeRowMenu(); else openRowMenu(inst, a) }
@@ -2212,7 +2333,11 @@ export function initIndicators(ctx: Ctx) {
       else if(a && a.dataset.act === 'preset') { const m = askPreset(inst); errBox.textContent = m; errBox.hidden = !m }
       else if(a && a.dataset.act === 'reset') {
         inst.params = defaults(def.inputs);
+        /* CP85: the patterns hidden on the chart are no field of this window: Reset keeps them (the list's Show all brings
+           them back) */
+        const kept = inst.style.cpHidden;
         inst.style = def.multi ? regStyle(def, inst.base) : { ...defaults(def.style), ...(def.style.some(f => f.key === 'color' && f.def !== undefined) ? {} : { color:PALETTE[0] }) };
+        if(kept) inst.style.cpHidden = kept;
         recompute(inst); paint(); paintMeaning();
       }
     };
@@ -2298,7 +2423,8 @@ export function initIndicators(ctx: Ctx) {
   /* EXEC-IND-PRESETS (user 2026-11-06: "men-save indikator beserta dengan filternya"): an indicator from a preset comes with
      its parameters, filters and style; a parameter the indicator no longer has goes back to its default (dropStale, the
      rule of a saved chart) */
-  const configOf = inst => JSON.parse(JSON.stringify({ params:inst.params, style:inst.style, on:inst.on, ...(inst.fold ? { fold:true } : {}) }));
+  /* CP85: a preset is the indicator's settings, not one chart's: the patterns hidden on this chart stay out of it */
+  const configOf = inst => { const { cpHidden:_h, ...style } = inst.style || {}; return JSON.parse(JSON.stringify({ params:inst.params, style, on:inst.on, ...(inst.fold ? { fold:true } : {}) })) };
   Ind.addPreset = (defId, config, presetId) => {
     const o = dropStale({ def:defId, params:config?.params || {}, style:config?.style, on:config?.on !== false, ...(config?.fold ? { fold:true } : {}) });
     const inst: any = userAdd(defId, o); if(!inst) return null;

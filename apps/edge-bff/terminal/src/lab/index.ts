@@ -814,8 +814,9 @@ function cpShape(x: any, last: number) {
 }
 DRAWINGS.chart_patterns = (B: Bars, p0: Params) => {
   const p: Params = { ...CP_VIEW, ...DEFAULTS.chart_patterns, ...p0 }, n = B.C.length;
-  /* `high`: the candles' highs, so the painter keeps a pattern's name clear of the candles under it (CP82) */
-  const d: any = { marks: [], segments: [], shades: [], patterns: [], high: B.H };
+  /* `high`: the candles' highs, so the painter keeps a pattern's name clear of the candles under it (CP82); `low` and `close`
+     with it: the price axis widens to the targets in view over the candles' range (CP84 (1), app/cpDraw.ts cpAxis) */
+  const d: any = { marks: [], segments: [], shades: [], patterns: [], high: B.H, low: B.L, close: B.C };
   let s = 0; while (s < n && !Number.isFinite(B.C[s] as number)) s++;
   if (n - s < 30) return d;
   const bars = cpBars(B as any, s, n);
@@ -839,8 +840,13 @@ DRAWINGS.chart_patterns = (B: Bars, p0: Params) => {
     const confirmed = x.times.confirmed !== null, ended = endKind(x.stage, confirmed), noBreak = ended === 'no_breakout';
     const stage = ended === null ? '' : ' · ' + (ended === 'reached' ? 'target reached' : END_WORDS[ended].toLowerCase());
     const L = x.levels, bx = I(g.bi);
-    /* CP82: no invalidation is drawn (the reference shows none); its level stays in the hover card (`info`) */
-    d.patterns.push({ g: k, type: x.type, name: 'Potential ' + (CP_NAME[x.type] || x.type), suffix: stage, dir: x.dir, color: fam.color, family: fam.label,
+    /* CP82: no invalidation is drawn (the reference shows none); its level stays in the hover card (`info`).
+       CP85 (3) B, saved with the chart: `key`, the engine's id of the pattern, its type and the bar keys (dates, or dates and
+       times) of its points, never their indices ("Pola dikenali dari jenisnya dan tanggal titik-titiknya, jadi tetap dikenali
+       walaupun data bertambah"); `t0` and `t1` the bar keys of its start and of its breakout, end or newest bar, for the list
+       of hidden patterns (app/cpHide.ts) */
+    d.patterns.push({ g: k, key: x.id, t0: bars.T[x.times.start] ?? null, t1: bars.T[span(x)[1]] ?? null,
+      type: x.type, name: 'Potential ' + (CP_NAME[x.type] || x.type), suffix: stage, dir: x.dir, color: fam.color, family: fam.label,
       closed: !ACT.has(x.stage), quietAll: p.show === 'Every pattern', stage: STAGE_TXT[ended ?? x.stage], textbook: !!x.flags?.textbook,
       why: endReason(x.stage, confirmed, x.flags?.deadReason, x.dir),
       fill: g.fill.map(P), lines: g.lines.map(l => ({ ...l, i0: I(l.i0), i1: I(l.i1) })), zig: g.zig.map(P), zw: g.zw, pts: g.labels.map((q: any) => ({ ...q, i: I(q.i) })),
