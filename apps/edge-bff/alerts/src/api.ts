@@ -46,7 +46,8 @@ export const api = {
     expires_at: a.expires_at, notify: a.notify }),
   bulk: (action: 'pause' | 'resume' | 'delete', ids: string[]) => call<{ changed: number }>('POST', `${A}/bulk`, { action, ids }),
   log: (days: number, before?: number) => call<{ events: AlertEvent[]; unread: number; total?: number; more?: boolean; since?: string }>('GET', `${A}/log?days=${days}${before ? `&before=${before}` : ''}`),
-  read: () => call<{ read: number }>('POST', `${A}/log/read`, {}),
+  /** the log's firings marked read: these (a row clicked, the user 2026-12-19), every unread one when none named */
+  read: (ids?: number[]) => call<{ read: number }>('POST', `${A}/log/read`, ids ? { ids } : {}),
   settings: () => call<{ settings: Settings }>('GET', `${A}/settings`),
   putSettings: (s: Settings) => call<{ settings: Settings }>('PUT', `${A}/settings`, s),
   // ERRORS P2-08: the search the reader typed goes with it (the server filters the same words)

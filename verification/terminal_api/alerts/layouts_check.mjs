@@ -43,7 +43,8 @@ const RSI_PID = '00112233445566ff', OTHER = 'lay_' + 'b'.repeat(32), base = { me
 const s = await serve(DATA, 'BBRI'), browser = await playwright.chromium.launch(), errors = [];
 s.layouts.rows.set(OTHER, { layout_id: OTHER, name: 'Swing', summary: 'D · 1 indicator', schema_version: 1, favorite: false, revision: 1, created_at: '2026-12-10T00:00:00Z', updated_at: '2026-12-10T00:00:00Z', opened_at: '2026-12-10T00:00:00Z', state: {}, grid: null });
 try {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } }), created = [], patched = [], deleted = [];
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } }), created = [], patched = [], deleted = [], reads = [];
+  const EVENTS = [{ event_id: 41, alert_id: 'a_00000000000000000002', alert_name: 'RSI (14, close) Less Than 30', ticker: 'BBRI', timeframe: '1D', fired_at: new Date().toISOString(), bar_time: '2026-12-16', data_date: null, late: false, message: 'BBRI, 1D RSI under 30', sent: {}, read_at: null }];
   const list = [
     // an RSI alert made in another layout (its iid is the pane's here too: a copy of the layout): never followed from this page
     { ...base, alert_id: 'a_00000000000000000001', name: 'RSI (14, close) Greater Than 70', conditions: [{ kind: 'test', test: { kind: 'state', lhs: { kind: 'indicator', indicator: 'I13', output: 'rsi', params: { length: 14, source: 'close' } }, op: 'gt', rhs: { value: 70 } }, src: [{ at: 'test.lhs', iid: RSI_PID, layout_id: OTHER }] }] },
@@ -58,10 +59,11 @@ try {
   await page.route('**/api/v1/alerts**', r => {
     const u = new URL(r.request().url()), m = r.request().method();
     if (u.pathname === '/api/v1/alerts/settings') return r.fulfill({ json: { settings: {} } });
-    if (u.pathname === '/api/v1/alerts/log') return r.fulfill({ json: { events: [], unread: 0 } });
+    if (u.pathname === '/api/v1/alerts/log') return r.fulfill({ json: { events: EVENTS, unread: EVENTS.filter(x => !x.read_at).length } });
+    if (u.pathname === '/api/v1/alerts/log/read') { const b = JSON.parse(r.request().postData() || '{}'); reads.push(b); for (const x of EVENTS) if (!b.ids || b.ids.includes(x.event_id)) x.read_at = new Date().toISOString(); return r.fulfill({ json: { read: 1 } }) }
     if (u.pathname === '/api/v1/alerts/bulk') { const b = JSON.parse(r.request().postData()); deleted.push(...b.ids); for (const id of b.ids) { const k = list.findIndex(x => x.alert_id === id); if (k >= 0) list.splice(k, 1) } return r.fulfill({ json: { changed: b.ids.length } }) }
     if (u.pathname === '/api/v1/alerts' && m === 'POST') { const b = JSON.parse(r.request().postData()); created.push(b); const a = { ...base, ...b, alert_id: `a_${String(list.length + 10).padStart(20, '0')}` }; list.push(a); return r.fulfill({ status: 201, json: a }) }
-    if (u.pathname === '/api/v1/alerts') { const t = u.searchParams.get('ticker'); const l = t ? list.filter(a => a.ticker === t) : list; return r.fulfill({ json: { alerts: l, held: list.length, unread: 0, limits: { alerts: 1000, emails_day: null, conditions: 5 } } }) }
+    if (u.pathname === '/api/v1/alerts') { const t = u.searchParams.get('ticker'); const l = t ? list.filter(a => a.ticker === t) : list; return r.fulfill({ json: { alerts: l, held: list.length, unread: EVENTS.filter(x => !x.read_at).length, limits: { alerts: 1000, emails_day: null, conditions: 5 } } }) }
     if (m === 'PATCH') { const id = u.pathname.split('/').pop(), b = JSON.parse(r.request().postData()); patched.push({ id, b }); const a = list.find(x => x.alert_id === id); if (a) Object.assign(a, b, { revision: a.revision + 1 }); return r.fulfill({ json: a ?? {} }) }
     return r.fulfill({ json: {} });
   });
@@ -155,6 +157,21 @@ try {
     const taken = await page.evaluate(() => ({ key: sessionStorage.getItem('edge-alert-focus'), flash: !!document.querySelector('.dr-alarm.dr-flash'), marks: document.querySelectorAll('.dr-alarm').length }));
     check('L4: the alert kept for the page that opens on its ticker is shown there and the key taken', taken.key === null && taken.flash, taken);
   }
+
+  /* ---- the user 2026-12-19: in the panel's Log, Mark all read is a button (its border, its icon) and a click on an unread
+     firing marks that firing read (its dot, the tab's count) ---- */
+  await page.click('#rpRail [data-view="alerts"]').catch(() => {}); await page.waitForTimeout(500);
+  if (!(await page.$('#alView [data-tab="log"]'))) { await page.click('#rpRail [data-view="alerts"]'); await page.waitForTimeout(500) }
+  await page.locator('#alView [data-tab="log"]').click(); await page.waitForTimeout(900);
+  const mark = await page.evaluate(() => { const b = [...document.querySelectorAll('#alView .rl-btn')].find(x => /Mark all read/.test(x.textContent)); if (!b) return null;
+    const cs = getComputedStyle(b); return { border: parseFloat(cs.borderTopWidth), color: cs.borderTopColor, icon: !!b.querySelector('svg'), on: !b.disabled } });
+  const before = await page.evaluate(() => ({ unread: document.querySelectorAll('#alView .lg-row:not(.read)').length, count: document.querySelector('#alView .al-unread')?.textContent }));
+  await page.locator('#alView .lg-row:not(.read)').first().click().catch(() => {}); await page.waitForTimeout(700);
+  const afterRead = await page.evaluate(() => ({ unread: document.querySelectorAll('#alView .lg-row:not(.read)').length, count: document.querySelector('#alView .al-unread')?.textContent }));
+  check('the panel\'s Log: Mark all read drawn as a button (a border, its icon), on while a firing is unread', !!mark && mark.border >= 1 && !/rgba\(0, 0, 0, 0\)/.test(mark.color) && mark.icon && mark.on, mark);
+  check('the panel\'s Log: a click on the unread firing marks it read (that id sent, its dot and the tab\'s count gone)',
+    before.unread === 1 && before.count === '1' && afterRead.unread === 0 && !afterRead.count && JSON.stringify(reads.at(-1)) === '{"ids":[41]}', { before, afterRead, reads });
+  await page.screenshot({ path: join(OUT, 'log_read_1440.png') });
 
   /* ---- L1: removing the SMA asks, naming its alert's ticker, and deletes the alert ---- */
   await page.locator('.ind-more[aria-label*="Simple Moving"]').first().evaluate(b => b.click()); await page.waitForTimeout(400);
